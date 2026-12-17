@@ -429,7 +429,7 @@
       let tgt = u.tg;
       if (!tgt || tgt.dead || tgt.cloaked || u.tt <= 0) { tgt = pickTarget(st, u, met); u.tg = tgt; u.tt = 0.15; }
       // Frostwings hold until the front lines meet; Gargoyles hold until your front line is in the enemy tower's range.
-      // With no ground unit on their side there is no front line to wait behind, so they do not hold.
+      // Owner's rule: with no ground unit on their side there is no front line to wait behind, so they fly ahead.
       const hold = u.flying && front[u.side] != null && ((u.traits.backline && !met) || (u.traits.towerDive && !atTower[u.side]));
       const holdAt = front[u.side] != null ? front[u.side] : (u.side === 0 ? 6 : L - 6);
       if (tgt) {
