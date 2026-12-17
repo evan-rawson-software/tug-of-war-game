@@ -153,10 +153,11 @@
       if (b.def.adj && b.def.adj.to === 'self' && partner(n, b) && !selfDone) { apply(b.def.adj); selfDone = true; }
       if (n.def.kind === 'aura') {
         const a = n.def.aura, boost = 1 + 0.1 * (n.level - 1);
-        apply(a, 1); s.hp *= boost; s.dmg *= supportMult(n.level); s.sup.push([n.uid, supportMult(n.level)]);
+        apply(a, 1); s.hp *= boost; s.sup.push([n.uid, supportMult(n.level) - 1]);
         if (partner(n, b)) apply(n.def.auraAdj);
       }
     }
+    s.dmg *= 1 + supportTotal(s.sup);
     const lv = side.levels.Orcs || 0;
     if (lv >= 4 || (lv >= 2 && b.def.faction === 'Orcs')) s.n += 1;
     if (b.harvest) { const k = 1 + Math.min(1, 0.02 * b.harvest); s.hp *= k; s.dmg *= k; }
@@ -204,6 +205,8 @@
     for (const b of retriggered(side)) spawnBuilding(st, si, b);
   }
   const supportMult = L => 1 + CFG.supportDmg + CFG.supportStep * (L - 1);
+  // support bonuses on one spawner add together, up to the cap
+  const supportTotal = sup => Math.min(CFG.supportCap, (sup || []).reduce((a, x) => a + x[1], 0));
   const overtimeLoss = round => round < CFG.overtimeFrom ? 0 : CFG.overtimeBase + CFG.overtimeStep * (round - CFG.overtimeFrom);
   function startRound(st) {
     if (st.phase !== 'build') return false;
@@ -241,8 +244,8 @@
   function credit(as, u, d) {
     const b = u.src && byUid(as, u.src); if (b) b.dmgDone += d;
     if (!u.sup || !u.sup.length) return;
-    const M = u.sup.reduce((a, x) => a * x[1], 1), lnM = Math.log(M); if (!(lnM > 0)) return;
-    for (const [id, m] of u.sup) { const a = byUid(as, id); if (a) a.supDone += d * (1 - 1 / M) * Math.log(m) / lnM; }
+    const raw = u.sup.reduce((a, x) => a + x[1], 0), B = supportTotal(u.sup); if (!(raw > 0)) return;
+    for (const [id, x] of u.sup) { const a = byUid(as, id); if (a) a.supDone += d * (B / (1 + B)) * (x / raw); }
   }
   function dealDamage(st, att, tgt, amount, dtype, fl) {
     fl = fl || {};
@@ -591,7 +594,7 @@
     }
   }
 
-  const Game = { supportMult, overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { supportMult, supportTotal, overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

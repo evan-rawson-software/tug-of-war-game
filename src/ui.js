@@ -177,7 +177,7 @@
   }
   const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.neighbors(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
-  const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level).` : '.');
+  const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
   function renderInfo() {
     const side = st.sides[0], box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
@@ -188,7 +188,7 @@
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
       h += `<div>${unitLine(spec, spec.n)}${again ? ' · <span class="goldt">×' + (again + 1) + ' per round (Moonwell)</span>' : ''}</div><div class="stat">${statLine(spec)}</div><div class="stat">${counterHint(spec)}</div>`;
       if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities: ${tw.join(', ')}</div>`; }
-      if (b && spec.sup && spec.sup.length) h += `<div class="stat">Auras: ${spec.sup.map(([id, m]) => '+' + pct(m) + ' from ' + esc(Game.byUid(side, id).def.name)).join(', ')}` + (spec.sup.length > 1 ? ` (+${pct(spec.sup.reduce((a, x) => a * x[1], 1))} damage in all)` : '') + '</div>';
+      if (b && spec.sup && spec.sup.length) { const raw = spec.sup.reduce((a, x) => a + x[1], 0), tot = Game.supportTotal(spec.sup); h += `<div class="stat">Auras: ${spec.sup.map(([id, x]) => '+' + pct(1 + x) + ' from ' + esc(Game.byUid(side, id).def.name)).join(', ')}` + (spec.sup.length > 1 || tot < raw ? ` (+${pct(1 + tot)} damage in all${tot < raw ? ', the most auras can add' : ''})` : '') + '</div>'; }
     }
     h += `<div>${esc(def.text)}</div>`;
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');

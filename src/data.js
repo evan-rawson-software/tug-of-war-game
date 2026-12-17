@@ -31,7 +31,7 @@
     // and the loss grows every round. 100 and +100 per round are placeholders (demo only).
     // owner's decisions after the fifth playtest: supports multiply the carry, and the supports are the aura buildings.
     // Each aura multiplies the damage of every spawner it touches; upgrading the aura raises it. 15% and +10% per level are placeholders (demo only).
-    supportDmg: 0.15, supportStep: 0.1,
+    supportDmg: 0.15, supportStep: 0.1, supportCap: 0.5,
     overtimeFrom: 10, overtimeBase: 100, overtimeStep: 100,
   };
 
