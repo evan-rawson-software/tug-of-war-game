@@ -1,19 +1,19 @@
 # Critic-agent playtests of the battle demo (2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Four rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Five rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all four times.
+The verdict was "Would try a few runs" all five times. The fifth report is in `docs/playtest-5-critic-report.md`.
 
 ## Scores (1 to 5)
 
-| Area | First | Second | Third | Fourth |
-|---|---|---|---|---|
-| Choice depth | 2 | 3 | 3 | 3 |
-| Compounding and synergy | 2 | 3 | 3 | 4 |
-| Readability | 2 | 3 | 4 | 4 |
-| Run shape and pacing | 2 | 2 | 3 | 3 |
-| Challenge and mastery | 2 | 3 | 3 | 3 |
-| Replay pull | 2 | 3 | 3 | 3 |
+| Area | First | Second | Third | Fourth | Fifth |
+|---|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 | 4 |
+| Readability | 2 | 3 | 4 | 4 | 3 |
+| Run shape and pacing | 2 | 2 | 3 | 3 | 3 |
+| Challenge and mastery | 2 | 3 | 3 | 3 | 2 |
+| Replay pull | 2 | 3 | 3 | 3 | 3 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -51,6 +51,19 @@ Decided by the owner: units take up space on the lane; every third building leve
 Fixed: Thunderhead bolts counted in damage dealt; building outlines and element underline; hint when tapping an occupied tile.
 
 Placeholder retune that follows from spacing: splash radii cut to about 3, Wildfire to 2.4, death bursts to 3.
+
+## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): NOT YET ACTED ON
+
+Played on the GitHub Pages site. The browser's narrowest width is 500, so phone size was 500x844. The simulated battles ran the game's own rules in Node.
+
+Fix check: splash cap, milestone prices and Frostfang Bazaar work. Frostwings and Gargoyles work only with a ground army (flyers alone do nothing). Wide screens draw battles 1.6x but not the build phase. The tower draw bug was not reproduced.
+
+Problems:
+1. One building does all the work: Dawn Cannon 92% of damage in one win, Doomflinger 62% in another. Critic's suggested fix: make levels past 4 worth less, or have support buildings multiply the carry.
+2. No resistance: the enemy buys copies instead of upgrades and never builds its gold mine; random loadouts that upgrade won 83 of 100 simulated battles. Critic's suggested fix: enemy upgrades at milestone levels and buys its gold mine; difficulty tiers.
+3. Melee and all-Humans stall: no tower moved for 3 rounds; Tithe Chapel paid 0. Critic's suggested fix: overtime damage to both towers after round 10; Tithe pays for units that reach midfield.
+
+Bugs: flyers hold forever with no ground units on their side; the "tile is taken" hint stays up wrongly; a 2x2 building can have no legal slot with no warning; faction filter row overflows at 500 wide; a frozen tower-shot line shows in the build phase; the enemy tower's current health rises when it upgrades; Tempest Throne's card text still says it hits all enemies around the target.
 
 ## Fourth playtest: 14 battles (9 wins, 5 losses)
 
