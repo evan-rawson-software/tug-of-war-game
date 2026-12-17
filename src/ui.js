@@ -72,7 +72,7 @@
 
   // ---------- battle screen ----------
   function startBattle() {
-    st = Game.newBattle(picked, enemy); selCard = picked[0]; selUid = null; selUnit = null; fast = false; lastPhase = ''; hint = ''; overAt = 0; reported = false;
+    st = Game.newBattle(picked, enemy); selCard = picked[0]; selUid = null; selUnit = null; lastPhase = ''; hint = ''; overAt = 0; reported = false;
     $('unitInfo').hidden = true;
     show('screenBattle'); renderAll();
   }
@@ -136,7 +136,7 @@
       const pr = Game.cost(side, d);
       s.appendChild(el('span', 'grow', !room
         ? `<b>No room for ${esc(d.name)}</b> (${d.w}×${d.h}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`
-        : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}. Not enough gold.`
+        : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
         : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${d.w}×${d.h}).`));
       const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; hint = ''; renderBuild(); };
       s.appendChild(x);
@@ -172,8 +172,10 @@
     let done = false;
     for (let dy = 0; dy < def.h && !done; dy++) for (let dx = 0; dx < def.w && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy)) done = !!Game.place(st, 0, selCard, x - dx, y - dy);
     if (!done) hint = def.name + ' (' + def.w + '×' + def.h + ') doesn\'t fit there.';
+    else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }
+  const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.neighbors(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
   const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level).` : '.');
   function renderInfo() {
@@ -186,11 +188,12 @@
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
       h += `<div>${unitLine(spec, spec.n)}${again ? ' · <span class="goldt">×' + (again + 1) + ' per round (Moonwell)</span>' : ''}</div><div class="stat">${statLine(spec)}</div><div class="stat">${counterHint(spec)}</div>`;
       if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities: ${tw.join(', ')}</div>`; }
+      if (b && spec.sup && spec.sup.length) h += `<div class="stat">Auras: ${spec.sup.map(([id, m]) => '+' + pct(m) + ' from ' + esc(Game.byUid(side, id).def.name)).join(', ')}` + (spec.sup.length > 1 ? ` (+${pct(spec.sup.reduce((a, x) => a * x[1], 1))} damage in all)` : '') + '</div>';
     }
     h += `<div>${esc(def.text)}</div>`;
-    if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>`;
+    if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
-      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b));
+      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));
       h += `<div class="${ps.length ? 'goldt' : 'mute'}">Partner: ${esc(def.adjText)} ${ps.length ? '<b>Active</b> (' + ps.map(n => esc(n.def.name)).join(', ') + ')' : '<b>Inactive</b>'}</div>`;
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${nx.n > spec0n ? ', <span class="goldt">' + nx.n + ' units per spawn (milestone)</span>' : ''}. Every ${ord(CFG.milestoneEvery)} level adds a unit.</div>`; }
       else if (def.kind === 'economy') h += `<div class="stat">Earned ${coin(b.gold)}. Next, Lv ${b.level + 1}: pays ${50 * b.level + 100}% of base gold.</div>`;
@@ -334,7 +337,7 @@
     const hp = n => fmt(Math.max(0, n));
     const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower, burn, reflect)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
     box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>`));
-    const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + coin(b.gold) + '</span>' : b.def.kind === 'aura' ? ' <span class="mute">touching spawners: ' + fmt(Game.neighbors(side, b).filter(n => n.def.kind === 'spawner').reduce((a, n) => a + n.dmgDone, 0)) + ' damage</span>' : '';
+    const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + coin(b.gold) + '</span>' : b.def.kind === 'aura' ? ' <span class="mute">aura added about ' + fmt(b.supDone) + ' damage</span>' : '';
     const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     box.appendChild(el('div', 'panel', `<b>Damage by building</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
     box.appendChild(el('div', '', typeTable('Damage dealt by type', p.dealt)));
@@ -358,7 +361,7 @@
   $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
   function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast ? 4 : 1); $('btnFast').setAttribute('aria-pressed', String(fast)); }
   $('btnFast').onclick = () => { fast = !fast; speedLabel(); };
-  $('btnRound').onclick = () => { selUid = null; Game.startRound(st); acc = 0; };
+  $('btnRound').onclick = () => { selUid = null; selCard = null; hint = ''; Game.startRound(st); acc = 0; };
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();
