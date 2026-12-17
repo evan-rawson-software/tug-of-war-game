@@ -316,7 +316,7 @@
     }
     if (tgt.traits.deathBurst && st.depth < 6) {
       st.depth++; st.fx.push({ k: 'burst', pos: tgt.pos, lat: tgt.lat, t: 0.35, c: '#F28A3C' });
-      near(st, 1 - tgt.side, tgt, tgt.traits.deathBurst.r, e => dealDamage(st, tgt, e, tgt.traits.deathBurst.dmg, 'Magic', {})); st.depth--;
+      nearestN(st, 1 - tgt.side, tgt, tgt.traits.deathBurst.r, CFG.splashCap, null).forEach(e => dealDamage(st, tgt, e, tgt.traits.deathBurst.dmg, 'Magic', {})); st.depth--; // owner: Cinderburst follows the splash cap
     }
     if (!tgt.summon) {
       if (tgt.traits.summonOnDeath) summon(st, tgt.side, tgt.traits.summonOnDeath, tgt.pos, tgt, tgt.lat);

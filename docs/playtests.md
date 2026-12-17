@@ -66,6 +66,7 @@ Checked the smarter enemy, overtime and aura supports. Full report: `docs/playte
 - Problem 3 decided by the owner on 2026-12-17: soften siege against heavy armor (Siege now deals normal damage to Heavy). Built.
 - Also decided on 2026-12-17: tower upgrades no longer heal; they raise maximum life and damage only. Built.
 - Also decided on 2026-12-17: a Turn button rotates a non-square building 90 degrees while placing it. Built. The enemy still places buildings unturned.
+- Also decided on 2026-12-17: Cinderburst follows the splash cap and hits at most 3 enemies. Built.
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 

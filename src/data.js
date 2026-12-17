@@ -194,7 +194,7 @@
     // ---------------- UNDEAD: durable, slow to die ----------------
     { id: 'u_fire', name: 'Cinder Crypt', faction: 'Undead', element: 'Fire', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
       unit: U('Cinder Ghoul', 2, 130, 9, 1.2, 2.5, 5, 'melee', 'Slashing', 'Medium', { deathBurst: { r: 3, dmg: 30 } }),
-      text: 'Cinderburst: explodes when it dies, damaging enemies around it.',
+      text: 'Cinderburst: explodes when it dies, damaging up to 3 enemies around it.',
       adjText: 'Units of a touching Fire building of another faction also explode when they die.',
       adj: { to: 'neighbor', traits: { deathBurst: { r: 3, dmg: 20 } } } },
     { id: 'u_frost', name: 'Bone Chill Obelisk', faction: 'Undead', element: 'Frost', kind: 'aura', rarity: 'Silver', w: 1, h: 1, cost: 60,

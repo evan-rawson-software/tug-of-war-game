@@ -166,7 +166,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Cinder Crypt** (Fire, spawner, Bronze, 1x2, 50 gold)
 - Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 130, damage 9 every 1.2s, range 2.5, speed 5.
-- Ability: Cinderburst: explodes when it dies, damaging enemies around it.
+- Ability: Cinderburst: explodes when it dies, damaging up to 3 enemies around it.
 - Partner effect: Units of a touching Fire building of another faction also explode when they die.
 
 **Bone Chill Obelisk** (Frost, aura, Silver, 1x1, 60 gold)
