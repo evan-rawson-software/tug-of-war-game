@@ -52,7 +52,9 @@ Fixed: Thunderhead bolts counted in damage dealt; building outlines and element 
 
 Placeholder retune that follows from spacing: splash radii cut to about 3, Wildfire to 2.4, death bursts to 3.
 
-## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): NOT YET ACTED ON
+## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
+
+Decided by the owner on 2026-12-17: problem 1, supports multiply the carry (details undecided).
 
 Played on the GitHub Pages site. The browser's narrowest width is 500, so phone size was 500x844. The simulated battles ran the game's own rules in Node.
 
