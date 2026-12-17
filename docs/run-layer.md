@@ -122,7 +122,6 @@ All in `RUN_CFG` at the top of `src/run.js`.
 | `price` | Bronze 40, Silver 60, Gold 90 | Shop building prices |
 | `relicPrice` | 80 | Shop relic price |
 | `sellPct` | 50% | Buy-back pays this share of the building's shop price |
-| `minPool` | 1 | The last building in the pool cannot be sold |
 | `towerPrice`, `towerPriceStep` | 50, +25 | Tower upgrade price, rising with each one bought in the run |
 | `towerHp`, `towerDmg` | +400, +5 | Permanent tower starting life / damage per purchase |
 | `eventUpgradeChance` | 50% | Share of events that are upgrade events (else tag change; always tag change if nothing can be upgraded) |
@@ -159,7 +158,7 @@ Owner's standing rule: Claude names things and tells him.
 
 1. **Run upgrades A and B.** Every building uses stand-in versions now (spawners: A more health, B more damage; economy: A more gold, B cheaper; aura: A health, B damage to touching units). The drafted Humans A/B text (`upA`/`upB` in `data.js`) is not built. Recommended: review the six Humans drafts, then Claude drafts the other 30 the same way. Alternative: keep the stand-ins until the run loop has been playtested.
 2. Answered 2026-12-17: losses pay a little (the owner's decision; 10 Crowns is a placeholder).
-3. **Selling down the pool.** Shops are the only removal; built: you cannot sell your last building. Recommended: keep a minimum of 1. Alternative: a minimum of 3, so a battle always has a few buildings to bring.
+3. Answered 2026-12-17: the pool can be sold down to 1 building (the owner's decision, now in design-decisions.md).
 
 Run screens:
 

@@ -242,6 +242,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Branching node map. One act ending in a single boss. Target run length 1.5 to 2 hours, with 8 to 10 battles per run (including elites and the boss).
 - Lives: a run starts with 3 and they cannot be regained. Losing a battle costs a life; you move on with a 1 of 3 pick limited to Bronze buildings.
 - Losing the boss battle ends the run regardless of lives left.
+- Selling in shops can take your pool down to 1 building, never to 0. Evan's words, 2026-12-17: "Keep 1".
 - Losing a battle (not the boss) pays a little run currency, so a run going badly can still shop. The amount is undecided (the demo uses 10 as a placeholder, against 25 for a normal win). Evan's words, 2026-12-17: "Losses pay a little".
 - Leaving a battle partway through a run counts as a loss (a life lost and the loss pick; the run ends if it was the boss or the last life). Evan's words, 2026-12-17: "Counts as a loss".
 - Meta progression: unlock new buildings and difficulty tiers only (no permanent power). New buildings unlock through account level (experience from every run). Difficulty tiers add stacking modifiers, one new rule per tier, ascension style.

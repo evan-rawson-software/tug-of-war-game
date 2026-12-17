@@ -41,7 +41,7 @@
     price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
     relicPrice: 80,                                   // placeholder
     sellPct: 0.5,                                     // placeholder: buy-back is this share of the building's shop price
-    minPool: 1,                                       // placeholder: the last building in the pool cannot be sold
+    minPool: 1,                                       // owner's decision: you can sell down to 1 building, never the last
     towerPrice: 50, towerPriceStep: 25,               // placeholder: tower upgrade price, + step per tower upgrade bought
     towerHp: 400, towerDmg: 5,                        // placeholder: permanent tower starting life / damage per purchase
     // events
