@@ -29,7 +29,7 @@ A roguelite deckbuilder, base builder, tug of war autobattler. You place buildin
 
 ## Where everything is
 
-- Repo: `evan-rawson-software/tug-of-war-game` on GitHub (private).
+- Repo: https://github.com/evan-rawson-software/tug-of-war-game
   - `docs/design-decisions.md`: the authoritative list of confirmed decisions. Read it first, in full.
   - `docs/building-roster.md`: the 36 draft buildings, generated from `src/data.js` by `node tools/gen-roster.js`.
   - `docs/playtests.md`: four critic playtests, the scores, and what was done after each.
