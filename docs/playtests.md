@@ -69,6 +69,7 @@ Checked the smarter enemy, overtime and aura supports. Full report: `docs/playte
 - Also decided on 2026-12-17: Cinderburst follows the splash cap and hits at most 3 enemies. Built.
 - Also decided on 2026-12-17: with no ground units on their side, diving flyers fly ahead instead of waiting (already how the demo worked; now the owner's rule).
 - Also decided on 2026-12-17: the enemy never buys tower upgrades; all its gold goes to buildings and the mine. Built.
+- Also decided on 2026-12-17: keep the placeholder numbers (overtime, auras, Frostfang Bazaar) until the next playtest, then tune them. Every held question from the sixth playtest is now answered.
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 
