@@ -203,9 +203,12 @@
     for (const b of side.placed) if (b.def.kind === 'spawner') spawnBuilding(st, si, b);
     for (const b of retriggered(side)) spawnBuilding(st, si, b);
   }
+  const overtimeLoss = round => round < CFG.overtimeFrom ? 0 : CFG.overtimeBase + CFG.overtimeStep * (round - CFG.overtimeFrom);
   function startRound(st) {
     if (st.phase !== 'build') return false;
     st.phase = 'combat'; st.t = 0;
+    const ot = overtimeLoss(st.round);
+    if (ot > 0) for (const side of st.sides) side.towerHp -= ot;
     for (const side of st.sides) {
       const si = side.idx;
       side.towerDmgRound = 0; side.deathsRound = 0; side.deathsPay = 0; side.spawnTally = newTally(); side.soldThisPhase = false; side.spawnLog = {}; side.placed.forEach(b => { b.upPhase = 0; });
@@ -580,7 +583,7 @@
     }
   }
 
-  const Game = { DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

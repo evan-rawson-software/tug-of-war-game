@@ -27,6 +27,9 @@
     splashCap: 3,
     // placeholder (demo only): front lines count as met when the two front ground units are this close
     meetGap: 4,
+    // owner's decision after the fifth playtest: overtime. From this round, both towers lose life at the start of each round,
+    // and the loss grows every round. 100 and +100 per round are placeholders (demo only).
+    overtimeFrom: 10, overtimeBase: 100, overtimeStep: 100,
   };
 
   const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons'];

@@ -54,7 +54,7 @@ Placeholder retune that follows from spacing: splash radii cut to about 3, Wildf
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 
-Decided by the owner on 2026-12-17: problem 1, supports multiply the carry (details undecided); problem 2, the enemy upgrades smartly (weighs an upgrade against a new building and takes milestone levels first).
+Decided by the owner on 2026-12-17: problem 1, supports multiply the carry (details undecided); problem 2, the enemy upgrades smartly (weighs an upgrade against a new building and takes milestone levels first); problem 3, overtime.
 
 Played on the GitHub Pages site. The browser's narrowest width is 500, so phone size was 500x844. The simulated battles ran the game's own rules in Node.
 
@@ -66,6 +66,8 @@ Problems:
 3. Melee and all-Humans stall: no tower moved for 3 rounds; Tithe Chapel paid 0. Critic's suggested fix: overtime damage to both towers after round 10; Tithe pays for units that reach midfield.
 
 Problem 2 done in the demo: the enemy takes an affordable milestone level first, then compares a new building with a spawner upgrade by value per gold (strength gained per gold). In the critic's own check (30 battles each), a player who upgrades won 56 of 90, down from 73 of 90, and a player who buys copies won 37 of 90, down from 51. `tests/battles.js` (40 battles, scripted player): player 8, enemy 32 (was 12 and 28).
+
+Problem 3 done in the demo: overtime from round 10, 100 life from each tower at round 10 and 100 more each round after (placeholders); the build screen says when it starts and how much. `tests/battles.js`: longest battle 18 rounds (was 38), average 13.
 
 Bugs fixed in the demo (2026-12-17): flyers no longer wait when their side has no ground units (a Frostwing and Gargoyle-only loadout went from 0 to 4 wins in 30, Gargoyles from 0 to 279 damage per copy); the "tile is taken" hint no longer tells you to pick a gold-edged tile and clears when you upgrade or sell; the build bar says when your base has no free space for the selected building's shape; the filter rows wrap instead of scrolling sideways; tower-shot lines clear when the build phase starts; Tempest Throne's card says it splashes up to 3 enemies. The enemy tower's life rising when it upgrades is how upgrades are coded (+life to both current and maximum), so it was left as is.
 
