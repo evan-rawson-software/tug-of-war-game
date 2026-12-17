@@ -474,7 +474,7 @@
         else if (b.def.econ === 'survivors') { let c = 0; const dbl = ns.filter(n => partner(b, n)).map(n => n.uid); for (const u of st.units) if (u.side === si && !u.dead) c += dbl.includes(u.src) ? 2 : 1; g = Math.min(60, c); }
         else if (b.def.econ === 'upgrades') g = 0.4 * side.upgradeSpentPhase;
         else if (b.def.econ === 'stood') { g = 6 + 4 * b.stood + 4 * ns.filter(n => partner(b, n)).length; b.stood++; }
-        else if (b.def.econ === 'towerDamage') g = Math.min(60, Math.floor(side.towerDmgRound / 12));
+        else if (b.def.econ === 'elements') { const el = {}; side.placed.forEach(p => { el[p.def.element] = 1; }); g = 5 * (Object.keys(el).length + ns.filter(n => partner(b, n)).length); }
         else if (b.def.econ === 'deaths') g = Math.min(50, 2 * side.deathsPay);
         g = Math.round(g * k); b.gold += g; lines.push([b.def.name, g]);
       }

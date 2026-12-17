@@ -54,9 +54,9 @@ Placeholder retune that follows from spacing: splash radii cut to about 3, Wildf
 
 ## Fourth playtest: 14 battles (9 wins, 5 losses)
 
-Decided by the owner on 2026-12-17: splash hits at most three enemies; milestone levels get no Dwarf or Rune Forge upgrade discount or refund; melee holds the line (no rule change); Frostwings dive only once the front lines meet; Gargoyles fly for the tower only once your front line reaches it; Plunder Camp will be replaced (replacement undecided).
+Decided by the owner on 2026-12-17: splash hits at most three enemies; milestone levels get no Dwarf or Rune Forge upgrade discount or refund; melee holds the line (no rule change); Frostwings dive only once the front lines meet; Gargoyles fly for the tower only once your front line reaches it; Plunder Camp is replaced, for players too, by Frostfang Bazaar (Orc Frost economy: gold per different element, and a touching Frost building of another faction counts as an extra element).
 
-Done in the demo: all of the above except the Plunder Camp replacement. Lane, units and towers now draw up to 1.6 times larger on wide screens. The "units draw over the player's tower" report was not reproduced: the code draws the player's tower after every unit.
+Done in the demo: all of the above, with 5 gold per element as a placeholder for Frostfang Bazaar. Lane, units and towers now draw up to 1.6 times larger on wide screens. The "units draw over the player's tower" report was not reproduced: the code draws the player's tower after every unit.
 
 What worked: bodies read on a phone; tall is real now (one Frostbreaker Hall at level 7 won in round 8 with 85% of damage); the enemy punishes loadout holes (no answer to flyers lost in round 22); one contested battle.
 

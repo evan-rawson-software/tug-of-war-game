@@ -57,16 +57,17 @@ Verdict so far: "Would try a few runs" four times running. Scores moved from all
 
 ## Open work
 
-The fourth playtest has not been acted on. He has not seen it discussed, so start there if he wants to continue the loop:
+The fourth playtest was acted on 2026-12-17: see the top of the fourth playtest in `docs/playtests.md` and the new lines in `docs/design-decisions.md`. Plunder Camp is now Frostfang Bazaar.
 
-1. One building still carries every win, and wins are shutouts (Doomflinger Pit, Dawn Cannon, Stormbow Lodge at 73% to 86% of damage). Critic's suggestion: cap splash at three targets.
-2. Dawn Cannon plus Frostbreaker Hall won five from five by round 8. Critic's suggestion: exclude milestone levels from the Dwarf upgrade discount.
-3. Melee as a damage plan is a trap, and Frostwing Aerie and Gargoyle Perch are dead picks. Critic's suggestion: the second melee rank strikes at half damage.
-4. Bugs: units draw over the player's tower in a crowd; units are tiny on wide screens; the enemy AI buys trap buildings (Plunder Camp, Gargoyle Perch).
+Still open from it:
+1. Frostfang Bazaar's gold per element (5) is a placeholder he has not approved.
+2. Frostwing Aerie and Gargoyle Perch may still be weak after the change (850 and 327 damage per copy in a quick check). Ask before changing them again.
+3. "Units draw over the player's tower" was not reproduced: the code draws that tower after every unit. Check it in a browser.
+4. `tests/e2e.py` was not run after these changes (no Chromium in that session).
+5. GitHub Pages: the repo is public and the root `index.html` forwards to `src/`, but the site was not serving yet. He needs to set the Pages source (main branch, root).
+6. The Claude Project copy of the design doc does not have the 2026-12-17 decisions.
 
-The suggestions are the critic's, not decisions. Bring each to him with an alternative.
-
-Still undecided (ask, never fill in): engine and art style; all real numbers; review of the 36 buildings; run-upgrade paths A and B for every faction but Humans; what milestone levels do for economy and aura buildings; grid starting size and growth; the sell refund percentage; how many elite and shop nodes a run has; commanders, battlefield modifiers and boss mechanics in detail; whether Plunder Camp, Gargoyle Perch and stacked Crossroads Markets need changing.
+Still undecided (ask, never fill in): engine and art style; all real numbers; review of the 36 buildings; run-upgrade paths A and B for every faction but Humans; what milestone levels do for economy and aura buildings; grid starting size and growth; the sell refund percentage; how many elite and shop nodes a run has; commanders, battlefield modifiers and boss mechanics in detail; whether stacked Crossroads Markets need changing; whether the splash cap should also cover Cinderburst death explosions (the demo leaves them uncapped).
 
 ## First step
 

@@ -134,9 +134,9 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Ability: Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.
 - Partner effect: A touching Fire spawner of another faction produces 1 extra unit.
 
-**Plunder Camp** (Frost, economy, Bronze, 1x1, 40 gold)
-- Ability: Pays 1 gold for every 12 damage your army dealt to the enemy tower last round (up to 60).
-- Partner effect: Units of a touching Frost building of another faction deal 50% more damage to the tower.
+**Frostfang Bazaar** (Frost, economy, Bronze, 1x1, 40 gold)
+- Ability: Pays 5 gold each round for each different element among your placed buildings.
+- Partner effect: A touching Frost building of another faction counts as one extra element.
 
 **Wyvern Roost** (Storm, spawner, Silver, 2x1, 75 gold)
 - Unit: 2 x Wyvern Rider, flying, Piercing damage, Light armor. Health 60, damage 10 every 1s, range 10, speed 8.
