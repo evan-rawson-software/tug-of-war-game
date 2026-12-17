@@ -220,7 +220,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Opening: each encounter has a short authored themed opening (its first two or three placements); scoring takes over once it has seen your army.
 - Choosing a building: it scores every building in its pool (damage that beats your armor mix, armor that resists your damage mix, progress toward its own count bonuses, a same-element neighbour spot) and buys the best score it can afford.
 - Placement: it tries every open position and takes the one with the most adjacency effects and aura coverage, breaking ties toward leaving room for big footprints.
-- Spending: one adaptive rule for every enemy. It grows the mine while safe and switches to buildings and tower upgrades when losing. "Safe" is judged by army strength: the total value of its surviving units compared with yours.
+- Spending: one adaptive rule for every enemy. It grows the mine while safe and switches to buildings when losing. It never buys tower upgrades (decided after the sixth playtest): all its gold goes to buildings and the mine. "Safe" is judged by army strength: the total value of its surviving units compared with yours.
 - Re-countering: the AI can sell under the same refund rules as the player (full in the phase placed, partial later) and rebuild into counters.
 - Getting smarter through the run: two dials. Reaction delay (early enemies counter what they saw two or three rounds ago, late ones last round) and mistake rate (early enemies sometimes take their second or third best score).
 - Pool size grows through the run: early enemies have 4 buildings, mid-run 6, elites and the boss 8.

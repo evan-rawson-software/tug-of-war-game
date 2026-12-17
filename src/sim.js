@@ -564,7 +564,7 @@
     // themed opening
     for (const id of st.enemy.opening) if (!side.placed.some(b => (b.def.base || b.def.id) === id) && st.round <= 3) tryPlace(id);
     if (st.round === 1) return;
-    // spending rule: safe (army at least as strong) => grow the mine first; losing => buildings and tower
+    // spending rule: safe (army at least as strong) => grow the mine first; losing => buildings
     const mine = armyValue(st, 1), theirs = armyValue(st, 0), ratio = theirs > 0 ? mine / theirs : (mine > 0 ? 2 : 1);
     const mc = mineCost(side);
     let saving = false;
@@ -572,9 +572,7 @@
       if (side.gold >= mc) upgradeMine(st, 1);
       else if (ratio >= 1.15 && side.gold + incomePreview(side, st.round) >= mc) saving = true; // comfortably ahead: hold gold for the mine
     }
-    let front = 0; for (const u of st.units) if (u.side === 0 && !u.dead) front = Math.max(front, u.pos);
-    const tc = towerCost(side);
-    if (ratio < 0.8 && front > 70 && tc != null && side.gold >= tc) upgradeTower(st, 1);
+    // owner's decision after the sixth playtest: the enemy never buys tower upgrades
     // re-counter: sell one badly countered building if a much better one is in the pool
     if (info && side.placed.length >= 4) {
       const sp = side.placed.filter(b => b.def.kind === 'spawner' && b.placedRound <= st.round - 2);
