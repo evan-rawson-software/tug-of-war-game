@@ -81,7 +81,7 @@
     const price = cost(side, def);
     if (side.gold < price || !canPlace(side, def, x, y)) return false;
     side.gold -= price;
-    const b = { uid: side.nextUid++, def, x, y, level: 1, placedRound: st.round, spent: price, stood: 0, harvest: 0, dmgDone: 0, kills: 0, upPhase: 0, gold: 0 };
+    const b = { uid: side.nextUid++, def, x, y, level: 1, placedRound: st.round, spent: price, stood: 0, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, upPhase: 0, gold: 0 };
     for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) side.cells[(x + dx) + ',' + (y + dy)] = b.uid;
     side.placed.push(b); recount(side);
     if ((side.levels.Dwarves || 0) >= 6) b.level = 2; // Masterwork
@@ -141,7 +141,7 @@
   function effectiveSpec(side, b, levelOverride) {
     const u = b.def.unit; if (!u) return null;
     const L = levelOverride || b.level, lvl = 1 + CFG.upgradeStat * (L - 1);
-    const s = { name: u.name, n: u.n + Math.floor(L / CFG.milestoneEvery), hp: u.hp * lvl, dmg: u.dmg * lvl, ivl: u.ivl, rng: u.rng, spd: u.spd, kind: u.kind, dt: u.dt, at: u.at, traits: Object.assign({}, u.traits), feed: null };
+    const s = { name: u.name, n: u.n + Math.floor(L / CFG.milestoneEvery), hp: u.hp * lvl, dmg: u.dmg * lvl, ivl: u.ivl, rng: u.rng, spd: u.spd, kind: u.kind, dt: u.dt, at: u.at, traits: Object.assign({}, u.traits), feed: null, sup: [] };
     const apply = (m, scale) => {
       if (!m) return;
       if (m.traits) Object.assign(s.traits, m.traits);
@@ -153,7 +153,7 @@
       if (b.def.adj && b.def.adj.to === 'self' && partner(n, b) && !selfDone) { apply(b.def.adj); selfDone = true; }
       if (n.def.kind === 'aura') {
         const a = n.def.aura, boost = 1 + 0.1 * (n.level - 1);
-        apply(a, 1); s.hp *= boost; s.dmg *= supportMult(n.level);
+        apply(a, 1); s.hp *= boost; s.dmg *= supportMult(n.level); s.sup.push([n.uid, supportMult(n.level)]);
         if (partner(n, b)) apply(n.def.auraAdj);
       }
     }
@@ -169,7 +169,7 @@
     const u = {
       id: st.nextUnit++, side: si, pos, lat: lat != null ? lat : (st.rng() * 2 - 1) * (CFG.laneHalf - 1), rad: spec.rad || (spec.kind === 'siege' ? 1.2 : spec.hp >= 200 ? 1.0 : 0.8), name: spec.name, kind: spec.kind, flying: spec.kind === 'flying',
       hp: spec.hp, maxHp: spec.hp, shield: 0, dmg: spec.dmg, ivl: spec.ivl, rng: spec.rng, spd: spec.spd, dt: spec.dt, at: spec.at,
-      traits: spec.traits || {}, src: src || 0, feed: spec.feed || null, sf, se, cd: st.rng() * 0.4, first: true, atk: 0, growth: 0,
+      traits: spec.traits || {}, src: src || 0, feed: spec.feed || null, sup: spec.sup || null, sf, se, cd: st.rng() * 0.4, first: true, atk: 0, growth: 0,
       slowT: 0, chill: 0, frozenT: 0, stunT: 0, markT: 0, vulnT: 0, weakT: 0, burnT: 0, burnDps: 0, burnBy: null, invT: 0,
       divine: false, ambush: false, cloaked: !!(spec.traits && spec.traits.cloak), summon: !!summon, ramp: 0, dead: false, hit: 0,
     };
@@ -237,6 +237,13 @@
   }
   function near(st, si, c, r, fn) { for (const e of st.units) if (e.side === si && !e.dead && Math.hypot(e.pos - c.pos, e.lat - c.lat) <= r) fn(e); }
 
+  // credit damage to the unit's building, and the support part of it to each aura that boosted the unit
+  function credit(as, u, d) {
+    const b = u.src && byUid(as, u.src); if (b) b.dmgDone += d;
+    if (!u.sup || !u.sup.length) return;
+    const M = u.sup.reduce((a, x) => a * x[1], 1), lnM = Math.log(M); if (!(lnM > 0)) return;
+    for (const [id, m] of u.sup) { const a = byUid(as, id); if (a) a.supDone += d * (1 - 1 / M) * Math.log(m) / lnM; }
+  }
   function dealDamage(st, att, tgt, amount, dtype, fl) {
     fl = fl || {};
     if (tgt.dead || tgt.invT > 0 || amount <= 0) return 0;
@@ -256,7 +263,7 @@
     tgt.hp -= dmg; tgt.hit = 0.15;
     const key = dtype || 'Other';
     ts.taken[key] += total;
-    if (att) { const as = st.sides[att.side]; as.dealt[key] += total; const b = att.src && byUid(as, att.src); if (b) b.dmgDone += total; }
+    if (att) { const as = st.sides[att.side]; as.dealt[key] += total; credit(as, att, total); }
     if (tgt.hp <= 0) {
       if (has(ts, 'Light', tgt) && !tgt.divine) {
         tgt.divine = true; tgt.hp = 1; tgt.invT = CFG.divineTime; st.fx.push({ k: 'burst', pos: tgt.pos, lat: tgt.lat, t: 0.4, c: '#F2E3A0' });
@@ -352,7 +359,7 @@
         if (u.traits.ramp) d *= 1 + 0.1 * u.ramp;
         if (u.weakT > 0) d *= 0.75;
         es.towerHp -= d; as.towerDmgRound += d; as.towerDmgTotal += d; as.dealt[u.dt] += d;
-        const b = u.src && byUid(as, u.src); if (b) b.dmgDone += d;
+        credit(as, u, d);
       } else if (!tgt.dead) hitUnit(st, u, tgt);
     }
     if (u.rng > 4) st.fx.push({ k: 'shot', a: { pos: u.pos, lat: u.lat }, b: { pos: tpos, lat: tlat }, s: u.side, t: 0.12, fly: u.flying });

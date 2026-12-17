@@ -59,7 +59,9 @@ Checked the smarter enemy, overtime and aura supports. Full report: `docs/playte
 - Overtime ends stalls, but 25% of sim battles end on its first tick of a round, and tower upgrades heal during it.
 - Supports multiply with no cap: four level-1 auras make Dawn Cannon 2.36x stronger. Upgrading auras is a trap (0 of 30 wins).
 - Top problems: one carry plus stacked supports; overtime ends with a tax, not a fight; melee, all-Humans and cheap swarms still lose (all Humans 17 to 9 of 30).
-- Not yet acted on.
+- Bugs fixed (2026-12-17): build hints and the selected card clear when a round starts; a card you can't afford says so instead of "tap a gold-edged tile"; placing an aura that touches no spawner warns you; each aura's end-of-battle row shows the damage its support added; a spawner's details list each support's bonus; partner effects that only work on spawners no longer show "Active" next to an aura or economy building; fast-forward stays on between battles.
+- Left as they are, because they follow decisions or need one: Gargoyle waits for the army before diving (owner's rule); 1×2 buildings can't rotate; the diagonal lane (owner's rule).
+- Problems 1 to 3 not yet acted on.
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 
