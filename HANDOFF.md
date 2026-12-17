@@ -63,12 +63,14 @@ The fourth playtest was acted on 2026-12-17: see the top of the fourth playtest 
 Still open from it:
 1. Frostfang Bazaar's gold per element (5) is a placeholder he has not approved.
 2. Frostwing Aerie and Gargoyle Perch may still be weak after the change (850 and 327 damage per copy in a quick check). Ask before changing them again.
-3. "Units draw over the player's tower" was not reproduced: the code draws that tower after every unit. Check it in a browser.
-4. `tests/e2e.py` was not run after these changes (no Chromium in that session).
-5. GitHub Pages: the repo is public and the root `index.html` forwards to `src/`, but the site was not serving yet. He needs to set the Pages source (main branch, root).
+3. "Units draw over the player's tower" was not reproduced, in the code or by the fifth playtest.
+4. `tests/e2e.py` was not run after these changes (no Chromium in that session). The fifth playtest played the live site instead.
+5. GitHub Pages is live at https://evan-rawson-software.github.io/tug-of-war-game/ (main branch, root, with `.nojekyll`).
 6. The Claude Project copy of the design doc does not have the 2026-12-17 decisions.
 
 Still undecided (ask, never fill in): engine and art style; all real numbers; review of the 36 buildings; run-upgrade paths A and B for every faction but Humans; what milestone levels do for economy and aura buildings; grid starting size and growth; the sell refund percentage; how many elite and shop nodes a run has; commanders, battlefield modifiers and boss mechanics in detail; whether stacked Crossroads Markets need changing; whether the splash cap should also cover Cinderburst death explosions (the demo leaves them uncapped).
+
+The fifth playtest (2026-12-17, report in `docs/playtest-5-critic-report.md`) is being acted on: its bugs are fixed in the demo; its three problems go to him one at a time. Problem 1 (one building does all the work) was put to him with "Recommended: diminishing building levels" and "Alternative: supports multiply the carry". Also open from it: whether a tower upgrade should heal the tower as well as raise its maximum (it does now, for both sides).
 
 ## First step
 
