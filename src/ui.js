@@ -77,7 +77,7 @@
 
   // ---------- battle screen ----------
   function startBattle(playerIds, foe, opts) {
-    st = playerIds ? Game.newBattle(playerIds, foe, opts) : Game.newBattle(picked, enemy); selCard = (playerIds || picked)[0]; selUid = null; selUnit = null; fast = false; lastPhase = ''; hint = ''; overAt = 0; reported = false;
+    st = playerIds ? Game.newBattle(playerIds, foe, opts) : Game.newBattle(picked, enemy); selCard = (playerIds || picked)[0]; selUid = null; selUnit = null; lastPhase = ''; hint = ''; overAt = 0; reported = false;
     $('unitInfo').hidden = true;
     show('screenBattle'); renderAll();
   }
@@ -137,9 +137,10 @@
       const d = Game.DEF[selCard];
       let room = false;
       for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) room = Game.canPlace(side, d, x, y);
-      s.appendChild(el('span', '', room
-        ? `Placing <b>${esc(d.name)}</b> (${d.w}×${d.h}, ${Game.cost(side, d)} gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round.`
-        : `<b>No room for ${esc(d.name)}</b>: your base has no free ${d.w}×${d.h} space. Hatched tiles open 2 per round, or sell a building to make room.`));
+      const pr = Game.cost(side, d);
+      s.appendChild(el('span', '', !room ? `<b>No room for ${esc(d.name)}</b>: your base has no free ${d.w}×${d.h} space. Hatched tiles open 2 per round, or sell a building to make room.`
+        : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${pr} gold and you have ${side.gold}. Upgrade or sell something, or start the round to earn more.`
+        : `Placing <b>${esc(d.name)}</b> (${d.w}×${d.h}, ${Game.cost(side, d)} gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round.`));
     }
     else s.appendChild(el('span', 'mute', 'Tap a building above to place it, or one in your base to upgrade or sell it.'));
   }
@@ -172,8 +173,10 @@
     let done = false;
     for (let dy = 0; dy < def.h && !done; dy++) for (let dx = 0; dx < def.w && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy)) done = !!Game.place(st, 0, selCard, x - dx, y - dy);
     if (!done) hint = def.name + ' (' + def.w + '×' + def.h + ') does not fit there.';
+    else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so its effect and support do nothing yet. Place a spawner next to it.';
     renderBuild();
   }
+  const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.neighbors(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
   const supportLine = L => `Support: every spawner it touches deals ${pct(Game.supportMult(L))} more damage` + (L === 1 ? `, and ${Math.round(CFG.supportStep * 100)}% more for each level of this building.` : ` at this level.`);
   function renderInfo() {
@@ -186,11 +189,12 @@
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
       h += `<div>${unitLine(spec, spec.n)}${again ? ', <span class="goldt">' + (again + 1) + ' times each round (Moonwell)</span>' : ''}</div><div class="stat">${statLine(spec)}</div><div class="stat">${counterHint(spec)}</div>`;
       if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities now: ${tw.join(', ')}</div>`; }
+      if (b && spec.sup && spec.sup.length) h += `<div class="stat">Supports: ${spec.sup.map(([id, m]) => pct(m) + ' from ' + esc(Game.byUid(side, id).def.name)).join(', ')}` + (spec.sup.length > 1 ? `, so ${pct(spec.sup.reduce((a, x) => a * x[1], 1))} more damage in all` : '') + '.</div>';
     }
     h += `<div>${esc(def.text)}</div>`;
-    if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>`;
+    if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
-      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b));
+      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));
       h += `<div class="${ps.length ? 'goldt' : 'mute'}">Partner effect: ${esc(def.adjText)} ${ps.length ? '(Active: touching ' + ps.map(n => esc(n.def.name)).join(', ') + '.)' : '(No partner touching.)'}</div>`;
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Level ${b.level + 1}: health ${Math.round(nx.hp)}, damage ${r1(nx.dmg)} per unit${nx.n > spec0n ? ', and ' + nx.n + ' units per spawn' : ''}. Every third level adds a unit. No level cap; each level costs more.</div>`; }
       else if (def.kind === 'economy') h += `<div class="stat">Earned ${b.gold} gold so far. Level ${b.level + 1}: pays ${50 * b.level + 100}% of its base gold.</div>`;
@@ -334,7 +338,7 @@
     box.appendChild(el('div', 'panel', `<h2 class="${won ? 'goldt' : ''}" style="font-size:24px">${won ? 'Victory' : 'Defeat'}</h2><div>The battle ended in round ${st.round}. Your tower: ${fmt(p.towerHp)} of ${p.towerMaxHp}. Enemy tower: ${fmt(e.towerHp)} of ${e.towerMaxHp}.</div>`));
     box.appendChild(el('div', '', typeTable('Damage your army dealt, by type', p.dealt)));
     box.appendChild(el('div', '', typeTable('Damage your army took, by type', p.taken)));
-    const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + b.gold + ' gold</span>' : b.def.kind === 'aura' ? ' <span class="mute">touching spawners dealt ' + fmt(Game.neighbors(side, b).filter(n => n.def.kind === 'spawner').reduce((a, n) => a + n.dmgDone, 0)) + '</span>' : '';
+    const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + b.gold + ' gold</span>' : b.def.kind === 'aura' ? ' <span class="mute">its support added about ' + fmt(b.supDone) + ' damage to touching spawners</span>' : '';
     const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} (level ${b.level})${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     box.appendChild(el('div', 'panel', `<b>Your buildings</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Buildings sold before the end are not listed.</div>`));
     const reveal = el('div', 'panel', `<b>Enemy base revealed</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine level ${e.mine}, tower level ${e.towerLvl}. Its pool: ${e.loadout.map(d => esc(d.name)).join(', ')}.</div>`);
@@ -360,7 +364,7 @@
   $('btnMine').onclick = () => { Game.upgradeMine(st, 0); renderBuild(); };
   $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
   $('btnFast').onclick = () => { fast = !fast; $('btnFast').textContent = 'Fast-forward: ' + (fast ? 'on' : 'off'); $('btnFast').setAttribute('aria-pressed', String(fast)); };
-  $('btnRound').onclick = () => { selUid = null; Game.startRound(st); acc = 0; };
+  $('btnRound').onclick = () => { selUid = null; selCard = null; hint = ''; Game.startRound(st); acc = 0; };
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();

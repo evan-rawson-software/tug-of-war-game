@@ -1,19 +1,19 @@
 # Critic-agent playtests of the battle demo (2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Five rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Six rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all five times. The fifth report is in `docs/playtest-5-critic-report.md`.
+The verdict was "Would try a few runs" all six times. The fifth and sixth reports are in `docs/playtest-5-critic-report.md` and `docs/playtest-6-critic-report.md`.
 
 ## Scores (1 to 5)
 
-| Area | First | Second | Third | Fourth | Fifth |
-|---|---|---|---|---|---|
-| Choice depth | 2 | 3 | 3 | 3 | 3 |
-| Compounding and synergy | 2 | 3 | 3 | 4 | 4 |
-| Readability | 2 | 3 | 4 | 4 | 3 |
-| Run shape and pacing | 2 | 2 | 3 | 3 | 3 |
-| Challenge and mastery | 2 | 3 | 3 | 3 | 2 |
-| Replay pull | 2 | 3 | 3 | 3 | 3 |
+| Area | First | Second | Third | Fourth | Fifth | Sixth |
+|---|---|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 |
+| Readability | 2 | 3 | 4 | 4 | 3 | 3 |
+| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 |
+| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 |
+| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -51,6 +51,17 @@ Decided by the owner: units take up space on the lane; every third building leve
 Fixed: Thunderhead bolts counted in damage dealt; building outlines and element underline; hint when tapping an occupied tile.
 
 Placeholder retune that follows from spacing: splash radii cut to about 3, Wildfire to 2.4, death bursts to 3.
+
+## Sixth playtest: 3 browser battles (1 win, 2 losses) plus sim battles, 30 seeds per plan (2026-12-17)
+Checked the smarter enemy, overtime and aura supports. Full report: `docs/playtest-6-critic-report.md`.
+- Verdict: "Would try a few runs". The enemy now fights back and stalls end, but one carry still wins, and supports make it stronger.
+- Smarter enemy works: random upgrading loadouts win 65 of 100 in the sim (was 84). The enemy countered builds in the browser.
+- Overtime ends stalls, but 25% of sim battles end on its first tick of a round, and tower upgrades heal during it.
+- Supports multiply with no cap: four level-1 auras make Dawn Cannon 2.36x stronger. Upgrading auras is a trap (0 of 30 wins).
+- Top problems: one carry plus stacked supports; overtime ends with a tax, not a fight; melee, all-Humans and cheap swarms still lose (all Humans 17 to 9 of 30).
+- Bugs fixed (2026-12-17): build hints and the selected card clear when a round starts; a card you can't afford says so instead of "tap a gold-edged tile"; placing an aura that touches no spawner warns you; each aura's end-of-battle row shows the damage its support added; a spawner's details list each support's bonus; partner effects that only work on spawners no longer show "Active" next to an aura or economy building; fast-forward stays on between battles.
+- Left as they are, because they follow decisions or need one: Gargoyle waits for the army before diving (owner's rule); 1×2 buildings can't rotate; the diagonal lane (owner's rule).
+- Problems 1 to 3 not yet acted on.
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 
