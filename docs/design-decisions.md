@@ -246,7 +246,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Losing the boss battle ends the run regardless of lives left.
 - Selling in shops can take your pool down to 1 building, never to 0. Evan's words, 2026-12-17: "Keep 1".
 - Losing a battle (not the boss) pays a little run currency, so a run going badly can still shop. The amount is undecided (the demo uses 10 as a placeholder, against 25 for a normal win). Evan's words, 2026-12-17: "Losses pay a little".
-- Leaving a battle partway through a run counts as a loss (a life lost and the loss pick; the run ends if it was the boss or the last life). Evan's words, 2026-12-17: "Counts as a loss".
+- Leaving a battle partway through a run counts as a loss (a life lost and the loss pick; the run ends if it was the boss or the last life). Evan's words, 2026-12-17: "Counts as a loss". Reloading or closing the page during a battle counts as a loss the same way (Evan, 2026-12-17: "Counts as a loss").
 - Meta progression: unlock new buildings and difficulty tiers only (no permanent power). New buildings unlock through account level (experience from every run). Difficulty tiers add stacking modifiers, one new rule per tier, ascension style.
 
 ## Platform and presentation

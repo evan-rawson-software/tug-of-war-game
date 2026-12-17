@@ -275,6 +275,7 @@
     const entries = keys.map(k => entry(run, k)); if (entries.some(e => !e)) return null;
     const n = node(run, run.at); if (!n || !n.enemy) return null;
     const en = n.enemy;
+    run.inBattle = n.id; // owner's decision: a battle started and not finished (page reload) counts as a loss
     return {
       playerIds: entries.map(e => defFor(e).id),
       enemy: { name: en.name, factions: en.factions.slice(), elements: en.elements.slice(), pool: en.pool.slice(), opening: en.opening.slice(), seed: en.seed, tier: en.tier },
@@ -285,10 +286,17 @@
       },
     };
   }
+  // a saved run whose battle was started but never finished (the page was reloaded or closed mid-battle):
+  // the owner's decision is that this counts as a loss, like leaving
+  function settleReload(run) {
+    if (run.inBattle == null || run.phase !== 'loadout' || run.inBattle !== run.at) { run.inBattle = null; return false; }
+    log(run, 'The page was reloaded during a battle, so it counts as a loss.');
+    return finishBattle(run, false);
+  }
   function finishBattle(run, won) {
     if (run.phase !== 'loadout') return false;
     const n = node(run, run.at); if (!n || !n.enemy) return false;
-    won = !!won;
+    won = !!won; run.inBattle = null;
     if (won) run.battles.won++; else run.battles.lost++;
     if (n.type === 'boss') {
       run.result = won ? 'won' : 'lost'; run.phase = 'over'; run.offer = null;
@@ -395,7 +403,7 @@
   }
 
   const Run = {
-    RUN_CFG, NAMES, RELICS, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle,
+    RUN_CFG, NAMES, RELICS, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
     shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeUpgrade,
     upgradable, entry, tagBonus,
   };

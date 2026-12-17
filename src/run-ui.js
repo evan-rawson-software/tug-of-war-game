@@ -434,7 +434,7 @@
   }
 
   // ---------- wiring ----------
-  $('btnContinueRun').onclick = () => { const r = loadSaved(); if (!r) return toTitle(); run = r; selNode = null; logMark = run.log.length; go(); };
+  $('btnContinueRun').onclick = () => { const r = loadSaved(); if (!r) return toTitle(); run = r; selNode = null; logMark = run.log.length; if (Run.settleReload(run)) save(); go(); };
   $('btnNewRun').onclick = () => {
     const saved = loadSaved();
     if (!saved || saved.phase === 'over') return newRun();

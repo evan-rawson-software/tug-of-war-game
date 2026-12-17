@@ -107,7 +107,7 @@ async function main() {
   click($('hudRelics')); check(!$('runModal').hidden, 'relic list'); click($('btnModalClose'));
 
   const seen = {}, plan = { lossAt: 2 };
-  let steps = 0, upgradedFromReward = false, saved = null;
+  let steps = 0, upgradedFromReward = false, saved = null, savedMid = null;
   while (R().phase !== 'over' && steps++ < 200) {
     const run = R(), ph = run.phase;
     if (ph === 'map') {
@@ -127,6 +127,7 @@ async function main() {
       // after the first battle, save a copy for the refresh check
       if (battles === 1 && !saved) saved = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
       click($('btnStart'));
+      if (battles === 1 && !savedMid) savedMid = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
       check(shown('screenBattle') && $('runHud').hidden, 'run battle starts without the run HUD');
       const node = w.Run.node(run, run.at);
       const outcome = battles === 0 ? 'play' : (battles === plan.lossAt && node.type !== 'boss' ? 'lose' : 'win');
@@ -208,6 +209,14 @@ async function main() {
   check(shown('screenTitle') && !$('btnContinueRun').hidden, 'menu goes to the title with the run saved');
   click($('btnNewRun')); check(shown('screenTitle'), 'new run asks for a second tap when a run is saved');
   click($('btnNewRun')); check(R().phase === 'start-pick' && shown('screenRun'), 'second tap starts a new run');
+  check(errors.length === 0, 'no errors: ' + errors.join('\n'));
+  w.close();
+  // ---- reload in the middle of a battle: counts as a loss ----
+  check(savedMid && savedMid['tugofwar.run.v1'], 'a mid-battle save was captured');
+  const midRun = JSON.parse(savedMid['tugofwar.run.v1']);
+  dom = boot(savedMid); w = dom.window; d = w.document; $ = id => d.getElementById(id); shown = id => !$(id).hidden;
+  click($('btnContinueRun'));
+  check(R().battles.lost === midRun.battles.lost + 1 && R().lives === midRun.lives - 1 && (R().phase === 'reward' || R().phase === 'over') && R().inBattle == null, 'reloading mid-battle counts as a loss');
   check(errors.length === 0, 'no errors: ' + errors.join('\n'));
   w.close();
   console.log('refresh/continue: ok');
