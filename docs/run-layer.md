@@ -113,7 +113,7 @@ All in `RUN_CFG` at the top of `src/run.js`.
 | `advGold`, `advIncome`, `advTowerHp`, `advTowerDmg` | 10, 2, 150, 1 per floor | Enemy economy advantage and tougher tower: extra starting gold, income per round, tower life, tower damage, times the floor number |
 | enemy factions | 1 or 2 for pool 4, 2 for pool 6 and 8; at most 1 economy and 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
 | `startCrowns` | 0 | Crowns at the start |
-| `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 0 | Crowns for a normal win, extra for an elite win, for a loss |
+| `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it |
 | `weights` | Bronze 6, Silver 3, Gold 1 | Rarity weights for start picks, normal wins and shops |
@@ -158,7 +158,7 @@ Owner's standing rule: Claude names things and tells him.
 ## Questions held for the owner
 
 1. **Run upgrades A and B.** Every building uses stand-in versions now (spawners: A more health, B more damage; economy: A more gold, B cheaper; aura: A health, B damage to touching units). The drafted Humans A/B text (`upA`/`upB` in `data.js`) is not built. Recommended: review the six Humans drafts, then Claude drafts the other 30 the same way. Alternative: keep the stand-ins until the run loop has been playtested.
-2. **Crowns from battles.** Elites pay "extra" crowns, so normal wins pay some; nothing says whether a loss pays. Built: normal win 25, elite +30, loss 0. Recommended: keep losses at 0 (the Bronze pick is the consolation). Alternative: losses pay a small amount so a bad run can still shop.
+2. Answered 2026-12-17: losses pay a little (the owner's decision; 10 Crowns is a placeholder).
 3. **Selling down the pool.** Shops are the only removal; built: you cannot sell your last building. Recommended: keep a minimum of 1. Alternative: a minimum of 3, so a battle always has a few buildings to bring.
 
 Run screens:

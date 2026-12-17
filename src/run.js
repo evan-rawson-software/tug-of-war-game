@@ -30,7 +30,7 @@
     advGold: 10, advIncome: 2, advTowerHp: 150, advTowerDmg: 1, // placeholder
     // crowns
     startCrowns: 0,                                   // placeholder
-    winCrowns: 25, eliteCrowns: 30, lossCrowns: 0,    // placeholder: normal win, extra on elite win, on a loss
+    winCrowns: 25, eliteCrowns: 30, lossCrowns: 10,   // placeholder amounts: normal win, extra on elite win, on a loss (owner's decision: losses pay a little)
     skipValue: 15,                                    // placeholder: crowns for skipping a 1 of 3
     rerollBase: 10, rerollStep: 5,                    // placeholder: first reroll of an offer, added per later reroll
     // offers: rarity weights (Bronze / Silver / Gold)
@@ -308,7 +308,7 @@
     } else {
       run.lives = Math.max(0, run.lives - 1);
       if (RUN_CFG.lossCrowns) gain(run, RUN_CFG.lossCrowns);
-      log(run, 'Lost a life to ' + n.enemy.name + '.');
+      log(run, 'Lost a life to ' + n.enemy.name + (RUN_CFG.lossCrowns ? ' (+' + RUN_CFG.lossCrowns + ' ' + NAMES.currency + ')' : '') + '.');
       if (run.lives <= 0) { run.result = 'lost'; run.phase = 'over'; run.offer = null; log(run, 'No lives left. The run is over.'); return true; }
       run.offer = makeOffer(run, 'loss'); run.offer.gained = { crowns: RUN_CFG.lossCrowns, relic: null };
     }
