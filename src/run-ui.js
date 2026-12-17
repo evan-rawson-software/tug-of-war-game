@@ -59,9 +59,9 @@
   };
   const TYPE = { battle: 'Battle', elite: 'Elite battle', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade' };
   const TYPE_TEXT = {
-    shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a building from your pool here (shops are the only way to remove one).',
+    shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a pool building here (the only way to remove one).',
     event: 'Something happens on the road: a chance to change a building\'s faction or element, or to upgrade a building.',
-    upgrade: 'One free permanent upgrade: version A or B of a building in your pool, locked for the rest of the run.',
+    upgrade: 'One free upgrade: version A or B of a pool building, locked for the run.',
   };
 
   // ---------- HUD ----------
@@ -87,17 +87,17 @@
     $('runModal').hidden = false;
   }
   function relicRows() {
-    if (!run.relics.length) return [el('div', 'mute', 'No relics yet. Relics come from elite battles and shops.')];
+    if (!run.relics.length) return [el('div', 'mute', 'No relics yet. Win them from elites or buy them in shops.')];
     return run.relics.map(id => el('div', 'row', ICON.relic + `<div class="grow">${esc(Run.describeRelic(id))}</div>`));
   }
   function poolCards() {
     const wrap = el('div', 'offer');
     run.pool.forEach(p => wrap.appendChild(buildingCard(defOf(p), p)));
-    return [el('div', 'mute', 'Your pool carries over between battles; before each battle you bring up to 6.'), wrap];
+    return [el('div', 'mute', 'Your pool carries over between battles. Bring up to 6 to each one.'), wrap];
   }
   function towerLine() {
     const t = run.tower || {};
-    return (t.hp || t.dmg) ? `Tower starting bonus: +${t.hp || 0} life, +${t.dmg || 0} damage.` : 'Tower starting bonus: none yet (buy one in a shop).';
+    return (t.hp || t.dmg) ? `Tower bonus: +${t.hp || 0} HP · +${t.dmg || 0} DMG` : 'Tower bonus: none yet (buy one in a shop).';
   }
 
   // ---------- cards ----------
@@ -139,7 +139,7 @@
     $('btnContinueRun').hidden = !live;
     $('btnNewRun').classList.toggle('gold', !live);
     $('btnNewRun').textContent = 'New run';
-    $('titleNote').textContent = live ? `Saved run: ${saved.lives} of ${MAX_LIVES} lives, ${(saved.battles || {}).won || 0} battles won. Starting a new run replaces it.` : '';
+    $('titleNote').textContent = live ? `Saved run: ${saved.lives}/${MAX_LIVES} lives · ${(saved.battles || {}).won || 0} wins. A new run replaces it.` : '';
     showScreen('screenTitle');
   }
   function newRun() {
@@ -254,8 +254,8 @@
     const g0 = o.gained || {};
     const news = [g0.crowns ? `+${g0.crowns} crowns` : '', g0.relic ? 'Relic: ' + esc(Run.describeRelic(g0.relic)) : ''].filter(Boolean).join('<br>');
     const head = {
-      start: ['Starting draft', `Pick ${o.step || 1} of ${o.steps || 3}: take one building for your pool.`],
-      win: ['Victory', 'Take ONE reward: a building, or an upgrade for a building you own.'],
+      start: ['Starting draft', `Pick ${o.step || 1}/${o.steps || 3}: add one building to your pool.`],
+      win: ['Victory', 'Take one reward: a building, or an upgrade for one you own.'],
       elite: ['Elite defeated', 'Take one of these rarer buildings.'],
       loss: ['Defeat: a life lost', `${run.lives} of ${MAX_LIVES} lives left. Take one Bronze building.`],
     }[o.kind] || ['Reward', ''];
@@ -300,7 +300,7 @@
       u.appendChild(btn((label || 'Take') + ' ' + path, 'gold', () => onPick(path)));
       ups.appendChild(u);
     });
-    c.appendChild(el('div', 'stat', 'A permanent upgrade, locked for the run. In-battle levels stack on top.'));
+    c.appendChild(el('div', 'stat', 'Permanent for the run. In-battle levels stack on top.'));
     c.appendChild(ups);
     return c;
   }
@@ -385,7 +385,7 @@
           b.setAttribute('aria-pressed', String(pick.tag === t)); b.dataset.tag = t; tags.appendChild(b);
         });
         body.appendChild(tags);
-        body.appendChild(el('div', 'stat', 'The building keeps its units and ability; only the tag counted for bonuses and partner effects changes.'));
+        body.appendChild(el('div', 'stat', 'Units and ability stay the same; only the tag for bonuses and partners changes.'));
       }
     }
     const ok = btn('Change tag', 'gold', () => { const c = { key: pick.key, tag: pick.tag }; pick = { key: null, axis: null, tag: null }; act(Run.eventChoose(run, c)); }, 'btnEventOk');
