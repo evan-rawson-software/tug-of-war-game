@@ -1,19 +1,19 @@
 # Critic-agent playtests of the battle demo (2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Six rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Seven rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all six times. The fifth and sixth reports are in `docs/playtest-5-critic-report.md` and `docs/playtest-6-critic-report.md`.
+The verdict was "Would try a few runs" all seven times. The fifth, sixth and seventh reports are in `docs/playtest-5-critic-report.md`, `docs/playtest-6-critic-report.md` and `docs/playtest-7-critic-report.md`.
 
 ## Scores (1 to 5)
 
-| Area | First | Second | Third | Fourth | Fifth | Sixth |
-|---|---|---|---|---|---|---|
-| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 |
-| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 |
-| Readability | 2 | 3 | 4 | 4 | 3 | 3 |
-| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 |
-| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 |
-| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 |
+| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh |
+|---|---|---|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 |
+| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 |
+| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 |
+| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 |
+| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -51,6 +51,15 @@ Decided by the owner: units take up space on the lane; every third building leve
 Fixed: Thunderhead bolts counted in damage dealt; building outlines and element underline; hint when tapping an occupied tile.
 
 Placeholder retune that follows from spacing: splash radii cut to about 3, Wildfire to 2.4, death bursts to 3.
+
+## Seventh playtest: first full runs (browser at phone and wide size, plus 100 to 400 simulated runs per setting) (2026-12-17)
+First playtest of the whole run (draft, map, elites, shops, events, boss). Full report: `docs/playtest-7-critic-report.md`.
+- Verdict: "Would try a few runs". The run gives the game a spine, but most battles are still a stall that overtime finishes, decided by the enemy's hidden economy bonus.
+- Difficulty: a smart sim bot wins 43 to 49% of runs (the weak test bot 1%). Runs die early and mid, not late. Removing the enemy's bonus gold and income takes run wins to 81%.
+- Placeholder numbers (evidence only, nothing decided): overtime higher hurts the player more than the enemy; the aura bonus is worth about 6 points of run wins and raising it adds nothing; Frostfang Bazaar at 5 gold per element costs a slot for gold you don't need (about 8 breaks even).
+- Phone (500 wide): every screen works; overlaps on the map hint, loadout filters, elite footer and reward Skip button.
+- Recent changes all work in play: Turn button, Cinderburst cap, enemy never buys tower upgrades, no-heal tower upgrades, siege vs Heavy, overtime spread out, lonely-aura warning.
+- Top problems: battles are stalls decided by overtime and a hidden enemy economy; the opening is thin and plays the same way; the run loses information between screens.
 
 ## Sixth playtest: 3 browser battles (1 win, 2 losses) plus sim battles, 30 seeds per plan (2026-12-17)
 Checked the smarter enemy, overtime and aura supports. Full report: `docs/playtest-6-critic-report.md`.
