@@ -236,6 +236,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Shops use a separate run currency; battle gold stays inside each battle.
 - Shops sell buildings, relics and tower upgrades (not building upgrades), and buy buildings: you can sell a building from your pool for run currency, in shops only. There are no other removals.
 - Permanent building upgrades come from random events and the dedicated map node (one free upgrade per visit).
+- The whole map is visible from the start of a run, boss included. Evan's words, 2026-12-17: "All of it".
 - Scouting: every visible battle node on the map shows its battlefield modifier and the enemy's factions and elements (not its buildings), so path choice and loadout both use it.
 - Relics affect battle economy and units and combat (not the tower, grid, run or map); tag relics are the one addition.
 - Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.

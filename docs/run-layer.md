@@ -137,7 +137,6 @@ Run screens (`src/run-ui.js`, `src/ui.js`), demo only:
 - The loadout preselects the buildings you brought last time (key `tugofwar.loadout.v1`), if they are still in the pool.
 - Every run upgrade version is shown with a "Placeholder" tag; for Humans the drafted text from `data.js` is shown under it as "Drafted version, not in the demo yet".
 - Map look: simple drawn icons (crossed swords, skull, crown, coin bag, question mark, anvil), node colours, path styles and the start camp marker. The art style is undecided.
-- The whole map is visible from the start (see question below).
 - Scouting shows the enemy's threat as `run.js`'s tier word (early, mid, late, elite, boss); battlefield modifier shows "none yet (not built)".
 - The run end screen says account experience and unlocks are not built.
 
@@ -163,4 +162,4 @@ Owner's standing rule: Claude names things and tells him.
 Run screens:
 
 - **A page refresh during a run battle.** The owner decided that leaving a battle counts as a loss (2026-12-17). A refresh mid-battle still restarts the battle for free. Recommended: a refresh counts as a loss too, so restarting is never free. Alternative: keep refresh free, since a phone can reload a page by accident.
-- **How much of the map is visible.** Scouting covers "every visible battle node", which allows hidden nodes. Built: the whole map is visible from the start. Recommended: keep it all visible, so routes can be planned around shops, elites and scouting. Alternative: show only the next two or three floors, revealing more as you climb.
+- Answered 2026-12-17: the whole map is visible from the start (the owner's decision, now in design-decisions.md).
