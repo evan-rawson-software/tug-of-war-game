@@ -45,6 +45,12 @@
       winner: null, fx: [], history: {}, rng: rngFrom((enemy.seed || 1) * 7919 + 13), enemy, nextUnit: 1, depth: 0,
       ai: Object.assign({ delay: 1, mistake: 0.15 }, opts.ai || {}), time: 0,
     };
+    // run layer (optional): opts.player / opts.enemy = { tagBonus: { Humans: 1 }, gold, income, towerHp, towerDmg }
+    [opts.player, opts.enemy].forEach((x, i) => {
+      if (!x) return; const s = st.sides[i];
+      s.tagBonus = x.tagBonus || null; s.bonusIncome = x.income || 0; s.gold += x.gold || 0;
+      s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0;
+    });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     aiBuild(st);
     return st;
@@ -72,6 +78,7 @@
       counts[b.def.faction] = (counts[b.def.faction] || 0) + 1;
       counts[b.def.element] = (counts[b.def.element] || 0) + 1;
     }
+    if (side.tagBonus) for (const k in side.tagBonus) counts[k] = (counts[k] || 0) + side.tagBonus[k]; // tag relics
     side.counts = counts; side.levels = {};
     for (const k in counts) side.levels[k] = counts[k] >= 6 ? 6 : counts[k] >= 4 ? 4 : counts[k] >= 2 ? 2 : 0;
   }
@@ -116,7 +123,7 @@
     if (nextIsMilestone(b)) return Math.round(c);
     const lv = side.levels.Dwarves || 0;
     if (lv >= 4 || (lv >= 2 && b.def.faction === 'Dwarves')) c *= CFG.masterCraft;
-    if (neighbors(side, b).some(n => n.def.id === 'd_fire' && partner(n, b))) c *= 0.75;
+    if (neighbors(side, b).some(n => (n.def.base || n.def.id) === 'd_fire' && partner(n, b))) c *= 0.75;
     return Math.round(c);
   }
   function upgrade(st, si, uid) {
@@ -135,7 +142,7 @@
   // each tower level gives less than the one before
   function towerGain(side) { const k = Math.pow(CFG.towerUpDecay, side.towerLvl); return { hp: Math.round(CFG.towerUpHp * k), dmg: Math.round(CFG.towerUpDmg * k * 10) / 10 }; }
   const baseIncome = round => CFG.baseIncome + CFG.incomeGrowth * (round - 1);
-  const incomePreview = (side, round) => baseIncome(round || 1) + CFG.mineIncome * side.mine;
+  const incomePreview = (side, round) => baseIncome(round || 1) + CFG.mineIncome * side.mine + (side.bonusIncome || 0);
 
   // ---------- spawning ----------
   function effectiveSpec(side, b, levelOverride) {
@@ -472,6 +479,7 @@
     for (const side of st.sides) {
       const si = side.idx, lines = [['Base income', baseIncome(st.round)]];
       if (side.mine) lines.push(['Gold mine', CFG.mineIncome * side.mine]);
+      if (side.bonusIncome) lines.push(['Bonus income', side.bonusIncome]);
       for (const b of side.placed) {
         if (b.def.kind !== 'economy') continue;
         const ns = neighbors(side, b), k = 1 + 0.5 * (b.level - 1); let g = 0;
@@ -481,7 +489,7 @@
         else if (b.def.econ === 'stood') { g = 6 + 4 * b.stood + 4 * ns.filter(n => partner(b, n)).length; b.stood++; }
         else if (b.def.econ === 'elements') { const el = {}; side.placed.forEach(p => { el[p.def.element] = 1; }); g = 5 * (Object.keys(el).length + ns.filter(n => partner(b, n)).length); }
         else if (b.def.econ === 'deaths') g = Math.min(50, 2 * side.deathsPay);
-        g = Math.round(g * k); b.gold += g; lines.push([b.def.name, g]);
+        g = Math.round(g * k * (b.def.payMult || 1)); b.gold += g; lines.push([b.def.name, g]);
       }
       side.lastIncome = lines; side.gold += lines.reduce((a, l) => a + l[1], 0); side.upgradeSpentPhase = 0;
       if ((side.levels.Humans || 0) >= 6) for (const u of st.units) if (u.side === si && !u.dead) { u.maxHp *= 1 + CFG.veteran; u.hp *= 1 + CFG.veteran; u.dmg *= 1 + CFG.veteran; }
@@ -538,7 +546,7 @@
     const info = st.history[st.round - 1 - st.ai.delay] || null;
     const tryPlace = id => { const def = DEF[id]; if (side.gold < cost(side, def)) return false; const sp = aiSpot(st, def); return sp ? !!place(st, 1, id, sp[0], sp[1]) : false; };
     // themed opening
-    for (const id of st.enemy.opening) if (!side.placed.some(b => b.def.id === id) && st.round <= 3) tryPlace(id);
+    for (const id of st.enemy.opening) if (!side.placed.some(b => (b.def.base || b.def.id) === id) && st.round <= 3) tryPlace(id);
     if (st.round === 1) return;
     // spending rule: safe (army at least as strong) => grow the mine first; losing => buildings and tower
     const mine = armyValue(st, 1), theirs = armyValue(st, 0), ratio = theirs > 0 ? mine / theirs : (mine > 0 ? 2 : 1);

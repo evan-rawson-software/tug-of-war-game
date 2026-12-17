@@ -77,14 +77,92 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - `Run.defFor(poolEntry)` -> the building definition used in battle (variants for upgrades and tag changes are registered in `Game.DEF`).
 - `Run.RELICS`, `Run.describeRelic(id)`, `Run.describeUpgrade(poolEntry, path)` -> short text for cards.
 
+**As built (`src/run.js`), additions and clarifications to the contract above:**
+- Load order in the page: `data.js`, `sim.js`, then `run.js`.
+- Node ids are numbers. `Run.reachable` gives floor 0 before the first move and `[]` once the run is over.
+- Extra run fields: `nextKey` (key counter), `stats.crownsEarned`.
+- `node.enemy` also holds `ai` (`{ delay, mistake }`) and `adv` (`{ gold, income, towerHp, towerDmg }`). Scouting shows only `name`, `tier`, `factions`, `elements` and `modifier`; `pool` and `opening` are for the battle, not the screen.
+- `offer.upgrades` is always present (`[]` unless `kind` is `win`). `offer.rerolls = { buildings, upgrades }` counts rerolls. Win, elite and loss offers carry `gained: { crowns, relic }` (what the battle just gave).
+- `Run.reroll` also works on start picks (start crowns are 0, so not in practice) and returns `false` when no different choice exists. `Run.skip` works only in phase `reward`.
+- `Run.eventChoose` and `Run.upgradeNode` finish the node and go straight back to `map`. `Run.leave` is for leaving them without choosing, and for leaving a shop.
+- Event fields: `keys` (pool keys that may be chosen) and, for `retag`, `tags` (the 12 tags). A retag tag must differ from the building's current one.
+- Shop tower items: `{ kind: 'tower', id: 'hp'|'dmg', amount, price, sold }`; buying one raises the price of the other.
+- `Run.battleSetup` returns `null` for a bad loadout (empty, more than 6, a duplicate or unknown key, or not in phase `loadout`). It registers any variants it needs, so it works after a reload.
+- `Run.finishBattle` sets phase `over` and `result` on a boss fight or the last life; otherwise phase `reward` with the offer.
+- Variant definitions: id `base#A|B|-#Faction#Element` (e.g. `h_fire#A#Humans#Fire`), `base` = original id, `up`, name with ` (A)`/` (B)` added, and the upgrade line added to `text`.
+- Extra exports: `Run.RUN_CFG`, `Run.NAMES` (shown names), `Run.upgradable(run)` -> pool keys not yet upgraded, `Run.entry(run, key)`, `Run.tagBonus(run)`.
+
+**sim.js hooks** (defaults leave the single battle exactly as before):
+- `Game.newBattle(playerIds, enemy, { ai, player, enemy })`: `player` and `enemy` each take optional `{ tagBonus: { Humans: 1, ... }, gold, income, towerHp, towerDmg }` (extra starting gold, extra income every round shown as "Bonus income", extra tower life and damage).
+- `recount` adds `tagBonus` to the faction/element counts. Economy variants may set `payMult`. The Rune Forge discount and the enemy opening check use `def.base || def.id`.
+
 ## Placeholders (demo only, not decisions)
 
-Filled in as they are built.
+All in `RUN_CFG` at the top of `src/run.js`.
+
+| Name | Value | What it does |
+|---|---|---|
+| `floorPlan` | battle, battle, other, battle, mixed, battle, other, battle, mixed, battle, other, battle, boss | Map floors bottom to top. 7 battle floors + boss + up to 2 mixed floors give 8 to 10 battles on every path |
+| `widthMin`, `widthMax` | 3, 4 | Nodes per floor (boss floor has 1) |
+| `eliteFrom`, `eliteChance` | floor 3, 25% | First floor that can hold elites; chance a battle node is an elite (about 5 elites per map) |
+| `mixedBattleChance` | 50% | Chance a node on a mixed floor is a battle |
+| `otherWeights` | shop 4, event 3, upgrade 3 | Mix of non-battle nodes |
+| `stages` | floors 0-3 early (pool 4, delay 3, mistake 35%); 4-7 mid (pool 6, delay 2, mistake 25%); 8+ late (pool 6, delay 1, mistake 15%) | Normal enemies by floor (pool sizes are decided; the floors and dials are not) |
+| `elite` | pool 8, delay 1, mistake 5%, advantage +2 floors | Elite enemies |
+| `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
+| `advGold`, `advIncome`, `advTowerHp`, `advTowerDmg` | 10, 2, 150, 1 per floor | Enemy economy advantage and tougher tower: extra starting gold, income per round, tower life, tower damage, times the floor number |
+| enemy factions | 1 or 2 for pool 4, 2 for pool 6 and 8; at most 1 economy and 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
+| `startCrowns` | 0 | Crowns at the start |
+| `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 0 | Crowns for a normal win, extra for an elite win, for a loss |
+| `skipValue` | 15 | Crowns for skipping a 1 of 3 |
+| `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it |
+| `weights` | Bronze 6, Silver 3, Gold 1 | Rarity weights for start picks, normal wins and shops |
+| `eliteWeights` | Bronze 1, Silver 3, Gold 3 | Rarity weights for elite wins (rarer buildings) |
+| `shopBuildings`, `shopRelics` | 3, 2 | Items per shop (plus 2 tower upgrades) |
+| `price` | Bronze 40, Silver 60, Gold 90 | Shop building prices |
+| `relicPrice` | 80 | Shop relic price |
+| `sellPct` | 50% | Buy-back pays this share of the building's shop price |
+| `minPool` | 1 | The last building in the pool cannot be sold |
+| `towerPrice`, `towerPriceStep` | 50, +25 | Tower upgrade price, rising with each one bought in the run |
+| `towerHp`, `towerDmg` | +400, +5 | Permanent tower starting life / damage per purchase |
+| `eventUpgradeChance` | 50% | Share of events that are upgrade events (else tag change; always tag change if nothing can be upgraded) |
+| `upSpawnerHp`, `upSpawnerDmg` | 25%, 25% | Stand-in run upgrades for spawners: A = unit health +25%, B = unit damage +25% |
+| `upEconPay`, `upEconCost` | 25%, 30% | Stand-in for economy buildings: A = pays 25% more gold, B = costs 30% less to place and to level |
+| `upAuraHp`, `upAuraDmg` | 15%, 15% | Stand-in for aura buildings: A = touching spawners' units +15% health, B = +15% damage |
+| offers exclude owned buildings | | A 1 of 3 or shop never shows a building already in the pool (one entry per building) |
+
+Run screens (`src/run-ui.js`, `src/ui.js`), demo only:
+
+- A page refresh in the middle of a battle returns to that node's loadout: the run is saved after every step, but the battle itself is not saved.
+- Leaving a battle in a run (Leave, tapped twice) also returns to that node's loadout, at no cost, like a refresh (see question below).
+- Only one run is saved (`localStorage`, key `tugofwar.run.v1`); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
+- The loadout preselects the buildings you brought last time (key `tugofwar.loadout.v1`), if they are still in the pool.
+- Every run upgrade version is shown with a "Placeholder" tag; for Humans the drafted text from `data.js` is shown under it as "Drafted version, not in the demo yet".
+- Map look: simple drawn icons (crossed swords, skull, crown, coin bag, question mark, anvil), node colours, path styles and the start camp marker. The art style is undecided.
+- The whole map is visible from the start (see question below).
+- Scouting shows the enemy's threat as `run.js`'s tier word (early, mid, late, elite, boss); battlefield modifier shows "none yet (not built)".
+- The run end screen says account experience and unlocks are not built.
 
 ## Names Claude made up
 
-Filled in as they are made up (owner's standing rule: Claude names things and tells him).
+Owner's standing rule: Claude names things and tells him.
+
+- Run currency: **Crowns**.
+- Tag relics: Lion Banner (Humans), Anvil Sigil (Dwarves), Silverleaf Circlet (Elves), Bloodtusk Totem (Orcs), Gravebound Phylactery (Undead), Infernal Brand (Demons), Ember Heart (Fire), Rime Shard (Frost), Thunder Horn (Storm), Stone Idol (Earth), Veil Mask (Shadow), Dawn Prism (Light).
+- Boss encounter: **The Ashen Warlord**.
+- Shop: **Wayfarer's Market**. Upgrade node: **Tempering Anvil**.
+- Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering".
+- Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons).
+- Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons).
+- Run screens: the start marker on the map is **Your camp**; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage); the run end's log heading is **The road**. Everything else on the run screens reuses the names above from `run.js`.
 
 ## Questions held for the owner
 
-Filled in as they come up.
+1. **Run upgrades A and B.** Every building uses stand-in versions now (spawners: A more health, B more damage; economy: A more gold, B cheaper; aura: A health, B damage to touching units). The drafted Humans A/B text (`upA`/`upB` in `data.js`) is not built. Recommended: review the six Humans drafts, then Claude drafts the other 30 the same way. Alternative: keep the stand-ins until the run loop has been playtested.
+2. **Crowns from battles.** Elites pay "extra" crowns, so normal wins pay some; nothing says whether a loss pays. Built: normal win 25, elite +30, loss 0. Recommended: keep losses at 0 (the Bronze pick is the consolation). Alternative: losses pay a small amount so a bad run can still shop.
+3. **Selling down the pool.** Shops are the only removal; built: you cannot sell your last building. Recommended: keep a minimum of 1. Alternative: a minimum of 3, so a battle always has a few buildings to bring.
+
+Run screens:
+
+- **Leaving a battle during a run.** Built as a placeholder: Leave (or a refresh) returns to that node's loadout at no cost, so a battle going badly can be restarted. Recommended: leaving counts as a loss (a life lost and the Bronze pick), and a refresh mid-battle does the same, so restarting is never free. Alternative: keep the free restart as a forgiving option for a mobile game.
+- **How much of the map is visible.** Scouting covers "every visible battle node", which allows hidden nodes. Built: the whole map is visible from the start. Recommended: keep it all visible, so routes can be planned around shops, elites and scouting. Alternative: show only the next two or three floors, revealing more as you climb.

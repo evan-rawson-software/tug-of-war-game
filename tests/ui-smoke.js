@@ -1,0 +1,215 @@
+// Headless smoke test of the run screens and the single-battle test mode.
+// Needs jsdom, which is not a repo dependency: install it in a scratch folder and point JSDOM_PATH at it, e.g.
+//   (cd /home/claude/scratch && npm i jsdom); JSDOM_PATH=/home/claude/scratch/node_modules/jsdom node tests/ui-smoke.js
+// Loads src/index.html with its scripts inlined (so localStorage has an origin), stubs the canvas, plays a run
+// through the screens, fast-forwards or forces battle outcomes through the sim, and fails on any uncaught error
+// or console.error.
+const fs = require('fs'), path = require('path');
+const { JSDOM, VirtualConsole } = require(process.env.JSDOM_PATH || '/home/claude/scratch/node_modules/jsdom');
+const SRC = path.join(__dirname, '..', 'src');
+
+const errors = [];
+// seeds 3 and 4 together reach every node type and both event kinds; SEED=n runs one seed
+const SEEDS = process.env.SEED ? [+process.env.SEED] : [3, 4];
+let SEED = SEEDS[0];
+function inlineHtml() {
+  return fs.readFileSync(path.join(SRC, 'index.html'), 'utf8')
+    .replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(SRC, f), 'utf8').replace(/<\/script>/g, '<\\/script>') + '</script>');
+}
+function boot(storage) {
+  const vc = new VirtualConsole();
+  vc.on('error', (...a) => errors.push('console.error: ' + a.join(' ')));
+  vc.on('jsdomError', e => errors.push('uncaught: ' + (e.stack || e.message)));
+  const dom = new JSDOM(inlineHtml(), {
+    url: 'https://tug-of-war.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+    beforeParse(w) {
+      const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+      w.HTMLCanvasElement.prototype.getContext = () => ctx;
+      w.scrollTo = () => {};
+      // seeded Math.random so a failure can be replayed: SEED=n node tests/ui-smoke.js
+      let a = SEED >>> 0; w.Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      Object.defineProperty(w, 'innerHeight', { value: 844 }); Object.defineProperty(w, 'innerWidth', { value: 390 });
+      if (storage) for (const k in storage) w.localStorage.setItem(k, storage[k]);
+    },
+  });
+  return dom;
+}
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function check(cond, msg) { if (!cond) throw new Error('check failed: ' + msg); }
+
+async function main() {
+  let dom = boot(), w = dom.window, d = w.document;
+  let $ = id => d.getElementById(id), shown = id => !$(id).hidden;
+  const click = e => { check(e, 'element to click exists'); check(!e.disabled, 'button enabled: ' + e.textContent); e.click(); };
+  const btnByText = (root, re) => [...root.querySelectorAll('button')].find(b => re.test(b.textContent) && !b.disabled);
+  const R = () => w.__run;
+
+  // ---- title and single-battle test mode ----
+  check(shown('screenTitle') && !shown('screenLoadout'), 'title screen first');
+  check($('btnContinueRun').hidden, 'no saved run yet');
+  click($('btnTest'));
+  check(shown('screenLoadout') && $('runHud').hidden, 'test mode shows the loadout without the run HUD');
+  check(d.querySelectorAll('#cards .card').length === 36, 'test mode lists all 36 buildings');
+  [0, 3, 7, 13, 21, 28].forEach(i => click(d.querySelectorAll('#cards .card .pick')[i]));
+  click($('btnStart'));
+  check(shown('screenBattle') && w.__demo.st && w.__demo.st.phase === 'build', 'test battle starts');
+  click($('btnLeave')); click($('btnLeave'));
+  check(shown('screenLoadout'), 'leave returns to the test loadout');
+  click($('btnLoadBack'));
+  check(shown('screenTitle'), 'back to title');
+  console.log('test mode: ok');
+
+  // ---- battles ----
+  let battles = 0;
+  async function fight(outcome) {
+    const st = w.__demo.st, G = w.Game; check(st, 'battle state');
+    if (outcome === 'play') {
+      // a plain bot plays it out through the sim
+      let a = 7; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
+      const side = st.sides[0], ids = side.loadout.map(b => b.id);
+      while (st.phase !== 'over' && st.round < 60) {
+        if (st.phase === 'build') {
+          if (st.round > 1 && r() < 0.5) G.upgradeMine(st, 0);
+          for (let k = 0; k < 20; k++) {
+            const id = ids[Math.floor(r() * ids.length)], def = G.DEF[id]; if (side.gold < G.cost(side, def)) continue;
+            let done = false;
+            for (let y = 0; y < 5 && !done; y++) for (let x = 0; x < 5 && !done; x++) if (G.canPlace(side, def, x, y)) { G.place(st, 0, id, x, y); done = true; }
+          }
+          G.startRound(st);
+        }
+        while (st.phase === 'combat') G.tick(st, 0.05);
+      }
+      check(st.phase === 'over', 'played battle ends');
+    } else {
+      click($('btnRound'));
+      st.sides[outcome === 'win' ? 1 : 0].towerHp = 0; G.tick(st, 0.05);
+      check(st.phase === 'over' && st.winner === (outcome === 'win' ? 0 : 1), 'forced outcome');
+    }
+    for (let t = 0; t < 60 && !shown('screenReport'); t++) await sleep(100);
+    check(shown('screenReport') && $('btnContinue') && !btnByText($('report'), /Rematch/), 'run report shows only Continue');
+    const won = st.winner === 0;
+    click($('btnContinue')); battles++;
+    return won;
+  }
+
+  // ---- a run through the screens ----
+  click($('btnNewRun'));
+  check(shown('screenRun') && !$('runHud').hidden && R().phase === 'start-pick', 'starting draft');
+  for (let i = 0; i < 3; i++) {
+    check(R().offer.kind === 'start' && R().offer.step === i + 1, 'draft step ' + (i + 1));
+    check(d.querySelectorAll('#runBody .offer .card').length === 3, '1 of 3 cards');
+    click(d.querySelectorAll('#runBody .take')[i % 3]);
+  }
+  check(R().phase === 'map' && R().pool.length === 3 && shown('screenMap'), 'draft done, on the map');
+  check(d.querySelectorAll('#mapField .node.reach').length === Run_reach().length, 'reachable nodes highlighted');
+  function Run_reach() { return w.Run.reachable(R()); }
+  click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === 3, 'pool list'); click($('btnModalClose'));
+  click($('hudRelics')); check(!$('runModal').hidden, 'relic list'); click($('btnModalClose'));
+
+  const seen = {}, plan = { lossAt: 2 };
+  let steps = 0, upgradedFromReward = false, saved = null;
+  while (R().phase !== 'over' && steps++ < 200) {
+    const run = R(), ph = run.phase;
+    if (ph === 'map') {
+      check(shown('screenMap'), 'map shown');
+      const reach = Run_reach().map(id => w.Run.node(run, id));
+      const want = reach.find(n => !seen[n.type] && ['shop', 'event', 'upgrade', 'elite'].includes(n.type)) || reach.find(n => n.type === 'battle') || reach[0];
+      click(d.querySelector(`#mapField .node[data-node="${want.id}"]`));
+      check(!$('mapSheet').hidden, 'scout sheet opens');
+      if (want.enemy) check(/Factions:/.test($('mapSheetBox').textContent) && /Elements:/.test($('mapSheetBox').textContent), 'scouting shows factions and elements');
+      click($('btnTravel')); seen[want.type] = (seen[want.type] || 0) + 1;
+    } else if (ph === 'loadout') {
+      check(shown('screenLoadout') && !$('runHud').hidden, 'run loadout with HUD');
+      const n = d.querySelectorAll('#cards .card').length;
+      check(n === run.pool.length, 'run loadout lists only the pool (' + n + ' vs ' + run.pool.length + ')');
+      check($('btnLoadBack').hidden, 'no title button in run loadout');
+      if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick'));
+      // after the first battle, save a copy for the refresh check
+      if (battles === 1 && !saved) saved = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
+      click($('btnStart'));
+      check(shown('screenBattle') && $('runHud').hidden, 'run battle starts without the run HUD');
+      const node = w.Run.node(run, run.at);
+      const outcome = battles === 0 ? 'play' : (battles === plan.lossAt && node.type !== 'boss' ? 'lose' : 'win');
+      const won = await fight(outcome);
+      console.log(`battle ${battles} (${node.type}, ${node.enemy.name}): ${outcome} -> ${won ? 'won' : 'lost'}; phase ${R().phase}`);
+    } else if (ph === 'reward') {
+      check(shown('screenRun'), 'reward screen');
+      const o = run.offer; seen['offer-' + o.kind] = 1;
+      check(d.querySelector('#runBody .banner h2').textContent.length > 0, 'reward banner');
+      if (o.kind === 'loss') check(o.buildings.every(id => w.Game.DEF[id].rarity === 'Bronze'), 'loss offer is Bronze only');
+      if (o.kind === 'win' && o.upgrades.length && !upgradedFromReward) {
+        upgradedFromReward = true; click(btnByText($('runBody'), /^Take B$/));
+      } else if (o.kind === 'win' && seen.skip == null) {
+        seen.skip = 1; click($('btnSkip'));
+      } else {
+        if ($('btnRerollB') && !$('btnRerollB').disabled) { const before = o.buildings.join(); click($('btnRerollB')); check(R().offer.buildings.join() !== before, 'reroll changed the offer'); }
+        click(d.querySelector('#runBody .take'));
+      }
+    } else if (ph === 'shop') {
+      check(shown('screenRun') && /Market|Shop/.test(d.querySelector('#runBody .banner').textContent), 'shop screen');
+      const buy = [...d.querySelectorAll('#runBody button[data-shop]')].find(b => !b.disabled);
+      if (buy) { const c = run.crowns; click(buy); check(R().crowns < c, 'bought something'); }
+      const sell = d.querySelector('#runBody button[data-sell]');
+      if (sell && run.pool.length > 1) { const n = run.pool.length; click(sell); click(d.querySelector(`#runBody button[data-sell="${sell.dataset.sell}"]`)); check(R().pool.length === n - 1, 'sold a building'); }
+      click($('btnLeaveNode'));
+    } else if (ph === 'event') {
+      check(shown('screenRun'), 'event screen');
+      seen['event-' + run.event.kind] = 1;
+      if (run.event.kind === 'upgrade') click(btnByText($('runBody'), /^Choose A$/));
+      else {
+        const key = d.querySelector('#runBody button[data-retag]').dataset.retag;
+        click(d.querySelector('#runBody button[data-retag]'));
+        click(d.querySelector('#runBody button[data-axis="element"]'));
+        click(d.querySelector('#runBody button[data-tag]'));
+        const tag = d.querySelector('#runBody button[data-tag][aria-pressed="true"]').dataset.tag;
+        click($('btnEventOk'));
+        check(R().pool.find(p => p.key === key).element === tag, 'tag changed');
+      }
+    } else if (ph === 'upgrade') {
+      check(shown('screenRun'), 'upgrade node screen');
+      const b = btnByText($('runBody'), /^Choose B$/);
+      if (b) click(b); else click($('btnLeaveNode'));
+    } else throw new Error('unexpected phase ' + ph);
+    check(errors.length === 0, 'no errors so far: ' + errors.join('\n'));
+  }
+  check(R().phase === 'over' && shown('screenRun') && /Run (won|lost)/.test(d.querySelector('#runBody .banner h2').textContent), 'run end screen');
+  console.log('run 1 ended:', R().result, '| battles', JSON.stringify(R().battles), '| lives', R().lives, '| pool', R().pool.length, '| relics', R().relics.length,
+    '| visited', Object.keys(seen).sort().join(','));
+  check(w.localStorage.getItem('tugofwar.run.v1') === null, 'finished run is not offered as Continue');
+
+  // ---- a run lost by lives: force every battle lost ----
+  click($('btnEndNew'));
+  for (let i = 0; i < 3; i++) click(d.querySelector('#runBody .take'));
+  for (let guard = 0; R().phase !== 'over' && guard < 50; guard++) {
+    const run = R();
+    if (run.phase === 'map') { const n = Run_reach().map(id => w.Run.node(run, id)).find(x => x.enemy) || w.Run.node(run, Run_reach()[0]); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
+    else if (run.phase === 'loadout') { if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick')); click($('btnStart')); await fight('lose'); }
+    else if (run.phase === 'reward') click(d.querySelector('#runBody .take'));
+    else click($('btnLeaveNode'));
+  }
+  check(R().result === 'lost' && R().lives === 0 && /Run lost/.test(d.querySelector('#runBody .banner h2').textContent), 'run lost by lives');
+  console.log('run 2 ended: lost with', R().lives, 'lives,', JSON.stringify(R().battles));
+  check(errors.length === 0, 'no errors: ' + errors.join('\n'));
+  w.close();
+
+  // ---- refresh in the middle of a run: Continue returns to that node's loadout ----
+  check(saved && saved['tugofwar.run.v1'], 'a saved run was captured');
+  dom = boot(saved); w = dom.window; d = w.document; $ = id => d.getElementById(id); shown = id => !$(id).hidden;
+  check(shown('screenTitle') && !$('btnContinueRun').hidden, 'title offers Continue run');
+  click($('btnContinueRun'));
+  check(R() && R().phase === 'loadout' && shown('screenLoadout'), 'continued run returns to the loadout of its node');
+  if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick'));
+  click($('btnStart'));
+  check(shown('screenBattle'), 'battle starts after continuing');
+  click($('btnLeave')); click($('btnLeave'));
+  check(shown('screenLoadout') && R().phase === 'loadout', 'leaving a run battle returns to its loadout');
+  click($('hudMenu'));
+  check(shown('screenTitle') && !$('btnContinueRun').hidden, 'menu goes to the title with the run saved');
+  click($('btnNewRun')); check(shown('screenTitle'), 'new run asks for a second tap when a run is saved');
+  click($('btnNewRun')); check(R().phase === 'start-pick' && shown('screenRun'), 'second tap starts a new run');
+  check(errors.length === 0, 'no errors: ' + errors.join('\n'));
+  w.close();
+  console.log('refresh/continue: ok');
+  console.log('ui-smoke: all checks passed');
+}
+(async () => { for (const s of SEEDS) { SEED = s; console.log('--- seed ' + s); await main(); } })().catch(e => { console.error(e.stack || e); if (errors.length) console.error(errors.join('\n')); process.exit(1); });

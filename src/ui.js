@@ -18,6 +18,8 @@
   const r1 = x => Math.round(x * 10) / 10;
   const plural = (name, n) => n === 1 ? name : (/man$/.test(name) ? name.replace(/man$/, 'men') : name + 's');
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
+  // run mode (set by run-ui.js through window.__battle): null in the single-battle test mode
+  let runCtx = null, runEnd = null;
   let st = null, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const unitLine = (u, n) => `Spawns ${n} ${esc(plural(u.name, n))}: ${u.kind}, ${u.dt} damage, ${u.at} armor`;
@@ -40,11 +42,22 @@
     host.innerHTML = '';
     names.forEach(name => { const b = el('button', 'btn', name); b.setAttribute('aria-pressed', String(cur === name)); b.onclick = () => { set(name); renderLoadout(); }; host.appendChild(b); });
   }
+  function cardBody(card, b, extra) {
+    card.appendChild(el('div', 'stat', meta(b) + (extra || '')));
+    if (b.unit) { card.appendChild(el('div', '', unitLine(b.unit, b.unit.n))); card.appendChild(el('div', 'stat', statLine(b.unit))); card.appendChild(el('div', 'stat', counterHint(b.unit))); }
+    card.appendChild(el('div', '', esc(b.text)));
+    if (b.kind === 'aura') card.appendChild(el('div', '', supportLine(1)));
+    card.appendChild(el('div', 'stat', 'Partner effect: ' + esc(b.adjText)));
+    return card;
+  }
   function renderLoadout() {
+    $('loadH').textContent = runCtx ? runCtx.title : 'Tug of War: battle demo';
+    $('loadSub').textContent = runCtx ? 'Choose up to 6 buildings from your pool. Your base starts empty every battle; only the pool carries over.' : 'Test build of one battle. Every number is a placeholder, and the buildings are unreviewed first drafts.';
+    $('btnLoadBack').hidden = !!runCtx;
     filterRow($('filters'), ['All'].concat(FACTIONS), filter, v => { filter = v; });
     filterRow($('filtersE'), ['All'].concat(ELEMENTS), filterE, v => { filterE = v; });
     const c = $('cards'); c.innerHTML = '';
-    const list = BUILDINGS.filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
+    const list = (runCtx ? runCtx.ids.map(id => Game.DEF[id]) : BUILDINGS).filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
     list.forEach(b => {
       const on = picked.includes(b.id);
       const card = el('div', 'card' + (on ? ' on' : ''));
@@ -52,22 +65,19 @@
       pick.setAttribute('aria-pressed', String(on));
       pick.onclick = () => { if (on) picked = picked.filter(id => id !== b.id); else if (picked.length < CFG.loadout) picked.push(b.id); renderLoadout(); };
       card.appendChild(pick);
-      card.appendChild(el('div', 'stat', meta(b) + (on ? ' · ' + b.cost + ' gold' : '')));
-      if (b.unit) { card.appendChild(el('div', '', unitLine(b.unit, b.unit.n))); card.appendChild(el('div', 'stat', statLine(b.unit))); card.appendChild(el('div', 'stat', counterHint(b.unit))); }
-      card.appendChild(el('div', '', esc(b.text)));
-      if (b.kind === 'aura') card.appendChild(el('div', '', supportLine(1)));
-      card.appendChild(el('div', 'stat', 'Partner effect: ' + esc(b.adjText)));
+      cardBody(card, b, on ? ' · ' + b.cost + ' gold' : '');
       c.appendChild(card);
     });
     if (!list.length) c.appendChild(el('div', 'mute', 'No building has that faction and element filter together.'));
     $('picked').innerHTML = `<b>${picked.length} of ${CFG.loadout} chosen</b>` + (picked.length ? ': ' + picked.map(id => esc(Game.DEF[id].name)).join(', ') : '');
     $('btnStart').disabled = picked.length === 0;
   }
-  function show(id) { ['screenLoadout', 'screenBattle', 'screenReport'].forEach(s => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  // hides every screen of the page (the run screens too) except the one shown
+  function show(id) { document.querySelectorAll('#app > section').forEach(s => { s.hidden = s.id !== id; }); window.scrollTo(0, 0); }
 
   // ---------- battle screen ----------
-  function startBattle() {
-    st = Game.newBattle(picked, enemy); selCard = picked[0]; selUid = null; selUnit = null; fast = false; lastPhase = ''; hint = ''; overAt = 0; reported = false;
+  function startBattle(playerIds, foe, opts) {
+    st = playerIds ? Game.newBattle(playerIds, foe, opts) : Game.newBattle(picked, enemy); selCard = (playerIds || picked)[0]; selUid = null; selUnit = null; fast = false; lastPhase = ''; hint = ''; overAt = 0; reported = false;
     $('unitInfo').hidden = true;
     show('screenBattle'); renderAll();
   }
@@ -334,14 +344,19 @@
     const eb = bonusLines(e); reveal.appendChild(el('div', '', '<div style="margin-top:8px"><b>Enemy bonuses</b></div>' + (eb.length ? eb.map(t => '<div style="font-size:12px">' + t + '</div>').join('') : '<div class="mute">None.</div>')));
     box.appendChild(reveal);
     const act = el('div', ''); act.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
-    const again = el('button', 'btn gold', 'Rematch this enemy'); again.onclick = startBattle;
+    if (runEnd) {
+      const go = el('button', 'btn gold', 'Continue'); go.id = 'btnContinue';
+      go.onclick = () => { const f = runEnd; runEnd = null; st = null; f(won); };
+      act.appendChild(go); box.appendChild(act); show('screenReport'); return;
+    }
+    const again = el('button', 'btn gold', 'Rematch this enemy'); again.onclick = () => startBattle();
     const fresh = el('button', 'btn', 'New enemy and loadout'); fresh.onclick = () => { scout(); renderLoadout(); show('screenLoadout'); };
     act.appendChild(again); act.appendChild(fresh); box.appendChild(act);
     show('screenReport');
   }
 
   // ---------- wiring ----------
-  $('btnStart').onclick = startBattle;
+  $('btnStart').onclick = () => runCtx ? runCtx.onPick(picked.slice()) : startBattle();
   $('btnMine').onclick = () => { Game.upgradeMine(st, 0); renderBuild(); };
   $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
   $('btnFast').onclick = () => { fast = !fast; $('btnFast').textContent = 'Fast-forward: ' + (fast ? 'on' : 'off'); $('btnFast').setAttribute('aria-pressed', String(fast)); };
@@ -349,11 +364,31 @@
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();
-    if (now - leaveArmed < 3000) { leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Leave'; }); renderLoadout(); show('screenLoadout'); }
+    if (now - leaveArmed < 3000) {
+      leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Leave'; });
+      if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
+    }
     else { leaveArmed = now; b.textContent = 'Tap again to leave'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Leave'; } }, 3000); }
   };
   $('btnLeave').onclick = leave; $('btnLeave2').onclick = leave;
   $('lane').dataset.h = 150;
   scout(); renderLoadout(); requestAnimationFrame(frame);
   window.__demo = { get st() { return st; } };
+  // Entry points for the run screens (run-ui.js). The single-battle test mode does not use them.
+  window.__battle = {
+    // the single battle as before the run layer: a random enemy and all 36 buildings
+    test() { runCtx = null; runEnd = null; st = null; picked = []; scout(); renderLoadout(); show('screenLoadout'); },
+    // run mode loadout: ids are the pool's definition ids; onPick(ids) starts the battle (through start below);
+    // onLeave() runs when the player leaves a battle; scoutHtml fills the scouting panel
+    loadout(o) {
+      runCtx = o; runEnd = null; st = null; filter = 'All'; filterE = 'All';
+      picked = (o.preset || []).filter(id => o.ids.includes(id)).slice(0, CFG.loadout);
+      $('scout').innerHTML = o.scoutHtml; renderLoadout(); show('screenLoadout');
+    },
+    // run mode battle: onEnd(won) fires when the player taps Continue on the report
+    start(playerIds, foe, opts, onEnd) { runEnd = onEnd; startBattle(playerIds, foe, opts); },
+    stop() { st = null; runCtx = null; runEnd = null; },
+    card(b, extra) { return cardBody(el('div', 'card'), b, extra); },
+    FCOL, ECOL, esc,
+  };
 })();

@@ -1,0 +1,403 @@
+// Tug of War demo: the run layer (map, offers, rewards, shop, events, upgrade node, lives, crowns, enemies per node).
+// No DOM in this file. Every number in RUN_CFG is a placeholder, not a design decision (see docs/run-layer.md).
+(function (root) {
+  const inNode = typeof module !== 'undefined' && module.exports;
+  const D = inNode ? require('./data.js') : root.DATA;
+  const Game = inNode ? require('./sim.js') : root.Game;
+  const { FACTIONS, ELEMENTS, BUILDINGS, BONUS_INFO } = D;
+  const BASE = {}; BUILDINGS.forEach(b => { BASE[b.id] = b; });
+
+  const RUN_CFG = {
+    // ---- decided (docs/design-decisions.md) ----
+    lives: 3, startPicks: 3, offerSize: 3, loadout: 6,
+    // ---- placeholders ----
+    // map: one entry per floor, bottom to top. 'battle' floors hold battles/elites, 'other' floors hold shop/event/upgrade,
+    // 'mixed' floors hold either. 7 battle floors + boss + 0..2 mixed battles = 8 to 10 battles on every path.
+    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'battle', 'other', 'battle', 'mixed', 'battle', 'other', 'battle', 'boss'], // placeholder
+    widthMin: 3, widthMax: 4,                         // placeholder: nodes per floor
+    eliteFrom: 3, eliteChance: 0.25,                  // placeholder: first floor that can hold an elite, chance per battle node
+    mixedBattleChance: 0.5,                           // placeholder: chance a node on a mixed floor is a battle
+    otherWeights: { shop: 4, event: 3, upgrade: 3 },  // placeholder: non-battle node mix
+    // enemies (pool sizes 4 / 6 / 8 are decided; the floors where they change and the dials are placeholders)
+    stages: [                                         // placeholder: normal battles by floor
+      { toFloor: 3, tier: 'early', poolSize: 4, ai: { delay: 3, mistake: 0.35 } },
+      { toFloor: 7, tier: 'mid', poolSize: 6, ai: { delay: 2, mistake: 0.25 } },
+      { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 1, mistake: 0.15 } },
+    ],
+    elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2 }, // placeholder dials and advantage bonus
+    boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3 },      // placeholder dials and advantage bonus
+    // enemy advantage per floor climbed (times floor index, plus extraSteps for elites/boss)
+    advGold: 10, advIncome: 2, advTowerHp: 150, advTowerDmg: 1, // placeholder
+    // crowns
+    startCrowns: 0,                                   // placeholder
+    winCrowns: 25, eliteCrowns: 30, lossCrowns: 0,    // placeholder: normal win, extra on elite win, on a loss
+    skipValue: 15,                                    // placeholder: crowns for skipping a 1 of 3
+    rerollBase: 10, rerollStep: 5,                    // placeholder: first reroll of an offer, added per later reroll
+    // offers: rarity weights (Bronze / Silver / Gold)
+    weights: { Bronze: 6, Silver: 3, Gold: 1 },       // placeholder: start picks, normal wins, shops
+    eliteWeights: { Bronze: 1, Silver: 3, Gold: 3 },  // placeholder: elite wins (rarer buildings)
+    // shop
+    shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
+    price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
+    relicPrice: 80,                                   // placeholder
+    sellPct: 0.5,                                     // placeholder: buy-back is this share of the building's shop price
+    minPool: 1,                                       // placeholder: the last building in the pool cannot be sold
+    towerPrice: 50, towerPriceStep: 25,               // placeholder: tower upgrade price, + step per tower upgrade bought
+    towerHp: 400, towerDmg: 5,                        // placeholder: permanent tower starting life / damage per purchase
+    // events
+    eventUpgradeChance: 0.5,                          // placeholder: share of events that are upgrade events (else tag change)
+    // run upgrades (versions A and B are undecided; these stand in for every building)
+    upSpawnerHp: 0.25, upSpawnerDmg: 0.25,            // placeholder: spawner A = unit health +25%, B = unit damage +25%
+    upEconPay: 0.25, upEconCost: 0.3,                 // placeholder: economy A = pays 25% more, B = costs 30% less
+    upAuraHp: 0.15, upAuraDmg: 0.15,                  // placeholder: aura A = touching units +15% health, B = +15% damage
+  };
+
+  // ---- names Claude made up (listed in docs/run-layer.md) ----
+  const NAMES = {
+    currency: 'Crowns', shop: "Wayfarer's Market", upgradeNode: 'Tempering Anvil', boss: 'The Ashen Warlord',
+    retagEvents: ['Banner of Many Colours', "The Turncoat's Oath"],
+    upgradeEvents: ['The Wandering Smith', 'Shrine of Tempering'],
+    bands: {
+      Humans: ['Border Militia', 'Crown Levy'], Dwarves: ['Deepdelve Clan', 'Ironbeard Hold'], Elves: ['Glade Wardens', 'Moonshade Hunters'],
+      Orcs: ['Bloodtusk Raiders', 'Skullcrag Horde'], Undead: ['Restless Barrow', 'Ashen Host'], Demons: ['Brimstone Cult', 'Pit Legion'],
+    },
+    elites: {
+      Humans: 'Order of the Silver Lance', Dwarves: "Runelord's Vanguard", Elves: "Thornqueen's Court",
+      Orcs: "Warchief Gorrak's Champions", Undead: "Lich-Captain's Guard", Demons: "Archfiend's Chosen",
+    },
+  };
+  const RELIC_NAMES = {
+    Humans: 'Lion Banner', Dwarves: 'Anvil Sigil', Elves: 'Silverleaf Circlet', Orcs: 'Bloodtusk Totem', Undead: 'Gravebound Phylactery', Demons: 'Infernal Brand',
+    Fire: 'Ember Heart', Frost: 'Rime Shard', Storm: 'Thunder Horn', Earth: 'Stone Idol', Shadow: 'Veil Mask', Light: 'Dawn Prism',
+  };
+  const RELICS = FACTIONS.concat(ELEMENTS).map(tag => ({ id: 'r_' + tag.toLowerCase(), tag, name: RELIC_NAMES[tag] }));
+  const RELIC = {}; RELICS.forEach(r => { RELIC[r.id] = r; });
+
+  // ---- rng: state is a number on the run, so the run stays JSON ----
+  function rnd(run) {
+    let a = run.rng | 0; a = a + 0x6D2B79F5 | 0; run.rng = a;
+    let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  }
+  const ri = (run, n) => Math.floor(rnd(run) * n);
+  function shuffle(run, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = ri(run, i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function pickWeighted(run, items, w) {
+    const tot = items.reduce((s, x) => s + w(x), 0); if (tot <= 0) return items[ri(run, items.length)];
+    let r = rnd(run) * tot; for (const x of items) { r -= w(x); if (r < 0) return x; } return items[items.length - 1];
+  }
+  function drawWeighted(run, items, n, w) { const left = items.slice(), out = []; while (out.length < n && left.length) { const x = pickWeighted(run, left, w); out.push(x); left.splice(left.indexOf(x), 1); } return out; }
+  const log = (run, s) => { run.log.push(s); if (run.log.length > 60) run.log.shift(); };
+
+  // ---- pool and variants ----
+  const entry = (run, key) => run.pool.find(e => e.key === key) || null;
+  const upgradable = run => run.pool.filter(e => !e.up).map(e => e.key);
+  function addToPool(run, id) {
+    const b = BASE[id]; if (!b || run.pool.some(e => e.id === id)) return null;
+    const e = { key: 'k' + (run.nextKey++), id, up: null, faction: b.faction, element: b.element };
+    run.pool.push(e); return e;
+  }
+  // the building definition used in battle; upgraded or retagged entries get their own registered variant
+  function defFor(e) {
+    const base = BASE[e.id]; if (!base) return null;
+    if (!e.up && e.faction === base.faction && e.element === base.element) return base;
+    const id = [base.id, e.up || '-', e.faction, e.element].join('#');
+    if (Game.DEF[id]) return Game.DEF[id];
+    const d = Object.assign({}, base, { id, base: base.id, faction: e.faction, element: e.element, up: e.up || null });
+    if (e.up) {
+      const C = RUN_CFG;
+      if (base.kind === 'spawner') {
+        d.unit = Object.assign({}, base.unit, { traits: Object.assign({}, base.unit.traits) });
+        if (e.up === 'A') d.unit.hp = Math.round(base.unit.hp * (1 + C.upSpawnerHp)); else d.unit.dmg = Math.round(base.unit.dmg * (1 + C.upSpawnerDmg) * 10) / 10;
+      } else if (base.kind === 'economy') {
+        if (e.up === 'A') d.payMult = 1 + C.upEconPay; else d.cost = Math.round(base.cost * (1 - C.upEconCost));
+      } else if (base.kind === 'aura') {
+        d.aura = Object.assign({}, base.aura);
+        if (e.up === 'A') d.aura.hpMult = (base.aura.hpMult || 1) * (1 + C.upAuraHp); else d.aura.dmgMult = (base.aura.dmgMult || 1) * (1 + C.upAuraDmg);
+      }
+      d.name = base.name + ' (' + e.up + ')';
+      d.text = base.text + ' Run upgrade ' + e.up + ': ' + upgradeText(base, e.up);
+    }
+    Game.DEF[id] = d; return d;
+  }
+  function upgradeText(base, path) {
+    const C = RUN_CFG, p = x => Math.round(x * 100) + '%';
+    if (base.kind === 'spawner') return path === 'A' ? 'units have ' + p(C.upSpawnerHp) + ' more health.' : 'units deal ' + p(C.upSpawnerDmg) + ' more damage.';
+    if (base.kind === 'economy') return path === 'A' ? 'pays ' + p(C.upEconPay) + ' more gold.' : 'costs ' + p(C.upEconCost) + ' less to place and to level.';
+    return path === 'A' ? 'units of touching spawners also get ' + p(C.upAuraHp) + ' more health.' : 'units of touching spawners also deal ' + p(C.upAuraDmg) + ' more damage.';
+  }
+  const describeUpgrade = (e, path) => { const b = e && BASE[e.id]; return b ? upgradeText(b, path) : ''; };
+  function describeRelic(id) {
+    const r = RELIC[id]; if (!r) return '';
+    return r.name + ': counts as one more ' + r.tag + ' building for the ' + BONUS_INFO[r.tag][0] + ' bonus.';
+  }
+  const priceOf = id => RUN_CFG.price[BASE[id].rarity];
+  function sellValue(run, key) { const e = entry(run, key); return e ? Math.floor(priceOf(e.id) * RUN_CFG.sellPct) : 0; }
+
+  // ---- map ----
+  function nodeType(run, kind, f) {
+    const battle = () => (f >= RUN_CFG.eliteFrom && rnd(run) < RUN_CFG.eliteChance) ? 'elite' : 'battle';
+    const other = () => { const w = RUN_CFG.otherWeights; return pickWeighted(run, Object.keys(w), k => w[k]); };
+    if (kind === 'boss') return 'boss';
+    if (kind === 'battle') return battle();
+    if (kind === 'other') return other();
+    return rnd(run) < RUN_CFG.mixedBattleChance ? battle() : other();
+  }
+  function makeMap(run) {
+    const floors = []; let id = 0;
+    RUN_CFG.floorPlan.forEach((kind, f) => {
+      const w = kind === 'boss' ? 1 : RUN_CFG.widthMin + ri(run, RUN_CFG.widthMax - RUN_CFG.widthMin + 1), row = [];
+      for (let c = 0; c < w; c++) row.push({ id: id++, floor: f, col: c, type: nodeType(run, kind, f), next: [] });
+      floors.push(row);
+    });
+    // edges: a monotone staircase between neighbouring floors, so no two paths cross and every node has a way in and out
+    for (let f = 0; f < floors.length - 1; f++) {
+      const A = floors[f], B = floors[f + 1]; let i = 0, j = 0;
+      const link = () => { if (!A[i].next.includes(B[j].id)) A[i].next.push(B[j].id); };
+      link();
+      while (i < A.length - 1 || j < B.length - 1) {
+        if (i === A.length - 1) j++; else if (j === B.length - 1) i++;
+        else { const r = rnd(run); if (r < 0.3) { i++; j++; } else if (r < 0.65) i++; else j++; }
+        link();
+      }
+    }
+    for (const row of floors) for (const n of row) if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') n.enemy = makeEnemy(run, n);
+    return { floors };
+  }
+  function makeEnemy(run, node) {
+    const f = node.floor, C = RUN_CFG;
+    const st = node.type === 'boss' ? C.boss : node.type === 'elite' ? C.elite : C.stages.find(s => f <= s.toFloor);
+    const size = st.poolSize, nf = size >= 6 ? 2 : (rnd(run) < 0.5 ? 1 : 2);
+    const factions = shuffle(run, FACTIONS).slice(0, nf);
+    const cands = shuffle(run, BUILDINGS.filter(b => factions.includes(b.faction)));
+    const pool = []; let econ = 0, aura = 0;
+    for (const b of cands) {
+      if (pool.length >= size) break;
+      if (b.kind === 'economy') { if (econ >= 1) continue; econ++; }
+      if (b.kind === 'aura') { if (aura >= 1) continue; aura++; }
+      pool.push(b.id);
+    }
+    for (const b of cands) if (pool.length < size && !pool.includes(b.id)) pool.push(b.id);
+    const spawners = pool.filter(id => BASE[id].kind === 'spawner');
+    const melee = spawners.find(id => BASE[id].unit.kind === 'melee') || spawners[0];
+    const second = spawners.find(id => id !== melee) || melee;
+    const steps = f + (st.extraSteps || 0);
+    const name = node.type === 'boss' ? NAMES.boss : node.type === 'elite' ? NAMES.elites[factions[0]] : NAMES.bands[factions[0]][ri(run, 2)];
+    return {
+      name, factions: factions.slice().sort((a, b) => FACTIONS.indexOf(a) - FACTIONS.indexOf(b)),
+      elements: ELEMENTS.filter(el => pool.some(id => BASE[id].element === el)),
+      pool, opening: [melee, second], seed: 1 + ri(run, 1e9), poolSize: size, modifier: null, tier: st.tier,
+      ai: Object.assign({}, st.ai),
+      adv: { gold: C.advGold * steps, income: C.advIncome * steps, towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps },
+    };
+  }
+  function node(run, id) { for (const row of run.map.floors) for (const n of row) if (n.id === id) return n; return null; }
+  function reachable(run) {
+    if (run.phase === 'over') return [];
+    if (run.at == null) return run.map.floors[0].map(n => n.id);
+    const n = node(run, run.at); return n ? n.next.slice() : [];
+  }
+
+  // ---- offers ----
+  function buildingCands(run, kind) {
+    const own = new Set(run.pool.map(e => e.id));
+    return BUILDINGS.filter(b => !own.has(b.id) && (kind !== 'loss' || b.rarity === 'Bronze'));
+  }
+  function drawBuildings(run, kind, avoid, count) {
+    const w = kind === 'elite' ? RUN_CFG.eliteWeights : RUN_CFG.weights, n = count || RUN_CFG.offerSize;
+    let c = buildingCands(run, kind);
+    if (avoid && c.length - avoid.length >= n) c = c.filter(b => !avoid.includes(b.id));
+    return drawWeighted(run, c, n, b => w[b.rarity]).map(b => b.id);
+  }
+  function drawUpgrades(run, avoid) {
+    let c = upgradable(run);
+    if (avoid && c.length - avoid.length >= RUN_CFG.offerSize) c = c.filter(k => !avoid.includes(k));
+    return shuffle(run, c).slice(0, RUN_CFG.offerSize);
+  }
+  function makeOffer(run, kind, step) {
+    const o = {
+      kind, buildings: drawBuildings(run, kind), upgrades: kind === 'win' ? drawUpgrades(run) : [],
+      rerolls: { buildings: 0, upgrades: 0 }, rerollCost: { buildings: RUN_CFG.rerollBase, upgrades: RUN_CFG.rerollBase },
+      skipValue: kind === 'start' ? 0 : RUN_CFG.skipValue, canSkip: kind !== 'start',
+    };
+    if (kind === 'start') { o.step = step; o.steps = RUN_CFG.startPicks; }
+    return o;
+  }
+  function afterOffer(run) {
+    const o = run.offer;
+    if (o.kind === 'start' && o.step < o.steps) { run.offer = makeOffer(run, 'start', o.step + 1); return; }
+    run.offer = null; run.phase = 'map';
+  }
+  function pick(run, what, i, path) {
+    const o = run.offer; if (!o || (run.phase !== 'start-pick' && run.phase !== 'reward')) return false;
+    if (what === 'building') {
+      const id = o.buildings[i]; if (!id) return false;
+      const e = addToPool(run, id); if (!e) return false;
+      log(run, 'Added ' + BASE[id].name + ' to your pool.');
+    } else if (what === 'upgrade') {
+      if (o.kind !== 'win' || (path !== 'A' && path !== 'B')) return false;
+      const e = entry(run, o.upgrades[i]); if (!e || e.up) return false;
+      e.up = path; log(run, 'Upgraded ' + BASE[e.id].name + ' to version ' + path + '.');
+    } else return false;
+    afterOffer(run); return true;
+  }
+  function skip(run) {
+    const o = run.offer; if (!o || !o.canSkip || run.phase !== 'reward') return false;
+    gain(run, o.skipValue); log(run, 'Skipped the reward for ' + o.skipValue + ' ' + NAMES.currency + '.');
+    afterOffer(run); return true;
+  }
+  function reroll(run, which) {
+    const o = run.offer; if (!o || (run.phase !== 'start-pick' && run.phase !== 'reward')) return false;
+    if (which !== 'buildings' && which !== 'upgrades') return false;
+    if (which === 'upgrades' && (o.kind !== 'win' || upgradable(run).length <= o.upgrades.length)) return false; // nothing new to show
+    if (which === 'buildings' && buildingCands(run, o.kind).length <= o.buildings.length) return false;
+    const c = o.rerollCost[which]; if (run.crowns < c) return false;
+    run.crowns -= c;
+    if (which === 'buildings') o.buildings = drawBuildings(run, o.kind, o.buildings); else o.upgrades = drawUpgrades(run, o.upgrades);
+    o.rerolls[which]++; o.rerollCost[which] = RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
+    return true;
+  }
+  function gain(run, n) { run.crowns += n; run.stats.crownsEarned += n; }
+
+  // ---- travel, battles ----
+  function travel(run, id) {
+    if (run.phase !== 'map' || !reachable(run).includes(id)) return false;
+    const n = node(run, id); run.at = id; run.visited.push(id);
+    if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') run.phase = 'loadout';
+    else if (n.type === 'shop') { run.shop = makeShop(run); run.phase = 'shop'; }
+    else if (n.type === 'event') { run.event = makeEvent(run); run.phase = 'event'; }
+    else run.phase = 'upgrade';
+    return true;
+  }
+  function tagBonus(run) { const t = {}; for (const id of run.relics) { const r = RELIC[id]; if (r) t[r.tag] = (t[r.tag] || 0) + 1; } return t; }
+  function battleSetup(run, keys) {
+    if (run.phase !== 'loadout' || !Array.isArray(keys) || !keys.length || keys.length > RUN_CFG.loadout) return null;
+    if (new Set(keys).size !== keys.length) return null;
+    const entries = keys.map(k => entry(run, k)); if (entries.some(e => !e)) return null;
+    const n = node(run, run.at); if (!n || !n.enemy) return null;
+    const en = n.enemy;
+    return {
+      playerIds: entries.map(e => defFor(e).id),
+      enemy: { name: en.name, factions: en.factions.slice(), elements: en.elements.slice(), pool: en.pool.slice(), opening: en.opening.slice(), seed: en.seed, tier: en.tier },
+      opts: {
+        ai: Object.assign({}, en.ai),
+        player: { tagBonus: tagBonus(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg },
+        enemy: Object.assign({}, en.adv),
+      },
+    };
+  }
+  function finishBattle(run, won) {
+    if (run.phase !== 'loadout') return false;
+    const n = node(run, run.at); if (!n || !n.enemy) return false;
+    won = !!won;
+    if (won) run.battles.won++; else run.battles.lost++;
+    if (n.type === 'boss') {
+      run.result = won ? 'won' : 'lost'; run.phase = 'over'; run.offer = null;
+      log(run, won ? 'Defeated ' + n.enemy.name + '. The run is won.' : 'Fell to ' + n.enemy.name + '. The run is over.');
+      return true;
+    }
+    if (won) {
+      const elite = n.type === 'elite', c = RUN_CFG.winCrowns + (elite ? RUN_CFG.eliteCrowns : 0);
+      gain(run, c);
+      let relic = null;
+      if (elite) {
+        const free = RELICS.filter(r => !run.relics.includes(r.id));
+        if (free.length) { relic = free[ri(run, free.length)].id; run.relics.push(relic); log(run, 'Took the relic ' + RELIC[relic].name + '.'); }
+      }
+      run.offer = makeOffer(run, elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic };
+      log(run, 'Beat ' + n.enemy.name + ' (+' + c + ' ' + NAMES.currency + ').');
+    } else {
+      run.lives = Math.max(0, run.lives - 1);
+      if (RUN_CFG.lossCrowns) gain(run, RUN_CFG.lossCrowns);
+      log(run, 'Lost a life to ' + n.enemy.name + '.');
+      if (run.lives <= 0) { run.result = 'lost'; run.phase = 'over'; run.offer = null; log(run, 'No lives left. The run is over.'); return true; }
+      run.offer = makeOffer(run, 'loss'); run.offer.gained = { crowns: RUN_CFG.lossCrowns, relic: null };
+    }
+    run.phase = 'reward'; return true;
+  }
+
+  // ---- shop ----
+  const towerPrice = run => RUN_CFG.towerPrice + RUN_CFG.towerPriceStep * run.tower.bought;
+  function makeShop(run) {
+    const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
+    shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.shopRelics).forEach(r => items.push({ kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
+    items.push({ kind: 'tower', id: 'hp', amount: RUN_CFG.towerHp, price: towerPrice(run), sold: false });
+    items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });
+    return { items };
+  }
+  function shopBuy(run, i) {
+    if (run.phase !== 'shop' || !run.shop) return false;
+    const it = run.shop.items[i]; if (!it || it.sold || run.crowns < it.price) return false;
+    if (it.kind === 'building') { if (!addToPool(run, it.id)) return false; log(run, 'Bought ' + BASE[it.id].name + '.'); }
+    else if (it.kind === 'relic') { if (run.relics.includes(it.id)) return false; run.relics.push(it.id); log(run, 'Bought the relic ' + RELIC[it.id].name + '.'); }
+    else if (it.kind === 'tower') { run.tower[it.id] += it.amount; run.tower.bought++; log(run, 'Strengthened your tower (+' + it.amount + (it.id === 'hp' ? ' life' : ' damage') + ').'); }
+    else return false;
+    run.crowns -= it.price; it.sold = true;
+    for (const x of run.shop.items) if (x.kind === 'tower' && !x.sold) x.price = towerPrice(run);
+    return true;
+  }
+  function shopSell(run, key) {
+    if (run.phase !== 'shop' || run.pool.length <= RUN_CFG.minPool) return false;
+    const e = entry(run, key); if (!e) return false;
+    const v = sellValue(run, key); gain(run, v);
+    run.pool = run.pool.filter(x => x !== e); log(run, 'Sold ' + BASE[e.id].name + ' for ' + v + ' ' + NAMES.currency + '.');
+    return true;
+  }
+
+  // ---- events and the upgrade node ----
+  function makeEvent(run) {
+    const ups = upgradable(run);
+    if (ups.length && rnd(run) < RUN_CFG.eventUpgradeChance) {
+      return { kind: 'upgrade', title: NAMES.upgradeEvents[ri(run, NAMES.upgradeEvents.length)],
+        text: 'A travelling smith offers to temper one building for free. Choose a building and its version A or B; it stays that way for the run.', keys: ups };
+    }
+    return { kind: 'retag', title: NAMES.retagEvents[ri(run, NAMES.retagEvents.length)],
+      text: 'Choose one building in your pool and change either its faction or its element to a tag you choose.', keys: run.pool.map(e => e.key), tags: FACTIONS.concat(ELEMENTS) };
+  }
+  function eventChoose(run, choice) {
+    const ev = run.event; if (run.phase !== 'event' || !ev || !choice) return false;
+    const e = entry(run, choice.key); if (!e) return false;
+    if (ev.kind === 'retag') {
+      const tag = choice.tag, isF = FACTIONS.includes(tag), isE = ELEMENTS.includes(tag);
+      if (!isF && !isE) return false;
+      if ((isF && e.faction === tag) || (isE && e.element === tag)) return false;
+      const was = isF ? e.faction : e.element;
+      if (isF) e.faction = tag; else e.element = tag;
+      log(run, BASE[e.id].name + ' is now ' + tag + ' instead of ' + was + '.');
+    } else if (ev.kind === 'upgrade') {
+      if (e.up || (choice.path !== 'A' && choice.path !== 'B')) return false;
+      e.up = choice.path; log(run, 'Upgraded ' + BASE[e.id].name + ' to version ' + choice.path + '.');
+    } else return false;
+    run.event = null; run.phase = 'map'; return true;
+  }
+  function upgradeNode(run, key, path) {
+    if (run.phase !== 'upgrade' || (path !== 'A' && path !== 'B')) return false;
+    const e = entry(run, key); if (!e || e.up) return false;
+    e.up = path; log(run, 'Upgraded ' + BASE[e.id].name + ' to version ' + path + ' at the ' + NAMES.upgradeNode + '.');
+    run.phase = 'map'; return true;
+  }
+  function leave(run) {
+    if (run.phase !== 'shop' && run.phase !== 'event' && run.phase !== 'upgrade') return false;
+    run.shop = null; run.event = null; run.phase = 'map'; return true;
+  }
+
+  // ---- new run ----
+  function newRun(seed) {
+    seed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
+    const run = {
+      v: 1, seed, rng: seed ^ 0x5bd1e995, phase: 'start-pick', lives: RUN_CFG.lives, crowns: RUN_CFG.startCrowns,
+      pool: [], nextKey: 1, relics: [], tower: { hp: 0, dmg: 0, bought: 0 },
+      map: null, at: null, visited: [], offer: null, shop: null, event: null,
+      battles: { won: 0, lost: 0 }, result: null, log: [], stats: { crownsEarned: 0 },
+    };
+    run.map = makeMap(run);
+    run.offer = makeOffer(run, 'start', 1);
+    return run;
+  }
+
+  const Run = {
+    RUN_CFG, NAMES, RELICS, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle,
+    shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeUpgrade,
+    upgradable, entry, tagBonus,
+  };
+  if (inNode) module.exports = Run; else root.Run = Run;
+})(typeof window !== 'undefined' ? window : globalThis);
