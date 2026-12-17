@@ -4,7 +4,7 @@
     Slashing: { Unarmored: 2, Light: 1, Medium: 1, Heavy: 0.5 },
     Piercing: { Unarmored: 1, Light: 2, Medium: 0.5, Heavy: 1 },
     Magic: { Unarmored: 0.5, Light: 1, Medium: 2, Heavy: 1 },
-    Siege: { Unarmored: 1, Light: 0.5, Medium: 1, Heavy: 2 },
+    Siege: { Unarmored: 1, Light: 0.5, Medium: 1, Heavy: 1 }, // no bonus vs Heavy (owner's decision after the sixth playtest)
   };
 
   const CFG = {

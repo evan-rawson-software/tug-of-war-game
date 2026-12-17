@@ -31,8 +31,9 @@
   const kindWord = b => b.kind === 'spawner' ? 'Spawner' : b.kind === 'economy' ? 'Economy' : 'Aura';
   const meta = b => `<span class="dot" style="background:${FCOL[b.faction]}"></span>${b.faction} · ${b.element} · ${kindWord(b)} · <span class="rar rar-${b.rarity}">${b.rarity}</span> · ${b.w}×${b.h}`;
   const TT = DATA.TYPE_TABLE, ARM = ['Unarmored', 'Light', 'Medium', 'Heavy'], DMG = ['Slashing', 'Piercing', 'Magic', 'Siege'];
-  const dmgHint = dt => `${dt}: strong vs ${ARM.find(a => TT[dt][a] > 1)}, weak vs ${ARM.find(a => TT[dt][a] < 1)}`;
-  const armHint = at => `${at} armor: weak to ${DMG.find(d => TT[d][at] > 1)}, resists ${DMG.find(d => TT[d][at] < 1)}`;
+  const hintParts = (lead, a, b) => lead + ': ' + [a[1] && a[0] + ' ' + a[1], b[1] && b[0] + ' ' + b[1]].filter(Boolean).join(', ');
+  const dmgHint = dt => hintParts(dt, ['strong vs', ARM.find(a => TT[dt][a] > 1)], ['weak vs', ARM.find(a => TT[dt][a] < 1)]) + (dt === 'Siege' ? ', +' + Math.round((CFG.structSiege - 1) * 100) + '% vs towers' : '');
+  const armHint = at => hintParts(at + ' armor', ['weak to', DMG.find(d => TT[d][at] > 1)], ['resists', DMG.find(d => TT[d][at] < 1)]);
   const counterHint = u => dmgHint(u.dt) + ' · ' + armHint(u.at);
   const traitWords = t => Object.keys(t || {}).map(k => k === 'firstMult' ? 'First attack ×' + t[k] + ' damage' : TRAIT[k]).filter(Boolean);
 

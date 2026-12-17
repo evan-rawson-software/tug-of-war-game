@@ -31,6 +31,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Melee's job is to hold the line, not to deal the damage (decided after the fourth playtest, where all-melee armies dealt a quarter of an all-ranged army's damage). No rule change: only the front rank of melee fights, and playtests judge melee buildings by how long they hold.
 - Reviewed and deliberately left alone after the third playtest: no on-screen indicator of who is winning (no army-strength bar, front-line marker or round summary).
 - Copy cost: every building costs 25% more for each copy of it already in your base. This replaces "copy cost varies per building".
+- Siege has no bonus against Heavy armor (decided after the sixth playtest, where enemy siege did 91% of the damage an all-melee Humans army took): Siege still deals extra damage to towers and less to Light armor. Heavy armor still resists Slashing.
 - Counters are learned from hints in words on every unit and card (what its damage type is strong and weak against, what its armor is weak to and resists). The damage-versus-armor table itself is deliberately not shown.
 - The player can tap or click any unit on the lane to see its stats. Building cards show unit stats, and upgrade buttons state exactly what they give.
 - Tower between battles: life resets to full and in-battle upgrades reset; permanent improvements to its starting stats are bought in shops.

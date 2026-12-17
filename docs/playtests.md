@@ -63,7 +63,7 @@ Checked the smarter enemy, overtime and aura supports. Full report: `docs/playte
 - Left as they are, because they follow decisions or need one: Gargoyle waits for the army before diving (owner's rule); 1×2 buildings can't rotate; the diagonal lane (owner's rule).
 - Problem 1 decided by the owner on 2026-12-17: support bonuses add up, capped (+50% per spawner as a placeholder). Built.
 - Problem 2 decided by the owner on 2026-12-17: keep the overtime life loss but spread it out during combat. Built.
-- Problem 3 not yet acted on.
+- Problem 3 decided by the owner on 2026-12-17: soften siege against heavy armor (Siege now deals normal damage to Heavy). Built.
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 
