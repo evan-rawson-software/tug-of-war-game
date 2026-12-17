@@ -20,7 +20,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Orcs, Warband: spawners produce 1 extra unit. Level 6: War Drums: every third round spawners trigger twice.
 - Undead, Reanimation: 30% chance a dead unit rises as a skeleton. Level 6: Bone Colossus: every 30 deaths on the lane builds a giant.
 - Demons, Terror: enemies near your units deal 20% less damage. Level 6: Hellgate: every third round a greater demon joins your front line.
-- Fire, Wildfire: attacks splash 30% damage to enemies beside the target. Level 6: Conflagration: splash kills explode.
+- Fire, Wildfire: attacks splash 30% damage to up to 2 enemies beside the target. Level 6: Conflagration: splash kills explode.
 - Frost, Chill: attacks slow enemies by 30%. Level 6: Shatter: 5 chills freeze an enemy; frozen enemies take double damage.
 - Storm, Chain Lightning: 25% chance attacks arc to 2 more enemies. Level 6: Thunderhead: lightning strikes the healthiest enemy every 3 seconds.
 - Earth, Stoneskin: units spawn with a shield worth 25% of their health. Level 6: Living Stone: shields regrow every round.
@@ -94,7 +94,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Dawn Cannon** (Light, spawner, Silver, 2x2, 75 gold)
 - Unit: 1 x Dawn Cannon, siege, Siege damage, Heavy armor. Health 240, damage 55 every 3.5s, range 24, speed 3.5.
-- Ability: Long range. Shots splash, and deal 50% more damage to the enemy tower. Cannot hit flyers.
+- Ability: Long range. Shots splash (up to 3 enemies), and deal 50% more damage to the enemy tower. Cannot hit flyers.
 - Partner effect: Units of a touching Light building of another faction deal 50% more damage to the tower.
 
 ## Elves
@@ -106,7 +106,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Frostwing Aerie** (Frost, spawner, Bronze, 2x1, 50 gold)
 - Unit: 2 x Frostwing, flying, Slashing damage, Light armor. Health 55, damage 9 every 0.8s, range 3, speed 10.
-- Ability: Dive: flies over the front line to attack ranged units, casters and siege first.
+- Ability: Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.
 - Partner effect: Units of a touching Frost building of another faction move 25% faster.
 
 **Stormbow Lodge** (Storm, spawner, Silver, 1x2, 75 gold)
@@ -131,7 +131,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Doomflinger Pit** (Fire, spawner, Gold, 2x2, 110 gold)
 - Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 110, damage 42 every 3s, range 22, speed 4.
-- Ability: Flings goblins: shots splash, and every second shot drops a goblin fighter where it lands. Cannot hit flyers.
+- Ability: Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.
 - Partner effect: A touching Fire spawner of another faction produces 1 extra unit.
 
 **Plunder Camp** (Frost, economy, Bronze, 1x1, 40 gold)
@@ -176,7 +176,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Bonehurler** (Earth, spawner, Silver, 2x2, 75 gold)
 - Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 200, damage 45 every 3.4s, range 22, speed 3.5.
-- Ability: Grave shot: splashes, and every enemy it kills rises as a skeleton for you. Cannot hit flyers.
+- Ability: Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.
 - Partner effect: Units of a touching Earth building of another faction have 20% more health.
 
 **Wraithspire** (Shadow, spawner, Gold, 2x2, 110 gold)
@@ -207,7 +207,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Gargoyle Perch** (Earth, spawner, Bronze, 1x1, 50 gold)
 - Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 170, damage 28 every 1.8s, range 3, speed 7.
-- Ability: Tower dive: ignores enemy units and flies straight for the enemy tower.
+- Ability: Tower dive: waits behind your front line until it reaches the enemy tower's range, then ignores enemy units and flies straight for the tower.
 - Partner effect: Units of a touching Earth building of another faction deal 50% more damage to the tower.
 
 **Soul Market** (Shadow, economy, Bronze, 1x1, 40 gold)

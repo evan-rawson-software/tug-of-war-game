@@ -108,8 +108,12 @@
     return Object.keys(set).map(u => byUid(side, +u)).filter(Boolean);
   }
   const partner = (a, b) => a.def.element === b.def.element && a.def.faction !== b.def.faction;
+  // owner's decision after the fourth playtest: a spawner's milestone level (3, 6, 9...) gets no Master Craft
+  // discount, no Rune Forge adjacency discount and no Rune Forge refund
+  const nextIsMilestone = b => b.def.kind === 'spawner' && (b.level + 1) % CFG.milestoneEvery === 0;
   function upgradeCost(side, b) {
     let c = b.def.cost * (CFG.upBase + CFG.upStep * (b.level - 1));
+    if (nextIsMilestone(b)) return Math.round(c);
     const lv = side.levels.Dwarves || 0;
     if (lv >= 4 || (lv >= 2 && b.def.faction === 'Dwarves')) c *= CFG.masterCraft;
     if (neighbors(side, b).some(n => n.def.id === 'd_fire' && partner(n, b))) c *= 0.75;
@@ -118,7 +122,8 @@
   function upgrade(st, si, uid) {
     const side = st.sides[si], b = byUid(side, uid); if (st.phase !== 'build' || !b) return false;
     const c = upgradeCost(side, b); if (c == null || side.gold < c) return false;
-    side.gold -= c; b.spent += c; b.level++; side.upgradeSpentPhase += c; b.upPhase += c; return true;
+    const refundable = !nextIsMilestone(b);
+    side.gold -= c; b.spent += c; b.level++; if (refundable) { side.upgradeSpentPhase += c; b.upPhase += c; } return true;
   }
   const mineCost = side => side.mine >= CFG.mineMax ? null : CFG.mineBaseCost + CFG.mineStepCost * side.mine;
   const towerCost = side => side.towerLvl >= CFG.towerMax ? null : CFG.towerUpCost + CFG.towerUpStep * side.towerLvl;
@@ -220,6 +225,12 @@
   const canHitAir = u => u.kind === 'ranged' || u.kind === 'caster' || u.kind === 'flying' || !!u.traits.reach;
   const enemyTowerPos = si => si === 0 ? CFG.laneLen : 0;
   const dist = (a, b) => Math.hypot(a.pos - b.pos, a.lat - b.lat);
+  // the n nearest living units of side si within r of c, skipping one unit (splash cap)
+  function nearestN(st, si, c, r, n, skip) {
+    const out = [];
+    for (const e of st.units) { if (e.side !== si || e.dead || e === skip) continue; const d = Math.hypot(e.pos - c.pos, e.lat - c.lat); if (d <= r) out.push([d, e]); }
+    return out.sort((a, b) => a[0] - b[0]).slice(0, Math.max(0, n)).map(x => x[1]);
+  }
   function near(st, si, c, r, fn) { for (const e of st.units) if (e.side === si && !e.dead && Math.hypot(e.pos - c.pos, e.lat - c.lat) <= r) fn(e); }
 
   function dealDamage(st, att, tgt, amount, dtype, fl) {
@@ -276,7 +287,7 @@
       if (att.traits.summonOnKill) summon(st, att.side, 'skeleton', tgt.pos, att, tgt.lat);
       if (fl && fl.wildfire && (as.levels.Fire || 0) >= 6 && st.depth < 6) {
         st.depth++; st.fx.push({ k: 'burst', pos: tgt.pos, lat: tgt.lat, t: 0.35, c: '#F28A3C' });
-        near(st, tgt.side, tgt, 3, e => dealDamage(st, att, e, 25, 'Magic', { wildfire: true })); st.depth--;
+        nearestN(st, tgt.side, tgt, 3, CFG.splashCap, tgt).forEach(e => dealDamage(st, att, e, 25, 'Magic', { wildfire: true })); st.depth--;
       }
     }
     if (tgt.traits.deathBurst && st.depth < 6) {
@@ -315,8 +326,8 @@
     if (u.traits.lifesteal) u.hp = Math.min(u.maxHp, u.hp + done * u.traits.lifesteal);
     if (melee && tgt.traits.thorns && !u.dead) dealDamage(st, tgt, u, done * 0.25, null, {});
     const others = () => st.units.filter(e => e.side === tside && !e.dead && e !== tgt).sort((a, b) => dist(a, tp) - dist(b, tp));
-    if (u.traits.splash) near(st, tside, tp, u.traits.splash.r, e => { if (e !== tgt) dealDamage(st, u, e, base * u.traits.splash.pct, u.dt, {}); });
-    if (has(as, 'Fire', u)) near(st, tside, tp, CFG.wildfireR, e => { if (e !== tgt) dealDamage(st, u, e, base * CFG.wildfirePct, u.dt, { wildfire: true }); });
+    if (u.traits.splash) nearestN(st, tside, tp, u.traits.splash.r, CFG.splashCap - 1, tgt).forEach(e => dealDamage(st, u, e, base * u.traits.splash.pct, u.dt, {}));
+    if (has(as, 'Fire', u)) nearestN(st, tside, tp, CFG.wildfireR, CFG.splashCap - 1, tgt).forEach(e => dealDamage(st, u, e, base * CFG.wildfirePct, u.dt, { wildfire: true }));
     if (u.traits.chain1) { const o = others()[0]; if (o && dist(o, tp) <= 10) { dealDamage(st, u, o, base * 0.4, u.dt, {}); st.fx.push({ k: 'zap', a: tp, b: { pos: o.pos, lat: o.lat }, t: 0.2 }); } }
     if (has(as, 'Storm', u) && st.rng() < CFG.chainChance) others().slice(0, 2).forEach(o => { if (dist(o, tp) <= 10) { dealDamage(st, u, o, base * CFG.chainPct, u.dt, {}); st.fx.push({ k: 'zap', a: tp, b: { pos: o.pos, lat: o.lat }, t: 0.2 }); } });
     if (u.traits.pierce) {
@@ -349,9 +360,9 @@
     u.first = false; u.cloaked = false; u.atk++; u.ramp++;
   }
 
-  function pickTarget(st, u) {
+  function pickTarget(st, u, met) {
     if (u.traits.towerDive) return null;
-    const air = canHitAir(u), ext = u.traits.backline && u.flying ? 10 : 0, acq = Math.max(u.rng + ext, 9);
+    const air = canHitAir(u), ext = u.traits.backline && u.flying && met ? 10 : 0, acq = Math.max(u.rng + ext, 9);
     let best = null, bd = 1e9, guard = null, gd = 1e9, back = null, kd = 1e9, seek = null, sd = 1e9;
     for (const e of st.units) {
       if (e.side === u.side || e.dead || e.cloaked || (e.flying && !air)) continue;
@@ -369,6 +380,11 @@
     if (st.phase !== 'combat') return;
     st.t += dt; st.time += dt;
     const L = CFG.laneLen;
+    // front ground unit of each side, for flyers that wait for the army (owner's decisions after the fourth playtest)
+    const front = [null, null];
+    for (const u of st.units) { if (u.dead || u.flying) continue; if (u.side === 0) { if (front[0] == null || u.pos > front[0]) front[0] = u.pos; } else if (front[1] == null || u.pos < front[1]) front[1] = u.pos; }
+    const met = front[0] != null && front[1] != null && front[1] - front[0] <= CFG.meetGap;
+    const atTower = [front[0] != null && L - front[0] <= CFG.towerRng, front[1] != null && front[1] <= CFG.towerRng];
     for (const u of st.units) {
       if (u.dead) continue;
       const side = st.sides[u.side];
@@ -384,7 +400,10 @@
       const dir = u.side === 0 ? 1 : -1, tp = enemyTowerPos(u.side);
       u.tt = (u.tt || 0) - dt;
       let tgt = u.tg;
-      if (!tgt || tgt.dead || tgt.cloaked || u.tt <= 0) { tgt = pickTarget(st, u); u.tg = tgt; u.tt = 0.15; }
+      if (!tgt || tgt.dead || tgt.cloaked || u.tt <= 0) { tgt = pickTarget(st, u, met); u.tg = tgt; u.tt = 0.15; }
+      // Frostwings hold until the front lines meet; Gargoyles hold until your front line is in the enemy tower's range
+      const hold = u.flying && ((u.traits.backline && !met) || (u.traits.towerDive && !atTower[u.side]));
+      const holdAt = front[u.side] != null ? front[u.side] : (u.side === 0 ? 6 : L - 6);
       if (tgt) {
         const d = dist(tgt, u);
         if (d <= u.rng) { if (u.cd <= 0) { attack(st, u, tgt); u.cd = u.ivl; } }
@@ -393,6 +412,7 @@
         if (u.cd <= 0) { attack(st, u, 'tower'); u.cd = u.ivl; }
       } else u.pos += dir * u.spd * f * dt;
       if (u.pos < 0) u.pos = 0; if (u.pos > L) u.pos = L;
+      if (hold) { if (u.side === 0 && u.pos > holdAt) u.pos = holdAt; else if (u.side === 1 && u.pos < holdAt) u.pos = holdAt; }
     }
     // units take up space: bodies on the same layer (ground or air) push each other apart
     const W = CFG.laneHalf, arr = st.units.filter(u => !u.dead).sort((a, b) => a.pos - b.pos);

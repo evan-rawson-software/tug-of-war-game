@@ -21,7 +21,10 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Structure armor numbers (decided after the second playtest, where armies without siege stalled): non-Siege damage deals 100% to towers and Siege deals 150%.
 - In-battle building levels have no cap; each level costs a fixed step more than the last (a steady climb), so late gold always has a use.
 - Milestone levels: every third level (3, 6, 9...) of a spawner adds one extra unit per spawn on top of the stat gain, so levelling does something a copy can't (decided after the third playtest found levelling was never worth it). What milestones do for economy and aura buildings is undecided.
+- Milestone levels get no upgrade discounts (decided after the fourth playtest, where two Dwarf buildings made the level-3 milestone cheap enough to win every battle by round 8): a spawner's milestone level costs full price, with no Dwarf Master Craft discount, no Rune Forge adjacency discount and no Rune Forge refund. Other levels keep those discounts.
 - Units take up space: units cannot overlap on the lane; they form ranks across it and queue behind each other, so splash and area effects only hit what is actually near the impact (decided after the third playtest, where one splash building carried every battle).
+- Splash cap (decided after the fourth playtest, where one splash building still carried every win): a splash hits at most three enemies, the main target included, for both sides.
+- Melee's job is to hold the line, not to deal the damage (decided after the fourth playtest, where all-melee armies dealt a quarter of an all-ranged army's damage). No rule change: only the front rank of melee fights, and playtests judge melee buildings by how long they hold.
 - Reviewed and deliberately left alone after the third playtest: no on-screen indicator of who is winning (no army-strength bar, front-line marker or round summary).
 - Copy cost: every building costs 25% more for each copy of it already in your base. This replaces "copy cost varies per building".
 - Counters are learned from hints in words on every unit and card (what its damage type is strong and weak against, what its armor is weak to and resists). The damage-versus-armor table itself is deliberately not shown.
@@ -53,6 +56,8 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - A permanent run upgrade gives an improved base version of the building (like an upgraded card); in-battle levels stack on top.
 - Run upgrades branch: every building has two fixed upgraded versions (A and B); you pick one and it is locked for the run. Often one path is a rule change and the other a stat boost.
 - Placed buildings can be sold and upgraded in battle; they cannot be moved.
+- Diving flyers wait for the army (decided after the fourth playtest, where both were dead picks): Frostwing Aerie's Frostwings hold back and dive over the front line only once the two front lines meet; Gargoyle Perch's Gargoyles fly for the enemy tower only once your front line reaches it, so the tower has other targets.
+- Plunder Camp is to be replaced with a different building (decided after the fourth playtest, where the enemy wasted gold on it). What replaces it is undecided.
 - Sell refund: full in the build phase the building was placed, partial once it has been through a round (percentage undecided).
 - Base resets every battle; only the drafted pool carries over.
 

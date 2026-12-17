@@ -18,7 +18,7 @@
   const r1 = x => Math.round(x * 10) / 10;
   const plural = (name, n) => n === 1 ? name : (/man$/.test(name) ? name.replace(/man$/, 'men') : name + 's');
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
-  let st = null, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0;
+  let st = null, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const unitLine = (u, n) => `Spawns ${n} ${esc(plural(u.name, n))}: ${u.kind}, ${u.dt} damage, ${u.at} armor`;
   const statLine = u => `Health ${Math.round(u.hp)}, damage ${r1(u.dmg)} every ${u.ivl}s, range ${u.rng}, speed ${r1(u.spd)}`;
@@ -221,18 +221,23 @@
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.fillStyle = '#1C211B'; g.fillRect(0, 0, w, H);
-    const A = [w * 0.13, H * 0.88], B = [w * 0.87, Math.max(78, H * 0.24)];
+    // wider screens draw the lane, its units and the towers larger (phone size is the 1x base)
+    const k = Math.max(1, Math.min(1.6, Math.hypot(w * 0.74, H * 0.64) / 370, H / 190));
+    kTap = k;
+    const A = [w * 0.13, Math.min(H * 0.88, H - 44 * k - 6)], B = [w * 0.87, Math.max(78 * k, H * 0.24)];
     const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
-    const LW = 36 / CFG.laneHalf, P = (pos, lat) => [A[0] + dx * pos / 100 + nx * (lat || 0) * LW, A[1] + dy * pos / 100 + ny * (lat || 0) * LW];
+    const LW = 36 * k / CFG.laneHalf, P = (pos, lat) => [A[0] + dx * pos / 100 + nx * (lat || 0) * LW, A[1] + dy * pos / 100 + ny * (lat || 0) * LW];
     TREES.forEach(t => { const x = t[0] * w, y = t[1] * H; g.fillStyle = '#1B3524'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.fillStyle = '#27492F'; g.beginPath(); g.arc(x - 2, y - 3, 5, 0, 7); g.fill(); });
     g.fillStyle = '#3D372B'; g.strokeStyle = '#5A5140'; g.lineWidth = 2; g.beginPath();
-    g.moveTo(A[0] + nx * 42, A[1] + ny * 42); g.lineTo(B[0] + nx * 40, B[1] + ny * 40); g.lineTo(B[0] - nx * 40, B[1] - ny * 40); g.lineTo(A[0] - nx * 42, A[1] - ny * 42); g.closePath(); g.fill(); g.stroke();
-    const tower = (p, col) => {
+    g.moveTo(A[0] + nx * 42 * k, A[1] + ny * 42 * k); g.lineTo(B[0] + nx * 40 * k, B[1] + ny * 40 * k); g.lineTo(B[0] - nx * 40 * k, B[1] - ny * 40 * k); g.lineTo(A[0] - nx * 42 * k, A[1] - ny * 42 * k); g.closePath(); g.fill(); g.stroke();
+    const tower = (p0, col) => {
+      g.save(); g.translate(p0[0], p0[1]); g.scale(k, k); const p = [0, 0];
       g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(p[0], p[1] + 3, 22, 7, 0, 0, 7); g.fill();
       g.fillStyle = '#6A6672'; g.strokeStyle = '#2A2830'; g.lineWidth = 2; g.beginPath(); g.moveTo(p[0] - 14, p[1]); g.lineTo(p[0] - 11, p[1] - 46); g.lineTo(p[0] + 11, p[1] - 46); g.lineTo(p[0] + 14, p[1]); g.closePath(); g.fill(); g.stroke();
       g.fillStyle = '#7C7886'; g.fillRect(p[0] - 15, p[1] - 54, 30, 9); g.strokeRect(p[0] - 15, p[1] - 54, 30, 9);
       g.strokeStyle = '#CFC8B6'; g.beginPath(); g.moveTo(p[0], p[1] - 54); g.lineTo(p[0], p[1] - 72); g.stroke();
       g.fillStyle = col; g.beginPath(); g.moveTo(p[0], p[1] - 72); g.lineTo(p[0] + 13, p[1] - 67); g.lineTo(p[0], p[1] - 62); g.closePath(); g.fill();
+      g.restore();
     };
     tower(B, '#D9552E');
     drawn = [];
@@ -240,7 +245,7 @@
     const order = st.units.map(u => ({ u, p: P(u.pos, u.lat) })).sort((a, b) => a.p[1] - b.p[1]);
     const bars = st.units.length <= 140;
     for (const o of order) {
-      const u = o.u, p = o.p, r = Math.max(3.8, u.rad * LW), lift = u.flying ? 16 : 0;
+      const u = o.u, p = o.p, r = Math.max(3.8 * k, u.rad * LW), lift = (u.flying ? 16 : 0) * k;
       if (u.flying) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(p[0], p[1] + 2, r, r / 2.5, 0, 0, 7); g.fill(); }
       const x = p[0], y = p[1] - lift; drawn.push({ id: u.id, x, y });
       g.globalAlpha = u.cloaked ? 0.4 : 1;
@@ -257,8 +262,8 @@
     tower(A, '#4F7FE0');
     for (const f of st.fx) {
       g.globalAlpha = Math.min(1, f.t * 6);
-      if (f.k === 'shot') { const a = P(f.a.pos, f.a.lat), b = P(f.b.pos, f.b.lat); g.strokeStyle = f.s === 0 ? '#BFD0F5' : '#F5B9A4'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1] - (f.fly ? 16 : 3)); g.lineTo(b[0], b[1] - 3); g.stroke(); }
-      else if (f.k === 'tshot') { const a = f.s === 0 ? A : B, b = P(f.b.pos, f.b.lat); g.strokeStyle = '#F2C76B'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1] - 46); g.lineTo(b[0], b[1] - (f.fly ? 16 : 0)); g.stroke(); }
+      if (f.k === 'shot') { const a = P(f.a.pos, f.a.lat), b = P(f.b.pos, f.b.lat); g.strokeStyle = f.s === 0 ? '#BFD0F5' : '#F5B9A4'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1] - (f.fly ? 16 * k : 3)); g.lineTo(b[0], b[1] - 3); g.stroke(); }
+      else if (f.k === 'tshot') { const a = f.s === 0 ? A : B, b = P(f.b.pos, f.b.lat); g.strokeStyle = '#F2C76B'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1] - 46 * k); g.lineTo(b[0], b[1] - (f.fly ? 16 * k : 0)); g.stroke(); }
       else if (f.k === 'zap') { const a = P(f.a.pos, f.a.lat), b = P(f.b.pos, f.b.lat); g.strokeStyle = '#BFE3FF'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo((a[0] + b[0]) / 2 + 5, (a[1] + b[1]) / 2 - 7); g.lineTo(b[0], b[1]); g.stroke(); }
       else if (f.k === 'burst') { const p = P(f.pos, f.lat); g.strokeStyle = f.c; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 6 + (0.4 - f.t) * 40, 0, 7); g.stroke(); }
       else if (f.k === 'bolt') { const p = P(f.pos, f.lat); g.strokeStyle = '#BFE3FF'; g.lineWidth = 3; g.beginPath(); g.moveTo(p[0] - 8, 0); g.lineTo(p[0] + 4, p[1] / 2); g.lineTo(p[0], p[1]); g.stroke(); }
@@ -270,7 +275,7 @@
   $('lane').addEventListener('click', ev => {
     if (!st) return;
     const r = $('lane').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-    const near = drawn.map(d => ({ id: d.id, q: (d.x - x) * (d.x - x) + (d.y - y) * (d.y - y) })).filter(d => d.q < 24 * 24).sort((a, b) => a.q - b.q);
+    const near = drawn.map(d => ({ id: d.id, q: (d.x - x) * (d.x - x) + (d.y - y) * (d.y - y) })).filter(d => d.q < 576 * kTap * kTap).sort((a, b) => a.q - b.q);
     // tapping the same spot again steps through the units stacked there
     const i = near.findIndex(d => d.id === selUnit);
     selUnit = near.length ? near[(i + 1) % near.length].id : null; renderUnit();

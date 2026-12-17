@@ -18,7 +18,7 @@ Status (2026-12-16): design in progress. The demo is a test bed, not the game. E
 
 ## Play the demo
 
-Open `src/index.html` in a browser (phone or PC). Pick up to six buildings, then place them between 20-second rounds. The same build is hosted at https://claude.ai/artifact/3JWuArKurkgPmvhuN4t21T.
+Open `src/index.html` in a browser (phone or PC), or the GitHub Pages copy of this repo (the root `index.html` forwards to `src/`). Pick up to six buildings, then place them between 20-second rounds. The same build is hosted at https://claude.ai/artifact/3JWuArKurkgPmvhuN4t21T.
 
 ## Checks
 
@@ -30,7 +30,7 @@ python3 tests/e2e.py         # plays battles by clicking, phone size (needs Play
 node tools/gen-roster.js     # after editing src/data.js
 ```
 
-Last results on this code: `battles.js` ran 40 battles with no errors (player 12, enemy 28, ending in rounds 7 to 25, typical 15); `e2e.py` finished with no page errors.
+Last results on this code (2026-12-17, after the fourth-playtest changes): `battles.js` ran 40 battles with no errors (player 15, enemy 25, ending in rounds 7 to 30, average 16). `e2e.py` was not run this time (no Chromium in that session).
 
 ## Other places
 

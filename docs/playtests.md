@@ -52,9 +52,11 @@ Fixed: Thunderhead bolts counted in damage dealt; building outlines and element 
 
 Placeholder retune that follows from spacing: splash radii cut to about 3, Wildfire to 2.4, death bursts to 3.
 
-## Fourth playtest: 14 battles (9 wins, 5 losses). NOT YET ACTED ON
+## Fourth playtest: 14 battles (9 wins, 5 losses)
 
-Nothing below has been discussed with the owner, decided or fixed.
+Decided by the owner on 2026-12-17: splash hits at most three enemies; milestone levels get no Dwarf or Rune Forge upgrade discount or refund; melee holds the line (no rule change); Frostwings dive only once the front lines meet; Gargoyles fly for the tower only once your front line reaches it; Plunder Camp will be replaced (replacement undecided).
+
+Done in the demo: all of the above except the Plunder Camp replacement. Lane, units and towers now draw up to 1.6 times larger on wide screens. The "units draw over the player's tower" report was not reproduced: the code draws the player's tower after every unit.
 
 What worked: bodies read on a phone; tall is real now (one Frostbreaker Hall at level 7 won in round 8 with 85% of damage); the enemy punishes loadout holes (no answer to flyers lost in round 22); one contested battle.
 
@@ -72,7 +74,14 @@ The critic's open questions: should the enemy's pool be able to roll trap buildi
 
 Not tested: live motion and jitter, the level-9 milestone, stacked Crossroads Markets. Each opening met only two enemies.
 
-## What the automated checks say about the same code
+## Automated checks after the fourth-playtest changes (2026-12-17)
+
+- `tests/battles.js`: 40 battles, no errors, player 15 and enemy 25, rounds 7 to 30 (average 16).
+- `tests/carry-stats.js`: 59 battles, winner's top building type averaged 58% of damage, above 70% in 9 (was 14), winner's tower untouched in 34 (was 28).
+- A Frostwing and Gargoyle loadout over 30 battles: Frostwing Aerie about the same damage per copy (850, was 900); Gargoyle Perch up from 255 to 327.
+- `tests/e2e.py` was not run: no Chromium could be installed in this session.
+
+## What the automated checks said before those changes
 
 - `tests/battles.js`: 40 battles, no errors, player 12 and enemy 28, rounds 7 to 25 (typical 15).
 - `tests/pit-opening.js`: the mostly-Pit opening won 2 of 12.

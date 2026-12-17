@@ -23,6 +23,10 @@
     stoneskin: 0.25, evasion: 0.2, divineTime: 1.5,
     veteran: 0.06, warDrumsEvery: 3, colossusDeaths: 30, hellgateEvery: 3,
     shatterStacks: 5, shatterTime: 1.5, thunderEvery: 3, thunderDmg: 60, radiant: 40,
+    // owner's decision after the fourth playtest: a splash hits at most 3 enemies, the main target included
+    splashCap: 3,
+    // placeholder (demo only): front lines count as met when the two front ground units are this close
+    meetGap: 4,
   };
 
   const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons'];
@@ -35,7 +39,7 @@
     Orcs: ['Warband', 'spawners produce 1 extra unit', 'War Drums: every third round spawners trigger twice'],
     Undead: ['Reanimation', '30% chance a dead unit rises as a skeleton', 'Bone Colossus: every 30 deaths on the lane builds a giant'],
     Demons: ['Terror', 'enemies near your units deal 20% less damage', 'Hellgate: every third round a greater demon joins your front line'],
-    Fire: ['Wildfire', 'attacks splash 30% damage to enemies beside the target', 'Conflagration: splash kills explode'],
+    Fire: ['Wildfire', 'attacks splash 30% damage to up to 2 enemies beside the target', 'Conflagration: splash kills explode'],
     Frost: ['Chill', 'attacks slow enemies by 30%', 'Shatter: 5 chills freeze an enemy; frozen enemies take double damage'],
     Storm: ['Chain Lightning', '25% chance attacks arc to 2 more enemies', 'Thunderhead: lightning strikes the healthiest enemy every 3 seconds'],
     Earth: ['Stoneskin', 'units spawn with a shield worth 25% of their health', 'Living Stone: shields regrow every round'],
@@ -115,7 +119,7 @@
       adj: { to: 'neighbor', traits: { weaken: true } } },
     { id: 'd_light', name: 'Dawn Cannon', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 75,
       unit: U('Dawn Cannon', 1, 240, 55, 3.5, 24, 3.5, 'siege', 'Siege', 'Heavy', { splash: { r: 3, pct: 0.6 }, towerBonus: 1.5 }),
-      text: 'Long range. Shots splash, and deal 50% more damage to the enemy tower. Cannot hit flyers.',
+      text: 'Long range. Shots splash (up to 3 enemies), and deal 50% more damage to the enemy tower. Cannot hit flyers.',
       adjText: 'Units of a touching Light building of another faction deal 50% more damage to the tower.',
       adj: { to: 'neighbor', traits: { towerBonus: 1.5 } } },
 
@@ -127,7 +131,7 @@
       adj: { to: 'neighbor', traits: { burn: true } } },
     { id: 'e_frost', name: 'Frostwing Aerie', faction: 'Elves', element: 'Frost', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 50,
       unit: U('Frostwing', 2, 55, 9, 0.8, 3, 10, 'flying', 'Slashing', 'Light', { backline: true }),
-      text: 'Dive: flies over the front line to attack ranged units, casters and siege first.',
+      text: 'Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.',
       adjText: 'Units of a touching Frost building of another faction move 25% faster.',
       adj: { to: 'neighbor', spdMult: 1.25 } },
     { id: 'e_storm', name: 'Stormbow Lodge', faction: 'Elves', element: 'Storm', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
@@ -152,7 +156,7 @@
     // ---------------- ORCS: many cheap bodies ----------------
     { id: 'o_fire', name: 'Doomflinger Pit', faction: 'Orcs', element: 'Fire', kind: 'spawner', rarity: 'Gold', w: 2, h: 2, cost: 110,
       unit: U('Doomflinger', 1, 110, 42, 3.0, 22, 4, 'siege', 'Siege', 'Unarmored', { splash: { r: 3, pct: 0.6 }, launch: true }),
-      text: 'Flings goblins: shots splash, and every second shot drops a goblin fighter where it lands. Cannot hit flyers.',
+      text: 'Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.',
       adjText: 'A touching Fire spawner of another faction produces 1 extra unit.',
       adj: { to: 'neighbor', addN: 1 } },
     { id: 'o_frost', name: 'Plunder Camp', faction: 'Orcs', element: 'Frost', kind: 'economy', rarity: 'Bronze', w: 1, h: 1, cost: 40,
@@ -198,7 +202,7 @@
       adj: { to: 'neighbor', traits: { lifesteal: 0.3 } } },
     { id: 'u_earth', name: 'Bonehurler', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 75,
       unit: U('Bonehurler', 1, 200, 45, 3.4, 22, 3.5, 'siege', 'Siege', 'Medium', { splash: { r: 3, pct: 0.5 }, summonOnKill: true }),
-      text: 'Grave shot: splashes, and every enemy it kills rises as a skeleton for you. Cannot hit flyers.',
+      text: 'Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.',
       adjText: 'Units of a touching Earth building of another faction have 20% more health.',
       adj: { to: 'neighbor', hpMult: 1.2 } },
     { id: 'u_shadow', name: 'Wraithspire', faction: 'Undead', element: 'Shadow', kind: 'spawner', rarity: 'Gold', w: 2, h: 2, cost: 110,
@@ -229,7 +233,7 @@
       adj: { to: 'neighbor', traits: { chain1: true } } },
     { id: 'de_earth', name: 'Gargoyle Perch', faction: 'Demons', element: 'Earth', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
       unit: U('Gargoyle', 1, 170, 28, 1.8, 3, 7, 'flying', 'Siege', 'Heavy', { towerDive: true }),
-      text: 'Tower dive: ignores enemy units and flies straight for the enemy tower.',
+      text: 'Tower dive: waits behind your front line until it reaches the enemy tower\'s range, then ignores enemy units and flies straight for the tower.',
       adjText: 'Units of a touching Earth building of another faction deal 50% more damage to the tower.',
       adj: { to: 'neighbor', traits: { towerBonus: 1.5 } } },
     { id: 'de_shadow', name: 'Soul Market', faction: 'Demons', element: 'Shadow', kind: 'economy', rarity: 'Bronze', w: 1, h: 1, cost: 40,
