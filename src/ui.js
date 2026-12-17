@@ -55,6 +55,7 @@
       card.appendChild(el('div', 'stat', meta(b) + (on ? ' · ' + b.cost + ' gold' : '')));
       if (b.unit) { card.appendChild(el('div', '', unitLine(b.unit, b.unit.n))); card.appendChild(el('div', 'stat', statLine(b.unit))); card.appendChild(el('div', 'stat', counterHint(b.unit))); }
       card.appendChild(el('div', '', esc(b.text)));
+      if (b.kind === 'aura') card.appendChild(el('div', '', supportLine(1)));
       card.appendChild(el('div', 'stat', 'Partner effect: ' + esc(b.adjText)));
       c.appendChild(card);
     });
@@ -163,6 +164,8 @@
     if (!done) hint = def.name + ' (' + def.w + '×' + def.h + ') does not fit there.';
     renderBuild();
   }
+  const pct = m => Math.round((m - 1) * 100) + '%';
+  const supportLine = L => `Support: every spawner it touches deals ${pct(Game.supportMult(L))} more damage` + (L === 1 ? `, and ${Math.round(CFG.supportStep * 100)}% more for each level of this building.` : ` at this level.`);
   function renderInfo() {
     const side = st.sides[0], box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
@@ -175,12 +178,13 @@
       if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities now: ${tw.join(', ')}</div>`; }
     }
     h += `<div>${esc(def.text)}</div>`;
+    if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>`;
     if (b) {
       const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b));
       h += `<div class="${ps.length ? 'goldt' : 'mute'}">Partner effect: ${esc(def.adjText)} ${ps.length ? '(Active: touching ' + ps.map(n => esc(n.def.name)).join(', ') + '.)' : '(No partner touching.)'}</div>`;
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Level ${b.level + 1}: health ${Math.round(nx.hp)}, damage ${r1(nx.dmg)} per unit${nx.n > spec0n ? ', and ' + nx.n + ' units per spawn' : ''}. Every third level adds a unit. No level cap; each level costs more.</div>`; }
       else if (def.kind === 'economy') h += `<div class="stat">Earned ${b.gold} gold so far. Level ${b.level + 1}: pays ${50 * b.level + 100}% of its base gold.</div>`;
-      else h += `<div class="stat">Level ${b.level + 1}: affected units get +${10 * b.level}% health and damage.</div>`;
+      else h += `<div class="stat">Level ${b.level + 1}: touching spawners deal ${pct(Game.supportMult(b.level + 1))} more damage and have ${10 * b.level}% more health.</div>`;
     } else h += `<div class="mute">Partner effect: ${esc(def.adjText)}</div>`;
     box.innerHTML = h;
   }

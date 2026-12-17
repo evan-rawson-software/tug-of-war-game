@@ -58,6 +58,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Spymaster's Lodge** (Shadow, aura, Silver, 1x1, 60 gold)
 - Ability: Units from touching spawners are cloaked: enemies cannot target them until they first attack.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level (placeholders).
 - Partner effect: If a touching spawner is a Shadow building of another faction, its units' first attack is a critical hit.
 - Run upgrade A: At the start of each build phase, reveals one building in the enemy's hidden base.
 - Run upgrade B: The aura also reaches diagonal neighbours.
@@ -81,6 +82,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Lightning Rod** (Storm, aura, Bronze, 1x1, 40 gold)
 - Ability: Attacks of units from touching spawners always arc to one extra enemy for 40% damage.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level (placeholders).
 - Partner effect: If a touching spawner is a Storm building of another faction, its units' first hit also stuns.
 
 **Motherlode** (Earth, economy, Gold, 2x2, 100 gold)
@@ -116,6 +118,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Heartwood Grove** (Earth, aura, Silver, 2x1, 60 gold)
 - Ability: Units from touching spawners regenerate 2% of their health every second.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level (placeholders).
 - Partner effect: If a touching spawner is an Earth building of another faction, its units also have 20% more health.
 
 **Nightblade Den** (Shadow, spawner, Bronze, 1x1, 50 gold)
@@ -125,6 +128,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Moonwell** (Light, aura, Gold, 2x2, 100 gold)
 - Ability: Each round, the strongest spawner touching the Moonwell triggers a second time.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level (placeholders).
 - Partner effect: Every touching Light spawner of another faction is triggered again as well.
 
 ## Orcs
@@ -167,6 +171,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Bone Chill Obelisk** (Frost, aura, Silver, 1x1, 60 gold)
 - Ability: Units from touching spawners always rise once as a skeleton when they die.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level (placeholders).
 - Partner effect: If a touching spawner is a Frost building of another faction, its units also slow what they hit.
 
 **Barrow of Wights** (Storm, spawner, Bronze, 2x1, 50 gold)
@@ -193,6 +198,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Brimstone Altar** (Fire, aura, Silver, 1x1, 60 gold)
 - Ability: Pact: units from touching spawners deal 35% more damage but have 20% less health.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level (placeholders).
 - Partner effect: If a touching spawner is a Fire building of another faction, its units keep their full health.
 
 **Rimefiend Gallery** (Frost, spawner, Silver, 1x2, 75 gold)

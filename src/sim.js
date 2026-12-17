@@ -153,7 +153,7 @@
       if (b.def.adj && b.def.adj.to === 'self' && partner(n, b) && !selfDone) { apply(b.def.adj); selfDone = true; }
       if (n.def.kind === 'aura') {
         const a = n.def.aura, boost = 1 + 0.1 * (n.level - 1);
-        apply(a, 1); s.hp *= boost; s.dmg *= boost;
+        apply(a, 1); s.hp *= boost; s.dmg *= supportMult(n.level);
         if (partner(n, b)) apply(n.def.auraAdj);
       }
     }
@@ -203,6 +203,7 @@
     for (const b of side.placed) if (b.def.kind === 'spawner') spawnBuilding(st, si, b);
     for (const b of retriggered(side)) spawnBuilding(st, si, b);
   }
+  const supportMult = L => 1 + CFG.supportDmg + CFG.supportStep * (L - 1);
   const overtimeLoss = round => round < CFG.overtimeFrom ? 0 : CFG.overtimeBase + CFG.overtimeStep * (round - CFG.overtimeFrom);
   function startRound(st) {
     if (st.phase !== 'build') return false;
@@ -583,7 +584,7 @@
     }
   }
 
-  const Game = { overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { supportMult, overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);
