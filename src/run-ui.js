@@ -14,7 +14,17 @@
     try { const r = JSON.parse(localStorage.getItem(SAVE) || 'null'); return r && r.phase && r.map ? r : null; } catch (e) { return null; }
   }
   function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } }
-  const lastLoadout = () => { try { return JSON.parse(localStorage.getItem(LAST) || '[]'); } catch (e) { return []; } };
+  // The remembered loadout stores pool keys, which survive an upgrade or a retag (definition ids change).
+  // It also stores the pool it was picked from, so buildings that joined the pool since then can fill free slots.
+  const lastLoadout = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
+  function presetIds(keyOf) {
+    const idOfKey = {}; for (const id in keyOf) idOfKey[keyOf[id]] = id;
+    const saved = lastLoadout(), same = saved && !Array.isArray(saved) && saved.seed === run.seed;
+    const out = same ? (saved.keys || []).map(k => idOfKey[k]).filter(Boolean) : [];
+    const known = same ? saved.pool || [] : [];
+    for (const k in idOfKey) if (out.length < 6 && !known.includes(k) && !out.includes(idOfKey[k])) out.push(idOfKey[k]);
+    return out;
+  }
 
   // ---------- small helpers ----------
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -230,11 +240,11 @@
     const n = Run.node(run, run.at), ids = [], keyOf = {};
     run.pool.forEach(p => { const d = defOf(p); if (!keyOf[d.id]) { keyOf[d.id] = p.key; ids.push(d.id); } });
     B.loadout({
-      ids, preset: lastLoadout(),
+      ids, preset: presetIds(keyOf),
       title: (TYPE[n.type] || 'Battle') + ': ' + ((n.enemy && n.enemy.name) || 'enemy'),
       scoutHtml: `<b class="goldt cap">Enemy scouted</b><br>` + scoutHtml(n),
       onPick(picked) {
-        try { localStorage.setItem(LAST, JSON.stringify(picked)); } catch (e) { /* ignore */ }
+        try { localStorage.setItem(LAST, JSON.stringify({ seed: run.seed, keys: picked.map(id => keyOf[id]), pool: Object.values(keyOf) })); } catch (e) { /* ignore */ }
         const s = Run.battleSetup(run, picked.map(id => keyOf[id]));
         if (!s) return;
         save(); hudOn(false);
@@ -270,7 +280,7 @@
       body.appendChild(h);
     };
     if ((o.buildings || []).length) {
-      sec(o.upgrades && o.upgrades.length ? 'A building · 1 of 3' : 'Buildings · 1 of 3', 'buildings');
+      sec(o.upgrades && o.upgrades.length ? 'Take a building' : 'Take one building', 'buildings');
       const g = el('div', 'offer');
       o.buildings.forEach((id, i) => {
         const c = buildingCard(Game.DEF[id]);
@@ -280,7 +290,7 @@
       body.appendChild(g);
     }
     if ((o.upgrades || []).length) {
-      sec('Or an upgrade · 1 of 3', 'upgrades');
+      sec('Or upgrade one you own', 'upgrades');
       const g = el('div', 'offer');
       o.upgrades.forEach((key, i) => {
         const p = entry(key); if (!p) return;

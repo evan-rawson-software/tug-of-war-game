@@ -69,7 +69,7 @@
       const card = el('div', 'card' + (on ? ' on' : full ? ' full' : ''));
       const pick = el('button', 'pick', `<span class="nm">${esc(b.name)}</span><span class="tag">${on ? '✓ Added' : full ? 'Loadout full' : '+ Add'}</span>`);
       pick.setAttribute('aria-pressed', String(on));
-      pick.onclick = () => { if (on) picked = picked.filter(id => id !== b.id); else if (picked.length < CFG.loadout) picked.push(b.id); renderLoadout(); };
+      pick.onclick = () => { if (picked.includes(b.id)) picked = picked.filter(id => id !== b.id); else if (picked.length < CFG.loadout) picked.push(b.id); renderLoadout(); };
       card.appendChild(pick);
       cardBody(card, b, ' · ' + coin(b.cost));
       c.appendChild(card);
@@ -119,7 +119,7 @@
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
       const pr = Game.cost(side, b), owned = side.placed.filter(p => p.def === b).length;
-      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), `<span class="dot" style="background:${FCOL[b.faction]}"></span><b>${esc(b.name)}</b><br>${b.element} · ${b.w}×${b.h}${owned ? ' · Owned ' + owned : ''}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
+      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), `<span class="dot" style="background:${FCOL[b.faction]}"></span><b>${esc(b.name)}</b><br>${b.element} · ${Game.foot(b, rot && selCard === b.id).join('×')}${owned ? ' · Owned ' + owned : ''}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
       c.setAttribute('aria-pressed', String(selCard === b.id));
       c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = false; selUid = null; hint = ''; renderBuild(); };
       m.appendChild(c);
@@ -349,7 +349,7 @@
     const fmt = n => Math.round(n).toLocaleString();
     const hp = n => fmt(Math.max(0, n));
     const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower, burn, reflect)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
-    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>`));
+    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>` + (p.otLost || e.otLost ? `<div class="mute" style="font-size:12px;margin-top:4px">Overtime took ${fmt(p.otLost || 0)} life from your tower and ${fmt(e.otLost || 0)} from the enemy's.</div>` : '')));
     const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + coin(b.gold) + '</span>' : b.def.kind === 'aura' ? ' <span class="mute">aura added about ' + fmt(b.supDone) + ' damage</span>' : '';
     const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     box.appendChild(el('div', 'panel', `<b>Damage by building</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
@@ -383,11 +383,11 @@
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();
-    if (now - leaveArmed < 3000) {
+    if (now - leaveArmed < 6000) {
       leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; });
       if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
     }
-    else { leaveArmed = now; b.textContent = runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; } }, 3000); }
+    else { leaveArmed = now; b.textContent = runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; hint = 'Quit cancelled: tap Quit again to leave.'; if (st && st.phase === 'build') renderBuild(); } }, 6000); }
   };
   $('btnLeave').onclick = leave; $('btnLeave2').onclick = leave;
   $('lane').dataset.h = 150;

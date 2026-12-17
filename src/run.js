@@ -103,6 +103,10 @@
     const id = [base.id, e.up || '-', e.faction, e.element].join('#');
     if (Game.DEF[id]) return Game.DEF[id];
     const d = Object.assign({}, base, { id, base: base.id, faction: e.faction, element: e.element, up: e.up || null });
+    if (e.element !== base.element && base.adjText) { // a retag changes the element its partner text names
+      const an = w => (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w;
+      d.adjText = base.adjText.replace(new RegExp('\\b(?:(a|an) )?' + base.element + ' (building|spawner)', 'g'), (m, art, noun) => (art ? an(e.element) : e.element) + ' ' + noun);
+    }
     if (e.up) {
       const C = RUN_CFG;
       if (base.kind === 'spawner') {

@@ -406,7 +406,7 @@
     const L = CFG.laneLen;
     // overtime: both towers lose the round's amount a little at a time during combat (owner's decision after the sixth playtest)
     const ot = overtimeLoss(st.round);
-    if (ot > 0) for (const side of st.sides) side.towerHp -= ot * dt / CFG.roundTime;
+    if (ot > 0) for (const side of st.sides) { const l = ot * dt / CFG.roundTime; side.towerHp -= l; side.otLost = (side.otLost || 0) + l; }
     // front ground unit of each side, for flyers that wait for the army (owner's decisions after the fourth playtest)
     const front = [null, null];
     for (const u of st.units) { if (u.dead || u.flying) continue; if (u.side === 0) { if (front[0] == null || u.pos > front[0]) front[0] = u.pos; } else if (front[1] == null || u.pos < front[1]) front[1] = u.pos; }
