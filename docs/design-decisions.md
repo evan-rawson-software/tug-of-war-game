@@ -57,7 +57,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Run upgrades branch: every building has two fixed upgraded versions (A and B); you pick one and it is locked for the run. Often one path is a rule change and the other a stat boost.
 - Placed buildings can be sold and upgraded in battle; they cannot be moved.
 - Diving flyers wait for the army (decided after the fourth playtest, where both were dead picks): Frostwing Aerie's Frostwings hold back and dive over the front line only once the two front lines meet; Gargoyle Perch's Gargoyles fly for the enemy tower only once your front line reaches it, so the tower has other targets.
-- Plunder Camp is to be replaced with a different building, for players and the enemy alike (decided after the fourth playtest, where the enemy wasted gold on it). What replaces it is undecided.
+- Plunder Camp is to be replaced with a different building, for players and the enemy alike (decided after the fourth playtest, where the enemy wasted gold on it). The replacement keeps Plunder Camp's place in the roster grid (Orc, Frost, economy, Bronze) and pays gold for each different element among your placed buildings. Its name, numbers and adjacency effect are undecided.
 - Sell refund: full in the build phase the building was placed, partial once it has been through a round (percentage undecided).
 - Base resets every battle; only the drafted pool carries over.
 
