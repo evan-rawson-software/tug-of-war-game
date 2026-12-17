@@ -1,0 +1,31 @@
+// Writes docs/building-roster.md from src/data.js, so the roster doc always matches the demo.
+const path = require('path'), fs = require('fs');
+const D = require('../src/data.js'), C = D.CFG;
+let o = '# Building roster (generated from src/data.js)\n\nDo not edit by hand: run `node tools/gen-roster.js`. Every number is a placeholder chosen so the demo plays; none is a design decision. All 36 buildings are unreviewed first drafts. Run-upgrade paths (A and B) are drafted for Humans only and are not in the demo.\n\n';
+o += '## Demo placeholders\n';
+o += '- Round length ' + C.roundTime + ' seconds. Starting gold ' + C.startGold + '. Base income ' + C.baseIncome + ' in round 1, growing by ' + C.incomeGrowth + ' every round.\n';
+o += '- Gold mine: +' + C.mineIncome + ' gold a round per level, up to level ' + C.mineMax + '; upgrade costs ' + C.mineBaseCost + ' then +' + C.mineStepCost + ' per level.\n';
+o += '- Tower: ' + C.towerHp + ' life, ' + C.towerDmg + ' damage every ' + C.towerIvl + ' seconds, range ' + C.towerRng + '. Upgrade: +' + C.towerUpHp + ' life and +' + C.towerUpDmg + ' damage for the first level, each later level giving ' + C.towerUpDecay * 100 + '% of the one before; costs ' + C.towerUpCost + ' then +' + C.towerUpStep + ' per level, up to level ' + C.towerMax + '.\n';
+o += '- Structure armor: Siege deals ' + C.structSiege * 100 + '% to towers, everything else ' + C.structOther * 100 + '%.\n';
+o += '- Lane: ' + C.laneLen + ' long and ' + C.laneHalf * 2 + ' wide. Units have body size and cannot overlap on the same layer (ground or air).\n';
+o += '- Grid: ' + C.gridW + ' by ' + C.gridH + '. The centre 3 by 3 is open at the start; ' + C.unlockPerRound + ' more tiles open each round in a fixed order.\n';
+o += '- Building levels: no cap. Each level adds ' + C.upgradeStat * 100 + '% of base unit health and damage; every ' + C.milestoneEvery + 'rd level of a spawner adds one unit per spawn. Level cost is ' + C.upBase * 100 + '% of base price, rising by ' + C.upStep * 100 + '% per level. Economy buildings gain 50% gold per level; auras give affected units +10% health and damage per level.\n';
+o += '- Copy cost: +' + C.copyStep * 100 + '% of base price for each copy already in the base. Selling refunds in full in the phase placed, ' + C.sellLater * 100 + '% later.\n';
+o += '- Loadout: ' + C.loadout + ' buildings. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.\n\n';
+o += '## Count bonuses and level-6 perks (demo numbers)\n';
+for (const k in D.BONUS_INFO) o += '- ' + k + ', ' + D.BONUS_INFO[k][0] + ': ' + D.BONUS_INFO[k][1] + '. Level 6: ' + D.BONUS_INFO[k][2] + '.\n';
+o += '\n';
+for (const f of D.FACTIONS) {
+  o += '## ' + f + '\n\n';
+  for (const b of D.BUILDINGS.filter(x => x.faction === f)) {
+    o += '**' + b.name + '** (' + b.element + ', ' + b.kind + ', ' + b.rarity + ', ' + b.w + 'x' + b.h + ', ' + b.cost + ' gold)\n';
+    if (b.unit) { const u = b.unit; o += '- Unit: ' + u.n + ' x ' + u.name + ', ' + u.kind + ', ' + u.dt + ' damage, ' + u.at + ' armor. Health ' + u.hp + ', damage ' + u.dmg + ' every ' + u.ivl + 's, range ' + u.rng + ', speed ' + u.spd + '.\n'; }
+    o += '- Ability: ' + b.text + '\n- Partner effect: ' + b.adjText + '\n';
+    if (b.upA) o += '- Run upgrade A: ' + b.upA + '\n- Run upgrade B: ' + b.upB + '\n';
+    o += '\n';
+  }
+}
+o += '## Summoned units\n';
+for (const k in D.SUMMONS) { const u = D.SUMMONS[k]; o += '- ' + u.name + ': ' + u.kind + ', ' + u.dt + ' damage, ' + u.at + ' armor. Health ' + u.hp + ', damage ' + u.dmg + ' every ' + u.ivl + 's.\n'; }
+fs.writeFileSync(path.join(__dirname, '..', 'docs', 'building-roster.md'), o);
+console.log('wrote docs/building-roster.md');

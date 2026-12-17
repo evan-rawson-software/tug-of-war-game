@@ -1,0 +1,79 @@
+# Critic-agent playtests of the battle demo (2026-12-16)
+
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Four rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+
+The verdict was "Would try a few runs" all four times.
+
+## Scores (1 to 5)
+
+| Area | First | Second | Third | Fourth |
+|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 |
+| Readability | 2 | 3 | 4 | 4 |
+| Run shape and pacing | 2 | 2 | 3 | 3 |
+| Challenge and mastery | 2 | 3 | 3 | 3 |
+| Replay pull | 2 | 3 | 3 | 3 |
+
+## First playtest: 8 battles (7 wins, 1 loss)
+
+Problems:
+1. Siege that outranges the tower decides the game (Doomflinger Pit plus one Ironhide Stockade won in round 4, twice).
+2. Most build phases are empty (income 40, cheapest building 50).
+3. The numbers are not visible.
+
+Decided by the owner: the tower outranges every unit; base income rises each round; tower upgrades have diminishing returns for both sides; unit stats on cards, exact upgrade effects on buttons, tap a unit to see its stats.
+
+Fixed: Rune Forge unlimited gold loop; "Pikemans"; phone layout; "enemy units seen" lists everything that arrived last round; grid tile labels; compact loadout with element filters; report delay; spawner warning.
+
+Placeholder retune (not an owner decision): Doomflinger Pit cut to one unit that drops a goblin every second shot.
+
+## Second playtest: 8 battles (4 wins, 2 losses, 2 stalemates at round 35)
+
+Problems:
+1. Siege or stall: without siege, armies could not bring a tower down.
+2. Gold stops being a decision around round 12.
+3. Counters can't be worked out in play.
+
+Decided by the owner: towers take 100% from non-Siege and 150% from Siege; base income grows by 5 a round; building levels are uncapped with a steady cost climb; each copy of a building already in the base adds 25% to its price; the Dwarves perk Masterwork becomes "every building you place arrives at level 2"; counters are taught by hints in words, with no table.
+
+Fixed: unit panel rounding; Moonwell double trigger shown; report credits aura and economy buildings; Leave button; partner effects always visible; wider lane spread and stepping through stacked units.
+
+## Third playtest: 13 battles (11 wins, 2 losses)
+
+Problems:
+1. Every battle is a shutout carried by one area-damage building (top building 51% to 92% of damage).
+2. Tall is a trap: a second copy beat a level every time.
+3. Long nothing, then a cliff: tower bars don't move until the lane breaks.
+
+Decided by the owner: units take up space on the lane; every third building level adds one unit per spawn; no indicator of who is winning (left alone by choice).
+
+Fixed: Thunderhead bolts counted in damage dealt; building outlines and element underline; hint when tapping an occupied tile.
+
+Placeholder retune that follows from spacing: splash radii cut to about 3, Wildfire to 2.4, death bursts to 3.
+
+## Fourth playtest: 14 battles (9 wins, 5 losses). NOT YET ACTED ON
+
+Nothing below has been discussed with the owner, decided or fixed.
+
+What worked: bodies read on a phone; tall is real now (one Frostbreaker Hall at level 7 won in round 8 with 85% of damage); the enemy punishes loadout holes (no answer to flyers lost in round 22); one contested battle.
+
+Problems:
+1. One building still carries and wins are still shutouts. Doomflinger Pit 86% of damage; Dawn Cannon 73 to 83%; Stormbow Lodge 78 and 81%. All eight of those wins ended with the player's tower at 3,882 or more of 4,000. Losses came to a single level-1 enemy Dawn Cannon, Bonehurler or Headhunter Camp. Critic's suggested fix (repeated from the third round): cap splash at three targets.
+2. Dawn Cannon plus Frostbreaker Hall wins five from five, in rounds 6, 6, 6, 6 and 8 against four enemies. Two Dwarf buildings give 30% off upgrades, so the level-3 milestone cost 83 gold. Critic's suggested fix: exclude milestone levels from the Dwarf discount.
+3. Melee as a damage plan is a trap and several buildings are dead picks. All-melee dealt 5,253 and lost in round 10; all-ranged against the same enemy dealt 20,360 and lasted to round 16. Three Frostwing Aeries did 74 damage in total; four Gargoyle Perches did 0. Critic's suggested fix: let the second melee rank strike at half damage.
+
+New bugs and interface problems:
+- Units draw over the player's tower when a crowd surrounds it.
+- At 1280x800 units are tiny against the wider lane; a 30-unit fight is unreadable without tapping.
+- The enemy AI wastes gold on trap buildings (three Plunder Camps in one battle, two Gargoyle Perches in another); both of those enemies lost in six rounds.
+
+The critic's open questions: should the enemy's pool be able to roll trap buildings, and is melee meant to deal damage or only hold the line?
+
+Not tested: live motion and jitter, the level-9 milestone, stacked Crossroads Markets. Each opening met only two enemies.
+
+## What the automated checks say about the same code
+
+- `tests/battles.js`: 40 battles, no errors, player 12 and enemy 28, rounds 7 to 25 (typical 15).
+- `tests/pit-opening.js`: the mostly-Pit opening won 2 of 12.
+- `tests/carry-stats.js`: over 60 battles the winner's top building type averaged 57% of damage, above 70% in 14, and the winner's tower was untouched in 28. This was about the same before units took up space (54%, 10 and 33 of 58), so this check does not show the "one building carries" problem improving.

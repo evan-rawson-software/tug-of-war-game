@@ -1,0 +1,248 @@
+# Tug of War Game: design decisions
+
+Decisions confirmed by the project owner, starting 2026-12-15. Anything not listed here is undecided and must be asked, not assumed. Questions go to the owner one at a time.
+
+## Concept
+Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in a grid; most buildings trigger at the start of each round (for example spawning units). Units spawn at your tower, march to the enemy tower and stop to fight enemies on the way. Destroy the enemy tower to win; lose if yours dies.
+
+## Battle
+- Rounds: one fixed length for the whole game; 20 seconds is the starting value to tune.
+- No stalemate breaker: growing income, grid and armies are expected to end battles naturally.
+- Build timing: paused build phase between rounds, no time pressure.
+- Unit carryover: units freeze in place during the build phase and resume; one continuous fight.
+- Battlefield: single lane.
+- During combat: the player just watches (no speed controls, spells or early end).
+- Readability: at the end of a battle (only then) you get a report of damage dealt and taken by type and your top buildings, and the enemy's base grid is revealed.
+- Reviewed and deliberately left alone after the second critic review: the repeated opening of each battle (no bigger starting kit, no pre-placed building) and spamming copies of one building (no global rule; counters, the damage table and per-building costs handle it).
+- Tower: attacks enemies and is upgradable with gold.
+- Tower range is longer than any unit's, so nothing can hit a tower from outside its fire (decided after the critic agent's playtest, where out-ranging siege won battles alone).
+- Tower upgrades bought during a battle have diminishing returns: each level gives less than the one before. This applies to both sides.
+- Base income rises by a fixed amount every round, from a lean start (decided after the playtest found build phases with nothing affordable). After the second playtest the growth was slowed, because gold piled up.
+- Structure armor numbers (decided after the second playtest, where armies without siege stalled): non-Siege damage deals 100% to towers and Siege deals 150%.
+- In-battle building levels have no cap; each level costs a fixed step more than the last (a steady climb), so late gold always has a use.
+- Milestone levels: every third level (3, 6, 9...) of a spawner adds one extra unit per spawn on top of the stat gain, so levelling does something a copy can't (decided after the third playtest found levelling was never worth it). What milestones do for economy and aura buildings is undecided.
+- Units take up space: units cannot overlap on the lane; they form ranks across it and queue behind each other, so splash and area effects only hit what is actually near the impact (decided after the third playtest, where one splash building carried every battle).
+- Reviewed and deliberately left alone after the third playtest: no on-screen indicator of who is winning (no army-strength bar, front-line marker or round summary).
+- Copy cost: every building costs 25% more for each copy of it already in your base. This replaces "copy cost varies per building".
+- Counters are learned from hints in words on every unit and card (what its damage type is strong and weak against, what its armor is weak to and resists). The damage-versus-armor table itself is deliberately not shown.
+- The player can tap or click any unit on the lane to see its stats. Building cards show unit stats, and upgrade buttons state exactly what they give.
+- Tower between battles: life resets to full and in-battle upgrades reset; permanent improvements to its starting stats are bought in shops.
+- Army size: no limit on units per side.
+- Gold: gained as rounds progress; each player has an upgradable gold mine that raises round income.
+- Gold sources: round income and building effects only (no kill bounties, no interest).
+- The gold mine and the tower are both off the grid; all grid tiles are for drafted buildings.
+
+## Base and buildings
+- Battle loadout (added after the critic review, to give drafting a cost): before each battle you choose up to 6 buildings from your pool to bring. The commander's unique building takes a slot and is optional.
+- Inside a battle the build menu is open for the loadout: every building you brought is always available; build as many copies as gold and space allow.
+- Grid: starts small and grows each round of a battle in a fixed pattern (starting size and growth rate undecided). The shape and growth pattern are set by your commander, and some battlefield modifiers change them.
+- Rule-changing effects (retrigger a neighbour, copy a spawn, convert a damage type and so on) live in adjacency effects and in upgrade paths, not only in stats.
+- Building kinds: unit spawners, economy buildings, and aura or buff buildings (no spell buildings, no tower support buildings).
+- Rarity: 3 tiers named Bronze, Silver, Gold. The 36 buildings split 18 / 12 / 6: per faction 3 Bronze, 2 Silver, 1 Gold. Earlier notes that say "common" mean Bronze.
+- Building mix per faction (spawner / economy / aura): Humans 3/2/1, Elves 4/0/2, Dwarves 3/2/1, Orcs 5/1/0, Undead 5/0/1, Demons 4/1/1. Totals: 24 spawners, 6 economy, 6 aura.
+- Building details: first drafts of all 36 buildings (names, units, abilities, adjacency effects) are in `docs/building-roster.md`, generated from `src/data.js`. None is approved: Humans were sent for review but not reviewed, and the other 30 were drafted for the demo. Run-upgrade paths exist for Humans only. All numbers are placeholders.
+- Playable battle demo (one battle against the AI, browser, phone or PC): `src/` in this repo, also at https://claude.ai/artifact/3JWuArKurkgPmvhuN4t21T. Built 2026-12-16 with the owner's go-ahead to use placeholder numbers. Its only test-only convenience is a fast-forward button.
+- First playable version: 6 factions, 6 elements, about 36 buildings (one per faction and element pairing).
+- Placement matters: buildings have different footprints, and adjacency bonuses exist.
+- Counts use different buildings only (copies of the same building count once). Bonus levels switch on at 2, 4 and 6 different buildings of a tag.
+- Factions are told apart by their count bonus: units are built on similar templates, and each faction's bonus defines its playstyle.
+- Every building has two tags: a faction and an element, like origins and classes in autobattlers.
+- Factions (6): Humans, Elves, Dwarves, Orcs, Undead, Demons.
+- Elements (6): Fire, Frost, Storm, Earth, Shadow, Light. The second tag is deliberately arbitrary: it must not follow unit type (no "ranged" or "infantry" tags), so bonuses never push the player into one unit type. Each element mixes melee, ranged, flyers and so on. Earlier notes that say "role" or "tribe" mean these tags.
+- In-battle upgrades vary per building: stronger units, more units, or a new unit or ability.
+- A permanent run upgrade gives an improved base version of the building (like an upgraded card); in-battle levels stack on top.
+- Run upgrades branch: every building has two fixed upgraded versions (A and B); you pick one and it is locked for the run. Often one path is a rule change and the other a stat boost.
+- Placed buildings can be sold and upgraded in battle; they cannot be moved.
+- Sell refund: full in the build phase the building was placed, partial once it has been through a round (percentage undecided).
+- Base resets every battle; only the drafted pool carries over.
+
+## High-level faction design
+Goal: factions differ a little but work together, because a randomized run mixes them. Endgame armies should not always be a single faction's units. Four levers push mixing: coverage gaps, cross-faction adjacency, front-loaded bonuses and complementary bonuses.
+
+Coverage gaps: Humans and Dwarves (3 spawners) cover 2 damage and 2 armor types; the other four cover 3 of each. Every damage type and every armor type appears in exactly 4 factions.
+
+| Faction | Damage types | Armor types | Spawner unit kinds |
+|---|---|---|---|
+| Humans | Slashing, Piercing | Medium, Heavy | melee, melee, ranged |
+| Dwarves | Magic, Siege | Medium, Heavy | melee, caster, siege |
+| Elves | Slashing, Piercing, Magic | Unarmored, Light, Medium | melee, ranged, caster, flying |
+| Orcs | Slashing, Piercing, Siege | Unarmored, Light, Heavy | melee, melee, ranged, siege, flying |
+| Undead | Slashing, Magic, Siege | Unarmored, Light, Medium | melee, melee, caster, siege, flying |
+| Demons | Piercing, Magic, Siege | Unarmored, Light, Heavy | melee, ranged, caster, flying |
+
+Every faction has a melee line. Overall: 9 melee, 4 ranged, 4 flying, 4 caster, 3 siege spawners.
+
+Roster grid (adopted skeleton). Every element has exactly 1 economy building, 1 aura building and 4 spawners of mixed unit kinds including a melee unit.
+
+| Element | Humans | Dwarves | Elves | Orcs | Undead | Demons |
+|---|---|---|---|---|---|---|
+| Fire | ranged | ECONOMY | caster | siege | melee | AURA |
+| Frost | melee | melee | flying | ECONOMY | AURA | ranged |
+| Storm | ECONOMY | AURA | ranged | flying | melee | caster |
+| Earth | melee | ECONOMY | AURA | melee | siege | flying |
+| Shadow | AURA | caster | melee | ranged | flying | ECONOMY |
+| Light | ECONOMY | siege | AURA | melee | caster | melee |
+
+Damage and armor per spawner (adopted). Totals: Slashing 7, Piercing 7, Magic 5, Siege 5; Unarmored 6, Light 6, Medium 5, Heavy 7.
+
+| Faction | Element and unit kind | Damage | Armor |
+|---|---|---|---|
+| Humans | Fire ranged | Piercing | Medium |
+| Humans | Frost melee | Slashing | Heavy |
+| Humans | Earth melee | Piercing | Heavy |
+| Dwarves | Frost melee | Siege | Heavy |
+| Dwarves | Shadow caster | Magic | Medium |
+| Dwarves | Light siege | Siege | Heavy |
+| Elves | Fire caster | Magic | Unarmored |
+| Elves | Frost flying | Slashing | Light |
+| Elves | Storm ranged | Piercing | Light |
+| Elves | Shadow melee | Slashing | Medium |
+| Orcs | Fire siege | Siege | Unarmored |
+| Orcs | Storm flying | Piercing | Light |
+| Orcs | Earth melee | Slashing | Unarmored |
+| Orcs | Shadow ranged | Piercing | Light |
+| Orcs | Light melee | Slashing | Heavy |
+| Undead | Fire melee | Slashing | Medium |
+| Undead | Storm melee | Slashing | Light |
+| Undead | Earth siege | Siege | Medium |
+| Undead | Shadow flying | Magic | Unarmored |
+| Undead | Light caster | Magic | Unarmored |
+| Demons | Frost ranged | Piercing | Light |
+| Demons | Storm caster | Magic | Unarmored |
+| Demons | Earth flying | Siege | Heavy |
+| Demons | Light melee | Piercing | Heavy |
+
+Rarity grid (adopted). Every faction and every element has 3 Bronze, 2 Silver, 1 Gold. Gold buildings: Dwarf Earth economy, Elf Light aura, Human Frost melee, Orc Fire siege, Undead Shadow flying, Demon Storm caster.
+
+| Element | Humans | Dwarves | Elves | Orcs | Undead | Demons |
+|---|---|---|---|---|---|---|
+| Fire | Bronze | Silver | Bronze | Gold | Bronze | Silver |
+| Frost | Gold | Bronze | Bronze | Bronze | Silver | Silver |
+| Storm | Bronze | Bronze | Silver | Silver | Bronze | Gold |
+| Earth | Bronze | Gold | Silver | Bronze | Silver | Bronze |
+| Shadow | Silver | Bronze | Bronze | Silver | Gold | Bronze |
+| Light | Silver | Silver | Gold | Bronze | Bronze | Bronze |
+
+Cross-faction adjacency: most adjacency effects trigger when a neighbour shares the building's element but is from a different faction (a "partner"), so elements are the glue between factions.
+
+Bonus levels ("narrow then wide", adopted to stop six level-2 bonuses beating every deeper build): at level 2 a count bonus gives its full numbers but only to units and buildings of that tag's own buildings; at level 4 it spreads to your whole army; level 6 adds a different, flashy perk.
+
+Level-6 faction perks (adopted):
+- Humans, Veterans: every unit that survives a round gains a small permanent stat boost, stacking each round it stays alive.
+- Elves, Double Strike: every third attack by each unit hits twice, and on-hit effects (Wildfire, Chill, Chain Lightning) trigger twice too.
+- Dwarves, Masterwork: every building you place arrives already at level 2. (Changed from "one level beyond the maximum" when the level cap was removed.)
+- Orcs, War Drums: every third round, all your spawner buildings trigger twice.
+- Undead, Bone Colossus: every set number of deaths on the lane (yours or theirs) assembles one giant bone construct for you.
+- Demons, Hellgate: every few rounds a portal opens at your front line and one greater demon steps out.
+
+Level-6 element perks (adopted):
+- Fire, Conflagration: an enemy killed by splash damage explodes, splashing its neighbours again.
+- Frost, Shatter: an enemy chilled several times freezes solid for a moment, and frozen enemies take double damage.
+- Storm, Thunderhead: every few seconds a lightning bolt strikes the enemy unit with the most health.
+- Earth, Living Stone: stone shields regrow at the start of every round on units that are still alive.
+- Shadow, Ambush: after a unit dodges, its next attack is a guaranteed critical hit for double damage.
+- Light, Radiant Burst: when a unit's Divine Shield triggers, it releases a burst that heals nearby allies and damages nearby enemies.
+
+Utility buildings (adopted):
+- Economy buildings pay conditional gold: the mine stays the flat, safe income, and each economy building pays by a board condition the mine can't match (for example gold per different faction in your base or per same-element neighbour).
+- Aura buildings buff their neighbours: an aura strengthens the units of spawner buildings touching it on the grid.
+
+Complementary bonuses by unit design (no rule change): each faction's own units gain less from its bonus than other factions' units do.
+
+| Faction | Unit profile | Its bonus suits best |
+|---|---|---|
+| Humans | sturdy, low damage | Discipline: fragile hard-hitters |
+| Elves | fast, fragile, light hits | Swiftness: slow heavy hitters |
+| Dwarves | few, slow, heavy hits, cheap upgrades | Master Craft: costly upgrade paths |
+| Orcs | many cheap bodies | Warband: buildings with 1-2 elite units |
+| Undead | durable, slow to die | Reanimation: swarms that die often |
+| Demons | few, elite, ranged/caster/flying lean | Terror: big melee front lines |
+
+## Faction count bonuses
+Each grows at 2, 4 and 6 different buildings of the faction; numbers undecided.
+- Humans, Discipline: all your units take reduced damage.
+- Elves, Swiftness: all your units move and attack faster.
+- Dwarves, Master Craft: in-battle building upgrades cost less gold.
+- Orcs, Warband: spawner buildings produce extra units.
+- Undead, Reanimation: when one of your units dies it has a chance to rise again as a weak skeleton.
+- Demons, Terror: enemies near your units deal less damage.
+
+## Element count bonuses
+Each grows at 2, 4 and 6 different buildings of the element; numbers undecided.
+- Fire, Wildfire: your units' attacks splash a little damage onto enemies next to the target.
+- Frost, Chill: your units' attacks slow the movement and attack speed of enemies they hit.
+- Storm, Chain Lightning: your units' attacks sometimes arc to a second and third enemy.
+- Earth, Stoneskin: your units spawn with a stone shield that absorbs a set amount of damage.
+- Shadow, Evasion: your units have a chance to dodge attacks entirely.
+- Light, Divine Shield: the first time each unit would die, it survives with a sliver of health and is briefly invulnerable.
+
+## Combat rules
+- Damage types: Slashing, Piercing, Magic, Siege. Armor types: Unarmored, Light, Medium, Heavy.
+- Damage vs armor (each damage type has one 200%, one 50%, the rest 100%):
+
+| | Unarmored | Light | Medium | Heavy |
+|---|---|---|---|---|
+| Slashing | 200% | 100% | 100% | 50% |
+| Piercing | 100% | 200% | 50% | 100% |
+| Magic | 50% | 100% | 200% | 100% |
+| Siege | 100% | 50% | 100% | 200% |
+
+- Towers have a special structure armor of their own: non-Siege 100%, Siege 150% (see Battle).
+- Unit kinds: melee and ranged, flying, casters and support, siege.
+
+## Enemy
+- AI plays by the same rules with a hidden base; you learn its buildings from the units that appear.
+- Each encounter's enemy has a preset themed building pool.
+- What the AI knows depends on difficulty: only your units on lower tiers; it can see your base on higher tiers.
+- Encounters vary through battlefield modifiers and unique boss mechanics (no enemy head start).
+- Difficulty ramps through smarter AI, a stronger enemy pool, an enemy economy advantage and a tougher enemy tower.
+- AI tries to counter the buildings you place. Encounters get harder through the run.
+
+## Enemy AI rules
+Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/sim.js`); all numbers undecided.
+- Timing: the AI commits its builds at the start of each build phase, using only what happened up to the end of the last round. It never reacts to what you place in the current phase.
+- What it reads (fair tiers): your whole army seen on the lane: how much of each damage type and each armor type, and how many flyers.
+- Opening: each encounter has a short authored themed opening (its first two or three placements); scoring takes over once it has seen your army.
+- Choosing a building: it scores every building in its pool (damage that beats your armor mix, armor that resists your damage mix, progress toward its own count bonuses, a same-element neighbour spot) and buys the best score it can afford.
+- Placement: it tries every open position and takes the one with the most adjacency effects and aura coverage, breaking ties toward leaving room for big footprints.
+- Spending: one adaptive rule for every enemy. It grows the mine while safe and switches to buildings and tower upgrades when losing. "Safe" is judged by army strength: the total value of its surviving units compared with yours.
+- Re-countering: the AI can sell under the same refund rules as the player (full in the phase placed, partial later) and rebuild into counters.
+- Getting smarter through the run: two dials. Reaction delay (early enemies counter what they saw two or three rounds ago, late ones last round) and mistake rate (early enemies sometimes take their second or third best score).
+- Pool size grows through the run: early enemies have 4 buildings, mid-run 6, elites and the boss 8.
+- Elites and the boss use the same rules with the sharpest dials and the 8-building pool; the boss's unique mechanics sit on top as special buildings or rules.
+- Higher difficulty tiers, when the AI can see your base: it reads your placed buildings and levels to counter what will spawn next round, and also reads your gold, mine level and economy buildings, so it rushes when you are greedy and goes greedy when you are not.
+
+## Run structure
+- Before a run: choose a commander and a difficulty tier.
+- Commander gives a passive bonus, a unique building, and changes the tower. First playable version has 1 to 2 commanders.
+- Start: pick 3 buildings, each a 1 of 3 choice.
+- Normal battle win: choose ONE of a 1 of 3 building or a 1 of 3 upgrade for buildings you own. Relics are not offered on normal wins, so relics keep a cost.
+- Relics come only from elites and shops. There is no limit on how many you can hold.
+- Boss win: account experience, and it unlocks the next difficulty tier when beaten on your current highest tier. No in-run reward, since the run ends there. Longer runs with multiple bosses may come later but are not needed now.
+- A 1 of 3 reward can be skipped for run currency.
+- A 1 of 3 offer can be rerolled for run currency; each reroll of the same offer costs more than the last.
+- Tag relics: twelve relics, one per faction and element, each counting as +1 building of its fixed tag.
+- Tag-change events: some events let you pick one building and change either its faction or its element to a tag you choose.
+- Shops use a separate run currency; battle gold stays inside each battle.
+- Shops sell buildings, relics and tower upgrades (not building upgrades), and buy buildings: you can sell a building from your pool for run currency, in shops only. There are no other removals.
+- Permanent building upgrades come from random events and the dedicated map node (one free upgrade per visit).
+- Scouting: every visible battle node on the map shows its battlefield modifier and the enemy's factions and elements (not its buildings), so path choice and loadout both use it.
+- Relics affect battle economy and units and combat (not the tower, grid, run or map); tag relics are the one addition.
+- Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.
+- Branching node map. One act ending in a single boss. Target run length 1.5 to 2 hours, with 8 to 10 battles per run (including elites and the boss).
+- Lives: a run starts with 3 and they cannot be regained. Losing a battle costs a life; you move on with a 1 of 3 pick limited to Bronze buildings.
+- Losing the boss battle ends the run regardless of lives left.
+- Meta progression: unlock new buildings and difficulty tiers only (no permanent power). New buildings unlock through account level (experience from every run). Difficulty tiers add stacking modifiers, one new rule per tier, ascension style.
+
+## Platform and presentation
+- PC (Steam). 3D battle view with a player-controlled camera (pan and zoom along the lane).
+- Battle perspective: the lane runs roughly top to bottom on screen as a slight diagonal (bottom-left to top-right, isometric style). Your tower is at the bottom, the enemy tower at the top.
+- Future co-op: the player should be able to pan sideways to see their partner's lane. Keep the sides clear for it.
+- Engine: not decided yet. Art style: not decided yet.
+- Screen layout: lane is the main view; the base grid slides in as a panel during the build phase.
+- Single player for now; asynchronous PvP later; co-op later.
+
+## Wireframes
+Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
+- Screens must read as a game, not a website: the battlefield fills the screen and the HUD floats over it.
+- Mockup look: dark fantasy HUD (dark stone and metal panels, gold accents, moody battlefield). The game's final art style is still undecided.
