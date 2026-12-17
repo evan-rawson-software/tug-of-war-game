@@ -155,7 +155,7 @@ Owner's standing rule: Claude names things and tells him.
 
 ## Questions held for the owner
 
-1. **Run upgrades A and B.** Every building uses stand-in versions now (spawners: A more health, B more damage; economy: A more gold, B cheaper; aura: A health, B damage to touching units). The drafted Humans A/B text (`upA`/`upB` in `data.js`) is not built. Recommended: review the six Humans drafts, then Claude drafts the other 30 the same way. Alternative: keep the stand-ins until the run loop has been playtested.
+1. Answered 2026-12-17: keep the stand-in A/B versions until the run has been playtested (the owner's decision). The stand-ins stay placeholders, not designs.
 2. Answered 2026-12-17: losses pay a little (the owner's decision; 10 Crowns is a placeholder).
 3. Answered 2026-12-17: the pool can be sold down to 1 building (the owner's decision, now in design-decisions.md).
 
