@@ -54,7 +54,7 @@ Placeholder retune that follows from spacing: splash radii cut to about 3, Wildf
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 
-Decided by the owner on 2026-12-17: problem 1, supports multiply the carry (details undecided).
+Decided by the owner on 2026-12-17: problem 1, supports multiply the carry (details undecided); problem 2, the enemy upgrades smartly (weighs an upgrade against a new building and takes milestone levels first).
 
 Played on the GitHub Pages site. The browser's narrowest width is 500, so phone size was 500x844. The simulated battles ran the game's own rules in Node.
 

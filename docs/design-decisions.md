@@ -218,6 +218,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Getting smarter through the run: two dials. Reaction delay (early enemies counter what they saw two or three rounds ago, late ones last round) and mistake rate (early enemies sometimes take their second or third best score).
 - Pool size grows through the run: early enemies have 4 buildings, mid-run 6, elites and the boss 8.
 - Elites and the boss use the same rules with the sharpest dials and the 8-building pool; the boss's unique mechanics sit on top as special buildings or rules.
+- The enemy upgrades smartly (decided after the fifth playtest, where it bought copies first and upgraded only with leftover gold, so loadouts that upgrade won 83 of 100 simulated battles): each round it compares upgrading a building with buying a new one and takes the better value, taking milestone levels first, like a good player.
 - Higher difficulty tiers, when the AI can see your base: it reads your placed buildings and levels to counter what will spawn next round, and also reads your gold, mine level and economy buildings, so it rushes when you are greedy and goes greedy when you are not.
 
 ## Run structure
