@@ -22,6 +22,7 @@ Rules 1, 2, 3, 5 and 7 are his instructions. Rules 4, 6 and 8 are habits from th
 6. Record each decision in `docs/design-decisions.md` as soon as he makes it, and do not tell him it is saved until it is.
 7. Screens must look like a game, not a website. The lane runs roughly top to bottom on screen as a slight diagonal with his tower at the bottom; leave the sides clear so a later co-op mode can pan to a partner's lane.
 8. He is usually on his phone. Keep replies short and lead with the answer.
+9. Names: make them up yourself, no need to ask (his words, 2026-12-17: "Any time you need a name for something, just go ahead and make it up yourself"). Tell him the name you picked.
 
 ## The game
 

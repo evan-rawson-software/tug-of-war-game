@@ -2,6 +2,8 @@
 
 Decisions confirmed by the project owner, starting 2026-12-15. Anything not listed here is undecided and must be asked, not assumed. Questions go to the owner one at a time.
 
+Standing rule from the owner (2026-12-17): names for buildings, units and anything else are made up by Claude without asking, and the owner is told the name chosen.
+
 ## Concept
 Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in a grid; most buildings trigger at the start of each round (for example spawning units). Units spawn at your tower, march to the enemy tower and stop to fight enemies on the way. Destroy the enemy tower to win; lose if yours dies.
 
