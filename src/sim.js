@@ -137,7 +137,7 @@
   function upgradeMine(st, si) { const s = st.sides[si], c = mineCost(s); if (st.phase !== 'build' || c == null || s.gold < c) return false; s.gold -= c; s.mine++; return true; }
   function upgradeTower(st, si) {
     const s = st.sides[si], c = towerCost(s); if (st.phase !== 'build' || c == null || s.gold < c) return false;
-    const g = towerGain(s); s.gold -= c; s.towerLvl++; s.towerMaxHp += g.hp; s.towerHp += g.hp; s.towerDmgBonus += g.dmg; return true;
+    const g = towerGain(s); s.gold -= c; s.towerLvl++; s.towerMaxHp += g.hp; s.towerDmgBonus += g.dmg; return true; // raises maximum life only, no heal (owner's decision after the sixth playtest)
   }
   // each tower level gives less than the one before
   function towerGain(side) { const k = Math.pow(CFG.towerUpDecay, side.towerLvl); return { hp: Math.round(CFG.towerUpHp * k), dmg: Math.round(CFG.towerUpDmg * k * 10) / 10 }; }

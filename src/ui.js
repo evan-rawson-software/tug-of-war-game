@@ -114,7 +114,7 @@
     const mc = Game.mineCost(side), tc = Game.towerCost(side), tg = Game.towerGain(side);
     $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}<br>` + (mc == null ? 'Max level' : `+${CFG.mineIncome} income<br><span class="goldt">Upgrade ${coin(mc)}</span>`);
     $('btnMine').disabled = mc == null || side.gold < mc;
-    $('btnTower').innerHTML = `<b>Tower</b> ${lv(side.towerLvl)}<br>` + (tc == null ? 'Max level' : `+${tg.hp} HP, +${tg.dmg} DMG<br><span class="goldt">Upgrade ${coin(tc)}</span>`);
+    $('btnTower').innerHTML = `<b>Tower</b> ${lv(side.towerLvl)}<br>` + (tc == null ? 'Max level' : `+${tg.hp} max HP (no heal), +${tg.dmg} DMG<br><span class="goldt">Upgrade ${coin(tc)}</span>`);
     $('btnTower').disabled = tc == null || side.gold < tc;
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {

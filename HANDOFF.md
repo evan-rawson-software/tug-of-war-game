@@ -70,7 +70,7 @@ Still open from it:
 
 Still undecided (ask, never fill in): engine and art style; all real numbers; review of the 36 buildings; run-upgrade paths A and B for every faction but Humans; what milestone levels do for economy and aura buildings; grid starting size and growth; the sell refund percentage; how many elite and shop nodes a run has; commanders, battlefield modifiers and boss mechanics in detail; whether stacked Crossroads Markets need changing; whether the splash cap should also cover Cinderburst death explosions (the demo leaves them uncapped).
 
-The fifth playtest (2026-12-17, report in `docs/playtest-5-critic-report.md`) is being acted on: its bugs are fixed in the demo; its three problems go to him one at a time. Problem 1 (one building does all the work) was put to him with "Recommended: diminishing building levels" and "Alternative: supports multiply the carry". Also open from it: whether a tower upgrade should heal the tower as well as raise its maximum (it does now, for both sides).
+The fifth and sixth playtests (2026-12-17, reports in `docs/playtest-5-critic-report.md` and `docs/playtest-6-critic-report.md`) have been acted on: their bugs are fixed and every problem was decided by the owner and built (supports multiply the carry, then add up capped at +50%; the enemy upgrades smartly; overtime from round 10, spread across combat; siege has no bonus against heavy armor; tower upgrades raise maximum life only, no heal). See `docs/playtests.md` and `docs/design-decisions.md`. Still undecided placeholders: overtime amounts, aura amounts and cap, Bazaar 5 gold per element. Still open: whether 1×2 buildings can rotate.
 
 ## First step
 
