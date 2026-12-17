@@ -401,8 +401,9 @@
       u.tt = (u.tt || 0) - dt;
       let tgt = u.tg;
       if (!tgt || tgt.dead || tgt.cloaked || u.tt <= 0) { tgt = pickTarget(st, u, met); u.tg = tgt; u.tt = 0.15; }
-      // Frostwings hold until the front lines meet; Gargoyles hold until your front line is in the enemy tower's range
-      const hold = u.flying && ((u.traits.backline && !met) || (u.traits.towerDive && !atTower[u.side]));
+      // Frostwings hold until the front lines meet; Gargoyles hold until your front line is in the enemy tower's range.
+      // With no ground unit on their side there is no front line to wait behind, so they do not hold.
+      const hold = u.flying && front[u.side] != null && ((u.traits.backline && !met) || (u.traits.towerDive && !atTower[u.side]));
       const holdAt = front[u.side] != null ? front[u.side] : (u.side === 0 ? 6 : L - 6);
       if (tgt) {
         const d = dist(tgt, u);
@@ -485,7 +486,7 @@
     const t = st.sides[0].spawnTally || newTally();
     for (const u of st.units) if (u.side === 0 && !u.dead) tally(t, u);
     st.history[st.round] = t;
-    st.round++; st.phase = 'build';
+    st.round++; st.phase = 'build'; st.fx.length = 0;
     for (const s of st.sides) setUnlocked(s, st.round);
     aiBuild(st);
   }

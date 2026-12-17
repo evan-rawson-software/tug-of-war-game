@@ -202,7 +202,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Tempest Throne** (Storm, spawner, Gold, 2x2, 110 gold)
 - Unit: 1 x Storm Tyrant, caster, Magic damage, Unarmored armor. Health 180, damage 36 every 2.2s, range 16, speed 5.
-- Ability: Tempest: every attack hits all enemies around the target, and each attack is 10% stronger than the last.
+- Ability: Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.
 - Partner effect: Attacks of units from a touching Storm building of another faction arc to one extra enemy.
 
 **Gargoyle Perch** (Earth, spawner, Bronze, 1x1, 50 gold)

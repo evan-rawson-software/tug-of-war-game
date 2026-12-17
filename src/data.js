@@ -228,7 +228,7 @@
       adj: { to: 'neighbor', traits: { slow: true } } },
     { id: 'de_storm', name: 'Tempest Throne', faction: 'Demons', element: 'Storm', kind: 'spawner', rarity: 'Gold', w: 2, h: 2, cost: 110,
       unit: U('Storm Tyrant', 1, 180, 36, 2.2, 16, 5, 'caster', 'Magic', 'Unarmored', { splash: { r: 3.5, pct: 1 }, ramp: true }),
-      text: 'Tempest: every attack hits all enemies around the target, and each attack is 10% stronger than the last.',
+      text: 'Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.',
       adjText: 'Attacks of units from a touching Storm building of another faction arc to one extra enemy.',
       adj: { to: 'neighbor', traits: { chain1: true } } },
     { id: 'de_earth', name: 'Gargoyle Perch', faction: 'Demons', element: 'Earth', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,

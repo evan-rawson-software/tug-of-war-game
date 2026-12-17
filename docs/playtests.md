@@ -63,7 +63,9 @@ Problems:
 2. No resistance: the enemy buys copies instead of upgrades and never builds its gold mine; random loadouts that upgrade won 83 of 100 simulated battles. Critic's suggested fix: enemy upgrades at milestone levels and buys its gold mine; difficulty tiers.
 3. Melee and all-Humans stall: no tower moved for 3 rounds; Tithe Chapel paid 0. Critic's suggested fix: overtime damage to both towers after round 10; Tithe pays for units that reach midfield.
 
-Bugs: flyers hold forever with no ground units on their side; the "tile is taken" hint stays up wrongly; a 2x2 building can have no legal slot with no warning; faction filter row overflows at 500 wide; a frozen tower-shot line shows in the build phase; the enemy tower's current health rises when it upgrades; Tempest Throne's card text still says it hits all enemies around the target.
+Bugs fixed in the demo (2026-12-17): flyers no longer wait when their side has no ground units (a Frostwing and Gargoyle-only loadout went from 0 to 4 wins in 30, Gargoyles from 0 to 279 damage per copy); the "tile is taken" hint no longer tells you to pick a gold-edged tile and clears when you upgrade or sell; the build bar says when your base has no free space for the selected building's shape; the filter rows wrap instead of scrolling sideways; tower-shot lines clear when the build phase starts; Tempest Throne's card says it splashes up to 3 enemies. The enemy tower's life rising when it upgrades is how upgrades are coded (+life to both current and maximum), so it was left as is.
+
+Bugs as reported: flyers hold forever with no ground units on their side; the "tile is taken" hint stays up wrongly; a 2x2 building can have no legal slot with no warning; faction filter row overflows at 500 wide; a frozen tower-shot line shows in the build phase; the enemy tower's current health rises when it upgrades; Tempest Throne's card text still says it hits all enemies around the target.
 
 ## Fourth playtest: 14 battles (9 wins, 5 losses)
 

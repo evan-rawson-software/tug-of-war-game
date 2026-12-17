@@ -117,11 +117,18 @@
       const uc = Game.upgradeCost(side, b), sv = Game.sellValue(st, b);
       s.appendChild(el('span', '', `<b>${esc(b.def.name)}</b> L${b.level}`));
       const up = el('button', 'btn', 'Upgrade: ' + uc + ' gold'); up.disabled = side.gold < uc;
-      up.onclick = () => { Game.upgrade(st, 0, b.uid); renderBuild(); };
+      up.onclick = () => { Game.upgrade(st, 0, b.uid); hint = ''; renderBuild(); };
       const se = el('button', 'btn', 'Sell: ' + sv + ' gold (' + (b.placedRound === st.round ? 'full' : 'half') + ')');
-      se.onclick = () => { Game.sell(st, 0, b.uid); selUid = null; renderBuild(); };
+      se.onclick = () => { Game.sell(st, 0, b.uid); selUid = null; hint = ''; renderBuild(); };
       s.appendChild(up); s.appendChild(se);
-    } else if (selCard) { const d = Game.DEF[selCard]; s.appendChild(el('span', '', `Placing <b>${esc(d.name)}</b> (${d.w}×${d.h}, ${Game.cost(side, d)} gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round.`)); }
+    } else if (selCard) {
+      const d = Game.DEF[selCard];
+      let room = false;
+      for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) room = Game.canPlace(side, d, x, y);
+      s.appendChild(el('span', '', room
+        ? `Placing <b>${esc(d.name)}</b> (${d.w}×${d.h}, ${Game.cost(side, d)} gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round.`
+        : `<b>No room for ${esc(d.name)}</b>: your base has no free ${d.w}×${d.h} space. Hatched tiles open 2 per round, or sell a building to make room.`));
+    }
     else s.appendChild(el('span', 'mute', 'Tap a building above to place it, or one in your base to upgrade or sell it.'));
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
@@ -146,7 +153,7 @@
   }
   function cellTap(x, y, b) {
     const side = st.sides[0]; hint = '';
-    if (b) { if (selCard) hint = 'That tile is taken, so ' + b.def.name + ' is selected. Pick a gold-edged tile to place.'; selUid = b.uid; selCard = null; return renderBuild(); }
+    if (b) { if (selCard) hint = 'That tile is taken, so ' + b.def.name + ' is selected instead.'; selUid = b.uid; selCard = null; return renderBuild(); }
     if (!selCard) { hint = 'Pick a building from the build menu first.'; return renderBuild(); }
     const def = Game.DEF[selCard];
     if (side.gold < Game.cost(side, def)) { hint = 'Not enough gold for ' + def.name + '.'; return renderBuild(); }
