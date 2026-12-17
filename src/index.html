@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tug of War battle demo</title>
-<meta name="claude:search" content="A playable test battle for a tug of war autobattler. Pick six buildings from 36, place them on a growing base grid, and watch your units march up a diagonal lane to fight an enemy AI and destroy its tower. Tap any unit to see its stats. Dark fantasy look with gold accents; a strategy game prototype in the style of lane defence and auto battler games.">
+<title>Tug of War: run demo</title>
+<meta name="claude:search" content="A playable run of a tug of war autobattler: draft buildings, climb a branching map of battles, shops and events to a boss, and play each battle against an enemy AI. Also a single test battle. Pick six buildings from 36, place them on a growing base grid, and watch your units march up a diagonal lane to fight an enemy AI and destroy its tower. Tap any unit to see its stats. Dark fantasy look with gold accents; a strategy game prototype in the style of lane defence and auto battler games.">
 <style>
 :root{--bg:#14121A;--panel:#1C1A21;--panel2:#26232C;--line:#5B5360;--soft:#2E2B35;--gold:#D9A441;--text:#EDE6D6;--mute:#A9A294;--you:#4F7FE0;--foe:#D9552E}
 *{box-sizing:border-box}
@@ -55,10 +55,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #picked{flex:1;min-width:0;font-size:12px}
 #picked .names{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
-<section id="screenLoadout">
+<section id="screenLoadout" hidden>
   <div id="loadTop">
-    <div class="titleRow"><h1>Choose your loadout</h1><span class="chip">Prototype</span></div>
-    <div class="mute small">All numbers are placeholders and every building is a first draft.</div>
+    <div class="titleRow"><button class="btn" id="btnLoadBack" hidden>Title</button><h1 id="loadH">Choose your loadout</h1><span class="chip">Prototype</span></div>
+    <div class="mute small" id="loadSub">All numbers are placeholders and every building is a first draft.</div>
     <div class="panel" id="scout"></div>
     <div class="small"><b>Pick up to 6 buildings.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 boosts that tag's units, 4 your whole army, 6 adds a perk. Partner: a touching building of the same element from another faction.</span></div>
     <div class="filterRow"><span class="flabel">Faction</span><div id="filters" class="filters" role="group" aria-label="Filter by faction"></div></div>
@@ -154,9 +154,131 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
   <div id="report"></div>
 </section>
 
+<style>
+/* ---------- run layer: shared look ---------- */
+body.inrun #app{padding-top:66px}
+.stone{background:linear-gradient(180deg,#2A2630,#1A1820);border:2px solid #4A4350;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.55)}
+.trim{border-color:#8A6A2E;box-shadow:inset 0 1px 0 rgba(255,220,150,.12),inset 0 0 0 1px rgba(0,0,0,.6),0 0 0 1px #000,0 6px 18px rgba(0,0,0,.6)}
+.banner{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 14px;margin:2px auto 12px;max-width:560px;background:linear-gradient(180deg,#3A2E1C,#221B12);border:2px solid var(--gold);border-radius:10px;box-shadow:0 0 0 2px #000,0 0 22px rgba(217,164,65,.18)}
+.banner h2{font-size:22px;color:var(--gold);text-shadow:0 2px 0 #000}
+.banner .sub{font-size:13px;color:var(--text)}
+.tag{display:inline-block;padding:1px 6px;border-radius:4px;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:#4A2A2A;border:1px solid #A85A4A;color:#F3C9B8}
+.tag.ph{background:#3A3420;border-color:#8A7A3E;color:#EBDDA4}
+.secH{font-family:Georgia,serif;font-size:16px;color:var(--gold);margin:14px 0 6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.offer{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:10px}
+.offer .card{background:linear-gradient(180deg,#26232C,#1C1A21);border-color:#4A4350;padding:10px}
+.offer .card .take{margin-top:6px;width:100%}
+.ups{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+.ups .up{display:flex;flex-direction:column;gap:4px;padding:8px;border:1px solid var(--line);border-radius:6px;background:#17151C;font-size:12px}
+.ups .up .btn{width:100%;margin-top:auto}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px;border:1px solid var(--soft);border-radius:8px;background:#19171E;margin-bottom:6px}
+.row .grow{flex:1 1 160px;min-width:0}
+.row.on{border-color:var(--gold);background:#2A2620}
+.picks{display:flex;flex-wrap:wrap;gap:6px}
+.picks .btn[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#2A2620}
+#runBar{position:fixed;left:0;right:0;bottom:0;z-index:10;display:flex;justify-content:center;padding:8px 10px;background:linear-gradient(180deg,rgba(16,14,21,.92),#0C0B10);border-top:2px solid #3A3440}
+#runBar .in{max-width:960px;width:100%;display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#runBar .in .note{flex:1 1 120px;font-size:12px;color:var(--mute)}
+.ico{width:20px;height:20px;flex:0 0 auto;vertical-align:middle}
+
+/* ---------- run HUD (floats over every run screen) ---------- */
+#runHud{position:fixed;top:0;left:0;right:0;z-index:30;display:flex;justify-content:center;padding:6px 8px;background:linear-gradient(180deg,rgba(12,11,16,.96),rgba(12,11,16,.78));border-bottom:2px solid #3A3440;box-shadow:0 3px 12px rgba(0,0,0,.6)}
+#runHud .in{max-width:980px;width:100%;display:flex;gap:6px;align-items:center}
+.hudI{display:flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:4px 8px;background:linear-gradient(180deg,#2E2A34,#1C1A21);border:1px solid #5B5360;border-radius:7px;font-weight:700;font-size:15px;white-space:nowrap;color:var(--text)}
+button.hudI:active{transform:translateY(1px)}
+.hudI .lbl{font-weight:400;font-size:12px;color:var(--mute)}
+#hudLives{gap:2px}
+.heart.lost{opacity:.25}
+#hudMenu{margin-right:auto}
+@media (max-width:620px){.hudI .lbl{display:none}}
+#runModal{position:fixed;inset:0;z-index:40;background:rgba(5,4,8,.72);display:flex;align-items:flex-end;justify-content:center;padding:10px}
+#runModal .box{width:100%;max-width:560px;max-height:80vh;overflow-y:auto;padding:12px}
+@media (min-width:700px){#runModal{align-items:center}}
+
+/* ---------- title ---------- */
+#screenTitle{position:fixed;inset:0;overflow-y:auto;background:radial-gradient(ellipse at 50% 30%,#2B2533 0%,#14121A 60%,#0A090D 100%)}
+#screenTitle .in{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px 16px}
+#screenTitle h1{font-size:44px;color:var(--gold);text-align:center;line-height:1.05;text-shadow:0 3px 0 #000,0 0 26px rgba(217,164,65,.35)}
+#screenTitle .menu{display:flex;flex-direction:column;gap:10px;width:min(320px,100%)}
+#screenTitle .menu .btn{min-height:52px;font-size:16px}
+#titleArt{width:min(300px,80vw);height:auto}
+
+/* ---------- map ---------- */
+#screenMap{position:fixed;inset:0;background:
+  radial-gradient(ellipse at 50% 0%,rgba(140,40,30,.35),transparent 45%),
+  radial-gradient(ellipse at 20% 70%,rgba(40,60,40,.35),transparent 50%),
+  radial-gradient(ellipse at 80% 40%,rgba(50,45,70,.35),transparent 50%),
+  linear-gradient(180deg,#17131A,#1A1D17 60%,#12140F)}
+#mapScroll{position:absolute;inset:0;overflow-y:auto;padding:66px 0 12px}
+#mapField{position:relative;margin:0 auto;width:min(100%,560px)}
+#mapField svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
+#mapTip{position:sticky;top:0;z-index:2;width:max-content;max-width:calc(100% - 16px);margin:0 auto;text-align:center;font-size:12px;color:var(--mute);padding:4px 10px;background:rgba(12,11,16,.8);border:1px solid #3A3440;border-radius:12px}
+.node{position:absolute;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#4A4452,#221F28);border:2px solid #5B5360;box-shadow:0 3px 8px rgba(0,0,0,.7),inset 0 0 0 2px rgba(0,0,0,.4);color:#BDB5A6}
+.node svg{width:28px;height:28px}
+.node.boss{width:72px;height:72px;margin:-36px 0 0 -36px;border-color:#A12F3B}
+.node.boss svg{width:38px;height:38px}
+.node.elite{border-color:#8A4B2A}
+.node.reach{border-color:var(--gold);color:#F3D9A0;box-shadow:0 0 0 3px rgba(217,164,65,.25),0 0 16px rgba(217,164,65,.55),0 3px 8px #000;animation:pulse 1.6s ease-in-out infinite}
+.node.done{background:radial-gradient(circle at 35% 30%,#3A3320,#1E1A12);border-color:#8A6A2E;color:var(--gold);opacity:.85}
+.node.here{outline:3px solid var(--gold);outline-offset:3px}
+.node.far{opacity:.7}
+.node.sel{outline:3px solid #F0CF85;outline-offset:3px}
+.flr{position:absolute;left:6px;font-size:11px;color:#6E6776;transform:translateY(-50%)}
+@keyframes pulse{50%{box-shadow:0 0 0 6px rgba(217,164,65,.12),0 0 22px rgba(217,164,65,.7),0 3px 8px #000}}
+#mapSheet{position:fixed;left:0;right:0;bottom:0;z-index:25;display:flex;justify-content:center;padding:8px}
+#mapSheet .box{width:100%;max-width:560px;padding:12px;display:flex;flex-direction:column;gap:6px}
+#mapSheet .top{display:flex;gap:8px;align-items:flex-start}
+#mapSheet .top .grow{flex:1;min-width:0}
+#mapSheet .acts{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---------- run screens (rewards, shop, events, upgrade, end) ---------- */
+#screenRun{padding-bottom:20px}
+#screenRun::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 0%,#2B2533,#14121A 55%,#0A090D)}
+#runBody{max-width:960px;margin:0 auto}
+</style>
+<section id="screenTitle">
+  <div class="in">
+    <svg id="titleArt" viewBox="0 -14 300 134" aria-hidden="true">
+      <path d="M0 110 L300 110 L300 120 L0 120Z" fill="#0A090D"/>
+      <path d="M40 110 L260 20" stroke="#3D372B" stroke-width="18" stroke-linecap="round"/>
+      <path d="M40 110 L260 20" stroke="#5A5140" stroke-width="2" stroke-dasharray="6 8"/>
+      <g fill="#6A6672" stroke="#2A2830" stroke-width="2"><path d="M26 110 L29 62 L51 62 L54 110Z"/><path d="M246 40 L249 4 L271 4 L274 40Z"/></g>
+      <path d="M40 62 L40 44 L53 49 L40 54" fill="#4F7FE0"/><path d="M260 4 L260 -10 L273 -5 L260 0" fill="#D9552E"/>
+    </svg>
+    <h1>Tug of War</h1>
+    <div class="mute" style="text-align:center;max-width:320px">Run demo. Every number is a placeholder and every building an unreviewed first draft.</div>
+    <div class="menu">
+      <button class="btn gold" id="btnContinueRun" hidden>Continue run</button>
+      <button class="btn gold" id="btnNewRun">New run</button>
+      <button class="btn" id="btnTest">Single battle (test mode)</button>
+    </div>
+    <div id="titleNote" class="mute" style="font-size:12px;text-align:center;max-width:320px"></div>
+  </div>
+</section>
+
+<section id="screenMap" hidden>
+  <div id="mapScroll"><div id="mapTip">Tap a node to scout it. Glowing nodes are reachable.</div><div id="mapField"></div></div>
+  <div id="mapSheet" hidden><div class="box stone trim" id="mapSheetBox"></div></div>
+</section>
+
+<section id="screenRun" hidden>
+  <div id="runBody"></div>
+</section>
+
 </div>
+<div id="runHud" hidden><div class="in">
+  <button class="hudI" id="hudMenu" aria-label="Back to the title screen (the run is saved)"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#D9A441" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <div class="hudI" id="hudLives" role="img"></div>
+  <div class="hudI" id="hudCrowns" role="img"></div>
+  <button class="hudI" id="hudRelics"></button>
+  <button class="hudI" id="hudPool"></button>
+</div></div>
+<div id="runModal" hidden><div class="box stone trim" id="runModalBox"></div></div>
+<div id="runBar" hidden><div class="in" id="runBarIn"></div></div>
 <script src="data.js"></script>
 <script src="sim.js"></script>
+<script src="run.js"></script>
 <script src="ui.js"></script>
+<script src="run-ui.js"></script>
 </body>
 </html>

@@ -18,6 +18,8 @@
   const r1 = x => Math.round(x * 10) / 10;
   const plural = (name, n) => n === 1 ? name : (/man$/.test(name) ? name.replace(/man$/, 'men') : name + 's');
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
+  // run mode (set by run-ui.js through window.__battle): null in the single-battle test mode
+  let runCtx = null, runEnd = null;
   let st = null, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -44,11 +46,22 @@
     host.innerHTML = '';
     names.forEach(name => { const b = el('button', 'btn', name); b.setAttribute('aria-pressed', String(cur === name)); b.onclick = () => { set(name); renderLoadout(); }; host.appendChild(b); });
   }
+  function cardBody(card, b, extra) {
+    card.appendChild(el('div', 'stat', meta(b) + (extra || '')));
+    if (b.unit) { card.appendChild(el('div', '', unitLine(b.unit, b.unit.n))); card.appendChild(el('div', 'stat', statLine(b.unit))); card.appendChild(el('div', 'stat', counterHint(b.unit))); }
+    card.appendChild(el('div', '', esc(b.text)));
+    if (b.kind === 'aura') card.appendChild(el('div', '', supportLine(1)));
+    card.appendChild(el('div', 'stat', 'Partner: ' + esc(b.adjText)));
+    return card;
+  }
   function renderLoadout() {
+    $('loadH').textContent = runCtx ? runCtx.title : 'Choose your loadout';
+    $('loadSub').textContent = runCtx ? 'Pick up to 6 from your pool. Your base resets every battle; only the pool carries over.' : 'All numbers are placeholders and every building is a first draft.';
+    $('btnLoadBack').hidden = !!runCtx;
     filterRow($('filters'), ['All'].concat(FACTIONS), filter, v => { filter = v; });
     filterRow($('filtersE'), ['All'].concat(ELEMENTS), filterE, v => { filterE = v; });
     const c = $('cards'); c.innerHTML = '';
-    const list = BUILDINGS.filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
+    const list = (runCtx ? runCtx.ids.map(id => Game.DEF[id]) : BUILDINGS).filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
     const full = picked.length >= CFG.loadout;
     list.forEach(b => {
       const on = picked.includes(b.id);
@@ -57,22 +70,19 @@
       pick.setAttribute('aria-pressed', String(on));
       pick.onclick = () => { if (on) picked = picked.filter(id => id !== b.id); else if (picked.length < CFG.loadout) picked.push(b.id); renderLoadout(); };
       card.appendChild(pick);
-      card.appendChild(el('div', 'stat', meta(b) + ' · ' + coin(b.cost)));
-      if (b.unit) { card.appendChild(el('div', '', unitLine(b.unit, b.unit.n))); card.appendChild(el('div', 'stat', statLine(b.unit))); card.appendChild(el('div', 'stat', counterHint(b.unit))); }
-      card.appendChild(el('div', '', esc(b.text)));
-      if (b.kind === 'aura') card.appendChild(el('div', '', supportLine(1)));
-      card.appendChild(el('div', 'stat', 'Partner: ' + esc(b.adjText)));
+      cardBody(card, b, ' · ' + coin(b.cost));
       c.appendChild(card);
     });
     if (!list.length) c.appendChild(el('div', 'mute', 'No building matches both filters.'));
     $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">Tap + Add on a building.</span>');
     $('btnStart').disabled = picked.length === 0;
   }
-  function show(id) { ['screenLoadout', 'screenBattle', 'screenReport'].forEach(s => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
+  // hides every screen of the page (the run screens too) except the one shown
+  function show(id) { document.querySelectorAll('#app > section').forEach(s => { s.hidden = s.id !== id; }); window.scrollTo(0, 0); }
 
   // ---------- battle screen ----------
-  function startBattle() {
-    st = Game.newBattle(picked, enemy); selCard = picked[0]; selUid = null; selUnit = null; lastPhase = ''; hint = ''; overAt = 0; reported = false;
+  function startBattle(playerIds, foe, opts) {
+    st = playerIds ? Game.newBattle(playerIds, foe, opts) : Game.newBattle(picked, enemy); selCard = (playerIds || picked)[0]; selUid = null; selUnit = null; lastPhase = ''; hint = ''; overAt = 0; reported = false;
     $('unitInfo').hidden = true;
     show('screenBattle'); renderAll();
   }
@@ -349,14 +359,19 @@
     const eb = bonusLines(e); reveal.appendChild(el('div', '', '<div style="margin-top:8px"><b>Enemy bonuses</b></div>' + (eb.length ? eb.map(t => '<div style="font-size:12px">' + t + '</div>').join('') : '<div class="mute">None.</div>')));
     box.appendChild(reveal);
     const act = el('div', ''); act.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
-    const again = el('button', 'btn gold', 'Rematch'); again.onclick = startBattle;
+    if (runEnd) {
+      const go = el('button', 'btn gold', 'Continue'); go.id = 'btnContinue';
+      go.onclick = () => { const f = runEnd; runEnd = null; st = null; f(won); };
+      act.appendChild(go); box.appendChild(act); show('screenReport'); return;
+    }
+    const again = el('button', 'btn gold', 'Rematch'); again.onclick = () => startBattle();
     const fresh = el('button', 'btn', 'New battle'); fresh.onclick = () => { scout(); renderLoadout(); show('screenLoadout'); };
     act.appendChild(again); act.appendChild(fresh); box.appendChild(act);
     show('screenReport');
   }
 
   // ---------- wiring ----------
-  $('btnStart').onclick = startBattle;
+  $('btnStart').onclick = () => runCtx ? runCtx.onPick(picked.slice()) : startBattle();
   $('btnMine').onclick = () => { Game.upgradeMine(st, 0); renderBuild(); };
   $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
   function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast ? 4 : 1); $('btnFast').setAttribute('aria-pressed', String(fast)); }
@@ -365,11 +380,31 @@
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();
-    if (now - leaveArmed < 3000) { leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; }); renderLoadout(); show('screenLoadout'); }
-    else { leaveArmed = now; b.textContent = 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; } }, 3000); }
+    if (now - leaveArmed < 3000) {
+      leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; });
+      if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
+    }
+    else { leaveArmed = now; b.textContent = runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; } }, 3000); }
   };
   $('btnLeave').onclick = leave; $('btnLeave2').onclick = leave;
   $('lane').dataset.h = 150;
   scout(); renderLoadout(); requestAnimationFrame(frame);
   window.__demo = { get st() { return st; } };
+  // Entry points for the run screens (run-ui.js). The single-battle test mode does not use them.
+  window.__battle = {
+    // the single battle as before the run layer: a random enemy and all 36 buildings
+    test() { runCtx = null; runEnd = null; st = null; picked = []; scout(); renderLoadout(); show('screenLoadout'); },
+    // run mode loadout: ids are the pool's definition ids; onPick(ids) starts the battle (through start below);
+    // onLeave() runs when the player leaves a battle; scoutHtml fills the scouting panel
+    loadout(o) {
+      runCtx = o; runEnd = null; st = null; filter = 'All'; filterE = 'All';
+      picked = (o.preset || []).filter(id => o.ids.includes(id)).slice(0, CFG.loadout);
+      $('scout').innerHTML = o.scoutHtml; renderLoadout(); show('screenLoadout');
+    },
+    // run mode battle: onEnd(won) fires when the player taps Continue on the report
+    start(playerIds, foe, opts, onEnd) { runEnd = onEnd; startBattle(playerIds, foe, opts); },
+    stop() { st = null; runCtx = null; runEnd = null; },
+    card(b, extra) { return cardBody(el('div', 'card'), b, extra); },
+    FCOL, ECOL, esc,
+  };
 })();

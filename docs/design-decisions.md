@@ -59,6 +59,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - In-battle upgrades vary per building: stronger units, more units, or a new unit or ability.
 - A permanent run upgrade gives an improved base version of the building (like an upgraded card); in-battle levels stack on top.
 - Run upgrades branch: every building has two fixed upgraded versions (A and B); you pick one and it is locked for the run. Often one path is a rule change and the other a stat boost.
+- Until the run has been playtested, the demo keeps simple stand-in A and B versions for every building (placeholders, listed in `docs/run-layer.md`); the real versions are designed after that playtest. Evan's words, 2026-12-17: "Keep the stand-ins".
 - Placed buildings can be sold and upgraded in battle; they cannot be moved.
 - Diving flyers wait for the army (decided after the fourth playtest, where both were dead picks): Frostwing Aerie's Frostwings hold back and dive over the front line only once the two front lines meet; Gargoyle Perch's Gargoyles fly for the enemy tower only once your front line reaches it, so the tower has other targets.
 - Plunder Camp is to be replaced with a different building, for players and the enemy alike (decided after the fourth playtest, where the enemy wasted gold on it). The replacement, Frostfang Bazaar, keeps Plunder Camp's place in the roster grid (Orc, Frost, economy, Bronze) and pays gold for each different element among your placed buildings. Adjacency: a touching Frost building of another faction counts as one extra element. Its numbers are undecided (the demo uses 5 gold per element as a placeholder).
@@ -236,12 +237,16 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Shops use a separate run currency; battle gold stays inside each battle.
 - Shops sell buildings, relics and tower upgrades (not building upgrades), and buy buildings: you can sell a building from your pool for run currency, in shops only. There are no other removals.
 - Permanent building upgrades come from random events and the dedicated map node (one free upgrade per visit).
+- The whole map is visible from the start of a run, boss included. Evan's words, 2026-12-17: "All of it".
 - Scouting: every visible battle node on the map shows its battlefield modifier and the enemy's factions and elements (not its buildings), so path choice and loadout both use it.
 - Relics affect battle economy and units and combat (not the tower, grid, run or map); tag relics are the one addition.
 - Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.
 - Branching node map. One act ending in a single boss. Target run length 1.5 to 2 hours, with 8 to 10 battles per run (including elites and the boss).
 - Lives: a run starts with 3 and they cannot be regained. Losing a battle costs a life; you move on with a 1 of 3 pick limited to Bronze buildings.
 - Losing the boss battle ends the run regardless of lives left.
+- Selling in shops can take your pool down to 1 building, never to 0. Evan's words, 2026-12-17: "Keep 1".
+- Losing a battle (not the boss) pays a little run currency, so a run going badly can still shop. The amount is undecided (the demo uses 10 as a placeholder, against 25 for a normal win). Evan's words, 2026-12-17: "Losses pay a little".
+- Leaving a battle partway through a run counts as a loss (a life lost and the loss pick; the run ends if it was the boss or the last life). Evan's words, 2026-12-17: "Counts as a loss". Reloading or closing the page during a battle counts as a loss the same way (Evan, 2026-12-17: "Counts as a loss").
 - Meta progression: unlock new buildings and difficulty tiers only (no permanent power). New buildings unlock through account level (experience from every run). Difficulty tiers add stacking modifiers, one new rule per tier, ascension style.
 
 ## Platform and presentation

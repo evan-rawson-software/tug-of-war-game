@@ -12,6 +12,8 @@ with sync_playwright() as pw:
     pg.on('pageerror', lambda e: errors.append('uncaught: ' + str(e)))
     pg.goto('file://' + os.path.join(ROOT, 'src', 'index.html'))
     pg.wait_for_timeout(300)
+    pg.click('#btnTest')  # the page opens on the run title screen; the single battle is its test mode
+    pg.wait_for_timeout(200)
     pg.screenshot(path=out + '/1-loadout.png')
     cards = pg.locator('#cards .card .pick')
     print('cards', cards.count())
