@@ -20,6 +20,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .chip{display:inline-block;padding:2px 7px;border:1px solid var(--line);border-radius:4px;background:var(--panel2);font-size:12px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:middle}
 [hidden]{display:none!important}
+.small{font-size:12px}
+.coin{display:inline-block;width:.8em;height:.8em;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F7DC94,#D9A441 55%,#9C7224);margin-right:3px;vertical-align:-1px}
+.rar{font-weight:700}.rar-Bronze{color:#D29A63}.rar-Silver{color:#C9CDD6}.rar-Gold{color:var(--gold)}
+.lv{display:inline-block;padding:0 5px;border-radius:3px;background:#0E0D11;border:1px solid var(--line);font-size:11px;font-weight:700;color:var(--gold)}
+.dock{position:fixed;left:0;right:0;bottom:0;background:#100E15;border-top:2px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom));z-index:5;display:flex;justify-content:center}
+.dock .in{max-width:960px;width:100%;display:flex;gap:10px;align-items:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -28,52 +34,65 @@ button:disabled{opacity:.45;cursor:not-allowed}
 
 <style>
 #loadTop{display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
-.filters{display:flex;flex-wrap:wrap;gap:6px;padding-bottom:4px}
-.filters button{flex:0 0 auto;min-height:40px;padding:6px 10px}
-.filters button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+.titleRow{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.titleRow h1{font-size:22px;color:var(--gold)}
+.filterRow{display:flex;align-items:center;gap:8px;min-width:0}
+.flabel{flex:0 0 58px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.filters{flex:1;display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px;min-width:0;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+@media (min-width:760px){.filters{flex-wrap:wrap;overflow:visible}}
+.filters button{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:20px}
+.filters button[aria-pressed=true]{border-color:var(--gold);color:var(--gold);background:#2A2620}
 #cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:8px}
 .card{background:var(--panel);border:2px solid var(--soft);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:3px;font-size:13px}
 .card.on{border-color:var(--gold);background:#24212A}
+.card.full{opacity:.55}
 .card .pick{display:flex;justify-content:space-between;gap:8px;align-items:center;text-align:left;width:100%;min-height:44px;background:none;border:none;padding:0}
 .card .nm{font-family:Georgia,serif;font-size:16px;font-weight:700}
+.card .tag{flex:0 0 auto;padding:4px 8px;border:1px solid var(--line);border-radius:4px;font-size:12px;white-space:nowrap}
+.card.on .tag{border-color:var(--gold);color:var(--gold)}
 .stat{font-size:12px;color:var(--mute)}
-#loadBar{position:fixed;left:0;right:0;bottom:0;background:#100E15;border-top:2px solid var(--line);padding:8px 10px;display:flex;justify-content:center;z-index:5}
-#loadBar .in{max-width:960px;width:100%;display:flex;gap:10px;align-items:center}
 #picked{flex:1;min-width:0;font-size:12px}
+#picked .names{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <section id="screenLoadout">
   <div id="loadTop">
-    <h1 style="font-size:22px;color:var(--gold)">Tug of War: battle demo</h1>
-    <div class="mute">Test build of one battle. Every number is a placeholder, and the buildings are unreviewed first drafts.</div>
+    <div class="titleRow"><h1>Choose your loadout</h1><span class="chip">Prototype</span></div>
+    <div class="mute small">All numbers are placeholders and every building is a first draft.</div>
     <div class="panel" id="scout"></div>
-    <div><b>Choose up to 6 buildings to bring.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 helps that tag's own units, 4 helps your whole army, 6 adds a perk. A partner is a touching building of the same element from another faction.</span></div>
-    <div id="filters" class="filters" role="group" aria-label="Filter by faction"></div>
-    <div id="filtersE" class="filters" role="group" aria-label="Filter by element"></div>
+    <div class="small"><b>Pick up to 6 buildings.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 boosts that tag's units, 4 your whole army, 6 adds a perk. Partner: a touching building of the same element from another faction.</span></div>
+    <div class="filterRow"><span class="flabel">Faction</span><div id="filters" class="filters" role="group" aria-label="Filter by faction"></div></div>
+    <div class="filterRow"><span class="flabel">Element</span><div id="filtersE" class="filters" role="group" aria-label="Filter by element"></div></div>
   </div>
   <div id="cards"></div>
-  <div id="loadBar"><div class="in"><div id="picked" class="mute"></div><button class="btn gold" id="btnStart" disabled>Start battle</button></div></div>
+  <div id="loadBar" class="dock"><div class="in"><div id="picked" class="mute"></div><button class="btn gold" id="btnStart" disabled>Start battle</button></div></div>
 </section>
 
 <style>
 #hud{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin-bottom:6px}
-.tw{display:flex;flex-direction:column;gap:3px;font-size:12px}
+.tw{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}
 .bar{height:10px;background:#0E0D11;border:1px solid var(--line);border-radius:2px;overflow:hidden}
 .bar>i{display:block;height:100%}
-#phase{text-align:center;padding:5px 10px;border:2px solid var(--gold);border-radius:8px;background:var(--panel)}
+.hp{position:relative;height:18px;border-radius:4px}
+.hp>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
+#phase{text-align:center;padding:5px 10px;border:2px solid var(--gold);border-radius:8px;background:var(--panel);min-width:96px}
 #phase b{font-family:Georgia,serif;color:var(--gold);font-size:15px}
 #lane{width:100%;display:block;border:2px solid var(--line);border-radius:8px;background:#1C211B;touch-action:manipulation;cursor:pointer}
 #unitInfo{margin-top:6px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
 #unitInfo .x{min-width:44px}
-#combatBar{display:flex;gap:10px;align-items:center;margin-top:8px}
+#combatBar .bar{flex:1;height:12px}
 #build{display:flex;flex-direction:column;gap:6px;margin-top:6px}
 #eco{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 #eco>*{min-height:58px;font-size:12px;text-align:left;padding:6px 8px}
+.secT{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-top:2px}
 #menu{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
 .bc{flex:0 0 124px;min-height:70px;text-align:left;font-size:12px;background:var(--panel2);border:2px solid var(--soft);border-radius:6px;padding:6px;color:var(--text)}
-.bc[aria-pressed=true]{border-color:var(--gold)}
+.bc[aria-pressed=true]{border-color:var(--gold);background:#2A2620}
+.bc.poor{opacity:.6}
 .bc b{font-size:13px}
 #strip{min-height:48px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
 #strip .btn{font-size:12px;padding:6px 10px}
+#strip .grow{flex:1 1 160px;min-width:0}
 #baseWrap{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
 #grid,#foeGrid{display:grid;grid-template-columns:repeat(5,52px);grid-template-rows:repeat(5,52px);gap:2px;flex:0 0 auto}
 .cell{width:52px;height:52px;padding:2px;font-size:10px;line-height:1.15;border:1px solid var(--soft);border-radius:3px;background:#131217;color:var(--text);overflow:hidden;text-align:left}
@@ -83,28 +102,26 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #info{flex:1 1 240px;min-width:0;font-size:13px;display:flex;flex-direction:column;gap:5px}
 #seen,#bonus{font-size:12px}
 #seen div,#bonus div{padding:2px 0}
-#startBar{position:fixed;left:0;right:0;bottom:0;background:#100E15;border-top:2px solid var(--line);padding:8px 10px;z-index:5;display:flex;justify-content:center}
-#startBar .in{max-width:960px;width:100%;display:flex;gap:10px;align-items:center}
+details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-position:inside}
+.pips{display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle}
+.pips i{display:inline-block;min-width:16px;padding:0 3px;text-align:center;font-style:normal;font-size:10px;border:1px solid var(--line);border-radius:3px;color:var(--mute)}
+.pips i.on{border-color:var(--gold);color:#1C1A21;background:var(--gold);font-weight:700}
 </style>
 <section id="screenBattle" hidden>
   <div id="hud">
-    <div class="tw"><span><b>Your tower</b> <span id="hpYouT" class="mute"></span></span><div class="bar"><i id="hpYou" style="background:var(--you)"></i></div></div>
+    <div class="tw"><b>You</b><div class="bar hp"><i id="hpYou" style="background:var(--you)"></i><span id="hpYouT"></span></div></div>
     <div id="phase"><b id="phaseT"></b><div id="phaseS" class="mute" style="font-size:11px"></div></div>
-    <div class="tw" style="text-align:right"><span><span id="hpFoeT" class="mute"></span> <b>Enemy tower</b></span><div class="bar"><i id="hpFoe" style="background:var(--foe);margin-left:auto"></i></div></div>
+    <div class="tw" style="text-align:right"><b>Enemy</b><div class="bar hp"><i id="hpFoe" style="background:var(--foe);margin-left:auto"></i><span id="hpFoeT"></span></div></div>
   </div>
   <canvas id="lane" height="300" aria-label="The battle lane: your tower at the bottom left, the enemy tower at the top right. Tap a unit to see its stats."></canvas>
   <div id="unitInfo" class="panel" hidden></div>
-  <div id="combatBar" hidden>
-    <div class="bar" style="flex:1"><i id="timer" style="background:var(--gold)"></i></div>
-    <button class="btn" id="btnFast" aria-pressed="false">Fast-forward: off</button>
-    <button class="btn" id="btnLeave2">Leave</button>
-  </div>
   <div id="build">
     <div id="eco">
       <div class="panel"><span class="mute">Gold</span> <b id="gold" class="goldt cap" style="font-size:20px"></b><br><span id="inc" class="mute"></span></div>
       <button class="btn" id="btnMine"></button>
       <button class="btn" id="btnTower"></button>
     </div>
+    <div class="secT">Build</div>
     <div id="menu" aria-label="Build menu"></div>
     <div id="strip"></div>
     <div id="baseWrap">
@@ -112,10 +129,15 @@ button:disabled{opacity:.45;cursor:not-allowed}
       <div id="info" class="panel"></div>
     </div>
     <div id="incomeLine" class="mute" style="font-size:12px"></div>
-    <div class="panel"><b>Your bonuses</b><div id="bonus"></div></div>
-    <div class="panel"><b>Enemy units seen</b> <span class="mute">The enemy base stays hidden. Tap a unit on the lane for its stats.</span><div id="seen"></div></div>
+    <details class="panel" open><summary>Your bonuses</summary><div id="bonus"></div></details>
+    <details class="panel" open><summary>Enemy units seen</summary><div class="mute small">Its base stays hidden. Tap a unit on the lane for its stats.</div><div id="seen"></div></details>
   </div>
-  <div id="startBar"><div class="in"><button class="btn" id="btnLeave">Leave</button><div id="hint" class="mute" style="flex:1;font-size:12px"></div><button class="btn gold" id="btnRound"></button></div></div>
+  <div id="combatBar" class="dock" hidden><div class="in">
+    <button class="btn" id="btnLeave2">Quit</button>
+    <div class="bar" aria-label="Round time"><i id="timer" style="background:var(--gold)"></i></div>
+    <button class="btn" id="btnFast" aria-pressed="false">Speed ×1</button>
+  </div></div>
+  <div id="startBar" class="dock"><div class="in"><button class="btn" id="btnLeave">Quit</button><div id="hint" class="mute" style="flex:1;font-size:12px"></div><button class="btn gold" id="btnRound"></button></div></div>
 </section>
 
 <style>
@@ -123,6 +145,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #report table{width:100%;border-collapse:collapse;font-size:13px}
 #report td,#report th{padding:4px 6px;border-bottom:1px solid var(--soft);text-align:left}
 #report td.n,#report th.n{text-align:right}
+.result{text-align:center;padding:16px 10px}
+.result h2{font-size:30px}
+.towers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.towers>div{background:var(--panel2);border-radius:6px;padding:6px}
 </style>
 <section id="screenReport" hidden>
   <div id="report"></div>

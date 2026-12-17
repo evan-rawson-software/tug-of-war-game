@@ -11,6 +11,7 @@ Status (2026-12-16): design in progress. The demo is a test bed, not the game. E
 | `docs/design-decisions.md` | Every decision the owner has confirmed. Anything not in it is undecided. |
 | `docs/building-roster.md` | The 36 draft buildings, generated from `src/data.js`. |
 | `docs/playtests.md` | Four critic-agent playtests of the demo and what was done after each. |
+| `docs/ui-wording.md` | The UI and wording pass: layout changes and every wording change, before and after. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
 | `src/` | The demo: `index.html`, `data.js` (numbers and buildings), `sim.js` (battle rules and enemy AI), `ui.js` (screens). No build step, no dependencies. |
 | `tests/` | Headless battle checks and a click-through browser test. |

@@ -1,0 +1,85 @@
+# UI and wording pass (2026-12-17)
+
+A UI/UX pass on the battle demo: layout only, no rule or number changes. Display code only (`src/ui.js`, `src/index.html`).
+
+## Layout changes
+
+- Loadout: the faction and element filters are now one labelled, swipeable row each instead of two wrapping blocks of buttons, so the cards start higher on a phone.
+- Loadout cards: an "+ Add" / "✓ Added" tag on every card, the price always shown with a coin, rarity coloured (Bronze, Silver, Gold), and stats on one line with standard abbreviations.
+- Loadout full: when 6 are chosen, the other cards dim and say "Loadout full", and the bottom bar says "Full: remove one to swap" (before, a 7th tap did nothing, silently).
+- Battle HUD: tower health numbers sit inside thicker health bars; the centre shows "Round N" over "Build phase" or a "Combat · 0:12" countdown, and "Victory" or "Defeat" at the end.
+- Combat controls (Quit, round timer, speed) moved into a bar docked at the bottom, like the build-phase bar, so the thumb finds them in the same place.
+- Build menu: unaffordable buildings dim, and each shows how many you own.
+- Action strip: Upgrade is the gold primary button; a ✕ cancels placing or deselects; the placing hint now says when you can't afford the building.
+- Bonuses: each shows its 2 / 4 / 6 steps as pips, lit as reached (the trait tracker used in autobattlers).
+- "Your bonuses" and "Enemy units seen" panels can be collapsed.
+- Unit inspector: an Ally or Enemy tag, and a ✕ close button.
+- End report: a big Victory or Defeat with both towers side by side; damage by building comes first, then the type tables.
+- Levels read "Lv 3" everywhere, with a small badge.
+
+## Wording, before and after
+
+| Where | Before | After |
+|---|---|---|
+| Loadout title | Tug of War: battle demo | Choose your loadout (+ "Prototype" tag) |
+| Loadout note | Test build of one battle. Every number is a placeholder, and the buildings are unreviewed first drafts. | All numbers are placeholders and every building is a first draft. |
+| Instruction | Choose up to 6 buildings to bring. | Pick up to 6 buildings. |
+| Scout panel | Enemy scouted | Scouting report |
+| Scout note | Its buildings stay hidden; it brings 6. Battlefield modifier: none in this demo. | Brings 6 buildings, all hidden. Battlefield modifier: none. |
+| Scout button | Scout a different enemy | Reroll enemy |
+| Card tag | Chosen / 50 gold | ✓ Added / + Add / Loadout full |
+| Bottom bar | 3 of 6 chosen: … | Loadout 3/6 |
+| Empty filter | No building has that faction and element filter together. | No building matches both filters. |
+| Unit stats | Health 70, damage 7 every 1.2s, range 16, speed 6 | HP 70 · DMG 7 every 1.2s · Range 16 · Speed 6 |
+| Counter hint | Piercing: strong against Light, weak against Medium. | Piercing: strong vs Light, weak vs Medium |
+| Size | 1×2 tiles | 1×2 |
+| Partner line | Partner effect: … (Active: touching X.) / (No partner touching.) | Partner: … Active (X) / Inactive |
+| Aura line | Support: every spawner it touches deals 15% more damage, and 10% more for each level of this building. | Aura: touching spawners deal +15% damage (+10% per level). |
+| Phase | Round 3 · Build / Combat paused | Round 3 / Build phase |
+| Phase | Round 3 · Combat / 12 seconds left | Round 3 / Combat · 0:12 |
+| Phase at end | Enemy tower destroyed / Battle over | Victory / Enemy tower destroyed |
+| Lane banner | Units frozen | Paused |
+| Lane banner at end | Enemy tower destroyed | Victory / Defeat |
+| HUD | Your tower / Enemy tower | You / Enemy |
+| Gold panel | +45 this round, plus economy buildings | Income +45, plus economy |
+| Mine button | Gold mine L2, +15 gold a round, 90 gold | Gold mine Lv 2, +15 income, Upgrade 90 |
+| Tower button | +600 life, +10 damage / At maximum | +600 HP, +10 DMG / Max level |
+| Upgrade | Upgrade: 60 gold | Upgrade 60 |
+| Sell | Sell: 50 gold (full) / (half) | Sell +50 (full refund) / Sell +25 |
+| Placing hint | Placing X (1×2, 50 gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round. | Tap a highlighted tile to place X (1×2). (Copy cost moved to the details panel.) |
+| No room | No room for X: your base has no free 1×2 space. Hatched tiles open 2 per round, or sell a building to make room. | No room for X (1×2). 2 tiles unlock each round, or sell to make space. |
+| Idle strip | Tap a building above to place it, or one in your base to upgrade or sell it. | Pick a building to place, or tap one in your base to upgrade or sell it. |
+| Tile taken | That tile is taken, so X is selected instead. | Tile taken: selected X. |
+| No spawner | No spawner placed: nothing will defend your tower. | No spawners yet. Nothing will defend your tower. |
+| Details empty | Details of the building you select appear here. | Select a building to see its details. |
+| Next level | Level 4: health 300, damage 9 per unit, and 3 units per spawn. Every third level adds a unit. No level cap; each level costs more. | Next, Lv 4: HP 300, DMG 9, 3 units per spawn (milestone). Every 3rd level adds a unit. |
+| Economy | Earned 40 gold so far. Level 2: pays 150% of its base gold. | Earned 40. Next, Lv 2: pays 150% of base gold. |
+| Abilities | Abilities now: … | Abilities: … |
+| Income line | Last round you earned: … Base income grows by 5 every round. | Last round: … Base income rises 5 each round. |
+| Overtime | Overtime: both towers lose 100 life when this round starts, and more each round after. | Overtime: both towers lose 100 HP at the start of this round, more each round. |
+| Bonus (inactive) | Fire 1 Wildfire needs 2 different Fire buildings: … | Wildfire · Fire 1 · [2][4][6] … |
+| Bonus scope | (units and buildings of Fire only) / (your whole army) | (Fire only) / (whole army) |
+| No bonuses | None yet. Bonuses count different buildings placed in your base. | None yet. Place 2 different buildings of a faction or element. |
+| Enemy units | X: ranged. 3 arrived last round, 2 on the lane now. | X · Ranged · 3 last round · 2 on the lane |
+| Unit panel | (yours) / (enemy) | Ally / Enemy |
+| Unit panel | Health 50 of 70, shield 10 | HP 50/70 · Shield 10 |
+| Unit panel | That unit has died. / Close | Unit killed. / ✕ |
+| Combat buttons | Fast-forward: off / on | Speed ×1 / ×4 |
+| Leave | Leave / Tap again to leave | Quit / Tap to confirm |
+| Start round | Start round 3 | (unchanged) |
+| Report | The battle ended in round 15. Your tower: 0 of 4000. … | Round 15, then both towers side by side |
+| Report tables | Damage your army dealt, by type / took, by type / Your buildings | Damage dealt by type / Damage taken by type / Damage by building |
+| Report | Other (tower shots, burns, reflected) | Other (tower, burn, reflect) |
+| Report | Buildings sold before the end are not listed. | Sold buildings aren't listed. |
+| Report | Gold mine level 2, tower level 3. Its pool: … | Gold mine Lv 2 · Tower Lv 3 · Loadout: … |
+| Report buttons | Rematch this enemy / New enemy and loadout | Rematch / New battle |
+| Ability labels | Reach (can hit flyers), Cloaked until its first attack, Splash damage, Slows what it hits, First hit stuns, Rises once as a skeleton, Goes for the back line, Regenerates, Arcs to one extra enemy, Its kills rise as skeletons, Each attack stronger than the last, Takes 20% less damage, First attack deals ×3 | Reach (hits flyers), Cloaked until it attacks, Splash, Slow on hit, Stun on first hit, Revives once as a Skeleton, Targets the back line, Regeneration, Chains to 1 extra enemy, Kills rise as Skeletons, Ramping damage, 20% less damage taken, First attack ×3 damage |
+
+## Left alone on purpose (suggestions only)
+
+These are names recorded in `design-decisions.md` or the building drafts, so they need the owner's say:
+
+- "Bonus" for the count bonuses: autobattlers usually call these "traits" or "synergies".
+- "Partner" for the same-element, other-faction adjacency: "link" or "adjacency bonus" are the common words.
+- Ability names in the building drafts: "Life drain" is usually "Lifesteal", "Spiked armor" usually "Thorns".
+- Building descriptions in `src/data.js` were not reworded; they are unreviewed drafts and another branch is editing that file.

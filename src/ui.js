@@ -5,12 +5,12 @@
   const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
   const TYPES = ['Slashing', 'Piercing', 'Magic', 'Siege', 'Other'];
   const TRAIT = {
-    mark: 'Mark', guard: 'Guard', reach: 'Reach (can hit flyers)', cloak: 'Cloaked until its first attack', lifesteal: 'Life drain', splash: 'Splash damage',
-    slow: 'Slows what it hits', stunFirst: 'First hit stuns', towerBonus: '+50% damage to the tower', heal: 'Heals allies', summonOnDeath: 'Rises once as a skeleton',
+    mark: 'Mark', guard: 'Guard', reach: 'Reach (hits flyers)', cloak: 'Cloaked until it attacks', lifesteal: 'Life drain', splash: 'Splash',
+    slow: 'Slow on hit', stunFirst: 'Stun on first hit', towerBonus: '+50% damage to towers', heal: 'Heals allies', summonOnDeath: 'Revives once as a Skeleton',
     deathBurst: 'Explodes on death', growOnKill: 'Bloodlust', execute: 'Finisher', shred: 'Sunder', weaken: 'Rune of Weakness', pierce: 'Piercing shot',
-    antiAir: '+75% damage to flyers', backline: 'Goes for the back line', regen: 'Regenerates', thorns: 'Spiked armor', burn: 'Burn', chain1: 'Arcs to one extra enemy',
-    towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Its kills rise as skeletons', harvest: 'Soul harvest', ramp: 'Each attack stronger than the last',
-    ward: 'Takes 20% less damage',
+    antiAir: '+75% damage to flyers', backline: 'Targets the back line', regen: 'Regeneration', thorns: 'Spiked armor', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
+    towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Kills rise as Skeletons', harvest: 'Soul harvest', ramp: 'Ramping damage',
+    ward: '20% less damage taken',
   };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -20,21 +20,25 @@
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
   let st = null, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
-  const unitLine = (u, n) => `Spawns ${n} ${esc(plural(u.name, n))}: ${u.kind}, ${u.dt} damage, ${u.at} armor`;
-  const statLine = u => `Health ${Math.round(u.hp)}, damage ${r1(u.dmg)} every ${u.ivl}s, range ${u.rng}, speed ${r1(u.spd)}`;
+  const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+  const coin = n => `<span class="coin" aria-hidden="true"></span>${n}`;
+  const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const lv = n => `<span class="lv">Lv ${n}</span>`;
+  const unitLine = (u, n) => `Spawns ${n} ${esc(plural(u.name, n))} · ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor`;
+  const statLine = u => `HP ${Math.round(u.hp)} · DMG ${r1(u.dmg)} every ${u.ivl}s · Range ${u.rng} · Speed ${r1(u.spd)}`;
   const kindWord = b => b.kind === 'spawner' ? 'Spawner' : b.kind === 'economy' ? 'Economy' : 'Aura';
-  const meta = b => `<span class="dot" style="background:${FCOL[b.faction]}"></span>${b.faction} · ${b.element} · ${kindWord(b)} · ${b.rarity} · ${b.w}×${b.h} tiles`;
+  const meta = b => `<span class="dot" style="background:${FCOL[b.faction]}"></span>${b.faction} · ${b.element} · ${kindWord(b)} · <span class="rar rar-${b.rarity}">${b.rarity}</span> · ${b.w}×${b.h}`;
   const TT = DATA.TYPE_TABLE, ARM = ['Unarmored', 'Light', 'Medium', 'Heavy'], DMG = ['Slashing', 'Piercing', 'Magic', 'Siege'];
-  const dmgHint = dt => `${dt}: strong against ${ARM.find(a => TT[dt][a] > 1)}, weak against ${ARM.find(a => TT[dt][a] < 1)}`;
+  const dmgHint = dt => `${dt}: strong vs ${ARM.find(a => TT[dt][a] > 1)}, weak vs ${ARM.find(a => TT[dt][a] < 1)}`;
   const armHint = at => `${at} armor: weak to ${DMG.find(d => TT[d][at] > 1)}, resists ${DMG.find(d => TT[d][at] < 1)}`;
-  const counterHint = u => dmgHint(u.dt) + '. ' + armHint(u.at) + '.';
-  const traitWords = t => Object.keys(t || {}).map(k => k === 'firstMult' ? 'First attack deals ×' + t[k] : TRAIT[k]).filter(Boolean);
+  const counterHint = u => dmgHint(u.dt) + ' · ' + armHint(u.at);
+  const traitWords = t => Object.keys(t || {}).map(k => k === 'firstMult' ? 'First attack ×' + t[k] + ' damage' : TRAIT[k]).filter(Boolean);
 
   // ---------- loadout screen ----------
   function scout() {
     enemy = Game.rollEnemy(seed++);
-    $('scout').innerHTML = `<b class="goldt cap">Enemy scouted</b><br>Factions: <b>${enemy.factions.join('</b> and <b>')}</b><br>Elements: ${enemy.elements.join(', ')}<br><span class="mute">Its buildings stay hidden; it brings 6. Battlefield modifier: none in this demo.</span><br>`;
-    const b = el('button', 'btn', 'Scout a different enemy'); b.style.marginTop = '6px'; b.onclick = scout; $('scout').appendChild(b);
+    $('scout').innerHTML = `<b class="goldt cap">Scouting report</b><br>Factions: <b>${enemy.factions.join('</b>, <b>')}</b><br>Elements: ${enemy.elements.join(', ')}<br><span class="mute">Brings 6 buildings, all hidden. Battlefield modifier: none.</span><br>`;
+    const b = el('button', 'btn', 'Reroll enemy'); b.style.marginTop = '6px'; b.onclick = scout; $('scout').appendChild(b);
   }
   function filterRow(host, names, cur, set) {
     host.innerHTML = '';
@@ -45,22 +49,23 @@
     filterRow($('filtersE'), ['All'].concat(ELEMENTS), filterE, v => { filterE = v; });
     const c = $('cards'); c.innerHTML = '';
     const list = BUILDINGS.filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
+    const full = picked.length >= CFG.loadout;
     list.forEach(b => {
       const on = picked.includes(b.id);
-      const card = el('div', 'card' + (on ? ' on' : ''));
-      const pick = el('button', 'pick', `<span class="nm">${esc(b.name)}</span><span class="${on ? 'goldt' : 'mute'}">${on ? 'Chosen' : b.cost + ' gold'}</span>`);
+      const card = el('div', 'card' + (on ? ' on' : full ? ' full' : ''));
+      const pick = el('button', 'pick', `<span class="nm">${esc(b.name)}</span><span class="tag">${on ? '✓ Added' : full ? 'Loadout full' : '+ Add'}</span>`);
       pick.setAttribute('aria-pressed', String(on));
       pick.onclick = () => { if (on) picked = picked.filter(id => id !== b.id); else if (picked.length < CFG.loadout) picked.push(b.id); renderLoadout(); };
       card.appendChild(pick);
-      card.appendChild(el('div', 'stat', meta(b) + (on ? ' · ' + b.cost + ' gold' : '')));
+      card.appendChild(el('div', 'stat', meta(b) + ' · ' + coin(b.cost)));
       if (b.unit) { card.appendChild(el('div', '', unitLine(b.unit, b.unit.n))); card.appendChild(el('div', 'stat', statLine(b.unit))); card.appendChild(el('div', 'stat', counterHint(b.unit))); }
       card.appendChild(el('div', '', esc(b.text)));
       if (b.kind === 'aura') card.appendChild(el('div', '', supportLine(1)));
-      card.appendChild(el('div', 'stat', 'Partner effect: ' + esc(b.adjText)));
+      card.appendChild(el('div', 'stat', 'Partner: ' + esc(b.adjText)));
       c.appendChild(card);
     });
-    if (!list.length) c.appendChild(el('div', 'mute', 'No building has that faction and element filter together.'));
-    $('picked').innerHTML = `<b>${picked.length} of ${CFG.loadout} chosen</b>` + (picked.length ? ': ' + picked.map(id => esc(Game.DEF[id].name)).join(', ') : '');
+    if (!list.length) c.appendChild(el('div', 'mute', 'No building matches both filters.'));
+    $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">Tap + Add on a building.</span>');
     $('btnStart').disabled = picked.length === 0;
   }
   function show(id) { ['screenLoadout', 'screenBattle', 'screenReport'].forEach(s => { $(s).hidden = s !== id; }); window.scrollTo(0, 0); }
@@ -76,62 +81,67 @@
     const build = st.phase === 'build';
     $('build').hidden = !build; $('startBar').hidden = !build; $('combatBar').hidden = build;
     $('lane').dataset.h = laneH(build);
-    $('btnFast').textContent = 'Fast-forward: ' + (fast ? 'on' : 'off'); $('btnFast').setAttribute('aria-pressed', String(fast));
+    speedLabel();
     renderHud(); if (build) renderBuild();
   }
   function renderHud() {
     const p = st.sides[0], e = st.sides[1];
     $('hpYou').style.width = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%';
     $('hpFoe').style.width = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
-    $('hpYouT').textContent = Math.ceil(p.towerHp) + ' / ' + p.towerMaxHp;
-    $('hpFoeT').textContent = Math.ceil(e.towerHp) + ' / ' + e.towerMaxHp;
-    if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round + ' · Build'; $('phaseS').textContent = 'Combat paused'; }
-    else if (st.phase === 'combat') { const left = Math.max(0, CFG.roundTime - st.t); $('phaseT').textContent = 'Round ' + st.round + ' · Combat'; $('phaseS').textContent = left.toFixed(0) + ' seconds left'; $('timer').style.width = (100 * st.t / CFG.roundTime) + '%'; }
-    else { $('phaseT').textContent = st.winner === 0 ? 'Enemy tower destroyed' : 'Your tower destroyed'; $('phaseS').textContent = 'Battle over'; }
+    $('hpYouT').textContent = Math.max(0, Math.ceil(p.towerHp)) + ' / ' + p.towerMaxHp;
+    $('hpFoeT').textContent = Math.max(0, Math.ceil(e.towerHp)) + ' / ' + e.towerMaxHp;
+    if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Build phase'; }
+    else if (st.phase === 'combat') { const left = Math.max(0, CFG.roundTime - st.t); $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Combat · 0:' + String(Math.ceil(left)).padStart(2, '0'); $('timer').style.width = (100 * st.t / CFG.roundTime) + '%'; }
+    else { $('phaseT').textContent = st.winner === 0 ? 'Victory' : 'Defeat'; $('phaseS').textContent = st.winner === 0 ? 'Enemy tower destroyed' : 'Your tower destroyed'; }
   }
   function renderBuild() {
     const side = st.sides[0];
-    $('gold').textContent = side.gold;
-    $('inc').innerHTML = '+' + Game.incomePreview(side, st.round) + ' this round<br>plus economy buildings';
+    $('gold').innerHTML = coin(side.gold);
+    $('inc').innerHTML = 'Income +' + Game.incomePreview(side, st.round) + '<br>plus economy';
     const ot = Game.overtimeLoss(st.round), otNext = ot ? '' : (st.round + 1 >= CFG.overtimeFrom ? ' Overtime starts next round.' : '');
-    $('incomeLine').textContent = (ot ? 'Overtime: both towers lose ' + ot + ' life when this round starts, and more each round after. ' : '') + (side.lastIncome.length ? 'Last round you earned: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. Base income grows by ' + CFG.incomeGrowth + ' every round.' : 'Base income grows by ' + CFG.incomeGrowth + ' every round.') + otNext;
+    $('incomeLine').textContent = (ot ? 'Overtime: both towers lose ' + ot + ' HP at the start of this round, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
     const mc = Game.mineCost(side), tc = Game.towerCost(side), tg = Game.towerGain(side);
-    $('btnMine').innerHTML = `<b>Gold mine</b> L${side.mine}<br>` + (mc == null ? 'At maximum' : `+${CFG.mineIncome} gold a round<br><span class="goldt">${mc} gold</span>`);
+    $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}<br>` + (mc == null ? 'Max level' : `+${CFG.mineIncome} income<br><span class="goldt">Upgrade ${coin(mc)}</span>`);
     $('btnMine').disabled = mc == null || side.gold < mc;
-    $('btnTower').innerHTML = `<b>Tower</b> L${side.towerLvl}<br>` + (tc == null ? 'At maximum' : `+${tg.hp} life, +${tg.dmg} damage<br><span class="goldt">${tc} gold</span>`);
+    $('btnTower').innerHTML = `<b>Tower</b> ${lv(side.towerLvl)}<br>` + (tc == null ? 'Max level' : `+${tg.hp} HP, +${tg.dmg} DMG<br><span class="goldt">Upgrade ${coin(tc)}</span>`);
     $('btnTower').disabled = tc == null || side.gold < tc;
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
-      const pr = Game.cost(side, b);
-      const c = el('button', 'bc', `<span class="dot" style="background:${FCOL[b.faction]}"></span><b>${esc(b.name)}</b><br>${b.element} · ${b.w}×${b.h}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${pr} gold</span>`);
+      const pr = Game.cost(side, b), owned = side.placed.filter(p => p.def === b).length;
+      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), `<span class="dot" style="background:${FCOL[b.faction]}"></span><b>${esc(b.name)}</b><br>${b.element} · ${b.w}×${b.h}${owned ? ' · Owned ' + owned : ''}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
       c.setAttribute('aria-pressed', String(selCard === b.id));
       c.onclick = () => { selCard = selCard === b.id ? null : b.id; selUid = null; hint = ''; renderBuild(); };
       m.appendChild(c);
     });
     renderStrip(); renderGrid($('grid'), side, true); renderInfo(); renderBonus(); renderSeen();
     $('btnRound').textContent = 'Start round ' + st.round;
-    $('hint').textContent = hint || (side.placed.some(b => b.def.kind === 'spawner') || st.units.some(u => u.side === 0) ? '' : 'No spawner placed: nothing will defend your tower.');
+    $('hint').textContent = hint || (side.placed.some(b => b.def.kind === 'spawner') || st.units.some(u => u.side === 0) ? '' : 'No spawners yet. Nothing will defend your tower.');
   }
   function renderStrip() {
     const side = st.sides[0], s = $('strip'); s.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid);
     if (b) {
       const uc = Game.upgradeCost(side, b), sv = Game.sellValue(st, b);
-      s.appendChild(el('span', '', `<b>${esc(b.def.name)}</b> L${b.level}`));
-      const up = el('button', 'btn', 'Upgrade: ' + uc + ' gold'); up.disabled = side.gold < uc;
+      s.appendChild(el('span', 'grow', `<b>${esc(b.def.name)}</b> ${lv(b.level)}`));
+      const up = el('button', 'btn gold', 'Upgrade ' + coin(uc)); up.disabled = side.gold < uc;
       up.onclick = () => { Game.upgrade(st, 0, b.uid); hint = ''; renderBuild(); };
-      const se = el('button', 'btn', 'Sell: ' + sv + ' gold (' + (b.placedRound === st.round ? 'full' : 'half') + ')');
+      const se = el('button', 'btn', 'Sell +' + coin(sv) + (b.placedRound === st.round ? ' (full refund)' : ''));
       se.onclick = () => { Game.sell(st, 0, b.uid); selUid = null; hint = ''; renderBuild(); };
-      s.appendChild(up); s.appendChild(se);
+      const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Deselect'); x.onclick = () => { selUid = null; hint = ''; renderBuild(); };
+      s.appendChild(up); s.appendChild(se); s.appendChild(x);
     } else if (selCard) {
       const d = Game.DEF[selCard];
       let room = false;
       for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) room = Game.canPlace(side, d, x, y);
-      s.appendChild(el('span', '', room
-        ? `Placing <b>${esc(d.name)}</b> (${d.w}×${d.h}, ${Game.cost(side, d)} gold): tap a gold-edged tile. Each copy you own adds 25% to the price. Hatched tiles open 2 per round.`
-        : `<b>No room for ${esc(d.name)}</b>: your base has no free ${d.w}×${d.h} space. Hatched tiles open 2 per round, or sell a building to make room.`));
+      const pr = Game.cost(side, d);
+      s.appendChild(el('span', 'grow', !room
+        ? `<b>No room for ${esc(d.name)}</b> (${d.w}×${d.h}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`
+        : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}. Not enough gold.`
+        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${d.w}×${d.h}).`));
+      const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; hint = ''; renderBuild(); };
+      s.appendChild(x);
     }
-    else s.appendChild(el('span', 'mute', 'Tap a building above to place it, or one in your base to upgrade or sell it.'));
+    else s.appendChild(el('span', 'mute', 'Pick a building to place, or tap one in your base to upgrade or sell it.'));
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   function renderGrid(host, side, live) {
@@ -145,7 +155,7 @@
         c.style.background = FCOL[b.def.faction]; c.style.borderColor = 'transparent'; c.style.borderRadius = '0';
         const edge = (ox, oy) => side.cells[(x + ox) + ',' + (y + oy)] === uid ? '0 0 0 0 transparent' : `inset ${-ox * 3}px ${-oy * 3}px 0 0 #0E0D11`;
         c.style.boxShadow = [edge(1, 0), edge(-1, 0), edge(0, 1), edge(0, -1)].join(',');
-        if (b.x === x && b.y === y) c.innerHTML = `<b>${esc(shortName(b.def.name))}</b><br><span style="border-bottom:2px solid ${ECOL[b.def.element]}">${b.def.element}</span><br>L${b.level}`;
+        if (b.x === x && b.y === y) c.innerHTML = `<b>${esc(shortName(b.def.name))}</b><br><span style="border-bottom:2px solid ${ECOL[b.def.element]}">${b.def.element}</span><br>Lv ${b.level}`;
         if (live && uid === selUid) c.classList.add('sel');
         if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level);
       } else if (def && Game.canPlace(side, def, x, y) && side.gold >= Game.cost(side, def)) c.classList.add('ok');
@@ -155,73 +165,74 @@
   }
   function cellTap(x, y, b) {
     const side = st.sides[0]; hint = '';
-    if (b) { if (selCard) hint = 'That tile is taken, so ' + b.def.name + ' is selected instead.'; selUid = b.uid; selCard = null; return renderBuild(); }
-    if (!selCard) { hint = 'Pick a building from the build menu first.'; return renderBuild(); }
+    if (b) { if (selCard) hint = 'Tile taken: selected ' + b.def.name + '.'; selUid = b.uid; selCard = null; return renderBuild(); }
+    if (!selCard) { hint = 'Pick a building to place first.'; return renderBuild(); }
     const def = Game.DEF[selCard];
     if (side.gold < Game.cost(side, def)) { hint = 'Not enough gold for ' + def.name + '.'; return renderBuild(); }
     let done = false;
     for (let dy = 0; dy < def.h && !done; dy++) for (let dx = 0; dx < def.w && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy)) done = !!Game.place(st, 0, selCard, x - dx, y - dy);
-    if (!done) hint = def.name + ' (' + def.w + '×' + def.h + ') does not fit there.';
+    if (!done) hint = def.name + ' (' + def.w + '×' + def.h + ') doesn\'t fit there.';
     renderBuild();
   }
   const pct = m => Math.round((m - 1) * 100) + '%';
-  const supportLine = L => `Support: every spawner it touches deals ${pct(Game.supportMult(L))} more damage` + (L === 1 ? `, and ${Math.round(CFG.supportStep * 100)}% more for each level of this building.` : ` at this level.`);
+  const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level).` : '.');
   function renderInfo() {
     const side = st.sides[0], box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
-    if (!def) { box.innerHTML = '<span class="mute">Details of the building you select appear here.</span>'; return; }
-    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}${b ? ' · level ' + b.level : ''}</b><div class="stat">${meta(def)} · ${b ? 'paid ' + b.spent : Game.cost(side, def)} gold</div>`;
+    if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
+    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="stat">${meta(def)} · ${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
     if (def.unit) {
       const spec = b ? Game.effectiveSpec(side, b) : def.unit;
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
-      h += `<div>${unitLine(spec, spec.n)}${again ? ', <span class="goldt">' + (again + 1) + ' times each round (Moonwell)</span>' : ''}</div><div class="stat">${statLine(spec)}</div><div class="stat">${counterHint(spec)}</div>`;
-      if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities now: ${tw.join(', ')}</div>`; }
+      h += `<div>${unitLine(spec, spec.n)}${again ? ' · <span class="goldt">×' + (again + 1) + ' per round (Moonwell)</span>' : ''}</div><div class="stat">${statLine(spec)}</div><div class="stat">${counterHint(spec)}</div>`;
+      if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities: ${tw.join(', ')}</div>`; }
     }
     h += `<div>${esc(def.text)}</div>`;
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>`;
     if (b) {
       const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b));
-      h += `<div class="${ps.length ? 'goldt' : 'mute'}">Partner effect: ${esc(def.adjText)} ${ps.length ? '(Active: touching ' + ps.map(n => esc(n.def.name)).join(', ') + '.)' : '(No partner touching.)'}</div>`;
-      if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Level ${b.level + 1}: health ${Math.round(nx.hp)}, damage ${r1(nx.dmg)} per unit${nx.n > spec0n ? ', and ' + nx.n + ' units per spawn' : ''}. Every third level adds a unit. No level cap; each level costs more.</div>`; }
-      else if (def.kind === 'economy') h += `<div class="stat">Earned ${b.gold} gold so far. Level ${b.level + 1}: pays ${50 * b.level + 100}% of its base gold.</div>`;
-      else h += `<div class="stat">Level ${b.level + 1}: touching spawners deal ${pct(Game.supportMult(b.level + 1))} more damage and have ${10 * b.level}% more health.</div>`;
-    } else h += `<div class="mute">Partner effect: ${esc(def.adjText)}</div>`;
+      h += `<div class="${ps.length ? 'goldt' : 'mute'}">Partner: ${esc(def.adjText)} ${ps.length ? '<b>Active</b> (' + ps.map(n => esc(n.def.name)).join(', ') + ')' : '<b>Inactive</b>'}</div>`;
+      if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${nx.n > spec0n ? ', <span class="goldt">' + nx.n + ' units per spawn (milestone)</span>' : ''}. Every ${ord(CFG.milestoneEvery)} level adds a unit.</div>`; }
+      else if (def.kind === 'economy') h += `<div class="stat">Earned ${coin(b.gold)}. Next, Lv ${b.level + 1}: pays ${50 * b.level + 100}% of base gold.</div>`;
+      else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP.</div>`;
+    } else h += `<div class="mute">Partner: ${esc(def.adjText)}</div>`;
     box.innerHTML = h;
   }
   function bonusLines(side) {
     const out = [];
     Object.keys(side.counts).sort((a, b) => side.counts[b] - side.counts[a]).forEach(tag => {
-      const c = side.counts[tag], lv = side.levels[tag], i = BONUS_INFO[tag];
-      let t = `<b>${tag} ${c}</b> `;
-      if (lv === 0) t += `<span class="mute">${i[0]} needs 2 different ${tag} buildings: ${i[1]}.</span>`;
-      else t += `<span class="goldt">${i[0]}</span>: ${i[1]} (${lv >= 4 ? 'your whole army' : 'units and buildings of ' + tag + ' only'}).` + (lv >= 6 ? ` <span class="goldt">${i[2]}.</span>` : '');
+      const c = side.counts[tag], lvl = side.levels[tag], i = BONUS_INFO[tag];
+      const pips = '<span class="pips">' + [2, 4, 6].map(n => `<i class="${lvl >= n ? 'on' : ''}">${n}</i>`).join('') + '</span>';
+      let t = `<b class="${lvl ? 'goldt' : ''}">${i[0]}</b> <span class="mute">${tag} ${c}</span>${pips}<br>`;
+      if (lvl === 0) t += `<span class="mute">${cap(i[1])}.</span>`;
+      else t += `${cap(i[1])} <span class="mute">(${lvl >= 4 ? 'whole army' : tag + ' only'})</span>.` + (lvl >= 6 ? ` <span class="goldt">${i[2]}.</span>` : '');
       out.push(t);
     });
     return out;
   }
-  function renderBonus() { const l = bonusLines(st.sides[0]); $('bonus').innerHTML = l.length ? l.map(t => '<div>' + t + '</div>').join('') : '<div class="mute">None yet. Bonuses count different buildings placed in your base.</div>'; }
+  function renderBonus() { const l = bonusLines(st.sides[0]); $('bonus').innerHTML = l.length ? l.map(t => '<div>' + t + '</div>').join('') : '<div class="mute">None yet. Place 2 different buildings of a faction or element.</div>'; }
   function renderSeen() {
     const log = st.sides[1].spawnLog || {}, alive = {};
     st.units.forEach(u => { if (u.side === 1) { (alive[u.name] = alive[u.name] || { n: 0, kind: u.kind, dt: u.dt, at: u.at }).n++; } });
     const names = [...new Set(Object.keys(log).concat(Object.keys(alive)))];
     $('seen').innerHTML = names.length ? names.map(k => {
       const i = log[k] || alive[k];
-      return `<div><b>${esc(k)}</b>: ${i.kind}. ${log[k] ? log[k].n + ' arrived last round' : 'None arrived last round'}, ${alive[k] ? alive[k].n : 0} on the lane now.<br><span class="mute">${counterHint(i)}</span></div>`;
-    }).join('') : '<div class="mute">Nothing yet.</div>';
+      return `<div><b>${esc(k)}</b> · ${cap(i.kind)} · ${log[k] ? log[k].n : 0} last round · ${alive[k] ? alive[k].n : 0} on the lane<br><span class="mute">${counterHint(i)}</span></div>`;
+    }).join('') : '<div class="mute">None yet.</div>';
   }
   function renderUnit() {
     const box = $('unitInfo'); if (!selUnit) { box.hidden = true; return; }
     const u = st.units.find(x => x.id === selUnit); box.hidden = false; box.innerHTML = '';
     const txt = el('div'); txt.style.flex = '1';
-    if (!u) txt.innerHTML = '<span class="mute">That unit has died.</span>';
+    if (!u) txt.innerHTML = '<span class="mute">Unit killed.</span>';
     else {
       const src = u.side === 0 && u.src ? Game.byUid(st.sides[0], u.src) : null, tw = traitWords(u.traits);
-      txt.innerHTML = `<b>${esc(u.name)}</b> <span class="${u.side === 0 ? 'goldt' : 'mute'}">(${u.side === 0 ? 'yours' : 'enemy'})</span>: ${u.kind}, ${u.dt} damage, ${u.at} armor<br>` +
-        `Health ${Math.max(0, Math.min(Math.round(u.maxHp), Math.ceil(u.hp)))} of ${Math.round(u.maxHp)}${u.shield > 0 ? ', shield ' + Math.ceil(u.shield) : ''}. Damage ${r1(u.dmg * (1 + u.growth))} every ${u.ivl}s, range ${u.rng}, speed ${r1(u.spd)}.` +
+      txt.innerHTML = `<b>${esc(u.name)}</b> <span class="chip" style="color:${u.side === 0 ? 'var(--you)' : 'var(--foe)'}">${u.side === 0 ? 'Ally' : 'Enemy'}</span> ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor<br>` +
+        `HP ${Math.max(0, Math.min(Math.round(u.maxHp), Math.ceil(u.hp)))}/${Math.round(u.maxHp)}${u.shield > 0 ? ' · Shield ' + Math.ceil(u.shield) : ''} · DMG ${r1(u.dmg * (1 + u.growth))} every ${u.ivl}s · Range ${u.rng} · Speed ${r1(u.spd)}` +
         `<br><span class="mute">${counterHint(u)}</span>` +
-        (tw.length ? `<br><span class="mute">Abilities: ${tw.join(', ')}</span>` : '') + (src ? `<br><span class="mute">From ${esc(src.def.name)} (level ${src.level})</span>` : '');
+        (tw.length ? `<br><span class="mute">Abilities: ${tw.join(', ')}</span>` : '') + (src ? `<br><span class="mute">From ${esc(src.def.name)}, Lv ${src.level}</span>` : '');
     }
-    const x = el('button', 'btn x', 'Close'); x.onclick = () => { selUnit = null; renderUnit(); };
+    const x = el('button', 'btn x', '✕'); x.setAttribute('aria-label', 'Close'); x.onclick = () => { selUnit = null; renderUnit(); };
     box.appendChild(txt); box.appendChild(x);
   }
 
@@ -281,7 +292,7 @@
       else if (f.k === 'bolt') { const p = P(f.pos, f.lat); g.strokeStyle = '#BFE3FF'; g.lineWidth = 3; g.beginPath(); g.moveTo(p[0] - 8, 0); g.lineTo(p[0] + 4, p[1] / 2); g.lineTo(p[0], p[1]); g.stroke(); }
       g.globalAlpha = 1;
     }
-    const banner = st.phase === 'over' ? (st.winner === 0 ? 'Enemy tower destroyed' : 'Your tower destroyed') : (st.phase === 'build' && st.units.length ? 'Units frozen' : '');
+    const banner = st.phase === 'over' ? (st.winner === 0 ? 'Victory' : 'Defeat') : (st.phase === 'build' && st.units.length ? 'Paused' : '');
     if (banner) { g.font = '12px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24; g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, 22); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 21); }
   }
   $('lane').addEventListener('click', ev => {
@@ -320,22 +331,23 @@
   function report() {
     const p = st.sides[0], e = st.sides[1], won = st.winner === 0, box = $('report'); box.innerHTML = '';
     const fmt = n => Math.round(n).toLocaleString();
-    const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower shots, burns, reflected)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
-    box.appendChild(el('div', 'panel', `<h2 class="${won ? 'goldt' : ''}" style="font-size:24px">${won ? 'Victory' : 'Defeat'}</h2><div>The battle ended in round ${st.round}. Your tower: ${fmt(p.towerHp)} of ${p.towerMaxHp}. Enemy tower: ${fmt(e.towerHp)} of ${e.towerMaxHp}.</div>`));
-    box.appendChild(el('div', '', typeTable('Damage your army dealt, by type', p.dealt)));
-    box.appendChild(el('div', '', typeTable('Damage your army took, by type', p.taken)));
-    const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + b.gold + ' gold</span>' : b.def.kind === 'aura' ? ' <span class="mute">touching spawners dealt ' + fmt(Game.neighbors(side, b).filter(n => n.def.kind === 'spawner').reduce((a, n) => a + n.dmgDone, 0)) + '</span>' : '';
-    const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} (level ${b.level})${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
-    box.appendChild(el('div', 'panel', `<b>Your buildings</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Buildings sold before the end are not listed.</div>`));
-    const reveal = el('div', 'panel', `<b>Enemy base revealed</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine level ${e.mine}, tower level ${e.towerLvl}. Its pool: ${e.loadout.map(d => esc(d.name)).join(', ')}.</div>`);
+    const hp = n => fmt(Math.max(0, n));
+    const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower, burn, reflect)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
+    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>`));
+    const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + coin(b.gold) + '</span>' : b.def.kind === 'aura' ? ' <span class="mute">touching spawners: ' + fmt(Game.neighbors(side, b).filter(n => n.def.kind === 'spawner').reduce((a, n) => a + n.dmgDone, 0)) + ' damage</span>' : '';
+    const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
+    box.appendChild(el('div', 'panel', `<b>Damage by building</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
+    box.appendChild(el('div', '', typeTable('Damage dealt by type', p.dealt)));
+    box.appendChild(el('div', '', typeTable('Damage taken by type', p.taken)));
+    const reveal = el('div', 'panel', `<b>Enemy base revealed</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine Lv ${e.mine} · Tower Lv ${e.towerLvl} · Loadout: ${e.loadout.map(d => esc(d.name)).join(', ')}</div>`);
     const gridHost = el('div'); gridHost.id = 'foeGrid'; renderGrid(gridHost, e, false); reveal.appendChild(gridHost);
-    const erows = e.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} (level ${b.level})${credit(e, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
+    const erows = e.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(e, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     reveal.appendChild(el('div', '', `<table style="margin-top:8px"><tr><th>Enemy building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${erows}</table>`));
     const eb = bonusLines(e); reveal.appendChild(el('div', '', '<div style="margin-top:8px"><b>Enemy bonuses</b></div>' + (eb.length ? eb.map(t => '<div style="font-size:12px">' + t + '</div>').join('') : '<div class="mute">None.</div>')));
     box.appendChild(reveal);
     const act = el('div', ''); act.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
-    const again = el('button', 'btn gold', 'Rematch this enemy'); again.onclick = startBattle;
-    const fresh = el('button', 'btn', 'New enemy and loadout'); fresh.onclick = () => { scout(); renderLoadout(); show('screenLoadout'); };
+    const again = el('button', 'btn gold', 'Rematch'); again.onclick = startBattle;
+    const fresh = el('button', 'btn', 'New battle'); fresh.onclick = () => { scout(); renderLoadout(); show('screenLoadout'); };
     act.appendChild(again); act.appendChild(fresh); box.appendChild(act);
     show('screenReport');
   }
@@ -344,13 +356,14 @@
   $('btnStart').onclick = startBattle;
   $('btnMine').onclick = () => { Game.upgradeMine(st, 0); renderBuild(); };
   $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
-  $('btnFast').onclick = () => { fast = !fast; $('btnFast').textContent = 'Fast-forward: ' + (fast ? 'on' : 'off'); $('btnFast').setAttribute('aria-pressed', String(fast)); };
+  function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast ? 4 : 1); $('btnFast').setAttribute('aria-pressed', String(fast)); }
+  $('btnFast').onclick = () => { fast = !fast; speedLabel(); };
   $('btnRound').onclick = () => { selUid = null; Game.startRound(st); acc = 0; };
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();
-    if (now - leaveArmed < 3000) { leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Leave'; }); renderLoadout(); show('screenLoadout'); }
-    else { leaveArmed = now; b.textContent = 'Tap again to leave'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Leave'; } }, 3000); }
+    if (now - leaveArmed < 3000) { leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; }); renderLoadout(); show('screenLoadout'); }
+    else { leaveArmed = now; b.textContent = 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; } }, 3000); }
   };
   $('btnLeave').onclick = leave; $('btnLeave2').onclick = leave;
   $('lane').dataset.h = 150;
