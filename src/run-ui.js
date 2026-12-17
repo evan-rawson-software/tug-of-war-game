@@ -241,7 +241,7 @@
         logMark = run.log.length;
         B.start(s.playerIds, s.enemy, s.opts, won => { Run.finishBattle(run, won); go(); });
       },
-      onLeave() { go(); },
+      onLeave() { Run.finishBattle(run, false); save(); go(); }, // owner's decision: leaving a run battle counts as a loss
     });
     $('runBar').hidden = true;
   }

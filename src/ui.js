@@ -372,7 +372,7 @@
       leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Leave'; });
       if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
     }
-    else { leaveArmed = now; b.textContent = 'Tap again to leave'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Leave'; } }, 3000); }
+    else { leaveArmed = now; b.textContent = runCtx ? 'Tap again: counts as a loss' : 'Tap again to leave'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Leave'; } }, 3000); }
   };
   $('btnLeave').onclick = leave; $('btnLeave2').onclick = leave;
   $('lane').dataset.h = 150;

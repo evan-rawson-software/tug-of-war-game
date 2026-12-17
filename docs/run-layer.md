@@ -133,8 +133,7 @@ All in `RUN_CFG` at the top of `src/run.js`.
 
 Run screens (`src/run-ui.js`, `src/ui.js`), demo only:
 
-- A page refresh in the middle of a battle returns to that node's loadout: the run is saved after every step, but the battle itself is not saved.
-- Leaving a battle in a run (Leave, tapped twice) also returns to that node's loadout, at no cost, like a refresh (see question below).
+- A page refresh in the middle of a battle returns to that node's loadout at no cost: the run is saved after every step, but the battle itself is not saved. (Leaving with the Leave button counts as a loss, the owner's decision; whether a refresh should too is a held question.)
 - Only one run is saved (`localStorage`, key `tugofwar.run.v1`); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
 - The loadout preselects the buildings you brought last time (key `tugofwar.loadout.v1`), if they are still in the pool.
 - Every run upgrade version is shown with a "Placeholder" tag; for Humans the drafted text from `data.js` is shown under it as "Drafted version, not in the demo yet".
@@ -164,5 +163,5 @@ Owner's standing rule: Claude names things and tells him.
 
 Run screens:
 
-- **Leaving a battle during a run.** Built as a placeholder: Leave (or a refresh) returns to that node's loadout at no cost, so a battle going badly can be restarted. Recommended: leaving counts as a loss (a life lost and the Bronze pick), and a refresh mid-battle does the same, so restarting is never free. Alternative: keep the free restart as a forgiving option for a mobile game.
+- **A page refresh during a run battle.** The owner decided that leaving a battle counts as a loss (2026-12-17). A refresh mid-battle still restarts the battle for free. Recommended: a refresh counts as a loss too, so restarting is never free. Alternative: keep refresh free, since a phone can reload a page by accident.
 - **How much of the map is visible.** Scouting covers "every visible battle node", which allows hidden nodes. Built: the whole map is visible from the start. Recommended: keep it all visible, so routes can be planned around shops, elites and scouting. Alternative: show only the next two or three floors, revealing more as you climb.

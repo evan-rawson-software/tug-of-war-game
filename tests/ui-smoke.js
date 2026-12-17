@@ -201,8 +201,9 @@ async function main() {
   if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick'));
   click($('btnStart'));
   check(shown('screenBattle'), 'battle starts after continuing');
+  const livesBefore = R().lives, lostBefore = R().battles.lost;
   click($('btnLeave')); click($('btnLeave'));
-  check(shown('screenLoadout') && R().phase === 'loadout', 'leaving a run battle returns to its loadout');
+  check(R().battles.lost === lostBefore + 1 && R().lives === livesBefore - 1 && (R().phase === 'reward' || R().phase === 'over') && shown('screenRun'), 'leaving a run battle counts as a loss');
   click($('hudMenu'));
   check(shown('screenTitle') && !$('btnContinueRun').hidden, 'menu goes to the title with the run saved');
   click($('btnNewRun')); check(shown('screenTitle'), 'new run asks for a second tap when a run is saved');
