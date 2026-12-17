@@ -20,6 +20,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Tower range is longer than any unit's, so nothing can hit a tower from outside its fire (decided after the critic agent's playtest, where out-ranging siege won battles alone).
 - Tower upgrades bought during a battle have diminishing returns: each level gives less than the one before. This applies to both sides.
 - A tower upgrade raises the tower's maximum life and its damage, but does not heal it: current life stays the same (decided after the sixth playtest, where upgrading the tower worked as a heal and was the best buy during overtime). This applies to both sides.
+- While placing a building that isn't square (like a 1×2), a Turn button rotates it 90 degrees before you tap a tile (decided after the sixth playtest, where 1×2 buildings could only go one way).
 - Base income rises by a fixed amount every round, from a lean start (decided after the playtest found build phases with nothing affordable). After the second playtest the growth was slowed, because gold piled up.
 - Structure armor numbers (decided after the second playtest, where armies without siege stalled): non-Siege damage deals 100% to towers and Siege deals 150%.
 - In-battle building levels have no cap; each level costs a fixed step more than the last (a steady climb), so late gold always has a use.

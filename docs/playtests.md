@@ -60,11 +60,12 @@ Checked the smarter enemy, overtime and aura supports. Full report: `docs/playte
 - Supports multiply with no cap: four level-1 auras make Dawn Cannon 2.36x stronger. Upgrading auras is a trap (0 of 30 wins).
 - Top problems: one carry plus stacked supports; overtime ends with a tax, not a fight; melee, all-Humans and cheap swarms still lose (all Humans 17 to 9 of 30).
 - Bugs fixed (2026-12-17): build hints and the selected card clear when a round starts; a card you can't afford says so instead of "tap a gold-edged tile"; placing an aura that touches no spawner warns you; each aura's end-of-battle row shows the damage its support added; a spawner's details list each support's bonus; partner effects that only work on spawners no longer show "Active" next to an aura or economy building; fast-forward stays on between battles.
-- Left as they are, because they follow decisions or need one: Gargoyle waits for the army before diving (owner's rule); 1×2 buildings can't rotate; the diagonal lane (owner's rule).
+- Left as they are, because they follow decisions or need one: Gargoyle waits for the army before diving (owner's rule); 1×2 buildings can't rotate (since decided, see below); the diagonal lane (owner's rule).
 - Problem 1 decided by the owner on 2026-12-17: support bonuses add up, capped (+50% per spawner as a placeholder). Built.
 - Problem 2 decided by the owner on 2026-12-17: keep the overtime life loss but spread it out during combat. Built.
 - Problem 3 decided by the owner on 2026-12-17: soften siege against heavy armor (Siege now deals normal damage to Heavy). Built.
 - Also decided on 2026-12-17: tower upgrades no longer heal; they raise maximum life and damage only. Built.
+- Also decided on 2026-12-17: a Turn button rotates a non-square building 90 degrees while placing it. Built. The enemy still places buildings unturned.
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 

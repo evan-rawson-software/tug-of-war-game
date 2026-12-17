@@ -20,7 +20,7 @@
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
   // run mode (set by run-ui.js through window.__battle): null in the single-battle test mode
   let runCtx = null, runEnd = null;
-  let st = null, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
+  let st = null, rot = false, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
   const coin = n => `<span class="coin" aria-hidden="true"></span>${n}`;
@@ -121,7 +121,7 @@
       const pr = Game.cost(side, b), owned = side.placed.filter(p => p.def === b).length;
       const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), `<span class="dot" style="background:${FCOL[b.faction]}"></span><b>${esc(b.name)}</b><br>${b.element} · ${b.w}×${b.h}${owned ? ' · Owned ' + owned : ''}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
       c.setAttribute('aria-pressed', String(selCard === b.id));
-      c.onclick = () => { selCard = selCard === b.id ? null : b.id; selUid = null; hint = ''; renderBuild(); };
+      c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = false; selUid = null; hint = ''; renderBuild(); };
       m.appendChild(c);
     });
     renderStrip(); renderGrid($('grid'), side, true); renderInfo(); renderBonus(); renderSeen();
@@ -142,14 +142,15 @@
       s.appendChild(up); s.appendChild(se); s.appendChild(x);
     } else if (selCard) {
       const d = Game.DEF[selCard];
-      let room = false;
-      for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) room = Game.canPlace(side, d, x, y);
+      const fits = r => { for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, d, x, y, r)) return true; return false; };
+      const room = fits(rot), turnable = d.w !== d.h, [fw, fh] = Game.foot(d, rot);
       const pr = Game.cost(side, d);
       s.appendChild(el('span', 'grow', !room
-        ? `<b>No room for ${esc(d.name)}</b> (${d.w}×${d.h}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`
+        ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> (${fw}×${fh}) doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b> (${fw}×${fh}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
-        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${d.w}×${d.h}).`));
-      const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; hint = ''; renderBuild(); };
+        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).`));
+      if (turnable) { const t = el('button', 'btn', '⟳ Turn'); t.setAttribute('aria-label', `Turn ${d.name}, now ${fw} wide by ${fh} tall`); t.onclick = () => { rot = !rot; hint = ''; renderBuild(); }; s.appendChild(t); }
+      const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; rot = false; hint = ''; renderBuild(); };
       s.appendChild(x);
     }
     else s.appendChild(el('span', 'mute', 'Pick a building to place, or tap one in your base to upgrade or sell it.'));
@@ -169,7 +170,7 @@
         if (b.x === x && b.y === y) c.innerHTML = `<b>${esc(shortName(b.def.name))}</b><br><span style="border-bottom:2px solid ${ECOL[b.def.element]}">${b.def.element}</span><br>Lv ${b.level}`;
         if (live && uid === selUid) c.classList.add('sel');
         if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level);
-      } else if (def && Game.canPlace(side, def, x, y) && side.gold >= Game.cost(side, def)) c.classList.add('ok');
+      } else if (def && Game.canPlace(side, def, x, y, rot) && side.gold >= Game.cost(side, def)) c.classList.add('ok');
       if (live) c.onclick = () => cellTap(x, y, b);
       host.appendChild(c);
     }
@@ -181,8 +182,9 @@
     const def = Game.DEF[selCard];
     if (side.gold < Game.cost(side, def)) { hint = 'Not enough gold for ' + def.name + '.'; return renderBuild(); }
     let done = false;
-    for (let dy = 0; dy < def.h && !done; dy++) for (let dx = 0; dx < def.w && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy)) done = !!Game.place(st, 0, selCard, x - dx, y - dy);
-    if (!done) hint = def.name + ' (' + def.w + '×' + def.h + ') doesn\'t fit there.';
+    const [fw, fh] = Game.foot(def, rot);
+    for (let dy = 0; dy < fh && !done; dy++) for (let dx = 0; dx < fw && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) done = !!Game.place(st, 0, selCard, x - dx, y - dy, rot);
+    if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }
@@ -377,7 +379,7 @@
   $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
   function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast ? 4 : 1); $('btnFast').setAttribute('aria-pressed', String(fast)); }
   $('btnFast').onclick = () => { fast = !fast; speedLabel(); };
-  $('btnRound').onclick = () => { selUid = null; selCard = null; hint = ''; Game.startRound(st); acc = 0; };
+  $('btnRound').onclick = () => { selUid = null; selCard = null; rot = false; hint = ''; Game.startRound(st); acc = 0; };
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();

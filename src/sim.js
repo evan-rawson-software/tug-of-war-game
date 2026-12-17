@@ -64,8 +64,11 @@
   }
 
   // ---------- base building ----------
-  function canPlace(side, def, x, y) {
-    for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) {
+  // owner's decision after the sixth playtest: a Turn button rotates a non-square building 90 degrees while placing
+  const foot = (def, rot) => rot && def.w !== def.h ? [def.h, def.w] : [def.w, def.h];
+  function canPlace(side, def, x, y, rot) {
+    const [w, h] = foot(def, rot);
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
       const k = (x + dx) + ',' + (y + dy);
       if (x + dx >= CFG.gridW || y + dy >= CFG.gridH || !side.unlocked[k] || side.cells[k]) return false;
     }
@@ -82,14 +85,15 @@
     side.counts = counts; side.levels = {};
     for (const k in counts) side.levels[k] = counts[k] >= 6 ? 6 : counts[k] >= 4 ? 4 : counts[k] >= 2 ? 2 : 0;
   }
-  function place(st, si, defId, x, y) {
+  function place(st, si, defId, x, y, rot) {
     const side = st.sides[si], def = DEF[defId];
     if (st.phase !== 'build' || !def || !side.loadout.includes(def)) return false;
     const price = cost(side, def);
-    if (side.gold < price || !canPlace(side, def, x, y)) return false;
+    if (side.gold < price || !canPlace(side, def, x, y, rot)) return false;
+    const [w, h] = foot(def, rot);
     side.gold -= price;
-    const b = { uid: side.nextUid++, def, x, y, level: 1, placedRound: st.round, spent: price, stood: 0, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, upPhase: 0, gold: 0 };
-    for (let dy = 0; dy < def.h; dy++) for (let dx = 0; dx < def.w; dx++) side.cells[(x + dx) + ',' + (y + dy)] = b.uid;
+    const b = { uid: side.nextUid++, def, x, y, w, h, level: 1, placedRound: st.round, spent: price, stood: 0, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, upPhase: 0, gold: 0 };
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) side.cells[(x + dx) + ',' + (y + dy)] = b.uid;
     side.placed.push(b); recount(side);
     if ((side.levels.Dwarves || 0) >= 6) b.level = 2; // Masterwork
     return b;
@@ -108,7 +112,8 @@
   }
   function neighbors(side, b) {
     const set = {};
-    for (let dy = 0; dy < b.def.h; dy++) for (let dx = 0; dx < b.def.w; dx++) {
+    const w = b.w || b.def.w, h = b.h || b.def.h;
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
       const cx = b.x + dx, cy = b.y + dy;
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(o => { const u = side.cells[(cx + o[0]) + ',' + (cy + o[1])]; if (u && u !== b.uid) set[u] = true; });
     }
@@ -603,7 +608,7 @@
     }
   }
 
-  const Game = { supportMult, supportTotal, overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { foot, supportMult, supportTotal, overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);
