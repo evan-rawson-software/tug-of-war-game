@@ -555,13 +555,23 @@
       if (worst && worst[0] < -1 && bestPool > worst[0] + 8) sell(st, 1, worst[1].uid);
     }
     if (saving) return;
-    // score and pick
-    for (let guard = 0; guard < 12; guard++) {
-      const opts = pool.filter(d => cost(side, d) <= side.gold && aiSpot(st, d)).map(d => [aiScore(st, d, info), d]).sort((a, b) => b[0] - a[0]);
-      if (!opts.length || opts[0][0] <= 0) break;
+    // owner's decision after the fifth playtest: the enemy upgrades smartly. Each step it takes an affordable
+    // milestone level first; otherwise it compares a new building with a spawner upgrade by value per gold.
+    // A spawner's strength is units per spawn times the level's stat multiplier; a new copy counts as one level-1 copy.
+    const strength = (b, L) => (b.def.unit.n + Math.floor(L / CFG.milestoneEvery)) * (1 + CFG.upgradeStat * (L - 1));
+    const upGain = b => (strength(b, b.level + 1) - strength(b, b.level)) / strength(b, 1);
+    for (let guard = 0; guard < 18; guard++) {
+      const ups = side.placed.filter(b => b.def.kind === 'spawner').map(b => [upgradeCost(side, b), aiScore(st, b.def, info), b])
+        .filter(x => x[0] != null && x[0] <= side.gold && x[1] > 0);
+      const miles = ups.filter(x => nextIsMilestone(x[2])).sort((a, b) => b[1] - a[1]);
+      if (miles.length) { upgrade(st, 1, miles[0][2].uid); continue; }
+      const opts = pool.filter(d => cost(side, d) <= side.gold && aiSpot(st, d)).map(d => [aiScore(st, d, info), d]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
       let pick = opts[0];
-      if (opts.length > 1 && r() < st.ai.mistake) pick = opts[Math.min(opts.length - 1, 1 + Math.floor(r() * 2))];
-      if (!tryPlace(pick[1].id)) break;
+      if (pick && opts.length > 1 && r() < st.ai.mistake) pick = opts[Math.min(opts.length - 1, 1 + Math.floor(r() * 2))];
+      const bestUp = ups.map(x => [x[1] * upGain(x[2]) / x[0], x[2]]).sort((a, b) => b[0] - a[0])[0];
+      const newVal = pick ? pick[0] / cost(side, pick[1]) : -1;
+      if (bestUp && bestUp[0] > newVal) { upgrade(st, 1, bestUp[1].uid); continue; }
+      if (!pick || !tryPlace(pick[1].id)) break;
     }
     // then upgrades with what is left
     for (let guard = 0; guard < 6; guard++) {
