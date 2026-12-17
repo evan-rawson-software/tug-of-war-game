@@ -17,7 +17,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites and shops; no limit held.
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
 - Scouting: every visible battle node shows its battlefield modifier and the enemy's factions and elements (not its buildings).
-- Enemies: preset themed pool per encounter; pool of 4 buildings early, 6 mid-run, 8 for elites and the boss. Harder through the run by smarter AI (reaction delay 2 to 3 rounds early, last round late; mistake rate falling), a stronger pool, an enemy economy advantage and a tougher enemy tower. Elites and the boss use the sharpest dials.
+- Enemies: preset themed pool per encounter; pool of 4 buildings early, 6 mid-run, 8 for elites and the boss. Harder through the run by smarter AI (reaction delay 2 to 3 rounds early, last round late; mistake rate falling), a stronger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
 - Tower between battles: life and in-battle upgrades reset; shop upgrades raise its starting stats.
 
 ## Not built (undecided in detail; questions for the owner)
@@ -110,7 +110,7 @@ All in `RUN_CFG` at the top of `src/run.js`.
 | `stages` | floors 0-3 early (pool 4, delay 3, mistake 35%); 4-7 mid (pool 6, delay 2, mistake 25%); 8+ late (pool 6, delay 1, mistake 15%) | Normal enemies by floor (pool sizes are decided; the floors and dials are not) |
 | `elite` | pool 8, delay 1, mistake 5%, advantage +2 floors | Elite enemies |
 | `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
-| `advGold`, `advIncome`, `advTowerHp`, `advTowerDmg` | 10, 2, 150, 1 per floor | Enemy economy advantage and tougher tower: extra starting gold, income per round, tower life, tower damage, times the floor number |
+| `advTowerHp`, `advTowerDmg` | 150, 1 per floor | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
 | enemy factions | 1 or 2 for pool 4, 2 for pool 6 and 8; at most 1 economy and 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
 | `startCrowns` | 0 | Crowns at the start |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |

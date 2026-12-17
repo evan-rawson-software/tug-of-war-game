@@ -27,7 +27,8 @@
     elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2 }, // placeholder dials and advantage bonus
     boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3 },      // placeholder dials and advantage bonus
     // enemy advantage per floor climbed (times floor index, plus extraSteps for elites/boss)
-    advGold: 10, advIncome: 2, advTowerHp: 150, advTowerDmg: 1, // placeholder
+    // no extra enemy gold or income (owner's decision after the seventh playtest); tower bonus numbers are placeholders
+    advTowerHp: 150, advTowerDmg: 1,
     // crowns
     startCrowns: 0,                                   // placeholder
     winCrowns: 25, eliteCrowns: 30, lossCrowns: 10,   // placeholder amounts: normal win, extra on elite win, on a loss (owner's decision: losses pay a little)
@@ -191,7 +192,7 @@
       elements: ELEMENTS.filter(el => pool.some(id => BASE[id].element === el)),
       pool, opening: [melee, second], seed: 1 + ri(run, 1e9), poolSize: size, modifier: null, tier: st.tier,
       ai: Object.assign({}, st.ai),
-      adv: { gold: C.advGold * steps, income: C.advIncome * steps, towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps },
+      adv: { towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps },
     };
   }
   function node(run, id) { for (const row of run.map.floors) for (const n of row) if (n.id === id) return n; return null; }

@@ -211,7 +211,7 @@ Each grows at 2, 4 and 6 different buildings of the element; numbers undecided.
 - Each encounter's enemy has a preset themed building pool.
 - What the AI knows depends on difficulty: only your units on lower tiers; it can see your base on higher tiers.
 - Encounters vary through battlefield modifiers and unique boss mechanics (no enemy head start).
-- Difficulty ramps through smarter AI, a stronger enemy pool, an enemy economy advantage and a tougher enemy tower.
+- Difficulty ramps through smarter AI, a stronger enemy pool and a tougher enemy tower. The enemy gets no extra gold or income (owner's decision on 2026-12-17, after the seventh playtest).
 - AI tries to counter the buildings you place. Encounters get harder through the run.
 
 ## Enemy AI rules
