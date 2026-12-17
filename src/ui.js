@@ -99,7 +99,7 @@
     $('gold').innerHTML = coin(side.gold);
     $('inc').innerHTML = 'Income +' + Game.incomePreview(side, st.round) + '<br>plus economy';
     const ot = Game.overtimeLoss(st.round), otNext = ot ? '' : (st.round + 1 >= CFG.overtimeFrom ? ' Overtime starts next round.' : '');
-    $('incomeLine').textContent = (ot ? 'Overtime: both towers lose ' + ot + ' HP at the start of this round, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
+    $('incomeLine').textContent = (ot ? 'Overtime: both towers lose ' + ot + ' HP over this round\'s combat, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
     const mc = Game.mineCost(side), tc = Game.towerCost(side), tg = Game.towerGain(side);
     $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}<br>` + (mc == null ? 'Max level' : `+${CFG.mineIncome} income<br><span class="goldt">Upgrade ${coin(mc)}</span>`);
     $('btnMine').disabled = mc == null || side.gold < mc;

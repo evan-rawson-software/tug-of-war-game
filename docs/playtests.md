@@ -62,7 +62,8 @@ Checked the smarter enemy, overtime and aura supports. Full report: `docs/playte
 - Bugs fixed (2026-12-17): build hints and the selected card clear when a round starts; a card you can't afford says so instead of "tap a gold-edged tile"; placing an aura that touches no spawner warns you; each aura's end-of-battle row shows the damage its support added; a spawner's details list each support's bonus; partner effects that only work on spawners no longer show "Active" next to an aura or economy building; fast-forward stays on between battles.
 - Left as they are, because they follow decisions or need one: Gargoyle waits for the army before diving (owner's rule); 1×2 buildings can't rotate; the diagonal lane (owner's rule).
 - Problem 1 decided by the owner on 2026-12-17: support bonuses add up, capped (+50% per spawner as a placeholder). Built.
-- Problems 2 and 3 not yet acted on.
+- Problem 2 decided by the owner on 2026-12-17: keep the overtime life loss but spread it out during combat. Built.
+- Problem 3 not yet acted on.
 
 ## Fifth playtest: 4 browser battles (2 wins, 1 stalemate, 1 left early) plus 160 simulated (2026-12-17): BEING ACTED ON
 
