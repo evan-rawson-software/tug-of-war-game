@@ -61,6 +61,11 @@ First playtest of the whole run (draft, map, elites, shops, events, boss). Full 
 - Recent changes all work in play: Turn button, Cinderburst cap, enemy never buys tower upgrades, no-heal tower upgrades, siege vs Heavy, overtime spread out, lonely-aura warning.
 - Top problems: battles are stalls decided by overtime and a hidden enemy economy; the opening is thin and plays the same way; the run loses information between screens.
 
+
+### Bugs fixed after the seventh playtest
+
+All 14 bugs were fixed except the elite scout listing all 6 elements, which is accurate and left for a design call. Fixed: remembered loadout keeps upgraded and retagged buildings and adds new pool buildings; retagged partner text names the new element; the build card shows the turned size; draft labels read "Take one building"; Quit waits 6 seconds and says when it cancels; stale Add taps are ignored; the battle report shows overtime damage; disabled Buy buttons look disabled; the map hint sits under the map instead of over the top nodes; the loadout filters wrap so none are cut off; the battle footer puts its hint on its own line on phones; run screens leave room above the bottom bar so Skip no longer covers cards.
+
 ## Sixth playtest: 3 browser battles (1 win, 2 losses) plus sim battles, 30 seeds per plan (2026-12-17)
 Checked the smarter enemy, overtime and aura supports. Full report: `docs/playtest-6-critic-report.md`.
 - Verdict: "Would try a few runs". The enemy now fights back and stalls end, but one carry still wins, and supports make it stronger.
