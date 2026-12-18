@@ -237,7 +237,8 @@
       rerolls: { buildings: 0, upgrades: 0 }, rerollCost: { buildings: RUN_CFG.rerollBase, upgrades: RUN_CFG.rerollBase },
       skipValue: kind === 'start' ? 0 : RUN_CFG.skipValue, canSkip: kind !== 'start',
     };
-    if (kind === 'start') { o.step = step; o.steps = RUN_CFG.startPicks; }
+    // the starting draft has one free reroll per run (owner's decision after the eighth playtest, "Free reroll"); null once it is used
+    if (kind === 'start') { o.step = step; o.steps = RUN_CFG.startPicks; o.rerollCost = { buildings: 0, upgrades: null }; }
     return o;
   }
   function afterOffer(run) {
@@ -269,10 +270,10 @@
     if (which !== 'buildings' && which !== 'upgrades') return false;
     if (which === 'upgrades' && (o.kind !== 'win' || upgradable(run).length <= o.upgrades.length)) return false; // nothing new to show
     if (which === 'buildings' && buildingCands(run, o.kind).length <= o.buildings.length) return false;
-    const c = o.rerollCost[which]; if (run.crowns < c) return false;
+    const c = o.rerollCost[which]; if (c == null || run.crowns < c) return false;
     run.crowns -= c;
     if (which === 'buildings') o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.length); else o.upgrades = drawUpgrades(run, o.upgrades);
-    o.rerolls[which]++; o.rerollCost[which] = RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
+    o.rerolls[which]++; o.rerollCost[which] = o.kind === 'start' ? null : RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
     return true;
   }
   function gain(run, n) { run.crowns += n; run.stats.crownsEarned += n; }

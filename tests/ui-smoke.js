@@ -95,6 +95,8 @@ async function main() {
   // ---- a run through the screens ----
   click($('btnNewRun'));
   check(shown('screenRun') && !$('runHud').hidden && R().phase === 'start-pick', 'starting draft');
+  { const before = R().offer.buildings.join(); check($('btnRerollB') && !$('btnRerollB').disabled, 'free start reroll shown'); click($('btnRerollB'));
+    check(R().offer.buildings.join() !== before && R().crowns === 0 && !$('btnRerollB'), 'free start reroll used once'); }
   for (let i = 0; i < 4; i++) {
     check(R().offer.kind === 'start' && R().offer.step === i + 1, 'draft step ' + (i + 1));
     check(d.querySelectorAll('#runBody .offer .card').length === 6 - i, 'start offer shrinks from 6');

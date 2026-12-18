@@ -62,7 +62,7 @@ function checkRun(run) {
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 
-const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
+const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { startRerolls: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
 const rarity = { win: [], elite: [] };
 let wonRuns = 0, battleWins = 0, battleCount = 0, bossFights = 0;
 // forced: no real battle (outcome is a coin flip weighted to winning), used to reach every ending quickly
@@ -82,7 +82,11 @@ function playRun(s, forced, tally) {
       if (o.kind === 'loss') assert(o.buildings.every(id => G.DEF[id].rarity === 'Bronze') && !o.upgrades.length, 'loss offer is Bronze only');
       if (o.kind === 'elite') { rarity.elite.push(...o.buildings.map(id => G.DEF[id].rarity)); } else if (o.kind === 'win') rarity.win.push(...o.buildings.map(id => G.DEF[id].rarity));
       assert(o.buildings.every(id => !run.pool.some(e => e.id === id)), 'offers skip owned buildings');
-      if (r() < 0.25 && run.crowns >= Math.min(o.rerollCost.buildings, o.rerollCost.upgrades)) {
+      if (o.kind === 'start' && o.rerollCost.buildings === 0 && r() < 0.5) { // one free reroll per run at the start
+        const before = run.crowns, old = o.buildings.join();
+        if (Run.reroll(run, 'buildings')) { counts.startRerolls++; assert(run.crowns === before && run.offer.rerollCost.buildings === null && !Run.reroll(run, 'buildings'), 'start reroll is free and once'); continue; }
+      }
+      if (o.kind !== 'start' && r() < 0.25 && run.crowns >= Math.min(o.rerollCost.buildings, o.rerollCost.upgrades)) {
         const before = run.crowns, which = o.upgrades.length && r() < 0.5 ? 'upgrades' : 'buildings', cost = o.rerollCost[which];
         if (Run.reroll(run, which)) { counts.rerolls++; assert(run.crowns === before - cost && run.offer.rerollCost[which] > cost, 'reroll cost rises'); continue; }
       }
@@ -164,7 +168,7 @@ console.log(`crowns earned per run min/avg/max ${Math.min(...crowns)} / ${avg(cr
 const share = (a, k) => (100 * a.filter(x => x === k).length / Math.max(1, a.length)).toFixed(0) + '%';
 console.log(`offer rarity Bronze/Silver/Gold: normal win ${share(rarity.win, 'Bronze')}/${share(rarity.win, 'Silver')}/${share(rarity.win, 'Gold')}, elite ${share(rarity.elite, 'Bronze')}/${share(rarity.elite, 'Silver')}/${share(rarity.elite, 'Gold')}`);
 console.log('exercised:', Object.entries(counts).map(e => e.join(' ')).join(', '));
-for (const k of ['picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
+for (const k of ['startRerolls', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
 assert(ends['lost (out of lives)'] || ends['lost to the boss'], 'no lost run');
 // forced-outcome runs: same driver and checks, battle set up but not fought, so every ending is reached
 const fEnds = {}, fT = { ends: fEnds, bossDone: [] }, t1 = Date.now();

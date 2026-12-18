@@ -9,7 +9,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 - Before each battle: choose up to 6 buildings from your pool to bring. Base resets every battle; only the pool carries over.
 - Normal battle win: ONE pick, from either a 1 of 3 building offer or a 1 of 3 upgrade offer for buildings you own. No relics.
 - Elite win: a relic, a 1 of 3 building offer with rarer buildings, extra run currency.
-- Any 1 of 3 reward can be skipped for run currency; any offer can be rerolled for run currency, each reroll of the same offer costing more than the last.
+- Any 1 of 3 reward can be skipped for run currency; any offer can be rerolled for run currency, each reroll of the same offer costing more than the last. The starting draft has one free reroll per run.
 - Lives: 3, never regained. Losing a normal or elite battle costs a life and gives a 1 of 3 pick limited to Bronze buildings. Losing the boss ends the run whatever the lives.
 - Boss win ends the run (account experience; no in-run reward).
 - Shops: run currency. Sell buildings, relics and tower upgrades (permanent tower starting stats), not building upgrades. Buy buildings from your pool for run currency (shops are the only removal).
@@ -83,7 +83,7 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - Extra run fields: `nextKey` (key counter), `stats.crownsEarned`.
 - `node.enemy` also holds `ai` (`{ delay, mistake }`) and `adv` (`{ gold, income, towerHp, towerDmg }`). Scouting shows only `name`, `tier`, `factions`, `elements` and `modifier`; `pool` and `opening` are for the battle, not the screen.
 - `offer.upgrades` is always present (`[]` unless `kind` is `win`). `offer.rerolls = { buildings, upgrades }` counts rerolls. Win, elite and loss offers carry `gained: { crowns, relic }` (what the battle just gave).
-- `Run.reroll` also works on start picks (start crowns are 0, so not in practice) and returns `false` when no different choice exists. `Run.skip` works only in phase `reward`.
+- `Run.reroll` works on the start draft once per run for free (owner's decision: "Free reroll"); the start offer's `rerollCost.buildings` is 0, then `null` once used. It returns `false` when no different choice exists. `Run.skip` works only in phase `reward`.
 - `Run.eventChoose` and `Run.upgradeNode` finish the node and go straight back to `map`. `Run.leave` is for leaving them without choosing, and for leaving a shop.
 - Event fields: `keys` (pool keys that may be chosen) and, for `retag`, `tags` (the 12 tags). A retag tag must differ from the building's current one.
 - Shop tower items: `{ kind: 'tower', id: 'hp'|'dmg', amount, price, sold }`; buying one raises the price of the other.

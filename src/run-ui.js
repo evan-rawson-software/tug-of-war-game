@@ -275,8 +275,8 @@
     const rc = o.rerollCost || {};
     const sec = (title, kind) => {
       const h = el('div', 'secH', `<span>${title}</span>`);
-      if (rc[kind] != null && o.kind !== 'start') { // the start draft has no reroll: a run starts with 0 crowns
-        const b = btn(`Reroll: ${rc[kind]} crowns`, '', () => act(Run.reroll(run, kind)), 'btnReroll' + (kind === 'buildings' ? 'B' : 'U'));
+      if (rc[kind] != null) { // the start draft has one free reroll per run (owner's decision after the eighth playtest)
+        const b = btn(o.kind === 'start' ? 'Free reroll (once)' : `Reroll: ${rc[kind]} crowns`, '', () => act(Run.reroll(run, kind)), 'btnReroll' + (kind === 'buildings' ? 'B' : 'U'));
         b.disabled = run.crowns < rc[kind]; h.appendChild(b);
       }
       body.appendChild(h);

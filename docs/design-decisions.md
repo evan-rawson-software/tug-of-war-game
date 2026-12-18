@@ -238,6 +238,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Boss win: account experience, and it unlocks the next difficulty tier when beaten on your current highest tier. No in-run reward, since the run ends there. Longer runs with multiple bosses may come later but are not needed now.
 - A 1 of 3 reward can be skipped for run currency.
 - A 1 of 3 offer can be rerolled for run currency; each reroll of the same offer costs more than the last.
+- The starting draft has one free reroll per run: it redraws the buildings still on offer (Evan, 2026-12-18, after the eighth playtest: "Free reroll").
 - Tag relics: twelve relics, one per faction and element, each counting as +1 building of its fixed tag.
 - Tag-change events: some events let you pick one building and change either its faction or its element to a tag you choose.
 - Shops use a separate run currency; battle gold stays inside each battle.
