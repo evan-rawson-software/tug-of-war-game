@@ -295,7 +295,7 @@
       const needSp = def.adj && def.adj.to === 'neighbor', kin = side.rules && side.rules.kinship;
       h += `<div class="pt">${Cards.partnerHtml(def, ps.length ? 'Active' : 'Inactive')}${ps.length ? ' <span class="goldt">(' + ps.map(n => esc(n.def.name)).join(', ') + ')</span>' : ''}</div>`
         + (ps.length ? '' : `<div class="mute">Needs a touching ${needSp ? 'spawner' : 'building'} of the ${esc(def.element)} element from another faction${kin ? `, or another ${needSp ? 'spawner' : 'building'} of the ${esc(def.faction)} (Kinship Rune)` : ''}.</div>`);
-      if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${nx.n > spec0n ? ', <span class="goldt">' + nx.n + ' units per spawn (milestone)</span>' : ''}. Every ${ord(CFG.milestoneEvery)} level adds a unit.</div>`; }
+      if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1); h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}.</div>`; }
       else if (def.kind === 'economy') h += `<div class="stat">Earned ${coin(b.gold)}. Next, Lv ${b.level + 1}: pays ${50 * b.level + 100}% of base gold.</div>`;
       else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP.</div>`;
     } else h += `<div class="pt">${Cards.partnerHtml(def)}</div>`;

@@ -9,6 +9,9 @@
 
   const CFG = {
     laneLen: 100, laneHalf: 7, roundTime: 20, dt: 0.05, milestoneEvery: 3,
+    // Evan's decision (2026-12-18): upgrades no longer add units; each level adds levelUnitWorth of one unit's worth of stats on top of
+    // upgradeStat, spread over the levels (1/3 = the old extra unit every third level). Placeholder (demo only).
+    levelUnitWorth: 1 / 3,
     startGold: 150, baseIncome: 40, incomeGrowth: 5, copyStep: 0.25,
     mineIncome: 15, mineBaseCost: 60, mineStepCost: 30, mineMax: 8,
     towerHp: 4000, towerDmg: 30, towerIvl: 0.7, towerRng: 28,

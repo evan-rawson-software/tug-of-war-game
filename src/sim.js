@@ -227,10 +227,13 @@
   const incomePreview = (side, round) => baseIncome(round || 1) + CFG.mineIncome * side.mine + (side.bonusIncome || 0);
 
   // ---------- spawning ----------
+  // Evan's decision (2026-12-18): upgrading adds no units, only stats. Health and damage grow by upgradeStat a level, times the
+  // worth of the old extra units spread over the levels, so a spawner of 1 unit gains as much as one of 2 did with its extra units.
+  function levelMult(u, L) { return (1 + CFG.upgradeStat * (L - 1)) * (1 + CFG.levelUnitWorth * (L - 1) / u.n); }
   function effectiveSpec(side, b, levelOverride) {
     const u = b.def.unit; if (!u) return null;
-    const L = levelOverride || b.level, lvl = 1 + CFG.upgradeStat * (L - 1);
-    const s = { name: u.name, n: u.n + Math.floor(L / CFG.milestoneEvery), hp: u.hp * lvl, dmg: u.dmg * lvl, ivl: u.ivl, rng: u.rng, spd: u.spd, kind: u.kind, dt: u.dt, at: u.at, traits: Object.assign({}, u.traits), feed: null, sup: [] };
+    const L = levelOverride || b.level, lvl = levelMult(u, L);
+    const s = { name: u.name, n: u.n, hp: u.hp * lvl, dmg: u.dmg * lvl, ivl: u.ivl, rng: u.rng, spd: u.spd, kind: u.kind, dt: u.dt, at: u.at, traits: Object.assign({}, u.traits), feed: null, sup: [] };
     const apply = (m, scale) => {
       if (!m) return;
       if (m.traits) Object.assign(s.traits, m.traits);
@@ -684,7 +687,7 @@
     // owner's decision after the fifth playtest: the enemy upgrades smartly. Each step it takes an affordable
     // milestone level first; otherwise it compares a new building with a spawner upgrade by value per gold.
     // A spawner's strength is units per spawn times the level's stat multiplier; a new copy counts as one level-1 copy.
-    const strength = (b, L) => (b.def.unit.n + Math.floor(L / CFG.milestoneEvery)) * (1 + CFG.upgradeStat * (L - 1));
+    const strength = (b, L) => b.def.unit.n * levelMult(b.def.unit, L);
     const upGain = b => (strength(b, b.level + 1) - strength(b, b.level)) / strength(b, 1);
     for (let guard = 0; guard < 18; guard++) {
       const ups = side.placed.filter(b => b.def.kind === 'spawner').map(b => [upgradeCost(side, b), aiScore(st, b.def, info, ei), b])
@@ -717,6 +720,6 @@
   }
 
   const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
-    incomePreview, pennantKinds, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
+    incomePreview, pennantKinds, towerGain, startRound, tick, effectiveSpec, levelMult, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

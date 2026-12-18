@@ -9,7 +9,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
 - Grid: 7 by 7. The centre 3 by 3 is open at the start; 3 more tiles open each round in a fixed order.
-- Building levels: no cap. Each level adds 40% of base unit health and damage; every 3rd level of a spawner adds one unit per spawn. Level cost is 60% of base price, rising by 40% per level. Economy buildings gain 50% gold per level; auras give affected units +10% health and damage per level.
+- Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 40% per level. Economy buildings gain 50% gold per level; auras give affected units +10% health and damage per level.
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
 - Loadout: 6 buildings. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.
 

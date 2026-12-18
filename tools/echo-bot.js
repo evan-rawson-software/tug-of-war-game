@@ -3,7 +3,7 @@
 const D = require('../src/data.js'); const G = require('../src/sim.js'); const Run = require('../src/run.js'); const Echo = require('../src/echo.js');
 
 function spot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
-const power = (def, L) => { const u = def.unit; return (u.n + Math.floor(L / D.CFG.milestoneEvery)) * (1 + D.CFG.upgradeStat * (L - 1)) * Math.sqrt(u.hp * u.dmg / u.ivl); };
+const power = (def, L) => { const u = def.unit; return u.n * G.levelMult(u, L) * Math.sqrt(u.hp * u.dmg / u.ivl); };
 // a simple value bot: mine early, then buy whatever spawner copy or level adds the most strength per gold
 function battleBot(st, r, ids) {
   const side = st.sides[0];
