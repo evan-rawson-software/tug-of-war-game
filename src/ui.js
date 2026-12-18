@@ -419,7 +419,7 @@
     if (st.phase === 'build') renderBuild();
   }
   function checkReady() {
-    if (!co || !co.host || st.phase !== 'build' || readyCount() < co.names.length) return;
+    if (!co || !co.host || !st || st.phase !== 'build' || readyCount() < co.names.length) return;
     co.ready = co.ready.map(() => false);
     Game.startRound(st); acc = 0; hostSend(true);
   }
@@ -626,7 +626,7 @@
       if (co.host) hostSend(true); else st.units = [];
     },
     coopMsg(p, m) { if (co && co.host) hostMsg(p, m); else clientMsg(m); },
-    coopAway(p) { if (!co) return; co.away[p] = true; if (co.host) { checkReady(); hostSend(false); } if (st && st.phase === 'build' && !$('screenBattle').hidden) renderBuild(); },
+    coopAway(p) { if (!co || !st) return; co.away[p] = true; if (co.host) { checkReady(); hostSend(false); } if (st && st.phase === 'build' && !$('screenBattle').hidden) renderBuild(); },
     busy() { return !!st && (!$('screenBattle').hidden || !$('screenReport').hidden); },
     card(b, extra) { return cardBody(el('div', 'card'), b, extra); },
     FCOL, ECOL, esc,
