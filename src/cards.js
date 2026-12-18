@@ -230,7 +230,7 @@
       if (it.quick) foot.appendChild(it.quick);
       if (foot.childNodes.length) t.appendChild(foot);
       // hover (mouse) shows the stat sheet beside the tile; leaving hides it
-      t.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && wide()) hover(t, it); });
+      t.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && wide() && i !== sel) hover(t, it); });
       t.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') unhover(); });
       grid.appendChild(t); return t;
     });
@@ -251,7 +251,7 @@
       place();
     }
     function select(i, user) {
-      sel = i; draw();
+      sel = i; unhover(); draw();
       if (o.onSel) o.onSel(i);
       if (user && insp.isConnected && insp.scrollIntoView) { const r = insp.getBoundingClientRect(); if (r.bottom > (root.innerHeight || 800) - 80 || r.top < 60) insp.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
     }

@@ -377,7 +377,7 @@
         actions: () => [buy(it, i)] };
       const dealHtml = deal ? `<div class="stat goldt">${dealLine(it, full(it))}</div>` : '';
       if (it.kind === 'building') return Object.assign(base, { def: Game.DEF[it.id], detail: () => Cards.sheet(Game.DEF[it.id], { extra: dealHtml }) });
-      if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: ICON.relic, detail: () => `<div class="ih"><span class="pv big">${ICON.relic}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b><span class="chip">Relic</span></div></div><div class="ab">${esc(Run.describeRelic(it.id))}</div>` + dealHtml });
+      if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: ICON.relic, detail: () => `<div class="ih"><span class="pv big">${ICON.relic}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b><span class="chip">Relic</span></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
       const nm = 'Tower ' + (it.id === 'hp' ? 'walls' : 'arrows'), ic = Cards.icon.stat(it.id === 'hp' ? 'walls' : 'arrows', '+' + it.amount, nm);
       return Object.assign(base, { name: nm, icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">${nm}</b><span class="chip">Tower upgrade</span></div></div><div class="ab">${towerItemText(it)}</div><div class="stat">${towerLine()}</div>` });
     });
