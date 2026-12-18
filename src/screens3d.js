@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { buildingModel, teamColors } from './buildings3d.js';
 
 const DATA = window.DATA, CFG = DATA.CFG, FACTIONS = DATA.FACTIONS, ELEMENTS = DATA.ELEMENTS;
 const DEF = Object.fromEntries(DATA.BUILDINGS.map(b => [b.id, b]));
@@ -13,6 +14,11 @@ const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#
 const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
 const RCOL = { Bronze: '#c0804a', Silver: '#c9cdd6', Gold: '#e8b84f' };
 const TEAM = [{ main: '#3d6fd6', trim: '#263f7d', glow: '#8fd0ff' }, { main: '#cc4538', trim: '#7c2a22', glow: '#ffb27a' }];
+// team colours follow Settings > Accessibility (colourblind-safe: blue against orange); scenes drawn after a change use the new ones
+const syncTeam = () => { teamColors().forEach((c, i) => { TEAM[i].main = c.main; TEAM[i].trim = c.trim; }); };
+syncTeam(); addEventListener('access-change', syncTeam);
+// Calm effects (Settings) stills moving parts the same way the system's reduced-motion setting does
+const calm = () => still.matches || !!(window.GameAccess && window.GameAccess.calm);
 const P = { steel: '#b9c1c9', gold: '#e3b24f', wood: '#a5713f', woodD: '#6a4428', stone: '#bdb09a', stoneD: '#8f8372', dark: '#4a4350', ink: '#231c26', grass: '#7db24b', dirt: '#c99a63', dirtD: '#a57b4c',
   leaf: '#4f9a45', leaf2: '#72b14c', bark: '#6e4a2e', rock: '#9b968d', cream: '#f1e6cf', hay: '#d8b85a', smoke: '#e2ddd3', bone: '#e6dcc4', red: '#b23a2e', cloth: '#7a2f3a', moss: '#5f8a3c' };
 const WALL = { Humans: ['#ece0c4', 'cloth'], Dwarves: ['#a79c8c', 'stone'], Elves: ['#d6c497', 'wood'], Orcs: ['#9a6b45', 'wood'], Undead: ['#77727e', 'stone'], Demons: ['#4a2a30', 'stone'] };
@@ -150,148 +156,9 @@ function lantern() { const g = grp(); g.add(K.box(.16, .04, .16, P.ink, 'metal',
 const seeded = seed => { let a = seed >>> 0 || 1; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; };
 
 // ---------- buildings as miniatures ----------
-// A building on a footprint of w×h tiles. Walls, roof and shape by faction; trim, crystal and one small effect by element;
-// spawners are halls, economy buildings are market stalls, auras are shrines. Gold studs on the front edge show the level.
-const miniCache = new Map();
-function mini(def, o = {}) {
-  const f = o.f || def.faction, e = o.e || def.element, fw = o.w || def.w, fh = o.h || def.h, lv = Math.min(o.lv || 0, 5);
-  const key = [def.kind, f, e, fw, fh, o.team, lv].join('|');
-  let src = miniCache.get(key);
-  if (!src) { src = buildMini(def.kind, f, e, fw, fh, o.team, lv); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); miniCache.set(key, src); }
-  const g = src.clone(); g.userData.id = def.id; return g;
-}
-function buildMini(kind, f, e, fw, fh, team, lv) {
-  const W = fw * .9, D = fh * .9, g = grp(), ec = ECOL[e] || '#fff', roof = FCOL[f] || '#888', [wall, wk] = WALL[f] || ['#ccc', 'stone'];
-  // plinth: bevelled stone with paving on top, edged in the team colour
-  g.add(K.rbox(W, .14, D, P.stoneD, 'stone', 0, .07, 0, .04), K.rbox(W - .1, .03, D - .1, '#b3a48c', 'stone', 0, .15, 0, .012));
-  if (team != null) g.add(K.box(W + .05, .05, D + .05, TEAM[team].main, 'cloth', 0, .025, 0));
-  const y0 = .165, big = fw * fh >= 4;
-  const s = kind === 'spawner' ? hall(g, f, W, D, y0, big, wall, wk, roof, ec) : kind === 'economy' ? market(g, f, W, D, y0, roof, ec) : shrine(g, f, W, D, y0, wall, wk, roof, ec);
-  touch(g, e, kind, W, D, y0, s, ec);
-  for (let i = 0; i < lv; i++) g.add(K.ball(.05, P.gold, 'metal', -W / 2 + .13 + i * .13, .15, D / 2 - .02, 8, 6));
-  return bake(g);
-}
-// a gable roof whose ridge runs along the longer side
-function gableRoof(bw, bd, rh, hex, y) { const along = bw >= bd, r = K.gable((along ? bd : bw) + .16, rh, (along ? bw : bd) + .14, hex, 'roof', 0, y, 0); if (along) r.rotation.y = Math.PI / 2; return r; }
-function arch(g, w, h, hex, k, y, z) { g.add(K.box(w, h - w / 2, .04, hex, k, 0, y + (h - w / 2) / 2, z)); const c = K.cyl(w / 2, w / 2, .04, hex, k, 0, y + h - w / 2, z, 10); c.rotation.x = Math.PI / 2; g.add(c); }
-function hall(g, f, W, D, y0, big, wall, wk, roof, ec) {
-  const bw = W * .78, bd = D * .72, fz = bd / 2;
-  if (f === 'Humans') { // whitewashed timber frame, blue gable roof, chimney, lit windows
-    const bh = .5 + (big ? .14 : 0), rh = .32 + .07 * Math.max(bw, bd);
-    g.add(K.box(bw + .04, .08, bd + .04, P.stone, 'stone', 0, y0 + .04, 0), K.rbox(bw, bh, bd, wall, 'cloth', 0, y0 + bh / 2, 0, .02));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(K.box(.05, bh, .05, P.woodD, 'wood', sx * bw / 2, y0 + bh / 2, sz * bd / 2));
-    g.add(K.box(bw + .02, .045, bd + .02, P.woodD, 'wood', 0, y0 + bh * .55, 0), gableRoof(bw, bd, rh, roof, y0 + bh));
-    g.add(K.rbox(.2, .3, .04, P.woodD, 'wood', 0, y0 + .19, fz + .01, .02));
-    if (bw > .5) for (const sx of [-1, 1]) g.add(M(new THREE.BoxGeometry(.1, .11, .02), glow('#ffd27a'), sx * bw * .3, y0 + bh * .76, fz + .012));
-    g.add(K.box(.12, .34, .12, P.stone, 'stone', bw * .26, y0 + bh + rh * .5, -bd * .12));
-    if (big) { g.add(K.cyl(.17, .2, bh + .5, wall, 'cloth', bw / 2 - .02, y0 + (bh + .5) / 2, -bd / 2 + .06, 8), K.cone(.26, .42, roof, 'roof', bw / 2 - .02, y0 + bh + .7, -bd / 2 + .06, 8)); }
-    return { top: y0 + bh + rh, eave: y0 + bh, front: fz };
-  }
-  if (f === 'Dwarves') { // squat stone hall, crenellated roof, rune band, forge chimney
-    const bh = .42 + (big ? .12 : 0);
-    g.add(K.rbox(bw, bh, bd, wall, 'stone', 0, y0 + bh / 2, 0, .03), K.box(bw + .06, .07, bd + .06, P.stoneD, 'stone', 0, y0 + bh + .035, 0));
-    const n = Math.max(2, Math.round(bw / .2)), m = Math.max(2, Math.round(bd / .2));
-    for (let i = 0; i < n; i++) for (const sz of [-1, 1]) g.add(K.box(.1, .1, .1, wall, 'stone', -bw / 2 + .05 + i * (bw - .1) / (n - 1), y0 + bh + .12, sz * (bd / 2 + .01)));
-    for (let i = 1; i < m - 1; i++) for (const sx of [-1, 1]) g.add(K.box(.1, .1, .1, wall, 'stone', sx * (bw / 2 + .01), y0 + bh + .12, -bd / 2 + .05 + i * (bd - .1) / (m - 1)));
-    g.add(K.box(bw + .02, .05, bd + .02, P.gold, 'metal', 0, y0 + bh * .68, 0)); arch(g, .24, .3, '#2a2024', 'stone', y0, fz + .01);
-    g.add(K.box(.18, .12, .02, roof, 'cloth', 0, y0 + bh * .86, fz + .012));
-    g.add(K.cyl(.08, .1, .36, P.stoneD, 'stone', -bw * .28, y0 + bh + .2, -bd * .18, 8), M(new THREE.CylinderGeometry(.065, .065, .03, 8), glow('#ff7a2a'), -bw * .28, y0 + bh + .39, -bd * .18));
-    return { top: y0 + bh + .17, eave: y0 + bh, front: fz };
-  }
-  if (f === 'Elves') { // a low wooden hall with a slender tower and a leaf-shaped dome
-    const bh = .34, r = Math.min(bw, bd) * .27, th = .78 + (big ? .25 : 0), tx = bw * .22, tz = -bd * .08;
-    g.add(K.rbox(bw, bh, bd * .82, wall, 'wood', 0, y0 + bh / 2, .03, .05), gableRoof(bw, bd * .82, .22, roof, y0 + bh));
-    arch(g, .18, .26, P.woodD, 'wood', y0, bd * .41 + .04);
-    g.add(K.cyl(r * .88, r, th, wall, 'wood', tx, y0 + th / 2, tz, 10), K.lathe([[r * 1.25, 0], [r * 1.35, .08], [r * 1.05, .22], [r * .5, .42], [.02, .62]], roof, 'roof', tx, y0 + th, tz, 10));
-    g.add(M(new THREE.BoxGeometry(.06, .12, .02), glow('#e9ffd8'), tx, y0 + th * .7, tz + r * .92));
-    [[-bw * .38, .18, bd * .36], [-bw * .1, .3, bd * .44], [bw * .45, .22, -bd * .3]].forEach(([x, y, z]) => g.add(K.ball(.08, P.leaf, 'leaf', x, y0 + y, z, 7, 5)));
-    return { top: y0 + th + .62, eave: y0 + bh, front: bd * .41 + .03 };
-  }
-  if (f === 'Orcs') { // a round hide hut with a spiked rim and a skull totem
-    const hh = .42, h = grp(0, y0, 0);
-    h.add(K.cyl(.47, .5, hh, wall, 'wood', 0, hh / 2, 0, 9), K.cone(.6, .5, roof, 'roof', 0, hh + .24, 0, 9), K.box(.2 / bw, .26, .04, P.ink, 'wood', 0, .13, .5));
-    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + .3, sp = K.cone(.035, .2, P.bone, 'wood', Math.sin(a) * .55, hh + .02, Math.cos(a) * .55, 5); sp.rotation.set(Math.cos(a) * .9, 0, -Math.sin(a) * .9); h.add(sp); }
-    h.scale.set(bw, 1, bd); g.add(h);
-    const tx = -W / 2 + .14, tz = D / 2 - .14;
-    g.add(K.cyl(.025, .03, .62, P.woodD, 'wood', tx, y0 + .31, tz, 5), K.ball(.08, P.bone, 'wood', tx, y0 + .66, tz, 8, 6));
-    for (const sx of [-1, 1]) { const hn = K.cone(.025, .14, P.bone, 'wood', tx + sx * .08, y0 + .72, tz, 5); hn.rotation.z = -sx * .9; g.add(hn); }
-    return { top: y0 + hh + .5, eave: y0 + hh, front: bd / 2 };
-  }
-  if (f === 'Undead') { // a dark crypt with a steep roof, a spire, lit slits and gravestones
-    const bh = .46, rh = .6 + .1 * Math.max(bw, bd);
-    g.add(K.rbox(bw, bh, bd, wall, 'stone', 0, y0 + bh / 2, 0, .03));
-    const rg = grp(0, y0 + bh + rh / 2, 0), r = K.cone(.72, rh, roof, 'roof', 0, 0, 0, 4); r.rotation.y = Math.PI / 4; rg.add(r); rg.scale.set(bw * 1.06, 1, bd * 1.06); g.add(rg);
-    g.add(K.cone(.035, .32, P.dark, 'metal', 0, y0 + bh + rh + .12, 0, 5));
-    g.add(K.box(.18, .22, .04, '#1c1820', 'stone', 0, y0 + .11, fz + .01)); const pt = K.cone(.13, .13, '#1c1820', 'stone', 0, y0 + .28, fz + .01, 4); pt.rotation.y = Math.PI / 4; pt.scale.z = .3; g.add(pt);
-    if (bw > .5) for (const sx of [-1, 1]) g.add(M(new THREE.BoxGeometry(.045, .14, .02), glow(ec), sx * bw * .3, y0 + bh * .6, fz + .012));
-    for (const sx of [-1, 1]) g.add(K.rbox(.1, .16, .045, '#8a8590', 'stone', sx * (W / 2 - .1), y0 + .08, D / 2 - .08, .02));
-    return { top: y0 + bh + rh + .28, eave: y0 + bh, front: fz };
-  }
-  // Demons: a stepped obsidian shrine with horned spires and lava cracks
-  const h1 = .26, h2 = .3;
-  g.add(K.rbox(bw, h1, bd, wall, 'stone', 0, y0 + h1 / 2, 0, .03), K.rbox(bw * .7, h2, bd * .7, '#2e161b', 'stone', 0, y0 + h1 + h2 / 2, 0, .03));
-  for (const sx of [-1, 1]) g.add(M(new THREE.BoxGeometry(.03, .16, .01), glow('#ff5a2a'), sx * bw * .28, y0 + h1 * .5, fz + .006));
-  arch(g, .18, .22, '#ff7a3a', 'cloth', y0, fz + .01);
-  g.children[g.children.length - 1].material = glow('#ff7a3a'); g.children[g.children.length - 2].material = glow('#ff7a3a');
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const c = K.cone(.06, .4, '#2a1418', 'stone', sx * bw * .4, y0 + h1 + .18, sz * bd * .4, 5); c.rotation.set(sz * .35, 0, -sx * .35); g.add(c); }
-  g.add(K.cone(.2, .36, roof, 'roof', 0, y0 + h1 + h2 + .18, 0, 6));
-  return { top: y0 + h1 + h2 + .36, eave: y0 + h1, front: fz };
-}
-function market(g, f, W, D, y0, roof, ec) {
-  const cw = W * .85, cd = D * .55;
-  g.add(K.rbox(cw, .3, cd, P.wood, 'wood', 0, y0 + .15, D * .08, .04), K.box(cw + .04, .04, cd + .04, P.woodD, 'wood', 0, y0 + .31, D * .08));
-  for (const x of [-cw / 2 + .05, cw / 2 - .05]) for (const z of [-D * .35, D * .35]) g.add(K.cyl(.035, .04, .75, P.woodD, 'wood', x, y0 + .37, z, 5));
-  const aw = grp(0, y0 + .78, 0); aw.rotation.x = .25; const n = Math.max(4, Math.round(cw * 5));
-  for (let i = 0; i < n; i++) aw.add(K.box(cw / n + .005, .05, D * .85, i % 2 ? P.cream : roof, 'cloth', -cw / 2 + cw / n * (i + .5), 0, 0));
-  for (let i = 0; i < n; i++) { const t = K.cone(cw / n / 2, .12, i % 2 ? P.cream : roof, 'cloth', -cw / 2 + cw / n * (i + .5), -.07, D * .425 + .03, 3); t.rotation.x = Math.PI; aw.add(t); }
-  g.add(aw);
-  for (let i = 0; i < 4; i++) g.add(K.cyl(.08, .08, .035, P.gold, 'metal', -cw / 4 + (i % 2) * .05, y0 + .34 + i * .035, D * .08, 10));
-  g.add(K.ball(.12, P.hay, 'cloth', cw / 4, y0 + .4, D * .08, 8, 6), K.box(.16, .1, .16, ec, 'cloth', cw / 4 + .02, y0 + .56, D * .08));
-  g.add(K.rbox(.2, .18, .18, P.wood, 'wood', -W / 2 + .14, y0 + .09, -D / 2 + .14, .02), K.rbox(.16, .14, .14, P.woodD, 'wood', -W / 2 + .14, y0 + .25, -D / 2 + .14, .02));
-  // faction touch on the back corner
-  const ox = W / 2 - .14, oz = -D / 2 + .14;
-  if (f === 'Humans') g.add(K.cyl(.02, .02, .7, P.woodD, 'wood', ox, y0 + .35, oz, 5), K.box(.22, .14, .02, roof, 'cloth', ox - .12, y0 + .6, oz));
-  if (f === 'Dwarves') g.add(K.rbox(.14, .5, .14, P.stoneD, 'stone', ox, y0 + .25, oz, .02), K.box(.15, .04, .15, P.gold, 'metal', ox, y0 + .4, oz));
-  if (f === 'Elves') g.add(K.cyl(.03, .04, .4, P.bark, 'wood', ox, y0 + .2, oz, 5), K.cone(.17, .4, P.leaf, 'leaf', ox, y0 + .52, oz, 7));
-  if (f === 'Orcs') for (let i = 0; i < 3; i++) { const sp = K.cone(.04, .22, P.bone, 'wood', -W / 2 + .15 + i * .13, y0 + .1, D / 2 - .04, 5); sp.rotation.x = .5; g.add(sp); }
-  if (f === 'Undead') g.add(K.rbox(.14, .24, .06, '#6e6a74', 'stone', ox, y0 + .12, oz, .03));
-  if (f === 'Demons') for (const sx of [-1, 1]) { const h = K.cone(.05, .25, '#3a1a20', 'stone', sx * cw * .42, y0 + .95, 0, 5); h.rotation.z = -sx * .5; g.add(h); }
-  return { top: y0 + .95, eave: y0 + .78, front: D * .42, stall: true };
-}
-function shrine(g, f, W, D, y0, wall, wk, roof, ec) {
-  const r0 = Math.min(W, D);
-  g.add(K.cyl(r0 * .46, r0 * .5, .1, P.stone, 'stone', 0, y0 + .05, 0, 12), K.cyl(r0 * .34, r0 * .38, .1, P.stone, 'stone', 0, y0 + .15, 0, 12));
-  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4, x = Math.sin(a) * r0 * .36, z = Math.cos(a) * r0 * .36; g.add(K.cyl(.035, .04, .42, wall, wk, x, y0 + .21, z, 6), K.box(.09, .04, .09, roof, 'roof', x, y0 + .44, z)); }
-  g.add(K.cyl(.07, .1, .42, P.stone, 'stone', 0, y0 + .41, 0, 8), K.rbox(.22, .06, .22, P.stoneD, 'stone', 0, y0 + .65, 0, .02), K.torus(r0 * .42, .022, glow(ec), 0, y0 + .205, 0));
-  if (W !== D) { const ax = W > D ? 1 : 0, az = 1 - ax; g.add(K.cyl(.07, .09, .5, P.stone, 'stone', ax * W * .32, y0 + .25, az * D * .32, 7), dyn(K.gem(.08, glow(ec), ax * W * .32, y0 + .62, az * D * .32), 'bob')); }
-  const c = dyn(K.gem(.15, glow(ec), 0, y0 + .95, 0), 'bob'); c.scale.y = 1.4; g.add(c);
-  g.add(K.cyl(.015, .015, .4, P.woodD, 'wood', -W * .38, y0 + .2, D * .36, 4), K.box(.15, .11, .015, roof, 'cloth', -W * .38 + .08, y0 + .33, D * .36));
-  return { top: y0 + 1.1, eave: y0 + .44, front: r0 * .4, shrine: true };
-}
-// the element's own small effect: fire brazier, icicles, lightning rod, mossy rocks, a shadow orb, a halo
-function touch(g, e, kind, W, D, y0, s, ec) {
-  const cx = W / 2 - .13, cz = D / 2 - .13, onTop = kind === 'spawner';
-  if (onTop && (e === 'Fire' || e === 'Frost' || e === 'Earth')) g.add(K.gem(.07, glow(ec), 0, s.top + .06, 0));
-  if (e === 'Fire') { g.add(K.cyl(.075, .05, .12, '#55545c', 'metal', cx, y0 + .06, cz, 8)); const fl = flame(.4); fl.position.set(cx, y0 + .1, cz); g.add(fl); }
-  else if (e === 'Frost') {
-    if (!s.shrine) for (let i = 0; i < 4; i++) { const ic = K.cone(.025, .14 + (i % 2) * .06, '#dff4ff', 'metal', -.24 + i * .16, s.eave - .07, s.front + .03, 5); ic.rotation.x = Math.PI; g.add(ic); }
-    [[0, .16, .06], [.07, .1, .045], [-.06, .1, .04]].forEach(([dx, h, r]) => { const sh = K.cone(r, h, '#bfe8ff', 'metal', cx + dx, y0 + h / 2, cz - Math.abs(dx), 5); sh.rotation.z = dx * 3; g.add(sh); });
-  }
-  else if (e === 'Storm') {
-    const y = onTop ? s.top : y0; const x = onTop ? 0 : cx, z = onTop ? 0 : cz;
-    g.add(K.cyl(.012, .012, .34, P.steel, 'metal', x, y + .15, z, 4)); g.add(dyn(M(new THREE.OctahedronGeometry(.07), glow(ec)), 'pulse')); g.children[g.children.length - 1].position.set(x, y + .34, z);
-  }
-  else if (e === 'Earth') { const r = seeded(fw2(W, D)); for (const [dx, dz, sc] of [[0, 0, .32], [-.12, .06, .22]]) { const m = rock(sc, P.moss, r); m.position.set(-W / 2 + .14 + dx, y0 + .04, -D / 2 + .14 + dz); g.add(m); } g.add(K.gem(.06, glow(ec), cx, y0 + .07, cz)); }
-  else if (e === 'Shadow') {
-    const o = dyn(grp(onTop ? 0 : cx, (onTop ? s.top + .22 : y0 + .3), onTop ? 0 : cz), 'bob');
-    o.add(K.ball(.09, '#2b2033', 'metal', 0, 0, 0, 10, 8)); const ring = K.torus(.15, .012, glow(ec), 0, 0, 0); ring.rotation.set(1.2, .3, 0); o.add(ring); g.add(o);
-  }
-  else if (e === 'Light') {
-    const h = dyn(grp(onTop ? 0 : 0, onTop ? s.top + .16 : s.top + .1, 0), 'pulse');
-    h.add(K.torus(onTop ? .16 : .2, .02, glow(ec), 0, 0, 0)); g.add(h);
-  }
-}
-const fw2 = (W, D) => Math.round(W * 100 + D * 7);
+// Every building has its own model (buildings3d.js): its own shape, the faction's colours and materials, the element's
+// effect, level-ups on the model and gold studs on the front edge for the level. Footprint as placed (w×h tiles).
+function mini(def, o = {}) { return buildingModel(def, { team: o.team, lv: o.lv, w: o.w || def.w, h: o.h || def.h, f: o.f, e: o.e }); }
 
 // ---------- moving parts, scenes and camera ----------
 const ANIM = {
@@ -900,7 +767,7 @@ function loop() {
   const cur = S.cur, h = S.host; if (!cur || !h || !h.classList.contains('on')) return;
   const w = h.clientWidth, hh = h.clientHeight; if (!w || !hh) return;
   if (w !== W || hh !== H) { W = w; H = hh; S.r.setSize(w, hh, false); cam.aspect = w / hh; cam.updateProjectionMatrix(); }
-  const t = still.matches ? 0 : (performance.now() - S.t0) / 1000;
+  const t = calm() ? 0 : (performance.now() - S.t0) / 1000;
   try {
     const k = cur.place ? cur.place(t) : placeCam(cur.v, t);
     if (cur.fog0) { cur.sc.fog.near = cur.fog0[0] * k; cur.sc.fog.far = cur.fog0[1] * k; }
