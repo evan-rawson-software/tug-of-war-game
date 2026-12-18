@@ -58,6 +58,7 @@ Placeholder retune that follows from spacing: splash radii cut to about 3, Wildf
 - Verdict: "Would try a few runs". No score moved. The 6-card draft is a real opening choice, but the difficulty curve runs backwards: early battles 78%, late 93%, boss 96%.
 - Top problems: the curve is inverted; battles snowball and overtime finishes them (93% of losses end in overtime, 49% are shutouts); numbers that decide fights are hidden or wrong (no enemy tower life on the scout, "brings 4" means 4 kinds).
 - New section: ways to raise each score, 2 or 3 per score with build costs (suggestions only, nothing decided).
+- Bugs fixed (2026-12-18): tower hits now count in "Damage taken by type"; the start draft has no Reroll (a run starts with 0 crowns); the details card shows the turned size; a Quit that lapses in combat says "Quit cancelled"; every two-tap confirm waits 6 seconds; the run screens' bottom bar is solid, so cards no longer show through under Skip.
 
 ## Seventh playtest: first full runs (browser at phone and wide size, plus 100 to 400 simulated runs per setting) (2026-12-17)
 First playtest of the whole run (draft, map, elites, shops, events, boss). Full report: `docs/playtest-7-critic-report.md`.
