@@ -854,7 +854,7 @@ export const LOOKS = {
   'Wraith': { arch: 'flyer', die: 'fade', L: { kind: 'wraith' } },
   'Gargoyle': { arch: 'flyer', L: { kind: 'gargoyle' } },
   // siege
-  'Dawn Cannon': { arch: 'siege', L: { kind: 'cannon' }, cannon: true, launch: [0, 0.3, 1.42] },
+  'Dawn Cannon': { arch: 'siege', die: 'cannon', L: { kind: 'cannon' }, cannon: true, launch: [0, 0.3, 1.42] },
   'Doomflinger': { arch: 'siege', L: { kind: 'orc' } },
   'Bonehurler': { arch: 'siege', L: { kind: 'bone' } },
 };
@@ -1394,6 +1394,12 @@ const DIE = {
     R(A, I.tipL, 0, 0, -0.6 * fold * (1 - splay) + 0.25 * impact); R(A, I.tipR, 0, 0, 0.6 * fold * (1 - splay) - 0.25 * impact);
     R(A, I.head, 0.6 * drop - 0.3 * impact + 0.3 * splay, 0.4 * splay); R(A, I.tail, -0.4 * drop + 0.4 * impact, 0.5 * splay);
     o.drop = 2.25 * drop; o.spin = 4.5 * easeOut(kf(D, 0, 0.7)); o.tip = -0.35 * drop * (1 - splay) - 0.15 * splay; o.roll = 0.35 * splay;
+  },
+  // a cannon: a wheel gives way and the barrel sags nose-down
+  cannon(A, I, D, o) {
+    const crack = ease(D / 0.2), lurch = easeIn(kf(D, 0.15, 0.6)), settle = wob(D - 0.6, 12, 7) * kf(D, 0.6, 0.65), sag = ease(kf(D, 0.2, 0.9));
+    R(A, I.arm, 0.3 * sag + 0.05 * settle, 0, 0.15 * sag); R(A, I.axleB, 0.2 * lurch, 0, 0);
+    o.tip = -0.32 * lurch - 0.04 * settle; o.roll = 0.28 * lurch + 0.05 * crack; o.back = 0.15 * crack;
   },
   // a skeleton: the bones give way where it stands, it folds into a heap; its skull rolls off
   crumble(A, I, D, o) {
