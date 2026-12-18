@@ -16,7 +16,6 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const r1 = x => Math.round(x * 10) / 10;
-  const plural = (name, n) => n === 1 ? name : (/man$/.test(name) ? name.replace(/man$/, 'men') : name + 's');
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
   // run mode (set by run-ui.js through window.__battle): null in the single-battle test mode
   let runCtx = null, runEnd = null;
@@ -26,10 +25,6 @@
   const coin = n => `<span class="coin" aria-hidden="true"></span>${n}`;
   const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   const lv = n => `<span class="lv">Lv ${n}</span>`;
-  const unitLine = (u, n) => `Spawns ${n} ${esc(plural(u.name, n))} · ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor`;
-  const statLine = u => `HP ${Math.round(u.hp)} · DMG ${r1(u.dmg)} every ${u.ivl}s · Range ${u.rng} · Speed ${r1(u.spd)}`;
-  const kindWord = b => b.kind === 'spawner' ? 'Spawner' : b.kind === 'economy' ? 'Economy' : 'Aura';
-  const meta = (b, f) => `<span class="dot" style="background:${FCOL[b.faction]}"></span>${b.faction} · ${b.element} · ${kindWord(b)} · <span class="rar rar-${b.rarity}">${b.rarity}</span> · ${(f || [b.w, b.h]).join('×')}`;
   const TT = DATA.TYPE_TABLE, ARM = ['Unarmored', 'Light', 'Medium', 'Heavy'], DMG = ['Slashing', 'Piercing', 'Magic', 'Siege'];
   const hintParts = (lead, a, b) => lead + ': ' + [a[1] && a[0] + ' ' + a[1], b[1] && b[0] + ' ' + b[1]].filter(Boolean).join(', ');
   const dmgHint = dt => hintParts(dt, ['strong vs', ARM.find(a => TT[dt][a] > 1)], ['weak vs', ARM.find(a => TT[dt][a] < 1)]) + (dt === 'Siege' ? ', +' + Math.round((CFG.structSiege - 1) * 100) + '% vs towers' : '');
@@ -47,35 +42,33 @@
     host.innerHTML = '';
     names.forEach(name => { const b = el('button', 'btn', name); b.setAttribute('aria-pressed', String(cur === name)); b.onclick = () => { set(name); renderLoadout(); }; host.appendChild(b); });
   }
+  // a building card: the compact layout from cards.js (picture, icons, short ability, partner)
   function cardBody(card, b, extra) {
-    card.appendChild(el('div', 'stat', meta(b) + (extra || '')));
-    if (b.unit) { card.appendChild(el('div', '', unitLine(b.unit, b.unit.n))); card.appendChild(el('div', 'stat', statLine(b.unit))); card.appendChild(el('div', 'stat', counterHint(b.unit))); }
-    card.appendChild(el('div', '', esc(b.text)));
-    if (b.kind === 'aura') card.appendChild(el('div', '', supportLine(1)));
-    card.appendChild(el('div', 'stat', 'Partner: ' + esc(b.adjText)));
+    card.insertAdjacentHTML('beforeend', Cards.compact(b, { title: extra || '' }));
     return card;
   }
+  let loadSel = null; // the building whose stats show on the loadout shelf
   function renderLoadout() {
     $('loadH').textContent = runCtx ? runCtx.title : 'Choose your loadout';
     $('loadSub').textContent = runCtx ? 'Pick up to 6 from your pool. Your base resets every battle; only the pool carries over.' : 'All numbers are placeholders and every building is a first draft.';
     $('btnLoadBack').hidden = !!runCtx;
     filterRow($('filters'), ['All'].concat(FACTIONS), filter, v => { filter = v; });
     filterRow($('filtersE'), ['All'].concat(ELEMENTS), filterE, v => { filterE = v; });
-    const c = $('cards'); c.innerHTML = '';
+    const c = $('cards'); c.innerHTML = ''; c.className = 'shelfHost';
     const list = (runCtx ? runCtx.ids.map(id => Game.DEF[id]) : BUILDINGS).filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
     const full = picked.length >= CFG.loadout;
-    list.forEach(b => {
-      const on = picked.includes(b.id);
-      const card = el('div', 'card' + (on ? ' on' : full ? ' full' : ''));
-      const pick = el('button', 'pick', `<span class="nm">${esc(b.name)}</span><span class="tag">${on ? '✓ Added' : full ? 'Loadout full' : '+ Add'}</span>`);
-      pick.setAttribute('aria-pressed', String(on));
-      pick.onclick = () => { if (picked.includes(b.id)) picked = picked.filter(id => id !== b.id); else if (picked.length < CFG.loadout) picked.push(b.id); renderLoadout(); };
-      card.appendChild(pick);
-      cardBody(card, b, ' · ' + coin(b.cost));
-      c.appendChild(card);
-    });
+    const toggle = id => { if (picked.includes(id)) picked = picked.filter(x => x !== id); else if (picked.length < CFG.loadout) picked.push(id); loadSel = id; renderLoadout(); };
+    const pickBtn = (b, long) => {
+      const on = picked.includes(b.id), p = el('button', 'btn pick' + (long ? ' gold' : ''), on ? (long ? 'Remove from loadout' : '✓ Added') : full ? 'Loadout full' : (long ? '+ Add to loadout' : '+ Add'));
+      p.type = 'button'; p.setAttribute('aria-pressed', String(on)); p.setAttribute('aria-label', (on ? 'Remove ' : 'Add ') + b.name);
+      p.disabled = !on && full; p.onclick = () => toggle(b.id); return p;
+    };
+    // the shop-style shelf (cards.js): tap a building for its stats; + Add on the tile or in the stats adds it
+    const sh = Cards.shelf(list.map(b => ({ def: b, price: b.cost, cls: picked.includes(b.id) ? 'added' : full ? 'full' : '', quick: pickBtn(b), actions: () => [pickBtn(b, true)] })),
+      { sel: list.findIndex(b => b.id === loadSel), label: 'Buildings', onSel: i => { loadSel = list[i].id; } });
+    c.appendChild(sh); sh.settle();
     if (!list.length) c.appendChild(el('div', 'mute', 'No building matches both filters.'));
-    $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">Tap + Add on a building.</span>');
+    $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">Tap a building for its stats. + Add brings it.</span>');
     $('btnStart').disabled = picked.length === 0;
     // the war table: the scouted enemy on the map, your picks as miniatures; tapping one takes it out
     const w = runCtx ? runCtx.war : null, en = w ? w.enemy : { factions: enemy.factions, elements: enemy.elements, kinds: (enemy.pool || []).length || 6, towerHp: CFG.towerHp, startLevel: 1 };
@@ -125,7 +118,8 @@
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
       const pr = Game.cost(side, b), owned = side.placed.filter(p => p.def === b).length;
-      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), `<span class="dot" style="background:${FCOL[b.faction]}"></span><b>${esc(b.name)}</b><br>${b.element} · ${Game.foot(b, rot && selCard === b.id).join('×')}${owned ? ' · Owned ' + owned : ''}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
+      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), Cards.preview(b) + `<b>${esc(b.name)}</b><div class="cb">${Cards.icon.faction(b.faction)}${Cards.icon.element(b.element)}${Cards.icon.kind(b.kind)}</div>${Game.foot(b, rot && selCard === b.id).join('×')}${owned ? ' · Owned ' + owned : ''}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
+      c.setAttribute('aria-label', b.name + ', ' + b.faction + ' ' + b.element + ', costs ' + pr + (owned ? ', owned ' + owned : ''));
       c.setAttribute('aria-pressed', String(selCard === b.id));
       c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = false; selUid = null; hint = ''; renderBuild(); };
       m.appendChild(c);
@@ -224,23 +218,24 @@
     const side = st.sides[0], box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
     if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
-    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="stat">${meta(def, b ? [b.w, b.h] : Game.foot(def, rot))} · ${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
+    const ft = b ? [b.w, b.h] : Game.foot(def, rot);
+    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(ft[0], ft[1])}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
     if (def.unit) {
       const spec = b ? Game.effectiveSpec(side, b) : def.unit;
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
-      h += `<div>${unitLine(spec, spec.n)}${again ? ' · <span class="goldt">×' + (again + 1) + ' per round (Moonwell)</span>' : ''}</div><div class="stat">${statLine(spec)}</div><div class="stat">${counterHint(spec)}</div>`;
+      h += Cards.unitHtml(spec) + (again ? '<div class="goldt">×' + (again + 1) + ' per round (Moonwell)</div>' : '');
       if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities: ${tw.join(', ')}</div>`; }
       if (b && spec.sup && spec.sup.length) { const raw = spec.sup.reduce((a, x) => a + x[1], 0), tot = Game.supportTotal(spec.sup); h += `<div class="stat">Auras: ${spec.sup.map(([id, x]) => '+' + pct(1 + x) + ' from ' + esc(Game.byUid(side, id).def.name)).join(', ')}` + (spec.sup.length > 1 || tot < raw ? ` (+${pct(1 + tot)} damage in all${tot < raw ? ', the most auras can add' : ''})` : '') + '</div>'; }
     }
-    h += `<div>${esc(def.text)}</div>`;
+    h += `<div class="ab">${Cards.abilityHtml(def)}</div>`;
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
       const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));
-      h += `<div class="${ps.length ? 'goldt' : 'mute'}">Partner: ${esc(def.adjText)} ${ps.length ? '<b>Active</b> (' + ps.map(n => esc(n.def.name)).join(', ') + ')' : '<b>Inactive</b>'}</div>`;
+      h += `<div class="pt">${Cards.partnerHtml(def, ps.length ? 'Active' : 'Inactive')}${ps.length ? ' <span class="goldt">(' + ps.map(n => esc(n.def.name)).join(', ') + ')</span>' : ''}</div>`;
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${nx.n > spec0n ? ', <span class="goldt">' + nx.n + ' units per spawn (milestone)</span>' : ''}. Every ${ord(CFG.milestoneEvery)} level adds a unit.</div>`; }
       else if (def.kind === 'economy') h += `<div class="stat">Earned ${coin(b.gold)}. Next, Lv ${b.level + 1}: pays ${50 * b.level + 100}% of base gold.</div>`;
       else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP.</div>`;
-    } else h += `<div class="mute">Partner: ${esc(def.adjText)}</div>`;
+    } else h += `<div class="pt">${Cards.partnerHtml(def)}</div>`;
     box.innerHTML = h;
   }
   function bonusLines(side) {
