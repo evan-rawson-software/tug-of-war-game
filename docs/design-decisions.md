@@ -270,6 +270,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 
 ## Steam version: art
 - Art style: hand-painted textures, the Warcraft 3 look, chosen over flat colours on low-poly shapes (Evan, 2026-12-18: "I prefer hand painted"). AI-made textures will need cleanup to match from model to model.
+- Who makes the art: Claude makes the final models and hand-painted textures, and Evan reviews them (Evan, 2026-12-18: "You make the art", chosen over hiring a freelance artist).
 - Still to decide: proportions, the colour palette for each element, and the camera angle.
 - Screen layout: lane is the main view; the base grid slides in as a panel during the build phase.
 - Single player for now; asynchronous PvP later; co-op later.
