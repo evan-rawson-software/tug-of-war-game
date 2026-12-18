@@ -221,7 +221,7 @@
   let tab = 'runs', clearArmed = 0;
 
   const CSS = `
-#screenChronicle{padding-bottom:110px}
+#screenChronicle{padding-bottom:110px;position:relative;z-index:0}
 #screenChronicle::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 0%,#2B2533,#14121A 55%,#0A090D)}
 #chBody{max-width:960px;margin:0 auto}
 #chTabs{display:flex;justify-content:center;gap:8px;margin:0 0 12px}
@@ -235,7 +235,7 @@
 .chList>div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #ffffff14;padding:3px 0}
 .chList b{color:#f8dc93;font-variant-numeric:tabular-nums}
 @media (max-width:560px){.chList{grid-template-columns:1fr}}
-.chRun{display:block;padding:0;margin-bottom:8px}
+details.row.chRun{display:block;padding:0;margin-bottom:8px}
 .chRun>summary{list-style:none;cursor:pointer;display:flex;gap:10px;align-items:center;padding:10px;min-height:56px}
 .chRun>summary::-webkit-details-marker{display:none}
 .chRun>summary .grow{flex:1;min-width:0}
@@ -263,7 +263,7 @@
     const battles = (r.battles || []).map(b => `<tr><td>${b.floor}</td><td>${TYPE[b.type] || esc(b.type)}: ${esc(b.enemy)}</td><td>${b.won ? 'Won' : b.quit ? 'Quit' : b.reloaded ? 'Reloaded' : 'Lost'}</td><td class="n">${b.rounds || '–'}</td><td class="n">${num(b.kills)}</td></tr>`).join('');
     return `<details class="row chRun"><summary><span class="chRes ${cls}">${label}</span><div class="grow"><div><b>Floor ${r.floor_reached} of ${r.floors_total}</b> · ${build}</div>` +
       `<div class="meta">${day(r.started_at)} · ${dur(r.play_seconds)} · ${r.battles_won} won, ${r.battles_lost} lost · seed ${r.seed}</div></div></summary>` +
-      `<div class="chMore"><div><b>Build:</b> ${top.length ? top.join(', ') : 'none brought yet'}${r.pool && r.pool.length ? ` <span class="mute">(${r.pool.length} in the pool)</span>` : ''}</div>` +
+      `<div class="chMore"><div><b>Most brought:</b> ${top.length ? top.join(', ') : 'none brought yet'}${r.pool && r.pool.length ? ` <span class="mute">(${r.pool.length} in the pool)</span>` : ''}</div>` +
       `<div class="mute">Kills ${num(r.kills)} · damage ${num(r.damage)} · crowns earned ${num(r.crowns_earned)} · relics ${(r.relics || []).length} · lives left ${r.lives_left}</div>` +
       (battles ? `<table><tr><th>Floor</th><th>Enemy</th><th>Result</th><th class="n">Rounds</th><th class="n">Kills</th></tr>${battles}</table>` : '<div class="mute">No battles fought.</div>') +
       (r.partial ? '<div class="mute small">Started before the Chronicle was added, so the start of this run is missing.</div>' : '') + '</div></details>';
@@ -271,7 +271,7 @@
   function renderRuns(body) {
     const list = (store.active ? [store.active] : []).concat(store.runs);
     if (!list.length) { body.insertAdjacentHTML('beforeend', '<div class="stone chEmpty"><b>No runs yet.</b><div class="mute">Start a run and it shows up here, battle by battle.</div></div>'); return; }
-    body.insertAdjacentHTML('beforeend', `<div class="mute small" style="margin:0 0 6px">Your last ${list.length === 1 ? 'run' : list.length + ' runs'}, newest first. Tap a run to see its battles.</div>` + list.map(runRow).join(''));
+    body.insertAdjacentHTML('beforeend', `<div class="mute small" style="margin:0 0 6px">${list.length === 1 ? 'Your run so far. Tap it to see its battles.' : 'Your last ' + list.length + ' runs, newest first. Tap a run to see its battles.'}</div>` + list.map(runRow).join(''));
   }
   function topList(title, rows, empty) {
     return `<div class="secH"><span>${title}</span></div><div class="stone chTop">` + (rows.length ? rows.join('') : `<div class="mute">${empty}</div>`) + '</div>';

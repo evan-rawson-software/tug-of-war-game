@@ -2,7 +2,7 @@
 // Plays runs with a simple bot, feeds every start, battle and end to the Chronicle the way the browser hooks do,
 // and checks that the records add up to the totals and survive a JSON round trip (localStorage, and the Godot port).
 global.DATA = require('../src/data.js'); const G = require('../src/sim.js'); const Run = require('../src/run.js'); const C = require('../src/chronicle.js');
-const RUNS = +process.argv[2] || 20;
+const RUNS = Math.max(7, +process.argv[2] || 20); // runs 5 to 7 are forced wins, so play at least 7
 const assert = (c, m) => { if (!c) throw new Error('check failed: ' + m); };
 let store = C.newStore(), clock = Date.UTC(2026, 11, 18, 6, 0, 0);
 const tick = sec => (clock += sec * 1000);
