@@ -33,7 +33,7 @@
     'Every third level of a spawner adds one more unit to each spawn.',
     'Milestone levels cost full price: no discounts and no refunds.',
     'Most adjacency bonuses want a neighbour of the same element from another faction.',
-    'From round 10, overtime makes every unit on both sides hit harder each round.',
+    'From round {ot}, overtime makes every unit on both sides hit harder each round.', // {ot}: DATA.CFG.overtimeFrom, once data.js has run
     'A tower upgrade raises its maximum life and damage, but does not heal it.',
     'Scout a camp on the map to see its tower\u2019s life and how many kinds of building it brings.',
     'Your starting draft has one free reroll.',
@@ -128,9 +128,10 @@ html.booting,html.booting body{overflow:hidden}
   if (document.body) build();
   else new MutationObserver((l, o) => { if (document.body) { o.disconnect(); build(); } }).observe(document.documentElement, { childList: true });
 
+  function overtimeFrom() { try { return window.DATA.CFG.overtimeFrom || 8; } catch (e) { return 8; } }
   function showTip() {
     if (!el) return; tipAt = performance.now();
-    el.querySelector('.tip').innerHTML = '<span><b>Tip</b>' + TIPS[tipI % TIPS.length] + '</span>'; tipI++;
+    el.querySelector('.tip').innerHTML = '<span><b>Tip</b>' + TIPS[tipI % TIPS.length].replace('{ot}', overtimeFrom()) + '</span>'; tipI++;
   }
   function stepName() {
     for (let s = 0; s < STEPS.length; s++) for (const k in PARTS) if (PARTS[k][1] === s && !done.has(k)) return STEPS[s];
