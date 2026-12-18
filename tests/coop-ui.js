@@ -108,6 +108,13 @@ async function play(n, opts) {
   H.click(H.$('btnCoopStart'), 'Start the run');
   await until(() => P.every(p => p.R() && p.R().coop && p.shown('screenRun')), 'everyone in the run');
   P.forEach((p, i) => { check(p.R().coop.me === i && p.R().coop.n === n, p.tag + ' has the right seat'); check(!p.$('coopStrip').hidden && p.$('coopStrip').querySelectorAll('.p').length === n, p.tag + ' sees the team strip'); });
+  { // the Colourblind-safe team colours swap the player colours on that device only
+    const p = P[n - 1], ring = () => p.$('coopStrip').querySelector('.p .ring').style.color.replace(/\s/g, '');
+    const before = ring(); p.w.GameAccess.settings.colors = 'safe'; p.w.dispatchEvent(new p.w.CustomEvent('access-change', { detail: { colors: true } }));
+    check(ring() !== before && /240,228,66|f0e442/i.test(ring()), p.tag + ' sees the colourblind-safe player colours');
+    check(p.$('btnCoopBack') == null || p.$('btnCoopBack').dataset.pad === 'back', 'back button answers a controller');
+    p.w.GameAccess.settings.colors = 'standard'; p.w.dispatchEvent(new p.w.CustomEvent('access-change', { detail: { colors: true } }));
+  }
 
   const outcomes = opts.outcomes, log = [];
   let battles = 0, left = null;

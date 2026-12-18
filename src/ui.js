@@ -22,7 +22,8 @@
   // co-op battle (set through window.__battle.coop): null in a solo battle. me is this player's base; the host runs the battle
   let co = null;
   const mi = () => co ? co.me : 0, mySide = () => st.sides[mi()], foeSide = () => st.sides[mi() + 1];
-  const pcol = u => co && u.side === 0 && co.cols[u.owner >> 1];
+  const colOf = k => window.Coop ? window.Coop.hex(k) : co.cols[k]; // this device's colours (Colourblind-safe swaps them)
+  const pcol = u => co && u.side === 0 && colOf(u.owner >> 1);
   let battleN = 0, st = null, rot = false, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -311,7 +312,7 @@
     const L3 = lane3d();
     if (L3) {
       let r = null;
-      try { r = L3.render(st, { ctx: g, w, h: H, sel: selUnit, fps: showFps, cols: co && co.cols }); } catch (e) { console.warn('3D lane stopped, back to 2D', e); broken3d = true; syncView(); }
+      try { r = L3.render(st, { ctx: g, w, h: H, sel: selUnit, fps: showFps, cols: co && co.names.map((_, k) => colOf(k)) }); } catch (e) { console.warn('3D lane stopped, back to 2D', e); broken3d = true; syncView(); }
       if (r) { drawn = r.drawn; kTap = r.k; return; }
     }
     g.fillStyle = '#1C211B'; g.fillRect(0, 0, w, H);
@@ -426,7 +427,7 @@
   function teamTable() {
     const rows = co.names.map((n, p) => {
       const s = st.sides[2 * p], dmg = s.placed.reduce((a, b) => a + b.dmgDone, 0), kills = s.placed.reduce((a, b) => a + b.kills, 0);
-      return `<tr><td><span class="dot" style="background:${co.cols[p]}"></span>${esc(n)}${p === co.p ? ' (you)' : ''}${co.away[p] ? ' <span class="mute">left</span>' : ''}</td><td class="n">${Math.round(dmg).toLocaleString()}</td><td class="n">${kills}</td></tr>`;
+      return `<tr><td><span class="dot" style="background:${colOf(p)}"></span>${esc(n)}${p === co.p ? ' (you)' : ''}${co.away[p] ? ' <span class="mute">left</span>' : ''}</td><td class="n">${Math.round(dmg).toLocaleString()}</td><td class="n">${kills}</td></tr>`;
     }).join('');
     return `<b>Your team</b><table><tr><th>Player</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows}</table>`;
   }

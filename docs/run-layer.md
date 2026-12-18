@@ -175,7 +175,7 @@ Owner's standing rule: Claude names things and tells him.
 - Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering".
 - Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons).
 - Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons).
-- Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. The room screen is **Co-op**; codes are 4 letters with no I, L or O.
+- Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Co-op**; codes are 4 letters with no I, L or O.
 - Run screens: the start marker on the map is **Your camp**; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage); the run end's log heading is **The road**. Everything else on the run screens reuses the names above from `run.js`.
 
 ## Questions held for the owner

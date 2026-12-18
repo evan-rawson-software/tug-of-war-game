@@ -160,7 +160,7 @@
     box.appendChild(el('h2', '', 'Co-op'));
     const players = () => {
       const w = el('div', 'coopPls');
-      room.names.forEach((n, i) => w.appendChild(el('div', 'coopPl', `<span class="ring" style="color:${Coop.COLOURS[i].hex}"></span><b>${esc(n)}</b>${i === room.me ? ' <span class="mute">(you)</span>' : ''}${i === 0 ? ' <span class="mute">host</span>' : ''}<span class="grow"></span><span class="mute">${Coop.COLOURS[i].name}</span>`)));
+      room.names.forEach((n, i) => w.appendChild(el('div', 'coopPl', `<span class="ring" style="color:${Coop.hex(i)}"></span><b>${esc(n)}</b>${i === room.me ? ' <span class="mute">(you)</span>' : ''}${i === 0 ? ' <span class="mute">host</span>' : ''}<span class="grow"></span><span class="mute">${Coop.colourName(i)}</span>`)));
       for (let i = room.names.length; i < Coop.MAX; i++) w.appendChild(el('div', 'coopPl empty', '<span class="ring"></span><span class="mute">Open seat</span>'));
       return w;
     };
@@ -175,7 +175,7 @@
       box.appendChild(cd);
       const jb = btn('Join room', '', joinRoom, 'btnJoin'); jb.disabled = true; box.appendChild(jb);
       if (error) box.appendChild(el('div', 'err', esc(error)));
-      box.appendChild(btn('Back', '', toTitle, 'btnCoopBack'));
+      box.appendChild(padBack(btn('Back', '', toTitle, 'btnCoopBack')));
       return;
     }
     if (room.host) {
@@ -185,11 +185,11 @@
       const go2 = btn(room.names.length < 2 ? 'Waiting for players to join' : `Start the run (${room.names.length} players)`, 'gold', startRoom, 'btnCoopStart');
       go2.disabled = room.names.length < 2; box.appendChild(go2);
       box.appendChild(el('div', 'mute small', 'Keep this page open while you play: your device runs the game for everyone.'));
-      box.appendChild(btn('Close the room', '', () => leaveRoom(), 'btnCoopBack'));
+      box.appendChild(padBack(btn('Close the room', '', () => leaveRoom(), 'btnCoopBack')));
     } else {
       box.appendChild(el('div', 'mute', room.names.length ? `You're in room <b class="goldt">${esc(room.code)}</b>. The host starts the run.` : `Joining room <b class="goldt">${esc(room.code)}</b>…`));
       if (room.names.length) box.appendChild(players());
-      box.appendChild(btn('Leave', '', () => leaveRoom(), 'btnCoopBack'));
+      box.appendChild(padBack(btn('Leave', '', () => leaveRoom(), 'btnCoopBack')));
     }
   }
   function hostRoom() {
@@ -291,6 +291,8 @@
     else renderHud();
   }
   // the team strip under the HUD: each player's colour, name and where they are
+  const padBack = b => { b.dataset.pad = 'back'; return b; }; // a controller's B button (gamepad.js)
+  window.addEventListener('access-change', () => { if (room && run && run.coop) renderTeam(); }); // Team colours setting
   function renderTeam() {
     const s = $('coopStrip');
     if (!room || !run || !run.coop) { s.hidden = true; return; }
@@ -304,7 +306,7 @@
     let line = '';
     if (c.phase === 'prep' || c.phase === 'vote') line = run.phase === 'map' ? (c.votes[me] == null ? 'Vote for the next stop. The team moves when everyone has voted.' : 'Waiting for the others. Most votes wins; a tie goes to ' + esc(c.names[0]) + '\'s vote.') : 'Finish this stop. The team moves on together.';
     else if (c.phase === 'loadout') line = c.ready[me] ? 'Waiting for the others to pick.' : 'Pick your loadout. The battle starts when everyone is ready.';
-    s.innerHTML = c.names.map((n, i) => `<span class="p${c.done[i] && !c.away[i] ? ' done' : ''}"><span class="ring" style="color:${c.colours[i]}"></span>${esc(n)}${i === me ? ' (you)' : ''} <span class="mute">${state(i)}</span></span>`).join('') + (line ? `<div class="msg">${line}</div>` : '');
+    s.innerHTML = c.names.map((n, i) => `<span class="p${c.done[i] && !c.away[i] ? ' done' : ''}"><span class="ring" style="color:${Coop.hex(i)}"></span>${esc(n)}${i === me ? ' (you)' : ''} <span class="mute">${state(i)}</span></span>`).join('') + (line ? `<div class="msg">${line}</div>` : '');
     s.hidden = $('runHud').hidden;
   }
   // after locking in a loadout, and while the battle opens
@@ -694,7 +696,7 @@
       body.appendChild(el('div', 'secH', '<span>The road</span>'));
       body.appendChild(el('div', 'stone', run.log.map(l => '<div>' + esc(l) + '</div>').join(''))).style.cssText = 'padding:10px;font-size:13px;color:var(--mute)';
     }
-    if (room) { const c = run.coop; body.insertBefore(el('div', 'stat', 'The team: ' + c.names.map((x, i) => `<span class="dot" style="background:${c.colours[i]}"></span>${esc(x)}`).join(', ')), body.children[1]); setBar([btn('Leave the room', 'gold', () => leaveRoom(), 'btnEndTitle')]); return; }
+    if (room) { const c = run.coop; body.insertBefore(el('div', 'stat', 'The team: ' + c.names.map((x, i) => `<span class="dot" style="background:${Coop.hex(i)}"></span>${esc(x)}`).join(', ')), body.children[1]); setBar([btn('Leave the room', 'gold', () => leaveRoom(), 'btnEndTitle')]); return; }
     setBar([btn('Title', '', toTitle, 'btnEndTitle'), btn('New run', 'gold', newRun, 'btnEndNew')]);
   }
 
