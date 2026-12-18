@@ -20,6 +20,16 @@ unit, make its light copy and check it: `cd tools/blender && timeout 900 /home/c
 in `HIT` in `src/unit-models-core.js`: keep it in step with the unit's `act_attack`. Shots leave from a bone named
 `arrow`, `load`, `flash`, `barrel` or `tip`. Sizes on the lane follow the heights below (1 m = 1.2 world units).
 
+## Race parts (races.py)
+Every unit of a faction must read as its race at a glance on a phone, from silhouette, skin, face and armour, never
+from cloth colour (the team colour is the only cloth tint). `races.py` holds the shared parts so a faction speaks one
+language: elves (`elf_face`, `elf_ears`, `elf_hair`, `elf_circlet`, `leaf_pauldron`: long swept ears that always show,
+glowing eyes, long hair, leaf-cut armour), undead (`skull_head`, `ribcage`, `bone_hand`), demons (`horn`, `claws`,
+`hoof_leg`, `tail`), dwarves (`dwarf_head`: big beard, nose, horned helm) and orcs (`orc_head`: heavy jaw, tusks).
+Siege engines carry a crew of their race: `crew_bones` / `build_crew` add a small humanoid on prefixed bones (never
+`foot_L`/`foot_R` or `head`, which the battle reads), and `crew_walk` / `crew_idle` / `crew_fall` pose it. `lod.py`
+keeps crews and riders (its `KEEP` list) from being cut away in the light copies.
+
 ## Conventions (kit.py has the details)
 - Blender Z is up, the unit faces -Y (glTF +Z, like the game). The unit's own right side is -X.
 - Feet on z = 0, sizes in metres. Rough heights to the top of the head: human soldier 1.8 to 1.9, dwarf 1.35,

@@ -1,18 +1,26 @@
-# Fallen Lancer: a fallen angel knight in dark plate with black feathered wings, a broken halo,
-# a lance with a team pennon and a kite shield.
+# Fallen Lancer: a demon knight. Crimson demon skin, a fanged face with glowing eyes under an open horned helm with
+# great curling horns, clawed hands, hoofed digitigrade legs, a barbed tail, leathery bat wings on bone fingers, and
+# blackened, spiked infernal plate with hot bronze trim; a lance with a team pennon and a kite shield.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import horn, claws, hoof_leg, tail, curve, bez, flat
 
 PAINT = {
-    'steel':   ('#4a4e66', 'metal'),
-    'steelD':  ('#30324a', 'metal'),
-    'gold':    ('#d8a243', 'gold'),
+    'steel':   ('#45404c', 'metal'),     # blackened infernal plate
+    'steelD':  ('#2a2530', 'metal'),
+    'gold':    ('#b8622e', 'gold'),      # hot bronze trim
+    'skin':    ('#b2352f', 'skin'),      # demon crimson
+    'skinD':   ('#74201f', 'skin'),
+    'horn':    ('#e3d6bb', 'bone'),
+    'hoof':    ('#29222a', 'leather'),
+    'claw':    ('#1e1a20', 'bone'),
+    'membrane':('#5e1f2c', 'leather'),
+    'ink':     ('#1a1216', 'fabric'),
     'team':    ('#e9e5df', 'cloth'),
     'teamD':   ('#c9c3bb', 'cloth'),
     'leather': ('#5d3f2d', 'leather'),
-    'feather': ('#2b2633', 'feather'),
     'glow':    ('#ffe6a8', 'glow'),
     'wood':    ('#4a3426', 'wood'),
     'blade':   ('#aeb6c4', 'metal'),
@@ -44,25 +52,17 @@ BONES = {
     'wing_L':  ('chest',   (0.12, 0.2, 1.4)),
     'wtip_L':  ('wing_L',  (0.62, 0.42, 1.78)),
     'pennon':  ('lance',   (-0.45, -0.04, 2.55)),
+    'tail':    ('hips',    (0, 0.18, 0.92)),
+    'tail2':   ('tail',    (0, 0.55, 0.62)),
 }
 
 def build(u):
     H = u.H
     side = lambda sx, name: name + ('_L' if sx > 0 else '_R')
-    # legs: cuisses, knee cops, greaves, sabatons; a dark leather layer under the plates
+    # legs: hoofed and digitigrade, crimson skin under blackened plates with knee spikes, fur at the fetlocks
     for sx in (-1, 1):
         th, sh, ft = side(sx, 'thigh'), side(sx, 'shin'), side(sx, 'foot')
-        x = 0.16 * sx
-        u.cyl('leather', th, 0.105, 0.09, 0.42, (x, 0, 0.71))
-        u.box('steel', th, (0.23, 0.25, 0.4), (x, -0.01, 0.7), taper=(0.85, 0.85), bevel=0.05)
-        u.box('gold', th, (0.235, 0.255, 0.04), (x, -0.01, 0.885), bevel=0.012)
-        u.ball('steelD', sh, 0.12, (x, -0.04, 0.52), scale=(1, 0.95, 0.95))
-        u.box('steel', sh, (0.2, 0.22, 0.32), (x, -0.01, 0.31), taper=(1.15, 1.1), bevel=0.05)
-        u.box('gold', sh, (0.04, 0.03, 0.3), (x, -0.125, 0.31), bevel=0.01)
-        u.cyl('steelD', sh, 0.07, 0.07, 0.04, (x, -0.1, 0.48), rot=(math.pi / 2, 0, 0), n=8)  # knee spike base
-        u.cyl('steel', sh, 0.05, 0.0, 0.12, (x, -0.16, 0.48), rot=(math.pi / 2, 0, 0), n=6, smooth=False)
-        u.box('steelD', ft, (0.2, 0.36, 0.12), (x, -0.08, 0.07), taper=(0.9, 0.85), bevel=0.04)
-        u.box('steel', ft, (0.17, 0.16, 0.08), (x, -0.25, 0.06), rot=(0.25, 0, 0), bevel=0.03)
+        hoof_leg(u, th, sh, ft, (0.16 * sx, 0, 0.9), 1.0, 'skin', 'skinD', 'hoof', fur='ink', armour='steel')
     # hips: faulds, a team cloth tabard front and back, belt with gold buckle
     u.box('steelD', 'hips', (0.5, 0.34, 0.2), (0, 0, 0.98), bevel=0.06)
     u.box('leather', 'hips', (0.54, 0.37, 0.07), (0, 0, 1.06), bevel=0.02)
@@ -83,20 +83,26 @@ def build(u):
     u.box('steelD', 'chest', (0.26, 0.2, 0.1), (0, 0.0, 1.58), bevel=0.04)  # gorget
     # back plate for the wings to sit on
     u.box('steelD', 'chest', (0.42, 0.1, 0.3), (0, 0.2, 1.4), bevel=0.04)
-    # head: a great helm with a cross visor that glows, a crest of dark feathers
-    u.box('steel', 'head', (0.3, 0.3, 0.24), (0, -0.01, 1.71), taper=(1.0, 1.0), bevel=0.06, seg=3)
-    u.ball('steel', 'head', 0.165, (0, 0.0, 1.81), scale=(0.95, 1.0, 0.95), seg=14, rings=9)
-    u.box('steelD', 'head', (0.34, 0.06, 0.06), (0, -0.16, 1.82), rot=(0.25, 0, 0), bevel=0.02)  # brow
-    for sx in (-1, 1): u.box('steelD', 'head', (0.06, 0.24, 0.2), (0.15 * sx, 0.0, 1.7), rot=(0, 0, 0.12 * sx), bevel=0.02)  # cheek flares
-    u.box('steelD', 'head', (0.32, 0.34, 0.06), (0, -0.01, 1.62), bevel=0.02)
-    u.box('glow', 'head', (0.2, 0.03, 0.035), (0, -0.17, 1.76), bevel=0.01)
-    u.box('glow', 'head', (0.035, 0.03, 0.12), (0, -0.17, 1.71), bevel=0.01)
-    u.box('gold', 'head', (0.04, 0.3, 0.05), (0, -0.0, 1.965), bevel=0.015)
-    for i, sx in enumerate((0, -1, 1)):
-        u.feather('feather', 'head', 0.36 - abs(sx) * 0.07, 0.06, Vector((0.03 * sx, 0.0, 1.93)), Vector((0.25 * sx, 0.8, 0.55)))
-    # broken halo above and behind the head
-    u.torus('glow', 'halo', 0.2, 0.022, H['halo'], rot=(math.pi / 2 - 0.4, 0.25, 0.9), arc=0.78, seg=28, rseg=6)
-    u.ball('glow', 'halo', 0.03, H['halo'] + Vector((0.14, 0.06, 0.14)), seg=6, rings=4)  # a falling shard
+    # head: a crimson demon face with slanted glowing eyes, a fanged maw and a pointed chin, under an open helm with
+    # cheek guards and two great horns curling out, up and forward
+    hc = Vector((0, -0.02, 1.73))
+    u.cyl('skinD', 'head', 0.07, 0.08, 0.16, hc + Vector((0, 0.02, -0.15)), n=8)
+    u.ball('skin', 'head', 0.14, hc, scale=(0.95, 1.0, 1.08), seg=12, rings=8)
+    u.ball('skin', 'head', 0.1, hc + Vector((0, -0.06, -0.08)), scale=(1.05, 0.95, 0.9), seg=10, rings=6)       # heavy jaw
+    u.spike('skin', 'head', hc + Vector((0, -0.08, -0.12)), hc + Vector((0, -0.11, -0.22)), 0.04, n=5)           # pointed chin
+    u.box('skinD', 'head', (0.22, 0.06, 0.05), hc + Vector((0, -0.125, 0.045)), rot=(0.3, 0, 0), bevel=0.02, seg=1)  # brow ridge
+    u.box('ink', 'head', (0.12, 0.04, 0.04), hc + Vector((0, -0.135, -0.075)), bevel=0.01, seg=1)                  # maw
+    for sx in (-1, 1):
+        u.box('glow', 'head', (0.07, 0.03, 0.025), hc + Vector((0.055 * sx, -0.13, 0.015)), rot=(0, 0.35 * sx, -0.35 * sx), bevel=0.006, seg=1)
+        u.spike('horn', 'head', hc + Vector((0.04 * sx, -0.14, -0.06)), hc + Vector((0.045 * sx, -0.15, -0.13)), 0.018, n=4)  # fangs
+        u.spike('skin', 'head', hc + Vector((0.13 * sx, 0.0, 0.0)), hc + Vector((0.24 * sx, 0.06, 0.06)), 0.035, n=5)  # pointed ears
+    # the helm: a dome over the crown and back, a brow band, cheek guards, a spiked crest
+    u.lathe('steel', 'head', [(0.0, 0.2), (0.1, 0.18), (0.16, 0.1), (0.17, 0.02), (0.165, -0.04)], hc + Vector((0, 0.02, 0.0)), n=14)
+    u.cyl('gold', 'head', 0.172, 0.172, 0.04, hc + Vector((0, 0.02, 0.04)), n=14)
+    for sx in (-1, 1): u.box('steelD', 'head', (0.05, 0.16, 0.16), hc + Vector((0.14 * sx, -0.02, -0.06)), rot=(0, 0, 0.15 * sx), bevel=0.02, seg=1)
+    for i in range(3): u.spike('steelD', 'head', hc + Vector((0, 0.02 + 0.07 * i, 0.18 - 0.03 * i)), hc + Vector((0, 0.08 + 0.1 * i, 0.3 - 0.06 * i)), 0.035, n=5)
+    for sx in (-1, 1):
+        horn(u, 'horn', 'head', hc + Vector((0.14 * sx, 0.02, 0.1)), (0.24 * sx, 0.1, 0.06), (0.06 * sx, -0.12, 0.26), 0.055, n=7, k=5)
     # arms: huge pauldrons, rerebrace, couter, vambrace, gauntlet
     for sx in (-1, 1):
         ar, fo, ha = side(sx, 'arm'), side(sx, 'fore'), side(sx, 'hand')
@@ -111,8 +117,9 @@ def build(u):
         u.cyl('steel', fo, 0.085, 0.105, 0.24, (H[fo].x, -0.01, 1.0), n=12, bevel=0.01)
         u.cyl('gold', fo, 0.11, 0.11, 0.035, (H[fo].x, -0.01, 0.9), n=12)
         hw = H[ha]
-        u.box('steelD', ha, (0.15, 0.16, 0.15), hw + Vector((0, 0, -0.06)), bevel=0.05)
+        u.box('skin', ha, (0.14, 0.15, 0.14), hw + Vector((0, 0, -0.07)), bevel=0.05)
         u.box('steel', ha, (0.16, 0.12, 0.06), hw + Vector((0, -0.04, -0.01)), bevel=0.02)  # cuff
+        claws(u, 'claw', ha, hw + Vector((0, -0.02, -0.08)), n=4, s=1.3, L=0.1)
     # lance: a long shaft, a gold vamplate, a long leaf head, a team pennon
     L = H['lance']
     u.cyl('wood', 'lance', 0.032, 0.032, 2.3, L + Vector((0, 0, 0.45)), n=8)
@@ -136,31 +143,28 @@ def build(u):
         a = math.pi / 2 + i * math.pi / 4; r = 0.09 if i % 2 == 0 else 0.035
         star.append((r * math.cos(a), 0, r * math.sin(a) - 0.04))
     u.poly('glow', 'shield', star, [list(range(8))[::-1]], loc=S0 + Vector((0.11, 0, 0.0)), rot=(0, 0, math.pi / 2), solid=0.012, smooth=False)
-    # wings: a bone arm, then rows of black feathers fanned along it, some torn
+    # wings: leathery bat wings: a bone arm, three long finger bones fanned from the wrist, dark red membrane between
     for sx in (-1, 1):
         wb, wt = side(sx, 'wing'), side(sx, 'wtip')
         r0, r1 = H[wb], H[wt]
         d = (r1 - r0)
-        arm = r0 + d * 0.5
-        u.cyl('steelD', wb, 0.05, 0.035, d.length, arm, rot=d.to_track_quat('Z', 'Y').to_euler(), n=7)
-        tipd = Vector((0.55 * sx, 0.22, 0.12))
-        u.cyl('steelD', wt, 0.035, 0.012, tipd.length, r1 + tipd * 0.5, rot=tipd.to_track_quat('Z', 'Y').to_euler(), n=6)
-        # primaries fan from the tip arm, secondaries hang from the inner arm, two rows of coverts over the arm
-        for i in range(9):
-            t = i / 8
-            p = r1 + tipd * (1 - t * 0.95) + Vector((0, 0.01 * i, 0))
-            ang = -0.25 - 1.0 * t
-            u.feather('feather', wt, 0.86 - 0.3 * t, 0.15, p, Vector((math.cos(ang) * sx, 0.1, math.sin(ang))), notch=(i % 3 == 1))
-        for i in range(8):
-            t = i / 7
-            p = r0 + d * (0.25 + 0.75 * t) + Vector((0, 0.03, 0))
-            u.feather('feather', wb, 0.5 + 0.3 * t, 0.14, p, Vector((0.25 * sx * (0.2 + t), 0.16, -1.0)), notch=(i % 3 == 0))
-        for row, (ln, off) in enumerate(((0.34, 0.05), (0.2, 0.07))):
-            for i in range(7):
-                t = i / 6
-                p = r0 + d * (0.1 + 0.9 * t) + Vector((0, off, 0.03))
-                if row == 0 and i > 4: p = r1 + tipd * (0.2 * (i - 4)) + Vector((0, off, 0.02))
-                u.feather('feather', wb if t < 0.9 or row else wt, ln, 0.11, p, Vector((0.4 * sx, 0.2, -0.9)))
+        u.limb('steelD', wb, r0, r1, 0.05, 0.035, n=7)
+        u.ball('steelD', wt, 0.045, r1, seg=7, rings=5)
+        u.spike('horn', wt, r1, r1 + Vector((0.04 * sx, -0.06, 0.16)), 0.03, n=5)   # thumb claw
+        tips = [r1 + Vector((0.95 * sx, 0.25, 0.05)), r1 + Vector((0.75 * sx, 0.45, -0.45)), r1 + Vector((0.35 * sx, 0.45, -0.75))]
+        for t in tips: u.limb('steelD', wt, r1, t, 0.03, 0.01, n=5)
+        def fan(bone, c, pts):
+            pts = [tuple(p) for p in pts]
+            verts = [tuple(c)] + pts
+            faces = [[0, i + 1, i + 2] if sx > 0 else [0, i + 2, i + 1] for i in range(len(pts) - 1)]
+            u.poly('membrane', bone, verts, faces, solid=0.022, smooth=True)
+        sag = lambda a, b, k: a.lerp(b, 0.5) + Vector((0, 0.06, -k))
+        fan(wt, r1, [tips[0], sag(tips[0], tips[1], 0.08), tips[1], sag(tips[1], tips[2], 0.06), tips[2]])
+        root = r0 + Vector((0, 0.1, -0.35))
+        fan(wb, r0, [r1, tips[2] + Vector((-0.02 * sx, 0, 0)), sag(tips[2], root, 0.1), root])
+    # tail: from the small of the back, down and out behind, a barbed spade at the tip
+    tp = [Vector((0, 0.16, 0.94)), Vector((0, 0.38, 0.8)), Vector((0, 0.56, 0.62)), Vector((0.04, 0.72, 0.42)), Vector((0.1, 0.86, 0.26))]
+    tail(u, ['tail', 'tail', 'tail2', 'tail2'], tp, 0.06, 'skin', tipmat='steelD')
 
 
 # the stance every action starts from: lance tilted forward, shield up, wings half open
@@ -180,7 +184,8 @@ def act_idle(u):
         t = 2 * math.pi * f / n; b = math.sin(t)
         u.key(f, merge(STANCE, {'chest': R(-0.03 * b), 'spine': R(0.01 * b), 'head': R(0.02 * math.sin(t + 0.6)),
             'hips': Lo(0, 0, -0.008 * (1 - math.cos(t))), 'halo': {'l': (0, 0, 0.025 * math.sin(t)), 'r': (0, 0, 0.12 * math.sin(t))},
-            'arm_R': R(0.02 * b), 'arm_L': R(0.02 * b), 'pennon': R(0, 0, 0.25 * math.sin(t * 2))},
+            'arm_R': R(0.02 * b), 'arm_L': R(0.02 * b), 'pennon': R(0, 0, 0.25 * math.sin(t * 2)),
+            'tail': R(0.05 * b, 0, 0.2 * math.sin(t)), 'tail2': R(0, 0, 0.3 * math.sin(t - 0.8))},
             wings(0.08 * b, 0.05 * b, 0.06 * math.sin(t - 0.5))))
 
 def act_walk(u):
@@ -195,7 +200,8 @@ def act_walk(u):
             'thigh_R': R(legR), 'shin_R': R(kneeR), 'foot_R': R(-legR * 0.4 - kneeR * 0.5),
             'thigh_L': R(legL), 'shin_L': R(kneeL), 'foot_L': R(-legL * 0.4 - kneeL * 0.5),
             'arm_L': R(0.12 * s), 'arm_R': R(-0.05 * s), 'aims': {'lance': (0.6 + 0.04 * s, 0, 0)},
-            'halo': {'l': (0, 0, 0.02 * abs(s))}, 'pennon': R(0, 0, 0.4 * math.sin(t * 2) - 0.3)},
+            'halo': {'l': (0, 0, 0.02 * abs(s))}, 'pennon': R(0, 0, 0.4 * math.sin(t * 2) - 0.3),
+            'tail': R(-0.1, 0, 0.15 * s), 'tail2': R(0, 0, 0.25 * math.sin(t - 0.9))},
             wings(0.06 * c - 0.1, 0.04 * s, 0.05 * c)))
 
 def act_attack(u):

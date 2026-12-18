@@ -1,4 +1,5 @@
-# Bonehurler: an undead catapult built from the bones of giants. Femur rails and uprights with knobbed ends, a dark
+# Bonehurler: an undead catapult built from the bones of giants, worked by a skeleton crew in team rags: one cranks
+# the winch behind, one throws the release. Femur rails and uprights with knobbed ends, a dark
 # stone counterweight set with skulls and banded in earthen bronze, bone-rimmed wheels with skull hubs, sinew lashings,
 # a bone arm ending in a clawed bone cup that holds a skull with glowing eyes. Team rags and a team banner under a skull.
 import os, sys, math
@@ -6,6 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from kit import Unit, R, Lo, Sc, merge, fcurves_of
 from mathutils import Vector, Matrix
 import bmesh
+from races import crew_bones, build_crew, crew_walk, crew_idle, crew_fall, crew_stagger
 
 PAINT = {
     'bone':    ('#d8ceb2', 'bone'),
@@ -21,6 +23,7 @@ PAINT = {
     'teamD':   ('#c9c3bb', 'cloth'),
     'elem':    ('#c9a66b', 'fabric'),
     'glow':    ('#eef6d8', 'glow'),
+    'leatherD':('#4a3021', 'leather'),
 }
 
 WR, WX, WY, WZ = 0.48, 0.9, 0.74, 0.48
@@ -51,6 +54,10 @@ BONES = {
     'rag_R':    ('body',   (-0.76, 0.5, 1.2)),
     'rag_L':    ('body',   (0.76, 0.5, 1.2)),
 }
+# the crew: a skeleton at the winch behind and one at the release on the left (+X)
+WINCHER, PULLER = Vector((-0.15, 1.72, 0)), Vector((1.3, 0.35, 0))
+BONES.update(crew_bones('w_', 'skeleton', WINCHER))
+BONES.update(crew_bones('p_', 'skeleton', PULLER))
 
 
 def xf(o, M):
@@ -82,7 +89,7 @@ def bonebar(u, mat, bone, a, b, r, knob=1.55, ends=(True, True), n=8):
     for e, on in zip((a, b), ends):
         if not on: continue
         for s in (-1, 1):
-            u.ball(mat, bone, r * knob * 0.75, e + side * r * 0.62 * s, seg=7, rings=4)
+            u.ball(mat, bone, r * knob * 0.75, e + side * r * 0.62 * s, seg=6, rings=3)
 
 
 def skull(u, bone, M, Rr=0.15, eyes=True, jaw_bone=None, lo=False):
@@ -102,8 +109,8 @@ def skull(u, bone, M, Rr=0.15, eyes=True, jaw_bone=None, lo=False):
 
 def wheel(u, bone, sx):
     c = Vector(u.H[bone]); W = 0.18
-    ring(u, 'woodD', bone, c, WR - 0.14, WR - 0.045, W, n=14)
-    ring(u, 'boneD', bone, c, WR - 0.055, WR, W + 0.02, n=16)
+    ring(u, 'woodD', bone, c, WR - 0.14, WR - 0.045, W, n=12)
+    ring(u, 'boneD', bone, c, WR - 0.055, WR, W + 0.02, n=12)
     for i in range(4):  # tyre lashings
         a = 2 * math.pi * (i + 0.5) / 4
         u.box('sinew', bone, (W + 0.05, 0.05, 0.08), c + Vector((0, (WR - 0.03) * math.cos(a), (WR - 0.03) * math.sin(a))), rot=(a, 0, 0), bevel=0.0)
@@ -120,6 +127,8 @@ def wheel(u, bone, sx):
 
 def build(u):
     H = u.H
+    _box = u.box
+    u.box = lambda *a, seg=1, **k: _box(*a, seg=1, **k)   # one bevel segment keeps the budget with the crew aboard
     # ---- frame: femur rails, bone cross members, axle trees with sinew lashings ----
     for sx in (-1, 1):
         bonebar(u, 'boneD', 'body', (0.6 * sx, -1.2, 0.62), (0.6 * sx, 1.2, 0.62), 0.12)
@@ -225,6 +234,9 @@ def build(u):
     # ---- wheels ----
     for b, sx in (('wheel_FR', -1), ('wheel_FL', 1), ('wheel_BR', -1), ('wheel_BL', 1)):
         wheel(u, b, sx)
+    u.box = _box
+    build_crew(u, 'w_', 'skeleton', WINCHER)
+    build_crew(u, 'p_', 'skeleton', PULLER)
 
 
 def fix_normals(u):
@@ -241,6 +253,15 @@ def linear(u, names):
 
 WHEELS = ('wheel_FR', 'wheel_FL', 'wheel_BR', 'wheel_BL')
 def spin(a): return {w: R(a) for w in WHEELS}
+
+def crew_rest(t):
+    return merge(crew_idle('w_', t), crew_idle('p_', t, 2.1),
+                 {'w_arm_R': R(-0.9, 0.1, 0), 'w_fore_R': R(-0.5), 'w_arm_L': R(-0.9, -0.1, 0), 'w_fore_L': R(-0.5),
+                  'p_arm_R': R(-0.6, 0.3, 0), 'p_fore_R': R(-0.7), 'p_head': R(0.1, 0, 0.3)})
+def crew_go(t):
+    return merge(crew_walk('w_', t, 0.42, push=True), crew_walk('p_', t + math.pi, 0.42))
+CREW_FALL = lambda: merge(crew_fall('w_', 0.9, back=-1.0, side=0.2), crew_fall('p_', 0.9, back=1.0, side=-0.3))
+CREW_H = 0.9
 STANCE = {'arm': R(COCK)}
 
 
@@ -249,7 +270,7 @@ def act_idle(u):
     for f in range(0, n + 1, 4):
         t = 2 * math.pi * f / n; s = math.sin(t)
         chatter = 0.12 * max(0, math.sin(4 * t)) if 12 <= f <= 30 else 0.0
-        u.key(f, merge(STANCE, {'body': {'l': (0, 0, 0.005 * s)}, 'arm': R(0.012 * math.sin(t + 0.6)),
+        u.key(f, merge(STANCE, crew_rest(t), {'body': {'l': (0, 0, 0.005 * s)}, 'arm': R(0.012 * math.sin(t + 0.6)),
             'load': R(0.03 * math.sin(t), 0, 0.12 * math.sin(t + 1)), 'jaw': R(-0.05 - chatter),
             'pole': R(0, 0.02 * math.sin(t + 0.5), 0), 'banner': R(0, 0, 0.2 * math.sin(t) + 0.08 * math.sin(3 * t)),
             'rag_R': R(0, 0.05 * math.sin(t + 0.3), 0), 'rag_L': R(0, -0.05 * math.sin(t + 0.9), 0)}))
@@ -259,7 +280,7 @@ def act_walk(u):
     n = 24
     for f in range(0, n + 1, 2):
         t = 2 * math.pi * f / n; s2 = math.sin(2 * t)
-        u.key(f, merge(STANCE, spin(2 * math.pi * f / n), {
+        u.key(f, merge(STANCE, spin(2 * math.pi * f / n), crew_go(2 * t), {
             'body': {'l': (0, 0, 0.014 * abs(math.sin(2 * t))), 'r': (0.02 * s2, 0.025 * math.sin(t), 0)},
             'arm': R(0.05 * math.sin(2 * t - 0.9)), 'tip': R(0.03 * math.sin(2 * t - 1.6)),
             'load': R(0.08 * math.sin(2 * t - 1.8), 0, 0.05 * math.sin(t)), 'jaw': R(-0.08 - 0.08 * max(0, math.sin(2 * t - 2.2))),
@@ -285,6 +306,12 @@ def act_attack(u):
     back = {'arm': R(-0.7), 'winch': R(1.4 + 2 * math.pi), 'load': {'s': (0.01, 0.01, 0.01)}, **spin(0.05)}
     home = {'arm': R(COCK), 'winch': R(4 * math.pi), 'load': {'s': (1.12, 1.12, 1.12)}}
     fin = {'arm': R(COCK), 'winch': R(4 * math.pi), 'load': {'s': (1, 1, 1)}}
+    C0 = crew_rest(0); crank, pull, reach, cheer = {'w_chest': R(0.3), 'w_arm_R': R(-0.4, 0.1, 0), 'w_fore_R': R(-1.2), 'w_arm_L': R(-1.6, -0.1, 0), 'w_fore_L': R(-0.2), 'w_hips': {'l': (0, 0, -0.04)}}, {'p_chest': R(-0.25, 0.2, 0), 'p_arm_R': R(0.7, 0.4, 0), 'p_fore_R': R(-0.4), 'p_hips': {'r': (-0.1, 0, 0), 'l': (0, 0.06, 0)}, 'p_thigh_L': R(-0.4), 'p_shin_L': R(0.3)}, {'p_chest': R(0.3, -0.3, 0), 'p_arm_R': R(-1.3, 0.6, 0), 'p_fore_R': R(-0.3)}, {'w_arm_R': R(-2.7, 0.3, 0), 'w_fore_R': R(-0.3), 'w_head': R(-0.3), 'p_arm_L': R(-2.6, -0.3, 0), 'p_fore_L': R(-0.4), 'p_head': R(-0.3)}
+    crew = {0: C0, 5: merge(C0, crank), SHOT - 2: merge(C0, crank, reach), SHOT - 1: merge(C0, pull), SHOT: merge(C0, pull),
+            SHOT + 2: merge(C0, cheer), SHOT + 4: merge(C0, cheer), SHOT + 9: merge(C0, crank), SHOT + 15: C0, SHOT + 17: C0}
+    rest, wind, strain, whip, gone, rebound, settle, back, home, fin = [merge(p, crew[f]) for f, p in (
+        (0, rest), (5, wind), (SHOT - 2, strain), (SHOT - 1, whip), (SHOT, gone), (SHOT + 2, rebound), (SHOT + 4, settle), (SHOT + 9, back),
+        (SHOT + 15, home), (SHOT + 17, fin))]
     for f, p in ((0, rest), (5, wind), (SHOT - 2, strain), (SHOT - 1, whip), (SHOT, gone), (SHOT + 2, rebound), (SHOT + 4, settle),
                  (SHOT + 9, back), (SHOT + 15, home), (SHOT + 17, fin)):
         u.key(f, p)
@@ -305,8 +332,11 @@ def act_die(u):
         'pole': R(0.25, 1.5, 0), 'banner': R(0, 0, 0.1), 'rag_R': R(0, -0.5, 0), 'rag_L': R(0, 0.4, 0)}
     bounce = dict(down); bounce.update({'body': {'l': (0, 0.06, -0.27), 'r': (0.22, -0.27, 0.07)}, 'arm': R(0.48, 0, 0.36), 'tip': R(1.0, 0.3, 0),
         'pole': R(0.25, 1.35, 0)})
+    C0 = crew_rest(0); F = CREW_FALL()
+    stag = merge(*[crew_stagger(p) for p in sorted({k[:2] for k in C0})])
+    crew = {0: C0, 4: merge(C0, stag), 12: merge(C0, stag, F), 19: F, 24: F, 30: F, 48: F}
     for f, p in ((0, rest), (4, crack), (12, lurch), (19, down), (24, bounce), (30, down), (48, down)):
-        u.key(f, p)
+        u.key(f, merge(p, crew[f]))
     u.linear_at(12)
 
 

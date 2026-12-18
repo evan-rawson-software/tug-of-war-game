@@ -1,11 +1,12 @@
-# Flame Adept: a tall, slender elf fire-mage with long red hair, pointed ears and a gold circlet set with a glowing gem,
-# in a flared wine-red robe with team panels and a team mantle cut into flame tongues. She carries a long staff crowned by a
+# Flame Adept: a tall, slender elf fire-mage: long swept ears, glowing eyes, long red hair tied in a high tail, a gold
+# leaf circlet, gold leaf pauldrons and a tall leaf collar, in a slim flared wine-red robe with team panels and a team capelet. She carries a long staff crowned by a
 # gold brazier cupping a living flame. Attack (push): she draws the staff back and her free hand to her chest, then
 # lunges and thrusts the staff forward behind an open palm.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import elf_face, elf_ears, elf_hair, elf_circlet, leaf_pauldron, flat, leaf
 
 PAINT = {
     'robe':    ('#7a2e22', 'fabric'),
@@ -17,7 +18,10 @@ PAINT = {
     'leather': ('#6e4a32', 'leather'),
     'leatherD': ('#4a3021', 'leather'),
     'wood':    ('#4a3426', 'wood'),
-    'skin':    ('#f3d2b2', 'skin'),
+    'skin':    ('#f6dcc0', 'skin'),
+    'skinD':   ('#d99a86', 'skin'),
+    'eye':     ('#eafff0', 'glow'),
+    'leaf':    ('#d8b04a', 'gold'),
     'hair':    ('#a3462c', 'fur'),
     'ink':     ('#231c26', 'fabric'),
     'glow':    ('#fff0c8', 'glow'),
@@ -89,13 +93,13 @@ def build(u):
         u.box('gold', ft, (0.13, 0.03, 0.035), (x, -0.13, 0.07), rot=(0.4, 0, 0), bevel=0.01)
 
     # ----- robe: two flared halves that swing with the legs, an amber hem; seams under the team panels
-    prof = [(0.2, 1.08), (0.21, 0.94), (0.25, 0.74), (0.31, 0.52), (0.37, 0.32), (0.42, 0.16), (0.44, 0.11)]
+    prof = [(0.18, 1.08), (0.185, 0.94), (0.21, 0.74), (0.26, 0.52), (0.31, 0.32), (0.355, 0.16), (0.37, 0.11)]
     for sx in (-1, 1):
         a0, a1 = (-math.pi / 2 - 0.12, math.pi / 2 + 0.12) if sx > 0 else (math.pi / 2 - 0.12, 3 * math.pi / 2 + 0.12)
         sk = side(sx, 'skirt')
         surf(u, 'robe', sk, prof, a0, a1, 12, solid=0.025, fold=0.07, folds=9, hem=0.025)
-        surf(u, 'trim', sk, [(0.445, 0.15), (0.465, 0.105)], a0, a1, 12, solid=0.03, fold=0.07, folds=9, hem=0.025)
-        surf(u, 'gold', sk, [(0.395, 0.27), (0.405, 0.25)], a0, a1, 12, solid=0.02, fold=0.06, folds=9, hem=0.02)
+        surf(u, 'trim', sk, [(0.375, 0.15), (0.39, 0.105)], a0, a1, 12, solid=0.03, fold=0.07, folds=9, hem=0.025)
+        surf(u, 'gold', sk, [(0.335, 0.27), (0.345, 0.25)], a0, a1, 12, solid=0.02, fold=0.06, folds=9, hem=0.02)
     # sash at the waist with a gold flame clasp, long sash tails
     u.cyl('robeD', 'hips', 0.235, 0.215, 0.12, (0, 0, 1.08), n=14, bevel=0.01)
     u.cyl('trim', 'hips', 0.24, 0.24, 0.035, (0, 0, 1.13), n=14)
@@ -112,44 +116,27 @@ def build(u):
     u.plate('trim', 'panel_B', edge, (0, 0.215, 1.06), rot=(0.24, 0, 0), thick=0.018)
     u.plate('teamD', 'panel_B', pan, (0, 0.23, 1.055), rot=(0.24, 0, 0), thick=0.018)
 
-    # ----- torso: a slim fitted robe, a high collar, a team mantle cut into flame tongues
-    u.box('robe', 'spine', (0.4, 0.27, 0.28), (0, 0, 1.2), taper=(1.12, 1.05), bevel=0.08, seg=2)
-    u.box('robe', 'chest', (0.46, 0.3, 0.24), (0, 0, 1.38), taper=(1.1, 1.0), bevel=0.09, seg=2)
-    u.box('trim', 'chest', (0.06, 0.03, 0.34), (0, -0.155, 1.3), bevel=0.01)          # front placket
-    for i in range(3): u.ball('gold', 'chest', 0.018, (0, -0.172, 1.2 + i * 0.09), seg=6, rings=4)
-    mant = [(0.12, 1.58), (0.24, 1.54), (0.34, 1.45), (0.4, 1.33)]
-    surf(u, 'team', 'chest', mant, 0, 2 * math.pi, 18, scale=(1.0, 0.82, 1.0), solid=0.022, closed=True, dag=0.08)
-    surf(u, 'trim', 'chest', [(0.115, 1.6), (0.12, 1.545)], 0, 2 * math.pi, 14, scale=(1.0, 0.9, 1.0), solid=0.02, closed=True)  # collar band
-    surf(u, 'robe', 'chest', [(0.13, 1.68), (0.12, 1.6)], -math.pi / 2 + 0.45, 3 * math.pi / 2 - 0.45, 10, scale=(1.0, 0.95, 1.0), solid=0.02)
-    u.ball('gold', 'chest', 0.04, (0, -0.25, 1.47), scale=(1, 0.5, 1), seg=8, rings=5)
-    u.ball('glow', 'chest', 0.022, (0, -0.27, 1.47), seg=6, rings=4)
+    # ----- torso: a slim fitted robe, a high collar, gold leaf pauldrons; a short team capelet cut into leaves
+    u.box('robe', 'spine', (0.34, 0.24, 0.28), (0, 0, 1.2), taper=(1.12, 1.05), bevel=0.08, seg=2)
+    u.box('robe', 'chest', (0.4, 0.27, 0.24), (0, 0, 1.38), taper=(1.1, 1.0), bevel=0.09, seg=2)
+    u.box('trim', 'chest', (0.06, 0.03, 0.34), (0, -0.14, 1.3), bevel=0.01)          # front placket
+    for i in range(3): u.ball('gold', 'chest', 0.018, (0, -0.157, 1.2 + i * 0.09), seg=6, rings=4)
+    mant = [(0.11, 1.56), (0.2, 1.53), (0.27, 1.46)]
+    surf(u, 'team', 'chest', mant, 0, 2 * math.pi, 16, scale=(1.0, 0.85, 1.0), solid=0.022, closed=True, dag=0.07)
+    surf(u, 'trim', 'chest', [(0.105, 1.6), (0.11, 1.545)], 0, 2 * math.pi, 14, scale=(1.0, 0.9, 1.0), solid=0.02, closed=True)  # collar band
+    for sx in (-1, 1):  # a tall flared collar behind the head, cut like two leaves
+        flat(u, 'trim', 'chest', (0.05 * sx, 0.07, 1.53), (0.35 * sx, 0.3, 1.0), (sx, -1, 0), leaf(0.3, 0.2), thick=0.02, smooth=True)
+        b_ = 'arm_' + ('L' if sx > 0 else 'R')
+        leaf_pauldron(u, 'leaf', b_, H[b_], sx, s=0.8, trim='trim')
+    u.ball('gold', 'chest', 0.04, (0, -0.23, 1.47), scale=(1, 0.5, 1), seg=8, rings=5)
+    u.ball('glow', 'chest', 0.022, (0, -0.25, 1.47), seg=6, rings=4)
 
-    # ----- head: a fine elf face, long ears, long red hair; a gold circlet with a glowing gem
-    hc = Vector((0, -0.01, 1.73))
-    u.ball('skin', 'head', 0.145, hc, scale=(0.92, 0.95, 1.08), seg=14, rings=9)
-    u.ball('skin', 'head', 0.09, hc + Vector((0, -0.06, -0.09)), scale=(0.95, 0.9, 0.85), seg=10, rings=6)       # jaw
-    u.spike('skin', 'head', hc + Vector((0, -0.12, 0.0)), hc + Vector((0, -0.165, -0.05)), 0.03, n=5)            # nose
-    u.cyl('skin', 'head', 0.055, 0.06, 0.12, hc + Vector((0, 0.0, -0.16)), n=8)                                   # neck
-    for sx in (-1, 1):
-        u.box('ink', 'head', (0.045, 0.02, 0.03), hc + Vector((0.052 * sx, -0.13, 0.015)), rot=(0, 0.25 * sx, 0), bevel=0.008)  # eyes
-        u.box('hair', 'head', (0.065, 0.02, 0.016), hc + Vector((0.055 * sx, -0.135, 0.055)), rot=(0, -0.3 * sx, 0), bevel=0.005)  # brows
-        ear = hc + Vector((0.125 * sx, 0.01, 0.0))
-        u.spike('skin', 'head', ear, ear + Vector((0.17 * sx, 0.07, 0.13)), 0.04, n=6)                            # long ears
-    # hair: a cap over the crown, locks framing the face, and a long tail down the back
-    u.ball('hair', 'head', 0.16, hc + Vector((0, 0.025, 0.03)), scale=(0.98, 1.0, 1.0), seg=14, rings=8)
-    u.box('hair', 'head', (0.24, 0.07, 0.06), hc + Vector((0, -0.11, 0.1)), rot=(0.4, 0, 0), bevel=0.03)         # fringe
-    for sx in (-1, 1):
-        u.limb('hair', 'head', hc + Vector((0.11 * sx, -0.06, 0.02)), hc + Vector((0.13 * sx, -0.07, -0.25)), 0.045, 0.02, n=6)
-    hb = H['hair']
-    u.poly('hair', 'hair', [(-0.13, 0, 0.0), (0.13, 0, 0.0), (0.16, 0, -0.35), (0.07, 0, -0.62), (0.0, 0, -0.55), (-0.07, 0, -0.62), (-0.16, 0, -0.35)],
-           loc=hb + Vector((0, 0.03, 0.02)), rot=(0.25, 0, 0), solid=0.06, bevel=0.02, smooth=True)
-    u.cyl('gold', 'hair', 0.05, 0.05, 0.05, hb + Vector((0, 0.1, -0.26)), rot=(0.25, 0, 0), n=8)
-    # circlet: a gold band with little gold wings and a glowing gem at the brow
-    u.torus('gold', 'head', 0.152, 0.015, hc + Vector((0, 0.01, 0.07)), rot=(-0.12, 0, 0), seg=20, rseg=5)
-    u.ball('gold', 'head', 0.032, hc + Vector((0, -0.15, 0.09)), scale=(1, 0.6, 1.3), seg=8, rings=5)
-    u.ball('glow', 'head', 0.024, hc + Vector((0, -0.17, 0.09)), scale=(1, 0.7, 1.4), seg=8, rings=5)
-    for sx in (-1, 1):
-        u.spike('gold', 'head', hc + Vector((0.04 * sx, -0.14, 0.1)), hc + Vector((0.11 * sx, -0.11, 0.16)), 0.016, n=4)
+    # ----- head: a fine elf face with glowing eyes, long swept ears, long red hair tied high; a gold leaf circlet
+    hc = Vector((0, -0.01, 1.74)); r = 0.15
+    elf_face(u, 'head', hc, r, skin='skin', eye='eye', brow='hair', ink='ink', lips='skinD')
+    elf_ears(u, 'head', hc, r, mat='skin', inner='skinD', L=0.34)
+    elf_hair(u, 'head', hc, r, mat='hair', back='hair', length=0.62, tail=True)
+    elf_circlet(u, 'head', hc, r, mat='gold', gem='glow')
 
     # ----- arms: fitted sleeves that flare into long amber-edged bells, slim hands
     for sx in (-1, 1):

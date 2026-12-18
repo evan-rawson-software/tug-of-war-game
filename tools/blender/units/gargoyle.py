@@ -6,12 +6,14 @@ import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import horn
 
 PAINT = {
     'stone':  ('#8d8a84', 'stone'),
     'stoneD': ('#6e665a', 'stone'),
     'stoneL': ('#aaa69c', 'stone'),
     'horn':   ('#f2e7cf', 'bone'),
+    'hornD':  ('#3b3238', 'bone'),     # black demon horns
     'earth':  ('#c9a66b', 'gold'),
     'team':   ('#e9e5df', 'cloth'),
     'teamD':  ('#c9c3bb', 'cloth'),
@@ -98,10 +100,8 @@ def build(u):
         u.ball('black', 'head', 0.05, Hd + V((0.1 * sx, -0.19, 0.06)), scale=(1.1, 0.7, 0.65), seg=8, rings=5)
         u.ball('eye', 'head', 0.045, Hd + V((0.105 * sx, -0.22, 0.065)), scale=(1.25, 0.55, 0.55), rot=(0, 0.3 * sx, 0), seg=8, rings=5)
         # big horns: up and back, then hooking forward
-        h0 = Hd + V((0.14 * sx, -0.02, 0.16))
-        h1 = h0 + V((0.13 * sx, 0.12, 0.28))
-        u.limb('stoneD', 'head', h0, h1, 0.075, 0.055, n=7)
-        u.spike('stoneD', 'head', h1, h1 + V((0.04 * sx, 0.22, 0.12)), 0.055, n=6)
+        # great black demon horns: out and back, then curling up and forward
+        horn(u, 'hornD', 'head', Hd + V((0.15 * sx, -0.02, 0.15)), (0.3 * sx, 0.2, 0.12), (0.06 * sx, -0.22, 0.34), 0.08, n=7, k=5)
         # bat ears
         u.spike('stone', 'head', Hd + V((0.2 * sx, 0.06, 0.04)), Hd + V((0.42 * sx, 0.18, 0.14)), 0.075, n=5)
         # cheek ridges, fangs and slit nostrils

@@ -1,4 +1,5 @@
-# Nightblade: a lean elf assassin in a dark cowl with a face mask and glinting eyes, long ears through the hood,
+# Nightblade: a lean night elf assassin: lavender skin, glowing eyes over a dark face mask, long swept ears, moon-white
+# hair tied in a high tail, a moon-silver circlet and moon-silver leaf pauldrons,
 # leather armour over a team tunic, a team scarf and a long team cape with a shadow-lilac hem, a dagger in each hand
 # (the right held forward, the left reversed).
 import os, sys, math
@@ -6,6 +7,7 @@ import bpy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import elf_face, elf_ears, elf_hair, elf_circlet, leaf_pauldron
 
 PAINT = {
     'steel':    ('#b4bcc8', 'metal'),
@@ -18,7 +20,11 @@ PAINT = {
     'leatherD': ('#46301f', 'leather'),
     'dark':     ('#3a3340', 'fabric'),
     'darkD':    ('#28232e', 'fabric'),
-    'skin':     ('#e8c3a0', 'skin'),
+    'skin':     ('#a99bd8', 'skin'),      # night elf lavender
+    'skinD':    ('#7a69ad', 'skin'),
+    'hair':     ('#cdeee8', 'fur'),       # moon-white hair with a sea-green cast
+    'moon':     ('#9fabc4', 'metal'),     # moon-silver
+    'eye':      ('#f2fbff', 'glow'),
     'black':    ('#1f1b24', 'fabric'),
     'glow':     ('#efe8ff', 'glow'),
 }
@@ -140,26 +146,21 @@ def build(u):
     # team scarf wound round the neck, its tail trailing behind
     u.torus('team', 'chest', 0.12, 0.05, (0, -0.01, 1.58), seg=14, rseg=6)
     u.feather('team', 'chest', 0.3, 0.09, (0.06, 0.1, 1.58), (0.35, 0.6, -0.7), up=(0, 1, 0))
-    # head: a lean elf face with glinting eyes behind a dark mask, a deep cowl with a point, long ears through it
-    hc = Vector((0, -0.02, 1.74))
-    u.ball('skin', 'head', 0.125, hc, scale=(0.95, 1.0, 1.08), seg=12, rings=8)
-    u.box('skin', 'head', (0.04, 0.05, 0.06), hc + Vector((0, -0.125, -0.0)), rot=(0.3, 0, 0), bevel=0.015, seg=1)
-    for sx in (-1, 1):
-        u.box('glow', 'head', (0.05, 0.02, 0.018), hc + Vector((0.045 * sx, -0.118, 0.025)), rot=(0, -0.3 * sx, 0), bevel=0.005, seg=1)
-        u.box('darkD', 'head', (0.06, 0.02, 0.016), hc + Vector((0.045 * sx, -0.122, 0.055)), rot=(0, 0.35 * sx, 0), bevel=0.005, seg=1)
-        u.spike('skin', 'head', hc + Vector((0.14 * sx, 0.04, 0.0)), hc + Vector((0.33 * sx, 0.16, 0.08)), 0.04, n=6)  # ears through the hood
-    u.box('dark', 'head', (0.25, 0.16, 0.11), hc + Vector((0, -0.065, -0.075)), bevel=0.04)  # mask over nose and mouth
-    hood_shell(u, 'dark', 'head', hc + Vector((0, 0.03, 0.03)), 0.17, 0.62)
-    u.torus('darkD', 'head', 0.135, 0.028, hc + Vector((0, -0.1, 0.03)), rot=(math.pi / 2 - 0.2, 0.0, 0), arc=1.0, seg=16, rseg=5)  # hood rim
-    u.limb('dark', 'head', hc + Vector((0, 0.12, 0.1)), hc + Vector((0, 0.3, 0.0)), 0.1, 0.02, n=8)   # the point, drooping back
-    u.cyl('dark', 'head', 0.16, 0.2, 0.12, hc + Vector((0, 0.03, -0.14)), n=12)  # hood falling to the shoulders
+    # head: the elf race head in night elf colours: lavender skin, glowing eyes over a dark mask, long swept ears,
+    # moon-white hair in a high tail, a moon-silver circlet
+    hc = Vector((0, -0.02, 1.75)); r = 0.14
+    elf_face(u, 'head', hc, r, skin='skin', eye='eye', brow='hair', ink='black')
+    u.box('dark', 'head', (0.2, 0.13, 0.1), hc + Vector((0, -0.06, -0.085)), taper=(0.8, 1.0), bevel=0.035)  # mask over nose and mouth
+    u.box('darkD', 'head', (0.21, 0.135, 0.02), hc + Vector((0, -0.062, -0.035)), bevel=0.006, seg=1)
+    elf_ears(u, 'head', hc, r, mat='skin', inner='skinD', L=0.34)
+    elf_hair(u, 'head', hc, r, mat='hair', length=0.6, tail=True, locks=False)
+    elf_circlet(u, 'head', hc, r, mat='moon', gem='glow')
     # arms: team pads over leather, slim sleeves, laced leather bracers, dark gloves
     for sx in (-1, 1):
         ar, fo, ha = side(sx, 'arm'), side(sx, 'fore'), side(sx, 'hand')
         sh = H[ar]
-        u.ball('team', ar, 0.13, sh + Vector((0.03 * sx, 0, 0.02)), scale=(1.1, 1.1, 0.9), seg=10, rings=7)
-        u.box('leatherD', ar, (0.06, 0.26, 0.03), sh + Vector((0.04 * sx, 0, 0.115)), rot=(0, -0.3 * sx, 0), bevel=0.01, seg=1)
-        u.cyl('gold', ar, 0.125, 0.13, 0.03, sh + Vector((0.04 * sx, 0, -0.06)), n=12)
+        leaf_pauldron(u, 'moon', ar, sh, sx, s=0.72, trim='shadow')
+        u.cyl('gold', ar, 0.1, 0.105, 0.03, sh + Vector((0.03 * sx, 0, -0.07)), n=12)
         u.cyl('team', ar, 0.075, 0.07, 0.32, (sh.x + 0.015 * sx, 0, 1.34), n=10)
         u.ball('team', fo, 0.07, H[fo], seg=8, rings=6)
         u.cyl('leatherD', fo, 0.07, 0.085, 0.22, (H[fo].x, -0.01, 1.06), n=10)

@@ -14,10 +14,20 @@ TARGET_BIG = 3000      # brutes, flyers and siege engines: bigger on screen, mor
 BIG = {'ironhide', 'greater_demon', 'bone_colossus', 'frostwing', 'wyvern_rider', 'wraith', 'gargoyle',
        'dawn_cannon', 'doomflinger', 'bonehurler'}
 TEX = 512
+# parts that must survive the cut because they carry the unit's race at a glance: the crews of the siege engines and
+# the hawk's elf rider. Their thin limbs are the cheapest edges to collapse, so they are weighted to be collapsed last.
+# The parts are split off, cut to KEEP_SHARE of the budget (or kept whole if they fit), and the rest takes what is left.
+KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': ('w_',),
+        'frostwing': ('rider', 'rchest', 'rhead', 'rarm', 'rfore', 'rhand', 'blade', 'sash')}
+KEEP_SHARE = 0.3
 
 
 def tris_of(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+def tris_of_mesh(me):
+    return sum(len(p.vertices) - 2 for p in me.polygons)
 
 
 def lod(slug):
@@ -28,13 +38,35 @@ def lod(slug):
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
     want = TARGET_BIG if slug in BIG else TARGET
-    for o in meshes:
+    def decimate(o, ratio):
         bpy.context.view_layer.objects.active = o
         for ob in bpy.data.objects: ob.select_set(ob == o)
         m = o.modifiers.new('lod', 'DECIMATE')
-        m.decimate_type = 'COLLAPSE'; m.ratio = min(1.0, want / max(1, before)); m.use_collapse_triangulate = True
+        m.decimate_type = 'COLLAPSE'; m.ratio = min(1.0, ratio); m.use_collapse_triangulate = True
         while o.modifiers[0] != m: bpy.ops.object.modifier_move_up(modifier=m.name)
         bpy.ops.object.modifier_apply(modifier=m.name)
+    keep_pre = KEEP.get(slug)
+    if keep_pre and len(meshes) == 1:
+        o = meshes[0]
+        keep = {vg.index for vg in o.vertex_groups if vg.name.startswith(keep_pre)}
+        bpy.context.view_layer.objects.active = o
+        for ob in bpy.data.objects: ob.select_set(ob == o)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
+        for v in o.data.vertices: v.select = any(e.group in keep and e.weight > 0.5 for e in v.groups)
+        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
+        part = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob != o][0]
+        kt, rt = tris_of(part), tris_of(o)
+        k_want = min(kt, want * KEEP_SHARE)
+        decimate(part, k_want / max(1, kt))
+        decimate(o, (want - tris_of(part)) / max(1, rt))
+        for ob in bpy.data.objects: ob.select_set(ob in (o, part))
+        bpy.context.view_layer.objects.active = o
+        bpy.ops.object.join()
+        meshes = [o]
+    else:
+        for o in meshes: decimate(o, want / max(1, before))
+    for o in meshes:
+        if 'lodkeep' in o.vertex_groups: o.vertex_groups.remove(o.vertex_groups['lodkeep'])
     after = sum(tris_of(o) for o in meshes)
     for img in bpy.data.images:
         if img.size[0] > TEX: img.scale(TEX, TEX)

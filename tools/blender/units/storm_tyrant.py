@@ -7,6 +7,7 @@ import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import tail
 
 PAINT = {
     'robe':    ('#2e2a3a', 'fabric'),
@@ -49,6 +50,8 @@ BONES = {
     'skirt_L': ('hips',    (0.07, 0, 1.12)),
     'panel_F': ('hips',    (0, -0.24, 1.14)),
     'panel_B': ('hips',    (0, 0.25, 1.14)),
+    'tail':    ('hips',    (0, 0.3, 0.95)),
+    'tail2':   ('tail',    (0, 0.62, 0.55)),
     'wing_R':  ('chest',   (-0.14, 0.24, 1.62)),
     'wtip_R':  ('wing_R',  (-0.72, 0.5, 2.02)),
     'wing_L':  ('chest',   (0.14, 0.24, 1.62)),
@@ -213,6 +216,10 @@ def build(u):
         low = r0 + Vector((0.02 * sx, 0.06, -0.48))
         fan(u, 'teamD', wb, r1, [tips[2] + (r1 - tips[2]) * 0.06, bow(tips[2], low, 0.18), low, r0 + Vector((0, 0.02, -0.1)), r0], solid=0.018)
 
+    # ----- tail: a long barbed demon tail out from under the back of the robe, its spade on the ground behind
+    tp = [Vector((0, 0.26, 0.98)), Vector((0, 0.42, 0.8)), Vector((0, 0.6, 0.55)), Vector((0.06, 0.8, 0.32)), Vector((0.16, 0.98, 0.18)), Vector((0.3, 1.1, 0.12))]
+    tail(u, ['tail', 'tail', 'tail2', 'tail2', 'tail2'], tp, 0.07, 'skin', tipmat='claw')
+
     # ----- storm staff: an iron shaft, gold bands, a crossbar, three prongs cradling the orb
     S = H['staff']; O = H['orb']
     u.cyl('steel', 'staff', 0.038, 0.045, 2.15, S + Vector((0, 0, 0.3)), n=8)
@@ -266,7 +273,8 @@ def act_idle(u):
     n = 48
     for f in range(0, n + 1, 6):
         t = 2 * math.pi * f / n; b = math.sin(t)
-        u.key(f, merge(STANCE, {'chest': R(-0.03 - 0.03 * b), 'spine': R(0.01 * b), 'head': R(0.04 + 0.03 * math.sin(t + 0.6), 0, 0.06 * math.sin(t * 0.5)),
+        u.key(f, merge(STANCE, {'tail': R(0.04 * b, 0, 0.15 * math.sin(t)), 'tail2': R(0, 0, 0.3 * math.sin(t - 0.9)),
+            'chest': R(-0.03 - 0.03 * b), 'spine': R(0.01 * b), 'head': R(0.04 + 0.03 * math.sin(t + 0.6), 0, 0.06 * math.sin(t * 0.5)),
             'hips': Lo(0, 0, -0.008 * (1 - math.cos(t))), 'arm_R': R(0.02 * b), 'arm_L': R(0.03 * b), 'hand_L': R(0.3 + 0.1 * math.sin(t + 1)),
             'orb': Sc(1 + 0.08 * math.sin(t * 3)),
             'panel_F': R(0.02 * math.sin(t - 1)), 'panel_B': R(-0.02 * math.sin(t - 1))},
@@ -277,7 +285,7 @@ def act_walk(u):
     n = 24
     for f in range(0, n + 1, 2):
         t = 2 * math.pi * f / n; s, c = math.sin(t), math.cos(t)
-        u.key(f, merge(STANCE, stride(t, 0.34), {
+        u.key(f, merge(STANCE, stride(t, 0.34), {'tail': R(-0.05, 0, 0.12 * math.sin(t)), 'tail2': R(0, 0, 0.25 * math.sin(t - 1.0))}, {
             'hips': {'l': (0, 0, -0.03 * abs(c) + 0.01), 'r': (0.03, 0, 0.07 * s)},
             'spine': R(0.03, 0, -0.05 * s), 'chest': R(-0.03 + 0.015 * abs(c), 0, -0.05 * s), 'head': R(0.02, 0, 0.04 * s),
             'arm_L': R(0.18 * s), 'arm_R': R(-0.08 * s), 'aims': {'staff': (0.1 - 0.08 * s, 0.05, 0)},

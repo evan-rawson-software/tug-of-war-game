@@ -1,10 +1,11 @@
-# Runecaster: a stout dwarf rune-priest in a team hood and a flared slate robe with team panels, a great braided red
-# beard, and a staff topped with a gold-banded rune stone whose runes glow. Attack (quake): he heaves the staff overhead
+# Runecaster: a stout dwarf rune-priest under a horned iron helm with a glowing brow rune, in a team mantle and a flared
+# slate robe with team panels, a great braided copper beard, and a staff topped with a gold-banded rune stone whose runes glow. Attack (quake): he heaves the staff overhead
 # in both hands and slams its iron foot into the ground.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import horn
 
 PAINT = {
     'robe':    ('#555a6e', 'fabric'),
@@ -20,7 +21,10 @@ PAINT = {
     'stoneD':  ('#6d6456', 'stone'),
     'iron':    ('#5d6170', 'metal'),
     'skin':    ('#e2a27a', 'skin'),
-    'beard':   ('#a3462c', 'fur'),
+    'beard':   ('#c4602a', 'fur'),
+    'steel':   ('#8e97a6', 'metal'),
+    'steelD':  ('#525a68', 'metal'),
+    'horn':    ('#efe4cc', 'bone'),
     'ink':     ('#231c26', 'fabric'),
     'glow':    ('#efe6ff', 'glow'),
 }
@@ -168,14 +172,18 @@ def build(u):
         u.limb('beard', 'beard', a, a + Vector((0.01 * sx, -0.01, -0.16)), 0.042, 0.032, n=7)
         u.cyl('gold', 'beard', 0.042, 0.042, 0.045, a + Vector((0.012 * sx, -0.012, -0.17)), n=8)
         u.spike('beard', 'beard', a + Vector((0.012 * sx, -0.012, -0.19)), a + Vector((0.015 * sx, -0.015, -0.27)), 0.032, n=6)
-    # hood: an open cowl spun around the forward axis, a rolled trim rim, a drooping point, team cloth
-    hood = [(0.2, 0.2), (0.235, 0.12), (0.255, 0.0), (0.24, -0.1), (0.19, -0.19), (0.09, -0.25), (0.01, -0.27)]
-    surf(u, 'team', 'head', [(r, z) for r, z in hood], 0, 2 * math.pi, 16, loc=hc + Vector((0, 0.0, 0.035)), rot=(math.pi / 2, 0, 0),
-         scale=(1.0, 1.0, 1.0), solid=0.03, closed=True)
-    u.torus('trim', 'head', 0.2, 0.028, hc + Vector((0, -0.2, 0.035)), rot=(math.pi / 2, 0, 0), seg=16, rseg=5)
-    pt = hc + Vector((0, 0.2, 0.17))
-    u.limb('team', 'head', pt + Vector((0, -0.06, 0.0)), pt + Vector((0, 0.2, -0.14)), 0.09, 0.015, n=8)
-    # the hood flows down into a short cape on the back
+    # helm: a round iron helm with a studded rim, a nasal guard, a glowing rune on the brow and two great horns
+    u.lathe('steel', 'head', [(0.0, 0.2), (0.12, 0.18), (0.18, 0.12), (0.195, 0.03), (0.195, 0.0)], hc + Vector((0, 0.01, 0.04)), n=14)
+    u.cyl('steelD', 'head', 0.2, 0.2, 0.045, hc + Vector((0, 0.01, 0.055)), n=14)
+    for i in range(5):
+        a_ = math.pi * (0.2 + 0.6 * i / 4)
+        u.ball('gold', 'head', 0.014, hc + Vector((-0.2 * math.cos(a_), 0.01 - 0.2 * math.sin(a_), 0.055)), seg=5, rings=3)
+    u.box('steelD', 'head', (0.04, 0.03, 0.12), hc + Vector((0, -0.19, 0.02)), taper=(0.6, 1.0), bevel=0.01, seg=1)
+    u.box('glow', 'head', (0.05, 0.02, 0.06), hc + Vector((0, -0.165, 0.15)), rot=(0.5, 0, 0), bevel=0.005, seg=1)
+    for sx in (-1, 1):
+        horn(u, 'horn', 'head', hc + Vector((0.17 * sx, 0.0, 0.1)), (0.14 * sx, -0.02, 0.05), (0.04 * sx, -0.05, 0.14), 0.045, n=6, k=4)
+        u.ball('skin', 'head', 0.035, hc + Vector((0.17 * sx, -0.0, -0.01)), scale=(0.5, 0.9, 1.1), seg=6, rings=4)  # ears
+    # a short team cape hangs from the mantle at the back
     u.limb('team', 'chest', (0, 0.3, 1.08), (0, 0.36, 0.82), 0.06, 0.02, n=7)
 
     # ----- arms: robe sleeves that bell at the wrist, trim cuffs, big hands

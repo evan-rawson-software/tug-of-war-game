@@ -229,14 +229,14 @@ def build(u):
     # ----- head: a big tusked orc face, swept ears, a headdress of bone spikes and shadow feathers -----
     u.limb('skin', 'head', (0, 0.0, 1.5), (0, -0.02, 1.64), 0.085, n=8)
     u.ball('skin', 'head', 0.16, HEADC, scale=(1.0, 1.0, 1.0), seg=12, rings=8)
-    u.box('skin', 'head', (0.26, 0.17, 0.15), (0, -0.1, 1.625), taper=(1.0, 1.05), bevel=0.05)  # the jaw
+    u.box('skin', 'head', (0.31, 0.21, 0.18), (0, -0.11, 1.61), taper=(0.9, 1.0), bevel=0.06)  # the heavy underslung jaw
     u.box('skinD', 'head', (0.28, 0.07, 0.06), (0, -0.165, 1.77), rot=(0.25, 0, 0), bevel=0.025)  # brow ridge
     u.box('skin', 'head', (0.09, 0.06, 0.06), (0, -0.2, 1.7), taper=(0.8, 0.7), bevel=0.02)  # flat nose
     for sx in (-1, 1):
         u.box('ink', 'head', (0.05, 0.02, 0.035), (0.058 * sx, -0.185, 1.735), rot=(0, 0.25 * sx, 0), bevel=0.008)
         u.ball('eye', 'head', 0.011, (0.055 * sx, -0.197, 1.737), seg=5, rings=3)
-        u.spike('tusk', 'head', (0.085 * sx, -0.18, 1.62), (0.1 * sx, -0.21, 1.73), 0.028, n=6)
-        u.spike('skin', 'head', (0.14 * sx, 0.0, 1.72), (0.33 * sx, 0.12, 1.8), 0.05, n=6)  # ear
+        u.spike('tusk', 'head', (0.095 * sx, -0.2, 1.6), (0.125 * sx, -0.25, 1.77), 0.04, n=6)   # big upturned tusks
+        u.spike('skin', 'head', (0.14 * sx, 0.0, 1.72), (0.27 * sx, 0.1, 1.78), 0.055, n=6)  # ear
         u.torus('gold', 'head', 0.022, 0.008, (0.2 * sx, 0.04, 1.735), rot=(0, 1.2 * sx, 0), seg=8, rseg=3)
     u.box('ink', 'head', (0.14, 0.012, 0.014), (0, -0.188, 1.6), bevel=0.004)
     # headdress

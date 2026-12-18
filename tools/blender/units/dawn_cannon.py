@@ -1,4 +1,5 @@
-# Dawn Cannon: a dwarven field gun. A fat golden barrel with pale bands and a glowing sun on its back rides between
+# Dawn Cannon: a dwarven field gun, worked by two stout bearded dwarves in horned helms: a gunner with a smoking
+# linstock at the breech and a loader who shoves the trail. A fat golden barrel with pale bands and a glowing sun on its back rides between
 # two iron-strapped cheeks on a dark oak frame with four iron-shod wheels. A powder keg and a stack of shot sit on
 # the frame, team drapes hang from the cheeks and a team banner flies from a pole with a sun finial.
 import os, sys, math
@@ -6,6 +7,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 from kit import Unit, R, Lo, Sc, merge, fcurves_of
 from mathutils import Vector
 import bmesh
+from races import crew_bones, build_crew, crew_walk, crew_idle, crew_fall, crew_stagger
 
 PAINT = {
     'wood':   ('#7a5234', 'wood'),
@@ -22,6 +24,16 @@ PAINT = {
     'elem':   ('#f2e3a0', 'fabric'),
     'rope':   ('#c4a46a', 'fabric'),
     'glow':   ('#fff0c4', 'glow'),
+    'skin':   ('#e0a882', 'skin'),
+    'beard':  ('#d0682a', 'fur'),      # bright copper dwarf beards
+    'beardD': ('#9a4620', 'fur'),
+    'steel':  ('#8e97a6', 'metal'),
+    'steelD': ('#525a68', 'metal'),
+    'leather':('#6e4a32', 'leather'),
+    'leatherD':('#4a3021', 'leather'),
+    'horn':   ('#efe4cc', 'bone'),
+    'beard2': ('#e0b04a', 'fur'),      # the gunner's straw-gold beard
+    'beard2D':('#a87a2c', 'fur'),
 }
 
 WR, WX, WY, WZ = 0.48, 0.86, 0.74, 0.48          # wheel radius, wheel x, axle y, axle height
@@ -47,6 +59,10 @@ BONES = {
     'drape_R':  ('body',   (-0.58, 0.2, 1.3)),
     'drape_L':  ('body',   (0.58, 0.2, 1.3)),
 }
+# the crew: a gunner on the left of the breech (+X) and a loader behind the trail, both on the ground
+GUNNER, LOADER = Vector((1.22, 0.3, 0)), Vector((-0.28, 1.68, 0))
+BONES.update(crew_bones('g_', 'dwarf', GUNNER))
+BONES.update(crew_bones('l_', 'dwarf', LOADER))
 
 
 def ring(u, mat, bone, c, r_in, r_out, width, n=16, bevel=0.0):
@@ -65,8 +81,8 @@ def ring(u, mat, bone, c, r_in, r_out, width, n=16, bevel=0.0):
 
 def wheel(u, bone, sx):
     c = Vector(u.H[bone]); W = 0.17
-    ring(u, 'woodD', bone, c, WR - 0.13, WR - 0.035, W, n=16)
-    ring(u, 'iron', bone, c, WR - 0.045, WR, W + 0.012, n=20)
+    ring(u, 'woodD', bone, c, WR - 0.13, WR - 0.035, W, n=14)
+    ring(u, 'iron', bone, c, WR - 0.045, WR, W + 0.012, n=16)
     for i in range(4):  # spokes, each one a through-piece so the wheel reads with eight
         u.box('wood', bone, (0.07, 0.075, 2 * (WR - 0.08)), c, rot=(i * math.pi / 4 + 0.2, 0, 0), bevel=0.015, seg=1)
     u.lathe('pale', bone, [(0.0, -0.13), (0.1, -0.13), (0.13, -0.07), (0.13, 0.07), (0.1, 0.13), (0.0, 0.13)], c, rot=(0, math.pi / 2, 0), n=10)
@@ -85,6 +101,8 @@ def onbarrel(t, ang, r):
 
 def build(u):
     H = u.H
+    _box = u.box
+    u.box = lambda *a, seg=1, **k: _box(*a, seg=1, **k)   # one bevel segment keeps the budget with the crew aboard
     # ---- frame: two long rails, cross beams, axle trees with iron straps ----
     for sx in (-1, 1):
         u.box('woodD', 'body', (0.24, 2.5, 0.26), (0.6 * sx, 0, 0.62), bevel=0.04)
@@ -123,12 +141,12 @@ def build(u):
     prof = [(0.0, -0.6), (0.27, -0.6), (0.37, -0.57), (0.41, -0.5), (0.41, -0.3), (0.38, -0.26), (0.38, 0.3), (0.35, 0.36),
             (0.32, 0.44), (0.3, 1.18), (0.32, 1.34), (0.37, 1.5), (0.37, 1.6), (0.33, 1.66), (0.23, 1.66), (0.21, 1.52), (0.0, 1.52)]
     rot = (math.pi / 2 - TILT, 0, 0)
-    u.lathe('gold', 'barrel', prof, PIV, rot=rot, n=18)
+    u.lathe('gold', 'barrel', prof, PIV, rot=rot, n=14)
     u.ball('gold', 'barrel', 0.15, PIV + AX * -0.72, seg=10, rings=7)       # cascabel knob
     u.cyl('gold', 'barrel', 0.1, 0.12, 0.14, PIV + AX * -0.63, rot=rot, n=10)
     u.cyl('ink', 'barrel', 0.215, 0.215, 0.02, PIV + AX * 1.53, rot=rot, n=12)  # the bore's dark
     for t, r, h in ((-0.42, 0.43, 0.08), (0.33, 0.405, 0.07), (1.12, 0.33, 0.06), (1.46, 0.385, 0.06)):
-        u.cyl('pale', 'barrel', r, r, h, PIV + AX * t, rot=rot, n=18)
+        u.cyl('pale', 'barrel', r, r, h, PIV + AX * t, rot=rot, n=14)
     u.cyl('iron', 'barrel', 0.09, 0.09, 1.16, PIV, rot=(0, math.pi / 2, 0), n=8)  # trunnion bar
     for sx in (-1, 1):
         u.cyl('gold', 'barrel', 0.11, 0.11, 0.05, PIV + Vector((0.6 * sx, 0, 0)), rot=(0, math.pi / 2, 0), n=10)
@@ -169,7 +187,7 @@ def build(u):
     u.cyl('ink', 'keg', 0.04, 0.04, 0.04, K + Vector((0, 0, 0.57)), n=6)
     u.box('woodD', 'body', (0.72, 0.5, 0.05), (0, 1.02, 0.76), bevel=0.015)  # keg shelf
     for (x, y, z) in ((-0.13, -0.92, 0.88), (0.13, -0.92, 0.88), (0, -0.7, 0.88), (0, -0.84, 1.07)):
-        u.ball('shot', 'body', 0.13, (x, y, z), seg=10, rings=7)
+        u.ball('shot', 'body', 0.13, (x, y, z), seg=8, rings=5)
     # ---- a rammer slung on the right cheek ----
     u.limb('woodL', 'body', (-0.62, -0.75, 1.02), (-0.62, 0.85, 1.02), 0.025, n=6)
     u.cyl('fur' if 'fur' in u.PAINT else 'rope', 'body', 0.07, 0.07, 0.18, (-0.62, -0.83, 1.02), rot=(math.pi / 2, 0, 0), n=8)
@@ -203,6 +221,15 @@ def build(u):
     # ---- the wheels ----
     for b, sx in (('wheel_FR', -1), ('wheel_FL', 1), ('wheel_BR', -1), ('wheel_BL', 1)):
         wheel(u, b, sx)
+    # ---- dwarven runes cut into the cheeks' iron straps ----
+    for sx in (-1, 1):
+        for y in (-0.42, 0.5):
+            x = 0.59 * sx
+            u.box('glow', 'body', (0.02, 0.018, 0.16), (x, y, 1.02), bevel=0, seg=1)
+            u.box('glow', 'body', (0.02, 0.018, 0.08), (x, y + 0.025 * sx, 1.08), rot=(0.8 * sx, 0, 0), bevel=0, seg=1)
+    # ---- the crew ----
+    build_crew(u, 'g_', 'dwarf', GUNNER, tool='linstock', look={'beard': 'beard2', 'beardD': 'beard2D'})
+    build_crew(u, 'l_', 'dwarf', LOADER)
 
 
 def fix_normals(u):
@@ -222,6 +249,11 @@ WHEELS = ('wheel_FR', 'wheel_FL', 'wheel_BR', 'wheel_BL')
 
 def spin(a): return {w: R(a) for w in WHEELS}
 
+# the gunner holds the linstock upright before him; the loader stands ready behind the trail
+GUN_HOLD = {'g_arm_R': R(-0.45, 0.1, 0), 'g_fore_R': R(-1.1), 'g_arm_L': R(-0.1, -0.1, 0), 'g_fore_L': R(-0.4)}
+def crew_rest(t):
+    return merge(crew_idle('g_', t), GUN_HOLD, crew_idle('l_', t, 1.7), {'l_arm_R': R(-0.5, 0.1, 0), 'l_fore_R': R(-0.6), 'l_arm_L': R(-0.5, -0.1, 0), 'l_fore_L': R(-0.6)})
+
 
 def act_idle(u):
     n = 48
@@ -230,7 +262,7 @@ def act_idle(u):
         u.key(f, merge(HIDE, {'body': {'l': (0, 0, 0.006 * s), 'r': (0.004 * math.sin(t + 0.8), 0, 0)},
             'barrel': R(-0.012 * math.sin(t + 1.2)), 'keg': R(0, 0.01 * math.sin(t * 2), 0),
             'pole': R(0, 0.02 * math.sin(t + 0.5), 0), 'banner': R(0, 0, 0.18 * math.sin(t) + 0.08 * math.sin(3 * t)),
-            'drape_R': R(0, 0.04 * math.sin(t + 0.3), 0), 'drape_L': R(0, -0.04 * math.sin(t + 0.9), 0)}))
+            'drape_R': R(0, 0.04 * math.sin(t + 0.3), 0), 'drape_L': R(0, -0.04 * math.sin(t + 0.9), 0)}, crew_rest(t)))
 
 
 def act_walk(u):
@@ -241,7 +273,8 @@ def act_walk(u):
             'body': {'l': (0, 0, 0.012 * abs(math.sin(2 * t))), 'r': (0.018 * s2, 0.02 * math.sin(t), 0)},
             'barrel': R(0.03 * math.sin(2 * t - 0.8)), 'keg': R(0.03 * math.sin(2 * t - 1.2), 0.02 * c, 0),
             'pole': R(0.04 * math.sin(2 * t - 0.6), -0.03 * math.sin(t), 0), 'banner': R(0, 0, -0.35 + 0.15 * math.sin(2 * t - 1.5)),
-            'drape_R': R(-0.12 + 0.06 * math.sin(2 * t - 1), 0.03, 0), 'drape_L': R(-0.12 + 0.06 * math.sin(2 * t - 1), -0.03, 0)}))
+            'drape_R': R(-0.12 + 0.06 * math.sin(2 * t - 1), 0.03, 0), 'drape_L': R(-0.12 + 0.06 * math.sin(2 * t - 1), -0.03, 0)},
+            crew_walk('g_', 2 * t, 0.4), GUN_HOLD, crew_walk('l_', 2 * t + math.pi, 0.4, push=True)))
     linear_wheels(u)
 
 
@@ -263,8 +296,19 @@ def act_attack(u):
     out = merge(HIDE, spin(-0.42), {'barrel': {'r': (0.0, 0, 0), 'l': (0, 0.2 * math.cos(TILT), -0.2 * math.sin(TILT))},
         'body': {'l': (0, 0.12, 0), 'r': (-0.008, 0, 0)}})
     home = merge(HIDE, spin(0.0), {})
+    C0 = crew_rest(0)
+    reach = {'g_chest': R(0.25, -0.35, 0), 'g_hips': R(0.05, -0.1, 0), 'g_arm_R': R(-1.3, 0.7, 0), 'g_fore_R': R(-0.5), 'g_head': R(0, 0, 0.3),
+             'l_chest': R(0.1), 'l_arm_R': R(-0.4, 0.2, 0), 'l_arm_L': R(-0.4, -0.2, 0)}
+    duck = {'g_chest': R(0.3, 0.2, 0), 'g_hips': {'r': (0.1, 0.15, 0), 'l': (0, 0.05, -0.08)}, 'g_head': R(0.4), 'g_arm_R': R(-0.4, 0.4, 0),
+            'g_arm_L': R(-2.2, -0.5, 0), 'g_fore_L': R(-1.5), 'g_thigh_R': R(-0.5), 'g_shin_R': R(0.9), 'g_thigh_L': R(-0.3), 'g_shin_L': R(0.7),
+            'l_chest': R(0.35), 'l_head': R(0.5), 'l_hips': Lo(0, 0, -0.06), 'l_arm_R': R(-2.4, 0.5, 0), 'l_fore_R': R(-1.6), 'l_arm_L': R(-2.4, -0.5, 0), 'l_fore_L': R(-1.6),
+            'l_thigh_R': R(-0.5), 'l_shin_R': R(0.9), 'l_thigh_L': R(-0.5), 'l_shin_L': R(0.9)}
+    cheer = {'g_chest': R(-0.15), 'g_head': R(-0.2), 'g_arm_R': R(-0.6, 0.1, 0), 'g_fore_R': R(-1.0), 'g_arm_L': R(-2.8, -0.3, 0), 'g_fore_L': R(-0.3),
+             'l_chest': R(-0.1), 'l_arm_R': R(-2.7, 0.3, 0), 'l_fore_R': R(-0.4), 'l_arm_L': R(-0.3, -0.2, 0)}
+    crew = {0: C0, 5: merge(C0, reach), SHOT - 1: merge(C0, reach), SHOT: merge(C0, duck), SHOT + 2: merge(C0, duck), SHOT + 4: merge(C0, duck),
+            SHOT + 6: merge(C0, cheer), 24: C0}
     for f, p in ((0, rest), (5, aim), (SHOT - 1, fuse), (SHOT, fire), (SHOT + 2, bloom), (SHOT + 4, fade), (SHOT + 6, out), (24, home)):
-        u.key(f, p)
+        u.key(f, merge(p, crew[f]))
     u.linear_at(SHOT - 1, SHOT)
 
 
@@ -281,8 +325,13 @@ def act_die(u):
         'drape_R': R(0, -0.5, 0), 'drape_L': R(0, 0.4, 0)})
     bounce = dict(down); bounce.update({'body': {'l': (0, 0.06, -0.27), 'r': (0.23, -0.27, 0.07)}, 'barrel': {'r': (0.45, 0, 0.16), 'l': (-0.04, -0.12, -0.04)},
         'pole': R(0.25, 1.4, 0), 'keg': {'r': (-1.6, 0.3, 0.4), 'l': (0.14, 0.62, -0.45)}})
+    C0 = crew_rest(0)
+    gfall = merge(crew_fall('g_', 0.6, back=1.0, side=0.3), {'g_arm_R': R(-0.2, 1.2, 0)})
+    lfall = crew_fall('l_', 0.6, back=-1.0, side=-0.2)
+    crew = {0: C0, 4: merge(C0, crew_stagger('g_'), crew_stagger('l_')), 12: merge(gfall, crew_stagger('l_')), 19: merge(gfall, lfall),
+            24: merge(gfall, lfall), 30: merge(gfall, lfall), 48: merge(gfall, lfall)}
     for f, p in ((0, rest), (4, crack), (12, lurch), (19, down), (24, bounce), (30, down), (48, down)):
-        u.key(f, p)
+        u.key(f, merge(p, crew[f]))
     u.linear_at(12)
 
 

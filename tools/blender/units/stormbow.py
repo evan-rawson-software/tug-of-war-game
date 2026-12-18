@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'
 import bpy, bmesh
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector, Matrix, Quaternion
+from races import elf_face, elf_ears, elf_hair, elf_circlet
 
 PAINT = {
     'leather':  ('#83573a', 'leather'),
@@ -32,6 +33,7 @@ PAINT = {
     'white':    ('#f6f1e6', 'fabric'),
     'steel':    ('#bcc4cc', 'metal'),
     'glow':     ('#ffe6a8', 'glow'),
+    'eye':      ('#eafcff', 'glow'),
 }
 
 GRIP = Vector((0, -0.01, -0.075))           # the fist's centre, from the wrist
@@ -228,34 +230,13 @@ def build(u):
         return (x, y, z)
     sheet(u, 'team', 'cape', capef, 6, 5, thick=0.022)
     u.box('teamD', 'cape', (0.4, 0.03, 0.05), (0, 0.185, 1.45), bevel=0.01)
-    # ----- head: a fine elf face, long swept ears, long golden hair under a storm headband -----
-    u.limb('skin', 'head', (0, 0.0, 1.5), (0, -0.01, 1.64), 0.058, n=8)
-    u.ball('skin', 'head', 0.155, HEADC, scale=(0.92, 1.0, 1.1), seg=12, rings=8)
-    u.box('skin', 'head', (0.17, 0.14, 0.11), (0, -0.055, 1.625), taper=(1.2, 1.0), bevel=0.045)
-    u.box('skin', 'head', (0.038, 0.055, 0.07), (0, -0.168, 1.7), taper=(0.5, 0.5), bevel=0.014)
-    for sx in (-1, 1):
-        u.box('ink', 'head', (0.052, 0.02, 0.026), (0.058 * sx, -0.15, 1.73), rot=(0, -0.32 * sx, 0), bevel=0.006)
-        u.ball('white', 'head', 0.008, (0.058 * sx + 0.012, -0.161, 1.735), seg=5, rings=3)
-        u.box('hair', 'head', (0.07, 0.022, 0.016), (0.062 * sx, -0.155, 1.772), rot=(0, 0.35 * sx, 0), bevel=0.005)
-        # the ear: a long flat leaf swept up and back
-        u.poly('skin', 'head', [(0.135 * sx, 0.0, 1.66), (0.15 * sx, -0.03, 1.74), (0.33 * sx, 0.1, 1.87), (0.15 * sx, 0.05, 1.72)],
-               solid=0.03, bevel=0.008, smooth=True)
-        u.poly('skinD', 'head', [(0.15 * sx, -0.012, 1.7), (0.15 * sx, -0.02, 1.73), (0.28 * sx, 0.085, 1.83), (0.155 * sx, 0.02, 1.71)],
-               loc=(0.012 * sx, -0.01, 0), solid=0.01, smooth=True)
-        # side locks framing the face
-        tube(u, 'hair', 'head', [(0.125 * sx, -0.075, 1.8), (0.15 * sx, -0.09, 1.7), (0.15 * sx, -0.08, 1.6), (0.13 * sx, -0.06, 1.52)],
-             [0.035, 0.04, 0.032, 0.012], n=6, side=(0, 1, 0), flat=0.6)
-    u.box('ink', 'head', (0.05, 0.01, 0.01), (0, -0.124, 1.622), bevel=0.003)
-    u.lathe('hair', 'head', [(0.175, 0), (0.176, 0.05), (0.158, 0.1), (0.11, 0.145), (0.05, 0.165), (0.0, 0.17)],
-            (0, 0.005, 1.765), rot=(-0.38, 0, 0), n=12)
-    u.box('hair', 'head', (0.3, 0.13, 0.2), (0, 0.08, 1.66), bevel=0.06)
-    u.torus('storm', 'head', 0.178, 0.016, (0, 0.005, 1.77), rot=(-0.38, 0, 0), seg=14, rseg=4)
-    u.ball('gold', 'head', 0.03, (0, -0.172, 1.825), scale=(1, 0.6, 1.2), seg=8, rings=5)
-    u.ball('glow', 'head', 0.016, (0, -0.19, 1.825), seg=6, rings=4)
-    # the long hair falls down the back (on the chest bone, so a turned head doesn't sweep it through the shoulders)
-    tube(u, 'hair', 'chest', [(-0.04, 0.17, 1.66), (-0.05, 0.22, 1.5), (-0.06, 0.25, 1.32), (-0.05, 0.27, 1.16), (-0.04, 0.28, 1.08)],
-         [0.1, 0.085, 0.07, 0.045, 0.012], n=8, side=(1, 0, 0), flat=0.5)
-    u.torus('gold', 'chest', 0.06, 0.012, (-0.06, 0.25, 1.34), rot=(-0.25, 0, 0), seg=10, rseg=4)
+    # ----- head: the elf race head: a fine face with glowing eyes, long swept ears, long golden hair falling down the
+    # back (on the chest bone, so a turned head doesn't sweep it through the shoulders), a gold leaf circlet
+    r = 0.15
+    elf_face(u, 'head', HEADC, r, skin='skin', eye='eye', brow='hair', ink='ink', lips='skinD')
+    elf_ears(u, 'head', HEADC, r, mat='skin', inner='skinD', L=0.34)
+    elf_hair(u, 'head', HEADC, r, mat='hair', back='chest', length=0.62)
+    elf_circlet(u, 'head', HEADC, r, mat='gold', gem='glow')
     # ----- arms: puffed team sleeves under leather shoulder caps, leather bracers, dark gloves -----
     for sx in (-1, 1):
         sd = '_R' if sx < 0 else '_L'

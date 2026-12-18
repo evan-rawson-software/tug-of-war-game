@@ -1,10 +1,13 @@
-# Frostwing: a great white raptor of the elven aeries. Snow white plumage with pale blue-grey flight feathers,
-# a team coloured breast and inner wing band, a frost steel collar with an ice gem, an ice crystal crest, an ice tipped
-# tail and golden beak and talons. It flaps, then glides; it strikes by diving with the talons thrown forward.
+# Frostwing: an elf hawk-rider. A great white raptor of the elven aeries (snow white plumage with pale blue-grey flight
+# feathers, a team coloured breast and inner wing band, a frost steel collar with an ice gem, an ice crystal crest, an
+# ice tipped tail, golden beak and talons) carries an elf warden: long swept ears, glowing eyes, deep blue hair streaming
+# back, moon-silver leaf armour over a team tunic, a team sash flying behind, a long curved elven blade.
+# It flaps, then glides; it strikes by diving with the talons thrown forward while the rider leans in and slashes.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import elf_face, elf_ears, elf_hair, elf_circlet, leaf_pauldron, flat, leaf
 
 PAINT = {
     'plume':  ('#eef4f7', 'fabric'),
@@ -19,6 +22,16 @@ PAINT = {
     'teamD':  ('#c9c3bb', 'cloth'),
     'eye':    ('#e8fbff', 'glow'),
     'black':  ('#22202a', 'fabric'),
+    'skin':   ('#a597d6', 'skin'),      # night elf lavender: stands out on the white hawk
+    'skinD':  ('#77669f', 'skin'),
+    'hair':   ('#2f5f7a', 'fur'),       # deep sea-blue hair
+    'moon':   ('#a9b6cc', 'metal'),
+    'moonD':  ('#6f7d96', 'metal'),
+    'leather':('#6e4a32', 'leather'),
+    'leatherD':('#46301f', 'leather'),
+    'gold':   ('#d8a243', 'gold'),
+    'blade':  ('#d6e2ee', 'metal'),
+    'ink':    ('#231c26', 'fabric'),
 }
 
 BZ = 1.95  # body height at rest
@@ -38,12 +51,33 @@ BONES = {
     'wing_L': ('body',   (0.22, -0.02, BZ + 0.12)),
     'wtip_L': ('wing_L', (0.9, 0.02, BZ + 0.15)),
 }
+BS = 1.1                                   # the bird is built at the old size, then scaled up about its body to carry a rider
+BC = Vector((0, 0, BZ))
+BIRD_RAW = {k: Vector(v[1]) for k, v in BONES.items()}
+for k in list(BONES): BONES[k] = (BONES[k][0], tuple(BC + (BIRD_RAW[k] - BC) * BS))
+# the rider: built at full elf size about a local seat at the origin, then scaled by RS and set on the seat
+RS = 1.15
+SEAT = Vector((0, 0.12, BZ + 0.34))
+RIDER_RAW = {
+    'rider':   ('body',    (0, 0, 0.04)),
+    'rchest':  ('rider',   (0, 0, 0.3)),
+    'rhead':   ('rchest',  (0, -0.02, 0.6)),
+    'rarm_R':  ('rchest',  (-0.24, 0, 0.53)),
+    'rfore_R': ('rarm_R',  (-0.27, 0, 0.26)),
+    'rhand_R': ('rfore_R', (-0.28, -0.01, 0.02)),
+    'blade':   ('rhand_R', (-0.28, -0.03, -0.05)),
+    'rarm_L':  ('rchest',  (0.24, 0, 0.53)),
+    'rfore_L': ('rarm_L',  (0.27, 0, 0.26)),
+    'rhand_L': ('rfore_L', (0.28, -0.01, 0.02)),
+    'sash':    ('rchest',  (0, 0.14, 0.38)),
+}
+for k, (par, p) in RIDER_RAW.items(): BONES[k] = (par, tuple(SEAT + Vector(p) * RS))
 
-def build(u):
+def build_bird(u):
     H = u.H
     B = H['body']
     # ---- body: a long egg of white plumage, a team coloured breast, layered back feathers
-    u.ball('plume', 'body', 0.4, B, scale=(0.8, 1.32, 0.78), seg=16, rings=10)
+    u.ball('plume', 'body', 0.4, B, scale=(0.8, 1.32, 0.78), seg=14, rings=9)
     u.ball('plumeS', 'body', 0.29, B + Vector((0, -0.25, -0.08)), scale=(0.95, 1.05, 1.0), seg=14, rings=9)
     # breast scales: rows of small white feathers pointing down over the breast
     for row, (dz, n, ln) in enumerate(((0.1, 4, 0.2), (-0.04, 3, 0.2))):
@@ -63,7 +97,7 @@ def build(u):
     # belly
     u.ball('plumeS', 'body', 0.26, B + Vector((0, 0.12, -0.14)), scale=(1.0, 1.4, 0.8), seg=12, rings=8)
     # back coverts: overlapping rows lying flat along the back
-    for row in range(4):
+    for row in range(2):  # (the rider's seat covers the rest of the back)
         n = 3 if row % 2 == 0 else 2
         for i in range(n):
             x = (i - (n - 1) / 2) * 0.16
@@ -79,7 +113,7 @@ def build(u):
     u.limb('plume', 'neck', H['neck'] + Vector((0, 0.08, -0.04)), H['head'] + Vector((0, 0, 0.0)), 0.19, 0.15, n=10)
     u.ball('plumeS', 'neck', 0.17, H['neck'] + Vector((0, -0.08, 0.03)), scale=(1, 1.1, 1.0), seg=10, rings=7)
     Hd = H['head']
-    u.ball('plume', 'head', 0.18, Hd + Vector((0, -0.02, 0.0)), scale=(0.9, 1.3, 0.82), seg=14, rings=9)
+    u.ball('plume', 'head', 0.18, Hd + Vector((0, -0.02, 0.0)), scale=(0.9, 1.3, 0.82), seg=12, rings=7)
     u.ball('plume', 'head', 0.12, Hd + Vector((0, -0.15, -0.05)), scale=(1.05, 1.0, 0.85), seg=10, rings=7)  # cheeks
     # a heavy brow ridge in a V over the eyes, the raptor scowl
     u.box('plumeS', 'head', (0.3, 0.12, 0.06), Hd + Vector((0, -0.17, 0.07)), rot=(-0.25, 0, 0), taper=(0.75, 1.0), bevel=0.025)
@@ -173,12 +207,84 @@ def build(u):
                 u.feather('teamD' if (row == 1 and t < 0.4) else mat, bone, ln, 0.17, p, Vector((0.15 * sx * t, 1.0, -0.05)), up=(0, 0, 1))
 
 
+def build_rider(u):
+    """The elf warden, modelled at full size facing -Y about a seat at the origin."""
+    V = Vector
+    H = {k: V(p) for k, (par, p) in RIDER_RAW.items()}
+    # legs astride the hawk's back: leather leggings, moon-silver greaves, pointed boots in the stirrups
+    for sx in (-1, 1):
+        hip, knee, ank = V((0.12 * sx, -0.02, 0.02)), V((0.42 * sx, -0.3, -0.1)), V((0.5 * sx, -0.12, -0.46))
+        u.limb('leather', 'rider', hip, knee, 0.09, 0.075, n=6)
+        u.ball('moonD', 'rider', 0.075, knee, seg=8, rings=5)
+        u.limb('moon', 'rider', knee, ank, 0.07, 0.06, n=6)
+        flat(u, 'moon', 'rider', knee + V((0, -0.04, 0.02)), (0.12 * sx, -0.2, 1.0), (sx, -1, 0), leaf(0.2, 0.13), thick=0.025)  # knee leaf
+        u.box('leatherD', 'rider', (0.1, 0.24, 0.08), ank + V((0, -0.06, -0.03)), taper=(0.85, 0.7), bevel=0.03)
+        u.spike('leatherD', 'rider', ank + V((0, -0.16, -0.03)), ank + V((0, -0.26, 0.0)), 0.035, n=5)
+    u.box('leather', 'rider', (0.3, 0.24, 0.16), (0, 0, 0.04), bevel=0.05)
+    u.box('leatherD', 'rider', (0.33, 0.26, 0.05), (0, 0, 0.12), bevel=0.015)
+    u.box('gold', 'rider', (0.06, 0.03, 0.05), (0, -0.14, 0.12), bevel=0.01)
+    # torso: a slim team tunic, a moon-silver breastplate cut in leaves, a team sash knotted at the back
+    u.box('team', 'rchest', (0.3, 0.22, 0.26), H['rchest'] + V((0, 0, -0.08)), taper=(1.15, 1.05), bevel=0.06)
+    u.box('moon', 'rchest', (0.36, 0.24, 0.24), H['rchest'] + V((0, -0.01, 0.12)), taper=(1.1, 1.0), bevel=0.07)
+    flat(u, 'moonD', 'rchest', H['rchest'] + V((0, -0.13, 0.22)), (0, -0.1, -1), (1, 0, 0), leaf(0.3, 0.16), thick=0.02)
+    u.ball('glow', 'rchest', 0.025, H['rchest'] + V((0, -0.14, 0.14)), seg=6, rings=4)
+    u.torus('team', 'rchest', 0.09, 0.035, H['rchest'] + V((0, -0.0, 0.27)), seg=12, rseg=5)   # team scarf
+    S = H['sash']
+    for k, (dx, L) in enumerate(((-0.05, 0.62), (0.05, 0.5))):
+        u.feather('team' if k == 0 else 'teamD', 'sash', L, 0.16, S + V((dx, 0.02, 0)), (dx * 2, 1.0, -0.2), up=(0, 0, 1))
+    # head: the elf race head, hair streaming back in a long tail
+    hc = H['rhead'] + V((0, 0, 0.13)); r = 0.14
+    u.limb('skin', 'rhead', H['rhead'] + V((0, 0.0, -0.06)), hc, 0.05, n=6)
+    elf_face(u, 'rhead', hc, r, skin='skin', eye='eye', brow='hair', ink='ink', lips='skinD')
+    elf_ears(u, 'rhead', hc, r, mat='skin', inner='skinD', L=0.36)
+    elf_hair(u, 'rhead', hc, r, mat='hair', length=0.7, tail=True, locks=True)
+    elf_circlet(u, 'rhead', hc, r, mat='moon', gem='glow')
+    # arms: leaf pauldrons, team sleeves, moon-silver bracers, leather gloves
+    for sx in (-1, 1):
+        ar, fo, ha = ('rarm_R', 'rfore_R', 'rhand_R') if sx < 0 else ('rarm_L', 'rfore_L', 'rhand_L')
+        sh = H[ar]
+        leaf_pauldron(u, 'moon', ar, sh, sx, s=0.8, trim='moonD')
+        u.limb('team', ar, sh, H[fo], 0.065, 0.055, n=6)
+        u.ball('team', fo, 0.055, H[fo], seg=8, rings=5)
+        u.limb('moon', fo, H[fo], H[ha] + V((0, 0, 0.03)), 0.06, 0.065, n=6)
+        u.ball('leatherD', ha, 0.055, H[ha] + V((0, -0.01, -0.05)), scale=(0.9, 1.0, 1.15), seg=8, rings=6)
+    # the blade: a long curved elven sword pointing up from the fist, a swept gold guard
+    P0 = H['blade']
+    u.cyl('leatherD', 'blade', 0.024, 0.024, 0.18, P0 + V((0, 0, 0.0)), n=6)
+    u.ball('gold', 'blade', 0.03, P0 + V((0, 0, -0.1)), seg=6, rings=4)
+    u.box('gold', 'blade', (0.2, 0.045, 0.04), P0 + V((0, 0, 0.1)), bevel=0.012)
+    for sx in (-1, 1): u.spike('gold', 'blade', P0 + V((0.09 * sx, 0, 0.1)), P0 + V((0.15 * sx, 0, 0.2)), 0.022, n=4)
+    bl = [(-0.035, 0.0), (0.045, 0.0), (0.07, 0.25), (0.08, 0.5), (0.04, 0.78), (-0.03, 0.92), (0.0, 0.7), (-0.01, 0.4), (-0.03, 0.2)]
+    u.poly('blade', 'blade', [(x, 0, z) for x, z in bl], [list(range(len(bl)))[::-1]], loc=P0 + V((0, 0, 0.12)), solid=0.022)
+    edge = [(0.045, 0.0), (0.06, 0.0), (0.085, 0.25), (0.095, 0.5), (0.05, 0.79), (-0.03, 0.92), (0.035, 0.76), (0.068, 0.5), (0.058, 0.25)]
+    u.poly('eye', 'blade', [(x, 0, z) for x, z in edge], [list(range(len(edge)))[::-1]], loc=P0 + V((0, 0, 0.12)), solid=0.012)
+
+
+def build(u):
+    real = u.H
+    # the bird, at its old size about its body, then scaled up
+    u.H = dict(real); u.H.update(BIRD_RAW)
+    n0 = len(u.parts)
+    build_bird(u)
+    for o in u.parts[n0:]:
+        for v in o.data.vertices: v.co = BC + (v.co - BC) * BS
+    # the rider, about the seat
+    n1 = len(u.parts)
+    build_rider(u)
+    for o in u.parts[n1:]:
+        for v in o.data.vertices: v.co = SEAT + v.co * RS
+    u.H = real
+
+
 # ---------- animation ----------
 def wings(a, tip=0.0, sweep=0.0, tsweep=0.0):
     """a > 0 raises both wings; sweep > 0 swings them forward."""
     return {'wing_R': R(0, a, sweep), 'wing_L': R(0, -a, -sweep), 'wtip_R': R(0, tip, tsweep), 'wtip_L': R(0, -tip, -tsweep)}
 
-TUCK = {'leg_R': R(0.25), 'leg_L': R(0.25), 'foot_R': R(0.3), 'foot_L': R(0.3)}
+TUCK = {'leg_R': R(0.25), 'leg_L': R(0.25), 'foot_R': R(0.3), 'foot_L': R(0.3),
+        # the rider: blade held up and forward in the right hand, the left hand on the hawk's collar
+        'rarm_R': R(-0.7, 0.35, 0), 'rfore_R': R(-0.9), 'rarm_L': R(-0.6, -0.15, 0), 'rfore_L': R(-0.7, 0, -0.2),
+        'rchest': R(0.12), 'aims': {'blade': (0.55, 0.0, 0.15)}}
 
 def flap_pose(ph, depth, bob, env=1.0, pitch=0.08, lift=0.0):
     sh = ph - 0.45 * math.cos(ph)  # a quick downstroke, a slower recovery
@@ -192,6 +298,9 @@ def flap_pose(ph, depth, bob, env=1.0, pitch=0.08, lift=0.0):
         'neck': R(-pitch * 0.5 - 0.04 * f), 'head': R(-pitch * 0.3 + 0.05 * math.sin(sh - 0.5)),
         'tail': R(0.12 * math.sin(sh - 1.6) - pitch * 0.4),
         'leg_R': R(0.25 + 0.05 * math.sin(sh - 1)), 'leg_L': R(0.25 + 0.05 * math.sin(sh - 1)),
+        # the rider rides the beat a little behind it; the sash streams and flutters
+        'rider': R(-0.05 * math.sin(sh - 0.8) - pitch * 0.4), 'rchest': R(0.12 + 0.05 * math.sin(sh - 1.3)),
+        'rhead': R(-0.05 * math.sin(sh - 1.6)), 'sash': R(-0.1 + 0.15 * math.sin(2 * sh - 1), 0, 0.2 * math.sin(sh)),
     })
 
 def act_idle(u):
@@ -221,29 +330,42 @@ def act_attack(u):
     # rear up with the wings thrown high and the talons drawn up
     rear = merge(wings(1.15, 0.45, 0.1, 0.0), {
         'body': {'l': (0, 0.12, 0.3), 'r': (-0.55, 0, 0)}, 'neck': R(0.35), 'head': R(0.2), 'jaw': R(-0.35),
-        'tail': R(-0.25), 'leg_R': R(-0.6), 'leg_L': R(-0.6), 'foot_R': R(-0.4), 'foot_L': R(-0.4)})
+        'tail': R(-0.25), 'leg_R': R(-0.6), 'leg_L': R(-0.6), 'foot_R': R(-0.4), 'foot_L': R(-0.4),
+        'rider': R(0.25), 'rchest': R(0.0, 0, 0.35), 'rhead': R(0.1, 0, -0.2), 'rarm_R': R(-2.5, 0.5, 0), 'rfore_R': R(-0.6),
+        'rarm_L': R(-0.4, -0.5, 0), 'rfore_L': R(-0.5), 'sash': R(0.3), 'aims': {'blade': (-0.55, 0.3, 0)}})
     # swoop: a hard downbeat carries it down and forward, talons thrown out at the target
     strike = merge(wings(-0.55, -0.35, -0.2, -0.1), {
         'body': {'l': (0, -0.45, -0.5), 'r': (0.35, 0, 0)}, 'neck': R(-0.2), 'head': R(0.1), 'jaw': R(-0.45),
-        'tail': R(0.35), 'leg_R': R(-1.45, 0.08, 0), 'leg_L': R(-1.35, -0.08, 0), 'foot_R': R(-1.1), 'foot_L': R(-1.1)})
+        'tail': R(0.35), 'leg_R': R(-1.45, 0.08, 0), 'leg_L': R(-1.35, -0.08, 0), 'foot_R': R(-1.1), 'foot_L': R(-1.1),
+        'rider': R(-0.1), 'rchest': R(0.55, 0, -0.35), 'rhead': R(-0.3, 0, 0.2), 'rarm_R': R(-0.9, 0.35, 0), 'rfore_R': R(-0.1),
+        'rarm_L': R(0.3, -0.6, 0), 'rfore_L': R(-0.3), 'sash': R(-0.4), 'aims': {'blade': (2.25, 0.15, 0)}})
     grip = merge(strike, wings(-0.3, -0.5, -0.1, -0.05), {'body': {'l': (0, -0.5, -0.55), 'r': (0.25, 0, 0)},
-        'foot_R': R(0.5), 'foot_L': R(0.5), 'jaw': R(-0.1)})
+        'foot_R': R(0.5), 'foot_L': R(0.5), 'jaw': R(-0.1), 'aims': {'blade': (2.4, 0.3, 0)}})
     # beat back up and away
-    climb = merge(flap_pose(math.pi * 0.5, 0.8, 0.1, 1.0), {'body': {'l': (0, -0.15, -0.1), 'r': (-0.2, 0, 0)}, 'leg_R': R(-0.4), 'leg_L': R(-0.4)})
+    climb = merge(flap_pose(math.pi * 0.5, 0.8, 0.1, 1.0), {'body': {'l': (0, -0.15, -0.1), 'r': (-0.2, 0, 0)}, 'leg_R': R(-0.4), 'leg_L': R(-0.4),
+        'rchest': R(0.15), 'aims': {'blade': (1.2, 0.2, 0)}})
     for f, p in ((0, base), (7, rear), (10, strike), (13, grip), (18, climb), (24, base)): u.key(f, p)
     u.linear_at(7)
 
 def act_die(u):
     # struck: wings jerk up, it tumbles and spirals down, slams into the ground and lies splayed
     hit = merge(wings(1.0, 0.6, 0.15, 0.1), {'body': {'l': (0, 0.1, 0.1), 'r': (-0.4, 0.2, 0)}, 'neck': R(0.5), 'head': R(-0.4), 'jaw': R(-0.5),
-        'tail': R(-0.3), 'leg_R': R(-0.4), 'leg_L': R(-0.2)})
+        'tail': R(-0.3), 'leg_R': R(-0.4), 'leg_L': R(-0.2),
+        'rider': R(-0.3), 'rchest': R(-0.5, 0, 0.3), 'rhead': R(-0.5), 'rarm_R': R(-1.8, 0.8, 0), 'rarm_L': R(-1.5, -0.9, 0),
+        'aims': {'blade': (-0.8, 0.8, 0)}})
     flutter1 = merge(wings(0.4, -0.4, 0.0, 0.0), {'body': {'l': (0, 0.0, -0.45), 'r': (0.4, 0.5, 1.2)}, 'neck': R(-0.2, 0, 0.3), 'head': R(0.2), 'jaw': R(-0.3),
-        'tail': R(0.2, 0, 0.3), 'leg_R': R(0.3), 'leg_L': R(-0.3)})
+        'tail': R(0.2, 0, 0.3), 'leg_R': R(0.3), 'leg_L': R(-0.3),
+        'rider': R(0.2, 0.3, 0), 'rchest': R(0.7, 0, 0.3), 'rhead': R(0.4), 'rarm_R': R(-0.3, 1.1, 0), 'rarm_L': R(-0.2, -1.0, 0),
+        'aims': {'blade': (2.0, 1.2, 0)}})
     flutter2 = merge(wings(0.9, 0.5, 0.0, 0.0), {'body': {'l': (0, -0.05, -1.15), 'r': (0.7, -0.3, 2.6)}, 'neck': R(0.3, 0, -0.3), 'head': R(0.3), 'jaw': R(-0.3),
-        'tail': R(0.4), 'leg_R': R(0.6), 'leg_L': R(0.1)})
+        'tail': R(0.4), 'leg_R': R(0.6), 'leg_L': R(0.1),
+        'rider': R(0.4, 0.5, 0), 'rchest': R(0.9, 0.3, 0), 'rhead': R(0.5, 0, 0.4), 'rarm_R': R(0.2, 1.2, 0), 'rarm_L': R(0.1, -1.2, 0),
+        'aims': {'blade': (1.9, 1.6, 0.5)}})
     # on the ground: rolled a little onto its left side, both wings sloping down flat onto the ground, head flopped over
     land = {'body': {'l': (0, -0.1, -1.66), 'r': (0.1, 0.3, 3.6)}, 'neck': R(1.0, 0, 0.5), 'head': R(0.4, 0.5, 0.3), 'jaw': R(-0.25),
-            'tail': R(-0.1, 0, 0.3), 'leg_R': R(0.7, 0.3, 0), 'leg_L': R(0.5, -0.2, 0), 'foot_R': R(0.6), 'foot_L': R(0.6)}
+            'tail': R(-0.1, 0, 0.3), 'leg_R': R(0.7, 0.3, 0), 'leg_L': R(0.5, -0.2, 0), 'foot_R': R(0.6), 'foot_L': R(0.6),
+            'rider': R(0.3, 0.6, 0), 'rchest': R(1.0, 0.3, 0), 'rhead': R(0.4, 0, 0.5), 'rarm_R': R(0.3, 1.3, 0), 'rfore_R': R(-0.2),
+            'rarm_L': R(0.2, -1.3, 0), 'rfore_L': R(-0.2), 'sash': R(0.5), 'aims': {'blade': (1.6, 0.0, 1.2)}}
     def lwings(dR, dL, tip):
         return {'wing_R': R(0, dR, 0.12), 'wing_L': R(0, dL, -0.05), 'wtip_R': R(0, tip, 0), 'wtip_L': R(0, -tip, 0)}
     impact = merge(land, lwings(-0.6, -0.0, -0.25), {'body': {'l': (0, 0, -0.06), 'r': (0, 0, 0)}})

@@ -1,27 +1,29 @@
-# Pale Priest: a gaunt skeleton priest with glowing eyes under a tall bone-white mitre striped in team cloth, in an
-# ashen robe with a tattered hem, team panels and team rags hanging from it. He bears a gold crozier from whose hook a
-# censer of glowing coals swings on its chain. Attack (censer): he hoists the crozier high, the censer trailing, then
+# Pale Priest: an undead priest: a big bare skull with ghost-glow eyes in a ragged grave-black hood under a crown of
+# bone spikes, bare ribs showing through the torn robe, skulls on the shoulders, bony hands, a tattered grave robe with
+# team panels and team rags. He bears a tarnished crozier crowned with a horned skull, from whose hook a censer of
+# glowing coals swings on its chain. Attack (censer): he hoists the crozier high, the censer trailing, then
 # whips it down at the foe so the censer flies out in an arc on its chain.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector
+from races import skull_head, ribcage, horn, curve, bez
 
 PAINT = {
-    'robe':    ('#a8a196', 'fabric'),
-    'robeD':   ('#6a6274', 'fabric'),
-    'robeI':   ('#3e3848', 'fabric'),
-    'mitre':   ('#e4dcc4', 'fabric'),
+    'robe':    ('#4b4558', 'fabric'),     # grave cloth, dusk grey-violet
+    'robeD':   ('#302b3a', 'fabric'),
+    'robeI':   ('#1e1a26', 'fabric'),
+    'moss':    ('#7d8a5c', 'fabric'),     # grave mould on the hem
     'team':    ('#e9e5df', 'cloth'),
     'teamD':   ('#c9c3bb', 'cloth'),
-    'gold':    ('#d8a243', 'gold'),
-    'goldD':   ('#a87a34', 'gold'),
+    'gold':    ('#9c8a5a', 'gold'),       # tarnished
+    'goldD':   ('#6e6040', 'gold'),
     'leatherD': ('#4a3021', 'leather'),
     'bone':    ('#e4dcc4', 'bone'),
     'boneD':   ('#b3a88c', 'bone'),
     'ink':     ('#231c26', 'fabric'),
     'iron':    ('#5d6170', 'metal'),
-    'glow':    ('#f7f0d0', 'glow'),
+    'glow':    ('#e6fff4', 'glow'),
 }
 
 BONES = {
@@ -72,6 +74,27 @@ def surf(u, mat, bone, prof, a0, a1, n, loc=(0, 0, 0), rot=(0, 0, 0), scale=(1, 
             j2 = (j + 1) % W if closed else j + 1
             faces.append([i * W + j, i * W + j2, (i + 1) * W + j2, (i + 1) * W + j])
     return u.poly(mat, bone, verts, faces, loc=loc, rot=rot, scale=scale, solid=solid, smooth=True)
+
+
+def hood(u, mat, bone, c, r, opening):
+    """A hood: a sphere shell with the front cut open, ragged at the bottom."""
+    nu, nv = 14, 8
+    verts, faces = [], []
+    for j in range(nv + 1):
+        ph = math.pi * j / nv
+        for i in range(nu):
+            th = 2 * math.pi * i / nu
+            verts.append((c.x + r * math.sin(ph) * math.sin(th), c.y - r * math.sin(ph) * math.cos(th) * 1.05, c.z + r * math.cos(ph) * 1.1))
+    for j in range(nv):
+        ph = math.pi * (j + 0.5) / nv
+        for i in range(nu):
+            th = 2 * math.pi * (i + 0.5) / nu
+            if math.sin(ph) * math.cos(th) > math.cos(opening) and math.cos(ph) < 0.75: continue
+            if math.cos(ph) < -0.6: continue
+            a, b = j * nu + i, j * nu + (i + 1) % nu
+            faces.append([a, b, b + nu, a + nu])
+    used = sorted({k for f in faces for k in f}); remap = {k: n for n, k in enumerate(used)}
+    return u.poly(mat, bone, [verts[k] for k in used], [[remap[k] for k in f] for f in faces], solid=0.025, smooth=True)
 
 
 def build(u):
@@ -130,42 +153,37 @@ def build(u):
         u.box('gold', 'chest', (0.08, 0.035, 0.05), (0.088 * sx, -0.198, 1.03), rot=(-0.08, 0, 0.05 * sx), bevel=0.01)
         u.box('gold', 'chest', (0.03, 0.034, 0.08), (0.087 * sx, -0.2, 1.3), rot=(-0.08, 0, 0.05 * sx), bevel=0)   # a small cross
         u.box('gold', 'chest', (0.06, 0.034, 0.025), (0.087 * sx, -0.2, 1.31), rot=(-0.08, 0, 0.05 * sx), bevel=0)
+    # a torn gash down the chest shows the dark inside and bare ribs
+    u.box('robeI', 'chest', (0.24, 0.06, 0.26), (0, -0.14, 1.37), taper=(0.7, 1.0), bevel=0.03)
+    ribcage(u, 'chest', (0, -0.08, 1.38), 0.11, 0.2, mat='bone', n=4, spine=False)
     # a cowl collar behind the skull
     u.ball('robeD', 'chest', 0.17, (0, 0.06, 1.56), scale=(1.0, 0.8, 0.7), seg=12, rings=7)
 
-    # ----- head: a skull with glowing eyes, a neck of vertebrae, a tall mitre on its own bone
-    hc = Vector((0, -0.01, 1.7))
-    for i in range(2): u.cyl('boneD', 'head', 0.04, 0.045, 0.04, hc + Vector((0, 0.02, -0.15 + i * 0.055)), n=6)
-    u.ball('bone', 'head', 0.15, hc + Vector((0, 0.01, 0.03)), scale=(0.95, 1.05, 1.0), seg=12, rings=8)    # cranium
-    u.box('bone', 'head', (0.18, 0.12, 0.07), hc + Vector((0, -0.07, -0.07)), bevel=0.03, seg=1)                        # cheekbones
-    u.box('bone', 'head', (0.13, 0.1, 0.06), hc + Vector((0, -0.07, -0.13)), taper=(1.15, 1.0), bevel=0.025)     # jaw
-    u.box('ink', 'head', (0.1, 0.02, 0.022), hc + Vector((0, -0.12, -0.1)), bevel=0.006)                         # mouth gap
-    for i in range(4): u.box('bone', 'head', (0.018, 0.02, 0.03), hc + Vector((-0.033 + i * 0.022, -0.128, -0.1)), bevel=0)  # teeth
-    u.box('ink', 'head', (0.03, 0.02, 0.04), hc + Vector((0, -0.13, -0.03)), rot=(0.2, 0, 0), bevel=0.006)        # nose hole
-    for sx in (-1, 1):
-        u.ball('ink', 'head', 0.04, hc + Vector((0.048 * sx, -0.105, 0.02)), scale=(1, 0.6, 1), seg=8, rings=6)    # sockets
-        u.ball('glow', 'head', 0.02, hc + Vector((0.048 * sx, -0.125, 0.02)), seg=6, rings=4)                    # eyes
-    # mitre: front and back shields leaning together, a gold band, team cross stripes, team lappets behind
+    # ----- head: a big bare skull with ghost-glow eyes in a ragged hood; a crown of bone spikes on its own bone
+    hc = Vector((0, -0.03, 1.7)); r = 0.16
+    for i in range(2): u.cyl('boneD', 'head', 0.04, 0.045, 0.04, hc + Vector((0, 0.03, -0.17 + i * 0.055)), n=6)
+    skull_head(u, 'head', hc, r, mat='bone', matD='boneD', ink='ink', glow='glow', eye_r=0.5)
+    # a tall ragged cowl rises behind the skull from the shoulders
+    for sx in (-1, 0, 1):
+        u.feather('robeD', 'chest', 0.36 - 0.06 * abs(sx), 0.2, Vector((0.1 * sx, 0.1, 1.52)), (0.35 * sx, 0.35, 1.0), up=(0, -1, 0), notch=True)
     M = H['hat']
-    arch = [(-0.13, 0.0), (0.13, 0.0), (0.15, 0.2), (0.1, 0.33), (0.0, 0.42), (-0.1, 0.33), (-0.15, 0.2)]
-    for sy in (-1, 1):
-        u.plate('mitre', 'hat', arch, M + Vector((0, 0.05 * sy, -0.12)), rot=(0.12 * sy, 0, 0), thick=0.05, bevel=0.012)
-    u.box('mitre', 'hat', (0.27, 0.12, 0.18), M + Vector((0, 0, -0.04)), taper=(1.0, 0.5), bevel=0.02)
-    u.cyl('gold', 'hat', 0.15, 0.148, 0.06, M + Vector((0, 0, -0.12)), n=14, bevel=0.008)
-    u.ball('glow', 'hat', 0.022, M + Vector((0, -0.15, -0.12)), seg=6, rings=4)
-    u.box('team', 'hat', (0.05, 0.02, 0.32), M + Vector((0, -0.065, 0.06)), rot=(0.12, 0, 0), bevel=0.006)
-    u.box('team', 'hat', (0.17, 0.02, 0.05), M + Vector((0, -0.06, 0.1)), rot=(0.12, 0, 0), bevel=0.006)
-    u.box('teamD', 'hat', (0.05, 0.02, 0.3), M + Vector((0, 0.068, 0.05)), rot=(-0.12, 0, 0), bevel=0.006)
-    u.ball('gold', 'hat', 0.025, M + Vector((0, 0, 0.3)), seg=6, rings=4)
-    for sx in (-1, 1):
-        u.box('team', 'hat', (0.055, 0.015, 0.34), M + Vector((0.07 * sx, 0.14, -0.3)), rot=(0.18, 0, 0), bevel=0.005)
-        u.box('gold', 'hat', (0.06, 0.02, 0.03), M + Vector((0.07 * sx, 0.17, -0.46)), rot=(0.18, 0, 0), bevel=0.005)
+    u.torus('boneD', 'hat', 0.155, 0.025, M + Vector((0, 0.0, -0.04)), rot=(-0.2, 0, 0), seg=14, rseg=4)
+    for i in range(7):  # the crown: bone spikes, tallest at the front, a glowing gem
+        a = math.pi * (0.5 + (i - 3) * 0.28)
+        base = M + Vector((0.155 * math.cos(a), -0.155 * math.sin(a), -0.03 - 0.03 * math.sin(a)))
+        ht = 0.2 - 0.035 * abs(i - 3)
+        u.spike('bone', 'hat', base, base + Vector((0.05 * math.cos(a), -0.05 * math.sin(a), ht)), 0.028, n=5)
+    u.ball('glow', 'hat', 0.03, M + Vector((0, -0.17, -0.02)), scale=(1, 0.6, 1.3), seg=6, rings=4)
 
     # ----- arms: wide pale sleeves torn at the cuff, skeletal hands
     for sx in (-1, 1):
         ar, fo, ha = side(sx, 'arm'), side(sx, 'fore'), side(sx, 'hand')
         sh = H[ar]
         u.ball('robeD', ar, 0.1, sh + Vector((0.01 * sx, 0, -0.01)), seg=10, rings=7)
+        # a skull on each shoulder, bone spikes behind it
+        skull_head(u, ar, sh + Vector((0.06 * sx, -0.02, 0.09)), 0.075, mat='bone', matD='boneD', ink='ink', glow='glow', jaw=False, teeth=False, lo=True)
+        for k in range(2):
+            u.spike('boneD', ar, sh + Vector((0.05 * sx, 0.04 + 0.05 * k, 0.1)), sh + Vector((0.16 * sx, 0.1 + 0.07 * k, 0.26 - 0.05 * k)), 0.025, n=5)
         u.cyl('robe', ar, 0.075, 0.07, 0.3, (sh.x + 0.01 * sx, 0, 1.31), n=10)
         u.ball('robe', fo, 0.072, H[fo], seg=10, rings=6)
         surf(u, 'robe', fo, [(0.065, 1.14), (0.085, 1.05), (0.13, 0.97), (0.17, 0.9)], 0, 2 * math.pi, 12,
@@ -192,11 +210,11 @@ def build(u):
     u.cyl('goldD', 'staff', 0.04, 0.015, 0.1, S + Vector((0, 0, -0.8)), n=8)
     u.cyl('leatherD', 'staff', 0.04, 0.04, 0.16, S, n=8)
     for z in (0.5, 0.95): u.ball('goldD', 'staff', 0.045, S + Vector((0, 0, z)), scale=(1, 1, 0.6), seg=8, rings=5)
-    u.box('gold', 'staff', (0.07, 0.06, 0.5), top + Vector((0, 0, 0.0)), bevel=0.02)                       # upright of the cross
-    u.box('gold', 'staff', (0.34, 0.06, 0.07), top + Vector((0, 0, 0.1)), bevel=0.02)                      # crossbar
-    u.ball('glow', 'staff', 0.04, top + Vector((0, -0.035, 0.1)), scale=(1, 0.6, 1), seg=8, rings=5)
-    for sx in (-1, 1): u.ball('gold', 'staff', 0.035, top + Vector((0.18 * sx, 0, 0.1)), seg=6, rings=4)
-    u.ball('gold', 'staff', 0.04, top + Vector((0, 0, 0.27)), seg=6, rings=4)
+    u.limb('boneD', 'staff', top + Vector((0, 0, -0.25)), top + Vector((0, 0, 0.05)), 0.035, 0.03, n=6)  # a spine of vertebrae
+    for k in range(3): u.cyl('bone', 'staff', 0.045, 0.045, 0.03, top + Vector((0, 0, -0.2 + 0.1 * k)), n=6)
+    skull_head(u, 'staff', top + Vector((0, 0, 0.14)), 0.09, mat='bone', matD='boneD', ink='ink', glow='glow', eye_r=0.45, lo=True)
+    for sx in (-1, 1):  # ram horns curling from the skull
+        horn(u, 'boneD', 'staff', top + Vector((0.07 * sx, 0.02, 0.2)), (0.12 * sx, 0.06, 0.08), (0.02 * sx, -0.06, -0.14), 0.03, n=5, k=3)
     # the hook: an arm out to the right side that curls down
     hk = top + Vector((-0.02, 0, 0.18))
     u.limb('gold', 'staff', hk, C + Vector((0.07, 0, 0.06)), 0.022, 0.018, n=6)
