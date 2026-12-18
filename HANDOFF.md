@@ -67,7 +67,7 @@ Verdict so far: "Would try a few runs" nine times running. Latest scores: choice
 
 ## Open work
 
-- Ninth playtest: bugs fixed; all three problems decided (strongest spawner, overtime earlier and smaller, lane damage line skipped). The critic's ways to raise each score are being gone through one at a time: reroll kept as is, cheaper first market, rule-changing relics (being built). Ideas left out because they clash with his decisions: more map roads, and a second-carry reward close to the build-variety ideas he said "not yet" to.
+- Ninth playtest: done. Bugs fixed; all three problems decided (strongest spawner, overtime earlier and smaller, lane damage line skipped). Every one of the critic's ways to raise each score has been answered: reroll kept, cheaper first market, five rule-changing relics, a 2x2 room warning, two boss rules (Swarm Lord, Last Stand), local 3D code copy skipped; the daily run, difficulty tiers and building unlocks wait for Steam. Left out because they clash with his decisions: more map roads, a second-carry reward, and an in-battle action. Lone Banner still runs a little strong in sims (56% run wins vs about 49%).
 - Echoes: bots beat Echoes 69% of the time against about 56% against the AI, because Echoes don't get the floor bonuses. A design question to raise with him.
 - Co-op: not yet tested between two real devices.
 - Steamworks sign-up: he asked to be reminded once the Godot port first matches the browser demo.
