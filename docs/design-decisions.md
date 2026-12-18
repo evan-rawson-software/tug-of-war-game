@@ -281,6 +281,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Launch platforms: Windows, Linux and Steam Deck. Mac and phones come after launch (Evan, 2026-12-18: "Windows Linux steam deck").
 - Steamworks sign-up (Evan's own step: $100 fee, tax form, identity check): starts once the Godot version matches the browser demo, not before (Evan, 2026-12-18: "Wait for the port"). The tax check can take up to 30 days, so Steam features may wait on it.
 - Daily run (the same seed for everyone, with a shared score): waits for the Steam version and Steam leaderboards; not built in the web demo (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam").
+- Difficulty tiers wait for the Steam version too, so tier progress lives with the Steam account; not built in the web demo (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). How they work is already decided (see Meta progression); how many tiers and which rules are not.
 
 ## Steam version: art
 - Art style: hand-painted textures, the Warcraft 3 look, chosen over flat colours on low-poly shapes (Evan, 2026-12-18: "I prefer hand painted"). AI-made textures will need cleanup to match from model to model.
