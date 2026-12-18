@@ -303,9 +303,15 @@
       if (mode !== 'pad') setMode('pad');
     }
     for (const a in held) if (!on[a]) delete held[a];
-    for (const a in on) if (down(a, now)) act(a);
-    if (rx || ry) scrollBy(rx * SCROLL * dt, ry * SCROLL * dt);
-    if (mode !== 'pointer') { ensureFocus(); if (virt) ring(); }
+    // a screen that reads the pad itself (the Muster loading screen, or anything tagged data-pad-off) owns it while it shows;
+    // buttons held then stay ignored until they're let go, so the press that closes it doesn't also press what's behind it
+    const owner = D.querySelector('#muster, [data-pad-off]');
+    if (owner) { for (const a in on) held[a] = held[a] || { t: Infinity, n: 1 }; }
+    else {
+      for (const a in on) if (down(a, now)) act(a);
+      if (rx || ry) scrollBy(rx * SCROLL * dt, ry * SCROLL * dt);
+      if (mode !== 'pointer') { ensureFocus(); if (virt) ring(); }
+    }
     badges(false);
     requestAnimationFrame(poll);
   }

@@ -84,6 +84,13 @@ const last = () => log[log.length - 1];
   await tap('RB'); check(last() === 'click f1', 'RB wraps round');
   await tap('LB'); check(last() === 'click f3', 'LB goes back');
   // holding a direction repeats
+  // a screen that reads the pad itself (the Muster loading screen) owns it: no presses get through, even the one that closes it
+  const mu = d.createElement('div'); mu.id = 'muster'; mu.dataset.r = '0,0,400,400'; d.body.appendChild(mu);
+  d.getElementById('c1').focus(); const before = log.length;
+  await tap('A'); check(log.length === before, 'A does nothing while the Muster screen shows');
+  pad.buttons[IDX.A].pressed = true; await frames(2); mu.remove(); await frames(3);
+  check(log.length === before, 'the press that closes it is not passed on');
+  pad.buttons[IDX.A].pressed = false; await frames(2); d.getElementById('c1').focus(); await tap('A'); check(last() === 'click c1', 'A works again once it is let go');
   // a tab row that redraws itself on every click (as the Chronicle's does): focus follows the new tab button
   const tl = d.createElement('div'); tl.setAttribute('role', 'tablist'); tl.dataset.r = '300,10,140,30'; d.body.appendChild(tl);
   let curTab = 'a';

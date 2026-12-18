@@ -134,6 +134,8 @@
 
   // ---------- routing ----------
   function go() {
+    // Echoes (src/echo.js): the battle nodes you can reach next may get an Echo instead of the AI, decided once per node
+    if (run.phase === 'map' && window.Echo) Echo.assign(run, Echo.pool());
     save(); renderHud();
     $('runModal').hidden = true; $('runBar').hidden = true; $('mapSheet').hidden = true;
     hudOn(true);
@@ -220,12 +222,21 @@
     renderMap.keep = false;
   }
   function scoutHtml(n) {
+    if (n.echo) return echoScout(n);
     const e = n.enemy || {}, kinds = e.poolSize || (e.pool || []).length;
     return `<div><b>${esc(e.name || TYPE[n.type])}</b> <span class="mute">${TYPE[n.type]}${e.tier != null ? ' · threat: ' + esc(e.tier) : ''}</span></div>` +
       `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
       // the real numbers (owner's decision after the eighth playtest, "Real numbers"): the enemy tower's life, and kinds of building, not a count
       `<div>Enemy tower: <b>${(DATA.CFG.towerHp + ((e.adv && e.adv.towerHp) || 0)).toLocaleString('en-US')}</b> life</div>` +
       `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''} Battlefield modifier: ${e.modifier ? esc(e.modifier) : 'none yet (not built)'}.</div>`;
+  }
+  // an Echo is another player's recorded battle (for now: a test bot's, or your own from an earlier run)
+  function echoScout(n) {
+    const e = n.echo, kinds = e.playerIds.length, whose = e.training ? 'a training Echo, recorded by a test bot' : 'your own battle from an earlier run';
+    return `<div><b>${esc(e.name)}</b> <span class="mute">Echo${n.enemy && n.enemy.tier ? ' · threat: ' + esc(n.enemy.tier) : ''}</span></div>` +
+      `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
+      `<div>Enemy tower: <b>${(DATA.CFG.towerHp + (e.tower.hp || 0)).toLocaleString('en-US')}</b> life</div>` +
+      `<div class="mute" style="font-size:12px">This is ${whose}, from floor ${e.floor + 1}. Each round its base becomes the base it really had in that round; it has no gold and does not react to you. It brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and gets none of the AI's floor bonuses.</div>`;
   }
   function renderSheet() {
     const sh = $('mapSheet'), box = $('mapSheetBox');
@@ -243,7 +254,11 @@
     acts.appendChild(el('span', 'mute', r ? '' : d ? 'Visited.' : 'Not reachable from where you are.'));
     acts.lastChild.style.cssText = 'flex:1;font-size:12px;align-self:center';
     acts.appendChild(btn('Close', '', () => { selNode = null; renderMap.keep = true; renderMap(); }, 'btnSheetClose'));
-    if (r) acts.appendChild(btn('Travel here', 'gold', () => { const id = selNode; selNode = null; act(Run.travel(run, id)); }, 'btnTravel'));
+    if (r) acts.appendChild(btn('Travel here', 'gold', () => {
+      // on the 3D map your warband walks the road first; the flat map (or no 3D) goes straight on
+      const id = selNode; let went = false; const go2 = () => { if (went) return; went = true; selNode = null; act(Run.travel(run, id)); };
+      if (window.Screens3D && window.Screens3D.travel && window.Screens3D.travel(id, go2)) { const t = $('btnTravel'); if (t) t.disabled = true; setTimeout(go2, 3500); } else go2();
+    }, 'btnTravel'));
     box.appendChild(acts);
     sh.hidden = false;
   }
@@ -254,17 +269,20 @@
     run.pool.forEach(p => { const d = defOf(p); if (!keyOf[d.id]) { keyOf[d.id] = p.key; ids.push(d.id); } });
     B.loadout({
       ids, preset: presetIds(keyOf),
-      title: (TYPE[n.type] || 'Battle') + ': ' + ((n.enemy && n.enemy.name) || 'enemy'),
-      war: { key: run.seed + '@' + n.id, enemy: { factions: (n.enemy || {}).factions || [], elements: (n.enemy || {}).elements || [], kinds: (n.enemy || {}).poolSize || ((n.enemy || {}).pool || []).length,
-        towerHp: DATA.CFG.towerHp + (((n.enemy || {}).adv || {}).towerHp || 0), startLevel: (((n.enemy || {}).adv || {}).startLevel || 1) } },
+      title: (n.echo ? 'Echo battle' : (TYPE[n.type] || 'Battle')) + ': ' + ((n.echo && n.echo.name) || (n.enemy && n.enemy.name) || 'enemy'),
+      war: { key: run.seed + '@' + n.id, enemy: n.echo
+        ? { factions: n.echo.factions, elements: n.echo.elements, kinds: n.echo.playerIds.length, towerHp: DATA.CFG.towerHp + (n.echo.tower.hp || 0), startLevel: 1 }
+        : { factions: (n.enemy || {}).factions || [], elements: (n.enemy || {}).elements || [], kinds: (n.enemy || {}).poolSize || ((n.enemy || {}).pool || []).length,
+          towerHp: DATA.CFG.towerHp + (((n.enemy || {}).adv || {}).towerHp || 0), startLevel: (((n.enemy || {}).adv || {}).startLevel || 1) } },
       scoutHtml: `<b class="goldt cap">Enemy scouted</b><br>` + scoutHtml(n),
       onPick(picked) {
         try { localStorage.setItem(LAST, JSON.stringify({ seed: run.seed, keys: picked.map(id => keyOf[id]), pool: Object.values(keyOf) })); } catch (e) { /* ignore */ }
         const s = Run.battleSetup(run, picked.map(id => keyOf[id]));
         if (!s) return;
+        const rec = window.Echo ? Echo.begin(run, s) : null; // this battle is recorded as an Echo; leaving or reloading keeps nothing
         save(); hudOn(false);
         logMark = run.log.length;
-        B.start(s.playerIds, s.enemy, s.opts, won => { Run.finishBattle(run, won); go(); });
+        B.start(s.playerIds, s.enemy, s.opts, won => { if (rec && Echo.finish(rec, won)) Echo.saveOwn(rec); Run.finishBattle(run, won); go(); });
       },
       onLeave() { Run.finishBattle(run, false); save(); go(); }, // owner's decision: leaving a run battle counts as a loss
     });

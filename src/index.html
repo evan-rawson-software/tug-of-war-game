@@ -139,7 +139,11 @@ window.S3 = {
 .tw{display:flex;flex-direction:column;gap:3px;font-size:12px;min-width:0}
 .bar{height:10px;background:#0E0D11;border:1px solid var(--line);border-radius:2px;overflow:hidden}
 .bar>i{display:block;height:100%}
-.hp{position:relative;height:18px;border-radius:4px}
+.hp{position:relative;height:18px;border-radius:9px;border:2px solid #231C26;background:linear-gradient(#2c2531,#4a3f4e);box-shadow:0 0 0 1px rgba(217,164,65,.55),inset 0 2px 3px rgba(0,0,0,.45)}
+.hp>i{position:absolute;top:0;bottom:0;left:0;border-radius:7px;background-image:linear-gradient(rgba(255,255,255,.38),rgba(255,255,255,.12) 40%,rgba(0,0,0,.22));box-shadow:inset 0 -1px 0 rgba(0,0,0,.3);transition:width .15s}
+.hp>i.chip{background:#F1E6CF;box-shadow:none;transition:width .5s ease .35s}
+.hp.foe>i{left:auto;right:0}
+@media(prefers-reduced-motion:reduce){.hp>i,.hp>i.chip{transition:none}}
 .hp>span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 2px #000}
 #phase{text-align:center;padding:5px 10px;border:2px solid var(--gold);border-radius:8px;background:var(--panel);min-width:96px}
 #phase b{font-family:Georgia,serif;color:var(--gold);font-size:15px}
@@ -182,9 +186,9 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
 </style>
 <section id="screenBattle" hidden>
   <div id="hud">
-    <div class="tw"><b>You</b><div class="bar hp"><i id="hpYou" style="background:var(--you)"></i><span id="hpYouT"></span></div></div>
+    <div class="tw"><b>You</b><div class="bar hp"><i class="chip" id="hpYouC"></i><i id="hpYou" style="background-color:var(--you)"></i><span id="hpYouT"></span></div></div>
     <div id="phase"><b id="phaseT"></b><div id="phaseS" class="mute" style="font-size:11px"></div></div>
-    <div class="tw" style="text-align:right"><b>Enemy</b><div class="bar hp"><i id="hpFoe" style="background:var(--foe);margin-left:auto"></i><span id="hpFoeT"></span></div></div>
+    <div class="tw" style="text-align:right"><b>Enemy</b><div class="bar hp foe"><i class="chip" id="hpFoeC"></i><i id="hpFoe" style="background-color:var(--foe)"></i><span id="hpFoeT"></span></div></div>
   </div>
   <div id="laneWrap">
   <canvas id="lane" height="300" aria-label="The battle lane: your tower at the bottom left, the enemy tower at the top right. Tap a unit to see its stats."></canvas>
@@ -337,7 +341,7 @@ button.hudI:active{transform:translateY(1px)}
 </section>
 
 <section id="screenMap" hidden>
-  <div id="s3Map" class="s3host"><div class="s3tip" data-pad-text="Right stick looks along the road · pick a camp to scout it">Drag to look along the road · tap a camp to scout it</div></div>
+  <div id="s3Map" class="s3host"><div class="s3tip" data-pad-text="Right stick scrolls the road · pick a camp to scout it">Drag to scroll · pinch to zoom · tap a camp to scout it</div></div>
   <div id="mapScroll"><div id="mapField"></div><div id="mapTip" data-pad-text="Pick a node to scout it. Glowing nodes are reachable.">Tap a node to scout it. Glowing nodes are reachable.</div></div>
   <div id="mapSheet" hidden><div class="box stone trim" id="mapSheetBox"></div></div>
 </section>
@@ -415,11 +419,13 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 <script src="sim.js"></script>
 <script src="run.js"></script>
 <script src="access.js"></script>
+<script src="echoes-training.js"></script>
+<script src="echo.js"></script>
 <script src="ui.js"></script>
 <script src="run-ui.js"></script>
 <script src="audio.js"></script>
 <script src="music.js"></script>
-<!-- the Chronicle: run history and lifetime stats on the title screen; it only watches the run, so it loads last -->
+<!-- Run history: past runs and lifetime stats on the title screen (file named for its first name, the Chronicle); it only watches the run, so it loads last -->
 <script src="chronicle.js"></script>
 <!-- the 3D battle lane: three.js from a CDN as an ES module; when it can't load (offline, file://, no WebGL) the 2D lane stays -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>

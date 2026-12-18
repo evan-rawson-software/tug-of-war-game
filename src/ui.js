@@ -101,8 +101,10 @@
   }
   function renderHud() {
     const p = st.sides[0], e = st.sides[1];
-    $('hpYou').style.width = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%';
-    $('hpFoe').style.width = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
+    // the pale strip behind each fill trails it, so a hit shows how much it took
+    const hy = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%', hf = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
+    $('hpYou').style.width = $('hpYouC').style.width = hy;
+    $('hpFoe').style.width = $('hpFoeC').style.width = hf;
     $('hpYouT').textContent = Math.max(0, Math.ceil(p.towerHp)) + ' / ' + p.towerMaxHp;
     $('hpFoeT').textContent = Math.max(0, Math.ceil(e.towerHp)) + ' / ' + e.towerMaxHp;
     if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Build phase'; }
@@ -423,7 +425,7 @@
     box.appendChild(el('div', 'panel', `<b>Damage by building</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
     box.appendChild(el('div', '', typeTable('Damage dealt by type', p.dealt)));
     box.appendChild(el('div', '', typeTable('Damage taken by type', p.taken)));
-    const reveal = el('div', 'panel', `<b>Enemy base revealed</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine Lv ${e.mine} · Tower Lv ${e.towerLvl} · Loadout: ${e.loadout.map(d => esc(d.name)).join(', ')}</div>`);
+    const reveal = el('div', 'panel', `<b>${st.echo ? 'Echo base revealed: ' + esc(st.echo.name) : 'Enemy base revealed'}</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine Lv ${e.mine} · Tower Lv ${e.towerLvl} · Loadout: ${e.loadout.map(d => esc(d.name)).join(', ')}</div>`);
     const gridHost = el('div'); gridHost.id = 'foeGrid'; renderGrid(gridHost, e, false); reveal.appendChild(gridHost);
     const erows = e.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(e, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     reveal.appendChild(el('div', '', `<table style="margin-top:8px"><tr><th>Enemy building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${erows}</table>`));

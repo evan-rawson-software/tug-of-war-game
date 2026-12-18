@@ -40,6 +40,7 @@ Touch and mouse work as before.
 
 | Screen | Controller flow |
 |---|---|
+| Splash and loading (Muster) | It reads the pad itself: any face button or Start skips the splash or starts the game. The press that closes it isn't passed on to the title screen. |
 | Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
 | Run map | D-pad moves between the camps on the 3D road (a gold ring marks the one in focus); A scouts it (opens its sheet); Menu travels; B closes the sheet. Right stick looks along the road. |
 | Draft and rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
@@ -54,6 +55,7 @@ Touch and mouse work as before.
 
 ## For screen code (the browser demo)
 
+- A screen that reads the pad itself takes it over while it shows: give its root `data-pad-off` (the Muster screen, `#muster`, is covered already). Buttons held when it closes stay ignored until they're let go.
 - Tag buttons with `data-pad="main|back|alt|info|prev|next|speed|view|settings"` when the fallbacks guess wrong.
   The fallbacks: the gold button in the bottom bar is `main`; a button labelled ✕, Close, Cancel, Deselect, Back or Done is `back`;
   a button labelled Turn or Reroll is `alt`; a row with `role=group`, `role=tablist`, class `filters` or `data-pad-tabs` is what the bumpers switch.

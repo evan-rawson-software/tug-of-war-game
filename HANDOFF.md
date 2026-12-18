@@ -36,6 +36,7 @@ A roguelite deckbuilder, base builder, tug of war autobattler. You place buildin
   - `docs/playtests.md`: four critic playtests, the scores, and what was done after each.
   - `src/`: the demo (`index.html`, `data.js` numbers and buildings, `sim.js` rules and enemy AI, `ui.js` screens). Plain JavaScript, no build step.
   - `tests/`: `battles.js`, `pit-opening.js`, `carry-stats.js` (node), `e2e.py` (Playwright, phone size 390x844).
+  - Echoes (plan: https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH): `src/echo.js` records each run battle and matches Echoes to normal battle nodes; `src/echoes-training.js` holds the training Echoes, made by `node tools/make-echoes.js` (run it again whenever rules or numbers change); `node tests/echoes.js` checks that battles replay the same and that Echoes work.
 - Hosted demo: https://claude.ai/artifact/3JWuArKurkgPmvhuN4t21T (same code as `src/`; republish it whenever `src/` changes).
 - Screen mockups (build, combat, reward draft, run map; dark fantasy HUD): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
 - Claude Project "Tug Of War Game": `claude/design-decisions.md`, `claude/building-roster-draft.md`, and four full playtest reports named `claude/playtest-critic-agent-2026-12-16*.md`. Keep the project doc and the repo doc in step when a decision changes.
