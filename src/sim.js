@@ -13,8 +13,10 @@
   // ---------- setup ----------
   function rollEnemy(seed) {
     const r = rngFrom(seed);
-    const f = FACTIONS.slice().sort(() => r() - 0.5).slice(0, 2);
-    const cands = BUILDINGS.filter(b => f.includes(b.faction)).sort(() => r() - 0.5);
+    // a Fisher-Yates shuffle: sorting with a random comparator depends on each browser's sort
+    const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+    const f = shuffle(FACTIONS).slice(0, 2);
+    const cands = shuffle(BUILDINGS.filter(b => f.includes(b.faction)));
     const pool = []; let econ = 0, aura = 0;
     for (const b of cands) {
       if (pool.length >= 6) break;
@@ -54,9 +56,46 @@
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
-    aiBuild(st);
+    // Echoes (docs/design-decisions.md, "Rebuild their real base"): opts.echo is another player's recorded battle.
+    // Side 1 then has no AI and no gold: at the start of every combat round its base becomes the base they had that round.
+    st.echo = opts.echo || null;
+    if (st.echo) st.sides[1].gold = 0;
+    // opts.record: an object that collects the player's own actions and base each round, for saving this battle as an Echo
+    st.rec = opts.record || null;
+    if (st.rec) { st.rec.acts = []; st.rec.rounds = []; }
+    if (!st.echo) aiBuild(st);
     return st;
   }
+  // the player's actions in build phases, in order: [round, what, ...args]. Only actions that succeeded are kept.
+  function logAct(st, si, a) { if (si === 0 && st.rec) st.rec.acts.push([st.round].concat(a)); }
+
+  // ---------- Echoes: a side's base as plain data, and setting a base from that data ----------
+  // one entry per building, in placement order (spawn order follows it): [building id, x, y, turned 0/1, level, harvest]
+  function snapshot(side) {
+    return {
+      b: side.placed.map(b => [b.def.id, b.x, b.y, b.w !== (b.def.w) ? 1 : 0, b.level, b.harvest || 0]),
+      mine: side.mine, towerLvl: side.towerLvl,
+    };
+  }
+  function setBase(st, si, snap) {
+    const side = st.sides[si], old = side.placed, next = [];
+    side.cells = {};
+    for (const [id, x, y, rot, level, harvest] of snap.b) {
+      const def = DEF[id]; if (!def) continue;
+      const [w, h] = foot(def, rot);
+      // a building standing in the same spot keeps its battle stats (damage done, kills) from round to round
+      let b = old.find(o => o.def === def && o.x === x && o.y === y && o.w === w && !next.includes(o));
+      if (!b) b = { uid: side.nextUid++, def, x, y, w, h, level, placedRound: st.round, spent: 0, stood: 0, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, upPhase: 0, gold: 0 };
+      b.level = level; b.harvest = harvest || 0;
+      next.push(b);
+      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) side.cells[(x + dx) + ',' + (y + dy)] = b.uid;
+    }
+    side.placed = next; recount(side);
+    while (side.towerLvl < (snap.towerLvl || 0)) { const g = towerGain(side); side.towerLvl++; side.towerMaxHp += g.hp; side.towerDmgBonus += g.dmg; }
+    side.mine = snap.mine || 0;
+  }
+  // the Echo's base for this round; past the end of its own battle its last base stays
+  function echoBase(st) { const r = st.echo.rounds; return r.length ? r[Math.min(st.round, r.length) - 1] : { b: [], mine: 0, towerLvl: 0 }; }
 
   function setUnlocked(side, round) {
     side.unlocked = {};
@@ -100,6 +139,7 @@
     if ((side.levels.Dwarves || 0) >= 6) b.level = 2; // Masterwork
     if (side.startLevel > b.level) b.level = side.startLevel; // run layer: buildings arrive at this level
     if (side.peak && (def.base || def.id) === side.peak.id && side.peak.level > b.level) b.level = side.peak.level; // run layer: strongest spawner arrives higher
+    logAct(st, si, ['place', defId, x, y, rot ? 1 : 0]);
     return b;
   }
   // each copy of a building already in the base makes the next one dearer
@@ -112,6 +152,7 @@
     side.gold += sellValue(st, b); side.upgradeSpentPhase = Math.max(0, side.upgradeSpentPhase - b.upPhase);
     for (const k in side.cells) if (side.cells[k] === uid) delete side.cells[k];
     side.placed = side.placed.filter(p => p !== b); recount(side);
+    logAct(st, si, ['sell', uid]);
     return true;
   }
   function neighbors(side, b) {
@@ -139,17 +180,19 @@
     const side = st.sides[si], b = byUid(side, uid); if (st.phase !== 'build' || !b) return false;
     const c = upgradeCost(side, b); if (c == null || side.gold < c) return false;
     const refundable = !nextIsMilestone(b);
-    side.gold -= c; b.spent += c; b.level++; if (refundable) { side.upgradeSpentPhase += c; b.upPhase += c; } return true;
+    side.gold -= c; b.spent += c; b.level++; if (refundable) { side.upgradeSpentPhase += c; b.upPhase += c; }
+    logAct(st, si, ['upgrade', uid]); return true;
   }
   const mineCost = side => side.mine >= CFG.mineMax ? null : CFG.mineBaseCost + CFG.mineStepCost * side.mine;
   const towerCost = side => side.towerLvl >= CFG.towerMax ? null : CFG.towerUpCost + CFG.towerUpStep * side.towerLvl;
-  function upgradeMine(st, si) { const s = st.sides[si], c = mineCost(s); if (st.phase !== 'build' || c == null || s.gold < c) return false; s.gold -= c; s.mine++; return true; }
+  function upgradeMine(st, si) { const s = st.sides[si], c = mineCost(s); if (st.phase !== 'build' || c == null || s.gold < c) return false; s.gold -= c; s.mine++; logAct(st, si, ['mine']); return true; }
   function upgradeTower(st, si) {
     const s = st.sides[si], c = towerCost(s); if (st.phase !== 'build' || c == null || s.gold < c) return false;
-    const g = towerGain(s); s.gold -= c; s.towerLvl++; s.towerMaxHp += g.hp; s.towerDmgBonus += g.dmg; return true; // raises maximum life only, no heal (owner's decision after the sixth playtest)
+    const g = towerGain(s); s.gold -= c; s.towerLvl++; s.towerMaxHp += g.hp; s.towerDmgBonus += g.dmg; logAct(st, si, ['tower']); return true; // raises maximum life only, no heal (owner's decision after the sixth playtest)
   }
   // each tower level gives less than the one before
-  function towerGain(side) { const k = Math.pow(CFG.towerUpDecay, side.towerLvl); return { hp: Math.round(CFG.towerUpHp * k), dmg: Math.round(CFG.towerUpDmg * k * 10) / 10 }; }
+  function towerGain(side) { let k = 1; for (let i = 0; i < side.towerLvl; i++) k *= CFG.towerUpDecay; // a multiply loop, not Math.pow, which can differ between browsers
+    return { hp: Math.round(CFG.towerUpHp * k), dmg: Math.round(CFG.towerUpDmg * k * 10) / 10 }; }
   const baseIncome = round => CFG.baseIncome + CFG.incomeGrowth * (round - 1);
   const incomePreview = (side, round) => baseIncome(round || 1) + CFG.mineIncome * side.mine + (side.bonusIncome || 0);
 
@@ -228,6 +271,8 @@
   const overtimePush = round => round < CFG.overtimeFrom ? 0 : CFG.overtimePush * (round - CFG.overtimeFrom + 1);
   function startRound(st) {
     if (st.phase !== 'build') return false;
+    if (st.rec) st.rec.rounds.push(snapshot(st.sides[0]));
+    if (st.echo) setBase(st, 1, echoBase(st));
     st.phase = 'combat'; st.t = 0;
     for (const side of st.sides) {
       const si = side.idx;
@@ -247,14 +292,16 @@
   // ---------- combat ----------
   const canHitAir = u => u.kind === 'ranged' || u.kind === 'caster' || u.kind === 'flying' || !!u.traits.reach;
   const enemyTowerPos = si => si === 0 ? CFG.laneLen : 0;
-  const dist = (a, b) => Math.hypot(a.pos - b.pos, a.lat - b.lat);
+  // Math.sqrt is exact in every browser; Math.hypot is not, so distances use sqrt to keep battles the same everywhere
+  const hyp = (x, y) => Math.sqrt(x * x + y * y);
+  const dist = (a, b) => hyp(a.pos - b.pos, a.lat - b.lat);
   // the n nearest living units of side si within r of c, skipping one unit (splash cap)
   function nearestN(st, si, c, r, n, skip) {
     const out = [];
-    for (const e of st.units) { if (e.side !== si || e.dead || e === skip) continue; const d = Math.hypot(e.pos - c.pos, e.lat - c.lat); if (d <= r) out.push([d, e]); }
+    for (const e of st.units) { if (e.side !== si || e.dead || e === skip) continue; const d = hyp(e.pos - c.pos, e.lat - c.lat); if (d <= r) out.push([d, e]); }
     return out.sort((a, b) => a[0] - b[0]).slice(0, Math.max(0, n)).map(x => x[1]);
   }
-  function near(st, si, c, r, fn) { for (const e of st.units) if (e.side === si && !e.dead && Math.hypot(e.pos - c.pos, e.lat - c.lat) <= r) fn(e); }
+  function near(st, si, c, r, fn) { for (const e of st.units) if (e.side === si && !e.dead && hyp(e.pos - c.pos, e.lat - c.lat) <= r) fn(e); }
 
   // credit damage to the unit's building, and the support part of it to each aura that boosted the unit
   function credit(as, u, d) {
@@ -457,7 +504,7 @@
         const need = a.rad + b.rad; let dx = b.pos - a.pos, dy = b.lat - a.lat; const d2 = dx * dx + dy * dy;
         if (d2 >= need * need) continue;
         let d = Math.sqrt(d2);
-        if (d < 1e-4) { dy = (a.id < b.id ? 1 : -1) * 0.01; dx = 0.005; d = Math.hypot(dx, dy); }
+        if (d < 1e-4) { dy = (a.id < b.id ? 1 : -1) * 0.01; dx = 0.005; d = hyp(dx, dy); }
         const push = (need - d) / 2, ux = dx / d, uy = dy / d;
         a.pos -= ux * push; a.lat -= uy * push; b.pos += ux * push; b.lat += uy * push;
       }
@@ -521,7 +568,7 @@
     st.history[st.round] = t;
     st.round++; st.phase = 'build'; st.fx.length = 0;
     for (const s of st.sides) setUnlocked(s, st.round);
-    aiBuild(st);
+    if (st.echo) st.sides[1].gold = 0; else aiBuild(st);
   }
 
   // ---------- enemy AI (rules from the design doc) ----------
@@ -611,7 +658,17 @@
     }
   }
 
-  const Game = { foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  // a fingerprint of a battle's state, for checking that two runs of the same battle came out the same
+  function fingerprint(st) {
+    let h = 0x811c9dc5;
+    const add = v => { const s = String(v); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= 124; h = Math.imul(h, 16777619); };
+    add(st.round); add(st.phase); add(st.winner);
+    for (const s of st.sides) { add(s.towerHp); add(s.towerMaxHp); add(s.gold); add(s.placed.length); }
+    for (const u of st.units) { add(u.id); add(u.pos); add(u.lat); add(u.hp); add(u.shield); }
+    return (h >>> 0).toString(16);
+  }
+
+  const Game = { snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

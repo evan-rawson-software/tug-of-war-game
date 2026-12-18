@@ -57,7 +57,7 @@
   }
   // one battle, from the sim state captured when it started (null when there is none, e.g. a reload mid-battle)
   function battleSummary(st, node, won, how) {
-    const b = { floor: node.floor + 1, type: node.type, enemy: (node.enemy && node.enemy.name) || '', won: !!won,
+    const b = { floor: node.floor + 1, type: node.type, enemy: (node.echo && node.echo.name) || (node.enemy && node.enemy.name) || '', won: !!won,
       quit: how === 'quit', reloaded: how === 'reload', rounds: 0, kills: 0, damage: 0, tower_life_left: 0, tower_upgrades: 0,
       overtime: false, loadout: [], best_building: '', per_building: {} };
     if (!st) return b;
