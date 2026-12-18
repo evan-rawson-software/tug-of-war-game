@@ -580,7 +580,7 @@ function archer(L = {}) {
   if (L.cape !== false) { const cp = K.rbox(0.8, 1.05, 0.05, L.capeHex || 'E', 'cloth', 0, -0.5, -0.03, 0.02); cp.rotation.x = 0.1; cape.add(cp, K.rbox(0.82, 0.08, 0.07, P.gold, 'metal', 0, -0.02, 0, 0.02)); }
   if (L.tail) { const tl = K.cone(0.12, 1.0, sk, kk, 0, -0.9, -0.2, 7); tl.rotation.x = Math.PI - 0.6; const tt = K.cone(0.11, 0.24, L.horn || C.hornD, 'stone', 0, -1.25, -0.62, 4); tt.rotation.x = Math.PI - 1.0; tt.scale.set(1, 1, 0.4); cape.add(tl, tt); }
   const arm = {}, fore = {};
-  const slv = L.sleeve || 'T', slvK = L.sleeve ? 'skin' : 'cloth';
+  const slv = L.sleeve ? sk : 'T', slvK = L.sleeve ? kk : 'cloth';
   for (const sx of [-1, 1]) {
     const a = piv(sx * 0.47, 0.6, 0); a.add(K.ball(0.18, 'T', 'cloth'), K.cap(0.11, 0.2, slv, slvK, 0, -0.2, 0));
     const f = piv(0, -0.38, 0); a.add(f);
@@ -1271,7 +1271,8 @@ export function createUnits(scene) {
   function ensure(key) {
     if (BODY[key]) return;
     const lk = LOOKS[key] || LOOKS.soldier, make = () => MAKE[lk.arch](lk.L || {});
-    BODY[key] = { hi: bakeBody(make, 1), lo: bakeBody(make, 0) };
+    try { BODY[key] = { hi: bakeBody(make, 1), lo: bakeBody(make, 0) }; }
+    catch (e) { console.error('unit look failed, using the plain body', key, e); const plain = () => MAKE[lk.arch]({}); BODY[key] = { hi: bakeBody(plain, 1), lo: bakeBody(plain, 0) }; }
     atlas.paintNew(); makePool(key, 16);
   }
   function makePool(type, cap) {
