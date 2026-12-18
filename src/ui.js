@@ -40,7 +40,7 @@
   // ---------- loadout screen ----------
   function scout() {
     enemy = Game.rollEnemy(seed++);
-    $('scout').innerHTML = `<b class="goldt cap">Scouting report</b><br>Factions: <b>${enemy.factions.join('</b>, <b>')}</b><br>Elements: ${enemy.elements.join(', ')}<br><span class="mute">Brings 6 buildings, all hidden. Battlefield modifier: none.</span><br>`;
+    $('scout').innerHTML = `<b class="goldt cap">Scouting report</b><br>Factions: <b>${enemy.factions.join('</b>, <b>')}</b><br>Elements: ${enemy.elements.join(', ')}<br>Enemy tower: <b>${CFG.towerHp.toLocaleString('en-US')}</b> life<br><span class="mute">Brings 6 kinds of building, all hidden, and may place more than one of each. Battlefield modifier: none.</span><br>`;
     const b = el('button', 'btn', 'Reroll enemy'); b.style.marginTop = '6px'; b.onclick = scout; $('scout').appendChild(b);
   }
   function filterRow(host, names, cur, set) {

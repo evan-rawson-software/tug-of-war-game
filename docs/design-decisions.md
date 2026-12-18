@@ -245,6 +245,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Permanent building upgrades come from random events and the dedicated map node (one free upgrade per visit).
 - The whole map is visible from the start of a run, boss included. Evan's words, 2026-12-17: "All of it".
 - Scouting: every visible battle node on the map shows its battlefield modifier and the enemy's factions and elements (not its buildings), so path choice and loadout both use it.
+- The scout shows the real numbers (Evan, 2026-12-18, after the eighth playtest: "Real numbers"): the enemy tower's life, and how many kinds of building the enemy brings, said as kinds, since it can place more than one of each. Its buildings stay hidden.
 - Relics affect battle economy and units and combat (not the tower, grid, run or map); tag relics are the one addition.
 - Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.
 - Elites are built from only a few elements, so their scout's element list stays short and true (Evan, 2026-12-17, after the seventh playtest: "Fewer elements"). The cap is undecided (the demo uses 4 as a placeholder).
