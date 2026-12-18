@@ -271,6 +271,10 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Screen layout: lane is the main view; the base grid slides in as a panel during the build phase.
 - Single player for now; asynchronous PvP later; co-op later.
 
+## Asynchronous multiplayer (Echoes)
+- Plan: https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH. Ghosts of other players are called Echoes (name Claude made up). Everything in the plan is undecided unless listed here.
+- An Echo rebuilds the other player's real base each round: at the start of every combat round its base becomes the base that player really had in that round of their own battle. It has no gold and makes no choices, so it does not react to you. Evan's words, 2026-12-18: "Rebuild their real base" (chosen over the enemy AI playing their buildings).
+
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
 - Screens must read as a game, not a website: the battlefield fills the screen and the HUD floats over it.
