@@ -224,6 +224,7 @@ const BADGE = {
   elite: ['#4d2346', GLY.Undead + 'M4 6l2 3M20 6l-2 3'],
   boss: ['#2e1114', 'M4 18h16M4.5 18L3 8l5 4 4-7 4 7 5-4-1.5 10M12 13.5v.2'],
   shop: ['#8a5a14', 'M9.5 4h5l-1.5 3h-2zM12 7c-5 0-7 5-7 8a4.5 4 0 0 0 4.5 4h5a4.5 4 0 0 0 4.5-4c0-3-2-8-7-8M14 11.2h-2.6a1.3 1.3 0 0 0 0 2.6h1.2a1.3 1.3 0 0 1 0 2.6H10M12 10v1.2M12 16.4v1.2'],
+  echo: ['#2f6f78', 'M12 10.4a1.6 1.6 0 1 0 .01 0M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.6 9.6 0 0 0 0 13.4M18.7 5.3a9.6 9.6 0 0 1 0 13.4'],
   event: ['#4b3c7a', 'M8.8 8.8a3.3 3.3 0 1 1 4.8 2.9c-1 .6-1.6 1.2-1.6 2.6M12 17.6v.4'],
   upgrade: ['#a24a1c', 'M3.5 8h11c.4 2.6 2.4 4 6 4v1.2h-6.3l.9 3.3h2v2.2H6.9v-2.2h2l.9-3.3H8.5C5 13.2 3.5 11.2 3.5 8z'],
 };
@@ -362,7 +363,7 @@ function sMap(d) {
       const pool = M(new THREE.CircleGeometry(1.7, 24), new THREE.MeshBasicMaterial({ map: dotTex, color: '#ffd47a', transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), p.x, .3, p.z); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 2; sc.add(dyn(pool));
       const beam = M(new THREE.CylinderGeometry(.55, 1.15, 3.4, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }), p.x, 1.9, p.z);
       dyn(beam); beam.renderOrder = 4; rings.push(beam); sc.add(beam); }
-    if (!vis || n.id === at) { const past = !re && n.floor <= curFloor, s = dyn(new THREE.Sprite(past ? badgeTex(n.type, 'past') : badgeTex(n.type, re)), null); const big = n.type === 'boss' ? 1.6 : re ? 1.45 : past ? .8 : 1.05;
+    if (!vis || n.id === at) { const past = !re && n.floor <= curFloor, s = dyn(new THREE.Sprite(past ? badgeTex(n.echo ? 'echo' : n.type, 'past') : badgeTex(n.echo ? 'echo' : n.type, re)), null); const big = n.type === 'boss' ? 1.6 : re ? 1.45 : past ? .8 : 1.05;
       s.scale.set(big, big, 1); s.position.set(p.x, n.type === 'boss' ? 4.1 : re ? 2.9 : 2.45, p.z); s.renderOrder = 6; s.userData.y0 = s.position.y; s.userData.re = re; s.userData.k = hashId(n.id) % 10;
       if (n.id === at) s.visible = false; badges.push(s); sc.add(s); }
     if (n.type === 'boss') { const l = label((n.enemy && n.enemy.name) || 'Boss', { h: .55 }); l.position.set(p.x, 5, p.z); sc.add(l); }

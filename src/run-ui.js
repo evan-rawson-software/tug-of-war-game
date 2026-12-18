@@ -60,6 +60,7 @@
     elite: svg('<path d="M16 4c-6.6 0-11 4.4-11 10 0 3.6 1.8 6 4 7.4V26h14v-4.6c2.2-1.4 4-3.8 4-7.4 0-5.6-4.4-10-11-10z" fill="currentColor"/><circle cx="11.5" cy="14" r="2.8" fill="#14121A"/><circle cx="20.5" cy="14" r="2.8" fill="#14121A"/><path d="M13 22v4M16 22v4M19 22v4" stroke="#14121A" stroke-width="1.6"/>'),
     boss: svg('<path d="M4 24 L6 9 L12 16 L16 6 L20 16 L26 9 L28 24Z" fill="currentColor"/><rect x="4" y="25" width="24" height="3" fill="currentColor"/>'),
     shop: svg('<path d="M12 6h8l-2 4c5 2 8 6 8 11 0 4-3 6-10 6S6 25 6 21c0-5 3-9 8-11z" fill="currentColor"/><text x="16" y="23" text-anchor="middle" font-size="9" font-weight="700" fill="#14121A" font-family="Georgia,serif">C</text>'),
+    echo: svg('<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="16" cy="16" r="3" fill="currentColor" stroke="none"/><path d="M10.5 10.5a7.8 7.8 0 0 0 0 11M21.5 10.5a7.8 7.8 0 0 1 0 11"/><path d="M6.3 6.3a13.7 13.7 0 0 0 0 19.4M25.7 6.3a13.7 13.7 0 0 1 0 19.4" opacity=".55"/></g>'),
     event: svg('<text x="16" y="25" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Georgia,serif">?</text>'),
     upgrade: svg('<path d="M5 14h18c0 3-2 5-5 5h-1v3h4v4H11v-4h4v-3H9c-2 0-4-2-4-5z" fill="currentColor"/><path d="M21 4l6 6-3 3-6-6z" fill="currentColor"/><path d="M20 9l-7 7" stroke="currentColor" stroke-width="2.4"/>'),
     heart: '<svg class="ico heart" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z" fill="#C8443A" stroke="#F3A79C" stroke-width="1"/></svg>',
@@ -409,14 +410,15 @@
     const mb = $('mapBoss'); if (mb) { mb.hidden = !br || selNode != null; mb.innerHTML = br ? `${ICON.boss}<span>Boss rule: <b>${esc(br.name)}</b>. ${esc(br.text().replace(/^./, c => c.toUpperCase()))}</span>` : ''; }
     const curFloor = run.at != null ? Run.node(run, run.at).floor : -1;
     floors.forEach(f => f.forEach(n => {
-      const b = el('button', 'node ' + n.type, ICON[n.type] || ICON.battle);
+      // an Echo battle is marked on the map (owner's decision after the tenth playtest: "AI first floor"), so taking one is your choice
+      const b = el('button', 'node ' + n.type + (n.echo ? ' echo' : ''), n.echo ? ICON.echo : ICON[n.type] || ICON.battle);
       b.style.left = P[n.id].x + 'px'; b.style.top = P[n.id].y + 'px';
       const r = reach.includes(n.id), d = vis.includes(n.id);
       if (r) b.classList.add('reach'); else if (d) b.classList.add('done'); else if (n.floor <= curFloor) b.classList.add('far');
       if (n.id === run.at) b.classList.add('here');
       if (n.id === selNode) b.classList.add('sel');
       b.dataset.node = n.id;
-      b.setAttribute('aria-label', `Floor ${n.floor + 1}: ${TYPE[n.type] || n.type}${r ? ', reachable' : d ? ', visited' : ''}`);
+      b.setAttribute('aria-label', `Floor ${n.floor + 1}: ${n.echo ? 'Echo battle' : TYPE[n.type] || n.type}${r ? ', reachable' : d ? ', visited' : ''}`);
       b.onclick = () => { selNode = n.id; renderMap(); };
       field.appendChild(b);
     }));
@@ -453,9 +455,9 @@
     const n = Run.node(run, selNode), r = Run.reachable(run).includes(n.id), d = (run.visited || []).includes(n.id);
     box.innerHTML = '';
     const top = el('div', 'top');
-    const ic = el('div', 'node ' + n.type + (r ? ' reach' : ''), ICON[n.type]); ic.style.cssText = 'position:static;margin:0;animation:none;flex:0 0 auto';
+    const ic = el('div', 'node ' + n.type + (n.echo ? ' echo' : '') + (r ? ' reach' : ''), n.echo ? ICON.echo : ICON[n.type]); ic.style.cssText = 'position:static;margin:0;animation:none;flex:0 0 auto';
     top.appendChild(ic);
-    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${TYPE[n.type] || n.type} <span class="mute" style="font-size:12px">floor ${n.floor + 1} of ${run.map.floors.length}</span></div>`);
+    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${n.echo ? 'Echo battle' : TYPE[n.type] || n.type} <span class="mute" style="font-size:12px">floor ${n.floor + 1} of ${run.map.floors.length}</span></div>`);
     if (n.enemy) txt.appendChild(el('div', '', scoutHtml(n)));
     else txt.appendChild(el('div', '', esc(TYPE_TEXT[n.type] || '')));
     if (room) { const c = run.coop, who = c.names.filter((x, i) => c.votes[i] === n.id); if (who.length) txt.appendChild(el('div', 'goldt', 'Votes: ' + esc(nameList(who)))); }

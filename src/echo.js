@@ -135,12 +135,13 @@
     }
     return null;
   }
-  // called when the map shows: each normal battle node you can reach next gets an Echo if one matches, once
+  // called when the map shows: each normal battle node you can reach next gets an Echo if one matches, once.
+  // Floor 1 is always the enemy AI (owner's decision after the tenth playtest: "AI first floor").
   function assign(run, list) {
     let changed = false;
     for (const id of Run.reachable(run)) {
       const n = Run.node(run, id);
-      if (!n || n.type !== 'battle' || n.echoTried) continue;
+      if (!n || n.type !== 'battle' || n.floor < 1 || n.echoTried) continue;
       n.echoTried = true; changed = true;
       const ec = match(run, n, list);
       if (ec) n.echo = forNode(ec);
