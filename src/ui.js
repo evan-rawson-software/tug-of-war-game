@@ -101,8 +101,10 @@
   }
   function renderHud() {
     const p = st.sides[0], e = st.sides[1];
-    $('hpYou').style.width = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%';
-    $('hpFoe').style.width = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
+    // the pale strip behind each fill trails it, so a hit shows how much it took
+    const hy = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%', hf = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
+    $('hpYou').style.width = $('hpYouC').style.width = hy;
+    $('hpFoe').style.width = $('hpFoeC').style.width = hf;
     $('hpYouT').textContent = Math.max(0, Math.ceil(p.towerHp)) + ' / ' + p.towerMaxHp;
     $('hpFoeT').textContent = Math.max(0, Math.ceil(e.towerHp)) + ' / ' + e.towerMaxHp;
     if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Build phase'; }
@@ -331,9 +333,11 @@
       g.fillStyle = col; g.beginPath(); g.moveTo(p[0], p[1] - 72); g.lineTo(p[0] + 13, p[1] - 67); g.lineTo(p[0], p[1] - 62); g.closePath(); g.fill();
       g.restore();
     };
-    tower(B, '#D9552E');
+    const AX = window.GameAccess, PAL = AX ? AX.palette : { you: '#4F7FE0', foe: '#D9552E', youEdge: '#9DBBF5', foeEdge: '#F5A48A', hp: ['#6FD08C', '#E8B84A'] };
+    const calm = !!(AX && AX.calm), barK = AX ? AX.barScale : 1;
+    tower(B, PAL.foe);
     drawn = [];
-    if (!st) { tower(A, '#4F7FE0'); return; }
+    if (!st) { tower(A, PAL.you); return; }
     const order = st.units.map(u => ({ u, p: P(u.pos, u.lat) })).sort((a, b) => a.p[1] - b.p[1]);
     const bars = st.units.length <= 140;
     for (const o of order) {
@@ -342,18 +346,19 @@
       const x = p[0], y = p[1] - lift; drawn.push({ id: u.id, x, y });
       g.globalAlpha = u.cloaked ? 0.4 : 1;
       // fill by side (yours blue, enemy red) so a faction colour can't make an enemy look like yours (ninth playtest); the faction shows as a centre dot
-      g.fillStyle = u.hit > 0 ? '#FFFFFF' : (u.frozenT > 0 ? '#9FD8F5' : (u.side === 0 ? '#4F7FE0' : '#D9552E'));
-      g.strokeStyle = u.side === 0 ? '#9DBBF5' : '#F5A48A'; g.lineWidth = 2; g.beginPath();
+      const flash = u.hit > 0 && !calm; // Calm effects: no white hit flash
+      g.fillStyle = flash ? '#FFFFFF' : (u.frozenT > 0 ? '#9FD8F5' : (u.side === 0 ? PAL.you : PAL.foe));
+      g.strokeStyle = u.side === 0 ? PAL.youEdge : PAL.foeEdge; g.lineWidth = 2; g.beginPath();
       if (u.side === 0) g.arc(x, y, r, 0, 7); else { g.moveTo(x, y - r - 2); g.lineTo(x + r + 1, y + r); g.lineTo(x - r - 1, y + r); g.closePath(); }
       g.fill(); g.stroke();
-      if (!(u.hit > 0)) { g.fillStyle = FCOL[u.sf] || '#8E8798'; g.beginPath(); g.arc(x, y + (u.side === 0 ? 0 : r * 0.25), Math.max(1.6, r * 0.42), 0, 7); g.fill(); }
+      if (!flash) { g.fillStyle = FCOL[u.sf] || '#8E8798'; g.beginPath(); g.arc(x, y + (u.side === 0 ? 0 : r * 0.25), Math.max(1.6, r * 0.42), 0, 7); g.fill(); }
       if (u.shield > 0) { g.strokeStyle = '#C9C2B0'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.stroke(); }
       if (u.invT > 0) { g.strokeStyle = '#F2E3A0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); }
       g.globalAlpha = 1;
       if (u.id === selUnit) { g.strokeStyle = '#D9A441'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 7, 0, 7); g.stroke(); }
-      if (bars && u.hp < u.maxHp) { g.fillStyle = '#000'; g.fillRect(x - 7, y - r - 7, 14, 3); g.fillStyle = u.side === 0 ? '#6FD08C' : '#E8B84A'; g.fillRect(x - 7, y - r - 7, 14 * Math.max(0, u.hp / u.maxHp), 3); }
+      if (bars && u.hp < u.maxHp) { const bw = 14 * barK, bh = 3 * barK, by = y - r - 4 - bh, o1 = barK > 1 ? 1 : 0; g.fillStyle = '#000'; g.fillRect(x - bw / 2 - o1, by - o1, bw + 2 * o1, bh + 2 * o1); g.fillStyle = PAL.hp[u.side ? 1 : 0]; g.fillRect(x - bw / 2, by, bw * Math.max(0, u.hp / u.maxHp), bh); }
     }
-    tower(A, '#4F7FE0');
+    tower(A, PAL.you);
     for (const f of st.fx) {
       g.globalAlpha = Math.min(1, f.t * 6);
       if (f.k === 'shot') { const a = P(f.a.pos, f.a.lat), b = P(f.b.pos, f.b.lat); g.strokeStyle = f.s === 0 ? '#BFD0F5' : '#F5B9A4'; g.lineWidth = 1; g.beginPath(); g.moveTo(a[0], a[1] - (f.fly ? 16 * k : 3)); g.lineTo(b[0], b[1] - 3); g.stroke(); }
@@ -364,7 +369,7 @@
       g.globalAlpha = 1;
     }
     const banner = st.phase === 'over' ? (st.winner === 0 ? 'Victory' : 'Defeat') : (st.phase === 'build' && st.units.length ? 'Paused' : '');
-    if (banner) { g.font = '12px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24; g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, 22); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 21); }
+    if (banner) { const ts = AX ? AX.textScale : 1; g.font = Math.round(12 * ts) + 'px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24, bh = Math.round(22 * ts); g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, bh); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 6 + bh * 0.68); }
   }
   $('lane').addEventListener('click', ev => {
     if (!st) return;
@@ -381,7 +386,7 @@
     const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts;
     if (st && !$('screenBattle').hidden) {
       if (st.phase === 'combat') {
-        acc += dt * (fast ? 4 : 1);
+        acc += dt * (fast ? 4 : 1) * speedK(); // Battle speed setting (access.js)
         let n = 0; while (acc >= CFG.dt && n < 40 && st.phase === 'combat') { Game.tick(st, CFG.dt); acc -= CFG.dt; n++; }
         if (n >= 40) acc = 0;
         renderHud();
@@ -434,7 +439,9 @@
   $('btnStart').onclick = () => runCtx ? runCtx.onPick(picked.slice()) : startBattle();
   $('btnMine').onclick = () => { Game.upgradeMine(st, 0); renderBuild(); };
   $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
-  function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast ? 4 : 1); $('btnFast').setAttribute('aria-pressed', String(fast)); }
+  const speedK = () => window.GameAccess ? window.GameAccess.speed : 1;
+  window.addEventListener('access-change', () => { if ($('btnFast')) speedLabel(); });
+  function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast ? 4 : 1) * speedK(); $('btnFast').setAttribute('aria-pressed', String(fast)); }
   $('btnFast').onclick = () => { fast = !fast; speedLabel(); };
   $('btnRound').onclick = () => { selUid = null; selCard = null; rot = false; hint = ''; Game.startRound(st); acc = 0; };
   let leaveArmed = 0;

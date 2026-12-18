@@ -525,7 +525,8 @@ function create(host) {
   // p: x y z, velocity, life, size from s0 to s1, colour, alpha, gravity, drag
   function emit(sys, p) { if (sys.list.length >= sys.cap) sys.list.shift(); p.age = 0; sys.list.push(p); }
   function sparks(x, y, z, col, n, spd, life, size, grav = -6, up = 0.5) { for (let i = 0; i < n; i++) { const a = Math.random() * PI2, e = Math.random() * Math.PI - Math.PI / 2, v = spd * (0.4 + Math.random() * 0.8); emit(GLOW, { x, y, z, vx: Math.cos(a) * Math.cos(e) * v, vy: Math.abs(Math.sin(e)) * v * up + v * 0.3, vz: Math.sin(a) * Math.cos(e) * v, life: life * (0.6 + Math.random() * 0.6), s0: size, s1: size * 0.2, c: col, a0: 1, g: grav, drag: 2 }); } }
-  function flash(x, y, z, col, size, life) { emit(GLOW, { x, y, z, vx: 0, vy: 0, vz: 0, life, s0: size * 0.4, s1: size, c: col, a0: 0.9, g: 0, drag: 0 }); }
+  function flash(x, y, z, col, size, life) { const dim = window.GameAccess && window.GameAccess.calm; // Calm effects: softer flashes
+    emit(GLOW, { x, y, z, vx: 0, vy: 0, vz: 0, life, s0: size * 0.4, s1: dim ? size * 0.6 : size, c: col, a0: dim ? 0.35 : 0.9, g: 0, drag: 0 }); }
   function puffs(x, y, z, col, n, size, life, spread = 0.4, rise = 0.8, a0 = 0.55) { for (let i = 0; i < n; i++) { const a = Math.random() * PI2; emit(PUFF, { x: x + Math.cos(a) * spread * Math.random(), y, z: z + Math.sin(a) * spread * Math.random(), vx: Math.cos(a) * spread * 1.5, vy: rise * (0.6 + Math.random() * 0.8), vz: Math.sin(a) * spread * 1.5, life: life * (0.7 + Math.random() * 0.6), s0: size * 0.5, s1: size * (1.2 + Math.random() * 0.5), c: col, a0, g: 0, drag: 1.5 }); } }
   function stepParts(sys, sdt, rdt) {
     let n = 0; const L = sys.list;
@@ -660,7 +661,7 @@ function create(host) {
     g.save(); pill(g, x0, y0, w, h); g.clip();
     g.fillStyle = '#4a3f4e'; g.fillRect(x0, y0, w, h);
     if (chip > f) { g.fillStyle = '#f1e6cf'; g.fillRect(x0, y0, w * chip, h); }
-    if (f > 0) { const c = BARC[side], gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, c[0]); gr.addColorStop(0.45, c[1]); gr.addColorStop(1, c[2]); g.fillStyle = gr; g.fillRect(x0, y0, w * f, h); g.fillStyle = 'rgba(255,252,236,.5)'; g.fillRect(x0, y0 + Math.max(1, h * 0.15), w * f, Math.max(1, h * 0.2)); }
+    if (f > 0) { const c = (window.GameAccess && window.GameAccess.palette.hpGrad || BARC)[side], gr = g.createLinearGradient(0, y0, 0, y0 + h); gr.addColorStop(0, c[0]); gr.addColorStop(0.45, c[1]); gr.addColorStop(1, c[2]); g.fillStyle = gr; g.fillRect(x0, y0, w * f, h); g.fillStyle = 'rgba(255,252,236,.5)'; g.fillRect(x0, y0 + Math.max(1, h * 0.15), w * f, Math.max(1, h * 0.2)); }
     if (big) { g.fillStyle = 'rgba(35,28,38,.5)'; for (let q = 1; q < 4; q++) g.fillRect(Math.round(x0 + w * q / 4), y0, 1, h); }
     g.restore();
     if (big) { g.strokeStyle = '#d9a441'; g.lineWidth = 1.25; pill(g, x0 - o - 0.5, y0 - o - 0.5, w + 2 * o + 1, h + 2 * o + 1); g.stroke(); }
@@ -668,6 +669,7 @@ function create(host) {
   let lost = false;
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
   function render(st, o) {
+    const calm = !!(window.GameAccess && window.GameAccess.calm); // Calm effects: no pop-in overshoot or tower shake
     if (lost) throw new Error('WebGL context lost');
     const w = o.w, h = o.h, ts = performance.now();
     if (!(w > 10 && h > 10)) return { drawn: [], k: 1 };
@@ -734,7 +736,7 @@ function create(host) {
     for (const r of recs.values()) {
       const u = r.u, dying = r.dying >= 0;
       // a new unit pops in with a small overshoot
-      const size = sizeOf(r, u) * (r.age < 0.3 ? Math.max(0.05, 1 + 2.2 * Math.pow(r.age / 0.3 - 1, 3) + 1.2 * Math.pow(r.age / 0.3 - 1, 2)) : 1);
+      const size = sizeOf(r, u) * (r.age < 0.3 && !calm ? Math.max(0.05, 1 + 2.2 * Math.pow(r.age / 0.3 - 1, 3) + 1.2 * Math.pow(r.age / 0.3 - 1, 2)) : 1);
       units3d.add(r, u, size, dying ? sdt : 0, ring);
       // blob shadow under every unit (smaller under flyers), fading as the body sinks
       if (ns < SH_CAP) { const D = DEATH[r.type], ss = (r.type === 'brute' ? 1.9 : r.type === 'siege' ? 2.1 : r.type === 'flyer' ? 1.1 : 1.5) * size * (dying ? 1 - kf(r.dying, D - 0.8, D) : 1); _tmp.makeScale(ss, 1, ss); _tmp.setPosition(r.x, 0.035, r.z); shadows.setMatrixAt(ns++, _tmp); }
@@ -752,7 +754,7 @@ function create(host) {
       if (tw.hp < 0 || f > tw.hp + 1e-6) tw.chip = f;
       tw.hp = f; tw.shake = Math.max(0, tw.shake - realDt);
       if (tw.chipT > 0) tw.chipT -= realDt; else tw.chip = Math.max(f, tw.chip - realDt * 0.5);
-      const j = tw.shake * 0.3; tw.body.position.set((Math.random() - 0.5) * j, 0, (Math.random() - 0.5) * j);
+      const j = calm ? 0 : tw.shake * 0.3; // Calm effects: no tower shake tw.body.position.set((Math.random() - 0.5) * j, 0, (Math.random() - 0.5) * j);
       tw.rubble.visible = f < 0.5;
       if (f < 0.35 && f > 0) { tw.smokeT -= realDt; if (tw.smokeT <= 0) { tw.smokeT = f < 0.15 ? 0.1 : 0.2; emit(PUFF, { x: TOWER_X[i] + (Math.random() - 0.5) * 1.4, y: 4.4, z: (Math.random() - 0.5) * 1.4, vx: 0.3, vy: 1.3, vz: -0.1, life: 2.6, s0: 0.35, s1: 1.2, c: f < 0.15 ? '#3d3438' : '#6a5f5c', a0: 0.5, g: 0.05, drag: 0.4, real: true }); if (f < 0.15) emit(GLOW, { x: TOWER_X[i] + (Math.random() - 0.5) * 1.2, y: 4.6, z: (Math.random() - 0.5) * 1.2, vx: 0.2, vy: 1.6, vz: 0, life: 1.0, s0: 0.07, s1: 0.02, c: '#ffb04a', a0: 1, g: 0, drag: 0.3, real: true }); } }
     });
@@ -785,6 +787,7 @@ function create(host) {
     const pxu = Math.hypot(...scr(1, 0, 0).map((v, i) => v - scr(0, 0, 0)[i]));
     const k = Math.max(1, Math.min(1.8, pxu / 9));
     const bars = units.length <= 140;
+    const AX = window.GameAccess, barK = AX ? AX.barScale : 1;
     for (const r of recs.values()) {
       if (r.dying >= 0) continue;
       const u = r.u, size = sizeOf(r, u), fr = Math.max(0, u.hp / u.maxHp);
@@ -792,13 +795,13 @@ function create(host) {
       r.hpF = fr; if (r.chipT > 0) r.chipT -= realDt; else r.chip = Math.max(fr, r.chip - realDt * 0.9);
       const top = (r.type === 'flyer' ? 3.0 : r.type === 'brute' ? 2.5 : r.type === 'siege' ? 2.2 : 2.25) * size, mid = top * 0.55;
       const c = scr(r.x, mid, r.z); drawn.push({ id: u.id, x: c[0], y: c[1] });
-      if (bars && (fr < 1 || r.chip > fr)) { const p = scr(r.x, top + 0.25, r.z); hpBar(g, p[0], p[1], 15 * k, Math.max(3, Math.round(3.2 * Math.min(1.5, k))), fr, r.chip, u.side, false); }
+      if (bars && (fr < 1 || r.chip > fr)) { const p = scr(r.x, top + 0.25, r.z); hpBar(g, p[0], p[1], 15 * k * barK, Math.max(3, Math.round(3.2 * Math.min(1.5, k) * barK)), fr, r.chip, u.side, false); }
     }
     if (st) {
       // each tower's life, over its crystal
       towers.forEach((tw, i) => { const p = scr(tw.top.x, tw.top.y + 1.25, tw.top.z), bw = 54 * k; hpBar(g, Math.min(w - bw / 2 - 6, Math.max(bw / 2 + 6, p[0])), Math.max(14, p[1]), bw, Math.round(6 * Math.min(1.4, k)), tw.hp < 0 ? 1 : tw.hp, tw.chip == null ? 1 : tw.chip, i, true); });
       const banner = st.phase === 'over' ? (st.winner === 0 ? 'Victory' : 'Defeat') : (st.phase === 'build' && st.units.length ? 'Paused' : '');
-      if (banner) { g.font = '12px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24; g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, 22); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 21); g.textAlign = 'start'; }
+      if (banner) { const ts = AX ? AX.textScale : 1; g.font = Math.round(12 * ts) + 'px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24, bh = Math.round(22 * ts); g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, bh); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 6 + bh * 0.68); g.textAlign = 'start'; }
     }
     if (o.fps) { g.font = '11px system-ui,sans-serif'; g.fillStyle = 'rgba(20,18,26,.7)'; g.fillRect(w - 112, h - 20, 108, 16); g.fillStyle = '#EDE6D6'; g.textAlign = 'right'; g.fillText(fpsShown + ' fps · ' + Math.round(frameMs) + ' ms · ×' + dprCap.toFixed(2), w - 8, h - 8); g.textAlign = 'start'; }
     return { drawn, k };
