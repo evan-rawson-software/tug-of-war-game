@@ -182,7 +182,7 @@
   const MIX = {};
   const CAP = { launch: 2, crash: 2 };
   // a sound counts against the limits only for its first BUSY seconds: the loud part; quiet tails may overlap
-  const MAX_VOICES = 10, MIN_GAP = 0.045, BUSY = 0.22;
+  const MAX_VOICES = 8, MIN_GAP = 0.045, BUSY = 0.22;
   const ELEMENT = { Fire: 'fire', Frost: 'frost', Storm: 'storm', Earth: 'earth', Shadow: 'shadow', Light: 'light' };
   const FLIGHT = { archer: 0.22, siege: 0.5 }; // battle seconds from release to impact, as drawn in units3d.js
 
@@ -194,7 +194,7 @@
   const level = v => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.7); // slider to gain, so the middle sounds like the middle
 
   // ---------- the audio graph ----------
-  let ctx = null, master = null, sfxBus = null, meter = null, meterBuf = null, bank = null, unlocked = false;
+  let ctx = null, master = null, sfxBus = null, meter = null, meterBuf = null, bank = null, built = false, unlocked = false;
   const voices = [], lastAt = {}, stats = { played: {}, dropped: 0 };
   function applyLevels() {
     if (!ctx) return;
@@ -220,7 +220,7 @@
     bank = {};
     const names = Object.keys(MAKE);
     (function next() {
-      const name = names.shift(); if (!name) return;
+      const name = names.shift(); if (!name) { built = true; return; }
       bank[name] = Array.from({ length: VARIANTS }, (_, v) => {
         const d = MAKE[name](rng((v + 1) * 7919)); if (v === 0) MIX[name] = mixFor(name, d);
         const b = ctx.createBuffer(1, d.length, SR); b.getChannelData(0).set(d); return b;
@@ -292,7 +292,8 @@
     play, stats, voices, sounds: Object.keys(MAKE), settings: set, openSettings, unlock,
     // the loudest sample leaving the speakers over the last few hundredths of a second (0..1, 1 is the clipping point)
     peak() { if (!meter) return 0; meter.getFloatTimeDomainData(meterBuf); let m = 0; for (const v of meterBuf) m = Math.max(m, Math.abs(v)); return m; },
-    get ready() { return !!(bank && ctx && ctx.state === 'running'); },
+    // true once sound is on and every sound is built
+    get ready() { return !!(built && ctx && ctx.state === 'running'); },
     _make: MAKE, _rng: rng, _mixFor: mixFor, SR,
   };
 
