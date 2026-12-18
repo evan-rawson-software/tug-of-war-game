@@ -1,4 +1,4 @@
-# Run layer in the demo (branch `run-layer`)
+# Run layer in the demo
 
 The demo grows from one battle into a whole run. This file is the build plan, the list of placeholders, the names Claude made up, and the design questions still open. Nothing here is a design decision: the decisions are in `docs/design-decisions.md`.
 
@@ -27,7 +27,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 - Battlefield modifiers (scouting shows "none yet").
 - The boss's unique mechanics (the boss is an 8-building enemy with the sharpest dials and nothing else).
 - Run-upgrade versions A and B for 30 of 36 buildings (Humans have drafted text only).
-- Relics other than the twelve tag relics.
+- Relics other than the twelve tag relics. Five rule-changing relics were approved on 2026-12-18 and are being built (see `docs/design-decisions.md`).
 
 ## Code plan
 
@@ -141,8 +141,8 @@ Run screens (`src/run-ui.js`, `src/ui.js`), demo only:
 - Only one run is saved (`localStorage`, key `tugofwar.run.v1`); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
 - The loadout preselects the buildings you brought last time (key `tugofwar.loadout.v1`), if they are still in the pool.
 - Every run upgrade version is shown with a "Placeholder" tag; for Humans the drafted text from `data.js` is shown under it as "Drafted version, not in the demo yet".
-- Map look: simple drawn icons (crossed swords, skull, crown, coin bag, question mark, anvil), node colours, path styles and the start camp marker. The art style is undecided.
-- Scouting shows the enemy's threat as `run.js`'s tier word (early, mid, late, elite, boss); battlefield modifier shows "none yet (not built)".
+- Map look: the run map is the 3D Campaign Diorama in `src/screens3d.js` (hand-painted look, a walking warband, pinch zoom), with fewer roads between stops (owner's decision, 2026-12-18). The flat fallback keeps simple drawn icons (crossed swords, skull, crown, coin bag, question mark, anvil). Its road numbers are placeholders.
+- Scouting shows the enemy's threat as `run.js`'s tier word (early, mid, late, elite, boss), the enemy tower's life, how many kinds of building it brings and the level of its strongest spawner (owner's decisions); battlefield modifier shows "none yet (not built)".
 - The run end screen says account experience and unlocks are not built.
 
 ## Co-op in the demo (`src/coop.js`, `src/net.js`)

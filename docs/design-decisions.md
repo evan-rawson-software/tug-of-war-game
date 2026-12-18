@@ -33,6 +33,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Supports multiply the carry (decided after the fifth playtest, where one building did 92% of a win's damage because pouring gold into one building always paid best): support buildings boost the main damage building by a percentage instead of dealing their own damage, so a carry still wins but needs a team around it. The supports are the aura buildings (decided the same day): each aura multiplies the damage of every spawner it touches, and upgrading the aura raises that boost, so gold spent on auras competes with gold spent on the main building. Support bonuses on one spawner add up and are capped (decided after the sixth playtest, where four multiplying auras more than doubled one building's damage), so spreading supports across buildings pays more than piling them on one. The amounts and the cap are undecided (the demo uses 15% at level 1, 10% more per level, and a cap of +50% per spawner as placeholders).
 - Melee's job is to hold the line, not to deal the damage (decided after the fourth playtest, where all-melee armies dealt a quarter of an all-ranged army's damage). No rule change: only the front rank of melee fights, and playtests judge melee buildings by how long they hold.
 - Reviewed and deliberately left alone after the third playtest: no on-screen indicator of who is winning (no army-strength bar, front-line marker or round summary).
+- No live line showing what is hurting your tower (like "Your tower took 340 from Headhunter Camp this round"). Offered after the ninth playtest and skipped (Evan, 2026-12-18: "Skip it").
 - Copy cost: every building costs 25% more for each copy of it already in your base. This replaces "copy cost varies per building".
 - Siege has no bonus against Heavy armor (decided after the sixth playtest, where enemy siege did 91% of the damage an all-melee Humans army took): Siege still deals extra damage to towers and less to Light armor. Heavy armor still resists Slashing.
 - Counters are learned from hints in words on every unit and card (what its damage type is strong and weak against, what its armor is weak to and resists). The damage-versus-armor table itself is deliberately not shown.
@@ -239,7 +240,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Boss win: account experience, and it unlocks the next difficulty tier when beaten on your current highest tier. No in-run reward, since the run ends there. Longer runs with multiple bosses may come later but are not needed now.
 - A 1 of 3 reward can be skipped for run currency.
 - A 1 of 3 offer can be rerolled for run currency; each reroll of the same offer costs more than the last.
-- The starting draft has one free reroll per run: it redraws the buildings still on offer (Evan, 2026-12-18, after the eighth playtest: "Free reroll").
+- The starting draft has one free reroll per run: it redraws the buildings still on offer (Evan, 2026-12-18, after the eighth playtest: "Free reroll"). It keeps replacing every card on offer, all six if used before the first pick, rather than only cards the player marks (Evan, 2026-12-18, after the ninth playtest: "Keep it as is").
 - Tag relics: twelve relics, one per faction and element, each counting as +1 building of its fixed tag.
 - Tag-change events: some events let you pick one building and change either its faction or its element to a tag you choose.
 - Shops use a separate run currency; battle gold stays inside each battle.
@@ -249,8 +250,16 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Scouting: every visible battle node on the map shows its battlefield modifier and the enemy's factions and elements (not its buildings), so path choice and loadout both use it.
 - The scout shows the real numbers (Evan, 2026-12-18, after the eighth playtest: "Real numbers"): the enemy tower's life, and how many kinds of building the enemy brings, said as kinds, since it can place more than one of each. Its buildings stay hidden.
 - Relics affect battle economy and units and combat (not the tower, grid, run or map); tag relics are the one addition.
+- Rule-changing relics (Evan, 2026-12-18, after the ninth playtest: "Rule-changing relics", then "Build all five"): five relics that change a rule, sold and won the same way as the tag relics (markets and elite wins), to pull builds away from leaning on one carry. Names and rules made up by Claude:
+  - Lattice Compass: aura buildings also touch diagonally.
+  - Kinship Rune: touching buildings of the same faction count as partners too, so their touch effects trigger.
+  - Ferryman's Coin: selling a building always refunds the full price.
+  - Pathfinder's Chalk: you can build on locked rubble tiles, at double the price. This one touches the grid, which other relics do not.
+  - Lone Banner: a building with no copies in your base spawns 1 extra unit each time.
+  The double price and the 1 extra unit are placeholders. Being built in the demo on 2026-12-18.
 - Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.
 - Elites are built from only a few elements, so their scout's element list stays short and true (Evan, 2026-12-17, after the seventh playtest: "Fewer elements"). The cap is undecided (the demo uses 4 as a placeholder).
+- Fewer roads between map stops (Evan, 2026-12-18: "Fewer connections between map nodes", then "Merge fewer roads"): about 1.25 roads per stop on average, down from 1.5, with every stop reachable and every path reaching the boss. The exact numbers are placeholders.
 - Branching node map. One act ending in a single boss. Target run length 1.5 to 2 hours, with 8 to 10 battles per run (including elites and the boss).
 - Starting draft: a run opens with 6 buildings offered at once; you keep 4 of them (Evan, 2026-12-17, after the seventh playtest: "Draft 4 of 6"). The first market of a run has two cheap Bronze buildings and one cheap relic (Evan, 2026-12-18, after the eighth playtest: "2 cheap buildings and a cheap relic"). You can buy all three deals if you can afford them (Evan: "All three"). The cheap buildings cost 20 crowns, so a player who lost both first fights (10 crowns each) can still buy one (Evan, 2026-12-18, after the ninth playtest: "Cheaper first market"). The relic's price is undecided (the demo uses 40 crowns as a placeholder).
 - Lives: a run starts with 3 and they cannot be regained. Losing a battle costs a life; you move on with a 1 of 3 pick limited to Bronze buildings.
@@ -263,7 +272,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 ## Platform and presentation
 - PC (Steam). 3D battle view with a player-controlled camera (pan and zoom along the lane).
 - Battle perspective: the lane runs roughly top to bottom on screen as a slight diagonal (bottom-left to top-right, isometric style). Your tower is at the bottom, the enemy tower at the top.
-- Future co-op: the player should be able to pan sideways to see their partner's lane. Keep the sides clear for it.
+- Future co-op: the player should be able to pan sideways to see their partner's lane. Keep the sides clear for it. Replaced on 2026-12-18 by co-op in one wider shared lane (see Co-op).
 - Engine: Godot 4.7 with GDScript (Evan, 2026-12-18: "GDScript", chosen over C#). GDScript's maths matches the browser demo and keeps a web build possible. A 200-unit test showed Godot can handle the unit counts (normal skeletons first, baked animation later if needed).
 - Godot port and Steam plan: https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s. Everything in it is undecided unless listed here.
 - Browser demo: once the Godot version plays the same as the browser demo, the JavaScript demo is frozen and replaced by a Godot web build for playtests. Rules changes are made only in Godot from then on (Evan, 2026-12-18: "Replace with godot web").
@@ -275,11 +284,13 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Who makes the art: Claude makes the final models and hand-painted textures, and Evan reviews them (Evan, 2026-12-18: "You make the art", chosen over hiring a freelance artist).
 - Still to decide: proportions, the colour palette for each element, and the camera angle.
 - Screen layout: lane is the main view; the base grid slides in as a panel during the build phase.
-- Single player for now; asynchronous PvP later; co-op later.
+- Modes: single player, co-op for 2 to 4 players (see Co-op) and asynchronous battles against Echoes (see Echoes). Both multiplayer modes were added to the browser demo on 2026-12-18.
 
 ## Asynchronous multiplayer (Echoes)
 - Plan: https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH. Ghosts of other players are called Echoes (name Claude made up). Everything in the plan is undecided unless listed here.
 - An Echo rebuilds the other player's real base each round: at the start of every combat round its base becomes the base that player really had in that round of their own battle. It has no gold and makes no choices, so it does not react to you. Evan's words, 2026-12-18: "Rebuild their real base" (chosen over the enemy AI playing their buildings).
+- Where Echoes are stored: through Steam, with no server of our own. Evan paused the choice of an outside storage service, "hoping there is something in the steam ecosystem we can leverage" (2026-12-18). The plan was then rewritten to keep each Echo as a small file attached to a Steam leaderboard entry, and Evan said "Start building Echoes". The details (one board per rules version and floor, how Echoes are matched) are in the plan and are not decisions.
+- Until the Steam build, the web demo uses training Echoes (made by bots with `node tools/make-echoes.js`) and the player's own past runs. Echoes appear at normal battles only; elites and the boss stay the enemy AI. Built and merged on Evan's "Start building Echoes" and "Merge all four" (2026-12-18). Co-op battles get no Echoes for now (a demo default, not a decision).
 
 ## Co-op
 - Co-op for up to 4 players: the lane is wider and every player's units march in the same lane against the enemy (Evan, 2026-12-18: "Add a coop mode where the lane is wider and each player's units appear in the same lane. Up to 4 players"). This replaces the earlier idea of panning sideways to a partner's lane.
@@ -290,9 +301,15 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - The next stop on the run map is a team vote: everyone taps a stop, the most votes win, and the host breaks a tie (Evan, 2026-12-18: "Team vote").
 - Any player can buy the shared tower's next level with their own gold, as in single player (Evan, 2026-12-18: "Any player buys").
 - Every player's units appear anywhere across the wider lane, mixed from the start (Evan, 2026-12-18: "Anywhere across lane").
-- Each player's units carry a small ring in that player's colour, so mixed armies can be told apart; faction colours stay on the units (Evan, 2026-12-18: "Colour ring").
+- Each player's units carry a small ring in that player's colour, so mixed armies can be told apart; faction colours stay on the units (Evan, 2026-12-18: "Colour ring"). The colours, named by Claude: Gold, Teal, Violet and Rose, switching to Yellow, Green, Pink and White with the colourblind-safe setting (details in `docs/run-layer.md`).
+- Built and merged into the demo on 2026-12-18 (Evan: "Merge co-op"). Defaults the demo chose (everyone taps Ready, a player who leaves plays on by itself, no saving, no Echoes) are listed in `docs/run-layer.md` and are not decisions. Not yet tested between two real devices.
+
+## Build variety study (2026-12-18)
+- Evan asked for an analysis of how varied builds are, and whether more factions or more loadout slots would help. Write-up: https://claude.ai/artifact/SGk9Gio7t375CEaQJYWHeK; harness and results are in the Claude project's shared folder (`tug-of-war-game/build-variety/`).
+- Findings, not decisions: about 5 of the 24 spawners carry won battles and Fallen Bastion alone carries 55%; 8 loadout slots raised run wins (61% to 66%) without adding variety. The study recommends keeping 6 slots and holding off on new factions. The loadout stays at the decided 6.
+- Prototyping its two top ideas, Keystones and Kindred offers: "Not yet" (Evan, 2026-12-18). Don't build them without asking.
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
 - Screens must read as a game, not a website: the battlefield fills the screen and the HUD floats over it.
-- Mockup look: dark fantasy HUD (dark stone and metal panels, gold accents, moody battlefield). The game's final art style is still undecided.
+- Mockup look: dark fantasy HUD (dark stone and metal panels, gold accents, moody battlefield). The game's art style has since been decided as hand-painted (see Steam version: art).

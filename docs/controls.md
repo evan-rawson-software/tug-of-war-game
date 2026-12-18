@@ -50,7 +50,7 @@ Touch and mouse work as before.
 | Battle report, run end | Focus starts on the main button; A or Menu continues. |
 | Market, events, anvil | D-pad over the items, A buys or picks; Y rerolls where there is a reroll; B or Menu leaves. |
 | Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB step through the choices in the Accessibility row in focus; B or View closes it. |
-| Chronicle | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |
+| Run history | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |
 | Tutorial | Its box holds the focus: A for Next, B to skip. |
 
 ## For screen code (the browser demo)

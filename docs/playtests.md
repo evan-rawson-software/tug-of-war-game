@@ -2,7 +2,7 @@
 
 A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Nine rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all nine times. The fifth to eighth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-9-critic-report.md`.
+The verdict was "Would try a few runs" all nine times. The fifth to ninth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-9-critic-report.md`.
 
 ## Scores (1 to 5)
 
@@ -161,4 +161,12 @@ Problems:
 3. The battle lane is hard to read: the 3D lane never loaded in the test browser, and in 2D units are small dots and enemy Humans are blue like your side.
 
 Bugs found: your tower's own shots missing from "Damage dealt"; the 3D lane fails silently with no toggle; enemy units filled with faction colour; placement hint shows an error right after a successful placement; run-end bar says the run is saved; quitting skips the battle report.
+
+What was done (2026-12-18):
+- Bugs: all six fixed and live.
+- Problem 1 (Evan: "Strongest spawner"): the enemy's strongest spawner gains 1 level every 2 floors, counted from floor 11 as a placeholder. Smart bot over 300 runs: early 77%, mid 82%, late 81%, boss 66% (was 91%); whole runs 46% (was 65%).
+- Floor 1 (Evan: "Overtime next"): left alone. The critic's fixes only moved the first fight from 65% to 67%, and 81% of first fights are decided in overtime.
+- Problem 2 (Evan: "Earlier and smaller"): overtime starts at round 8 and adds +10% damage a round for both sides. Runs 51%, boss 73%, 91% of battles reach overtime. Chosen over a catch-up push for the side that is behind.
+- Problem 3: mostly covered by the new 3D models, team colours, painted tower bars and a message when 3D can't start. The live "what is hurting your tower" line was skipped (Evan: "Skip it").
+- The critic's ways to raise each score, one at a time: the free reroll still replaces every card on offer (Evan: "Keep it as is"); the first market's two cheap buildings cost 20 crowns, so a player who lost both first fights can buy one (Evan: "Cheaper first market"); five rule-changing relics, being built (Evan: "Rule-changing relics", "Build all five"). Left out because they clash with his decisions: more map roads, and a second-carry reward close to the build-variety ideas he said "not yet" to.
 
