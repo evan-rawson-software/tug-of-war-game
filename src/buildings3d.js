@@ -5,8 +5,8 @@
 // Accessibility palette, so the colourblind-safe colours apply here too.
 // Draw cost: every painted part of every building shares one texture atlas and one material, so a building is one
 // mesh for its painted parts, one for its glowing parts and a few small moving parts (flames, orbs).
-// The shapes and colours are described for the Godot port in docs/building-models.md; tools/export-buildings.mjs
-// writes each model out as a .gltf file with its colours.
+// The shapes and colours are described for the Godot port in docs/building-models.md; tools/export-buildings.html
+// writes each model out as a .glb file with the painted texture.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
