@@ -25,6 +25,7 @@ function boot(storage) {
     beforeParse(w) {
       const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
       w.HTMLCanvasElement.prototype.getContext = () => ctx;
+      w.HTMLCanvasElement.prototype.toDataURL = () => 'data:,'; // the painted textures in index.html need it
       w.scrollTo = () => {};
       // seeded Math.random so a failure can be replayed: SEED=n node tests/ui-smoke.js
       let a = SEED >>> 0; w.Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };

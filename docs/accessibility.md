@@ -64,8 +64,10 @@ In online co-op, if it comes, battle speed should follow the host, since both pl
 ### Calm effects
 
 On: units don't flash white or flinch when hit, new units appear at full size without a bounce, nothing on the
-interface pulses or animates, and any shake (screen or tower) is skipped. Defaults to On when the device asks for
-reduced motion.
+interface pulses or animates, and any shake (screen or tower) is skipped. Spell and impact glows stay, but smaller and
+fainter, so you can still see what hit. Defaults to On when the device asks for reduced motion.
+
+Health bars keep their painted look; Colourblind-safe swaps their gradient to blue and orange (`palette.hpGrad`).
 
 Any new effect that flashes, shakes or pulses must check this option. In the browser demo: `GameAccess.calm` (true or
 false) or `GameAccess.motion` (0 or 1, to multiply a shake by).
