@@ -17,6 +17,10 @@ export const P = {
   hair: '#4a3226', rope: '#cdb27a',
 };
 export const TEAMS = [{ main: '#3d6fd6', trim: '#263f7d', glow: '#8fd0ff' }, { main: '#cc4538', trim: '#7c2a22', glow: '#ffb27a' }];
+// the Team colours setting (access.js) can swap the cloth colours; TEAMS is changed in place so scenery built later follows
+const access = () => window.GameAccess || null;
+function syncTeams() { const a = access(); if (a) a.palette.cloth.forEach((c, i) => Object.assign(TEAMS[i], c)); }
+syncTeams();
 export const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
 export const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B' };
 const NEUTRAL = '#e6e3df'; // painted under the team and element tints
@@ -497,7 +501,7 @@ export function step(r, u, sdt, mv, size, inRange) {
   r.cd = u.cd;
   const W = tWind(r.type, u.ivl);
   r.wind = !frozen && inRange && u.cd > 0 && u.cd < W ? ease(1 - u.cd / W) : (frozen ? r.wind : 0);
-  if ((u.hit || 0) > r.hitPrev + 0.02) r.hitT = 0; else r.hitT += sdt;
+  if ((u.hit || 0) > r.hitPrev + 0.02 && !(access() && access().calm)) r.hitT = 0; else r.hitT += sdt; // Calm effects: no flinch
   if ((u.hit || 0) < 0 && r.hitPrev >= 0) r.dodgeT = 0; else r.dodgeT += sdt;
   r.hitPrev = u.hit || 0;
   if (r.shot) r.shot.t += sdt;
@@ -789,6 +793,7 @@ export function createUnits(scene) {
   const mat = unitMaterial(atlas);
   const pools = {}; let lod = 1;
   const colT = TEAMS.map(Tm => new THREE.Color(Tm.main)), colE = {}, colF = {}, grey = new THREE.Color('#b8b2a8');
+  window.addEventListener('access-change', e => { if (e.detail && e.detail.colors) { syncTeams(); TEAMS.forEach((Tm, i) => colT[i].set(Tm.main)); } });
   for (const k in ECOL) colE[k] = new THREE.Color(ECOL[k]);
   for (const k in FCOL) colF[k] = new THREE.Color(FCOL[k]);
   function makePool(type, cap) {
@@ -889,7 +894,7 @@ export function createUnits(scene) {
     for (let pi = 0; pi < B.names.length; pi++) pool.meshes[pi].setMatrixAt(i, W[pi]);
     colT[r.side].toArray(pool.team.array, i * 3);
     (colE[u.se] || colF[u.sf] || grey).toArray(pool.elem.array, i * 3);
-    const fa = pool.fx.array; fa[i * 4] = dying ? 0 : clamp01((u.hit || 0) / 0.15); fa[i * 4 + 1] = u.frozenT > 0 ? 1 : 0; fa[i * 4 + 2] = u.cloaked && !dying ? 1 : 0; fa[i * 4 + 3] = dying ? 0 : (r.glow || 0);
+    const fa = pool.fx.array; fa[i * 4] = dying || (access() && access().calm) ? 0 : clamp01((u.hit || 0) / 0.15); fa[i * 4 + 1] = u.frozenT > 0 ? 1 : 0; fa[i * 4 + 2] = u.cloaked && !dying ? 1 : 0; fa[i * 4 + 3] = dying ? 0 : (r.glow || 0);
   }
   // the bowstring runs from each bow tip to the drawing hand (or straight, tip to tip); the arrow sits on the string,
   // then flies in an arc to the target when loosed
