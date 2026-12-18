@@ -1,0 +1,78 @@
+# The Chronicle: run history and lifetime stats
+
+The Chronicle is the tab on the title screen that lists past runs and lifetime totals. "Chronicle" is a name Claude made up (the owner's naming rule). Nothing here is a design decision: what it records and shows can change.
+
+- Code: `src/chronicle.js`. It only watches the game. It wraps `Run.newRun`, `Run.finishBattle`, `Run.settleReload` and `window.__battle.start`, so `run.js`, `run-ui.js` and `ui.js` are unchanged. Load it after `run-ui.js`.
+- Test: `node tests/chronicle.js [runs]` plays runs with real battles and checks that the records add up.
+- Storage: `localStorage['tugofwar.chronicle.v1']`, one JSON object. Only run mode is recorded; the single test battle is not.
+
+## Data format (version 1)
+
+Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.parse_string()` and keep the same keys in a `user://chronicle.json` file. Every number is a whole number (Godot's JSON reader gives them back as floats: cast with `int()`). Times are UTC ISO 8601 strings. Building ids are the base ids from `src/data.js` (`h_fire`), never the run's variant ids (`h_fire#A#Humans#Fire`); an upgrade shows as `version`.
+
+```
+{
+  "format": "tugofwar.chronicle",   // always this
+  "version": 1,                     // bump when a field changes meaning; add fields freely without a bump
+  "runs":   [RunRecord],            // finished runs, newest first, at most 100
+  "active": RunRecord | null,       // the run in progress (result "in_progress")
+  "totals": Totals                  // lifetime, never trimmed
+}
+```
+
+### RunRecord
+
+| Field | Type | Meaning |
+|---|---|---|
+| `id` | string | `run-<seed>-<start ms>`. Stable: other systems (Echoes, Steam) can point at a run with it. |
+| `seed` | int | The run's map seed (`Run.newRun(seed)`). |
+| `mode` | string | `solo` for now; co-op can add `coop`. |
+| `players` | int | 1 for now. |
+| `partial` | bool | True when the run started before the Chronicle was recording it. |
+| `started_at`, `ended_at` | string | ISO time; `ended_at` is `""` until the run ends. |
+| `play_seconds` | int | Time with the run open and the page in view, counted in 5-second steps. |
+| `result` | string | `in_progress`, `won`, `lost`, or `abandoned` (a new run was started over it). |
+| `end_reason` | string | `boss_won`, `boss_lost`, `no_lives`, `new_run`, or `""`. |
+| `floor_reached`, `floors_total` | int | Highest floor visited (1-based) and the map's floor count. "How far". |
+| `battles_won`, `battles_lost` | int | Normal, elite and boss battles together. |
+| `elites_won`, `elites_fought` | int | |
+| `boss_fought` | bool | |
+| `lives_left` | int | |
+| `crowns_earned` | int | From `run.stats.crownsEarned`. |
+| `relics` | [string] | Relic ids held at the end. |
+| `kills`, `damage` | int | Your units' kills and all damage dealt (tower shots included) over the run's battles. |
+| `tower_upgrades` | int | In-battle tower upgrades bought, summed over battles. |
+| `overtime_battles` | int | Battles that reached overtime (`CFG.overtimeFrom`). |
+| `build` | `{faction, element}` | The faction and element with the most buildings in the pool. "Build used". |
+| `pool` | [`{building, version, faction, element}`] | The pool at the last battle or the end (`version` is `""`, `A` or `B`; tags after tag changes). |
+| `buildings` | `{id: {brought, kills, damage, best_level}}` | Per building over the run. |
+| `battles` | [BattleRecord] | In order. |
+
+### BattleRecord
+
+| Field | Type | Meaning |
+|---|---|---|
+| `floor` | int | 1-based. |
+| `type` | string | `battle`, `elite` or `boss`. |
+| `enemy` | string | The enemy's name. |
+| `won`, `quit`, `reloaded` | bool | `quit`: the player quit (counts as a loss). `reloaded`: the page was reloaded mid-battle, so no stats. |
+| `rounds` | int | Round the battle ended in; 0 when unknown. |
+| `kills`, `damage` | int | As above, for this battle. |
+| `tower_life_left` | int | Your tower's life at the end, percent of its maximum. |
+| `tower_upgrades` | int | Tower upgrades bought in this battle. |
+| `overtime` | bool | Reached overtime. |
+| `loadout` | [string] | Building ids brought. |
+| `best_building` | string | The building that dealt the most damage, or `""`. |
+| `per_building` | `{id: {kills, damage, best_level}}` | |
+
+### Totals
+
+Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `bosses_beaten`. Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds` (finished runs; the open run's time is in `active`). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
+
+These counts are what likely Steam achievements need: first win, wins with each faction, beat an elite, flawless win, win streaks, kill milestones, reach floor N, use every building, comeback and overtime wins. Which achievements exist is undecided.
+
+## Known limits
+
+- Kills count only kills by units of buildings still standing when the battle ends; a sold building's kills are lost, and tower shots credit no kills (that is how `sim.js` counts them).
+- Records live in this browser only. Clearing site data, or the Chronicle's own Clear button (two taps), deletes them.
+- A run started before this was added is recorded from its next battle, marked `partial`.
