@@ -220,7 +220,7 @@
       const name = it.def ? it.def.name : it.name;
       const b = document.createElement('button'); b.className = 'wt'; b.type = 'button';
       b.setAttribute('aria-label', name + (it.def ? ', ' + it.def.faction + ' ' + it.def.element + ' ' + (KIND[it.def.kind] || '') : '') + '. Show details');
-      b.innerHTML = (it.def ? preview(it.def) : `<span class="pv">${it.icon || ''}</span>`) + `<span class="wn">${esc(name)}</span>`;
+      b.innerHTML = (it.def ? preview(it.def) : `<span class="pv">${it.icon || ''}</span>`) + `<span class="wn${name.split(' ').some(x => x.length > 10) ? ' long' : ''}">${esc(name)}</span>`;
       b.onclick = () => select(i, true);
       t.appendChild(b);
       if (it.def) t.insertAdjacentHTML('beforeend', `<div class="cb">${badges(it.def, { noRarity: true })}</div>`);
