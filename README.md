@@ -83,6 +83,7 @@ node tools/make-echoes.js    # after any change to src/data.js, src/sim.js or th
 - Steam launch on Windows, Linux and Steam Deck; Mac and phones after launch. The Steamworks sign-up waits until the port matches the demo.
 - Art: hand-painted textures, the Warcraft 3 look, made by Claude and reviewed by Evan.
 - Echoes are to be stored as small files attached to Steam leaderboard entries, so no server is needed. Until then the web demo uses training Echoes and your own past runs.
+- Waiting for the Steam version (not built in the web demo): the daily run with a shared score, difficulty tiers, and building unlocks through account level.
 - Plans: [Godot port and Steam plan](https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s), [Echoes plan](https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH). Everything in them is undecided unless it is in `docs/design-decisions.md`.
 
 ## Other places

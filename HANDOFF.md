@@ -71,6 +71,7 @@ Verdict so far: "Would try a few runs" nine times running. Latest scores: choice
 - Echoes: bots beat Echoes 69% of the time against about 56% against the AI, because Echoes don't get the floor bonuses. A design question to raise with him.
 - Co-op: not yet tested between two real devices.
 - Steamworks sign-up: he asked to be reminded once the Godot port first matches the browser demo.
+- Steam-era features (Evan: "Wait for Steam", 2026-12-18): the daily run, difficulty tiers and building unlocks. Don't build them in the web demo.
 - Placeholders still waiting to be tuned from real runs: aura amounts and cap, Frostfang Bazaar's gold per element, enemy start levels and the strongest-spawner start floor, the first market's relic price, elite element cap, and the run numbers in `docs/run-layer.md`.
 
 Still undecided (ask, never fill in): all real numbers; review of the 36 buildings; run-upgrade paths A and B for every faction but Humans; what milestone levels do for economy and aura buildings; grid starting size and growth; the sell refund percentage; how many elite and shop nodes a run has; commanders, battlefield modifiers, difficulty tiers and boss mechanics in detail; whether stacked Crossroads Markets need changing; art proportions, element colour palettes and the camera angle.
