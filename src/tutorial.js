@@ -103,7 +103,7 @@
     shownAt = Date.now(); scrolledFor = null;
     const total = ch.steps.length, last = si === total - 1;
     const doLine = s.doText || (s.advance === 'tap' ? 'Tap the highlighted part to go on.' : '');
-    card.innerHTML = `<h3 id="tutH"></h3><p></p>${doLine ? '<div class="tutDo"></div>' : ''}<div class="tutRow"><span class="tutCount"></span><button type="button" class="tutSkip">Skip tutorial</button><button type="button" class="tutNext"></button></div>`;
+    card.innerHTML = `<h3 id="tutH"></h3><p></p>${doLine ? '<div class="tutDo"></div>' : ''}<div class="tutRow"><span class="tutCount"></span><button type="button" class="tutSkip" data-pad="back">Skip tutorial</button><button type="button" class="tutNext" data-pad="main"></button></div>`;
     card.querySelector('h3').textContent = s.title || ch.title || 'Guide';
     card.querySelector('p').textContent = s.text;
     if (doLine) card.querySelector('.tutDo').textContent = doLine;
@@ -112,6 +112,8 @@
     next.textContent = last ? (ch.doneLabel || 'Got it') : 'Next';
     next.onclick = () => advance();
     card.querySelector('.tutSkip').onclick = skipAll;
+    // controllers (gamepad.js): keep focus on the card, except when the step asks for a tap on the game
+    card.toggleAttribute('data-pad-layer', !(s.advance === 'tap' || s.until));
     place();
     next.focus({ preventScroll: true });
   }
