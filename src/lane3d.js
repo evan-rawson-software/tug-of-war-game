@@ -305,6 +305,7 @@ function create(host) {
 
   // ---------- camera: fits both towers and the lane, the lane running from the bottom left up to the top right ----------
   const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
+  const _snd = new THREE.Vector3(), _snd2 = new THREE.Vector3();
   const fitPts = [];
   for (const x of [TOWER_X[0] - 1.4, TOWER_X[1] + 1.4]) for (const z of [-laneW / 2, laneW / 2]) fitPts.push(new THREE.Vector3(x, 0, z));
   for (const x of TOWER_X) fitPts.push(new THREE.Vector3(x, 6.2, 0));
@@ -362,6 +363,7 @@ function create(host) {
     }
     if (st !== lastSt) { recs.clear(); lastSt = st; lastClock = simClock(st); const sd = st && st.enemy ? (st.enemy.seed | 0) || 1 : 1; if (sd !== scenerySeed) { scenerySeed = sd; buildScenery(sd); } }
     const clock = simClock(st), sdt = Math.max(0, Math.min(0.5, clock - lastClock)); lastClock = clock;
+    const sfx = window.GameAudio; if (sfx && st) sfx.frame(clock); // battle sounds, see audio.js
     const t = ts / 1000;
     flames.forEach((f, i) => f.children.forEach((c, j) => { const k = 0.8 + 0.25 * Math.sin(t * (9 + j * 3) + i * 2 + j) + 0.1 * Math.sin(t * 23 + j); c.scale.set(k * (j === 1 ? 1 : 0.7), k * (j === 1 ? 1.1 : 0.8), k * (j === 1 ? 1 : 0.7)); c.rotation.y = t * 2 + j; }));
     towers.forEach((tw, i) => { tw.crystal.rotation.y = t * 1.3; tw.crystal.position.y = 6.1 + Math.sin(t * 2 + i) * 0.1; });
@@ -397,6 +399,8 @@ function create(host) {
         }
         let dy = want - r.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; r.yaw += dy * Math.min(1, sdt * 8 + (r.age < 0.05 ? 1 : 0));
         step(r, u, sdt, mv, sizeOf(r, u), inRange);
+        // the blow lands (or the arrow or stone leaves) on the frame its attack restarts: play its sound from where it stands
+        if (sfx && r.atkT === 0 && sdt > 0) sfx.attack(r.type, u, _snd.set(r.x, 1.2 * SCALE, r.z).project(cam), _snd2.copy(r.tgPos).project(cam));
       }
       for (const r of recs.values()) { if (!r.seen) { if (r.dying < 0) r.dying = 0; r.dying += sdt; if (r.dying > DEATH[r.type]) recs.delete(r.id); } }
     } else recs.clear();
