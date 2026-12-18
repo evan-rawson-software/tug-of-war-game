@@ -67,6 +67,16 @@
     relic: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 L17 8 L10 18 L3 8Z" fill="#7E5BC2" stroke="#D9C8FF"/><path d="M3 8h14M10 2 7 8l3 10 3-10z" stroke="#D9C8FF" stroke-width=".8" fill="none"/></svg>',
     pool: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2" width="11" height="14" rx="2" fill="#3A3440" stroke="#A9A294"/><rect x="3" y="4.5" width="11" height="14" rx="2" fill="#26232C" stroke="#D9A441"/></svg>',
   };
+  // rule relics (owner's decision after the ninth playtest): each has its own mark, so it reads apart from the tag relics' gem
+  const RULE_ICON = {
+    r_lattice: '<path d="M10 2 18 10 10 18 2 10Z" fill="#2F5E7A" stroke="#BFE3F5"/><path d="M10 4v12M4 10h12M6 6l8 8M14 6l-8 8" stroke="#BFE3F5" stroke-width=".9"/>',
+    r_kinship: '<circle cx="7" cy="10" r="5" fill="none" stroke="#E0B85A" stroke-width="2"/><circle cx="13" cy="10" r="5" fill="none" stroke="#F3D98E" stroke-width="2"/>',
+    r_ferryman: '<circle cx="10" cy="10" r="8" fill="#9C7A2E" stroke="#F0CF85"/><rect x="8" y="8" width="4" height="4" fill="#3A2A0C"/><path d="M4 15c2 1.5 4 1.5 6 0s4-1.5 6 0" stroke="#BFE3F5" stroke-width="1.2" fill="none"/>',
+    r_chalk: '<path d="M4 16 14 4l3 2.5L7 18.5Z" fill="#EDE6D6" stroke="#8C8372"/><path d="M2 18.5h7" stroke="#EDE6D6" stroke-width="1.6" stroke-dasharray="2 1.5"/>',
+    r_lone: '<path d="M6 2v16" stroke="#C9B58A" stroke-width="1.8"/><path d="M7 3h10l-3 3.5 3 3.5H7z" fill="#B23A2E" stroke="#F3A79C" stroke-width=".8"/>',
+  };
+  const relicIcon = id => RULE_ICON[id] ? '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">' + RULE_ICON[id] + '</svg>' : ICON.relic;
+  const relicDef = id => (Run.RELICS || []).find(r => r.id === id) || {};
   const TYPE = { battle: 'Battle', elite: 'Elite battle', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade' };
   const TYPE_TEXT = {
     shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a pool building here (the only way to remove one).',
@@ -99,7 +109,7 @@
   }
   function relicRows() {
     if (!run.relics.length) return [el('div', 'mute', 'No relics yet. Win them from elites or buy them in shops.')];
-    return run.relics.map(id => el('div', 'row', ICON.relic + `<div class="grow">${esc(Run.describeRelic(id))}</div>`));
+    return run.relics.map(id => el('div', 'row', relicIcon(id) + `<div class="grow">${esc(Run.describeRelic(id))}</div>`));
   }
   function poolCards() {
     const wrap = Cards.shelf(run.pool.map(p => ({ def: defOf(p), badge: poolBadge(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })),
@@ -573,7 +583,7 @@
         actions: () => [buy(it, i)] };
       const dealHtml = deal ? `<div class="stat goldt">${dealLine(it, full(it))}</div>` : '';
       if (it.kind === 'building') return Object.assign(base, { def: Game.DEF[it.id], detail: () => Cards.sheet(Game.DEF[it.id], { extra: dealHtml }) });
-      if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: ICON.relic, detail: () => `<div class="ih"><span class="pv big">${ICON.relic}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b><span class="chip">Relic</span></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
+      if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: relicIcon(it.id), detail: () => `<div class="ih"><span class="pv big">${relicIcon(it.id)}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b><span class="chip">${relicDef(it.id).rule ? 'Rule relic: ' + esc(relicDef(it.id).short) : 'Relic'}</span></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
       const nm = 'Tower ' + (it.id === 'hp' ? 'walls' : 'arrows'), ic = Cards.icon.stat(it.id === 'hp' ? 'walls' : 'arrows', '+' + it.amount, nm);
       return Object.assign(base, { name: nm, icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">${nm}</b><span class="chip">Tower upgrade</span></div></div><div class="ab">${towerItemText(it)}</div><div class="stat">${towerLine()}</div>` });
     });

@@ -49,7 +49,7 @@
       name: opts.name || ownName(opts.at), training: !!opts.training, at: opts.at != null ? opts.at : Date.now(), runSeed: run.seed,
       floor: n.floor, tier: setup.enemy.tier, type: n.type, strength: strength(run),
       playerIds: setup.playerIds.slice(), factions: tagsOf(setup.playerIds, FACTIONS, 'faction'), elements: tagsOf(setup.playerIds, ELEMENTS, 'element'),
-      tagBonus: clone(setup.opts.player.tagBonus || {}), tower: { hp: setup.opts.player.towerHp || 0, dmg: setup.opts.player.towerDmg || 0 },
+      tagBonus: clone(setup.opts.player.tagBonus || {}), rules: clone(setup.opts.player.rules || {}), tower: { hp: setup.opts.player.towerHp || 0, dmg: setup.opts.player.towerDmg || 0 },
       setup: clone({ enemy: setup.enemy, opts: setup.opts }), // what the check needs to replay this battle (the foe, AI or Echo)
       acts: [], rounds: [], result: null,
     };
@@ -117,7 +117,7 @@
   // the parts of an Echo a battle node keeps (it is saved with the run)
   function forNode(ec) {
     return { id: ec.id, name: ec.name, training: !!ec.training, floor: ec.floor, strength: ec.strength, playerIds: ec.playerIds.slice(),
-      factions: ec.factions.slice(), elements: ec.elements.slice(), tagBonus: clone(ec.tagBonus), tower: clone(ec.tower), rounds: ec.rounds, result: clone(ec.result) };
+      factions: ec.factions.slice(), elements: ec.elements.slice(), tagBonus: clone(ec.tagBonus), rules: clone(ec.rules || {}), tower: clone(ec.tower), rounds: ec.rounds, result: clone(ec.result) };
   }
   function nodeRng(run, nodeId) { let a = ((run.seed >>> 0) ^ Math.imul(nodeId + 1, 0x9E3779B1)) | 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
   // never an Echo from this run, never one met before in this run or already waiting on another node

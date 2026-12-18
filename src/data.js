@@ -34,6 +34,9 @@
     // every unit on both sides deals more damage per overtime round. Owner's decision after the ninth playtest ("Earlier and smaller"):
     // overtime starts at round 8 and adds +10% per overtime round.
     overtimeFrom: 8, overtimePush: 0.1,
+    // rule relics (owner's decision after the ninth playtest, "Build all five"): Pathfinder's Chalk price multiplier on locked tiles,
+    // Lone Banner's extra units for a building with no copies, and how often (every loneEvery rounds). Both are placeholders (demo only).
+    chalkMult: 2, loneN: 1, loneEvery: 3,
   };
 
   const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons'];

@@ -85,6 +85,16 @@
     Fire: 'Ember Heart', Frost: 'Rime Shard', Storm: 'Thunder Horn', Earth: 'Stone Idol', Shadow: 'Veil Mask', Light: 'Dawn Prism',
   };
   const RELICS = FACTIONS.concat(ELEMENTS).map(tag => ({ id: 'r_' + tag.toLowerCase(), tag, name: RELIC_NAMES[tag] }));
+  // rule relics (owner's decision after the ninth playtest, "Build all five"): each changes a rule instead of adding to a count.
+  // Claude made up the names. The numbers in their text come from data.js (chalkMult, loneN), which are placeholders.
+  const RULE_RELICS = [
+    { id: 'r_lattice', rule: 'lattice', name: 'Lattice Compass', short: 'Auras touch diagonally', text: () => 'aura buildings also touch buildings on their diagonal corners.' },
+    { id: 'r_kinship', rule: 'kinship', name: 'Kinship Rune', short: 'Same faction = partners', text: () => 'touching buildings of the same faction count as partners, so their touch effects trigger.' },
+    { id: 'r_ferryman', rule: 'ferryman', name: "Ferryman's Coin", short: 'Sell for full price', text: () => 'selling a building in battle always gives back everything you spent on it.' },
+    { id: 'r_chalk', rule: 'chalk', name: "Pathfinder's Chalk", short: 'Build on rubble', text: () => 'you can build on locked rubble tiles, at ' + D.CFG.chalkMult + ' times the price.' },
+    { id: 'r_lone', rule: 'lone', name: 'Lone Banner', short: '+' + D.CFG.loneN + ' unit every ' + D.CFG.loneEvery + ' rounds', text: () => 'a spawner with no copies in your base spawns ' + D.CFG.loneN + ' extra unit' + (D.CFG.loneN === 1 ? '' : 's') + ' every ' + D.CFG.loneEvery + ' rounds.' },
+  ];
+  RULE_RELICS.forEach(r => RELICS.push(r));
   const RELIC = {}; RELICS.forEach(r => { RELIC[r.id] = r; });
 
   // ---- rng: state is a number on the run, so the run stays JSON ----
@@ -153,6 +163,7 @@
   const describeUpgrade = (e, path) => { const b = e && BASE[e.id]; return b ? upgradeText(b, path) : ''; };
   function describeRelic(id) {
     const r = RELIC[id]; if (!r) return '';
+    if (r.rule) return r.name + ': ' + r.text();
     return r.name + ': counts as one more ' + r.tag + ' building for the ' + BONUS_INFO[r.tag][0] + ' bonus.';
   }
   const priceOf = id => RUN_CFG.price[BASE[id].rarity];
@@ -313,7 +324,8 @@
     else run.phase = 'upgrade';
     return true;
   }
-  function tagBonus(run) { const t = {}; for (const id of run.relics) { const r = RELIC[id]; if (r) t[r.tag] = (t[r.tag] || 0) + 1; } return t; }
+  function tagBonus(run) { const t = {}; for (const id of run.relics) { const r = RELIC[id]; if (r && r.tag) t[r.tag] = (t[r.tag] || 0) + 1; } return t; }
+  function relicRules(run) { const t = {}; for (const id of run.relics) { const r = RELIC[id]; if (r && r.rule) t[r.rule] = 1; } return t; }
   function battleSetup(run, keys) {
     if (run.phase !== 'loadout' || !Array.isArray(keys) || !keys.length || keys.length > RUN_CFG.loadout) return null;
     if (new Set(keys).size !== keys.length) return null;
@@ -326,7 +338,7 @@
       enemy: { name: en.name, factions: en.factions.slice(), elements: en.elements.slice(), pool: en.pool.slice(), opening: en.opening.slice(), seed: en.seed, tier: en.tier },
       opts: {
         ai: Object.assign({}, en.ai),
-        player: { tagBonus: tagBonus(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg },
+        player: { tagBonus: tagBonus(run), rules: relicRules(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg },
         enemy: Object.assign({}, en.adv),
       },
     };
@@ -335,7 +347,7 @@
     const ec = n.echo;
     if (ec && ec.playerIds.every(defForId)) {
       s.enemy = { name: ec.name, factions: ec.factions.slice(), elements: ec.elements.slice(), pool: ec.playerIds.slice(), opening: [], seed: en.seed, tier: en.tier, echo: ec.id };
-      s.opts.enemy = { tagBonus: Object.assign({}, ec.tagBonus), towerHp: ec.tower.hp, towerDmg: ec.tower.dmg };
+      s.opts.enemy = { tagBonus: Object.assign({}, ec.tagBonus), rules: Object.assign({}, ec.rules || {}), towerHp: ec.tower.hp, towerDmg: ec.tower.dmg };
       s.opts.echo = { id: ec.id, name: ec.name, playerIds: ec.playerIds.slice(), tagBonus: Object.assign({}, ec.tagBonus), tower: Object.assign({}, ec.tower), rounds: ec.rounds };
     }
     return s;
@@ -466,7 +478,7 @@
   const Run = {
     RUN_CFG, NAMES, RELICS, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
     shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeUpgrade,
-    upgradable, entry, tagBonus, defForId, makeEnemy, towerPrice,
+    upgradable, entry, tagBonus, relicRules, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };
   if (inNode) module.exports = Run; else root.Run = Run;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -39,7 +39,7 @@
       cells: {}, unlocked: {}, placed: [], loadout: loadoutIds.map(id => DEF[id]),
       counts: {}, levels: {}, dealt: zeroTypes(), taken: zeroTypes(), towerDmgRound: 0, towerDmgTotal: 0,
       deathsRound: 0, deathsPay: 0, upgradeSpentPhase: 0, spawnTally: null, lastIncome: [], thunderT: 0, colossus: 0,
-      nextUid: 1, soldThisPhase: false, towerDmgBonus: 0, spawnLog: {},
+      nextUid: 1, soldThisPhase: false, towerDmgBonus: 0, spawnLog: {}, rules: {},
     };
   }
 
@@ -64,6 +64,7 @@
       if (i < 2) { s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0; } // one tower per team
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
+      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, ferryman, chalk, lone }
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     // Echoes (docs/design-decisions.md, "Rebuild their real base"): opts.echo is another player's recorded battle.
@@ -121,9 +122,17 @@
     const [w, h] = foot(def, rot);
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
       const k = (x + dx) + ',' + (y + dy);
-      if (x + dx >= CFG.gridW || y + dy >= CFG.gridH || !side.unlocked[k] || side.cells[k]) return false;
+      if (x + dx >= CFG.gridW || y + dy >= CFG.gridH || side.cells[k]) return false;
+      if (!side.unlocked[k] && !(side.rules && side.rules.chalk)) return false; // Pathfinder's Chalk: locked tiles can be built on
     }
     return true;
+  }
+  // the price of placing a building at this spot: Pathfinder's Chalk makes a building that covers a locked tile cost more
+  function placeCost(side, def, x, y, rot) {
+    const c = cost(side, def); if (!(side.rules && side.rules.chalk)) return c;
+    const [w, h] = foot(def, rot);
+    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (!side.unlocked[(x + dx) + ',' + (y + dy)]) return Math.round(c * CFG.chalkMult);
+    return c;
   }
   function recount(side) {
     const seen = {}; const counts = {};
@@ -139,8 +148,9 @@
   function place(st, si, defId, x, y, rot) {
     const side = st.sides[si], def = DEF[defId];
     if (st.phase !== 'build' || !def || !side.loadout.includes(def)) return false;
-    const price = cost(side, def);
-    if (side.gold < price || !canPlace(side, def, x, y, rot)) return false;
+    if (!canPlace(side, def, x, y, rot)) return false;
+    const price = placeCost(side, def, x, y, rot);
+    if (side.gold < price) return false;
     const [w, h] = foot(def, rot);
     side.gold -= price;
     const b = { uid: side.nextUid++, def, x, y, w, h, level: 1, placedRound: st.round, spent: price, stood: 0, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, upPhase: 0, gold: 0 };
@@ -155,11 +165,11 @@
   // each copy of a building already in the base makes the next one dearer
   function cost(side, def) { const n = side.placed.filter(b => b.def === def).length; return Math.round(def.cost * (1 + CFG.copyStep * n)); }
   function byUid(side, uid) { return side.placed.find(b => b.uid === uid); }
-  function sellValue(st, b) { return b.placedRound === st.round ? b.spent : Math.floor(b.spent * CFG.sellLater); }
+  function sellValue(st, b, side) { return b.placedRound === st.round || (side && side.rules && side.rules.ferryman) ? b.spent : Math.floor(b.spent * CFG.sellLater); } // Ferryman's Coin: always the full price
   function sell(st, si, uid) {
     const side = st.sides[si], b = byUid(side, uid);
     if (st.phase !== 'build' || !b) return false;
-    side.gold += sellValue(st, b); side.upgradeSpentPhase = Math.max(0, side.upgradeSpentPhase - b.upPhase);
+    side.gold += sellValue(st, b, side); side.upgradeSpentPhase = Math.max(0, side.upgradeSpentPhase - b.upPhase);
     for (const k in side.cells) if (side.cells[k] === uid) delete side.cells[k];
     side.placed = side.placed.filter(p => p !== b); recount(side);
     logAct(st, si, ['sell', uid]);
@@ -174,7 +184,21 @@
     }
     return Object.keys(set).map(u => byUid(side, +u)).filter(Boolean);
   }
-  const partner = (a, b) => a.def.element === b.def.element && a.def.faction !== b.def.faction;
+  // buildings that touch b for aura effects: Lattice Compass adds the diagonal tiles when one of the two is an aura
+  function auraTouch(side, b) {
+    const ns = neighbors(side, b);
+    if (!(side.rules && side.rules.lattice)) return ns;
+    const set = {}; ns.forEach(n => { set[n.uid] = true; });
+    const w = b.w || b.def.w, h = b.h || b.def.h;
+    for (const [cx, cy] of [[b.x - 1, b.y - 1], [b.x + w, b.y - 1], [b.x - 1, b.y + h], [b.x + w, b.y + h]]) {
+      const u = side.cells[cx + ',' + cy]; if (!u || u === b.uid || set[u]) continue;
+      const n = byUid(side, u); if (n && (n.def.kind === 'aura' || b.def.kind === 'aura')) { set[u] = true; ns.push(n); }
+    }
+    return ns;
+  }
+  // partners: same element, different faction. Kinship Rune: touching buildings of the same faction count too (two different buildings)
+  const partner = (a, b, side) => (a.def.element === b.def.element && a.def.faction !== b.def.faction) ||
+    !!(side && side.rules && side.rules.kinship && a.def.faction === b.def.faction && (a.def.base || a.def.id) !== (b.def.base || b.def.id));
   // owner's decision after the fourth playtest: a spawner's milestone level (3, 6, 9...) gets no Master Craft
   // discount, no Rune Forge adjacency discount and no Rune Forge refund
   const nextIsMilestone = b => b.def.kind === 'spawner' && (b.level + 1) % CFG.milestoneEvery === 0;
@@ -183,7 +207,7 @@
     if (nextIsMilestone(b)) return Math.round(c);
     const lv = side.levels.Dwarves || 0;
     if (lv >= 4 || (lv >= 2 && b.def.faction === 'Dwarves')) c *= CFG.masterCraft;
-    if (neighbors(side, b).some(n => (n.def.base || n.def.id) === 'd_fire' && partner(n, b))) c *= 0.75;
+    if (neighbors(side, b).some(n => (n.def.base || n.def.id) === 'd_fire' && partner(n, b, side))) c *= 0.75;
     return Math.round(c);
   }
   function upgrade(st, si, uid) {
@@ -217,14 +241,15 @@
       if (m.traits) Object.assign(s.traits, m.traits);
       if (m.hpMult) s.hp *= m.hpMult; if (m.dmgMult) s.dmg *= m.dmgMult * (scale || 1); if (m.spdMult) s.spd *= m.spdMult; if (m.addN) s.n += m.addN;
     };
-    const ns = neighbors(side, b); let selfDone = false;
+    const real = neighbors(side, b), ns = auraTouch(side, b); let selfDone = false;
     for (const n of ns) {
-      if (n.def.adj && n.def.adj.to === 'neighbor' && partner(n, b)) { apply(n.def.adj); if (n.def.adj.feed) s.feed = n.uid; }
-      if (b.def.adj && b.def.adj.to === 'self' && partner(n, b) && !selfDone) { apply(b.def.adj); selfDone = true; }
+      const side4 = real.includes(n); // diagonal links (Lattice Compass) carry aura effects only
+      if (side4 && n.def.adj && n.def.adj.to === 'neighbor' && partner(n, b, side)) { apply(n.def.adj); if (n.def.adj.feed) s.feed = n.uid; }
+      if (side4 && b.def.adj && b.def.adj.to === 'self' && partner(n, b, side) && !selfDone) { apply(b.def.adj); selfDone = true; }
       if (n.def.kind === 'aura') {
         const a = n.def.aura, boost = 1 + 0.1 * (n.level - 1);
         apply(a, 1); s.hp *= boost; s.sup.push([n.uid, supportMult(n.level) - 1]);
-        if (partner(n, b)) apply(n.def.auraAdj);
+        if (partner(n, b, side)) apply(n.def.auraAdj);
       }
     }
     s.dmg *= 1 + supportTotal(s.sup);
@@ -256,16 +281,19 @@
   }
   function spawnBuilding(st, si, b) {
     const side = st.sides[si], spec = effectiveSpec(side, b); if (!spec) return;
+    if (lonely(st, side, b)) spec.n += CFG.loneN; // Lone Banner
     for (let i = 0; i < spec.n; i++) makeUnit(st, si, spec, side.team === 0 ? 2 + st.rng() * 4 : CFG.laneLen - 2 - st.rng() * 4, b.uid, b.def.faction, b.def.element, false);
   }
+  // Lone Banner: a spawner with no copies in the base spawns CFG.loneN extra units, every CFG.loneEvery rounds
+  const lonely = (st, side, b) => !!(side.rules && side.rules.lone && b.def.kind === 'spawner' && st.round % CFG.loneEvery === 0 && side.placed.filter(p => p.def === b.def).length === 1);
   // spawners that a retrigger aura (Moonwell) fires a second time
   function retriggered(side) {
     const out = [];
     for (const a of side.placed) {
       if (!a.def.aura || !a.def.aura.retrigger) continue;
-      const sp = neighbors(side, a).filter(n => n.def.kind === 'spawner'); if (!sp.length) continue;
+      const sp = auraTouch(side, a).filter(n => n.def.kind === 'spawner'); if (!sp.length) continue;
       const best = sp.slice().sort((p, q) => q.def.cost * q.level - p.def.cost * p.level)[0];
-      out.push(best); sp.forEach(n => { if (n !== best && partner(a, n)) out.push(n); });
+      out.push(best); sp.forEach(n => { if (n !== best && partner(a, n, side)) out.push(n); });
     }
     return out;
   }
@@ -366,7 +394,7 @@
     if (tgt.dead) return; tgt.dead = true;
     const ts = st.sides[tgt.owner]; ts.deathsRound++;
     const sb = tgt.src && byUid(ts, tgt.src); let pay = 1;
-    if (sb) for (const m of ts.placed) if (m.def.econ === 'deaths' && neighbors(ts, m).includes(sb) && partner(m, sb)) pay = 2;
+    if (sb) for (const m of ts.placed) if (m.def.econ === 'deaths' && neighbors(ts, m).includes(sb) && partner(m, sb, ts)) pay = 2;
     ts.deathsPay += pay;
     for (const s of st.sides) if ((s.levels.Undead || 0) >= 6) { s.colossus++; if (s.colossus >= CFG.colossusDeaths) { s.colossus -= CFG.colossusDeaths; const c = summon(st, s.idx, 'colossus', s.team === 0 ? 3 : CFG.laneLen - 3, null); if (c) c.sf = 'Undead'; } }
     if (att && !att.dead) {
@@ -565,11 +593,11 @@
       for (const b of side.placed) {
         if (b.def.kind !== 'economy') continue;
         const ns = neighbors(side, b), k = 1 + 0.5 * (b.level - 1); let g = 0;
-        if (b.def.econ === 'factions') { const f = {}; side.placed.forEach(p => { f[p.def.faction] = 1; }); g = 5 * (Object.keys(f).length + ns.filter(n => partner(b, n)).length); }
-        else if (b.def.econ === 'survivors') { let c = 0; const dbl = ns.filter(n => partner(b, n)).map(n => n.uid); for (const u of st.units) if (u.owner === si && !u.dead) c += dbl.includes(u.src) ? 2 : 1; g = Math.min(60, c); }
+        if (b.def.econ === 'factions') { const f = {}; side.placed.forEach(p => { f[p.def.faction] = 1; }); g = 5 * (Object.keys(f).length + ns.filter(n => partner(b, n, side)).length); }
+        else if (b.def.econ === 'survivors') { let c = 0; const dbl = ns.filter(n => partner(b, n, side)).map(n => n.uid); for (const u of st.units) if (u.owner === si && !u.dead) c += dbl.includes(u.src) ? 2 : 1; g = Math.min(60, c); }
         else if (b.def.econ === 'upgrades') g = 0.4 * side.upgradeSpentPhase;
-        else if (b.def.econ === 'stood') { g = 6 + 4 * b.stood + 4 * ns.filter(n => partner(b, n)).length; b.stood++; }
-        else if (b.def.econ === 'elements') { const el = {}; side.placed.forEach(p => { el[p.def.element] = 1; }); g = 5 * (Object.keys(el).length + ns.filter(n => partner(b, n)).length); }
+        else if (b.def.econ === 'stood') { g = 6 + 4 * b.stood + 4 * ns.filter(n => partner(b, n, side)).length; b.stood++; }
+        else if (b.def.econ === 'elements') { const el = {}; side.placed.forEach(p => { el[p.def.element] = 1; }); g = 5 * (Object.keys(el).length + ns.filter(n => partner(b, n, side)).length); }
         else if (b.def.econ === 'deaths') g = Math.min(50, 2 * side.deathsPay);
         g = Math.round(g * k * (b.def.payMult || 1)); b.gold += g; lines.push([b.def.name, g]);
       }
@@ -615,7 +643,7 @@
       if (!canPlace(side, def, x, y)) continue;
       const fake = { uid: -1, def, x, y }; let v = 0;
       for (const n of neighbors(side, fake)) {
-        if (partner(n, fake)) v += 2;
+        if (partner(n, fake, side)) v += 2;
         if (def.kind === 'aura' && n.def.kind === 'spawner') v += 1.5;
         if (def.kind === 'spawner' && n.def.kind === 'aura') v += 1.5;
       }
@@ -684,7 +712,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const Game = { snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -137,7 +137,7 @@
     const side = mySide(), s = $('strip'); s.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid);
     if (b) {
-      const uc = Game.upgradeCost(side, b), sv = Game.sellValue(st, b);
+      const uc = Game.upgradeCost(side, b), sv = Game.sellValue(st, b, side);
       s.appendChild(el('span', 'grow', `<b>${esc(b.def.name)}</b> ${lv(b.level)}`));
       const up = el('button', 'btn gold', 'Upgrade ' + coin(uc)); up.disabled = side.gold < uc;
       up.onclick = () => { bact('upgrade', b.uid); hint = ''; renderBuild(); };
@@ -156,7 +156,7 @@
       else s.appendChild(el('span', 'grow', !room
         ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> (${fw}×${fh}) doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b> (${fw}×${fh}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
-        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).`));
+        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).` + (side.rules && side.rules.chalk ? ` On rubble it costs ${coin(Math.round(pr * CFG.chalkMult))}.` : '')));
       if (turnable) { const t = el('button', 'btn', '⟳ Turn'); t.setAttribute('aria-label', `Turn ${d.name}, now ${fw} wide by ${fh} tall`); t.onclick = () => { rot = !rot; hint = ''; renderBuild(); }; s.appendChild(t); }
       const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; rot = false; hint = ''; renderBuild(); };
       s.appendChild(x);
@@ -178,7 +178,7 @@
         if (b.x === x && b.y === y) c.innerHTML = `<b>${esc(shortName(b.def.name))}</b><br><span style="border-bottom:2px solid ${ECOL[b.def.element]}">${b.def.element}</span><br>Lv ${b.level}`;
         if (live && uid === selUid) c.classList.add('sel');
         if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level);
-      } else if (def && Game.canPlace(side, def, x, y, rot) && side.gold >= Game.cost(side, def)) c.classList.add('ok');
+      } else if (def && Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) c.classList.add('ok');
       if (live) c.onclick = () => cellTap(x, y, b);
       host.appendChild(c);
     }
@@ -189,7 +189,7 @@
     const def = selCard ? Game.DEF[selCard] : null, ok = {};
     if (def && side.gold >= Game.cost(side, def)) {
       const [fw, fh] = Game.foot(def, rot);
-      for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, rot)) for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) ok[(x + dx) + ',' + (y + dy)] = 1;
+      for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) ok[(x + dx) + ',' + (y + dy)] = 1;
     }
     S3.show('s3Board', 'board', {
       key: 'board' + battleN, gw: CFG.gridW, gh: CFG.gridH, unlocked: side.unlocked, ok: Object.keys(ok), sel: selUid, mine: side.mine, towerLvl: side.towerLvl,
@@ -211,12 +211,15 @@
     const [fw, fh] = Game.foot(def, rot);
     for (let dy = 0; dy < fh && !done; dy++) for (let dx = 0; dx < fw && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) done = !!bact('place', selCard, x - dx, y - dy, rot);
     justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
-    if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
+    let pricey = 0; // Pathfinder's Chalk: it fits on rubble but costs more than you have
+    if (!done) for (let dy = 0; dy < fh && !pricey; dy++) for (let dx = 0; dx < fw && !pricey; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot) && side.gold < Game.placeCost(side, def, x - dx, y - dy, rot)) pricey = Game.placeCost(side, def, x - dx, y - dy, rot);
+    if (!done && pricey) hint = 'Building on rubble costs ' + pricey + ' gold for ' + def.name + '.';
+    else if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }
   var justPlaced = null; // uid of the building the last tap placed
-  const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.neighbors(side, b).some(n => n.def.kind === 'spawner');
+  const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.auraTouch(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
   const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
   function renderInfo() {
@@ -235,7 +238,7 @@
     h += `<div class="ab">${Cards.abilityHtml(def)}</div>`;
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
-      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));
+      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b, side) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));
       h += `<div class="pt">${Cards.partnerHtml(def, ps.length ? 'Active' : 'Inactive')}${ps.length ? ' <span class="goldt">(' + ps.map(n => esc(n.def.name)).join(', ') + ')</span>' : ''}</div>`;
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1), spec0n = Game.effectiveSpec(side, b).n; h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${nx.n > spec0n ? ', <span class="goldt">' + nx.n + ' units per spawn (milestone)</span>' : ''}. Every ${ord(CFG.milestoneEvery)} level adds a unit.</div>`; }
       else if (def.kind === 'economy') h += `<div class="stat">Earned ${coin(b.gold)}. Next, Lv ${b.level + 1}: pays ${50 * b.level + 100}% of base gold.</div>`;
