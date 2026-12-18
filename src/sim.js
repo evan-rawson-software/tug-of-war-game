@@ -717,7 +717,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const Game = { placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

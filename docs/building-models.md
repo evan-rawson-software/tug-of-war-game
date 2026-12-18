@@ -24,7 +24,7 @@ the same model turned a quarter.
 | Building | Faction, element | Kind | Size | Shape |
 |---|---|---|---|---|
 | Ember Range | Humans Fire | spawner | 1×2 | an archery range, an open shed at the back and two round targets in front |
-| Winterguard Keep | Humans Frost | spawner | 2×2 | a stone keep with four round corner towers and a tall donjon |
+| Winterguard Keep | Humans Frost | spawner | 3×3 | a stone keep with four round corner towers and a tall donjon |
 | Crossroads Market | Humans Storm | economy | 1×1 | a striped stall under a tall signpost with three arms |
 | Pikeyard | Humans Earth | spawner | 1×2 | a palisade yard with a barracks and racks of tall crossed pikes |
 | Spymaster's Lodge | Humans Shadow | aura | 1×1 | a tall, narrow house with a jutting upper floor and a raven on the ridge |
@@ -32,7 +32,7 @@ the same model turned a quarter.
 | Rune Forge | Dwarves Fire | economy | 2×1 | a long forge with two great chimneys, a glowing mouth and an anvil out front |
 | Frostbreaker Hall | Dwarves Frost | spawner | 2×1 | a squat hall dug into a rock, with a giant warhammer standing on its roof |
 | Lightning Rod | Dwarves Storm | aura | 1×1 | an iron mast with copper coils on an eight-sided stone base |
-| Motherlode | Dwarves Earth | economy | 2×2 | a mine dug into a rocky hill, a winding tower with a big wheel, and a cart of gold on rails |
+| Motherlode | Dwarves Earth | economy | 3×3 | a mine dug into a rocky hill, a winding tower with a big wheel, and a cart of gold on rails |
 | Runecaster's Vault | Dwarves Shadow | spawner | 1×2 | a heavy vault with a round door, behind a row of glowing runestones |
 | Dawn Cannon | Dwarves Light | spawner | 2×2 | a round stone bastion with a great bronze cannon on a carriage |
 | Sunfire Circle | Elves Fire | spawner | 1×2 | a ring of slender leaf-tipped pillars round a fire bowl, a small pavilion behind |
@@ -40,8 +40,8 @@ the same model turned a quarter.
 | Stormbow Lodge | Elves Storm | spawner | 1×2 | a long lodge with a giant bow standing over its door and a target |
 | Heartwood Grove | Elves Earth | aura | 2×1 | one huge old tree with wide roots and a broad canopy, ringed by mossy stones |
 | Nightblade Den | Elves Shadow | spawner | 1×1 | a low hollow log under a leafy bush, crossed blades and a crescent moon |
-| Moonwell | Elves Light | aura | 2×2 | a round glowing pool under four slender arches and a floating crescent moon |
-| Doomflinger Pit | Orcs Fire | spawner | 2×2 | a war catapult in a spiked pit, with a goblin in its sling |
+| Moonwell | Elves Light | aura | 3×3 | a round glowing pool under four slender arches and a floating crescent moon |
+| Doomflinger Pit | Orcs Fire | spawner | 3×3 | a war catapult in a spiked pit, with a goblin in its sling |
 | Frostfang Bazaar | Orcs Frost | economy | 1×1 | a hide tent behind two huge curved tusks, with furs hung to dry |
 | Wyvern Roost | Orcs Storm | spawner | 2×1 | a tall crag of stacked rock with a perch beam, a nest and a wyvern skull |
 | Grunt Warrens | Orcs Earth | spawner | 1×2 | earthen mounds with a tusk-framed tunnel, a war drum and stakes |
@@ -51,11 +51,11 @@ the same model turned a quarter.
 | Bone Chill Obelisk | Undead Frost | aura | 1×1 | a tall obelisk on stepped stone, ringed with bones and frost |
 | Barrow of Wights | Undead Storm | spawner | 2×1 | a long grassy burial mound with a stone doorway and standing stones on top |
 | Bonehurler | Undead Earth | spawner | 2×2 | a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls |
-| Wraithspire | Undead Shadow | spawner | 2×2 | the tallest building, a twisted spire of dark stone with floating rings |
+| Wraithspire | Undead Shadow | spawner | 3×3 | the tallest building, a twisted spire of dark stone with floating rings |
 | Pale Sanctum | Undead Light | spawner | 1×2 | a ruined chapel of broken pointed arches round a glowing altar |
 | Brimstone Altar | Demons Fire | aura | 1×1 | a stepped altar with two great horns and a basin of lava |
 | Rimefiend Gallery | Demons Frost | spawner | 1×2 | a colonnade of jagged black-ice pillars with lintel slabs |
-| Tempest Throne | Demons Storm | spawner | 2×2 | a great horned throne on a three-step dais under a storm orb |
+| Tempest Throne | Demons Storm | spawner | 3×3 | a great horned throne on a three-step dais under a storm orb |
 | Gargoyle Perch | Demons Earth | spawner | 1×1 | a tall square pillar with a winged gargoyle crouched on top |
 | Soul Market | Demons Shadow | economy | 1×1 | a dark stall with horned awning, shelves of soul jars and a hanging soul cage |
 | Fallen Bastion | Demons Light | spawner | 2×1 | a black wall with gold trim and a gate, two great stone wings and a broken halo behind |

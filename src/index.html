@@ -173,8 +173,8 @@ window.S3 = {
 #strip .btn{font-size:12px;padding:6px 10px}
 #strip .grow{flex:1 1 160px;min-width:0}
 #baseWrap{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
-#grid,#foeGrid{display:grid;grid-template-columns:repeat(5,52px);grid-template-rows:repeat(5,52px);gap:2px;flex:0 0 auto}
-.cell{width:52px;height:52px;padding:2px;font-size:10px;line-height:1.15;border:1px solid var(--soft);border-radius:3px;background:#131217;color:var(--text);overflow:hidden;text-align:left}
+#grid,#foeGrid{--cs:min(52px,calc((100vw - 28px) / var(--gw,5) - 2px));display:grid;grid-template-columns:repeat(var(--gw,5),var(--cs));grid-template-rows:repeat(var(--gh,5),var(--cs));gap:2px;flex:0 0 auto}
+.cell{width:var(--cs,52px);height:var(--cs,52px);padding:2px;font-size:10px;line-height:1.15;border:1px solid var(--soft);border-radius:3px;background:#131217;color:var(--text);overflow:hidden;text-align:left}
 .cell.lock{background:repeating-linear-gradient(45deg,#24212B 0 6px,#18161D 6px 12px);border-color:#201E26}
 .cell.ok{border-color:var(--gold);background:#2A2620}
 .cell.sel{outline:2px solid var(--gold);outline-offset:-2px}

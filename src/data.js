@@ -14,7 +14,7 @@
     towerHp: 4000, towerDmg: 30, towerIvl: 0.7, towerRng: 28,
     towerUpCost: 80, towerUpStep: 40, towerUpHp: 600, towerUpDmg: 10, towerUpDecay: 0.7, towerMax: 6,
     structSiege: 1.5, structOther: 1,
-    gridW: 5, gridH: 5, unlockPerRound: 2,
+    gridW: 7, gridH: 7, gridStart: 5, unlockPerRound: 3,
     upBase: 0.6, upStep: 0.4, upgradeStat: 0.4,
     sellLater: 0.5, loadout: 6,
     // count bonuses
@@ -81,7 +81,7 @@
       adjText: 'A touching Fire building of another faction has its units apply Mark too.',
       adj: { to: 'neighbor', traits: { mark: true } },
       upA: 'At round start the archers fire one volley that hits every enemy in range.', upB: 'One more archer per spawn.' },
-    { id: 'h_frost', name: 'Winterguard Keep', faction: 'Humans', element: 'Frost', kind: 'spawner', rarity: 'Gold', w: 2, h: 2, cost: 110,
+    { id: 'h_frost', name: 'Winterguard Keep', faction: 'Humans', element: 'Frost', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
       unit: U('Winterguard Knight', 2, 320, 12, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { guard: true }),
       text: 'Guard: enemies in reach must attack a Knight before any other unit.',
       adjText: 'Units of a touching Frost building of another faction take 20% less damage.',
@@ -123,7 +123,7 @@
       aura: { traits: { chain1: true } }, auraAdj: { traits: { stunFirst: true } },
       text: "Attacks of units from touching spawners always arc to one extra enemy for 40% damage.",
       adjText: "If a touching spawner is a Storm building of another faction, its units' first hit also stuns." },
-    { id: 'd_earth', name: 'Motherlode', faction: 'Dwarves', element: 'Earth', kind: 'economy', rarity: 'Gold', w: 2, h: 2, cost: 100,
+    { id: 'd_earth', name: 'Motherlode', faction: 'Dwarves', element: 'Earth', kind: 'economy', rarity: 'Gold', w: 3, h: 3, cost: 100,
       econ: 'stood',
       text: 'Pays 6 gold, plus 4 more for every round it has stood. Selling it resets the count.',
       adjText: 'Each touching Earth building of another faction adds 4 gold per round.' },
@@ -163,13 +163,13 @@
       text: 'Finisher: double damage to enemies below 30% health.',
       adjText: 'Units of a touching Shadow building of another faction gain Finisher.',
       adj: { to: 'neighbor', traits: { execute: true } } },
-    { id: 'e_light', name: 'Moonwell', faction: 'Elves', element: 'Light', kind: 'aura', rarity: 'Gold', w: 2, h: 2, cost: 100,
+    { id: 'e_light', name: 'Moonwell', faction: 'Elves', element: 'Light', kind: 'aura', rarity: 'Gold', w: 3, h: 3, cost: 100,
       aura: { retrigger: true }, auraAdj: { retriggerAlso: true },
       text: 'Each round, the strongest spawner touching the Moonwell triggers a second time.',
       adjText: 'Every touching Light spawner of another faction is triggered again as well.' },
 
     // ---------------- ORCS: many cheap bodies ----------------
-    { id: 'o_fire', name: 'Doomflinger Pit', faction: 'Orcs', element: 'Fire', kind: 'spawner', rarity: 'Gold', w: 2, h: 2, cost: 110,
+    { id: 'o_fire', name: 'Doomflinger Pit', faction: 'Orcs', element: 'Fire', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
       unit: U('Doomflinger', 1, 110, 42, 3.0, 22, 4, 'siege', 'Siege', 'Unarmored', { splash: { r: 3, pct: 0.6 }, launch: true }),
       text: 'Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.',
       adjText: 'A touching Fire spawner of another faction produces 1 extra unit.',
@@ -220,7 +220,7 @@
       text: 'Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.',
       adjText: 'Units of a touching Earth building of another faction have 20% more health.',
       adj: { to: 'neighbor', hpMult: 1.2 } },
-    { id: 'u_shadow', name: 'Wraithspire', faction: 'Undead', element: 'Shadow', kind: 'spawner', rarity: 'Gold', w: 2, h: 2, cost: 110,
+    { id: 'u_shadow', name: 'Wraithspire', faction: 'Undead', element: 'Shadow', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
       unit: U('Wraith', 2, 120, 14, 1.2, 8, 7, 'flying', 'Magic', 'Unarmored', { harvest: true }),
       text: 'Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.',
       adjText: 'Kills by units of a touching Shadow building of another faction feed the harvest too.',
@@ -241,7 +241,7 @@
       text: 'Ice spikes: every hit slows the target by 30%.',
       adjText: 'Units of a touching Frost building of another faction also slow what they hit.',
       adj: { to: 'neighbor', traits: { slow: true } } },
-    { id: 'de_storm', name: 'Tempest Throne', faction: 'Demons', element: 'Storm', kind: 'spawner', rarity: 'Gold', w: 2, h: 2, cost: 110,
+    { id: 'de_storm', name: 'Tempest Throne', faction: 'Demons', element: 'Storm', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
       unit: U('Storm Tyrant', 1, 180, 36, 2.2, 16, 5, 'caster', 'Magic', 'Unarmored', { splash: { r: 3.5, pct: 1 }, ramp: true }),
       text: 'Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.',
       adjText: 'Attacks of units from a touching Storm building of another faction arc to one extra enemy.',
@@ -262,10 +262,22 @@
       adj: { to: 'neighbor', traits: { firstMult: 2.5 } } },
   ];
 
-  // Fixed grid growth: centre 3x3 open at the start, then 2 tiles per round in this order.
-  const START_CELLS = [];
-  for (let y = 1; y <= 3; y++) for (let x = 1; x <= 3; x++) START_CELLS.push([x, y]);
-  const UNLOCK_ORDER = [[1, 0], [2, 0], [3, 0], [4, 1], [4, 2], [4, 3], [3, 4], [2, 4], [1, 4], [0, 3], [0, 2], [0, 1], [0, 0], [4, 0], [4, 4], [0, 4]];
+  // Fixed grid growth: a centred gridStart x gridStart square is open at the start, then unlockPerRound tiles a round,
+  // ring by ring outward: each ring's edge tiles clockwise from the top, then its corners. Owner's decision 2026-12-18
+  // ("Make the bases bigger"): the board grew from 5x5 (centre 3x3, 2 a round); 7x7, centre 5x5 and 3 a round are placeholders.
+  const START_CELLS = [], UNLOCK_ORDER = [];
+  (function () {
+    const W = CFG.gridW, H = CFG.gridH, s = CFG.gridStart, x0 = Math.floor((W - s) / 2), y0 = Math.floor((H - s) / 2);
+    for (let y = y0; y < y0 + s; y++) for (let x = x0; x < x0 + s; x++) START_CELLS.push([x, y]);
+    for (let r = 1; x0 - r >= 0 || y0 - r >= 0; r++) {
+      const a = x0 - r, b = y0 - r, c = x0 + s - 1 + r, d = y0 + s - 1 + r, edges = [], corners = [[a, b], [c, b], [c, d], [a, d]];
+      for (let x = a + 1; x < c; x++) edges.push([x, b]);
+      for (let y = b + 1; y < d; y++) edges.push([c, y]);
+      for (let x = c - 1; x > a; x--) edges.push([x, d]);
+      for (let y = d - 1; y > b; y--) edges.push([a, y]);
+      for (const p of edges.concat(corners)) if (p[0] >= 0 && p[1] >= 0 && p[0] < W && p[1] < H) UNLOCK_ORDER.push(p);
+    }
+  })();
 
   // co-op only (kept out of CFG so solo Echoes keep their rules version). Placeholder: each extra player widens the lane by half
   const COOP_CFG = { laneWiden: 0.5 };

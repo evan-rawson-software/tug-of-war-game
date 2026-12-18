@@ -8,7 +8,7 @@ let store = C.newStore(), clock = Date.UTC(2026, 11, 18, 6, 0, 0);
 const tick = sec => (clock += sec * 1000);
 const roundTrip = () => { store = C.normalise(JSON.parse(JSON.stringify(store))); };
 
-function spot(side, def) { for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
+function spot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
 function bot(st, ids) {
   const side = st.sides[0];
   if (st.round >= 2 && st.round <= 4 && side.mine < st.round - 1) G.upgradeMine(st, 0);
