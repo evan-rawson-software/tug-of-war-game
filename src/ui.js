@@ -152,16 +152,26 @@
       const pr = Game.cost(side, d);
       // right after a good placement, say so first, so "no room" or "costs" reads as being about the next copy (ninth playtest)
       const last = side.placed[side.placed.length - 1], just = justPlaced && last && last.uid === justPlaced && last.def === d && last.placedRound === st.round;
-      if (just) s.appendChild(el('span', 'grow', `Placed <b>${esc(d.name)}</b>. ` + (!room ? 'No room for another.' : side.gold < pr ? `Another costs ${coin(pr)}, you have ${coin(side.gold)}.` : 'Tap a highlighted tile to place another.')));
+      const big = bigRoomLine(side, d);
+      if (just) s.appendChild(el('span', 'grow', `Placed <b>${esc(d.name)}</b>. ` + (!room ? 'No room for another.' : side.gold < pr ? `Another costs ${coin(pr)}, you have ${coin(side.gold)}.` : 'Tap a highlighted tile to place another.') + big));
       else s.appendChild(el('span', 'grow', !room
         ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> (${fw}×${fh}) doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b> (${fw}×${fh}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
-        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).` + (side.rules && side.rules.chalk ? ` On rubble it costs ${coin(Math.round(pr * CFG.chalkMult))}.` : '')));
+        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).` + (side.rules && side.rules.chalk ? ` On rubble it costs ${coin(Math.round(pr * CFG.chalkMult))}.` : '') + big));
       if (turnable) { const t = el('button', 'btn', '⟳ Turn'); t.setAttribute('aria-label', `Turn ${d.name}, now ${fw} wide by ${fh} tall`); t.onclick = () => { rot = !rot; hint = ''; renderBuild(); }; s.appendChild(t); }
       const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; rot = false; hint = ''; renderBuild(); };
       s.appendChild(x);
     }
-    else s.appendChild(el('span', 'mute', 'Pick a building to place, or tap one in your base to upgrade or sell it.'));
+    else s.appendChild(el('span', 'mute', 'Pick a building to place, or tap one in your base to upgrade or sell it.' + bigRoomLine(side, null)));
+  }
+  // a warning to leave room for a 2x2 building in the loadout that isn't placed yet (Evan: "The warning", after the ninth playtest)
+  function bigRoomLine(side, d) {
+    const big = side.loadout.filter(b => b.w === 2 && b.h === 2 && b !== d && !side.placed.some(p => p.def === b));
+    if (!big.length) return '';
+    const names = big.map(b => '<b>' + esc(b.name) + '</b>').join(' and ');
+    let room = false;
+    for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) if (Game.canPlace(side, big[0], x, y, false)) room = true;
+    return room ? ` Leave a 2×2 space for ${names}.` : ` No 2×2 space left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   function renderGrid(host, side, live) {

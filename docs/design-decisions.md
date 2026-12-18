@@ -21,6 +21,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Tower upgrades bought during a battle have diminishing returns: each level gives less than the one before. This applies to both sides.
 - A tower upgrade raises the tower's maximum life and its damage, but does not heal it: current life stays the same (decided after the sixth playtest, where upgrading the tower worked as a heal and was the best buy during overtime). This applies to both sides.
 - While placing a building that isn't square (like a 1×2), a Turn button rotates it 90 degrees before you tap a tile (decided after the sixth playtest, where 1×2 buildings could only go one way).
+- While a 2×2 building in your loadout isn't placed yet, the build hint reminds you to leave a 2×2 space for it, and says so when no 2×2 space is left (Evan, 2026-12-18, after the ninth playtest, where Bonehurler never found room: "The warning"). Placing it stays a puzzle; the board keeps no spot free.
 - Base income rises by a fixed amount every round, from a lean start (decided after the playtest found build phases with nothing affordable). After the second playtest the growth was slowed, because gold piled up.
 - Structure armor numbers (decided after the second playtest, where armies without siege stalled): non-Siege damage deals 100% to towers and Siege deals 150%.
 - In-battle building levels have no cap; each level costs a fixed step more than the last (a steady climb), so late gold always has a use.
@@ -255,14 +256,13 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
   - Kinship Rune: touching buildings of the same faction count as partners too, so their touch effects trigger.
   - Ferryman's Coin: selling a building always refunds the full price.
   - Pathfinder's Chalk: you can build on locked rubble tiles, at double the price. This one touches the grid, which other relics do not.
-  - Lone Banner: a building with no copies in your base spawns 1 extra unit each time.
-  The double price and the 1 extra unit are placeholders. Being built in the demo on 2026-12-18.
+  - Lone Banner: a spawner with no copies in your base spawns 1 extra unit every 3rd round.
+  The double price, the 1 extra unit and every 3rd round are placeholders. In the demo since 2026-12-18; 1 extra unit every round was far too strong in the sims (run wins 50% to 72%), every 3rd round gives 56%.
 - Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.
 - Elites are built from only a few elements, so their scout's element list stays short and true (Evan, 2026-12-17, after the seventh playtest: "Fewer elements"). The cap is undecided (the demo uses 4 as a placeholder).
 - Fewer roads between map stops (Evan, 2026-12-18: "Fewer connections between map nodes", then "Merge fewer roads"): about 1.25 roads per stop on average, down from 1.5, with every stop reachable and every path reaching the boss. The exact numbers are placeholders.
 - Branching node map. One act ending in a single boss. Target run length 1.5 to 2 hours, with 8 to 10 battles per run (including elites and the boss).
 - Starting draft: a run opens with 6 buildings offered at once; you keep 4 of them (Evan, 2026-12-17, after the seventh playtest: "Draft 4 of 6"). The first market of a run has two cheap Bronze buildings and one cheap relic (Evan, 2026-12-18, after the eighth playtest: "2 cheap buildings and a cheap relic"). You can buy all three deals if you can afford them (Evan: "All three"). The cheap buildings cost 20 crowns, so a player who lost both first fights (10 crowns each) can still buy one (Evan, 2026-12-18, after the ninth playtest: "Cheaper first market"). The relic's price is undecided (the demo uses 40 crowns as a placeholder).
-- Rule-changing relics (Evan, 2026-12-18, after the ninth playtest: "Rule-changing relics", then "Build all five"): beside the tag relics (+1 to a faction or element count), five relics each change a rule. They are sold in markets and given for elite wins like the other relics. Claude made up the names. Lattice Compass: aura buildings also touch buildings on their diagonal corners. Kinship Rune: touching buildings of the same faction count as partners (two different buildings). Ferryman's Coin: selling a building in battle always gives back everything spent on it. Pathfinder's Chalk: you can build on locked rubble tiles at a higher price. Lone Banner: a spawner with no copies in your base spawns extra units. The numbers are undecided (the demo uses double price on rubble, and 1 extra unit every 3rd round as placeholders; every round was far too strong in the sims).
 - Lives: a run starts with 3 and they cannot be regained. Losing a battle costs a life; you move on with a 1 of 3 pick limited to Bronze buildings.
 - Losing the boss battle ends the run regardless of lives left.
 - Selling in shops can take your pool down to 1 building, never to 0. Evan's words, 2026-12-17: "Keep 1".
