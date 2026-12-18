@@ -97,7 +97,7 @@
 #gaSettings .axSeg{display:flex;gap:6px}
 #gaSettings .axSeg .gaBtn{flex:1 1 0;min-width:0;padding:8px 6px}
 html.a11yCalm *,html.a11yCalm *::before,html.a11yCalm *::after{animation:none!important;transition:none!important}
-html.a11yBars .bar.hp{height:16px}
+html.a11yBars .bar.hp{height:26px;border-radius:13px}html.a11yBars .bar.hp>i{border-radius:11px}html.a11yBars .bar.hp>span{font-size:13px}
 `;
   function addCss() {
     if (document.getElementById('axCss')) return;
