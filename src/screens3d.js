@@ -586,6 +586,8 @@ function sMap(d) {
       const dz = -dy * s, dxx = -dx * s * .8; let nz = v.czT + dz; if (nz < clampZ[0] || nz > clampZ[1]) nz = v.czT + dz * .35; v.czT = nz; v.cxT += dxx;
       v.vel = v.vel * .4 + (dz / dtm) * .6; v.velX = v.velX * .4 + (dxx / dtm) * .6;
     },
+    // a controller's right stick: moves the view without the fling a finger drag leaves behind
+    nudge(dx, dy) { if (obj.walk) return; const s = .028 * Math.max(1, 700 / H) * v.zoom; v.czT = Math.max(clampZ[0], Math.min(clampZ[1], v.czT - dy * s)); v.cxT -= dx * s * .8; v.vel = v.velX = 0; },
     zoom(f) { if (obj.walk) return; v.zoomT = Math.max(clampZoom[0], Math.min(clampZoom[1], v.zoomT / f)); },
     tick(t) {
       // Calm effects (Settings > Accessibility): nothing pulses, bobs or kicks up dust; the warband still glides along the road
@@ -965,6 +967,32 @@ const Screens3D = {
     return true;
   },
   hide(host) { const h = host || S.host; if (h) off(h); },
+  // for controllers (gamepad.js): the current scene's tappable things as screen rectangles, and a way to pick one or turn the camera
+  targets(host, keep) {
+    const cur = S.cur; if (!cur || !cur.picks || S.host !== host || !host.classList.contains('on') || !S.onPick) return [];
+    const r = S.r.domElement.getBoundingClientRect(), out = [], box = new THREE.Box3(), v = new THREE.Vector3(), onPick = S.onPick;
+    cam.updateMatrixWorld();
+    for (const o of cur.picks) {
+      const p = o.userData.pick; if (p == null || !o.visible || (keep && !keep(p))) continue;
+      box.setFromObject(o); if (box.isEmpty()) continue;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, behind = false;
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(cam);
+        if (v.z > 1) behind = true;
+        const sx = r.left + (v.x + 1) / 2 * r.width, sy = r.top + (1 - v.y) / 2 * r.height;
+        x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy);
+      }
+      if (behind) continue;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) continue;
+      out.push({ id: host.id + ':' + p, pick: p, rect: { left: x0, top: y0, right: x1, bottom: y1, width: x1 - x0, height: y1 - y0 }, press: () => { if (S.onPick === onPick) onPick(p); } });
+    }
+    return out;
+  },
+  look(host, dx, dy) {
+    const cur = S.cur; if (!cur || S.host !== host || !host.classList.contains('on')) return false;
+    if (cur.nudge) cur.nudge(dx, dy); else if (cur.drag) cur.drag(dx, dy); else if (cur.v) cur.v.user = Math.max(-cur.v.range, Math.min(cur.v.range, cur.v.user + dx * .25)); else return false;
+    return true;
+  },
   // on the run map, walk your warband along the road to a stop, then call done. False when there's nothing to animate
   // (no 3D, another screen, reduced motion), so the caller goes straight on.
   travel(id, done) { const c = S.cur; if (!c || !c.travel || S.name !== 'map' || !S.host || !S.host.classList.contains('on')) return false; try { return c.travel(id, done); } catch (err) { console.warn(err); return false; } },

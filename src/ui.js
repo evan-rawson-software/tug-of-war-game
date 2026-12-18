@@ -379,6 +379,16 @@
     const i = near.findIndex(d => d.id === selUnit);
     selUnit = near.length ? near[(i + 1) % near.length].id : null; renderUnit();
   });
+  // controller X (docs/controls.md): step through the units on the lane toward the enemy tower, starting where the armies meet
+  if (window.Pad) Pad.on('info', () => {
+    if (!st || $('screenBattle').hidden) return false;
+    const alive = st.units.filter(u => !u.dead && u.hp > 0).sort((a, b) => a.pos - b.pos || a.id - b.id);
+    if (!alive.length) return false;
+    let i = alive.findIndex(u => u.id === selUnit);
+    if (i < 0) { const mine = alive.filter(u => u.side === 0), front = mine.length ? Math.max(...mine.map(u => u.pos)) : alive[0].pos; i = alive.findIndex(u => u.pos >= front); if (i < 0) i = 0; }
+    else i = (i + 1) % alive.length;
+    selUnit = alive[i].id; renderUnit(); return true;
+  });
 
   // ---------- loop ----------
   let last = 0, acc = 0;
