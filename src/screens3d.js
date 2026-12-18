@@ -343,69 +343,322 @@ function sTitle() {
     tick(t) { for (const m of men) { const s = m.userData.s, k = (m.userData.k + t * .035) % 1; const pos = A.clone().lerp(B, s ? 1 - k * .5 : k * .5); m.position.copy(pos.addScaledVector(perp, ((m.userData.j % 5) - 2) * .35)); m.position.y = Math.abs(Math.sin(t * 8 + m.userData.j)) * .08; m.rotation.y = .62 + (s ? -1 : 1) * Math.PI / 2; } } };
 }
 
-// MAP: the campaign as a diorama. Camps, stalls and shrines on a board; roads you walked are gold, roads you can take glow.
-const MAPS = 4.2, MAPW = 11.5;
+// MAP: the campaign as a hand-painted diorama (named the Campaign Diorama). Rolling painted ground that turns from green
+// meadows through autumn to the Ashen Warlord's scorched end; winding roads (gold where you walked, glowing chevrons where
+// you can go); a painted badge over every stop so its kind reads at a glance; your warband walks the road when you travel.
+// Drag to scroll (it glides on), pinch or ctrl+wheel to zoom, tap a stop to scout it. Everything static is merged into a few
+// meshes, so a phone draws the whole map in well under a hundred draw calls.
+const MAPS = 4.2, MAPW = 11.5, BOARDW = MAPW + 6, HERE = new THREE.Vector3(-.62, .2, .82);
+const smooth = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hashId = id => { let h = 0; String(id).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) | 0; }); return h; };
+// one stroked glyph per kind of stop, on a 24-unit grid like the faction glyphs
+const BADGE = {
+  battle: ['#9c2f26', 'M5 19L17 6M15 4l4-.5-.5 4M6.5 14.5l3 3M19 19L7 6M9 4L5 3.5l.5 4M17.5 14.5l-3 3'],
+  elite: ['#4d2346', GLY.Undead + 'M4 6l2 3M20 6l-2 3'],
+  boss: ['#2e1114', 'M4 18h16M4.5 18L3 8l5 4 4-7 4 7 5-4-1.5 10M12 13.5v.2'],
+  shop: ['#8a5a14', 'M9.5 4h5l-1.5 3h-2zM12 7c-5 0-7 5-7 8a4.5 4 0 0 0 4.5 4h5a4.5 4 0 0 0 4.5-4c0-3-2-8-7-8M14 11.2h-2.6a1.3 1.3 0 0 0 0 2.6h1.2a1.3 1.3 0 0 1 0 2.6H10M12 10v1.2M12 16.4v1.2'],
+  event: ['#4b3c7a', 'M8.8 8.8a3.3 3.3 0 1 1 4.8 2.9c-1 .6-1.6 1.2-1.6 2.6M12 17.6v.4'],
+  upgrade: ['#a24a1c', 'M3.5 8h11c.4 2.6 2.4 4 6 4v1.2h-6.3l.9 3.3h2v2.2H6.9v-2.2h2l.9-3.3H8.5C5 13.2 3.5 11.2 3.5 8z'],
+};
+const badgeCache = new Map();
+function badgeTex(type, lit) {
+  const key = type + lit; if (badgeCache.has(key)) return badgeCache.get(key);
+  const [hex, path] = BADGE[type] || BADGE.battle, N = 128, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+  if (lit === true) { const g = x.createRadialGradient(64, 64, 30, 64, 64, 64); g.addColorStop(0, 'rgba(255,220,120,.9)'); g.addColorStop(1, 'rgba(255,200,80,0)'); x.fillStyle = g; x.fillRect(0, 0, N, N); }
+  x.fillStyle = 'rgba(20,10,8,.45)'; x.beginPath(); x.arc(64, 68, 46, 0, 7); x.fill();
+  const rim = x.createLinearGradient(0, 18, 0, 110); rim.addColorStop(0, '#fff0b8'); rim.addColorStop(.45, '#e3b24f'); rim.addColorStop(1, '#7a4f12');
+  x.fillStyle = rim; x.beginPath(); x.arc(64, 64, 46, 0, 7); x.fill();
+  const face = x.createRadialGradient(56, 52, 4, 64, 64, 40); face.addColorStop(0, '#ffffff38'); face.addColorStop(1, '#00000030');
+  x.fillStyle = hex; x.beginPath(); x.arc(64, 64, 38, 0, 7); x.fill(); x.fillStyle = face; x.fill();
+  x.save(); x.translate(64 - 12 * 2.5, 64 - 12 * 2.5); x.scale(2.5, 2.5); x.lineCap = x.lineJoin = 'round';
+  x.strokeStyle = 'rgba(0,0,0,.45)'; x.lineWidth = 3.6; x.translate(.3, .5); x.stroke(new Path2D(path)); x.translate(-.3, -.5);
+  x.strokeStyle = '#fff6dc'; x.lineWidth = 2.3; x.stroke(new Path2D(path)); x.restore();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.keep = 1;
+  const m = new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false, transparent: true, opacity: lit === 'past' ? .5 : 1 }); m.userData.keep = 1; badgeCache.set(key, m); return m;
+}
+// a soft round dot for the motes, embers and dust
+const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d'), g = x.createRadialGradient(16, 16, 0, 16, 16, 16);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.6)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.userData.keep = 1; return t; })();
+// the three lands of the run, by how far up the map a point is (0 at your camp, 1 at the boss)
+const LAND = [
+  { at: 0, g: ['#6fa843', '#8cbf55', '#5a9038'], road: '#d8b27a' },
+  { at: .5, g: ['#a7a446', '#c4a24a', '#8d8a3c'], road: '#d1a66e' },
+  { at: .8, g: ['#7a6656', '#8d7666', '#5b4a44'], road: '#a8917c' },
+];
+const tmpC = new THREE.Color(), tmpC2 = new THREE.Color();
+function landColor(u, n, out) {
+  const a = u < LAND[1].at ? 0 : u < LAND[2].at ? 1 : 2, b = Math.min(2, a + 1);
+  const span = a === 2 ? 1 : (LAND[b].at - LAND[a].at), w = a === 2 ? 0 : smooth(LAND[b].at - span * .25, LAND[b].at + .04, u);
+  const pick = (L, k) => tmpC2.set(L.g[k]);
+  const k = n > .3 ? 1 : n < -.3 ? 2 : 0;
+  out.copy(pick(LAND[a], k)); if (w > 0) out.lerp(tmpC.set(LAND[b].g[k]), w); return out;
+}
 function sMap(d) {
   const floors = d.floors, F = floors.length, VIS = d.visited || [], REACH = d.reach || [], at = d.at;
-  const nodePos = n => { const len = floors[n.floor].length; let h = 0; String(n.id).split('').forEach(c => { h = (h * 31 + c.charCodeAt(0)) | 0; });
+  const top = (F - 1) * MAPS, L = top + 21, zc = (1 - top) / 2;
+  const nodePos = n => { const len = floors[n.floor].length, h = hashId(n.id);
     return new THREE.Vector3(len > 1 ? MAPW * ((n.col + .5) / len - .5) + ((Math.abs(h >> 3) % 100) / 100 - .5) * 1.4 : 0, 0, -n.floor * MAPS + ((Math.abs(h >> 7) % 100) / 100 - .5) * .8); };
-  const sc = baseScene('#bfb08a', [24, 52]); const L = (F - 1) * MAPS + 12, zc = -(F - 1) * MAPS / 2 + 1.5;
-  const board = grp(); board.add(K.box(MAPW + 5, 1.4, L, P.dirtD, 'dirt', 0, -.7, zc)); bake(board); sc.add(board);
-  sc.add(plane(MAPW + 5, L, groundMat(P.grass, 'grass', 7, L / 2.4), .001, 0, zc), plane(200, 200, groundMat('#7a6a50', 'dirt', 30, 30), -1.4));
-  const Pz = {}, nodes = []; floors.forEach(f => f.forEach(n => { Pz[n.id] = nodePos(n); nodes.push(n); }));
-  const camp = new THREE.Vector3(0, 0, 4.2);
-  const walked = {}; for (let i = 1; i < VIS.length; i++) walked[VIS[i - 1] + '>' + VIS[i]] = 1;
-  const roads = grp(), pebbles = [], segs = [];
-  const road = (a, b, kind) => {
-    const dv = b.clone().sub(a), Lr = dv.length(), m = a.clone().add(b).multiplyScalar(.5); segs.push([a, b]);
-    const w = kind === 'walk' ? .62 : kind === 'reach' ? .55 : .36, hex = kind === 'walk' ? '#e2bb7c' : kind === 'reach' ? P.dirt : '#9a7a58';
-    const p = plane(w, Lr, new THREE.MeshLambertMaterial({ map: ptex(hex, 'dirt', 1, Math.max(1, Math.round(Lr / 1.5))) }), kind === 'walk' ? .025 : .02, m.x, m.z); p.rotation.z = Math.atan2(dv.x, dv.z); roads.add(p);
-    if (kind === 'reach') { const n = Math.floor(Lr / .55); for (let i = 1; i < n; i++) { const q = a.clone().lerp(b, i / n); const s = M(new THREE.SphereGeometry(.07, 6, 4), glow('#ffd77a', false, .99), q.x, .08, q.z); s.userData.k = i / n; s.userData.dyn = true; pebbles.push(s); sc.add(s); } }
-    if (kind === 'walk') { const n = Math.floor(Lr / .9); for (let i = 1; i < n; i++) { const q = a.clone().lerp(b, i / n); roads.add(K.ball(.05, P.gold, 'metal', q.x + (i % 2 ? .18 : -.18), .04, q.z)); } }
+  const sc = baseScene('#c8b88f', [22, 46]);
+  sc.children.forEach(o => { if (o.isHemisphereLight) { o.color.set('#ffeccc'); o.groundColor.set('#4a3a30'); o.intensity = 1.6; } if (o.isDirectionalLight) { o.color.set('#ffe2b0'); o.intensity = 1.55; o.position.set(-9, 12, 6); } });
+  const rim = new THREE.DirectionalLight('#9fb4ff', .35); rim.position.set(8, 6, -10); sc.add(rim);
+  const Pz = {}, nodes = [], curFloor = at != null ? floors.flat().concat([{ id: at, floor: -1 }]).find(n => n.id === at).floor : -1; floors.forEach(f => f.forEach(n => { Pz[n.id] = nodePos(n); nodes.push(n); }));
+  const camp = new THREE.Vector3(0, 0, 4.4), hereP = at != null && Pz[at] ? Pz[at] : camp;
+  const landU = z => Math.max(0, Math.min(1, -z / Math.max(1, top)));
+  const noise = (x, z) => .5 * Math.sin(x * .52 + z * .23) + .3 * Math.sin(z * .41 - x * .37 + 1.3) + .2 * Math.sin(x * 1.31 + z * 1.07 + 2.1) + .12 * Math.sin(x * 2.7 - z * 2.3);
+
+  // ---- roads: a gentle curve per road, kept so your warband can walk it ----
+  const walked = {}; for (let i = 1; i < VIS.length; i++) walked[VIS[i - 1] + '>' + VIS[i]] = 1; if (VIS.length) walked['camp>' + VIS[0]] = 1;
+  const curves = {}, roadList = [], roadPts = [];
+  const addRoad = (fromId, toId, a, b, kind) => {
+    const dv = b.clone().sub(a), len = dv.length(), side = new THREE.Vector3(dv.z, 0, -dv.x).normalize(), h = hashId(fromId + '>' + toId);
+    const bend = ((Math.abs(h) % 100) / 100 - .5) * Math.min(1.4, len * .22);
+    const c = new THREE.QuadraticBezierCurve3(a.clone(), a.clone().lerp(b, .5).addScaledVector(side, bend), b.clone());
+    curves[fromId + '>' + toId] = c; roadList.push({ c, kind, len }); c.getSpacedPoints(Math.max(6, Math.round(len / .4))).forEach(p => roadPts.push(p.x, p.z));
   };
-  nodes.forEach(n => (n.next || []).forEach(m => { if (!Pz[m]) return; road(Pz[n.id], Pz[m], walked[n.id + '>' + m] ? 'walk' : (n.id === at && REACH.includes(m)) ? 'reach' : 'far'); }));
-  floors[0].forEach(n => road(camp, Pz[n.id], VIS[0] === n.id ? 'walk' : at == null ? 'reach' : 'far'));
-  bake(roads); sc.add(roads);
-  const picks = [], rings = [];
+  nodes.forEach(n => (n.next || []).forEach(m => { if (Pz[m]) addRoad(n.id, m, Pz[n.id], Pz[m], walked[n.id + '>' + m] ? 'walk' : (n.id === at && REACH.includes(m)) ? 'reach' : 'far'); }));
+  floors[0].forEach(n => addRoad('camp', n.id, camp, Pz[n.id], walked['camp>' + n.id] ? 'walk' : at == null ? 'reach' : 'far'));
+  // distance to the nearest road or stop, on a coarse grid, so the ground can stay flat under them and roll elsewhere
+  const GS = .5, gx0 = -BOARDW / 2, gz0 = zc - L / 2, GW = Math.ceil(BOARDW / GS) + 1, GH = Math.ceil(L / GS) + 1, near = new Float32Array(GW * GH).fill(99);
+  const stamp = (x, z, r0) => { const i0 = Math.max(0, Math.floor((x - r0 - gx0) / GS)), i1 = Math.min(GW - 1, Math.ceil((x + r0 - gx0) / GS)), j0 = Math.max(0, Math.floor((z - r0 - gz0) / GS)), j1 = Math.min(GH - 1, Math.ceil((z + r0 - gz0) / GS));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const dd = Math.hypot(gx0 + i * GS - x, gz0 + j * GS - z) - r0 + 3; const k = j * GW + i; if (dd < near[k]) near[k] = dd; } };
+  for (let i = 0; i < roadPts.length; i += 2) stamp(roadPts[i], roadPts[i + 1], .35);
+  nodes.forEach(n => stamp(Pz[n.id].x, Pz[n.id].z, 1.3)); stamp(camp.x, camp.z, 2.2);
+  const nearAt = (x, z) => { const i = Math.max(0, Math.min(GW - 2, (x - gx0) / GS)), j = Math.max(0, Math.min(GH - 2, (z - gz0) / GS)), i0 = Math.floor(i), j0 = Math.floor(j), fi = i - i0, fj = j - j0;
+    const q = (a, b) => near[(j0 + b) * GW + i0 + a]; return ((q(0, 0) * (1 - fi) + q(1, 0) * fi) * (1 - fj) + (q(0, 1) * (1 - fi) + q(1, 1) * fi) * fj) - 3; };
+  // ponds in open ground on the green and autumn floors
+  const ponds = []; { const r = seeded(F * 131 + nodes.length); for (let tries = 0; tries < 300 && ponds.length < 3; tries++) {
+    const x = (r() - .5) * (BOARDW - 3), z = gz0 + 3 + r() * (L - 6), rad = .9 + r() * .7;
+    if (landU(z) > .72 || nearAt(x, z) < rad + .9 || ponds.some(p => Math.hypot(p.x - x, p.z - z) < p.r + rad + 3)) continue; ponds.push({ x, z, r: rad }); } }
+  const pondAt = (x, z, wide) => { let v = 0; for (const p of ponds) v = Math.max(v, 1 - smooth(p.r * (wide ? 1 : .55), p.r * (wide ? 2.4 : 1.25), Math.hypot(x - p.x, z - p.z))); return v; };
+  const edge = (x, z) => Math.min(BOARDW / 2 - Math.abs(x), L / 2 - Math.abs(z - zc));
+  const heightAt = (x, z) => { const m = smooth(.4, 2.2, nearAt(x, z)) * smooth(.2, 1.6, edge(x, z)); const hl = Math.max(0, noise(x, z) + .25) * .85 * m * (1 - pondAt(x, z, 1)); return hl - pondAt(x, z) * .32; };
+
+  // ---- the painted ground: one mesh, coloured per vertex by land, hills and pond shores ----
+  const seg = [Math.round(BOARDW / .34), Math.round(L / .34)], tg = new THREE.PlaneGeometry(BOARDW, L, seg[0], seg[1]); tg.rotateX(-Math.PI / 2); tg.translate(0, 0, zc);
+  const pos = tg.attributes.position, cols = new Float32Array(pos.count * 3), cc = new THREE.Color(), road = new THREE.Color(), shore = new THREE.Color('#cdb27e');
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), z = pos.getZ(i), h = heightAt(x, z), u = landU(z), n = noise(x * 1.7 + 3, z * 1.7);
+    pos.setY(i, h); landColor(u, n, cc);
+    cc.multiplyScalar(.92 + Math.min(.22, h * .3) + (Math.sin(x * 3.1 + z * 2.3) * .03));
+    const nr = nearAt(x, z); if (nr < .9) cc.lerp(road.set(LAND[u < .5 ? 0 : u < .8 ? 1 : 2].road).multiplyScalar(.85), (1 - smooth(.15, .9, nr)) * .15);
+    const pv = pondAt(x, z); if (pv > 0) cc.lerp(shore, Math.min(1, pv * 1.6));
+    if (u > .84) { const e = Math.max(0, Math.sin(x * 2.1 + z * 1.7) * Math.sin(x * .7 - z * 2.9)); if (e > .72) cc.lerp(tmpC.set('#d0531f'), (e - .72) * 2.4); }
+    cols[i * 3] = cc.r; cols[i * 3 + 1] = cc.g; cols[i * 3 + 2] = cc.b;
+  }
+  tg.setAttribute('color', new THREE.BufferAttribute(cols, 3)); tg.computeVertexNormals();
+  const ground = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ map: ptex('#e9eedd', 'grass', BOARDW / 2.6, L / 2.6), vertexColors: true })); sc.add(ground);
+  // the board's cut edge, and the dark table it sits on
+  const sides = grp(); for (const s of [-1, 1]) sides.add(K.box(.3, 1.6, L + .02, '#7c5a3a', 'dirt', s * (BOARDW / 2 - .14), -.8, zc), K.box(BOARDW + .02, 1.6, .3, '#7c5a3a', 'dirt', 0, -.8, zc + s * (L / 2 - .14)));
+  sides.add(K.box(BOARDW + .5, .35, L + .5, '#4a3a2e', 'stone', 0, -1.45, zc)); bake(sides); sc.add(sides);
+  sc.add(plane(260, 260, groundMat('#3e2c20', 'wood', 40, 40), -1.62));
+  if (ponds.length) { const ws = ponds.map(p => { const g = new THREE.CircleGeometry(p.r * 1.02, 28); g.rotateX(-Math.PI / 2); g.translate(p.x, -.06, p.z); return g; });
+    const water = new THREE.Mesh(mergeGeometries(ws), new THREE.MeshLambertMaterial({ color: '#4f8fb0', emissive: '#1d4a66', transparent: true, opacity: .88, map: ptex('#b9d6e4', 'cloth', 2, 2) })); ws.forEach(g => g.dispose()); water.renderOrder = 1; sc.add(water); }
+
+  // ---- roads as ribbons that fade into the grass at their edges ----
+  const KINDS = { walk: { w: .74, col: '#ecc983', y: .05 }, reach: { w: .66, col: '#e2bd84', y: .045 }, far: { w: .46, col: null, y: .035 } };
+  const rp = [], rc = [], ruv = [], ri = []; let rv = 0;
+  for (const rd of roadList) {
+    const K2 = KINDS[rd.kind], N = Math.max(6, Math.round(rd.len / .3)), pts = rd.c.getSpacedPoints(N); let dist = 0;
+    for (let i = 0; i <= N; i++) {
+      const p = pts[i], q = pts[Math.min(N, i + 1)], o = pts[Math.max(0, i - 1)], tx = q.x - o.x, tz = q.z - o.z, tl = Math.hypot(tx, tz) || 1, sx = tz / tl, sz = -tx / tl;
+      if (i) dist += p.distanceTo(pts[i - 1]);
+      const u = landU(p.z), core = road.set(K2.col || LAND[u < .5 ? 0 : u < .8 ? 1 : 2].road); if (!K2.col) core.lerp(landColor(u, 0, tmpC2.clone()), .35).multiplyScalar(.9);
+      for (const [s, a] of [[-1, 0], [-.55, 1], [.55, 1], [1, 0]]) {
+        const x = p.x + sx * s * K2.w * .5 * (a ? 1 : 1.55), z = p.z + sz * s * K2.w * .5 * (a ? 1 : 1.55);
+        rp.push(x, heightAt(x, z) + K2.y, z); landColor(landU(z), noise(x * 1.7 + 3, z * 1.7), cc).multiplyScalar(.9); if (a) cc.copy(core); rc.push(cc.r, cc.g, cc.b); ruv.push((s + 1) / 2, dist / 1.4);
+      }
+      if (i) for (let k = 0; k < 3; k++) { const b0 = rv + (i - 1) * 4 + k, b1 = rv + i * 4 + k; ri.push(b0, b1, b0 + 1, b0 + 1, b1, b1 + 1); }
+    }
+    rv += (N + 1) * 4;
+  }
+  const rgeo = new THREE.BufferGeometry(); rgeo.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3)); rgeo.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3)); rgeo.setAttribute('uv', new THREE.Float32BufferAttribute(ruv, 2)); rgeo.setIndex(ri); rgeo.computeVertexNormals();
+  const roadMat = new THREE.MeshLambertMaterial({ map: ptex('#f2e8d8', 'dirt', 2, 2).clone(), vertexColors: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  roadMat.map.repeat.set(1, 1); roadMat.map.needsUpdate = true; sc.add(new THREE.Mesh(rgeo, roadMat));
+  // gold studs along walked roads, merged with the rest of the static dressing below
+  const deco = grp();
+  for (const rd of roadList) if (rd.kind === 'walk') { const n = Math.floor(rd.len / .8); for (let i = 1; i < n; i++) { const p = rd.c.getPoint(i / n), t = rd.c.getTangent(i / n), s = i % 2 ? .3 : -.3; deco.add(K.ball(.055, P.gold, 'metal', p.x + t.z * s, .07, p.z - t.x * s, 6, 4)); } }
+  // glowing chevrons that march along the roads you can take: one instanced mesh
+  const reachRoads = roadList.filter(r => r.kind === 'reach'), chev = [];
+  reachRoads.forEach(r => { const n = Math.max(3, Math.floor(r.len / .7)); for (let i = 0; i < n; i++) chev.push({ c: r.c, k: i / n, len: r.len }); });
+  let chevMesh = null;
+  if (chev.length) { const sh = new THREE.Shape(); sh.moveTo(-.16, -.08); sh.lineTo(0, .1); sh.lineTo(.16, -.08); sh.lineTo(.16, .02); sh.lineTo(0, .2); sh.lineTo(-.16, .02); sh.closePath();
+    const cg = new THREE.ShapeGeometry(sh); cg.rotateX(-Math.PI / 2); chevMesh = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .95, depthWrite: false, toneMapped: false }), chev.length); chevMesh.renderOrder = 3; sc.add(chevMesh); }
+
+  // ---- stops ----
+  const picks = [], badges = [], rings = [], props = grp();
+  const pickGeo = new THREE.CylinderGeometry(1.25, 1.25, 3.2, 10);
   nodes.forEach(n => {
-    const g = nodeProp(n); g.position.copy(Pz[n.id]); const vis = VIS.includes(n.id), re = REACH.includes(n.id);
-    if (vis && n.id !== at) { const pn = banner(TEAM[0].main, 'Humans', .7, .3); pn.position.set(-.7, .15, -.5); g.add(pn); g.add(K.torus(1.0, .04, glow('#c9932f'), 0, .21, 0)); }
-    if (re) { const r = K.torus(1.15, .06, glow('#ffd77a', false, .9), 0, .24, 0); r.userData.dyn = true; g.add(r); rings.push(r); }
-    if (n.type === 'boss') { const l = label((n.enemy && n.enemy.name) || 'Boss', { h: .5 }); l.position.set(0, 3.1, 0); g.add(l); }
-    g.userData.pick = n.id; sc.add(g, blob(1.2, Pz[n.id].x, Pz[n.id].z)); picks.push(g);
+    const p = Pz[n.id], vis = VIS.includes(n.id), re = REACH.includes(n.id), g = nodeProp(n); g.position.copy(p); g.rotation.y = ((Math.abs(hashId(n.id)) % 7) - 3) * .08; props.add(g);
+    if (vis && n.id !== at) { const pn = banner(TEAM[0].main, 'Humans', .8, .32); pn.position.set(p.x - .75, .2, p.z - .45); props.add(pn); props.add(K.torus(1.08, .05, glow('#c9932f'), p.x, .23, p.z)); }
+    sc.add(blob(1.35, p.x, p.z, .03));
+    if (re) { const r = dyn(K.torus(1.22, .08, glow('#ffd77a', false, .9), p.x, .27, p.z)); rings.push(r); sc.add(r);
+      const pool = M(new THREE.CircleGeometry(1.7, 24), new THREE.MeshBasicMaterial({ map: dotTex, color: '#ffd47a', transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), p.x, .3, p.z); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 2; sc.add(dyn(pool));
+      const beam = M(new THREE.CylinderGeometry(.55, 1.15, 3.4, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }), p.x, 1.9, p.z);
+      dyn(beam); beam.renderOrder = 4; rings.push(beam); sc.add(beam); }
+    if (!vis || n.id === at) { const past = !re && n.floor <= curFloor, s = dyn(new THREE.Sprite(past ? badgeTex(n.type, 'past') : badgeTex(n.type, re)), null); const big = n.type === 'boss' ? 1.6 : re ? 1.45 : past ? .8 : 1.05;
+      s.scale.set(big, big, 1); s.position.set(p.x, n.type === 'boss' ? 4.1 : re ? 2.9 : 2.45, p.z); s.renderOrder = 6; s.userData.y0 = s.position.y; s.userData.re = re; s.userData.k = hashId(n.id) % 10;
+      if (n.id === at) s.visible = false; badges.push(s); sc.add(s); }
+    if (n.type === 'boss') { const l = label((n.enemy && n.enemy.name) || 'Boss', { h: .55 }); l.position.set(p.x, 5, p.z); sc.add(l); }
+    const pk = new THREE.Mesh(pickGeo); pk.position.set(p.x, 1.3, p.z); pk.updateMatrixWorld(true); pk.userData.pick = n.id; picks.push(pk);
   });
-  for (let f = 0; f < F; f++) { const l = label(String(f + 1), { h: .42, fs: 40 }); l.position.set(-MAPW / 2 - .4, .5, -f * MAPS); sc.add(l); }
-  const here = banner(TEAM[0].main, 'Humans', 1.9, .75); here.position.copy(at != null && Pz[at] ? Pz[at] : camp).add(new THREE.Vector3(.2, .2, at != null ? .3 : -1.6)); sc.add(here);
-  const campG = grp(camp.x, 0, camp.z); [[-1.1, -.2], [1.1, -.1], [0, .9]].forEach(([x, z]) => { const t = tent(TEAM[0].main, .9); t.position.set(x, 0, z); t.rotation.y = Math.atan2(-x, -z); campG.add(t); }); campG.add(fire());
-  const cl = label('Your camp', { h: .42 }); cl.position.set(0, 1.9, 0); campG.add(cl); sc.add(campG);
-  const selR = K.torus(1.32, .07, glow('#fff1b0', false, .95), 0, .3, 0); selR.userData.dyn = true; selR.visible = false; sc.add(selR);
-  scatter(sc, 90, 7, (x, z) => { for (const n of nodes) { const p = Pz[n.id]; if ((p.x - x) ** 2 + (p.z - z) ** 2 < 2.6) return false; } for (const [a, b] of segs) { const ab = b.clone().sub(a), t = Math.max(0, Math.min(1, ((x - a.x) * ab.x + (z - a.z) * ab.z) / ab.lengthSq())), px = a.x + ab.x * t, pz = a.z + ab.z * t; if ((px - x) ** 2 + (pz - z) ** 2 < .7) return false; } return (camp.x - x) ** 2 + (camp.z - z) ** 2 > 5; }, [-MAPW / 2 - 2, MAPW / 2 + 2, -(F - 1) * MAPS - 4, 6], [.45, .75]);
+  // your camp
+  const campG = grp(camp.x, 0, camp.z); [[-1.2, -.1], [1.2, 0], [0, 1.0]].forEach(([x, z]) => { const t = tent(TEAM[0].main, .9); t.position.set(x, 0, z); t.rotation.y = Math.atan2(-x, -z); campG.add(t); });
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; if (Math.abs(Math.sin(a)) > .93 && Math.cos(a) < 0) continue; const s = K.cyl(.06, .08, .7 + (i % 3) * .12, P.woodD, 'wood', Math.cos(a) * 2.2, .35, Math.sin(a) * 2.2, 5); campG.add(s); }
+  campG.add(crate(.8), K.rbox(.5, .4, .4, P.wood, 'wood', -.7, .2, .9, .04)); campG.children[campG.children.length - 2].position.set(.75, 0, .8);
+  props.add(campG); const fireG = fire(); fireG.position.set(camp.x, 0, camp.z - .1); sc.add(fireG);
+  const cl = label('Your camp', { h: .45 }); cl.position.set(camp.x, 2.1, camp.z); sc.add(cl);
+  // the floor numbers, painted on one strip of stone plaques down the left edge
+  // (each row of the canvas is as tall, for its width, as a floor is on the board, and the plaque is drawn tall to make up
+  // for the camera looking down at it)
+  { const PW = .95, cw = 64, ph = Math.round(cw * MAPS / PW), c = document.createElement('canvas'); c.width = cw; c.height = ph * F; const x = c.getContext('2d');
+    for (let f = 0; f < F; f++) { const y = (F - 1 - f) * ph + ph / 2; x.fillStyle = 'rgba(46,32,24,.88)'; x.strokeStyle = '#c9932f'; x.lineWidth = 4; x.beginPath(); if (x.roundRect) x.roundRect(5, y - 52, 54, 104, 12); else x.rect(5, y - 52, 54, 104); x.fill(); x.stroke();
+      x.save(); x.translate(32, y); x.scale(1, 1.9); x.fillStyle = '#f8dc93'; x.font = '700 34px Cinzel, Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(String(f + 1), 0, 2); x.restore(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter;
+    const strip = M(new THREE.PlaneGeometry(PW, MAPS * F), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }), -MAPW / 2 - .5, .32, -top / 2); strip.rotation.x = -Math.PI / 2; strip.renderOrder = 2; sc.add(strip); }
+
+  // ---- dressing: trees by land, rocks, bushes and flowers, merged into a handful of meshes ----
+  const clearOf = (x, z, r0) => nearAt(x, z) > r0 && pondAt(x, z) < .05 && Math.hypot(x - camp.x, z - camp.z) > 3;
+  { const r = seeded(7 + F), area = [-BOARDW / 2 + .6, BOARDW / 2 - .6, gz0 + .6, gz0 + L - .6];
+    for (let i = 0, tries = 0; i < 150 && tries < 3000; tries++) {
+      const x = area[0] + r() * (area[1] - area[0]), z = area[2] + r() * (area[3] - area[2]); if (!clearOf(x, z, .9)) continue; i++;
+      const u = landU(z), y = heightAt(x, z), s = .45 + r() * .35, t = u > .8 ? deadTree(s, r) : u > .5 && r() < .65 ? roundTree(s, r() < .5 ? '#d08a2e' : '#c9a23a') : r() < .35 ? roundTree(s, '#5d9a3e') : tree(s);
+      t.position.set(x, y - .05, z); t.rotation.y = r() * 6; deco.add(t);
+    }
+    for (let i = 0, tries = 0; i < 70 && tries < 2000; tries++) { const x = area[0] + r() * (area[1] - area[0]), z = area[2] + r() * (area[3] - area[2]); if (!clearOf(x, z, .5)) continue; i++;
+      const u = landU(z), k = r(); let o;
+      if (k < .45) o = rock(.5 + r() * .6, u > .8 ? '#5e5452' : P.rock, r); else if (u < .8) { o = grp(); o.add(K.ball(.28, u > .5 ? '#8c8a36' : P.leaf2, 'leaf', 0, .18, 0, 8, 6), K.ball(.2, u > .5 ? '#a58a34' : P.leaf, 'leaf', .25, .13, .1, 8, 6)); if (u < .5 && r() < .6) for (let f = 0; f < 4; f++) o.add(K.ball(.05, ['#f3dd6f', '#f6f1e4', '#e58fb0'][f % 3], 'cloth', (r() - .5) * .8, .08, (r() - .5) * .8, 5, 4)); }
+      else { o = grp(); o.add(K.cone(.12, .5, '#2e2426', 'stone', 0, .2, 0, 5)); }
+      o.position.set(x, heightAt(x, z), z); o.rotation.y = r() * 6; deco.add(o); }
+    // reeds and stones around the ponds
+    for (const p of ponds) for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + r(), x = p.x + Math.cos(a) * p.r * 1.12, z = p.z + Math.sin(a) * p.r * 1.12;
+      deco.add(i % 3 ? K.cone(.05, .5 + r() * .3, '#6f8a3a', 'leaf', x, heightAt(x, z) + .22, z, 4) : rock(.35, P.rock, r)); if (!(i % 3)) deco.children[deco.children.length - 1].position.set(x, heightAt(x, z), z); }
+  }
+  // the boss's scorched end: a cracked rock spire either side of the fortress
+  { const r = seeded(F * 17), zEnd = gz0 + 1.2; for (let i = 0; i < 16; i++) { const x = -BOARDW / 2 + 1 + i * (BOARDW - 2) / 15 + (r() - .5) * .8, z = zEnd + r() * 2.6, h = 2.6 + r() * 3 + (Math.abs(x) < 4 ? 1.5 : 0);
+    const m = grp(x, 0, z); m.add(K.cone(1.3 + r() * .6, h, i % 2 ? '#4a3e3c' : '#3d3333', 'stone', 0, h / 2 - .1, 0, 6), K.cone(.9, h * .7, '#55484a', 'stone', (r() - .5) * 1.4, h * .35 - .1, 1, 5)); if (r() < .4) m.add(M(new THREE.ConeGeometry(.28, .5, 6), glow('#ff7a2a'), 0, h - .3, 0)); m.rotation.y = r() * 6; deco.add(m); } }
+  const boss = nodes.find(n => n.type === 'boss'); if (boss) { const bp = Pz[boss.id]; for (const s of [-1, 1]) { const sp = grp(bp.x + s * 3.2, 0, bp.z - 1.2); sp.add(K.cone(.9, 3.2, '#4a3e3c', 'stone', 0, 1.5, 0, 6), K.cone(.55, 2.2, '#5b4d49', 'stone', s * .7, 1.0, .5, 5)); props.add(sp); } }
+  bake(props); sc.add(props); bake(deco); sc.add(deco);
+
+  // ---- your warband: the banner bearer and two soldiers, who walk the road when you travel ----
+  const party = grp(); const bearer = banner(TEAM[0].main, 'Humans', 1.7, .7); bearer.position.set(.05, 0, 0); party.add(bearer);
+  const man = (x, z, s = 1) => { const g = grp(x, 0, z); g.add(K.cap(.2 * s, .28 * s, TEAM[0].main, 'cloth', 0, .42 * s, 0), K.ball(.17 * s, '#e9b48f', 'skin', 0, .86 * s, 0), K.cone(.2 * s, .2 * s, P.steel, 'metal', 0, 1.04 * s, 0, 8), K.rbox(.07, .36 * s, .28 * s, TEAM[0].trim, 'wood', .2 * s, .45 * s, 0, .03)); return g; };
+  const men = [man(-.32, .1, 1.05), man(-.55, .55), man(.35, .5)]; men.forEach(m => party.add(m));
+  const pring = K.torus(.75, .05, glow('#8fd0ff', false, .8), 0, .06, .25); party.add(pring, blob(.9, 0, .25));
+  party.position.copy(hereP).add(at != null ? HERE : new THREE.Vector3(0, .02, -1.9)); sc.add(party);
+
+  // ---- motes over the meadows and embers near the boss: one points mesh ----
+  const NP = 90, ppos = new Float32Array(NP * 3), pcol = new Float32Array(NP * 3), pseed = [];
+  { const r = seeded(99); for (let i = 0; i < NP; i++) { const ember = i < 40; const x = (r() - .5) * BOARDW * .9, z = ember ? -top + (r() - .3) * 7 : gz0 + r() * (L * .75), c = tmpC.set(ember ? '#ff8a3a' : '#fff3a0');
+    pseed.push({ x, z, y: .3 + r() * 2.2, k: r() * 6.28, ember }); pcol.set([c.r, c.g, c.b], i * 3); } }
+  const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(ppos, 3)); pg.setAttribute('color', new THREE.BufferAttribute(pcol, 3));
+  const motes = new THREE.Points(pg, new THREE.PointsMaterial({ size: .16, map: dotTex, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); motes.frustumCulled = false; motes.renderOrder = 7; sc.add(motes);
+  // dust puffs under the warband's feet while it walks
+  const NDUST = 14, dpos = new Float32Array(NDUST * 3), dust = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(dpos, 3)), new THREE.PointsMaterial({ size: .5, map: dotTex, color: '#d9c29a', transparent: true, opacity: .55, depthWrite: false, toneMapped: false }));
+  dust.frustumCulled = false; dust.visible = false; dust.renderOrder = 3; sc.add(dust); const dustP = []; for (let i = 0; i < NDUST; i++) dustP.push({ x: 0, y: -9, z: 0, age: 9 });
+
+  const selR = dyn(K.torus(1.38, .07, glow('#fff1b0', false, .95), 0, .3, 0)); selR.visible = false; sc.add(selR);
+
+  // ---- camera: drag glides on after you let go, pinch zooms, and a scouted stop slides into view ----
   const zs = REACH.map(id => Pz[id] && Pz[id].z).filter(z => z != null);
-  const v = { cz: (zs.length ? zs.reduce((a, b) => a + b, 0) / zs.length : camp.z) + 3 };
-  const clamp = [-(F - 1) * MAPS + 2, 7]; v.cz = Math.max(clamp[0], Math.min(clamp[1], v.cz));
-  const obj = { sc, picks, map: true, v,
-    place() { const asp = W / H, k = Math.max(1, 1.2 / asp); cam.position.set(0, 10.5 * k, v.cz + 7.5 * k); cam.lookAt(0, 0, v.cz - 2.2); return k; },
-    drag(dx, dy) { v.cz = Math.max(clamp[0], Math.min(clamp[1], v.cz - dy * .03 * Math.max(1, 700 / H))); },
-    tick(t) { rings.forEach(r => { const s = 1 + .06 * Math.sin(t * 3); r.scale.set(s, s, 1); r.material.opacity = .6 + .35 * Math.sin(t * 3); }); pebbles.forEach(p => { p.material.opacity = .3 + .7 * Math.max(0, Math.sin(t * 3 - p.userData.k * 8)); });
-      if (selR.visible) { const s = 1 + .05 * Math.sin(t * 5); selR.scale.set(s, s, 1); } },
+  const clampZ = [-top + 1.5, 5.6], clampZoom = [.6, 1.3];
+  const v = { cz: 0, czT: 0, cx: 0, cxT: 0, zoom: 1.1, zoomT: 1.1, vel: 0, velX: 0, held: false, lastT: null, lastMove: 0 };
+  v.czT = v.cz = Math.max(clampZ[0], Math.min(clampZ[1], (zs.length ? zs.reduce((a, b) => a + b, 0) / zs.length : camp.z) + 2.4));
+  const panX = () => Math.max(0, (BOARDW * .5 - 1) - 6.2 / v.zoom * Math.max(.75, Math.min(1.25, W / H / .56)));
+  const bg = new THREE.Color(), BG = [new THREE.Color('#cbbb92'), new THREE.Color('#bba97e'), new THREE.Color('#6e4c42')];
+  const obj = { sc, picks, map: true, v, busy: false,
+    place(t) {
+      const dt = v.lastT == null ? 1 / 60 : Math.min(.05, Math.max(0, t - v.lastT)); v.lastT = t;
+      if (!v.held && !obj.walk) { if (Math.abs(v.vel) > .01) { v.czT += v.vel * dt; v.vel *= Math.exp(-dt * 3.2); } else v.vel = 0; if (Math.abs(v.velX) > .01) { v.cxT += v.velX * dt; v.velX *= Math.exp(-dt * 3.2); } else v.velX = 0; }
+      // soft ends: past the first or last floor the map eases back
+      const lo = clampZ[0], hi = clampZ[1]; if (!v.held) { if (v.czT < lo) { v.czT += (lo - v.czT) * Math.min(1, dt * 7); v.vel *= .8; } if (v.czT > hi) { v.czT += (hi - v.czT) * Math.min(1, dt * 7); v.vel *= .8; } }
+      const px = panX(); v.cxT = Math.max(-px, Math.min(px, v.cxT));
+      const e = still.matches ? 1 : 1 - Math.exp(-dt * 10); v.cz += (v.czT - v.cz) * e; v.cx += (v.cxT - v.cx) * e; v.zoom += (v.zoomT - v.zoom) * e;
+      const asp = W / H, k = Math.max(1, 1.2 / asp) * v.zoom, tilt = .9 + .1 * v.zoom;
+      cam.position.set(v.cx, 10.5 * k * tilt, v.cz + 7.5 * k * (1.12 - .12 * v.zoom)); cam.lookAt(v.cx * .92, 0, v.cz - 2.2 * v.zoom);
+      // the air darkens toward the boss
+      const u = landU(v.cz - 4); bg.copy(BG[0]).lerp(BG[1], smooth(.3, .6, u)).lerp(BG[2], smooth(.62, 1, u)); sc.background.copy(bg); sc.fog.color.copy(bg);
+      return k;
+    },
+    grab() { v.held = true; v.vel = v.velX = 0; v.lastMove = performance.now(); },
+    release() { v.held = false; if (performance.now() - v.lastMove > 90) v.vel = v.velX = 0; v.vel = Math.max(-28, Math.min(28, v.vel)); v.velX = Math.max(-14, Math.min(14, v.velX)); },
+    drag(dx, dy) {
+      if (obj.walk) return; const s = .028 * Math.max(1, 700 / H) * v.zoom, now = performance.now(), dtm = Math.max(8, now - v.lastMove) / 1000; v.lastMove = now;
+      const dz = -dy * s, dxx = -dx * s * .8; let nz = v.czT + dz; if (nz < clampZ[0] || nz > clampZ[1]) nz = v.czT + dz * .35; v.czT = nz; v.cxT += dxx;
+      v.vel = v.vel * .4 + (dz / dtm) * .6; v.velX = v.velX * .4 + (dxx / dtm) * .6;
+    },
+    zoom(f) { if (obj.walk) return; v.zoomT = Math.max(clampZoom[0], Math.min(clampZoom[1], v.zoomT / f)); },
+    tick(t) {
+      // Calm effects (Settings > Accessibility): nothing pulses, bobs or kicks up dust; the warband still glides along the road
+      const calm = !!(window.GameAccess && window.GameAccess.calm);
+      if (calm) { rings.forEach(r => { r.scale.set(1, 1, 1); r.material.opacity = r.geometry.type === 'TorusGeometry' ? .85 : .14; }); badges.forEach(b => { b.position.y = b.userData.y0; if (b.userData.re) b.scale.set(1.45, 1.45, 1); }); }
+      else rings.forEach(r => { if (r.geometry.type === 'TorusGeometry') { const s = 1 + .06 * Math.sin(t * 3); r.scale.set(s, s, 1); r.material.opacity = .6 + .35 * Math.sin(t * 3); } else r.material.opacity = .1 + .07 * Math.sin(t * 2.4); });
+      if (!calm) badges.forEach(b => { if (b.userData.re) { b.position.y = b.userData.y0 + Math.sin(t * 2.2 + b.userData.k) * .12; const s = 1.45 + .07 * Math.sin(t * 3 + b.userData.k); b.scale.set(s, s, 1); } });
+      if (chevMesh) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+        chev.forEach((c, i) => { const k = (c.k + t * .9 / c.len) % 1, p = c.c.getPoint(k), tg2 = c.c.getTangent(k), fade = Math.min(1, k * 6, (1 - k) * 5);
+          q.setFromAxisAngle(up, Math.atan2(tg2.x, tg2.z) + Math.PI); sv.setScalar(Math.max(.01, fade)); m4.compose(new THREE.Vector3(p.x, heightAt(p.x, p.z) + .08, p.z), q, sv); chevMesh.setMatrixAt(i, m4); }); chevMesh.instanceMatrix.needsUpdate = true; }
+      for (let i = 0; i < NP; i++) { const s = pseed[i], tt = t * (s.ember ? .5 : .3) + s.k; const y = s.ember ? ((s.y + t * .5 + s.k) % 3.2) + .2 : s.y + Math.sin(tt * 1.7) * .3;
+        ppos[i * 3] = s.x + Math.sin(tt) * .6; ppos[i * 3 + 1] = y; ppos[i * 3 + 2] = s.z + Math.cos(tt * .8) * .5; }
+      pg.attributes.position.needsUpdate = true; motes.material.size = calm ? .15 : .14 + .04 * Math.sin(t * 2);
+      if (selR.visible) { const s = calm ? 1 : 1 + .05 * Math.sin(t * 5); selR.scale.set(s, s, 1); }
+      // the warband: idle sway, or walking a road
+      const w = obj.walk; let moving2 = false;
+      if (w) { if (w.t0 == null) w.t0 = t; const k = Math.min(1, (t - w.t0) / w.dur), e2 = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, p = w.c.getPoint(e2), tg2 = w.c.getTangent(Math.min(.999, e2));
+        party.position.set(p.x, heightAt(p.x, p.z) + .05, p.z); party.rotation.y = Math.atan2(tg2.x, tg2.z) + Math.PI; v.czT = p.z + 4.2 * v.zoom; v.cxT = p.x * .45; moving2 = k < 1;
+        if (k >= 1 && !w.ended) { w.ended = t; party.position.copy(w.to).add(HERE); party.rotation.y = 0; }
+        if (w.ended && t - w.ended > .35) { obj.walk = null; obj.busy = false; const cb = w.done; w.done = null; if (cb) cb(); } }
+      const bob = moving2 && !calm; men.forEach((m, i) => { m.position.y = bob ? Math.abs(Math.sin(t * 11 + i * 2)) * .12 : 0; m.rotation.z = bob ? Math.sin(t * 11 + i * 2) * .08 : 0; });
+      bearer.position.y = bob ? Math.abs(Math.sin(t * 11 + 1)) * .1 : 0; pring.visible = !moving2;
+      dust.visible = !!w || dustP.some(d => d.age < .9);
+      if (dust.visible) { for (let i = 0; i < NDUST; i++) { const d2 = dustP[i]; if (bob && d2.age > .9 && Math.random() < .12) { d2.x = party.position.x + (Math.random() - .5) * .6; d2.z = party.position.z + (Math.random() - .5) * .6; d2.y = party.position.y + .1; d2.age = 0; }
+        d2.age += 1 / 60; d2.y += .006; dpos[i * 3] = d2.x; dpos[i * 3 + 1] = d2.age > .9 ? -9 : d2.y; dpos[i * 3 + 2] = d2.z; } dust.geometry.attributes.position.needsUpdate = true; }
+      if (w && w.flash) { w.flash.material.opacity = Math.max(0, .9 - (t - (w.ended || t)) * 2.6); const s = 1 + (w.ended ? (t - w.ended) * 2.2 : 0); w.flash.scale.set(s, s, 1); }
+    },
     sync(d2) { const p = d2.sel != null && Pz[d2.sel]; selR.visible = !!p; if (p) selR.position.set(p.x, .3, p.z);
-      // bring the scouted node into view, so the sheet over the bottom of the map doesn't cover it
-      if (p && d2.sel !== obj.lastSel) v.cz = Math.max(clamp[0], Math.min(clamp[1], p.z + 4.5)); obj.lastSel = d2.sel; },
+      // bring the scouted stop into view, so the sheet over the bottom of the map doesn't cover it
+      if (p && d2.sel !== obj.lastSel) { v.czT = Math.max(clampZ[0], Math.min(clampZ[1], p.z + 4.5 * v.zoom)); v.cxT = p.x * .45; v.vel = v.velX = 0; } obj.lastSel = d2.sel; },
+    // walk the warband to a stop you can reach, then call done; false when there's no road to walk
+    travel(id, done) {
+      const from = at != null ? at : 'camp', c = curves[from + '>' + id]; if (!c || still.matches) return false;
+      selR.visible = false; const flash = K.torus(1.25, .09, glow('#fff1b0', false, .9), Pz[id].x, .3, Pz[id].z); dyn(flash); sc.add(flash);
+      obj.walk = { c: new THREE.QuadraticBezierCurve3(party.position.clone().setY(0), c.v1.clone(), c.v2.clone()), to: Pz[id], dur: Math.max(1.1, Math.min(2.2, c.getLength() / 3.4)), done, flash, t0: null };
+      obj.busy = true; v.vel = v.velX = 0; return true;
+    },
   };
   obj.sync(d); return obj;
 }
+function roundTree(s, hex) { const g = grp(); g.add(K.cyl(.13, .19, .9, P.bark, 'wood', 0, .45, 0, 6), K.ball(.78, hex, 'leaf', 0, 1.45, 0, 9, 7), K.ball(.5, hex, 'leaf', .42, 1.2, .2, 8, 6)); g.scale.setScalar(s * 1.1); return g; }
+function deadTree(s, r) { const g = grp(); g.add(K.cyl(.1, .2, 1.6, '#3b2e2c', 'wood', 0, .8, 0, 5)); for (let i = 0; i < 3; i++) { const b = K.cyl(.04, .07, .8, '#3b2e2c', 'wood', 0, 1 + i * .25, 0, 4); b.rotation.set(0, i * 2.1 + r(), .9); b.position.x = Math.cos(i * 2.1) * .25; b.position.z = Math.sin(i * 2.1) * .25; g.add(b); } g.scale.setScalar(s * 1.2); return g; }
+// the model for each kind of stop, on a stone platform ringed with small stones
 function nodeProp(n) {
-  const g = grp(), e = n.enemy, ef = e && e.factions ? e.factions[0] : 'Humans';
-  g.add(K.cyl(.95, 1.05, .2, P.stone, 'stone', 0, .1, 0, 14));
-  if (n.type === 'battle') { g.add(tent(FCOL[ef] || P.red, .8)); for (const s of [-1, 1]) { const sw = grp(.55 * s, .2, .55); sw.rotation.set(0, 0, s * .55); sw.add(K.box(.07, .75, .02, P.steel, 'metal', 0, .4, 0), K.box(.22, .05, .05, P.gold, 'metal', 0, .05, 0)); g.add(sw); } }
-  else if (n.type === 'elite') { g.add(tent('#3a2a30', .85), K.cyl(.05, .06, 1.6, P.woodD, 'wood', .55, .8, .35, 6), K.ball(.2, P.bone, 'skin', .55, 1.7, .35)); for (const s of [-1, 1]) { const h = K.cone(.06, .3, P.bone, 'wood', .55 + s * .2, 1.85, .35, 5); h.rotation.z = -s * .7; g.add(h); } g.add(K.box(.04, .5, .36, FCOL[ef] || P.red, 'cloth', .55, 1.2, .55)); }
-  else if (n.type === 'boss') { const s = 1.15; g.add(K.rbox(1.6 * s, 1 * s, 1.4 * s, '#5a5260', 'stone', 0, .6 * s, 0, .05)); for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(K.cyl(.28 * s, .32 * s, 1.6 * s, '#5a5260', 'stone', x * .8 * s, .85 * s, z * .7 * s, 8), K.cone(.38 * s, .55 * s, P.red, 'roof', x * .8 * s, 1.9 * s, z * .7 * s, 8)); g.add(K.rbox(.4, .6, .06, P.ink, 'wood', 0, .45, .72 * s), K.gem(.22, glow('#ff6a4a'), 0, 1.55 * s, 0)); }
-  else if (n.type === 'shop') { const st = stall(P.red, .45); st.position.y = .2; g.add(st); }
-  else if (n.type === 'event') { for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2 + .4; const s = K.rbox(.26, .9 - .15 * i, .2, P.rock, 'stone', Math.sin(a) * .55, .55, Math.cos(a) * .55, .05); s.rotation.y = a; g.add(s); } g.add(K.gem(.14, glow('#b9a4e6'), 0, .6, 0)); }
-  else if (n.type === 'upgrade') { const a = anvil(.7); a.position.y = .2; g.add(a, K.rbox(.4, .5, .4, P.stoneD, 'stone', .65, .45, -.35, .04), M(new THREE.BoxGeometry(.22, .16, .05), glow('#ff9a3c'), .65, .4, -.14)); }
-  return bake(g);
+  const g = grp(), e = n.enemy, ef = e && e.factions ? e.factions[0] : 'Humans', fc = FCOL[ef] || P.red, r = seeded(Math.abs(hashId(n.id)) + 1);
+  g.add(K.cyl(1.0, 1.1, .22, P.stone, 'stone', 0, .1, 0, 16), K.cyl(.88, .95, .06, '#cfc3ab', 'stone', 0, .24, 0, 16));
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + r(); const s = K.box(.2, .12 + r() * .06, .16, P.stoneD, 'stone', Math.sin(a) * 1.04, .14, Math.cos(a) * 1.04); s.rotation.y = a; g.add(s); }
+  const pennant = (x, z, hex, h = 1.1) => g.add(K.cyl(.025, .03, h, P.woodD, 'wood', x, .25 + h / 2, z, 5), K.box(.34, .22, .02, hex, 'cloth', x + .18, .25 + h - .13, z));
+  if (n.type === 'battle') {
+    g.add(tent(fc, .78)); g.children[g.children.length - 1].position.set(-.1, .24, -.1);
+    for (const s of [-1, 1]) { const sw = grp(.55 * s + .1, .26, .5); sw.rotation.set(0, 0, s * .5); sw.add(K.box(.06, .7, .02, P.steel, 'metal', 0, .38, 0), K.box(.22, .05, .05, P.gold, 'metal', 0, .05, 0)); g.add(sw); }
+    g.add(K.rbox(.36, .28, .3, P.wood, 'wood', .6, .38, -.35, .03)); pennant(-.6, .45, fc);
+  } else if (n.type === 'elite') {
+    g.add(tent('#3a2a30', .9)); g.children[g.children.length - 1].position.y = .24;
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; if (Math.cos(a) > .8) continue; const s = K.cone(.06, .55, P.woodD, 'wood', Math.sin(a) * .85, .5, Math.cos(a) * .85, 5); s.rotation.set(Math.cos(a) * .35, 0, -Math.sin(a) * .35); g.add(s); }
+    g.add(K.cyl(.05, .06, 1.6, P.woodD, 'wood', .55, 1.0, .35, 6), K.ball(.2, P.bone, 'skin', .55, 1.9, .35)); for (const s of [-1, 1]) { const h = K.cone(.06, .3, P.bone, 'wood', .55 + s * .2, 2.05, .35, 5); h.rotation.z = -s * .7; g.add(h); }
+    g.add(K.box(.04, .5, .36, fc, 'cloth', .55, 1.4, .55), M(new THREE.SphereGeometry(.06, 6, 4), glow('#ff5a3a'), .48, 1.93, .52), M(new THREE.SphereGeometry(.06, 6, 4), glow('#ff5a3a'), .62, 1.93, .52));
+  } else if (n.type === 'boss') {
+    const s = 1.2; g.add(K.cyl(1.5, 1.9, .8, '#4a3e3c', 'stone', 0, .3, 0, 9), K.rbox(1.6 * s, 1.1 * s, 1.4 * s, '#5a5260', 'stone', 0, .8 + .55 * s, 0, .05));
+    for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(K.cyl(.28 * s, .34 * s, 1.9 * s, '#5a5260', 'stone', x * .8 * s, .8 + .95 * s, z * .7 * s, 8), K.cone(.4 * s, .6 * s, P.red, 'roof', x * .8 * s, .8 + 2.2 * s, z * .7 * s, 8));
+    g.add(K.rbox(.42, .65, .06, P.ink, 'wood', 0, .8 + .33, .72 * s + .02, .02), K.gem(.24, glow('#ff6a4a'), 0, .8 + 1.75 * s, 0), K.torus(1.75, .07, glow('#ff6a2a'), 0, .72, 0));
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4; g.add(K.cone(.08, .5, '#2a2022', 'stone', Math.sin(a) * 1.4, .9, Math.cos(a) * 1.4, 4)); }
+  } else if (n.type === 'shop') {
+    const st = stall(P.red, .45); st.position.y = .24; g.add(st, K.cyl(.16, .14, .34, P.wood, 'wood', .75, .41, .45, 8), K.cyl(.16, .14, .34, P.wood, 'wood', -.75, .41, .5, 8), K.ball(.12, P.gold, 'metal', -.75, .62, .5, 8, 6));
+    const l = lantern(); l.position.set(.65, .9, -.45); g.add(l);
+  } else if (n.type === 'event') {
+    for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2 + .4; const s = K.rbox(.24, .95 - .12 * (i % 3), .18, P.rock, 'stone', Math.sin(a) * .62, .7, Math.cos(a) * .62, .05); s.rotation.y = a; g.add(s); }
+    g.add(K.cyl(.22, .26, .14, P.stoneD, 'stone', 0, .31, 0, 8), K.gem(.17, glow('#c9b6ff'), 0, .7, 0), K.torus(.5, .03, glow('#b9a4e6'), 0, .27, 0));
+  } else if (n.type === 'upgrade') {
+    const a = anvil(.7); a.position.set(-.1, .24, .1); g.add(a, K.rbox(.55, .6, .5, P.stoneD, 'stone', .55, .54, -.35, .04), M(new THREE.BoxGeometry(.3, .18, .05), glow('#ff9a3c'), .55, .5, -.09), K.cyl(.1, .12, .7, P.stoneD, 'stone', .6, 1.1, -.45, 6));
+  }
+  return g;
 }
-
 // WAR TABLE: the scouting report on a map table; your loadout as miniatures on the near side
 function sWar(d) {
   const sc = baseScene('#2c211b', [18, 40], .8), e = d.enemy || {};
@@ -653,19 +906,35 @@ function loop() {
   } catch (err) { fail(err); }
 }
 function hook(cv) {
-  let down = null, moved = 0;
-  cv.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, id: e.pointerId }; moved = 0; });
+  // one finger drags (or taps), two fingers pinch to zoom on scenes that can zoom
+  let down = null, moved = 0; const pts = new Map(); let pinch = 0;
+  const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
+  cv.addEventListener('pointerdown', e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2 && S.cur && S.cur.zoom) { pinch = gap(); down = null; return; }
+    if (pts.size > 1) return;
+    down = { x: e.clientX, y: e.clientY, id: e.pointerId }; moved = 0; if (S.cur && S.cur.grab) S.cur.grab();
+  });
   cv.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size === 2) { const g = gap(); if (S.cur && S.cur.zoom) S.cur.zoom(g / pinch); pinch = g; return; }
     if (!down || e.pointerId !== down.id || !S.cur) return; const dx = e.clientX - down.x, dy = e.clientY - down.y; moved += Math.abs(dx) + Math.abs(dy); down.x = e.clientX; down.y = e.clientY;
     if (moved < 6) return;
     if (S.cur.drag) S.cur.drag(dx, dy); else if (S.cur.v) S.cur.v.user = Math.max(-S.cur.v.range, Math.min(S.cur.v.range, S.cur.v.user + dx * .25));
   });
-  cv.addEventListener('pointerup', e => { if (down && moved < 8) tap(e); down = null; });
-  cv.addEventListener('pointercancel', () => { down = null; });
-  cv.addEventListener('wheel', e => { if (S.cur && S.cur.drag) { e.preventDefault(); S.cur.drag(0, -e.deltaY * .5); } }, { passive: false });
+  const up = (e, ok) => {
+    pts.delete(e.pointerId); if (pts.size < 2) pinch = 0;
+    if (down && e.pointerId === down.id) { if (ok && moved < 8) tap(e); if (S.cur && S.cur.release) S.cur.release(); down = null; }
+  };
+  cv.addEventListener('pointerup', e => up(e, true));
+  cv.addEventListener('pointercancel', e => up(e, false));
+  cv.addEventListener('wheel', e => {
+    if (!S.cur || !S.cur.drag) return; e.preventDefault();
+    if ((e.ctrlKey || e.metaKey) && S.cur.zoom) S.cur.zoom(Math.exp(-e.deltaY * .01)); else S.cur.drag(0, -e.deltaY * .5);
+  }, { passive: false });
 }
 function tap(e) {
-  const cur = S.cur; if (!cur || !cur.picks || !cur.picks.length || !S.onPick) return;
+  const cur = S.cur; if (!cur || cur.busy || !cur.picks || !cur.picks.length || !S.onPick) return;
   const r = S.r.domElement.getBoundingClientRect();
   ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam);
   for (const hit of ray.intersectObjects(cur.picks, true)) {
@@ -696,6 +965,9 @@ const Screens3D = {
     return true;
   },
   hide(host) { const h = host || S.host; if (h) off(h); },
+  // on the run map, walk your warband along the road to a stop, then call done. False when there's nothing to animate
+  // (no 3D, another screen, reduced motion), so the caller goes straight on.
+  travel(id, done) { const c = S.cur; if (!c || !c.travel || S.name !== 'map' || !S.host || !S.host.classList.contains('on')) return false; try { return c.travel(id, done); } catch (err) { console.warn(err); return false; } },
   BUILD, // for the self-test
 };
 window.Screens3D = Screens3D;
