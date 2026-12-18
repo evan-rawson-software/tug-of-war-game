@@ -135,7 +135,7 @@ window.TUTORIAL_STEPS = {
       steps: [
         { target: 'lane', title: 'The lane', text: 'Your tower is at the bottom, the enemy\'s at the top. Units march and fight on their own; you can\'t steer them.' },
         { target: 'lane', title: 'Look closer', text: 'Tap any unit to see its stats and its kills.' },
-        { target: 'roundTimer', title: 'Round timer', text: 'A round lasts 20 seconds, then you build again. From round 10, overtime makes both armies hit harder each round.' },
+        { target: 'roundTimer', title: 'Round timer', text: 'A round lasts 20 seconds, then you build again. From round 8, overtime makes both armies hit harder each round.' },
         { target: 'speed', title: 'Speed', text: 'Speed the fight up here.' },
       ],
     },
