@@ -254,11 +254,34 @@
 
   // ---------- drawing ----------
   const TREES = [[0.08, 0.2], [0.2, 0.12], [0.3, 0.42], [0.1, 0.55], [0.42, 0.16], [0.62, 0.82], [0.78, 0.6], [0.92, 0.42], [0.86, 0.86], [0.5, 0.9], [0.95, 0.7], [0.36, 0.7]];
+  // ---------- the 3D lane (lane3d.js): used when it loads and WebGL starts; the 2D drawing below stays as the fallback ----------
+  let view3d = null, broken3d = false, want3d = true;
+  try { want3d = localStorage.getItem('tow.view') !== '2d'; } catch (e) {}
+  const showFps = /[?&]fps\b/.test(location.search) || !!window.LANE3D_FPS;
+  function syncView() {
+    const on = want3d && !broken3d && !!window.Lane3D, b = $('btnView');
+    $('laneWrap').classList.toggle('is3d', on && !!view3d);
+    b.hidden = !window.Lane3D || broken3d; b.textContent = on ? '2D' : '3D';
+    b.setAttribute('aria-label', on ? 'Show the flat lane' : 'Show the 3D lane');
+  }
+  function lane3d() {
+    if (!want3d || broken3d || !window.Lane3D) return null;
+    if (!view3d) { try { view3d = window.Lane3D.create($('laneWrap')); } catch (e) { console.warn('3D lane failed to start', e); } if (!view3d) broken3d = true; syncView(); }
+    return view3d;
+  }
+  $('btnView').onclick = () => { want3d = !want3d; try { localStorage.setItem('tow.view', want3d ? '3d' : '2d'); } catch (e) {} syncView(); };
+  window.addEventListener('lane3d-ready', syncView);
   function draw() {
     const cv = $('lane'), w = cv.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
     const H = +cv.dataset.h || 150;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
     const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const L3 = lane3d();
+    if (L3) {
+      let r = null;
+      try { r = L3.render(st, { ctx: g, w, h: H, sel: selUnit, fps: showFps }); } catch (e) { console.warn('3D lane stopped, back to 2D', e); broken3d = true; syncView(); }
+      if (r) { drawn = r.drawn; kTap = r.k; return; }
+    }
     g.fillStyle = '#1C211B'; g.fillRect(0, 0, w, H);
     // wider screens draw the lane, its units and the towers larger (phone size is the 1x base)
     const k = Math.max(1, Math.min(1.6, Math.hypot(w * 0.74, H * 0.64) / 370, H / 190));
