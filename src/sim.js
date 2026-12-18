@@ -45,11 +45,12 @@
       winner: null, fx: [], history: {}, rng: rngFrom((enemy.seed || 1) * 7919 + 13), enemy, nextUnit: 1, depth: 0,
       ai: Object.assign({ delay: 1, mistake: 0.15 }, opts.ai || {}), time: 0,
     };
-    // run layer (optional): opts.player / opts.enemy = { tagBonus: { Humans: 1 }, gold, income, towerHp, towerDmg }
+    // run layer (optional): opts.player / opts.enemy = { tagBonus: { Humans: 1 }, gold, income, towerHp, towerDmg, startLevel }
     [opts.player, opts.enemy].forEach((x, i) => {
       if (!x) return; const s = st.sides[i];
       s.tagBonus = x.tagBonus || null; s.bonusIncome = x.income || 0; s.gold += x.gold || 0;
       s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0;
+      s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     aiBuild(st);
@@ -96,6 +97,7 @@
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) side.cells[(x + dx) + ',' + (y + dy)] = b.uid;
     side.placed.push(b); recount(side);
     if ((side.levels.Dwarves || 0) >= 6) b.level = 2; // Masterwork
+    if (side.startLevel > b.level) b.level = side.startLevel; // run layer: buildings arrive at this level
     return b;
   }
   // each copy of a building already in the base makes the next one dearer
@@ -219,7 +221,9 @@
   const supportMult = L => 1 + CFG.supportDmg + CFG.supportStep * (L - 1);
   // support bonuses on one spawner add together, up to the cap
   const supportTotal = sup => Math.min(CFG.supportCap, (sup || []).reduce((a, x) => a + x[1], 0));
-  const overtimeLoss = round => round < CFG.overtimeFrom ? 0 : CFG.overtimeBase + CFG.overtimeStep * (round - CFG.overtimeFrom);
+  // overtime pushes the armies (owner's decision after the eighth playtest, "Push the armies"): from overtimeFrom, every unit on both sides
+  // deals overtimePush more damage per overtime round, to units and to the tower. The towers no longer lose life by themselves.
+  const overtimePush = round => round < CFG.overtimeFrom ? 0 : CFG.overtimePush * (round - CFG.overtimeFrom + 1);
   function startRound(st) {
     if (st.phase !== 'build') return false;
     st.phase = 'combat'; st.t = 0;
@@ -335,6 +339,7 @@
     if (u.traits.execute && tgt.hp < tgt.maxHp * 0.3) m *= 2;
     if (u.traits.antiAir && tgt.flying) m *= 1.75;
     if (u.traits.ramp) m *= 1 + 0.1 * u.ramp;
+    m *= 1 + overtimePush(st.round);
     const melee = u.rng <= 4;
     if (melee && tgt.markT > 0) m *= 1.3;
     const base = u.dmg * m;
@@ -371,6 +376,7 @@
         if (u.first && u.traits.firstMult) d *= u.traits.firstMult;
         if (u.traits.ramp) d *= 1 + 0.1 * u.ramp;
         if (u.weakT > 0) d *= 0.75;
+        d *= 1 + overtimePush(st.round);
         es.towerHp -= d; as.towerDmgRound += d; as.towerDmgTotal += d; as.dealt[u.dt] += d; es.taken[u.dt] += d; // tower hits count as damage taken too
         credit(as, u, d);
       } else if (!tgt.dead) hitUnit(st, u, tgt);
@@ -404,9 +410,6 @@
     if (st.phase !== 'combat') return;
     st.t += dt; st.time += dt;
     const L = CFG.laneLen;
-    // overtime: both towers lose the round's amount a little at a time during combat (owner's decision after the sixth playtest)
-    const ot = overtimeLoss(st.round);
-    if (ot > 0) for (const side of st.sides) { const l = ot * dt / CFG.roundTime; side.towerHp -= l; side.otLost = (side.otLost || 0) + l; }
     // front ground unit of each side, for flyers that wait for the army (owner's decisions after the fourth playtest)
     const front = [null, null];
     for (const u of st.units) { if (u.dead || u.flying) continue; if (u.side === 0) { if (front[0] == null || u.pos > front[0]) front[0] = u.pos; } else if (front[1] == null || u.pos < front[1]) front[1] = u.pos; }
@@ -606,7 +609,7 @@
     }
   }
 
-  const Game = { foot, supportMult, supportTotal, overtimeLoss, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

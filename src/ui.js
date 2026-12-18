@@ -109,8 +109,8 @@
     const side = st.sides[0];
     $('gold').innerHTML = coin(side.gold);
     $('inc').innerHTML = 'Income +' + Game.incomePreview(side, st.round) + '<br>plus economy';
-    const ot = Game.overtimeLoss(st.round), otNext = ot ? '' : (st.round + 1 >= CFG.overtimeFrom ? ' Overtime starts next round.' : '');
-    $('incomeLine').textContent = (ot ? 'Overtime: both towers lose ' + ot + ' HP over this round\'s combat, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
+    const ot = Game.overtimePush(st.round), otNext = ot ? '' : (st.round + 1 >= CFG.overtimeFrom ? ' Overtime starts next round.' : '');
+    $('incomeLine').textContent = (ot ? 'Overtime: every unit on both sides deals +' + Math.round(ot * 100) + '% damage this round, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
     const mc = Game.mineCost(side), tc = Game.towerCost(side), tg = Game.towerGain(side);
     $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}<br>` + (mc == null ? 'Max level' : `+${CFG.mineIncome} income<br><span class="goldt">Upgrade ${coin(mc)}</span>`);
     $('btnMine').disabled = mc == null || side.gold < mc;
@@ -349,7 +349,7 @@
     const fmt = n => Math.round(n).toLocaleString();
     const hp = n => fmt(Math.max(0, n));
     const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower, burn, reflect)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
-    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>` + (p.otLost || e.otLost ? `<div class="mute" style="font-size:12px;margin-top:4px">Overtime took ${fmt(p.otLost || 0)} life from your tower and ${fmt(e.otLost || 0)} from the enemy's.</div>` : '')));
+    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>`));
     const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + coin(b.gold) + '</span>' : b.def.kind === 'aura' ? ' <span class="mute">aura added about ' + fmt(b.supDone) + ' damage</span>' : '';
     const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     box.appendChild(el('div', 'panel', `<b>Damage by building</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));

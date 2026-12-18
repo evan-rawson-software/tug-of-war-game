@@ -72,6 +72,8 @@ Still undecided (ask, never fill in): engine and art style; all real numbers; re
 
 The fifth and sixth playtests (2026-12-17, reports in `docs/playtest-5-critic-report.md` and `docs/playtest-6-critic-report.md`) have been acted on: their bugs are fixed and every problem was decided by the owner and built (supports multiply the carry, then add up capped at +50%; the enemy upgrades smartly; overtime from round 10, spread across combat; siege has no bonus against heavy armor; tower upgrades raise maximum life only, no heal; a Turn button rotates non-square buildings while placing; Cinderburst follows the 3-enemy splash cap; diving flyers with no ground army fly ahead; the enemy never buys tower upgrades). See `docs/playtests.md` and `docs/design-decisions.md`. Placeholders kept until the next playtest by the owner's choice: overtime amounts, aura amounts and cap, Bazaar 5 gold per element. No held questions remain from the sixth playtest.
 
+The eighth playtest (2026-12-18, report in `docs/playtest-8-critic-report.md`) is being acted on one question at a time. Bugs are fixed. Decided so far: later enemies' buildings arrive upgraded ("Enemies grow", "Arrive upgraded"), and overtime pushes the armies instead of draining the towers ("Push the armies"). Still to ask: problem 3 (hidden numbers on the scout), then the critic's ways to raise each score, one at a time.
+
 ## First step
 
 Read `docs/design-decisions.md` and `docs/playtests.md`, then ask him one question: what he wants to work on. The last question he was asked and did not answer was whether to take the fourth playtest the same way as the others (fix the bugs while going through the three problems together).

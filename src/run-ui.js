@@ -212,7 +212,7 @@
     const e = n.enemy || {};
     return `<div><b>${esc(e.name || TYPE[n.type])}</b> <span class="mute">${TYPE[n.type]}${e.tier != null ? ' · threat: ' + esc(e.tier) : ''}</span></div>` +
       `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
-      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${e.poolSize || (e.pool || []).length}. Battlefield modifier: ${e.modifier ? esc(e.modifier) : 'none yet (not built)'}.</div>`;
+      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${e.poolSize || (e.pool || []).length}.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''} Battlefield modifier: ${e.modifier ? esc(e.modifier) : 'none yet (not built)'}.</div>`;
   }
   function renderSheet() {
     const sh = $('mapSheet'), box = $('mapSheetBox');

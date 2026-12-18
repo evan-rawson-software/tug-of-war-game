@@ -21,12 +21,13 @@
     otherWeights: { shop: 4, event: 3, upgrade: 3 },  // placeholder: non-battle node mix
     // enemies (pool sizes 4 / 6 / 8 are decided; the floors where they change and the dials are placeholders)
     stages: [                                         // placeholder: normal battles by floor
-      { toFloor: 3, tier: 'early', poolSize: 4, ai: { delay: 3, mistake: 0.35 } },
-      { toFloor: 7, tier: 'mid', poolSize: 6, ai: { delay: 2, mistake: 0.25 } },
-      { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 1, mistake: 0.15 } },
+      { toFloor: 3, tier: 'early', poolSize: 4, ai: { delay: 3, mistake: 0.35 }, startLevel: 1 },
+      { toFloor: 7, tier: 'mid', poolSize: 6, ai: { delay: 2, mistake: 0.25 }, startLevel: 1 },
+      { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 1, mistake: 0.15 }, startLevel: 2 },
+      // startLevel: the level enemy buildings arrive at (owner's decision after the eighth playtest; the levels are placeholders; elites use their floor's level)
     ],
     elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4 }, // placeholder dials and advantage bonus; elites use few elements (owner's decision after the seventh playtest), 4 is a placeholder
-    boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3 },      // placeholder dials and advantage bonus
+    boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3, startLevel: 2 },      // placeholder dials and advantage bonus
     // enemy advantage per floor climbed (times floor index, plus extraSteps for elites/boss)
     // no extra enemy gold or income (owner's decision after the seventh playtest); tower bonus numbers are placeholders
     advTowerHp: 150, advTowerDmg: 1,
@@ -204,7 +205,7 @@
       elements: ELEMENTS.filter(el => pool.some(id => BASE[id].element === el)),
       pool, opening: [melee, second], seed: 1 + ri(run, 1e9), poolSize: size, modifier: null, tier: st.tier,
       ai: Object.assign({}, st.ai),
-      adv: { towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps },
+      adv: { towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps, startLevel: st.startLevel || C.stages.find(s => f <= s.toFloor).startLevel || 1 },
     };
   }
   function node(run, id) { for (const row of run.map.floors) for (const n of row) if (n.id === id) return n; return null; }

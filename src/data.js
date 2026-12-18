@@ -27,12 +27,12 @@
     splashCap: 3,
     // placeholder (demo only): front lines count as met when the two front ground units are this close
     meetGap: 4,
-    // owner's decision after the fifth playtest: overtime. From this round, both towers lose life at the start of each round,
-    // and the loss grows every round. 100 and +100 per round are placeholders (demo only).
     // owner's decisions after the fifth playtest: supports multiply the carry, and the supports are the aura buildings.
     // Each aura multiplies the damage of every spawner it touches; upgrading the aura raises it. 15% and +10% per level are placeholders (demo only).
     supportDmg: 0.15, supportStep: 0.1, supportCap: 0.5,
-    overtimeFrom: 10, overtimeBase: 100, overtimeStep: 100,
+    // owner's decisions: overtime starts at this round (fifth playtest), and it pushes the armies (eighth playtest, "Push the armies"):
+    // every unit on both sides deals +25% damage per overtime round. 25% is a placeholder (demo only).
+    overtimeFrom: 10, overtimePush: 0.25,
   };
 
   const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons'];
