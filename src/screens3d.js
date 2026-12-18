@@ -588,25 +588,28 @@ function sMap(d) {
     },
     zoom(f) { if (obj.walk) return; v.zoomT = Math.max(clampZoom[0], Math.min(clampZoom[1], v.zoomT / f)); },
     tick(t) {
-      rings.forEach(r => { if (r.geometry.type === 'TorusGeometry') { const s = 1 + .06 * Math.sin(t * 3); r.scale.set(s, s, 1); r.material.opacity = .6 + .35 * Math.sin(t * 3); } else r.material.opacity = .1 + .07 * Math.sin(t * 2.4); });
-      badges.forEach(b => { if (b.userData.re) { b.position.y = b.userData.y0 + Math.sin(t * 2.2 + b.userData.k) * .12; const s = 1.45 + .07 * Math.sin(t * 3 + b.userData.k); b.scale.set(s, s, 1); } });
+      // Calm effects (Settings > Accessibility): nothing pulses, bobs or kicks up dust; the warband still glides along the road
+      const calm = !!(window.GameAccess && window.GameAccess.calm);
+      if (calm) { rings.forEach(r => { r.scale.set(1, 1, 1); r.material.opacity = r.geometry.type === 'TorusGeometry' ? .85 : .14; }); badges.forEach(b => { b.position.y = b.userData.y0; if (b.userData.re) b.scale.set(1.45, 1.45, 1); }); }
+      else rings.forEach(r => { if (r.geometry.type === 'TorusGeometry') { const s = 1 + .06 * Math.sin(t * 3); r.scale.set(s, s, 1); r.material.opacity = .6 + .35 * Math.sin(t * 3); } else r.material.opacity = .1 + .07 * Math.sin(t * 2.4); });
+      if (!calm) badges.forEach(b => { if (b.userData.re) { b.position.y = b.userData.y0 + Math.sin(t * 2.2 + b.userData.k) * .12; const s = 1.45 + .07 * Math.sin(t * 3 + b.userData.k); b.scale.set(s, s, 1); } });
       if (chevMesh) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
         chev.forEach((c, i) => { const k = (c.k + t * .9 / c.len) % 1, p = c.c.getPoint(k), tg2 = c.c.getTangent(k), fade = Math.min(1, k * 6, (1 - k) * 5);
           q.setFromAxisAngle(up, Math.atan2(tg2.x, tg2.z) + Math.PI); sv.setScalar(Math.max(.01, fade)); m4.compose(new THREE.Vector3(p.x, heightAt(p.x, p.z) + .08, p.z), q, sv); chevMesh.setMatrixAt(i, m4); }); chevMesh.instanceMatrix.needsUpdate = true; }
       for (let i = 0; i < NP; i++) { const s = pseed[i], tt = t * (s.ember ? .5 : .3) + s.k; const y = s.ember ? ((s.y + t * .5 + s.k) % 3.2) + .2 : s.y + Math.sin(tt * 1.7) * .3;
         ppos[i * 3] = s.x + Math.sin(tt) * .6; ppos[i * 3 + 1] = y; ppos[i * 3 + 2] = s.z + Math.cos(tt * .8) * .5; }
-      pg.attributes.position.needsUpdate = true; motes.material.size = .14 + .04 * Math.sin(t * 2);
-      if (selR.visible) { const s = 1 + .05 * Math.sin(t * 5); selR.scale.set(s, s, 1); }
+      pg.attributes.position.needsUpdate = true; motes.material.size = calm ? .15 : .14 + .04 * Math.sin(t * 2);
+      if (selR.visible) { const s = calm ? 1 : 1 + .05 * Math.sin(t * 5); selR.scale.set(s, s, 1); }
       // the warband: idle sway, or walking a road
       const w = obj.walk; let moving2 = false;
       if (w) { if (w.t0 == null) w.t0 = t; const k = Math.min(1, (t - w.t0) / w.dur), e2 = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2, p = w.c.getPoint(e2), tg2 = w.c.getTangent(Math.min(.999, e2));
         party.position.set(p.x, heightAt(p.x, p.z) + .05, p.z); party.rotation.y = Math.atan2(tg2.x, tg2.z) + Math.PI; v.czT = p.z + 4.2 * v.zoom; v.cxT = p.x * .45; moving2 = k < 1;
         if (k >= 1 && !w.ended) { w.ended = t; party.position.copy(w.to).add(HERE); party.rotation.y = 0; }
         if (w.ended && t - w.ended > .35) { obj.walk = null; obj.busy = false; const cb = w.done; w.done = null; if (cb) cb(); } }
-      men.forEach((m, i) => { m.position.y = moving2 ? Math.abs(Math.sin(t * 11 + i * 2)) * .12 : 0; m.rotation.z = moving2 ? Math.sin(t * 11 + i * 2) * .08 : 0; });
-      bearer.position.y = moving2 ? Math.abs(Math.sin(t * 11 + 1)) * .1 : 0; pring.visible = !moving2;
+      const bob = moving2 && !calm; men.forEach((m, i) => { m.position.y = bob ? Math.abs(Math.sin(t * 11 + i * 2)) * .12 : 0; m.rotation.z = bob ? Math.sin(t * 11 + i * 2) * .08 : 0; });
+      bearer.position.y = bob ? Math.abs(Math.sin(t * 11 + 1)) * .1 : 0; pring.visible = !moving2;
       dust.visible = !!w || dustP.some(d => d.age < .9);
-      if (dust.visible) { for (let i = 0; i < NDUST; i++) { const d2 = dustP[i]; if (moving2 && d2.age > .9 && Math.random() < .12) { d2.x = party.position.x + (Math.random() - .5) * .6; d2.z = party.position.z + (Math.random() - .5) * .6; d2.y = party.position.y + .1; d2.age = 0; }
+      if (dust.visible) { for (let i = 0; i < NDUST; i++) { const d2 = dustP[i]; if (bob && d2.age > .9 && Math.random() < .12) { d2.x = party.position.x + (Math.random() - .5) * .6; d2.z = party.position.z + (Math.random() - .5) * .6; d2.y = party.position.y + .1; d2.age = 0; }
         d2.age += 1 / 60; d2.y += .006; dpos[i * 3] = d2.x; dpos[i * 3 + 1] = d2.age > .9 ? -9 : d2.y; dpos[i * 3 + 2] = d2.z; } dust.geometry.attributes.position.needsUpdate = true; }
       if (w && w.flash) { w.flash.material.opacity = Math.max(0, .9 - (t - (w.ended || t)) * 2.6); const s = 1 + (w.ended ? (t - w.ended) * 2.2 : 0); w.flash.scale.set(s, s, 1); }
     },
