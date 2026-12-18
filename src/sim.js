@@ -53,7 +53,7 @@
       round: 1, phase: 'build', t: 0, units: [], sides,
       winner: null, fx: [], history: {}, rng: rngFrom((enemy.seed || 1) * 7919 + 13), enemy, nextUnit: 1, depth: 0,
       ai: Object.assign({ delay: 1, mistake: 0.15 }, opts.ai || {}), time: 0,
-      players: n, laneHalf: CFG.laneHalf * (1 + CFG.coopLaneWiden * (n - 1)), // placeholder: the lane widens per extra player
+      players: n, laneHalf: CFG.laneHalf * (1 + D.COOP_CFG.laneWiden * (n - 1)), // placeholder: the lane widens per extra player
     };
     sides[1].foe = enemy; extra.forEach((c, k) => { sides[3 + 2 * k].foe = c.enemy; });
     // run layer (optional): opts.player / opts.enemy = { tagBonus: { Humans: 1 }, gold, income, towerHp, towerDmg, startLevel }

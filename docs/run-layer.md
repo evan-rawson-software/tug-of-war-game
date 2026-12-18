@@ -151,7 +151,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 
 | Placeholder or default | Value | What it does |
 |---|---|---|
-| `CFG.coopLaneWiden` | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
+| `COOP_CFG.laneWiden` (`src/data.js`) | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
 | Starting a round | Everyone taps Ready | The host's page starts the round when every player still in the room is ready |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
 | A player who leaves | Plays on by itself | Their base keeps its buildings and units; at run steps they take the first reward, leave shops and events, vote with the host and bring their first six buildings |
@@ -160,6 +160,8 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | Quitting a co-op battle | Leaves the room | There is no "counts as a loss" quit in co-op |
 | Fast speed | Off | The x2 button is hidden in co-op battles |
 | Extra enemy bases | One per extra player | Each gets its own enemy from the same stop's floor (`Run.makeEnemy`), all pushing the one enemy tower |
+| Echoes | Off | Co-op stops never get an Echo, and co-op battles aren't recorded as Echoes |
+| Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
 | Connection | PeerJS, free public server | It only introduces the browsers; the game then runs host to players directly. A player silent for 15 seconds counts as gone |
 
 ## Names Claude made up

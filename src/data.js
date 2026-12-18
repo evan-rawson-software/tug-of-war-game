@@ -8,7 +8,7 @@
   };
 
   const CFG = {
-    laneLen: 100, laneHalf: 7, coopLaneWiden: 0.5, roundTime: 20, dt: 0.05, milestoneEvery: 3,
+    laneLen: 100, laneHalf: 7, roundTime: 20, dt: 0.05, milestoneEvery: 3,
     startGold: 150, baseIncome: 40, incomeGrowth: 5, copyStep: 0.25,
     mineIncome: 15, mineBaseCost: 60, mineStepCost: 30, mineMax: 8,
     towerHp: 4000, towerDmg: 30, towerIvl: 0.7, towerRng: 28,
@@ -259,6 +259,8 @@
   for (let y = 1; y <= 3; y++) for (let x = 1; x <= 3; x++) START_CELLS.push([x, y]);
   const UNLOCK_ORDER = [[1, 0], [2, 0], [3, 0], [4, 1], [4, 2], [4, 3], [3, 4], [2, 4], [1, 4], [0, 3], [0, 2], [0, 1], [0, 0], [4, 0], [4, 4], [0, 4]];
 
-  const DATA = { TYPE_TABLE, CFG, FACTIONS, ELEMENTS, BONUS_INFO, SUMMONS, BUILDINGS, START_CELLS, UNLOCK_ORDER };
+  // co-op only (kept out of CFG so solo Echoes keep their rules version). Placeholder: each extra player widens the lane by half
+  const COOP_CFG = { laneWiden: 0.5 };
+  const DATA = { TYPE_TABLE, CFG, COOP_CFG, FACTIONS, ELEMENTS, BONUS_INFO, SUMMONS, BUILDINGS, START_CELLS, UNLOCK_ORDER };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA; else root.DATA = DATA;
 })(typeof window !== 'undefined' ? window : globalThis);

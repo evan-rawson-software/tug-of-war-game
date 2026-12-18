@@ -323,7 +323,8 @@
   // ---------- routing ----------
   function go() {
     // Echoes (src/echo.js): the battle nodes you can reach next may get an Echo instead of the AI, decided once per node
-    if (run.phase === 'map' && window.Echo) Echo.assign(run, Echo.pool());
+    // (not in co-op for now: placeholder default, Echoes are one player's recorded base)
+    if (!room && run.phase === 'map' && window.Echo) Echo.assign(run, Echo.pool());
     save(); renderHud();
     $('runModal').hidden = true; $('runBar').hidden = true; $('mapSheet').hidden = true;
     hudOn(true); if (room) room.screen = '';
