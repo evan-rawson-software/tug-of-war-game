@@ -41,6 +41,7 @@ async function open(storage, query, webdriver) {
   const click = el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
   const next = async () => { click($('tutCard').querySelector('.tutNext')); await sleep(30); };
   const tick = () => sleep(320); // the Guide looks at the screen every 250 ms
+  const waitFor = async title => { for (let i = 0; i < 12 && h() !== title; i++) await sleep(250); }; // a slow machine can miss one look
   const titles = [];
   async function readChapter(stop) { // press Next through a chapter, noting each heading, until `stop` (a heading) or the end
     for (let i = 0; i < 20 && on() && h() !== stop; i++) { titles.push(h()); await next(); }
@@ -71,15 +72,15 @@ async function open(storage, query, webdriver) {
     ok(h() === 'Loadout', 'loadout chapter: ' + h());
     await readChapter();
     if ($('btnStart').disabled) click(d().querySelector('#cards .card .pick'));
-    click($('btnStart')); await tick(); await tick();
+    click($('btnStart')); await waitFor('Two towers');
     ok(h() === 'Two towers', 'build chapter starts in the battle: ' + h());
     await readChapter('Your base');
     ok(h() === 'Your base', 'build: towers, gold, build menu, then the base');
     const tile = d().querySelector('#grid .cell.ok'); ok(!!tile, 'a building is picked and tiles glow');
-    click(tile); await tick(); await tick();
+    click(tile); await waitFor('Upgrades');
     ok(h() === 'Upgrades', 'placing a building moves on by itself: ' + h());
     await readChapter('Fight');
-    click($('btnRound')); await tick(); await tick();
+    click($('btnRound')); await waitFor('The lane');
     ok(h() === 'The lane', 'combat chapter starts with the round: ' + h());
     await readChapter();
     const st = w.__demo.st; st.sides[1].towerHp = 0; w.Game.tick(st, 0.05);
