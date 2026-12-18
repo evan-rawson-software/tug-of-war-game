@@ -557,6 +557,22 @@ function sWar(d) {
 }
 
 // BUILD BOARD: your base as a carved stone board in front of your tower; grass where you can build, rubble where it's locked
+// rule relic markers (Evan, 2026-12-18: "Markers only"): the relic's own icon on a dark round badge, floating over each
+// building it affects. Icons come from run-ui.js (window.RelicIcons); textures are kept for the whole session.
+const relicTex = new Map();
+function relicMat(id) {
+  if (relicTex.has(id)) return relicTex.get(id);
+  const c = document.createElement('canvas'); c.width = c.height = 96; const x = c.getContext('2d');
+  const disc = () => { x.clearRect(0, 0, 96, 96); x.fillStyle = '#1d1822'; x.strokeStyle = '#d9b45a'; x.lineWidth = 5; x.beginPath(); x.arc(48, 48, 44, 0, Math.PI * 2); x.fill(); x.stroke(); };
+  disc();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.userData.keep = true;
+  const m = new THREE.SpriteMaterial({ map: t, toneMapped: false, depthTest: false }); m.userData.keep = true;
+  const svg = window.RelicIcons && window.RelicIcons[id];
+  if (svg) { const im = new Image(); im.onload = () => { disc(); x.drawImage(im, 18, 18, 60, 60); t.needsUpdate = true; };
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" width="120" height="120">' + svg + '</svg>'); }
+  relicTex.set(id, m); return m;
+}
+function relicBadge(id, s = .4) { const sp = new THREE.Sprite(relicMat(id)); sp.scale.set(s, s, 1); sp.renderOrder = 6; sp.userData.dyn = true; return sp; }
 // the build board itself (slab, tiles, buildings, gold mine), with nothing around it: the build screen sets it in its own
 // scene, and the battle lane sets it behind your tower (Evan: "One battlefield", 2026-12-18). Centred on the origin, 1 unit per tile.
 function basePiece(d) {
@@ -577,12 +593,12 @@ function basePiece(d) {
   mine.add(K.rbox(1.6, 1.2, 1, '#8f8372', 'stone', 0, .6, -.3, .06), M(new THREE.BoxGeometry(.7, .75, .05), glow('#2a1d14'), 0, .38, .21), K.box(.12, .9, .12, P.woodD, 'wood', -.4, .45, .25), K.box(.12, .9, .12, P.woodD, 'wood', .4, .45, .25), K.box(1, .12, .14, P.woodD, 'wood', 0, .92, .25));
   mine.add(K.rbox(.6, .3, .4, '#55545c', 'metal', .1, .3, .8, .04)); for (let i = 0; i < 5; i++) mine.add(K.ball(.1, P.gold, 'metal', -.05 + i * .07, .5, .8)); bake(mine); g.add(mine);
   let ml = null;
-  const holder = grp(); g.add(holder); const sel = grp(); g.add(sel);
+  const holder = grp(); g.add(holder); const sel = grp(); g.add(sel); const marks = grp(); g.add(marks);
   const picks = [];
   const piece = { g, picks, gw, gh, mine: mine.position.clone(),
     sync(d2) {
       // tiles are rebuilt each time: tiles unlock between rounds, and placed buildings pave their tiles
-      [tiles, holder, sel].forEach(clearG); picks.length = 0;
+      [tiles, holder, sel, marks].forEach(clearG); picks.length = 0;
       const unl = d2.unlocked || {}, occ = {}; (d2.placed || []).forEach(p => { for (let dy = 0; dy < p.h; dy++) for (let dx = 0; dx < p.w; dx++) occ[(p.x + dx) + ',' + (p.y + dy)] = 1; });
       const tg = grp(), rr = seeded(5);
       for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
@@ -593,16 +609,23 @@ function basePiece(d) {
       }
       bake(tg); tiles.add(tg);
       (d2.placed || []).forEach(p => {
-        const m = mini(p.def, { team: 0, lv: p.level, w: p.w, h: p.h }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; m.userData.uid = p.uid; holder.add(m); picks.push(m);
+        const m = mini(p.def, { team: 0, lv: p.level, w: p.w, h: p.h }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; m.userData.uid = p.uid; const top = (p.marks || []).length ? Math.max(1.2, Math.min(2.6, new THREE.Box3().setFromObject(m).max.y)) + .3 : 0; holder.add(m); picks.push(m);
+        if ((p.marks || []).length) {
+          p.marks.forEach((id, i) => { const bd = relicBadge(id); bd.position.set(TX(p.x) + p.w - .72 - i * .42, top, TZ(p.y) - .25); bd.userData.bob = i; bd.userData.y0 = top; marks.add(bd); }); }
         if (d2.sel === p.uid) { const fx = TX(p.x) + (p.w - 1) / 2, fz = TZ(p.y) + (p.h - 1) / 2, gm = glow('#ffd77a');
           for (const [w, dd, ox, oz] of [[p.w, .07, 0, -p.h / 2], [p.w, .07, 0, p.h / 2], [.07, p.h, -p.w / 2, 0], [.07, p.h, p.w / 2, 0]]) sel.add(M(new THREE.BoxGeometry(w + .07, .07, dd), gm, fx + ox, .64, fz + oz)); }
       });
       picks.push(...glows);
       const ok = new Set(d2.ok || []); glows.forEach(gl => { gl.userData.ok = ok.has(gl.userData.cell); }); frames.forEach(f => { f.userData.ok = ok.has(f.userData.cell); f.visible = f.userData.ok; });
+      // Mixed Ranks Pennant lifts the whole army, so it gets one flag on the back corner of the board with its bonus
+      if (d2.pennant) { const cx = -(gw / 2 + .3), cz = -(gh / 2 + .3), pole = grp(cx, .55, cz); pole.add(K.cyl(.035, .035, 1.1, P.woodD, 'wood', 0, .55, 0, 6)); marks.add(pole);
+        const bd = relicBadge('r_pennant', .5); bd.position.set(cx, 1.4, cz); marks.add(bd);
+        const pl = label('+' + d2.pennant.pct + '%', { h: .3 }); pl.position.set(cx, 1.85, cz); marks.add(pl); }
       if (ml) { g.remove(ml); ml.material.map.dispose(); ml.material.dispose(); }
       ml = label('Gold mine Lv ' + (d2.mine || 0), { h: .36 }); ml.position.set(mine.position.x, 1.75, mine.position.z); g.add(ml);
     },
-    tick(t) { const a = .22 + .16 * Math.sin(t * 4); glows.forEach(gl => { gl.material.opacity = gl.userData.ok ? a : 0; }); frames.forEach(f => { if (f.visible) f.children[0].material.opacity = .55 + .4 * Math.sin(t * 4); }); sel.children.forEach(c => { c.scale.y = 1 + .5 * Math.sin(t * 5); }); },
+    tick(t) { marks.children.forEach(m => { if (m.userData.bob != null) m.position.y = m.userData.y0 + .05 * Math.sin(t * 2.4 + m.userData.bob); });
+      const a = .22 + .16 * Math.sin(t * 4); glows.forEach(gl => { gl.material.opacity = gl.userData.ok ? a : 0; }); frames.forEach(f => { if (f.visible) f.children[0].material.opacity = .55 + .4 * Math.sin(t * 4); }); sel.children.forEach(c => { c.scale.y = 1 + .5 * Math.sin(t * 5); }); },
     // a building that just sent out units gives a little hop (the battle lane calls this)
     hop(uid, t) { for (const m of holder.children) if (m.userData.uid === uid) m.userData.hop = t; },
     hops(t) { for (const m of holder.children) { const h = m.userData.hop; if (h == null) continue; const k = (t - h) / .35; if (k >= 1 || k < 0) { m.scale.set(1, 1, 1); m.userData.hop = null; } else { const s = Math.sin(k * Math.PI); m.scale.set(1 + s * .06, 1 + s * .14, 1 + s * .06); } } },

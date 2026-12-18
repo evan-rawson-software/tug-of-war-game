@@ -179,10 +179,31 @@
     return room ? ` Leave a ${sz} space for ${names}.` : ` No ${sz} space left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
+  // rule relics mark what they affect on your base (Evan, 2026-12-18: "Markers only"). Mirrors the rules in sim.js:
+  // Skyhook: melee spawners. Lone Banner: spawners with no copies. Kinship: touching same-faction pairs.
+  // Lattice: an aura and a building that touch only on a diagonal corner. Pennant: the whole army, so one note for the base.
+  const relicName = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).name || id;
+  const relicShort = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).short || '';
+  function relicMarks(side) {
+    const r = side.rules || {}, by = {}, add = (b, id) => { const a = by[b.uid] || (by[b.uid] = []); if (!a.includes(id)) a.push(id); };
+    const bid = b => b.def.base || b.def.id;
+    side.placed.forEach(b => {
+      const sp = b.def.kind === 'spawner';
+      if (r.skyhook && sp && b.def.unit && b.def.unit.kind === 'melee') add(b, 'r_skyhook');
+      if (r.lone && sp && side.placed.filter(p => p.def === b.def).length === 1) add(b, 'r_lone');
+      if (r.kinship) Game.neighbors(side, b).forEach(n => { if (n.def.faction === b.def.faction && bid(n) !== bid(b)) { add(b, 'r_kinship'); add(n, 'r_kinship'); } });
+      if (r.lattice && b.def.kind === 'aura') { const ns = Game.neighbors(side, b); Game.auraTouch(side, b).forEach(n => { if (!ns.includes(n)) { add(b, 'r_lattice'); add(n, 'r_lattice'); } }); }
+    });
+    const order = ['r_skyhook', 'r_lone', 'r_kinship', 'r_lattice']; Object.values(by).forEach(a => a.sort((x, y) => order.indexOf(x) - order.indexOf(y)));
+    const pennant = r.pennant ? { kinds: Game.pennantKinds(side), pct: Math.round(CFG.pennantStep * 100 * Game.pennantKinds(side)) } : null;
+    return { by, pennant };
+  }
+  const relicSvg = id => window.RelicIcons && RelicIcons[id] ? '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">' + RelicIcons[id] + '</svg>' : '';
   function renderGrid(host, side, live) {
     host.innerHTML = '';
     host.style.setProperty('--gw', CFG.gridW); host.style.setProperty('--gh', CFG.gridH);
     const def = live && selCard ? Game.DEF[selCard] : null;
+    const rm = live ? relicMarks(side) : { by: {} };
     for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) {
       const k = x + ',' + y, uid = side.cells[k], b = uid && Game.byUid(side, uid);
       const c = el(live ? 'button' : 'div', 'cell');
@@ -192,12 +213,14 @@
         const edge = (ox, oy) => side.cells[(x + ox) + ',' + (y + oy)] === uid ? '0 0 0 0 transparent' : `inset ${-ox * 3}px ${-oy * 3}px 0 0 #0E0D11`;
         c.style.boxShadow = [edge(1, 0), edge(-1, 0), edge(0, 1), edge(0, -1)].join(',');
         if (b.x === x && b.y === y) c.innerHTML = `<b>${esc(shortName(b.def.name))}</b><br><span style="border-bottom:2px solid ${ECOL[b.def.element]}">${b.def.element}</span><br>Lv ${b.level}`;
+        const mk = rm.by[uid] || []; if (mk.length && b.x === x && b.y === y) { c.classList.add('rmk'); c.insertAdjacentHTML('beforeend', '<span class="rmarks">' + mk.map(relicSvg).join('') + '</span>'); }
         if (live && uid === selUid) c.classList.add('sel');
-        if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level);
+        if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level + ((rm.by[uid] || []).length ? ', relics: ' + rm.by[uid].map(relicName).join(', ') : ''));
       } else if (def && Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) c.classList.add('ok');
       if (live) c.onclick = () => cellTap(x, y, b);
       host.appendChild(c);
     }
+    if (live) { const nt = $('relicNote'); if (nt) { nt.hidden = !rm.pennant; if (rm.pennant) nt.innerHTML = relicSvg('r_pennant') + ' ' + esc(relicName('r_pennant')) + ': <b class="goldt">+' + rm.pennant.pct + '%</b> damage (' + rm.pennant.kinds + (rm.pennant.kinds === 1 ? ' kind' : ' kinds') + ' of spawner)'; } }
   }
   // the build grid as a 3D board (screens3d.js); the button grid above stays for screen readers and as the fallback
   // your base on the battlefield, behind your tower (Evan: "One battlefield", 2026-12-18): the build board from screens3d.js,
@@ -217,13 +240,15 @@
   }
   function renderBoard3d(side) {
     const def = selCard ? Game.DEF[selCard] : null, ok = {};
+    const rm = relicMarks(side);
     if (def && side.gold >= Game.cost(side, def)) {
       const [fw, fh] = Game.foot(def, rot);
       for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) ok[(x + dx) + ',' + (y + dy)] = 1;
     }
     const data = {
       key: 'board' + battleN, gw: CFG.gridW, gh: CFG.gridH, unlocked: side.unlocked, ok: Object.keys(ok), sel: selUid, mine: side.mine, towerLvl: side.towerLvl,
-      placed: side.placed.map(b => ({ uid: b.uid, def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level })),
+      placed: side.placed.map(b => ({ uid: b.uid, def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level, marks: rm.by[b.uid] || [] })),
+      pennant: rm.pennant,
     };
     const pc = mergedBase();
     $('screenBattle').classList.toggle('merged', !!pc);
@@ -263,6 +288,7 @@
       if (b && spec.sup && spec.sup.length) { const raw = spec.sup.reduce((a, x) => a + x[1], 0), tot = Game.supportTotal(spec.sup); h += `<div class="stat">Auras: ${spec.sup.map(([id, x]) => '+' + pct(1 + x) + ' from ' + esc(Game.byUid(side, id).def.name)).join(', ')}` + (spec.sup.length > 1 || tot < raw ? ` (+${pct(1 + tot)} damage in all${tot < raw ? ', the most auras can add' : ''})` : '') + '</div>'; }
     }
     h += `<div class="ab">${Cards.abilityHtml(def)}</div>`;
+    if (b) { const mk = relicMarks(side).by[b.uid] || []; if (mk.length) h += `<div class="stat rmline">${mk.map(id => relicSvg(id) + ' ' + esc(relicName(id)) + ': ' + esc(relicShort(id))).join('<br>')}</div>`; }
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
       const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b, side) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));

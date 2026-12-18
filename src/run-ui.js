@@ -81,6 +81,7 @@
     r_skyhook: '<path d="M10 2v7" stroke="#C9D3DC" stroke-width="1.8"/><path d="M10 9c-4 0-5 3-5 5a4 4 0 0 0 8 0" fill="none" stroke="#E8EEF3" stroke-width="2"/><path d="M13 14l2-2.5M13 14l-2.5-1" stroke="#E8EEF3" stroke-width="1.6"/><path d="M3 4l3 1.5L3 7M17 4l-3 1.5L17 7" fill="none" stroke="#8FB8D6" stroke-width="1.3"/>',
     r_lone: '<path d="M6 2v16" stroke="#C9B58A" stroke-width="1.8"/><path d="M7 3h10l-3 3.5 3 3.5H7z" fill="#B23A2E" stroke="#F3A79C" stroke-width=".8"/>',
   };
+  window.RelicIcons = RULE_ICON; // the battle screen marks your base with these (Evan: "Markers only", 2026-12-18)
   const relicIcon = id => RULE_ICON[id] ? '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">' + RULE_ICON[id] + '</svg>' : ICON.relic;
   const relicDef = id => (Run.RELICS || []).find(r => r.id === id) || {};
   const TYPE = { battle: 'Battle', elite: 'Elite battle', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade' };
