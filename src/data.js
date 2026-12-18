@@ -14,7 +14,7 @@
     towerHp: 4000, towerDmg: 30, towerIvl: 0.7, towerRng: 28,
     towerUpCost: 80, towerUpStep: 40, towerUpHp: 600, towerUpDmg: 10, towerUpDecay: 0.7, towerMax: 6,
     structSiege: 1.5, structOther: 1,
-    gridW: 7, gridH: 7, gridStart: 5, unlockPerRound: 3,
+    gridW: 7, gridH: 7, gridStart: 5, unlockPerRound: 2,
     upBase: 0.6, upStep: 0.4, upgradeStat: 0.4,
     sellLater: 0.5, loadout: 6,
     // count bonuses
@@ -264,7 +264,7 @@
 
   // Fixed grid growth: a centred gridStart x gridStart square is open at the start, then unlockPerRound tiles a round,
   // ring by ring outward: each ring's edge tiles clockwise from the top, then its corners. Owner's decision 2026-12-18
-  // ("Make the bases bigger"): the board grew from 5x5 (centre 3x3, 2 a round); 7x7, centre 5x5 and 3 a round are placeholders.
+  // ("Make the bases bigger"): the board grew from 5x5 (centre 3x3, 2 a round); 7x7, centre 5x5 and 2 a round are placeholders.
   const START_CELLS = [], UNLOCK_ORDER = [];
   (function () {
     const W = CFG.gridW, H = CFG.gridH, s = CFG.gridStart, x0 = Math.floor((W - s) / 2), y0 = Math.floor((H - s) / 2);
