@@ -8,7 +8,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 80 then +40 per level, up to level 6.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
-- Grid: 7 by 7. The centre 5 by 5 is open at the start; 2 more tiles open each round in a fixed order.
+- Grid: 7 by 7. The centre 3 by 3 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage; every 3rd level of a spawner adds one unit per spawn. Level cost is 60% of base price, rising by 40% per level. Economy buildings gain 50% gold per level; auras give affected units +10% health and damage per level.
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
 - Loadout: 6 buildings. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.
@@ -220,8 +220,8 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Ability: Pays 2 gold for each of your units that died last round (up to 50).
 - Partner effect: Deaths of units from a touching Shadow building of another faction pay double.
 
-**Fallen Bastion** (Light, spawner, Bronze, 2x1, 50 gold)
-- Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 260, damage 24 every 1.4s, range 2.5, speed 6.5.
+**Fallen Bastion** (Light, spawner, Bronze, 2x1, 60 gold)
+- Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
 - Ability: Lance charge: its first attack deals triple damage.
 - Partner effect: The first attack of units from a touching Light building of another faction is a critical hit.
 

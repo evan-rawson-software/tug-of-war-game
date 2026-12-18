@@ -326,6 +326,10 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Findings, not decisions: about 5 of the 24 spawners carry won battles and Fallen Bastion alone carries 55%; 8 loadout slots raised run wins (61% to 66%) without adding variety. The study recommends keeping 6 slots and holding off on new factions. The loadout stays at the decided 6.
 - Prototyping its two top ideas, Keystones and Kindred offers: "Not yet" (Evan, 2026-12-18). Don't build them without asking.
 
+## Balance (2026-12-18)
+- Fallen Bastion is toned down with both changes together (Evan, 2026-12-18, after balance pass 1: "Bigger cost and less health"): cost 50 to 60 gold, and the Fallen Lancer's health 260 to 210. Both numbers are placeholders. Sims (smart bot, paired seeds): with it forced into every run, run wins 67% to 55%; the bot makes it the carry in 33% of battles (was 55%), and its share of the damage drops from 80% to 48%; overall run wins 49% to 40%, which overstates the drop because the bot's drafting doesn't adapt. Full study: `docs/balance-pass-1.md`.
+- Economy buildings are to be removed, with the gold mine doing that job; their slots become more unit-producing buildings (Evan, 2026-12-18: "Let's take away economy buildings and use the gold mine for that purpose", then "Replace the economy buildings with more unit producers"). How the new spawners are designed is undecided.
+
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
 - Screens must read as a game, not a website: the battlefield fills the screen and the HUD floats over it.

@@ -255,8 +255,8 @@
       econ: 'deaths',
       text: 'Pays 2 gold for each of your units that died last round (up to 50).',
       adjText: 'Deaths of units from a touching Shadow building of another faction pay double.' },
-    { id: 'de_light', name: 'Fallen Bastion', faction: 'Demons', element: 'Light', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 50,
-      unit: U('Fallen Lancer', 1, 260, 24, 1.4, 2.5, 6.5, 'melee', 'Piercing', 'Heavy', { firstMult: 3 }),
+    { id: 'de_light', name: 'Fallen Bastion', faction: 'Demons', element: 'Light', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 60, // Evan's decision after balance pass 1: cost 50 to 60 and health 260 to 210 (placeholders)
+      unit: U('Fallen Lancer', 1, 210, 24, 1.4, 2.5, 6.5, 'melee', 'Piercing', 'Heavy', { firstMult: 3 }),
       text: 'Lance charge: its first attack deals triple damage.',
       adjText: "The first attack of units from a touching Light building of another faction is a critical hit.",
       adj: { to: 'neighbor', traits: { firstMult: 2.5 } } },
