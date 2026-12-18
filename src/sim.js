@@ -371,7 +371,7 @@
         if (u.first && u.traits.firstMult) d *= u.traits.firstMult;
         if (u.traits.ramp) d *= 1 + 0.1 * u.ramp;
         if (u.weakT > 0) d *= 0.75;
-        es.towerHp -= d; as.towerDmgRound += d; as.towerDmgTotal += d; as.dealt[u.dt] += d;
+        es.towerHp -= d; as.towerDmgRound += d; as.towerDmgTotal += d; as.dealt[u.dt] += d; es.taken[u.dt] += d; // tower hits count as damage taken too
         credit(as, u, d);
       } else if (!tgt.dead) hitUnit(st, u, tgt);
     }

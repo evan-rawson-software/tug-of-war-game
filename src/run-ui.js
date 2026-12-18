@@ -36,9 +36,9 @@
   function twoTap(b, id, label, again, fn) {
     b.onclick = () => {
       const now = Date.now();
-      if (armed === id && now - armedAt < 3000) { armed = ''; fn(); return; }
+      if (armed === id && now - armedAt < 6000) { armed = ''; fn(); return; }
       armed = id; armedAt = now; b.textContent = again;
-      setTimeout(() => { if (armed === id && armedAt === now) { armed = ''; b.textContent = label; } }, 3000);
+      setTimeout(() => { if (armed === id && armedAt === now) { armed = ''; b.textContent = label; } }, 6000);
     };
     return b;
   }
@@ -273,7 +273,7 @@
     const rc = o.rerollCost || {};
     const sec = (title, kind) => {
       const h = el('div', 'secH', `<span>${title}</span>`);
-      if (rc[kind] != null) {
+      if (rc[kind] != null && o.kind !== 'start') { // the start draft has no reroll: a run starts with 0 crowns
         const b = btn(`Reroll: ${rc[kind]} crowns`, '', () => act(Run.reroll(run, kind)), 'btnReroll' + (kind === 'buildings' ? 'B' : 'U'));
         b.disabled = run.crowns < rc[kind]; h.appendChild(b);
       }
@@ -449,9 +449,9 @@
     const saved = loadSaved();
     if (!saved || saved.phase === 'over') return newRun();
     const now = Date.now();
-    if (armed === 'new' && now - armedAt < 3000) { armed = ''; return newRun(); }
+    if (armed === 'new' && now - armedAt < 6000) { armed = ''; return newRun(); }
     armed = 'new'; armedAt = now; $('btnNewRun').textContent = 'Tap again: replaces the saved run';
-    setTimeout(() => { if (armed === 'new' && armedAt === now) { armed = ''; $('btnNewRun').textContent = 'New run'; } }, 3000);
+    setTimeout(() => { if (armed === 'new' && armedAt === now) { armed = ''; $('btnNewRun').textContent = 'New run'; } }, 6000);
   };
   $('btnTest').onclick = () => { run = null; hudOn(false); $('runBar').hidden = true; B.test(); };
   $('btnLoadBack').onclick = toTitle;

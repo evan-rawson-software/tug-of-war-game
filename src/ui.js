@@ -29,7 +29,7 @@
   const unitLine = (u, n) => `Spawns ${n} ${esc(plural(u.name, n))} · ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor`;
   const statLine = u => `HP ${Math.round(u.hp)} · DMG ${r1(u.dmg)} every ${u.ivl}s · Range ${u.rng} · Speed ${r1(u.spd)}`;
   const kindWord = b => b.kind === 'spawner' ? 'Spawner' : b.kind === 'economy' ? 'Economy' : 'Aura';
-  const meta = b => `<span class="dot" style="background:${FCOL[b.faction]}"></span>${b.faction} · ${b.element} · ${kindWord(b)} · <span class="rar rar-${b.rarity}">${b.rarity}</span> · ${b.w}×${b.h}`;
+  const meta = (b, f) => `<span class="dot" style="background:${FCOL[b.faction]}"></span>${b.faction} · ${b.element} · ${kindWord(b)} · <span class="rar rar-${b.rarity}">${b.rarity}</span> · ${(f || [b.w, b.h]).join('×')}`;
   const TT = DATA.TYPE_TABLE, ARM = ['Unarmored', 'Light', 'Medium', 'Heavy'], DMG = ['Slashing', 'Piercing', 'Magic', 'Siege'];
   const hintParts = (lead, a, b) => lead + ': ' + [a[1] && a[0] + ' ' + a[1], b[1] && b[0] + ' ' + b[1]].filter(Boolean).join(', ');
   const dmgHint = dt => hintParts(dt, ['strong vs', ARM.find(a => TT[dt][a] > 1)], ['weak vs', ARM.find(a => TT[dt][a] < 1)]) + (dt === 'Siege' ? ', +' + Math.round((CFG.structSiege - 1) * 100) + '% vs towers' : '');
@@ -195,7 +195,7 @@
     const side = st.sides[0], box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
     if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
-    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="stat">${meta(def)} · ${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
+    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="stat">${meta(def, b ? [b.w, b.h] : Game.foot(def, rot))} · ${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
     if (def.unit) {
       const spec = b ? Game.effectiveSpec(side, b) : def.unit;
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
@@ -387,7 +387,7 @@
       leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; });
       if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
     }
-    else { leaveArmed = now; b.textContent = runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; hint = 'Quit cancelled: tap Quit again to leave.'; if (st && st.phase === 'build') renderBuild(); } }, 6000); }
+    else { leaveArmed = now; b.textContent = runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; hint = 'Quit cancelled: tap Quit again to leave.'; if (st && st.phase === 'build') renderBuild(); else { b.textContent = 'Quit cancelled'; setTimeout(() => { if (!leaveArmed && b.textContent === 'Quit cancelled') b.textContent = 'Quit'; }, 2500); } } }, 6000); }
   };
   $('btnLeave').onclick = leave; $('btnLeave2').onclick = leave;
   $('lane').dataset.h = 150;
