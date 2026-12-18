@@ -31,8 +31,9 @@
     // Each aura multiplies the damage of every spawner it touches; upgrading the aura raises it. 15% and +10% per level are placeholders (demo only).
     supportDmg: 0.15, supportStep: 0.1, supportCap: 0.5,
     // owner's decisions: overtime starts at this round (fifth playtest), and it pushes the armies (eighth playtest, "Push the armies"):
-    // every unit on both sides deals +25% damage per overtime round. 25% is a placeholder (demo only).
-    overtimeFrom: 10, overtimePush: 0.25,
+    // every unit on both sides deals more damage per overtime round. Owner's decision after the ninth playtest ("Earlier and smaller"):
+    // overtime starts at round 8 and adds +10% per overtime round.
+    overtimeFrom: 8, overtimePush: 0.1,
   };
 
   const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons'];
