@@ -284,6 +284,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 ## Co-op
 - Co-op for up to 4 players: the lane is wider and every player's units march in the same lane against the enemy (Evan, 2026-12-18: "Add a coop mode where the lane is wider and each player's units appear in the same lane. Up to 4 players"). This replaces the earlier idea of panning sideways to a partner's lane.
 - Players connect online with a room code: each plays on their own device, and the host's browser runs the game (Evan, 2026-12-18: "Online with a code").
+- Co-op players go through a whole run together: one shared map and shared lives, and each player drafts and shops for their own buildings (Evan, 2026-12-18: "Whole run together", picking that option as described).
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
