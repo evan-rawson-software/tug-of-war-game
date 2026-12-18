@@ -51,7 +51,7 @@ phone at Extra large (they wrap rather than cut off).
 ### Health bars
 
 Unit health bars grow 1.7× in width and height and get a 1 px dark rim, so a bar reads at a glance on a phone. The
-tower life bars at the top of the battle screen go from 10 px to 16 px tall.
+tower life bars at the top of the battle screen go from 18 px to 26 px tall.
 
 ### Battle speed
 
