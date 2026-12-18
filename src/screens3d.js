@@ -557,34 +557,29 @@ function sWar(d) {
 }
 
 // BUILD BOARD: your base as a carved stone board in front of your tower; grass where you can build, rubble where it's locked
-function sBoard(d) {
-  const gw = d.gw || 5, gh = d.gh || 5, sc = baseScene('#c7b48c', [26, 60]), TX = x => x - (gw - 1) / 2, TZ = y => y - (gh - 1) / 2;
-  sc.add(plane(90, 90, groundMat(P.grass, 'grass', 18, 18)));
-  const backZ = TZ(0) - 3.4;
-  sc.add(plane(3.6, 40, groundMat(P.dirt, 'dirt', 1, 10), .012, 0, backZ - 20), plane(1.4, 2.8, groundMat(P.dirt, 'dirt', 1, 2), .011, 0, TZ(0) - 1.6));
-  const tw = tower(0, .55); tw.position.set(0, 0, backZ); sc.add(tw, blob(1.4, 0, backZ));
-  let tl = null;
+// the build board itself (slab, tiles, buildings, gold mine), with nothing around it: the build screen sets it in its own
+// scene, and the battle lane sets it behind your tower (Evan: "One battlefield", 2026-12-18). Centred on the origin, 1 unit per tile.
+function basePiece(d) {
+  const gw = d.gw || 5, gh = d.gh || 5, TX = x => x - (gw - 1) / 2, TZ = y => y - (gh - 1) / 2, g = grp();
   // the board: a bevelled slab with a darker carved rim and brass caps on the corners
   const slab = grp(); slab.add(K.rbox(gw + .9, .5, gh + .9, P.stoneD, 'stone', 0, .25, 0, .1), K.rbox(gw + .3, .06, gh + .3, '#6e6458', 'stone', 0, .5, 0, .03));
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) slab.add(K.cyl(.16, .2, .14, P.gold, 'metal', sx * (gw / 2 + .3), .55, sz * (gh / 2 + .3), 10));
-  bake(slab); sc.add(slab);
-  const tiles = grp(); sc.add(tiles);
+  bake(slab); g.add(slab);
+  const tiles = grp(); g.add(tiles);
   const glows = [], frames = [];
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-    const gl = plane(.9, .9, new THREE.MeshBasicMaterial({ color: '#ffd77a', transparent: true, opacity: 0, depthWrite: false }), .62, TX(x), TZ(y)); gl.userData.cell = x + ',' + y; gl.userData.pick = 'c' + x + ',' + y; gl.userData.dyn = true; sc.add(gl); glows.push(gl);
+    const gl = plane(.9, .9, new THREE.MeshBasicMaterial({ color: '#ffd77a', transparent: true, opacity: 0, depthWrite: false }), .62, TX(x), TZ(y)); gl.userData.cell = x + ',' + y; gl.userData.pick = 'c' + x + ',' + y; gl.userData.dyn = true; g.add(gl); glows.push(gl);
     const fr = grp(TX(x), .63, TZ(y)); fr.userData.dyn = true; const fm = new THREE.MeshBasicMaterial({ color: '#ffe9a8', transparent: true, opacity: 0, depthWrite: false, toneMapped: false });
     for (const [w, dd, ox, oz] of [[.9, .04, 0, -.43], [.9, .04, 0, .43], [.04, .9, -.43, 0], [.04, .9, .43, 0]]) fr.add(M(new THREE.BoxGeometry(w, .02, dd), fm, ox, 0, oz));
-    fr.userData.cell = x + ',' + y; sc.add(fr); frames.push(fr);
+    fr.userData.cell = x + ',' + y; g.add(fr); frames.push(fr);
   }
   const mine = grp(TX(0) - 2.3, 0, TZ(gh - 1) - 1);
   mine.add(K.rbox(1.6, 1.2, 1, '#8f8372', 'stone', 0, .6, -.3, .06), M(new THREE.BoxGeometry(.7, .75, .05), glow('#2a1d14'), 0, .38, .21), K.box(.12, .9, .12, P.woodD, 'wood', -.4, .45, .25), K.box(.12, .9, .12, P.woodD, 'wood', .4, .45, .25), K.box(1, .12, .14, P.woodD, 'wood', 0, .92, .25));
-  mine.add(K.rbox(.6, .3, .4, '#55545c', 'metal', .1, .3, .8, .04)); for (let i = 0; i < 5; i++) mine.add(K.ball(.1, P.gold, 'metal', -.05 + i * .07, .5, .8)); bake(mine); sc.add(mine);
+  mine.add(K.rbox(.6, .3, .4, '#55545c', 'metal', .1, .3, .8, .04)); for (let i = 0; i < 5; i++) mine.add(K.ball(.1, P.gold, 'metal', -.05 + i * .07, .5, .8)); bake(mine); g.add(mine);
   let ml = null;
-  const r0 = seeded(11); for (const [x, z, s] of [[TX(gw - 1) + 2.6, TZ(1), 1], [TX(gw - 1) + 2.2, TZ(gh - 1) + .6, .8], [TX(0) - 2.8, TZ(0) - .6, .9]]) { const t = tree(s); t.position.set(x, 0, z); sc.add(t, blob(1, x, z)); }
-  const deco = grp(); for (let i = 0; i < 6; i++) { const m = rock(.5 + r0() * .5, P.rock, r0); m.position.set((r0() - .5) * 14, .05, TZ(gh - 1) + 2 + r0() * 3); deco.add(m); } bake(deco); sc.add(deco);
-  const holder = grp(); sc.add(holder); const sel = grp(); sc.add(sel);
+  const holder = grp(); g.add(holder); const sel = grp(); g.add(sel);
   const picks = [];
-  const obj = { sc, picks, v: view({ ty: .2, tz: .1, dist: 9.6 * Math.max(1, Math.max(gw, gh) / 5), el: 52, range: 26, sway: 2, fitW: 1.15 }),
+  const piece = { g, picks, gw, gh, mine: mine.position.clone(),
     sync(d2) {
       // tiles are rebuilt each time: tiles unlock between rounds, and placed buildings pave their tiles
       [tiles, holder, sel].forEach(clearG); picks.length = 0;
@@ -598,17 +593,42 @@ function sBoard(d) {
       }
       bake(tg); tiles.add(tg);
       (d2.placed || []).forEach(p => {
-        const m = mini(p.def, { team: 0, lv: p.level, w: p.w, h: p.h }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; holder.add(m); picks.push(m);
+        const m = mini(p.def, { team: 0, lv: p.level, w: p.w, h: p.h }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; m.userData.uid = p.uid; holder.add(m); picks.push(m);
         if (d2.sel === p.uid) { const fx = TX(p.x) + (p.w - 1) / 2, fz = TZ(p.y) + (p.h - 1) / 2, gm = glow('#ffd77a');
           for (const [w, dd, ox, oz] of [[p.w, .07, 0, -p.h / 2], [p.w, .07, 0, p.h / 2], [.07, p.h, -p.w / 2, 0], [.07, p.h, p.w / 2, 0]]) sel.add(M(new THREE.BoxGeometry(w + .07, .07, dd), gm, fx + ox, .64, fz + oz)); }
       });
       picks.push(...glows);
-      const ok = new Set(d2.ok || []); glows.forEach(g => { g.userData.ok = ok.has(g.userData.cell); }); frames.forEach(f => { f.userData.ok = ok.has(f.userData.cell); f.visible = f.userData.ok; });
-      [ml, tl].forEach(l => { if (l) { sc.remove(l); l.material.map.dispose(); l.material.dispose(); } });
-      ml = label('Gold mine Lv ' + (d2.mine || 0), { h: .36 }); ml.position.set(mine.position.x, 1.75, mine.position.z); sc.add(ml);
+      const ok = new Set(d2.ok || []); glows.forEach(gl => { gl.userData.ok = ok.has(gl.userData.cell); }); frames.forEach(f => { f.userData.ok = ok.has(f.userData.cell); f.visible = f.userData.ok; });
+      if (ml) { g.remove(ml); ml.material.map.dispose(); ml.material.dispose(); }
+      ml = label('Gold mine Lv ' + (d2.mine || 0), { h: .36 }); ml.position.set(mine.position.x, 1.75, mine.position.z); g.add(ml);
+    },
+    tick(t) { const a = .22 + .16 * Math.sin(t * 4); glows.forEach(gl => { gl.material.opacity = gl.userData.ok ? a : 0; }); frames.forEach(f => { if (f.visible) f.children[0].material.opacity = .55 + .4 * Math.sin(t * 4); }); sel.children.forEach(c => { c.scale.y = 1 + .5 * Math.sin(t * 5); }); },
+    // a building that just sent out units gives a little hop (the battle lane calls this)
+    hop(uid, t) { for (const m of holder.children) if (m.userData.uid === uid) m.userData.hop = t; },
+    hops(t) { for (const m of holder.children) { const h = m.userData.hop; if (h == null) continue; const k = (t - h) / .35; if (k >= 1 || k < 0) { m.scale.set(1, 1, 1); m.userData.hop = null; } else { const s = Math.sin(k * Math.PI); m.scale.set(1 + s * .06, 1 + s * .14, 1 + s * .06); } } },
+    // everything that moves, for a scene other than the build screen's (flags, flames, glowing tiles, hops)
+    frame(t) { piece.tick(t); animate(g, t); piece.hops(t); },
+    dispose() { freeObj(g); },
+  };
+  piece.sync(d); return piece;
+}
+function sBoard(d) {
+  const gw = d.gw || 5, gh = d.gh || 5, sc = baseScene('#c7b48c', [26, 60]), TX = x => x - (gw - 1) / 2, TZ = y => y - (gh - 1) / 2;
+  sc.add(plane(90, 90, groundMat(P.grass, 'grass', 18, 18)));
+  const backZ = TZ(0) - 3.4;
+  sc.add(plane(3.6, 40, groundMat(P.dirt, 'dirt', 1, 10), .012, 0, backZ - 20), plane(1.4, 2.8, groundMat(P.dirt, 'dirt', 1, 2), .011, 0, TZ(0) - 1.6));
+  const tw = tower(0, .55); tw.position.set(0, 0, backZ); sc.add(tw, blob(1.4, 0, backZ));
+  let tl = null;
+  const piece = basePiece(d); sc.add(piece.g);
+  const r0 = seeded(11); for (const [x, z, s] of [[TX(gw - 1) + 2.6, TZ(1), 1], [TX(gw - 1) + 2.2, TZ(gh - 1) + .6, .8], [TX(0) - 2.8, TZ(0) - .6, .9]]) { const t = tree(s); t.position.set(x, 0, z); sc.add(t, blob(1, x, z)); }
+  const deco = grp(); for (let i = 0; i < 6; i++) { const m = rock(.5 + r0() * .5, P.rock, r0); m.position.set((r0() - .5) * 14, .05, TZ(gh - 1) + 2 + r0() * 3); deco.add(m); } bake(deco); sc.add(deco);
+  const obj = { sc, picks: piece.picks, v: view({ ty: .2, tz: .1, dist: 9.6 * Math.max(1, Math.max(gw, gh) / 5), el: 52, range: 26, sway: 2, fitW: 1.15 }),
+    sync(d2) {
+      piece.sync(d2);
+      if (tl) { sc.remove(tl); tl.material.map.dispose(); tl.material.dispose(); }
       tl = label('Tower Lv ' + (d2.towerLvl || 0), { h: .36 }); tl.position.set(0, 4.7, backZ); sc.add(tl);
     },
-    tick(t) { const a = .22 + .16 * Math.sin(t * 4); glows.forEach(g => { g.material.opacity = g.userData.ok ? a : 0; }); frames.forEach(f => { if (f.visible) f.children[0].material.opacity = .55 + .4 * Math.sin(t * 4); }); sel.children.forEach(c => { c.scale.y = 1 + .5 * Math.sin(t * 5); }); } };
+    tick: t => piece.tick(t) };
   obj.sync(d); return obj;
 }
 
@@ -865,6 +885,7 @@ const Screens3D = {
   // (no 3D, another screen, reduced motion), so the caller goes straight on.
   travel(id, done) { const c = S.cur; if (!c || !c.travel || S.name !== 'map' || !S.host || !S.host.classList.contains('on')) return false; try { return c.travel(id, done); } catch (err) { console.warn(err); return false; } },
   BUILD, // for the self-test
+  basePiece, // the build board for the battle lane
 };
 window.Screens3D = Screens3D;
 

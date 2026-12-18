@@ -294,6 +294,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Who makes the art: Claude makes the final models and hand-painted textures, and Evan reviews them (Evan, 2026-12-18: "You make the art", chosen over hiring a freelance artist).
 - Still to decide: proportions, the colour palette for each element, and the camera angle.
 - Screen layout: lane is the main view; the base grid slides in as a panel during the build phase.
+- One battle screen for both phases (Evan, 2026-12-18, after the tenth playtest: "Combine the building and combat ui", then "Same rules", chosen over building during combat): building and combat share one screen, and you still build only between rounds. Also asked: "Make the building ui nicer". Layout: one battlefield, chosen over a stacked lane and base (Evan: "One battlefield"): your base sits on the battlefield behind your tower, so the lane and your base are one 3D scene. This replaces the base grid sliding in as a panel.
 - Modes: single player, co-op for 2 to 4 players (see Co-op) and asynchronous battles against Echoes (see Echoes). Both multiplayer modes were added to the browser demo on 2026-12-18.
 
 ## Asynchronous multiplayer (Echoes)

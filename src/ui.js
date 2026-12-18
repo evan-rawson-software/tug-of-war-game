@@ -89,11 +89,14 @@
     $('unitInfo').hidden = true;
     show('screenBattle'); renderAll();
   }
-  const laneH = build => build ? (window.innerHeight < 780 ? 120 : 150) : Math.max(260, Math.min(380, Math.round(window.innerHeight * 0.48)));
+  // with your base on the battlefield (3D), the lane stays big in both phases; the flat view keeps a short lane over the grid
+  const laneH = (build, mg) => build && !mg ? (window.innerHeight < 780 ? 120 : 150) : Math.max(mg ? 300 : 260, Math.min(mg ? 430 : 380, Math.round(window.innerHeight * (mg ? 0.5 : 0.48))));
   function renderAll() {
-    const build = st.phase === 'build';
+    const build = st.phase === 'build', mg = !!mergedBase();
     $('build').hidden = !build; $('startBar').hidden = !build; $('combatBar').hidden = build;
-    $('lane').dataset.h = laneH(build);
+    $('screenBattle').classList.toggle('merged', mg);
+    if (mg) $('laneWrap').dataset.tut = 'grid'; else delete $('laneWrap').dataset.tut;
+    $('lane').dataset.h = laneH(build, mg);
     speedLabel();
     renderHud(); if (build) renderBuild();
   }
@@ -116,9 +119,9 @@
     const ot = Game.overtimePush(st.round), otNext = ot ? '' : (st.round + 1 >= CFG.overtimeFrom ? ' Overtime starts next round.' : '');
     $('incomeLine').textContent = (ot ? 'Overtime: every unit on both sides deals +' + Math.round(ot * 100) + '% damage this round, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
     const mc = Game.mineCost(side), tc = Game.towerCost(T), tg = Game.towerGain(T);
-    $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}<br>` + (mc == null ? 'Max level' : `+${CFG.mineIncome} income<br><span class="goldt">Upgrade ${coin(mc)}</span>`);
+    $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}` + (mc == null ? '<span class="sub">Max level</span>' : `<span class="sub">+${CFG.mineIncome} income</span><span class="goldt">Upgrade ${coin(mc)}</span>`);
     $('btnMine').disabled = mc == null || side.gold < mc;
-    $('btnTower').innerHTML = `<b>${co ? 'Team tower' : 'Tower'}</b> ${lv(T.towerLvl)}<br>` + (tc == null ? 'Max level' : `+${tg.hp} max HP (no heal), +${tg.dmg} DMG<br><span class="goldt">Upgrade ${coin(tc)}</span>`);
+    $('btnTower').innerHTML = `<b>${co ? 'Team tower' : 'Tower'}</b> ${lv(T.towerLvl)}` + (tc == null ? '<span class="sub">Max level</span>' : `<span class="sub">+${tg.hp} max HP (no heal), +${tg.dmg} DMG</span><span class="goldt">Upgrade ${coin(tc)}</span>`);
     $('btnTower').disabled = tc == null || side.gold < tc;
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
@@ -197,22 +200,35 @@
     }
   }
   // the build grid as a 3D board (screens3d.js); the button grid above stays for screen readers and as the fallback
+  // your base on the battlefield, behind your tower (Evan: "One battlefield", 2026-12-18): the build board from screens3d.js,
+  // set into the 3D lane. Null in the flat view, or while either 3D module is missing; then the board screen above the grid stays.
+  let basePc = null;
+  function mergedBase() {
+    const L3 = lane3d(), SD = window.Screens3D;
+    if (!L3 || !L3.setBase || !SD || !SD.basePiece) return null;
+    if (!basePc) { try { basePc = SD.basePiece({ gw: CFG.gridW, gh: CFG.gridH }); } catch (e) { console.warn('base on the battlefield failed', e); return null; } }
+    L3.setBase(basePc); return basePc;
+  }
+  function boardPick(p) {
+    if (!st || st.phase !== 'build') return;
+    if (p[0] === 'b') { const b = Game.byUid(mySide(), +p.slice(1)); if (b) cellTap(b.x, b.y, b); return; }
+    const [x, y] = p.slice(1).split(',').map(Number), uid = mySide().cells[x + ',' + y];
+    cellTap(x, y, uid ? Game.byUid(mySide(), uid) : null);
+  }
   function renderBoard3d(side) {
-    if (!window.S3) return;
     const def = selCard ? Game.DEF[selCard] : null, ok = {};
     if (def && side.gold >= Game.cost(side, def)) {
       const [fw, fh] = Game.foot(def, rot);
       for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) ok[(x + dx) + ',' + (y + dy)] = 1;
     }
-    S3.show('s3Board', 'board', {
+    const data = {
       key: 'board' + battleN, gw: CFG.gridW, gh: CFG.gridH, unlocked: side.unlocked, ok: Object.keys(ok), sel: selUid, mine: side.mine, towerLvl: side.towerLvl,
       placed: side.placed.map(b => ({ uid: b.uid, def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level })),
-    }, p => {
-      if (!st || st.phase !== 'build') return;
-      if (p[0] === 'b') { const b = Game.byUid(mySide(), +p.slice(1)); if (b) cellTap(b.x, b.y, b); return; }
-      const [x, y] = p.slice(1).split(',').map(Number), uid = mySide().cells[x + ',' + y];
-      cellTap(x, y, uid ? Game.byUid(mySide(), uid) : null);
-    });
+    };
+    const pc = mergedBase();
+    $('screenBattle').classList.toggle('merged', !!pc);
+    if (pc) { try { pc.sync(data); } catch (e) { console.warn(e); } if (window.S3) S3.hide('s3Board'); return; }
+    if (window.S3) S3.show('s3Board', 'board', data, boardPick);
   }
   function cellTap(x, y, b) {
     const side = mySide(); hint = '';
@@ -235,6 +251,7 @@
   function renderInfo() {
     const side = mySide(), box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
+    box.hidden = !def;
     if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
     const ft = b ? [b.w, b.h] : Game.foot(def, rot);
     let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(ft[0], ft[1])}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
@@ -314,9 +331,10 @@
     if (!view3d) { try { view3d = window.Lane3D.create($('laneWrap')); } catch (e) { console.warn('3D lane failed to start', e); } if (!view3d) broken3d = true; syncView(); }
     return view3d;
   }
-  $('btnView').onclick = () => { want3d = !want3d; try { localStorage.setItem('tow.view', want3d ? '3d' : '2d'); } catch (e) {} syncView(); };
-  window.addEventListener('lane3d-ready', syncView);
-  window.addEventListener('lane3d-failed', syncView);
+  const reView = () => { syncView(); if (st && !$('screenBattle').hidden) renderAll(); };
+  $('btnView').onclick = () => { want3d = !want3d; try { localStorage.setItem('tow.view', want3d ? '3d' : '2d'); } catch (e) {} reView(); };
+  window.addEventListener('lane3d-ready', reView);
+  window.addEventListener('lane3d-failed', reView);
   function draw() {
     const cv = $('lane'), w = cv.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
     const H = +cv.dataset.h || 150;
@@ -325,7 +343,7 @@
     const L3 = lane3d();
     if (L3) {
       let r = null;
-      try { r = L3.render(st, { ctx: g, w, h: H, sel: selUnit, fps: showFps, cols: co && co.names.map((_, k) => colOf(k)) }); } catch (e) { console.warn('3D lane stopped, back to 2D', e); broken3d = true; syncView(); }
+      try { r = L3.render(st, { ctx: g, w, h: H, sel: selUnit, fps: showFps, build: st && st.phase === 'build', me: mi(), cols: co && co.names.map((_, k) => colOf(k)) }); } catch (e) { console.warn('3D lane stopped, back to 2D', e); broken3d = true; syncView(); if (st && !$('screenBattle').hidden) renderAll(); }
       if (r) { drawn = r.drawn; kTap = r.k; return; }
     }
     g.fillStyle = '#1C211B'; g.fillRect(0, 0, w, H);
@@ -391,11 +409,18 @@
   }
   $('lane').addEventListener('click', ev => {
     if (!st) return;
+    // build phase: a tap on your base places or picks a building
+    if (st.phase === 'build' && basePc && view3d && want3d && !broken3d) { const p = view3d.pick(ev.clientX, ev.clientY); if (p) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } boardPick(p); return; } }
     const r = $('lane').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
     const near = drawn.map(d => ({ id: d.id, q: (d.x - x) * (d.x - x) + (d.y - y) * (d.y - y) })).filter(d => d.q < 576 * kTap * kTap).sort((a, b) => a.q - b.q);
     // tapping the same spot again steps through the units stacked there
     const i = near.findIndex(d => d.id === selUnit);
     selUnit = near.length ? near[(i + 1) % near.length].id : null; renderUnit();
+  });
+  // controllers: your base's tiles on the battlefield join the D-pad navigation in the build phase
+  if (window.Pad && Pad.addTargets) Pad.addTargets(() => {
+    if (!st || st.phase !== 'build' || $('screenBattle').hidden || !basePc || !view3d || !want3d || broken3d || !$('screenBattle').classList.contains('merged')) return [];
+    return view3d.targets().map(t => ({ id: 'base:' + t.pick, rect: t.rect, label: 'Tile ' + t.pick.slice(1), press: () => boardPick(t.pick) }));
   });
   // controller X (docs/controls.md): step through the units on the lane toward the enemy tower, starting where the armies meet
   if (window.Pad) Pad.on('info', () => {

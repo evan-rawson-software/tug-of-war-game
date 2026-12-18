@@ -204,7 +204,6 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
       <button class="btn" id="btnMine"></button>
       <button class="btn" id="btnTower"></button>
     </div>
-    <div class="secT">Build</div>
     <div id="menu" aria-label="Build menu"></div>
     <div id="strip"></div>
     <div id="baseWrap">
@@ -213,8 +212,10 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
       <div id="info" class="panel"></div>
     </div>
     <div id="incomeLine" class="mute" style="font-size:12px"></div>
-    <details class="panel" open><summary>Your bonuses</summary><div id="bonus"></div></details>
-    <details class="panel" open><summary>Enemy units seen</summary><div class="mute small">Its base stays hidden. Tap a unit on the lane for its stats.</div><div id="seen"></div></details>
+    <div class="sheets">
+      <details class="panel" data-tut="bonuses"><summary>Your bonuses</summary><div id="bonus"></div></details>
+      <details class="panel"><summary>Enemy units seen</summary><div class="mute small">Its base stays hidden. Tap a unit on the lane for its stats.</div><div id="seen"></div></details>
+    </div>
   </div>
   <div id="combatBar" class="dock" hidden><div class="in">
     <button class="btn" id="btnLeave2">Quit</button>
@@ -427,6 +428,21 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 #s3Map .s3tip{top:66px;bottom:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
 #screenBattle.s3on #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #s3Board{flex:1 1 100%;height:clamp(240px,40dvh,360px);margin:0}
+/* one battlefield (2026-12-18): your base is in the 3D lane, so the board screen and the button grid step aside, and the
+   build tray under the lane is compact: gold and upgrades in one row, the cards, what's selected, then two folded sheets */
+#screenBattle.merged #s3Board{display:none}
+#screenBattle.merged #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#screenBattle.merged #baseWrap{display:block}
+#eco>*{min-height:50px}
+#eco .panel{display:flex;flex-direction:column;justify-content:center}
+#eco .btn b{font-size:12px}
+#eco .btn .sub{display:block;font-size:11px;opacity:.85}
+#eco .btn .goldt{display:block;margin-top:1px}
+.sheets{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-items:start}
+.sheets details.panel{margin:0;font-size:12px}
+.sheets details.panel>summary{font-size:12px;padding:2px 0;cursor:pointer}
+.sheets details[open]{grid-column:1/-1}
+#info[hidden]{display:none}
 /* ---------- co-op: the room screen and the team strip under the HUD ---------- */
 #screenCoop{position:fixed;inset:0;overflow-y:auto;background:radial-gradient(ellipse at 50% 30%,#2B2533 0%,#14121A 60%,#0A090D 100%)}
 #screenCoop .in{max-width:420px;margin:max(24px,8dvh) auto 24px;padding:16px;display:flex;flex-direction:column;gap:10px}

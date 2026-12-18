@@ -449,6 +449,21 @@ function create(host) {
     const halo = new THREE.Mesh(new THREE.IcosahedronGeometry(0.7, 1), new THREE.MeshBasicMaterial({ color: T.glow, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false })); crystal.add(halo); halo.scale.set(1, 1 / 1.55, 1);
     towers.push({ body: b, rubble: rbb, crystal, halo, top: new THREE.Vector3(TOWER_X[i], CY, 0), hp: -1, show: 1, chip: 1, shake: 0, smokeT: 0, T });
   });
+  // your base: the build board (screens3d.js basePiece), set behind your tower on the same field (Evan: "One battlefield",
+  // 2026-12-18). The enemy's base stays hidden, so its camp stays.
+  const BASE_S = 1.1; let base = null, baseBox = null; const baseHold = piv(); baseHold.scale.setScalar(BASE_S); scene.add(baseHold);
+  function setBase(piece) {
+    if (base === piece) return;
+    if (base) baseHold.remove(base.g);
+    base = piece || null; baseBox = null;
+    if (base) {
+      const hw = (base.gw + 0.9) / 2 * BASE_S, hd = (base.gh + 0.9) / 2 * BASE_S;
+      baseHold.position.set(TOWER_X[0] - 3.3 - 0.6 - hw, 0, 0); baseHold.add(base.g);
+      const cx = baseHold.position.x, mx = cx + base.mine.x * BASE_S - 0.9, mz = base.mine.z * BASE_S;
+      baseBox = { cx, x0: Math.min(cx - hw, mx), x1: cx + hw, z0: -hd, z1: Math.max(hd, mz + 1.2) };
+    }
+    scenerySeed = null; setFitPts(); if (W) fit();
+  }
   // scenery, laid out again for every battle from the enemy's seed, so each fight has its own field
   let scenery = null, scenerySeed = null; const flames = [], smokers = [];
   const propShadows = new THREE.InstancedMesh(shadowGeo, shadowMat, 160); propShadows.frustumCulled = false; propShadows.renderOrder = 1; propShadows.count = 0; scene.add(propShadows);
@@ -468,9 +483,11 @@ function create(host) {
     const place = (o, rad, x0, x1, d0, d1, side, shadow) => { for (let t = 0; t < 40; t++) { const x = lerp(x0, x1, r()), sd = side || (r() < 0.5 ? -1 : 1), z = sd * (half + lerp(d0, d1, r())); if (free(x, z, rad)) { put(o, x, z, rad, undefined, shadow); return true; } } return false; };
     const span = laneLen / 2 + 6;
     // each side's camp behind its tower: tents in the team colour, a campfire, crates, barrels and banners
+    if (baseBox) { const bw = baseBox.x1 - baseBox.x0, bd = baseBox.z1 - baseBox.z0; for (let x = baseBox.x0; x <= baseBox.x1 + 0.1; x += bw / 3) for (let z = baseBox.z0; z <= baseBox.z1 + 0.1; z += bd / 3) used.push([x, z, Math.max(bw, bd) / 3 + 0.8]); }
     TEAMS.forEach((T, i) => {
       const sx = i === 0 ? -1 : 1, bx = TOWER_X[i];
       for (const sz of [-1, 1]) { const b = SCN.banner(r, T.main); put(b, bx - sx * 2.5, sz * (half + 0.7), 0.5, sz < 0 ? 0 : Math.PI); }
+      if (i === 0 && baseBox) return; // your base stands where your camp was
       const cx = bx + sx * 7;
       put(SCN.fire(r), cx, -2.5, 1.1, 0, 1.2);
       for (let k = 0; k < 3; k++) { const a = -0.6 + k * 1.1; put(SCN.tent(r, T.main), cx + Math.cos(a) * 3.2 * sx, -2.5 + Math.sin(a) * 3.2 - 1, 1.4, Math.atan2(-Math.cos(a) * sx, -Math.sin(a)), 2.6); }
@@ -614,11 +631,17 @@ function create(host) {
   // ---------- camera: fits both towers and the lane, the lane running from the bottom left up to the top right ----------
   const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
   const _snd = new THREE.Vector3(), _snd2 = new THREE.Vector3();
-  const fitPts = [];
+  const fitPts = [], basePts = [];
   function setFitPts() {
     fitPts.length = 0;
     for (const x of [TOWER_X[0] - 1.4, TOWER_X[1] + 1.4]) for (const z of [-laneW / 2, laneW / 2]) fitPts.push(new THREE.Vector3(x, 0, z));
     for (const x of TOWER_X) fitPts.push(new THREE.Vector3(x, 6.2, 0));
+    // the build view: your whole base and its gold mine, as big as they fit (tiles big enough to tap on a phone), your tower's foot behind
+    basePts.length = 0;
+    if (baseBox) {
+      for (const x of [baseBox.x0, baseBox.x1]) for (const z of [baseBox.z0, baseBox.z1]) basePts.push(new THREE.Vector3(x, 0.6, z));
+      basePts.push(new THREE.Vector3(baseBox.x0 + 0.6, 2.0, baseBox.z1 - 0.6), new THREE.Vector3(TOWER_X[0] + 1, 0, 0));
+    }
   }
   setFitPts();
   const _v = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
@@ -627,12 +650,13 @@ function create(host) {
     cam.position.set(tgt.x - Math.cos(EL) * Math.cos(az) * d, tgt.y + Math.sin(EL) * d, tgt.z + Math.cos(EL) * Math.sin(az) * d);
     cam.lookAt(tgt); cam.updateMatrixWorld(true); cam.updateProjectionMatrix();
   }
-  function fitAz(az, margin) {
+  function fitAz(az, margin, pts = fitPts) {
     const tgt = new THREE.Vector3(0, 0.6, 0); let d = 60;
+    if (pts !== fitPts) { for (const p of pts) tgt.add(p); tgt.divideScalar(pts.length); }
     for (let it = 0; it < 12; it++) {
       place(az, d, tgt);
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
-      for (const p of fitPts) { _v.copy(p).project(cam); x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
+      for (const p of pts) { _v.copy(p).project(cam); x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y); }
       const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, s = Math.max((x1 - x0) / 2 / margin[0], (y1 - y0) / 2 / margin[1]);
       const hh = d * Math.tan(cam.fov * Math.PI / 360), hw = hh * cam.aspect;
       _r.setFromMatrixColumn(cam.matrixWorld, 0); _u.setFromMatrixColumn(cam.matrixWorld, 1);
@@ -641,13 +665,23 @@ function create(host) {
     }
     return { az, d, tgt };
   }
-  let W = 0, H = 0, fitted = null;
+  let W = 0, H = 0, fitted = null, fittedB = null, camK = 0, camGoal = 0;
   function fit() {
     // the banner sits at the top: keep the far tower clear of it
     const margin = [0.9, 0.84];
     let best = null;
     for (let a = 12; a <= 78; a += 6) { const f = fitAz(a * Math.PI / 180, margin); if (!best || f.d < best.d) best = f; }
-    fitted = best; place(best.az, best.d, best.tgt);
+    fitted = best; fittedB = null;
+    if (basePts.length) for (let a = 12; a <= 84; a += 6) { const f = fitAz(a * Math.PI / 180, [0.96, 0.9], basePts); if (!fittedB || f.d < fittedB.d) fittedB = f; }
+    placeCam();
+  }
+  // between the build view (camK 1) and the battle view (camK 0)
+  const _tg = new THREE.Vector3();
+  function placeCam() {
+    if (!fitted) return;
+    if (!fittedB) { place(fitted.az, fitted.d, fitted.tgt); return; }
+    const k = ease(camK); _tg.lerpVectors(fitted.tgt, fittedB.tgt, k);
+    place(lerp(fitted.az, fittedB.az, k), Math.exp(lerp(Math.log(fitted.d), Math.log(fittedB.d), k)), _tg);
   }
 
   // ---------- per-unit render records ----------
@@ -689,6 +723,9 @@ function create(host) {
       canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
       cam.aspect = w / h; fit();
     }
+    // the build view frames your base; the battle view the whole lane. The camera glides between them.
+    camGoal = o.build && base ? 1 : 0;
+    if (camK !== camGoal) { camK = calm || !realDt ? camGoal : camK + Math.sign(camGoal - camK) * Math.min(Math.abs(camGoal - camK), realDt / 0.9); placeCam(); }
     const lh = (st && st.laneHalf) || LANE_HALF;
     if (lh !== laneHalf) { laneHalf = lh; laneW = 2 * (lh * SZ) + 1.2; dirt.scale.z = laneW / laneW0; setFitPts(); if (W) fit(); scenerySeed = null; }
     if (st !== lastSt || scenerySeed == null) { recs.clear(); lastSt = st; GLOW.list.length = PUFF.list.length = shots.length = 0; towers.forEach(tw => { tw.hp = -1; }); lastClock = simClock(st); const sd = st && st.enemy ? (st.enemy.seed | 0) || 1 : 1; if (sd !== scenerySeed || !scenery) { scenerySeed = sd; buildScenery(sd); } }
@@ -700,6 +737,7 @@ function create(host) {
     towerFlames.forEach((f, i) => f.children.forEach((c, j) => { const k = 0.85 + 0.2 * Math.sin(t * (11 + j * 4) + i * 3); c.scale.set((j ? 0.32 : 0.45) * k, (j ? 0.36 : 0.5) * k * 1.1, (j ? 0.32 : 0.45) * k); }));
     for (const sm of smokers) { sm.t -= realDt; if (sm.t <= 0) { sm.t = 0.3 + Math.random() * 0.2; emit(PUFF, { x: sm.x + (Math.random() - 0.5) * 0.2, y: sm.y, z: sm.z + (Math.random() - 0.5) * 0.2, vx: 0.25, vy: 0.9, vz: -0.1, life: 2.4, s0: 0.18, s1: 0.75, c: '#8d8580', a0: 0.32, g: 0.05, drag: 0.4, real: true }); } }
 
+    if (base) base.frame(t);
     units3d.begin();
     let ns = 0; ring.length = 0;
     const drawn = [], units = st ? st.units : [];
@@ -714,7 +752,8 @@ function create(host) {
       for (const u of units) {
         if (u.dead) continue;
         let r = recs.get(u.id);
-        if (!r) { r = { id: u.id, type: bodyFor(u), x: wx(u.pos), z: wz(u.lat), yaw: u.side === 0 ? Math.PI / 2 : -Math.PI / 2, age: 0, dying: -1, side: u.side, u, tgPos: new THREE.Vector3() }; newState(r, u); recs.set(u.id, r); }
+        if (!r) { r = { id: u.id, type: bodyFor(u), x: wx(u.pos), z: wz(u.lat), yaw: u.side === 0 ? Math.PI / 2 : -Math.PI / 2, age: 0, dying: -1, side: u.side, u, tgPos: new THREE.Vector3() }; newState(r, u); recs.set(u.id, r);
+          if (base && u.side === 0 && u.src && (u.owner || 0) === (o.me || 0) && u.pos < 4) base.hop(u.src, t); } // the building that sent it out gives a hop
         r.seen = true; r.u = u;
         const nx = wx(u.pos), nz = wz(u.lat), mv = Math.hypot(nx - r.x, nz - r.z);
         r.x = nx; r.z = nz; r.age += sdt;
@@ -807,7 +846,7 @@ function create(host) {
     }
     if (st) {
       // each tower's life, over its crystal
-      towers.forEach((tw, i) => { const p = scr(tw.top.x, tw.top.y + 1.25, tw.top.z), bw = 54 * k; hpBar(g, Math.min(w - bw / 2 - 6, Math.max(bw / 2 + 6, p[0])), Math.max(14, p[1]), bw, Math.round(6 * Math.min(1.4, k)), tw.hp < 0 ? 1 : tw.hp, tw.chip == null ? 1 : tw.chip, i, true); });
+      towers.forEach((tw, i) => { const p = scr(tw.top.x, tw.top.y + 1.25, tw.top.z), bw = 54 * k; if (p[0] < -40 || p[0] > w + 40 || p[1] > h + 40) return; hpBar(g, Math.min(w - bw / 2 - 6, Math.max(bw / 2 + 6, p[0])), Math.max(14, p[1]), bw, Math.round(6 * Math.min(1.4, k)), tw.hp < 0 ? 1 : tw.hp, tw.chip == null ? 1 : tw.chip, i, true); });
       const banner = st.phase === 'over' ? (st.winner === 0 ? 'Victory' : 'Defeat') : (st.phase === 'build' && st.units.length ? 'Paused' : '');
       if (banner) { const ts = AX ? AX.textScale : 1; g.font = Math.round(12 * ts) + 'px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24, bh = Math.round(22 * ts); g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, bh); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 6 + bh * 0.68); g.textAlign = 'start'; }
     }
@@ -815,7 +854,31 @@ function create(host) {
     return { drawn, k };
   }
   function stats() { let calls = 0; scene.traverse(o => { if (o.isMesh && o.visible && (!o.isInstancedMesh || o.count > 0)) calls++; }); return { calls, recs: recs.size, frameMs, dpr: dprCap, az: fitted && fitted.az, dist: fitted && fitted.d }; }
-  return { canvas, render, stats, camera: cam, scene, project: (x, y, z) => { _v.set(x, y, z).project(cam); return [_v.x, _v.y]; } };
+  // your base's tiles and buildings: what is under a tap (screen pixels), and where each tile is on screen (for controllers)
+  const ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
+  function pick(cx, cy) {
+    if (!base || camK < 0.5) return null;
+    const r = canvas.getBoundingClientRect(); if (!r.width) return null;
+    _ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(_ndc, cam);
+    for (const hit of ray.intersectObjects(base.picks, true)) {
+      let p = null, hidden = false;
+      for (let q = hit.object; q; q = q.parent) { if (!q.visible) hidden = true; if (p == null && q.userData.pick != null) p = q.userData.pick; }
+      if (!hidden && p != null) return p;
+    }
+    return null;
+  }
+  function targets() {
+    if (!base || camK < 0.5) return [];
+    const r = canvas.getBoundingClientRect(), out = [], v = new THREE.Vector3();
+    for (const gl of base.picks) {
+      const p = gl.userData.pick; if (typeof p !== 'string' || p[0] !== 'c') continue;
+      gl.getWorldPosition(v); v.project(cam); const sx = r.left + (v.x + 1) / 2 * r.width, sy = r.top + (1 - v.y) / 2 * r.height, s = 14;
+      if (sx < r.left || sx > r.right || sy < r.top || sy > r.bottom) continue;
+      out.push({ pick: p, rect: { left: sx - s, top: sy - s, right: sx + s, bottom: sy + s, width: 2 * s, height: 2 * s } });
+    }
+    return out;
+  }
+  return { canvas, render, stats, camera: cam, scene, setBase, pick, targets, project: (x, y, z) => { _v.set(x, y, z).project(cam); return [_v.x, _v.y]; } };
 }
 
 function webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
