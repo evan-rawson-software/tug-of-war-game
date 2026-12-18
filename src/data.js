@@ -8,7 +8,7 @@
   };
 
   const CFG = {
-    laneLen: 100, laneHalf: 7, roundTime: 20, dt: 0.05, milestoneEvery: 3,
+    laneLen: 100, laneHalf: 7, coopLaneWiden: 0.5, roundTime: 20, dt: 0.05, milestoneEvery: 3,
     startGold: 150, baseIncome: 40, incomeGrowth: 5, copyStep: 0.25,
     mineIncome: 15, mineBaseCost: 60, mineStepCost: 30, mineMax: 8,
     towerHp: 4000, towerDmg: 30, towerIvl: 0.7, towerRng: 28,
