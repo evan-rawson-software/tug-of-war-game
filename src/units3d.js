@@ -1091,17 +1091,17 @@ function applyKey(A, I, k, set = true) {
 // the blows, by name; K0 doubles as how the weapon is carried when standing ready
 const STRIKE = {
   // a pike levelled at chest height in both hands, jabbed forward with a lunge
-  pike: { pk: 0.72, walk: { aR: -0.3, zR: 0.1, fR: -0.95, tot: -1.25, aL: -0.25, zL: 0.1, fL: -0.5 }, K0: { aR: -0.55, zR: 0.1, fR: -1.15, tot: -0.06, aL: -0.95, zL: 0.32, fL: -0.75 },
-    K1: { aR: -0.1, zR: 0.12, fR: -1.75, tot: -0.02, aL: -0.7, zL: 0.3, fL: -1.0, lean: -0.12, twist: 0.3, dz: -0.15 },
-    K2: { aR: -1.3, zR: 0.05, fR: -0.25, tot: -0.1, aL: -1.35, zL: 0.38, fL: -0.25, lean: 0.4, twist: -0.25, dz: 0.38, legs: 1 } },
+  pike: { pk: 0.72, walk: { aR: -0.3, zR: 0.1, fR: -0.95, tot: -1.25, aL: -0.25, zL: 0.1, fL: -0.5 }, K0: { aR: -0.55, zR: 0.1, fR: -1.15, tot: -0.12, aL: -0.95, zL: 0.32, fL: -0.75 },
+    K1: { aR: -0.1, zR: 0.12, fR: -1.75, tot: 0.1, aL: -0.7, zL: 0.3, fL: -1.0, lean: -0.12, twist: 0.3, dz: -0.15 },
+    K2: { aR: -1.3, zR: 0.05, fR: -0.25, tot: -0.5, aL: -1.35, zL: 0.38, fL: -0.25, lean: 0.4, twist: -0.25, dz: 0.38, legs: 1 } },
   // a lance couched under the arm; the whole body drives it in
   lance: { pk: 0.7, walk: { aR: -0.1, zR: 0.2, fR: -1.3, tot: -0.4, aL: -0.6, zL: 0.3, fL: -1.1 }, K0: { aR: -0.1, zR: 0.2, fR: -1.3, tot: -0.04, aL: -0.6, zL: 0.3, fL: -1.1 },
-    K1: { aR: 0.12, zR: 0.2, fR: -1.45, tot: 0.02, aL: -0.5, zL: 0.3, fL: -1.2, lean: -0.22, dz: -0.25, dy: 0.04 },
-    K2: { aR: -0.35, zR: 0.15, fR: -1.15, tot: -0.08, aL: -0.75, zL: 0.3, fL: -1.0, lean: 0.48, dz: 0.55, legs: 1.1 } },
+    K1: { aR: 0.12, zR: 0.2, fR: -1.45, tot: 0.2, aL: -0.5, zL: 0.3, fL: -1.2, lean: -0.22, dz: -0.25, dy: 0.04 },
+    K2: { aR: -0.35, zR: 0.15, fR: -1.15, tot: -0.55, aL: -0.75, zL: 0.3, fL: -1.0, lean: 0.48, dz: 0.55, legs: 1.1 } },
   // a hammer swung up over the head in both hands and brought straight down
   slam: { pk: 0.8, walk: { aR: -1.05, zR: 0.15, fR: -1.95, tot: -2.45 }, K0: { aR: -0.75, zR: 0.12, fR: -1.15, wR: 0.25, aL: -0.7, zL: 0.3, fL: -1.0 },
     K1: { aR: -3.0, zR: 0.1, fR: -0.45, wR: -0.25, aL: -2.9, zL: -0.05, fL: -0.45, lean: -0.38, dy: 0.08, head: -0.25 },
-    K2: { aR: -0.4, zR: 0.12, fR: -0.15, wR: 0.55, aL: -0.35, zL: 0.12, fL: -0.15, lean: 0.85, dy: -0.22, head: 0.15, legs: 0.8 } },
+    K2: { aR: -0.6, zR: 0.12, fR: -0.1, wR: 0.45, aL: -0.55, zL: 0.12, fL: -0.1, lean: 0.5, dy: -0.14, head: 0.1, legs: 0.8 } },
   // two daggers: coil, jab with the right, then the left
   stab: { pk: 0.68, walk: { aR: -0.4, zR: 0.12, fR: -0.9, tot: -0.7, aL: -0.45, fL: -0.9 }, K0: { aR: -0.75, zR: 0.15, fR: -1.25, tot: -0.25, aL: -0.85, zL: -0.05, fL: -1.15 },
     K1: { aR: -0.2, zR: 0.2, fR: -1.95, tot: -0.15, aL: -0.55, zL: -0.05, fL: -1.6, lean: 0.12, twist: 0.45, dy: -0.06 },
@@ -1121,13 +1121,13 @@ const STRIKE = {
     K2: { aR: -0.7, zR: -0.4, fR: -0.15, wR: 0.6, aL: -0.7, zL: 0.4, fL: -0.15, lean: 0.55, dz: 0.28, head: 0.15, legs: 1 } },
   // a great blade swung flat, from the right side round to the left
   sweep: { pk: 0.75, hold: 0.3, K0: { aR: -0.35, zR: 0.3, fR: -0.85, wR: 0.5 },
-    K1: { aR: -0.15, yR: 0.45, zR: 1.45, fR: -0.35, wR: 1.35, aL: -0.7, zL: -0.5, twist: 0.6, lean: -0.1 },
-    K2: { aR: -0.1, yR: -1.9, zR: 1.45, fR: -0.2, wR: 1.45, aL: -0.2, zL: -0.8, twist: -0.65, lean: 0.25, dz: 0.15, legs: 0.6 } },
+    K1: { aR: -0.25, yR: 0.45, zR: 1.45, fR: -0.35, wR: 1.35, aL: -0.7, zL: -0.5, twist: 0.6, lean: -0.1 },
+    K2: { aR: -0.6, yR: -1.9, zR: 1.45, fR: -0.2, wR: 1.45, aL: -0.2, zL: -0.8, twist: -0.65, lean: 0.25, dz: 0.15, legs: 0.6 } },
   // casters. Staffs stand on +y, so tot 0 holds the staff upright and about 1.6 points it at the target
   // raise the staff in both hands and slam its foot into the ground
   quake: { pk: 0.8, K0: { aR: -0.3, fR: -0.5, wR: 0.3, aL: 0, zL: -0.15, fL: -0.5, glow: 0.2 },
-    K1: { aR: -2.6, fR: -0.3, tot: 0, aL: -2.5, zL: 0.2, fL: -0.4, lean: -0.25, dy: 0.18, head: -0.3, glow: 1 },
-    K2: { aR: -0.95, fR: -0.3, tot: 0.15, aL: -0.9, zL: 0.2, fL: -0.4, lean: 0.5, dy: -0.25, head: 0.2, glow: 1 } },
+    K1: { aR: -2.6, fR: -0.3, tot: 0.25, aL: -2.5, zL: 0.2, fL: -0.4, lean: -0.25, dy: 0.18, head: -0.3, glow: 1 },
+    K2: { aR: -0.95, fR: -0.3, tot: -0.45, aL: -0.9, zL: 0.2, fL: -0.4, lean: 0.5, dy: -0.25, head: 0.2, glow: 1 } },
   // draw the free hand back to the chest, then push the palm out at the target
   push: { pk: 0.75, K0: { aR: -0.3, fR: -0.5, wR: 0.3, aL: 0, zL: -0.15, fL: -0.5, glow: 0.2 },
     K1: { aR: -0.15, fR: -0.45, tot: -0.25, aL: -0.45, zL: 0.3, fL: -1.95, lean: -0.15, twist: 0.3, glow: 0.8 },
