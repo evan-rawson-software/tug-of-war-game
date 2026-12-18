@@ -1,19 +1,19 @@
 # Critic-agent playtests of the battle demo (2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Nine rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Ten rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all nine times. The fifth to ninth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-9-critic-report.md`.
+The verdict was "Would try a few runs" all ten times. The fifth to tenth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`.
 
 ## Scores (1 to 5)
 
-| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh | Eighth | Ninth |
-|---|---|---|---|---|---|---|---|---|---|
-| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 |
-| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 |
-| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 |
+| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh | Eighth | Ninth | Tenth |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 4 |
+| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 |
+| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 |
+| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -169,4 +169,15 @@ What was done (2026-12-18):
 - Problem 2 (Evan: "Earlier and smaller"): overtime starts at round 8 and adds +10% damage a round for both sides. Runs 51%, boss 73%, 91% of battles reach overtime. Chosen over a catch-up push for the side that is behind.
 - Problem 3: mostly covered by the new 3D models, team colours, painted tower bars and a message when 3D can't start. The live "what is hurting your tower" line was skipped (Evan: "Skip it").
 - The critic's ways to raise each score, one at a time: the free reroll still replaces every card on offer (Evan: "Keep it as is"); the first market's two cheap buildings cost 20 crowns, so a player who lost both first fights can buy one (Evan: "Cheaper first market"); five rule-changing relics, being built (Evan: "Rule-changing relics", "Build all five"). Left out because they clash with his decisions: more map roads, and a second-carry reward close to the build-variety ideas he said "not yet" to.
+
+## Tenth playtest (2026-12-18): 1 live run to floor 2 at phone size, 2 headless runs, sims of 300 runs
+
+Played builds 1d7eb22 (would not start) and 5f3292d. Verdict "Would try a few runs" again. Readability went up (3 to 4), run shape and pacing went down (3 to 2). Report: `docs/playtest-10-critic-report.md`.
+
+Problems:
+1. The early Echo battles have no fight: the floor-1 Echo never reached the critic's tower in 17 rounds. The sims never meet Echoes, because only run-ui.js puts them on the map.
+2. The 7x7 board adds space nobody needs: run wins are 46% on both 7x7 and 5x5, and 34 of 49 tiles were empty at the end of the live battle.
+3. The rule relics don't change runs: 42% to 49% run wins against a 45% baseline in the sims.
+
+Bugs found: a stray brace in ui.js after the bigger-bases merge left New run, Co-op and Single battle dead (fixed in 5f3292d, and `tests/syntax.js` now catches this). Possibly by design: the boss scout's "strongest spawner" can name a building the enemy barely upgrades.
 
