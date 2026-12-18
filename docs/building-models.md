@@ -1,0 +1,114 @@
+# Building models
+
+The 3D models of the 36 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
+and the battle report. The browser demo builds them in `src/buildings3d.js`; `src/screens3d.js` asks it for a model with
+`buildingModel(def, { team, lv, w, h, f, e })`.
+
+## What each model shows
+
+- **Which building:** every building has its own shape, so it can be told apart by its outline alone (table below).
+- **Faction:** the walls, roof and trim colours and materials (table below). An event that changes a building's faction
+  repaints it in the new faction's colours but keeps its shape.
+- **Element:** one small effect beside the building and a glowing gem on it (list below).
+- **Level:** gold studs on the front edge of the plinth (one per level, up to six) plus pieces on the model (list below).
+- **Team:** the plinth's edge and the pennants are in the team colour from Settings > Accessibility, so the
+  colourblind-safe colours (blue against orange) apply here too.
+- **Calm effects** (Settings) stills the moving parts (flames, pulsing glows, floating orbs), the same as the system's
+  reduced-motion setting.
+
+## The buildings
+
+Sizes are in board tiles (across × deep). The front of every model faces the camera (+z). A building placed turned is
+the same model turned a quarter.
+
+| Building | Faction, element | Kind | Size | Shape |
+|---|---|---|---|---|
+| Ember Range | Humans Fire | spawner | 1×2 | an archery range, an open shed at the back and two round targets in front |
+| Winterguard Keep | Humans Frost | spawner | 2×2 | a stone keep with four round corner towers and a tall donjon |
+| Crossroads Market | Humans Storm | economy | 1×1 | a striped stall under a tall signpost with three arms |
+| Pikeyard | Humans Earth | spawner | 1×2 | a palisade yard with a barracks and racks of tall crossed pikes |
+| Spymaster's Lodge | Humans Shadow | aura | 1×1 | a tall, narrow house with a jutting upper floor and a raven on the ridge |
+| Tithe Chapel | Humans Light | economy | 1×2 | a long nave and a tall bell tower with a spire |
+| Rune Forge | Dwarves Fire | economy | 2×1 | a long forge with two great chimneys, a glowing mouth and an anvil out front |
+| Frostbreaker Hall | Dwarves Frost | spawner | 2×1 | a squat hall dug into a rock, with a giant warhammer standing on its roof |
+| Lightning Rod | Dwarves Storm | aura | 1×1 | an iron mast with copper coils on an eight-sided stone base |
+| Motherlode | Dwarves Earth | economy | 2×2 | a mine dug into a rocky hill, a winding tower with a big wheel, and a cart of gold on rails |
+| Runecaster's Vault | Dwarves Shadow | spawner | 1×2 | a heavy vault with a round door, behind a row of glowing runestones |
+| Dawn Cannon | Dwarves Light | spawner | 2×2 | a round stone bastion with a great bronze cannon on a carriage |
+| Sunfire Circle | Elves Fire | spawner | 1×2 | a ring of slender leaf-tipped pillars round a fire bowl, a small pavilion behind |
+| Frostwing Aerie | Elves Frost | spawner | 2×1 | a tall tree with a nest high up and a white bird on it, a lodge at its foot |
+| Stormbow Lodge | Elves Storm | spawner | 1×2 | a long lodge with a giant bow standing over its door and a target |
+| Heartwood Grove | Elves Earth | aura | 2×1 | one huge old tree with wide roots and a broad canopy, ringed by mossy stones |
+| Nightblade Den | Elves Shadow | spawner | 1×1 | a low hollow log under a leafy bush, crossed blades and a crescent moon |
+| Moonwell | Elves Light | aura | 2×2 | a round glowing pool under four slender arches and a floating crescent moon |
+| Doomflinger Pit | Orcs Fire | spawner | 2×2 | a war catapult in a spiked pit, with a goblin in its sling |
+| Frostfang Bazaar | Orcs Frost | economy | 1×1 | a hide tent behind two huge curved tusks, with furs hung to dry |
+| Wyvern Roost | Orcs Storm | spawner | 2×1 | a tall crag of stacked rock with a perch beam, a nest and a wyvern skull |
+| Grunt Warrens | Orcs Earth | spawner | 1×2 | earthen mounds with a tusk-framed tunnel, a war drum and stakes |
+| Headhunter Camp | Orcs Shadow | spawner | 1×2 | a lookout hut on four tall stilts, skull poles and a small tent |
+| Ironhide Stockade | Orcs Light | spawner | 2×1 | a square fort of iron-plated walls with spikes all along the top |
+| Cinder Crypt | Undead Fire | spawner | 1×2 | a columned mausoleum with burning urns on pillars either side |
+| Bone Chill Obelisk | Undead Frost | aura | 1×1 | a tall obelisk on stepped stone, ringed with bones and frost |
+| Barrow of Wights | Undead Storm | spawner | 2×1 | a long grassy burial mound with a stone doorway and standing stones on top |
+| Bonehurler | Undead Earth | spawner | 2×2 | a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls |
+| Wraithspire | Undead Shadow | spawner | 2×2 | the tallest building, a twisted spire of dark stone with floating rings |
+| Pale Sanctum | Undead Light | spawner | 1×2 | a ruined chapel of broken pointed arches round a glowing altar |
+| Brimstone Altar | Demons Fire | aura | 1×1 | a stepped altar with two great horns and a basin of lava |
+| Rimefiend Gallery | Demons Frost | spawner | 1×2 | a colonnade of jagged black-ice pillars with lintel slabs |
+| Tempest Throne | Demons Storm | spawner | 2×2 | a great horned throne on a three-step dais under a storm orb |
+| Gargoyle Perch | Demons Earth | spawner | 1×1 | a tall square pillar with a winged gargoyle crouched on top |
+| Soul Market | Demons Shadow | economy | 1×1 | a dark stall with horned awning, shelves of soul jars and a hanging soul cage |
+| Fallen Bastion | Demons Light | spawner | 2×1 | a black wall with gold trim and a gate, two great stone wings and a broken halo behind |
+## Faction colours
+
+| Faction | Walls | Trim | Roof | Base stone | Accent | Window light |
+|---|---|---|---|---|---|---|
+| Humans | `#ece0c4` whitewash | `#6a4428` timber | `#3F6FB5` blue | `#bdb09a` | `#e3b24f` gold | `#ffd27a` |
+| Dwarves | `#a79c8c` stone | `#7d7264` stone | `#A8742A` bronze | `#8f8372` | `#e3b24f` gold | `#ff9a3a` forge |
+| Elves | `#d6c497` pale wood | `#8a6a3a` wood | `#2E8B57` leaf green | `#c9c0a8` | `#e8dca0` | `#e9ffd8` |
+| Orcs | `#9a6b45` rough timber | `#5a3a22` wood | `#8A4B2A` hide | `#8f7a62` | `#e6dcc4` bone | `#ffb347` |
+| Undead | `#77727e` dark stone | `#55505c` stone | `#6B5B95` purple | `#6e6874` | `#e6dcc4` bone | `#b9f0c8` |
+| Demons | `#4a2a30` obsidian | `#2e161b` stone | `#A12F3B` blood red | `#3a2a2e` | `#e3b24f` gold | `#ff6a2a` lava |
+
+Every model stands on the same plinth: stone `#8f8372` with paving `#b3a48c` on top, 0.165 high, 0.9 × the footprint.
+
+## Element effects
+
+The glow colours: Fire `#ffa040`, Frost `#bdf0ff`, Storm `#e4d6ff`, Earth `#c8f07a`, Shadow `#c79cff`, Light `#fff3b0`.
+
+- **Fire:** an iron brazier with a flickering flame at a front corner.
+- **Frost:** icicles along the front eave, ice shards and a pale crystal at a front corner.
+- **Storm:** a lightning rod with copper rings and a pulsing spark on top.
+- **Earth:** a mossy boulder with a green crystal and sprouts.
+- **Shadow:** a dark orb with a violet ring, floating at a front corner.
+- **Light:** a pulsing halo over the building.
+
+## Level-ups
+
+- **Level 2:** a pennant in the team colour at the back left corner.
+- **Level 3** (the first milestone): gold trim round the plinth and a gold finial on the top.
+- **Level 4:** a second pennant at the back right.
+- **Level 6:** the finial becomes a gold crown with the element's gem.
+- **Level 9 and up:** a pulsing ring of the element's light round the plinth.
+
+## Drawing cost
+
+Every painted part of every building shares one painted texture (a 2048 × 2048 atlas of 128-pixel cells, each painted
+once by the game's own painter) and one material, so a building costs about five draw calls: its painted parts, its
+glowing parts, its pennants, its shadow and one or two moving parts. A full 5 × 5 board of 12 buildings measured 60 draw
+calls with these models and 144 with the old ones; it has about 20,000 triangles (12,000 before).
+
+## In the Godot 4.7 port
+
+Open `tools/export-buildings.html` over http (for example `python3 -m http.server` in the repository, then
+`http://localhost:8000/tools/export-buildings.html`). It writes:
+
+- `buildings.glb`: one node per building, named by its id (`h_fire` and so on), at level 1 with no team colour.
+  Painted parts carry the atlas texture; glowing parts are unlit with their colour as a vertex colour; moving parts are
+  their own child nodes named after how they move (`flame`: flicker in height, `pulse`: grow and shrink, `bob`: float
+  up and down and turn, `spin`: turn, `spinBob`: both). Import with vertex colours on for the glowing parts.
+- a `.glb` per building, if you'd rather import them one at a time.
+- `building-atlas.png`: the painted texture on its own.
+
+The port adds the team edge, the pennants, the gold trim, finial, crown and level ring itself from the lists above,
+since those change during a battle. Turn off the moving parts' animation when Calm effects is on.
