@@ -181,3 +181,8 @@ Problems:
 
 Bugs found: a stray brace in ui.js after the bigger-bases merge left New run, Co-op and Single battle dead (fixed in 5f3292d, and `tests/syntax.js` now catches this). Possibly by design: the boss scout's "strongest spawner" can name a building the enemy barely upgrades.
 
+
+What was done (2026-12-18):
+- Bugs: the dead title screen was fixed and is live; no new bugs in live play.
+- Problem 1 (Evan: "AI first floor"): floor 1 is always the enemy AI, and Echo battles have their own teal ring icon on the map, so taking one is the player's choice.
+- Problem 2 (Evan: "Smaller start"): a battle opens only the centre 3×3, then 3 tiles a round (placeholders). Smart bot over 300 runs: run wins 49% (was 46%); 3×3 Gold buildings placed in 41% of the battles that bring one (was 73%). Chosen over battlefield modifiers.
