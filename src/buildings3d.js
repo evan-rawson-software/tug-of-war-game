@@ -595,12 +595,15 @@ const cache = new Map();
 export function buildingModel(def, o = {}) {
   const id = def.base || def.id, f = o.f || def.faction, e = o.e || def.element, lv = Math.max(0, Math.min(o.lv || 0, 12));
   const dw = def.w || 1, dh = def.h || 1, fw = o.w || dw, fh = o.h || dh, turned = fw !== dw && fw === dh && fw !== fh;
-  const colors = teamColors(), key = [id, f, e, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, colors[0].main, colors[1].main].join('|');
+  const colors = teamColors(), key = [id, f, e, dw, dh, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, colors[0].main, colors[1].main].join('|');
   let src = cache.get(key);
   if (!src) { src = make(def, id, f, e, dw, dh, turned, o.team, lv); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
   const g = src.clone(); g.userData.id = def.id; return g;
 }
-function make(def, id, F, e, dw, dh, turned, team, lv) {
+function make(def, id, F, e, dw0, dh0, turned, team, lv) {
+  // a square building bigger than 2x2 (the Gold buildings since bases grew, 2026-12-18) is its 2x2 model scaled up whole,
+  // so towers, doors and roofs keep their proportions instead of a wide flat plinth with a small building on it
+  const S = dw0 === dh0 && dw0 > 2 ? dw0 / 2 : 1, dw = dw0 / S, dh = dh0 / S;
   const W = dw * .9, D = dh * .9, root = grp(), g = grp(); root.add(g);
   const f = FPAL[F] || FPAL.Humans, y0 = .165, big = dw * dh >= 4, r = seeded(hashStr(id));
   // plinth: bevelled stone with paving on top, edged in the team colour
@@ -612,8 +615,9 @@ function make(def, id, F, e, dw, dh, turned, team, lv) {
   levels(g, W, D, lv, team, e, s);
   bake(g);
   if (turned) g.rotation.y = Math.PI / 2;
-  const sh = blob(turned ? D : W, turned ? W : D); if (sh) root.add(sh);
-  root.name = id; root.userData.top = s.top; return root;
+  if (S !== 1) g.scale.setScalar(S);
+  const sh = blob((turned ? D : W) * S, (turned ? W : D) * S); if (sh) root.add(sh);
+  root.name = id; root.userData.top = s.top * S; return root;
 }
 // all the model ids that have a shape of their own
 export const MODEL_IDS = Object.keys(B);
