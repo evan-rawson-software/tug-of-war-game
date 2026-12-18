@@ -139,12 +139,13 @@ html.booting,html.booting body{overflow:hidden}
 
   // ---------- phases ----------
   const SPLASH_MS = calm ? 900 : 1400;
-  let last = 0;
+  let last = 0, splashT = 0; // the splash runs from its first drawn frame, not from when this script ran
   function frame() {
     if (!el || phase === 'gone') return;
     const now = performance.now(), dt = last ? Math.min(250, now - last) : 16; last = now;
     if (!el.classList.contains('f') && (done.has('fonts') || now - T0 > 1500)) el.classList.add('f');
-    if (phase === 'splash' && now - T0 >= SPLASH_MS) setPhase(finished ? 'ready' : 'loading');
+    if (!splashT) splashT = now;
+    if (phase === 'splash' && now - splashT >= SPLASH_MS) setPhase(finished ? 'ready' : 'loading');
     if (phase === 'loading' && finished && shown >= .999) setPhase('ready');
     // the bar eases toward what has really finished (by time, so a slow frame rate can't hold it back); it never runs ahead
     shown = calm ? target : shown + (target - shown) * (1 - Math.exp(-dt / (finished ? 70 : 160)));
@@ -156,7 +157,7 @@ html.booting,html.booting body{overflow:hidden}
     const sn = el.querySelector('.sname'), name = finished ? 'Ready' : stepName() + '\u2026'; if (sn.textContent !== name) sn.textContent = name;
     if (phase === 'loading' && now - tipAt > 6000) showTip();
     const tm = el.querySelector('.times'); if (tm) tm.textContent = Object.entries(Boot.timings).map(([k, v]) => typeof v === 'number' ? (v / 1000).toFixed(2) + 's ' + k : k + ': ' + v).join('\n');
-    if (phase === 'ready' || phase === 'splash') pollPad();
+    pollPad(); // every phase, so a press held from loading doesn't count as a new one
     requestAnimationFrame(frame);
   }
   function setPhase(p) {
@@ -192,7 +193,7 @@ html.booting,html.booting body{overflow:hidden}
   function pollPad() {
     let pads = []; try { pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; } catch (e) { /* not allowed here */ }
     const down = pads.some(p => p.buttons.slice(0, 10).some(b => b && b.pressed));
-    if (down && !padHeld) onTap(null);
+    if (down && !padHeld && phase !== 'loading') onTap(null);
     padHeld = down;
   }
 
