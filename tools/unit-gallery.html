@@ -15,12 +15,13 @@
 <header><b>Unit gallery</b> every unit's model, drawn without the game's renderer (flat shading, so it works anywhere)
   <label>Team <select id="team"><option value="0">Blue</option><option value="1">Red</option></select></label>
   <label>Turn <input id="yaw" type="range" min="-180" max="180" value="35"></label>
+  <label>Show <select id="mode"><option value="still">Still</option><option value="loop">Walk, fight, die</option><option value="walk">Walk</option><option value="fight">Fight</option><option value="hit">Get hit</option><option value="die">Die</option></select></label>
 </header>
 <div id="grid"></div>
 <script type="module">
 import * as THREE from 'three';
 // ?v=… loads that version of the models, past the browser's cache
-const { _internal: U, TEAMS, ECOL, FCOL, createUnits, newState, step, bodyFor, lookFor } = await import('../src/units3d.js' + (new URLSearchParams(location.search).get('v') ? '?v=' + new URLSearchParams(location.search).get('v') : ''));
+const { _internal: U, TEAMS, ECOL, FCOL, DEATH, createUnits, newState, step, bodyFor, lookFor } = await import('../src/units3d.js' + (new URLSearchParams(location.search).get('v') ? '?v=' + new URLSearchParams(location.search).get('v') : ''));
 const ELEM = { 'Ember Archer': 'Fire', 'Winterguard Knight': 'Frost', 'Pikeman': 'Earth', 'Frostbreaker': 'Frost', 'Runecaster': 'Shadow', 'Dawn Cannon': 'Light', 'Flame Adept': 'Fire', 'Frostwing': 'Frost',
   'Stormbow': 'Storm', 'Nightblade': 'Shadow', 'Doomflinger': 'Fire', 'Wyvern Rider': 'Storm', 'Grunt': 'Earth', 'Headhunter': 'Shadow', 'Ironhide': 'Light', 'Cinder Ghoul': 'Fire', 'Wight': 'Storm',
   'Bonehurler': 'Earth', 'Wraith': 'Shadow', 'Pale Priest': 'Light', 'Rimefiend': 'Frost', 'Storm Tyrant': 'Storm', 'Gargoyle': 'Earth', 'Fallen Lancer': 'Light', 'Skeleton': 'Shadow', 'Flung Goblin': 'Fire',
@@ -30,41 +31,134 @@ const baked = {};
 for (const k of looks) { const lk = U.LOOKS[k]; baked[k] = U.bakeBody(() => U.MAKE[lk.arch](lk.L || {}), 1); }
 const byIndex = []; for (const c of U.cells.values()) byIndex[c.i] = c;
 const col = h => new THREE.Color(h);
-function draw(cv, k, team, yawDeg) {
-  const B = baked[k], x = cv.getContext('2d'), W = cv.width, H = cv.height;
-  x.clearRect(0, 0, W, H);
-  const M = []; for (let i = 0; i < B.names.length; i++) { const m = new THREE.Matrix4(); m.multiplyMatrices(B.parent[i] < 0 ? new THREE.Matrix4() : M[B.parent[i]], B.rest[i]); M.push(m); }
-  const view = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, THREE.MathUtils.degToRad(yawDeg), 0, 'XYZ'));
-  const nm = new THREE.Matrix3(), L = new THREE.Vector3(0.4, 0.8, 0.6).normalize();
-  const tris = []; let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
-  const tc = col(TEAMS[team].main), ec = col(ECOL[ELEM[k]] || '#cccccc');
-  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3();
-  B.geos.forEach((g, pi) => {
-    const pos = g.attributes.position, uv = g.attributes.uv, mk = g.attributes.aMask, sh = g.attributes.aShade;
-    const mw = new THREE.Matrix4().multiplyMatrices(view, M[pi]);
-    for (let t = 0; t < pos.count; t += 3) {
-      const mask = mk.getX(t); if (mask > 2.5 && mask < 3.5) continue;
-      for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(pos, t + j).applyMatrix4(mw);
-      n.subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[2], v[0]));
-      if (n.z <= 0) continue; n.normalize();
-      const ci = Math.floor(uv.getX(t) * U.AT / U.CELL) + U.AT_COLS * Math.floor((1 - uv.getY(t)) * U.AT / U.CELL);
-      const cell = byIndex[ci]; let c = cell ? col(cell.hex) : col('#ff00ff');
-      if (mask > 0.5 && mask < 1.5) c = c.multiply(tc); else if (mask > 1.5 && mask < 2.5) c = c.multiply(ec);
-      if (mask > 3.5) c = ec.clone().multiplyScalar(1.25);
-      else c.multiplyScalar((0.5 + 0.55 * Math.max(0, n.dot(L))) * (sh.getX(t) + sh.getX(t + 1) + sh.getX(t + 2)) / 3);
-      tris.push({ p: v.map(a => [a.x, -a.y]), z: (v[0].z + v[1].z + v[2].z) / 3, c: '#' + c.getHexString() });
-      for (const a of v) { minX = Math.min(minX, a.x); maxX = Math.max(maxX, a.x); minY = Math.min(minY, -a.y); maxY = Math.max(maxY, -a.y); }
+const Q = new URLSearchParams(location.search);
+// each part's triangles, once: corners in the part's own space, base colour and paint mask
+const prep = {};
+for (const k of looks) prep[k] = baked[k].geos.map((g, pi) => {
+  const pos = g.attributes.position, uv = g.attributes.uv, mk = g.attributes.aMask, sh = g.attributes.aShade, tris = [];
+  for (let t = 0; t < pos.count; t += 3) {
+    const mask = mk.getX(t); if (mask > 2.5 && mask < 3.5) continue;
+    const ci = Math.floor(uv.getX(t) * U.AT / U.CELL) + U.AT_COLS * Math.floor((1 - uv.getY(t)) * U.AT / U.CELL);
+    const cell = byIndex[ci];
+    tris.push({ v: [0, 1, 2].map(j => new THREE.Vector3().fromBufferAttribute(pos, t + j)), hex: cell ? cell.hex : '#ff00ff', mask, shade: (sh.getX(t) + sh.getX(t + 1) + sh.getX(t + 2)) / 3 });
+  }
+  return tris;
+});
+const HIDDEN = ['strU', 'strD', 'arrow'];
+function restMatrices(k) { const B = baked[k], M = []; for (let i = 0; i < B.names.length; i++) M.push(new THREE.Matrix4().multiplyMatrices(B.parent[i] < 0 ? new THREE.Matrix4() : M[B.parent[i]], B.rest[i])); return M; }
+// a unit's posed parts, the way the game places them (units3d's add), without the game's renderer
+const _e = new THREE.Euler(), _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _a = new THREE.Vector3();
+function posedMatrices(k, st) {
+  const B = baked[k], A = B.names.map(() => [0, 0, 0, 0, 0, 0, 1, 1, 1]), I = B.idx, r = st.r, u = st.u, lk = U.LOOKS[k];
+  let dO = null;
+  if (r.dying < 0) U.POSE[lk.arch](A, I, r, u, r.t);
+  else { dO = { tip: 0, roll: 0, spin: 0, back: 0, drop: 0, slam: false }; (U.DIE[lk.die] || U.DIE[lk.arch])(A, I, r.dying, dO); }
+  _e.set(dO ? -dO.tip : 0, dO ? dO.spin : 0, dO ? dO.roll : 0, 'YXZ'); _q.setFromEuler(_e);
+  const root = new THREE.Matrix4().compose(new THREE.Vector3(0, 0, dO ? -dO.back : 0), _q, new THREE.Vector3(1, 1, 1));
+  const W = [], hide = new Set(HIDDEN);
+  for (let pi = 0; pi < B.names.length; pi++) {
+    const a = A[pi]; _e.set(a[0], a[1], a[2], 'XYZ'); _q.setFromEuler(_e); _p.set(a[3], a[4], a[5]); _s.set(a[6], a[7], a[8]);
+    W.push(new THREE.Matrix4().multiplyMatrices(B.parent[pi] < 0 ? root : W[B.parent[pi]], B.rest[pi]).multiply(new THREE.Matrix4().compose(_p, _q, _s)));
+  }
+  if (dO) {
+    // the parts that fly loose are gone; the rest is set down on the ground as it falls
+    const lz = U.looseFor(r); for (const nm in lz) hide.add(nm);
+    let minY = 1e9; for (let pi = 0; pi < B.names.length; pi++) { if (hide.has(B.names[pi])) continue; for (const pt of B.pts[pi]) { _a.copy(pt).applyMatrix4(W[pi]); minY = Math.min(minY, _a.y); } }
+    let dy = -minY; if (lk.arch === 'flyer') dy = Math.max(-dO.drop, -minY);
+    const D = DEATH[lk.arch], sink = Math.min(1, Math.max(0, (r.dying - (D - 0.7)) / 0.7)) ** 2 * 1.4;
+    const t = new THREE.Matrix4().makeTranslation(0, dy - sink, 0); W.forEach(m => m.premultiply(t));
+  }
+  return { W, hide };
+}
+// runs a unit's animation clock: walk (moving), fight (in range, striking every 1.2 s), hit (fight, struck each second), die
+const KIND = { soldier: 'melee', brute: 'melee', archer: 'ranged', caster: 'caster', flyer: 'flying', siege: 'siege' };
+function newSim(k, i) {
+  const u = { id: i + 1, name: k, kind: KIND[U.LOOKS[k].arch], cd: 1.2, ivl: 1.2, hit: 0, frozenT: 0, stunT: 0 };
+  const r = { id: u.id, type: U.LOOKS[k].arch, look: k, yaw: 0, dying: -1, tgPos: new THREE.Vector3(0, 1, 4) }; newState(r, u);
+  return { r, u, T: 0 };
+}
+const SPEED = 1.6;
+function advance(st, mode, dt) {
+  const { r, u } = st; st.T += dt;
+  let m = mode, lt = st.T;
+  if (mode === 'loop') { const c = st.T % 8.4; m = c < 2.4 ? 'walk' : c < 6 ? 'fight' : 'die'; lt = c < 2.4 ? c : c < 6 ? c - 2.4 : c - 6; if (m !== st.last) { if (m === 'walk') { r.dying = -1; r.dead0 = null; r.loose = null; } if (m === 'fight') u.cd = 1.2; } st.last = m; }
+  if (m === 'die') { if (r.dying < 0 && lt > 0.3) r.dying = 0; }
+  if (r.dying >= 0) { r.dying += dt; if (mode === 'die' && r.dying > 2.6) { r.dying = -1; r.dead0 = null; st.T = 0; u.cd = 1.2; } return; }
+  const fighting = m !== 'walk';
+  if (fighting) { u.cd -= dt; if (u.cd <= 0) u.cd += u.ivl; }
+  u.hit = m === 'hit' && (lt % 1) < 0.05 ? 0.2 : 0;
+  step(r, u, dt, m === 'walk' ? SPEED * dt : 0, 1, fighting);
+}
+function simTo(k, i, mode, T) { const st = newSim(k, i); for (let t = 0; t < T - 1e-6; t += 1 / 30) advance(st, mode, 1 / 30); return st; }
+// draws one or more poses of a unit side by side; each slot is sized from the standing model, so poses keep one scale
+const view = yawDeg => new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, THREE.MathUtils.degToRad(yawDeg), 0, 'XYZ'));
+const fitCache = {};
+function fitFor(k, yawDeg, w, h, still) {
+  const key = k + yawDeg + w + h + still; if (fitCache[key]) return fitCache[key];
+  const M = restMatrices(k), V = view(yawDeg); let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const pts = [new THREE.Vector3()]; baked[k].pts.forEach((ps, pi) => { if (!HIDDEN.includes(baked[k].names[pi])) ps.forEach(p => pts.push(p.clone().applyMatrix4(M[pi]))); });
+  for (const p of pts) { p.applyMatrix4(V); minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, -p.y); maxY = Math.max(maxY, -p.y); }
+  const gx = still ? 1 : 1.75, gy = still ? 1 : 1.35;
+  const s = Math.min((w - 16) / ((maxX - minX) * gx), (h - 16) / ((maxY - minY) * gy));
+  return (fitCache[key] = { s, ox: w / 2 - s * (minX + maxX) / 2, oy: still ? h / 2 - s * (minY + maxY) / 2 : h - 10 - s * maxY });
+}
+function drawPose(x, k, team, yawDeg, W, hide, fit, offX) {
+  const V = view(yawDeg), L = new THREE.Vector3(0.4, 0.8, 0.6).normalize(), tc = col(TEAMS[team].main), ec = col(ECOL[ELEM[k]] || '#cccccc');
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), e2 = new THREE.Vector3(), out = [];
+  prep[k].forEach((tris, pi) => {
+    if (hide.has(baked[k].names[pi])) return;
+    const mw = new THREE.Matrix4().multiplyMatrices(V, W[pi]);
+    for (const tr of tris) {
+      for (let j = 0; j < 3; j++) v[j].copy(tr.v[j]).applyMatrix4(mw);
+      n.subVectors(v[1], v[0]).cross(e2.subVectors(v[2], v[0])); if (n.z <= 0) continue; n.normalize();
+      let c = col(tr.hex);
+      if (tr.mask > 0.5 && tr.mask < 1.5) c.multiply(tc); else if (tr.mask > 1.5 && tr.mask < 2.5) c.multiply(ec);
+      if (tr.mask > 3.5) c = ec.clone().multiplyScalar(1.25); else c.multiplyScalar((0.5 + 0.55 * Math.max(0, n.dot(L))) * tr.shade);
+      out.push({ p: v.map(a => [a.x, -a.y]), z: (v[0].z + v[1].z + v[2].z) / 3, c: '#' + c.getHexString() });
     }
   });
-  tris.sort((a, b) => a.z - b.z);
-  const s = Math.min((W - 16) / (maxX - minX), (H - 16) / (maxY - minY)), ox = W / 2 - s * (minX + maxX) / 2, oy = H / 2 - s * (minY + maxY) / 2;
-  for (const t of tris) { x.beginPath(); x.moveTo(ox + s * t.p[0][0], oy + s * t.p[0][1]); x.lineTo(ox + s * t.p[1][0], oy + s * t.p[1][1]); x.lineTo(ox + s * t.p[2][0], oy + s * t.p[2][1]); x.closePath(); x.fillStyle = t.c; x.strokeStyle = t.c; x.lineWidth = 0.6; x.fill(); x.stroke(); }
+  out.sort((a, b) => a.z - b.z);
+  const { s, ox, oy } = fit;
+  for (const t of out) { x.beginPath(); x.moveTo(offX + ox + s * t.p[0][0], oy + s * t.p[0][1]); x.lineTo(offX + ox + s * t.p[1][0], oy + s * t.p[1][1]); x.lineTo(offX + ox + s * t.p[2][0], oy + s * t.p[2][1]); x.closePath(); x.fillStyle = t.c; x.strokeStyle = t.c; x.lineWidth = 0.6; x.fill(); x.stroke(); }
+}
+function draw(cv, k, team, yawDeg) {
+  const x = cv.getContext('2d'); x.clearRect(0, 0, cv.width, cv.height);
+  drawPose(x, k, team, yawDeg, restMatrices(k), new Set(), fitFor(k, yawDeg, cv.width, cv.height, true), 0);
+}
+// ?strip=walk|fight|die shows six moments of that move side by side (for checking poses in a screenshot)
+const STRIP = Q.get('strip');
+function stripTimes(k) {
+  const lk = U.LOOKS[k];
+  if (STRIP === 'walk') { const per = U.STRIDE[lk.arch] * U.strideOf({ look: k }) / SPEED; return [0, 1, 2, 3, 4, 5].map(i => 1.5 + per * i / 6); }
+  if (STRIP === 'die') return [0.4, 0.6, 0.9, 1.2, 1.6, 2.2];
+  return [-0.8, -0.3, -0.1, 0.04, 0.15, 0.4].map(d => 1.2 + 1e-3 + d);
 }
 const grid = document.getElementById('grid'), cvs = {};
-for (const k of looks) { const f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = 220; cv.height = 240; f.append(cv); const cap = document.createElement('figcaption'); cap.textContent = k; f.append(cap); grid.append(f); cvs[k] = cv; }
-const redraw = () => { const t = +document.getElementById('team').value, y = +document.getElementById('yaw').value; for (const k of looks) draw(cvs[k], k, t, y); };
-document.getElementById('team').onchange = redraw; document.getElementById('yaw').oninput = redraw;
+const SW = STRIP ? 130 : 220, SH = STRIP ? 170 : 240;
+for (const k of looks) { const f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = STRIP ? SW * 6 : SW; cv.height = SH; f.append(cv); const cap = document.createElement('figcaption'); cap.textContent = k; f.append(cap); grid.append(f); cvs[k] = cv; }
+const modeSel = document.getElementById('mode'); if (Q.get('mode')) modeSel.value = Q.get('mode');
+const sims = {};
+const redraw = () => {
+  const t = +document.getElementById('team').value, y = +document.getElementById('yaw').value, mode = modeSel.value;
+  looks.forEach((k, i) => {
+    const cv = cvs[k], x = cv.getContext('2d');
+    if (STRIP) { x.clearRect(0, 0, cv.width, cv.height); stripTimes(k).forEach((T, j) => { const st = simTo(k, i, STRIP, T); const { W, hide } = posedMatrices(k, st); drawPose(x, k, t, y, W, hide, fitFor(k, y, SW, SH, false), j * SW); }); return; }
+    if (mode === 'still') return draw(cv, k, t, y);
+    if (!sims[k] || sims[k].mode !== mode) { sims[k] = Q.get('at') ? simTo(k, i, mode, +Q.get('at')) : newSim(k, i); sims[k].mode = mode; }
+    x.clearRect(0, 0, cv.width, cv.height);
+    const { W, hide } = posedMatrices(k, sims[k]); drawPose(x, k, t, y, W, hide, fitFor(k, y, SW, SH, false), 0);
+  });
+};
+document.getElementById('team').onchange = redraw; document.getElementById('yaw').oninput = redraw; modeSel.onchange = redraw;
 redraw();
+// moving: about 12 frames a second (the drawing is done in software)
+let lastT = performance.now();
+setInterval(() => {
+  const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+  if (STRIP || modeSel.value === 'still' || Q.get('at')) return;
+  for (const k of looks) if (sims[k]) for (let left = dt; left > 1e-4; left -= 1 / 30) advance(sims[k], modeSel.value, Math.min(1 / 30, left));
+  redraw();
+}, 80);
 window.galleryReady = true;
 // a quick check of the game's drawing path for every unit: walk, attack, take hits and die, without a screen
 if (location.search.includes('selftest')) {

@@ -414,7 +414,7 @@ function offhand(fore, kind) {
     const pt = K.cone(0.39, 0.6, 'T', 'wood', 0, -0.74, 0, 4); pt.rotation.set(Math.PI, Math.PI / 4, 0); pt.scale.set(0.2, 1, 1);
     sh.add(K.rbox(0.1, 1.0, 0.78, 'T', 'wood', 0, 0.06, 0, 0.06), pt, K.rbox(0.05, 1.3, 0.14, 'E', 'cloth', -0.05, -0.1, 0, 0.02), K.rbox(0.05, 0.14, 0.7, 'E', 'cloth', -0.05, 0.25, 0, 0.02),
       K.rbox(0.12, 0.08, 0.8, P.gold, 'metal', 0, 0.56, 0, 0.03));
-  } else { const w = piv(0.27, -0.08, -0.05); sh.add(w); weapon(w, kind); }
+  } else { const w = piv(0.27, -0.08, -0.05); if (kind === 'dagger') w.rotation.x = 1.0; sh.add(w); weapon(w, kind); } // a dagger angled down, to jab with
 }
 // what hangs from the back pivot (it sways)
 function back(b, kind) {
@@ -825,18 +825,18 @@ const MAKE = { soldier, brute, archer, caster, flyer, siege };
 export const LOOKS = {
   soldier: { arch: 'soldier' }, brute: { arch: 'brute' }, archer: { arch: 'archer' }, caster: { arch: 'caster' }, flyer: { arch: 'flyer' }, siege: { arch: 'siege' },
   // melee
-  'Winterguard Knight': { arch: 'soldier', L: { helm: 'greathelm', weapon: 'longsword', off: 'kite', back: 'fur' } },
-  'Pikeman': { arch: 'soldier', L: { helm: 'kettle', armor: 'leather', weapon: 'pike', off: 'buckler', back: 'banner', beard: true, hair: P.hair } },
-  'Frostbreaker': { arch: 'soldier', size: 0.95, L: { face: 'dwarf', skin: C.dwarf, hair: C.hairW, helm: 'horned', weapon: 'hammer', off: 'none', back: 'fur', lg: 0.72 } },
-  'Nightblade': { arch: 'soldier', L: { face: 'elf', skin: C.elf, helm: 'cowl', armor: 'leather', weapon: 'dagger', off: 'dagger', back: 'cape' } },
-  'Grunt': { arch: 'soldier', L: { face: 'orc', skin: C.orc, skinK: 'ogre', skinD: C.orcD, helm: 'mohawk', armor: 'bare', weapon: 'cleaver', off: 'none', back: 'none' } },
-  'Cinder Ghoul': { arch: 'soldier', L: { face: 'ghoul', skin: C.ghoul, skinK: 'skin', helm: 'none', armor: 'rags', weapon: 'claws', off: 'claws', back: 'none' } },
+  'Winterguard Knight': { arch: 'soldier', gait: 'march', L: { helm: 'greathelm', weapon: 'longsword', off: 'kite', back: 'fur' } },
+  'Pikeman': { arch: 'soldier', atk: 'pike', L: { helm: 'kettle', armor: 'leather', weapon: 'pike', off: 'buckler', back: 'banner', beard: true, hair: P.hair } },
+  'Frostbreaker': { arch: 'soldier', size: 0.95, atk: 'slam', gait: 'stomp', L: { face: 'dwarf', skin: C.dwarf, hair: C.hairW, helm: 'horned', weapon: 'hammer', off: 'none', back: 'fur', lg: 0.72 } },
+  'Nightblade': { arch: 'soldier', atk: 'stab', gait: 'sneak', L: { face: 'elf', skin: C.elf, helm: 'cowl', armor: 'leather', weapon: 'dagger', off: 'dagger', back: 'cape' } },
+  'Grunt': { arch: 'soldier', atk: 'hack', gait: 'swagger', L: { face: 'orc', skin: C.orc, skinK: 'ogre', skinD: C.orcD, helm: 'mohawk', armor: 'bare', weapon: 'cleaver', off: 'none', back: 'none' } },
+  'Cinder Ghoul': { arch: 'soldier', atk: 'claw', gait: 'lope', L: { face: 'ghoul', skin: C.ghoul, skinK: 'skin', helm: 'none', armor: 'rags', weapon: 'claws', off: 'claws', back: 'none' } },
   'Wight': { arch: 'soldier', L: { face: 'skull', helm: 'ironcrown', armor: 'dark', weapon: 'rusty', off: 'shield', back: 'tatters' } },
-  'Fallen Lancer': { arch: 'soldier', size: 1.05, L: { helm: 'halo', armor: 'dark', weapon: 'lance', off: 'kite', back: 'wings' } },
-  'Skeleton': { arch: 'soldier', size: 0.85, L: { armor: 'ribs', helm: 'none', weapon: 'rusty', off: 'buckler', back: 'none' } },
-  'Flung Goblin': { arch: 'soldier', size: 0.62, L: { face: 'goblin', skin: C.goblin, skinD: C.orcD, helm: 'none', armor: 'bare', weapon: 'dagger', off: 'none', back: 'none', lg: 0.8 } },
+  'Fallen Lancer': { arch: 'soldier', size: 1.05, atk: 'lance', gait: 'stride', L: { helm: 'halo', armor: 'dark', weapon: 'lance', off: 'kite', back: 'wings' } },
+  'Skeleton': { arch: 'soldier', size: 0.85, gait: 'rattle', die: 'crumble', loose: { weapon: 'y', head: 'y' }, L: { armor: 'ribs', helm: 'none', weapon: 'rusty', off: 'buckler', back: 'none' } },
+  'Flung Goblin': { arch: 'soldier', size: 0.62, atk: 'chop', gait: 'scurry', L: { face: 'goblin', skin: C.goblin, skinD: C.orcD, helm: 'none', armor: 'bare', weapon: 'dagger', off: 'none', back: 'none', lg: 0.8 } },
   'Ironhide': { arch: 'brute', L: { iron: true, weapon: 'axe' } },
-  'Greater Demon': { arch: 'brute', L: { head: 'demon', skin: C.demon, skinD: C.demonD, skinK: 'ogre', wings: true, weapon: 'blade' } },
+  'Greater Demon': { arch: 'brute', atk: 'sweep', L: { head: 'demon', skin: C.demon, skinD: C.demonD, skinK: 'ogre', wings: true, weapon: 'blade' } },
   'Bone Colossus': { arch: 'brute', L: { head: 'skull', skin: C.bone, skinD: C.boneD, skinK: 'skin', weapon: 'femur' } },
   // ranged
   'Ember Archer': { arch: 'archer', L: { hood: 'cap', hair: P.hair, arrowTip: C.red } },
@@ -844,14 +844,14 @@ export const LOOKS = {
   'Headhunter': { arch: 'archer', L: { face: 'orc', skin: C.orc, skinK: 'ogre', skinD: C.orcD, hood: 'headdress', cape: false, bow: C.bone, bowK: 'skin', bowSpikes: true, trophies: true, sleeve: true, chest: C.orc, chestK: 'ogre' } },
   'Rimefiend': { arch: 'archer', L: { face: 'rime', skin: C.rime, skinD: C.rimeD, skinK: 'ogre', horn: C.ice, hood: 'none', cape: false, tail: true, recurve: true, bow: C.ice, bowK: 'metal', bowTip: 'G', arrowTip: C.ice, sleeve: true, legs: C.rimeD } },
   // casters
-  'Runecaster': { arch: 'caster', size: 0.9, L: { face: 'dwarf', skin: C.dwarf, hair: C.hairR, hat: 'hood', staff: 'rune' } },
-  'Flame Adept': { arch: 'caster', L: { face: 'elf', skin: C.elf, hair: C.hairR, hat: 'circlet', staff: 'flame' } },
-  'Pale Priest': { arch: 'caster', L: { face: 'skull', hat: 'mitre', staff: 'censer', tatter: true } },
-  'Storm Tyrant': { arch: 'caster', size: 1.15, L: { face: 'demon', skin: C.demon, skinD: C.demonD, skinK: 'ogre', hat: 'crown', staff: 'storm', wings: true } },
+  'Runecaster': { arch: 'caster', size: 0.9, atk: 'quake', L: { face: 'dwarf', skin: C.dwarf, hair: C.hairR, hat: 'hood', staff: 'rune' } },
+  'Flame Adept': { arch: 'caster', atk: 'push', L: { face: 'elf', skin: C.elf, hair: C.hairR, hat: 'circlet', staff: 'flame' } },
+  'Pale Priest': { arch: 'caster', atk: 'censer', L: { face: 'skull', hat: 'mitre', staff: 'censer', tatter: true } },
+  'Storm Tyrant': { arch: 'caster', size: 1.15, atk: 'call', L: { face: 'demon', skin: C.demon, skinD: C.demonD, skinK: 'ogre', hat: 'crown', staff: 'storm', wings: true } },
   // flyers
   'Frostwing': { arch: 'flyer', L: { kind: 'bird' } },
   'Wyvern Rider': { arch: 'flyer', size: 1.15, L: { kind: 'wyvern' } },
-  'Wraith': { arch: 'flyer', L: { kind: 'wraith' } },
+  'Wraith': { arch: 'flyer', die: 'fade', L: { kind: 'wraith' } },
   'Gargoyle': { arch: 'flyer', L: { kind: 'gargoyle' } },
   // siege
   'Dawn Cannon': { arch: 'siege', L: { kind: 'cannon' }, cannon: true, launch: [0, 0.3, 1.42] },
@@ -965,7 +965,7 @@ export function step(r, u, sdt, mv, size, inRange) {
   r.t += dt;
   if (sdt > 0) { const sp = mv / sdt; r.spd = lerp(r.spd, sp, Math.min(1, sdt * 10)); }
   r.walk = lerp(r.walk, frozen ? r.walk : r.spd > 0.35 * size ? 1 : 0, Math.min(1, sdt * 9));
-  if (!frozen) r.phase += (mv / (STRIDE[r.type] * size)) * Math.PI * 2;
+  if (!frozen) r.phase += (mv / (STRIDE[r.type] * strideOf(r) * size)) * Math.PI * 2;
   r.eng = lerp(r.eng, inRange && r.walk < 0.6 ? 1 : 0, Math.min(1, sdt * 6));
   if (u.cd > r.cd + 0.05) { r.atkT = 0; r.shot = r.tgPos ? { from: null, to: r.tgPos.clone(), t: 0 } : null; } else r.atkT += dt;
   r.cd = u.cd;
@@ -1039,12 +1039,138 @@ function attackPhase(r, u) {
   return { p: r.wind, q, active: r.wind > 0 || q >= 0 };
 }
 
+// ---------- each unit's own way of moving and fighting (set per look in LOOKS: gait, atk, die) ----------
+// walking styles for two-legged units: the walkBiped options, plus stride (how far one step cycle carries it, x the
+// body's usual), crouch (bent knees, low hips), jerk (a skeleton's rattling head) and dangle (arms hanging forward)
+const GAIT = {
+  march: { legAmp: 0.75, knee: 1.05, bob: 0.09, twist: 0.12, roll: 0.06, lean: 0.12, squash: 0.06, armAmp: 0.15 },
+  stride: { legAmp: 0.85, knee: 0.95, bob: 0.06, twist: 0.08, roll: 0.04, lean: 0.04, squash: 0.03, armAmp: 0.08, stride: 1.25 },
+  stomp: { legAmp: 0.6, knee: 1.15, bob: 0.13, twist: 0.16, roll: 0.15, lean: 0.1, squash: 0.1, armAmp: 0.22, stride: 0.72 },
+  sneak: { legAmp: 0.7, knee: 1.35, bob: 0.035, twist: 0.08, roll: 0.03, lean: 0.36, squash: 0.02, armAmp: 0.06, stride: 0.95, crouch: 0.16 },
+  lope: { legAmp: 0.85, knee: 1.25, bob: 0.15, twist: 0.2, roll: 0.1, lean: 0.42, squash: 0.08, armAmp: 0.55, stride: 1.15, crouch: 0.1, dangle: 1 },
+  rattle: { legAmp: 0.72, knee: 0.85, bob: 0.1, twist: 0.22, roll: 0.13, lean: 0.05, squash: 0, armAmp: 0.32, stride: 0.9, jerk: 1 },
+  scurry: { legAmp: 0.95, knee: 1.35, bob: 0.12, twist: 0.22, roll: 0.12, lean: 0.32, squash: 0.08, armAmp: 0.5, stride: 0.62, crouch: 0.06 },
+  swagger: { legAmp: 0.7, knee: 1.0, bob: 0.12, twist: 0.24, roll: 0.17, lean: 0.02, squash: 0.08, armAmp: 0.38, stride: 1.05 },
+};
+const gaitOf = r => GAIT[(LOOKS[r.look] && LOOKS[r.look].gait) || 'march'];
+const strideOf = r => { const lk = LOOKS[r.look], g = lk && lk.gait && GAIT[lk.gait]; return (g && g.stride) || 1; };
+// the extras a gait adds on top of the plain walk
+function gaitExtra(A, I, r, w, G) {
+  const c = (G.crouch || 0) * Math.max(w, 0.6 * r.eng);
+  if (c) { T(A, I.hips, 0, -c, 0); R(A, I.thighL, -c * 2.4); R(A, I.thighR, -c * 2.4); R(A, I.shinL, c * 4.2); R(A, I.shinR, c * 4.2); }
+  if (G.jerk && w > 0) { const s = Math.sin(r.phase * 2); R(A, I.head, 0.1 * w * Math.abs(s), 0, 0.2 * w * Math.sign(s) * Math.pow(Math.abs(s), 0.25)); R(A, I.torso, 0, 0, 0.06 * w * Math.sign(s)); }
+  if (G.dangle) { R(A, I.armL, -0.55 * w, 0, 0.1 * w); R(A, I.armR, -0.55 * w, 0, -0.1 * w); R(A, I.foreL, -0.2 * w); R(A, I.foreR, -0.2 * w); }
+}
+// a blow as three key poses: K0 ready, K1 wound up, K2 the moment it lands (and K3, an optional second blow on the way back).
+// Each key: aR/aL, yR/yL, zR/zL (shoulder x, y, z), fR/fL (elbow), wR (weapon) or tot (weapon angle against the torso, so it
+// stays level or upright whatever the arm does), lean, twist, dy (hips up), dz (hips forward), legs (front leg bends), head, glow.
+const KEYS = ['aR', 'yR', 'zR', 'fR', 'wR', 'tot', 'aL', 'yL', 'zL', 'fL', 'lean', 'twist', 'dy', 'dz', 'legs', 'head', 'glow'];
+const _kp = {}, _kc = {};
+function keyBlend(o, a, b, k) { for (const n of KEYS) { const x = a[n], y = b[n]; o[n] = x == null && y == null ? null : lerp(x ?? 0, y ?? 0, k); } return o; }
+function strikePose(S, p, q) {
+  const pk = S.pk || 0.78;
+  if (q < 0) return p < pk ? keyBlend(_kp, S.K0, S.K1, ease(p / pk)) : keyBlend(_kp, S.K1, S.K2, easeIn(kf(p, pk, 1)));
+  const o = wob(q, 9, 6) * 0.15;
+  if (S.K3) { if (q < 0.45) keyBlend(_kp, S.K2, S.K3, backOut(q / 0.45)); else keyBlend(_kp, S.K3, S.K0, ease(kf(q, 0.45, 1))); }
+  else keyBlend(_kp, S.K2, S.K0, ease(kf(q, S.hold || 0.2, 1)));
+  if (_kp.lean != null) _kp.lean += o;
+  return _kp;
+}
+// sets the arms and weapon to a key pose (the arms are set outright; the body is added on top of the walk or guard)
+function applyKey(A, I, k, set = true) {
+  const put = (i, j, v) => { if (i == null || v == null) return; if (set) A[i][j] = v; else A[i][j] += v; };
+  put(I.armR, 0, k.aR); put(I.armR, 1, k.yR); put(I.armR, 2, k.zR); put(I.foreR, 0, k.fR);
+  put(I.armL, 0, k.aL); put(I.armL, 1, k.yL); put(I.armL, 2, k.zL); put(I.foreL, 0, k.fL);
+  if (I.weapon != null) { if (k.tot != null) A[I.weapon][0] = k.tot - A[I.armR][0] - A[I.foreR][0]; else if (k.wR != null) A[I.weapon][0] = set ? k.wR : A[I.weapon][0] + k.wR; }
+  if (k.lean || k.twist) R(A, I.torso, k.lean || 0, k.twist || 0);
+  if (k.twist) R(A, I.hips, 0, -0.35 * k.twist);
+  if (k.dy || k.dz) T(A, I.hips, 0, k.dy || 0, k.dz || 0);
+  if (k.head) R(A, I.head, k.head);
+  if (k.legs) { R(A, I.thighL, -0.7 * k.legs); R(A, I.shinL, 0.8 * k.legs); R(A, I.thighR, 0.4 * k.legs); R(A, I.shinR, 0.15 * k.legs); }
+}
+// the blows, by name; K0 doubles as how the weapon is carried when standing ready
+const STRIKE = {
+  // a pike levelled at chest height in both hands, jabbed forward with a lunge
+  pike: { pk: 0.72, walk: { aR: -0.3, zR: 0.1, fR: -0.95, tot: -1.25, aL: -0.25, zL: 0.1, fL: -0.5 }, K0: { aR: -0.55, zR: 0.1, fR: -1.15, tot: -0.06, aL: -0.95, zL: 0.32, fL: -0.75 },
+    K1: { aR: -0.1, zR: 0.12, fR: -1.75, tot: -0.02, aL: -0.7, zL: 0.3, fL: -1.0, lean: -0.12, twist: 0.3, dz: -0.15 },
+    K2: { aR: -1.3, zR: 0.05, fR: -0.25, tot: -0.1, aL: -1.35, zL: 0.38, fL: -0.25, lean: 0.4, twist: -0.25, dz: 0.38, legs: 1 } },
+  // a lance couched under the arm; the whole body drives it in
+  lance: { pk: 0.7, walk: { aR: -0.1, zR: 0.2, fR: -1.3, tot: -0.4, aL: -0.6, zL: 0.3, fL: -1.1 }, K0: { aR: -0.1, zR: 0.2, fR: -1.3, tot: -0.04, aL: -0.6, zL: 0.3, fL: -1.1 },
+    K1: { aR: 0.12, zR: 0.2, fR: -1.45, tot: 0.02, aL: -0.5, zL: 0.3, fL: -1.2, lean: -0.22, dz: -0.25, dy: 0.04 },
+    K2: { aR: -0.35, zR: 0.15, fR: -1.15, tot: -0.08, aL: -0.75, zL: 0.3, fL: -1.0, lean: 0.48, dz: 0.55, legs: 1.1 } },
+  // a hammer swung up over the head in both hands and brought straight down
+  slam: { pk: 0.8, walk: { aR: -1.05, zR: 0.15, fR: -1.95, tot: -2.45 }, K0: { aR: -0.75, zR: 0.12, fR: -1.15, wR: 0.25, aL: -0.7, zL: 0.3, fL: -1.0 },
+    K1: { aR: -3.0, zR: 0.1, fR: -0.45, wR: -0.25, aL: -2.9, zL: -0.05, fL: -0.45, lean: -0.38, dy: 0.08, head: -0.25 },
+    K2: { aR: -0.4, zR: 0.12, fR: -0.15, wR: 0.55, aL: -0.35, zL: 0.12, fL: -0.15, lean: 0.85, dy: -0.22, head: 0.15, legs: 0.8 } },
+  // two daggers: coil, jab with the right, then the left
+  stab: { pk: 0.68, walk: { aR: -0.4, zR: 0.12, fR: -0.9, tot: -0.7, aL: -0.45, fL: -0.9 }, K0: { aR: -0.75, zR: 0.15, fR: -1.25, tot: -0.25, aL: -0.85, zL: -0.05, fL: -1.15 },
+    K1: { aR: -0.2, zR: 0.2, fR: -1.95, tot: -0.15, aL: -0.55, zL: -0.05, fL: -1.6, lean: 0.12, twist: 0.45, dy: -0.06 },
+    K2: { aR: -1.45, zR: 0.05, fR: -0.12, tot: -0.05, aL: -0.55, zL: -0.05, fL: -1.6, lean: 0.4, twist: -0.4, dz: 0.3, legs: 0.9 },
+    K3: { aR: -0.5, zR: 0.15, fR: -1.5, tot: -0.3, aL: -1.25, zL: 0.1, fL: -0.2, lean: 0.4, twist: 0.35, dz: 0.3, legs: 0.9 } },
+  // a cleaver raised high and chopped straight down
+  hack: { pk: 0.75, walk: { aR: -0.15, zR: 0.25, fR: -0.55, tot: -0.3 }, K0: { aR: -0.5, zR: 0.2, fR: -0.85, wR: 0.45 },
+    K1: { aR: -2.75, zR: 0.25, fR: -1.25, wR: -0.15, aL: -0.4, zL: -0.6, lean: -0.18, twist: 0.25 },
+    K2: { aR: -0.45, zR: 0.1, fR: -0.12, wR: 0.5, aL: 0.25, zL: -0.35, lean: 0.5, twist: -0.2, dz: 0.18, legs: 0.8 } },
+  // the same chop, quicker, with a little hop
+  chop: { pk: 0.6, walk: { aR: -0.7, zR: 0.3, fR: -1.3, tot: -1.75 }, K0: { aR: -0.6, zR: 0.25, fR: -0.9, wR: 0.4 },
+    K1: { aR: -2.8, zR: 0.3, fR: -1.1, wR: -0.2, aL: -1.2, zL: -0.7, lean: -0.25, dy: 0.22 },
+    K2: { aR: -0.4, zR: 0.1, fR: -0.15, wR: 0.5, aL: 0.1, zL: -0.4, lean: 0.55, dy: -0.05, dz: 0.2, legs: 0.7 } },
+  // claws up and wide, then raked down and across
+  claw: { pk: 0.75, walk: { aR: -0.2, zR: 0.15, fR: -0.35, tot: 0.1, aL: -0.2, zL: -0.15, fL: -0.35 }, K0: { aR: -0.95, zR: 0.35, fR: -0.7, wR: 0.5, aL: -0.95, zL: -0.35, fL: -0.7 },
+    K1: { aR: -2.45, zR: 0.75, fR: -0.55, wR: 0.3, aL: -2.45, zL: -0.75, fL: -0.55, lean: -0.22, head: -0.3 },
+    K2: { aR: -0.7, zR: -0.4, fR: -0.15, wR: 0.6, aL: -0.7, zL: 0.4, fL: -0.15, lean: 0.55, dz: 0.28, head: 0.15, legs: 1 } },
+  // a great blade swung flat, from the right side round to the left
+  sweep: { pk: 0.75, hold: 0.3, K0: { aR: -0.35, zR: 0.3, fR: -0.85, wR: 0.5 },
+    K1: { aR: -0.15, yR: 0.45, zR: 1.45, fR: -0.35, wR: 1.35, aL: -0.7, zL: -0.5, twist: 0.6, lean: -0.1 },
+    K2: { aR: -0.1, yR: -1.9, zR: 1.45, fR: -0.2, wR: 1.45, aL: -0.2, zL: -0.8, twist: -0.65, lean: 0.25, dz: 0.15, legs: 0.6 } },
+  // casters. Staffs stand on +y, so tot 0 holds the staff upright and about 1.6 points it at the target
+  // raise the staff in both hands and slam its foot into the ground
+  quake: { pk: 0.8, K0: { aR: -0.3, fR: -0.5, wR: 0.3, aL: 0, zL: -0.15, fL: -0.5, glow: 0.2 },
+    K1: { aR: -2.6, fR: -0.3, tot: 0, aL: -2.5, zL: 0.2, fL: -0.4, lean: -0.25, dy: 0.18, head: -0.3, glow: 1 },
+    K2: { aR: -0.95, fR: -0.3, tot: 0.15, aL: -0.9, zL: 0.2, fL: -0.4, lean: 0.5, dy: -0.25, head: 0.2, glow: 1 } },
+  // draw the free hand back to the chest, then push the palm out at the target
+  push: { pk: 0.75, K0: { aR: -0.3, fR: -0.5, wR: 0.3, aL: 0, zL: -0.15, fL: -0.5, glow: 0.2 },
+    K1: { aR: -0.15, fR: -0.45, tot: -0.25, aL: -0.45, zL: 0.3, fL: -1.95, lean: -0.15, twist: 0.3, glow: 0.8 },
+    K2: { aR: -0.25, fR: -0.45, tot: -0.2, aL: -1.55, zL: 0.12, fL: -0.05, lean: 0.35, twist: -0.25, dz: 0.18, glow: 1 } },
+  // the censer lifted high and swung down at the foe; the other hand at the chest
+  censer: { pk: 0.8, K0: { aR: -0.55, fR: -0.5, tot: 0.35, aL: -0.4, zL: 0.25, fL: -1.3, glow: 0.25 },
+    K1: { aR: -2.5, fR: -0.25, tot: 0.6, aL: -0.55, zL: 0.3, fL: -1.5, lean: -0.2, dy: 0.06, glow: 0.8 },
+    K2: { aR: -1.3, fR: -0.15, tot: 1.65, aL: -0.55, zL: 0.3, fL: -1.5, lean: 0.3, glow: 1 } },
+  // rise up with the staff high overhead, then point it down at the foe
+  call: { pk: 0.82, K0: { aR: -0.3, fR: -0.5, wR: 0.3, aL: 0, zL: -0.15, fL: -0.5, glow: 0.2 },
+    K1: { aR: -3.0, fR: -0.1, tot: 0, aL: -2.5, zL: -0.6, fL: -0.25, lean: -0.3, dy: 0.32, head: -0.45, glow: 1 },
+    K2: { aR: -1.5, fR: -0.05, tot: 1.75, aL: -0.4, zL: -0.55, fL: -0.3, lean: 0.25, dy: 0.12, glow: 1 } },
+};
+// a weapon angle given against the forearm (wR) is turned into one against the torso (tot), so keys blend smoothly
+for (const S of Object.values(STRIKE)) for (const K of [S.K0, S.K1, S.K2, S.K3, S.walk]) if (K && K.tot == null && K.wR != null) { K.tot = K.aR + K.fR + K.wR; delete K.wR; }
+// how each flyer flies: beats per second (and more when moving), wing depth, bob; heavy wings, gliding birds, a ghost
+const FLY = {
+  bat: { rate: 7.5, rateW: 3, depth: 0.75, bob: 0.13 },
+  gargoyle: { rate: 5.2, rateW: 1.6, depth: 0.85, bob: 0.2, heavy: 1 },
+  bird: { rate: 6.2, rateW: 2, depth: 0.85, bob: 0.1, glide: 1 },
+  wyvern: { rate: 3.6, rateW: 1.2, depth: 0.95, bob: 0.26, heavy: 1, snake: 1 },
+  wraith: { rate: 0, rateW: 0, depth: 0, bob: 0, ghost: 1 },
+};
+const atkOf = r => LOOKS[r.look] && LOOKS[r.look].atk;
+// parts that fly loose when a unit dies
+const looseFor = r => (LOOKS[r.look] && LOOKS[r.look].loose) || LOOSE[r.type];
+
 const POSE = {
   soldier(A, I, r, u, t) {
-    const w = r.walk, eng = r.eng * (1 - w);
-    walkBiped(A, I, r.phase, w, { legAmp: 0.75, knee: 1.05, bob: 0.09, twist: 0.12, roll: 0.06, lean: 0.12, squash: 0.06, armAmp: 0.15 });
+    const w = r.walk, eng = r.eng * (1 - w), G = gaitOf(r), SK = STRIKE[atkOf(r)];
+    walkBiped(A, I, r.phase, w, G);
+    gaitExtra(A, I, r, w, G);
     idleBiped(A, I, t, (1 - w) * (1 - eng), r.seed);
     guardBiped(A, I, t, eng);
+    if (SK) {
+      // its own weapon: carried in its ready pose, and its own blow
+      R(A, I.banner, -0.12 * w + Math.sin(r.phase * 2 - 1.2) * 0.07 * w + Math.sin(t * 1.7 + r.seed) * 0.04, 0, Math.cos(r.phase - 1) * 0.08 * w);
+      applyKey(A, I, SK.walk ? keyBlend(_kc, SK.K0, SK.walk, w) : SK.K0, false);
+      const { p, q, active } = attackPhase(r, u);
+      if (active) applyKey(A, I, strikePose(SK, p, q));
+      flinch(A, I, r);
+      return;
+    }
     // shield held up in front, sword arm cocked: walking or standing
     R(A, I.armL, -0.55 - 0.25 * eng, 0.35, -0.12); R(A, I.foreL, -1.0 - 0.2 * eng, 0.2);
     R(A, I.armR, -0.25 - 0.3 * eng, 0, 0.18); R(A, I.foreR, -0.7 - 0.25 * eng); R(A, I.weapon, 0.55 - 0.3 * eng);
@@ -1077,7 +1203,9 @@ const POSE = {
     const stomp = Math.pow(Math.max(0, -Math.cos(2 * r.phase)), 6) * w;
     R(A, I.head, 0.12 * stomp); S(A, I.torso, 1 + 0.03 * stomp, 1 - 0.05 * stomp, 1 + 0.03 * stomp);
     const { p, q, active } = attackPhase(r, u);
-    if (active) {
+    const SK = STRIKE[atkOf(r)];
+    if (SK && active) applyKey(A, I, strikePose(SK, p, q));
+    else if (active) {
       // rear back and lift the club in both hands, then slam it down
       let a, fa, lean, rise, wp, sq;
       if (q < 0) {
@@ -1125,10 +1253,14 @@ const POSE = {
     S(A, I.hips, 1 + 0.025 * c2 * w, 1 - 0.03 * c2 * w, 1 + 0.025 * c2 * w);
     R(A, I.torso, 0.06 * w, -s * 0.1 * w); R(A, I.head, -0.04 * w + 0.03 * Math.sin(t * 2.2), Math.sin(t * 0.5 + r.seed) * 0.35 * (1 - w));
     R(A, I.hat, -0.08 * w + Math.sin(r.phase * 2 - 1.4) * 0.07 * w + Math.sin(t * 2.2 - 0.9) * 0.04, 0, Math.cos(r.phase - 1) * 0.06 * w);
-    R(A, I.armL, s * 0.25 * w, 0, -0.15); R(A, I.foreL, -0.5); R(A, I.armR, -0.3 - s * 0.2 * w, 0, 0.12); R(A, I.foreR, -0.5); R(A, I.weapon, 0.3);
+    const SK = STRIKE[atkOf(r)];
+    R(A, I.armL, s * 0.25 * w); R(A, I.armR, -s * 0.2 * w, 0, 0.12);
+    if (SK) applyKey(A, I, SK.K0, false); else { R(A, I.armL, 0, 0, -0.15); R(A, I.foreL, -0.5); R(A, I.armR, -0.3); R(A, I.foreR, -0.5); R(A, I.weapon, 0.3); }
     const { p, q, active } = attackPhase(r, u);
     let glow = 0.15 + 0.1 * Math.sin(t * 3 + r.seed);
-    if (active) {
+    if (SK && active) { const k = strikePose(SK, p, q); applyKey(A, I, k); R(A, I.hat, -(k.lean || 0) * 0.9); glow = Math.max(glow, k.glow || 0); }
+    if (atkOf(r) === 'censer') R(A, I.weapon, Math.sin(t * 2.6 + r.seed) * 0.2, 0, Math.sin(t * 1.3 + r.seed) * 0.12); // the censer never stops swinging
+    if (!SK && active) {
       // gather: both hands rise, the staff lifts high and the orb brightens; release: thrust the staff forward
       let a, fa, al, lean, rise;
       if (q < 0) {
@@ -1146,23 +1278,37 @@ const POSE = {
   },
   flyer(A, I, r, u, t) {
     const { p, q, active } = attackPhase(r, u);
-    // flap: the inner wing leads, the tip follows a beat later; faster and deeper when moving
-    const rate = 7.5 + 3 * r.walk, ph = t * rate, f = Math.sin(ph), ft = Math.sin(ph - 0.9);
-    const depth = 0.75 + 0.25 * r.walk;
-    const bob = -Math.cos(ph) * 0.13;
-    let dive = 0, lift = 0, pitch = 0.1 + 0.18 * r.walk;
+    const lk = LOOKS[r.look], kind = (lk && lk.L && lk.L.kind) || 'bat', F = FLY[kind];
+    // flap: the inner wing leads, the tip follows a beat later; faster and deeper when moving. Heavy wings beat down
+    // hard and recover slowly; a bird beats then glides; a wraith has no wings, only sleeves that drift
+    const rate = F.rate + F.rateW * r.walk, ph = t * rate + r.seed;
+    const shape = F.heavy ? ph - 0.45 * Math.cos(ph) : ph;
+    const env = F.glide ? 0.12 + 0.88 * ease(0.5 + 1.3 * Math.sin(t * 0.8 + r.seed * 0.3)) : 1;
+    const f = Math.sin(shape) * env, ft = Math.sin(shape - 0.9) * env;
+    const depth = F.depth + 0.25 * r.walk;
+    const bob = F.ghost ? Math.sin(t * 1.7 + r.seed) * 0.14 : -Math.cos(shape) * F.bob * (0.3 + 0.7 * env);
+    let dive = 0, lift = 0, pitch = (F.ghost ? 0.05 : 0.1) + 0.18 * r.walk;
     if (active) {
       // rear up, wings high, then swoop down onto the target with the claws forward
       if (q < 0) { const g = ease(p / 0.75), sw = easeIn(kf(p, 0.75, 1)); lift = 0.4 * g - 1.2 * sw; pitch += -0.45 * g + 0.95 * sw; dive = sw; }
       else { const set = ease(q); lift = lerp(-1.2, 0, set); pitch += lerp(0.5, 0, set) + 0.1 * wob(q, 9, 5); dive = 1 - set; }
     }
     T(A, I.body, 0, bob + lift, 0.35 * dive);
-    R(A, I.body, pitch, 0, Math.sin(t * 1.3 + r.seed) * 0.08);
-    R(A, I.head, -pitch * 0.6 + Math.sin(ph - 0.5) * 0.06, Math.sin(t * 0.6 + r.seed) * 0.3 * (1 - r.walk));
-    R(A, I.tail, Math.sin(ph - 1.6) * 0.18 - pitch * 0.4, Math.sin(t * 2 + r.seed) * 0.25);
-    const wd = active && q < 0 ? -0.5 * ease(p / 0.75) : 0;
-    R(A, I.wingL, 0, 0, f * depth + wd); R(A, I.wingR, 0, 0, -f * depth - wd);
-    R(A, I.tipL, 0, 0, ft * 0.55 + 0.1); R(A, I.tipR, 0, 0, -ft * 0.55 - 0.1);
+    R(A, I.body, pitch, 0, Math.sin(t * (F.ghost ? 1.1 : 1.3) + r.seed) * (F.ghost ? 0.12 : 0.08));
+    const look = Math.sin(t * 0.6 + r.seed) * 0.3 * (1 - r.walk) + (F.snake ? Math.sin(t * 1.6 + r.seed) * 0.3 : 0);
+    R(A, I.head, -pitch * 0.6 + Math.sin(ph - 0.5) * 0.06 * env + (F.snake ? 0.45 * dive : 0), look);
+    R(A, I.tail, Math.sin(ph - 1.6) * 0.18 - pitch * 0.4, Math.sin(t * (F.snake ? 1.6 : 2) + r.seed - 1.2) * (F.snake ? 0.5 : 0.25));
+    const wd = active && q < 0 ? -0.5 * ease(p / 0.75) * (F.ghost ? 2 : 1) : 0;
+    if (F.ghost) {
+      // sleeves hang and ripple; they fling out wide as it strikes
+      const dr = 0.55 + 0.12 * Math.sin(t * 2.2 + r.seed), rip = Math.sin(t * 3.1 + r.seed - 1);
+      R(A, I.wingL, 0.15 * rip, 0, dr + wd - 0.6 * dive); R(A, I.wingR, 0.15 * rip, 0, -dr - wd + 0.6 * dive);
+      R(A, I.tipL, 0, 0, 0.25 * rip + 0.2); R(A, I.tipR, 0, 0, -0.25 * rip - 0.2);
+    } else {
+      const glideUp = F.glide ? -0.18 * (1 - env) : 0;
+      R(A, I.wingL, 0, 0, f * depth + wd + glideUp); R(A, I.wingR, 0, 0, -f * depth - wd - glideUp);
+      R(A, I.tipL, 0, 0, ft * 0.55 * env + 0.1); R(A, I.tipR, 0, 0, -ft * 0.55 * env - 0.1);
+    }
     const h = r.hitT < 0.45 ? wob(r.hitT, 16, 8) : 0;
     if (h) { R(A, I.body, -0.35 * h, 0, 0.2 * h); T(A, I.body, 0, 0.12 * h, -0.2 * h); }
   },
@@ -1248,6 +1394,23 @@ const DIE = {
     R(A, I.tipL, 0, 0, -0.6 * fold * (1 - splay) + 0.25 * impact); R(A, I.tipR, 0, 0, 0.6 * fold * (1 - splay) - 0.25 * impact);
     R(A, I.head, 0.6 * drop - 0.3 * impact + 0.3 * splay, 0.4 * splay); R(A, I.tail, -0.4 * drop + 0.4 * impact, 0.5 * splay);
     o.drop = 2.25 * drop; o.spin = 4.5 * easeOut(kf(D, 0, 0.7)); o.tip = -0.35 * drop * (1 - splay) - 0.15 * splay; o.roll = 0.35 * splay;
+  },
+  // a skeleton: the bones give way where it stands, it folds into a heap; its skull rolls off
+  crumble(A, I, D, o) {
+    const give = easeIn(kf(D, 0.05, 0.45)), slump = ease(kf(D, 0.3, 0.8)), lie = ease(kf(D, 0.7, 1.2)), rattle = Math.sin(D * 40) * (1 - kf(D, 0, 0.5)) * 0.08;
+    R(A, I.thighL, -1.3 * give, 0, 0.3 * give); R(A, I.shinL, 2.4 * give); R(A, I.thighR, -1.1 * give, 0, -0.35 * give); R(A, I.shinR, 2.3 * give);
+    T(A, I.hips, 0, -0.75 * give - 0.1 * slump, 0); R(A, I.hips, 0, 0, rattle);
+    R(A, I.torso, 0.9 * slump + 0.4 * lie, 0, 0.2 * slump + rattle);
+    R(A, I.armL, 0.3 * slump, 0, -0.5 * slump); R(A, I.armR, 0.2 * slump, 0, 0.6 * slump); R(A, I.foreL, -0.3); R(A, I.foreR, -0.3);
+    o.tip = -0.35 * lie;
+  },
+  // a wraith: it shrieks upward, sleeves flailing, and dwindles away in the air
+  fade(A, I, D, o) {
+    const rise = easeOut(D / 0.4), flail = Math.sin(D * 14) * (1 - kf(D, 0, 1.1)), fade = ease(kf(D, 0.3, 1.3)), k = 1 - 0.97 * fade;
+    R(A, I.wingL, 0, 0, -0.9 * rise + 0.4 * flail); R(A, I.wingR, 0, 0, 0.9 * rise - 0.4 * flail);
+    R(A, I.tipL, 0, 0, -0.4 * rise + 0.3 * flail); R(A, I.tipR, 0, 0, 0.4 * rise - 0.3 * flail);
+    R(A, I.head, -0.5 * rise); T(A, I.body, 0, 0.45 * rise - 0.2 * fade, 0); S(A, I.body, k, k, k);
+    o.spin = 3 * fade;
   },
   siege(A, I, D, o) {
     // a wheel snaps off, the frame lurches onto that corner and the arm falls slack
@@ -1337,7 +1500,7 @@ export function createUnits(scene) {
       // blend from the last living pose into the death over a few frames
       if (!r.dead0) { r.dead0 = A.map(a => a.slice()); if (r.lastA) r.dead0 = r.lastA.map(a => a.slice()); }
       Object.assign(deathOut, { tip: 0, roll: 0, spin: 0, back: 0, drop: 0, slam: false });
-      DIE[r.type](A, I, r.dying, deathOut); dO = deathOut;
+      (DIE[LOOKS[r.look] && LOOKS[r.look].die] || DIE[r.type])(A, I, r.dying, deathOut); dO = deathOut;
       const k = ease(r.dying / 0.12);
       if (k < 1) for (let pi = 0; pi < A.length; pi++) for (let j = 0; j < 9; j++) A[pi][j] = lerp(r.dead0[pi][j], A[pi][j], k);
     }
@@ -1356,7 +1519,7 @@ export function createUnits(scene) {
     if (dying) {
       // keep the body on the ground as it falls: lift or lower it so its lowest point touches down (a flyer falls first)
       let minY = 1e9;
-      for (let pi = 0; pi < B.names.length; pi++) { if (LOOSE[r.type][B.names[pi]] || ['strU', 'strD', 'arrow'].includes(B.names[pi])) continue; for (const pt of B.pts[pi]) { _a.copy(pt).applyMatrix4(W[pi]); if (_a.y < minY) minY = _a.y; } }
+      for (let pi = 0; pi < B.names.length; pi++) { if (looseFor(r)[B.names[pi]] || ['strU', 'strD', 'arrow'].includes(B.names[pi])) continue; for (const pt of B.pts[pi]) { _a.copy(pt).applyMatrix4(W[pi]); if (_a.y < minY) minY = _a.y; } }
       let dy = -minY;
       if (r.type === 'flyer') dy = Math.max(-dO.drop * size, -minY);
       const D = DEATH[r.type], sink = easeIn(kf(r.dying, D - 0.7, D)) * 1.4 * size;
@@ -1365,11 +1528,11 @@ export function createUnits(scene) {
       if (dO.slam && !r.slammed) { r.slammed = true; r.slamT = 0; }
       if (r.slammed) { r.slamT += sdt; if (r.slamT < 0.35) ring.push([r.x + Math.sin(r.yaw) * size * 1.6, r.z + Math.cos(r.yaw) * size * 1.6, size * (0.8 + r.slamT * 5), '#' + _dust.copy(DUST0).lerp(DUST1, r.slamT / 0.35).getHexString()]); }
       // loose parts fly off
-      if (!r.loose) { r.loose = {}; for (const nm in LOOSE[r.type]) { const pi = I[nm]; r.loose[pi] = startLoose(r, B, pi, size, LOOSE[r.type][nm]); } }
+      if (!r.loose) { r.loose = {}; const lz = looseFor(r); for (const nm in lz) { const pi = I[nm]; if (pi != null) r.loose[pi] = startLoose(r, B, pi, size, lz[nm]); } }
       for (const pi in r.loose) { const L = r.loose[pi]; if (!L) continue; stepLoose(L, sdt); looseMatrix(L, W[pi]); _tmp.makeTranslation(0, -sink, 0); W[pi].premultiply(_tmp); }
     } else {
       // remember the parts that fly loose, and the pose, for the moment of death
-      if (!r.lastW) { r.lastW = {}; for (const nm in LOOSE[r.type]) r.lastW[I[nm]] = new THREE.Matrix4(); }
+      if (!r.lastW) { r.lastW = {}; for (const nm in looseFor(r)) if (I[nm] != null) r.lastW[I[nm]] = new THREE.Matrix4(); }
       for (const pi in r.lastW) r.lastW[pi].copy(W[pi]);
       if (!r.lastA) r.lastA = A.map(a => a.slice()); else for (let pi = 0; pi < A.length; pi++) for (let j = 0; j < 9; j++) r.lastA[pi][j] = A[pi][j];
     }
@@ -1436,4 +1599,4 @@ export function createUnits(scene) {
     tris() { const o = {}; for (const t in BODY) o[t] = [Math.round(BODY[t].hi.tris), Math.round(BODY[t].lo.tris)]; return o; },
   };
 }
-export const _internal = { bakeBody, MAKE, cells, POSE, DIE, LOOKS, CELL, PAD, AT_COLS, AT, makeAtlas };
+export const _internal = { bakeBody, MAKE, cells, POSE, DIE, LOOKS, looseFor, strideOf, STRIDE, WIND, STRIKE, GAIT, FLY, CELL, PAD, AT_COLS, AT, makeAtlas };
