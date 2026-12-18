@@ -133,6 +133,13 @@
     }
     Game.DEF[id] = d; return d;
   }
+  // the definition behind a battle id, registering a run variant ("base#A#Faction#Element") if this page has not seen it yet
+  function defForId(id) {
+    if (Game.DEF[id]) return Game.DEF[id];
+    const [base, up, faction, element] = String(id).split('#');
+    if (!BASE[base] || !FACTIONS.includes(faction) || !ELEMENTS.includes(element) || (up !== '-' && up !== 'A' && up !== 'B')) return null;
+    return defFor({ id: base, up: up === '-' ? null : up, faction, element });
+  }
   function upgradeText(base, path) {
     const C = RUN_CFG, p = x => Math.round(x * 100) + '%';
     if (base.kind === 'spawner') return path === 'A' ? 'units have ' + p(C.upSpawnerHp) + ' more health.' : 'units deal ' + p(C.upSpawnerDmg) + ' more damage.';
@@ -308,7 +315,7 @@
     const n = node(run, run.at); if (!n || !n.enemy) return null;
     const en = n.enemy;
     run.inBattle = n.id; // owner's decision: a battle started and not finished (page reload) counts as a loss
-    return {
+    const s = {
       playerIds: entries.map(e => defFor(e).id),
       enemy: { name: en.name, factions: en.factions.slice(), elements: en.elements.slice(), pool: en.pool.slice(), opening: en.opening.slice(), seed: en.seed, tier: en.tier },
       opts: {
@@ -317,6 +324,15 @@
         enemy: Object.assign({}, en.adv),
       },
     };
+    // an Echo on this node (src/echo.js matched it): you fight another player's recorded bases instead of the AI.
+    // It has none of the AI's floor bonuses; its tower and tag relics are the ones that player really had.
+    const ec = n.echo;
+    if (ec && ec.playerIds.every(defForId)) {
+      s.enemy = { name: ec.name, factions: ec.factions.slice(), elements: ec.elements.slice(), pool: ec.playerIds.slice(), opening: [], seed: en.seed, tier: en.tier, echo: ec.id };
+      s.opts.enemy = { tagBonus: Object.assign({}, ec.tagBonus), towerHp: ec.tower.hp, towerDmg: ec.tower.dmg };
+      s.opts.echo = { id: ec.id, name: ec.name, playerIds: ec.playerIds.slice(), tagBonus: Object.assign({}, ec.tagBonus), tower: Object.assign({}, ec.tower), rounds: ec.rounds };
+    }
+    return s;
   }
   // a saved run whose battle was started but never finished (the page was reloaded or closed mid-battle):
   // the owner's decision is that this counts as a loss, like leaving
@@ -330,9 +346,11 @@
     const n = node(run, run.at); if (!n || !n.enemy) return false;
     won = !!won; run.inBattle = null;
     if (won) run.battles.won++; else run.battles.lost++;
+    const foe = n.echo ? n.echo.name : n.enemy.name;
+    if (n.echo) { run.echoesMet = run.echoesMet || []; if (!run.echoesMet.includes(n.echo.id)) run.echoesMet.push(n.echo.id); }
     if (n.type === 'boss') {
       run.result = won ? 'won' : 'lost'; run.phase = 'over'; run.offer = null;
-      log(run, won ? 'Defeated ' + n.enemy.name + '. The run is won.' : 'Fell to ' + n.enemy.name + '. The run is over.');
+      log(run, won ? 'Defeated ' + foe + '. The run is won.' : 'Fell to ' + foe + '. The run is over.');
       return true;
     }
     if (won) {
@@ -344,11 +362,11 @@
         if (free.length) { relic = free[ri(run, free.length)].id; run.relics.push(relic); log(run, 'Took the relic ' + RELIC[relic].name + '.'); }
       }
       run.offer = makeOffer(run, elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic };
-      log(run, 'Beat ' + n.enemy.name + ' (+' + c + ' ' + NAMES.currency + ').');
+      log(run, 'Beat ' + foe + ' (+' + c + ' ' + NAMES.currency + ').');
     } else {
       run.lives = Math.max(0, run.lives - 1);
       if (RUN_CFG.lossCrowns) gain(run, RUN_CFG.lossCrowns);
-      log(run, 'Lost a life to ' + n.enemy.name + (RUN_CFG.lossCrowns ? ' (+' + RUN_CFG.lossCrowns + ' ' + NAMES.currency + ')' : '') + '.');
+      log(run, 'Lost a life to ' + foe + (RUN_CFG.lossCrowns ? ' (+' + RUN_CFG.lossCrowns + ' ' + NAMES.currency + ')' : '') + '.');
       if (run.lives <= 0) { run.result = 'lost'; run.phase = 'over'; run.offer = null; log(run, 'No lives left. The run is over.'); return true; }
       run.offer = makeOffer(run, 'loss'); run.offer.gained = { crowns: RUN_CFG.lossCrowns, relic: null };
     }
@@ -442,7 +460,7 @@
   const Run = {
     RUN_CFG, NAMES, RELICS, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
     shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeUpgrade,
-    upgradable, entry, tagBonus,
+    upgradable, entry, tagBonus, defForId,
   };
   if (inNode) module.exports = Run; else root.Run = Run;
 })(typeof window !== 'undefined' ? window : globalThis);
