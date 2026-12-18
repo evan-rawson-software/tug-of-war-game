@@ -113,7 +113,8 @@
     next.onclick = () => advance();
     card.querySelector('.tutSkip').onclick = skipAll;
     // controllers (gamepad.js): keep focus on the card, except when the step asks for a tap on the game
-    card.toggleAttribute('data-pad-layer', !(s.advance === 'tap' || s.until));
+    // read-and-Next steps keep the controller in the card; tap-this steps let it reach the game part (role=dialog alone would trap it)
+    card.setAttribute('data-pad-layer', s.advance === 'tap' || s.until ? 'off' : '');
     place();
     next.focus({ preventScroll: true });
   }
