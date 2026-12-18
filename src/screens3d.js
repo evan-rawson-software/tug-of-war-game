@@ -1000,6 +1000,30 @@ const Screens3D = {
 };
 window.Screens3D = Screens3D;
 
+// ---------- building pictures for the cards (cards.js): each model rendered once, three-quarter view, clear background ----------
+// A second small renderer, so the screen's own 3D view is never disturbed. Returns a PNG data URL, or null without 3D.
+const SH = { r: null, sc: null, cam: new THREE.PerspectiveCamera(28, 1.2, .1, 100), failed: false };
+Screens3D.shot = function (def) {
+  if (SH.failed || !def) return null;
+  try {
+    if (!SH.r) {
+      SH.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
+      SH.r.setPixelRatio(1); SH.r.setSize(240, 200, false); SH.r.outputColorSpace = THREE.SRGBColorSpace; SH.r.setClearColor(0x000000, 0);
+      SH.sc = new THREE.Scene(); SH.sc.add(new THREE.HemisphereLight('#fff1d8', '#5a4636', 2.1));
+      const sun = new THREE.DirectionalLight('#fff0d0', 1.5); sun.position.set(-4, 10, 7); SH.sc.add(sun);
+    }
+    const m = mini(def, {}); SH.sc.add(m);
+    const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
+    const rad = Math.max(s.x, s.z) * .62 + s.y * .35, d = rad / Math.tan(SH.cam.fov * Math.PI / 360) * 1.05, el = 34 * Math.PI / 180, az = 38 * Math.PI / 180;
+    SH.cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); SH.cam.lookAt(c.x, c.y * .9, c.z);
+    SH.r.render(SH.sc, SH.cam);
+    const url = SH.r.domElement.toDataURL('image/png');
+    SH.sc.remove(m); freeObj(m);
+    return url;
+  } catch (err) { SH.failed = true; console.warn('Building pictures are off on this device:', err && err.message); return null; }
+};
+window.dispatchEvent(new Event('screens3d-ready'));
+
 // ---------- self-test (?s3test): builds every scene from real game data without drawing, for devices with no 3D ----------
 function selfTest() {
   const out = [], R = window.Run, G = window.Game, put = (n, f) => { try { const o = f(); let meshes = 0, picks = (o.picks || []).length; o.sc.traverse(x => { if (x.isMesh || x.isSprite) meshes++; });

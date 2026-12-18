@@ -1,0 +1,298 @@
+// Tug of War: building cards, their icons and the shop shelf used by the draft, rewards, market, loadout and pool.
+// Loaded before ui.js and run-ui.js. Window global: Cards. The layout and icon set are written up in docs/cards.md,
+// so the Godot port can build the same thing. All names here (ability names, icon names) were picked by Claude.
+(function (root) {
+  const DATA = root.DATA, CFG = DATA.CFG;
+  const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B' };
+  const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
+  const RCOL = { Bronze: '#c0804a', Silver: '#c9cdd6', Gold: '#e8b84f' };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const r1 = x => Math.round(x * 10) / 10;
+
+  // ---------- short card text ----------
+  // One ability line and one partner line per building, cut down from the full text in data.js (which stays the
+  // reference; tests/cards.js checks every number here still appears there). a = ability name, d = what it does,
+  // p = what the partner gets. A partner is always a touching building of the same element from another faction.
+  const SHORT = {
+    h_fire: { a: 'Mark', d: 'Your melee deal +30% to enemies it hits.', p: 'Its units Mark too.' },
+    h_frost: { a: 'Guard', d: 'Enemies in reach must attack Knights first.', p: 'Its units take 20% less damage.' },
+    h_storm: { a: 'Trade', d: '+5 gold a round for each faction you have placed.', p: 'It counts as 2 factions.' },
+    h_earth: { a: 'Reach', d: 'Pikemen hit flyers.', p: 'Its melee units gain Reach.' },
+    h_shadow: { a: 'Cloak', d: 'Touching spawners\' units can\'t be targeted until they attack.', p: 'Its units\' first attack is a critical hit.' },
+    h_light: { a: 'Tithe', d: '+1 gold for each of your units alive at round end (max 60).', p: 'Its survivors count double.' },
+    d_fire: { a: 'Refund', d: 'Refunds 40% of the gold you spent on upgrades each round.', p: 'Its upgrades cost 25% less.' },
+    d_frost: { a: 'Sunder', d: 'Enemies hit take +25% damage for 3s.', p: 'Its units gain Sunder.' },
+    d_storm: { a: 'Arc', d: 'Touching spawners\' attacks arc to 1 more enemy for 40%.', p: 'Its units\' first hit stuns.' },
+    d_earth: { a: 'Deep vein', d: '6 gold a round, +4 more for every round it has stood.', p: 'Adds 4 gold a round.' },
+    d_shadow: { a: 'Rune of Weakness', d: 'Enemies hit deal 25% less damage for 3s.', p: 'Its units gain Rune of Weakness.' },
+    d_light: { a: 'Bombard', d: 'Long range. Splash (3 enemies), +50% to towers. Can\'t hit flyers.', p: 'Its units deal +50% to towers.' },
+    e_fire: { a: 'Burn', d: 'Enemies hit burn for 3s.', p: 'Its units gain Burn.' },
+    e_frost: { a: 'Dive', d: 'Waits for the front lines to meet, then dives on ranged, casters and siege.', p: 'Its units move 25% faster.' },
+    e_storm: { a: 'Piercing shot', d: 'Each arrow also hits the enemy behind for 60%.', p: 'Its units gain Piercing shot.' },
+    e_earth: { a: 'Regrowth', d: 'Touching spawners\' units heal 2% of their health a second.', p: 'Its units get +20% health.' },
+    e_shadow: { a: 'Finisher', d: 'Double damage to enemies below 30% health.', p: 'Its units gain Finisher.' },
+    e_light: { a: 'Moonrise', d: 'The strongest touching spawner triggers twice a round.', p: 'It triggers twice too.' },
+    o_fire: { a: 'Flings goblins', d: 'Splash (3 enemies). Every 2nd shot drops a goblin. Can\'t hit flyers.', p: 'It makes 1 extra unit.' },
+    o_frost: { a: 'Barter', d: '+5 gold a round for each element you have placed.', p: 'It counts as 1 extra element.' },
+    o_storm: { a: 'Sky hunters', d: 'Flyers that deal +75% damage to other flyers.', p: 'This Roost makes 1 extra rider.' },
+    o_earth: { a: 'Bloodlust', d: '+15% damage per kill (max +150%).', p: 'Its units gain Bloodlust.' },
+    o_shadow: { a: 'Snipe', d: 'Shoots ranged units, casters and siege first.', p: 'Its units\' first attack is a critical hit.' },
+    o_light: { a: 'Spiked armor', d: 'Melee attackers take 25% of their damage back.', p: 'Its units gain Spiked armor.' },
+    u_fire: { a: 'Cinderburst', d: 'Explodes when it dies, hitting up to 3 enemies.', p: 'Its units explode on death too.' },
+    u_frost: { a: 'Undying', d: 'Touching spawners\' units rise once as a Skeleton.', p: 'Its units slow what they hit.' },
+    u_storm: { a: 'Life drain', d: 'Heals 30% of the damage it deals.', p: 'Its units gain Life drain.' },
+    u_earth: { a: 'Grave shot', d: 'Splash (3 enemies). Its kills rise as your Skeletons. Can\'t hit flyers.', p: 'Its units get +20% health.' },
+    u_shadow: { a: 'Soul harvest', d: 'Each Wraith kill makes later Wraiths 2% stronger.', p: 'Its kills feed the harvest.' },
+    u_light: { a: 'Mend', d: 'Each attack heals the most wounded ally nearby.', p: 'Its units regenerate.' },
+    de_fire: { a: 'Pact', d: 'Touching spawners\' units deal +35% damage but have 20% less health.', p: 'Its units keep full health.' },
+    de_frost: { a: 'Ice spikes', d: 'Every hit slows the target by 30%.', p: 'Its units slow what they hit.' },
+    de_storm: { a: 'Tempest', d: 'Splash (3 enemies). Each attack is 10% stronger than the last.', p: 'Its attacks arc to 1 more enemy.' },
+    de_earth: { a: 'Tower dive', d: 'Waits until your front line reaches the enemy tower, then flies straight at it.', p: 'Its units deal +50% to towers.' },
+    de_shadow: { a: 'Blood price', d: '+2 gold for each of your units that died last round (max 50).', p: 'Its deaths pay double.' },
+    de_light: { a: 'Lance charge', d: 'Its first attack deals ×3 damage.', p: 'Its units\' first attack is a critical hit.' },
+  };
+  const baseId = def => def.base || def.id;
+  // a building added later without a short entry falls back to its full text
+  const short = def => SHORT[baseId(def)] || { a: '', d: def.text || '', p: def.adjText || '' };
+  // who the partner is: an aura or economy partner is often a spawner, said in the full text
+  const partnerWho = def => `Touching ${/spawner/.test(def.adjText || '') ? 'spawner' : 'building'}: ${def.element}, another faction`;
+
+  // ---------- icons ----------
+  // Every icon is a 24×24 stroked glyph on a round badge, with a tooltip. Faction badges are filled in the faction's
+  // colour; element badges are dark with the glyph in the element's colour; kind and role badges are brass.
+  const GLY = { // the same glyphs the 3D banners use (screens3d.js)
+    Humans: 'M12 3v18M6 9h12M8 20h8', Dwarves: 'M5 5h11v5H5zM10.5 10v11', Elves: 'M12 3C5 9 6 16 12 21C18 16 19 9 12 3M12 7v13', Orcs: 'M7 4c-3 6-1 12 4 15M17 4c3 6 1 12-4 15',
+    Undead: 'M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1', Demons: 'M5 3c0 6 3 8 7 8s7-2 7-8M7 21l5-8 5 8',
+    Fire: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6c1 2 1 3 3 4c0-3-1-6 0-9', Frost: 'M12 3v18M4 7.5l16 9M4 16.5l16-9', Storm: 'M14 2L6 13h6l-2 9 8-12h-6z',
+    Earth: 'M3 20L10 8l4 6 2-3 5 9z', Shadow: 'M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3', Light: 'M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+    // building kinds
+    spawner: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M12 4v-2', economy: 'M6 7h12M6 7a6 2 0 0 0 12 0M6 7v4a6 2 0 0 0 12 0V7M6 11v4a6 2 0 0 0 12 0v-4M6 15v4a6 2 0 0 0 12 0v-4', aura: 'M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
+    // unit roles
+    melee: 'M5 19L17 7M14 4l6 6M7 15l2 2M4 20l2-2', ranged: 'M6 3c7 3 7 15 0 18M6 3v18M4 12h16M16 9l4 3-4 3', caster: 'M7 21L15 9M14 3l1.5 3 3 1.5-3 1.5L14 12l-1.5-3L9.5 7.5l3-1.5z',
+    siege: 'M3 20h18M6 20l3-8h6l3 8M12 12V6M8 6h8M15 4a2 2 0 1 0 0 .1', flying: 'M12 12C9 6 5 5 2 6c3 2 4 5 5 8 2-1 4-1 5-2zM12 12c3-6 7-7 10-6-3 2-4 5-5 8-2-1-4-1-5-2zM12 12v8',
+    // damage types and armor
+    Slashing: 'M5 19L19 5M15 5h4v4', Piercing: 'M4 20L20 4M20 4h-6M20 4v6M7 17l-3-1M7 17l1 3', Magic: 'M12 3l2 6 6 .5-4.6 3.8L17 20l-5-3.4L7 20l1.6-6.7L4 9.5 10 9z', Siege: 'M12 4a6 6 0 1 1 0 12a6 6 0 1 1 0-12M4 21h16',
+    Unarmored: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z', Light: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8', Medium: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8', Heavy: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6',
+    // stats
+    hp: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', dmg: 'M5 19L17 7M14 4l6 6M7 15l2 2', range: 'M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3', speed: 'M4 7h9M2 12h11M4 17h9M15 6l6 6-6 6', count: 'M8 8a3 3 0 1 1 0 .1M16 8a3 3 0 1 1 0 .1M3 20c0-4 3-6 5-6s5 2 5 6M11 20c0-4 3-6 5-6s5 2 5 6',
+    partner: 'M8 12a4 4 0 1 1 0 .1M16 12a4 4 0 1 1 0 .1M10 12h4',
+    relic: 'M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z', walls: 'M3 21V8h4v3h3V8h4v3h3V8h4v13z', arrows: 'M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2',
+  };
+  const ROLE = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', siege: 'Siege', flying: 'Flying' };
+  const KIND = { spawner: 'Spawner', economy: 'Economy', aura: 'Aura' };
+  const KIND_TIP = { spawner: 'Spawner: sends units down the lane every round', economy: 'Economy: earns gold', aura: 'Aura: boosts the spawners it touches' };
+  const ROLE_TIP = { melee: 'Melee: fights up close', ranged: 'Ranged: shoots from behind the front line', caster: 'Caster: magic from range', siege: 'Siege: long range, hits hard, can\'t hit flyers', flying: 'Flying: only Reach, ranged and casters can hit it' };
+  const TT = DATA.TYPE_TABLE, ARM = ['Unarmored', 'Light', 'Medium', 'Heavy'], DMG = ['Slashing', 'Piercing', 'Magic', 'Siege'];
+  const dmgTip = dt => { const s = ARM.find(a => TT[dt][a] > 1), w = ARM.find(a => TT[dt][a] < 1); return dt + ' damage' + (s ? ': strong vs ' + s : '') + (w ? (s ? ', ' : ': ') + 'weak vs ' + w : '') + (dt === 'Siege' ? ', +' + Math.round((CFG.structSiege - 1) * 100) + '% vs towers' : ''); };
+  const armTip = at => { const w = DMG.find(d => TT[d][at] > 1), r = DMG.find(d => TT[d][at] < 1); return at + ' armor' + (w ? ': weak to ' + w : '') + (r ? (w ? ', ' : ': ') + 'resists ' + r : ''); };
+
+  const svg = (d, col, w) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="none" stroke="${col}" stroke-width="${w || 2.2}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  // one icon badge: cls picks the badge style (f = faction, e = element, k = brass), tip is its tooltip and label
+  function badge(cls, glyph, col, tip, bg) {
+    return `<span class="ci ${cls}" data-tip="${esc(tip)}" role="img" aria-label="${esc(tip)}"${bg ? ` style="--cb:${bg}"` : ''}>${svg(GLY[glyph] || '', col)}</span>`;
+  }
+  const icon = {
+    faction: f => badge('f', f, '#fff', f + ' faction', FCOL[f]),
+    element: e => badge('e', e, ECOL[e] || '#fff', e + ' element'),
+    kind: k => badge('k', k, '#3a2508', KIND_TIP[k] || k),
+    role: r => badge('k', r, '#3a2508', ROLE_TIP[r] || r),
+    dmg: dt => badge('k', dt, '#3a2508', dmgTip(dt)),
+    armor: at => badge('k', at, '#3a2508', armTip(at)),
+    rarity: r => `<span class="ci gem" data-tip="${esc(r)} rarity" role="img" aria-label="${esc(r)} rarity" style="--cb:${RCOL[r] || RCOL.Bronze}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 7-8 11-8-11z" fill="currentColor" stroke="#2a1806" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 10h16M12 3l-3 7 3 11 3-11z" fill="none" stroke="#fff8" stroke-width="1"/></svg></span>`,
+    // the footprint as little tiles, w wide and h deep
+    foot: (w, h) => {
+      const s = 6, g = 1.5, W = w * s + (w - 1) * g, H = h * s + (h - 1) * g; let r = '';
+      for (let x = 0; x < w; x++) for (let y = 0; y < h; y++) r += `<rect x="${x * (s + g)}" y="${y * (s + g)}" width="${s}" height="${s}" rx="1"/>`;
+      return `<span class="ci ft" data-tip="Takes ${w}×${h} tiles" role="img" aria-label="Takes ${w} by ${h} tiles"><svg viewBox="-1 -1 ${W + 2} ${H + 2}" aria-hidden="true" style="width:${Math.round((W + 2) * 1.6)}px;height:${Math.round((H + 2) * 1.6)}px">${r}</svg><b>${w}×${h}</b></span>`;
+    },
+    stat: (glyph, text, tip) => `<span class="cs" data-tip="${esc(tip)}">${svg(GLY[glyph], 'currentColor', 2)}${text}</span>`,
+  };
+  // the badge row every card shows: faction, element, kind, unit role (spawners), rarity
+  const badges = (def, o = {}) => icon.faction(def.faction) + icon.element(def.element) + icon.kind(def.kind) +
+    (def.unit ? icon.role(def.unit.kind) : '') + (o.noRarity ? '' : icon.rarity(def.rarity)) + (o.foot ? icon.foot(def.w, def.h) : '');
+
+  // ---------- previews: what the building looks like ----------
+  // The 3D model (screens3d.js) rendered once to a picture; until it's ready, or on a device without 3D, a flat
+  // drawing of the same footprint and roof shape stands in, so the shape always shows.
+  function flatPreview(def) {
+    // an isometric block per tile row: footprint in stone, walls in the faction colour, a roof by kind, an element crystal
+    const w = def.w, h = def.h, T = 16, iso = (x, y, z) => [60 + (x - y) * T * .87, 62 + (x + y) * T * .5 - z];
+    const ox = -w / 2, oy = -h / 2, pts = a => a.map(p => iso(p[0] + ox, p[1] + oy, p[2]).map(n => n.toFixed(1)).join(',')).join(' ');
+    const fc = FCOL[def.faction] || '#888', ec = ECOL[def.element] || '#fff', top = def.kind === 'spawner' ? 18 : def.kind === 'economy' ? 12 : 10;
+    const m = .12, X0 = m, Y0 = m, X1 = w - m, Y1 = h - m;
+    let s = `<polygon points="${pts([[0, 0, 0], [w, 0, 0], [w, h, 0], [0, h, 0]])}" fill="#8f8372" stroke="#3b2e24" stroke-width="1"/>`;
+    s += `<polygon points="${pts([[X1, Y0, 0], [X1, Y1, 0], [X1, Y1, top], [X1, Y0, top]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1"/>`;
+    s += `<polygon points="${pts([[X0, Y1, 0], [X1, Y1, 0], [X1, Y1, top], [X0, Y1, top]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.75)"/>`;
+    if (def.kind === 'spawner') { // gable roof along the longer side
+      const along = w >= h, mx = (X0 + X1) / 2, my = (Y0 + Y1) / 2, rh = top + 12;
+      const ridge = along ? [[X0, my, rh], [X1, my, rh]] : [[mx, Y0, rh], [mx, Y1, rh]];
+      const a = along ? [[X0, Y1, top], [X1, Y1, top], ridge[1], ridge[0]] : [[X1, Y0, top], [X1, Y1, top], ridge[1], ridge[0]];
+      const b = along ? [[X0, Y0, top], [X1, Y0, top], ridge[1], ridge[0]] : [[X0, Y0, top], [X0, Y1, top], ridge[1], ridge[0]];
+      s += `<polygon points="${pts(b)}" fill="#5a3a26" stroke="#2a1d14" stroke-width="1"/><polygon points="${pts(a)}" fill="#7a4c30" stroke="#2a1d14" stroke-width="1"/>`;
+      if (!along) s += `<polygon points="${pts([[X0, Y1, top], [X1, Y1, top], [mx, Y1, rh]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.6)"/>`;
+      else s += `<polygon points="${pts([[X1, Y0, top], [X1, Y1, top], [X1, my, rh]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.9)"/>`;
+    } else {
+      s += `<polygon points="${pts([[X0, Y0, top], [X1, Y0, top], [X1, Y1, top], [X0, Y1, top]])}" fill="${def.kind === 'economy' ? '#b23a2e' : '#cfc3a8'}" stroke="#2a1d14" stroke-width="1"/>`;
+    }
+    const [cx, cy] = iso((w / 2) + ox, (h / 2) + oy, top + (def.kind === 'spawner' ? 18 : 8));
+    const r = def.kind === 'aura' ? 7 : 4;
+    s += `<polygon points="${cx},${cy - r * 1.6} ${cx + r},${cy} ${cx},${cy + r * 1.2} ${cx - r},${cy}" fill="${ec}" stroke="#2a1d14" stroke-width="1"/>`;
+    return `<svg class="flat" viewBox="0 0 120 100" aria-hidden="true">${s}</svg>`;
+  }
+  // pictures made from the 3D models, by model (faction, element, kind and footprint decide the model)
+  const shots = new Map(), waiting = [], models = new Map();
+  const modelKey = def => [def.kind, def.faction, def.element, def.w, def.h].join('|');
+  function preview(def, cls) {
+    const k = modelKey(def), url = shots.get(k);
+    if (!models.has(k)) models.set(k, def);
+    const box = `<span class="pv${cls ? ' ' + cls : ''}" data-model="${esc(k)}" data-def="${esc(def.id)}">` + (url ? `<img alt="" src="${url}">` : flatPreview(def)) + '</span>';
+    if (!url) { waiting.push(k); queueShots(); }
+    return box;
+  }
+  let shooting = false;
+  // make the pictures one at a time between frames, once the 3D module has loaded; then swap them into the page
+  function queueShots() {
+    const S = root.Screens3D; if (shooting || !S || !S.shot || S.failed || !waiting.length) return;
+    shooting = true;
+    const next = () => {
+      const k = waiting.shift();
+      if (k == null) { shooting = false; return; }
+      if (!shots.has(k)) {
+        const def = models.get(k);
+        if (def && document.querySelector(`.pv[data-model="${CSS.escape(k)}"]`)) { const url = S.shot(def); if (url) { shots.set(k, url); fill(k, url); } }
+      }
+      (root.requestAnimationFrame || setTimeout)(next);
+    };
+    next();
+  }
+  function fill(k, url) { document.querySelectorAll(`.pv[data-model="${CSS.escape(k)}"]`).forEach(el => { if (!el.querySelector('img')) el.innerHTML = `<img alt="" src="${url}">`; }); }
+  root.addEventListener && root.addEventListener('screens3d-ready', () => {
+    // queue every preview already on the page
+    document.querySelectorAll('.pv[data-model]').forEach(el => { if (!el.querySelector('img')) waiting.push(el.dataset.model); });
+    queueShots();
+  });
+
+  // ---------- card text ----------
+  const pct = x => Math.round(x * 100) + '%';
+  function abilityHtml(def) { const s = short(def); return (s.a ? `<b>${esc(s.a)}:</b> ` : '') + esc(s.d); }
+  function partnerHtml(def, state) {
+    const s = short(def);
+    return `<span class="ptn" data-tip="${esc(partnerWho(def))}">${icon.element(def.element)}<b>Partner</b>${state ? ' <i class="' + (state === 'Active' ? 'on' : 'off') + '">' + state + '</i>' : ''}</span> ${esc(s.p)}`;
+  }
+  // a spawner's unit as icon stats: count, role, damage type, armor, health, damage, range, speed
+  function unitHtml(u) {
+    const n = u.n;
+    return `<div class="cu"><span class="cs" data-tip="${n} ${esc(u.name)}${n > 1 ? 's' : ''} each round">${svg(GLY.count, 'currentColor', 2)}${n}× ${esc(u.name)}</span>${icon.dmg(u.dt)}${icon.armor(u.at)}</div>` +
+      `<div class="cst">${icon.stat('hp', Math.round(u.hp), 'Health')}${icon.stat('dmg', r1(u.dmg) + '<small>/' + u.ivl + 's</small>', 'Damage per attack, every ' + u.ivl + ' seconds')}${icon.stat('range', u.rng, 'Range')}${icon.stat('speed', r1(u.spd), 'Speed')}</div>`;
+  }
+  // the full stat sheet: what the tile shows on hover and in the inspector
+  function sheet(def, o = {}) {
+    let h = `<div class="ih">${preview(def, 'big')}<div class="ihT"><b class="nm">${esc(def.name)}</b>${o.title || ''}<div class="cb">${badges(def, { foot: true })}</div></div></div>`;
+    h += `<div class="ab">${abilityHtml(def)}</div>`;
+    if (def.kind === 'aura') h += `<div class="stat">Touching spawners also deal +${pct(CFG.supportDmg)} damage (+${pct(CFG.supportStep)} per level).</div>`;
+    if (def.unit) h += unitHtml(o.spec || def.unit);
+    h += `<div class="pt">${partnerHtml(def)}</div>`;
+    if (o.extra) h += o.extra;
+    return h;
+  }
+  // the compact card for lists that keep a card per building (upgrades, events): picture, name, badges, ability, partner
+  function compact(def, o = {}) {
+    return `<div class="cc">${preview(def)}<div class="ccT"><span class="nm">${esc(def.name)}</span>${o.title || ''}<div class="cb">${badges(def)}</div></div></div>` +
+      `<div class="ab">${abilityHtml(def)}</div><div class="pt">${partnerHtml(def)}</div>`;
+  }
+
+  // ---------- the shelf: tiles in a grid, with an inspector under the chosen tile's row ----------
+  // items: [{ def | icon+name (relics, tower), price, badge (small text on the tile), cls, quick (button on the tile),
+  //   detail(): html for the inspector, actions(): [buttons for the inspector] }]
+  // o: { sel (index or -1), onSel(i), label (accessible name), tut (data-tut on the grid), hostCls }
+  const wide = () => root.matchMedia && root.matchMedia('(hover:hover) and (pointer:fine)').matches;
+  function shelf(items, o = {}) {
+    const grid = document.createElement('div'); grid.className = 'offer wares' + (o.hostCls ? ' ' + o.hostCls : '');
+    grid.setAttribute('role', 'list'); if (o.label) grid.setAttribute('aria-label', o.label); if (o.tut) grid.dataset.tut = o.tut;
+    const insp = document.createElement('div'); insp.className = 'insp'; insp.setAttribute('aria-live', 'polite');
+    let sel = o.sel == null ? (items.length ? 0 : -1) : o.sel;
+    const tiles = items.map((it, i) => {
+      const t = document.createElement('div');
+      t.className = 'card ware' + (it.def ? ' r-' + it.def.rarity : '') + (it.cls ? ' ' + it.cls : ''); t.setAttribute('role', 'listitem'); t.dataset.i = i;
+      const name = it.def ? it.def.name : it.name;
+      const b = document.createElement('button'); b.className = 'wt'; b.type = 'button';
+      b.setAttribute('aria-label', name + (it.def ? ', ' + it.def.faction + ' ' + it.def.element + ' ' + (KIND[it.def.kind] || '') : '') + '. Show details');
+      b.innerHTML = (it.def ? preview(it.def) : `<span class="pv">${it.icon || ''}</span>`) + `<span class="wn">${esc(name)}</span>`;
+      b.onclick = () => select(i, true);
+      t.appendChild(b);
+      if (it.def) t.insertAdjacentHTML('beforeend', `<div class="cb">${badges(it.def, { noRarity: true })}</div>`);
+      const foot = document.createElement('div'); foot.className = 'wf';
+      if (it.price != null) foot.insertAdjacentHTML('beforeend', `<span class="wp${it.poor ? ' poor' : ''}"><span class="coin crown" aria-hidden="true"></span>${it.price}</span>`);
+      if (it.badge) foot.insertAdjacentHTML('beforeend', it.badge);
+      if (it.quick) foot.appendChild(it.quick);
+      if (foot.childNodes.length) t.appendChild(foot);
+      // hover (mouse) shows the stat sheet beside the tile; leaving hides it
+      t.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse' && wide()) hover(t, it); });
+      t.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') unhover(); });
+      grid.appendChild(t); return t;
+    });
+    function place() {
+      // the inspector goes after the last tile in the chosen tile's row, spanning the whole row
+      if (sel < 0 || !tiles[sel]) { insp.remove(); return; }
+      const cols = Math.max(1, (getComputedStyle(grid).gridTemplateColumns || '').split(' ').filter(Boolean).length || 1);
+      const end = Math.min(tiles.length - 1, Math.floor(sel / cols) * cols + cols - 1);
+      tiles[end].after(insp);
+    }
+    function draw() {
+      tiles.forEach((t, i) => { t.classList.toggle('on', i === sel); t.querySelector('.wt').setAttribute('aria-pressed', String(i === sel)); });
+      if (sel < 0) { insp.remove(); return; }
+      const it = items[sel]; insp.innerHTML = '';
+      insp.insertAdjacentHTML('beforeend', it.detail ? it.detail() : (it.def ? sheet(it.def) : ''));
+      const acts = it.actions ? it.actions() : [];
+      if (acts.length) { const a = document.createElement('div'); a.className = 'ia'; acts.forEach(x => a.appendChild(x)); insp.appendChild(a); }
+      place();
+    }
+    function select(i, user) {
+      sel = i; draw();
+      if (o.onSel) o.onSel(i);
+      if (user && insp.isConnected && insp.scrollIntoView) { const r = insp.getBoundingClientRect(); if (r.bottom > (root.innerHeight || 800) - 80 || r.top < 60) insp.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    }
+    draw();
+    // re-place on resize (the column count changes)
+    if (root.addEventListener) { const onR = () => { if (!grid.isConnected) { root.removeEventListener('resize', onR); return; } place(); }; root.addEventListener('resize', onR); }
+    grid.select = i => select(i, true);
+    grid.tiles = tiles;
+    // run after the grid is in the page, so the column count is known
+    grid.settle = () => place();
+    return grid;
+  }
+  // the hover card (mouse only): the same stat sheet, floating beside the tile
+  let hov = null;
+  function hover(t, it) {
+    if (!hov) { hov = document.createElement('div'); hov.id = 'cHover'; hov.className = 'insp float'; hov.setAttribute('aria-hidden', 'true'); document.body.appendChild(hov); }
+    hov.innerHTML = it.detail ? it.detail() : (it.def ? sheet(it.def) : ''); hov.hidden = false;
+    const r = t.getBoundingClientRect(), W = Math.min(340, innerWidth - 16), right = r.right + 8 + W < innerWidth;
+    hov.style.width = W + 'px';
+    hov.style.left = Math.max(8, right ? r.right + 8 : r.left - 8 - W) + 'px';
+    const hh = hov.offsetHeight; hov.style.top = Math.max(8, Math.min(innerHeight - hh - 8, r.top)) + 'px';
+  }
+  function unhover() { if (hov) hov.hidden = true; }
+
+  // ---------- tooltips ----------
+  // Mouse: shows on hover. Touch: a tap on an icon shows it for a few seconds. Keyboard users get the same words
+  // from each icon's aria-label.
+  let tip = null, tipT = 0;
+  function showTip(el) {
+    const text = el.getAttribute('data-tip'); if (!text) return;
+    if (!tip) { tip = document.createElement('div'); tip.id = 'cTip'; tip.setAttribute('role', 'tooltip'); document.body.appendChild(tip); }
+    tip.textContent = text; tip.hidden = false;
+    const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(6, Math.min(innerWidth - w - 6, r.left + r.width / 2 - w / 2)) + 'px';
+    tip.style.top = (r.top - h - 6 < 4 ? r.bottom + 6 : r.top - h - 6) + 'px';
+    clearTimeout(tipT); tipT = setTimeout(hideTip, 2600);
+  }
+  function hideTip() { if (tip) tip.hidden = true; }
+  if (root.document) {
+    document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el) showTip(el); });
+    document.addEventListener('pointerout', e => { if (e.pointerType !== 'mouse') return; const el = e.target.closest && e.target.closest('[data-tip]'); if (el && !el.contains(e.relatedTarget)) hideTip(); });
+    document.addEventListener('click', e => { const el = e.target.closest && e.target.closest('[data-tip]'); if (el && !el.closest('button')) showTip(el); else if (!el) hideTip(); }, true);
+    addEventListener('scroll', hideTip, { passive: true });
+  }
+
+  root.Cards = { SHORT, short, icon, badges, preview, flatPreview, sheet, compact, shelf, abilityHtml, partnerHtml, unitHtml, GLY, FCOL, ECOL, RCOL, esc };
+})(typeof window !== 'undefined' ? window : globalThis);

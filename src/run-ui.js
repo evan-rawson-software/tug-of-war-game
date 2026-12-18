@@ -102,21 +102,23 @@
     return run.relics.map(id => el('div', 'row', ICON.relic + `<div class="grow">${esc(Run.describeRelic(id))}</div>`));
   }
   function poolCards() {
-    const wrap = el('div', 'offer');
-    run.pool.forEach(p => wrap.appendChild(buildingCard(defOf(p), p)));
-    return [el('div', 'mute', 'Your pool carries over between battles. Bring up to 6 to each one.'), wrap];
+    const wrap = Cards.shelf(run.pool.map(p => ({ def: defOf(p), badge: poolBadge(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })),
+      { sel: -1, label: 'Your pool' });
+    setTimeout(wrap.settle, 0);
+    return [el('div', 'mute', 'Your pool carries over between battles. Bring up to 6 to each one. Tap a building for its stats.'), wrap];
   }
+  const tagChanged = p => p && (p.faction !== Game.DEF[p.id].faction || p.element !== Game.DEF[p.id].element);
+  const poolTitle = p => (p ? upName(p) : '') + (tagChanged(p) ? ' <span class="chip">Tag changed</span>' : '');
+  const poolBadge = p => (p.up ? `<span class="chip">Version ${esc(p.up)}</span>` : '') + (tagChanged(p) ? '<span class="chip">Tag changed</span>' : '');
   function towerLine() {
     const t = run.tower || {};
     return (t.hp || t.dmg) ? `Tower bonus: +${t.hp || 0} HP · +${t.dmg || 0} DMG` : 'Tower bonus: none yet (buy one in a shop).';
   }
 
   // ---------- cards ----------
+  // a card for lists that keep one card per building (upgrades): picture, name, icons, short ability, partner (cards.js)
   function buildingCard(def, p) {
-    const c = B.card(def);
-    const tagChanged = p && (p.faction !== Game.DEF[p.id].faction || p.element !== Game.DEF[p.id].element);
-    c.insertBefore(el('div', '', `<span class="nm">${esc(def.name)}</span>${p && !def.up ? upName(p) : ''}${tagChanged ? ' <span class="chip">Tag changed</span>' : ''}`), c.firstChild);
-    return c;
+    return el('div', 'card', Cards.compact(def, { title: `${p && !def.up ? upName(p) : ''}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
   }
   // run.js gives every building the same stand-in versions; the real A and B are undecided (Humans have drafts only)
   function upgradeText(p, path) {
@@ -128,6 +130,7 @@
   // ---------- 3D scenes (screens3d.js); each screen keeps its flat version for devices without 3D ----------
   const s3 = (host, name, data, pick) => { if (window.S3) window.S3.show(host, name, data, pick); };
   const relicTag = id => ((Run.RELICS || []).find(r => r.id === id) || {}).tag;
+  const relicName = id => ((Run.RELICS || []).find(r => r.id === id) || {}).name || 'Relic';
   // a tap on a model in the scene brings its card into view and gives it a short glow
   const showCard = node => { if (!node) return; node.scrollIntoView({ behavior: 'smooth', block: 'center' }); node.classList.add('on'); setTimeout(() => node.classList.remove('on'), 1200); };
   const bossFaction = () => { for (const row of run.map.floors) for (const n of row) if (n.type === 'boss' && n.enemy) return n.enemy.factions[0]; return null; };
@@ -313,15 +316,15 @@
       }
       body.appendChild(h);
     };
+    let shelfB = null;
     if ((o.buildings || []).length) {
       sec(o.upgrades && o.upgrades.length ? 'Take a building' : 'Take one building', 'buildings');
-      const g = el('div', 'offer');
-      o.buildings.forEach((id, i) => {
-        const c = buildingCard(Game.DEF[id]);
-        c.appendChild(btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(Run.pick(run, 'building', i)); }));
-        g.appendChild(c);
-      });
-      body.appendChild(g);
+      // the shop-style shelf (cards.js): tap a building for its stats and the Take button; a mouse hover shows the stats too
+      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], actions: () => {
+        const b = btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(Run.pick(run, 'building', i)); });
+        b.dataset.tut = 'draft-take'; return [b];
+      } })), { label: 'Buildings offered', tut: o.kind === 'start' ? 'draft-cards' : 'reward-cards' });
+      body.appendChild(shelfB); shelfB.settle();
     }
     if ((o.upgrades || []).length) {
       sec('Or upgrade one you own', 'upgrades');
@@ -334,7 +337,7 @@
     }
     const offerDefs = (o.buildings || []).map(id => Game.DEF[id]).concat((o.upgrades || []).map(k => entry(k)).filter(Boolean).map(defOf));
     s3('s3Run', 'spoils', { key: 'offer' + run.seed + '@' + run.at + o.kind + (o.step || '') + offerDefs.map(d => d.id).join(','), defs: offerDefs },
-      i => showCard(body.querySelectorAll('.offer .card')[i]));
+      i => { const nb = (o.buildings || []).length; if (shelfB && i < nb) shelfB.select(i); else showCard(body.querySelectorAll('.ups')[i - nb] && body.querySelectorAll('.ups')[i - nb].closest('.card')); });
     const bar = [];
     if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(Run.skip(run)); }, 'btnSkip'));
     setBar(bar, o.kind === 'start' ? 'Your first four buildings. More come from battles, elites and shops.' : '');
@@ -364,27 +367,30 @@
     // the first market's deals (owner's decision after the eighth playtest): 2 cheap buildings and 1 cheap relic; taking one ends the others
     const one = Run.RUN_CFG.firstShopOneDeal;
     const dealLine = (it, full) => it.dealGone ? 'You took another deal, so this is full price now.' : `First market deal: ${it.price} crowns instead of ${full}.` + (one ? ' Take one deal; the others go back to full price.' : '');
-    const groups = [['building', 'Buildings'], ['relic', 'Relics'], ['tower', 'Tower upgrades']];
-    groups.forEach(([kind, title]) => {
-      const list = items.map((it, i) => [it, i]).filter(x => x[0].kind === kind);
-      if (!list.length) return;
-      body.appendChild(el('div', 'secH', `<span>${title}</span>`));
-      if (kind === 'building') {
-        const g = el('div', 'offer');
-        list.forEach(([it, i]) => { const c = buildingCard(Game.DEF[it.id]); if (it.cheap || it.dealGone) c.appendChild(el('div', 'stat goldt', dealLine(it, Run.RUN_CFG.price[Game.DEF[it.id].rarity]))); const b = buy(it, i); b.classList.add('take'); c.appendChild(b); g.appendChild(c); });
-        body.appendChild(g);
-      } else list.forEach(([it, i]) => {
-        const txt = kind === 'relic' ? esc(Run.describeRelic(it.id)) + (it.cheap || it.dealGone ? `<div class="stat goldt">${dealLine(it, Run.RUN_CFG.relicPrice)}</div>` : '') : towerItemText(it) + '<div class="stat">' + towerLine() + '</div>';
-        const r = el('div', 'row', (kind === 'relic' ? ICON.relic : '') + `<div class="grow">${txt}</div>`);
-        r.appendChild(buy(it, i)); body.appendChild(r);
-      });
+    // the market is one shelf (cards.js): tap a ware for its stats and the Buy button; a mouse hover shows the stats too
+    const full = it => it.kind === 'building' ? Run.RUN_CFG.price[Game.DEF[it.id].rarity] : Run.RUN_CFG.relicPrice;
+    const order = ['building', 'relic', 'tower'].flatMap(k => items.map((it, i) => [it, i]).filter(x => x[0].kind === k));
+    const wares = order.map(([it, i]) => {
+      const deal = it.cheap || it.dealGone;
+      const base = { price: it.sold ? null : it.price, poor: !it.sold && run.crowns < it.price, cls: it.sold ? 'sold' : '',
+        badge: (it.sold ? '<span class="own">Sold</span>' : '') + (deal && !it.sold ? `<span class="stat goldt deal" data-tip="${esc(dealLine(it, full(it)))}">${it.dealGone ? 'Full price' : 'Deal'}</span>` : ''),
+        actions: () => [buy(it, i)] };
+      const dealHtml = deal ? `<div class="stat goldt">${dealLine(it, full(it))}</div>` : '';
+      if (it.kind === 'building') return Object.assign(base, { def: Game.DEF[it.id], detail: () => Cards.sheet(Game.DEF[it.id], { extra: dealHtml }) });
+      if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: ICON.relic, detail: () => `<div class="ih"><span class="pv big">${ICON.relic}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b><span class="chip">Relic</span></div></div><div class="ab">${esc(Run.describeRelic(it.id))}</div>` + dealHtml });
+      const nm = 'Tower ' + (it.id === 'hp' ? 'walls' : 'arrows'), ic = Cards.icon.stat(it.id === 'hp' ? 'walls' : 'arrows', '+' + it.amount, nm);
+      return Object.assign(base, { name: nm, icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">${nm}</b><span class="chip">Tower upgrade</span></div></div><div class="ab">${towerItemText(it)}</div><div class="stat">${towerLine()}</div>` });
     });
+    const firstBuy = order.findIndex(([it]) => !it.sold && run.crowns >= it.price);
+    body.appendChild(el('div', 'secH', '<span>For sale</span>'));
+    const shelfS = Cards.shelf(wares, { sel: firstBuy < 0 ? 0 : firstBuy, label: 'For sale', tut: 'shop-wares' });
+    body.appendChild(shelfS); shelfS.settle();
     s3('s3Run', 'market', { key: 'shop' + run.seed + '@' + run.at, items: items.map(it => ({ kind: it.kind, id: it.id, price: it.price, sold: it.sold, def: it.kind === 'building' ? Game.DEF[it.id] : null, tag: it.kind === 'relic' ? relicTag(it.id) : null })) },
-      i => { const b = body.querySelector('[data-shop="' + i + '"]'); showCard(b && (b.closest('.card,.row') || b)); });
+      i => { const j = order.findIndex(x => x[1] === i); if (j >= 0) shelfS.select(j); });
     body.appendChild(el('div', 'secH', '<span>Sell a building</span>'));
     run.pool.forEach(p => {
       const d = defOf(p), v = Run.sellValue(run, p.key);
-      const r = el('div', 'row', `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="stat">${dot(FCOL[p.faction])}${esc(p.faction)} · ${esc(p.element)} · ${d.rarity}</div></div>`);
+      const r = el('div', 'row sellrow', Cards.preview(d) + `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="cb">${Cards.badges(d)}</div></div>`);
       const label = `Sell: +${v} crowns`;
       const b = el('button', 'btn', label); b.dataset.sell = p.key;
       twoTap(b, 'sell' + p.key, label, 'Tap again to sell', () => act(Run.shopSell(run, p.key)));
