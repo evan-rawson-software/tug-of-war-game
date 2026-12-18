@@ -18,7 +18,8 @@ async function open(storage, query, webdriver) {
   const vc = new VirtualConsole();
   vc.on('error', (...a) => errors.push('console.error: ' + a.join(' ')));
   vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.stack || e.message); });
-  const dom = new JSDOM(html(), { url: 'https://tug-of-war.test/' + (query || ''), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
+  // skipintro: no Muster screen (boot.js), which the Guide waits for
+  const dom = new JSDOM(html(), { url: 'https://tug-of-war.test/' + (query ? query + '&skipintro' : '?skipintro'), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
       const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
       w.HTMLCanvasElement.prototype.getContext = () => ctx;

@@ -19,7 +19,7 @@ Each part counts when the browser reports it downloaded, weighted by its compres
 | Step text | What loads | Weight (KB) |
 |---|---|---|
 | Unrolling the map | the two fonts | 42 |
-| Drafting the rules | the game's plain scripts (data, sim, run, access, echoes-training, echo, ui, run-ui, audio, music, chronicle) | 109 |
+| Drafting the rules | the game's plain scripts (data, sim, run, access, echoes-training, echo, ui, run-ui, audio, music, the guide's two files, chronicle, gamepad) | 126 |
 | Raising the banners | three.js and its two add-ons | 139 |
 | Carving the armies | units3d, lane3d, screens3d | 72 |
 | Lighting the camp | building the title's 3D scene and drawing it once | 40 |
@@ -36,7 +36,7 @@ Cold load, no cache, in headless Chrome with a 4× slower CPU for the phone prof
 | Fast 4G phone (8 Mbps, 165 ms) | 1.2–1.3 s | 2.5–2.6 s | 4.2 s | 4.6–4.7 s |
 | Desktop on wifi | 0.5 s | 1.8–1.9 s | 2.6–2.8 s | 3.0–3.2 s |
 
-The download is about 370 KB compressed (three.js is 132 KB of it). Music is not part of it: each track streams when its screen first plays. Before the Muster screen (measured earlier the same day, with fewer scripts), the flat title showed at about 2 s on slow 4G and then jumped to the 3D title at about 6 s; boot.js itself adds about 0.2 s. The test served every file from one machine, so a real first visit adds connection setup for the four servers (GitHub Pages, jsDelivr and two Google Fonts hosts), up to about a second on slow 4G.
+The download is about 380 KB compressed (three.js is 132 KB of it). Music is not part of it: each track streams when its screen first plays. Before the Muster screen (measured earlier the same day, with fewer scripts), the flat title showed at about 2 s on slow 4G and then jumped to the 3D title at about 6 s; boot.js itself adds about 0.2 s. The test served every file from one machine, so a real first visit adds connection setup for the four servers (GitHub Pages, jsDelivr and two Google Fonts hosts), up to about a second on slow 4G.
 
 ## Calm effects and input
 

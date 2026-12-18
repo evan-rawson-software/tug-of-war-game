@@ -156,6 +156,7 @@
   // ---------- watching the screens ----------
   function tick() {
     if (!enabled) return;
+    if (document.documentElement.classList.contains('booting')) return; // wait until the Muster screen (boot.js) has gone
     if (ch) {
       // the player moved on: this chapter ends, the next screen's chapter can start
       if (!onScreen(ch.screen)) { endChapter(); }
