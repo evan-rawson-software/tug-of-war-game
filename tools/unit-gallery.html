@@ -19,7 +19,7 @@
 <div id="grid"></div>
 <script type="module">
 import * as THREE from 'three';
-import { _internal as U, TEAMS, ECOL, FCOL } from '../src/units3d.js';
+import { _internal as U, TEAMS, ECOL, FCOL, createUnits, newState, step, bodyFor, lookFor } from '../src/units3d.js';
 const ELEM = { 'Ember Archer': 'Fire', 'Winterguard Knight': 'Frost', 'Pikeman': 'Earth', 'Frostbreaker': 'Frost', 'Runecaster': 'Shadow', 'Dawn Cannon': 'Light', 'Flame Adept': 'Fire', 'Frostwing': 'Frost',
   'Stormbow': 'Storm', 'Nightblade': 'Shadow', 'Doomflinger': 'Fire', 'Wyvern Rider': 'Storm', 'Grunt': 'Earth', 'Headhunter': 'Shadow', 'Ironhide': 'Light', 'Cinder Ghoul': 'Fire', 'Wight': 'Storm',
   'Bonehurler': 'Earth', 'Wraith': 'Shadow', 'Pale Priest': 'Light', 'Rimefiend': 'Frost', 'Storm Tyrant': 'Storm', 'Gargoyle': 'Earth', 'Fallen Lancer': 'Light', 'Skeleton': 'Shadow', 'Flung Goblin': 'Fire',
@@ -65,5 +65,23 @@ const redraw = () => { const t = +document.getElementById('team').value, y = +do
 document.getElementById('team').onchange = redraw; document.getElementById('yaw').oninput = redraw;
 redraw();
 window.galleryReady = true;
+// a quick check of the game's drawing path for every unit: walk, attack, take hits and die, without a screen
+if (location.search.includes('selftest')) {
+  const out = document.createElement('p'); document.querySelector('header').append(out);
+  try {
+    const scene = new THREE.Scene(), units = createUnits(scene), recs = [];
+    const KIND = { soldier: 'melee', brute: 'melee', archer: 'ranged', caster: 'caster', flyer: 'flying', siege: 'siege' };
+    looks.forEach((k, i) => { const u = { id: i + 1, name: k, kind: KIND[U.LOOKS[k].arch], sf: 'Humans', se: ELEM[k], at: 'Medium', rad: 0.8, cd: 1, ivl: 1.2, hit: 0, hp: 10, maxHp: 10 };
+      const r = { id: u.id, type: bodyFor(u), look: lookFor(u), x: i, z: 0, yaw: 1, age: 0, dying: -1, side: i % 2, u, tgPos: new THREE.Vector3(i + 5, 1, 0) }; newState(r, u); recs.push(r); });
+    let frames = 0;
+    for (let f = 0; f < 240; f++) {
+      units.begin(); const need = {}; for (const r of recs) need[r.look] = (need[r.look] || 0) + 1; for (const k in need) units.need(k, need[k]);
+      for (const r of recs) { const u = r.u; u.cd = (u.cd - 1 / 30 + u.ivl) % u.ivl; if (f === 60) u.hit = 0.2; if (f > 150 && r.dying < 0) r.dying = 0; if (r.dying >= 0) r.dying += 1 / 30;
+        step(r, u, 1 / 30, f < 50 ? 0.1 : 0, 1, f >= 50); units.add(r, u, 1, r.dying >= 0 ? 1 / 30 : 0, []); }
+      units.end(); if (f === 100) units.setLod(0); frames++;
+    }
+    out.textContent = 'Self-test passed: ' + recs.length + ' units, ' + frames + ' frames, looks baked: ' + Object.keys(units.tris()).length;
+  } catch (e) { out.textContent = 'Self-test FAILED: ' + e.message + ' ' + (e.stack || '').split('\n').slice(0, 3).join(' | '); }
+}
 </script>
 </body></html>
