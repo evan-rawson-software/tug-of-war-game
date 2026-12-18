@@ -14,6 +14,7 @@ Status (2026-12-16): design in progress. The demo is a test bed, not the game. E
 | `docs/ui-wording.md` | The UI and wording pass: layout changes and every wording change, before and after. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
 | `src/` | The demo: `index.html`, `data.js` (numbers and buildings), `sim.js` (battle rules and enemy AI), `ui.js` (screens). No build step, no dependencies. |
+| `src/audio.js` | Battle sounds and the Settings menu. Every sound is made in code with the Web Audio API (no sound files, nothing to credit). |
 | `tests/` | Headless battle checks and a click-through browser test. |
 | `tools/gen-roster.js` | Rebuilds `docs/building-roster.md` from `src/data.js`. |
 
