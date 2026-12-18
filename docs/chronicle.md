@@ -1,6 +1,6 @@
-# The Chronicle: run history and lifetime stats
+# Run history: past runs and lifetime stats
 
-The Chronicle is the tab on the title screen that lists past runs and lifetime totals. "Chronicle" is a name Claude made up (the owner's naming rule). Nothing here is a design decision: what it records and shows can change.
+Run history is the screen on the title screen that lists past runs and lifetime totals. It was first called the Chronicle; the owner renamed it Run history, and players only see that name. The code file, element ids, `window.Chronicle` and the storage key keep the old word so saved records carry over. Nothing here is a design decision: what it records and shows can change.
 
 - Code: `src/chronicle.js`. It only watches the game. It wraps `Run.newRun`, `Run.finishBattle`, `Run.settleReload` and `window.__battle.start`, so `run.js`, `run-ui.js` and `ui.js` are unchanged. Load it after `run-ui.js`.
 - Test: `node tests/chronicle.js [runs]` plays runs with real battles and checks that the records add up.
@@ -28,7 +28,7 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 | `seed` | int | The run's map seed (`Run.newRun(seed)`). |
 | `mode` | string | `solo` for now; co-op can add `coop`. |
 | `players` | int | 1 for now. |
-| `partial` | bool | True when the run started before the Chronicle was recording it. |
+| `partial` | bool | True when the run started before Run history was recording it. |
 | `started_at`, `ended_at` | string | ISO time; `ended_at` is `""` until the run ends. |
 | `play_seconds` | int | Time with the run open and the page in view, counted in 5-second steps. |
 | `result` | string | `in_progress`, `won`, `lost`, or `abandoned` (a new run was started over it). |
@@ -67,12 +67,12 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 
 ### Totals
 
-Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `bosses_beaten`. Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds`. Battle counts, `kills`, `damage` and `tower_upgrades` go in after each battle; `crowns_earned`, `relics_found`, `play_seconds` and `best_floor` go in when a run ends, so add `active` on top to show a live figure (the Chronicle screen does). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
+Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `bosses_beaten`. Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds`. Battle counts, `kills`, `damage` and `tower_upgrades` go in after each battle; `crowns_earned`, `relics_found`, `play_seconds` and `best_floor` go in when a run ends, so add `active` on top to show a live figure (the Run history screen does). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
 
 These counts are what likely Steam achievements need: first win, wins with each faction, beat an elite, flawless win, win streaks, kill milestones, reach floor N, use every building, comeback and overtime wins. Which achievements exist is undecided.
 
 ## Known limits
 
 - Kills count only kills by units of buildings still standing when the battle ends; a sold building's kills are lost, and tower shots credit no kills (that is how `sim.js` counts them).
-- Records live in this browser only. Clearing site data, or the Chronicle's own Clear button (two taps), deletes them.
+- Records live in this browser only. Clearing site data, or the Clear run history button on the screen (two taps), deletes them.
 - A run started before this was added is recorded from its next battle, marked `partial`.
