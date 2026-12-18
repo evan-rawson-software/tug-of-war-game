@@ -445,7 +445,7 @@
       // the real numbers (owner's decision after the eighth playtest, "Real numbers"): the enemy tower's life, and kinds of building, not a count
       `<div>Enemy tower: <b>${(DATA.CFG.towerHp + ((e.adv && e.adv.towerHp) || 0)).toLocaleString('en-US')}</b> life</div>` +
       (Run.bossRule && Run.bossRule(e.rule) ? `<div>Boss rule: <b class="goldt">${esc(Run.bossRule(e.rule).name)}</b>: ${esc(Run.bossRule(e.rule).text())}</div>` : '') +
-      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''} Battlefield modifier: ${e.modifier ? esc(e.modifier) : 'none yet (not built)'}.</div>`;
+      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''}${e.modifier ? ' Battlefield modifier: ' + esc(e.modifier) + '.' : ''}</div>`;
   }
   // an Echo is another player's recorded battle (for now: a test bot's, or your own from an earlier run)
   function echoScout(n) {
@@ -725,7 +725,7 @@
   function renderEnd() {
     showScreen('screenRun'); clearSave();
     const body = $('runBody'), won = run.result === 'won', bt = run.battles || { won: 0, lost: 0 }; body.innerHTML = '';
-    body.appendChild(el('div', 'banner', `<h2>${won ? 'Run won' : 'Run lost'}</h2><div class="sub">${won ? 'The boss has fallen.' : run.lives > 0 ? 'The boss held.' : 'No lives left.'} Account experience and unlocks are not built yet.</div>`));
+    body.appendChild(el('div', 'banner', `<h2>${won ? 'Run won' : 'Run lost'}</h2><div class="sub">${won ? 'The boss has fallen.' : run.lives > 0 ? 'The boss held.' : 'No lives left.'}</div>`));
     s3('s3Run', 'end', { key: 'end' + run.seed + (won ? 'w' : 'l'), won, foeFaction: bossFaction() });
     const s = el('div', 'stone', '');
     s.style.padding = '12px';
