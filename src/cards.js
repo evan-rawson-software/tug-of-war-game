@@ -138,8 +138,9 @@
     const r = def.kind === 'aura' ? 7 : 4;
     s += `<polygon points="${cx},${cy - r * 1.6} ${cx + r},${cy} ${cx},${cy + r * 1.2} ${cx - r},${cy}" fill="${ec}" stroke="#2a1d14" stroke-width="1"/>`;
     // bigger buildings fill the frame; small ones are drawn up to about twice as large
-    const k = Math.min(1.9, 96 / ((w + h) * T * .87));
-    return `<svg class="flat" viewBox="0 0 120 100" aria-hidden="true"><g transform="translate(60 54) scale(${k.toFixed(2)}) translate(-60 -54)">${s}</g></svg>`;
+    const yMax = 62 + (w + h) * T * .25, yMin = Math.min(62 - (w + h) * T * .25 - top - (def.kind === 'spawner' ? 12 : 0), cy - r * 1.6) - 2;
+    const k = Math.min(1.9, 100 / ((w + h) * T * .87 + 4), 88 / (yMax - yMin)), mid = (yMax + yMin) / 2;
+    return `<svg class="flat" viewBox="0 0 120 100" aria-hidden="true"><g transform="translate(60 51) scale(${k.toFixed(2)}) translate(-60 ${(-mid).toFixed(1)})">${s}</g></svg>`;
   }
   // pictures made from the 3D models, by model (faction, element, kind and footprint decide the model)
   const shots = new Map(), waiting = [], models = new Map();
