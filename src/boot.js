@@ -20,7 +20,8 @@
   // file name -> [weight, step]. Weights are compressed KB; "scene" is building the title's 3D scene and drawing it once.
   const PARTS = {
     'fonts': [42, 0],
-    'data.js': [6, 1], 'sim.js': [12, 1], 'run.js': [9, 1], 'ui.js': [14, 1], 'run-ui.js': [11, 1], 'audio.js': [9, 1], 'music.js': [4, 1],
+    'data.js': [6, 1], 'sim.js': [14, 1], 'run.js': [10, 1], 'access.js': [3, 1], 'echoes-training.js': [25, 1], 'echo.js': [4, 1],
+    'ui.js': [14, 1], 'run-ui.js': [12, 1], 'audio.js': [9, 1], 'music.js': [4, 1], 'chronicle.js': [8, 1],
     'three.module.min.js': [132, 2], 'RoundedBoxGeometry.js': [1, 2], 'BufferGeometryUtils.js': [6, 2],
     'units3d.js': [23, 3], 'lane3d.js': [25, 3], 'screens3d.js': [24, 3],
     'scene': [40, 4],
@@ -210,7 +211,7 @@ html.booting,html.booting body{overflow:hidden}
     }).observe({ type: 'resource', buffered: true });
   } catch (e) { /* older browsers: the milestones below still move the bar */ }
   addEventListener('DOMContentLoaded', () => {
-    for (const k of ['data.js', 'sim.js', 'run.js', 'ui.js', 'run-ui.js', 'audio.js', 'music.js']) Boot.mark(k);
+    for (const k in PARTS) if (PARTS[k][1] === 1) Boot.mark(k); // every plain script has run by now
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (document.fonts.check('700 20px Cinzel')) Boot.mark('fonts'); });
   });
   addEventListener('lane3d-ready', () => ['three.module.min.js', 'RoundedBoxGeometry.js', 'units3d.js', 'lane3d.js'].forEach(Boot.mark));

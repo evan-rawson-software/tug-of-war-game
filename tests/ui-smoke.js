@@ -190,7 +190,7 @@ async function main() {
     const run = R();
     if (run.phase === 'map') { const n = Run_reach().map(id => w.Run.node(run, id)).find(x => x.enemy) || w.Run.node(run, Run_reach()[0]); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
     else if (run.phase === 'loadout') { if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick')); click($('btnStart')); await fight('lose'); }
-    else if (run.phase === 'reward' || run.phase === 'start-pick') click(d.querySelector('#runBody .take')); // the starting draft keeps 4, more than the 3 taken above
+    else if (run.phase === 'reward') click(d.querySelector('#runBody .take'));
     else click($('btnLeaveNode'));
   }
   check(R().result === 'lost' && R().lives === 0 && /Run lost/.test(d.querySelector('#runBody .banner h2').textContent), 'run lost by lives');
