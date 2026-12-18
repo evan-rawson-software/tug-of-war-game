@@ -5,7 +5,7 @@
 // shadows, rings and the overlay, and feeds each unit's movement and fighting to units3d.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { TEAMS, ECOL, FCOL, TYPES, bodyFor, BODY_SIZE, SCALE, DEATH, createUnits, newState, step, _internal as U } from './units3d.js';
+import { TEAMS, ECOL, FCOL, TYPES, bodyFor, lookFor, lookSize, BODY_SIZE, SCALE, DEATH, createUnits, newState, step, _internal as U } from './units3d.js';
 
 // ---------- palette (from the art style page) ----------
 const P = {
@@ -687,7 +687,7 @@ function create(host) {
   // ---------- per-unit render records ----------
   const recs = new Map(); let lastSt = null, lastClock = 0, lastTs = 0, frameMs = 16, slowFor = 0, fastFor = 0, fpsShown = 0, fpsAcc = 0, fpsN = 0;
   const _tmp = new THREE.Matrix4(), _c = new THREE.Color(), ring = [];
-  const sizeOf = (r, u) => BODY_SIZE[r.type] * SCALE * Math.pow(Math.max(0.8, u.rad || 0.8) / 0.8, 0.8);
+  const sizeOf = (r, u) => BODY_SIZE[r.type] * lookSize(r.look) * SCALE * Math.pow(Math.max(0.8, u.rad || 0.8) / 0.8, 0.8);
   const simClock = st => st ? st.round * 1000 + st.t : 0;
 
   // a painted health bar: dark ink rim, a dark track, a cream strip for the damage just taken, and the fill
@@ -743,16 +743,17 @@ function create(host) {
     const drawn = [], units = st ? st.units : [];
     if (st) {
       // count per body to size the pools
-      const need = {}; for (const tp of TYPES) need[tp] = 0;
-      for (const u of units) need[bodyFor(u)]++;
-      for (const r of recs.values()) if (r.dying >= 0) need[r.type]++;
-      for (const tp of TYPES) units3d.need(tp, need[tp]);
+      // one pool per unit look (each unit has its own model)
+      const need = {};
+      for (const u of units) { const k = lookFor(u); need[k] = (need[k] || 0) + 1; }
+      for (const r of recs.values()) if (r.dying >= 0) need[r.look] = (need[r.look] || 0) + 1;
+      for (const k in need) units3d.need(k, need[k]);
       if (units.length + recs.size > SH_CAP) makeShadows(Math.ceil((units.length + recs.size) * 1.5 / 64) * 64);
       for (const r of recs.values()) r.seen = false;
       for (const u of units) {
         if (u.dead) continue;
         let r = recs.get(u.id);
-        if (!r) { r = { id: u.id, type: bodyFor(u), x: wx(u.pos), z: wz(u.lat), yaw: u.side === 0 ? Math.PI / 2 : -Math.PI / 2, age: 0, dying: -1, side: u.side, u, tgPos: new THREE.Vector3() }; newState(r, u); recs.set(u.id, r);
+        if (!r) { r = { id: u.id, type: bodyFor(u), look: lookFor(u), x: wx(u.pos), z: wz(u.lat), yaw: u.side === 0 ? Math.PI / 2 : -Math.PI / 2, age: 0, dying: -1, side: u.side, u, tgPos: new THREE.Vector3() }; newState(r, u); recs.set(u.id, r);
           if (base && u.side === 0 && u.src && (u.owner || 0) === (o.me || 0) && u.pos < 4) base.hop(u.src, t); } // the building that sent it out gives a hop
         r.seen = true; r.u = u;
         const nx = wx(u.pos), nz = wz(u.lat), mv = Math.hypot(nx - r.x, nz - r.z);
@@ -882,5 +883,5 @@ function create(host) {
 }
 
 function webglOk() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
-window.Lane3D = { create: host => webglOk() ? create(host) : null, _internal: { ...U, TYPES, bodyFor, wx, wz } };
+window.Lane3D = { create: host => webglOk() ? create(host) : null, _internal: { ...U, TYPES, bodyFor, lookFor, wx, wz } };
 window.dispatchEvent(new Event('lane3d-ready'));

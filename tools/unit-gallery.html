@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Unit gallery</title>
+<style>
+  body { margin: 0; background: #1d1a22; color: #eee; font: 13px system-ui, sans-serif; }
+  header { padding: 10px 14px; } header b { font-size: 16px; }
+  #grid { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px; }
+  figure { margin: 0; background: #2a2631; border-radius: 8px; padding: 4px; text-align: center; }
+  figcaption { padding: 2px 0 4px; }
+  canvas { display: block; }
+  label { margin-left: 12px; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<header><b>Unit gallery</b> every unit's model, drawn without the game's renderer (flat shading, so it works anywhere)
+  <label>Team <select id="team"><option value="0">Blue</option><option value="1">Red</option></select></label>
+  <label>Turn <input id="yaw" type="range" min="-180" max="180" value="35"></label>
+</header>
+<div id="grid"></div>
+<script type="module">
+import * as THREE from 'three';
+import { _internal as U, TEAMS, ECOL, FCOL } from '../src/units3d.js';
+const ELEM = { 'Ember Archer': 'Fire', 'Winterguard Knight': 'Frost', 'Pikeman': 'Earth', 'Frostbreaker': 'Frost', 'Runecaster': 'Shadow', 'Dawn Cannon': 'Light', 'Flame Adept': 'Fire', 'Frostwing': 'Frost',
+  'Stormbow': 'Storm', 'Nightblade': 'Shadow', 'Doomflinger': 'Fire', 'Wyvern Rider': 'Storm', 'Grunt': 'Earth', 'Headhunter': 'Shadow', 'Ironhide': 'Light', 'Cinder Ghoul': 'Fire', 'Wight': 'Storm',
+  'Bonehurler': 'Earth', 'Wraith': 'Shadow', 'Pale Priest': 'Light', 'Rimefiend': 'Frost', 'Storm Tyrant': 'Storm', 'Gargoyle': 'Earth', 'Fallen Lancer': 'Light', 'Skeleton': 'Shadow', 'Flung Goblin': 'Fire',
+  'Bone Colossus': 'Earth', 'Greater Demon': 'Fire' };
+const looks = Object.keys(U.LOOKS).filter(k => !U.TYPES_HIDE?.includes(k) && !['soldier', 'brute', 'archer', 'caster', 'flyer', 'siege'].includes(k));
+const baked = {};
+for (const k of looks) { const lk = U.LOOKS[k]; baked[k] = U.bakeBody(() => U.MAKE[lk.arch](lk.L || {}), 1); }
+const byIndex = []; for (const c of U.cells.values()) byIndex[c.i] = c;
+const col = h => new THREE.Color(h);
+function draw(cv, k, team, yawDeg) {
+  const B = baked[k], x = cv.getContext('2d'), W = cv.width, H = cv.height;
+  x.clearRect(0, 0, W, H);
+  const M = []; for (let i = 0; i < B.names.length; i++) { const m = new THREE.Matrix4(); m.multiplyMatrices(B.parent[i] < 0 ? new THREE.Matrix4() : M[B.parent[i]], B.rest[i]); M.push(m); }
+  const view = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.42, THREE.MathUtils.degToRad(yawDeg), 0, 'XYZ'));
+  const nm = new THREE.Matrix3(), L = new THREE.Vector3(0.4, 0.8, 0.6).normalize();
+  const tris = []; let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+  const tc = col(TEAMS[team].main), ec = col(ECOL[ELEM[k]] || '#cccccc');
+  const v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3();
+  B.geos.forEach((g, pi) => {
+    const pos = g.attributes.position, uv = g.attributes.uv, mk = g.attributes.aMask, sh = g.attributes.aShade;
+    const mw = new THREE.Matrix4().multiplyMatrices(view, M[pi]);
+    for (let t = 0; t < pos.count; t += 3) {
+      const mask = mk.getX(t); if (mask > 2.5 && mask < 3.5) continue;
+      for (let j = 0; j < 3; j++) v[j].fromBufferAttribute(pos, t + j).applyMatrix4(mw);
+      n.subVectors(v[1], v[0]).cross(new THREE.Vector3().subVectors(v[2], v[0]));
+      if (n.z <= 0) continue; n.normalize();
+      const ci = Math.floor(uv.getX(t) * U.AT / U.CELL) + U.AT_COLS * Math.floor((1 - uv.getY(t)) * U.AT / U.CELL);
+      const cell = byIndex[ci]; let c = cell ? col(cell.hex) : col('#ff00ff');
+      if (mask > 0.5 && mask < 1.5) c = c.multiply(tc); else if (mask > 1.5 && mask < 2.5) c = c.multiply(ec);
+      if (mask > 3.5) c = ec.clone().multiplyScalar(1.25);
+      else c.multiplyScalar((0.5 + 0.55 * Math.max(0, n.dot(L))) * (sh.getX(t) + sh.getX(t + 1) + sh.getX(t + 2)) / 3);
+      tris.push({ p: v.map(a => [a.x, -a.y]), z: (v[0].z + v[1].z + v[2].z) / 3, c: '#' + c.getHexString() });
+      for (const a of v) { minX = Math.min(minX, a.x); maxX = Math.max(maxX, a.x); minY = Math.min(minY, -a.y); maxY = Math.max(maxY, -a.y); }
+    }
+  });
+  tris.sort((a, b) => a.z - b.z);
+  const s = Math.min((W - 16) / (maxX - minX), (H - 16) / (maxY - minY)), ox = W / 2 - s * (minX + maxX) / 2, oy = H / 2 - s * (minY + maxY) / 2;
+  for (const t of tris) { x.beginPath(); x.moveTo(ox + s * t.p[0][0], oy + s * t.p[0][1]); x.lineTo(ox + s * t.p[1][0], oy + s * t.p[1][1]); x.lineTo(ox + s * t.p[2][0], oy + s * t.p[2][1]); x.closePath(); x.fillStyle = t.c; x.strokeStyle = t.c; x.lineWidth = 0.6; x.fill(); x.stroke(); }
+}
+const grid = document.getElementById('grid'), cvs = {};
+for (const k of looks) { const f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = 220; cv.height = 240; f.append(cv); const cap = document.createElement('figcaption'); cap.textContent = k; f.append(cap); grid.append(f); cvs[k] = cv; }
+const redraw = () => { const t = +document.getElementById('team').value, y = +document.getElementById('yaw').value; for (const k of looks) draw(cvs[k], k, t, y); };
+document.getElementById('team').onchange = redraw; document.getElementById('yaw').oninput = redraw;
+redraw();
+window.galleryReady = true;
+</script>
+</body></html>

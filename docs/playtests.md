@@ -195,3 +195,4 @@ What was done (2026-12-18):
 - Bug fixed: Pikemen, Winterguard Knights and Frostbreakers used the ogre body, because the 3D body was picked from heavy armour alone. Only heavy Orc and Demon melee use it now.
 - Mixed Ranks Pennant replaced Ferryman's Coin (Evan: "Replace it", then "Mixed Ranks Pennant"). Sims, 300 runs each, Pennant from the start: the usual bot won 57% of runs (49% without it); a bot that drafts for spawner variety won 52% (50% without it).
 - The base now sits behind your tower on the battlefield (Evan: "One battlefield"); Evan checked the 3D view on his phone: "Tiles are fine".
+- Bug fixed: Fallen Lancer still used the ogre body (heavy Demon melee). Every unit now has its own model (Evan: "Can we get distinct models for each unit?"); the Lancer is a dark knight with black wings, a broken halo and a lance.
