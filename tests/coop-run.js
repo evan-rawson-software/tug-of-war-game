@@ -18,7 +18,8 @@ function playerStep(coop, p, r) {
   const v = Coop.view(coop, p), run = coop.runs[p];
   if (v.coop.phase === 'prep') {
     if (run.phase === 'start-pick' || run.phase === 'reward') {
-      const o = run.offer; if (r() < 0.1 && o.canSkip) return Coop.act(coop, p, 'skip');
+      const o = run.offer; if (o.relics && o.relics.length) return Coop.act(coop, p, 'pick', ['relic', Math.floor(r() * o.relics.length)]);
+      if (r() < 0.1 && o.canSkip) return Coop.act(coop, p, 'skip');
       if (r() < 0.1 && Coop.act(coop, p, 'reroll', ['buildings'])) return true;
       if (o.upgrades.length && r() < 0.3) return Coop.act(coop, p, 'pick', ['upgrade', 0, r() < 0.5 ? 'A' : 'B']);
       return Coop.act(coop, p, 'pick', ['building', Math.floor(r() * o.buildings.length)]);

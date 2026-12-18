@@ -31,6 +31,7 @@ function playRun(seed, o) {
     run = JSON.parse(JSON.stringify(run)); // save and load every step, as the screens do
     const off = run.offer;
     if (run.phase === 'start-pick' || run.phase === 'reward') {
+      if (off.relics && off.relics.length) { Run.pick(run, 'relic', Math.floor(r() * off.relics.length)); continue; }
       if (off.canSkip && !off.buildings.length && !off.upgrades.length) { Run.skip(run); continue; }
       if (off.upgrades.length && r() < 0.4) { Run.pick(run, 'upgrade', Math.floor(r() * off.upgrades.length), r() < 0.5 ? 'A' : 'B'); continue; }
       if (off.buildings.length) { Run.pick(run, 'building', Math.floor(r() * off.buildings.length)); continue; }

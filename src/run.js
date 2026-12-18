@@ -50,6 +50,7 @@
     shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
     price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
     relicPrice: 80,                                   // placeholder
+    eliteRelicChoices: 3,                             // an elite win offers this many relics and you take 1 (owner's decision after the tenth playtest, "Pick of three")
     firstShopCheap: 20,                               // owner's decision after the ninth playtest ("Cheaper first market"): a player who lost both first fights (20 crowns) can buy one
     // owner's decision after the eighth playtest ("2 cheap buildings and a cheap relic"): the first market has 2 cheap Bronze buildings and 1 cheap relic.
     firstShopDeals: 2, firstShopRelic: 40,            // placeholder: the cheap relic's price
@@ -293,6 +294,12 @@
   }
   function pick(run, what, i, path) {
     const o = run.offer; if (!o || (run.phase !== 'start-pick' && run.phase !== 'reward')) return false;
+    if (what === 'relic') { // the elite's relic pick comes first, and the offer stays open for its building
+      const id = o.relics && o.relics[i]; if (!id || run.relics.includes(id)) return false;
+      run.relics.push(id); o.gained = Object.assign({}, o.gained, { relic: id }); o.relics = null;
+      log(run, 'Took the relic ' + RELIC[id].name + '.'); return true;
+    }
+    if (o.relics && o.relics.length) return false;
     if (what === 'building') {
       const id = o.buildings[i]; if (!id) return false;
       const e = addToPool(run, id); if (!e) return false;
@@ -306,7 +313,7 @@
     afterOffer(run); return true;
   }
   function skip(run) {
-    const o = run.offer; if (!o || !o.canSkip || run.phase !== 'reward') return false;
+    const o = run.offer; if (!o || !o.canSkip || run.phase !== 'reward' || (o.relics && o.relics.length)) return false;
     gain(run, o.skipValue); log(run, 'Skipped the reward for ' + o.skipValue + ' ' + NAMES.currency + '.');
     afterOffer(run); return true;
   }
@@ -383,12 +390,10 @@
     if (won) {
       const elite = n.type === 'elite', c = RUN_CFG.winCrowns + (elite ? RUN_CFG.eliteCrowns : 0);
       gain(run, c);
-      let relic = null;
-      if (elite) {
-        const free = RELICS.filter(r => !run.relics.includes(r.id));
-        if (free.length) { relic = free[ri(run, free.length)].id; run.relics.push(relic); log(run, 'Took the relic ' + RELIC[relic].name + '.'); }
-      }
-      run.offer = makeOffer(run, elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic };
+      // an elite win offers relics to pick 1 from (owner's decision after the tenth playtest, "Pick of three"); it is taken before the building
+      const relics = elite ? shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.eliteRelicChoices).map(r => r.id) : [];
+      run.offer = makeOffer(run, elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic: null };
+      if (relics.length) run.offer.relics = relics;
       log(run, 'Beat ' + foe + ' (+' + c + ' ' + NAMES.currency + ').');
     } else {
       run.lives = Math.max(0, run.lives - 1);

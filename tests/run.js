@@ -79,6 +79,12 @@ function playRun(s, forced, tally) {
     checkRun(run);
     const o = run.offer;
     if (run.phase === 'start-pick' || run.phase === 'reward') {
+      if (o.relics && o.relics.length) { // elite: pick 1 of the relics first; nothing else can be taken until then
+        assert(o.kind === 'elite' && o.relics.length <= Run.RUN_CFG.eliteRelicChoices && new Set(o.relics).size === o.relics.length && o.relics.every(id => !run.relics.includes(id)), 'elite relic choices');
+        assert(!Run.skip(run) && !(o.buildings.length && Run.pick(run, 'building', 0)), 'relic pick comes first');
+        const n0 = run.relics.length, i = Math.floor(r() * o.relics.length), id = o.relics[i];
+        assert(Run.pick(run, 'relic', i) && run.relics.length === n0 + 1 && run.relics.includes(id) && !run.offer.relics && run.phase === 'reward', 'pick relic'); counts.eliteRelics++; continue;
+      }
       if (o.kind === 'loss') assert(o.buildings.every(id => G.DEF[id].rarity === 'Bronze') && !o.upgrades.length, 'loss offer is Bronze only');
       if (o.kind === 'elite') { rarity.elite.push(...o.buildings.map(id => G.DEF[id].rarity)); } else if (o.kind === 'win') rarity.win.push(...o.buildings.map(id => G.DEF[id].rarity));
       assert(o.buildings.every(id => !run.pool.some(e => e.id === id)), 'offers skip owned buildings');
@@ -146,9 +152,7 @@ function playRun(s, forced, tally) {
         won = st.phase === 'over' ? st.winner === 0 : st.sides[0].towerHp >= st.sides[1].towerHp;
         rounds.push(st.round); battleCount++; if (won) battleWins++;
       }
-      const relics0 = run.relics.length;
       assert(Run.finishBattle(run, won), 'finish');
-      if (run.relics.length > relics0) counts.eliteRelics++;
       continue;
     }
     throw new Error('unknown phase ' + run.phase);

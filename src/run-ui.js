@@ -515,10 +515,25 @@
     const head = {
       start: ['Starting draft', `Pick ${o.step || 1} of ${o.steps || 4}: keep ${Run.RUN_CFG.startPicks} of the ${Run.RUN_CFG.startOffer} buildings offered.`],
       win: ['Victory', 'Take one reward: a building, or an upgrade for one you own.'],
-      elite: ['Elite defeated', 'Take one of these rarer buildings.'],
+      elite: ['Elite defeated', o.relics && o.relics.length ? 'Take one of these relics first, then one of the rarer buildings.' : 'Take one of these rarer buildings.'],
       loss: ['Defeat: a life lost', `${run.lives} of ${MAX_LIVES} lives left. Take one Bronze building.`],
     }[o.kind] || ['Reward', ''];
     body.appendChild(el('div', 'banner', `<h2>${head[0]}</h2><div class="sub">${head[1]}</div>${news ? '<div class="goldt" style="font-size:13px">' + news + '</div>' : ''}`));
+    // an elite win: pick 1 of the relics first (owner's decision after the tenth playtest, "Pick of three"); the buildings follow
+    if (o.relics && o.relics.length) {
+      body.appendChild(el('div', 'secH', '<span>Take one relic</span>'));
+      const g = el('div', 'relicPick');
+      o.relics.forEach((id, i) => {
+        const d = relicDef(id), c = el('div', 'insp relicOpt', `<div class="ih"><span class="pv big">${relicIcon(id)}</span><div class="ihT"><b class="nm">${esc(relicName(id))}</b><span class="chip">${d.rule ? 'Rule relic: ' + esc(d.short) : 'Relic'}</span></div></div>` +
+          `<div class="ab">${esc(Run.describeRelic(id).replace(relicName(id) + ': ', '').replace(/^./, ch => ch.toUpperCase()))}</div>`);
+        const b = btn('Take ' + esc(relicName(id)), 'gold take', () => { logMark = run.log.length; act(call('pick', 'relic', i)); });
+        c.appendChild(b); g.appendChild(c);
+      });
+      body.appendChild(g);
+      s3('s3Run', 'spoils', { key: 'relics' + run.seed + '@' + run.at, defs: [] });
+      setBar([], 'Then pick one of the rarer buildings.');
+      return;
+    }
     const rc = o.rerollCost || {};
     const sec = (title, kind) => {
       const h = el('div', 'secH', `<span>${title}</span>`);

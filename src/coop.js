@@ -119,7 +119,7 @@
   function autoStep(coop, p) {
     const r = coop.runs[p];
     if (coop.phase === 'prep') {
-      if (r.phase === 'start-pick' || r.phase === 'reward') { if (!Run.pick(r, 'building', 0)) { if (!Run.skip(r)) { r.offer = null; r.phase = 'map'; } } return true; }
+      if (r.phase === 'start-pick' || r.phase === 'reward') { if (r.offer && r.offer.relics && r.offer.relics.length) { Run.pick(r, 'relic', 0); return true; } if (!Run.pick(r, 'building', 0)) { if (!Run.skip(r)) { r.offer = null; r.phase = 'map'; } } return true; }
       if (r.phase === 'shop' || r.phase === 'event' || r.phase === 'upgrade') { Run.leave(r); return true; }
     }
     if ((coop.phase === 'prep' || coop.phase === 'vote') && r.phase === 'map' && coop.votes[p] == null) {

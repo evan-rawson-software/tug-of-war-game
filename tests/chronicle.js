@@ -29,7 +29,7 @@ function play(seed, opts) {
     C.addTime(store, run.seed, 5); tick(5);
     if (opts.abandonAfter != null && run.battles.won + run.battles.lost >= opts.abandonAfter) return 'abandoned';
     const o = run.offer;
-    if (run.phase === 'start-pick' || run.phase === 'reward') { if (o.buildings.length) Run.pick(run, 'building', Math.floor(r() * o.buildings.length)); else Run.skip(run); continue; }
+    if (run.phase === 'start-pick' || run.phase === 'reward') { if (o.relics && o.relics.length) { Run.pick(run, 'relic', Math.floor(r() * o.relics.length)); continue; } if (o.buildings.length) Run.pick(run, 'building', Math.floor(r() * o.buildings.length)); else Run.skip(run); continue; }
     if (run.phase === 'map') { const n = Run.reachable(run); Run.travel(run, n[Math.floor(r() * n.length)]); continue; }
     if (run.phase === 'shop' || run.phase === 'event' || run.phase === 'upgrade') { Run.leave(run); continue; }
     if (run.phase === 'loadout') {
