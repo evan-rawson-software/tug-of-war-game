@@ -19,7 +19,8 @@
 <div id="grid"></div>
 <script type="module">
 import * as THREE from 'three';
-import { _internal as U, TEAMS, ECOL, FCOL, createUnits, newState, step, bodyFor, lookFor } from '../src/units3d.js';
+// ?v=… loads that version of the models, past the browser's cache
+const { _internal: U, TEAMS, ECOL, FCOL, createUnits, newState, step, bodyFor, lookFor } = await import('../src/units3d.js' + (new URLSearchParams(location.search).get('v') ? '?v=' + new URLSearchParams(location.search).get('v') : ''));
 const ELEM = { 'Ember Archer': 'Fire', 'Winterguard Knight': 'Frost', 'Pikeman': 'Earth', 'Frostbreaker': 'Frost', 'Runecaster': 'Shadow', 'Dawn Cannon': 'Light', 'Flame Adept': 'Fire', 'Frostwing': 'Frost',
   'Stormbow': 'Storm', 'Nightblade': 'Shadow', 'Doomflinger': 'Fire', 'Wyvern Rider': 'Storm', 'Grunt': 'Earth', 'Headhunter': 'Shadow', 'Ironhide': 'Light', 'Cinder Ghoul': 'Fire', 'Wight': 'Storm',
   'Bonehurler': 'Earth', 'Wraith': 'Shadow', 'Pale Priest': 'Light', 'Rimefiend': 'Frost', 'Storm Tyrant': 'Storm', 'Gargoyle': 'Earth', 'Fallen Lancer': 'Light', 'Skeleton': 'Shadow', 'Flung Goblin': 'Fire',
