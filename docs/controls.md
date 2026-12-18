@@ -41,14 +41,15 @@ Touch and mouse work as before.
 | Screen | Controller flow |
 |---|---|
 | Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
-| Run map | D-pad moves between reachable nodes; A scouts a node (opens its sheet); Menu travels; B closes the sheet. Right stick pans the map. |
+| Run map | D-pad moves between the camps on the 3D road (a gold ring marks the one in focus); A scouts it (opens its sheet); Menu travels; B closes the sheet. Right stick looks along the road. |
 | Draft and rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
 | Loadout (war table) | LB/RB switch the faction filter; D-pad over the cards, A adds or removes one; Menu starts the battle. |
-| Battle, build phase | RB/LB pick the next or previous building card; D-pad onto the grid, A places it there; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. Menu starts the round. |
+| Battle, build phase | RB/LB pick the next or previous building card; D-pad onto the glowing tiles of the 3D board, A places it there; right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. Menu starts the round. |
 | Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT fast-forwards, LT switches 3D and flat. |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. |
-| Market, events, anvil | D-pad over the items, A buys or picks; Y rerolls where there is a reroll; B leaves where there is a Leave or Back. |
-| Settings | D-pad between sliders and buttons; left and right move a slider; B or View closes it. |
+| Market, events, anvil | D-pad over the items, A buys or picks; Y rerolls where there is a reroll; B or Menu leaves. |
+| Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB step through the choices in the Accessibility row in focus; B or View closes it. |
+| Chronicle | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |
 | Tutorial | Its box holds the focus: A for Next, B to skip. |
 
 ## For screen code (the browser demo)

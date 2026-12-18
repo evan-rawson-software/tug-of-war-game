@@ -84,6 +84,14 @@ const last = () => log[log.length - 1];
   await tap('RB'); check(last() === 'click f1', 'RB wraps round');
   await tap('LB'); check(last() === 'click f3', 'LB goes back');
   // holding a direction repeats
+  // a tab row that redraws itself on every click (as the Chronicle's does): focus follows the new tab button
+  const tl = d.createElement('div'); tl.setAttribute('role', 'tablist'); tl.dataset.r = '300,10,140,30'; d.body.appendChild(tl);
+  let curTab = 'a';
+  const drawTabs = () => { tl.innerHTML = ''; [['a', 300], ['b', 370]].forEach(([k, x]) => { const b = d.createElement('button'); b.id = 'tab-' + k; b.dataset.r = x + ',10,60,30'; b.setAttribute('aria-selected', String(curTab === k)); b.onclick = () => { curTab = k; drawTabs(); }; tl.appendChild(b); }); };
+  drawTabs(); d.getElementById('tab-a').focus(); await tap('RB');
+  check(curTab === 'b' && focus() === 'tab-b', 'RB on a redrawn tab row lands on the new tab: ' + focus());
+  await tap('A'); check(focus() === 'tab-b', 'A on a button that redraws keeps focus on its stand-in: ' + focus());
+  tl.remove();
   d.getElementById('c1').focus(); pad.buttons[IDX.RIGHT].pressed = true; await sleep(60); check(focus() === 'c2', 'first move on hold');
   pad.buttons[IDX.RIGHT].pressed = false; await frames(2);
   // the left stick moves too

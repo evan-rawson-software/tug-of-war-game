@@ -27,7 +27,7 @@
   // fallbacks for screens that don't tag their buttons: [selector, or a test on the button's label]
   const words = b => [b.getAttribute('aria-label') || '', [...b.childNodes].filter(n => !(n.classList && n.classList.contains('padG'))).map(n => n.textContent).join('')].map(t => t.trim());
   const ROLE = {
-    back: [b => words(b).some(t => /^(✕|×|close|cancel|cancel placing|deselect|back|done|not now)$/i.test(t))],
+    back: [b => words(b).some(t => /^(✕|×|close|cancel|cancel placing|deselect|done|not now)$|^back( to the title)?$/i.test(t)), '#btnLeaveNode'],
     main: ['.dock .btn.gold', '#runBar .btn.gold', '#mapSheet .btn.gold', '.btn.gold'],
     alt: [b => words(b).some(t => /\b(turn|reroll)\b/i.test(t))],
     prev: [], next: [], info: [],
@@ -153,7 +153,18 @@
     }
     return null;
   }
-  function press(el) { if (!el) return false; el.focus({ preventScroll: true }); el.click(); dirty = true; return true; }
+  // screens often redraw on a click; when the pressed button is replaced, focus its stand-in (same id) or the nearest thing
+  function press(el) {
+    if (!el) return false;
+    const r = rectOf(el), id = el.id;
+    el.focus({ preventScroll: true }); el.click(); dirty = true;
+    if (!el.isConnected && mode !== 'pointer') {
+      const root = layer(), twin = id && D.getElementById(id);
+      const it = twin && root.contains(twin) && shown(twin) && twin.matches(FOCUSABLE) ? { el: twin, r: rectOf(twin) } : nearest(r, items(root));
+      lastRect = r; if (it) focusItem(it);
+    }
+    return true;
+  }
   // LB / RB: the previous or next tab in the tab row nearest the focus (pressing it, as tabs do)
   function tab(dir) {
     const root = layer(), rows = [...root.querySelectorAll(TABS)].filter(shown);
@@ -165,7 +176,7 @@
     let i = own ? btns.indexOf(a) : -1;
     if (i < 0) i = btns.findIndex(b => b.getAttribute('aria-pressed') === 'true' || b.getAttribute('aria-selected') === 'true');
     const n = i < 0 ? btns[dir > 0 ? 0 : btns.length - 1] : btns[(i + dir + btns.length) % btns.length];
-    press(n); focusItem({ el: n, r: rectOf(n) }); return true;
+    press(n); if (n.isConnected) focusItem({ el: n, r: rectOf(n) }); return true;
   }
   function act(action) {
     if (handlers[action]) for (const h of handlers[action]) { try { if (h() === true) return; } catch (e) { console.warn('pad handler', e); } }
