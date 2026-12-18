@@ -145,7 +145,10 @@
       const fits = r => { for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, d, x, y, r)) return true; return false; };
       const room = fits(rot), turnable = d.w !== d.h, [fw, fh] = Game.foot(d, rot);
       const pr = Game.cost(side, d);
-      s.appendChild(el('span', 'grow', !room
+      // right after a good placement, say so first, so "no room" or "costs" reads as being about the next copy (ninth playtest)
+      const last = side.placed[side.placed.length - 1], just = justPlaced && last && last.uid === justPlaced && last.def === d && last.placedRound === st.round;
+      if (just) s.appendChild(el('span', 'grow', `Placed <b>${esc(d.name)}</b>. ` + (!room ? 'No room for another.' : side.gold < pr ? `Another costs ${coin(pr)}, you have ${coin(side.gold)}.` : 'Tap a highlighted tile to place another.')));
+      else s.appendChild(el('span', 'grow', !room
         ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> (${fw}×${fh}) doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b> (${fw}×${fh}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
         : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).`));
@@ -184,10 +187,12 @@
     let done = false;
     const [fw, fh] = Game.foot(def, rot);
     for (let dy = 0; dy < fh && !done; dy++) for (let dx = 0; dx < fw && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) done = !!Game.place(st, 0, selCard, x - dx, y - dy, rot);
+    justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
     if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }
+  var justPlaced = null; // uid of the building the last tap placed
   const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.neighbors(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
   const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
@@ -263,6 +268,8 @@
     $('laneWrap').classList.toggle('is3d', on && !!view3d);
     b.hidden = !window.Lane3D || broken3d; b.textContent = on ? '2D' : '3D';
     b.setAttribute('aria-label', on ? 'Show the flat lane' : 'Show the 3D lane');
+    // say so when 3D can't start (the module failed to load, no WebGL, or it broke), instead of failing silently (ninth playtest)
+    $('viewNote').hidden = !(want3d && (broken3d || window.LANE3D_FAILED));
   }
   function lane3d() {
     if (!want3d || broken3d || !window.Lane3D) return null;
@@ -271,6 +278,7 @@
   }
   $('btnView').onclick = () => { want3d = !want3d; try { localStorage.setItem('tow.view', want3d ? '3d' : '2d'); } catch (e) {} syncView(); };
   window.addEventListener('lane3d-ready', syncView);
+  window.addEventListener('lane3d-failed', syncView);
   function draw() {
     const cv = $('lane'), w = cv.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
     const H = +cv.dataset.h || 150;
@@ -311,10 +319,12 @@
       if (u.flying) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(p[0], p[1] + 2, r, r / 2.5, 0, 0, 7); g.fill(); }
       const x = p[0], y = p[1] - lift; drawn.push({ id: u.id, x, y });
       g.globalAlpha = u.cloaked ? 0.4 : 1;
-      g.fillStyle = u.hit > 0 ? '#FFFFFF' : (u.frozenT > 0 ? '#9FD8F5' : (FCOL[u.sf] || '#8E8798'));
+      // fill by side (yours blue, enemy red) so a faction colour can't make an enemy look like yours (ninth playtest); the faction shows as a centre dot
+      g.fillStyle = u.hit > 0 ? '#FFFFFF' : (u.frozenT > 0 ? '#9FD8F5' : (u.side === 0 ? '#4F7FE0' : '#D9552E'));
       g.strokeStyle = u.side === 0 ? '#9DBBF5' : '#F5A48A'; g.lineWidth = 2; g.beginPath();
       if (u.side === 0) g.arc(x, y, r, 0, 7); else { g.moveTo(x, y - r - 2); g.lineTo(x + r + 1, y + r); g.lineTo(x - r - 1, y + r); g.closePath(); }
       g.fill(); g.stroke();
+      if (!(u.hit > 0)) { g.fillStyle = FCOL[u.sf] || '#8E8798'; g.beginPath(); g.arc(x, y + (u.side === 0 ? 0 : r * 0.25), Math.max(1.6, r * 0.42), 0, 7); g.fill(); }
       if (u.shield > 0) { g.strokeStyle = '#C9C2B0'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.stroke(); }
       if (u.invT > 0) { g.strokeStyle = '#F2E3A0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); }
       g.globalAlpha = 1;
@@ -372,7 +382,7 @@
     const fmt = n => Math.round(n).toLocaleString();
     const hp = n => fmt(Math.max(0, n));
     const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower, burn, reflect)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
-    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>`));
+    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : st.quit ? (runCtx ? 'You quit: counts as a loss' : 'You quit') : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>`));
     const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + coin(b.gold) + '</span>' : b.def.kind === 'aura' ? ' <span class="mute">aura added about ' + fmt(b.supDone) + ' damage</span>' : '';
     const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     box.appendChild(el('div', 'panel', `<b>Damage by building</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
@@ -385,9 +395,9 @@
     const eb = bonusLines(e); reveal.appendChild(el('div', '', '<div style="margin-top:8px"><b>Enemy bonuses</b></div>' + (eb.length ? eb.map(t => '<div style="font-size:12px">' + t + '</div>').join('') : '<div class="mute">None.</div>')));
     box.appendChild(reveal);
     const act = el('div', ''); act.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
-    if (runEnd) {
+    if (runEnd || (st.quit && runCtx)) {
       const go = el('button', 'btn gold', 'Continue'); go.id = 'btnContinue';
-      go.onclick = () => { const f = runEnd; runEnd = null; st = null; f(won); };
+      go.onclick = st.quit ? () => { runEnd = null; st = null; runCtx.onLeave(); } : () => { const f = runEnd; runEnd = null; st = null; f(won); };
       act.appendChild(go); box.appendChild(act); show('screenReport'); return;
     }
     const again = el('button', 'btn gold', 'Rematch'); again.onclick = () => startBattle();
@@ -407,7 +417,9 @@
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();
     if (now - leaveArmed < 6000) {
-      leaveArmed = 0; st = null; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; });
+      leaveArmed = 0; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; });
+      // quitting shows the battle report first, so a quit still teaches something (ninth playtest)
+      if (st) { st.quit = true; st.phase = 'over'; st.winner = 1; reported = true; report(); return; }
       if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
     }
     else { leaveArmed = now; b.textContent = runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; hint = 'Quit cancelled: tap Quit again to leave.'; if (st && st.phase === 'build') renderBuild(); else { b.textContent = 'Quit cancelled'; setTimeout(() => { if (!leaveArmed && b.textContent === 'Quit cancelled') b.textContent = 'Quit'; }, 2500); } } }, 6000); }

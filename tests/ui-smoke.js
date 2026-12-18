@@ -54,6 +54,8 @@ async function main() {
   click($('btnStart'));
   check(shown('screenBattle') && w.__demo.st && w.__demo.st.phase === 'build', 'test battle starts');
   click($('btnLeave')); click($('btnLeave'));
+  check(shown('screenReport') && /You quit/.test($('report').textContent), 'quitting shows the battle report');
+  click(btnByText($('report'), /New battle/));
   check(shown('screenLoadout'), 'leave returns to the test loadout');
   click($('btnLoadBack'));
   check(shown('screenTitle'), 'back to title');
@@ -206,6 +208,7 @@ async function main() {
   check(shown('screenBattle'), 'battle starts after continuing');
   const livesBefore = R().lives, lostBefore = R().battles.lost;
   click($('btnLeave')); click($('btnLeave'));
+  check(shown('screenReport') && /counts as a loss/.test($('report').textContent), 'quitting a run battle shows the report'); click($('btnContinue'));
   check(R().battles.lost === lostBefore + 1 && R().lives === livesBefore - 1 && (R().phase === 'reward' || R().phase === 'over') && shown('screenRun'), 'leaving a run battle counts as a loss');
   click($('hudMenu'));
   check(shown('screenTitle') && !$('btnContinueRun').hidden, 'menu goes to the title with the run saved');

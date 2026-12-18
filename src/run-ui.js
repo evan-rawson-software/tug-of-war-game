@@ -77,6 +77,7 @@
   // ---------- HUD ----------
   function renderHud() {
     if (!run) return;
+    $('hudMenu').setAttribute('aria-label', run.phase === 'over' ? 'Back to the title screen' : 'Back to the title screen (the run is saved)'); // the run is over, nothing to save (ninth playtest)
     let h = '';
     for (let i = 0; i < MAX_LIVES; i++) h += ICON.heart.replace('ico heart', 'ico heart' + (i < run.lives ? '' : ' lost'));
     $('hudLives').innerHTML = h + '<span class="lbl">Lives</span>';

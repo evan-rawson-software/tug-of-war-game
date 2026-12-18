@@ -467,7 +467,7 @@
       if (side.towerCd <= 0) {
         const tp = side.idx === 0 ? 0 : L; let best = null, bd = 1e9;
         for (const e of st.units) { if (e.side === side.idx || e.dead || e.cloaked) continue; const d = Math.abs(e.pos - tp); if (d <= CFG.towerRng && d < bd) { bd = d; best = e; } }
-        if (best) { side.towerCd = CFG.towerIvl; st.fx.push({ k: 'tshot', s: side.idx, b: { pos: best.pos, lat: best.lat }, t: 0.15, fly: best.flying }); dealDamage(st, null, best, CFG.towerDmg + side.towerDmgBonus, null, {}); }
+        if (best) { side.towerCd = CFG.towerIvl; st.fx.push({ k: 'tshot', s: side.idx, b: { pos: best.pos, lat: best.lat }, t: 0.15, fly: best.flying }); side.dealt.Other += dealDamage(st, null, best, CFG.towerDmg + side.towerDmgBonus, null, {}); } // the tower's shots count in Damage dealt (Other)
       }
       if ((side.levels.Storm || 0) >= 6) {
         side.thunderT += dt;
