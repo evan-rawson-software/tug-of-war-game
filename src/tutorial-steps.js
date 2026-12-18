@@ -7,8 +7,8 @@
 //   title    the note's heading (defaults to the chapter's)
 //   text     the note, one or two short sentences
 //   advance  'next' (default): the Next button; 'tap': tapping the highlighted thing also moves on
-//   doText   the line under a 'tap' step saying what to tap
-//   until    an anchor: the step moves on by itself once it shows
+//   doText   a line under the note saying what to do (the highlight pulses)
+//   until    an anchor: the step moves on by itself once it shows (it is present, whether or not it can be seen)
 //   when     an anchor: the step is shown only if it is on screen (otherwise passed over)
 // anchors: a name for each thing the Guide points at, with the selectors that find it, first match wins.
 //   The data-tut names are the stable hooks; the other selectors are fallbacks for the current screens.
@@ -29,14 +29,15 @@ window.TUTORIAL_STEPS = {
     lives:        ['[data-tut="lives"]', '#hudLives'],
     crowns:       ['[data-tut="crowns"]', '#hudCrowns'],
     pool:         ['[data-tut="pool"]', '#hudPool'],
-    reachNode:    ['[data-tut="reach-node"]', '#mapField .node.reach'],
-    bossNode:     ['[data-tut="boss-node"]', '#mapField .node.boss'],
+    reachNode:    ['[data-tut="reach-node"]', '#mapField .node.reach', '#s3Map.on'],
+    bossNode:     ['[data-tut="boss-node"]', '#mapField .node.boss', '#s3Map.on'],
     scout:        ['[data-tut="scout"]', '#mapSheet .box'],
     travel:       ['[data-tut="travel"]', '#btnTravel'],
 
     loadout:      ['[data-tut="loadout"]', '#screenLoadout'],
     loadScout:    ['[data-tut="load-scout"]', '#scout'],
     loadCards:    ['[data-tut="load-cards"]', '#cards .card'],
+    warTable:     ['[data-tut="war-table"]', '#s3War.on'],
     loadFilters:  ['[data-tut="load-filters"]', '#filters'],
     loadStart:    ['[data-tut="load-start"]', '#btnStart'],
 
@@ -44,9 +45,10 @@ window.TUTORIAL_STEPS = {
     gold:         ['[data-tut="gold"]', '#eco > .panel'],
     buildMenu:    ['[data-tut="build-menu"]', '#menu'],
     buildCard:    ['[data-tut="build-card"]', '#menu .bc'],
-    grid:         ['[data-tut="grid"]', '#grid'],
-    gridOpen:     ['[data-tut="grid-open"]', '#grid .cell.ok'],
-    placed:       ['[data-tut="placed"]', '#grid .cell[aria-label*=", level "]'],
+    // in 3D the flat grid is kept off screen and the stone board is tapped instead, so the board comes first
+    grid:         ['[data-tut="grid"]', '#s3Board.on', '#grid'],
+    tileReady:    ['#grid .cell.ok'],
+    placed:       ['#grid .cell[aria-label*=", level "]'],
     mine:         ['[data-tut="mine"]', '#btnMine'],
     tower:        ['[data-tut="tower"]', '#btnTower'],
     bonuses:      ['[data-tut="bonuses"]', '#bonus'],
@@ -99,7 +101,7 @@ window.TUTORIAL_STEPS = {
         { target: 'crowns', title: 'Crowns', text: 'Crowns are your run money. Spend them at markets and on rerolls.' },
         { target: 'pool', title: 'Your pool', text: 'Every building you own. Before each battle you choose up to 6 of them to bring.' },
         { target: 'bossNode', title: 'The boss', text: 'The whole map is visible from the start. The boss waits at the top.' },
-        { target: 'reachNode', advance: 'tap', until: 'scout', doText: 'Tap a glowing spot.', title: 'Where to go', text: 'Glowing spots are where you can go next: battles, elites, markets, events and upgrades.' },
+        { target: 'reachNode', until: 'scout', doText: 'Tap a glowing camp to scout it.', title: 'Where to go', text: 'Glowing camps are where you can go next: battles, elites, markets, events and upgrades.' },
         { target: 'scout', title: 'Scouting', text: 'Battles show the enemy\'s factions, elements and tower life. Its buildings stay hidden.' },
         { target: 'travel', advance: 'tap', doText: 'Tap Travel here.', text: 'Pick your path. Elites are tougher fights that pay a relic.' },
       ],
@@ -109,6 +111,7 @@ window.TUTORIAL_STEPS = {
       steps: [
         { target: 'loadScout', text: 'This is who you\'re about to fight. Bring buildings that answer it.' },
         { target: 'loadCards', text: 'Tap + Add to bring a building, up to 6. Your base starts empty each battle; only your pool carries over.' },
+        { target: 'warTable', when: 'warTable', title: 'War table', text: 'Your picks stand here as models. Tap one to take it back out.' },
         { title: 'Bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus. Partners: a touching building of the same element from another faction.' },
         { target: 'loadStart', advance: 'tap', doText: 'Tap Start battle when you\'re ready.', text: 'The battle opens with a build phase, so you\'ll place these first.' },
       ],
@@ -118,8 +121,8 @@ window.TUTORIAL_STEPS = {
       steps: [
         { target: 'towers', title: 'Two towers', text: 'Your tower\'s life is on the left, the enemy\'s on the right. Bring theirs to 0 to win.' },
         { target: 'gold', title: 'Gold', text: 'Gold is for this battle only. You earn more every round, and income grows each round.' },
-        { target: 'buildCard', advance: 'tap', until: 'gridOpen', doText: 'Tap a building.', title: 'Build', text: 'Pick a building from your loadout to place it. Each extra copy costs more.' },
-        { target: 'gridOpen', advance: 'tap', until: 'placed', doText: 'Tap a highlighted tile.', title: 'Your base', text: 'Place it on a highlighted tile. More tiles open each round.' },
+        { target: 'buildMenu', title: 'Build', text: 'Your loadout. Tap a building to pick it for placing. Each extra copy costs more.' },
+        { target: 'grid', until: 'placed', doText: 'Tap a glowing tile.', title: 'Your base', text: 'Place it on a glowing tile of your base. More tiles open each round.' },
         { target: 'grid', title: 'Upgrades', text: 'Tap a placed building to upgrade or sell it. Every 3rd level is a milestone that adds a unit.' },
         { target: 'mine', title: 'Gold mine', text: 'The mine raises your income every round. It pays back slowly, so it suits a long fight.' },
         { target: 'tower', title: 'Tower upgrades', text: 'Adds max life and tower damage. It doesn\'t heal, so it\'s best bought early.' },

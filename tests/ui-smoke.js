@@ -19,7 +19,8 @@ function inlineHtml() {
 function boot(storage) {
   const vc = new VirtualConsole();
   vc.on('error', (...a) => errors.push('console.error: ' + a.join(' ')));
-  vc.on('jsdomError', e => errors.push('uncaught: ' + (e.stack || e.message)));
+  // jsdom can't paint canvases (the textures in index.html); that is the test browser, not the game
+  vc.on('jsdomError', e => { if (!/Not implemented: HTMLCanvasElement/.test(e.message)) errors.push('uncaught: ' + (e.stack || e.message)); });
   const dom = new JSDOM(inlineHtml(), {
     url: 'https://tug-of-war.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {

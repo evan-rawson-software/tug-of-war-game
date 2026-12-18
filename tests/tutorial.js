@@ -1,69 +1,124 @@
-// Headless check of the new-player Guide (src/tutorial.js) in jsdom. Needs jsdom, like ui-smoke.js:
+// Headless check of the new-player Guide (src/tutorial.js, src/tutorial-steps.js) in jsdom. Needs jsdom, like ui-smoke.js:
 //   JSDOM_PATH=/path/to/node_modules/jsdom node tests/tutorial.js
-// jsdom has no layout, so every element gets a fake box; this checks the logic (chapters, steps, Skip, saving, replay), not the look.
-const path = require('path'), fs = require('fs');
-const { JSDOM, ResourceLoader, VirtualConsole } = require(process.env.JSDOM_PATH || '/home/claude/scratch/node_modules/jsdom');
+// jsdom has no layout, so every element gets a fake box: this checks the logic (chapters start on their screens,
+// steps move on, Skip is remembered, Settings replays it, tests don't see it), not the look. 3D can't start here,
+// so it runs on the flat screens.
+const fs = require('fs'), path = require('path');
+const { JSDOM, VirtualConsole } = require(process.env.JSDOM_PATH || '/home/claude/scratch/node_modules/jsdom');
 const SRC = path.join(__dirname, '..', 'src');
-class Local extends ResourceLoader { fetch(url, o) { if (url.startsWith('http://game.test/')) { const f = path.join(SRC, url.slice(17).split('?')[0]); return Promise.resolve(fs.existsSync(f) ? fs.readFileSync(f) : Buffer.from('')); } return Promise.resolve(Buffer.from('')); } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let errors = [];
-async function open(storage) {
-  const vc = new VirtualConsole(); vc.on('jsdomError', e => { if (process.env.DBG) console.log(e.stack||e.message); if (!/Could not load script|Not implemented|getContext|lane3d/.test(e.message)) errors.push(e.message); });
-  const dom = await JSDOM.fromFile(path.join(SRC, 'index.html'), { url: 'http://game.test/index.html', runScripts: 'dangerously', resources: new Local(), pretendToBeVisual: true, virtualConsole: vc,
+let errors = [], fails = 0;
+const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+function html() {
+  return fs.readFileSync(path.join(SRC, 'index.html'), 'utf8')
+    .replace(/<script src="([^"]+)"><\/script>/g, (m, f) => '<script>' + fs.readFileSync(path.join(SRC, f), 'utf8').replace(/<\/script>/g, '<\\/script>') + '</script>');
+}
+async function open(storage, query, webdriver) {
+  errors = [];
+  const vc = new VirtualConsole();
+  vc.on('error', (...a) => errors.push('console.error: ' + a.join(' ')));
+  vc.on('jsdomError', e => { if (!/Not implemented/.test(e.message)) errors.push(e.stack || e.message); });
+  const dom = new JSDOM(html(), { url: 'https://tug-of-war.test/' + (query || ''), runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc,
     beforeParse(w) {
-      w.Element.prototype.getBoundingClientRect = function () { return { left: 10, top: 100, right: 200, bottom: 150, width: 190, height: 50, x: 10, y: 100 }; };
+      const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+      w.HTMLCanvasElement.prototype.getContext = () => ctx;
+      w.scrollTo = () => {};
       w.Element.prototype.scrollIntoView = function () {};
-      w.HTMLCanvasElement.prototype.getContext = function () { return new Proxy({}, { get: (t, k) => k === 'measureText' ? () => ({ width: 10 }) : (typeof k === 'string' ? (t[k] !== undefined ? t[k] : () => {}) : undefined), set: (t, k, v) => { t[k] = v; return true; } }); };
+      w.Element.prototype.getBoundingClientRect = function () { return { left: 10, top: 300, right: 200, bottom: 350, width: 190, height: 50, x: 10, y: 300 }; };
+      let a = 11; w.Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      Object.defineProperty(w, 'innerHeight', { value: 844 }); Object.defineProperty(w, 'innerWidth', { value: 390 });
+      if (webdriver) Object.defineProperty(w.navigator, 'webdriver', { value: true });
       if (storage) for (const [k, v] of Object.entries(storage)) w.localStorage.setItem(k, v);
     } });
-  await sleep(700);
+  await sleep(600);
   return dom.window;
 }
-const card = w => w.document.getElementById('tutCard');
-const layerOn = w => { const l = w.document.getElementById('tutLayer'); return !!l && !l.hidden; };
-const h = w => card(w) && card(w).querySelector('h3').textContent;
-const click = (w, el) => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
-let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
 (async () => {
   let w = await open();
-  ok(layerOn(w), 'guide shows on first visit to the title');
-  ok(h(w) === 'Welcome to Tug of War', 'first step: ' + h(w));
-  click(w, card(w).querySelector('.tutNext')); await sleep(50);
-  ok(h(w) === 'This guide', 'Next moves on: ' + h(w));
-  click(w, card(w).querySelector('.tutNext')); await sleep(50);
-  ok(h(w) === 'Start a run', 'third step: ' + h(w));
-  click(w, w.document.getElementById('btnNewRun')); await sleep(800);
-  ok(w.document.body.dataset.tutScreen === 'draft', 'tapping New run starts a run on the draft');
-  ok(layerOn(w) && card(w).querySelector('h3').textContent === 'Starting draft', 'draft chapter starts: ' + h(w));
-  const seen = JSON.parse(w.localStorage.getItem('tow.tutorial')).seen;
-  ok(seen.includes('welcome') && seen.includes('draft'), 'progress saved: ' + seen);
-  click(w, card(w).querySelector('.tutNext')); await sleep(50);
-  ok(h(w) === 'Free reroll', 'reroll step shown at the start draft: ' + h(w));
-  click(w, card(w).querySelector('.tutNext')); await sleep(50);
-  const take = w.document.querySelector('#runBody .offer .card .take');
-  click(w, take); await sleep(800);
-  ok(!layerOn(w) || h(w) !== 'Starting draft', 'taking a building ends the draft chapter');
-  // pick the rest of the start draft
-  for (let i = 0; i < 5 && w.document.body.dataset.tutScreen === 'draft'; i++) { click(w, w.document.querySelector('#runBody .offer .card .take')); await sleep(400); }
-  ok(w.document.body.dataset.tutScreen === 'map', 'draft done, on the map');
-  await sleep(500);
-  ok(layerOn(w) && h(w) === 'Lives', 'map chapter starts: ' + h(w));
-  // skip all
-  click(w, card(w).querySelector('.tutSkip')); await sleep(400);
-  ok(!layerOn(w), 'Skip hides the guide');
-  ok(JSON.parse(w.localStorage.getItem('tow.tutorial')).done === true, 'Skip is remembered');
-  ok(errors.length === 0, 'no page errors during the run' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  const d = () => w.document, $ = id => d().getElementById(id);
+  const on = () => { const l = $('tutLayer'); return !!l && !l.hidden; };
+  const h = () => on() ? $('tutCard').querySelector('h3').textContent : null;
+  const click = el => el.dispatchEvent(new w.MouseEvent('click', { bubbles: true }));
+  const next = async () => { click($('tutCard').querySelector('.tutNext')); await sleep(30); };
+  const tick = () => sleep(320); // the Guide looks at the screen every 250 ms
+  const titles = [];
+  async function readChapter(stop) { // press Next through a chapter, noting each heading, until `stop` (a heading) or the end
+    for (let i = 0; i < 20 && on() && h() !== stop; i++) { titles.push(h()); await next(); }
+  }
+
+  ok(on() && h() === 'Welcome to Tug of War', 'title: the guide opens on the first visit');
+  await readChapter('Start a run');
+  ok(h() === 'Start a run', 'steps move on with Next');
+  click($('btnNewRun')); await tick(); await tick();
+  ok(d().body.dataset.tutScreen === 'draft' && h() === 'Starting draft', 'tapping New run moves on and the draft chapter starts: ' + h());
+  await next();
+  ok(h() === 'Free reroll', 'the free reroll is pointed out');
+  await next();
+  click(d().querySelector('#runBody .offer .card .take')); await tick();
+  for (let i = 0; i < 8 && d().body.dataset.tutScreen === 'draft'; i++) { click(d().querySelector('#runBody .offer .card .take')); await sleep(40); }
+  await tick();
+  ok(d().body.dataset.tutScreen === 'map' && h() === 'Lives', 'map chapter starts after the draft: ' + h());
+  await readChapter('Where to go');
+  ok(h() === 'Where to go', 'map: lives, crowns, pool, boss, then where to go');
+  const node = d().querySelector('#mapField .node.reach'); click(node); await tick(); await tick();
+  ok(h() === 'Scouting', 'scouting a camp moves on by itself: ' + h());
+  await next();
+  ok(/Travel here/.test($('tutCard').textContent), 'then Travel here');
+  const nodeType = node.className;
+  click($('btnTravel')); await tick(); await tick();
+  ok(!on() || h() !== 'The run map', 'the map chapter ends on leaving the map');
+  if (/battle|elite/.test(nodeType)) {
+    ok(h() === 'Loadout', 'loadout chapter: ' + h());
+    await readChapter();
+    if ($('btnStart').disabled) click(d().querySelector('#cards .card .pick'));
+    click($('btnStart')); await tick(); await tick();
+    ok(h() === 'Two towers', 'build chapter starts in the battle: ' + h());
+    await readChapter('Your base');
+    ok(h() === 'Your base', 'build: towers, gold, build menu, then the base');
+    const tile = d().querySelector('#grid .cell.ok'); ok(!!tile, 'a building is picked and tiles glow');
+    click(tile); await tick(); await tick();
+    ok(h() === 'Upgrades', 'placing a building moves on by itself: ' + h());
+    await readChapter('Fight');
+    click($('btnRound')); await tick(); await tick();
+    ok(h() === 'The lane', 'combat chapter starts with the round: ' + h());
+    await readChapter();
+    const st = w.__demo.st; st.sides[1].towerHp = 0; w.Game.tick(st, 0.05);
+    for (let i = 0; i < 30 && !d().querySelector('#screenReport:not([hidden])'); i++) await sleep(200);
+    await tick();
+    ok(h() === 'Battle report', 'report chapter after the battle: ' + h());
+    await readChapter();
+    const cont = [...d().querySelectorAll('#screenReport button')].find(b => /continue|reward|map|next/i.test(b.textContent));
+    if (cont) { click(cont); await tick(); await tick(); ok(h() === 'Rewards', 'rewards chapter: ' + h()); await readChapter(); }
+  } else ok(true, 'first node is not a battle (' + nodeType + '); battle chapters not reached with this seed');
+  ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  console.log('  steps seen: ' + titles.join(' > '));
+
+  // Skip, remembered
+  const st0 = JSON.parse(w.localStorage.getItem('tow.tutorial'));
+  ok(st0.seen.includes('welcome') && st0.seen.includes('map'), 'progress is saved: ' + st0.seen.join(','));
+  w.close();
+  w = await open();
+  ok(on() && h() === 'Welcome to Tug of War', 'a fresh browser starts it again');
+  click($('tutCard').querySelector('.tutSkip')); await tick();
+  ok(!on() && JSON.parse(w.localStorage.getItem('tow.tutorial')).done === true, 'Skip hides it and is remembered');
+  click($('btnNewRun')); await tick(); await tick();
+  ok(!on(), 'after Skip, later screens stay clear');
   const store = { 'tow.tutorial': w.localStorage.getItem('tow.tutorial') };
   w.close();
   w = await open(store);
-  ok(!layerOn(w), 'after Skip, a reload shows nothing');
-  // replay from Settings
-  click(w, w.document.getElementById('btnSettings')); await sleep(200);
-  const rb = w.document.getElementById('tutReplay');
-  ok(!!rb, 'Settings has Replay the tutorial');
-  click(w, rb); await sleep(500);
-  ok(w.document.getElementById('gaSettings').hidden, 'replay closes Settings');
-  ok(layerOn(w) && h(w) === 'Welcome to Tug of War', 'replay starts the guide again: ' + h(w));
-  console.log(fails ? fails + ' failed' : 'all passed');
+  ok(!on(), 'after Skip, a reload shows nothing');
+  click($('btnSettings')); await sleep(100);
+  ok(!!$('tutReplay'), 'Settings has Replay the tutorial');
+  click($('tutReplay')); await tick();
+  ok($('gaSettings').hidden && on() && h() === 'Welcome to Tug of War', 'Replay closes Settings and starts it again');
+  ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  w.close();
+  w = await open(null, '', true);
+  ok(!on(), 'automated browsers (webdriver) don\'t see it');
+  w.close();
+  w = await open(null, '?tutorial=on', true);
+  ok(on(), '...unless the address asks for it with ?tutorial=on');
+  w.close();
+  console.log(fails ? fails + ' failed' : 'tutorial: all checks passed');
   process.exit(fails ? 1 : 0);
 })();

@@ -45,6 +45,14 @@
     return null;
   }
   const onScreen = sel => !!find(sel);
+  // for `until`: in the page at all (not hidden), even if kept off screen, like the flat grid behind the 3D board
+  function present(sel) {
+    for (const s of [].concat(sel)) for (const q of (DATA.anchors && DATA.anchors[s]) || [s]) {
+      let els; try { els = document.querySelectorAll(q); } catch (e) { continue; }
+      for (const el of els) if (!el.closest('[hidden]')) return true;
+    }
+    return false;
+  }
 
   // ---------- the layer: a dimmed spotlight and a note card ----------
   const css = `
@@ -94,7 +102,7 @@
     if (s.when && !onScreen(s.when)) { si++; showStep(); return; }
     shownAt = Date.now(); scrolledFor = null;
     const total = ch.steps.length, last = si === total - 1;
-    const doLine = s.advance === 'tap' ? (s.doText || 'Tap the highlighted part to go on.') : '';
+    const doLine = s.doText || (s.advance === 'tap' ? 'Tap the highlighted part to go on.' : '');
     card.innerHTML = `<h3 id="tutH"></h3><p></p>${doLine ? '<div class="tutDo"></div>' : ''}<div class="tutRow"><span class="tutCount"></span><button type="button" class="tutSkip">Skip tutorial</button><button type="button" class="tutNext"></button></div>`;
     card.querySelector('h3').textContent = s.title || ch.title || 'Guide';
     card.querySelector('p').textContent = s.text;
@@ -121,7 +129,7 @@
     const H = innerHeight, cardH = card.offsetHeight || 140;
     if (target) {
       const r = target.getBoundingClientRect(), pad = 6;
-      spot.className = s.advance === 'tap' ? 'pulse' : '';
+      spot.className = s.advance === 'tap' || s.until ? 'pulse' : '';
       Object.assign(spot.style, { left: (r.left - pad) + 'px', top: (r.top - pad) + 'px', width: (r.width + pad * 2) + 'px', height: (r.height + pad * 2) + 'px' });
       // the card goes on the side with more room, so it never covers what it points at
       const below = H - r.bottom, above = r.top;
@@ -151,7 +159,7 @@
       if (!onScreen(ch.screen)) { endChapter(); }
       else {
         const s = step();
-        if (s && s.until && onScreen(s.until) && Date.now() - shownAt > 300) advance();
+        if (s && s.until && present(s.until) && Date.now() - shownAt > 300) advance();
         else place();
         return;
       }
