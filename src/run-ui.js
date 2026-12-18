@@ -264,7 +264,7 @@
     const g0 = o.gained || {};
     const news = [g0.crowns ? `+${g0.crowns} crowns` : '', g0.relic ? 'Relic: ' + esc(Run.describeRelic(g0.relic)) : ''].filter(Boolean).join('<br>');
     const head = {
-      start: ['Starting draft', `Pick ${o.step || 1}/${o.steps || 3}: add one building to your pool.`],
+      start: ['Starting draft', `Pick ${o.step || 1} of ${o.steps || 4}: keep ${Run.RUN_CFG.startPicks} of the ${Run.RUN_CFG.startOffer} buildings offered.`],
       win: ['Victory', 'Take one reward: a building, or an upgrade for one you own.'],
       elite: ['Elite defeated', 'Take one of these rarer buildings.'],
       loss: ['Defeat: a life lost', `${run.lives} of ${MAX_LIVES} lives left. Take one Bronze building.`],
@@ -300,7 +300,7 @@
     }
     const bar = [];
     if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(Run.skip(run)); }, 'btnSkip'));
-    setBar(bar, o.kind === 'start' ? 'Your first three buildings. More come from battles, elites and shops.' : '');
+    setBar(bar, o.kind === 'start' ? 'Your first four buildings. More come from battles, elites and shops.' : '');
   }
   function upgradeCard(p, onPick, label) {
     const d = defOf(p), c = buildingCard(d, p);
@@ -331,7 +331,7 @@
       body.appendChild(el('div', 'secH', `<span>${title}</span>`));
       if (kind === 'building') {
         const g = el('div', 'offer');
-        list.forEach(([it, i]) => { const c = buildingCard(Game.DEF[it.id]); const b = buy(it, i); b.classList.add('take'); c.appendChild(b); g.appendChild(c); });
+        list.forEach(([it, i]) => { const c = buildingCard(Game.DEF[it.id]); if (it.cheap) c.appendChild(el('div', 'stat goldt', `First market deal: ${it.price} crowns instead of ${Run.RUN_CFG.price[Game.DEF[it.id].rarity]}.`)); const b = buy(it, i); b.classList.add('take'); c.appendChild(b); g.appendChild(c); });
         body.appendChild(g);
       } else list.forEach(([it, i]) => {
         const txt = kind === 'relic' ? esc(Run.describeRelic(it.id)) : towerItemText(it) + '<div class="stat">' + towerLine() + '</div>';

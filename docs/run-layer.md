@@ -4,7 +4,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 
 ## What the run does (from `docs/design-decisions.md`)
 
-- Start: 3 starting picks, each a 1 of 3 building choice.
+- Start: 6 buildings offered at once, keep 4 (owner's decision after the seventh playtest). The first market always has one Bronze building at a cheap price (25 crowns, placeholder).
 - Branching node map, one act, ending in a single boss. 8 to 10 battles per run, elites and the boss included.
 - Before each battle: choose up to 6 buildings from your pool to bring. Base resets every battle; only the pool carries over.
 - Normal battle win: ONE pick, from either a 1 of 3 building offer or a 1 of 3 upgrade offer for buildings you own. No relics.
@@ -116,6 +116,8 @@ All in `RUN_CFG` at the top of `src/run.js`.
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it |
+| `firstShopCheap` | 25 | Price of the one cheap Bronze building in the first market of a run |
+| `elite.maxElements` | 4 | Most elements an elite's buildings use (owner's decision: few elements; the number is a placeholder) |
 | `weights` | Bronze 6, Silver 3, Gold 1 | Rarity weights for start picks, normal wins and shops |
 | `eliteWeights` | Bronze 1, Silver 3, Gold 3 | Rarity weights for elite wins (rarer buildings) |
 | `shopBuildings`, `shopRelics` | 3, 2 | Items per shop (plus 2 tower upgrades) |

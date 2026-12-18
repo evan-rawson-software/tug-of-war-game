@@ -9,7 +9,8 @@
 
   const RUN_CFG = {
     // ---- decided (docs/design-decisions.md) ----
-    lives: 3, startPicks: 3, offerSize: 3, loadout: 6,
+    lives: 3, offerSize: 3, loadout: 6,
+    startOffer: 6, startPicks: 4,                     // owner's decision after the seventh playtest: draft 4 of 6 at the start
     // ---- placeholders ----
     // map: one entry per floor, bottom to top. 'battle' floors hold battles/elites, 'other' floors hold shop/event/upgrade,
     // 'mixed' floors hold either. 7 battle floors + boss + 0..2 mixed battles = 8 to 10 battles on every path.
@@ -24,7 +25,7 @@
       { toFloor: 7, tier: 'mid', poolSize: 6, ai: { delay: 2, mistake: 0.25 } },
       { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 1, mistake: 0.15 } },
     ],
-    elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2 }, // placeholder dials and advantage bonus
+    elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4 }, // placeholder dials and advantage bonus; elites use few elements (owner's decision after the seventh playtest), 4 is a placeholder
     boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3 },      // placeholder dials and advantage bonus
     // enemy advantage per floor climbed (times floor index, plus extraSteps for elites/boss)
     // no extra enemy gold or income (owner's decision after the seventh playtest); tower bonus numbers are placeholders
@@ -41,6 +42,7 @@
     shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
     price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
     relicPrice: 80,                                   // placeholder
+    firstShopCheap: 25,                               // placeholder: the first market always has one Bronze building at this price (owner's decision: one cheap item)
     sellPct: 0.5,                                     // placeholder: buy-back is this share of the building's shop price
     minPool: 1,                                       // owner's decision: you can sell down to 1 building, never the last
     towerPrice: 50, towerPriceStep: 25,               // placeholder: tower upgrade price, + step per tower upgrade bought
@@ -173,7 +175,17 @@
     const st = node.type === 'boss' ? C.boss : node.type === 'elite' ? C.elite : C.stages.find(s => f <= s.toFloor);
     const size = st.poolSize, nf = size >= 6 ? 2 : (rnd(run) < 0.5 ? 1 : 2);
     const factions = shuffle(run, FACTIONS).slice(0, nf);
-    const cands = shuffle(run, BUILDINGS.filter(b => factions.includes(b.faction)));
+    let cands = shuffle(run, BUILDINGS.filter(b => factions.includes(b.faction)));
+    if (st.maxElements) { // keep the enemy to a few elements so its scout stays short; prefer sets with plenty of spawners
+      let best = null, bv = -1;
+      for (let t = 0; t < 12; t++) {
+        const els = shuffle(run, ELEMENTS).slice(0, st.maxElements), c = cands.filter(b => els.includes(b.element));
+        const sp = c.filter(b => b.kind === 'spawner').length, other = c.length - sp;
+        const v = Math.min(c.length, size) * 10 + Math.min(sp, 6) * 3 - Math.max(0, other - 2) * 5;
+        if (v > bv) { bv = v; best = c; }
+      }
+      cands = best;
+    }
     const pool = []; let econ = 0, aura = 0;
     for (const b of cands) {
       if (pool.length >= size) break;
@@ -220,7 +232,7 @@
   }
   function makeOffer(run, kind, step) {
     const o = {
-      kind, buildings: drawBuildings(run, kind), upgrades: kind === 'win' ? drawUpgrades(run) : [],
+      kind, buildings: drawBuildings(run, kind, null, kind === 'start' ? RUN_CFG.startOffer : 0), upgrades: kind === 'win' ? drawUpgrades(run) : [],
       rerolls: { buildings: 0, upgrades: 0 }, rerollCost: { buildings: RUN_CFG.rerollBase, upgrades: RUN_CFG.rerollBase },
       skipValue: kind === 'start' ? 0 : RUN_CFG.skipValue, canSkip: kind !== 'start',
     };
@@ -229,7 +241,7 @@
   }
   function afterOffer(run) {
     const o = run.offer;
-    if (o.kind === 'start' && o.step < o.steps) { run.offer = makeOffer(run, 'start', o.step + 1); return; }
+    if (o.kind === 'start' && o.step < o.steps && o.buildings.length) { o.step++; return; } // one offer of 6, pick 4 from it
     run.offer = null; run.phase = 'map';
   }
   function pick(run, what, i, path) {
@@ -238,6 +250,7 @@
       const id = o.buildings[i]; if (!id) return false;
       const e = addToPool(run, id); if (!e) return false;
       log(run, 'Added ' + BASE[id].name + ' to your pool.');
+      if (o.kind === 'start') o.buildings.splice(i, 1);
     } else if (what === 'upgrade') {
       if (o.kind !== 'win' || (path !== 'A' && path !== 'B')) return false;
       const e = entry(run, o.upgrades[i]); if (!e || e.up) return false;
@@ -257,7 +270,7 @@
     if (which === 'buildings' && buildingCands(run, o.kind).length <= o.buildings.length) return false;
     const c = o.rerollCost[which]; if (run.crowns < c) return false;
     run.crowns -= c;
-    if (which === 'buildings') o.buildings = drawBuildings(run, o.kind, o.buildings); else o.upgrades = drawUpgrades(run, o.upgrades);
+    if (which === 'buildings') o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.length); else o.upgrades = drawUpgrades(run, o.upgrades);
     o.rerolls[which]++; o.rerollCost[which] = RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
     return true;
   }
@@ -331,7 +344,9 @@
   // ---- shop ----
   const towerPrice = run => RUN_CFG.towerPrice + RUN_CFG.towerPriceStep * run.tower.bought;
   function makeShop(run) {
-    const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
+    const first = !run.shopsSeen; run.shopsSeen = (run.shopsSeen || 0) + 1;
+    const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings - (first ? 1 : 0)).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
+    if (first) { const id = drawBuildings(run, 'loss', items.map(x => x.id), 1)[0]; if (id && !items.some(x => x.id === id)) items.unshift({ kind: 'building', id, price: RUN_CFG.firstShopCheap, sold: false, cheap: true }); }
     shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.shopRelics).forEach(r => items.push({ kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
     items.push({ kind: 'tower', id: 'hp', amount: RUN_CFG.towerHp, price: towerPrice(run), sold: false });
     items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });

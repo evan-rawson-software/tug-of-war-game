@@ -247,7 +247,9 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Scouting: every visible battle node on the map shows its battlefield modifier and the enemy's factions and elements (not its buildings), so path choice and loadout both use it.
 - Relics affect battle economy and units and combat (not the tower, grid, run or map); tag relics are the one addition.
 - Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.
+- Elites are built from only a few elements, so their scout's element list stays short and true (Evan, 2026-12-17, after the seventh playtest: "Fewer elements"). The cap is undecided (the demo uses 4 as a placeholder).
 - Branching node map. One act ending in a single boss. Target run length 1.5 to 2 hours, with 8 to 10 battles per run (including elites and the boss).
+- Starting draft: a run opens with 6 buildings offered at once; you keep 4 of them (Evan, 2026-12-17, after the seventh playtest: "Draft 4 of 6"). The first market of a run always has one cheap building; its price is undecided (the demo uses a Bronze building at 25 crowns as a placeholder).
 - Lives: a run starts with 3 and they cannot be regained. Losing a battle costs a life; you move on with a 1 of 3 pick limited to Bronze buildings.
 - Losing the boss battle ends the run regardless of lives left.
 - Selling in shops can take your pool down to 1 building, never to 0. Evan's words, 2026-12-17: "Keep 1".

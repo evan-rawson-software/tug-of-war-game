@@ -95,15 +95,15 @@ async function main() {
   // ---- a run through the screens ----
   click($('btnNewRun'));
   check(shown('screenRun') && !$('runHud').hidden && R().phase === 'start-pick', 'starting draft');
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     check(R().offer.kind === 'start' && R().offer.step === i + 1, 'draft step ' + (i + 1));
-    check(d.querySelectorAll('#runBody .offer .card').length === 3, '1 of 3 cards');
-    click(d.querySelectorAll('#runBody .take')[i % 3]);
+    check(d.querySelectorAll('#runBody .offer .card').length === 6 - i, 'start offer shrinks from 6');
+    click(d.querySelectorAll('#runBody .take')[0]);
   }
-  check(R().phase === 'map' && R().pool.length === 3 && shown('screenMap'), 'draft done, on the map');
+  check(R().phase === 'map' && R().pool.length === 4 && shown('screenMap'), 'draft done, on the map');
   check(d.querySelectorAll('#mapField .node.reach').length === Run_reach().length, 'reachable nodes highlighted');
   function Run_reach() { return w.Run.reachable(R()); }
-  click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === 3, 'pool list'); click($('btnModalClose'));
+  click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === 4, 'pool list'); click($('btnModalClose'));
   click($('hudRelics')); check(!$('runModal').hidden, 'relic list'); click($('btnModalClose'));
 
   const seen = {}, plan = { lossAt: 2 };
