@@ -98,7 +98,7 @@ function fitFor(k, yawDeg, w, h, still) {
   const M = restMatrices(k), V = view(yawDeg); let minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
   const pts = [new THREE.Vector3()]; baked[k].pts.forEach((ps, pi) => { if (!HIDDEN.includes(baked[k].names[pi])) ps.forEach(p => pts.push(p.clone().applyMatrix4(M[pi]))); });
   for (const p of pts) { p.applyMatrix4(V); minX = Math.min(minX, p.x); maxX = Math.max(maxX, p.x); minY = Math.min(minY, -p.y); maxY = Math.max(maxY, -p.y); }
-  const gx = still ? 1 : 1.75, gy = still ? 1 : 1.35;
+  const gx = still ? 1 : 1.5, gy = still ? 1 : 1.3;
   const s = Math.min((w - 16) / ((maxX - minX) * gx), (h - 16) / ((maxY - minY) * gy));
   return (fitCache[key] = { s, ox: w / 2 - s * (minX + maxX) / 2, oy: still ? h / 2 - s * (minY + maxY) / 2 : h - 10 - s * maxY });
 }
@@ -134,9 +134,10 @@ function stripTimes(k) {
   return [-0.8, -0.3, -0.1, 0.04, 0.15, 0.4].map(d => 1.2 + 1e-3 + d);
 }
 const grid = document.getElementById('grid'), cvs = {};
-const SW = STRIP ? 130 : 220, SH = STRIP ? 170 : 240;
+const SW = STRIP ? 170 : 220, SH = STRIP ? 200 : 240;
 for (const k of looks) { const f = document.createElement('figure'), cv = document.createElement('canvas'); cv.width = STRIP ? SW * 6 : SW; cv.height = SH; f.append(cv); const cap = document.createElement('figcaption'); cap.textContent = k; f.append(cap); grid.append(f); cvs[k] = cv; }
 const modeSel = document.getElementById('mode'); if (Q.get('mode')) modeSel.value = Q.get('mode');
+if (Q.get('yaw')) document.getElementById('yaw').value = Q.get('yaw');
 const sims = {};
 const redraw = () => {
   const t = +document.getElementById('team').value, y = +document.getElementById('yaw').value, mode = modeSel.value;
