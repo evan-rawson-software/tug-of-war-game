@@ -21,7 +21,7 @@
   const PARTS = {
     'fonts': [42, 0],
     'data.js': [6, 1], 'sim.js': [14, 1], 'run.js': [10, 1], 'access.js': [3, 1], 'echoes-training.js': [25, 1], 'echo.js': [4, 1],
-    'ui.js': [14, 1], 'run-ui.js': [12, 1], 'audio.js': [9, 1], 'music.js': [4, 1], 'chronicle.js': [8, 1],
+    'ui.js': [14, 1], 'run-ui.js': [12, 1], 'audio.js': [9, 1], 'music.js': [4, 1], 'chronicle.js': [8, 1], 'gamepad.js': [9, 1],
     'three.module.min.js': [132, 2], 'RoundedBoxGeometry.js': [1, 2], 'BufferGeometryUtils.js': [6, 2],
     'units3d.js': [23, 3], 'lane3d.js': [25, 3], 'screens3d.js': [24, 3],
     'scene': [40, 4],
@@ -117,7 +117,7 @@ html.booting,html.booting body{overflow:hidden}
     el.innerHTML = CREST + '<h1>Tug of War</h1><div class="sub">Pull. Hold. Break their tower.</div>' +
       '<div class="panel"><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill"></div></div>' +
       '<div class="step"><span class="sname" aria-live="polite"></span><span class="pct">0%</span></div>' +
-      '<button class="go" type="button">Tap to start</button><div class="tip"></div></div>' +
+      '<button class="go" type="button" data-pad-default>Tap to start</button><div class="tip"></div></div>' +
       (/[?&]loadtimes\b/.test(location.search) ? '<div class="times"></div>' : '');
     document.body.insertBefore(el, document.body.firstChild);
     el.addEventListener('click', onTap);
@@ -156,7 +156,7 @@ html.booting,html.booting body{overflow:hidden}
     const sn = el.querySelector('.sname'), name = finished ? 'Ready' : stepName() + '\u2026'; if (sn.textContent !== name) sn.textContent = name;
     if (phase === 'loading' && now - tipAt > 6000) showTip();
     const tm = el.querySelector('.times'); if (tm) tm.textContent = Object.entries(Boot.timings).map(([k, v]) => typeof v === 'number' ? (v / 1000).toFixed(2) + 's ' + k : k + ': ' + v).join('\n');
-    if (phase === 'ready') pollPad();
+    if (phase === 'ready' || phase === 'splash') pollPad();
     requestAnimationFrame(frame);
   }
   function setPhase(p) {
@@ -186,12 +186,13 @@ html.booting,html.booting body{overflow:hidden}
     e.preventDefault(); e.stopPropagation(); onTap(null);
   }
   addEventListener('keydown', onKey, true);
-  // a controller: any face button or Start, once the game is ready (the browser only sees a pad after a press)
+  // a controller: any face button, a bumper or Start skips the splash, and starts once the game is ready
+  // (gamepad.js also sees this screen as a dialog and presses its focused button; both lead to the same close)
   let padHeld = true;
   function pollPad() {
-    const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+    let pads = []; try { pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; } catch (e) { /* not allowed here */ }
     const down = pads.some(p => p.buttons.slice(0, 10).some(b => b && b.pressed));
-    if (down && !padHeld) close();
+    if (down && !padHeld) onTap(null);
     padHeld = down;
   }
 
