@@ -248,7 +248,7 @@
     if (!u) txt.innerHTML = '<span class="mute">Unit killed.</span>';
     else {
       const src = u.side === 0 && u.src ? Game.byUid(st.sides[0], u.src) : null, tw = traitWords(u.traits);
-      txt.innerHTML = `<b>${esc(u.name)}</b> <span class="chip" style="color:${u.side === 0 ? 'var(--you)' : 'var(--foe)'}">${u.side === 0 ? 'Ally' : 'Enemy'}</span> ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor<br>` +
+      txt.innerHTML = `<b>${esc(u.name)}</b> <span class="chip" style="color:${u.side === 0 ? 'var(--you)' : 'var(--foe)'}">${u.side === 0 ? 'Ally' : 'Enemy'}</span> <span class="chip kills" title="Enemy units this one has killed">Kills <b>${u.kills || 0}</b></span> ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor<br>` +
         `HP ${Math.max(0, Math.min(Math.round(u.maxHp), Math.ceil(u.hp)))}/${Math.round(u.maxHp)}${u.shield > 0 ? ' · Shield ' + Math.ceil(u.shield) : ''} · DMG ${r1(u.dmg * (1 + u.growth))} every ${u.ivl}s · Range ${u.rng} · Speed ${r1(u.spd)}` +
         `<br><span class="mute">${counterHint(u)}</span>` +
         (tw.length ? `<br><span class="mute">Abilities: ${tw.join(', ')}</span>` : '') + (src ? `<br><span class="mute">From ${esc(src.def.name)}, Lv ${src.level}</span>` : '');
