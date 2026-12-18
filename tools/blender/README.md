@@ -1,0 +1,42 @@
+# Unit models made in Blender
+
+Each unit is one Python script in `units/` built on `kit.py`. A script models the unit from shaped parts, paints
+it (the bake turns flat colours into a hand-painted texture with the lighting painted in, the Warcraft 3 look), binds
+the parts to a skeleton, keys four actions and exports `assets/units/<slug>.glb`. `units/fallen_lancer.py` is the
+finished example and the quality bar: read it first.
+
+Run one: `cd tools/blender && timeout 900 /home/claude/bl/bin/python units/<slug>.py`
+(Blender 5 as a Python module, `pip install bpy`, in the venv at /home/claude/bl here.) It prints a `UNIT {...}`
+line with the triangle count and a `REVIEW` path: `/tmp/blendwork/<slug>/review.png` shows four turnaround views,
+the battle camera's view (50 degrees up, from the side), then six frames each of walk, attack and die.
+It also writes `assets/units/previews/<slug>_strips.jpg` and `<slug>.jpg` for the viewer page.
+View it on a phone: `tools/model-viewer.html?unit=<slug>`.
+
+## Conventions (kit.py has the details)
+- Blender Z is up, the unit faces -Y (glTF +Z, like the game). The unit's own right side is -X.
+- Feet on z = 0, sizes in metres. Rough heights to the top of the head: human soldier 1.8 to 1.9, dwarf 1.35,
+  elf 1.9, orc 2.0, goblin 1.1, skeleton 1.7, brutes 3 to 4, flyers about 1.5 to 2.5 off the ground at rest with a
+  wingspan of 2.5 to 4, siege engines about 2.5 m long.
+- Every bone points +Y with roll 0, so a pose rotation is in armature axes about the bone's head:
+  rx < 0 swings a limb forward, rx > 0 leans the spine or nods the head forward, ry > 0 swings a right-side (-X)
+  limb outward and ry < 0 a left one, rz > 0 turns the right shoulder forward.
+- Parts follow one bone each (rigid binding), so overlap plates and pads at the joints to hide the seams.
+- Paint names map to a colour and a kind (metal, gold, stone, cloth, fabric, leather, wood, feather, skin, bone,
+  fur, glow). `cloth` is the team colour: paint it near white (`#e9e5df`), the game tints it blue or red. Every unit
+  needs some team cloth (a tabard, sash, banner, pennon, hood, shield field, saddle cloth, sail) so the two sides
+  can be told apart. `glow` is drawn unlit; the game tints it with the element colour, so keep it pale too.
+- Actions, all keyed from frame 0 at 24 fps, named exactly: `idle` (loop, about 2 s), `walk` (loop, in place, one
+  stride cycle about 1 s; flyers fly in place), `attack` (once, about 1 s, the hit lands about 40% in), `die`
+  (once, about 2 s, ends lying still or gone; scale parts to 0.01 to make them vanish).
+- Use `aims` in a pose for long weapons (spears, bows, staves, cannons) so they point where you want whatever the
+  arms do.
+- Budget: about 4,000 to 8,000 triangles for foot units, up to 10,000 for brutes, flyers and siege engines.
+  The texture is 1024 square.
+
+## What good looks like
+- The silhouette reads at a glance from the battle camera, and the unit is clearly the same unit as in the game
+  today (`src/units3d.js`: its LOOKS entry and the builder for its archetype), only far better made.
+- Chunky heroic proportions: big hands, feet, shoulders and weapons, a slightly big head.
+- Shapes made from several overlapping pieces with trims, straps, rivets and layers, not single boxes.
+- Animations with weight: anticipation before a strike, a fast hit, follow-through and recovery, a walk with bob
+  and sway, a death that sells the fall.
