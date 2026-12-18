@@ -553,6 +553,12 @@
       } })), { label: 'Buildings offered', tut: o.kind === 'start' ? 'draft-cards' : 'reward-cards' });
       body.appendChild(shelfB); shelfB.settle();
     }
+    // the starting draft shows what you've already drafted (Evan, after the tenth playtest: "In the draft, you should be able to see what you've already drafted")
+    if (o.kind === 'start') {
+      body.appendChild(el('div', 'secH', `<span>Drafted so far (${run.pool.length} of ${Run.RUN_CFG.startPicks})</span>`));
+      if (!run.pool.length) body.appendChild(el('div', 'mute', 'Nothing yet. The buildings you take show here.'));
+      else { const dr = Cards.shelf(run.pool.map(p => ({ def: defOf(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })), { sel: -1, label: 'Drafted so far', hostCls: 'drafted' }); body.appendChild(dr); dr.settle(); }
+    }
     if ((o.upgrades || []).length) {
       sec('Or upgrade one you own', 'upgrades');
       const g = el('div', 'offer');
