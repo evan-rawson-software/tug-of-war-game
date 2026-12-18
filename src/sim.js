@@ -281,7 +281,7 @@
   }
   function spawnBuilding(st, si, b) {
     const side = st.sides[si], spec = effectiveSpec(side, b); if (!spec) return;
-    if (lonely(st, side, b)) spec.n += CFG.loneN; // Lone Banner
+    if (lonely(st, side, b) && b.loneRound !== st.round) { spec.n += CFG.loneN; b.loneRound = st.round; } // Lone Banner, once a round even when War Drums or a Moonwell fires it again
     if (side.rules && side.rules.swarm && b.def.kind === 'spawner') { spec.n += CFG.swarmN; spec.hp *= CFG.swarmHp; } // boss rule Swarm Lord
     for (let i = 0; i < spec.n; i++) makeUnit(st, si, spec, side.team === 0 ? 2 + st.rng() * 4 : CFG.laneLen - 2 - st.rng() * 4, b.uid, b.def.faction, b.def.element, false);
   }
