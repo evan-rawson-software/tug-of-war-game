@@ -50,7 +50,7 @@
     shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
     price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
     relicPrice: 80,                                   // placeholder
-    firstShopCheap: 25,                               // placeholder: price of each cheap Bronze building in the first market
+    firstShopCheap: 20,                               // owner's decision after the ninth playtest ("Cheaper first market"): a player who lost both first fights (20 crowns) can buy one
     // owner's decision after the eighth playtest ("2 cheap buildings and a cheap relic"): the first market has 2 cheap Bronze buildings and 1 cheap relic.
     firstShopDeals: 2, firstShopRelic: 40,            // placeholder: the cheap relic's price
     firstShopOneDeal: false,                          // owner's decision ("All three"): every deal can be bought; true would make taking one return the others to full price
