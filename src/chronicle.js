@@ -278,16 +278,17 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
   }
   function renderTotals(body) {
     const t = store.totals, done = t.runs_won + t.runs_lost, rate = done ? Math.round(100 * t.runs_won / done) + '%' : '–';
-    const live = store.active ? store.active.play_seconds : 0;
+    // Totals are banked when a run ends; show the run in progress too, so the numbers match the Runs tab.
+    const a = store.active || {}, live = a.play_seconds || 0;
     body.insertAdjacentHTML('beforeend', '<div class="stone">' + statGrid([
       ['Runs', num(t.runs_started)], ['Runs won', num(t.runs_won)], ['Win rate', rate],
-      ['Kills', num(t.kills)], ['Best floor', t.best_floor || '–'], ['Time played', dur(t.play_seconds + live)],
+      ['Kills', num(t.kills)], ['Best floor', Math.max(t.best_floor, a.floor_reached || 0) || '–'], ['Time played', dur(t.play_seconds + live)],
     ]) + '</div>');
     const L = [
       ['Battles won', t.battles_won], ['Battles lost', t.battles_lost], ['Elites beaten', t.elites_won], ['Bosses beaten', t.bosses_beaten],
       ['Wins with no life lost', t.flawless_wins], ['Best win streak', t.best_win_streak], ['Fastest win', dur(t.fastest_win_seconds)],
       ['Wins in overtime', t.overtime_wins], ['Comeback wins', t.comeback_wins], ['Damage dealt', num(t.damage)],
-      ['Crowns earned', num(t.crowns_earned)], ['Relics found', t.relics_found], ['Tower upgrades bought', t.tower_upgrades],
+      ['Crowns earned', num(t.crowns_earned + (a.crowns_earned || 0))], ['Relics found', t.relics_found + (a.relics || []).length], ['Tower upgrades bought', t.tower_upgrades],
       ['Highest building level', t.max_building_level || '–'], ['Runs left unfinished', t.runs_abandoned],
     ];
     body.insertAdjacentHTML('beforeend', '<div class="secH"><span>Lifetime</span></div><div class="stone chList">' +
