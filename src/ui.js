@@ -175,7 +175,6 @@
     for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) if (Game.canPlace(side, big[0], x, y, false)) room = true;
     return room ? ` Leave a ${sz} space for ${names}.` : ` No ${sz} space left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
   }
-  }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   function renderGrid(host, side, live) {
     host.innerHTML = '';

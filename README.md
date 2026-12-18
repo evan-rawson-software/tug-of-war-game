@@ -59,6 +59,7 @@ Each player opens the demo on their own device and taps **Co-op**. One taps **Ho
 ## Checks
 
 ```
+node tests/syntax.js         # every src/*.js file parses (run before every push)
 node tests/battles.js        # 40 seeded battles, random-buying bot against the AI
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
