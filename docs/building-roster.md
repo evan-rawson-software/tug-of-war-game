@@ -8,7 +8,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 80 then +40 per level, up to level 6.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
-- Grid: 5 by 5. The centre 3 by 3 is open at the start; 2 more tiles open each round in a fixed order.
+- Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage; every 3rd level of a spawner adds one unit per spawn. Level cost is 60% of base price, rising by 40% per level. Economy buildings gain 50% gold per level; auras give affected units +10% health and damage per level.
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
 - Loadout: 6 buildings. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.
@@ -36,7 +36,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Run upgrade A: At round start the archers fire one volley that hits every enemy in range.
 - Run upgrade B: One more archer per spawn.
 
-**Winterguard Keep** (Frost, spawner, Gold, 2x2, 110 gold)
+**Winterguard Keep** (Frost, spawner, Gold, 3x3, 110 gold)
 - Unit: 2 x Winterguard Knight, melee, Slashing damage, Heavy armor. Health 320, damage 12 every 1.3s, range 2.5, speed 5.5.
 - Ability: Guard: enemies in reach must attack a Knight before any other unit.
 - Partner effect: Units of a touching Frost building of another faction take 20% less damage.
@@ -85,7 +85,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Partner effect: If a touching spawner is a Storm building of another faction, its units' first hit also stuns.
 
-**Motherlode** (Earth, economy, Gold, 2x2, 100 gold)
+**Motherlode** (Earth, economy, Gold, 3x3, 100 gold)
 - Ability: Pays 6 gold, plus 4 more for every round it has stood. Selling it resets the count.
 - Partner effect: Each touching Earth building of another faction adds 4 gold per round.
 
@@ -126,14 +126,14 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Ability: Finisher: double damage to enemies below 30% health.
 - Partner effect: Units of a touching Shadow building of another faction gain Finisher.
 
-**Moonwell** (Light, aura, Gold, 2x2, 100 gold)
+**Moonwell** (Light, aura, Gold, 3x3, 100 gold)
 - Ability: Each round, the strongest spawner touching the Moonwell triggers a second time.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Partner effect: Every touching Light spawner of another faction is triggered again as well.
 
 ## Orcs
 
-**Doomflinger Pit** (Fire, spawner, Gold, 2x2, 110 gold)
+**Doomflinger Pit** (Fire, spawner, Gold, 3x3, 110 gold)
 - Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 110, damage 42 every 3s, range 22, speed 4.
 - Ability: Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.
 - Partner effect: A touching Fire spawner of another faction produces 1 extra unit.
@@ -184,7 +184,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Ability: Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.
 - Partner effect: Units of a touching Earth building of another faction have 20% more health.
 
-**Wraithspire** (Shadow, spawner, Gold, 2x2, 110 gold)
+**Wraithspire** (Shadow, spawner, Gold, 3x3, 110 gold)
 - Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 120, damage 14 every 1.2s, range 8, speed 7.
 - Ability: Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.
 - Partner effect: Kills by units of a touching Shadow building of another faction feed the harvest too.
@@ -206,7 +206,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Ability: Ice spikes: every hit slows the target by 30%.
 - Partner effect: Units of a touching Frost building of another faction also slow what they hit.
 
-**Tempest Throne** (Storm, spawner, Gold, 2x2, 110 gold)
+**Tempest Throne** (Storm, spawner, Gold, 3x3, 110 gold)
 - Unit: 1 x Storm Tyrant, caster, Magic damage, Unarmored armor. Health 180, damage 36 every 2.2s, range 16, speed 5.
 - Ability: Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.
 - Partner effect: Attacks of units from a touching Storm building of another faction arc to one extra enemy.

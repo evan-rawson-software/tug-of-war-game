@@ -583,7 +583,7 @@ function sBoard(d) {
   const deco = grp(); for (let i = 0; i < 6; i++) { const m = rock(.5 + r0() * .5, P.rock, r0); m.position.set((r0() - .5) * 14, .05, TZ(gh - 1) + 2 + r0() * 3); deco.add(m); } bake(deco); sc.add(deco);
   const holder = grp(); sc.add(holder); const sel = grp(); sc.add(sel);
   const picks = [];
-  const obj = { sc, picks, v: view({ ty: .2, tz: .1, dist: 9.6, el: 52, range: 26, sway: 2, fitW: 1.15 }),
+  const obj = { sc, picks, v: view({ ty: .2, tz: .1, dist: 9.6 * Math.max(1, Math.max(gw, gh) / 5), el: 52, range: 26, sway: 2, fitW: 1.15 }),
     sync(d2) {
       // tiles are rebuilt each time: tiles unlock between rounds, and placed buildings pave their tiles
       [tiles, holder, sel].forEach(clearG); picks.length = 0;
@@ -625,7 +625,7 @@ function sReport(d) {
   const board = grp(2.6, 0, -1.6); const bs = grp(); bs.add(K.rbox(gw + .6, .4, gh + .6, P.stoneD, 'stone', 0, .2, 0, .08));
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) bs.add(K.rbox(.94, .06, .94, '#6f8a4a', 'leaf', x - (gw - 1) / 2, .43, y - (gh - 1) / 2, .02)); bake(bs); board.add(bs);
   (d.placed || []).forEach(p => { const m = mini(p.def, { team: 1, lv: p.level, w: p.w, h: p.h }); m.position.set(p.x - (gw - 1) / 2 + (p.w - 1) / 2, .45, p.y - (gh - 1) / 2 + (p.h - 1) / 2); board.add(m); });
-  const fl = label('Enemy base', { h: .4 }); fl.position.set(0, 1.9, -gh / 2 - .2); board.add(fl); sc.add(board);
+  const fl = label('Enemy base', { h: .4 }); fl.position.set(0, 1.9, -gh / 2 - .2); board.add(fl); board.scale.setScalar(Math.min(1, 5 / Math.max(gw, gh))); sc.add(board);
   const fogs = []; for (let i = 0; i < 6; i++) { const f = M(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshLambertMaterial({ color: '#e8e2d8', transparent: true, opacity: .8, depthWrite: false }), 2.6 + (i % 3 - 1) * 1.8, 1, -1.6 + (i < 3 ? -1 : 1) * 1.4); f.scale.y = .6; f.userData.dyn = true; sc.add(f); fogs.push(f); }
   scatter(sc, 40, 11, (x, z) => x * x + z * z > 60, [-22, 22, -22, 10]); const t0 = performance.now();
   return { sc, picks: [], v: view({ ty: .5, tx: 1, dist: 13, el: 36, az: 8, range: 25, sway: 4, fitW: 1.3 }),

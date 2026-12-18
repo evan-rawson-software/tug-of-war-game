@@ -164,18 +164,22 @@
     }
     else s.appendChild(el('span', 'mute', 'Pick a building to place, or tap one in your base to upgrade or sell it.' + bigRoomLine(side, null)));
   }
-  // a warning to leave room for a 2x2 building in the loadout that isn't placed yet (Evan: "The warning", after the ninth playtest)
+  // a warning to leave room for a big square building in the loadout that isn't placed yet (Evan: "The warning", after the
+  // ninth playtest). Since the bases grew (2026-12-18) the Gold buildings are 3x3, so it names the biggest size still unplaced.
   function bigRoomLine(side, d) {
-    const big = side.loadout.filter(b => b.w === 2 && b.h === 2 && b !== d && !side.placed.some(p => p.def === b));
-    if (!big.length) return '';
+    const left = side.loadout.filter(b => b.w === b.h && b.w >= 2 && b !== d && !side.placed.some(p => p.def === b));
+    if (!left.length) return '';
+    const n = Math.max(...left.map(b => b.w)), big = left.filter(b => b.w === n), sz = n + '×' + n;
     const names = big.map(b => '<b>' + esc(b.name) + '</b>').join(' and ');
     let room = false;
     for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) if (Game.canPlace(side, big[0], x, y, false)) room = true;
-    return room ? ` Leave a 2×2 space for ${names}.` : ` No 2×2 space left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
+    return room ? ` Leave a ${sz} space for ${names}.` : ` No ${sz} space left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
+  }
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   function renderGrid(host, side, live) {
     host.innerHTML = '';
+    host.style.setProperty('--gw', CFG.gridW); host.style.setProperty('--gh', CFG.gridH);
     const def = live && selCard ? Game.DEF[selCard] : null;
     for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) {
       const k = x + ',' + y, uid = side.cells[k], b = uid && Game.byUid(side, uid);

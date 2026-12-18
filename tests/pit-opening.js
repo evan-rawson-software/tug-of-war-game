@@ -1,5 +1,5 @@
 const D = require('../src/data.js'); const G = require('../src/sim.js');
-function firstSpot(side, def) { for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
+function firstSpot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
 function buy(st, id) { const side = st.sides[0], def = G.DEF[id]; if (side.gold < def.cost) return false; const s = firstSpot(side, def); return s ? !!G.place(st, 0, id, s[0], s[1]) : false; }
 const ids = ['o_fire', 'o_light', 'd_light', 'de_fire', 'd_frost', 'h_storm'];
 const order = ['o_fire', 'h_storm', 'o_light', 'de_fire', 'o_fire', 'o_light', 'o_fire', 'o_fire', 'o_light', 'o_fire'];

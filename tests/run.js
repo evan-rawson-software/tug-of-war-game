@@ -34,7 +34,7 @@ console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites 
 
 // ---- 2. bot runs with real battles ----
 // a simple value bot: mine early, then buy whatever spawner copy or level adds the most strength per gold
-function spot(side, def) { for (let y = 0; y < 5; y++) for (let x = 0; x < 5; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
+function spot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
 const power = (def, L) => { const u = def.unit; return (u.n + Math.floor(L / D.CFG.milestoneEvery)) * (1 + D.CFG.upgradeStat * (L - 1)) * Math.sqrt(u.hp * u.dmg / u.ivl); };
 function battleBot(st, r, ids) {
   const side = st.sides[0];
