@@ -125,6 +125,13 @@
       (draft ? `<div class="stat">Drafted version, not in the demo yet: ${esc(draft)}</div>` : '');
   }
 
+  // ---------- 3D scenes (screens3d.js); each screen keeps its flat version for devices without 3D ----------
+  const s3 = (host, name, data, pick) => { if (window.S3) window.S3.show(host, name, data, pick); };
+  const relicTag = id => ((Run.RELICS || []).find(r => r.id === id) || {}).tag;
+  // a tap on a model in the scene brings its card into view and gives it a short glow
+  const showCard = node => { if (!node) return; node.scrollIntoView({ behavior: 'smooth', block: 'center' }); node.classList.add('on'); setTimeout(() => node.classList.remove('on'), 1200); };
+  const bossFaction = () => { for (const row of run.map.floors) for (const n of row) if (n.type === 'boss' && n.enemy) return n.enemy.factions[0]; return null; };
+
   // ---------- routing ----------
   function go() {
     save(); renderHud();
@@ -152,6 +159,7 @@
     $('btnNewRun').textContent = 'New run';
     $('titleNote').textContent = live ? `Saved run: ${saved.lives}/${MAX_LIVES} lives · ${(saved.battles || {}).won || 0} wins. A new run replaces it.` : '';
     showScreen('screenTitle');
+    s3('s3Title', 'title', { key: 'title' });
   }
   function newRun() {
     run = Run.newRun(Math.floor(Math.random() * 1e9)); selNode = null; logMark = run.log.length; go();
@@ -203,6 +211,8 @@
       field.appendChild(b);
     }));
     renderSheet();
+    s3('s3Map', 'map', { key: 'map' + run.seed + '@' + run.at + '/' + vis.length, floors, at: run.at, reach, visited: vis, sel: selNode },
+      id => { selNode = id; renderMap.keep = true; renderMap(); });
     // keep the next step in view: the reachable nodes, or the start at the bottom
     const sc = $('mapScroll'), ys = reach.map(id => P[id] && P[id].y).filter(y => y != null);
     const focus = selNode && P[selNode] ? P[selNode].y : (ys.length ? Math.min.apply(null, ys) : field.offsetHeight);
@@ -245,6 +255,8 @@
     B.loadout({
       ids, preset: presetIds(keyOf),
       title: (TYPE[n.type] || 'Battle') + ': ' + ((n.enemy && n.enemy.name) || 'enemy'),
+      war: { key: run.seed + '@' + n.id, enemy: { factions: (n.enemy || {}).factions || [], elements: (n.enemy || {}).elements || [], kinds: (n.enemy || {}).poolSize || ((n.enemy || {}).pool || []).length,
+        towerHp: DATA.CFG.towerHp + (((n.enemy || {}).adv || {}).towerHp || 0), startLevel: (((n.enemy || {}).adv || {}).startLevel || 1) } },
       scoutHtml: `<b class="goldt cap">Enemy scouted</b><br>` + scoutHtml(n),
       onPick(picked) {
         try { localStorage.setItem(LAST, JSON.stringify({ seed: run.seed, keys: picked.map(id => keyOf[id]), pool: Object.values(keyOf) })); } catch (e) { /* ignore */ }
@@ -301,6 +313,9 @@
       });
       body.appendChild(g);
     }
+    const offerDefs = (o.buildings || []).map(id => Game.DEF[id]).concat((o.upgrades || []).map(k => entry(k)).filter(Boolean).map(defOf));
+    s3('s3Run', 'spoils', { key: 'offer' + run.seed + '@' + run.at + o.kind + (o.step || '') + offerDefs.map(d => d.id).join(','), defs: offerDefs },
+      i => showCard(body.querySelectorAll('.offer .card')[i]));
     const bar = [];
     if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(Run.skip(run)); }, 'btnSkip'));
     setBar(bar, o.kind === 'start' ? 'Your first four buildings. More come from battles, elites and shops.' : '');
@@ -345,6 +360,8 @@
         r.appendChild(buy(it, i)); body.appendChild(r);
       });
     });
+    s3('s3Run', 'market', { key: 'shop' + run.seed + '@' + run.at, items: items.map(it => ({ kind: it.kind, id: it.id, price: it.price, sold: it.sold, def: it.kind === 'building' ? Game.DEF[it.id] : null, tag: it.kind === 'relic' ? relicTag(it.id) : null })) },
+      i => { const b = body.querySelector('[data-shop="' + i + '"]'); showCard(b && (b.closest('.card,.row') || b)); });
     body.appendChild(el('div', 'secH', '<span>Sell a building</span>'));
     run.pool.forEach(p => {
       const d = defOf(p), v = Run.sellValue(run, p.key);
@@ -370,6 +387,7 @@
       const g = el('div', 'offer');
       eligibleForUpgrade(ev.keys).forEach(p => g.appendChild(upgradeCard(p, path => act(Run.eventChoose(run, { key: p.key, path })), 'Choose')));
       body.appendChild(g);
+      s3('s3Run', 'anvil', { key: 'evup' + run.seed + '@' + run.at, defs: eligibleForUpgrade(ev.keys).map(defOf) });
       if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building in your pool is already upgraded.'));
       setBar([btn('Leave', '', () => act(Run.leave(run)), 'btnLeaveNode')]);
       return;
@@ -404,6 +422,15 @@
         body.appendChild(el('div', 'stat', 'Units and ability stay the same; only the tag for bonuses and partners changes.'));
       }
     }
+    const shown = p || entry(keys[0]), sd = shown && defOf(shown);
+    if (sd) s3('s3Run', 'event', { key: 'event' + run.seed + '@' + run.at, def: sd, axis: p ? pick.axis : null, tag: p ? pick.tag : null,
+      faction: p && pick.axis === 'faction' && pick.tag ? pick.tag : shown.faction, element: p && pick.axis === 'element' && pick.tag ? pick.tag : shown.element },
+      t => {
+        if (!pick.key) { showCard(body.querySelector('.row')); return; }
+        const cur = entry(pick.key), axis = FACTIONS.includes(t) ? 'faction' : 'element';
+        if (!cur || cur[axis] === t) return; pick.axis = axis; pick.tag = t; renderEvent();
+      });
+    else window.S3 && S3.hide('s3Run');
     const ok = btn('Change tag', 'gold', () => { const c = { key: pick.key, tag: pick.tag }; pick = { key: null, axis: null, tag: null }; act(Run.eventChoose(run, c)); }, 'btnEventOk');
     ok.disabled = !(pick.key && pick.tag);
     setBar([btn('Leave', '', () => { pick = { key: null, axis: null, tag: null }; act(Run.leave(run)); }, 'btnLeaveNode'), ok],
@@ -419,6 +446,7 @@
     const g = el('div', 'offer');
     eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, path => act(Run.upgradeNode(run, p.key, path)), 'Choose')));
     body.appendChild(g);
+    s3('s3Run', 'anvil', { key: 'forge' + run.seed + '@' + run.at, defs: eligibleForUpgrade(Run.upgradable(run)).map(defOf) });
     if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building in your pool is already upgraded.'));
     setBar([btn('Leave without upgrading', '', () => act(Run.leave(run)), 'btnLeaveNode')]);
   }
@@ -428,6 +456,7 @@
     showScreen('screenRun'); clearSave();
     const body = $('runBody'), won = run.result === 'won', bt = run.battles || { won: 0, lost: 0 }; body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${won ? 'Run won' : 'Run lost'}</h2><div class="sub">${won ? 'The boss has fallen.' : run.lives > 0 ? 'The boss held.' : 'No lives left.'} Account experience and unlocks are not built yet.</div>`));
+    s3('s3Run', 'end', { key: 'end' + run.seed + (won ? 'w' : 'l'), won, foeFaction: bossFaction() });
     const s = el('div', 'stone', '');
     s.style.padding = '12px';
     s.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
