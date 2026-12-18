@@ -288,6 +288,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Co-op players defend one shared tower: the team wins or loses each battle together (Evan, 2026-12-18: "One shared tower").
 - The enemy grows with the team: one enemy base (its own AI) per player, all feeding the one enemy tower and the shared lane (Evan, 2026-12-18: "One base per player").
 - The next stop on the run map is a team vote: everyone taps a stop, the most votes win, and the host breaks a tie (Evan, 2026-12-18: "Team vote").
+- Any player can buy the shared tower's next level with their own gold, as in single player (Evan, 2026-12-18: "Any player buys").
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
