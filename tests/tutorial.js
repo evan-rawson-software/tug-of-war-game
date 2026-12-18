@@ -55,8 +55,8 @@ async function open(storage, query, webdriver) {
   await next();
   ok(h() === 'Free reroll', 'the free reroll is pointed out');
   await next();
-  click(d().querySelector('#runBody .offer .card .take')); await tick();
-  for (let i = 0; i < 8 && d().body.dataset.tutScreen === 'draft'; i++) { click(d().querySelector('#runBody .offer .card .take')); await sleep(40); }
+  click(d().querySelector('#runBody .offer .take')); await tick();
+  for (let i = 0; i < 8 && d().body.dataset.tutScreen === 'draft'; i++) { click(d().querySelector('#runBody .offer .take')); await sleep(40); }
   await tick();
   ok(d().body.dataset.tutScreen === 'map' && h() === 'Lives', 'map chapter starts after the draft: ' + h());
   await readChapter('Where to go');

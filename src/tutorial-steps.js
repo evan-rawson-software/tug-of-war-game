@@ -22,7 +22,7 @@ window.TUTORIAL_STEPS = {
     draft:        ['[data-tut="draft"]', 'body[data-tut-screen="draft"] #screenRun'],
     draftCards:   ['[data-tut="draft-cards"]', '#runBody .offer'],
     draftReroll:  ['[data-tut="draft-reroll"]', '#btnRerollB'],
-    draftTake:    ['[data-tut="draft-take"]', '#runBody .offer .card .take'],
+    draftTake:    ['[data-tut="draft-take"]', '#runBody .offer .take'],
 
     map:          ['[data-tut="map"]', '#screenMap'],
     hud:          ['[data-tut="run-hud"]', '#runHud .in'],
@@ -89,7 +89,7 @@ window.TUTORIAL_STEPS = {
     {
       id: 'draft', title: 'Starting draft', screen: 'draft',
       steps: [
-        { target: 'draftCards', text: 'These are buildings for your pool. You keep 4. Each one has a faction and an element, and most spawn units.' },
+        { target: 'draftCards', text: 'These are buildings for your pool. You keep 4. Tap one to see its stats; the icons show its faction, element and type, and tapping an icon says what it means.' },
         { target: 'draftReroll', when: 'draftReroll', title: 'Free reroll', text: 'Don\'t like the offer? Your first reroll is free, once per run. It redraws the cards you haven\'t taken.' },
         { target: 'draftTake', advance: 'tap', doText: 'Take a building.', text: 'Mixing factions and elements matters later: bonuses count different buildings of the same tag.' },
       ],
@@ -110,7 +110,7 @@ window.TUTORIAL_STEPS = {
       id: 'loadout', title: 'Loadout', screen: 'loadout',
       steps: [
         { target: 'loadScout', text: 'This is who you\'re about to fight. Bring buildings that answer it.' },
-        { target: 'loadCards', text: 'Tap + Add to bring a building, up to 6. Your base starts empty each battle; only your pool carries over.' },
+        { target: 'loadCards', text: 'Tap + Add to bring a building, up to 6, or tap its picture for its stats. Your base starts empty each battle; only your pool carries over.' },
         { target: 'warTable', when: 'warTable', title: 'War table', text: 'Your picks stand here as models. Tap one to take it back out.' },
         { title: 'Bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus. Partners: a touching building of the same element from another faction.' },
         { target: 'loadStart', advance: 'tap', doText: 'Tap Start battle when you\'re ready.', text: 'The battle opens with a build phase, so you\'ll place these first.' },
