@@ -243,7 +243,11 @@
     acts.appendChild(el('span', 'mute', r ? '' : d ? 'Visited.' : 'Not reachable from where you are.'));
     acts.lastChild.style.cssText = 'flex:1;font-size:12px;align-self:center';
     acts.appendChild(btn('Close', '', () => { selNode = null; renderMap.keep = true; renderMap(); }, 'btnSheetClose'));
-    if (r) acts.appendChild(btn('Travel here', 'gold', () => { const id = selNode; selNode = null; act(Run.travel(run, id)); }, 'btnTravel'));
+    if (r) acts.appendChild(btn('Travel here', 'gold', () => {
+      // on the 3D map your warband walks the road first; the flat map (or no 3D) goes straight on
+      const id = selNode; let went = false; const go2 = () => { if (went) return; went = true; selNode = null; act(Run.travel(run, id)); };
+      if (window.Screens3D && window.Screens3D.travel && window.Screens3D.travel(id, go2)) { const t = $('btnTravel'); if (t) t.disabled = true; setTimeout(go2, 3500); } else go2();
+    }, 'btnTravel'));
     box.appendChild(acts);
     sh.hidden = false;
   }

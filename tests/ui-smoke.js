@@ -184,7 +184,7 @@ async function main() {
 
   // ---- a run lost by lives: force every battle lost ----
   click($('btnEndNew'));
-  for (let i = 0; i < 3; i++) click(d.querySelector('#runBody .take'));
+  while (R().phase === 'start-pick') click(d.querySelector('#runBody .take'));
   for (let guard = 0; R().phase !== 'over' && guard < 50; guard++) {
     const run = R();
     if (run.phase === 'map') { const n = Run_reach().map(id => w.Run.node(run, id)).find(x => x.enemy) || w.Run.node(run, Run_reach()[0]); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
