@@ -36,7 +36,7 @@
     overtimeFrom: 8, overtimePush: 0.1,
     // rule relics (owner's decision after the ninth playtest, "Build all five"):
     // Lone Banner's extra units for a building with no copies, and how often (every loneEvery rounds). Both are placeholders (demo only).
-    loneN: 1, loneEvery: 3,
+    loneN: 1, loneEvery: 3, pennantStep: 0.04, // Mixed Ranks Pennant: +4% damage per kind of spawner placed (placeholder)
     // Boss rules (owner's decision after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"); one is rolled per run.
     // Swarm Lord: its spawners send swarmN extra units, each with swarmHp of the health. Last Stand: below lastStandAt of its
     // tower's life, its units deal lastStandDmg times the damage. All four numbers are placeholders (demo only); in the sims

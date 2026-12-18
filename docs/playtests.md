@@ -193,3 +193,5 @@ What was done (2026-12-18):
 - The starting draft shows the buildings drafted so far and a count of each faction and element among them (Evan: "In the draft, you should be able to see what you've already drafted", "And a count of the themes you've drafted").
 - Fewer roads on the map (Evan: "Fewer crossings"): about 1.13 roads per stop (was 1.23), about 23 routes to the boss (was 59).
 - Bug fixed: Pikemen, Winterguard Knights and Frostbreakers used the ogre body, because the 3D body was picked from heavy armour alone. Only heavy Orc and Demon melee use it now.
+- Mixed Ranks Pennant replaced Ferryman's Coin (Evan: "Replace it", then "Mixed Ranks Pennant"). Sims, 300 runs each, Pennant from the start: the usual bot won 57% of runs (49% without it); a bot that drafts for spawner variety won 52% (50% without it).
+- The base now sits behind your tower on the battlefield (Evan: "One battlefield"); Evan checked the 3D view on his phone: "Tiles are fine".

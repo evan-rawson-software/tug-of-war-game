@@ -64,7 +64,7 @@
       if (i < 2) { s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0; } // one tower per team
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
-      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, ferryman, skyhook, lone }; boss rules: { swarm, laststand }
+      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, pennant, skyhook, lone }; boss rules: { swarm, laststand }
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     // Echoes (docs/design-decisions.md, "Rebuild their real base"): opts.echo is another player's recorded battle.
@@ -160,7 +160,7 @@
   // each copy of a building already in the base makes the next one dearer
   function cost(side, def) { const n = side.placed.filter(b => b.def === def).length; return Math.round(def.cost * (1 + CFG.copyStep * n)); }
   function byUid(side, uid) { return side.placed.find(b => b.uid === uid); }
-  function sellValue(st, b, side) { return b.placedRound === st.round || (side && side.rules && side.rules.ferryman) ? b.spent : Math.floor(b.spent * CFG.sellLater); } // Ferryman's Coin: always the full price
+  function sellValue(st, b, side) { return b.placedRound === st.round ? b.spent : Math.floor(b.spent * CFG.sellLater); }
   function sell(st, si, uid) {
     const side = st.sides[si], b = byUid(side, uid);
     if (st.phase !== 'build' || !b) return false;
@@ -252,8 +252,11 @@
     if (lv >= 4 || (lv >= 2 && b.def.faction === 'Orcs')) s.n += 1;
     if (b.harvest) { const k = 1 + Math.min(1, 0.02 * b.harvest); s.hp *= k; s.dmg *= k; }
     if (side.rules && side.rules.skyhook && s.kind === 'melee') s.traits.reach = true; // Skyhook Charm: melee units can hit flyers
+    if (side.rules && side.rules.pennant) s.dmg *= 1 + CFG.pennantStep * pennantKinds(side); // Mixed Ranks Pennant: more damage per kind of spawner placed
     return s;
   }
+  // Mixed Ranks Pennant: how many kinds of spawner (melee, ranged, caster, siege, flying) this base has placed
+  function pennantKinds(side) { const k = new Set(); for (const p of side.placed) if (p.def.kind === 'spawner' && p.def.unit) k.add(p.def.unit.kind); return k.size; }
   function has(side, tag, u) { const lv = side.levels[tag] || 0; return lv >= 4 || (lv >= 2 && (u.sf === tag || u.se === tag)); }
 
   function makeUnit(st, si, spec, pos, src, sf, se, summon, lat) {
@@ -714,6 +717,6 @@
   }
 
   const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
-    incomePreview, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
+    incomePreview, pennantKinds, towerGain, startRound, tick, effectiveSpec, neighbors, partner, byUid, armyValue, endRound, cost, retriggered };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

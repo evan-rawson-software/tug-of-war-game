@@ -144,7 +144,7 @@
       s.appendChild(el('span', 'grow', `<b>${esc(b.def.name)}</b> ${lv(b.level)}`));
       const up = el('button', 'btn gold', 'Upgrade ' + coin(uc)); up.disabled = side.gold < uc;
       up.onclick = () => { bact('upgrade', b.uid); hint = ''; renderBuild(); };
-      const se = el('button', 'btn', 'Sell +' + coin(sv) + (b.placedRound === st.round || (side.rules && side.rules.ferryman) ? ' (full refund)' : ''));
+      const se = el('button', 'btn', 'Sell +' + coin(sv) + (b.placedRound === st.round ? ' (full refund)' : ''));
       se.onclick = () => { bact('sell', b.uid); selUid = null; hint = ''; renderBuild(); };
       const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Deselect'); x.onclick = () => { selUid = null; hint = ''; renderBuild(); };
       s.appendChild(up); s.appendChild(se); s.appendChild(x);

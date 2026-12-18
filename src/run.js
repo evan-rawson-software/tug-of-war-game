@@ -91,7 +91,8 @@
   const RULE_RELICS = [
     { id: 'r_lattice', rule: 'lattice', name: 'Lattice Compass', short: 'Auras touch diagonally', text: () => 'aura buildings also touch buildings on their diagonal corners.' },
     { id: 'r_kinship', rule: 'kinship', name: 'Kinship Rune', short: 'Same faction = partners', text: () => 'touching buildings of the same faction count as partners, so their touch effects trigger.' },
-    { id: 'r_ferryman', rule: 'ferryman', name: "Ferryman's Coin", short: 'Sell for full price', text: () => 'selling a building in battle always gives back everything you spent on it.' },
+    // Mixed Ranks Pennant replaced Ferryman's Coin (Evan, 2026-12-18, after the tenth playtest: "Replace it", then "Mixed Ranks Pennant")
+    { id: 'r_pennant', rule: 'pennant', name: 'Mixed Ranks Pennant', short: '+' + Math.round(D.CFG.pennantStep * 100) + '% dmg per spawner kind', text: () => 'your units deal +' + Math.round(D.CFG.pennantStep * 100) + '% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying).' },
     // Skyhook Charm replaced Pathfinder's Chalk (Evan, 2026-12-18, after the tenth playtest: "Replace it", then "Skyhook")
     { id: 'r_skyhook', rule: 'skyhook', name: 'Skyhook Charm', short: 'Melee hits flyers', text: () => 'your melee units can hit flying units.' },
     { id: 'r_lone', rule: 'lone', name: 'Lone Banner', short: '+' + D.CFG.loneN + ' unit every ' + D.CFG.loneEvery + ' rounds', text: () => 'a spawner with no copies in your base spawns ' + D.CFG.loneN + ' extra unit' + (D.CFG.loneN === 1 ? '' : 's') + ' every ' + D.CFG.loneEvery + ' rounds.' },
