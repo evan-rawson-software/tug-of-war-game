@@ -421,7 +421,8 @@ function create(host) {
   function staticTex(hex, k) { const key = hex + k; if (!texCache.has(key)) { const c = document.createElement('canvas'); c.width = c.height = 128; paint(c.getContext('2d'), 128, hex, k); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; texCache.set(key, t); } return texCache.get(key); }
   const smats = new Map(); const smat = (hex, k) => { const key = hex + k; if (!smats.has(key)) smats.set(key, lambert(hex, k)); return smats.get(key); };
   const plane = (w, d, m, y) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), m); p.rotation.x = -Math.PI / 2; p.position.y = y; return p; };
-  const laneLen = TOWER_X[1] - TOWER_X[0] + 6, laneW = 2 * (LANE_HALF * SZ) + 1.2;
+  // co-op battles have a wider lane (st.laneHalf): render() stretches the road, refits the camera and lays the scenery out again
+  const laneLen = TOWER_X[1] - TOWER_X[0] + 6, laneW0 = 2 * (LANE_HALF * SZ) + 1.2; let laneW = laneW0, laneHalf = LANE_HALF, dirt = null;
   scene.add(plane(260, 200, lambert(P.grass, 'grass', [48, 36]), 0));
   // the dirt road, with a ragged edge where the grass grows over it, and a cobbled yard around each tower
   {
@@ -430,7 +431,7 @@ function create(host) {
     for (let i = n; i >= 0; i--) pts.push([-hl + i * laneLen / n, -hw - (rr() - 0.6) * 0.6]);
     sh.moveTo(pts[0][0], pts[0][1]); for (const q of pts.slice(1)) sh.lineTo(q[0], q[1]);
     const lg = new THREE.ShapeGeometry(sh), uv = lg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3.4, uv.getY(i) / 8.7);
-    lg.rotateX(-Math.PI / 2); const lm = new THREE.Mesh(lg, lambert(P.dirt, 'dirt', [1, 1])); lm.position.y = 0.01; scene.add(lm);
+    lg.rotateX(-Math.PI / 2); const lm = new THREE.Mesh(lg, lambert(P.dirt, 'dirt', [1, 1])); lm.position.y = 0.01; scene.add(lm); dirt = lm;
     const yard = lambert('#b9aa8f', 'cobble', [1, 1]);
     for (const x of TOWER_X) { const yg = new THREE.CircleGeometry(3.3, 24), yu = yg.attributes.uv; for (let i = 0; i < yu.count; i++) yu.setXY(i, yu.getX(i) * 4.5, yu.getY(i) * 4.5); const y = new THREE.Mesh(yg, yard); y.rotation.x = -Math.PI / 2; y.position.set(x, 0.018, 0); scene.add(y); }
   }
@@ -614,8 +615,12 @@ function create(host) {
   const cam = new THREE.PerspectiveCamera(32, 1, 0.5, 400);
   const _snd = new THREE.Vector3(), _snd2 = new THREE.Vector3();
   const fitPts = [];
-  for (const x of [TOWER_X[0] - 1.4, TOWER_X[1] + 1.4]) for (const z of [-laneW / 2, laneW / 2]) fitPts.push(new THREE.Vector3(x, 0, z));
-  for (const x of TOWER_X) fitPts.push(new THREE.Vector3(x, 6.2, 0));
+  function setFitPts() {
+    fitPts.length = 0;
+    for (const x of [TOWER_X[0] - 1.4, TOWER_X[1] + 1.4]) for (const z of [-laneW / 2, laneW / 2]) fitPts.push(new THREE.Vector3(x, 0, z));
+    for (const x of TOWER_X) fitPts.push(new THREE.Vector3(x, 6.2, 0));
+  }
+  setFitPts();
   const _v = new THREE.Vector3(), _r = new THREE.Vector3(), _u = new THREE.Vector3();
   const EL = 50 * Math.PI / 180;
   function place(az, d, tgt) {
@@ -684,7 +689,9 @@ function create(host) {
       canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
       cam.aspect = w / h; fit();
     }
-    if (st !== lastSt) { recs.clear(); lastSt = st; GLOW.list.length = PUFF.list.length = shots.length = 0; towers.forEach(tw => { tw.hp = -1; }); lastClock = simClock(st); const sd = st && st.enemy ? (st.enemy.seed | 0) || 1 : 1; if (sd !== scenerySeed) { scenerySeed = sd; buildScenery(sd); } }
+    const lh = (st && st.laneHalf) || LANE_HALF;
+    if (lh !== laneHalf) { laneHalf = lh; laneW = 2 * (lh * SZ) + 1.2; dirt.scale.z = laneW / laneW0; setFitPts(); if (W) fit(); scenerySeed = null; }
+    if (st !== lastSt || scenerySeed == null) { recs.clear(); lastSt = st; GLOW.list.length = PUFF.list.length = shots.length = 0; towers.forEach(tw => { tw.hp = -1; }); lastClock = simClock(st); const sd = st && st.enemy ? (st.enemy.seed | 0) || 1 : 1; if (sd !== scenerySeed || !scenery) { scenerySeed = sd; buildScenery(sd); } }
     const clock = simClock(st), sdt = Math.max(0, Math.min(0.5, clock - lastClock)); lastClock = clock;
     const sfx = window.GameAudio; if (sfx && st) sfx.frame(clock); // battle sounds, see audio.js
     const t = ts / 1000;
@@ -742,6 +749,7 @@ function create(host) {
       if (ns < SH_CAP) { const D = DEATH[r.type], ss = (r.type === 'brute' ? 1.9 : r.type === 'siege' ? 2.1 : r.type === 'flyer' ? 1.1 : 1.5) * size * (dying ? 1 - kf(r.dying, D - 0.8, D) : 1); _tmp.makeScale(ss, 1, ss); _tmp.setPosition(r.x, 0.035, r.z); shadows.setMatrixAt(ns++, _tmp); }
       if (dying) continue;
       const rr = (r.type === 'brute' ? 0.95 : r.type === 'siege' ? 1.05 : 0.75) * size / SCALE;
+      if (o.cols && u.side === 0 && o.cols[u.owner >> 1]) ring.push([r.x, r.z, rr * 1.12, o.cols[u.owner >> 1]]); // co-op: the player colour ring
       if (u.shield > 0) ring.push([r.x, r.z, rr * 0.9, '#C9C2B0']);
       if (u.invT > 0) ring.push([r.x, r.z, rr * 1.05, '#F2E3A0']);
       if (u.id === o.sel) ring.push([r.x, r.z, rr * 1.25, '#D9A441']);
