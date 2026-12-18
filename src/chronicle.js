@@ -1,4 +1,5 @@
-// Tug of War: the Chronicle, a run history and lifetime stats tab opened from the title screen.
+// Tug of War: Run history, a list of past runs and lifetime stats opened from the title screen.
+// (Its first name was the Chronicle, so the file, ids and storage key keep that word; players only see "Run history".)
 // Every run played in run mode is recorded to localStorage under 'tugofwar.chronicle.v1'. The format is plain
 // snake_case JSON so the Godot port can read it; docs/chronicle.md describes every field.
 // It only watches the game: it wraps Run.newRun, Run.finishBattle, Run.settleReload and window.__battle.start,
@@ -85,7 +86,7 @@
     store.active = newRecord(run, now, false); store.totals.runs_started++;
     return store.active;
   }
-  // the record for this run, made on the spot when it is missing (a run started before the Chronicle existed)
+  // the record for this run, made on the spot when it is missing (a run started before Run history existed)
   function activeFor(store, run, now) {
     if (store.active && store.active.seed === run.seed) return store.active;
     if (store.active) abandon(store, now);
@@ -266,7 +267,7 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
       `<div class="chMore"><div><b>Most brought:</b> ${top.length ? top.join(', ') : 'none brought yet'}${r.pool && r.pool.length ? ` <span class="mute">(${r.pool.length} in the pool)</span>` : ''}</div>` +
       `<div class="mute">Kills ${num(r.kills)} · damage ${num(r.damage)} · crowns earned ${num(r.crowns_earned)} · relics ${(r.relics || []).length} · lives left ${r.lives_left}</div>` +
       (battles ? `<table><tr><th>Floor</th><th>Enemy</th><th>Result</th><th class="n">Rounds</th><th class="n">Kills</th></tr>${battles}</table>` : '<div class="mute">No battles fought.</div>') +
-      (r.partial ? '<div class="mute small">Started before the Chronicle was added, so the start of this run is missing.</div>' : '') + '</div></details>';
+      (r.partial ? '<div class="mute small">Started before Run history was added, so the start of this run is missing.</div>' : '') + '</div></details>';
   }
   function renderRuns(body) {
     const list = (store.active ? [store.active] : []).concat(store.runs);
@@ -303,18 +304,18 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
     const wins = Object.entries(t.wins_by_faction || {}).sort((a, b) => b[1] - a[1]);
     body.insertAdjacentHTML('beforeend', topList('Runs won by faction', wins.map(([f, n]) => `<div class="r"><div class="grow">${dot(FCOL[f])}${esc(f)}</div><b>${num(n)}</b></div>`), 'Win a run and the faction your pool leaned on shows up here.'));
     const wrap = doc.createElement('div'); wrap.style.cssText = 'margin-top:16px;text-align:center';
-    const clr = doc.createElement('button'); clr.className = 'btn'; clr.id = 'btnChClear'; clr.textContent = 'Clear the Chronicle';
+    const clr = doc.createElement('button'); clr.className = 'btn'; clr.id = 'btnChClear'; clr.textContent = 'Clear run history';
     clr.onclick = () => {
       const n = now();
       if (n - clearArmed < 6000) { clearArmed = 0; store = newStore(); if (root.__run && root.__run.phase !== 'over') startRun(store, root.__run, n); save(); render(); return; }
       clearArmed = n; clr.textContent = 'Tap again: deletes every record on this device';
-      setTimeout(() => { if (clearArmed === n) { clearArmed = 0; clr.textContent = 'Clear the Chronicle'; } }, 6000);
+      setTimeout(() => { if (clearArmed === n) { clearArmed = 0; clr.textContent = 'Clear run history'; } }, 6000);
     };
     wrap.appendChild(clr); body.appendChild(wrap);
   }
   function render() {
     const body = $('chBody'); body.innerHTML = '';
-    body.insertAdjacentHTML('beforeend', '<div class="banner"><h2>Chronicle</h2><div class="sub">Every run you play, and your lifetime totals. Kept on this device.</div></div>');
+    body.insertAdjacentHTML('beforeend', '<div class="banner"><h2>Run history</h2><div class="sub">Every run you play, and your lifetime totals. Kept on this device.</div></div>');
     const tabs = doc.createElement('div'); tabs.id = 'chTabs'; tabs.className = 'picks'; tabs.setAttribute('role', 'tablist');
     [['runs', 'Runs'], ['totals', 'Totals']].forEach(([k, label]) => {
       const b = doc.createElement('button'); b.className = 'btn'; b.id = 'chTab-' + k; b.textContent = label;
@@ -343,7 +344,7 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
   doc.body.appendChild(bar); $('btnChBack').onclick = close2;
   const menu = doc.querySelector('#screenTitle .menu');
   if (menu) {
-    const b = doc.createElement('button'); b.className = 'btn'; b.id = 'btnChronicle'; b.textContent = 'Chronicle';
+    const b = doc.createElement('button'); b.className = 'btn'; b.id = 'btnChronicle'; b.textContent = 'Run history';
     b.onclick = open;
     const test = $('btnTest'); if (test && test.parentNode === menu) menu.insertBefore(b, test.nextSibling); else menu.appendChild(b);
   }
