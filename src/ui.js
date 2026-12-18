@@ -101,8 +101,10 @@
   }
   function renderHud() {
     const p = st.sides[0], e = st.sides[1];
-    $('hpYou').style.width = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%';
-    $('hpFoe').style.width = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
+    // the pale strip behind each fill trails it, so a hit shows how much it took
+    const hy = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%', hf = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
+    $('hpYou').style.width = $('hpYouC').style.width = hy;
+    $('hpFoe').style.width = $('hpFoeC').style.width = hf;
     $('hpYouT').textContent = Math.max(0, Math.ceil(p.towerHp)) + ' / ' + p.towerMaxHp;
     $('hpFoeT').textContent = Math.max(0, Math.ceil(e.towerHp)) + ' / ' + e.towerMaxHp;
     if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Build phase'; }
