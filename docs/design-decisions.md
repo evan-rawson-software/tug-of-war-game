@@ -281,6 +281,10 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Plan: https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH. Ghosts of other players are called Echoes (name Claude made up). Everything in the plan is undecided unless listed here.
 - An Echo rebuilds the other player's real base each round: at the start of every combat round its base becomes the base that player really had in that round of their own battle. It has no gold and makes no choices, so it does not react to you. Evan's words, 2026-12-18: "Rebuild their real base" (chosen over the enemy AI playing their buildings).
 
+## Co-op
+- Co-op for up to 4 players: the lane is wider and every player's units march in the same lane against the enemy (Evan, 2026-12-18: "Add a coop mode where the lane is wider and each player's units appear in the same lane. Up to 4 players"). This replaces the earlier idea of panning sideways to a partner's lane.
+- Players connect online with a room code: each plays on their own device, and the host's browser runs the game (Evan, 2026-12-18: "Online with a code").
+
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
 - Screens must read as a game, not a website: the battlefield fills the screen and the HUD floats over it.
