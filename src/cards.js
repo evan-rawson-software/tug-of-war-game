@@ -55,7 +55,7 @@
   // a building added later without a short entry falls back to its full text
   const short = def => SHORT[baseId(def)] || { a: '', d: def.text || '', p: def.adjText || '' };
   // who the partner is: an aura or economy partner is often a spawner, said in the full text
-  const partnerWho = def => `Touching ${/spawner/.test(def.adjText || '') ? 'spawner' : 'building'}: ${def.element}, another faction`;
+  const partnerWho = def => `Partner: a touching ${/spawner/.test(def.adjText || '') ? 'spawner' : 'building'} of the ${def.element} element from another faction`;
 
   // ---------- icons ----------
   // Every icon is a 24×24 stroked glyph on a round badge, with a tooltip. Faction badges are filled in the faction's
@@ -80,7 +80,7 @@
   };
   const ROLE = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', siege: 'Siege', flying: 'Flying' };
   const KIND = { spawner: 'Spawner', economy: 'Economy', aura: 'Aura' };
-  const KIND_TIP = { spawner: 'Spawner: sends units down the lane every round', economy: 'Economy: earns gold', aura: 'Aura: boosts the spawners it touches' };
+  const KIND_TIP = { spawner: 'Spawner: sends units up the lane each round', economy: 'Economy: earns gold', aura: 'Aura: boosts the spawners it touches' };
   const ROLE_TIP = { melee: 'Melee: fights up close', ranged: 'Ranged: shoots from behind the front line', caster: 'Caster: magic from range', siege: 'Siege: long range, hits hard, can\'t hit flyers', flying: 'Flying: only Reach, ranged and casters can hit it' };
   const TT = DATA.TYPE_TABLE, ARM = ['Unarmored', 'Light', 'Medium', 'Heavy'], DMG = ['Slashing', 'Piercing', 'Magic', 'Siege'];
   const dmgTip = dt => { const s = ARM.find(a => TT[dt][a] > 1), w = ARM.find(a => TT[dt][a] < 1); return dt + ' damage' + (s ? ': strong vs ' + s : '') + (w ? (s ? ', ' : ': ') + 'weak vs ' + w : '') + (dt === 'Siege' ? ', +' + Math.round((CFG.structSiege - 1) * 100) + '% vs towers' : ''); };
