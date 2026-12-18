@@ -399,6 +399,10 @@ function create(host) {
 
   // units: one instanced mesh per body part, see units3d.js
   const units3d = createUnits(scene); let lod = 1; // 0 full models, 1 light models
+  // the Blender unit models (unit-models.js), loaded on their own after the lane is up: until a unit's model has
+  // arrived, and for any unit whose model fails or on a device that can't draw them, units3d draws it as before
+  let models = null;
+  import('./unit-models.js').then(M => { models = M.createUnitModels(scene, renderer); }).catch(e => console.warn('unit models did not load; using the drawn-in-code units', e));
 
   // blob shadows and rings (shield, invulnerable, selection, bursts): one instanced mesh each
   const blobC = document.createElement('canvas'); blobC.width = blobC.height = 64;
@@ -738,7 +742,7 @@ function create(host) {
     for (const sm of smokers) { sm.t -= realDt; if (sm.t <= 0) { sm.t = 0.3 + Math.random() * 0.2; emit(PUFF, { x: sm.x + (Math.random() - 0.5) * 0.2, y: sm.y, z: sm.z + (Math.random() - 0.5) * 0.2, vx: 0.25, vy: 0.9, vz: -0.1, life: 2.4, s0: 0.18, s1: 0.75, c: '#8d8580', a0: 0.32, g: 0.05, drag: 0.4, real: true }); } }
 
     if (base) base.frame(t);
-    units3d.begin();
+    units3d.begin(); if (models) models.begin();
     let ns = 0; ring.length = 0;
     const drawn = [], units = st ? st.units : [];
     if (st) {
@@ -748,6 +752,7 @@ function create(host) {
       for (const u of units) { const k = lookFor(u); need[k] = (need[k] || 0) + 1; }
       for (const r of recs.values()) if (r.dying >= 0) need[r.look] = (need[r.look] || 0) + 1;
       for (const k in need) units3d.need(k, need[k]);
+      if (models) models.prefetch(st);
       if (units.length + recs.size > SH_CAP) makeShadows(Math.ceil((units.length + recs.size) * 1.5 / 64) * 64);
       for (const r of recs.values()) r.seen = false;
       for (const u of units) {
@@ -770,7 +775,9 @@ function create(host) {
           const tw = TOWER_X[1 - u.side]; r.tgPos.set(tw - (u.side === 0 ? 1 : -1) * 1.2, 2.8, wz(u.lat) * 0.3);
         }
         let dy = want - r.yaw; while (dy > Math.PI) dy -= 2 * Math.PI; while (dy < -Math.PI) dy += 2 * Math.PI; r.yaw += dy * Math.min(1, sdt * 8 + (r.age < 0.05 ? 1 : 0));
+        r.inR = inRange;
         step(r, u, sdt, mv, sizeOf(r, u), inRange);
+        r.gl = !!(models && models.ready(r.look)); // drawn as its Blender model (a dying unit keeps how it was drawn)
         // the blow lands (or the arrow or stone leaves) on the frame its attack restarts: play its sound from where it stands
         if (sfx && r.atkT === 0 && sdt > 0) sfx.attack(r.type, u, _snd.set(r.x, 1.2 * SCALE, r.z).project(cam), _snd2.copy(r.tgPos).project(cam));
       }
@@ -780,11 +787,12 @@ function create(host) {
     // full models only on wide screens with a modest crowd; light ones on phones and in big fights
     const live = recs.size, wantLod = (w >= 700 && dprCap >= 1 && live <= (lod ? 70 : 90)) ? 0 : 1;
     if (wantLod !== lod) { lod = wantLod; units3d.setLod(lod); }
+    if (models) models.setLod(lod);
     for (const r of recs.values()) {
       const u = r.u, dying = r.dying >= 0;
       // a new unit pops in with a small overshoot
-      const size = sizeOf(r, u) * (r.age < 0.3 && !calm ? Math.max(0.05, 1 + 2.2 * Math.pow(r.age / 0.3 - 1, 3) + 1.2 * Math.pow(r.age / 0.3 - 1, 2)) : 1);
-      units3d.add(r, u, size, dying ? sdt : 0, ring);
+      const pop = r.age < 0.3 && !calm ? Math.max(0.05, 1 + 2.2 * Math.pow(r.age / 0.3 - 1, 3) + 1.2 * Math.pow(r.age / 0.3 - 1, 2)) : 1, size = sizeOf(r, u) * pop;
+      if (!(r.gl && models && models.add(r, u, pop, sdt))) units3d.add(r, u, size, dying ? sdt : 0, ring);
       // blob shadow under every unit (smaller under flyers), fading as the body sinks
       if (ns < SH_CAP) { const D = DEATH[r.type], ss = (r.type === 'brute' ? 1.9 : r.type === 'siege' ? 2.1 : r.type === 'flyer' ? 1.1 : 1.5) * size * (dying ? 1 - kf(r.dying, D - 0.8, D) : 1); _tmp.makeScale(ss, 1, ss); _tmp.setPosition(r.x, 0.035, r.z); shadows.setMatrixAt(ns++, _tmp); }
       if (dying) continue;
@@ -794,7 +802,7 @@ function create(host) {
       if (u.invT > 0) ring.push([r.x, r.z, rr * 1.05, '#F2E3A0']);
       if (u.id === o.sel) ring.push([r.x, r.z, rr * 1.25, '#D9A441']);
     }
-    units3d.end();
+    units3d.end(); if (models) models.end();
     // towers: a shake and dust when hit, rubble around the foot below half life, smoke (and embers) when low
     towers.forEach((tw, i) => {
       const sd = st && st.sides && st.sides[i], f = sd ? Math.max(0, sd.towerHp / sd.towerMaxHp) : 1;
@@ -841,7 +849,8 @@ function create(host) {
       const u = r.u, size = sizeOf(r, u), fr = Math.max(0, u.hp / u.maxHp);
       if (r.hpF == null || fr > r.hpF) { r.chip = fr; r.chipT = 0; } else if (fr < r.hpF) r.chipT = 0.3;
       r.hpF = fr; if (r.chipT > 0) r.chipT -= realDt; else r.chip = Math.max(fr, r.chip - realDt * 0.9);
-      const top = (r.type === 'flyer' ? 3.0 : r.type === 'brute' ? 2.5 : r.type === 'siege' ? 2.2 : 2.25) * size, mid = top * 0.55;
+      const mt = r.gl && models ? models.top(r.look) : 0;
+      const top = mt ? mt + 0.15 : (r.type === 'flyer' ? 3.0 : r.type === 'brute' ? 2.5 : r.type === 'siege' ? 2.2 : 2.25) * size, mid = top * 0.55;
       const c = scr(r.x, mid, r.z); drawn.push({ id: u.id, x: c[0], y: c[1] });
       if (bars && (fr < 1 || r.chip > fr)) { const p = scr(r.x, top + 0.25, r.z); hpBar(g, p[0], p[1], 15 * k * barK, Math.max(3, Math.round(3.2 * Math.min(1.5, k) * barK)), fr, r.chip, u.side, false); }
     }
@@ -854,7 +863,7 @@ function create(host) {
     if (o.fps) { g.font = '11px system-ui,sans-serif'; g.fillStyle = 'rgba(20,18,26,.7)'; g.fillRect(w - 112, h - 20, 108, 16); g.fillStyle = '#EDE6D6'; g.textAlign = 'right'; g.fillText(fpsShown + ' fps · ' + Math.round(frameMs) + ' ms · ×' + dprCap.toFixed(2), w - 8, h - 8); g.textAlign = 'start'; }
     return { drawn, k };
   }
-  function stats() { let calls = 0; scene.traverse(o => { if (o.isMesh && o.visible && (!o.isInstancedMesh || o.count > 0)) calls++; }); return { calls, recs: recs.size, frameMs, dpr: dprCap, az: fitted && fitted.az, dist: fitted && fitted.d }; }
+  function stats() { let calls = 0; scene.traverse(o => { if (o.isMesh && o.visible && (!o.isInstancedMesh || o.count > 0)) calls++; }); return { calls, recs: recs.size, frameMs, dpr: dprCap, az: fitted && fitted.az, dist: fitted && fitted.d, models: models && models.stats() }; }
   // your base's tiles and buildings: what is under a tap (screen pixels), and where each tile is on screen (for controllers)
   const ray = new THREE.Raycaster(), _ndc = new THREE.Vector2();
   function pick(cx, cy) {

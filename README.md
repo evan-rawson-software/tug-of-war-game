@@ -32,7 +32,8 @@ Each player opens the demo on their own device and taps **Co-op**. One taps **Ho
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
 | `src/` | The demo. Plain JavaScript, no build step. Files below. |
 | `tests/` | Headless battle, run, co-op and Echo checks, plus browser click-through tests. |
-| `tools/` | `gen-roster.js` (rebuilds the roster doc), `make-echoes.js` and `echo-bot.js` (make the training Echoes). |
+| `tools/` | `gen-roster.js` (rebuilds the roster doc), `make-echoes.js` and `echo-bot.js` (make the training Echoes); `blender/` (the unit models, see its README; `lod.py` makes their light copies) and `model-viewer.html`. |
+| `assets/units/` | The 28 unit models made in Blender (`<unit>.glb`, with `index.json` and preview pictures) and their light copies in `lod/`, which the battles draw. |
 
 ### `src/`
 
@@ -43,7 +44,8 @@ Each player opens the demo on their own device and taps **Co-op**. One taps **Ho
 | `sim.js` | Battle rules and the enemy AI. |
 | `run.js`, `run-ui.js` | The run (map, offers, rewards, markets, events, upgrade node, lives, crowns, enemies) and its screens. |
 | `ui.js` | The battle screen. |
-| `lane3d.js`, `units3d.js` | The 3D battle lane in the hand-painted style (towers, scenery, effects, painted health bars) and the animated unit models. |
+| `lane3d.js`, `units3d.js` | The 3D battle lane in the hand-painted style (towers, scenery, effects, painted health bars) and the units drawn in code (now the fallback while a model loads or if it can't be drawn). |
+| `unit-models.js`, `unit-models-core.js` | The Blender unit models in battle: reading the GLB files, baking their four actions into a pose table, and drawing each unit as one instanced mesh, timed to the battle's attacks. |
 | `screens3d.js` | 3D scenes for the menus and run screens, including the run map (the Campaign Diorama) and the build board. |
 | `cards.js` | Building cards, icons and the shop-style shelf. |
 | `echo.js`, `echoes-training.js` | Echoes: recording run battles and matching them to normal battles; the training Echoes (generated, don't edit). |
@@ -67,6 +69,7 @@ node tests/run.js            # bots play whole runs with real battles
 node tests/echoes.js         # battles replay the same; Echoes rebuild their recorded bases
 node tests/chronicle.js      # Run history's records add up
 node tests/cards.js          # short card text matches the buildings
+node tests/unit-models.js    # every unit has a model and a light copy; they read, stand and face right; hits line up with the damage
 node tests/coop-battles.js   # co-op battles with 2 to 4 bases a side
 node tests/coop-run.js       # whole co-op runs played by bots (2, 3 and 4 players, one leaving)
 JSDOM_PATH=... node tests/ui-smoke.js   # clicks through a solo run (needs jsdom)

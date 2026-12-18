@@ -1,0 +1,114 @@
+# Makes the light copies of the unit models that the battles draw: assets/units/lod/<slug>.glb.
+# Each one is the full model (assets/units/<slug>.glb) with its mesh decimated to about TARGET triangles and its
+# texture halved to 512 square; the skeleton, the skin, the three materials and the four actions stay as they are.
+# Run: cd tools/blender && timeout 1800 /home/claude/bl/bin/python lod.py [slug ...]
+# With --sheet it also renders a contact sheet, full model above the light one, to /tmp/blendwork/lod_sheet_*.png.
+import bpy, os, sys, json, math
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.join(HERE, '..', '..', 'assets', 'units')
+OUT = os.path.join(ASSETS, 'lod')
+TARGET = 2400          # triangles for foot units
+TARGET_BIG = 3000      # brutes, flyers and siege engines: bigger on screen, more parts
+BIG = {'ironhide', 'greater_demon', 'bone_colossus', 'frostwing', 'wyvern_rider', 'wraith', 'gargoyle',
+       'dawn_cannon', 'doomflinger', 'bonehurler'}
+TEX = 512
+
+
+def tris_of(o):
+    return sum(len(p.vertices) - 2 for p in o.data.polygons)
+
+
+def lod(slug):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    src = os.path.join(ASSETS, slug + '.glb')
+    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE')
+    meshes = [o for o in bpy.data.objects if o.type == 'MESH']
+    rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
+    before = sum(tris_of(o) for o in meshes)
+    want = TARGET_BIG if slug in BIG else TARGET
+    for o in meshes:
+        bpy.context.view_layer.objects.active = o
+        for ob in bpy.data.objects: ob.select_set(ob == o)
+        m = o.modifiers.new('lod', 'DECIMATE')
+        m.decimate_type = 'COLLAPSE'; m.ratio = min(1.0, want / max(1, before)); m.use_collapse_triangulate = True
+        while o.modifiers[0] != m: bpy.ops.object.modifier_move_up(modifier=m.name)
+        bpy.ops.object.modifier_apply(modifier=m.name)
+    after = sum(tris_of(o) for o in meshes)
+    for img in bpy.data.images:
+        if img.size[0] > TEX: img.scale(TEX, TEX)
+    os.makedirs(OUT, exist_ok=True)
+    out = os.path.join(OUT, slug + '.glb')
+    for ob in bpy.data.objects: ob.select_set(ob in meshes or ob == rig)
+    bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True,
+        export_animation_mode='ACTIONS', export_skins=True, export_def_bones=True, export_image_format='JPEG',
+        export_jpeg_quality=85, export_force_sampling=True, export_optimize_animation_size=True, export_apply=False)
+    info = {'slug': slug, 'tris_full': before, 'tris_lod': after, 'bytes': os.path.getsize(out)}
+    print('LOD', json.dumps(info), flush=True)
+    return info
+
+
+def sheet(slugs, name):
+    """Full model (top row) and light model (bottom row) of each unit, from the battle camera's angle, unlit
+    texture colours, Cycles on the CPU."""
+    import subprocess
+    work = '/tmp/blendwork/lodsheet'; os.makedirs(work, exist_ok=True)
+    pics = []
+    for slug in slugs:
+        row = []
+        for kind, path in (('full', os.path.join(ASSETS, slug + '.glb')), ('lod', os.path.join(OUT, slug + '.glb'))):
+            bpy.ops.wm.read_factory_settings(use_empty=True)
+            bpy.ops.import_scene.gltf(filepath=path)
+            scn = bpy.context.scene
+            for m in bpy.data.materials:
+                if not m.use_nodes: continue
+                nt = m.node_tree; tex = [n for n in nt.nodes if n.type == 'TEX_IMAGE']
+                if not tex: continue
+                img = tex[0].image; nt.nodes.clear()
+                out = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
+                mul = nt.nodes.new('ShaderNodeVectorMath'); mul.operation = 'MULTIPLY'
+                mul.inputs[1].default_value = (0.24, 0.44, 0.84) if m.name.startswith('Team') else (1, 1, 1)
+                nt.links.new(t.outputs['Color'], mul.inputs[0]); nt.links.new(mul.outputs[0], em.inputs['Color']); nt.links.new(em.outputs[0], out.inputs['Surface'])
+            scn.render.engine = 'CYCLES'; scn.cycles.device = 'CPU'; scn.cycles.samples = 4
+            scn.render.film_transparent = True; scn.view_settings.view_transform = 'Standard'
+            scn.render.resolution_x = 260; scn.render.resolution_y = 260
+            cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); scn.collection.objects.link(cam); scn.camera = cam
+            cam.data.type = 'ORTHO'
+            vs = []
+            for o in bpy.data.objects:
+                if o.type == 'MESH': vs += [o.matrix_world @ v.co for v in o.data.vertices]
+            lo = Vector([min(v[i] for v in vs) for i in range(3)]); hi = Vector([max(v[i] for v in vs) for i in range(3)])
+            c = (lo + hi) / 2; size = max(hi - lo)
+            cam.data.ortho_scale = size * 1.15
+            # the battle camera: 50 degrees up, looking at the unit's side (the unit faces -Y in Blender)
+            e = math.radians(50); a = math.radians(-60)
+            d = Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))) * size * 3
+            cam.location = c + d
+            cam.rotation_euler = (-d).to_track_quat('-Z', 'Y').to_euler()
+            p = os.path.join(work, f'{slug}_{kind}.png'); scn.render.filepath = p
+            bpy.ops.render.render(write_still=True)
+            row.append(p)
+        pics.append(row)
+    job = os.path.join(work, name + '.json'); json.dump({'rows': pics, 'out': f'/tmp/blendwork/lod_sheet_{name}.png'}, open(job, 'w'))
+    subprocess.run(['python3', '-c', '''
+import json, sys
+from PIL import Image, ImageDraw
+j = json.load(open(sys.argv[1])); rows = j["rows"]
+W = 260; out = Image.new("RGB", (W * len(rows), W * 2), (90, 95, 105))
+for i, (a, b) in enumerate(rows):
+    for k, p in enumerate((a, b)):
+        im = Image.open(p).convert("RGBA"); out.paste(im, (i * W, k * W), im)
+d = ImageDraw.Draw(out); d.text((4, 4), "full", fill=(255, 255, 255)); d.text((4, W + 4), "light", fill=(255, 255, 255))
+out.save(j["out"])
+''', job], check=True)
+    print('SHEET', f'/tmp/blendwork/lod_sheet_{name}.png', flush=True)
+
+
+if __name__ == '__main__':
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    slugs = args or [e['slug'] for e in json.load(open(os.path.join(ASSETS, 'index.json')))]
+    if '--sheet-only' not in sys.argv:
+        for s in slugs: lod(s)
+    if '--sheet' in sys.argv or '--sheet-only' in sys.argv:
+        for i in range(0, len(slugs), 7): sheet(slugs[i:i + 7], str(i // 7))

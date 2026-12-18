@@ -12,6 +12,14 @@ the battle camera's view (50 degrees up, from the side), then six frames each of
 It also writes `assets/units/previews/<slug>_strips.jpg` and `<slug>.jpg` for the viewer page.
 View it on a phone: `tools/model-viewer.html?unit=<slug>`.
 
+## In the game
+The battles draw the light copies in `assets/units/lod/` (see `src/unit-models.js`). After building or changing a
+unit, make its light copy and check it: `cd tools/blender && timeout 900 /home/claude/bl/bin/python lod.py <slug> --sheet`
+(the sheet, full above light from the battle camera, goes to `/tmp/blendwork/lod_sheet_0.png`), then
+`node tests/unit-models.js`. The frame on which the attack's blow lands (or the arrow or shot leaves) is listed per unit
+in `HIT` in `src/unit-models-core.js`: keep it in step with the unit's `act_attack`. Shots leave from a bone named
+`arrow`, `load`, `flash`, `barrel` or `tip`. Sizes on the lane follow the heights below (1 m = 1.2 world units).
+
 ## Conventions (kit.py has the details)
 - Blender Z is up, the unit faces -Y (glTF +Z, like the game). The unit's own right side is -X.
 - Feet on z = 0, sizes in metres. Rough heights to the top of the head: human soldier 1.8 to 1.9, dwarf 1.35,
