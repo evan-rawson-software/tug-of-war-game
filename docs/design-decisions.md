@@ -261,7 +261,11 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - PC (Steam). 3D battle view with a player-controlled camera (pan and zoom along the lane).
 - Battle perspective: the lane runs roughly top to bottom on screen as a slight diagonal (bottom-left to top-right, isometric style). Your tower is at the bottom, the enemy tower at the top.
 - Future co-op: the player should be able to pan sideways to see their partner's lane. Keep the sides clear for it.
-- Engine: not decided yet. Art style: not decided yet.
+- Engine: not decided yet. Godot 4 is the working choice: a 200-unit test showed it can handle the unit counts (normal skeletons first, baked animation later if needed).
+
+## Steam version: art
+- Art style: hand-painted textures, the Warcraft 3 look, chosen over flat colours on low-poly shapes (Evan, 2026-12-18: "I prefer hand painted"). AI-made textures will need cleanup to match from model to model.
+- Still to decide: proportions, the colour palette for each element, and the camera angle.
 - Screen layout: lane is the main view; the base grid slides in as a panel during the build phase.
 - Single player for now; asynchronous PvP later; co-op later.
 
