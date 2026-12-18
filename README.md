@@ -15,6 +15,7 @@ Status (2026-12-16): design in progress. The demo is a test bed, not the game. E
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
 | `src/` | The demo: `index.html`, `data.js` (numbers and buildings), `sim.js` (battle rules and enemy AI), `ui.js` (screens). No build step, no dependencies. |
 | `src/audio.js` | Battle sounds and the Settings menu. Every battle sound is made in code with the Web Audio API (no sound files, nothing to credit). |
+| `src/boot.js` | The Muster screen: a short splash, a loading bar with real progress and tips, then "Tap to start" (the first tap music needs). Spec and load times: `docs/splash-and-loading.md`. Add `?skipintro` to skip it. |
 | `src/music.js`, `src/music/` | Music for each screen (title, run map, markets and events, battles, boss, win, loss), crossfading between screens, with a Music slider in Settings. Eight tracks by Tanner Helland under CC BY 4.0: see `docs/credits.md`. |
 | `tests/` | Headless battle checks and a click-through browser test. |
 | `tools/gen-roster.js` | Rebuilds `docs/building-roster.md` from `src/data.js`. |

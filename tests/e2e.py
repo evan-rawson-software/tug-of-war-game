@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     pg = b.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=2)
     pg.on('console', lambda m: m.type == 'error' and errors.append(m.text))
     pg.on('pageerror', lambda e: errors.append('uncaught: ' + str(e)))
-    pg.goto('file://' + os.path.join(ROOT, 'src', 'index.html'))
+    pg.goto('file://' + os.path.join(ROOT, 'src', 'index.html') + '?skipintro')
     pg.wait_for_timeout(300)
     pg.click('#btnTest')  # the page opens on the run title screen; the single battle is its test mode
     pg.wait_for_timeout(200)
