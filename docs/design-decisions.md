@@ -265,6 +265,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Future co-op: the player should be able to pan sideways to see their partner's lane. Keep the sides clear for it.
 - Engine: Godot 4.7 with GDScript (Evan, 2026-12-18: "GDScript", chosen over C#). GDScript's maths matches the browser demo and keeps a web build possible. A 200-unit test showed Godot can handle the unit counts (normal skeletons first, baked animation later if needed).
 - Godot port and Steam plan: https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s. Everything in it is undecided unless listed here.
+- Browser demo: once the Godot version plays the same as the browser demo, the JavaScript demo is frozen and replaced by a Godot web build for playtests. Rules changes are made only in Godot from then on (Evan, 2026-12-18: "Replace with godot web").
 
 ## Steam version: art
 - Art style: hand-painted textures, the Warcraft 3 look, chosen over flat colours on low-poly shapes (Evan, 2026-12-18: "I prefer hand painted"). AI-made textures will need cleanup to match from model to model.
