@@ -414,11 +414,77 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 #screenBattle.s3on #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #s3Board{flex:1 1 100%;height:clamp(240px,40dvh,360px);margin:0}
 </style>
+<style>
+/* ---------- building cards and the shop shelf (cards.js; layout in docs/cards.md) ---------- */
+.ci{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;flex:0 0 auto;vertical-align:middle;cursor:help;background:var(--cb,#3b2a1f);border:1.5px solid #2a1806;box-shadow:inset 0 1px 0 #ffffff40,0 1px 0 #0006}
+.ci svg{width:15px;height:15px}
+.ci.e{background:radial-gradient(circle at 35% 30%,#4a3f4e,#1b1520)}
+.ci.k{background:radial-gradient(circle at 35% 30%,#fbe3a2,#e8b84f 50%,#a8761f)}
+.ci.gem{background:none;border:none;box-shadow:none;color:var(--cb)}.ci.gem svg{width:20px;height:20px}
+.ci.ft{width:auto;height:22px;border-radius:11px;padding:0 6px 0 4px;gap:3px;background:#00000018;border:1px solid #6b4a2466;box-shadow:none;font-size:11px;color:inherit}
+.ci.ft svg{fill:currentColor;opacity:.75}
+.cb{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
+.cs{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:700;font-size:13px}
+.cs svg{width:15px;height:15px;opacity:.8}.cs small{font-weight:400;font-size:11px;opacity:.8}
+.cu{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cst{display:flex;flex-wrap:wrap;gap:4px 12px}
+.ab{font-size:13px;line-height:1.35}
+.pt{font-size:13px;line-height:1.35;color:var(--mute)}
+.ptn{display:inline-flex;align-items:center;gap:4px;cursor:help;color:var(--text)}
+.ptn .ci{width:18px;height:18px}.ptn .ci svg{width:12px;height:12px}
+.ptn i{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;border:1px solid currentColor}
+.ptn i.on{color:#2e7d32}.ptn i.off{color:var(--mute)}
+.pv{display:block;position:relative;aspect-ratio:6/5;width:100%;border-radius:7px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#fff4d6,#d8c08e 70%,#b89a64);box-shadow:inset 0 0 0 1px #6b4a2455,inset 0 -6px 12px #7a512a33}
+.pv img,.pv svg.flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pv>.tw,.pv>svg.ico{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center}
+.pv>svg.ico{width:46%;height:46%}.pv .tw .cs{font-size:18px;flex-direction:column}.pv .tw svg{width:34px;height:34px}
+.sellrow{align-items:center}.sellrow .pv{flex:0 0 64px;width:64px}
+/* the shelf: a grid of tiles; the inspector opens under the chosen tile's row */
+.offer.wares{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;align-items:start}
+.offer.wares .card.ware{padding:6px;gap:5px;font-size:12px;position:relative;border-top-width:4px}
+.ware.r-Bronze{border-top-color:#a8693a}.ware.r-Silver{border-top-color:#8f97a5}.ware.r-Gold{border-top-color:#c9921f}
+.ware .wt{display:flex;flex-direction:column;gap:4px;align-items:stretch;width:100%;padding:0;background:none;border:none;text-align:center;color:inherit;min-height:44px}
+.ware .wn{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:12px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.ware .cb{justify-content:center}
+.ware .wf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
+.ware .wp{display:inline-flex;align-items:center;font-weight:800;font-size:14px}.ware .wp.poor{color:#a23b2e}
+.ware .coin.crown{width:14px;height:14px;margin-right:3px}
+.ware .deal{font-size:11px;font-weight:700;padding:1px 6px;border-radius:9px;background:#2e7d3222;border:1px solid #2e7d32;color:#235f27}
+.ware .own{font-size:11px;font-weight:700}
+.ware.sold{opacity:.5}.ware.sold .pv{filter:grayscale(1)}
+.ware.full:not(.on){opacity:.6}
+#cards.shelfHost{display:block}
+.ware.added{background:var(--parch) center/260px,#f6e6b4;border-color:#a8761f}
+.ware.added .pick{background:linear-gradient(180deg,#fbe3a2,#e8b84f 45%,#a8761f);color:#2a1806}
+.ware .pick{min-height:36px;padding:4px 10px;width:100%;font-size:12px}
+.ware .pick[aria-pressed=true]{background:linear-gradient(180deg,#fbe3a2,#e8b84f 45%,#a8761f);color:#2a1806}
+.card.ware.on{outline:3px solid #e8b84f;outline-offset:1px}
+.card.ware.on::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:#e8b84f}
+.insp{grid-column:1/-1;display:flex;flex-direction:column;gap:7px;padding:10px;color:#2a1d14;--text:#2a1d14;--mute:#6a5640;background:var(--parch) center/260px,#f3e2b8;border:3px solid #e8b84f;border-radius:10px;box-shadow:inset 0 0 18px #7a512a55,0 4px 12px #000a;font-size:13px}
+.insp .ih{display:flex;gap:10px;align-items:center}
+.insp .pv.big{flex:0 0 112px;width:112px}
+.insp .ihT{display:flex;flex-direction:column;gap:5px;min-width:0}
+.insp .nm{font-family:Cinzel,Georgia,serif;font-size:17px}
+.insp .ia{display:flex;flex-wrap:wrap;gap:6px}.insp .ia .btn{flex:1 1 140px}
+.insp .stat{font-size:12px;color:var(--mute)}
+.insp.float{position:fixed;z-index:60;pointer-events:none;grid-column:auto}
+.insp.float .ia{display:none}
+#cTip{position:fixed;z-index:70;max-width:240px;padding:5px 9px;border-radius:7px;background:#1b120bf0;color:#f8ecd0;border:1px solid #8c6a2c;font-size:12px;line-height:1.3;pointer-events:none;box-shadow:0 3px 10px #000a}
+/* compact cards (upgrades): picture beside the name */
+.cc{display:flex;gap:8px;align-items:center}
+.cc .pv{flex:0 0 72px;width:72px}
+.cc .ccT{display:flex;flex-direction:column;gap:4px;min-width:0}
+/* the build menu in battle: a small picture and badges */
+.bc .pv{width:100%;aspect-ratio:2/1;margin-bottom:3px}
+.bc .cb{margin:2px 0}.bc .ci{width:18px;height:18px}.bc .ci svg{width:12px;height:12px}
+@media (min-width:700px){.offer.wares{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.insp .pv.big{flex-basis:150px;width:150px}}
+</style>
 <script src="gamepad.js"></script>
 <script src="data.js"></script>
 <script src="sim.js"></script>
 <script src="run.js"></script>
 <script src="access.js"></script>
+<script src="cards.js"></script>
 <script src="echoes-training.js"></script>
 <script src="echo.js"></script>
 <script src="ui.js"></script>
