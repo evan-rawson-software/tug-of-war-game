@@ -157,7 +157,7 @@
       else s.appendChild(el('span', 'grow', !room
         ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> (${fw}×${fh}) doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b> (${fw}×${fh}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
-        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).` + (side.rules && side.rules.chalk ? ` On rubble it costs ${coin(Math.round(pr * CFG.chalkMult))}.` : '') + big));
+        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).` + big));
       if (turnable) { const t = el('button', 'btn', '⟳ Turn'); t.setAttribute('aria-label', `Turn ${d.name}, now ${fw} wide by ${fh} tall`); t.onclick = () => { rot = !rot; hint = ''; renderBuild(); }; s.appendChild(t); }
       const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; rot = false; hint = ''; renderBuild(); };
       s.appendChild(x);
@@ -224,10 +224,7 @@
     const [fw, fh] = Game.foot(def, rot);
     for (let dy = 0; dy < fh && !done; dy++) for (let dx = 0; dx < fw && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) done = !!bact('place', selCard, x - dx, y - dy, rot);
     justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
-    let pricey = 0; // Pathfinder's Chalk: it fits on rubble but costs more than you have
-    if (!done) for (let dy = 0; dy < fh && !pricey; dy++) for (let dx = 0; dx < fw && !pricey; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot) && side.gold < Game.placeCost(side, def, x - dx, y - dy, rot)) pricey = Game.placeCost(side, def, x - dx, y - dy, rot);
-    if (!done && pricey) hint = 'Building on rubble costs ' + pricey + ' gold for ' + def.name + '.';
-    else if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
+    if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }

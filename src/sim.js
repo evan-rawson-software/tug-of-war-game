@@ -64,7 +64,7 @@
       if (i < 2) { s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0; } // one tower per team
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
-      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, ferryman, chalk, lone }; boss rules: { swarm, laststand }
+      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, ferryman, skyhook, lone }; boss rules: { swarm, laststand }
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     // Echoes (docs/design-decisions.md, "Rebuild their real base"): opts.echo is another player's recorded battle.
@@ -123,17 +123,12 @@
     for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
       const k = (x + dx) + ',' + (y + dy);
       if (x + dx >= CFG.gridW || y + dy >= CFG.gridH || side.cells[k]) return false;
-      if (!side.unlocked[k] && !(side.rules && side.rules.chalk)) return false; // Pathfinder's Chalk: locked tiles can be built on
+      if (!side.unlocked[k]) return false;
     }
     return true;
   }
-  // the price of placing a building at this spot: Pathfinder's Chalk makes a building that covers a locked tile cost more
-  function placeCost(side, def, x, y, rot) {
-    const c = cost(side, def); if (!(side.rules && side.rules.chalk)) return c;
-    const [w, h] = foot(def, rot);
-    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) if (!side.unlocked[(x + dx) + ',' + (y + dy)]) return Math.round(c * CFG.chalkMult);
-    return c;
-  }
+  // the price of placing a building at this spot (kept as its own call; Pathfinder's Chalk, which raised it on rubble, was replaced by Skyhook Charm)
+  function placeCost(side, def) { return cost(side, def); }
   function recount(side) {
     const seen = {}; const counts = {};
     for (const b of side.placed) {
@@ -256,6 +251,7 @@
     const lv = side.levels.Orcs || 0;
     if (lv >= 4 || (lv >= 2 && b.def.faction === 'Orcs')) s.n += 1;
     if (b.harvest) { const k = 1 + Math.min(1, 0.02 * b.harvest); s.hp *= k; s.dmg *= k; }
+    if (side.rules && side.rules.skyhook && s.kind === 'melee') s.traits.reach = true; // Skyhook Charm: melee units can hit flyers
     return s;
   }
   function has(side, tag, u) { const lv = side.levels[tag] || 0; return lv >= 4 || (lv >= 2 && (u.sf === tag || u.se === tag)); }

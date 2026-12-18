@@ -34,9 +34,9 @@
     // every unit on both sides deals more damage per overtime round. Owner's decision after the ninth playtest ("Earlier and smaller"):
     // overtime starts at round 8 and adds +10% per overtime round.
     overtimeFrom: 8, overtimePush: 0.1,
-    // rule relics (owner's decision after the ninth playtest, "Build all five"): Pathfinder's Chalk price multiplier on locked tiles,
+    // rule relics (owner's decision after the ninth playtest, "Build all five"):
     // Lone Banner's extra units for a building with no copies, and how often (every loneEvery rounds). Both are placeholders (demo only).
-    chalkMult: 2, loneN: 1, loneEvery: 3,
+    loneN: 1, loneEvery: 3,
     // Boss rules (owner's decision after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"); one is rolled per run.
     // Swarm Lord: its spawners send swarmN extra units, each with swarmHp of the health. Last Stand: below lastStandAt of its
     // tower's life, its units deal lastStandDmg times the damage. All four numbers are placeholders (demo only); in the sims

@@ -7,10 +7,10 @@
   const { FACTIONS, ELEMENTS, BUILDINGS, BONUS_INFO } = D;
   const BASE = {}; BUILDINGS.forEach(b => { BASE[b.id] = b; });
 
-  // placeholder: chance a map road runs straight on to the next floor rather than splitting or joining (was 0.3; fewer roads
-  // was the owner's ask after the 3D map landed). Kept out of RUN_CFG because it only shapes the map, not battles, so the
+  // placeholder: chance a map road runs straight on to the next floor rather than splitting or joining (was 0.3, then 0.6;
+  // fewer roads was the owner's ask after the 3D map landed, and again after the tenth playtest: "Fewer crossings"). Kept out of RUN_CFG because it only shapes the map, not battles, so the
   // Echoes' rules version doesn't change with it.
-  const MAP_STRAIGHT = 0.6;
+  const MAP_STRAIGHT = 0.85;
   const RUN_CFG = {
     // ---- decided (docs/design-decisions.md) ----
     lives: 3, offerSize: 3, loadout: 6,
@@ -87,12 +87,13 @@
   };
   const RELICS = FACTIONS.concat(ELEMENTS).map(tag => ({ id: 'r_' + tag.toLowerCase(), tag, name: RELIC_NAMES[tag] }));
   // rule relics (owner's decision after the ninth playtest, "Build all five"): each changes a rule instead of adding to a count.
-  // Claude made up the names. The numbers in their text come from data.js (chalkMult, loneN), which are placeholders.
+  // Claude made up the names. The numbers in their text come from data.js (loneN, loneEvery), which are placeholders.
   const RULE_RELICS = [
     { id: 'r_lattice', rule: 'lattice', name: 'Lattice Compass', short: 'Auras touch diagonally', text: () => 'aura buildings also touch buildings on their diagonal corners.' },
     { id: 'r_kinship', rule: 'kinship', name: 'Kinship Rune', short: 'Same faction = partners', text: () => 'touching buildings of the same faction count as partners, so their touch effects trigger.' },
     { id: 'r_ferryman', rule: 'ferryman', name: "Ferryman's Coin", short: 'Sell for full price', text: () => 'selling a building in battle always gives back everything you spent on it.' },
-    { id: 'r_chalk', rule: 'chalk', name: "Pathfinder's Chalk", short: 'Build on rubble', text: () => 'you can build on locked rubble tiles, at ' + D.CFG.chalkMult + ' times the price.' },
+    // Skyhook Charm replaced Pathfinder's Chalk (Evan, 2026-12-18, after the tenth playtest: "Replace it", then "Skyhook")
+    { id: 'r_skyhook', rule: 'skyhook', name: 'Skyhook Charm', short: 'Melee hits flyers', text: () => 'your melee units can hit flying units.' },
     { id: 'r_lone', rule: 'lone', name: 'Lone Banner', short: '+' + D.CFG.loneN + ' unit every ' + D.CFG.loneEvery + ' rounds', text: () => 'a spawner with no copies in your base spawns ' + D.CFG.loneN + ' extra unit' + (D.CFG.loneN === 1 ? '' : 's') + ' every ' + D.CFG.loneEvery + ' rounds.' },
   ];
   RULE_RELICS.forEach(r => RELICS.push(r));

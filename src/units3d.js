@@ -397,7 +397,9 @@ export function bodyFor(u) {
   if (u.kind === 'siege') return 'siege';
   if (u.kind === 'caster') return 'caster';
   if (u.kind === 'ranged') return 'archer';
-  return u.at === 'Heavy' ? 'brute' : 'soldier';
+  // the ogre-like brute body is for heavy Orc and Demon melee (Ironhide, Fallen Lancer, the Greater Demon); heavy Humans and
+  // Dwarves (Pikeman, Winterguard Knight, Frostbreaker) are soldiers, so a pikeman no longer looks like an ogre
+  return u.at === 'Heavy' && (u.sf === 'Orcs' || u.sf === 'Demons') ? 'brute' : 'soldier';
 }
 // how big each body is drawn (lane3d multiplies by the unit's own radius) and how long its death lasts
 export const BODY_SIZE = { soldier: 1, brute: 0.84, archer: 1, caster: 0.95, flyer: 0.95, siege: 0.9 };
