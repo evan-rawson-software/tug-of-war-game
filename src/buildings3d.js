@@ -186,7 +186,7 @@ function blob(w, d) {
 function flame(s, hex = '#ffb347') { const f = dyn(grp(), 'flame'); f.add(part(new THREE.ConeGeometry(.2 * s, .55 * s, 7), { gl: hex }, 0, .3 * s, 0), part(new THREE.ConeGeometry(.11 * s, .34 * s, 6), { gl: '#fff1a8' }, 0, .24 * s, .03 * s)); return f; }
 // a pennant on a pole in the team colour; static, so it merges into the model
 function pennant(g, x, y, z, team, h = .55, flip = 1) {
-  const T = teamColors()[team == null ? 0 : team];
+  const T = (teamColors()[team || 0] || teamColors()[0]);
   g.add(K.cyl(.012, .015, h, C.woodD, 'wood', x, y + h / 2, z, 5), K.ball(.025, C.gold, 'metal', x, y + h + .02, z, 6, 4));
   const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(.26, -.05); s.lineTo(.18, -.09); s.lineTo(.26, -.14); s.lineTo(0, -.17);
   const f = part(new THREE.ShapeGeometry(s), { bn: T.main }, x + .012 * flip, y + h - .02, z); f.scale.x = flip; g.add(f);
@@ -605,7 +605,7 @@ function make(def, id, F, e, dw, dh, turned, team, lv) {
   const f = FPAL[F] || FPAL.Humans, y0 = .165, big = dw * dh >= 4, r = seeded(hashStr(id));
   // plinth: bevelled stone with paving on top, edged in the team colour
   g.add(K.rbox(W, .14, D, C.plinth, 'stone', 0, .07, 0, .04), K.rbox(W - .1, .03, D - .1, C.paving, 'stone', 0, .15, 0, .012));
-  if (team != null) { const T = teamColors()[team]; g.add(K.box(W + .05, .05, D + .05, T.main, 'cloth', 0, .025, 0)); }
+  if (team != null) { const T = (teamColors()[team] || teamColors()[0]); g.add(K.box(W + .05, .05, D + .05, T.main, 'cloth', 0, .025, 0)); }
   const build = B[id] || B[FALLBACK[def.kind] || 'h_earth'];
   const s = build({ g, W, D, y0, f, F, e, ec: ECOL[e] || '#fff', eg: EGLOW[e] || '#fff', r, big });
   element(g, e, W, D, y0, s, big);
