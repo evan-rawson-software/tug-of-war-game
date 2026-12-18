@@ -145,6 +145,25 @@ Run screens (`src/run-ui.js`, `src/ui.js`), demo only:
 - Scouting shows the enemy's threat as `run.js`'s tier word (early, mid, late, elite, boss); battlefield modifier shows "none yet (not built)".
 - The run end screen says account experience and unlocks are not built.
 
+## Co-op in the demo (`src/coop.js`, `src/net.js`)
+
+The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything below is how the demo fills the gaps: placeholders and defaults Claude chose, not decisions.
+
+| Placeholder or default | Value | What it does |
+|---|---|---|
+| `COOP_CFG.laneWiden` (`src/data.js`) | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
+| Starting a round | Everyone taps Ready | The host's page starts the round when every player still in the room is ready |
+| Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
+| A player who leaves | Plays on by itself | Their base keeps its buildings and units; at run steps they take the first reward, leave shops and events, vote with the host and bring their first six buildings |
+| Rejoining | Not possible | A player who leaves can't come back into that run |
+| Saving | None | A co-op run lives on the host's page: closing it ends the run for everyone; nothing is saved |
+| Quitting a co-op battle | Leaves the room | There is no "counts as a loss" quit in co-op |
+| Fast speed | Off | The x2 button is hidden in co-op battles |
+| Extra enemy bases | One per extra player | Each gets its own enemy from the same stop's floor (`Run.makeEnemy`), all pushing the one enemy tower |
+| Echoes | Off | Co-op stops never get an Echo, and co-op battles aren't recorded as Echoes |
+| Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
+| Connection | PeerJS, free public server | It only introduces the browsers; the game then runs host to players directly. A player silent for 15 seconds counts as gone |
+
 ## Names Claude made up
 
 Owner's standing rule: Claude names things and tells him.
@@ -156,6 +175,7 @@ Owner's standing rule: Claude names things and tells him.
 - Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering".
 - Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons).
 - Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons).
+- Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Co-op**; codes are 4 letters with no I, L or O.
 - Run screens: the start marker on the map is **Your camp**; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage); the run end's log heading is **The road**. Everything else on the run screens reuses the names above from `run.js`.
 
 ## Questions held for the owner

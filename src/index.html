@@ -336,6 +336,7 @@ button.hudI:active{transform:translateY(1px)}
     <div class="menu">
       <button class="btn gold" id="btnContinueRun" hidden>Continue run</button>
       <button class="btn gold" id="btnNewRun">New run</button>
+      <button class="btn" id="btnCoop">Co-op (2 to 4 players)</button>
       <button class="btn" id="btnTest">Single battle (test mode)</button>
     </div>
     <div id="titleNote" class="mute" style="font-size:12px;text-align:center;max-width:320px"></div>
@@ -346,6 +347,10 @@ button.hudI:active{transform:translateY(1px)}
   <div id="s3Map" class="s3host"><div class="s3tip" data-pad-text="Right stick scrolls the road · pick a camp to scout it">Drag to scroll · pinch to zoom · tap a camp to scout it</div></div>
   <div id="mapScroll"><div id="mapField"></div><div id="mapTip" data-pad-text="Pick a node to scout it. Glowing nodes are reachable.">Tap a node to scout it. Glowing nodes are reachable.</div></div>
   <div id="mapSheet" hidden><div class="box stone trim" id="mapSheetBox"></div></div>
+</section>
+
+<section id="screenCoop" hidden>
+  <div class="in stone trim" id="coopBox"></div>
 </section>
 
 <section id="screenRun" hidden>
@@ -361,6 +366,7 @@ button.hudI:active{transform:translateY(1px)}
   <button class="hudI" id="hudRelics"></button>
   <button class="hudI" id="hudPool"></button>
 </div></div>
+<div id="coopStrip" hidden></div>
 <div id="runModal" hidden><div class="box stone trim" id="runModalBox"></div></div>
 <div id="runBar" hidden><div class="in" id="runBarIn"></div></div>
 <style>
@@ -415,6 +421,31 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 #s3Map .s3tip{top:66px;bottom:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
 #screenBattle.s3on #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #s3Board{flex:1 1 100%;height:clamp(240px,40dvh,360px);margin:0}
+/* ---------- co-op: the room screen and the team strip under the HUD ---------- */
+#screenCoop{position:fixed;inset:0;overflow-y:auto;background:radial-gradient(ellipse at 50% 30%,#2B2533 0%,#14121A 60%,#0A090D 100%)}
+#screenCoop .in{max-width:420px;margin:max(24px,8dvh) auto 24px;padding:16px;display:flex;flex-direction:column;gap:10px}
+#screenCoop h2{color:var(--gold);text-align:center;font-size:30px}
+#screenCoop input{min-height:48px;font-size:18px;padding:6px 12px;border-radius:8px;border:2px solid #5B5360;background:#15131A;color:var(--text);width:100%;box-sizing:border-box}
+#coopCode{text-transform:uppercase;letter-spacing:6px;text-align:center;font-weight:700}
+#screenCoop .btn{min-height:50px;font-size:16px}
+#screenCoop .lbl{font-size:13px;color:var(--mute);margin-bottom:-6px}
+#screenCoop .or{text-align:center;color:var(--mute);font-size:13px;margin-top:6px}
+#screenCoop .err{color:#F3A79C;text-align:center}
+#screenCoop .small{font-size:12px;text-align:center}
+#screenCoop .code{font-size:48px;letter-spacing:12px;text-align:center;color:var(--gold);font-weight:700;text-shadow:0 2px 0 #000}
+.coopPls{display:flex;flex-direction:column;gap:6px}
+.coopPl{display:flex;align-items:center;gap:8px;min-height:40px;padding:4px 10px;border-radius:8px;background:#1C1A21;border:1px solid #3A3440}
+.coopPl.empty{opacity:.55;border-style:dashed}
+.coopPl .grow{flex:1}
+.coopPl .ring,#coopStrip .ring{display:inline-block;width:14px;height:14px;border-radius:50%;border:3px solid currentColor;box-sizing:border-box;flex:0 0 auto}
+.coopPl.empty .ring{color:#5B5360}
+#coopStrip{position:fixed;top:58px;left:0;right:0;z-index:29;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:4px 8px;background:rgba(12,11,16,.92);border-bottom:1px solid #3A3440;font-size:12px}
+#coopStrip .p{display:flex;align-items:center;gap:5px;padding:2px 8px;border-radius:10px;background:#1C1A21;border:1px solid #3A3440;white-space:nowrap}
+#coopStrip .p.done{border-color:#6E8F4E}
+#coopStrip .msg{flex-basis:100%;text-align:center;color:var(--mute)}
+body.incoop #app{padding-top:112px}
+body.incoop #mapScroll{padding-top:112px}
+body.incoop #s3Map .s3tip{top:112px}
 </style>
 <style>
 /* ---------- building cards and the shop shelf (cards.js; layout in docs/cards.md) ---------- */
@@ -493,6 +524,8 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 <script src="echoes-training.js"></script>
 <script src="echo.js"></script>
 <script src="ui.js"></script>
+<script src="coop.js"></script>
+<script src="net.js"></script>
 <script src="run-ui.js"></script>
 <script src="audio.js"></script>
 <script src="music.js"></script>
@@ -501,6 +534,8 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 <!-- Run history: past runs and lifetime stats on the title screen (file named for its first name, the Chronicle); it only watches the run, so it loads last -->
 <script src="chronicle.js"></script>
 <!-- the 3D battle lane: three.js from a CDN as an ES module; when it can't load (offline, file://, no WebGL) the 2D lane stays -->
+<!-- co-op rooms: PeerJS connects the players' browsers (net.js); without it co-op shows an error and solo play is unaffected -->
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" async></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="lane3d.js" onerror="window.LANE3D_FAILED = true; window.dispatchEvent(new Event('lane3d-failed'))"></script>
 <!-- the 3D screens (title, map, war table, build board, report and run screens); without them the flat screens stay -->

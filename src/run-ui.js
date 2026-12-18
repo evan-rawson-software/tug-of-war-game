@@ -9,11 +9,11 @@
   let pick = { key: null, axis: null, tag: null }; // tag-change event choice in progress
 
   // ---------- saving ----------
-  function save() { try { if (run) localStorage.setItem(SAVE, JSON.stringify(run)); } catch (e) { /* storage full or blocked: the run still plays */ } }
+  function save() { if (room) return; try { if (run) localStorage.setItem(SAVE, JSON.stringify(run)); } catch (e) { /* storage full or blocked: the run still plays */ } }
   function loadSaved() {
     try { const r = JSON.parse(localStorage.getItem(SAVE) || 'null'); return r && r.phase && r.map ? r : null; } catch (e) { return null; }
   }
-  function clearSave() { try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } }
+  function clearSave() { if (room) return; try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } }
   // The remembered loadout stores pool keys, which survive an upgrade or a retag (definition ids change).
   // It also stores the pool it was picked from, so buildings that joined the pool since then can fill free slots.
   const lastLoadout = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
@@ -77,7 +77,7 @@
   // ---------- HUD ----------
   function renderHud() {
     if (!run) return;
-    $('hudMenu').setAttribute('aria-label', run.phase === 'over' ? 'Back to the title screen' : 'Back to the title screen (the run is saved)'); // the run is over, nothing to save (ninth playtest)
+    $('hudMenu').setAttribute('aria-label', room ? 'Leave the co-op run' : run.phase === 'over' ? 'Back to the title screen' : 'Back to the title screen (the run is saved)'); // the run is over, nothing to save (ninth playtest)
     let h = '';
     for (let i = 0; i < MAX_LIVES; i++) h += ICON.heart.replace('ico heart', 'ico heart' + (i < run.lives ? '' : ' lost'));
     $('hudLives').innerHTML = h + '<span class="lbl">Lives</span>';
@@ -89,7 +89,7 @@
     $('hudPool').innerHTML = ICON.pool + '<span>' + run.pool.length + '</span><span class="lbl">Pool</span>';
     $('hudPool').setAttribute('aria-label', 'Building pool: ' + run.pool.length + '. Tap to list it.');
   }
-  function hudOn(on) { $('runHud').hidden = !on; document.body.classList.toggle('inrun', on); }
+  function hudOn(on) { $('runHud').hidden = !on; document.body.classList.toggle('inrun', on); document.body.classList.toggle('incoop', on && !!room); renderTeam(); }
   function modal(title, nodes) {
     const box = $('runModalBox'); box.innerHTML = '';
     const top = el('div', 'secH', `<span>${title}</span>`); top.style.marginTop = '0';
@@ -135,15 +135,205 @@
   const showCard = node => { if (!node) return; node.scrollIntoView({ behavior: 'smooth', block: 'center' }); node.classList.add('on'); setTimeout(() => node.classList.remove('on'), 1200); };
   const bossFaction = () => { for (const row of run.map.floors) for (const n of row) if (n.type === 'boss' && n.enemy) return n.enemy.factions[0]; return null; };
 
+
+  // ---------- co-op (coop.js keeps the shared run on the host's page; net.js carries it to the others) ----------
+  // room: null in a solo run. The host applies every action to the co-op state and sends each player their view;
+  // the others send their actions and draw the views they get. `run` is always this player's own view.
+  const NAME = 'tugofwar.name';
+  let room = null;
+  const myName = () => { const v = (($('coopName') || {}).value || '').trim().slice(0, 16); try { if (v) localStorage.setItem(NAME, v); } catch (e) { /* ignore */ } return v || 'Player'; };
+  const savedName = () => { try { return localStorage.getItem(NAME) || ''; } catch (e) { return ''; } };
+  const nameList = a => a.length <= 1 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  // every run action goes through here: solo runs call run.js, co-op runs go to the host
+  function call(name, ...args) {
+    if (!room) return Run[name].apply(null, [run].concat(args));
+    if (room.host) { if (Coop.act(room.coop, 0, name, args)) hostChanged(); return false; }
+    if (room.pend && Date.now() - room.pend < 2500) return false; // one action at a time, so a double tap can't take two rewards
+    room.pend = Date.now(); room.net.send({ t: 'act', name, args, pv: room.pv }); return false;
+  }
+
+  // ----- the room screen: host or join, then the player list -----
+  function coopScreen(error) {
+    hudOn(false); $('runBar').hidden = true; $('runModal').hidden = true;
+    showScreen('screenCoop');
+    const box = $('coopBox'); box.innerHTML = '';
+    box.appendChild(el('h2', '', 'Co-op'));
+    const players = () => {
+      const w = el('div', 'coopPls');
+      room.names.forEach((n, i) => w.appendChild(el('div', 'coopPl', `<span class="ring" style="color:${Coop.hex(i)}"></span><b>${esc(n)}</b>${i === room.me ? ' <span class="mute">(you)</span>' : ''}${i === 0 ? ' <span class="mute">host</span>' : ''}<span class="grow"></span><span class="mute">${Coop.colourName(i)}</span>`)));
+      for (let i = room.names.length; i < Coop.MAX; i++) w.appendChild(el('div', 'coopPl empty', '<span class="ring"></span><span class="mute">Open seat</span>'));
+      return w;
+    };
+    if (!room) {
+      box.appendChild(el('div', 'mute', 'One run together, 2 to 4 players, each on their own device. Everyone builds on their own grid and fights in one wider lane, with a shared map, lives and tower.'));
+      box.appendChild(el('label', 'lbl', 'Your name'));
+      const nm = el('input'); nm.id = 'coopName'; nm.maxLength = 16; nm.value = savedName(); nm.placeholder = 'Player'; nm.autocomplete = 'nickname'; box.appendChild(nm);
+      box.appendChild(btn('Host a room', 'gold', hostRoom, 'btnHost'));
+      box.appendChild(el('div', 'or', 'or join a friend\'s room'));
+      const cd = el('input'); cd.id = 'coopCode'; cd.maxLength = 4; cd.placeholder = 'Room code'; cd.autocapitalize = 'characters'; cd.autocomplete = 'off'; cd.spellcheck = false;
+      cd.oninput = () => { cd.value = CoopNet.cleanCode(cd.value); $('btnJoin').disabled = cd.value.length !== 4; };
+      box.appendChild(cd);
+      const jb = btn('Join room', '', joinRoom, 'btnJoin'); jb.disabled = true; box.appendChild(jb);
+      if (error) box.appendChild(el('div', 'err', esc(error)));
+      box.appendChild(padBack(btn('Back', '', toTitle, 'btnCoopBack')));
+      return;
+    }
+    if (room.host) {
+      box.appendChild(el('div', 'mute', room.code ? 'Share this room code. Your friends tap Co-op, then Join.' : 'Opening a room…'));
+      box.appendChild(el('div', 'code', room.code ? esc(room.code) : '····')).id = 'coopCodeShow';
+      box.appendChild(players());
+      const go2 = btn(room.names.length < 2 ? 'Waiting for players to join' : `Start the run (${room.names.length} players)`, 'gold', startRoom, 'btnCoopStart');
+      go2.disabled = room.names.length < 2; box.appendChild(go2);
+      box.appendChild(el('div', 'mute small', 'Keep this page open while you play: your device runs the game for everyone.'));
+      box.appendChild(padBack(btn('Close the room', '', () => leaveRoom(), 'btnCoopBack')));
+    } else {
+      box.appendChild(el('div', 'mute', room.names.length ? `You're in room <b class="goldt">${esc(room.code)}</b>. The host starts the run.` : `Joining room <b class="goldt">${esc(room.code)}</b>…`));
+      if (room.names.length) box.appendChild(players());
+      box.appendChild(padBack(btn('Leave', '', () => leaveRoom(), 'btnCoopBack')));
+    }
+  }
+  function hostRoom() {
+    const name = myName(), r = { host: true, me: 0, names: [name], code: null, coop: null, pv: [], key: '', battleOn: false };
+    room = r;
+    r.net = CoopNet.host(name, {
+      lobby(names, code) { if (room !== r || r.coop) return; r.names = names; r.code = code; coopScreen(); },
+      message(p, m) { if (room === r) hostMsg(p, m); },
+      gone(p) { if (room !== r || !r.coop) return; Coop.setAway(r.coop, p, true); B.coopAway(p); hostChanged(); },
+      error(text) { if (room !== r) return; if (!r.coop) { room = null; try { r.net && r.net.close(); } catch (e) { /* ignore */ } coopScreen(text); } },
+    });
+    if (room === r) coopScreen();
+  }
+  function joinRoom() {
+    const code = CoopNet.cleanCode($('coopCode').value), name = myName(), r = { host: false, me: null, names: [], code, pv: 0, pend: 0 };
+    room = r;
+    r.net = CoopNet.join(code, name, {
+      lobby(names) { if (room !== r) return; r.names = names; if (!run) coopScreen(); },
+      me(p) { if (room === r) r.me = p; },
+      message(m) { if (room === r) clientMsg(m); },
+      closed(text) { if (room === r) leaveRoom(text); },
+      error(text) { if (room !== r) return; if (!run) { room = null; coopScreen(text); } else leaveRoom(text); },
+    });
+    if (room === r) coopScreen();
+  }
+  function startRoom() {
+    if (!room || !room.host || room.coop || room.names.length < 2) return;
+    const names = room.net.start();
+    room.coop = Coop.newCoop(Math.floor(Math.random() * 1e9), names); room.names = names;
+    room.pv = names.map(() => 0); selNode = null; logMark = 0;
+    hostChanged();
+  }
+  // leaving: the host's leaving closes the room for everyone; anyone else's part plays on by itself
+  function leaveRoom(note) {
+    const r = room; if (!r) return;
+    room = null; run = null;
+    try { if (r.net) r.net.close(); } catch (e) { /* ignore */ }
+    toTitle();
+    if (note) $('titleNote').textContent = note;
+  }
+  function confirmLeave() {
+    const b = btn(room.host ? 'Close the room for everyone' : 'Leave the room', 'gold', () => leaveRoom(), 'btnCoopLeave');
+    modal('Leave the co-op run?', [el('div', '', room.host ? 'You\'re the host: the run lives on your device, so leaving ends it for everyone.' : 'The team goes on without you; your part plays on its own. You can\'t rejoin this run.'), b]);
+  }
+
+  // ----- the host: applies actions, keeps everyone's view current, starts each battle -----
+  function hostChanged() {
+    const c = room.coop, key = c.phase + '/' + c.at + '/' + c.battle;
+    if (key !== room.key) { room.key = key; room.pv = room.pv.map(v => v + 1); } // a new step: old taps from the last one no longer count
+    if (c.phase === 'battle' && !room.battleOn) startCoopBattle();
+    for (let p = 1; p < c.n; p++) if (!c.away[p]) room.net.to(p, { t: 'view', v: Coop.view(c, p), pv: room.pv[p] });
+    onView(Coop.view(c, 0));
+  }
+  function hostMsg(p, m) {
+    const c = room.coop; if (!c || !m) return;
+    if (m.t === 'act') {
+      if (m.pv === room.pv[p] && Coop.act(c, p, String(m.name), m.args)) { room.pv[p]++; hostChanged(); }
+      else room.net.to(p, { t: 'view', v: Coop.view(c, p), pv: room.pv[p] }); // refused or out of date: send the current view back
+    } else if (m.t === 'bact' || m.t === 'bready') B.coopMsg(p, m);
+  }
+  function startCoopBattle() {
+    const c = room.coop, s = Coop.battleSetup(c); if (!s) return;
+    room.battleOn = true;
+    // upgraded or retagged buildings have their own definitions: send them, so every page builds the same battle
+    const defs = {}, add = id => { if (Game.DEF[id] && !defs[id]) defs[id] = Game.DEF[id]; };
+    s.playerIds.forEach(add); (s.opts.coop || []).forEach(x => x.ids.forEach(add));
+    const cols = c.names.map((n, i) => Coop.COLOURS[i].hex);
+    room.net.all({ t: 'bstart', setup: s, defs, names: c.names, cols, away: c.away });
+    $('runModal').hidden = true; $('runBar').hidden = true; hudOn(false);
+    const r = room;
+    B.coop({ p: 0, host: true, names: c.names, cols, away: c.away, setup: s, defs,
+      all: m => { if (room === r) r.net.all(m); },
+      onOver(won) { if (room !== r) return; Coop.finishBattle(r.coop, won); r.battleOn = false; hostChanged(); },
+      onEnd() { if (room === r) go(); },
+      onQuit() { leaveRoom(); } });
+  }
+
+  // ----- everyone else: actions go to the host, views and battles come back -----
+  function clientMsg(m) {
+    if (m.t === 'view') { room.pv = m.pv; room.pend = 0; onView(m.v); return; }
+    if (m.t === 'bstart') {
+      $('runModal').hidden = true; $('runBar').hidden = true; hudOn(false);
+      const r = room;
+      B.coop({ p: room.me, host: false, names: m.names, cols: m.cols, away: m.away, setup: m.setup, defs: m.defs,
+        send: x => { if (room === r) r.net.send(x); }, onEnd() { if (room === r) go(); }, onQuit() { leaveRoom(); } });
+      return;
+    }
+    if (m.t === 'bstate') B.coopMsg(0, m);
+  }
+  // a new view: redraw only when this player's own part changed, or on the map and waiting screens, which show the team
+  function onView(v) {
+    const first = !run, old = room.sig, c = v.coop;
+    run = v;
+    room.sig = JSON.stringify(Object.assign({}, v, { coop: [c.phase, c.ready[c.me], c.votes[c.me]] }));
+    renderTeam();
+    if (B.busy()) return; // a battle or its report is up: the next screen comes after Continue
+    const onMap = !$('screenMap').hidden && run.phase === 'map';
+    if (first || old !== room.sig || room.screen === 'wait' || onMap) { if (onMap && !first) renderMap.keep = true; go(); }
+    else renderHud();
+  }
+  // the team strip under the HUD: each player's colour, name and where they are
+  const padBack = b => { b.dataset.pad = 'back'; return b; }; // a controller's B button (gamepad.js)
+  window.addEventListener('access-change', () => { if (room && run && run.coop) renderTeam(); }); // Team colours setting
+  function renderTeam() {
+    const s = $('coopStrip');
+    if (!room || !run || !run.coop) { s.hidden = true; return; }
+    const c = run.coop, me = c.me;
+    const state = i => {
+      if (c.away[i]) return 'left';
+      if (c.phase === 'prep' || c.phase === 'vote') return c.votes[i] != null ? 'voted' : c.done[i] ? 'on the map' : 'at their stop';
+      if (c.phase === 'loadout') return c.ready[i] ? 'ready' : 'picking';
+      return c.phase === 'battle' ? 'in battle' : '';
+    };
+    let line = '';
+    if (c.phase === 'prep' || c.phase === 'vote') line = run.phase === 'map' ? (c.votes[me] == null ? 'Vote for the next stop. The team moves when everyone has voted.' : 'Waiting for the others. Most votes wins; a tie goes to ' + esc(c.names[0]) + '\'s vote.') : 'Finish this stop. The team moves on together.';
+    else if (c.phase === 'loadout') line = c.ready[me] ? 'Waiting for the others to pick.' : 'Pick your loadout. The battle starts when everyone is ready.';
+    s.innerHTML = c.names.map((n, i) => `<span class="p${c.done[i] && !c.away[i] ? ' done' : ''}"><span class="ring" style="color:${Coop.hex(i)}"></span>${esc(n)}${i === me ? ' (you)' : ''} <span class="mute">${state(i)}</span></span>`).join('') + (line ? `<div class="msg">${line}</div>` : '');
+    s.hidden = $('runHud').hidden;
+  }
+  // after locking in a loadout, and while the battle opens
+  function renderWait() {
+    room.screen = 'wait';
+    showScreen('screenRun'); if (window.S3) S3.hide('s3Run');
+    const c = run.coop, body = $('runBody'); body.innerHTML = '';
+    const waiting = c.names.filter((n, i) => !c.ready[i] && !c.away[i]);
+    const head = c.phase === 'battle' ? 'The battle is starting' : 'Loadout locked in';
+    body.appendChild(el('div', 'banner', `<h2>${head}</h2><div class="sub">${c.phase === 'battle' || !waiting.length ? 'Everyone is ready.' : 'Waiting for ' + esc(nameList(waiting)) + ' to pick their loadout.'}</div>`));
+    const n = Run.node(run, run.at);
+    if (n && n.enemy) body.appendChild(el('div', 'stone', `<div style="padding:10px">${scoutHtml(n)}${c.extra.length ? `<div class="stat" style="margin-top:6px">With ${c.n} players the enemy brings ${c.n} bases: ${esc(nameList([n.enemy.name].concat(c.extra)))}.</div>` : ''}</div>`));
+    setBar(c.phase === 'loadout' ? [btn('Change my loadout', '', () => act(call('unready')), 'btnUnready')] : []);
+  }
+
   // ---------- routing ----------
   function go() {
     // Echoes (src/echo.js): the battle nodes you can reach next may get an Echo instead of the AI, decided once per node
-    if (run.phase === 'map' && window.Echo) Echo.assign(run, Echo.pool());
+    // (not in co-op for now: placeholder default, Echoes are one player's recorded base)
+    if (!room && run.phase === 'map' && window.Echo) Echo.assign(run, Echo.pool());
     save(); renderHud();
     $('runModal').hidden = true; $('runBar').hidden = true; $('mapSheet').hidden = true;
-    hudOn(true);
+    hudOn(true); if (room) room.screen = '';
     const ph = run.phase;
     document.body.dataset.tutScreen = ph === 'start-pick' ? 'draft' : ph; // which run screen is up, for the Guide (tutorial.js)
+    if (room && run.coop.phase === 'loadout') return run.coop.ready[run.coop.me] ? renderWait() : toLoadout();
+    if (room && run.coop.phase === 'battle') return renderWait();
     if (ph === 'map') return renderMap();
     if (ph === 'loadout') return toLoadout();
     if (ph === 'start-pick' || ph === 'reward') return renderOffer();
@@ -157,6 +347,7 @@
 
   // ---------- title ----------
   function toTitle() {
+    if (room) { const r = room; room = null; run = null; try { if (r.net) r.net.close(); } catch (e) { /* ignore */ } }
     if (B.stop) B.stop();
     hudOn(false); $('runBar').hidden = true; $('runModal').hidden = true;
     const saved = loadSaved(), live = saved && saved.phase !== 'over';
@@ -253,12 +444,16 @@
     const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${TYPE[n.type] || n.type} <span class="mute" style="font-size:12px">floor ${n.floor + 1} of ${run.map.floors.length}</span></div>`);
     if (n.enemy) txt.appendChild(el('div', '', scoutHtml(n)));
     else txt.appendChild(el('div', '', esc(TYPE_TEXT[n.type] || '')));
+    if (room) { const c = run.coop, who = c.names.filter((x, i) => c.votes[i] === n.id); if (who.length) txt.appendChild(el('div', 'goldt', 'Votes: ' + esc(nameList(who)))); }
     top.appendChild(txt); box.appendChild(top);
     const acts = el('div', 'acts');
     acts.appendChild(el('span', 'mute', r ? '' : d ? 'Visited.' : 'Not reachable from where you are.'));
     acts.lastChild.style.cssText = 'flex:1;font-size:12px;align-self:center';
     acts.appendChild(btn('Close', '', () => { selNode = null; renderMap.keep = true; renderMap(); }, 'btnSheetClose'));
-    if (r) acts.appendChild(btn('Travel here', 'gold', () => {
+    if (r && room) { // co-op: a vote, not a move (owner's decision: "Team vote")
+      const mine = run.coop.votes[run.coop.me] === n.id;
+      acts.appendChild(btn(mine ? 'Your vote ✓ · tap to take back' : 'Vote to go here', mine ? '' : 'gold', () => act(call(mine ? 'unvote' : 'vote', n.id)), 'btnTravel'));
+    } else if (r) acts.appendChild(btn('Travel here', 'gold', () => {
       // on the 3D map your warband walks the road first; the flat map (or no 3D) goes straight on
       const id = selNode; let went = false; const go2 = () => { if (went) return; went = true; selNode = null; act(Run.travel(run, id)); };
       if (window.Screens3D && window.Screens3D.travel && window.Screens3D.travel(id, go2)) { const t = $('btnTravel'); if (t) t.disabled = true; setTimeout(go2, 3500); } else go2();
@@ -280,6 +475,7 @@
           towerHp: DATA.CFG.towerHp + (((n.enemy || {}).adv || {}).towerHp || 0), startLevel: (((n.enemy || {}).adv || {}).startLevel || 1) } },
       scoutHtml: `<b class="goldt cap">Enemy scouted</b><br>` + scoutHtml(n),
       onPick(picked) {
+        if (room) { act(call('ready', picked.map(id => keyOf[id]))); return; } // co-op: lock in, the host starts the battle when everyone is ready
         try { localStorage.setItem(LAST, JSON.stringify({ seed: run.seed, keys: picked.map(id => keyOf[id]), pool: Object.values(keyOf) })); } catch (e) { /* ignore */ }
         const s = Run.battleSetup(run, picked.map(id => keyOf[id]));
         if (!s) return;
@@ -288,7 +484,7 @@
         logMark = run.log.length;
         B.start(s.playerIds, s.enemy, s.opts, won => { if (rec && Echo.finish(rec, won)) Echo.saveOwn(rec); Run.finishBattle(run, won); go(); });
       },
-      onLeave() { Run.finishBattle(run, false); save(); go(); }, // owner's decision: leaving a run battle counts as a loss
+      onLeave() { if (room) return confirmLeave(); Run.finishBattle(run, false); save(); go(); }, // owner's decision: leaving a run battle counts as a loss
     });
     $('runBar').hidden = true;
   }
@@ -311,7 +507,7 @@
     const sec = (title, kind) => {
       const h = el('div', 'secH', `<span>${title}</span>`);
       if (rc[kind] != null) { // the start draft has one free reroll per run (owner's decision after the eighth playtest)
-        const b = btn(o.kind === 'start' ? 'Free reroll (once)' : `Reroll: ${rc[kind]} crowns`, '', () => act(Run.reroll(run, kind)), 'btnReroll' + (kind === 'buildings' ? 'B' : 'U'));
+        const b = btn(o.kind === 'start' ? 'Free reroll (once)' : `Reroll: ${rc[kind]} crowns`, '', () => act(call('reroll', kind)), 'btnReroll' + (kind === 'buildings' ? 'B' : 'U'));
         b.disabled = run.crowns < rc[kind]; h.appendChild(b);
       }
       body.appendChild(h);
@@ -321,7 +517,7 @@
       sec(o.upgrades && o.upgrades.length ? 'Take a building' : 'Take one building', 'buildings');
       // the shop-style shelf (cards.js): tap a building for its stats and the Take button; a mouse hover shows the stats too
       shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], actions: () => {
-        const b = btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(Run.pick(run, 'building', i)); });
+        const b = btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); });
         b.dataset.tut = 'draft-take'; return [b];
       } })), { label: 'Buildings offered', tut: o.kind === 'start' ? 'draft-cards' : 'reward-cards' });
       body.appendChild(shelfB); shelfB.settle();
@@ -331,7 +527,7 @@
       const g = el('div', 'offer');
       o.upgrades.forEach((key, i) => {
         const p = entry(key); if (!p) return;
-        g.appendChild(upgradeCard(p, path => { logMark = run.log.length; act(Run.pick(run, 'upgrade', i, path)); }));
+        g.appendChild(upgradeCard(p, path => { logMark = run.log.length; act(call('pick', 'upgrade', i, path)); }));
       });
       body.appendChild(g);
     }
@@ -339,7 +535,7 @@
     s3('s3Run', 'spoils', { key: 'offer' + run.seed + '@' + run.at + o.kind + (o.step || '') + offerDefs.map(d => d.id).join(','), defs: offerDefs },
       i => { const nb = (o.buildings || []).length; if (shelfB && i < nb) shelfB.select(i); else showCard(body.querySelectorAll('.ups')[i - nb] && body.querySelectorAll('.ups')[i - nb].closest('.card')); });
     const bar = [];
-    if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(Run.skip(run)); }, 'btnSkip'));
+    if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(call('skip')); }, 'btnSkip'));
     setBar(bar, o.kind === 'start' ? 'Your first four buildings. More come from battles, elites and shops.' : '');
   }
   function upgradeCard(p, onPick, label) {
@@ -361,7 +557,7 @@
     const body = $('runBody'), items = (run.shop && run.shop.items) || []; body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.shop)}</h2><div class="sub">You have ${crowns(run.crowns)} crowns. Selling is the only way to remove a building from your pool.</div>`));
     const buy = (it, i) => {
-      const b = btn(it.sold ? 'Sold' : `Buy: ${it.price} crowns`, it.sold ? '' : 'gold', () => act(Run.shopBuy(run, i)));
+      const b = btn(it.sold ? 'Sold' : `Buy: ${it.price} crowns`, it.sold ? '' : 'gold', () => act(call('shopBuy', i)));
       b.disabled = !!it.sold || run.crowns < it.price; b.dataset.shop = i; return b;
     };
     // the first market's deals (owner's decision after the eighth playtest): 2 cheap buildings and 1 cheap relic; taking one ends the others
@@ -393,10 +589,10 @@
       const r = el('div', 'row sellrow', Cards.preview(d) + `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="cb">${Cards.badges(d)}</div></div>`);
       const label = `Sell: +${v} crowns`;
       const b = el('button', 'btn', label); b.dataset.sell = p.key;
-      twoTap(b, 'sell' + p.key, label, 'Tap again to sell', () => act(Run.shopSell(run, p.key)));
+      twoTap(b, 'sell' + p.key, label, 'Tap again to sell', () => act(call('shopSell', p.key)));
       r.appendChild(b); body.appendChild(r);
     });
-    setBar([btn('Leave shop', 'gold', () => act(Run.leave(run)), 'btnLeaveNode')]);
+    setBar([btn('Leave shop', 'gold', () => act(call('leave')), 'btnLeaveNode')]);
   }
   function towerItemText(it) {
     return `<b>Tower ${it.id === 'hp' ? 'walls' : 'arrows'}</b>: +${it.amount} starting ${it.id === 'hp' ? 'life' : 'damage'} in every battle this run.`;
@@ -410,11 +606,11 @@
     if (ev.kind === 'upgrade') {
       body.appendChild(el('div', 'secH', '<span>Choose a building and a version</span>'));
       const g = el('div', 'offer');
-      eligibleForUpgrade(ev.keys).forEach(p => g.appendChild(upgradeCard(p, path => act(Run.eventChoose(run, { key: p.key, path })), 'Choose')));
+      eligibleForUpgrade(ev.keys).forEach(p => g.appendChild(upgradeCard(p, path => act(call('eventChoose', { key: p.key, path })), 'Choose')));
       body.appendChild(g);
       s3('s3Run', 'anvil', { key: 'evup' + run.seed + '@' + run.at, defs: eligibleForUpgrade(ev.keys).map(defOf) });
       if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building in your pool is already upgraded.'));
-      setBar([btn('Leave', '', () => act(Run.leave(run)), 'btnLeaveNode')]);
+      setBar([btn('Leave', '', () => act(call('leave')), 'btnLeaveNode')]);
       return;
     }
     // tag change: building, then faction or element, then the new tag
@@ -456,9 +652,9 @@
         if (!cur || cur[axis] === t) return; pick.axis = axis; pick.tag = t; renderEvent();
       });
     else window.S3 && S3.hide('s3Run');
-    const ok = btn('Change tag', 'gold', () => { const c = { key: pick.key, tag: pick.tag }; pick = { key: null, axis: null, tag: null }; act(Run.eventChoose(run, c)); }, 'btnEventOk');
+    const ok = btn('Change tag', 'gold', () => { const c = { key: pick.key, tag: pick.tag }; pick = { key: null, axis: null, tag: null }; act(call('eventChoose', c)); }, 'btnEventOk');
     ok.disabled = !(pick.key && pick.tag);
-    setBar([btn('Leave', '', () => { pick = { key: null, axis: null, tag: null }; act(Run.leave(run)); }, 'btnLeaveNode'), ok],
+    setBar([btn('Leave', '', () => { pick = { key: null, axis: null, tag: null }; act(call('leave')); }, 'btnLeaveNode'), ok],
       p && pick.tag ? `${esc(defOf(p).name)}: ${esc(p[pick.axis])} becomes ${esc(pick.tag)}.` : '');
   }
   const eligibleForUpgrade = keys => (keys ? keys.map(entry).filter(Boolean) : run.pool.filter(p => !p.up));
@@ -469,11 +665,11 @@
     const body = $('runBody'); body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.upgrade)}</h2><div class="sub">${TYPE_TEXT.upgrade}</div>`));
     const g = el('div', 'offer');
-    eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, path => act(Run.upgradeNode(run, p.key, path)), 'Choose')));
+    eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, path => act(call('upgradeNode', p.key, path)), 'Choose')));
     body.appendChild(g);
     s3('s3Run', 'anvil', { key: 'forge' + run.seed + '@' + run.at, defs: eligibleForUpgrade(Run.upgradable(run)).map(defOf) });
     if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building in your pool is already upgraded.'));
-    setBar([btn('Leave without upgrading', '', () => act(Run.leave(run)), 'btnLeaveNode')]);
+    setBar([btn('Leave without upgrading', '', () => act(call('leave')), 'btnLeaveNode')]);
   }
 
   // ---------- run end ----------
@@ -500,6 +696,7 @@
       body.appendChild(el('div', 'secH', '<span>The road</span>'));
       body.appendChild(el('div', 'stone', run.log.map(l => '<div>' + esc(l) + '</div>').join(''))).style.cssText = 'padding:10px;font-size:13px;color:var(--mute)';
     }
+    if (room) { const c = run.coop; body.insertBefore(el('div', 'stat', 'The team: ' + c.names.map((x, i) => `<span class="dot" style="background:${Coop.hex(i)}"></span>${esc(x)}`).join(', ')), body.children[1]); setBar([btn('Leave the room', 'gold', () => leaveRoom(), 'btnEndTitle')]); return; }
     setBar([btn('Title', '', toTitle, 'btnEndTitle'), btn('New run', 'gold', newRun, 'btnEndNew')]);
   }
 
@@ -514,8 +711,9 @@
     setTimeout(() => { if (armed === 'new' && armedAt === now) { armed = ''; $('btnNewRun').textContent = 'New run'; } }, 6000);
   };
   $('btnTest').onclick = () => { run = null; hudOn(false); $('runBar').hidden = true; B.test(); };
-  $('btnLoadBack').onclick = toTitle;
-  $('hudMenu').onclick = () => { save(); run = null; toTitle(); };
+  $('btnLoadBack').onclick = () => room ? confirmLeave() : toTitle();
+  $('hudMenu').onclick = () => { if (room) return confirmLeave(); save(); run = null; toTitle(); };
+  $('btnCoop').onclick = () => { if (!room) coopScreen(); };
   $('hudRelics').onclick = () => modal('Relics', relicRows().concat([el('div', 'stat', towerLine())]));
   $('hudPool').onclick = () => modal('Your pool', poolCards());
   $('runModal').onclick = ev => { if (ev.target === $('runModal')) $('runModal').hidden = true; };

@@ -1,0 +1,95 @@
+// Co-op runs: 2 to 4 bots play whole co-op runs through coop.js, with real battles from sim.js.
+// Checks the team stays together: one map stop, shared lives and tower, every player's own pool, votes and ready-ups.
+const G = require('../src/sim.js'); const Run = require('../src/run.js'); const Coop = require('../src/coop.js');
+function rng(a) { return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
+function botBuild(st, si, r) {
+  const side = st.sides[si];
+  if (st.round > 1 && r() < 0.5) G.upgradeMine(st, si);
+  if (r() < 0.08) G.upgradeTower(st, si);
+  const ids = side.loadout.map(d => d.id);
+  for (let k = 0; k < 20; k++) {
+    const def = side.loadout[Math.floor(r() * ids.length)]; if (side.gold < G.cost(side, def)) continue;
+    let done = false;
+    for (let y = 0; y < 5 && !done; y++) for (let x = 0; x < 5 && !done; x++) if (G.canPlace(side, def, x, y)) done = !!G.place(st, si, def.id, x, y);
+  }
+  for (const b of side.placed.slice()) if (r() < 0.3) G.upgrade(st, si, b.uid);
+}
+function playerStep(coop, p, r) {
+  const v = Coop.view(coop, p), run = coop.runs[p];
+  if (v.coop.phase === 'prep') {
+    if (run.phase === 'start-pick' || run.phase === 'reward') {
+      const o = run.offer; if (r() < 0.1 && o.canSkip) return Coop.act(coop, p, 'skip');
+      if (r() < 0.1 && Coop.act(coop, p, 'reroll', ['buildings'])) return true;
+      if (o.upgrades.length && r() < 0.3) return Coop.act(coop, p, 'pick', ['upgrade', 0, r() < 0.5 ? 'A' : 'B']);
+      return Coop.act(coop, p, 'pick', ['building', Math.floor(r() * o.buildings.length)]);
+    }
+    if (run.phase === 'shop') { for (let i = 0; i < run.shop.items.length; i++) if (r() < 0.3) Coop.act(coop, p, 'shopBuy', [i]); return Coop.act(coop, p, 'leave'); }
+    if (run.phase === 'event') {
+      const ev = run.event;
+      if (ev.kind === 'upgrade' && ev.keys.length) return Coop.act(coop, p, 'eventChoose', [{ key: ev.keys[0], path: 'A' }]);
+      if (ev.kind === 'retag') { const e = run.pool[0]; const tag = ev.tags.find(t => t !== e.faction && t !== e.element); return Coop.act(coop, p, 'eventChoose', [{ key: e.key, tag }]); }
+      return Coop.act(coop, p, 'leave');
+    }
+    if (run.phase === 'upgrade') { const ks = Run.upgradable(run); return ks.length ? Coop.act(coop, p, 'upgradeNode', [ks[0], 'B']) : Coop.act(coop, p, 'leave'); }
+  }
+  if ((v.coop.phase === 'prep' || v.coop.phase === 'vote') && run.phase === 'map' && v.coop.votes[p] == null) {
+    const reach = Coop.reachable(coop); return Coop.act(coop, p, 'vote', [reach[Math.floor(r() * reach.length)]]);
+  }
+  if (v.coop.phase === 'loadout' && !v.coop.ready[p]) {
+    const keys = run.pool.map(e => e.key).sort(() => r() - 0.5).slice(0, 6);
+    return Coop.act(coop, p, 'ready', [keys]);
+  }
+  return false;
+}
+let total = 0;
+const results = {};
+for (const n of [2, 3, 4]) {
+  results[n] = { won: 0, lost: 0, battles: 0, maxUnits: 0 };
+  for (let seed = 1; seed <= 6; seed++) {
+    const r = rng(seed * 7 + n), names = ['Evan', 'Sam', 'Ana', 'Lee'].slice(0, n);
+    const coop = Coop.newCoop(seed * 1000 + n, names);
+    if (seed === 3) Coop.setAway(coop, n - 1, true); // one player leaves at the start: the team still finishes
+    let guard = 0;
+    while (coop.phase !== 'over') {
+      if (++guard > 20000) throw new Error('co-op run stuck in ' + coop.phase + ' ' + JSON.stringify(coop.runs.map(x => x.phase)));
+      if (coop.phase === 'battle') {
+        const s = Coop.battleSetup(coop); if (!s) throw new Error('no battle setup');
+        if (s.opts.coop.length !== n - 1) throw new Error('one enemy base per player');
+        if (seed >= 4) { // quick outcomes, so later floors (markets, events, elites, the boss) get played too
+          const lives = coop.lives, won = r() < 0.85; Coop.finishBattle(coop, won); results[n].battles++;
+          if (!won && coop.phase !== 'over' && coop.lives !== Math.max(0, lives - 1)) throw new Error('shared lives');
+          continue;
+        }
+        const st = G.newBattle(s.playerIds, s.enemy, s.opts);
+        while (st.phase !== 'over' && st.round < 60) {
+          for (let k = 0; k < n; k++) botBuild(st, 2 * k, r);
+          G.startRound(st);
+          while (st.phase === 'combat') { G.tick(st, 0.05); results[n].maxUnits = Math.max(results[n].maxUnits, st.units.length); }
+        }
+        const lives = coop.lives;
+        Coop.finishBattle(coop, st.winner === 0); results[n].battles++;
+        if (st.winner !== 0 && coop.lives !== Math.max(0, lives - 1)) throw new Error('shared lives');
+        continue;
+      }
+      let moved = false;
+      for (let p = 0; p < n; p++) if (!coop.away[p] && playerStep(coop, p, r)) moved = true;
+      if (!moved) throw new Error('nobody can move in ' + coop.phase + ' ' + JSON.stringify(coop.runs.map(x => x.phase)));
+      // invariants: everyone on the same stop, the same lives and tower; each pool is the player's own
+      for (const x of coop.runs) {
+        if (x.map !== coop.map || x.tower !== coop.tower || x.at !== coop.at || x.lives !== coop.lives) throw new Error('shared state split');
+        if (x.pool.length < 1 && x.phase !== 'start-pick') throw new Error('empty pool');
+      }
+    }
+    results[n][coop.result === 'won' ? 'won' : 'lost']++; total++;
+    if (coop.runs.some(x => x.phase !== 'over')) throw new Error('a player not at the end');
+    const v = JSON.parse(JSON.stringify(Coop.view(coop, n - 1))); if (!v.coop || v.coop.n !== n) throw new Error('view');
+  }
+}
+for (const n in results) console.log(`${n} players: runs won ${results[n].won}, lost ${results[n].lost}; battles ${results[n].battles}; max units ${results[n].maxUnits}`);
+// the vote: most votes wins, a tie goes to the host
+{
+  const c = Coop.newCoop(5, ['A', 'B', 'C']); c.votes = [1, 2, 2]; if (Coop.tally(c) !== 2) throw new Error('majority');
+  c.votes = [1, 2, null]; if (Coop.tally(c) !== 1) throw new Error('host breaks ties');
+  c.votes = [null, 2, 1]; if (Coop.tally(c) !== 1) throw new Error('lowest when the host has no vote');
+}
+console.log('co-op run checks held (' + total + ' runs)');

@@ -30,9 +30,12 @@
     return { seed, factions: f, pool, elements: [...new Set(pool.map(id => DEF[id].element))], opening: [melee, second] };
   }
 
+  // Sides are bases. Co-op (owner's decisions 2026-12-18): up to 4 players share one lane and one tower, and the enemy
+  // gets one base per player. Bases alternate player, enemy: 0 and 1 are the leads, which hold each team's tower;
+  // player k is base 2k and its enemy base is 2k+1. A unit's side is its team (0 or 1) and its owner is its base.
   function newSide(idx, loadoutIds) {
     return {
-      idx, gold: CFG.startGold, mine: 0, towerLvl: 0, towerHp: CFG.towerHp, towerMaxHp: CFG.towerHp, towerCd: 0,
+      idx, team: idx & 1, gold: CFG.startGold, mine: 0, towerLvl: 0, towerHp: CFG.towerHp, towerMaxHp: CFG.towerHp, towerCd: 0,
       cells: {}, unlocked: {}, placed: [], loadout: loadoutIds.map(id => DEF[id]),
       counts: {}, levels: {}, dealt: zeroTypes(), taken: zeroTypes(), towerDmgRound: 0, towerDmgTotal: 0,
       deathsRound: 0, deathsPay: 0, upgradeSpentPhase: 0, spawnTally: null, lastIncome: [], thunderT: 0, colossus: 0,
@@ -40,18 +43,25 @@
     };
   }
 
+  // co-op (optional): opts.coop = [{ ids, enemy, player, foe }, ...] for players 2 to 4, each with its own enemy base
   function newBattle(playerIds, enemy, opts) {
     opts = opts || {};
+    const extra = opts.coop || [], n = 1 + extra.length;
+    const sides = [newSide(0, playerIds), newSide(1, enemy.pool)];
+    extra.forEach((c, k) => { sides.push(newSide(2 + 2 * k, c.ids), newSide(3 + 2 * k, c.enemy.pool)); });
     const st = {
-      round: 1, phase: 'build', t: 0, units: [], sides: [newSide(0, playerIds), newSide(1, enemy.pool)],
+      round: 1, phase: 'build', t: 0, units: [], sides,
       winner: null, fx: [], history: {}, rng: rngFrom((enemy.seed || 1) * 7919 + 13), enemy, nextUnit: 1, depth: 0,
       ai: Object.assign({ delay: 1, mistake: 0.15 }, opts.ai || {}), time: 0,
+      players: n, laneHalf: CFG.laneHalf * (1 + D.COOP_CFG.laneWiden * (n - 1)), // placeholder: the lane widens per extra player
     };
+    sides[1].foe = enemy; extra.forEach((c, k) => { sides[3 + 2 * k].foe = c.enemy; });
     // run layer (optional): opts.player / opts.enemy = { tagBonus: { Humans: 1 }, gold, income, towerHp, towerDmg, startLevel }
-    [opts.player, opts.enemy].forEach((x, i) => {
+    const runOpts = [opts.player, opts.enemy]; extra.forEach(c => runOpts.push(c.player, c.foe));
+    runOpts.forEach((x, i) => {
       if (!x) return; const s = st.sides[i];
       s.tagBonus = x.tagBonus || null; s.bonusIncome = x.income || 0; s.gold += x.gold || 0;
-      s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0;
+      if (i < 2) { s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0; } // one tower per team
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
     });
@@ -186,9 +196,10 @@
   const mineCost = side => side.mine >= CFG.mineMax ? null : CFG.mineBaseCost + CFG.mineStepCost * side.mine;
   const towerCost = side => side.towerLvl >= CFG.towerMax ? null : CFG.towerUpCost + CFG.towerUpStep * side.towerLvl;
   function upgradeMine(st, si) { const s = st.sides[si], c = mineCost(s); if (st.phase !== 'build' || c == null || s.gold < c) return false; s.gold -= c; s.mine++; logAct(st, si, ['mine']); return true; }
+  // co-op: any player buys the shared tower's next level with their own gold (owner's decision 2026-12-18)
   function upgradeTower(st, si) {
-    const s = st.sides[si], c = towerCost(s); if (st.phase !== 'build' || c == null || s.gold < c) return false;
-    const g = towerGain(s); s.gold -= c; s.towerLvl++; s.towerMaxHp += g.hp; s.towerDmgBonus += g.dmg; logAct(st, si, ['tower']); return true; // raises maximum life only, no heal (owner's decision after the sixth playtest)
+    const s = st.sides[si], T = st.sides[s.team], c = towerCost(T); if (st.phase !== 'build' || c == null || s.gold < c) return false;
+    const g = towerGain(T); s.gold -= c; T.towerLvl++; T.towerMaxHp += g.hp; T.towerDmgBonus += g.dmg; logAct(st, si, ['tower']); return true; // raises maximum life only, no heal (owner's decision after the sixth playtest)
   }
   // each tower level gives less than the one before
   function towerGain(side) { let k = 1; for (let i = 0; i < side.towerLvl; i++) k *= CFG.towerUpDecay; // a multiply loop, not Math.pow, which can differ between browsers
@@ -227,7 +238,7 @@
   function makeUnit(st, si, spec, pos, src, sf, se, summon, lat) {
     const side = st.sides[si];
     const u = {
-      id: st.nextUnit++, side: si, pos, lat: lat != null ? lat : (st.rng() * 2 - 1) * (CFG.laneHalf - 1), rad: spec.rad || (spec.kind === 'siege' ? 1.2 : spec.hp >= 200 ? 1.0 : 0.8), name: spec.name, kind: spec.kind, flying: spec.kind === 'flying',
+      id: st.nextUnit++, side: side.team, owner: si, pos, lat: lat != null ? lat : (st.rng() * 2 - 1) * (st.laneHalf - 1), rad: spec.rad || (spec.kind === 'siege' ? 1.2 : spec.hp >= 200 ? 1.0 : 0.8), name: spec.name, kind: spec.kind, flying: spec.kind === 'flying',
       hp: spec.hp, maxHp: spec.hp, shield: 0, dmg: spec.dmg, ivl: spec.ivl, rng: spec.rng, spd: spec.spd, dt: spec.dt, at: spec.at,
       traits: spec.traits || {}, src: src || 0, feed: spec.feed || null, sup: spec.sup || null, sf, se, cd: st.rng() * 0.4, first: true, atk: 0, growth: 0,
       slowT: 0, chill: 0, frozenT: 0, stunT: 0, markT: 0, vulnT: 0, weakT: 0, burnT: 0, burnDps: 0, burnBy: null, invT: 0,
@@ -245,7 +256,7 @@
   }
   function spawnBuilding(st, si, b) {
     const side = st.sides[si], spec = effectiveSpec(side, b); if (!spec) return;
-    for (let i = 0; i < spec.n; i++) makeUnit(st, si, spec, si === 0 ? 2 + st.rng() * 4 : CFG.laneLen - 2 - st.rng() * 4, b.uid, b.def.faction, b.def.element, false);
+    for (let i = 0; i < spec.n; i++) makeUnit(st, si, spec, side.team === 0 ? 2 + st.rng() * 4 : CFG.laneLen - 2 - st.rng() * 4, b.uid, b.def.faction, b.def.element, false);
   }
   // spawners that a retrigger aura (Moonwell) fires a second time
   function retriggered(side) {
@@ -275,14 +286,14 @@
     if (st.echo) setBase(st, 1, echoBase(st));
     st.phase = 'combat'; st.t = 0;
     for (const side of st.sides) {
-      const si = side.idx;
+      const si = side.idx, tm = side.team;
       side.towerDmgRound = 0; side.deathsRound = 0; side.deathsPay = 0; side.spawnTally = newTally(); side.soldThisPhase = false; side.spawnLog = {}; side.placed.forEach(b => { b.upPhase = 0; });
-      for (const u of st.units) if (u.side === si) { u.ramp = 0; if ((side.levels.Earth || 0) >= 6) u.shield = Math.max(u.shield, u.maxHp * CFG.stoneskin); }
+      for (const u of st.units) if (u.owner === si) { u.ramp = 0; if ((side.levels.Earth || 0) >= 6) u.shield = Math.max(u.shield, u.maxHp * CFG.stoneskin); }
       triggerSide(st, si);
       if ((side.levels.Orcs || 0) >= 6 && st.round % CFG.warDrumsEvery === 0) triggerSide(st, si);
       if ((side.levels.Demons || 0) >= 6 && st.round % CFG.hellgateEvery === 0) {
-        let front = si === 0 ? 2 : CFG.laneLen - 2;
-        for (const u of st.units) if (u.side === si && !u.dead) front = si === 0 ? Math.max(front, u.pos) : Math.min(front, u.pos);
+        let front = tm === 0 ? 2 : CFG.laneLen - 2;
+        for (const u of st.units) if (u.side === tm && !u.dead) front = tm === 0 ? Math.max(front, u.pos) : Math.min(front, u.pos);
         const g = summon(st, si, 'greaterDemon', front, null); if (g) { g.sf = 'Demons'; }
       }
     }
@@ -313,7 +324,7 @@
   function dealDamage(st, att, tgt, amount, dtype, fl) {
     fl = fl || {};
     if (tgt.dead || tgt.invT > 0 || amount <= 0) return 0;
-    const ts = st.sides[tgt.side];
+    const ts = st.sides[tgt.owner];
     if (fl.direct && has(ts, 'Shadow', tgt) && st.rng() < CFG.evasion) { if ((ts.levels.Shadow || 0) >= 6) tgt.ambush = true; tgt.hit = -0.25; return 0; }
     let m = dtype ? TYPE_TABLE[dtype][tgt.at] : 1;
     if (tgt.vulnT > 0) m *= 1.25;
@@ -329,7 +340,7 @@
     tgt.hp -= dmg; tgt.hit = 0.15;
     const key = dtype || 'Other';
     ts.taken[key] += total;
-    if (att) { const as = st.sides[att.side]; as.dealt[key] += total; credit(as, att, total); }
+    if (att) { const as = st.sides[att.owner]; as.dealt[key] += total; credit(as, att, total); }
     if (tgt.hp <= 0) {
       if (has(ts, 'Light', tgt) && !tgt.divine) {
         tgt.divine = true; tgt.hp = 1; tgt.invT = CFG.divineTime; st.fx.push({ k: 'burst', pos: tgt.pos, lat: tgt.lat, t: 0.4, c: '#F2E3A0' });
@@ -344,24 +355,27 @@
     return total;
   }
   function terrorOn(st, att) {
-    const es = st.sides[1 - att.side], lv = es.levels.Demons || 0; if (lv < 2) return false;
-    for (const e of st.units) if (e.side !== att.side && !e.dead && dist(e, att) <= CFG.terrorRange && (lv >= 4 || e.sf === 'Demons')) return true;
+    for (const e of st.units) {
+      if (e.side === att.side || e.dead) continue;
+      const lv = st.sides[e.owner].levels.Demons || 0; if (lv < 2) continue;
+      if (dist(e, att) <= CFG.terrorRange && (lv >= 4 || e.sf === 'Demons')) return true;
+    }
     return false;
   }
   function kill(st, tgt, att, fl) {
     if (tgt.dead) return; tgt.dead = true;
-    const ts = st.sides[tgt.side]; ts.deathsRound++;
+    const ts = st.sides[tgt.owner]; ts.deathsRound++;
     const sb = tgt.src && byUid(ts, tgt.src); let pay = 1;
     if (sb) for (const m of ts.placed) if (m.def.econ === 'deaths' && neighbors(ts, m).includes(sb) && partner(m, sb)) pay = 2;
     ts.deathsPay += pay;
-    for (const s of st.sides) if ((s.levels.Undead || 0) >= 6) { s.colossus++; if (s.colossus >= CFG.colossusDeaths) { s.colossus -= CFG.colossusDeaths; const c = summon(st, s.idx, 'colossus', s.idx === 0 ? 3 : CFG.laneLen - 3, null); if (c) c.sf = 'Undead'; } }
+    for (const s of st.sides) if ((s.levels.Undead || 0) >= 6) { s.colossus++; if (s.colossus >= CFG.colossusDeaths) { s.colossus -= CFG.colossusDeaths; const c = summon(st, s.idx, 'colossus', s.team === 0 ? 3 : CFG.laneLen - 3, null); if (c) c.sf = 'Undead'; } }
     if (att && !att.dead) {
-      const as = st.sides[att.side]; att.kills = (att.kills || 0) + 1;
+      const as = st.sides[att.owner]; att.kills = (att.kills || 0) + 1;
       const b = att.src && byUid(as, att.src); if (b) b.kills++;
       if (att.traits.growOnKill) att.growth = Math.min(1.5, att.growth + 0.15);
       if (att.traits.harvest && b) b.harvest++;
       if (att.feed) { const fb = byUid(as, att.feed); if (fb) fb.harvest++; }
-      if (att.traits.summonOnKill) summon(st, att.side, 'skeleton', tgt.pos, att, tgt.lat);
+      if (att.traits.summonOnKill) summon(st, att.owner, 'skeleton', tgt.pos, att, tgt.lat);
       if (fl && fl.wildfire && (as.levels.Fire || 0) >= 6 && st.depth < 6) {
         st.depth++; st.fx.push({ k: 'burst', pos: tgt.pos, lat: tgt.lat, t: 0.35, c: '#F28A3C' });
         nearestN(st, tgt.side, tgt, 3, CFG.splashCap, tgt).forEach(e => dealDamage(st, att, e, 25, 'Magic', { wildfire: true })); st.depth--;
@@ -372,16 +386,16 @@
       nearestN(st, 1 - tgt.side, tgt, tgt.traits.deathBurst.r, CFG.splashCap, null).forEach(e => dealDamage(st, tgt, e, tgt.traits.deathBurst.dmg, 'Magic', {})); st.depth--; // owner: Cinderburst follows the splash cap
     }
     if (!tgt.summon) {
-      if (tgt.traits.summonOnDeath) summon(st, tgt.side, tgt.traits.summonOnDeath, tgt.pos, tgt, tgt.lat);
-      else if (has(ts, 'Undead', tgt) && st.rng() < CFG.reanimChance) summon(st, tgt.side, 'skeleton', tgt.pos, tgt, tgt.lat);
+      if (tgt.traits.summonOnDeath) summon(st, tgt.owner, tgt.traits.summonOnDeath, tgt.pos, tgt, tgt.lat);
+      else if (has(ts, 'Undead', tgt) && st.rng() < CFG.reanimChance) summon(st, tgt.owner, 'skeleton', tgt.pos, tgt, tgt.lat);
     }
   }
   function applyChill(st, att, tgt) {
     tgt.slowT = CFG.chillTime;
-    if ((st.sides[att.side].levels.Frost || 0) >= 6) { tgt.chill++; if (tgt.chill >= CFG.shatterStacks) { tgt.chill = 0; tgt.frozenT = CFG.shatterTime; } }
+    if ((st.sides[att.owner].levels.Frost || 0) >= 6) { tgt.chill++; if (tgt.chill >= CFG.shatterStacks) { tgt.chill = 0; tgt.frozenT = CFG.shatterTime; } }
   }
   function hitUnit(st, u, tgt) {
-    const as = st.sides[u.side];
+    const as = st.sides[u.owner];
     let m = 1 + u.growth;
     if (u.first && u.traits.firstMult) m *= u.traits.firstMult;
     if (u.ambush) { m *= 2; u.ambush = false; }
@@ -415,7 +429,7 @@
     }
   }
   function attack(st, u, tgt) {
-    const as = st.sides[u.side];
+    const as = st.sides[u.owner];
     const hits = ((as.levels.Elves || 0) >= 6 && (u.atk + 1) % 3 === 0) ? 2 : 1;
     const tpos = tgt === 'tower' ? enemyTowerPos(u.side) : tgt.pos, tlat = tgt === 'tower' ? u.lat * 0.4 : tgt.lat;
     for (let i = 0; i < hits; i++) {
@@ -435,7 +449,7 @@
       let low = null; for (const a of st.units) if (a.side === u.side && !a.dead && a !== u && dist(a, u) <= 12 && a.hp < a.maxHp && (!low || a.hp / a.maxHp < low.hp / low.maxHp)) low = a;
       if (low) low.hp = Math.min(low.maxHp, low.hp + u.dmg * 0.8);
     }
-    if (u.traits.launch && u.atk % 2 === 1) summon(st, u.side, 'gobling', tpos + (u.side === 0 ? -1 : 1), u, tlat);
+    if (u.traits.launch && u.atk % 2 === 1) summon(st, u.owner, 'gobling', tpos + (u.side === 0 ? -1 : 1), u, tlat);
     u.first = false; u.cloaked = false; u.atk++; u.ramp++;
   }
 
@@ -466,7 +480,7 @@
     const atTower = [front[0] != null && L - front[0] <= CFG.towerRng, front[1] != null && front[1] <= CFG.towerRng];
     for (const u of st.units) {
       if (u.dead) continue;
-      const side = st.sides[u.side];
+      const side = st.sides[u.owner];
       if (u.hit > 0) u.hit -= dt; else if (u.hit < 0) u.hit = Math.min(0, u.hit + dt);
       if (u.markT > 0) u.markT -= dt; if (u.vulnT > 0) u.vulnT -= dt; if (u.weakT > 0) u.weakT -= dt; if (u.invT > 0) u.invT -= dt;
       if (u.slowT > 0) u.slowT -= dt;
@@ -495,7 +509,7 @@
       if (hold) { if (u.side === 0 && u.pos > holdAt) u.pos = holdAt; else if (u.side === 1 && u.pos < holdAt) u.pos = holdAt; }
     }
     // units take up space: bodies on the same layer (ground or air) push each other apart
-    const W = CFG.laneHalf, arr = st.units.filter(u => !u.dead).sort((a, b) => a.pos - b.pos);
+    const W = st.laneHalf, arr = st.units.filter(u => !u.dead).sort((a, b) => a.pos - b.pos);
     for (let i = 0; i < arr.length; i++) {
       const a = arr[i];
       for (let j = i + 1; j < arr.length; j++) {
@@ -513,7 +527,7 @@
     // towers
     for (const side of st.sides) {
       side.towerCd -= dt;
-      if (side.towerCd <= 0) {
+      if (side.idx < 2 && side.towerCd <= 0) { // only the two leads hold a tower
         const tp = side.idx === 0 ? 0 : L; let best = null, bd = 1e9;
         for (const e of st.units) { if (e.side === side.idx || e.dead || e.cloaked) continue; const d = Math.abs(e.pos - tp); if (d <= CFG.towerRng && d < bd) { bd = d; best = e; } }
         if (best) { side.towerCd = CFG.towerIvl; st.fx.push({ k: 'tshot', s: side.idx, b: { pos: best.pos, lat: best.lat }, t: 0.15, fly: best.flying }); side.dealt.Other += dealDamage(st, null, best, CFG.towerDmg + side.towerDmgBonus, null, {}); } // the tower's shots count in Damage dealt (Other)
@@ -522,7 +536,7 @@
         side.thunderT += dt;
         if (side.thunderT >= CFG.thunderEvery) {
           side.thunderT = 0; let top = null;
-          for (const e of st.units) if (e.side !== side.idx && !e.dead && (!top || e.hp > top.hp)) top = e;
+          for (const e of st.units) if (e.side !== side.team && !e.dead && (!top || e.hp > top.hp)) top = e;
           if (top) { st.fx.push({ k: 'bolt', pos: top.pos, lat: top.lat, t: 0.3 }); side.dealt.Magic += dealDamage(st, null, top, CFG.thunderDmg, 'Magic', {}); side.thunderDmg = (side.thunderDmg || 0) + CFG.thunderDmg; }
         }
       }
@@ -552,7 +566,7 @@
         if (b.def.kind !== 'economy') continue;
         const ns = neighbors(side, b), k = 1 + 0.5 * (b.level - 1); let g = 0;
         if (b.def.econ === 'factions') { const f = {}; side.placed.forEach(p => { f[p.def.faction] = 1; }); g = 5 * (Object.keys(f).length + ns.filter(n => partner(b, n)).length); }
-        else if (b.def.econ === 'survivors') { let c = 0; const dbl = ns.filter(n => partner(b, n)).map(n => n.uid); for (const u of st.units) if (u.side === si && !u.dead) c += dbl.includes(u.src) ? 2 : 1; g = Math.min(60, c); }
+        else if (b.def.econ === 'survivors') { let c = 0; const dbl = ns.filter(n => partner(b, n)).map(n => n.uid); for (const u of st.units) if (u.owner === si && !u.dead) c += dbl.includes(u.src) ? 2 : 1; g = Math.min(60, c); }
         else if (b.def.econ === 'upgrades') g = 0.4 * side.upgradeSpentPhase;
         else if (b.def.econ === 'stood') { g = 6 + 4 * b.stood + 4 * ns.filter(n => partner(b, n)).length; b.stood++; }
         else if (b.def.econ === 'elements') { const el = {}; side.placed.forEach(p => { el[p.def.element] = 1; }); g = 5 * (Object.keys(el).length + ns.filter(n => partner(b, n)).length); }
@@ -560,10 +574,11 @@
         g = Math.round(g * k * (b.def.payMult || 1)); b.gold += g; lines.push([b.def.name, g]);
       }
       side.lastIncome = lines; side.gold += lines.reduce((a, l) => a + l[1], 0); side.upgradeSpentPhase = 0;
-      if ((side.levels.Humans || 0) >= 6) for (const u of st.units) if (u.side === si && !u.dead) { u.maxHp *= 1 + CFG.veteran; u.hp *= 1 + CFG.veteran; u.dmg *= 1 + CFG.veteran; }
+      if ((side.levels.Humans || 0) >= 6) for (const u of st.units) if (u.owner === si && !u.dead) { u.maxHp *= 1 + CFG.veteran; u.hp *= 1 + CFG.veteran; u.dmg *= 1 + CFG.veteran; }
     }
     // what the AI is allowed to know about the player's army: everything seen on the lane this round
     const t = st.sides[0].spawnTally || newTally();
+    for (const s of st.sides) if (s.idx > 0 && s.team === 0 && s.spawnTally) { const x = s.spawnTally; ['dmg', 'armor'].forEach(k => { for (const j in x[k]) t[k][j] += x[k][j]; }); t.fly += x.fly; t.n += x.n; } // co-op: the whole player team
     for (const u of st.units) if (u.side === 0 && !u.dead) tally(t, u);
     st.history[st.round] = t;
     st.round++; st.phase = 'build'; st.fx.length = 0;
@@ -572,8 +587,8 @@
   }
 
   // ---------- enemy AI (rules from the design doc) ----------
-  function aiScore(st, def, info) {
-    const side = st.sides[1]; let s = 0;
+  function aiScore(st, def, info, ei) {
+    const side = st.sides[ei || 1]; let s = 0;
     const already = side.placed.some(b => b.def === def);
     if (def.kind === 'spawner') {
       s = 3;
@@ -593,8 +608,8 @@
     if (side.placed.some(b => b.def.element === def.element && b.def.faction !== def.faction)) s += 2;
     return s;
   }
-  function aiSpot(st, def) {
-    const side = st.sides[1]; let best = null, bs = -1e9;
+  function aiSpot(st, def, ei) {
+    const side = st.sides[ei || 1]; let best = null, bs = -1e9;
     const cx = (CFG.gridW - 1) / 2, cy = (CFG.gridH - 1) / 2;
     for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) {
       if (!canPlace(side, def, x, y)) continue;
@@ -609,28 +624,29 @@
     }
     return best;
   }
-  function aiBuild(st) {
-    const side = st.sides[1], pool = side.loadout, r = st.rng;
+  function aiBuild(st) { for (const s of st.sides) if (s.team === 1) aiBuildOne(st, s.idx); }
+  function aiBuildOne(st, ei) {
+    const side = st.sides[ei], pool = side.loadout, r = st.rng, foe = side.foe || st.enemy;
     const info = st.history[st.round - 1 - st.ai.delay] || null;
-    const tryPlace = id => { const def = DEF[id]; if (side.gold < cost(side, def)) return false; const sp = aiSpot(st, def); return sp ? !!place(st, 1, id, sp[0], sp[1]) : false; };
+    const tryPlace = id => { const def = DEF[id]; if (side.gold < cost(side, def)) return false; const sp = aiSpot(st, def, ei); return sp ? !!place(st, ei, id, sp[0], sp[1]) : false; };
     // themed opening
-    for (const id of st.enemy.opening) if (!side.placed.some(b => (b.def.base || b.def.id) === id) && st.round <= 3) tryPlace(id);
+    for (const id of foe.opening) if (!side.placed.some(b => (b.def.base || b.def.id) === id) && st.round <= 3) tryPlace(id);
     if (st.round === 1) return;
     // spending rule: safe (army at least as strong) => grow the mine first; losing => buildings
     const mine = armyValue(st, 1), theirs = armyValue(st, 0), ratio = theirs > 0 ? mine / theirs : (mine > 0 ? 2 : 1);
     const mc = mineCost(side);
     let saving = false;
     if (ratio >= 1 && mc != null && side.mine < st.round) {
-      if (side.gold >= mc) upgradeMine(st, 1);
+      if (side.gold >= mc) upgradeMine(st, ei);
       else if (ratio >= 1.15 && side.gold + incomePreview(side, st.round) >= mc) saving = true; // comfortably ahead: hold gold for the mine
     }
     // owner's decision after the sixth playtest: the enemy never buys tower upgrades
     // re-counter: sell one badly countered building if a much better one is in the pool
     if (info && side.placed.length >= 4) {
       const sp = side.placed.filter(b => b.def.kind === 'spawner' && b.placedRound <= st.round - 2);
-      const worst = sp.map(b => [aiScore(st, b.def, info), b]).sort((a, b) => a[0] - b[0])[0];
-      const bestPool = pool.filter(d => d.kind === 'spawner').map(d => aiScore(st, d, info)).sort((a, b) => b - a)[0];
-      if (worst && worst[0] < -1 && bestPool > worst[0] + 8) sell(st, 1, worst[1].uid);
+      const worst = sp.map(b => [aiScore(st, b.def, info, ei), b]).sort((a, b) => a[0] - b[0])[0];
+      const bestPool = pool.filter(d => d.kind === 'spawner').map(d => aiScore(st, d, info, ei)).sort((a, b) => b - a)[0];
+      if (worst && worst[0] < -1 && bestPool > worst[0] + 8) sell(st, ei, worst[1].uid);
     }
     if (saving) return;
     // owner's decision after the fifth playtest: the enemy upgrades smartly. Each step it takes an affordable
@@ -639,22 +655,22 @@
     const strength = (b, L) => (b.def.unit.n + Math.floor(L / CFG.milestoneEvery)) * (1 + CFG.upgradeStat * (L - 1));
     const upGain = b => (strength(b, b.level + 1) - strength(b, b.level)) / strength(b, 1);
     for (let guard = 0; guard < 18; guard++) {
-      const ups = side.placed.filter(b => b.def.kind === 'spawner').map(b => [upgradeCost(side, b), aiScore(st, b.def, info), b])
+      const ups = side.placed.filter(b => b.def.kind === 'spawner').map(b => [upgradeCost(side, b), aiScore(st, b.def, info, ei), b])
         .filter(x => x[0] != null && x[0] <= side.gold && x[1] > 0);
       const miles = ups.filter(x => nextIsMilestone(x[2])).sort((a, b) => b[1] - a[1]);
-      if (miles.length) { upgrade(st, 1, miles[0][2].uid); continue; }
-      const opts = pool.filter(d => cost(side, d) <= side.gold && aiSpot(st, d)).map(d => [aiScore(st, d, info), d]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
+      if (miles.length) { upgrade(st, ei, miles[0][2].uid); continue; }
+      const opts = pool.filter(d => cost(side, d) <= side.gold && aiSpot(st, d, ei)).map(d => [aiScore(st, d, info, ei), d]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
       let pick = opts[0];
       if (pick && opts.length > 1 && r() < st.ai.mistake) pick = opts[Math.min(opts.length - 1, 1 + Math.floor(r() * 2))];
       const bestUp = ups.map(x => [x[1] * upGain(x[2]) / x[0], x[2]]).sort((a, b) => b[0] - a[0])[0];
       const newVal = pick ? pick[0] / cost(side, pick[1]) : -1;
-      if (bestUp && bestUp[0] > newVal) { upgrade(st, 1, bestUp[1].uid); continue; }
+      if (bestUp && bestUp[0] > newVal) { upgrade(st, ei, bestUp[1].uid); continue; }
       if (!pick || !tryPlace(pick[1].id)) break;
     }
     // then upgrades with what is left
     for (let guard = 0; guard < 6; guard++) {
-      const ups = side.placed.map(b => [upgradeCost(side, b), aiScore(st, b.def, info), b]).filter(x => x[0] != null && x[0] <= side.gold).sort((a, b) => b[1] - a[1]);
-      if (!ups.length) break; upgrade(st, 1, ups[0][2].uid);
+      const ups = side.placed.map(b => [upgradeCost(side, b), aiScore(st, b.def, info, ei), b]).filter(x => x[0] != null && x[0] <= side.gold).sort((a, b) => b[1] - a[1]);
+      if (!ups.length) break; upgrade(st, ei, ups[0][2].uid);
     }
   }
 

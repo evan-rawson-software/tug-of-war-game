@@ -102,12 +102,12 @@
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('button'); if (!b) return;
     if (b.id === 'btnTest') testMode = true;
-    else if (b.id === 'btnNewRun' || b.id === 'btnContinueRun') testMode = false;
+    else if (b.id === 'btnNewRun' || b.id === 'btnContinueRun' || b.id === 'btnCoop') testMode = false;
   }, true);
   function bossBattle() {
     if (testMode) return false;
     try {
-      const run = JSON.parse(localStorage.getItem('tugofwar.run.v1') || 'null');
+      const run = window.__run || JSON.parse(localStorage.getItem('tugofwar.run.v1') || 'null'); // the run being played (a co-op run is never saved)
       if (!run || !run.map || run.at == null) return false;
       for (const row of run.map.floors) for (const n of row) if (n.id === run.at) return n.type === 'boss';
     } catch (e) { /* no save: not a boss */ }

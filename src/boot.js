@@ -21,7 +21,7 @@
   const PARTS = {
     'fonts': [42, 0],
     'data.js': [6, 1], 'sim.js': [14, 1], 'run.js': [10, 1], 'access.js': [3, 1], 'echoes-training.js': [25, 1], 'echo.js': [4, 1],
-    'ui.js': [14, 1], 'run-ui.js': [12, 1], 'audio.js': [9, 1], 'music.js': [4, 1], 'tutorial-steps.js': [4, 1], 'tutorial.js': [4, 1], 'chronicle.js': [8, 1], 'gamepad.js': [9, 1],
+    'ui.js': [14, 1], 'run-ui.js': [12, 1], 'audio.js': [9, 1], 'music.js': [4, 1], 'tutorial-steps.js': [4, 1], 'tutorial.js': [4, 1], 'chronicle.js': [8, 1], 'gamepad.js': [9, 1], 'coop.js': [4, 1], 'net.js': [3, 1],
     'three.module.min.js': [132, 2], 'RoundedBoxGeometry.js': [1, 2], 'BufferGeometryUtils.js': [6, 2],
     'units3d.js': [23, 3], 'lane3d.js': [25, 3], 'screens3d.js': [24, 3],
     'scene': [40, 4],

@@ -19,6 +19,11 @@
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
   // run mode (set by run-ui.js through window.__battle): null in the single-battle test mode
   let runCtx = null, runEnd = null;
+  // co-op battle (set through window.__battle.coop): null in a solo battle. me is this player's base; the host runs the battle
+  let co = null;
+  const mi = () => co ? co.me : 0, mySide = () => st.sides[mi()], foeSide = () => st.sides[mi() + 1];
+  const colOf = k => window.Coop ? window.Coop.hex(k) : co.cols[k]; // this device's colours (Colourblind-safe swaps them)
+  const pcol = u => co && u.side === 0 && colOf(u.owner >> 1);
   let battleN = 0, st = null, rot = false, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
@@ -93,7 +98,7 @@
     renderHud(); if (build) renderBuild();
   }
   function renderHud() {
-    const p = st.sides[0], e = st.sides[1];
+    const p = st.sides[0], e = st.sides[1]; // the two towers (one shared tower per team in co-op)
     // the pale strip behind each fill trails it, so a hit shows how much it took
     const hy = Math.max(0, 100 * p.towerHp / p.towerMaxHp) + '%', hf = Math.max(0, 100 * e.towerHp / e.towerMaxHp) + '%';
     $('hpYou').style.width = $('hpYouC').style.width = hy;
@@ -102,18 +107,18 @@
     $('hpFoeT').textContent = Math.max(0, Math.ceil(e.towerHp)) + ' / ' + e.towerMaxHp;
     if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Build phase'; }
     else if (st.phase === 'combat') { const left = Math.max(0, CFG.roundTime - st.t); $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Combat · 0:' + String(Math.ceil(left)).padStart(2, '0'); $('timer').style.width = (100 * st.t / CFG.roundTime) + '%'; }
-    else { $('phaseT').textContent = st.winner === 0 ? 'Victory' : 'Defeat'; $('phaseS').textContent = st.winner === 0 ? 'Enemy tower destroyed' : 'Your tower destroyed'; }
+    else { $('phaseT').textContent = st.winner === 0 ? 'Victory' : 'Defeat'; $('phaseS').textContent = st.winner === 0 ? 'Enemy tower destroyed' : (co ? 'Your team\'s tower destroyed' : 'Your tower destroyed'); }
   }
   function renderBuild() {
-    const side = st.sides[0];
+    const side = mySide(), T = st.sides[side.team]; // T: the tower (shared in co-op; any player buys its next level)
     $('gold').innerHTML = coin(side.gold);
     $('inc').innerHTML = 'Income +' + Game.incomePreview(side, st.round) + '<br>plus economy';
     const ot = Game.overtimePush(st.round), otNext = ot ? '' : (st.round + 1 >= CFG.overtimeFrom ? ' Overtime starts next round.' : '');
     $('incomeLine').textContent = (ot ? 'Overtime: every unit on both sides deals +' + Math.round(ot * 100) + '% damage this round, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
-    const mc = Game.mineCost(side), tc = Game.towerCost(side), tg = Game.towerGain(side);
+    const mc = Game.mineCost(side), tc = Game.towerCost(T), tg = Game.towerGain(T);
     $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}<br>` + (mc == null ? 'Max level' : `+${CFG.mineIncome} income<br><span class="goldt">Upgrade ${coin(mc)}</span>`);
     $('btnMine').disabled = mc == null || side.gold < mc;
-    $('btnTower').innerHTML = `<b>Tower</b> ${lv(side.towerLvl)}<br>` + (tc == null ? 'Max level' : `+${tg.hp} max HP (no heal), +${tg.dmg} DMG<br><span class="goldt">Upgrade ${coin(tc)}</span>`);
+    $('btnTower').innerHTML = `<b>${co ? 'Team tower' : 'Tower'}</b> ${lv(T.towerLvl)}<br>` + (tc == null ? 'Max level' : `+${tg.hp} max HP (no heal), +${tg.dmg} DMG<br><span class="goldt">Upgrade ${coin(tc)}</span>`);
     $('btnTower').disabled = tc == null || side.gold < tc;
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
@@ -125,19 +130,19 @@
       m.appendChild(c);
     });
     renderStrip(); renderGrid($('grid'), side, true); renderBoard3d(side); renderInfo(); renderBonus(); renderSeen();
-    $('btnRound').textContent = 'Start round ' + st.round;
-    $('hint').textContent = hint || (side.placed.some(b => b.def.kind === 'spawner') || st.units.some(u => u.side === 0) ? '' : 'No spawners yet. Nothing will defend your tower.');
+    if (co) coopRoundButton(); else $('btnRound').textContent = 'Start round ' + st.round;
+    $('hint').textContent = hint || (side.placed.some(b => b.def.kind === 'spawner') || st.units.some(u => u.side === 0 && u.owner === mi()) ? '' : 'No spawners yet. Nothing will defend your tower.') || (co ? coopReadyLine() : '');
   }
   function renderStrip() {
-    const side = st.sides[0], s = $('strip'); s.innerHTML = '';
+    const side = mySide(), s = $('strip'); s.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid);
     if (b) {
       const uc = Game.upgradeCost(side, b), sv = Game.sellValue(st, b);
       s.appendChild(el('span', 'grow', `<b>${esc(b.def.name)}</b> ${lv(b.level)}`));
       const up = el('button', 'btn gold', 'Upgrade ' + coin(uc)); up.disabled = side.gold < uc;
-      up.onclick = () => { Game.upgrade(st, 0, b.uid); hint = ''; renderBuild(); };
+      up.onclick = () => { bact('upgrade', b.uid); hint = ''; renderBuild(); };
       const se = el('button', 'btn', 'Sell +' + coin(sv) + (b.placedRound === st.round ? ' (full refund)' : ''));
-      se.onclick = () => { Game.sell(st, 0, b.uid); selUid = null; hint = ''; renderBuild(); };
+      se.onclick = () => { bact('sell', b.uid); selUid = null; hint = ''; renderBuild(); };
       const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Deselect'); x.onclick = () => { selUid = null; hint = ''; renderBuild(); };
       s.appendChild(up); s.appendChild(se); s.appendChild(x);
     } else if (selCard) {
@@ -191,20 +196,20 @@
       placed: side.placed.map(b => ({ uid: b.uid, def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level })),
     }, p => {
       if (!st || st.phase !== 'build') return;
-      if (p[0] === 'b') { const b = Game.byUid(st.sides[0], +p.slice(1)); if (b) cellTap(b.x, b.y, b); return; }
-      const [x, y] = p.slice(1).split(',').map(Number), uid = st.sides[0].cells[x + ',' + y];
-      cellTap(x, y, uid ? Game.byUid(st.sides[0], uid) : null);
+      if (p[0] === 'b') { const b = Game.byUid(mySide(), +p.slice(1)); if (b) cellTap(b.x, b.y, b); return; }
+      const [x, y] = p.slice(1).split(',').map(Number), uid = mySide().cells[x + ',' + y];
+      cellTap(x, y, uid ? Game.byUid(mySide(), uid) : null);
     });
   }
   function cellTap(x, y, b) {
-    const side = st.sides[0]; hint = '';
+    const side = mySide(); hint = '';
     if (b) { if (selCard) hint = 'Tile taken: selected ' + b.def.name + '.'; selUid = b.uid; selCard = null; return renderBuild(); }
     if (!selCard) { hint = 'Pick a building to place first.'; return renderBuild(); }
     const def = Game.DEF[selCard];
     if (side.gold < Game.cost(side, def)) { hint = 'Not enough gold for ' + def.name + '.'; return renderBuild(); }
     let done = false;
     const [fw, fh] = Game.foot(def, rot);
-    for (let dy = 0; dy < fh && !done; dy++) for (let dx = 0; dx < fw && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) done = !!Game.place(st, 0, selCard, x - dx, y - dy, rot);
+    for (let dy = 0; dy < fh && !done; dy++) for (let dx = 0; dx < fw && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) done = !!bact('place', selCard, x - dx, y - dy, rot);
     justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
     if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
@@ -215,7 +220,7 @@
   const pct = m => Math.round((m - 1) * 100) + '%';
   const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
   function renderInfo() {
-    const side = st.sides[0], box = $('info'); box.innerHTML = '';
+    const side = mySide(), box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
     if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
     const ft = b ? [b.w, b.h] : Game.foot(def, rot);
@@ -250,10 +255,10 @@
     });
     return out;
   }
-  function renderBonus() { const l = bonusLines(st.sides[0]); $('bonus').innerHTML = l.length ? l.map(t => '<div>' + t + '</div>').join('') : '<div class="mute">None yet. Place 2 different buildings of a faction or element.</div>'; }
+  function renderBonus() { const l = bonusLines(mySide()); $('bonus').innerHTML = l.length ? l.map(t => '<div>' + t + '</div>').join('') : '<div class="mute">None yet. Place 2 different buildings of a faction or element.</div>'; }
   function renderSeen() {
-    const log = st.sides[1].spawnLog || {}, alive = {};
-    st.units.forEach(u => { if (u.side === 1) { (alive[u.name] = alive[u.name] || { n: 0, kind: u.kind, dt: u.dt, at: u.at }).n++; } });
+    const log = foeSide().spawnLog || {}, alive = {}; // in co-op: the enemy base this player faces
+    st.units.forEach(u => { if (u.side === 1 && (!co || u.owner === mi() + 1)) { (alive[u.name] = alive[u.name] || { n: 0, kind: u.kind, dt: u.dt, at: u.at }).n++; } });
     const names = [...new Set(Object.keys(log).concat(Object.keys(alive)))];
     $('seen').innerHTML = names.length ? names.map(k => {
       const i = log[k] || alive[k];
@@ -266,8 +271,9 @@
     const txt = el('div'); txt.style.flex = '1';
     if (!u) txt.innerHTML = '<span class="mute">Unit killed.</span>';
     else {
-      const src = u.side === 0 && u.src ? Game.byUid(st.sides[0], u.src) : null, tw = traitWords(u.traits);
-      txt.innerHTML = `<b>${esc(u.name)}</b> <span class="chip" style="color:${u.side === 0 ? 'var(--you)' : 'var(--foe)'}">${u.side === 0 ? 'Ally' : 'Enemy'}</span> <span class="chip kills" title="Enemy units this one has killed">Kills <b>${u.kills || 0}</b></span> ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor<br>` +
+      const src = u.side === 0 && u.src && st.sides[u.owner] ? Game.byUid(st.sides[u.owner], u.src) : null, tw = traitWords(u.traits);
+      const whose = co && u.side === 0 ? (u.owner === mi() ? 'Yours' : esc(co.names[u.owner >> 1] || 'Ally')) : (u.side === 0 ? 'Ally' : 'Enemy');
+      txt.innerHTML = `<b>${esc(u.name)}</b> <span class="chip" style="color:${u.side === 0 ? 'var(--you)' : 'var(--foe)'}${pcol(u) ? ';border-color:' + pcol(u) : ''}">${whose}</span> <span class="chip kills" title="Enemy units this one has killed">Kills <b>${u.kills || 0}</b></span> ${cap(u.kind)} · ${u.dt} damage · ${u.at} armor<br>` +
         `HP ${Math.max(0, Math.min(Math.round(u.maxHp), Math.ceil(u.hp)))}/${Math.round(u.maxHp)}${u.shield > 0 ? ' · Shield ' + Math.ceil(u.shield) : ''} · DMG ${r1(u.dmg * (1 + u.growth))} every ${u.ivl}s · Range ${u.rng} · Speed ${r1(u.spd)}` +
         `<br><span class="mute">${counterHint(u)}</span>` +
         (tw.length ? `<br><span class="mute">Abilities: ${tw.join(', ')}</span>` : '') + (src ? `<br><span class="mute">From ${esc(src.def.name)}, Lv ${src.level}</span>` : '');
@@ -306,7 +312,7 @@
     const L3 = lane3d();
     if (L3) {
       let r = null;
-      try { r = L3.render(st, { ctx: g, w, h: H, sel: selUnit, fps: showFps }); } catch (e) { console.warn('3D lane stopped, back to 2D', e); broken3d = true; syncView(); }
+      try { r = L3.render(st, { ctx: g, w, h: H, sel: selUnit, fps: showFps, cols: co && co.names.map((_, k) => colOf(k)) }); } catch (e) { console.warn('3D lane stopped, back to 2D', e); broken3d = true; syncView(); }
       if (r) { drawn = r.drawn; kTap = r.k; return; }
     }
     g.fillStyle = '#1C211B'; g.fillRect(0, 0, w, H);
@@ -315,10 +321,13 @@
     kTap = k;
     const A = [w * 0.13, Math.min(H * 0.88, H - 44 * k - 6)], B = [w * 0.87, Math.max(78 * k, H * 0.24)];
     const dx = B[0] - A[0], dy = B[1] - A[1], len = Math.hypot(dx, dy), nx = -dy / len, ny = dx / len;
-    const LW = 36 * k / CFG.laneHalf, P = (pos, lat) => [A[0] + dx * pos / 100 + nx * (lat || 0) * LW, A[1] + dy * pos / 100 + ny * (lat || 0) * LW];
+    // co-op: the lane is wider (st.laneHalf); the flat view widens the road part of the way, so it still fits the screen
+    const LH = (st && st.laneHalf) || CFG.laneHalf, wf = 1 + (LH / CFG.laneHalf - 1) * 0.6;
+    const LW = 36 * k * wf / LH, P = (pos, lat) => [A[0] + dx * pos / 100 + nx * (lat || 0) * LW, A[1] + dy * pos / 100 + ny * (lat || 0) * LW];
     TREES.forEach(t => { const x = t[0] * w, y = t[1] * H; g.fillStyle = '#1B3524'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.fillStyle = '#27492F'; g.beginPath(); g.arc(x - 2, y - 3, 5, 0, 7); g.fill(); });
     g.fillStyle = '#3D372B'; g.strokeStyle = '#5A5140'; g.lineWidth = 2; g.beginPath();
-    g.moveTo(A[0] + nx * 42 * k, A[1] + ny * 42 * k); g.lineTo(B[0] + nx * 40 * k, B[1] + ny * 40 * k); g.lineTo(B[0] - nx * 40 * k, B[1] - ny * 40 * k); g.lineTo(A[0] - nx * 42 * k, A[1] - ny * 42 * k); g.closePath(); g.fill(); g.stroke();
+    const ra = 42 * k * wf, rb = 40 * k * wf;
+    g.moveTo(A[0] + nx * ra, A[1] + ny * ra); g.lineTo(B[0] + nx * rb, B[1] + ny * rb); g.lineTo(B[0] - nx * rb, B[1] - ny * rb); g.lineTo(A[0] - nx * ra, A[1] - ny * ra); g.closePath(); g.fill(); g.stroke();
     const tower = (p0, col) => {
       g.save(); g.translate(p0[0], p0[1]); g.scale(k, k); const p = [0, 0];
       g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(p[0], p[1] + 3, 22, 7, 0, 0, 7); g.fill();
@@ -347,6 +356,7 @@
       if (u.side === 0) g.arc(x, y, r, 0, 7); else { g.moveTo(x, y - r - 2); g.lineTo(x + r + 1, y + r); g.lineTo(x - r - 1, y + r); g.closePath(); }
       g.fill(); g.stroke();
       if (!flash) { g.fillStyle = FCOL[u.sf] || '#8E8798'; g.beginPath(); g.arc(x, y + (u.side === 0 ? 0 : r * 0.25), Math.max(1.6, r * 0.42), 0, 7); g.fill(); }
+      const pc = pcol(u); if (pc) { g.strokeStyle = pc; g.lineWidth = 2.5; g.beginPath(); g.ellipse(x, y + r * 0.55, r + 3, (r + 3) * 0.5, 0, 0, 7); g.stroke(); } // co-op: the player colour ring
       if (u.shield > 0) { g.strokeStyle = '#C9C2B0'; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r + 3, 0, 7); g.stroke(); }
       if (u.invT > 0) { g.strokeStyle = '#F2E3A0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); }
       g.globalAlpha = 1;
@@ -385,42 +395,165 @@
     selUnit = alive[i].id; renderUnit(); return true;
   });
 
+  // ---------- co-op battles: the host's page runs the battle; the others send their actions and draw what it sends ----------
+  const r1c = x => Math.round((x || 0) * 10) / 10, r2 = x => Math.round((x || 0) * 100) / 100;
+  // a building action on this player's own base: applied here at once, and on the host's page too in co-op
+  function bact(name, ...args) {
+    const ok = Game[name](st, mi(), ...args);
+    if (co && ok) { if (co.host) hostSend(true); else co.send({ t: 'bact', b: co.battle, a: name, args }); }
+    return ok;
+  }
+  const readyCount = () => co.ready.filter((r, i) => r || co.away[i]).length;
+  function coopRoundButton() {
+    const mine = co.ready[co.p], b = $('btnRound');
+    b.textContent = mine ? `Ready ${readyCount()}/${co.names.length} · tap to wait` : `Ready for round ${st.round} (${readyCount()}/${co.names.length})`;
+    b.classList.toggle('gold', !mine);
+  }
+  function coopReadyLine() {
+    const wait = co.names.filter((n, i) => !co.ready[i] && !co.away[i] && i !== co.p);
+    if (!co.ready[co.p]) return 'The round starts when everyone is ready.';
+    return wait.length ? 'Waiting for ' + wait.join(', ') + '.' : '';
+  }
+  function coopReady() {
+    co.ready[co.p] = !co.ready[co.p];
+    if (co.host) { checkReady(); hostSend(false); } else co.send({ t: 'bready', b: co.battle, on: co.ready[co.p] });
+    if (st.phase === 'build') renderBuild();
+  }
+  function checkReady() {
+    if (!co || !co.host || !st || st.phase !== 'build' || readyCount() < co.names.length) return;
+    co.ready = co.ready.map(() => false);
+    Game.startRound(st); acc = 0; hostSend(true);
+  }
+  function teamTable() {
+    const rows = co.names.map((n, p) => {
+      const s = st.sides[2 * p], dmg = s.placed.reduce((a, b) => a + b.dmgDone, 0), kills = s.placed.reduce((a, b) => a + b.kills, 0);
+      return `<tr><td><span class="dot" style="background:${colOf(p)}"></span>${esc(n)}${p === co.p ? ' (you)' : ''}${co.away[p] ? ' <span class="mute">left</span>' : ''}</td><td class="n">${Math.round(dmg).toLocaleString()}</td><td class="n">${kills}</td></tr>`;
+    }).join('');
+    return `<b>Your team</b><table><tr><th>Player</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows}</table>`;
+  }
+  // host: the battle state for the others (the bases in full when asked, the units and effects every time)
+  function encSide(s) {
+    const o = {};
+    for (const k in s) {
+      if (k === 'loadout') o.loadout = s.loadout.map(d => d.id);
+      else if (k === 'placed') o.placed = s.placed.map(b => Object.assign({}, b, { def: b.def.id }));
+      else if (k !== 'foe' && k !== 'spawnTally') o[k] = s[k];
+    }
+    return o;
+  }
+  function hostSend(full) {
+    if (!co || !co.host || !st) return;
+    const fresh = [], list = [];
+    for (const u of st.units) {
+      if (u.dead) continue;
+      if (!co.sent.has(u.id)) { co.sent.add(u.id); fresh.push({ id: u.id, side: u.side, owner: u.owner, name: u.name, kind: u.kind, flying: u.flying, rad: u.rad, rng: u.rng, ivl: u.ivl, spd: u.spd, dmg: u.dmg, dt: u.dt, at: u.at, sf: u.sf, se: u.se, traits: u.traits, src: u.src, summon: u.summon }); }
+      list.push([u.id, r2(u.pos), r2(u.lat), r1c(u.hp), r1c(u.maxHp), r1c(u.shield), r2(u.cd), r2(u.hit), r2(u.frozenT), r2(u.stunT), u.cloaked ? 1 : 0, r2(u.invT), u.kills || 0, r2(u.growth), u.tg && !u.tg.dead ? u.tg.id : 0]);
+    }
+    const pt = q => q && { pos: r2(q.pos), lat: r2(q.lat) };
+    const fx = st.fx.filter(f => !f._s).map(f => { f._s = 1; return { k: f.k, t: f.t, s: f.s, c: f.c, fly: f.fly, pos: f.pos != null ? r2(f.pos) : undefined, lat: f.lat != null ? r2(f.lat) : undefined, a: pt(f.a), b: pt(f.b) }; });
+    const m = { t: 'bstate', b: co.battle, round: st.round, phase: st.phase, st: r2(st.t), winner: st.winner, ready: co.ready.slice(), away: co.away.slice(), units: list, fresh, fx,
+      towers: [st.sides[0].towerHp, st.sides[0].towerMaxHp, st.sides[1].towerHp, st.sides[1].towerMaxHp] };
+    if (full) m.sides = st.sides.map(encSide);
+    co.all(m);
+  }
+  // host: an action from another player's page
+  function hostMsg(p, m) {
+    if (!co || !co.host || !st || m.b !== co.battle) return;
+    if (m.t === 'bact' && ['place', 'sell', 'upgrade', 'upgradeMine', 'upgradeTower'].includes(m.a) && Array.isArray(m.args)) {
+      Game[m.a](st, 2 * p, ...m.args); hostSend(true); if (st.phase === 'build' && !$('screenBattle').hidden) renderBuild();
+    } else if (m.t === 'bready') { co.ready[p] = !!m.on; checkReady(); hostSend(false); if (st.phase === 'build') renderBuild(); }
+  }
+  // the others: draw what the host sends
+  function clientMsg(m) {
+    if (!co || co.host || !st || m.t !== 'bstate' || m.b !== co.battle) return;
+    const was = st.phase;
+    st.round = m.round; st.phase = m.phase; st.winner = m.winner; st.t = m.st;
+    co.ready = m.ready; co.away = m.away || co.away;
+    if (m.sides) m.sides.forEach((x, i) => {
+      const s = st.sides[i]; if (!s) return;
+      for (const k in x) {
+        if (k === 'loadout') s.loadout = x.loadout.map(id => Game.DEF[id]).filter(Boolean);
+        else if (k === 'placed') s.placed = x.placed.map(b => Object.assign(b, { def: Game.DEF[b.def] })).filter(b => b.def);
+        else s[k] = x[k];
+      }
+    });
+    else if (m.towers) [0, 1].forEach(i => { st.sides[i].towerHp = m.towers[2 * i]; st.sides[i].towerMaxHp = m.towers[2 * i + 1]; });
+    for (const f of m.fresh || []) co.mirror.set(f.id, Object.assign({ pos: 0, lat: 0, dead: false, hp: 1, maxHp: 1 }, f));
+    const out = [];
+    for (const a of m.units || []) {
+      const u = co.mirror.get(a[0]); if (!u) continue;
+      if (u._tp == null) { u.pos = a[1]; u.lat = a[2]; }
+      u._tp = a[1]; u._tl = a[2]; u.hp = a[3]; u.maxHp = a[4]; u.shield = a[5]; u.cd = a[6]; u.hit = a[7]; u.frozenT = a[8]; u.stunT = a[9];
+      u.cloaked = !!a[10]; u.invT = a[11]; u.kills = a[12]; u.growth = a[13]; u._tg = a[14];
+      out.push(u);
+    }
+    const alive = new Set(out.map(u => u.id));
+    for (const id of Array.from(co.mirror.keys())) if (!alive.has(id)) co.mirror.delete(id);
+    for (const u of out) u.tg = u._tg ? co.mirror.get(u._tg) || null : null;
+    st.units = out;
+    for (const f of m.fx || []) st.fx.push(f);
+    if (st.phase !== 'combat') st.fx.length = 0;
+    if (!$('screenBattle').hidden) { renderHud(); if (st.phase === 'build' && was === 'build') renderBuild(); }
+  }
+  // the others: between the host's updates units glide to where the host last saw them
+  function clientFrame(dt) {
+    st.t = Math.min(CFG.roundTime, st.t + dt);
+    const k = Math.min(1, dt * 12);
+    for (const u of st.units) if (u._tp != null) { u.pos += (u._tp - u.pos) * k; u.lat += (u._tl - u.lat) * k; }
+    for (let i = st.fx.length - 1; i >= 0; i--) { st.fx[i].t -= dt; if (st.fx[i].t <= 0) st.fx.splice(i, 1); }
+  }
+
   // ---------- loop ----------
   let last = 0, acc = 0;
+  let lastFrameAt = 0, lastSend = 0;
   function frame(ts) {
-    const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts;
-    if (st && !$('screenBattle').hidden) {
-      if (st.phase === 'combat') {
-        acc += dt * (fast ? 4 : 1) * speedK(); // Battle speed setting (access.js)
-        let n = 0; while (acc >= CFG.dt && n < 40 && st.phase === 'combat') { Game.tick(st, CFG.dt); acc -= CFG.dt; n++; }
-        if (n >= 40) acc = 0;
-        renderHud();
-        if (selUnit && ++tickN % 12 === 0) renderUnit();
-      }
-      if (st.phase !== lastPhase) {
-        lastPhase = st.phase;
-        if (st.phase === 'over') { overAt = ts; renderHud(); }
-        else { if (st.phase === 'build' || (selUnit && !st.units.some(u => u.id === selUnit))) selUnit = null; renderAll(); renderUnit(); window.scrollTo(0, 0); }
-      }
-      draw();
-      if (st.phase === 'over' && !reported && ts - overAt > 1800) { reported = true; report(); }
-    }
+    const dt = Math.min(0.1, (ts - last) / 1000 || 0); last = ts; lastFrameAt = performance.now();
+    if (st && !$('screenBattle').hidden) { update(ts, dt); draw(); }
     requestAnimationFrame(frame);
   }
+  function update(ts, dt) {
+    if (st.phase === 'combat') {
+      if (co && !co.host) clientFrame(dt);
+      else {
+        acc += dt * (fast && !co ? 4 : 1) * (co ? 1 : speedK()); // Battle speed setting (access.js); co-op runs at one speed for everyone
+        let n = 0; while (acc >= CFG.dt && n < 40 && st.phase === 'combat') { Game.tick(st, CFG.dt); acc -= CFG.dt; n++; }
+        if (n >= 40) acc = 0;
+        if (co && ts - lastSend >= 100) { lastSend = ts; hostSend(false); } // about ten updates a second for the others
+      }
+      renderHud();
+      if (selUnit && ++tickN % 12 === 0) renderUnit();
+    }
+    if (st.phase !== lastPhase) {
+      const from = lastPhase; lastPhase = st.phase;
+      if (co && co.host && from) hostSend(true);
+      if (co && from === 'build') { selUid = null; selCard = null; rot = false; hint = ''; }
+      if (st.phase === 'over') {
+        overAt = ts; renderHud();
+        if (co && co.host && !co.ended) { co.ended = true; co.onOver(st.winner === 0); }
+      }
+      else { if (st.phase === 'build' || (selUnit && !st.units.some(u => u.id === selUnit))) selUnit = null; renderAll(); renderUnit(); window.scrollTo(0, 0); }
+    }
+    if (st.phase === 'over' && !reported && ts - overAt > 1800) { reported = true; report(); }
+  }
+  // the host keeps the battle going for everyone even when its page is in the background (no animation frames there)
+  setInterval(() => {
+    if (!co || !co.host || !st || st.phase !== 'combat' || performance.now() - lastFrameAt < 400) return;
+    const ts = performance.now(); update(ts, 0.1); last = ts;
+  }, 100);
 
   // ---------- end-of-battle report ----------
   function report() {
-    const p = st.sides[0], e = st.sides[1], won = st.winner === 0, box = $('report'); box.innerHTML = '';
+    const p = mySide(), e = foeSide(), T0 = st.sides[0], T1 = st.sides[1], won = st.winner === 0, box = $('report'); box.innerHTML = '';
     const fmt = n => Math.round(n).toLocaleString();
     const hp = n => fmt(Math.max(0, n));
     const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower, burn, reflect)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
-    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : st.quit ? (runCtx ? 'You quit: counts as a loss' : 'You quit') : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>Your tower<br><b>${hp(p.towerHp)} / ${p.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(e.towerHp)} / ${e.towerMaxHp}</b></div></div>`));
+    box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : st.quit ? (runCtx ? 'You quit: counts as a loss' : 'You quit') : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>${co ? 'Your team\'s tower' : 'Your tower'}<br><b>${hp(T0.towerHp)} / ${T0.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(T1.towerHp)} / ${T1.towerMaxHp}</b></div></div>`));
     const credit = (side, b) => b.def.kind === 'economy' ? ' <span class="mute">earned ' + coin(b.gold) + '</span>' : b.def.kind === 'aura' ? ' <span class="mute">aura added about ' + fmt(b.supDone) + ' damage</span>' : '';
     const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
-    box.appendChild(el('div', 'panel', `<b>Damage by building</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
+    box.appendChild(el('div', 'panel', `<b>${co ? 'Your buildings' : 'Damage by building'}</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
     box.appendChild(el('div', '', typeTable('Damage dealt by type', p.dealt)));
     box.appendChild(el('div', '', typeTable('Damage taken by type', p.taken)));
-    const reveal = el('div', 'panel', `<b>${st.echo ? 'Echo base revealed: ' + esc(st.echo.name) : 'Enemy base revealed'}</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine Lv ${e.mine} · Tower Lv ${e.towerLvl} · Loadout: ${e.loadout.map(d => esc(d.name)).join(', ')}</div>`);
+    const reveal = el('div', 'panel', `<b>${st.echo ? 'Echo base revealed: ' + esc(st.echo.name) : co ? 'The enemy base you faced' : 'Enemy base revealed'}</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine Lv ${e.mine} · Tower Lv ${T1.towerLvl} · Loadout: ${e.loadout.map(d => esc(d.name)).join(', ')}</div>`);
     const gridHost = el('div'); gridHost.id = 'foeGrid'; renderGrid(gridHost, e, false); reveal.appendChild(gridHost);
     const erows = e.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(e, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     reveal.appendChild(el('div', '', `<table style="margin-top:8px"><tr><th>Enemy building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${erows}</table>`));
@@ -429,6 +562,7 @@
     if (window.S3) S3.show('s3Report', 'report', { key: 'report' + battleN, ruin: won ? 1 : 0, gw: CFG.gridW, gh: CFG.gridH, foeFaction: (e.loadout[0] || {}).faction,
       placed: e.placed.map(b => ({ def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level })) });
     const act = el('div', ''); act.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
+    if (co) box.insertBefore(el('div', 'panel', teamTable()), box.children[1]);
     if (runEnd || (st.quit && runCtx)) {
       const go = el('button', 'btn gold', 'Continue'); go.id = 'btnContinue';
       go.onclick = st.quit ? () => { runEnd = null; st = null; runCtx.onLeave(); } : () => { const f = runEnd; runEnd = null; st = null; f(won); };
@@ -442,23 +576,27 @@
 
   // ---------- wiring ----------
   $('btnStart').onclick = () => runCtx ? runCtx.onPick(picked.slice()) : startBattle();
-  $('btnMine').onclick = () => { Game.upgradeMine(st, 0); renderBuild(); };
-  $('btnTower').onclick = () => { Game.upgradeTower(st, 0); renderAll(); };
+  $('btnMine').onclick = () => { bact('upgradeMine'); renderBuild(); };
+  $('btnTower').onclick = () => { bact('upgradeTower'); renderAll(); };
   const speedK = () => window.GameAccess ? window.GameAccess.speed : 1;
   window.addEventListener('access-change', () => { if ($('btnFast')) speedLabel(); });
-  function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast ? 4 : 1) * speedK(); $('btnFast').setAttribute('aria-pressed', String(fast)); }
+  function speedLabel() { $('btnFast').textContent = 'Speed ×' + (fast && !co ? 4 : 1) * speedK(); $('btnFast').setAttribute('aria-pressed', String(fast)); }
   $('btnFast').onclick = () => { fast = !fast; speedLabel(); };
-  $('btnRound').onclick = () => { selUid = null; selCard = null; rot = false; hint = ''; Game.startRound(st); acc = 0; };
+  $('btnRound').onclick = () => {
+    if (co) { coopReady(); return; }
+    selUid = null; selCard = null; rot = false; hint = ''; Game.startRound(st); acc = 0;
+  };
   let leaveArmed = 0;
   const leave = ev => {
     const b = ev.currentTarget, now = Date.now();
     if (now - leaveArmed < 6000) {
       leaveArmed = 0; ['btnLeave', 'btnLeave2'].forEach(i => { $(i).textContent = 'Quit'; });
+      if (co) { const f = co.onQuit; co = null; st = null; f(); return; } // co-op: leave the room
       // quitting shows the battle report first, so a quit still teaches something (ninth playtest)
       if (st) { st.quit = true; st.phase = 'over'; st.winner = 1; reported = true; report(); return; }
       if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
     }
-    else { leaveArmed = now; b.textContent = runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; hint = 'Quit cancelled: tap Quit again to leave.'; if (st && st.phase === 'build') renderBuild(); else { b.textContent = 'Quit cancelled'; setTimeout(() => { if (!leaveArmed && b.textContent === 'Quit cancelled') b.textContent = 'Quit'; }, 2500); } } }, 6000); }
+    else { leaveArmed = now; b.textContent = co ? (co.host ? 'Confirm: ends the room for all' : 'Confirm: leave the room') : runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; hint = 'Quit cancelled: tap Quit again to leave.'; if (st && st.phase === 'build') renderBuild(); else { b.textContent = 'Quit cancelled'; setTimeout(() => { if (!leaveArmed && b.textContent === 'Quit cancelled') b.textContent = 'Quit'; }, 2500); } } }, 6000); }
   };
   $('btnLeave').onclick = leave; $('btnLeave2').onclick = leave;
   $('lane').dataset.h = 150;
@@ -477,7 +615,20 @@
     },
     // run mode battle: onEnd(won) fires when the player taps Continue on the report
     start(playerIds, foe, opts, onEnd) { runEnd = onEnd; startBattle(playerIds, foe, opts); },
-    stop() { st = null; runCtx = null; runEnd = null; },
+    stop() { st = null; runCtx = null; runEnd = null; co = null; $('btnFast').hidden = false; },
+    // co-op battle: o = { p, host, names, cols, away, setup, all(msg) (host), send(msg) (others), onOver(won) (host),
+    // onEnd(won) after Continue on the report, onQuit() when this player leaves the room }
+    coop(o) {
+      for (const id in o.defs || {}) if (!Game.DEF[id]) Game.DEF[id] = o.defs[id];
+      runCtx = null; runEnd = o.onEnd; fast = false; $('btnFast').hidden = true;
+      co = { p: o.p, me: 2 * o.p, host: !!o.host, names: o.names, cols: o.cols, battle: o.setup.battle, ready: o.names.map(() => false), away: (o.away || []).slice(),
+        all: o.all, send: o.send, onOver: o.onOver, onQuit: o.onQuit, sent: new Set(), mirror: new Map(), ended: false };
+      startBattle(o.setup.playerIds, o.setup.enemy, o.setup.opts);
+      if (co.host) hostSend(true); else st.units = [];
+    },
+    coopMsg(p, m) { if (co && co.host) hostMsg(p, m); else clientMsg(m); },
+    coopAway(p) { if (!co || !st) return; co.away[p] = true; if (co.host) { checkReady(); hostSend(false); } if (st && st.phase === 'build' && !$('screenBattle').hidden) renderBuild(); },
+    busy() { return !!st && (!$('screenBattle').hidden || !$('screenReport').hidden); },
     card(b, extra) { return cardBody(el('div', 'card'), b, extra); },
     FCOL, ECOL, esc,
   };

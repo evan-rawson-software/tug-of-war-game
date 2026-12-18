@@ -259,6 +259,8 @@
   for (let y = 1; y <= 3; y++) for (let x = 1; x <= 3; x++) START_CELLS.push([x, y]);
   const UNLOCK_ORDER = [[1, 0], [2, 0], [3, 0], [4, 1], [4, 2], [4, 3], [3, 4], [2, 4], [1, 4], [0, 3], [0, 2], [0, 1], [0, 0], [4, 0], [4, 4], [0, 4]];
 
-  const DATA = { TYPE_TABLE, CFG, FACTIONS, ELEMENTS, BONUS_INFO, SUMMONS, BUILDINGS, START_CELLS, UNLOCK_ORDER };
+  // co-op only (kept out of CFG so solo Echoes keep their rules version). Placeholder: each extra player widens the lane by half
+  const COOP_CFG = { laneWiden: 0.5 };
+  const DATA = { TYPE_TABLE, CFG, COOP_CFG, FACTIONS, ELEMENTS, BONUS_INFO, SUMMONS, BUILDINGS, START_CELLS, UNLOCK_ORDER };
   if (typeof module !== 'undefined' && module.exports) module.exports = DATA; else root.DATA = DATA;
 })(typeof window !== 'undefined' ? window : globalThis);
