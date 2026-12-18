@@ -43,7 +43,10 @@
     shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
     price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
     relicPrice: 80,                                   // placeholder
-    firstShopCheap: 25,                               // placeholder: the first market always has one Bronze building at this price (owner's decision: one cheap item)
+    firstShopCheap: 25,                               // placeholder: price of each cheap Bronze building in the first market
+    // owner's decision after the eighth playtest ("2 cheap buildings and a cheap relic"): the first market has 2 cheap Bronze buildings and 1 cheap relic.
+    firstShopDeals: 2, firstShopRelic: 40,            // placeholder: the cheap relic's price
+    firstShopOneDeal: false,                          // owner's decision ("All three"): every deal can be bought; true would make taking one return the others to full price
     sellPct: 0.5,                                     // placeholder: buy-back is this share of the building's shop price
     minPool: 1,                                       // owner's decision: you can sell down to 1 building, never the last
     towerPrice: 50, towerPriceStep: 25,               // placeholder: tower upgrade price, + step per tower upgrade bought
@@ -347,9 +350,11 @@
   const towerPrice = run => RUN_CFG.towerPrice + RUN_CFG.towerPriceStep * run.tower.bought;
   function makeShop(run) {
     const first = !run.shopsSeen; run.shopsSeen = (run.shopsSeen || 0) + 1;
-    const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings - (first ? 1 : 0)).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
-    if (first) { const id = drawBuildings(run, 'loss', items.map(x => x.id), 1)[0]; if (id && !items.some(x => x.id === id)) items.unshift({ kind: 'building', id, price: RUN_CFG.firstShopCheap, sold: false, cheap: true }); }
-    shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.shopRelics).forEach(r => items.push({ kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
+    const deals = first ? RUN_CFG.firstShopDeals : 0; // the first market's deals (owner's decision): cheap Bronze buildings and one cheap relic
+    const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings - deals).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
+    if (deals) items.unshift(...drawBuildings(run, 'loss', items.map(x => x.id), deals).filter(id => !items.some(x => x.id === id)).map(id => ({ kind: 'building', id, price: RUN_CFG.firstShopCheap, sold: false, cheap: true })));
+    shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.shopRelics).forEach((r, k) => items.push(first && k === 0
+      ? { kind: 'relic', id: r.id, price: RUN_CFG.firstShopRelic, sold: false, cheap: true } : { kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
     items.push({ kind: 'tower', id: 'hp', amount: RUN_CFG.towerHp, price: towerPrice(run), sold: false });
     items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });
     return { items };
@@ -363,6 +368,7 @@
     else return false;
     run.crowns -= it.price; it.sold = true;
     for (const x of run.shop.items) if (x.kind === 'tower' && !x.sold) x.price = towerPrice(run);
+    if (it.cheap && RUN_CFG.firstShopOneDeal) for (const x of run.shop.items) if (x.cheap && !x.sold) { x.cheap = false; x.dealGone = true; x.price = x.kind === 'relic' ? RUN_CFG.relicPrice : priceOf(x.id); }
     return true;
   }
   function shopSell(run, key) {

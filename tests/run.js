@@ -62,7 +62,7 @@ function checkRun(run) {
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 
-const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { startRerolls: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
+const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { dealsTaken: 0, startRerolls: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
 const rarity = { win: [], elite: [] };
 let wonRuns = 0, battleWins = 0, battleCount = 0, bossFights = 0;
 // forced: no real battle (outcome is a coin flip weighted to winning), used to reach every ending quickly
@@ -101,9 +101,15 @@ function playRun(s, forced, tally) {
     }
     if (run.phase === 'shop') {
       if (run.pool.length > 4 && r() < 0.5) { const e = run.pool[Math.floor(r() * run.pool.length)], v = Run.sellValue(run, e.key), c0 = run.crowns; assert(Run.shopSell(run, e.key) && run.crowns === c0 + v, 'sell'); counts.shopSells++; }
+      const cheap = run.shop.items.filter(x => x.cheap && !x.sold);
+      if (run.shopsSeen === 1 && !run.shop.checked) { run.shop.checked = true; // first market: 2 cheap Bronze buildings and 1 cheap relic
+        assert(cheap.filter(x => x.kind === 'building' && G.DEF[x.id].rarity === 'Bronze' && x.price === Run.RUN_CFG.firstShopCheap).length === 2 && cheap.filter(x => x.kind === 'relic' && x.price === Run.RUN_CFG.firstShopRelic).length === 1, 'first market deals'); }
+      else if (run.shopsSeen > 1) assert(!cheap.length, 'deals only in the first market');
       for (let i = 0; i < run.shop.items.length; i++) {
         const it = run.shop.items[i]; if (it.sold || it.price > run.crowns || r() < 0.35) continue;
-        if (Run.shopBuy(run, i)) { counts.shopBuys++; if (it.kind === 'relic') counts.relicsBought++; if (it.kind === 'tower') counts.towerBuys++; }
+        const wasCheap = it.cheap;
+        if (Run.shopBuy(run, i)) { counts.shopBuys++; if (it.kind === 'relic') counts.relicsBought++; if (it.kind === 'tower') counts.towerBuys++;
+          if (wasCheap) { counts.dealsTaken++; if (Run.RUN_CFG.firstShopOneDeal) assert(!run.shop.items.some(x => x.cheap && !x.sold), 'one deal only: the others go back to full price'); else assert(run.shop.items.every(x => !x.dealGone), 'all deals stay open'); } }
       }
       assert(Run.leave(run), 'leave shop'); counts.leaves++; continue;
     }
@@ -168,7 +174,7 @@ console.log(`crowns earned per run min/avg/max ${Math.min(...crowns)} / ${avg(cr
 const share = (a, k) => (100 * a.filter(x => x === k).length / Math.max(1, a.length)).toFixed(0) + '%';
 console.log(`offer rarity Bronze/Silver/Gold: normal win ${share(rarity.win, 'Bronze')}/${share(rarity.win, 'Silver')}/${share(rarity.win, 'Gold')}, elite ${share(rarity.elite, 'Bronze')}/${share(rarity.elite, 'Silver')}/${share(rarity.elite, 'Gold')}`);
 console.log('exercised:', Object.entries(counts).map(e => e.join(' ')).join(', '));
-for (const k of ['startRerolls', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
+for (const k of ['dealsTaken', 'startRerolls', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
 assert(ends['lost (out of lives)'] || ends['lost to the boss'], 'no lost run');
 // forced-outcome runs: same driver and checks, battle set up but not fought, so every ending is reached
 const fEnds = {}, fT = { ends: fEnds, bossDone: [] }, t1 = Date.now();

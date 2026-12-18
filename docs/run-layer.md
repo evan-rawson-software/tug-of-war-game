@@ -4,7 +4,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 
 ## What the run does (from `docs/design-decisions.md`)
 
-- Start: 6 buildings offered at once, keep 4 (owner's decision after the seventh playtest). The first market always has one Bronze building at a cheap price (25 crowns, placeholder).
+- Start: 6 buildings offered at once, keep 4 (owner's decision after the seventh playtest). The first market has two cheap Bronze buildings and one cheap relic (owner's decision after the eighth playtest); you can buy all three deals (owner's decision: "All three").
 - Branching node map, one act, ending in a single boss. 8 to 10 battles per run, elites and the boss included.
 - Before each battle: choose up to 6 buildings from your pool to bring. Base resets every battle; only the pool carries over.
 - Normal battle win: ONE pick, from either a 1 of 3 building offer or a 1 of 3 upgrade offer for buildings you own. No relics.
@@ -117,7 +117,9 @@ All in `RUN_CFG` at the top of `src/run.js`.
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it |
 | `stages[].startLevel`, `boss.startLevel` | 1 early, 1 mid, 2 late, 2 boss | Level each enemy building arrives at (owner's decision: later enemies' buildings arrive upgraded; the levels are placeholders) |
-| `firstShopCheap` | 25 | Price of the one cheap Bronze building in the first market of a run |
+| `firstShopCheap` | 25 | Price of each cheap Bronze building in the first market of a run |
+| `firstShopDeals`, `firstShopRelic` | 2, 40 | Number of cheap buildings and the cheap relic's price in the first market |
+| `firstShopOneDeal` | false | Owner's decision: all three deals can be bought. `true` would make taking one return the others to full price |
 | `elite.maxElements` | 4 | Most elements an elite's buildings use (owner's decision: few elements; the number is a placeholder) |
 | `weights` | Bronze 6, Silver 3, Gold 1 | Rarity weights for start picks, normal wins and shops |
 | `eliteWeights` | Bronze 1, Silver 3, Gold 3 | Rarity weights for elite wins (rarer buildings) |

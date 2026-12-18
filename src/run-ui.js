@@ -326,6 +326,9 @@
       const b = btn(it.sold ? 'Sold' : `Buy: ${it.price} crowns`, it.sold ? '' : 'gold', () => act(Run.shopBuy(run, i)));
       b.disabled = !!it.sold || run.crowns < it.price; b.dataset.shop = i; return b;
     };
+    // the first market's deals (owner's decision after the eighth playtest): 2 cheap buildings and 1 cheap relic; taking one ends the others
+    const one = Run.RUN_CFG.firstShopOneDeal;
+    const dealLine = (it, full) => it.dealGone ? 'You took another deal, so this is full price now.' : `First market deal: ${it.price} crowns instead of ${full}.` + (one ? ' Take one deal; the others go back to full price.' : '');
     const groups = [['building', 'Buildings'], ['relic', 'Relics'], ['tower', 'Tower upgrades']];
     groups.forEach(([kind, title]) => {
       const list = items.map((it, i) => [it, i]).filter(x => x[0].kind === kind);
@@ -333,10 +336,10 @@
       body.appendChild(el('div', 'secH', `<span>${title}</span>`));
       if (kind === 'building') {
         const g = el('div', 'offer');
-        list.forEach(([it, i]) => { const c = buildingCard(Game.DEF[it.id]); if (it.cheap) c.appendChild(el('div', 'stat goldt', `First market deal: ${it.price} crowns instead of ${Run.RUN_CFG.price[Game.DEF[it.id].rarity]}.`)); const b = buy(it, i); b.classList.add('take'); c.appendChild(b); g.appendChild(c); });
+        list.forEach(([it, i]) => { const c = buildingCard(Game.DEF[it.id]); if (it.cheap || it.dealGone) c.appendChild(el('div', 'stat goldt', dealLine(it, Run.RUN_CFG.price[Game.DEF[it.id].rarity]))); const b = buy(it, i); b.classList.add('take'); c.appendChild(b); g.appendChild(c); });
         body.appendChild(g);
       } else list.forEach(([it, i]) => {
-        const txt = kind === 'relic' ? esc(Run.describeRelic(it.id)) : towerItemText(it) + '<div class="stat">' + towerLine() + '</div>';
+        const txt = kind === 'relic' ? esc(Run.describeRelic(it.id)) + (it.cheap || it.dealGone ? `<div class="stat goldt">${dealLine(it, Run.RUN_CFG.relicPrice)}</div>` : '') : towerItemText(it) + '<div class="stat">' + towerLine() + '</div>';
         const r = el('div', 'row', (kind === 'relic' ? ICON.relic : '') + `<div class="grow">${txt}</div>`);
         r.appendChild(buy(it, i)); body.appendChild(r);
       });
