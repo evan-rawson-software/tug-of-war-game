@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Unit model viewer</title>
+<!-- Shows a unit model made in Blender (tools/blender/) with its animations, so it can be reviewed on a phone.
+     ?unit=fallen_lancer picks the file in assets/units/, ?v= busts the cache. -->
+<style>
+  html, body { margin: 0; height: 100%; background: #1d2230; color: #f2e7cf; font: 15px/1.3 system-ui, sans-serif; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+  header { position: fixed; top: 0; left: 0; right: 0; padding: 10px 14px calc(8px) 14px; background: linear-gradient(#141826ee, #14182600); pointer-events: none; }
+  header h1 { margin: 0; font-size: 19px; letter-spacing: .02em; }
+  header p { margin: 2px 0 0; font-size: 13px; color: #c9bfa8; }
+  #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 10px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: linear-gradient(#14182600, #141826ee); }
+  button { font: 600 15px system-ui, sans-serif; color: #2a1d10; background: linear-gradient(#f3d58a, #c99a3e); border: 2px solid #6b4a1c; border-radius: 9px; padding: 9px 14px; min-width: 72px; box-shadow: 0 2px 0 #3d2a10; }
+  button.on { background: linear-gradient(#fff1c4, #e8b24a); outline: 2px solid #fff3; }
+  button.team { min-width: 0; width: 42px; padding: 9px 0; }
+  #fallback { display: none; position: fixed; inset: 70px 8px 8px; overflow: auto; text-align: center; }
+  #fallback img { max-width: 100%; border-radius: 8px; }
+  #msg { position: fixed; top: 50%; left: 0; right: 0; text-align: center; color: #c9bfa8; }
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header><h1 id="name">Fallen Lancer</h1><p>Blender rebuild, first draft. Drag to turn it, pinch to zoom.</p></header>
+<div id="msg">Loading the model…</div>
+<div id="fallback"><p>This browser can't show 3D, so here are still pictures: walk, attack and die.</p><img id="strip" alt="Walk, attack and die frames"></div>
+<div id="bar">
+  <button data-a="idle">Stand</button><button data-a="walk" class="on">Walk</button><button data-a="attack">Attack</button><button data-a="die">Die</button>
+  <button id="game">Game view</button><button id="spin">Turn</button>
+  <button class="team on" data-t="0" style="background:#3d6fd6;color:#fff">B</button><button class="team" data-t="1" style="background:#cc4538;color:#fff">R</button>
+</div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const unit = (q.get('unit') || 'fallen_lancer').replace(/[^a-z0-9_]/g, '');
+const ver = q.get('v') ? '?v=' + encodeURIComponent(q.get('v')) : '';
+const base = '../assets/units/';
+document.getElementById('name').textContent = unit.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+document.getElementById('strip').src = base + 'previews/' + unit + '_strips.jpg' + ver;
+const msg = document.getElementById('msg');
+function fallback(why) { msg.style.display = 'none'; document.getElementById('fallback').style.display = 'block'; document.getElementById('bar').style.display = 'none'; console.warn(why); window.VIEWER_STATE = 'fallback'; }
+
+let THREE, GLTFLoader, OrbitControls;
+try {
+  THREE = await import('three');
+  ({ GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js'));
+  ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+} catch (e) { fallback('three.js did not load: ' + e); throw e; }
+
+const canvas = document.getElementById('c');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); } catch (e) { fallback('no WebGL: ' + e); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2a3142');
+scene.fog = new THREE.Fog('#2a3142', 14, 30);
+const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+const ctl = new OrbitControls(cam, canvas);
+ctl.target.set(0, 1.05, 0); ctl.enableDamping = true; ctl.minDistance = 2.5; ctl.maxDistance = 14; ctl.maxPolarAngle = Math.PI * 0.49;
+function view(el, az, d) { const e = el * Math.PI / 180, a = az * Math.PI / 180; cam.position.set(Math.sin(a) * Math.cos(e) * d, ctl.target.y + Math.sin(e) * d, Math.cos(a) * Math.cos(e) * d); ctl.update(); }
+view(14, 35, 7.2);
+
+// light: the painted texture carries the shading, so the light only adds a little
+scene.add(new THREE.HemisphereLight('#dfe6ff', '#4b4030', 0.55));
+const sun = new THREE.DirectionalLight('#fff2dc', 0.5); sun.position.set(-3, 6, 4); scene.add(sun);
+// ground: a grass disc and a soft blob shadow
+const g = document.createElement('canvas'); g.width = g.height = 128; const gx = g.getContext('2d');
+const grd = gx.createRadialGradient(64, 64, 4, 64, 64, 62); grd.addColorStop(0, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); gx.fillStyle = grd; gx.fillRect(0, 0, 128, 128);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshLambertMaterial({ color: '#4f6b38' })); ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(g), transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.01; scene.add(blob);
+
+const TEAMS = ['#3d6fd6', '#cc4538'];
+let teamMats = [], mixer, clips = {}, cur, model;
+new GLTFLoader().load(base + unit + '.glb' + ver, gl => {
+  model = gl.scene; scene.add(model);
+  model.traverse(o => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const out = mats.map(m => {
+      const map = m.map;
+      if (m.name === 'Glow') return new THREE.MeshBasicMaterial({ map, name: m.name });
+      const nm = new THREE.MeshLambertMaterial({ map, emissiveMap: map, emissive: new THREE.Color('#ffffff'), emissiveIntensity: 0.62, name: m.name });
+      if (m.name === 'Team') teamMats.push(nm);
+      return nm;
+    });
+    o.material = Array.isArray(o.material) ? out : out[0];
+  });
+  setTeam(0);
+  mixer = new THREE.AnimationMixer(model);
+  for (const c of gl.animations) clips[c.name] = mixer.clipAction(c);
+  if (clips.die) { clips.die.setLoop(THREE.LoopOnce); clips.die.clampWhenFinished = true; }
+  mixer.addEventListener('finished', e => { if (e.action === clips.die) setTimeout(() => { if (cur === clips.die) { clips.die.reset().play(); } }, 1400); });
+  play('walk');
+  msg.style.display = 'none';
+  window.VIEWER_STATE = 'ready:' + Object.keys(clips).join(',');
+}, undefined, e => { msg.textContent = 'The model did not load.'; console.error(e); window.VIEWER_STATE = 'error'; });
+
+function setTeam(i) {
+  const c = new THREE.Color(TEAMS[i]);
+  for (const m of teamMats) { m.color.copy(c); m.emissive.copy(c); }
+  document.querySelectorAll('button.team').forEach(b => b.classList.toggle('on', +b.dataset.t === i));
+}
+function play(name) {
+  const a = clips[name]; if (!a) return;
+  if (cur && cur !== a) { a.reset().play(); cur.crossFadeTo(a, 0.2, false); } else a.reset().play();
+  cur = a;
+  document.querySelectorAll('button[data-a]').forEach(b => b.classList.toggle('on', b.dataset.a === name));
+}
+document.querySelectorAll('button[data-a]').forEach(b => b.onclick = () => play(b.dataset.a));
+document.querySelectorAll('button.team').forEach(b => b.onclick = () => setTeam(+b.dataset.t));
+let spin = false;
+document.getElementById('spin').onclick = e => { spin = !spin; e.target.classList.toggle('on', spin); };
+// the angle the battle camera sees units from: 50 degrees up, from the side of the lane
+document.getElementById('game').onclick = () => view(50, 90, 9);
+
+function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.1);
+  if (mixer) mixer.update(dt);
+  if (spin && model) model.rotation.y += dt * 0.6;
+  ctl.update(); renderer.render(scene, cam);
+});
+</script>
+</body>
+</html>
