@@ -89,7 +89,7 @@
     const s0 = sets[0];
     s0.opts.coop = sets.slice(1).map((s, k) => {
       const en = node.extra[k] || node.enemy;
-      return { ids: s.playerIds, enemy: enemyOf(en), player: s.opts.player, foe: Object.assign({}, en.adv) };
+      return { ids: s.playerIds, enemy: enemyOf(en), player: s.opts.player, foe: Object.assign({}, en.adv, node.enemy.rule ? { rules: { [node.enemy.rule]: true } } : {}) }; // the boss rule is the run's one rule, for every base
     });
     s0.battle = coop.battle;
     return s0;

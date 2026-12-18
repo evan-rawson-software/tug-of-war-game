@@ -201,6 +201,13 @@
     for (const row of floors) for (const n of row) if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') n.enemy = makeEnemy(run, n);
     return { floors };
   }
+  // boss rules (owner's decision after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"). One is rolled per run,
+  // from the boss's seed, and shown on the map from the start. Claude made up the names.
+  const BOSS_RULES = [
+    { id: 'swarm', name: 'Swarm Lord', text: () => 'its spawners send ' + D.CFG.swarmN + ' extra unit' + (D.CFG.swarmN === 1 ? '' : 's') + ', each with ' + Math.round(D.CFG.swarmHp * 100) + '% health.' },
+    { id: 'laststand', name: 'Last Stand', text: () => 'once its tower drops below ' + Math.round(D.CFG.lastStandAt * 100) + '% life, its units deal ' + (D.CFG.lastStandDmg === 2 ? 'double' : D.CFG.lastStandDmg + 'x') + ' damage.' },
+  ];
+  const bossRule = id => BOSS_RULES.find(r => r.id === id) || null;
   // a spawner's strength at level 1: units per spawn times each unit's health-damage rate (used to find the enemy's strongest spawner)
   const spawnerPower = d => d.unit.n * Math.sqrt(d.unit.hp * d.unit.dmg / d.unit.ivl);
   function makeEnemy(run, node) {
@@ -235,10 +242,12 @@
     const peakLv = f >= C.peakFrom ? 1 + Math.floor((f - C.peakFrom) / C.peakEvery) : 0;
     const peakId = spawners.slice().sort((a, b) => spawnerPower(BASE[b]) - spawnerPower(BASE[a]) || (a < b ? -1 : 1))[0];
     const name = node.type === 'boss' ? NAMES.boss : node.type === 'elite' ? NAMES.elites[factions[0]] : NAMES.bands[factions[0]][ri(run, 2)];
+    const seed = 1 + ri(run, 1e9);
     return {
       name, factions: factions.slice().sort((a, b) => FACTIONS.indexOf(a) - FACTIONS.indexOf(b)),
       elements: ELEMENTS.filter(el => pool.some(id => BASE[id].element === el)),
-      pool, opening: [melee, second], seed: 1 + ri(run, 1e9), poolSize: size, modifier: null, tier: st.tier,
+      pool, opening: [melee, second], seed, poolSize: size, modifier: null, tier: st.tier,
+      rule: node.type === 'boss' ? BOSS_RULES[seed % BOSS_RULES.length].id : null,
       ai: Object.assign({}, st.ai),
       adv: { towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps, startLevel,
         peak: peakLv && peakId ? { id: peakId, level: startLevel + peakLv } : null },
@@ -339,7 +348,7 @@
       opts: {
         ai: Object.assign({}, en.ai),
         player: { tagBonus: tagBonus(run), rules: relicRules(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg },
-        enemy: Object.assign({}, en.adv),
+        enemy: Object.assign({}, en.adv, en.rule ? { rules: { [en.rule]: true } } : {}),
       },
     };
     // an Echo on this node (src/echo.js matched it): you fight another player's recorded bases instead of the AI.
@@ -476,7 +485,7 @@
   }
 
   const Run = {
-    RUN_CFG, NAMES, RELICS, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
+    RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
     shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeUpgrade,
     upgradable, entry, tagBonus, relicRules, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };

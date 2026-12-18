@@ -64,7 +64,7 @@
       if (i < 2) { s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0; } // one tower per team
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
-      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, ferryman, chalk, lone }
+      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, ferryman, chalk, lone }; boss rules: { swarm, laststand }
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     // Echoes (docs/design-decisions.md, "Rebuild their real base"): opts.echo is another player's recorded battle.
@@ -282,8 +282,11 @@
   function spawnBuilding(st, si, b) {
     const side = st.sides[si], spec = effectiveSpec(side, b); if (!spec) return;
     if (lonely(st, side, b)) spec.n += CFG.loneN; // Lone Banner
+    if (side.rules && side.rules.swarm && b.def.kind === 'spawner') { spec.n += CFG.swarmN; spec.hp *= CFG.swarmHp; } // boss rule Swarm Lord
     for (let i = 0; i < spec.n; i++) makeUnit(st, si, spec, side.team === 0 ? 2 + st.rng() * 4 : CFG.laneLen - 2 - st.rng() * 4, b.uid, b.def.faction, b.def.element, false);
   }
+  // boss rule Last Stand: once a side's tower is below CFG.lastStandAt of its life, its units hit CFG.lastStandDmg times as hard
+  const lastStand = (st, as) => { const t = st.sides[as.team]; return as.rules && as.rules.laststand && t.towerHp < t.towerMaxHp * CFG.lastStandAt ? CFG.lastStandDmg : 1; };
   // Lone Banner: a spawner with no copies in the base spawns CFG.loneN extra units, every CFG.loneEvery rounds
   const lonely = (st, side, b) => !!(side.rules && side.rules.lone && b.def.kind === 'spawner' && st.round % CFG.loneEvery === 0 && side.placed.filter(p => p.def === b.def).length === 1);
   // spawners that a retrigger aura (Moonwell) fires a second time
@@ -431,6 +434,7 @@
     if (u.traits.antiAir && tgt.flying) m *= 1.75;
     if (u.traits.ramp) m *= 1 + 0.1 * u.ramp;
     m *= 1 + overtimePush(st.round);
+    m *= lastStand(st, as);
     const melee = u.rng <= 4;
     if (melee && tgt.markT > 0) m *= 1.3;
     const base = u.dmg * m;
@@ -468,6 +472,7 @@
         if (u.traits.ramp) d *= 1 + 0.1 * u.ramp;
         if (u.weakT > 0) d *= 0.75;
         d *= 1 + overtimePush(st.round);
+        d *= lastStand(st, as);
         es.towerHp -= d; as.towerDmgRound += d; as.towerDmgTotal += d; as.dealt[u.dt] += d; es.taken[u.dt] += d; // tower hits count as damage taken too
         credit(as, u, d);
       } else if (!tgt.dead) hitUnit(st, u, tgt);

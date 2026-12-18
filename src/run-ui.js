@@ -404,6 +404,9 @@
       '<path d="M-9 8 L0 -12 L9 8Z" fill="#6A6672"/><path d="M0 -12 L0 -20 L8 -17 L0 -14" fill="#4F7FE0"/><path d="M-5 9 Q0 0 5 9" fill="#F28A3C"/></g>' +
       `<text x="${camp.x}" y="${camp.y + 40}" text-anchor="middle" font-size="12" fill="#A9A294" font-family="Georgia,serif">Your camp</text>`;
     field.innerHTML = `<svg aria-hidden="true">${lines}</svg>`;
+    // the run's boss rule, shown from the start of the run (owner's decision after the ninth playtest: "A few rules")
+    const bossN = floors[F - 1].find(n => n.type === 'boss'), br = bossN && bossN.enemy && Run.bossRule && Run.bossRule(bossN.enemy.rule);
+    const mb = $('mapBoss'); if (mb) { mb.hidden = !br || selNode != null; mb.innerHTML = br ? `${ICON.boss}<span>Boss rule: <b>${esc(br.name)}</b>. ${esc(br.text().replace(/^./, c => c.toUpperCase()))}</span>` : ''; }
     const curFloor = run.at != null ? Run.node(run, run.at).floor : -1;
     floors.forEach(f => f.forEach(n => {
       const b = el('button', 'node ' + n.type, ICON[n.type] || ICON.battle);
@@ -433,6 +436,7 @@
       `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
       // the real numbers (owner's decision after the eighth playtest, "Real numbers"): the enemy tower's life, and kinds of building, not a count
       `<div>Enemy tower: <b>${(DATA.CFG.towerHp + ((e.adv && e.adv.towerHp) || 0)).toLocaleString('en-US')}</b> life</div>` +
+      (Run.bossRule && Run.bossRule(e.rule) ? `<div>Boss rule: <b class="goldt">${esc(Run.bossRule(e.rule).name)}</b>: ${esc(Run.bossRule(e.rule).text())}</div>` : '') +
       `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''} Battlefield modifier: ${e.modifier ? esc(e.modifier) : 'none yet (not built)'}.</div>`;
   }
   // an Echo is another player's recorded battle (for now: a test bot's, or your own from an earlier run)

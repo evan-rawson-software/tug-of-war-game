@@ -120,6 +120,7 @@ All in `RUN_CFG` at the top of `src/run.js`.
 | `peakFrom` | 10 (floor 11) | First floor where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder) |
 | `firstShopCheap` | 20 | Price of each cheap Bronze building in the first market of a run (owner's decision after the ninth playtest) |
 | `CFG.chalkMult`, `CFG.loneN`, `CFG.loneEvery` (data.js) | 2, 1, 3 | Rule relics: Pathfinder's Chalk price multiplier on locked tiles, Lone Banner extra units and how often (every 3rd round) (owner's decision: build the five rule relics; the numbers are placeholders) |
+| `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` (data.js) | 1, 0.6, 0.5, 2 | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
 | `firstShopDeals`, `firstShopRelic` | 2, 40 | Number of cheap buildings and the cheap relic's price in the first market |
 | `firstShopOneDeal` | false | Owner's decision: all three deals can be bought. `true` would make taking one return the others to full price |
 | `elite.maxElements` | 4 | Most elements an elite's buildings use (owner's decision: few elements; the number is a placeholder) |
