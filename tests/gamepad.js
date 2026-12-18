@@ -84,6 +84,9 @@ const last = () => log[log.length - 1];
   await tap('RB'); check(last() === 'click f1', 'RB wraps round');
   await tap('LB'); check(last() === 'click f3', 'LB goes back');
   // holding a direction repeats
+  // a dialog marked data-pad-layer="off" lets the pad reach the page behind it
+  const dl = d.createElement('div'); dl.setAttribute('role', 'dialog'); dl.dataset.padLayer = 'off'; dl.dataset.r = '0,0,100,100'; dl.innerHTML = '<button id="dlb" data-r="10,10,40,20">Next</button>'; d.body.appendChild(dl);
+  check(w.Pad._layer() === d.body, 'a data-pad-layer=off dialog is not a layer'); dl.dataset.padLayer = ''; check(w.Pad._layer() === dl, 'without off it is'); dl.remove();
   // a screen that reads the pad itself (the Muster loading screen) owns it: no presses get through, even the one that closes it
   const mu = d.createElement('div'); mu.id = 'muster'; mu.dataset.r = '0,0,400,400'; d.body.appendChild(mu);
   d.getElementById('c1').focus(); const before = log.length;

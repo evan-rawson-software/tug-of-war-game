@@ -56,7 +56,7 @@
   // the layer that owns input: the topmost open dialog, else the whole page
   function layer() {
     let top = null, tz = -Infinity;
-    D.querySelectorAll(LAYERS).forEach(l => { if (!shown(l)) return; const z = zOf(l); if (z >= tz) { top = l; tz = z; } });
+    D.querySelectorAll(LAYERS).forEach(l => { if (l.dataset.padLayer === 'off' || !shown(l)) return; const z = zOf(l); if (z >= tz) { top = l; tz = z; } });
     return top || D.body;
   }
   // a pickable thing: a DOM element, or a spot in a 3D scene from a provider

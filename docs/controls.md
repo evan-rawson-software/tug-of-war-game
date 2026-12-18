@@ -55,6 +55,7 @@ Touch and mouse work as before.
 
 ## For screen code (the browser demo)
 
+- A dialog (`role=dialog`, `aria-modal`, `data-pad-layer`) keeps the focus inside it. To let the pad reach the page behind one, as the tutorial does on its tap-this steps, set `data-pad-layer="off"` on it.
 - A screen that reads the pad itself takes it over while it shows: give its root `data-pad-off` (the Muster screen, `#muster`, is covered already). Buttons held when it closes stay ignored until they're let go.
 - Tag buttons with `data-pad="main|back|alt|info|prev|next|speed|view|settings"` when the fallbacks guess wrong.
   The fallbacks: the gold button in the bottom bar is `main`; a button labelled ✕, Close, Cancel, Deselect, Back or Done is `back`;
