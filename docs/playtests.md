@@ -1,19 +1,19 @@
 # Critic-agent playtests of the battle demo (2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Eight rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Nine rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all eight times. The fifth to eighth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-8-critic-report.md`.
+The verdict was "Would try a few runs" all nine times. The fifth to eighth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-9-critic-report.md`.
 
 ## Scores (1 to 5)
 
-| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh | Eighth |
-|---|---|---|---|---|---|---|---|---|
-| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 |
-| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 | 3 |
-| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 |
-| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 |
+| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh | Eighth | Ninth |
+|---|---|---|---|---|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 |
+| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 |
+| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -150,3 +150,15 @@ Not tested: live motion and jitter, the level-9 milestone, stacked Crossroads Ma
 - `tests/battles.js`: 40 battles, no errors, player 12 and enemy 28, rounds 7 to 25 (typical 15).
 - `tests/pit-opening.js`: the mostly-Pit opening won 2 of 12.
 - `tests/carry-stats.js`: over 60 battles the winner's top building type averaged 57% of damage, above 70% in 14, and the winner's tower was untouched in 28. This was about the same before units took up space (54%, 10 and 33 of 58), so this check does not show the "one building carries" problem improving.
+
+## Ninth playtest (2026-12-18): 1 run at phone size, sims of 200 runs
+
+Played build 3080d75. Verdict "Would try a few runs" again; no score moved. Report: `docs/playtest-9-critic-report.md`.
+
+Problems:
+1. Harder, but the curve still climbs: early 75%, mid 81%, late 83%, boss 89% (smart bot). One more enemy level is a cliff (a level 3 boss: 31%).
+2. The overtime push helps whoever is already ahead: run wins 62% with it, 69% without. It cut shutout losses from 49% to 42%.
+3. The battle lane is hard to read: the 3D lane never loaded in the test browser, and in 2D units are small dots and enemy Humans are blue like your side.
+
+Bugs found: your tower's own shots missing from "Damage dealt"; the 3D lane fails silently with no toggle; enemy units filled with faction colour; placement hint shows an error right after a successful placement; run-end bar says the run is saved; quitting skips the battle report.
+
