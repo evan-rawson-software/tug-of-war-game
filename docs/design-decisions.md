@@ -290,6 +290,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - The next stop on the run map is a team vote: everyone taps a stop, the most votes win, and the host breaks a tie (Evan, 2026-12-18: "Team vote").
 - Any player can buy the shared tower's next level with their own gold, as in single player (Evan, 2026-12-18: "Any player buys").
 - Every player's units appear anywhere across the wider lane, mixed from the start (Evan, 2026-12-18: "Anywhere across lane").
+- Each player's units carry a small ring in that player's colour, so mixed armies can be told apart; faction colours stay on the units (Evan, 2026-12-18: "Colour ring").
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
