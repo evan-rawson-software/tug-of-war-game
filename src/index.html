@@ -81,6 +81,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #phase{text-align:center;padding:5px 10px;border:2px solid var(--gold);border-radius:8px;background:var(--panel);min-width:96px}
 #phase b{font-family:Georgia,serif;color:var(--gold);font-size:15px}
 #lane{width:100%;display:block;border:2px solid var(--line);border-radius:8px;background:#1C211B;touch-action:manipulation;cursor:pointer}
+#laneWrap{position:relative}
+#lane3d{position:absolute;left:2px;top:2px;border-radius:6px;display:none;pointer-events:none}
+#laneWrap.is3d #lane3d{display:block}
+#laneWrap.is3d #lane{position:relative;background:transparent}
+#btnView{position:absolute;left:8px;top:8px;min-width:40px;min-height:32px;padding:2px 8px;font-size:12px;opacity:.85;z-index:2}
 #unitInfo{margin-top:6px;font-size:13px;display:flex;gap:8px;align-items:flex-start}
 #unitInfo .x{min-width:44px}
 #combatBar .bar{flex:1;height:12px}
@@ -116,7 +121,10 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
     <div id="phase"><b id="phaseT"></b><div id="phaseS" class="mute" style="font-size:11px"></div></div>
     <div class="tw" style="text-align:right"><b>Enemy</b><div class="bar hp"><i id="hpFoe" style="background:var(--foe);margin-left:auto"></i><span id="hpFoeT"></span></div></div>
   </div>
+  <div id="laneWrap">
   <canvas id="lane" height="300" aria-label="The battle lane: your tower at the bottom left, the enemy tower at the top right. Tap a unit to see its stats."></canvas>
+    <button id="btnView" class="btn" hidden></button>
+  </div>
   <div id="unitInfo" class="panel" hidden></div>
   <div id="build">
     <div id="eco">
@@ -283,5 +291,8 @@ button.hudI:active{transform:translateY(1px)}
 <script src="run.js"></script>
 <script src="ui.js"></script>
 <script src="run-ui.js"></script>
+<!-- the 3D battle lane: three.js from a CDN as an ES module; when it can't load (offline, file://, no WebGL) the 2D lane stays -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="lane3d.js"></script>
 </body>
 </html>
