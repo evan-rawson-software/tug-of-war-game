@@ -444,7 +444,7 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 .offer.wares .card.ware{padding:6px;gap:5px;font-size:12px;position:relative;border-top-width:4px}
 .ware.r-Bronze{border-top-color:#a8693a}.ware.r-Silver{border-top-color:#8f97a5}.ware.r-Gold{border-top-color:#c9921f}
 .ware .wt{display:flex;flex-direction:column;gap:4px;align-items:stretch;width:100%;padding:0;background:none;border:none;text-align:center;color:inherit;min-height:44px}
-.ware .wn{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:12px;line-height:1.2;min-height:2.4em;display:flex;align-items:center;justify-content:center}
+.ware .wn{font-family:Cinzel,Georgia,serif;font-weight:700;font-size:11px;line-height:1.15;min-height:2.3em;display:flex;align-items:center;justify-content:center;overflow-wrap:anywhere;hyphens:auto}
 .ware .cb{justify-content:center}
 .ware .wf{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center}
 .ware .wp{display:inline-flex;align-items:center;font-weight:800;font-size:14px}.ware .wp.poor{color:#a23b2e}
@@ -456,7 +456,8 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 #cards.shelfHost{display:block}
 .ware.added{background:var(--parch) center/260px,#f6e6b4;border-color:#a8761f}
 .ware.added .pick{background:linear-gradient(180deg,#fbe3a2,#e8b84f 45%,#a8761f);color:#2a1806}
-.ware .pick{min-height:36px;padding:4px 10px;width:100%;font-size:12px}
+.ware .pick{min-height:36px;padding:4px 8px;width:100%;font-size:12px;justify-content:center;text-align:center;background:#00000012;border:1.5px solid #6b4a24;border-radius:7px;color:#2a1d14;text-shadow:none;box-shadow:none}
+.ware .pick:disabled{opacity:.55}
 .ware .pick[aria-pressed=true]{background:linear-gradient(180deg,#fbe3a2,#e8b84f 45%,#a8761f);color:#2a1806}
 .card.ware.on{outline:3px solid #e8b84f;outline-offset:1px}
 .card.ware.on::after{content:"";position:absolute;left:50%;bottom:-13px;margin-left:-8px;border:8px solid transparent;border-top-color:#e8b84f}

@@ -137,7 +137,9 @@
     const [cx, cy] = iso((w / 2) + ox, (h / 2) + oy, top + (def.kind === 'spawner' ? 18 : 8));
     const r = def.kind === 'aura' ? 7 : 4;
     s += `<polygon points="${cx},${cy - r * 1.6} ${cx + r},${cy} ${cx},${cy + r * 1.2} ${cx - r},${cy}" fill="${ec}" stroke="#2a1d14" stroke-width="1"/>`;
-    return `<svg class="flat" viewBox="0 0 120 100" aria-hidden="true">${s}</svg>`;
+    // bigger buildings fill the frame; small ones are drawn up to about twice as large
+    const k = Math.min(1.9, 96 / ((w + h) * T * .87));
+    return `<svg class="flat" viewBox="0 0 120 100" aria-hidden="true"><g transform="translate(60 54) scale(${k.toFixed(2)}) translate(-60 -54)">${s}</g></svg>`;
   }
   // pictures made from the 3D models, by model (faction, element, kind and footprint decide the model)
   const shots = new Map(), waiting = [], models = new Map();
