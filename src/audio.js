@@ -1,5 +1,6 @@
 // Battle sounds and the Settings menu.
-// Every sound is made here in code with the Web Audio API: no sound files, so nothing to license or credit.
+// Every battle sound is made here in code with the Web Audio API: no sound files, so nothing to license or credit.
+// The music (music.js) plays through the same graph, on its own bus, so Master volume and sound-off cover it too.
 // lane3d.js calls GameAudio.attack() on the frame a unit's blow lands (the same moment its attack animation strikes)
 // and GameAudio.frame() once per frame with the battle clock, which times the arrow and catapult-stone impacts.
 // Sound starts only after the player's first tap or key press, as phone browsers require.
@@ -187,28 +188,31 @@
   const FLIGHT = { archer: 0.22, siege: 0.5 }; // battle seconds from release to impact, as drawn in units3d.js
 
   // ---------- settings, kept between visits ----------
+  const MUSIC_MIX = 0.5; // music sits about 6 dB under the battle sounds at equal slider settings
   const KEY = 'tow.audio.v1';
-  const set = { master: 80, sfx: 80, muted: false };
+  const set = { master: 80, sfx: 80, music: 60, muted: false };
   try { Object.assign(set, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* private mode: defaults */ }
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(set)); } catch (e) { /* ignore */ } };
   const level = v => Math.pow(Math.max(0, Math.min(100, v)) / 100, 1.7); // slider to gain, so the middle sounds like the middle
 
   // ---------- the audio graph ----------
-  let ctx = null, master = null, sfxBus = null, meter = null, meterBuf = null, bank = null, built = false, unlocked = false;
+  let ctx = null, master = null, sfxBus = null, musicBus = null, meter = null, meterBuf = null, bank = null, built = false, unlocked = false;
   const voices = [], lastAt = {}, stats = { played: {}, dropped: 0 };
   function applyLevels() {
     if (!ctx) return;
     const t = ctx.currentTime;
     master.gain.setTargetAtTime(set.muted ? 0 : level(set.master), t, 0.02);
     sfxBus.gain.setTargetAtTime(level(set.sfx), t, 0.02);
+    musicBus.gain.setTargetAtTime(level(set.music) * MUSIC_MIX, t, 0.02);
+    if (window.GameMusic) window.GameMusic.levels();
   }
   function build() {
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
     ctx = new AC();
     const comp = ctx.createDynamicsCompressor(); // a safety net so a big fight never clips
     comp.threshold.value = -14; comp.knee.value = 6; comp.ratio.value = 12; comp.attack.value = 0.003; comp.release.value = 0.25;
-    master = ctx.createGain(); sfxBus = ctx.createGain();
-    sfxBus.connect(master); master.connect(comp); comp.connect(ctx.destination);
+    master = ctx.createGain(); sfxBus = ctx.createGain(); musicBus = ctx.createGain();
+    sfxBus.connect(master); musicBus.connect(master); master.connect(comp); comp.connect(ctx.destination);
     meter = ctx.createAnalyser(); meter.fftSize = 1024; meterBuf = new Float32Array(meter.fftSize); comp.connect(meter);
     applyLevels();
     return true;
@@ -235,8 +239,10 @@
       unlocked = true;
       const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, SR); s.connect(ctx.destination); s.start(0); // wakes iPhone audio
       setTimeout(() => { if (!bank) makeBank(); }, 0);
+      for (const fn of onUnlock.splice(0)) { try { fn(); } catch (e) { /* one listener failing must not stop sound */ } }
     }
   }
+  const onUnlock = [];
   for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, unlock, { capture: true, passive: true });
   document.addEventListener('visibilitychange', () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (unlocked) ctx.resume(); });
 
@@ -290,6 +296,10 @@
       if (pending.length > 64) pending.splice(0, pending.length - 64);
     },
     play, stats, voices, sounds: Object.keys(MAKE), settings: set, openSettings, unlock,
+    // for music.js: the audio context and the bus music plays into (made on first use), and a call once sound is allowed
+    musicOut() { if (!ctx && !build()) return null; return { ctx, bus: musicBus }; },
+    whenUnlocked(fn) { if (unlocked) fn(); else onUnlock.push(fn); },
+    get unlocked() { return unlocked; },
     // the loudest sample leaving the speakers over the last few hundredths of a second (0..1, 1 is the clipping point)
     peak() { if (!meter) return 0; meter.getFloatTimeDomainData(meterBuf); let m = 0; for (const v of meterBuf) m = Math.max(m, Math.abs(v)); return m; },
     // true once sound is on and every sound is built
@@ -315,6 +325,10 @@
 #gaSettings .gaBtn[aria-pressed=true]{border-color:#D9A441;color:#D9A441;background:#2A2620}
 #gaSettings .gaDone{background:#D9A441;border:2px solid #F0CF85;color:#1C1A21;font-weight:700}
 #gaSettings .gaNote{font-size:12px;color:#A9A294;margin:0}
+#gaSettings .gaBox{max-height:calc(100vh - 32px);overflow-y:auto}
+#gaCreditList{font-size:13px;line-height:1.4;color:#CFC7B6;display:flex;flex-direction:column;gap:8px}
+#gaCreditList p{margin:0}
+#gaCreditList a{color:#D9A441}
 .gaGear{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 10px}
 `;
   let modal = null, lastFocus = null;
@@ -326,19 +340,29 @@
         <h2 id="gaH">Settings</h2>
         <div class="gaSec">Sound</div>
         <label class="gaRow"><b>Master volume</b><output id="gaMasterV"></output><input type="range" id="gaMaster" min="0" max="100" step="1"></label>
+        <label class="gaRow"><b>Music</b><output id="gaMusicV"></output><input type="range" id="gaMusic" min="0" max="100" step="1"></label>
         <label class="gaRow"><b>Battle sounds</b><output id="gaSfxV"></output><input type="range" id="gaSfx" min="0" max="100" step="1"></label>
         <button type="button" class="gaBtn" id="gaMute" aria-pressed="false"></button>
-        <p class="gaNote">Let go of a slider to hear a sample.</p>
+        <p class="gaNote">Let go of the Master or Battle sounds slider to hear a sample.</p>
+        <button type="button" class="gaBtn" id="gaCredits">Music credits</button>
+        <div id="gaCreditList" hidden></div>
         <button type="button" class="gaBtn gaDone" id="gaDone">Done</button>
       </div></div>`);
       document.body.appendChild(modal);
       const $ = id => modal.querySelector('#' + id);
       const sample = () => { if (!bank) return; const n = ['sword', 'club', 'twang', 'claw', 'fire', 'launch']; play(n[Math.floor(Math.random() * n.length)], 0, 1); };
-      for (const [id, k] of [['gaMaster', 'master'], ['gaSfx', 'sfx']]) {
+      for (const [id, k] of [['gaMaster', 'master'], ['gaMusic', 'music'], ['gaSfx', 'sfx']]) {
         const s = $(id);
         s.addEventListener('input', () => { set[k] = +s.value; $(id + 'V').textContent = s.value; applyLevels(); save(); });
-        s.addEventListener('change', sample);
+        if (k !== 'music') s.addEventListener('change', sample); // the music is already playing: no sample needed
       }
+      $('gaCredits').addEventListener('click', () => {
+        const box = $('gaCreditList'), open = box.hidden;
+        if (open && window.GameMusic) box.innerHTML = window.GameMusic.creditsHtml();
+        box.hidden = !open; $('gaCredits').setAttribute('aria-expanded', String(open));
+        $('gaCredits').textContent = open ? 'Hide music credits' : 'Music credits';
+      });
+      $('gaCredits').hidden = !window.GameMusic;
       $('gaMute').addEventListener('click', () => { set.muted = !set.muted; applyLevels(); save(); sync(); if (!set.muted) sample(); });
       $('gaDone').addEventListener('click', closeSettings);
       modal.addEventListener('click', e => { if (e.target === modal) closeSettings(); });
@@ -355,7 +379,8 @@
     const $ = id => modal.querySelector('#' + id);
     $('gaMaster').value = set.master; $('gaMasterV').textContent = set.master;
     $('gaSfx').value = set.sfx; $('gaSfxV').textContent = set.sfx;
-    $('gaMaster').disabled = $('gaSfx').disabled = set.muted;
+    $('gaMusic').value = set.music; $('gaMusicV').textContent = set.music;
+    $('gaMaster').disabled = $('gaSfx').disabled = $('gaMusic').disabled = set.muted;
     $('gaMute').textContent = set.muted ? 'Sound is off: tap to turn it on' : 'Turn all sound off';
     $('gaMute').setAttribute('aria-pressed', String(set.muted));
     document.querySelectorAll('.gaGear').forEach(b => b.setAttribute('aria-label', set.muted ? 'Settings (sound is off)' : 'Settings'));
