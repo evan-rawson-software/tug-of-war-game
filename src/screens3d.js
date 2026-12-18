@@ -696,6 +696,32 @@ const Screens3D = {
     return true;
   },
   hide(host) { const h = host || S.host; if (h) off(h); },
+  // for controllers (gamepad.js): the current scene's tappable things as screen rectangles, and a way to pick one or turn the camera
+  targets(host, keep) {
+    const cur = S.cur; if (!cur || !cur.picks || S.host !== host || !host.classList.contains('on') || !S.onPick) return [];
+    const r = S.r.domElement.getBoundingClientRect(), out = [], box = new THREE.Box3(), v = new THREE.Vector3(), onPick = S.onPick;
+    cam.updateMatrixWorld();
+    for (const o of cur.picks) {
+      const p = o.userData.pick; if (p == null || !o.visible || (keep && !keep(p))) continue;
+      box.setFromObject(o); if (box.isEmpty()) continue;
+      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, behind = false;
+      for (let i = 0; i < 8; i++) {
+        v.set(i & 1 ? box.max.x : box.min.x, i & 2 ? box.max.y : box.min.y, i & 4 ? box.max.z : box.min.z).project(cam);
+        if (v.z > 1) behind = true;
+        const sx = r.left + (v.x + 1) / 2 * r.width, sy = r.top + (1 - v.y) / 2 * r.height;
+        x0 = Math.min(x0, sx); y0 = Math.min(y0, sy); x1 = Math.max(x1, sx); y1 = Math.max(y1, sy);
+      }
+      if (behind) continue;
+      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2; if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) continue;
+      out.push({ id: host.id + ':' + p, pick: p, rect: { left: x0, top: y0, right: x1, bottom: y1, width: x1 - x0, height: y1 - y0 }, press: () => { if (S.onPick === onPick) onPick(p); } });
+    }
+    return out;
+  },
+  look(host, dx, dy) {
+    const cur = S.cur; if (!cur || S.host !== host || !host.classList.contains('on')) return false;
+    if (cur.drag) cur.drag(dx, dy); else if (cur.v) cur.v.user = Math.max(-cur.v.range, Math.min(cur.v.range, cur.v.user + dx * .25)); else return false;
+    return true;
+  },
   BUILD, // for the self-test
 };
 window.Screens3D = Screens3D;

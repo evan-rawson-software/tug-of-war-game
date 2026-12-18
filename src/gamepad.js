@@ -47,7 +47,10 @@
   function shown(el) {
     if (!el || !el.isConnected || el.closest('[hidden], [inert], [aria-hidden=true]')) return false;
     const r = rectOf(el); if (r.width <= 0 || r.height <= 0) return false;
-    const cs = getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none';
+    const cs = getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') return false;
+    // kept only for screen readers: inside a box clipped down to a pixel (the flat build grid under the 3D board)
+    for (let e = el.parentElement; e && e !== D.body; e = e.parentElement) { const q = rectOf(e); if ((q.width <= 2 || q.height <= 2) && getComputedStyle(e).overflow !== 'visible') return false; }
+    return true;
   }
   function zOf(el) { let z = 0; for (let e = el; e && e !== D.body; e = e.parentElement) { const v = parseInt(getComputedStyle(e).zIndex, 10); if (!isNaN(v)) z = Math.max(z, v); } return z; }
   // the layer that owns input: the topmost open dialog, else the whole page
@@ -65,7 +68,7 @@
   }
   const centre = r => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
   function curItem(root) {
-    if (virt) { const it = items(root).find(i => i.v && i.v.id === virt.id); if (it) return it; virt = null; }
+    if (virt) { const it = items(root).find(i => i.v && i.v.id === virt.id); if (it) { virt = it.v; return it; } virt = null; }
     const a = D.activeElement;
     if (a && a !== D.body && root.contains(a) && a.matches(FOCUSABLE) && shown(a)) return { el: a, r: rectOf(a) };
     return null;
@@ -194,6 +197,13 @@
   // ---------- look: the right stick ----------
   function scrollBy(dx, dy) {
     if (look && look(dx, dy) === true) return;
+    // 3D screens: the full-screen map pans along the road; the build board and other stages turn sideways and the page scrolls up and down
+    const S3D = window.Screens3D;
+    if (S3D && S3D.look) {
+      const map = D.getElementById('s3Map');
+      if (map && shown(map) && S3D.look(map, dx * 0.4, dy * 0.4)) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.5) { for (const h of D.querySelectorAll('.s3host.on')) if (shown(h) && S3D.look(h, dx * 0.2, 0)) return; }
+    }
     let el = D.activeElement && D.activeElement !== D.body ? D.activeElement : layer();
     for (; el && el !== D.body && el !== D.documentElement; el = el.parentElement) {
       const cs = getComputedStyle(el);
@@ -332,6 +342,16 @@ body.pad-on:not(.pad-kb) .padTab{border-radius:6px;align-self:center;margin-righ
     requestAnimationFrame(poll);
   }
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', boot); else boot();
+
+  // ---------- 3D screens: things picked inside the scene join the D-pad navigation ----------
+  // the run map's camps and the build board's tiles (a placed building is picked through its tiles)
+  const SCENES = { s3Map: () => true, s3Board: p => typeof p === 'string' && p[0] === 'c' };
+  providers.push(() => {
+    const S3D = window.Screens3D; if (!S3D || !S3D.targets) return [];
+    const out = [];
+    for (const id in SCENES) { const h = D.getElementById(id); if (h && h.classList.contains('on') && shown(h)) out.push(...S3D.targets(h, SCENES[id])); }
+    return out;
+  });
 
   // ---------- for the screens ----------
   window.Pad = {

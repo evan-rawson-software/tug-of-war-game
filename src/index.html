@@ -121,7 +121,7 @@ window.S3 = {
 #picked .names{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <section id="screenLoadout" hidden>
-  <div id="s3War" class="s3host stage"><div class="s3tip">Tap a model to take it out of your loadout</div></div>
+  <div id="s3War" class="s3host stage"><div class="s3tip" data-pad-text="Untick a card below to take it out of your loadout">Tap a model to take it out of your loadout</div></div>
   <div id="loadTop">
     <div class="titleRow"><button class="btn" id="btnLoadBack" hidden>Title</button><h1 id="loadH">Choose your loadout</h1><span class="chip">Prototype</span></div>
     <div class="mute small" id="loadSub">All numbers are placeholders and every building is a first draft.</div>
@@ -202,7 +202,7 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
     <div id="menu" aria-label="Build menu"></div>
     <div id="strip"></div>
     <div id="baseWrap">
-      <div id="s3Board" class="s3host stage"><div class="s3tip">Tap a glowing tile to build · drag to turn</div></div>
+      <div id="s3Board" class="s3host stage"><div class="s3tip" data-pad-text="Pick a glowing tile to build · right stick turns the view">Tap a glowing tile to build · drag to turn</div></div>
       <div id="grid" aria-label="Your base grid"></div>
       <div id="info" class="panel"></div>
     </div>
@@ -337,8 +337,8 @@ button.hudI:active{transform:translateY(1px)}
 </section>
 
 <section id="screenMap" hidden>
-  <div id="s3Map" class="s3host"><div class="s3tip">Drag to look along the road · tap a camp to scout it</div></div>
-  <div id="mapScroll"><div id="mapField"></div><div id="mapTip">Tap a node to scout it. Glowing nodes are reachable.</div></div>
+  <div id="s3Map" class="s3host"><div class="s3tip" data-pad-text="Right stick looks along the road · pick a camp to scout it">Drag to look along the road · tap a camp to scout it</div></div>
+  <div id="mapScroll"><div id="mapField"></div><div id="mapTip" data-pad-text="Pick a node to scout it. Glowing nodes are reachable.">Tap a node to scout it. Glowing nodes are reachable.</div></div>
   <div id="mapSheet" hidden><div class="box stone trim" id="mapSheetBox"></div></div>
 </section>
 
