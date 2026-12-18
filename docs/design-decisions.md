@@ -286,6 +286,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Players connect online with a room code: each plays on their own device, and the host's browser runs the game (Evan, 2026-12-18: "Online with a code").
 - Co-op players go through a whole run together: one shared map and shared lives, and each player drafts and shops for their own buildings (Evan, 2026-12-18: "Whole run together", picking that option as described).
 - Co-op players defend one shared tower: the team wins or loses each battle together (Evan, 2026-12-18: "One shared tower").
+- The enemy grows with the team: one enemy base (its own AI) per player, all feeding the one enemy tower and the shared lane (Evan, 2026-12-18: "One base per player").
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
