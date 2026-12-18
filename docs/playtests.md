@@ -1,19 +1,19 @@
 # Critic-agent playtests of the battle demo (2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Seven rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Eight rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all seven times. The fifth, sixth and seventh reports are in `docs/playtest-5-critic-report.md`, `docs/playtest-6-critic-report.md` and `docs/playtest-7-critic-report.md`.
+The verdict was "Would try a few runs" all eight times. The fifth to eighth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-8-critic-report.md`.
 
 ## Scores (1 to 5)
 
-| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh |
-|---|---|---|---|---|---|---|---|
-| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 |
-| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 |
-| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 |
-| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 |
-| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 |
+| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh | Eighth |
+|---|---|---|---|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 |
+| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 | 3 |
+| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 |
+| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -51,6 +51,13 @@ Decided by the owner: units take up space on the lane; every third building leve
 Fixed: Thunderhead bolts counted in damage dealt; building outlines and element underline; hint when tapping an occupied tile.
 
 Placeholder retune that follows from spacing: splash radii cut to about 3, Wildfire to 2.4, death bursts to 3.
+
+## Eighth playtest: after the three changes (browser at phone size, plus 100 to 200 simulated runs per setting) (2026-12-18)
+- Changes tested (owner's decisions after the seventh playtest): no enemy bonus gold or income; draft 4 of 6 at the start, with one Bronze building at 25 crowns (placeholder) in the first market; elites use at most 4 elements (placeholder).
+- Before the playtest (smart bot, 200 runs): removing the bonus gold and income took run wins from 49% to 81% and battles reaching overtime from 80% to 69%. With all three changes: 75% run wins, 71% reach overtime, first battle won 69%, elites 73%. Test bot 3%.
+- Verdict: "Would try a few runs". No score moved. The 6-card draft is a real opening choice, but the difficulty curve runs backwards: early battles 78%, late 93%, boss 96%.
+- Top problems: the curve is inverted; battles snowball and overtime finishes them (93% of losses end in overtime, 49% are shutouts); numbers that decide fights are hidden or wrong (no enemy tower life on the scout, "brings 4" means 4 kinds).
+- New section: ways to raise each score, 2 or 3 per score with build costs (suggestions only, nothing decided).
 
 ## Seventh playtest: first full runs (browser at phone and wide size, plus 100 to 400 simulated runs per setting) (2026-12-17)
 First playtest of the whole run (draft, map, elites, shops, events, boss). Full report: `docs/playtest-7-critic-report.md`.
