@@ -109,7 +109,8 @@ function playRun(s, forced, tally) {
       if (run.pool.length > 4 && r() < 0.5) { const e = run.pool[Math.floor(r() * run.pool.length)], v = Run.sellValue(run, e.key), c0 = run.crowns; assert(Run.shopSell(run, e.key) && run.crowns === c0 + v, 'sell'); counts.shopSells++; }
       const cheap = run.shop.items.filter(x => x.cheap && !x.sold);
       if (run.shopsSeen === 1 && !run.shop.checked) { run.shop.checked = true; // first market: 2 cheap Bronze buildings and 1 cheap relic
-        assert(cheap.filter(x => x.kind === 'building' && G.DEF[x.id].rarity === 'Bronze' && x.price === Run.RUN_CFG.firstShopCheap).length === 2 && cheap.filter(x => x.kind === 'relic' && x.price === Run.RUN_CFG.firstShopRelic).length === 1, 'first market deals'); }
+        assert(cheap.filter(x => x.kind === 'building' && G.DEF[x.id].rarity === 'Bronze' && x.price === Run.RUN_CFG.firstShopCheap).length === 2 && cheap.filter(x => x.kind === 'relic' && x.price === Run.RUN_CFG.firstShopRelic).length === 1, 'first market deals');
+        assert(cheap.filter(x => x.kind === 'relic').every(x => Run.RULE_RELICS.some(r => r.id === x.id)) || Run.RULE_RELICS.every(r => run.relics.includes(r.id)), 'first market cheap relic is a rule relic'); }
       else if (run.shopsSeen > 1) assert(!cheap.length, 'deals only in the first market');
       for (let i = 0; i < run.shop.items.length; i++) {
         const it = run.shop.items[i]; if (it.sold || it.price > run.crowns || r() < 0.35) continue;

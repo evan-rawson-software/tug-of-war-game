@@ -412,7 +412,9 @@
     const deals = first ? RUN_CFG.firstShopDeals : 0; // the first market's deals (owner's decision): cheap Bronze buildings and one cheap relic
     const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings - deals).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
     if (deals) items.unshift(...drawBuildings(run, 'loss', items.map(x => x.id), deals).filter(id => !items.some(x => x.id === id)).map(id => ({ kind: 'building', id, price: RUN_CFG.firstShopCheap, sold: false, cheap: true })));
-    shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.shopRelics).forEach((r, k) => items.push(first && k === 0
+    // the first market's cheap relic is always a rule relic (owner's decision after the tenth playtest's relic pass, "Market relic")
+    const free = RELICS.filter(r => !run.relics.includes(r.id)), rule = first ? shuffle(run, free.filter(r => r.rule))[0] : null;
+    (rule ? [rule].concat(shuffle(run, free.filter(r => r !== rule))) : shuffle(run, free)).slice(0, RUN_CFG.shopRelics).forEach((r, k) => items.push(first && k === 0
       ? { kind: 'relic', id: r.id, price: RUN_CFG.firstShopRelic, sold: false, cheap: true } : { kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
     items.push({ kind: 'tower', id: 'hp', amount: RUN_CFG.towerHp, price: towerPrice(run), sold: false });
     items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });
