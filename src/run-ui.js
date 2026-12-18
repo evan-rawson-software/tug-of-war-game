@@ -140,6 +140,7 @@
     $('runModal').hidden = true; $('runBar').hidden = true; $('mapSheet').hidden = true;
     hudOn(true);
     const ph = run.phase;
+    document.body.dataset.tutScreen = ph === 'start-pick' ? 'draft' : ph; // which run screen is up, for the Guide (tutorial.js)
     if (ph === 'map') return renderMap();
     if (ph === 'loadout') return toLoadout();
     if (ph === 'start-pick' || ph === 'reward') return renderOffer();
