@@ -51,6 +51,7 @@
       s.tagBonus = x.tagBonus || null; s.bonusIncome = x.income || 0; s.gold += x.gold || 0;
       s.towerHp += x.towerHp || 0; s.towerMaxHp += x.towerHp || 0; s.towerDmgBonus += x.towerDmg || 0;
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
+      s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     aiBuild(st);
@@ -98,6 +99,7 @@
     side.placed.push(b); recount(side);
     if ((side.levels.Dwarves || 0) >= 6) b.level = 2; // Masterwork
     if (side.startLevel > b.level) b.level = side.startLevel; // run layer: buildings arrive at this level
+    if (side.peak && (def.base || def.id) === side.peak.id && side.peak.level > b.level) b.level = side.peak.level; // run layer: strongest spawner arrives higher
     return b;
   }
   // each copy of a building already in the base makes the next one dearer

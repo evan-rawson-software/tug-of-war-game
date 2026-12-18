@@ -225,7 +225,7 @@
       `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
       // the real numbers (owner's decision after the eighth playtest, "Real numbers"): the enemy tower's life, and kinds of building, not a count
       `<div>Enemy tower: <b>${(DATA.CFG.towerHp + ((e.adv && e.adv.towerHp) || 0)).toLocaleString('en-US')}</b> life</div>` +
-      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''} Battlefield modifier: ${e.modifier ? esc(e.modifier) : 'none yet (not built)'}.</div>`;
+      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''} Battlefield modifier: ${e.modifier ? esc(e.modifier) : 'none yet (not built)'}.</div>`;
   }
   function renderSheet() {
     const sh = $('mapSheet'), box = $('mapSheetBox');

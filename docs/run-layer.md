@@ -117,6 +117,7 @@ All in `RUN_CFG` at the top of `src/run.js`.
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it |
 | `stages[].startLevel`, `boss.startLevel` | 1 early, 1 mid, 2 late, 2 boss | Level each enemy building arrives at (owner's decision: later enemies' buildings arrive upgraded; the levels are placeholders) |
+| `peakFrom` | 10 (floor 11) | First floor where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder) |
 | `firstShopCheap` | 25 | Price of each cheap Bronze building in the first market of a run |
 | `firstShopDeals`, `firstShopRelic` | 2, 40 | Number of cheap buildings and the cheap relic's price in the first market |
 | `firstShopOneDeal` | false | Owner's decision: all three deals can be bought. `true` would make taking one return the others to full price |

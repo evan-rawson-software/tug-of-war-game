@@ -28,6 +28,9 @@
     ],
     elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4 }, // placeholder dials and advantage bonus; elites use few elements (owner's decision after the seventh playtest), 4 is a placeholder
     boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3, startLevel: 2 },      // placeholder dials and advantage bonus
+    // owner's decision after the ninth playtest ("Strongest spawner"): the enemy's strongest spawner gains 1 level every 2 floors.
+    // peakFrom is a placeholder: the first floor (0-based) where it gains its first level.
+    peakEvery: 2, peakFrom: 10,                      // peakFrom 10 = floor 11 (sims: from floor 5 the boss was won 48%, from floor 11 it is won 66%)
     // enemy advantage per floor climbed (times floor index, plus extraSteps for elites/boss)
     // no extra enemy gold or income (owner's decision after the seventh playtest); tower bonus numbers are placeholders
     advTowerHp: 150, advTowerDmg: 1,
@@ -174,6 +177,8 @@
     for (const row of floors) for (const n of row) if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') n.enemy = makeEnemy(run, n);
     return { floors };
   }
+  // a spawner's strength at level 1: units per spawn times each unit's health-damage rate (used to find the enemy's strongest spawner)
+  const spawnerPower = d => d.unit.n * Math.sqrt(d.unit.hp * d.unit.dmg / d.unit.ivl);
   function makeEnemy(run, node) {
     const f = node.floor, C = RUN_CFG;
     const st = node.type === 'boss' ? C.boss : node.type === 'elite' ? C.elite : C.stages.find(s => f <= s.toFloor);
@@ -202,13 +207,17 @@
     const melee = spawners.find(id => BASE[id].unit.kind === 'melee') || spawners[0];
     const second = spawners.find(id => id !== melee) || melee;
     const steps = f + (st.extraSteps || 0);
+    const startLevel = st.startLevel || C.stages.find(s => f <= s.toFloor).startLevel || 1;
+    const peakLv = f >= C.peakFrom ? 1 + Math.floor((f - C.peakFrom) / C.peakEvery) : 0;
+    const peakId = spawners.slice().sort((a, b) => spawnerPower(BASE[b]) - spawnerPower(BASE[a]) || (a < b ? -1 : 1))[0];
     const name = node.type === 'boss' ? NAMES.boss : node.type === 'elite' ? NAMES.elites[factions[0]] : NAMES.bands[factions[0]][ri(run, 2)];
     return {
       name, factions: factions.slice().sort((a, b) => FACTIONS.indexOf(a) - FACTIONS.indexOf(b)),
       elements: ELEMENTS.filter(el => pool.some(id => BASE[id].element === el)),
       pool, opening: [melee, second], seed: 1 + ri(run, 1e9), poolSize: size, modifier: null, tier: st.tier,
       ai: Object.assign({}, st.ai),
-      adv: { towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps, startLevel: st.startLevel || C.stages.find(s => f <= s.toFloor).startLevel || 1 },
+      adv: { towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps, startLevel,
+        peak: peakLv && peakId ? { id: peakId, level: startLevel + peakLv } : null },
     };
   }
   function node(run, id) { for (const row of run.map.floors) for (const n of row) if (n.id === id) return n; return null; }
