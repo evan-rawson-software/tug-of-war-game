@@ -31,6 +31,68 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media (max-width:620px){#startBar .in{flex-wrap:wrap;justify-content:space-between}#startBar #hint{flex:1 1 100%!important;order:-1}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+// painted textures for the HTML frame (wood, parchment, stone), drawn once with the same brush strokes as the 3D
+{
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const hsl=hex=>{const n=parseInt(hex.slice(1),16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),l=(mx+mn)/2;let h=0,s=0;
+  if(mx!==mn){const d=mx-mn;s=l>.5?d/(2-mx-mn):d/(mx+mn);h=mx===r?(g-b)/d+(g<b?6:0):mx===g?(b-r)/d+2:(r-g)/d+4;h*=60}return[h,s*100,l*100]};
+const cl=v=>Math.max(0,Math.min(100,v));
+// paintCanvas(hex, kind, size, edge): base colour, brush strokes, detail for the kind, baked top light and bottom shade
+window.paintCanvas=(hex,k,N=128,edge=true)=>{
+  const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),S=N/128;
+  const r=rng(parseInt(hex.slice(1),16)^(k.charCodeAt(0)*7919+k.length*31+N));const [h,s,l]=hsl(hex);
+  const col=(dh,ds,dl,a)=>`hsla(${(h+dh).toFixed(1)},${cl(s+ds).toFixed(1)}%,${cl(l+dl).toFixed(1)}%,${a.toFixed(2)})`;
+  x.fillStyle=col(0,0,0,1);x.fillRect(0,0,N,N);x.lineCap='round';
+  const strokes=(n,len,w,jit,ang,spread=.9)=>{for(let i=0;i<n;i++){const px=r()*N,py=r()*N,a=ang+(r()-.5)*spread,L=len*S*(.5+r()),ex=px+Math.cos(a)*L,ey=py+Math.sin(a)*L;
+    x.strokeStyle=col((r()-.5)*jit,(r()-.5)*12,(r()-.5)*2*jit,.16+r()*.3);x.lineWidth=w*S*(.5+r());x.beginPath();x.moveTo(px,py);x.quadraticCurveTo((px+ex)/2+(r()-.5)*10*S,(py+ey)/2+(r()-.5)*10*S,ex,ey);x.stroke()}};
+  const line=(x1,y1,x2,y2,c2,w)=>{x.strokeStyle=c2;x.lineWidth=w*S;x.beginPath();x.moveTo(x1*S,y1*S);x.lineTo(x2*S,y2*S);x.stroke()};
+  const dot=(px,py,rad,c2)=>{x.fillStyle=c2;x.beginPath();x.arc(px,py,rad*S,0,7);x.fill()};
+  const ink='rgba(45,28,30,.5)',shine='rgba(255,246,222,.3)';
+  if(k==='grass'){strokes(300*S*S,9,2.6,16,-Math.PI/2,.7);for(let i=0;i<10*S*S;i++)dot(r()*N,r()*N,1.6,r()<.5?'#f3dd6f':'#f6f1e4')}
+  else if(k==='dirt'){strokes(170*S*S,18,6,10,0,.5);for(let i=0;i<26*S*S;i++)dot(r()*N,r()*N,1+r()*2.4,col(0,-12,r()<.5?16:-16,.75))}
+  else if(k==='parch'){strokes(140*S*S,30,9,6,0,.6);for(let i=0;i<14*S;i++)dot(r()*N,r()*N,3+r()*9,col(-6,10,-10,.08))}
+  else{
+    strokes(80*S*S,26,7,13,(k==='wood'||k==='cloth')?Math.PI/2:-.5);
+    if(k==='stone'){for(let y=0,row=0;y<128;y+=21,row++){line(0,y,128,y,ink,2.5);line(0,y+3,128,y+3,shine,2);for(let bx=row%2*16;bx<128;bx+=32)line(bx,y,bx,y+21,ink,2.5)}}
+    else if(k==='wood'){for(let px=0;px<128;px+=32)line(px,0,px,128,ink,2.5);
+      for(let i=0;i<10;i++){const px=r()*N;x.strokeStyle=col(0,0,-14,.45);x.lineWidth=1.2*S;x.beginPath();x.moveTo(px,0);for(let y=0;y<=N;y+=16*S)x.lineTo(px+Math.sin(y*.08/S+i)*3*S,y);x.stroke()}}
+    else if(k==='roof'){for(let y=8,row=0;y<128;y+=16,row++){line(0,y,128,y,ink,2);for(let px=row%2*8;px<136;px+=16){x.strokeStyle=shine;x.lineWidth=2*S;x.beginPath();x.arc(px*S,(y-8)*S,7*S,.2,Math.PI-.2);x.stroke()}}}
+    else if(k==='metal'){line(-10,110,120,-10,'rgba(255,255,255,.55)',10);line(30,135,140,30,'rgba(255,255,255,.3)',5);dot(40*S,40*S,7,'rgba(255,255,255,.5)')}
+    else if(k==='cloth'){for(let i=0;i<5;i++){const px=r()*N;x.strokeStyle=col(0,0,-16,.35);x.lineWidth=(5+r()*5)*S;x.beginPath();x.moveTo(px,0);x.lineTo(px+(r()-.5)*20*S,N);x.stroke()}}
+    else if(k==='leaf'){for(let i=0;i<26;i++)dot(r()*N,r()*N,5+r()*9,col((r()-.5)*16,0,(r()-.4)*24,.5))}
+    if(edge){const g=x.createLinearGradient(0,0,0,N);g.addColorStop(0,'rgba(255,236,196,.45)');g.addColorStop(.4,'rgba(255,236,196,0)');g.addColorStop(.6,'rgba(48,22,44,0)');g.addColorStop(1,'rgba(48,22,44,.5)');
+      x.fillStyle=g;x.fillRect(0,0,N,N);if(k!=='leaf'){x.strokeStyle='rgba(40,22,28,.32)';x.lineWidth=8*S;x.strokeRect(0,0,N,N)}}
+  }
+  return c;
+};
+try{const R=document.documentElement.style,u=(h,k,n)=>`url(${paintCanvas(h,k,n,false).toDataURL('image/jpeg',.82)})`;
+  R.setProperty('--wood',u('#3e2c20','wood',256));R.setProperty('--parch',u('#e2cfa3','parch',256));R.setProperty('--stone',u('#4d4655','stone',128));R.setProperty('--grass',u('#6f9e45','grass',128));R.setProperty('--rubble',u('#5c5560','stone',128))}catch(e){}
+}
+</script>
+<script>
+// 3D screens (screens3d.js): a request waits until the end of the current step, so the last screen shown wins and a hidden screen never takes the 3D view
+window.S3 = {
+  req: null, queued: false,
+  show(host, name, data, pick) {
+    if (typeof host === 'string') host = document.getElementById(host); if (!host) return;
+    this.req = { host, name, data, pick };
+    if (!this.queued) { this.queued = true; queueMicrotask(() => { this.queued = false; this.flush(); }); }
+  },
+  flush() {
+    const r = this.req; if (!r || !window.Screens3D) return;
+    const sec = r.host.closest('section'); if (sec && sec.hidden) return;
+    window.Screens3D.show(r.host, r.name, r.data, r.pick);
+  },
+  hide(host) {
+    if (typeof host === 'string') host = document.getElementById(host); if (!host) return;
+    if (this.req && this.req.host === host) this.req = null;
+    if (window.Screens3D) window.Screens3D.hide(host); else { host.classList.remove('on'); const s = host.closest('section'); if (s) s.classList.remove('s3on'); }
+  },
+};
+</script>
 </head>
 <body>
 <div id="app">
@@ -59,6 +121,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 #picked .names{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <section id="screenLoadout" hidden>
+  <div id="s3War" class="s3host stage"><div class="s3tip">Tap a model to take it out of your loadout</div></div>
   <div id="loadTop">
     <div class="titleRow"><button class="btn" id="btnLoadBack" hidden>Title</button><h1 id="loadH">Choose your loadout</h1><span class="chip">Prototype</span></div>
     <div class="mute small" id="loadSub">All numbers are placeholders and every building is a first draft.</div>
@@ -139,6 +202,7 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
     <div id="menu" aria-label="Build menu"></div>
     <div id="strip"></div>
     <div id="baseWrap">
+      <div id="s3Board" class="s3host stage"><div class="s3tip">Tap a glowing tile to build · drag to turn</div></div>
       <div id="grid" aria-label="Your base grid"></div>
       <div id="info" class="panel"></div>
     </div>
@@ -165,6 +229,7 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
 .towers>div{background:var(--panel2);border-radius:6px;padding:6px}
 </style>
 <section id="screenReport" hidden>
+  <div id="s3Report" class="s3host stage"></div>
   <div id="report"></div>
 </section>
 
@@ -251,6 +316,7 @@ button.hudI:active{transform:translateY(1px)}
 #runBody{max-width:960px;margin:0 auto}
 </style>
 <section id="screenTitle">
+  <div id="s3Title" class="s3host"></div>
   <div class="in">
     <svg id="titleArt" viewBox="0 -14 300 134" aria-hidden="true">
       <path d="M0 110 L300 110 L300 120 L0 120Z" fill="#0A090D"/>
@@ -271,11 +337,13 @@ button.hudI:active{transform:translateY(1px)}
 </section>
 
 <section id="screenMap" hidden>
+  <div id="s3Map" class="s3host"><div class="s3tip">Drag to look along the road · tap a camp to scout it</div></div>
   <div id="mapScroll"><div id="mapField"></div><div id="mapTip">Tap a node to scout it. Glowing nodes are reachable.</div></div>
   <div id="mapSheet" hidden><div class="box stone trim" id="mapSheetBox"></div></div>
 </section>
 
 <section id="screenRun" hidden>
+  <div id="s3Run" class="s3host stage"></div>
   <div id="runBody"></div>
 </section>
 
@@ -289,6 +357,59 @@ button.hudI:active{transform:translateY(1px)}
 </div></div>
 <div id="runModal" hidden><div class="box stone trim" id="runModalBox"></div></div>
 <div id="runBar" hidden><div class="in" id="runBarIn"></div></div>
+<style>
+/* ---------- the oak-and-brass look and the 3D stages (merged from the 3D screens concept) ---------- */
+:root{--gold:#e8b84f;--text:#f3ead6;--mute:#c4b597;--bg:#16121a;--wood:none;--parch:none;--stone:none;--grass:none;--rubble:none}
+html,body{font-family:"Alegreya Sans",system-ui,-apple-system,sans-serif;font-size:15px}
+h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.panel>summary{font-family:Cinzel,Georgia,serif}
+.panel,.stone,#mapSheet .box,#runModal .box{background:var(--wood) center/240px,#3b2a1f;border:3px solid #8c6a2c;border-radius:12px;box-shadow:inset 0 0 0 2px #1b120b,inset 0 2px 0 #ffe2a040,0 6px 16px #000a}
+.btn{background:var(--stone) center/200px,#4b4452;border:2px solid #221d26;border-radius:9px;box-shadow:inset 0 1px 0 #ffffff30,inset 0 -3px 0 #00000055,0 2px 0 #000;font-family:Cinzel,Georgia,serif;font-weight:700;color:#f4ecd8;text-shadow:0 1px 0 #000}
+.btn.gold{background:linear-gradient(180deg,#fbe3a2,#e8b84f 45%,#a8761f);color:#2a1806;text-shadow:0 1px 0 #ffe9b066;border:2px solid #4e320c;box-shadow:inset 0 1px 0 #fff9,inset 0 -3px 0 #6b450f88,0 3px 0 #2a1806}
+.btn.gold:disabled{background:var(--stone) center/200px,#2a2530;border:2px dashed #6b5a40;color:var(--mute);text-shadow:none;box-shadow:none}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.filters button[aria-pressed=true],.picks .btn[aria-pressed=true]{outline:3px solid #f8dc93;outline-offset:1px;color:#f8dc93}
+/* parchment cards: dark ink on paper */
+.card,.row,.bc,.offer .card,.ups .up{--text:#2a1d14;--mute:#6a5640;--gold:#7a4a00;--line:#6b4a24;--soft:#6b4a2466;--panel2:#00000014;background:var(--parch) center/260px,#e4d1a8;color:#2a1d14;border:2px solid #6b4a24;border-radius:9px;box-shadow:inset 0 0 18px #7a512a55,0 3px 8px #0008}
+.ups .up{background:#fff3d540;box-shadow:none}
+.card.on,.row.on,.bc[aria-pressed=true]{outline:3px solid #e8b84f;outline-offset:1px;background:var(--parch) center/260px,#f3e2b8;border-color:#6b4a24}
+.card .btn,.row .btn,.bc .btn{color:#f4ecd8}.card .btn.gold,.row .btn.gold{color:#2a1806}
+.card .lv,.row .lv,.bc .lv{color:#f8dc93}
+.card .rar-Bronze,.row .rar-Bronze{color:#9a5a24}.card .rar-Silver,.row .rar-Silver{color:#5d6470}.card .rar-Gold,.row .rar-Gold{color:#9a6a00}
+.card .tag{border-color:#6b4a24}
+.banner{background:var(--wood) center/240px,#3b2a1f;border:3px solid #8c6a2c;border-radius:12px;box-shadow:inset 0 0 0 2px #1b120b,inset 0 2px 0 #ffe2a040,0 6px 16px #000a;position:relative}
+.banner::before,.banner::after{content:"";position:absolute;top:6px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff1c0,#c9932f 55%,#5c3d10)}
+.banner::before{left:6px}.banner::after{right:6px}
+.banner h2{color:#f8dc93;text-shadow:0 2px 0 #000,0 0 18px #e8b84f40}
+.secH{color:#f8dc93}
+#runHud{background:linear-gradient(180deg,#2a1d15,#1a120d);border-bottom:3px solid #8c6a2c;box-shadow:0 4px 10px #0009}
+.hudI{background:var(--wood) center/180px,#3b2a1f;border:2px solid #6b4f22;border-radius:9px}
+.dock,#runBar{background:linear-gradient(180deg,#2a1d15,#140d09);border-top:3px solid #8c6a2c}
+#phase{background:var(--wood) center/200px,#3b2a1f;border:2px solid #8c6a2c}
+/* the flat build grid (shown when 3D can't start) */
+.cell{background:var(--grass) center/80px,#4d6b33;border:1px solid #2c3a1c;border-radius:5px;box-shadow:inset 0 1px 0 #ffffff30,inset 0 -3px 0 #00000040;color:#fff;text-shadow:0 1px 2px #000}
+.cell.lock{background:var(--rubble) center/60px,#4a4450;border-color:#2a2530;filter:brightness(.7)}
+.cell.ok{border:2px solid #f8dc93;box-shadow:0 0 10px #e8b84f88,inset 0 0 12px #f8dc9366}
+.cell.sel{outline:3px solid #f8dc93;outline-offset:-3px}
+/* 3D stages: hidden until the 3D view starts, so the flat screens stay as they are without it */
+.s3host{display:none;position:relative;overflow:hidden}
+.s3host.on{display:block}
+.s3host canvas{display:block;width:100%;height:100%}
+.stage{height:clamp(230px,38dvh,360px);margin:0 0 10px;border:3px solid #8c6a2c;border-radius:12px;background:#201a17;box-shadow:inset 0 0 0 2px #1b120b,0 6px 16px #000a}
+.s3tip{position:absolute;left:8px;bottom:8px;z-index:2;font-size:12px;color:#f3ead6;background:#120e14b8;padding:3px 10px;border-radius:12px;pointer-events:none}
+#s3Title,#s3Map{position:absolute;inset:0}
+#screenTitle.s3on{background:#201a17}
+#screenTitle.s3on #titleArt{display:none}
+#screenTitle .in{position:relative;z-index:1}
+#screenTitle.s3on .in{justify-content:space-between;pointer-events:none;padding-top:max(24px,6dvh)}
+#screenTitle.s3on .in>*{pointer-events:auto}
+#screenTitle.s3on h1{font-size:clamp(40px,11vw,64px);color:#f8dc93;text-shadow:0 3px 0 #3a2208,0 0 30px #00000099,0 0 2px #000}
+#screenTitle.s3on .in>.mute,#screenTitle.s3on #titleNote{color:#fff;text-shadow:0 1px 3px #000;background:#120e14a0;padding:4px 10px;border-radius:10px}
+#screenTitle.s3on .menu{padding:14px;background:var(--wood) center/240px,#3b2a1f;border:3px solid #8c6a2c;border-radius:12px;box-shadow:0 6px 16px #000a}
+#screenMap.s3on #mapScroll{display:none}
+#s3Map .s3tip{top:66px;bottom:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+#screenBattle.s3on #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#s3Board{flex:1 1 100%;height:clamp(240px,40dvh,360px);margin:0}
+</style>
 <script src="data.js"></script>
 <script src="sim.js"></script>
 <script src="run.js"></script>
@@ -298,5 +419,7 @@ button.hudI:active{transform:translateY(1px)}
 <!-- the 3D battle lane: three.js from a CDN as an ES module; when it can't load (offline, file://, no WebGL) the 2D lane stays -->
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module" src="lane3d.js" onerror="window.LANE3D_FAILED = true; window.dispatchEvent(new Event('lane3d-failed'))"></script>
+<!-- the 3D screens (title, map, war table, build board, report and run screens); without them the flat screens stay -->
+<script type="module" src="screens3d.js"></script>
 </body>
 </html>

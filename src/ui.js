@@ -20,7 +20,7 @@
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
   // run mode (set by run-ui.js through window.__battle): null in the single-battle test mode
   let runCtx = null, runEnd = null;
-  let st = null, rot = false, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
+  let battleN = 0, st = null, rot = false, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
   const coin = n => `<span class="coin" aria-hidden="true"></span>${n}`;
@@ -77,13 +77,17 @@
     if (!list.length) c.appendChild(el('div', 'mute', 'No building matches both filters.'));
     $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">Tap + Add on a building.</span>');
     $('btnStart').disabled = picked.length === 0;
+    // the war table: the scouted enemy on the map, your picks as miniatures; tapping one takes it out
+    const w = runCtx ? runCtx.war : null, en = w ? w.enemy : { factions: enemy.factions, elements: enemy.elements, kinds: (enemy.pool || []).length || 6, towerHp: CFG.towerHp, startLevel: 1 };
+    if (window.S3) S3.show('s3War', 'war', { key: 'war' + (w ? w.key : 'test' + enemy.seed), enemy: en, picks: picked.map(id => Game.DEF[id]) },
+      i => { if (picked[i] == null) return; picked.splice(i, 1); renderLoadout(); });
   }
   // hides every screen of the page (the run screens too) except the one shown
   function show(id) { document.querySelectorAll('#app > section').forEach(s => { s.hidden = s.id !== id; }); window.scrollTo(0, 0); }
 
   // ---------- battle screen ----------
   function startBattle(playerIds, foe, opts) {
-    st = playerIds ? Game.newBattle(playerIds, foe, opts) : Game.newBattle(picked, enemy); selCard = (playerIds || picked)[0]; selUid = null; selUnit = null; lastPhase = ''; hint = ''; overAt = 0; reported = false;
+    battleN++; st = playerIds ? Game.newBattle(playerIds, foe, opts) : Game.newBattle(picked, enemy); selCard = (playerIds || picked)[0]; selUid = null; selUnit = null; lastPhase = ''; hint = ''; overAt = 0; reported = false;
     $('unitInfo').hidden = true;
     show('screenBattle'); renderAll();
   }
@@ -124,7 +128,7 @@
       c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = false; selUid = null; hint = ''; renderBuild(); };
       m.appendChild(c);
     });
-    renderStrip(); renderGrid($('grid'), side, true); renderInfo(); renderBonus(); renderSeen();
+    renderStrip(); renderGrid($('grid'), side, true); renderBoard3d(side); renderInfo(); renderBonus(); renderSeen();
     $('btnRound').textContent = 'Start round ' + st.round;
     $('hint').textContent = hint || (side.placed.some(b => b.def.kind === 'spawner') || st.units.some(u => u.side === 0) ? '' : 'No spawners yet. Nothing will defend your tower.');
   }
@@ -177,6 +181,24 @@
       if (live) c.onclick = () => cellTap(x, y, b);
       host.appendChild(c);
     }
+  }
+  // the build grid as a 3D board (screens3d.js); the button grid above stays for screen readers and as the fallback
+  function renderBoard3d(side) {
+    if (!window.S3) return;
+    const def = selCard ? Game.DEF[selCard] : null, ok = {};
+    if (def && side.gold >= Game.cost(side, def)) {
+      const [fw, fh] = Game.foot(def, rot);
+      for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, rot)) for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) ok[(x + dx) + ',' + (y + dy)] = 1;
+    }
+    S3.show('s3Board', 'board', {
+      key: 'board' + battleN, gw: CFG.gridW, gh: CFG.gridH, unlocked: side.unlocked, ok: Object.keys(ok), sel: selUid, mine: side.mine, towerLvl: side.towerLvl,
+      placed: side.placed.map(b => ({ uid: b.uid, def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level })),
+    }, p => {
+      if (!st || st.phase !== 'build') return;
+      if (p[0] === 'b') { const b = Game.byUid(st.sides[0], +p.slice(1)); if (b) cellTap(b.x, b.y, b); return; }
+      const [x, y] = p.slice(1).split(',').map(Number), uid = st.sides[0].cells[x + ',' + y];
+      cellTap(x, y, uid ? Game.byUid(st.sides[0], uid) : null);
+    });
   }
   function cellTap(x, y, b) {
     const side = st.sides[0]; hint = '';
@@ -394,6 +416,8 @@
     reveal.appendChild(el('div', '', `<table style="margin-top:8px"><tr><th>Enemy building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${erows}</table>`));
     const eb = bonusLines(e); reveal.appendChild(el('div', '', '<div style="margin-top:8px"><b>Enemy bonuses</b></div>' + (eb.length ? eb.map(t => '<div style="font-size:12px">' + t + '</div>').join('') : '<div class="mute">None.</div>')));
     box.appendChild(reveal);
+    if (window.S3) S3.show('s3Report', 'report', { key: 'report' + battleN, ruin: won ? 1 : 0, gw: CFG.gridW, gh: CFG.gridH, foeFaction: (e.loadout[0] || {}).faction,
+      placed: e.placed.map(b => ({ def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level })) });
     const act = el('div', ''); act.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
     if (runEnd || (st.quit && runCtx)) {
       const go = el('button', 'btn gold', 'Continue'); go.id = 'btnContinue';
