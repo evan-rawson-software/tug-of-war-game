@@ -12,6 +12,7 @@
   header { position: fixed; top: 0; left: 0; right: 0; padding: 10px 14px calc(8px) 14px; background: linear-gradient(#141826ee, #14182600); pointer-events: none; }
   header h1 { margin: 0; font-size: 19px; letter-spacing: .02em; }
   header p { margin: 2px 0 0; font-size: 13px; color: #c9bfa8; }
+  #pick { pointer-events: auto; margin-top: 6px; font: 600 15px system-ui, sans-serif; color: #2a1d10; background: #f3d58a; border: 2px solid #6b4a1c; border-radius: 8px; padding: 6px 8px; max-width: 100%; }
   #bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 10px calc(12px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; background: linear-gradient(#14182600, #141826ee); }
   button { font: 600 15px system-ui, sans-serif; color: #2a1d10; background: linear-gradient(#f3d58a, #c99a3e); border: 2px solid #6b4a1c; border-radius: 9px; padding: 9px 14px; min-width: 72px; box-shadow: 0 2px 0 #3d2a10; }
   button.on { background: linear-gradient(#fff1c4, #e8b24a); outline: 2px solid #fff3; }
@@ -24,7 +25,8 @@
 </head>
 <body>
 <canvas id="c"></canvas>
-<header><h1 id="name">Fallen Lancer</h1><p>Blender rebuild, first draft. Drag to turn it, pinch to zoom.</p></header>
+<header><h1 id="name">Fallen Lancer</h1><p>Blender rebuild. Drag to turn, pinch to zoom.</p>
+<select id="pick" aria-label="Unit"></select></header>
 <div id="msg">Loading the model…</div>
 <div id="fallback"><p>This browser can't show 3D, so here are still pictures: walk, attack and die.</p><img id="strip" alt="Walk, attack and die frames"></div>
 <div id="bar">
@@ -38,6 +40,17 @@ const unit = (q.get('unit') || 'fallen_lancer').replace(/[^a-z0-9_]/g, '');
 const ver = q.get('v') ? '?v=' + encodeURIComponent(q.get('v')) : '';
 const base = '../assets/units/';
 document.getElementById('name').textContent = unit.split('_').map(w => w[0].toUpperCase() + w.slice(1)).join(' ');
+// the unit picker: every unit in assets/units/index.json, grouped; picking one reloads the page on it
+fetch(base + 'index.json' + ver).then(r => r.json()).then(list => {
+  const sel = document.getElementById('pick'), groups = {};
+  for (const u of list) (groups[u.group] = groups[u.group] || []).push(u);
+  for (const [g, us] of Object.entries(groups)) {
+    const og = document.createElement('optgroup'); og.label = g;
+    for (const u of us) { const o = document.createElement('option'); o.value = u.slug; o.textContent = u.name; if (u.slug === unit) { o.selected = true; document.getElementById('name').textContent = u.name; } og.appendChild(o); }
+    sel.appendChild(og);
+  }
+  sel.onchange = () => { const p = new URLSearchParams(location.search); p.set('unit', sel.value); location.search = p.toString(); };
+}).catch(() => {});
 document.getElementById('strip').src = base + 'previews/' + unit + '_strips.jpg' + ver;
 const msg = document.getElementById('msg');
 function fallback(why) { msg.style.display = 'none'; document.getElementById('fallback').style.display = 'block'; document.getElementById('bar').style.display = 'none'; console.warn(why); window.VIEWER_STATE = 'fallback'; }
@@ -73,7 +86,7 @@ const ground = new THREE.Mesh(new THREE.CircleGeometry(5, 48), new THREE.MeshLam
 const blob = new THREE.Mesh(new THREE.PlaneGeometry(1.8, 1.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(g), transparent: true, depthWrite: false })); blob.rotation.x = -Math.PI / 2; blob.position.y = 0.01; scene.add(blob);
 
 const TEAMS = ['#3d6fd6', '#cc4538'];
-let teamMats = [], mixer, clips = {}, cur, model;
+let teamMats = [], mixer, clips = {}, cur, model, fit = 2;
 new GLTFLoader().load(base + unit + '.glb' + ver, gl => {
   model = gl.scene; scene.add(model);
   model.traverse(o => {
@@ -90,6 +103,13 @@ new GLTFLoader().load(base + unit + '.glb' + ver, gl => {
     o.material = Array.isArray(o.material) ? out : out[0];
   });
   setTeam(0);
+  // frame the unit by its size: brutes and siege engines are much bigger than a soldier
+  const box = new THREE.Box3().setFromObject(model), sz = box.getSize(new THREE.Vector3());
+  fit = Math.max(sz.y, sz.x * 0.8, sz.z * 0.8, 1.6);
+  ctl.target.set(0, Math.min(box.max.y * 0.5, 2.6), 0); ctl.maxDistance = fit * 7;
+  ground.scale.setScalar(Math.max(1, fit / 2.2)); blob.scale.setScalar(Math.max(1, fit / 2.4));
+  scene.fog.near = fit * 6; scene.fog.far = fit * 16;
+  view(14, 35, fit * 3.6);
   mixer = new THREE.AnimationMixer(model);
   for (const c of gl.animations) clips[c.name] = mixer.clipAction(c);
   if (clips.die) { clips.die.setLoop(THREE.LoopOnce); clips.die.clampWhenFinished = true; }
@@ -115,7 +135,7 @@ document.querySelectorAll('button.team').forEach(b => b.onclick = () => setTeam(
 let spin = false;
 document.getElementById('spin').onclick = e => { spin = !spin; e.target.classList.toggle('on', spin); };
 // the angle the battle camera sees units from: 50 degrees up, from the side of the lane
-document.getElementById('game').onclick = () => view(50, 90, 9);
+document.getElementById('game').onclick = () => view(50, 90, fit * 4.5);
 
 function size() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 addEventListener('resize', size); size();

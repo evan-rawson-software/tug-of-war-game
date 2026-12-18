@@ -1,0 +1,142 @@
+[
+ {
+  "slug": "winterguard_knight",
+  "name": "Winterguard Knight",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "pikeman",
+  "name": "Pikeman",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "frostbreaker",
+  "name": "Frostbreaker",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "nightblade",
+  "name": "Nightblade",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "grunt",
+  "name": "Grunt",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "cinder_ghoul",
+  "name": "Cinder Ghoul",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "wight",
+  "name": "Wight",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "fallen_lancer",
+  "name": "Fallen Lancer",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "skeleton",
+  "name": "Skeleton",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "flung_goblin",
+  "name": "Flung Goblin",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "ironhide",
+  "name": "Ironhide",
+  "group": "Brutes"
+ },
+ {
+  "slug": "greater_demon",
+  "name": "Greater Demon",
+  "group": "Brutes"
+ },
+ {
+  "slug": "bone_colossus",
+  "name": "Bone Colossus",
+  "group": "Brutes"
+ },
+ {
+  "slug": "ember_archer",
+  "name": "Ember Archer",
+  "group": "Archers"
+ },
+ {
+  "slug": "stormbow",
+  "name": "Stormbow",
+  "group": "Archers"
+ },
+ {
+  "slug": "headhunter",
+  "name": "Headhunter",
+  "group": "Archers"
+ },
+ {
+  "slug": "rimefiend",
+  "name": "Rimefiend",
+  "group": "Archers"
+ },
+ {
+  "slug": "runecaster",
+  "name": "Runecaster",
+  "group": "Casters"
+ },
+ {
+  "slug": "flame_adept",
+  "name": "Flame Adept",
+  "group": "Casters"
+ },
+ {
+  "slug": "pale_priest",
+  "name": "Pale Priest",
+  "group": "Casters"
+ },
+ {
+  "slug": "storm_tyrant",
+  "name": "Storm Tyrant",
+  "group": "Casters"
+ },
+ {
+  "slug": "frostwing",
+  "name": "Frostwing",
+  "group": "Flyers"
+ },
+ {
+  "slug": "wyvern_rider",
+  "name": "Wyvern Rider",
+  "group": "Flyers"
+ },
+ {
+  "slug": "wraith",
+  "name": "Wraith",
+  "group": "Flyers"
+ },
+ {
+  "slug": "gargoyle",
+  "name": "Gargoyle",
+  "group": "Flyers"
+ },
+ {
+  "slug": "dawn_cannon",
+  "name": "Dawn Cannon",
+  "group": "Siege"
+ },
+ {
+  "slug": "doomflinger",
+  "name": "Doomflinger",
+  "group": "Siege"
+ },
+ {
+  "slug": "bonehurler",
+  "name": "Bonehurler",
+  "group": "Siege"
+ }
+]
