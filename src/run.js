@@ -7,6 +7,10 @@
   const { FACTIONS, ELEMENTS, BUILDINGS, BONUS_INFO } = D;
   const BASE = {}; BUILDINGS.forEach(b => { BASE[b.id] = b; });
 
+  // placeholder: chance a map road runs straight on to the next floor rather than splitting or joining (was 0.3; fewer roads
+  // was the owner's ask after the 3D map landed). Kept out of RUN_CFG because it only shapes the map, not battles, so the
+  // Echoes' rules version doesn't change with it.
+  const MAP_STRAIGHT = 0.6;
   const RUN_CFG = {
     // ---- decided (docs/design-decisions.md) ----
     lives: 3, offerSize: 3, loadout: 6,
@@ -177,7 +181,9 @@
       link();
       while (i < A.length - 1 || j < B.length - 1) {
         if (i === A.length - 1) j++; else if (j === B.length - 1) i++;
-        else { const r = rnd(run); if (r < 0.3) { i++; j++; } else if (r < 0.65) i++; else j++; }
+        // owner's ask after the 3D map landed: fewer roads between stops. Mostly side-by-side lanes (MAP_STRAIGHT), and a stop
+        // that already has two roads out moves on rather than taking a third, unless it's the last on its floor.
+        else { const r = rnd(run); if (A[i].next.length >= 2 || r < MAP_STRAIGHT) { i++; j++; } else if (r < (1 + MAP_STRAIGHT) / 2) i++; else j++; }
         link();
       }
     }
