@@ -1,0 +1,338 @@
+# Effects on the lane (src/lane3d.js "effects"): sparks and glows, smoke and dust, lightning, the towers' crystal bolts,
+# the casters' spell orbs, arrows and catapult stones in flight, bursts, ground fire and poison, blob shadows and rings.
+# Everything is drawn in batches (one MultiMesh each), filled once a frame from plain lists: a whole battle's effects
+# cost a handful of draw calls. Battle effects move on the battle's clock; campfire and tower smoke on the real one.
+extends Node3D
+
+const L := preload("res://godot/battle/battle_lane.gd")
+const SPRITE := 0
+const SPRITE_ADD := 1
+
+# ---------- a batch of quads (or any mesh), one draw call ----------
+class Batch:
+	var mmi: MultiMeshInstance3D
+	var mm: MultiMesh
+	var buf := PackedFloat32Array()
+	var n := 0
+	var cap := 0
+	var flat := false
+	func _init(parent: Node3D, mesh: Mesh, mat: Material, start_cap: int, is_flat: bool) -> void:
+		flat = is_flat
+		mm = MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.mesh = mesh
+		mmi = MultiMeshInstance3D.new(); mmi.multimesh = mm; mmi.material_override = mat
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 80, 400))
+		parent.add_child(mmi)
+		_grow(start_cap)
+	func _grow(c: int) -> void:
+		cap = c
+		mm.instance_count = c
+		buf.resize(c * 16)
+	func begin() -> void:
+		n = 0
+	# a quad at p, size s (flat on the ground, or facing the camera)
+	func add(p: Vector3, s: float, c: Color) -> void:
+		if n >= cap: _grow(cap * 2)
+		var o := n * 16
+		buf[o] = s; buf[o + 1] = 0; buf[o + 2] = 0; buf[o + 3] = p.x
+		buf[o + 4] = 0; buf[o + 5] = s; buf[o + 6] = 0; buf[o + 7] = p.y
+		buf[o + 8] = 0; buf[o + 9] = 0; buf[o + 10] = s; buf[o + 11] = p.z
+		buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = c.a
+		n += 1
+	func add_xf(t: Transform3D, c: Color) -> void:
+		if n >= cap: _grow(cap * 2)
+		var o := n * 16
+		var b := t.basis
+		buf[o] = b.x.x; buf[o + 1] = b.y.x; buf[o + 2] = b.z.x; buf[o + 3] = t.origin.x
+		buf[o + 4] = b.x.y; buf[o + 5] = b.y.y; buf[o + 6] = b.z.y; buf[o + 7] = t.origin.y
+		buf[o + 8] = b.x.z; buf[o + 9] = b.y.z; buf[o + 10] = b.z.z; buf[o + 11] = t.origin.z
+		buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = c.a
+		n += 1
+	func end() -> void:
+		mm.buffer = buf
+		mm.visible_instance_count = n
+
+class Part:
+	var p: Vector3
+	var v: Vector3
+	var age := 0.0
+	var life := 1.0
+	var s0 := 1.0
+	var s1 := 1.0
+	var c: Color
+	var a0 := 1.0
+	var g := 0.0
+	var drag := 0.0
+	var real := false
+
+var glow: Batch       # added light
+var puff: Batch       # smoke and dust
+var beam: Batch       # lightning
+var shadows: Batch    # blob shadows (units)
+var rings: Batch      # rings on the ground
+var patches: Batch    # ground fire and poison
+var arrows: Batch
+var stones: Batch
+var _glows: Array = []
+var _puffs: Array = []
+var _shots: Array = []
+var _seen: Array = []
+var calm := false     # Calm effects: softer flashes
+const GLOW_CAP := 900
+const PUFF_CAP := 420
+
+func _ready() -> void:
+	var q := QuadMesh.new(); q.size = Vector2.ONE
+	var flat := QuadMesh.new(); flat.size = Vector2.ONE; flat.orientation = PlaneMesh.FACE_Y
+	glow = Batch.new(self, q, _sprite(SPRITE_ADD, "glow", true), 256, false)
+	puff = Batch.new(self, q, _sprite(SPRITE, "puff", true), 128, false)
+	shadows = Batch.new(self, flat, _sprite(SPRITE, "blob", false), 256, true)
+	patches = Batch.new(self, flat, _sprite(SPRITE_ADD, "patch", false), 16, true)
+	rings = Batch.new(self, flat, _sprite(SPRITE, "ring", false), 64, true)
+	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bm.vertex_color_use_as_albedo = true; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	var bx := BoxMesh.new(); bx.size = Vector3.ONE
+	beam = Batch.new(self, bx, bm, 64, false)
+	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true
+	arrows = Batch.new(self, _arrow_mesh(), am, 32, false)
+	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.roughness = 0.9
+	var ball := SphereMesh.new(); ball.radius = 1; ball.height = 2; ball.radial_segments = 10; ball.rings = 6
+	stones = Batch.new(self, ball, sm, 16, false)
+	shadows.mmi.material_override.render_priority = -5
+	patches.mmi.material_override.render_priority = -4
+	rings.mmi.material_override.render_priority = -3
+
+func _sprite(sh: int, tex: String, bb: bool) -> Material:
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.vertex_color_use_as_albedo = true
+	m.albedo_texture = load("res://godot/battle/textures/%s.png" % tex)
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	if sh == SPRITE_ADD: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	if bb:
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		m.billboard_keep_scale = true
+	return m
+
+# an arrow: a wooden shaft, a steel tip, pale fletching (unit-models.js arrowGeo), along +y
+func _arrow_mesh() -> Mesh:
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var parts := [[CylinderMesh.new(), Color("#7a5534"), Vector3.ZERO], [CylinderMesh.new(), Color("#c9ced3"), Vector3(0, 0.55, 0)], [BoxMesh.new(), Color("#e9e2d0"), Vector3(0, -0.38, 0)]]
+	parts[0][0].top_radius = 0.03; parts[0][0].bottom_radius = 0.03; parts[0][0].height = 0.9; parts[0][0].radial_segments = 5
+	parts[1][0].top_radius = 0.0; parts[1][0].bottom_radius = 0.07; parts[1][0].height = 0.2; parts[1][0].radial_segments = 5
+	parts[2][0].size = Vector3(0.12, 0.16, 0.012)
+	for p in parts:
+		var a: Array = p[0].get_mesh_arrays()
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var idx: PackedInt32Array = a[Mesh.ARRAY_INDEX]
+		for i in idx:
+			st.set_color(p[1]); st.set_normal(nn[i]); st.add_vertex(v[i] + p[2])
+	return st.commit()
+
+func clear() -> void:
+	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear()
+
+# ---------- particles ----------
+func _emit(list: Array, cap: int, p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, a0: float, g: float, drag: float, real := false) -> void:
+	if list.size() >= cap: list.pop_front()
+	var q := Part.new()
+	q.p = p; q.v = v; q.life = life; q.s0 = s0; q.s1 = s1; q.c = c; q.a0 = a0; q.g = g; q.drag = drag; q.real = real
+	list.append(q)
+
+func sparks(p: Vector3, col: Color, n: int, spd: float, life: float, size: float, grav := -6.0, up := 0.5) -> void:
+	for i in n:
+		var a := randf() * TAU; var e := randf() * PI - PI / 2; var v := spd * (0.4 + randf() * 0.8)
+		_emit(_glows, GLOW_CAP, p, Vector3(cos(a) * cos(e) * v, absf(sin(e)) * v * up + v * 0.3, sin(a) * cos(e) * v), life * (0.6 + randf() * 0.6), size, size * 0.2, col, 1.0, grav, 2.0)
+
+func flash(p: Vector3, col: Color, size: float, life: float) -> void:
+	_emit(_glows, GLOW_CAP, p, Vector3.ZERO, life, size * 0.4, size * 0.6 if calm else size, col, 0.35 if calm else 0.9, 0, 0)
+
+func puffs(p: Vector3, col: Color, n: int, size: float, life: float, spread := 0.4, rise := 0.8, a0 := 0.55) -> void:
+	for i in n:
+		var a := randf() * TAU
+		_emit(_puffs, PUFF_CAP, p + Vector3(cos(a) * spread * randf(), 0, sin(a) * spread * randf()), Vector3(cos(a) * spread * 1.5, rise * (0.6 + randf() * 0.8), sin(a) * spread * 1.5), life * (0.7 + randf() * 0.6), size * 0.5, size * (1.2 + randf() * 0.5), col, a0, 0, 1.5)
+
+func smoke(p: Vector3, col: Color, life: float, s0: float, s1: float, a0: float, v: Vector3) -> void:
+	_emit(_puffs, PUFF_CAP, p, v, life, s0, s1, col, a0, 0.05, 0.4, true)
+
+func ember(p: Vector3, col: Color, v: Vector3, life: float, size: float) -> void:
+	_emit(_glows, GLOW_CAP, p, v, life, size, size * 0.3, col, 1.0, 0, 0.3, true)
+
+func _step_parts(list: Array, sdt: float, rdt: float) -> void:
+	var n := 0
+	for i in list.size():
+		var q: Part = list[i]
+		var dt := rdt if q.real else sdt
+		q.age += dt
+		if q.age >= q.life: continue
+		var dr := maxf(0.0, 1.0 - q.drag * dt)
+		q.v.x *= dr; q.v.z *= dr; q.v.y = q.v.y * dr + q.g * dt
+		q.p += q.v * dt
+		q.p.y = maxf(0.05, q.p.y)
+		list[n] = q; n += 1
+	list.resize(n)
+
+func _draw_parts(list: Array, b: Batch) -> void:
+	for q in list:
+		var k: float = q.age / q.life
+		var s := lerpf(q.s0, q.s1, k)
+		var a: float = q.a0 * (1 - k) * (1 - k * 0.3) * minf(1.0, q.age * 30 + 0.3)
+		b.add(q.p, s * 2.0, Color(q.c, a))
+
+# ---------- shots ----------
+func arrow(from: Vector3, to: Vector3, dur: float, s: float) -> void:
+	_shots.append({"kind": "arrow", "from": from, "to": to, "t": 0.0, "dur": dur, "s": s * 0.85, "hh": from.distance_to(to) * 0.12})
+
+func stone(from: Vector3, to: Vector3, dur: float, rad: float, col: Color, hh: float) -> void:
+	_shots.append({"kind": "stone", "from": from, "to": to, "t": 0.0, "dur": dur, "s": rad, "col": col, "hh": hh})
+
+func _orb(from: Vector3, to: Vector3, col: Color, size: float, tower: bool) -> void:
+	_shots.append({"kind": "orb", "from": from, "to": to, "t": 0.0, "dur": 0.2, "col": col, "s": size, "tower": tower})
+
+func _land(s: Dictionary) -> void:
+	var b: Vector3 = s.to
+	match s.kind:
+		"arrow", "hidden_arrow":
+			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5); sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
+		"stone", "hidden_stone":
+			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
+		_:
+			var tw: bool = s.get("tower", false)
+			sparks(b, s.col, 10 if tw else 7, 4.0 if tw else 3.0, 0.35, 0.1 if tw else 0.08); flash(b, s.col, 1.3 if tw else 0.9, 0.16)
+
+func _step_shots(sdt: float) -> void:
+	var n := 0
+	for i in _shots.size():
+		var s: Dictionary = _shots[i]
+		s.t += sdt
+		var k: float = minf(1.0, s.t / s.dur)
+		if k >= 1.0:
+			_land(s); continue
+		var A: Vector3 = s.from; var B: Vector3 = s.to
+		match s.kind:
+			"arrow", "stone":
+				var at := func(kk: float) -> Vector3:
+					var p := A.lerp(B, kk); p.y = A.y + (B.y - A.y) * kk + 4.0 * s.hh * kk * (1 - kk); return p
+				var p: Vector3 = at.call(k)
+				if s.kind == "arrow":
+					var d: Vector3 = at.call(minf(1.0, k + 0.03)) - p
+					if d.length_squared() < 1e-8: d = (B - A)
+					var basis := Basis(Quaternion(Vector3.UP, d.normalized())).scaled(Vector3.ONE * s.s)
+					arrows.add_xf(Transform3D(basis, p), Color.WHITE)
+				else:
+					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
+			"orb":
+				var p := A.lerp(B, k); p.y += sin(k * PI) * (0.6 if s.tower else 0.4)
+				glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
+				if sdt > 0:
+					_emit(_glows, GLOW_CAP, p, Vector3(randf() - 0.5, randf() - 0.2, randf() - 0.5), 0.25, s.s * 0.5, 0.02, s.col, 0.8, 0, 1)
+		_shots[n] = s; n += 1
+	_shots.resize(n)
+
+# lightning: a jagged bolt from a to b whose kinks change a few times a second, so it crackles
+func _lightning(a: Vector3, b: Vector3, col: Color, thick: float, alpha: float, seed_v: int) -> void:
+	var n := 6
+	var pts := []
+	var s := seed_v
+	var L2 := a.distance_to(b); var j := minf(0.9, L2 * 0.09)
+	for i in n + 1:
+		var p := a.lerp(b, float(i) / n)
+		if i > 0 and i < n:
+			var r3 := Vector3.ZERO
+			for c in 3:
+				s = (s * 16807 + 11) % 2147483647
+				r3[c] = (float(s) / 2147483647.0 - 0.5) * j * 2
+			p += r3
+		pts.append(p)
+	for i in n:
+		_beam(pts[i], pts[i + 1], thick * 3, Color(col, alpha * 0.25))
+		_beam(pts[i], pts[i + 1], thick, Color(1, 1, 1, alpha))
+
+func _beam(a: Vector3, b: Vector3, thick: float, c: Color) -> void:
+	var d := b - a; var ln := d.length()
+	if ln < 1e-4: return
+	var basis := Basis(Quaternion(Vector3.UP, d / ln)).scaled(Vector3(thick, ln, thick))
+	beam.add_xf(Transform3D(basis, (a + b) / 2), c)
+
+# ---------- reading the battle's effects ----------
+func _shooter(units, f: Dictionary):
+	var best = null; var bd := 9.0
+	var x := L.wx(f.a.pos); var z := L.wz(f.a.lat)
+	for r in units.recs.values():
+		if r.dying >= 0 or r.side != f.s: continue
+		var d: float = (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z)
+		if d < bd: bd = d; best = r
+	return best
+
+func _on_fx(f: Dictionary, units, towers: Array) -> void:
+	match f.k:
+		"shot":
+			var r = _shooter(units, f)
+			var b := Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat))
+			if r != null and (r.type == "archer" or r.type == "siege"):
+				# the arrow or stone itself flies from the model (battle_units.gd); only the landing comes from here
+				_shots.append({"kind": "hidden_" + ("arrow" if r.type == "archer" else "stone"), "from": b, "to": b, "t": 0.0, "dur": 0.22 if r.type == "archer" else 0.5})
+				return
+			var col := Color(L.TEAMS[f.s].glow)
+			if r != null:
+				col = Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, L.TEAMS[f.s].glow)))
+			_orb(Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat)), b, col, 0.28, false)
+		"tshot":
+			var tw: Dictionary = towers[f.s]
+			var col := Color(tw.T.glow)
+			_orb(tw.top, Vector3(L.wx(f.b.pos), 2.4 if f.fly else 1.0, L.wz(f.b.lat)), col, 0.4, true)
+			flash(tw.top, col, 1.6, 0.18)
+		"zap":
+			var p := Vector3(L.wx(f.b.pos), 1, L.wz(f.b.lat))
+			sparks(p, Color("#cfe8ff"), 6, 4, 0.3, 0.09); flash(p, Color("#9fd0ff"), 0.9, 0.15)
+		"bolt":
+			var x := L.wx(f.pos); var z := L.wz(f.lat)
+			flash(Vector3(x, 0.6, z), Color("#cfe8ff"), 3.2, 0.3); sparks(Vector3(x, 0.3, z), Color("#e6f3ff"), 18, 7, 0.45, 0.11, -9, 1)
+			puffs(Vector3(x, 0.2, z), Color("#b9ad98"), 6, 0.7, 0.8, 1.2, 0.6, 0.5)
+		"burst":
+			var x := L.wx(f.pos); var z := L.wz(f.lat); var c := Color(f.c); var fire: bool = f.c == "#F28A3C"
+			flash(Vector3(x, 0.9, z), c, 1.8, 0.25); sparks(Vector3(x, 0.6, z), c, 16 if fire else 12, 5.0 if fire else 3.0, 0.5 if fire else 0.8, 0.1, -3.0 if fire else 1.5, 1.4)
+			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
+
+func begin_frame() -> void:
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); stones.begin()
+
+# st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
+func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
+	# start the new effects (an effect is new if it was not in the list last frame)
+	var fxl: Array = st.fx
+	for f in fxl:
+		var old := false
+		for g in _seen:
+			if is_same(f, g): old = true; break
+		if not old: _on_fx(f, units, towers)
+	_seen = fxl.duplicate()
+	_step_shots(sdt)
+	_step_parts(_glows, sdt, rdt)
+	_step_parts(_puffs, sdt, rdt)
+	for f in fxl:
+		var al: float = minf(1.0, f.t * 8.0)
+		var sd := int(floor(t * 14.0)) * 7 + roundi(float(f.get("pos", f.b.pos if f.has("b") else 0.0)) * 13.0)
+		if f.k == "zap":
+			_lightning(Vector3(L.wx(f.a.pos), 1.1, L.wz(f.a.lat)), Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat)), Color("#9fd0ff"), 0.05, al, sd + 1)
+		elif f.k == "bolt":
+			_lightning(Vector3(L.wx(f.pos) + 1.2, 16, L.wz(f.lat) - 0.8), Vector3(L.wx(f.pos), 0.1, L.wz(f.lat)), Color("#a9d6ff"), 0.12, al, sd + 3)
+		elif f.k == "burst":
+			rings.add(Vector3(L.wx(f.pos), 0.06, L.wz(f.lat)), (0.5 + (0.4 - f.t) * 6) * 2, Color(Color(f.c), minf(1.0, f.t * 6)))
+	# ground fire and poison: a glowing patch that breathes, and embers or bubbles rising off it
+	for z in st.zones:
+		var p := Vector3(L.wx(z.pos), 0.04, L.wz(z.lat))
+		var poison: bool = z.poison
+		var c := Color("#8FC85A") if poison else Color("#F28A3C")
+		var a := clampf(z.t * 2.0, 0.0, 1.0) * (0.55 + 0.12 * sin(t * 6.0 + p.x))
+		patches.add(p, z.r * L.SZ * 2.2, Color(c, a))
+		if sdt > 0 and randf() < sdt * 22.0:
+			var q := p + Vector3((randf() - 0.5) * z.r * 1.4, 0.1, (randf() - 0.5) * z.r * 1.2)
+			_emit(_glows, GLOW_CAP, q, Vector3(0, 1.2 + randf(), 0), 0.7, 0.12, 0.03, c.lightened(0.3), 1.0, 0, 0.5)
+	_draw_parts(_glows, glow)
+	_draw_parts(_puffs, puff)
+
+func end_frame() -> void:
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); stones.end()
