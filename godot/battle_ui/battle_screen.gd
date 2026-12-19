@@ -624,6 +624,10 @@ func tutorial_control(target: String) -> Control:
 	var where: Node = report if target.begins_with("report") else hud.root
 	if where == null or not is_instance_valid(where): return null
 	var n := where.find_child(GUIDE_NODES[target], true, false) as Control
+	# the console's middle shows one page at a time (the selection, the unit, or Bonuses and Scouting): a Guide step
+	# about a page that isn't up frames the middle, where it shows
+	if (n == null or not n.is_visible_in_tree()) and target in ["bonuses", "details", "unitInfo"] and hud.mid_panel.is_visible_in_tree():
+		return hud.mid_panel
 	return n if n and n.is_visible_in_tree() else null
 
 # a rect on the screen for a Guide step's target, or an empty Rect2

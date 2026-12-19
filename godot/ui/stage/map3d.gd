@@ -120,6 +120,7 @@ func refresh(d: Dictionary) -> void:
 		b.modulate = Color(1, 1, 1, 0.45) if past and not r else Color.WHITE
 		b.pixel_size = (1.55 if r else 1.25) / 128.0
 		if types[id] == "boss": b.pixel_size = 2.0 / 128.0
+		elif types[id] == "midboss": b.pixel_size = 1.75 / 128.0
 	if _ring:
 		_ring.visible = sel != null and pos.has(int(sel))
 		if _ring.visible: _ring.position = pos[int(sel)] + Vector3(0, 0.08, 0)
@@ -305,6 +306,21 @@ func _build_stops() -> void:
 					for sx in [-1, 1]:
 						K.add(Kit.cone(0.5, 2.6, 5), "#4a3a3a", "stone", Vector3(sx * 1.6, 1.2, 0.2), Vector3(0, 0, sx * 0.15))
 						K.add(Kit.cone(0.35, 1.6, 5), "#3a2e30", "stone", Vector3(sx * 2.2, 0.7, -0.6))
+				"midboss":
+					# The Iron Regent's keep: a dark tower between two walls with spiked crenels, iron banners
+					K.push(Vector3(0, 0, -0.15), Vector3.ZERO, Vector3.ONE * 0.3); bf.tower(K, {"main": "#4a3036", "trim": "#2a1a1e", "glow": "#ffb04a"}); K.pop()
+					for sx in [-1, 1]:
+						K.add(Kit.box(0.9, 0.7, 0.3), "#6a5f60", "stone", Vector3(sx * 0.95, 0.35, 0.15))
+						for i in 3: K.add(Kit.box(0.18, 0.2, 0.32), "#5a5052", "stone", Vector3(sx * (0.62 + i * 0.3), 0.8, 0.15))
+					K.push(Vector3(0.95, 0, 0.6), Vector3.ZERO, Vector3.ONE * 0.38); bf.banner(K, "#7A2836"); K.pop()
+					K.push(Vector3(-0.95, 0, 0.6), Vector3.ZERO, Vector3.ONE * 0.38); bf.banner(K, "#7A2836"); K.pop()
+				"camp":
+					# the Vigil Fire: a tent, logs round a fire
+					K.push(Vector3(-0.45, 0, -0.3), Vector3.ZERO, Vector3.ONE * 0.45); bf.tent(K, "#3F7A4E"); K.pop()
+					for i in 4:
+						var a := i / 4.0 * TAU + 0.4
+						K.add(Kit.cyl(0.07, 0.07, 0.5, 6), "#6a4428", "bark", Vector3(0.5 + cos(a) * 0.32, 0.07, 0.35 + sin(a) * 0.32), Vector3(PI / 2, a, 0))
+					K.add(Kit.ball(0.16, 6, 4), "#ff7a2a", "glow", Vector3(0.5, 0.2, 0.35), Vector3.ZERO, Vector3(1, 1.4, 1))
 				"shop":
 					for sx in [-1, 1]:
 						for sz in [-1, 1]:
@@ -330,7 +346,7 @@ func _build_stops() -> void:
 			b.no_depth_test = true
 			b.render_priority = 10
 			b.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-			b.position = p + Vector3(0, 2.3 if tp != "boss" else 4.4, 0)
+			b.position = p + Vector3(0, {"boss": 4.4, "midboss": 3.2}.get(tp, 2.3), 0)
 			b.shaded = false
 			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(b)

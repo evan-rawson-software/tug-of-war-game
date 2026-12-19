@@ -8,8 +8,9 @@ const TYPE_TEXT := {
 	"shop": "Buy buildings, relics and tower upgrades with crowns. Sell a pool building here (the only way to remove one).",
 	"event": "Something happens on the road: a chance to change a building's faction or element, or to give a building a head start.",
 	"upgrade": "One free head start: a pool building arrives one level higher in every battle for the rest of the run.",
+	"camp": "The last stop before the boss. Choose one: a life back, a free head start, or a market. The boss waits on the next floor.",
 }
-const LEGEND := [["battle", "Battle"], ["echo", "Echo battle"], ["elite", "Elite"], ["shop", "Market"], ["event", "Event"], ["upgrade", "Anvil"], ["boss", "Boss"]]
+const LEGEND := [["battle", "Battle"], ["echo", "Echo battle"], ["elite", "Elite"], ["shop", "Market"], ["event", "Event"], ["upgrade", "Anvil"], ["midboss", "Mid-run boss"], ["camp", "Camp"], ["boss", "Boss"]]
 
 var _buttons := {}
 var _sheet: PanelContainer = null
@@ -25,7 +26,8 @@ func music() -> String: return "map"
 func type_name(n: Dictionary) -> String:
 	if n.get("echo") != null: return "Echo battle"
 	var N: Dictionary = Run.NAMES()
-	return {"battle": "Battle", "elite": "Elite battle", "boss": "Boss", "shop": N.get("shop", "Shop"), "event": "Event", "upgrade": N.get("upgradeNode", "Upgrade")}.get(n.type, n.type)
+	return {"battle": "Battle", "elite": "Elite battle", "midboss": "Mid-run boss", "boss": "Boss", "shop": N.get("shop", "Shop"), "event": "Event",
+		"upgrade": N.get("upgradeNode", "Upgrade"), "camp": N.get("camp", "Camp")}.get(n.type, n.type)
 
 func enter(_d := {}) -> void:
 	guide_screen = "map"
@@ -44,6 +46,7 @@ func enter(_d := {}) -> void:
 			add_child(b)
 			_buttons[id] = b
 			if n.type == "boss": b.set_meta("tut", "bossNode")
+			if n.type == "midboss": b.set_meta("tut", "midbossNode")
 	var reach: Array = Run.reachable(run)
 	if not reach.is_empty() and _buttons.has(int(reach[0])):
 		_buttons[int(reach[0])].set_meta("tut", "reachNode")
@@ -51,12 +54,26 @@ func enter(_d := {}) -> void:
 	var br = null
 	for n in run.map.floors[-1]:
 		if n.type == "boss" and n.get("enemy") != null: br = Run.bossRule(n.enemy.rule)
+	# the mid-run boss's rule shows from the start too, until you are past it (the demo's choice); its scout has the rest
+	var mid = null
+	for row in run.map.floors:
+		for n in row:
+			if n.type == "midboss": mid = n
+	var cur_floor := -1
+	if run.at != null:
+		var at = Run.node(run, run.at)
+		if at != null: cur_floor = int(at.floor)
+	var mr = Run.bossRule(mid.enemy.rule) if mid != null and mid.get("enemy") != null else null
+	var mid_ahead: bool = mr != null and cur_floor < int(mid.floor)
 	_boss = Kit.panel("Shade")
 	var bh := Kit.hbox(12)
-	bh.add_child(Kit.icon(Icons.badge("boss", 128), 56))
+	bh.add_child(Kit.icon(Icons.badge("midboss" if mid_ahead else "boss", 128), 56))
 	if br:
 		var t: String = br.text
-		var bl := Kit.rich("[color=#f0cf85][b]Boss rule: %s.[/b][/color] %s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)], "")
+		var line := "[color=#f0cf85][b]Boss rule: %s.[/b][/color] %s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)]
+		if mid_ahead:
+			line = "[color=#f0cf85][b]Mid-run boss rule[/b][/color] (floor %d): [b]%s[/b].  [color=#f0cf85][b]Boss rule:[/b][/color] [b]%s[/b]. Scout either one to read it." % [int(mid.floor) + 1, mr.name, br.name]
+		var bl := Kit.rich(line, "")
 		bl.custom_minimum_size.x = 640
 		bh.add_child(bl)
 	_boss.add_child(bh)
@@ -201,6 +218,9 @@ func _scout_bb(n: Dictionary) -> String:
 	s2 += "Enemy tower: [b]%s[/b] life\n" % fmt(float(GD.CFG.towerHp) + float(adv.get("towerHp", 0)))
 	var br = Run.bossRule(en.get("rule"))
 	if br: s2 += "Boss rule: [color=#8a5a14][b]%s[/b][/color]: %s\n" % [br.name, br.text]
+	if n.type == "midboss":
+		var C: Dictionary = Run.CFG()
+		s2 += "Prize: [color=#8a5a14][b]%d crowns, a relic and a Gold building[/b][/color] (pick 1 of %d relics, then 1 of %d Gold buildings you don't own). Losing costs a life, like any battle before the boss.\n" % [int(C.winCrowns) + int(C.midboss.crowns), int(C.eliteRelicChoices), int(C.midboss.goldChoices)]
 	var tail := "Its buildings stay hidden; it brings %d %s of building and may place more than one of each." % [kinds2, "kind" if kinds2 == 1 else "kinds"]
 	if int(adv.get("startLevel", 1)) > 1: tail += " Its buildings arrive at level %d." % int(adv.startLevel)
 	if adv.get("peak") != null: tail += " Its strongest spawner arrives at level %d." % int(adv.peak.level)

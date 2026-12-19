@@ -93,6 +93,20 @@ func setup(o: Dictionary) -> Button:
 	add_child(_stamp)
 	if o.get("sold", false):
 		set_stamp("Sold")
+	# a building's gold cost in battle, in a stone chip over the picture's corner (draft and reward cards)
+	if o.get("gold") != null:
+		var gh := Kit.hbox(4)
+		var coin := TextureRect.new(); coin.texture = load("res://godot/battle_ui/icons/coin.svg")
+		coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.custom_minimum_size = Vector2(22, 22); coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		gh.add_child(coin)
+		var gl := Kit.label(str(o.gold), "Glyph"); gl.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
+		gh.add_child(gl)
+		var gp := Kit.panel("Stone", gh)
+		gp.tooltip_text = "Gold to place it in battle"
+		gp.mouse_filter = Control.MOUSE_FILTER_PASS
+		gp.position = Vector2(w - 92, 14)
+		add_child(gp)
 	if str(o.get("badge", "")) != "":
 		var bl := Kit.label(o.badge, "Glyph")
 		var bp := Kit.panel("StoneHi", bl)

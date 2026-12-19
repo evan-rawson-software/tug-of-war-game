@@ -180,6 +180,26 @@ def slab(name, w=256, h=80, r=8, seed=71):
     save(name, rgb, a)
 
 
+def parch_framed(name, w=200, h=200, r=8, seed=81):
+    """parchment inside a thin bronze-and-gold band with rivets at the corners: the inspector pages and scout sheets"""
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32) + 0.5
+    full = rrect_sdf(w, h, 1, 1, w - 1, h - 1, r)
+    inner = rrect_sdf(w, h, 8, 8, w - 8, h - 8, 4)
+    a = cover(full)
+    n = noise(w, h, 60, seed, 5)
+    blot = noise(w, h, 22, seed + 2, 3)
+    face = lerp(hexc('#c9b07a'), hexc('#efe0b8'), np.clip(n * 1.2 - 0.05, 0, 1)) * (0.94 + 0.08 * blot)[..., None]
+    burn = np.clip(1 - (-inner) / 18.0, 0, 1) ** 2
+    face = lerp(face, hexc('#8a6a3a'), burn * 0.5)
+    band = gold_band(h, w, seed + 1) * (1.2 - 0.5 * np.clip(-full / 8, 0, 1))[..., None]
+    rgb = np.where((inner < 0)[..., None], face, band)
+    rgb = rgb * (1 - 0.75 * np.exp(-(inner ** 2) / 1.6)[..., None])
+    rgb = rgb * (1 - 0.7 * np.exp(-((full + 0.6) ** 2) / 1.0)[..., None])
+    for cx, cy in [(5, 5), (w - 5, 5), (5, h - 5), (w - 5, h - 5)]:
+        rgb = rivet(rgb, xs, ys, cx, cy, 4.0)
+    save(name, rgb, a)
+
+
 def cursor_arrow(name, s=48):
     """a gilded arrowhead pointer with a dark steel middle (the hotspot is its tip, top left)"""
     big = 4
@@ -242,6 +262,7 @@ def main():
         cmd(f'cmd_{st}.png', st)
     slot('slot.png')
     slab('slab.png')
+    parch_framed('parchment_gold.png')
     cursor_arrow('cursor_point.png')
     cursor_hammer('cursor_build.png')
 

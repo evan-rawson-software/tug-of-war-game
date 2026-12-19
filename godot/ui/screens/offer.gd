@@ -33,6 +33,8 @@ func enter(_d := {}) -> void:
 		"start": ["Starting draft", "Pick %d of %d: keep %d of the %d buildings offered." % [int(o.get("step", 1)), int(o.get("steps", 4)), int(C.startPicks), int(C.startOffer)]],
 		"win": ["Victory", "Take one reward: a building, or a head start for one you own."],
 		"elite": ["Elite defeated", "Take one of these relics first, then one of the rarer buildings." if o.get("relics") != null and o.relics.size() else "Take one of these rarer buildings."],
+		"midboss": ["Mid-run boss defeated", "Your prize: take one of these relics first, then one Gold building." if o.get("relics") != null and o.relics.size() else
+			("Your prize: take one Gold building." if not o.get("buildings", []).is_empty() else "You own every Gold building, so there is none left to take. Skip for crowns.")],
 		"loss": ["Defeat: a life lost", "%d of %d lives left. Take one Bronze building." % [int(run.lives), lives_max] + _counter_line(o)],
 	}.get(o.kind, ["Reward", ""])
 	var col := make_column(10)
@@ -55,7 +57,7 @@ func enter(_d := {}) -> void:
 		shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200})
 		col.add_child(centered(shelf))
 		main.stage.show_scene("spoils", {"defs": [], "relics": o.relics}, "relics%d@%s" % [int(run.seed), str(run.at)])
-		action_bar([], "Then pick one of the rarer buildings.")
+		action_bar([], "Then pick one Gold building." if o.kind == "midboss" else "Then pick one of the rarer buildings.")
 		_wire()
 		return
 	var rc: Dictionary = o.get("rerollCost", {})
@@ -65,7 +67,8 @@ func enter(_d := {}) -> void:
 	for i in bl.size():
 		var d: Dictionary = GD.DEF[bl[i]]
 		defs.append(d)
-		_items.append({"def": d, "foot": d.rarity, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
+		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
+		_items.append({"def": d, "foot": d.rarity, "gold": int(d.cost), "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
 			"actions": func(): return [_take_btn("Take " + d.name, func(): _pick("building", i))]})
 	for i in ups.size():
 		var p = Run.entry(run, ups[i])
@@ -91,6 +94,8 @@ func enter(_d := {}) -> void:
 		rr.append(b2)
 	var title := "Take one building" if ups.is_empty() else "Take one"
 	col.add_child(section(title, rr))
+	if o.kind == "midboss" and bl.is_empty():
+		col.add_child(centered(Kit.label("No Gold building is left that you don't own.", "Sub")))
 	shelf = Shelf.new()
 	var n := _items.size()
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 180 if n > 5 else 196, "columns": mini(n, 6)})
@@ -180,7 +185,18 @@ func _drafted(run: Dictionary) -> Control:
 		keys.sort_custom(func(a, b): return (a[0] < b[0]) if a[0] != b[0] else n[a] > n[b])
 		for k in keys:
 			var tex: Texture2D = Icons.faction(k.substr(1), 64) if k[0] == "f" else Icons.element(k.substr(1), 64)
-			h.add_child(Kit.chip(tex, str(n[k]), "Subhead", 34, "%s: %d" % [k.substr(1), n[k]]))
+			var ch := Kit.chip(tex, str(n[k]), "Subhead", 34, "%s: %d" % [k.substr(1), n[k]])
+			# the 2, 4 and 6 marks where a faction or element bonus switches on (Evan, 2026-12-19: "Add all three")
+			var pips := Kit.rich("", "")
+			pips.fit_content = true; pips.autowrap_mode = TextServer.AUTOWRAP_OFF; pips.custom_minimum_size.x = 84
+			pips.add_theme_font_size_override("normal_font_size", 17); pips.add_theme_font_size_override("bold_font_size", 17)
+			var pt := ""
+			for m in [2, 4, 6]:
+				pt += ("[bgcolor=#c9932f][color=#2a1a08][b] %d [/b][/color][/bgcolor] " % m) if int(n[k]) >= m else ("[bgcolor=#2e2833][color=#8d8592] %d [/color][/bgcolor] " % m)
+			pips.text = pt
+			pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ch.add_child(pips)
+			h.add_child(ch)
 	v.add_child(Kit.panel("Stone", h))
 	if not run.pool.is_empty():
 		var row := Kit.hbox(10)

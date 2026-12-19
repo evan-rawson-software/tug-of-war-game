@@ -29,6 +29,7 @@ const SCREENS := {
 	"shop": preload("res://godot/ui/screens/shop.gd"),
 	"event": preload("res://godot/ui/screens/event.gd"),
 	"anvil": preload("res://godot/ui/screens/anvil.gd"),
+	"camp": preload("res://godot/ui/screens/camp.gd"),
 	"end": preload("res://godot/ui/screens/end.gd"),
 	"history": preload("res://godot/ui/screens/history.gd"),
 	"standin": preload("res://godot/ui/screens/battle_standin.gd"),
@@ -104,6 +105,9 @@ func _ready() -> void:
 	echo_store = EchoStore.new(SteamService)
 	chronicle.load_store()
 	get_viewport().gui_focus_changed.connect(func(_c): pass)
+	# the painted pointer, a gilded arrowhead (paint_rts.py), across the run screens and the battle
+	if DisplayServer.get_name() != "headless":
+		Input.set_custom_mouse_cursor(load("res://godot/ui/theme/textures/cursor_point.png"), Input.CURSOR_ARROW, Vector2(2, 2))
 	if "--skip-intro" in args or instant:
 		show_screen("title", {}, true)
 	else:
@@ -446,6 +450,7 @@ func go() -> void:
 		"shop": show_screen("shop")
 		"event": show_screen("event")
 		"upgrade": show_screen("anvil")
+		"camp": show_screen("camp")
 		"over":
 			chronicle.end_run(run)
 			show_screen("end")

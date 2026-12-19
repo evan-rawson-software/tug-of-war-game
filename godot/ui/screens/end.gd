@@ -49,7 +49,12 @@ func enter(_d := {}) -> void:
 		c.add_child(val)
 		g.add_child(c)
 	v.add_child(g)
-	v.add_child(Kit.label("Crowns earned in the run: %d. Floors climbed: %d of %d." % [int(run.get("stats", {}).get("crownsEarned", 0)), run.visited.size(), run.map.floors.size()], "Ink", true))
+	var mid_line := ""
+	for id in run.visited:
+		var nd = Run.node(run, id)
+		if nd != null and nd.type == "midboss":
+			mid_line = " Mid-run boss: %s." % ("beaten" if int(run.get("stats", {}).get("midbossWon", 0)) > 0 else "not beaten")
+	v.add_child(Kit.label("Crowns earned in the run: %d. Floors climbed: %d of %d.%s" % [int(run.get("stats", {}).get("crownsEarned", 0)), run.visited.size(), run.map.floors.size(), mid_line], "Ink", true))
 	v.add_child(Kit.label(main.tower_line(), "Ink", true))
 	v.add_child(Kit.label("Relics (%d)" % run.relics.size(), "InkHeading"))
 	var rr := Kit.hbox(8)

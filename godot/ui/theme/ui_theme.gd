@@ -128,7 +128,8 @@ static func build(s := 1.0) -> Theme:
 	# ---- panels ----
 	t.set_stylebox("panel", "PanelContainer", sbt("frame_oak.png", 34, Vector4(30, 26, 30, 28)))
 	t.set_stylebox("panel", "Panel", sbt("frame_oak.png", 34, Vector4(30, 26, 30, 28)))
-	for v in [["Parchment", "parchment.png", 26, Vector4(28, 22, 28, 24)], ["Stone", "stone.png", 18, Vector4(18, 10, 18, 12)],
+	# the RTS kit (paint_rts.py): parchment in a riveted gold band, stone slabs in gold (Evan: "warcraft 3 vibes")
+	for v in [["Parchment", "parchment_gold.png", 26, Vector4(30, 24, 30, 26)], ["Stone", "slab.png", 22, Vector4(30, 12, 30, 14)],
 			["StoneHi", "stone_hi.png", 18, Vector4(18, 10, 18, 12)], ["Card", "card.png", 20, Vector4(12, 12, 12, 12)],
 			["DarkCard", "card_dark.png", 20, Vector4(18, 16, 18, 16)], ["DarkFrame", "frame_dark.png", 34, Vector4(30, 26, 30, 28)]]:
 		t.set_type_variation(v[0], "PanelContainer")

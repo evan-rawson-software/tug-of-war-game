@@ -11,6 +11,7 @@
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
+const GD := preload("res://godot/sim/game_data.gd")
 
 var main: Node
 var fails := 0
@@ -20,6 +21,8 @@ var battles := 0
 var did_quit := false
 var did_guide := false
 var did_hold := false
+var did_camp := 0           # camp stops played (the Vigil Fire before the boss)
+var did_mid := 0            # mid-run boss rewards taken
 
 class Catch extends Logger:
 	var errors := []
@@ -67,7 +70,10 @@ func _go() -> void:
 	for r in runs:
 		rng.seed = 1000 + r
 		await play_run(r)
-	if not real: await pad_smoke()
+	if not real:
+		await pad_smoke()
+		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
+		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
 	# the screens that only open from menus
 	main.show_screen("history"); await frames(3)
 	ok(main.screen_name == "history", "Run history opens")
@@ -141,6 +147,17 @@ func play_run(r: int) -> void:
 		match name:
 			"offer":
 				var o = run.offer
+				if o.kind == "midboss" and (o.get("relics") == null or o.relics.is_empty()):
+					did_mid += 1
+					var gold_only := true
+					for id in o.get("buildings", []): gold_only = gold_only and GD.DEF[id].rarity == "Gold"
+					ok(gold_only, "the mid-run boss's prize is Gold buildings")
+				if o.get("relics") == null or o.relics.is_empty():
+					if s.shelf == null or s.shelf.items.is_empty():
+						var skb := find_button(s, "Skip:")
+						ok(skb != null, "an empty prize can be skipped")
+						if skb: skb.pressed.emit()
+						continue
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
 				elif o.kind == "start" and o.get("rerollCost", {}).get("buildings") == 0.0 and o.get("rerolls", {}).get("buildings", 0) == 0 and r == 1:
@@ -180,7 +197,7 @@ func play_run(r: int) -> void:
 					ok(int(main.run.battles.lost) == lost + 1, "a battle left half way counts as a loss")
 					ok(int(main.run.lives) == maxi(0, lives - 1), "and costs a life")
 					continue
-				var win := rng.randf() < 0.75
+				var win := rng.randf() < (0.97 if r == 1 else 0.75)
 				find_button(s, "Victory" if win else "Defeat").pressed.emit()
 			"shop":
 				var items: Array = run.shop.items
@@ -219,6 +236,24 @@ func play_run(r: int) -> void:
 			"anvil":
 				if s._shelf: s._shelf.activated.emit(0)
 				else: find_button(s, "Leave without").pressed.emit()
+			"camp":
+				did_camp += 1
+				ok(run.phase == "camp", "the camp screen shows in the camp phase")
+				var op: Dictionary = Run.campOptions(run)
+				var rest: Button = s.find_child("CampRest", true, false)
+				ok(rest != null and rest.disabled == not op.life, "Rest is greyed out only with full lives")
+				var pick := did_camp % 3
+				if pick == 0 and op.life:
+					var l0 := int(run.lives)
+					rest.pressed.emit(); await frames(2)
+					ok(int(main.run.lives) == l0 + 1, "Rest gives a life back")
+				elif pick == 1 and s._shelf:
+					s._shelf.activated.emit(0); await frames(2)
+					ok(main.run.phase == "map", "a head start at the camp goes back to the map")
+				else:
+					var tr: Button = s.find_child("CampTrade", true, false)
+					tr.pressed.emit(); await frames(2)
+					ok(main.screen_name == "shop", "Trade opens a market")
 			"title":
 				ok(false, "fell back to the title mid-run")
 				return

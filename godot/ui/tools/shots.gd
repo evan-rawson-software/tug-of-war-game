@@ -83,6 +83,18 @@ func _go() -> void:
 	await shot("07b_map_middle")
 	main.stage.map.focus_on(main.run.map.floors[-1][0].id); await settle()
 	await shot("07c_map_boss")
+	# the mid-run boss's keep on floor 6, scouted (its rule and prize)
+	for row in main.run.map.floors:
+		for nd in row:
+			if nd.type == "midboss":
+				main.stage.map.focus_on(nd.id); await settle()
+				await shot("07d_map_midboss")
+				main.screen._scout(nd.id); await settle()
+				await shot("07e_map_midboss_scout")
+				main.screen._close_sheet()
+			if nd.type == "camp":
+				main.stage.map.focus_on(nd.id); await settle()
+				await shot("07f_map_camp")
 	# pool past the loadout, then a battle stop
 	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow"]:
 		Run.addToPool(main.run, id)
@@ -154,6 +166,15 @@ func _go() -> void:
 	main.run.offer.relics = null
 	main.go(); await settle()
 	await shot("12_reward_elite_buildings")
+	# the mid-run boss's prize: a relic, then a Gold building
+	main.run.offer = Run.makeOffer(main.run, "midboss")
+	main.run.offer.gained = {"crowns": 55, "relic": null}
+	main.run.offer.relics = ["r_skyhook", "r_lone", "r_pennant"]
+	main.go(); await settle()
+	await shot("12b_reward_midboss_relics")
+	if main.run.offer.get("relics") != null and main.run.offer.relics.size(): Run.pick(main.run, "relic", 0)
+	main.go(); await settle()
+	await shot("12c_reward_midboss_gold")
 	# a loss
 	main.run.offer = Run.makeOffer(main.run, "loss")
 	main.run.offer.gained = {"crowns": 10, "relic": null}
@@ -180,6 +201,11 @@ func _go() -> void:
 	main.run.phase = "upgrade"
 	main.go(); await settle()
 	await shot("17_anvil")
+	# the camp before the boss
+	main.run.lives = 2
+	main.run.phase = "camp"
+	main.go(); await settle()
+	await shot("17b_camp")
 	# overlays
 	main.run.phase = "map"
 	main.go(); await settle()
