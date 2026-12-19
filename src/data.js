@@ -57,6 +57,10 @@
     // unit abilities (Evan approved "Unit abilities (draft)", 2026-12-19: "Build it"). All placeholders (demo only).
     // abNear: how near an enemy must be before Consecrate, Howl and Bristle fire
     abNear: 8, // placeholder
+    // the two big summons' abilities (Evan, 2026-12-19: "Build both"): Bone feast heals the Bone Colossus (trait feast: share of its
+    // health) for each unit that dies within feastR; Brimstone stomp sets the enemies within stompR (up to the splash cap) burning
+    // for the trait's seconds, every stompEvery seconds. All placeholders.
+    feastR: 5, stompR: 3, stompEvery: 6,
     spearsKnock: 1.5, // placeholder: Set spears knocks the target back this far
     challengeEvery: 6, challengeTime: 3, challengeR: 1.5, // placeholders: Challenge's wait, taunt length, and reach added to the Knight's
     consEvery: 8, consTime: 3, // placeholders: Consecrate's wait and length (its reach is devotionR)
@@ -86,8 +90,8 @@
   const SUMMONS = {
     skeleton: { name: 'Skeleton', hp: 40, dmg: 5, ivl: 1.1, rng: 2.5, spd: 6, kind: 'melee', dt: 'Slashing', at: 'Unarmored', traits: {} },
     gobling: { name: 'Flung Goblin', hp: 30, dmg: 5, ivl: 1.0, rng: 2.5, spd: 6.5, kind: 'melee', dt: 'Slashing', at: 'Unarmored', traits: {} },
-    colossus: { name: 'Bone Colossus', rad: 1.7, hp: 900, dmg: 45, ivl: 1.6, rng: 3, spd: 4.5, kind: 'melee', dt: 'Siege', at: 'Heavy', traits: { splash: { r: 3, pct: 0.5 } } },
-    greaterDemon: { name: 'Greater Demon', rad: 1.5, hp: 700, dmg: 50, ivl: 1.5, rng: 3, spd: 6, kind: 'melee', dt: 'Magic', at: 'Heavy', traits: {} },
+    colossus: { name: 'Bone Colossus', rad: 1.7, hp: 900, dmg: 45, ivl: 1.6, rng: 3, spd: 4.5, kind: 'melee', dt: 'Siege', at: 'Heavy', traits: { splash: { r: 3, pct: 0.5 }, feast: 0.05 } },
+    greaterDemon: { name: 'Greater Demon', rad: 1.5, hp: 700, dmg: 50, ivl: 1.5, rng: 3, spd: 6, kind: 'melee', dt: 'Magic', at: 'Heavy', traits: { stomp: 3 } },
   };
 
   function U(name, n, hp, dmg, ivl, rng, spd, kind, dt, at, traits) {

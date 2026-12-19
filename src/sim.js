@@ -379,7 +379,7 @@
       hexT: 0, hexP: 0, blindT: 0, blindP: 0, witherT: 0, riteT: 0, riteP: 0, avengeT: 0, vanishT: 0, pinT: 0, dotT: 0, dotDps: 0, dotBy: null, nh: 0, rechargeT: 0, recharged: false,
       // unit abilities: statuses (Challenge taunt, Howl, Bristle spikes, consecrated ground) and each ability's own timers and counts
       tauntT: 0, tauntBy: null, howlT: 0, howlP: 0, bristleT: 0, consT: 0, consP: 0,
-      chalCd: 0, howlCd: 0, bristleCd: 0, consCd: 0, spearOn: true, spearT: 0, harpN: 0, breachN: 0, holding: false,
+      chalCd: 0, howlCd: 0, bristleCd: 0, consCd: 0, stompCd: 0, spearOn: true, spearT: 0, harpN: 0, breachN: 0, holding: false,
     };
     if (u.traits.wings) u.flying = true; // Fallen wings: flies over the front line until its charge lands
     if (has(side, 'Earth', u)) u.shield = u.maxHp * CFG.stoneskin;
@@ -594,6 +594,8 @@
     if (tgt.traits.graveChill) nearestN(st, 1 - tgt.side, tgt, 3, CFG.splashCap, null).forEach(e => applySlow(e, tgt.traits.graveChill, 1 - CFG.chillSlow));
     // Avenger: Paladins near a fallen ally deal double damage for a while
     if (st._pal) for (const p of st._pal[tgt.side]) if (!p.dead && p !== tgt && p.traits.avenger && dist(p, tgt) <= CFG.devotionR) p.avengeT = Math.max(p.avengeT, p.traits.avenger);
+    // Bone feast: a Bone Colossus near any unit that dies (either side) draws its bones in and heals
+    for (const c of st.units) if (c !== tgt && !c.dead && c.traits.feast && dist(c, tgt) <= CFG.feastR && c.hp < c.maxHp) { heal(c, c.maxHp * c.traits.feast); ab(st, 'feast', c, tgt, 0.5, { b: { pos: c.pos, lat: c.lat } }); }
     // Soul feast: Imps near any enemy that dies heal
     for (const e of st.units) if (e.side !== tgt.side && !e.dead && e.traits.soulFeast && dist(e, tgt) <= CFG.pathR) heal(e, e.maxHp * e.traits.soulFeast);
     if (!tgt.summon) {
@@ -778,6 +780,11 @@
       u.howlCd = CFG.howlEvery; ab(st, 'howl', u, u, 0.6, { r: CFG.packR });
     }
     // Bristle: the spikes rise for a while; melee attackers take damage back (hitUnit)
+    // Brimstone stomp: the Greater Demon stomps; the nearest enemies around it (up to the splash cap) burn for a while
+    if (T.stomp && u.stompCd <= 0) {
+      const hit = nearestN(st, 1 - u.side, u, CFG.stompR, CFG.splashCap, null);
+      if (hit.length) { hit.forEach(e => setBurn(e, u, T.stomp, u.dmg * 0.15)); u.stompCd = CFG.stompEvery; ab(st, 'stomp', u, u, 0.5, { r: CFG.stompR }); }
+    }
     if (T.bristle && u.bristleCd <= 0 && foeNear(st, u, CFG.abNear)) { u.bristleT = CFG.bristleTime; u.bristleCd = CFG.bristleEvery; ab(st, 'bristle', u, u, CFG.bristleTime); }
   }
 
@@ -809,7 +816,7 @@
       if (u.rechargeT > 0) { u.rechargeT -= dt; if (u.rechargeT <= 0) u.recharged = true; }
       // unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
       if (u.tauntT > 0) u.tauntT -= dt; if (u.howlT > 0) u.howlT -= dt; if (u.bristleT > 0) u.bristleT -= dt; if (u.consT > 0) u.consT -= dt;
-      if (u.chalCd > 0) u.chalCd -= dt; if (u.howlCd > 0) u.howlCd -= dt; if (u.bristleCd > 0) u.bristleCd -= dt; if (u.consCd > 0) u.consCd -= dt;
+      if (u.chalCd > 0) u.chalCd -= dt; if (u.howlCd > 0) u.howlCd -= dt; if (u.bristleCd > 0) u.bristleCd -= dt; if (u.consCd > 0) u.consCd -= dt; if (u.stompCd > 0) u.stompCd -= dt;
       if (u.spearT > 0) { u.spearT -= dt; if (u.spearT <= 0) u.spearOn = true; }
       if (u.burnT > 0) { u.burnT -= dt; dealDamage(st, u.burnBy && !u.burnBy.dead ? u.burnBy : null, u, u.burnDps * dt, null, {}); if (u.dead) continue; }
       if (u.dotT > 0) { u.dotT -= dt; dealDamage(st, u.dotBy && !u.dotBy.dead ? u.dotBy : null, u, u.dotDps * dt, null, {}); if (u.dead) continue; }
@@ -817,7 +824,7 @@
       if (u.traits.unstoppable) { u.frozenT = 0; u.stunT = 0; u.slowT = 0; } // Unstoppable
       if (u.frozenT > 0) { u.frozenT -= dt; continue; }
       if (u.stunT > 0) { u.stunT -= dt; continue; }
-      if (u.traits.challenge || u.traits.consecrate || u.traits.howl || u.traits.bristle) abilities(st, u);
+      if (u.traits.challenge || u.traits.consecrate || u.traits.howl || u.traits.bristle || u.traits.stomp) abilities(st, u);
       // Shadow step: once the lines meet, Imps blink behind the enemy front line
       if (u.traits.shadowStep && !u.stepped && met) { u.stepped = true; const ef = front[1 - u.side]; if (ef != null) u.pos = Math.max(0, Math.min(L, ef + (u.side === 0 ? 3 : -3))); u.tg = null; u.tt = 0; }
       let f = (u.slowT > 0 ? 1 - u.slowP : 1) * (has(side, 'Elves', u) ? CFG.swiftness : 1);

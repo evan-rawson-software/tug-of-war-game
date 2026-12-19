@@ -776,7 +776,7 @@ function create(host) {
   const midY = (r, fly) => r ? recTop(r) * 0.55 : (fly ? 2.4 : 1.0) * SCALE;
   // per event, the points it is drawn between (worked out once when it starts)
   const abSt = new WeakMap();
-  const T0 = { spears: 0.35, challenge: 0.5, consecrate: 3, howl: 0.6, bristle: 2, harpoon: 0.25, breach: 0.45, charge: 0.3, lance: 0.35, spray: 0.3, quake: 0.5, pierce: 0.2, execute: 0.3, drain: 0.4, mend: 0.35, grave: 0.6, harvest: 0.6, snipe: 0.25, dive: 0.5, gdive: 0.5, fling: 0.5, cinder: 0.5 };
+  const T0 = { spears: 0.35, challenge: 0.5, consecrate: 3, howl: 0.6, bristle: 2, harpoon: 0.25, breach: 0.45, charge: 0.3, lance: 0.35, spray: 0.3, quake: 0.5, pierce: 0.2, execute: 0.3, drain: 0.4, mend: 0.35, grave: 0.6, harvest: 0.6, snipe: 0.25, dive: 0.5, gdive: 0.5, fling: 0.5, cinder: 0.5, feast: 0.5, stomp: 0.5 };
   function emitAt(sys, x, y, z, vx, vy, vz, life, s0, s1, c, a0, g = 0, drag = 1.5) { emit(sys, { x, y, z, vx, vy, vz, life, s0, s1, c, a0, g, drag }); }
   // a dust skid or a breath: puffs pushed one way
   function blow(sys, x, y, z, dx, dz, n, spd, c, s0, s1, life, a0, rise = 0.4) { for (let i = 0; i < n; i++) { const j = 0.35 * spd; emitAt(sys, x, y, z, dx * spd * (0.6 + Math.random() * 0.6) + (Math.random() - 0.5) * j, rise * (0.5 + Math.random()), dz * spd * (0.6 + Math.random() * 0.6) + (Math.random() - 0.5) * j, life * (0.7 + Math.random() * 0.6), s0, s1, c, a0, 0, 2.2); } }
@@ -829,6 +829,13 @@ function create(host) {
     dive(f, s) { flash(s.ax, s.ay, s.az, '#e9f7ff', 1.8, 0.18); sparks(s.ax, s.ay, s.az, AB_COL.frost, 10, 3, 0.4, 0.08, -3, 0.5); },
     gdive(f, s) { flash(s.ax, s.ay, s.az, '#d8d2c8', 1.4, 0.15); puffs(s.ax, s.ay, s.az, '#a59c8e', 4, 0.5, 0.5, 0.4, 0.2, 0.5); },
     fling(f, s) { puffs(s.ax, 0.15, s.az, AB_COL.dust, 9, 0.7, 0.7, 0.9, 0.4, 0.6); sparks(s.ax, 0.2, s.az, '#d8c7a6', 6, 3, 0.4, 0.07, -12, 1.4); },
+    // Bone feast: a bone burst where the unit fell; the bones fly to the Colossus (per frame)
+    feast(f, s) { sparks(s.ax, s.ay, s.az, AB_COL.bone, 8, 3, 0.4, 0.08, -4, 1.2); puffs(s.ax, 0.2, s.az, '#4a4050', 3, 0.4, 0.5, 0.3, 0.4, 0.45); },
+    // Brimstone stomp: a fiery shock under the Greater Demon, embers and dark smoke
+    stomp(f, s) {
+      flash(s.ax, 0.4, s.az, '#ff8a3a', 2.8, 0.22); for (const c of ['#F28A3C', '#ff5a1f']) sparks(s.ax, 0.3, s.az, c, 10, 6, 0.55, 0.12, -10, 1.4);
+      const r = Math.max(0.8, s.r * 0.8); for (let i = 0; i < 10; i++) { const a = i / 10 * PI2; emitAt(PUFF, s.ax + Math.cos(a) * r * SX, 0.15, s.az + Math.sin(a) * r * SZ, Math.cos(a) * 0.8, 0.5, Math.sin(a) * 0.8, 0.8, 0.3, 0.8, '#3c3030', 0.55, 0, 1.5); }
+    },
     cinder(f, s) {
       flash(s.ax, s.ay, s.az, '#ffb15a', 3.4, 0.25); flash(s.ax, s.ay, s.az, '#fff1c0', 1.6, 0.12);
       for (const c of ['#F28A3C', '#ffd27a', '#ff5a1f']) sparks(s.ax, s.ay, s.az, c, 9, 7, 0.6, 0.13, -6, 1.2);
@@ -878,6 +885,12 @@ function create(host) {
     dive(f, s, k, al, sdt) { const r = liveRec(f.id); if (!r) return; const y = recTop(r) * 0.55; icon(AURA, r.x, y, r.z, 1.4, ICON_C.glow, AB_COL.frost, al * 0.5); if (sdt > 0) for (let i = 0; i < 2; i++) emitAt(GLOW, r.x + (Math.random() - 0.5) * 0.4, y + (Math.random() - 0.5) * 0.4, r.z + (Math.random() - 0.5) * 0.4, 0, -0.3, 0, 0.45, 0.24, 0.04, i ? '#ffffff' : AB_COL.frost, 0.85, 0, 1); },
     gdive(f, s, k, al, sdt) { const r = liveRec(f.id); if (!r || !(sdt > 0)) return; const y = recTop(r) * 0.55; emitAt(PUFF, r.x + (Math.random() - 0.5) * 0.4, y, r.z + (Math.random() - 0.5) * 0.4, 0, 0.2, 0, 0.6, 0.25, 0.7, '#a59c8e', 0.5, 0, 1); },
     fling(f, s, k) { decal(DEC, s.ax, s.az, 0.3 + 1.4 * ease(k), 0.3 + 1.4 * ease(k), AB_COL.dust, (1 - k) * 0.7); },
+    feast(f, s, k, al) { // three bone shards arc from the fallen unit into the Colossus
+      for (let i = 0; i < 3; i++) { const p = Math.min(1, Math.max(0, k * 1.4 - i * 0.12)), w = Math.sin(p * Math.PI); if (p <= 0 || p >= 1) continue;
+        const x = lerp(s.ax, s.bx, p), z = lerp(s.az, s.bz, p), y = lerp(s.ay, s.by, p) + w * 1.2; icon(AURA, x, y, z, 0.55, ICON_C.glow, AB_COL.bone, al * w); icon(AURA, x, y, z, 0.2, ICON_C.glow, '#ffffff', al * w); }
+      if (k > 0.6) icon(AURA, s.bx, s.by, s.bz, 1.8, ICON_C.glow, AB_COL.bone, al * (1 - k) * 1.5);
+    },
+    stomp(f, s, k) { const R = Math.max(1, s.r); decal(DEC, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), AB_COL.fire, (1 - k) * 0.95); decal(GLD, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), '#ff5a1f', (1 - k) * 0.45, 0.05); },
     cinder(f, s, k) { const R = Math.max(1, s.r); decal(DEC, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), AB_COL.fire, (1 - k)); decal(GLD, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), '#ff7a2a', (1 - k) * 0.5, 0.05); },
   };
   // ---------- status markers: what an ability left on a unit, drawn every frame from its timers (nothing allocated) ----------

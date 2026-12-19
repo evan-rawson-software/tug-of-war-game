@@ -11,7 +11,7 @@
     harpoon: 'Harpoon', backline: 'Targets the back line', regen: 'Regeneration', bristle: 'Bristle', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
     towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Kills rise as Skeletons', harvest: 'Soul harvest', ramp: 'Ramping damage',
     ward: '20% less damage taken', charge: 'Thunder charge', consecrate: 'Consecrate', devoted: 'Consecrate partner', spray: 'Flame spray', ignite: 'Sets targets burning',
-    quake: 'Quake', howl: 'Howl', hex: 'Hex', spears: 'Set spears', challenge: 'Challenge',
+    quake: 'Quake', howl: 'Howl', hex: 'Hex', spears: 'Set spears', challenge: 'Challenge', feast: 'Bone feast', stomp: 'Brimstone stomp',
   };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -554,7 +554,8 @@
   const AB2 = { spears: ['line', '#F4EAD2', 0.35], challenge: ['ring', '#9FD8F5', 0.5], consecrate: ['zone', '#FFD76A', 3], howl: ['ring', '#E6F6FF', 0.6], bristle: ['burst', '#DFE6EE', 2, 0.35], harpoon: ['line', '#D9C49A', 0.25],
     breach: ['line', '#FFF2C4', 0.45], charge: ['line', '#D9C8FF', 0.3], lance: ['line', '#6B4FA8', 0.35], spray: ['cone', '#F28A3C', 0.3], quake: ['ring', '#C9A66B', 0.5], pierce: ['line', '#D9C8FF', 0.2],
     execute: ['x', '#FF3B30', 0.3], drain: ['line', '#8FE07A', 0.4], mend: ['line', '#C8FFD0', 0.35], grave: ['burst', '#EFE6D2', 0.6], harvest: ['rise', '#C9B6FF', 0.6], snipe: ['line', '#FF6B5A', 0.25],
-    dive: ['burst', '#9FD8F5', 0.5], gdive: ['burst', '#A59C8E', 0.5], fling: ['burst', '#C9B08A', 0.5], cinder: ['ring', '#F28A3C', 0.5] };
+    dive: ['burst', '#9FD8F5', 0.5], gdive: ['burst', '#A59C8E', 0.5], fling: ['burst', '#C9B08A', 0.5], cinder: ['ring', '#F28A3C', 0.5],
+    feast: ['line', '#EFE6D2', 0.5], stomp: ['ring', '#FF5A1F', 0.5] };
   function ab2d(g, f, P, LW, k) {
     const d = AB2[f.a]; if (!d) return;
     const [kind, col, t0, only] = d; if (only && t0 - f.t > only) return; // a long event that shows only at its start
