@@ -11,6 +11,7 @@ const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Map3D := preload("res://godot/ui/stage/map3d.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const BM := preload("res://godot/battle_ui/building_models.gd")
 
 const P := Field.P
 const TEAM := [{"main": "#3d6fd6", "trim": "#263f7d", "glow": "#8fd0ff"}, {"main": "#cc4538", "trim": "#7c2a22", "glow": "#ffb27a"}]
@@ -28,10 +29,17 @@ var _anim: Array = []           # [node, kind, data]
 var _view := {}
 var _user_az := 0.0
 var _flame_mats: Array = []
+var _art := ""                     # the art set the scene was built in (a switch builds it again)
+var _last := []                    # the scene shown: [name, data, key]
 var _we: WorldEnvironment          # leaves the tree while a battle shows: one world, one environment (the battle's)
 
 func _ready() -> void:
 	_bf = Field.new()
+	# Settings > Debug switched the art set: the scene showing is built again in it (its towers and buildings)
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs and gs.has_signal("changed"):
+		gs.changed.connect(func(sec):
+			if sec == "debug" and visible and _last.size() == 3 and _art != BM.art(): show_scene(_last[0], _last[1], _last[2]))
 	env = Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#c8b88f")
@@ -86,12 +94,14 @@ func show_scene(name: String, data := {}, key := "") -> void:
 	visible = true
 	if _we and _we.get_parent() == null: add_child(_we)
 	camera.current = true
-	if name == scene_name and key != "" and key == scene_key:
+	if name == scene_name and key != "" and key == scene_key and _art == BM.art():
 		if map and name == "map": map.refresh(data)
 		return
 	clear()
 	scene_name = name
 	scene_key = key
+	_art = BM.art()
+	_last = [name, data, key]
 	_user_az = 0.0
 	match name:
 		"title": _title(data)
@@ -191,7 +201,7 @@ func _sky(bg: String, fog0: float, fog1: float, amb := 0.45, sun_e := 1.45) -> v
 	env.ambient_light_energy = amb
 	sun.light_energy = sun_e
 
-func _flames(at: Vector3, s := 1.0) -> void:
+func _flames(at: Vector3, s := 1.0, light := true) -> void:
 	var f := Node3D.new(); f.position = at; _root.add_child(f)
 	for j in 2:
 		var c := MeshInstance3D.new(); c.mesh = Kit.cone(0.28, 0.9, 6); c.material_override = _flame_mats[j]
@@ -199,8 +209,22 @@ func _flames(at: Vector3, s := 1.0) -> void:
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		f.add_child(c)
 	_anim.append([f, "flame", randf() * 6])
+	if not light: return
 	var l := OmniLight3D.new(); l.light_color = Color("#ffb05a"); l.light_energy = 1.4 * s; l.omni_range = 6.0 * s
 	l.position = at + Vector3(0, 0.6, 0); _root.add_child(l)
+
+# a keep at the kit's current place: with Warband art the Warband tower (building_models.gd tower_mesh, the demo's
+# warbandTower) with its torches lit and the side's crystal bobbing over its cradle; else the drawn keep, into the kit
+func _keep(K, T: Dictionary) -> void:
+	var xf: Transform3D = K.top()
+	var W := BM.tower_mesh(T.main, xf)
+	if W.is_empty():
+		_bf.tower(K, T)
+		return
+	var m := MeshInstance3D.new(); m.name = "Keep"; m.mesh = W.mesh; _root.add_child(m)
+	var sc := xf.basis.get_scale().x
+	for p in W.torches: _flames(p, sc / 0.8, false)
+	_gem(xf * Vector3(0, W.crystal, 0), T.glow, 1.4 * sc)
 
 # a prop from the battle field's builders, placed at pos with a turn
 func _prop(fn: String, pos: Vector3, rot := 0.0, s := 1.0, args := [], seed_v := 1) -> void:
@@ -331,7 +355,7 @@ func _title(_d: Dictionary) -> void:
 	for i in 2:
 		var K := Kit.new(17 + i * 31)
 		K.push(A if i == 0 else B, Vector3(0, ang + (PI / 2 if i == 0 else -PI / 2), 0), Vector3.ONE * 0.62)
-		_bf.tower(K, TEAM[i])
+		_keep(K, TEAM[i])
 		K.pop()
 		_mesh(K)
 	var ids := [["u_storm", "e_earth", "o_frost"], ["h_frost", "d_light", "h_shadow"]]
@@ -446,7 +470,7 @@ func _market(d: Dictionary) -> void:
 	# tower upgrades: a little stone keep on a crate
 	var K := Kit.new(3)
 	K.push(Vector3(3.2, 0, 1.4), Vector3(0, -0.5, 0), Vector3.ONE * 0.3)
-	_bf.tower(K, TEAM[0])
+	_keep(K, TEAM[0])
 	K.pop()
 	_mesh(K)
 	_prop("crate", Vector3(2.0, 0, 1.6), 0.3, 1.2, [], 4)

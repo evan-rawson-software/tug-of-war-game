@@ -8,6 +8,7 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const GROUND_SHADER := preload("res://godot/battle/shaders/ground.gdshader")
 const ROAD_SHADER := preload("res://godot/battle/shaders/road.gdshader")
 const BLOB := preload("res://godot/battle/textures/blob.png")
+const BM := preload("res://godot/battle_ui/building_models.gd")
 
 # the art style page's palette (lane3d.js P and PROP)
 const P := {
@@ -41,6 +42,9 @@ func _ready() -> void:
 		_flame_mats.append(m)
 	_build_ground()
 	for i in 2: towers.append(_build_tower(i))
+	refresh_art()
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": refresh_art())
 
 # ---------- the ground, the road and the yards ----------
 func _build_ground() -> void:
@@ -197,7 +201,7 @@ func _build_tower(i: int) -> Dictionary:
 	var node := Node3D.new(); node.name = "Tower%d" % i
 	node.position = Vector3(L.TOWER_X[i], 0, 0)
 	add_child(node)
-	var body := MeshInstance3D.new(); body.mesh = K.bake(); node.add_child(body)
+	var body := MeshInstance3D.new(); body.name = "Keep"; body.mesh = K.bake(); node.add_child(body)
 	var R := Kit.new(5 + i)
 	rubble(R)
 	var rub := MeshInstance3D.new(); rub.mesh = R.bake(); rub.visible = false; node.add_child(rub)
@@ -238,7 +242,28 @@ func _build_tower(i: int) -> Dictionary:
 		s.visible = false
 		node.add_child(s); studs.append(s)
 	return {"node": node, "body": body, "rubble": rub, "crystal": crystal, "halo": halo, "hmat": hmat,
-		"top": Vector3(L.TOWER_X[i], cy, 0), "studs": studs, "T": T}
+		"top": Vector3(L.TOWER_X[i], cy, 0), "studs": studs, "T": T, "i": i, "classic": body.mesh, "xf": tb,
+		"classic_torches": torches.map(func(p): return tb * p), "flames": flames.slice(flames.size() - torches.size()), "art": "classic"}
+
+# the art set (Settings > Debug, or --art=): with Warband the Blender tower (assets/buildings/v2/lod/tower.glb, the
+# demo's warbandTower) stands in for the drawn keep at the same size and place, its torches lit at its torch_L and
+# torch_R points and the crystal over its cradle (9.75, as the keep's); the level studs move out onto its parapet.
+# If the file fails, the Classic keep stays. Cheap to call again: it only swaps meshes and moves the flames.
+func refresh_art() -> void:
+	for tw in towers:
+		var W := BM.tower_mesh(tw.T.main, tw.xf)
+		var art := "warband" if not W.is_empty() else "classic"
+		if art == tw.art: continue
+		tw.art = art
+		tw.body.mesh = W.mesh if not W.is_empty() else tw.classic
+		var ps: Array = W.torches if not W.is_empty() else tw.classic_torches
+		for j in tw.flames.size():
+			if j < ps.size(): tw.flames[j].position = ps[j]
+		var r := 1.55 if art == "warband" else 1.3
+		var y := 5.0 if art == "warband" else 4.75
+		for k in tw.studs.size():
+			var a: float = (k - 2.5) * 0.36 + (0.0 if tw.i == 0 else PI)
+			tw.studs[k].position = Vector3(cos(a) * r, y, sin(a) * r)
 
 # the keep (lane3d.js tower()): a tapering stone keep on a plinth, buttresses, a gatehouse with torches, glowing arrow
 # slits, a corbelled parapet with merlons, a shingled roof in the team colour, team banners and a cradle for the crystal.

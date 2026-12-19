@@ -71,6 +71,7 @@ var _pops := {}                   # uid -> time since it levelled up
 var _hops := {}                   # uid -> time since it sent units out
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
 var _marks: Node3D                # the rule relics' markers (gold gems over the buildings they affect, the pennant)
+var _art := ""                    # the art set the models were made in (building_models.gd art())
 
 func _ready() -> void:
 	GD.ensure()
@@ -103,6 +104,9 @@ func _ready() -> void:
 	if _coin.texture: _coin.pixel_size = 0.3 / maxf(1.0, _coin.texture.get_height())
 	add_child(_coin)
 	_marks = Node3D.new(); _marks.name = "RelicMarks"; add_child(_marks)
+	# Settings > Debug switches the art set: the buildings are made again in the other set at once
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": sync())
 	_build_mine()
 
 # where the board sits in the battle (lane3d.js setBase): behind your tower, centred on the lane's line
@@ -188,6 +192,12 @@ func _label3d(t: String, h: float) -> Label3D:
 func sync() -> void:
 	if ctl == null or ctl.st.is_empty(): return
 	var s = view_side if view_side != null else ctl.side()
+	# a new art set: every model is made again, quietly, and the ghost too
+	var art := BM.art()
+	var switched := _art != "" and art != _art
+	_art = art
+	if switched and _ghost:
+		_ghost.queue_free(); _ghost = null; _ghost_key = ""
 	# tiles: rebuilt each time (tiles unlock between rounds, buildings pave theirs)
 	var k := Kit.new(5)
 	var rr := Kit.rng(5)
@@ -215,7 +225,7 @@ func sync() -> void:
 	var seen := {}
 	for b in s.placed:
 		seen[b.uid] = true
-		var key := "%s|%d|%s|%d|%d" % [b.def.id, b.level, b.path, b.w, b.h]
+		var key := "%s|%d|%s|%d|%d|%s" % [b.def.id, b.level, b.path, b.w, b.h, art]
 		var r = models.get(b.uid)
 		if r == null or r.key != key:
 			var fresh_b: bool = r == null
@@ -225,7 +235,7 @@ func sync() -> void:
 			n.position = Vector3(tx(b.x) + (b.w - 1) / 2.0, TOP - 0.02, tz(b.y) + (b.h - 1) / 2.0)
 			add_child(n)
 			models[b.uid] = {"node": n, "key": key, "b": b}
-			if quiet: pass
+			if quiet or switched: pass
 			elif fresh_b and ctl.is_build() and view_side == null:
 				_drops[b.uid] = 0.0
 				burst(n.position + Vector3(0, 0.1, 0), "place")
@@ -371,7 +381,7 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 		if _ghost: _ghost.queue_free(); _ghost = null
 		_ghost_key = gkey
 		if gkey != "":
-			_ghost = BM.model(def, {"lv": 1 + ctl.head_start(ctl.sel_card), "team": -1, "w": f.x, "h": f.y})
+			_ghost = BM.model(def, {"lv": 1 + ctl.head_start(ctl.sel_card), "team": -1, "w": f.x, "h": f.y, "no_guard": true})
 			_ghost.name = "Ghost"
 			for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 				var m := mi as MeshInstance3D

@@ -38,7 +38,7 @@ func _ready() -> void:
 	_holder = Node3D.new(); _vp.add_child(_holder)
 
 func key_of(def: Dictionary) -> String:
-	return "%s|%d|%d" % [def.get("base", def.id), int(def.w), int(def.h)]
+	return "%s|%d|%d|%s" % [def.get("base", def.id), int(def.w), int(def.h), BM.art()]
 
 func get_tex(def: Dictionary) -> Texture2D:
 	var k := key_of(def)
@@ -55,7 +55,8 @@ func _run() -> void:
 		var k := key_of(def)
 		if _cache.has(k): continue
 		for c in _holder.get_children(): c.queue_free()
-		var m := BM.model(def, {"lv": 1})
+		# as the demo's card pictures (tools/export-buildings.html): without the unit at the door
+		var m := BM.model(def, {"lv": 1, "no_guard": true})
 		_holder.add_child(m)
 		# frame it: the footprint and its height, seen from 34° down and 38° around
 		var w: float = maxf(float(def.w), float(def.h)) * 0.95

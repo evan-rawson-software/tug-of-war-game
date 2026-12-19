@@ -78,14 +78,15 @@ func _free_model() -> void:
 	_model = null; _ap = null; _abil = -1.0
 
 func show_building(def: Dictionary, level: int, side := 0) -> void:
-	var k := "b|%s|%d|%d|%d" % [def.get("base", def.id), int(def.w), int(def.h), level]
+	var k := "b|%s|%d|%d|%d|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art()]
 	placeholder.text = str(def.name).substr(0, 1)
 	if k == _key: return
 	_key = k
 	if _holder == null: return
 	placeholder.text = ""
 	_free_model()
-	var m := BM.model(def, {"lv": level})
+	# a close-up: the full Warband model rather than its light copy
+	var m := BM.model(def, {"lv": level, "full": true})
 	_holder.add_child(m)
 	_model = m
 	_turns = true

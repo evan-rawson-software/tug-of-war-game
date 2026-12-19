@@ -4,13 +4,30 @@
 # ring from level 9, the upgrade path's standard (spearhead A, shield B) and the team-coloured plinth edge.
 #
 # model(def, o) returns a new Node3D: the building on its plinth, centred on its footprint, one tile = one unit, the
-# front facing +z. o: {lv, team (0, 1 or -1 for none), w, h (the footprint as placed, maybe turned), path}.
+# front facing +z. o: {lv, team (0, 1 or -1 for none), w, h (the footprint as placed, maybe turned), path, full (the
+# full Warband model instead of its light copy, for close-ups), no_guard (leave out the unit at the door), classic}.
 # Meshes are cached per look, so many copies cost one mesh each. animate(node, t) moves the flames, orbs and halos.
+#
+# Warband art (docs/art-sets.md "Warband buildings and tower"; the art set is battle_units.gd's wanted_art()): the
+# plinth, team edge and level pieces stay, and the building itself is its Blender model, assets/buildings/v2/lod/<id>.glb
+# (the full one with o.full), set on the plinth's top (0.165), turned with the footprint and scaled with it (a Gold 3x3
+# building is its 2x2 model at 1.5). Its meta json gives the top (labels, the level crown's height) and the crest (where
+# the crown goes). A spawner also shows one of its own units at the front left of the plinth (the unit's Warband light
+# copy, 0.85 tall, the demo's `guard`). Every model is drawn still (each vertex follows one bone, made in its rest pose),
+# its mesh copied once without the skin and merged into the look's one mesh. Materials named Team... take the team
+# colour, Glow... the element's glow (shaders/warband_paint.gdshader). A building whose file is missing or fails to load
+# is drawn the Classic way; one with no meta takes its height from the model. tower_mesh() gives the Warband tower.
 extends RefCounted
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const PARTS_PATH := "res://godot/battle_ui/data/building_parts.json"
 const SHADER := preload("res://godot/battle_ui/shaders/building_paint.gdshader")
+const WB_SHADER := preload("res://godot/battle_ui/shaders/warband_paint.gdshader")
+const BU := preload("res://godot/battle/battle_units.gd")
+const WB_DIR := "res://assets/buildings/v2/"
+const Y0 := 0.165            # the plinth's top, where a Warband model's origin goes
+const GUARD_H := 0.85        # the unit at the door: most of a tile tall
+const TOWER_CRYSTAL := 9.75  # the Warband tower's crystal cradle (tower.glb, 10.1 tall)
 
 const EGLOW := {"Fire": "#ffa040", "Frost": "#bdf0ff", "Storm": "#e4d6ff", "Earth": "#c8f07a", "Shadow": "#c79cff", "Light": "#fff3b0"}
 static var TEAM := ["#3d6fd6", "#cc4538"]   # the plinth edge and pennants; Colourblind-safe: ["#2f7fd8", "#e39400"]
@@ -21,6 +38,15 @@ static var _parts := {}
 static var _cache := {}       # look key -> {mesh, moving: [[anim, Transform3D, mesh]], top}
 static var _mats := {}
 static var _haze: Material
+static var _wb := {}          # glb path -> {path, parts: [{mesh, kind, tex}], aabb, h, nodes} or {} when it failed
+static var _wb_tex := {}      # texture key -> the model's painted texture
+static var _wb_meta := {}     # building id -> its meta json ({} when missing)
+static var failed := {}       # glb path -> why it didn't load (a Warband building drawn the Classic way)
+static var load_usec := 0     # time spent loading Warband files
+
+# the art set drawn: "warband" or "classic" (the command line's --art=, else Settings > Debug)
+static func art() -> String:
+	return BU.wanted_art()
 
 static func _load() -> void:
 	if not _parts.is_empty(): return
@@ -37,12 +63,17 @@ static func has_model(id: String) -> bool:
 # how tall a building stands (tile units, before the board's scale), for labels and badges over it
 static func top_of(def: Dictionary) -> float:
 	_load()
-	var p = _parts.get(def.get("base", def.id), _parts.get("h_earth"))
+	var id: String = def.get("base", def.id)
+	var p = _parts.get(id, _parts.get("h_earth"))
+	if art() == "warband":
+		var W := _warband(id, false)
+		if not W.is_empty(): return (Y0 + _wb_top(id, W)) * float(p.S)
 	return float(p.s.top) * float(p.S)
 
 static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	_load()
 	var id: String = def.get("base", def.id)
+	var wid := id
 	if not _parts.has(id): id = "d_storm" if def.kind == "aura" else "h_earth"
 	var lv: int = clampi(int(o.get("lv", 1)), 0, 12)
 	var team: int = int(o.get("team", -1))
@@ -50,10 +81,16 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	var fw: int = int(o.get("w", dw)); var fh: int = int(o.get("h", dh))
 	var turned: bool = fw != dw and fw == dh and fw != fh
 	var path: String = str(o.get("path", "")) if o.get("path") != null else ""
-	var key := "%s|%d|%d|%s|%s|%s" % [id, lv, team, path, def.element, TEAM[0]]
-	if not _cache.has(key): _cache[key] = _build(id, def, lv, team, path)
+	var wb := {}
+	var guard := ""
+	if art() == "warband" and not o.get("classic", false):
+		wb = _warband(wid, bool(o.get("full", false)))
+		if def.get("unit") != null and not o.get("no_guard", false): guard = _slug(str(def.unit.name))
+	var key := "%s|%d|%d|%s|%s|%s|%s|%s|%d" % [id, lv, team, path, def.element, TEAM[0], wb.get("path", ""), guard, int(turned)]
+	if not _cache.has(key): _cache[key] = _build(id, def, lv, team, path, wb if wb.is_empty() else {"M": wb, "id": wid}, guard, turned)
 	var c: Dictionary = _cache[key]
 	var root := Node3D.new(); root.name = "Building"
+	root.set_meta("art", "warband" if not wb.is_empty() else "classic")
 	var g := Node3D.new(); g.name = "Model"; root.add_child(g)
 	var mi := MeshInstance3D.new(); mi.mesh = c.mesh; mi.name = "Still"; g.add_child(mi)
 	for m in c.moving:
@@ -82,21 +119,44 @@ static func animate(root: Node3D, t: float, calm := false) -> void:
 			"pulse": n.scale = Vector3.ONE * (1 + 0.14 * sin(t * 5 + s))
 
 # ---------- building one look ----------
-static func _build(id: String, def: Dictionary, lv: int, team: int, path: String) -> Dictionary:
+static func _build(id: String, def: Dictionary, lv: int, team: int, path: String, wb := {}, guard := "", turned := false) -> Dictionary:
 	var P: Dictionary = _parts[id]
 	var S: float = float(P.S)
 	var dw: float = float(def.w) / S; var dh: float = float(def.h) / S
 	var W := dw * 0.9; var D := dh * 0.9
 	var still := []          # [Mesh, Transform3D, paint]
 	var groups := []         # per moving group: [anim, Transform3D, parts]
-	for m in P.moving: groups.append([m[0], _xf(m[1]), []])
+	var s: Dictionary = P.s
+	if wb.is_empty():
+		for m in P.moving: groups.append([m[0], _xf(m[1]), []])
+	var i := 0
 	for p in P.parts:
+		# with a Warband model only the plinth (the recorded model's first two parts) stays
+		if not wb.is_empty() and i >= 2: break
+		i += 1
 		var mesh := _shape(p[0], p[1])
 		if mesh == null: continue
 		var it := [mesh, _xf(p[3]), p[2]]
 		if int(p[4]) < 0: still.append(it)
 		else: groups[int(p[4])][2].append(it)
-	var s: Dictionary = P.s
+	var tcol: String = TEAM[maxi(team, 0)]
+	var gcol: String = EGLOW.get(def.element, "#ffffff")
+	if not wb.is_empty():
+		var M: Dictionary = wb.M
+		var meta: Dictionary = _meta(wb.id)
+		var top := _wb_top(wb.id, M)
+		var c = meta.get("crest")
+		s = {"top": Y0 + top, "crest": [float(c[0]), Y0 + float(c[1]), float(c[2])] if c is Array and c.size() == 3 else [0.0, Y0 + top, 0.0]}
+		_wb_parts(still, M, Transform3D(Basis(), Vector3(0, Y0, 0)), tcol, gcol)
+	if guard != "":
+		var U := _unit_model(guard)
+		if not U.is_empty():
+			# the unit at the door: at the front left of the plinth as placed (turned or not), facing out a little to
+			# the right; the model's own space is turned and scaled with the footprint, so it is set in that space
+			var fw: float = float(def.h if turned else def.w); var fh: float = float(def.w if turned else def.h)
+			var at := Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * (GUARD_H / float(U.h))), Vector3(-(fw * 0.9) / 2 + 0.2, Y0, (fh * 0.9) / 2 - 0.17))
+			var g := Transform3D(Basis(Vector3.UP, PI / 2 if turned else 0.0).scaled(Vector3.ONE * S), Vector3.ZERO)
+			_wb_parts(still, U, g.affine_inverse() * at, tcol, gcol)
 	var extra := _level_parts(def, W, D, lv, team, s, path)
 	still.append_array(extra.still)
 	for m in extra.moving: groups.append(m)
@@ -166,12 +226,154 @@ static func _pennant(out: Array, x: float, y: float, z: float, col: String, h: f
 	var pts := [[0, 0], [0.26, -0.05], [0.18, -0.09], [0.26, -0.14], [0, -0.17]]
 	out.append([_extrude(pts, 0.008), Kit.xf(Vector3(x + 0.012 * flip, y + h - 0.02, z - 0.004), Vector3.ZERO, Vector3(flip, 1, 1)), _p(col, "cloth")])
 
+# ---------- Warband models ----------
+# a building's Warband model: its light copy (or full model), else the other one; {} with Classic's drawing to fall back on
+static func _warband(id: String, full: bool) -> Dictionary:
+	var a := WB_DIR + ("%s.glb" if full else "lod/%s.glb") % id
+	var M := _static_model(a)
+	if M.is_empty(): M = _static_model(WB_DIR + ("lod/%s.glb" if full else "%s.glb") % id)
+	return M
+
+static func _meta(id: String) -> Dictionary:
+	if _wb_meta.has(id): return _wb_meta[id]
+	var m := {}
+	var f := FileAccess.open(WB_DIR + "meta/%s.json" % id, FileAccess.READ)
+	if f != null:
+		var j = JSON.parse_string(f.get_as_text())
+		if j is Dictionary: m = j
+	_wb_meta[id] = m
+	return m
+
+# the model's height above the plinth top: the meta's top, else the model's own
+static func _wb_top(id: String, M: Dictionary) -> float:
+	var m := _meta(id)
+	return float(m.top) if m.get("top") != null and float(m.top) > 0 else (M.aabb as AABB).end.y
+
+static func _slug(unit_name: String) -> String:
+	return unit_name.to_lower().strip_edges().replace(" ", "_")
+
+# a unit's Warband model for the door (its light copy, else its full model, else its Classic light copy)
+static func _unit_model(slug: String) -> Dictionary:
+	for p in ["res://assets/units/v2/lod/%s.glb", "res://assets/units/v2/%s.glb", "res://assets/units/lod/%s.glb"]:
+		var M := _static_model(p % slug)
+		if not M.is_empty(): return M
+	return {}
+
+# adds a loaded model's surfaces to a look: body paint, team cloth in tcol, glow in gcol
+static func _wb_parts(out: Array, M: Dictionary, xf: Transform3D, tcol: String, gcol: String) -> void:
+	for p in M.parts:
+		out.append([p.mesh, xf, ["w", p.tex, str(p.kind), ["", tcol, gcol][p.kind]]])
+
+# loads a glb once and keeps its meshes as still geometry: each surface copied in the file's rest pose without its
+# skin (no skeleton needed), the named nodes and bones at rest (a tower's torch_L), the bounds. {} if it fails.
+static func _static_model(path: String) -> Dictionary:
+	if _wb.has(path): return _wb[path]
+	var t0 := Time.get_ticks_usec()
+	var out := {}
+	var ps = load(path) if ResourceLoader.exists(path) else null
+	if ps is PackedScene:
+		var n: Node = (ps as PackedScene).instantiate()
+		var parts := []
+		var nodes := {}
+		var box := AABB()
+		var first := true
+		for sk in n.find_children("*", "Skeleton3D", true, false):
+			var sx := _rel(sk, n)
+			for b in (sk as Skeleton3D).get_bone_count(): nodes[(sk as Skeleton3D).get_bone_name(b)] = sx * (sk as Skeleton3D).get_bone_global_rest(b).origin
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			if mesh == null: continue
+			var xf := _rel(mi, n)
+			for si in mesh.get_surface_count():
+				var a := mesh.surface_get_arrays(si)
+				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+				if v.is_empty(): continue
+				var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+				for k in v.size(): v[k] = xf * v[k]
+				var nb := xf.basis.inverse().transposed()
+				for k in nr.size(): nr[k] = (nb * nr[k]).normalized()
+				var b := []; b.resize(Mesh.ARRAY_MAX)
+				b[Mesh.ARRAY_VERTEX] = v
+				if not nr.is_empty(): b[Mesh.ARRAY_NORMAL] = nr
+				b[Mesh.ARRAY_TEX_UV] = a[Mesh.ARRAY_TEX_UV]
+				b[Mesh.ARRAY_INDEX] = a[Mesh.ARRAY_INDEX]
+				var am := ArrayMesh.new()
+				am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, b)
+				var mat := mesh.surface_get_material(si)
+				var nm := mat.resource_name.to_lower() if mat != null else ""
+				var tex: Texture2D = (mat as BaseMaterial3D).albedo_texture if mat is BaseMaterial3D else null
+				var tk := "t%d" % (tex.get_instance_id() if tex else 0)
+				if not _wb_tex.has(tk): _wb_tex[tk] = tex if tex else _white()
+				parts.append({"mesh": am, "kind": 1 if nm.begins_with("team") else (2 if nm.begins_with("glow") else 0), "tex": tk})
+				var bb := am.get_aabb()
+				box = bb if first else box.merge(bb)
+				first = false
+		n.free()
+		if parts.size():
+			out = {"path": path, "parts": parts, "aabb": box, "nodes": nodes, "h": maxf(0.5, box.end.y - minf(0.0, box.position.y))}
+		else: failed[path] = "no meshes"
+	else: failed[path] = "missing" if not ResourceLoader.exists(path) else "did not load"
+	_wb[path] = out
+	load_usec += Time.get_ticks_usec() - t0
+	return out
+
+static func _rel(node: Node, root: Node) -> Transform3D:
+	var t := Transform3D.IDENTITY
+	var x := node
+	while x != null and x != root:
+		if x is Node3D: t = (x as Node3D).transform * t
+		x = x.get_parent()
+	return t
+
+static var _white_tex: Texture2D
+static func _white() -> Texture2D:
+	if _white_tex == null:
+		var img := Image.create(2, 2, false, Image.FORMAT_RGB8); img.fill(Color(0.8, 0.8, 0.8))
+		_white_tex = ImageTexture.create_from_image(img)
+	return _white_tex
+
+# the Warband tower (tools/blender/v2/buildings/tower.py) in a side's colour, set by xf (its foot at the origin, front
+# +z, 10.1 tall): {mesh, torches (the torch_L / torch_R points through xf), crystal (its cradle's height, 9.75, before
+# xf)}, or {} with Classic art or if tower.glb fails (then the Classic keep). The glow is Light's, as in the demo.
+static var _towers := {}
+static func tower_mesh(team_hex: String, xf := Transform3D.IDENTITY, full := false) -> Dictionary:
+	if art() != "warband": return {}
+	var M := _warband("tower", full)
+	if M.is_empty(): return {}
+	var key := "%s|%s|%s" % [M.path, team_hex, xf]
+	if not _towers.has(key):
+		var parts := []
+		_wb_parts(parts, M, xf, team_hex, EGLOW.Light)
+		var torches := []
+		for nm in ["torch_L", "torch_R"]:
+			if M.nodes.has(nm): torches.append(xf * (M.nodes[nm] as Vector3))
+		_towers[key] = {"mesh": _bake(parts), "torches": torches, "crystal": TOWER_CRYSTAL}
+	return _towers[key]
+
+# loads the Warband files a board will draw (the buildings and the units at their doors) ahead of time: at a battle's
+# start rather than at its first placement
+static func prefetch(defs: Array) -> void:
+	if art() != "warband": return
+	_warband("tower", false)
+	for d in defs:
+		if not d is Dictionary: continue
+		_warband(str(d.get("base", d.id)), false)
+		if d.get("unit") != null: _unit_model(_slug(str(d.unit.name)))
+
 # ---------- materials ----------
 static func _mat(paint: Array) -> Material:
 	var key := ",".join(paint)
 	if _mats.has(key): return _mats[key]
 	var m: Material
-	if paint[0] == "g":
+	if paint[0] == "w":
+		var wm := ShaderMaterial.new(); wm.shader = WB_SHADER
+		wm.set_shader_parameter("tex", _wb_tex.get(paint[1]))
+		wm.set_shader_parameter("kind", int(paint[2]))
+		if paint[3] != "":
+			var wc := Color(paint[3])
+			wm.set_shader_parameter("col", Vector3(wc.r, wc.g, wc.b))
+		m = wm
+	elif paint[0] == "g":
 		var sm := StandardMaterial3D.new()
 		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		sm.albedo_color = Color(paint[1])

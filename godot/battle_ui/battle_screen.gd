@@ -92,6 +92,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func(): _fit_build_view.call_deferred(); _frame_wait = 0.0)
 	hud.start_round_pressed.connect(func(): ctl.start_round())
 	hud.place_pressed.connect(func(): _place_ghost(false))
+	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug" and ctl and not ctl.st.is_empty(): hud.rebuild())
 	hud.quit_router = _ask_quit
 	# a controller's A on a card goes straight onto the board's tiles (docs/controls.md)
 	hud.card_pressed.connect(func(_id): if hud.pad_mode and ctl.sel_card != "": _to_board())
@@ -126,6 +129,12 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
 	ctl.start(setup, opts)
+	# the Warband building files the bases will show, loaded now rather than at the first placement
+	var defs := []
+	for sd in ctl.st.sides:
+		defs.append_array(sd.loadout)
+		for b in sd.placed: defs.append(b.def)
+	BM.prefetch(defs)
 	view.show_battle(ctl.st)
 	view.units.selected = -1
 	board.models.clear()

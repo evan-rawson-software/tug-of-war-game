@@ -110,6 +110,7 @@ func show_battle(st: Dictionary) -> void:
 	field.build_scenery(seed_v if seed_v else 1)
 	units.player_cols = int(st.get("players", 1)) > 1
 	units.refresh_art()
+	field.refresh_art()
 	units.prefetch(st)
 	for tw in field.towers: tw.erase("hp"); tw.erase("chip")
 
