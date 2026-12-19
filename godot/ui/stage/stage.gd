@@ -518,7 +518,7 @@ func _end(d: Dictionary) -> void:
 	_flames(Vector3(-4.5, 0.15, 2.2))
 	_prop("battlefield", Vector3(2.5, 0, 1.8), 0.5, 1.4, [], 8)
 	_trees(50, Rect2(-26, -26, 52, 44), func(x, z): return x * x + z * z > 90, 21, ["round_tree", "pine"] if won else ["pine"])
-	set_view({"t": Vector3(0, 1.4, -1.0), "dist": 13.0, "el": 22.0, "az": -10.0, "sway": 7.0, "fitw": 1.6})
+	set_view({"t": Vector3(0, 1.2, -1.2), "dist": 21.0, "el": 22.0, "az": -10.0, "sway": 5.0, "fitw": 1.6})
 
 # a keep after its fall: the stump of its walls with broken merlons, its roof lying in the grass, rubble and smoke
 func _ruin(at: Vector3, T: Dictionary) -> void:

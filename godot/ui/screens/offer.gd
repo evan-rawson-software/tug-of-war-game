@@ -39,7 +39,8 @@ func enter(_d := {}) -> void:
 	col.add_child(Kit.ribbon(head[0], head[1], {"loss": "blue", "start": "teal"}.get(o.kind, "red")))
 	if not news.is_empty():
 		var nl := Kit.label("  ·  ".join(news), "Subhead", true, HORIZONTAL_ALIGNMENT_CENTER)
-		col.add_child(nl)
+		nl.custom_minimum_size.x = 600
+		col.add_child(centered(Kit.panel("Shade", nl)))
 	col.add_child(Kit.spacer(0, 0, true))
 	_box = make_inspector()
 	# an elite win: pick one of the relics first (owner's decision after the tenth playtest, "Pick of three")
@@ -77,7 +78,7 @@ func enter(_d := {}) -> void:
 	var rr := []
 	if rc.get("buildings") != null and bl.size():
 		var cost := int(rc.buildings)
-		var b := Kit.btn("Free reroll (once)" if o.kind == "start" else "Reroll: %d crowns" % cost, "", func(): main.act(Run.reroll(main.run, "buildings")), "alt")
+		var b := Kit.btn("Free reroll (once)" if o.kind == "start" else ("Reroll: %d crowns" % cost if ups.is_empty() else "Reroll buildings: %d" % cost), "", func(): main.act(Run.reroll(main.run, "buildings")), "alt")
 		b.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
 		b.disabled = float(run.crowns) < cost
 		b.set_meta("tut", "draftReroll")
@@ -85,9 +86,10 @@ func enter(_d := {}) -> void:
 	if rc.get("upgrades") != null and ups.size():
 		var cost2 := int(rc.upgrades)
 		var b2 := Kit.btn("Reroll head starts: %d" % cost2, "", func(): main.act(Run.reroll(main.run, "upgrades")))
+		b2.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
 		b2.disabled = float(run.crowns) < cost2
 		rr.append(b2)
-	var title := "Take one building" if ups.is_empty() else "Take a building, or give one you own a head start"
+	var title := "Take one building" if ups.is_empty() else "Take one"
 	col.add_child(section(title, rr))
 	shelf = Shelf.new()
 	var n := _items.size()

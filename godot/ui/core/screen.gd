@@ -119,6 +119,8 @@ func section(title: String, buttons := []) -> Control:
 	var h := Kit.hbox(14)
 	var l := Kit.label(title, "Subhead")
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	h.add_child(l)
 	for b in buttons: h.add_child(b)
 	return Kit.panel("Stone", h)

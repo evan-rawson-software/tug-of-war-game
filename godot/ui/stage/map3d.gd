@@ -206,6 +206,7 @@ func _ribbon(pts: PackedVector3Array, hw: float, col: Color, lift: float, tex) -
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	if tex: m.albedo_texture = tex
 	m.roughness = 1.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -243,6 +244,7 @@ func _build_ground() -> void:
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
 	var nt := NoiseTexture2D.new(); nt.seamless = true; nt.width = 256; nt.height = 256
 	var fn := FastNoiseLite.new(); fn.frequency = 0.04; fn.fractal_octaves = 4
 	nt.noise = fn
@@ -250,7 +252,7 @@ func _build_ground() -> void:
 	nt.color_ramp = grad
 	m.albedo_texture = nt
 	m.uv1_scale = Vector3(1.5, 1.5, 1)
-	m.albedo_color = Color(0.86, 0.84, 0.74)
+	m.albedo_color = Color(1.0, 0.98, 0.9)
 	m.roughness = 1.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
@@ -260,9 +262,9 @@ func _build_ground() -> void:
 	var K := Kit.new(2)
 	var Lz := z0 - z1
 	var cz := (z0 + z1) / 2
-	K.add(Kit.box(BOARDW + 0.4, 1.6, Lz + 0.4), "#6a4428", "wood", Vector3(0, -0.95, cz), Vector3.ZERO, Vector3.ONE, Vector2(4, 12))
-	K.add(Kit.box(BOARDW + 0.9, 0.2, Lz + 0.9), "#e3b24f", "metal", Vector3(0, -1.65, cz))
-	K.add(Kit.box(BOARDW * 4, 0.4, Lz + 80), "#231c26", "wood", Vector3(0, -2.0, cz), Vector3.ZERO, Vector3.ONE, Vector2(10, 20))
+	K.add(Kit.box(BOARDW + 0.4, 1.6, Lz + 0.4), "#6a4428", "wood", Vector3(0, -1.75, cz), Vector3.ZERO, Vector3.ONE, Vector2(4, 12))
+	K.add(Kit.box(BOARDW + 0.9, 0.2, Lz + 0.9), "#e3b24f", "metal", Vector3(0, -2.45, cz))
+	K.add(Kit.box(BOARDW * 4, 0.4, Lz + 80), "#231c26", "wood", Vector3(0, -2.8, cz), Vector3.ZERO, Vector3.ONE, Vector2(10, 20))
 	var em := MeshInstance3D.new(); em.mesh = K.bake(); add_child(em)
 
 func _land_col(u: float, n: float) -> Color:
