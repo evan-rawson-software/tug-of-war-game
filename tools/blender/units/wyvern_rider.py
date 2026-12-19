@@ -343,9 +343,35 @@ def act_die(u):
     u.linear_at(24)
 
 
+def act_ability(u):
+    # Harpoon: the orc rears back with the spear cocked high over his shoulder while the wyvern lifts its head and
+    # spreads its wings (frames 0 to 7), then hurls it with his whole body (frame 9; the spear leaves the hand on 10),
+    # follows through, and pulls a fresh one from the saddle as the wyvern settles. 17 frames, about 0.7 s.
+    base = fly_pose(0, 0.7, 0.14, 0.05, 0)
+    cock = merge(base, wings(0.35, 0.15, 0.08, 0.04), {'body': {'l': (0, 0.05, 0.08), 'r': (-0.12, 0, 0)}, 'neck': R(-0.25), 'head': R(-0.1), 'jaw': R(-0.2),
+        'rider': R(-0.05), 'rchest': R(-0.25, 0, 0.3), 'rhead': R(0.05, 0, -0.15),
+        'rarm_R': R(-2.3, 0.45, 0), 'rfore_R': R(-0.5), 'rarm_L': R(-0.9, -0.3, 0), 'rfore_L': R(-0.4),
+        'aims': {'spear': (1.35, 0, 0.1)}, 'flag': R(0, 0, 0.3)})
+    wind = merge(base, wings(0.85, 0.35, 0.15, 0.05), {'body': {'l': (0, 0.1, 0.18), 'r': (-0.28, 0, 0)}, 'neck': R(-0.5), 'head': R(-0.2), 'jaw': R(-0.45),
+        'tail': R(0.2), 'tail2': R(0.15), 'rider': R(-0.1), 'rchest': R(-0.45, 0, 0.45), 'rhead': R(0.12, 0, -0.25),
+        'rarm_R': R(-2.95, 0.55, 0), 'rfore_R': R(-0.8), 'rarm_L': R(-1.4, -0.35, 0), 'rfore_L': R(-0.2),
+        'aims': {'spear': (1.0, 0, 0.12)}, 'flag': R(0, 0, 0.45)})
+    hurl = merge(base, wings(-0.45, -0.3, -0.1, -0.08), {'body': {'l': (0, -0.12, -0.08), 'r': (0.12, 0, 0)}, 'neck': R(-0.35), 'head': R(-0.05), 'jaw': R(-0.35),
+        'tail': R(-0.15), 'tail2': R(-0.1), 'rider': R(0.1), 'rchest': R(0.4, 0, -0.35), 'rhead': R(-0.1, 0, 0.1),
+        'rarm_R': R(-1.45, 0.1, 0), 'rfore_R': R(-0.08), 'rarm_L': R(0.4, -0.4, 0), 'rfore_L': R(-0.3),
+        'aims': {'spear': (math.pi / 2 + 0.05, 0, 0)}, 'flag': R(0, 0, -0.4)})
+    gone = merge(hurl, {'rchest': R(0.08, 0, -0.05), 'rarm_R': R(0.15), 'spear': Sc(0.01)})
+    follow = merge(fly_pose(math.pi * 0.5, 0.8, 0.14, 0.05, 0.4), {'neck': R(-0.15), 'rchest': R(0.3, 0, -0.2), 'rarm_R': R(-0.6, 0.3, 0), 'rfore_R': R(-0.2),
+        'spear': Sc(0.01), 'aims': {'spear': (math.pi / 2 + 0.3, 0, 0)}})
+    draw = merge(fly_pose(math.pi * 0.8, 0.75, 0.14, 0.05, 0.6), {'rarm_R': R(0.1, 0.35, 0), 'rfore_R': R(-0.6), 'spear': Sc(0.01), 'aims': {'spear': (0.2, 0, 0.05)}})
+    for f, p in ((0, base), (4, cock), (7, wind), (9, hurl), (10, gone), (12, follow), (14, draw), (17, base)): u.key(f, p)
+    u.linear_at(7, 9)
+
+
 if __name__ == '__main__':
     u = Unit('wyvern_rider', BONES, PAINT)
     build(u)
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'walk': [0, 4, 8, 12, 16, 20], 'attack': [0, 5, 7, 10, 13, 19], 'die': [4, 12, 20, 28, 34, 46]},
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False),
+              ('ability', act_ability, False)],
+             frames={'ability': [0, 4, 7, 9, 10, 14], 'walk': [0, 4, 8, 12, 16, 20], 'attack': [0, 5, 7, 10, 13, 19], 'die': [4, 12, 20, 28, 34, 46]},
              preview_target=(0, 0, 1.6))

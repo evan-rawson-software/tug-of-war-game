@@ -2,13 +2,16 @@
 // Plain JavaScript with no three.js, so node can check every model (tests/unit-models.js); unit-models.js turns the
 // result into instanced meshes.
 // A model is one mesh whose every vertex follows exactly one bone (rigid binding), so it is drawn without skinning:
-// each vertex carries its bone's number, and the bones' matrices for every frame of the four actions are baked here
-// into one table (a "flip-book" of poses, 24 a second) that the GPU reads. A unit on screen then costs a few numbers
-// a frame (which frames, how far between them), and a whole crowd of one unit is one draw call.
+// each vertex carries its bone's number, and the bones' matrices for every frame of the four actions (and the optional
+// fifth, 'ability') are baked here into one table (a "flip-book" of poses, 24 a second) that the GPU reads. A unit on
+// screen then costs a few numbers a frame (which frames, how far between them), and a whole crowd of one unit is one draw call.
 (function (root) {
   'use strict';
   const FPS = 24;
   const ACTIONS = ['idle', 'walk', 'attack', 'die'];
+  // actions a model may have besides those four: 'ability', the unit's own move for its ability (played once when the
+  // battle signals it, see unit-models.js); a model without it works as before
+  const OPTIONAL = ['ability'];
   // the frame of the attack (24 a second) on which the blow lands, the arrow is loosed or the shot leaves, from each
   // unit's act_attack in tools/blender/units/<slug>.py; the game lines this frame up with the moment the battle
   // deals the damage
@@ -165,11 +168,12 @@
       anims[a.name] = { chans, dur };
     }
     for (const nm of ACTIONS) if (!anims[nm]) throw new Error('the model has no "' + nm + '" action');
+    const baked = ACTIONS.concat(OPTIONAL.filter(nm => anims[nm]));
     const clips = {}; let rows = 0;
-    for (const nm of ACTIONS) { const d = anims[nm].dur, n = Math.max(2, Math.round(d * FPS) + 1); clips[nm] = { off: rows, n, dur: (n - 1) / FPS }; rows += n; }
+    for (const nm of baked) { const d = anims[nm].dur, n = Math.max(2, Math.round(d * FPS) + 1); clips[nm] = { off: rows, n, dur: (n - 1) / FPS }; rows += n; }
     const frames = new Float32Array(rows * nB * 12), origin = new Float32Array(rows * nB * 3);
     const world = nodes.map(() => new Float64Array(16)), loc = new Float64Array(16), sk = new Float64Array(16), IB = new Float64Array(16);
-    for (const nm of ACTIONS) {
+    for (const nm of baked) {
       const A = anims[nm], C = clips[nm];
       for (let f = 0; f < C.n; f++) {
         const t = Math.min(f / FPS, A.dur);
@@ -244,6 +248,6 @@
     return Math.max(0.65, Math.min(1.8, r));
   }
 
-  const API = { FPS, ACTIONS, HIT, slugOf, parseGlb, accessor, build, frameAt, attackTime, walkRate, apply };
+  const API = { FPS, ACTIONS, OPTIONAL, HIT, slugOf, parseGlb, accessor, build, frameAt, attackTime, walkRate, apply };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.UnitModelsCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);

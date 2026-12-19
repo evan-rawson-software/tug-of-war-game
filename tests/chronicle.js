@@ -31,7 +31,7 @@ function play(seed, opts) {
     const o = run.offer;
     if (run.phase === 'start-pick' || run.phase === 'reward') { if (o.relics && o.relics.length) { Run.pick(run, 'relic', Math.floor(r() * o.relics.length)); continue; } if (o.buildings.length) Run.pick(run, 'building', Math.floor(r() * o.buildings.length)); else Run.skip(run); continue; }
     if (run.phase === 'map') { const n = Run.reachable(run); Run.travel(run, n[Math.floor(r() * n.length)]); continue; }
-    if (run.phase === 'shop' || run.phase === 'event' || run.phase === 'upgrade') { Run.leave(run); continue; }
+    if (run.phase === 'shop' || run.phase === 'event' || run.phase === 'upgrade' || run.phase === 'camp') { Run.leave(run); continue; }
     if (run.phase === 'loadout') {
       const node = Run.node(run, run.at), keys = run.pool.slice(0, 6).map(e => e.key), s = Run.battleSetup(run, keys);
       const how = opts.quitAt === battles ? 'quit' : opts.reloadAt === battles ? 'reload' : '';
@@ -84,6 +84,7 @@ assert(t.battles_quit === quits && runs.some(r => r.battles.some(b => b.quit)), 
 assert(runs.some(r => r.battles.some(b => b.reloaded && b.rounds === 0)), 'reload recorded');
 assert(t.runs_won >= 3 && t.flawless_wins >= 3 && t.best_win_streak >= 3, 'forced wins counted');
 assert(t.runs_won === runs.filter(r => r.result === 'won').length && t.bosses_beaten === t.runs_won, 'wins');
+assert(t.midbosses_won === runs.filter(r => r.midboss_won).length && t.midbosses_won >= 3 && runs.every(r => !r.midboss_won || r.midboss_fought), 'mid-run boss wins counted');
 assert(Object.values(t.wins_by_faction).reduce((x, n) => x + n, 0) === t.runs_won, 'wins by faction');
 const kb = Object.values(t.buildings).reduce((x, b) => x + b.kills, 0); assert(kb === t.kills, 'building kills add up to total kills');
 assert(t.best_floor === Math.max(...runs.map(r => r.floor_reached)), 'best floor');

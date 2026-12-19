@@ -1,0 +1,51 @@
+# Unit abilities: battle events and statuses
+
+Every unit has one ability (Evan, 2026-12-19; the list is the approved draft [Unit abilities (draft)](https://claude.ai/artifact/X4bPUdBVEkMZDp8P2eteLB) and src/data.js). This is what src/sim.js exposes for anything that draws them (lane3d.js, the flat lane in ui.js, unit-models.js, and the Godot port). Seven reworked abilities' units carry a fifth model action, `ability`, played when their event fires.
+
+## Ability events: entries pushed into st.fx
+Every ability event is `{ k: 'ab', a: <name>, id: <acting unit id>, s: <acting side 0|1>, pos, lat, t: <seconds the entry lives>, ... }`.
+`pos`/`lat` are lane coordinates (same as units). `b: {pos, lat}` is a second point where given. `r` is a radius in lane units.
+lane3d.js already turns new fx into effects once (seenFx + onFx) and can also draw while f.t > 0.
+
+Reworked abilities (these seven also get a body move in Blender; play it on unit `id` when the event appears):
+- 'spears'     Pikeman Set spears hit. pos/lat = Pikeman, b = target after a 1.5 m knockback. t 0.35
+- 'challenge'  Winterguard Knight shield bang. pos/lat = Knight, r = taunt radius, ids = [taunted unit ids]. t 0.5
+- 'consecrate' Paladin strikes the ground. pos/lat = Paladin (centre), r = radius. t 3 (circle fades over it)
+- 'howl'       Frost Wolf howl. pos/lat = wolf, r = radius. t 0.6
+- 'bristle'    Ironhide spikes up. pos/lat = Ironhide. t 2
+- 'harpoon'    Wyvern Rider harpoon (3rd javelin at a flyer). pos/lat = rider, b = target, fly: true. t 0.25
+- 'breach'     Dawn Cannon breach shot at the tower. pos/lat = cannon, b = point at the enemy tower. t 0.45
+Kept abilities (effect only, the unit plays its normal attack):
+- 'charge'   Thunder Rider first hit (stun). pos/lat = rider, b = target. t 0.3
+- 'lance'    Fallen Lancer charge hit (first hit, or Second charge). pos/lat = lancer, b = target. t 0.35
+- 'spray'    Firebrand flame burst. pos/lat = Firebrand, b = main target, r = its range. t 0.3
+- 'quake'    Earthshaker hit. pos/lat = target, r = quake radius. t 0.5
+- 'pierce'   Stormbow/any piercing shot passing through. pos/lat = first target, b = enemy behind. t 0.2
+- 'execute'  Nightblade (or partner) Finisher hit on a target below 30%. pos/lat = target. t 0.3
+- 'drain'    Wight life drain. pos/lat = target, b = Wight. t 0.4
+- 'mend'     Pale Priest heal. pos/lat = Priest, b = healed ally. t 0.35
+- 'grave'    Bonehurler kill rising as a skeleton. pos/lat = where it rises. t 0.6
+- 'harvest'  Wraith kill feeding the harvest. pos/lat = victim. t 0.6
+- 'snipe'    Headhunter shot at a back-line target (aim line just before). pos/lat = shooter, b = target. t 0.25
+- 'dive'     Frostwing starts its dive (holding ends). pos/lat = Frostwing. t 0.5
+- 'gdive'    Gargoyle starts its tower dive. pos/lat = Gargoyle. t 0.5
+- 'fling'    Doomflinger drops a goblin. pos/lat = landing point. t 0.5
+- 'cinder'   Cinder Ghoul (or anything with deathBurst) explodes on death. pos/lat = it, r. t 0.5
+Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
+
+## Status on units (read from the unit object; seconds left unless noted)
+- u.markT > 0     Ember Archer Mark: ember sigil over the unit
+- u.vulnT > 0     Frostbreaker Sunder: cracked ice on the unit
+- u.weakT > 0     Runecaster Rune of Weakness: purple rune glyph over it
+- u.burnT > 0     Burn: small flames on it
+- u.slowT > 0     slowed (Rimefiend Ice spikes, Quake, etc.): frost crust / pale blue tint
+- u.hexT > 0      Shade Imp Hex: violet hex glyph
+- u.stunT > 0     stunned: circling stars
+- u.frozenT > 0   frozen (already drawn? check)
+- u.tauntT > 0    challenged by a Winterguard Knight: small shield icon over it (u.tauntBy = the Knight)
+- u.howlT > 0     boosted by a Howl: blue glow
+- u.bristleT > 0  Ironhide spikes up: metallic glint / spikes shown
+- u.consT > 0     standing on consecrated ground (protected): faint gold rim
+- u.growth        Grunt Bloodlust, 0 .. 1.5 (or 3): red glow growing, and up to ~12% bigger at max
+- u.ramp          Storm Tyrant Tempest build-up count (attacks so far): sparks around it growing with ramp (cap the look at ~10)
+- Wraith harvest: side.harvest stacks (look at st.sides[u.owner]); optional brighter glow

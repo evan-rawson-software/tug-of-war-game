@@ -52,6 +52,9 @@ function playRun(seed, o) {
       else Run.eventChoose(run, { key }); // a head start
       continue;
     }
+    if (run.phase === 'camp') { // the camp before the boss: a life back if one is missing, else a head start, else the market
+      const op = Run.campOptions(run); if (op.life) Run.campChoose(run, 'life'); else if (op.head) Run.campChoose(run, 'head', Run.upgradable(run)[0]); else Run.campChoose(run, 'shop'); continue;
+    }
     if (run.phase === 'upgrade') { const ups = Run.upgradable(run); if (ups.length) Run.upgradeNode(run, ups[Math.floor(r() * ups.length)]); else Run.leave(run); continue; } // a head start at the Tempering Anvil
     if (run.phase === 'loadout') {
       const keys = run.pool.slice().sort((x, y) => (Run.defFor(y).kind === 'spawner') - (Run.defFor(x).kind === 'spawner') || r() - 0.5).slice(0, 6).map(e => e.key);

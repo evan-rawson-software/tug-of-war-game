@@ -39,6 +39,7 @@
     overtimeFrom: 8, overtimePush: 0.1,
     // rule relics (owner's decision after the ninth playtest, "Build all five"):
     // Lone Banner's extra units for a building with no copies, and how often (every loneEvery rounds). Both are placeholders (demo only).
+    latticeReach: 2, // Lattice Compass: an aura reaches buildings this many tiles away (Evan, 2026-12-19: "Reach 2 tiles"; 2 is his number)
     loneN: 1, loneEvery: 3, pennantStep: 0.04, // Mixed Ranks Pennant: +4% damage per kind of spawner placed (placeholder)
     // Boss rules (owner's decision after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"); one is rolled per run.
     // Swarm Lord: its spawners send swarmN extra units, each with swarmHp of the health. Last Stand: below lastStandAt of its
@@ -48,9 +49,18 @@
     // upgrade paths (Evan, 2026-12-18/19): the pick comes at pathLevel; after it each level adds pathGrow of the path's number
     // (placeholder: +25% of its base value per level above 4). pathR: how near "nearby" is for path effects (placeholder).
     pathLevel: 4, pathGrow: 0.25, pathR: 5,
-    // the six spawners that replaced the economy buildings (placeholders): Devotion's reach, Pack's reach and cap,
+    // the six spawners that replaced the economy buildings (placeholders): Consecrate's reach, Howl's reach,
     // Hex's length, Quake's reach and the ground-fire/poison damage per second as a share of the unit's damage
-    devotionR: 6, packR: 5, packCap: 0.3, hexTime: 3, quakeR: 3, zoneDps: 0.3, zoneR: 2.5,
+    devotionR: 6, packR: 5, hexTime: 3, quakeR: 3, zoneDps: 0.3, zoneR: 2.5,
+    // unit abilities (Evan approved "Unit abilities (draft)", 2026-12-19: "Build it"). All placeholders (demo only).
+    // abNear: how near an enemy must be before Consecrate, Howl and Bristle fire
+    abNear: 8, // placeholder
+    spearsKnock: 1.5, // placeholder: Set spears knocks the target back this far
+    challengeEvery: 6, challengeTime: 3, challengeR: 1.5, // placeholders: Challenge's wait, taunt length, and reach added to the Knight's
+    consEvery: 8, consTime: 3, // placeholders: Consecrate's wait and length (its reach is devotionR)
+    howlEvery: 6, howlTime: 3, // placeholders: Howl's wait and length (its reach is packR)
+    bristleEvery: 5, bristleTime: 2, // placeholders: Bristle's wait and how long the spikes stay up
+    harpoonEvery: 3, breachEvery: 3, // placeholders: every nth javelin at a flyer is a harpoon; every nth shell at the tower is a breach shot
   };
 
   const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons'];
@@ -90,8 +100,8 @@
       adjText: 'A touching Fire building of another faction has its units apply Mark too.',
       adj: { to: 'neighbor', traits: { mark: true } } },
     { id: 'h_frost', name: 'Winterguard Keep', faction: 'Humans', element: 'Frost', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
-      unit: U('Winterguard Knight', 2, 320, 12, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { guard: true }),
-      text: 'Guard: enemies in reach must attack a Knight before any other unit.',
+      unit: U('Winterguard Knight', 2, 320, 12, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { challenge: true }),
+      text: 'Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.',
       adjText: 'Units of a touching Frost building of another faction take 20% less damage.',
       adj: { to: 'neighbor', traits: { ward: 0.8 } } },
     // Thunderhoof Stables replaces Crossroads Market (Evan, 2026-12-19: economy buildings become spawners). The six new spawners'
@@ -102,19 +112,20 @@
       adjText: "Units of a touching Storm building of another faction: their first hit also stuns for 1 second.",
       adj: { to: 'neighbor', traits: { charge: 1 } } },
     { id: 'h_earth', name: 'Pikeyard', faction: 'Humans', element: 'Earth', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
-      unit: U('Pikeman', 2, 130, 8, 1.1, 3.5, 5.5, 'melee', 'Piercing', 'Heavy', { reach: true }),
-      text: 'Reach: Pikemen can hit flying units.',
-      adjText: 'Melee units from a touching Earth building of another faction gain Reach.',
+      unit: U('Pikeman', 2, 130, 8, 1.1, 3.5, 5.5, 'melee', 'Piercing', 'Heavy', { reach: true, spears: 2 }),
+      text: 'Set spears: the first enemy to reach each Pikeman takes double damage and is knocked back 1.5 m. Pikemen can hit flying units.',
+      adjText: 'Melee units from a touching Earth building of another faction can hit flying units.',
       adj: { to: 'neighbor', traits: { reach: true } } },
     { id: 'h_shadow', name: "Spymaster's Lodge", faction: 'Humans', element: 'Shadow', kind: 'aura', rarity: 'Silver', w: 1, h: 1, cost: 60,
       aura: { traits: { cloak: true } }, auraAdj: { traits: { firstMult: 2.5 } },
       text: 'Units from touching spawners are cloaked: enemies cannot target them until they first attack.',
       adjText: "If a touching spawner is a Shadow building of another faction, its units' first attack is a critical hit." },
     // Chapter of Dawn replaces Tithe Chapel (placeholder numbers)
+    // Consecrate (placeholder): the draft's 40% and Holy ground's 15% ran 8 points over the old Devotion in forced runs, so 30% and 10%
     { id: 'h_light', name: 'Chapter of Dawn', faction: 'Humans', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
-      unit: U('Paladin', 1, 420, 21, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { devotion: 0.15 }),
-      text: 'Devotion: your units near a Paladin take 15% less damage.',
-      adjText: 'Units of a touching Light building of another faction take another 10% less damage near your Paladins.',
+      unit: U('Paladin', 1, 420, 21, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { consecrate: 0.3 }),
+      text: 'Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.',
+      adjText: 'Units of a touching Light building of another faction take another 10% less damage on consecrated ground.',
       adj: { to: 'neighbor', traits: { devoted: 0.1 } } },
 
     // ---------------- DWARVES: few, slow, heavy hits ----------------
@@ -145,8 +156,8 @@
       adjText: 'Units of a touching Shadow building of another faction gain Rune of Weakness.',
       adj: { to: 'neighbor', traits: { weaken: true } } },
     { id: 'd_light', name: 'Dawn Cannon', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 75,
-      unit: U('Dawn Cannon', 1, 240, 55, 3.5, 24, 3.5, 'siege', 'Siege', 'Heavy', { splash: { r: 3, pct: 0.6 }, towerBonus: 1.5 }),
-      text: 'Long range. Shots splash (up to 3 enemies), and deal 50% more damage to the enemy tower. Cannot hit flyers.',
+      unit: U('Dawn Cannon', 1, 240, 55, 3.5, 24, 3.5, 'siege', 'Siege', 'Heavy', { splash: { r: 3, pct: 0.6 }, breach: 3 }),
+      text: 'Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.',
       adjText: 'Units of a touching Light building of another faction deal 50% more damage to the tower.',
       adj: { to: 'neighbor', traits: { towerBonus: 1.5 } } },
 
@@ -188,13 +199,13 @@
       adj: { to: 'neighbor', addN: 1 } },
     // Frostfang Kennels replaces Frostfang Bazaar (placeholder numbers)
     { id: 'o_frost', name: 'Frostfang Kennels', faction: 'Orcs', element: 'Frost', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
-      unit: U('Frost Wolf', 2, 170, 17, 0.9, 2.5, 9, 'melee', 'Slashing', 'Light', { pack: 0.1 }),
-      text: 'Pack: +10% damage for each other wolf nearby, up to +30%.',
+      unit: U('Frost Wolf', 2, 170, 17, 0.9, 2.5, 9, 'melee', 'Slashing', 'Light', { howl: 0.3 }),
+      text: 'Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.',
       adjText: 'Units of a touching Frost building of another faction move 20% faster.',
       adj: { to: 'neighbor', spdMult: 1.2 } },
     { id: 'o_storm', name: 'Wyvern Roost', faction: 'Orcs', element: 'Storm', kind: 'spawner', rarity: 'Silver', w: 2, h: 1, cost: 75,
-      unit: U('Wyvern Rider', 2, 60, 10, 1.0, 10, 8, 'flying', 'Piercing', 'Light', { antiAir: true }),
-      text: 'Sky hunters: flying javelin throwers that deal 75% more damage to other flyers.',
+      unit: U('Wyvern Rider', 2, 60, 10, 1.0, 10, 8, 'flying', 'Piercing', 'Light', { harpoon: 3 }),
+      text: 'Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.',
       adjText: 'Touching a Storm building of another faction: this Roost produces 1 extra rider.',
       adj: { to: 'self', addN: 1 } },
     { id: 'o_earth', name: 'Grunt Warrens', faction: 'Orcs', element: 'Earth', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
@@ -208,10 +219,10 @@
       adjText: "The first attack of units from a touching Shadow building of another faction is a critical hit.",
       adj: { to: 'neighbor', traits: { firstMult: 2.5 } } },
     { id: 'o_light', name: 'Ironhide Stockade', faction: 'Orcs', element: 'Light', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 50,
-      unit: U('Ironhide', 3, 70, 6, 1.2, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { thorns: true }),
-      text: 'Spiked armor: melee attackers take 25% of their damage back.',
-      adjText: 'Units of a touching Light building of another faction gain Spiked armor.',
-      adj: { to: 'neighbor', traits: { thorns: true } } },
+      unit: U('Ironhide', 3, 70, 6, 1.2, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { bristle: 0.6 }),
+      text: 'Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.',
+      adjText: 'Units of a touching Light building of another faction gain Bristle.',
+      adj: { to: 'neighbor', traits: { bristle: 0.6 } } },
 
     // ---------------- UNDEAD: durable, slow to die ----------------
     { id: 'u_fire', name: 'Cinder Crypt', faction: 'Undead', element: 'Fire', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
@@ -292,11 +303,11 @@
       B: P('Shield wall', 'Knights take 30% less damage from ranged units and casters.', 0.3, { base: 0.6, ranged: 2 }) },
     h_storm: { A: P('Thunderclap', 'The charge stun also hits enemies within 2 m of the target (up to 3 in all).', 1, { base: 1, melee: 0.8 }),
       B: P('Ride through', 'After the charge, riders push through the front line to hit the back line.', null, { base: 0.8, ranged: 2 }) },
-    h_earth: { A: P('Brace', 'Double damage to anything that walks into them (melee units).', 1, { base: 0.5, melee: 2 }),
+    h_earth: { A: P('Bristling line', 'Set spears comes back every 5 seconds.', 5, { base: 0.5, melee: 2 }),
       B: P('Skyguard', 'Double damage to flyers.', 1, { base: 0.3, fly: 3 }) },
     h_shadow: { A: P('Scouting', 'At the start of each build phase, reveals one building in the enemy base.', 1, { base: 0.2 }),
       B: P('Wider net', 'The aura also reaches diagonal neighbours.', null, { base: 1.5 }) },
-    h_light: { A: P('Holy ground', 'Devotion also heals nearby allies 2% of their health a second.', 0.02, { base: 1.2 }),
+    h_light: { A: P('Holy ground', 'Consecrate also heals allies on it 10% of their health.', 0.1, { base: 1.2 }),
       B: P('Avenger', 'When an ally near a Paladin dies, the Paladin deals double damage for 3 seconds.', 3, { base: 1 }) },
     d_fire: { A: P('Molten ground', 'Each burst leaves fire on the ground for 3 seconds (hits up to 3).', 3, { base: 1, melee: 0.8 }),
       B: P('Blast shield', 'Takes 40% less damage from units in front of it.', 0.4, { base: 1.1 }) },
@@ -308,7 +319,7 @@
       B: P('Living stone', 'Regrows a shield worth 20% of its health every round.', 0.2, { base: 1.1 }) },
     d_shadow: { A: P('Rune of Binding', 'Hits also slow the target by 30%.', 0.3, { base: 1, melee: 0.6 }),
       B: P('Spreading rune', 'The weakness rune also lands on 2 enemies near the target.', null, { base: 1.1 }) },
-    d_light: { A: P('Siege shells', 'Double damage to the enemy tower instead of +50%.', 1, { base: 1.1 }),
+    d_light: { A: P('Siege shells', 'Breach shot comes every 2nd shell.', 2, { base: 1.1 }, false),
       B: P('Flak', 'Can hit flyers.', null, { base: 0.2, fly: 3 }) },
     e_fire: { A: P('Wildfire', 'Burn spreads to one enemy beside the target.', 1, { base: 1.1 }),
       B: P('Phoenix', 'The first Adept to die each round rises again at full health.', null, { base: 1 }) },
@@ -324,7 +335,7 @@
       B: P('Twin wells', 'The second-strongest touching spawner triggers again too.', null, { base: 1.3 }) },
     o_fire: { A: P('Big goblins', 'Flung goblins have double health and damage.', 1, { base: 1.1 }),
       B: P('Burning pitch', 'Shots leave fire on the ground for 3 seconds (hits up to 3).', 3, { base: 1, melee: 0.6 }) },
-    o_frost: { A: P('Pack hunt', 'The Pack bonus counts every allied unit nearby, not just wolves.', null, { base: 1.2 }),
+    o_frost: { A: P('Pack hunt', 'The Howl drives every ally nearby, not just wolves.', null, { base: 1.2 }),
       B: P('Hamstring', 'Bites slow the target by 30%.', 0.3, { base: 0.8, melee: 0.8 }) },
     o_storm: { A: P('Dive bomb', "Each rider's first javelin deals triple damage.", 2, { base: 1 }),
       B: P('Net throw', 'Hits on flyers pin them to the ground for 2 seconds, where melee can reach them.', 2, { base: 0.2, fly: 3 }) },
@@ -332,7 +343,7 @@
       B: P('War cry', 'When a Grunt gets a kill, nearby Grunts heal 10% of their health.', 0.1, { base: 1 }) },
     o_shadow: { A: P('Trophies', 'Each kill gives every Headhunter +5% damage for the rest of the battle.', 0.05, { base: 1.1 }),
       B: P('Poison darts', 'Hits deal another 30% of the damage over 3 seconds.', 0.3, { base: 1 }) },
-    o_light: { A: P('Barbed hide', 'Spiked armor returns 50% instead of 25%.', 0.5, { base: 0.5, melee: 1.5 }),
+    o_light: { A: P('Barbed hide', 'Bristle returns 120% instead of 60%.', 1.2, { base: 0.5, melee: 1.5 }),
       B: P('Taunt', 'Enemies in reach must attack an Ironhide first.', null, { base: 1 }) },
     u_fire: { A: P('Bigger blast', 'Cinderburst reaches 50% farther and deals 50% more damage.', 0.5, { base: 1.1 }),
       B: P('Ash cloud', 'The explosion makes nearby enemies (up to 3) miss 30% of their attacks for 3 seconds.', 0.3, { base: 1 }) },

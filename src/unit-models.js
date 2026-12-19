@@ -3,15 +3,19 @@
 // device has no WebGL 2, units keep the drawn-in-code bodies of units3d.js, which stay ready the whole time.
 //
 // How they are drawn: every vertex of a model follows exactly one bone, so unit-models-core.js bakes the bones'
-// matrices for every frame of the four actions (idle, walk, attack, die; 24 frames a second) into a small float
-// texture. One instanced mesh per unit (one draw call for a whole crowd of Grunts) reads, per unit, which two frames
-// to show and how far between them, plus a second pair to blend toward (walk into idle, into the attack, into the
-// death). The CPU only works out those few numbers per unit; no skinned meshes, no animation mixers.
+// matrices for every frame of the four actions (idle, walk, attack, die; and ability where a model has it; 24 frames
+// a second) into a small float texture. One instanced mesh per unit (one draw call for a whole crowd of Grunts)
+// reads, per unit, which two frames to show and how far between them, plus a second pair to blend toward (walk into
+// idle, into the attack, into the death). The CPU only works out those few numbers per unit; no skinned meshes, no
+// animation mixers.
 // The battles load the light copies (assets/units/lod/, about 2,400 to 3,000 triangles, 512 texture) and only for the
 // units in the battle at hand, kept for later battles; wide screens with small crowds load the full models too.
 // The attack is placed so its hit frame (each unit's own) falls on the moment the battle deals the damage, the same
 // way units3d.js times its blows; archers' arrows and the siege engines' shots fly from the model's own arrow, load or
 // muzzle bone.
+// Seven units also have a fifth action, 'ability' (their ability's own body move): when the battle puts an ability event
+// in st.fx ({ k: 'ab', a: name, id: the acting unit }), that unit plays the clip once over whatever it was doing, and
+// then goes back to it. Models without the clip, and units not drawn as models yet, simply carry on.
 import * as THREE from 'three';
 import { TEAMS, ECOL, FCOL, DEATH } from './units3d.js';
 import './unit-models-core.js';
@@ -247,6 +251,10 @@ export function createUnitModels(scene, renderer) {
   // ---------- per unit, per frame ----------
   const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
   const P = new Float32Array(8), Q = new Float32Array(3);
+  // ability moves: each ability event in st.fx is read once (prefetch, every frame before the units), and the unit it
+  // names starts its 'ability' clip when it is next drawn; a request nobody drew by the next frame is dropped
+  const seenAb = new WeakSet(), wantAb = new Map();
+  const AB_IN = 0.06, AB_OUT = 0.12; // seconds blended in from the pose it had, and back out to it at the end
   const idleFrames = (m, t, o, out = P) => C.frameAt(m, 'idle', t, true, out, o);
   // the launch point of a shot: the launch bone on the frame before the hit, in the world
   function launchFrom(r, m, s, out) {
@@ -265,7 +273,7 @@ export function createUnitModels(scene, renderer) {
       const m = kind.model, s = L.scale * pop, dying = r.dying >= 0;
       if (kind.pool.n >= kind.pool.cap) grow(kind, Math.ceil(kind.pool.cap * 1.5 / 16) * 16);
       const pool = kind.pool, i = pool.n++;
-      const g = r.g || (r.g = { walkT: (r.seed % 997) / 331, aw: 0, ca: 0, last: new Float32Array(3), dead: null, shot: null, from: new THREE.Vector3() });
+      const g = r.g || (r.g = { walkT: (r.seed % 997) / 331, aw: 0, ca: 0, ab: -1, last: new Float32Array(3), dead: null, shot: null, from: new THREE.Vector3() });
       const frozen = u.frozenT > 0 || u.stunT > 0;
       P.fill(0);
       if (!dying) {
@@ -282,6 +290,15 @@ export function createUnitModels(scene, renderer) {
         else if (g.aw > 0.001) { base(P, 0); C.frameAt(m, 'attack', g.ca, false, P, 4); P[3] = g.aw; }
         else if (w >= 1) C.frameAt(m, 'walk', g.walkT, true, P, 0);
         else { idleFrames(m, r.t, 0); if (w > 0) { C.frameAt(m, 'walk', g.walkT, true, P, 4); P[3] = w; } }
+        // the ability's move, over everything else while it plays (blended in and out quickly)
+        const AC = m.clips.ability;
+        if (wantAb.size && wantAb.has(r.id)) { wantAb.delete(r.id); if (AC) g.ab = 0; }
+        else if (g.ab >= 0) { g.ab += sdt; if (!AC || g.ab >= AC.dur) g.ab = -1; }
+        if (g.ab >= 0 && AC) {
+          const wA = Math.min(1, g.ab / AB_IN, (AC.dur - g.ab) / AB_OUT);
+          if (wA >= 0.999) { C.frameAt(m, 'ability', g.ab, false, P, 0); P[3] = 0; }
+          else { if (P[3] > 0.5) P.copyWithin(0, 4, 7); C.frameAt(m, 'ability', g.ab, false, P, 4); P[3] = Math.max(0, wA); }
+        }
         // the pose that wins, kept for the moment of death
         if (P[3] > 0.5) g.last.set(P.subarray(4, 7)); else g.last.set(P.subarray(0, 3));
       } else {
@@ -330,14 +347,16 @@ export function createUnitModels(scene, renderer) {
     // start loading the units the bases on the field send out (and the ones on the player's shelf), so the models
     // are there when the fighting starts; summons load when they first appear
     prefetch(st) {
-      if (broken || !st || !st.sides) return;
+      if (broken || !st) return;
+      if (st.fx) for (const f of st.fx) if (f && f.k === 'ab' && f.id != null && !seenAb.has(f)) { seenAb.add(f); wantAb.set(f.id, f.a); }
+      if (!st.sides) return;
       for (const sd of st.sides) {
         for (const b of sd.placed || []) if (b.def && b.def.unit) ready(b.def.unit.name);
         if (sd.team === 0) for (const d of sd.loadout || []) if (d && d.unit) ready(d.unit.name);
       }
     },
     setLod(l) { wantHi = l === 0; },
-    begin() { for (const p of pools) p.n = 0; for (const s of shots) s.n = 0; },
+    begin() { for (const p of pools) p.n = 0; for (const s of shots) s.n = 0; wantAb.clear(); },
     add,
     end() {
       for (const p of pools) { p.mesh.count = broken ? 0 : p.n; p.mesh.instanceMatrix.needsUpdate = true; for (const k in p.at) p.at[k].needsUpdate = true; }

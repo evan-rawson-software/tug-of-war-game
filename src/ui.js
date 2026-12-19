@@ -5,13 +5,13 @@
   const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
   const TYPES = ['Slashing', 'Piercing', 'Magic', 'Siege', 'Other'];
   const TRAIT = {
-    mark: 'Mark', guard: 'Guard', reach: 'Reach (hits flyers)', cloak: 'Cloaked until it attacks', lifesteal: 'Life drain', splash: 'Splash',
-    slow: 'Slow on hit', stunFirst: 'Stun on first hit', towerBonus: '+50% damage to towers', heal: 'Heals allies', summonOnDeath: 'Revives once as a Skeleton',
+    mark: 'Mark', guard: 'Taunt', reach: 'Hits flyers', cloak: 'Cloaked until it attacks', lifesteal: 'Life drain', splash: 'Splash',
+    slow: 'Slow on hit', stunFirst: 'Stun on first hit', towerBonus: '+50% damage to towers', breach: 'Breach shot', heal: 'Heals allies', summonOnDeath: 'Revives once as a Skeleton',
     deathBurst: 'Explodes on death', growOnKill: 'Bloodlust', execute: 'Finisher', shred: 'Sunder', weaken: 'Rune of Weakness', pierce: 'Piercing shot',
-    antiAir: '+75% damage to flyers', backline: 'Targets the back line', regen: 'Regeneration', thorns: 'Spiked armor', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
+    harpoon: 'Harpoon', backline: 'Targets the back line', regen: 'Regeneration', bristle: 'Bristle', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
     towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Kills rise as Skeletons', harvest: 'Soul harvest', ramp: 'Ramping damage',
-    ward: '20% less damage taken', charge: 'Thunder charge', devotion: 'Devotion', devoted: 'Devotion partner', spray: 'Flame spray', ignite: 'Sets targets burning',
-    quake: 'Quake', pack: 'Pack', hex: 'Hex',
+    ward: '20% less damage taken', charge: 'Thunder charge', consecrate: 'Consecrate', devoted: 'Consecrate partner', spray: 'Flame spray', ignite: 'Sets targets burning',
+    quake: 'Quake', howl: 'Howl', hex: 'Hex', spears: 'Set spears', challenge: 'Challenge',
   };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -205,7 +205,7 @@
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   // rule relics mark what they affect on your base (Evan, 2026-12-18: "Markers only"). Mirrors the rules in sim.js:
   // Skyhook: melee spawners. Lone Banner: spawners with no copies. Kinship: touching same-faction pairs.
-  // Lattice: an aura and a building that touch only on a diagonal corner. Pennant: the whole army, so one note for the base.
+  // Lattice: an aura and a building it reaches without touching. Pennant: the whole army, so one note for the base.
   const relicName = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).name || id;
   const relicShort = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).short || '';
   function relicMarks(side) {
@@ -241,9 +241,10 @@
         if (live && uid === selUid) c.classList.add('sel');
         if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level + (b.path ? ', path ' + b.path + ' ' + b.def.paths[b.path].name : Game.needsPath(b, b.level) ? ', waiting for a path pick' : '') + ((rm.by[uid] || []).length ? ', relics: ' + rm.by[uid].map(relicName).join(', ') : ''));
       } else if (def && Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) c.classList.add('ok');
-      if (live) c.onclick = () => cellTap(x, y, b);
+      if (live) { c.onclick = () => cellTap(x, y, b); c.onpointerenter = e => { if (e.pointerType !== 'touch') try { gridGhost(host, x, y); } catch (_) { } }; }
       host.appendChild(c);
     }
+    if (live) { host.onpointerleave = () => { try { gridGhost(host, null); } catch (_) { } }; if (gridGhostAt) try { gridGhost(host, gridGhostAt[0], gridGhostAt[1]); } catch (_) { } }
     if (live) { const nt = $('relicNote'); if (nt) { nt.hidden = !rm.pennant; if (rm.pennant) nt.innerHTML = relicSvg('r_pennant') + ' ' + esc(relicName('r_pennant')) + ': <b class="goldt">+' + rm.pennant.pct + '%</b> damage (' + rm.pennant.kinds + (rm.pennant.kinds === 1 ? ' kind' : ' kinds') + ' of spawner)'; } }
   }
   // the build grid as a 3D board (screens3d.js); the button grid above stays for screen readers and as the fallback
@@ -276,8 +277,9 @@
     };
     const pc = mergedBase();
     $('screenBattle').classList.toggle('merged', !!pc);
-    if (pc) { try { pc.sync(data); } catch (e) { console.warn(e); } if (window.S3) S3.hide('s3Board'); return; }
+    if (pc) { try { pc.sync(data); } catch (e) { console.warn(e); } if (window.S3) S3.hide('s3Board'); ghostRefresh(); return; }
     if (window.S3) S3.show('s3Board', 'board', data, boardPick);
+    ghostRefresh();
   }
   function cellTap(x, y, b) {
     const side = mySide(); hint = '';
@@ -296,6 +298,83 @@
     renderBuild();
   }
   var justPlaced = null; // uid of the building the last tap placed
+  // ---------- the placement ghost (Evan, 2026-12-19: "When placing a building have a ghost of the building like in an rts") ----------
+  // While a building card is picked in the build phase, a see-through copy of its model follows the pointer over your base,
+  // snapped to the tiles where a tap there would put it: green-tinted when it can go there and you can pay, red when not.
+  // Purely local visuals (co-op and Echo replays never see it). Any failure in it turns it off and leaves placing as it was.
+  let ghostOff = false, ghostAt = null, ghostShown = false, ghostDrag = null, ghostSkipClick = 0, ghostTimer = 0;
+  // what the ghost shows for a pointer over tile x,y: the spot cellTap would try first, or a clamped spot under the pointer
+  function ghostSpec(x, y) {
+    if (!st || st.phase !== 'build' || !selCard) return null;
+    const side = mySide(), def = Game.DEF[selCard]; if (!def) return null;
+    if (x < 0 || y < 0 || x >= CFG.gridW || y >= CFG.gridH || side.cells[x + ',' + y]) return null; // a tap there picks the building instead
+    const [fw, fh] = Game.foot(def, rot); let a = null;
+    for (let dy = 0; dy < fh && !a; dy++) for (let dx = 0; dx < fw && !a; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) a = [x - dx, y - dy];
+    const fits = !!a; if (!a) a = [Math.max(0, Math.min(CFG.gridW - fw, x - ((fw - 1) >> 1))), Math.max(0, Math.min(CFG.gridH - fh, y - ((fh - 1) >> 1)))];
+    const cost = Game.placeCost(side, def, a[0], a[1], rot), afford = side.gold >= cost;
+    return { def, x: a[0], y: a[1], w: fw, h: fh, lv: 1 + ((side.head && side.head[def.id]) || 0), fits, afford, ok: fits && afford, cost };
+  }
+  const cellOf = p => p && p[0] === 'c' ? p.slice(1).split(',').map(Number) : null;
+  // where the ghost is drawn: the base on the battlefield, or the build board scene (flat lane with 3D screens)
+  function ghostHost(el) {
+    if (ghostOff || !st || $('screenBattle').hidden) return null;
+    if (el === $('lane')) return basePc && view3d && want3d && !broken3d && $('screenBattle').classList.contains('merged') ? { pick: (cx, cy) => view3d.pick(cx, cy), show: o => basePc.ghost && basePc.ghost(o) } : null;
+    const SD = window.Screens3D;
+    return SD && SD.pickAt && el && el.classList.contains('on') && !$('screenBattle').classList.contains('merged') ? { pick: (cx, cy) => SD.pickAt(el, cx, cy), show: o => SD.ghost(o) } : null;
+  }
+  function ghostSet(o, H) {
+    if (!o || !H) { if (!ghostShown) return; ghostShown = false; try { if (basePc && basePc.ghost) basePc.ghost(null); } catch (_) { } try { if (window.Screens3D && Screens3D.ghost) Screens3D.ghost(null); } catch (_) { } return; }
+    try { H.show(o); ghostShown = true; } catch (e) { console.warn('placement ghost off', e); ghostOff = true; ghostShown = true; ghostSet(null); }
+  }
+  function ghostMove(el, cx, cy, kind) {
+    ghostAt = { el, x: cx, y: cy, kind };
+    let H = null, spec = null;
+    try { H = st && st.phase === 'build' && selCard ? ghostHost(el) : null; const c = H && cellOf(H.pick(cx, cy)); spec = c ? ghostSpec(c[0], c[1]) : null; } catch (e) { console.warn('placement ghost off', e); ghostOff = true; }
+    ghostSet(spec, H); return spec;
+  }
+  function ghostClear() { ghostAt = null; clearTimeout(ghostTimer); ghostSet(null); }
+  // after a re-render (placed, turned, picked another card, gold changed): show it again under the mouse, or take it away
+  function ghostRefresh() { if (ghostDrag) return; if (ghostAt) ghostMove(ghostAt.el, ghostAt.x, ghostAt.y, ghostAt.kind); else ghostSet(null); }
+  function ghostHook(hostEl, laneTap) {
+    // mouse and pen: the ghost follows hover; a click places, as before
+    hostEl.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') { if (ghostDrag && e.pointerId === ghostDrag.id) { ghostDrag.moved += Math.abs(e.clientX - ghostDrag.x) + Math.abs(e.clientY - ghostDrag.y); ghostDrag.x = e.clientX; ghostDrag.y = e.clientY; ghostDrag.spec = ghostMove(hostEl, e.clientX, e.clientY, 'touch'); } return; }
+      if (!selCard || !st || st.phase !== 'build') { if (ghostShown) ghostClear(); return; }
+      ghostMove(hostEl, e.clientX, e.clientY, 'mouse');
+    });
+    hostEl.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') ghostClear(); });
+    // touch: a finger down on a free tile shows the ghost there; on the battlefield base, dragging moves it, and letting go
+    // over a good spot places it there (over a bad spot or off the base, nothing). A plain tap still places as before.
+    hostEl.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || !selCard || !st || st.phase !== 'build') return;
+      clearTimeout(ghostTimer); ghostDrag = null;
+      const spec = ghostMove(hostEl, e.clientX, e.clientY, 'touch');
+      if (spec && laneTap) ghostDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, spec };
+    });
+    const up = (e, ok) => {
+      if (e.pointerType !== 'touch') return;
+      const d = ghostDrag; if (d && e.pointerId !== d.id) return; ghostDrag = null;
+      if (d && ok && d.moved >= 12) {
+        ghostSkipClick = performance.now(); ghostClear(); // the drag placed (or didn't): the click that may follow is not a tap
+        const s = d.spec; if (s && s.ok && selCard === s.def.id) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } cellTap(s.x, s.y, null); }
+        return;
+      }
+      // a plain tap: its click places as before; the ghost stays a moment as a preview, then goes
+      clearTimeout(ghostTimer); ghostTimer = setTimeout(() => { if (!ghostDrag) ghostClear(); }, 350);
+    };
+    hostEl.addEventListener('pointerup', e => up(e, true));
+    hostEl.addEventListener('pointercancel', e => up(e, false));
+    // while dragging the ghost the finger moves it, not the page
+    if (laneTap) hostEl.addEventListener('touchmove', e => { if (ghostDrag && e.cancelable) e.preventDefault(); }, { passive: false });
+  }
+  // the flat grid (no 3D): the footprint's tiles under the pointer turn green or red
+  let gridGhostAt = null;
+  function gridGhost(host, x, y) {
+    host.querySelectorAll('.cell.ghok,.cell.ghno').forEach(c => c.classList.remove('ghok', 'ghno'));
+    gridGhostAt = x == null ? null : [x, y];
+    const s = x == null ? null : ghostSpec(x, y); if (!s) return;
+    for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) { const c = host.children[(s.y + dy) * CFG.gridW + s.x + dx]; if (c) c.classList.add(s.ok ? 'ghok' : 'ghno'); }
+  }
   const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.auraTouch(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
   const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
@@ -397,6 +476,7 @@
   window.addEventListener('lane3d-ready', reView);
   window.addEventListener('lane3d-failed', reView);
   function draw() {
+    if (ghostShown && (!st || st.phase !== 'build' || !selCard)) ghostClear(); // the round started, or the card was put away
     const cv = $('lane'), w = cv.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
     const H = +cv.dataset.h || 150;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
@@ -453,6 +533,7 @@
       if (u.invT > 0) { g.strokeStyle = '#F2E3A0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); }
       g.globalAlpha = 1;
       if (u.id === selUnit) { g.strokeStyle = '#D9A441'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 7, 0, 7); g.stroke(); }
+      if (u.stunT > 0 || u.tauntT > 0 || u.markT > 0 || u.weakT > 0 || u.hexT > 0 || u.burnT > 0 || u.slowT > 0 || u.vulnT > 0 || u.howlT > 0 || u.consT > 0 || u.bristleT > 0 || u.growth > 0 || u.ramp > 0) marks2d(g, u, x, y, r);
       if (bars && u.hp < u.maxHp) { const bw = 14 * barK, bh = 3 * barK, by = y - r - 4 - bh, o1 = barK > 1 ? 1 : 0; g.fillStyle = '#000'; g.fillRect(x - bw / 2 - o1, by - o1, bw + 2 * o1, bh + 2 * o1); g.fillStyle = PAL.hp[u.side ? 1 : 0]; g.fillRect(x - bw / 2, by, bw * Math.max(0, u.hp / u.maxHp), bh); }
     }
     tower(A, PAL.you);
@@ -463,13 +544,46 @@
       else if (f.k === 'zap') { const a = P(f.a.pos, f.a.lat), b = P(f.b.pos, f.b.lat); g.strokeStyle = '#BFE3FF'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo((a[0] + b[0]) / 2 + 5, (a[1] + b[1]) / 2 - 7); g.lineTo(b[0], b[1]); g.stroke(); }
       else if (f.k === 'burst') { const p = P(f.pos, f.lat); g.strokeStyle = f.c; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 6 + (0.4 - f.t) * 40, 0, 7); g.stroke(); }
       else if (f.k === 'bolt') { const p = P(f.pos, f.lat); g.strokeStyle = '#BFE3FF'; g.lineWidth = 3; g.beginPath(); g.moveTo(p[0] - 8, 0); g.lineTo(p[0] + 4, p[1] / 2); g.lineTo(p[0], p[1]); g.stroke(); }
+      else if (f.k === 'ab' && f.pos != null) ab2d(g, f, P, LW, k);
       g.globalAlpha = 1;
     }
     const banner = st.phase === 'over' ? (st.winner === 0 ? 'Victory' : 'Defeat') : (st.phase === 'build' && st.units.length ? 'Paused' : '');
     if (banner) { const ts = AX ? AX.textScale : 1; g.font = Math.round(12 * ts) + 'px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24, bh = Math.round(22 * ts); g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, bh); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 6 + bh * 0.68); }
   }
+  // ---------- unit abilities in the flat view: a simple coloured ring, line or mark per event, and pips for statuses ----------
+  const AB2 = { spears: ['line', '#F4EAD2', 0.35], challenge: ['ring', '#9FD8F5', 0.5], consecrate: ['zone', '#FFD76A', 3], howl: ['ring', '#E6F6FF', 0.6], bristle: ['burst', '#DFE6EE', 2, 0.35], harpoon: ['line', '#D9C49A', 0.25],
+    breach: ['line', '#FFF2C4', 0.45], charge: ['line', '#D9C8FF', 0.3], lance: ['line', '#6B4FA8', 0.35], spray: ['cone', '#F28A3C', 0.3], quake: ['ring', '#C9A66B', 0.5], pierce: ['line', '#D9C8FF', 0.2],
+    execute: ['x', '#FF3B30', 0.3], drain: ['line', '#8FE07A', 0.4], mend: ['line', '#C8FFD0', 0.35], grave: ['burst', '#EFE6D2', 0.6], harvest: ['rise', '#C9B6FF', 0.6], snipe: ['line', '#FF6B5A', 0.25],
+    dive: ['burst', '#9FD8F5', 0.5], gdive: ['burst', '#A59C8E', 0.5], fling: ['burst', '#C9B08A', 0.5], cinder: ['ring', '#F28A3C', 0.5] };
+  function ab2d(g, f, P, LW, k) {
+    const d = AB2[f.a]; if (!d) return;
+    const [kind, col, t0, only] = d; if (only && t0 - f.t > only) return; // a long event that shows only at its start
+    const q = only ? Math.min(1, (t0 - f.t) / only) : Math.max(0, Math.min(1, 1 - f.t / t0)), a = P(f.pos, f.lat), b = f.b && f.b.pos != null ? P(f.b.pos, f.b.lat) : a, R = Math.max(1, f.r || 2) * LW;
+    g.strokeStyle = g.fillStyle = col; g.lineWidth = 2;
+    if (kind === 'line') { g.lineWidth = f.a === 'lance' || f.a === 'harpoon' || f.a === 'breach' ? 3 : 2; g.beginPath(); g.moveTo(a[0], a[1] - 4); g.lineTo(b[0], b[1] - 4); g.stroke(); g.beginPath(); g.arc(b[0], b[1] - 4, 3 + 4 * q, 0, 7); g.stroke(); }
+    else if (kind === 'ring') { g.beginPath(); g.arc(a[0], a[1], 4 + R * q, 0, 7); g.stroke(); }
+    else if (kind === 'zone') { g.globalAlpha = Math.min(1, f.t / 0.8); g.lineWidth = 2.5; g.beginPath(); g.arc(a[0], a[1], R, 0, 7); g.stroke(); g.globalAlpha *= 0.18; g.fill(); }
+    else if (kind === 'cone') { const an = Math.atan2(b[1] - a[1], b[0] - a[0]), L = Math.max(R, Math.hypot(b[0] - a[0], b[1] - a[1])) * (0.4 + 0.6 * q); g.globalAlpha *= 0.7; g.beginPath(); g.moveTo(a[0], a[1]); g.arc(a[0], a[1], L, an - 0.35, an + 0.35); g.closePath(); g.fill(); }
+    else if (kind === 'x') { const s = 5 + 4 * q; g.lineWidth = 3; g.beginPath(); g.moveTo(a[0] - s, a[1] - s - 4); g.lineTo(a[0] + s, a[1] + s - 4); g.moveTo(a[0] + s, a[1] - s - 4); g.lineTo(a[0] - s, a[1] + s - 4); g.stroke(); }
+    else if (kind === 'burst') { g.beginPath(); g.arc(a[0], a[1], 3 + 12 * q * k, 0, 7); g.stroke(); }
+    else if (kind === 'rise') { g.beginPath(); g.arc(a[0], a[1] - 4 - 20 * q * k, 3, 0, 7); g.fill(); }
+  }
+  // statuses: pips over the head (stunned, challenged, marked, weakened, hexed), rings for the rest
+  function marks2d(g, u, x, y, r) {
+    const t = performance.now() / 1000, ring = (col, rr, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); };
+    if (u.growth > 0) ring('rgba(255,59,42,' + (0.3 + 0.4 * Math.min(1, u.growth / 1.5)).toFixed(2) + ')', r + 2, 2);
+    if (u.howlT > 0) ring('#6FC0FF', r + 3, 2);
+    if (u.consT > 0) ring('#FFD76A', r + 5, 1.5);
+    if (u.slowT > 0 || u.vulnT > 0) ring('#BFE6FF', r + 1.5, u.vulnT > 0 ? 2.5 : 1.5);
+    if (u.bristleT > 0) { g.strokeStyle = '#DFE6EE'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4)); } g.stroke(); }
+    if (u.burnT > 0) { g.fillStyle = Math.sin(t * 17 + u.id) > 0 ? '#FF7A2A' : '#FFD27A'; g.beginPath(); g.arc(x + r * 0.5, y - r * 0.4, 2.2, 0, 7); g.fill(); }
+    if (u.ramp > 0) { g.fillStyle = '#D9C8FF'; const n = Math.min(10, Math.floor(u.ramp)); for (let i = 0; i < n; i++) { const a = t * 3 + i / n * 6.283; g.fillRect(x + Math.cos(a) * (r + 3) - 1, y + Math.sin(a) * (r + 3) - 1, 2, 2); } }
+    const pips = []; if (u.stunT > 0) pips.push('#FFE15A'); if (u.tauntT > 0) pips.push('#9FD8F5'); if (u.markT > 0) pips.push('#FF7A2A'); if (u.weakT > 0) pips.push('#B07CFF'); if (u.hexT > 0) pips.push('#D99CFF');
+    pips.forEach((c, i) => { g.fillStyle = c; g.strokeStyle = '#231C26'; g.lineWidth = 1; g.beginPath(); g.arc(x + (i - (pips.length - 1) / 2) * 6, y - r - 10, 2.6, 0, 7); g.fill(); g.stroke(); });
+  }
   $('lane').addEventListener('click', ev => {
     if (!st) return;
+    if (performance.now() - ghostSkipClick < 600) return; // a finger that dragged the placement ghost already placed (or not)
     // build phase: a tap on your base places or picks a building
     if (st.phase === 'build' && basePc && view3d && want3d && !broken3d) { const p = view3d.pick(ev.clientX, ev.clientY); if (p) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } boardPick(p); return; } }
     const r = $('lane').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
@@ -478,6 +592,8 @@
     const i = near.findIndex(d => d.id === selUnit);
     selUnit = near.length ? near[(i + 1) % near.length].id : null; renderUnit();
   });
+  ghostHook($('lane'), true); // the battlefield base: hover, and drag to place on touch
+  if ($('s3Board')) ghostHook($('s3Board'), false); // the build board scene: hover, and a short preview under a tap (a drag there turns the view)
   // controllers: your base's tiles on the battlefield join the D-pad navigation in the build phase
   if (window.Pad && Pad.addTargets) Pad.addTargets(() => {
     if (!st || st.phase !== 'build' || $('screenBattle').hidden || !basePc || !view3d || !want3d || broken3d || !$('screenBattle').classList.contains('merged')) return [];
@@ -546,10 +662,14 @@
     for (const u of st.units) {
       if (u.dead) continue;
       if (!co.sent.has(u.id)) { co.sent.add(u.id); fresh.push({ id: u.id, side: u.side, owner: u.owner, name: u.name, kind: u.kind, flying: u.flying, rad: u.rad, rng: u.rng, ivl: u.ivl, spd: u.spd, dmg: u.dmg, dt: u.dt, at: u.at, sf: u.sf, se: u.se, traits: u.traits, src: u.src, summon: u.summon }); }
-      list.push([u.id, r2(u.pos), r2(u.lat), r1c(u.hp), r1c(u.maxHp), r1c(u.shield), r2(u.cd), r2(u.hit), r2(u.frozenT), r2(u.stunT), u.cloaked ? 1 : 0, r2(u.invT), u.kills || 0, r2(u.growth), u.tg && !u.tg.dead ? u.tg.id : 0]);
+      list.push([u.id, r2(u.pos), r2(u.lat), r1c(u.hp), r1c(u.maxHp), r1c(u.shield), r2(u.cd), r2(u.hit), r2(u.frozenT), r2(u.stunT), u.cloaked ? 1 : 0, r2(u.invT), u.kills || 0, r2(u.growth), u.tg && !u.tg.dead ? u.tg.id : 0,
+        // ability statuses the lane draws (unit abilities, 2026-12-19)
+        [r2(u.markT), r2(u.vulnT), r2(u.weakT), r2(u.burnT), r2(u.slowT), r2(u.hexT), r2(u.tauntT), u.tauntBy && !u.tauntBy.dead ? u.tauntBy.id : 0, r2(u.howlT), r2(u.bristleT), r2(u.consT), u.ramp || 0]]);
     }
     const pt = q => q && { pos: r2(q.pos), lat: r2(q.lat) };
-    const fx = st.fx.filter(f => !f._s).map(f => { f._s = 1; return { k: f.k, t: f.t, s: f.s, c: f.c, fly: f.fly, pos: f.pos != null ? r2(f.pos) : undefined, lat: f.lat != null ? r2(f.lat) : undefined, a: pt(f.a), b: pt(f.b) }; });
+    const fx = st.fx.filter(f => !f._s).map(f => { f._s = 1; const o = { k: f.k, t: f.t, s: f.s, c: f.c, fly: f.fly, pos: f.pos != null ? r2(f.pos) : undefined, lat: f.lat != null ? r2(f.lat) : undefined, a: f.k === 'ab' ? f.a : pt(f.a), b: pt(f.b) };
+      if (f.k === 'ab') { o.id = f.id; o.r = f.r; o.ids = f.ids; } // unit abilities: name, acting unit, radius, taunted units
+      return o; });
     const m = { t: 'bstate', b: co.battle, round: st.round, phase: st.phase, st: r2(st.t), winner: st.winner, ready: co.ready.slice(), away: co.away.slice(), units: list, fresh, fx,
       towers: [st.sides[0].towerHp, st.sides[0].towerMaxHp, st.sides[1].towerHp, st.sides[1].towerMaxHp] };
     if (full) m.sides = st.sides.map(encSide);
@@ -584,11 +704,12 @@
       if (u._tp == null) { u.pos = a[1]; u.lat = a[2]; }
       u._tp = a[1]; u._tl = a[2]; u.hp = a[3]; u.maxHp = a[4]; u.shield = a[5]; u.cd = a[6]; u.hit = a[7]; u.frozenT = a[8]; u.stunT = a[9];
       u.cloaked = !!a[10]; u.invT = a[11]; u.kills = a[12]; u.growth = a[13]; u._tg = a[14];
+      const q = a[15]; if (q) { u.markT = q[0]; u.vulnT = q[1]; u.weakT = q[2]; u.burnT = q[3]; u.slowT = q[4]; u.hexT = q[5]; u.tauntT = q[6]; u._tb = q[7]; u.howlT = q[8]; u.bristleT = q[9]; u.consT = q[10]; u.ramp = q[11]; }
       out.push(u);
     }
     const alive = new Set(out.map(u => u.id));
     for (const id of Array.from(co.mirror.keys())) if (!alive.has(id)) co.mirror.delete(id);
-    for (const u of out) u.tg = u._tg ? co.mirror.get(u._tg) || null : null;
+    for (const u of out) { u.tg = u._tg ? co.mirror.get(u._tg) || null : null; u.tauntBy = u._tb ? co.mirror.get(u._tb) || null : null; }
     st.units = out;
     for (const f of m.fx || []) st.fx.push(f);
     if (st.phase !== 'combat') st.fx.length = 0;

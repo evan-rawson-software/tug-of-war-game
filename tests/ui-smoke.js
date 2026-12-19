@@ -176,6 +176,11 @@ async function main() {
         click($('btnEventOk'));
         check(R().pool.find(p => p.key === key).element === tag, 'tag changed');
       }
+    } else if (ph === 'camp') { // the camp before the boss: a life back when one is missing, else the market
+      check(shown('screenRun') && $('btnCampLife') && $('btnCampShop'), 'camp screen');
+      seen.camp = 1;
+      if (!$('btnCampLife').disabled) { const l = run.lives; click($('btnCampLife')); check(R().lives === l + 1 && R().phase === 'map', 'camp life'); }
+      else click($('btnCampShop'));
     } else if (ph === 'upgrade') {
       check(shown('screenRun'), 'upgrade node screen');
       const b = btnByText($('runBody'), /^Choose head start$/);

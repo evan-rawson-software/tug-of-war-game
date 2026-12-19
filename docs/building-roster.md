@@ -8,7 +8,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 80 then +40 per level, up to level 6.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
-- Grid: 7 by 7. The centre 3 by 3 is open at the start; 3 more tiles open each round in a fixed order.
+- Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 40% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
 - Head starts (run layer): the run's upgrades make a pool building arrive one level higher in every battle; picking it again stacks (placeholder).
@@ -40,7 +40,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Winterguard Keep** (Frost, spawner, Gold, 3x3, 110 gold)
 - Unit: 2 x Winterguard Knight, melee, Slashing damage, Heavy armor. Health 320, damage 12 every 1.3s, range 2.5, speed 5.5.
-- Ability: Guard: enemies in reach must attack a Knight before any other unit.
+- Ability: Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.
 - Partner effect: Units of a touching Frost building of another faction take 20% less damage.
 - Path A, Frozen last stand: A Knight that dies freezes the enemies around it (up to 3) for 2 seconds. Grows 25% of 2 per level after 4.
 - Path B, Shield wall: Knights take 30% less damage from ranged units and casters. Grows 25% of 0.3 per level after 4.
@@ -54,9 +54,9 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Pikeyard** (Earth, spawner, Bronze, 1x2, 50 gold)
 - Unit: 2 x Pikeman, melee, Piercing damage, Heavy armor. Health 130, damage 8 every 1.1s, range 3.5, speed 5.5.
-- Ability: Reach: Pikemen can hit flying units.
-- Partner effect: Melee units from a touching Earth building of another faction gain Reach.
-- Path A, Brace: Double damage to anything that walks into them (melee units). Grows 25% of 1 per level after 4.
+- Ability: Set spears: the first enemy to reach each Pikeman takes double damage and is knocked back 1.5 m. Pikemen can hit flying units.
+- Partner effect: Melee units from a touching Earth building of another faction can hit flying units.
+- Path A, Bristling line: Set spears comes back every 5 seconds. Grows 25% of 5 per level after 4.
 - Path B, Skyguard: Double damage to flyers. Grows 25% of 1 per level after 4.
 
 **Spymaster's Lodge** (Shadow, aura, Silver, 1x1, 60 gold)
@@ -68,9 +68,9 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Chapter of Dawn** (Light, spawner, Silver, 1x2, 75 gold)
 - Unit: 1 x Paladin, melee, Slashing damage, Heavy armor. Health 420, damage 21 every 1.3s, range 2.5, speed 5.5.
-- Ability: Devotion: your units near a Paladin take 15% less damage.
-- Partner effect: Units of a touching Light building of another faction take another 10% less damage near your Paladins.
-- Path A, Holy ground: Devotion also heals nearby allies 2% of their health a second. Grows 25% of 0.02 per level after 4.
+- Ability: Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.
+- Partner effect: Units of a touching Light building of another faction take another 10% less damage on consecrated ground.
+- Path A, Holy ground: Consecrate also heals allies on it 10% of their health. Grows 25% of 0.1 per level after 4.
 - Path B, Avenger: When an ally near a Paladin dies, the Paladin deals double damage for 3 seconds. Grows 25% of 3 per level after 4.
 
 ## Dwarves
@@ -112,9 +112,9 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Dawn Cannon** (Light, spawner, Silver, 2x2, 75 gold)
 - Unit: 1 x Dawn Cannon, siege, Siege damage, Heavy armor. Health 240, damage 55 every 3.5s, range 24, speed 3.5.
-- Ability: Long range. Shots splash (up to 3 enemies), and deal 50% more damage to the enemy tower. Cannot hit flyers.
+- Ability: Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.
 - Partner effect: Units of a touching Light building of another faction deal 50% more damage to the tower.
-- Path A, Siege shells: Double damage to the enemy tower instead of +50%. Grows 25% of 1 per level after 4.
+- Path A, Siege shells: Breach shot comes every 2nd shell. Does not grow.
 - Path B, Flak: Can hit flyers. Does not grow.
 
 ## Elves
@@ -172,14 +172,14 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Frostfang Kennels** (Frost, spawner, Bronze, 1x1, 50 gold)
 - Unit: 2 x Frost Wolf, melee, Slashing damage, Light armor. Health 170, damage 17 every 0.9s, range 2.5, speed 9.
-- Ability: Pack: +10% damage for each other wolf nearby, up to +30%.
+- Ability: Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.
 - Partner effect: Units of a touching Frost building of another faction move 20% faster.
-- Path A, Pack hunt: The Pack bonus counts every allied unit nearby, not just wolves. Does not grow.
+- Path A, Pack hunt: The Howl drives every ally nearby, not just wolves. Does not grow.
 - Path B, Hamstring: Bites slow the target by 30%. Grows 25% of 0.3 per level after 4.
 
 **Wyvern Roost** (Storm, spawner, Silver, 2x1, 75 gold)
 - Unit: 2 x Wyvern Rider, flying, Piercing damage, Light armor. Health 60, damage 10 every 1s, range 10, speed 8.
-- Ability: Sky hunters: flying javelin throwers that deal 75% more damage to other flyers.
+- Ability: Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.
 - Partner effect: Touching a Storm building of another faction: this Roost produces 1 extra rider.
 - Path A, Dive bomb: Each rider's first javelin deals triple damage. Grows 25% of 2 per level after 4.
 - Path B, Net throw: Hits on flyers pin them to the ground for 2 seconds, where melee can reach them. Grows 25% of 2 per level after 4.
@@ -200,9 +200,9 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Ironhide Stockade** (Light, spawner, Bronze, 2x1, 50 gold)
 - Unit: 3 x Ironhide, melee, Slashing damage, Heavy armor. Health 70, damage 6 every 1.2s, range 2.5, speed 5.5.
-- Ability: Spiked armor: melee attackers take 25% of their damage back.
-- Partner effect: Units of a touching Light building of another faction gain Spiked armor.
-- Path A, Barbed hide: Spiked armor returns 50% instead of 25%. Grows 25% of 0.5 per level after 4.
+- Ability: Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.
+- Partner effect: Units of a touching Light building of another faction gain Bristle.
+- Path A, Barbed hide: Bristle returns 120% instead of 60%. Grows 25% of 1.2 per level after 4.
 - Path B, Taunt: Enemies in reach must attack an Ironhide first. Does not grow.
 
 ## Undead

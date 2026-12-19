@@ -1,6 +1,6 @@
 # Makes the light copies of the unit models that the battles draw: assets/units/lod/<slug>.glb.
 # Each one is the full model (assets/units/<slug>.glb) with its mesh decimated to about TARGET triangles and its
-# texture halved to 512 square; the skeleton, the skin, the three materials and the four actions stay as they are.
+# texture halved to 512 square; the skeleton, the skin, the three materials and the actions stay as they are.
 # Run: cd tools/blender && timeout 1800 /home/claude/bl/bin/python lod.py [slug ...]
 # With --sheet it also renders a contact sheet, full model above the light one, to /tmp/blendwork/lod_sheet_*.png.
 import bpy, os, sys, json, math

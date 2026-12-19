@@ -138,6 +138,7 @@
   }
   // called when the map shows: each normal battle node you can reach next gets an Echo if one matches, once.
   // Floor 1 is always the enemy AI (owner's decision after the tenth playtest: "AI first floor").
+  // Only normal battle nodes: elites, the mid-run boss and the boss are always the AI (the mid-run boss: demo choice, 2026-12-19).
   function assign(run, list) {
     let changed = false;
     for (const id of Run.reachable(run)) {

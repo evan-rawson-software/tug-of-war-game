@@ -223,6 +223,9 @@ const BADGE = {
   battle: ['#9c2f26', 'M5 19L17 6M15 4l4-.5-.5 4M6.5 14.5l3 3M19 19L7 6M9 4L5 3.5l.5 4M17.5 14.5l-3 3'],
   elite: ['#4d2346', GLY.Undead + 'M4 6l2 3M20 6l-2 3'],
   boss: ['#2e1114', 'M4 18h16M4.5 18L3 8l5 4 4-7 4 7 5-4-1.5 10M12 13.5v.2'],
+  // the mid-run boss's keep and the camp before the boss (Evan, 2026-12-19: "Both")
+  midboss: ['#5a1f2a', 'M5.5 20V8.5h2.8v2.6h2.4V8.5h2.6v2.6h2.4V8.5h2.8V20zM10.3 20v-3.6a1.7 1.7 0 0 1 3.4 0V20'],
+  camp: ['#2f5a3a', 'M2.5 19.5L9.5 6l7 13.5M9.5 6v13.5M6.8 19.5l2.7-4.6 2.7 4.6M19.4 19.5c-1.5 0-2.4-.9-2.4-2.1 0-1.5 1.5-2 1.8-3.7 1.3.9 3 2.2 3 3.7 0 1.2-1 2.1-2.4 2.1z'],
   shop: ['#8a5a14', 'M9.5 4h5l-1.5 3h-2zM12 7c-5 0-7 5-7 8a4.5 4 0 0 0 4.5 4h5a4.5 4 0 0 0 4.5-4c0-3-2-8-7-8M14 11.2h-2.6a1.3 1.3 0 0 0 0 2.6h1.2a1.3 1.3 0 0 1 0 2.6H10M12 10v1.2M12 16.4v1.2'],
   echo: ['#2f6f78', 'M12 10.4a1.6 1.6 0 1 0 .01 0M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.6 9.6 0 0 0 0 13.4M18.7 5.3a9.6 9.6 0 0 1 0 13.4'],
   event: ['#4b3c7a', 'M8.8 8.8a3.3 3.3 0 1 1 4.8 2.9c-1 .6-1.6 1.2-1.6 2.6M12 17.6v.4'],
@@ -363,10 +366,12 @@ function sMap(d) {
       const pool = M(new THREE.CircleGeometry(1.7, 24), new THREE.MeshBasicMaterial({ map: dotTex, color: '#ffd47a', transparent: true, opacity: .55, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }), p.x, .3, p.z); pool.rotation.x = -Math.PI / 2; pool.renderOrder = 2; sc.add(dyn(pool));
       const beam = M(new THREE.CylinderGeometry(.55, 1.15, 3.4, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe3a0', transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }), p.x, 1.9, p.z);
       dyn(beam); beam.renderOrder = 4; rings.push(beam); sc.add(beam); }
-    if (!vis || n.id === at) { const past = !re && n.floor <= curFloor, s = dyn(new THREE.Sprite(past ? badgeTex(n.echo ? 'echo' : n.type, 'past') : badgeTex(n.echo ? 'echo' : n.type, re)), null); const big = n.type === 'boss' ? 1.6 : re ? 1.45 : past ? .8 : 1.05;
-      s.scale.set(big, big, 1); s.position.set(p.x, n.type === 'boss' ? 4.1 : re ? 2.9 : 2.45, p.z); s.renderOrder = 6; s.userData.y0 = s.position.y; s.userData.re = re; s.userData.k = hashId(n.id) % 10;
+    if (!vis || n.id === at) { const past = !re && n.floor <= curFloor, s = dyn(new THREE.Sprite(past ? badgeTex(n.echo ? 'echo' : n.type, 'past') : badgeTex(n.echo ? 'echo' : n.type, re)), null); const big = n.type === 'boss' ? 1.6 : n.type === 'midboss' && !past ? 1.5 : re ? 1.45 : past ? .8 : 1.05;
+      s.scale.set(big, big, 1); s.position.set(p.x, n.type === 'boss' ? 4.1 : n.type === 'midboss' ? 3.5 : re ? 2.9 : 2.45, p.z); s.renderOrder = 6; s.userData.y0 = s.position.y; s.userData.re = re; s.userData.k = hashId(n.id) % 10;
       if (n.id === at) s.visible = false; badges.push(s); sc.add(s); }
     if (n.type === 'boss') { const l = label((n.enemy && n.enemy.name) || 'Boss', { h: .55 }); l.position.set(p.x, 5, p.z); sc.add(l); }
+    if (n.type === 'midboss') { const l = label((n.enemy && n.enemy.name) || 'Mid-run boss', { h: .45 }); l.position.set(p.x, 4.35, p.z); sc.add(l); }
+    if (n.type === 'camp') { const l = label((window.Run && Run.NAMES && Run.NAMES.camp) || 'Camp', { h: .4 }); l.position.set(p.x, 2.2, p.z + 1.3); sc.add(l); }
     const pk = new THREE.Mesh(pickGeo); pk.position.set(p.x, 1.3, p.z); pk.updateMatrixWorld(true); pk.userData.pick = n.id; picks.push(pk);
   });
   // your camp
@@ -518,6 +523,14 @@ function nodeProp(n) {
     for (const x of [-1, 1]) for (const z of [-1, 1]) g.add(K.cyl(.28 * s, .34 * s, 1.9 * s, '#5a5260', 'stone', x * .8 * s, .8 + .95 * s, z * .7 * s, 8), K.cone(.4 * s, .6 * s, P.red, 'roof', x * .8 * s, .8 + 2.2 * s, z * .7 * s, 8));
     g.add(K.rbox(.42, .65, .06, P.ink, 'wood', 0, .8 + .33, .72 * s + .02, .02), K.gem(.24, glow('#ff6a4a'), 0, .8 + 1.75 * s, 0), K.torus(1.75, .07, glow('#ff6a2a'), 0, .72, 0));
     for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + .4; g.add(K.cone(.08, .5, '#2a2022', 'stone', Math.sin(a) * 1.4, .9, Math.cos(a) * 1.4, 4)); }
+  } else if (n.type === 'midboss') { // the mid-run boss: a dark keep on a raised mound, smaller than the boss's fortress
+    g.add(K.cyl(1.25, 1.5, .5, '#5a4a44', 'stone', 0, .2, 0, 9), K.rbox(1.1, 1.3, 1.1, '#5d5560', 'stone', 0, .45 + .65, 0, .05));
+    for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2 + Math.PI / 4; g.add(K.box(.24, .26, .24, '#5d5560', 'stone', Math.sin(a) * .42, 1.88, Math.cos(a) * .42)); }
+    g.add(K.cyl(.05, .06, 1.1, P.woodD, 'wood', 0, 2.3, 0, 5), K.box(.5, .32, .02, fc, 'cloth', .26, 2.65, 0), K.rbox(.36, .55, .06, P.ink, 'wood', 0, .45 + .28, .56, .02));
+    g.add(K.gem(.16, glow('#ff6a4a'), 0, 1.45, .58), K.torus(1.4, .05, glow('#ff6a2a'), 0, .47, 0));
+  } else if (n.type === 'camp') { // the camp before the boss: two tents round a fire
+    for (const [x, z, ry] of [[-.5, -.35, .5], [.5, -.4, -.5]]) { const t = tent(TEAM[0].main, .6); t.position.set(x, .24, z); t.rotation.y = ry; g.add(t); }
+    const f = fire(); f.position.set(0, .26, .4); g.add(f, K.rbox(.4, .22, .22, P.wood, 'wood', .65, .36, .45, .03));
   } else if (n.type === 'shop') {
     const st = stall(P.red, .45); st.position.y = .24; g.add(st, K.cyl(.16, .14, .34, P.wood, 'wood', .75, .41, .45, 8), K.cyl(.16, .14, .34, P.wood, 'wood', -.75, .41, .5, 8), K.ball(.12, P.gold, 'metal', -.75, .62, .5, 8, 6));
     const l = lantern(); l.position.set(.65, .9, -.45); g.add(l);
@@ -631,8 +644,49 @@ function basePiece(d) {
     hops(t) { for (const m of holder.children) { const h = m.userData.hop; if (h == null) continue; const k = (t - h) / .35; if (k >= 1 || k < 0) { m.scale.set(1, 1, 1); m.userData.hop = null; } else { const s = Math.sin(k * Math.PI); m.scale.set(1 + s * .06, 1 + s * .14, 1 + s * .06); } } },
     // everything that moves, for a scene other than the build screen's (flags, flames, glowing tiles, hops)
     frame(t) { piece.tick(t); animate(g, t); piece.hops(t); },
-    dispose() { freeObj(g); },
+    dispose() { if (piece.ghostDrop) piece.ghostDrop(); freeObj(g); },
+    ghost: null,
   };
+  // the placement ghost (Evan, 2026-12-19: "When placing a building have a ghost of the building like in an rts"): a see-through
+  // copy of the building's own model at the chosen turn, snapped to the tiles, with its footprint outlined and its price over it.
+  // Green-tinted where a tap would place it, red where it can't go (taken, locked, off the board or too dear). Purely local visuals.
+  // o: null to hide, or { def, x, y, w, h, lv, ok, cost, afford }
+  const gh = grp(); gh.visible = false; g.add(gh);
+  const GOK = new THREE.Color('#6fe08a'), GNO = new THREE.Color('#ff5a4a');
+  const ghFillM = new THREE.MeshBasicMaterial({ color: GOK, transparent: true, opacity: .32, depthWrite: false, toneMapped: false });
+  const ghLineM = new THREE.MeshBasicMaterial({ color: GOK, transparent: true, opacity: .95, depthWrite: false, toneMapped: false });
+  const ghFill = plane(1, 1, ghFillM, .655); ghFill.renderOrder = 7; gh.add(ghFill);
+  const ghLines = [0, 1, 2, 3].map(() => { const m = M(new THREE.BoxGeometry(1, 1, 1), ghLineM); m.renderOrder = 7; gh.add(m); return m; });
+  let ghKey = '', ghModel = null, ghMats = [], ghLabel = null, ghLabelKey = '', ghState = null;
+  function ghDropModel() { if (!ghModel) return; gh.remove(ghModel); ghMats.forEach(m => m.dispose()); ghMats = []; ghModel = null; ghKey = ''; ghState = null; }
+  function ghDropLabel() { if (!ghLabel) return; gh.remove(ghLabel); ghLabel.material.map.dispose(); ghLabel.material.dispose(); ghLabel = null; ghLabelKey = ''; }
+  piece.ghost = o => {
+    if (!o || !o.def) { if (gh.visible) { gh.visible = false; ghState = null; } return; }
+    const w = o.w || o.def.w || 1, h = o.h || o.def.h || 1, lv = o.lv || 1, key = o.def.id + '|' + w + '|' + h + '|' + lv;
+    if (key !== ghKey) {
+      ghDropModel();
+      const m = mini(o.def, { team: 0, lv, w, h }), seen = new Map();
+      // its own see-through copies of the shared materials (the shared ones, and their textures, stay untouched)
+      m.traverse(x => { if (!x.material) return; const one = mt => { let c = seen.get(mt); if (!c) { c = mt.clone(); delete c.userData.keep; if (mt.onBeforeCompile) { c.onBeforeCompile = mt.onBeforeCompile; c.customProgramCacheKey = mt.customProgramCacheKey; } c.transparent = true; c.opacity = Math.min(c.opacity, .55); c.userData.c0 = c.color ? c.color.clone() : null; seen.set(mt, c); ghMats.push(c); } return c; };
+        x.material = Array.isArray(x.material) ? x.material.map(one) : one(x.material); x.renderOrder = 8; });
+      ghModel = m; ghKey = key; gh.add(m);
+    }
+    const ok = !!o.ok, cx = TX(o.x) + (w - 1) / 2, cz = TZ(o.y) + (h - 1) / 2;
+    ghModel.position.set(cx, .6, cz);
+    if (ghState !== ok) { ghState = ok; const tint = ok ? GOK : GNO; ghMats.forEach(c => { if (c.userData.c0) c.color.copy(c.userData.c0).lerp(tint, ok ? .4 : .6); }); ghFillM.color.copy(tint); ghLineM.color.copy(tint); }
+    ghFill.position.set(cx, .655, cz); ghFill.scale.set(w - .04, h - .04, 1);
+    const t = .07; [[w + t, t, 0, -h / 2], [w + t, t, 0, h / 2], [t, h, -w / 2, 0], [t, h, w / 2, 0]].forEach(([sx, sz, ox, oz], i) => { ghLines[i].position.set(cx + ox, .66, cz + oz); ghLines[i].scale.set(sx, .06, sz); });
+    if (o.cost != null) {
+      const lk = o.cost + '|' + (o.afford !== false);
+      if (lk !== ghLabelKey) { ghDropLabel(); ghLabel = label(o.cost + ' gold', { h: .34, color: o.afford !== false ? '#f8dc93' : '#ff8a7a' }); ghLabel.renderOrder = 9; ghLabelKey = lk; gh.add(ghLabel); }
+      let top = ghModel.userData.top; if (!(top > 0)) top = 1; ghLabel.position.set(cx, .6 + Math.min(2.6, top) + .45, cz);
+    } else ghDropLabel();
+    gh.visible = true;
+  };
+  piece.ghostDrop = () => { ghDropModel(); ghDropLabel(); gh.visible = false; ghState = null; };
+  // a soft pulse on the ghost's footprint; still with Calm effects or reduced motion
+  const tick0 = piece.tick;
+  piece.tick = t => { tick0(t); if (gh.visible) ghFillM.opacity = calm() ? .32 : .26 + .1 * Math.sin(t * 4); };
   piece.sync(d); return piece;
 }
 function sBoard(d) {
@@ -651,7 +705,7 @@ function sBoard(d) {
       if (tl) { sc.remove(tl); tl.material.map.dispose(); tl.material.dispose(); }
       tl = label('Tower Lv ' + (d2.towerLvl || 0), { h: .36 }); tl.position.set(0, 4.7, backZ); sc.add(tl);
     },
-    tick: t => piece.tick(t) };
+    tick: t => piece.tick(t), ghost: o => piece.ghost(o) };
   obj.sync(d); return obj;
 }
 
@@ -770,6 +824,21 @@ function sAnvil(d) {
   obj.sync(d); return obj;
 }
 
+// CAMP: the last camp before the boss, a fire among tents under the boss's peaks; one heart lit for each life you have
+function sCamp(d) {
+  const sc = baseScene('#3a2c2a', [16, 34], .75);
+  sc.add(plane(60, 60, groundMat('#7a6656', 'dirt', 12, 12), 0));
+  const camp = grp(); [[-2.2, -1.2, .6], [2.3, -1.4, -.6], [0, -2.8, 0]].forEach(([x, z, ry]) => { const t = tent(TEAM[0].main, 1.1); t.position.set(x, 0, z); t.rotation.y = ry; camp.add(t); });
+  camp.add(crate(.9), K.rbox(.6, .4, .4, P.wood, 'wood', -1.4, .2, .6, .04)); camp.children[camp.children.length - 2].position.set(1.5, 0, .4);
+  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; camp.add(K.rbox(.3, .2, .24, P.stoneD, 'stone', Math.cos(a) * .7, .1, Math.sin(a) * .7, .04)); }
+  bake(camp); sc.add(camp);
+  const f = fire(); f.scale.setScalar(1.6); sc.add(f);
+  const r = seeded(21); for (let i = 0; i < 9; i++) { const x = -9 + i * 2.25 + (r() - .5), z = -9 - r() * 3, h = 3 + r() * 3; const m = grp(x, 0, z); m.add(K.cone(1.4, h, i % 2 ? '#4a3e3c' : '#3d3333', 'stone', 0, h / 2, 0, 6)); if (r() < .4) m.add(M(new THREE.ConeGeometry(.25, .5, 6), glow('#ff7a2a'), 0, h - .2, 0)); bake(m); sc.add(m); }
+  const pl = new THREE.PointLight('#ff9a4a', 50, 12); pl.position.set(0, 1.6, .4); sc.add(pl);
+  const flag = banner(TEAM[0].main, 'Humans', 1.8, .7); flag.position.set(-.9, 0, -.4); sc.add(flag);
+  return { sc, picks: [], v: view({ ty: .9, dist: 9, el: 24, az: 8, range: 30, sway: 5, fitW: 1.2 }) };
+}
+
 // RUN END: won, the boss's fortress is broken and your flag flies on it; lost, it stands under the enemy's flag
 function sEnd(d) {
   const won = !!d.won, sc = baseScene(won ? '#d8b98a' : '#a89c8c', [24, 55]);
@@ -787,7 +856,7 @@ function sEnd(d) {
 }
 
 // ---------- router: one renderer, moved between the screens' stages ----------
-const BUILD = { title: sTitle, map: sMap, war: sWar, board: sBoard, report: sReport, spoils: sSpoils, market: sMarket, event: sEvent, anvil: sAnvil, end: sEnd };
+const BUILD = { title: sTitle, map: sMap, war: sWar, board: sBoard, report: sReport, spoils: sSpoils, market: sMarket, event: sEvent, anvil: sAnvil, camp: sCamp, end: sEnd };
 const S = { r: null, host: null, cur: null, name: null, key: null, onPick: null, failed: false, t0: performance.now() };
 const ray = new THREE.Raycaster();
 function renderer() {
@@ -846,17 +915,19 @@ function hook(cv) {
     if ((e.ctrlKey || e.metaKey) && S.cur.zoom) S.cur.zoom(Math.exp(-e.deltaY * .01)); else S.cur.drag(0, -e.deltaY * .5);
   }, { passive: false });
 }
-function tap(e) {
-  const cur = S.cur; if (!cur || cur.busy || !cur.picks || !cur.picks.length || !S.onPick) return;
-  const r = S.r.domElement.getBoundingClientRect();
-  ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam);
+function tap(e) { const p = pickAt(e.clientX, e.clientY); if (p == null) return; if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } S.onPick(p); }
+// what a tap at these screen pixels would pick in the current scene, or null
+function pickAt(cx, cy) {
+  const cur = S.cur; if (!cur || cur.busy || !cur.picks || !cur.picks.length || !S.onPick) return null;
+  const r = S.r.domElement.getBoundingClientRect(); if (!r.width) return null;
+  ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1), cam);
   for (const hit of ray.intersectObjects(cur.picks, true)) {
     let pick = null, hidden = false;
     for (let o = hit.object; o; o = o.parent) { if (!o.visible) hidden = true; if (pick == null && o.userData.pick != null) pick = o.userData.pick; }
     if (hidden || pick == null) continue;
-    if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { }
-    S.onPick(pick); return;
+    return pick;
   }
+  return null;
 }
 const Screens3D = {
   get failed() { return S.failed; },
@@ -907,6 +978,9 @@ const Screens3D = {
   // on the run map, walk your warband along the road to a stop, then call done. False when there's nothing to animate
   // (no 3D, another screen, reduced motion), so the caller goes straight on.
   travel(id, done) { const c = S.cur; if (!c || !c.travel || S.name !== 'map' || !S.host || !S.host.classList.contains('on')) return false; try { return c.travel(id, done); } catch (err) { console.warn(err); return false; } },
+  // the build board's placement ghost (ui.js): what lies under the pointer on the board scene shown in this host, and the ghost itself
+  pickAt(host, cx, cy) { if (S.host !== host || S.name !== 'board' || !host.classList.contains('on')) return null; try { return pickAt(cx, cy); } catch (err) { return null; } },
+  ghost(o) { const c = S.cur; if (!c || !c.ghost || S.name !== 'board') return; c.ghost(o); },
   BUILD, // for the self-test
   basePiece, // the build board for the battle lane
 };
@@ -953,6 +1027,7 @@ function selfTest() {
   put('market', () => sMarket({ items: [{ kind: 'building', def: defs[2], price: 40 }, { kind: 'building', def: defs[5], price: 60, sold: true }, { kind: 'relic', tag: 'Fire', price: 50 }, { kind: 'tower', id: 'hp', price: 30 }, { kind: 'tower', id: 'dmg', price: 30 }] }));
   put('event', () => sEvent({ def: defs[3], faction: 'Elves', element: 'Storm', axis: 'faction', tag: 'Elves' }));
   put('anvil', () => sAnvil({ defs: some }));
+  put('camp', () => sCamp({ lives: 2 }));
   put('end', () => sEnd({ won: true }));
   put('end lost', () => sEnd({ won: false, foeFaction: 'Undead' }));
   // every kind of building model, every faction and element, every footprint

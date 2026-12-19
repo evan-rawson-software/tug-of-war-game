@@ -30,14 +30,14 @@
   const TIPS = [
     'Tap any unit in battle to see its stats.',
     'A splash hits at most three enemies, the main target included.',
-    'Every third level of a spawner adds one more unit to each spawn.',
-    'Milestone levels cost full price: no discounts and no refunds.',
+    'Each level makes a building\u2019s units stronger. At level 4 you pick one of two upgrade paths.',
+    'A head start makes a building arrive a level higher in every battle, up to two levels.',
     'Most adjacency bonuses want a neighbour of the same element from another faction.',
     'From round {ot}, overtime makes every unit on both sides hit harder each round.', // {ot}: DATA.CFG.overtimeFrom, once data.js has run
     'A tower upgrade raises its maximum life and damage, but does not heal it.',
     'Scout a camp on the map to see its tower\u2019s life and how many kinds of building it brings.',
     'Your starting draft has one free reroll.',
-    'Relics come only from elites and shops.',
+    'Relics come from elites, shops and the mid-run boss on floor 6, who also pays a Gold building.',
     'Shops buy buildings too. Selling is the only way to remove one.',
     'Before placing a 1\u00d72 building, tap Turn to rotate it.',
   ];

@@ -36,6 +36,7 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 | `floor_reached`, `floors_total` | int | Highest floor visited (1-based) and the map's floor count. "How far". |
 | `battles_won`, `battles_lost` | int | Normal, elite and boss battles together. |
 | `elites_won`, `elites_fought` | int | |
+| `midboss_fought`, `midboss_won` | bool | The mid-run boss on floor 6 (added 2026-12-19; missing in older records means false) |
 | `boss_fought` | bool | |
 | `lives_left` | int | |
 | `crowns_earned` | int | From `run.stats.crownsEarned`. |
@@ -53,7 +54,7 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 | Field | Type | Meaning |
 |---|---|---|
 | `floor` | int | 1-based. |
-| `type` | string | `battle`, `elite` or `boss`. |
+| `type` | string | `battle`, `elite`, `midboss` or `boss`. |
 | `enemy` | string | The enemy's name. |
 | `won`, `quit`, `reloaded` | bool | `quit`: the player quit (counts as a loss). `reloaded`: the page was reloaded mid-battle, so no stats. |
 | `rounds` | int | Round the battle ended in; 0 when unknown. |
@@ -67,7 +68,7 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 
 ### Totals
 
-Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `bosses_beaten`. Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds`. Battle counts, `kills`, `damage` and `tower_upgrades` go in after each battle; `crowns_earned`, `relics_found`, `play_seconds` and `best_floor` go in when a run ends, so add `active` on top to show a live figure (the Run history screen does). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
+Run counts: `runs_started`, `runs_won`, `runs_lost`, `runs_abandoned`. Battles: `battles_won`, `battles_lost`, `battles_quit`, `elites_won`, `midbosses_won` (mid-run bosses beaten; added 2026-12-19), `bosses_beaten`. Sums: `kills`, `damage`, `crowns_earned`, `relics_found`, `tower_upgrades`, `play_seconds`. Battle counts, `kills`, `damage` and `tower_upgrades` go in after each battle; `crowns_earned`, `relics_found`, `play_seconds` and `best_floor` go in when a run ends, so add `active` on top to show a live figure (the Run history screen does). Bests: `best_floor`, `fastest_win_seconds` (0 = no win yet), `win_streak` (current), `best_win_streak`, `max_building_level`. Feats: `flawless_wins` (won with all 3 lives), `overtime_wins` (battles won in overtime), `comeback_wins` (battles won with your tower at 10% life or less). Breakdowns: `wins_by_faction` and `wins_by_element` (`{tag: runs won}`, by the run's `build`), and `buildings` (`{id: {brought, wins_with, kills, damage, runs}}`).
 
 These counts are what likely Steam achievements need: first win, wins with each faction, beat an elite, flawless win, win streaks, kill milestones, reach floor N, use every building, comeback and overtime wins. Which achievements exist is undecided.
 

@@ -5,7 +5,7 @@
 # Attack: the hammer swung up over the right shoulder behind the raised shield, then brought straight down.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from kit import Unit, R, Lo, Sc, merge
+from kit import Unit, R, Lo, Sc, merge, reach, stance
 from mathutils import Vector
 from races import flat
 
@@ -281,8 +281,48 @@ def act_die(u):
     u.linear_at(22)
 
 
+def act_ability(u):
+    # Consecrate: he lifts the hammer high in both hands, chin up to the sky (frames 0 to 10), then drives it head-down
+    # into the ground before him (frame 12), dropping into a low lunge with his head bowed over the haft, and rises.
+    # 22 frames, about 0.9 s.
+    FIST = (0, -0.01, -0.04)
+    def two(P, right, left):
+        P = reach(u, P, 'arm_R', 'fore_R', 'hand_R', right, FIST)
+        return reach(u, P, 'arm_L', 'fore_L', 'hand_L', left, FIST)
+    def low(drop, hy, k, **kw):
+        fr, fl = (-0.3 * k, 0.0, 0.0), (0.3 * k, 0.0, 0.0)   # the right foot forward, the left back
+        return merge(STANCE, {'hips': {'l': (0, hy, -drop)}}, stance(u, drop, hy, fr, fl), kw)
+    ready = merge(STANCE, {'aims': {'hammer': (0.45, -0.15, 0)}})
+    lift = two(low(-0.02, 0.02, 0, spine=R(-0.08), chest=R(-0.1), head=R(-0.15), cape=R(0.15), cape2=R(0.1), halo={'l': (0, 0, 0.03)}),
+               (-0.14, -0.22, 1.85), (0.1, -0.24, 1.78))
+    lift = merge(lift, {'aims': {'hammer': (0.2, 0, 0)}})
+    top = two(low(-0.04, 0.04, 0, spine=R(-0.14), chest=R(-0.16), head=R(-0.3), cape=R(0.22), cape2=R(0.12), halo={'l': (0, 0, 0.06), 's': (1.25, 1.25, 1.25)}),
+              (-0.08, -0.05, 2.25), (0.06, -0.05, 2.12))
+    top = merge(top, {'aims': {'hammer': (-0.35, 0, 0)}})
+    peak = merge(top, {'spine': R(-0.02), 'chest': R(-0.02), 'aims': {'hammer': (-0.45, 0, 0)}})
+    drive = two(low(0.3, -0.12, 1, spine=R(0.22), chest=R(0.12), head=R(0.5), cape=R(-0.3), cape2=R(0.25), halo={'l': (0, -0.02, -0.02)}),
+                (-0.06, -0.48, 1.12), (0.06, -0.47, 1.24))
+    drive = merge(drive, {'aims': {'hammer': (math.pi - 0.12, 0, 0)}})
+    jolt = two(low(0.33, -0.12, 1, spine=R(0.26), chest=R(0.12), head=R(0.58), cape=R(-0.05), cape2=R(0.1), halo={'l': (0, -0.02, -0.04)}),
+               (-0.06, -0.48, 1.1), (0.06, -0.47, 1.22))
+    jolt = merge(jolt, {'aims': {'hammer': (math.pi - 0.12, 0, 0)}})
+    # on the way down the hammer comes over the top and out in front; on the way up it is lifted out level
+    over = two(low(0.12, -0.06, 0.6, spine=R(0.12), chest=R(0.08), head=R(0.1), cape=R(-0.1)), (-0.08, -0.5, 1.75), (0.06, -0.4, 1.8))
+    over = merge(over, {'aims': {'hammer': (1.6, 0, 0)}})
+    out = two(low(0.14, -0.04, 0.5, spine=R(0.12), chest=R(0.06), head=R(0.15), cape=R(0.08)), (-0.2, -0.42, 1.3), (0.02, -0.38, 1.34))
+    out = merge(out, {'aims': {'hammer': (1.3, -0.1, 0)}})
+    back = reach(u, low(0.04, 0, 0.15, spine=R(0.04), head=R(0.06), cape=R(0.1)), 'arm_R', 'fore_R', 'hand_R', (-0.42, -0.34, 1.1), FIST)
+    back = merge(back, {'aims': {'hammer': (0.85, -0.12, 0)}})
+    bowed = merge(drive, {'head': R(0.08), 'cape': R(0.12), 'cape2': R(0.06), 'halo': {'s': (1.15, 1.15, 1.15)}})
+    bowed = merge(bowed, {'aims': {'hammer': (math.pi - 0.12, 0, 0)}})
+    for f, p in ((0, ready), (5, lift), (9, top), (10, peak), (11, over), (12, drive), (13, jolt), (17, bowed), (19, out), (20, back), (22, ready)):
+        u.key(f, p)
+    u.linear_at(10)
+
+
 if __name__ == '__main__':
     u = Unit('paladin', BONES, PAINT)
     build(u)
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'attack': [0, 5, 7, 10, 13, 18], 'die': [5, 12, 18, 27, 33, 44]})
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False),
+              ('ability', act_ability, False)],
+             frames={'ability': [0, 5, 9, 11, 12, 17], 'attack': [0, 5, 7, 10, 13, 18], 'die': [5, 12, 18, 27, 33, 44]})

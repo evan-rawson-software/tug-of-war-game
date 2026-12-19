@@ -88,9 +88,11 @@ angle (34° down, 38° around) and cache the texture.
 ## Names picked for this
 
 Ability names that `data.js` didn't have yet, made up for the cards: Cloak (Spymaster's Lodge), Arc (Lightning Rod),
-Bombard (Dawn Cannon), Dive, Regrowth (Heartwood Grove), Moonrise (Moonwell), Sky hunters, Snipe, Undying (Bone Chill
+Dive, Regrowth (Heartwood Grove), Moonrise (Moonwell), Snipe, Undying (Bone Chill
 Obelisk). The six spawners that replaced the economy buildings (2026-12-19) use their ability names from the approved
-draft: Thunder charge, Devotion, Flame spray, Quake, Pack, Hex. The screen pieces are called the shelf, tiles, and the
+draft: Thunder charge, Flame spray, Quake, Hex. Since the unit abilities (approved 2026-12-19) seven units carry the
+reworked abilities from that draft: Set spears (Pikeman), Challenge (Winterguard Knight), Consecrate (Paladin), Howl
+(Frost Wolf), Bristle (Ironhide), Harpoon (Wyvern Rider) and Breach shot (Dawn Cannon). The screen pieces are called the shelf, tiles, and the
 inspector.
 
 ## Upgrade paths on the cards

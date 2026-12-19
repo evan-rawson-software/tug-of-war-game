@@ -180,6 +180,7 @@ window.S3 = {
 .pathChip{font-size:11px}
 .paths{margin-top:6px;font-size:12px;line-height:1.35}
 .paths .ph{font-weight:700;color:var(--gold);margin-bottom:2px}
+.insp .paths .ph{color:#7a4a12} /* gold text is unreadable on the parchment inspector */
 .paths .path{margin:2px 0}
 .paths .path.on{font-size:13px}
 #seen .scout{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
@@ -325,6 +326,11 @@ button.hudI:active{transform:translateY(1px)}
 .node.boss{width:72px;height:72px;margin:-36px 0 0 -36px;border-color:#A12F3B}
 .node.boss svg{width:38px;height:38px}
 .node.elite{border-color:#8A4B2A}
+.node.midboss{width:64px;height:64px;margin:-32px 0 0 -32px;border-color:#7A2836}
+.node.midboss svg{width:33px;height:33px}
+.node.camp{border-color:#3F7A4E}
+.campOpt{display:flex;flex-direction:column;gap:6px}
+.campOpt .take{width:100%}
 .node.echo{border-color:#3E8C93;color:#9FDCE0;background:radial-gradient(circle at 35% 30%,#2E4A50,#16222A)}
 .node.echo.reach{border-color:#7FD3D9;color:#CFF4F6;box-shadow:0 0 0 3px rgba(127,211,217,.25),0 0 16px rgba(127,211,217,.55),0 3px 8px #000}
 .node.reach{border-color:var(--gold);color:#F3D9A0;box-shadow:0 0 0 3px rgba(217,164,65,.25),0 0 16px rgba(217,164,65,.55),0 3px 8px #000;animation:pulse 1.6s ease-in-out infinite}
@@ -450,6 +456,9 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
    build tray under the lane is compact: gold and upgrades in one row, the cards, what's selected, then two folded sheets */
 #screenBattle.merged #s3Board{display:none}
 #screenBattle.merged #relicNote{display:none}
+/* the placement ghost on the flat grid (Evan, 2026-12-19): the footprint under the pointer, green where it fits and you can pay, red where not */
+.cell.ghok{outline:3px solid #9dffb0;outline-offset:-3px;box-shadow:inset 0 0 0 99px #3fdc6a70;filter:brightness(1.15)}
+.cell.ghno{outline:3px solid #ff6a5a;outline-offset:-3px;box-shadow:inset 0 0 0 99px #ff3a2a70;filter:none}
 .cell.rmk{position:relative}.rmarks{position:absolute;right:1px;top:1px;display:flex;gap:1px}.rmarks .ico{width:13px;height:13px;filter:drop-shadow(0 0 2px #000)}#relicNote .ico,.rmline .ico{width:16px;height:16px;vertical-align:-3px}
 #screenBattle.merged #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #screenBattle.merged #baseWrap{display:block}
