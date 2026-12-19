@@ -106,6 +106,52 @@ class Unit:
 	var dived: bool = false
 	# for speed only: the unit's place in st.units this tick (see indexUnits())
 	var ix: int = 0
+	# for speed only: whether the traits read every tick are set, worked out once by setTraits() (always set traits with it)
+	var trRegen: bool = false
+	var trUnstoppable: bool = false
+	var trAbility: bool = false      # challenge, consecrate, howl or bristle
+	var trConsecrate: bool = false
+	var trShadowStep: bool = false
+	var trBackline: bool = false
+	var trTowerDive: bool = false
+	var trRideThrough: bool = false
+	var trWings: bool = false
+	var trSkyScreen: bool = false
+	var trGuard: bool = false
+	var trAir: bool = false          # reach or flak
+
+	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
+	# than u.field does from outside. Same order and arithmetic as the code it replaced in tick().
+	func countDown(dt: float) -> void:
+		if hit > 0: hit -= dt
+		elif hit < 0: hit = minf(0, hit + dt)
+		if markT > 0: markT -= dt
+		if vulnT > 0: vulnT -= dt
+		if weakT > 0: weakT -= dt
+		if invT > 0: invT -= dt
+		if slowT > 0: slowT -= dt
+		if hexT > 0: hexT -= dt
+		if blindT > 0: blindT -= dt
+		if witherT > 0: witherT -= dt
+		if riteT > 0: riteT -= dt
+		if avengeT > 0: avengeT -= dt
+		if vanishT > 0: vanishT -= dt
+		if pinT > 0: pinT -= dt
+		if rechargeT > 0:
+			rechargeT -= dt
+			if rechargeT <= 0: recharged = true
+		# unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
+		if tauntT > 0: tauntT -= dt
+		if howlT > 0: howlT -= dt
+		if bristleT > 0: bristleT -= dt
+		if consT > 0: consT -= dt
+		if chalCd > 0: chalCd -= dt
+		if howlCd > 0: howlCd -= dt
+		if bristleCd > 0: bristleCd -= dt
+		if consCd > 0: consCd -= dt
+		if spearT > 0:
+			spearT -= dt
+			if spearT <= 0: spearOn = true
 
 class Building:
 	var uid: int
@@ -887,7 +933,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.spd = float(spec.spd)
 	u.dt = spec.dt
 	u.at = spec.at
-	u.traits = spec.traits if spec.get("traits") != null else {}
+	setTraits(u, spec.traits if spec.get("traits") != null else {})
 	u.src = int(orf(src, 0.0))
 	u.feed = spec.get("feed")
 	u.sup = spec.get("sup")
@@ -911,6 +957,21 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 		side.spawnLog[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at}
 	side.spawnLog[u.name].n += 1
 	return u
+
+static func setTraits(u: Unit, t: Dictionary) -> void:
+	u.traits = t
+	u.trRegen = truthy(t.get("regen"))
+	u.trUnstoppable = truthy(t.get("unstoppable"))
+	u.trConsecrate = truthy(t.get("consecrate"))
+	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle"))
+	u.trShadowStep = truthy(t.get("shadowStep"))
+	u.trBackline = truthy(t.get("backline"))
+	u.trTowerDive = truthy(t.get("towerDive"))
+	u.trRideThrough = truthy(t.get("rideThrough"))
+	u.trWings = truthy(t.get("wings"))
+	u.trSkyScreen = truthy(t.get("skyScreen"))
+	u.trGuard = truthy(t.get("guard"))
+	u.trAir = truthy(t.get("reach")) or truthy(t.get("flak"))
 
 static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
 	if st.units.size() > SAFETY_MAX_UNITS:
@@ -1051,7 +1112,7 @@ static func startRound(st: Dictionary) -> bool:
 
 # ---------- combat ----------
 static func canHitAir(u: Unit) -> bool:
-	return u.kind == "ranged" or u.kind == "caster" or u.kind == "flying" or u.flying or truthy(u.traits.get("reach")) or truthy(u.traits.get("flak"))
+	return u.kind == "ranged" or u.kind == "caster" or u.kind == "flying" or u.flying or u.trAir
 
 static func aimable(e: Unit, air: bool) -> bool:
 	return not e.cloaked and not (e.vanishT > 0) and (not e.flying or air or e.pinT > 0)
@@ -1062,18 +1123,18 @@ static func heal(u: Unit, x: float) -> void:
 	u.hp = minf(u.maxHp, u.hp + x)
 
 static func applySlow(tgt: Unit, time: float, pct: float) -> void:
-	if truthy(tgt.traits.get("unstoppable")):
+	if tgt.trUnstoppable:
 		return
 	if not (tgt.slowT > 0) or pct >= tgt.slowP:
 		tgt.slowP = pct
 	tgt.slowT = maxf(tgt.slowT, time)
 
 static func stun(tgt: Unit, t: float) -> void:
-	if not truthy(tgt.traits.get("unstoppable")):
+	if not tgt.trUnstoppable:
 		tgt.stunT = maxf(tgt.stunT, t)
 
 static func freeze(tgt: Unit, t: float) -> void:
-	if not truthy(tgt.traits.get("unstoppable")):
+	if not tgt.trUnstoppable:
 		tgt.frozenT = maxf(tgt.frozenT, t)
 
 # For speed only: st.bySide holds each team's units in st.units order, so loops that want one team's units skip the
@@ -1096,8 +1157,8 @@ static func indexUnits(st: Dictionary) -> void:
 
 static func palRefresh(st: Dictionary) -> void:
 	var p = [[], []]
-	for u in st.units:
-		if not u.dead and truthy(u.traits.get("consecrate")):
+	for u: Unit in st.units:
+		if u.trConsecrate and not u.dead:
 			p[u.side].append(u)
 	st.pal = p
 
@@ -1315,7 +1376,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			if sk != null and truthy(T.get("shrapnel")):
 				var nt: Dictionary = sk.traits.duplicate()
 				nt.deathBurst = {"r": 3, "dmg": T.shrapnel}
-				sk.traits = nt
+				setTraits(sk, nt)
 		if fl != null and fl.get("wildfire", false) and as_.lv("Fire") >= 6 and st.depth < 6:
 			st.depth += 1
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
@@ -1589,16 +1650,15 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	u.ramp += 1
 
 static func pickTarget(st: Dictionary, u: Unit, met: bool):
-	var T: Dictionary = u.traits
-	if truthy(T.get("towerDive")):
+	if u.trTowerDive:
 		return null
 	# Challenge: a taunted unit goes for the Knight that challenged it while it lives and can be aimed at
 	if u.tauntT > 0 and u.tauntBy != null and not u.tauntBy.dead and aimable(u.tauntBy, canHitAir(u)):
 		return u.tauntBy
-	var backline = truthy(T.get("backline"))
-	var rideThrough = truthy(T.get("rideThrough"))
-	var wings = truthy(T.get("wings"))
-	var skyScreen = truthy(T.get("skyScreen"))
+	var backline: bool = u.trBackline
+	var rideThrough: bool = u.trRideThrough
+	var wings: bool = u.trWings
+	var skyScreen: bool = u.trSkyScreen
 	var backPref = backline or (rideThrough and not u.first) or (wings and u.first)
 	var air = canHitAir(u)
 	var ext = 10.0 if met and ((backline and u.flying) or (rideThrough and not u.first) or (wings and u.first)) else 0.0
@@ -1630,7 +1690,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		if d <= urng:
 			if d < bd:
 				bd = d; best = e
-			if truthy(e.traits.get("guard")) and d < gd:
+			if e.trGuard and d < gd:
 				gd = d; guard = e
 		if backPref and e.kind != "melee" and e.kind != "flying" and d <= reach and d < kd:
 			kd = d; back = e
@@ -1723,35 +1783,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.dead:
 			continue
 		var side: SideState = st.sides[u.owner]
-		if u.hit > 0: u.hit -= dt
-		elif u.hit < 0: u.hit = minf(0, u.hit + dt)
-		if u.markT > 0: u.markT -= dt
-		if u.vulnT > 0: u.vulnT -= dt
-		if u.weakT > 0: u.weakT -= dt
-		if u.invT > 0: u.invT -= dt
-		if u.slowT > 0: u.slowT -= dt
-		if u.hexT > 0: u.hexT -= dt
-		if u.blindT > 0: u.blindT -= dt
-		if u.witherT > 0: u.witherT -= dt
-		if u.riteT > 0: u.riteT -= dt
-		if u.avengeT > 0: u.avengeT -= dt
-		if u.vanishT > 0: u.vanishT -= dt
-		if u.pinT > 0: u.pinT -= dt
-		if u.rechargeT > 0:
-			u.rechargeT -= dt
-			if u.rechargeT <= 0: u.recharged = true
-		# unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
-		if u.tauntT > 0: u.tauntT -= dt
-		if u.howlT > 0: u.howlT -= dt
-		if u.bristleT > 0: u.bristleT -= dt
-		if u.consT > 0: u.consT -= dt
-		if u.chalCd > 0: u.chalCd -= dt
-		if u.howlCd > 0: u.howlCd -= dt
-		if u.bristleCd > 0: u.bristleCd -= dt
-		if u.consCd > 0: u.consCd -= dt
-		if u.spearT > 0:
-			u.spearT -= dt
-			if u.spearT <= 0: u.spearOn = true
+		u.countDown(dt)
 		if u.burnT > 0:
 			u.burnT -= dt
 			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {})
@@ -1760,9 +1792,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 			u.dotT -= dt
 			dealDamage(st, u.dotBy if u.dotBy != null and not u.dotBy.dead else null, u, u.dotDps * dt, null, {})
 			if u.dead: continue
-		var T: Dictionary = u.traits
-		if truthy(T.get("regen")) and u.hp < u.maxHp: heal(u, u.maxHp * orf(T.get("regenRate"), 0.02) * dt)
-		if truthy(T.get("unstoppable")):
+		if u.trRegen and u.hp < u.maxHp: heal(u, u.maxHp * orf(u.traits.get("regenRate"), 0.02) * dt)
+		if u.trUnstoppable:
 			u.frozenT = 0; u.stunT = 0; u.slowT = 0
 		if u.frozenT > 0:
 			u.frozenT -= dt
@@ -1770,9 +1801,9 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.stunT > 0:
 			u.stunT -= dt
 			continue
-		if truthy(T.get("challenge")) or truthy(T.get("consecrate")) or truthy(T.get("howl")) or truthy(T.get("bristle")):
+		if u.trAbility:
 			abilities(st, u)
-		if truthy(T.get("shadowStep")) and not u.stepped and met:
+		if u.trShadowStep and not u.stepped and met:
 			u.stepped = true
 			var ef = front[1 - u.side]
 			if ef != null:
@@ -1782,18 +1813,18 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (C("swiftness") if has(side, "Elves", u) else 1.0)
 		u.cd -= dt * f
 		var dir = 1 if u.side == 0 else -1
-		var tp = enemyTowerPos(u.side)
+		var tp: float = L if u.side == 0 else 0.0   # enemyTowerPos(u.side)
 		u.tt = u.tt - dt
 		var tgt = u.tg
 		if tgt == null or tgt.dead or tgt.cloaked or u.tt <= 0:
 			tgt = pickTarget(st, u, met)
 			u.tg = tgt
 			u.tt = 0.15
-		var hold: bool = u.flying and front[u.side] != null and ((truthy(T.get("backline")) and not met) or (truthy(T.get("towerDive")) and not atTower[u.side]))
-		if truthy(T.get("towerDive")) and not hold and not u.dived:
+		var hold: bool = u.flying and front[u.side] != null and ((u.trBackline and not met) or (u.trTowerDive and not atTower[u.side]))
+		if u.trTowerDive and not hold and not u.dived:
 			u.dived = true
 			ab(st, "gdive", u, u, 0.5)
-		if truthy(T.get("backline")) and u.flying:
+		if u.trBackline and u.flying:
 			if hold:
 				u.holding = true
 			elif u.holding:
