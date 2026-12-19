@@ -5,13 +5,13 @@
   const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
   const TYPES = ['Slashing', 'Piercing', 'Magic', 'Siege', 'Other'];
   const TRAIT = {
-    mark: 'Mark', guard: 'Guard', reach: 'Reach (hits flyers)', cloak: 'Cloaked until it attacks', lifesteal: 'Life drain', splash: 'Splash',
-    slow: 'Slow on hit', stunFirst: 'Stun on first hit', towerBonus: '+50% damage to towers', heal: 'Heals allies', summonOnDeath: 'Revives once as a Skeleton',
+    mark: 'Mark', guard: 'Taunt', reach: 'Hits flyers', cloak: 'Cloaked until it attacks', lifesteal: 'Life drain', splash: 'Splash',
+    slow: 'Slow on hit', stunFirst: 'Stun on first hit', towerBonus: '+50% damage to towers', breach: 'Breach shot', heal: 'Heals allies', summonOnDeath: 'Revives once as a Skeleton',
     deathBurst: 'Explodes on death', growOnKill: 'Bloodlust', execute: 'Finisher', shred: 'Sunder', weaken: 'Rune of Weakness', pierce: 'Piercing shot',
-    antiAir: '+75% damage to flyers', backline: 'Targets the back line', regen: 'Regeneration', thorns: 'Spiked armor', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
+    harpoon: 'Harpoon', backline: 'Targets the back line', regen: 'Regeneration', bristle: 'Bristle', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
     towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Kills rise as Skeletons', harvest: 'Soul harvest', ramp: 'Ramping damage',
-    ward: '20% less damage taken', charge: 'Thunder charge', devotion: 'Devotion', devoted: 'Devotion partner', spray: 'Flame spray', ignite: 'Sets targets burning',
-    quake: 'Quake', pack: 'Pack', hex: 'Hex',
+    ward: '20% less damage taken', charge: 'Thunder charge', consecrate: 'Consecrate', devoted: 'Consecrate partner', spray: 'Flame spray', ignite: 'Sets targets burning',
+    quake: 'Quake', howl: 'Howl', hex: 'Hex', spears: 'Set spears', challenge: 'Challenge',
   };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
