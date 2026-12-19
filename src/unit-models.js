@@ -319,11 +319,12 @@ export function createUnitModels(scene, renderer) {
   // the events that play the move: the seven reworked abilities and the kept ones that are a moment of their own (a
   // charge, a dive, a heal, a kill). Events that come with every blow (spray, pierce, quake, fling, drain) keep the attack.
   const AB_EVENTS = new Set(['spears', 'challenge', 'consecrate', 'howl', 'bristle', 'harpoon', 'breach', 'charge', 'lance',
-    'dive', 'gdive', 'snipe', 'execute', 'mend', 'harvest', 'grave']);
+    'dive', 'gdive', 'snipe', 'execute', 'mend', 'harvest', 'grave', 'feast', 'stomp']);
   // Warband units whose move comes from those events or from Bloodlust; every other unit with an ability clip shows it
   // as every fourth attack instead
   const EVENT_LOOKS = new Set(['pikeman', 'winterguard_knight', 'paladin', 'frost_wolf', 'ironhide', 'wyvern_rider', 'dawn_cannon',
-    'thunder_rider', 'fallen_lancer', 'frostwing', 'gargoyle', 'headhunter', 'nightblade', 'pale_priest', 'wraith', 'bonehurler', 'grunt']);
+    'thunder_rider', 'fallen_lancer', 'frostwing', 'gargoyle', 'headhunter', 'nightblade', 'pale_priest', 'wraith', 'bonehurler', 'grunt',
+    'bone_colossus', 'greater_demon']);
   const AB_IN = 0.06, AB_OUT = 0.12; // seconds blended in from the pose it had, and back out to it at the end
   const idleFrames = (m, t, o, out = P) => C.frameAt(m, 'idle', t, true, out, o);
   // the launch point of a shot: the launch bone on the frame before the hit, in the world
