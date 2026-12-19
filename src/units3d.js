@@ -836,7 +836,7 @@ export const LOOKS = {
   'Skeleton': { arch: 'soldier', size: 0.85, gait: 'rattle', die: 'crumble', loose: { weapon: 'y', head: 'y' }, L: { armor: 'ribs', helm: 'none', weapon: 'rusty', off: 'buckler', back: 'none' } },
   'Flung Goblin': { arch: 'soldier', size: 0.62, atk: 'chop', gait: 'scurry', L: { face: 'goblin', skin: C.goblin, skinD: C.orcD, helm: 'none', armor: 'bare', weapon: 'dagger', off: 'none', back: 'none', lg: 0.8 } },
   'Ironhide': { arch: 'brute', L: { iron: true, weapon: 'axe' } },
-  // the six spawners that replaced the economy buildings (2026-12-19): drawn-in-code stand-ins until their Blender models land
+  // the six spawners that replaced the economy buildings (2026-12-19): drawn-in-code looks, used until (or if) their Blender models load
   'Thunder Rider': { arch: 'soldier', size: 1.1, atk: 'lance', gait: 'stride', L: { helm: 'kettle', armor: 'plate', weapon: 'lance', off: 'kite', back: 'cape', hair: P.hair } },
   'Paladin': { arch: 'soldier', size: 1.05, gait: 'march', L: { helm: 'greathelm', armor: 'plate', weapon: 'longsword', off: 'shield', back: 'cape' } },
   'Frost Wolf': { arch: 'soldier', size: 0.8, atk: 'claw', gait: 'lope', L: { face: 'ghoul', skin: C.birdD, skinD: C.ice, skinK: 'skin', helm: 'none', armor: 'rags', weapon: 'claws', off: 'claws', back: 'none', lg: 0.8 } },
