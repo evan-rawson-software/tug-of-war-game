@@ -126,7 +126,7 @@ func _show_run(r: Dictionary) -> void:
 	if r.battles.is_empty():
 		_detail.add_child(Kit.label("No battles fought.", "Ink"))
 		return
-	_detail.add_child(Kit.label("Kills %s · damage %s · tower upgrades %d · %d battles reached overtime" % [_num(r.get("kills", 0)), _num(r.get("damage", 0)), int(r.get("tower_upgrades", 0)), int(r.get("overtime_battles", 0))], "InkSmall", true))
+	_detail.add_child(Kit.label("Kills %s · damage %s · tower upgrades %d · overtime battles %d" % [_num(r.get("kills", 0)), _num(r.get("damage", 0)), int(r.get("tower_upgrades", 0)), int(r.get("overtime_battles", 0))], "InkSmall", true))
 	var g := GridContainer.new(); g.columns = 6
 	g.add_theme_constant_override("h_separation", 22)
 	for hd in ["Floor", "Enemy", "Result", "Rounds", "Kills", "Tower"]:
