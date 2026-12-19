@@ -1,5 +1,6 @@
 # The shared kit for unit models made in Blender. Each unit is a script in tools/blender/units/ that builds its parts
-# with these helpers, names its bones, keys its four actions (idle, walk, attack, die) and calls Unit.finish().
+# with these helpers, names its bones, keys its four actions (idle, walk, attack, die; some a fifth, ability) and calls
+# Unit.finish().
 #
 # Run a unit:  python tools/blender/units/<slug>.py            (Blender 5 as a Python module: pip install bpy)
 # It writes assets/units/<slug>.glb, assets/units/previews/<slug>_strips.jpg and <slug>.jpg, and review pictures
@@ -406,7 +407,8 @@ class Unit:
     # ---------- finish ----------
     def finish(self, actions, frames=None, preview_target=None, ortho=None):
         """actions: [(name, fn, loop)] with fn(unit) keying that action from frame 0; names should be
-        idle, walk, attack and die. frames: {action: [frames for the preview strip]} (six each), optional.
+        idle, walk, attack and die, and ability where the unit has one. frames: {action: [frames for the preview
+        strip]} (six each), optional.
         preview_target: the point the preview camera looks at (default: the middle of the model).
         Writes the GLB, the preview pictures and review pictures, and prints a summary."""
         tris = self.tris()
@@ -490,7 +492,7 @@ class Unit:
         aim(30, 14); hero = os.path.join(self.work, 'hero.png'); shot(hero, 420)
         aim(90, 50); game = os.path.join(self.work, 'game_view.png'); shot(game, 360)
         rows = []
-        for name in ('walk', 'attack', 'die'):
+        for name in ('walk', 'attack', 'die', 'ability'):
             act = byname.get(name)
             if not act: continue
             use(act)
@@ -509,3 +511,70 @@ class Unit:
         # Pillow lives in the system Python, not in Blender's; it lays the pictures out
         subprocess.run(['python3', os.path.join(HERE, 'sheet.py'), os.path.join(self.work, 'sheet.json')], check=True)
         print('REVIEW', job['review'])
+
+
+# ---------- posing helpers for the fifth action (ability) and any pose that has to put a fist on a spot ----------
+def apply_pose(u, P):
+    """Set a pose (without its aims) on the rig and update, so bone positions can be read."""
+    for pb in u.ao.pose.bones:
+        d = P.get(pb.name, {})
+        pb.rotation_euler = d.get('r', (0, 0, 0)); pb.location = d.get('l', (0, 0, 0)); pb.scale = d.get('s', (1, 1, 1))
+    bpy.context.view_layer.update()
+
+def bone_point(u, bone, off=(0, 0, 0)):
+    """Where a point (given at rest, relative to the bone's head) is in the current pose, in the unit's frame."""
+    pb = u.ao.pose.bones[bone]
+    return pb.matrix @ (pb.bone.matrix_local.inverted() @ (Vector(u.H[bone]) + Vector(off)))
+
+def reach(u, P, arm, fore, hand, target, off=(0, -0.02, -0.07), bend=-1):
+    """Turn arm (3 axes) and fore (x only, its sign given by bend) so the point off from the hand's head lands on
+    target (unit frame). Returns the new pose; the rest of P stays as it is."""
+    P = merge(P)
+    arm_b, fore_b = u.ao.pose.bones[arm], u.ao.pose.bones[fore]
+    x = list(P.get(arm, {}).get('r', (0, 0, 0))) + [P.get(fore, {}).get('r', (0, 0, 0))[0]]
+    apply_pose(u, P)
+    T = Vector(target)
+    def clampf(v): return min(0.0, v) if bend < 0 else max(0.0, v)
+    def err(v):
+        arm_b.rotation_euler = v[0:3]; fore_b.rotation_euler = (clampf(v[3]), 0, 0)
+        bpy.context.view_layer.update()
+        return (bone_point(u, hand, off) - T).length + 0.02 * abs(v[2]) + 0.01 * abs(v[1])
+    best = err(x); step = 0.4
+    while step > 0.004:
+        moved = False
+        for i in range(4):
+            for dv in (step, -step):
+                y = list(x); y[i] += dv
+                e = err(y)
+                if e < best: best, x, moved = e, y, True
+        if not moved: step *= 0.5
+    P[arm] = dict(P.get(arm, {}), r=tuple(x[0:3]))
+    P[fore] = dict(P.get(fore, {}), r=(clampf(x[3]), 0, 0))
+    return P
+
+def leg_ik(u, sd, hip_off, foot, pitch=0.0, hx=0.0, names=('thigh', 'shin', 'foot')):
+    """Two-bone leg IK in the side plane, for a pose whose hips move but do not turn: hip_off (dy, dz) is how far the
+    hips moved, foot (y, z) where the ankle goes, pitch the foot's own tilt, hx how far the hips moved sideways.
+    Returns the leg's part of a pose. (The same as ironhide.py's, with the bone names as a parameter.)"""
+    th, sh, ft = (n + sd for n in names)
+    A, B, C = u.H[th], u.H[sh], u.H[ft]
+    L1 = math.hypot(B.y - A.y, B.z - A.z); L2 = math.hypot(C.y - B.y, C.z - B.z)
+    rt = math.atan2(B.y - A.y, -(B.z - A.z)); rs = math.atan2(C.y - B.y, -(C.z - B.z))
+    hy, hz = A.y + hip_off[0], A.z + hip_off[1]
+    dy, dz = foot[0] - hy, foot[1] - hz
+    d = max(1e-3, min(math.hypot(dy, dz), L1 + L2 - 1e-3))
+    base = math.atan2(dy, -dz)
+    al = math.acos(max(-1, min(1, (L1 * L1 + d * d - L2 * L2) / (2 * L1 * d))))
+    at = base - al
+    ky, kz = hy + L1 * math.sin(at), hz - L1 * math.cos(at)
+    as_ = math.atan2(foot[0] - ky, -(foot[1] - kz))
+    lean = math.atan2(hx, A.z - C.z)
+    return {th: R(at - rt, lean, 0), sh: R((as_ - rs) - (at - rt)), ft: R(pitch - (as_ - rs), -lean, 0)}
+
+def stance(u, drop, hip_y, fr, fl, hx=0.0):
+    """Both legs for hips moved by (hx, hip_y, -drop): fr and fl are (dy, dz, pitch) of each ankle from its rest place."""
+    out = {}
+    for sd, f in (('_R', fr), ('_L', fl)):
+        C = u.H['foot' + sd]
+        out.update(leg_ik(u, sd, (hip_y, -drop), (C.y + f[0], C.z + f[1]), f[2], hx))
+    return out

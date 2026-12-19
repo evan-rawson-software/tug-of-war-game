@@ -2,7 +2,7 @@
 # a longsword with a frost-blue fuller, a team kite shield with a frost cross, and a heavy fur mantle over the back.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from kit import Unit, R, Lo, Sc, merge
+from kit import Unit, R, Lo, Sc, merge, apply_pose, bone_point, reach
 from mathutils import Vector
 
 PAINT = {
@@ -248,8 +248,44 @@ def act_die(u):
     for f, p in ((0, STANCE), (5, hit), (13, step), (21, tip), (28, down), (32, bounce), (36, down), (48, down)): u.key(f, p)
     u.linear_at(21)
 
+
+def act_ability(u):
+    # Challenge: the shield comes up square in front, chest out and chin up, and he bangs the sword's pommel on it twice
+    # (frames 6 and 10), then settles back to his guard. 17 frames, about 0.7 s.
+    up = merge(dict(STANCE, shield=R()), {'hips': {'l': (0, 0.03, 0.0)}, 'spine': R(-0.08, 0, 0.1), 'chest': R(-0.16, 0, 0.1), 'head': R(-0.16, 0, -0.08),
+        'arm_L': R(-0.85, -0.05, -0.3), 'fore_L': R(-1.25, 0, -0.2),
+        'thigh_R': R(0.12, 0.04, 0), 'shin_R': R(0.12), 'foot_R': R(-0.04), 'thigh_L': R(-0.22, -0.04, 0), 'shin_L': R(0.3), 'foot_L': R(-0.06),
+        'cape': R(0.14), 'cape2': R(0.1)})
+    # the left fist in front of the chest, then the shield turned so its face looks forward and a little out
+    up = reach(u, up, 'arm_L', 'fore_L', 'hand_L', (0.22, -0.42, 1.2))
+    want = Vector((0.3, -1, 0.1)).normalized(); best = None
+    for i in range(-16, 17):
+      for j in range(-8, 9):
+        for k in range(-8, 9):
+            r = (0.1 * j, 0.1 * k, 0.1 * i)
+            apply_pose(u, merge(up, {'shield': {'r': r}}))
+            pb = u.ao.pose.bones['shield']; d = (pb.matrix.to_3x3() @ Vector((1, 0, 0))).normalized().dot(want) - 0.04 * (abs(r[0]) + abs(r[1]) + abs(r[2]))
+            if best is None or d > best[0]: best = (d, r)
+    up['shield'] = {'r': best[1]}
+    apply_pose(u, up)
+    boss = bone_point(u, 'shield', (0.13, 0, 0.12))
+    pb = u.ao.pose.bones['shield']; nrm = (pb.matrix.to_3x3() @ Vector((1, 0, 0))).normalized()
+    # the fist: drawn back up beside the helm, then hammered down on the face of the shield above the boss
+    back = reach(u, merge(up, {'hand_R': R(0.3)}), 'arm_R', 'fore_R', 'hand_R', (-0.62, 0.02, 1.98))
+    bang = reach(u, merge(up, {'hand_R': R(-0.15), 'chest': R(0.05, 0, -0.06)}), 'arm_R', 'fore_R', 'hand_R', boss + nrm * 0.16 + Vector((-0.06, 0, 0.12)))
+    back = merge(back, {'aims': {'sword': (-0.85, -0.45, 0)}})
+    bang = merge(bang, {'aims': {'sword': (-0.3, -0.35, 0)}})
+    # each blow jolts the shield back a little against the arm
+    hit = merge(bang, {'shield': R(0.06, 0, -0.04), 'fore_L': R(0.06), 'head': R(-0.03)})
+    rise = merge(back, {'chest': R(-0.03), 'head': R(-0.04)})
+    ready = merge(STANCE, {'aims': {'sword': (0.55, -0.2, 0)}})
+    for f, p in ((0, ready), (4, back), (6, bang), (7, hit), (9, rise), (10, bang), (11, hit), (13, rise), (17, ready)):
+        u.key(f, p)
+    u.linear_at(4, 9)
+
 if __name__ == '__main__':
     u = Unit('winterguard_knight', BONES, PAINT)
     build(u)
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'attack': [0, 5, 7, 10, 13, 18], 'die': [4, 12, 20, 25, 31, 44]})
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False),
+              ('ability', act_ability, False)],
+             frames={'ability': [0, 4, 6, 9, 10, 14], 'attack': [0, 5, 7, 10, 13, 18], 'die': [4, 12, 20, 25, 31, 44]})

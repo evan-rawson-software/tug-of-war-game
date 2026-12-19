@@ -8,7 +8,8 @@ finished example and the quality bar: read it first.
 Run one: `cd tools/blender && timeout 900 /home/claude/bl/bin/python units/<slug>.py`
 (Blender 5 as a Python module, `pip install bpy`, in the venv at /home/claude/bl here.) It prints a `UNIT {...}`
 line with the triangle count and a `REVIEW` path: `/tmp/blendwork/<slug>/review.png` shows four turnaround views,
-the battle camera's view (50 degrees up, from the side), then six frames each of walk, attack and die.
+the battle camera's view (50 degrees up, from the side), then six frames each of walk, attack and die (and ability,
+where the unit has one).
 It also writes `assets/units/previews/<slug>_strips.jpg` and `<slug>.jpg` for the viewer page.
 View it on a phone: `tools/model-viewer.html?unit=<slug>`.
 
@@ -46,6 +47,11 @@ keeps crews and riders (its `KEEP` list) from being cut away in the light copies
 - Actions, all keyed from frame 0 at 24 fps, named exactly: `idle` (loop, about 2 s), `walk` (loop, in place, one
   stride cycle about 1 s; flyers fly in place), `attack` (once, about 1 s, the hit lands about 40% in), `die`
   (once, about 2 s, ends lying still or gone; scale parts to 0.01 to make them vanish).
+- Seven units (Pikeman, Winterguard Knight, Paladin, Frost Wolf, Ironhide, Wyvern Rider, Dawn Cannon) have a fifth
+  action, `ability` (once, 0.5 to 0.9 s): the body move of the unit's ability, which the battle plays when it fires.
+  It starts and ends on the idle stance so it blends in and out; the review's last row shows it. `kit.py` has posing
+  helpers for it: `reach` (put a fist on a point), `bone_point`, `apply_pose`, `leg_ik` and `stance` (feet planted
+  while the hips move).
 - Use `aims` in a pose for long weapons (spears, bows, staves, cannons) so they point where you want whatever the
   arms do.
 - Budget: about 4,000 to 8,000 triangles for foot units, up to 10,000 for brutes, flyers and siege engines.

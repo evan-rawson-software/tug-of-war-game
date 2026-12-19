@@ -335,9 +335,50 @@ def act_die(u):
     u.linear_at(12)
 
 
+BREACH = 6
+def act_ability(u):
+    # Breach shot: a double charge. The crew brace before the touch-hole (frames 0 to 5); the gun goes off with far more
+    # kick than its normal shot (frame 6): a huge flash, the barrel slams back and its muzzle jumps up, the whole
+    # carriage leaps back off its wheels and thumps down; then it rolls home. 17 frames, about 0.7 s.
+    rest = merge(HIDE, {})
+    aim = merge(HIDE, {'barrel': R(-0.09), 'body': {'l': (0, 0, -0.02), 'r': (0.03, 0, 0)}, 'banner': R(0, 0, -0.1)})
+    fuse = merge(HIDE, {'barrel': R(-0.1, 0, 0.005), 'body': {'l': (0, 0, -0.03), 'r': (0.035, 0, 0)}, 'keg': R(0.02)})
+    def kick(k, rx, body, flash, sp, **kw):
+        return merge(spin(sp), {'barrel': {'r': (rx, 0, 0), 'l': (0, k * math.cos(TILT), -k * math.sin(TILT))}, 'body': body, 'flash': flash}, kw)
+    fire = kick(0.5, -0.34, {'l': (0, 0.2, 0.12), 'r': (-0.13, 0, 0)}, Sc(1.4), -0.35,
+                keg={'r': (-0.25, 0, 0), 'l': (0, 0, 0.04)}, pole=R(-0.22, 0, 0), banner=R(0, 0, 0.7), drape_R=R(-0.5), drape_L=R(-0.5))
+    bloom = kick(0.58, -0.22, {'l': (0, 0.32, 0.1), 'r': (-0.08, 0, 0)}, Sc(1.9, 1.9, 2.3), -0.6,
+                 keg={'r': (0.12, 0, 0), 'l': (0, 0, 0.06)}, pole=R(0.12, 0, 0), banner=R(0, 0, 0.45), drape_R=R(-0.35), drape_L=R(-0.35))
+    thump = kick(0.5, 0.06, {'l': (0, 0.36, -0.025), 'r': (0.05, 0, 0)}, Sc(0.8, 0.8, 1.1), -0.68,
+                 keg=R(-0.08), pole=R(-0.06, 0, 0), banner=R(0, 0, -0.25), drape_R=R(0.1), drape_L=R(0.1))
+    settle = kick(0.4, -0.02, {'l': (0, 0.37, 0.0), 'r': (-0.015, 0, 0)}, Sc(0.3, 0.3, 0.5), -0.7, banner=R(0, 0, 0.15))
+    out = merge(HIDE, spin(-0.7), {'barrel': {'r': (0.0, 0, 0), 'l': (0, 0.22 * math.cos(TILT), -0.22 * math.sin(TILT))},
+        'body': {'l': (0, 0.28, 0), 'r': (-0.005, 0, 0)}})
+    home = merge(HIDE, spin(0.0), {})
+    C0 = crew_rest(0)
+    # braced before the shot: both dwarves crouch and shield their faces, the gunner reaching the linstock out at arm's length
+    brace = {'g_chest': R(0.3, 0.25, 0), 'g_hips': {'r': (0.1, 0.15, 0), 'l': (0, 0.05, -0.03)}, 'g_head': R(0.45, 0, -0.3),
+             'g_arm_R': R(-1.4, 0.8, 0), 'g_fore_R': R(-0.2), 'g_arm_L': R(-2.2, -0.5, 0), 'g_fore_L': R(-1.6),
+             'g_thigh_R': R(-0.6), 'g_shin_R': R(1.0), 'g_thigh_L': R(-0.4), 'g_shin_L': R(0.8), 'g_ft_R': R(-0.5), 'g_ft_L': R(-0.5),
+             'l_ft_R': R(-0.4), 'l_ft_L': R(-0.4),
+             'l_chest': R(0.4), 'l_head': R(0.55), 'l_hips': Lo(0, 0, -0.07), 'l_arm_R': R(-2.4, 0.5, 0), 'l_fore_R': R(-1.7), 'l_arm_L': R(-2.4, -0.5, 0), 'l_fore_L': R(-1.7),
+             'l_thigh_R': R(-0.6), 'l_shin_R': R(1.0), 'l_thigh_L': R(-0.6), 'l_shin_L': R(1.0)}
+    # the blast: rocked back on their heels
+    rock = merge(brace, {'g_chest': R(-0.25), 'g_head': R(-0.3), 'g_hips': Lo(0, 0.06, 0), 'l_chest': R(-0.3), 'l_head': R(-0.35), 'l_hips': Lo(0, 0.08, 0)})
+    cheer = {'g_chest': R(-0.15), 'g_head': R(-0.25), 'g_arm_R': R(-0.6, 0.1, 0), 'g_fore_R': R(-1.0), 'g_arm_L': R(-2.9, -0.3, 0), 'g_fore_L': R(-0.2),
+             'l_chest': R(-0.12), 'l_arm_R': R(-2.8, 0.3, 0), 'l_fore_R': R(-0.3), 'l_arm_L': R(-2.8, -0.3, 0), 'l_fore_L': R(-0.3)}
+    B = BREACH
+    crew = {0: C0, 3: merge(C0, brace), B - 1: merge(C0, brace), B: merge(C0, rock), B + 2: merge(C0, rock), B + 4: merge(C0, brace),
+            B + 6: merge(C0, brace), 14: merge(C0, cheer), 17: C0}
+    for f, p in ((0, rest), (3, aim), (B - 1, fuse), (B, fire), (B + 2, bloom), (B + 4, thump), (B + 6, settle), (14, out), (17, home)):
+        u.key(f, merge(p, crew[f]))
+    u.linear_at(B - 1, B)
+
+
 if __name__ == '__main__':
     u = Unit('dawn_cannon', BONES, PAINT)
     build(u)
     fix_normals(u)
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'walk': [0, 2, 4, 6, 8, 10], 'attack': [0, 6, SHOT, SHOT + 2, SHOT + 5, 20], 'die': [4, 10, 15, 19, 26, 44]})
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False),
+              ('ability', act_ability, False)],
+             frames={'ability': [0, 3, 6, 8, 10, 13], 'walk': [0, 2, 4, 6, 8, 10], 'attack': [0, 6, SHOT, SHOT + 2, SHOT + 5, 20], 'die': [4, 10, 15, 19, 26, 44]})

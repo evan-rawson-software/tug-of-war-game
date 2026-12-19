@@ -8,7 +8,7 @@
 # The front paws are foot_R / foot_L (the hind ones hfoot_R / hfoot_L); the head bone is 'head'.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from kit import Unit, R, Lo, Sc, merge
+from kit import Unit, R, Lo, Sc, merge, reach
 from mathutils import Vector
 from races import curve, bez, flat
 
@@ -278,8 +278,39 @@ def act_die(u):
     u.linear_at(22)
 
 
+def act_ability(u):
+    # Howl: it settles back onto its haunches (frames 0 to 6), throws its head up to the sky with the jaws wide (8) and
+    # holds the howl with the chest heaving, then drops back into its stance. 22 frames, about 0.9 s.
+    def plant(P):
+        """Turn every leg so its paw stays where it stands at rest, flat on the ground."""
+        for up, lo, ft, bend in (('fleg', 'fshin', 'foot', 1), ('hleg', 'hshin', 'hfoot', -1)):
+            for sd in ('_R', '_L'):
+                P = reach(u, P, up + sd, lo + sd, ft + sd, u.H[ft + sd], off=(0, 0, 0), bend=bend)
+                tilt = P['body'].get('r', (0, 0, 0))[0] + (P.get('chest', {}).get('r', (0, 0, 0))[0] if up == 'fleg' else 0)
+                P[ft + sd] = R(-(tilt + P[up + sd]['r'][0] + P[lo + sd]['r'][0]))
+        return P
+    def sit(k, **kw):
+        """k: 0 standing to 1 sat back: the haunches sink and the front rises, the paws stay planted."""
+        P = merge(STAND, {'body': {'l': (0, 0.05 * k, -0.13 * k), 'r': (-0.17 * k, 0, 0)}, 'chest': R(-0.05 * k),
+            'fleg_R': R(0.1 * k), 'fleg_L': R(0.1 * k), 'fshin_R': R(0.05 * k), 'fshin_L': R(0.05 * k),
+            'hleg_R': R(-0.4 * k), 'hshin_R': R(-0.3 * k), 'hleg_L': R(-0.4 * k), 'hshin_L': R(-0.3 * k),
+            'tail': R(0.35 * k), 'tail2': R(0.15 * k)}, kw)
+        return plant(P)
+    ready = merge(STAND, {'jaw': R(-0.06)})
+    settle = sit(0.8, neck=R(-0.2), head=R(0.1), jaw=R(-0.08))
+    howl = lambda b, a: sit(1.0, neck=R(-0.85 - 0.03 * b), head=R(-0.6 - 0.03 * b, 0, 0.04 * a), jaw=R(-0.5 - 0.06 * b),
+                            chest={'r': (-0.06 - 0.04 * b, 0, 0), 's': (1 + 0.05 * b, 1, 1 + 0.06 * b)}, body={'l': (0, 0, 0.015 * b)},
+                            flag=R(0, 0, 0.2 * a), pole=R(-0.05 * b))
+    keys = [(0, ready), (5, settle), (8, howl(1, 0.2))]
+    for i, f in enumerate((10, 12, 14, 16)):
+        keys.append((f, howl(-1 if i % 2 == 0 else 1, 0.6 if i % 2 else -0.6)))
+    keys += [(18, howl(0.3, 0)), (20, sit(0.4, neck=R(-0.1), jaw=R(-0.15))), (22, ready)]
+    for f, p in keys: u.key(f, p)
+
+
 if __name__ == '__main__':
     u = Unit('frost_wolf', BONES, PAINT)
     build(u)
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'walk': [0, 3, 5, 8, 11, 13], 'attack': [0, 6, 9, 10, 14, 18], 'die': [5, 14, 20, 25, 31, 44]}, ortho=2.4, preview_target=(0, 0.0, 0.7))
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False),
+              ('ability', act_ability, False)],
+             frames={'ability': [0, 5, 8, 12, 16, 20], 'walk': [0, 3, 5, 8, 11, 13], 'attack': [0, 6, 9, 10, 14, 18], 'die': [5, 14, 20, 25, 31, 44]}, ortho=2.4, preview_target=(0, 0.0, 0.7))

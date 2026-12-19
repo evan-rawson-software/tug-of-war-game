@@ -3,7 +3,7 @@
 import os, sys, math
 import bpy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from kit import Unit, R, Lo, Sc, merge
+from kit import Unit, R, Lo, Sc, merge, stance
 from mathutils import Vector
 
 PAINT = {
@@ -266,8 +266,38 @@ def act_die(u):
         u.key(f, p)
 
 
+def act_ability(u):
+    # Set spears: he drops into a low brace with the pike levelled at the hip and the butt tucked back (frames 0 to 5),
+    # holds it a beat, then rams it forward in a short, sharp jab (frame 8) and comes back up to guard. 14 frames, 0.6 s.
+    ready = merge(BASE, {'chest': R(0, 0, -0.12), 'spine': R(0, 0, -0.1), 'hips': R(0, 0, 0.1), 'head': R(0, 0, 0.15),
+        'thigh_R': R(0.08, 0.04, 0), 'shin_R': R(0.08), 'thigh_L': R(-0.12, -0.04, 0), 'shin_L': R(0.1), 'foot_R': R(-0.12)})
+    FR, FL = (0.3, 0.0, 0.0), (-0.32, 0.0, 0.0)   # the right foot back, the left forward, wide
+    def low(drop, hy, k, hr=(0, 0, 0), **kw):
+        """drop and hy: the hips; k: 0 to 1, how far the feet have moved out to the wide stance."""
+        fr, fl = tuple(a * k for a in FR), tuple(a * k for a in FL)
+        return merge(BASE, {'hips': {'l': (0, hy, -drop), 'r': hr}}, stance(u, drop, hy, fr, fl), kw)
+    drop = low(0.12, 0.04, 0.55, (0, 0, 0.11), spine=R(0.1, 0, -0.11), chest=R(0.04, 0, -0.1), head=R(-0.12, 0, 0.14), flag=R(0, 0, 0.1))
+    brace = low(0.24, 0.08, 1, (0, 0, 0.12), spine=R(0.22, 0, -0.12), chest=R(0.1, 0, -0.08), head=R(-0.28, 0, 0.12), pole=R(-0.15), flag=R(0, 0, 0.3))
+    sett = low(0.26, 0.09, 1, (0, 0, 0.12), spine=R(0.25, 0, -0.12), chest=R(0.1, 0, -0.08), head=R(-0.28, 0, 0.12), pole=R(-0.15), flag=R(0, 0, -0.35))
+    jab = low(0.2, -0.2, 1, (0, 0, -0.05), spine=R(0.32, 0, 0.06), chest=R(0.12, 0, 0.04), head=R(-0.32, 0, 0.05), pole=R(-0.3), flag=R(0, 0, -0.3))
+    hold = low(0.2, -0.19, 1, (0, 0, -0.05), spine=R(0.28, 0, 0.06), chest=R(0.12, 0, 0.04), head=R(-0.3, 0, 0.05), pole=R(0.0), flag=R(0, 0, 0.35))
+    rise = low(0.1, -0.04, 0.4, (0, 0, 0.05), spine=R(0.1, 0, -0.04), chest=R(0.03, 0, -0.06), head=R(-0.1, 0, 0.12), flag=R(0, 0, 0.1))
+    key2(u, 0, ready, right=GUARD_R, left=GUARD_L)
+    key2(u, 2, drop, right=(-0.3, 0.2, 0.88), left=(-0.13, -0.4, 0.95))
+    key2(u, 4, brace, right=(-0.3, 0.42, 0.74), left=(-0.14, -0.18, 0.78))
+    key2(u, 6, sett, right=(-0.3, 0.46, 0.73), left=(-0.14, -0.14, 0.77))
+    key2(u, 7, low(0.23, -0.06, 1, (0, 0, 0.03), spine=R(0.28, 0, -0.03), chest=R(0.11, 0, -0.02), head=R(-0.3, 0, 0.08), pole=R(-0.25)),
+         right=(-0.26, 0.0, 0.8), left=(-0.12, -0.6, 0.83))
+    key2(u, 8, jab, right=(-0.22, -0.46, 0.84), left=(-0.1, -1.04, 0.88))
+    key2(u, 10, hold, right=(-0.22, -0.42, 0.85), left=(-0.1, -1.0, 0.89))
+    key2(u, 12, rise, right=(-0.28, 0.08, 0.94), left=(-0.12, -0.5, 1.02))
+    key2(u, 14, ready, right=GUARD_R, left=GUARD_L)
+    u.linear_at(6, 7)
+
+
 if __name__ == '__main__':
     u = Unit('pikeman', BONES, PAINT)
     build(u)
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'attack': [0, 5, 7, 10, 13, 19], 'die': [4, 10, 16, 25, 31, 44]})
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False),
+              ('ability', act_ability, False)],
+             frames={'ability': [0, 4, 6, 8, 10, 12], 'attack': [0, 5, 7, 10, 13, 19], 'die': [4, 10, 16, 25, 31, 44]})

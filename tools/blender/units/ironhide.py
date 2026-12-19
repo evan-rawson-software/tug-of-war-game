@@ -44,6 +44,10 @@ BONES = {
     'shin_L':  ('thigh_L', (0.42, -0.05, 0.64)),
     'foot_L':  ('shin_L',  (0.43, 0.02, 0.18)),
     'flap':    ('hips',    (0, -0.5, 1.34)),
+    # spikes for the ability (Bristle): a ridge of iron spikes on the back, folded away to nothing except while it
+    # bristles, and the left pauldron's spikes, which thrust out further
+    'spikes':  ('chest',   (0, 0.55, 2.15)),
+    'pspikes': ('arm_L',   (1.04, -0.05, 2.72)),
 }
 
 V = Vector
@@ -165,7 +169,12 @@ def build(u):
     sL = H['arm_L']
     for (dx, dy, l) in ((0.0, 0.0, 0.44), (0.24, -0.17, 0.32), (0.24, 0.17, 0.32), (-0.14, 0.22, 0.26)):
         b = sL + V((0.06 + dx, dy, 0.34 - abs(dx) * 0.4))
-        u.spike('edge', 'arm_L', b, b + V((dx * 0.6 + 0.08, dy * 0.6, l)), 0.085, n=6)
+        u.spike('edge', 'pspikes', b, b + V((dx * 0.6 + 0.08, dy * 0.6, l)), 0.085, n=6)
+    # the back ridge (Bristle): bases sunk in the back plate, points up and back
+    for (x, b0, t0, r) in ((0.0, (0.66, 2.44), (1.08, 2.9), 0.1), (0.3, (0.63, 2.36), (1.0, 2.74), 0.08), (-0.3, (0.63, 2.36), (1.0, 2.74), 0.08),
+                           (0.0, (0.72, 2.12), (1.2, 2.38), 0.1), (0.34, (0.68, 2.04), (1.08, 2.24), 0.08), (-0.34, (0.68, 2.04), (1.08, 2.24), 0.08),
+                           (0.0, (0.66, 1.82), (1.04, 1.92), 0.08)):
+        u.spike('edge', 'spikes', V((x, b0[0], b0[1])), V((x * 1.4, t0[0], t0[1])), r, n=6)
     for k in range(5):
         a = math.pi * 2 * k / 5 + 0.3
         rv('arm_R', H['arm_R'] + V((-0.08 + math.cos(a) * 0.47, math.sin(a) * 0.47, 0.03 - 0.12 * math.cos(a))), 0.035)
@@ -222,7 +231,7 @@ STANCE = {
     'spine': R(0.04), 'chest': R(0.02), 'head': R(-0.1),
     'arm_R': R(-0.5, 0.1, 0.45), 'fore_R': R(-1.7, 0, 0.0), 'hand_R': R(0.0),
     'arm_L': R(0.05, -0.14, -0.05), 'fore_L': R(-0.3, 0, -0.1), 'hand_L': R(0.1),
-    'flap': R(0.0),
+    'flap': R(0.0), 'spikes': Sc(0.01),
     'aims': {'axe': (-1.05, 0.22, 0.0)},
 }
 
@@ -321,11 +330,31 @@ def act_die(u):
     u.linear_at(25)
 
 
+def act_ability(u):
+    # Bristle: he hunches down hard, shoulders hiked up and back rounded (frame 3), and the iron spikes punch out of his
+    # back and pauldron (frame 5, overshooting), holds the bristle with a snort, then lets it all fold away. 12 frames, 0.5 s.
+    def pose(drop, hipy, fr, fl, hx=0.0, hipr=(0, 0, 0), **kw):
+        P = merge(STANCE, {'hips': {'l': (hx, hipy, -drop), 'r': hipr}}, legs(u, (hipy, -drop), fr, fl, hx))
+        return merge(P, kw)
+    FR, FL = (-0.04, 0, 0), (0.06, 0, 0)
+    ready = pose(0.06, 0, FR, FL)
+    def hunch(k, sp, ps, **kw):
+        return pose(0.06 + 0.2 * k, 0.04 * k, (-0.04, 0, 0), (0.06, 0, 0), hx=0.0,
+            spine=R(0.22 * k), chest=R(0.26 * k), head=R(-0.3 * k),
+            arm_R={'r': (0.05 * k, 0.12 * k, 0), 'l': (0, 0, 0.1 * k)}, arm_L={'r': (0.05 * k, -0.28 * k, 0), 'l': (0, 0, 0.1 * k)}, fore_L=R(-0.35 * k),
+            spikes={'s': (sp, sp, sp)}, pspikes={'s': (ps, ps, ps)}, flap=R(-0.1 * k), **kw)
+    keys = [(0, ready), (3, hunch(1.0, 0.01, 1.0)), (5, hunch(1.1, 1.25, 1.5)), (7, hunch(0.95, 1.0, 1.35)),
+            (9, hunch(1.0, 1.02, 1.35, aims={'axe': (-1.0, 0.25, 0)})), (12, merge(ready, {'spikes': Sc(0.01)}))]
+    for f, p in keys: u.key(f, p)
+    u.linear_at(3)
+
+
 def main(tex=1024):
     u = Unit('ironhide', BONES, PAINT, tex=tex)
     build(u)
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'walk': [0, 5, 9, 14, 19, 23], 'attack': [0, 5, 9, 12, 16, 24], 'die': [5, 12, 22, 30, 36, 50]},
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False),
+              ('ability', act_ability, False)],
+             frames={'ability': [0, 3, 5, 7, 9, 11], 'walk': [0, 5, 9, 14, 19, 23], 'attack': [0, 5, 9, 12, 16, 24], 'die': [5, 12, 22, 30, 36, 50]},
              preview_target=(0, -0.5, 1.75), ortho=6.2)
 
 if __name__ == '__main__':
