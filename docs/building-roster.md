@@ -89,11 +89,11 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path A, Shatterstrike: Hits also strike up to 2 enemies beside the target for 50%. Grows 25% of 0.5 per level after 4.
 - Path B, Unstoppable: Immune to slows and stuns, and moves 30% faster. Grows 25% of 0.3 per level after 4.
 
-**Lightning Rod** (Storm, aura, Bronze, 1x1, 40 gold)
-- Ability: Attacks of units from touching spawners always arc to one extra enemy for 40% damage.
+**Lightning Rod** (Storm, aura, Bronze, 1x1, 55 gold)
+- Ability: Attacks of units from touching spawners always arc to one extra enemy for 25% damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Partner effect: If a touching spawner is a Storm building of another faction, its units attack 15% faster.
-- Path A, Overcharge: The arc hits 2 extra enemies instead of 1. Grows 25% of 0.4 per level after 4.
+- Path A, Overcharge: The arc hits 2 extra enemies instead of 1. Grows 25% of 0.25 per level after 4.
 - Path B, Grounding: Units of touching spawners take 25% less damage from Magic. Grows 25% of 0.25 per level after 4.
 
 **Stonebreaker Gate** (Earth, spawner, Gold, 3x3, 110 gold)
@@ -134,7 +134,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Sky screen: Frostwings go for enemy flyers first and deal double damage to them. Grows 25% of 1 per level after 4.
 
 **Stormbow Lodge** (Storm, spawner, Silver, 1x2, 75 gold)
-- Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 45, damage 10 every 0.9s, range 18, speed 7.
+- Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 36, damage 9 every 0.9s, range 18, speed 7.
 - Ability: Piercing shot: each arrow also hits the enemy behind the target for 60%.
 - Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Storm arrows: The piercing shot hits 2 enemies behind the target. Grows 25% of 0.6 per level after 4.

@@ -148,9 +148,9 @@
       text: 'Sunder: enemies hit take 25% more damage from everything for 3 seconds.',
       adjText: 'Units of a touching Frost building of another faction have 20% more health.',
       adj: { to: 'neighbor', hpMult: 1.2 } },
-    { id: 'd_storm', name: 'Lightning Rod', faction: 'Dwarves', element: 'Storm', kind: 'aura', rarity: 'Bronze', w: 1, h: 1, cost: 40,
-      aura: { traits: { chain1: true } }, auraAdj: { atkMult: 1.15 },
-      text: "Attacks of units from touching spawners always arc to one extra enemy for 40% damage.",
+    { id: 'd_storm', name: 'Lightning Rod', faction: 'Dwarves', element: 'Storm', kind: 'aura', rarity: 'Bronze', w: 1, h: 1, cost: 55, // Evan, 2026-12-19 ("25% arc"): was 40
+      aura: { traits: { chain1: true, chainPct: 0.25 } }, auraAdj: { atkMult: 1.15 },
+      text: "Attacks of units from touching spawners always arc to one extra enemy for 25% damage.",
       adjText: 'If a touching spawner is a Storm building of another faction, its units attack 15% faster.' },
     // Stonebreaker Gate replaces Motherlode (placeholder numbers)
     { id: 'd_earth', name: 'Stonebreaker Gate', faction: 'Dwarves', element: 'Earth', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
@@ -321,7 +321,7 @@
       B: P('Blast shield', 'Takes 40% less damage from units in front of it.', 0.4, { base: 1.1 }) },
     d_frost: { A: P('Shatterstrike', 'Hits also strike up to 2 enemies beside the target for 50%.', 0.5, { base: 1, melee: 0.8 }),
       B: P('Unstoppable', 'Immune to slows and stuns, and moves 30% faster.', 0.3, { base: 1 }) },
-    d_storm: { A: P('Overcharge', 'The arc hits 2 extra enemies instead of 1.', 0.4, { base: 1.2 }),
+    d_storm: { A: P('Overcharge', 'The arc hits 2 extra enemies instead of 1.', 0.25, { base: 1.2 }), // arc damage follows the base arc (25% since Evan's "25% arc"; was 0.4),
       B: P('Grounding', 'Units of touching spawners take 25% less damage from Magic.', 0.25, { base: 0.3, magic: 3 }) },
     d_earth: { A: P('Aftershock', 'Every third hit stuns all enemies around the target (up to 3) for 1 second.', 1, { base: 1, melee: 0.8 }),
       B: P('Living stone', 'Regrows a shield worth 20% of its health every round.', 0.2, { base: 1.1 }) },

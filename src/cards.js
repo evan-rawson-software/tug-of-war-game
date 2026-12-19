@@ -22,7 +22,7 @@
     h_light: { a: 'Consecrate', d: 'Every 8s: your units near a Paladin take 30% less damage for 3s.', p: 'Its units take another 10% less on consecrated ground.' },
     d_fire: { a: 'Flame spray', d: 'Short range. Each burst hits up to 3 enemies in front.', p: 'Its units deal +15% damage.' },
     d_frost: { a: 'Sunder', d: 'Enemies hit take +25% damage for 3s.', p: 'Its units get +20% health.' },
-    d_storm: { a: 'Arc', d: 'Touching spawners\' attacks arc to 1 more enemy for 40%.', p: 'Its units attack 15% faster.' },
+    d_storm: { a: 'Arc', d: 'Touching spawners\' attacks arc to 1 more enemy for 25%.', p: 'Its units attack 15% faster.' },
     d_earth: { a: 'Quake', d: 'Every hit slows the enemies around the target for 2s.', p: 'Its units get +20% health.' },
     d_shadow: { a: 'Rune of Weakness', d: 'Enemies hit deal 25% less damage for 3s.', p: 'Its units deal +15% damage.' },
     d_light: { a: 'Breach shot', d: 'Long range. Splash (3 enemies). Every 3rd tower shell: ×3. Can\'t hit flyers.', p: 'Its units deal +50% to towers.' },
