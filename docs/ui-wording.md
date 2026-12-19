@@ -54,7 +54,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | Details empty | Details of the building you select appear here. | Select a building to see its details. |
 | Next level | Level 4: health 300, damage 9 per unit, and 3 units per spawn. Every third level adds a unit. No level cap; each level costs more. | Next, Lv 4: HP 300, DMG 9, 3 units per spawn (milestone). Every 3rd level adds a unit. |
 | Economy | Earned 40 gold so far. Level 2: pays 150% of its base gold. | (removed 2026-12-19 with the economy buildings) |
-| Path pick (2026-12-19) | | Level 4 picks a path for this battle: two buttons, "A Brace / Double damage to anything that walks into them (melee units)." |
+| Path pick (2026-12-19) | | Level 4 picks a path for this battle: two buttons, "A Bristling line / Set spears comes back every 5 seconds." |
 | Abilities | Abilities now: … | Abilities: … |
 | Aura boosts on a spawner | Supports: 15% from X, 25% from Y, so 44% more damage in all. | Auras: +15% from X, +25% from Y (+44% damage in all) |
 | Lonely aura hint | X touches no spawner, so its effect and support do nothing yet. Place a spawner next to it. | X touches no spawner, so it does nothing yet. Place a spawner next to it. |
