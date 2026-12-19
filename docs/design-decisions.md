@@ -341,6 +341,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 
 ## Unit abilities (2026-12-19)
 - Every unit has one ability that fits its theme, animated where possible (Evan, 2026-12-19: "I want each unit to have one ability. It can be simple like a short burst of speed or a bigger attack every 3 hits. Whatever the ability is, it should match the theme of the unit. It should also be animated if possible."). The unit's current rule becomes that one ability, made visible, and the quiet always-on rules (Reach and the like) are reworked into abilities, along with any upgrade paths that build on them (Evan, 2026-12-19: "Replace", chosen over adding a new ability on top of each unit's current rule). Abilities trigger on their own; there is no tapping in battle. What each unit's ability is waits on his review of the draft list.
+- Difficulty comes back by easing the ramp's edges, not by flattening it (Evan, 2026-12-19: "Ease the ramp", chosen over every enemy arriving at level 1): enemies still arrive upgraded on later floors, but the strongest enemy spawner starts levelling later, mid-run enemies stay at level 1 longer, and the boss's Last Stand and Swarm Lord rules hit softer. The aim is bot runs winning about 45 to 50% again. The numbers are placeholders, set once the unit abilities land.
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
