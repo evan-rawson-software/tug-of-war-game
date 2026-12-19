@@ -429,6 +429,12 @@ func _build_shelf() -> void:
 		i += 1
 	if shots and not shots.ready_one.is_connected(_on_shot): shots.ready_one.connect(_on_shot)
 
+# the art set changed (Settings > Debug): the cards show the other set's pictures (rendered as they come)
+func refresh_pictures() -> void:
+	for cid in cards:
+		var c: Dictionary = cards[cid]
+		c.pic.texture = shots.get_tex(c.def) if shots else null
+
 func _on_shot(_id: String) -> void:
 	for cid in cards:
 		var c: Dictionary = cards[cid]

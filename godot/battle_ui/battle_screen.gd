@@ -94,7 +94,7 @@ func _ready() -> void:
 	hud.place_pressed.connect(func(): _place_ghost(false))
 	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
 	var gs := get_node_or_null("/root/GameSettings")
-	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug" and ctl and not ctl.st.is_empty(): hud.rebuild())
+	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": hud.refresh_pictures())
 	hud.quit_router = _ask_quit
 	# a controller's A on a card goes straight onto the board's tiles (docs/controls.md)
 	hud.card_pressed.connect(func(_id): if hud.pad_mode and ctl.sel_card != "": _to_board())
