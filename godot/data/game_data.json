@@ -110,6 +110,9 @@
   "zoneDps": 0.3,
   "zoneR": 2.5,
   "abNear": 8,
+  "feastR": 5,
+  "stompR": 3,
+  "stompEvery": 6,
   "spearsKnock": 1.5,
   "challengeEvery": 6,
   "challengeTime": 3,
@@ -244,7 +247,8 @@
     "splash": {
      "r": 3,
      "pct": 0.5
-    }
+    },
+    "feast": 0.05
    }
   },
   "greaterDemon": {
@@ -258,7 +262,9 @@
    "kind": "melee",
    "dt": "Magic",
    "at": "Heavy",
-   "traits": {}
+   "traits": {
+    "stomp": 3
+   }
   }
  },
  "BUILDINGS": [
@@ -840,13 +846,13 @@
    "rarity": "Silver",
    "w": 2,
    "h": 2,
-   "cost": 75,
+   "cost": 95,
    "unit": {
     "name": "Dawn Cannon",
     "n": 1,
     "hp": 240,
-    "dmg": 55,
-    "ivl": 3.5,
+    "dmg": 45,
+    "ivl": 4.5,
     "rng": 24,
     "spd": 3.5,
     "kind": "siege",
@@ -1151,7 +1157,7 @@
    "rarity": "Gold",
    "w": 3,
    "h": 3,
-   "cost": 100,
+   "cost": 160,
    "aura": {
     "retrigger": true
    },
@@ -2091,10 +2097,10 @@
     "dt": "Piercing",
     "at": "Heavy",
     "traits": {
-     "firstMult": 3
+     "firstMult": 1.5
     }
    },
-   "text": "Lance charge: its first attack deals triple damage.",
+   "text": "Lance charge: its first attack deals 50% more damage.",
    "adjText": "Units of a touching Light building of another faction have 20% more health.",
    "adj": {
     "to": "neighbor",
@@ -2103,7 +2109,7 @@
    "paths": {
     "A": {
      "name": "Second charge",
-     "text": "The triple-damage charge comes back every 6 seconds.",
+     "text": "The lance charge comes back every 6 seconds.",
      "v": 6,
      "fit": {
       "base": 1.2

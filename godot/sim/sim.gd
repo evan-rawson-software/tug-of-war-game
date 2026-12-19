@@ -103,6 +103,7 @@ class Unit:
 	var howlCd: float = 0.0
 	var bristleCd: float = 0.0
 	var consCd: float = 0.0
+	var stompCd: float = 0.0
 	var spearOn: bool = true
 	var spearT: float = 0.0
 	var harpN: int = 0
@@ -158,6 +159,7 @@ class Unit:
 		if howlCd > 0: howlCd -= dt
 		if bristleCd > 0: bristleCd -= dt
 		if consCd > 0: consCd -= dt
+		if stompCd > 0: stompCd -= dt
 		if spearT > 0:
 			spearT -= dt
 			if spearT <= 0: spearOn = true
@@ -1042,7 +1044,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trRegen = truthy(t.get("regen"))
 	u.trUnstoppable = truthy(t.get("unstoppable"))
 	u.trConsecrate = truthy(t.get("consecrate"))
-	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle"))
+	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle")) or truthy(t.get("stomp"))
 	u.trShadowStep = truthy(t.get("shadowStep"))
 	u.trBackline = truthy(t.get("backline"))
 	u.trTowerDive = truthy(t.get("towerDive"))
@@ -1494,6 +1496,11 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	for p in st.pal[tgt.side]:
 		if not p.dead and p != tgt and truthy(p.traits.get("avenger")) and dist(p, tgt) <= C("devotionR"):
 			p.avengeT = maxf(p.avengeT, float(p.traits.avenger))
+	# Bone feast: a Bone Colossus near any unit that dies (either side) draws its bones in and heals
+	for c in st.units:
+		if c != tgt and not c.dead and truthy(c.traits.get("feast")) and dist(c, tgt) <= C("feastR") and c.hp < c.maxHp:
+			heal(c, c.maxHp * float(c.traits.feast))
+			ab(st, "feast", c, tgt, 0.5, {"b": {"pos": c.pos, "lat": c.lat}})
 	for e in st.bySide[1 - tgt.side]:
 		if not e.dead and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
 			heal(e, e.maxHp * float(e.traits.soulFeast))
@@ -1833,6 +1840,14 @@ static func abilities(st: Dictionary, u: Unit) -> void:
 				a.howlT = C("howlTime"))
 		u.howlCd = C("howlEvery")
 		ab(st, "howl", u, u, 0.6, {"r": C("packR")})
+	# Brimstone stomp: the Greater Demon stomps; the nearest enemies around it (up to the splash cap) burn for a while
+	if truthy(T.get("stomp")) and u.stompCd <= 0:
+		var hit = nearestN(st, 1 - u.side, u, C("stompR"), int(C("splashCap")), null)
+		if hit.size() > 0:
+			for e in hit:
+				setBurn(e, u, float(T.stomp), u.dmg * 0.15)
+			u.stompCd = C("stompEvery")
+			ab(st, "stomp", u, u, 0.5, {"r": C("stompR")})
 	if truthy(T.get("bristle")) and u.bristleCd <= 0 and foeNear(st, u, C("abNear")):
 		u.bristleT = C("bristleTime")
 		u.bristleCd = C("bristleEvery")
