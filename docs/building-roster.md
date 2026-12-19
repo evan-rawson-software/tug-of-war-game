@@ -68,9 +68,9 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Chapter of Dawn** (Light, spawner, Silver, 1x2, 75 gold)
 - Unit: 1 x Paladin, melee, Slashing damage, Heavy armor. Health 420, damage 21 every 1.3s, range 2.5, speed 5.5.
-- Ability: Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 40% less damage for 3 seconds.
+- Ability: Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.
 - Partner effect: Units of a touching Light building of another faction take another 10% less damage on consecrated ground.
-- Path A, Holy ground: Consecrate also heals allies on it 15% of their health. Grows 25% of 0.15 per level after 4.
+- Path A, Holy ground: Consecrate also heals allies on it 10% of their health. Grows 25% of 0.1 per level after 4.
 - Path B, Avenger: When an ally near a Paladin dies, the Paladin deals double damage for 3 seconds. Grows 25% of 3 per level after 4.
 
 ## Dwarves

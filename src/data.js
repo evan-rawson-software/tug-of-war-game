@@ -121,9 +121,10 @@
       text: 'Units from touching spawners are cloaked: enemies cannot target them until they first attack.',
       adjText: "If a touching spawner is a Shadow building of another faction, its units' first attack is a critical hit." },
     // Chapter of Dawn replaces Tithe Chapel (placeholder numbers)
+    // Consecrate (placeholder): the draft's 40% and Holy ground's 15% ran 8 points over the old Devotion in forced runs, so 30% and 10%
     { id: 'h_light', name: 'Chapter of Dawn', faction: 'Humans', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
-      unit: U('Paladin', 1, 420, 21, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { consecrate: 0.4 }),
-      text: 'Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 40% less damage for 3 seconds.',
+      unit: U('Paladin', 1, 420, 21, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { consecrate: 0.3 }),
+      text: 'Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.',
       adjText: 'Units of a touching Light building of another faction take another 10% less damage on consecrated ground.',
       adj: { to: 'neighbor', traits: { devoted: 0.1 } } },
 
@@ -306,7 +307,7 @@
       B: P('Skyguard', 'Double damage to flyers.', 1, { base: 0.3, fly: 3 }) },
     h_shadow: { A: P('Scouting', 'At the start of each build phase, reveals one building in the enemy base.', 1, { base: 0.2 }),
       B: P('Wider net', 'The aura also reaches diagonal neighbours.', null, { base: 1.5 }) },
-    h_light: { A: P('Holy ground', 'Consecrate also heals allies on it 15% of their health.', 0.15, { base: 1.2 }),
+    h_light: { A: P('Holy ground', 'Consecrate also heals allies on it 10% of their health.', 0.1, { base: 1.2 }),
       B: P('Avenger', 'When an ally near a Paladin dies, the Paladin deals double damage for 3 seconds.', 3, { base: 1 }) },
     d_fire: { A: P('Molten ground', 'Each burst leaves fire on the ground for 3 seconds (hits up to 3).', 3, { base: 1, melee: 0.8 }),
       B: P('Blast shield', 'Takes 40% less damage from units in front of it.', 0.4, { base: 1.1 }) },

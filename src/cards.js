@@ -19,7 +19,7 @@
     h_storm: { a: 'Thunder charge', d: 'Its first hit stuns the target for 1s.', p: 'Its units\' first hit stuns for 1s.' },
     h_earth: { a: 'Set spears', d: 'First enemy to reach a Pikeman: ×2 damage, knocked back 1.5m. Hits flyers.', p: 'Its melee units can hit flyers.' },
     h_shadow: { a: 'Cloak', d: 'Touching spawners\' units can\'t be targeted until they attack.', p: 'Its units\' first attack is a critical hit.' },
-    h_light: { a: 'Consecrate', d: 'Every 8s: your units near a Paladin take 40% less damage for 3s.', p: 'Its units take another 10% less on consecrated ground.' },
+    h_light: { a: 'Consecrate', d: 'Every 8s: your units near a Paladin take 30% less damage for 3s.', p: 'Its units take another 10% less on consecrated ground.' },
     d_fire: { a: 'Flame spray', d: 'Short range. Each burst hits up to 3 enemies in front.', p: 'Its units set what they hit burning for 2s.' },
     d_frost: { a: 'Sunder', d: 'Enemies hit take +25% damage for 3s.', p: 'Its units gain Sunder.' },
     d_storm: { a: 'Arc', d: 'Touching spawners\' attacks arc to 1 more enemy for 40%.', p: 'Its units\' first hit stuns.' },
