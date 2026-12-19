@@ -1,0 +1,110 @@
+# A card on a shelf (docs/cards.md): rarity strip, the building's picture, its name, its badges and a footer (price,
+# Deal, Sold, Added). Relics and tower upgrades use the same card with an icon instead of a picture.
+# It is a Button, so mouse, touch, keyboard and controller all choose it the same way; `selected` draws the gold glow.
+extends Button
+
+const Kit := preload("res://godot/ui/core/kit.gd")
+const Pal := preload("res://godot/ui/theme/palette.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
+
+var def = null             # building definition, or null for a relic or tower card
+var selected := false: set = set_selected
+var _glow: NinePatchRect
+var _face: PanelContainer
+var _pic: TextureRect
+var _foot: Label
+var _stamp: Label
+var _strip: ColorRect
+
+# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width}
+func setup(o: Dictionary) -> Button:
+	theme_type_variation = "ClearButton"
+	focus_mode = Control.FOCUS_ALL
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var w: float = o.get("width", 214)
+	custom_minimum_size = Vector2(w, w * 1.42)
+	def = o.get("def")
+	_glow = NinePatchRect.new()
+	_glow.texture = Theme_.tex("select.png")
+	_glow.patch_margin_left = 30; _glow.patch_margin_right = 30; _glow.patch_margin_top = 30; _glow.patch_margin_bottom = 30
+	Kit.full(_glow)
+	_glow.offset_left = -14; _glow.offset_top = -14; _glow.offset_right = 14; _glow.offset_bottom = 14
+	_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_glow.visible = false
+	add_child(_glow)
+	_face = Kit.panel("Card")
+	Kit.full(_face)
+	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_face)
+	var v := Kit.vbox(4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_face.add_child(v)
+	_strip = ColorRect.new()
+	_strip.custom_minimum_size = Vector2(0, 7)
+	_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var rc: Color = o.get("rarity_col", Pal.RCOL.get(def.rarity, Pal.GOLD) if def else Color("#7E5BC2"))
+	_strip.color = rc
+	v.add_child(_strip)
+	_pic = TextureRect.new()
+	_pic.custom_minimum_size = Vector2(0, w * 0.66)
+	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if def:
+		var pics: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Main/Pictures")
+		if pics: _pic.texture = pics.picture(def)
+	else:
+		_pic.texture = o.get("icon")
+		_pic.custom_minimum_size.y = w * 0.5
+		var pad := Kit.spacer(0, int(w * 0.08)); v.add_child(pad)
+	v.add_child(_pic)
+	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
+	nm.custom_minimum_size = Vector2(w - 24, 0)
+	nm.max_lines_visible = 2
+	v.add_child(nm)
+	if def:
+		var bc := CenterContainer.new()
+		bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var b := Kit.badges(def, 28)
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for c in b.get_children(): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bc.add_child(b)
+		v.add_child(bc)
+	var sp := Kit.spacer(0, 0, true); v.add_child(sp)
+	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
+	v.add_child(_foot)
+	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
+	_stamp = Kit.label("", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
+	_stamp.rotation = -0.3
+	_stamp.add_theme_color_override("font_color", Color("#c8443a"))
+	_stamp.add_theme_font_size_override("font_size", 46)
+	Kit.full(_stamp)
+	_stamp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_stamp.visible = false
+	add_child(_stamp)
+	if o.get("sold", false):
+		set_stamp("Sold")
+	if str(o.get("badge", "")) != "":
+		var bl := Kit.label(o.badge, "Glyph")
+		var bp := Kit.panel("StoneHi", bl)
+		bp.position = Vector2(w - 92, -14)
+		bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bl.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
+		add_child(bp)
+	Kit.juice(self, 1.05)
+	pressed.connect(func(): Kit.sfx("page"))
+	return self
+
+func set_foot(text: String, poor := false) -> void:
+	_foot.text = text
+	_foot.add_theme_color_override("font_color", Pal.INK_RED if poor else Pal.INK)
+
+func set_stamp(text: String) -> void:
+	_stamp.text = text
+	_stamp.visible = text != ""
+	_face.modulate = Color(0.65, 0.62, 0.6) if text != "" else Color.WHITE
+
+func set_selected(v: bool) -> void:
+	selected = v
+	if _glow: _glow.visible = v

@@ -1,0 +1,561 @@
+# The game's main scene: the screen router, the 3D stage behind the screens, the run's saving and its battles.
+# The run flow is the browser demo's (src/run-ui.js go()): a run is a Dictionary from godot/run/run.gd; every step goes
+# through Run's rules, then the run is saved (SteamService cloud save, slot "run") and the screen for its phase shows.
+# Battles: the battle screen (res://godot/battle_ui/battle_screen.tscn, start(setup, opts) and finished(won, record))
+# when it exists, else a stand-in that lets you pick the result. Echoes are matched for the map's battle stops and
+# recorded from battles as in src/echo.js. Run history (chronicle.gd) watches the run.
+extends Node
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Run := preload("res://godot/run/run.gd")
+const EchoStore := preload("res://godot/steam/echo_store.gd")
+const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
+const Kit := preload("res://godot/ui/core/kit.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const Pal := preload("res://godot/ui/theme/palette.gd")
+const Stage := preload("res://godot/ui/stage/stage.gd")
+const Pictures := preload("res://godot/ui/core/pictures.gd")
+const Hud := preload("res://godot/ui/core/hud.gd")
+const Chronicle := preload("res://godot/ui/core/chronicle.gd")
+const Guide := preload("res://godot/ui/core/guide.gd")
+const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
+
+const SCREENS := {
+	"muster": preload("res://godot/ui/screens/muster.gd"),
+	"title": preload("res://godot/ui/screens/title.gd"),
+	"offer": preload("res://godot/ui/screens/offer.gd"),
+	"map": preload("res://godot/ui/screens/map.gd"),
+	"loadout": preload("res://godot/ui/screens/loadout.gd"),
+	"shop": preload("res://godot/ui/screens/shop.gd"),
+	"event": preload("res://godot/ui/screens/event.gd"),
+	"anvil": preload("res://godot/ui/screens/anvil.gd"),
+	"end": preload("res://godot/ui/screens/end.gd"),
+	"history": preload("res://godot/ui/screens/history.gd"),
+	"standin": preload("res://godot/ui/screens/battle_standin.gd"),
+}
+const Settings := preload("res://godot/ui/screens/settings.gd")
+const Pause := preload("res://godot/ui/screens/pause.gd")
+const Modal := preload("res://godot/ui/core/modal.gd")
+
+var stage: Stage
+var pictures: Pictures
+var ui: CanvasLayer
+var root: Control
+var holder: Control
+var hud: Hud
+var overlays: Control
+var curtain: ColorRect
+var toast_box: VBoxContainer
+var guide: Guide
+var battle_holder: Node
+var battle_node: Node = null
+
+var run: Dictionary = {}
+var screen: Control = null
+var screen_name := ""
+var sel_node = null                # the map stop being scouted
+var chronicle := Chronicle.new()
+var echo_store: EchoStore
+var instant := false               # no transitions (tests)
+var kbd_mode := false
+var busy := false                  # a transition or travel is running: input waits
+var _play_acc := 0.0
+var _battle_info := {}             # what the running battle needs when it ends
+var _look := Vector2.ZERO
+
+func _ready() -> void:
+	GD.ensure()
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	var args := OS.get_cmdline_user_args()
+	instant = "--instant" in args
+	stage = Stage.new(); stage.name = "Stage"; add_child(stage)
+	pictures = Pictures.new(); pictures.name = "Pictures"; add_child(pictures)
+	battle_holder = Node.new(); battle_holder.name = "Battle"; add_child(battle_holder)
+	ui = CanvasLayer.new(); ui.layer = 5; ui.name = "UI"; add_child(ui)
+	root = Control.new(); root.name = "Root"; Kit.full(root); root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(root)
+	var vig := TextureRect.new()
+	vig.texture = UITheme.tex("vignette.png")
+	vig.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	vig.stretch_mode = TextureRect.STRETCH_SCALE
+	vig.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vig.name = "Vignette"
+	root.add_child(Kit.full(vig))
+	holder = Control.new(); holder.name = "Screens"; Kit.full(holder); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(holder)
+	hud = Hud.new(); hud.main = self; hud.name = "Hud"; root.add_child(hud); hud.build(); hud.visible = false
+	overlays = Control.new(); overlays.name = "Overlays"; Kit.full(overlays); overlays.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(overlays)
+	toast_box = Kit.vbox(8)
+	toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	toast_box.offset_top = 110; toast_box.offset_left = -500; toast_box.offset_right = 500
+	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	root.add_child(toast_box)
+	guide = Guide.new(); guide.main = self; guide.name = "Guide"; root.add_child(guide)
+	curtain = ColorRect.new(); curtain.color = Color(0.03, 0.02, 0.02, 0); curtain.name = "Curtain"
+	Kit.full(curtain); curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(curtain)
+	apply_theme()
+	GameSettings.changed.connect(_on_settings)
+	GameSettings.input_mode_changed.connect(func(p): if p: focus_default())
+	echo_store = EchoStore.new(SteamService)
+	chronicle.load_store()
+	get_viewport().gui_focus_changed.connect(func(_c): pass)
+	if "--skip-intro" in args or instant:
+		show_screen("title", {}, true)
+	else:
+		show_screen("muster", {}, true)
+
+func apply_theme() -> void:
+	root.theme = UITheme.build(GameSettings.text_scale())
+
+func _on_settings(section: String) -> void:
+	if section == "access":
+		apply_theme()
+
+# ---------- screens ----------
+func show_screen(name: String, data := {}, now := false) -> void:
+	var fade := not (now or instant or GameSettings.calm()) and screen != null
+	if fade:
+		busy = true
+		var tw := create_tween()
+		tw.tween_property(curtain, "color:a", 0.85, 0.14)
+		await tw.finished
+	if screen:
+		screen.leave()
+		screen.queue_free()
+		screen = null
+	overlays_close_modals()
+	var s: Control = SCREENS[name].new()
+	s.main = self
+	s.name = name.capitalize()
+	screen = s
+	screen_name = name
+	holder.add_child(s)
+	s.enter(data)
+	hud.visible = s.shows_hud() and not run.is_empty()
+	if hud.visible: hud.refresh(run)
+	var m: String = s.music()
+	if m != "": GameAudio.music(m)
+	if fade:
+		var tw2 := create_tween()
+		tw2.tween_property(curtain, "color:a", 0.0, 0.22)
+		if not GameSettings.calm():
+			s.modulate.a = 0.0
+			s.position.y = 24
+			var tw3 := create_tween().set_parallel()
+			tw3.tween_property(s, "modulate:a", 1.0, 0.25)
+			tw3.tween_property(s, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		await tw2.finished
+	curtain.color.a = 0.0
+	busy = false
+	focus_default()
+	if s.guide_screen != "" and is_instance_valid(s):
+		guide.on_screen(s.guide_screen)
+
+func focus_default() -> void:
+	if not (GameSettings.pad_mode or kbd_mode):
+		return
+	if overlays.get_child_count() > 0:
+		var top := overlays.get_child(overlays.get_child_count() - 1)
+		if top.has_method("default_focus"):
+			var f = top.default_focus()
+			if f: f.grab_focus()
+		return
+	if screen and is_instance_valid(screen):
+		var f: Control = screen.default_focus()
+		if f and f.is_visible_in_tree():
+			f.grab_focus()
+		else:
+			var first := _first_focusable(screen)
+			if first: first.grab_focus()
+
+func _first_focusable(n: Node) -> Control:
+	for c in n.get_children():
+		if c is Control and c.focus_mode == Control.FOCUS_ALL and c.is_visible_in_tree() and not (c is BaseButton and c.disabled):
+			return c
+		var f := _first_focusable(c)
+		if f: return f
+	return null
+
+func toast(text: String, tone := "") -> void:
+	var l := Kit.label(text, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+	l.add_theme_color_override("font_color", Pal.BAD if tone == "bad" else Pal.GOLD_LIGHT)
+	var p := Kit.panel("Shade", l)
+	toast_box.add_child(p)
+	p.modulate.a = 0
+	var tw := create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.15)
+	tw.tween_interval(2.6)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+
+# ---------- input: the controller shortcuts of docs/controls.md ----------
+func _input(e: InputEvent) -> void:
+	if e is InputEventKey and e.pressed:
+		if not kbd_mode and e.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_TAB]:
+			kbd_mode = true
+			if get_viewport().gui_get_focus_owner() == null:
+				focus_default()
+				get_viewport().set_input_as_handled()
+	elif e is InputEventMouseButton and e.pressed:
+		kbd_mode = false
+
+func _unhandled_input(e: InputEvent) -> void:
+	if busy or battle_node != null:
+		return
+	if guide.active():
+		if guide.handle(e):
+			get_viewport().set_input_as_handled()
+		return
+	var top: Node = overlays.get_child(overlays.get_child_count() - 1) if overlays.get_child_count() else null
+	if e.is_action_pressed("tow_settings"):
+		if top is Settings: top.close()
+		else: open_settings()
+		get_viewport().set_input_as_handled()
+		return
+	if top:
+		if e.is_action_pressed("ui_cancel") and top.has_method("close"):
+			Kit.sfx("back")
+			top.close()
+			get_viewport().set_input_as_handled()
+		elif top.has_method("handle") and top.handle(e):
+			get_viewport().set_input_as_handled()
+		return
+	if screen == null:
+		return
+	var done := false
+	if e.is_action_pressed("ui_cancel"):
+		done = screen.on_back()
+		if not done and screen.can_pause():
+			open_pause(); done = true
+	elif e.is_action_pressed("tow_main"):
+		done = screen.on_main()
+	elif e.is_action_pressed("tow_alt"):
+		done = screen.on_alt()
+	elif e.is_action_pressed("tow_inspect"):
+		done = screen.on_info()
+	elif e.is_action_pressed("tow_tab_prev"):
+		done = screen.on_tab(-1)
+	elif e.is_action_pressed("tow_tab_next"):
+		done = screen.on_tab(1)
+	if done:
+		get_viewport().set_input_as_handled()
+
+func _process(dt: float) -> void:
+	# the right stick looks around (the map scrolls; 3D scenes turn a little)
+	var v := Vector2.ZERO
+	if Input.get_connected_joypads().size():
+		v = Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+	if v.length() > 0.2 and screen and battle_node == null:
+		screen.on_look(v, dt)
+	# play time for Run history, in 5-second steps while a run is open and the window has focus
+	if not run.is_empty() and run.get("phase") != "over" and get_window().has_focus():
+		_play_acc += dt
+		if _play_acc >= 5.0:
+			_play_acc -= 5.0
+			chronicle.add_time(run.seed, 5)
+
+# ---------- overlays ----------
+func open_settings(tab := "") -> void:
+	for c in overlays.get_children():
+		if c is Settings: return
+	var s := Settings.new(); s.main = self
+	overlays.add_child(s)
+	s.build(tab)
+	focus_default()
+
+func open_pause() -> void:
+	if run.is_empty(): return
+	for c in overlays.get_children():
+		if c is Pause: return
+	var p := Pause.new(); p.main = self
+	overlays.add_child(p)
+	p.build()
+	focus_default()
+
+func modal(title: String, body: Control, wide := 1100, tall := 0) -> Control:
+	var m := Modal.new(); m.main = self
+	overlays.add_child(m)
+	m.build(title, body, wide, tall)
+	focus_default()
+	return m
+
+func overlays_close_modals() -> void:
+	for c in overlays.get_children():
+		if c is Modal: c.queue_free()
+
+func show_relics() -> void:
+	var v := Kit.vbox(14)
+	if run.relics.is_empty():
+		v.add_child(Kit.label("No relics yet. Win them from elites or buy them in markets.", "Ink", true))
+	for id in run.relics:
+		var r = Run.RELIC(id)
+		var row := Kit.hbox(14)
+		row.add_child(Kit.icon(Icons.relic(id, 96), 56))
+		var t := Kit.rich("[b]%s[/b]\n%s" % [r.name if r else id, Run.describeRelic(id).trim_prefix((r.name if r else "") + ": ")], "InkRich")
+		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(t)
+		v.add_child(row)
+	v.add_child(Kit.label(tower_line(), "InkSmall", true))
+	modal("Relics", v, 900, 520)
+
+func show_pool() -> void:
+	var v := Kit.vbox(12)
+	v.add_child(Kit.label("Your pool carries over between battles. Bring up to %d to each one." % int(Run.CFG().loadout), "Ink", true))
+	var g := GridContainer.new(); g.columns = 2
+	g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 24)
+	for p in run.pool:
+		var d = Run.defFor(p)
+		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p)})
+		sh.custom_minimum_size.x = 640
+		g.add_child(sh)
+	v.add_child(g)
+	modal("Your pool", v, 1500)
+
+func tower_line() -> String:
+	var t: Dictionary = run.get("tower", {})
+	if float(t.get("hp", 0)) > 0 or float(t.get("dmg", 0)) > 0:
+		return "Tower bonus: +%d HP · +%d DMG" % [int(t.hp), int(t.dmg)]
+	return "Tower bonus: none yet (buy one in a market)."
+
+func pool_title(p: Dictionary) -> String:
+	var parts := []
+	if int(p.get("head", 0)) > 0: parts.append("[color=#8a5a14][b]Head start +%d[/b][/color]" % int(p.head))
+	var b = Run.BASE(p.id)
+	if b and (p.faction != b.faction or p.element != b.element): parts.append("[i]Tag changed[/i]")
+	return "  ".join(parts)
+
+# ---------- the run: saving ----------
+func save_run() -> void:
+	if run.is_empty(): return
+	if run.phase == "over":
+		SteamService.delete_file("run")
+		return
+	SteamService.save_file("run", JSON.stringify(run))
+
+func load_saved() -> Dictionary:
+	var txt: String = SteamService.load_file("run")
+	if txt == "": return {}
+	# Pathfinder's Chalk became Skyhook Charm and Ferryman's Coin became Mixed Ranks Pennant (src/run-ui.js loadSaved)
+	txt = txt.replace("\"r_chalk\"", "\"r_skyhook\"").replace("\"r_ferryman\"", "\"r_pennant\"")
+	var r = JSON.parse_string(txt)
+	if typeof(r) != TYPE_DICTIONARY or r.get("phase") == null or r.get("map") == null:
+		return {}
+	var seen := {}
+	var rel := []
+	for id in r.get("relics", []):
+		if not seen.has(id):
+			seen[id] = true; rel.append(id)
+	r.relics = rel
+	return _numbers(r)
+
+# JSON gives every number back as a float: the run's ids and counters go back to whole numbers
+func _numbers(r: Dictionary) -> Dictionary:
+	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen"]:
+		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
+	r.visited = r.visited.map(func(x): return int(x))
+	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
+	if r.get("battles") != null:
+		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
+	for row in r.map.floors:
+		for n in row:
+			n.id = int(n.id); n.floor = int(n.floor); n.col = int(n.col)
+			n.next = n.next.map(func(x): return int(x))
+			if n.get("enemy") != null:
+				n.enemy.seed = int(n.enemy.seed); n.enemy.poolSize = int(n.enemy.poolSize)
+				if n.enemy.get("adv") != null:
+					n.enemy.adv.startLevel = int(n.enemy.adv.startLevel)
+					if n.enemy.adv.get("peak") != null: n.enemy.adv.peak.level = int(n.enemy.adv.peak.level)
+	for e in r.pool:
+		e.head = int(e.get("head", 0))
+	if r.get("offer") != null:
+		var o: Dictionary = r.offer
+		if o.get("step") != null: o.step = int(o.step)
+		if o.get("steps") != null: o.steps = int(o.steps)
+		if o.get("rerolls") != null:
+			for k in o.rerolls: o.rerolls[k] = int(o.rerolls[k])
+	return r
+
+func saved_summary() -> Dictionary:
+	var s := load_saved()
+	if s.is_empty() or s.phase == "over": return {}
+	return s
+
+# ---------- the run: starting, continuing, routing ----------
+func new_run() -> void:
+	var seed_v := randi() % 1000000000
+	run = Run.newRun(seed_v)
+	sel_node = null
+	chronicle.start_run(run)
+	GameAudio.ui("chime")
+	go()
+
+func continue_run() -> void:
+	var r := load_saved()
+	if r.is_empty():
+		show_screen("title")
+		return
+	run = r
+	sel_node = null
+	var node = Run.node(run, run.at)
+	var loadout: Array = []
+	if Run.settleReload(run):
+		chronicle.record_battle(run, node, false, "reload", loadout)
+		save_run()
+	go()
+
+func to_title() -> void:
+	if not run.is_empty():
+		save_run()
+	run = {}
+	hud.visible = false
+	show_screen("title")
+
+# one action through the rules; false: refused (the HUD is refreshed and the screen stays)
+func act(ok: bool) -> void:
+	if not ok:
+		GameAudio.ui("deny")
+		if hud.visible: hud.refresh(run)
+		return
+	go()
+
+func go() -> void:
+	if run.is_empty():
+		show_screen("title"); return
+	if run.phase == "map":
+		await assign_echoes()
+	save_run()
+	match run.phase:
+		"map": show_screen("map")
+		"loadout": to_loadout()
+		"start-pick", "reward": show_screen("offer")
+		"shop": show_screen("shop")
+		"event": show_screen("event")
+		"upgrade": show_screen("anvil")
+		"over":
+			chronicle.end_run(run)
+			show_screen("end")
+		_: show_screen("map")
+
+# Echoes (src/echo.js assign): the normal battle stops you can reach next may get an Echo instead of the AI, decided once
+# per stop; floor 1 is always the AI (owner's decision: "AI first floor")
+func assign_echoes() -> void:
+	var taken: Array = run.get("echoesMet", []).duplicate() if run.get("echoesMet") != null else []
+	for row in run.map.floors:
+		for n in row:
+			if n.get("echo") != null: taken.append(n.echo.id)
+	for id in Run.reachable(run):
+		var n = Run.node(run, id)
+		if n == null or n.type != "battle" or int(n.floor) < 1 or n.get("echoTried", false):
+			continue
+		n.echoTried = true
+		var info := {"floor": int(n.floor), "strength": EchoStore.strength(run), "run_seed": int(run.seed), "taken": taken,
+			"seed": hash([int(run.seed), int(n.id)])}
+		var ec = await echo_store.find_echo(info)
+		if ec != null:
+			n.echo = EchoStore.for_node(ec)
+			taken.append(ec.id)
+
+# the remembered loadout: pool keys, plus buildings that joined the pool since (src/run-ui.js presetIds)
+func preset_keys() -> Array:
+	var keys: Array = run.pool.map(func(p): return p.key)
+	var saved = GameSettings.loadout
+	var same: bool = typeof(saved) == TYPE_DICTIONARY and int(saved.get("seed", -1)) == int(run.seed)
+	var out: Array = []
+	if same:
+		for k in saved.get("keys", []):
+			if k in keys: out.append(k)
+	var known: Array = saved.get("pool", []) if same else []
+	for k in keys:
+		if out.size() < int(Run.CFG().loadout) and not (k in known) and not (k in out):
+			out.append(k)
+	return out
+
+func to_loadout() -> void:
+	var keys: Array = []
+	var seen := {}
+	for p in run.pool:
+		var d = Run.defFor(p)
+		if not seen.has(d.id):
+			seen[d.id] = true
+			keys.append(p.key)
+	# skipped while the whole pool fits (Evan, 2026-12-19: "Skip it while it fits")
+	if keys.size() <= int(Run.CFG().loadout):
+		start_battle(keys)
+		return
+	show_screen("loadout", {"keys": keys})
+
+func start_battle(keys: Array) -> void:
+	var s = Run.battleSetup(run, keys)
+	if s == null:
+		GameAudio.ui("deny")
+		return
+	GameSettings.loadout = {"seed": int(run.seed), "keys": keys, "pool": run.pool.map(func(p): return p.key)}
+	GameSettings.save()
+	var n = Run.node(run, run.at)
+	var rec := EchoStore.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type,
+		"tier": s.enemy.get("tier"), "strength": EchoStore.strength(run), "training": false}, s)
+	save_run()   # inBattle is set: leaving now counts as a loss on Continue
+	_battle_info = {"node": n, "loadout": s.playerIds.duplicate(), "rec": rec}
+	GameAudio.music("boss" if n.type == "boss" else "battle")
+	if ResourceLoader.exists(BATTLE_SCENE):
+		var ps: PackedScene = load(BATTLE_SCENE)
+		battle_node = ps.instantiate()
+		hud.visible = false
+		if screen:
+			screen.queue_free(); screen = null
+		stage.hide_stage()
+		root.visible = false
+		battle_holder.add_child(battle_node)
+		battle_node.finished.connect(_on_battle_finished, CONNECT_ONE_SHOT)
+		battle_node.start(s, {"record": rec})
+	else:
+		show_screen("standin", {"setup": s})
+
+# the battle screen (or the stand-in) is done: the rules settle it, the Echo is kept, Run history notes it
+func _on_battle_finished(won: bool, record = null) -> void:
+	if battle_node != null:
+		battle_node.queue_free()
+		battle_node = null
+	root.visible = true
+	var info := _battle_info
+	_battle_info = {}
+	var rec = record if typeof(record) == TYPE_DICTIONARY and not record.is_empty() else info.get("rec")
+	if not Run.finishBattle(run, won):
+		go(); return
+	var done = EchoStore.finish(rec, won)
+	if done != null:
+		echo_store.upload(done)
+	chronicle.record_battle(run, info.get("node", {}), won, "", info.get("loadout", []), rec)
+	go()
+
+# the stand-in's way out
+func finish_standin(won: bool) -> void:
+	_on_battle_finished(won, null)
+
+# leaving a run battle counts as a loss (owner's decision)
+func quit_battle() -> void:
+	_on_battle_finished(false, null)
+
+func travel(id) -> void:
+	if busy: return
+	var ok := [false]
+	busy = true
+	var go2 := func():
+		if ok[0]: return
+		ok[0] = true
+		busy = false
+		sel_node = null
+		act(Run.travel(run, id))
+	if stage.map and stage.map.travel(id, go2, GameSettings.calm() or instant):
+		GameAudio.ui("whoosh")
+		await get_tree().create_timer(3.5).timeout
+		go2.call()
+	else:
+		go2.call()
+
+func quit_game() -> void:
+	save_run()
+	get_tree().quit()
