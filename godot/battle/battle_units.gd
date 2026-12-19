@@ -483,7 +483,7 @@ func _marks() -> void:
 		var u = r.u
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size
 		if player_cols and u.side == 0:
-			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.PLAYER_COLS[(u.owner >> 1) % 4]))
+			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.player_col(u.owner >> 1)))
 		if u.shield > 0: rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))
 		if u.invT > 0: rings.add(Vector3(r.x, 0.054, r.z), rr * 1.05 * 2, Color("#F2E3A0"))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))

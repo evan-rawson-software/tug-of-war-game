@@ -45,7 +45,7 @@ func _menu() -> void:
 	var crest := Kit.icon(Icons.crest(360), 200)
 	crest.custom_minimum_size = Vector2(300, 150)
 	v.add_child(crest)
-	v.add_child(Kit.label("Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.label("Menu" if main != null and main.coop != null else "Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var buttons: Array
 	if main != null and main.coop != null:   # co-op: nothing waits, and leaving leaves the room (src/run-ui.js confirmLeave)
 		v.add_child(Kit.label("The team plays on while this menu is open.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))

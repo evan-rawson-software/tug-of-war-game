@@ -345,7 +345,7 @@ func _tower_plaque(side: int) -> Control:
 	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(8)); p.add_child(h)
 	var crest := Crest.new(); crest.side = side; crest.custom_minimum_size = Vector2(UI.px(36), UI.px(42)); crest.name = "Crest"
 	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", UI.px(2))
-	var name_l := UI.label("You" if side == 0 else "Enemy", 16, P.TEXT, "display", 4); name_l.name = "Name"
+	var name_l := UI.label(("Your team" if ctl.players() > 1 else "You") if side == 0 else "Enemy", 16, P.TEXT, "display", 4); name_l.name = "Name"
 	var bar := Bar.new(); bar.side = side; bar.custom_minimum_size = Vector2(UI.px(200), UI.px(19))
 	var num := UI.label("4000 / 4000", 13, Color.WHITE, "bold", 4); num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	num.set_anchors_preset(Control.PRESET_FULL_RECT); bar.add_child(num)
@@ -727,6 +727,8 @@ func start_battle() -> void:
 	minimap.ctl = ctl; minimap.view = view
 	if view: minimap.base_box = view.camera.base_box
 	_build_shelf()
+	var tn = tower_you.find_child("Name", true, false)
+	if tn: tn.text = "Your team" if ctl.players() > 1 else "You"
 	_gold_shown = -1.0
 	_hp_last = [-1.0, -1.0]
 	portrait.clear()

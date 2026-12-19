@@ -7,8 +7,12 @@ const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Coop := preload("res://godot/run/coop.gd")
 
-var _rows: HBoxContainer
+var _rows: GridContainer
 var _line: Label
+
+# the strip's height for n players (two players to a row), so the screens' right-hand panels can start below it
+static func height_for(n: int) -> int:
+	return 30 + 36 * int(ceil(n / 2.0)) + 30
 
 # a player's colour ring (the ring under their units in battle)
 class Ring extends Control:
@@ -34,17 +38,21 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var v := Kit.vbox(6)
 	add_child(v)
-	_rows = Kit.hbox(22)
+	_rows = GridContainer.new()
+	_rows.columns = 2
+	_rows.add_theme_constant_override("h_separation", 26)
+	_rows.add_theme_constant_override("v_separation", 4)
 	v.add_child(_rows)
 	_line = Kit.label("", "Small", true)
-	_line.custom_minimum_size.x = 640
+	_line.custom_minimum_size.x = 560
 	_line.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 	v.add_child(_line)
 
 static func state_of(c: Dictionary, i: int) -> String:
 	if c.away[i]: return "left"
 	if c.phase == "prep" or c.phase == "vote":
-		return "voted" if c.votes[i] != null else ("on the map" if c.done[i] else "at their stop")
+		# in the vote everyone is on the map (the demo said "at their stop" there too, for a player yet to vote)
+		return "voted" if c.votes[i] != null else ("on the map" if c.done[i] or c.phase == "vote" else "at their stop")
 	if c.phase == "loadout": return "ready" if c.ready[i] else "picking"
 	if c.phase == "battle": return "in battle"
 	return ""
@@ -66,11 +74,15 @@ func show_for(main: Node) -> void:
 	visible = on
 	if not on: return
 	var c: Dictionary = main.run.coop
+	custom_minimum_size = Vector2(560, height_for(c.names.size()) - 14)
 	for ch in _rows.get_children(): ch.queue_free()
 	for i in c.names.size():
 		var h := Kit.hbox(8)
 		h.add_child(Ring.new(Coop.color(i), 26, bool(c.done[i]) and not c.away[i]))
 		var nm := Kit.label(str(c.names[i]) + (" (you)" if i == c.me else ""), "Sub")
+		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.custom_minimum_size.x = 150
 		h.add_child(nm)
 		var st := Kit.label(state_of(c, i), "Small")
 		st.add_theme_color_override("font_color", Pal.GOOD if c.done[i] and not c.away[i] else Pal.MUTE)

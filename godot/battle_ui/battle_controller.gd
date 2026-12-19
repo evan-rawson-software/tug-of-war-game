@@ -524,6 +524,9 @@ func hint_line() -> String:
 	for u in st.units:
 		if u.side == 0 and u.owner == me: any = true
 	if not any: return "No spawners yet. Nothing will defend your tower."
+	if net != null and is_build(): # co-op (src/ui.js coopReadyLine)
+		if not net.battle_is_ready(): return "Press Ready when you're done. The round starts when everyone is ready."
+		return net.battle_waiting_line().strip_edges()
 	return ""
 
 # a warning to leave room for a big square building still to place (ui.js bigRoomLine)

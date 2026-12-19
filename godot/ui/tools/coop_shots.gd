@@ -96,6 +96,7 @@ func _go() -> void:
 	await shot("06_draft_team")
 	var did_map := false
 	var did_wait := false
+	var did_stop := false
 	var guard := 0
 	while guard < 4000:
 		guard += 1
@@ -107,6 +108,10 @@ func _go() -> void:
 		var run: Dictionary = main.run
 		if run.is_empty(): continue
 		var c: Dictionary = run.coop
+		if not did_stop and name in ["shop", "event", "anvil", "camp"]:
+			did_stop = true
+			await settle(1.0)
+			await shot("09b_stop_" + name)
 		match name:
 			"offer":
 				var s = main.screen
@@ -127,6 +132,33 @@ func _go() -> void:
 					await settle(0.8)
 					await shot("08_map_vote_sheet")
 					did_map = true
+					# the waiting screen, as it shows once you have locked in and the others haven't (drawn from a copy of
+					# this view with that state: the guests here are too quick to catch it)
+					var real_run: Dictionary = main.run
+					var fake: Dictionary = real_run.duplicate()
+					fake.coop = real_run.coop.duplicate()
+					fake.at = int(theirs)
+					fake.coop.phase = "loadout"
+					fake.coop.ready = [true, true, false]
+					fake.coop.done = [true, true, false]
+					fake.coop.extra = Run.node(real_run, theirs).get("extra", []).map(func(e): return e.name)
+					main.run = fake
+					main.show_screen("coop_wait", {}, true)
+					await settle(1.0)
+					await shot("09_coop_wait")
+					# a market with the team strip over it (also drawn from a copy of this view)
+					var fr: Dictionary = real_run.duplicate(true)
+					fr.phase = "shop"
+					fr.crowns = 120.0
+					fr.shop = Run.makeShop(fr)
+					fr.coop.done = [false, true, false]
+					main.run = fr
+					main.show_screen("shop", {}, true)
+					await settle(1.0)
+					await shot("09b_shop_team")
+					main.run = real_run
+					main.show_screen("map", {}, true)
+					await settle(0.5)
 				else:
 					main.screen._scout(theirs if theirs != null else reach[0])
 					await wait(0.3)

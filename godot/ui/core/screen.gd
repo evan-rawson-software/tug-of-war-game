@@ -88,6 +88,8 @@ func make_inspector(title := "") -> VBoxContainer:
 	var p := Kit.panel("Parchment")
 	p.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	p.offset_left = -640; p.offset_right = -36; p.offset_top = 112; p.offset_bottom = -150
+	if main != null and main.get("coop") != null and main.run.get("coop") != null:   # co-op: below the team strip
+		p.offset_top = 104 + preload("res://godot/ui/core/team_strip.gd").height_for(main.run.coop.names.size())
 	p.name = "Inspector"
 	add_child(p)
 	var v := Kit.vbox(10)

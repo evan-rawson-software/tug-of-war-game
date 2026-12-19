@@ -120,7 +120,7 @@ func refresh_votes() -> void:
 		for ch in vr.get_children(): ch.queue_free()
 		for i in c.votes.size():
 			if c.votes[i] != null and int(c.votes[i]) == int(id):
-				var r := TeamStrip.Ring.new(Coop.color(i), 30, true)
+				var r := TeamStrip.Ring.new(Coop.color(i), 40, true)
 				r.tooltip_text = "%s's vote" % c.names[i]
 				vr.add_child(r)
 	_update_hint()
@@ -153,8 +153,8 @@ func _process(_dt: float) -> void:
 		if _votes.has(id):
 			var vr: Control = _votes[id]
 			vr.visible = b.visible
-			vr.size = Vector2(160, 32)
-			vr.position = b.position + Vector2(b.size.x / 2 - 80, b.size.y - 6)
+			vr.size = Vector2(200, 42)
+			vr.position = b.position + Vector2(b.size.x / 2 - 100, -40)
 	_boss.visible = _boss.get_child_count() > 0 and main.sel_node == null
 
 func _scout(id) -> void:
