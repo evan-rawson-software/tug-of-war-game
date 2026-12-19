@@ -69,7 +69,7 @@ for (const n of [2, 3, 4]) {
         }
         const lives = coop.lives;
         Coop.finishBattle(coop, st.winner === 0); results[n].battles++;
-        if (st.winner !== 0 && coop.lives !== Math.max(0, lives - 1)) throw new Error('shared lives');
+        if (st.winner !== 0 && coop.phase !== 'over' && coop.lives !== Math.max(0, lives - 1)) throw new Error('shared lives'); // a lost boss ends the run without taking a life
         continue;
       }
       let moved = false;

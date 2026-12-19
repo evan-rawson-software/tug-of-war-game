@@ -194,12 +194,9 @@
   // partners: same element, different faction. Kinship Rune: touching buildings of the same faction count too (two different buildings)
   const partner = (a, b, side) => (a.def.element === b.def.element && a.def.faction !== b.def.faction) ||
     !!(side && side.rules && side.rules.kinship && a.def.faction === b.def.faction && (a.def.base || a.def.id) !== (b.def.base || b.def.id));
-  // owner's decision after the fourth playtest: a spawner's milestone level (3, 6, 9...) gets no Master Craft
-  // discount, no Rune Forge adjacency discount and no Rune Forge refund
-  const nextIsMilestone = b => b.def.kind === 'spawner' && (b.level + 1) % CFG.milestoneEvery === 0;
+  // Evan's decision (2026-12-19, "Drop it"): every level gets the same discounts (the old full-price milestone levels are gone)
   function upgradeCost(side, b) {
     let c = b.def.cost * (CFG.upBase + CFG.upStep * (b.level - 1));
-    if (nextIsMilestone(b)) return Math.round(c);
     const lv = side.levels.Dwarves || 0;
     if (lv >= 4 || (lv >= 2 && b.def.faction === 'Dwarves')) c *= CFG.masterCraft;
     if (neighbors(side, b).some(n => (n.def.base || n.def.id) === 'd_fire' && partner(n, b, side))) c *= 0.75;
@@ -208,8 +205,7 @@
   function upgrade(st, si, uid) {
     const side = st.sides[si], b = byUid(side, uid); if (st.phase !== 'build' || !b) return false;
     const c = upgradeCost(side, b); if (c == null || side.gold < c) return false;
-    const refundable = !nextIsMilestone(b);
-    side.gold -= c; b.spent += c; b.level++; if (refundable) { side.upgradeSpentPhase += c; b.upPhase += c; }
+    side.gold -= c; b.spent += c; b.level++; side.upgradeSpentPhase += c; b.upPhase += c;
     logAct(st, si, ['upgrade', uid]); return true;
   }
   const mineCost = side => side.mine >= CFG.mineMax ? null : CFG.mineBaseCost + CFG.mineStepCost * side.mine;
@@ -684,16 +680,14 @@
       if (worst && worst[0] < -1 && bestPool > worst[0] + 8) sell(st, ei, worst[1].uid);
     }
     if (saving) return;
-    // owner's decision after the fifth playtest: the enemy upgrades smartly. Each step it takes an affordable
-    // milestone level first; otherwise it compares a new building with a spawner upgrade by value per gold.
+    // owner's decision after the fifth playtest: the enemy upgrades smartly. Each step it compares a new building with a
+    // spawner upgrade by value per gold (milestone levels, which it used to take first, no longer exist).
     // A spawner's strength is units per spawn times the level's stat multiplier; a new copy counts as one level-1 copy.
     const strength = (b, L) => b.def.unit.n * levelMult(b.def.unit, L);
     const upGain = b => (strength(b, b.level + 1) - strength(b, b.level)) / strength(b, 1);
     for (let guard = 0; guard < 18; guard++) {
       const ups = side.placed.filter(b => b.def.kind === 'spawner').map(b => [upgradeCost(side, b), aiScore(st, b.def, info, ei), b])
         .filter(x => x[0] != null && x[0] <= side.gold && x[1] > 0);
-      const miles = ups.filter(x => nextIsMilestone(x[2])).sort((a, b) => b[1] - a[1]);
-      if (miles.length) { upgrade(st, ei, miles[0][2].uid); continue; }
       const opts = pool.filter(d => cost(side, d) <= side.gold && aiSpot(st, d, ei)).map(d => [aiScore(st, d, info, ei), d]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
       let pick = opts[0];
       if (pick && opts.length > 1 && r() < st.ai.mistake) pick = opts[Math.min(opts.length - 1, 1 + Math.floor(r() * 2))];
