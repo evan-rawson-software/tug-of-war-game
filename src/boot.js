@@ -30,8 +30,8 @@
   const TIPS = [
     'Tap any unit in battle to see its stats.',
     'A splash hits at most three enemies, the main target included.',
-    'Every third level of a spawner adds one more unit to each spawn.',
-    'Milestone levels cost full price: no discounts and no refunds.',
+    'Each level makes a building\u2019s units stronger. At level 4 you pick one of two upgrade paths.',
+    'A head start makes a building arrive a level higher in every battle, up to two levels.',
     'Most adjacency bonuses want a neighbour of the same element from another faction.',
     'From round {ot}, overtime makes every unit on both sides hit harder each round.', // {ot}: DATA.CFG.overtimeFrom, once data.js has run
     'A tower upgrade raises its maximum life and damage, but does not heal it.',
