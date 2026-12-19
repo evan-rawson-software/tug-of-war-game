@@ -511,6 +511,8 @@
     $('runBar').hidden = true;
   }
 
+  // a building's gold cost in battle, for draft and reward cards (Evan, 2026-12-19, after critic pass 11: "Add all three")
+  const goldCost = d => d ? `<span class="wgold" title="Gold to place it in battle"><span class="coin" aria-hidden="true"></span>${d.cost}<span class="sr"> gold in battle</span></span>` : '';
   // ---------- offers: starting draft, win, elite, loss ----------
   function renderOffer() {
     showScreen('screenRun');
@@ -553,7 +555,7 @@
     if ((o.buildings || []).length) {
       sec(o.upgrades && o.upgrades.length ? 'Take a building' : 'Take one building', 'buildings');
       // the shop-style shelf (cards.js): tap a building for its stats and the Take button; a mouse hover shows the stats too
-      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], actions: () => {
+      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], badge: goldCost(Game.DEF[id]), actions: () => {
         const b = btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); });
         b.dataset.tut = 'draft-take'; return [b];
       } })), { label: 'Buildings offered', tut: o.kind === 'start' ? 'draft-cards' : 'reward-cards' });
@@ -565,7 +567,9 @@
       if (!run.pool.length) body.appendChild(el('div', 'mute', 'Nothing yet. The buildings you take show here.'));
       else { // and how many of each theme (faction and element) you've drafted (Evan: "And a count of the themes you've drafted")
         const n = {}; run.pool.map(defOf).forEach(d => { n['f' + d.faction] = (n['f' + d.faction] || 0) + 1; n['e' + d.element] = (n['e' + d.element] || 0) + 1; });
-        const chip = (ic, k, nm) => `<span class="themeN" aria-label="${esc(nm)}: ${n[k]}">${ic}<b>${n[k]}</b></span>`;
+        // with the 2, 4 and 6 marks where a faction or element bonus switches on (Evan, 2026-12-19, after critic pass 11: "Add all three")
+        const marks = c => '<span class="pips" aria-hidden="true">' + [2, 4, 6].map(m => `<i class="${c >= m ? 'on' : ''}">${m}</i>`).join('') + '</span>';
+        const chip = (ic, k, nm) => `<span class="themeN" aria-label="${esc(nm)}: ${n[k]}">${ic}<b>${n[k]}</b>${marks(n[k])}</span>`;
         const fs = Object.keys(n).filter(k => k[0] === 'f').sort((a, b) => n[b] - n[a]), es = Object.keys(n).filter(k => k[0] === 'e').sort((a, b) => n[b] - n[a]);
         body.appendChild(el('div', 'themes', fs.map(k => chip(Cards.icon.faction(k.slice(1)), k, k.slice(1))).join('') + '<span class="themeGap"></span>' + es.map(k => chip(Cards.icon.element(k.slice(1)), k, k.slice(1))).join('')));
         const dr = Cards.shelf(run.pool.map(p => ({ def: defOf(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })), { sel: -1, label: 'Drafted so far', hostCls: 'drafted' }); body.appendChild(dr); dr.settle();
