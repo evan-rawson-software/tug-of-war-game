@@ -104,6 +104,8 @@ class Unit:
 	var stepped: bool = false
 	var towerHit: bool = false
 	var dived: bool = false
+	# for speed only: the unit's place in st.units this tick (see indexUnits())
+	var ix: int = 0
 
 class Building:
 	var uid: int
@@ -328,6 +330,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"ai": ai, "time": 0.0, "players": n,
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
 		"pal": [[], []], "tickN": 0, "echo": null, "rec": null,
+		"bySide": [[], []], "terrorTeam": [false, false],
 	}
 	sides[1].foe = enemy
 	for k in extra.size():
@@ -900,6 +903,8 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	if truthy(u.traits.get("livingStone")):
 		u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 	st.units.append(u)
+	u.ix = st.units.size() - 1
+	st.bySide[u.side].append(u)
 	if side.spawnTally != null:
 		tally(side.spawnTally, u)
 	if not side.spawnLog.has(u.name):
@@ -1001,6 +1006,7 @@ static func startRound(st: Dictionary) -> bool:
 		setBase(st, 1, echoBase(st))
 	st.phase = "combat"
 	st.t = 0.0
+	indexUnits(st)
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team
@@ -1022,8 +1028,8 @@ static func startRound(st: Dictionary) -> bool:
 			triggerSide(st, si)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else C("laneLen") - 2
-			for u in st.units:
-				if u.side == tm and not u.dead:
+			for u in st.bySide[tm]:
+				if not u.dead:
 					front = maxf(front, u.pos) if tm == 0 else minf(front, u.pos)
 			var g = summon(st, si, "greaterDemon", front, null)
 			if g != null:
@@ -1033,8 +1039,8 @@ static func startRound(st: Dictionary) -> bool:
 		if u.dead or not truthy(u.traits.get("volley")):
 			continue
 		var hit = []
-		for e in st.units:
-			if e.side != u.side and not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= u.rng:
+		for e in st.bySide[1 - u.side]:
+			if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= u.rng:
 				hit.append([dist(e, u), e])
 		var sorted = ssort(hit, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap")))
 		for x in sorted:
@@ -1070,6 +1076,24 @@ static func freeze(tgt: Unit, t: float) -> void:
 	if not truthy(tgt.traits.get("unstoppable")):
 		tgt.frozenT = maxf(tgt.frozenT, t)
 
+# For speed only: st.bySide holds each team's units in st.units order, so loops that want one team's units skip the
+# other team's (same units, same order, so same results). makeUnit appends to it; it is rebuilt here at the start of
+# every tick and round, as only the end of a tick removes units. terrorTeam says whether a team has any side with
+# Demons (2), which can't change mid-round, so terrorOn() can skip its scan.
+static func indexUnits(st: Dictionary) -> void:
+	var by: Array = [[], []]
+	var i := 0
+	for u: Unit in st.units:
+		u.ix = i
+		i += 1
+		by[u.side].append(u)
+	st["bySide"] = by
+	var tt := [false, false]
+	for s: SideState in st.sides:
+		if s.lv("Demons") >= 2:
+			tt[s.team] = true
+	st["terrorTeam"] = tt
+
 static func palRefresh(st: Dictionary) -> void:
 	var p = [[], []]
 	for u in st.units:
@@ -1088,8 +1112,8 @@ static func pt(e) -> Dictionary:
 
 # an enemy the unit can see within r (Consecrate, Howl, Bristle and Challenge wait for one)
 static func foeNear(st: Dictionary, u: Unit, r: float) -> bool:
-	for e in st.units:
-		if e.side != u.side and not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
+	for e: Unit in st.bySide[1 - u.side]:
+		if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
 			return true
 	return false
 
@@ -1112,24 +1136,40 @@ static func hyp(x: float, y: float) -> float:
 static func dist(a, b) -> float:
 	return hyp(a.pos - b.pos, a.lat - b.lat)
 
+# The n nearest units of side si within r of c. JavaScript sorts them all by distance (a stable sort) and keeps the first n;
+# keeping a short sorted list while scanning gives the same units in the same order (on a tie the earlier unit wins).
 static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Array:
-	var out = []
-	for e in st.units:
-		if e.side != si or e.dead or e == skip:
+	var out: Array = []
+	if n <= 0:
+		return out
+	var ds: Array[float] = []
+	var cp: float = c.pos
+	var cl: float = c.lat
+	for e: Unit in st.bySide[si]:
+		if e.dead or e == skip:
 			continue
-		var d = hyp(e.pos - c.pos, e.lat - c.lat)
+		var d := hyp(e.pos - cp, e.lat - cl)
 		if d <= r:
-			out.append([d, e])
-	var s = ssort(out, func(a, b): return a[0] - b[0]).slice(0, maxi(0, n))
-	return s.map(func(x): return x[1])
+			var k := out.size()
+			if k == n and d >= ds[n - 1]:
+				continue
+			while k > 0 and ds[k - 1] > d:
+				k -= 1
+			ds.insert(k, d)
+			out.insert(k, e)
+			if out.size() > n:
+				ds.resize(n)
+				out.resize(n)
+	return out
 
 # like JavaScript's for...of over st.units: units added during the loop are visited too
 static func near(st: Dictionary, si: int, c, r: float, fn: Callable) -> void:
+	var list: Array = st.bySide[si]
 	var i = 0
-	while i < st.units.size():
-		var e: Unit = st.units[i]
+	while i < list.size():
+		var e: Unit = list[i]
 		i += 1
-		if e.side == si and not e.dead and hyp(e.pos - c.pos, e.lat - c.lat) <= r:
+		if not e.dead and hyp(e.pos - c.pos, e.lat - c.lat) <= r:
 			fn.call(e)
 
 static func credit(as_: SideState, u: Unit, d: float) -> void:
@@ -1211,8 +1251,10 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	return total
 
 static func terrorOn(st: Dictionary, att: Unit) -> bool:
-	for e in st.units:
-		if e.side == att.side or e.dead:
+	if not st.terrorTeam[1 - att.side]:
+		return false   # no side on the other team has Demons (2): nothing can frighten
+	for e in st.bySide[1 - att.side]:
+		if e.dead:
 			continue
 		var lv: int = st.sides[e.owner].lv("Demons")
 		if lv < 2:
@@ -1300,8 +1342,8 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	for p in st.pal[tgt.side]:
 		if not p.dead and p != tgt and truthy(p.traits.get("avenger")) and dist(p, tgt) <= C("devotionR"):
 			p.avengeT = maxf(p.avengeT, float(p.traits.avenger))
-	for e in st.units:
-		if e.side != tgt.side and not e.dead and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
+	for e in st.bySide[1 - tgt.side]:
+		if not e.dead and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
 			heal(e, e.maxHp * float(e.traits.soulFeast))
 	if not tgt.summon:
 		var sk = null
@@ -1425,8 +1467,8 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {})
 	var others = func() -> Array:
 		var l = []
-		for e in st.units:
-			if e.side == tside and not e.dead and e != tgt:
+		for e in st.bySide[tside]:
+			if not e.dead and e != tgt:
 				l.append(e)
 		return ssort(l, func(a, b): return dist(a, tp) - dist(b, tp))
 	if truthy(T.get("splash")):
@@ -1437,8 +1479,8 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("spray")):
 		var dir = 1 if u.side == 0 else -1
 		var c = []
-		for e in st.units:
-			if e.side == tside and not e.dead and e != tgt and (e.pos - u.pos) * dir >= -0.5 and dist(e, u) <= u.rng + 1 and aimable(e, true):
+		for e in st.bySide[tside]:
+			if not e.dead and e != tgt and (e.pos - u.pos) * dir >= -0.5 and dist(e, u) <= u.rng + 1 and aimable(e, true):
 				c.append([dist(e, u), e])
 		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, splashCap - 1):
 			dealDamage(st, u, x[1], base, u.dt, {})
@@ -1462,8 +1504,8 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("pierce")):
 		var dir = 1 if u.side == 0 else -1
 		var c = []
-		for e in st.units:
-			if e.side == tside and not e.dead and e != tgt and (e.pos - tpos) * dir >= 0 and dist(e, tp) <= 6:
+		for e in st.bySide[tside]:
+			if not e.dead and e != tgt and (e.pos - tpos) * dir >= 0 and dist(e, tp) <= 6:
 				c.append([dist(e, tp), e])
 		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, mini(int(orf(T.get("pierceN"), 1.0)), splashCap - 1)):
 			ab(st, "pierce", u, tp, 0.2, {"b": pt(x[1])})
@@ -1513,8 +1555,8 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 		st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": tpos, "lat": tlat}, "s": u.side, "t": 0.12, "fly": u.flying})
 	if truthy(T.get("heal")):
 		var hurt = []
-		for a in st.units:
-			if a.side == u.side and not a.dead and a != u and dist(a, u) <= 12 and a.hp < a.maxHp and not (a.witherT > 0):
+		for a in st.bySide[u.side]:
+			if not a.dead and a != u and dist(a, u) <= 12 and a.hp < a.maxHp and not (a.witherT > 0):
 				hurt.append(a)
 		hurt = ssort(hurt, func(a, b):
 			var dd: float = a.hp / a.maxHp - b.hp / b.maxHp
@@ -1560,30 +1602,39 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var backPref = backline or (rideThrough and not u.first) or (wings and u.first)
 	var air = canHitAir(u)
 	var ext = 10.0 if met and ((backline and u.flying) or (rideThrough and not u.first) or (wings and u.first)) else 0.0
-	var acq = maxf(u.rng + ext, 9)
+	var acq: float = maxf(u.rng + ext, 9)
+	var urng: float = u.rng
+	var reach: float = u.rng + ext
+	var upos: float = u.pos
+	var ulat: float = u.lat
 	var best = null; var bd := 1e9
 	var guard = null; var gd := 1e9
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
 	var fly = null; var fd := 1e9
-	for e in st.units:
-		if e.side == u.side or e.dead or not aimable(e, air):
+	# the hottest loop in the sim: enemies only (st.bySide), cheapest test first, aimable() and dist() written out
+	for e: Unit in st.bySide[1 - u.side]:
+		if e.dead:
 			continue
-		if absf(e.pos - u.pos) > acq:
+		var dx: float = e.pos - upos
+		if absf(dx) > acq:
 			continue
-		var d = dist(e, u)
+		if e.cloaked or e.vanishT > 0 or (e.flying and not air and not (e.pinT > 0)):
+			continue
+		var dy: float = e.lat - ulat
+		var d: float = sqrt(dx * dx + dy * dy)
 		if d > acq:
 			continue
 		if d < sd:
 			sd = d; seek = e
-		if d <= u.rng:
+		if d <= urng:
 			if d < bd:
 				bd = d; best = e
 			if truthy(e.traits.get("guard")) and d < gd:
 				gd = d; guard = e
-		if backPref and e.kind != "melee" and e.kind != "flying" and d <= u.rng + ext and d < kd:
+		if backPref and e.kind != "melee" and e.kind != "flying" and d <= reach and d < kd:
 			kd = d; back = e
-		if skyScreen and e.flying and d <= u.rng + ext and d < fd:
+		if skyScreen and e.flying and d <= reach and d < fd:
 			fd = d; fly = e
 	if guard != null: return guard
 	if fly != null: return fly
@@ -1597,8 +1648,8 @@ static func abilities(st: Dictionary, u: Unit) -> void:
 	if truthy(T.get("challenge")) and u.chalCd <= 0:
 		var r = u.rng + C("challengeR")
 		var c = []
-		for e in st.units:
-			if e.side != u.side and not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
+		for e in st.bySide[1 - u.side]:
+			if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
 				c.append([dist(e, u), e])
 		if c.size():
 			var hit = ssort(c, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap"))).map(func(x): return x[1])
@@ -1636,6 +1687,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		return
 	st.t += dt
 	st.time += dt
+	indexUnits(st)
 	var L = C("laneLen")
 	var front = [null, null]
 	for u in st.units:
@@ -1808,10 +1860,11 @@ static func tick(st: Dictionary, dt: float) -> void:
 			var tpp = 0.0 if side.idx == 0 else L
 			var best = null
 			var bd = 1e9
-			for e in st.units:
-				if e.side == side.idx or e.dead or e.cloaked or e.vanishT > 0: continue
+			var trng: float = C("towerRng")
+			for e: Unit in st.bySide[1 - side.idx]:
+				if e.dead or e.cloaked or e.vanishT > 0: continue
 				var d = absf(e.pos - tpp)
-				if d <= C("towerRng") and d < bd:
+				if d <= trng and d < bd:
 					bd = d; best = e
 			if best != null:
 				side.towerCd = C("towerIvl")
@@ -1822,8 +1875,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 			if side.thunderT >= C("thunderEvery"):
 				side.thunderT = 0
 				var top = null
-				for e in st.units:
-					if e.side != side.team and not e.dead and (top == null or e.hp > top.hp): top = e
+				for e in st.bySide[1 - side.team]:
+					if not e.dead and (top == null or e.hp > top.hp): top = e
 				if top != null:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
 					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {})
