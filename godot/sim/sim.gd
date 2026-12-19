@@ -1535,12 +1535,10 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
 	if melee and truthy(tgt.traits.get("bristle")) and tgt.bristleT > 0 and not u.dead:
 		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {})
-	var others = func() -> Array:
-		var l = []
-		for e in st.bySide[tside]:
-			if not e.dead and e != tgt:
-				l.append(e)
-		return ssort(l, func(a, b): return dist(a, tp) - dist(b, tp))
+	# the k nearest other living units on the target's side, from where the target stood: JavaScript sorts them all by
+	# that distance (stably) and takes the first k, which nearestN gives without the sort
+	var others = func(k: int) -> Array:
+		return nearestN(st, tside, tp, INF, k, tgt)
 	if truthy(T.get("splash")):
 		for e in nearestN(st, tside, tp, float(T.splash.r), splashCap - 1, tgt):
 			dealDamage(st, u, e, base * float(T.splash.pct), u.dt, {})
@@ -1562,12 +1560,12 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		for e in nearestN(st, tside, tp, C("wildfireR"), splashCap - 1, tgt): dealDamage(st, u, e, base * C("wildfirePct"), u.dt, {"wildfire": true})
 	if truthy(T.get("chain1")) or truthy(T.get("chainN")):
 		var n = int(T.chainN) if truthy(T.get("chainN")) else 1
-		for o in others.call().slice(0, mini(n, splashCap - 1)):
+		for o in others.call(mini(n, splashCap - 1)):
 			if dist(o, tp) <= 10:
 				dealDamage(st, u, o, base * orf(T.get("chainPct"), 0.4), u.dt, {})
 				st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
 	if has(as_, "Storm", u) and st.rng.next() < C("chainChance"):
-		for o in others.call().slice(0, 2):
+		for o in others.call(2):
 			if dist(o, tp) <= 10:
 				dealDamage(st, u, o, base * C("chainPct"), u.dt, {})
 				st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
