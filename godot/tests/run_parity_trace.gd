@@ -83,6 +83,12 @@ static func step(run: Dictionary, r: Lcg, out: Array) -> bool:
 			var tag = ev.tags[ri(r, ev.tags.size())] if ev.get("tags") != null else null
 			if Run.eventChoose(run, {"key": key, "tag": tag}): return true
 		return Run.leave(run)
+	if run.phase == "camp":
+		var x = r.next()
+		var u = Run.upgradable(run)
+		if x < 0.33 and Run.campChoose(run, "life"): return true
+		if x < 0.66 and u.size() and Run.campChoose(run, "head", u[ri(r, u.size())]): return true
+		return Run.campChoose(run, "shop")
 	if run.phase == "upgrade":
 		var u = Run.upgradable(run)
 		if u.size() and Run.upgradeNode(run, u[ri(r, u.size())]): return true

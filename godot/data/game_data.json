@@ -92,6 +92,7 @@
   "supportCap": 0.5,
   "overtimeFrom": 8,
   "overtimePush": 0.1,
+  "latticeReach": 2,
   "loneN": 1,
   "loneEvery": 3,
   "pennantStep": 0.04,
@@ -104,11 +105,23 @@
   "pathR": 5,
   "devotionR": 6,
   "packR": 5,
-  "packCap": 0.3,
   "hexTime": 3,
   "quakeR": 3,
   "zoneDps": 0.3,
-  "zoneR": 2.5
+  "zoneR": 2.5,
+  "abNear": 8,
+  "spearsKnock": 1.5,
+  "challengeEvery": 6,
+  "challengeTime": 3,
+  "challengeR": 1.5,
+  "consEvery": 8,
+  "consTime": 3,
+  "howlEvery": 6,
+  "howlTime": 3,
+  "bristleEvery": 5,
+  "bristleTime": 2,
+  "harpoonEvery": 3,
+  "breachEvery": 3
  },
  "COOP_CFG": {
   "laneWiden": 0.5
@@ -326,10 +339,10 @@
     "dt": "Slashing",
     "at": "Heavy",
     "traits": {
-     "guard": true
+     "challenge": true
     }
    },
-   "text": "Guard: enemies in reach must attack a Knight before any other unit.",
+   "text": "Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.",
    "adjText": "Units of a touching Frost building of another faction take 20% less damage.",
    "adj": {
     "to": "neighbor",
@@ -438,11 +451,12 @@
     "dt": "Piercing",
     "at": "Heavy",
     "traits": {
-     "reach": true
+     "reach": true,
+     "spears": 2
     }
    },
-   "text": "Reach: Pikemen can hit flying units.",
-   "adjText": "Melee units from a touching Earth building of another faction gain Reach.",
+   "text": "Set spears: the first enemy to reach each Pikeman takes double damage and is knocked back 1.5 m. Pikemen can hit flying units.",
+   "adjText": "Melee units from a touching Earth building of another faction can hit flying units.",
    "adj": {
     "to": "neighbor",
     "traits": {
@@ -451,9 +465,9 @@
    },
    "paths": {
     "A": {
-     "name": "Brace",
-     "text": "Double damage to anything that walks into them (melee units).",
-     "v": 1,
+     "name": "Bristling line",
+     "text": "Set spears comes back every 5 seconds.",
+     "v": 5,
      "fit": {
       "base": 0.5,
       "melee": 2
@@ -537,11 +551,11 @@
     "dt": "Slashing",
     "at": "Heavy",
     "traits": {
-     "devotion": 0.15
+     "consecrate": 0.3
     }
    },
-   "text": "Devotion: your units near a Paladin take 15% less damage.",
-   "adjText": "Units of a touching Light building of another faction take another 10% less damage near your Paladins.",
+   "text": "Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.",
+   "adjText": "Units of a touching Light building of another faction take another 10% less damage on consecrated ground.",
    "adj": {
     "to": "neighbor",
     "traits": {
@@ -551,8 +565,8 @@
    "paths": {
     "A": {
      "name": "Holy ground",
-     "text": "Devotion also heals nearby allies 2% of their health a second.",
-     "v": 0.02,
+     "text": "Consecrate also heals allies on it 10% of their health.",
+     "v": 0.1,
      "fit": {
       "base": 1.2
      },
@@ -857,10 +871,10 @@
       "r": 3,
       "pct": 0.6
      },
-     "towerBonus": 1.5
+     "breach": 3
     }
    },
-   "text": "Long range. Shots splash (up to 3 enemies), and deal 50% more damage to the enemy tower. Cannot hit flyers.",
+   "text": "Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.",
    "adjText": "Units of a touching Light building of another faction deal 50% more damage to the tower.",
    "adj": {
     "to": "neighbor",
@@ -871,12 +885,12 @@
    "paths": {
     "A": {
      "name": "Siege shells",
-     "text": "Double damage to the enemy tower instead of +50%.",
-     "v": 1,
+     "text": "Breach shot comes every 2nd shell.",
+     "v": 2,
      "fit": {
       "base": 1.1
      },
-     "grow": true
+     "grow": false
     },
     "B": {
      "name": "Flak",
@@ -1266,10 +1280,10 @@
     "dt": "Slashing",
     "at": "Light",
     "traits": {
-     "pack": 0.1
+     "howl": 0.3
     }
    },
-   "text": "Pack: +10% damage for each other wolf nearby, up to +30%.",
+   "text": "Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.",
    "adjText": "Units of a touching Frost building of another faction move 20% faster.",
    "adj": {
     "to": "neighbor",
@@ -1278,7 +1292,7 @@
    "paths": {
     "A": {
      "name": "Pack hunt",
-     "text": "The Pack bonus counts every allied unit nearby, not just wolves.",
+     "text": "The Howl drives every ally nearby, not just wolves.",
      "v": null,
      "fit": {
       "base": 1.2
@@ -1319,10 +1333,10 @@
     "dt": "Piercing",
     "at": "Light",
     "traits": {
-     "antiAir": true
+     "harpoon": 3
     }
    },
-   "text": "Sky hunters: flying javelin throwers that deal 75% more damage to other flyers.",
+   "text": "Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.",
    "adjText": "Touching a Storm building of another faction: this Roost produces 1 extra rider.",
    "adj": {
     "to": "self",
@@ -1480,22 +1494,22 @@
     "dt": "Slashing",
     "at": "Heavy",
     "traits": {
-     "thorns": true
+     "bristle": 0.6
     }
    },
-   "text": "Spiked armor: melee attackers take 25% of their damage back.",
-   "adjText": "Units of a touching Light building of another faction gain Spiked armor.",
+   "text": "Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.",
+   "adjText": "Units of a touching Light building of another faction gain Bristle.",
    "adj": {
     "to": "neighbor",
     "traits": {
-     "thorns": true
+     "bristle": 0.6
     }
    },
    "paths": {
     "A": {
      "name": "Barbed hide",
-     "text": "Spiked armor returns 50% instead of 25%.",
-     "v": 0.5,
+     "text": "Bristle returns 120% instead of 60%.",
+     "v": 1.2,
      "fit": {
       "base": 0.5,
       "melee": 1.5
@@ -2365,13 +2379,16 @@
     "other",
     "battle",
     "mixed",
-    "battle",
+    "midboss",
     "other",
+    "battle",
     "battle",
     "mixed",
     "battle",
     "other",
     "battle",
+    "battle",
+    "camp",
     "boss"
    ],
    "widthMin": 3,
@@ -2436,6 +2453,18 @@
     "extraSteps": 3,
     "startLevel": 2
    },
+   "midboss": {
+    "tier": "mid-boss",
+    "poolSize": 8,
+    "ai": {
+     "delay": 1,
+     "mistake": 0.05
+    },
+    "extraSteps": 2,
+    "maxElements": 4,
+    "crowns": 30,
+    "goldChoices": 3
+   },
    "peakEvery": 2,
    "peakFrom": 10,
    "advTowerHp": 150,
@@ -2479,13 +2508,16 @@
    "eventUpgradeChance": 0.5,
    "headStep": 1,
    "headStack": true,
-   "headMax": 2
+   "headMax": 2,
+   "campLife": 1
   },
   "NAMES": {
    "currency": "Crowns",
    "shop": "Wayfarer's Market",
    "upgradeNode": "Tempering Anvil",
    "boss": "The Ashen Warlord",
+   "midboss": "The Iron Regent",
+   "camp": "Vigil Fire",
    "retagEvents": [
     "Banner of Many Colours",
     "The Turncoat's Oath"
@@ -2594,8 +2626,8 @@
     "id": "r_lattice",
     "rule": "lattice",
     "name": "Lattice Compass",
-    "short": "Auras touch diagonally",
-    "text": "aura buildings also touch buildings on their diagonal corners."
+    "short": "Auras reach 2 tiles",
+    "text": "aura buildings reach every building within 2 tiles, not only the ones touching them."
    },
    {
     "id": "r_kinship",

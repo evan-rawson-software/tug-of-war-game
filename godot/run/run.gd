@@ -206,13 +206,26 @@ static func nodeType(run: Dictionary, kind: String, f: int) -> String:
 	var other = func() -> String:
 		var w: Dictionary = C.otherWeights
 		return pickWeighted(run, w.keys(), func(k): return w[k])
-	if kind == "boss":
-		return "boss"
+	if kind == "boss" or kind == "midboss" or kind == "camp":
+		return kind
 	if kind == "battle":
 		return battle.call()
 	if kind == "other":
 		return other.call()
 	return battle.call() if rnd(run) < float(C.mixedBattleChance) else other.call()
+
+# single stops: the boss, the mid-run boss and the camp before the boss (nothing can fork into them)
+const SINGLE := {"boss": 1, "midboss": 1, "camp": 1}
+static func isSingle(n) -> bool:
+	return n != null and SINGLE.has(n.type)
+static func isFight(n) -> bool:
+	return n != null and (n.type == "battle" or n.type == "elite" or n.type == "midboss" or n.type == "boss")
+# a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
+static func gapAt(byId: Dictionary, n):
+	if n.next.size() != 1:
+		return null
+	var m = byId[int(n.next[0])]
+	return m if m.next.size() == 1 and not isSingle(byId[int(m.next[0])]) else null
 
 static func _byId(floors: Array) -> Dictionary:
 	var byId = {}
@@ -253,12 +266,10 @@ static func ensureForks(floors: Array) -> void:
 				n.next = Sim.ssort(n.next, func(x, y): return _idx(B, byId[int(x)]) - _idx(B, byId[int(y)]))
 				return true
 		return false
-	for f in range(0, floors.size() - 3):
+	for f in range(0, floors.size() - 2):
 		for n in floors[f]:
-			if n.next.size() != 1:
-				continue
-			var m = byId[int(n.next[0])]
-			if m.next.size() != 1:
+			var m = gapAt(byId, n)
+			if m == null:
 				continue
 			if not addFork.call(f, n):
 				addFork.call(f + 1, m)
@@ -270,7 +281,7 @@ static func makeMap(run: Dictionary) -> Dictionary:
 	var plan: Array = C.floorPlan
 	for f in plan.size():
 		var kind: String = plan[f]
-		var w: int = 1 if kind == "boss" else int(C.widthMin) + ri(run, int(C.widthMax) - int(C.widthMin) + 1)
+		var w: int = 1 if SINGLE.has(kind) else int(C.widthMin) + ri(run, int(C.widthMax) - int(C.widthMin) + 1)
 		var row = []
 		for c in w:
 			row.append({"id": id, "floor": f, "col": c, "type": nodeType(run, kind, f), "next": []})
@@ -299,16 +310,28 @@ static func makeMap(run: Dictionary) -> Dictionary:
 			floors[f][c].next = best.next[f][c]
 	for row in floors:
 		for n in row:
-			if n.type == "battle" or n.type == "elite" or n.type == "boss":
+			if isFight(n):
 				n.enemy = makeEnemy(run, n)
+	# the mid-run boss's rule: one of the boss rules, never the final boss's, picked from its own enemy seed
+	var flat = []
+	for row in floors:
+		flat.append_array(row)
+	var boss = null
+	for n in flat:
+		if n.type == "boss":
+			boss = n; break
+	var others = GD.RUN.BOSS_RULES.filter(func(rr): return boss == null or rr.id != boss.enemy.rule)
+	for n in flat:
+		if n.type == "midboss" and others.size():
+			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
 	return {"floors": floors}
 
 static func forkGaps(floors: Array) -> int:
 	var byId = _byId(floors)
 	var g = 0
-	for f in range(0, floors.size() - 3):
+	for f in range(0, floors.size() - 2):
 		for n in floors[f]:
-			if n.next.size() == 1 and byId[int(n.next[0])].next.size() == 1:
+			if gapAt(byId, n) != null:
 				g += 1
 	return g
 
@@ -352,10 +375,19 @@ static func _stage_for(f: int) -> Dictionary:
 			return s
 	return {}
 
+# the floor number an enemy's strength is worked out from: camp floors don't count
+static func climb(f: int) -> int:
+	var n = 0
+	var plan: Array = CFG().floorPlan
+	for i in mini(f, plan.size()):
+		if plan[i] == "camp":
+			n += 1
+	return f - n
+
 static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
-	var f: int = node.floor
+	var f: int = climb(int(node.floor))
 	var C = CFG()
-	var st: Dictionary = C.boss if node.type == "boss" else (C.elite if node.type == "elite" else _stage_for(f))
+	var st: Dictionary = C.boss if node.type == "boss" else (C.midboss if node.type == "midboss" else (C.elite if node.type == "elite" else _stage_for(f)))
 	var size: int = int(st.poolSize)
 	var nf: int = 2 if size >= 6 else (1 if rnd(run) < 0.5 else 2)
 	var factions: Array = shuffle(run, GD.FACTIONS).slice(0, nf)
@@ -416,6 +448,8 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var name: String
 	if node.type == "boss":
 		name = NAMES().boss
+	elif node.type == "midboss":
+		name = NAMES().midboss
 	elif node.type == "elite":
 		name = NAMES().elites[factions[0]]
 	else:
@@ -462,13 +496,13 @@ static func buildingCands(run: Dictionary, kind: String) -> Array:
 		own[e.id] = true
 	var out = []
 	for b in GD.BUILDINGS:
-		if not own.has(b.id) and (kind != "loss" or b.rarity == "Bronze"):
+		if not own.has(b.id) and (kind != "loss" or b.rarity == "Bronze") and (kind != "midboss" or b.rarity == "Gold"):
 			out.append(b)
 	return out
 
 static func drawBuildings(run: Dictionary, kind: String, avoid = null, count: int = 0) -> Array:
-	var w: Dictionary = CFG().eliteWeights if kind == "elite" else CFG().weights
-	var n: int = count if count else int(CFG().offerSize)
+	var w: Dictionary = CFG().eliteWeights if (kind == "elite" or kind == "midboss") else CFG().weights
+	var n: int = count if count else (int(CFG().midboss.goldChoices) if kind == "midboss" else int(CFG().offerSize))
 	var c = buildingCands(run, kind)
 	if avoid != null and c.size() - avoid.size() >= n:
 		c = c.filter(func(b): return not avoid.has(b.id))
@@ -622,8 +656,10 @@ static func travel(run: Dictionary, id) -> bool:
 	var n = node(run, id)
 	run.at = int(id)
 	run.visited.append(int(id))
-	if n.type == "battle" or n.type == "elite" or n.type == "boss":
+	if isFight(n):
 		run.phase = "loadout"
+	elif n.type == "camp":
+		run.phase = "camp"
 	elif n.type == "shop":
 		run.shop = makeShop(run)
 		run.phase = "shop"
@@ -736,19 +772,22 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		run.offer = null
 		log_(run, "Defeated " + foe + ". The run is won." if won else "Fell to " + foe + ". The run is over.")
 		return true
+	if n.type == "midboss" and won:
+		run.stats.midbossWon = int(Sim.orf(run.stats.get("midbossWon"), 0.0)) + 1
 	if won:
 		var elite: bool = n.type == "elite"
-		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else 0.0)
+		var mid: bool = n.type == "midboss"
+		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0))
 		gain(run, c)
 		var relics = []
-		if elite:
+		if elite or mid:
 			var free = RELICS().filter(func(r): return not run.relics.has(r.id))
 			relics = shuffle(run, free).slice(0, int(C.eliteRelicChoices)).map(func(r): return r.id)
-		run.offer = makeOffer(run, "elite" if elite else "win")
+		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
-		log_(run, "Beat " + foe + " (+" + jstr(c) + " " + NAMES().currency + ").")
+		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
 	else:
 		run.lives = maxi(0, int(run.lives) - 1)
 		if Sim.truthy(C.lossCrowns):
@@ -903,8 +942,35 @@ static func upgradeNode(run: Dictionary, key) -> bool:
 	run.phase = "map"
 	return true
 
+# ---- the camp before the boss (Evan, 2026-12-19: "Both"): a life back, a free head start, or a market ----
+static func campOptions(run: Dictionary) -> Dictionary:
+	return {"life": run.lives < int(CFG().lives), "head": upgradable(run).size() > 0, "shop": true}
+
+static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
+	if run.phase != "camp":
+		return false
+	var C = CFG()
+	if choice == "life":
+		if run.lives >= int(C.lives):
+			return false
+		run.lives = mini(int(C.lives), int(run.lives) + int(C.campLife))
+		log_(run, "Rested at the " + NAMES().camp + ": a life back (" + str(run.lives) + " of " + jstr(C.lives) + ").")
+	elif choice == "head":
+		if not headStart(run, entry(run, key), NAMES().camp):
+			return false
+	elif choice == "shop":
+		run.shop = makeShop(run)
+		run.shop.camp = true
+		run.phase = "shop"
+		log_(run, "Traded at the " + NAMES().camp + ".")
+		return true
+	else:
+		return false
+	run.phase = "map"
+	return true
+
 static func leave(run: Dictionary) -> bool:
-	if run.phase != "shop" and run.phase != "event" and run.phase != "upgrade":
+	if run.phase != "shop" and run.phase != "event" and run.phase != "upgrade" and run.phase != "camp":
 		return false
 	run.shop = null
 	run.event = null

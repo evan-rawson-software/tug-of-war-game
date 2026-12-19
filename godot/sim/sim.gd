@@ -84,7 +84,23 @@ class Unit:
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
 	var tt: float = 0.0
-	var hg: int = 0    # Holy ground: the tick it last healed
+	# unit abilities: statuses (Challenge taunt, Howl, Bristle spikes, consecrated ground) and each ability's timers and counts
+	var tauntT: float = 0.0
+	var tauntBy = null
+	var howlT: float = 0.0
+	var howlP: float = 0.0
+	var bristleT: float = 0.0
+	var consT: float = 0.0
+	var consP: float = 0.0
+	var chalCd: float = 0.0
+	var howlCd: float = 0.0
+	var bristleCd: float = 0.0
+	var consCd: float = 0.0
+	var spearOn: bool = true
+	var spearT: float = 0.0
+	var harpN: int = 0
+	var breachN: int = 0
+	var holding: bool = false
 	var stepped: bool = false
 	var towerHit: bool = false
 	var dived: bool = false
@@ -558,6 +574,16 @@ static func auraTouch(side: SideState, b) -> Array:
 		set[n.uid] = true
 	var w: int = b.w
 	var h: int = b.h
+	if lat:
+		# Lattice Compass (Evan, 2026-12-19: "Reach 2 tiles"): footprints within latticeReach tiles, when one of the two is an aura
+		for n in side.placed:
+			if is_same(n, b) or set.has(n.uid) or (n.def.kind != "aura" and b.def.kind != "aura"):
+				continue
+			var gx = maxi(0, maxi(n.x - (b.x + w - 1), b.x - (n.x + n.w - 1)))
+			var gy = maxi(0, maxi(n.y - (b.y + h - 1), b.y - (n.y + n.h - 1)))
+			if maxi(gx, gy) <= C("latticeReach"):
+				set[n.uid] = true
+				ns.append(n)
 	for c in [Vector2i(b.x - 1, b.y - 1), Vector2i(b.x + w, b.y - 1), Vector2i(b.x - 1, b.y + h), Vector2i(b.x + w, b.y + h)]:
 		var u = side.cells.get(c)
 		if u == null or u == b.uid or set.has(u):
@@ -761,7 +787,9 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"h_frostB": t.shieldWall = minf(0.75, v)
 		"h_stormA": t.clap = v
 		"h_stormB": t.rideThrough = true
-		"h_earthA": t.brace = v
+		"h_earthA":
+			var p = pathDef(b)
+			t.spearsRe = float(p.v) / pathK(L if L else b.level)
 		"h_earthB": t.skyguard = v
 		"h_lightA": t.holy = v
 		"h_lightB": t.avenger = v
@@ -773,7 +801,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"d_earthB": t.livingStone = v
 		"d_shadowA": t.binding = minf(0.6, v)
 		"d_shadowB": t.spreadRune = true
-		"d_lightA": t.towerBonus = 1 + v
+		"d_lightA": t.breachEvery = v
 		"d_lightB": t.flak = true
 		"e_fireA": t.wildfire = v
 		"e_fireB": t.phoenix = true
@@ -793,7 +821,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"o_earthB": t.warCry = v
 		"o_shadowA": t.trophies = v
 		"o_shadowB": t.poison = v
-		"o_lightA": t.thorns = v
+		"o_lightA": t.bristle = v
 		"o_lightB": t.guard = true
 		"u_fireA":
 			var d = b.def.unit.traits.get("deathBurst")
@@ -1043,17 +1071,25 @@ static func freeze(tgt: Unit, t: float) -> void:
 static func palRefresh(st: Dictionary) -> void:
 	var p = [[], []]
 	for u in st.units:
-		if not u.dead and truthy(u.traits.get("devotion")):
+		if not u.dead and truthy(u.traits.get("consecrate")):
 			p[u.side].append(u)
 	st.pal = p
 
-static func devotionOn(st: Dictionary, tgt: Unit) -> float:
-	var best = 0.0
-	for p in st.pal[tgt.side]:
-		var dv = num(p.traits.get("devotion"))
-		if not p.dead and p != tgt and dist(p, tgt) <= C("devotionR") and dv > best:
-			best = dv
-	return best
+# an ability event for the visuals: { k = "ab", a = name, id, s, pos, lat, t, ... }. Visuals only: nothing reads it back
+static func ab(st: Dictionary, a: String, u: Unit, at, t: float, x: Dictionary = {}) -> void:
+	var e = {"k": "ab", "a": a, "id": u.id, "s": u.side, "pos": at.pos, "lat": at.lat, "t": t}
+	e.merge(x, true)
+	st.fx.append(e)
+
+static func pt(e) -> Dictionary:
+	return {"pos": e.pos, "lat": e.lat}
+
+# an enemy the unit can see within r (Consecrate, Howl, Bristle and Challenge wait for one)
+static func foeNear(st: Dictionary, u: Unit, r: float) -> bool:
+	for e in st.units:
+		if e.side != u.side and not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
+			return true
+	return false
 
 static func zoneAt(st: Dictionary, u: Unit, at: Dictionary, secs: float, poison: bool) -> void:
 	var z = null
@@ -1134,11 +1170,9 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
 	if truthy(T.get("staticShield")) and tgt.ramp >= 5: m *= 1 - float(T.staticShield)
 	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
-	if st.pal[tgt.side].size():
-		var dv = devotionOn(st, tgt)
-		if dv:
-			m *= 1 - dv
-			if truthy(T.get("devoted")): m *= 1 - float(T.devoted)
+	if tgt.consT > 0:
+		m *= 1 - tgt.consP
+		if truthy(T.get("devoted")): m *= 1 - float(T.devoted)
 	if att != null:
 		if att.weakT > 0: m *= 0.75
 		if att.hexT > 0: m *= 1 - att.hexP
@@ -1218,10 +1252,12 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			att.growth = minf(orf(T.get("growCap"), 1.5), att.growth + 0.15)
 		if truthy(T.get("harvest")) and b != null:
 			b.harvest += 1
+			ab(st, "harvest", att, tgt, 0.6)
 		if truthy(att.feed):
 			var fb = byUid(as_, att.feed)
 			if fb != null:
 				fb.harvest += 1
+				ab(st, "harvest", att, tgt, 0.6)
 		if truthy(T.get("trophies")):
 			as_.trophies += 1
 		if truthy(T.get("vanish")):
@@ -1230,6 +1266,8 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			near(st, att.side, att, C("pathR"), func(a): if a.name == att.name: heal(a, a.maxHp * float(T.warCry)))
 		if truthy(T.get("summonOnKill")):
 			var sk = summon(st, att.owner, "skeleton", tgt.pos, att, tgt.lat)
+			if sk != null:
+				ab(st, "grave", att, tgt, 0.6)
 			if sk != null and truthy(T.get("shrapnel")):
 				var nt: Dictionary = sk.traits.duplicate()
 				nt.deathBurst = {"r": 3, "dmg": T.shrapnel}
@@ -1244,6 +1282,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if truthy(TT.get("deathBurst")) and st.depth < 6:
 		st.depth += 1
 		st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
+		ab(st, "cinder", tgt, tgt, 0.5, {"r": TT.deathBurst.r})
 		for e in nearestN(st, 1 - tgt.side, tgt, float(TT.deathBurst.r), int(C("splashCap")), null):
 			dealDamage(st, tgt, e, float(TT.deathBurst.dmg), "Magic", {})
 			if truthy(TT.get("ashCloud")):
@@ -1296,26 +1335,31 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
 	var m = 1 + u.growth
-	if (u.first or u.recharged) and truthy(T.get("firstMult")): m *= float(T.firstMult)
+	if (u.first or u.recharged) and truthy(T.get("firstMult")):
+		m *= float(T.firstMult)
+		ab(st, "lance", u, u, 0.35, {"b": pt(tgt)})
 	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
 	if u.ambush:
 		m *= 2
 		u.ambush = false
-	if truthy(T.get("execute")) and tgt.hp < tgt.maxHp * 0.3: m *= 2
-	if truthy(T.get("antiAir")) and tgt.flying: m *= 1.75
+	if truthy(T.get("execute")) and tgt.hp < tgt.maxHp * 0.3:
+		m *= 2
+		ab(st, "execute", u, tgt, 0.3)
+	# Harpoon: every harpoonEvery-th javelin at a flyer deals T.harpoon times the damage
+	if truthy(T.get("harpoon")) and tgt.flying:
+		u.harpN += 1
+		if u.harpN % int(C("harpoonEvery")) == 0:
+			m *= float(T.harpoon)
+			ab(st, "harpoon", u, u, 0.25, {"b": pt(tgt), "fly": true})
 	if truthy(T.get("ramp")): m *= 1 + 0.1 * u.ramp
-	if truthy(T.get("brace")) and tgt.kind == "melee": m *= 1 + float(T.brace)
+	var spear: bool = truthy(T.get("spears")) and u.spearOn
+	if spear: m *= float(T.spears)
 	if truthy(T.get("skyguard")) and tgt.flying: m *= 1 + float(T.skyguard)
 	if truthy(T.get("skyScreen")) and tgt.flying: m *= 1 + float(T.skyScreen)
 	if u.avengeT > 0: m *= 2
 	if u.riteT > 0: m *= 1 + u.riteP
 	if truthy(T.get("trophies")): m *= 1 + float(T.trophies) * as_.trophies
-	if truthy(T.get("pack")):
-		var c = 0
-		for a in st.units:
-			if a != u and not a.dead and a.side == u.side and (truthy(T.get("packAll")) or a.name == u.name) and dist(a, u) <= C("packR"):
-				c += 1
-		m *= 1 + minf(C("packCap"), float(T.pack) * c)
+	if u.howlT > 0: m *= 1 + u.howlP
 	m *= 1 + overtimePush(st.round)
 	m *= lastStand(st, as_)
 	var melee = u.rng <= 4
@@ -1329,6 +1373,13 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		return
 	u.nh += 1
 	var splashCap = int(C("splashCap"))
+	if spear:
+		# Set spears landed: knock the target back (flyers stay put), then wait for Bristling line if it has it
+		u.spearOn = false
+		if truthy(T.get("spearsRe")): u.spearT = float(T.spearsRe)
+		if not tgt.dead and not tgt.flying:
+			tgt.pos = maxf(0, minf(C("laneLen"), tgt.pos + (1 if u.side == 0 else -1) * C("spearsKnock")))
+		ab(st, "spears", u, u, 0.35, {"b": pt(tgt)})
 	if truthy(T.get("mark")):
 		tgt.markT = 3
 		if truthy(T.get("markBurn")): setBurn(tgt, u, float(T.markBurn), u.dmg * 0.15)
@@ -1342,6 +1393,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("hamstring")): applySlow(tgt, C("chillTime"), float(T.hamstring))
 	if truthy(T.get("quake")):
 		for e in nearestN(st, tside, tp, C("quakeR"), splashCap, null): applySlow(e, float(T.quake), 1 - C("chillSlow"))
+		ab(st, "quake", u, tp, 0.5, {"r": C("quakeR")})
 	if truthy(T.get("aftershock")) and u.nh % 3 == 0:
 		for e in nearestN(st, tside, tp, C("quakeR"), splashCap, null): stun(e, float(T.aftershock))
 	if truthy(T.get("burn")): setBurn(tgt, u, 3.0 if typeof(T.burn) == TYPE_BOOL else float(T.burn), u.dmg * 0.15)
@@ -1352,6 +1404,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if u.first and truthy(T.get("stunFirst")): stun(tgt, 1.5 if typeof(T.stunFirst) == TYPE_BOOL else float(T.stunFirst))
 	if u.first and truthy(T.get("charge")):
 		stun(tgt, float(T.charge))
+		ab(st, "charge", u, u, 0.3, {"b": tp})
 		if truthy(T.get("clap")):
 			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
 	if u.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
@@ -1363,9 +1416,11 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("bleed")): setDot(tgt, u, done * float(T.bleed) / 3)
 	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)
 	if truthy(T.get("net")) and tgt.flying: tgt.pinT = maxf(tgt.pinT, float(T.net))
-	if truthy(T.get("lifesteal")): heal(u, done * float(T.lifesteal))
-	if melee and truthy(tgt.traits.get("thorns")) and not u.dead:
-		dealDamage(st, tgt, u, done * (0.25 if typeof(tgt.traits.thorns) == TYPE_BOOL else float(tgt.traits.thorns)), null, {})
+	if truthy(T.get("lifesteal")):
+		heal(u, done * float(T.lifesteal))
+		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
+	if melee and truthy(tgt.traits.get("bristle")) and tgt.bristleT > 0 and not u.dead:
+		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {})
 	var others = func() -> Array:
 		var l = []
 		for e in st.units:
@@ -1385,6 +1440,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 				c.append([dist(e, u), e])
 		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, splashCap - 1):
 			dealDamage(st, u, x[1], base, u.dt, {})
+		ab(st, "spray", u, u, 0.3, {"b": tp, "r": u.rng})
 		if truthy(T.get("molten")): zoneAt(st, u, tp, float(T.molten), false)
 	if truthy(T.get("shatter")):
 		for e in nearestN(st, tside, tp, 3, splashCap - 1, tgt): dealDamage(st, u, e, base * float(T.shatter), u.dt, {})
@@ -1408,6 +1464,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 			if e.side == tside and not e.dead and e != tgt and (e.pos - tpos) * dir >= 0 and dist(e, tp) <= 6:
 				c.append([dist(e, tp), e])
 		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, mini(int(orf(T.get("pierceN"), 1.0)), splashCap - 1)):
+			ab(st, "pierce", u, tp, 0.2, {"b": pt(x[1])})
 			dealDamage(st, u, x[1], base * orf(T.get("piercePct"), 0.6), u.dt, {})
 
 # tgt is a Unit, or null for the enemy tower
@@ -1424,7 +1481,15 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 		if tower:
 			var es: SideState = st.sides[1 - u.side]
 			var d = u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther")) * orf(T.get("towerBonus"), 1.0)
-			if (u.first or u.recharged) and truthy(T.get("firstMult")): d *= float(T.firstMult)
+			# Breach shot: every breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
+			if truthy(T.get("breach")):
+				u.breachN += 1
+				if u.breachN % int(orf(T.get("breachEvery"), C("breachEvery"))) == 0:
+					d *= float(T.breach)
+					ab(st, "breach", u, u, 0.45, {"b": {"pos": tpos, "lat": tlat}})
+			if (u.first or u.recharged) and truthy(T.get("firstMult")):
+				d *= float(T.firstMult)
+				ab(st, "lance", u, u, 0.35, {"b": {"pos": tpos, "lat": tlat}})
 			if truthy(T.get("crushDive")) and not u.towerHit: d *= 1 + float(T.crushDive)
 			u.towerHit = true
 			if truthy(T.get("ramp")): d *= 1 + 0.1 * u.ramp
@@ -1438,6 +1503,9 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			es.taken[u.dt] += d
 			credit(as_, u, d)
 		elif not tgt.dead:
+			# Snipe: a back-line marksman shooting a ranged unit, caster or siege
+			if truthy(T.get("backline")) and u.kind == "ranged" and tgt.kind != "melee" and not tgt.flying:
+				ab(st, "snipe", u, u, 0.25, {"b": pt(tgt)})
 			hitUnit(st, u, tgt)
 	if u.rng > 4:
 		st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": tpos, "lat": tlat}, "s": u.side, "t": 0.12, "fly": u.flying})
@@ -1453,11 +1521,14 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 		for i in mini(lim, hurt.size()):
 			var a: Unit = hurt[i]
 			heal(a, u.dmg * 0.8 * (float(T.massMend) if i else 1.0))
+			ab(st, "mend", u, u, 0.35, {"b": pt(a)})
 			if truthy(T.get("darkRite")):
 				a.riteT = 2
 				a.riteP = float(T.darkRite)
 	if truthy(T.get("launch")) and u.atk % 2 == 1:
 		var g = summon(st, u.owner, "gobling", tpos + (-1 if u.side == 0 else 1), u, tlat)
+		if g != null:
+			ab(st, "fling", u, g, 0.5)
 		if g != null and truthy(T.get("bigGob")):
 			var k = 1 + float(T.bigGob)
 			g.maxHp *= k
@@ -1477,6 +1548,9 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var T: Dictionary = u.traits
 	if truthy(T.get("towerDive")):
 		return null
+	# Challenge: a taunted unit goes for the Knight that challenged it while it lives and can be aimed at
+	if u.tauntT > 0 and u.tauntBy != null and not u.tauntBy.dead and aimable(u.tauntBy, canHitAir(u)):
+		return u.tauntBy
 	var backline = truthy(T.get("backline"))
 	var rideThrough = truthy(T.get("rideThrough"))
 	var wings = truthy(T.get("wings"))
@@ -1515,6 +1589,46 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	if best != null: return best
 	return seek
 
+# ---------- unit abilities on a timer (Evan approved "Unit abilities (draft)", 2026-12-19). Each waits for an enemy nearby ----------
+static func abilities(st: Dictionary, u: Unit) -> void:
+	var T: Dictionary = u.traits
+	if truthy(T.get("challenge")) and u.chalCd <= 0:
+		var r = u.rng + C("challengeR")
+		var c = []
+		for e in st.units:
+			if e.side != u.side and not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
+				c.append([dist(e, u), e])
+		if c.size():
+			var hit = ssort(c, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap"))).map(func(x): return x[1])
+			var ids = []
+			for e in hit:
+				e.tauntT = C("challengeTime"); e.tauntBy = u; e.tt = 0
+				ids.append(e.id)
+			u.chalCd = C("challengeEvery")
+			ab(st, "challenge", u, u, 0.5, {"r": r, "ids": ids})
+	if truthy(T.get("consecrate")) and u.consCd <= 0 and foeNear(st, u, C("abNear")):
+		var cv = float(T.consecrate)
+		var holy = num(T.get("holy"))
+		near(st, u.side, u, C("devotionR"), func(a):
+			a.consP = maxf(a.consP if a.consT > 0 else 0.0, cv)
+			a.consT = C("consTime")
+			if holy: heal(a, a.maxHp * holy))
+		u.consCd = C("consEvery")
+		ab(st, "consecrate", u, u, C("consTime"), {"r": C("devotionR")})
+	if truthy(T.get("howl")) and u.howlCd <= 0 and foeNear(st, u, C("abNear")):
+		var hv = float(T.howl)
+		var all = truthy(T.get("packAll"))
+		near(st, u.side, u, C("packR"), func(a):
+			if all or a.name == u.name:
+				a.howlP = maxf(a.howlP if a.howlT > 0 else 0.0, hv)
+				a.howlT = C("howlTime"))
+		u.howlCd = C("howlEvery")
+		ab(st, "howl", u, u, 0.6, {"r": C("packR")})
+	if truthy(T.get("bristle")) and u.bristleCd <= 0 and foeNear(st, u, C("abNear")):
+		u.bristleT = C("bristleTime")
+		u.bristleCd = C("bristleEvery")
+		ab(st, "bristle", u, u, C("bristleTime"))
+
 static func tick(st: Dictionary, dt: float) -> void:
 	if st.phase != "combat":
 		return
@@ -1548,14 +1662,6 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if z.t <= 0:
 			st.zones.remove_at(i)
 		i -= 1
-	for ps in st.pal:
-		for p in ps:
-			if truthy(p.traits.get("holy")):
-				var hv = float(p.traits.holy)
-				near(st, p.side, p, C("devotionR"), func(a):
-					if a.hg != st.tickN:
-						a.hg = st.tickN
-						heal(a, a.maxHp * hv * dt))
 	var ui = 0
 	while ui < st.units.size():
 		var u: Unit = st.units[ui]
@@ -1580,6 +1686,18 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.rechargeT > 0:
 			u.rechargeT -= dt
 			if u.rechargeT <= 0: u.recharged = true
+		# unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
+		if u.tauntT > 0: u.tauntT -= dt
+		if u.howlT > 0: u.howlT -= dt
+		if u.bristleT > 0: u.bristleT -= dt
+		if u.consT > 0: u.consT -= dt
+		if u.chalCd > 0: u.chalCd -= dt
+		if u.howlCd > 0: u.howlCd -= dt
+		if u.bristleCd > 0: u.bristleCd -= dt
+		if u.consCd > 0: u.consCd -= dt
+		if u.spearT > 0:
+			u.spearT -= dt
+			if u.spearT <= 0: u.spearOn = true
 		if u.burnT > 0:
 			u.burnT -= dt
 			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {})
@@ -1598,6 +1716,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.stunT > 0:
 			u.stunT -= dt
 			continue
+		if truthy(T.get("challenge")) or truthy(T.get("consecrate")) or truthy(T.get("howl")) or truthy(T.get("bristle")):
+			abilities(st, u)
 		if truthy(T.get("shadowStep")) and not u.stepped and met:
 			u.stepped = true
 			var ef = front[1 - u.side]
@@ -1616,7 +1736,15 @@ static func tick(st: Dictionary, dt: float) -> void:
 			u.tg = tgt
 			u.tt = 0.15
 		var hold: bool = u.flying and front[u.side] != null and ((truthy(T.get("backline")) and not met) or (truthy(T.get("towerDive")) and not atTower[u.side]))
-		if truthy(T.get("towerDive")) and not hold: u.dived = true
+		if truthy(T.get("towerDive")) and not hold and not u.dived:
+			u.dived = true
+			ab(st, "gdive", u, u, 0.5)
+		if truthy(T.get("backline")) and u.flying:
+			if hold:
+				u.holding = true
+			elif u.holding:
+				u.holding = false
+				ab(st, "dive", u, u, 0.5)
 		var holdAt: float = front[u.side] if front[u.side] != null else (6.0 if u.side == 0 else L - 6)
 		if tgt != null:
 			var d = dist(tgt, u)

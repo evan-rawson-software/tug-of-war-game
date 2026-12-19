@@ -47,6 +47,12 @@ function step(run, r, out) {
     }
     return R.leave(run);
   }
+  if (run.phase === 'camp') {
+    const x = r(), u = R.upgradable(run);
+    if (x < 0.33 && R.campChoose(run, 'life')) return true;
+    if (x < 0.66 && u.length && R.campChoose(run, 'head', u[ri(r, u.length)])) return true;
+    return R.campChoose(run, 'shop');
+  }
   if (run.phase === 'upgrade') { const u = R.upgradable(run); if (u.length && R.upgradeNode(run, u[ri(r, u.length)])) return true; return R.leave(run); }
   return false;
 }
