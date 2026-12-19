@@ -21,7 +21,8 @@ from mathutils import Vector, Matrix, Euler
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(HERE)))
-ASSETS = os.path.join(REPO, 'assets', 'units', 'v2')
+# KIT_OUT: another output folder (the Warband buildings use assets/buildings/v2)
+ASSETS = os.environ.get('KIT_OUT') or os.path.join(REPO, 'assets', 'units', 'v2')
 FPS = 24
 
 def hexc(h, a=1.0):
@@ -502,7 +503,11 @@ class Unit:
         self._previews(o, ao, made, frames or {}, preview_target, ortho)
         os.makedirs(os.path.join(ASSETS, 'meta'), exist_ok=True)
         fr = {a.name: int(a.frame_range[1]) for a in made}
-        meta = {'slug': self.slug, 'hit': hit if hit is not None else round(fr.get('attack', 24) * 0.4),
+        # the highest point at rest, in the game's axes (x, up, toward the camera): where a building's level crown sits
+        vs = [o.matrix_world @ v.co for v in o.data.vertices]; hv = max(vs, key=lambda v: v.z)
+        crest = [round(hv.x, 3), round(hv.z, 3), round(-hv.y, 3)]
+        meta_extra = {'top': round(hv.z, 3), 'crest': crest}
+        meta = {**meta_extra, 'slug': self.slug, 'hit': hit if hit is not None else round(fr.get('attack', 24) * 0.4),
                 'abilityHit': ability_hit if ability_hit is not None else (round(fr['ability'] * 0.4) if 'ability' in fr else None),
                 'actions': fr, 'tris': tris}
         with open(os.path.join(ASSETS, 'meta', self.slug + '.json'), 'w') as f: json.dump(meta, f)

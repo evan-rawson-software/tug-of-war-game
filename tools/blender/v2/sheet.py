@@ -18,7 +18,8 @@ def stack(ims):
     for i in ims: out.paste(i, (0, y), i); y += i.height
     return out
 
-strips = stack([row(r) for r in job['rows']])
+# a building has no walk, attack or death rows: its strip is the battle-camera view
+strips = stack([row(r) for r in job['rows']]) if job['rows'] else Image.open(job['game']).convert('RGBA')
 strips.convert('RGB').save(job['strips'], quality=85)
 hero = Image.open(job['hero']).convert('RGBA'); th = Image.new('RGBA', hero.size, BG + (255,)); th.paste(hero, (0, 0), hero)
 th.convert('RGB').resize((hero.width // 2, hero.height // 2), Image.LANCZOS).save(job['thumb'], quality=85)

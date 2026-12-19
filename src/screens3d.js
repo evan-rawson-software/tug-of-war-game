@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildingModel, teamColors } from './buildings3d.js';
+import { buildingModel, teamColors, warbandTower } from './buildings3d.js';
 
 const DATA = window.DATA, CFG = DATA.CFG, FACTIONS = DATA.FACTIONS, ELEMENTS = DATA.ELEMENTS;
 const DEF = Object.fromEntries(DATA.BUILDINGS.map(b => [b.id, b]));
@@ -127,6 +127,9 @@ function banner(hex, glyph, h = 1.8, w = .7, stroke) {
 // ---------- props ----------
 function tower(team, s = 1) {
   const T = TEAM[team], g = grp();
+  // Warband art: the Blender tower (when loaded), scaled so its crystal cradle sits where this one's crystal does
+  const WT = warbandTower(team);
+  if (WT) { const k = 7.6 / WT.crystal; WT.g.scale.setScalar(k); g.add(WT.g); const cr = dyn(K.gem(.42, glow(T.glow), 0, 7.6, 0), 'spinBob'); cr.scale.y = 1.5; g.add(cr); g.scale.setScalar(s); return g; }
   g.add(K.cyl(1.75, 1.95, 1.0, P.stone, 'stone', 0, .5, 0, 16), K.cyl(1.25, 1.45, 3.4, P.stone, 'stone', 0, 2.7, 0, 16), K.cyl(1.5, 1.5, .28, T.trim, 'wood', 0, 1.2, 0, 16), K.cyl(1.62, 1.38, .6, P.stone, 'stone', 0, 4.6, 0, 16));
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + .2, c = K.rbox(.46, .5, .42, P.stone, 'stone', Math.sin(a) * 1.42, 5.15, Math.cos(a) * 1.42, .05); c.rotation.y = a; g.add(c); }
   g.add(K.cone(1.15, 1.9, T.main, 'roof', 0, 5.95, 0, 12), K.ball(.14, P.gold, 'metal', 0, 6.95, 0), K.rbox(.78, 1.2, .14, P.woodD, 'wood', 0, .62, 1.9, .04), K.rbox(.7, 1.3, .06, T.main, 'cloth', 0, 2.45, 1.41, .02));

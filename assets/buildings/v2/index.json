@@ -1,0 +1,224 @@
+[
+ {
+  "id": "h_fire",
+  "name": "Ember Range",
+  "faction": "Humans",
+  "unit": "Ember Archer"
+ },
+ {
+  "id": "h_frost",
+  "name": "Winterguard Keep",
+  "faction": "Humans",
+  "unit": "Winterguard Knight"
+ },
+ {
+  "id": "h_storm",
+  "name": "Thunderhoof Stables",
+  "faction": "Humans",
+  "unit": "Thunder Rider"
+ },
+ {
+  "id": "h_earth",
+  "name": "Pikeyard",
+  "faction": "Humans",
+  "unit": "Pikeman"
+ },
+ {
+  "id": "h_shadow",
+  "name": "Spymaster's Lodge",
+  "faction": "Humans",
+  "unit": null
+ },
+ {
+  "id": "h_light",
+  "name": "Chapter of Dawn",
+  "faction": "Humans",
+  "unit": "Paladin"
+ },
+ {
+  "id": "d_fire",
+  "name": "Flamecaster Foundry",
+  "faction": "Dwarves",
+  "unit": "Firebrand"
+ },
+ {
+  "id": "d_frost",
+  "name": "Frostbreaker Hall",
+  "faction": "Dwarves",
+  "unit": "Frostbreaker"
+ },
+ {
+  "id": "d_storm",
+  "name": "Lightning Rod",
+  "faction": "Dwarves",
+  "unit": null
+ },
+ {
+  "id": "d_earth",
+  "name": "Stonebreaker Gate",
+  "faction": "Dwarves",
+  "unit": "Earthshaker"
+ },
+ {
+  "id": "d_shadow",
+  "name": "Runecaster's Vault",
+  "faction": "Dwarves",
+  "unit": "Runecaster"
+ },
+ {
+  "id": "d_light",
+  "name": "Dawn Cannon",
+  "faction": "Dwarves",
+  "unit": "Dawn Cannon"
+ },
+ {
+  "id": "e_fire",
+  "name": "Sunfire Circle",
+  "faction": "Elves",
+  "unit": "Flame Adept"
+ },
+ {
+  "id": "e_frost",
+  "name": "Frostwing Aerie",
+  "faction": "Elves",
+  "unit": "Frostwing"
+ },
+ {
+  "id": "e_storm",
+  "name": "Stormbow Lodge",
+  "faction": "Elves",
+  "unit": "Stormbow"
+ },
+ {
+  "id": "e_earth",
+  "name": "Heartwood Grove",
+  "faction": "Elves",
+  "unit": null
+ },
+ {
+  "id": "e_shadow",
+  "name": "Nightblade Den",
+  "faction": "Elves",
+  "unit": "Nightblade"
+ },
+ {
+  "id": "e_light",
+  "name": "Moonwell",
+  "faction": "Elves",
+  "unit": null
+ },
+ {
+  "id": "o_fire",
+  "name": "Doomflinger Pit",
+  "faction": "Orcs",
+  "unit": "Doomflinger"
+ },
+ {
+  "id": "o_frost",
+  "name": "Frostfang Kennels",
+  "faction": "Orcs",
+  "unit": "Frost Wolf"
+ },
+ {
+  "id": "o_storm",
+  "name": "Wyvern Roost",
+  "faction": "Orcs",
+  "unit": "Wyvern Rider"
+ },
+ {
+  "id": "o_earth",
+  "name": "Grunt Warrens",
+  "faction": "Orcs",
+  "unit": "Grunt"
+ },
+ {
+  "id": "o_shadow",
+  "name": "Headhunter Camp",
+  "faction": "Orcs",
+  "unit": "Headhunter"
+ },
+ {
+  "id": "o_light",
+  "name": "Ironhide Stockade",
+  "faction": "Orcs",
+  "unit": "Ironhide"
+ },
+ {
+  "id": "u_fire",
+  "name": "Cinder Crypt",
+  "faction": "Undead",
+  "unit": "Cinder Ghoul"
+ },
+ {
+  "id": "u_frost",
+  "name": "Bone Chill Obelisk",
+  "faction": "Undead",
+  "unit": null
+ },
+ {
+  "id": "u_storm",
+  "name": "Barrow of Wights",
+  "faction": "Undead",
+  "unit": "Wight"
+ },
+ {
+  "id": "u_earth",
+  "name": "Bonehurler",
+  "faction": "Undead",
+  "unit": "Bonehurler"
+ },
+ {
+  "id": "u_shadow",
+  "name": "Wraithspire",
+  "faction": "Undead",
+  "unit": "Wraith"
+ },
+ {
+  "id": "u_light",
+  "name": "Pale Sanctum",
+  "faction": "Undead",
+  "unit": "Pale Priest"
+ },
+ {
+  "id": "de_fire",
+  "name": "Brimstone Altar",
+  "faction": "Demons",
+  "unit": null
+ },
+ {
+  "id": "de_frost",
+  "name": "Rimefiend Gallery",
+  "faction": "Demons",
+  "unit": "Rimefiend"
+ },
+ {
+  "id": "de_storm",
+  "name": "Tempest Throne",
+  "faction": "Demons",
+  "unit": "Storm Tyrant"
+ },
+ {
+  "id": "de_earth",
+  "name": "Gargoyle Perch",
+  "faction": "Demons",
+  "unit": "Gargoyle"
+ },
+ {
+  "id": "de_shadow",
+  "name": "Imp Warren",
+  "faction": "Demons",
+  "unit": "Shade Imp"
+ },
+ {
+  "id": "de_light",
+  "name": "Fallen Bastion",
+  "faction": "Demons",
+  "unit": "Fallen Lancer"
+ },
+ {
+  "id": "tower",
+  "name": "Tower",
+  "faction": "",
+  "unit": null
+ }
+]

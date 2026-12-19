@@ -7,10 +7,10 @@ import bpy, os, sys, json, math
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ASSETS = os.path.join(HERE, '..', '..', '..', 'assets', 'units', 'v2')
+ASSETS = os.environ.get('KIT_OUT') or os.path.join(HERE, '..', '..', '..', 'assets', 'units', 'v2')
 OUT = os.path.join(ASSETS, 'lod')
-TARGET = 2400          # triangles for foot units
-TARGET_BIG = 3000      # brutes, flyers and siege engines: bigger on screen, more parts
+TARGET = int(os.environ.get('LOD_TARGET', '2400'))          # triangles for foot units (LOD_TARGET overrides, e.g. buildings)
+TARGET_BIG = int(os.environ.get('LOD_TARGET', '3000'))      # brutes, flyers and siege engines: bigger on screen, more parts
 BIG = {'ironhide', 'greater_demon', 'bone_colossus', 'frostwing', 'wyvern_rider', 'wraith', 'gargoyle',
        'dawn_cannon', 'doomflinger', 'bonehurler', 'thunder_rider', 'earthshaker'}
 TEX = 512
