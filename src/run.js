@@ -62,9 +62,9 @@
     // events
     eventUpgradeChance: 0.5,                          // placeholder: share of events that are upgrade events (else tag change)
     // head starts (Evan, 2026-12-19, "Head start"): the run's upgrades (Tempering Anvil, upgrade events, reward picks) make a pool
-    // building arrive headStep levels higher in every battle for the rest of the run. Picking the same building again stacks
-    // (headStack); both are placeholders (undecided).
-    headStep: 1, headStack: true,
+    // building arrive headStep levels higher in every battle for the rest of the run (headStep is a placeholder). Picking the same
+    // building again stacks, up to headMax levels in all (Evan, 2026-12-19: "Cap at 2 levels").
+    headStep: 1, headStack: true, headMax: 2,
   };
 
   // ---- names Claude made up (listed in docs/run-layer.md) ----
@@ -118,7 +118,7 @@
   // ---- pool and variants ----
   const entry = (run, key) => run.pool.find(e => e.key === key) || null;
   // pool buildings a head start can go to: all of them while head starts stack (RUN_CFG.headStack), else those without one
-  const upgradable = run => run.pool.filter(e => RUN_CFG.headStack || !e.head).map(e => e.key);
+  const upgradable = run => run.pool.filter(e => RUN_CFG.headStack ? headOf(e) + RUN_CFG.headStep <= RUN_CFG.headMax : !e.head).map(e => e.key);
   function addToPool(run, id) {
     const b = BASE[id]; if (!b || run.pool.some(e => e.id === id)) return null;
     const e = { key: 'k' + (run.nextKey++), id, head: 0, faction: b.faction, element: b.element };
@@ -492,7 +492,7 @@
 
   // ---- head starts: the run's upgrades (reward picks, upgrade events, the Tempering Anvil) ----
   function headStart(run, e, where) {
-    if (!e || (!RUN_CFG.headStack && e.head)) return false;
+    if (!e || !upgradable(run).includes(e.key)) return false;
     e.head = headOf(e) + RUN_CFG.headStep;
     log(run, BASE[e.id].name + ' gets a head start' + (where ? ' at the ' + where : '') + ': it arrives at level ' + (1 + e.head) + ' in every battle.');
     return true;
