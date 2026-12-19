@@ -5,6 +5,7 @@
 // shadows, rings and the overlay, and feeds each unit's movement and fighting to units3d.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { warbandTower } from './buildings3d.js';
 import { TEAMS, ECOL, FCOL, TYPES, bodyFor, lookFor, lookSize, BODY_SIZE, SCALE, DEATH, createUnits, newState, step, _internal as U } from './units3d.js';
 
 // ---------- palette (from the art style page) ----------
@@ -524,10 +525,16 @@ function create(host) {
   // the towers; each keeps its life from the last frame, to shake when hit and show damage when low
   const towers = [], towerFlames = [];
   TEAMS.forEach((T, i) => {
-    const g = tower(T, rng(17 + i * 31)); g.scale.setScalar(0.8); g.rotation.y = i === 0 ? Math.PI / 2 : -Math.PI / 2; g.position.set(TOWER_X[i], 0, 0);
+    // Warband art (docs/art-sets.md): the Blender tower, if it has loaded, in place of the drawn-in-code keep; the same
+    // size and place, its torches lit at its torch_L / torch_R points and the crystal over its cradle
+    const WT = warbandTower(i);
+    const g = WT ? piv() : tower(T, rng(17 + i * 31)); g.scale.setScalar(0.8); g.rotation.y = i === 0 ? Math.PI / 2 : -Math.PI / 2; g.position.set(TOWER_X[i], 0, 0);
+    if (WT) g.add(WT.g);
     g.updateMatrixWorld(true);
-    g.traverse(o => { if (o.userData.torch) { const f = piv(); o.getWorldPosition(f.position); for (let j = 0; j < 2; j++) { const c = new THREE.Mesh(flameGeo, flameMats[j]); c.scale.setScalar(j ? 0.32 : 0.45); c.position.y = 0.1; f.add(c); } scene.add(f); towerFlames.push(f); } });
-    const b = bakeStatic(g, smat); scene.add(b);
+    const torch = p => { const f = piv(); f.position.copy(p); for (let j = 0; j < 2; j++) { const c = new THREE.Mesh(flameGeo, flameMats[j]); c.scale.setScalar(j ? 0.32 : 0.45); c.position.y = 0.1; f.add(c); } scene.add(f); towerFlames.push(f); };
+    if (WT) for (const p of WT.torches) torch(p.clone().applyMatrix4(g.matrixWorld));
+    else g.traverse(o => { if (o.userData.torch) torch(o.getWorldPosition(new THREE.Vector3())); });
+    const b = WT ? piv() : bakeStatic(g, smat); if (WT) b.add(g); scene.add(b);
     const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.scale.setScalar(5); sh.position.set(TOWER_X[i], 0.03, 0); sh.renderOrder = 1; scene.add(sh);
     const rb = rubble(rng(5 + i)); rb.position.set(TOWER_X[i], 0, 0); const rbb = bakeStatic(rb, smat); rbb.visible = false; scene.add(rbb);
     const CY = 9.75 * 0.8;

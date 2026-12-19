@@ -49,6 +49,16 @@
     list.appendChild(d);
   }
   document.getElementById('count').textContent = n + ' of ' + idx.length + ' units in Warband';
+  // the Warband buildings and tower (the Classic ones are drawn in code, so only the new ones are pictured here)
+  const bi = await fetch('../assets/buildings/v2/index.json').then(r => r.ok ? r.json() : []).catch(() => []);
+  if (bi.length) {
+    const h = document.createElement('h2'); h.textContent = 'Warband buildings'; h.style.cssText = 'grid-column:1/-1;margin:10px 4px 0;font-size:17px'; list.appendChild(h);
+    for (const b of bi) {
+      const d = document.createElement('section'); d.className = 'u';
+      d.innerHTML = `<h2><span>${b.name}</span><small>${b.faction}${b.unit ? ' · ' + b.unit : ''}</small></h2><img class="bimg" loading="lazy" src="../assets/buildings/v2/previews/${b.id}.jpg" alt="" style="width:100%;border-radius:6px;background:#5a5f69">`;
+      list.appendChild(d);
+    }
+  }
   document.getElementById('bStrip').onclick = ev => { document.body.classList.toggle('nostrip'); ev.target.classList.toggle('on'); };
 })();
 </script>

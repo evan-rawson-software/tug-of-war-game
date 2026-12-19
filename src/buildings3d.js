@@ -612,10 +612,15 @@ export function buildingModel(def, o = {}) {
   const id = def.base || def.id, f = o.f || def.faction, e = o.e || def.element, lv = Math.max(0, Math.min(o.lv || 0, 12));
   const dw = def.w || 1, dh = def.h || 1, fw = o.w || dw, fh = o.h || dh, turned = fw !== dw && fw === dh && fw !== fh;
   const path = o.path === 'A' || o.path === 'B' ? o.path : '';
-  const colors = teamColors(), key = [id, f, e, dw, dh, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, path, colors[0].main, colors[1].main].join('|');
+  // Warband art: the building's Blender model (assets/buildings/v2/, made by tools/blender/v2/buildings) in place of
+  // the drawn-in-code one; until it has loaded, the plinth shows and the model drops in when it arrives
+  let wb = artSet() === 'warband' && !o.classic; const WM = wb ? loadNow(bUrl(id)) : null, wmeta = wb ? metaNow(id) : null;
+  if (WM === null) wb = false; // its file failed: the drawn-in-code building
+  const colors = teamColors(), key = [id, f, e, dw, dh, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, path, colors[0].main, colors[1].main, wb ? 'wb' + (WM ? 1 : 0) + (wmeta ? 1 : 0) : ''].join('|');
   let src = cache.get(key);
-  if (!src) { src = make(def, id, f, e, dw, dh, turned, o.team, lv, path); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
+  if (!src) { src = make(def, id, f, e, dw, dh, turned, o.team, lv, path, wb ? { M: WM, meta: wmeta } : null); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
   const g = src.clone(); g.userData.id = def.id;
+  if (wb && !WM) { const hold = g.getObjectByName('wbBody'); if (hold) loadStatic(bUrl(id)).then(M => { if (M) hold.add(staticGroup(M, o.team, e)); }); }
   if (!o.noGuard && def.unit && artSet() === 'warband') guard(g, def, fw, fh, o.team);
   return g;
 }
@@ -630,26 +635,39 @@ export function buildingModel(def, o = {}) {
 function artSet() {
   try { if (typeof window === 'undefined') return 'classic'; if (window.GameArt) return window.GameArt.set; return localStorage.getItem('tow.art') === 'classic' ? 'classic' : 'warband'; } catch (e) { return 'warband'; }
 }
-const guards = new Map(); // slug -> Promise of { parts: [{ geometry, kind }], h } or null
-const GUARD_H = .85; // world units, most of a tile: a figure at the door, not a giant
-function guardModel(slug) {
-  if (guards.has(slug)) return guards.get(slug);
-  const url = new URL('../assets/units/v2/lod/' + slug + '.glb', import.meta.url).href;
+// a Warband model drawn still: every vertex follows one bone and the model is made in its standing pose, so its
+// geometry is used as it is, without a skeleton. Returns a Promise of { parts: [{ geometry, kind, map }], h, nodes }
+// (nodes: the world position of each named node at rest, e.g. a tower's torch_L), or null if it fails.
+const statics = new Map();
+function loadStatic(url) {
+  if (statics.has(url)) return statics.get(url);
   const p = new Promise(ok => new GLTFLoader().load(url, gl => {
-    const parts = []; const box = new THREE.Box3();
+    const parts = [], box = new THREE.Box3(), nodes = {};
     gl.scene.updateMatrixWorld(true);
     gl.scene.traverse(x => {
+      if (x.name && !x.isMesh) nodes[x.name] = x.getWorldPosition(new THREE.Vector3());
       if (!x.isMesh) return;
       const geo = x.geometry.clone(); geo.applyMatrix4(x.matrixWorld);
-      for (const k of ['skinIndex', 'skinWeight']) geo.deleteAttribute(k);
+      for (const k of ['skinIndex', 'skinWeight']) if (geo.getAttribute(k)) geo.deleteAttribute(k);
       geo.userData.keep = 1; geo.computeBoundingBox(); box.union(geo.boundingBox);
       const nm = (x.material && x.material.name) || '', map = x.material && x.material.map;
       parts.push({ geometry: geo, kind: /Team/.test(nm) ? 'team' : /Glow/.test(nm) ? 'glow' : 'body', map });
     });
-    ok(parts.length ? { parts, h: Math.max(.5, box.max.y - Math.min(0, box.min.y)) } : null);
+    ok(parts.length ? { parts, h: Math.max(.5, box.max.y - Math.min(0, box.min.y)), nodes } : null);
   }, undefined, () => ok(null)));
-  guards.set(slug, p); return p;
+  statics.set(url, p); return p;
 }
+const done = new Map(); // url -> the loaded model, once it is there (for building synchronously)
+function loadNow(url) { if (!done.has(url)) { done.set(url, undefined); loadStatic(url).then(M => done.set(url, M || null)); } return done.get(url); }
+const unitUrl = slug => new URL('../assets/units/v2/lod/' + slug + '.glb', import.meta.url).href;
+const bUrl = id => new URL('../assets/buildings/v2/lod/' + id + '.glb', import.meta.url).href;
+const metas = new Map();
+function metaNow(id) {
+  if (!metas.has(id)) { metas.set(id, undefined); fetch(new URL('../assets/buildings/v2/meta/' + id + '.json', import.meta.url)).then(r => r.ok ? r.json() : null).then(m => metas.set(id, m), () => metas.set(id, null)); }
+  return metas.get(id);
+}
+const GUARD_H = .85; // world units, most of a tile
+function guardModel(slug) { return loadStatic(unitUrl(slug)); }
 const guardMats = new Map();
 function guardMat(kind, map, team, elem) {
   const key = kind + '|' + (map && map.uuid) + '|' + team + '|' + elem;
@@ -665,6 +683,11 @@ function guardMat(kind, map, team, elem) {
     m.userData.keep = 1; guardMats.set(key, m);
   }
   return m;
+}
+function staticGroup(M, team, elem, s = 1) {
+  const g = grp();
+  for (const P of M.parts) { const mesh = new THREE.Mesh(P.geometry, guardMat(P.kind, P.map, team, elem)); mesh.scale.setScalar(s); g.add(mesh); }
+  return g;
 }
 function guard(g, def, fw, fh, team) {
   const slug = String(def.unit.name).toLowerCase().trim().replace(/\s+/g, '_');
@@ -684,7 +707,7 @@ function pathMark(g, W, D, path) {
   if (path === 'A') g.add(K.cone(.06, .16, C.gold, 'metal', x, .14 + .5, z, 4), K.box(.14, .02, .02, C.gold, 'metal', x, .14 + .42, z));
   else g.add(rot(K.cyl(.09, .09, .025, C.gold, 'metal', x, .14 + .44, z + .02, 12), Math.PI / 2), rot(K.cyl(.05, .05, .03, '#8a5a1a', 'metal', x, .14 + .44, z + .03, 10), Math.PI / 2));
 }
-function make(def, id, F, e, dw0, dh0, turned, team, lv, path) {
+function make(def, id, F, e, dw0, dh0, turned, team, lv, path, wb) {
   // a square building bigger than 2x2 (the Gold buildings since bases grew, 2026-12-18) is its 2x2 model scaled up whole,
   // so towers, doors and roofs keep their proportions instead of a wide flat plinth with a small building on it
   const S = dw0 === dh0 && dw0 > 2 ? dw0 / 2 : 1, dw = dw0 / S, dh = dh0 / S;
@@ -693,16 +716,35 @@ function make(def, id, F, e, dw0, dh0, turned, team, lv, path) {
   // plinth: bevelled stone with paving on top, edged in the team colour
   g.add(K.rbox(W, .14, D, C.plinth, 'stone', 0, .07, 0, .04), K.rbox(W - .1, .03, D - .1, C.paving, 'stone', 0, .15, 0, .012));
   if (team != null) { const T = (teamColors()[team] || teamColors()[0]); g.add(K.box(W + .05, .05, D + .05, T.main, 'cloth', 0, .025, 0)); }
-  const build = B[id] || B[FALLBACK[def.kind] || 'h_earth'];
-  const s = build({ g, W, D, y0, f, F, e, ec: ECOL[e] || '#fff', eg: EGLOW[e] || '#fff', r, big });
-  element(g, e, W, D, y0, s, big);
+  let s, body = null;
+  if (wb) {
+    // the Warband model carries its own element glow; its meta gives the top and the highest point for the level crown
+    const m = wb.meta, top = m && m.top ? m.top : 1.2;
+    s = { top: y0 + top, crest: m && m.crest ? [m.crest[0], y0 + m.crest[1], m.crest[2]] : [0, y0 + top, 0] };
+    body = grp(0, y0, 0); body.name = 'wbBody';
+    if (wb.M) body.add(staticGroup(wb.M, team, e));
+  } else {
+    const build = B[id] || B[FALLBACK[def.kind] || 'h_earth'];
+    s = build({ g, W, D, y0, f, F, e, ec: ECOL[e] || '#fff', eg: EGLOW[e] || '#fff', r, big });
+    element(g, e, W, D, y0, s, big);
+  }
   levels(g, W, D, lv, team, e, s);
   pathMark(g, W, D, path);
   bake(g);
+  if (body) g.add(body);
   if (turned) g.rotation.y = Math.PI / 2;
   if (S !== 1) g.scale.setScalar(S);
   const sh = blob((turned ? D : W) * S, (turned ? W : D) * S); if (sh) root.add(sh);
   root.name = id; root.userData.top = s.top * S; return root;
+}
+// the Warband tower (tools/blender/v2/buildings/tower.py) for side `team`, or null while it loads (or with Classic art):
+// { g (its group, origin at its foot, front +z, 10.1 tall), torches: [Vector3 in its own frame], crystal (y of the
+// crystal's cradle) }. Start loading early with warbandTower() so it is there when a lane or screen is built.
+export function warbandTower(team) {
+  if (artSet() !== 'warband') return null;
+  const M = loadNow(bUrl('tower'));
+  if (!M) return null;
+  return { g: staticGroup(M, team, 'Light'), torches: ['torch_L', 'torch_R'].map(n => M.nodes[n]).filter(Boolean), crystal: 9.75 };
 }
 // all the model ids that have a shape of their own
 export const MODEL_IDS = Object.keys(B);
@@ -710,4 +752,10 @@ export const atlasCells = () => atlas.cells.size;
 export const atlasTexture = () => atlasTex();
 export { DEF as BUILDING_DEFS };
 
+if (typeof window !== 'undefined' && artSet() === 'warband') {
+  loadNow(bUrl('tower'));
+  const ids = Object.keys(B); let k = 0;
+  const next = () => { if (k >= ids.length || artSet() !== 'warband') return; const id = ids[k++]; metaNow(id); loadStatic(bUrl(id)).then(M => { done.set(bUrl(id), M || null); setTimeout(next, 60); }); };
+  setTimeout(next, 2500);
+}
 if (typeof window !== 'undefined') window.Buildings3D = { model: buildingModel, teamColors, ids: MODEL_IDS, FPAL, ECOL, EGLOW };
