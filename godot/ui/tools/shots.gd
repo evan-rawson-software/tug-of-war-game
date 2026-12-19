@@ -78,6 +78,11 @@ func _go() -> void:
 	var reach: Array = Run.reachable(main.run)
 	main.screen._scout(reach[0]); await settle()
 	await shot("07_map_scout")
+	main.screen._close_sheet()
+	main.stage.map.focus_on(main.run.map.floors[5][0].id); await settle()
+	await shot("07b_map_middle")
+	main.stage.map.focus_on(main.run.map.floors[-1][0].id); await settle()
+	await shot("07c_map_boss")
 	# pool past the loadout, then a battle stop
 	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow"]:
 		Run.addToPool(main.run, id)

@@ -17,7 +17,7 @@ const BOARDW := 19.0
 const LAND := [
 	{"at": 0.0, "g": ["#6c9a44", "#83ad52", "#5a8a3a"], "road": "#d8b27a"},
 	{"at": 0.5, "g": ["#a7a446", "#c4a24a", "#8d8a3c"], "road": "#d1a66e"},
-	{"at": 0.8, "g": ["#7a6656", "#8d7666", "#5b4a44"], "road": "#a8917c"},
+	{"at": 0.8, "g": ["#5a4a44", "#6b5a52", "#463a36"], "road": "#9a8270"},
 ]
 
 var stage: Node3D
@@ -252,7 +252,7 @@ func _build_ground() -> void:
 	nt.color_ramp = grad
 	m.albedo_texture = nt
 	m.uv1_scale = Vector3(1.5, 1.5, 1)
-	m.albedo_color = Color(1.0, 0.98, 0.9)
+	m.albedo_color = Color(0.78, 0.75, 0.68)
 	m.roughness = 1.0
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m

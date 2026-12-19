@@ -59,6 +59,7 @@ func enter(_d := {}) -> void:
 		var bl := Kit.rich("[color=#f0cf85][b]Boss rule: %s.[/b][/color] %s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)], "")
 		bl.custom_minimum_size.x = 640
 		bh.add_child(bl)
+	_boss.add_child(bh)
 	_boss.custom_minimum_size = Vector2(760, 0)
 	_boss.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_boss.position = Vector2(34, 104)

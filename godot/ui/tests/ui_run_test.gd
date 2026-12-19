@@ -44,6 +44,7 @@ func _go() -> void:
 	for r in runs:
 		rng.seed = 1000 + r
 		await play_run(r)
+	await pad_smoke()
 	# the screens that only open from menus
 	main.show_screen("history"); await frames(3)
 	ok(main.screen_name == "history", "Run history opens")
@@ -191,6 +192,57 @@ func play_run(r: int) -> void:
 				ok(false, "unknown screen " + name)
 				return
 	ok(false, "run %d did not end" % r)
+
+# a controller drives the first steps of a run: A on the focused card takes it, A on a camp scouts it, Menu travels
+func press(action: String) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	Input.parse_input_event(e)
+	await frames(1)
+	var u := InputEventAction.new()
+	u.action = action
+	u.pressed = false
+	Input.parse_input_event(u)
+	await frames(3)
+
+func pad_smoke() -> void:
+	var gs: Node = root.get_node("GameSettings")
+	gs.pad_mode = true
+	main.show_screen("title"); await frames(3)
+	var nb := find_button(main.screen, "New run")
+	if main.saved_summary().is_empty(): nb.pressed.emit()
+	else: nb.pressed.emit(); nb.pressed.emit()
+	await frames(4)
+	for i in 4:
+		ok(main.screen_name == "offer", "pad: the draft shows (%s)" % main.screen_name)
+		var n0: int = main.run.pool.size()
+		main.focus_default(); await frames(1)
+		await press("ui_accept")
+		ok(main.run.pool.size() == n0 + 1, "pad: A on the focused card takes it")
+	ok(main.screen_name == "map", "pad: the map follows the draft")
+	main.focus_default(); await frames(1)
+	await press("ui_accept")
+	ok(main.screen._sheet != null, "pad: A on a camp scouts it")
+	await press("ui_cancel")
+	ok(main.screen._sheet == null, "pad: B closes the scouting sheet")
+	main.focus_default(); await frames(1)
+	await press("ui_accept")
+	await press("tow_main")
+	await frames(6)
+	ok(main.screen_name != "map", "pad: Menu travels (%s)" % main.screen_name)
+	await press("tow_settings")
+	ok(main.overlays.get_child_count() == 1, "pad: View opens Settings")
+	await press("tow_tab_next")
+	await press("ui_cancel")
+	await frames(2)
+	ok(main.overlays.get_child_count() == 0, "pad: B closes Settings")
+	await press("ui_cancel")
+	ok(main.overlays.get_child_count() == 1 or main.screen_name == "standin", "pad: B on a run screen opens the pause menu")
+	if main.overlays.get_child_count():
+		await press("ui_cancel")
+	gs.pad_mode = false
+	main.to_title(); await frames(3)
 
 func find_button(n: Node, prefix: String) -> Button:
 	for c in n.get_children():
