@@ -1823,36 +1823,56 @@ static func tick(st: Dictionary, dt: float) -> void:
 			elif u.side == 1 and u.pos < holdAt: u.pos = holdAt
 	# units take up space: bodies on the same layer push each other apart
 	var W: float = st.laneHalf
-	var live = []
-	for u in st.units:
-		if not u.dead: live.append(u)
-	var arr = ssort(live, func(a, b): return a.pos - b.pos)
-	var n = arr.size()
+	# The living units sorted by position, ties in st.units order as JavaScript's stable sort leaves them. For speed the
+	# built-in sort orders [pos, place in st.units] pairs (no GDScript comparator), and the pushing below works on
+	# packed copies of pos, lat, rad, flying and id, written back to the units at the end: the same arithmetic in the
+	# same order, without a property lookup per read.
+	var keys: Array = []
+	for u: Unit in st.units:
+		if not u.dead: keys.append([u.pos, u.ix])
+	keys.sort()
+	var n := keys.size()
+	var units: Array = st.units
+	var arr: Array = []
+	arr.resize(n)
+	var P := PackedFloat64Array()
+	var Q := PackedFloat64Array()
+	var R := PackedFloat64Array()
+	var F := PackedByteArray()
+	var I := PackedInt64Array()
+	P.resize(n); Q.resize(n); R.resize(n); F.resize(n); I.resize(n)
+	for k in n:
+		var u: Unit = units[keys[k][1]]
+		arr[k] = u
+		P[k] = u.pos; Q[k] = u.lat; R[k] = u.rad; F[k] = 1 if u.flying else 0; I[k] = u.id
 	for ai in n:
-		var a: Unit = arr[ai]
 		for bj in range(ai + 1, n):
-			var b: Unit = arr[bj]
-			if b.pos - a.pos > 3.4: break
-			if a.flying != b.flying: continue
-			var need = a.rad + b.rad
-			var dx = b.pos - a.pos
-			var dy = b.lat - a.lat
-			var d2 = dx * dx + dy * dy
+			if P[bj] - P[ai] > 3.4: break
+			if F[ai] != F[bj]: continue
+			var need: float = R[ai] + R[bj]
+			var dx: float = P[bj] - P[ai]
+			var dy: float = Q[bj] - Q[ai]
+			var d2: float = dx * dx + dy * dy
 			if d2 >= need * need: continue
-			var d = sqrt(d2)
+			var d: float = sqrt(d2)
 			if d < 1e-4:
-				dy = (1 if a.id < b.id else -1) * 0.01
+				dy = (1 if I[ai] < I[bj] else -1) * 0.01
 				dx = 0.005
 				d = hyp(dx, dy)
-			var push = (need - d) / 2
-			var ux = dx / d
-			var uy = dy / d
-			a.pos -= ux * push; a.lat -= uy * push; b.pos += ux * push; b.lat += uy * push
-	for u in arr:
-		if u.lat > W: u.lat = W
-		elif u.lat < -W: u.lat = -W
-		if u.pos < 0: u.pos = 0
-		elif u.pos > L: u.pos = L
+			var push: float = (need - d) / 2
+			var ux: float = dx / d
+			var uy: float = dy / d
+			P[ai] -= ux * push; Q[ai] -= uy * push; P[bj] += ux * push; Q[bj] += uy * push
+	for k in n:
+		var u: Unit = arr[k]
+		var lat: float = Q[k]
+		var pos: float = P[k]
+		if lat > W: lat = W
+		elif lat < -W: lat = -W
+		if pos < 0: pos = 0
+		elif pos > L: pos = L
+		u.lat = lat
+		u.pos = pos
 	# towers
 	for side in st.sides:
 		side.towerCd -= dt
