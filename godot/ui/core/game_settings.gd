@@ -1,0 +1,83 @@
+# Autoload GameSettings: the player's settings, kept between sessions through SteamService's cloud save ("settings"
+# slot, with a local copy). Sound levels (src/audio.js), the five Accessibility options (src/access.js,
+# docs/accessibility.md), the Guide's progress (src/tutorial.js), the remembered loadout (src/run-ui.js LAST), and which
+# kind of input the player used last (controller prompts, docs/controls.md).
+# Other code reads it and listens to `changed(section)`; nothing here touches the rules.
+extends Node
+
+const Pal := preload("res://godot/ui/theme/palette.gd")
+
+signal changed(section: String)
+signal input_mode_changed(pad: bool)
+
+const TEXT := {"normal": 1.0, "large": 1.15, "xlarge": 1.3}
+const BARS := {"normal": 1.0, "large": 1.7}
+const SPEED := {"normal": 1.0, "slower": 0.75, "slowest": 0.5}
+
+var audio := {"master": 80, "sfx": 80, "music": 60, "muted": false}
+var access := {"colors": "standard", "text": "normal", "bars": "normal", "speed": "normal", "calm": false}
+var guide := {"v": 1, "done": false, "seen": []}
+var loadout = null          # {seed, keys, pool}: the last loadout picked in this run (src/run-ui.js presetIds)
+var display := {"fullscreen": true}
+var pad_mode := false       # true while the last input came from a controller
+var loaded := false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	load_all()
+
+func load_all() -> void:
+	var txt := ""
+	var svc := get_node_or_null("/root/SteamService")
+	if svc:
+		txt = svc.load_file("settings")
+	var d = JSON.parse_string(txt) if txt != "" else null
+	if typeof(d) == TYPE_DICTIONARY:
+		for k in ["audio", "access", "guide", "display"]:
+			if typeof(d.get(k)) == TYPE_DICTIONARY:
+				get(k).merge(d[k], true)
+		loadout = d.get("loadout")
+	for k in ["master", "sfx", "music"]:
+		audio[k] = clampi(int(audio[k]), 0, 100)
+	if not TEXT.has(access.text): access.text = "normal"
+	if not BARS.has(access.bars): access.bars = "normal"
+	if not SPEED.has(access.speed): access.speed = "normal"
+	if access.colors != "safe": access.colors = "standard"
+	loaded = true
+
+func save() -> void:
+	var svc := get_node_or_null("/root/SteamService")
+	var d := {"format": "tugofwar.settings", "version": 1, "audio": audio, "access": access, "guide": guide, "display": display, "loadout": loadout}
+	if svc:
+		svc.save_file("settings", JSON.stringify(d))
+
+func set_value(section: String, key: String, value) -> void:
+	var d: Dictionary = get(section)
+	if d.get(key) == value:
+		return
+	d[key] = value
+	save()
+	changed.emit(section)
+
+# ---------- what the rest of the game asks (as window.GameAccess in the demo) ----------
+func text_scale() -> float: return TEXT.get(access.text, 1.0)
+func bar_scale() -> float: return BARS.get(access.bars, 1.0)
+func battle_speed() -> float: return SPEED.get(access.speed, 1.0)
+func calm() -> bool: return bool(access.calm)
+func motion() -> float: return 0.0 if access.calm else 1.0
+func team() -> Dictionary: return Pal.TEAM_SAFE if access.colors == "safe" else Pal.TEAM_STANDARD
+
+# ---------- last input: controller or not ----------
+func _input(e: InputEvent) -> void:
+	var pad := pad_mode
+	if e is InputEventJoypadButton and e.pressed:
+		pad = true
+	elif e is InputEventJoypadMotion and absf(e.axis_value) > 0.5:
+		pad = true
+	elif (e is InputEventMouseButton and e.pressed) or e is InputEventScreenTouch:
+		pad = false
+	elif e is InputEventMouseMotion and e.relative.length() > 6:
+		pad = false
+	if pad != pad_mode:
+		pad_mode = pad
+		input_mode_changed.emit(pad)

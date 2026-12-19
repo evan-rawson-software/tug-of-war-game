@@ -1,0 +1,155 @@
+# The interface's icons, drawn from the same SVG glyphs as the browser demo (src/cards.js GLY, src/run-ui.js ICON and
+# RULE_ICON, src/screens3d.js BADGE, src/boot.js CREST), rasterised once by Godot's SVG reader and cached.
+# icon(name, px) for plain icons; faction(f), element(e), brass(glyph) for the round card badges; badge(type) for the
+# painted map-stop badges; crest() for the Rope Crest.
+extends RefCounted
+
+const Pal := preload("res://godot/ui/theme/palette.gd")
+
+const GLY := {
+	"Humans": "M12 3v18M6 9h12M8 20h8", "Dwarves": "M5 5h11v5H5zM10.5 10v11", "Elves": "M12 3C5 9 6 16 12 21C18 16 19 9 12 3M12 7v13", "Orcs": "M7 4c-3 6-1 12 4 15M17 4c3 6 1 12-4 15",
+	"Undead": "M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1", "Demons": "M5 3c0 6 3 8 7 8s7-2 7-8M7 21l5-8 5 8",
+	"Fire": "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6c1 2 1 3 3 4c0-3-1-6 0-9", "Frost": "M12 3v18M4 7.5l16 9M4 16.5l16-9", "Storm": "M14 2L6 13h6l-2 9 8-12h-6z",
+	"Earth": "M3 20L10 8l4 6 2-3 5 9z", "Shadow": "M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3", "Light": "M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
+	"spawner": "M4 21V10l8-6 8 6v11M9 21v-6h6v6M12 4v-2", "aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
+	"melee": "M5 19L17 7M14 4l6 6M7 15l2 2M4 20l2-2", "ranged": "M6 3c7 3 7 15 0 18M6 3v18M4 12h16M16 9l4 3-4 3", "caster": "M7 21L15 9M14 3l1.5 3 3 1.5-3 1.5L14 12l-1.5-3L9.5 7.5l3-1.5z",
+	"siege": "M3 20h18M6 20l3-8h6l3 8M12 12V6M8 6h8M15 4a2 2 0 1 0 0 .1", "flying": "M12 12C9 6 5 5 2 6c3 2 4 5 5 8 2-1 4-1 5-2zM12 12c3-6 7-7 10-6-3 2-4 5-5 8-2-1-4-1-5-2zM12 12v8",
+	"Slashing": "M5 19L19 5M15 5h4v4", "Piercing": "M4 20L20 4M20 4h-6M20 4v6M7 17l-3-1M7 17l1 3", "Magic": "M12 3l2 6 6 .5-4.6 3.8L17 20l-5-3.4L7 20l1.6-6.7L4 9.5 10 9z", "Siege": "M12 4a6 6 0 1 1 0 12a6 6 0 1 1 0-12M4 21h16",
+	"Unarmored": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z", "ArmorLight": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8", "Medium": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8", "Heavy": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6",
+	"hp": "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z", "dmg": "M5 19L17 7M14 4l6 6M7 15l2 2", "range": "M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3", "speed": "M4 7h9M2 12h11M4 17h9M15 6l6 6-6 6",
+	"count": "M8 8a3 3 0 1 1 0 .1M16 8a3 3 0 1 1 0 .1M3 20c0-4 3-6 5-6s5 2 5 6M11 20c0-4 3-6 5-6s5 2 5 6",
+	"partner": "M8 12a4 4 0 1 1 0 .1M16 12a4 4 0 1 1 0 .1M10 12h4",
+	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
+	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
+	"menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
+}
+
+# the run screens' own icons (src/run-ui.js ICON), viewBox 0 0 32 32 unless the string brings its own svg
+const RUN := {
+	"battle": "<g stroke=\"#fff6dc\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M6 6 L22 22M26 6 L10 22\"/><path d=\"M18 26 L26 18M6 18 L14 26\"/></g>",
+	"heart": "<svg viewBox=\"0 0 20 20\"><path d=\"M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z\" fill=\"#C8443A\" stroke=\"#F3A79C\" stroke-width=\"1\"/><path d=\"M6 6.5a2.2 2.2 0 0 1 3 .3\" stroke=\"#fff\" stroke-opacity=\".55\" stroke-width=\"1.3\" fill=\"none\" stroke-linecap=\"round\"/></svg>",
+	"heart_lost": "<svg viewBox=\"0 0 20 20\"><path d=\"M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z\" fill=\"#2a2230\" stroke=\"#6b6470\" stroke-width=\"1\"/><path d=\"M9 6l2 3-2 2 2 3\" stroke=\"#6b6470\" stroke-width=\"1.2\" fill=\"none\"/></svg>",
+	"crown": "<svg viewBox=\"0 0 20 20\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#D9A441\" stroke=\"#F0CF85\"/><circle cx=\"10\" cy=\"10\" r=\"6.6\" fill=\"none\" stroke=\"#8a6420\" stroke-width=\".6\"/><path d=\"M5.5 13 L6.3 7.5 L8.5 10 L10 6.5 L11.5 10 L13.7 7.5 L14.5 13Z\" fill=\"#6B4A12\"/></svg>",
+	"relic": "<svg viewBox=\"0 0 20 20\"><path d=\"M10 2 L17 8 L10 18 L3 8Z\" fill=\"#7E5BC2\" stroke=\"#D9C8FF\"/><path d=\"M3 8h14M10 2 7 8l3 10 3-10z\" stroke=\"#D9C8FF\" stroke-width=\".8\" fill=\"none\"/></svg>",
+	"pool": "<svg viewBox=\"0 0 20 20\"><rect x=\"6\" y=\"2\" width=\"11\" height=\"14\" rx=\"2\" fill=\"#3A3440\" stroke=\"#A9A294\"/><rect x=\"3\" y=\"4.5\" width=\"11\" height=\"14\" rx=\"2\" fill=\"#26232C\" stroke=\"#D9A441\"/><path d=\"M6 9h5M6 12h5M6 15h3\" stroke=\"#D9A441\" stroke-width=\".9\"/></svg>",
+	"gear": "<svg viewBox=\"0 0 24 24\"><path fill=\"#D9A441\" stroke=\"#5a3a0c\" stroke-width=\".6\" d=\"M10.3 2h3.4l.5 2.6c.7.2 1.4.5 2 .8l2.2-1.5 2.4 2.4-1.5 2.2c.3.6.6 1.3.8 2l2.6.5v3.4l-2.6.5c-.2.7-.5 1.4-.8 2l1.5 2.2-2.4 2.4-2.2-1.5c-.6.3-1.3.6-2 .8l-.5 2.6h-3.4l-.5-2.6c-.7-.2-1.4-.5-2-.8l-2.2 1.5-2.4-2.4 1.5-2.2c-.3-.6-.6-1.3-.8-2L2 13.7v-3.4l2.6-.5c.2-.7.5-1.4.8-2L3.9 5.6l2.4-2.4 2.2 1.5c.6-.3 1.3-.6 2-.8z\"/><circle cx=\"12\" cy=\"12\" r=\"3.3\" fill=\"#1C1A21\"/></svg>",
+	"floor": "<svg viewBox=\"0 0 20 20\"><path d=\"M3 17h14M5 17V9l5-5 5 5v8\" fill=\"#3a3440\" stroke=\"#D9A441\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M8.5 17v-4h3v4\" fill=\"none\" stroke=\"#D9A441\" stroke-width=\"1.2\"/></svg>",
+}
+
+# rule relics have their own marks (src/run-ui.js RULE_ICON), viewBox 0 0 20 20
+const RULE_ICON := {
+	"r_lattice": "<path d=\"M10 2 18 10 10 18 2 10Z\" fill=\"#2F5E7A\" stroke=\"#BFE3F5\"/><path d=\"M10 4v12M4 10h12M6 6l8 8M14 6l-8 8\" stroke=\"#BFE3F5\" stroke-width=\".9\"/>",
+	"r_kinship": "<circle cx=\"7\" cy=\"10\" r=\"5\" fill=\"none\" stroke=\"#E0B85A\" stroke-width=\"2\"/><circle cx=\"13\" cy=\"10\" r=\"5\" fill=\"none\" stroke=\"#F3D98E\" stroke-width=\"2\"/>",
+	"r_pennant": "<path d=\"M4 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M5 3l12 3.5L5 10z\" fill=\"#3E6FB0\" stroke=\"#F0E3C0\" stroke-width=\".8\"/><path d=\"M5 5.3l7.6 1.2L5 7.7z\" fill=\"#C8463A\"/><path d=\"M5 6.5l3.8 0 -3.8 1.2z\" fill=\"#E8C14A\"/>",
+	"r_skyhook": "<path d=\"M10 2v7\" stroke=\"#C9D3DC\" stroke-width=\"1.8\"/><path d=\"M10 9c-4 0-5 3-5 5a4 4 0 0 0 8 0\" fill=\"none\" stroke=\"#E8EEF3\" stroke-width=\"2\"/><path d=\"M13 14l2-2.5M13 14l-2.5-1\" stroke=\"#E8EEF3\" stroke-width=\"1.6\"/><path d=\"M3 4l3 1.5L3 7M17 4l-3 1.5L17 7\" fill=\"none\" stroke=\"#8FB8D6\" stroke-width=\"1.3\"/>",
+	"r_lone": "<path d=\"M6 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M7 3h10l-3 3.5 3 3.5H7z\" fill=\"#B23A2E\" stroke=\"#F3A79C\" stroke-width=\".8\"/>",
+}
+
+# the painted map-stop badges (src/screens3d.js BADGE): face colour and glyph on a 24 grid
+const BADGE := {
+	"battle": ["#9c2f26", "M5 19L17 6M15 4l4-.5-.5 4M6.5 14.5l3 3M19 19L7 6M9 4L5 3.5l.5 4M17.5 14.5l-3 3"],
+	"elite": ["#4d2346", "M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1M4 6l2 3M20 6l-2 3"],
+	"boss": ["#2e1114", "M4 18h16M4.5 18L3 8l5 4 4-7 4 7 5-4-1.5 10M12 13.5v.2"],
+	"shop": ["#8a5a14", "M9.5 4h5l-1.5 3h-2zM12 7c-5 0-7 5-7 8a4.5 4 0 0 0 4.5 4h5a4.5 4 0 0 0 4.5-4c0-3-2-8-7-8M14 11.2h-2.6a1.3 1.3 0 0 0 0 2.6h1.2a1.3 1.3 0 0 1 0 2.6H10M12 10v1.2M12 16.4v1.2"],
+	"echo": ["#2f6f78", "M12 10.4a1.6 1.6 0 1 0 .01 0M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.6 9.6 0 0 0 0 13.4M18.7 5.3a9.6 9.6 0 0 1 0 13.4"],
+	"event": ["#4b3c7a", "M8.8 8.8a3.3 3.3 0 1 1 4.8 2.9c-1 .6-1.6 1.2-1.6 2.6M12 17.6v.4"],
+	"upgrade": ["#a24a1c", "M3.5 8h11c.4 2.6 2.4 4 6 4v1.2h-6.3l.9 3.3h2v2.2H6.9v-2.2h2l.9-3.3H8.5C5 13.2 3.5 11.2 3.5 8z"],
+	"camp": ["#2b4f9a", "M4 20h16M6 20l6-14 6 14M12 6V3l5 1.5L12 6"],
+}
+
+const CREST := "<svg viewBox=\"0 0 260 132\"><defs><linearGradient id=\"r\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f7dc94\"/><stop offset=\".55\" stop-color=\"#d9a441\"/><stop offset=\"1\" stop-color=\"#8a6420\"/></linearGradient><linearGradient id=\"b\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f0cf85\"/><stop offset=\"1\" stop-color=\"#8c6a2c\"/></linearGradient></defs><circle cx=\"130\" cy=\"70\" r=\"54\" fill=\"#2b2019\" stroke=\"url(#b)\" stroke-width=\"5\"/><circle cx=\"130\" cy=\"70\" r=\"45\" fill=\"none\" stroke=\"#8c6a2c\" stroke-width=\"1.5\" stroke-dasharray=\"3 5\"/><path d=\"M30 16 L30 120\" stroke=\"#5a4030\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M230 16 L230 120\" stroke=\"#5a4030\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M32 18 L72 24 L62 38 L72 52 L32 46Z\" fill=\"#3d6fd6\" stroke=\"#263f7d\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M228 18 L188 24 L198 38 L188 52 L228 46Z\" fill=\"#cc4538\" stroke=\"#7c2a22\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82\" fill=\"none\" stroke=\"#3a2208\" stroke-width=\"11\" stroke-linecap=\"round\"/><path d=\"M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82\" fill=\"none\" stroke=\"url(#r)\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82\" fill=\"none\" stroke=\"#6b4a16\" stroke-width=\"7\" stroke-dasharray=\"2 6\" stroke-linecap=\"round\" opacity=\".55\"/><circle cx=\"130\" cy=\"80\" r=\"11\" fill=\"url(#r)\" stroke=\"#3a2208\" stroke-width=\"3\"/><path d=\"M123 76 Q130 86 137 76 M123 84 Q130 74 137 84\" fill=\"none\" stroke=\"#6b4a16\" stroke-width=\"2\"/><circle cx=\"30\" cy=\"16\" r=\"5\" fill=\"url(#b)\"/><circle cx=\"230\" cy=\"16\" r=\"5\" fill=\"url(#b)\"/></svg>"
+
+static var _cache := {}
+
+static func from_svg(key: String, svg: String, px: int) -> Texture2D:
+	var k := "%s@%d" % [key, px]
+	if _cache.has(k):
+		return _cache[k]
+	var img := Image.new()
+	# the SVG is drawn at the size asked for: find its viewBox width to scale it
+	var vb := 24.0
+	var at := svg.find("viewBox=\"")
+	if at >= 0:
+		var parts := svg.substr(at + 9, 40).get_slice("\"", 0).split(" ")
+		if parts.size() == 4:
+			vb = maxf(float(parts[2]), float(parts[3]))
+	var err := img.load_svg_from_string(svg, float(px) / vb)
+	var t: Texture2D = null
+	if err == OK:
+		img.generate_mipmaps()
+		t = ImageTexture.create_from_image(img)
+	else:
+		var blank := Image.create(px, px, false, Image.FORMAT_RGBA8)
+		t = ImageTexture.create_from_image(blank)
+	_cache[k] = t
+	return t
+
+static func _hex(c: Color) -> String:
+	return "#" + c.to_html(false)
+
+static func glyph(name: String, col := Color.WHITE, px := 32, w := 2.2) -> Texture2D:
+	var d: String = GLY.get(name, "")
+	return from_svg("g/%s/%s/%s" % [name, col.to_html(), w], "<svg viewBox=\"0 0 24 24\"><path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"%s\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>" % [d, _hex(col), w], px)
+
+# a round badge: a brass rim, a face colour, and a glyph
+static func _disc(key: String, face: String, rim: bool, glyph_d: String, gcol: String, px: int) -> Texture2D:
+	var svg := "<svg viewBox=\"0 0 32 32\"><defs><linearGradient id=\"m\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff0b8\"/><stop offset=\".5\" stop-color=\"#d9a441\"/><stop offset=\"1\" stop-color=\"#6b4a16\"/></linearGradient></defs>"
+	svg += "<circle cx=\"16\" cy=\"16.6\" r=\"15\" fill=\"#000\" opacity=\".35\"/><circle cx=\"16\" cy=\"16\" r=\"15\" fill=\"%s\"/>" % ("url(#m)" if rim else "#2a1806")
+	svg += "<circle cx=\"16\" cy=\"16\" r=\"12.4\" fill=\"%s\" stroke=\"#1a0e04\" stroke-width=\".8\"/>" % face
+	svg += "<g transform=\"translate(4.6 4.6) scale(.95)\"><path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></svg>" % [glyph_d, gcol]
+	return from_svg(key, svg, px)
+
+static func faction(f: String, px := 40) -> Texture2D:
+	return _disc("f/" + f, _hex(Pal.FCOL.get(f, Color.GRAY)), true, GLY.get(f, ""), "#ffffff", px)
+
+static func element(e: String, px := 40) -> Texture2D:
+	return _disc("e/" + e, "#231c26", true, GLY.get(e, ""), _hex(Pal.ECOL.get(e, Color.WHITE)), px)
+
+# kinds, roles, damage types and armour: brass discs with a dark glyph
+static func brass(g: String, px := 40) -> Texture2D:
+	var key := "ArmorLight" if g == "Light_armor" else g
+	return _disc("k/" + g, "#e3b24f", false, GLY.get(key, ""), "#3a2508", px)
+
+static func rarity(r: String, px := 32) -> Texture2D:
+	var c := _hex(Pal.RCOL.get(r, Pal.RCOL.Bronze))
+	return from_svg("r/" + r, "<svg viewBox=\"0 0 24 24\"><path d=\"M12 3l8 7-8 11-8-11z\" fill=\"%s\" stroke=\"#2a1806\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M4 10h16M12 3l-3 7 3 11 3-11z\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".55\" stroke-width=\"1\"/></svg>" % c, px)
+
+static func run_icon(name: String, px := 40) -> Texture2D:
+	var s: String = RUN.get(name, "")
+	if not s.begins_with("<svg"):
+		s = "<svg viewBox=\"0 0 32 32\">" + s + "</svg>"
+	return from_svg("run/" + name, s, px)
+
+static func relic(id: String, px := 40) -> Texture2D:
+	if RULE_ICON.has(id):
+		return from_svg("rel/" + id, "<svg viewBox=\"0 0 20 20\">" + RULE_ICON[id] + "</svg>", px)
+	return run_icon("relic", px)
+
+# a painted map-stop badge: gold rim, the kind's colour, a cream glyph; lit adds a warm halo; past fades it
+static func badge(type: String, px := 128, lit := false) -> Texture2D:
+	var b: Array = BADGE.get(type, BADGE.battle)
+	var svg := "<svg viewBox=\"0 0 128 128\"><defs><linearGradient id=\"rim\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff0b8\"/><stop offset=\".45\" stop-color=\"#e3b24f\"/><stop offset=\"1\" stop-color=\"#7a4f12\"/></linearGradient>"
+	svg += "<radialGradient id=\"h\"><stop offset=\".45\" stop-color=\"#ffdc78\" stop-opacity=\".9\"/><stop offset=\"1\" stop-color=\"#ffc850\" stop-opacity=\"0\"/></radialGradient>"
+	svg += "<radialGradient id=\"f\" cx=\".42\" cy=\".38\" r=\".6\"><stop offset=\"0\" stop-color=\"#ffffff\" stop-opacity=\".22\"/><stop offset=\"1\" stop-color=\"#000000\" stop-opacity=\".2\"/></radialGradient></defs>"
+	if lit:
+		svg += "<circle cx=\"64\" cy=\"64\" r=\"64\" fill=\"url(#h)\"/>"
+	svg += "<circle cx=\"64\" cy=\"68\" r=\"46\" fill=\"#140a08\" opacity=\".45\"/><circle cx=\"64\" cy=\"64\" r=\"46\" fill=\"url(#rim)\"/>"
+	svg += "<circle cx=\"64\" cy=\"64\" r=\"38\" fill=\"%s\"/><circle cx=\"64\" cy=\"64\" r=\"38\" fill=\"url(#f)\"/>" % b[0]
+	svg += "<g transform=\"translate(34 34) scale(2.5)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"%s\" stroke=\"#000\" stroke-opacity=\".45\" stroke-width=\"3.6\" transform=\"translate(.3 .5)\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.3\"/></g></svg>" % [b[1], b[1]]
+	return from_svg("badge/%s/%s" % [type, lit], svg, px)
+
+static func crest(px := 520) -> Texture2D:
+	return from_svg("crest", CREST, px)
+
+# a controller button glyph (Xbox and Steam Deck letters; docs/controls.md)
+static func pad_glyph(action: String, px := 34) -> Texture2D:
+	var spec := {"main": ["#3a3440", "☰"], "back": ["#b8392b", "B"], "alt": ["#d9a52a", "Y"], "info": ["#2f6fc2", "X"],
+		"accept": ["#3d9a46", "A"], "prev": ["#3a3440", "LB"], "next": ["#3a3440", "RB"], "settings": ["#3a3440", "⧉"]}
+	var s: Array = spec.get(action, ["#3a3440", "?"])
+	# Godot's SVG reader draws no text, so the letter is a drawn path for the common ones
+	var paths := {"A": "M10 22l6-13 6 13M12.5 17h7", "B": "M11 9h6a3 3 0 0 1 0 6h-6zM11 15h7a3.5 3.5 0 0 1 0 7h-7zM11 9v13", "X": "M11 9l10 13M21 9L11 22",
+		"Y": "M11 9l5 7 5-7M16 16v6", "☰": "M10 11h12M10 16h12M10 21h12", "⧉": "M9 9h9v9H9zM14 14h9v9h-9z", "LB": "M6 10v11h5M14 10h4a2.5 2.5 0 0 1 0 5h-4zM14 15h5a3 3 0 0 1 0 6h-5zM14 10v11",
+		"RB": "M6 21V10h4a3 3 0 0 1 0 6H6M9 16l3 5M14 10h4a2.5 2.5 0 0 1 0 5h-4zM14 15h5a3 3 0 0 1 0 6h-5zM14 10v11"}
+	var d: String = paths.get(s[1], "")
+	var svg := "<svg viewBox=\"0 0 32 32\"><circle cx=\"16\" cy=\"16.8\" r=\"14\" fill=\"#000\" opacity=\".4\"/><circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"%s\" stroke=\"#f0e6d0\" stroke-width=\"1.6\"/><path d=\"%s\" fill=\"none\" stroke=\"#ffffff\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" transform=\"translate(0 -.5)\"/></svg>" % [s[0], d]
+	return from_svg("pad/" + action, svg, px)
