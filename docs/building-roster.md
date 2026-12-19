@@ -34,7 +34,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Ember Range** (Fire, spawner, Bronze, 1x2, 50 gold)
 - Unit: 2 x Ember Archer, ranged, Piercing damage, Medium armor. Health 70, damage 7 every 1.2s, range 16, speed 6.
 - Ability: Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.
-- Partner effect: A touching Fire building of another faction has its units apply Mark too.
+- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Opening volley: At round start the archers fire one volley at every enemy in range (up to 3). Grows 25% of 1 per level after 4.
 - Path B, Fire arrows: Mark also burns the target for 3 seconds. Grows 25% of 3 per level after 4.
 
@@ -48,7 +48,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Thunderhoof Stables** (Storm, spawner, Bronze, 1x1, 50 gold)
 - Unit: 1 x Thunder Rider, melee, Piercing damage, Heavy armor. Health 190, damage 17 every 1.2s, range 2.5, speed 9.
 - Ability: Thunder charge: its first hit stuns the target for 1 second.
-- Partner effect: Units of a touching Storm building of another faction: their first hit also stuns for 1 second.
+- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Thunderclap: The charge stun also hits enemies within 2 m of the target (up to 3 in all). Grows 25% of 1 per level after 4.
 - Path B, Ride through: After the charge, riders push through the front line to hit the back line. Does not grow.
 
@@ -62,7 +62,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Spymaster's Lodge** (Shadow, aura, Silver, 1x1, 60 gold)
 - Ability: Units from touching spawners are cloaked: enemies cannot target them until they first attack.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is a Shadow building of another faction, its units' first attack is a critical hit.
+- Partner effect: If a touching spawner is a Shadow building of another faction, its units deal 15% more damage.
 - Path A, Scouting: At the start of each build phase, reveals one building in the enemy base. Grows 25% of 1 per level after 4.
 - Path B, Wider net: The aura also reaches diagonal neighbours. Does not grow.
 
@@ -78,21 +78,21 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Flamecaster Foundry** (Fire, spawner, Silver, 2x1, 75 gold)
 - Unit: 1 x Firebrand, caster, Magic damage, Heavy armor. Health 210, damage 15 every 1s, range 6, speed 4.5.
 - Ability: Flame spray: short range; each burst hits up to 3 enemies in front of it.
-- Partner effect: Units of a touching Fire building of another faction set what they hit burning for 2 seconds.
+- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Molten ground: Each burst leaves fire on the ground for 3 seconds (hits up to 3). Grows 25% of 3 per level after 4.
 - Path B, Blast shield: Takes 40% less damage from units in front of it. Grows 25% of 0.4 per level after 4.
 
 **Frostbreaker Hall** (Frost, spawner, Bronze, 2x1, 50 gold)
 - Unit: 1 x Frostbreaker, melee, Siege damage, Heavy armor. Health 260, damage 34 every 1.8s, range 2.5, speed 4.5.
 - Ability: Sunder: enemies hit take 25% more damage from everything for 3 seconds.
-- Partner effect: Units of a touching Frost building of another faction gain Sunder.
+- Partner effect: Units of a touching Frost building of another faction have 20% more health.
 - Path A, Shatterstrike: Hits also strike up to 2 enemies beside the target for 50%. Grows 25% of 0.5 per level after 4.
 - Path B, Unstoppable: Immune to slows and stuns, and moves 30% faster. Grows 25% of 0.3 per level after 4.
 
 **Lightning Rod** (Storm, aura, Bronze, 1x1, 40 gold)
 - Ability: Attacks of units from touching spawners always arc to one extra enemy for 40% damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is a Storm building of another faction, its units' first hit also stuns.
+- Partner effect: If a touching spawner is a Storm building of another faction, its units attack 15% faster.
 - Path A, Overcharge: The arc hits 2 extra enemies instead of 1. Grows 25% of 0.4 per level after 4.
 - Path B, Grounding: Units of touching spawners take 25% less damage from Magic. Grows 25% of 0.25 per level after 4.
 
@@ -106,7 +106,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Runecaster's Vault** (Shadow, spawner, Bronze, 1x2, 50 gold)
 - Unit: 1 x Runecaster, caster, Magic damage, Medium armor. Health 150, damage 30 every 2s, range 15, speed 4.5.
 - Ability: Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.
-- Partner effect: Units of a touching Shadow building of another faction gain Rune of Weakness.
+- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Rune of Binding: Hits also slow the target by 30%. Grows 25% of 0.3 per level after 4.
 - Path B, Spreading rune: The weakness rune also lands on 2 enemies near the target. Does not grow.
 
@@ -122,7 +122,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Sunfire Circle** (Fire, spawner, Bronze, 1x2, 50 gold)
 - Unit: 2 x Flame Adept, caster, Magic damage, Unarmored armor. Health 40, damage 11 every 1.2s, range 14, speed 7.
 - Ability: Burn: enemies hit keep taking damage for 3 seconds.
-- Partner effect: Units of a touching Fire building of another faction gain Burn.
+- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Wildfire: Burn spreads to one enemy beside the target. Grows 25% of 1 per level after 4.
 - Path B, Phoenix: The first Adept to die each round rises again at full health. Does not grow.
 
@@ -136,7 +136,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Stormbow Lodge** (Storm, spawner, Silver, 1x2, 75 gold)
 - Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 45, damage 10 every 0.9s, range 18, speed 7.
 - Ability: Piercing shot: each arrow also hits the enemy behind the target for 60%.
-- Partner effect: Units of a touching Storm building of another faction gain Piercing shot.
+- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Storm arrows: The piercing shot hits 2 enemies behind the target. Grows 25% of 0.6 per level after 4.
 - Path B, Longbow: 40% more range. Grows 25% of 0.4 per level after 4.
 
@@ -150,7 +150,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Nightblade Den** (Shadow, spawner, Bronze, 1x1, 50 gold)
 - Unit: 2 x Nightblade, melee, Slashing damage, Medium armor. Health 60, damage 9 every 0.7s, range 2.5, speed 9.
 - Ability: Finisher: double damage to enemies below 30% health.
-- Partner effect: Units of a touching Shadow building of another faction gain Finisher.
+- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Vanish: After a kill, a Nightblade can't be targeted for 2 seconds. Grows 25% of 2 per level after 4.
 - Path B, Bleed: Hits make the target lose another 20% of the hit over 3 seconds. Grows 25% of 0.2 per level after 4.
 
@@ -187,21 +187,21 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Grunt Warrens** (Earth, spawner, Bronze, 1x2, 50 gold)
 - Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 45, damage 6 every 1s, range 2.5, speed 6.5.
 - Ability: Bloodlust: each kill gives the Grunt +15% damage (up to +150%).
-- Partner effect: Units of a touching Earth building of another faction gain Bloodlust.
+- Partner effect: Units of a touching Earth building of another faction have 20% more health.
 - Path A, Blood frenzy: The Bloodlust cap rises from +150% to +300%. Grows 25% of 3 per level after 4.
 - Path B, War cry: When a Grunt gets a kill, nearby Grunts heal 10% of their health. Grows 25% of 0.1 per level after 4.
 
 **Headhunter Camp** (Shadow, spawner, Silver, 1x2, 75 gold)
 - Unit: 3 x Headhunter, ranged, Piercing damage, Light armor. Health 35, damage 9 every 1.1s, range 15, speed 6.5.
 - Ability: Snipe: targets ranged units, casters and siege in range before anything else.
-- Partner effect: The first attack of units from a touching Shadow building of another faction is a critical hit.
+- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Trophies: Each kill gives every Headhunter +5% damage for the rest of the battle. Grows 25% of 0.05 per level after 4.
 - Path B, Poison darts: Hits deal another 30% of the damage over 3 seconds. Grows 25% of 0.3 per level after 4.
 
 **Ironhide Stockade** (Light, spawner, Bronze, 2x1, 50 gold)
 - Unit: 3 x Ironhide, melee, Slashing damage, Heavy armor. Health 70, damage 6 every 1.2s, range 2.5, speed 5.5.
 - Ability: Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.
-- Partner effect: Units of a touching Light building of another faction gain Bristle.
+- Partner effect: Units of a touching Light building of another faction have 20% more health.
 - Path A, Barbed hide: Bristle returns 120% instead of 60%. Grows 25% of 1.2 per level after 4.
 - Path B, Taunt: Enemies in reach must attack an Ironhide first. Does not grow.
 
@@ -210,21 +210,21 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Cinder Crypt** (Fire, spawner, Bronze, 1x2, 50 gold)
 - Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 130, damage 9 every 1.2s, range 2.5, speed 5.
 - Ability: Cinderburst: explodes when it dies, damaging up to 3 enemies around it.
-- Partner effect: Units of a touching Fire building of another faction also explode when they die.
+- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Bigger blast: Cinderburst reaches 50% farther and deals 50% more damage. Grows 25% of 0.5 per level after 4.
 - Path B, Ash cloud: The explosion makes nearby enemies (up to 3) miss 30% of their attacks for 3 seconds. Grows 25% of 0.3 per level after 4.
 
 **Bone Chill Obelisk** (Frost, aura, Silver, 1x1, 60 gold)
 - Ability: Units from touching spawners always rise once as a skeleton when they die.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is a Frost building of another faction, its units also slow what they hit.
+- Partner effect: If a touching spawner is a Frost building of another faction, its units have 20% more health.
 - Path A, Bone army: Skeletons that rise from touching spawners' units have double health. Grows 25% of 1 per level after 4.
 - Path B, Grave chill: When a touching spawner's unit dies, enemies around it (up to 3) are slowed for 2 seconds. Grows 25% of 2 per level after 4.
 
 **Barrow of Wights** (Storm, spawner, Bronze, 2x1, 50 gold)
 - Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 110, damage 10 every 1.1s, range 2.5, speed 5.5.
 - Ability: Life drain: heals for 30% of the damage it deals.
-- Partner effect: Units of a touching Storm building of another faction gain Life drain.
+- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Soul siphon: Life drain rises from 30% to 60%. Grows 25% of 0.6 per level after 4.
 - Path B, Withering touch: Hits stop the target healing or regenerating for 3 seconds. Grows 25% of 3 per level after 4.
 
@@ -261,14 +261,14 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Rimefiend Gallery** (Frost, spawner, Silver, 1x2, 75 gold)
 - Unit: 1 x Rimefiend, ranged, Piercing damage, Light armor. Health 110, damage 26 every 1.5s, range 17, speed 6.
 - Ability: Ice spikes: every hit slows the target by 30%.
-- Partner effect: Units of a touching Frost building of another faction also slow what they hit.
+- Partner effect: Units of a touching Frost building of another faction have 20% more health.
 - Path A, Frozen solid: Every 4th hit freezes the target for 1.5 seconds. Grows 25% of 1.5 per level after 4.
 - Path B, Ice lance: Hits also strike the enemy behind the target for 60%. Grows 25% of 0.6 per level after 4.
 
 **Tempest Throne** (Storm, spawner, Gold, 3x3, 110 gold)
 - Unit: 1 x Storm Tyrant, caster, Magic damage, Unarmored armor. Health 180, damage 36 every 2.2s, range 16, speed 5.
 - Ability: Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.
-- Partner effect: Attacks of units from a touching Storm building of another faction arc to one extra enemy.
+- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Eye of the storm: The Tempest build-up carries over between rounds. Does not grow.
 - Path B, Static shield: Takes 30% less damage once it has built up 5 times. Grows 25% of 0.3 per level after 4.
 
@@ -282,14 +282,14 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 **Imp Warren** (Shadow, spawner, Bronze, 1x1, 50 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 130, damage 17 every 0.8s, range 2.5, speed 8.5.
 - Ability: Hex: enemies hit deal 10% less damage for 3 seconds.
-- Partner effect: Units of a touching Shadow building of another faction Hex what they hit too.
+- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Shadow step: Imps blink behind the enemy front line once the lines meet. Does not grow.
 - Path B, Soul feast: An Imp heals 20% of its health when an enemy dies near it. Grows 25% of 0.2 per level after 4.
 
 **Fallen Bastion** (Light, spawner, Bronze, 2x1, 60 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
 - Ability: Lance charge: its first attack deals triple damage.
-- Partner effect: The first attack of units from a touching Light building of another faction is a critical hit.
+- Partner effect: Units of a touching Light building of another faction have 20% more health.
 - Path A, Second charge: The triple-damage charge comes back every 6 seconds. Grows 25% of 6 per level after 4.
 - Path B, Fallen wings: The Lancer flies over the front line to charge the back line. Does not grow.
 
