@@ -45,7 +45,9 @@
     // Swarm Lord: its spawners send swarmN extra units, each with swarmHp of the health. Last Stand: below lastStandAt of its
     // tower's life, its units deal lastStandDmg times the damage. All four numbers are placeholders (demo only); in the sims
     // the boss is won 74% with no rule, 68% with Swarm Lord, and 68% with Last Stand at double damage (72% at 1.3x).
-    swarmN: 1, swarmHp: 0.6, lastStandAt: 0.5, lastStandDmg: 2,
+    // Both hit softer (Evan, 2026-12-19: "Ease the ramp"): Swarm Lord's extra units at 45% health (was 60%), Last Stand from 40% of the
+    // tower's life (was 50%) at 1.8x damage (was 2x). Placeholders; balance pass 3 sims: the boss is won about 70% when reached.
+    swarmN: 1, swarmHp: 0.45, lastStandAt: 0.4, lastStandDmg: 1.8,
     // upgrade paths (Evan, 2026-12-18/19): the pick comes at pathLevel; after it each level adds pathGrow of the path's number
     // (placeholder: +25% of its base value per level above 4). pathR: how near "nearby" is for path effects (placeholder).
     pathLevel: 4, pathGrow: 0.25, pathR: 5,

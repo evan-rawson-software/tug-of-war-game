@@ -27,24 +27,32 @@
     mixedBattleChance: 0.5,                           // placeholder: chance a node on a mixed floor is a battle
     otherWeights: { shop: 4, event: 3, upgrade: 3 },  // placeholder: non-battle node mix
     // enemies (pool sizes 4 / 6 / 8 are decided; the floors where they change and the dials are placeholders)
+    // Difficulty eases the ramp's edges (Evan, 2026-12-19: "Ease the ramp"): later enemies still arrive upgraded (late startLevel 2),
+    // but mid-run enemies stay at level 1 longer (mid toFloor 10, was 7), the first floors' enemy plays looser (early ai 5 / 0.5, was
+    // 3 / 0.35) and so does the late one (ai 2 / 0.2, was 1 / 0.15). All numbers are placeholders (balance pass 3 sims).
     stages: [                                         // placeholder: normal battles by floor
-      { toFloor: 3, tier: 'early', poolSize: 4, ai: { delay: 3, mistake: 0.35 }, startLevel: 1 },
-      { toFloor: 7, tier: 'mid', poolSize: 6, ai: { delay: 2, mistake: 0.25 }, startLevel: 1 },
-      { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 1, mistake: 0.15 }, startLevel: 2 },
+      { toFloor: 3, tier: 'early', poolSize: 4, ai: { delay: 5, mistake: 0.5 }, startLevel: 1 },
+      { toFloor: 10, tier: 'mid', poolSize: 6, ai: { delay: 2, mistake: 0.25 }, startLevel: 1 },
+      { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 2, mistake: 0.2 }, startLevel: 2 },
       // startLevel: the level enemy buildings arrive at (owner's decision after the eighth playtest; the levels are placeholders; elites use their floor's level)
     ],
     elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4 }, // placeholder dials and advantage bonus; elites use few elements (owner's decision after the seventh playtest), 4 is a placeholder
     boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3, startLevel: 2 },      // placeholder dials and advantage bonus
-    // the mid-run boss (Evan, 2026-12-19: "Both"). Its strength is a demo choice: an elite's pool of 8, dials, tower bonus and few
+    // the mid-run boss (Evan, 2026-12-19: "Both"). Its strength is a demo choice: its own pool size, dials, tower bonus and few
     // elements, arriving at its floor's stage level (mid). Its prize: crowns like an elite, a pick of relics (eliteRelicChoices),
     // then a pick of goldChoices Gold buildings you don't own (fewer if fewer are left). All placeholders.
-    midboss: { tier: 'mid-boss', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4, crowns: 30, goldChoices: 3 },
+    // Eased with the ramp (Evan, 2026-12-19: "Ease the ramp"; balance pass 3, placeholders): a pool of 4 (was 8; like any pool under 6
+    // it may now be one faction), no extra tower steps (was 2) and a looser AI (3 / 0.3, was 1 / 0.05), so it is no longer a cliff in
+    // the middle of the run. (A pool of 5 was tried: a one-faction mid-run boss can only fill 4, so 5 would show the wrong size.)
+    midboss: { tier: 'mid-boss', poolSize: 4, ai: { delay: 3, mistake: 0.3 }, extraSteps: 0, maxElements: 4, crowns: 30, goldChoices: 3 },
     // owner's decision after the ninth playtest ("Strongest spawner"): the enemy's strongest spawner gains 1 level every 2 floors.
-    // peakFrom is a placeholder: the first floor (0-based) where it gains its first level.
-    peakEvery: 2, peakFrom: 10,                      // peakFrom 10 = floor 11 (sims: from floor 5 the boss was won 48%, from floor 11 it is won 66%)
+    // peakFrom is a placeholder: the first floor (0-based, camp floors not counted) where it gains its first level.
+    // It starts levelling later (Evan, 2026-12-19: "Ease the ramp"): peakFrom 14 (was 10) is the boss's own floor, so only the boss's
+    // strongest spawner is one level up. Placeholder (balance pass 3 sims).
+    peakEvery: 2, peakFrom: 14,
     // enemy advantage per floor climbed (times floor index, plus extraSteps for elites/boss)
     // no extra enemy gold or income (owner's decision after the seventh playtest); tower bonus numbers are placeholders
-    advTowerHp: 150, advTowerDmg: 1,
+    advTowerHp: 100, advTowerDmg: 0.5,               // placeholders, eased with the ramp (Evan, 2026-12-19: "Ease the ramp"; were 150 and 1)
     // crowns
     startCrowns: 0,                                   // placeholder
     winCrowns: 25, eliteCrowns: 30, lossCrowns: 10,   // placeholder amounts: normal win, extra on elite win, on a loss (owner's decision: losses pay a little)
