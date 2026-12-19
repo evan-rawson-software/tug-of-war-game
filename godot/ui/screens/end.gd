@@ -90,6 +90,15 @@ func enter(_d := {}) -> void:
 		var lines := ""
 		for l in run.log: lines += "• " + str(l) + "\n"
 		rv.add_child(Kit.label(lines.strip_edges(), "InkSmall", true))
+	if main.coop != null:   # co-op: the team's run (src/run-ui.js renderEnd's co-op line), then out of the room
+		var c: Dictionary = run.coop
+		var team := []
+		for i in c.names.size(): team.append(str(c.names[i]) + (" (left)" if c.away[i] else ""))
+		top.add_child(Kit.label("The team: " + ", ".join(team), "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+		_new = Kit.btn("Leave the room", "gold", main.coop_leave, "main")
+		_new.custom_minimum_size = Vector2(360, 76)
+		action_bar([_new])
+		return
 	_new = Kit.btn("New run", "gold", main.new_run, "main")
 	_new.custom_minimum_size = Vector2(300, 76)
 	action_bar([Kit.btn("Title", "", main.to_title, "back"), _new])

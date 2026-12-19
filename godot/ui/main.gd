@@ -4,6 +4,10 @@
 # Battles: the battle screen (res://godot/battle_ui/battle_screen.tscn, start(setup, opts) and finished(won, record))
 # when it exists, else a stand-in that lets you pick the result. Echoes are matched for the map's battle stops and
 # recorded from battles as in src/echo.js. Run history (chronicle.gd) watches the run.
+# Co-op (godot/net/coop_session.gd, the demo's src/run-ui.js "co-op"): `coop` is the room this copy is in. Then `run` is
+# this player's view of the co-op run (their own run with the shared map, lives and tower, and the team under run.coop),
+# every action goes to the host through run_act(), nothing is saved, Echoes stay off, the map's Travel is a vote, and
+# battles start when the host says so (everyone on their own battle screen, kept in step by the session).
 extends Node
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -18,6 +22,9 @@ const Pictures := preload("res://godot/ui/core/pictures.gd")
 const Hud := preload("res://godot/ui/core/hud.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const Guide := preload("res://godot/ui/core/guide.gd")
+const Coop := preload("res://godot/run/coop.gd")
+const CoopSession := preload("res://godot/net/coop_session.gd")
+const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
 
 const SCREENS := {
@@ -33,6 +40,8 @@ const SCREENS := {
 	"end": preload("res://godot/ui/screens/end.gd"),
 	"history": preload("res://godot/ui/screens/history.gd"),
 	"standin": preload("res://godot/ui/screens/battle_standin.gd"),
+	"coop": preload("res://godot/ui/screens/coop_room.gd"),
+	"coop_wait": preload("res://godot/ui/screens/coop_wait.gd"),
 }
 const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
@@ -64,6 +73,11 @@ var busy := false                  # a transition or travel is running: input wa
 var _play_acc := 0.0
 var _battle_info := {}             # what the running battle needs when it ends
 var _look := Vector2.ZERO
+var coop: CoopSession = null       # the co-op room this copy is in; null in a solo run
+var team_strip: TeamStrip
+var _coop_sig := 0
+var _coop_battle_info := {}
+var coop_port := 24642            # Direct IP rooms listen here (-- --coop-port N changes it, for tests on one machine)
 
 func _ready() -> void:
 	GD.ensure()
@@ -71,6 +85,7 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	instant = "--instant" in args
 	force_standin = force_standin or "--standin" in args
+	if "--coop-port" in args: coop_port = int(args[args.find("--coop-port") + 1])
 	stage = Stage.new(); stage.name = "Stage"; add_child(stage)
 	pictures = Pictures.new(); pictures.name = "Pictures"; add_child(pictures)
 	battle_holder = Node.new(); battle_holder.name = "Battle"; add_child(battle_holder)
@@ -87,6 +102,7 @@ func _ready() -> void:
 	holder = Control.new(); holder.name = "Screens"; Kit.full(holder); holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(holder)
 	hud = Hud.new(); hud.main = self; hud.name = "Hud"; root.add_child(hud); hud.build(); hud.visible = false
+	team_strip = TeamStrip.new(); team_strip.name = "TeamStrip"; root.add_child(team_strip); team_strip.visible = false
 	overlays = Control.new(); overlays.name = "Overlays"; Kit.full(overlays); overlays.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(overlays)
 	toast_box = Kit.vbox(8)
@@ -112,6 +128,7 @@ func _ready() -> void:
 		show_screen("title", {}, true)
 	else:
 		show_screen("muster", {}, true)
+	_watch_steam_invites()
 
 func apply_theme() -> void:
 	root.theme = UITheme.build(GameSettings.text_scale())
@@ -143,6 +160,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	s.enter(data)
 	hud.visible = s.shows_hud() and not run.is_empty()
 	if hud.visible: hud.refresh(run)
+	team_strip.show_for(self)
 	var m: String = s.music()
 	if m != "": GameAudio.music(m)
 	# Steam rich presence (README: #Status_Menu, #Status_Map; the battle screen sets #Status_Battle)
@@ -262,7 +280,7 @@ func _process(dt: float) -> void:
 	if v.length() > 0.2 and screen and battle_node == null:
 		screen.on_look(v, dt)
 	# play time for Run history, in 5-second steps while a run is open and the window has focus
-	if not run.is_empty() and run.get("phase") != "over" and get_window().has_focus():
+	if coop == null and not run.is_empty() and run.get("phase") != "over" and get_window().has_focus():
 		_play_acc += dt
 		if _play_acc >= 5.0:
 			_play_acc -= 5.0
@@ -345,7 +363,7 @@ func pool_title(p: Dictionary) -> String:
 
 # ---------- the run: saving ----------
 func save_run() -> void:
-	if run.is_empty(): return
+	if run.is_empty() or coop != null: return   # a co-op run lives on the host's copy and is never saved (the demo's default)
 	if run.phase == "over":
 		SteamService.delete_file("run")
 		return
@@ -423,6 +441,8 @@ func continue_run() -> void:
 	go()
 
 func to_title() -> void:
+	if coop != null:
+		coop_leave(); return
 	if not run.is_empty():
 		save_run()
 	run = {}
@@ -437,9 +457,19 @@ func act(ok: bool) -> void:
 		return
 	go()
 
+# one action on this player's run, by name (the screens' buttons): solo runs go through Run's rules here, co-op runs go
+# to the host (the answer comes back as a new view)
+func run_act(name: String, args: Array = []) -> void:
+	if coop != null:
+		if not coop.act(name, args): GameAudio.ui("deny")
+		return
+	act(Coop.run_action(run, name, args))
+
 func go() -> void:
 	if run.is_empty():
 		show_screen("title"); return
+	if coop != null:
+		_coop_go(); return
 	if run.phase == "map":
 		await assign_echoes()
 	save_run()
@@ -491,6 +521,8 @@ func preset_keys() -> Array:
 	return out
 
 func to_loadout() -> void:
+	if coop != null and run.coop.ready[run.coop.me]:
+		show_screen("coop_wait"); return
 	var keys: Array = []
 	var seen := {}
 	for p in run.pool:
@@ -501,10 +533,14 @@ func to_loadout() -> void:
 	# skipped while the whole pool fits (Evan, 2026-12-19: "Skip it while it fits")
 	if keys.size() <= int(Run.CFG().loadout):
 		start_battle(keys)
+		if coop != null: show_screen("coop_wait")   # in co-op a player whose pool fits is ready at once
 		return
 	show_screen("loadout", {"keys": keys})
 
 func start_battle(keys: Array) -> void:
+	if coop != null:   # co-op: lock in the loadout; the host starts the battle when everyone is ready
+		run_act("ready", [keys])
+		return
 	var s = Run.battleSetup(run, keys)
 	if s == null:
 		GameAudio.ui("deny")
@@ -554,10 +590,12 @@ func battle_access() -> Dictionary:
 
 # true while something of the shell is over the battle (the pause menu, Settings, a Guide note): the battle waits
 func holds_battle() -> bool:
-	return overlays.get_child_count() > 0
+	return coop == null and overlays.get_child_count() > 0   # a co-op battle goes on for everyone
 
 # the battle screen (or the stand-in) is done: the rules settle it, the Echo is kept, Run history notes it
 func _on_battle_finished(won: bool, record = null) -> void:
+	if coop != null:
+		_coop_battle_done(); return
 	var how := ""
 	if battle_node != null:
 		if battle_node.ctl != null and battle_node.ctl.st.get("quit", false): how = "quit"
@@ -588,11 +626,16 @@ func _on_battle_finished(won: bool, record = null) -> void:
 
 # the stand-in's way out
 func finish_standin(won: bool) -> void:
+	if coop != null:
+		_coop_battle_info = {}
+		coop.settle_battle(won); return
 	_on_battle_finished(won, null)
 
 # leaving a run battle counts as a loss (owner's decision): the battle screen ends the battle as a quit and shows its
 # report, whose Continue comes back through _on_battle_finished; the stand-in has no report
 func quit_battle() -> void:
+	if coop != null:   # quitting a co-op battle leaves the room (the demo's default)
+		coop_leave(); return
 	if battle_node != null:
 		overlays_close_all()
 		battle_node.quit_from_shell()
@@ -601,6 +644,10 @@ func quit_battle() -> void:
 
 func travel(id) -> void:
 	if busy: return
+	if coop != null:   # co-op: a vote, not a move (owner's decision: "Team vote"); voting again for it takes the vote back
+		var c: Dictionary = run.coop
+		run_act("unvote" if c.votes[c.me] != null and int(c.votes[c.me]) == int(id) else "vote", [int(id)])
+		return
 	var ok := [false]
 	busy = true
 	var go2 := func():
@@ -618,4 +665,155 @@ func travel(id) -> void:
 
 func quit_game() -> void:
 	save_run()
+	if coop != null: coop.leave()
 	get_tree().quit()
+
+# ---------- co-op ----------
+# a new room for this copy (the co-op screen hosts or joins with it)
+func coop_open() -> CoopSession:
+	if coop != null:
+		return coop
+	coop = CoopSession.new()
+	coop.name = "Coop"
+	add_child(coop)
+	coop.view_changed.connect(_coop_view)
+	coop.battle_started.connect(_coop_battle)
+	coop.ended.connect(_coop_ended)
+	coop.failed.connect(_coop_failed)
+	run = {}
+	return coop
+
+# leaving the room: the host's leaving closes it for everyone; anyone else's part plays on by itself
+func coop_leave() -> void:
+	if coop != null:
+		coop.leave()
+
+func _coop_failed(text: String) -> void:
+	_coop_drop()
+	show_screen("coop", {"error": text})
+
+func _coop_ended(text: String) -> void:
+	var was_run := not run.is_empty()
+	_coop_drop()
+	if was_run:
+		show_screen("title")
+		if text != "": toast(text, "bad")
+	else:   # left or lost the room before the run started: back to hosting and joining
+		show_screen("coop", {"error": text})
+
+func _coop_drop() -> void:
+	if coop != null:
+		coop.queue_free()
+		coop = null
+	if battle_node != null:
+		battle_node.queue_free()
+		battle_node = null
+		_battle_layers(false)
+		overlays_close_all()
+	run = {}
+	hud.visible = false
+	team_strip.visible = false
+
+# a new view of the co-op run: redraw only when this player's own part changed, or on the waiting screens, which show
+# the team (src/run-ui.js onView); the map just updates its votes
+func _coop_view(v: Dictionary) -> void:
+	var first := run.is_empty()
+	run = v
+	var c: Dictionary = v.coop
+	var own := v.duplicate()
+	own.erase("coop"); own.erase("log"); own.erase("map")
+	var sig := hash([own, c.phase, c.ready[c.me], c.votes[c.me]])
+	var old := _coop_sig
+	_coop_sig = sig
+	team_strip.show_for(self)
+	if battle_node != null or not _coop_battle_info.is_empty():
+		return   # a battle or its report is up: the next screen comes after Continue
+	if first or old != sig or screen_name in ["coop_wait", "coop"]:
+		go()
+	elif screen_name == "map" and screen.has_method("refresh_votes"):
+		screen.refresh_votes()
+		hud.refresh(run)
+	elif hud.visible:
+		hud.refresh(run)
+
+func _coop_go() -> void:
+	var c: Dictionary = run.coop
+	if c.phase == "loadout":
+		to_loadout(); return
+	if c.phase == "battle":
+		show_screen("coop_wait"); return
+	match run.phase:
+		"map": show_screen("map")
+		"start-pick", "reward": show_screen("offer")
+		"shop": show_screen("shop")
+		"event": show_screen("event")
+		"upgrade": show_screen("anvil")
+		"camp": show_screen("camp")
+		"over": show_screen("end")
+		_: show_screen("map")
+
+# the host says the battle starts: everyone fights it on their own battle screen, kept in step by the session
+func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
+	_coop_battle_info = info
+	var n = Run.node(run, run.at) if not run.is_empty() else null
+	var tune := "boss" if n != null and n.type == "boss" else "battle"
+	if not ResourceLoader.exists(BATTLE_SCENE) or force_standin:
+		GameAudio.music(tune)
+		if info.host:
+			show_screen("standin", {"setup": setup})
+		else:
+			coop.battle_closed()   # the host settles the stand-in battle; the result comes as a view
+			_coop_battle_info = {}
+			show_screen("coop_wait")
+		return
+	var ps: PackedScene = load(BATTLE_SCENE)
+	battle_node = ps.instantiate()
+	battle_node.shell = self
+	hud.visible = false
+	team_strip.visible = false
+	overlays_close_all()
+	if screen:
+		screen.leave()
+		screen.queue_free(); screen = null
+	screen_name = "battle"
+	stage.hide_stage()
+	_battle_layers(true)
+	battle_holder.add_child(battle_node)
+	battle_node.finished.connect(_on_battle_finished, CONNECT_ONE_SHOT)
+	battle_node.guide_screen.connect(func(g: String): guide.on_screen(g))
+	battle_node.set_access(battle_access())
+	battle_node.ctl.me = 2 * int(info.p)
+	battle_node.start(setup, {"music": tune})
+	coop.attach(battle_node.ctl)
+
+func _coop_battle_done() -> void:
+	if battle_node != null:
+		battle_node.queue_free()
+		battle_node = null
+		_battle_layers(false)
+		overlays_close_all()
+		guide.on_screen("")
+	root.visible = true
+	_coop_battle_info = {}
+	if coop != null:
+		coop.battle_closed()
+	go()
+
+# Steam: a friend's invite accepted in the overlay, or the game started from one ("+connect_lobby <id>")
+func _watch_steam_invites() -> void:
+	var api = SteamService.api()
+	if api == null:
+		return
+	if api.has_signal("join_requested"):
+		api.join_requested.connect(func(lobby_id, _friend): steam_join(int(lobby_id)))
+	var at_start: int = SteamService.launch_lobby()
+	if at_start != 0:
+		steam_join.call_deferred(at_start)
+
+func steam_join(lobby_id: int) -> void:
+	if coop != null or battle_node != null:
+		toast("Leave this co-op room first to join another.", "bad"); return
+	if not run.is_empty():
+		save_run()
+		run = {}
+	show_screen("coop", {"steam_lobby": lobby_id})

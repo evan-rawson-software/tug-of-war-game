@@ -55,6 +55,10 @@ func enter(_d := {}) -> void:
 		nb.pressed.connect(main.new_run)
 		_first = nb
 	menu.add_child(nb)
+	var co := Kit.btn("Co-op", "title", func(): main.show_screen("coop"))
+	co.name = "CoopButton"
+	co.tooltip_text = "One run together, 2 to 4 players: Steam friends or Direct IP"
+	menu.add_child(co)
 	var hb := Kit.btn("Run history", "title", func(): main.show_screen("history"))
 	menu.add_child(hb)
 	var sb := Kit.btn("Settings", "title", main.open_settings)

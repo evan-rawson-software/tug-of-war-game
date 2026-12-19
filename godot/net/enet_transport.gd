@@ -58,10 +58,20 @@ func _fail(text: String) -> void:
 func host_peer() -> int:
 	return HOST
 
+var _in_poll := false
+var _close_later := false
+
 func poll(dt: float) -> void:
 	if peer == null:
 		return
+	# a handler may close the transport while ENet is still inside poll(): closing then would free the host under it,
+	# so the close waits until poll() has returned
+	_in_poll = true
 	peer.poll()
+	_in_poll = false
+	if _close_later:
+		_close_later = false
+		close()
 	if peer == null:
 		return
 	if _connecting:
@@ -76,7 +86,7 @@ func poll(dt: float) -> void:
 			close()
 			failed.emit("Couldn't reach a room at that address. Check the address and that the host's room is open.")
 			return
-	while peer != null and peer.get_available_packet_count() > 0:
+	while peer != null and not _close_later and peer.get_available_packet_count() > 0:
 		var from := peer.get_packet_peer()
 		var b := peer.get_packet()
 		packet.emit(from, b)
@@ -99,7 +109,11 @@ func flush() -> void:
 func close() -> void:
 	if peer == null:
 		return
-	peer.poll()
+	if _in_poll:
+		_close_later = true
+		return
+	if peer.get_connection_status() != MultiplayerPeer.CONNECTION_DISCONNECTED:
+		peer.poll()
 	peer.close()
 	peer = null
 	_up = false

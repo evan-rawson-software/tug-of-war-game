@@ -35,6 +35,10 @@ var _seen := 0            # guest: when the host was last heard
 var _opened := false      # guest: reached the host at least once
 var bytes_out := 0
 var bytes_in := 0
+var debug := OS.get_environment("TOW_NET_DEBUG") == "1"
+
+func _dbg(what: String) -> void:
+	if debug: print("[net %s %d ms] %s" % ["host" if is_host else "guest %d" % my_p, Time.get_ticks_msec(), what])
 
 static func new_code() -> String:
 	var s := ""
@@ -73,6 +77,7 @@ func _on_opened(c: String) -> void:
 	_lobby()
 
 func _on_left(peer: int) -> void:
+	_dbg("peer left %d" % peer)
 	if not is_host:
 		_end("Lost the connection to the host." if _opened else "Couldn't reach that room.")
 		return
@@ -123,6 +128,7 @@ func _host_packet(peer: int, b: PackedByteArray) -> void:
 	if m == null:
 		return
 	pl.seen = _now()
+	if debug and m.get("t") != "pong": _dbg("from %s: %s" % [pl.name, str(m.get("t"))])
 	match str(m.get("t", "")):
 		"hello":
 			pl.name = clean_name(str(m.get("name", "")))
@@ -156,6 +162,7 @@ func _lobby() -> void:
 	lobby.emit(n, code, r)
 
 func _drop(pl: Dictionary) -> void:
+	_dbg("drop " + str(pl.name))
 	var p := players.find(pl)
 	if p < 1 or pl.gone:
 		return
@@ -218,6 +225,7 @@ func _on_connected() -> void:
 func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 	if shut:
 		return
+	if debug: _dbg("got %d bytes" % b.size())
 	bytes_in += b.size()
 	var m = Codec.decode(b)
 	if m == null:
@@ -240,6 +248,7 @@ func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 			message.emit(0, m)
 
 func _end(text: String) -> void:
+	_dbg("end: " + text)
 	if shut:
 		return
 	shut = true
@@ -247,6 +256,7 @@ func _end(text: String) -> void:
 	if transport: transport.close()
 
 func send(msg: Dictionary) -> void:
+	if debug and msg.get("t") != "pong": _dbg("send %s" % str(msg.get("t")))
 	if transport and not shut:
 		var b := Codec.encode(msg)
 		bytes_out += b.size()

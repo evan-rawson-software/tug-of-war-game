@@ -36,10 +36,10 @@ func enter(d := {}) -> void:
 		else:
 			_shelf = Shelf.new()
 			_shelf.setup(items, {"inspector": box, "sel": 0, "columns": mini(6, items.size()), "width": 172, "gap": 16})
-			_shelf.activated.connect(func(i): main.act(Run.eventChoose(main.run, {"key": _keys[i]})))
+			_shelf.activated.connect(func(i): main.run_act("eventChoose", [{"key": _keys[i]}]))
 			col.add_child(centered(_shelf))
 		main.stage.show_scene("anvil", {"defs": items.map(func(x): return x.def)}, "evup%d@%s" % [int(run.seed), str(run.at)])
-		action_bar([Kit.btn("Leave", "", func(): main.act(Run.leave(main.run)), "back")])
+		action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "back")])
 		return
 	# a change of tag: building, then faction or element, then the new tag
 	_keys = ev.get("keys", run.pool.map(func(p): return p.key))
@@ -90,19 +90,19 @@ func enter(d := {}) -> void:
 		main.stage.show_scene("event", {"def": sd}, "event%s%s%s" % [str(pick.key), str(pick.axis), str(pick.tag)])
 	var ok := Kit.btn("Change tag", "gold", func():
 		var c := {"key": pick.key, "tag": pick.tag}
-		main.act(Run.eventChoose(main.run, c)), "main")
+		main.run_act("eventChoose", [c]), "main")
 	ok.disabled = not (pick.key != null and pick.tag != null)
 	ok.custom_minimum_size = Vector2(300, 76)
 	var note := ""
 	if p != null and pick.tag != null:
 		note = "%s: %s becomes %s." % [Run.defFor(p).name, p[pick.axis], pick.tag]
-	action_bar([Kit.btn("Leave", "", func(): main.act(Run.leave(main.run)), "back"), ok], note)
+	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "back"), ok], note)
 
 func _set_pick(np: Dictionary) -> void:
 	main.show_screen("event", {"pick": np}, true)
 
 func _choose_btn(k: String) -> Button:
-	var b := Kit.btn("Choose: take the head start", "gold", func(): main.act(Run.eventChoose(main.run, {"key": k})), "main")
+	var b := Kit.btn("Choose: take the head start", "gold", func(): main.run_act("eventChoose", [{"key": k}]), "main")
 	b.custom_minimum_size = Vector2(440, 70)
 	return b
 

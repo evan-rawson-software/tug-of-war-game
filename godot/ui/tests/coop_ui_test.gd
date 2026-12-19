@@ -1,0 +1,381 @@
+# Co-op through the game's own screens: a host and 1-3 guests, each a separate headless copy of the whole game
+# (godot/ui/main.tscn), meet over Direct IP on localhost by pressing the co-op screen's buttons (Co-op on the title, Host
+# on this network, the address field and Join, I'm ready, Start the run), then play a whole co-op run through the run
+# screens' buttons: drafts, the map's vote, markets, events, the Anvil, the camp, the loadout's Lock in, the waiting
+# screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
+# kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
+# fingerprint after every round, and that no script error happened anywhere.
+#   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd            (stand-in 3 players, then real battles 2 players)
+#   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd -- --quick (stand-in, 2 players)
+extends SceneTree
+
+const Coop := preload("res://godot/run/coop.gd")
+const Run := preload("res://godot/run/run.gd")
+const RT := preload("res://godot/tests/run_parity_trace.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+
+var args: PackedStringArray
+var fails := 0
+
+func _init() -> void:
+	args = OS.get_cmdline_user_args()
+	if "--role" in args: _player.call_deferred()
+	else: _conduct.call_deferred()
+
+func arg(name: String, dflt: String) -> String:
+	var i := args.find(name)
+	return args[i + 1] if i >= 0 and i + 1 < args.size() else dflt
+
+# ======================= the conductor =======================
+func _conduct() -> void:
+	var dir := OS.get_temp_dir().path_join("tow_coop_ui_%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(dir)
+	var all := [
+		{"name": "3 players, stand-in battles", "n": 3, "seed": 11, "mode": "standin"},
+		{"name": "2 players, real battle screens", "n": 2, "seed": 12, "mode": "real"},
+		{"name": "4 players, stand-in battles", "n": 4, "seed": 13, "mode": "standin"},
+	]
+	var scen: Array = [{"name": "2 players, stand-in battles", "n": 2, "seed": 14, "mode": "standin"}] if "--quick" in args else all
+	if "--only" in args: scen = all.filter(func(x): return x.mode == arg("--only", ""))
+	var k := 0
+	for sc in scen:
+		k += 1
+		var t0 := Time.get_ticks_msec()
+		var f := await _scenario(sc, dir, 24800 + k * 3)
+		print("%s %s (%.0f s)" % ["OK  " if f == 0 else "FAIL", sc.name, (Time.get_ticks_msec() - t0) / 1000.0])
+		fails += f
+	print("co-op UI test: %d scenarios, %s" % [scen.size(), "all match" if fails == 0 else "%d failures" % fails])
+	quit(1 if fails else 0)
+
+func _scenario(sc: Dictionary, dir: String, port: int) -> int:
+	var outs := []
+	var pids := []
+	for p in sc.n:
+		var out := dir.path_join("ui_p%d_%d.json" % [p, port])
+		if FileAccess.file_exists(out): DirAccess.remove_absolute(out)
+		outs.append(out)
+		var a := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://godot/ui/tests/coop_ui_test.gd", "--",
+			"--role", "host" if p == 0 else "guest", "--p", str(p), "--n", str(sc.n), "--seed", str(sc.seed), "--port", str(port),
+			"--out", out, "--mode", sc.mode, "--instant", "--coop-port", str(port)]
+		if sc.mode == "standin": a.append("--standin")
+		pids.append(OS.create_process(OS.get_executable_path(), a))
+		if p == 0: await create_timer(2.0).timeout
+	var t0 := Time.get_ticks_msec()
+	var limit := 900.0 if sc.mode == "real" else 400.0
+	while true:
+		await create_timer(0.5).timeout
+		var running := 0
+		for pid in pids:
+			if OS.is_process_running(pid): running += 1
+		if running == 0: break
+		if (Time.get_ticks_msec() - t0) / 1000.0 > limit:
+			print("  timed out; stopping the players")
+			for pid in pids:
+				if OS.is_process_running(pid): OS.kill(pid)
+			break
+	var f := 0
+	var res := []
+	for o in outs:
+		var txt := FileAccess.get_file_as_string(o)
+		res.append(JSON.parse_string(txt) if txt != "" else null)
+	var host = res[0]
+	if host == null:
+		print("  no result from the host"); return 1
+	for i in sc.n:
+		var g = res[i]
+		if g == null:
+			print("  no result from copy %d" % i); f += 1; continue
+		if g.errors.size():
+			print("  copy %d errors: " % i, g.errors.slice(0, 6)); f += 1
+		if g.phase != "over":
+			print("  copy %d didn't reach the end of the run (%s, on %s)" % [i, g.phase, g.get("screen")]); f += 1
+		if i > 0:
+			var p := int(g.me)
+			if p < 1 or p >= host.expected.size() or g.final != host.expected[p]:
+				print("  player %d's last view differs from the host's" % p); f += 1
+			if sc.mode == "real" and (g.battle_hashes != host.battle_hashes):
+				print("  player %d's battle fingerprints differ (%d vs %d)" % [p, g.battle_hashes.size(), host.battle_hashes.size()]); f += 1
+	if int(host.get("desyncs", 0)) != 0:
+		print("  %d battle fingerprints differed from the host's" % int(host.desyncs)); f += 1
+	print("  %s: %s %s; screens seen: %s; %d battle rounds checked" % [sc.name, host.result, host.battles, ", ".join(host.screens), host.battle_hashes.size()])
+	return f
+
+# ======================= a player: the whole game, driven through its screens =======================
+var main: Node
+var p := 0
+var n := 2
+var mode := "standin"
+var rng := RandomNumberGenerator.new()
+var coin := RandomNumberGenerator.new()
+var out_path := ""
+var catch := Catch.new()
+var errors := []
+var screens_seen := {}
+var final_hash := ""
+var expected := []
+var done := false
+
+class Catch extends Logger:
+	var errors := []
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array) -> void:
+		if error_type == ERROR_TYPE_WARNING: return
+		if file.contains("steam") or code.contains("steam") or rationale.contains("steam"): return
+		errors.append("%s:%d %s %s" % [file, line, code, rationale])
+	func _log_message(message: String, error: bool) -> void:
+		if error and (message.contains("SCRIPT ERROR") or message.contains("Parse Error")): errors.append(message)
+
+func frames(k := 2) -> void:
+	for i in k: await process_frame
+
+func find_button(nd: Node, prefix: String) -> Button:
+	for c in nd.get_children():
+		if c is Button and c.text.begins_with(prefix) and c.is_visible_in_tree():
+			return c
+		var f := find_button(c, prefix)
+		if f: return f
+	return null
+
+func _player() -> void:
+	OS.add_logger(catch)
+	p = int(arg("--p", "0")); n = int(arg("--n", "2")); mode = arg("--mode", "standin")
+	out_path = arg("--out", "user://coop_ui.json")
+	var seed_v := int(arg("--seed", "1"))
+	rng.seed = seed_v * 131 + p
+	coin.seed = seed_v * 17
+	var steam: Node = root.get_node("SteamService")
+	steam.save_dir = "user://coop_ui_test_%d/save" % p
+	steam.local_dir = "user://coop_ui_test_%d/steam" % p
+	var gs: Node = root.get_node("GameSettings")
+	gs.guide.done = true
+	gs.coop.name = ["Ash", "Bryn", "Cato", "Dara"][p]
+	main = load("res://godot/ui/main.tscn").instantiate()
+	main.force_standin = mode == "standin"
+	main.chronicle.path = "user://coop_ui_test_%d/chronicle.json" % p
+	root.add_child(main)
+	main.echo_store.own_dir = "user://coop_ui_test_%d/echoes" % p
+	create_timer(850.0 if mode == "real" else 380.0).timeout.connect(func(): errors.append("player timed out on %s" % main.screen_name); _finish())
+	await frames(4)
+	await _meet(int(arg("--port", "24642")))
+	if done: return
+	main.coop.room.SILENT = 60.0   # headless copies can stall a while under load; nobody leaves in this test
+	main.coop.view_changed.connect(_on_view)
+	await _play()
+
+func _ok(cond: bool, what: String) -> void:
+	if not cond: errors.append("FAIL: " + what)
+
+# Co-op on the title, then host or join on the co-op screen, then ready and start
+func _meet(port: int) -> void:
+	_ok(main.screen_name == "title", "starts on the title (%s)" % main.screen_name)
+	var cb := find_button(main.screen, "Co-op")
+	_ok(cb != null, "the title has Co-op")
+	cb.pressed.emit(); await frames(3)
+	_ok(main.screen_name == "coop", "Co-op opens the co-op screen")
+	var s = main.screen
+	if p == 0:
+		var hb: Button = s.find_child("HostIp", true, false)
+		_ok(hb != null and not hb.disabled, "Host on this network is there")
+		hb.pressed.emit(); await frames(3)
+		_ok(main.coop != null and main.coop.is_host, "hosting opens a room")
+		if main.coop: main.coop.failed.connect(func(t): errors.append("room failed: " + t))
+		# wait for everyone, then start
+		var t := 0
+		while t < 2400:
+			t += 1
+			await frames(1)
+			var go: Button = main.screen.find_child("StartRun", true, false) if main.screen_name == "coop" else null
+			if t % 300 == 0 and OS.get_environment("TOW_NET_DEBUG") == "1": print("host wait: ", main.screen_name, " ", go != null, " ", go.disabled if go else null, " ", main.coop.names, main.coop.lobby_ready)
+			if go != null and not go.disabled and main.coop.names.size() == n:
+				go.pressed.emit(); await frames(2)
+				return
+		errors.append("the guests never all joined and got ready (%d in)" % (main.coop.names.size() if main.coop else 0))
+		_finish()
+	else:
+		var af: LineEdit = s.find_child("AddressField", true, false)
+		_ok(af != null, "the address field is there")
+		af.text = "127.0.0.1:%d" % port
+		var jb: Button = s.find_child("JoinIp", true, false)
+		jb.pressed.emit(); await frames(3)
+		if main.coop: main.coop.ended.connect(func(t): errors.append("room ended: " + t))
+		var t := 0
+		while t < 2400:
+			t += 1
+			await frames(1)
+			if main.coop == null:
+				errors.append("the room went away while joining (%s)" % main.screen_name); _finish(); return
+			var rb: Button = main.screen.find_child("ReadyButton", true, false) if main.screen_name == "coop" else null
+			if rb != null and rb.text == "I'm ready":
+				rb.pressed.emit(); await frames(2)
+				return
+		errors.append("never got into the room")
+		_finish()
+
+var view_n := 0
+func _on_view(v: Dictionary) -> void:
+	view_n += 1
+	if v.coop.phase == "over" and final_hash == "":
+		final_hash = RT.fnv(RT.canon(v))
+		if p == 0:
+			for q in main.coop.coop.n: expected.append(RT.fnv(RT.canon(Coop.view(main.coop.coop, q))))
+
+func _play() -> void:
+	var guard := 0
+	while not done and guard < 20000:
+		guard += 1
+		await frames(2)
+		if main.coop == null:
+			errors.append("left the room unexpectedly (on %s)" % main.screen_name); _finish(); return
+		var name: String = main.screen_name
+		screens_seen[name] = true
+		var run: Dictionary = main.run
+		if run.is_empty(): continue
+		var c: Dictionary = run.coop
+		if name == "end":
+			if final_hash != "":
+				await frames(30 if p == 0 else 4)   # the host lets the last views go out first
+				var lb := find_button(main.screen, "Leave the room")
+				_ok(lb != null, "the end screen offers Leave the room")
+				_finish()
+				if lb: lb.pressed.emit()
+				return
+			continue
+		match name:
+			"offer":
+				var s = main.screen
+				var o = run.offer
+				if o.get("relics") != null and o.relics.size():
+					s._take_index(0)
+				elif s.shelf == null or s.shelf.items.is_empty():
+					var skb := find_button(s, "Skip:")
+					if skb: skb.pressed.emit()
+				elif o.get("canSkip", false) and rng.randf() < 0.15:
+					find_button(s, "Skip:").pressed.emit()
+				else:
+					var i := rng.randi_range(0, s.shelf.items.size() - 1)
+					s.shelf.select(i, true); await frames(1)
+					if is_instance_valid(s) and s == main.screen: s._take_index(i)
+				await _settle()
+			"map":
+				if c.votes[c.me] != null or run.phase != "map": continue
+				var reach: Array = Coop.reachable({"phase": c.phase, "at": run.at, "map": run.map, "runs": [run]})
+				if reach.is_empty(): continue
+				var ms = main.screen
+				ms._scout(reach[rng.randi_range(0, reach.size() - 1)]); await frames(1)
+				if not is_instance_valid(ms) or ms != main.screen: continue   # a new view redrew the map meanwhile
+				var vb := find_button(main.screen, "Vote for this stop")
+				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "a reachable stop offers Vote for this stop")
+				if vb: vb.pressed.emit()
+				await _settle()
+			"loadout":
+				var sb := find_button(main.screen, "Lock in my loadout")
+				_ok(sb != null and not sb.disabled, "the loadout can be locked in")
+				if sb: sb.pressed.emit()
+				await _settle()
+			"coop_wait":
+				pass
+			"standin":
+				if p == 0:
+					find_button(main.screen, "Victory" if coin.randf() < 0.7 else "Defeat").pressed.emit()
+					await _settle()
+			"battle":
+				await _battle()
+			"shop":
+				var items: Array = run.shop.items
+				var bought := false
+				for i in items.size():
+					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
+						main.screen._buy(i); bought = true; break
+				if not bought: find_button(main.screen, "Leave market").pressed.emit()
+				await _settle()
+			"event":
+				var s = main.screen
+				if run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
+				else: find_button(s, "Leave").pressed.emit()
+				await _settle()
+			"anvil":
+				var s = main.screen
+				if s._shelf: s._shelf.activated.emit(0)
+				else: find_button(s, "Leave without").pressed.emit()
+				await _settle()
+			"camp":
+				var rest: Button = main.screen.find_child("CampRest", true, false)
+				if rest and not rest.disabled: rest.pressed.emit()
+				else: find_button(main.screen, "Leave without").pressed.emit()
+				await _settle()
+			"title":
+				errors.append("fell back to the title mid-run"); _finish(); return
+
+# after an action: wait for the host's answer (a new view) before looking again
+func _settle() -> void:
+	var t := 0
+	var before := view_n
+	while t < 400 and view_n == before:
+		t += 1
+		await frames(1)
+	await frames(3)
+
+# the real battle screen in co-op: build a little, press Ready, and run the combat on this copy's clock
+func _battle() -> void:
+	var scr = main.battle_node
+	if scr == null: return
+	var ctl = scr.ctl
+	_ok(ctl.net != null, "the co-op battle screen is wired to the session")
+	_ok(ctl.me == 2 * int(main.run.coop.me), "the battle screen plays this player's side")
+	var round_done := -1
+	var t := 0
+	while main.battle_node == scr and t < 60000:
+		t += 1
+		await frames(1)
+		if ctl.st.phase == "build" and round_done != int(ctl.st.round):
+			round_done = int(ctl.st.round)
+			if OS.get_environment("TOW_NET_DEBUG") == "1": print("[p%d %d ms] battle %d round %d build" % [p, Time.get_ticks_msec(), main.coop.battle.get("b", -1), round_done])
+			for k in 3:
+				var ids: Array = ctl.loadout_ids()
+				ctl.pick_card(ids[rng.randi() % ids.size()])
+				var cells: Array = ctl.ok_cells().keys()
+				if cells.size():
+					var cc: Vector2i = cells[rng.randi() % cells.size()]
+					ctl.cell_tap(cc.x, cc.y)
+				await frames(2)
+			ctl.deselect()
+			for b in ctl.side().placed:
+				if Sim.needsPath(b, b.level):
+					ctl.select_building(b.uid); ctl.path_button("A")
+			if rng.randf() < 0.3: ctl.upgrade_mine()
+			await frames(2)
+			if not main.coop.battle_is_ready() and round_done < 40:
+				scr.hud.start_btn.pressed.emit()   # Ready
+			await frames(1)
+		elif ctl.st.phase == "combat":
+			ctl.advance(0.5)
+		elif ctl.st.phase == "over":
+			var t2 := 0
+			while scr.report == null and t2 < 400:
+				t2 += 1
+				await frames(1)
+				scr._process(0.1)
+			if scr.report == null:
+				errors.append("the battle report didn't open"); return
+			await frames(2)
+			var cb = scr.report.find_child("Continue", true, false)
+			_ok(cb != null, "the report has Continue")
+			cb.pressed.emit()
+			await frames(3)
+			return
+
+func _finish() -> void:
+	if done: return
+	done = true
+	var v: Dictionary = main.run if main != null else {}
+	var c: Dictionary = v.get("coop", {}) if not v.is_empty() else {}
+	var res := {
+		"p": p, "me": c.get("me", -1), "errors": errors + catch.errors, "phase": c.get("phase", ""), "screen": main.screen_name if main else "",
+		"result": c.get("result"), "battles": "%d-%d" % [int(c.get("battles", {}).get("won", 0)), int(c.get("battles", {}).get("lost", 0))],
+		"final": final_hash, "expected": expected, "screens": screens_seen.keys(),
+		"battle_hashes": main.coop.battle_hashes if main != null and main.coop != null else [],
+		"desyncs": main.coop.desyncs if main != null and main.coop != null else 0,
+	}
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(res))
+	f.close()
+	create_timer(1.0).timeout.connect(func(): quit(0))

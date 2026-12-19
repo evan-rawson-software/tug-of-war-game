@@ -47,7 +47,14 @@ func _menu() -> void:
 	v.add_child(crest)
 	v.add_child(Kit.label("Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var buttons: Array
-	if in_battle():
+	if main != null and main.coop != null:   # co-op: nothing waits, and leaving leaves the room (src/run-ui.js confirmLeave)
+		v.add_child(Kit.label("The team plays on while this menu is open.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+		_first = Kit.btn("Resume", "title_gold", close, "back")
+		var lv := Kit.btn("Leave the co-op run", "title", _confirm_leave)
+		lv.name = "LeaveCoop"
+		buttons = [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings()),
+			Kit.btn("Your pool", "title", func(): close(); main.show_pool()), lv]
+	elif in_battle():
 		v.add_child(Kit.label("The battle waits while this menu is open.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 		_first = Kit.btn("Resume battle", "title_gold", close, "back")
 		var q := Kit.btn("Quit battle", "title", _confirm_quit)
@@ -79,6 +86,23 @@ func _confirm_quit() -> void:
 	_first = Kit.btn("Keep fighting", "title_gold", _menu, "back")
 	var go := Kit.btn("Quit battle", "red", func(): main.quit_battle())
 	go.name = "ConfirmQuit"
+	for b in [_first, go]:
+		b.custom_minimum_size = Vector2(520, 76)
+		v.add_child(b)
+	_refocus()
+
+# leaving a co-op run, asked once more (the demo's words)
+func _confirm_leave() -> void:
+	_clear()
+	var v := _body
+	v.add_child(Kit.label("Leave the co-op run?", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
+	var host: bool = main.coop.is_host
+	var l := Kit.label("You're the host: the run lives on your copy of the game, so leaving ends it for everyone." if host else "The team goes on without you; your part plays on its own. You can't rejoin this run.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+	l.custom_minimum_size.x = 520
+	v.add_child(l)
+	_first = Kit.btn("Stay", "title_gold", _menu, "back")
+	var go := Kit.btn("Close the room for everyone" if host else "Leave the room", "red", func(): close(); main.coop_leave())
+	go.name = "ConfirmLeave"
 	for b in [_first, go]:
 		b.custom_minimum_size = Vector2(520, 76)
 		v.add_child(b)

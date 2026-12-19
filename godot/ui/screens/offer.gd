@@ -81,14 +81,14 @@ func enter(_d := {}) -> void:
 	var rr := []
 	if rc.get("buildings") != null and bl.size():
 		var cost := int(rc.buildings)
-		var b := Kit.btn("Free reroll (once)" if o.kind == "start" else ("Reroll: %d crowns" % cost if ups.is_empty() else "Reroll buildings: %d" % cost), "", func(): main.act(Run.reroll(main.run, "buildings")), "alt")
+		var b := Kit.btn("Free reroll (once)" if o.kind == "start" else ("Reroll: %d crowns" % cost if ups.is_empty() else "Reroll buildings: %d" % cost), "", func(): main.run_act("reroll", ["buildings"]), "alt")
 		b.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
 		b.disabled = float(run.crowns) < cost
 		b.set_meta("tut", "draftReroll")
 		rr.append(b)
 	if rc.get("upgrades") != null and ups.size():
 		var cost2 := int(rc.upgrades)
-		var b2 := Kit.btn("Reroll head starts: %d" % cost2, "", func(): main.act(Run.reroll(main.run, "upgrades")))
+		var b2 := Kit.btn("Reroll head starts: %d" % cost2, "", func(): main.run_act("reroll", ["upgrades"]))
 		b2.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
 		b2.disabled = float(run.crowns) < cost2
 		rr.append(b2)
@@ -107,7 +107,7 @@ func enter(_d := {}) -> void:
 	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s%s" % [int(run.seed), str(run.at), o.kind, str(o.get("step", ""))])
 	var bar := []
 	if o.get("canSkip", false):
-		var sk := Kit.btn("Skip: +%d crowns" % int(o.skipValue), "", func(): main.act(Run.skip(main.run)), "back")
+		var sk := Kit.btn("Skip: +%d crowns" % int(o.skipValue), "", func(): main.run_act("skip"), "back")
 		sk.set_meta("tut", "rewardSkip")
 		bar.append(sk)
 	action_bar(bar, "Your first four buildings. More come from battles, elites and shops." if o.kind == "start" else "")
@@ -135,7 +135,7 @@ func _take_btn(text: String, fn: Callable) -> Button:
 	return b
 
 func _pick(what: String, i: int) -> void:
-	main.act(Run.pick(main.run, what, i))
+	main.run_act("pick", [what, i])
 
 func _counter_line(o: Dictionary) -> String:
 	var cid = o.get("counterId")

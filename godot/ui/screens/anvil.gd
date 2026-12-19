@@ -32,10 +32,10 @@ func enter(_d := {}) -> void:
 	else:
 		_shelf = Shelf.new()
 		_shelf.setup(items, {"inspector": box, "sel": 0, "columns": mini(7, items.size()), "width": 156, "gap": 14})
-		_shelf.activated.connect(func(i): main.act(Run.upgradeNode(main.run, _keys[i])))
+		_shelf.activated.connect(func(i): main.run_act("upgradeNode", [_keys[i]]))
 		col.add_child(centered(_shelf))
 	main.stage.show_scene("anvil", {"defs": items.map(func(x): return x.def)}, "forge%d@%s" % [int(run.seed), str(run.at)])
-	action_bar([Kit.btn("Leave without a head start", "", func(): main.act(Run.leave(main.run)), "back")])
+	action_bar([Kit.btn("Leave without a head start", "", func(): main.run_act("leave"), "back")])
 
 func _detail(p: Dictionary) -> Control:
 	var d = Run.defFor(p)
@@ -45,7 +45,7 @@ func _detail(p: Dictionary) -> Control:
 	return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p), "extra": extra})
 
 func _actions(k: String, d: Dictionary) -> Array:
-	var b := Kit.btn("Temper " + d.name, "gold", func(): main.act(Run.upgradeNode(main.run, k)), "main")
+	var b := Kit.btn("Temper " + d.name, "gold", func(): main.run_act("upgradeNode", [k]), "main")
 	b.custom_minimum_size = Vector2(440, 70)
 	return [b]
 

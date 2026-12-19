@@ -18,6 +18,9 @@ var _boss: Control
 var _hint: Label
 var _drag := false
 var _drag_from := Vector2.ZERO
+var _votes := {}                   # co-op: stop id -> the row of voters' colour rings under its button
+const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
+const Coop := preload("res://godot/run/coop.gd")
 
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
@@ -45,6 +48,13 @@ func enter(_d := {}) -> void:
 			b.pressed.connect(func(): _scout(id))
 			add_child(b)
 			_buttons[id] = b
+			if main.coop != null:
+				var vr := Kit.hbox(4)
+				vr.alignment = BoxContainer.ALIGNMENT_CENTER
+				vr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				vr.name = "Votes%d" % id
+				add_child(vr)
+				_votes[id] = vr
 			if n.type == "boss": b.set_meta("tut", "bossNode")
 			if n.type == "midboss": b.set_meta("tut", "midbossNode")
 	var reach: Array = Run.reachable(run)
@@ -97,8 +107,25 @@ func enter(_d := {}) -> void:
 	_hint.offset_left = -900; _hint.offset_right = -40; _hint.offset_top = -80; _hint.offset_bottom = -30
 	add_child(_hint)
 	_update_hint()
+	refresh_votes()
 	if main.sel_node != null:
 		_scout(main.sel_node)
+
+# co-op: each player's vote as their colour ring under the stop (src/run-ui.js: "Votes: names")
+func refresh_votes() -> void:
+	if main.coop == null or main.run.get("coop") == null: return
+	var c: Dictionary = main.run.coop
+	for id in _votes:
+		var vr: HBoxContainer = _votes[id]
+		for ch in vr.get_children(): ch.queue_free()
+		for i in c.votes.size():
+			if c.votes[i] != null and int(c.votes[i]) == int(id):
+				var r := TeamStrip.Ring.new(Coop.color(i), 30, true)
+				r.tooltip_text = "%s's vote" % c.names[i]
+				vr.add_child(r)
+	_update_hint()
+	if _sheet != null and main.sel_node != null:
+		_open_sheet()
 
 func _map_data() -> Dictionary:
 	var run: Dictionary = main.run
@@ -106,6 +133,9 @@ func _map_data() -> Dictionary:
 
 func _update_hint() -> void:
 	_hint.text = ("Press A on a glowing camp to scout it" if GameSettings.pad_mode else "Choose a glowing camp to scout it") if main.sel_node == null else ""
+	if main.coop != null and main.sel_node == null and main.run.get("coop") != null:
+		var c: Dictionary = main.run.coop
+		_hint.text = ("Scout a glowing camp and vote for it" if c.votes[c.me] == null else "Voted. Waiting for the others")
 
 func _process(_dt: float) -> void:
 	var m = main.stage.map
@@ -120,6 +150,11 @@ func _process(_dt: float) -> void:
 		b.visible = p.y > 90 and p.y < get_viewport_rect().size.y - 20
 		b.position = p - b.size / 2 + Vector2(0, 30)
 		b.modulate.a = 1.0
+		if _votes.has(id):
+			var vr: Control = _votes[id]
+			vr.visible = b.visible
+			vr.size = Vector2(160, 32)
+			vr.position = b.position + Vector2(b.size.x / 2 - 80, b.size.y - 6)
 	_boss.visible = _boss.get_child_count() > 0 and main.sel_node == null
 
 func _scout(id) -> void:
@@ -178,7 +213,18 @@ func _open_sheet() -> void:
 	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	acts.add_child(st)
 	acts.add_child(Kit.btn("Close", "", _close_sheet, "back"))
-	if r:
+	if r and main.coop != null:   # co-op: the team votes (owner's decision: "Team vote"); the host breaks ties
+		var c: Dictionary = run.coop
+		var who := []
+		for i in c.votes.size():
+			if c.votes[i] != null and int(c.votes[i]) == int(n.id): who.append(c.names[i])
+		if not who.is_empty(): st.text = "Votes: " + ", ".join(who)
+		var mine: bool = c.votes[c.me] != null and int(c.votes[c.me]) == int(n.id)
+		var vb := Kit.btn("Take back my vote" if mine else "Vote for this stop", "" if mine else "gold", func(): _travel(n.id), "main")
+		vb.name = "Vote"
+		vb.custom_minimum_size = Vector2(360, 70)
+		acts.add_child(vb)
+	elif r:
 		var tb := Kit.btn("Travel here", "gold", func(): _travel(n.id), "main")
 		tb.set_meta("tut", "travel")
 		tb.custom_minimum_size = Vector2(320, 70)
@@ -218,6 +264,9 @@ func _scout_bb(n: Dictionary) -> String:
 	s2 += "Enemy tower: [b]%s[/b] life\n" % fmt(float(GD.CFG.towerHp) + float(adv.get("towerHp", 0)))
 	var br = Run.bossRule(en.get("rule"))
 	if br: s2 += "Boss rule: [color=#8a5a14][b]%s[/b][/color]: %s\n" % [br.name, br.text]
+	if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
+		var bases: Array = [en.name] + n.extra.map(func(e): return e.name)
+		s2 += "With %d players the enemy brings [b]%d bases[/b]: %s.\n" % [main.run.coop.n, bases.size(), ", ".join(bases)]
 	if n.type == "midboss":
 		var C: Dictionary = Run.CFG()
 		s2 += "Prize: [color=#8a5a14][b]%d crowns, a relic and a Gold building[/b][/color] (pick 1 of %d relics, then 1 of %d Gold buildings you don't own). Losing costs a life, like any battle before the boss.\n" % [int(C.winCrowns) + int(C.midboss.crowns), int(C.eliteRelicChoices), int(C.midboss.goldChoices)]

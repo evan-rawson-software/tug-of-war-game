@@ -27,11 +27,11 @@ func enter(_d := {}) -> void:
 	var row := Kit.hbox(18)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	_rest = _option(row, "Rest", "hp", "Get a life back (%d of %d now)." % [int(run.lives), lives_max], "Take a life back", op.life,
-		"Your lives are full (%d of %d)." % [lives_max, lives_max], func(): main.act(Run.campChoose(main.run, "life")), "gold")
+		"Your lives are full (%d of %d)." % [lives_max, lives_max], func(): main.run_act("campChoose", ["life"]), "gold")
 	_option(row, "Temper", "upgrade", "One free head start, as at the %s: pick a building below." % N.get("upgradeNode", "Tempering Anvil"), "Show the buildings", op.head,
 		"Every building already has the most head start (%d levels)." % int(C.headMax), func(): if _shelf: _shelf.tile(0).grab_focus(), "")
 	_trade = _option(row, "Trade", "shop", "Open a market: buy buildings, relics and tower upgrades, or sell a building.", "Open the market", op.shop, "",
-		func(): main.act(Run.campChoose(main.run, "shop")), "")
+		func(): main.run_act("campChoose", ["shop"]), "")
 	col.add_child(row)
 	if op.head:
 		var box := make_inspector()
@@ -45,10 +45,10 @@ func enter(_d := {}) -> void:
 		col.add_child(section("Or give one building a head start"))
 		_shelf = Shelf.new()
 		_shelf.setup(items, {"inspector": box, "sel": 0, "columns": mini(7, items.size()), "width": 150, "gap": 14})
-		_shelf.activated.connect(func(i): main.act(Run.campChoose(main.run, "head", _keys[i])))
+		_shelf.activated.connect(func(i): main.run_act("campChoose", ["head", _keys[i]]))
 		col.add_child(centered(_shelf))
 	main.stage.show_scene("camp", {"lives": int(run.lives)}, "camp%d@%s" % [int(run.seed), str(run.at)])
-	action_bar([Kit.btn("Leave without choosing", "", func(): main.act(Run.leave(main.run)), "back")])
+	action_bar([Kit.btn("Leave without choosing", "", func(): main.run_act("leave"), "back")])
 
 # one of the three choices: a dark card with a title, a line, and its button (or why it can't be taken)
 func _option(row: Control, title: String, icon: String, text: String, label: String, ok: bool, why: String, fn: Callable, kind: String) -> Button:
@@ -83,7 +83,7 @@ func _detail(p: Dictionary) -> Control:
 	return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p), "extra": extra})
 
 func _actions(k: String, d: Dictionary) -> Array:
-	var b := Kit.btn("Temper " + d.name, "gold", func(): main.act(Run.campChoose(main.run, "head", k)), "main")
+	var b := Kit.btn("Temper " + d.name, "gold", func(): main.run_act("campChoose", ["head", k]), "main")
 	b.custom_minimum_size = Vector2(440, 70)
 	return [b]
 

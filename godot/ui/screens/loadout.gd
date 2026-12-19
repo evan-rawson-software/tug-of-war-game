@@ -68,7 +68,7 @@ func enter(d := {}) -> void:
 	col.add_child(_shelf_holder)
 	_box = make_inspector()
 	_note = Kit.label("", "Subhead")
-	_start = Kit.btn("Start battle", "gold", _go, "main")
+	_start = Kit.btn("Lock in my loadout" if main.coop != null else "Start battle", "gold", _go, "main")
 	_start.set_meta("tut", "loadStart")
 	_start.custom_minimum_size = Vector2(340, 76)
 	action_bar([_note, _start])

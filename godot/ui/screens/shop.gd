@@ -70,7 +70,7 @@ func enter(_d := {}) -> void:
 		var b := Kit.btn("Sell +%d" % v, "", null, "", "coin")
 		b.disabled = not can_sell
 		var key: String = p.key
-		Kit.two_tap(b, "Press again to sell", func(): main.act(Run.shopSell(main.run, key)))
+		Kit.two_tap(b, "Press again to sell", func(): main.run_act("shopSell", [key]))
 		b.set_meta("tut", "shopSell")
 		row.add_child(b)
 		var pn := Kit.panel("Shade", row)
@@ -88,7 +88,7 @@ func enter(_d := {}) -> void:
 		if it.kind == "building": x.def = GD.DEF[it.id]
 		mi.append(x)
 	main.stage.show_scene("market", {"items": mi}, "shop%d@%s" % [int(run.seed), str(run.at)] + str(items.map(func(x): return x.sold)))
-	var lv := Kit.btn("Leave market", "gold", func(): main.act(Run.leave(main.run)), "main")
+	var lv := Kit.btn("Leave market", "gold", func(): main.run_act("leave"), "main")
 	lv.set_meta("tut", "shopLeave")
 	lv.custom_minimum_size = Vector2(320, 76)
 	action_bar([lv])
@@ -139,6 +139,9 @@ func _buy_btn(i: int) -> Button:
 
 func _buy(i: int) -> void:
 	var sel := _shelf.sel
+	if main.coop != null:   # co-op: the host buys it; the market comes back with the new view
+		main.run_act("shopBuy", [i])
+		return
 	var ok := Run.shopBuy(main.run, i)
 	if ok:
 		main.save_run()

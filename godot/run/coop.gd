@@ -296,6 +296,10 @@ static func _str_or_null(v) -> bool:
 static func _arg(args: Array, i: int):
 	return args[i] if i < args.size() else null
 
+# a solo run's action through the same checks (main.gd's run_act)
+static func run_action(r: Dictionary, name: String, args: Array) -> bool:
+	return _own(r, name, args)
+
 # one of run.gd's own-part actions, with the arguments checked first (they may come from the network)
 static func _own(r: Dictionary, name: String, args: Array) -> bool:
 	var a0 = _arg(args, 0)

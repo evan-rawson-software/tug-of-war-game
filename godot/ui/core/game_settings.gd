@@ -21,6 +21,7 @@ var guide := {"v": 1, "done": false, "seen": []}
 var loadout = null          # {seed, keys, pool}: the last loadout picked in this run (src/run-ui.js presetIds)
 var display := {"fullscreen": true}
 var debug := {"art_set": "classic"}
+var coop := {"name": "", "address": ""}   # the co-op screen: the name you play under and the last address you joined
 const ART_SETS := ["classic", "warband"]
 var pad_mode := false       # true while the last input came from a controller
 var loaded := false
@@ -36,7 +37,7 @@ func load_all() -> void:
 		txt = svc.load_file("settings")
 	var d = JSON.parse_string(txt) if txt != "" else null
 	if typeof(d) == TYPE_DICTIONARY:
-		for k in ["audio", "access", "guide", "display", "debug"]:
+		for k in ["audio", "access", "guide", "display", "debug", "coop"]:
 			if typeof(d.get(k)) == TYPE_DICTIONARY:
 				get(k).merge(d[k], true)
 		loadout = d.get("loadout")
@@ -51,7 +52,7 @@ func load_all() -> void:
 
 func save() -> void:
 	var svc := get_node_or_null("/root/SteamService")
-	var d := {"format": "tugofwar.settings", "version": 1, "audio": audio, "access": access, "guide": guide, "display": display, "debug": debug, "loadout": loadout}
+	var d := {"format": "tugofwar.settings", "version": 1, "audio": audio, "access": access, "guide": guide, "display": display, "debug": debug, "coop": coop, "loadout": loadout}
 	if svc:
 		svc.save_file("settings", JSON.stringify(d))
 
