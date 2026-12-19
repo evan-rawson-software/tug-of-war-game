@@ -85,7 +85,7 @@ console.log('max units', maxU, 'worst ms per tick', slow.toFixed(3));
     st.history[1] = { n: 10, fly: 8, dmg: { Slashing: 0, Piercing: 0, Magic: 0, Siege: 0, Other: 0 }, armor: {}, kind: { flying: 8, melee: 2 } };
     st.round = 3; st.ai.delay = 1; assert(G.bestPath(st, 1, b) === 'B', 'against flyers the Pikeyard takes Skyguard');
     st.history[1] = { n: 10, fly: 0, dmg: { Slashing: 0, Piercing: 0, Magic: 0, Siege: 0, Other: 0 }, armor: {}, kind: { melee: 10 } };
-    assert(G.bestPath(st, 1, b) === 'A', 'against melee the Pikeyard takes Brace');
+    assert(G.bestPath(st, 1, b) === 'A', 'against melee the Pikeyard takes Bristling line');
   }
   console.log('upgrade paths: all 72 do something (' + changed + ' change their units directly), growth, pick rules, logging and the enemy\'s best fit checked');
 }

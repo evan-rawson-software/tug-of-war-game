@@ -305,7 +305,7 @@
       case 'h_frostB': t.shieldWall = Math.min(0.75, v); break;  // Shield wall
       case 'h_stormA': t.clap = v; break;                        // Thunderclap
       case 'h_stormB': t.rideThrough = true; break;              // Ride through
-      case 'h_earthA': t.brace = v; break;                       // Brace
+      case 'h_earthA': { const p = pathDef(b); t.spearsRe = p.v / pathK(L || b.level); break; } // Bristling line: Set spears comes back; growing shortens the wait
       case 'h_earthB': t.skyguard = v; break;                    // Skyguard
       case 'h_lightA': t.holy = v; break;                        // Holy ground
       case 'h_lightB': t.avenger = v; break;                     // Avenger
@@ -317,7 +317,7 @@
       case 'd_earthB': t.livingStone = v; break;                 // Living stone
       case 'd_shadowA': t.binding = Math.min(0.6, v); break;     // Rune of Binding
       case 'd_shadowB': t.spreadRune = true; break;              // Spreading rune
-      case 'd_lightA': t.towerBonus = 1 + v; break;              // Siege shells
+      case 'd_lightA': t.breachEvery = v; break;                 // Siege shells: a breach shot every 2nd shell
       case 'd_lightB': t.flak = true; break;                     // Flak
       case 'e_fireA': t.wildfire = v; break;                     // Wildfire
       case 'e_fireB': t.phoenix = true; break;                   // Phoenix
@@ -337,7 +337,7 @@
       case 'o_earthB': t.warCry = v; break;                      // War cry
       case 'o_shadowA': t.trophies = v; break;                   // Trophies
       case 'o_shadowB': t.poison = v; break;                     // Poison darts
-      case 'o_lightA': t.thorns = v; break;                      // Barbed hide
+      case 'o_lightA': t.bristle = v; break;                     // Barbed hide
       case 'o_lightB': t.guard = true; break;                    // Taunt
       case 'u_fireA': { const d = b.def.unit.traits.deathBurst || { r: 3, dmg: 30 }; t.deathBurst = { r: d.r * (1 + v), dmg: d.dmg * (1 + v) }; break; } // Bigger blast
       case 'u_fireB': t.ashCloud = Math.min(0.6, v); break;      // Ash cloud
@@ -377,6 +377,9 @@
       // upgrade paths and the six new spawners: Hex, misses (Ash cloud), no healing (Withering touch), Dark rite, Avenger, Vanish,
       // pinned flyers (Net throw), damage over time (Bleed, Poison darts), hits landed, Second charge
       hexT: 0, hexP: 0, blindT: 0, blindP: 0, witherT: 0, riteT: 0, riteP: 0, avengeT: 0, vanishT: 0, pinT: 0, dotT: 0, dotDps: 0, dotBy: null, nh: 0, rechargeT: 0, recharged: false,
+      // unit abilities: statuses (Challenge taunt, Howl, Bristle spikes, consecrated ground) and each ability's own timers and counts
+      tauntT: 0, tauntBy: null, howlT: 0, howlP: 0, bristleT: 0, consT: 0, consP: 0,
+      chalCd: 0, howlCd: 0, bristleCd: 0, consCd: 0, spearOn: true, spearT: 0, harpN: 0, breachN: 0, holding: false,
     };
     if (u.traits.wings) u.flying = true; // Fallen wings: flies over the front line until its charge lands
     if (has(side, 'Earth', u)) u.shield = u.maxHp * CFG.stoneskin;
@@ -468,13 +471,13 @@
   function applySlow(tgt, time, pct) { if (tgt.traits.unstoppable) return; if (!(tgt.slowT > 0) || pct >= tgt.slowP) tgt.slowP = pct; tgt.slowT = Math.max(tgt.slowT, time); }
   const stun = (tgt, t) => { if (!tgt.traits.unstoppable) tgt.stunT = Math.max(tgt.stunT, t); };
   const freeze = (tgt, t) => { if (!tgt.traits.unstoppable) tgt.frozenT = Math.max(tgt.frozenT, t); };
-  // Paladins on the lane, by team (Devotion, Holy ground, Avenger); refreshed every tick
-  function palRefresh(st) { const p = [[], []]; for (const u of st.units) if (!u.dead && u.traits.devotion) p[u.side].push(u); st._pal = p; }
-  function devotionOn(st, tgt) {
-    let best = 0; const ps = st._pal ? st._pal[tgt.side] : [];
-    for (const p of ps) if (!p.dead && p !== tgt && dist(p, tgt) <= CFG.devotionR && p.traits.devotion > best) best = p.traits.devotion;
-    return best;
-  }
+  // Paladins on the lane, by team (for Avenger); refreshed every tick
+  function palRefresh(st) { const p = [[], []]; for (const u of st.units) if (!u.dead && u.traits.consecrate) p[u.side].push(u); st._pal = p; }
+  // an ability event for the visuals (src/lane3d.js): { k: 'ab', a: name, id, s, pos, lat, t, ... }. Visuals only: nothing reads it back
+  const ab = (st, a, u, at, t, x) => { st.fx.push(Object.assign({ k: 'ab', a, id: u.id, s: u.side, pos: at.pos, lat: at.lat, t }, x || {})); };
+  const pt = e => ({ pos: e.pos, lat: e.lat });
+  // an enemy the unit can see within r (Consecrate, Howl, Bristle and Challenge wait for one)
+  function foeNear(st, u, r) { for (const e of st.units) if (e.side !== u.side && !e.dead && !e.cloaked && !(e.vanishT > 0) && dist(e, u) <= r) return true; return false; }
   // ground fire and poison clouds (Molten ground, Burning pitch, Plague shot): one per unit, which moves to the newest spot
   function zoneAt(st, u, at, secs, poison) {
     let z = st.zones.find(q => q.by === u);
@@ -516,7 +519,7 @@
     if (T.bark && phys) m *= 1 - T.bark;                                     // Barkskin
     if (T.staticShield && tgt.ramp >= 5) m *= 1 - T.staticShield;            // Static shield
     if (T.stoneForm && !tgt.dived) m *= 1 - T.stoneForm;                     // Stone form
-    if (st._pal && st._pal[tgt.side].length) { const dv = devotionOn(st, tgt); if (dv) { m *= 1 - dv; if (T.devoted) m *= 1 - T.devoted; } } // Devotion (and its partner)
+    if (tgt.consT > 0) { m *= 1 - tgt.consP; if (T.devoted) m *= 1 - T.devoted; } // Consecrate (and its partner)
     if (att) {
       if (att.weakT > 0) m *= 0.75;
       if (att.hexT > 0) m *= 1 - att.hexP;                                   // Hex
@@ -564,13 +567,14 @@
       const as = st.sides[att.owner]; att.kills = (att.kills || 0) + 1;
       const b = att.src && byUid(as, att.src); if (b) b.kills++;
       if (att.traits.growOnKill) att.growth = Math.min(att.traits.growCap || 1.5, att.growth + 0.15); // Blood frenzy raises the cap
-      if (att.traits.harvest && b) b.harvest++;
-      if (att.feed) { const fb = byUid(as, att.feed); if (fb) fb.harvest++; }
+      if (att.traits.harvest && b) { b.harvest++; ab(st, 'harvest', att, tgt, 0.6); }
+      if (att.feed) { const fb = byUid(as, att.feed); if (fb) { fb.harvest++; ab(st, 'harvest', att, tgt, 0.6); } }
       if (att.traits.trophies) as.trophies++;                     // Trophies
       if (att.traits.vanish) att.vanishT = att.traits.vanish;      // Vanish
       if (att.traits.warCry) near(st, att.side, att, CFG.pathR, a => { if (a.name === att.name) heal(a, a.maxHp * att.traits.warCry); }); // War cry
       if (att.traits.summonOnKill) {
         const sk = summon(st, att.owner, 'skeleton', tgt.pos, att, tgt.lat);
+        if (sk) ab(st, 'grave', att, tgt, 0.6);                       // Grave shot
         if (sk && att.traits.shrapnel) sk.traits = Object.assign({}, sk.traits, { deathBurst: { r: 3, dmg: att.traits.shrapnel } }); // Bone shrapnel
       }
       if (fl && fl.wildfire && (as.levels.Fire || 0) >= 6 && st.depth < 6) {
@@ -579,7 +583,7 @@
       }
     }
     if (tgt.traits.deathBurst && st.depth < 6) {
-      st.depth++; st.fx.push({ k: 'burst', pos: tgt.pos, lat: tgt.lat, t: 0.35, c: '#F28A3C' });
+      st.depth++; st.fx.push({ k: 'burst', pos: tgt.pos, lat: tgt.lat, t: 0.35, c: '#F28A3C' }); ab(st, 'cinder', tgt, tgt, 0.5, { r: tgt.traits.deathBurst.r }); // Cinderburst
       nearestN(st, 1 - tgt.side, tgt, tgt.traits.deathBurst.r, CFG.splashCap, null).forEach(e => {
         dealDamage(st, tgt, e, tgt.traits.deathBurst.dmg, 'Magic', {});
         if (tgt.traits.ashCloud) { e.blindT = 3; e.blindP = Math.max(e.blindT > 0 ? e.blindP : 0, tgt.traits.ashCloud); } // Ash cloud
@@ -610,22 +614,21 @@
   function hitUnit(st, u, tgt) {
     const as = st.sides[u.owner], T = u.traits;
     let m = 1 + u.growth;
-    if ((u.first || u.recharged) && T.firstMult) m *= T.firstMult;
+    if ((u.first || u.recharged) && T.firstMult) { m *= T.firstMult; ab(st, 'lance', u, u, 0.35, { b: pt(tgt) }); } // Lance charge (and its partners)
     if (u.first && T.diveBomb) m *= 1 + T.diveBomb;                       // Dive bomb
     if (u.ambush) { m *= 2; u.ambush = false; }
-    if (T.execute && tgt.hp < tgt.maxHp * 0.3) m *= 2;
-    if (T.antiAir && tgt.flying) m *= 1.75;
+    if (T.execute && tgt.hp < tgt.maxHp * 0.3) { m *= 2; ab(st, 'execute', u, tgt, 0.3); } // Finisher
+    // Harpoon: every CFG.harpoonEvery-th javelin at a flyer deals T.harpoon times the damage
+    if (T.harpoon && tgt.flying && ++u.harpN % CFG.harpoonEvery === 0) { m *= T.harpoon; ab(st, 'harpoon', u, u, 0.25, { b: pt(tgt), fly: true }); }
     if (T.ramp) m *= 1 + 0.1 * u.ramp;
-    if (T.brace && tgt.kind === 'melee') m *= 1 + T.brace;                // Brace
+    const spear = T.spears && u.spearOn;                                  // Set spears: the first hit to land (Bristling line: again after a wait)
+    if (spear) m *= T.spears;
     if (T.skyguard && tgt.flying) m *= 1 + T.skyguard;                    // Skyguard
     if (T.skyScreen && tgt.flying) m *= 1 + T.skyScreen;                  // Sky screen
     if (u.avengeT > 0) m *= 2;                                            // Avenger
     if (u.riteT > 0) m *= 1 + u.riteP;                                    // Dark rite
     if (T.trophies) m *= 1 + T.trophies * as.trophies;                    // Trophies
-    if (T.pack) { // Pack: +10% per other wolf nearby (Pack hunt: every ally), up to the cap
-      let c = 0; for (const a of st.units) if (a !== u && !a.dead && a.side === u.side && (T.packAll || a.name === u.name) && dist(a, u) <= CFG.packR) c++;
-      m *= 1 + Math.min(CFG.packCap, T.pack * c);
-    }
+    if (u.howlT > 0) m *= 1 + u.howlP;                                    // Howl
     m *= 1 + overtimePush(st.round);
     m *= lastStand(st, as);
     const melee = u.rng <= 4;
@@ -635,20 +638,25 @@
     const done = dealDamage(st, u, tgt, base, u.dt, { direct: true });
     if (done <= 0) return;
     u.nh++;
+    if (spear) { // Set spears landed: knock the target back (flyers stay put), then wait for Bristling line if it has it
+      u.spearOn = false; if (T.spearsRe) u.spearT = T.spearsRe;
+      if (!tgt.dead && !tgt.flying) tgt.pos = Math.max(0, Math.min(CFG.laneLen, tgt.pos + (u.side === 0 ? 1 : -1) * CFG.spearsKnock));
+      ab(st, 'spears', u, u, 0.35, { b: pt(tgt) });
+    }
     if (T.mark) { tgt.markT = 3; if (T.markBurn) setBurn(tgt, u, T.markBurn, u.dmg * 0.15); } // Fire arrows
     if (T.shred) tgt.vulnT = 3;
     if (T.weaken) { tgt.weakT = 3; if (T.spreadRune) nearestN(st, tside, tp, 3, CFG.splashCap - 1, tgt).forEach(e => { e.weakT = 3; }); } // Spreading rune
     if (T.slow || has(as, 'Frost', u)) applyChill(st, u, tgt);
     if (T.binding) applySlow(tgt, CFG.chillTime, T.binding);              // Rune of Binding
     if (T.hamstring) applySlow(tgt, CFG.chillTime, T.hamstring);          // Hamstring
-    if (T.quake) nearestN(st, tside, tp, CFG.quakeR, CFG.splashCap, null).forEach(e => applySlow(e, T.quake, 1 - CFG.chillSlow)); // Quake
+    if (T.quake) { nearestN(st, tside, tp, CFG.quakeR, CFG.splashCap, null).forEach(e => applySlow(e, T.quake, 1 - CFG.chillSlow)); ab(st, 'quake', u, tp, 0.5, { r: CFG.quakeR }); } // Quake
     if (T.aftershock && u.nh % 3 === 0) nearestN(st, tside, tp, CFG.quakeR, CFG.splashCap, null).forEach(e => stun(e, T.aftershock)); // Aftershock
     if (T.burn) setBurn(tgt, u, T.burn === true ? 3 : T.burn, u.dmg * 0.15);
     if (T.ignite) setBurn(tgt, u, T.ignite, u.dmg * 0.15);                // Flamecaster partner
     if (T.wildfire && (T.burn || T.ignite)) { const o = nearestN(st, tside, tp, CFG.wildfireR, 1, tgt)[0]; if (o) setBurn(o, u, 3, u.dmg * 0.15 * T.wildfire); } // Wildfire
     if (u.first && T.stunFirst) stun(tgt, T.stunFirst === true ? 1.5 : T.stunFirst);
     if (u.first && T.charge) { // Thunder charge, and Thunderclap around the target
-      stun(tgt, T.charge);
+      stun(tgt, T.charge); ab(st, 'charge', u, u, 0.3, { b: tp });
       if (T.clap) nearestN(st, tside, tp, 2, CFG.splashCap - 1, tgt).forEach(e => stun(e, T.clap));
     }
     if (u.first && T.frostbite) freeze(tgt, T.frostbite);                  // Frostbite: the dive freezes
@@ -658,8 +666,8 @@
     if (T.bleed) setDot(tgt, u, done * T.bleed / 3);                       // Bleed
     if (T.poison) setDot(tgt, u, done * T.poison / 3);                     // Poison darts
     if (T.net && tgt.flying) tgt.pinT = Math.max(tgt.pinT, T.net);         // Net throw
-    if (T.lifesteal) heal(u, done * T.lifesteal);
-    if (melee && tgt.traits.thorns && !u.dead) dealDamage(st, tgt, u, done * (tgt.traits.thorns === true ? 0.25 : tgt.traits.thorns), null, {});
+    if (T.lifesteal) { heal(u, done * T.lifesteal); ab(st, 'drain', u, tp, 0.4, { b: pt(u) }); } // Life drain
+    if (melee && tgt.traits.bristle && tgt.bristleT > 0 && !u.dead) dealDamage(st, tgt, u, done * tgt.traits.bristle, null, {}); // Bristle: spikes up
     const others = () => st.units.filter(e => e.side === tside && !e.dead && e !== tgt).sort((a, b) => dist(a, tp) - dist(b, tp));
     if (T.splash) nearestN(st, tside, tp, T.splash.r, CFG.splashCap - 1, tgt).forEach(e => dealDamage(st, u, e, base * T.splash.pct, u.dt, {}));
     if (T.splash && (T.pitch || T.plague)) zoneAt(st, u, tp, T.pitch || T.plague, !T.pitch); // Burning pitch / Plague shot
@@ -667,6 +675,7 @@
       const dir = u.side === 0 ? 1 : -1, c = [];
       for (const e of st.units) if (e.side === tside && !e.dead && e !== tgt && (e.pos - u.pos) * dir >= -0.5 && dist(e, u) <= u.rng + 1 && aimable(e, true)) c.push([dist(e, u), e]);
       c.sort((a, b) => a[0] - b[0]).slice(0, CFG.splashCap - 1).forEach(([, e]) => dealDamage(st, u, e, base, u.dt, {}));
+      ab(st, 'spray', u, u, 0.3, { b: tp, r: u.rng });
       if (T.molten) zoneAt(st, u, tp, T.molten, false);                    // Molten ground
     }
     if (T.shatter) nearestN(st, tside, tp, 3, CFG.splashCap - 1, tgt).forEach(e => dealDamage(st, u, e, base * T.shatter, u.dt, {})); // Shatterstrike
@@ -676,7 +685,7 @@
     if (T.pierce) { // Piercing shot (Storm arrows: 2 behind; Ice lance)
       const dir = u.side === 0 ? 1 : -1, c = [];
       for (const e of st.units) if (e.side === tside && !e.dead && e !== tgt && (e.pos - tpos) * dir >= 0 && dist(e, tp) <= 6) c.push([dist(e, tp), e]);
-      c.sort((a, b) => a[0] - b[0]).slice(0, Math.min(T.pierceN || 1, CFG.splashCap - 1)).forEach(([, e]) => dealDamage(st, u, e, base * (T.piercePct || 0.6), u.dt, {}));
+      c.sort((a, b) => a[0] - b[0]).slice(0, Math.min(T.pierceN || 1, CFG.splashCap - 1)).forEach(([, e]) => { ab(st, 'pierce', u, tp, 0.2, { b: pt(e) }); dealDamage(st, u, e, base * (T.piercePct || 0.6), u.dt, {}); });
     }
   }
   function attack(st, u, tgt) {
@@ -688,7 +697,9 @@
       if (tgt === 'tower') {
         const es = st.sides[1 - u.side];
         let d = u.dmg * (1 + u.growth) * (u.dt === 'Siege' ? CFG.structSiege : CFG.structOther) * (u.traits.towerBonus || 1);
-        if ((u.first || u.recharged) && u.traits.firstMult) d *= u.traits.firstMult;
+        // Breach shot: every CFG.breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
+        if (u.traits.breach && ++u.breachN % (u.traits.breachEvery || CFG.breachEvery) === 0) { d *= u.traits.breach; ab(st, 'breach', u, u, 0.45, { b: { pos: tpos, lat: tlat } }); }
+        if ((u.first || u.recharged) && u.traits.firstMult) { d *= u.traits.firstMult; ab(st, 'lance', u, u, 0.35, { b: { pos: tpos, lat: tlat } }); }
         if (u.traits.crushDive && !u.towerHit) d *= 1 + u.traits.crushDive; // Crushing dive
         u.towerHit = true;
         if (u.traits.ramp) d *= 1 + 0.1 * u.ramp;
@@ -697,19 +708,24 @@
         d *= lastStand(st, as);
         es.towerHp -= d; as.towerDmgRound += d; as.towerDmgTotal += d; as.dealt[u.dt] += d; es.taken[u.dt] += d; // tower hits count as damage taken too
         credit(as, u, d);
-      } else if (!tgt.dead) hitUnit(st, u, tgt);
+      } else if (!tgt.dead) {
+        // Snipe: a back-line marksman (Headhunter) shooting a ranged unit, caster or siege
+        if (u.traits.backline && u.kind === 'ranged' && tgt.kind !== 'melee' && !tgt.flying) ab(st, 'snipe', u, u, 0.25, { b: pt(tgt) });
+        hitUnit(st, u, tgt);
+      }
     }
     if (u.rng > 4) st.fx.push({ k: 'shot', a: { pos: u.pos, lat: u.lat }, b: { pos: tpos, lat: tlat }, s: u.side, t: 0.12, fly: u.flying });
     if (u.traits.heal) { // Mend (Mass mend: 2 more allies for less; Dark rite: healed allies hit harder)
       const hurt = []; for (const a of st.units) if (a.side === u.side && !a.dead && a !== u && dist(a, u) <= 12 && a.hp < a.maxHp && !(a.witherT > 0)) hurt.push(a);
       hurt.sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp || a.id - b.id);
       hurt.slice(0, u.traits.massMend ? 3 : 1).forEach((a, i) => {
-        heal(a, u.dmg * 0.8 * (i ? u.traits.massMend : 1));
+        heal(a, u.dmg * 0.8 * (i ? u.traits.massMend : 1)); ab(st, 'mend', u, u, 0.35, { b: pt(a) });
         if (u.traits.darkRite) { a.riteT = 2; a.riteP = u.traits.darkRite; }
       });
     }
     if (u.traits.launch && u.atk % 2 === 1) {
       const g = summon(st, u.owner, 'gobling', tpos + (u.side === 0 ? -1 : 1), u, tlat);
+      if (g) ab(st, 'fling', u, g, 0.5);
       if (g && u.traits.bigGob) { const k = 1 + u.traits.bigGob; g.maxHp *= k; g.hp = g.maxHp; g.dmg *= k; } // Big goblins
     }
     if (u.traits.recharge && (u.first || u.recharged)) { u.recharged = false; u.rechargeT = u.traits.recharge; } // Second charge
@@ -719,6 +735,8 @@
 
   function pickTarget(st, u, met) {
     if (u.traits.towerDive) return null;
+    // Challenge: a taunted unit goes for the Knight that challenged it while it lives and can be aimed at
+    if (u.tauntT > 0 && u.tauntBy && !u.tauntBy.dead && aimable(u.tauntBy, canHitAir(u))) return u.tauntBy;
     // the back line first: Frostwings and Headhunters; riders after their charge (Ride through); a winged Lancer before it (Fallen wings)
     const T = u.traits, backPref = T.backline || (T.rideThrough && !u.first) || (T.wings && u.first);
     const air = canHitAir(u), ext = met && ((T.backline && u.flying) || (T.rideThrough && !u.first) || (T.wings && u.first)) ? 10 : 0, acq = Math.max(u.rng + ext, 9);
@@ -734,6 +752,33 @@
       if (T.skyScreen && e.flying && d <= u.rng + ext && d < fd) { fd = d; fly = e; } // Sky screen: flyers first
     }
     return guard || fly || back || best || seek;
+  }
+
+  // ---------- unit abilities on a timer (Evan approved "Unit abilities (draft)", 2026-12-19). Each waits for an enemy nearby ----------
+  function abilities(st, u) {
+    const T = u.traits;
+    // Challenge: the Knight bangs its shield; the nearest enemies in reach (up to the splash cap) must attack it for a while
+    if (T.challenge && u.chalCd <= 0) {
+      const r = u.rng + CFG.challengeR, c = [];
+      for (const e of st.units) if (e.side !== u.side && !e.dead && !e.cloaked && !(e.vanishT > 0) && dist(e, u) <= r) c.push([dist(e, u), e]);
+      if (c.length) {
+        const hit = c.sort((a, b) => a[0] - b[0]).slice(0, CFG.splashCap).map(x => x[1]);
+        hit.forEach(e => { e.tauntT = CFG.challengeTime; e.tauntBy = u; e.tt = 0; });
+        u.chalCd = CFG.challengeEvery; ab(st, 'challenge', u, u, 0.5, { r, ids: hit.map(e => e.id) });
+      }
+    }
+    // Consecrate: the Paladin strikes the ground; allies on it (itself too) take less damage for a while (Holy ground: and heal)
+    if (T.consecrate && u.consCd <= 0 && foeNear(st, u, CFG.abNear)) {
+      near(st, u.side, u, CFG.devotionR, a => { a.consP = Math.max(a.consT > 0 ? a.consP : 0, T.consecrate); a.consT = CFG.consTime; if (T.holy) heal(a, a.maxHp * T.holy); });
+      u.consCd = CFG.consEvery; ab(st, 'consecrate', u, u, CFG.consTime, { r: CFG.devotionR });
+    }
+    // Howl: wolves near the wolf (Pack hunt: every ally) deal more damage for a while
+    if (T.howl && u.howlCd <= 0 && foeNear(st, u, CFG.abNear)) {
+      near(st, u.side, u, CFG.packR, a => { if (T.packAll || a.name === u.name) { a.howlP = Math.max(a.howlT > 0 ? a.howlP : 0, T.howl); a.howlT = CFG.howlTime; } });
+      u.howlCd = CFG.howlEvery; ab(st, 'howl', u, u, 0.6, { r: CFG.packR });
+    }
+    // Bristle: the spikes rise for a while; melee attackers take damage back (hitUnit)
+    if (T.bristle && u.bristleCd <= 0 && foeNear(st, u, CFG.abNear)) { u.bristleT = CFG.bristleTime; u.bristleCd = CFG.bristleEvery; ab(st, 'bristle', u, u, CFG.bristleTime); }
   }
 
   function tick(st, dt) {
@@ -753,8 +798,6 @@
       z.fxT -= dt; if (z.fxT <= 0) { z.fxT = 0.6; st.fx.push({ k: 'burst', pos: z.pos, lat: z.lat, t: 0.3, c: z.poison ? '#8FC85A' : '#F28A3C' }); }
       if (z.t <= 0) st.zones.splice(i, 1);
     }
-    // Holy ground: allies near a Paladin on that path heal (once a tick, however many Paladins)
-    for (const ps of st._pal) for (const p of ps) if (p.traits.holy) near(st, p.side, p, CFG.devotionR, a => { if (a._hg !== st.tickN) { a._hg = st.tickN; heal(a, a.maxHp * p.traits.holy * dt); } });
     for (const u of st.units) {
       if (u.dead) continue;
       const side = st.sides[u.owner];
@@ -764,12 +807,17 @@
       if (u.hexT > 0) u.hexT -= dt; if (u.blindT > 0) u.blindT -= dt; if (u.witherT > 0) u.witherT -= dt; if (u.riteT > 0) u.riteT -= dt;
       if (u.avengeT > 0) u.avengeT -= dt; if (u.vanishT > 0) u.vanishT -= dt; if (u.pinT > 0) u.pinT -= dt;
       if (u.rechargeT > 0) { u.rechargeT -= dt; if (u.rechargeT <= 0) u.recharged = true; }
+      // unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
+      if (u.tauntT > 0) u.tauntT -= dt; if (u.howlT > 0) u.howlT -= dt; if (u.bristleT > 0) u.bristleT -= dt; if (u.consT > 0) u.consT -= dt;
+      if (u.chalCd > 0) u.chalCd -= dt; if (u.howlCd > 0) u.howlCd -= dt; if (u.bristleCd > 0) u.bristleCd -= dt; if (u.consCd > 0) u.consCd -= dt;
+      if (u.spearT > 0) { u.spearT -= dt; if (u.spearT <= 0) u.spearOn = true; }
       if (u.burnT > 0) { u.burnT -= dt; dealDamage(st, u.burnBy && !u.burnBy.dead ? u.burnBy : null, u, u.burnDps * dt, null, {}); if (u.dead) continue; }
       if (u.dotT > 0) { u.dotT -= dt; dealDamage(st, u.dotBy && !u.dotBy.dead ? u.dotBy : null, u, u.dotDps * dt, null, {}); if (u.dead) continue; }
       if (u.traits.regen && u.hp < u.maxHp) heal(u, u.maxHp * (u.traits.regenRate || 0.02) * dt);
       if (u.traits.unstoppable) { u.frozenT = 0; u.stunT = 0; u.slowT = 0; } // Unstoppable
       if (u.frozenT > 0) { u.frozenT -= dt; continue; }
       if (u.stunT > 0) { u.stunT -= dt; continue; }
+      if (u.traits.challenge || u.traits.consecrate || u.traits.howl || u.traits.bristle) abilities(st, u);
       // Shadow step: once the lines meet, Imps blink behind the enemy front line
       if (u.traits.shadowStep && !u.stepped && met) { u.stepped = true; const ef = front[1 - u.side]; if (ef != null) u.pos = Math.max(0, Math.min(L, ef + (u.side === 0 ? 3 : -3))); u.tg = null; u.tt = 0; }
       let f = (u.slowT > 0 ? 1 - u.slowP : 1) * (has(side, 'Elves', u) ? CFG.swiftness : 1);
@@ -781,7 +829,8 @@
       // Frostwings hold until the front lines meet; Gargoyles hold until your front line is in the enemy tower's range.
       // Owner's rule: with no ground unit on their side there is no front line to wait behind, so they fly ahead.
       const hold = u.flying && front[u.side] != null && ((u.traits.backline && !met) || (u.traits.towerDive && !atTower[u.side]));
-      if (u.traits.towerDive && !hold) u.dived = true; // Stone form lasts until the dive starts
+      if (u.traits.towerDive && !hold && !u.dived) { u.dived = true; ab(st, 'gdive', u, u, 0.5); } // Stone form lasts until the dive starts
+      if (u.traits.backline && u.flying) { if (hold) u.holding = true; else if (u.holding) { u.holding = false; ab(st, 'dive', u, u, 0.5); } } // Frostwing dives
       const holdAt = front[u.side] != null ? front[u.side] : (u.side === 0 ? 6 : L - 6);
       if (tgt) {
         const d = dist(tgt, u);
