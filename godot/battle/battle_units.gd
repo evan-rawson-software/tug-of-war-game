@@ -4,6 +4,11 @@
 # Timing follows src/unit-models.js and units3d.js: the walk plays as fast as the ground goes by, the attack clip is
 # placed so its hit frame lands when the battle deals the damage (from u.cd and the moment cd jumps back up), a struck
 # unit flinches and flashes (u.hit), a dodge leans aside, and a unit the battle removed plays its death, then sinks.
+#
+# Art sets (docs: /mnt/project-files art-warband-coordination.md): "classic" (assets/units/) or "warband"
+# (assets/units/v2/), from GameSettings.debug.art_set or the command line's --art=warband. A unit with no Warband file
+# yet falls back to its Classic one. Changing the setting swaps the models live (the units pop in again). A Warband
+# model's optional `ability` clip plays once through play_ability(unit id), then blends back to walk or idle.
 extends Node3D
 
 # a unit's blow lands now, or its arrow or stone leaves now (the moment src/audio.js plays its attack sound):
@@ -29,6 +34,10 @@ const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
+const ART_DIRS := {"classic": "res://assets/units/", "warband": "res://assets/units/v2/"}
+# Warband's hit frames: none of its own yet, so it uses Classic's HIT table (unit-models-core.js); put a slug's frame
+# here when a Warband clip lands its blow on another frame
+const HIT_WARBAND := {}
 
 class Kind:
 	var slug: String
@@ -42,6 +51,8 @@ class Kind:
 	var top := 2.0
 	var launch := -1
 	var scale := METRE
+	var art := "classic"          # the set its file came from (a Warband unit may fall back to Classic)
+	var ability_len := 0.0        # the `ability` clip's length, 0 if the model has none
 	var pool: Array = []
 
 class Rec:
@@ -82,6 +93,8 @@ class Rec:
 	var chip := 1.0
 	var chip_t := 0.0
 	var size := 1.0
+	var abil_t := -1.0            # seconds into a play_ability, -1 when none
+	var abil_clip := ""
 
 var full_models := false          # true: the full models instead of the light copies
 var recs := {}                    # unit id -> Rec
@@ -92,17 +105,73 @@ var rings
 var selected := -1
 var player_cols := false          # co-op: a ring in each player's colour
 var _slug_of := {}
+var art_set := ""                 # the art set the models came from ("" until the first one loads)
+
+func _ready() -> void:
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": refresh_art())
 
 func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
 	var s: String = String(u.name).to_lower().strip_edges().replace(" ", "_")
-	if not ResourceLoader.exists(_path(s)):
+	if not ResourceLoader.exists(_file(s, "classic")) and not ResourceLoader.exists(_file(s, "warband")):
 		s = FALLBACK.get(u.kind, "grunt")
 	_slug_of[u.name] = s
 	return s
 
+# the art set to draw: the command line's --art=classic|warband, else Settings > Debug, else Classic
+static func wanted_art() -> String:
+	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if a.begins_with("--art="):
+			var v := a.substr(6).to_lower()
+			if ART_DIRS.has(v): return v
+	var ml := Engine.get_main_loop()
+	var gs = ml.root.get_node_or_null("/root/GameSettings") if ml is SceneTree else null
+	if gs != null and gs.has_method("art_set"):
+		var v := str(gs.art_set())
+		if ART_DIRS.has(v): return v
+	return "classic"
+
+func _file(slug: String, art: String) -> String:
+	return ART_DIRS[art] + ("%s.glb" if full_models else "lod/%s.glb") % slug
+
+# the file for a unit in the art set drawn now: Warband's if it has one, else Classic's
 func _path(slug: String) -> String:
-	return ("res://assets/units/%s.glb" if full_models else "res://assets/units/lod/%s.glb") % slug
+	if art_set == "": art_set = wanted_art()
+	if art_set != "classic":
+		var p := _file(slug, art_set)
+		if ResourceLoader.exists(p): return p
+	return _file(slug, "classic")
+
+# how many units have a model in an art set (Settings' Debug section)
+static func count_art(art: String) -> int:
+	var n := 0
+	for slug in HIT:
+		if ResourceLoader.exists(ART_DIRS[art] + "lod/%s.glb" % slug): n += 1
+	return n
+
+# picks up a changed art set: the models are made again from the other folder (cheap: a battle's few kinds)
+func refresh_art() -> void:
+	var want := wanted_art()
+	if want == art_set: return
+	clear()
+	for k in kinds.values():
+		for n in k.pool: n.free()
+	kinds.clear()
+	art_set = want
+
+# plays a unit's `ability` clip once (its attack where the model has none), then it blends back to walk or idle.
+# Returns false if that unit isn't on the lane. When abilities fire is the rules' business, not this file's.
+func play_ability(id: int) -> bool:
+	var r: Rec = recs.get(id)
+	if r == null or r.dying >= 0: return false
+	r.abil_clip = "ability" if r.kind.ability_len > 0 else "attack"
+	r.abil_t = 0.0
+	return true
+
+func has_ability_clip(id: int) -> bool:
+	var r: Rec = recs.get(id)
+	return r != null and r.kind.ability_len > 0
 
 static func type_of(u) -> String:
 	if u.kind == "flying": return "flyer"
@@ -116,7 +185,9 @@ func kind(slug: String) -> Kind:
 	if kinds.has(slug): return kinds[slug]
 	var k := Kind.new()
 	k.slug = slug
-	k.scene = load(_path(slug))
+	var path := _path(slug)
+	k.art = "warband" if path.begins_with(ART_DIRS.warband) else "classic"
+	k.scene = load(path)
 	k.scale = METRE * SIZE.get(slug, 1.0)
 	var n: Node3D = k.scene.instantiate()
 	var mi: MeshInstance3D = _mesh_of(n)
@@ -133,7 +204,11 @@ func kind(slug: String) -> Kind:
 	k.attack_len = ap.get_animation("attack").length
 	k.die_len = ap.get_animation("die").length
 	k.walk_len = ap.get_animation("walk").length
-	k.hit = minf(k.attack_len, HIT.get(slug, roundi(k.attack_len * FPS * 0.4)) / FPS)
+	if ap.has_animation("ability"):
+		ap.get_animation("ability").loop_mode = Animation.LOOP_NONE
+		k.ability_len = ap.get_animation("ability").length
+	var hits: Dictionary = HIT_WARBAND if k.art == "warband" and HIT_WARBAND.has(slug) else HIT
+	k.hit = minf(k.attack_len, hits.get(slug, roundi(k.attack_len * FPS * 0.4)) / FPS)
 	var sk: Skeleton3D = n.find_child("Skeleton3D", true, false)
 	for b in LAUNCH:
 		var i := sk.find_bone(b)
@@ -212,6 +287,7 @@ func _acquire(u) -> Rec:
 	r.ap.play("idle")
 	r.ap.seek(fmod(r.t, r.kind.walk_len * 2.0), true)
 	r.anim = "idle"
+	r.abil_t = -1.0
 	return r
 
 func _release(r: Rec) -> void:
@@ -318,15 +394,26 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var dying := r.dying >= 0
 	var ap := r.ap
 	var a0 := Time.get_ticks_usec()
+	var abil_len := (k.ability_len if r.abil_clip == "ability" else k.attack_len) if r.abil_t >= 0 else 0.0
+	if r.abil_t >= abil_len: r.abil_t = -1.0
 	if dying:
 		var D: float = DEATH[r.type]
 		ap.advance(sdt * maxf(1.0, k.die_len / maxf(0.8, D - 0.5)))
 	else:
 		var frozen: bool = u.frozenT > 0 or u.stunT > 0
 		var ca := _attack_time(k, u.cd, r.atk_t, u.ivl, r.in_r)
-		if sdt > 0:
+		var abil := r.abil_t >= 0
+		if abil:
+			# the ability clip plays once over whatever it was doing, then the walk or idle blends back in
+			if r.anim != "ability":
+				ap.play(r.abil_clip, 0.1)
+				ap.seek(0.0, false)
+				r.anim = "ability"
+			if not frozen: ap.advance(sdt); r.abil_t += sdt
+		elif sdt > 0:
 			r.aw = (1.0 if ca >= k.hit - 1e-6 else minf(1.0, r.aw + sdt / 0.08)) if ca >= 0 else maxf(0.0, r.aw - sdt / 0.12)
-		if ca >= 0:
+		if abil: pass
+		elif ca >= 0:
 			if r.anim != "attack":
 				ap.play("attack", 0.03 if ca >= k.hit - 1e-6 else 0.08)
 				ap.seek(ca, false)

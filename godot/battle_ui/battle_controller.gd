@@ -265,13 +265,31 @@ func cell_tap(x: int, y: int) -> void:
 		hint = "Pick a building to place first."
 		sel_uid = 0
 		changed.emit(); return
+	_place(anchor_for(x, y))
+
+# places the selected card with its top-left tile exactly at `at` (the placing ghost's spot), refusing with a hint if it
+# doesn't fit there or costs too much; true if it was placed
+func place_at(at: Vector2i) -> bool:
+	if not is_build() or sel_card == "": return false
+	hint = ""
+	var n0: int = side().placed.size()
+	_place(at if Sim.canPlace(side(), GD.DEF[sel_card], at.x, at.y, rot) else Vector2i(-99, -99))
+	return side().placed.size() > n0
+
+# stops placing after a placement (the RTS way, unless Shift is held), keeping the hint it left
+func stop_placing() -> void:
+	if sel_card == "": return
+	sel_card = ""; rot = false
+	changed.emit()
+
+func _place(at: Vector2i) -> void:
+	var s = side()
 	var def: Dictionary = GD.DEF[sel_card]
 	if s.gold < Sim.cost(s, def):
 		hint = "Not enough gold for %s." % def.name
 		acted.emit("refused", 0)
 		changed.emit(); return
 	var f := foot(def)
-	var at := anchor_for(x, y)
 	var nb = null
 	if at.x > -99: nb = Sim.place(st, me, sel_card, at.x, at.y, rot)
 	just_placed = nb.uid if nb != null else 0
@@ -380,14 +398,14 @@ func strip() -> Dictionary:
 		var big := big_room_line(d)
 		var t := ""
 		if just:
-			t = "Placed [b]%s[/b]. " % d.name + ("No room for another." if not room else ("Another costs %s, you have %s." % [Look.coin(pr), Look.coin(s.gold)] if s.gold < pr else "Tap a highlighted tile to place another.")) + big
+			t = "Placed [b]%s[/b]. " % d.name + ("No room for another." if not room else ("Another costs %s, you have %s." % [Look.coin(pr), Look.coin(s.gold)] if s.gold < pr else "Place another where its ghost glows green.")) + big
 		elif not room:
 			if turnable and fits_anywhere(d, not rot): t = "[b]%s[/b] (%d×%d) doesn't fit this way. Tap Turn to fit it." % [d.name, f.x, f.y]
 			else: t = "[b]No room for %s[/b] (%d×%d). %d tiles unlock each round, or sell to make space." % [d.name, f.x, f.y, int(Sim.C("unlockPerRound"))]
 		elif s.gold < pr:
 			t = "[b]%s[/b] costs %s, you have %s. Upgrade, sell, or start the round to earn more." % [d.name, Look.coin(pr), Look.coin(s.gold)]
 		else:
-			t = "Tap a highlighted tile to place [b]%s[/b] (%d×%d)." % [d.name, f.x, f.y] + big
+			t = "Place [b]%s[/b] (%d×%d) where its ghost glows green." % [d.name, f.x, f.y] + big
 		return {"mode": "placing", "text": t, "turnable": turnable, "foot": f}
 	return {"mode": "idle", "text": "Pick a building to place, or tap one in your base to upgrade or sell it." + big_room_line(null)}
 

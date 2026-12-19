@@ -196,6 +196,8 @@ func _go() -> void:
 	await shot("21_settings_access")
 	st._switch("credits"); await settle()
 	await shot("22_settings_credits")
+	st._switch("debug"); await settle()
+	await shot("22b_settings_debug")
 	st.close(); await process_frame
 	# the end of a run
 	main.run.result = "won"; main.run.phase = "over"

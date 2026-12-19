@@ -1,6 +1,7 @@
 # Takes the battle screen's pictures: the build phase, placing with the ghost and its links, the details panel with
 # a path choice, combat with a unit's card, overtime, the report, and the Steam Deck size. Started by battle_screen.gd
-# when run with --shots <dir> (see its header); --size WxH sets the window first.
+# when run with --shots <dir> (see its header); --size WxH sets the window first; --ghost takes the placing ghost's
+# pictures instead (fits, blocked, turned, touch with its Place button, too dear).
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -24,6 +25,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	var pre := "deck_" if deck else ""
 	await _wait(2.5)       # the cards' pictures render
 	scr.hud.hide_banner()
+	if "--ghost" in args:
+		await _ghost_shots(pre)
+		return
 	# 1. the build phase: Ember Range picked, its ghost over the board
 	ctl.pick_card("h_fire")
 	scr.board.set_hover(Vector2i(1, 2))
@@ -76,6 +80,42 @@ func run(s, out_dir: String, args: Array) -> void:
 		if ctl.st.phase == "build": _bot(); ctl.start_round()
 	await _wait(3.4)
 	await _shot(pre + "06_report")
+
+# the placing ghost: Heartwood Grove placed, then Grunt Warrens' ghost beside it (fits, with its partner and aura
+# lines), over the Grove (blocked), turned, put down by a touch (the Place button), and with too little gold
+func _ghost_shots(pre: String) -> void:
+	var b = scr.board
+	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3); ctl.deselect()
+	ctl.pick_card("o_earth")
+	b.set_pointer(Vector2(4.4, 3.6))
+	await _wait(0.6)
+	await _shot(pre + "ghost_01_fits")
+	b.set_pointer(Vector2(2.6, 3.5))
+	await _wait(0.5)
+	await _shot(pre + "ghost_02_blocked")
+	var turnable := ""
+	for id in ctl.loadout_ids():
+		var d: Dictionary = GD.DEF[id]
+		if int(d.w) != int(d.h): turnable = id; break
+	if turnable != "":
+		ctl.pick_card(turnable)
+		b.set_pointer(Vector2(4.5, 2.5))
+		await _wait(0.5)
+		await _shot(pre + "ghost_03_before_turn")
+		ctl.turn()
+		await _wait(0.6)
+		await _shot(pre + "ghost_03_turned")
+	ctl.pick_card("o_earth")
+	scr._touch = true; scr.hud.touch_mode = true; scr._touch_ghost = true; scr.hud._prompts_refresh()
+	b.set_pointer(Vector2(3.5, 4.5))
+	await _wait(0.6)
+	await _shot(pre + "ghost_04_touch")
+	scr._touch = false; scr.hud.touch_mode = false; scr._touch_ghost = false; scr.hud._prompts_refresh()
+	ctl.side().gold = 0
+	ctl.pick_card("o_earth")
+	b.set_pointer(Vector2(4.4, 3.6))
+	await _wait(0.5)
+	await _shot(pre + "ghost_05_poor")
 
 func _deck_rest(pre: String) -> void:
 	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3)

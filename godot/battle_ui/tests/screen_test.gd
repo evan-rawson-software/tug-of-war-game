@@ -110,6 +110,15 @@ func _battle(setup: Dictionary, seed_v: int, coop: bool) -> int:
 			if t % 8 == 0:
 				_action(scr, "tow_inspect")
 				scr.hud._unit_refresh()
+			# a unit's ability move (its attack on Classic models), and the art set switched live and back
+			if t == 5 and ctl.st.units.size():
+				scr.view.play_ability(ctl.st.units[0].id)
+			if t == 6 and rounds == 2 and root.has_node("GameSettings"):
+				var gs = root.get_node("GameSettings")
+				gs.debug.art_set = "warband"; scr.view.units.refresh_art()
+				if scr.view.units.art_set != "warband": print("FAIL: the art set didn't switch"); fails += 1
+			if t == 10 and rounds == 2 and root.has_node("GameSettings"):
+				root.get_node("GameSettings").debug.art_set = "classic"; scr.view.units.refresh_art()
 			await process_frame
 		if rounds == 3 and ctl.st.phase == "build" and seed_v == 9:
 			# quit from the build phase: confirm, then it counts as a loss

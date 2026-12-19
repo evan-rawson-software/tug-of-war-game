@@ -26,6 +26,9 @@ const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F"}
 var ctl
 var shots              # model_shots.gd
 var pad_mode := false  # the last input was a controller: show button badges
+var touch_mode := false # the last input was a touch: the placing ghost gets a Place button under it
+var place_btn: Button   # the touch Place button, moved under the ghost by the screen (battle_screen.gd)
+signal place_pressed
 var calm := false      # Accessibility: Calm effects (no shaking, bouncing or pulsing)
 var root: Control
 var _built_k := -1.0
@@ -227,6 +230,10 @@ func _build() -> void:
 	# --- controller prompts along the bottom edge ---
 	prompt_lbl = UI.rich(14, Color(1, 0.96, 0.86, 0.9), 3); prompt_lbl.name = "Prompts"; prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
 	root.add_child(prompt_lbl)
+	place_btn = UI.button("✓ Place", "gold", 19, Vector4(20, 10, 20, 11)); place_btn.name = "PlaceGhost"
+	place_btn.visible = false; place_btn.focus_mode = Control.FOCUS_NONE
+	place_btn.pressed.connect(func(): place_pressed.emit())
+	root.add_child(place_btn)
 	_layout()
 
 func _card_button(kind: String, pad: Vector4) -> Array:
@@ -611,7 +618,10 @@ func _unit_refresh() -> void:
 
 func _prompts_refresh() -> void:
 	if not pad_mode:
-		prompt_lbl.text = ""
+		var placing: bool = ctl.is_build() and ctl.sel_card != ""
+		if not placing: prompt_lbl.text = ""
+		elif touch_mode: prompt_lbl.text = "[b]Tap[/b] move the ghost   [b]Tap it again[/b] or [b]Place[/b] build   [b]Turn[/b] rotate   [b]Cancel[/b] stop placing"
+		else: prompt_lbl.text = "[b]Click[/b] place   [b]Shift+click[/b] place more   [b]R[/b] turn   [b]Right-click[/b] or [b]Esc[/b] cancel"
 		return
 	var st: Dictionary = ctl.st
 	if st.phase == "build":

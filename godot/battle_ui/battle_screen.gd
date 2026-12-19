@@ -19,10 +19,13 @@
 # the report:   godot --path . res://godot/battle_ui/battle_screen.tscn
 # Pictures:     godot --path . --rendering-driver opengl3 res://godot/battle_ui/battle_screen.tscn -- --shots <dir> [--size WxH]
 #
-# Mouse and touch: tap a card, then a glowing tile; tap a building to select it; drag to pan, wheel or pinch to zoom;
-# right click cancels. Keys: 1 to 6 pick a card in the build phase (1, 2, 4 set the speed in combat), R or Y turns,
-# Escape or B cancels, F or Menu starts the round, T or RT changes the speed, X steps through the units.
-# Controller: see docs/controls.md (LB/RB cards, D-pad on the board's tiles, A places or selects).
+# Placing, the RTS way: pick a card and its ghost (base_board.gd) follows the pointer over your base; click places it
+# where the ghost stands and ends placing, Shift+click places and keeps placing; right click, Escape or B cancels; R,
+# Y or the Turn button turns it. Touch: a tap puts the ghost there, a second tap on the same spot or the Place button
+# under it builds. Controller: the board's tile cursor moves the ghost and A places (LB/RB brings the last card back).
+# Mouse and touch otherwise: tap a building to select it; drag to pan, wheel or pinch to zoom. Keys: 1 to 6 pick a
+# card in the build phase (1, 2, 4 set the speed in combat), F or Menu starts the round, T or RT changes the speed,
+# X steps through the units. Controller: see docs/controls.md.
 # Settings: set_access(o) applies the Accessibility options (calm effects, battle speed, text size, bars, colours).
 extends Node
 
@@ -55,6 +58,10 @@ var report: Control
 var standalone := false
 var _over_t := -1.0
 var _press := Vector2.INF
+var _rpress := Vector2.INF        # where the right button went down (a drag turns the camera, a click cancels)
+var _touch := false               # the last pointer input was a touch
+var _touch_ghost := false         # a touch has put the placing ghost down (a second tap or Place builds it)
+var _last_card := ""              # the last card placed, which the bumpers bring back after placing ends
 var _seed := 7
 var _frame_wait := -1.0   # the build view frames your base in the free part of the screen once its glide ends
 var shell = null          # the run screens' router, when the battle is part of a run
@@ -83,6 +90,7 @@ func _ready() -> void:
 	hud.quit_confirmed.connect(_on_quit)
 	get_viewport().size_changed.connect(func(): _fit_build_view.call_deferred(); _frame_wait = 0.0)
 	hud.start_round_pressed.connect(func(): ctl.start_round())
+	hud.place_pressed.connect(func(): _place_ghost(false))
 	hud.quit_router = _ask_quit
 	# a controller's A on a card goes straight onto the board's tiles (docs/controls.md)
 	hud.card_pressed.connect(func(_id): if hud.pad_mode and ctl.sel_card != "": _to_board())
@@ -255,6 +263,7 @@ func _process(dt: float) -> void:
 	if _frame_wait >= 0.0 and ctl.is_build() and is_equal_approx(view.camera.build_k, 1.0):
 		_frame_base()
 	hud.frame(dt)
+	_place_button()
 	if ctl.st.phase == "over" and report == null:
 		_over_t += dt
 		if _over_t >= REPORT_DELAY: _open_report()
@@ -293,6 +302,7 @@ func _open_report() -> void:
 
 # ---------- what the controller says ----------
 func _on_changed() -> void:
+	if ctl.sel_card == "": _touch_ghost = false
 	board.sync()
 	hud.refresh()
 
@@ -359,6 +369,11 @@ func _input(e: InputEvent) -> void:
 		if not hud.pad_mode: hud.pad_mode = true; hud.refresh()
 	elif e is InputEventMouseMotion or e is InputEventMouseButton or e is InputEventScreenTouch:
 		if hud.pad_mode: hud.pad_mode = false; hud.refresh()
+		var touch: bool = e is InputEventScreenTouch or e.device == InputEvent.DEVICE_ID_EMULATION
+		if e is InputEventMouseMotion and not touch and e.relative.length() < 2.0: touch = _touch
+		if touch != _touch:
+			_touch = touch; _touch_ghost = false
+			hud.touch_mode = touch; hud._prompts_refresh()
 	if not ctl.is_build() or report != null or hud.dialog != null: return
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo and hud.shelf.is_ancestor_of(fo) and e.is_action_pressed("ui_up"):
@@ -392,25 +407,34 @@ func _unhandled_input(e: InputEvent) -> void:
 	var build: bool = ctl.is_build()
 	# pointer
 	if e is InputEventMouseMotion:
-		if build and board.cursor.x >= 0: board.set_cursor(Vector2i(-1, -1))
-		if build: board.set_hover(board.cell_at(cam, e.position))
+		# the ghost follows a mouse; a touch only moves it with a tap (dragging pans)
+		if build and e.device != InputEvent.DEVICE_ID_EMULATION:
+			if board.cursor.x >= 0: board.set_cursor(Vector2i(-1, -1))
+			board.set_pointer(board.point_at(cam, e.position))
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		if e.pressed: _press = e.position
 		elif _press != Vector2.INF and e.position.distance_to(_press) < UI.px(10):
-			_tap(e.position); _press = Vector2.INF
-	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT and not e.pressed:
-		if build: ctl.deselect()
-		else: ctl.select_unit(-1)
+			_press = Vector2.INF
+			_tap(e.position, e.shift_pressed)
+	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT:
+		if e.pressed: _rpress = e.position
+		elif _rpress != Vector2.INF and e.position.distance_to(_rpress) < UI.px(10):
+			_rpress = Vector2.INF
+			if build: ctl.deselect()
+			else: ctl.select_unit(-1)
 	elif e is InputEventScreenTouch and e.index == 0:
 		if e.pressed: _press = e.position
 		elif _press != Vector2.INF and e.position.distance_to(_press) < UI.px(14):
-			_tap(e.position); _press = Vector2.INF
+			_press = Vector2.INF
+			_tap(e.position, false)
 	# keys and buttons
 	if e is InputEventKey and e.pressed and not e.echo:
 		var n: int = e.keycode - KEY_1
 		if build and n >= 0 and n < 9:
 			var ids: Array = ctl.loadout_ids()
 			if n < ids.size(): ctl.pick_card(ids[n]); get_viewport().set_input_as_handled(); return
+		if build and e.keycode == KEY_B and ctl.sel_card != "":
+			ctl.deselect(); get_viewport().set_input_as_handled(); return
 		if not build and e.keycode in [KEY_1, KEY_2, KEY_4]:
 			ctl.set_speed({KEY_1: 1, KEY_2: 2, KEY_4: 4}[e.keycode]); hud.refresh(); get_viewport().set_input_as_handled(); return
 	if e.is_action_pressed("tow_main") and build:
@@ -421,10 +445,10 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.next_unit(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and build:
 		ctl.turn(); get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("tow_tab_next") and build:
-		ctl.step_card(1); _to_board(); get_viewport().set_input_as_handled()
-	elif e.is_action_pressed("tow_tab_prev") and build:
-		ctl.step_card(-1); _to_board(); get_viewport().set_input_as_handled()
+	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and build:
+		if ctl.sel_card == "" and _last_card != "" and ctl.loadout_ids().has(_last_card): ctl.pick_card(_last_card)
+		else: ctl.step_card(1 if e.is_action_pressed("tow_tab_next") else -1)
+		_to_board(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel"):
 		if not build and ctl.sel_unit >= 0: ctl.select_unit(-1)
 		elif build and (ctl.sel_card != "" or ctl.sel_uid): ctl.deselect()
@@ -445,7 +469,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.is_action_pressed("ui_accept") and board.cursor.x >= 0:
 			var c: Vector2i = board.cursor
 			var uid = ctl.side().cells.get(c)
-			if uid != null and ctl.sel_card == "":
+			if ctl.sel_card != "":
+				_place_ghost(Input.is_key_pressed(KEY_SHIFT))
+			elif uid != null:
 				ctl.select_building(uid)
 				_focus_details()
 			else:
@@ -460,9 +486,49 @@ func _focus_details() -> void:
 		var b := hud.details.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
 
-# a tap on the battlefield: the base in the build phase, a unit in combat
-func _tap(p: Vector2) -> void:
+# places the selected card where its ghost stands; placing ends unless keep (Shift held)
+func _place_ghost(keep: bool) -> void:
+	if not ctl.is_build() or ctl.sel_card == "" or board.ghost_at.x <= -99: return
+	var id: String = ctl.sel_card
+	if ctl.place_at(board.ghost_at):
+		_last_card = id
+		_touch_ghost = false
+		if not keep: ctl.stop_placing()
+
+# the touch Place button: under the ghost a touch put down
+func _place_button() -> void:
+	var b: Button = hud.place_btn
+	var show: bool = _touch and _touch_ghost and ctl.is_build() and ctl.sel_card != "" and hud.dialog == null and report == null
+	var p: Vector2 = board.ghost_screen(view.camera) if show else Vector2.INF
+	b.visible = p != Vector2.INF
+	if not b.visible: return
+	b.disabled = not (board.ghost_fits and board.ghost_afford)
+	b.reset_size()
+	var vs := get_viewport().get_visible_rect().size
+	b.position = Vector2(clampf(p.x - b.size.x / 2.0, 0, vs.x - b.size.x), clampf(p.y + UI.px(14), 0, vs.y - b.size.y))
+
+# a tap on the battlefield: the base in the build phase, a unit in combat. Placing: a click places where the ghost
+# stands (keep: Shift, go on placing); a touch first puts the ghost down, then a tap on the same spot builds it
+func _tap(p: Vector2, keep := false) -> void:
 	var cam: Camera3D = view.camera
+	if ctl.is_build() and ctl.sel_card != "":
+		var pt: Vector2 = board.point_at(cam, p)
+		var c0: Vector2i = board.cell_at(cam, p)
+		if c0.x < 0:
+			# off the board: a building there can still be picked; anywhere else does nothing
+			var u0: int = board.building_at(cam, p)
+			if u0: ctl.select_building(u0)
+			return
+		if _touch:
+			var was: Vector2i = board.ghost_at
+			var had := _touch_ghost
+			board.set_pointer(pt)
+			if had and board.ghost_at == was: _place_ghost(false)
+			else: _touch_ghost = true
+			return
+		board.set_pointer(pt)
+		_place_ghost(keep)
+		return
 	if ctl.is_build():
 		var uid: int = board.building_at(cam, p)
 		if uid and ctl.sel_card == "":

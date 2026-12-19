@@ -1,14 +1,15 @@
 # Settings (src/audio.js openSettings, src/access.js, docs/accessibility.md, docs/controls.md, docs/credits.md):
 # Sound (Master, Music and Battle sounds sliders, all sound off), Accessibility (the five options, each a row of
 # choices), Controls (the controller, keyboard and mouse layout), Display (full screen, Steam status), Credits (the
-# music, fonts and libraries), and a button that replays the Guide. Opens over any screen; B, Escape or Done close it.
+# music, fonts and libraries), Debug (testing switches: the unit art set, Classic or Warband), and a button that
+# replays the Guide. Opens over any screen; B, Escape or Done close it.
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 
-const TABS := [["sound", "Sound"], ["access", "Accessibility"], ["controls", "Controls"], ["display", "Display"], ["credits", "Credits"]]
+const TABS := [["sound", "Sound"], ["access", "Accessibility"], ["controls", "Controls"], ["display", "Display"], ["credits", "Credits"], ["debug", "Debug"]]
 const ACCESS := [
 	["colors", "Team colours", [["standard", "Standard"], ["safe", "Colourblind-safe"]], "Colourblind-safe: your side blue, the enemy orange, everywhere a side is shown."],
 	["text", "Text size", [["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]], "All interface text at 100%, 115% or 130%."],
@@ -21,7 +22,8 @@ const CONTROLS := [
 	["A", "Enter, Space, click", "Press the focused thing"],
 	["B", "Escape", "Back: close a dialog, deselect; the pause menu on run screens"],
 	["X", "", "Battle: next unit's stats. Elsewhere: the screen's info button"],
-	["Y", "", "Second action: Reroll, Turn while placing"],
+	["Y", "R", "Second action: Reroll, Turn while placing"],
+	["", "Shift+click", "Battle: place a building and keep placing more"],
 	["LB / RB", "", "Switch tabs and filters; pick the previous or next building in battle"],
 	["LT", "", "Battle: switch 3D and flat lane"],
 	["RT", "", "Battle: fast-forward"],
@@ -121,6 +123,7 @@ func close() -> void:
 func _switch(k: String) -> void:
 	if k == tab: return
 	tab = k
+	if _tabs.has(k) and not _tabs[k].button_pressed: _tabs[k].set_pressed_no_signal(true)
 	_fill()
 
 func _h(text: String) -> void:
@@ -137,6 +140,7 @@ func _fill() -> void:
 		"controls": _controls()
 		"display": _display()
 		"credits": _credits()
+		"debug": _debug()
 
 func _sound() -> void:
 	_h("Sound")
@@ -219,6 +223,37 @@ func _display() -> void:
 static func _apply_window() -> void:
 	if DisplayServer.get_name() == "headless": return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if GameSettings.display.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+const ART_CHOICES := [["classic", "Classic"], ["warband", "Warband"]]
+
+func _debug() -> void:
+	_h("Debug options")
+	_note("Testing switches for the people making the game. They only change how things look, never the rules or your saves.")
+	var r := Kit.vbox(6)
+	r.add_child(Kit.label("Unit art set (debug)", "InkBold"))
+	var h := Kit.hbox(10)
+	var g := ButtonGroup.new()
+	var over: String = GameSettings.art_override()
+	for ch in ART_CHOICES:
+		var b := Kit.btn(ch[1], "choice")
+		b.name = "Art_" + ch[0]
+		b.toggle_mode = true
+		b.button_group = g
+		b.button_pressed = GameSettings.debug.art_set == ch[0]
+		b.custom_minimum_size = Vector2(200, 52)
+		b.pressed.connect(func(): GameSettings.set_value("debug", "art_set", ch[0]); _fill())
+		h.add_child(b)
+	r.add_child(h)
+	var units = load("res://godot/battle/battle_units.gd")
+	var have: int = units.count_art("warband")
+	var all: int = units.HIT.size()
+	var t := "Classic: the unit models the game shipped with. Warband: the new Warcraft-style models and moves (assets/units/v2). "
+	t += ("Warband has no models yet, so every unit still shows its Classic model." if have == 0 else
+		("Warband has models for %d of %d units; the rest show their Classic model." % [have, all] if have < all else "Warband has models for every unit."))
+	t += " Takes effect at once on the lane."
+	if over != "": t += " Started with --art=%s, which wins over this setting until the game restarts." % over
+	r.add_child(Kit.label(t, "InkSmall", true))
+	_body.add_child(r)
 
 func _credits() -> void:
 	_h("Music")

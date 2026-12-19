@@ -109,8 +109,13 @@ func show_battle(st: Dictionary) -> void:
 	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
 	field.build_scenery(seed_v if seed_v else 1)
 	units.player_cols = int(st.get("players", 1)) > 1
+	units.refresh_art()
 	units.prefetch(st)
 	for tw in field.towers: tw.erase("hp"); tw.erase("chip")
+
+# a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
+func play_ability(unit_id: int) -> bool:
+	return units.play_ability(unit_id)
 
 func _process(dt: float) -> void:
 	if auto_draw: draw(dt)

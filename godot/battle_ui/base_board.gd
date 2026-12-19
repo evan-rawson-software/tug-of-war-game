@@ -1,9 +1,14 @@
 # Your base on the battlefield: the build board behind your tower (the browser demo's basePiece in src/screens3d.js,
 # set into the lane like src/lane3d.js setBase). A bevelled stone slab with brass corner caps; grass tiles you can
 # build on, paving under buildings, dark rubble on tiles still locked (gold pins on the ones that open next round);
-# the buildings' painted models; the gold mine beside it. While placing: the tiles that fit glow, a ghost of the
-# building follows the pointer or the controller's cursor (gold where it fits, red where it doesn't), and lines show
-# the partners and auras it would touch. A selected building gets a gold outline and lines to its partners and auras.
+# the buildings' painted models; the gold mine beside it. A selected building gets a gold outline and lines to its
+# partners and auras.
+#
+# Placing, the RTS way: a see-through hologram of the building's own model (ghost_holo.gdshader) follows the pointer,
+# or the controller's tile cursor, or sits where a touch put it. It snaps to the tiles under it with its whole
+# footprint (turned or not), green-gold where Sim.canPlace says it fits, red where it doesn't, with a red cross on each
+# blocked tile; it shows the partner and aura lines it would make and its gold cost over it (red if you can't afford
+# it). The tiles it could go on glow faintly. ghost_at is where a click places it (the screen asks the controller).
 #
 # Board space: one tile = one unit, tile (x, y) centred at (x - (gw-1)/2, top, y - (gh-1)/2); the node is scaled by
 # BASE_S in the world. Row 0 is the back (toward the far side of the screen), x grows toward the lane.
@@ -15,8 +20,12 @@ const Kit := preload("res://godot/battle/battle_kit.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const TILE_SHADER := preload("res://godot/battle_ui/shaders/tile_glow.gdshader")
+const TILE_TOP_SHADER := preload("res://godot/battle_ui/shaders/tile_glow_top.gdshader")
 const LINK_SHADER := preload("res://godot/battle_ui/shaders/link_glow.gdshader")
-const OVERLAY_SHADER := preload("res://godot/battle_ui/shaders/ghost_overlay.gdshader")
+const HOLO_SHADER := preload("res://godot/battle_ui/shaders/ghost_holo.gdshader")
+const DEPTH_SHADER := preload("res://godot/battle_ui/shaders/ghost_depth.gdshader")
+const FIT_COL := Color("#c9f27e")     # the ghost where it fits: green-gold
+const BAD_COL := Color("#ff4a30")     # where it doesn't
 
 const BASE_S := 1.1
 const TOP := 0.6                 # the tiles' top (board space)
@@ -32,12 +41,24 @@ var team := 0                     # the team colour of the models' plinths and p
 var quiet := false                # make the models again without the drop and dust (a settings change)
 var cursor := Vector2i(-1, -1)    # the controller's tile cursor (-1: none)
 var hover := Vector2i(-1, -1)     # the pointer's tile
+var pointer := Vector2(-1e9, -1e9) # the pointer on the board in tiles (x across, y down; tile (x, y) spans x..x+1)
+var ghost_at := Vector2i(-99, -99) # the placing ghost's top-left tile, where a click places it (-99: no ghost)
+var ghost_fits := false           # Sim.canPlace there
+var ghost_afford := true          # enough gold for it
 var models := {}                  # uid -> {node, key}
 var _tiles: MeshInstance3D
 var _glows := {}                  # Vector2i -> MeshInstance3D
 var _ghost: Node3D
 var _ghost_key := ""
-var _ghost_over: ShaderMaterial
+var _ghost_card := ""
+var _ghost_goal := Vector3.ZERO
+var _ghost_spin := 0.0            # a quarter turn easing out after Turn
+var _ghost_fade := 1.0            # 0 to 1 as a new ghost appears
+var _ghost_h := 1.2
+var _cost: Label3D                # the ghost's price over it
+var _coin: Sprite3D
+static var _holo := {}            # a building material -> its ghost pair (depth pass, then the hologram as next pass)
+static var _holo_list: Array = [] # every hologram material, to set the state colour on
 var _sel: Node3D
 var _links: MeshInstance3D
 var _mine: Node3D
@@ -74,7 +95,13 @@ func _ready() -> void:
 	var lm := ShaderMaterial.new(); lm.shader = LINK_SHADER; _links.material_override = lm
 	_links.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_links)
-	_ghost_over = ShaderMaterial.new(); _ghost_over.shader = OVERLAY_SHADER
+	_cost = _label3d("", 0.3); _cost.name = "GhostCost"; _cost.visible = false; _cost.render_priority = 13; _cost.outline_render_priority = 12
+	add_child(_cost)
+	_coin = Sprite3D.new(); _coin.name = "GhostCoin"; _coin.texture = load("res://godot/battle_ui/icons/coin.svg")
+	_coin.billboard = BaseMaterial3D.BILLBOARD_ENABLED; _coin.no_depth_test = true; _coin.render_priority = 13; _coin.shaded = false
+	_coin.visible = false
+	if _coin.texture: _coin.pixel_size = 0.3 / maxf(1.0, _coin.texture.get_height())
+	add_child(_coin)
 	_marks = Node3D.new(); _marks.name = "RelicMarks"; add_child(_marks)
 	_build_mine()
 
@@ -262,57 +289,50 @@ func _refresh_marks() -> void:
 	var s = ctl.side()
 	var build: bool = ctl.is_build()
 	var ok: Dictionary = ctl.ok_cells() if build else {}
-	var at := Vector2i(-99, -99)
-	var spot := cursor if cursor.x >= 0 else hover
-	var ghost_cells := {}
-	var ghost_ok := false
+	var spot := Vector2(-1e9, -1e9)
+	if cursor.x >= 0: spot = Vector2(cursor) + Vector2(0.5, 0.5)
+	elif pointer.x > -0.6 and pointer.x < gw + 0.6 and pointer.y > -0.6 and pointer.y < gh + 0.6: spot = pointer
+	var ghost_cells := {}             # tile -> free (true) or blocked (false)
 	var def = GD.DEF.get(ctl.sel_card) if ctl.sel_card != "" else null
 	var f := Vector2i.ONE
-	if build and def != null and spot.x >= 0:
+	ghost_at = Vector2i(-99, -99); ghost_fits = false; ghost_afford = true
+	if build and def != null and spot.x > -1e8:
 		f = ctl.foot(def)
-		at = ctl.anchor_for(spot.x, spot.y)
-		ghost_ok = at.x > -99 and s.gold >= Sim.cost(s, def)
-		if at.x <= -99:
-			at = Vector2i(clampi(spot.x, 0, gw - f.x), clampi(spot.y, 0, gh - f.y))
+		ghost_at = _ghost_spot(s, def, f, spot)
+		ghost_fits = Sim.canPlace(s, def, ghost_at.x, ghost_at.y, ctl.rot)
+		ghost_afford = s.gold >= Sim.cost(s, def)
 		for dy in f.y:
-			for dx in f.x: ghost_cells[Vector2i(at.x + dx, at.y + dy)] = true
+			for dx in f.x:
+				var c := Vector2i(ghost_at.x + dx, ghost_at.y + dy)
+				ghost_cells[c] = s.unlocked.has(c) and not s.cells.has(c)
+	var at := ghost_at
 	# the next tiles to open: gold pins
 	var soon := {}
 	if build:
 		var n0: int = mini(GD.UNLOCK_ORDER.size(), (ctl.st.round - 1) * int(Sim.C("unlockPerRound")))
 		for i in range(n0, mini(GD.UNLOCK_ORDER.size(), n0 + int(Sim.C("unlockPerRound")))): soon[GD.UNLOCK_ORDER[i]] = true
+	# modes: 1 a tile it could go on (faint, the ghost is the star), 2 the ghost's footprint where it fits, 3 a blocked
+	# tile under it (red, crossed), 4 a tile opening next round, 5 the controller's cursor, 6 a free tile under a ghost
+	# that doesn't fit
 	for c in _glows:
 		var m: MeshInstance3D = _glows[c]
 		var mat: ShaderMaterial = m.material_override
 		var mode := 0
-		if ghost_cells.has(c): mode = 2 if ghost_ok else 3
+		if ghost_cells.has(c): mode = 2 if ghost_fits else (6 if ghost_cells[c] else 3)
 		elif ok.has(c): mode = 1
 		elif soon.has(c) and not s.unlocked.has(c): mode = 4
 		if c == cursor and mode == 0 and build: mode = 5
 		m.visible = mode > 0
 		if mode > 0:
-			var col: Color = [Color(0, 0, 0), Color("#ffd77a"), Color("#bff59a"), Color("#ff5a3c"), Color("#e8c477"), Color("#fff4d0")][mode]
+			var col: Color = [Color(0, 0, 0), Color("#ffd77a"), FIT_COL, BAD_COL, Color("#e8c477"), Color("#fff4d0"), Color("#ff8a6a")][mode]
 			mat.set_shader_parameter("col", col)
-			mat.set_shader_parameter("fill", [0.0, 0.2, 0.45, 0.45, 0.0, 0.18][mode])
-			mat.set_shader_parameter("edge", [0.0, 0.9, 1.4, 1.2, 0.8, 1.4][mode])
+			var top_sh: Shader = TILE_TOP_SHADER if mode == 3 else TILE_SHADER
+			if mat.shader != top_sh: mat.shader = top_sh
+			mat.set_shader_parameter("fill", [0.0, 0.035, 0.12, 0.3, 0.0, 0.18, 0.08][mode])
+			mat.set_shader_parameter("edge", [0.0, 0.32, 1.7, 1.3, 0.8, 1.4, 0.7][mode])
 			mat.set_shader_parameter("dash", 1.0 if mode == 4 else 0.0)
-	# the ghost: the building's own model, floating a little over where it would go
-	var gkey := ""
-	if not ghost_cells.is_empty(): gkey = "%s|%d|%d" % [ctl.sel_card, f.x, f.y]
-	if gkey != _ghost_key:
-		if _ghost: _ghost.queue_free(); _ghost = null
-		_ghost_key = gkey
-		if gkey != "":
-			_ghost = BM.model(def, {"lv": 1 + ctl.head_start(ctl.sel_card), "team": 0, "w": f.x, "h": f.y})
-			_ghost.name = "Ghost"
-			for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
-				(mi as MeshInstance3D).material_overlay = _ghost_over
-				(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			add_child(_ghost)
-	if _ghost:
-		_ghost.position = Vector3(tx(at.x) + (f.x - 1) / 2.0, TOP + 0.12, tz(at.y) + (f.y - 1) / 2.0)
-		_ghost_over.set_shader_parameter("col", Color("#ffe9a8") if ghost_ok else Color("#ff4a30"))
-		_ghost_over.set_shader_parameter("amount", 0.22 if ghost_ok else 0.55)
+			mat.set_shader_parameter("cross", 1.0 if mode == 3 else 0.0)
+	_place_ghost(def, f, at, s)
 	# the selected building's outline
 	for c in _sel.get_children(): c.queue_free()
 	var b = ctl.building(ctl.sel_uid) if build else null
@@ -323,7 +343,98 @@ func _refresh_marks() -> void:
 			var bx := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = Vector3(e[0] + 0.07, 0.07, e[1]); bx.mesh = bm
 			bx.material_override = gm; bx.position = Vector3(cx + e[2], TOP + 0.05, cz + e[3]); bx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_sel.add_child(bx)
-	_draw_links(s, b, def if not ghost_cells.is_empty() else null, at, f)
+	_draw_links(s, b, def if ghost_at.x > -99 and ghost_fits else null, at, f)
+
+# where the ghost goes for a pointer at spot (tiles): its footprint centred on the pointer and kept on the board; if
+# that doesn't fit, the nearest place that does and still covers the tile under the pointer (so it slides off a
+# building or a locked tile rather than refusing); else the centred place, shown red
+func _ghost_spot(s, def: Dictionary, f: Vector2i, spot: Vector2) -> Vector2i:
+	var a := Vector2i(clampi(roundi(spot.x - f.x / 2.0), 0, gw - f.x), clampi(roundi(spot.y - f.y / 2.0), 0, gh - f.y))
+	if Sim.canPlace(s, def, a.x, a.y, ctl.rot): return a
+	var c := Vector2i(clampi(floori(spot.x), 0, gw - 1), clampi(floori(spot.y), 0, gh - 1))
+	var best := a; var bd := INF
+	for dy in f.y:
+		for dx in f.x:
+			var b := Vector2i(c.x - dx, c.y - dy)
+			if Sim.canPlace(s, def, b.x, b.y, ctl.rot):
+				var d := Vector2(b - a).length_squared() + Vector2(b + f / 2 - c).length_squared() * 0.01
+				if d < bd: bd = d; best = b
+	return best
+
+# the hologram: made when the card or its footprint changes (a Turn spins it a quarter), then glides to where it goes
+func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
+	var gkey := ""
+	if at.x > -99: gkey = "%s|%d|%d" % [ctl.sel_card, f.x, f.y]
+	if gkey != _ghost_key:
+		var was: Node3D = _ghost
+		var same_card: bool = _ghost != null and gkey != "" and _ghost_card == ctl.sel_card
+		if _ghost: _ghost.queue_free(); _ghost = null
+		_ghost_key = gkey
+		if gkey != "":
+			_ghost = BM.model(def, {"lv": 1 + ctl.head_start(ctl.sel_card), "team": -1, "w": f.x, "h": f.y})
+			_ghost.name = "Ghost"
+			for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
+				var m := mi as MeshInstance3D
+				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				for si in m.mesh.get_surface_count(): m.set_surface_override_material(si, _holo_for(m.mesh.surface_get_material(si)))
+			add_child(_ghost)
+			_ghost_h = clampf(BM.top_of(def), 0.6, 2.6)
+			if same_card:
+				_ghost.position = was.position
+				_ghost_spin = -PI / 2 if not calm else 0.0
+				_ghost_fade = 1.0
+			else:
+				_ghost_fade = 0.0 if not calm else 1.0
+				_ghost.position = _ghost_target(at, f)
+			_ghost_card = ctl.sel_card
+		else:
+			_ghost_card = ""
+	_cost.visible = _ghost != null
+	_coin.visible = _ghost != null and _coin.texture != null
+	if _ghost == null: return
+	_ghost_goal = _ghost_target(at, f)
+	var col := FIT_COL if ghost_fits else BAD_COL
+	for hm in _holo_list:
+		(hm as ShaderMaterial).set_shader_parameter("col", col)
+		(hm as ShaderMaterial).set_shader_parameter("calm", 1.0 if calm else 0.0)
+	# the price over it
+	var pr := roundi(Sim.cost(s, def))
+	_cost.text = str(pr)
+	_cost.modulate = Color("#ff6a50") if not ghost_afford else Color("#ffe8a6")
+	var font: Font = _cost.font if _cost.font else ThemeDB.fallback_font
+	var tw: float = font.get_string_size(_cost.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _cost.font_size).x * _cost.pixel_size
+	var cw := 0.3
+	var W := cw + 0.06 + tw
+	_cost.offset = Vector2((-W / 2 + cw + 0.06 + tw / 2) / _cost.pixel_size, 0)
+	if _coin.texture: _coin.offset = Vector2((-W / 2 + cw / 2) / _coin.pixel_size, 0)
+	_coin.modulate = Color(1, 0.55, 0.5) if not ghost_afford else Color.WHITE
+
+func _ghost_target(at: Vector2i, f: Vector2i) -> Vector3:
+	return Vector3(tx(at.x) + (f.x - 1) / 2.0, TOP + 0.03, tz(at.y) + (f.y - 1) / 2.0)
+
+static func _holo_for(m: Material) -> Material:
+	if m != null and _holo.has(m): return _holo[m]
+	var h := ShaderMaterial.new(); h.shader = HOLO_SHADER; h.render_priority = 11
+	if m is ShaderMaterial:
+		var t = (m as ShaderMaterial).get_shader_parameter("tex")
+		if t != null: h.set_shader_parameter("tex", t)
+		var tn = (m as ShaderMaterial).get_shader_parameter("tint")
+		if tn != null: h.set_shader_parameter("tint", tn)
+	elif m is BaseMaterial3D:
+		var c := (m as BaseMaterial3D).albedo_color
+		h.set_shader_parameter("tint", Vector3(c.r, c.g, c.b) * 1.3)
+	var d := ShaderMaterial.new(); d.shader = DEPTH_SHADER; d.render_priority = 10; d.next_pass = h
+	if m != null: _holo[m] = d
+	_holo_list.append(h)
+	return d
+
+# the ghost's foot on the screen (the touch Place button sits under it), or Vector2.INF with no ghost
+func ghost_screen(cam: Camera3D) -> Vector2:
+	if _ghost == null or ghost_at.x <= -99: return Vector2.INF
+	var f: Vector2i = ctl.foot(GD.DEF[ctl.sel_card])
+	var p := global_transform * Vector3(_ghost_goal.x, TOP, _ghost_goal.z + f.y / 2.0)
+	if cam.is_position_behind(p): return Vector2.INF
+	return cam.unproject_position(p)
 
 # the partner (element colour) and aura (gold) lines: for the ghost what it would touch, for a selection what it
 # touches, and with neither every active partner pair, faintly
@@ -384,9 +495,25 @@ func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:
 
 # ---------- pointer and cursor ----------
 func set_hover(c: Vector2i) -> void:
-	if c == hover: return
+	set_pointer(Vector2(c) + Vector2(0.5, 0.5) if c.x >= 0 else Vector2(-1e9, -1e9))
+
+# the pointer on the board in tiles (point_at), or far away for none
+func set_pointer(p: Vector2) -> void:
+	var c := Vector2i(floori(p.x), floori(p.y))
+	if c.x < 0 or c.x >= gw or c.y < 0 or c.y >= gh: c = Vector2i(-1, -1)
+	# redrawn only when what it shows can change: the tile under it, or the centred footprint's spot
+	var k := _pointer_key(p)
+	var same: bool = c == hover and k == _pointer_key(pointer)
+	pointer = p
 	hover = c
-	if ctl and not ctl.st.is_empty(): _refresh_marks()
+	if not same and ctl and not ctl.st.is_empty(): _refresh_marks()
+
+func _pointer_key(p: Vector2) -> Vector3i:
+	var inside := p.x > -0.6 and p.x < gw + 0.6 and p.y > -0.6 and p.y < gh + 0.6
+	if not inside: return Vector3i(0, 0, -1)
+	var f := Vector2i.ONE
+	if ctl and ctl.sel_card != "" and GD.DEF.has(ctl.sel_card): f = ctl.foot(GD.DEF[ctl.sel_card])
+	return Vector3i(roundi(p.x - f.x / 2.0), roundi(p.y - f.y / 2.0), 1)
 
 func set_cursor(c: Vector2i) -> void:
 	cursor = c
@@ -401,6 +528,18 @@ func move_cursor(d: Vector2i) -> bool:
 		cursor = n
 	_refresh_marks()
 	return true
+
+# where a point of the screen meets the board's top, in tiles (tile (x, y) spans x..x+1), off the board too; or
+# Vector2(-1e9, -1e9) if it doesn't meet it
+func point_at(cam: Camera3D, p: Vector2) -> Vector2:
+	var inv := global_transform.affine_inverse()
+	var o := inv * cam.project_ray_origin(p)
+	var d := (inv.basis * cam.project_ray_normal(p)).normalized()
+	if absf(d.y) < 1e-4: return Vector2(-1e9, -1e9)
+	var t := (TOP - o.y) / d.y
+	if t < 0: return Vector2(-1e9, -1e9)
+	var h := o + d * t
+	return Vector2(h.x + gw / 2.0, h.z + gh / 2.0)
 
 # the tile under a point of the screen, or (-1, -1)
 func cell_at(cam: Camera3D, p: Vector2) -> Vector2i:
@@ -461,8 +600,23 @@ func _process(dt: float) -> void:
 		if m.visible: (m.material_override as ShaderMaterial).set_shader_parameter("pulse", pulse)
 	for c in _sel.get_children(): c.scale.y = 1.0 + 0.5 * sin(_t * 5.0)
 	if _ghost:
-		_ghost.position.y = TOP + 0.12 + 0.05 * sin(_t * 3.0)
+		var k := 1.0 - exp(-dt * 24.0)
+		_ghost.position.x = lerpf(_ghost.position.x, _ghost_goal.x, k)
+		_ghost.position.z = lerpf(_ghost.position.z, _ghost_goal.z, k)
+		_ghost.position.y = _ghost_goal.y + (0.0 if calm else 0.03 + 0.03 * sin(_t * 3.0))
+		_ghost_spin = lerpf(_ghost_spin, 0.0, 1.0 - exp(-dt * 16.0)) if absf(_ghost_spin) > 0.002 else 0.0
+		_ghost.rotation.y = _ghost_spin
+		_ghost_fade = minf(1.0, _ghost_fade + dt / 0.14)
+		var e := 1.0 - pow(1.0 - _ghost_fade, 3.0)
+		_ghost.scale = Vector3.ONE * (0.92 + 0.08 * e)
+		var gy: float = (global_transform * _ghost.position).y
+		for hm in _holo_list:
+			(hm as ShaderMaterial).set_shader_parameter("strength", e)
+			(hm as ShaderMaterial).set_shader_parameter("base_y", gy)
+			(hm as ShaderMaterial).set_shader_parameter("height", _ghost_h * BASE_S)
 		BM.animate(_ghost, _t, calm)
+		var top := _ghost.position + Vector3(0, _ghost_h + 0.42, 0)
+		_cost.position = top; _coin.position = top
 	for uid in _waits: _waits[uid].position.y += sin(_t * 4.0) * 0.004
 	if not calm:
 		for g in _marks.get_children():

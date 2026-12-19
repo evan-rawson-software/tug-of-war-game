@@ -1,7 +1,8 @@
 # Autoload GameSettings: the player's settings, kept between sessions through SteamService's cloud save ("settings"
 # slot, with a local copy). Sound levels (src/audio.js), the five Accessibility options (src/access.js,
 # docs/accessibility.md), the Guide's progress (src/tutorial.js), the remembered loadout (src/run-ui.js LAST), and which
-# kind of input the player used last (controller prompts, docs/controls.md).
+# kind of input the player used last (controller prompts, docs/controls.md), and the Debug options (debug.art_set: the
+# unit art, "classic" or "warband"; the command line's --art=warband wins over it, see art_set()).
 # Other code reads it and listens to `changed(section)`; nothing here touches the rules.
 extends Node
 
@@ -19,6 +20,8 @@ var access := {"colors": "standard", "text": "normal", "bars": "normal", "speed"
 var guide := {"v": 1, "done": false, "seen": []}
 var loadout = null          # {seed, keys, pool}: the last loadout picked in this run (src/run-ui.js presetIds)
 var display := {"fullscreen": true}
+var debug := {"art_set": "classic"}
+const ART_SETS := ["classic", "warband"]
 var pad_mode := false       # true while the last input came from a controller
 var loaded := false
 
@@ -33,7 +36,7 @@ func load_all() -> void:
 		txt = svc.load_file("settings")
 	var d = JSON.parse_string(txt) if txt != "" else null
 	if typeof(d) == TYPE_DICTIONARY:
-		for k in ["audio", "access", "guide", "display"]:
+		for k in ["audio", "access", "guide", "display", "debug"]:
 			if typeof(d.get(k)) == TYPE_DICTIONARY:
 				get(k).merge(d[k], true)
 		loadout = d.get("loadout")
@@ -43,11 +46,12 @@ func load_all() -> void:
 	if not BARS.has(access.bars): access.bars = "normal"
 	if not SPEED.has(access.speed): access.speed = "normal"
 	if access.colors != "safe": access.colors = "standard"
+	if not str(debug.get("art_set")) in ART_SETS: debug.art_set = "classic"
 	loaded = true
 
 func save() -> void:
 	var svc := get_node_or_null("/root/SteamService")
-	var d := {"format": "tugofwar.settings", "version": 1, "audio": audio, "access": access, "guide": guide, "display": display, "loadout": loadout}
+	var d := {"format": "tugofwar.settings", "version": 1, "audio": audio, "access": access, "guide": guide, "display": display, "debug": debug, "loadout": loadout}
 	if svc:
 		svc.save_file("settings", JSON.stringify(d))
 
@@ -66,6 +70,15 @@ func battle_speed() -> float: return SPEED.get(access.speed, 1.0)
 func calm() -> bool: return bool(access.calm)
 func motion() -> float: return 0.0 if access.calm else 1.0
 func team() -> Dictionary: return Pal.TEAM_SAFE if access.colors == "safe" else Pal.TEAM_STANDARD
+
+# the unit art set drawn: --art=classic|warband on the command line, else the Debug setting
+func art_override() -> String:
+	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
+		if a.begins_with("--art=") and a.substr(6).to_lower() in ART_SETS: return a.substr(6).to_lower()
+	return ""
+func art_set() -> String:
+	var o := art_override()
+	return o if o != "" else str(debug.art_set)
 
 # ---------- last input: controller or not ----------
 func _input(e: InputEvent) -> void:
