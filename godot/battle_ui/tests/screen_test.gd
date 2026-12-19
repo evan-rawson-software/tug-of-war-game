@@ -1,0 +1,147 @@
+# Plays battles through the battle screen itself, headless: the screen, its board and HUD react to everything, and any
+# script error fails the test. It uses the controller the screen uses (place on the tiles it offers, upgrade, pick
+# paths, mine, tower, start rounds) and the screen's own input for part of it (keys and the controller's actions on the
+# board's cursor), runs each battle to the report and leaves it, and checks the finished signal and the record.
+# A co-op battle (two players) checks the HUD copes with the wider lane and the team tower.
+# Run: godot --headless --path . -s res://godot/battle_ui/tests/screen_test.gd
+extends SceneTree
+
+const SCREEN := "res://godot/battle_ui/battle_screen.tscn"
+
+class Catch extends Logger:
+	var errors := []
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, editor_notify: bool, error_type: int, script_backtraces: Array) -> void:
+		if error_type == ERROR_TYPE_WARNING: return
+		if file.contains("steam") or code.contains("steam"): return
+		errors.append("%s:%d %s %s" % [file, line, code, rationale])
+	func _log_message(message: String, error: bool) -> void:
+		if error and (message.contains("SCRIPT ERROR") or message.contains("Parse Error")): errors.append(message)
+
+var catch := Catch.new()
+var done := {}
+
+func _init() -> void:
+	OS.add_logger(catch)
+	_run.call_deferred()
+
+func _run() -> void:
+	var fails := 0
+	var GD = load("res://godot/sim/game_data.gd"); GD.ensure()
+	var Ctl = load("res://godot/battle_ui/battle_controller.gd")
+	var Sim = load("res://godot/sim/sim.gd")
+	for seed_v in [5, 9]:
+		fails += await _battle(Ctl.sample_setup(seed_v), seed_v, false)
+	# co-op: a second player on side 2 with its own loadout and enemy
+	var co: Dictionary = Ctl.sample_setup(13)
+	co.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	fails += await _battle(co, 13, true)
+	if catch.errors.size():
+		for e in catch.errors.slice(0, 12): print("ERROR ", e)
+		fails += catch.errors.size()
+	print("screen test: ", "OK" if fails == 0 else "%d failures" % fails)
+	quit(1 if fails else 0)
+
+func _battle(setup: Dictionary, seed_v: int, coop: bool) -> int:
+	var fails := 0
+	var scr = load(SCREEN).instantiate()
+	root.add_child(scr)
+	await process_frame
+	var rec := {}
+	scr.start(setup, {"record": rec})
+	var ctl = scr.ctl
+	var key := "b%d" % seed_v
+	done[key] = null
+	scr.finished.connect(func(w, r): done[key] = [w, r])
+	if coop and ctl.players() != 2: print("FAIL: co-op players"); fails += 1
+	var r := RandomNumberGenerator.new(); r.seed = seed_v
+	# the keyboard and controller path once: a card by its number key, the cursor onto the board, A to place
+	_key(scr, KEY_1)
+	await process_frame
+	if ctl.sel_card != ctl.loadout_ids()[0]: print("FAIL: key 1 picks the first card"); fails += 1
+	_action(scr, "tow_tab_next")
+	await process_frame
+	if scr.board.cursor.x < 0: print("FAIL: the bumper should put the cursor on the board"); fails += 1
+	var n0: int = ctl.side().placed.size()
+	var ok: Dictionary = ctl.ok_cells()
+	if ok.size():
+		scr.board.set_cursor(ok.keys()[0])
+		_action(scr, "ui_accept")
+		await process_frame
+		if ctl.side().placed.size() != n0 + 1: print("FAIL: A on a glowing tile places (%s)" % ctl.hint); fails += 1
+	_action(scr, "tow_alt")
+	_action(scr, "ui_cancel")
+	await process_frame
+	if ctl.sel_card != "": print("FAIL: B cancels placing"); fails += 1
+	var rounds := 0
+	while ctl.st.phase != "over" and rounds < 40:
+		rounds += 1
+		for b in ctl.side().placed.duplicate():
+			ctl.select_building(b.uid)
+			var s: Dictionary = ctl.strip()
+			if s.pending: ctl.path_button("A" if r.randf() < 0.5 else "B")
+			elif s.at_pick and s.can_upgrade: ctl.path_button("B")
+			elif s.can_upgrade and r.randf() < 0.5: ctl.upgrade()
+			await process_frame
+		if r.randf() < 0.3: ctl.upgrade_mine()
+		if r.randf() < 0.2: ctl.upgrade_tower()
+		for k in 3:
+			var ids: Array = ctl.loadout_ids()
+			ctl.pick_card(ids[r.randi() % ids.size()])
+			if r.randf() < 0.3: ctl.turn()
+			var cells: Array = ctl.ok_cells().keys()
+			if cells.size():
+				var c: Vector2i = cells[r.randi() % cells.size()]
+				scr.board.set_hover(c)
+				ctl.cell_tap(c.x, c.y)
+			await process_frame
+		if r.randf() < 0.2 and ctl.side().placed.size() > 2:
+			ctl.select_building(ctl.side().placed[0].uid); ctl.sell()
+		ctl.deselect()
+		if rounds == 1: _action(scr, "tow_main")
+		else: scr.hud.start_btn.emit_signal("pressed")
+		await process_frame
+		if ctl.st.phase != "combat": print("FAIL: the round didn't start"); fails += 1; break
+		if rounds == 2: _action(scr, "tow_speed")
+		var t := 0
+		while ctl.st.phase == "combat" and t < 600:
+			ctl.advance(0.5)
+			t += 1
+			if t % 8 == 0:
+				_action(scr, "tow_inspect")
+				scr.hud._unit_refresh()
+			await process_frame
+		if rounds == 3 and ctl.st.phase == "build" and seed_v == 9:
+			# quit from the build phase: confirm, then it counts as a loss
+			scr.hud.open_quit()
+			await process_frame
+			scr.hud.dialog.find_child("ConfirmQuit", true, false).emit_signal("pressed")
+			await process_frame
+			if ctl.st.phase != "over" or ctl.won(): print("FAIL: quit should end the battle as a loss"); fails += 1
+	# the report, then leave it
+	var t2 := 0
+	while scr.report == null and t2 < 400:
+		t2 += 1
+		await process_frame
+		scr._process(0.1)
+	if scr.report == null: print("FAIL: no report"); fails += 1
+	else:
+		var b = scr.report.find_child("Continue", true, false)
+		if b == null: print("FAIL: the report has no Continue in a run"); fails += 1
+		else: b.emit_signal("pressed")
+	await process_frame
+	if done[key] == null: print("FAIL: finished wasn't sent"); fails += 1
+	else:
+		if done[key][0] != ctl.won(): print("FAIL: finished's won"); fails += 1
+		if (done[key][1] as Dictionary).get("acts", []).is_empty(): print("FAIL: nothing recorded"); fails += 1
+	print("battle %d%s: %s in round %d, %d errors so far" % [seed_v, " (co-op)" if coop else "", "won" if ctl.won() else "lost", ctl.st.round, catch.errors.size()])
+	scr.queue_free()
+	await process_frame
+	return fails
+
+func _key(scr, code: int) -> void:
+	var e := InputEventKey.new(); e.keycode = code; e.physical_keycode = code; e.pressed = true
+	scr._unhandled_input(e)
+
+func _action(scr, name: String) -> void:
+	var e := InputEventAction.new(); e.action = name; e.pressed = true
+	scr._unhandled_input(e)

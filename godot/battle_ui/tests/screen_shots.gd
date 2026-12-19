@@ -1,0 +1,146 @@
+# Takes the battle screen's pictures: the build phase, placing with the ghost and its links, the details panel with
+# a path choice, combat with a unit's card, overtime, the report, and the Steam Deck size. Started by battle_screen.gd
+# when run with --shots <dir> (see its header); --size WxH sets the window first.
+extends Node
+
+const Sim := preload("res://godot/sim/sim.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+
+var scr
+var ctl
+var dir := ""
+
+func run(s, out_dir: String, args: Array) -> void:
+	scr = s; ctl = s.ctl; dir = out_dir
+	DirAccess.make_dir_recursive_absolute(dir)
+	var i := args.find("--size")
+	if i >= 0:
+		var p: PackedStringArray = str(args[i + 1]).split("x")
+		get_window().size = Vector2i(int(p[0]), int(p[1]))
+		await _wait(0.5)
+		var setup: Dictionary = ctl.setup
+		scr.start(setup, {"record": {}})
+	var deck := get_window().size.x <= 1400
+	var pre := "deck_" if deck else ""
+	await _wait(2.5)       # the cards' pictures render
+	scr.hud.hide_banner()
+	# 1. the build phase: Ember Range picked, its ghost over the board
+	ctl.pick_card("h_fire")
+	scr.board.set_hover(Vector2i(1, 2))
+	await _shot(pre + "01_build")
+	if deck:
+		await _deck_rest(pre)
+		return
+	# 2. placing: Heartwood Grove placed, Grunt Warrens' ghost beside it (a partner and an aura line)
+	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3)
+	ctl.pick_card("o_earth")
+	scr.board.set_hover(Vector2i(4, 3))
+	await _shot(pre + "02_placing")
+	ctl.cell_tap(4, 3)
+	# two rounds, then Ember Range (arrived at level 3) asks for its path at the next upgrade
+	await _round(true)
+	ctl.pick_card("h_fire"); ctl.cell_tap(1, 2)
+	await _round(true)
+	var ember = null
+	for b in ctl.side().placed:
+		if b.def.id == "h_fire": ember = b
+	if ember != null: ctl.select_building(ember.uid)
+	scr.board.set_hover(Vector2i(-1, -1))
+	scr.hud.hide_banner()
+	await _shot(pre + "03_path_choice")
+	ctl.path_button("B")
+	await _wait(0.6)
+	await _shot(pre + "03b_path_picked")
+	# 3. combat: twelve seconds in, the camera on the whole lane, a unit picked
+	ctl.start_round()
+	await _run_to(11.0)
+	ctl.next_unit()
+	scr.hud.hide_banner()
+	await _shot(pre + "04_combat")
+	# 4. on to overtime (round 8), building as it goes
+	while ctl.st.phase != "over" and ctl.st.round < 8:
+		await _finish_round()
+		if ctl.st.phase == "build": _bot(); ctl.start_round()
+	if ctl.st.phase == "combat":
+		await _run_to(9.0)
+		ctl.next_unit()
+		await _wait(0.3)
+		await _shot(pre + "05_overtime")
+	# 5. to the end and the report
+	var guard := 0
+	while ctl.st.phase != "over" and guard < 30:
+		guard += 1
+		await _finish_round()
+		if ctl.st.phase == "build": _bot(); ctl.start_round()
+	await _wait(3.4)
+	await _shot(pre + "06_report")
+
+func _deck_rest(pre: String) -> void:
+	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3)
+	ctl.pick_card("h_fire"); ctl.cell_tap(1, 2)
+	var ember = null
+	for b in ctl.side().placed:
+		if b.def.id == "h_fire": ember = b
+	ctl.select_building(ember.uid)
+	await _shot(pre + "02_path_choice")
+	ctl.deselect()
+	ctl.start_round()
+	await _run_to(10.0)
+	ctl.next_unit()
+	scr.hud.hide_banner()
+	await _shot(pre + "03_combat")
+	ctl.quit_battle()
+	await _wait(3.4)
+	await _shot(pre + "04_report")
+
+# builds a little, like a player would: upgrades, paths, then places what it can afford next to what it has
+func _bot() -> void:
+	var s = ctl.side()
+	for b in s.placed.duplicate():
+		ctl.select_building(b.uid)
+		var st: Dictionary = ctl.strip()
+		if st.mode != "building": continue
+		if st.pending: ctl.path_button("A")
+		elif st.at_pick and st.can_upgrade: ctl.path_button("A")
+		elif st.can_upgrade and b.def.kind == "spawner" and b.level < 5: ctl.upgrade()
+	if s.mine < 2: ctl.upgrade_mine()
+	for id in ["d_frost", "d_light", "o_earth", "h_shadow", "h_fire"]:
+		ctl.pick_card(id)
+		var ok: Dictionary = ctl.ok_cells()
+		if ok.size():
+			var cells: Array = ok.keys()
+			cells.sort()
+			ctl.cell_tap(cells[0].x, cells[0].y)
+	ctl.deselect()
+
+func _round(build_after: bool) -> void:
+	ctl.start_round()
+	await _finish_round()
+	await _wait(0.3)
+
+func _finish_round() -> void:
+	while ctl.st.phase == "combat":
+		ctl.advance(1.5)
+		await get_tree().process_frame
+
+# runs the round on quickly to a little before t, then at its own pace for the last stretch
+func _run_to(t: float) -> void:
+	while ctl.st.phase == "combat" and ctl.st.t < t - 2.0:
+		ctl.advance(0.5)
+		await get_tree().process_frame
+	var t0 := Time.get_ticks_msec()
+	while ctl.st.phase == "combat" and ctl.st.t < t and Time.get_ticks_msec() - t0 < 20000:
+		await get_tree().process_frame
+
+func _wait(sec: float) -> void:
+	await get_tree().create_timer(sec).timeout
+
+func _shot(name: String) -> void:
+	scr.view.camera.snap()
+	for k in 4: await get_tree().process_frame
+	scr.view.camera.snap()
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	var p := dir.path_join(name + ".png")
+	img.save_png(p)
+	print("shot ", p, "  round ", ctl.st.round, " ", ctl.st.phase)

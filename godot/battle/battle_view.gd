@@ -18,6 +18,7 @@ var state = null              # the battle (a Dictionary from Sim.newBattle)
 var alpha := 1.0              # how far into the next tick to draw (set by the driver every frame)
 var auto_draw := true         # draw in _process; false: the driver calls draw()
 var show_paused := true
+var show_banner := true       # the overlay's Victory / Defeat banner (a screen with its own banner turns it off)
 var real_dt := 0.0
 var cpu_usec := 0             # time spent in this view's scripts last frame (microseconds)
 var field

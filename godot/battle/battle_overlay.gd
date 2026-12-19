@@ -95,7 +95,7 @@ func _draw() -> void:
 		bar(clampf(p.x, bw / 2 + 6, sz.x - bw / 2 - 6), maxf(14.0, p.y), bw, roundf(6 * minf(1.4, k)), f, maxf(f, tw.get("chip", f)), i, true)
 	# the banner: Victory or Defeat at the end, Paused between rounds
 	var banner := ""
-	if st.phase == "over": banner = "Victory" if st.winner == 0 else "Defeat"
+	if st.phase == "over" and view.show_banner: banner = "Victory" if st.winner == 0 else "Defeat"
 	elif st.phase == "build" and st.units.size() and view.show_paused: banner = "Paused"
 	if banner != "":
 		var font := get_theme_default_font()
