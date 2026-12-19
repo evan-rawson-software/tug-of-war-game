@@ -181,7 +181,7 @@
       adjText: 'Units of a touching Frost building of another faction move 25% faster.',
       adj: { to: 'neighbor', spdMult: 1.25 } },
     { id: 'e_storm', name: 'Stormbow Lodge', faction: 'Elves', element: 'Storm', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
-      unit: U('Stormbow', 3, 45, 10, 0.9, 18, 7, 'ranged', 'Piercing', 'Light', { pierce: true }),
+      unit: U('Stormbow', 3, 36, 9, 0.9, 18, 7, 'ranged', 'Piercing', 'Light', { pierce: true }),
       text: 'Piercing shot: each arrow also hits the enemy behind the target for 60%.',
       adjText: 'Units of a touching Storm building of another faction attack 15% faster.',
       adj: { to: 'neighbor', atkMult: 1.15 } },
