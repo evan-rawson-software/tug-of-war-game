@@ -230,7 +230,7 @@ func _debug() -> void:
 	_h("Debug options")
 	_note("Testing switches for the people making the game. They only change how things look, never the rules or your saves.")
 	var r := Kit.vbox(6)
-	r.add_child(Kit.label("Unit art set (debug)", "InkBold"))
+	r.add_child(Kit.label("Art set (debug)", "InkBold"))
 	var h := Kit.hbox(10)
 	var g := ButtonGroup.new()
 	var over: String = GameSettings.art_override()
@@ -250,6 +250,7 @@ func _debug() -> void:
 	var t := "Classic: the unit models the game shipped with. Warband: the new Warcraft-style models and moves (assets/units/v2). "
 	t += ("Warband has no models yet, so every unit still shows its Classic model." if have == 0 else
 		("Warband has models for %d of %d units; the rest show their Classic model." % [have, all] if have < all else "Warband has models for every unit."))
+	t += " The buildings and towers switch with them (Warband: the new Blender buildings and keep, assets/buildings/v2)."
 	t += " Takes effect at once on the lane."
 	if over != "": t += " Started with --art=%s, which wins over this setting until the game restarts." % over
 	r.add_child(Kit.label(t, "InkSmall", true))

@@ -126,3 +126,12 @@ tools/export-buildings.html leave the guard out; the Godot port can place the sa
   src/lane3d.js and the 3D screens use it when it has loaded (`warbandTower(team)`), else the Classic keep.
 - Godot: load the same files; place a building's model at the plinth top, rotate 90 degrees for a turned footprint,
   scale Gold 3x3 by 1.5; tint the Team material with the team colour and Glow with the element's.
+- Godot port (done): `godot/battle_ui/building_models.gd` draws a building from its Warband light copy (the full model
+  in the selection portrait) on the Classic plinth, team edge and level pieces, with the meta's top and crest, and the
+  unit at the door from `assets/units/v2/lod/` (left out of the placing ghost and the card pictures, as in the demo);
+  each glb is loaded once, its meshes copied without the skin and merged into the look's one mesh
+  (`shaders/warband_paint.gdshader` colours Team and Glow). `tower_mesh()` gives the Warband tower to the lane
+  (`godot/battle/battle_field.gd`, torches at `torch_L` / `torch_R`, the crystal at 9.75, the level studs on its
+  parapet) and to the menu stage (title and market). A missing or broken file falls back to the Classic drawing. The
+  art set is `battle_units.gd`'s `wanted_art()` (`--art=warband`, else Settings > Debug), and switching it remakes the
+  board, towers, stage scene and pictures at once.
