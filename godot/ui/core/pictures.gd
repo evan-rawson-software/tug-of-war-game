@@ -61,7 +61,7 @@ func _run() -> void:
 		var job: Array = _queue.pop_front()
 		for c in _holder.get_children():
 			c.queue_free()
-		var m := Minis.model(job[1])
+		var m := Minis.model(job[1], {"no_guard": true})   # the cards leave out the unit at the door, as in the demo
 		_holder.add_child(m)
 		var w := float(job[1].get("w", 1)); var h := float(job[1].get("h", 1))
 		var top := float(m.get_meta("height", 2.0))

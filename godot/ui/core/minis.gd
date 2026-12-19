@@ -17,10 +17,11 @@ const P := {"stone": "#bdb09a", "stoneD": "#8f8372", "wood": "#a5713f", "woodD":
 static func hexs(c: Color) -> String:
 	return "#" + c.to_html(false)
 
-# def: a building definition; o: {team (0 or 1, to dress it in a side's colours)}
+# def: a building definition; o: {team (0 or 1, to dress it in a side's colours), no_guard (Warband art: without the
+# unit at its door, as on the cards)}
 static func model(def: Dictionary, o := {}) -> Node3D:
 	if BM.has_model(str(def.get("base", def.id))):
-		var m := BM.model(def, {"lv": 1, "team": int(o.get("team", -1))})
+		var m := BM.model(def, {"lv": 1, "team": int(o.get("team", -1)), "no_guard": bool(o.get("no_guard", false))})
 		var top := float(m.get_meta("top", 1.6))
 		m.set_meta("crystal_y", top)
 		m.set_meta("height", top + 0.15)
@@ -151,4 +152,4 @@ static func ln_half(ww: float, hh: float, along_x: bool) -> float:
 
 # the key that decides a building's look: two buildings with the same key share a picture
 static func look_key(def: Dictionary) -> String:
-	return "%s|%s|%s|%s|%s|%s" % [def.get("kind"), def.get("faction"), def.get("element"), def.get("w"), def.get("h"), def.get("base", def.id)]
+	return "%s|%s|%s|%s|%s|%s|%s" % [def.get("kind"), def.get("faction"), def.get("element"), def.get("w"), def.get("h"), def.get("base", def.id), BM.art()]
