@@ -12,8 +12,8 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a"}
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"lance": 0.35, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
-	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5}
-const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling"]
+	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast"]
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
@@ -105,7 +105,7 @@ func start(f: Dictionary, units) -> void:
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach"]:
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp"]:
 		units.play_ability(int(f.id))
 	if f.get("id") != null: fx.ability_used.emit(int(f.id))
 	_burst(name, f, s, units)
@@ -175,6 +175,15 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(Vector3(A.x, 0.4, A.z), Color("#9fe0a0"), 1.4, 0.2)
 		"harvest":
 			fx.sparks(A, Color("#d8c8ff"), 6, 2, 0.5, 0.07, 1.5, 1.4)
+		"feast":  # Bone feast: a bone burst where the unit fell; the bones fly to the Colossus (per frame)
+			fx.sparks(A, _c("bone"), 8, 3, 0.4, 0.08, -4, 1.2); fx.puffs(Vector3(A.x, 0.2, A.z), Color("#4a4050"), 3, 0.4, 0.5, 0.3, 0.4, 0.45)
+		"stomp":  # Brimstone stomp: a fiery shock under the Greater Demon, embers and dark smoke
+			fx.flash(Vector3(A.x, 0.4, A.z), Color("#ff8a3a"), 2.8, 0.22)
+			for c in [_c("fire"), Color("#ff5a1f")]: fx.sparks(Vector3(A.x, 0.3, A.z), c, 10, 6, 0.55, 0.12, -10, 1.4)
+			var rs := maxf(0.8, s.r * 0.8)
+			for i in 10:
+				var a := i / 10.0 * TAU
+				_puff(Vector3(A.x + cos(a) * rs * L.SX, 0.15, A.z + sin(a) * rs * L.SZ), Vector3(cos(a) * 0.8, 0.5, sin(a) * 0.8), 0.8, 0.3, 0.8, Color("#3c3030"), 0.55)
 		"snipe":
 			_flying.append({"kind": "snipe", "from": A, "to": B, "t": -0.1, "dur": 0.1})
 		"dive":
@@ -282,6 +291,17 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			var y: float = A.y + 2.2 * _ease(k); var sw := sin(k * 9) * 0.2
 			_glow(Vector3(A.x + sw, y, A.z), 0.8, Color("#c9b6ff"), al); _glow(Vector3(A.x + sw, y, A.z), 0.3, Color.WHITE, al)
 			for i in range(1, 4): _glow(Vector3(A.x + sin((k - i * 0.05) * 9) * 0.2, y - i * 0.22, A.z), 0.5 - i * 0.1, _c("shadow"), al * (1 - i * 0.25))
+		"feast":  # three bone shards arc from the fallen unit into the Colossus
+			for i in 3:
+				var p := clampf(k * 1.4 - i * 0.12, 0.0, 1.0); var w := sin(p * PI)
+				if p <= 0 or p >= 1: continue
+				var q := A.lerp(B, p) + Vector3(0, w * 1.2, 0)
+				_glow(q, 0.55, _c("bone"), al * w); _glow(q, 0.2, Color.WHITE, al * w)
+			if k > 0.6: _glow(B, 1.8, _c("bone"), al * (1 - k) * 1.5)
+		"stomp":
+			var R := maxf(1.0, s.r)
+			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), _c("fire"), (1 - k) * 0.95)
+			_glow_ground(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#ff5a1f"), (1 - k) * 0.45)
 		"snipe":
 			if k < 0.5: _beam(A, B, 0.03, Color("#ff6b5a"), 0.9 * (1 - k / 0.5))
 			var rs := 1.3 - 0.5 * _ease(minf(1.0, k * 2))
