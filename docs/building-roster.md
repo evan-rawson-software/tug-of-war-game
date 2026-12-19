@@ -154,7 +154,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path A, Vanish: After a kill, a Nightblade can't be targeted for 2 seconds. Grows 25% of 2 per level after 4.
 - Path B, Bleed: Hits make the target lose another 20% of the hit over 3 seconds. Grows 25% of 0.2 per level after 4.
 
-**Moonwell** (Light, aura, Gold, 3x3, 100 gold)
+**Moonwell** (Light, aura, Gold, 3x3, 160 gold)
 - Ability: Each round, the strongest spawner touching the Moonwell triggers a second time.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
 - Partner effect: Every touching Light spawner of another faction is triggered again as well.

@@ -353,6 +353,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - The whole game should have Warcraft 3 vibes (Evan, 2026-12-19: "I want this game to have warcraft 3 vibes"): units, abilities, buildings, themes and interface lean that way, as original work, never Blizzard's own characters, names or art.
 - Fallen Bastion's lance charge hits for 1.5x instead of 3x (Evan, 2026-12-19, after balance pass 3: "Softer charge", chosen over cutting its health to 170). Measured: forced into every run it wins 54% (was 59%; other Bronze about 48%), whole runs barely change. 1.5 is a placeholder.
 - Dawn Cannon gets both changes (Evan, 2026-12-19, after balance pass 3: "Both"): cost 75 to 95 gold, shells 55 to 45 damage, fired every 4.5 seconds instead of 3.5. Measured: as the carry with every head start it wins 66% of runs (was 88%; other Silver buildings about 69%), and whole runs win 45%. All three numbers are placeholders.
+- Moonwell costs 160 gold instead of 100 (Evan, 2026-12-19, after balance pass 3: "160 gold", chosen over 130). Measured: runs that bring it win 53% (was 71%; other auras about 53%); whole runs drop about 5 points. 160 is a placeholder.
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m

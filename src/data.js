@@ -190,7 +190,7 @@
       text: 'Finisher: double damage to enemies below 30% health.',
       adjText: 'Units of a touching Shadow building of another faction deal 15% more damage.',
       adj: { to: 'neighbor', dmgMult: 1.15 } },
-    { id: 'e_light', name: 'Moonwell', faction: 'Elves', element: 'Light', kind: 'aura', rarity: 'Gold', w: 3, h: 3, cost: 100,
+    { id: 'e_light', name: 'Moonwell', faction: 'Elves', element: 'Light', kind: 'aura', rarity: 'Gold', w: 3, h: 3, cost: 160, // Evan, 2026-12-19 ("160 gold"): was 100 (placeholder)
       aura: { retrigger: true }, auraAdj: { retriggerAlso: true },
       text: 'Each round, the strongest spawner touching the Moonwell triggers a second time.',
       adjText: 'Every touching Light spawner of another faction is triggered again as well.' },
