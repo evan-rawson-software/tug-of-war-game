@@ -258,7 +258,7 @@
     const apply = (m, scale) => {
       if (!m) return;
       if (m.traits) Object.assign(s.traits, m.traits);
-      if (m.hpMult) s.hp *= m.hpMult; if (m.dmgMult) s.dmg *= m.dmgMult * (scale || 1); if (m.spdMult) s.spd *= m.spdMult; if (m.addN) s.n += m.addN;
+      if (m.hpMult) s.hp *= m.hpMult; if (m.dmgMult) s.dmg *= m.dmgMult * (scale || 1); if (m.spdMult) s.spd *= m.spdMult; if (m.atkMult) s.ivl /= m.atkMult; // partners' attack speed (Storm) if (m.addN) s.n += m.addN;
     };
     const real = neighbors(side, b), ns = auraTouch(side, b); let selfDone = false;
     for (const n of ns) {
