@@ -50,6 +50,16 @@
   "group": "Foot soldiers"
  },
  {
+  "slug": "paladin",
+  "name": "Paladin",
+  "group": "Foot soldiers"
+ },
+ {
+  "slug": "shade_imp",
+  "name": "Shade Imp",
+  "group": "Foot soldiers"
+ },
+ {
   "slug": "ironhide",
   "name": "Ironhide",
   "group": "Brutes"
@@ -63,6 +73,21 @@
   "slug": "bone_colossus",
   "name": "Bone Colossus",
   "group": "Brutes"
+ },
+ {
+  "slug": "earthshaker",
+  "name": "Earthshaker",
+  "group": "Brutes"
+ },
+ {
+  "slug": "thunder_rider",
+  "name": "Thunder Rider",
+  "group": "Cavalry and beasts"
+ },
+ {
+  "slug": "frost_wolf",
+  "name": "Frost Wolf",
+  "group": "Cavalry and beasts"
  },
  {
   "slug": "ember_archer",
@@ -102,6 +127,11 @@
  {
   "slug": "storm_tyrant",
   "name": "Storm Tyrant",
+  "group": "Casters"
+ },
+ {
+  "slug": "firebrand",
+  "name": "Firebrand",
   "group": "Casters"
  },
  {

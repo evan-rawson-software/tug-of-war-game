@@ -12,13 +12,14 @@ OUT = os.path.join(ASSETS, 'lod')
 TARGET = 2400          # triangles for foot units
 TARGET_BIG = 3000      # brutes, flyers and siege engines: bigger on screen, more parts
 BIG = {'ironhide', 'greater_demon', 'bone_colossus', 'frostwing', 'wyvern_rider', 'wraith', 'gargoyle',
-       'dawn_cannon', 'doomflinger', 'bonehurler'}
+       'dawn_cannon', 'doomflinger', 'bonehurler', 'thunder_rider', 'earthshaker'}
 TEX = 512
 # parts that must survive the cut because they carry the unit's race at a glance: the crews of the siege engines and
-# the hawk's elf rider. Their thin limbs are the cheapest edges to collapse, so they are weighted to be collapsed last.
+# the hawk's elf rider and the Thunder Rider's knight. Their thin limbs are the cheapest edges to collapse, so they are weighted to be collapsed last.
 # The parts are split off, cut to KEEP_SHARE of the budget (or kept whole if they fit), and the rest takes what is left.
 KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': ('w_',),
-        'frostwing': ('rider', 'rchest', 'rhead', 'rarm', 'rfore', 'rhand', 'blade', 'sash')}
+        'frostwing': ('rider', 'rchest', 'rhead', 'rarm', 'rfore', 'rhand', 'blade', 'sash'),
+        'thunder_rider': ('rider', 'rchest', 'head', 'rarm', 'rfore', 'rhand', 'shield')}
 KEEP_SHARE = 0.3
 
 

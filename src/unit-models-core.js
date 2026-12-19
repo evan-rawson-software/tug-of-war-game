@@ -17,7 +17,7 @@
     fallen_lancer: 10, skeleton: 11, flung_goblin: 10, ironhide: 12, greater_demon: 11, bone_colossus: 13,
     ember_archer: 12, stormbow: 12, headhunter: 12, rimefiend: 12, runecaster: 10, flame_adept: 10, pale_priest: 10,
     storm_tyrant: 10, frostwing: 10, wyvern_rider: 10, wraith: 10, gargoyle: 10, dawn_cannon: 9, doomflinger: 11,
-    bonehurler: 11,
+    bonehurler: 11, thunder_rider: 10, paladin: 10, firebrand: 10, earthshaker: 13, frost_wolf: 10, shade_imp: 10,
   };
   // the bone a shot leaves from: an archer's arrow, a catapult's load, the cannon's muzzle flash
   const LAUNCH = ['arrow', 'load', 'flash', 'barrel', 'tip'];
