@@ -78,6 +78,7 @@ var _puffs: Array = []
 var _shots: Array = []
 var _seen: Array = []
 var calm := false     # Calm effects: softer flashes
+var fx_usec := 0      # time spent in update() last frame
 const GLOW_CAP := 900
 const PUFF_CAP := 420
 
@@ -302,11 +303,16 @@ func begin_frame() -> void:
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
 	# start the new effects (an effect is new if it was not in the list last frame)
+	# the battle only appends effects and drops expired ones, keeping the order: walk both lists once
+	var t0 := Time.get_ticks_usec()
 	var fxl: Array = st.fx
+	var j := 0
 	for f in fxl:
 		var old := false
-		for g in _seen:
-			if is_same(f, g): old = true; break
+		while j < _seen.size():
+			if is_same(f, _seen[j]):
+				old = true; j += 1; break
+			j += 1
 		if not old: _on_fx(f, units, towers)
 	_seen = fxl.duplicate()
 	_step_shots(sdt)
@@ -333,6 +339,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 			_emit(_glows, GLOW_CAP, q, Vector3(0, 1.2 + randf(), 0), 0.7, 0.12, 0.03, c.lightened(0.3), 1.0, 0, 0.5)
 	_draw_parts(_glows, glow)
 	_draw_parts(_puffs, puff)
+	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
 	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); stones.end()

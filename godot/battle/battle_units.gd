@@ -224,6 +224,7 @@ func clear() -> void:
 # drawing is (units are drawn between their last two places); ticked: the battle moved on since the last frame
 func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
 	_sdt = sdt
+	anim_usec = 0
 	for r in recs.values(): r.seen = false
 	for u in st.units:
 		if u.dead: continue
@@ -273,6 +274,7 @@ func _aim(r: Rec, u) -> void:
 	r.yaw += dy * clampf(_sdt * 8.0 + (1.0 if r.age < 0.05 else 0.0), 0.0, 1.0)
 
 var _sdt := 0.0
+var anim_usec := 0              # of the last update, the time spent in the animation players (engine side)
 
 # the animation clock (units3d.js step)
 func _step(r: Rec, u, sdt: float, mv: float) -> void:
@@ -310,6 +312,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		s *= maxf(0.05, 1.0 + 2.2 * q * q * q + 1.2 * q * q)
 	var dying := r.dying >= 0
 	var ap := r.ap
+	var a0 := Time.get_ticks_usec()
 	if dying:
 		var D: float = DEATH[r.type]
 		ap.advance(sdt * maxf(1.0, k.die_len / maxf(0.8, D - 0.5)))
@@ -337,6 +340,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			if want == "walk" and k.stride > 0.15:
 				rate = clampf(r.spd / k.scale / k.stride * k.walk_len, 0.65, 1.8)
 			if not frozen: ap.advance(sdt * rate)
+	anim_usec += Time.get_ticks_usec() - a0
 	# the root: place, facing, size; a jolt back when struck, a lean aside on a dodge; sinking at the end of a death
 	var h := 0.0; var d2 := 0.0; var y := 0.0
 	if not dying:

@@ -11,6 +11,7 @@ const GOLD := Color("#d9a441")
 
 var view          # battle_view.gd
 var bar_scale := 1.0
+var draw_usec := 0   # time spent drawing the bars last frame
 var max_bars := 140   # more units than this: no unit bars (the demo's rule), the towers' bars stay
 
 func _ready() -> void:
@@ -54,9 +55,10 @@ func bar(cx: float, by: float, w: float, h: float, f: float, chip: float, side: 
 
 func _draw() -> void:
 	if view == null or view.state == null: return
+	var t0 := Time.get_ticks_usec()
 	var cam: Camera3D = view.camera
 	var st: Dictionary = view.state
-	var sz := size
+	var sz := get_viewport_rect().size
 	# how many pixels one world unit is near the middle of the lane: sets the bars' size
 	var a := cam.unproject_position(Vector3.ZERO); var b := cam.unproject_position(Vector3(1, 0, 0))
 	var pxu := a.distance_to(b)
@@ -105,3 +107,4 @@ func _draw() -> void:
 		draw_rect(plate, GOLD, false, 2.0)
 		draw_string_outline(font, pos, banner, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, Color(0.1, 0.07, 0.08))
 		draw_string(font, pos, banner, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, GOLD if st.phase == "over" else Color("#e9dfc8"))
+	draw_usec = Time.get_ticks_usec() - t0

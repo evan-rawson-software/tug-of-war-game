@@ -57,9 +57,12 @@ func _ready() -> void:
 				for n in args[i + 1].split(","): bench.append(int(n))
 				i += 1
 			"--frames": frames = int(args[i + 1]); i += 1
+			"--speed": speed = float(args[i + 1]); i += 1
 			"--full": view.units.full_models = true
 		i += 1
 	_make_hud()
+	# where the base will stand (the build grid comes later): the default the camera already frames
+	view.set_base_box(view.camera.base_box)
 	new_battle()
 	if shot_dir != "":
 		await _shots(shot_dir, shots)
@@ -228,7 +231,7 @@ func _shots(dir: String, shots: Array) -> void:
 		var o := _parse_shot(s)
 		if o.t < st.time:
 			new_battle(); view.auto_draw = false
-		_run_to(o.t, 3.0, int(o.units))
+		_run_to(o.t, 6.0 if o.units else 3.0, int(o.units))
 		view.camera.set_build_view(o.build, true)
 		view.camera.zoom = o.zoom
 		view.camera.pan = Vector3(o.panx, 0, o.panz)
@@ -263,11 +266,15 @@ func _top_up(n: int) -> void:
 	var specs := []
 	for b in GD.BUILDINGS:
 		if b.get("unit") != null: specs.append(b)
-	while st.units.size() < n:
+	var count := [0, 0]
+	for u in st.units: count[u.side] += 1
+	while count[0] + count[1] < n:
 		var b: Dictionary = specs[randi() % specs.size()]
-		var si := randi() % 2
-		var pos := randf_range(30.0, 50.0) if si == 0 else randf_range(50.0, 70.0)
+		var si := 0 if count[0] <= count[1] else 1
+		# they come out at their own tower, like the real spawns, and march in
+		var pos := randf_range(2.0, 34.0) if si == 0 else randf_range(66.0, 98.0)
 		Sim.makeUnit(st, si, b.unit, pos, null, b.faction, b.element, false)
+		count[si] += 1
 
 func _bench(counts: Array, frames: int) -> void:
 	view.auto_draw = true
@@ -284,6 +291,9 @@ func _bench(counts: Array, frames: int) -> void:
 		var view_us := 0
 		var frame_us := 0
 		var vmax := 0
+		var anim_us := 0
+		var ov_us := 0
+		var fx_us := 0
 		var t_last := Time.get_ticks_usec()
 		var t_start := t_last
 		var on_lane := 0
@@ -292,10 +302,10 @@ func _bench(counts: Array, frames: int) -> void:
 			await get_tree().process_frame
 			var now := Time.get_ticks_usec()
 			frame_us += now - t_last; t_last = now
-			view_us += view.cpu_usec; vmax = maxi(vmax, view.cpu_usec)
+			view_us += view.cpu_usec; vmax = maxi(vmax, view.cpu_usec); anim_us += view.units.anim_usec; ov_us += view.overlay.draw_usec; fx_us += view.fx.fx_usec
 			on_lane += view.units.recs.size()
-		var line := "units %d (drawn %.0f): frame %.1f ms (%.1f fps), view scripts %.2f ms avg / %.2f ms max, battle %.2f ms per tick, draw calls %d, primitives %d" % [
-			n, float(on_lane) / frames, frame_us / 1000.0 / frames, 1e6 * frames / maxf(1.0, frame_us), view_us / 1000.0 / frames, vmax / 1000.0,
+		var line := "units %d (drawn %.0f): frame %.1f ms (%.1f fps), view scripts %.2f ms avg / %.2f ms max (of which animation players %.2f ms, effects %.2f ms), health bars %.2f ms, battle %.2f ms per tick, draw calls %d, primitives %d" % [
+			n, float(on_lane) / frames, frame_us / 1000.0 / frames, 1e6 * frames / maxf(1.0, frame_us), view_us / 1000.0 / frames, vmax / 1000.0, anim_us / 1000.0 / frames, fx_us / 1000.0 / frames, ov_us / 1000.0 / frames,
 			_sim_ms, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)]
 		print(line); lines.append(line)
 	print("renderer: %s on %s" % [RenderingServer.get_current_rendering_method(), RenderingServer.get_video_adapter_name()])

@@ -90,6 +90,13 @@ func _build_world() -> void:
 	add_child(sun)
 	sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
 
+# where the player's base stands (x, z on the ground): the scenery keeps clear of it, the build view frames it.
+# Rect2() for none (then your camp stands there).
+func set_base_box(r: Rect2) -> void:
+	field.set_base_box(r)
+	if r.has_area(): camera.set_base_box(r)
+	if state != null: field.build_scenery(int(state.enemy.get("seed", 1)) if state.get("enemy") != null else 1)
+
 # a new battle (or the same one again after a reload): forget everything drawn for the old one
 func show_battle(st: Dictionary) -> void:
 	state = st

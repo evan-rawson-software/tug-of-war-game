@@ -11,8 +11,9 @@ uniform vec3 light_patch = vec3(1.0, 0.98, 0.84);
 uniform vec3 dark_patch = vec3(0.6, 0.7, 0.58);
 uniform float lit = 0.62;
 uniform float emis = 0.1;
-uniform vec3 tint = vec3(0.72, 0.8, 0.62);
+uniform vec3 tint = vec3(0.66, 0.75, 0.55);
 uniform float tex_scale = 1.0;
+uniform float sat = 1.0;
 varying vec2 wxz;
 
 void vertex() {
@@ -29,6 +30,7 @@ void fragment() {
 	c *= mix(dark_patch, light_patch, smoothstep(0.3, 0.7, n));
 	c *= 0.9 + 0.2 * n2;
 	c *= tint;
+	c = mix(vec3(dot(c, vec3(0.3, 0.59, 0.11))), c, sat);
 	ALBEDO = c * lit;
 	EMISSION = c * emis;
 }

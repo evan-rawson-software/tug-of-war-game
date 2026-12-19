@@ -57,3 +57,5 @@
 #ece6d6 bark
 #8fbf4f leaf
 #a7cc5c leaf
+#d9c08a dirt
+#5a3b25 wood

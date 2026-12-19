@@ -173,6 +173,9 @@ static func material(hex: String, k: String, rep := Vector2.ONE) -> Material:
 		if tex == null: tex = paint_tex("#bfbfbf", "stone")
 		sm.set_shader_parameter("tex", tex)
 		sm.set_shader_parameter("rep", rep)
+		if k == "leaf":
+			# foliage: a little darker and cooler in shade, so trees stand out from the bright grass
+			sm.set_shader_parameter("lit", 0.66); sm.set_shader_parameter("emis", 0.06); sm.set_shader_parameter("ao_min", 0.45); sm.set_shader_parameter("ao_h", 3.2)
 		m = sm
 	_mats[key] = m
 	return m

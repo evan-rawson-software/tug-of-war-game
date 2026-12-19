@@ -94,7 +94,7 @@ func _build_road() -> void:
 	for i in n:
 		for j in 4:
 			var a := i * 5 + j; var b := a + 5
-			ind.append_array([a, a + 1, b, b, a + 1, b + 1])
+			ind.append_array([a, b, a + 1, b, b + 1, a + 1])   # clockwise from above: Godot's front
 	var arr := []; arr.resize(Mesh.ARRAY_MAX)
 	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_COLOR] = cols; arr[Mesh.ARRAY_NORMAL] = nors; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = ind
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
@@ -105,7 +105,8 @@ func _build_road() -> void:
 		rm.set_shader_parameter("noise", _noise_tex())
 		rm.set_shader_parameter("rep", Vector2.ZERO)
 		rm.set_shader_parameter("tex_scale", 1.0 / 3.4)
-		rm.set_shader_parameter("tint", Vector3(1.05, 1.0, 0.95))
+		rm.set_shader_parameter("tint", Vector3(0.7, 0.6, 0.5))
+		rm.set_shader_parameter("sat", 0.62)
 		rm.set_shader_parameter("light_patch", Vector3(1.04, 1.0, 0.94))
 		rm.set_shader_parameter("dark_patch", Vector3(0.86, 0.82, 0.78))
 		rm.set_shader_parameter("lit", 0.74)
@@ -120,6 +121,41 @@ func _noise_tex() -> Texture2D:
 		var fn := FastNoiseLite.new(); fn.frequency = 0.012; fn.fractal_octaves = 3; fn.seed = 11
 		_noise = ImageTexture.create_from_image(fn.get_seamless_image(256, 256))
 	return _noise
+
+# where the player's base will stand (the build grid comes from the base screen): a patch of trodden earth with a
+# soft edge, so the build view frames something even before the base is drawn
+var _plot: MeshInstance3D
+func set_base_box(r: Rect2) -> void:
+	base_box = r
+	_seed = -1
+	if _plot: _plot.queue_free(); _plot = null
+	if not r.has_area(): return
+	var verts := PackedVector3Array(); var cols := PackedColorArray(); var nors := PackedVector3Array(); var uvs := PackedVector2Array()
+	var ind := PackedInt32Array()
+	var rr := Kit.rng(41)
+	var n := 28
+	var c := r.get_center()
+	verts.append(Vector3(c.x, 0, c.y)); cols.append(Color(1, 1, 1, 1)); nors.append(Vector3.UP); uvs.append(Vector2.ZERO)
+	for i in n:
+		var a := float(i) / n * TAU
+		var d := Vector2(cos(a), sin(a))
+		# a rounded square: the box's edge in this direction, then a ragged rim and a clear skirt
+		var k := 1.0 / maxf(absf(d.x) / (r.size.x / 2), absf(d.y) / (r.size.y / 2))
+		var e: float = k + 0.4 + (rr.call() - 0.5) * 0.5
+		for p in [[e, 1.0], [e + 1.2, 0.0]]:
+			var q: Vector2 = c + d * p[0]
+			verts.append(Vector3(q.x, 0, q.y)); cols.append(Color(1, 1, 1, p[1])); nors.append(Vector3.UP); uvs.append(Vector2.ZERO)
+	for i in n:
+		var a := 1 + i * 2; var b := 1 + ((i + 1) % n) * 2
+		ind.append_array([0, a, b, a, a + 1, b, b, a + 1, b + 1])
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_COLOR] = cols; arr[Mesh.ARRAY_NORMAL] = nors; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = ind
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	_plot = MeshInstance3D.new(); _plot.name = "BasePlot"; _plot.mesh = m
+	_plot.material_override = road.material_override
+	_plot.position.y = 0.011
+	_plot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_plot)
 
 # a flat polygon on the ground (x, z), its texture laid by world position
 static func flat_poly(pts: PackedVector2Array, uv_scale: Vector2) -> ArrayMesh:
