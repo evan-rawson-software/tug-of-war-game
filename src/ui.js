@@ -533,6 +533,7 @@
       if (u.invT > 0) { g.strokeStyle = '#F2E3A0'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 4, 0, 7); g.stroke(); }
       g.globalAlpha = 1;
       if (u.id === selUnit) { g.strokeStyle = '#D9A441'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r + 7, 0, 7); g.stroke(); }
+      if (u.stunT > 0 || u.tauntT > 0 || u.markT > 0 || u.weakT > 0 || u.hexT > 0 || u.burnT > 0 || u.slowT > 0 || u.vulnT > 0 || u.howlT > 0 || u.consT > 0 || u.bristleT > 0 || u.growth > 0 || u.ramp > 0) marks2d(g, u, x, y, r);
       if (bars && u.hp < u.maxHp) { const bw = 14 * barK, bh = 3 * barK, by = y - r - 4 - bh, o1 = barK > 1 ? 1 : 0; g.fillStyle = '#000'; g.fillRect(x - bw / 2 - o1, by - o1, bw + 2 * o1, bh + 2 * o1); g.fillStyle = PAL.hp[u.side ? 1 : 0]; g.fillRect(x - bw / 2, by, bw * Math.max(0, u.hp / u.maxHp), bh); }
     }
     tower(A, PAL.you);
@@ -543,10 +544,42 @@
       else if (f.k === 'zap') { const a = P(f.a.pos, f.a.lat), b = P(f.b.pos, f.b.lat); g.strokeStyle = '#BFE3FF'; g.lineWidth = 2; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo((a[0] + b[0]) / 2 + 5, (a[1] + b[1]) / 2 - 7); g.lineTo(b[0], b[1]); g.stroke(); }
       else if (f.k === 'burst') { const p = P(f.pos, f.lat); g.strokeStyle = f.c; g.lineWidth = 2; g.beginPath(); g.arc(p[0], p[1], 6 + (0.4 - f.t) * 40, 0, 7); g.stroke(); }
       else if (f.k === 'bolt') { const p = P(f.pos, f.lat); g.strokeStyle = '#BFE3FF'; g.lineWidth = 3; g.beginPath(); g.moveTo(p[0] - 8, 0); g.lineTo(p[0] + 4, p[1] / 2); g.lineTo(p[0], p[1]); g.stroke(); }
+      else if (f.k === 'ab' && f.pos != null) ab2d(g, f, P, LW, k);
       g.globalAlpha = 1;
     }
     const banner = st.phase === 'over' ? (st.winner === 0 ? 'Victory' : 'Defeat') : (st.phase === 'build' && st.units.length ? 'Paused' : '');
     if (banner) { const ts = AX ? AX.textScale : 1; g.font = Math.round(12 * ts) + 'px system-ui,sans-serif'; const bw = g.measureText(banner).width + 24, bh = Math.round(22 * ts); g.fillStyle = 'rgba(20,18,26,.85)'; g.fillRect(w / 2 - bw / 2, 6, bw, bh); g.fillStyle = st.phase === 'over' ? '#D9A441' : '#A9A294'; g.textAlign = 'center'; g.fillText(banner, w / 2, 6 + bh * 0.68); }
+  }
+  // ---------- unit abilities in the flat view: a simple coloured ring, line or mark per event, and pips for statuses ----------
+  const AB2 = { spears: ['line', '#F4EAD2', 0.35], challenge: ['ring', '#9FD8F5', 0.5], consecrate: ['zone', '#FFD76A', 3], howl: ['ring', '#E6F6FF', 0.6], bristle: ['burst', '#DFE6EE', 2, 0.35], harpoon: ['line', '#D9C49A', 0.25],
+    breach: ['line', '#FFF2C4', 0.45], charge: ['line', '#D9C8FF', 0.3], lance: ['line', '#6B4FA8', 0.35], spray: ['cone', '#F28A3C', 0.3], quake: ['ring', '#C9A66B', 0.5], pierce: ['line', '#D9C8FF', 0.2],
+    execute: ['x', '#FF3B30', 0.3], drain: ['line', '#8FE07A', 0.4], mend: ['line', '#C8FFD0', 0.35], grave: ['burst', '#EFE6D2', 0.6], harvest: ['rise', '#C9B6FF', 0.6], snipe: ['line', '#FF6B5A', 0.25],
+    dive: ['burst', '#9FD8F5', 0.5], gdive: ['burst', '#A59C8E', 0.5], fling: ['burst', '#C9B08A', 0.5], cinder: ['ring', '#F28A3C', 0.5] };
+  function ab2d(g, f, P, LW, k) {
+    const d = AB2[f.a]; if (!d) return;
+    const [kind, col, t0, only] = d; if (only && t0 - f.t > only) return; // a long event that shows only at its start
+    const q = only ? Math.min(1, (t0 - f.t) / only) : Math.max(0, Math.min(1, 1 - f.t / t0)), a = P(f.pos, f.lat), b = f.b && f.b.pos != null ? P(f.b.pos, f.b.lat) : a, R = Math.max(1, f.r || 2) * LW;
+    g.strokeStyle = g.fillStyle = col; g.lineWidth = 2;
+    if (kind === 'line') { g.lineWidth = f.a === 'lance' || f.a === 'harpoon' || f.a === 'breach' ? 3 : 2; g.beginPath(); g.moveTo(a[0], a[1] - 4); g.lineTo(b[0], b[1] - 4); g.stroke(); g.beginPath(); g.arc(b[0], b[1] - 4, 3 + 4 * q, 0, 7); g.stroke(); }
+    else if (kind === 'ring') { g.beginPath(); g.arc(a[0], a[1], 4 + R * q, 0, 7); g.stroke(); }
+    else if (kind === 'zone') { g.globalAlpha = Math.min(1, f.t / 0.8); g.lineWidth = 2.5; g.beginPath(); g.arc(a[0], a[1], R, 0, 7); g.stroke(); g.globalAlpha *= 0.18; g.fill(); }
+    else if (kind === 'cone') { const an = Math.atan2(b[1] - a[1], b[0] - a[0]), L = Math.max(R, Math.hypot(b[0] - a[0], b[1] - a[1])) * (0.4 + 0.6 * q); g.globalAlpha *= 0.7; g.beginPath(); g.moveTo(a[0], a[1]); g.arc(a[0], a[1], L, an - 0.35, an + 0.35); g.closePath(); g.fill(); }
+    else if (kind === 'x') { const s = 5 + 4 * q; g.lineWidth = 3; g.beginPath(); g.moveTo(a[0] - s, a[1] - s - 4); g.lineTo(a[0] + s, a[1] + s - 4); g.moveTo(a[0] + s, a[1] - s - 4); g.lineTo(a[0] - s, a[1] + s - 4); g.stroke(); }
+    else if (kind === 'burst') { g.beginPath(); g.arc(a[0], a[1], 3 + 12 * q * k, 0, 7); g.stroke(); }
+    else if (kind === 'rise') { g.beginPath(); g.arc(a[0], a[1] - 4 - 20 * q * k, 3, 0, 7); g.fill(); }
+  }
+  // statuses: pips over the head (stunned, challenged, marked, weakened, hexed), rings for the rest
+  function marks2d(g, u, x, y, r) {
+    const t = performance.now() / 1000, ring = (col, rr, w) => { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.arc(x, y, rr, 0, 7); g.stroke(); };
+    if (u.growth > 0) ring('rgba(255,59,42,' + (0.3 + 0.4 * Math.min(1, u.growth / 1.5)).toFixed(2) + ')', r + 2, 2);
+    if (u.howlT > 0) ring('#6FC0FF', r + 3, 2);
+    if (u.consT > 0) ring('#FFD76A', r + 5, 1.5);
+    if (u.slowT > 0 || u.vulnT > 0) ring('#BFE6FF', r + 1.5, u.vulnT > 0 ? 2.5 : 1.5);
+    if (u.bristleT > 0) { g.strokeStyle = '#DFE6EE'; g.lineWidth = 1.5; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; g.moveTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(a) * (r + 4), y + Math.sin(a) * (r + 4)); } g.stroke(); }
+    if (u.burnT > 0) { g.fillStyle = Math.sin(t * 17 + u.id) > 0 ? '#FF7A2A' : '#FFD27A'; g.beginPath(); g.arc(x + r * 0.5, y - r * 0.4, 2.2, 0, 7); g.fill(); }
+    if (u.ramp > 0) { g.fillStyle = '#D9C8FF'; const n = Math.min(10, Math.floor(u.ramp)); for (let i = 0; i < n; i++) { const a = t * 3 + i / n * 6.283; g.fillRect(x + Math.cos(a) * (r + 3) - 1, y + Math.sin(a) * (r + 3) - 1, 2, 2); } }
+    const pips = []; if (u.stunT > 0) pips.push('#FFE15A'); if (u.tauntT > 0) pips.push('#9FD8F5'); if (u.markT > 0) pips.push('#FF7A2A'); if (u.weakT > 0) pips.push('#B07CFF'); if (u.hexT > 0) pips.push('#D99CFF');
+    pips.forEach((c, i) => { g.fillStyle = c; g.strokeStyle = '#231C26'; g.lineWidth = 1; g.beginPath(); g.arc(x + (i - (pips.length - 1) / 2) * 6, y - r - 10, 2.6, 0, 7); g.fill(); g.stroke(); });
   }
   $('lane').addEventListener('click', ev => {
     if (!st) return;
