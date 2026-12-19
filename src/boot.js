@@ -37,7 +37,7 @@
     'A tower upgrade raises its maximum life and damage, but does not heal it.',
     'Scout a camp on the map to see its tower\u2019s life and how many kinds of building it brings.',
     'Your starting draft has one free reroll.',
-    'Relics come only from elites and shops.',
+    'Relics come from elites, shops and the mid-run boss on floor 6, who also pays a Gold building.',
     'Shops buy buildings too. Selling is the only way to remove one.',
     'Before placing a 1\u00d72 building, tap Turn to rotate it.',
   ];

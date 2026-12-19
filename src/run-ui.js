@@ -65,6 +65,9 @@
     battle: svg('<g stroke="currentColor" stroke-width="3" stroke-linecap="round" fill="none"><path d="M6 6 L22 22M26 6 L10 22"/><path d="M18 26 L26 18M6 18 L14 26"/></g>'),
     elite: svg('<path d="M16 4c-6.6 0-11 4.4-11 10 0 3.6 1.8 6 4 7.4V26h14v-4.6c2.2-1.4 4-3.8 4-7.4 0-5.6-4.4-10-11-10z" fill="currentColor"/><circle cx="11.5" cy="14" r="2.8" fill="#14121A"/><circle cx="20.5" cy="14" r="2.8" fill="#14121A"/><path d="M13 22v4M16 22v4M19 22v4" stroke="#14121A" stroke-width="1.6"/>'),
     boss: svg('<path d="M4 24 L6 9 L12 16 L16 6 L20 16 L26 9 L28 24Z" fill="currentColor"/><rect x="4" y="25" width="24" height="3" fill="currentColor"/>'),
+    // the mid-run boss's keep and the camp before the boss (Evan, 2026-12-19: "Both")
+    midboss: svg('<path d="M6 27V10h3.4v3.2h3.2V10h6.8v3.2h3.2V10H26v17z" fill="currentColor"/><path d="M13.6 27v-6.4a2.4 2.4 0 0 1 4.8 0V27z" fill="#14121A"/>'),
+    camp: svg('<path d="M2.5 26 L13 7 L23.5 26Z" fill="currentColor"/><path d="M13 26 L13 15.5 L18 26Z" fill="#14121A"/><path d="M26.2 26.5c-2.3 0-3.6-1.4-3.6-3.2 0-2.2 2.2-3 2.6-5.4 2 1.3 4.3 3.2 4.3 5.4 0 1.8-1.3 3.2-3.3 3.2z" fill="#F28A3C"/>'),
     shop: svg('<path d="M12 6h8l-2 4c5 2 8 6 8 11 0 4-3 6-10 6S6 25 6 21c0-5 3-9 8-11z" fill="currentColor"/><text x="16" y="23" text-anchor="middle" font-size="9" font-weight="700" fill="#14121A" font-family="Georgia,serif">C</text>'),
     echo: svg('<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="16" cy="16" r="3" fill="currentColor" stroke="none"/><path d="M10.5 10.5a7.8 7.8 0 0 0 0 11M21.5 10.5a7.8 7.8 0 0 1 0 11"/><path d="M6.3 6.3a13.7 13.7 0 0 0 0 19.4M25.7 6.3a13.7 13.7 0 0 1 0 19.4" opacity=".55"/></g>'),
     event: svg('<text x="16" y="25" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Georgia,serif">?</text>'),
@@ -85,8 +88,9 @@
   window.RelicIcons = RULE_ICON; // the battle screen marks your base with these (Evan: "Markers only", 2026-12-18)
   const relicIcon = id => RULE_ICON[id] ? '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true">' + RULE_ICON[id] + '</svg>' : ICON.relic;
   const relicDef = id => (Run.RELICS || []).find(r => r.id === id) || {};
-  const TYPE = { battle: 'Battle', elite: 'Elite battle', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade' };
+  const TYPE = { battle: 'Battle', elite: 'Elite battle', midboss: 'Mid-run boss', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade', camp: NAMES.camp || 'Camp' };
   const TYPE_TEXT = {
+    camp: 'The last stop before the boss. Choose one: a life back, a free head start, or a market.',
     shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a pool building here (the only way to remove one).',
     event: 'Something happens on the road: a chance to change a building\'s faction or element, or to give a building a head start.',
     upgrade: 'One free head start: a pool building arrives one level higher in every battle for the rest of the run.',
@@ -116,7 +120,7 @@
     $('runModal').hidden = false;
   }
   function relicRows() {
-    if (!run.relics.length) return [el('div', 'mute', 'No relics yet. Win them from elites or buy them in shops.')];
+    if (!run.relics.length) return [el('div', 'mute', 'No relics yet. Win them from elites and the mid-run boss, or buy them in shops.')];
     return run.relics.map(id => el('div', 'row', relicIcon(id) + `<div class="grow">${esc(Run.describeRelic(id))}</div>`));
   }
   function poolCards() {
@@ -352,6 +356,7 @@
     if (ph === 'shop') return renderShop();
     if (ph === 'event') return renderEvent();
     if (ph === 'upgrade') return renderUpgradeNode();
+    if (ph === 'camp') return renderCamp();
     if (ph === 'over') return renderEnd();
     showScreen('screenRun'); $('runBody').innerHTML = '<div class="banner"><h2>Unknown step</h2><div class="sub">' + esc(ph) + '</div></div>';
   }
@@ -408,8 +413,12 @@
     field.innerHTML = `<svg aria-hidden="true">${lines}</svg>`;
     // the run's boss rule, shown from the start of the run (owner's decision after the ninth playtest: "A few rules")
     const bossN = floors[F - 1].find(n => n.type === 'boss'), br = bossN && bossN.enemy && Run.bossRule && Run.bossRule(bossN.enemy.rule);
-    const mb = $('mapBoss'); if (mb) { mb.hidden = !br || selNode != null; mb.innerHTML = br ? `${ICON.boss}<span>Boss rule: <b>${esc(br.name)}</b>. ${esc(br.text().replace(/^./, c => c.toUpperCase()))}</span>` : ''; }
     const curFloor = run.at != null ? Run.node(run, run.at).floor : -1;
+    // the mid-run boss's rule is shown from the start too, until you are past it (demo choice); its full text is in its scout
+    const midN = floors.flat().find(n => n.type === 'midboss'), mr = midN && midN.enemy && Run.bossRule && Run.bossRule(midN.enemy.rule), midAhead = mr && curFloor < midN.floor;
+    const mb = $('mapBoss'); if (mb) { mb.hidden = !br || selNode != null;
+      mb.innerHTML = !br ? '' : midAhead ? `${ICON.midboss}<span>Mid-run boss rule (floor ${midN.floor + 1}): <b>${esc(mr.name)}</b>. Boss rule: <b>${esc(br.name)}</b>. Tap either one to scout it.</span>`
+        : `${ICON.boss}<span>Boss rule: <b>${esc(br.name)}</b>. ${esc(br.text().replace(/^./, c => c.toUpperCase()))}</span>`; }
     floors.forEach(f => f.forEach(n => {
       // an Echo battle is marked on the map (owner's decision after the tenth playtest: "AI first floor"), so taking one is your choice
       const b = el('button', 'node ' + n.type + (n.echo ? ' echo' : ''), n.echo ? ICON.echo : ICON[n.type] || ICON.battle);
@@ -440,6 +449,7 @@
       // the real numbers (owner's decision after the eighth playtest, "Real numbers"): the enemy tower's life, and kinds of building, not a count
       `<div>Enemy tower: <b>${(DATA.CFG.towerHp + ((e.adv && e.adv.towerHp) || 0)).toLocaleString('en-US')}</b> life</div>` +
       (Run.bossRule && Run.bossRule(e.rule) ? `<div>Boss rule: <b class="goldt">${esc(Run.bossRule(e.rule).name)}</b>: ${esc(Run.bossRule(e.rule).text())}</div>` : '') +
+      (n.type === 'midboss' ? `<div>Prize: <b class="goldt">${Run.RUN_CFG.winCrowns + Run.RUN_CFG.midboss.crowns} crowns, a relic and a Gold building</b> (pick 1 of ${Run.RUN_CFG.eliteRelicChoices} relics, then 1 of ${Run.RUN_CFG.midboss.goldChoices} Gold buildings you don't own). Losing costs a life, like any battle before the boss.</div>` : '') +
       `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''}${e.modifier ? ' Battlefield modifier: ' + esc(e.modifier) + '.' : ''}</div>`;
   }
   // an Echo is another player's recorded battle (for now: a test bot's, or your own from an earlier run)
@@ -524,6 +534,7 @@
       start: ['Starting draft', `Pick ${o.step || 1} of ${o.steps || 4}: keep ${Run.RUN_CFG.startPicks} of the ${Run.RUN_CFG.startOffer} buildings offered.`],
       win: ['Victory', 'Take one reward: a building, or an upgrade for one you own.'],
       elite: ['Elite defeated', o.relics && o.relics.length ? 'Take one of these relics first, then one of the rarer buildings.' : 'Take one of these rarer buildings.'],
+      midboss: ['Mid-run boss defeated', o.relics && o.relics.length ? 'Your prize: take one of these relics first, then one Gold building.' : (o.buildings || []).length ? 'Your prize: take one Gold building.' : 'You own every Gold building, so there is none left to take. Skip for crowns.'],
       loss: ['Defeat: a life lost', `${run.lives} of ${MAX_LIVES} lives left. Take one Bronze building.` + (o.counterId && Game.DEF[o.counterId] ? ` ${esc(Game.DEF[o.counterId].name)} deals ${esc(Game.DEF[o.counterId].unit.dt)} damage, which works best against the ${esc(o.counterArmor)} armour that beat you.` : '')],
     }[o.kind] || ['Reward', ''];
     body.appendChild(el('div', 'banner', `<h2>${head[0]}</h2><div class="sub">${head[1]}</div>${news ? '<div class="goldt" style="font-size:13px">' + news + '</div>' : ''}`));
@@ -539,7 +550,7 @@
       });
       body.appendChild(g);
       s3('s3Run', 'spoils', { key: 'relics' + run.seed + '@' + run.at, defs: [] });
-      setBar([], 'Then pick one of the rarer buildings.');
+      setBar([], o.kind === 'midboss' ? 'Then pick one Gold building.' : 'Then pick one of the rarer buildings.');
       return;
     }
     const rc = o.rerollCost || {};
@@ -575,6 +586,7 @@
         const dr = Cards.shelf(run.pool.map(p => ({ def: defOf(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })), { sel: -1, label: 'Drafted so far', hostCls: 'drafted' }); body.appendChild(dr); dr.settle();
       }
     }
+    if (o.kind === 'midboss' && !(o.buildings || []).length) body.appendChild(el('div', 'mute', 'No Gold building is left that you don\'t own.'));
     if ((o.upgrades || []).length) {
       sec('Or give one you own a head start', 'upgrades');
       const g = el('div', 'offer');
@@ -726,6 +738,33 @@
     setBar([btn('Leave without a head start', '', () => act(call('leave')), 'btnLeaveNode')]);
   }
 
+  // ---------- the camp before the boss (Evan, 2026-12-19: "Both"): one of a life back, a head start, or a market ----------
+  function renderCamp() {
+    showScreen('screenRun');
+    const body = $('runBody'), op = Run.campOptions(run), C = Run.RUN_CFG; body.innerHTML = '';
+    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.camp)}</h2><div class="sub">${TYPE_TEXT.camp} The boss waits on the next floor.</div>`));
+    const opts = el('div', 'offer');
+    const card = (title, text, label, ok, why, fn, id) => {
+      const c = el('div', 'card campOpt', `<b class="goldt cap">${title}</b><div>${text}</div>` + (ok ? '' : `<div class="stat">${why}</div>`));
+      const b = btn(label, ok ? 'gold take' : 'take', fn, id); b.disabled = !ok; c.appendChild(b); opts.appendChild(c); return c;
+    };
+    card(ICON.heart + ' Rest', `Get a life back (${run.lives} of ${MAX_LIVES} now).`, 'Take a life back', op.life, `Your lives are full (${MAX_LIVES} of ${MAX_LIVES}).`,
+      () => { logMark = run.log.length; act(call('campChoose', 'life')); }, 'btnCampLife');
+    card('Temper', 'One free head start, as at the ' + esc(NAMES.upgradeNode || 'Tempering Anvil') + ': pick a building below.', 'Show the buildings', op.head, `Every building already has the most head start (${C.headMax} levels).`,
+      () => { const g = $('campHeads'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'btnCampHead');
+    card('Trade', 'Open a market: buy buildings, relics and tower upgrades, or sell a building.', 'Open the market', op.shop, '',
+      () => { logMark = run.log.length; act(call('campChoose', 'shop')); }, 'btnCampShop');
+    body.appendChild(opts);
+    if (op.head) {
+      body.appendChild(el('div', 'secH', '<span>Or give one building a head start</span>')); body.lastChild.id = 'campHeads';
+      const g = el('div', 'offer');
+      eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, () => { logMark = run.log.length; act(call('campChoose', 'head', p.key)); }, 'Choose')));
+      body.appendChild(g);
+    }
+    s3('s3Run', 'camp', { key: 'camp' + run.seed + '@' + run.at, lives: run.lives });
+    setBar([btn('Leave without choosing', '', () => act(call('leave')), 'btnLeaveNode')]);
+  }
+
   // ---------- run end ----------
   function renderEnd() {
     showScreen('screenRun'); clearSave();
@@ -739,7 +778,7 @@
       <div><span class="mute">Battles lost</span><br><b class="cap" style="font-size:22px">${bt.lost}</b></div>
       <div><span class="mute">Lives left</span><br><b class="cap" style="font-size:22px">${run.lives} of ${MAX_LIVES}</b></div>
       <div><span class="mute">Crowns left</span><br><b class="cap goldt" style="font-size:22px">${run.crowns}</b></div></div>
-      <div class="stat" style="margin-top:8px">Crowns earned in the run: ${(run.stats || {}).crownsEarned || 0}. Floors climbed: ${(run.visited || []).length} of ${run.map.floors.length}.</div>
+      <div class="stat" style="margin-top:8px">Crowns earned in the run: ${(run.stats || {}).crownsEarned || 0}. Floors climbed: ${(run.visited || []).length} of ${run.map.floors.length}.${(run.visited || []).some(id => (Run.node(run, id) || {}).type === 'midboss') ? ' Mid-run boss: ' + ((run.stats || {}).midbossWon ? 'beaten.' : 'not beaten.') : ''}</div>
       <div class="stat" style="margin-top:8px">${towerLine()}</div>`;
     body.appendChild(s);
     body.appendChild(el('div', 'secH', `<span>Final pool (${run.pool.length})</span>`));
