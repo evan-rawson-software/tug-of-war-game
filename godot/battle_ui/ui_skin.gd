@@ -102,7 +102,13 @@ static func icon_tex(name: String) -> Texture2D:
 # btn (a wood plank button), card (a shelf card), chip (a small dark stone pill), glass (dark stone, a little
 # see-through), red (a warning). Each: [normal, hover, pressed] pictures, the edge kept unstretched, alpha.
 const SKIN := {
-	"oak": [["frame_oak", "frame_oak", "frame_oak"], 30, 0.97],
+	"oak": [["frame_oak", "frame_oak", "frame_oak"], 34, 0.98],
+	"console": [["console", "console", "console"], 64, 1.0],
+	"console_mid": [["console_mid", "console_mid", "console_mid"], 64, 1.0],
+	"pstone": [["panel_stone", "panel_stone", "panel_stone"], 34, 0.98],
+	"slab": [["slab", "slab", "slab"], 20, 0.97],
+	"cmd": [["cmd_normal", "cmd_hover", "cmd_pressed"], 16, 1.0, "cmd_disabled"],
+	"slot": [["slot", "slot", "slot"], 16, 1.0],
 	"parch": [["parchment", "parchment", "parchment"], 22, 1.0],
 	"stone": [["stone", "stone_hi", "stone"], 14, 0.95],
 	"gold": [["btn_gold_normal", "btn_gold_hover", "btn_gold_pressed"], 14, 1.0],
@@ -112,7 +118,7 @@ const SKIN := {
 	"glass": [["stone", "stone", "stone"], 14, 0.9],
 	"red": [["btn_red_normal", "btn_red_hover", "btn_red_pressed"], 10, 1.0],
 }
-const BUTTONS := ["gold", "btn", "red", "chip"]
+const BUTTONS := ["gold", "btn", "red", "chip", "cmd"]
 
 # state: "" normal, "hover", "pressed", "disabled", "sel" (selected: the shared gold glow round it)
 static func box(kind: String, state := "", pad := Vector4(-1, -1, -1, -1)) -> StyleBox:
@@ -122,7 +128,7 @@ static func box(kind: String, state := "", pad := Vector4(-1, -1, -1, -1)) -> St
 	var m: float = o[1]
 	var sb := StyleBoxTexture.new()
 	var pic: String = o[0][{"hover": 1, "pressed": 2}.get(state, 0)]
-	if state == "disabled" and kind in BUTTONS: pic = "btn_stone_normal"
+	if state == "disabled" and kind in BUTTONS: pic = o[3] if o.size() > 3 else "btn_stone_normal"
 	sb.texture = UITheme.tex(pic + ".png")
 	if state == "sel":
 		sb.texture = _glowing(pic)
@@ -189,6 +195,7 @@ static func style_button(b: Button, kind := "btn", size := 18.0, pad := Vector4(
 	b.add_theme_font_override("font", font("display" if kind in ["gold", "btn", "red"] else "bold"))
 	b.add_theme_font_size_override("font_size", px(size * text_k))
 	var dark := kind == "gold" or kind == "card" or kind == "parch"
+	if kind == "cmd": b.add_theme_font_override("font", font("bold"))
 	var fc := Color("#2a1a08") if dark else Color("#f5ead0")
 	b.add_theme_color_override("font_color", fc)
 	b.add_theme_color_override("font_hover_color", fc)

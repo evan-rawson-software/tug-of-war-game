@@ -5,6 +5,7 @@
 extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const SPRITE := 0
 const SPRITE_ADD := 1
 
@@ -78,7 +79,9 @@ var _puffs: Array = []
 var _shots: Array = []
 var _seen: Array = []
 var calm := false     # Calm effects: softer flashes
+signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
+var abilities         # battle_abilities.gd: the units' ability effects and status markers
 const GLOW_CAP := 900
 const PUFF_CAP := 420
 
@@ -102,6 +105,7 @@ func _ready() -> void:
 	shadows.mmi.material_override.render_priority = -5
 	patches.mmi.material_override.render_priority = -4
 	rings.mmi.material_override.render_priority = -3
+	abilities = Abilities.new(self)
 
 func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
@@ -134,6 +138,7 @@ func _arrow_mesh() -> Mesh:
 
 func clear() -> void:
 	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear()
+	if abilities: abilities.clear()
 
 # ---------- particles ----------
 func _emit(list: Array, cap: int, p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, a0: float, g: float, drag: float, real := false) -> void:
@@ -269,6 +274,8 @@ func _shooter(units, f: Dictionary):
 
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
 	match f.k:
+		"ab":
+			abilities.start(f, units)
 		"shot":
 			var r = _shooter(units, f)
 			var b := Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat))
@@ -316,11 +323,14 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 		if not old: _on_fx(f, units, towers)
 	_seen = fxl.duplicate()
 	_step_shots(sdt)
+	abilities.frame(fxl, units, sdt, t)
+	abilities.marks(st, units, sdt, t)
 	_step_parts(_glows, sdt, rdt)
 	_step_parts(_puffs, sdt, rdt)
 	for f in fxl:
 		var al: float = minf(1.0, f.t * 8.0)
-		var sd := int(floor(t * 14.0)) * 7 + roundi(float(f.get("pos", f.b.pos if f.has("b") else 0.0)) * 13.0)
+		if f.k != "zap" and f.k != "bolt" and f.k != "burst": continue
+		var sd := int(floor(t * 14.0)) * 7 + roundi(float(f.pos if f.get("pos") != null else (f.b.pos if f.get("b") != null else 0.0)) * 13.0)
 		if f.k == "zap":
 			_lightning(Vector3(L.wx(f.a.pos), 1.1, L.wz(f.a.lat)), Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat)), Color("#9fd0ff"), 0.05, al, sd + 1)
 		elif f.k == "bolt":

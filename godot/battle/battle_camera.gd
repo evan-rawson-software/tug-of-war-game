@@ -27,6 +27,14 @@ var _drag := false
 var _touches := {}
 var _pinch_d := 0.0
 var _look := Vector2.ZERO          # right stick, signed
+# how much of the screen the HUD covers at the top (x) and the bottom (y), as fractions of its height: both framings fit
+# the lane (or the base) into the part left between them, as an RTS keeps the map above its console
+var inset := Vector2.ZERO
+
+func set_inset(v: Vector2) -> void:
+	if v.is_equal_approx(inset): return
+	inset = v
+	refit()
 
 func _ready() -> void:
 	fov = 32.0
@@ -58,8 +66,10 @@ func _fit_az(az: float, margin: Vector2, pts: Array, aspect: float, centre: bool
 		for p in pts:
 			var v := _ndc(t, p, aspect)
 			lo = lo.min(v); hi = hi.max(v)
-		var c := (lo + hi) / 2.0
-		var s := maxf((hi.x - lo.x) / 2.0 / margin.x, (hi.y - lo.y) / 2.0 / margin.y)
+		# the free band between the HUD's top and bottom, in NDC (y up)
+		var y_hi := 1.0 - 2.0 * inset.x; var y_lo := -1.0 + 2.0 * inset.y
+		var c := (lo + hi) / 2.0 - Vector2(0, (y_hi + y_lo) / 2.0)
+		var s := maxf((hi.x - lo.x) / 2.0 / margin.x, (hi.y - lo.y) / 2.0 / (margin.y * maxf(0.2, (y_hi - y_lo) / 2.0)))
 		var hh := d * th; var hw := hh * aspect
 		tgt += t.basis.x * c.x * hw + t.basis.y * c.y * hh
 		d *= s

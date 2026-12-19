@@ -83,8 +83,9 @@ func _ready() -> void:
 	board.position = Board.world_pos()
 	view.set_base_box(Board.world_box())
 	view.units.attacked.connect(_on_attack)
+	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
 	shots = Shots.new(); shots.name = "ModelShots"; add_child(shots)
-	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots
+	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view
 	if shell != null: hud.quit_label = "Menu"
 	add_child(hud)
 	hud.quit_confirmed.connect(_on_quit)
@@ -273,7 +274,8 @@ func _process(dt: float) -> void:
 func _fit_build_view() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	var fr: Rect2 = hud.free_rect()
-	var f := clampf(maxf(vs.x / fr.size.x, vs.y / fr.size.y) * 1.0, 1.0, 2.6)
+	# the camera already keeps the base above the console (its inset): only a narrow free width widens the box
+	var f := clampf(vs.x / fr.size.x, 1.0, 2.6)
 	var b := Board.world_box()
 	var c := b.get_center()
 	view.camera.set_base_box(Rect2(c - b.size * f / 2.0, b.size * f))
@@ -303,6 +305,7 @@ func _open_report() -> void:
 # ---------- what the controller says ----------
 func _on_changed() -> void:
 	if ctl.sel_card == "": _touch_ghost = false
+	set_cursor(ctl.is_build() and ctl.sel_card != "")
 	board.sync()
 	hud.refresh()
 
@@ -347,6 +350,19 @@ func _on_phase(from: String, to: String) -> void:
 
 static func P_GOLD() -> String: return "#f0cf85"
 
+# the painted mouse pointers (paint_rts.py): a gilded arrow, and a builder's hammer while a building is being placed
+static var _cursor_build := -1
+static func set_cursor(building: bool) -> void:
+	if DisplayServer.get_name() == "headless": return
+	var v := 1 if building else 0
+	if v == _cursor_build: return
+	_cursor_build = v
+	var t: Texture2D = load("res://godot/ui/theme/textures/" + ("cursor_build.png" if building else "cursor_point.png"))
+	Input.set_custom_mouse_cursor(t, Input.CURSOR_ARROW, Vector2(4, 4) if building else Vector2(2, 2))
+
+func _exit_tree() -> void:
+	set_cursor(false)
+
 func _on_acted(what: String, uid: int) -> void:
 	var cam: Camera3D = view.camera
 	_audio("ui", {"place": "confirm", "sell": "coin", "upgrade": "coin", "path": "chime", "mine": "coin", "tower": "coin", "refused": "deny"}.get(what, "click"))
@@ -376,9 +392,7 @@ func _input(e: InputEvent) -> void:
 			hud.touch_mode = touch; hud._prompts_refresh()
 	if not ctl.is_build() or report != null or hud.dialog != null: return
 	var fo := get_viewport().gui_get_focus_owner()
-	if fo and hud.shelf.is_ancestor_of(fo) and e.is_action_pressed("ui_up"):
-		_to_board(); get_viewport().set_input_as_handled()
-	elif fo and hud.details.is_ancestor_of(fo) and e.is_action_pressed("ui_cancel"):
+	if fo and hud.shelf.is_ancestor_of(fo) and e.is_action_pressed("ui_cancel") and (ctl.sel_uid or ctl.sel_card != ""):
 		ctl.deselect(); _to_board(); get_viewport().set_input_as_handled()
 
 func _to_board() -> void:
@@ -392,7 +406,10 @@ func _to_shelf() -> void:
 	board.set_cursor(Vector2i(-1, -1))
 	var c = hud.cards.get(ctl.sel_card)
 	if c == null and hud.cards.size(): c = hud.cards.values()[0]
-	if c: c.button.grab_focus()
+	if c and c.button.is_inside_tree(): c.button.grab_focus()
+	else:
+		var b: Button = hud.first_command()
+		if b: b.grab_focus()
 
 func _unhandled_input(e: InputEvent) -> void:
 	if ctl.st.is_empty() or report != null: return
@@ -435,6 +452,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if n < ids.size(): ctl.pick_card(ids[n]); get_viewport().set_input_as_handled(); return
 		if build and e.keycode == KEY_B and ctl.sel_card != "":
 			ctl.deselect(); get_viewport().set_input_as_handled(); return
+		# the command card's letters (each button shows its own)
+		if build and _hotkey(e.keycode): get_viewport().set_input_as_handled(); return
 		if not build and e.keycode in [KEY_1, KEY_2, KEY_4]:
 			ctl.set_speed({KEY_1: 1, KEY_2: 2, KEY_4: 4}[e.keycode]); hud.refresh(); get_viewport().set_input_as_handled(); return
 	if e.is_action_pressed("tow_main") and build:
@@ -479,11 +498,30 @@ func _unhandled_input(e: InputEvent) -> void:
 				if ctl.sel_uid and ctl.sel_card == "": _focus_details()
 			get_viewport().set_input_as_handled()
 
+# the build phase's command-card letters: G gold mine, T tower, and for a selected building U upgrade, A and D its
+# paths, S sell. True when the key did something.
+func _hotkey(k: int) -> bool:
+	match k:
+		KEY_G: return _press_cmd("GoldMine")
+		KEY_T: return _press_cmd("TowerUpgrade")
+		KEY_U: return _press_cmd("Upgrade")
+		KEY_A: return _press_cmd("PathA")
+		KEY_D: return _press_cmd("PathB")
+		KEY_S: return _press_cmd("Sell")
+	return false
+
+func _press_cmd(id: String) -> bool:
+	var b: Button = hud.command(id)
+	if b == null: return false
+	if b.disabled: _audio("ui", "deny"); return true
+	b.pressed.emit()
+	return true
+
 func _focus_details() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	for n in ["PathA", "Upgrade", "Sell"]:
-		var b := hud.details.find_child(n, true, false) as Button
+		var b := hud.shelf.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
 
 # places the selected card where its ghost stands; placing ends unless keep (Shift held)

@@ -9,6 +9,7 @@
 extends RefCounted
 
 const Sim := preload("res://godot/sim/sim.gd")
+const Hud := preload("res://godot/battle_ui/battle_hud.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Look := preload("res://godot/battle_ui/ui_skin.gd")
 
@@ -733,7 +734,24 @@ func unit_info() -> Dictionary:
 	t += " · DMG %s every %ss · Range %s · Speed %s" % [_r1(u.dmg * (1 + u.growth)), _n(u.ivl), _n(u.rng), _r1(u.spd)]
 	return {"name": u.name, "whose": whose, "side": u.side, "kills": u.kills, "kind": cap(str(u.kind)), "dt": u.dt, "at": u.at,
 		"line": "%s · %s damage · %s armor" % [cap(str(u.kind)), str(u.dt), u.at], "stats": t, "hint": counter_hint(u.dt, u.at),
-		"abilities": ", ".join(trait_words(u.traits)), "from": ("From %s, Lv %d" % [src.def.name, src.level]) if src != null else "", "hp": u.hp / maxf(1.0, u.maxHp)}
+		"abilities": ", ".join(trait_words(u.traits)), "from": ("From %s, Lv %d" % [src.def.name, src.level]) if src != null else "", "hp": u.hp / maxf(1.0, u.maxHp),
+		"ref": u, "statuses": statuses(u)}
+
+# the statuses abilities left on a unit, for the console (docs/unit-abilities.md "Status on units"): name, seconds left
+# (0 for a lasting one), colour and what it means
+func statuses(u) -> Array:
+	var out := []
+	for x in Hud.STATUS:
+		var t := float(u.get(x[0]))
+		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
+	if u.shield > 0: out.append({"name": "Shield %d" % ceili(u.shield), "t": 0.0, "col": "#C9C2B0", "text": "Absorbs damage before its health."})
+	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ff6a4a", "text": "Deals more damage with each hit."})
+	if u.ramp > 0 and truthy_trait(u, "ramp"): out.append({"name": "Tempest %d" % mini(int(u.ramp), 99), "t": 0.0, "col": "#D9C8FF", "text": "Builds up with each attack."})
+	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Its next hit knocks the target back."})
+	return out
+
+static func truthy_trait(u, k: String) -> bool:
+	return u.traits is Dictionary and u.traits.has(k) and u.traits[k] != null and u.traits[k] != false
 
 # ---------- the report (ui.js report) ----------
 func report() -> Dictionary:

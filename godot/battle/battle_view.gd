@@ -45,7 +45,7 @@ func _ready() -> void:
 	# a soft dark vignette at the screen's edges, to hold the eye on the lane
 	var vg := TextureRect.new(); vg.name = "Vignette"
 	var gt := GradientTexture2D.new(); gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.08, 1.08)
-	var gr := Gradient.new(); gr.set_color(0, Color(0.1, 0.06, 0.05, 0.0)); gr.set_color(1, Color(0.1, 0.06, 0.05, 0.5)); gr.add_point(0.6, Color(0.1, 0.06, 0.05, 0.0))
+	var gr := Gradient.new(); gr.set_color(0, Color(0.1, 0.06, 0.05, 0.0)); gr.set_color(1, Color(0.1, 0.06, 0.05, 0.62)); gr.add_point(0.6, Color(0.1, 0.06, 0.05, 0.0))
 	gt.gradient = gr; gt.width = 256; gt.height = 256
 	vg.texture = gt; vg.stretch_mode = TextureRect.STRETCH_SCALE; vg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	vg.set_anchors_preset(Control.PRESET_FULL_RECT); vg.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -57,8 +57,8 @@ func _build_world() -> void:
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#cdbf98")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#f6e4c4")
-	env.ambient_light_energy = 0.42
+	env.ambient_light_color = Color("#f2d6ac")
+	env.ambient_light_energy = 0.4
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.tonemap_exposure = 0.95
 	env.tonemap_white = 1.6
@@ -77,12 +77,12 @@ func _build_world() -> void:
 	env.ssao_radius = 1.2
 	env.ssao_intensity = 1.2
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.0
-	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.16   # painted, warm and saturated (Warcraft 3 vibes, Evan 2026-12-19)
+	env.adjustment_contrast = 1.1
 	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
 	sun = DirectionalLight3D.new(); sun.name = "Sun"
-	sun.light_color = Color("#fff0d0")
-	sun.light_energy = 1.5
+	sun.light_color = Color("#ffe0b0")
+	sun.light_energy = 1.6
 	sun.shadow_enabled = true
 	sun.shadow_opacity = 0.62
 	sun.shadow_blur = 1.5

@@ -1,0 +1,402 @@
+# Unit abilities on the lane (src/lane3d.js "unit abilities" and "status markers", docs/unit-abilities.md): one burst
+# when each ability event ('ab' in st.fx) starts, what it draws while it lives (rings rolling out, beams, the harpoon's
+# rope, the breach shell's arc, the sniper's aim line), the unit's own ability move (battle_units.gd play_ability),
+# and the markers its statuses leave on units every frame (a howl's blue glow, consecrated gold, bristling glints,
+# burning, slowed frost, the head markers for challenged, marked, weakened and hexed, stunned stars).
+# The demo paints an icon atlas for some markers; here they are coloured glows and sparks from the same batches as the
+# other effects (a look choice of the port). Everything only reads the battle.
+extends RefCounted
+
+const L := preload("res://godot/battle/battle_lane.gd")
+const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth": "#C9A66B", "shadow": "#B9A4E6", "light": "#F2E3A0",
+	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a"}
+const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
+	"lance": 0.35, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
+	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling"]
+
+var fx                     # battle_fx.gd
+var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
+var _flying: Array = []    # harpoons, breach shells and snipe streaks in the air
+
+func _init(f) -> void:
+	fx = f
+
+func clear() -> void:
+	_st.clear(); _flying.clear()
+
+func _state_of(f: Dictionary):
+	for e in _st:
+		if is_same(e[0], f): return e[1]
+	return null
+
+static func _c(k: String) -> Color:
+	return Color(COL.get(k, k))
+
+static func _ease(k: float) -> float:
+	return 1.0 - pow(1.0 - clampf(k, 0.0, 1.0), 3.0)
+
+func _live(units, id):
+	if id == null: return null
+	var r = units.recs.get(int(id))
+	return r if r != null and r.dying < 0 else null
+
+func _near(units, pos: float, lat: float, not_side: int):
+	var best = null; var bd := 2.2
+	var x := L.wx(pos); var z := L.wz(lat)
+	for r in units.recs.values():
+		if r.dying >= 0 or r.side == not_side: continue
+		var d: float = (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z)
+		if d < bd: bd = d; best = r
+	return best
+
+func _mid(units, r, fly: bool) -> float:
+	return units.top_of(r) * 0.55 if r != null else (2.4 if fly else 1.0)
+
+# ---------- drawing helpers on fx's batches ----------
+func _ring(x: float, z: float, rx: float, rz: float, c: Color, a: float, y := 0.06) -> void:
+	if a <= 0.01 or rx <= 0.01: return
+	fx.rings.add_xf(Transform3D(Basis.from_scale(Vector3(rx * 2.0, 1, rz * 2.0)), Vector3(x, y, z)), Color(c, minf(1.0, a)))
+
+func _glow_ground(x: float, z: float, rx: float, rz: float, c: Color, a: float) -> void:
+	if a <= 0.01: return
+	fx.patches.add_xf(Transform3D(Basis.from_scale(Vector3(rx * 2.2, 1, rz * 2.2)), Vector3(x, 0.05, z)), Color(c, minf(1.0, a)))
+
+func _glow(p: Vector3, s: float, c: Color, a: float) -> void:
+	if a <= 0.01: return
+	fx.glow.add(p, s, Color(c, minf(1.0, a)))
+
+func _beam(a: Vector3, b: Vector3, thick: float, c: Color, al: float) -> void:
+	if al <= 0.01: return
+	fx._beam(a, b, thick, Color(c, minf(1.0, al)))
+
+func _emit(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, a0: float, g := 0.0, drag := 1.5) -> void:
+	fx._emit(fx._glows, 900, p, v, life, s0, s1, c, a0, g, drag)
+
+func _puff(p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, a0: float) -> void:
+	fx._emit(fx._puffs, 420, p, v, life, s0, s1, c, a0, 0.0, 2.0)
+
+# ---------- an event starts ----------
+func start(f: Dictionary, units) -> void:
+	var name: String = str(f.get("a", ""))
+	if f.get("pos") == null: return
+	var actor = _live(units, f.get("id"))
+	var fly: bool = f.get("fly", false) == true
+	var s := {"t0": maxf(0.05, float(T0.get(name, f.get("t", 0.4)))), "a": Vector3(L.wx(float(f.pos)), 0, L.wz(float(f.lat))), "b": Vector3.ZERO,
+		"r": float(f.get("r", 0.0)) if f.get("r") != null else 0.0, "reach": 0.0, "col": _c("storm")}
+	var at_target: bool = name in AT_TARGET
+	var near = _near(units, float(f.pos), float(f.lat), int(f.s)) if at_target and name != "grave" and name != "fling" else null
+	s.a.y = _mid(units, near, false) if at_target else _mid(units, actor if actor != null else _near(units, float(f.pos), float(f.lat), 1 - int(f.s)), name == "dive" or name == "gdive")
+	if actor != null and not at_target: s.a.x = actor.x; s.a.z = actor.z
+	if f.get("b") != null and f.b.get("pos") != null:
+		var bx := L.wx(float(f.b.pos)); var bz := L.wz(float(f.b.lat))
+		var own = actor if name == "drain" else null
+		var nb = own if own != null else (null if name == "breach" else _near(units, float(f.b.pos), float(f.b.lat), 1 - int(f.s) if name in ["mend", "drain"] else int(f.s)))
+		var by := 2.6 if name == "breach" else _mid(units, nb, fly)
+		if own != null: bx = own.x; bz = own.z
+		s.b = Vector3(bx, by, bz)
+		if name == "spray":
+			var dl := Vector2(float(f.b.pos) - float(f.pos), float(f.b.lat) - float(f.lat)).length()
+			if dl < 1e-3: dl = 1.0
+			var k: float = (s.r if s.r > 0 else dl) / dl
+			s.reach = Vector2(s.b.x - s.a.x, s.b.z - s.a.z).length() * k
+	else:
+		s.b = s.a
+	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
+	_st.append([f, s])
+	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach"]:
+		units.play_ability(int(f.id))
+	if f.get("id") != null: fx.ability_used.emit(int(f.id))
+	_burst(name, f, s, units)
+
+func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
+	var A: Vector3 = s.a; var B: Vector3 = s.b
+	match name:
+		"spears":
+			fx.flash(B, Color("#fff4d6"), 1.7, 0.14); fx.sparks(B, Color("#e8e2d0"), 9, 4.5, 0.3, 0.09, -8, 0.8)
+			var d := Vector3(B.x - A.x, 0, B.z - A.z).normalized()
+			for i in 5:
+				var k := i / 4.0 * 0.9
+				_puff(Vector3(B.x - d.x * k, 0.15, B.z - d.z * k), Vector3(d.x * 1.2, 0.35 + randf() * 0.3, d.z * 1.2), 0.5 + randf() * 0.2, 0.18, 0.55, _c("dust"), 0.6)
+		"challenge":
+			fx.flash(A + Vector3(0, 0.2, 0), Color("#e6f6ff"), 2.4, 0.2); fx.sparks(A + Vector3(0, 0.2, 0), _c("frost"), 14, 5, 0.35, 0.09, -4, 0.6)
+		"consecrate":
+			fx.flash(Vector3(A.x, 0.8, A.z), Color("#fff1b0"), 3, 0.3); fx.sparks(Vector3(A.x, 0.4, A.z), _c("gold"), 18, 4, 0.6, 0.1, 3, 1.6)
+			fx.puffs(Vector3(A.x, 0.1, A.z), Color("#f3e2a8"), 5, 0.7, 0.7, 0.9, 0.3, 0.35)
+		"howl":
+			var r = _live(units, f.get("id"))
+			var dx := sin(r.yaw) if r != null else (-1.0 if int(f.s) else 1.0)
+			var dz := cos(r.yaw) if r != null else 0.0
+			var m := A + Vector3(dx * 0.6, 0.3, dz * 0.6)
+			fx.flash(m, Color("#dff3ff"), 1.4, 0.18)
+			for i in 7: _puff(m, Vector3(dx * 3 * (0.6 + randf() * 0.6), 0.6 * (0.5 + randf()), dz * 3 * (0.6 + randf() * 0.6)), 0.6 * (0.7 + randf() * 0.6), 0.18, 0.7, Color("#e8f6ff"), 0.6)
+			fx.sparks(m, _c("frost"), 6, 2.5, 0.5, 0.07, 0, 1)
+		"bristle":
+			fx.flash(A, Color("#f0f4ff"), 2.0, 0.15); fx.sparks(A, Color("#dfe6ee"), 14, 5, 0.3, 0.08, -10, 0.25)
+		"harpoon":
+			_flying.append({"kind": "harpoon", "from": A, "to": B, "t": 0.0, "dur": 0.16})
+		"breach":
+			fx.flash(A, Color("#fff0c0"), 1.6, 0.12); fx.puffs(A, Color("#d8d0c0"), 3, 0.5, 0.5, 0.3, 0.6, 0.5)
+			_flying.append({"kind": "breach", "from": A, "to": B, "t": 0.0, "dur": 0.38, "arc": 1.6})
+		"charge":
+			fx.flash(B, Color("#efe6ff"), 2.2, 0.2); fx.sparks(B, Color("#e6f3ff"), 12, 6, 0.35, 0.09, -8, 1); fx.puffs(Vector3(A.x, 0.2, A.z), _c("dust"), 3, 0.5, 0.5, 0.5, 0.4, 0.45)
+		"lance":
+			fx.flash(B, Color("#c9b5f0"), 2.5, 0.2); fx.sparks(B, _c("shadow"), 10, 5, 0.4, 0.1, -9, 0.8); fx.puffs(Vector3(B.x, 0.2, B.z), Color("#3a3340"), 6, 0.7, 0.6, 0.8, 0.3, 0.6)
+		"spray":
+			var d := Vector3(B.x - A.x, 0, B.z - A.z)
+			if d.length() < 1e-3: d = Vector3(1, 0, 0)
+			d = d.normalized()
+			var reach := maxf(0.5, s.reach)
+			var a0 := atan2(d.z, d.x)
+			var cols := [Color("#F28A3C"), Color("#ffd27a"), Color("#ff5a1f")]
+			fx.flash(A + d * 0.6, Color("#ffb15a"), 1.0, 0.12)
+			for i in 30:
+				var a := a0 + (randf() - 0.5) * 0.75
+				var v := reach / 0.2 * (0.55 + randf() * 0.55)
+				_emit(A + d * 0.5, Vector3(cos(a) * v, (randf() - 0.3) * 1.2, sin(a) * v), 0.3 + randf() * 0.14, 0.12, 0.55, cols[i % 3], 0.9, 2.0, 2.0)
+			for i in 3: _puff(A + d * reach * 0.7, Vector3(d.x, 1.2, d.z), 0.8, 0.3, 0.8, Color("#5b4e4a"), 0.4)
+		"quake":
+			fx.flash(Vector3(A.x, 0.5, A.z), Color("#e8d3a6"), 2.2, 0.2); fx.sparks(Vector3(A.x, 0.3, A.z), Color("#9b968d"), 12, 4, 0.6, 0.14, -14, 1.6)
+			var rr := maxf(0.8, s.r * 0.7)
+			for i in 10:
+				var a := i / 10.0 * TAU
+				_puff(Vector3(A.x + cos(a) * rr * L.SX, 0.15, A.z + sin(a) * rr * L.SZ), Vector3(cos(a) * 0.8, 0.5, sin(a) * 0.8), 0.8, 0.3, 0.8, _c("earth"), 0.55)
+		"pierce":
+			fx.flash(A, Color("#efe6ff"), 1.0, 0.12); fx.sparks(A, s.col, 6, 3.5, 0.25, 0.08); fx.flash(B, Color("#efe6ff"), 1.0, 0.12); fx.sparks(B, s.col, 6, 3.5, 0.25, 0.08)
+		"execute":
+			fx.sparks(A, Color("#ff4a3a"), 12, 5, 0.35, 0.09, -8, 0.8); fx.flash(A, Color("#ff6a5a"), 1.5, 0.12)
+		"drain":
+			fx.flash(A, _c("drain"), 1.0, 0.15)
+		"mend":
+			fx.flash(B, _c("heal"), 1.4, 0.22); fx.sparks(B - Vector3(0, 0.3, 0), Color("#e8ffe0"), 10, 2, 0.6, 0.08, 2.5, 1.2)
+		"grave":
+			fx.puffs(Vector3(A.x, 0.15, A.z), Color("#4a4050"), 6, 0.6, 0.7, 0.5, 0.6, 0.55); fx.sparks(Vector3(A.x, 0.3, A.z), _c("bone"), 10, 4, 0.5, 0.1, -10, 1.6)
+			fx.flash(Vector3(A.x, 0.4, A.z), Color("#9fe0a0"), 1.4, 0.2)
+		"harvest":
+			fx.sparks(A, Color("#d8c8ff"), 6, 2, 0.5, 0.07, 1.5, 1.4)
+		"snipe":
+			_flying.append({"kind": "snipe", "from": A, "to": B, "t": -0.1, "dur": 0.1})
+		"dive":
+			fx.flash(A, Color("#e9f7ff"), 1.8, 0.18); fx.sparks(A, _c("frost"), 10, 3, 0.4, 0.08, -3, 0.5)
+		"gdive":
+			fx.flash(A, Color("#d8d2c8"), 1.4, 0.15); fx.puffs(A, Color("#a59c8e"), 4, 0.5, 0.5, 0.4, 0.2, 0.5)
+		"fling":
+			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 9, 0.7, 0.7, 0.9, 0.4, 0.6); fx.sparks(Vector3(A.x, 0.2, A.z), Color("#d8c7a6"), 6, 3, 0.4, 0.07, -12, 1.4)
+		"cinder":
+			fx.flash(A, Color("#ffb15a"), 3.4, 0.25); fx.flash(A, Color("#fff1c0"), 1.6, 0.12)
+			for c in [Color("#F28A3C"), Color("#ffd27a"), Color("#ff5a1f")]: fx.sparks(A, c, 9, 7, 0.6, 0.13, -6, 1.2)
+			fx.puffs(A, Color("#4a3c38"), 7, 0.9, 1.1, 0.8, 1.1, 0.5)
+		_:
+			var u = _live(units, f.get("id"))
+			var c := Color("#ffffff")
+			if u != null: c = Color(L.ECOL.get(u.u.se, L.FCOL.get(u.u.sf, "#ffffff")))
+			fx.flash(A, c, 1.4, 0.2)
+
+# ---------- every frame while each event lives ----------
+func frame(fxl: Array, units, sdt: float, t: float) -> void:
+	for f in fxl:
+		if f.get("k") != "ab": continue
+		var s = _state_of(f)
+		if s == null: continue
+		var k := clampf(1.0 - float(f.t) / s.t0, 0, 1)
+		var al := minf(1.0, float(f.t) * 8.0)
+		_draw(str(f.a), f, s, k, al, sdt, t, units)
+	var keep := []
+	for e in _st:
+		for f in fxl:
+			if is_same(f, e[0]): keep.append(e); break
+	_st = keep
+	_step_flying(sdt)
+
+func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt: float, t: float, units) -> void:
+	var A: Vector3 = s.a; var B: Vector3 = s.b
+	match name:
+		"spears":
+			if k < 0.4: _beam(A + Vector3(0, 0.1, 0), B, 0.11, Color("#f4ead2"), al * (1 - k / 0.4))
+			var rr := 0.4 + 1.1 * _ease(k)
+			_ring(B.x, B.z, rr, rr, _c("dust"), (1 - k) * 0.8)
+		"challenge":
+			var rr := maxf(1.0, s.r) * _ease(minf(1.0, k * 1.6))
+			_ring(A.x, A.z, rr * L.SX, rr * L.SZ, _c("frost"), (1 - k) * 0.95)
+			_glow_ground(A.x, A.z, rr * L.SX, rr * L.SZ, _c("frost"), (1 - k) * 0.25)
+			var ids = f.get("ids")
+			if ids is Array:
+				for i in mini(12, ids.size()):
+					var r = _live(units, ids[i])
+					if r != null: _beam(A + Vector3(0, 0.2, 0), Vector3(r.x, units.top_of(r) * 0.6, r.z), 0.05, _c("frost"), (1 - k) * 0.7)
+		"consecrate":
+			var age: float = s.t0 - float(f.t)
+			var fade := minf(1.0, float(f.t) / 0.8)
+			var rr := maxf(0.8, s.r) * _ease(minf(1.0, age / 0.25))
+			var pulse := 0.8 + 0.2 * sin(t * 5)
+			_ring(A.x, A.z, rr * L.SX, rr * L.SZ, _c("gold"), 0.85 * fade * pulse)
+			_ring(A.x, A.z, rr * L.SX * 0.62, rr * L.SZ * 0.62, _c("light"), 0.4 * fade)
+			_glow_ground(A.x, A.z, rr * L.SX * 1.05, rr * L.SZ * 1.05, _c("gold"), 0.32 * fade)
+			if age < 0.4: _ring(A.x, A.z, rr * L.SX * (1 + age), rr * L.SZ * (1 + age), Color("#fff6d8"), 1 - age / 0.4)
+			if sdt > 0 and randf() < sdt * 14 * fade:
+				var a := randf() * TAU; var d := sqrt(randf()) * rr
+				_emit(Vector3(A.x + cos(a) * d * L.SX, 0.2, A.z + sin(a) * d * L.SZ), Vector3(0, 1.1, 0), 0.8, 0.1, 0.03, Color("#fff1b0"), 0.9, 0.4, 0.2)
+		"howl":
+			var R := maxf(1.0, s.r)
+			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#e6f6ff"), (1 - k) * 0.85)
+			var k2 := maxf(0.0, (k - 0.2) / 0.8)
+			if k2 > 0: _ring(A.x, A.z, R * L.SX * _ease(k2), R * L.SZ * _ease(k2), _c("frost"), (1 - k2) * 0.6)
+		"bristle":
+			if k < 0.15: _ring(A.x, A.z, 0.6 + k * 8, 0.6 + k * 8, Color("#dfe6ee"), 1 - k / 0.15)
+		"charge":
+			fx._lightning(A + Vector3(0, 0.3, 0), B, _c("storm"), 0.07, al, int(floor(t * 14)) * 7 + 5)
+			if k < 0.5: fx._lightning(B + Vector3(0.6, 5, -0.4), B, Color("#cfe8ff"), 0.06, al * (1 - k * 2), int(floor(t * 14)) * 3 + 9)
+		"lance":
+			if k < 0.55:
+				var a := al * (1 - k / 0.55)
+				_beam(A, B, 0.34, Color("#6b4fa8"), a * 0.55)
+			var rr := 0.4 + 1.4 * _ease(k)
+			_ring(B.x, B.z, rr, rr, _c("shadow"), (1 - k) * 0.9)
+		"quake":
+			var R := maxf(1.0, s.r)
+			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), _c("earth"), (1 - k) * 0.95)
+			_glow_ground(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#a88a5a"), (1 - k) * 0.35)
+			var k2 := maxf(0.0, (k - 0.25) / 0.75)
+			if k2 > 0: _ring(A.x, A.z, R * L.SX * 0.7 * _ease(k2), R * L.SZ * 0.7 * _ease(k2), Color("#e0c48c"), (1 - k2) * 0.7)
+		"pierce":
+			_beam(A, B, 0.2, s.col, al * 0.45); _beam(A, B, 0.05, Color.WHITE, al)
+		"execute":
+			var p := _ease(minf(1.0, k * 4))
+			_glow(A, 1.6 + 0.6 * p, _c("blood"), al * 0.7)
+			_beam(A + Vector3(-0.4, 0.5, 0) * p, A + Vector3(0.4, -0.5, 0) * p, 0.07, Color.WHITE, al)
+		"drain":
+			_beam(A, B, 0.06, _c("drain"), al * 0.3)
+			for i in 5:
+				var p := fmod(k * 1.6 + i / 5.0, 1.0); var w := sin(p * PI)
+				var q := A.lerp(B, p) + Vector3(0, w * 0.6, 0)
+				_glow(q, 0.65, _c("drain"), al * w); _glow(q, 0.25, Color("#f0fff0"), al * w)
+		"mend":
+			_beam(A + Vector3(0, 0.5, 0), B, 0.3, Color("#b8f5c8"), al * 0.35); _beam(A + Vector3(0, 0.5, 0), B, 0.08, Color("#f2fff4"), al * 0.85)
+			_glow(B, 1.3, _c("heal"), al * 0.5)
+		"grave":
+			var up := _ease(minf(1.0, k * 2.5))
+			_glow(Vector3(A.x, 0.05 + 0.65 * up, A.z), 1.0 * (0.6 + 0.4 * up), Color("#cfe8c0"), minf(1.0, k * 8) * al * 0.7)
+			_glow_ground(A.x, A.z, 0.9, 0.9, Color("#7fd08a"), al * 0.4)
+		"harvest":
+			var y: float = A.y + 2.2 * _ease(k); var sw := sin(k * 9) * 0.2
+			_glow(Vector3(A.x + sw, y, A.z), 0.8, Color("#c9b6ff"), al); _glow(Vector3(A.x + sw, y, A.z), 0.3, Color.WHITE, al)
+			for i in range(1, 4): _glow(Vector3(A.x + sin((k - i * 0.05) * 9) * 0.2, y - i * 0.22, A.z), 0.5 - i * 0.1, _c("shadow"), al * (1 - i * 0.25))
+		"snipe":
+			if k < 0.5: _beam(A, B, 0.03, Color("#ff6b5a"), 0.9 * (1 - k / 0.5))
+			var rs := 1.3 - 0.5 * _ease(minf(1.0, k * 2))
+			_ring(B.x, B.z, rs * 0.5, rs * 0.5, Color("#ff6b5a"), al * 0.9, 0.08)
+			_glow(B + Vector3(0, 0.2, 0), 0.6, Color("#ff9a8a"), al * 0.6)
+		"dive":
+			var r = _live(units, f.get("id"))
+			if r != null:
+				var y: float = units.top_of(r) * 0.55
+				_glow(Vector3(r.x, y, r.z), 1.4, _c("frost"), al * 0.5)
+				if sdt > 0:
+					for i in 2: _emit(Vector3(r.x + (randf() - 0.5) * 0.4, y + (randf() - 0.5) * 0.4, r.z + (randf() - 0.5) * 0.4), Vector3(0, -0.3, 0), 0.45, 0.24, 0.04, Color.WHITE if i else _c("frost"), 0.85, 0, 1)
+		"gdive":
+			var r = _live(units, f.get("id"))
+			if r != null and sdt > 0:
+				var y: float = units.top_of(r) * 0.55
+				_puff(Vector3(r.x + (randf() - 0.5) * 0.4, y, r.z + (randf() - 0.5) * 0.4), Vector3(0, 0.2, 0), 0.6, 0.25, 0.7, Color("#a59c8e"), 0.5)
+		"fling":
+			var rr := 0.3 + 1.4 * _ease(k)
+			_ring(A.x, A.z, rr, rr, _c("dust"), (1 - k) * 0.7)
+		"cinder":
+			var R := maxf(1.0, s.r)
+			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), _c("fire"), 1 - k)
+			_glow_ground(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#ff7a2a"), (1 - k) * 0.5)
+
+# the flying parts of harpoon, breach and snipe
+func _step_flying(sdt: float) -> void:
+	var keep := []
+	for sh in _flying:
+		sh.t += sdt
+		var k: float = sh.t / sh.dur
+		var a: Vector3 = sh.from; var b: Vector3 = sh.to
+		if k >= 1.0:
+			match sh.kind:
+				"harpoon":
+					fx.flash(b, Color.WHITE, 2.0, 0.12); fx.sparks(b, Color("#f4e2c0"), 10, 5, 0.3, 0.09, -10, 0.6)
+				"breach":
+					fx.flash(b, Color("#fff0c0"), 2.8, 0.25); fx.sparks(b, Color("#bdb09a"), 14, 6, 0.7, 0.14, -14, 1.4); fx.sparks(b, Color("#ffe6a0"), 8, 5, 0.3, 0.08, -6, 1)
+					fx.puffs(Vector3(b.x, maxf(0.3, b.y - 1), b.z), Color("#b9ad98"), 8, 0.9, 1.0, 1.0, 0.8, 0.55)
+				"snipe":
+					fx.flash(b, Color("#ffe0c0"), 1.3, 0.12); fx.sparks(b, Color("#fff1c8"), 6, 3, 0.25, 0.07)
+			continue
+		keep.append(sh)
+		if k < 0: continue
+		match sh.kind:
+			"harpoon":
+				var h := a.lerp(b, k)
+				var dir := (b - a).normalized()
+				_beam(a, h - Vector3(0, 0.05, 0), 0.035, Color("#d9c49a"), 0.95)
+				_beam(h - dir * 0.9, h, 0.11, Color("#5a3b25"), 1.0)
+				_beam(h - dir * 0.9, h, 0.3, Color("#fff1d0"), 0.45)
+				_glow(h, 0.5, Color.WHITE, 0.8)
+			"breach":
+				var p := a.lerp(b, k); p.y += sin(k * PI) * float(sh.arc)
+				_glow(p, 0.9, Color("#ffe6a0"), 0.9); _glow(p, 0.4, Color.WHITE, 1.0)
+				if sdt > 0: _emit(p, Vector3((randf() - 0.5) * 0.4, (randf() - 0.2) * 0.4, (randf() - 0.5) * 0.4), 0.4, 0.28, 0.04, Color("#fff2c4") if randf() < 0.5 else Color("#ffd27a"), 0.85, 0, 1)
+			"snipe":
+				var h := a.lerp(b, k); var t0 := a.lerp(b, maxf(0.0, k - 0.45))
+				_beam(t0, h, 0.07, Color("#fff0d0"), 0.9)
+	_flying = keep
+
+# ---------- status markers: what abilities left on each unit, every frame ----------
+func marks(st: Dictionary, units, sdt: float, t: float) -> void:
+	for r in units.recs.values():
+		if r.dying >= 0: continue
+		var u = r.u
+		var top: float = units.top_of(r)
+		var mid := top * 0.55
+		var size: float = r.size
+		var ph := float(r.id % 97) * 0.37
+		var p := Vector3(r.x, mid, r.z)
+		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * size
+		var g := clampf(u.growth / 1.5, 0, 1)
+		if g > 0.05: _glow(p, size * (1.9 + 0.7 * g), Color("#ff3b2a"), (0.18 + 0.32 * g) * (0.85 + 0.15 * sin(t * 6 + ph)))
+		if u.howlT > 0: _glow(p, size * 2.3, Color("#6fc0ff"), 0.45 * minf(1.0, u.howlT * 4) * (0.85 + 0.15 * sin(t * 8 + ph)))
+		if u.consT > 0:
+			var a := minf(1.0, u.consT * 4)
+			_glow(p, size * 2.0, _c("gold"), 0.22 * a); _ring(r.x, r.z, rr * 1.05, rr * 1.05, _c("gold"), 0.6 * a)
+		if u.slowT > 0 and not (u.frozenT > 0):
+			var a := minf(1.0, u.slowT * 4)
+			_glow_ground(r.x, r.z, rr * 1.2, rr * 1.2, Color("#bfe6ff"), 0.55 * a); _glow(Vector3(r.x, mid * 0.7, r.z), size * 1.8, _c("frost"), 0.3 * a)
+		if u.traits is Dictionary and u.traits.get("harvest") and st.has("sides"):
+			var sd = st.sides[u.owner] if u.owner < st.sides.size() else null
+			var hv := float(sd.harvest) if sd != null and sd.get("harvest") != null else 0.0
+			if hv > 0: _glow(p, size * 2, _c("shadow"), minf(0.5, 0.1 + hv * 0.02))
+		if u.bristleT > 0:
+			var a := minf(1.0, u.bristleT * 4)
+			_glow(p, size * 1.9, Color("#dfe8f0"), 0.22 * a)
+			for i in 3:
+				var q := fmod(t * 2.2 + i / 3.0 + ph * 0.1, 1.0); var tw := sin(q * PI)
+				_glow(Vector3(r.x + sin(ph + i * 2.1) * 0.45 * size, mid + (cos(ph * 1.7 + i * 2.6) * 0.45 + 0.15) * size, r.z + cos(ph + i * 2.1) * 0.45 * size), 0.5 * tw * size, Color.WHITE, a * tw)
+		if u.ramp > 0 and u.traits is Dictionary and u.traits.get("ramp"):
+			var n := mini(10, int(u.ramp)); var R := 0.75 * size
+			for i in n:
+				var a := t * 3.2 + float(i) / n * TAU + ph
+				_glow(Vector3(r.x + cos(a) * R, mid + sin(t * 5 + i * 1.7) * 0.3 * size, r.z + sin(a) * R), 0.32 + 0.03 * n, _c("storm"), 0.95)
+		if u.burnT > 0:
+			var a := minf(1.0, u.burnT * 4); var fl := 0.85 + 0.15 * sin(t * 17 + ph)
+			_glow(Vector3(r.x, mid * 0.8, r.z), size * 1.6, Color("#ff7a2a"), 0.3 * a)
+			_glow(Vector3(r.x - 0.2 * size, mid * 0.75, r.z), 0.62 * size * fl, Color("#ffb04a"), 0.8 * a)
+			if sdt > 0 and randf() < sdt * 5: _emit(Vector3(r.x + (randf() - 0.5) * 0.5, mid, r.z + (randf() - 0.5) * 0.5), Vector3(0, 1.4, 0), 0.5, 0.07, 0.02, Color("#ffb04a"), 1, 0, 0.5)
+		if u.vulnT > 0: _glow(p, 0.95 * size, Color("#9fe4ff"), 0.5 * minf(1.0, u.vulnT * 4))
+		if u.stunT > 0:
+			for i in 3:
+				var a := t * (2.0 if fx.calm else 5.0) + i / 3.0 * TAU
+				_glow(Vector3(r.x + cos(a) * 0.5 * size, top + 0.15 + sin(a * 2) * 0.05, r.z + sin(a) * 0.35 * size), 0.42, Color("#fff1a0"), 1.0)
+		# head markers side by side: challenged, marked, weakened, hexed
+		var heads := []
+		if u.tauntT > 0: heads.append([Color("#9FD8F5"), u.tauntT])
+		if u.markT > 0: heads.append([Color("#ffb04a"), u.markT])
+		if u.weakT > 0: heads.append([Color("#b07cff"), u.weakT])
+		if u.hexT > 0: heads.append([Color("#d99cff"), u.hexT])
+		if heads.size():
+			var y := top + (0.95 if u.stunT > 0 else 0.75) + sin(t * 3 + ph) * 0.05
+			for i in heads.size():
+				var hp := Vector3(r.x + (i - (heads.size() - 1) / 2.0) * 0.5, y, r.z)
+				var a := minf(1.0, float(heads[i][1]) * 5)
+				_glow(hp, 0.9, heads[i][0], 0.8 * a); _glow(hp, 0.35, Color.WHITE, 0.9 * a)
