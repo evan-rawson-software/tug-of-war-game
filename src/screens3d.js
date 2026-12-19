@@ -654,7 +654,7 @@ function basePiece(d) {
       ghDropModel();
       const m = mini(o.def, { team: 0, lv, w, h }), seen = new Map();
       // its own see-through copies of the shared materials (the shared ones, and their textures, stay untouched)
-      m.traverse(x => { if (!x.material) return; const one = mt => { let c = seen.get(mt); if (!c) { c = mt.clone(); delete c.userData.keep; c.transparent = true; c.opacity = Math.min(c.opacity, .55); c.userData.c0 = c.color ? c.color.clone() : null; seen.set(mt, c); ghMats.push(c); } return c; };
+      m.traverse(x => { if (!x.material) return; const one = mt => { let c = seen.get(mt); if (!c) { c = mt.clone(); delete c.userData.keep; if (mt.onBeforeCompile) { c.onBeforeCompile = mt.onBeforeCompile; c.customProgramCacheKey = mt.customProgramCacheKey; } c.transparent = true; c.opacity = Math.min(c.opacity, .55); c.userData.c0 = c.color ? c.color.clone() : null; seen.set(mt, c); ghMats.push(c); } return c; };
         x.material = Array.isArray(x.material) ? x.material.map(one) : one(x.material); x.renderOrder = 8; });
       ghModel = m; ghKey = key; gh.add(m);
     }
