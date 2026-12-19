@@ -23,7 +23,9 @@ func setup(o: Dictionary) -> Button:
 	focus_mode = Control.FOCUS_ALL
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var w: float = o.get("width", 214)
-	custom_minimum_size = Vector2(w, w * 1.42)
+	var h: float = w * 1.52
+	custom_minimum_size = Vector2(w, h)
+	clip_contents = false
 	def = o.get("def")
 	_glow = NinePatchRect.new()
 	_glow.texture = Theme_.tex("select.png")
@@ -35,6 +37,7 @@ func setup(o: Dictionary) -> Button:
 	add_child(_glow)
 	_face = Kit.panel("Card")
 	Kit.full(_face)
+	_face.clip_contents = true
 	_face.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_face)
 	var v := Kit.vbox(4)
@@ -47,7 +50,7 @@ func setup(o: Dictionary) -> Button:
 	_strip.color = rc
 	v.add_child(_strip)
 	_pic = TextureRect.new()
-	_pic.custom_minimum_size = Vector2(0, w * 0.66)
+	_pic.custom_minimum_size = Vector2(0, w * 0.62)
 	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -60,19 +63,24 @@ func setup(o: Dictionary) -> Button:
 		var pad := Kit.spacer(0, int(w * 0.08)); v.add_child(pad)
 	v.add_child(_pic)
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
-	nm.custom_minimum_size = Vector2(w - 24, 0)
+	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
+	nm.add_theme_font_size_override("font_size", int(clampf(w / 9.0, 16, 22)))
+	nm.add_theme_constant_override("line_spacing", -4)
+	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	v.add_child(nm)
 	if def:
 		var bc := CenterContainer.new()
 		bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var b := Kit.badges(def, 28)
+		var b := Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)))
+		b.add_theme_constant_override("separation", 2)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for c in b.get_children(): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bc.add_child(b)
 		v.add_child(bc)
-	var sp := Kit.spacer(0, 0, true); v.add_child(sp)
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
+	_foot.add_theme_font_size_override("font_size", int(clampf(w / 8.5, 17, 24)))
 	v.add_child(_foot)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	_stamp = Kit.label("", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
@@ -88,7 +96,7 @@ func setup(o: Dictionary) -> Button:
 	if str(o.get("badge", "")) != "":
 		var bl := Kit.label(o.badge, "Glyph")
 		var bp := Kit.panel("StoneHi", bl)
-		bp.position = Vector2(w - 92, -14)
+		bp.position = Vector2(w * 0.5 - 50, -16)
 		bp.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bl.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 		add_child(bp)
@@ -104,6 +112,16 @@ func set_stamp(text: String) -> void:
 	_stamp.text = text
 	_stamp.visible = text != ""
 	_face.modulate = Color(0.65, 0.62, 0.6) if text != "" else Color.WHITE
+
+# a card already chosen (on the loadout): a gold check in the corner
+func set_added(on: bool) -> void:
+	var ex := get_node_or_null("Added")
+	if ex: ex.queue_free()
+	if not on: return
+	var c := Kit.icon(Icons.from_svg("added", "<svg viewBox=\"0 0 32 32\"><circle cx=\"16\" cy=\"16\" r=\"14\" fill=\"#3d8a46\" stroke=\"#f0e6d0\" stroke-width=\"2\"/><path d=\"M9 16.5l5 5 9-11\" fill=\"none\" stroke=\"#fff\" stroke-width=\"3.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", 96), 44)
+	c.name = "Added"
+	c.position = Vector2(custom_minimum_size.x - 34, -12)
+	add_child(c)
 
 func set_selected(v: bool) -> void:
 	selected = v

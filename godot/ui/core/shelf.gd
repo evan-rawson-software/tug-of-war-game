@@ -65,6 +65,7 @@ func _show(i: int) -> void:
 		return
 	var it: Dictionary = items[i]
 	var v := Kit.vbox(10)
+	v.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL

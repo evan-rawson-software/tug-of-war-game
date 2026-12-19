@@ -54,9 +54,12 @@ func enter(d := {}) -> void:
 		if not (dd.faction in fac): fac.append(dd.faction)
 	var g := ButtonGroup.new()
 	for f in fac:
-		var b := Kit.btn(f, "tab", func(): _set_filter(f))
+		var b := Kit.btn(f if f == "All" else "", "tab", func(): _set_filter(f))
 		b.toggle_mode = true; b.button_group = g; b.button_pressed = f == filter
-		if f != "All": b.icon = Icons.faction(f, 64)
+		if f != "All":
+			b.icon = Icons.faction(f, 64)
+			b.tooltip_text = f
+		b.custom_minimum_size = Vector2(84, 58)
 		fr.add_child(b)
 		_filters[f] = b
 	fr.set_meta("tut", "loadFilters")
@@ -90,13 +93,13 @@ func _fill() -> void:
 			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p)}),
 			"actions": func(): return [_toggle_btn(k)]})
 	_shelf = Shelf.new()
-	_shelf.setup(items, {"inspector": _box, "sel": -1, "columns": 6, "width": 168, "gap": 16,
+	_shelf.setup(items, {"inspector": _box, "sel": -1, "columns": 6, "width": 172, "gap": 22,
 		"empty": "Choose a building to see its stats. Press it again with a controller to add or remove it."})
 	_shelf.set_meta("tut", "loadCards")
 	_shelf.activated.connect(func(i): _toggle(shown[i]))
 	_shelf_holder.add_child(_shelf)
 	for i in shown.size():
-		if shown[i] in picked: _shelf.tile(i).set_stamp("")
+		_shelf.tile(i).set_added(shown[i] in picked)
 	_note.text = "Loadout %d/%d" % [picked.size(), L] + ("   Full: remove one to swap" if picked.size() >= L else "")
 	_start.disabled = picked.is_empty()
 	main.stage.show_scene("war", {"defs": _defs_picked(), "enemy_factions": _enemy().factions, "enemy_elements": _enemy().elements}, "war" + ",".join(picked))

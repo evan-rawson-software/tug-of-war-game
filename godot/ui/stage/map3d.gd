@@ -15,7 +15,7 @@ const MAPS := 4.4          # distance between floors
 const MAPW := 12.0         # width the stops spread over
 const BOARDW := 19.0
 const LAND := [
-	{"at": 0.0, "g": ["#6fa843", "#8cbf55", "#5a9038"], "road": "#d8b27a"},
+	{"at": 0.0, "g": ["#6c9a44", "#83ad52", "#5a8a3a"], "road": "#d8b27a"},
 	{"at": 0.5, "g": ["#a7a446", "#c4a24a", "#8d8a3c"], "road": "#d1a66e"},
 	{"at": 0.8, "g": ["#7a6656", "#8d7666", "#5b4a44"], "road": "#a8917c"},
 ]
@@ -99,7 +99,7 @@ func _start_focus() -> float:
 		if pos.has(int(id)): zs.append(pos[int(id)].z)
 	if zs.is_empty():
 		return (pos[int(at)].z if at != null and pos.has(int(at)) else camp.z) - 2.0
-	return zs.max() - 1.8
+	return zs.max() - 3.0
 
 # reachable stops, visited stops and the scouted one changed: redraw the badges and the ring
 func refresh(d: Dictionary) -> void:
@@ -170,8 +170,8 @@ func _build_roads() -> void:
 		var w: bool = walked.has(key)
 		var u := clampf(-pts[0].z / maxf(1.0, -top_z), 0, 1)
 		var base := Color(_land_road(u))
-		_ribbon(pts, 0.62, base.darkened(0.35), 0.0, dirt)
-		_ribbon(pts, 0.42, base.lightened(0.12) if not w else Color("#e6b860"), 0.012, dirt)
+		_ribbon(pts, 0.46, base.darkened(0.45), 0.0, null)
+		_ribbon(pts, 0.33, base.lightened(0.08) if not w else Color("#f0c56a"), 0.012, null)
 		if w:
 			var K := Kit.new(1)
 			for i in range(1, pts.size() - 1, 2):
@@ -181,7 +181,7 @@ func _build_roads() -> void:
 func _land_road(u: float) -> String:
 	return LAND[0].road if u < 0.5 else (LAND[1].road if u < 0.8 else LAND[2].road)
 
-func _ribbon(pts: PackedVector3Array, hw: float, col: Color, lift: float, tex: Texture2D) -> void:
+func _ribbon(pts: PackedVector3Array, hw: float, col: Color, lift: float, tex) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var along := 0.0
@@ -206,8 +206,9 @@ func _ribbon(pts: PackedVector3Array, hw: float, col: Color, lift: float, tex: T
 	mi.mesh = st.commit()
 	var m := StandardMaterial3D.new()
 	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = tex
+	if tex: m.albedo_texture = tex
 	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -245,10 +246,13 @@ func _build_ground() -> void:
 	var nt := NoiseTexture2D.new(); nt.seamless = true; nt.width = 256; nt.height = 256
 	var fn := FastNoiseLite.new(); fn.frequency = 0.04; fn.fractal_octaves = 4
 	nt.noise = fn
-	var grad := Gradient.new(); grad.set_color(0, Color(0.72, 0.72, 0.72)); grad.set_color(1, Color(1.08, 1.08, 1.08))
+	var grad := Gradient.new(); grad.set_color(0, Color(0.62, 0.62, 0.6)); grad.set_color(1, Color(0.95, 0.95, 0.92))
 	nt.color_ramp = grad
 	m.albedo_texture = nt
+	m.uv1_scale = Vector3(1.5, 1.5, 1)
+	m.albedo_color = Color(0.86, 0.84, 0.74)
 	m.roughness = 1.0
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = m
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
@@ -326,6 +330,7 @@ func _build_stops() -> void:
 			b.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 			b.position = p + Vector3(0, 2.3 if tp != "boss" else 4.4, 0)
 			b.shaded = false
+			b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			add_child(b)
 			badges[id] = b
 			b.set_meta("y0", b.position.y)
@@ -361,6 +366,7 @@ func _build_plaques() -> void:
 		l.outline_size = 18
 		l.position = Vector3(x, y + 0.27, z)
 		l.rotation = Vector3(-PI / 2 + 0.25, 0, 0)
+		l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(l)
 	var mi := MeshInstance3D.new(); mi.mesh = K.bake(); add_child(mi)
 
@@ -446,14 +452,14 @@ func _build_chevrons() -> void:
 		if is_instance_valid(c[0]): c[0].queue_free()
 	_chev.clear()
 	var from := -1 if at == null else int(at)
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color("#ffe9a8")
-	m.emission_enabled = true; m.emission = Color("#ffd36a"); m.emission_energy_multiplier = 1.5
+	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color("#ffcf5a")
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	for id in reach:
 		var key := "%d>%d" % [from, int(id)]
 		if not roads.has(key): continue
 		for k in 4:
 			var c := MeshInstance3D.new()
-			c.mesh = Kit.cone(0.16, 0.32, 3)
+			c.mesh = Kit.cone(0.13, 0.26, 3)
 			c.material_override = m
 			c.scale = Vector3(1, 1, 0.25)
 			add_child(c)
@@ -472,8 +478,8 @@ func tick(dt: float, still: bool) -> void:
 	var vp := get_viewport().get_visible_rect().size
 	var asp := vp.x / maxf(1.0, vp.y)
 	var k := maxf(1.0, 1.25 / asp)
-	var d := 17.0 * k
-	var el := deg_to_rad(54.0)
+	var d := 23.0 * k
+	var el := deg_to_rad(52.0)
 	var az := 0.0 if still else sin(_t * 0.2) * 0.03
 	var tgt := Vector3(0, 0, focus_z)
 	cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d

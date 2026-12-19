@@ -81,7 +81,11 @@ func play_run(r: int) -> void:
 		if name == "end":
 			ok(run.phase == "over", "end screen only when the run is over")
 			ok(main.saved_summary().is_empty(), "a finished run leaves no save")
-			print("run %d: %s after %d steps, %d won / %d lost" % [r, run.result, guard, int(run.battles.won), int(run.battles.lost)])
+			var echoes := 0
+			for row in run.map.floors:
+				for nd in row:
+					if nd.get("echo") != null: echoes += 1
+			print("run %d: %s after %d steps, %d won / %d lost, %d Echo battles on the map, %d met" % [r, run.result, guard, int(run.battles.won), int(run.battles.lost), echoes, run.get("echoesMet", []).size() if run.get("echoesMet") != null else 0])
 			return
 		# a saved copy always matches the run on screen
 		var saved: Dictionary = main.load_saved()

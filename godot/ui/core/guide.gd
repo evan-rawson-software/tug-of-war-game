@@ -136,9 +136,12 @@ func _show(s: Dictionary) -> void:
 	hdr.add_child(tl)
 	hdr.add_child(Kit.label("%d / %d" % [step + 1, chapter.steps.size()], "InkSmall"))
 	v.add_child(hdr)
-	v.add_child(Kit.label(_words(s.text), "Ink", true))
+	var body := Kit.label(_words(s.text), "Ink", true)
+	body.custom_minimum_size.x = 560
+	v.add_child(body)
 	if s.has("doText"):
 		var d := Kit.label(_words(s.doText), "InkBold", true)
+		d.custom_minimum_size.x = 560
 		d.add_theme_color_override("font_color", Color("#7a2a12"))
 		v.add_child(d)
 	var row := Kit.hbox(12)
@@ -152,6 +155,7 @@ func _show(s: Dictionary) -> void:
 	row.add_child(_next)
 	v.add_child(row)
 	add_child(_card)
+	_card.reset_size()
 	if tap:
 		_waiting_tap = true
 		(_target as BaseButton).pressed.connect(func(): if _waiting_tap: _advance.call_deferred(), CONNECT_ONE_SHOT)
@@ -182,6 +186,7 @@ func _layout() -> void:
 		_frame.position = r.position - Vector2(14, 14)
 		_frame.size = r.size + Vector2(28, 28)
 	if _card:
+		_card.size = Vector2.ZERO
 		var cs := _card.get_combined_minimum_size()
 		cs.x = maxf(cs.x, 620)
 		var p := Vector2((vp.x - cs.x) / 2, (vp.y - cs.y) / 2)

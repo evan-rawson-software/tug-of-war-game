@@ -343,7 +343,7 @@ func _title(_d: Dictionary) -> void:
 	_flames(A + perp * 5 + dir * 2 + Vector3(0, 0.15, 0))
 	_prop("tent", A + perp * 7 + dir * -1, 0.5, 0.9, [TEAM[0].main], 8)
 	_prop("tent", B - perp * 7 + dir * 1, -2.0, 0.9, [TEAM[1].main], 9)
-	set_view({"t": Vector3(2, 1, 0), "dist": 25.0, "el": 30.0, "az": -24.0, "sway": 9.0, "fitw": 1.3})
+	set_view({"t": Vector3(-6.5, 1.5, -3.0), "dist": 30.0, "el": 30.0, "az": -24.0, "sway": 6.0, "fitw": 1.3})
 
 # the run map: the Campaign Diorama
 func _map(d: Dictionary) -> void:
@@ -381,7 +381,7 @@ func _war(d: Dictionary) -> void:
 		C.add(Kit.cyl(0.32, 0.36, 0.08, 10), P.gold, "metal", p + Vector3(0, 0.04, 0))
 		_mesh(C)
 		_flames(p + Vector3(0, 0.72, 0), 0.5)
-	set_view({"t": Vector3(0, 0.6, 0.6), "dist": 13.5, "el": 46.0, "az": 0.0, "sway": 2.5, "fitw": 1.5})
+	set_view({"t": Vector3(4.2, -0.4, 1.2), "dist": 14.5, "el": 44.0, "az": 0.0, "sway": 2.5, "fitw": 1.5})
 
 # SPOILS: what you can take, on stone pedestals round a campfire
 func _spoils(d: Dictionary) -> void:
@@ -413,7 +413,7 @@ func _spoils(d: Dictionary) -> void:
 	_banner(Vector3(6.8, 0, -1.5), TEAM[0].main, -0.4)
 	_prop("tent", Vector3(-8, 0, -5), 0.6, 1.0, [TEAM[0].main], 3)
 	_trees(40, Rect2(-24, -24, 48, 40), func(x, z): return absf(x) > 9 or z < -7, 11)
-	set_view({"t": Vector3(0, 1.2, 0.5), "dist": 13.0, "el": 22.0, "az": 0.0, "sway": 5.0, "fitw": 1.6})
+	set_view({"t": Vector3(4.8, -0.2, 1.2), "dist": 19.0, "el": 19.0, "az": 0.0, "sway": 4.0, "fitw": 1.6})
 
 # MARKET: the Wayfarer's Market, wares on the stalls
 func _market(d: Dictionary) -> void:
@@ -449,12 +449,12 @@ func _market(d: Dictionary) -> void:
 		_prop("hay", p + Vector3(0, 0, 1.4), 0.4, 0.8, [], 8)
 	_crowns(Vector3(-1.6, 0, 1.8), 8)
 	_trees(40, Rect2(-26, -26, 52, 44), func(x, z): return absf(x) > 10 or z < -8, 12)
-	set_view({"t": Vector3(0, 1.2, -0.6), "dist": 14.0, "el": 26.0, "az": 0.0, "sway": 5.0, "fitw": 1.6})
+	set_view({"t": Vector3(4.2, -0.6, 0.0), "dist": 15.0, "el": 20.0, "az": 0.0, "sway": 4.0, "fitw": 1.6})
 
 # EVENT: a ring of standing stones with banners of every tag, the chosen building in the middle
 func _event(d: Dictionary) -> void:
 	_sky("#a9a6b8", 20, 50, 0.5, 1.2)
-	_ground(Vector2(90, 90), "#6f9a45", "grass", Vector2(18, 18))
+	_ground(Vector2(90, 90), P.grass, "grass", Vector2(18, 18))
 	var K := Kit.new(13)
 	var r: Callable = K.r
 	for i in 9:
@@ -474,7 +474,7 @@ func _event(d: Dictionary) -> void:
 		var x := (i - 2.5) * 1.3
 		_gem(Vector3(x, 2.6 + absf(x) * 0.1, -4.8), Minis.hexs(Pal.ECOL[GD.ELEMENTS[i]]), 0.55)
 	_trees(50, Rect2(-26, -26, 52, 44), func(x, z): return x * x + z * z > 80, 13, ["pine", "birch"])
-	set_view({"t": Vector3(0, 1.4, -1.0), "dist": 12.5, "el": 24.0, "az": 0.0, "sway": 6.0, "fitw": 1.6})
+	set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 5.0, "fitw": 1.6})
 
 # ANVIL: the forge of the Tempering Anvil (and the smith's events)
 func _anvil(d: Dictionary) -> void:
@@ -502,22 +502,14 @@ func _anvil(d: Dictionary) -> void:
 		_mini(defs[i], Vector3(sin(a) * 4.6 + 1.2, 0, -cos(a) * 3.2 + 0.4), -a, 0.6)
 	_prop("barrel", Vector3(3.8, 0, 1.6), 0.0, 1.2, [], 5)
 	_prop("crate", Vector3(-5.0, 0, 1.4), 0.3, 1.2, [], 6)
-	set_view({"t": Vector3(0, 1.2, -0.4), "dist": 11.0, "el": 24.0, "az": 8.0, "sway": 5.0, "fitw": 1.6})
+	set_view({"t": Vector3(3.6, -0.2, 0.4), "dist": 13.5, "el": 20.0, "az": 8.0, "sway": 4.0, "fitw": 1.6})
 
 # END: won, the enemy keep lies in rubble under your banners; lost, yours does
 func _end(d: Dictionary) -> void:
 	var won: bool = d.get("won", false)
 	_sky("#cdb98c" if won else "#6a5e60", 22, 55, 0.5 if won else 0.36, 1.4 if won else 0.9)
-	_ground(Vector2(90, 90), P.grass if won else "#7a6656", "grass", Vector2(18, 18))
-	var K := Kit.new(5)
-	K.push(Vector3(0, 0, -2), Vector3.ZERO, Vector3.ONE * 0.75)
-	_bf.rubble(K)
-	_bf.rubble(K)
-	K.pop()
-	K.push(Vector3(0, 0, -2), Vector3(0.12, 0.4, 0.08), Vector3(0.75, 0.32, 0.75))
-	_bf.tower(K, TEAM[1 if won else 0])
-	K.pop()
-	_mesh(K)
+	_ground(Vector2(90, 90), P.grass if won else P.dirt, "grass" if won else "dirt", Vector2(18, 18))
+	_ruin(Vector3(0, 0, -2), TEAM[1 if won else 0])
 	var hex: String = TEAM[0 if won else 1].main
 	for i in 5:
 		var a := (i - 2) * 0.55
@@ -528,10 +520,42 @@ func _end(d: Dictionary) -> void:
 	_trees(50, Rect2(-26, -26, 52, 44), func(x, z): return x * x + z * z > 90, 21, ["round_tree", "pine"] if won else ["pine"])
 	set_view({"t": Vector3(0, 1.4, -1.0), "dist": 13.0, "el": 22.0, "az": -10.0, "sway": 7.0, "fitw": 1.6})
 
+# a keep after its fall: the stump of its walls with broken merlons, its roof lying in the grass, rubble and smoke
+func _ruin(at: Vector3, T: Dictionary) -> void:
+	var K := Kit.new(11)
+	var r: Callable = K.r
+	K.push(at)
+	K.add(Kit.cyl(2.2, 2.38, 0.45, 14), P.stoneD, "cobble", Vector3(0, 0.22, 0))
+	K.add(Kit.cyl(1.4, 1.62, 1.6, 16), P.stone, "stone", Vector3(0, 1.2, 0), Vector3.ZERO, Vector3.ONE, Vector2(6, 1.1))
+	for i in 9:
+		var a := i / 9.0 * TAU
+		var h: float = 0.3 + r.call() * 1.6
+		K.add(Kit.box(0.55, h, 0.42), P.stone if i % 2 else P.stoneD, "stone", Vector3(sin(a) * 1.45, 2.0 + h / 2, cos(a) * 1.45), Vector3((r.call() - 0.5) * 0.3, a, (r.call() - 0.5) * 0.3))
+	# the roof, fallen on its side
+	K.add(Kit.cone(1.12, 2.75, 16), T.main, "roof", Vector3(2.6, 0.9, 1.0), Vector3(0.2, 0.6, 1.75), Vector3.ONE, Vector2(8, 2.2))
+	K.add(Kit.box(0.64, 1.55, 0.04), T.main, "cloth", Vector3(-2.2, 0.08, 1.6), Vector3(-PI / 2 + 0.05, 0.4, 0))
+	K.pop()
+	_bf.rubble(K)
+	var R := Kit.new(5)
+	R.push(at, Vector3.ZERO, Vector3.ONE * 1.1)
+	_bf.rubble(R)
+	R.pop()
+	_mesh(K)
+	_mesh(R)
+	_flames(at + Vector3(0.6, 2.2, 0.3), 0.8)
+	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(0.25, 0.22, 0.22, 0.35)
+	for i in 6:
+		var m := MeshInstance3D.new(); m.mesh = Kit.ball(0.6 + i * 0.18, 10, 7); m.material_override = sm
+		m.position = at + Vector3(0.3 + i * 0.25, 3.2 + i * 0.9, -0.2 - i * 0.3)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(m)
+		_anim.append([m, "orbit", m.position, float(i)])
+
 # CAMP: your camp at dusk, for Run history and the rest between screens
 func _camp(_d: Dictionary) -> void:
 	_sky("#5a4a46", 16, 45, 0.32, 0.8)
-	_ground(Vector2(90, 90), "#5f8a3c", "grass", Vector2(18, 18))
+	_ground(Vector2(90, 90), P.grass, "grass", Vector2(18, 18))
 	_prop("fire", Vector3(0, 0, 0), 0.0, 1.2, [], 4)
 	_flames(Vector3(0, 0.2, 0), 1.6)
 	_prop("tent", Vector3(-3.5, 0, -2.5), 0.6, 1.0, [TEAM[0].main], 3)

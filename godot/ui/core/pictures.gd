@@ -65,10 +65,10 @@ func _run() -> void:
 		_holder.add_child(m)
 		var w := float(job[1].get("w", 1)); var h := float(job[1].get("h", 1))
 		var top := float(m.get_meta("height", 2.0))
-		var size := maxf(maxf(w, h) * 1.25, top * 0.95)
+		var size := maxf(maxf(w, h) * 1.15, top * 0.9)
 		var el := deg_to_rad(34.0); var az := deg_to_rad(38.0)
-		var d := size * 2.3 + 1.0
-		var target := Vector3(0, top * 0.42, 0)
+		var d := size * 1.62 + 0.5
+		var target := Vector3(0, top * 0.4, 0)
 		_cam.position = target + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 		_cam.look_at(target)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE

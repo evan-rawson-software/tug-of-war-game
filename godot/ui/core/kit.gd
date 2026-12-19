@@ -172,8 +172,9 @@ static func ribbon(title: String, sub := "", colour := "red") -> Control:
 	v.add_child(holder)
 	if sub != "":
 		var s := label(sub, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
-		s.custom_minimum_size.x = 900
-		var c2 := CenterContainer.new(); c2.add_child(s)
+		s.custom_minimum_size.x = 860
+		var c2 := CenterContainer.new(); c2.add_child(panel("Shade", s))
+		c2.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		v.add_child(c2)
 	v.name = "Ribbon"
 	return v

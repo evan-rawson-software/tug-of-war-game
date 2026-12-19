@@ -138,6 +138,8 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	if hud.visible: hud.refresh(run)
 	var m: String = s.music()
 	if m != "": GameAudio.music(m)
+	# Steam rich presence (README: #Status_Menu, #Status_Map; the battle screen sets #Status_Battle)
+	SteamService.show_status("Menu" if run.is_empty() or name in ["title", "history", "muster"] else ("Battle" if name == "standin" else "Map"))
 	if fade:
 		var tw2 := create_tween()
 		tw2.tween_property(curtain, "color:a", 0.0, 0.22)

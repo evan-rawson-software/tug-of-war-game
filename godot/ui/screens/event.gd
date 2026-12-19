@@ -54,7 +54,7 @@ func enter(d := {}) -> void:
 	col.add_child(section("1. Choose a building"))
 	_shelf = Shelf.new()
 	var sel := _keys.find(pick.key)
-	_shelf.setup(items2, {"inspector": box, "sel": sel, "columns": mini(7, items2.size()), "width": 150, "gap": 14,
+	_shelf.setup(items2, {"inspector": box, "sel": sel, "columns": mini(7, items2.size()), "width": 152, "gap": 16,
 		"empty": "Choose a building to change its faction or its element."})
 	_shelf.chosen.connect(func(i): _set_pick({"key": _keys[i], "axis": pick.axis, "tag": null}))
 	_shelf.activated.connect(func(i): _set_pick({"key": _keys[i], "axis": pick.axis, "tag": null}))

@@ -56,7 +56,9 @@ func enter(_d := {}) -> void:
 	bh.add_child(Kit.icon(Icons.badge("boss", 128), 56))
 	if br:
 		var t: String = br.text
-		bh.add_child(Kit.rich("[color=#f0cf85][b]Boss rule: %s.[/b][/color] %s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)], ""))
+		var bl := Kit.rich("[color=#f0cf85][b]Boss rule: %s.[/b][/color] %s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)], "")
+		bl.custom_minimum_size.x = 640
+		bh.add_child(bl)
 	_boss.custom_minimum_size = Vector2(760, 0)
 	_boss.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	_boss.position = Vector2(34, 104)
@@ -131,7 +133,7 @@ func _open_sheet() -> void:
 	_sheet = Kit.panel("Parchment")
 	_sheet.set_meta("tut", "scout")
 	_sheet.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_sheet.offset_left = -560; _sheet.offset_right = 560; _sheet.offset_bottom = -110; _sheet.offset_top = -470
+	_sheet.offset_left = -560; _sheet.offset_right = 560; _sheet.offset_bottom = -110; _sheet.offset_top = -110
 	_sheet.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	add_child(_sheet)
 	var v := Kit.vbox(10)
@@ -146,7 +148,9 @@ func _open_sheet() -> void:
 	hh.add_child(Kit.label("floor %d of %d" % [int(n.floor) + 1, run.map.floors.size()], "InkSmall"))
 	tv.add_child(hh)
 	if n.get("enemy") != null:
-		tv.add_child(Kit.rich(_scout_bb(n), "InkRich"))
+		var sb := Kit.rich(_scout_bb(n), "InkRich")
+		sb.custom_minimum_size.x = 900
+		tv.add_child(sb)
 	else:
 		tv.add_child(Kit.label(TYPE_TEXT.get(n.type, ""), "Ink", true))
 	top.add_child(tv)
