@@ -17,11 +17,11 @@
     startOffer: 6, startPicks: 4,                     // owner's decision after the seventh playtest: draft 4 of 6 at the start
     // ---- placeholders ----
     // map: one entry per floor, bottom to top. 'battle' floors hold battles/elites, 'other' floors hold shop/event/upgrade,
-    // 'mixed' floors hold either; 'midboss', 'camp' and 'boss' floors hold that one stop. 6 battle floors + the mid-run boss
-    // + the boss + 0..2 mixed battles = 8 to 10 battles on every path.
+    // 'mixed' floors hold either; 'midboss', 'camp' and 'boss' floors hold that one stop. 6 battle floors (8 since Evan's "2 more") + the mid-run boss
+    // + the boss + 0..2 mixed battles = 8 to 10 battles on every path; two more battle floors in act two make it 10 to 12.
     // Two acts (Evan, 2026-12-19: "Both"): the mid-run boss stands alone on floor 6 (index 5), and a camp floor of its own sits
     // right below the boss. The rest of the plan is a placeholder.
-    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'midboss', 'other', 'battle', 'mixed', 'battle', 'other', 'battle', 'camp', 'boss'],
+    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'midboss', 'other', 'battle', 'battle', 'mixed', 'battle', 'other', 'battle', 'battle', 'camp', 'boss'], // Evan, 2026-12-19 ("2 more"): two more battle floors in act two, 10 to 12 battles a path
     widthMin: 3, widthMax: 4,                         // placeholder: nodes per floor
     eliteFrom: 3, eliteChance: 0.25,                  // placeholder: first floor that can hold an elite, chance per battle node
     mixedBattleChance: 0.5,                           // placeholder: chance a node on a mixed floor is a battle

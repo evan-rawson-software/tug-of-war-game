@@ -12,7 +12,7 @@ assert(Run.RUN_CFG.upSpawnerHp === undefined && Run.RUN_CFG.upAuraHp === undefin
 { const d = Run.defFor({ key: 'k1', id: 'h_fire', up: 'A', faction: 'Humans', element: 'Fire' }); assert(d === G.DEF.h_fire, 'old e.up ignored');
   const v = Run.defForId('e_fire#B#Orcs#Fire'); assert(v && v.faction === 'Orcs' && !v.up && v.unit.hp === G.DEF.e_fire.unit.hp, 'old variant id'); }
 
-// ---- 1. map shape: every path from floor 0 to the boss has 8 to 10 battles (elites and boss included) ----
+// ---- 1. map shape: every path from floor 0 to the boss has 10 to 12 battles (elites, the mid-run boss and the boss included) ----
 let pathMin = 99, pathMax = 0, maps = 0, elitesOnMaps = 0;
 for (let seed = 1; seed <= 1000; seed++) {
   const run = Run.newRun(seed); maps++;
@@ -58,7 +58,7 @@ for (let seed = 1; seed <= 1000; seed++) {
   for (let f = 0; f < floors.length - 1; f++) { const B = floors[f + 1], k = id => B.findIndex(x => x.id === id);
     floors[f].forEach((a, i) => floors[f].forEach((b, i2) => { if (i2 > i) for (const x of a.next) for (const y of b.next) assert(k(x) <= k(y), 'roads cross'); })); }
 }
-assert(pathMin >= 8 && pathMax <= 10, 'battles per path ' + pathMin + '..' + pathMax);
+assert(pathMin >= 10 && pathMax <= 12, 'battles per path ' + pathMin + '..' + pathMax);
 console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites per map avg ${(elitesOnMaps / maps).toFixed(1)}`);
 
 // ---- 2. bot runs with real battles ----
@@ -222,7 +222,7 @@ function playRun(s, forced, tally) {
   checkRun(run);
   const done = run.battles.won + run.battles.lost;
   const reachedBoss = Run.node(run, run.at).type === 'boss';
-  if (reachedBoss) { assert(done >= 8 && done <= 10, 'battles in a completed run: ' + done); }
+  if (reachedBoss) { assert(done >= 10 && done <= 12, 'battles in a completed run: ' + done); }
   else assert(run.result === 'lost' && run.lives === 0 && run.battles.lost === 3, 'lost out of lives');
   const how = run.result === 'won' ? 'won (beat the boss)' : reachedBoss ? 'lost to the boss' : 'lost (out of lives)';
   tally.ends[how] = (tally.ends[how] || 0) + 1;

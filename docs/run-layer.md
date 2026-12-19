@@ -5,7 +5,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 ## What the run does (from `docs/design-decisions.md`)
 
 - Start: 6 buildings offered at once, keep 4 (owner's decision after the seventh playtest). The first market has two cheap Bronze buildings and one cheap relic (owner's decision after the eighth playtest); you can buy all three deals (owner's decision: "All three").
-- Branching node map in two acts (Evan, 2026-12-19: "Both"): a mid-run boss stands alone on floor 6, so every path meets it, and the last stop before the boss is a camp. 8 to 10 battles per run, elites, the mid-run boss and the boss included.
+- Branching node map in two acts (Evan, 2026-12-19: "Both"): a mid-run boss stands alone on floor 6, so every path meets it, and the last stop before the boss is a camp. 10 to 12 battles per run, elites, the mid-run boss and the boss included (Evan, 2026-12-19: "2 more" battle floors in act two).
 - Mid-run boss: its own boss rule, rolled from the boss rules and never the final boss's. Beating it pays a relic plus a Gold building; losing it costs a life and gives the normal loss pick, like any battle before the boss.
 - Camp (the last stop before the boss): choose one of a life back (up to 3), a free head start (as at the Tempering Anvil, within the head-start cap), or a market.
 - Before each battle: choose up to 6 buildings from your pool to bring. Base resets every battle; only the pool carries over.
@@ -109,7 +109,7 @@ All in `RUN_CFG` at the top of `src/run.js`.
 
 | Name | Value | What it does |
 |---|---|---|
-| `floorPlan` | battle, battle, other, battle, mixed, **midboss**, other, battle, mixed, battle, other, battle, **camp**, boss | Map floors bottom to top (14). 6 battle floors + the mid-run boss + the boss + up to 2 mixed floors give 8 to 10 battles on every path. The mid-run boss on floor 6 (index 5, a battle floor before) and the camp floor right below the boss are the owner's decision (2026-12-19, "Both"); the rest is a placeholder |
+| `floorPlan` | battle, battle, other, battle, mixed, **midboss**, other, battle, battle, mixed, battle, other, battle, battle, **camp**, boss | Map floors bottom to top (16). 8 battle floors + the mid-run boss + the boss + up to 2 mixed floors give 10 to 12 battles on every path. The two extra battle floors in act two are Evan's (2026-12-19, "2 more"). The mid-run boss on floor 6 (index 5, a battle floor before) and the camp floor right below the boss are the owner's decision (2026-12-19, "Both"); the rest is a placeholder |
 | `widthMin`, `widthMax` | 3, 4 | Nodes per floor (the mid-run boss, camp and boss floors have 1) |
 | `midboss` | pool 8, delay 1, mistake 5%, advantage +2 floors, at most 4 elements, arrives at its stage's level (mid: 1); +30 crowns on a win; prize pick of 3 relics then 3 Gold buildings | The mid-run boss's strength and prize (demo choices: an elite's strength on floor 6, tier word "mid-boss") |
 | `campLife` | 1 | Lives the camp gives back (never above `lives`) |
