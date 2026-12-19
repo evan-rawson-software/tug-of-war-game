@@ -13,8 +13,12 @@ const index = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8')).
 const units = {};
 for (const b of D.BUILDINGS) if (b.unit) units[b.unit.name] = b.unit;
 for (const k in D.SUMMONS) units[D.SUMMONS[k].name] = D.SUMMONS[k];
+// the units of the six spawners that replaced the economy buildings (2026-12-19) wait for their Blender models; until a model is
+// in assets/units/index.json the battle draws them with their drawn-in-code look (units3d.js LOOKS), so a missing one is a note
+const PENDING = new Set(['Thunder Rider', 'Paladin', 'Firebrand', 'Earthshaker', 'Frost Wolf', 'Shade Imp']);
 for (const name in units) {
   const s = C.slugOf(name);
+  if (PENDING.has(name) && !index.includes(s)) { console.log('note:', name, 'has no Blender model yet (drawn in code until then)'); continue; }
   if (!index.includes(s)) fail(name, 'has no model in assets/units/index.json (' + s + ')');
   if (!fs.existsSync(path.join(DIR, s + '.glb'))) fail(name, 'has no full model');
   if (!fs.existsSync(path.join(DIR, 'lod', s + '.glb'))) fail(name, 'has no light model');

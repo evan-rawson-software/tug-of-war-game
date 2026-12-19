@@ -274,14 +274,17 @@ const B = {
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(K.cone(.2, .07, C.snow, 'cloth', sx * kw / 2, y0 + kh + .32, sz * kd / 2 + .05, 10));
     return { top: y0 + dh + .5, eave: y0 + kh, front: kd / 2 + .06, iw: kw, spot: [W / 2 - .12, D / 2 - .1], mark: [0, y0 + dh * .9, .17], crest: [0, y0 + dh + .5, -.05], halo: [0, y0 + dh + .7, -.05], rod: [0, y0 + dh + .5, -.05] };
   },
-  h_storm({ g, W, D, y0, f }) { // Crossroads Market: a striped stall under a tall signpost with three arms
-    g.add(K.rbox(.52, .26, .3, C.wood, 'wood', .08, y0 + .13, -.06, .03), K.box(.56, .03, .34, C.woodD, 'wood', .08, y0 + .27, -.06));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(K.cyl(.015, .015, .5, f.trim, 'wood', .08 + sx * .26, y0 + .25, -.06 + sz * .16, 5));
-    const aw = grp(.08, y0 + .5, -.04); aw.rotation.x = .3; for (let i = 0; i < 5; i++) aw.add(K.box(.115, .03, .44, i % 2 ? C.cream : f.roof, 'cloth', -.23 + i * .115, 0, 0)); g.add(aw);
-    for (let i = 0; i < 3; i++) g.add(K.cyl(.045, .045, .02, C.gold, 'metal', -.02 + i * .03, y0 + .3 + i * .02, -.04, 8)); g.add(K.box(.1, .08, .1, C.hay, 'cloth', .22, y0 + .32, -.06));
-    const px = -.24, pz = .18; g.add(K.cyl(.022, .028, 1.05, f.trim, 'wood', px, y0 + .52, pz, 6));
-    [[.82, .5, 1], [.68, -.7, -1], [.54, 2.3, 1]].forEach(([y, a, s2]) => { const arm = grp(px, y0 + y, pz); arm.rotation.y = a; arm.add(K.box(.3, .07, .02, C.cream, 'wood', .15 * s2, 0, 0), rot(K.cone(.05, .06, C.cream, 'wood', .32 * s2, 0, 0, 3), 0, 0, -s2 * Math.PI / 2)); g.add(arm); });
-    return { top: y0 + 1.05, eave: y0 + .5, front: .1, icicles: false, spot: [W / 2 - .12, D / 2 - .1], mark: [px, y0 + 1.0, pz + .03], crest: [px, y0 + 1.05, pz], rod: [px, y0 + 1.05, pz], halo: [px, y0 + 1.2, pz] };
+  h_storm({ g, W, D, y0, f }) { // Thunderhoof Stables: a timber stable with two half-doors, a horse looking out, hay and a horseshoe over the door
+    const bw = W - .16, bd = D * .62, bz = -.08, bh = .34, fz = bz + bd / 2 + .012;
+    g.add(K.rbox(bw, bh, bd, f.wall, f.wk, 0, y0 + bh / 2, bz, .02)); gableRoof(g, bw, bd, .26, f.roof, y0 + bh);
+    for (const sx of [-1, 1]) g.add(K.box(.04, bh, .04, f.trim, 'wood', sx * bw / 2, y0 + bh / 2, bz + bd / 2));
+    for (const sx of [-1, 1]) g.add(K.box(.2, .16, .02, f.trim, 'wood', sx * .16, y0 + .08, fz), K.box(.2, .12, .015, f.dark, 'wood', sx * .16, y0 + .23, fz - .004));
+    const hh = grp(-.16, y0 + .24, fz + .02); // a horse's head looking out of the left stall
+    hh.add(scl(K.ball(.06, '#6a4a32', 'cloth', 0, 0, .02), 1, 1.1, 1.6), K.box(.05, .05, .08, '#5a3e2a', 'cloth', 0, -.03, .1), rot(K.cone(.015, .05, '#5a3e2a', 'cloth', -.03, .07, 0, 4), 0, 0, .2), rot(K.cone(.015, .05, '#5a3e2a', 'cloth', .03, .07, 0, 4), 0, 0, -.2), K.box(.02, .1, .05, '#2a1d14', 'cloth', 0, .05, -.02)); g.add(hh);
+    g.add(rot(K.ring(.045, .012, C.steel, 'metal', 0, y0 + bh - .05, fz + .01, Math.PI * 1.4, true), 0, 0, -Math.PI * .2));
+    g.add(K.rbox(.16, .1, .1, C.hay, 'cloth', .28, y0 + .05, D / 2 - .1, .02), K.box(.5, .025, .025, f.trim, 'wood', -.05, y0 + .16, D / 2 - .06));
+    for (const sx of [-1, 1]) g.add(K.box(.025, .16, .025, f.trim, 'wood', -.05 + sx * .23, y0 + .08, D / 2 - .06));
+    return { top: y0 + bh + .3, eave: y0 + bh, front: fz, iw: bw, spot: [W / 2 - .12, -D / 2 + .12], mark: [0, y0 + bh + .1, fz - .05], crest: [0, y0 + bh + .26, bz], rod: [bw / 2 - .05, y0 + bh + .1, bz], halo: [0, y0 + bh + .45, bz] };
   },
   h_earth({ g, W, D, y0, f }) { // Pikeyard: a palisade yard with a barracks and racks of tall crossed pikes
     const bz = -D / 2 + .3; g.add(K.rbox(W - .2, .34, .42, f.wall, f.wk, 0, y0 + .17, bz, .02)); gableRoof(g, W - .2, .42, .24, f.roof, y0 + .34);
@@ -301,7 +304,7 @@ const B = {
     g.add(K.cyl(.006, .006, .12, C.iron, 'metal', .3, y0 + .38, .28, 3), K.lit(.04, .06, .04, '#ffcf6a', .3, y0 + .3, .28));
     return { top: y0 + 1.3, eave: y0 + .78, front: .29, iw: .5, spot: [-W / 2 + .14, D / 2 - .12], mark: [0, y0 + .9, .3], crest: [-.18, y0 + 1.25, 0], rod: [-.18, y0 + 1.2, 0], halo: [0, y0 + 1.48, 0] };
   },
-  h_light({ g, W, D, y0, f }) { // Tithe Chapel: a long nave and a tall bell tower with a spire
+  h_light({ g, W, D, y0, f }) { // Chapter of Dawn: the Paladins' chapter house, a long nave and a tall bell tower with a spire
     const nz = -.25, nd = D - .75; g.add(K.rbox(.6, .46, nd, f.wall, f.wk, 0, y0 + .23, nz, .02)); gableRoof(g, .6, nd, .36, f.roof, y0 + .46);
     for (let i = 0; i < 3; i++) for (const sx of [-1, 1]) g.add(K.lit(.02, .12, .06, f.light, sx * .305, y0 + .28, nz - nd / 2 + .2 + i * (nd - .4) / 2));
     const tz = D / 2 - .32, th = .95; g.add(K.rbox(.38, th, .38, f.wall, f.wk, 0, y0 + th / 2, tz, .02));
@@ -314,7 +317,7 @@ const B = {
   },
 
   // ===== DWARVES: squat grey stone, bronze roofs, gold runes, forge glow =====
-  d_fire({ g, W, D, y0, f }) { // Rune Forge: a long forge with two great chimneys, a glowing mouth and an anvil out front
+  d_fire({ g, W, D, y0, f }) { // Flamecaster Foundry: a long foundry with two great chimneys, a glowing furnace mouth and an anvil out front
     const bw = W - .3, bd = D - .3, bh = .44; g.add(K.rbox(bw, bh, bd, f.wall, 'stone', 0, y0 + bh / 2, -.04, .03), K.box(bw + .06, .07, bd + .06, f.trim, 'stone', 0, y0 + bh + .035, -.04));
     g.add(K.box(bw + .02, .04, bd + .02, f.accent, 'metal', 0, y0 + bh * .7, -.04), rot(K.cone(Math.hypot(bw, bd) * .36, .22, f.roof, 'roof', 0, y0 + bh + .18, -.04, 4), 0, Math.PI / 4, 0));
     for (const sx of [-1, 1]) { const x = sx * bw * .3; g.add(K.cyl(.11, .14, .72, f.stone, 'stone', x, y0 + bh + .36, -.12, 8), K.cyl(.14, .14, .06, f.trim, 'stone', x, y0 + bh + .72, -.12, 8), K.litCyl(.09, .09, .02, f.light, x, y0 + bh + .76, -.12, 8)); }
@@ -341,17 +344,20 @@ const B = {
     for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; g.add(rot(K.box(.012, .16, .012, f.accent, 'metal', Math.sin(a) * .2, y0 + .37, Math.cos(a) * .2), 0, a, 0)); }
     return { top: y0 + 1.84, eave: y0 + .27, front: .3, icicles: false, spot: [W / 2 - .13, D / 2 - .12], mark: [0, y0 + .2, .245], crest: [0, y0 + .27, .2], rod: [0, y0 + 1.68, 0], halo: [0, y0 + 1.95, 0] };
   },
-  d_earth({ g, W, D, y0, f, r }) { // Motherlode: a mine dug into a rocky hill, a winding tower with a big wheel, and a cart of gold on rails
-    const hill = grp(-.3, y0, -.35); hill.add(scl(K.dome(.62, '#8d8579', 'stone', 0, 0, 0, 9), 1.1, .9, 1)); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; hill.add(K.rock(.5 + r() * .3, C.rock, Math.sin(a) * .5, .1, Math.cos(a) * .45, r)); } hill.add(K.rock(.5, C.moss, .1, .5, -.1, r)); g.add(hill);
-    const ax = -.3, az = .2; g.add(K.box(.36, .4, .06, '#1a1210', 'stone', ax, y0 + .2, az), K.box(.06, .44, .06, C.woodD, 'wood', ax - .2, y0 + .22, az + .02), K.box(.06, .44, .06, C.woodD, 'wood', ax + .2, y0 + .22, az + .02), K.box(.5, .07, .08, C.woodD, 'wood', ax, y0 + .46, az + .02));
-    for (const sx of [-1, 1]) g.add(K.box(.02, .02, .7, '#6a6a74', 'metal', ax + sx * .09, y0 + .01, az + .38)); for (let i = 0; i < 5; i++) g.add(K.box(.26, .02, .04, C.woodD, 'wood', ax, y0 + .005, az + .1 + i * .14));
-    const cart = grp(ax, y0, az + .5); cart.add(K.rbox(.26, .14, .18, C.iron, 'metal', 0, .12, 0, .02)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) cart.add(rot(K.cyl(.04, .04, .02, C.woodD, 'wood', sx * .1, .04, sz * .07, 8), 0, 0, Math.PI / 2));
-    for (let i = 0; i < 7; i++) cart.add(K.ball(.04, C.gold, 'metal', (r() - .5) * .18, .21 + r() * .03, (r() - .5) * .1, 6, 4)); g.add(cart);
-    const hx = .45, hz = -.05, hh = 1.1; for (const sx of [-1, 1]) { g.add(rot(K.box(.04, hh, .04, C.wood, 'wood', hx + sx * .18, y0 + hh / 2, hz - .1), 0, 0, sx * .12), rot(K.box(.04, hh * .9, .04, C.wood, 'wood', hx + sx * .16, y0 + hh * .45, hz + .18), -.3, 0, sx * .12)); }
-    g.add(K.box(.36, .05, .05, f.roof, 'roof', hx, y0 + .5, hz - .1), K.box(.24, .05, .05, f.roof, 'roof', hx, y0 + hh - .05, hz - .1), rot(K.cone(.3, .16, f.roof, 'roof', ax, y0 + .56, az - .05, 4), 0, Math.PI / 4, 0));
-    const wh = grp(hx, y0 + hh + .08, hz - .1); wh.add(rot(K.ring(.22, .022, C.woodD, 'wood', 0, 0, 0, Math.PI * 2, true), 0, Math.PI / 2, 0)); for (let i = 0; i < 4; i++) wh.add(rot(K.box(.02, .42, .02, C.wood, 'wood', 0, 0, 0), i * Math.PI / 4, 0, 0)); wh.add(rot(K.cyl(.03, .03, .1, C.iron, 'metal', 0, 0, 0, 6), 0, 0, Math.PI / 2)); g.add(wh);
-    g.add(K.cyl(.004, .004, .9, '#3a3030', 'metal', hx, y0 + .75, hz + .1, 3)); for (let i = 0; i < 5; i++) g.add(K.ball(.06, C.gold, 'metal', .55 + (r() - .5) * .3, y0 + .05, .6 + (r() - .5) * .2, 6, 4)); g.add(K.rock(.32, f.trim, .45, y0 + .04, .6, r));
-    return { top: y0 + hh + .3, eave: y0 + .46, front: az + .03, iw: .4, icicles: true, spot: [W / 2 - .14, D / 2 - .12], mark: [ax, y0 + .5, az + .07], crest: [hx, y0 + hh + .3, hz - .1], rod: [-.3, y0 + .55, -.35], halo: [hx, y0 + hh + .5, hz - .1] };
+  d_earth({ g, W, D, y0, f, eg }) { // Stonebreaker Gate: a rune-cut gate between two squat towers, with a stone golem standing guard
+    const gz = -.15, tw = .42, th = .95, gw = W - 2 * tw - .1, tx = W / 2 - tw / 2 - .05;
+    for (const sx of [-1, 1]) {
+      const x = sx * tx; g.add(K.rbox(tw, th, .62, f.wall, 'stone', x, y0 + th / 2, gz, .03), K.box(tw + .06, .07, .68, f.trim, 'stone', x, y0 + th + .035, gz));
+      g.add(rot(K.cone(.36, .3, f.roof, 'roof', x, y0 + th + .22, gz, 4), 0, Math.PI / 4, 0), K.box(tw + .02, .04, .64, f.accent, 'metal', x, y0 + th * .62, gz), K.lit(.05, .1, .02, f.light, x, y0 + th * .78, gz + .315));
+    }
+    g.add(K.box(gw + .24, .2, .56, f.trim, 'stone', 0, y0 + .8, gz), K.rbox(gw + .1, .72, .46, f.stone, 'stone', 0, y0 + .36, gz - .03, .02));
+    g.add(K.box(gw - .06, .62, .03, f.dark, 'wood', 0, y0 + .31, gz + .215)); for (const y of [.14, .44]) g.add(K.box(gw - .04, .035, .04, C.iron, 'metal', 0, y0 + y, gz + .225));
+    for (let i = 0; i < 5; i++) g.add(K.lit(.035, .06, .01, eg, -gw / 2 + .08 + i * (gw - .16) / 4, y0 + .8, gz + .285));
+    const gm = grp(0, y0, D / 2 - .33); // the golem, kneeling on guard in front of the gate
+    gm.add(K.rbox(.3, .34, .22, C.rock, 'stone', 0, .42, 0, .05), K.rbox(.16, .13, .14, C.rock, 'stone', 0, .66, .02, .03), K.lit(.03, .015, .01, eg, -.035, .67, .095), K.lit(.03, .015, .01, eg, .035, .67, .095), K.lit(.06, .07, .01, eg, 0, .45, .115));
+    for (const sx of [-1, 1]) gm.add(K.rbox(.1, .32, .11, C.rock, 'stone', sx * .22, .36, .02, .03), K.rbox(.12, .26, .13, '#8a857c', 'stone', sx * .08, .13, 0, .03));
+    g.add(gm);
+    return { top: y0 + th + .37, eave: y0 + th, front: gz + .3, iw: W - .2, icicles: false, spot: [W / 2 - .15, D / 2 - .15], mark: [0, y0 + .9, gz + .29], crest: [-tx, y0 + th + .37, gz], rod: [tx, y0 + th + .37, gz], halo: [0, y0 + th + .6, gz] };
   },
   d_shadow({ g, W, D, y0, f, eg }) { // Runecaster's Vault: a heavy vault with a round door, behind a row of glowing runestones
     const vz = -.35, vw = W - .2, vd = .8, vh = .5; g.add(K.rbox(vw, vh, vd, f.wall, 'stone', 0, y0 + vh / 2, vz, .03), K.box(vw + .08, .08, vd + .08, f.trim, 'stone', 0, y0 + vh + .04, vz));
@@ -435,12 +441,18 @@ const B = {
     skull(g, .55, y0 + .45, .35); g.add(K.cyl(.015, .015, .4, f.trim, 'wood', .55, y0 + .2, .35, 4));
     return { top: y0 + 1.42, eave: y0 + .6, front: .5, icicles: false, spot: [-W / 2 + .2, D / 2 - .2], mark: [0, y0 + .6, .34], crest: [.55, y0 + .52, .35], rod: [-.55, y0 + .1, -.4], halo: [0, y0 + 1.15, 0] };
   },
-  o_frost({ g, W, D, y0, f }) { // Frostfang Bazaar: a hide tent behind two huge curved tusks, with furs hung to dry
-    g.add(rot(K.cone(.38, .62, f.wall, 'cloth', 0, y0 + .31, -.08, 6), 0, .3, 0), K.box(.16, .24, .03, f.dark, 'wood', 0, y0 + .12, .22), K.cyl(.012, .012, .2, f.trim, 'wood', 0, y0 + .7, -.08, 4));
-    for (const sx of [-1, 1]) { const t = grp(sx * .2, y0, .26); for (let i = 0; i < 5; i++) t.add(rot(K.cyl(.045 - i * .008, .05 - i * .008, .16, C.bone, 'stone', sx * -i * .03, .08 + i * .14, i * i * .006, 6), -i * .05, 0, sx * i * .18)); t.add(rot(K.cone(.015, .08, C.bone, 'stone', sx * -.17, .8, .1, 5), 0, 0, sx * .9)); g.add(t); }
-    g.add(K.box(.04, .5, .04, f.trim, 'wood', .32, y0 + .25, -.24), K.box(.04, .5, .04, f.trim, 'wood', -.32, y0 + .25, -.24), K.box(.68, .03, .03, f.trim, 'wood', 0, y0 + .48, -.24));
-    for (let i = 0; i < 3; i++) g.add(K.box(.14, .2, .02, i % 2 ? C.snow : '#c9b89a', 'cloth', -.2 + i * .2, y0 + .37, -.24)); g.add(K.rbox(.14, .1, .12, C.wood, 'wood', -.28, y0 + .05, .2, .02), K.box(.08, .06, .08, C.hay, 'cloth', -.28, y0 + .13, .2));
-    return { top: y0 + .82, eave: y0 + .48, front: -.22, iw: .6, spot: [.3, .3], mark: [0, y0 + .78, .3], crest: [0, y0 + .78, -.08], rod: [0, y0 + .78, -.08], halo: [0, y0 + .95, -.08] };
+  o_frost({ g, W, D, y0, f }) { // Frostfang Kennels: a low log kennel under a hide roof, two den holes, tusk posts and a frost wolf on watch
+    const kz = -.12, kw = W - .2, kd = .46, kh = .24;
+    g.add(K.rbox(kw, kh, kd, f.wall, 'wood', 0, y0 + kh / 2, kz, .03));
+    for (let i = 0; i < 3; i++) g.add(rot(K.cyl(.025, .025, kw + .04, C.bark, 'wood', 0, y0 + .05 + i * .08, kz + kd / 2 + .005, 6), 0, 0, Math.PI / 2));
+    g.add(rot(K.box(kw + .1, .03, kd * .62, '#c9b89a', 'cloth', 0, y0 + kh + .08, kz - kd * .2), .38, 0, 0), rot(K.box(kw + .1, .03, kd * .62, '#c9b89a', 'cloth', 0, y0 + kh + .08, kz + kd * .2), -.38, 0, 0));
+    for (const sx of [-1, 1]) g.add(rot(K.cyl(.07, .07, .02, f.dark, 'wood', sx * .14, y0 + .09, kz + kd / 2 + .03, 10), Math.PI / 2));
+    for (const sx of [-1, 1]) g.add(rot(K.cone(.03, .34, C.bone, 'stone', sx * (kw / 2 + .02), y0 + .2, kz + kd / 2, 6), -.2, 0, sx * .25));
+    const wf = grp(.06, y0, D / 2 - .17);
+    wf.add(scl(K.ball(.08, '#dfe9ef', 'cloth', 0, .07, 0), 1.6, .8, 1), K.ball(.05, '#dfe9ef', 'cloth', .13, .1, .02), rot(K.cone(.025, .07, '#cfdbe2', 'cloth', .17, .11, .02, 4), 0, 0, -Math.PI / 2),
+      rot(K.cone(.015, .04, '#cfdbe2', 'cloth', .12, .15, 0, 4), 0, 0, .2), rot(K.cone(.015, .04, '#cfdbe2', 'cloth', .14, .15, .04, 4), 0, 0, -.2), rot(K.cyl(.015, .025, .12, '#cfdbe2', 'cloth', -.15, .06, 0, 5), 0, 0, 1.2)); g.add(wf);
+    g.add(K.ball(.025, C.bone, 'stone', -.28, y0 + .02, D / 2 - .12, 6, 4), rot(K.cyl(.01, .01, .1, C.bone, 'stone', -.24, y0 + .02, D / 2 - .1, 4), 0, .5, Math.PI / 2));
+    return { top: y0 + kh + .2, eave: y0 + kh + .02, front: kz + kd / 2, iw: kw, spot: [-W / 2 + .13, D / 2 - .12], mark: [0, y0 + kh - .04, kz + kd / 2 + .04], crest: [0, y0 + kh + .17, kz], rod: [kw / 2 - .05, y0 + kh + .1, kz], halo: [0, y0 + kh + .35, kz] };
   },
   o_storm({ g, W, D, y0, f, r }) { // Wyvern Roost: a tall crag of stacked rock with a perch beam, a nest and a wyvern skull
     const cx = -.38; [[.36, .26, .42, 0], [.28, .2, .4, .42], [.21, .13, .38, .82]].forEach(([rb, rt, h, y], i) => g.add(rot(K.cyl(rt, rb, h, i % 2 ? '#7d776d' : '#8a8378', 'stone', cx + (r() - .5) * .05, y0 + y + h / 2, (r() - .5) * .05, 6), 0, r() * 3, (r() - .5) * .12)));
@@ -566,14 +578,16 @@ const B = {
     for (const sx of [-1, 1]) gg.add(K.ball(.04, '#6e6874', 'stone', sx * .07, .02, .08, 6, 4)); g.add(gg);
     return { top: y0 + 1.4, eave: y0 + .98, front: .14, icicles: false, spot: [W / 2 - .13, D / 2 - .13], mark: [0, y0 + .2, .205], crest: [-.15, y0 + 1.02, -.15], rod: [.15, y0 + 1.02, -.15], halo: [0, y0 + 1.55, 0] };
   },
-  de_shadow({ g, W, D, y0, f, eg }) { // Soul Market: a dark stall with horned awning, shelves of soul jars and a hanging soul cage
-    g.add(K.rbox(.6, .28, .3, f.wall, 'stone', 0, y0 + .14, -.05, .02), K.box(.64, .03, .34, f.trim, 'stone', 0, y0 + .29, -.05));
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(K.cyl(.018, .02, .6, f.trim, 'stone', sx * .3, y0 + .3, -.05 + sz * .16, 5));
-    g.add(rot(K.box(.7, .03, .46, f.roof, 'cloth', 0, y0 + .62, -.05), .2, 0, 0)); for (const sx of [-1, 1]) g.add(rot(K.cone(.035, .2, C.bone, 'stone', sx * .36, y0 + .7, .12, 5), .3, 0, -sx * .6));
-    for (let i = 0; i < 5; i++) { g.add(K.cyl(.028, .028, .07, '#c0b8d0', 'metal', -.22 + i * .11, y0 + .34, -.08, 6), K.litCyl(.02, .02, .05, eg, -.22 + i * .11, y0 + .34, -.08, 6)); }
-    const cg = grp(.2, y0 + .52, .2); cg.add(K.cyl(.006, .006, .1, C.iron, 'metal', 0, .1, 0, 3), K.ring(.07, .008, C.iron, 'metal', 0, 0, 0), K.ring(.07, .008, C.iron, 'metal', 0, -.18, 0)); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; cg.add(K.cyl(.005, .005, .18, C.iron, 'metal', Math.sin(a) * .07, -.09, Math.cos(a) * .07, 3)); }
-    g.add(cg, K.orb(.04, eg, .2, y0 + .43, .2), K.haze(.08, eg, .2, y0 + .43, .2), K.box(.03, .03, .25, f.trim, 'stone', .2, y0 + .63, .08));
-    return { top: y0 + .82, eave: y0 + .62, front: .17, iw: .6, spot: [-W / 2 + .13, D / 2 - .12], mark: [0, y0 + .18, .105], crest: [0, y0 + .66, -.1], rod: [-.3, y0 + .62, -.2], halo: [0, y0 + .95, -.05] };
+  de_shadow({ g, W, D, y0, f, eg }) { // Imp Warren: a scorched mound riddled with glowing burrows, ringed by horns, with an imp perched on top
+    g.add(scl(K.dome(.38, f.wall, 'stone', 0, y0, -.04, 10), 1, .8, 1), scl(K.dome(.2, f.trim, 'stone', .12, y0 + .22, -.04, 8), 1, .7, 1));
+    [[-.18, .1, .2], [.2, .08, .18], [0, .16, .3], [-.05, .26, .08]].forEach(([x, y, z]) => g.add(K.ball(.055, f.dark, 'stone', x, y0 + y, z - .04, 7, 5), K.orb(.03, eg, x, y0 + y, z - .01)));
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2; g.add(rot(K.cone(.025, .16, C.bone, 'stone', Math.sin(a) * .4, y0 + .06, Math.cos(a) * .36 - .04, 5), Math.cos(a) * .5, 0, -Math.sin(a) * .5)); }
+    const imp = grp(.02, y0 + .32, -.06);
+    imp.add(K.ball(.045, '#a12f3b', 'cloth', 0, .04, 0), K.ball(.032, '#a12f3b', 'cloth', 0, .1, .01), rot(K.cone(.01, .04, C.bone, 'stone', -.02, .14, 0, 4), 0, 0, .3), rot(K.cone(.01, .04, C.bone, 'stone', .02, .14, 0, 4), 0, 0, -.3),
+      K.lit(.012, .008, .005, '#ffd35a', -.012, .105, .04), K.lit(.012, .008, .005, '#ffd35a', .012, .105, .04));
+    for (const sx of [-1, 1]) imp.add(rot(scl(K.cone(.05, .1, '#5a1a22', 'cloth', sx * .06, .06, -.02, 3), 1, 1, .25), 0, 0, sx * 1.2));
+    g.add(imp, K.haze(.12, eg, 0, y0 + .2, .12));
+    return { top: y0 + .5, eave: y0 + .25, front: .3, icicles: false, spot: [W / 2 - .12, D / 2 - .1], mark: [0, y0 + .12, .33], crest: [-.2, y0 + .3, -.2], rod: [.25, y0 + .2, -.25], halo: [0, y0 + .68, -.04] };
   },
   de_light({ g, W, D, y0, f }) { // Fallen Bastion: a black wall with gold trim and a gate, two great stone wings and a broken halo behind
     const fw = W - .3, wh = .5; g.add(K.rbox(fw, wh, .3, f.wall, 'stone', 0, y0 + wh / 2, .1, .02), K.box(fw + .04, .04, .34, f.accent, 'metal', 0, y0 + wh, .1)); crenels(g, fw, .3, y0 + wh + .02, f.wall, 'stone', .08);
@@ -586,21 +600,32 @@ const B = {
 };
 
 // a building whose id has no model of its own (a new building, say) still gets a fitting one: the closest model of its kind
-const FALLBACK = { spawner: 'h_earth', economy: 'h_storm', aura: 'd_storm' };
+const FALLBACK = { spawner: 'h_earth', aura: 'd_storm' };
 
 // ---------- building a model ----------
 const cache = new Map();
 // def: the building; o: { team (0 yours, 1 the enemy, or none), lv (level), w, h (footprint as placed, maybe turned),
-// f, e (faction and element, when an event has changed them) }. Returns a new Group each call (a clone of a cached model).
+// f, e (faction and element, when an event has changed them), path ('A' or 'B', the upgrade path picked in battle) }.
+// Returns a new Group each call (a clone of a cached model).
 export function buildingModel(def, o = {}) {
   const id = def.base || def.id, f = o.f || def.faction, e = o.e || def.element, lv = Math.max(0, Math.min(o.lv || 0, 12));
   const dw = def.w || 1, dh = def.h || 1, fw = o.w || dw, fh = o.h || dh, turned = fw !== dw && fw === dh && fw !== fh;
-  const colors = teamColors(), key = [id, f, e, dw, dh, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, colors[0].main, colors[1].main].join('|');
+  const path = o.path === 'A' || o.path === 'B' ? o.path : '';
+  const colors = teamColors(), key = [id, f, e, dw, dh, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, path, colors[0].main, colors[1].main].join('|');
   let src = cache.get(key);
-  if (!src) { src = make(def, id, f, e, dw, dh, turned, o.team, lv); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
+  if (!src) { src = make(def, id, f, e, dw, dh, turned, o.team, lv, path); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
   const g = src.clone(); g.userData.id = def.id; return g;
 }
-function make(def, id, F, e, dw0, dh0, turned, team, lv) {
+// the upgrade path picked in battle (Evan, 2026-12-19): a small standard at the middle of the plinth's left edge,
+// a gold spearhead for path A and a round gold shield for path B (placeholders until the building art pass)
+function pathMark(g, W, D, path) {
+  if (path !== 'A' && path !== 'B') return;
+  const x = -W / 2 + .06, z = 0;
+  g.add(K.cyl(.014, .018, .42, C.woodD, 'wood', x, .14 + .21, z, 5));
+  if (path === 'A') g.add(K.cone(.06, .16, C.gold, 'metal', x, .14 + .5, z, 4), K.box(.14, .02, .02, C.gold, 'metal', x, .14 + .42, z));
+  else g.add(rot(K.cyl(.09, .09, .025, C.gold, 'metal', x, .14 + .44, z + .02, 12), Math.PI / 2), rot(K.cyl(.05, .05, .03, '#8a5a1a', 'metal', x, .14 + .44, z + .03, 10), Math.PI / 2));
+}
+function make(def, id, F, e, dw0, dh0, turned, team, lv, path) {
   // a square building bigger than 2x2 (the Gold buildings since bases grew, 2026-12-18) is its 2x2 model scaled up whole,
   // so towers, doors and roofs keep their proportions instead of a wide flat plinth with a small building on it
   const S = dw0 === dh0 && dw0 > 2 ? dw0 / 2 : 1, dw = dw0 / S, dh = dh0 / S;
@@ -613,6 +638,7 @@ function make(def, id, F, e, dw0, dh0, turned, team, lv) {
   const s = build({ g, W, D, y0, f, F, e, ec: ECOL[e] || '#fff', eg: EGLOW[e] || '#fff', r, big });
   element(g, e, W, D, y0, s, big);
   levels(g, W, D, lv, team, e, s);
+  pathMark(g, W, D, path);
   bake(g);
   if (turned) g.rotation.y = Math.PI / 2;
   if (S !== 1) g.scale.setScalar(S);

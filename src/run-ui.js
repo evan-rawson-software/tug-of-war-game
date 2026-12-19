@@ -56,7 +56,8 @@
   }
   const entry = key => run.pool.find(p => p.key === key);
   const defOf = p => Run.defFor(p);
-  const upName = p => p.up ? ' <span class="chip goldt">Version ' + p.up + '</span>' : '';
+  // a head start (Evan, 2026-12-19, "Head start"): the building arrives this many levels higher in every battle
+  const upName = p => p && p.head ? ' <span class="chip goldt">Head start +' + p.head + '</span>' : '';
 
   // ---------- icons (simple shapes; the final art style is undecided) ----------
   const svg = (inner, vb) => `<svg viewBox="${vb || '0 0 32 32'}" aria-hidden="true">${inner}</svg>`;
@@ -87,8 +88,8 @@
   const TYPE = { battle: 'Battle', elite: 'Elite battle', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade' };
   const TYPE_TEXT = {
     shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a pool building here (the only way to remove one).',
-    event: 'Something happens on the road: a chance to change a building\'s faction or element, or to upgrade a building.',
-    upgrade: 'One free upgrade: version A or B of a pool building, locked for the run.',
+    event: 'Something happens on the road: a chance to change a building\'s faction or element, or to give a building a head start.',
+    upgrade: 'One free head start: a pool building arrives one level higher in every battle for the rest of the run.',
   };
 
   // ---------- HUD ----------
@@ -126,7 +127,7 @@
   }
   const tagChanged = p => p && (p.faction !== Game.DEF[p.id].faction || p.element !== Game.DEF[p.id].element);
   const poolTitle = p => (p ? upName(p) : '') + (tagChanged(p) ? ' <span class="chip">Tag changed</span>' : '');
-  const poolBadge = p => (p.up ? `<span class="chip">Version ${esc(p.up)}</span>` : '') + (tagChanged(p) ? '<span class="chip">Tag changed</span>' : '');
+  const poolBadge = p => (p.head ? `<span class="chip">Head start +${p.head}</span>` : '') + (tagChanged(p) ? '<span class="chip">Tag changed</span>' : '');
   function towerLine() {
     const t = run.tower || {};
     return (t.hp || t.dmg) ? `Tower bonus: +${t.hp || 0} HP · +${t.dmg || 0} DMG` : 'Tower bonus: none yet (buy one in a shop).';
@@ -135,13 +136,7 @@
   // ---------- cards ----------
   // a card for lists that keep one card per building (upgrades): picture, name, icons, short ability, partner (cards.js)
   function buildingCard(def, p) {
-    return el('div', 'card', Cards.compact(def, { title: `${p && !def.up ? upName(p) : ''}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
-  }
-  // run.js gives every building the same stand-in versions; the real A and B are undecided (Humans have drafts only)
-  function upgradeText(p, path) {
-    const t = Run.describeUpgrade(p, path) || 'Not written yet.', draft = Game.DEF[p.id]['up' + path];
-    return '<span class="tag ph">Placeholder</span> ' + esc(t.charAt(0).toUpperCase() + t.slice(1)) +
-      (draft ? `<div class="stat">Drafted version, not in the demo yet: ${esc(draft)}</div>` : '');
+    return el('div', 'card', Cards.compact(def, { title: `${upName(p)}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
   }
 
   // ---------- 3D scenes (screens3d.js); each screen keeps its flat version for devices without 3D ----------
@@ -487,9 +482,10 @@
   // ---------- loadout and battle (ui.js) ----------
   function toLoadout() {
     const n = Run.node(run, run.at), ids = [], keyOf = {};
-    run.pool.forEach(p => { const d = defOf(p); if (!keyOf[d.id]) { keyOf[d.id] = p.key; ids.push(d.id); } });
+    const heads = {};
+    run.pool.forEach(p => { const d = defOf(p); if (!keyOf[d.id]) { keyOf[d.id] = p.key; ids.push(d.id); if (p.head) heads[d.id] = p.head; } });
     B.loadout({
-      ids, preset: presetIds(keyOf),
+      ids, heads, preset: presetIds(keyOf),
       title: (n.echo ? 'Echo battle' : (TYPE[n.type] || 'Battle')) + ': ' + ((n.echo && n.echo.name) || (n.enemy && n.enemy.name) || 'enemy'),
       war: { key: run.seed + '@' + n.id, enemy: n.echo
         ? { factions: n.echo.factions, elements: n.echo.elements, kinds: n.echo.playerIds.length, towerHp: DATA.CFG.towerHp + (n.echo.tower.hp || 0), startLevel: 1 }
@@ -572,11 +568,11 @@
       }
     }
     if ((o.upgrades || []).length) {
-      sec('Or upgrade one you own', 'upgrades');
+      sec('Or give one you own a head start', 'upgrades');
       const g = el('div', 'offer');
       o.upgrades.forEach((key, i) => {
         const p = entry(key); if (!p) return;
-        g.appendChild(upgradeCard(p, path => { logMark = run.log.length; act(call('pick', 'upgrade', i, path)); }));
+        g.appendChild(upgradeCard(p, () => { logMark = run.log.length; act(call('pick', 'upgrade', i)); }));
       });
       body.appendChild(g);
     }
@@ -587,16 +583,17 @@
     if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(call('skip')); }, 'btnSkip'));
     setBar(bar, o.kind === 'start' ? 'Your first four buildings. More come from battles, elites and shops.' : '');
   }
+  // a head start card (replaced the run's versions A and B, Evan 2026-12-19): the building, its level now and after, one button.
+  // At level 4 and up it asks for its path when you place it in battle; the paths are on the card.
   function upgradeCard(p, onPick, label) {
     const d = defOf(p), c = buildingCard(d, p);
     const ups = el('div', 'ups');
-    ['A', 'B'].forEach(path => {
-      const u = el('div', 'up', `<b class="goldt">Version ${path}</b><div>${upgradeText(p, path)}</div>`);
-      u.appendChild(btn((label || 'Take') + ' ' + path, 'gold', () => onPick(path)));
-      ups.appendChild(u);
-    });
-    c.appendChild(el('div', 'stat', 'Permanent for the run. In-battle levels stack on top.'));
+    const u = el('div', 'up', `<b class="goldt">Head start${p.head ? ' +' + (p.head + 1) : ''}</b><div>${esc(Run.describeHeadStart(p, 1))}</div>` + (p.head ? `<div class="stat">Now: ${esc(Run.describeHeadStart(p))}</div>` : ''));
+    u.appendChild(btn((label || 'Take') + ' head start', 'gold', () => onPick()));
+    ups.appendChild(u);
+    c.appendChild(el('div', 'stat', 'For the rest of the run, like enemy buildings that arrive upgraded. In-battle levels go on top.'));
     c.appendChild(ups);
+    c.insertAdjacentHTML('beforeend', Cards.pathsHtml(d));
     return c;
   }
 
@@ -653,12 +650,12 @@
     const ev = run.event || {}, body = $('runBody'); body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${esc(ev.title || 'Event')}</h2><div class="sub">${esc(ev.text || '')}</div>`));
     if (ev.kind === 'upgrade') {
-      body.appendChild(el('div', 'secH', '<span>Choose a building and a version</span>'));
+      body.appendChild(el('div', 'secH', '<span>Choose a building for the head start</span>'));
       const g = el('div', 'offer');
-      eligibleForUpgrade(ev.keys).forEach(p => g.appendChild(upgradeCard(p, path => act(call('eventChoose', { key: p.key, path })), 'Choose')));
+      eligibleForUpgrade(ev.keys).forEach(p => g.appendChild(upgradeCard(p, () => act(call('eventChoose', { key: p.key })), 'Choose')));
       body.appendChild(g);
       s3('s3Run', 'anvil', { key: 'evup' + run.seed + '@' + run.at, defs: eligibleForUpgrade(ev.keys).map(defOf) });
-      if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building in your pool is already upgraded.'));
+      if (!g.children.length) body.appendChild(el('div', 'mute', 'No building in your pool can take a head start.'));
       setBar([btn('Leave', '', () => act(call('leave')), 'btnLeaveNode')]);
       return;
     }
@@ -706,7 +703,7 @@
     setBar([btn('Leave', '', () => { pick = { key: null, axis: null, tag: null }; act(call('leave')); }, 'btnLeaveNode'), ok],
       p && pick.tag ? `${esc(defOf(p).name)}: ${esc(p[pick.axis])} becomes ${esc(pick.tag)}.` : '');
   }
-  const eligibleForUpgrade = keys => (keys ? keys.map(entry).filter(Boolean) : run.pool.filter(p => !p.up));
+  const eligibleForUpgrade = keys => (keys || Run.upgradable(run)).map(entry).filter(Boolean);
 
   // ---------- upgrade node ----------
   function renderUpgradeNode() {
@@ -714,11 +711,11 @@
     const body = $('runBody'); body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.upgrade)}</h2><div class="sub">${TYPE_TEXT.upgrade}</div>`));
     const g = el('div', 'offer');
-    eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, path => act(call('upgradeNode', p.key, path)), 'Choose')));
+    eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, () => act(call('upgradeNode', p.key)), 'Choose')));
     body.appendChild(g);
     s3('s3Run', 'anvil', { key: 'forge' + run.seed + '@' + run.at, defs: eligibleForUpgrade(Run.upgradable(run)).map(defOf) });
-    if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building in your pool is already upgraded.'));
-    setBar([btn('Leave without upgrading', '', () => act(call('leave')), 'btnLeaveNode')]);
+    if (!g.children.length) body.appendChild(el('div', 'mute', 'No building in your pool can take a head start.'));
+    setBar([btn('Leave without a head start', '', () => act(call('leave')), 'btnLeaveNode')]);
   }
 
   // ---------- run end ----------

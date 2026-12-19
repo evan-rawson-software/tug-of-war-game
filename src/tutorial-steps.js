@@ -123,7 +123,7 @@ window.TUTORIAL_STEPS = {
         { target: 'gold', title: 'Gold', text: 'Gold is for this battle only. You earn more every round, and income grows each round.' },
         { target: 'buildMenu', title: 'Build', text: 'Your loadout. Tap a building to pick it for placing. Each extra copy costs more.' },
         { target: 'grid', until: 'placed', doText: 'Tap a glowing tile.', title: 'Your base', text: 'Place it on a glowing tile of your base. More tiles open each round.' },
-        { target: 'grid', title: 'Upgrades', text: 'Tap a placed building to upgrade or sell it. Each level makes its units stronger.' },
+        { target: 'grid', title: 'Upgrades', text: 'Tap a placed building to upgrade or sell it. Each level makes its units stronger. At level 4 you pick one of its two paths for this battle.' },
         { target: 'mine', title: 'Gold mine', text: 'The mine raises your income every round. It pays back slowly, so it suits a long fight.' },
         { target: 'tower', title: 'Tower upgrades', text: 'Adds max life and tower damage. It doesn\'t heal, so it\'s best bought early.' },
         { target: 'bonuses', title: 'Your bonuses', text: 'Bonuses you\'ve switched on show here, with how many more buildings the next step needs.' },
@@ -149,7 +149,7 @@ window.TUTORIAL_STEPS = {
       id: 'reward', title: 'Rewards', screen: 'reward',
       steps: [
         { target: 'rewardCards', text: 'Take one reward: a new building for your pool...' },
-        { target: 'rewardUps', when: 'rewardUps', text: '...or a permanent upgrade for one you own, version A or B, for the rest of the run.' },
+        { target: 'rewardUps', when: 'rewardUps', text: '...or a head start for one you own: it arrives a level higher in every battle for the rest of the run.' },
         { target: 'rewardSkip', when: 'rewardSkip', text: 'Nothing you want? Skip it for crowns.' },
       ],
     },
@@ -164,11 +164,11 @@ window.TUTORIAL_STEPS = {
     },
     {
       id: 'event', title: 'Event', screen: 'event',
-      steps: [ { text: 'Something happens on the road. Events can change a building\'s faction or element, or upgrade it.' } ],
+      steps: [ { text: 'Something happens on the road. Events can change a building\'s faction or element, or give it a head start.' } ],
     },
     {
       id: 'upgradeNode', title: 'Upgrade', screen: 'upgradeNode',
-      steps: [ { text: 'One free upgrade: pick version A or B for a building in your pool. It stays for the run.' } ],
+      steps: [ { text: 'One free head start: pick a building in your pool. It arrives a level higher in every battle for the rest of the run.' } ],
     },
   ],
 };

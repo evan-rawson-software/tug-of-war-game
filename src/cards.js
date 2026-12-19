@@ -16,14 +16,14 @@
   const SHORT = {
     h_fire: { a: 'Mark', d: 'Your melee deal +30% to enemies it hits.', p: 'Its units Mark too.' },
     h_frost: { a: 'Guard', d: 'Enemies in reach must attack Knights first.', p: 'Its units take 20% less damage.' },
-    h_storm: { a: 'Trade', d: '+5 gold a round for each faction you have placed.', p: 'It counts as 2 factions.' },
+    h_storm: { a: 'Thunder charge', d: 'Its first hit stuns the target for 1s.', p: 'Its units\' first hit stuns for 1s.' },
     h_earth: { a: 'Reach', d: 'Pikemen hit flyers.', p: 'Its melee units gain Reach.' },
     h_shadow: { a: 'Cloak', d: 'Touching spawners\' units can\'t be targeted until they attack.', p: 'Its units\' first attack is a critical hit.' },
-    h_light: { a: 'Tithe', d: '+1 gold for each of your units alive at round end (max 60).', p: 'Its survivors count double.' },
-    d_fire: { a: 'Refund', d: 'Refunds 40% of the gold you spent on upgrades each round.', p: 'Its upgrades cost 25% less.' },
+    h_light: { a: 'Devotion', d: 'Your units near a Paladin take 15% less damage.', p: 'Its units take another 10% less damage near Paladins.' },
+    d_fire: { a: 'Flame spray', d: 'Short range. Each burst hits up to 3 enemies in front.', p: 'Its units set what they hit burning for 2s.' },
     d_frost: { a: 'Sunder', d: 'Enemies hit take +25% damage for 3s.', p: 'Its units gain Sunder.' },
     d_storm: { a: 'Arc', d: 'Touching spawners\' attacks arc to 1 more enemy for 40%.', p: 'Its units\' first hit stuns.' },
-    d_earth: { a: 'Deep vein', d: '6 gold a round, +4 more for every round it has stood.', p: 'Adds 4 gold a round.' },
+    d_earth: { a: 'Quake', d: 'Every hit slows the enemies around the target for 2s.', p: 'Its units get +20% health.' },
     d_shadow: { a: 'Rune of Weakness', d: 'Enemies hit deal 25% less damage for 3s.', p: 'Its units gain Rune of Weakness.' },
     d_light: { a: 'Bombard', d: 'Long range. Splash (3 enemies), +50% to towers. Can\'t hit flyers.', p: 'Its units deal +50% to towers.' },
     e_fire: { a: 'Burn', d: 'Enemies hit burn for 3s.', p: 'Its units gain Burn.' },
@@ -33,7 +33,7 @@
     e_shadow: { a: 'Finisher', d: 'Double damage to enemies below 30% health.', p: 'Its units gain Finisher.' },
     e_light: { a: 'Moonrise', d: 'The strongest touching spawner triggers twice a round.', p: 'It triggers twice too.' },
     o_fire: { a: 'Flings goblins', d: 'Splash (3 enemies). Every 2nd shot drops a goblin. Can\'t hit flyers.', p: 'It makes 1 extra unit.' },
-    o_frost: { a: 'Barter', d: '+5 gold a round for each element you have placed.', p: 'It counts as 1 extra element.' },
+    o_frost: { a: 'Pack', d: '+10% damage per other wolf nearby (max +30%).', p: 'Its units move 20% faster.' },
     o_storm: { a: 'Sky hunters', d: 'Flyers that deal +75% damage to other flyers.', p: 'This Roost makes 1 extra rider.' },
     o_earth: { a: 'Bloodlust', d: '+15% damage per kill (max +150%).', p: 'Its units gain Bloodlust.' },
     o_shadow: { a: 'Snipe', d: 'Shoots ranged units, casters and siege first.', p: 'Its units\' first attack is a critical hit.' },
@@ -48,13 +48,13 @@
     de_frost: { a: 'Ice spikes', d: 'Every hit slows the target by 30%.', p: 'Its units slow what they hit.' },
     de_storm: { a: 'Tempest', d: 'Splash (3 enemies). Each attack is 10% stronger than the last.', p: 'Its attacks arc to 1 more enemy.' },
     de_earth: { a: 'Tower dive', d: 'Waits until your front line reaches the enemy tower, then flies straight at it.', p: 'Its units deal +50% to towers.' },
-    de_shadow: { a: 'Blood price', d: '+2 gold for each of your units that died last round (max 50).', p: 'Its deaths pay double.' },
+    de_shadow: { a: 'Hex', d: 'Enemies hit deal 10% less damage for 3s.', p: 'Its units Hex what they hit.' },
     de_light: { a: 'Lance charge', d: 'Its first attack deals ×3 damage.', p: 'Its units\' first attack is a critical hit.' },
   };
   const baseId = def => def.base || def.id;
   // a building added later without a short entry falls back to its full text
   const short = def => SHORT[baseId(def)] || { a: '', d: def.text || '', p: def.adjText || '' };
-  // who the partner is: an aura or economy partner is often a spawner, said in the full text
+  // who the partner is: an aura's partner is often a spawner, said in the full text
   const partnerWho = def => `Partner: a touching ${/spawner/.test(def.adjText || '') ? 'spawner' : 'building'} of the ${def.element} element from another faction`;
 
   // ---------- icons ----------
@@ -66,7 +66,7 @@
     Fire: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6c1 2 1 3 3 4c0-3-1-6 0-9', Frost: 'M12 3v18M4 7.5l16 9M4 16.5l16-9', Storm: 'M14 2L6 13h6l-2 9 8-12h-6z',
     Earth: 'M3 20L10 8l4 6 2-3 5 9z', Shadow: 'M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3', Light: 'M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
     // building kinds
-    spawner: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M12 4v-2', economy: 'M6 7h12M6 7a6 2 0 0 0 12 0M6 7v4a6 2 0 0 0 12 0V7M6 11v4a6 2 0 0 0 12 0v-4M6 15v4a6 2 0 0 0 12 0v-4', aura: 'M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
+    spawner: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M12 4v-2', aura: 'M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
     // unit roles
     melee: 'M5 19L17 7M14 4l6 6M7 15l2 2M4 20l2-2', ranged: 'M6 3c7 3 7 15 0 18M6 3v18M4 12h16M16 9l4 3-4 3', caster: 'M7 21L15 9M14 3l1.5 3 3 1.5-3 1.5L14 12l-1.5-3L9.5 7.5l3-1.5z',
     siege: 'M3 20h18M6 20l3-8h6l3 8M12 12V6M8 6h8M15 4a2 2 0 1 0 0 .1', flying: 'M12 12C9 6 5 5 2 6c3 2 4 5 5 8 2-1 4-1 5-2zM12 12c3-6 7-7 10-6-3 2-4 5-5 8-2-1-4-1-5-2zM12 12v8',
@@ -79,8 +79,8 @@
     relic: 'M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z', walls: 'M3 21V8h4v3h3V8h4v3h3V8h4v13z', arrows: 'M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2',
   };
   const ROLE = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', siege: 'Siege', flying: 'Flying' };
-  const KIND = { spawner: 'Spawner', economy: 'Economy', aura: 'Aura' };
-  const KIND_TIP = { spawner: 'Spawner: sends units up the lane each round', economy: 'Economy: earns gold', aura: 'Aura: boosts the spawners it touches' };
+  const KIND = { spawner: 'Spawner', aura: 'Aura' };
+  const KIND_TIP = { spawner: 'Spawner: sends units up the lane each round', aura: 'Aura: boosts the spawners it touches' };
   const ROLE_TIP = { melee: 'Melee: fights up close', ranged: 'Ranged: shoots from behind the front line', caster: 'Caster: magic from range', siege: 'Siege: long range, hits hard, can\'t hit flyers', flying: 'Flying: only Reach, ranged and casters can hit it' };
   const TT = DATA.TYPE_TABLE, ARM = ['Unarmored', 'Light', 'Medium', 'Heavy'], DMG = ['Slashing', 'Piercing', 'Magic', 'Siege'];
   const dmgTip = dt => { const s = ARM.find(a => TT[dt][a] > 1), w = ARM.find(a => TT[dt][a] < 1); return dt + ' damage' + (s ? ': strong vs ' + s : '') + (w ? (s ? ', ' : ': ') + 'weak vs ' + w : '') + (dt === 'Siege' ? ', +' + Math.round((CFG.structSiege - 1) * 100) + '% vs towers' : ''); };
@@ -118,7 +118,7 @@
     // an isometric block per tile row: footprint in stone, walls in the faction colour, a roof by kind, an element crystal
     const w = def.w, h = def.h, T = 16, iso = (x, y, z) => [60 + (x - y) * T * .87, 62 + (x + y) * T * .5 - z];
     const ox = -w / 2, oy = -h / 2, pts = a => a.map(p => iso(p[0] + ox, p[1] + oy, p[2]).map(n => n.toFixed(1)).join(',')).join(' ');
-    const fc = FCOL[def.faction] || '#888', ec = ECOL[def.element] || '#fff', top = def.kind === 'spawner' ? 18 : def.kind === 'economy' ? 12 : 10;
+    const fc = FCOL[def.faction] || '#888', ec = ECOL[def.element] || '#fff', top = def.kind === 'spawner' ? 18 : 10;
     const m = .12, X0 = m, Y0 = m, X1 = w - m, Y1 = h - m;
     let s = `<polygon points="${pts([[0, 0, 0], [w, 0, 0], [w, h, 0], [0, h, 0]])}" fill="#8f8372" stroke="#3b2e24" stroke-width="1"/>`;
     s += `<polygon points="${pts([[X1, Y0, 0], [X1, Y1, 0], [X1, Y1, top], [X1, Y0, top]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1"/>`;
@@ -132,7 +132,7 @@
       if (!along) s += `<polygon points="${pts([[X0, Y1, top], [X1, Y1, top], [mx, Y1, rh]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.6)"/>`;
       else s += `<polygon points="${pts([[X1, Y0, top], [X1, Y1, top], [X1, my, rh]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.9)"/>`;
     } else {
-      s += `<polygon points="${pts([[X0, Y0, top], [X1, Y0, top], [X1, Y1, top], [X0, Y1, top]])}" fill="${def.kind === 'economy' ? '#b23a2e' : '#cfc3a8'}" stroke="#2a1d14" stroke-width="1"/>`;
+      s += `<polygon points="${pts([[X0, Y0, top], [X1, Y0, top], [X1, Y1, top], [X0, Y1, top]])}" fill="#cfc3a8" stroke="#2a1d14" stroke-width="1"/>`;
     }
     const [cx, cy] = iso((w / 2) + ox, (h / 2) + oy, top + (def.kind === 'spawner' ? 18 : 8));
     const r = def.kind === 'aura' ? 7 : 4;
@@ -188,6 +188,18 @@
     return `<div class="cu"><span class="cs" data-tip="${n} ${esc(u.name)}${n > 1 ? 's' : ''} each round">${svg(GLY.count, 'currentColor', 2)}${n}× ${esc(u.name)}</span>${icon.dmg(u.dt)}${icon.armor(u.at)}</div>` +
       `<div class="cst">${icon.stat('hp', Math.round(u.hp), 'Health')}${icon.stat('dmg', r1(u.dmg) + '<small>/' + u.ivl + 's</small>', 'Damage per attack, every ' + u.ivl + ' seconds')}${icon.stat('range', u.rng, 'Range')}${icon.stat('speed', r1(u.spd), 'Speed')}</div>`;
   }
+  // ---------- upgrade paths (Evan, 2026-12-19): at level 4 in battle you pick path A or B ----------
+  // one path as a line: its letter, name and what it does; grows: whether later levels strengthen it
+  function pathLine(def, p, on) {
+    const x = def.paths && def.paths[p]; if (!x) return '';
+    return `<div class="path${on ? ' on' : ''}"><span class="pl">${p}</span><b>${esc(x.name)}:</b> ${esc(x.text)}${x.grow ? ' <span class="mute">Grows with each level after ' + CFG.pathLevel + '.</span>' : ''}</div>`;
+  }
+  // both paths, or the one picked (picked: 'A' or 'B')
+  function pathsHtml(def, picked) {
+    if (!def.paths) return '';
+    if (picked) return `<div class="paths"><div class="ph">Path ${picked}</div>${pathLine(def, picked, true)}</div>`;
+    return `<div class="paths"><div class="ph">Upgrade paths: pick one at level ${CFG.pathLevel} in battle</div>${pathLine(def, 'A')}${pathLine(def, 'B')}</div>`;
+  }
   // the full stat sheet: what the tile shows on hover and in the inspector
   function sheet(def, o = {}) {
     let h = `<div class="ih">${preview(def, 'big')}<div class="ihT"><b class="nm">${esc(def.name)}</b>${o.title || ''}<div class="cb">${badges(def, { foot: true })}</div></div></div>`;
@@ -195,6 +207,7 @@
     if (def.kind === 'aura') h += `<div class="stat">Touching spawners also deal +${pct(CFG.supportDmg)} damage (+${pct(CFG.supportStep)} per level).</div>`;
     if (def.unit) h += unitHtml(o.spec || def.unit);
     h += `<div class="pt">${partnerHtml(def)}</div>`;
+    h += pathsHtml(def, o.path);
     if (o.extra) h += o.extra;
     return h;
   }
@@ -297,5 +310,5 @@
     addEventListener('scroll', hideTip, { passive: true });
   }
 
-  root.Cards = { SHORT, short, icon, badges, preview, flatPreview, sheet, compact, shelf, abilityHtml, partnerHtml, unitHtml, GLY, FCOL, ECOL, RCOL, esc };
+  root.Cards = { SHORT, short, icon, badges, preview, flatPreview, sheet, compact, shelf, abilityHtml, partnerHtml, unitHtml, pathsHtml, pathLine, GLY, FCOL, ECOL, RCOL, esc };
 })(typeof window !== 'undefined' ? window : globalThis);

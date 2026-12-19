@@ -172,6 +172,17 @@ window.S3 = {
 #strip{min-height:48px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
 #strip .btn{font-size:12px;padding:6px 10px}
 #strip .grow{flex:1 1 160px;min-width:0}
+/* upgrade paths (Evan, 2026-12-19): the pick at level 4 in battle, two big buttons that wrap under each other on a phone */
+.pathPick{display:flex;gap:6px;flex:1 1 100%;flex-wrap:wrap}
+.pathPick .btn{flex:1 1 150px;display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:44px}
+.pathPick .btn .sub{font-size:11px;font-weight:400;opacity:.85;line-height:1.25}
+.pl{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--gold,#D9A441);color:#1a1206;font-weight:700;font-size:11px;margin-right:4px;vertical-align:middle}
+.pathChip{font-size:11px}
+.paths{margin-top:6px;font-size:12px;line-height:1.35}
+.paths .ph{font-weight:700;color:var(--gold);margin-bottom:2px}
+.paths .path{margin:2px 0}
+.paths .path.on{font-size:13px}
+#seen .scout{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 #baseWrap{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
 #grid,#foeGrid{--cs:min(52px,calc((100vw - 28px) / var(--gw,5) - 2px));display:grid;grid-template-columns:repeat(var(--gw,5),var(--cs));grid-template-rows:repeat(var(--gh,5),var(--cs));gap:2px;flex:0 0 auto}
 .cell{width:var(--cs,52px);height:var(--cs,52px);padding:2px;font-size:10px;line-height:1.15;border:1px solid var(--soft);border-radius:3px;background:#131217;color:var(--text);overflow:hidden;text-align:left}

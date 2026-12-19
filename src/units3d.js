@@ -836,6 +836,12 @@ export const LOOKS = {
   'Skeleton': { arch: 'soldier', size: 0.85, gait: 'rattle', die: 'crumble', loose: { weapon: 'y', head: 'y' }, L: { armor: 'ribs', helm: 'none', weapon: 'rusty', off: 'buckler', back: 'none' } },
   'Flung Goblin': { arch: 'soldier', size: 0.62, atk: 'chop', gait: 'scurry', L: { face: 'goblin', skin: C.goblin, skinD: C.orcD, helm: 'none', armor: 'bare', weapon: 'dagger', off: 'none', back: 'none', lg: 0.8 } },
   'Ironhide': { arch: 'brute', L: { iron: true, weapon: 'axe' } },
+  // the six spawners that replaced the economy buildings (2026-12-19): drawn-in-code stand-ins until their Blender models land
+  'Thunder Rider': { arch: 'soldier', size: 1.1, atk: 'lance', gait: 'stride', L: { helm: 'kettle', armor: 'plate', weapon: 'lance', off: 'kite', back: 'cape', hair: P.hair } },
+  'Paladin': { arch: 'soldier', size: 1.05, gait: 'march', L: { helm: 'greathelm', armor: 'plate', weapon: 'longsword', off: 'shield', back: 'cape' } },
+  'Frost Wolf': { arch: 'soldier', size: 0.8, atk: 'claw', gait: 'lope', L: { face: 'ghoul', skin: C.birdD, skinD: C.ice, skinK: 'skin', helm: 'none', armor: 'rags', weapon: 'claws', off: 'claws', back: 'none', lg: 0.8 } },
+  'Shade Imp': { arch: 'soldier', size: 0.6, atk: 'chop', gait: 'scurry', L: { face: 'demon', skin: C.demon, skinD: C.demonD, skinK: 'skin', helm: 'none', armor: 'bare', weapon: 'dagger', off: 'none', back: 'wings', lg: 0.8 } },
+  'Earthshaker': { arch: 'brute', size: 1.15, atk: 'sweep', L: { skin: C.stone, skinD: C.stoneL, skinK: 'stone', iron: true, weapon: 'club' } },
   'Greater Demon': { arch: 'brute', atk: 'sweep', L: { head: 'demon', skin: C.demon, skinD: C.demonD, skinK: 'ogre', wings: true, weapon: 'blade' } },
   'Bone Colossus': { arch: 'brute', L: { head: 'skull', skin: C.bone, skinD: C.boneD, skinK: 'skin', weapon: 'femur' } },
   // ranged
@@ -847,6 +853,7 @@ export const LOOKS = {
   'Runecaster': { arch: 'caster', size: 0.9, atk: 'quake', L: { face: 'dwarf', skin: C.dwarf, hair: C.hairR, hat: 'hood', staff: 'rune' } },
   'Flame Adept': { arch: 'caster', atk: 'push', L: { face: 'elf', skin: C.elf, hair: C.hairR, hat: 'circlet', staff: 'flame' } },
   'Pale Priest': { arch: 'caster', atk: 'censer', L: { face: 'skull', hat: 'mitre', staff: 'censer', tatter: true } },
+  'Firebrand': { arch: 'caster', size: 0.9, atk: 'push', L: { face: 'dwarf', skin: C.dwarf, hair: C.hairR, hat: 'hood', staff: 'flame' } },
   'Storm Tyrant': { arch: 'caster', size: 1.15, atk: 'call', L: { face: 'demon', skin: C.demon, skinD: C.demonD, skinK: 'ogre', hat: 'crown', staff: 'storm', wings: true } },
   // flyers
   'Frostwing': { arch: 'flyer', L: { kind: 'bird' } },

@@ -158,7 +158,7 @@ const seeded = seed => { let a = seed >>> 0 || 1; return () => { a = (a * 166452
 // ---------- buildings as miniatures ----------
 // Every building has its own model (buildings3d.js): its own shape, the faction's colours and materials, the element's
 // effect, level-ups on the model and gold studs on the front edge for the level. Footprint as placed (w×h tiles).
-function mini(def, o = {}) { return buildingModel(def, { team: o.team, lv: o.lv, w: o.w || def.w, h: o.h || def.h, f: o.f, e: o.e }); }
+function mini(def, o = {}) { return buildingModel(def, { team: o.team, lv: o.lv, w: o.w || def.w, h: o.h || def.h, f: o.f, e: o.e, path: o.path }); }
 
 // ---------- moving parts, scenes and camera ----------
 const ANIM = {
@@ -609,7 +609,7 @@ function basePiece(d) {
       }
       bake(tg); tiles.add(tg);
       (d2.placed || []).forEach(p => {
-        const m = mini(p.def, { team: 0, lv: p.level, w: p.w, h: p.h }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; m.userData.uid = p.uid; const top = (p.marks || []).length ? Math.max(1.2, Math.min(2.6, new THREE.Box3().setFromObject(m).max.y)) + .3 : 0; holder.add(m); picks.push(m);
+        const m = mini(p.def, { team: 0, lv: p.level, w: p.w, h: p.h, path: p.path }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; m.userData.uid = p.uid; const top = (p.marks || []).length ? Math.max(1.2, Math.min(2.6, new THREE.Box3().setFromObject(m).max.y)) + .3 : 0; holder.add(m); picks.push(m);
         if ((p.marks || []).length) {
           p.marks.forEach((id, i) => { const bd = relicBadge(id); bd.position.set(TX(p.x) + p.w - .72 - i * .42, top, TZ(p.y) - .25); bd.userData.bob = i; bd.userData.y0 = top; marks.add(bd); }); }
         if (d2.sel === p.uid) { const fx = TX(p.x) + (p.w - 1) / 2, fz = TZ(p.y) + (p.h - 1) / 2, gm = glow('#ffd77a');
@@ -668,7 +668,7 @@ function sReport(d) {
   if (d.ruin != null) { const win = 1 - d.ruin, fac = win === 1 ? (d.foeFaction || 'Demons') : 'Humans'; for (const [x, z] of [[-1.6, 3.2], [-5.2, .6]]) { const b = banner(TEAM[win].main, fac, 1.5, .6); b.position.set(x, 0, z); sc.add(b); } }
   const board = grp(2.6, 0, -1.6); const bs = grp(); bs.add(K.rbox(gw + .6, .4, gh + .6, P.stoneD, 'stone', 0, .2, 0, .08));
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) bs.add(K.rbox(.94, .06, .94, '#6f8a4a', 'leaf', x - (gw - 1) / 2, .43, y - (gh - 1) / 2, .02)); bake(bs); board.add(bs);
-  (d.placed || []).forEach(p => { const m = mini(p.def, { team: 1, lv: p.level, w: p.w, h: p.h }); m.position.set(p.x - (gw - 1) / 2 + (p.w - 1) / 2, .45, p.y - (gh - 1) / 2 + (p.h - 1) / 2); board.add(m); });
+  (d.placed || []).forEach(p => { const m = mini(p.def, { team: 1, lv: p.level, w: p.w, h: p.h, path: p.path }); m.position.set(p.x - (gw - 1) / 2 + (p.w - 1) / 2, .45, p.y - (gh - 1) / 2 + (p.h - 1) / 2); board.add(m); });
   const fl = label('Enemy base', { h: .4 }); fl.position.set(0, 1.9, -gh / 2 - .2); board.add(fl); board.scale.setScalar(Math.min(1, 5 / Math.max(gw, gh))); sc.add(board);
   const fogs = []; for (let i = 0; i < 6; i++) { const f = M(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshLambertMaterial({ color: '#e8e2d8', transparent: true, opacity: .8, depthWrite: false }), 2.6 + (i % 3 - 1) * 1.8, 1, -1.6 + (i < 3 ? -1 : 1) * 1.4); f.scale.y = .6; f.userData.dyn = true; sc.add(f); fogs.push(f); }
   scatter(sc, 40, 11, (x, z) => x * x + z * z > 60, [-22, 22, -22, 10]); const t0 = performance.now();
