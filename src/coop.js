@@ -20,13 +20,14 @@
   const hex = i => COLOURS[i] ? (safe() ? COLOURS[i].safe : COLOURS[i].hex) : null;
   const colourName = i => COLOURS[i] ? (safe() ? COLOURS[i].safeName : COLOURS[i].name) : '';
   // actions a player may take on their own part of the run
-  const OWN = ['pick', 'skip', 'reroll', 'shopBuy', 'shopSell', 'eventChoose', 'upgradeNode', 'leave'];
+  // (the camp before the boss is one of them: each player makes their own choice there, like at a shop or the Tempering Anvil)
+  const OWN = ['pick', 'skip', 'reroll', 'shopBuy', 'shopSell', 'eventChoose', 'upgradeNode', 'campChoose', 'leave'];
 
   function link(coop) {
     coop.runs.forEach(r => { r.map = coop.map; r.tower = coop.tower; r.lives = coop.lives; r.at = coop.at; r.visited = coop.visited; });
   }
   const log = (coop, s) => { coop.log.push(s); if (coop.log.length > 60) coop.log.shift(); };
-  const isFight = n => n && (n.type === 'battle' || n.type === 'elite' || n.type === 'boss');
+  const isFight = n => Run.isFight(n); // the mid-run boss is a battle like any other: one enemy base per player
 
   function newCoop(seed, names) {
     seed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
@@ -120,7 +121,7 @@
     const r = coop.runs[p];
     if (coop.phase === 'prep') {
       if (r.phase === 'start-pick' || r.phase === 'reward') { if (r.offer && r.offer.relics && r.offer.relics.length) { Run.pick(r, 'relic', 0); return true; } if (!Run.pick(r, 'building', 0)) { if (!Run.skip(r)) { r.offer = null; r.phase = 'map'; } } return true; }
-      if (r.phase === 'shop' || r.phase === 'event' || r.phase === 'upgrade') { Run.leave(r); return true; }
+      if (r.phase === 'shop' || r.phase === 'event' || r.phase === 'upgrade' || r.phase === 'camp') { Run.leave(r); return true; }
     }
     if ((coop.phase === 'prep' || coop.phase === 'vote') && r.phase === 'map' && coop.votes[p] == null) {
       const reach = reachable(coop); coop.votes[p] = coop.votes[0] != null && reach.includes(coop.votes[0]) ? coop.votes[0] : reach[0]; return true;
@@ -151,6 +152,8 @@
       if (coop.phase !== 'prep') return false;
       link(coop);
       ok = !!Run[name].apply(null, [r].concat(args));
+      // lives are shared: a life taken back at the camp is the team's (placeholder default: each player may take one, up to the max)
+      if (ok && name === 'campChoose' && r.lives !== coop.lives) { coop.lives = Math.min(Run.RUN_CFG.lives, r.lives); link(coop); log(coop, coop.names[p] + ' won back a life for the team (' + coop.lives + ' left).'); }
       if (ok && name === 'shopBuy') { // the tower is shared: every open shop asks the new price
         const price = Run.towerPrice(r);
         coop.runs.forEach(o => { if (o.shop) for (const x of o.shop.items) if (x.kind === 'tower' && !x.sold) x.price = price; });

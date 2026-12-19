@@ -12,7 +12,7 @@
   // ---------- the store ----------
   const blankTotals = () => ({
     runs_started: 0, runs_won: 0, runs_lost: 0, runs_abandoned: 0,
-    battles_won: 0, battles_lost: 0, battles_quit: 0, elites_won: 0, bosses_beaten: 0,
+    battles_won: 0, battles_lost: 0, battles_quit: 0, elites_won: 0, midbosses_won: 0, bosses_beaten: 0,
     kills: 0, damage: 0, crowns_earned: 0, relics_found: 0, tower_upgrades: 0, play_seconds: 0,
     best_floor: 0, fastest_win_seconds: 0, win_streak: 0, best_win_streak: 0,
     flawless_wins: 0, overtime_wins: 0, comeback_wins: 0, max_building_level: 0,
@@ -41,7 +41,7 @@
       id: 'run-' + run.seed + '-' + now, seed: run.seed, mode: 'solo', players: 1, partial: !!partial,
       started_at: iso(now), ended_at: '', play_seconds: 0, result: 'in_progress', end_reason: '',
       floor_reached: 0, floors_total: run.map.floors.length,
-      battles_won: 0, battles_lost: 0, elites_won: 0, elites_fought: 0, boss_fought: false,
+      battles_won: 0, battles_lost: 0, elites_won: 0, elites_fought: 0, midboss_fought: false, midboss_won: false, boss_fought: false,
       lives_left: run.lives, crowns_earned: 0, relics: [], kills: 0, damage: 0, tower_upgrades: 0, overtime_battles: 0,
       build: { faction: '', element: '' }, pool: [], buildings: {}, battles: [],
     };
@@ -102,6 +102,7 @@
     rec.battles.push(b);
     if (won) rec.battles_won++; else rec.battles_lost++;
     if (node.type === 'elite') { rec.elites_fought++; if (won) { rec.elites_won++; t.elites_won++; } }
+    if (node.type === 'midboss') { rec.midboss_fought = true; if (won) { rec.midboss_won = true; t.midbosses_won = (t.midbosses_won || 0) + 1; } } // the mid-run boss (two acts, 2026-12-19)
     if (node.type === 'boss') rec.boss_fought = true;
     rec.kills += b.kills; rec.damage += b.damage; rec.tower_upgrades += b.tower_upgrades; if (b.overtime) rec.overtime_battles++;
     if (won) t.battles_won++; else t.battles_lost++;
@@ -286,7 +287,7 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
       ['Kills', num(t.kills)], ['Best floor', Math.max(t.best_floor, a.floor_reached || 0) || '–'], ['Time played', dur(t.play_seconds + live)],
     ]) + '</div>');
     const L = [
-      ['Battles won', t.battles_won], ['Battles lost', t.battles_lost], ['Elites beaten', t.elites_won], ['Bosses beaten', t.bosses_beaten],
+      ['Battles won', t.battles_won], ['Battles lost', t.battles_lost], ['Elites beaten', t.elites_won], ['Mid-run bosses beaten', t.midbosses_won || 0], ['Bosses beaten', t.bosses_beaten],
       ['Wins with no life lost', t.flawless_wins], ['Best win streak', t.best_win_streak], ['Fastest win', dur(t.fastest_win_seconds)],
       ['Wins in overtime', t.overtime_wins], ['Comeback wins', t.comeback_wins], ['Damage dealt', num(t.damage)],
       ['Crowns earned', num(t.crowns_earned + (a.crowns_earned || 0))], ['Relics found', t.relics_found + (a.relics || []).length], ['Tower upgrades bought', t.tower_upgrades],

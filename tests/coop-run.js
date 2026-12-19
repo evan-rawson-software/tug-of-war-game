@@ -32,6 +32,12 @@ function playerStep(coop, p, r) {
       return Coop.act(coop, p, 'leave');
     }
     if (run.phase === 'upgrade') { const ks = Run.upgradable(run); return ks.length ? Coop.act(coop, p, 'upgradeNode', [ks[0]]) : Coop.act(coop, p, 'leave'); }
+    if (run.phase === 'camp') { // each player's own choice; a life back is the team's
+      const op = Run.campOptions(run), lives = coop.lives;
+      if (op.life && r() < 0.5) { const ok = Coop.act(coop, p, 'campChoose', ['life']); if (!ok || coop.lives !== lives + 1 || coop.runs.some(x => x.lives !== coop.lives)) throw new Error('camp life is shared'); camps.life++; return ok; }
+      if (op.head && r() < 0.5) { camps.head++; return Coop.act(coop, p, 'campChoose', ['head', Run.upgradable(run)[0]]); }
+      camps.shop++; return Coop.act(coop, p, 'campChoose', ['shop']);
+    }
   }
   if ((v.coop.phase === 'prep' || v.coop.phase === 'vote') && run.phase === 'map' && v.coop.votes[p] == null) {
     const reach = Coop.reachable(coop); return Coop.act(coop, p, 'vote', [reach[Math.floor(r() * reach.length)]]);
@@ -43,6 +49,7 @@ function playerStep(coop, p, r) {
   return false;
 }
 let total = 0, heads = 0;
+const camps = { life: 0, head: 0, shop: 0 }; let midFights = 0;
 const results = {};
 for (const n of [2, 3, 4]) {
   results[n] = { won: 0, lost: 0, battles: 0, maxUnits: 0 };
@@ -56,6 +63,7 @@ for (const n of [2, 3, 4]) {
       if (coop.phase === 'battle') {
         const s = Coop.battleSetup(coop); if (!s) throw new Error('no battle setup');
         if (s.opts.coop.length !== n - 1) throw new Error('one enemy base per player');
+        { const nd = Run.node(coop.runs[0], coop.at); if (nd.type === 'midboss') { midFights++; if (!s.opts.enemy.rules || s.opts.coop.some(x => !x.foe.rules || !x.foe.rules[nd.enemy.rule])) throw new Error('mid-run boss rule on every base'); } }
         if (seed >= 4) { // quick outcomes, so later floors (markets, events, elites, the boss) get played too
           const lives = coop.lives, won = r() < 0.85; Coop.finishBattle(coop, won); results[n].battles++;
           if (!won && coop.phase !== 'over' && coop.lives !== Math.max(0, lives - 1)) throw new Error('shared lives');
@@ -95,4 +103,6 @@ for (const n in results) console.log(`${n} players: runs won ${results[n].won}, 
   c.votes = [null, 2, 1]; if (Coop.tally(c) !== 1) throw new Error('lowest when the host has no vote');
 }
 if (!heads) throw new Error('no head start reached a co-op battle');
+if (!midFights || !camps.life || !camps.head || !camps.shop) throw new Error('co-op mid-run boss or camp not reached: ' + midFights + ' ' + JSON.stringify(camps));
+console.log('co-op mid-run boss fights ' + midFights + '; camp choices ' + JSON.stringify(camps));
 console.log('co-op run checks held (' + total + ' runs, ' + heads + ' head starts brought into battles)');

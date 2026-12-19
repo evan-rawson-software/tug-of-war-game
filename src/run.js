@@ -17,8 +17,11 @@
     startOffer: 6, startPicks: 4,                     // owner's decision after the seventh playtest: draft 4 of 6 at the start
     // ---- placeholders ----
     // map: one entry per floor, bottom to top. 'battle' floors hold battles/elites, 'other' floors hold shop/event/upgrade,
-    // 'mixed' floors hold either. 7 battle floors + boss + 0..2 mixed battles = 8 to 10 battles on every path.
-    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'battle', 'other', 'battle', 'mixed', 'battle', 'other', 'battle', 'boss'], // placeholder
+    // 'mixed' floors hold either; 'midboss', 'camp' and 'boss' floors hold that one stop. 6 battle floors + the mid-run boss
+    // + the boss + 0..2 mixed battles = 8 to 10 battles on every path.
+    // Two acts (Evan, 2026-12-19: "Both"): the mid-run boss stands alone on floor 6 (index 5), and a camp floor of its own sits
+    // right below the boss. The rest of the plan is a placeholder.
+    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'midboss', 'other', 'battle', 'mixed', 'battle', 'other', 'battle', 'camp', 'boss'],
     widthMin: 3, widthMax: 4,                         // placeholder: nodes per floor
     eliteFrom: 3, eliteChance: 0.25,                  // placeholder: first floor that can hold an elite, chance per battle node
     mixedBattleChance: 0.5,                           // placeholder: chance a node on a mixed floor is a battle
@@ -32,6 +35,10 @@
     ],
     elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4 }, // placeholder dials and advantage bonus; elites use few elements (owner's decision after the seventh playtest), 4 is a placeholder
     boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3, startLevel: 2 },      // placeholder dials and advantage bonus
+    // the mid-run boss (Evan, 2026-12-19: "Both"). Its strength is a demo choice: an elite's pool of 8, dials, tower bonus and few
+    // elements, arriving at its floor's stage level (mid). Its prize: crowns like an elite, a pick of relics (eliteRelicChoices),
+    // then a pick of goldChoices Gold buildings you don't own (fewer if fewer are left). All placeholders.
+    midboss: { tier: 'mid-boss', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4, crowns: 30, goldChoices: 3 },
     // owner's decision after the ninth playtest ("Strongest spawner"): the enemy's strongest spawner gains 1 level every 2 floors.
     // peakFrom is a placeholder: the first floor (0-based) where it gains its first level.
     peakEvery: 2, peakFrom: 10,                      // peakFrom 10 = floor 11 (sims: from floor 5 the boss was won 48%, from floor 11 it is won 66%)
@@ -65,11 +72,15 @@
     // building arrive headStep levels higher in every battle for the rest of the run (headStep is a placeholder). Picking the same
     // building again stacks, up to headMax levels in all (Evan, 2026-12-19: "Cap at 2 levels").
     headStep: 1, headStack: true, headMax: 2,
+    // the camp before the boss (Evan, 2026-12-19: "Both"): one of a life back (up to `lives`), a free head start (as at the
+    // Tempering Anvil, up to headMax), or a market. campLife is a placeholder.
+    campLife: 1,
   };
 
   // ---- names Claude made up (listed in docs/run-layer.md) ----
   const NAMES = {
     currency: 'Crowns', shop: "Wayfarer's Market", upgradeNode: 'Tempering Anvil', boss: 'The Ashen Warlord',
+    midboss: 'The Iron Regent', camp: 'Vigil Fire', // the mid-run boss and the camp before the boss (Claude made these up, 2026-12-19)
     retagEvents: ['Banner of Many Colours', "The Turncoat's Oath"],
     upgradeEvents: ['The Wandering Smith', 'Shrine of Tempering'],
     bands: {
@@ -167,15 +178,20 @@
   function nodeType(run, kind, f) {
     const battle = () => (f >= RUN_CFG.eliteFrom && rnd(run) < RUN_CFG.eliteChance) ? 'elite' : 'battle';
     const other = () => { const w = RUN_CFG.otherWeights; return pickWeighted(run, Object.keys(w), k => w[k]); };
-    if (kind === 'boss') return 'boss';
+    if (kind === 'boss' || kind === 'midboss' || kind === 'camp') return kind;
     if (kind === 'battle') return battle();
     if (kind === 'other') return other();
     return rnd(run) < RUN_CFG.mixedBattleChance ? battle() : other();
   }
   // more forks (Evan, 2026-12-19, after critic pass 11: "More forks"): on every path, of any two roads in a row at least one leaves
   // a stop with a choice of two ways on. Where a stop has one road and the stop it leads to has one too, the first stop (or else the
-  // second) gets a second road to the neighbouring stop on the next floor, never one that crosses another road. The last roads, into
-  // the boss, are left out: the boss is a single stop.
+  // second) gets a second road to the neighbouring stop on the next floor, never one that crosses another road. Roads into a single
+  // stop (the boss, the mid-run boss and the camp) are left out: nothing can fork there.
+  const SINGLE = { boss: 1, midboss: 1, camp: 1 };
+  const isSingle = n => !!(n && SINGLE[n.type]);
+  const isFight = n => !!n && (n.type === 'battle' || n.type === 'elite' || n.type === 'midboss' || n.type === 'boss');
+  // a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
+  const gapAt = (byId, n) => { if (n.next.length !== 1) return null; const m = byId[n.next[0]]; return m.next.length === 1 && !isSingle(byId[m.next[0]]) ? m : null; };
   function ensureForks(floors) {
     const byId = {}; floors.forEach(r => r.forEach(n => { byId[n.id] = n; }));
     const crosses = (A, B, i, k) => A.some((a, i2) => i2 !== i && a.next.some(id => { const k2 = B.indexOf(byId[id]); return (i - i2) * (k - k2) < 0; }));
@@ -185,16 +201,15 @@
       for (const k2 of [k + 1, k - 1]) if (k2 >= 0 && k2 < B.length && !crosses(A, B, i, k2)) { n.next.push(B[k2].id); n.next.sort((x, y) => B.indexOf(byId[x]) - B.indexOf(byId[y])); return true; }
       return false;
     };
-    for (let f = 0; f < floors.length - 3; f++) for (const n of floors[f]) {
-      if (n.next.length !== 1) continue;
-      const m = byId[n.next[0]]; if (m.next.length !== 1) continue;
+    for (let f = 0; f < floors.length - 2; f++) for (const n of floors[f]) {
+      const m = gapAt(byId, n); if (!m) continue;
       if (!addFork(f, n)) addFork(f + 1, m);
     }
   }
   function makeMap(run) {
     const floors = []; let id = 0;
     RUN_CFG.floorPlan.forEach((kind, f) => {
-      const w = kind === 'boss' ? 1 : RUN_CFG.widthMin + ri(run, RUN_CFG.widthMax - RUN_CFG.widthMin + 1), row = [];
+      const w = SINGLE[kind] ? 1 : RUN_CFG.widthMin + ri(run, RUN_CFG.widthMax - RUN_CFG.widthMin + 1), row = [];
       for (let c = 0; c < w; c++) row.push({ id: id++, floor: f, col: c, type: nodeType(run, kind, f), next: [] });
       floors.push(row);
     });
@@ -210,13 +225,17 @@
       if (!gaps) break;
     }
     floors.forEach((r, f) => r.forEach((n, c) => { n.next = best.next[f][c]; }));
-    for (const row of floors) for (const n of row) if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') n.enemy = makeEnemy(run, n);
+    for (const row of floors) for (const n of row) if (isFight(n)) n.enemy = makeEnemy(run, n);
+    // the mid-run boss's rule: one of the boss rules, never the final boss's (Evan: "its own boss rule"). Picked from its own
+    // enemy seed like the boss's, so no new random draw.
+    const flat = floors.flat(), boss = flat.find(n => n.type === 'boss'), others = BOSS_RULES.filter(r => !boss || r.id !== boss.enemy.rule);
+    for (const n of flat) if (n.type === 'midboss' && others.length) n.enemy.rule = others[n.enemy.seed % others.length].id;
     return { floors };
   }
-  // stops reached by a single road that also leave by a single road (two roads in a row with no choice), boss roads aside
+  // stops reached by a single road that also leave by a single road (two roads in a row with no choice), roads into single stops aside
   function forkGaps(floors) {
     const byId = {}; floors.forEach(r => r.forEach(n => { byId[n.id] = n; })); let g = 0;
-    for (let f = 0; f < floors.length - 3; f++) for (const n of floors[f]) if (n.next.length === 1 && byId[n.next[0]].next.length === 1) g++;
+    for (let f = 0; f < floors.length - 2; f++) for (const n of floors[f]) if (gapAt(byId, n)) g++;
     return g;
   }
   function layRoads(run, floors, straight) {
@@ -242,9 +261,12 @@
   const bossRule = id => BOSS_RULES.find(r => r.id === id) || null;
   // a spawner's strength at level 1: units per spawn times each unit's health-damage rate (used to find the enemy's strongest spawner)
   const spawnerPower = d => d.unit.n * Math.sqrt(d.unit.hp * d.unit.dmg / d.unit.ivl);
+  // the floor number an enemy's strength is worked out from: camp floors don't count, so the camp floor put in below the boss
+  // leaves the boss as strong as before (its tower bonus steps, strongest-spawner level and stage all use this number)
+  const climb = f => f - RUN_CFG.floorPlan.slice(0, f).filter(k => k === 'camp').length;
   function makeEnemy(run, node) {
-    const f = node.floor, C = RUN_CFG;
-    const st = node.type === 'boss' ? C.boss : node.type === 'elite' ? C.elite : C.stages.find(s => f <= s.toFloor);
+    const f = climb(node.floor), C = RUN_CFG;
+    const st = node.type === 'boss' ? C.boss : node.type === 'midboss' ? C.midboss : node.type === 'elite' ? C.elite : C.stages.find(s => f <= s.toFloor);
     const size = st.poolSize, nf = size >= 6 ? 2 : (rnd(run) < 0.5 ? 1 : 2);
     const factions = shuffle(run, FACTIONS).slice(0, nf);
     let cands = shuffle(run, BUILDINGS.filter(b => factions.includes(b.faction)));
@@ -272,13 +294,13 @@
     const startLevel = st.startLevel || C.stages.find(s => f <= s.toFloor).startLevel || 1;
     const peakLv = f >= C.peakFrom ? 1 + Math.floor((f - C.peakFrom) / C.peakEvery) : 0;
     const peakId = spawners.slice().sort((a, b) => spawnerPower(BASE[b]) - spawnerPower(BASE[a]) || (a < b ? -1 : 1))[0];
-    const name = node.type === 'boss' ? NAMES.boss : node.type === 'elite' ? NAMES.elites[factions[0]] : NAMES.bands[factions[0]][ri(run, 2)];
+    const name = node.type === 'boss' ? NAMES.boss : node.type === 'midboss' ? NAMES.midboss : node.type === 'elite' ? NAMES.elites[factions[0]] : NAMES.bands[factions[0]][ri(run, 2)];
     const seed = 1 + ri(run, 1e9);
     return {
       name, factions: factions.slice().sort((a, b) => FACTIONS.indexOf(a) - FACTIONS.indexOf(b)),
       elements: ELEMENTS.filter(el => pool.some(id => BASE[id].element === el)),
       pool, opening: [melee, second], seed, poolSize: size, modifier: null, tier: st.tier,
-      rule: node.type === 'boss' ? BOSS_RULES[seed % BOSS_RULES.length].id : null,
+      rule: node.type === 'boss' ? BOSS_RULES[seed % BOSS_RULES.length].id : null, // the mid-run boss's rule is set by makeMap
       ai: Object.assign({}, st.ai),
       adv: { towerHp: C.advTowerHp * steps, towerDmg: C.advTowerDmg * steps, startLevel,
         peak: peakLv && peakId ? { id: peakId, level: startLevel + peakLv } : null },
@@ -294,10 +316,10 @@
   // ---- offers ----
   function buildingCands(run, kind) {
     const own = new Set(run.pool.map(e => e.id));
-    return BUILDINGS.filter(b => !own.has(b.id) && (kind !== 'loss' || b.rarity === 'Bronze'));
+    return BUILDINGS.filter(b => !own.has(b.id) && (kind !== 'loss' || b.rarity === 'Bronze') && (kind !== 'midboss' || b.rarity === 'Gold'));
   }
   function drawBuildings(run, kind, avoid, count) {
-    const w = kind === 'elite' ? RUN_CFG.eliteWeights : RUN_CFG.weights, n = count || RUN_CFG.offerSize;
+    const w = kind === 'elite' || kind === 'midboss' ? RUN_CFG.eliteWeights : RUN_CFG.weights, n = count || (kind === 'midboss' ? RUN_CFG.midboss.goldChoices : RUN_CFG.offerSize);
     let c = buildingCands(run, kind);
     if (avoid && c.length - avoid.length >= n) c = c.filter(b => !avoid.includes(b.id));
     return drawWeighted(run, c, n, b => w[b.rarity]).map(b => b.id);
@@ -342,7 +364,7 @@
   }
   function pick(run, what, i, path) {
     const o = run.offer; if (!o || (run.phase !== 'start-pick' && run.phase !== 'reward')) return false;
-    if (what === 'relic') { // the elite's relic pick comes first, and the offer stays open for its building
+    if (what === 'relic') { // the elite's (and the mid-run boss's) relic pick comes first, and the offer stays open for its building
       const id = o.relics && o.relics[i]; if (!id || run.relics.includes(id)) return false;
       run.relics.push(id); o.gained = Object.assign({}, o.gained, { relic: id }); o.relics = null;
       log(run, 'Took the relic ' + RELIC[id].name + '.'); return true;
@@ -381,7 +403,8 @@
   function travel(run, id) {
     if (run.phase !== 'map' || !reachable(run).includes(id)) return false;
     const n = node(run, id); run.at = id; run.visited.push(id);
-    if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') run.phase = 'loadout';
+    if (isFight(n)) run.phase = 'loadout';
+    else if (n.type === 'camp') run.phase = 'camp';
     else if (n.type === 'shop') { run.shop = makeShop(run); run.phase = 'shop'; }
     else if (n.type === 'event') { run.event = makeEvent(run); run.phase = 'event'; }
     else run.phase = 'upgrade';
@@ -436,14 +459,17 @@
       log(run, won ? 'Defeated ' + foe + '. The run is won.' : 'Fell to ' + foe + '. The run is over.');
       return true;
     }
+    if (n.type === 'midboss' && won) run.stats.midbossWon = (run.stats.midbossWon || 0) + 1;
     if (won) {
-      const elite = n.type === 'elite', c = RUN_CFG.winCrowns + (elite ? RUN_CFG.eliteCrowns : 0);
+      const elite = n.type === 'elite', mid = n.type === 'midboss';
+      const c = RUN_CFG.winCrowns + (elite ? RUN_CFG.eliteCrowns : mid ? RUN_CFG.midboss.crowns : 0);
       gain(run, c);
-      // an elite win offers relics to pick 1 from (owner's decision after the tenth playtest, "Pick of three"); it is taken before the building
-      const relics = elite ? shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.eliteRelicChoices).map(r => r.id) : [];
-      run.offer = makeOffer(run, elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic: null };
+      // an elite win offers relics to pick 1 from (owner's decision after the tenth playtest, "Pick of three"); it is taken before the building.
+      // The mid-run boss pays the same relic pick, then a pick of Gold buildings (its prize, Evan: "a relic plus a Gold building").
+      const relics = elite || mid ? shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.eliteRelicChoices).map(r => r.id) : [];
+      run.offer = makeOffer(run, mid ? 'midboss' : elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic: null };
       if (relics.length) run.offer.relics = relics;
-      log(run, 'Beat ' + foe + ' (+' + c + ' ' + NAMES.currency + ').');
+      log(run, 'Beat ' + foe + (mid ? ', the mid-run boss' : '') + ' (+' + c + ' ' + NAMES.currency + ').');
     } else {
       run.lives = Math.max(0, run.lives - 1);
       if (RUN_CFG.lossCrowns) gain(run, RUN_CFG.lossCrowns);
@@ -527,8 +553,25 @@
     const e = entry(run, key); if (!e || !upgradable(run).includes(key) || !headStart(run, e, NAMES.upgradeNode)) return false;
     run.phase = 'map'; return true;
   }
+  // ---- the camp before the boss (Evan, 2026-12-19: "Both"): choose one of a life back, a free head start, or a market ----
+  // what can be chosen right now: a life only while one is missing, a head start only while a pool building can take one
+  const campOptions = run => ({ life: run.lives < RUN_CFG.lives, head: upgradable(run).length > 0, shop: true });
+  function campChoose(run, choice, key) {
+    if (run.phase !== 'camp') return false;
+    if (choice === 'life') {
+      if (run.lives >= RUN_CFG.lives) return false;
+      run.lives = Math.min(RUN_CFG.lives, run.lives + RUN_CFG.campLife);
+      log(run, 'Rested at the ' + NAMES.camp + ': a life back (' + run.lives + ' of ' + RUN_CFG.lives + ').');
+    } else if (choice === 'head') {
+      if (!headStart(run, entry(run, key), NAMES.camp)) return false;
+    } else if (choice === 'shop') { // a market like a shop stop; leaving it goes back to the map
+      run.shop = makeShop(run); run.shop.camp = true; run.phase = 'shop';
+      log(run, 'Traded at the ' + NAMES.camp + '.'); return true;
+    } else return false;
+    run.phase = 'map'; return true;
+  }
   function leave(run) {
-    if (run.phase !== 'shop' && run.phase !== 'event' && run.phase !== 'upgrade') return false;
+    if (run.phase !== 'shop' && run.phase !== 'event' && run.phase !== 'upgrade' && run.phase !== 'camp') return false;
     run.shop = null; run.event = null; run.phase = 'map'; return true;
   }
 
@@ -548,7 +591,7 @@
 
   const Run = {
     RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
-    shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeHeadStart, headOf,
+    shopBuy, shopSell, sellValue, eventChoose, upgradeNode, campChoose, campOptions, isFight, leave, defFor, describeRelic, describeHeadStart, headOf,
     upgradable, entry, tagBonus, relicRules, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };
   if (inNode) module.exports = Run; else root.Run = Run;
