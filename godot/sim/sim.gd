@@ -1,0 +1,1985 @@
+# Tug of War battle rules and enemy AI: a line-by-line port of src/sim.js. No nodes or drawing in this file.
+#
+# Keep it in step with src/sim.js: functions have the same names and the same order of operations, so a battle with the
+# same seed and the same actions plays out bit for bit the same (tests/parity checks it). Things that differ on purpose:
+# - JavaScript's Array.sort is stable and Godot's sort_custom is not, so every sort goes through ssort().
+# - Object.keys on numbers comes back in ascending order, so neighbors() sorts its uids.
+# - Math.round is floor(x + 0.5) (GDScript's round() goes away from zero).
+# - Godot's == on two Dictionaries compares contents, so building definitions are compared with is_same().
+extends RefCounted
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Rng := preload("res://godot/sim/rng.gd")
+
+const DTYPES := ["Slashing", "Piercing", "Magic", "Siege"]
+const ATYPES := ["Unarmored", "Light", "Medium", "Heavy"]
+const SAFETY_MAX_UNITS := 1200
+
+# ---------- the battle's objects ----------
+class Unit:
+	var id: int
+	var side: int
+	var owner: int
+	var pos: float
+	var lat: float
+	var rad: float
+	var name: String
+	var kind: String
+	var flying: bool
+	var hp: float
+	var maxHp: float
+	var shield: float = 0.0
+	var dmg: float
+	var ivl: float
+	var rng: float
+	var spd: float
+	var dt  # damage type String, or null
+	var at: String
+	var traits: Dictionary
+	var src: int = 0
+	var feed = null
+	var sup = null
+	var sf = null
+	var se = null
+	var cd: float = 0.0
+	var first: bool = true
+	var atk: int = 0
+	var growth: float = 0.0
+	var slowT: float = 0.0
+	var slowP: float = 0.0
+	var chill: int = 0
+	var frozenT: float = 0.0
+	var stunT: float = 0.0
+	var markT: float = 0.0
+	var vulnT: float = 0.0
+	var weakT: float = 0.0
+	var burnT: float = 0.0
+	var burnDps: float = 0.0
+	var burnBy = null
+	var invT: float = 0.0
+	var divine: bool = false
+	var ambush: bool = false
+	var cloaked: bool = false
+	var summon: bool = false
+	var ramp: int = 0
+	var dead: bool = false
+	var hit: float = 0.0
+	var hexT: float = 0.0
+	var hexP: float = 0.0
+	var blindT: float = 0.0
+	var blindP: float = 0.0
+	var witherT: float = 0.0
+	var riteT: float = 0.0
+	var riteP: float = 0.0
+	var avengeT: float = 0.0
+	var vanishT: float = 0.0
+	var pinT: float = 0.0
+	var dotT: float = 0.0
+	var dotDps: float = 0.0
+	var dotBy = null
+	var nh: int = 0
+	var rechargeT: float = 0.0
+	var recharged: bool = false
+	# set later in the battle
+	var kills: int = 0
+	var tg = null      # current target (a Unit) or null
+	var tt: float = 0.0
+	var hg: int = 0    # Holy ground: the tick it last healed
+	var stepped: bool = false
+	var towerHit: bool = false
+	var dived: bool = false
+
+class Building:
+	var uid: int
+	var def: Dictionary
+	var x: int
+	var y: int
+	var w: int
+	var h: int
+	var level: int = 1
+	var placedRound: int = 1
+	var spent: float = 0.0
+	var harvest: int = 0
+	var dmgDone: float = 0.0
+	var supDone: float = 0.0
+	var kills: int = 0
+	var path = null    # null, "A" or "B"
+	var loneRound: int = -1
+	var phoenixRound: int = -1
+
+class SideState:
+	var idx: int
+	var team: int
+	var gold: float
+	var mine: int = 0
+	var towerLvl: int = 0
+	var towerHp: float
+	var towerMaxHp: float
+	var towerCd: float = 0.0
+	var cells = {}       # Vector2i -> uid
+	var unlocked = {}    # Vector2i -> true
+	var placed: Array = []   # of Building
+	var loadout: Array = []  # of definitions
+	var counts = {}
+	var levels = {}
+	var dealt: Dictionary
+	var taken: Dictionary
+	var towerDmgRound: float = 0.0
+	var towerDmgTotal: float = 0.0
+	var deathsRound: int = 0
+	var spawnTally = null
+	var lastIncome: Array = []
+	var thunderT: float = 0.0
+	var thunderDmg: float = 0.0
+	var colossus: int = 0
+	var nextUid: int = 1
+	var soldThisPhase: bool = false
+	var towerDmgBonus: float = 0.0
+	var spawnLog = {}
+	var rules = {}
+	var head = {}
+	var scout: Array = []
+	var trophies: int = 0
+	var tagBonus = null
+	var bonusIncome: float = 0.0
+	var startLevel: int = 1
+	var peak = null
+	var foe = null
+
+	func lv(tag: String) -> int:
+		return levels.get(tag, 0)
+
+# ---------- helpers for JavaScript's behaviour ----------
+static func jround(x: float) -> float:
+	return floorf(x + 0.5)
+
+static func truthy(v) -> bool:
+	# JavaScript truthiness for the values the rules use (an empty object or list is truthy there)
+	if v == null:
+		return false
+	match typeof(v):
+		TYPE_BOOL: return v
+		TYPE_INT: return v != 0
+		TYPE_FLOAT: return v != 0.0 and not is_nan(v)
+		TYPE_STRING: return v != ""
+	return true
+
+static func num(v, dflt: float = 0.0) -> float:
+	# a trait as a number: true counts as 1, missing as dflt
+	if v == null:
+		return dflt
+	if typeof(v) == TYPE_BOOL:
+		return 1.0 if v else 0.0
+	return float(v)
+
+static func orf(v, dflt: float) -> float:
+	# JavaScript's (v || dflt) for numbers
+	return float(v) if truthy(v) else dflt
+
+# a stable sort, as JavaScript's Array.sort is (cmp returns a number: below 0 keeps a first)
+static func ssort(arr: Array, cmp: Callable) -> Array:
+	var n = arr.size()
+	if n < 2:
+		return arr.duplicate()
+	var a = arr.duplicate()
+	var b = []
+	b.resize(n)
+	var width = 1
+	while width < n:
+		var i = 0
+		while i < n:
+			var mid = mini(i + width, n)
+			var hi = mini(i + 2 * width, n)
+			var l = i
+			var r = mid
+			var k = i
+			while l < mid and r < hi:
+				if cmp.call(a[r], a[l]) < 0:
+					b[k] = a[r]; r += 1
+				else:
+					b[k] = a[l]; l += 1
+				k += 1
+			while l < mid:
+				b[k] = a[l]; l += 1; k += 1
+			while r < hi:
+				b[k] = a[r]; r += 1; k += 1
+			i += 2 * width
+		var t = a
+		a = b
+		b = t
+		width *= 2
+	return a
+
+static func has_same(arr: Array, x) -> bool:
+	for e in arr:
+		if is_same(e, x):
+			return true
+	return false
+
+static func C(key: String) -> float:
+	return GD.CFG[key]
+
+static func zeroTypes() -> Dictionary:
+	return {"Slashing": 0.0, "Piercing": 0.0, "Magic": 0.0, "Siege": 0.0, "Other": 0.0}
+
+static func base_id(def: Dictionary) -> String:
+	return def.get("base") if truthy(def.get("base")) else def.id
+
+static func DEF() -> Dictionary:
+	GD.ensure()
+	return GD.DEF
+
+# ---------- setup ----------
+static func rollEnemy(seed_value) -> Dictionary:
+	GD.ensure()
+	var r = Rng.new(seed_value)
+	var shuffle = func(src: Array) -> Array:
+		var a = src.duplicate()
+		var i = a.size() - 1
+		while i > 0:
+			var j = int(floorf(r.next() * (i + 1)))
+			var t = a[i]; a[i] = a[j]; a[j] = t
+			i -= 1
+		return a
+	var f: Array = shuffle.call(GD.FACTIONS).slice(0, 2)
+	var cand_src = []
+	for b in GD.BUILDINGS:
+		if f.has(b.faction):
+			cand_src.append(b)
+	var cands: Array = shuffle.call(cand_src)
+	var pool = []
+	var aura = 0
+	for b in cands:
+		if pool.size() >= 6:
+			break
+		if b.kind == "aura":
+			if aura >= 1:
+				continue
+			aura += 1
+		pool.append(b.id)
+	var spawners = []
+	for id in pool:
+		if GD.DEF[id].kind == "spawner":
+			spawners.append(id)
+	var melee = null
+	for id in spawners:
+		if GD.DEF[id].unit.kind == "melee":
+			melee = id; break
+	if melee == null and spawners.size():
+		melee = spawners[0]
+	var second = null
+	for id in spawners:
+		if id != melee:
+			second = id; break
+	if second == null:
+		second = melee
+	var elements = []
+	for id in pool:
+		var e = GD.DEF[id].element
+		if not elements.has(e):
+			elements.append(e)
+	return {"seed": seed_value, "factions": f, "pool": pool, "elements": elements, "opening": [melee, second]}
+
+static func newSide(idx: int, loadoutIds: Array) -> SideState:
+	var s = SideState.new()
+	s.idx = idx
+	s.team = idx & 1
+	s.gold = C("startGold")
+	s.towerHp = C("towerHp")
+	s.towerMaxHp = C("towerHp")
+	for id in loadoutIds:
+		s.loadout.append(GD.DEF[id])
+	s.dealt = zeroTypes()
+	s.taken = zeroTypes()
+	return s
+
+# opts: { coop = [{ids, enemy, player, foe}], ai = {delay, mistake}, player = {...}, enemy = {...}, echo = {...}, record = {} }
+static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}) -> Dictionary:
+	GD.ensure()
+	var extra: Array = opts.get("coop", [])
+	var n = 1 + extra.size()
+	var sides = [newSide(0, playerIds), newSide(1, enemy.pool)]
+	for k in extra.size():
+		var c = extra[k]
+		sides.append(newSide(2 + 2 * k, c.ids))
+		sides.append(newSide(3 + 2 * k, c.enemy.pool))
+	var ai = {"delay": 1, "mistake": 0.15}
+	ai.merge(opts.get("ai", {}), true)
+	var st = {
+		"round": 1, "phase": "build", "t": 0.0, "units": [], "sides": sides,
+		"winner": null, "fx": [], "zones": [], "history": {}, "history1": {},
+		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
+		"ai": ai, "time": 0.0, "players": n,
+		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
+		"pal": [[], []], "tickN": 0, "echo": null, "rec": null,
+	}
+	sides[1].foe = enemy
+	for k in extra.size():
+		sides[3 + 2 * k].foe = extra[k].enemy
+	var runOpts = [opts.get("player"), opts.get("enemy")]
+	for c in extra:
+		runOpts.append(c.get("player"))
+		runOpts.append(c.get("foe"))
+	for i in runOpts.size():
+		var x = runOpts[i]
+		if x == null:
+			continue
+		var s: SideState = sides[i]
+		s.tagBonus = x.get("tagBonus")
+		s.bonusIncome = orf(x.get("income"), 0.0)
+		s.gold += orf(x.get("gold"), 0.0)
+		if i < 2:
+			s.towerHp += orf(x.get("towerHp"), 0.0)
+			s.towerMaxHp += orf(x.get("towerHp"), 0.0)
+			s.towerDmgBonus += orf(x.get("towerDmg"), 0.0)
+		s.startLevel = int(orf(x.get("startLevel"), 1.0))
+		s.peak = x.get("peak")
+		s.head = (x.get("head") if x.get("head") != null else {}).duplicate()
+		s.rules = (x.get("rules") if x.get("rules") != null else {}).duplicate()
+	for s in sides:
+		setUnlocked(s, 1)
+		recount(s)
+	st.echo = opts.get("echo")
+	if st.echo != null:
+		sides[1].gold = 0.0
+	st.rec = opts.get("record")
+	if st.rec != null:
+		st.rec.acts = []
+		st.rec.rounds = []
+	if st.echo == null:
+		aiBuild(st)
+	return st
+
+static func logAct(st: Dictionary, si: int, a: Array) -> void:
+	if si == 0 and st.rec != null:
+		st.rec.acts.append([st.round] + a)
+
+# ---------- Echoes ----------
+static func snapshot(side: SideState) -> Dictionary:
+	var bl = []
+	for b in side.placed:
+		var e = [b.def.id, b.x, b.y, 1 if b.w != int(b.def.w) else 0, b.level, b.harvest]
+		if b.path != null:
+			e.append(b.path)
+		bl.append(e)
+	return {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
+
+static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
+	var side: SideState = st.sides[si]
+	var old = side.placed
+	var next = []
+	side.cells = {}
+	for e in snap.b:
+		var id = e[0]
+		var x = int(e[1])
+		var y = int(e[2])
+		var rot = int(e[3])
+		var level = int(e[4])
+		var harvest = e[5] if e.size() > 5 else 0
+		var path = e[6] if e.size() > 6 else null
+		var def = GD.DEF.get(id)
+		if def == null:
+			continue
+		var wh = foot(def, rot)
+		var b: Building = null
+		for o in old:
+			if is_same(o.def, def) and o.x == x and o.y == y and o.w == wh.x and not has_same(next, o):
+				b = o; break
+		if b == null:
+			b = Building.new()
+			b.uid = side.nextUid; side.nextUid += 1
+			b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y
+			b.level = level; b.placedRound = st.round
+		b.level = level
+		b.harvest = int(orf(harvest, 0.0))
+		b.path = path if (path == "A" or path == "B") else null
+		next.append(b)
+		for dy in b.h:
+			for dx in b.w:
+				side.cells[Vector2i(x + dx, y + dy)] = b.uid
+	side.placed = next
+	recount(side)
+	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)):
+		var g = towerGain(side)
+		side.towerLvl += 1
+		side.towerMaxHp += g.hp
+		side.towerDmgBonus += g.dmg
+	side.mine = int(orf(snap.get("mine"), 0.0))
+
+static func echoBase(st: Dictionary) -> Dictionary:
+	var r: Array = st.echo.rounds
+	if r.size():
+		return r[mini(st.round, r.size()) - 1]
+	return {"b": [], "mine": 0, "towerLvl": 0}
+
+static func setUnlocked(side: SideState, round_n: int) -> void:
+	side.unlocked = {}
+	for c in GD.START_CELLS:
+		side.unlocked[c] = true
+	var n = mini(GD.UNLOCK_ORDER.size(), (round_n - 1) * int(C("unlockPerRound")))
+	for i in n:
+		side.unlocked[GD.UNLOCK_ORDER[i]] = true
+
+# ---------- base building ----------
+static func foot(def: Dictionary, rot = 0) -> Vector2i:
+	if truthy(rot) and int(def.w) != int(def.h):
+		return Vector2i(int(def.h), int(def.w))
+	return Vector2i(int(def.w), int(def.h))
+
+static func canPlace(side: SideState, def: Dictionary, x: int, y: int, rot = 0) -> bool:
+	var wh = foot(def, rot)
+	for dy in wh.y:
+		for dx in wh.x:
+			var k = Vector2i(x + dx, y + dy)
+			if x + dx >= int(C("gridW")) or y + dy >= int(C("gridH")) or side.cells.has(k):
+				return false
+			if not side.unlocked.has(k):
+				return false
+	return true
+
+static func placeCost(side: SideState, def: Dictionary) -> float:
+	return cost(side, def)
+
+static func recount(side: SideState) -> void:
+	var seen = {}
+	var counts = {}
+	for b in side.placed:
+		if seen.has(b.def.id):
+			continue
+		seen[b.def.id] = true
+		counts[b.def.faction] = counts.get(b.def.faction, 0) + 1
+		counts[b.def.element] = counts.get(b.def.element, 0) + 1
+	if side.tagBonus != null:
+		for k in side.tagBonus:
+			counts[k] = counts.get(k, 0) + int(side.tagBonus[k])
+	side.counts = counts
+	side.levels = {}
+	for k in counts:
+		var c: int = counts[k]
+		side.levels[k] = 6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0))
+
+static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0):
+	var side: SideState = st.sides[si]
+	var def = GD.DEF.get(defId)
+	if st.phase != "build" or def == null or not has_same(side.loadout, def):
+		return null
+	if not canPlace(side, def, x, y, rot):
+		return null
+	var price = placeCost(side, def)
+	if side.gold < price:
+		return null
+	var wh = foot(def, rot)
+	side.gold -= price
+	var b = Building.new()
+	b.uid = side.nextUid; side.nextUid += 1
+	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y
+	b.level = 1; b.placedRound = st.round; b.spent = price
+	for dy in wh.y:
+		for dx in wh.x:
+			side.cells[Vector2i(x + dx, y + dy)] = b.uid
+	side.placed.append(b)
+	recount(side)
+	if side.lv("Dwarves") >= 6:
+		b.level = 2
+	if side.startLevel > b.level:
+		b.level = side.startLevel
+	if side.peak != null and base_id(def) == side.peak.id and int(side.peak.level) > b.level:
+		b.level = int(side.peak.level)
+	if truthy(side.head.get(def.id)):
+		b.level += int(side.head[def.id])
+	logAct(st, si, ["place", defId, x, y, 1 if truthy(rot) else 0])
+	return b
+
+static func cost(side: SideState, def: Dictionary) -> float:
+	var n = 0
+	for b in side.placed:
+		if is_same(b.def, def):
+			n += 1
+	return jround(float(def.cost) * (1 + C("copyStep") * n))
+
+static func byUid(side: SideState, uid) -> Building:
+	for b in side.placed:
+		if b.uid == uid:
+			return b
+	return null
+
+static func sellValue(st: Dictionary, b: Building, _side = null) -> float:
+	return b.spent if b.placedRound == st.round else floorf(b.spent * C("sellLater"))
+
+static func sell(st: Dictionary, si: int, uid: int) -> bool:
+	var side: SideState = st.sides[si]
+	var b = byUid(side, uid)
+	if st.phase != "build" or b == null:
+		return false
+	side.gold += sellValue(st, b, side)
+	for k in side.cells.keys():
+		if side.cells[k] == uid:
+			side.cells.erase(k)
+	side.placed = side.placed.filter(func(p): return not is_same(p, b))
+	recount(side)
+	logAct(st, si, ["sell", uid])
+	return true
+
+static func neighbors(side: SideState, b) -> Array:
+	var set = {}
+	var w: int = b.w
+	var h: int = b.h
+	for dy in h:
+		for dx in w:
+			var cx: int = b.x + dx
+			var cy: int = b.y + dy
+			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				var u = side.cells.get(Vector2i(cx + o.x, cy + o.y))
+				if u != null and u != b.uid:
+					set[u] = true
+	var ids = set.keys()
+	ids.sort()  # Object.keys gives whole-number keys in ascending order
+	var out = []
+	for u in ids:
+		var nb = byUid(side, u)
+		if nb != null:
+			out.append(nb)
+	return out
+
+static func widerNet(x) -> bool:
+	return x != null and x.def.kind == "aura" and base_id(x.def) == "h_shadow" and x.path == "B"
+
+static func auraTouch(side: SideState, b) -> Array:
+	var ns = neighbors(side, b)
+	var lat = truthy(side.rules.get("lattice"))
+	var anyWide = false
+	for p in side.placed:
+		if widerNet(p):
+			anyWide = true; break
+	if not lat and not widerNet(b) and not anyWide:
+		return ns
+	var set = {}
+	for n in ns:
+		set[n.uid] = true
+	var w: int = b.w
+	var h: int = b.h
+	for c in [Vector2i(b.x - 1, b.y - 1), Vector2i(b.x + w, b.y - 1), Vector2i(b.x - 1, b.y + h), Vector2i(b.x + w, b.y + h)]:
+		var u = side.cells.get(c)
+		if u == null or u == b.uid or set.has(u):
+			continue
+		var n = byUid(side, u)
+		if n != null and ((lat and (n.def.kind == "aura" or b.def.kind == "aura")) or widerNet(n) or widerNet(b)):
+			set[u] = true
+			ns.append(n)
+	return ns
+
+static func partner(a, b, side = null) -> bool:
+	if a.def.element == b.def.element and a.def.faction != b.def.faction:
+		return true
+	return side != null and truthy(side.rules.get("kinship")) and a.def.faction == b.def.faction and base_id(a.def) != base_id(b.def)
+
+static func upgradeCost(side: SideState, b: Building) -> float:
+	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
+	var lv = side.lv("Dwarves")
+	if lv >= 4 or (lv >= 2 and b.def.faction == "Dwarves"):
+		c *= C("masterCraft")
+	return jround(c)
+
+static func needsPath(b: Building, L: int) -> bool:
+	return L >= int(C("pathLevel")) and b.path == null
+
+static func upgrade(st: Dictionary, si: int, uid: int, path = null) -> bool:
+	var side: SideState = st.sides[si]
+	var b = byUid(side, uid)
+	if st.phase != "build" or b == null:
+		return false
+	var need = needsPath(b, b.level + 1)
+	if need and path != "A" and path != "B":
+		return false
+	var c = upgradeCost(side, b)
+	if side.gold < c:
+		return false
+	side.gold -= c
+	b.spent += c
+	b.level += 1
+	if need:
+		b.path = path
+	logAct(st, si, ["upgrade", uid, path] if need else ["upgrade", uid])
+	return true
+
+static func choosePath(st: Dictionary, si: int, uid: int, path) -> bool:
+	var side: SideState = st.sides[si]
+	var b = byUid(side, uid)
+	if st.phase != "build" or b == null or not needsPath(b, b.level) or (path != "A" and path != "B"):
+		return false
+	b.path = path
+	logAct(st, si, ["path", uid, path])
+	return true
+
+static func pathK(L: int) -> float:
+	return 1 + C("pathGrow") * maxi(0, L - int(C("pathLevel")))
+
+static func pathDef(b):
+	if b == null or b.path == null or not truthy(b.def.get("paths")):
+		return null
+	var p = b.def.paths.get(b.path)
+	return p if truthy(p) else null
+
+static func pathVal(b, L: int = 0) -> float:
+	var p = pathDef(b)
+	if p == null or p.get("v") == null:
+		return 0.0
+	return float(p.v) * pathK(L if L else b.level) if truthy(p.get("grow")) else float(p.v)
+
+static func mineCost(side: SideState):
+	return null if side.mine >= int(C("mineMax")) else C("mineBaseCost") + C("mineStepCost") * side.mine
+
+static func towerCost(side: SideState):
+	return null if side.towerLvl >= int(C("towerMax")) else C("towerUpCost") + C("towerUpStep") * side.towerLvl
+
+static func upgradeMine(st: Dictionary, si: int) -> bool:
+	var s: SideState = st.sides[si]
+	var c = mineCost(s)
+	if st.phase != "build" or c == null or s.gold < c:
+		return false
+	s.gold -= c
+	s.mine += 1
+	logAct(st, si, ["mine"])
+	return true
+
+static func upgradeTower(st: Dictionary, si: int) -> bool:
+	var s: SideState = st.sides[si]
+	var T: SideState = st.sides[s.team]
+	var c = towerCost(T)
+	if st.phase != "build" or c == null or s.gold < c:
+		return false
+	var g = towerGain(T)
+	s.gold -= c
+	T.towerLvl += 1
+	T.towerMaxHp += g.hp
+	T.towerDmgBonus += g.dmg
+	logAct(st, si, ["tower"])
+	return true
+
+static func towerGain(side: SideState) -> Dictionary:
+	var k = 1.0
+	for i in side.towerLvl:
+		k *= C("towerUpDecay")
+	return {"hp": jround(C("towerUpHp") * k), "dmg": jround(C("towerUpDmg") * k * 10) / 10}
+
+static func baseIncome(round_n: int) -> float:
+	return C("baseIncome") + C("incomeGrowth") * (round_n - 1)
+
+static func incomePreview(side: SideState, round_n: int = 1) -> float:
+	return baseIncome(round_n if round_n else 1) + C("mineIncome") * side.mine + side.bonusIncome
+
+# ---------- spawning ----------
+static func levelMult(u: Dictionary, L: int) -> float:
+	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1) / float(u.n))
+
+static func _apply(s: Dictionary, m, scale = null) -> void:
+	if m == null:
+		return
+	if m.has("traits"):
+		s.traits.merge(m.traits, true)
+	if truthy(m.get("hpMult")):
+		s.hp *= float(m.hpMult)
+	if truthy(m.get("dmgMult")):
+		s.dmg *= float(m.dmgMult) * orf(scale, 1.0)
+	if truthy(m.get("spdMult")):
+		s.spd *= float(m.spdMult)
+	if truthy(m.get("addN")):
+		s.n += float(m.addN)
+
+static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
+	var u = b.def.get("unit")
+	if u == null:
+		return null
+	var L = levelOverride if levelOverride else b.level
+	var lvl = levelMult(u, L)
+	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
+		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "feed": null, "sup": []}
+	var real = neighbors(side, b)
+	var ns = auraTouch(side, b)
+	var selfDone = false
+	for n in ns:
+		var side4 = has_same(real, n)
+		var nadj = n.def.get("adj")
+		if side4 and nadj != null and nadj.get("to") == "neighbor" and partner(n, b, side):
+			_apply(s, nadj)
+			if truthy(nadj.get("feed")):
+				s.feed = n.uid
+		var badj = b.def.get("adj")
+		if side4 and badj != null and badj.get("to") == "self" and partner(n, b, side) and not selfDone:
+			_apply(s, badj)
+			selfDone = true
+		if n.def.kind == "aura":
+			var a = n.def.aura
+			var boost = 1 + 0.1 * (n.level - 1)
+			var ak: String = (base_id(n.def) + n.path) if n.path != null else ""
+			var av = pathVal(n)
+			if ak == "de_fireA":
+				a = a.duplicate(); a.dmgMult = 1 + av
+			elif ak == "de_fireB":
+				a = a.duplicate(); a.dmgMult = 1 + av; a.hpMult = 1
+			_apply(s, a, 1)
+			s.hp *= boost
+			s.sup.append([n.uid, supportMult(n.level) - 1])
+			if partner(n, b, side) and ak != "de_fireB":
+				_apply(s, n.def.get("auraAdj"))
+			auraPath(s, ak, av)
+	selfPath(s, b, L)
+	s.dmg *= 1 + supportTotal(s.sup)
+	var lv = side.lv("Orcs")
+	if lv >= 4 or (lv >= 2 and b.def.faction == "Orcs"):
+		s.n += 1
+	if b.harvest:
+		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
+		s.hp *= k
+		s.dmg *= k
+	if truthy(side.rules.get("skyhook")) and s.kind == "melee":
+		s.traits.reach = true
+	if truthy(side.rules.get("pennant")):
+		s.dmg *= 1 + C("pennantStep") * pennantKinds(side)
+	return s
+
+static func auraPath(s: Dictionary, ak: String, v: float) -> void:
+	var t: Dictionary = s.traits
+	match ak:
+		"d_stormA": t.chainN = 2; t.chainPct = v
+		"d_stormB": t.magicWard = maxf(num(t.get("magicWard")), minf(0.75, v))
+		"e_earthA": t.regenRate = maxf(num(t.get("regenRate")), v)
+		"e_earthB": t.bark = maxf(num(t.get("bark")), minf(0.75, v))
+		"u_frostA": t.boneArmy = maxf(num(t.get("boneArmy")), v)
+		"u_frostB": t.graveChill = maxf(num(t.get("graveChill")), v)
+
+static func selfPath(s: Dictionary, b: Building, L: int) -> void:
+	if b.path == null:
+		return
+	var t: Dictionary = s.traits
+	var v = pathVal(b, L)
+	var k: String = base_id(b.def) + b.path
+	match k:
+		"h_fireA": t.volley = v
+		"h_fireB": t.markBurn = v
+		"h_frostA": t.deathFreeze = v
+		"h_frostB": t.shieldWall = minf(0.75, v)
+		"h_stormA": t.clap = v
+		"h_stormB": t.rideThrough = true
+		"h_earthA": t.brace = v
+		"h_earthB": t.skyguard = v
+		"h_lightA": t.holy = v
+		"h_lightB": t.avenger = v
+		"d_fireA": t.molten = v
+		"d_fireB": t.blastShield = minf(0.75, v)
+		"d_frostA": t.shatter = v
+		"d_frostB": t.unstoppable = true; s.spd *= 1 + v
+		"d_earthA": t.aftershock = v
+		"d_earthB": t.livingStone = v
+		"d_shadowA": t.binding = minf(0.6, v)
+		"d_shadowB": t.spreadRune = true
+		"d_lightA": t.towerBonus = 1 + v
+		"d_lightB": t.flak = true
+		"e_fireA": t.wildfire = v
+		"e_fireB": t.phoenix = true
+		"e_frostA": t.frostbite = v
+		"e_frostB": t.skyScreen = v
+		"e_stormA": t.pierceN = 2; t.piercePct = v
+		"e_stormB": s.rng *= 1 + v
+		"e_shadowA": t.vanish = v
+		"e_shadowB": t.bleed = v
+		"o_fireA": t.bigGob = v
+		"o_fireB": t.pitch = v
+		"o_frostA": t.packAll = true
+		"o_frostB": t.hamstring = minf(0.6, v)
+		"o_stormA": t.diveBomb = v
+		"o_stormB": t.net = v
+		"o_earthA": t.growCap = v
+		"o_earthB": t.warCry = v
+		"o_shadowA": t.trophies = v
+		"o_shadowB": t.poison = v
+		"o_lightA": t.thorns = v
+		"o_lightB": t.guard = true
+		"u_fireA":
+			var d = b.def.unit.traits.get("deathBurst")
+			if not truthy(d):
+				d = {"r": 3, "dmg": 30}
+			t.deathBurst = {"r": float(d.r) * (1 + v), "dmg": float(d.dmg) * (1 + v)}
+		"u_fireB": t.ashCloud = minf(0.6, v)
+		"u_stormA": t.lifesteal = v
+		"u_stormB": t.wither = v
+		"u_earthA": t.shrapnel = v
+		"u_earthB": t.plague = v
+		"u_shadowA": t.hungerStep = v
+		"u_shadowB": t.phase = minf(0.6, v)
+		"u_lightA": t.massMend = minf(1.0, v)
+		"u_lightB": t.darkRite = v
+		"de_frostA": t.frozenSolid = v
+		"de_frostB": t.pierce = true; t.piercePct = v
+		"de_stormA": t.eye = true
+		"de_stormB": t.staticShield = minf(0.75, v)
+		"de_earthA": t.stoneForm = minf(0.8, v)
+		"de_earthB": t.crushDive = v
+		"de_shadowA": t.shadowStep = true
+		"de_shadowB": t.soulFeast = v
+		"de_lightA":
+			var p = pathDef(b)
+			t.recharge = float(p.v) / pathK(L if L else b.level)
+		"de_lightB": t.wings = true
+
+static func pennantKinds(side: SideState) -> int:
+	var k = {}
+	for p in side.placed:
+		if p.def.kind == "spawner" and p.def.get("unit") != null:
+			k[p.def.unit.kind] = true
+	return k.size()
+
+static func has(side: SideState, tag: String, u: Unit) -> bool:
+	var lv = side.lv(tag)
+	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag))
+
+static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src, sf, se, is_summon: bool, lat = null) -> Unit:
+	var side: SideState = st.sides[si]
+	var u = Unit.new()
+	u.id = st.nextUnit; st.nextUnit += 1
+	u.side = side.team
+	u.owner = si
+	u.pos = pos
+	u.lat = float(lat) if lat != null else (st.rng.next() * 2 - 1) * (st.laneHalf - 1)
+	var rad = spec.get("rad")
+	u.rad = float(rad) if truthy(rad) else (1.2 if spec.kind == "siege" else (1.0 if float(spec.hp) >= 200 else 0.8))
+	u.name = spec.name
+	u.kind = spec.kind
+	u.flying = spec.kind == "flying"
+	u.hp = float(spec.hp)
+	u.maxHp = float(spec.hp)
+	u.dmg = float(spec.dmg)
+	u.ivl = float(spec.ivl)
+	u.rng = float(spec.rng)
+	u.spd = float(spec.spd)
+	u.dt = spec.dt
+	u.at = spec.at
+	u.traits = spec.traits if spec.get("traits") != null else {}
+	u.src = int(orf(src, 0.0))
+	u.feed = spec.get("feed")
+	u.sup = spec.get("sup")
+	u.sf = sf
+	u.se = se
+	u.cd = st.rng.next() * 0.4
+	u.cloaked = spec.get("traits") != null and truthy(spec.traits.get("cloak"))
+	u.summon = is_summon
+	if truthy(u.traits.get("wings")):
+		u.flying = true
+	if has(side, "Earth", u):
+		u.shield = u.maxHp * C("stoneskin")
+	if truthy(u.traits.get("livingStone")):
+		u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
+	st.units.append(u)
+	if side.spawnTally != null:
+		tally(side.spawnTally, u)
+	if not side.spawnLog.has(u.name):
+		side.spawnLog[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at}
+	side.spawnLog[u.name].n += 1
+	return u
+
+static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
+	if st.units.size() > SAFETY_MAX_UNITS:
+		return null
+	var spec: Dictionary = GD.SUMMONS[key].duplicate()
+	spec.traits = GD.SUMMONS[key].traits.duplicate()
+	return makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat)
+
+static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0) -> void:
+	var side: SideState = st.sides[si]
+	var spec = effectiveSpec(side, b)
+	if spec == null:
+		return
+	if hpMult:
+		spec.hp *= hpMult
+	if lonely(st, side, b) and b.loneRound != st.round:
+		spec.n += C("loneN")
+		b.loneRound = st.round
+	if truthy(side.rules.get("swarm")) and b.def.kind == "spawner":
+		spec.n += C("swarmN")
+		spec.hp *= C("swarmHp")
+	var i = 0
+	while i < spec.n:
+		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (C("laneLen") - 2 - st.rng.next() * 4)
+		makeUnit(st, si, spec, pos, b.uid, b.def.faction, b.def.element, false)
+		i += 1
+
+static func lastStand(st: Dictionary, as_: SideState) -> float:
+	var t: SideState = st.sides[as_.team]
+	if truthy(as_.rules.get("laststand")) and t.towerHp < t.towerMaxHp * C("lastStandAt"):
+		return C("lastStandDmg")
+	return 1.0
+
+static func lonely(st: Dictionary, side: SideState, b: Building) -> bool:
+	if not (truthy(side.rules.get("lone")) and b.def.kind == "spawner" and st.round % int(C("loneEvery")) == 0):
+		return false
+	var n = 0
+	for p in side.placed:
+		if is_same(p.def, b.def):
+			n += 1
+	return n == 1
+
+static func retrigList(side: SideState) -> Array:
+	var out = []
+	for a in side.placed:
+		var aura = a.def.get("aura")
+		if aura == null or not truthy(aura.get("retrigger")):
+			continue
+		var sp = auraTouch(side, a).filter(func(n): return n.def.kind == "spawner")
+		if not sp.size():
+			continue
+		var order = ssort(sp, func(p, q): return float(q.def.cost) * q.level - float(p.def.cost) * p.level)
+		var best = order[0]
+		var moon = 1 + pathVal(a) if a.path == "A" else 0.0
+		out.append([best, moon])
+		if a.path == "B" and order.size() > 1:
+			out.append([order[1], 0.0])
+		for n in sp:
+			if not is_same(n, best) and not (a.path == "B" and order.size() > 1 and is_same(n, order[1])) and partner(a, n, side):
+				out.append([n, moon])
+	return out
+
+static func retriggered(side: SideState) -> Array:
+	return retrigList(side).map(func(x): return x[0])
+
+static func triggerSide(st: Dictionary, si: int) -> void:
+	var side: SideState = st.sides[si]
+	for b in side.placed.duplicate():
+		if b.def.kind == "spawner":
+			spawnBuilding(st, si, b)
+	for x in retrigList(side):
+		spawnBuilding(st, si, x[0], x[1])
+
+static func supportMult(L: int) -> float:
+	return 1 + C("supportDmg") + C("supportStep") * (L - 1)
+
+static func supportTotal(sup) -> float:
+	var a = 0.0
+	if sup != null:
+		for x in sup:
+			a += x[1]
+	return minf(C("supportCap"), a)
+
+static func overtimePush(round_n: int) -> float:
+	return 0.0 if round_n < int(C("overtimeFrom")) else C("overtimePush") * (round_n - int(C("overtimeFrom")) + 1)
+
+static func startRound(st: Dictionary) -> bool:
+	if st.phase != "build":
+		return false
+	if st.rec != null:
+		st.rec.rounds.append(snapshot(st.sides[0]))
+	if st.echo != null:
+		setBase(st, 1, echoBase(st))
+	st.phase = "combat"
+	st.t = 0.0
+	for side in st.sides:
+		var si: int = side.idx
+		var tm: int = side.team
+		side.towerDmgRound = 0.0
+		side.deathsRound = 0
+		side.spawnTally = newTally()
+		side.soldThisPhase = false
+		side.spawnLog = {}
+		for u in st.units:
+			if u.owner == si:
+				if not truthy(u.traits.get("eye")):
+					u.ramp = 0
+				if side.lv("Earth") >= 6:
+					u.shield = maxf(u.shield, u.maxHp * C("stoneskin"))
+				if truthy(u.traits.get("livingStone")):
+					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
+		triggerSide(st, si)
+		if side.lv("Orcs") >= 6 and st.round % int(C("warDrumsEvery")) == 0:
+			triggerSide(st, si)
+		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
+			var front: float = 2.0 if tm == 0 else C("laneLen") - 2
+			for u in st.units:
+				if u.side == tm and not u.dead:
+					front = maxf(front, u.pos) if tm == 0 else minf(front, u.pos)
+			var g = summon(st, si, "greaterDemon", front, null)
+			if g != null:
+				g.sf = "Demons"
+	palRefresh(st)
+	for u in st.units.duplicate():
+		if u.dead or not truthy(u.traits.get("volley")):
+			continue
+		var hit = []
+		for e in st.units:
+			if e.side != u.side and not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= u.rng:
+				hit.append([dist(e, u), e])
+		var sorted = ssort(hit, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap")))
+		for x in sorted:
+			var e: Unit = x[1]
+			dealDamage(st, u, e, u.dmg * float(u.traits.volley), u.dt, {})
+			st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": e.pos, "lat": e.lat}, "s": u.side, "t": 0.12, "fly": false})
+	return true
+
+# ---------- combat ----------
+static func canHitAir(u: Unit) -> bool:
+	return u.kind == "ranged" or u.kind == "caster" or u.kind == "flying" or u.flying or truthy(u.traits.get("reach")) or truthy(u.traits.get("flak"))
+
+static func aimable(e: Unit, air: bool) -> bool:
+	return not e.cloaked and not (e.vanishT > 0) and (not e.flying or air or e.pinT > 0)
+
+static func heal(u: Unit, x: float) -> void:
+	if u.dead or u.witherT > 0 or not (x > 0):
+		return
+	u.hp = minf(u.maxHp, u.hp + x)
+
+static func applySlow(tgt: Unit, time: float, pct: float) -> void:
+	if truthy(tgt.traits.get("unstoppable")):
+		return
+	if not (tgt.slowT > 0) or pct >= tgt.slowP:
+		tgt.slowP = pct
+	tgt.slowT = maxf(tgt.slowT, time)
+
+static func stun(tgt: Unit, t: float) -> void:
+	if not truthy(tgt.traits.get("unstoppable")):
+		tgt.stunT = maxf(tgt.stunT, t)
+
+static func freeze(tgt: Unit, t: float) -> void:
+	if not truthy(tgt.traits.get("unstoppable")):
+		tgt.frozenT = maxf(tgt.frozenT, t)
+
+static func palRefresh(st: Dictionary) -> void:
+	var p = [[], []]
+	for u in st.units:
+		if not u.dead and truthy(u.traits.get("devotion")):
+			p[u.side].append(u)
+	st.pal = p
+
+static func devotionOn(st: Dictionary, tgt: Unit) -> float:
+	var best = 0.0
+	for p in st.pal[tgt.side]:
+		var dv = num(p.traits.get("devotion"))
+		if not p.dead and p != tgt and dist(p, tgt) <= C("devotionR") and dv > best:
+			best = dv
+	return best
+
+static func zoneAt(st: Dictionary, u: Unit, at: Dictionary, secs: float, poison: bool) -> void:
+	var z = null
+	for q in st.zones:
+		if q.by == u:
+			z = q; break
+	if z == null:
+		z = {"by": u, "owner": u.owner, "foe": 1 - u.side}
+		st.zones.append(z)
+	z.pos = at.pos; z.lat = at.lat; z.r = C("zoneR"); z.t = secs; z.dps = u.dmg * C("zoneDps"); z.poison = poison; z.fxT = 0.0
+
+static func enemyTowerPos(si: int) -> float:
+	return C("laneLen") if si == 0 else 0.0
+
+static func hyp(x: float, y: float) -> float:
+	return sqrt(x * x + y * y)
+
+static func dist(a, b) -> float:
+	return hyp(a.pos - b.pos, a.lat - b.lat)
+
+static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Array:
+	var out = []
+	for e in st.units:
+		if e.side != si or e.dead or e == skip:
+			continue
+		var d = hyp(e.pos - c.pos, e.lat - c.lat)
+		if d <= r:
+			out.append([d, e])
+	var s = ssort(out, func(a, b): return a[0] - b[0]).slice(0, maxi(0, n))
+	return s.map(func(x): return x[1])
+
+# like JavaScript's for...of over st.units: units added during the loop are visited too
+static func near(st: Dictionary, si: int, c, r: float, fn: Callable) -> void:
+	var i = 0
+	while i < st.units.size():
+		var e: Unit = st.units[i]
+		i += 1
+		if e.side == si and not e.dead and hyp(e.pos - c.pos, e.lat - c.lat) <= r:
+			fn.call(e)
+
+static func credit(as_: SideState, u: Unit, d: float) -> void:
+	var b = byUid(as_, u.src) if u.src else null
+	if b != null:
+		b.dmgDone += d
+	if u.sup == null or not u.sup.size():
+		return
+	var raw = 0.0
+	for x in u.sup:
+		raw += x[1]
+	var B = supportTotal(u.sup)
+	if not (raw > 0):
+		return
+	for x in u.sup:
+		var a = byUid(as_, x[0])
+		if a != null:
+			a.supDone += d * (B / (1 + B)) * (x[1] / raw)
+
+static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl: Dictionary) -> float:
+	if tgt.dead or tgt.invT > 0 or amount <= 0:
+		return 0.0
+	var ts: SideState = st.sides[tgt.owner]
+	if fl.get("direct", false) and has(ts, "Shadow", tgt) and st.rng.next() < C("evasion"):
+		if ts.lv("Shadow") >= 6:
+			tgt.ambush = true
+		tgt.hit = -0.25
+		return 0.0
+	var phys: bool = dtype == "Piercing" or dtype == "Slashing"
+	var T: Dictionary = tgt.traits
+	if fl.get("direct", false) and truthy(T.get("phase")) and phys and st.rng.next() < float(T.phase):
+		tgt.hit = -0.25
+		return 0.0
+	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
+	if tgt.vulnT > 0: m *= 1.25
+	if tgt.frozenT > 0: m *= 2
+	if has(ts, "Humans", tgt): m *= C("discipline")
+	if truthy(T.get("ward")): m *= float(T.ward)
+	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
+	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
+	if truthy(T.get("staticShield")) and tgt.ramp >= 5: m *= 1 - float(T.staticShield)
+	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
+	if st.pal[tgt.side].size():
+		var dv = devotionOn(st, tgt)
+		if dv:
+			m *= 1 - dv
+			if truthy(T.get("devoted")): m *= 1 - float(T.devoted)
+	if att != null:
+		if att.weakT > 0: m *= 0.75
+		if att.hexT > 0: m *= 1 - att.hexP
+		if terrorOn(st, att): m *= C("terror")
+		if truthy(T.get("shieldWall")) and (att.kind == "ranged" or att.kind == "caster"): m *= 1 - float(T.shieldWall)
+		if truthy(T.get("blastShield")) and (att.pos - tgt.pos) * (1 if tgt.side == 0 else -1) >= 0: m *= 1 - float(T.blastShield)
+	var dmg = amount * m
+	var total = dmg
+	if tgt.shield > 0:
+		var a = minf(tgt.shield, dmg)
+		tgt.shield -= a
+		dmg -= a
+	tgt.hp -= dmg
+	tgt.hit = 0.15
+	var key: String = dtype if truthy(dtype) else "Other"
+	ts.taken[key] += total
+	if att != null:
+		var as_: SideState = st.sides[att.owner]
+		as_.dealt[key] += total
+		credit(as_, att, total)
+	if tgt.hp <= 0:
+		if has(ts, "Light", tgt) and not tgt.divine:
+			tgt.divine = true
+			tgt.hp = 1
+			tgt.invT = C("divineTime")
+			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F2E3A0"})
+			if ts.lv("Light") >= 6 and st.depth < 5:
+				st.depth += 1
+				near(st, tgt.side, tgt, 6, func(a): a.hp = minf(a.maxHp, a.hp + C("radiant")))
+				near(st, 1 - tgt.side, tgt, 6, func(e): dealDamage(st, tgt, e, C("radiant"), "Magic", {}))
+				st.depth -= 1
+		else:
+			kill(st, tgt, att, fl)
+	return total
+
+static func terrorOn(st: Dictionary, att: Unit) -> bool:
+	for e in st.units:
+		if e.side == att.side or e.dead:
+			continue
+		var lv: int = st.sides[e.owner].lv("Demons")
+		if lv < 2:
+			continue
+		if dist(e, att) <= C("terrorRange") and (lv >= 4 or e.sf == "Demons"):
+			return true
+	return false
+
+static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
+	if tgt.dead:
+		return
+	var ts: SideState = st.sides[tgt.owner]
+	if truthy(tgt.traits.get("phoenix")) and not tgt.summon:
+		var pb = byUid(ts, tgt.src) if tgt.src else null
+		if pb != null and pb.phoenixRound != st.round:
+			pb.phoenixRound = st.round
+			tgt.hp = tgt.maxHp
+			tgt.invT = 0.3
+			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F28A3C"})
+			return
+	tgt.dead = true
+	ts.deathsRound += 1
+	for s in st.sides:
+		if s.lv("Undead") >= 6:
+			s.colossus += 1
+			if s.colossus >= int(C("colossusDeaths")):
+				s.colossus -= int(C("colossusDeaths"))
+				var c = summon(st, s.idx, "colossus", 3.0 if s.team == 0 else C("laneLen") - 3, null)
+				if c != null:
+					c.sf = "Undead"
+	if att != null and not att.dead:
+		var as_: SideState = st.sides[att.owner]
+		att.kills += 1
+		var b = byUid(as_, att.src) if att.src else null
+		if b != null:
+			b.kills += 1
+		var T: Dictionary = att.traits
+		if truthy(T.get("growOnKill")):
+			att.growth = minf(orf(T.get("growCap"), 1.5), att.growth + 0.15)
+		if truthy(T.get("harvest")) and b != null:
+			b.harvest += 1
+		if truthy(att.feed):
+			var fb = byUid(as_, att.feed)
+			if fb != null:
+				fb.harvest += 1
+		if truthy(T.get("trophies")):
+			as_.trophies += 1
+		if truthy(T.get("vanish")):
+			att.vanishT = float(T.vanish)
+		if truthy(T.get("warCry")):
+			near(st, att.side, att, C("pathR"), func(a): if a.name == att.name: heal(a, a.maxHp * float(T.warCry)))
+		if truthy(T.get("summonOnKill")):
+			var sk = summon(st, att.owner, "skeleton", tgt.pos, att, tgt.lat)
+			if sk != null and truthy(T.get("shrapnel")):
+				var nt: Dictionary = sk.traits.duplicate()
+				nt.deathBurst = {"r": 3, "dmg": T.shrapnel}
+				sk.traits = nt
+		if fl != null and fl.get("wildfire", false) and as_.lv("Fire") >= 6 and st.depth < 6:
+			st.depth += 1
+			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
+			for e in nearestN(st, tgt.side, tgt, 3, int(C("splashCap")), tgt):
+				dealDamage(st, att, e, 25, "Magic", {"wildfire": true})
+			st.depth -= 1
+	var TT: Dictionary = tgt.traits
+	if truthy(TT.get("deathBurst")) and st.depth < 6:
+		st.depth += 1
+		st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.35, "c": "#F28A3C"})
+		for e in nearestN(st, 1 - tgt.side, tgt, float(TT.deathBurst.r), int(C("splashCap")), null):
+			dealDamage(st, tgt, e, float(TT.deathBurst.dmg), "Magic", {})
+			if truthy(TT.get("ashCloud")):
+				e.blindT = 3
+				e.blindP = maxf(e.blindP if e.blindT > 0 else 0.0, float(TT.ashCloud))
+		st.depth -= 1
+	if truthy(TT.get("deathFreeze")):
+		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
+			freeze(e, float(TT.deathFreeze))
+	if truthy(TT.get("graveChill")):
+		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
+			applySlow(e, float(TT.graveChill), 1 - C("chillSlow"))
+	for p in st.pal[tgt.side]:
+		if not p.dead and p != tgt and truthy(p.traits.get("avenger")) and dist(p, tgt) <= C("devotionR"):
+			p.avengeT = maxf(p.avengeT, float(p.traits.avenger))
+	for e in st.units:
+		if e.side != tgt.side and not e.dead and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
+			heal(e, e.maxHp * float(e.traits.soulFeast))
+	if not tgt.summon:
+		var sk = null
+		if truthy(TT.get("summonOnDeath")):
+			sk = summon(st, tgt.owner, TT.summonOnDeath, tgt.pos, tgt, tgt.lat)
+		elif has(ts, "Undead", tgt) and st.rng.next() < C("reanimChance"):
+			sk = summon(st, tgt.owner, "skeleton", tgt.pos, tgt, tgt.lat)
+		if sk != null and truthy(TT.get("boneArmy")):
+			sk.maxHp *= 1 + float(TT.boneArmy)
+			sk.hp = sk.maxHp
+
+static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
+	applySlow(tgt, C("chillTime"), 1 - C("chillSlow"))
+	if st.sides[att.owner].lv("Frost") >= 6:
+		tgt.chill += 1
+		if tgt.chill >= int(C("shatterStacks")):
+			tgt.chill = 0
+			tgt.frozenT = C("shatterTime")
+
+static func setBurn(tgt: Unit, u: Unit, secs: float, dps: float) -> void:
+	if not (tgt.burnT > 0) or dps >= tgt.burnDps:
+		tgt.burnDps = dps
+		tgt.burnBy = u
+	tgt.burnT = maxf(tgt.burnT, secs)
+
+static func setDot(tgt: Unit, u: Unit, dps: float) -> void:
+	if not (tgt.dotT > 0) or dps >= tgt.dotDps:
+		tgt.dotDps = dps
+		tgt.dotBy = u
+	tgt.dotT = 3
+
+static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
+	var as_: SideState = st.sides[u.owner]
+	var T: Dictionary = u.traits
+	var m = 1 + u.growth
+	if (u.first or u.recharged) and truthy(T.get("firstMult")): m *= float(T.firstMult)
+	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
+	if u.ambush:
+		m *= 2
+		u.ambush = false
+	if truthy(T.get("execute")) and tgt.hp < tgt.maxHp * 0.3: m *= 2
+	if truthy(T.get("antiAir")) and tgt.flying: m *= 1.75
+	if truthy(T.get("ramp")): m *= 1 + 0.1 * u.ramp
+	if truthy(T.get("brace")) and tgt.kind == "melee": m *= 1 + float(T.brace)
+	if truthy(T.get("skyguard")) and tgt.flying: m *= 1 + float(T.skyguard)
+	if truthy(T.get("skyScreen")) and tgt.flying: m *= 1 + float(T.skyScreen)
+	if u.avengeT > 0: m *= 2
+	if u.riteT > 0: m *= 1 + u.riteP
+	if truthy(T.get("trophies")): m *= 1 + float(T.trophies) * as_.trophies
+	if truthy(T.get("pack")):
+		var c = 0
+		for a in st.units:
+			if a != u and not a.dead and a.side == u.side and (truthy(T.get("packAll")) or a.name == u.name) and dist(a, u) <= C("packR"):
+				c += 1
+		m *= 1 + minf(C("packCap"), float(T.pack) * c)
+	m *= 1 + overtimePush(st.round)
+	m *= lastStand(st, as_)
+	var melee = u.rng <= 4
+	if melee and tgt.markT > 0: m *= 1.3
+	var base = u.dmg * m
+	var tpos = tgt.pos
+	var tside = tgt.side
+	var tp = {"pos": tgt.pos, "lat": tgt.lat}
+	var done = dealDamage(st, u, tgt, base, u.dt, {"direct": true})
+	if done <= 0:
+		return
+	u.nh += 1
+	var splashCap = int(C("splashCap"))
+	if truthy(T.get("mark")):
+		tgt.markT = 3
+		if truthy(T.get("markBurn")): setBurn(tgt, u, float(T.markBurn), u.dmg * 0.15)
+	if truthy(T.get("shred")): tgt.vulnT = 3
+	if truthy(T.get("weaken")):
+		tgt.weakT = 3
+		if truthy(T.get("spreadRune")):
+			for e in nearestN(st, tside, tp, 3, splashCap - 1, tgt): e.weakT = 3
+	if truthy(T.get("slow")) or has(as_, "Frost", u): applyChill(st, u, tgt)
+	if truthy(T.get("binding")): applySlow(tgt, C("chillTime"), float(T.binding))
+	if truthy(T.get("hamstring")): applySlow(tgt, C("chillTime"), float(T.hamstring))
+	if truthy(T.get("quake")):
+		for e in nearestN(st, tside, tp, C("quakeR"), splashCap, null): applySlow(e, float(T.quake), 1 - C("chillSlow"))
+	if truthy(T.get("aftershock")) and u.nh % 3 == 0:
+		for e in nearestN(st, tside, tp, C("quakeR"), splashCap, null): stun(e, float(T.aftershock))
+	if truthy(T.get("burn")): setBurn(tgt, u, 3.0 if typeof(T.burn) == TYPE_BOOL else float(T.burn), u.dmg * 0.15)
+	if truthy(T.get("ignite")): setBurn(tgt, u, float(T.ignite), u.dmg * 0.15)
+	if truthy(T.get("wildfire")) and (truthy(T.get("burn")) or truthy(T.get("ignite"))):
+		var o = nearestN(st, tside, tp, C("wildfireR"), 1, tgt)
+		if o.size(): setBurn(o[0], u, 3, u.dmg * 0.15 * float(T.wildfire))
+	if u.first and truthy(T.get("stunFirst")): stun(tgt, 1.5 if typeof(T.stunFirst) == TYPE_BOOL else float(T.stunFirst))
+	if u.first and truthy(T.get("charge")):
+		stun(tgt, float(T.charge))
+		if truthy(T.get("clap")):
+			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
+	if u.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
+	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
+	if truthy(T.get("hex")):
+		tgt.hexT = C("hexTime")
+		tgt.hexP = maxf(orf(tgt.hexP, 0.0), float(T.hex))
+	if truthy(T.get("wither")): tgt.witherT = maxf(tgt.witherT, float(T.wither))
+	if truthy(T.get("bleed")): setDot(tgt, u, done * float(T.bleed) / 3)
+	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)
+	if truthy(T.get("net")) and tgt.flying: tgt.pinT = maxf(tgt.pinT, float(T.net))
+	if truthy(T.get("lifesteal")): heal(u, done * float(T.lifesteal))
+	if melee and truthy(tgt.traits.get("thorns")) and not u.dead:
+		dealDamage(st, tgt, u, done * (0.25 if typeof(tgt.traits.thorns) == TYPE_BOOL else float(tgt.traits.thorns)), null, {})
+	var others = func() -> Array:
+		var l = []
+		for e in st.units:
+			if e.side == tside and not e.dead and e != tgt:
+				l.append(e)
+		return ssort(l, func(a, b): return dist(a, tp) - dist(b, tp))
+	if truthy(T.get("splash")):
+		for e in nearestN(st, tside, tp, float(T.splash.r), splashCap - 1, tgt):
+			dealDamage(st, u, e, base * float(T.splash.pct), u.dt, {})
+	if truthy(T.get("splash")) and (truthy(T.get("pitch")) or truthy(T.get("plague"))):
+		zoneAt(st, u, tp, float(T.pitch) if truthy(T.get("pitch")) else float(T.plague), not truthy(T.get("pitch")))
+	if truthy(T.get("spray")):
+		var dir = 1 if u.side == 0 else -1
+		var c = []
+		for e in st.units:
+			if e.side == tside and not e.dead and e != tgt and (e.pos - u.pos) * dir >= -0.5 and dist(e, u) <= u.rng + 1 and aimable(e, true):
+				c.append([dist(e, u), e])
+		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, splashCap - 1):
+			dealDamage(st, u, x[1], base, u.dt, {})
+		if truthy(T.get("molten")): zoneAt(st, u, tp, float(T.molten), false)
+	if truthy(T.get("shatter")):
+		for e in nearestN(st, tside, tp, 3, splashCap - 1, tgt): dealDamage(st, u, e, base * float(T.shatter), u.dt, {})
+	if has(as_, "Fire", u):
+		for e in nearestN(st, tside, tp, C("wildfireR"), splashCap - 1, tgt): dealDamage(st, u, e, base * C("wildfirePct"), u.dt, {"wildfire": true})
+	if truthy(T.get("chain1")) or truthy(T.get("chainN")):
+		var n = int(T.chainN) if truthy(T.get("chainN")) else 1
+		for o in others.call().slice(0, mini(n, splashCap - 1)):
+			if dist(o, tp) <= 10:
+				dealDamage(st, u, o, base * orf(T.get("chainPct"), 0.4), u.dt, {})
+				st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
+	if has(as_, "Storm", u) and st.rng.next() < C("chainChance"):
+		for o in others.call().slice(0, 2):
+			if dist(o, tp) <= 10:
+				dealDamage(st, u, o, base * C("chainPct"), u.dt, {})
+				st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
+	if truthy(T.get("pierce")):
+		var dir = 1 if u.side == 0 else -1
+		var c = []
+		for e in st.units:
+			if e.side == tside and not e.dead and e != tgt and (e.pos - tpos) * dir >= 0 and dist(e, tp) <= 6:
+				c.append([dist(e, tp), e])
+		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, mini(int(orf(T.get("pierceN"), 1.0)), splashCap - 1)):
+			dealDamage(st, u, x[1], base * orf(T.get("piercePct"), 0.6), u.dt, {})
+
+# tgt is a Unit, or null for the enemy tower
+static func attack(st: Dictionary, u: Unit, tgt) -> void:
+	var as_: SideState = st.sides[u.owner]
+	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % 3 == 0) else 1
+	var tower: bool = tgt == null
+	var tpos: float = enemyTowerPos(u.side) if tower else tgt.pos
+	var tlat: float = u.lat * 0.4 if tower else tgt.lat
+	var T: Dictionary = u.traits
+	for i in hits:
+		if u.blindT > 0 and st.rng.next() < u.blindP:
+			continue
+		if tower:
+			var es: SideState = st.sides[1 - u.side]
+			var d = u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther")) * orf(T.get("towerBonus"), 1.0)
+			if (u.first or u.recharged) and truthy(T.get("firstMult")): d *= float(T.firstMult)
+			if truthy(T.get("crushDive")) and not u.towerHit: d *= 1 + float(T.crushDive)
+			u.towerHit = true
+			if truthy(T.get("ramp")): d *= 1 + 0.1 * u.ramp
+			if u.weakT > 0: d *= 0.75
+			d *= 1 + overtimePush(st.round)
+			d *= lastStand(st, as_)
+			es.towerHp -= d
+			as_.towerDmgRound += d
+			as_.towerDmgTotal += d
+			as_.dealt[u.dt] += d
+			es.taken[u.dt] += d
+			credit(as_, u, d)
+		elif not tgt.dead:
+			hitUnit(st, u, tgt)
+	if u.rng > 4:
+		st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": tpos, "lat": tlat}, "s": u.side, "t": 0.12, "fly": u.flying})
+	if truthy(T.get("heal")):
+		var hurt = []
+		for a in st.units:
+			if a.side == u.side and not a.dead and a != u and dist(a, u) <= 12 and a.hp < a.maxHp and not (a.witherT > 0):
+				hurt.append(a)
+		hurt = ssort(hurt, func(a, b):
+			var dd: float = a.hp / a.maxHp - b.hp / b.maxHp
+			return dd if dd != 0 else float(a.id - b.id))
+		var lim = 3 if truthy(T.get("massMend")) else 1
+		for i in mini(lim, hurt.size()):
+			var a: Unit = hurt[i]
+			heal(a, u.dmg * 0.8 * (float(T.massMend) if i else 1.0))
+			if truthy(T.get("darkRite")):
+				a.riteT = 2
+				a.riteP = float(T.darkRite)
+	if truthy(T.get("launch")) and u.atk % 2 == 1:
+		var g = summon(st, u.owner, "gobling", tpos + (-1 if u.side == 0 else 1), u, tlat)
+		if g != null and truthy(T.get("bigGob")):
+			var k = 1 + float(T.bigGob)
+			g.maxHp *= k
+			g.hp = g.maxHp
+			g.dmg *= k
+	if truthy(T.get("recharge")) and (u.first or u.recharged):
+		u.recharged = false
+		u.rechargeT = float(T.recharge)
+	if truthy(T.get("wings")) and u.first:
+		u.flying = false
+	u.first = false
+	u.cloaked = false
+	u.atk += 1
+	u.ramp += 1
+
+static func pickTarget(st: Dictionary, u: Unit, met: bool):
+	var T: Dictionary = u.traits
+	if truthy(T.get("towerDive")):
+		return null
+	var backline = truthy(T.get("backline"))
+	var rideThrough = truthy(T.get("rideThrough"))
+	var wings = truthy(T.get("wings"))
+	var skyScreen = truthy(T.get("skyScreen"))
+	var backPref = backline or (rideThrough and not u.first) or (wings and u.first)
+	var air = canHitAir(u)
+	var ext = 10.0 if met and ((backline and u.flying) or (rideThrough and not u.first) or (wings and u.first)) else 0.0
+	var acq = maxf(u.rng + ext, 9)
+	var best = null; var bd := 1e9
+	var guard = null; var gd := 1e9
+	var back = null; var kd := 1e9
+	var seek = null; var sd := 1e9
+	var fly = null; var fd := 1e9
+	for e in st.units:
+		if e.side == u.side or e.dead or not aimable(e, air):
+			continue
+		if absf(e.pos - u.pos) > acq:
+			continue
+		var d = dist(e, u)
+		if d > acq:
+			continue
+		if d < sd:
+			sd = d; seek = e
+		if d <= u.rng:
+			if d < bd:
+				bd = d; best = e
+			if truthy(e.traits.get("guard")) and d < gd:
+				gd = d; guard = e
+		if backPref and e.kind != "melee" and e.kind != "flying" and d <= u.rng + ext and d < kd:
+			kd = d; back = e
+		if skyScreen and e.flying and d <= u.rng + ext and d < fd:
+			fd = d; fly = e
+	if guard != null: return guard
+	if fly != null: return fly
+	if back != null: return back
+	if best != null: return best
+	return seek
+
+static func tick(st: Dictionary, dt: float) -> void:
+	if st.phase != "combat":
+		return
+	st.t += dt
+	st.time += dt
+	var L = C("laneLen")
+	var front = [null, null]
+	for u in st.units:
+		if u.dead or u.flying:
+			continue
+		if u.side == 0:
+			if front[0] == null or u.pos > front[0]: front[0] = u.pos
+		elif front[1] == null or u.pos < front[1]:
+			front[1] = u.pos
+	var met: bool = front[0] != null and front[1] != null and front[1] - front[0] <= C("meetGap")
+	var atTower = [front[0] != null and L - front[0] <= C("towerRng"), front[1] != null and front[1] <= C("towerRng")]
+	palRefresh(st)
+	st.tickN += 1
+	var splashCap = int(C("splashCap"))
+	var i: int = st.zones.size() - 1
+	while i >= 0:
+		var z = st.zones[i]
+		z.t -= dt
+		var src = z.by if z.by != null and not z.by.dead else null
+		for e in nearestN(st, z.foe, z, z.r, splashCap, null):
+			dealDamage(st, src, e, z.dps * dt, null, {})
+		z.fxT -= dt
+		if z.fxT <= 0:
+			z.fxT = 0.6
+			st.fx.append({"k": "burst", "pos": z.pos, "lat": z.lat, "t": 0.3, "c": "#8FC85A" if z.poison else "#F28A3C"})
+		if z.t <= 0:
+			st.zones.remove_at(i)
+		i -= 1
+	for ps in st.pal:
+		for p in ps:
+			if truthy(p.traits.get("holy")):
+				var hv = float(p.traits.holy)
+				near(st, p.side, p, C("devotionR"), func(a):
+					if a.hg != st.tickN:
+						a.hg = st.tickN
+						heal(a, a.maxHp * hv * dt))
+	var ui = 0
+	while ui < st.units.size():
+		var u: Unit = st.units[ui]
+		ui += 1
+		if u.dead:
+			continue
+		var side: SideState = st.sides[u.owner]
+		if u.hit > 0: u.hit -= dt
+		elif u.hit < 0: u.hit = minf(0, u.hit + dt)
+		if u.markT > 0: u.markT -= dt
+		if u.vulnT > 0: u.vulnT -= dt
+		if u.weakT > 0: u.weakT -= dt
+		if u.invT > 0: u.invT -= dt
+		if u.slowT > 0: u.slowT -= dt
+		if u.hexT > 0: u.hexT -= dt
+		if u.blindT > 0: u.blindT -= dt
+		if u.witherT > 0: u.witherT -= dt
+		if u.riteT > 0: u.riteT -= dt
+		if u.avengeT > 0: u.avengeT -= dt
+		if u.vanishT > 0: u.vanishT -= dt
+		if u.pinT > 0: u.pinT -= dt
+		if u.rechargeT > 0:
+			u.rechargeT -= dt
+			if u.rechargeT <= 0: u.recharged = true
+		if u.burnT > 0:
+			u.burnT -= dt
+			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {})
+			if u.dead: continue
+		if u.dotT > 0:
+			u.dotT -= dt
+			dealDamage(st, u.dotBy if u.dotBy != null and not u.dotBy.dead else null, u, u.dotDps * dt, null, {})
+			if u.dead: continue
+		var T: Dictionary = u.traits
+		if truthy(T.get("regen")) and u.hp < u.maxHp: heal(u, u.maxHp * orf(T.get("regenRate"), 0.02) * dt)
+		if truthy(T.get("unstoppable")):
+			u.frozenT = 0; u.stunT = 0; u.slowT = 0
+		if u.frozenT > 0:
+			u.frozenT -= dt
+			continue
+		if u.stunT > 0:
+			u.stunT -= dt
+			continue
+		if truthy(T.get("shadowStep")) and not u.stepped and met:
+			u.stepped = true
+			var ef = front[1 - u.side]
+			if ef != null:
+				u.pos = maxf(0, minf(L, ef + (3 if u.side == 0 else -3)))
+			u.tg = null
+			u.tt = 0
+		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (C("swiftness") if has(side, "Elves", u) else 1.0)
+		u.cd -= dt * f
+		var dir = 1 if u.side == 0 else -1
+		var tp = enemyTowerPos(u.side)
+		u.tt = u.tt - dt
+		var tgt = u.tg
+		if tgt == null or tgt.dead or tgt.cloaked or u.tt <= 0:
+			tgt = pickTarget(st, u, met)
+			u.tg = tgt
+			u.tt = 0.15
+		var hold: bool = u.flying and front[u.side] != null and ((truthy(T.get("backline")) and not met) or (truthy(T.get("towerDive")) and not atTower[u.side]))
+		if truthy(T.get("towerDive")) and not hold: u.dived = true
+		var holdAt: float = front[u.side] if front[u.side] != null else (6.0 if u.side == 0 else L - 6)
+		if tgt != null:
+			var d = dist(tgt, u)
+			if d <= u.rng:
+				if u.cd <= 0:
+					attack(st, u, tgt)
+					u.cd = u.ivl
+			else:
+				var k = u.spd * f * dt / d
+				u.pos += (tgt.pos - u.pos) * k
+				u.lat += (tgt.lat - u.lat) * k
+		elif absf(tp - u.pos) <= u.rng:
+			if u.cd <= 0:
+				attack(st, u, null)
+				u.cd = u.ivl
+		else:
+			u.pos += dir * u.spd * f * dt
+		if u.pos < 0: u.pos = 0
+		if u.pos > L: u.pos = L
+		if hold:
+			if u.side == 0 and u.pos > holdAt: u.pos = holdAt
+			elif u.side == 1 and u.pos < holdAt: u.pos = holdAt
+	# units take up space: bodies on the same layer push each other apart
+	var W: float = st.laneHalf
+	var live = []
+	for u in st.units:
+		if not u.dead: live.append(u)
+	var arr = ssort(live, func(a, b): return a.pos - b.pos)
+	var n = arr.size()
+	for ai in n:
+		var a: Unit = arr[ai]
+		for bj in range(ai + 1, n):
+			var b: Unit = arr[bj]
+			if b.pos - a.pos > 3.4: break
+			if a.flying != b.flying: continue
+			var need = a.rad + b.rad
+			var dx = b.pos - a.pos
+			var dy = b.lat - a.lat
+			var d2 = dx * dx + dy * dy
+			if d2 >= need * need: continue
+			var d = sqrt(d2)
+			if d < 1e-4:
+				dy = (1 if a.id < b.id else -1) * 0.01
+				dx = 0.005
+				d = hyp(dx, dy)
+			var push = (need - d) / 2
+			var ux = dx / d
+			var uy = dy / d
+			a.pos -= ux * push; a.lat -= uy * push; b.pos += ux * push; b.lat += uy * push
+	for u in arr:
+		if u.lat > W: u.lat = W
+		elif u.lat < -W: u.lat = -W
+		if u.pos < 0: u.pos = 0
+		elif u.pos > L: u.pos = L
+	# towers
+	for side in st.sides:
+		side.towerCd -= dt
+		if side.idx < 2 and side.towerCd <= 0:
+			var tpp = 0.0 if side.idx == 0 else L
+			var best = null
+			var bd = 1e9
+			for e in st.units:
+				if e.side == side.idx or e.dead or e.cloaked or e.vanishT > 0: continue
+				var d = absf(e.pos - tpp)
+				if d <= C("towerRng") and d < bd:
+					bd = d; best = e
+			if best != null:
+				side.towerCd = C("towerIvl")
+				st.fx.append({"k": "tshot", "s": side.idx, "b": {"pos": best.pos, "lat": best.lat}, "t": 0.15, "fly": best.flying})
+				side.dealt.Other += dealDamage(st, null, best, C("towerDmg") + side.towerDmgBonus, null, {})
+		if side.lv("Storm") >= 6:
+			side.thunderT += dt
+			if side.thunderT >= C("thunderEvery"):
+				side.thunderT = 0
+				var top = null
+				for e in st.units:
+					if e.side != side.team and not e.dead and (top == null or e.hp > top.hp): top = e
+				if top != null:
+					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
+					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {})
+					side.thunderDmg += C("thunderDmg")
+	var fi: int = st.fx.size() - 1
+	while fi >= 0:
+		st.fx[fi].t -= dt
+		if st.fx[fi].t <= 0: st.fx.remove_at(fi)
+		fi -= 1
+	var anyDead = false
+	for u in st.units:
+		if u.dead:
+			anyDead = true; break
+	if anyDead:
+		st.units = st.units.filter(func(u): return not u.dead)
+	var p: SideState = st.sides[0]
+	var e: SideState = st.sides[1]
+	if p.towerHp <= 0 or e.towerHp <= 0:
+		st.phase = "over"
+		if e.towerHp <= 0 and p.towerHp > 0: st.winner = 0
+		elif p.towerHp <= 0 and e.towerHp > 0: st.winner = 1
+		else: st.winner = 0 if p.towerHp >= e.towerHp else 1
+		p.towerHp = maxf(0, p.towerHp)
+		e.towerHp = maxf(0, e.towerHp)
+		return
+	if st.t >= C("roundTime"):
+		endRound(st)
+
+# ---------- round end, income ----------
+static func newTally() -> Dictionary:
+	return {"dmg": zeroTypes(), "armor": {"Unarmored": 0.0, "Light": 0.0, "Medium": 0.0, "Heavy": 0.0},
+		"kind": {"melee": 0.0, "ranged": 0.0, "caster": 0.0, "siege": 0.0, "flying": 0.0}, "fly": 0.0, "n": 0.0}
+
+static func tally(t: Dictionary, u: Unit) -> void:
+	var w = u.maxHp * (u.dmg / u.ivl)
+	t.dmg[u.dt] += w
+	t.armor[u.at] += w
+	t.kind[u.kind] = t.kind.get(u.kind, 0.0) + w
+	if u.flying: t.fly += w
+	t.n += w
+
+static func armyValue(st: Dictionary, si: int) -> float:
+	var v = 0.0
+	for u in st.units:
+		if u.side == si and not u.dead:
+			v += (u.hp + u.shield) / 10 + 3 * (u.dmg / u.ivl)
+	return v
+
+static func _addTally(t: Dictionary, x: Dictionary) -> void:
+	for k in ["dmg", "armor", "kind"]:
+		for j in x[k]:
+			t[k][j] = t[k].get(j, 0.0) + x[k][j]
+	t.fly += x.fly
+	t.n += x.n
+
+static func endRound(st: Dictionary) -> void:
+	for side in st.sides:
+		var si: int = side.idx
+		var lines = [["Base income", baseIncome(st.round)]]
+		if side.mine: lines.append(["Gold mine", C("mineIncome") * side.mine])
+		if side.bonusIncome: lines.append(["Bonus income", side.bonusIncome])
+		side.lastIncome = lines
+		var sum = 0.0
+		for l in lines: sum += l[1]
+		side.gold += sum
+		if side.lv("Humans") >= 6:
+			for u in st.units:
+				if u.owner == si and not u.dead:
+					u.maxHp *= 1 + C("veteran"); u.hp *= 1 + C("veteran"); u.dmg *= 1 + C("veteran")
+	var t: Dictionary = st.sides[0].spawnTally if st.sides[0].spawnTally != null else newTally()
+	for s in st.sides:
+		if s.idx > 0 and s.team == 0 and s.spawnTally != null:
+			_addTally(t, s.spawnTally)
+	for u in st.units:
+		if u.side == 0 and not u.dead:
+			tally(t, u)
+	st.history[st.round] = t
+	var t1 = newTally()
+	for s in st.sides:
+		if s.team == 1 and s.spawnTally != null:
+			_addTally(t1, s.spawnTally)
+	st.history1[st.round] = t1
+	st.round += 1
+	st.phase = "build"
+	st.fx.clear()
+	st.zones.clear()
+	for s in st.sides:
+		setUnlocked(s, st.round)
+	for s in st.sides:
+		var n = 0
+		for b in s.placed:
+			if base_id(b.def) == "h_shadow" and b.path == "A":
+				n += int(floorf(pathVal(b) + 1e-9))
+		var foe = st.sides[s.idx ^ 1] if (s.idx ^ 1) < st.sides.size() else null
+		if not n or foe == null:
+			continue
+		for b in foe.placed:
+			if n <= 0: break
+			if not s.scout.has(b.uid):
+				s.scout.append(b.uid)
+				n -= 1
+	if st.echo != null:
+		st.sides[1].gold = 0.0
+	else:
+		aiBuild(st)
+
+# ---------- enemy AI ----------
+static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float:
+	var side: SideState = st.sides[ei if ei else 1]
+	var s = 0.0
+	var already = false
+	for b in side.placed:
+		if is_same(b.def, def):
+			already = true; break
+	if def.kind == "spawner":
+		s = 3
+		if info != null and info.n > 0:
+			var off = 0.0
+			var de = 0.0
+			for a in ATYPES:
+				off += (info.armor[a] / info.n) * float(GD.TYPE_TABLE[def.unit.dt][a])
+			for d in DTYPES:
+				de += (info.dmg[d] / info.n) / float(GD.TYPE_TABLE[d][def.unit.at])
+			s += 10 * (off + de - 2)
+			var fly: float = info.fly / info.n
+			var air: bool = def.unit.kind == "ranged" or def.unit.kind == "caster" or def.unit.kind == "flying" or truthy(def.unit.traits.get("reach"))
+			if fly > 0.25:
+				s += 4 if air else -4
+	else:
+		var nsp = 0
+		for b in side.placed:
+			if b.def.kind == "spawner": nsp += 1
+		s = -5.0 if already else 2 + 1.5 * nsp
+	if not already:
+		for tag in [def.faction, def.element]:
+			var c: int = side.counts.get(tag, 0) + 1
+			s += 4 if (c == 2 or c == 4 or c == 6) else 1
+	for b in side.placed:
+		if b.def.element == def.element and b.def.faction != def.faction:
+			s += 2
+			break
+	return s
+
+static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
+	var side: SideState = st.sides[ei if ei else 1]
+	var best = null
+	var bs = -1e9
+	var cx = (C("gridW") - 1) / 2
+	var cy = (C("gridH") - 1) / 2
+	for y in int(C("gridH")):
+		for x in int(C("gridW")):
+			if not canPlace(side, def, x, y):
+				continue
+			var fake = Building.new()
+			fake.uid = -1; fake.def = def; fake.x = x; fake.y = y; fake.w = int(def.w); fake.h = int(def.h)
+			var v = 0.0
+			for n in neighbors(side, fake):
+				if partner(n, fake, side): v += 2
+				if def.kind == "aura" and n.def.kind == "spawner": v += 1.5
+				if def.kind == "spawner" and n.def.kind == "aura": v += 1.5
+			v -= 0.05 * (absf(x + (float(def.w) - 1) / 2 - cx) + absf(y + (float(def.h) - 1) / 2 - cy))
+			if v > bs:
+				bs = v
+				best = Vector2i(x, y)
+	return best
+
+static func seenArmy(st: Dictionary, si: int):
+	var side: SideState = st.sides[si]
+	if side.team == 1:
+		return st.history.get(st.round - 1 - int(st.ai.delay))
+	return st.history1.get(st.round - 1)
+
+static func pathFit(st: Dictionary, si: int, b: Building, path: String) -> float:
+	var paths = b.def.get("paths")
+	var p = paths.get(path) if paths != null else null
+	if p == null:
+		return -1e9
+	var f: Dictionary = p.get("fit") if p.get("fit") != null else {}
+	var info = seenArmy(st, si)
+	var s = num(f.get("base"))
+	if info != null and info.n > 0:
+		var k: Dictionary = info.get("kind", {})
+		var n: float = info.n
+		s += 4 * (num(f.get("fly")) * (info.fly / n) + num(f.get("melee")) * (num(k.get("melee")) / n) + num(f.get("ranged")) * ((num(k.get("ranged")) + num(k.get("caster"))) / n) +
+			num(f.get("phys")) * ((info.dmg.Piercing + info.dmg.Slashing) / n) + num(f.get("magic")) * (info.dmg.Magic / n))
+	return s
+
+static func bestPath(st: Dictionary, si: int, b: Building) -> String:
+	return "B" if pathFit(st, si, b, "B") > pathFit(st, si, b, "A") else "A"
+
+static func aiBuild(st: Dictionary) -> void:
+	for s in st.sides:
+		if s.team == 1:
+			aiBuildOne(st, s.idx)
+
+static func aiBuildOne(st: Dictionary, ei: int) -> void:
+	var side: SideState = st.sides[ei]
+	var pool: Array = side.loadout
+	var r = st.rng
+	var foe = side.foe if side.foe != null else st.enemy
+	var info = st.history.get(st.round - 1 - int(st.ai.delay))
+	var pickPaths = func():
+		for b in side.placed.duplicate():
+			if needsPath(b, b.level):
+				choosePath(st, ei, b.uid, bestPath(st, ei, b))
+	var aiUp = func(b): upgrade(st, ei, b.uid, bestPath(st, ei, b))
+	var tryPlace = func(id) -> bool:
+		var def: Dictionary = GD.DEF[id]
+		if side.gold < cost(side, def):
+			return false
+		var sp = aiSpot(st, def, ei)
+		var ok: bool = place(st, ei, id, sp.x, sp.y) != null if sp != null else false
+		if ok:
+			pickPaths.call()
+		return ok
+	pickPaths.call()
+	for id in foe.opening:
+		var have = false
+		for b in side.placed:
+			if base_id(b.def) == id:
+				have = true; break
+		if not have and st.round <= 3:
+			tryPlace.call(id)
+	if st.round == 1:
+		return
+	var mine = armyValue(st, 1)
+	var theirs = armyValue(st, 0)
+	var ratio: float = mine / theirs if theirs > 0 else (2.0 if mine > 0 else 1.0)
+	var mc = mineCost(side)
+	var saving = false
+	if ratio >= 1 and mc != null and side.mine < st.round:
+		if side.gold >= mc:
+			upgradeMine(st, ei)
+		elif ratio >= 1.15 and side.gold + incomePreview(side, st.round) >= mc:
+			saving = true
+	if info != null and side.placed.size() >= 4:
+		var sp = []
+		for b in side.placed:
+			if b.def.kind == "spawner" and b.placedRound <= st.round - 2:
+				sp.append([aiScore(st, b.def, info, ei), b])
+		var ws = ssort(sp, func(a, b): return a[0] - b[0])
+		var worst = ws[0] if ws.size() else null
+		var bp = []
+		for d in pool:
+			if d.kind == "spawner": bp.append(aiScore(st, d, info, ei))
+		var bps = ssort(bp, func(a, b): return b - a)
+		var bestPool = bps[0] if bps.size() else null
+		# JS: bestPool > worst[0] + 8 with bestPool undefined is false
+		if worst != null and worst[0] < -1 and bestPool != null and bestPool > worst[0] + 8:
+			sell(st, ei, worst[1].uid)
+	if saving:
+		return
+	var strength = func(b, L): return float(b.def.unit.n) * levelMult(b.def.unit, L)
+	var upGain = func(b): return (strength.call(b, b.level + 1) - strength.call(b, b.level)) / strength.call(b, 1)
+	for guard in 18:
+		var ups = []
+		for b in side.placed:
+			if b.def.kind == "spawner":
+				var x = [upgradeCost(side, b), aiScore(st, b.def, info, ei), b]
+				if x[0] <= side.gold and x[1] > 0:
+					ups.append(x)
+		var opts = []
+		for d in pool:
+			if cost(side, d) <= side.gold and aiSpot(st, d, ei) != null:
+				var sc = aiScore(st, d, info, ei)
+				if sc > 0:
+					opts.append([sc, d])
+		opts = ssort(opts, func(a, b): return b[0] - a[0])
+		var pick = opts[0] if opts.size() else null
+		if pick != null and opts.size() > 1 and r.next() < float(st.ai.mistake):
+			pick = opts[mini(opts.size() - 1, 1 + int(floorf(r.next() * 2)))]
+		var upv = ssort(ups.map(func(x): return [x[1] * upGain.call(x[2]) / x[0], x[2]]), func(a, b): return b[0] - a[0])
+		var bestUp = upv[0] if upv.size() else null
+		var newVal: float = pick[0] / cost(side, pick[1]) if pick != null else -1.0
+		if bestUp != null and bestUp[0] > newVal:
+			aiUp.call(bestUp[1])
+			continue
+		if pick == null or not tryPlace.call(pick[1].id):
+			break
+	for guard in 6:
+		var ups = []
+		for b in side.placed:
+			var x = [upgradeCost(side, b), aiScore(st, b.def, info, ei), b]
+			if x[0] <= side.gold:
+				ups.append(x)
+		ups = ssort(ups, func(a, b): return b[1] - a[1])
+		if not ups.size():
+			break
+		aiUp.call(ups[0][2])
