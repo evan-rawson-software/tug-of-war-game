@@ -709,6 +709,8 @@ static func _apply(s: Dictionary, m, scale = null) -> void:
 		s.dmg *= float(m.dmgMult) * orf(scale, 1.0)
 	if truthy(m.get("spdMult")):
 		s.spd *= float(m.spdMult)
+	if truthy(m.get("atkMult")):
+		s.ivl /= float(m.atkMult)
 	if truthy(m.get("addN")):
 		s.n += float(m.addN)
 

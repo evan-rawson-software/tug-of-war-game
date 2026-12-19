@@ -288,12 +288,10 @@
     }
    },
    "text": "Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.",
-   "adjText": "A touching Fire building of another faction has its units apply Mark too.",
+   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "mark": true
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -399,12 +397,10 @@
     }
    },
    "text": "Thunder charge: its first hit stuns the target for 1 second.",
-   "adjText": "Units of a touching Storm building of another faction: their first hit also stuns for 1 second.",
+   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "charge": 1
-    }
+    "atkMult": 1.15
    },
    "paths": {
     "A": {
@@ -502,12 +498,10 @@
     }
    },
    "auraAdj": {
-    "traits": {
-     "firstMult": 2.5
-    }
+    "dmgMult": 1.15
    },
    "text": "Units from touching spawners are cloaked: enemies cannot target them until they first attack.",
-   "adjText": "If a touching spawner is a Shadow building of another faction, its units' first attack is a critical hit.",
+   "adjText": "If a touching spawner is a Shadow building of another faction, its units deal 15% more damage.",
    "paths": {
     "A": {
      "name": "Scouting",
@@ -609,12 +603,10 @@
     }
    },
    "text": "Flame spray: short range; each burst hits up to 3 enemies in front of it.",
-   "adjText": "Units of a touching Fire building of another faction set what they hit burning for 2 seconds.",
+   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "ignite": 2
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -664,12 +656,10 @@
     }
    },
    "text": "Sunder: enemies hit take 25% more damage from everything for 3 seconds.",
-   "adjText": "Units of a touching Frost building of another faction gain Sunder.",
+   "adjText": "Units of a touching Frost building of another faction have 20% more health.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "shred": true
-    }
+    "hpMult": 1.2
    },
    "paths": {
     "A": {
@@ -709,12 +699,10 @@
     }
    },
    "auraAdj": {
-    "traits": {
-     "stunFirst": 1.5
-    }
+    "atkMult": 1.15
    },
    "text": "Attacks of units from touching spawners always arc to one extra enemy for 40% damage.",
-   "adjText": "If a touching spawner is a Storm building of another faction, its units' first hit also stuns.",
+   "adjText": "If a touching spawner is a Storm building of another faction, its units attack 15% faster.",
    "paths": {
     "A": {
      "name": "Overcharge",
@@ -816,12 +804,10 @@
     }
    },
    "text": "Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.",
-   "adjText": "Units of a touching Shadow building of another faction gain Rune of Weakness.",
+   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "weaken": true
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -930,12 +916,10 @@
     }
    },
    "text": "Burn: enemies hit keep taking damage for 3 seconds.",
-   "adjText": "Units of a touching Fire building of another faction gain Burn.",
+   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "burn": true
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -1038,12 +1022,10 @@
     }
    },
    "text": "Piercing shot: each arrow also hits the enemy behind the target for 60%.",
-   "adjText": "Units of a touching Storm building of another faction gain Piercing shot.",
+   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "pierce": true
-    }
+    "atkMult": 1.15
    },
    "paths": {
     "A": {
@@ -1134,12 +1116,10 @@
     }
    },
    "text": "Finisher: double damage to enemies below 30% health.",
-   "adjText": "Units of a touching Shadow building of another faction gain Finisher.",
+   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "execute": true
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -1390,12 +1370,10 @@
     }
    },
    "text": "Bloodlust: each kill gives the Grunt +15% damage (up to +150%).",
-   "adjText": "Units of a touching Earth building of another faction gain Bloodlust.",
+   "adjText": "Units of a touching Earth building of another faction have 20% more health.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "growOnKill": true
-    }
+    "hpMult": 1.2
    },
    "paths": {
     "A": {
@@ -1444,12 +1422,10 @@
     }
    },
    "text": "Snipe: targets ranged units, casters and siege in range before anything else.",
-   "adjText": "The first attack of units from a touching Shadow building of another faction is a critical hit.",
+   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "firstMult": 2.5
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -1498,12 +1474,10 @@
     }
    },
    "text": "Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.",
-   "adjText": "Units of a touching Light building of another faction gain Bristle.",
+   "adjText": "Units of a touching Light building of another faction have 20% more health.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "bristle": 0.6
-    }
+    "hpMult": 1.2
    },
    "paths": {
     "A": {
@@ -1556,15 +1530,10 @@
     }
    },
    "text": "Cinderburst: explodes when it dies, damaging up to 3 enemies around it.",
-   "adjText": "Units of a touching Fire building of another faction also explode when they die.",
+   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "deathBurst": {
-      "r": 3,
-      "dmg": 20
-     }
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -1603,12 +1572,10 @@
     }
    },
    "auraAdj": {
-    "traits": {
-     "slow": true
-    }
+    "hpMult": 1.2
    },
    "text": "Units from touching spawners always rise once as a skeleton when they die.",
-   "adjText": "If a touching spawner is a Frost building of another faction, its units also slow what they hit.",
+   "adjText": "If a touching spawner is a Frost building of another faction, its units have 20% more health.",
    "paths": {
     "A": {
      "name": "Bone army",
@@ -1657,12 +1624,10 @@
     }
    },
    "text": "Life drain: heals for 30% of the damage it deals.",
-   "adjText": "Units of a touching Storm building of another faction gain Life drain.",
+   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "lifesteal": 0.3
-    }
+    "atkMult": 1.15
    },
    "paths": {
     "A": {
@@ -1914,12 +1879,10 @@
     }
    },
    "text": "Ice spikes: every hit slows the target by 30%.",
-   "adjText": "Units of a touching Frost building of another faction also slow what they hit.",
+   "adjText": "Units of a touching Frost building of another faction have 20% more health.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "slow": true
-    }
+    "hpMult": 1.2
    },
    "paths": {
     "A": {
@@ -1972,12 +1935,10 @@
     }
    },
    "text": "Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.",
-   "adjText": "Attacks of units from a touching Storm building of another faction arc to one extra enemy.",
+   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "chain1": true
-    }
+    "atkMult": 1.15
    },
    "paths": {
     "A": {
@@ -2081,12 +2042,10 @@
     }
    },
    "text": "Hex: enemies hit deal 10% less damage for 3 seconds.",
-   "adjText": "Units of a touching Shadow building of another faction Hex what they hit too.",
+   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "hex": 0.1
-    }
+    "dmgMult": 1.15
    },
    "paths": {
     "A": {
@@ -2136,12 +2095,10 @@
     }
    },
    "text": "Lance charge: its first attack deals triple damage.",
-   "adjText": "The first attack of units from a touching Light building of another faction is a critical hit.",
+   "adjText": "Units of a touching Light building of another faction have 20% more health.",
    "adj": {
     "to": "neighbor",
-    "traits": {
-     "firstMult": 2.5
-    }
+    "hpMult": 1.2
    },
    "paths": {
     "A": {
