@@ -7,6 +7,10 @@ config/name="Tug Of War"
 config/description="Roguelite tug of war autobattler"
 config/features=PackedStringArray("4.7", "Forward Plus")
 
+[autoload]
+
+SteamService="*res://godot/steam/steam_service.gd"
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=1
