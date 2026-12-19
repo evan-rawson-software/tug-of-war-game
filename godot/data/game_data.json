@@ -97,9 +97,9 @@
   "loneEvery": 3,
   "pennantStep": 0.04,
   "swarmN": 1,
-  "swarmHp": 0.6,
-  "lastStandAt": 0.5,
-  "lastStandDmg": 2,
+  "swarmHp": 0.45,
+  "lastStandAt": 0.4,
+  "lastStandDmg": 1.8,
   "pathLevel": 4,
   "pathGrow": 0.25,
   "pathR": 5,
@@ -2364,13 +2364,13 @@
      "tier": "early",
      "poolSize": 4,
      "ai": {
-      "delay": 3,
-      "mistake": 0.35
+      "delay": 5,
+      "mistake": 0.5
      },
      "startLevel": 1
     },
     {
-     "toFloor": 7,
+     "toFloor": 10,
      "tier": "mid",
      "poolSize": 6,
      "ai": {
@@ -2384,8 +2384,8 @@
      "tier": "late",
      "poolSize": 6,
      "ai": {
-      "delay": 1,
-      "mistake": 0.15
+      "delay": 2,
+      "mistake": 0.2
      },
      "startLevel": 2
     }
@@ -2412,20 +2412,20 @@
    },
    "midboss": {
     "tier": "mid-boss",
-    "poolSize": 8,
+    "poolSize": 4,
     "ai": {
-     "delay": 1,
-     "mistake": 0.05
+     "delay": 3,
+     "mistake": 0.3
     },
-    "extraSteps": 2,
+    "extraSteps": 0,
     "maxElements": 4,
     "crowns": 30,
     "goldChoices": 3
    },
    "peakEvery": 2,
-   "peakFrom": 10,
-   "advTowerHp": 150,
-   "advTowerDmg": 1,
+   "peakFrom": 14,
+   "advTowerHp": 100,
+   "advTowerDmg": 0.5,
    "startCrowns": 0,
    "winCrowns": 25,
    "eliteCrowns": 30,
@@ -2619,12 +2619,12 @@
    {
     "id": "swarm",
     "name": "Swarm Lord",
-    "text": "its spawners send 1 extra unit, each with 60% health."
+    "text": "its spawners send 1 extra unit, each with 45% health."
    },
    {
     "id": "laststand",
     "name": "Last Stand",
-    "text": "once its tower drops below 50% life, its units deal double damage."
+    "text": "once its tower drops below 40% life, its units deal 1.8x damage."
    }
   ],
   "MAP_STRAIGHT": 0.85
