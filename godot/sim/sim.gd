@@ -1145,7 +1145,7 @@ static func freeze(tgt: Unit, t: float) -> void:
 static func indexUnits(st: Dictionary) -> void:
 	var by: Array = [[], []]
 	var i := 0
-	for u: Unit in st.units:
+	for u in st.units:
 		u.ix = i
 		i += 1
 		by[u.side].append(u)
@@ -1166,7 +1166,7 @@ static func indexTerror(st: Dictionary) -> void:
 
 static func palRefresh(st: Dictionary) -> void:
 	var p = [[], []]
-	for u: Unit in st.units:
+	for u in st.units:
 		if u.trConsecrate and not u.dead:
 			p[u.side].append(u)
 	st.pal = p
@@ -1182,7 +1182,7 @@ static func pt(e) -> Dictionary:
 
 # an enemy the unit can see within r (Consecrate, Howl, Bristle and Challenge wait for one)
 static func foeNear(st: Dictionary, u: Unit, r: float) -> bool:
-	for e: Unit in st.bySide[1 - u.side]:
+	for e in st.bySide[1 - u.side]:
 		if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
 			return true
 	return false
@@ -1215,7 +1215,7 @@ static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Arra
 	var ds: Array[float] = []
 	var cp: float = c.pos
 	var cl: float = c.lat
-	for e: Unit in st.bySide[si]:
+	for e in st.bySide[si]:
 		if e.dead or e == skip:
 			continue
 		var d := hyp(e.pos - cp, e.lat - cl)
@@ -1681,8 +1681,9 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
 	var fly = null; var fd := 1e9
-	# the hottest loop in the sim: enemies only (st.bySide), cheapest test first, aimable() and dist() written out
-	for e: Unit in st.bySide[1 - u.side]:
+	# the hottest loop in the sim: enemies only (st.bySide), cheapest test first, aimable() and dist() written out.
+	# (The loop variable is left untyped on purpose: a typed one is checked on every step, which costs more here.)
+	for e in st.bySide[1 - u.side]:
 		if e.dead:
 			continue
 		var dx: float = e.pos - upos
@@ -1877,7 +1878,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 	# packed copies of pos, lat, rad, flying and id, written back to the units at the end: the same arithmetic in the
 	# same order, without a property lookup per read.
 	var keys: Array = []
-	for u: Unit in st.units:
+	for u in st.units:
 		if not u.dead: keys.append([u.pos, u.ix])
 	keys.sort()
 	var n := keys.size()
@@ -1938,7 +1939,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			var best = null
 			var bd = 1e9
 			var trng: float = C("towerRng")
-			for e: Unit in st.bySide[1 - side.idx]:
+			for e in st.bySide[1 - side.idx]:
 				if e.dead or e.cloaked or e.vanishT > 0: continue
 				var d = absf(e.pos - tpp)
 				if d <= trng and d < bd:
