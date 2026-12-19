@@ -1,1 +1,1 @@
-{"slug": "bone_colossus", "hit": 12, "abilityHit": null, "actions": {"idle": 60, "walk": 30, "attack": 32, "die": 56}, "tris": 13504}
+{"top": 4.58, "crest": [0.12, 4.58, -0.72], "slug": "bone_colossus", "hit": 12, "abilityHit": 11, "actions": {"idle": 60, "walk": 30, "attack": 32, "ability": 20, "die": 56}, "tris": 13504}

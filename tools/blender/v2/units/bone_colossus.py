@@ -8,11 +8,15 @@
 # for a club, driven through with rusted spikes and wound with chain.
 # It lumbers with ground-shaking stomps; it hauls the club up over its shoulder and smashes it into the ground;
 # when it dies it crashes to its knees, topples on its face and falls apart, the skull rolling away.
+# Ability, Bone feast (a unit dies near it and it heals): it hunches and flings its arms out wide, jaw agape, then
+# hauls them in to its ribcage as if dragging the dead one's bones into it (the key frame), the soul in its chest
+# flaring; the ribcage heaves and it rears up, skull thrown back, sated, and settles back to its stance. 0.83 s.
 import os, sys, math
 import bpy
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from kit import Unit, R, Lo, Sc, merge
 from mathutils import Vector, Euler
+from race_demons import sampler
 from race_undead import (UNDEAD_PAINT, fwd, over, jerk, small_bevels, loose, where, settle, tube, bez, rag, chain, rivets,
                          small_skull, skull, talons, pauldron, legs, stride, long_bone)
 
@@ -304,6 +308,37 @@ def act_attack(u):
     settle(u, CLOTH, 32)
 
 
+def toward(d):
+    """aims for a part built pointing forward (-Y), as a direction in the unit's own frame"""
+    return tuple(V(d).normalized().to_track_quat('-Y', 'Z').to_euler('XYZ'))
+
+
+def act_ability(u):
+    # Bone feast: hunch and fling the arms out wide, the jaw agape and the soul dimmed (frames 0 to 8, a shiver at
+    # full stretch); haul both arms in to the ribcage (frame 11, the key frame: the bones come in), the soul flares;
+    # the ribs heave and it rears up, skull back, sated (frame 14), then sinks back to its stance (frame 20)
+    ready = merge(STANCE, stand(u))
+    spread = merge(STANCE, stand(u, drop=0.16, hy=0.04, fr=(0.04, 0, 0), fl=(-0.06, 0, 0)), {
+        'spine': R(0.14), 'chest': R(0.16), 'head': R(-0.25, 0, 0), 'jaw': R(0.55),
+        'arm_R': R(0.0, 1.15, 0.2), 'fore_R': R(0.25, 0, 0), 'hand_R': R(-0.2),
+        'arm_L': R(0.0, -1.2, -0.2), 'fore_L': R(0.3, 0, 0), 'hand_L': R(-0.4),
+        'aims': {'club': toward((-0.75, -0.4, -0.3))}, 'core': Sc(0.8), 'banner': R(0.08), 'flap': R(-0.08)})
+    stretch = over(spread, {'arm_R': R(-0.3, 1.32, 0.08), 'arm_L': R(-0.3, -1.38, -0.08), 'jaw': R(0.7), 'core': Sc(0.75),
+                            'aims': {'club': toward((-0.8, -0.4, -0.25))}})
+    shiver = over(stretch, {'arm_R': R(-0.25, 1.25, 0.08), 'arm_L': R(-0.25, -1.3, -0.08)})
+    hug = {'arm_R': R(-0.25, -0.14, 0), 'fore_R': R(-1.1, 0, 1.05), 'hand_R': R(0.1),
+           'arm_L': R(-0.25, 0.16, 0), 'fore_L': R(-1.1, 0, -1.05), 'hand_L': R(0.8)}
+    pull = merge(STANCE, stand(u, drop=0.1, hy=-0.04, fr=(0.04, 0, 0), fl=(-0.06, 0, 0)), {
+        'spine': R(0.08), 'chest': R(0.06), 'head': R(0.1, 0, 0), 'jaw': R(0.0),
+        'aims': {'club': toward((0.6, -0.5, -0.55))}, 'core': Sc(1.7), 'banner': R(-0.05)}, hug)
+    heave = merge(STANCE, stand(u, drop=0.0, hy=0.06, fr=(0.04, 0, 0), fl=(-0.06, 0, 0)), {
+        'spine': R(-0.14), 'chest': R(-0.2), 'head': R(-0.45, 0, 0.08), 'jaw': R(0.5),
+        'aims': {'club': toward((0.6, -0.55, -0.45))}, 'core': Sc(1.45), 'banner': R(-0.18), 'flap': R(0.05)}, hug)
+    pf = sampler([(0, ready), (5, spread), (7, shiver), (8, stretch, 'in'), (11, pull, 'out'), (14, heave), (20, ready)])
+    for f in range(21): u.key(f, pf(f))
+    settle(u, CLOTH, 20)
+
+
 def act_die(u):
     # a blow staggers it back, the skull thrown up and the soul flaring; it lurches, drops onto its knees with a
     # crash, then topples forward onto its face; the skull breaks off and rolls away, the club falls, the banner
@@ -349,6 +384,8 @@ if __name__ == '__main__':
     build(u)
     zmax = max((o.matrix_world @ v.co).z for o in u.parts for v in o.data.vertices)
     print('HEIGHT', round(zmax, 3), 'TRIS', u.tris())
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'walk': [0, 5, 10, 15, 20, 25], 'attack': [0, 6, 9, 12, 15, 24], 'die': [4, 12, 21, 33, 41, 54]},
-             preview_target=(0, -0.3, 1.9), hit=12)
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('ability', act_ability, False),
+              ('die', act_die, False)],
+             frames={'walk': [0, 5, 10, 15, 20, 25], 'attack': [0, 6, 9, 12, 15, 24], 'ability': [0, 5, 8, 11, 14, 18],
+                     'die': [4, 12, 21, 33, 41, 54]},
+             preview_target=(0, -0.3, 1.9), hit=12, ability_hit=11)

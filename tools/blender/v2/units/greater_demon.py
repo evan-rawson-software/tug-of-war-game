@@ -2,8 +2,11 @@
 # cracks, a heavy fanged face with burning eyes and a burning maw, huge curling horns ringed in gold, a spined back,
 # huge layered spiked pauldrons (the left one in team colour) hung with team cloth, a barrel chest crossed by a team
 # sash, digitigrade hoofed legs under blackened plate, great bat wings with team membranes, a spined barbed tail, and
-# a huge black greatsword with a bright edge and a burning rune fuller. A summon: four actions, no ability.
+# a huge black greatsword with a bright edge and a burning rune fuller. A summon with five actions.
 # Attack: a wide sweeping cut: it coils, drags the blade back along its right side, then whips it across the front.
+# Ability, Brimstone stomp (every 6 s, burns the enemies round it): it rears up tall, wings flared and arms flung
+# out, lifts its right hoof high, then slams it down hard (the key frame); the whole body jolts down onto it, the
+# wings snap forward and a burst of embers flies up round the hoof; it shakes it off and settles. 0.83 s.
 # Die: it reels, sinks to its knees, the embers inside it flare, it crashes forward and burns out.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
@@ -267,6 +270,48 @@ def act_attack(u):
     bake_action(u, sampler(keys), 30, SPRINGS)
 
 
+def act_ability(u):
+    # Brimstone stomp: rear up tall on the left leg with the right hoof hauled high, wings flared, arms flung out
+    # (frames 0 to 9, a brief hang at the top); slam the hoof down (frame 12, the key frame), the body dropping hard
+    # onto it, wings snapping forward, embers bursting from the ground round the hoof; a jolt back up (15), settle (20)
+    up = lambda d: tuple(V(d).normalized().to_track_quat('Z', 'Y').to_euler('XYZ'))   # aims the blade along d
+    rear = merge(STANCE, {'root': Lo(0, 0.08, 0.0), 'hips': {'l': (0.05, 0.02, 0.05), 'r': (-0.2, 0, -0.1)},
+        'spine': R(-0.16, 0, 0.05), 'chest': R(-0.2, 0, 0.06), 'head': R(-0.3, 0, -0.1), 'jaw': R(-0.35),
+        'thigh_R': R(-1.45, 0.1, 0), 'shin_R': R(1.45), 'foot_R': R(0.4),
+        'thigh_L': R(0.14, -0.05, 0), 'shin_L': R(-0.14), 'foot_L': R(0.05),
+        'arm_R': R(-0.9, 1.0, 0), 'fore_R': R(0.2), 'arm_L': R(-0.9, -0.85, 0), 'fore_L': R(-0.2), 'hand_L': R(-0.3),
+        'tail': R(0.3, 0, 0.12), 'tail2': R(0.08), 'aims': {'sword': up((-0.45, 0.15, 0.88))}}, wings(0.85, 0.5, 0.6, 0.45, 0.2))
+    top = merge(rear, {'root': Lo(0, 0.0, 0.0), 'hips': {'l': (0, 0, 0.03)}, 'thigh_R': R(-0.12), 'spine': R(-0.04), 'chest': R(-0.04),
+        'head': R(-0.08), 'jaw': R(-0.08), 'aims': {'sword': up((-0.4, 0.25, 0.88))}}, wings(0.1, 0.1, 0.1, 0.05))
+    slam = merge(STANCE, {'root': Lo(0, -0.08, 0), 'hips': {'l': (0.0, -0.08, -0.2), 'r': (0.18, 0, 0.06)},
+        'spine': R(0.22, 0, -0.04), 'chest': R(0.18, 0, -0.06), 'head': R(-0.3, 0, 0.05), 'jaw': R(-0.45),
+        'thigh_R': R(-0.45, 0.06, 0), 'shin_R': R(0.4), 'foot_R': R(0.05),
+        'thigh_L': R(-0.32, -0.04, 0), 'shin_L': R(0.5), 'foot_L': R(-0.1),
+        'arm_R': R(0.25, 0.55, 0), 'fore_R': R(-0.2), 'arm_L': R(0.2, -0.65, 0), 'fore_L': R(-0.6), 'hand_L': R(0.3),
+        'tail': R(0.15, 0, -0.08), 'tail2': R(0.1), 'aims': {'sword': up((-0.6, -0.78, -0.1))}}, wings(-0.15, -0.35, -0.1, -0.15))
+    jolt = merge(slam, {'root': Lo(0, 0.02, 0), 'hips': {'l': (0, 0.02, 0.08)}, 'spine': R(-0.08), 'chest': R(-0.08), 'head': R(-0.1),
+        'thigh_L': R(0.1), 'shin_L': R(-0.15), 'thigh_R': R(0.08), 'shin_R': R(-0.08), 'arm_R': R(-0.1), 'arm_L': R(-0.1),
+        'aims': {'sword': up((-0.6, -0.78, 0.05))}}, wings(0.25, 0.2, 0.1, 0.1))
+    keys = [(0, STANCE), (7, rear, 'smooth'), (10, top, 'in3'), (12, slam, 'out'), (15, jolt), (20, STANCE)]
+    pf0 = sampler(keys)
+    # the embers: hidden until the hoof lands, then a low burst round it that flies up and out and goes out as it rises
+    EMB = [(12, -1.55, 1.0, 0.3), (15, -0.95, 1.8, 1.2), (20, -0.4, 0.01, 0.01)]
+
+    def pf(f):
+        P = dict(pf0(f))
+        if f < 12 or f >= 20: P['embers'] = Sc(0.01); return P
+        for (f0, z0, s0, h0), (f1, z1, s1, h1) in zip(EMB, EMB[1:]):
+            if f0 <= f <= f1:
+                k = (f - f0) / (f1 - f0)
+                z, sc, h = z0 + (z1 - z0) * k, s0 + (s1 - s0) * k, h0 + (h1 - h0) * k
+                P['embers'] = {'l': (-0.42, -0.32, z), 's': (sc, sc, h)}
+        return P
+    # the tail whips on the stomp but is damped harder, so it has settled back by the last frame
+    calm = dict(SPRINGS, tail=dict(SPRINGS['tail'], w=0.7, z=0.9), tail2=dict(SPRINGS['tail2'], w=0.7, z=0.9),
+                tail3=dict(SPRINGS['tail3'], w=0.7, z=0.9))
+    bake_action(u, pf, 20, calm)
+
+
 def act_die(u):
     # struck back: it reels with the wings flung up, sinks to its knees, the embers inside it flare, it crashes face
     # down, bounces, and burns out: wings, tail and embers gone, the blade fallen beside it
@@ -295,6 +340,8 @@ if __name__ == '__main__':
     lighten(u)
     build(u)
     print('TRIS', u.tris())
-    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('die', act_die, False)],
-             frames={'walk': [0, 5, 9, 14, 19, 23], 'attack': [0, 6, 9, 11, 14, 22], 'die': [5, 15, 24, 32, 42, 58]},
-             hit=11)
+    u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('ability', act_ability, False),
+              ('die', act_die, False)],
+             frames={'walk': [0, 5, 9, 14, 19, 23], 'attack': [0, 6, 9, 11, 14, 22], 'ability': [0, 7, 10, 12, 15, 18],
+                     'die': [5, 15, 24, 32, 42, 58]},
+             hit=11, ability_hit=12)
