@@ -96,6 +96,11 @@ function playRun(s, forced, tally) {
         assert(Run.pick(run, 'relic', i) && run.relics.length === n0 + 1 && run.relics.includes(id) && !run.offer.relics && run.phase === 'reward', 'pick relic'); counts.eliteRelics++; continue;
       }
       if (o.kind === 'loss') assert(o.buildings.every(id => G.DEF[id].rarity === 'Bronze') && !o.upgrades.length, 'loss offer is Bronze only');
+      if (o.kind === 'loss' && o.counterArmor) { // a counter to the armour that beat you, whenever one is left to offer (Evan: "Keep it blind")
+        const best = Math.max(...Object.values(D.TYPE_TABLE).map(t => t[o.counterArmor])), ok = id => G.DEF[id].unit && D.TYPE_TABLE[G.DEF[id].unit.dt][o.counterArmor] === best;
+        const left = D.BUILDINGS.some(b => b.rarity === 'Bronze' && ok(b.id) && !run.pool.some(e => e.id === b.id));
+        assert(!left || (o.counterId && o.buildings.includes(o.counterId) && ok(o.counterId)), 'loss offer has a counter'); counts.counters = (counts.counters || 0) + 1;
+      }
       if (o.kind === 'elite') { rarity.elite.push(...o.buildings.map(id => G.DEF[id].rarity)); } else if (o.kind === 'win') rarity.win.push(...o.buildings.map(id => G.DEF[id].rarity));
       assert(o.buildings.every(id => !run.pool.some(e => e.id === id)), 'offers skip owned buildings');
       if (o.kind === 'start' && o.rerollCost.buildings === 0 && r() < 0.5) { // one free reroll per run at the start

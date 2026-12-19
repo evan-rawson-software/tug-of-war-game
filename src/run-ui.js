@@ -518,7 +518,7 @@
       start: ['Starting draft', `Pick ${o.step || 1} of ${o.steps || 4}: keep ${Run.RUN_CFG.startPicks} of the ${Run.RUN_CFG.startOffer} buildings offered.`],
       win: ['Victory', 'Take one reward: a building, or an upgrade for one you own.'],
       elite: ['Elite defeated', o.relics && o.relics.length ? 'Take one of these relics first, then one of the rarer buildings.' : 'Take one of these rarer buildings.'],
-      loss: ['Defeat: a life lost', `${run.lives} of ${MAX_LIVES} lives left. Take one Bronze building.`],
+      loss: ['Defeat: a life lost', `${run.lives} of ${MAX_LIVES} lives left. Take one Bronze building.` + (o.counterId && Game.DEF[o.counterId] ? ` ${esc(Game.DEF[o.counterId].name)} deals ${esc(Game.DEF[o.counterId].unit.dt)} damage, which works best against the ${esc(o.counterArmor)} armour that beat you.` : '')],
     }[o.kind] || ['Reward', ''];
     body.appendChild(el('div', 'banner', `<h2>${head[0]}</h2><div class="sub">${head[1]}</div>${news ? '<div class="goldt" style="font-size:13px">' + news + '</div>' : ''}`));
     // an elite win: pick 1 of the relics first (owner's decision after the tenth playtest, "Pick of three"); the buildings follow

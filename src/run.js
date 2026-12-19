@@ -269,6 +269,24 @@
     if (avoid && c.length - avoid.length >= RUN_CFG.offerSize) c = c.filter(k => !avoid.includes(k));
     return shuffle(run, c).slice(0, RUN_CFG.offerSize);
   }
+  // a loss reward always offers one building that beats the armour that beat you (Evan, 2026-12-19, after critic pass 11:
+  // "Keep it blind", chosen over showing floor 1's enemy during the draft). The armour is the one most of the enemy's units wear;
+  // the counter is a Bronze building whose units' damage type does the most against it (Heavy has no double, so any 1x type counts).
+  function mainArmor(enemy) {
+    const w = {}; for (const id of (enemy && enemy.pool) || []) { const u = BASE[id] && BASE[id].unit; if (u) w[u.at] = (w[u.at] || 0) + u.n; }
+    let best = null; for (const a in w) if (!best || w[a] > w[best]) best = a; return best;
+  }
+  function counters(armor) { const m = Math.max(...Object.keys(D.TYPE_TABLE).map(t => D.TYPE_TABLE[t][armor])); return b => b.unit && D.TYPE_TABLE[b.unit.dt][armor] === m; }
+  function ensureCounter(run, o) {
+    if (!o.counterArmor) return;
+    const ok = counters(o.counterArmor);
+    if (o.buildings.some(id => ok(BASE[id]))) { o.counterId = o.buildings.find(id => ok(BASE[id])); return; }
+    const c = buildingCands(run, o.kind).filter(b => ok(b) && !o.buildings.includes(b.id));
+    if (!c.length) { o.counterId = null; return; }
+    const pick = c[Math.floor(rnd(run) * c.length)].id;
+    if (o.buildings.length) o.buildings[Math.floor(rnd(run) * o.buildings.length)] = pick; else o.buildings.push(pick);
+    o.counterId = pick;
+  }
   function makeOffer(run, kind, step) {
     const o = {
       kind, buildings: drawBuildings(run, kind, null, kind === 'start' ? RUN_CFG.startOffer : 0), upgrades: kind === 'win' ? drawUpgrades(run) : [],
@@ -315,7 +333,7 @@
     if (which === 'buildings' && buildingCands(run, o.kind).length <= o.buildings.length) return false;
     const c = o.rerollCost[which]; if (c == null || run.crowns < c) return false;
     run.crowns -= c;
-    if (which === 'buildings') o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.length); else o.upgrades = drawUpgrades(run, o.upgrades);
+    if (which === 'buildings') { o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.length); ensureCounter(run, o); } else o.upgrades = drawUpgrades(run, o.upgrades);
     o.rerolls[which]++; o.rerollCost[which] = o.kind === 'start' ? null : RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
     return true;
   }
@@ -394,6 +412,7 @@
       log(run, 'Lost a life to ' + foe + (RUN_CFG.lossCrowns ? ' (+' + RUN_CFG.lossCrowns + ' ' + NAMES.currency + ')' : '') + '.');
       if (run.lives <= 0) { run.result = 'lost'; run.phase = 'over'; run.offer = null; log(run, 'No lives left. The run is over.'); return true; }
       run.offer = makeOffer(run, 'loss'); run.offer.gained = { crowns: RUN_CFG.lossCrowns, relic: null };
+      run.offer.counterArmor = mainArmor(n.enemy); ensureCounter(run, run.offer);
     }
     run.phase = 'reward'; return true;
   }
