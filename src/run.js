@@ -33,11 +33,11 @@
     stages: [                                         // placeholder: normal battles by floor
       { toFloor: 3, tier: 'early', poolSize: 4, ai: { delay: 5, mistake: 0.5 }, startLevel: 1 },
       { toFloor: 10, tier: 'mid', poolSize: 6, ai: { delay: 2, mistake: 0.25 }, startLevel: 1 },
-      { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 2, mistake: 0.2 }, startLevel: 2 },
+      { toFloor: 99, tier: 'late', poolSize: 6, ai: { delay: 2, mistake: 0.2 }, startLevel: 1 },   // Evan, 2026-12-19: "Level 1 start" (was 2)
       // startLevel: the level enemy buildings arrive at (owner's decision after the eighth playtest; the levels are placeholders; elites use their floor's level)
     ],
     elite: { tier: 'elite', poolSize: 8, ai: { delay: 1, mistake: 0.05 }, extraSteps: 2, maxElements: 4 }, // placeholder dials and advantage bonus; elites use few elements (owner's decision after the seventh playtest), 4 is a placeholder
-    boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3, startLevel: 2 },      // placeholder dials and advantage bonus
+    boss: { tier: 'boss', poolSize: 8, ai: { delay: 1, mistake: 0 }, extraSteps: 3, startLevel: 1 }, // placeholder dials and advantage bonus; Evan, 2026-12-19: "Level 1 start" (was 2)
     // the mid-run boss (Evan, 2026-12-19: "Both"). Its strength is a demo choice: its own pool size, dials, tower bonus and few
     // elements, arriving at its floor's stage level (mid). Its prize: crowns like an elite, a pick of relics (eliteRelicChoices),
     // then a pick of goldChoices Gold buildings you don't own (fewer if fewer are left). All placeholders.
