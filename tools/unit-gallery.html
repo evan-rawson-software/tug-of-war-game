@@ -9,10 +9,14 @@
   figcaption { padding: 2px 0 4px; }
   canvas { display: block; }
   label { margin-left: 12px; }
+  figure img { display: block; width: 220px; height: auto; border-radius: 6px; }
+  figure a { color: #eee; text-decoration: none; }
+  figure .old { color: #c9a86a; }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body>
-<header><b>Unit gallery</b> every unit's model, drawn without the game's renderer (flat shading, so it works anywhere)
+<header><b>Unit gallery</b> <span id="about">every unit's model, drawn without the game's renderer (flat shading, so it works anywhere)</span>
+  <label>Art <select id="art"><option value="">Drawn in code</option><option value="classic">Classic (Blender)</option><option value="warband">Warband (Blender)</option></select></label>
   <label>Team <select id="team"><option value="0">Blue</option><option value="1">Red</option></select></label>
   <label>Turn <input id="yaw" type="range" min="-180" max="180" value="35"></label>
   <label>Show <select id="mode"><option value="still">Still</option><option value="loop">Walk, fight, die</option><option value="walk">Walk</option><option value="fight">Fight</option><option value="hit">Get hit</option><option value="die">Die</option></select></label>
@@ -26,12 +30,32 @@ const ELEM = { 'Ember Archer': 'Fire', 'Winterguard Knight': 'Frost', 'Pikeman':
   'Stormbow': 'Storm', 'Nightblade': 'Shadow', 'Doomflinger': 'Fire', 'Wyvern Rider': 'Storm', 'Grunt': 'Earth', 'Headhunter': 'Shadow', 'Ironhide': 'Light', 'Cinder Ghoul': 'Fire', 'Wight': 'Storm',
   'Bonehurler': 'Earth', 'Wraith': 'Shadow', 'Pale Priest': 'Light', 'Rimefiend': 'Frost', 'Storm Tyrant': 'Storm', 'Gargoyle': 'Earth', 'Fallen Lancer': 'Light', 'Skeleton': 'Shadow', 'Flung Goblin': 'Fire',
   'Bone Colossus': 'Earth', 'Greater Demon': 'Fire' };
-const looks = Object.keys(U.LOOKS).filter(k => !U.TYPES_HIDE?.includes(k) && !['soldier', 'brute', 'archer', 'caster', 'flyer', 'siege'].includes(k));
+const Q = new URLSearchParams(location.search);
+// ?art=classic|warband: the Blender art sets (docs/art-sets.md) as their preview pictures, each a link to the model
+// viewer; a Warband unit not made yet shows its Classic picture. Without it, the drawn-in-code units as before.
+const ART = ['classic', 'warband'].includes(Q.get('art')) ? Q.get('art') : '';
+document.getElementById('art').value = ART;
+document.getElementById('art').onchange = e => { const p = new URLSearchParams(location.search); if (e.target.value) p.set('art', e.target.value); else p.delete('art'); location.search = p.toString(); };
+if (ART) {
+  for (const id of ['team', 'yaw', 'mode']) document.getElementById(id).parentElement.hidden = true;
+  document.getElementById('about').textContent = (ART === 'warband' ? 'the Warband' : 'the Classic') + ' Blender models, from their preview pictures' + (Q.get('strip') ? ' (walk, attack, die)' : '') + '; tap one to open it in the model viewer';
+  const units = '../assets/units/', v = Q.get('v') ? '?v=' + encodeURIComponent(Q.get('v')) : '', pic = Q.get('strip') ? '_strips.jpg' : '.jpg';
+  fetch(units + 'index.json' + v).then(r => r.json()).then(list => {
+    for (const u of list) {
+      const f = document.createElement('figure'), a = document.createElement('a'), img = document.createElement('img'), cap = document.createElement('figcaption');
+      a.href = 'model-viewer.html?unit=' + u.slug + '&art=' + ART; img.alt = u.name; img.loading = 'lazy'; cap.textContent = u.name;
+      if (Q.get('strip')) img.style.width = '640px';
+      img.onerror = () => { if (img.src.includes('/v2/')) { img.src = units + 'previews/' + u.slug + pic + v; cap.innerHTML = ''; cap.append(u.name + ' '); const o = document.createElement('span'); o.className = 'old'; o.textContent = '(Classic: no Warband model yet)'; cap.append(o); } };
+      img.src = units + (ART === 'warband' ? 'v2/' : '') + 'previews/' + u.slug + pic + v;
+      a.append(img, cap); f.append(a); document.getElementById('grid').append(f);
+    }
+  });
+}
+const looks = ART ? [] : Object.keys(U.LOOKS).filter(k => !U.TYPES_HIDE?.includes(k) && !['soldier', 'brute', 'archer', 'caster', 'flyer', 'siege'].includes(k));
 const baked = {};
 for (const k of looks) { const lk = U.LOOKS[k]; baked[k] = U.bakeBody(() => U.MAKE[lk.arch](lk.L || {}), 1); }
 const byIndex = []; for (const c of U.cells.values()) byIndex[c.i] = c;
 const col = h => new THREE.Color(h);
-const Q = new URLSearchParams(location.search);
 // each part's triangles, once: corners in the part's own space, base colour and paint mask
 const prep = {};
 for (const k of looks) prep[k] = baked[k].geos.map((g, pi) => {

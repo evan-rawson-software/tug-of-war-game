@@ -1,20 +1,22 @@
-// Tug of War battle demo: reading the Blender unit models (assets/units/lod/<slug>.glb) for the battles.
+// Tug of War battle demo: reading the Blender unit models (assets/units/lod/<slug>.glb, and the Warband set in
+// assets/units/v2/, see docs/art-sets.md) for the battles.
 // Plain JavaScript with no three.js, so node can check every model (tests/unit-models.js); unit-models.js turns the
 // result into instanced meshes.
 // A model is one mesh whose every vertex follows exactly one bone (rigid binding), so it is drawn without skinning:
-// each vertex carries its bone's number, and the bones' matrices for every frame of the four actions (and the optional
-// fifth, 'ability') are baked here into one table (a "flip-book" of poses, 24 a second) that the GPU reads. A unit on
-// screen then costs a few numbers a frame (which frames, how far between them), and a whole crowd of one unit is one draw call.
+// each vertex carries its bone's number, and the bones' matrices for every frame of the four actions (and the fifth,
+// `ability`, when the model has one: the Warband models do) are baked here into one table (a "flip-book" of poses, 24 a second) that the GPU reads. A unit on screen then costs a few numbers
+// a frame (which frames, how far between them), and a whole crowd of one unit is one draw call.
 (function (root) {
   'use strict';
   const FPS = 24;
   const ACTIONS = ['idle', 'walk', 'attack', 'die'];
-  // actions a model may have besides those four: 'ability', the unit's own move for its ability (played once when the
-  // battle signals it, see unit-models.js); a model without it works as before
+  // actions a model may have; baked when it has them. `ability`: the unit's signature move, played once when it uses
+  // its ability (unit-models.js); a model without one plays its attack instead
   const OPTIONAL = ['ability'];
   // the frame of the attack (24 a second) on which the blow lands, the arrow is loosed or the shot leaves, from each
   // unit's act_attack in tools/blender/units/<slug>.py; the game lines this frame up with the moment the battle
-  // deals the damage
+  // deals the damage. This table is the Classic set's only: a Warband model brings its own in its meta json
+  // (assets/units/v2/meta/<slug>.json, written by tools/blender/v2/kit.py), passed to build() as meta
   const HIT = {
     winterguard_knight: 10, pikeman: 10, frostbreaker: 11, nightblade: 9, grunt: 10, cinder_ghoul: 10, wight: 11,
     fallen_lancer: 10, skeleton: 11, flung_goblin: 10, ironhide: 12, greater_demon: 11, bone_colossus: 13,
@@ -98,7 +100,9 @@
   }
 
   // ---------- a model: merged geometry, the baked pose table and what the game needs to know about it ----------
-  function build(data, slug) {
+  // meta: a Warband model's meta json ({ hit, abilityHit, ... }, frames at 24 a second); left out for a Classic model,
+  // whose hit frame is in HIT. Without either, the blow lands 40% of the way through the attack.
+  function build(data, slug, meta) {
     const g = data.json ? data : parseGlb(data), J = g.json;
     const nodes = J.nodes || [];
     const mi = nodes.findIndex(n => n.mesh != null && n.skin != null);
@@ -219,7 +223,17 @@
       for (const fb of [fL, fR]) { let lo = 1e9, hi = -1e9; for (let f = 0; f < clips.walk.n; f++) { const z = origin[((clips.walk.off + f) * nB + fb) * 3 + 2]; lo = Math.min(lo, z); hi = Math.max(hi, z); } r = Math.max(r, hi - lo); }
       model.stride = 2 * r;
     }
-    model.hit = Math.min(clips.attack.n - 1, HIT[slug] != null ? HIT[slug] : Math.round((clips.attack.n - 1) * 0.4)) / FPS;
+    // the hit frame, in seconds into the clip: the meta json's for a Warband model, the HIT table's for a Classic one
+    const num = v => typeof v === 'number' && isFinite(v) && v >= 0;
+    const hitF = meta ? (num(meta.hit) ? meta.hit : null) : HIT[slug];
+    model.hit = Math.min(clips.attack.n - 1, hitF != null ? Math.round(hitF) : Math.round((clips.attack.n - 1) * 0.4)) / FPS;
+    // the ability: the clip to play (its own, else the attack) and its key frame (the moment the spell leaves, the
+    // ground is struck, the roar peaks), in seconds into that clip
+    model.warband = !!meta;
+    model.abilityClip = clips.ability ? 'ability' : 'attack';
+    model.abilityHit = clips.ability
+      ? Math.min(clips.ability.n - 1, meta && num(meta.abilityHit) ? Math.round(meta.abilityHit) : Math.round((clips.ability.n - 1) * 0.4)) / FPS
+      : model.hit;
     model.launch = -1; for (const nm of LAUNCH) { const i = boneNames.indexOf(nm); if (i >= 0) { model.launch = i; break; } }
     return model;
   }

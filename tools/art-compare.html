@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tug Of War: Classic and Warband units side by side</title>
+<!-- Before and after for the second unit art set (docs/art-sets.md): each unit's Classic picture beside its Warband one,
+     then the Warband animation strips (walk, attack, ability, die). Tap a unit's name to open it in the model viewer. -->
+<style>
+  body { margin: 0; background: #17151b; color: #ede6d6; font: 15px/1.4 system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: #221f28; border-bottom: 1px solid #8a6a2e; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  header h1 { font-size: 16px; margin: 0 8px 0 0; }
+  button { background: #2e2a35; color: #ede6d6; border: 1px solid #8a6a2e; border-radius: 6px; padding: 6px 10px; font: inherit; }
+  button.on { background: #8a6a2e; color: #fff; }
+  main { padding: 10px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); }
+  .u { background: #221f28; border-radius: 10px; padding: 8px; }
+  .u h2 { font-size: 15px; margin: 2px 4px 6px; display: flex; justify-content: space-between; }
+  .u h2 a { color: #f3d9a0; text-decoration: none; }
+  .u h2 small { color: #9c94a6; font-weight: normal; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .pair figure { margin: 0; background: #5a5f69; border-radius: 6px; overflow: hidden; }
+  .pair img { width: 100%; display: block; aspect-ratio: 1 / 1.15; object-fit: contain; }
+  figcaption { font-size: 12px; text-align: center; padding: 2px; background: #2e2a35; }
+  .strip { width: 100%; display: block; margin-top: 6px; border-radius: 6px; }
+  body.nostrip .strip { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Classic and Warband</h1>
+  <button id="bStrip" class="on">Show moves</button>
+  <span id="count"></span>
+</header>
+<main id="list"></main>
+<script>
+(async () => {
+  const base = '../assets/units/';
+  const idx = await (await fetch(base + 'index.json')).json();
+  const list = document.getElementById('list');
+  let n = 0;
+  for (const e of idx) {
+    const meta = await fetch(base + 'v2/meta/' + e.slug + '.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    if (meta) n++;
+    const d = document.createElement('section'); d.className = 'u';
+    d.innerHTML = `<h2><a href="model-viewer.html?unit=${e.slug}&art=warband">${e.name}</a><small>${e.group}</small></h2>
+      <div class="pair"><figure><img loading="lazy" src="${base}previews/${e.slug}.jpg" alt=""><figcaption>Classic</figcaption></figure>
+      <figure><img loading="lazy" src="${base}v2/previews/${e.slug}.jpg" alt=""><figcaption>Warband</figcaption></figure></div>
+      ${meta ? `<img class="strip" loading="lazy" src="${base}v2/previews/${e.slug}_strips.jpg" alt="Warband walk, attack, ${meta.actions && meta.actions.ability != null ? 'ability, ' : ''}die">` : ''}`;
+    list.appendChild(d);
+  }
+  document.getElementById('count').textContent = n + ' of ' + idx.length + ' units in Warband';
+  document.getElementById('bStrip').onclick = ev => { document.body.classList.toggle('nostrip'); ev.target.classList.toggle('on'); };
+})();
+</script>
+</body>
+</html>

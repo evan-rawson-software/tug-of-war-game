@@ -13,9 +13,16 @@
 // The attack is placed so its hit frame (each unit's own) falls on the moment the battle deals the damage, the same
 // way units3d.js times its blows; archers' arrows and the siege engines' shots fly from the model's own arrow, load or
 // muzzle bone.
-// Seven units also have a fifth action, 'ability' (their ability's own body move): when the battle puts an ability event
-// in st.fx ({ k: 'ab', a: name, id: the acting unit }), that unit plays the clip once over whatever it was doing, and
-// then goes back to it. Models without the clip, and units not drawn as models yet, simply carry on.
+// Two art sets (docs/art-sets.md): Warband (assets/units/v2/, the default) and Classic (assets/units/), picked in
+// Settings > Debug (src/art-switch.js), by ?art=classic|warband, or saved in localStorage 'tow.art'. A Warband unit
+// whose files are missing or fail (the set is still being made) quietly uses its Classic model. Switching sets while
+// a battle runs throws the loaded models away and loads the other set's, unit by unit, as they are needed.
+// A unit's ability: when the battle puts an ability event in st.fx ({ k: 'ab', a: name, id: the acting unit }, see
+// docs/unit-abilities.md), a unit whose model has an 'ability' clip plays it once over whatever it was doing, then goes
+// back to it (Classic: seven units; Warband: every unit with an ability). Events that come with every blow (a flame
+// spray, a piercing arrow) keep the attack; for abilities with no event of their own (Mark, Burn, Hex, Sunder...) a
+// Warband unit swaps every fourth attack for its ability move, timed so its key frame lands on the blow.
+// ability(u) (also window.UnitModels.ability(u)) plays it on demand.
 import * as THREE from 'three';
 import { TEAMS, ECOL, FCOL, DEATH } from './units3d.js';
 import './unit-models-core.js';
@@ -32,6 +39,14 @@ const SIZE = {
 // viewer's mix of painted texture (emissive 0.62) and light
 const LIT = 0.36, EMIS = 0.62;
 const MARK = 'GLB_UNIT';
+// the art set: window.GameArt (art-switch.js) keeps it; on a page without that file, the same rules read here
+export const ART_KEY = 'tow.art';
+export function artSet() {
+  if (window.GameArt && window.GameArt.set) return window.GameArt.set;
+  let v = null;
+  try { v = new URLSearchParams(location.search).get('art'); if (v === 'classic' || v === 'warband') localStorage.setItem(ART_KEY, v); else v = localStorage.getItem(ART_KEY); } catch (e) { /* private mode */ }
+  return v === 'classic' ? 'classic' : 'warband';
+}
 
 function clamp01(x) { return Math.max(0, Math.min(1, x)); }
 const kf = (x, a, b) => clamp01((x - a) / (b - a));
@@ -128,7 +143,11 @@ export function createUnitModels(scene, renderer) {
     };
   }
   const KNOWN = new Set(Object.keys(C ? C.HIT : {}));
-  const looks = {}; // look name -> { slug, scale, lo, hi } ; lo/hi: { state: 'loading'|'ready'|'failed', kind }
+  // look name -> { slug, scale, src, lo, hi } ; src: 'v2' (Warband) or 'v1' (Classic: the set chosen, or a Warband
+  // unit fallen back); lo/hi: { state: 'loading'|'ready'|'failed', kind, src }, a new object per request so a result
+  // that comes back after a switch (or a fall back) finds its slot gone and is thrown away
+  const looks = {};
+  let art = artSet();
   const pools = []; // every instanced mesh made, to count and hide
   let wantHi = false;
   const colT = TEAMS.map(Tm => new THREE.Color(Tm.main)), colE = {}, colF = {}, grey = new THREE.Color('#b8b2a8');
@@ -137,34 +156,77 @@ export function createUnitModels(scene, renderer) {
   window.addEventListener('access-change', e => { if (e.detail && e.detail.colors) TEAMS.forEach((Tm, i) => colT[i].set(Tm.main)); });
 
   // ---------- loading: fetch a few at a time, build one per idle moment ----------
+  // Classic: assets/units/lod/<slug>.glb (light) and assets/units/<slug>.glb (full). Warband: the same under
+  // assets/units/v2/, plus v2/meta/<slug>.json (its hit frames), fetched alongside. A Warband unit tries its light
+  // copy, then its full model (the light copies come last), then falls back to Classic.
   const base = new URL('../assets/units/', import.meta.url);
   const fetchQ = [], buildQ = []; let fetching = 0;
   const idle = cb => (window.requestIdleCallback ? window.requestIdleCallback(cb, { timeout: 300 }) : setTimeout(cb, 30));
+  const getOk = url => fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
   function request(L, variant) {
     if (L[variant]) return;
-    L[variant] = { state: 'loading', kind: null };
-    fetchQ.push([L, variant]); pumpFetch();
+    const slot = L[variant] = { state: 'loading', kind: null, src: L.src };
+    fetchQ.push([L, variant, slot]); pumpFetch();
+  }
+  function metaOf(L) {
+    return L.metaP || (L.metaP = getOk(new URL('v2/meta/' + L.slug + '.json', base)).then(r => r.json())
+      .then(m => { if (!m || typeof m !== 'object') throw new Error('not a meta object'); return m; })
+      .catch(e => { e.meta = true; throw e; }));
   }
   function pumpFetch() {
     while (fetching < 3 && fetchQ.length) {
-      const [L, variant] = fetchQ.shift(); fetching++;
-      fetch(new URL((variant === 'lo' ? 'lod/' : '') + L.slug + '.glb', base))
-        .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer(); })
-        .then(buf => { buildQ.push([L, variant, buf]); if (buildQ.length === 1) idle(pumpBuild); })
-        .catch(e => fail(L, variant, e))
+      const [L, variant, slot] = fetchQ.shift();
+      if (L[variant] !== slot) continue; // thrown away by a switch of sets
+      fetching++;
+      const v2 = slot.src === 'v2';
+      Promise.all([getOk(new URL((v2 ? 'v2/' : '') + (variant === 'lo' ? 'lod/' : '') + L.slug + '.glb', base)).then(r => r.arrayBuffer()), v2 ? metaOf(L) : null])
+        .then(([buf, meta]) => { if (L[variant] !== slot) return; buildQ.push([L, variant, slot, buf, meta]); if (buildQ.length === 1) idle(pumpBuild); })
+        .catch(e => fail(L, variant, slot, e))
         .finally(() => { fetching--; pumpFetch(); });
     }
   }
   function pumpBuild() {
     const job = buildQ.shift(); if (!job) return;
-    const [L, variant, buf] = job;
-    try {
-      const model = C.build(buf, L.slug);
-      makeTexture(model.image).then(map => { try { L[variant] = { state: 'ready', kind: makeKind(model, map) }; } catch (e) { fail(L, variant, e); } }, e => fail(L, variant, e));
-    } catch (e) { fail(L, variant, e); }
+    const [L, variant, slot, buf, meta] = job;
+    if (L[variant] === slot) {
+      try {
+        const model = C.build(buf, L.slug, meta || undefined);
+        makeTexture(model.image).then(map => {
+          if (L[variant] !== slot) { map.dispose(); return; }
+          try { slot.kind = makeKind(model, map); slot.state = 'ready'; } catch (e) { map.dispose(); fail(L, variant, slot, e); }
+        }, e => fail(L, variant, slot, e));
+      } catch (e) { fail(L, variant, slot, e); }
+    }
     if (buildQ.length) idle(pumpBuild);
   }
-  function fail(L, variant, e) { L[variant] = { state: 'failed', kind: null }; console.warn('unit model ' + L.slug + ' (' + variant + ') did not load; using the drawn-in-code unit', e); }
+  function fail(L, variant, slot, e) {
+    if (L[variant] !== slot) return;
+    slot.state = 'failed';
+    if (slot.src !== 'v2') { console.warn('unit model ' + L.slug + ' (' + variant + ') did not load; using the drawn-in-code unit', e); return; }
+    // Warband: no meta, or neither copy loads: this unit uses its Classic model, without a word (the set is still
+    // being made, so a missing file is normal); stats() shows which units fell back
+    const gone = x => x && x.state === 'failed';
+    if ((e && e.meta) || (gone(L.lo) && gone(L.hi))) { dropLook(L); L.src = 'v1'; L.fellBack = String((e && e.message) || e); }
+  }
+  // throws away a look's loaded models (GPU buffers, textures) and any request on the way
+  function dropLook(L) {
+    for (const v of ['lo', 'hi']) { const x = L[v]; if (x && x.kind) disposeKind(x.kind); L[v] = null; }
+    L.metaP = null;
+  }
+  function disposeKind(k) {
+    const p = k.pool;
+    if (p) { scene.remove(p.mesh); p.mesh.geometry.dispose(); p.mesh.dispose(); const j = pools.indexOf(p); if (j >= 0) pools.splice(j, 1); k.pool = null; }
+    k.geo.dispose(); k.mat.dispose(); k.map.dispose(); k.anim.dispose();
+  }
+  // switches the art set: every loaded model goes, and each unit loads from the new set the next time it is drawn
+  // (meanwhile it shows its drawn-in-code body)
+  function setArt(v) {
+    v = v === 'classic' ? 'classic' : 'warband';
+    if (v === art) return;
+    art = v; fetchQ.length = 0; buildQ.length = 0;
+    for (const n in looks) { const L = looks[n]; dropLook(L); L.src = art === 'warband' ? 'v2' : 'v1'; L.fellBack = null; }
+  }
+  window.addEventListener('art-change', e => setArt(e.detail && e.detail.set));
 
   // ---------- a loaded model: geometry, baked poses, material, and its pool of instances ----------
   function makeKind(model, map) {
@@ -202,7 +264,7 @@ export function createUnitModels(scene, renderer) {
     let L = looks[name];
     if (!L) {
       const slug = C ? C.slugOf(name) : '';
-      L = looks[name] = { slug, scale: METRE * (SIZE[slug] || 1), known: KNOWN.has(slug), lo: null, hi: null };
+      L = looks[name] = { slug, scale: METRE * (SIZE[slug] || 1), known: KNOWN.has(slug), src: art === 'warband' ? 'v2' : 'v1', fellBack: null, metaP: null, lo: null, hi: null };
     }
     return L;
   }
@@ -254,6 +316,14 @@ export function createUnitModels(scene, renderer) {
   // ability moves: each ability event in st.fx is read once (prefetch, every frame before the units), and the unit it
   // names starts its 'ability' clip when it is next drawn; a request nobody drew by the next frame is dropped
   const seenAb = new WeakSet(), wantAb = new Map();
+  // the events that play the move: the seven reworked abilities and the kept ones that are a moment of their own (a
+  // charge, a dive, a heal, a kill). Events that come with every blow (spray, pierce, quake, fling, drain) keep the attack.
+  const AB_EVENTS = new Set(['spears', 'challenge', 'consecrate', 'howl', 'bristle', 'harpoon', 'breach', 'charge', 'lance',
+    'dive', 'gdive', 'snipe', 'execute', 'mend', 'harvest', 'grave']);
+  // Warband units whose move comes from those events or from Bloodlust; every other unit with an ability clip shows it
+  // as every fourth attack instead
+  const EVENT_LOOKS = new Set(['pikeman', 'winterguard_knight', 'paladin', 'frost_wolf', 'ironhide', 'wyvern_rider', 'dawn_cannon',
+    'thunder_rider', 'fallen_lancer', 'frostwing', 'gargoyle', 'headhunter', 'nightblade', 'pale_priest', 'wraith', 'bonehurler', 'grunt']);
   const AB_IN = 0.06, AB_OUT = 0.12; // seconds blended in from the pose it had, and back out to it at the end
   const idleFrames = (m, t, o, out = P) => C.frameAt(m, 'idle', t, true, out, o);
   // the launch point of a shot: the launch bone on the frame before the hit, in the world
@@ -264,6 +334,9 @@ export function createUnitModels(scene, renderer) {
     } else _p.set(0, 1.4, 0.5);
     _p.multiplyScalar(s).applyAxisAngle(_up, r.yaw); return out.set(r.x + _p.x, _p.y, r.z + _p.z);
   }
+  // abilities asked for by ability(u), with the time asked: played by the unit's next add() if it comes soon
+  const abAsk = new WeakMap();
+  const now = () => (window.performance ? performance.now() : Date.now()) / 1000;
   // writes one unit; returns false if it cannot be drawn as a model (then units3d draws it)
   function add(r, u, pop, sdt) {
     if (broken) return false;
@@ -273,8 +346,19 @@ export function createUnitModels(scene, renderer) {
       const m = kind.model, s = L.scale * pop, dying = r.dying >= 0;
       if (kind.pool.n >= kind.pool.cap) grow(kind, Math.ceil(kind.pool.cap * 1.5 / 16) * 16);
       const pool = kind.pool, i = pool.n++;
-      const g = r.g || (r.g = { walkT: (r.seed % 997) / 331, aw: 0, ca: 0, ab: -1, last: new Float32Array(3), dead: null, shot: null, from: new THREE.Vector3() });
+      const g = r.g || (r.g = { walkT: (r.seed % 997) / 331, aw: 0, ca: 0, last: new Float32Array(3), dead: null, shot: null, from: new THREE.Vector3(), k: null, ab: -1 });
+      // a new model for this unit (first drawn, or the art set switched): the kept pose rows belong to the old one
+      if (g.k !== kind) { g.k = kind; C.frameAt(m, 'idle', r.t || 0, true, g.last, 0); g.ab = -1; }
       const frozen = u.frozenT > 0 || u.stunT > 0;
+      // the ability: its clip starts from the first frame on the unit's own ability event (wantAb, from st.fx), on a
+      // Bloodlust kill (u.growth went up), or when ability(u) asked for it in the last half second
+      let abNew = false;
+      if (wantAb.size && wantAb.has(r.id)) { const a = wantAb.get(r.id); wantAb.delete(r.id); if (AB_EVENTS.has(a)) abNew = true; }
+      if (u.growth != null) { if (g.gr != null && u.growth > g.gr + 1e-6) abNew = true; g.gr = u.growth; }
+      const ask = abAsk.get(u); if (ask != null) { abAsk.delete(u); if (now() - ask < 0.5) abNew = true; }
+      const AC = m.clips.ability ? 'ability' : null, AD = AC ? m.clips.ability.dur : 0;
+      if (dying || !AC) g.ab = -1; else if (abNew) g.ab = 0; else if (g.ab >= 0 && !frozen) g.ab += sdt;
+      if (g.ab >= AD) g.ab = -1;
       P.fill(0);
       if (!dying) {
         // walk: the clip runs as fast as the ground goes by under the feet (within limits)
@@ -282,22 +366,27 @@ export function createUnitModels(scene, renderer) {
         const w = r.walk < 0.02 ? 0 : r.walk > 0.98 ? 1 : r.walk;
         // attack: placed on the battle's own clock (cd and the time since the last blow), see unit-models-core.js
         const ca = C.attackTime(m, u.cd, r.atkT, u.ivl, !!r.inR);
-        if (ca >= 0) g.ca = ca;
+        if (ca >= 0) {
+          // a new swing (the clip started over): every fourth one is the ability move for units whose ability has no
+          // event (Mark, Burn, Sunder, Hex...), so the move shows in the fight; its key frame is laid on the blow
+          if (ca < g.ca - 0.1 || g.aw <= 0.001) { g.sw = (g.sw || 0) + 1; g.alt = !!(AC && m.warband && !EVENT_LOOKS.has(L.slug) && g.sw % 4 === 0); }
+          g.ca = ca;
+        }
         // eased in over the wind-up; a blow that comes with no wind-up (the cooldown ran out on the way in) shows at once
         if (sdt > 0) g.aw = ca >= 0 ? (ca >= m.hit - 1e-6 ? 1 : Math.min(1, g.aw + sdt / 0.08)) : Math.max(0, g.aw - sdt / 0.12);
         const base = (out, o) => w >= 0.5 ? C.frameAt(m, 'walk', g.walkT, true, out, o) : idleFrames(m, r.t, o, out);
-        if (g.aw >= 0.999) { C.frameAt(m, 'attack', g.ca, false, P, 0); }
-        else if (g.aw > 0.001) { base(P, 0); C.frameAt(m, 'attack', g.ca, false, P, 4); P[3] = g.aw; }
+        const swing = (out, o) => g.alt ? C.frameAt(m, 'ability', g.ca < m.hit ? g.ca * m.abilityHit / Math.max(1e-3, m.hit) : m.abilityHit + g.ca - m.hit, false, out, o)
+          : C.frameAt(m, 'attack', g.ca, false, out, o);
+        if (g.aw >= 0.999) { swing(P, 0); }
+        else if (g.aw > 0.001) { base(P, 0); swing(P, 4); P[3] = g.aw; }
         else if (w >= 1) C.frameAt(m, 'walk', g.walkT, true, P, 0);
         else { idleFrames(m, r.t, 0); if (w > 0) { C.frameAt(m, 'walk', g.walkT, true, P, 4); P[3] = w; } }
-        // the ability's move, over everything else while it plays (blended in and out quickly)
-        const AC = m.clips.ability;
-        if (wantAb.size && wantAb.has(r.id)) { wantAb.delete(r.id); if (AC) g.ab = 0; }
-        else if (g.ab >= 0) { g.ab += sdt; if (!AC || g.ab >= AC.dur) g.ab = -1; }
-        if (g.ab >= 0 && AC) {
-          const wA = Math.min(1, g.ab / AB_IN, (AC.dur - g.ab) / AB_OUT);
-          if (wA >= 0.999) { C.frameAt(m, 'ability', g.ab, false, P, 0); P[3] = 0; }
-          else { if (P[3] > 0.5) P.copyWithin(0, 4, 7); C.frameAt(m, 'ability', g.ab, false, P, 4); P[3] = Math.max(0, wA); }
+        // the ability over all of that: eased in like the attack (0.08 s) and back out over its last 0.12 s, toward
+        // whichever pose the walk, stand or attack had settled on
+        if (g.ab >= 0) {
+          const wa = clamp01(Math.min(g.ab / AB_IN, (AD - g.ab) / AB_OUT));
+          if (wa >= 0.999) { C.frameAt(m, AC, g.ab, false, P, 0); P[3] = 0; }
+          else { if (P[3] > 0.5) P.copyWithin(0, 4, 7); C.frameAt(m, AC, g.ab, false, P, 4); P[3] = wa; }
         }
         // the pose that wins, kept for the moment of death
         if (P[3] > 0.5) g.last.set(P.subarray(4, 7)); else g.last.set(P.subarray(0, 3));
@@ -321,7 +410,8 @@ export function createUnitModels(scene, renderer) {
       colT[r.side].toArray(pool.at.iTeam.array, i * 3);
       (colE[u.se] || colF[u.sf] || grey).toArray(pool.at.iElem.array, i * 3);
       const calm = window.GameAccess && window.GameAccess.calm;
-      const pulse = !dying && g.aw > 0 ? Math.max(0, 1 - Math.abs(g.ca - m.hit) / 0.3) * g.aw : 0;
+      let pulse = !dying && g.aw > 0 ? Math.max(0, 1 - Math.abs(g.ca - m.hit) / 0.3) * g.aw : 0;
+      if (!dying && g.ab >= 0) pulse = Math.max(pulse, 1 - Math.abs(g.ab - m.abilityHit) / 0.35);
       const f = pool.at.iFx.array; f[i * 4] = dying || calm ? 0 : clamp01((u.hit || 0) / 0.15); f[i * 4 + 1] = u.frozenT > 0 ? 1 : 0; f[i * 4 + 2] = u.cloaked && !dying ? 1 : 0; f[i * 4 + 3] = pulse;
       // a shot in flight (archers and siege engines), from the launch bone to where the target stood
       if (!dying && (r.type === 'archer' || r.type === 'siege') && r.shot && r.shot.to) {
@@ -342,7 +432,7 @@ export function createUnitModels(scene, renderer) {
     }
   }
 
-  return {
+  const api = {
     ready,
     // start loading the units the bases on the field send out (and the ones on the player's shelf), so the models
     // are there when the fighting starts; summons load when they first appear
@@ -365,7 +455,19 @@ export function createUnitModels(scene, renderer) {
     // the top of a unit's head in world units at its drawn size (for health bars and taps)
     top(name) { const L = looks[name], k = L && kindOf(L); return k ? k.model.top * L.scale : 0; },
     get ok() { return !broken; },
+    // plays a unit's ability clip once from its start (as its ability event does); u is the battle's unit
+    ability(u) { if (u && typeof u === 'object') abAsk.set(u, now()); },
+    // a look's ability timing in seconds, for rules that want the effect to land on the key frame: { clip, hit, dur }
+    // (hit: the key frame, from the clip's start), or null until its model has loaded
+    abilityTiming(name) { const L = looks[name], k = L && kindOf(L); if (!k) return null; const m = k.model; return { clip: m.abilityClip, hit: m.abilityHit, dur: m.clips[m.abilityClip].dur }; },
+    // the art set in use, and a switch to the other ('warband' or 'classic'); art-switch.js saves the choice and
+    // calls this through its 'art-change' event
+    get art() { return art; },
+    setArt,
     _looks: looks, // for tests
-    stats() { const o = {}; for (const n in looks) { const L = looks[n]; o[n] = { lo: L.lo && L.lo.state, hi: L.hi && L.hi.state, tris: (kindOf(L) || {}).model ? kindOf(L).model.tris : 0 }; } return { broken, wantHi, looks: o }; },
+    stats() { const o = {}; for (const n in looks) { const L = looks[n], k = kindOf(L); o[n] = { set: L.src === 'v2' ? 'warband' : 'classic', fellBack: L.fellBack || undefined, lo: L.lo && L.lo.state, hi: L.hi && L.hi.state, tris: k ? k.model.tris : 0, ability: k ? !!k.model.clips.ability : undefined }; } return { broken, wantHi, art, looks: o }; },
   };
+  // for the ability rules (and the console): the battle's models, while a lane is up
+  window.UnitModels = api;
+  return api;
 }

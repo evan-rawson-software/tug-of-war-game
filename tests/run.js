@@ -43,7 +43,7 @@ for (let seed = 1; seed <= 1000; seed++) {
     if (n.enemy) {
       const e = n.enemy; assert(e.modifier === null, 'modifier');
       assert(e.pool.length === e.poolSize, 'pool size ' + e.pool.length + ' vs ' + e.poolSize);
-      assert(n.type === 'battle' ? (e.poolSize === 4 || e.poolSize === 6) : e.poolSize === 8, 'pool size by type');
+      assert(n.type === 'battle' ? (e.poolSize === 4 || e.poolSize === 6) : e.poolSize === (n.type === 'midboss' ? C.midboss.poolSize : 8), 'pool size by type');
       assert(e.pool.filter(id => G.DEF[id].kind === 'spawner').length >= 2, 'enemy has spawners');
       assert(e.factions.length >= 1 && e.factions.length <= 2 && e.elements.length >= 1, 'scouting info');
     }

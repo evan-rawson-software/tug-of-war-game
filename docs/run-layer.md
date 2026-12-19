@@ -107,31 +107,33 @@ Functions (global `Run` in the browser, `module.exports` in node):
 
 All in `RUN_CFG` at the top of `src/run.js`.
 
+Difficulty (balance pass 3, 2026-12-19, after Evan's "Ease the ramp"): the enemy numbers below (`stages`, `midboss`, `peakFrom`, `advTowerHp`/`advTowerDmg` and the two boss rules) were set so the harness's smart bot wins 47.5% of whole runs (1,000 runs, seeds 1-1000; it was 19.9%). Battles won by tier: early 76%, mid 90%, late 81%, elite 76%, mid-run boss 77%, boss 70% when reached (reached in 68% of runs; Last Stand 73%, Swarm Lord 68%). A bot that stacks every head start on one spawner wins 57.9%. The first floors stay harder than the mid floors for the bot whatever the early dials (even an enemy that never reads the player's army and errs 90% of the time is beaten only about 71% on the first floor), so the early tier is set as loose as it goes.
+
 | Name | Value | What it does |
 |---|---|---|
 | `floorPlan` | battle, battle, other, battle, mixed, **midboss**, other, battle, battle, mixed, battle, other, battle, battle, **camp**, boss | Map floors bottom to top (16). 8 battle floors + the mid-run boss + the boss + up to 2 mixed floors give 10 to 12 battles on every path. The two extra battle floors in act two are Evan's (2026-12-19, "2 more"). The mid-run boss on floor 6 (index 5, a battle floor before) and the camp floor right below the boss are the owner's decision (2026-12-19, "Both"); the rest is a placeholder |
 | `widthMin`, `widthMax` | 3, 4 | Nodes per floor (the mid-run boss, camp and boss floors have 1) |
-| `midboss` | pool 8, delay 1, mistake 5%, advantage +2 floors, at most 4 elements, arrives at its stage's level (mid: 1); +30 crowns on a win; prize pick of 3 relics then 3 Gold buildings | The mid-run boss's strength and prize (demo choices: an elite's strength on floor 6, tier word "mid-boss") |
+| `midboss` | pool 4 (one or two factions), delay 3, mistake 30%, no extra floors of advantage, at most 4 elements, arrives at its stage's level (mid: 1); +30 crowns on a win; prize pick of 3 relics then 3 Gold buildings | The mid-run boss's strength and prize (demo choices, tier word "mid-boss"). Eased in balance pass 3 (Evan, 2026-12-19: "Ease the ramp"; was pool 8, delay 1, mistake 5%, +2 floors), placeholders. A pool of 5 can't be used: a one-faction pick only fills 4 |
 | `campLife` | 1 | Lives the camp gives back (never above `lives`) |
-| camp floors and enemy strength | not counted | An enemy's floor number for its tower bonus, strongest-spawner level and stage skips camp floors, so the boss (now floor index 13) is built exactly as on index 12 before: tower +2,250, strongest spawner at level 4, `peakFrom` 10 and `stages` unchanged |
+| camp floors and enemy strength | not counted | An enemy's floor number for its tower bonus, strongest-spawner level and stage skips camp floors, so the boss (floor index 15) is built as on floor 14: tower +1,700 life and +8.5 damage (14 + 3 steps), strongest spawner at level 3 (balance pass 3 numbers) |
 | `eliteFrom`, `eliteChance` | floor 3, 25% | First floor that can hold elites; chance a battle node is an elite (about 5 elites per map) |
 | `mixedBattleChance` | 50% | Chance a node on a mixed floor is a battle |
 | `otherWeights` | shop 4, event 3, upgrade 3 | Mix of non-battle nodes |
-| `stages` | floors 0-3 early (pool 4, delay 3, mistake 35%); 4-7 mid (pool 6, delay 2, mistake 25%); 8+ late (pool 6, delay 1, mistake 15%) | Normal enemies by floor (pool sizes are decided; the floors and dials are not) |
+| `stages` | floors 0-3 early (pool 4, delay 5, mistake 50%); 4-10 mid (pool 6, delay 2, mistake 25%); 11+ late (pool 6, delay 2, mistake 20%) | Normal enemies by floor (pool sizes are decided; the floors and dials are not). Balance pass 3 (Evan, 2026-12-19: "Ease the ramp"): mid enemies stay at level 1 to floor 10 (was 7); early and late dials looser (were 3 / 35% and 1 / 15%) |
 | `elite` | pool 8, delay 1, mistake 5%, advantage +2 floors | Elite enemies |
 | `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
-| `advTowerHp`, `advTowerDmg` | 150, 1 per floor | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
+| `advTowerHp`, `advTowerDmg` | 100, 0.5 per floor (were 150, 1; balance pass 3, "Ease the ramp") | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
 | enemy factions | 1 or 2 for pool 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
 | `startCrowns` | 0 | Crowns at the start |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it |
 | `stages[].startLevel`, `boss.startLevel` | 1 early, 1 mid, 2 late, 2 boss | Level each enemy building arrives at (owner's decision: later enemies' buildings arrive upgraded; the levels are placeholders) |
-| `peakFrom` | 10 (floor 11) | First floor where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder) |
+| `peakFrom` | 14 (the boss's floor; was 10) | First floor (camp floors not counted) where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder). Since balance pass 3 (Evan, 2026-12-19: "Ease the ramp": it starts levelling later) only the boss's strongest spawner is one level up |
 | `firstShopCheap` | 20 | Price of each cheap Bronze building in the first market of a run (owner's decision after the ninth playtest) |
 | `CFG.loneN`, `CFG.loneEvery` (data.js) | 1, 3 | Rule relics: Lone Banner extra units and how often (every 3rd round) (owner's decision: build the five rule relics; the numbers are placeholders) |
 | `CFG.pennantStep` (data.js) | 0.04 | Mixed Ranks Pennant: extra damage per kind of spawner placed (owner's decision: "Mixed Ranks Pennant"; placeholder) |
-| `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` (data.js) | 1, 0.6, 0.5, 2 | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
+| `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` (data.js) | 1, 0.45, 0.4, 1.8 (were 1, 0.6, 0.5, 2; balance pass 3, "Ease the ramp": both hit softer) | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
 | `CFG.gridW`, `CFG.gridH`, `CFG.gridStart`, `CFG.unlockPerRound` (data.js) | 7, 7, 5, 2 | Build board size, the centred square open at the start, and tiles opened each round, ring by ring (owner's decision 2026-12-18: bigger bases; was 5, 5, 3, 2; the sizes are placeholders; 3 a round lowered smart-bot run wins from 46% to 42%, so it stays at 2) |
 | `firstShopDeals`, `firstShopRelic` | 2, 40 | Number of cheap buildings and the cheap relic's price in the first market |
 | `firstShopOneDeal` | false | Owner's decision: all three deals can be bought. `true` would make taking one return the others to full price |

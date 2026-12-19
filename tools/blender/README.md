@@ -64,3 +64,8 @@ keeps crews and riders (its `KEEP` list) from being cut away in the light copies
 - Shapes made from several overlapping pieces with trims, straps, rivets and layers, not single boxes.
 - Animations with weight: anticipation before a strike, a fast hit, follow-through and recovery, a walk with bob
   and sway, a death that sells the fall.
+
+## Two art sets
+This folder builds the **Classic** set. The **Warband** set (Warcraft 3 style, bigger and more detailed, with a fifth
+action `ability`) is built by `tools/blender/v2/` into `assets/units/v2/`; read `tools/blender/v2/ART.md` and
+`docs/art-sets.md`. The game picks the set in Settings > Debug or with `?art=classic|warband`.
