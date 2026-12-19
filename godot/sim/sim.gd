@@ -1776,9 +1776,15 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if z.t <= 0:
 			st.zones.remove_at(i)
 		i -= 1
+	# side levels can't change mid-round: look up Elves (swiftness) once per tick instead of once per unit
+	var elvesLv: Array[int] = []
+	for s: SideState in st.sides:
+		elvesLv.append(s.lv("Elves"))
+	var swift: float = C("swiftness")
+	var units: Array = st.units   # the same array all tick (summons are appended to it): visited as they come
 	var ui = 0
-	while ui < st.units.size():
-		var u: Unit = st.units[ui]
+	while ui < units.size():
+		var u: Unit = units[ui]
 		ui += 1
 		if u.dead:
 			continue
@@ -1810,7 +1816,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 				u.pos = maxf(0, minf(L, ef + (3 if u.side == 0 else -3)))
 			u.tg = null
 			u.tt = 0
-		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (C("swiftness") if has(side, "Elves", u) else 1.0)
+		var elv: int = elvesLv[u.owner]   # has(side, "Elves", u), written out
+		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (swift if elv >= 4 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
 		u.cd -= dt * f
 		var dir = 1 if u.side == 0 else -1
 		var tp: float = L if u.side == 0 else 0.0   # enemyTowerPos(u.side)
@@ -1832,7 +1839,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 				ab(st, "dive", u, u, 0.5)
 		var holdAt: float = front[u.side] if front[u.side] != null else (6.0 if u.side == 0 else L - 6)
 		if tgt != null:
-			var d = dist(tgt, u)
+			var d: float = hyp(tgt.pos - u.pos, tgt.lat - u.lat)   # dist(tgt, u)
 			if d <= u.rng:
 				if u.cd <= 0:
 					attack(st, u, tgt)
@@ -1863,7 +1870,6 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if not u.dead: keys.append([u.pos, u.ix])
 	keys.sort()
 	var n := keys.size()
-	var units: Array = st.units
 	var arr: Array = []
 	arr.resize(n)
 	var P := PackedFloat64Array()
@@ -1877,23 +1883,32 @@ static func tick(st: Dictionary, dt: float) -> void:
 		arr[k] = u
 		P[k] = u.pos; Q[k] = u.lat; R[k] = u.rad; F[k] = 1 if u.flying else 0; I[k] = u.id
 	for ai in n:
+		# unit a's values in locals while it is compared with the units after it (only this loop changes them)
+		var ap: float = P[ai]
+		var aq: float = Q[ai]
+		var ar: float = R[ai]
+		var af: int = F[ai]
+		var aid: int = I[ai]
 		for bj in range(ai + 1, n):
-			if P[bj] - P[ai] > 3.4: break
-			if F[ai] != F[bj]: continue
-			var need: float = R[ai] + R[bj]
-			var dx: float = P[bj] - P[ai]
-			var dy: float = Q[bj] - Q[ai]
+			var bp: float = P[bj]
+			if bp - ap > 3.4: break
+			if af != F[bj]: continue
+			var need: float = ar + R[bj]
+			var dx: float = bp - ap
+			var dy: float = Q[bj] - aq
 			var d2: float = dx * dx + dy * dy
 			if d2 >= need * need: continue
 			var d: float = sqrt(d2)
 			if d < 1e-4:
-				dy = (1 if I[ai] < I[bj] else -1) * 0.01
+				dy = (1 if aid < I[bj] else -1) * 0.01
 				dx = 0.005
 				d = hyp(dx, dy)
 			var push: float = (need - d) / 2
 			var ux: float = dx / d
 			var uy: float = dy / d
-			P[ai] -= ux * push; Q[ai] -= uy * push; P[bj] += ux * push; Q[bj] += uy * push
+			ap -= ux * push; aq -= uy * push; P[bj] = bp + ux * push; Q[bj] += uy * push
+		P[ai] = ap
+		Q[ai] = aq
 	for k in n:
 		var u: Unit = arr[k]
 		var lat: float = Q[k]
