@@ -29,6 +29,7 @@ void fragment() {
 	}
 	ALBEDO = mix(ALBEDO, vec3(0.5, 0.75, 0.95), fx.y * 0.55);
 	e = mix(e, vec3(0.25, 0.45, 0.6), fx.y * 0.5);
-	ALBEDO *= 1.0 - fx.x * 0.8;
-	EMISSION = mix(e, vec3(1.0), fx.x * 0.8);
+	// a short warm flash when struck: kept light, since a unit under steady fire is struck many times a second
+	ALBEDO *= 1.0 - fx.x * 0.3;
+	EMISSION = mix(e, vec3(1.0, 0.9, 0.8), fx.x * 0.4);
 }
