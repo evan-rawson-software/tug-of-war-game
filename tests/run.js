@@ -37,6 +37,11 @@ for (let seed = 1; seed <= 1000; seed++) {
     }
   }
   for (const n of floors[0]) { const s = span(n.id); pathMin = Math.min(pathMin, s[0]); pathMax = Math.max(pathMax, s[1]); }
+  // more forks (Evan: "More forks"): no two roads in a row without a choice, the roads into the boss aside
+  for (let f = 0; f < floors.length - 3; f++) for (const n of floors[f]) if (n.next.length === 1) assert(Run.node(run, n.next[0]).next.length > 1, 'two roads in a row with no fork, floor ' + f);
+  // and no two roads cross
+  for (let f = 0; f < floors.length - 1; f++) { const B = floors[f + 1], k = id => B.findIndex(x => x.id === id);
+    floors[f].forEach((a, i) => floors[f].forEach((b, i2) => { if (i2 > i) for (const x of a.next) for (const y of b.next) assert(k(x) <= k(y), 'roads cross'); })); }
 }
 assert(pathMin >= 8 && pathMax <= 10, 'battles per path ' + pathMin + '..' + pathMax);
 console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites per map avg ${(elitesOnMaps / maps).toFixed(1)}`);

@@ -172,6 +172,25 @@
     if (kind === 'other') return other();
     return rnd(run) < RUN_CFG.mixedBattleChance ? battle() : other();
   }
+  // more forks (Evan, 2026-12-19, after critic pass 11: "More forks"): on every path, of any two roads in a row at least one leaves
+  // a stop with a choice of two ways on. Where a stop has one road and the stop it leads to has one too, the first stop (or else the
+  // second) gets a second road to the neighbouring stop on the next floor, never one that crosses another road. The last roads, into
+  // the boss, are left out: the boss is a single stop.
+  function ensureForks(floors) {
+    const byId = {}; floors.forEach(r => r.forEach(n => { byId[n.id] = n; }));
+    const crosses = (A, B, i, k) => A.some((a, i2) => i2 !== i && a.next.some(id => { const k2 = B.indexOf(byId[id]); return (i - i2) * (k - k2) < 0; }));
+    const addFork = (f, n) => { // a second road out of n, to the stop beside the one it reaches
+      const A = floors[f], B = floors[f + 1]; if (!B || B.length < 2) return false;
+      const i = A.indexOf(n), k = B.indexOf(byId[n.next[0]]);
+      for (const k2 of [k + 1, k - 1]) if (k2 >= 0 && k2 < B.length && !crosses(A, B, i, k2)) { n.next.push(B[k2].id); n.next.sort((x, y) => B.indexOf(byId[x]) - B.indexOf(byId[y])); return true; }
+      return false;
+    };
+    for (let f = 0; f < floors.length - 3; f++) for (const n of floors[f]) {
+      if (n.next.length !== 1) continue;
+      const m = byId[n.next[0]]; if (m.next.length !== 1) continue;
+      if (!addFork(f, n)) addFork(f + 1, m);
+    }
+  }
   function makeMap(run) {
     const floors = []; let id = 0;
     RUN_CFG.floorPlan.forEach((kind, f) => {
@@ -179,7 +198,28 @@
       for (let c = 0; c < w; c++) row.push({ id: id++, floor: f, col: c, type: nodeType(run, kind, f), next: [] });
       floors.push(row);
     });
-    // edges: a monotone staircase between neighbouring floors, so no two paths cross and every node has a way in and out
+    // edges: a monotone staircase between neighbouring floors, so no two paths cross and every node has a way in and out.
+    // Some layouts can't give every path its forks (a row can fork at most once fewer than the next row is wide), so the
+    // roads are drawn again, up to 400 times (with more splits after 20; in 5,000 test maps all found one), until every path has them; failing that, the layout with the fewest gaps is kept.
+    let best = null;
+    for (let tries = 0; tries < 400; tries++) {
+      floors.forEach(r => r.forEach(n => { n.next = []; }));
+      layRoads(run, floors, tries < 20 ? MAP_STRAIGHT : 0.5); ensureForks(floors);
+      const gaps = forkGaps(floors);
+      if (!best || gaps < best.gaps) best = { gaps, next: floors.map(r => r.map(n => n.next.slice())) };
+      if (!gaps) break;
+    }
+    floors.forEach((r, f) => r.forEach((n, c) => { n.next = best.next[f][c]; }));
+    for (const row of floors) for (const n of row) if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') n.enemy = makeEnemy(run, n);
+    return { floors };
+  }
+  // stops reached by a single road that also leave by a single road (two roads in a row with no choice), boss roads aside
+  function forkGaps(floors) {
+    const byId = {}; floors.forEach(r => r.forEach(n => { byId[n.id] = n; })); let g = 0;
+    for (let f = 0; f < floors.length - 3; f++) for (const n of floors[f]) if (n.next.length === 1 && byId[n.next[0]].next.length === 1) g++;
+    return g;
+  }
+  function layRoads(run, floors, straight) {
     for (let f = 0; f < floors.length - 1; f++) {
       const A = floors[f], B = floors[f + 1]; let i = 0, j = 0;
       const link = () => { if (!A[i].next.includes(B[j].id)) A[i].next.push(B[j].id); };
@@ -188,12 +228,10 @@
         if (i === A.length - 1) j++; else if (j === B.length - 1) i++;
         // owner's ask after the 3D map landed: fewer roads between stops. Mostly side-by-side lanes (MAP_STRAIGHT), and a stop
         // that already has two roads out moves on rather than taking a third, unless it's the last on its floor.
-        else { const r = rnd(run); if (A[i].next.length >= 2 || r < MAP_STRAIGHT) { i++; j++; } else if (r < (1 + MAP_STRAIGHT) / 2) i++; else j++; }
+        else { const r = rnd(run); if (A[i].next.length >= 2 || r < straight) { i++; j++; } else if (r < (1 + straight) / 2) i++; else j++; }
         link();
       }
     }
-    for (const row of floors) for (const n of row) if (n.type === 'battle' || n.type === 'elite' || n.type === 'boss') n.enemy = makeEnemy(run, n);
-    return { floors };
   }
   // boss rules (owner's decision after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"). One is rolled per run,
   // from the boss's seed, and shown on the map from the start. Claude made up the names.
