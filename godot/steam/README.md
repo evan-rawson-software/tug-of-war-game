@@ -91,3 +91,23 @@ stats, presence, the local leaderboards and shared files, an Echo recorded from 
 loaded, packed, checked and replayed as the foe, changed Echoes refused, every training Echo replayed, matching and
 the upload limit. Add `-- --quick` to replay only every fourth training Echo. Online behaviour can only be checked
 with the Steam client running.
+
+## Co-op through Steam
+
+`godot/net/steam_transport.gd` is the co-op room's Steam transport (the other is `enet_transport.gd`, Direct IP). It
+reaches Steam only through `SteamService.api()`, and `SteamService.launch_lobby()` reads `+connect_lobby <id>`.
+
+- Host: `createLobby` (friends-only, or public), then lobby data `tow` = 1, `tow_code` = the 4-letter room code,
+  `tow_v` = the protocol version, and rich presence `connect` = `+connect_lobby <id>` so friends see Join game.
+  The lobby stops being joinable when the run starts. Invite friends opens `activateGameOverlayInviteDialog`.
+- Join by code: `addRequestLobbyListStringFilter("tow_code", code)` (and `tow` = 1, worldwide), `requestLobbyList`,
+  then `joinLobby` on the first match. An overlay invite (`join_requested`) or a launch with `+connect_lobby` joins
+  that lobby directly (main.gd `steam_join`).
+- Messages: `sendMessageToUser` (reliable, auto-restart, channel 3) and `receiveMessagesOnChannel(3)`; the host
+  accepts a session only from a member of its lobby, and a guest only from the lobby's owner. Members leaving
+  (`lobby_chat_update`) or a failed session count as that player leaving.
+- Offline (no Steam client): the co-op screen greys out the Steam buttons and offers Direct IP.
+
+Not yet tried against a running Steam client; the ENet transport carries the same room protocol and is what the
+automated tests use (`godot/tests/coop_net_test.gd`, `godot/ui/tests/coop_ui_test.gd`).
+

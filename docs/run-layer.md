@@ -182,6 +182,20 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
 | Connection | PeerJS, free public server | It only introduces the browsers; the game then runs host to players directly. A player silent for 15 seconds counts as gone |
 
+### Co-op in the Godot port (`godot/run/coop.gd`, `godot/net/`)
+
+The co-op run is a line-by-line port of `src/coop.js` (checked by `tests/parity/coop-compare.sh`). Where the port
+differs from the demo, or had to fill a gap, it chose (defaults, not decisions):
+
+| Default | Value | What it does |
+|---|---|---|
+| Connection | Steam lobby with a room code, or Direct IP | Steam friends join by invite, the friends list or the 4-letter code; Direct IP (UDP port 24642) is for LAN and when Steam is off |
+| Lobby | Guests tap I'm ready | The host's Start the run needs 2 to 4 players and every guest ready (the demo let the host start at once) |
+| Battles | Lockstep | Every copy fights the same battle on its own battle screen; the host orders every building action and round start (the demo streams unit positions to the guests instead). Each guest sends a fingerprint of every round; the host's result is the one the run uses |
+| Battle speed | One speed | No ×2/×4 and the Battle speed setting is ignored in co-op, as in the demo; the pause menu doesn't hold a co-op battle |
+| The vote | "on the map" | A player who hasn't voted yet reads as on the map during the vote (the demo said "at their stop") |
+| Player colours in battle | The decided ones | Gold, Teal, Violet, Rose (Colourblind-safe: Yellow, Green, Pink, White) under each player's units |
+
 ## Names Claude made up
 
 Owner's standing rule: Claude names things and tells him.
