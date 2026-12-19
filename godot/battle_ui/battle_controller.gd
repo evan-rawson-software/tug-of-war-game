@@ -48,13 +48,15 @@ var sel_unit := -1
 var acc := 0.0
 var alpha := 1.0
 var paused := false
+var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75, ×0.5 of real time), on top of speed
 var battle_n := 0
 var _last_phase := ""
 var _card_text := {}
 
 # ---------- starting ----------
 # the standalone test battle: the same shape Run.battleSetup returns (godot/run/run.gd), with a fixed loadout of six
-# (two auras, spawners of every size) and a head start on Ember Range so its path pick comes early
+# (two auras, spawners of every size), a head start on Ember Range so its path pick comes early, and two rule relics
+# (Mixed Ranks Pennant, Kinship Rune) so their markers show
 static func sample_setup(seed_value := 7) -> Dictionary:
 	GD.ensure()
 	var en := Sim.rollEnemy(seed_value)
@@ -63,7 +65,7 @@ static func sample_setup(seed_value := 7) -> Dictionary:
 		"enemy": {"name": "Ashfang Warband", "factions": en.factions, "elements": en.elements, "pool": en.pool, "opening": en.opening, "seed": en.seed, "tier": 1},
 		"opts": {
 			"ai": {"delay": 1, "mistake": 0.15},
-			"player": {"tagBonus": {}, "rules": {}, "towerHp": 0, "towerDmg": 0, "head": {"h_fire": 2}},
+			"player": {"tagBonus": {}, "rules": {"pennant": true, "kinship": true}, "towerHp": 0, "towerDmg": 0, "head": {"h_fire": 2}},
 			"enemy": {},
 		},
 	}
@@ -108,7 +110,7 @@ func advance(delta: float) -> int:
 	var n := 0
 	if st.is_empty(): return 0
 	if st.phase == "combat" and not paused:
-		acc += delta * speed
+		acc += delta * speed * access_speed
 		while acc >= Sim.C("dt") and st.phase == "combat" and n < 40:
 			Sim.tick(st, Sim.C("dt")); acc -= Sim.C("dt"); n += 1
 		if n >= 40: acc = 0.0
@@ -492,6 +494,11 @@ func info_text() -> String:
 				h += "Auras: " + ", ".join(parts)
 				if sup.size() > 1 or tot < raw: h += " (+%s damage in all%s)" % [_pct(1 + tot), ", the most auras can add" if tot < raw else ""]
 				h += "\n"
+	if b != null:
+		var mk: Array = relic_marks(s).by.get(b.uid, [])
+		for id in mk:
+			var x := relic(id)
+			h += "[color=%s]◆ [b]%s:[/b] %s[/color]\n" % [GOLD_T, x.name, x.short]
 	if def.kind == "aura":
 		h += support_line(b.level if b != null else 1) + "\n"
 		if lonely_aura(b): h += "[color=%s]Touching no spawner, so it does nothing yet.[/color]\n" % MUTE_T
@@ -552,6 +559,43 @@ func trait_words(t) -> Array:
 		if k == "firstMult": out.append("First attack ×%s damage" % _n(t[k]))
 		elif TRAIT.has(k): out.append(TRAIT[k])
 	return out
+
+# ---------- rule relics' markers (ui.js relicMarks; Evan, 2026-12-18: "Markers only") ----------
+# {by: {uid: [relic ids]}, pennant: {kinds, pct} or null}. Skyhook: melee spawners. Lone Banner: spawners with no
+# copies. Kinship: touching same-faction pairs. Lattice: an aura and a building touching only on a diagonal corner.
+func relic_marks(s) -> Dictionary:
+	var r: Dictionary = s.rules if s.rules is Dictionary else {}
+	var by := {}
+	var add := func(b, id: String) -> void:
+		if not by.has(b.uid): by[b.uid] = []
+		if not by[b.uid].has(id): by[b.uid].append(id)
+	for b in s.placed:
+		var sp: bool = b.def.kind == "spawner"
+		if r.get("skyhook") and sp and b.def.get("unit") != null and b.def.unit.kind == "melee": add.call(b, "r_skyhook")
+		if r.get("lone") and sp and owned_in(s, b.def) == 1: add.call(b, "r_lone")
+		if r.get("kinship"):
+			for n in Sim.neighbors(s, b):
+				if n.def.faction == b.def.faction and Sim.base_id(n.def) != Sim.base_id(b.def): add.call(b, "r_kinship"); add.call(n, "r_kinship")
+		if r.get("lattice") and b.def.kind == "aura":
+			var ns := Sim.neighbors(s, b)
+			for n in Sim.auraTouch(s, b):
+				if not ns.has(n): add.call(b, "r_lattice"); add.call(n, "r_lattice")
+	var pen = null
+	if r.get("pennant"):
+		var k := Sim.pennantKinds(s)
+		pen = {"kinds": k, "pct": roundi(Sim.C("pennantStep") * 100 * k)}
+	return {"by": by, "pennant": pen}
+
+func owned_in(s, def: Dictionary) -> int:
+	var n := 0
+	for b in s.placed:
+		if is_same(b.def, def): n += 1
+	return n
+
+static func relic(id: String) -> Dictionary:
+	for x in GD.RUN.get("RELICS", []):
+		if x.id == id: return x
+	return {"name": id, "short": ""}
 
 # ---------- bonuses (ui.js bonusLines) ----------
 func bonus_lines(s) -> Array:

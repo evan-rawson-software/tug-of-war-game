@@ -53,6 +53,7 @@ func _battle(setup: Dictionary, seed_v: int, coop: bool) -> int:
 	done[key] = null
 	scr.finished.connect(func(w, r): done[key] = [w, r])
 	if coop and ctl.players() != 2: print("FAIL: co-op players"); fails += 1
+	if coop: scr.set_access({"calm": true, "battle_speed": 0.5, "text": 1.3, "bars": 1.7, "colorblind": true})
 	var r := RandomNumberGenerator.new(); r.seed = seed_v
 	# the keyboard and controller path once: a card by its number key, the cursor onto the board, A to place
 	_key(scr, KEY_1)

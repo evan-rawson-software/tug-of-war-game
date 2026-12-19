@@ -29,6 +29,7 @@ var fx_parent: Node3D             # where bursts go (the battle view)
 var calm := false
 var view_side = null              # show this side's base instead of the player's (the report's enemy base)
 var team := 0                     # the team colour of the models' plinths and pennants
+var quiet := false                # make the models again without the drop and dust (a settings change)
 var cursor := Vector2i(-1, -1)    # the controller's tile cursor (-1: none)
 var hover := Vector2i(-1, -1)     # the pointer's tile
 var models := {}                  # uid -> {node, key}
@@ -48,6 +49,7 @@ var _drops := {}                  # uid -> time since it landed (the drop and bo
 var _pops := {}                   # uid -> time since it levelled up
 var _hops := {}                   # uid -> time since it sent units out
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
+var _marks: Node3D                # the rule relics' markers (gold gems over the buildings they affect, the pennant)
 
 func _ready() -> void:
 	GD.ensure()
@@ -73,6 +75,7 @@ func _ready() -> void:
 	_links.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_links)
 	_ghost_over = ShaderMaterial.new(); _ghost_over.shader = OVERLAY_SHADER
+	_marks = Node3D.new(); _marks.name = "RelicMarks"; add_child(_marks)
 	_build_mine()
 
 # where the board sits in the battle (lane3d.js setBase): behind your tower, centred on the lane's line
@@ -195,7 +198,8 @@ func sync() -> void:
 			n.position = Vector3(tx(b.x) + (b.w - 1) / 2.0, TOP - 0.02, tz(b.y) + (b.h - 1) / 2.0)
 			add_child(n)
 			models[b.uid] = {"node": n, "key": key, "b": b}
-			if fresh_b and ctl.is_build() and view_side == null:
+			if quiet: pass
+			elif fresh_b and ctl.is_build() and view_side == null:
 				_drops[b.uid] = 0.0
 				burst(n.position + Vector3(0, 0.1, 0), "place")
 			elif not fresh_b:
@@ -215,6 +219,7 @@ func sync() -> void:
 			burst(n.position + Vector3(0, 0.3, 0), "sell")
 			n.queue_free(); models.erase(uid)
 			if _waits.has(uid): _waits[uid].queue_free(); _waits.erase(uid)
+	_sync_marks(s)
 	# the mine
 	if s.mine != _mine_lv:
 		if view_side != null: _mine_lv = s.mine
@@ -223,6 +228,30 @@ func sync() -> void:
 		_mine_label.text = "Gold mine Lv %d" % s.mine
 		(_mine.get_node("Lamp") as OmniLight3D).light_energy = 0.0 if s.mine == 0 else 0.6 + 0.15 * s.mine
 	_refresh_marks()
+
+# the rule relics' markers: one bobbing gold gem per relic over each building it affects (its name on hover in the
+# details panel), and the Mixed Ranks Pennant's flag on the board's back corner with its bonus
+const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_kinship": "#ff9a7a", "r_lattice": "#c8f07a"}
+func _sync_marks(s) -> void:
+	for c in _marks.get_children(): c.queue_free()
+	var rm: Dictionary = ctl.relic_marks(s)
+	for b in s.placed:
+		var mk: Array = rm.by.get(b.uid, [])
+		var top: float = TOP + clampf(BM.top_of(b.def), 1.0, 2.4) + 0.25
+		for i in mk.size():
+			var gm := MeshInstance3D.new(); gm.mesh = BM._octa(0.09)
+			var mat := StandardMaterial3D.new(); mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; mat.albedo_color = Color(RELIC_COL.get(mk[i], "#ffd86a"))
+			gm.material_override = mat
+			gm.position = Vector3(tx(b.x) + b.w - 0.72 - i * 0.24, top, tz(b.y) - 0.25)
+			gm.set_meta("bob", i)
+			_marks.add_child(gm)
+	if rm.pennant != null:
+		var k := Kit.new(3)
+		var cx := -(gw / 2.0 + 0.3); var cz := -(gh / 2.0 + 0.3)
+		k.add(Kit.cyl(0.035, 0.035, 1.1, 6), "#6a4428", "wood", Vector3(cx, 0.55 + 0.55, cz))
+		k.add(Kit.box(0.5, 0.32, 0.02), "#c8473b", "cloth", Vector3(cx + 0.27, 1.45, cz))
+		var m := MeshInstance3D.new(); m.mesh = k.bake(); _marks.add_child(m)
+		var l := _label3d("+%d%%" % rm.pennant.pct, 0.3); l.position = Vector3(cx, 1.95, cz); _marks.add_child(l)
 
 # the glowing tiles, the ghost, the selection outline and the link lines: cheap, so redone on every change and move
 func _refresh_marks() -> void:
@@ -435,6 +464,9 @@ func _process(dt: float) -> void:
 		_ghost.position.y = TOP + 0.12 + 0.05 * sin(_t * 3.0)
 		BM.animate(_ghost, _t, calm)
 	for uid in _waits: _waits[uid].position.y += sin(_t * 4.0) * 0.004
+	if not calm:
+		for g in _marks.get_children():
+			if g.has_meta("bob"): g.rotation.y = _t * 1.5; g.position.y += sin(_t * 2.4 + g.get_meta("bob")) * 0.002
 	for uid in models:
 		var n: Node3D = models[uid].node
 		BM.animate(n, _t, calm)

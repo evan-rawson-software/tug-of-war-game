@@ -13,7 +13,7 @@ const PARTS_PATH := "res://godot/battle_ui/data/building_parts.json"
 const SHADER := preload("res://godot/battle_ui/shaders/building_paint.gdshader")
 
 const EGLOW := {"Fire": "#ffa040", "Frost": "#bdf0ff", "Storm": "#e4d6ff", "Earth": "#c8f07a", "Shadow": "#c79cff", "Light": "#fff3b0"}
-const TEAM := ["#3d6fd6", "#cc4538"]
+static var TEAM := ["#3d6fd6", "#cc4538"]   # the plinth edge and pennants; Colourblind-safe: ["#2f7fd8", "#e39400"]
 const GOLD := "#e3b24f"
 const WOOD_D := "#6a4428"
 
@@ -50,7 +50,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	var fw: int = int(o.get("w", dw)); var fh: int = int(o.get("h", dh))
 	var turned: bool = fw != dw and fw == dh and fw != fh
 	var path: String = str(o.get("path", "")) if o.get("path") != null else ""
-	var key := "%s|%d|%d|%s|%s" % [id, lv, team, path, def.element]
+	var key := "%s|%d|%d|%s|%s|%s" % [id, lv, team, path, def.element, TEAM[0]]
 	if not _cache.has(key): _cache[key] = _build(id, def, lv, team, path)
 	var c: Dictionary = _cache[key]
 	var root := Node3D.new(); root.name = "Building"

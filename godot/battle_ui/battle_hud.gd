@@ -18,6 +18,7 @@ const Overlay := preload("res://godot/battle/battle_overlay.gd")
 
 signal quit_confirmed
 signal start_round_pressed
+signal card_pressed(id: String)
 
 const FCOL := {"Humans": "#3F6FB5", "Dwarves": "#A8742A", "Elves": "#2E8B57", "Orcs": "#8A4B2A", "Undead": "#6B5B95", "Demons": "#A12F3B"}
 const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F"}
@@ -25,6 +26,7 @@ const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F"}
 var ctl
 var shots              # model_shots.gd
 var pad_mode := false  # the last input was a controller: show button badges
+var calm := false      # Accessibility: Calm effects (no shaking, bouncing or pulsing)
 var root: Control
 var _built_k := -1.0
 
@@ -264,21 +266,28 @@ func _layout() -> void:
 	quit_btn.position = Vector2(m + UI.px(4), vs.y - quit_btn.size.y - m)
 	var counter: Control = shelf.get_node("Shelf")
 	counter.reset_size()
-	var left := left_col.position.x + left_col.size.x + UI.px(16)
+	var left := m + UI.px(300) + UI.px(16)
 	var right := vs.x - (start_btn.size.x + m + UI.px(24))
 	var cw := counter.get_combined_minimum_size().x
 	var cx := clampf((vs.x - cw) / 2.0, left, maxf(left, right - cw))
+	if cx + cw > right: cx = clampf((vs.x - cw) / 2.0, m, vs.x - cw - m)
 	counter.position = Vector2(cx, vs.y - counter.size.y - m + UI.px(2) - shelf.position.y)
 	shelf.position = Vector2(0, (1.0 - _slide) * UI.px(260))
-	strip_panel.custom_minimum_size.x = clampf(cw, UI.px(560), UI.px(820))
+	# a narrow screen (the Steam Deck): Start round stands over the shelf's right end instead of beside it
+	if cx + cw > start_btn.position.x - UI.px(8):
+		start_btn.position.y = counter.position.y + shelf.position.y - start_btn.size.y - UI.px(10)
+	# the strip's ribbon fits between the side columns
+	var lim_l := m + UI.px(300) + UI.px(12)
+	var lim_r := (vs.x - UI.px(380) - m - UI.px(12)) if right_col.visible else (vs.x - m)
+	if start_btn.visible and start_btn.position.y < counter.position.y + shelf.position.y: lim_r = minf(lim_r, start_btn.position.x - UI.px(10))
+	var sw := clampf(cw, UI.px(420), minf(UI.px(820), lim_r - lim_l))
+	strip_panel.custom_minimum_size.x = sw
+	strip_panel.size = Vector2(sw, 0)
 	strip_panel.reset_size()
-	strip_panel.position = Vector2(cx + cw / 2.0 - strip_panel.size.x / 2.0, counter.position.y - strip_panel.size.y - UI.px(10))
+	var sx := clampf(cx + cw / 2.0 - strip_panel.size.x / 2.0, lim_l, maxf(lim_l, lim_r - strip_panel.size.x))
+	strip_panel.position = Vector2(sx, counter.position.y - strip_panel.size.y - UI.px(10))
 	left_col.position.x = m - (1.0 - _slide) * UI.px(360)
 	right_col.position.x = vs.x - UI.px(380) - m + (1.0 - _slide) * UI.px(420)
-	# the details panel must clear the shelf
-	var room := counter.position.y - UI.px(18) - right_col.position.y
-	if strip_panel.visible: room = minf(room, vs.y)
-	details.custom_minimum_size.y = 0
 	var rp: Control = root.get_node("RoundPlaque")
 	rp.reset_size()
 	rp.position = Vector2(vs.x / 2.0 - rp.size.x / 2.0, m)
@@ -341,7 +350,7 @@ func _build_shelf() -> void:
 		v.add_child(foot)
 		var key := ""
 		if i < 9: key = str(i + 1)
-		b.pressed.connect(func(): ctl.select_card(id))
+		b.pressed.connect(func(): ctl.select_card(id); card_pressed.emit(id))
 		b.tooltip_text = "%s · %s %s %s · %d×%d" % [def.name, def.faction, def.element, def.kind.capitalize(), def.w, def.h]
 		shelf_row.add_child(b)
 		cards[id] = {"button": b, "price": price, "owned": owned, "pic": pic, "def": def, "key": key}
@@ -461,8 +470,7 @@ func _details_refresh() -> void:
 	# keep the panel clear of the shelf: the text scrolls if it must
 	await get_tree().process_frame
 	if not is_instance_valid(sc): return
-	var counter: Control = shelf.get_node("Shelf")
-	var room: float = counter.position.y + shelf.position.y - UI.px(30) - right_col.position.y
+	var room: float = details_bottom() - right_col.position.y
 	var fixed: float = head.size.y + acts.size.y + UI.px(60)
 	sc.custom_minimum_size.y = clampf(body.get_content_height() + UI.px(4), UI.px(40), maxf(UI.px(40), room - fixed))
 	if focus_name != "":
@@ -476,6 +484,8 @@ func _tabs_refresh() -> void:
 	var txt := ""
 	if tab_sel == "Bonuses":
 		var ls: Array = ctl.bonus_lines(ctl.side())
+		var pen = ctl.relic_marks(ctl.side()).pennant
+		if pen != null: txt += "[color=#8a5a10]◆ [b]%s:[/b] +%d%% damage[/color] (%d %s of spawner)\n" % [ctl.relic("r_pennant").name, pen.pct, pen.kinds, "kind" if pen.kinds == 1 else "kinds"]
 		if ls.is_empty(): txt = "[color=#7a6650]None yet. Place 2 different buildings of a faction or element.[/color]"
 		for l in ls:
 			var pips := ""
@@ -514,7 +524,12 @@ func refresh(force := false) -> void:
 	var s = ctl.side()
 	_phase = st.phase
 	var build: bool = st.phase == "build"
-	# gold
+	# gold (a little bump when it changes)
+	if not is_equal_approx(_gold_goal, s.gold) and _gold_shown >= 0 and not calm:
+		gold_label.pivot_offset = gold_label.size / 2
+		var tw := create_tween()
+		tw.tween_property(gold_label, "scale", Vector2(1.18, 1.18), 0.08)
+		tw.tween_property(gold_label, "scale", Vector2.ONE, 0.22).set_trans(Tween.TRANS_BACK)
 	_gold_goal = s.gold
 	if _gold_shown < 0: _gold_shown = s.gold
 	income_label.text = "Income [b][color=#f0cf85]+%d[/color][/b]" % roundi(ctl.income())
@@ -619,7 +634,7 @@ func frame(dt: float) -> void:
 		bar.set_value(f, dt)
 		var lbl: Label = hp_you if i == 0 else hp_foe
 		lbl.text = "%s / %s" % [ctl.fmt(maxf(0, ceilf(sd.towerHp))), ctl.fmt(sd.towerMaxHp)]
-		if _hp_last[i] >= 0 and sd.towerHp < _hp_last[i] - 0.5: _shake[i] = 0.25
+		if _hp_last[i] >= 0 and sd.towerHp < _hp_last[i] - 0.5 and not calm: _shake[i] = 0.25
 		_hp_last[i] = sd.towerHp
 		var pl: Control = tower_you if i == 0 else tower_foe
 		_shake[i] = maxf(0.0, _shake[i] - dt)
@@ -647,7 +662,7 @@ func frame(dt: float) -> void:
 		var life := 2.0 if st.phase != "over" else 99.0
 		var a := clampf(_banner_t * 5.0, 0, 1) * clampf((life - _banner_t) * 3.0, 0, 1)
 		banner.modulate.a = a
-		var s := 1.0 + 0.35 * pow(1.0 - clampf(_banner_t * 4.0, 0, 1), 2.0)
+		var s := 1.0 + (0.0 if calm else 0.35 * pow(1.0 - clampf(_banner_t * 4.0, 0, 1), 2.0))
 		banner.scale = Vector2(s, s)
 		banner.pivot_offset = Vector2(get_viewport().get_visible_rect().size.x / 2.0, get_viewport().get_visible_rect().size.y * 0.3)
 		if _banner_t > life: _banner_t = -1.0; banner.visible = false
@@ -675,9 +690,18 @@ func float_text(at: Vector2, text: String, col: Color) -> void:
 	l.position = at - l.size / 2
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y - UI.px(60), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "position:y", l.position.y - UI.px(0 if calm else 60), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_property(l, "modulate:a", 0.0, 1.1).set_delay(0.4)
 	tw.chain().tween_callback(l.queue_free)
+
+# how far down the details panel may reach: above the strip's ribbon, the shelf and Start round
+func details_bottom() -> float:
+	var counter: Control = shelf.get_node("Shelf")
+	var y: float = counter.position.y + shelf.position.y
+	var vs := get_viewport().get_visible_rect().size
+	if strip_panel.visible and strip_panel.position.x + strip_panel.size.x > vs.x - UI.px(400): y = minf(y, strip_panel.position.y)
+	if start_btn.visible and start_btn.position.y < y: y = start_btn.position.y
+	return y - UI.px(14)
 
 # the part of the screen the build HUD leaves free for the battlefield (the camera frames your base in it)
 func free_rect() -> Rect2:
@@ -692,6 +716,14 @@ func free_rect() -> Rect2:
 
 func gold_pos() -> Vector2:
 	return gold_label.get_global_rect().get_center()
+
+# rebuilds the HUD (after an Accessibility change: text size, team colours)
+func rebuild() -> void:
+	_build()
+	if ctl and not ctl.st.is_empty():
+		_build_shelf()
+		set_phase_visuals(ctl.is_build())
+		refresh(true)
 
 # ---------- the Quit confirm ----------
 func open_quit() -> void:
@@ -736,7 +768,7 @@ class Bar extends Control:
 		queue_redraw()
 	func _draw() -> void:
 		var w := size.x; var h := size.y
-		var cols := [[Color("#b4efbf"), Color("#6FD08C"), Color("#2f7a46")], [Color("#ffe39a"), Color("#E8B84A"), Color("#a8601d")], [Color("#fff1b8"), Color("#e3b24f"), Color("#8a5a10")]]
+		var cols := [UI.hp_grad(0), UI.hp_grad(1), [Color("#fff1b8"), Color("#e3b24f"), Color("#8a5a10")]]
 		draw_colored_polygon(Overlay.pill(-2, -2, w + 4, h + 4), Color(0.08, 0.05, 0.06, 0.95))
 		draw_colored_polygon(Overlay.pill(0, 0, w, h), Color("#3a3040"))
 		if kind < 2 and chip > f + 0.002: draw_colored_polygon(Overlay.pill(0, 0, maxf(h, w * chip), h), Color("#f1e6cf"))
@@ -760,7 +792,7 @@ class Crest extends Control:
 	var side := 0
 	func _draw() -> void:
 		var w := size.x; var h := size.y
-		var col := Color("#3d6fd6") if side == 0 else Color("#cc4538")
+		var col := UI.side_col(side)
 		var pts := PackedVector2Array([Vector2(w * 0.08, h * 0.06), Vector2(w * 0.92, h * 0.06), Vector2(w * 0.92, h * 0.5), Vector2(w * 0.5, h * 0.96), Vector2(w * 0.08, h * 0.5)])
 		var rim := PackedVector2Array([Vector2(0, 0), Vector2(w, 0), Vector2(w, h * 0.53), Vector2(w * 0.5, h), Vector2(0, h * 0.53)])
 		draw_colored_polygon(rim, Color("#2a1a08"))

@@ -15,6 +15,7 @@
 # right click cancels. Keys: 1 to 6 pick a card in the build phase (1, 2, 4 set the speed in combat), R or Y turns,
 # Escape or B cancels, F or Menu starts the round, T or RT changes the speed, X steps through the units.
 # Controller: see docs/controls.md (LB/RB cards, D-pad on the board's tiles, A places or selects).
+# Settings: set_access(o) applies the Accessibility options (calm effects, battle speed, text size, bars, colours).
 extends Node
 
 signal finished(won: bool, record: Dictionary)
@@ -25,6 +26,7 @@ const Hud := preload("res://godot/battle_ui/battle_hud.gd")
 const Report := preload("res://godot/battle_ui/battle_report.gd")
 const Shots := preload("res://godot/battle_ui/model_shots.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
+const BM := preload("res://godot/battle_ui/building_models.gd")
 const ViewScene := preload("res://godot/battle/battle_view.tscn")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
@@ -61,6 +63,8 @@ func _ready() -> void:
 	hud.quit_confirmed.connect(_on_quit)
 	get_viewport().size_changed.connect(func(): _fit_build_view.call_deferred(); _frame_wait = 0.0)
 	hud.start_round_pressed.connect(func(): ctl.start_round())
+	# a controller's A on a card goes straight onto the board's tiles (docs/controls.md)
+	hud.card_pressed.connect(func(_id): if hud.pad_mode and ctl.sel_card != "": _to_board())
 	_maybe_standalone.call_deferred()
 
 # run on its own (the scene opened directly): a sample battle, unless the run screens start one first
@@ -350,6 +354,25 @@ func _tap(p: Vector2) -> void:
 	for j in near.size():
 		if near[j][1] == ctl.sel_unit: i = j
 	ctl.select_unit(near[(i + 1) % near.size()][1])
+
+# ---------- Accessibility (docs/accessibility.md) ----------
+# o: {calm: bool, battle_speed: 1 / 0.75 / 0.5, text: 1 / 1.15 / 1.3, bars: 1 / 1.7, colorblind: bool}. Takes effect at
+# once, mid-battle too; none of it changes the battle.
+func set_access(o: Dictionary) -> void:
+	var calm: bool = o.get("calm", false)
+	board.calm = calm; hud.calm = calm; view.fx.calm = calm
+	ctl.access_speed = float(o.get("battle_speed", 1.0))
+	view.overlay.bar_scale = float(o.get("bars", 1.0))
+	UI.text_k = float(o.get("text", 1.0))
+	UI.colorblind = o.get("colorblind", false)
+	BM.TEAM = ["#2f7fd8", "#e39400"] if UI.colorblind else ["#3d6fd6", "#cc4538"]
+	board.models.clear()
+	for c in board.get_children():
+		if c is Node3D and c.has_meta("top") and c.name.begins_with("B"): c.queue_free()
+	board.quiet = true
+	if not ctl.st.is_empty(): board.sync()
+	board.quiet = false
+	hud.rebuild()
 
 # ---------- the Guide's anchors (src/tutorial-steps.js names) ----------
 # a rect on the screen for a Guide step's target, or an empty Rect2

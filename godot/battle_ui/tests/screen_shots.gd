@@ -51,8 +51,10 @@ func run(s, out_dir: String, args: Array) -> void:
 	ctl.path_button("B")
 	await _wait(0.6)
 	await _shot(pre + "03b_path_picked")
-	# 3. combat: twelve seconds in, the camera on the whole lane, a unit picked
+	# 3. combat: the round's banner as it starts, then twelve seconds in with a unit picked
 	ctl.start_round()
+	await _wait(0.5)
+	await _shot(pre + "03c_round_banner")
 	await _run_to(11.0)
 	ctl.next_unit()
 	scr.hud.hide_banner()

@@ -12,6 +12,8 @@ const PAINT := "res://godot/battle/textures/paint/"
 const ICONS := "res://godot/battle_ui/icons/"
 
 static var k := 1.0
+static var text_k := 1.0      # Accessibility: Text size (1, 1.15, 1.3)
+static var colorblind := false # Accessibility: Team colours, Colourblind-safe (blue against orange)
 static var _boxes := {}
 static var _grain := {}
 static var _fonts := {}
@@ -58,7 +60,7 @@ static func label(text: String, size := 18.0, col: Color = P.TEXT, kind := "body
 
 static func style_label(l: Control, size := 18.0, col: Color = P.TEXT, kind := "body", outline := 0.0) -> void:
 	l.add_theme_font_override("font", font(kind))
-	l.add_theme_font_size_override("font_size", px(size))
+	l.add_theme_font_size_override("font_size", px(size * text_k))
 	l.add_theme_color_override("font_color", col)
 	if outline > 0:
 		l.add_theme_color_override("font_outline_color", Color(0.07, 0.05, 0.06, 0.95))
@@ -73,8 +75,8 @@ static func rich(size := 17.0, col: Color = P.TEXT, outline := 0.0) -> RichTextL
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r.add_theme_font_override("normal_font", font("body"))
 	r.add_theme_font_override("bold_font", font("bold"))
-	r.add_theme_font_size_override("normal_font_size", px(size))
-	r.add_theme_font_size_override("bold_font_size", px(size))
+	r.add_theme_font_size_override("normal_font_size", px(size * text_k))
+	r.add_theme_font_size_override("bold_font_size", px(size * text_k))
 	r.add_theme_color_override("default_color", col)
 	if outline > 0:
 		r.add_theme_color_override("font_outline_color", Color(0.07, 0.05, 0.06, 0.95))
@@ -84,7 +86,16 @@ static func rich(size := 17.0, col: Color = P.TEXT, outline := 0.0) -> RichTextL
 
 # ---------- inline icons for RichTextLabel ----------
 static func img(name: String, size := 18.0) -> String:
-	return "[img=%dx%d]%s%s.svg[/img]" % [px(size), px(size), ICONS, name]
+	return "[img=%dx%d]%s%s.svg[/img]" % [px(size * text_k), px(size * text_k), ICONS, name]
+
+# the two sides' colours (Team colours: Standard or Colourblind-safe, docs/accessibility.md)
+static func side_col(side: int) -> Color:
+	if colorblind: return Color("#3A8DDE") if side == 0 else Color("#E69F00")
+	return Color("#3d6fd6") if side == 0 else Color("#cc4538")
+
+static func hp_grad(side: int) -> Array:
+	if colorblind: return [[Color("#c8e8fb"), Color("#56B4E9"), Color("#1f5f8a")], [Color("#ffe1a0"), Color("#F0A500"), Color("#8a5a00")]][side]
+	return [[Color("#b4efbf"), Color("#6FD08C"), Color("#2f7a46")], [Color("#ffe39a"), Color("#E8B84A"), Color("#a8601d")]][side]
 
 static func coin(n, size := 17.0) -> String:
 	return img("coin", size) + " " + str(int(n) if typeof(n) == TYPE_FLOAT and is_equal_approx(n, roundf(n)) else n)
@@ -241,7 +252,7 @@ static func style_button(b: Button, kind := "btn", size := 18.0, pad := Vector4(
 	b.add_theme_stylebox_override("disabled", box(kind, "disabled", pad))
 	b.add_theme_stylebox_override("focus", focus_box())
 	b.add_theme_font_override("font", font("display" if kind == "gold" else "bold"))
-	b.add_theme_font_size_override("font_size", px(size))
+	b.add_theme_font_size_override("font_size", px(size * text_k))
 	var dark := kind == "gold" or kind == "card" or kind == "parch"
 	var fc := Color("#2a1a08") if dark else Color("#f5ead0")
 	b.add_theme_color_override("font_color", fc)
