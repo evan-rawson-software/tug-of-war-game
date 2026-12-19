@@ -205,7 +205,7 @@
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   // rule relics mark what they affect on your base (Evan, 2026-12-18: "Markers only"). Mirrors the rules in sim.js:
   // Skyhook: melee spawners. Lone Banner: spawners with no copies. Kinship: touching same-faction pairs.
-  // Lattice: an aura and a building that touch only on a diagonal corner. Pennant: the whole army, so one note for the base.
+  // Lattice: an aura and a building it reaches without touching. Pennant: the whole army, so one note for the base.
   const relicName = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).name || id;
   const relicShort = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).short || '';
   function relicMarks(side) {

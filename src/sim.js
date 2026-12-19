@@ -182,14 +182,21 @@
     }
     return Object.keys(set).map(u => byUid(side, +u)).filter(Boolean);
   }
-  // buildings that touch b for aura effects: Lattice Compass adds the diagonal tiles when one of the two is an aura;
-  // so does a Spymaster's Lodge on its Wider net path, for its own diagonals
+  // buildings that touch b for aura effects. Lattice Compass (Evan, 2026-12-19: "Reach 2 tiles"): an aura reaches every building
+  // within 2 tiles of it (at most one tile between them), diagonals included. A Spymaster's Lodge on its Wider net path adds its
+  // own diagonal corners.
   const widerNet = x => !!x && x.def.kind === 'aura' && (x.def.base || x.def.id) === 'h_shadow' && x.path === 'B';
   function auraTouch(side, b) {
     const ns = neighbors(side, b), lat = !!(side.rules && side.rules.lattice);
     if (!lat && !widerNet(b) && !side.placed.some(widerNet)) return ns;
     const set = {}; ns.forEach(n => { set[n.uid] = true; });
     const w = b.w || b.def.w, h = b.h || b.def.h;
+    if (lat) for (const n of side.placed) { // Lattice: footprints within 2 tiles, when one of the two is an aura
+      if (n === b || set[n.uid] || (n.def.kind !== 'aura' && b.def.kind !== 'aura')) continue;
+      const nw = n.w || n.def.w, nh = n.h || n.def.h;
+      const gx = Math.max(0, n.x - (b.x + w - 1), b.x - (n.x + nw - 1)), gy = Math.max(0, n.y - (b.y + h - 1), b.y - (n.y + nh - 1));
+      if (Math.max(gx, gy) <= CFG.latticeReach) { set[n.uid] = true; ns.push(n); }
+    }
     for (const [cx, cy] of [[b.x - 1, b.y - 1], [b.x + w, b.y - 1], [b.x - 1, b.y + h], [b.x + w, b.y + h]]) {
       const u = side.cells[cx + ',' + cy]; if (!u || u === b.uid || set[u]) continue;
       const n = byUid(side, u); if (n && ((lat && (n.def.kind === 'aura' || b.def.kind === 'aura')) || widerNet(n) || widerNet(b))) { set[u] = true; ns.push(n); }
