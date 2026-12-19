@@ -112,8 +112,10 @@
     $('hpFoe').style.width = $('hpFoeC').style.width = hf;
     $('hpYouT').textContent = Math.max(0, Math.ceil(p.towerHp)) + ' / ' + p.towerMaxHp;
     $('hpFoeT').textContent = Math.max(0, Math.ceil(e.towerHp)) + ' / ' + e.towerMaxHp;
-    if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Build phase'; }
-    else if (st.phase === 'combat') { const left = Math.max(0, CFG.roundTime - st.t); $('phaseT').textContent = 'Round ' + st.round; $('phaseS').textContent = 'Combat · 0:' + String(Math.ceil(left)).padStart(2, '0'); $('timer').style.width = (100 * st.t / CFG.roundTime) + '%'; }
+    // overtime shows over the battlefield, with its current bonus (Evan, 2026-12-19, after critic pass 11: "Add all three")
+    const otNow = st.phase !== 'over' ? Game.overtimePush(st.round) : 0, otTag = otNow ? `<span class="otTag" title="Overtime: every unit deals more damage each round">Overtime +${Math.round(otNow * 100)}%</span>` : '';
+    if (st.phase === 'build') { $('phaseT').textContent = 'Round ' + st.round; $('phaseS').innerHTML = 'Build phase' + otTag; }
+    else if (st.phase === 'combat') { const left = Math.max(0, CFG.roundTime - st.t); $('phaseT').textContent = 'Round ' + st.round; $('phaseS').innerHTML = 'Combat · 0:' + String(Math.ceil(left)).padStart(2, '0') + otTag; $('timer').style.width = (100 * st.t / CFG.roundTime) + '%'; }
     else { $('phaseT').textContent = st.winner === 0 ? 'Victory' : 'Defeat'; $('phaseS').textContent = st.winner === 0 ? 'Enemy tower destroyed' : (co ? 'Your team\'s tower destroyed' : 'Your tower destroyed'); }
   }
   function renderBuild() {
