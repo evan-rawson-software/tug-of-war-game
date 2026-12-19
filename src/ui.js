@@ -241,9 +241,10 @@
         if (live && uid === selUid) c.classList.add('sel');
         if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level + (b.path ? ', path ' + b.path + ' ' + b.def.paths[b.path].name : Game.needsPath(b, b.level) ? ', waiting for a path pick' : '') + ((rm.by[uid] || []).length ? ', relics: ' + rm.by[uid].map(relicName).join(', ') : ''));
       } else if (def && Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) c.classList.add('ok');
-      if (live) c.onclick = () => cellTap(x, y, b);
+      if (live) { c.onclick = () => cellTap(x, y, b); c.onpointerenter = e => { if (e.pointerType !== 'touch') try { gridGhost(host, x, y); } catch (_) { } }; }
       host.appendChild(c);
     }
+    if (live) { host.onpointerleave = () => { try { gridGhost(host, null); } catch (_) { } }; if (gridGhostAt) try { gridGhost(host, gridGhostAt[0], gridGhostAt[1]); } catch (_) { } }
     if (live) { const nt = $('relicNote'); if (nt) { nt.hidden = !rm.pennant; if (rm.pennant) nt.innerHTML = relicSvg('r_pennant') + ' ' + esc(relicName('r_pennant')) + ': <b class="goldt">+' + rm.pennant.pct + '%</b> damage (' + rm.pennant.kinds + (rm.pennant.kinds === 1 ? ' kind' : ' kinds') + ' of spawner)'; } }
   }
   // the build grid as a 3D board (screens3d.js); the button grid above stays for screen readers and as the fallback
@@ -276,8 +277,9 @@
     };
     const pc = mergedBase();
     $('screenBattle').classList.toggle('merged', !!pc);
-    if (pc) { try { pc.sync(data); } catch (e) { console.warn(e); } if (window.S3) S3.hide('s3Board'); return; }
+    if (pc) { try { pc.sync(data); } catch (e) { console.warn(e); } if (window.S3) S3.hide('s3Board'); ghostRefresh(); return; }
     if (window.S3) S3.show('s3Board', 'board', data, boardPick);
+    ghostRefresh();
   }
   function cellTap(x, y, b) {
     const side = mySide(); hint = '';
@@ -296,6 +298,83 @@
     renderBuild();
   }
   var justPlaced = null; // uid of the building the last tap placed
+  // ---------- the placement ghost (Evan, 2026-12-19: "When placing a building have a ghost of the building like in an rts") ----------
+  // While a building card is picked in the build phase, a see-through copy of its model follows the pointer over your base,
+  // snapped to the tiles where a tap there would put it: green-tinted when it can go there and you can pay, red when not.
+  // Purely local visuals (co-op and Echo replays never see it). Any failure in it turns it off and leaves placing as it was.
+  let ghostOff = false, ghostAt = null, ghostShown = false, ghostDrag = null, ghostSkipClick = 0, ghostTimer = 0;
+  // what the ghost shows for a pointer over tile x,y: the spot cellTap would try first, or a clamped spot under the pointer
+  function ghostSpec(x, y) {
+    if (!st || st.phase !== 'build' || !selCard) return null;
+    const side = mySide(), def = Game.DEF[selCard]; if (!def) return null;
+    if (x < 0 || y < 0 || x >= CFG.gridW || y >= CFG.gridH || side.cells[x + ',' + y]) return null; // a tap there picks the building instead
+    const [fw, fh] = Game.foot(def, rot); let a = null;
+    for (let dy = 0; dy < fh && !a; dy++) for (let dx = 0; dx < fw && !a; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) a = [x - dx, y - dy];
+    const fits = !!a; if (!a) a = [Math.max(0, Math.min(CFG.gridW - fw, x - ((fw - 1) >> 1))), Math.max(0, Math.min(CFG.gridH - fh, y - ((fh - 1) >> 1)))];
+    const cost = Game.placeCost(side, def, a[0], a[1], rot), afford = side.gold >= cost;
+    return { def, x: a[0], y: a[1], w: fw, h: fh, lv: 1 + ((side.head && side.head[def.id]) || 0), fits, afford, ok: fits && afford, cost };
+  }
+  const cellOf = p => p && p[0] === 'c' ? p.slice(1).split(',').map(Number) : null;
+  // where the ghost is drawn: the base on the battlefield, or the build board scene (flat lane with 3D screens)
+  function ghostHost(el) {
+    if (ghostOff || !st || $('screenBattle').hidden) return null;
+    if (el === $('lane')) return basePc && view3d && want3d && !broken3d && $('screenBattle').classList.contains('merged') ? { pick: (cx, cy) => view3d.pick(cx, cy), show: o => basePc.ghost && basePc.ghost(o) } : null;
+    const SD = window.Screens3D;
+    return SD && SD.pickAt && el && el.classList.contains('on') && !$('screenBattle').classList.contains('merged') ? { pick: (cx, cy) => SD.pickAt(el, cx, cy), show: o => SD.ghost(o) } : null;
+  }
+  function ghostSet(o, H) {
+    if (!o || !H) { if (!ghostShown) return; ghostShown = false; try { if (basePc && basePc.ghost) basePc.ghost(null); } catch (_) { } try { if (window.Screens3D && Screens3D.ghost) Screens3D.ghost(null); } catch (_) { } return; }
+    try { H.show(o); ghostShown = true; } catch (e) { console.warn('placement ghost off', e); ghostOff = true; ghostShown = true; ghostSet(null); }
+  }
+  function ghostMove(el, cx, cy, kind) {
+    ghostAt = { el, x: cx, y: cy, kind };
+    let H = null, spec = null;
+    try { H = st && st.phase === 'build' && selCard ? ghostHost(el) : null; const c = H && cellOf(H.pick(cx, cy)); spec = c ? ghostSpec(c[0], c[1]) : null; } catch (e) { console.warn('placement ghost off', e); ghostOff = true; }
+    ghostSet(spec, H); return spec;
+  }
+  function ghostClear() { ghostAt = null; clearTimeout(ghostTimer); ghostSet(null); }
+  // after a re-render (placed, turned, picked another card, gold changed): show it again under the mouse, or take it away
+  function ghostRefresh() { if (ghostDrag) return; if (ghostAt) ghostMove(ghostAt.el, ghostAt.x, ghostAt.y, ghostAt.kind); else ghostSet(null); }
+  function ghostHook(hostEl, laneTap) {
+    // mouse and pen: the ghost follows hover; a click places, as before
+    hostEl.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') { if (ghostDrag && e.pointerId === ghostDrag.id) { ghostDrag.moved += Math.abs(e.clientX - ghostDrag.x) + Math.abs(e.clientY - ghostDrag.y); ghostDrag.x = e.clientX; ghostDrag.y = e.clientY; ghostDrag.spec = ghostMove(hostEl, e.clientX, e.clientY, 'touch'); } return; }
+      if (!selCard || !st || st.phase !== 'build') { if (ghostShown) ghostClear(); return; }
+      ghostMove(hostEl, e.clientX, e.clientY, 'mouse');
+    });
+    hostEl.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') ghostClear(); });
+    // touch: a finger down on a free tile shows the ghost there; on the battlefield base, dragging moves it, and letting go
+    // over a good spot places it there (over a bad spot or off the base, nothing). A plain tap still places as before.
+    hostEl.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || !selCard || !st || st.phase !== 'build') return;
+      clearTimeout(ghostTimer); ghostDrag = null;
+      const spec = ghostMove(hostEl, e.clientX, e.clientY, 'touch');
+      if (spec && laneTap) ghostDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0, spec };
+    });
+    const up = (e, ok) => {
+      if (e.pointerType !== 'touch') return;
+      const d = ghostDrag; if (d && e.pointerId !== d.id) return; ghostDrag = null;
+      if (d && ok && d.moved >= 12) {
+        ghostSkipClick = performance.now(); ghostClear(); // the drag placed (or didn't): the click that may follow is not a tap
+        const s = d.spec; if (s && s.ok && selCard === s.def.id) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } cellTap(s.x, s.y, null); }
+        return;
+      }
+      // a plain tap: its click places as before; the ghost stays a moment as a preview, then goes
+      clearTimeout(ghostTimer); ghostTimer = setTimeout(() => { if (!ghostDrag) ghostClear(); }, 350);
+    };
+    hostEl.addEventListener('pointerup', e => up(e, true));
+    hostEl.addEventListener('pointercancel', e => up(e, false));
+    // while dragging the ghost the finger moves it, not the page
+    if (laneTap) hostEl.addEventListener('touchmove', e => { if (ghostDrag && e.cancelable) e.preventDefault(); }, { passive: false });
+  }
+  // the flat grid (no 3D): the footprint's tiles under the pointer turn green or red
+  let gridGhostAt = null;
+  function gridGhost(host, x, y) {
+    host.querySelectorAll('.cell.ghok,.cell.ghno').forEach(c => c.classList.remove('ghok', 'ghno'));
+    gridGhostAt = x == null ? null : [x, y];
+    const s = x == null ? null : ghostSpec(x, y); if (!s) return;
+    for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) { const c = host.children[(s.y + dy) * CFG.gridW + s.x + dx]; if (c) c.classList.add(s.ok ? 'ghok' : 'ghno'); }
+  }
   const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.auraTouch(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
   const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
@@ -397,6 +476,7 @@
   window.addEventListener('lane3d-ready', reView);
   window.addEventListener('lane3d-failed', reView);
   function draw() {
+    if (ghostShown && (!st || st.phase !== 'build' || !selCard)) ghostClear(); // the round started, or the card was put away
     const cv = $('lane'), w = cv.clientWidth, dpr = Math.min(2, window.devicePixelRatio || 1);
     const H = +cv.dataset.h || 150;
     if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; }
@@ -470,6 +550,7 @@
   }
   $('lane').addEventListener('click', ev => {
     if (!st) return;
+    if (performance.now() - ghostSkipClick < 600) return; // a finger that dragged the placement ghost already placed (or not)
     // build phase: a tap on your base places or picks a building
     if (st.phase === 'build' && basePc && view3d && want3d && !broken3d) { const p = view3d.pick(ev.clientX, ev.clientY); if (p) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } boardPick(p); return; } }
     const r = $('lane').getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
@@ -478,6 +559,8 @@
     const i = near.findIndex(d => d.id === selUnit);
     selUnit = near.length ? near[(i + 1) % near.length].id : null; renderUnit();
   });
+  ghostHook($('lane'), true); // the battlefield base: hover, and drag to place on touch
+  if ($('s3Board')) ghostHook($('s3Board'), false); // the build board scene: hover, and a short preview under a tap (a drag there turns the view)
   // controllers: your base's tiles on the battlefield join the D-pad navigation in the build phase
   if (window.Pad && Pad.addTargets) Pad.addTargets(() => {
     if (!st || st.phase !== 'build' || $('screenBattle').hidden || !basePc || !view3d || !want3d || broken3d || !$('screenBattle').classList.contains('merged')) return [];

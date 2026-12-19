@@ -451,6 +451,9 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
    build tray under the lane is compact: gold and upgrades in one row, the cards, what's selected, then two folded sheets */
 #screenBattle.merged #s3Board{display:none}
 #screenBattle.merged #relicNote{display:none}
+/* the placement ghost on the flat grid (Evan, 2026-12-19): the footprint under the pointer, green where it fits and you can pay, red where not */
+.cell.ghok{outline:3px solid #7fe08f;outline-offset:-3px;box-shadow:inset 0 0 14px #7fe08faa}
+.cell.ghno{outline:3px solid #ff6a5a;outline-offset:-3px;box-shadow:inset 0 0 14px #ff6a5a99}
 .cell.rmk{position:relative}.rmarks{position:absolute;right:1px;top:1px;display:flex;gap:1px}.rmarks .ico{width:13px;height:13px;filter:drop-shadow(0 0 2px #000)}#relicNote .ico,.rmline .ico{width:16px;height:16px;vertical-align:-3px}
 #screenBattle.merged #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #screenBattle.merged #baseWrap{display:block}
