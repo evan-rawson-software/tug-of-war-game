@@ -2,10 +2,16 @@
 #
 # Keep it in step with src/sim.js: functions have the same names and the same order of operations, so a battle with the
 # same seed and the same actions plays out bit for bit the same (tests/parity checks it). Things that differ on purpose:
-# - JavaScript's Array.sort is stable and Godot's sort_custom is not, so every sort goes through ssort().
+# - JavaScript's Array.sort is stable and Godot's sort_custom is not, so every sort goes through ssort() (or, where
+#   speed matters, a built-in sort on keys that end with the place in st.units, which gives the same order).
 # - Object.keys on numbers comes back in ascending order, so neighbors() sorts its uids.
 # - Math.round is floor(x + 0.5) (GDScript's round() goes away from zero).
 # - Godot's == on two Dictionaries compares contents, so building definitions are compared with is_same().
+# - For speed (GDScript is far slower than JavaScript here), with the same results: per-team unit lists (st.bySide),
+#   a position index for target search in big fights (PosIndex), trait flags and countdowns on the Unit (setTraits(),
+#   Unit.countDown()), and packed arrays when units push apart. Each is explained where it is defined; any change to
+#   iteration order or to the order of float operations breaks parity, so check tests/parity after touching them, and
+#   godot/tests/sim_bench.gd for the speed.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -233,8 +239,8 @@ class PosIndex:
 		var w := acq + drift + EPS
 		var lo := clampi(floori((upos - w) / BW), 0, nb - 1)
 		var hi := clampi(floori((upos + w) / BW), 0, nb - 1)
-		var st: PackedInt32Array = start[s]
-		var out: Array = flat[s].slice(st[lo], st[hi + 1])
+		var bounds: PackedInt32Array = start[s]
+		var out: Array = flat[s].slice(bounds[lo], bounds[hi + 1])
 		var list: Array = by[s]
 		if list.size() > n0[s]:
 			out.append_array(list.slice(n0[s]))
