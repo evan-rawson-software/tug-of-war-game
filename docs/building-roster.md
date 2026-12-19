@@ -288,9 +288,9 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 **Fallen Bastion** (Light, spawner, Bronze, 2x1, 60 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
-- Ability: Lance charge: its first attack deals triple damage.
+- Ability: Lance charge: its first attack deals 50% more damage.
 - Partner effect: Units of a touching Light building of another faction have 20% more health.
-- Path A, Second charge: The triple-damage charge comes back every 6 seconds. Grows 25% of 6 per level after 4.
+- Path A, Second charge: The lance charge comes back every 6 seconds. Grows 25% of 6 per level after 4.
 - Path B, Fallen wings: The Lancer flies over the front line to charge the back line. Does not grow.
 
 ## Summoned units

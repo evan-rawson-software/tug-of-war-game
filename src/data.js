@@ -286,8 +286,8 @@
       adjText: 'Units of a touching Shadow building of another faction deal 15% more damage.',
       adj: { to: 'neighbor', dmgMult: 1.15 } },
     { id: 'de_light', name: 'Fallen Bastion', faction: 'Demons', element: 'Light', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 60, // Evan's decision after balance pass 1: cost 50 to 60 and health 260 to 210 (placeholders)
-      unit: U('Fallen Lancer', 1, 210, 24, 1.4, 2.5, 6.5, 'melee', 'Piercing', 'Heavy', { firstMult: 3 }),
-      text: 'Lance charge: its first attack deals triple damage.',
+      unit: U('Fallen Lancer', 1, 210, 24, 1.4, 2.5, 6.5, 'melee', 'Piercing', 'Heavy', { firstMult: 1.5 }), // Evan, 2026-12-19 ("Softer charge"): the charge hits 1.5x, was 3x
+      text: 'Lance charge: its first attack deals 50% more damage.',
       adjText: 'Units of a touching Light building of another faction have 20% more health.',
       adj: { to: 'neighbor', hpMult: 1.2 } },
   ];
@@ -371,7 +371,7 @@
       B: P('Crushing dive', 'Its first hit on the tower deals triple damage.', 2, { base: 1.1 }) },
     de_shadow: { A: P('Shadow step', 'Imps blink behind the enemy front line once the lines meet.', null, { base: 0.6, ranged: 2 }),
       B: P('Soul feast', 'An Imp heals 20% of its health when an enemy dies near it.', 0.2, { base: 1 }) },
-    de_light: { A: P('Second charge', 'The triple-damage charge comes back every 6 seconds.', 6, { base: 1.2 }),
+    de_light: { A: P('Second charge', 'The lance charge comes back every 6 seconds.', 6, { base: 1.2 }),
       B: P('Fallen wings', 'The Lancer flies over the front line to charge the back line.', null, { base: 0.6, ranged: 2 }) },
   };
   BUILDINGS.forEach(b => { b.paths = PATHS[b.id]; });
