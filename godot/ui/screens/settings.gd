@@ -123,7 +123,7 @@ func close() -> void:
 func _switch(k: String) -> void:
 	if k == tab: return
 	tab = k
-	if _tabs.has(k) and not _tabs[k].button_pressed: _tabs[k].set_pressed_no_signal(true)
+	if _tabs.has(k) and not _tabs[k].button_pressed: _tabs[k].button_pressed = true
 	_fill()
 
 func _h(text: String) -> void:
