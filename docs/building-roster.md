@@ -280,7 +280,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Crushing dive: Its first hit on the tower deals triple damage. Grows 25% of 2 per level after 4.
 
 **Imp Warren** (Shadow, spawner, Bronze, 1x1, 50 gold)
-- Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 130, damage 17 every 0.8s, range 2.5, speed 8.5.
+- Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 100, damage 14 every 0.8s, range 2.5, speed 8.5.
 - Ability: Hex: enemies hit deal 10% less damage for 3 seconds.
 - Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Shadow step: Imps blink behind the enemy front line once the lines meet. Does not grow.

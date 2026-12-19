@@ -285,7 +285,7 @@
       adj: { to: 'neighbor', traits: { towerBonus: 1.5 } } },
     // Imp Warren replaces Soul Market (placeholder numbers)
     { id: 'de_shadow', name: 'Imp Warren', faction: 'Demons', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
-      unit: U('Shade Imp', 3, 130, 17, 0.8, 2.5, 8.5, 'melee', 'Slashing', 'Unarmored', { hex: 0.1 }),
+      unit: U('Shade Imp', 3, 100, 14, 0.8, 2.5, 8.5, 'melee', 'Slashing', 'Unarmored', { hex: 0.1 }), // Evan, 2026-12-19 ("Weaker imps"): health 130 to 100, damage 17 to 14 (placeholders)
       text: 'Hex: enemies hit deal 10% less damage for 3 seconds.',
       adjText: 'Units of a touching Shadow building of another faction deal 15% more damage.',
       adj: { to: 'neighbor', dmgMult: 1.15 } },
