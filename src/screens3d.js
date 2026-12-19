@@ -651,17 +651,17 @@ function basePiece(d) {
   // copy of the building's own model at the chosen turn, snapped to the tiles, with its footprint outlined and its price over it.
   // Green-tinted where a tap would place it, red where it can't go (taken, locked, off the board or too dear). Purely local visuals.
   // o: null to hide, or { def, x, y, w, h, lv, ok, cost, afford }
-  const gh = grp(); gh.visible = false; g.add(gh);
+  const ghG = grp(); ghG.visible = false; g.add(ghG);
   const GOK = new THREE.Color('#6fe08a'), GNO = new THREE.Color('#ff5a4a');
   const ghFillM = new THREE.MeshBasicMaterial({ color: GOK, transparent: true, opacity: .32, depthWrite: false, toneMapped: false });
   const ghLineM = new THREE.MeshBasicMaterial({ color: GOK, transparent: true, opacity: .95, depthWrite: false, toneMapped: false });
-  const ghFill = plane(1, 1, ghFillM, .655); ghFill.renderOrder = 7; gh.add(ghFill);
-  const ghLines = [0, 1, 2, 3].map(() => { const m = M(new THREE.BoxGeometry(1, 1, 1), ghLineM); m.renderOrder = 7; gh.add(m); return m; });
+  const ghFill = plane(1, 1, ghFillM, .655); ghFill.renderOrder = 7; ghG.add(ghFill);
+  const ghLines = [0, 1, 2, 3].map(() => { const m = M(new THREE.BoxGeometry(1, 1, 1), ghLineM); m.renderOrder = 7; ghG.add(m); return m; });
   let ghKey = '', ghModel = null, ghMats = [], ghLabel = null, ghLabelKey = '', ghState = null;
-  function ghDropModel() { if (!ghModel) return; gh.remove(ghModel); ghMats.forEach(m => m.dispose()); ghMats = []; ghModel = null; ghKey = ''; ghState = null; }
-  function ghDropLabel() { if (!ghLabel) return; gh.remove(ghLabel); ghLabel.material.map.dispose(); ghLabel.material.dispose(); ghLabel = null; ghLabelKey = ''; }
+  function ghDropModel() { if (!ghModel) return; ghG.remove(ghModel); ghMats.forEach(m => m.dispose()); ghMats = []; ghModel = null; ghKey = ''; ghState = null; }
+  function ghDropLabel() { if (!ghLabel) return; ghG.remove(ghLabel); ghLabel.material.map.dispose(); ghLabel.material.dispose(); ghLabel = null; ghLabelKey = ''; }
   piece.ghost = o => {
-    if (!o || !o.def) { if (gh.visible) { gh.visible = false; ghState = null; } return; }
+    if (!o || !o.def) { if (ghG.visible) { ghG.visible = false; ghState = null; } return; }
     const w = o.w || o.def.w || 1, h = o.h || o.def.h || 1, lv = o.lv || 1, key = o.def.id + '|' + w + '|' + h + '|' + lv;
     if (key !== ghKey) {
       ghDropModel();
@@ -669,7 +669,7 @@ function basePiece(d) {
       // its own see-through copies of the shared materials (the shared ones, and their textures, stay untouched)
       m.traverse(x => { if (!x.material) return; const one = mt => { let c = seen.get(mt); if (!c) { c = mt.clone(); delete c.userData.keep; if (mt.onBeforeCompile) { c.onBeforeCompile = mt.onBeforeCompile; c.customProgramCacheKey = mt.customProgramCacheKey; } c.transparent = true; c.opacity = Math.min(c.opacity, .55); c.userData.c0 = c.color ? c.color.clone() : null; seen.set(mt, c); ghMats.push(c); } return c; };
         x.material = Array.isArray(x.material) ? x.material.map(one) : one(x.material); x.renderOrder = 8; });
-      ghModel = m; ghKey = key; gh.add(m);
+      ghModel = m; ghKey = key; ghG.add(m);
     }
     const ok = !!o.ok, cx = TX(o.x) + (w - 1) / 2, cz = TZ(o.y) + (h - 1) / 2;
     ghModel.position.set(cx, .6, cz);
@@ -678,15 +678,15 @@ function basePiece(d) {
     const t = .07; [[w + t, t, 0, -h / 2], [w + t, t, 0, h / 2], [t, h, -w / 2, 0], [t, h, w / 2, 0]].forEach(([sx, sz, ox, oz], i) => { ghLines[i].position.set(cx + ox, .66, cz + oz); ghLines[i].scale.set(sx, .06, sz); });
     if (o.cost != null) {
       const lk = o.cost + '|' + (o.afford !== false);
-      if (lk !== ghLabelKey) { ghDropLabel(); ghLabel = label(o.cost + ' gold', { h: .34, color: o.afford !== false ? '#f8dc93' : '#ff8a7a' }); ghLabel.renderOrder = 9; ghLabelKey = lk; gh.add(ghLabel); }
+      if (lk !== ghLabelKey) { ghDropLabel(); ghLabel = label(o.cost + ' gold', { h: .34, color: o.afford !== false ? '#f8dc93' : '#ff8a7a' }); ghLabel.renderOrder = 9; ghLabelKey = lk; ghG.add(ghLabel); }
       let top = ghModel.userData.top; if (!(top > 0)) top = 1; ghLabel.position.set(cx, .6 + Math.min(2.6, top) + .45, cz);
     } else ghDropLabel();
-    gh.visible = true;
+    ghG.visible = true;
   };
-  piece.ghostDrop = () => { ghDropModel(); ghDropLabel(); gh.visible = false; ghState = null; };
+  piece.ghostDrop = () => { ghDropModel(); ghDropLabel(); ghG.visible = false; ghState = null; };
   // a soft pulse on the ghost's footprint; still with Calm effects or reduced motion
   const tick0 = piece.tick;
-  piece.tick = t => { tick0(t); if (gh.visible) ghFillM.opacity = calm() ? .32 : .26 + .1 * Math.sin(t * 4); };
+  piece.tick = t => { tick0(t); if (ghG.visible) ghFillM.opacity = calm() ? .32 : .26 + .1 * Math.sin(t * 4); };
   piece.sync(d); return piece;
 }
 function sBoard(d) {
