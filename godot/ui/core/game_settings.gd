@@ -20,7 +20,7 @@ var access := {"colors": "standard", "text": "normal", "bars": "normal", "speed"
 var guide := {"v": 1, "done": false, "seen": []}
 var loadout = null          # {seed, keys, pool}: the last loadout picked in this run (src/run-ui.js presetIds)
 var display := {"fullscreen": true}
-var debug := {"art_set": "classic"}
+var debug := {"art_set": "warband"}
 var coop := {"name": "", "address": ""}   # the co-op screen: the name you play under and the last address you joined
 const ART_SETS := ["classic", "warband"]
 var pad_mode := false       # true while the last input came from a controller
@@ -47,7 +47,7 @@ func load_all() -> void:
 	if not BARS.has(access.bars): access.bars = "normal"
 	if not SPEED.has(access.speed): access.speed = "normal"
 	if access.colors != "safe": access.colors = "standard"
-	if not str(debug.get("art_set")) in ART_SETS: debug.art_set = "classic"
+	if not str(debug.get("art_set")) in ART_SETS: debug.art_set = "warband"
 	loaded = true
 
 func save() -> void:
