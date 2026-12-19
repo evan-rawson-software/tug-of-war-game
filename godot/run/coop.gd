@@ -1,0 +1,425 @@
+# Tug of War: the co-op run (2 to 4 players). A line-by-line port of src/coop.js.
+# No networking here: the host keeps one co-op state (a plain Dictionary) and applies every player's actions to it
+# (godot/net/net_room.gd carries them); each player sees a view of it.
+# Owner's decisions (docs/design-decisions.md, "Co-op"): the whole run together, one shared map and shared lives,
+# each player drafts and shops their own buildings, one shared tower that any player strengthens, a team vote for
+# the next map stop (the host breaks ties), and one enemy base per player in every battle.
+# Each player's own part is an ordinary single-player run (run.gd), so drafting, rewards, shops and events work
+# exactly as in a solo run; this file links their map, lives and tower to the shared ones and moves everyone together.
+# Keep it in step with src/coop.js; tests/parity/coop-compare.sh checks they make the same co-op runs from the same seeds.
+# Differences on purpose: actions that arrive over the network are type-checked before they reach run.gd (the demo
+# trusts JavaScript's loose typing); a malformed action is refused instead of half-applied.
+extends RefCounted
+
+const Run := preload("res://godot/run/run.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+
+const MAX := 4
+# player colours for the colour ring under each player's units (names Claude made up, listed in docs/run-layer.md)
+const COLOURS := [
+	{"name": "Gold", "hex": "#F2C744", "safeName": "Yellow", "safe": "#F0E442"}, {"name": "Teal", "hex": "#3FD6C6", "safeName": "Green", "safe": "#009E73"},
+	{"name": "Violet", "hex": "#C08CFF", "safeName": "Pink", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safeName": "White", "safe": "#FFFFFF"},
+]
+# actions a player may take on their own part of the run (the camp before the boss is one of them)
+const OWN := ["pick", "skip", "reroll", "shopBuy", "shopSell", "eventChoose", "upgradeNode", "campChoose", "leave"]
+
+# the Colourblind-safe team colours swap in Okabe-Ito colours; each device uses its own setting
+static func _safe() -> bool:
+	var ml = Engine.get_main_loop()
+	if not (ml is SceneTree):
+		return false
+	var gs = (ml as SceneTree).root.get_node_or_null("GameSettings")
+	return gs != null and str(gs.access.get("colors")) == "safe"
+static func hex(i: int) -> String:
+	if i < 0 or i >= COLOURS.size():
+		return ""
+	return COLOURS[i].safe if _safe() else COLOURS[i].hex
+static func color(i: int) -> Color:
+	var h = hex(i)
+	return Color(h) if h != "" else Color.WHITE
+static func colourName(i: int) -> String:
+	if i < 0 or i >= COLOURS.size():
+		return ""
+	return COLOURS[i].safeName if _safe() else COLOURS[i].name
+
+static func link(coop: Dictionary) -> void:
+	for r in coop.runs:
+		r.map = coop.map
+		r.tower = coop.tower
+		r.lives = coop.lives
+		r.at = coop.at
+		r.visited = coop.visited
+
+static func log_(coop: Dictionary, s: String) -> void:
+	coop.log.append(s)
+	if coop.log.size() > 60:
+		coop.log.pop_front()
+
+static func isFight(n) -> bool:
+	return Run.isFight(n)
+
+static func _clean_name(s, i: int) -> String:
+	var t = str(s if s != null else "").strip_edges().substr(0, 16)
+	return t if t != "" else "Player " + str(i + 1)
+
+static func newCoop(seed_value, names: Array) -> Dictionary:
+	GD.ensure()
+	var s: int = (randi() % 1000000000) if seed_value == null else Sim.Rng.to_u32(seed_value)
+	var n: int = maxi(1, mini(MAX, names.size()))
+	# the shared map comes from a run made only for it; its enemies get one more base for every extra player
+	var holder = Run.newRun(s)
+	for row in holder.map.floors:
+		for node in row:
+			if node.get("enemy") != null:
+				node.extra = []
+				for k in range(1, n):
+					node.extra.append(Run.makeEnemy(holder, node))
+	var nm = []
+	for i in n:
+		nm.append(_clean_name(names[i] if i < names.size() else null, i))
+	var votes = []; var ready = []; var away = []
+	for i in n:
+		votes.append(null); ready.append(null); away.append(false)
+	var coop = {
+		"v": 1, "coop": true, "seed": s, "n": n, "names": nm,
+		"map": holder.map, "at": null, "visited": [], "lives": int(Run.CFG().lives), "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
+		"phase": "prep", "votes": votes, "ready": ready, "away": away,
+		"battle": 0, "battles": {"won": 0, "lost": 0}, "result": null, "log": [],
+		"runs": [],
+	}
+	for p in n:
+		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF))
+	link(coop)
+	return coop
+
+# ---- the vote for the next map stop ----
+static func reachable(coop: Dictionary) -> Array:
+	if coop.phase == "over":
+		return []
+	if coop.at == null:
+		return coop.map.floors[0].map(func(nd): return nd.id)
+	var nd = Run.node(coop.runs[0], coop.at)
+	return nd.next.duplicate() if nd != null else []
+
+static func _has_id(arr: Array, x) -> bool:
+	if not (typeof(x) == TYPE_INT or typeof(x) == TYPE_FLOAT):
+		return false
+	for v in arr:
+		if float(v) == float(x):
+			return true
+	return false
+
+# the most votes wins; a tie goes to the host's choice when it is one of the tied, else to the lowest node
+static func tally(coop: Dictionary):
+	var count = {}
+	for v in coop.votes:
+		if v != null:
+			count[int(v)] = count.get(int(v), 0) + 1
+	if count.is_empty():
+		return null
+	var top = 0
+	for id in count:
+		top = maxi(top, count[id])
+	var tied = []
+	for id in count:
+		if count[id] == top:
+			tied.append(id)
+	if coop.votes[0] != null and tied.has(int(coop.votes[0])):
+		return int(coop.votes[0])
+	var lo = tied[0]
+	for id in tied:
+		lo = mini(lo, id)
+	return lo
+
+static func travel(coop: Dictionary, id) -> bool:
+	var node = Run.node(coop.runs[0], id)
+	if node == null:
+		return false
+	# each player gets their own shop or event at that stop
+	for r in coop.runs:
+		r.visited = coop.visited.duplicate()
+		r.phase = "map"
+		Run.travel(r, id)
+	coop.at = int(id)
+	coop.visited = coop.runs[0].visited.duplicate()
+	link(coop)
+	coop.votes = coop.votes.map(func(_v): return null)
+	log_(coop, "The team went to floor " + str(int(node.floor) + 1) + ".")
+	if isFight(node):
+		coop.phase = "loadout"
+		coop.ready = coop.ready.map(func(_v): return null)
+	else:
+		coop.phase = "prep"
+	return true
+
+# ---- battles ----
+static func validKeys(r: Dictionary, keys) -> bool:
+	var mx = int(Run.CFG().loadout)
+	if typeof(keys) != TYPE_ARRAY or keys.is_empty() or keys.size() > mx:
+		return false
+	var seen = {}
+	for k in keys:
+		if typeof(k) != TYPE_STRING or seen.has(k):
+			return false
+		seen[k] = true
+		if Run.entry(r, k) == null:
+			return false
+	return true
+
+static func _enemyOf(en: Dictionary) -> Dictionary:
+	return {"name": en.name, "factions": en.factions.duplicate(), "elements": en.elements.duplicate(), "pool": en.pool.duplicate(),
+		"opening": en.opening.duplicate(), "seed": en.seed, "tier": en.tier}
+
+# the setup the host passes to the battle: player 1 against the node's enemy, each other player against an extra enemy
+static func battleSetup(coop: Dictionary):
+	if coop.phase != "battle":
+		return null
+	var node = Run.node(coop.runs[0], coop.at)
+	if not isFight(node):
+		return null
+	var sets = []
+	for p in coop.runs.size():
+		var r = coop.runs[p]
+		r.phase = "loadout"
+		sets.append(Run.battleSetup(r, coop.ready[p] if coop.ready[p] != null else []))
+	for s in sets:
+		if s == null:
+			return null
+	var s0 = sets[0]
+	var extra = []
+	for k in range(1, sets.size()):
+		var s = sets[k]
+		var en = node.extra[k - 1] if node.get("extra") != null and k - 1 < node.extra.size() and node.extra[k - 1] != null else node.enemy
+		var foe: Dictionary = en.adv.duplicate()
+		if node.enemy.get("rule") != null:
+			foe.rules = {node.enemy.rule: true} # the boss rule is the run's one rule, for every base
+		extra.append({"ids": s.playerIds, "enemy": _enemyOf(en), "player": s.opts.player, "foe": foe})
+	s0.opts.coop = extra
+	s0.battle = coop.battle
+	return s0
+
+# after the battle: shared lives, then each player's own reward (or the end of the run)
+static func finishBattle(coop: Dictionary, won) -> bool:
+	if coop.phase != "battle":
+		return false
+	won = Sim.truthy(won)
+	for r in coop.runs:
+		r.lives = coop.lives
+		r.phase = "loadout"
+		Run.finishBattle(r, won)
+	coop.lives = coop.runs[0].lives
+	if won:
+		coop.battles.won += 1
+	else:
+		coop.battles.lost += 1
+	coop.ready = coop.ready.map(func(_v): return null)
+	var over: bool = coop.runs[0].phase == "over"
+	if over:
+		coop.phase = "over"
+		coop.result = coop.runs[0].result
+		for r in coop.runs:
+			r.phase = "over"
+			r.result = coop.result
+			r.offer = null
+		log_(coop, "The team won the run." if coop.result == "won" else "The team ran out of lives.")
+	else:
+		coop.phase = "prep"
+		log_(coop, "The team won a battle." if won else "The team lost a battle and a life (" + str(coop.lives) + " left).")
+	link(coop)
+	return true
+
+# ---- a player who left keeps the team moving: the simplest choice at every step ----
+static func autoStep(coop: Dictionary, p: int) -> bool:
+	var r = coop.runs[p]
+	if coop.phase == "prep":
+		if r.phase == "start-pick" or r.phase == "reward":
+			if r.offer != null and r.offer.get("relics") != null and r.offer.relics.size():
+				Run.pick(r, "relic", 0)
+				return true
+			if not Run.pick(r, "building", 0):
+				if not Run.skip(r):
+					r.offer = null
+					r.phase = "map"
+			return true
+		if r.phase == "shop" or r.phase == "event" or r.phase == "upgrade" or r.phase == "camp":
+			Run.leave(r)
+			return true
+	if (coop.phase == "prep" or coop.phase == "vote") and r.phase == "map" and coop.votes[p] == null:
+		var reach = reachable(coop)
+		if reach.is_empty():
+			return false
+		coop.votes[p] = int(coop.votes[0]) if coop.votes[0] != null and _has_id(reach, coop.votes[0]) else int(reach[0])
+		return true
+	if coop.phase == "loadout" and coop.ready[p] == null:
+		coop.ready[p] = r.pool.map(func(e): return e.key).slice(0, int(Run.CFG().loadout))
+		return true
+	return false
+
+static func _all(arr: Array, f: Callable) -> bool:
+	for x in arr:
+		if not f.call(x):
+			return false
+	return true
+
+# moves the team on once everyone is done with the current step
+static func sync(coop: Dictionary) -> Dictionary:
+	var guard = 0
+	while guard < 50 and coop.phase != "over":
+		var moved = false
+		for p in coop.away.size():
+			if coop.away[p] and p != 0:
+				while autoStep(coop, p):
+					moved = true
+		if coop.phase == "prep" and _all(coop.runs, func(r): return r.phase == "map"):
+			coop.phase = "vote"
+			moved = true
+		if coop.phase == "vote" and _all(coop.votes, func(v): return v != null):
+			var id = tally(coop)
+			if id != null and travel(coop, id):
+				moved = true
+		if coop.phase == "loadout" and _all(coop.ready, func(v): return v != null):
+			coop.phase = "battle"
+			coop.battle += 1
+			moved = true
+		if not moved:
+			break
+		guard += 1
+	return coop
+
+static func _isnum(v) -> bool:
+	return typeof(v) == TYPE_INT or typeof(v) == TYPE_FLOAT
+static func _isint(v) -> bool:
+	return _isnum(v) and float(v) == floorf(float(v))
+static func _str_or_null(v) -> bool:
+	return v == null or typeof(v) == TYPE_STRING
+static func _arg(args: Array, i: int):
+	return args[i] if i < args.size() else null
+
+# one of run.gd's own-part actions, with the arguments checked first (they may come from the network)
+static func _own(r: Dictionary, name: String, args: Array) -> bool:
+	var a0 = _arg(args, 0)
+	var a1 = _arg(args, 1)
+	match name:
+		"pick":
+			if typeof(a0) != TYPE_STRING or not _isint(a1):
+				return false
+			return Run.pick(r, a0, int(a1))
+		"skip":
+			return Run.skip(r)
+		"reroll":
+			return typeof(a0) == TYPE_STRING and Run.reroll(r, a0)
+		"shopBuy":
+			return _isint(a0) and Run.shopBuy(r, int(a0))
+		"shopSell":
+			return typeof(a0) == TYPE_STRING and Run.shopSell(r, a0)
+		"eventChoose":
+			if typeof(a0) != TYPE_DICTIONARY or typeof(a0.get("key")) != TYPE_STRING or not _str_or_null(a0.get("tag")):
+				return false
+			return Run.eventChoose(r, a0)
+		"upgradeNode":
+			return typeof(a0) == TYPE_STRING and Run.upgradeNode(r, a0)
+		"campChoose":
+			if typeof(a0) != TYPE_STRING or not _str_or_null(a1):
+				return false
+			return Run.campChoose(r, a0, a1)
+		"leave":
+			return Run.leave(r)
+	return false
+
+# one player's action; returns true when it changed something
+static func act(coop: Dictionary, p: int, name: String, args = []) -> bool:
+	if typeof(args) != TYPE_ARRAY:
+		args = []
+	if p < 0 or p >= coop.runs.size() or coop.phase == "over":
+		return false
+	var r = coop.runs[p]
+	var ok = false
+	if OWN.has(name):
+		if coop.phase != "prep":
+			return false
+		link(coop)
+		ok = _own(r, name, args)
+		# lives are shared: a life taken back at the camp is the team's (placeholder default: each player may take one, up to the max)
+		if ok and name == "campChoose" and int(r.lives) != int(coop.lives):
+			coop.lives = mini(int(Run.CFG().lives), int(r.lives))
+			link(coop)
+			log_(coop, coop.names[p] + " won back a life for the team (" + str(coop.lives) + " left).")
+		if ok and name == "shopBuy": # the tower is shared: every open shop asks the new price
+			var price = Run.towerPrice(r)
+			for o in coop.runs:
+				if o.get("shop") != null:
+					for x in o.shop.items:
+						if x.kind == "tower" and not x.sold:
+							x.price = price
+	elif name == "vote":
+		var id = _arg(args, 0)
+		if (coop.phase != "prep" and coop.phase != "vote") or r.phase != "map" or not _has_id(reachable(coop), id):
+			return false
+		coop.votes[p] = int(id)
+		ok = true
+	elif name == "unvote":
+		if coop.phase != "prep" and coop.phase != "vote":
+			return false
+		coop.votes[p] = null
+		ok = true
+	elif name == "ready":
+		var keys = _arg(args, 0)
+		if coop.phase != "loadout" or not validKeys(r, keys):
+			return false
+		coop.ready[p] = keys.duplicate()
+		ok = true
+	elif name == "unready":
+		if coop.phase != "loadout":
+			return false
+		coop.ready[p] = null
+		ok = true
+	else:
+		return false
+	if ok:
+		sync(coop)
+	return ok
+
+static func setAway(coop: Dictionary, p: int, away) -> bool:
+	var a = Sim.truthy(away)
+	if p < 0 or p >= coop.away.size() or coop.away[p] == a:
+		return false
+	coop.away[p] = a
+	if a:
+		log_(coop, coop.names[p] + " left. Their part plays on its own.")
+	sync(coop)
+	return true
+
+static func _done(coop: Dictionary, q: int) -> bool:
+	match coop.phase:
+		"prep": return coop.runs[q].phase == "map"
+		"vote": return coop.votes[q] != null
+		"loadout": return coop.ready[q] != null
+	return true
+
+# what player p sees: their own run, with the shared map, lives and tower, and the team's state under .coop
+static func view(coop: Dictionary, p: int) -> Dictionary:
+	var r: Dictionary = coop.runs[p]
+	var node = Run.node(r, coop.at) if coop.at != null else null
+	var v: Dictionary = r.duplicate()
+	v.map = coop.map
+	v.tower = coop.tower
+	v.lives = coop.lives
+	v.at = coop.at
+	v.visited = coop.visited
+	v.result = coop.result if coop.phase == "over" else r.result
+	var cols = []; var cnames = []; var done = []; var extra = []
+	for i in coop.n:
+		cols.append(COLOURS[i].hex)
+		cnames.append(COLOURS[i].name)
+		done.append(_done(coop, i))
+	if node != null and node.get("extra") != null:
+		for e in node.extra:
+			extra.append(e.name)
+	v.coop = {
+		"me": p, "n": coop.n, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
+		"phase": coop.phase, "votes": coop.votes.duplicate(), "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done,
+		"battle": coop.battle, "battles": coop.battles.duplicate(), "result": coop.result, "log": coop.log.slice(-8),
+		"extra": extra,
+	}
+	return v
