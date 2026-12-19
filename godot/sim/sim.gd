@@ -14,6 +14,7 @@ const Rng := preload("res://godot/sim/rng.gd")
 const DTYPES := ["Slashing", "Piercing", "Magic", "Siege"]
 const ATYPES := ["Unarmored", "Light", "Medium", "Heavy"]
 const SAFETY_MAX_UNITS := 1200
+const POS_INDEX_MIN := 64   # units on the lane before target search uses the position index (PosIndex)
 
 # ---------- the battle's objects ----------
 class Unit:
@@ -104,8 +105,10 @@ class Unit:
 	var stepped: bool = false
 	var towerHit: bool = false
 	var dived: bool = false
-	# for speed only: the unit's place in st.units this tick (see indexUnits())
+	# for speed only: the unit's place in st.units this tick (see indexUnits()), and its position when the tick's
+	# position index was built (see PosIndex)
 	var ix: int = 0
+	var p0: float = 0.0
 	# for speed only: whether the traits read every tick are set, worked out once by setTraits() (always set traits with it)
 	var trRegen: bool = false
 	var trUnstoppable: bool = false
@@ -170,6 +173,75 @@ class Building:
 	var path = null    # null, "A" or "B"
 	var loneRound: int = -1
 	var phoenixRound: int = -1
+
+# For speed only: target search (pickTarget) in a big fight looks at enemies near the unit instead of all of them.
+# Built at the start of tick()'s unit loop: each team's living units grouped by lane position into buckets BW wide
+# (flat[team], bucket b being flat[team][start[team][b] .. start[team][b + 1]]), with every unit's position then in
+# u.p0. Units move during the loop, so drift tracks the furthest any unit has moved from its p0 since (each unit's
+# own move at the end of its turn, Set spears' knockback, Shadow step's jump); a unit within acq of the searcher now
+# was within acq + drift then, so the buckets covering that wider span hold every candidate. Units added during the
+# loop (n0 on in st.bySide) are checked one by one. The candidates come in a different order than st.units, so
+# pickTarget breaks distance ties by place in st.units (u.ix): the same unit the one-by-one scan picks.
+class PosIndex:
+	const BW := 4.0
+	const EPS := 1e-6
+	var active := false
+	var drift := 0.0
+	var nb := 0
+	var flat: Array = [[], []]
+	var start: Array = [PackedInt32Array(), PackedInt32Array()]
+	var n0: Array[int] = [0, 0]
+
+	func build(by: Array, lane: float) -> void:
+		nb = int(lane / BW) + 1
+		drift = 0.0
+		for s in 2:
+			var list: Array = by[s]
+			var n := list.size()
+			n0[s] = n
+			var cnt := PackedInt32Array()
+			cnt.resize(nb + 1)
+			cnt.fill(0)
+			var bk := PackedInt32Array()
+			bk.resize(n)
+			for i in n:
+				var u = list[i]
+				if u.dead:
+					bk[i] = -1
+					continue
+				var p: float = u.pos
+				u.p0 = p
+				var b := clampi(floori(p / BW), 0, nb - 1)
+				bk[i] = b
+				cnt[b + 1] += 1
+			for b in nb:
+				cnt[b + 1] += cnt[b]
+			var at := cnt.duplicate()
+			var fl: Array = []
+			fl.resize(cnt[nb])
+			for i in n:
+				var b := bk[i]
+				if b >= 0:
+					fl[at[b]] = list[i]
+					at[b] += 1
+			flat[s] = fl
+			start[s] = cnt
+		active = true
+
+	# the enemies of a unit at upos that could be within acq of it (a superset; pickTarget checks each)
+	func near(by: Array, s: int, upos: float, acq: float) -> Array:
+		var w := acq + drift + EPS
+		var lo := clampi(floori((upos - w) / BW), 0, nb - 1)
+		var hi := clampi(floori((upos + w) / BW), 0, nb - 1)
+		var st: PackedInt32Array = start[s]
+		var out: Array = flat[s].slice(st[lo], st[hi + 1])
+		var list: Array = by[s]
+		if list.size() > n0[s]:
+			out.append_array(list.slice(n0[s]))
+		return out
+
+	func moved(u) -> void:
+		drift = maxf(drift, absf(u.pos - u.p0))
 
 class SideState:
 	var idx: int
@@ -950,6 +1022,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 		u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 	st.units.append(u)
 	u.ix = st.units.size() - 1
+	u.p0 = u.pos
 	st.bySide[u.side].append(u)
 	if side.spawnTally != null:
 		tally(side.spawnTally, u)
@@ -1493,6 +1566,8 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		if truthy(T.get("spearsRe")): u.spearT = float(T.spearsRe)
 		if not tgt.dead and not tgt.flying:
 			tgt.pos = maxf(0, minf(C("laneLen"), tgt.pos + (1 if u.side == 0 else -1) * C("spearsKnock")))
+			var px = st.get("posIndex")
+			if px != null and px.active: px.moved(tgt)
 		ab(st, "spears", u, u, 0.35, {"b": pt(tgt)})
 	if truthy(T.get("mark")):
 		tgt.markT = 3
@@ -1679,9 +1754,13 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
 	var fly = null; var fd := 1e9
-	# the hottest loop in the sim: enemies only (st.bySide), cheapest test first, aimable() and dist() written out.
+	# the enemies to look at: all of them in st.units order, or in a big fight only those the position index says may be
+	# in reach (in another order, so a tie on distance goes to the unit earlier in st.units, as the full scan gives)
+	var px = st.get("posIndex")
+	var foes: Array = px.near(st.bySide, 1 - u.side, upos, acq) if px != null and px.active else st.bySide[1 - u.side]
+	# the hottest loop in the sim: cheapest test first, aimable() and dist() written out.
 	# (The loop variable is left untyped on purpose: a typed one is checked on every step, which costs more here.)
-	for e in st.bySide[1 - u.side]:
+	for e in foes:
 		if e.dead:
 			continue
 		var dx: float = e.pos - upos
@@ -1693,16 +1772,16 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		var d: float = sqrt(dx * dx + dy * dy)
 		if d > acq:
 			continue
-		if d < sd:
+		if d < sd or (d == sd and e.ix < seek.ix):
 			sd = d; seek = e
 		if d <= urng:
-			if d < bd:
+			if d < bd or (d == bd and e.ix < best.ix):
 				bd = d; best = e
-			if e.trGuard and d < gd:
+			if e.trGuard and (d < gd or (d == gd and e.ix < guard.ix)):
 				gd = d; guard = e
-		if backPref and e.kind != "melee" and e.kind != "flying" and d <= reach and d < kd:
+		if backPref and e.kind != "melee" and e.kind != "flying" and d <= reach and (d < kd or (d == kd and e.ix < back.ix)):
 			kd = d; back = e
-		if skyScreen and e.flying and d <= reach and d < fd:
+		if skyScreen and e.flying and d <= reach and (d < fd or (d == fd and e.ix < fly.ix)):
 			fd = d; fly = e
 	if guard != null: return guard
 	if fly != null: return fly
@@ -1793,6 +1872,14 @@ static func tick(st: Dictionary, dt: float) -> void:
 		elvesLv.append(s.lv("Elves"))
 	var swift: float = C("swiftness")
 	var units: Array = st.units   # the same array all tick (summons are appended to it): visited as they come
+	# the position index for target search, in big fights only (below that a full scan is as quick)
+	var px: PosIndex = null
+	if units.size() >= POS_INDEX_MIN:
+		px = st.get("posIndex")
+		if px == null:
+			px = PosIndex.new()
+			st["posIndex"] = px
+		px.build(st.bySide, L)
 	var ui = 0
 	while ui < units.size():
 		var u: Unit = units[ui]
@@ -1824,6 +1911,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			var ef = front[1 - u.side]
 			if ef != null:
 				u.pos = maxf(0, minf(L, ef + (3 if u.side == 0 else -3)))
+				if px != null: px.moved(u)
 			u.tg = null
 			u.tt = 0
 		var elv: int = elvesLv[u.owner]   # has(side, "Elves", u), written out
@@ -1869,6 +1957,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if hold:
 			if u.side == 0 and u.pos > holdAt: u.pos = holdAt
 			elif u.side == 1 and u.pos < holdAt: u.pos = holdAt
+		if px != null: px.moved(u)
+	if px != null: px.active = false
 	# units take up space: bodies on the same layer push each other apart
 	var W: float = st.laneHalf
 	# The living units sorted by position, ties in st.units order as JavaScript's stable sort leaves them. For speed the
