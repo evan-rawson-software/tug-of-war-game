@@ -74,6 +74,8 @@ var banner: Control
 var banner_lbl: Label
 var banner_sub: Label
 var dialog: Control
+var quit_label := "Quit"         # "Menu" in a run, where it opens the pause menu
+var quit_router := Callable()   # the battle screen's: in a run, Quit opens the shell's pause menu
 var prompt_lbl: RichTextLabel
 var _phase := ""
 var _gold_shown := -1.0
@@ -101,6 +103,7 @@ func _build() -> void:
 	cards.clear(); tabs.clear()
 	_built_k = UI.k
 	root = Control.new(); root.name = "HUD"
+	root.theme = UI.theme()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
@@ -198,8 +201,8 @@ func _build() -> void:
 	speed_btn = UI.button("Speed ×1", "btn", 18, Vector4(18, 10, 18, 11)); speed_btn.name = "Speed"
 	speed_btn.pressed.connect(func(): ctl.cycle_speed(); _speed_refresh())
 	root.add_child(speed_btn)
-	quit_btn = UI.button("Quit", "chip", 15, Vector4(16, 6, 16, 7)); quit_btn.name = "Quit"
-	quit_btn.pressed.connect(open_quit)
+	quit_btn = UI.button(quit_label, "chip", 15, Vector4(16, 6, 16, 7)); quit_btn.name = "Quit"
+	quit_btn.pressed.connect(func(): if quit_router.is_valid(): quit_router.call() else: open_quit())
 	root.add_child(quit_btn)
 	# --- combat: the lane hint and the unit card ---
 	lane_hint = UI.label("Tap a unit to see its stats and kills", 15, Color(1, 0.96, 0.86, 0.85), "body", 4); lane_hint.name = "LaneHint"

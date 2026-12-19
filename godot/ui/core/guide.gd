@@ -13,6 +13,7 @@ var main: Node
 var chapter = null
 var step := -1
 var _target: Control = null
+var _target_name := ""            # the anchor: in a battle it may be a place on the 3D field rather than a control
 var _dims: Array = []
 var _frame: NinePatchRect
 var _card: PanelContainer
@@ -74,6 +75,7 @@ func _end_chapter() -> void:
 	chapter = null
 	step = -1
 	_target = null
+	_target_name = ""
 	_waiting_tap = false
 	visible = false
 	if _card: _card.queue_free(); _card = null
@@ -90,7 +92,7 @@ func _advance() -> void:
 	var steps: Array = chapter.steps
 	while step < steps.size():
 		var s: Dictionary = steps[step]
-		if s.has("when") and _find(s.when) == null:
+		if s.has("when") and not _present(s.when):
 			step += 1
 			continue
 		break
@@ -100,14 +102,37 @@ func _advance() -> void:
 		return
 	_show(steps[step])
 
-# a control tagged with this anchor on the current screen, the HUD or an open overlay
+# a control tagged with this anchor on the current screen, the HUD or an open overlay; in a battle, the battle
+# screen's control for it (battle_screen.gd tutorial_control)
 func _find(anchor: String) -> Control:
 	if main == null: return null
+	var b = _battle()
+	if b != null:
+		var c: Control = b.tutorial_control(anchor)
+		if c: return c
 	for n in [main.screen, main.hud, main.overlays]:
 		if n != null and is_instance_valid(n):
 			var f := _find_in(n, anchor)
 			if f: return f
 	return null
+
+func _battle():
+	if main == null or main.get("battle_node") == null or not is_instance_valid(main.battle_node): return null
+	return main.battle_node
+
+# the anchor is on screen: a control, or (in a battle) a place on the field such as the base's tiles or the lane
+func _present(anchor: String) -> bool:
+	if _find(anchor) != null: return true
+	var b = _battle()
+	return b != null and b.tutorial_anchor(anchor).size != Vector2.ZERO
+
+func _anchor_rect() -> Rect2:
+	if _target and is_instance_valid(_target) and _target.is_visible_in_tree():
+		return _target.get_global_rect()
+	var b = _battle()
+	if b != null and _target_name != "":
+		return b.tutorial_anchor(_target_name)
+	return Rect2()
 
 func _find_in(n: Node, anchor: String) -> Control:
 	if n is Control and n.get_meta("tut", "") == anchor and n.is_visible_in_tree():
@@ -125,6 +150,7 @@ func _words(t: String) -> String:
 func _show(s: Dictionary) -> void:
 	visible = true
 	_target = _find(s.target) if s.has("target") else null
+	_target_name = s.get("target", "")
 	if _card: _card.queue_free()
 	_card = Kit.panel("Parchment")
 	_card.custom_minimum_size = Vector2(620, 0)
@@ -173,8 +199,9 @@ func _show(s: Dictionary) -> void:
 func _layout() -> void:
 	var vp := get_viewport_rect().size
 	var r := Rect2(vp / 2, Vector2.ZERO)
-	if _target and is_instance_valid(_target) and _target.is_visible_in_tree():
-		r = _target.get_global_rect().grow(10)
+	var ar := _anchor_rect()
+	if ar.size != Vector2.ZERO:
+		r = ar.grow(10)
 	var has := r.size != Vector2.ZERO
 	# the dim round the hole: top, bottom, left, right
 	_dims[0].position = Vector2.ZERO; _dims[0].size = Vector2(vp.x, r.position.y)
@@ -201,10 +228,15 @@ func _process(_dt: float) -> void:
 	if not active(): return
 	_layout()
 	var s: Dictionary = chapter.steps[step] if step >= 0 and step < chapter.steps.size() else {}
-	if s.has("until") and _find(s.until) != null:
+	if s.has("until") and _present(s.until):
 		_advance()
 	elif _waiting_tap and (_target == null or not is_instance_valid(_target)):
 		_advance()
+
+# true if handle(e) would take this input (the battle screen leaves such input to the Guide)
+func would_handle(e: InputEvent) -> bool:
+	if not active(): return false
+	return e.is_action_pressed("ui_cancel") or (e.is_action_pressed("tow_main") and _next != null and _next.visible)
 
 func handle(e: InputEvent) -> bool:
 	if e.is_action_pressed("ui_cancel"):

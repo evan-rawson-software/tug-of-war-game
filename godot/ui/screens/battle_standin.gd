@@ -1,5 +1,6 @@
-# A stand-in for the battle screen (godot/battle_ui/battle_screen.tscn, built separately) so a run can be played end to
-# end before that screen is on this branch: it shows who you face and what you bring, and lets you pick the result.
+# A stand-in for the battle screen (godot/battle_ui/battle_screen.tscn), for tests that play whole runs fast: main.gd
+# uses it when force_standin is set (or --standin is given). It shows who you face and what you bring, and lets you
+# pick the result.
 # Leaving a run battle counts as a loss (owner's decision), the same as Defeat here.
 extends "res://godot/ui/core/screen.gd"
 
@@ -23,7 +24,7 @@ func enter(d := {}) -> void:
 	var v := Kit.vbox(16)
 	frame.add_child(v)
 	v.add_child(Kit.label("Battle stand-in", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
-	v.add_child(Kit.label("The battle screen isn't on this branch yet. Pick how this battle ends.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.label("A quick stand-in for the battle screen (tests). Pick how this battle ends.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var p := Kit.panel("Parchment")
 	var pv := Kit.vbox(8)
 	pv.add_child(Kit.rich("[b]Against:[/b] %s  [color=#6b5638](%s)[/color]" % [setup.enemy.get("name", "?"), str(setup.enemy.get("tier", ""))], "InkRich"))

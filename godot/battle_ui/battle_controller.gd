@@ -14,7 +14,7 @@ const Look := preload("res://godot/battle_ui/ui_skin.gd")
 
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
-signal acted(what: String, uid: int) # place, upgrade, path, sell, mine, tower: for the screen's sounds and sparkle
+signal acted(what: String, uid: int) # place, upgrade, path, sell, mine, tower, refused: for the screen's sounds and sparkle
 
 const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
@@ -268,6 +268,7 @@ func cell_tap(x: int, y: int) -> void:
 	var def: Dictionary = GD.DEF[sel_card]
 	if s.gold < Sim.cost(s, def):
 		hint = "Not enough gold for %s." % def.name
+		acted.emit("refused", 0)
 		changed.emit(); return
 	var f := foot(def)
 	var at := anchor_for(x, y)
@@ -282,6 +283,7 @@ func cell_tap(x: int, y: int) -> void:
 			changed.emit(); return
 		if lonely_aura(nb): hint = "%s touches no spawner, so it does nothing yet. Place a spawner next to it." % def.name
 	else:
+		acted.emit("refused", 0)
 		hint = "%s (%d×%d) doesn't fit there." % [def.name, f.x, f.y] + (" Tap Turn to try it the other way." if f.x != f.y else "")
 	changed.emit()
 

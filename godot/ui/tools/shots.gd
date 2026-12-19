@@ -94,12 +94,56 @@ func _go() -> void:
 	main.go(); await settle()
 	await shot("08_loadout")
 	var keys: Array = main.screen.picked.duplicate()
-	var s = Run.battleSetup(main.run, keys)
-	main.show_screen("standin", {"setup": s}, true); await settle()
-	await shot("09_battle_standin")
-	Run.finishBattle(main.run, true)
-	main.go(); await settle()
-	await shot("10_reward_win")
+	# the battle screen inside the run: build, the Guide's note on it, the pause menu over it, combat, the report
+	main.start_battle(keys)
+	await wait(3.0)
+	var scr = main.battle_node
+	var ctl = scr.ctl
+	scr.hud.hide_banner()
+	ctl.pick_card(ctl.loadout_ids()[0])
+	var cells: Array = ctl.ok_cells().keys()
+	if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
+	ctl.pick_card(ctl.loadout_ids()[1])
+	await settle()
+	await shot("09_battle_build")
+	var gs: Node = root.get_node("GameSettings")
+	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "draft", "map", "loadout"]}
+	main.instant = false
+	main.guide.on_screen("build")
+	await wait(1.0)
+	for i in 3: main.guide._next.pressed.emit(); await wait(0.3)
+	await wait(0.6)
+	await shot("09b_battle_guide")
+	main.guide.skip_all()
+	main.instant = true
+	gs.guide.done = true
+	main.open_pause(); await settle()
+	await shot("09c_battle_pause")
+	main.overlays.get_child(0).close(); await process_frame
+	ctl.start_round()
+	await wait(4.0)
+	scr.hud.hide_banner()
+	await wait(0.5)
+	await shot("09d_battle_combat")
+	var guard := 0
+	while ctl.st.phase != "over" and guard < 2000:
+		guard += 1
+		if ctl.is_build():
+			ctl.pick_card(ctl.loadout_ids()[guard % ctl.loadout_ids().size()])
+			cells = ctl.ok_cells().keys()
+			if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
+			ctl.deselect()
+			ctl.start_round()
+		ctl.advance(2.0)
+		await process_frame
+	for i in 600:
+		if scr.report != null: break
+		await process_frame
+	await wait(1.5)
+	await shot("09e_battle_report")
+	scr.report.find_child("Continue", true, false).pressed.emit()
+	await settle()
+	await shot("10_reward_after_battle")
 	# an elite's relics
 	main.run.offer = Run.makeOffer(main.run, "elite")
 	main.run.offer.gained = {"crowns": 55, "relic": null}

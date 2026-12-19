@@ -1,12 +1,14 @@
-# Building miniatures for the menu scenes and the card pictures, built with the battle view's painted kit
-# (godot/battle/battle_kit.gd). The demo draws each building from src/buildings3d.js; until that file is ported, these
-# stand in (a placeholder): a stone plinth of the building's footprint, walls in its faction's material, a gable roof
+# Building miniatures for the menu scenes and the card pictures (draft, rewards, market, loadout, the scouting sheet,
+# the war table): the real building models of the battle (godot/battle_ui/building_models.gd, the demo's
+# src/buildings3d.js), at level 1, with their flames, orbs and halos moving (animate). Their meshes are cached per look,
+# so a scene of many costs one mesh each. A building with no recorded model falls back to the stand-in below: a stone plinth of the building's footprint, walls in its faction's material, a gable roof
 # for spawners or a rune stone with a glowing crystal for auras, its element's crystal and its faction's banner, and
 # one faction touch each (Dwarven chimney, Elven tree, Orcish stakes, Undead spire, Demon horns, Human timbers).
 extends RefCounted
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
+const BM := preload("res://godot/battle_ui/building_models.gd")
 
 const WALL := {"Humans": ["#ece0c4", "cloth"], "Dwarves": ["#a79c8c", "stone"], "Elves": ["#d6c497", "wood"], "Orcs": ["#9a6b45", "wood"], "Undead": ["#77727e", "stone"], "Demons": ["#4a2a30", "stone"]}
 const ROOF := {"Humans": "#3d6fd6", "Dwarves": "#8f3a2a", "Elves": "#4f9a45", "Orcs": "#7c5233", "Undead": "#4a4350", "Demons": "#7c2a22"}
@@ -17,6 +19,20 @@ static func hexs(c: Color) -> String:
 
 # def: a building definition; o: {team (0 or 1, to dress it in a side's colours)}
 static func model(def: Dictionary, o := {}) -> Node3D:
+	if BM.has_model(str(def.get("base", def.id))):
+		var m := BM.model(def, {"lv": 1, "team": int(o.get("team", -1))})
+		var top := float(m.get_meta("top", 1.6))
+		m.set_meta("crystal_y", top)
+		m.set_meta("height", top + 0.15)
+		m.set_meta("real", true)
+		return m
+	return stand_in(def, o)
+
+# moves a real model's flames, orbs and halos (still with Calm effects)
+static func animate(m: Node3D, t: float, still := false) -> void:
+	if m.get_meta("real", false): BM.animate(m, t, still)
+
+static func stand_in(def: Dictionary, o := {}) -> Node3D:
 	var K := Kit.new(hash(str(def.get("base", def.id))) & 0xFFFF)
 	var w := float(def.get("w", 1))
 	var h := float(def.get("h", 1))

@@ -4,9 +4,9 @@
 # steps: target (an anchor: a control tagged with set_meta("tut", name) on the screen or the HUD; none = a centred
 # note), title, text, advance ("next" or "tap": pressing the target moves on), doText (what to do), until (an anchor:
 # the step moves on once it shows), when (an anchor: shown only if it is on screen).
-# The battle chapters (build, combat, report) wait for the battle screen to tag its controls with these anchors:
-# build, gold, build-menu, build-card, grid, mine, tower, bonuses, start-round, combat, lane, towers, round-timer,
-# speed, report, report-damage. Their screens call Guide.on_screen("build"), ("combat") and ("report").
+# The battle chapters (build, combat, report) point at the battle screen: it names its controls and places on the
+# field through tutorial_control(anchor) and tutorial_anchor(anchor) (godot/battle_ui/battle_screen.gd), and says
+# which chapter is due through its guide_screen signal ("build", "combat", "report"), which the router passes on.
 extends RefCounted
 
 const VERSION := 1

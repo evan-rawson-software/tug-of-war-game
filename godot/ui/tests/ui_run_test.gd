@@ -1,7 +1,12 @@
-# Drives whole runs through the run screens' own buttons and logic, with the battle stand-in, headless:
-#   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant [--runs 3]
+# Drives whole runs through the run screens' own buttons and logic, headless:
+#   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant [--runs 3]           (battle stand-in)
+#   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --real [--runs 1]    (the real battle screen)
 # Checks: every screen opens, every step the screen offers goes through Run's rules, the run saves after each step,
 # Continue brings back the same run, a battle left half way counts as a loss on Continue, Run history adds up.
+# With --real, battles go through the real battle screen (godot/battle_ui), driven by its controller: place, upgrade,
+# pick paths, start rounds until the battle ends, leave the report. It also checks the battle's numbers reach Run
+# history, the shell's pause menu holds the battle and its Quit battle counts as a loss, the Guide's battle chapter
+# runs on the battle screen's anchors, and that no script error happens anywhere.
 # Saves go to user://ui_test/ so the player's own saves are untouched.
 extends SceneTree
 
@@ -9,6 +14,21 @@ const Run := preload("res://godot/run/run.gd")
 
 var main: Node
 var fails := 0
+var real := false
+var catch := Catch.new()
+var battles := 0
+var did_quit := false
+var did_guide := false
+var did_hold := false
+
+class Catch extends Logger:
+	var errors := []
+	func _log_error(function: String, file: String, line: int, code: String, rationale: String, editor_notify: bool, error_type: int, script_backtraces: Array) -> void:
+		if error_type == ERROR_TYPE_WARNING: return
+		if file.contains("steam") or code.contains("steam") or rationale.contains("steam"): return
+		errors.append("%s:%d %s %s" % [file, line, code, rationale])
+	func _log_message(message: String, error: bool) -> void:
+		if error and (message.contains("SCRIPT ERROR") or message.contains("Parse Error")): errors.append(message)
 var steps := 0
 var rng := RandomNumberGenerator.new()
 
@@ -22,6 +42,7 @@ func frames(n := 2) -> void:
 		await process_frame
 
 func _init() -> void:
+	OS.add_logger(catch)
 	_go.call_deferred()
 
 func _go() -> void:
@@ -31,20 +52,22 @@ func _go() -> void:
 	steam.delete_file("run")
 	var gs: Node = root.get_node("GameSettings")
 	gs.guide.done = true
+	real = "--real" in OS.get_cmdline_user_args()
 	main = load("res://godot/ui/main.tscn").instantiate()
+	main.force_standin = not real
 	main.chronicle.path = "user://ui_test/chronicle.json"
 	root.add_child(main)
 	main.chronicle.clear_all()
 	main.echo_store.own_dir = "user://ui_test/echoes"
 	await frames(4)
 	ok(main.screen_name == "title", "starts on the title screen (got %s)" % main.screen_name)
-	var runs := 3
+	var runs := 1 if real else 3
 	var args := OS.get_cmdline_user_args()
 	if "--runs" in args: runs = int(args[args.find("--runs") + 1])
 	for r in runs:
 		rng.seed = 1000 + r
 		await play_run(r)
-	await pad_smoke()
+	if not real: await pad_smoke()
 	# the screens that only open from menus
 	main.show_screen("history"); await frames(3)
 	ok(main.screen_name == "history", "Run history opens")
@@ -57,7 +80,14 @@ func _go() -> void:
 	var store: Dictionary = main.chronicle.store
 	ok(int(store.totals.runs_started) >= runs, "Run history counted the runs (%d)" % int(store.totals.runs_started))
 	ok(store.runs.size() >= runs, "Run history kept the finished runs (%d)" % store.runs.size())
-	print("UI RUN TEST: %d runs, %d steps, %d failures" % [runs, steps, fails])
+	if real:
+		ok(battles > 0, "battles went through the battle screen (%d)" % battles)
+		ok(int(store.totals.kills) > 0 and int(store.totals.damage) > 0, "Run history has the battles' kills and damage (%d, %d)" % [int(store.totals.kills), int(store.totals.damage)])
+		ok(did_quit and did_guide and did_hold, "the pause, quit and Guide checks ran (%s %s %s)" % [did_quit, did_guide, did_hold])
+	if catch.errors.size():
+		for e in catch.errors.slice(0, 12): printerr("ERROR ", e)
+		fails += catch.errors.size()
+	print("UI RUN TEST%s: %d runs, %d steps, %d battles on the battle screen, %d failures" % [" (real battles)" if real else "", runs, steps, battles, fails])
 	quit(1 if fails else 0)
 
 func play_run(r: int) -> void:
@@ -91,6 +121,10 @@ func play_run(r: int) -> void:
 		# a saved copy always matches the run on screen
 		var saved: Dictionary = main.load_saved()
 		ok(not saved.is_empty() and saved.phase == run.phase and int(saved.seed) == int(run.seed), "the run is saved at %s" % name)
+		if name == "battle":
+			ok(real and main.battle_node != null, "the battle screen shows only in --real")
+			await play_battle(r)
+			continue
 		# once per run: leave to the title and Continue
 		if not did_continue and name == "map" and run.visited.size() >= 2:
 			did_continue = true
@@ -251,3 +285,144 @@ func find_button(n: Node, prefix: String) -> Button:
 		var f := find_button(c, prefix)
 		if f: return f
 	return null
+
+# ---------- the real battle screen ----------
+func play_battle(r: int) -> void:
+	var scr = main.battle_node
+	var ctl = scr.ctl
+	var run: Dictionary = main.run
+	var lost0 := int(run.battles.lost)
+	var won0 := int(run.battles.won)
+	var hist0: int = main.chronicle.store.active.battles.size() if main.chronicle.store.active != null else 0
+	battles += 1
+	ok(main.ui.layer > scr.hud.layer, "the shell's layer is over the battle HUD in battle")
+	ok(not main.holder.visible, "the run screens hide in battle")
+	var rr := RandomNumberGenerator.new(); rr.seed = 50 + battles
+	var rounds := 0
+	var quit_now := not did_quit and battles == 2
+	while ctl.st.phase != "over" and rounds < 40:
+		rounds += 1
+		if not did_guide and rounds == 1:
+			await guide_check(scr, ctl)
+		await build_turn(scr, ctl, rr)
+		if quit_now and rounds == 2:
+			# the one pause and quit flow: the battle screen's Menu opens the shell's pause menu, Quit battle asks again
+			scr.hud.quit_btn.pressed.emit(); await frames(2)
+			var pz = main.overlays.get_child(main.overlays.get_child_count() - 1) if main.overlays.get_child_count() else null
+			ok(pz != null and pz.has_method("in_battle") and pz.in_battle(), "Menu in battle opens the shell's pause menu")
+			var qb := find_button(main.overlays, "Quit battle")
+			ok(qb != null, "the pause menu offers Quit battle")
+			if qb:
+				qb.pressed.emit(); await frames(2)
+				var cq: Node = main.overlays.find_child("ConfirmQuit", true, false)
+				ok(cq != null, "Quit battle asks again")
+				if cq: cq.pressed.emit(); await frames(2)
+			ok(ctl.st.phase == "over" and not ctl.won() and ctl.st.get("quit", false), "Quit battle ends the battle as a quit")
+			ok(main.overlays.get_child_count() == 0, "the pause menu closes")
+			did_quit = true
+			break
+		scr.hud.start_btn.pressed.emit()
+		await frames(1)
+		ok(ctl.st.phase == "combat", "Start round starts the round")
+		if battles == 1 and rounds == 1:
+			for a in ["lane", "roundTimer", "speed"]: ok(main.guide._present(a), "the Guide finds %s in combat" % a)
+		if not did_hold and rounds == 1:
+			# the shell's pause menu holds the battle
+			ctl.advance(0.5)
+			main.open_pause(); await frames(1)
+			var t0: float = ctl.st.t
+			await frames(5)
+			ok(ctl.st.t == t0, "the battle waits while the pause menu is open")
+			main.overlays.get_child(0).close(); await frames(2)
+			did_hold = true
+		var t := 0
+		while ctl.st.phase == "combat" and t < 800:
+			ctl.advance(0.5)
+			t += 1
+			if t % 20 == 0: await frames(1)
+		await frames(1)
+	var t2 := 0
+	while scr.report == null and t2 < 400:
+		t2 += 1
+		await frames(1)
+		scr._process(0.1)
+	ok(scr.report != null, "the battle report opens")
+	if scr.report == null: return
+	await frames(1)
+	ok(main.guide._present("reportDamage"), "the Guide finds the report's damage table")
+	var cb = scr.report.find_child("Continue", true, false)
+	ok(cb != null, "the report has Continue")
+	var won: bool = ctl.won()
+	var was_quit: bool = ctl.st.get("quit", false)
+	cb.pressed.emit()
+	await frames(3)
+	ok(main.battle_node == null, "leaving the report closes the battle screen")
+	ok(main.ui.layer == 5 and main.holder.visible, "the run screens come back")
+	ok(int(main.run.battles.won) == won0 + (1 if won else 0) and int(main.run.battles.lost) == lost0 + (0 if won else 1), "the run counts the battle")
+	var act = main.chronicle.store.active
+	var last: Dictionary = {}
+	if act != null and act.battles.size() > hist0: last = act.battles[act.battles.size() - 1]
+	elif not main.chronicle.store.runs.is_empty(): last = main.chronicle.store.runs[0].battles[-1]
+	ok(not last.is_empty() and int(last.rounds) >= 1 and int(last.tower_life_left) >= 0 and last.has("per_building"), "Run history has the battle's summary")
+	if was_quit: ok(bool(last.get("quit", false)), "Run history marks the quit")
+	elif not last.is_empty() and int(last.kills) == 0 and last.per_building.is_empty(): ok(false, "Run history has per-building numbers")
+	print("  battle %d: %s in round %d, kills %d, damage %d, tower life %d%%" % [battles, "quit" if was_quit else ("won" if won else "lost"), int(last.get("rounds", 0)), int(last.get("kills", 0)), int(last.get("damage", 0)), int(last.get("tower_life_left", 0))])
+
+func build_turn(scr, ctl, rr: RandomNumberGenerator) -> void:
+	for b in ctl.side().placed.duplicate():
+		ctl.select_building(b.uid)
+		var s: Dictionary = ctl.strip()
+		if s.pending: ctl.path_button("A" if rr.randf() < 0.5 else "B")
+		elif s.at_pick and s.can_upgrade: ctl.path_button("A" if rr.randf() < 0.5 else "B")
+		elif s.can_upgrade and rr.randf() < 0.6: ctl.upgrade()
+	if rr.randf() < 0.25: ctl.upgrade_mine()
+	if rr.randf() < 0.2: ctl.upgrade_tower()
+	for k in 4:
+		var ids: Array = ctl.loadout_ids()
+		ctl.pick_card(ids[rr.randi() % ids.size()])
+		if rr.randf() < 0.3: ctl.turn()
+		var cells: Array = ctl.ok_cells().keys()
+		if cells.size():
+			var c: Vector2i = cells[rr.randi() % cells.size()]
+			ctl.cell_tap(c.x, c.y)
+	ctl.deselect()
+	await frames(1)
+
+# the Guide's battle chapters on the battle screen's anchors: build (with the tap on a tile and on Start round),
+# then the combat chapter's anchors
+func guide_check(scr, ctl) -> void:
+	did_guide = true
+	var gs: Node = root.get_node("GameSettings")
+	var g = main.guide
+	var steps = load("res://godot/ui/core/guide_steps.gd")
+	for ch in steps.CHAPTERS:
+		if ch.screen in ["build"]:
+			for st in ch.steps:
+				if st.has("target") and st.target != "placed" and st.target != "startRound":
+					ok(g._present(st.target), "the Guide finds %s on the battle screen" % st.target)
+	gs.guide.done = false
+	gs.guide.seen = ["welcome", "draft", "map", "loadout"]
+	main.instant = false
+	g.on_screen("build")
+	await frames(4)
+	ok(g.active() and g.chapter.id == "build", "the Guide's build chapter starts in battle")
+	var guard := 0
+	while g.active() and guard < 30:
+		guard += 1
+		var st: Dictionary = g.chapter.steps[g.step]
+		if st.get("until", "") == "placed":
+			var cells: Array = ctl.ok_cells().keys()
+			if ctl.sel_card == "": ctl.pick_card(ctl.loadout_ids()[0]); cells = ctl.ok_cells().keys()
+			if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
+			await frames(3)
+		elif st.get("advance", "") == "tap":
+			ok(g._target == scr.hud.start_btn, "the Guide's last build step points at Start round")
+			break
+		else:
+			ok(g._anchor_rect().size != Vector2.ZERO or not st.has("target"), "the Guide frames %s" % st.get("target", "a note"))
+			g._next.pressed.emit()
+			await frames(2)
+	ok(g.active() and g.chapter.steps[g.step].get("target", "") == "startRound", "the Guide reaches Start round")
+	g.skip_all()
+	main.instant = true
+	gs.guide.done = true

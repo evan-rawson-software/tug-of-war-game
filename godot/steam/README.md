@@ -71,7 +71,7 @@ belong to Spacewar, so expect them to be refused or shared with every other deve
   `steam_service.gd`. Both lists are empty for now.
 - Rich presence: upload a localization file with the status tokens the game uses, for example
   `"#Status_Battle" "In battle, round %round%"`, `"#Status_Map" "Choosing a path"`, `"#Status_Menu" "In the menus"`.
-  The game calls `SteamService.show_status("Battle", {"round": 3})`; nothing calls it yet.
+  The game calls `SteamService.show_status("Battle", {"round": 3})` (the battle screen, each build and combat phase), "Map" and "Menu" (the run screens).
 - Depots for Windows and Linux (Steam Deck runs the Linux build) with the GodotSteam library and Valve's
   `steam_api64.dll` / `libsteam_api.so` next to the GDExtension, as the GodotSteam release ships them.
 

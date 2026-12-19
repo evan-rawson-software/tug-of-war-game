@@ -57,6 +57,7 @@ var sel_node = null                # the map stop being scouted
 var chronicle := Chronicle.new()
 var echo_store: EchoStore
 var instant := false               # no transitions (tests)
+var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
 var kbd_mode := false
 var busy := false                  # a transition or travel is running: input waits
 var _play_acc := 0.0
@@ -68,6 +69,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	instant = "--instant" in args
+	force_standin = force_standin or "--standin" in args
 	stage = Stage.new(); stage.name = "Stage"; add_child(stage)
 	pictures = Pictures.new(); pictures.name = "Pictures"; add_child(pictures)
 	battle_holder = Node.new(); battle_holder.name = "Battle"; add_child(battle_holder)
@@ -113,6 +115,7 @@ func apply_theme() -> void:
 func _on_settings(section: String) -> void:
 	if section == "access":
 		apply_theme()
+		if battle_node != null: battle_node.set_access(battle_access())
 
 # ---------- screens ----------
 func show_screen(name: String, data := {}, now := false) -> void:
@@ -205,7 +208,7 @@ func _input(e: InputEvent) -> void:
 		kbd_mode = false
 
 func _unhandled_input(e: InputEvent) -> void:
-	if busy or battle_node != null:
+	if busy:
 		return
 	if guide.active():
 		if guide.handle(e):
@@ -225,6 +228,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif top.has_method("handle") and top.handle(e):
 			get_viewport().set_input_as_handled()
 		return
+	if battle_node != null:
+		return   # the battle screen takes its own input (and opens the pause menu through open_pause)
 	if screen == null:
 		return
 	var done := false
@@ -283,6 +288,11 @@ func modal(title: String, body: Control, wide := 1100, tall := 0) -> Control:
 	m.build(title, body, wide, tall)
 	focus_default()
 	return m
+
+func overlays_close_all() -> void:
+	for c in overlays.get_children():
+		c.queue_free()
+		overlays.remove_child(c)
 
 func overlays_close_modals() -> void:
 	for c in overlays.get_children():
@@ -501,45 +511,88 @@ func start_battle(keys: Array) -> void:
 		"tier": s.enemy.get("tier"), "strength": EchoStore.strength(run), "training": false}, s)
 	save_run()   # inBattle is set: leaving now counts as a loss on Continue
 	_battle_info = {"node": n, "loadout": s.playerIds.duplicate(), "rec": rec}
-	GameAudio.music("boss" if n.type == "boss" else "battle")
-	if ResourceLoader.exists(BATTLE_SCENE):
+	var tune := "boss" if n.type == "boss" else "battle"
+	if ResourceLoader.exists(BATTLE_SCENE) and not force_standin:
 		var ps: PackedScene = load(BATTLE_SCENE)
 		battle_node = ps.instantiate()
+		battle_node.shell = self
 		hud.visible = false
+		overlays_close_all()
 		if screen:
+			screen.leave()
 			screen.queue_free(); screen = null
+		screen_name = "battle"
 		stage.hide_stage()
-		root.visible = false
+		_battle_layers(true)
 		battle_holder.add_child(battle_node)
 		battle_node.finished.connect(_on_battle_finished, CONNECT_ONE_SHOT)
-		battle_node.start(s, {"record": rec})
+		battle_node.guide_screen.connect(func(g: String): guide.on_screen(g))
+		battle_node.set_access(battle_access())
+		battle_node.start(s, {"record": rec, "music": tune})
 	else:
+		GameAudio.music(tune)
 		show_screen("standin", {"setup": s})
+
+# while the battle screen shows, the run screens' layer steps aside: their screens, HUD and vignette hide, and the
+# layer moves above the battle HUD so the pause menu, Settings, toasts and the Guide draw over the battle
+func _battle_layers(on: bool) -> void:
+	ui.layer = 20 if on else 5
+	holder.visible = not on
+	var vig := root.get_node_or_null("Vignette")
+	if vig: vig.visible = not on
+	root.visible = true
+
+# the Accessibility options (docs/accessibility.md) in the battle screen's own words (battle_screen.set_access)
+func battle_access() -> Dictionary:
+	return {"calm": GameSettings.calm(), "battle_speed": GameSettings.battle_speed(), "text": GameSettings.text_scale(),
+		"bars": GameSettings.bar_scale(), "colorblind": GameSettings.access.colors == "safe"}
+
+# true while something of the shell is over the battle (the pause menu, Settings, a Guide note): the battle waits
+func holds_battle() -> bool:
+	return overlays.get_child_count() > 0
 
 # the battle screen (or the stand-in) is done: the rules settle it, the Echo is kept, Run history notes it
 func _on_battle_finished(won: bool, record = null) -> void:
+	var how := ""
 	if battle_node != null:
+		if battle_node.ctl != null and battle_node.ctl.st.get("quit", false): how = "quit"
 		battle_node.queue_free()
 		battle_node = null
+		_battle_layers(false)
+		overlays_close_all()
+		guide.on_screen("")
 	root.visible = true
 	var info := _battle_info
 	_battle_info = {}
 	var rec = record if typeof(record) == TYPE_DICTIONARY and not record.is_empty() else info.get("rec")
+	# the battle screen's numbers for Run history ride on the record; Echoes don't keep them
+	var summary = null
+	if typeof(rec) == TYPE_DICTIONARY and rec.has("summary"):
+		summary = rec.summary
+		rec.erase("summary")
 	if not Run.finishBattle(run, won):
 		go(); return
 	var done = EchoStore.finish(rec, won)
 	if done != null:
 		echo_store.upload(done)
-	chronicle.record_battle(run, info.get("node", {}), won, "", info.get("loadout", []), rec)
+	var crec = rec
+	if summary != null:
+		crec = {"rounds": rec.get("rounds", []) if typeof(rec) == TYPE_DICTIONARY else [], "summary": summary}
+	chronicle.record_battle(run, info.get("node", {}), won, how, info.get("loadout", []), crec)
 	go()
 
 # the stand-in's way out
 func finish_standin(won: bool) -> void:
 	_on_battle_finished(won, null)
 
-# leaving a run battle counts as a loss (owner's decision)
+# leaving a run battle counts as a loss (owner's decision): the battle screen ends the battle as a quit and shows its
+# report, whose Continue comes back through _on_battle_finished; the stand-in has no report
 func quit_battle() -> void:
-	_on_battle_finished(false, null)
+	if battle_node != null:
+		overlays_close_all()
+		battle_node.quit_from_shell()
+	else:
+		_on_battle_finished(false, null)
 
 func travel(id) -> void:
 	if busy: return

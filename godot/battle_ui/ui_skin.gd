@@ -1,22 +1,30 @@
-# The battle screen's painted look, made locally until the shared theme lands (godot/ui/theme): oak and brass panels,
-# parchment cards, dark stone plaques and gold buttons, drawn once into small nine-slice pictures from the battle
-# field's own painted textures (wood grain, cloth, stone) so the HUD matches the 3D world. Every control keeps
-# ordinary theme names (panel, normal, hover, pressed, disabled, focus), so a shared Theme can replace all of it.
+# The battle screen's look, now the game's one look: the shared theme's painted pictures (oak frames, parchment, dark
+# stone, wood, gold and red buttons, card paper, the gold selection glow) and its fonts (godot/ui/theme/ui_theme.gd),
+# sized for the battle HUD. The HUD's root also carries the shared Theme (battle_screen.gd), so tooltips, scroll bars
+# and anything without its own style match the run screens.
 #
 # Sizes: the HUD is laid out for a 1600×900 screen and scaled by k (see set_screen), so it reads the same at 1920×1080
 # and on the Steam Deck (1280×800, where k stays at 0.9 or more so text stays readable at arm's length).
 extends RefCounted
 
 const P := preload("res://godot/ui/theme/palette.gd")
-const PAINT := "res://godot/battle/textures/paint/"
+const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const ICONS := "res://godot/battle_ui/icons/"
 
 static var k := 1.0
 static var text_k := 1.0      # Accessibility: Text size (1, 1.15, 1.3)
 static var colorblind := false # Accessibility: Team colours, Colourblind-safe (blue against orange)
 static var _boxes := {}
-static var _grain := {}
 static var _fonts := {}
+static var _theme: Theme
+static var _theme_k := -1.0
+
+# the run screens' Theme, for the battle HUD's root (rebuilt when the text size changes)
+static func theme() -> Theme:
+	if _theme == null or not is_equal_approx(_theme_k, text_k):
+		_theme = UITheme.build(text_k)
+		_theme_k = text_k
+	return _theme
 
 static func set_screen(sz: Vector2) -> bool:
 	var nk := clampf(minf(sz.x / 1600.0, sz.y / 900.0), 0.9, 2.0)
@@ -28,26 +36,11 @@ static func set_screen(sz: Vector2) -> bool:
 static func px(v: float) -> int:
 	return roundi(v * k)
 
-# ---------- fonts ----------
+# ---------- fonts: the game's own (godot/ui/theme/ui_theme.gd), so both halves set type the same way ----------
+# kind: display (Cinzel bold, titles and the main buttons), bold (Alegreya Sans Bold), body (Alegreya Sans)
 static func font(kind := "body") -> Font:
 	if _fonts.has(kind): return _fonts[kind]
-	var f: Font = null
-	var path: String = P.FONT_DISPLAY_PATH if kind == "display" else P.FONT_BODY_PATH
-	if ResourceLoader.exists(path): f = load(path)
-	else:
-		var sf := SystemFont.new()
-		if kind == "display":
-			sf.font_names = PackedStringArray(["Cinzel", "Trajan Pro", "Bitstream Charter", "Georgia", "DejaVu Serif", "serif"])
-			sf.font_weight = 700
-		elif kind == "bold":
-			sf.font_names = PackedStringArray(["Alegreya Sans", "Inter", "Liberation Sans", "DejaVu Sans", "sans-serif"])
-			sf.font_weight = 700
-		else:
-			sf.font_names = PackedStringArray(["Alegreya Sans", "Inter", "Liberation Sans", "DejaVu Sans", "sans-serif"])
-			sf.font_weight = 500
-		sf.antialiasing = TextServer.FONT_ANTIALIASING_GRAY
-		sf.hinting = TextServer.HINTING_LIGHT
-		f = sf
+	var f: Font = UITheme.font({"display": "display", "bold": "body_bold", "medium": "body_medium"}.get(kind, "body"))
 	_fonts[kind] = f
 	return f
 
@@ -104,117 +97,67 @@ static func icon_tex(name: String) -> Texture2D:
 	var p := ICONS + name + ".svg"
 	return load(p) if ResourceLoader.exists(p) else null
 
-# ---------- the painted boxes ----------
-# kinds: oak (wood panel, brass rim), parch (parchment, dark wood rim), stone (dark stone plaque, iron rim),
-# gold (the main button), btn (an oak button), card (a shelf card), chip (a small dark pill), glass (see-through dark)
-const KINDS := {
-	"oak": {"top": "#6a4a30", "bot": "#3b2819", "grain": "6a4428_wood", "gk": 0.55, "rim": ["#f0cf85", "#b98a34", "#6e4a16"], "border": 4.0, "r": 12.0, "shadow": 10.0, "alpha": 0.97},
-	"parch": {"top": "#f3e7c8", "bot": "#d8c39a", "grain": "efe6d2_cloth", "gk": 0.45, "rim": ["#8a6038", "#5a3b25", "#3a2616"], "border": 3.0, "r": 9.0, "shadow": 8.0, "alpha": 1.0},
-	"stone": {"top": "#4a4352", "bot": "#2a2530", "grain": "8f8372_stone", "gk": 0.5, "rim": ["#e8c477", "#a87a2c", "#5c3e12"], "border": 3.0, "r": 10.0, "shadow": 10.0, "alpha": 0.94},
-	"gold": {"top": "#ffe08a", "bot": "#c58a22", "grain": "e3b24f_metal", "gk": 0.35, "rim": ["#7a5014", "#4e320a", "#2e1d06"], "border": 3.0, "r": 11.0, "shadow": 6.0, "alpha": 1.0},
-	"btn": {"top": "#7a5636", "bot": "#4a3020", "grain": "a5713f_wood", "gk": 0.5, "rim": ["#e8c477", "#a87a2c", "#5c3e12"], "border": 2.5, "r": 9.0, "shadow": 5.0, "alpha": 1.0},
-	"card": {"top": "#f5ead0", "bot": "#dcc8a0", "grain": "f1e6cf_cloth", "gk": 0.4, "rim": ["#9a7448", "#6a4a2c", "#3a2616"], "border": 2.5, "r": 8.0, "shadow": 6.0, "alpha": 1.0},
-	"chip": {"top": "#3a3240", "bot": "#241f29", "grain": "8f8372_stone", "gk": 0.3, "rim": ["#c9a45a", "#8a6a2c", "#4a3410"], "border": 1.5, "r": 8.0, "shadow": 3.0, "alpha": 0.95},
-	"glass": {"top": "#1f1a24", "bot": "#120f15", "grain": "8f8372_stone", "gk": 0.25, "rim": ["#d9b062", "#8e6a28", "#4a3410"], "border": 2.0, "r": 10.0, "shadow": 8.0, "alpha": 0.86},
-	"red": {"top": "#b4483a", "bot": "#6e2219", "grain": "c8473b_cloth", "gk": 0.35, "rim": ["#f0cf85", "#b98a34", "#6e4a16"], "border": 2.5, "r": 9.0, "shadow": 5.0, "alpha": 1.0},
+# ---------- the painted boxes: the shared theme's pictures (godot/ui/theme/textures, painted by paint_ui.py) ----------
+# kinds: oak (wood panel in a brass frame), parch (parchment), stone (dark stone plaque), gold (the main button),
+# btn (a wood plank button), card (a shelf card), chip (a small dark stone pill), glass (dark stone, a little
+# see-through), red (a warning). Each: [normal, hover, pressed] pictures, the edge kept unstretched, alpha.
+const SKIN := {
+	"oak": [["frame_oak", "frame_oak", "frame_oak"], 30, 0.97],
+	"parch": [["parchment", "parchment", "parchment"], 22, 1.0],
+	"stone": [["stone", "stone_hi", "stone"], 14, 0.95],
+	"gold": [["btn_gold_normal", "btn_gold_hover", "btn_gold_pressed"], 14, 1.0],
+	"btn": [["btn_wood_normal", "btn_wood_hover", "btn_wood_pressed"], 14, 1.0],
+	"card": [["card", "card", "card"], 16, 1.0],
+	"chip": [["stone", "stone_hi", "stone"], 7, 0.95],
+	"glass": [["stone", "stone", "stone"], 14, 0.9],
+	"red": [["btn_red_normal", "btn_red_hover", "btn_red_pressed"], 10, 1.0],
 }
+const BUTTONS := ["gold", "btn", "red", "chip"]
 
-# state: "" normal, "hover", "pressed", "disabled", "sel" (selected: a gold glow)
+# state: "" normal, "hover", "pressed", "disabled", "sel" (selected: the shared gold glow round it)
 static func box(kind: String, state := "", pad := Vector4(-1, -1, -1, -1)) -> StyleBox:
 	var key := "%s|%s|%s" % [kind, state, pad]
 	if _boxes.has(key): return _boxes[key]
-	var o: Dictionary = KINDS[kind]
-	var sh: float = o.shadow * k
-	var r: float = o.r * k
-	var bd: float = o.border * k
-	var tex := _make(o, state)
+	var o: Array = SKIN[kind]
+	var m: float = o[1]
 	var sb := StyleBoxTexture.new()
-	sb.texture = tex
-	var m := sh + r + bd + 3
+	var pic: String = o[0][{"hover": 1, "pressed": 2}.get(state, 0)]
+	if state == "disabled" and kind in BUTTONS: pic = "btn_stone_normal"
+	sb.texture = UITheme.tex(pic + ".png")
+	if state == "sel":
+		sb.texture = _glowing(pic)
+		sb.expand_margin_left = GLOW; sb.expand_margin_right = GLOW; sb.expand_margin_top = GLOW; sb.expand_margin_bottom = GLOW
+		m += GLOW
 	sb.texture_margin_left = m; sb.texture_margin_right = m; sb.texture_margin_top = m; sb.texture_margin_bottom = m
-	# the picture is drawn at its own pixel size; the shadow sits outside the control's rect
-	sb.expand_margin_left = sh; sb.expand_margin_right = sh; sb.expand_margin_top = sh * 0.6; sb.expand_margin_bottom = sh * 1.4
-	var pp := pad * k if pad.x >= 0 else Vector4(r + bd, r * 0.6 + bd, r + bd, r * 0.6 + bd)
+	sb.modulate_color = Color(1, 1, 1, o[2])
+	if state == "disabled" and not kind in BUTTONS: sb.modulate_color = Color(0.7, 0.68, 0.66, o[2])
+	if state == "hover" and o[0][1] == o[0][0]: sb.modulate_color = Color(1.0, 0.97, 0.9, o[2])
+	var base := m - (GLOW if state == "sel" else 0.0)
+	var pp := pad * k if pad.x >= 0 else Vector4(base, base * 0.7, base, base * 0.7)
+	if state == "pressed" and kind in BUTTONS: pp += Vector4(0, 2, 0, -2)
 	sb.content_margin_left = pp.x; sb.content_margin_top = pp.y; sb.content_margin_right = pp.z; sb.content_margin_bottom = pp.w
-	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
-	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_STRETCH
 	_boxes[key] = sb
 	return sb
 
-static func _grain_img(name: String) -> Image:
-	if _grain.has(name): return _grain[name]
-	var img: Image = null
-	var p := PAINT + name + ".png"
-	if ResourceLoader.exists(p):
-		img = (load(p) as Texture2D).get_image()
-		if img.is_compressed(): img.decompress()
-		img.convert(Image.FORMAT_RGB8)
-	_grain[name] = img
-	return img
-
-# draws one nine-slice picture: soft drop shadow, a dark ink edge, a bevelled metal or wood rim, the grained body with
-# a soft inner shadow, and a highlight line along the top inside the rim
-static func _make(o: Dictionary, state: String) -> Texture2D:
-	var sh: float = o.shadow * k; var r: float = o.r * k; var bd: float = o.border * k
-	var W := int(ceil(2 * (sh + r + bd + 3) + 64))
-	var H := int(ceil(2 * (sh + r + bd + 3) + 40))
-	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
-	var top := Color(o.top); var bot := Color(o.bot)
-	var rim: Array = [Color(o.rim[0]), Color(o.rim[1]), Color(o.rim[2])]
-	var lift := 1.0
-	match state:
-		"hover": lift = 1.13
-		"pressed": lift = 0.86
-		"disabled":
-			top = top.lerp(Color(top.get_luminance(), top.get_luminance(), top.get_luminance()), 0.65).darkened(0.25)
-			bot = bot.lerp(Color(bot.get_luminance(), bot.get_luminance(), bot.get_luminance()), 0.65).darkened(0.25)
-			for i in 3: rim[i] = rim[i].lerp(Color(0.4, 0.38, 0.4), 0.6)
-		"sel":
-			rim = [Color("#fff4c4"), Color("#ffd86a"), Color("#c08a1e")]
-			lift = 1.08
-	var g := _grain_img(o.grain)
-	var gk: float = o.gk
-	var gmean := 0.5
-	if g:
-		var s := 0.0
-		for i in 64: s += g.get_pixel((i * 37) % g.get_width(), (i * 53) % g.get_height()).get_luminance()
-		gmean = s / 64.0
-	var x0 := sh; var y0 := sh * 0.6; var x1 := W - sh; var y1 := H - sh * 1.4
-	var alpha: float = o.alpha
-	var glow := state == "sel"
+const GLOW := 12.0
+# a picture with the shared selection glow (select.png's gold) drawn round it
+static func _glowing(pic: String) -> Texture2D:
+	var img: Image = UITheme.tex(pic + ".png").get_image()
+	if img.is_compressed(): img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var g := int(GLOW)
+	var W := img.get_width() + 2 * g; var H := img.get_height() + 2 * g
+	var out := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	var r := 10.0
 	for y in H:
 		for x in W:
-			var px_ := Vector2(x + 0.5, y + 0.5)
-			# signed distance to the rounded rect (negative inside)
-			var q := Vector2(maxf(x0 + r - px_.x, px_.x - (x1 - r)), maxf(y0 + r - px_.y, px_.y - (y1 - r)))
+			var q := Vector2(maxf(g + r - x - 0.5, x + 0.5 - (W - g - r)), maxf(g + r - y - 0.5, y + 0.5 - (H - g - r)))
 			var d := Vector2(maxf(q.x, 0), maxf(q.y, 0)).length() + minf(maxf(q.x, q.y), 0.0) - r
-			var c := Color(0, 0, 0, 0)
-			if d > 0:
-				var a := 0.42 * pow(1.0 - clampf(d / sh, 0, 1), 2.0)
-				if glow: c = Color(1.0, 0.8, 0.3, 0.75 * pow(1.0 - clampf(d / sh, 0, 1), 1.6))
-				else: c = Color(0.04, 0.02, 0.03, a)
-			else:
-				var v := clampf((px_.y - y0) / maxf(1.0, y1 - y0), 0, 1)
-				if d > -1.4:
-					c = Color(0.08, 0.05, 0.05, 1)
-				elif d > -(1.4 + bd):
-					# the rim: light at the top, dark at the bottom, a bright line in its middle
-					var t := (-(d) - 1.4) / bd
-					var base: Color = rim[1].lerp(rim[0], 1.0 - v) if v < 0.5 else rim[1].lerp(rim[2], (v - 0.5) * 2)
-					c = base.lightened(0.25 * (1.0 - absf(t - 0.4) * 2.5)) if absf(t - 0.4) < 0.4 else base
-					c.a = 1
-				else:
-					var body := top.lerp(bot, v)
-					if g:
-						var gp := g.get_pixel(int(x * 1.7 + 13) % g.get_width(), int(y * 1.7 + 7) % g.get_height()).get_luminance()
-						body = body * (1.0 + (gp - gmean) * gk * 1.6)
-					var inner := -(d + 1.4 + bd)
-					body = body * lerpf(0.72, 1.0, clampf(inner / 7.0, 0, 1))
-					if inner < 1.6 and v < 0.45: body = body.lightened(0.22)
-					body = Color(body.r * lift, body.g * lift, body.b * lift)
-					c = Color(body, alpha)
-			img.set_pixel(x, y, c)
-	return ImageTexture.create_from_image(img)
+			if d > -3.0:
+				var a := 0.95 if d < 1.5 else 0.8 * pow(1.0 - clampf((d - 1.5) / (g - 1.5), 0, 1), 1.6)
+				out.set_pixel(x, y, Color(1.0, 0.84, 0.42, a) if d < 1.5 else Color(1.0, 0.78, 0.3, a))
+	out.blend_rect(img, Rect2i(Vector2i.ZERO, img.get_size()), Vector2i(g, g))
+	return ImageTexture.create_from_image(out)
 
 # ---------- controls ----------
 static func panel(kind := "oak", pad := Vector4(-1, -1, -1, -1)) -> PanelContainer:
@@ -225,15 +168,7 @@ static func panel(kind := "oak", pad := Vector4(-1, -1, -1, -1)) -> PanelContain
 static func focus_box() -> StyleBox:
 	var key := "focus"
 	if _boxes.has(key): return _boxes[key]
-	var f := StyleBoxFlat.new()
-	f.bg_color = Color(0, 0, 0, 0)
-	f.draw_center = false
-	f.border_color = Color("#ffd86a")
-	f.set_border_width_all(px(3))
-	f.set_corner_radius_all(px(12))
-	f.expand_margin_left = px(4); f.expand_margin_right = px(4); f.expand_margin_top = px(4); f.expand_margin_bottom = px(4)
-	f.shadow_color = Color(1.0, 0.78, 0.3, 0.55)
-	f.shadow_size = px(8)
+	var f := UITheme.sbt("focus.png", 30, Vector4.ZERO, 9.0)   # the run screens' gold focus glow
 	_boxes[key] = f
 	return f
 
@@ -251,7 +186,7 @@ static func style_button(b: Button, kind := "btn", size := 18.0, pad := Vector4(
 	b.add_theme_stylebox_override("hover_pressed", box(kind, "pressed", pad))
 	b.add_theme_stylebox_override("disabled", box(kind, "disabled", pad))
 	b.add_theme_stylebox_override("focus", focus_box())
-	b.add_theme_font_override("font", font("display" if kind == "gold" else "bold"))
+	b.add_theme_font_override("font", font("display" if kind in ["gold", "btn", "red"] else "bold"))
 	b.add_theme_font_size_override("font_size", px(size * text_k))
 	var dark := kind == "gold" or kind == "card" or kind == "parch"
 	var fc := Color("#2a1a08") if dark else Color("#f5ead0")
@@ -262,7 +197,19 @@ static func style_button(b: Button, kind := "btn", size := 18.0, pad := Vector4(
 	b.add_theme_color_override("font_hover_pressed_color", fc)
 	b.add_theme_color_override("font_disabled_color", Color(fc, 0.45))
 	if not dark:
-		b.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.03, 0.9))
-		b.add_theme_constant_override("outline_size", px(3))
+		b.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.02, 0.85))
+		b.add_theme_constant_override("outline_size", px(4))
+	else:
+		b.add_theme_color_override("font_outline_color", Color(1, 0.94, 0.75, 0.35))
+		b.add_theme_constant_override("outline_size", px(1))
 	b.focus_mode = Control.FOCUS_ALL
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	if not b.has_meta("sfx"):
+		b.set_meta("sfx", true)
+		b.pressed.connect(func(): sfx("confirm" if kind == "gold" else "click"))
+
+# the run screens' interface sounds (GameAudio), for the battle HUD's presses
+static func sfx(name: String) -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	var a: Node = tree.root.get_node_or_null("GameAudio") if tree else null
+	if a: a.ui(name)

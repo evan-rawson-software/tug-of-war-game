@@ -28,6 +28,7 @@ var _anim: Array = []           # [node, kind, data]
 var _view := {}
 var _user_az := 0.0
 var _flame_mats: Array = []
+var _we: WorldEnvironment          # leaves the tree while a battle shows: one world, one environment (the battle's)
 
 func _ready() -> void:
 	_bf = Field.new()
@@ -53,7 +54,7 @@ func _ready() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_contrast = 1.05
 	env.adjustment_saturation = 1.05
-	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
+	_we = WorldEnvironment.new(); _we.environment = env; add_child(_we)
 	sun = DirectionalLight3D.new()
 	sun.light_color = Color("#fff0d0")
 	sun.light_energy = 1.45
@@ -73,6 +74,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if is_instance_valid(_bf): _bf.free()
+	if is_instance_valid(_we) and _we.get_parent() == null: _we.free()
 
 func calm() -> bool:
 	var g := get_node_or_null("/root/GameSettings")
@@ -82,6 +84,7 @@ func calm() -> bool:
 # key: when the same name and key show again the scene stays (only its data is refreshed where it can be)
 func show_scene(name: String, data := {}, key := "") -> void:
 	visible = true
+	if _we and _we.get_parent() == null: add_child(_we)
 	camera.current = true
 	if name == scene_name and key != "" and key == scene_key:
 		if map and name == "map": map.refresh(data)
@@ -110,11 +113,12 @@ func clear() -> void:
 	scene_name = ""
 	scene_key = ""
 
-# while a battle runs (its own world), the stage steps aside
+# while a battle runs, the stage steps aside: hidden, its camera off and its environment out of the shared world
 func hide_stage() -> void:
 	clear()
 	visible = false
 	camera.current = false
+	if _we and _we.get_parent() == self: remove_child(_we)
 
 func _process(dt: float) -> void:
 	_t += dt
@@ -132,6 +136,8 @@ func _process(dt: float) -> void:
 				n.scale.y = 1.0 + (0.0 if still else sin(_t * 13.0 + a[2]) * 0.15)
 			"march":
 				_march(n, a[2])
+			"model":
+				Minis.animate(n, _t, still)
 			"orbit":
 				if not still:
 					n.position = a[2] + Vector3(sin(_t * 0.7 + a[3]), sin(_t * 1.3 + a[3]) * 0.25, cos(_t * 0.7 + a[3])) * 0.35
@@ -229,6 +235,8 @@ func _mini(def: Dictionary, pos: Vector3, rot := 0.0, s := 1.0, o := {}) -> Node
 	var cr := m.get_node_or_null("Crystal")
 	if cr:
 		_anim.append([cr, "bob", cr.position.y])
+	if m.get_meta("real", false):
+		_anim.append([m, "model", 0])
 	return m
 
 func _soldier(team: int, pos: Vector3, rot: float, data: Dictionary) -> Node3D:

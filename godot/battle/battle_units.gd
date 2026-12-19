@@ -6,6 +6,10 @@
 # unit flinches and flashes (u.hit), a dodge leans aside, and a unit the battle removed plays its death, then sinks.
 extends Node3D
 
+# a unit's blow lands now, or its arrow or stone leaves now (the moment src/audio.js plays its attack sound):
+# type (soldier, brute, archer, flyer, siege, caster), its building's element (casters sound like it), where, at what
+signal attacked(type: String, element, from: Vector3, to: Vector3)
+
 const L := preload("res://godot/battle/battle_lane.gd")
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
@@ -286,6 +290,7 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 	if u.cd > r.cd + 0.05:
 		r.atk_t = 0.0
 		_shoot(r, u)
+		attacked.emit(r.type, u.get("se"), Vector3(r.x, 1.2, r.z), r.tg_pos)
 	else:
 		r.atk_t += dt
 	r.cd = u.cd

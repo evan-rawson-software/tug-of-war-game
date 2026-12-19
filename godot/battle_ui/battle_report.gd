@@ -55,7 +55,7 @@ func open(c, is_standalone: bool) -> void:
 	v.add_child(scroll)
 	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", UI.px(22)); cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(cols)
-	var c1 := VBoxContainer.new(); c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c1.size_flags_stretch_ratio = 1.1; cols.add_child(c1)
+	var c1 := VBoxContainer.new(); c1.name = "ReportDamage"; c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c1.size_flags_stretch_ratio = 1.1; cols.add_child(c1)
 	c1.add_child(_heading("Your buildings" if ctl.players() > 1 else "Damage by building"))
 	c1.add_child(_table(r.rows, "Building"))
 	var note := UI.label("Sold buildings aren't listed.", 13, Color("#7a6650")); c1.add_child(note)

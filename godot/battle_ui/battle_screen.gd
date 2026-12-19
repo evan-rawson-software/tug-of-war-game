@@ -5,7 +5,15 @@
 # Contract with the run screens:
 #   start(setup, opts)  setup = {playerIds, enemy, opts} as Run.battleSetup returns it; opts.record = {} to record the
 #                       player's actions for Echoes (passed to the battle as its record option).
-#   finished(won, record)  after the player leaves the report. Quit (with a confirm) counts as a loss.
+#   finished(won, record)  after the player leaves the report. Quit (with a confirm) counts as a loss. record.summary
+#                       holds the battle's numbers for Run history (godot/ui/core/chronicle.gd battle_summary fields).
+#   opts.music          "battle" (default) or "boss": the music while it fights; "victory" or "defeat" at the end.
+#   shell               the run screens' router (godot/ui/main.gd), set before start: then Quit and Escape open its
+#                       pause menu (one pause and quit flow), its Guide points at this screen's anchors (guide_screen
+#                       says which chapter: build, combat, report), and the battle waits while its menus are open.
+# Sounds (GameAudio): presses, placing, upgrades, the gold mine and tower, Start round, and each unit's attack as in
+# src/audio.js (soldier sword, brute club, archer twang then arrow hit, flyer claw, siege launch then crash, a caster
+# its building's element). Steam rich presence: "Battle" with the round.
 #
 # Run it on its own and it plays a sample battle (battle_controller.gd sample_setup), with Rematch and New battle on
 # the report:   godot --path . res://godot/battle_ui/battle_screen.tscn
@@ -19,6 +27,7 @@
 extends Node
 
 signal finished(won: bool, record: Dictionary)
+signal guide_screen(name: String)    # the Guide's chapter for what shows now: build, combat or report
 
 const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
 const Board := preload("res://godot/battle_ui/base_board.gd")
@@ -30,7 +39,12 @@ const BM := preload("res://godot/battle_ui/building_models.gd")
 const ViewScene := preload("res://godot/battle/battle_view.tscn")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
+# src/audio.js: which sound each kind of unit makes, casters by element, and how long arrows and stones fly
+const ATTACK_SOUND := {"soldier": "sword", "brute": "club", "archer": "twang", "flyer": "claw", "siege": "launch"}
+const ELEMENT_SOUND := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "earth", "Shadow": "shadow", "Light": "light"}
+const FLIGHT := {"archer": 0.22, "siege": 0.5}
 
 var ctl
 var view
@@ -43,6 +57,9 @@ var _over_t := -1.0
 var _press := Vector2.INF
 var _seed := 7
 var _frame_wait := -1.0   # the build view frames your base in the free part of the screen once its glide ends
+var shell = null          # the run screens' router, when the battle is part of a run
+var _music := "battle"
+var _pending_sounds: Array = []   # [battle clock due, name, pan, vol]: arrows and stones landing
 
 func _ready() -> void:
 	ctl = Ctl.new()
@@ -58,11 +75,15 @@ func _ready() -> void:
 	view.add_child(board)
 	board.position = Board.world_pos()
 	view.set_base_box(Board.world_box())
+	view.units.attacked.connect(_on_attack)
 	shots = Shots.new(); shots.name = "ModelShots"; add_child(shots)
-	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; add_child(hud)
+	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots
+	if shell != null: hud.quit_label = "Menu"
+	add_child(hud)
 	hud.quit_confirmed.connect(_on_quit)
 	get_viewport().size_changed.connect(func(): _fit_build_view.call_deferred(); _frame_wait = 0.0)
 	hud.start_round_pressed.connect(func(): ctl.start_round())
+	hud.quit_router = _ask_quit
 	# a controller's A on a card goes straight onto the board's tiles (docs/controls.md)
 	hud.card_pressed.connect(func(_id): if hud.pad_mode and ctl.sel_card != "": _to_board())
 	_maybe_standalone.call_deferred()
@@ -88,6 +109,10 @@ func _maybe_standalone() -> void:
 
 # ---------- the contract ----------
 func start(setup: Dictionary, opts: Dictionary = {}) -> void:
+	opts = opts.duplicate()
+	_music = str(opts.get("music", "battle"))
+	opts.erase("music")
+	_pending_sounds.clear()
 	if report: report.queue_free(); report = null
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
@@ -106,13 +131,106 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	_frame_wait = 0.0
 	hud.set_phase_visuals(true)
 	hud.show_banner("Round 1", "Build phase: place your buildings")
+	_audio("music", _music)
+	_status()
+	_guide.call_deferred("build")
 
 func _on_quit() -> void:
 	ctl.quit_battle()
 
+# the shell's pause menu said Quit battle (it asked first): the battle ends as a quit, a loss; the report follows
+func quit_from_shell() -> void:
+	if ctl.st.is_empty() or ctl.st.phase == "over": return
+	hud.close_quit()
+	ctl.quit_battle()
+
+# the shell holds the battle while its pause menu, Settings or another of its overlays is open
+func _held() -> bool:
+	return shell != null and is_instance_valid(shell) and shell.holds_battle()
+
+# Quit, Escape or B with nothing to cancel: in a run that is the shell's pause menu; alone, the screen's own confirm
+func _ask_quit() -> void:
+	if shell != null and is_instance_valid(shell):
+		hud.close_quit()
+		shell.open_pause()
+	else:
+		hud.open_quit()
+
+func _guide(name: String) -> void:
+	guide_screen.emit(name)
+
+func _status() -> void:
+	var ss := get_node_or_null("/root/SteamService")
+	if ss and not ctl.st.is_empty(): ss.show_status("Battle", {"round": ctl.st.round})
+
+func _audio(what: String, arg = "", pan := 0.0, vol := 1.0) -> void:
+	var a := get_node_or_null("/root/GameAudio")
+	if a == null: return
+	match what:
+		"music": a.music(arg)
+		"ui": a.ui(arg)
+		"play": a.play(arg, pan, vol)
+
+# where a point of the field sits on screen decides its sound's pan and how loud it is (src/audio.js place)
+func _place(p: Vector3) -> Vector2:
+	var cam: Camera3D = view.camera
+	if cam == null or cam.is_position_behind(p): return Vector2(0, 0.35)
+	var sp := cam.unproject_position(p)
+	var vs := get_viewport().get_visible_rect().size
+	var nx := sp.x / maxf(1.0, vs.x) * 2.0 - 1.0
+	var ny := sp.y / maxf(1.0, vs.y) * 2.0 - 1.0
+	var off := absf(nx) > 1.05 or absf(ny) > 1.05
+	return Vector2(nx * 0.75, 0.35 if off else 1.0)
+
+func _clock() -> float:
+	return float(ctl.st.round) * 1000.0 + float(ctl.st.t)
+
+func _on_attack(type: String, element, from: Vector3, to: Vector3) -> void:
+	if ctl.st.is_empty() or ctl.st.phase != "combat": return
+	var name: String = ELEMENT_SOUND.get(str(element), "arcane") if type == "caster" else ATTACK_SOUND.get(type, "sword")
+	var pv := _place(from)
+	_audio("play", name, pv.x, pv.y)
+	if FLIGHT.has(type):
+		var pt := _place(to)
+		_pending_sounds.append([_clock() + FLIGHT[type], "arrowHit" if type == "archer" else "crash", pt.x, pt.y])
+		if _pending_sounds.size() > 64: _pending_sounds = _pending_sounds.slice(_pending_sounds.size() - 64)
+
+func _land_sounds() -> void:
+	if _pending_sounds.is_empty() or ctl.st.is_empty(): return
+	var c := _clock()
+	var keep := []
+	for s in _pending_sounds:
+		if s[0] <= c:
+			if c - s[0] < 0.3: _audio("play", s[1], s[2], s[3])
+		else: keep.append(s)
+	_pending_sounds = keep
+
+# the numbers Run history keeps for this battle (godot/ui/core/chronicle.gd battle_summary; src/chronicle.js
+# battleSummary): rounds, kills, damage, tower life left, tower upgrades, overtime, best building, per building
+func summary() -> Dictionary:
+	var st: Dictionary = ctl.st
+	var p = ctl.side()
+	var b := {"rounds": int(st.round), "overtime": int(st.round) >= int(Sim.C("overtimeFrom")),
+		"tower_life_left": roundi(100.0 * maxf(0.0, float(ctl.tower_side().towerHp)) / maxf(1.0, float(ctl.tower_side().towerMaxHp))),
+		"tower_upgrades": int(ctl.tower_side().towerLvl), "kills": 0, "damage": 0, "best_building": "", "per_building": {}}
+	var dealt := 0.0
+	for k in p.dealt: dealt += float(p.dealt[k])
+	b.damage = roundi(dealt)
+	var top := ""; var top_d := -1
+	for pl in p.placed:
+		var id := Chronicle.base_of(pl.def.get("base", pl.def.id))
+		if not b.per_building.has(id): b.per_building[id] = {"kills": 0, "damage": 0, "best_level": 0}
+		var r: Dictionary = b.per_building[id]
+		r.kills += int(pl.kills); r.damage += roundi(float(pl.dmgDone)); r.best_level = maxi(int(r.best_level), maxi(1, int(pl.level)))
+		b.kills += int(pl.kills)
+		if r.damage > top_d: top_d = r.damage; top = id
+	b.best_building = top if top_d > 0 else ""
+	return b
+
 func _leave(action: String) -> void:
 	var won: bool = ctl.won()
 	var rec = ctl.record if ctl.record != null else {}
+	if typeof(rec) == TYPE_DICTIONARY and not standalone: rec["summary"] = summary()
 	if standalone and action == "rematch":
 		var s: Dictionary = ctl.setup
 		start(s, {"record": {}})
@@ -127,8 +245,9 @@ func _leave(action: String) -> void:
 # ---------- every frame ----------
 func _process(dt: float) -> void:
 	if ctl.st.is_empty(): return
-	if report == null and hud.dialog == null:
+	if report == null and hud.dialog == null and not _held():
 		ctl.advance(dt)
+		_land_sounds()
 	elif ctl.st.phase == "combat":
 		ctl.alpha = clampf(ctl.acc / Sim.C("dt"), 0, 1)
 	view.alpha = ctl.alpha
@@ -170,6 +289,7 @@ func _open_report() -> void:
 	hud.set_top_visible(false)
 	report.open(ctl, standalone)
 	report.left.connect(_leave)
+	_guide("report")
 
 # ---------- what the controller says ----------
 func _on_changed() -> void:
@@ -178,7 +298,10 @@ func _on_changed() -> void:
 
 func _on_phase(from: String, to: String) -> void:
 	board.sync()
+	if to in ["build", "combat"]: _status()
 	if to == "combat":
+		_audio("ui", "whoosh")
+		_guide("combat")
 		view.camera.set_build_view(false)
 		view.camera.reset_view()
 		_frame_wait = -1.0
@@ -189,6 +312,8 @@ func _on_phase(from: String, to: String) -> void:
 		hud.show_banner("Round %d" % ctl.st.round, ("Overtime: every unit deals +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
 		board.hop_spawners()
 	elif to == "build":
+		_audio("ui", "page")
+		_guide("build")
 		view.camera.set_build_view(true)
 		view.camera.reset_view()
 		_frame_wait = 0.0
@@ -199,6 +324,9 @@ func _on_phase(from: String, to: String) -> void:
 		if got > 0: hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "+%d" % roundi(got), Color("#ffe08a"))
 	elif to == "over":
 		_over_t = 0.0
+		_pending_sounds.clear()
+		_audio("music", "victory" if ctl.won() else "defeat")
+		_audio("ui", "chime" if ctl.won() else "deny")
 		hud.set_phase_visuals(false)
 		hud.speed_btn.visible = false
 		hud.unit_card.visible = false
@@ -211,6 +339,7 @@ static func P_GOLD() -> String: return "#f0cf85"
 
 func _on_acted(what: String, uid: int) -> void:
 	var cam: Camera3D = view.camera
+	_audio("ui", {"place": "confirm", "sell": "coin", "upgrade": "coin", "path": "chime", "mine": "coin", "tower": "coin", "refused": "deny"}.get(what, "click"))
 	match what:
 		"upgrade", "path":
 			var b = ctl.building(uid)
@@ -252,9 +381,13 @@ func _to_shelf() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if ctl.st.is_empty() or report != null: return
+	if _held(): return
+	if shell != null and is_instance_valid(shell) and shell.guide.would_handle(e): return
 	if hud.dialog != null:
 		if e.is_action_pressed("ui_cancel"): hud.close_quit(); get_viewport().set_input_as_handled()
 		return
+	if e.is_action_pressed("tow_settings") and shell != null and is_instance_valid(shell):
+		shell.open_settings(); get_viewport().set_input_as_handled(); return
 	var cam: Camera3D = view.camera
 	var build: bool = ctl.is_build()
 	# pointer
@@ -296,6 +429,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if not build and ctl.sel_unit >= 0: ctl.select_unit(-1)
 		elif build and (ctl.sel_card != "" or ctl.sel_uid): ctl.deselect()
 		elif build and board.cursor.x >= 0: _to_shelf()
+		elif ctl.st.phase != "over": _ask_quit()
 		get_viewport().set_input_as_handled()
 	elif build and get_viewport().gui_get_focus_owner() == null:
 		# the board's cursor (the controller and the arrow keys)
@@ -360,6 +494,7 @@ func _tap(p: Vector2) -> void:
 # once, mid-battle too; none of it changes the battle.
 func set_access(o: Dictionary) -> void:
 	var calm: bool = o.get("calm", false)
+	if ctl == null: return
 	board.calm = calm; hud.calm = calm; view.fx.calm = calm
 	ctl.access_speed = float(o.get("battle_speed", 1.0))
 	view.overlay.bar_scale = float(o.get("bars", 1.0))
@@ -375,15 +510,25 @@ func set_access(o: Dictionary) -> void:
 	hud.rebuild()
 
 # ---------- the Guide's anchors (src/tutorial-steps.js names) ----------
+# the HUD control behind a Guide step's target, if it is one (the Guide frames it and listens for its press)
+const GUIDE_NODES := {"towers": "TowerYou", "gold": "Gold", "mine": "GoldMine", "tower": "TowerUpgrade", "startRound": "StartRound",
+	"roundTimer": "RoundTimer", "shelf": "Shelf", "buildMenu": "Shelf", "buildCard": "Shelf", "details": "Details", "strip": "Strip",
+	"speed": "Speed", "bonuses": "Tabs", "unitInfo": "UnitCard", "reportDamage": "ReportDamage", "report": "Scroll"}
+
+func tutorial_control(target: String) -> Control:
+	if not GUIDE_NODES.has(target) or target == "towers": return null
+	var where: Node = report if target.begins_with("report") else hud.root
+	if where == null or not is_instance_valid(where): return null
+	var n := where.find_child(GUIDE_NODES[target], true, false) as Control
+	return n if n and n.is_visible_in_tree() else null
+
 # a rect on the screen for a Guide step's target, or an empty Rect2
 func tutorial_anchor(target: String) -> Rect2:
 	var cam: Camera3D = view.camera
-	var node_for := {"towers": "TowerYou", "gold": "Gold", "mine": "GoldMine", "tower": "TowerUpgrade", "startRound": "StartRound",
-		"roundTimer": "RoundTimer", "shelf": "Shelf", "details": "Details", "strip": "Strip", "speed": "Speed"}
-	if node_for.has(target):
-		var n := hud.root.find_child(node_for[target], true, false) as Control
-		if target == "towers": return hud.tower_you.get_global_rect().merge(hud.tower_foe.get_global_rect())
-		return n.get_global_rect() if n and n.is_visible_in_tree() else Rect2()
+	if target == "towers": return hud.tower_you.get_global_rect().merge(hud.tower_foe.get_global_rect())
+	if GUIDE_NODES.has(target):
+		var n := tutorial_control(target)
+		return n.get_global_rect() if n else Rect2()
 	match target:
 		"grid":
 			var r := Rect2(board.cell_screen(cam, Vector2i(0, 0)), Vector2.ZERO)
