@@ -171,7 +171,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Burning pitch: Shots leave fire on the ground for 3 seconds (hits up to 3). Grows 25% of 3 per level after 4.
 
 **Frostfang Kennels** (Frost, spawner, Bronze, 1x1, 50 gold)
-- Unit: 2 x Frost Wolf, melee, Slashing damage, Light armor. Health 170, damage 17 every 0.9s, range 2.5, speed 9.
+- Unit: 2 x Frost Wolf, melee, Slashing damage, Light armor. Health 140, damage 17 every 0.9s, range 2.5, speed 9.
 - Ability: Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.
 - Partner effect: Units of a touching Frost building of another faction move 20% faster.
 - Path A, Pack hunt: The Howl drives every ally nearby, not just wolves. Does not grow.

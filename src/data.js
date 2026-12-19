@@ -207,7 +207,7 @@
       adj: { to: 'neighbor', addN: 1 } },
     // Frostfang Kennels replaces Frostfang Bazaar (placeholder numbers)
     { id: 'o_frost', name: 'Frostfang Kennels', faction: 'Orcs', element: 'Frost', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
-      unit: U('Frost Wolf', 2, 170, 17, 0.9, 2.5, 9, 'melee', 'Slashing', 'Light', { howl: 0.3 }),
+      unit: U('Frost Wolf', 2, 140, 17, 0.9, 2.5, 9, 'melee', 'Slashing', 'Light', { howl: 0.3 }),
       text: 'Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.',
       adjText: 'Units of a touching Frost building of another faction move 20% faster.',
       adj: { to: 'neighbor', spdMult: 1.2 } },
