@@ -2351,5 +2351,292 @@
    0,
    6
   ]
- ]
+ ],
+ "RUN": {
+  "RUN_CFG": {
+   "lives": 3,
+   "offerSize": 3,
+   "loadout": 6,
+   "startOffer": 6,
+   "startPicks": 4,
+   "floorPlan": [
+    "battle",
+    "battle",
+    "other",
+    "battle",
+    "mixed",
+    "battle",
+    "other",
+    "battle",
+    "mixed",
+    "battle",
+    "other",
+    "battle",
+    "boss"
+   ],
+   "widthMin": 3,
+   "widthMax": 4,
+   "eliteFrom": 3,
+   "eliteChance": 0.25,
+   "mixedBattleChance": 0.5,
+   "otherWeights": {
+    "shop": 4,
+    "event": 3,
+    "upgrade": 3
+   },
+   "stages": [
+    {
+     "toFloor": 3,
+     "tier": "early",
+     "poolSize": 4,
+     "ai": {
+      "delay": 3,
+      "mistake": 0.35
+     },
+     "startLevel": 1
+    },
+    {
+     "toFloor": 7,
+     "tier": "mid",
+     "poolSize": 6,
+     "ai": {
+      "delay": 2,
+      "mistake": 0.25
+     },
+     "startLevel": 1
+    },
+    {
+     "toFloor": 99,
+     "tier": "late",
+     "poolSize": 6,
+     "ai": {
+      "delay": 1,
+      "mistake": 0.15
+     },
+     "startLevel": 2
+    }
+   ],
+   "elite": {
+    "tier": "elite",
+    "poolSize": 8,
+    "ai": {
+     "delay": 1,
+     "mistake": 0.05
+    },
+    "extraSteps": 2,
+    "maxElements": 4
+   },
+   "boss": {
+    "tier": "boss",
+    "poolSize": 8,
+    "ai": {
+     "delay": 1,
+     "mistake": 0
+    },
+    "extraSteps": 3,
+    "startLevel": 2
+   },
+   "peakEvery": 2,
+   "peakFrom": 10,
+   "advTowerHp": 150,
+   "advTowerDmg": 1,
+   "startCrowns": 0,
+   "winCrowns": 25,
+   "eliteCrowns": 30,
+   "lossCrowns": 10,
+   "skipValue": 15,
+   "rerollBase": 10,
+   "rerollStep": 5,
+   "weights": {
+    "Bronze": 6,
+    "Silver": 3,
+    "Gold": 1
+   },
+   "eliteWeights": {
+    "Bronze": 1,
+    "Silver": 3,
+    "Gold": 3
+   },
+   "shopBuildings": 3,
+   "shopRelics": 2,
+   "price": {
+    "Bronze": 40,
+    "Silver": 60,
+    "Gold": 90
+   },
+   "relicPrice": 80,
+   "eliteRelicChoices": 3,
+   "firstShopCheap": 20,
+   "firstShopDeals": 2,
+   "firstShopRelic": 40,
+   "firstShopOneDeal": false,
+   "sellPct": 0.5,
+   "minPool": 1,
+   "towerPrice": 50,
+   "towerPriceStep": 25,
+   "towerHp": 400,
+   "towerDmg": 5,
+   "eventUpgradeChance": 0.5,
+   "headStep": 1,
+   "headStack": true
+  },
+  "NAMES": {
+   "currency": "Crowns",
+   "shop": "Wayfarer's Market",
+   "upgradeNode": "Tempering Anvil",
+   "boss": "The Ashen Warlord",
+   "retagEvents": [
+    "Banner of Many Colours",
+    "The Turncoat's Oath"
+   ],
+   "upgradeEvents": [
+    "The Wandering Smith",
+    "Shrine of Tempering"
+   ],
+   "bands": {
+    "Humans": [
+     "Border Militia",
+     "Crown Levy"
+    ],
+    "Dwarves": [
+     "Deepdelve Clan",
+     "Ironbeard Hold"
+    ],
+    "Elves": [
+     "Glade Wardens",
+     "Moonshade Hunters"
+    ],
+    "Orcs": [
+     "Bloodtusk Raiders",
+     "Skullcrag Horde"
+    ],
+    "Undead": [
+     "Restless Barrow",
+     "Ashen Host"
+    ],
+    "Demons": [
+     "Brimstone Cult",
+     "Pit Legion"
+    ]
+   },
+   "elites": {
+    "Humans": "Order of the Silver Lance",
+    "Dwarves": "Runelord's Vanguard",
+    "Elves": "Thornqueen's Court",
+    "Orcs": "Warchief Gorrak's Champions",
+    "Undead": "Lich-Captain's Guard",
+    "Demons": "Archfiend's Chosen"
+   }
+  },
+  "RELICS": [
+   {
+    "id": "r_humans",
+    "tag": "Humans",
+    "name": "Lion Banner"
+   },
+   {
+    "id": "r_dwarves",
+    "tag": "Dwarves",
+    "name": "Anvil Sigil"
+   },
+   {
+    "id": "r_elves",
+    "tag": "Elves",
+    "name": "Silverleaf Circlet"
+   },
+   {
+    "id": "r_orcs",
+    "tag": "Orcs",
+    "name": "Bloodtusk Totem"
+   },
+   {
+    "id": "r_undead",
+    "tag": "Undead",
+    "name": "Gravebound Phylactery"
+   },
+   {
+    "id": "r_demons",
+    "tag": "Demons",
+    "name": "Infernal Brand"
+   },
+   {
+    "id": "r_fire",
+    "tag": "Fire",
+    "name": "Ember Heart"
+   },
+   {
+    "id": "r_frost",
+    "tag": "Frost",
+    "name": "Rime Shard"
+   },
+   {
+    "id": "r_storm",
+    "tag": "Storm",
+    "name": "Thunder Horn"
+   },
+   {
+    "id": "r_earth",
+    "tag": "Earth",
+    "name": "Stone Idol"
+   },
+   {
+    "id": "r_shadow",
+    "tag": "Shadow",
+    "name": "Veil Mask"
+   },
+   {
+    "id": "r_light",
+    "tag": "Light",
+    "name": "Dawn Prism"
+   },
+   {
+    "id": "r_lattice",
+    "rule": "lattice",
+    "name": "Lattice Compass",
+    "short": "Auras touch diagonally",
+    "text": "aura buildings also touch buildings on their diagonal corners."
+   },
+   {
+    "id": "r_kinship",
+    "rule": "kinship",
+    "name": "Kinship Rune",
+    "short": "Same faction = partners",
+    "text": "touching buildings of the same faction count as partners, so their touch effects trigger."
+   },
+   {
+    "id": "r_pennant",
+    "rule": "pennant",
+    "name": "Mixed Ranks Pennant",
+    "short": "+4% dmg per spawner kind",
+    "text": "your units deal +4% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying)."
+   },
+   {
+    "id": "r_skyhook",
+    "rule": "skyhook",
+    "name": "Skyhook Charm",
+    "short": "Melee hits flyers",
+    "text": "your melee units can hit flying units."
+   },
+   {
+    "id": "r_lone",
+    "rule": "lone",
+    "name": "Lone Banner",
+    "short": "+1 unit every 3 rounds",
+    "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."
+   }
+  ],
+  "BOSS_RULES": [
+   {
+    "id": "swarm",
+    "name": "Swarm Lord",
+    "text": "its spawners send 1 extra unit, each with 60% health."
+   },
+   {
+    "id": "laststand",
+    "name": "Last Stand",
+    "text": "once its tower drops below 50% life, its units deal double damage."
+   }
+  ],
+  "MAP_STRAIGHT": 0.85
+ }
 }

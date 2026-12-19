@@ -16,6 +16,7 @@ static var BUILDINGS: Array
 static var START_CELLS: Array      # of Vector2i
 static var UNLOCK_ORDER: Array     # of Vector2i
 static var DEF: Dictionary         # building id -> definition
+static var RUN: Dictionary         # the run layer's data from src/run.js: RUN_CFG, NAMES, RELICS, BOSS_RULES, MAP_STRAIGHT
 
 static func ensure() -> void:
 	if loaded:
@@ -43,6 +44,7 @@ static func ensure() -> void:
 		b.w = int(b.w)
 		b.h = int(b.h)
 		DEF[b.id] = b
+	RUN = d.RUN
 	loaded = true
 
 # a rules version string like the demo's, for Echo boards (filled in by the Steam layer)

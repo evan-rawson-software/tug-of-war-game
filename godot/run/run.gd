@@ -1,0 +1,928 @@
+# Tug of War: the run layer (map, offers, rewards, shop, events, upgrade node, lives, crowns, enemies per node).
+# A line-by-line port of src/run.js. The run is a plain Dictionary that saves as JSON, like the demo's.
+# Keep it in step with src/run.js; tests/parity/run-compare.sh checks they make the same runs from the same seeds.
+# Differences on purpose: sorts go through Sim.ssort (stable, like JavaScript's); numbers in log text are written the way
+# JavaScript writes them (jstr); building definitions are compared with is_same().
+extends RefCounted
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const M32 := 0xFFFFFFFF
+
+static func CFG() -> Dictionary:
+	GD.ensure()
+	return GD.RUN.RUN_CFG
+static func NAMES() -> Dictionary:
+	return GD.RUN.NAMES
+static func RELICS() -> Array:
+	return GD.RUN.RELICS
+static func RELIC(id):
+	for r in GD.RUN.RELICS:
+		if r.id == id:
+			return r
+	return null
+static func BASE(id):
+	return GD.DEF.get(id) if GD.DEF.has(id) and not GD.DEF[id].has("base") else _base_lookup(id)
+static func _base_lookup(id):
+	for b in GD.BUILDINGS:
+		if b.id == id:
+			return b
+	return null
+
+# numbers as JavaScript writes them in text: 25 not 25.0
+static func jstr(v) -> String:
+	if typeof(v) == TYPE_FLOAT and v == floorf(v) and absf(v) < 1e15:
+		return str(int(v))
+	return str(v)
+
+static func to_i32(x: int) -> int:
+	x &= M32
+	return x - 0x100000000 if x >= 0x80000000 else x
+
+# ---- rng: the state is a signed 32-bit number on the run, as in the demo's saves ----
+static func rnd(run: Dictionary) -> float:
+	var a = to_i32(int(run.rng))
+	a = to_i32(a + 0x6D2B79F5)
+	run.rng = a
+	var u = a & M32
+	var t = Sim.Rng.imul(u ^ (u >> 15), 1 | u)
+	t = ((t + Sim.Rng.imul(t ^ (t >> 7), 61 | t)) & M32) ^ t
+	return float((t ^ (t >> 14)) & M32) / 4294967296.0
+
+static func ri(run: Dictionary, n) -> int:
+	return int(floorf(rnd(run) * float(n)))
+
+static func shuffle(run: Dictionary, src: Array) -> Array:
+	var a = src.duplicate()
+	var i = a.size() - 1
+	while i > 0:
+		var j = ri(run, i + 1)
+		var t = a[i]; a[i] = a[j]; a[j] = t
+		i -= 1
+	return a
+
+static func pickWeighted(run: Dictionary, items: Array, w: Callable):
+	var tot = 0.0
+	for x in items:
+		tot += float(w.call(x))
+	if tot <= 0:
+		return items[ri(run, items.size())]
+	var r = rnd(run) * tot
+	for x in items:
+		r -= float(w.call(x))
+		if r < 0:
+			return x
+	return items[items.size() - 1]
+
+static func drawWeighted(run: Dictionary, items: Array, n: int, w: Callable) -> Array:
+	var left = items.duplicate()
+	var out = []
+	while out.size() < n and left.size():
+		var x = pickWeighted(run, left, w)
+		out.append(x)
+		left.remove_at(_index_same(left, x))
+	return out
+
+static func _index_same(arr: Array, x) -> int:
+	for i in arr.size():
+		if is_same(arr[i], x) or (typeof(x) == TYPE_STRING and arr[i] == x):
+			return i
+	return -1
+
+static func log_(run: Dictionary, s: String) -> void:
+	run.log.append(s)
+	if run.log.size() > 60:
+		run.log.pop_front()
+
+# ---- pool and variants ----
+static func entry(run: Dictionary, key):
+	for e in run.pool:
+		if e.key == key:
+			return e
+	return null
+
+static func upgradable(run: Dictionary) -> Array:
+	var out = []
+	for e in run.pool:
+		if CFG().headStack or not Sim.truthy(e.head):
+			out.append(e.key)
+	return out
+
+static func addToPool(run: Dictionary, id):
+	var b = BASE(id)
+	if b == null:
+		return null
+	for e in run.pool:
+		if e.id == id:
+			return null
+	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element}
+	run.nextKey += 1
+	run.pool.append(e)
+	return e
+
+static func _article(w: String) -> String:
+	return ("an " if "AEIOU".contains(w.substr(0, 1)) and w.length() > 0 else "a ") + w
+
+static func defFor(e):
+	var base = BASE(e.id)
+	if base == null:
+		return null
+	if e.faction == base.faction and e.element == base.element:
+		return base
+	var id = "#".join([base.id, "-", e.faction, e.element])
+	if GD.DEF.has(id):
+		return GD.DEF[id]
+	var d: Dictionary = base.duplicate()
+	d.id = id
+	d.base = base.id
+	d.faction = e.faction
+	d.element = e.element
+	if e.element != base.element and Sim.truthy(base.get("adjText")):
+		var re = RegEx.new()
+		re.compile("\\b(?:(a|an) )?" + base.element + " (building|spawner)")
+		var out = ""
+		var last = 0
+		var src: String = base.adjText
+		for m in re.search_all(src):
+			out += src.substr(last, m.get_start() - last)
+			var art = m.get_string(1)
+			out += (_article(e.element) if art != "" else e.element) + " " + m.get_string(2)
+			last = m.get_end()
+		out += src.substr(last)
+		d.adjText = out
+	GD.DEF[id] = d
+	return d
+
+static func defForId(id):
+	if GD.DEF.has(id):
+		return GD.DEF[id]
+	var parts = str(id).split("#")
+	if parts.size() < 4:
+		return null
+	var base = parts[0]
+	var up = parts[1]
+	var faction = parts[2]
+	var element = parts[3]
+	if BASE(base) == null or not GD.FACTIONS.has(faction) or not GD.ELEMENTS.has(element) or (up != "-" and up != "A" and up != "B"):
+		return null
+	var d = defFor({"id": base, "faction": faction, "element": element})
+	if d != null and d.id != id:
+		GD.DEF[id] = d
+	return d
+
+static func headOf(e) -> int:
+	return int(e.head) if e != null and Sim.truthy(e.get("head")) else 0
+
+static func describeHeadStart(e, extra: int = 0) -> String:
+	var n = headOf(e) + extra
+	if not n:
+		return "Arrives at level 1."
+	var L = 1 + n
+	return "Arrives at level " + str(L) + " in every battle" + (", and asks for its path (A or B) when you place it." if L >= int(GD.CFG.pathLevel) else ".")
+
+static func describeRelic(id) -> String:
+	var r = RELIC(id)
+	if r == null:
+		return ""
+	if r.get("rule"):
+		return r.name + ": " + r.text
+	return r.name + ": counts as one more " + r.tag + " building for the " + GD.BONUS_INFO[r.tag][0] + " bonus."
+
+static func priceOf(id) -> float:
+	return float(CFG().price[BASE(id).rarity])
+
+static func sellValue(run: Dictionary, key) -> float:
+	var e = entry(run, key)
+	return floorf(priceOf(e.id) * float(CFG().sellPct)) if e != null else 0.0
+
+# ---- map ----
+static func nodeType(run: Dictionary, kind: String, f: int) -> String:
+	var C = CFG()
+	var battle = func() -> String:
+		return "elite" if (f >= int(C.eliteFrom) and rnd(run) < float(C.eliteChance)) else "battle"
+	var other = func() -> String:
+		var w: Dictionary = C.otherWeights
+		return pickWeighted(run, w.keys(), func(k): return w[k])
+	if kind == "boss":
+		return "boss"
+	if kind == "battle":
+		return battle.call()
+	if kind == "other":
+		return other.call()
+	return battle.call() if rnd(run) < float(C.mixedBattleChance) else other.call()
+
+static func _byId(floors: Array) -> Dictionary:
+	var byId = {}
+	for r in floors:
+		for n in r:
+			byId[int(n.id)] = n
+	return byId
+
+static func _idx(arr: Array, x) -> int:
+	for i in arr.size():
+		if is_same(arr[i], x):
+			return i
+	return -1
+
+static func ensureForks(floors: Array) -> void:
+	var byId = _byId(floors)
+	var crosses = func(A: Array, B: Array, i: int, k: int) -> bool:
+		for i2 in A.size():
+			if i2 == i:
+				continue
+			for id in A[i2].next:
+				var k2 = _idx(B, byId[int(id)])
+				if (i - i2) * (k - k2) < 0:
+					return true
+		return false
+	var addFork = func(f: int, n: Dictionary) -> bool:
+		if f + 1 >= floors.size():
+			return false
+		var A: Array = floors[f]
+		var B: Array = floors[f + 1]
+		if B.size() < 2:
+			return false
+		var i = _idx(A, n)
+		var k = _idx(B, byId[int(n.next[0])])
+		for k2 in [k + 1, k - 1]:
+			if k2 >= 0 and k2 < B.size() and not crosses.call(A, B, i, k2):
+				n.next.append(B[k2].id)
+				n.next = Sim.ssort(n.next, func(x, y): return _idx(B, byId[int(x)]) - _idx(B, byId[int(y)]))
+				return true
+		return false
+	for f in range(0, floors.size() - 3):
+		for n in floors[f]:
+			if n.next.size() != 1:
+				continue
+			var m = byId[int(n.next[0])]
+			if m.next.size() != 1:
+				continue
+			if not addFork.call(f, n):
+				addFork.call(f + 1, m)
+
+static func makeMap(run: Dictionary) -> Dictionary:
+	var C = CFG()
+	var floors = []
+	var id = 0
+	var plan: Array = C.floorPlan
+	for f in plan.size():
+		var kind: String = plan[f]
+		var w: int = 1 if kind == "boss" else int(C.widthMin) + ri(run, int(C.widthMax) - int(C.widthMin) + 1)
+		var row = []
+		for c in w:
+			row.append({"id": id, "floor": f, "col": c, "type": nodeType(run, kind, f), "next": []})
+			id += 1
+		floors.append(row)
+	var best = null
+	for tries in 400:
+		for r in floors:
+			for n in r:
+				n.next = []
+		layRoads(run, floors, float(GD.RUN.MAP_STRAIGHT) if tries < 20 else 0.5)
+		ensureForks(floors)
+		var gaps = forkGaps(floors)
+		if best == null or gaps < best.gaps:
+			var nx = []
+			for r in floors:
+				var rr = []
+				for n in r:
+					rr.append(n.next.duplicate())
+				nx.append(rr)
+			best = {"gaps": gaps, "next": nx}
+		if not gaps:
+			break
+	for f in floors.size():
+		for c in floors[f].size():
+			floors[f][c].next = best.next[f][c]
+	for row in floors:
+		for n in row:
+			if n.type == "battle" or n.type == "elite" or n.type == "boss":
+				n.enemy = makeEnemy(run, n)
+	return {"floors": floors}
+
+static func forkGaps(floors: Array) -> int:
+	var byId = _byId(floors)
+	var g = 0
+	for f in range(0, floors.size() - 3):
+		for n in floors[f]:
+			if n.next.size() == 1 and byId[int(n.next[0])].next.size() == 1:
+				g += 1
+	return g
+
+static func layRoads(run: Dictionary, floors: Array, straight: float) -> void:
+	for f in floors.size() - 1:
+		var A: Array = floors[f]
+		var B: Array = floors[f + 1]
+		var st = {"i": 0, "j": 0}
+		var link = func():
+			var a: Dictionary = A[st.i]
+			if not a.next.has(B[st.j].id):
+				a.next.append(B[st.j].id)
+		link.call()
+		while st.i < A.size() - 1 or st.j < B.size() - 1:
+			if st.i == A.size() - 1:
+				st.j += 1
+			elif st.j == B.size() - 1:
+				st.i += 1
+			else:
+				var r = rnd(run)
+				if A[st.i].next.size() >= 2 or r < straight:
+					st.i += 1; st.j += 1
+				elif r < (1 + straight) / 2:
+					st.i += 1
+				else:
+					st.j += 1
+			link.call()
+
+static func bossRule(id):
+	for r in GD.RUN.BOSS_RULES:
+		if r.id == id:
+			return r
+	return null
+
+static func spawnerPower(d: Dictionary) -> float:
+	return float(d.unit.n) * sqrt(float(d.unit.hp) * float(d.unit.dmg) / float(d.unit.ivl))
+
+static func _stage_for(f: int) -> Dictionary:
+	for s in CFG().stages:
+		if f <= int(s.toFloor):
+			return s
+	return {}
+
+static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
+	var f: int = node.floor
+	var C = CFG()
+	var st: Dictionary = C.boss if node.type == "boss" else (C.elite if node.type == "elite" else _stage_for(f))
+	var size: int = int(st.poolSize)
+	var nf: int = 2 if size >= 6 else (1 if rnd(run) < 0.5 else 2)
+	var factions: Array = shuffle(run, GD.FACTIONS).slice(0, nf)
+	var cs = []
+	for b in GD.BUILDINGS:
+		if factions.has(b.faction):
+			cs.append(b)
+	var cands = shuffle(run, cs)
+	if Sim.truthy(st.get("maxElements")):
+		var best = null
+		var bv = -1.0
+		for t in 12:
+			var els: Array = shuffle(run, GD.ELEMENTS).slice(0, int(st.maxElements))
+			var c = cands.filter(func(b): return els.has(b.element))
+			var sp = 0
+			for b in c:
+				if b.kind == "spawner": sp += 1
+			var other = c.size() - sp
+			var v = mini(c.size(), size) * 10 + mini(sp, 6) * 3 - maxi(0, other - 2) * 5
+			if v > bv:
+				bv = v; best = c
+		cands = best
+	var pool = []
+	var aura = 0
+	for b in cands:
+		if pool.size() >= size:
+			break
+		if b.kind == "aura":
+			if aura >= 1:
+				continue
+			aura += 1
+		pool.append(b.id)
+	for b in cands:
+		if pool.size() < size and not pool.has(b.id):
+			pool.append(b.id)
+	var spawners = pool.filter(func(id): return BASE(id).kind == "spawner")
+	var melee = null
+	for id in spawners:
+		if BASE(id).unit.kind == "melee":
+			melee = id; break
+	if melee == null and spawners.size():
+		melee = spawners[0]
+	var second = null
+	for id in spawners:
+		if id != melee:
+			second = id; break
+	if second == null:
+		second = melee
+	var steps: int = f + int(Sim.orf(st.get("extraSteps"), 0.0))
+	var startLevel: int = int(st.startLevel) if Sim.truthy(st.get("startLevel")) else int(Sim.orf(_stage_for(f).get("startLevel"), 1.0))
+	var peakLv: int = 1 + int(floorf(float(f - int(C.peakFrom)) / float(C.peakEvery))) if f >= int(C.peakFrom) else 0
+	var sortedSp = Sim.ssort(spawners, func(a, b):
+		var d = spawnerPower(BASE(b)) - spawnerPower(BASE(a))
+		if d != 0:
+			return d
+		return -1.0 if a < b else 1.0)
+	var peakId = sortedSp[0] if sortedSp.size() else null
+	var name: String
+	if node.type == "boss":
+		name = NAMES().boss
+	elif node.type == "elite":
+		name = NAMES().elites[factions[0]]
+	else:
+		name = NAMES().bands[factions[0]][ri(run, 2)]
+	var seed_v = 1 + ri(run, 1e9)
+	var fs = Sim.ssort(factions, func(a, b): return GD.FACTIONS.find(a) - GD.FACTIONS.find(b))
+	var elements = []
+	for el in GD.ELEMENTS:
+		for id in pool:
+			if BASE(id).element == el:
+				elements.append(el); break
+	var adv = {"towerHp": float(C.advTowerHp) * steps, "towerDmg": float(C.advTowerDmg) * steps, "startLevel": startLevel,
+		"peak": {"id": peakId, "level": startLevel + peakLv} if (peakLv and peakId != null) else null}
+	var rules: Array = GD.RUN.BOSS_RULES
+	return {
+		"name": name, "factions": fs, "elements": elements,
+		"pool": pool, "opening": [melee, second], "seed": seed_v, "poolSize": size, "modifier": null, "tier": st.tier,
+		"rule": rules[seed_v % rules.size()].id if node.type == "boss" else null,
+		"ai": st.ai.duplicate(),
+		"adv": adv,
+	}
+
+static func node(run: Dictionary, id):
+	if id == null:
+		return null
+	for row in run.map.floors:
+		for n in row:
+			if int(n.id) == int(id):
+				return n
+	return null
+
+static func reachable(run: Dictionary) -> Array:
+	if run.phase == "over":
+		return []
+	if run.at == null:
+		return run.map.floors[0].map(func(n): return n.id)
+	var n = node(run, run.at)
+	return n.next.duplicate() if n != null else []
+
+# ---- offers ----
+static func buildingCands(run: Dictionary, kind: String) -> Array:
+	var own = {}
+	for e in run.pool:
+		own[e.id] = true
+	var out = []
+	for b in GD.BUILDINGS:
+		if not own.has(b.id) and (kind != "loss" or b.rarity == "Bronze"):
+			out.append(b)
+	return out
+
+static func drawBuildings(run: Dictionary, kind: String, avoid = null, count: int = 0) -> Array:
+	var w: Dictionary = CFG().eliteWeights if kind == "elite" else CFG().weights
+	var n: int = count if count else int(CFG().offerSize)
+	var c = buildingCands(run, kind)
+	if avoid != null and c.size() - avoid.size() >= n:
+		c = c.filter(func(b): return not avoid.has(b.id))
+	return drawWeighted(run, c, n, func(b): return w[b.rarity]).map(func(b): return b.id)
+
+static func drawUpgrades(run: Dictionary, avoid = null) -> Array:
+	var c = upgradable(run)
+	if avoid != null and c.size() - avoid.size() >= int(CFG().offerSize):
+		c = c.filter(func(k): return not avoid.has(k))
+	return shuffle(run, c).slice(0, int(CFG().offerSize))
+
+static func mainArmor(enemy):
+	var w = {}
+	var pool: Array = enemy.pool if enemy != null and enemy.get("pool") != null else []
+	for id in pool:
+		var b = BASE(id)
+		var u = b.get("unit") if b != null else null
+		if u != null:
+			w[u.at] = w.get(u.at, 0.0) + float(u.n)
+	var best = null
+	for a in w:
+		if best == null or w[a] > w[best]:
+			best = a
+	return best
+
+static func _counterOk(armor: String, b) -> bool:
+	var m = -1e9
+	for t in GD.TYPE_TABLE:
+		m = maxf(m, float(GD.TYPE_TABLE[t][armor]))
+	return b.get("unit") != null and float(GD.TYPE_TABLE[b.unit.dt][armor]) == m
+
+static func ensureCounter(run: Dictionary, o: Dictionary) -> void:
+	if not Sim.truthy(o.get("counterArmor")):
+		return
+	var armor: String = o.counterArmor
+	for id in o.buildings:
+		if _counterOk(armor, BASE(id)):
+			o.counterId = id
+			return
+	var c = buildingCands(run, o.kind).filter(func(b): return _counterOk(armor, b) and not o.buildings.has(b.id))
+	if not c.size():
+		o.counterId = null
+		return
+	var pick_id = c[int(floorf(rnd(run) * c.size()))].id
+	if o.buildings.size():
+		o.buildings[int(floorf(rnd(run) * o.buildings.size()))] = pick_id
+	else:
+		o.buildings.append(pick_id)
+	o.counterId = pick_id
+
+static func makeOffer(run: Dictionary, kind: String, step: int = 0) -> Dictionary:
+	var C = CFG()
+	var o = {
+		"kind": kind, "buildings": drawBuildings(run, kind, null, int(C.startOffer) if kind == "start" else 0),
+		"upgrades": drawUpgrades(run) if kind == "win" else [],
+		"rerolls": {"buildings": 0, "upgrades": 0}, "rerollCost": {"buildings": float(C.rerollBase), "upgrades": float(C.rerollBase)},
+		"skipValue": 0.0 if kind == "start" else float(C.skipValue), "canSkip": kind != "start",
+	}
+	if kind == "start":
+		o.step = step
+		o.steps = int(C.startPicks)
+		o.rerollCost = {"buildings": 0.0, "upgrades": null}
+	return o
+
+static func afterOffer(run: Dictionary) -> void:
+	var o: Dictionary = run.offer
+	if o.kind == "start" and o.step < o.steps and o.buildings.size():
+		o.step += 1
+		return
+	run.offer = null
+	run.phase = "map"
+
+static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
+	var o = run.offer
+	if o == null or (run.phase != "start-pick" and run.phase != "reward"):
+		return false
+	if what == "relic":
+		var id = o.relics[i] if o.get("relics") != null and i >= 0 and i < o.relics.size() else null
+		if id == null or run.relics.has(id):
+			return false
+		run.relics.append(id)
+		var g: Dictionary = (o.get("gained") if o.get("gained") != null else {}).duplicate()
+		g.relic = id
+		o.gained = g
+		o.relics = null
+		log_(run, "Took the relic " + RELIC(id).name + ".")
+		return true
+	if o.get("relics") != null and o.relics.size():
+		return false
+	if what == "building":
+		var id = o.buildings[i] if i >= 0 and i < o.buildings.size() else null
+		if id == null:
+			return false
+		var e = addToPool(run, id)
+		if e == null:
+			return false
+		log_(run, "Added " + BASE(id).name + " to your pool.")
+		if o.kind == "start":
+			o.buildings.remove_at(i)
+	elif what == "upgrade":
+		if o.kind != "win":
+			return false
+		var e = entry(run, o.upgrades[i]) if i >= 0 and i < o.upgrades.size() else null
+		if e == null or not headStart(run, e):
+			return false
+	else:
+		return false
+	afterOffer(run)
+	return true
+
+static func skip(run: Dictionary) -> bool:
+	var o = run.offer
+	if o == null or not o.canSkip or run.phase != "reward" or (o.get("relics") != null and o.relics.size()):
+		return false
+	gain(run, o.skipValue)
+	log_(run, "Skipped the reward for " + jstr(o.skipValue) + " " + NAMES().currency + ".")
+	afterOffer(run)
+	return true
+
+static func reroll(run: Dictionary, which: String) -> bool:
+	var o = run.offer
+	if o == null or (run.phase != "start-pick" and run.phase != "reward"):
+		return false
+	if which != "buildings" and which != "upgrades":
+		return false
+	if which == "upgrades" and (o.kind != "win" or upgradable(run).size() <= o.upgrades.size()):
+		return false
+	if which == "buildings" and buildingCands(run, o.kind).size() <= o.buildings.size():
+		return false
+	var c = o.rerollCost[which]
+	if c == null or run.crowns < c:
+		return false
+	run.crowns -= c
+	if which == "buildings":
+		o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.size())
+		ensureCounter(run, o)
+	else:
+		o.upgrades = drawUpgrades(run, o.upgrades)
+	o.rerolls[which] += 1
+	o.rerollCost[which] = null if o.kind == "start" else float(CFG().rerollBase) + float(CFG().rerollStep) * o.rerolls[which]
+	return true
+
+static func gain(run: Dictionary, n) -> void:
+	run.crowns += float(n)
+	run.stats.crownsEarned += float(n)
+
+# ---- travel, battles ----
+static func travel(run: Dictionary, id) -> bool:
+	if run.phase != "map" or not _has_num(reachable(run), id):
+		return false
+	var n = node(run, id)
+	run.at = int(id)
+	run.visited.append(int(id))
+	if n.type == "battle" or n.type == "elite" or n.type == "boss":
+		run.phase = "loadout"
+	elif n.type == "shop":
+		run.shop = makeShop(run)
+		run.phase = "shop"
+	elif n.type == "event":
+		run.event = makeEvent(run)
+		run.phase = "event"
+	else:
+		run.phase = "upgrade"
+	return true
+
+static func _has_num(arr: Array, x) -> bool:
+	for v in arr:
+		if int(v) == int(x):
+			return true
+	return false
+
+static func tagBonus(run: Dictionary) -> Dictionary:
+	var t = {}
+	for id in run.relics:
+		var r = RELIC(id)
+		if r != null and r.get("tag"):
+			t[r.tag] = t.get(r.tag, 0) + 1
+	return t
+
+static func relicRules(run: Dictionary) -> Dictionary:
+	var t = {}
+	for id in run.relics:
+		var r = RELIC(id)
+		if r != null and r.get("rule"):
+			t[r.rule] = 1
+	return t
+
+static func battleSetup(run: Dictionary, keys: Array):
+	if run.phase != "loadout" or not keys.size() or keys.size() > int(CFG().loadout):
+		return null
+	var seen = {}
+	for k in keys:
+		if seen.has(k):
+			return null
+		seen[k] = true
+	var entries = []
+	for k in keys:
+		var e = entry(run, k)
+		if e == null:
+			return null
+		entries.append(e)
+	var n = node(run, run.at)
+	if n == null or n.get("enemy") == null:
+		return null
+	var en: Dictionary = n.enemy
+	run.inBattle = n.id
+	var enemyOpts: Dictionary = en.adv.duplicate()
+	if en.rule != null:
+		enemyOpts.rules = {en.rule: true}
+	var s = {
+		"playerIds": entries.map(func(e): return defFor(e).id),
+		"enemy": {"name": en.name, "factions": en.factions.duplicate(), "elements": en.elements.duplicate(), "pool": en.pool.duplicate(),
+			"opening": en.opening.duplicate(), "seed": en.seed, "tier": en.tier},
+		"opts": {
+			"ai": en.ai.duplicate(),
+			"player": {"tagBonus": tagBonus(run), "rules": relicRules(run), "towerHp": run.tower.hp, "towerDmg": run.tower.dmg, "head": headStarts(entries)},
+			"enemy": enemyOpts,
+		},
+	}
+	var ec = n.get("echo")
+	if ec != null and ec.playerIds.all(func(id): return defForId(id) != null):
+		s.enemy = {"name": ec.name, "factions": ec.factions.duplicate(), "elements": ec.elements.duplicate(), "pool": ec.playerIds.duplicate(),
+			"opening": [], "seed": en.seed, "tier": en.tier, "echo": ec.id}
+		s.opts.enemy = {"tagBonus": ec.tagBonus.duplicate(), "rules": (ec.get("rules") if ec.get("rules") != null else {}).duplicate(),
+			"towerHp": ec.tower.hp, "towerDmg": ec.tower.dmg}
+		s.opts.echo = {"id": ec.id, "name": ec.name, "playerIds": ec.playerIds.duplicate(), "tagBonus": ec.tagBonus.duplicate(),
+			"tower": ec.tower.duplicate(), "rounds": ec.rounds}
+	return s
+
+static func headStarts(entries: Array) -> Dictionary:
+	var h = {}
+	for e in entries:
+		if headOf(e):
+			h[defFor(e).id] = headOf(e)
+	return h
+
+static func settleReload(run: Dictionary) -> bool:
+	if run.get("inBattle") == null or run.phase != "loadout" or run.at == null or int(run.inBattle) != int(run.at):
+		run.inBattle = null
+		return false
+	log_(run, "The page was reloaded during a battle, so it counts as a loss.")
+	return finishBattle(run, false)
+
+static func finishBattle(run: Dictionary, won: bool) -> bool:
+	if run.phase != "loadout":
+		return false
+	var n = node(run, run.at)
+	if n == null or n.get("enemy") == null:
+		return false
+	var C = CFG()
+	run.inBattle = null
+	if won:
+		run.battles.won += 1
+	else:
+		run.battles.lost += 1
+	var foe: String = n.echo.name if n.get("echo") != null else n.enemy.name
+	if n.get("echo") != null:
+		if run.get("echoesMet") == null:
+			run.echoesMet = []
+		if not run.echoesMet.has(n.echo.id):
+			run.echoesMet.append(n.echo.id)
+	if n.type == "boss":
+		run.result = "won" if won else "lost"
+		run.phase = "over"
+		run.offer = null
+		log_(run, "Defeated " + foe + ". The run is won." if won else "Fell to " + foe + ". The run is over.")
+		return true
+	if won:
+		var elite: bool = n.type == "elite"
+		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else 0.0)
+		gain(run, c)
+		var relics = []
+		if elite:
+			var free = RELICS().filter(func(r): return not run.relics.has(r.id))
+			relics = shuffle(run, free).slice(0, int(C.eliteRelicChoices)).map(func(r): return r.id)
+		run.offer = makeOffer(run, "elite" if elite else "win")
+		run.offer.gained = {"crowns": c, "relic": null}
+		if relics.size():
+			run.offer.relics = relics
+		log_(run, "Beat " + foe + " (+" + jstr(c) + " " + NAMES().currency + ").")
+	else:
+		run.lives = maxi(0, int(run.lives) - 1)
+		if Sim.truthy(C.lossCrowns):
+			gain(run, C.lossCrowns)
+		log_(run, "Lost a life to " + foe + (" (+" + jstr(C.lossCrowns) + " " + NAMES().currency + ")" if Sim.truthy(C.lossCrowns) else "") + ".")
+		if run.lives <= 0:
+			run.result = "lost"
+			run.phase = "over"
+			run.offer = null
+			log_(run, "No lives left. The run is over.")
+			return true
+		run.offer = makeOffer(run, "loss")
+		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
+		run.offer.counterArmor = mainArmor(n.enemy)
+		ensureCounter(run, run.offer)
+	run.phase = "reward"
+	return true
+
+# ---- shop ----
+static func towerPrice(run: Dictionary) -> float:
+	return float(CFG().towerPrice) + float(CFG().towerPriceStep) * run.tower.bought
+
+static func makeShop(run: Dictionary) -> Dictionary:
+	var C = CFG()
+	var first: bool = not Sim.truthy(run.get("shopsSeen"))
+	run.shopsSeen = int(Sim.orf(run.get("shopsSeen"), 0.0)) + 1
+	var deals: int = int(C.firstShopDeals) if first else 0
+	var items = drawBuildings(run, "shop", null, int(C.shopBuildings) - deals).map(func(id): return {"kind": "building", "id": id, "price": priceOf(id), "sold": false})
+	if deals:
+		var ids = items.map(func(x): return x.id)
+		var cheap = drawBuildings(run, "loss", ids, deals).filter(func(id): return not ids.has(id)).map(func(id): return {"kind": "building", "id": id, "price": float(C.firstShopCheap), "sold": false, "cheap": true})
+		items = cheap + items
+	var free = RELICS().filter(func(r): return not run.relics.has(r.id))
+	var rule = shuffle(run, free.filter(func(r): return Sim.truthy(r.get("rule"))))[0] if first else null
+	var order: Array
+	if rule != null:
+		order = [rule] + shuffle(run, free.filter(func(r): return not is_same(r, rule)))
+	else:
+		order = shuffle(run, free)
+	var picked = order.slice(0, int(C.shopRelics))
+	for k in picked.size():
+		var r = picked[k]
+		if first and k == 0:
+			items.append({"kind": "relic", "id": r.id, "price": float(C.firstShopRelic), "sold": false, "cheap": true})
+		else:
+			items.append({"kind": "relic", "id": r.id, "price": float(C.relicPrice), "sold": false})
+	items.append({"kind": "tower", "id": "hp", "amount": float(C.towerHp), "price": towerPrice(run), "sold": false})
+	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
+	return {"items": items}
+
+static func shopBuy(run: Dictionary, i: int) -> bool:
+	if run.phase != "shop" or run.shop == null:
+		return false
+	var it = run.shop.items[i] if i >= 0 and i < run.shop.items.size() else null
+	if it == null or it.sold or run.crowns < it.price:
+		return false
+	if it.kind == "building":
+		if addToPool(run, it.id) == null:
+			return false
+		log_(run, "Bought " + BASE(it.id).name + ".")
+	elif it.kind == "relic":
+		if run.relics.has(it.id):
+			return false
+		run.relics.append(it.id)
+		log_(run, "Bought the relic " + RELIC(it.id).name + ".")
+	elif it.kind == "tower":
+		run.tower[it.id] += it.amount
+		run.tower.bought += 1
+		log_(run, "Strengthened your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
+	else:
+		return false
+	run.crowns -= it.price
+	it.sold = true
+	for x in run.shop.items:
+		if x.kind == "tower" and not x.sold:
+			x.price = towerPrice(run)
+	if it.get("cheap") and CFG().firstShopOneDeal:
+		for x in run.shop.items:
+			if x.get("cheap") and not x.sold:
+				x.cheap = false
+				x.dealGone = true
+				x.price = float(CFG().relicPrice) if x.kind == "relic" else priceOf(x.id)
+	return true
+
+static func shopSell(run: Dictionary, key) -> bool:
+	if run.phase != "shop" or run.pool.size() <= int(CFG().minPool):
+		return false
+	var e = entry(run, key)
+	if e == null:
+		return false
+	var v = sellValue(run, key)
+	gain(run, v)
+	run.pool = run.pool.filter(func(x): return not is_same(x, e))
+	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
+	return true
+
+# ---- head starts ----
+static func headStart(run: Dictionary, e, where = null) -> bool:
+	if e == null or (not CFG().headStack and Sim.truthy(e.get("head"))):
+		return false
+	e.head = headOf(e) + int(CFG().headStep)
+	log_(run, BASE(e.id).name + " gets a head start" + (" at the " + where if where != null else "") + ": it arrives at level " + str(1 + int(e.head)) + " in every battle.")
+	return true
+
+# ---- events and the upgrade node ----
+static func makeEvent(run: Dictionary) -> Dictionary:
+	var ups = upgradable(run)
+	var N = NAMES()
+	if ups.size() and rnd(run) < float(CFG().eventUpgradeChance):
+		return {"kind": "upgrade", "title": N.upgradeEvents[ri(run, N.upgradeEvents.size())],
+			"text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.", "keys": ups}
+	return {"kind": "retag", "title": N.retagEvents[ri(run, N.retagEvents.size())],
+		"text": "Choose one building in your pool and change either its faction or its element to a tag you choose.",
+		"keys": run.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS}
+
+static func eventChoose(run: Dictionary, choice) -> bool:
+	var ev = run.event
+	if run.phase != "event" or ev == null or choice == null:
+		return false
+	var e = entry(run, choice.get("key"))
+	if e == null:
+		return false
+	if ev.kind == "retag":
+		var tag = choice.get("tag")
+		var isF: bool = GD.FACTIONS.has(tag)
+		var isE: bool = GD.ELEMENTS.has(tag)
+		if not isF and not isE:
+			return false
+		if (isF and e.faction == tag) or (isE and e.element == tag):
+			return false
+		var was: String = e.faction if isF else e.element
+		if isF:
+			e.faction = tag
+		else:
+			e.element = tag
+		log_(run, BASE(e.id).name + " is now " + tag + " instead of " + was + ".")
+	elif ev.kind == "upgrade":
+		if not ev.keys.has(e.key) or not headStart(run, e):
+			return false
+	else:
+		return false
+	run.event = null
+	run.phase = "map"
+	return true
+
+static func upgradeNode(run: Dictionary, key) -> bool:
+	if run.phase != "upgrade":
+		return false
+	var e = entry(run, key)
+	if e == null or not upgradable(run).has(key) or not headStart(run, e, NAMES().upgradeNode):
+		return false
+	run.phase = "map"
+	return true
+
+static func leave(run: Dictionary) -> bool:
+	if run.phase != "shop" and run.phase != "event" and run.phase != "upgrade":
+		return false
+	run.shop = null
+	run.event = null
+	run.phase = "map"
+	return true
+
+# ---- new run ----
+static func newRun(seed_value = null) -> Dictionary:
+	GD.ensure()
+	var s: int
+	if seed_value == null:
+		s = randi() % 1000000000
+	else:
+		s = Sim.Rng.to_u32(seed_value)
+	var C = CFG()
+	var run = {
+		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-pick", "lives": int(C.lives), "crowns": float(C.startCrowns),
+		"pool": [], "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
+		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
+		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
+	}
+	run.map = makeMap(run)
+	run.offer = makeOffer(run, "start", 1)
+	return run
