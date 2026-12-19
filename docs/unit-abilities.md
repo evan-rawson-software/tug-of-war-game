@@ -31,6 +31,9 @@ Kept abilities (effect only, the unit plays its normal attack):
 - 'gdive'    Gargoyle starts its tower dive. pos/lat = Gargoyle. t 0.5
 - 'fling'    Doomflinger drops a goblin. pos/lat = landing point. t 0.5
 - 'cinder'   Cinder Ghoul (or anything with deathBurst) explodes on death. pos/lat = it, r. t 0.5
+Summons (Evan, 2026-12-19: "Build both"; Warband models play their `ability` move):
+- 'feast'    Bone Colossus Bone feast: a unit died within CFG.feastR and it healed. pos/lat = the fallen unit, b = the Colossus. t 0.5
+- 'stomp'    Greater Demon Brimstone stomp. pos/lat = the Demon, r = CFG.stompR. t 0.5
 Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
 
 ## Status on units (read from the unit object; seconds left unless noted)
