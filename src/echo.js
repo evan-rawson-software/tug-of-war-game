@@ -33,7 +33,7 @@
   // ---- strength score (placeholder formula from the plan), from run state only ----
   function strength(run) {
     let s = 0;
-    for (const e of run.pool) { const b = BASE[e.id]; if (b) s += ECHO_CFG.rarity[b.rarity] || 1; if (e.up) s += 1; }
+    for (const e of run.pool) { const b = BASE[e.id]; if (b) s += ECHO_CFG.rarity[b.rarity] || 1; s += e.head || 0; } // each head start level counts as the old run upgrade did
     return s + run.relics.length + run.tower.bought + run.lives;
   }
 
@@ -71,7 +71,8 @@
     const [, what, p, q, r, t] = a;
     if (what === 'place') return !!Game.place(st, 0, p, q, r, t);
     if (what === 'sell') return Game.sell(st, 0, p);
-    if (what === 'upgrade') return Game.upgrade(st, 0, p);
+    if (what === 'upgrade') return Game.upgrade(st, 0, p, q);
+    if (what === 'path') return Game.choosePath(st, 0, p, q);
     if (what === 'mine') return Game.upgradeMine(st, 0);
     if (what === 'tower') return Game.upgradeTower(st, 0);
     return false;

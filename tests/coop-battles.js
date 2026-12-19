@@ -10,7 +10,7 @@ function bot(st, si, r, ids) {
     let done = false;
     for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) { G.place(st, si, id, x, y); done = true; }
   }
-  for (const b of side.placed.slice()) if (r() < 0.3) G.upgrade(st, si, b.uid);
+  for (const b of side.placed.slice()) if (r() < 0.3) G.upgrade(st, si, b.uid, r() < 0.5 ? 'A' : 'B'); // a random path at level 4
 }
 for (const n of [2, 3, 4]) {
   let wins = [0, 0], rounds = [], maxU = 0, slow = 0;
@@ -34,6 +34,7 @@ for (const n of [2, 3, 4]) {
       for (const s of st.sides) if (s.idx > 1 && (s.towerLvl || s.towerHp !== D.CFG.towerHp)) throw new Error('only the leads hold towers');
     }
     if (st.phase === 'over') wins[st.winner]++;
+    for (let k = 0; k < n; k++) for (const b of st.sides[2 * k].placed) if (b.level >= D.CFG.pathLevel && !b.path) throw new Error('co-op player building with no path');
     rounds.push(st.round);
     for (const s of st.sides) if (!isFinite(s.gold) || !isFinite(s.towerHp)) throw new Error('NaN side');
     for (let k = 0; k < n; k++) if (!st.sides[2 * k].placed.length || !st.sides[2 * k + 1].placed.length) throw new Error('a base never built');

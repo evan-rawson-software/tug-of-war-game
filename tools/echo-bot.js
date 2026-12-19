@@ -12,10 +12,11 @@ function battleBot(st, r, ids) {
     const opts = [];
     for (const id of ids) {
       const d = G.DEF[id], c = G.cost(side, d), owned = side.placed.some(b => b.def === d); if (c > side.gold || !spot(side, d)) continue;
-      const v = d.kind === 'spawner' ? power(d, 1) : d.kind === 'aura' ? (owned ? 0 : 60) : (owned || st.round > 6 ? 0 : 50);
-      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); G.place(st, 0, id, p[0], p[1]); }]);
+      const v = d.kind === 'spawner' ? power(d, 1) : (owned ? 0 : 60); // spawners by strength per gold, one of each aura
+      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
     }
-    for (const b of side.placed) if (b.def.kind === 'spawner') { const c = G.upgradeCost(side, b); if (c <= side.gold) opts.push([1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c, () => G.upgrade(st, 0, b.uid)]); }
+    // upgrades; the 4th level picks the path that best fits what the enemy has shown (as the enemy AI does)
+    for (const b of side.placed) if (b.def.kind === 'spawner') { const c = G.upgradeCost(side, b); if (c <= side.gold) opts.push([1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c, () => G.upgrade(st, 0, b.uid, G.bestPath(st, 0, b))]); }
     if (!opts.length) break; opts.sort((x, y) => y[0] - x[0]); opts[0][1]();
   }
 }
@@ -33,7 +34,7 @@ function playRun(seed, o) {
     if (run.phase === 'start-pick' || run.phase === 'reward') {
       if (off.relics && off.relics.length) { Run.pick(run, 'relic', Math.floor(r() * off.relics.length)); continue; }
       if (off.canSkip && !off.buildings.length && !off.upgrades.length) { Run.skip(run); continue; }
-      if (off.upgrades.length && r() < 0.4) { Run.pick(run, 'upgrade', Math.floor(r() * off.upgrades.length), r() < 0.5 ? 'A' : 'B'); continue; }
+      if (off.upgrades.length && r() < 0.4) { Run.pick(run, 'upgrade', Math.floor(r() * off.upgrades.length)); continue; } // a head start
       if (off.buildings.length) { Run.pick(run, 'building', Math.floor(r() * off.buildings.length)); continue; }
       Run.skip(run); continue;
     }
@@ -48,10 +49,10 @@ function playRun(seed, o) {
     if (run.phase === 'event') {
       const ev = run.event, key = ev.keys[Math.floor(r() * ev.keys.length)];
       if (ev.kind === 'retag') { const e = Run.entry(run, key), tags = ev.tags.filter(t => t !== e.faction && t !== e.element); Run.eventChoose(run, { key, tag: tags[Math.floor(r() * tags.length)] }); }
-      else Run.eventChoose(run, { key, path: r() < 0.5 ? 'A' : 'B' });
+      else Run.eventChoose(run, { key }); // a head start
       continue;
     }
-    if (run.phase === 'upgrade') { const ups = Run.upgradable(run); if (ups.length) Run.upgradeNode(run, ups[0], r() < 0.5 ? 'A' : 'B'); else Run.leave(run); continue; }
+    if (run.phase === 'upgrade') { const ups = Run.upgradable(run); if (ups.length) Run.upgradeNode(run, ups[Math.floor(r() * ups.length)]); else Run.leave(run); continue; } // a head start at the Tempering Anvil
     if (run.phase === 'loadout') {
       const keys = run.pool.slice().sort((x, y) => (Run.defFor(y).kind === 'spawner') - (Run.defFor(x).kind === 'spawner') || r() - 0.5).slice(0, 6).map(e => e.key);
       const setup = Run.battleSetup(run, keys), n = Run.node(run, run.at);

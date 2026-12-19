@@ -8,7 +8,7 @@ Run history is the screen on the title screen that lists past runs and lifetime 
 
 ## Data format (version 1)
 
-Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.parse_string()` and keep the same keys in a `user://chronicle.json` file. Every number is a whole number (Godot's JSON reader gives them back as floats: cast with `int()`). Times are UTC ISO 8601 strings. Building ids are the base ids from `src/data.js` (`h_fire`), never the run's variant ids (`h_fire#A#Humans#Fire`); an upgrade shows as `version`.
+Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.parse_string()` and keep the same keys in a `user://chronicle.json` file. Every number is a whole number (Godot's JSON reader gives them back as floats: cast with `int()`). Times are UTC ISO 8601 strings. Building ids are the base ids from `src/data.js` (`h_fire`), never the run's variant ids (`h_fire#-#Humans#Fire`); a head start shows as `head_start`.
 
 ```
 {
@@ -44,7 +44,7 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 | `tower_upgrades` | int | In-battle tower upgrades bought, summed over battles. |
 | `overtime_battles` | int | Battles that reached overtime (`CFG.overtimeFrom`). |
 | `build` | `{faction, element}` | The faction and element with the most buildings in the pool. "Build used". |
-| `pool` | [`{building, version, faction, element}`] | The pool at the last battle or the end (`version` is `""`, `A` or `B`; tags after tag changes). |
+| `pool` | [`{building, head_start, faction, element}`] | The pool at the last battle or the end (`head_start`: how many levels higher it arrives in battle, 0 for none; tags after tag changes). Records made before 2026-12-19 have `version` (`""`, `A` or `B`, the removed run upgrades) instead. |
 | `buildings` | `{id: {brought, kills, damage, best_level}}` | Per building over the run. |
 | `battles` | [BattleRecord] | In order. |
 

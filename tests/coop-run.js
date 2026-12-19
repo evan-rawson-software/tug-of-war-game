@@ -10,9 +10,9 @@ function botBuild(st, si, r) {
   for (let k = 0; k < 20; k++) {
     const def = side.loadout[Math.floor(r() * ids.length)]; if (side.gold < G.cost(side, def)) continue;
     let done = false;
-    for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) done = !!G.place(st, si, def.id, x, y);
+    for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) { const b = G.place(st, si, def.id, x, y); done = !!b; if (b && G.needsPath(b, b.level)) G.choosePath(st, si, b.uid, r() < 0.5 ? 'A' : 'B'); } // a head start can bring it in at level 4
   }
-  for (const b of side.placed.slice()) if (r() < 0.3) G.upgrade(st, si, b.uid);
+  for (const b of side.placed.slice()) if (r() < 0.3) G.upgrade(st, si, b.uid, G.bestPath(st, si, b)); // the best-fit path at level 4
 }
 function playerStep(coop, p, r) {
   const v = Coop.view(coop, p), run = coop.runs[p];
@@ -21,17 +21,17 @@ function playerStep(coop, p, r) {
       const o = run.offer; if (o.relics && o.relics.length) return Coop.act(coop, p, 'pick', ['relic', Math.floor(r() * o.relics.length)]);
       if (r() < 0.1 && o.canSkip) return Coop.act(coop, p, 'skip');
       if (r() < 0.1 && Coop.act(coop, p, 'reroll', ['buildings'])) return true;
-      if (o.upgrades.length && r() < 0.3) return Coop.act(coop, p, 'pick', ['upgrade', 0, r() < 0.5 ? 'A' : 'B']);
+      if (o.upgrades.length && r() < 0.5) return Coop.act(coop, p, 'pick', ['upgrade', 0]); // a head start
       return Coop.act(coop, p, 'pick', ['building', Math.floor(r() * o.buildings.length)]);
     }
     if (run.phase === 'shop') { for (let i = 0; i < run.shop.items.length; i++) if (r() < 0.3) Coop.act(coop, p, 'shopBuy', [i]); return Coop.act(coop, p, 'leave'); }
     if (run.phase === 'event') {
       const ev = run.event;
-      if (ev.kind === 'upgrade' && ev.keys.length) return Coop.act(coop, p, 'eventChoose', [{ key: ev.keys[0], path: 'A' }]);
+      if (ev.kind === 'upgrade' && ev.keys.length) return Coop.act(coop, p, 'eventChoose', [{ key: ev.keys[0] }]);
       if (ev.kind === 'retag') { const e = run.pool[0]; const tag = ev.tags.find(t => t !== e.faction && t !== e.element); return Coop.act(coop, p, 'eventChoose', [{ key: e.key, tag }]); }
       return Coop.act(coop, p, 'leave');
     }
-    if (run.phase === 'upgrade') { const ks = Run.upgradable(run); return ks.length ? Coop.act(coop, p, 'upgradeNode', [ks[0], 'B']) : Coop.act(coop, p, 'leave'); }
+    if (run.phase === 'upgrade') { const ks = Run.upgradable(run); return ks.length ? Coop.act(coop, p, 'upgradeNode', [ks[0]]) : Coop.act(coop, p, 'leave'); }
   }
   if ((v.coop.phase === 'prep' || v.coop.phase === 'vote') && run.phase === 'map' && v.coop.votes[p] == null) {
     const reach = Coop.reachable(coop); return Coop.act(coop, p, 'vote', [reach[Math.floor(r() * reach.length)]]);
@@ -42,7 +42,7 @@ function playerStep(coop, p, r) {
   }
   return false;
 }
-let total = 0;
+let total = 0, heads = 0;
 const results = {};
 for (const n of [2, 3, 4]) {
   results[n] = { won: 0, lost: 0, battles: 0, maxUnits: 0 };
@@ -61,6 +61,7 @@ for (const n of [2, 3, 4]) {
           if (!won && coop.phase !== 'over' && coop.lives !== Math.max(0, lives - 1)) throw new Error('shared lives');
           continue;
         }
+        coop.runs.forEach((x, q) => { const h = q ? s.opts.coop[q - 1].player.head : s.opts.player.head; for (const e of x.pool) if (e.head && coop.ready[q] && coop.ready[q].includes(e.key)) { if (h[Run.defFor(e).id] !== e.head) throw new Error('co-op head start lost'); heads++; } });
         const st = G.newBattle(s.playerIds, s.enemy, s.opts);
         while (st.phase !== 'over' && st.round < 60) {
           for (let k = 0; k < n; k++) botBuild(st, 2 * k, r);
@@ -93,4 +94,5 @@ for (const n in results) console.log(`${n} players: runs won ${results[n].won}, 
   c.votes = [1, 2, null]; if (Coop.tally(c) !== 1) throw new Error('host breaks ties');
   c.votes = [null, 2, 1]; if (Coop.tally(c) !== 1) throw new Error('lowest when the host has no vote');
 }
-console.log('co-op run checks held (' + total + ' runs)');
+if (!heads) throw new Error('no head start reached a co-op battle');
+console.log('co-op run checks held (' + total + ' runs, ' + heads + ' head starts brought into battles)');

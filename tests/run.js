@@ -3,6 +3,15 @@ const D = require('../src/data.js'); const G = require('../src/sim.js'); const R
 const RUNS = +process.argv[2] || 100;
 const assert = (c, m) => { if (!c) throw new Error(m); };
 
+// ---- 0. no economy buildings remain (Evan, 2026-12-18); every building has its two upgrade paths ----
+assert(D.BUILDINGS.length === 36 && D.BUILDINGS.every(b => b.kind === 'spawner' || b.kind === 'aura'), 'an economy building remains');
+assert(D.BUILDINGS.every(b => !b.econ && !b.upA && b.paths && b.paths.A && b.paths.B && b.paths.A.name && b.paths.B.text), 'paths');
+assert(D.BUILDINGS.filter(b => b.kind === 'spawner').length === 30, 'thirty spawners');
+assert(Run.RUN_CFG.upSpawnerHp === undefined && Run.RUN_CFG.upAuraHp === undefined, 'old run upgrade numbers');
+// an old save's pool entry with a version A or B loads as the plain building, and old battle ids still resolve
+{ const d = Run.defFor({ key: 'k1', id: 'h_fire', up: 'A', faction: 'Humans', element: 'Fire' }); assert(d === G.DEF.h_fire, 'old e.up ignored');
+  const v = Run.defForId('e_fire#B#Orcs#Fire'); assert(v && v.faction === 'Orcs' && !v.up && v.unit.hp === G.DEF.e_fire.unit.hp, 'old variant id'); }
+
 // ---- 1. map shape: every path from floor 0 to the boss has 8 to 10 battles (elites and boss included) ----
 let pathMin = 99, pathMax = 0, maps = 0, elitesOnMaps = 0;
 for (let seed = 1; seed <= 1000; seed++) {
@@ -43,10 +52,11 @@ function battleBot(st, r, ids) {
     const opts = [];
     for (const id of ids) {
       const d = G.DEF[id], c = G.cost(side, d), owned = side.placed.some(b => b.def === d); if (c > side.gold || !spot(side, d)) continue;
-      const v = d.kind === 'spawner' ? power(d, 1) : d.kind === 'aura' ? (owned ? 0 : 60) : (owned || st.round > 6 ? 0 : 50);
-      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); G.place(st, 0, id, p[0], p[1]); }]);
+      const v = d.kind === 'spawner' ? power(d, 1) : (owned ? 0 : 60); // spawners by strength per gold, one of each aura
+      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
     }
-    for (const b of side.placed) if (b.def.kind === 'spawner') { const c = G.upgradeCost(side, b); if (c <= side.gold) opts.push([1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c, () => G.upgrade(st, 0, b.uid)]); }
+    // upgrades; the 4th level picks the path that best fits what the enemy has shown (as the enemy AI does)
+    for (const b of side.placed) if (b.def.kind === 'spawner') { const c = G.upgradeCost(side, b); if (c <= side.gold) opts.push([1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c, () => G.upgrade(st, 0, b.uid, G.bestPath(st, 0, b))]); }
     if (!opts.length) break; opts.sort((x, y) => y[0] - x[0]); opts[0][1]();
   }
 }
@@ -57,12 +67,12 @@ function checkRun(run) {
   assert(new Set(run.pool.map(e => e.id)).size === run.pool.length, 'one entry per building');
   assert(new Set(run.relics).size === run.relics.length, 'relics unique');
   for (const k of ['hp', 'dmg', 'bought']) assert(Number.isFinite(run.tower[k]), 'tower NaN');
-  for (const e of run.pool) { const d = Run.defFor(e); assert(d && d.faction === e.faction && d.element === e.element, 'defFor'); if (d.unit) assert(Number.isFinite(d.unit.hp + d.unit.dmg), 'unit NaN'); }
+  for (const e of run.pool) { const d = Run.defFor(e); assert(d && d.faction === e.faction && d.element === e.element, 'defFor'); if (d.unit) assert(Number.isFinite(d.unit.hp + d.unit.dmg), 'unit NaN'); assert(Number.isInteger(e.head) && e.head >= 0 && e.up === undefined, 'head start, no old A/B upgrade'); }
 }
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 
-const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { dealsTaken: 0, startRerolls: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
+const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
 const rarity = { win: [], elite: [] };
 let wonRuns = 0, battleWins = 0, battleCount = 0, bossFights = 0;
 // forced: no real battle (outcome is a coin flip weighted to winning), used to reach every ending quickly
@@ -97,7 +107,10 @@ function playRun(s, forced, tally) {
         if (Run.reroll(run, which)) { counts.rerolls++; assert(run.crowns === before - cost && run.offer.rerollCost[which] > cost, 'reroll cost rises'); continue; }
       }
       if (o.canSkip && (r() < 0.12 || (!o.buildings.length && !o.upgrades.length))) { assert(Run.skip(run), 'skip'); counts.skips++; continue; }
-      if (o.upgrades.length && r() < 0.4) { assert(Run.pick(run, 'upgrade', Math.floor(r() * o.upgrades.length), r() < 0.5 ? 'A' : 'B'), 'pick upgrade'); counts.upgradesPicked++; continue; }
+      if (o.upgrades.length && r() < 0.4) { // a head start for one pool building (it stacks)
+        const i = Math.floor(r() * o.upgrades.length), e = Run.entry(run, o.upgrades[i]), h0 = Run.headOf(e);
+        assert(Run.pick(run, 'upgrade', i) && Run.headOf(Run.entry(run, e.key)) === h0 + Run.RUN_CFG.headStep, 'pick head start'); counts.upgradesPicked++; continue;
+      }
       if (o.buildings.length) { assert(Run.pick(run, 'building', Math.floor(r() * o.buildings.length)), 'pick building'); counts.picks++; continue; }
       assert(Run.skip(run), 'skip empty offer'); counts.skips++; continue;
     }
@@ -125,12 +138,12 @@ function playRun(s, forced, tally) {
       if (ev.kind === 'retag') {
         const e = Run.entry(run, key), tags = ev.tags.filter(t => t !== e.faction && t !== e.element);
         assert(Run.eventChoose(run, { key, tag: tags[Math.floor(r() * tags.length)] }), 'retag'); counts.retags++;
-      } else { assert(Run.eventChoose(run, { key, path: r() < 0.5 ? 'A' : 'B' }), 'event upgrade'); counts.eventUps++; }
+      } else { const h0 = Run.headOf(Run.entry(run, key)); assert(Run.eventChoose(run, { key }) && Run.headOf(Run.entry(run, key)) === h0 + 1, 'event head start'); counts.eventUps++; }
       continue;
     }
     if (run.phase === 'upgrade') {
       const ups = Run.upgradable(run);
-      if (ups.length) { assert(Run.upgradeNode(run, ups[Math.floor(r() * ups.length)], r() < 0.5 ? 'A' : 'B'), 'upgrade node'); counts.upgradeNodes++; }
+      if (ups.length) { const key = ups[Math.floor(r() * ups.length)], h0 = Run.headOf(Run.entry(run, key)); assert(Run.upgradeNode(run, key) && Run.headOf(Run.entry(run, key)) === h0 + 1, 'Tempering Anvil head start'); counts.upgradeNodes++; }
       else { assert(Run.leave(run), 'leave upgrade'); counts.leaves++; }
       continue;
     }
@@ -140,6 +153,8 @@ function playRun(s, forced, tally) {
       assert(!Run.battleSetup(run, []) && !Run.battleSetup(run, run.pool.map(e => e.key).concat(['k0']).slice(0, 7)), 'bad loadouts refused');
       const setup = Run.battleSetup(run, keys); assert(setup, 'battle setup');
       if (setup.playerIds.some(id => id.includes('#'))) counts.variantBattles++;
+      for (const e of keys.map(k => Run.entry(run, k))) assert((setup.opts.player.head[Run.defFor(e).id] || 0) === Run.headOf(e), 'head starts brought into battle');
+      if (Object.keys(setup.opts.player.head).length) counts.headBattles++;
       if (run.relics.length) counts.relicBattles++;
       const node = Run.node(run, run.at); if (node.type === 'boss' && !forced) bossFights++;
       const st = G.newBattle(setup.playerIds, setup.enemy, setup.opts);
@@ -148,7 +163,15 @@ function playRun(s, forced, tally) {
       let won;
       if (forced) won = r() < 0.8;
       else {
-        while (st.phase !== 'over' && st.round < 60) { battleBot(st, r, setup.playerIds); G.startRound(st); while (st.phase === 'combat') G.tick(st, 0.05); }
+        while (st.phase !== 'over' && st.round < 60) {
+          battleBot(st, r, setup.playerIds);
+          for (const sd of st.sides) for (const b of sd.placed) {
+            assert(!G.needsPath(b, b.level), 'a building at level ' + b.level + ' without a path (side ' + sd.idx + ')');
+            if (b.path) counts[sd.idx === 0 ? 'pathPicks' : 'enemyPaths']++;
+            if (sd.idx === 0 && b.placedRound === st.round) assert(b.level >= 1 + (st.sides[0].head[b.def.id] || 0), 'head start level');
+          }
+          G.startRound(st); while (st.phase === 'combat') G.tick(st, 0.05);
+        }
         for (const sd of st.sides) assert(Number.isFinite(sd.gold) && Number.isFinite(sd.towerHp), 'NaN in battle');
         won = st.phase === 'over' ? st.winner === 0 : st.sides[0].towerHp >= st.sides[1].towerHp;
         rounds.push(st.round); battleCount++; if (won) battleWins++;
@@ -179,7 +202,7 @@ console.log(`crowns earned per run min/avg/max ${Math.min(...crowns)} / ${avg(cr
 const share = (a, k) => (100 * a.filter(x => x === k).length / Math.max(1, a.length)).toFixed(0) + '%';
 console.log(`offer rarity Bronze/Silver/Gold: normal win ${share(rarity.win, 'Bronze')}/${share(rarity.win, 'Silver')}/${share(rarity.win, 'Gold')}, elite ${share(rarity.elite, 'Bronze')}/${share(rarity.elite, 'Silver')}/${share(rarity.elite, 'Gold')}`);
 console.log('exercised:', Object.entries(counts).map(e => e.join(' ')).join(', '));
-for (const k of ['dealsTaken', 'startRerolls', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
+for (const k of ['headBattles', 'pathPicks', 'enemyPaths', 'dealsTaken', 'startRerolls', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
 assert(ends['lost (out of lives)'] || ends['lost to the boss'], 'no lost run');
 // forced-outcome runs: same driver and checks, battle set up but not fought, so every ending is reached
 const fEnds = {}, fT = { ends: fEnds, bossDone: [] }, t1 = Date.now();

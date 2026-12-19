@@ -61,10 +61,10 @@
     towerHp: 400, towerDmg: 5,                        // placeholder: permanent tower starting life / damage per purchase
     // events
     eventUpgradeChance: 0.5,                          // placeholder: share of events that are upgrade events (else tag change)
-    // run upgrades (versions A and B are undecided; these stand in for every building)
-    upSpawnerHp: 0.25, upSpawnerDmg: 0.25,            // placeholder: spawner A = unit health +25%, B = unit damage +25%
-    upEconPay: 0.25, upEconCost: 0.3,                 // placeholder: economy A = pays 25% more, B = costs 30% less
-    upAuraHp: 0.15, upAuraDmg: 0.15,                  // placeholder: aura A = touching units +15% health, B = +15% damage
+    // head starts (Evan, 2026-12-19, "Head start"): the run's upgrades (Tempering Anvil, upgrade events, reward picks) make a pool
+    // building arrive headStep levels higher in every battle for the rest of the run. Picking the same building again stacks
+    // (headStack); both are placeholders (undecided).
+    headStep: 1, headStack: true,
   };
 
   // ---- names Claude made up (listed in docs/run-layer.md) ----
@@ -117,53 +117,44 @@
 
   // ---- pool and variants ----
   const entry = (run, key) => run.pool.find(e => e.key === key) || null;
-  const upgradable = run => run.pool.filter(e => !e.up).map(e => e.key);
+  // pool buildings a head start can go to: all of them while head starts stack (RUN_CFG.headStack), else those without one
+  const upgradable = run => run.pool.filter(e => RUN_CFG.headStack || !e.head).map(e => e.key);
   function addToPool(run, id) {
     const b = BASE[id]; if (!b || run.pool.some(e => e.id === id)) return null;
-    const e = { key: 'k' + (run.nextKey++), id, up: null, faction: b.faction, element: b.element };
+    const e = { key: 'k' + (run.nextKey++), id, head: 0, faction: b.faction, element: b.element };
     run.pool.push(e); return e;
   }
-  // the building definition used in battle; upgraded or retagged entries get their own registered variant
+  // the building definition used in battle; retagged entries get their own registered variant ("base#-#Faction#Element").
+  // (Old saves may still carry the removed run upgrades A and B as e.up: they are ignored.)
   function defFor(e) {
     const base = BASE[e.id]; if (!base) return null;
-    if (!e.up && e.faction === base.faction && e.element === base.element) return base;
-    const id = [base.id, e.up || '-', e.faction, e.element].join('#');
+    if (e.faction === base.faction && e.element === base.element) return base;
+    const id = [base.id, '-', e.faction, e.element].join('#');
     if (Game.DEF[id]) return Game.DEF[id];
-    const d = Object.assign({}, base, { id, base: base.id, faction: e.faction, element: e.element, up: e.up || null });
+    const d = Object.assign({}, base, { id, base: base.id, faction: e.faction, element: e.element });
     if (e.element !== base.element && base.adjText) { // a retag changes the element its partner text names
       const an = w => (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w;
       d.adjText = base.adjText.replace(new RegExp('\\b(?:(a|an) )?' + base.element + ' (building|spawner)', 'g'), (m, art, noun) => (art ? an(e.element) : e.element) + ' ' + noun);
     }
-    if (e.up) {
-      const C = RUN_CFG;
-      if (base.kind === 'spawner') {
-        d.unit = Object.assign({}, base.unit, { traits: Object.assign({}, base.unit.traits) });
-        if (e.up === 'A') d.unit.hp = Math.round(base.unit.hp * (1 + C.upSpawnerHp)); else d.unit.dmg = Math.round(base.unit.dmg * (1 + C.upSpawnerDmg) * 10) / 10;
-      } else if (base.kind === 'economy') {
-        if (e.up === 'A') d.payMult = 1 + C.upEconPay; else d.cost = Math.round(base.cost * (1 - C.upEconCost));
-      } else if (base.kind === 'aura') {
-        d.aura = Object.assign({}, base.aura);
-        if (e.up === 'A') d.aura.hpMult = (base.aura.hpMult || 1) * (1 + C.upAuraHp); else d.aura.dmgMult = (base.aura.dmgMult || 1) * (1 + C.upAuraDmg);
-      }
-      d.name = base.name + ' (' + e.up + ')';
-      d.text = base.text + ' Run upgrade ' + e.up + ': ' + upgradeText(base, e.up);
-    }
     Game.DEF[id] = d; return d;
   }
-  // the definition behind a battle id, registering a run variant ("base#A#Faction#Element") if this page has not seen it yet
+  // the definition behind a battle id, registering a run variant ("base#-#Faction#Element") if this page has not seen it yet.
+  // An id from before head starts ("base#A#..." or "#B#") stands for the same building with no upgrade.
   function defForId(id) {
     if (Game.DEF[id]) return Game.DEF[id];
     const [base, up, faction, element] = String(id).split('#');
     if (!BASE[base] || !FACTIONS.includes(faction) || !ELEMENTS.includes(element) || (up !== '-' && up !== 'A' && up !== 'B')) return null;
-    return defFor({ id: base, up: up === '-' ? null : up, faction, element });
+    const d = defFor({ id: base, faction, element });
+    if (d && d.id !== id) Game.DEF[id] = d;
+    return d;
   }
-  function upgradeText(base, path) {
-    const C = RUN_CFG, p = x => Math.round(x * 100) + '%';
-    if (base.kind === 'spawner') return path === 'A' ? 'units have ' + p(C.upSpawnerHp) + ' more health.' : 'units deal ' + p(C.upSpawnerDmg) + ' more damage.';
-    if (base.kind === 'economy') return path === 'A' ? 'pays ' + p(C.upEconPay) + ' more gold.' : 'costs ' + p(C.upEconCost) + ' less to place and to level.';
-    return path === 'A' ? 'units of touching spawners also get ' + p(C.upAuraHp) + ' more health.' : 'units of touching spawners also deal ' + p(C.upAuraDmg) + ' more damage.';
+  // a pool building's head start in levels, and what it means in words
+  const headOf = e => (e && e.head) || 0;
+  function describeHeadStart(e, extra) {
+    const n = headOf(e) + (extra || 0); if (!n) return 'Arrives at level 1.';
+    const L = 1 + n;
+    return 'Arrives at level ' + L + ' in every battle' + (L >= D.CFG.pathLevel ? ', and asks for its path (A or B) when you place it.' : '.');
   }
-  const describeUpgrade = (e, path) => { const b = e && BASE[e.id]; return b ? upgradeText(b, path) : ''; };
   function describeRelic(id) {
     const r = RELIC[id]; if (!r) return '';
     if (r.rule) return r.name + ': ' + r.text();
@@ -229,10 +220,9 @@
       }
       cands = best;
     }
-    const pool = []; let econ = 0, aura = 0;
+    const pool = []; let aura = 0;
     for (const b of cands) {
       if (pool.length >= size) break;
-      if (b.kind === 'economy') { if (econ >= 1) continue; econ++; }
       if (b.kind === 'aura') { if (aura >= 1) continue; aura++; }
       pool.push(b.id);
     }
@@ -307,10 +297,9 @@
       const e = addToPool(run, id); if (!e) return false;
       log(run, 'Added ' + BASE[id].name + ' to your pool.');
       if (o.kind === 'start') o.buildings.splice(i, 1);
-    } else if (what === 'upgrade') {
-      if (o.kind !== 'win' || (path !== 'A' && path !== 'B')) return false;
-      const e = entry(run, o.upgrades[i]); if (!e || e.up) return false;
-      e.up = path; log(run, 'Upgraded ' + BASE[e.id].name + ' to version ' + path + '.');
+    } else if (what === 'upgrade') { // a head start (the old third argument, a version A or B, is ignored)
+      if (o.kind !== 'win') return false;
+      const e = entry(run, o.upgrades[i]); if (!e || !headStart(run, e)) return false;
     } else return false;
     afterOffer(run); return true;
   }
@@ -356,7 +345,7 @@
       enemy: { name: en.name, factions: en.factions.slice(), elements: en.elements.slice(), pool: en.pool.slice(), opening: en.opening.slice(), seed: en.seed, tier: en.tier },
       opts: {
         ai: Object.assign({}, en.ai),
-        player: { tagBonus: tagBonus(run), rules: relicRules(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg },
+        player: { tagBonus: tagBonus(run), rules: relicRules(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg, head: headStarts(entries) },
         enemy: Object.assign({}, en.adv, en.rule ? { rules: { [en.rule]: true } } : {}),
       },
     };
@@ -370,6 +359,8 @@
     }
     return s;
   }
+  // the head starts of the buildings brought: { battle id: levels } (only the ones that have one)
+  function headStarts(entries) { const h = {}; for (const e of entries) if (headOf(e)) h[defFor(e).id] = headOf(e); return h; }
   // a saved run whose battle was started but never finished (the page was reloaded or closed mid-battle):
   // the owner's decision is that this counts as a loss, like leaving
   function settleReload(run) {
@@ -442,12 +433,19 @@
     return true;
   }
 
+  // ---- head starts: the run's upgrades (reward picks, upgrade events, the Tempering Anvil) ----
+  function headStart(run, e, where) {
+    if (!e || (!RUN_CFG.headStack && e.head)) return false;
+    e.head = headOf(e) + RUN_CFG.headStep;
+    log(run, BASE[e.id].name + ' gets a head start' + (where ? ' at the ' + where : '') + ': it arrives at level ' + (1 + e.head) + ' in every battle.');
+    return true;
+  }
   // ---- events and the upgrade node ----
   function makeEvent(run) {
     const ups = upgradable(run);
     if (ups.length && rnd(run) < RUN_CFG.eventUpgradeChance) {
       return { kind: 'upgrade', title: NAMES.upgradeEvents[ri(run, NAMES.upgradeEvents.length)],
-        text: 'A travelling smith offers to temper one building for free. Choose a building and its version A or B; it stays that way for the run.', keys: ups };
+        text: 'A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.', keys: ups };
     }
     return { kind: 'retag', title: NAMES.retagEvents[ri(run, NAMES.retagEvents.length)],
       text: 'Choose one building in your pool and change either its faction or its element to a tag you choose.', keys: run.pool.map(e => e.key), tags: FACTIONS.concat(ELEMENTS) };
@@ -463,15 +461,13 @@
       if (isF) e.faction = tag; else e.element = tag;
       log(run, BASE[e.id].name + ' is now ' + tag + ' instead of ' + was + '.');
     } else if (ev.kind === 'upgrade') {
-      if (e.up || (choice.path !== 'A' && choice.path !== 'B')) return false;
-      e.up = choice.path; log(run, 'Upgraded ' + BASE[e.id].name + ' to version ' + choice.path + '.');
+      if (!ev.keys.includes(e.key) || !headStart(run, e)) return false;
     } else return false;
     run.event = null; run.phase = 'map'; return true;
   }
-  function upgradeNode(run, key, path) {
-    if (run.phase !== 'upgrade' || (path !== 'A' && path !== 'B')) return false;
-    const e = entry(run, key); if (!e || e.up) return false;
-    e.up = path; log(run, 'Upgraded ' + BASE[e.id].name + ' to version ' + path + ' at the ' + NAMES.upgradeNode + '.');
+  function upgradeNode(run, key) {
+    if (run.phase !== 'upgrade') return false;
+    const e = entry(run, key); if (!e || !upgradable(run).includes(key) || !headStart(run, e, NAMES.upgradeNode)) return false;
     run.phase = 'map'; return true;
   }
   function leave(run) {
@@ -495,7 +491,7 @@
 
   const Run = {
     RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
-    shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeUpgrade,
+    shopBuy, shopSell, sellValue, eventChoose, upgradeNode, leave, defFor, describeRelic, describeHeadStart, headOf,
     upgradable, entry, tagBonus, relicRules, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };
   if (inNode) module.exports = Run; else root.Run = Run;

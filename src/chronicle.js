@@ -51,7 +51,7 @@
     rec.lives_left = run.lives;
     rec.crowns_earned = (run.stats && run.stats.crownsEarned) || 0;
     rec.relics = (run.relics || []).slice();
-    rec.pool = (run.pool || []).map(p => ({ building: p.id, version: p.up || '', faction: p.faction, element: p.element }));
+    rec.pool = (run.pool || []).map(p => ({ building: p.id, head_start: p.head || 0, faction: p.faction, element: p.element })); // head_start: levels it arrives higher (the run upgrades A and B are gone)
     rec.build = { faction: mostOf(run.pool || [], 'faction'), element: mostOf(run.pool || [], 'element') };
     let f = -1; for (const id of run.visited || []) f = Math.max(f, floorOf(run, id));
     rec.floor_reached = f + 1;
