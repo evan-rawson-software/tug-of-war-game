@@ -1138,9 +1138,10 @@ static func freeze(tgt: Unit, t: float) -> void:
 		tgt.frozenT = maxf(tgt.frozenT, t)
 
 # For speed only: st.bySide holds each team's units in st.units order, so loops that want one team's units skip the
-# other team's (same units, same order, so same results). makeUnit appends to it; it is rebuilt here at the start of
-# every tick and round, as only the end of a tick removes units. terrorTeam says whether a team has any side with
-# Demons (2), which can't change mid-round, so terrorOn() can skip its scan.
+# other team's (same units, same order, so same results), and u.ix is the unit's place in st.units. makeUnit appends
+# to both; this rebuilds them at the start of every round and whenever the end of a tick drops dead units, and
+# tick() calls it too if st.units was replaced or changed some other way. terrorTeam says whether a team has any side
+# with Demons (2), which can't change mid-round, so terrorOn() can skip its scan.
 static func indexUnits(st: Dictionary) -> void:
 	var by: Array = [[], []]
 	var i := 0
@@ -1149,6 +1150,14 @@ static func indexUnits(st: Dictionary) -> void:
 		i += 1
 		by[u.side].append(u)
 	st["bySide"] = by
+	st["indexed"] = st.units
+	indexTerror(st)
+
+static func indexStale(st: Dictionary) -> bool:
+	var by = st.get("bySide")
+	return by == null or not is_same(st.get("indexed"), st.units) or by[0].size() + by[1].size() != st.units.size()
+
+static func indexTerror(st: Dictionary) -> void:
 	var tt := [false, false]
 	for s: SideState in st.sides:
 		if s.lv("Demons") >= 2:
@@ -1747,7 +1756,10 @@ static func tick(st: Dictionary, dt: float) -> void:
 		return
 	st.t += dt
 	st.time += dt
-	indexUnits(st)
+	if indexStale(st):
+		indexUnits(st)
+	else:
+		indexTerror(st)
 	var L = C("laneLen")
 	var front = [null, null]
 	for u in st.units:
@@ -1788,7 +1800,6 @@ static func tick(st: Dictionary, dt: float) -> void:
 		ui += 1
 		if u.dead:
 			continue
-		var side: SideState = st.sides[u.owner]
 		u.countDown(dt)
 		if u.burnT > 0:
 			u.burnT -= dt
@@ -1947,10 +1958,12 @@ static func tick(st: Dictionary, dt: float) -> void:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
 					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {})
 					side.thunderDmg += C("thunderDmg")
-	var fi: int = st.fx.size() - 1
+	var fx: Array = st.fx
+	var fi: int = fx.size() - 1
 	while fi >= 0:
-		st.fx[fi].t -= dt
-		if st.fx[fi].t <= 0: st.fx.remove_at(fi)
+		var x: Dictionary = fx[fi]
+		x.t -= dt
+		if x.t <= 0: fx.remove_at(fi)
 		fi -= 1
 	var anyDead = false
 	for u in st.units:
@@ -1958,6 +1971,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			anyDead = true; break
 	if anyDead:
 		st.units = st.units.filter(func(u): return not u.dead)
+		indexUnits(st)
 	var p: SideState = st.sides[0]
 	var e: SideState = st.sides[1]
 	if p.towerHp <= 0 or e.towerHp <= 0:
