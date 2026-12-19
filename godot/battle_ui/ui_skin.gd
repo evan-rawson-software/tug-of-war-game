@@ -14,6 +14,7 @@ const ICONS := "res://godot/battle_ui/icons/"
 static var k := 1.0
 static var text_k := 1.0      # Accessibility: Text size (1, 1.15, 1.3)
 static var colorblind := false # Accessibility: Team colours, Colourblind-safe (blue against orange)
+static var boost := 1.0       # small screens (the Steam Deck): text a little larger than the layout's scale
 static var _boxes := {}
 static var _fonts := {}
 static var _theme: Theme
@@ -28,6 +29,7 @@ static func theme() -> Theme:
 
 static func set_screen(sz: Vector2) -> bool:
 	var nk := clampf(minf(sz.x / 1600.0, sz.y / 900.0), 0.9, 2.0)
+	boost = 1.14 if sz.y < 880.0 else 1.0
 	if absf(nk - k) < 0.01: return false
 	k = nk
 	_boxes.clear()
@@ -53,7 +55,7 @@ static func label(text: String, size := 18.0, col: Color = P.TEXT, kind := "body
 
 static func style_label(l: Control, size := 18.0, col: Color = P.TEXT, kind := "body", outline := 0.0) -> void:
 	l.add_theme_font_override("font", font(kind))
-	l.add_theme_font_size_override("font_size", px(size * text_k))
+	l.add_theme_font_size_override("font_size", px(size * text_k * boost))
 	l.add_theme_color_override("font_color", col)
 	if outline > 0:
 		l.add_theme_color_override("font_outline_color", Color(0.07, 0.05, 0.06, 0.95))
@@ -68,8 +70,8 @@ static func rich(size := 17.0, col: Color = P.TEXT, outline := 0.0) -> RichTextL
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	r.add_theme_font_override("normal_font", font("body"))
 	r.add_theme_font_override("bold_font", font("bold"))
-	r.add_theme_font_size_override("normal_font_size", px(size * text_k))
-	r.add_theme_font_size_override("bold_font_size", px(size * text_k))
+	r.add_theme_font_size_override("normal_font_size", px(size * text_k * boost))
+	r.add_theme_font_size_override("bold_font_size", px(size * text_k * boost))
 	r.add_theme_color_override("default_color", col)
 	if outline > 0:
 		r.add_theme_color_override("font_outline_color", Color(0.07, 0.05, 0.06, 0.95))
@@ -79,7 +81,7 @@ static func rich(size := 17.0, col: Color = P.TEXT, outline := 0.0) -> RichTextL
 
 # ---------- inline icons for RichTextLabel ----------
 static func img(name: String, size := 18.0) -> String:
-	return "[img=%dx%d]%s%s.svg[/img]" % [px(size * text_k), px(size * text_k), ICONS, name]
+	return "[img=%dx%d]%s%s.svg[/img]" % [px(size * text_k * boost), px(size * text_k * boost), ICONS, name]
 
 # the two sides' colours (Team colours: Standard or Colourblind-safe, docs/accessibility.md)
 static func side_col(side: int) -> Color:
@@ -109,7 +111,7 @@ const SKIN := {
 	"slab": [["slab", "slab", "slab"], 20, 0.97],
 	"cmd": [["cmd_normal", "cmd_hover", "cmd_pressed"], 16, 1.0, "cmd_disabled"],
 	"slot": [["slot", "slot", "slot"], 16, 1.0],
-	"parch": [["parchment", "parchment", "parchment"], 22, 1.0],
+	"parch": [["parchment_gold", "parchment_gold", "parchment_gold"], 26, 1.0],
 	"stone": [["stone", "stone_hi", "stone"], 14, 0.95],
 	"gold": [["btn_gold_normal", "btn_gold_hover", "btn_gold_pressed"], 14, 1.0],
 	"btn": [["btn_wood_normal", "btn_wood_hover", "btn_wood_pressed"], 14, 1.0],

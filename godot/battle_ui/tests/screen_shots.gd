@@ -63,6 +63,7 @@ func run(s, out_dir: String, args: Array) -> void:
 	ctl.next_unit()
 	scr.hud.hide_banner()
 	await _shot(pre + "04_combat")
+	await _ability_shots(pre)
 	# 4. on to overtime (round 8), building as it goes
 	while ctl.st.phase != "over" and ctl.st.round < 8:
 		await _finish_round()
@@ -116,6 +117,51 @@ func _ghost_shots(pre: String) -> void:
 	b.set_pointer(Vector2(4.4, 3.6))
 	await _wait(0.5)
 	await _shot(pre + "ghost_05_poor")
+
+# an ability going off on the lane (its burst and ring, the unit's move), close up with the unit picked; then a unit
+# with statuses on it, picked, so the console lists them
+const SHOWY := ["consecrate", "challenge", "howl", "quake", "spray", "cinder", "charge", "lance", "breach", "harpoon", "spears", "bristle", "mend", "drain"]
+func _ability_shots(pre: String) -> void:
+	var cam = scr.view.camera
+	var found = null
+	var guard := 0
+	while found == null and guard < 4:
+		guard += 1
+		if ctl.st.phase == "build": _bot(); ctl.start_round()
+		var seen := {}
+		for f in ctl.st.fx: seen[str(f)] = true
+		var t0 := Time.get_ticks_msec()
+		while ctl.st.phase == "combat" and found == null and Time.get_ticks_msec() - t0 < 60000:
+			ctl.advance(0.05)
+			for f in ctl.st.fx:
+				if f.get("k") == "ab" and not seen.has(str(f)):
+					seen[str(f)] = true
+					if ctl.st.t < 17.0 and str(f.a) != "cinder" and (str(f.a) in SHOWY or (guard >= 3 and ctl.st.t > 9.0)): found = f; break
+			await get_tree().process_frame
+		if found == null: await _finish_round()
+	if found == null or ctl.st.phase != "combat": return
+	if found.get("id") != null: ctl.select_unit(int(found.id))
+	cam.zoom = 0.5
+	cam.centre_on(Vector3((float(found.pos) - 50.0) * 0.5, 0, float(found.lat) * 0.85))
+	scr.hud.hide_banner()
+	ctl.paused = true
+	for k in 4:
+		ctl.paused = false; ctl.advance(0.05); ctl.paused = true
+		await get_tree().process_frame
+	await _shot(pre + "04b_ability_" + str(found.a))
+	# a unit with statuses on it
+	var best = null; var bn := 0
+	for u in ctl.st.units:
+		if u.dead: continue
+		var n: int = ctl.statuses(u).size()
+		if n > bn: bn = n; best = u
+	if best != null:
+		ctl.select_unit(int(best.id))
+		cam.centre_on(Vector3((float(best.pos) - 50.0) * 0.5, 0, float(best.lat) * 0.85))
+		await _wait(0.3)
+		await _shot(pre + "04c_unit_statuses")
+	ctl.paused = false
+	cam.reset_view()
 
 func _deck_rest(pre: String) -> void:
 	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3)

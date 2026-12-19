@@ -102,7 +102,7 @@ func setup(o: Dictionary) -> Button:
 		gh.add_child(coin)
 		var gl := Kit.label(str(o.gold), "Glyph"); gl.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 		gh.add_child(gl)
-		var gp := Kit.panel("Stone", gh)
+		var gp := Kit.panel("StoneHi", gh)
 		gp.tooltip_text = "Gold to place it in battle"
 		gp.mouse_filter = Control.MOUSE_FILTER_PASS
 		gp.position = Vector2(w - 92, 14)
