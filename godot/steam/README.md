@@ -77,10 +77,12 @@ belong to Spacewar, so expect them to be refused or shared with every other deve
 
 ## Installing GodotSteam
 
-Not installed yet. Put the GDExtension build for Godot 4.7 in `addons/godotsteam/` (its `godotsteam.gdextension`
-file and the `win64` and `linux64` folders). GodotSteam is MIT licensed; the Steamworks redistributables inside it
-(`steam_api64.dll`, `libsteam_api.so`) are Valve's, shipped under the Steamworks SDK licence. Nothing else changes:
-the service finds the `Steam` singleton when the extension loads.
+Installed: GodotSteam GDExtension 4.23.2 (works with Godot 4.4 and later), copied from the owner's marrow-and-ember
+repository (`addons/godotsteam`, Evan, 2026-12-19: "grab it from one of my other repos"), with only the Windows and
+Linux 64-bit libraries kept (macOS, Android and 32-bit builds are left out, since launch is Windows, Linux and Steam
+Deck). GodotSteam is MIT licensed (`addons/godotsteam/license.md`); `steam_api64.dll` and `libsteam_api.so` are Valve's
+Steamworks redistributables under the Steamworks SDK licence. To update it, replace the folder with a newer
+GDExtension build from GodotSteam's releases (now on Codeberg).
 
 ## Tests
 
