@@ -125,14 +125,17 @@ async function main() {
       if (want.enemy) check(/Factions:/.test($('mapSheetBox').textContent) && /Elements:/.test($('mapSheetBox').textContent), 'scouting shows factions and elements');
       click($('btnTravel')); seen[want.type] = (seen[want.type] || 0) + 1;
     } else if (ph === 'loadout') {
-      check(shown('screenLoadout') && !$('runHud').hidden, 'run loadout with HUD');
-      const n = d.querySelectorAll('#cards .card').length;
-      check(n === run.pool.length, 'run loadout lists only the pool (' + n + ' vs ' + run.pool.length + ')');
-      check($('btnLoadBack').hidden, 'no title button in run loadout');
-      if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick'));
       // after the first battle, save a copy for the refresh check
       if (battles === 1 && !saved) saved = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
-      click($('btnStart'));
+      if (shown('screenLoadout')) { // shown only once the pool is bigger than the loadout (Evan: "Skip it while it fits")
+        check(run.pool.length > w.Run.RUN_CFG.loadout, 'loadout screen only when the pool does not fit');
+        check(!$('runHud').hidden, 'run loadout with HUD');
+        const n = d.querySelectorAll('#cards .card').length;
+        check(n === run.pool.length, 'run loadout lists only the pool (' + n + ' vs ' + run.pool.length + ')');
+        check($('btnLoadBack').hidden, 'no title button in run loadout');
+        if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick'));
+        click($('btnStart'));
+      } else check(run.pool.length <= w.Run.RUN_CFG.loadout, 'a pool that fits skips the loadout screen');
       if (battles === 1 && !savedMid) savedMid = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
       check(shown('screenBattle') && $('runHud').hidden, 'run battle starts without the run HUD');
       const node = w.Run.node(run, run.at);
@@ -191,7 +194,7 @@ async function main() {
   for (let guard = 0; R().phase !== 'over' && guard < 50; guard++) {
     const run = R();
     if (run.phase === 'map') { const n = Run_reach().map(id => w.Run.node(run, id)).find(x => x.enemy) || w.Run.node(run, Run_reach()[0]); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
-    else if (run.phase === 'loadout') { if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick')); click($('btnStart')); await fight('lose'); }
+    else if (run.phase === 'loadout') { if (shown('screenLoadout')) { if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick')); click($('btnStart')); } await fight('lose'); }
     else if (run.phase === 'reward') click(d.querySelector('#runBody .take'));
     else click($('btnLeaveNode'));
   }

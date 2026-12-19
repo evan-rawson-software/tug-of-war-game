@@ -484,7 +484,7 @@
     const n = Run.node(run, run.at), ids = [], keyOf = {};
     const heads = {};
     run.pool.forEach(p => { const d = defOf(p); if (!keyOf[d.id]) { keyOf[d.id] = p.key; ids.push(d.id); if (p.head) heads[d.id] = p.head; } });
-    B.loadout({
+    const opts = {
       ids, heads, preset: presetIds(keyOf),
       title: (n.echo ? 'Echo battle' : (TYPE[n.type] || 'Battle')) + ': ' + ((n.echo && n.echo.name) || (n.enemy && n.enemy.name) || 'enemy'),
       war: { key: run.seed + '@' + n.id, enemy: n.echo
@@ -503,7 +503,11 @@
         B.start(s.playerIds, s.enemy, s.opts, won => { if (rec && Echo.finish(rec, won)) Echo.saveOwn(rec); Run.finishBattle(run, won); go(); });
       },
       onLeave() { if (room) return confirmLeave(); Run.finishBattle(run, false); save(); go(); }, // owner's decision: leaving a run battle counts as a loss
-    });
+    };
+    // the loadout screen is skipped while the whole pool fits (Evan, 2026-12-19, after critic pass 11: "Skip it while it fits"):
+    // every building comes along, and the screen appears once there are more than the loadout's 6 to choose from
+    if (ids.length <= Run.RUN_CFG.loadout) return opts.onPick(ids.slice());
+    B.loadout(opts);
     $('runBar').hidden = true;
   }
 
