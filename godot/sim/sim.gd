@@ -1255,7 +1255,10 @@ static func pt(e) -> Dictionary:
 
 # an enemy the unit can see within r (Consecrate, Howl, Bristle and Challenge wait for one)
 static func foeNear(st: Dictionary, u: Unit, r: float) -> bool:
-	for e in st.bySide[1 - u.side]:
+	# any one will do, so in a big fight the position index's nearby enemies are enough (see PosIndex)
+	var px = st.get("posIndex")
+	var foes: Array = px.near(st.bySide, 1 - u.side, u.pos, r) if px != null and px.active else st.bySide[1 - u.side]
+	for e in foes:
 		if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
 			return true
 	return false
