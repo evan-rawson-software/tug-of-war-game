@@ -94,7 +94,8 @@
       text: 'Guard: enemies in reach must attack a Knight before any other unit.',
       adjText: 'Units of a touching Frost building of another faction take 20% less damage.',
       adj: { to: 'neighbor', traits: { ward: 0.8 } } },
-    // Thunderhoof Stables replaces Crossroads Market (Evan, 2026-12-19: economy buildings become spawners); its numbers are placeholders
+    // Thunderhoof Stables replaces Crossroads Market (Evan, 2026-12-19: economy buildings become spawners). The six new spawners'
+    // numbers are placeholders tuned with the smart-bot harness (forced runs) to sit near the spawner average of their rarity
     { id: 'h_storm', name: 'Thunderhoof Stables', faction: 'Humans', element: 'Storm', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
       unit: U('Thunder Rider', 1, 190, 17, 1.2, 2.5, 9, 'melee', 'Piercing', 'Heavy', { charge: 1 }),
       text: 'Thunder charge: its first hit stuns the target for 1 second.',
@@ -111,7 +112,7 @@
       adjText: "If a touching spawner is a Shadow building of another faction, its units' first attack is a critical hit." },
     // Chapter of Dawn replaces Tithe Chapel (placeholder numbers)
     { id: 'h_light', name: 'Chapter of Dawn', faction: 'Humans', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
-      unit: U('Paladin', 1, 330, 16, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { devotion: 0.15 }),
+      unit: U('Paladin', 1, 420, 21, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { devotion: 0.15 }),
       text: 'Devotion: your units near a Paladin take 15% less damage.',
       adjText: 'Units of a touching Light building of another faction take another 10% less damage near your Paladins.',
       adj: { to: 'neighbor', traits: { devoted: 0.1 } } },
@@ -134,7 +135,7 @@
       adjText: "If a touching spawner is a Storm building of another faction, its units' first hit also stuns." },
     // Stonebreaker Gate replaces Motherlode (placeholder numbers)
     { id: 'd_earth', name: 'Stonebreaker Gate', faction: 'Dwarves', element: 'Earth', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
-      unit: U('Earthshaker', 1, 520, 30, 1.7, 3, 4.5, 'melee', 'Siege', 'Heavy', { quake: 2 }),
+      unit: U('Earthshaker', 1, 620, 37, 1.7, 3, 4.5, 'melee', 'Siege', 'Heavy', { quake: 2 }),
       text: 'Quake: every hit slows the enemies around the target (up to 3) for 2 seconds.',
       adjText: 'Units of a touching Earth building of another faction have 20% more health.',
       adj: { to: 'neighbor', hpMult: 1.2 } },
@@ -187,7 +188,7 @@
       adj: { to: 'neighbor', addN: 1 } },
     // Frostfang Kennels replaces Frostfang Bazaar (placeholder numbers)
     { id: 'o_frost', name: 'Frostfang Kennels', faction: 'Orcs', element: 'Frost', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
-      unit: U('Frost Wolf', 2, 75, 8, 0.9, 2.5, 9, 'melee', 'Slashing', 'Light', { pack: 0.1 }),
+      unit: U('Frost Wolf', 2, 170, 17, 0.9, 2.5, 9, 'melee', 'Slashing', 'Light', { pack: 0.1 }),
       text: 'Pack: +10% damage for each other wolf nearby, up to +30%.',
       adjText: 'Units of a touching Frost building of another faction move 20% faster.',
       adj: { to: 'neighbor', spdMult: 1.2 } },
@@ -265,7 +266,7 @@
       adj: { to: 'neighbor', traits: { towerBonus: 1.5 } } },
     // Imp Warren replaces Soul Market (placeholder numbers)
     { id: 'de_shadow', name: 'Imp Warren', faction: 'Demons', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
-      unit: U('Shade Imp', 3, 42, 6, 0.8, 2.5, 8.5, 'melee', 'Slashing', 'Unarmored', { hex: 0.1 }),
+      unit: U('Shade Imp', 3, 130, 17, 0.8, 2.5, 8.5, 'melee', 'Slashing', 'Unarmored', { hex: 0.1 }),
       text: 'Hex: enemies hit deal 10% less damage for 3 seconds.',
       adjText: "Units of a touching Shadow building of another faction Hex what they hit too.",
       adj: { to: 'neighbor', traits: { hex: 0.1 } } },
