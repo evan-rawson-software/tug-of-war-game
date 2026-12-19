@@ -106,3 +106,9 @@ starts. The rules never wait on it: the battle plays out the same with either se
   triggers as the demo (the 'ab' events listed above, Bloodlust growth, and every fourth attack for the Warband units
   without an event); a model without `ability` carries on. Frozen units hold the clip; death cancels it.
 - The extra Warband bones (capes and the like) need nothing special: they are ordinary bones of the same skeleton.
+
+## Buildings with Warband art
+With Warband art, every spawner building shows one of its own units standing at the front left of its plinth (the
+unit's Warband light copy, in its standing pose, about 0.85 world units tall; src/buildings3d.js `guard`), so a
+building reads as the unit it makes. Classic art shows the buildings as before. The placement ghost and
+tools/export-buildings.html leave the guard out; the Godot port can place the same figure from assets/units/v2/lod/.

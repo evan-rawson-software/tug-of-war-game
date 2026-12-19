@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 const HAS_DOM = typeof document !== 'undefined' && !!document.createElement;
 const DATA = (typeof window !== 'undefined' && window.DATA) || globalThis.DATA;
@@ -614,7 +615,65 @@ export function buildingModel(def, o = {}) {
   const colors = teamColors(), key = [id, f, e, dw, dh, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, path, colors[0].main, colors[1].main].join('|');
   let src = cache.get(key);
   if (!src) { src = make(def, id, f, e, dw, dh, turned, o.team, lv, path); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
-  const g = src.clone(); g.userData.id = def.id; return g;
+  const g = src.clone(); g.userData.id = def.id;
+  if (!o.noGuard && def.unit && artSet() === 'warband') guard(g, def, fw, fh, o.team);
+  return g;
+}
+
+// ---------- the guard: the building's own unit standing at its door (Warband art only) ----------
+// Evan (2026-12-18): "Buildings should look more distinct from each other and should look like the unit they
+// produce". With the Warband art set (docs/art-sets.md) a spawner shows one of its units, the same Warband model the
+// battles draw, standing at the front left corner of the plinth facing out. The model is loaded once per unit (its
+// light copy) and drawn in its standing pose as a plain mesh: every vertex follows one bone, and the model is made in
+// that pose, so no skeleton is needed. It arrives a moment after the building; with Classic art, or if it fails, the
+// building is as it was. tools/export-buildings.html leaves it out (noGuard): the Godot port places its own.
+function artSet() {
+  try { if (typeof window === 'undefined') return 'classic'; if (window.GameArt) return window.GameArt.set; return localStorage.getItem('tow.art') === 'classic' ? 'classic' : 'warband'; } catch (e) { return 'warband'; }
+}
+const guards = new Map(); // slug -> Promise of { parts: [{ geometry, kind }], h } or null
+const GUARD_H = .85; // world units, most of a tile: a figure at the door, not a giant
+function guardModel(slug) {
+  if (guards.has(slug)) return guards.get(slug);
+  const url = new URL('../assets/units/v2/lod/' + slug + '.glb', import.meta.url).href;
+  const p = new Promise(ok => new GLTFLoader().load(url, gl => {
+    const parts = []; const box = new THREE.Box3();
+    gl.scene.updateMatrixWorld(true);
+    gl.scene.traverse(x => {
+      if (!x.isMesh) return;
+      const geo = x.geometry.clone(); geo.applyMatrix4(x.matrixWorld);
+      for (const k of ['skinIndex', 'skinWeight']) geo.deleteAttribute(k);
+      geo.userData.keep = 1; geo.computeBoundingBox(); box.union(geo.boundingBox);
+      const nm = (x.material && x.material.name) || '', map = x.material && x.material.map;
+      parts.push({ geometry: geo, kind: /Team/.test(nm) ? 'team' : /Glow/.test(nm) ? 'glow' : 'body', map });
+    });
+    ok(parts.length ? { parts, h: Math.max(.5, box.max.y - Math.min(0, box.min.y)) } : null);
+  }, undefined, () => ok(null)));
+  guards.set(slug, p); return p;
+}
+const guardMats = new Map();
+function guardMat(kind, map, team, elem) {
+  const key = kind + '|' + (map && map.uuid) + '|' + team + '|' + elem;
+  let m = guardMats.get(key);
+  if (!m) {
+    if (map) map.colorSpace = THREE.SRGBColorSpace;
+    if (kind === 'glow') m = new THREE.MeshBasicMaterial({ map, color: new THREE.Color(EGLOW[elem] || '#ffffff') });
+    else {
+      const T = teamColors()[team || 0] || teamColors()[0];
+      // the painted texture carries its own light (as on the lane): a little lighting, mostly the paint
+      m = new THREE.MeshLambertMaterial({ map, color: kind === 'team' ? new THREE.Color(T.main).multiplyScalar(.45) : new THREE.Color(.45, .45, .45), emissive: kind === 'team' ? new THREE.Color(T.main).multiplyScalar(.6) : new THREE.Color(.62, .62, .62), emissiveMap: map });
+    }
+    m.userData.keep = 1; guardMats.set(key, m);
+  }
+  return m;
+}
+function guard(g, def, fw, fh, team) {
+  const slug = String(def.unit.name).toLowerCase().trim().replace(/\s+/g, '_');
+  const holder = grp(-(fw * .9) / 2 + .2, .165, (fh * .9) / 2 - .17); holder.name = 'guard'; holder.rotation.y = .35; g.add(holder);
+  guardModel(slug).then(M => {
+    if (!M) return;
+    const s = GUARD_H / M.h;
+    for (const P of M.parts) { const mesh = new THREE.Mesh(P.geometry, guardMat(P.kind, P.map, team, def.element)); mesh.scale.setScalar(s); mesh.castShadow = true; holder.add(mesh); }
+  });
 }
 // the upgrade path picked in battle (Evan, 2026-12-19): a small standard at the middle of the plinth's left edge,
 // a gold spearhead for path A and a round gold shield for path B (placeholders until the building art pass)

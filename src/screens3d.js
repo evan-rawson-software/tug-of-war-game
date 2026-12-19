@@ -158,7 +158,7 @@ const seeded = seed => { let a = seed >>> 0 || 1; return () => { a = (a * 166452
 // ---------- buildings as miniatures ----------
 // Every building has its own model (buildings3d.js): its own shape, the faction's colours and materials, the element's
 // effect, level-ups on the model and gold studs on the front edge for the level. Footprint as placed (w×h tiles).
-function mini(def, o = {}) { return buildingModel(def, { team: o.team, lv: o.lv, w: o.w || def.w, h: o.h || def.h, f: o.f, e: o.e, path: o.path }); }
+function mini(def, o = {}) { return buildingModel(def, { team: o.team, lv: o.lv, w: o.w || def.w, h: o.h || def.h, f: o.f, e: o.e, path: o.path, noGuard: o.noGuard }); }
 
 // ---------- moving parts, scenes and camera ----------
 const ANIM = {
@@ -665,7 +665,7 @@ function basePiece(d) {
     const w = o.w || o.def.w || 1, h = o.h || o.def.h || 1, lv = o.lv || 1, key = o.def.id + '|' + w + '|' + h + '|' + lv;
     if (key !== ghKey) {
       ghDropModel();
-      const m = mini(o.def, { team: 0, lv, w, h }), seen = new Map();
+      const m = mini(o.def, { team: 0, lv, w, h, noGuard: true }), seen = new Map();
       // its own see-through copies of the shared materials (the shared ones, and their textures, stay untouched)
       m.traverse(x => { if (!x.material) return; const one = mt => { let c = seen.get(mt); if (!c) { c = mt.clone(); delete c.userData.keep; if (mt.onBeforeCompile) { c.onBeforeCompile = mt.onBeforeCompile; c.customProgramCacheKey = mt.customProgramCacheKey; } c.transparent = true; c.opacity = Math.min(c.opacity, .55); c.userData.c0 = c.color ? c.color.clone() : null; seen.set(mt, c); ghMats.push(c); } return c; };
         x.material = Array.isArray(x.material) ? x.material.map(one) : one(x.material); x.renderOrder = 8; });
