@@ -101,10 +101,13 @@ static func entry(run: Dictionary, key):
 			return e
 	return null
 
+# pool buildings a head start can go to: while head starts stack, those still under headMax levels; else those without one
 static func upgradable(run: Dictionary) -> Array:
 	var out = []
+	var C = CFG()
 	for e in run.pool:
-		if CFG().headStack or not Sim.truthy(e.head):
+		var ok: bool = (headOf(e) + int(C.headStep) <= int(C.headMax)) if C.headStack else not Sim.truthy(e.head)
+		if ok:
 			out.append(e.key)
 	return out
 
@@ -844,7 +847,7 @@ static func shopSell(run: Dictionary, key) -> bool:
 
 # ---- head starts ----
 static func headStart(run: Dictionary, e, where = null) -> bool:
-	if e == null or (not CFG().headStack and Sim.truthy(e.get("head"))):
+	if e == null or not upgradable(run).has(e.key):
 		return false
 	e.head = headOf(e) + int(CFG().headStep)
 	log_(run, BASE(e.id).name + " gets a head start" + (" at the " + where if where != null else "") + ": it arrives at level " + str(1 + int(e.head)) + " in every battle.")

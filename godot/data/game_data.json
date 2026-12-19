@@ -2478,7 +2478,8 @@
    "towerDmg": 5,
    "eventUpgradeChance": 0.5,
    "headStep": 1,
-   "headStack": true
+   "headStack": true,
+   "headMax": 2
   },
   "NAMES": {
    "currency": "Crowns",
