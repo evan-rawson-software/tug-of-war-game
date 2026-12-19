@@ -1,0 +1,297 @@
+# A co-op room: the host's copy keeps the game, the others join and send their actions to it. A port of the browser
+# demo's src/net.js on top of a transport that only moves packets: enet_transport.gd (Direct IP, LAN, the tests) or
+# steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
+# host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
+#   hello {name}, welcome {p}, lobby {names, code, ready}, refused {why}, closed, ping, pong, bye, lready {on}
+# and everything else is passed on through `message` for coop_session.gd.
+# A player silent for SILENT seconds counts as gone (the demo's PING/SILENT idea; the guests answer every ping).
+extends Node
+
+const Codec := preload("res://godot/net/net_codec.gd")
+
+signal lobby(names: Array, code: String, ready: Array)   # the players in the room (before the run starts)
+signal message(p: int, msg: Dictionary)                  # host: from player p; guest: from the host (p 0)
+signal gone(p: int)                                      # host, after the start: player p left or went silent
+signal me(p: int)                                        # guest: this copy's player number
+signal closed(text: String)                              # guest: the room is gone (the host closed it, or lost)
+signal error(text: String)                               # couldn't open or join
+
+const MAX := 4
+const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"
+var PING := 2.0           # seconds between pings
+var SILENT := 15.0        # seconds of silence before a player counts as gone (tests make it shorter)
+
+var transport = null
+var is_host := false
+var my_p := -1
+var code := ""
+var started := false
+var shut := false
+var players: Array = []   # host: [{name, peer, seen, gone, ready}]; index = player number, 0 is the host
+var names: Array = []     # guest: the names the host last sent
+var ready_flags: Array = []
+var _ping_t := 0.0
+var _seen := 0            # guest: when the host was last heard
+var _opened := false      # guest: reached the host at least once
+var bytes_out := 0
+var bytes_in := 0
+
+static func new_code() -> String:
+	var s := ""
+	for i in 4:
+		s += LETTERS[randi() % LETTERS.length()]
+	return s
+
+static func clean_code(s: String) -> String:
+	var out := ""
+	for ch in s.to_upper():
+		if ch >= "A" and ch <= "Z":
+			out += ch
+	return out.substr(0, 4)
+
+static func clean_name(s: String) -> String:
+	var t := s.strip_edges().substr(0, 16)
+	return t if t != "" else "Player"
+
+func _now() -> int:
+	return Time.get_ticks_msec()
+
+# ---------- host ----------
+func host_room(name: String, t) -> void:
+	transport = t
+	is_host = true
+	my_p = 0
+	players = [{"name": clean_name(name), "peer": -1, "seen": _now(), "gone": false, "ready": true}]
+	t.opened.connect(_on_opened)
+	t.peer_joined.connect(_on_join)
+	t.peer_left.connect(_on_left)
+	t.packet.connect(_host_packet)
+	t.failed.connect(_on_failed)
+
+func _on_opened(c: String) -> void:
+	code = c
+	_lobby()
+
+func _on_left(peer: int) -> void:
+	if not is_host:
+		_end("Lost the connection to the host." if _opened else "Couldn't reach that room.")
+		return
+	var pl = _player_of(peer)
+	if pl != null:
+		_drop(pl)
+
+func _on_failed(text: String) -> void:
+	if is_host:
+		if not started: error.emit(text)
+	elif not shut:
+		shut = true
+		error.emit(text)
+
+func _player_of(peer: int):
+	for pl in players:
+		if pl.peer == peer and not pl.gone:
+			return pl
+	return null
+
+func _on_join(peer: int) -> void:
+	if shut:
+		transport.drop(peer); return
+	if started or _live_count() >= MAX:
+		_send(peer, {"t": "refused", "why": "started" if started else "full"})
+		get_tree().create_timer(0.5).timeout.connect(_drop_peer.bind(peer))
+		return
+	var pl := {"name": "Player %d" % (players.size() + 1), "peer": peer, "seen": _now(), "gone": false, "ready": false}
+	players.append(pl)
+	_send(peer, {"t": "welcome", "p": players.find(pl)})
+	_lobby()
+
+func _drop_peer(peer: int) -> void:
+	if transport: transport.drop(peer)
+
+func _live_count() -> int:
+	var n := 0
+	for pl in players:
+		if not pl.gone: n += 1
+	return n
+
+func _host_packet(peer: int, b: PackedByteArray) -> void:
+	var pl = _player_of(peer)
+	if pl == null:
+		return
+	bytes_in += b.size()
+	var m = Codec.decode(b)
+	if m == null:
+		return
+	pl.seen = _now()
+	match str(m.get("t", "")):
+		"hello":
+			pl.name = clean_name(str(m.get("name", "")))
+			if pl.name == "Player": pl.name = "Player %d" % (players.find(pl) + 1)
+			_lobby()
+		"pong":
+			pass
+		"bye":
+			_drop(pl)
+		"lready":
+			pl.ready = bool(m.get("on", false))
+			_lobby()
+		_:
+			message.emit(players.find(pl), m)
+
+func _lobby() -> void:
+	if started or not is_host:
+		return
+	# a player who left the lobby gives up their seat
+	var keep := []
+	for i in players.size():
+		if i == 0 or not players[i].gone:
+			keep.append(players[i])
+	players = keep
+	for i in range(1, players.size()):
+		_send(players[i].peer, {"t": "welcome", "p": i})
+	var n := players.map(func(x): return x.name)
+	var r := players.map(func(x): return x.ready)
+	for i in range(1, players.size()):
+		_send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r})
+	lobby.emit(n, code, r)
+
+func _drop(pl: Dictionary) -> void:
+	var p := players.find(pl)
+	if p < 1 or pl.gone:
+		return
+	pl.gone = true
+	if transport: transport.drop(pl.peer)
+	if not started:
+		_lobby(); return
+	gone.emit(p)
+
+func rename_host(n: String) -> void:
+	if is_host:
+		players[0].name = clean_name(n); _lobby()
+
+# the run starts: nobody else can join; returns the players' names
+func start() -> Array:
+	started = true
+	var keep := []
+	for i in players.size():
+		if i == 0 or not players[i].gone:
+			keep.append(players[i])
+	players = keep
+	for i in range(1, players.size()):
+		_send(players[i].peer, {"t": "welcome", "p": i})
+	return players.map(func(x): return x.name)
+
+func to(p: int, msg: Dictionary) -> void:
+	if p > 0 and p < players.size() and not players[p].gone:
+		_send(players[p].peer, msg)
+
+func all(msg: Dictionary) -> void:
+	var b := Codec.encode(msg)
+	for i in range(1, players.size()):
+		if not players[i].gone:
+			bytes_out += b.size()
+			transport.send(players[i].peer, b)
+
+func is_gone(p: int) -> bool:
+	return p < players.size() and p > 0 and players[p].gone
+
+func player_names() -> Array:
+	return players.map(func(x): return x.name) if is_host else names.duplicate()
+
+# ---------- a player joining ----------
+func join_room(name: String, t) -> void:
+	transport = t
+	is_host = false
+	_seen = _now()
+	_my_name = clean_name(name)
+	t.connected.connect(_on_connected)
+	t.packet.connect(_guest_packet)
+	t.peer_left.connect(_on_left)
+	t.failed.connect(_on_failed)
+
+var _my_name := ""
+func _on_connected() -> void:
+	_opened = true
+	_seen = _now()
+	send({"t": "hello", "name": _my_name})
+
+func _guest_packet(_peer: int, b: PackedByteArray) -> void:
+	if shut:
+		return
+	bytes_in += b.size()
+	var m = Codec.decode(b)
+	if m == null:
+		return
+	_seen = _now()
+	match str(m.get("t", "")):
+		"ping":
+			send({"t": "pong"})
+		"welcome":
+			my_p = int(m.p); me.emit(my_p)
+		"lobby":
+			names = m.names; ready_flags = m.get("ready", []); code = str(m.get("code", code))
+			lobby.emit(names, code, ready_flags)
+		"refused":
+			shut = true
+			error.emit("That room is full (4 players)." if m.get("why") == "full" else "That room's run has already started.")
+		"closed":
+			_end("The host closed the room.")
+		_:
+			message.emit(0, m)
+
+func _end(text: String) -> void:
+	if shut:
+		return
+	shut = true
+	closed.emit(text)
+	if transport: transport.close()
+
+func send(msg: Dictionary) -> void:
+	if transport and not shut:
+		var b := Codec.encode(msg)
+		bytes_out += b.size()
+		transport.send(transport.host_peer(), b)
+
+func set_ready(on: bool) -> void:
+	send({"t": "lready", "on": on})
+
+# ---------- both ----------
+func _send(peer: int, msg: Dictionary) -> void:
+	if transport:
+		var b := Codec.encode(msg)
+		bytes_out += b.size()
+		transport.send(peer, b)
+
+func _process(dt: float) -> void:
+	if transport == null:
+		return
+	transport.poll(dt)
+	_ping_t += dt
+	if _ping_t < PING:
+		return
+	_ping_t = 0.0
+	var now := _now()
+	if is_host and not shut:
+		for i in range(1, players.size()):
+			var pl = players[i]
+			if pl.gone: continue
+			_send(pl.peer, {"t": "ping"})
+			if now - int(pl.seen) > SILENT * 1000.0:
+				_drop(pl)
+	elif not is_host and not shut and transport != null:
+		if now - _seen > SILENT * 1000.0:
+			_end("Lost the connection to the host." if _opened else "Couldn't reach that room. Check the code.")
+
+func close() -> void:
+	if transport == null:
+		return
+	if is_host:
+		if not shut: all({"t": "closed"})
+	elif not shut:
+		send({"t": "bye"})
+	shut = true
+	var t = transport
+	t.flush()
+	# give the last message a moment to leave before the connection goes
+	get_tree().create_timer(0.3).timeout.connect(func(): t.close())
+	transport = null

@@ -145,6 +145,28 @@ func open_overlay(dialog: String = "Friends") -> bool:
 	_steam.activateGameOverlay(dialog)
 	return true
 
+# ---------- co-op (godot/net/steam_transport.gd) ----------
+# The GodotSteam singleton for the co-op transport's lobby and networking-message calls; null when offline. Only
+# godot/net/steam_transport.gd uses it, so the rest of the game still never touches Steam directly.
+func api():
+	return _steam if _online else null
+
+# A Steam lobby to join at start-up: Steam starts the game with "+connect_lobby <id>" when a friend accepts an invite
+# while the game isn't running. 0 when there is none.
+func launch_lobby() -> int:
+	var args := OS.get_cmdline_args()
+	var i := args.find("+connect_lobby")
+	if i >= 0 and i + 1 < args.size() and args[i + 1].is_valid_int():
+		return int(args[i + 1])
+	if _online and _steam.has_method("getLaunchCommandLine"):
+		var line := str(_steam.getLaunchCommandLine())
+		var j := line.find("+connect_lobby ")
+		if j >= 0:
+			var rest := line.substr(j + 15).strip_edges().split(" ")[0]
+			if rest.is_valid_int():
+				return int(rest)
+	return 0
+
 # ---------- achievements and stats ----------
 # Offline they are kept in a local progress file, so account progress (building unlocks, difficulty tiers) can be
 # built and tested now. Online, names must also exist on the Steamworks site or Steam refuses them.

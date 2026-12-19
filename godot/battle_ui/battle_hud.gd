@@ -508,6 +508,22 @@ func _commands() -> Array:
 			"tip": "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl] + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(tg.dmg), UI.coin(tc, 14)])}
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
+		if ctl.net != null: # co-op: everyone taps Ready, the host starts the round (src/ui.js coopRoundButton)
+			var rc: Array = ctl.net.battle_ready_count()
+			var mine: bool = ctl.net.battle_is_ready()
+			out[11].cap = ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]]
+			out[11].kind = "cmd" if mine else "gold"
+			out[11].tip = ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) + \
+				("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready.%s" % [st.round, ctl.net.battle_waiting_line()]
+	elif phase == "combat" and ctl.net != null:
+		# co-op runs at one speed for everyone (the demo hides its speed button in co-op)
+		var nx0 := _named_cmd("NextUnit")
+		out[4] = {"btn": nx0, "key": "X", "glyph": "next", "cap": "Next unit", "enabled": not st.units.is_empty(),
+			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
+		if ctl.sel_unit >= 0:
+			var cu0 := _named_cmd("CloseUnit")
+			out[7] = {"btn": cu0, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
+				"act": func(): ctl.select_unit(-1)}
 	elif phase == "combat":
 		for k in 3:
 			var v: int = [1, 2, 4][k]

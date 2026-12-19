@@ -1,0 +1,481 @@
+# One co-op run as this copy of the game takes part in it: the room (net_room.gd over ENet or Steam), the co-op state
+# on the host (godot/run/coop.gd) and the view each player draws. The run flow is the browser demo's (src/run-ui.js,
+# "co-op"): the host applies every player's actions to the one co-op state and sends each player their view; the
+# others send their actions and draw the views they get. Host-authoritative throughout.
+#
+# Battles are lockstep, not mirrored (the demo's host streams unit positions instead): every copy runs the same battle
+# on its own battle screen from the same setup, and every building action and round start goes through the host,
+# which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
+# order between the same rounds. Nobody acts during combat, so nothing else needs sending. After every round each
+# guest sends a fingerprint of its battle (round, towers, gold, buildings, units); the host counts any that differ
+# (`desyncs`). The host's battle result is the one the run uses.
+#
+# Messages (besides the room's own, see net_room.gd):
+#   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}
+#   host -> guest: view {v, pv}, bstart {b, setup, names, away}, bdo {b, seq, r, p, a, args}, bround {b, seq, r},
+#                  bno {b, a}, bteam {b, r, ready, away}
+extends Node
+
+const Coop := preload("res://godot/run/coop.gd")
+const Run := preload("res://godot/run/run.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const Room := preload("res://godot/net/net_room.gd")
+const Enet := preload("res://godot/net/enet_transport.gd")
+const SteamT := preload("res://godot/net/steam_transport.gd")
+
+signal lobby_changed                                     # the room's players or code changed (before the run)
+signal view_changed(v: Dictionary)                       # this player's view of the run
+signal battle_started(setup: Dictionary, info: Dictionary)
+signal battle_team_changed                               # who is ready in the battle, who left
+signal ended(text: String)                               # the room is gone (closed, lost, or this player left)
+signal failed(text: String)                              # couldn't host or join
+
+var room: Room = null
+var transport = null
+var is_host := false
+var me := -1
+var names: Array = []
+var lobby_ready: Array = []
+var code := ""
+var kind := ""                     # "enet" or "steam"
+var coop: Dictionary = {}          # host only: the co-op state
+var view: Dictionary = {}          # this player's latest view
+var pv = 0                         # host: [per player]; guest: the step counter the host last sent
+var _pend := 0                     # guest: when the last action went out (one at a time, like the demo)
+var _key := ""
+var seed_override = null           # tests: the run's seed
+var room_silent := 15.0            # seconds of silence before a player counts as gone (tests shorten it)
+var started := false
+var over := false                  # the room ended
+
+# the current battle (lockstep)
+var battle := {}                   # {b, ctl, seq, ops: [], reqs: [], ready: {round: [bool]}, away: [], sums: {}, own_sums: {}}
+var desyncs := 0
+var battle_hashes: Array = []      # "b/round/phase hash" for every finished round on this copy (tests compare them)
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+# ---------- hosting and joining ----------
+func host_enet(name: String, port: int = Enet.DEFAULT_PORT) -> void:
+	kind = "enet"
+	var t = Enet.new()
+	_open_room(name, t, true)
+	t.host(port, Room.MAX - 1)
+
+func join_enet(name: String, address: String) -> void:
+	kind = "enet"
+	var t = Enet.new()
+	_open_room(name, t, false)
+	t.join(address)
+
+func host_steam(name: String, public := false) -> void:
+	kind = "steam"
+	var t = SteamT.new(_steam_service())
+	_open_room(name, t, true)
+	t.host(Room.new_code(), public)
+
+func join_steam_code(name: String, room_code: String) -> void:
+	kind = "steam"
+	var t = SteamT.new(_steam_service())
+	_open_room(name, t, false)
+	code = Room.clean_code(room_code)
+	if code.length() != 4:
+		_fail.call_deferred("Room codes have 4 letters."); return
+	t.join_code(code)
+
+func join_steam_lobby(name: String, lobby_id: int) -> void:
+	kind = "steam"
+	var t = SteamT.new(_steam_service())
+	_open_room(name, t, false)
+	t.join_lobby(lobby_id)
+
+func steam_invite() -> bool:
+	return transport != null and kind == "steam" and transport.invite()
+
+func _steam_service() -> Node:
+	return get_node_or_null("/root/SteamService")
+
+func _fail(text: String) -> void:
+	if over: return
+	over = true
+	failed.emit(text)
+	_shut()
+
+func _open_room(name: String, t, host: bool) -> void:
+	transport = t
+	is_host = host
+	room = Room.new()
+	room.name = "Room"
+	room.SILENT = room_silent
+	add_child(room)
+	room.lobby.connect(_on_lobby)
+	room.message.connect(_on_message)
+	room.gone.connect(_on_gone)
+	room.me.connect(func(p): me = p)
+	room.closed.connect(_on_closed)
+	room.error.connect(_fail)
+	if host:
+		me = 0
+		names = [Room.clean_name(name)]
+		room.host_room(name, t)
+	else:
+		room.join_room(name, t)
+
+func _on_lobby(n: Array, c: String, r: Array) -> void:
+	if started: return
+	names = n.duplicate()
+	lobby_ready = r.duplicate()
+	code = c
+	lobby_changed.emit()
+
+func set_lobby_ready(on: bool) -> void:
+	if room != null and not is_host:
+		room.set_ready(on)
+
+func can_start() -> bool:
+	if not is_host or started or names.size() < 2:
+		return false
+	for i in range(1, lobby_ready.size()):
+		if not lobby_ready[i]: return false
+	return true
+
+func start_run() -> bool:
+	if not can_start():
+		return false
+	names = room.start()
+	if kind == "steam": transport.lock()
+	started = true
+	coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names)
+	pv = names.map(func(_x): return 0)
+	_changed()
+	return true
+
+# leaving: the host's leaving closes the room for everyone; anyone else's part plays on by itself
+func leave() -> void:
+	if over: return
+	over = true
+	_shut()
+	ended.emit("")
+
+func _shut() -> void:
+	if room != null:
+		room.close()
+	battle = {}
+
+func _on_closed(text: String) -> void:
+	if over: return
+	over = true
+	battle = {}
+	ended.emit(text)
+
+# ---------- the run ----------
+# this player's action on their run (src/run-ui.js call()); the answer comes back as view_changed
+func act(name: String, args: Array = []) -> bool:
+	if over or not started and is_host: return false
+	if is_host:
+		if Coop.act(coop, 0, name, args):
+			_changed(); return true
+		return false
+	if _pend and Time.get_ticks_msec() - _pend < 2500:
+		return false  # one action at a time, so a double tap can't take two rewards
+	_pend = Time.get_ticks_msec()
+	room.send({"t": "act", "name": name, "args": args, "pv": pv})
+	return true
+
+func _changed() -> void:
+	var k := "%s/%s/%d" % [coop.phase, str(coop.at), int(coop.battle)]
+	if k != _key:
+		_key = k
+		pv = pv.map(func(v): return v + 1)   # a new step: old taps from the last one no longer count
+	if coop.phase == "battle" and battle.is_empty():
+		_start_battle()
+	for p in range(1, coop.n):
+		if not coop.away[p]:
+			room.to(p, {"t": "view", "v": Coop.view(coop, p), "pv": pv[p]})
+	_set_view(Coop.view(coop, 0))
+
+func _set_view(v: Dictionary) -> void:
+	view = v
+	view_changed.emit(v)
+
+func _on_message(p: int, m: Dictionary) -> void:
+	var t := str(m.get("t", ""))
+	if is_host:
+		if not started: return
+		match t:
+			"act":
+				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", [])):
+					pv[p] += 1
+					_changed()
+				else:   # refused or out of date: send the current view back
+					room.to(p, {"t": "view", "v": Coop.view(coop, p), "pv": pv[p]})
+			"bact": _host_bact(p, m)
+			"bready": _host_bready(p, m)
+			"bsum": _host_bsum(p, m)
+	else:
+		match t:
+			"view":
+				started = true
+				pv = m.pv
+				_pend = 0
+				_set_view(m.v)
+			"bstart": _guest_bstart(m)
+			"bdo", "bround": _guest_op(m)
+			"bno":
+				if not battle.is_empty() and m.get("b") == battle.b and battle.ctl != null: battle.ctl.net_refused(str(m.get("a", "")))
+			"bteam":
+				if not battle.is_empty() and m.get("b") == battle.b:
+					battle.ready[int(m.r)] = m.ready
+					battle.away = m.away
+					battle_team_changed.emit()
+
+func _on_gone(p: int) -> void:
+	if not started or coop.is_empty(): return
+	Coop.setAway(coop, p, true)
+	if not battle.is_empty():
+		battle.away[p] = true
+		_host_check_ready()
+		_host_team()
+	_changed()
+
+# ---------- battles (lockstep) ----------
+func _new_battle(b: int, away: Array) -> Dictionary:
+	return {"b": b, "ctl": null, "seq": 0, "ops": [], "reqs": [], "ready": {}, "away": away.duplicate(), "sums": {}, "own_sums": {},
+		"done": false, "won": null}
+
+func _start_battle() -> void:
+	var s = Coop.battleSetup(coop)
+	if s == null: return
+	battle = _new_battle(int(coop.battle), coop.away)
+	room.all({"t": "bstart", "b": battle.b, "setup": s, "names": coop.names, "away": coop.away})
+	battle_started.emit(s, {"b": battle.b, "p": 0, "names": coop.names.duplicate(), "away": coop.away.duplicate(), "host": true})
+
+func _guest_bstart(m: Dictionary) -> void:
+	battle = _new_battle(int(m.b), m.away)
+	var s: Dictionary = m.setup
+	_register_defs(s)
+	battle_started.emit(s, {"b": battle.b, "p": me, "names": m.names, "away": m.away, "host": false})
+
+# retagged buildings have their own definitions ("base#-#Faction#Element"): every copy registers them from the ids
+static func _register_defs(s: Dictionary) -> void:
+	var ids: Array = s.get("playerIds", []).duplicate()
+	for c in s.get("opts", {}).get("coop", []):
+		ids.append_array(c.get("ids", []))
+	for id in ids:
+		Run.defForId(id)
+
+# the battle screen's controller for this battle (main.gd hands it over when the screen starts)
+func attach(ctl) -> void:
+	if battle.is_empty(): return
+	battle.ctl = ctl
+	ctl.net = self
+	ctl.coop_names = battle_names()
+	ctl.phase_changed.connect(_on_phase)
+	_pump()
+
+func battle_names() -> Array:
+	return coop.names.duplicate() if is_host else view.get("coop", {}).get("names", names).duplicate()
+
+func _round() -> int:
+	return int(battle.ctl.st.round) if battle.get("ctl") != null and not battle.ctl.st.is_empty() else 1
+
+func _in_build(r: int) -> bool:
+	var c = battle.get("ctl")
+	return c != null and not c.st.is_empty() and c.st.phase == "build" and int(c.st.round) == r
+
+# the controller asks: a building action of this player, or "ready" for the round
+func battle_request(a: String, args: Array) -> void:
+	if battle.is_empty() or battle.ctl == null: return
+	var r := _round()
+	if a == "ready":
+		var on := not battle_is_ready()
+		_ready_list(r)[me] = on
+		if is_host:
+			_host_check_ready(); _host_team()
+		else:
+			room.send({"t": "bready", "b": battle.b, "r": r, "on": on})
+		battle_team_changed.emit()
+		return
+	if is_host:
+		battle.reqs.append({"p": 0, "r": r, "a": a, "args": args})
+		_pump()
+	else:
+		room.send({"t": "bact", "b": battle.b, "r": r, "a": a, "args": args})
+
+func _ready_list(r: int) -> Array:
+	if not battle.ready.has(r):
+		var l := []
+		for i in battle.away.size(): l.append(false)
+		battle.ready[r] = l
+	return battle.ready[r]
+
+func battle_is_ready() -> bool:
+	if battle.is_empty() or me < 0: return false
+	var l: Array = _ready_list(_round())
+	return me < l.size() and bool(l[me])
+
+# [ready players, players still in]
+func battle_ready_count() -> Array:
+	if battle.is_empty(): return [0, 0]
+	var l: Array = _ready_list(_round())
+	var n := 0; var live := 0
+	for i in l.size():
+		if battle.away[i]: continue
+		live += 1
+		if l[i]: n += 1
+	return [n, live]
+
+func battle_waiting_line() -> String:
+	if battle.is_empty(): return ""
+	var l: Array = _ready_list(_round())
+	var nm := battle_names()
+	var wait := []
+	for i in l.size():
+		if not l[i] and not battle.away[i] and i != me and i < nm.size(): wait.append(nm[i])
+	return "" if wait.is_empty() else "\nWaiting for " + ", ".join(wait) + "."
+
+func _host_bact(p: int, m: Dictionary) -> void:
+	if battle.is_empty() or m.get("b") != battle.b or typeof(m.get("r")) != TYPE_INT: return
+	battle.reqs.append({"p": p, "r": m.r, "a": str(m.get("a", "")), "args": m.get("args", [])})
+	_pump()
+
+func _host_bready(p: int, m: Dictionary) -> void:
+	if battle.is_empty() or m.get("b") != battle.b or typeof(m.get("r")) != TYPE_INT: return
+	if int(m.r) < _round() and battle.ctl != null and battle.ctl.st.phase != "build": return
+	var l: Array = _ready_list(int(m.r))
+	if p < l.size(): l[p] = bool(m.get("on", false))
+	_host_check_ready()
+	_host_team()
+
+func _host_team() -> void:
+	if battle.is_empty(): return
+	var r := _round()
+	room.all({"t": "bteam", "b": battle.b, "r": r, "ready": _ready_list(r), "away": battle.away})
+	battle_team_changed.emit()
+
+func _host_check_ready() -> void:
+	if battle.is_empty() or battle.ctl == null: return
+	var r := _round()
+	if not _in_build(r): return
+	var c: Array = battle_ready_count()
+	if c[1] == 0 or c[0] < c[1]: return
+	battle.seq += 1
+	room.all({"t": "bround", "b": battle.b, "seq": battle.seq, "r": r})
+	battle.ctl.apply_round()
+	battle_team_changed.emit()
+
+func _guest_op(m: Dictionary) -> void:
+	if battle.is_empty() or m.get("b") != battle.b: return
+	battle.ops.append(m)
+	_pump()
+
+# applies whatever can be applied now: the host its queued requests, a guest the host's ordered actions
+func _pump() -> void:
+	if battle.is_empty() or battle.ctl == null: return
+	var ctl = battle.ctl
+	if is_host:
+		var keep := []
+		for q in battle.reqs:
+			var r: int = q.r
+			if _in_build(r):
+				var ok: bool = ctl.apply_net(2 * int(q.p), q.a, q.args)
+				if ok:
+					battle.seq += 1
+					room.all({"t": "bdo", "b": battle.b, "seq": battle.seq, "r": r, "p": q.p, "a": q.a, "args": q.args})
+				elif q.p != 0:
+					room.to(q.p, {"t": "bno", "b": battle.b, "a": q.a})
+			elif r < _round() or ctl.st.phase == "over":
+				if q.p != 0: room.to(q.p, {"t": "bno", "b": battle.b, "a": "late"})
+			else:
+				keep.append(q)   # the host's own battle hasn't reached that build phase yet
+		battle.reqs = keep
+		return
+	battle.ops.sort_custom(func(x, y): return int(x.seq) < int(y.seq))
+	while not battle.ops.is_empty():
+		var op: Dictionary = battle.ops[0]
+		var r := int(op.r)
+		if not _in_build(r):
+			if ctl.st.phase == "over" or r < _round():
+				battle.ops.pop_front(); continue   # can't happen when in step; skipped
+			break
+		battle.ops.pop_front()
+		if op.t == "bround":
+			_ready_list(r).fill(false)
+			ctl.apply_round()
+		else:
+			ctl.apply_net(2 * int(op.p), str(op.a), op.args)
+
+func _process(_dt: float) -> void:
+	if not battle.is_empty() and battle.ctl != null:
+		_pump()
+		if is_host: _host_check_ready()
+
+# the round ended (or the battle did): fingerprints, and on the host the run moves on at once
+func _on_phase(_from: String, to: String) -> void:
+	if battle.is_empty() or battle.ctl == null: return
+	var st: Dictionary = battle.ctl.st
+	if to == "build" or to == "over":
+		var h := battle_hash(st)
+		var key := "%d/%s" % [int(st.round), to]
+		battle_hashes.append("%d/%s %s" % [battle.b, key, h])
+		if is_host:
+			battle.own_sums[key] = h
+			for p in battle.sums.get(key, {}):
+				if battle.sums[key][p] != h: desyncs += 1
+		else:
+			room.send({"t": "bsum", "b": battle.b, "r": int(st.round), "ph": to, "h": h})
+	if to == "build":
+		_pump()
+		if is_host: _host_team()
+	if to == "over" and is_host and not battle.done:
+		battle.done = true
+		var won: bool = st.winner == 0 and not st.get("quit", false)
+		battle.won = won
+		Coop.finishBattle(coop, won)
+		_changed()
+
+func _host_bsum(p: int, m: Dictionary) -> void:
+	if battle.is_empty() or m.get("b") != battle.b: return
+	var key := "%d/%s" % [int(m.get("r", 0)), str(m.get("ph", ""))]
+	if battle.own_sums.has(key):
+		if battle.own_sums[key] != str(m.get("h", "")):
+			desyncs += 1
+			push_warning("co-op: player %d's battle is out of step with the host's at %s" % [p, key])
+	else:
+		if not battle.sums.has(key): battle.sums[key] = {}
+		battle.sums[key][p] = str(m.get("h", ""))
+
+# this copy's battle screen closed (its report's Continue): the run screens take over again
+func battle_closed() -> void:
+	if not battle.is_empty() and battle.ctl != null and battle.ctl.phase_changed.is_connected(_on_phase):
+		battle.ctl.phase_changed.disconnect(_on_phase)
+	if is_host and not battle.is_empty() and not battle.done and coop.phase == "battle":
+		# the host left the battle early (it shouldn't happen; the quit leaves the room): settle it as a loss
+		battle.done = true
+		Coop.finishBattle(coop, false)
+		_changed()
+	if battle.get("ctl") != null: battle.ctl.net = null
+	battle = {}
+
+# instant battles (tests, and the stand-in): the host settles the battle without a battle screen
+func settle_battle(won: bool) -> void:
+	if not is_host or coop.is_empty() or coop.phase != "battle": return
+	battle = {}
+	Coop.finishBattle(coop, won)
+	_changed()
+
+# a fingerprint of a battle: round, phase, winner, every side's tower, gold and buildings, every unit
+static func battle_hash(st: Dictionary) -> String:
+	var parts := PackedStringArray([str(st.round), str(st.phase), "-" if st.winner == null else str(st.winner)])
+	for s in st.sides:
+		parts.append("%s,%s,%s,%d,%d" % [_hx(s.towerHp), _hx(s.towerMaxHp), _hx(s.gold), s.placed.size(), s.towerLvl])
+		for b in s.placed:
+			parts.append("%s:%d:%s:%d,%d" % [b.def.id, b.level, b.path if b.path != null else "-", b.x, b.y])
+	for u in st.units:
+		parts.append("%d:%s:%s:%s" % [u.id, _hx(u.pos), _hx(u.lat), _hx(u.hp)])
+	parts.append(str(st.rng.a))
+	return "%08x" % hash("|".join(parts))
+
+static func _hx(v) -> String:
+	return PackedFloat64Array([float(v)]).to_byte_array().hex_encode()

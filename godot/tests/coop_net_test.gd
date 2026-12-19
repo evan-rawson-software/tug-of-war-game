@@ -1,0 +1,370 @@
+# Co-op over the network, end to end: starts a host and 1-3 guests as separate headless Godot processes that meet
+# over ENet on localhost, play whole co-op runs with scripted choices, and checks every copy ends with the same state.
+#   godot --headless --path . -s godot/tests/coop_net_test.gd                  (all scenarios)
+#   godot --headless --path . -s godot/tests/coop_net_test.gd -- --quick       (two scenarios)
+# Scenarios: 2, 3 and 4 players with instant battles (the host settles each battle with a seeded coin); a guest who
+# leaves half way and one whose process is killed (the room's silence check); and lockstep battles fought by the real
+# battle rules on every copy (godot/battle_ui/battle_controller.gd, no screen), where each copy's fingerprint of every
+# round must match. Each player process writes its result to a JSON file; this conductor compares them.
+# A player process is this same script with -- --role host|guest (see _player()).
+extends SceneTree
+
+const Coop := preload("res://godot/run/coop.gd")
+const Run := preload("res://godot/run/run.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+const Session := preload("res://godot/net/coop_session.gd")
+const RT := preload("res://godot/tests/run_parity_trace.gd")
+const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+
+var args: PackedStringArray
+var fails := 0
+
+func _init() -> void:
+	args = OS.get_cmdline_user_args()
+	if "--role" in args:
+		_player.call_deferred()
+	else:
+		_conduct.call_deferred()
+
+func arg(name: String, dflt: String) -> String:
+	var i := args.find(name)
+	return args[i + 1] if i >= 0 and i + 1 < args.size() else dflt
+
+# ======================= the conductor =======================
+func _conduct() -> void:
+	var dir := OS.get_temp_dir().path_join("tow_coop_net_%d" % OS.get_process_id())
+	DirAccess.make_dir_recursive_absolute(dir)
+	var all := [
+		{"name": "2 players, instant battles", "n": 2, "seed": 101, "mode": "instant"},
+		{"name": "4 players, lockstep battles", "n": 4, "seed": 404, "mode": "real"},
+		{"name": "3 players, instant, one leaves", "n": 3, "seed": 303, "mode": "instant", "leave": 2},
+		{"name": "4 players, instant, one killed", "n": 4, "seed": 202, "mode": "instant", "kill": 3},
+		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
+		{"name": "3 players, lockstep battles", "n": 3, "seed": 606, "mode": "real", "leave": 1},
+	]
+	var scen: Array = all.slice(0, 2) if "--quick" in args else all
+	var k := 0
+	for sc in scen:
+		k += 1
+		var t0 := Time.get_ticks_msec()
+		var f := await _scenario(sc, dir, 24700 + k * 3)
+		print("%s %s (%.0f s)" % ["OK  " if f == 0 else "FAIL", sc.name, (Time.get_ticks_msec() - t0) / 1000.0])
+		fails += f
+	print("co-op net test: %d scenarios, %s" % [scen.size(), "all match" if fails == 0 else "%d failures" % fails])
+	quit(1 if fails else 0)
+
+func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int:
+	var a := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://godot/tests/coop_net_test.gd", "--",
+		"--role", role, "--p", str(p), "--n", str(sc.n), "--seed", str(sc.seed), "--port", str(port), "--out", out, "--mode", sc.mode]
+	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
+	if sc.get("kill", -1) == p: a.append_array(["--hang-after", "18"])
+	return OS.create_process(OS.get_executable_path(), a)
+
+func _scenario(sc: Dictionary, dir: String, port: int) -> int:
+	var f := 0
+	var outs := []
+	var pids := []
+	for p in sc.n:
+		var out := dir.path_join("p%d_%d.json" % [p, port])
+		if FileAccess.file_exists(out): DirAccess.remove_absolute(out)
+		outs.append(out)
+		pids.append(_spawn("host" if p == 0 else "guest", p, sc, port, out))
+		if p == 0:
+			await create_timer(0.6).timeout   # the host's room opens first
+	var t0 := Time.get_ticks_msec()
+	var limit := 600.0 if sc.mode == "real" else 240.0
+	while true:
+		await create_timer(0.25).timeout
+		var running := 0
+		for i in pids.size():
+			if pids[i] > 0 and OS.is_process_running(pids[i]):
+				running += 1
+				# the "killed" guest: once it says it is hanging, kill it hard (no goodbye)
+				if sc.get("kill", -1) == i and FileAccess.file_exists(outs[i] + ".hang"):
+					OS.kill(pids[i]); pids[i] = -1
+		if running == 0: break
+		if (Time.get_ticks_msec() - t0) / 1000.0 > limit:
+			print("  timed out; stopping the players")
+			for pid in pids:
+				if pid > 0 and OS.is_process_running(pid): OS.kill(pid)
+			return 1
+	var res := []
+	for o in outs:
+		var txt := FileAccess.get_file_as_string(o)
+		res.append(JSON.parse_string(txt) if txt != "" else null)
+	var host = res[0]
+	if host == null:
+		print("  no result from the host"); return 1
+	if host.get("errors", []).size():
+		print("  host errors: ", host.errors.slice(0, 5)); f += 1
+	if host.get("phase") != "over":
+		print("  the run didn't finish (host at %s)" % host.get("phase")); f += 1
+	if int(host.get("desyncs", 0)) != 0:
+		print("  %d battle fingerprints differed from the host's" % int(host.desyncs)); f += 1
+	# the host numbers the guests in the order they connected: each guest reports its number (me)
+	for i in range(1, sc.n):
+		var g = res[i]
+		var left: bool = sc.get("leave", -1) == i or sc.get("kill", -1) == i
+		if left:
+			var lp := int(g.get("me", -1)) if g != null else int(FileAccess.get_file_as_string(outs[i] + ".hang"))
+			if (g == null and not FileAccess.file_exists(outs[i] + ".hang")) or (g != null and g.get("why") != "left"):
+				print("  guest %d was to leave half way but didn't (%s)" % [i, g.get("why") if g != null else "no result"]); f += 1
+			if lp < 1 or lp >= host.get("away", []).size() or not bool(host.away[lp]):
+				print("  guest %d (player %d) left but the host doesn't count them away" % [i, lp]); f += 1
+			continue
+		if g == null:
+			print("  no result from guest %d" % i); f += 1; continue
+		var p := int(g.get("me", -1))
+		if g.get("errors", []).size():
+			print("  player %d errors: " % p, g.errors.slice(0, 5)); f += 1
+		if p < 1 or p >= host.get("expected", []).size() or g.get("final") != host.expected[p]:
+			print("  player %d's last view differs from the host's (%s vs %s)" % [p, g.get("final"), host.get("expected")]); f += 1
+		if sc.mode == "real":
+			var hb: Array = host.get("battle_hashes", [])
+			var gb: Array = g.get("battle_hashes", [])
+			if gb.is_empty() or gb != hb.slice(0, gb.size()) or gb.size() < hb.size():
+				print("  player %d's battle fingerprints differ (%d vs %d rounds)" % [p, gb.size(), hb.size()]); f += 1
+	print("  %s: %s %s, %d battles, %d steps, %d battle rounds checked, %d KB sent by the host" % [sc.name, host.get("result"),
+		host.get("battles"), int(host.get("battle_count", 0)), int(host.get("steps", 0)), host.get("battle_hashes", []).size(), int(host.get("bytes_out", 0)) / 1024])
+	return f
+
+# ======================= a player =======================
+var session: Session
+var p := 0
+var n := 2
+var mode := "instant"
+var rng := RandomNumberGenerator.new()
+var coin := RandomNumberGenerator.new()
+var steps := 0
+var out_path := ""
+var expected := []
+var final_hash := ""                # this copy's view when the run ended (players leaving afterwards still change the log)
+var finished := false
+var leave_after := -1
+var hang_after := -1
+var hanging := false
+var ctl = null
+var bot_round := -1
+var bot_moves := 0
+var bot_wait := 0
+var pending_decide := false
+var errors := []
+var catch := Catch.new()
+var battles_fought := 0
+
+class Catch extends Logger:
+	var errors := []
+	func _log_error(_function: String, file: String, line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _script_backtraces: Array) -> void:
+		if error_type == ERROR_TYPE_WARNING: return
+		if file.contains("steam") or code.contains("steam") or rationale.contains("steam"): return
+		errors.append("%s:%d %s %s" % [file, line, code, rationale])
+	func _log_message(message: String, error: bool) -> void:
+		if error and (message.contains("SCRIPT ERROR") or message.contains("Parse Error")): errors.append(message)
+
+func _player() -> void:
+	OS.add_logger(catch)
+	GD.ensure()
+	p = int(arg("--p", "0")); n = int(arg("--n", "2")); mode = arg("--mode", "instant")
+	out_path = arg("--out", "user://coop_p.json")
+	leave_after = int(arg("--leave-after", "-1")); hang_after = int(arg("--hang-after", "-1"))
+	var seed_v := int(arg("--seed", "1"))
+	rng.seed = seed_v * 31 + p
+	coin.seed = seed_v * 7 + 1
+	session = Session.new()
+	root.add_child(session)
+	session.room_silent = 4.0
+	session.view_changed.connect(_on_view)
+	session.battle_started.connect(_on_battle)
+	session.ended.connect(func(text): _finish("ended: " + text))
+	session.failed.connect(func(text): errors.append("failed: " + text); _finish("failed"))
+	var port := int(arg("--port", "24700"))
+	if p == 0:
+		session.seed_override = seed_v * 1000003
+		session.lobby_changed.connect(_host_lobby)
+		session.host_enet("Host", port)
+	else:
+		session.lobby_changed.connect(func(): session.set_lobby_ready(true))
+		session.join_enet(["", "Bryn", "Cato", "Dara"][p], "127.0.0.1:%d" % port)
+	create_timer(500.0 if mode == "real" else 200.0).timeout.connect(func(): errors.append("player timed out"); _finish("timeout"))
+
+func _on_view(v: Dictionary) -> void:
+	# the host notes every player's view the moment the run ends, before anyone leaves (leaving changes the log)
+	if v.get("coop", {}).get("phase") == "over" and final_hash == "":
+		final_hash = _hash(v)
+		if p == 0:
+			for q in session.coop.n: expected.append(_hash(Coop.view(session.coop, q)))
+	_decide_soon()
+
+func _host_lobby() -> void:
+	if session.names.size() == n and session.can_start() and not session.started:
+		session.start_run()
+
+func _decide_soon() -> void:
+	if pending_decide or finished or hanging: return
+	pending_decide = true
+	# a little jitter so the players' actions reach the host in varying orders
+	create_timer(0.01 + rng.randf() * 0.05).timeout.connect(func(): pending_decide = false; _decide())
+
+func _decide() -> void:
+	if finished or hanging: return
+	var v: Dictionary = session.view
+	if v.is_empty(): return
+	var c: Dictionary = v.coop
+	if not session.battle.is_empty(): return   # in a battle: its bot plays (and the run waits for it to end here too)
+	if c.phase == "over":
+		_finish_soon(); return
+	if leave_after >= 0 and steps >= leave_after:
+		_finish("left"); session.leave(); return
+	if hang_after >= 0 and steps >= hang_after:
+		# stops answering anything, then the conductor kills the process: the host must notice the silence
+		hanging = true
+		session.process_mode = Node.PROCESS_MODE_DISABLED
+		FileAccess.open(out_path + ".hang", FileAccess.WRITE).store_string(str(session.me))
+		return
+	var a := _choose(v)
+	if a.is_empty(): return
+	steps += 1
+	var sent: bool = session.act(a[0], a[1])
+	if p == 0 and not sent:
+		_decide_soon()   # refused: try something else
+	elif p != 0 and not sent:
+		create_timer(0.3).timeout.connect(_decide)
+
+# the scripted choice for this view (the same kinds of choices as tests/parity/coop-trace.js)
+func _choose(v: Dictionary) -> Array:
+	var c: Dictionary = v.coop
+	var me: int = c.me
+	if c.phase == "loadout":
+		if c.ready[me]: return []
+		var keys: Array = v.pool.map(func(e): return e.key)
+		return ["ready", [keys.slice(0, int(Run.CFG().loadout))]]
+	if c.phase == "battle": return []
+	if c.phase != "prep" and c.phase != "vote": return []
+	var o = v.get("offer")
+	match str(v.phase):
+		"start-pick", "reward":
+			if o.get("relics") != null and o.relics.size(): return ["pick", ["relic", rng.randi_range(0, o.relics.size() - 1)]]
+			var x := rng.randf()
+			if x < 0.15 and o.canSkip: return ["skip", []]
+			if x < 0.4 and o.upgrades.size(): return ["pick", ["upgrade", rng.randi_range(0, o.upgrades.size() - 1)]]
+			if o.buildings.size(): return ["pick", ["building", rng.randi_range(0, o.buildings.size() - 1)]]
+			return ["skip", []] if o.canSkip else []
+		"map":
+			if c.votes[me] != null: return []
+			var nx: Array = Coop.reachable({"phase": c.phase, "at": v.at, "map": v.map, "runs": [v]})
+			return ["vote", [nx[rng.randi_range(0, nx.size() - 1)]]] if nx.size() else []
+		"shop":
+			if rng.randf() < 0.5:
+				for i in v.shop.items.size():
+					var it = v.shop.items[i]
+					if not it.sold and float(v.crowns) >= float(it.price): return ["shopBuy", [i]]
+			return ["leave", []]
+		"event":
+			var ev = v.event
+			var key = ev.keys[rng.randi_range(0, ev.keys.size() - 1)]
+			if ev.kind == "retag":
+				var e = Run.entry(v, key)
+				for tag in ev.tags:
+					if tag != e.faction and tag != e.element and rng.randf() < 0.2: return ["eventChoose", [{"key": key, "tag": tag}]]
+				return ["leave", []]
+			return ["eventChoose", [{"key": key}]]
+		"camp":
+			var u = Run.upgradable(v)
+			if int(v.lives) < int(Run.CFG().lives): return ["campChoose", ["life"]]
+			if u.size(): return ["campChoose", ["head", u[0]]]
+			return ["leave", []]
+		"upgrade":
+			var u = Run.upgradable(v)
+			return ["upgradeNode", [u[0]]] if u.size() else ["leave", []]
+	return []
+
+func _hash(v: Dictionary) -> String:
+	return RT.fnv(RT.canon(v))
+
+# ---------- battles ----------
+func _on_battle(setup: Dictionary, info: Dictionary) -> void:
+	battles_fought += 1
+	if mode == "instant":
+		if p == 0:
+			session.settle_battle.call_deferred(coin.randf() < 0.66)
+		else:
+			session.battle_closed.call_deferred()   # no battle on the guests' side: the host's result comes as a view
+		return
+	ctl = Ctl.new()
+	ctl.start(setup, {})
+	ctl.me = 2 * int(info.p)
+	session.attach(ctl)
+	bot_round = -1
+
+func _process_battle() -> void:
+	if ctl == null or hanging: return
+	ctl.advance(2.0)   # 40 ticks a frame: as fast as the frames come
+	var st: Dictionary = ctl.st
+	if st.phase == "over":
+		session.battle_closed()
+		ctl = null
+		_decide_soon()
+		return
+	if st.phase != "build": return
+	if bot_round != int(st.round):
+		bot_round = int(st.round); bot_moves = 0; bot_wait = 0
+	if session.battle_is_ready(): return
+	bot_wait += 1
+	if bot_wait % 3 != 0: return   # one move every few frames, so the host's answers come back in between
+	bot_moves += 1
+	if bot_moves > 6 or st.round > 30:
+		ctl.start_round(); return
+	var s = ctl.side()
+	var x := rng.randf()
+	if x < 0.1 and st.round > 1:
+		ctl.upgrade_mine(); return
+	if x < 0.15:
+		ctl.upgrade_tower(); return
+	for b in s.placed:
+		if Sim.needsPath(b, b.level):
+			ctl.deselect(); ctl.select_building(b.uid); ctl.choose_path("A" if rng.randf() < 0.5 else "B"); return
+	if x < 0.4 and s.placed.size():
+		var b = s.placed[rng.randi_range(0, s.placed.size() - 1)]
+		ctl.deselect(); ctl.select_building(b.uid); ctl.upgrade("A" if rng.randf() < 0.5 else "B"); return
+	var ids: Array = ctl.loadout_ids()
+	ctl.pick_card(ids[rng.randi_range(0, ids.size() - 1)])
+	var cells: Dictionary = ctl.ok_cells()
+	if cells.size():
+		var at: Vector2i = cells.keys()[rng.randi_range(0, cells.size() - 1)]
+		ctl.place_at(ctl.anchor_for(at.x, at.y))
+	ctl.deselect()
+
+func _process(_dt: float) -> bool:
+	if session != null and not finished:
+		_process_battle()
+	return false
+
+# ---------- the end ----------
+var _ending := false
+func _finish_soon() -> void:
+	if _ending: return
+	_ending = true
+	# the host waits a moment so its last views reach everyone before the room closes
+	create_timer(1.5 if p == 0 else 0.2).timeout.connect(func(): _finish("over"))
+
+func _finish(why: String) -> void:
+	if finished: return
+	finished = true
+	var v: Dictionary = session.view
+	var res := {
+		"p": p, "me": session.me, "why": why, "steps": steps, "errors": errors + catch.errors,
+		"phase": v.get("coop", {}).get("phase", ""), "result": v.get("coop", {}).get("result"),
+		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
+		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought,
+		"desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
+	}
+	if p == 0:
+		res.expected = expected
+		res.away = session.coop.get("away", [])
+	var f := FileAccess.open(out_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify(res))
+	f.close()
+	if why == "over" or why.begins_with("ended"):
+		session.leave()
+	create_timer(0.5).timeout.connect(func(): quit(0))

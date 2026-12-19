@@ -53,6 +53,14 @@ var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75,
 var battle_n := 0
 var _last_phase := ""
 var _card_text := {}
+# co-op over the network (godot/net/coop_session.gd): every building action and the round start go through `net`,
+# whose host puts them in one order and sends them back to every copy (lockstep: each copy runs the same battle from
+# the same setup and the same ordered actions). null in a solo battle and in the local test battle.
+#   net.battle_request(name, args) -> void   a building action of this player (or "ready" for the round)
+#   net.battle_ready_count() -> Array        [ready players, players still in]
+#   net.battle_is_ready() -> bool            this player is ready for the round
+var net = null
+var coop_names: Array = []           # co-op: the players' names, by player number (side = 2 × number)
 
 # ---------- starting ----------
 # the standalone test battle: the same shape Run.battleSetup returns (godot/run/run.gd), with a fixed loadout of six
@@ -111,7 +119,7 @@ func advance(delta: float) -> int:
 	var n := 0
 	if st.is_empty(): return 0
 	if st.phase == "combat" and not paused:
-		acc += delta * speed * access_speed
+		acc += delta * (1 if net != null else speed) * (1.0 if net != null else access_speed) # co-op runs at one speed for everyone (src/ui.js)
 		while acc >= Sim.C("dt") and st.phase == "combat" and n < 40:
 			Sim.tick(st, Sim.C("dt")); acc -= Sim.C("dt"); n += 1
 		if n >= 40: acc = 0.0
@@ -161,6 +169,13 @@ func is_build() -> bool:
 
 func start_round() -> bool:
 	if not is_build(): return false
+	if net != null: # co-op: ready for the round; the host starts it when everyone is ready
+		net.battle_request("ready", [])
+		changed.emit()
+		return false
+	return _start_round_now()
+
+func _start_round_now() -> bool:
 	sel_uid = 0; sel_card = ""; rot = false; hint = ""
 	var ok := Sim.startRound(st)
 	acc = 0.0
@@ -274,7 +289,9 @@ func place_at(at: Vector2i) -> bool:
 	if not is_build() or sel_card == "": return false
 	hint = ""
 	var n0: int = side().placed.size()
-	_place(at if Sim.canPlace(side(), GD.DEF[sel_card], at.x, at.y, rot) else Vector2i(-99, -99))
+	var fits := Sim.canPlace(side(), GD.DEF[sel_card], at.x, at.y, rot)
+	_place(at if fits else Vector2i(-99, -99))
+	if net != null: return fits and side().gold >= Sim.cost(side(), GD.DEF[sel_card]) # sent: the host answers
 	return side().placed.size() > n0
 
 # stops placing after a placement (the RTS way, unless Shift is held), keeping the hint it left
@@ -292,7 +309,13 @@ func _place(at: Vector2i) -> void:
 		changed.emit(); return
 	var f := foot(def)
 	var nb = null
+	if at.x > -99 and net != null:
+		net.battle_request("place", [sel_card, at.x, at.y, rot])
+		return
 	if at.x > -99: nb = Sim.place(st, me, sel_card, at.x, at.y, rot)
+	_after_place(nb, def, f)
+
+func _after_place(nb, def: Dictionary, f: Vector2i) -> void:
 	just_placed = nb.uid if nb != null else 0
 	if nb != null:
 		acted.emit("place", nb.uid)
@@ -320,6 +343,9 @@ func lonely_aura(b) -> bool:
 func upgrade(path = null) -> bool:
 	var b = building(sel_uid)
 	if b == null: return false
+	if net != null:
+		net.battle_request("upgrade", [b.uid, path])
+		return false
 	var ok := Sim.upgrade(st, me, b.uid, path)
 	if ok: acted.emit("upgrade", b.uid)
 	hint = ""
@@ -329,6 +355,9 @@ func upgrade(path = null) -> bool:
 func choose_path(p: String) -> bool:
 	var b = building(sel_uid)
 	if b == null: return false
+	if net != null:
+		net.battle_request("choosePath", [b.uid, p])
+		return false
 	var ok := Sim.choosePath(st, me, b.uid, p)
 	if ok: acted.emit("path", b.uid)
 	hint = ""
@@ -345,6 +374,9 @@ func sell() -> bool:
 	var b = building(sel_uid)
 	if b == null: return false
 	var uid: int = b.uid
+	if net != null:
+		net.battle_request("sell", [uid])
+		return false
 	var ok := Sim.sell(st, me, uid)
 	if ok: acted.emit("sell", uid)
 	sel_uid = 0; hint = ""
@@ -352,16 +384,83 @@ func sell() -> bool:
 	return ok
 
 func upgrade_mine() -> bool:
+	if net != null:
+		net.battle_request("upgradeMine", [])
+		return false
 	var ok := Sim.upgradeMine(st, me)
 	if ok: acted.emit("mine", 0)
 	changed.emit()
 	return ok
 
 func upgrade_tower() -> bool:
+	if net != null:
+		net.battle_request("upgradeTower", [])
+		return false
 	var ok := Sim.upgradeTower(st, me)
 	if ok: acted.emit("tower", 0)
 	changed.emit()
 	return ok
+
+# ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
+const NET_ACTIONS := ["place", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower"]
+
+# true when args have the right shape for the action (they may come from another copy of the game)
+static func net_args_ok(a: String, args) -> bool:
+	if typeof(args) != TYPE_ARRAY: return false
+	var isint := func(v): return typeof(v) == TYPE_INT
+	match a:
+		"place": return args.size() == 4 and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and typeof(args[3]) in [TYPE_BOOL, TYPE_INT]
+		"sell": return args.size() == 1 and isint.call(args[0])
+		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
+		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
+		"upgradeMine", "upgradeTower": return args.is_empty()
+	return false
+
+# applies action a of the player on side si; with this player's own side the screen reacts as to a local press
+func apply_net(si: int, a: String, args: Array) -> bool:
+	if st.is_empty() or not net_args_ok(a, args) or si < 0 or si >= st.sides.size() or si % 2 == 1:
+		return false
+	var mine := si == me
+	var ok := false
+	match a:
+		"place":
+			var nb = Sim.place(st, si, args[0], args[1], args[2], args[3])
+			ok = nb != null
+			if mine:
+				var def = GD.DEF.get(args[0])
+				if def != null: _after_place(nb, def, foot(def, bool(args[3])))
+				return ok
+		"sell":
+			ok = Sim.sell(st, si, args[0])
+			if mine and ok:
+				acted.emit("sell", args[0])
+				if sel_uid == args[0]: sel_uid = 0
+		"upgrade":
+			ok = Sim.upgrade(st, si, args[0], args[1])
+			if mine and ok: acted.emit("upgrade", args[0])
+		"choosePath":
+			ok = Sim.choosePath(st, si, args[0], args[1])
+			if mine and ok: acted.emit("path", args[0])
+		"upgradeMine":
+			ok = Sim.upgradeMine(st, si)
+			if mine and ok: acted.emit("mine", 0)
+		"upgradeTower":
+			ok = Sim.upgradeTower(st, si)
+			if mine and ok: acted.emit("tower", 0)
+	if mine and not ok: acted.emit("refused", 0)
+	changed.emit()
+	return ok
+
+# the host's word that the round starts (everyone was ready)
+func apply_round() -> bool:
+	if not is_build(): return false
+	return _start_round_now()
+
+# the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
+func net_refused(a: String) -> void:
+	hint = "The round had already started." if a == "late" else "That didn't go through: the host's battle had changed."
+	acted.emit("refused", 0)
+	changed.emit()
 
 # quitting counts as a loss (ui.js: the report still shows, so a quit teaches something)
 func quit_battle() -> void:
