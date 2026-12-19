@@ -45,11 +45,13 @@ A roguelite deckbuilder, base builder, tug of war autobattler. You place buildin
 - Screen mockups (build, combat, reward draft, run map; dark fantasy HUD): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
 - Claude Project "Tug Of War Game": older copies of the design doc and the first four playtest reports. It does not have the 2026-12-17 or 2026-12-18 decisions; the repo doc is the one to trust.
 
-## Where things stand (2026-12-18)
+## Where things stand (2026-12-19)
 
-Design: the battle rules, tags and bonuses, combat table, enemy AI rules, run structure, co-op, Echoes, engine, platforms and art style are decided at a high level (see the design doc). Details are thin: all 36 buildings are first drafts he has not reviewed, run-upgrade paths A and B are stand-ins, and most numbers are placeholders.
+Design: the battle rules, tags and bonuses, combat table, enemy AI rules, run structure, co-op, Echoes, engine, platforms and art style are decided at a high level (see the design doc). Details are thin: all 36 buildings are first drafts he has not reviewed and most numbers are placeholders. Since 2026-12-19 there are no economy buildings (the gold mine is the only income booster; six new spawners took their slots), every building has two upgrade paths picked at level 4 in battle (the approved draft "Upgrade paths and new spawners"), and the run's upgrades give head starts instead of versions A and B.
 
 Demo: a whole run (draft 4 of 6 with one free reroll, run map, loadout, battles, rewards, markets, events, upgrade node, elites, boss, three lives), with:
+- Upgrade paths: a building's 4th level in battle picks path A or B (two buttons on the build strip); later levels grow the path; the enemy picks the best fit for its base. The picks are battle actions, so Echoes and co-op replay them.
+- Head starts: reward upgrade picks, upgrade events and the Tempering Anvil make a pool building arrive one level higher in every battle for the rest of the run (stacking).
 - 3D battle lane, unit models, towers, scenery and painted health bars in the hand-painted style; 3D scenes on every menu and run screen; the run map is the Campaign Diorama, with fewer roads between stops.
 - Shop-style building shelf with pictures and short icon cards; tap a unit to see its stats and kill count.
 - Battle sounds, music (Tanner Helland, CC BY 4.0, credits required), Settings with audio sliders, Accessibility options, controller and Steam Deck controls.
@@ -73,9 +75,9 @@ Verdict so far: "Would try a few runs" nine times running. Latest scores: choice
 - Co-op: not yet tested between two real devices.
 - Steamworks sign-up: he asked to be reminded once the Godot port first matches the browser demo.
 - Steam-era features (Evan: "Wait for Steam", 2026-12-18): the daily run, difficulty tiers and building unlocks. Don't build them in the web demo.
-- Placeholders still waiting to be tuned from real runs: aura amounts and cap, Frostfang Bazaar's gold per element, enemy start levels and the strongest-spawner start floor, the first market's relic price, elite element cap, and the run numbers in `docs/run-layer.md`.
+- Placeholders still waiting to be tuned from real runs: aura amounts and cap, the upgrade paths' numbers and growth, the six new spawners (Thunderhoof Stables, Chapter of Dawn, Flamecaster Foundry, Stonebreaker Gate, Frostfang Kennels, Imp Warren; their units have no Blender models yet and are drawn in code until they do), enemy start levels and the strongest-spawner start floor, the first market's relic price, elite element cap, and the run numbers in `docs/run-layer.md`.
 
-Still undecided (ask, never fill in): all real numbers; review of the 36 buildings; run-upgrade paths A and B for every faction but Humans; what milestone levels do for economy and aura buildings; grid starting size and growth (bases are bigger since 2026-12-18; the demo's 7×7, centre 5×5, 2 a round are placeholders); the sell refund percentage; how many elite and shop nodes a run has; commanders, battlefield modifiers, difficulty tiers and boss mechanics in detail; whether stacked Crossroads Markets need changing; art proportions, element colour palettes and the camera angle.
+Still undecided (ask, never fill in): all real numbers (the paths' numbers, how much a path grows per level, the six new spawners' stats); whether head starts on the same building should stack (the demo stacks them, a placeholder); what happens if a player starts a round without picking a pending path (the demo leaves it unpicked, with a reminder); review of the 36 buildings; grid starting size and growth (bases are bigger since 2026-12-18; the demo's 7×7, centre 5×5, 2 a round are placeholders); the sell refund percentage; how many elite and shop nodes a run has; commanders, battlefield modifiers, difficulty tiers and boss mechanics in detail; art proportions, element colour palettes and the camera angle.
 
 ## First step
 

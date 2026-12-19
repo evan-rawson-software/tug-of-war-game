@@ -60,7 +60,7 @@ faction and element glyphs are the same ones the 3D banners use in `screens3d.js
 |---|---|---|
 | Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons |
 | Element | Dark disc, glyph in the element colour | Fire, Frost, Storm, Earth, Shadow, Light |
-| Type | Brass disc, dark glyph | Spawner (house), Economy (coin stack), Aura (radiating ring) |
+| Type | Brass disc, dark glyph | Spawner (house), Aura (radiating ring) |
 | Unit role | Brass disc | Melee, Ranged, Caster, Siege, Flying |
 | Damage type | Brass disc, tooltip says strong and weak against | Slashing, Piercing, Magic, Siege |
 | Armor | Brass disc, tooltip says weak to and resists | Unarmored, Light, Medium, Heavy |
@@ -79,7 +79,7 @@ faction`.
 `Screens3D.shot(def)` renders the same miniature the 3D scenes use (`mini()`) into a 240×200 transparent picture
 with its own small renderer, one per frame, and caches it per model (kind, faction, element, footprint). Until the
 3D module has loaded, and on devices without WebGL, a flat isometric drawing stands in: the footprint in stone,
-walls in the faction colour, a gable roof for spawners, a red or pale top for economy and aura buildings, and a
+walls in the faction colour, a gable roof for spawners, a pale top for aura buildings, and a
 crystal in the element colour. Either way the shape shows.
 
 Godot: render each building's scene once into a `SubViewport` with a transparent background at the same camera
@@ -87,8 +87,18 @@ angle (34° down, 38° around) and cache the texture.
 
 ## Names picked for this
 
-Ability names that `data.js` didn't have yet, made up for the cards: Trade (Crossroads Market), Cloak (Spymaster's
-Lodge), Tithe (Tithe Chapel), Refund (Rune Forge), Arc (Lightning Rod), Deep vein (Motherlode), Bombard (Dawn
-Cannon), Dive, Regrowth (Heartwood Grove), Moonrise (Moonwell), Barter (Frostfang Bazaar), Sky hunters, Snipe,
-Undying (Bone Chill Obelisk), Blood price (Soul Market). The screen pieces are called the shelf, tiles, and the
+Ability names that `data.js` didn't have yet, made up for the cards: Cloak (Spymaster's Lodge), Arc (Lightning Rod),
+Bombard (Dawn Cannon), Dive, Regrowth (Heartwood Grove), Moonrise (Moonwell), Sky hunters, Snipe, Undying (Bone Chill
+Obelisk). The six spawners that replaced the economy buildings (2026-12-19) use their ability names from the approved
+draft: Thunder charge, Devotion, Flame spray, Quake, Pack, Hex. The screen pieces are called the shelf, tiles, and the
 inspector.
+
+## Upgrade paths on the cards
+
+Every full stat sheet (hover, inspector, pool, head-start cards) ends with the building's two upgrade paths: a gold
+letter disc (A or B), the path's name in bold and its one line, plus "Grows with each level after 4" where the path has
+a number to grow. In battle the building details show only the picked path (or both until one is picked), and the
+battle strip offers the pick as two big buttons, one per path, each with the name and its line (side by side on a wide
+screen, one under the other on a phone). The picked path shows as a chip ("B: Skyguard") on the strip, the battle report
+and the scouted list, as "Lv 5 B" on the build grid, and on the 3D model as a small standard on the plinth's left edge:
+a gold spearhead for A, a round gold shield for B.
