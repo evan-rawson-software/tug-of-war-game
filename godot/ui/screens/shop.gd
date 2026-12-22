@@ -21,37 +21,8 @@ func enter(_d := {}) -> void:
 	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "You have %d crowns. Selling is the only way to remove a building from your pool." % int(run.crowns), "red"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
-	for k in ["building", "relic", "tower"]:
-		for i in items.size():
-			if items[i].kind == k: _order.append(i)
-	var wares := []
-	var first_buy := -1
-	for j in _order.size():
-		var i: int = _order[j]
-		var it: Dictionary = items[i]
-		var deal: bool = it.get("cheap", false) or it.get("dealGone", false)
-		var poor: bool = not it.sold and float(run.crowns) < float(it.price)
-		if first_buy < 0 and not it.sold and not poor: first_buy = j
-		var w := {"foot": "Sold" if it.sold else "%d crowns" % int(it.price), "poor": poor, "sold": it.sold,
-			"badge": ("Full price" if it.get("dealGone", false) else "Deal") if deal and not it.sold else "",
-			"actions": func(): return [_buy_btn(i)]}
-		if it.kind == "building":
-			var d: Dictionary = GD.DEF[it.id]
-			w.def = d
-			w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it)})
-		elif it.kind == "relic":
-			var r = Run.RELIC(it.id)
-			w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
-			w.detail = func(): return _relic_detail(it)
-		else:
-			var nm := "Tower " + ("walls" if it.id == "hp" else "arrows")
-			w.name = nm; w.icon = Icons.glyph("walls" if it.id == "hp" else "arrows", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
-			w.detail = func(): return _tower_detail(it)
-		wares.append(w)
-	_shelf = Shelf.new()
-	_shelf.setup(wares, {"inspector": box, "sel": maxi(0, first_buy), "columns": mini(7, wares.size()), "width": 152, "gap": 14})
+	_stock(items, {"inspector": box, "columns": mini(7, items.size()), "width": 152, "gap": 14})
 	_shelf.set_meta("tut", "shopWares")
-	_shelf.activated.connect(func(j): _buy(_order[j]))
 	col.add_child(section("For sale"))
 	col.add_child(centered(_shelf))
 	# selling
@@ -82,16 +53,53 @@ func enter(_d := {}) -> void:
 	sc.add_child(sell)
 	col.add_child(section("Sell a building"))
 	col.add_child(sc)
-	var mi := []
-	for it in items:
-		var x: Dictionary = it.duplicate()
-		if it.kind == "building": x.def = GD.DEF[it.id]
-		mi.append(x)
-	main.stage.show_scene("market", {"items": mi}, "shop%d@%s" % [int(run.seed), str(run.at)] + str(items.map(func(x): return x.sold)))
+	main.stage.show_scene("market", {"items": _scene_items(items)}, "shop%d@%s" % [int(run.seed), str(run.at)] + str(items.map(func(x): return x.sold)))
 	var lv := Kit.btn("Leave market", "gold", func(): main.run_act("leave"), "main")
 	lv.set_meta("tut", "shopLeave")
 	lv.custom_minimum_size = Vector2(320, 76)
 	action_bar([lv])
+
+# the shelf of wares, buildings first; it opens on o.sel, else on the first ware you can buy
+func _stock(items: Array, o: Dictionary) -> void:
+	_order = []
+	for k in ["building", "relic", "tower"]:
+		for i in items.size():
+			if items[i].kind == k: _order.append(i)
+	var first_buy := -1
+	for j in _order.size():
+		var it: Dictionary = items[_order[j]]
+		if first_buy < 0 and not it.sold and float(main.run.crowns) >= float(it.price): first_buy = j
+	if not o.has("sel"): o.sel = maxi(0, first_buy)
+	_shelf = Shelf.new()
+	_shelf.setup(_order.map(func(i): return _ware(i, items[i])), o)
+	_shelf.activated.connect(func(j): _buy(_order[j]))
+
+func _ware(i: int, it: Dictionary) -> Dictionary:
+	var deal: bool = it.get("cheap", false) or it.get("dealGone", false)
+	var poor: bool = not it.sold and float(main.run.crowns) < float(it.price)
+	var w := {"foot": "Sold" if it.sold else "%d crowns" % int(it.price), "poor": poor, "sold": it.sold,
+		"badge": ("Full price" if it.get("dealGone", false) else "Deal") if deal and not it.sold else "",
+		"actions": func(): return [_buy_btn(i)]}
+	if it.kind == "building":
+		var d: Dictionary = GD.DEF[it.id]
+		w.def = d
+		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it)})
+	elif it.kind == "relic":
+		var r = Run.RELIC(it.id)
+		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
+		w.detail = func(): return _relic_detail(it)
+	else:
+		w.name = "Tower " + ("walls" if it.id == "hp" else "arrows")
+		w.icon = Icons.glyph("walls" if it.id == "hp" else "arrows", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
+		w.detail = func(): return _tower_detail(it)
+	return w
+
+# the wares for the market scene: each building with its definition
+func _scene_items(items: Array) -> Array:
+	return items.map(func(it):
+		var x: Dictionary = it.duplicate()
+		if it.kind == "building": x.def = GD.DEF[it.id]
+		return x)
 
 func _deal_line(it: Dictionary) -> String:
 	if not (it.get("cheap", false) or it.get("dealGone", false)): return ""

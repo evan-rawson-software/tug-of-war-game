@@ -57,6 +57,9 @@ func _run() -> void:
 	if _busy:
 		return
 	_busy = true
+	# from a deferred call the camera's new place only reaches the renderer next frame: the first picture came out as a
+	# close-up of a plank. Starting on a fresh frame draws it right.
+	await get_tree().process_frame
 	while not _queue.is_empty():
 		var job: Array = _queue.pop_front()
 		for c in _holder.get_children():
