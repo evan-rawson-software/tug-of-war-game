@@ -11,6 +11,7 @@ func _init() -> void:
 	if Ctl == null or not Ctl.can_instantiate():
 		print("controller test: FAIL (script doesn't compile)"); quit(1); return
 	fails += shapes()
+	fails += beaten_line()
 	for seed_v in [3, 7, 11]:
 		fails += play(seed_v)
 	print("controller test: ", "OK" if fails == 0 else "%d failures" % fails)
@@ -69,6 +70,18 @@ func play(seed_v: int) -> int:
 	if c.st.phase != "over": print("FAIL: no end"); fails += 1
 	if rec.get("acts", []).is_empty(): print("FAIL: nothing recorded"); fails += 1
 	return fails
+
+# the report's "What beat you" names what resists the damage; Unarmored is no kind of armor (critic pass 15)
+func beaten_line() -> int:
+	var bad := 0
+	for x in [["Magic", "Unarmored units resist it."], ["Piercing", "Medium armor resists it."]]:
+		var c = Ctl.new()
+		c.start(Ctl.sample_setup(3), {})
+		c.side().taken[x[0]] = 500.0
+		c.st.phase = "over"; c.st.winner = 1
+		if not c.report().beat.ends_with(x[1]): print("FAIL: what beat you: ", c.report().beat); bad += 1
+	if Ctl.new().arm_hint("Unarmored").begins_with("Unarmored armor"): print("FAIL: Unarmored armor"); bad += 1
+	return bad
 
 func shapes() -> int:
 	var Sim = load("res://godot/sim/sim.gd")

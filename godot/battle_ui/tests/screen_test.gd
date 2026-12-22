@@ -136,6 +136,7 @@ func _battle(setup: Dictionary, seed_v: int, coop: bool) -> int:
 		scr._process(0.1)
 	if scr.report == null: print("FAIL: no report"); fails += 1
 	else:
+		fails += await _short_report(ctl)
 		var b = scr.report.find_child("Continue", true, false)
 		if b == null: print("FAIL: the report has no Continue in a run"); fails += 1
 		else: b.emit_signal("pressed")
@@ -151,6 +152,23 @@ func _battle(setup: Dictionary, seed_v: int, coop: bool) -> int:
 	var left := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
 	if left > 0: print("FAIL: %d nodes left behind after the battle" % left); fails += 1
 	return fails
+
+# on a screen too short for it the report scrolls, and its bar stands beside the last column with a gap (critic pass 15: it touched Kills)
+func _short_report(ctl) -> int:
+	var vp := SubViewport.new(); vp.size = Vector2i(1600, 620)
+	root.add_child(vp)
+	var rep = load("res://godot/battle_ui/battle_report.gd").new()
+	vp.add_child(rep)
+	rep.open(ctl, false)
+	for i in 3: await process_frame
+	var body: ScrollContainer = rep.find_child("Body", true, false)
+	var bar := body.get_v_scroll_bar()
+	var cols: Control = body.get_child(0).get_child(0)
+	var bad := 0
+	if not bar.visible: print("FAIL: the short report doesn't scroll"); bad = 1
+	elif bar.get_global_rect().position.x - cols.get_global_rect().end.x < 8: print("FAIL: the report's scroll bar touches its last column"); bad = 1
+	vp.free()
+	return bad
 
 func _key(scr, code: int) -> void:
 	var e := InputEventKey.new(); e.keycode = code; e.physical_keycode = code; e.pressed = true

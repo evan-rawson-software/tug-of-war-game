@@ -32,6 +32,10 @@ static func dmg_tip(dt: String) -> String:
 	if dt == "Siege": out += ", +%d%% vs towers" % roundi((float(GD.CFG.structSiege) - 1) * 100)
 	return out
 
+# "Heavy armor", but plain "Unarmored"
+static func arm_name(at) -> String:
+	return str(at) if str(at) == "Unarmored" else str(at) + " armor"
+
 static func arm_tip(at: String) -> String:
 	GD.ensure()
 	var w := ""
@@ -39,7 +43,7 @@ static func arm_tip(at: String) -> String:
 	for d in DMG:
 		if w == "" and float(GD.TYPE_TABLE[d][at]) > 1: w = d
 		if r == "" and float(GD.TYPE_TABLE[d][at]) < 1: r = d
-	var out := at + " armor"
+	var out := arm_name(at)
 	if w != "": out += ": weak to " + w
 	if r != "": out += (", " if w != "" else ": ") + "resists " + r
 	return out

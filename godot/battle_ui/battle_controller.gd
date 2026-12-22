@@ -814,7 +814,7 @@ func arm_hint(at) -> String:
 	var parts := []
 	if wk != "": parts.append("weak to " + wk)
 	if rs != "": parts.append("resists " + rs)
-	return str(at) + " armor: " + ", ".join(parts)
+	return CT.arm_name(at) + ": " + ", ".join(parts)
 
 func counter_hint(dt, at) -> String:
 	return (dmg_hint(dt) + " · " if dt != null else "") + arm_hint(at)
@@ -925,7 +925,7 @@ func report() -> Dictionary:
 		var ah := ""
 		for a in ARM:
 			if float(GD.TYPE_TABLE[worst][a]) < 1: ah = a
-		if ah != "": beat += " %s armor resists it." % ah
+		if ah != "": beat += " Unarmored units resist it." if ah == "Unarmored" else " %s armor resists it." % ah
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,

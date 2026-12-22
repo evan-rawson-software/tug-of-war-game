@@ -54,7 +54,9 @@ func open(c, is_standalone: bool) -> void:
 	var scroll := ScrollContainer.new(); scroll.name = "Body"; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", UI.px(30)); cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(cols)
+	var pad := MarginContainer.new(); pad.name = "Pad"; pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pad.add_child(cols)
+	scroll.add_child(pad)
 	var c1 := VBoxContainer.new(); c1.name = "ReportDamage"; c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c1.size_flags_stretch_ratio = 1.1; cols.add_child(c1)
 	c1.add_child(_heading("Your buildings"))
 	c1.add_child(_table(_grouped(r.rows)))
@@ -99,7 +101,9 @@ func open(c, is_standalone: bool) -> void:
 	scroll.custom_minimum_size.y = body_h
 	panel.reset_size()
 	var over := panel.get_combined_minimum_size().y - (vs.y - UI.px(24))
-	if over > 0: scroll.custom_minimum_size.y = maxf(UI.px(160), body_h - over)
+	if over > 0:
+		scroll.custom_minimum_size.y = maxf(UI.px(160), body_h - over)
+		pad.add_theme_constant_override("margin_right", UI.px(24))   # the scroll bar stands beside the last column, not on it
 	panel.reset_size()
 	var sz := panel.get_combined_minimum_size()
 	# in from below
