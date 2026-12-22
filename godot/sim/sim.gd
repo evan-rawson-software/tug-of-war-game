@@ -44,7 +44,6 @@ class Unit:
 	var at: String
 	var traits: Dictionary
 	var src: int = 0
-	var feed = null
 	var sup = null
 	var sf = null
 	var se = null
@@ -171,6 +170,7 @@ class Building:
 	var y: int
 	var w: int
 	var h: int
+	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
 	var level: int = 1
 	var placedRound: int = 1
 	var spent: float = 0.0
@@ -525,7 +525,7 @@ static func logAct(st: Dictionary, si: int, a: Array) -> void:
 static func snapshot(side: SideState) -> Dictionary:
 	var bl = []
 	for b in side.placed:
-		var e = [b.def.id, b.x, b.y, 1 if b.w != int(b.def.w) else 0, b.level, b.harvest]
+		var e = [b.def.id, b.x, b.y, b.rot, b.level, b.harvest]
 		if b.path != null:
 			e.append(b.path)
 		bl.append(e)
@@ -548,22 +548,22 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		if def == null:
 			continue
 		var wh = foot(def, rot)
+		var rt = turnOf(def, rot)
 		var b: Building = null
 		for o in old:
-			if is_same(o.def, def) and o.x == x and o.y == y and o.w == wh.x and not has_same(next, o):
+			if is_same(o.def, def) and o.x == x and o.y == y and o.rot == rt and not has_same(next, o):
 				b = o; break
 		if b == null:
 			b = Building.new()
 			b.uid = side.nextUid; side.nextUid += 1
-			b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y
+			b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
 			b.level = level; b.placedRound = st.round
 		b.level = level
 		b.harvest = int(orf(harvest, 0.0))
 		b.path = path if (path == "A" or path == "B") else null
 		next.append(b)
-		for dy in b.h:
-			for dx in b.w:
-				side.cells[Vector2i(x + dx, y + dy)] = b.uid
+		for c in tiles(def, rt):
+			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed = next
 	recount(side)
 	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)):
@@ -583,25 +583,77 @@ static func setUnlocked(side: SideState, round_n: int) -> void:
 	side.unlocked = {}
 	for c in GD.START_CELLS:
 		side.unlocked[c] = true
-	var n = mini(GD.UNLOCK_ORDER.size(), (round_n - 1) * int(C("unlockPerRound")))
+	# Surveyor's Stakes: the base is stakesTiles ahead from the first round on
+	var n = mini(GD.UNLOCK_ORDER.size(), (round_n - 1) * int(C("unlockPerRound")) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
 	for i in n:
 		side.unlocked[GD.UNLOCK_ORDER[i]] = true
 
 # ---------- base building ----------
+# a Turn button turns a building a quarter clockwise while placing; with shapes there are up to four ways round.
+# _ways[id][turn] lists the tiles (Vector2i from the shape's box corner), row by row, worked out once per building.
+static var _ways := {}
+static func waysOf(def: Dictionary) -> Array:
+	var got = _ways.get(def.id)
+	if got != null:
+		return got
+	var c: Array = []
+	for y in def.shape.size():
+		var row: String = def.shape[y]
+		for x in row.length():
+			if row[x] == "#":
+				c.append(Vector2i(x, y))
+	var h: int = def.shape.size()
+	var ways: Array = []
+	for i in 4:
+		if ways.has(c):
+			break
+		ways.append(c)
+		# a quarter turn clockwise: (x, y) goes to (height - 1 - y, x)
+		var w2 = h
+		var mx = 0
+		for p in c: mx = maxi(mx, p.x)
+		h = mx + 1
+		var t: Array = []
+		for p in c: t.append(Vector2i(w2 - 1 - p.y, p.x))
+		t.sort_custom(func(p, q): return p.y < q.y or (p.y == q.y and p.x < q.x))
+		c = t
+	_ways[def.id] = ways
+	return ways
+
+# how many ways round look different: 1, 2 or 4
+static func turns(def: Dictionary) -> int:
+	return waysOf(def).size()
+
+# true (an old save's turned building) counts as one turn
+static func turnOf(def: Dictionary, rot = 0) -> int:
+	return (int(rot) if rot != null else 0) % waysOf(def).size()
+
+static func tiles(def: Dictionary, rot = 0) -> Array:
+	return waysOf(def)[turnOf(def, rot)]
+
+static func tilesAt(def: Dictionary, x: int, y: int, rot = 0) -> Array:
+	var out: Array = []
+	for c in tiles(def, rot):
+		out.append(Vector2i(x + c.x, y + c.y))
+	return out
+
+# the board tiles a placed building covers
+static func tilesOf(b) -> Array:
+	return tilesAt(b.def, b.x, b.y, b.rot)
+
+# the box around the shape at this turn
 static func foot(def: Dictionary, rot = 0) -> Vector2i:
-	if truthy(rot) and int(def.w) != int(def.h):
+	if turnOf(def, rot) % 2:
 		return Vector2i(int(def.h), int(def.w))
 	return Vector2i(int(def.w), int(def.h))
 
+# side.unlocked holds only tiles of the board, so the board's edge needs no check of its own
 static func canPlace(side: SideState, def: Dictionary, x: int, y: int, rot = 0) -> bool:
-	var wh = foot(def, rot)
-	for dy in wh.y:
-		for dx in wh.x:
-			var k = Vector2i(x + dx, y + dy)
-			if x + dx >= int(C("gridW")) or y + dy >= int(C("gridH")) or side.cells.has(k):
-				return false
-			if not side.unlocked.has(k):
-				return false
+	var at = Vector2i(x, y)
+	for c in tiles(def, rot):
+		var k: Vector2i = at + c
+		if side.cells.has(k) or not side.unlocked.has(k):
+			return false
 	return true
 
 static func placeCost(side: SideState, def: Dictionary) -> float:
@@ -638,14 +690,14 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	if side.gold < price:
 		return null
 	var wh = foot(def, rot)
+	var rt = turnOf(def, rot)
 	side.gold -= price
 	var b = Building.new()
 	b.uid = side.nextUid; side.nextUid += 1
-	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y
+	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
 	b.level = 1; b.placedRound = st.round; b.spent = price
-	for dy in wh.y:
-		for dx in wh.x:
-			side.cells[Vector2i(x + dx, y + dy)] = b.uid
+	for c in tiles(def, rt):
+		side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed.append(b)
 	recount(side)
 	if side.lv("Dwarves") >= 6:
@@ -656,7 +708,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 		b.level = int(side.peak.level)
 	if truthy(side.head.get(def.id)):
 		b.level += int(side.head[def.id])
-	logAct(st, si, ["place", defId, x, y, 1 if truthy(rot) else 0])
+	logAct(st, si, ["place", defId, x, y, rt])
 	return b
 
 static func cost(side: SideState, def: Dictionary) -> float:
@@ -686,18 +738,14 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 	logAct(st, si, ["sell", uid])
 	return true
 
+const SIDES := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 static func neighbors(side: SideState, b) -> Array:
 	var set = {}
-	var w: int = b.w
-	var h: int = b.h
-	for dy in h:
-		for dx in w:
-			var cx: int = b.x + dx
-			var cy: int = b.y + dy
-			for o in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
-				var u = side.cells.get(Vector2i(cx + o.x, cy + o.y))
-				if u != null and u != b.uid:
-					set[u] = true
+	for c in tilesOf(b):
+		for o in SIDES:
+			var u = side.cells.get(c + o)
+			if u != null and u != b.uid:
+				set[u] = true
 	var ids = set.keys()
 	ids.sort()  # Object.keys gives whole-number keys in ascending order
 	var out = []
@@ -710,6 +758,14 @@ static func neighbors(side: SideState, b) -> Array:
 static func widerNet(x) -> bool:
 	return x != null and x.def.kind == "aura" and base_id(x.def) == "h_shadow" and x.path == "B"
 
+static func tilesNear(a: Array, b: Array, reach: int) -> bool:
+	for p in a:
+		for q in b:
+			if maxi(absi(p.x - q.x), absi(p.y - q.y)) <= reach:
+				return true
+	return false
+
+const DIAGONALS := [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]
 static func auraTouch(side: SideState, b) -> Array:
 	var ns = neighbors(side, b)
 	var lat = truthy(side.rules.get("lattice"))
@@ -722,20 +778,18 @@ static func auraTouch(side: SideState, b) -> Array:
 	var set = {}
 	for n in ns:
 		set[n.uid] = true
-	var w: int = b.w
-	var h: int = b.h
+	var mine = tilesOf(b)
 	if lat:
-		# Lattice Compass (Evan, 2026-12-19: "Reach 2 tiles"): footprints within latticeReach tiles, when one of the two is an aura
+		# Lattice Compass (Evan, 2026-12-19: "Reach 2 tiles"): a tile of each within latticeReach tiles, when one of the two is an aura
+		var reach = int(C("latticeReach"))
 		for n in side.placed:
 			if is_same(n, b) or set.has(n.uid) or (n.def.kind != "aura" and b.def.kind != "aura"):
 				continue
-			var gx = maxi(0, maxi(n.x - (b.x + w - 1), b.x - (n.x + n.w - 1)))
-			var gy = maxi(0, maxi(n.y - (b.y + h - 1), b.y - (n.y + n.h - 1)))
-			if maxi(gx, gy) <= C("latticeReach"):
+			if tilesNear(tilesOf(n), mine, reach):
 				set[n.uid] = true
 				ns.append(n)
-	for c in [Vector2i(b.x - 1, b.y - 1), Vector2i(b.x + w, b.y - 1), Vector2i(b.x - 1, b.y + h), Vector2i(b.x + w, b.y + h)]:
-		var u = side.cells.get(c)
+	for m in mine: for o in DIAGONALS:
+		var u = side.cells.get(m + o)
 		if u == null or u == b.uid or set.has(u):
 			continue
 		var n = byUid(side, u)
@@ -743,11 +797,6 @@ static func auraTouch(side: SideState, b) -> Array:
 			set[u] = true
 			ns.append(n)
 	return ns
-
-static func partner(a, b, side = null) -> bool:
-	if a.def.element == b.def.element and a.def.faction != b.def.faction:
-		return true
-	return side != null and truthy(side.rules.get("kinship")) and a.def.faction == b.def.faction and base_id(a.def) != base_id(b.def)
 
 static func upgradeCost(side: SideState, b: Building) -> float:
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
@@ -848,21 +897,13 @@ static func incomePreview(side: SideState, round_n: int = 1) -> float:
 static func levelMult(u: Dictionary, L: int) -> float:
 	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1) / float(u.n))
 
-static func _apply(s: Dictionary, m, scale = null) -> void:
-	if m == null:
-		return
+static func _apply(s: Dictionary, m: Dictionary) -> void:
 	if m.has("traits"):
 		s.traits.merge(m.traits, true)
 	if truthy(m.get("hpMult")):
 		s.hp *= float(m.hpMult)
 	if truthy(m.get("dmgMult")):
-		s.dmg *= float(m.dmgMult) * orf(scale, 1.0)
-	if truthy(m.get("spdMult")):
-		s.spd *= float(m.spdMult)
-	if truthy(m.get("atkMult")):
-		s.ivl /= float(m.atkMult)
-	if truthy(m.get("addN")):
-		s.n += float(m.addN)
+		s.dmg *= float(m.dmgMult)
 
 static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var u = b.def.get("unit")
@@ -871,21 +912,8 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var L = levelOverride if levelOverride else b.level
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
-		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "feed": null, "sup": []}
-	var real = neighbors(side, b)
-	var ns = auraTouch(side, b)
-	var selfDone = false
-	for n in ns:
-		var side4 = has_same(real, n)
-		var nadj = n.def.get("adj")
-		if side4 and nadj != null and nadj.get("to") == "neighbor" and partner(n, b, side):
-			_apply(s, nadj)
-			if truthy(nadj.get("feed")):
-				s.feed = n.uid
-		var badj = b.def.get("adj")
-		if side4 and badj != null and badj.get("to") == "self" and partner(n, b, side) and not selfDone:
-			_apply(s, badj)
-			selfDone = true
+		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "sup": []}
+	for n in auraTouch(side, b):
 		if n.def.kind == "aura":
 			var a = n.def.aura
 			var boost = 1 + 0.1 * (n.level - 1)
@@ -895,11 +923,9 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 				a = a.duplicate(); a.dmgMult = 1 + av
 			elif ak == "de_fireB":
 				a = a.duplicate(); a.dmgMult = 1 + av; a.hpMult = 1
-			_apply(s, a, 1)
+			_apply(s, a)
 			s.hp *= boost
 			s.sup.append([n.uid, (supportMult(n.level) - 1) * supRoll(n.def)])
-			if partner(n, b, side) and ak != "de_fireB":
-				_apply(s, n.def.get("auraAdj"))
 			auraPath(s, ak, av)
 	selfPath(s, b, L)
 	s.dmg *= 1 + supportTotal(s.sup)
@@ -1036,7 +1062,6 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.at = spec.at
 	setTraits(u, spec.traits if spec.get("traits") != null else {})
 	u.src = int(orf(src, 0.0))
-	u.feed = spec.get("feed")
 	u.sup = spec.get("sup")
 	u.sf = sf
 	u.se = se
@@ -1127,9 +1152,6 @@ static func retrigList(side: SideState) -> Array:
 		out.append([best, moon])
 		if a.path == "B" and order.size() > 1:
 			out.append([order[1], 0.0])
-		for n in sp:
-			if not is_same(n, best) and not (a.path == "B" and order.size() > 1 and is_same(n, order[1])) and partner(a, n, side):
-				out.append([n, moon])
 	return out
 
 static func retriggered(side: SideState) -> Array:
@@ -1378,14 +1400,12 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= C("discipline")
-	if truthy(T.get("ward")): m *= float(T.ward)
 	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
 	if truthy(T.get("staticShield")) and tgt.ramp >= 5: m *= 1 - float(T.staticShield)
 	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
 	if tgt.consT > 0:
 		m *= 1 - tgt.consP
-		if truthy(T.get("devoted")): m *= 1 - float(T.devoted)
 	if att != null:
 		if att.weakT > 0: m *= 0.75
 		if att.hexT > 0: m *= 1 - att.hexP
@@ -1468,11 +1488,6 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		if truthy(T.get("harvest")) and b != null:
 			b.harvest += 1
 			ab(st, "harvest", att, tgt, 0.6)
-		if truthy(att.feed):
-			var fb = byUid(as_, att.feed)
-			if fb != null:
-				fb.harvest += 1
-				ab(st, "harvest", att, tgt, 0.6)
 		if truthy(T.get("trophies")):
 			as_.trophies += 1
 		if truthy(T.get("vanish")):
@@ -1619,11 +1634,9 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("aftershock")) and u.nh % 3 == 0:
 		for e in nearestN(st, tside, tp, C("quakeR"), splashCap, null): stun(e, float(T.aftershock))
 	if truthy(T.get("burn")): setBurn(tgt, u, 3.0 if typeof(T.burn) == TYPE_BOOL else float(T.burn), u.dmg * 0.15)
-	if truthy(T.get("ignite")): setBurn(tgt, u, float(T.ignite), u.dmg * 0.15)
-	if truthy(T.get("wildfire")) and (truthy(T.get("burn")) or truthy(T.get("ignite"))):
+	if truthy(T.get("wildfire")) and truthy(T.get("burn")):
 		var o = nearestN(st, tside, tp, C("wildfireR"), 1, tgt)
 		if o.size(): setBurn(o[0], u, 3, u.dmg * 0.15 * float(T.wildfire))
-	if u.first and truthy(T.get("stunFirst")): stun(tgt, 1.5 if typeof(T.stunFirst) == TYPE_BOOL else float(T.stunFirst))
 	if u.first and truthy(T.get("charge")):
 		stun(tgt, float(T.charge))
 		ab(st, "charge", u, u, 0.3, {"b": tp})
@@ -1700,7 +1713,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			continue
 		if tower:
 			var es: SideState = st.sides[1 - u.side]
-			var d = u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther")) * orf(T.get("towerBonus"), 1.0)
+			var d = u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther"))
 			# Breach shot: every breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
 			if truthy(T.get("breach")):
 				u.breachN += 1
@@ -2236,33 +2249,40 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 		for tag in [def.faction, def.element]:
 			var c: int = side.counts.get(tag, 0) + 1
 			s += 4 if (c == 2 or c == 4 or c == 6) else 1
-	for b in side.placed:
-		if b.def.element == def.element and b.def.faction != def.faction:
-			s += 2
-			break
 	return s
 
+# the enemy tries every spot and every way round. It wants auras touching spawners; after that it packs snugly (each side against
+# another building, or a tile that isn't open) and toward the middle, so big shapes still find room. The spot: (x, y, turn) or null
 static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
 	var side: SideState = st.sides[ei if ei else 1]
 	var best = null
 	var bs = -1e9
 	var cx = (C("gridW") - 1) / 2
 	var cy = (C("gridH") - 1) / 2
-	for y in int(C("gridH")):
+	var fake = Building.new()
+	fake.uid = -1; fake.def = def
+	for rot in turns(def): for y in int(C("gridH")):
 		for x in int(C("gridW")):
-			if not canPlace(side, def, x, y):
+			if not canPlace(side, def, x, y, rot):
 				continue
-			var fake = Building.new()
-			fake.uid = -1; fake.def = def; fake.x = x; fake.y = y; fake.w = int(def.w); fake.h = int(def.h)
+			fake.x = x; fake.y = y; fake.rot = rot
 			var v = 0.0
 			for n in neighbors(side, fake):
-				if partner(n, fake, side): v += 2
 				if def.kind == "aura" and n.def.kind == "spawner": v += 1.5
 				if def.kind == "spawner" and n.def.kind == "aura": v += 1.5
-			v -= 0.05 * (absf(x + (float(def.w) - 1) / 2 - cx) + absf(y + (float(def.h) - 1) / 2 - cy))
+			var cs = tilesOf(fake)
+			var snug = 0
+			var far = 0.0
+			for c in cs:
+				far += absf(c.x - cx) + absf(c.y - cy)
+				for o in SIDES:
+					var k: Vector2i = c + o
+					if (side.cells.has(k) or not side.unlocked.has(k)) and not cs.has(k):
+						snug += 1
+			v += 0.05 * snug - 0.05 * far / cs.size()
 			if v > bs:
 				bs = v
-				best = Vector2i(x, y)
+				best = Vector3i(x, y, rot)
 	return best
 
 static func seenArmy(st: Dictionary, si: int):
@@ -2310,7 +2330,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 		if side.gold < cost(side, def):
 			return false
 		var sp = aiSpot(st, def, ei)
-		var ok: bool = place(st, ei, id, sp.x, sp.y) != null if sp != null else false
+		var ok: bool = place(st, ei, id, sp.x, sp.y, sp.z) != null if sp != null else false
 		if ok:
 			pickPaths.call()
 		return ok

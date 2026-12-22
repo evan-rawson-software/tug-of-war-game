@@ -31,265 +31,229 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 
 ## Humans
 
-**Ember Range** (Fire, spawner, Bronze, 1x2, 50 gold)
+**Ember Range** (Fire, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 2 x Ember Archer, ranged, Piercing damage, Medium armor. Health 70, damage 7 every 1.2s, range 16, speed 6.
 - Ability: Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.
-- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Opening volley: At round start the archers fire one volley at every enemy in range (up to 3). Grows 25% of 1 per level after 4.
 - Path B, Fire arrows: Mark also burns the target for 3 seconds. Grows 25% of 3 per level after 4.
 
-**Winterguard Keep** (Frost, spawner, Gold, 3x3, 110 gold)
+**Winterguard Keep** (Frost, spawner, Gold, 7 tiles, 110 gold)
 - Unit: 2 x Winterguard Knight, melee, Slashing damage, Heavy armor. Health 320, damage 12 every 1.3s, range 2.5, speed 5.5.
 - Ability: Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.
-- Partner effect: Units of a touching Frost building of another faction take 20% less damage.
 - Path A, Frozen last stand: A Knight that dies freezes the enemies around it (up to 3) for 2 seconds. Grows 25% of 2 per level after 4.
 - Path B, Shield wall: Knights take 30% less damage from ranged units and casters. Grows 25% of 0.3 per level after 4.
 
-**Thunderhoof Stables** (Storm, spawner, Bronze, 1x1, 50 gold)
+**Thunderhoof Stables** (Storm, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 1 x Thunder Rider, melee, Piercing damage, Heavy armor. Health 190, damage 17 every 1.2s, range 2.5, speed 9.
 - Ability: Thunder charge: its first hit stuns the target for 1 second.
-- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Thunderclap: The charge stun also hits enemies within 2 m of the target (up to 3 in all). Grows 25% of 1 per level after 4.
 - Path B, Ride through: After the charge, riders push through the front line to hit the back line. Does not grow.
 
-**Pikeyard** (Earth, spawner, Bronze, 1x2, 50 gold)
+**Pikeyard** (Earth, spawner, Bronze, 3 tiles, 50 gold)
 - Unit: 2 x Pikeman, melee, Piercing damage, Heavy armor. Health 130, damage 8 every 1.1s, range 3.5, speed 5.5.
 - Ability: Set spears: the first enemy to reach each Pikeman takes double damage and is knocked back 1.5 m. Pikemen can hit flying units.
-- Partner effect: Melee units from a touching Earth building of another faction can hit flying units.
 - Path A, Bristling line: Set spears comes back every 5 seconds. Grows 25% of 5 per level after 4.
 - Path B, Skyguard: Double damage to flyers. Grows 25% of 1 per level after 4.
 
-**Spymaster's Lodge** (Shadow, aura, Silver, 1x1, 60 gold)
+**Spymaster's Lodge** (Shadow, aura, Silver, 2 tiles, 60 gold)
 - Ability: Units from touching spawners are cloaked: enemies cannot target them until they first attack.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is a Shadow building of another faction, its units deal 15% more damage.
 - Path A, Scouting: At the start of each build phase, reveals one building in the enemy base. Grows 25% of 1 per level after 4.
 - Path B, Wider net: The aura also reaches diagonal neighbours. Does not grow.
 
-**Chapter of Dawn** (Light, spawner, Silver, 1x2, 75 gold)
+**Chapter of Dawn** (Light, spawner, Silver, 6 tiles, 75 gold)
 - Unit: 1 x Paladin, melee, Slashing damage, Heavy armor. Health 420, damage 21 every 1.3s, range 2.5, speed 5.5.
 - Ability: Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.
-- Partner effect: Units of a touching Light building of another faction take another 10% less damage on consecrated ground.
 - Path A, Holy ground: Consecrate also heals allies on it 10% of their health. Grows 25% of 0.1 per level after 4.
 - Path B, Avenger: When an ally near a Paladin dies, the Paladin deals double damage for 3 seconds. Grows 25% of 3 per level after 4.
 
 ## Dwarves
 
-**Flamecaster Foundry** (Fire, spawner, Silver, 2x1, 75 gold)
+**Flamecaster Foundry** (Fire, spawner, Silver, 6 tiles, 75 gold)
 - Unit: 1 x Firebrand, caster, Magic damage, Heavy armor. Health 210, damage 15 every 1s, range 6, speed 4.5.
 - Ability: Flame spray: short range; each burst hits up to 3 enemies in front of it.
-- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Molten ground: Each burst leaves fire on the ground for 3 seconds (hits up to 3). Grows 25% of 3 per level after 4.
 - Path B, Blast shield: Takes 40% less damage from units in front of it. Grows 25% of 0.4 per level after 4.
 
-**Frostbreaker Hall** (Frost, spawner, Bronze, 2x1, 50 gold)
+**Frostbreaker Hall** (Frost, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 1 x Frostbreaker, melee, Siege damage, Heavy armor. Health 260, damage 34 every 1.8s, range 2.5, speed 4.5.
 - Ability: Sunder: enemies hit take 25% more damage from everything for 3 seconds.
-- Partner effect: Units of a touching Frost building of another faction have 20% more health.
 - Path A, Shatterstrike: Hits also strike up to 2 enemies beside the target for 50%. Grows 25% of 0.5 per level after 4.
 - Path B, Unstoppable: Immune to slows and stuns, and moves 30% faster. Grows 25% of 0.3 per level after 4.
 
-**Lightning Rod** (Storm, aura, Bronze, 1x1, 55 gold)
+**Lightning Rod** (Storm, aura, Bronze, 1 tile, 55 gold)
 - Ability: Attacks of units from touching spawners always arc to one extra enemy for 25% damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is a Storm building of another faction, its units attack 15% faster.
 - Path A, Overcharge: The arc hits 2 extra enemies instead of 1. Grows 25% of 0.25 per level after 4.
 - Path B, Grounding: Units of touching spawners take 25% less damage from Magic. Grows 25% of 0.25 per level after 4.
 
-**Stonebreaker Gate** (Earth, spawner, Gold, 3x3, 110 gold)
+**Stonebreaker Gate** (Earth, spawner, Gold, 7 tiles, 110 gold)
 - Unit: 1 x Earthshaker, melee, Siege damage, Heavy armor. Health 620, damage 37 every 1.7s, range 3, speed 4.5.
 - Ability: Quake: every hit slows the enemies around the target (up to 3) for 2 seconds.
-- Partner effect: Units of a touching Earth building of another faction have 20% more health.
 - Path A, Aftershock: Every third hit stuns all enemies around the target (up to 3) for 1 second. Grows 25% of 1 per level after 4.
 - Path B, Living stone: Regrows a shield worth 20% of its health every round. Grows 25% of 0.2 per level after 4.
 
-**Runecaster's Vault** (Shadow, spawner, Bronze, 1x2, 50 gold)
+**Runecaster's Vault** (Shadow, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 1 x Runecaster, caster, Magic damage, Medium armor. Health 150, damage 30 every 2s, range 15, speed 4.5.
 - Ability: Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.
-- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Rune of Binding: Hits also slow the target by 30%. Grows 25% of 0.3 per level after 4.
 - Path B, Spreading rune: The weakness rune also lands on 2 enemies near the target. Does not grow.
 
-**Dawnfire Battery** (Light, spawner, Silver, 2x2, 95 gold)
+**Dawnfire Battery** (Light, spawner, Silver, 6 tiles, 95 gold)
 - Unit: 1 x Dawn Cannon, siege, Siege damage, Heavy armor. Health 240, damage 45 every 4.5s, range 24, speed 3.5.
 - Ability: Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.
-- Partner effect: Units of a touching Light building of another faction deal 50% more damage to the tower.
 - Path A, Siege shells: Breach shot comes every 2nd shell. Does not grow.
 - Path B, Flak: Can hit flyers. Does not grow.
 
 ## Elves
 
-**Sunfire Circle** (Fire, spawner, Bronze, 1x2, 50 gold)
+**Sunfire Circle** (Fire, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 2 x Flame Adept, caster, Magic damage, Unarmored armor. Health 40, damage 11 every 1.2s, range 14, speed 7.
 - Ability: Burn: enemies hit keep taking damage for 3 seconds.
-- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Wildfire: Burn spreads to one enemy beside the target. Grows 25% of 1 per level after 4.
 - Path B, Phoenix: The first Adept to die each round rises again at full health. Does not grow.
 
-**Frostwing Aerie** (Frost, spawner, Bronze, 2x1, 50 gold)
+**Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 2 x Frostwing, flying, Slashing damage, Light armor. Health 55, damage 9 every 0.8s, range 3, speed 10.
 - Ability: Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.
-- Partner effect: Units of a touching Frost building of another faction move 25% faster.
 - Path A, Frostbite: The dive (its first hit) freezes the target for 1 second. Grows 25% of 1 per level after 4.
 - Path B, Sky screen: Frostwings go for enemy flyers first and deal double damage to them. Grows 25% of 1 per level after 4.
 
-**Stormbow Lodge** (Storm, spawner, Silver, 1x2, 75 gold)
+**Stormbow Lodge** (Storm, spawner, Silver, 5 tiles, 75 gold)
 - Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 36, damage 9 every 0.9s, range 18, speed 7.
 - Ability: Piercing shot: each arrow also hits the enemy behind the target for 60%.
-- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Storm arrows: The piercing shot hits 2 enemies behind the target. Grows 25% of 0.6 per level after 4.
 - Path B, Longbow: 40% more range. Grows 25% of 0.4 per level after 4.
 
-**Heartwood Grove** (Earth, aura, Silver, 2x1, 60 gold)
+**Heartwood Grove** (Earth, aura, Silver, 5 tiles, 60 gold)
 - Ability: Units from touching spawners regenerate 2% of their health every second.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is an Earth building of another faction, its units also have 20% more health.
 - Path A, Deep roots: Regeneration rises from 2% to 4% of health a second. Grows 25% of 0.04 per level after 4.
 - Path B, Barkskin: Units of touching spawners take 20% less damage from Piercing and Slashing. Grows 25% of 0.2 per level after 4.
 
-**Nightblade Den** (Shadow, spawner, Bronze, 1x1, 50 gold)
+**Nightblade Den** (Shadow, spawner, Bronze, 3 tiles, 50 gold)
 - Unit: 2 x Nightblade, melee, Slashing damage, Medium armor. Health 60, damage 9 every 0.7s, range 2.5, speed 9.
 - Ability: Finisher: double damage to enemies below 30% health.
-- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Vanish: After a kill, a Nightblade can't be targeted for 2 seconds. Grows 25% of 2 per level after 4.
 - Path B, Bleed: Hits make the target lose another 20% of the hit over 3 seconds. Grows 25% of 0.2 per level after 4.
 
-**Moonwell** (Light, aura, Gold, 3x3, 160 gold)
+**Moonwell** (Light, aura, Gold, 8 tiles, 160 gold)
 - Ability: Each round, the strongest spawner touching the Moonwell triggers a second time.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: Every touching Light spawner of another faction is triggered again as well.
 - Path A, Full moon: Units from the second trigger get 20% more health. Grows 25% of 0.2 per level after 4.
 - Path B, Twin wells: The second-strongest touching spawner triggers again too. Does not grow.
 
 ## Orcs
 
-**Doomflinger Pit** (Fire, spawner, Gold, 3x3, 110 gold)
+**Doomflinger Pit** (Fire, spawner, Gold, 7 tiles, 110 gold)
 - Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 110, damage 42 every 3s, range 22, speed 4.
 - Ability: Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.
-- Partner effect: A touching Fire spawner of another faction produces 1 extra unit.
 - Path A, Big goblins: Flung goblins have double health and damage. Grows 25% of 1 per level after 4.
 - Path B, Burning pitch: Shots leave fire on the ground for 3 seconds (hits up to 3). Grows 25% of 3 per level after 4.
 
-**Frostfang Kennels** (Frost, spawner, Bronze, 1x1, 50 gold)
+**Frostfang Kennels** (Frost, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 2 x Frost Wolf, melee, Slashing damage, Light armor. Health 140, damage 17 every 0.9s, range 2.5, speed 9.
 - Ability: Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.
-- Partner effect: Units of a touching Frost building of another faction move 20% faster.
 - Path A, Pack hunt: The Howl drives every ally nearby, not just wolves. Does not grow.
 - Path B, Hamstring: Bites slow the target by 30%. Grows 25% of 0.3 per level after 4.
 
-**Wyvern Roost** (Storm, spawner, Silver, 2x1, 75 gold)
+**Wyvern Roost** (Storm, spawner, Silver, 5 tiles, 75 gold)
 - Unit: 2 x Wyvern Rider, flying, Piercing damage, Light armor. Health 60, damage 10 every 1s, range 10, speed 8.
 - Ability: Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.
-- Partner effect: Touching a Storm building of another faction: this Roost produces 1 extra rider.
 - Path A, Dive bomb: Each rider's first javelin deals triple damage. Grows 25% of 2 per level after 4.
 - Path B, Net throw: Hits on flyers pin them to the ground for 2 seconds, where melee can reach them. Grows 25% of 2 per level after 4.
 
-**Grunt Warrens** (Earth, spawner, Bronze, 1x2, 50 gold)
+**Grunt Warrens** (Earth, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 45, damage 6 every 1s, range 2.5, speed 6.5.
 - Ability: Bloodlust: each kill gives the Grunt +15% damage (up to +150%).
-- Partner effect: Units of a touching Earth building of another faction have 20% more health.
 - Path A, Blood frenzy: The Bloodlust cap rises from +150% to +300%. Grows 25% of 3 per level after 4.
 - Path B, War cry: When a Grunt gets a kill, nearby Grunts heal 10% of their health. Grows 25% of 0.1 per level after 4.
 
-**Headhunter Camp** (Shadow, spawner, Silver, 1x2, 75 gold)
+**Headhunter Camp** (Shadow, spawner, Silver, 6 tiles, 75 gold)
 - Unit: 3 x Headhunter, ranged, Piercing damage, Light armor. Health 35, damage 9 every 1.1s, range 15, speed 6.5.
 - Ability: Snipe: targets ranged units, casters and siege in range before anything else.
-- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Trophies: Each kill gives every Headhunter +5% damage for the rest of the battle. Grows 25% of 0.05 per level after 4.
 - Path B, Poison darts: Hits deal another 30% of the damage over 3 seconds. Grows 25% of 0.3 per level after 4.
 
-**Ironhide Stockade** (Light, spawner, Bronze, 2x1, 50 gold)
+**Ironhide Stockade** (Light, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 3 x Ironhide, melee, Slashing damage, Heavy armor. Health 70, damage 6 every 1.2s, range 2.5, speed 5.5.
 - Ability: Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.
-- Partner effect: Units of a touching Light building of another faction have 20% more health.
 - Path A, Barbed hide: Bristle returns 120% instead of 60%. Grows 25% of 1.2 per level after 4.
 - Path B, Taunt: Enemies in reach must attack an Ironhide first. Does not grow.
 
 ## Undead
 
-**Cinder Crypt** (Fire, spawner, Bronze, 1x2, 50 gold)
+**Cinder Crypt** (Fire, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 130, damage 9 every 1.2s, range 2.5, speed 5.
 - Ability: Cinderburst: explodes when it dies, damaging up to 3 enemies around it.
-- Partner effect: Units of a touching Fire building of another faction deal 15% more damage.
 - Path A, Bigger blast: Cinderburst reaches 50% farther and deals 50% more damage. Grows 25% of 0.5 per level after 4.
 - Path B, Ash cloud: The explosion makes nearby enemies (up to 3) miss 30% of their attacks for 3 seconds. Grows 25% of 0.3 per level after 4.
 
-**Bone Chill Obelisk** (Frost, aura, Silver, 1x1, 60 gold)
+**Bone Chill Obelisk** (Frost, aura, Silver, 1 tile, 60 gold)
 - Ability: Units from touching spawners always rise once as a skeleton when they die.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is a Frost building of another faction, its units have 20% more health.
 - Path A, Bone army: Skeletons that rise from touching spawners' units have double health. Grows 25% of 1 per level after 4.
 - Path B, Grave chill: When a touching spawner's unit dies, enemies around it (up to 3) are slowed for 2 seconds. Grows 25% of 2 per level after 4.
 
-**Barrow of Wights** (Storm, spawner, Bronze, 2x1, 50 gold)
+**Barrow of Wights** (Storm, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 110, damage 10 every 1.1s, range 2.5, speed 5.5.
 - Ability: Life drain: heals for 30% of the damage it deals.
-- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Soul siphon: Life drain rises from 30% to 60%. Grows 25% of 0.6 per level after 4.
 - Path B, Withering touch: Hits stop the target healing or regenerating for 3 seconds. Grows 25% of 3 per level after 4.
 
-**Boneyard** (Earth, spawner, Silver, 2x2, 75 gold)
+**Boneyard** (Earth, spawner, Silver, 6 tiles, 75 gold)
 - Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 200, damage 45 every 3.4s, range 22, speed 3.5.
 - Ability: Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.
-- Partner effect: Units of a touching Earth building of another faction have 20% more health.
 - Path A, Bone shrapnel: Skeletons it raises explode when they die (up to 3 enemies). Grows 25% of 20 per level after 4.
 - Path B, Plague shot: The splash leaves a poison cloud for 3 seconds (hits up to 3). Grows 25% of 3 per level after 4.
 
-**Wraithspire** (Shadow, spawner, Gold, 3x3, 110 gold)
+**Wraithspire** (Shadow, spawner, Gold, 6 tiles, 110 gold)
 - Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 120, damage 14 every 1.2s, range 8, speed 7.
 - Ability: Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.
-- Partner effect: Kills by units of a touching Shadow building of another faction feed the harvest too.
 - Path A, Endless hunger: Each kill makes future Wraiths 4% stronger instead of 2%. Grows 25% of 0.04 per level after 4.
 - Path B, Phase: Wraiths dodge 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.
 
-**Pale Sanctum** (Light, spawner, Bronze, 1x2, 50 gold)
+**Pale Sanctum** (Light, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 1 x Pale Priest, caster, Magic damage, Unarmored armor. Health 90, damage 12 every 1.6s, range 14, speed 5.
 - Ability: Mend: every attack also heals the most wounded ally nearby.
-- Partner effect: Units of a touching Light building of another faction regenerate health.
 - Path A, Mass mend: Each heal also heals 2 more allies for half as much. Grows 25% of 0.5 per level after 4.
 - Path B, Dark rite: Healed allies deal 20% more damage for 2 seconds. Grows 25% of 0.2 per level after 4.
 
 ## Demons
 
-**Brimstone Altar** (Fire, aura, Silver, 1x1, 60 gold)
+**Brimstone Altar** (Fire, aura, Silver, 4 tiles, 60 gold)
 - Ability: Pact: units from touching spawners deal 35% more damage but have 20% less health.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Partner effect: If a touching spawner is a Fire building of another faction, its units keep their full health.
 - Path A, Hellfire: The damage bonus rises from 35% to 55%, and the health cost stays. Grows 25% of 0.55 per level after 4.
 - Path B, Bound pact: The damage bonus drops to 25%, with no health cost. Grows 25% of 0.25 per level after 4.
 
-**Rimefiend Gallery** (Frost, spawner, Silver, 1x2, 75 gold)
+**Rimefiend Gallery** (Frost, spawner, Silver, 5 tiles, 75 gold)
 - Unit: 1 x Rimefiend, ranged, Piercing damage, Light armor. Health 110, damage 26 every 1.5s, range 17, speed 6.
 - Ability: Ice spikes: every hit slows the target by 30%.
-- Partner effect: Units of a touching Frost building of another faction have 20% more health.
 - Path A, Frozen solid: Every 4th hit freezes the target for 1.5 seconds. Grows 25% of 1.5 per level after 4.
 - Path B, Ice lance: Hits also strike the enemy behind the target for 60%. Grows 25% of 0.6 per level after 4.
 
-**Tempest Throne** (Storm, spawner, Gold, 3x3, 110 gold)
+**Tempest Throne** (Storm, spawner, Gold, 7 tiles, 110 gold)
 - Unit: 1 x Storm Tyrant, caster, Magic damage, Unarmored armor. Health 180, damage 36 every 2.2s, range 16, speed 5.
 - Ability: Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.
-- Partner effect: Units of a touching Storm building of another faction attack 15% faster.
 - Path A, Eye of the storm: The Tempest build-up carries over between rounds. Does not grow.
 - Path B, Static shield: Takes 30% less damage once it has built up 5 times. Grows 25% of 0.3 per level after 4.
 
-**Gargoyle Perch** (Earth, spawner, Bronze, 1x1, 50 gold)
+**Gargoyle Perch** (Earth, spawner, Bronze, 1 tile, 50 gold)
 - Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 170, damage 28 every 1.8s, range 3, speed 7.
 - Ability: Tower dive: waits behind your front line until it reaches the enemy tower's range, then ignores enemy units and flies straight for the tower.
-- Partner effect: Units of a touching Earth building of another faction deal 50% more damage to the tower.
 - Path A, Stone form: Takes 50% less damage until it starts its dive. Grows 25% of 0.5 per level after 4.
 - Path B, Crushing dive: Its first hit on the tower deals triple damage. Grows 25% of 2 per level after 4.
 
-**Imp Warren** (Shadow, spawner, Bronze, 1x1, 50 gold)
+**Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 100, damage 14 every 0.8s, range 2.5, speed 8.5.
 - Ability: Hex: enemies hit deal 10% less damage for 3 seconds.
-- Partner effect: Units of a touching Shadow building of another faction deal 15% more damage.
 - Path A, Shadow step: Imps blink behind the enemy front line once the lines meet. Does not grow.
 - Path B, Soul feast: An Imp heals 20% of its health when an enemy dies near it. Grows 25% of 0.2 per level after 4.
 
-**Fallen Bastion** (Light, spawner, Bronze, 2x1, 60 gold)
+**Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 60 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
 - Ability: Lance charge: its first attack deals 50% more damage.
-- Partner effect: Units of a touching Light building of another faction have 20% more health.
 - Path A, Second charge: The lance charge comes back every 6 seconds. Grows 25% of 6 per level after 4.
 - Path B, Fallen wings: The Lancer flies over the front line to charge the back line. Does not grow.
 

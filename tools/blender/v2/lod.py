@@ -3,7 +3,7 @@
 # texture halved to 512 square; the skeleton, the skin, the three materials and the four actions stay as they are.
 # Run: cd tools/blender && timeout 1800 /home/claude/bl/bin/python lod.py [slug ...]
 # With --sheet it also renders a contact sheet, full model above the light one, to /tmp/blendwork/lod_sheet_*.png.
-import bpy, os, sys, json, math
+import bpy, os, re, sys, json, math
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,8 +19,28 @@ TEX = 512
 # The parts are split off, cut to KEEP_SHARE of the budget (or kept whole if they fit), and the rest takes what is left.
 KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': ('w_',),
         'frostwing': ('rider', 'rchest', 'rhead', 'rarm', 'rfore', 'rhand', 'blade', 'sash'),
+        'h_storm': ('pen', 'rods', 'head'), 'h_light': ('trim',), 'e_light': ('posts', 'moon', 'orb'), 'e_frost': ('head', 'wing'), 'e_earth': ('posts',),   # buildings: lances, rods, pillars, the hawk
+        'o_fire': ('gob', 'frame'),   # a building: the goblin in the Doomflinger Pit's bucket, the catapult's arm and legs
         'thunder_rider': ('rider', 'rchest', 'head', 'rarm', 'rfore', 'rhand', 'shield')}
 KEEP_SHARE = 0.3
+# buildings: the Boneyard's bent arm is its shape, the Pale Sanctum's priest its unit, the Imp Warren's crescent and imps both
+KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
+# the Pikeyard's rank of pikes, the Ember Range's and the Stormbow Lodge's great bows, the Sunfire Circle's staves, the Nightblade Den's swords and hooded face
+KEEP.update({'h_earth': ('pikes',), 'h_fire': ('bow',), 'e_storm': ('bow', 'string', 'aim'), 'e_fire': ('staves', 'flame', 'fire', 'tipf'), 'e_shadow': ('swords', 'face', 'moon')})
+# the foundry's carved face, the vault's runes and staff, the kennels' wolves, the warrens' grunt, the camp's skull poles and archer
+KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'whead', 'pup', 'pole'), 'o_earth': ('grunt', 'pole', 'marks'), 'o_shadow': ('hunter', 'skulls', 'pole')})
+KEEP_SHARES = {'e_fire': 0.4, 'e_storm': 0.35, 'o_frost': 0.52, 'o_shadow': 0.48, 'o_earth': 0.38, 'd_shadow': 0.4}     # their own share of the budget, where the kept parts are the point of the building
+# models cut with their seams welded: one big curved skin (the warrens' hides) would crack open along its texture seams otherwise
+WELD = {'o_earth'}
+# buildings, second half: the ghoul, the wight and the rimefiend that stand on their buildings
+KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
+
+
+def building_target(slug):
+    # a building's light copy by how many tiles it covers: long shapes need more to keep their outline
+    m = re.search(r"id: '" + slug + r"',.*?shape: \[(.*?)\]", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'src', 'data.js'), encoding='utf-8').read())
+    n = m.group(1).count('#') if m else 1
+    return 1800 if n <= 4 else 2200 if n == 5 else 2600
 
 
 def tris_of(o):
@@ -34,11 +54,11 @@ def tris_of_mesh(me):
 def lod(slug):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     src = os.path.join(ASSETS, slug + '.glb')
-    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE')
+    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=slug in WELD)
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
-    want = TARGET_BIG if slug in BIG else TARGET
+    want = building_target(slug) if 'LOD_TARGET' not in os.environ and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buildings', slug + '.py')) else TARGET_BIG if slug in BIG else TARGET
     def decimate(o, ratio):
         bpy.context.view_layer.objects.active = o
         for ob in bpy.data.objects: ob.select_set(ob == o)
@@ -57,7 +77,7 @@ def lod(slug):
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
         part = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob != o][0]
         kt, rt = tris_of(part), tris_of(o)
-        k_want = min(kt, want * KEEP_SHARE)
+        k_want = min(kt, want * KEEP_SHARES.get(slug, KEEP_SHARE))
         decimate(part, k_want / max(1, kt))
         decimate(o, (want - tris_of(part)) / max(1, rt))
         for ob in bpy.data.objects: ob.select_set(ob in (o, part))

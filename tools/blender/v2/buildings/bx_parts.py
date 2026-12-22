@@ -72,3 +72,16 @@ def horn_tip(base, d0, axis, length, curl=1.6, n=6):
         q = p + d * step
         if i == n - 1: return tuple(q + d * step * 0.4)
         p = q; d = (Matrix.Rotation(curl / n, 3, ax) @ d).normalized()
+
+def tusk(u, mat, bone, base, d0, axis, length, r, curl=1.6, n=8, sides=7, ridge=0.0):
+    """horn() as one closed tube, a third of the triangles, so light copies keep it. ridge: how deep its growth rings are (0.08 is plenty)."""
+    p = Vector(base); d = Vector(d0).normalized(); ax = Vector(axis).normalized(); step = length / n; vs = []
+    for i in range(n):
+        s = ax.cross(d).normalized(); t = d.cross(s); rr = r * (1 - i / n) ** 0.85 * (1 + ridge * (1 if i % 2 else -1))
+        vs += [tuple(p + s * rr * math.cos(2 * math.pi * k / sides) + t * rr * math.sin(2 * math.pi * k / sides)) for k in range(sides)]
+        p = p + d * step; d = (Matrix.Rotation(curl / n, 3, ax) @ d).normalized()
+    vs.append(tuple(p)); m = sides
+    fs = [[i * m + k, i * m + (k + 1) % m, (i + 1) * m + (k + 1) % m, (i + 1) * m + k] for i in range(n - 1) for k in range(m)]
+    fs += [[(n - 1) * m + k, (n - 1) * m + (k + 1) % m, n * m] for k in range(m)] + [list(range(m))[::-1]]
+    from run_parts import fix
+    return fix(u.poly(mat, bone, vs, fs, smooth=True))

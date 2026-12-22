@@ -98,7 +98,7 @@ async function main() {
           for (let k = 0; k < 20; k++) {
             const id = ids[Math.floor(r() * ids.length)], def = G.DEF[id]; if (side.gold < G.cost(side, def)) continue;
             let done = false;
-            for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) { G.place(st, 0, id, x, y); done = true; }
+            for (let t = 0; t < G.turns(def) && !done; t++) for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y, t)) { G.place(st, 0, id, x, y, t); done = true; }
           }
           G.startRound(st);
         }
@@ -175,9 +175,9 @@ async function main() {
   click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === R().pool.length, 'deck list'); click($('btnModalClose'));
   check(!/Crowns|Relics|Pool|floors/i.test($('runHud').textContent) && /Deck/.test($('hudPool').textContent) && !$('hudSettings') && !$('hudRelics'), 'the top bar says no more than it needs');
   check($('relicRow').hidden, 'no relic row without relics');
-  R().relics.push('r_kinship'); w.__runUi.go();
-  { const b = d.querySelector('#relicRow button'); check(!$('relicRow').hidden && b && /Kinship Rune: /.test(b.getAttribute('aria-label')), 'a relic shows as an icon with its name and effect');
-    b.focus(); check($('cTip') && !$('cTip').hidden && /^Kinship Rune/.test($('cTip').textContent), 'focus shows the relic\'s text');
+  R().relics.push('r_lattice'); w.__runUi.go();
+  { const b = d.querySelector('#relicRow button'); check(!$('relicRow').hidden && b && /Lattice Compass: /.test(b.getAttribute('aria-label')), 'a relic shows as an icon with its name and effect');
+    b.focus(); check($('cTip') && !$('cTip').hidden && /^Lattice Compass/.test($('cTip').textContent), 'focus shows the relic\'s text');
     b.blur(); check($('cTip').hidden, 'and leaving hides it'); b.click(); check(!$('cTip').hidden, 'a tap shows it too'); }
   R().relics.pop(); w.__runUi.go(); check($('relicRow').hidden && !d.querySelector('#relicRow button'), 'relic row empty again');
   click($('hudMenu')); check(!$('runModal').hidden && $('btnMenuSettings') && $('btnMenuTitle'), 'the menu has Settings and the way out');

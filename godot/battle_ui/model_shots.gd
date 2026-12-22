@@ -5,6 +5,7 @@
 extends Node
 
 const BM := preload("res://godot/battle_ui/building_models.gd")
+const Shape := preload("res://godot/battle_ui/building_shape.gd")
 
 signal ready_one(id: String)
 
@@ -58,12 +59,10 @@ func _run() -> void:
 		# as the demo's card pictures (tools/export-buildings.html): without the unit at the door
 		var m := BM.model(def, {"lv": 1, "no_guard": true})
 		_holder.add_child(m)
-		# frame it: the footprint and its height, seen from 34° down and 38° around
-		var w: float = maxf(float(def.w), float(def.h)) * 0.95
-		var top: float = m.get_meta("top", 1.0)
-		var tgt := Vector3(0, top * 0.42, 0)
+		# frame it: the shape and its height, seen from 34° down and 38° around
 		var el := deg_to_rad(34.0); var az := deg_to_rad(38.0)
-		var d := maxf(w * 1.75, top * 2.0) + 1.0
+		var f := Shape.frame(def, m.get_meta("tops"), az, el, _cam.fov, float(_vp.size.x) / _vp.size.y)
+		var tgt: Vector3 = f[0]; var d: float = f[1] * 1.13
 		_cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 		_cam.look_at(tgt, Vector3.UP)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE

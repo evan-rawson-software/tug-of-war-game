@@ -10,17 +10,28 @@ one script, `buildings/<id>.py`, built with the same kit as the units. Read the 
 `src/buildings3d.js` (the `B` table; its comment line says what it is) and its footprint and unit in `src/data.js`.
 
 ## Every building
-- **Footprint and origin.** 1 Blender metre = 1 tile. The origin is the middle of the plinth's top (the game draws the
-  stone plinth, its team-colour edge, the level studs and pennants, and the upgrade-path standard itself). Keep the
-  model inside the plinth's inner top: (w * 0.9 - 0.08) by (h * 0.9 - 0.08) tiles, w along X, h along Y. A Gold 3x3
-  building is built at 2x2 (1.72 by 1.72) and the game scales it up 1.5 times. A 2x1 or 1x2 is built as listed
-  (w along X): the game turns it when it is placed turned.
+- **Shape and origin.** Every building covers its own shape, made of whole tiles (Evan, 2026-12-21: "I want the
+  buildings to have more interesting shapes"): the `shape` rows in `src/data.js`, back row first, front row last.
+  `buildings/shape.py` reads it: `T = Shape(ID)`, then `T.at(col, row)` is the middle of a tile, `T.rect(col, row)` its
+  usable part, `T.floor(u, 'earth')` a ground slab. 1 Blender metre = 1 tile at every size (nothing is scaled up any
+  more). The origin is the middle of the box around the shape, on the plinth's top (the game draws the stone plinth
+  under every tile, its team-colour edge, the level studs and pennants, and the upgrade-path standard).
+- **The shape is the building.** From above, and from the camera, the building itself must read as its shape: walls,
+  roofs, yards, towers or arms run over every tile, and the gaps between tiles stay open to the ground. Never one house
+  on a big empty slab, and never a building that hides its notch or hole. The main body stands on some of the tiles and
+  the others carry a real part of the same building (a wing, a yard with a fence, a row of dens, a tower, a stair), high
+  enough to see (0.25 m or more, most of it 0.5 m or more). `docs/building-shapes.png` shows all 36 with what each hints at.
+- **Inside the tiles.** Below 0.45 m nothing leaves the tiles, because neighbours stand there; higher up, roofs, wings
+  and arms may hang over an open edge by up to 0.16 m. `u.shape = T` before `finish()` checks it and shows the plinth in
+  the review picture, with a view from straight above as the last turnaround.
 - **Front is -Y** (toward the camera; doors, the unit's gate and the most interesting face). The camera looks down at
-  about 50 degrees from the front, so roofs and tops matter as much as walls.
-- **Keep clear:** the front-left corner (x < -W/2 + 0.36, y < -D/2 + 0.3), where a spawner's own unit stands
-  guard at the door in the game; and the two back corners (about 0.12 square), where the level pennants go.
-- **Height:** 1x1 about 0.9 to 1.3, 1x2 and 2x1 about 1.0 to 1.5, 2x2 about 1.3 to 2.0 (to the top of a spire or
-  crest); one or two landmark buildings per faction can go higher (Wraithspire, Winterguard Keep's donjon).
+  about 50 degrees from the front, so roofs and tops matter as much as walls. Players turn buildings a quarter at a time,
+  so every side gets some detail. Keep tall parts at the back where the shape allows, so they don't hide the front tiles.
+- **Keep clear:** on the shape's front row, the leftmost tile's front left corner (0.36 wide, 0.3 deep), where a
+  spawner's own unit stands guard, and a 0.1 spot at the middle of that tile's left edge (the path standard); on the back
+  row, the leftmost tile's back left corner and the rightmost tile's back right corner (0.12 square), for the pennants.
+- **Height:** 1 tile about 0.9 to 1.3, 2 to 4 tiles about 1.0 to 1.5, 5 and 6 tiles about 1.2 to 1.8, Gold about 1.8 to
+  2.6 (to the top of a spire or crest); one or two landmark buildings per faction can go higher (Wraithspire, Winterguard Keep's donjon).
 - **Chunky and painted:** bold, slightly exaggerated shapes (thick walls, oversized roofs, big doors, flared bases,
   leaning towers), several overlapping pieces with trims, beams, rivets, banners; nothing thinner than 2 cm.
 - **Team cloth** (`cloth` paint, tinted by the game): a banner, awning, tent or flag big enough to read.
@@ -41,7 +52,11 @@ one script, `buildings/<id>.py`, built with the same kit as the units. Read the 
 - **Budget:** about 3,000 to 7,000 triangles (Gold up to 9,000). A static model: one deform bone `body` for almost
   everything; extra bones only for parts that sway in an `idle` loop (flags, banners, fires), which only the model
   viewer plays. Actions: just `idle` (loop, 2 s).
-- **Light copy:** `KIT_OUT=../../../assets/buildings/v2 LOD_TARGET=1800 BL_THREADS=1 BLEND_WORK=/tmp/bw/<you> timeout 2400 /home/claude/bl/bin/python lod.py <id> --sheet`.
+- **Light copy:** `KIT_OUT=../../../assets/buildings/v2 BL_THREADS=1 BLEND_WORK=/tmp/bw/<you> timeout 2400 /home/claude/bl/bin/python lod.py <id> --sheet`
+  (1,800 triangles up to 4 tiles, 2,200 for 5, 2,600 for more). Look at the sheet: thin posts and arms vanish first. Make them
+  thicker, or give them their own bone and list it in `KEEP`.
+- **Work without the bake:** `BLEND_WORK=/tmp/bw/<you> /home/claude/bl/bin/python quick.py <id>` shows the model in 20 seconds; the full build
+  takes minutes.
 
 ## The tower (Warband)
 `buildings/tower.py`: each side's great tower on the lane, in place of the Classic stone keep (src/lane3d.js `tower`).

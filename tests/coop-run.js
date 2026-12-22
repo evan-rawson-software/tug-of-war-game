@@ -10,7 +10,7 @@ function botBuild(st, si, r) {
   for (let k = 0; k < 20; k++) {
     const def = side.loadout[Math.floor(r() * ids.length)]; if (side.gold < G.cost(side, def)) continue;
     let done = false;
-    for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) { const b = G.place(st, si, def.id, x, y); done = !!b; if (b && G.needsPath(b, b.level)) G.choosePath(st, si, b.uid, r() < 0.5 ? 'A' : 'B'); } // a head start can bring it in at level 4
+    for (let t = 0; t < G.turns(def) && !done; t++) for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y, t)) { const b = G.place(st, si, def.id, x, y, t); done = !!b; if (b && G.needsPath(b, b.level)) G.choosePath(st, si, b.uid, r() < 0.5 ? 'A' : 'B'); } // a head start can bring it in at level 4
   }
   for (const b of side.placed.slice()) if (r() < 0.3) G.upgrade(st, si, b.uid, G.bestPath(st, si, b)); // the best-fit path at level 4
 }
