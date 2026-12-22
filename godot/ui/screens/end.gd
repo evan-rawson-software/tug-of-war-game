@@ -60,15 +60,16 @@ func enter(_d := {}) -> void:
 			rr.add_child(Kit.icon(Icons.relic(id, 96), 56, Run.describeRelic(id)))
 		v.add_child(rr)
 	# the Deck, on the right
+	var ts: float = GameSettings.text_scale()
+	var n: int = run.pool.size()
+	var cols := 4 if n <= 16 else 5
+	var pw := int((142 if cols == 4 else 116) * ts)   # wider with larger text, so no name breaks inside a word
 	var rv := Kit.vbox(10)
-	_board(rv, 60, 660, false)
+	_board(rv, 60, cols * (pw + 8) + 74, false)
 	rv.add_child(Kit.label("Deck", "InkHeading"))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var n: int = run.pool.size()
-	var cols := 4 if n <= 16 else 5
-	var pw := 142 if cols == 4 else 114
-	sc.custom_minimum_size.y = minf(ceilf(n / float(cols)) * (pw * 0.62 + 58) - 8, 560)
+	sc.custom_minimum_size.y = minf(ceilf(n / float(cols)) * (pw * 0.62 + 50 * ts + 8) - 8, 560)
 	rv.add_child(sc)
 	var pg := GridContainer.new(); pg.columns = cols
 	pg.add_theme_constant_override("h_separation", 8); pg.add_theme_constant_override("v_separation", 8)
@@ -83,7 +84,7 @@ func enter(_d := {}) -> void:
 		var pic := Kit.icon(main.pictures.picture(d), int(pw * 0.62))
 		c.add_child(pic)
 		var nm := Kit.label(GD.DEF[p.id].name + (" +%d" % head if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
-		nm.custom_minimum_size = Vector2(pw, 50)
+		nm.custom_minimum_size = Vector2(pw, 50 * ts)
 		c.add_child(nm)
 		pg.add_child(c)
 	if main.coop != null:   # co-op: the team's run (src/run-ui.js renderEnd's co-op line), then out of the room

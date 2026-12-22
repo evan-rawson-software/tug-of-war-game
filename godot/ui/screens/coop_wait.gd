@@ -19,8 +19,8 @@ func enter(_d := {}) -> void:
 		main.stage.show_scene("war", {"defs": run.pool.map(func(p): return Run.defFor(p)).slice(0, 6), "enemy_factions": n.enemy.factions}, "coopwait%d" % int(n.id))
 	var col := Kit.vbox(18)
 	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
-	col.custom_minimum_size = Vector2(1000, 0)
-	col.offset_left = -500; col.offset_right = 500; col.offset_top = -260; col.offset_bottom = 260
+	col.custom_minimum_size = Vector2(1200, 0)
+	col.offset_left = -600; col.offset_right = 600; col.offset_top = -260; col.offset_bottom = 260
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	col.add_child(Kit.ribbon("Battle starting" if c.phase == "battle" else "Waiting for the team", "", "red"))
