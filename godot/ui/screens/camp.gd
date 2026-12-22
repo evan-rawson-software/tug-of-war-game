@@ -48,8 +48,8 @@ func _option(row: Control, node_name: String, title: String, tex: Texture2D, tex
 	b.custom_minimum_size = Vector2(400, 380)
 	var v := Kit.vbox(14)
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	Kit.full(v)
+	v.offset_top = 62
 	v.offset_left = 30; v.offset_right = -30
 	var ic := Kit.icon(tex, 130)
 	v.add_child(ic)

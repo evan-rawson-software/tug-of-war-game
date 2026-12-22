@@ -85,7 +85,7 @@ func enter(_d := {}) -> void:
 	if split:
 		var two := Kit.hbox(22)
 		two.alignment = BoxContainer.ALIGNMENT_CENTER
-		for g in [["New building", rr, bl.size()], ["Upgrade", rr2, ups.size()]]:
+		for g in [["Building", rr, bl.size()], ["Upgrade", rr2, ups.size()]]:
 			var sec := section(g[0], [g[1]] if g[1] else [])
 			sec.custom_minimum_size.x = g[2] * w + (g[2] - 1) * 22
 			two.add_child(sec)

@@ -346,9 +346,16 @@ func show_pool() -> void:
 	var shelf := Shelf.new()
 	shelf.setup(items, {"inspector": box, "sel": 0, "columns": 5, "width": 156, "gap": 18})
 	shelf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	h.add_child(Kit.margin(shelf, 16, 18, 0, 18))
+	# a big deck scrolls by itself, so the chosen card's sheet stays in view
+	var tall := clampi(ceili(run.pool.size() / 5.0) * 256 + 60, 580, 740)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	sc.custom_minimum_size = Vector2(5 * 156 + 4 * 18 + 44, tall - 8)
+	sc.add_child(Kit.margin(shelf, 16, 18, 12, 18))
+	h.add_child(sc)
 	h.add_child(box)
-	modal("Deck", h, 1580, clampi(ceili(run.pool.size() / 5.0) * 256 + 60, 580, 740))
+	modal("Deck", h, 1580, tall)
 
 # a relic: its picture, its name and what it does
 func relic_sheet(id: String, px := 110) -> Control:

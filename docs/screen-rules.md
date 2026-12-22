@@ -26,3 +26,14 @@ screen fix: ask him.
 | 18 | **Art behind every screen, in the game's style.** No plain dark backgrounds. | "the current plain dark background is not good enough" |
 | 19 | **Controls work the way the genre does.** | "research standard RTS controls and implement them" |
 | 20 | **Everything on screen can be clicked, first time.** | "sometimes it is almost impossible to click on a building that is placed right behind another" |
+
+## What each screen became (2026-12-22)
+
+- **Rewards:** no instructions; crowns won as an icon; buildings and upgrades side by side, each with its own reroll; "Take" and "Skip".
+- **Events:** the building and every faction and element on one screen, nothing cut off. The smith is the same "Upgrade one building" screen as the anvil.
+- **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
+- **Loadout:** the enemy's name, factions and tower health; no elements, no "all hidden" line; the button says "Fight" ("Ready" in co-op).
+- **Deck:** cards with the chosen one's sheet beside them, instead of every sheet at once.
+- **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
+- **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
+- "Head start" is now "starts at level 2" on screen (the rules code keeps the old word).
