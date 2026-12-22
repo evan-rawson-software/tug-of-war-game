@@ -43,7 +43,7 @@ var record = null
 var me := 0                          # this player's side (0 solo; co-op players are 0, 2, 4, 6)
 var sel_card := ""                   # the loadout card being placed
 var sel_uid := 0                     # the placed building selected
-var rot := false                     # the card turned a quarter
+var rot := 0                         # the card's quarter turns clockwise
 var hint := ""
 var just_placed := 0
 var sel_unit := -1
@@ -91,7 +91,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
 	battle_n += 1
 	sel_card = s.playerIds[0] if s.playerIds.size() else ""
-	sel_uid = 0; rot = false; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
+	sel_uid = 0; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	_last_phase = st.phase
 	changed.emit()
 
@@ -177,7 +177,7 @@ func start_round() -> bool:
 	return _start_round_now()
 
 func _start_round_now() -> bool:
-	sel_uid = 0; sel_card = ""; rot = false; hint = ""
+	sel_uid = 0; sel_card = ""; rot = 0; hint = ""
 	var ok := Sim.startRound(st)
 	acc = 0.0
 	_check_phase()
@@ -185,12 +185,12 @@ func _start_round_now() -> bool:
 
 # picks a card to place (never unpicks it, unlike a tap on the card)
 func pick_card(id: String) -> void:
-	sel_card = id; rot = false; sel_uid = 0; hint = ""
+	sel_card = id; rot = 0; sel_uid = 0; hint = ""
 	changed.emit()
 
 func select_card(id: String) -> void:
 	sel_card = "" if sel_card == id else id
-	rot = false; sel_uid = 0; hint = ""
+	rot = 0; sel_uid = 0; hint = ""
 	changed.emit()
 
 # steps the selected card through the loadout (the bumpers)
@@ -199,7 +199,7 @@ func step_card(d: int) -> void:
 	if ids.is_empty(): return
 	var i := ids.find(sel_card)
 	i = (i + d + ids.size()) % ids.size() if i >= 0 else (0 if d > 0 else ids.size() - 1)
-	sel_card = ids[i]; rot = false; sel_uid = 0; hint = ""
+	sel_card = ids[i]; rot = 0; sel_uid = 0; hint = ""
 	changed.emit()
 
 func loadout_ids() -> Array:
@@ -208,14 +208,14 @@ func loadout_ids() -> Array:
 	return out
 
 func deselect() -> void:
-	sel_card = ""; sel_uid = 0; rot = false; hint = ""
+	sel_card = ""; sel_uid = 0; rot = 0; hint = ""
 	changed.emit()
 
 func turn() -> void:
 	if sel_card == "": return
 	var d: Dictionary = GD.DEF[sel_card]
-	if int(d.w) == int(d.h): return
-	rot = not rot; hint = ""
+	if Sim.turns(d) < 2: return
+	rot = (rot + 1) % Sim.turns(d); hint = ""
 	changed.emit()
 
 func foot(def: Dictionary, r := rot) -> Vector2i:
@@ -243,28 +243,44 @@ func ok_cells() -> Dictionary:
 	var def: Dictionary = GD.DEF[sel_card]
 	var s = side()
 	if s.gold < Sim.cost(s, def): return out
-	var f := foot(def)
 	for y in int(Sim.C("gridH")):
 		for x in int(Sim.C("gridW")):
 			if Sim.canPlace(s, def, x, y, rot):
-				for dy in f.y:
-					for dx in f.x: out[Vector2i(x + dx, y + dy)] = true
+				for c in Sim.tiles(def, rot): out[Vector2i(x + c.x, y + c.y)] = true
 	return out
 
-# where the selected card would go for a tap on tile (x, y): its top-left tile, or Vector2i(-99, -99) if it can't
+# a shape's tiles at a turn, the ones nearest its middle first
+static var _mid_first := {}
+static func mid_first(def: Dictionary, r: int) -> Array:
+	var k := "%s|%d" % [def.id, Sim.turnOf(def, r)]
+	if not _mid_first.has(k):
+		var mid := Vector2(Sim.foot(def, r) - Vector2i.ONE) / 2.0
+		var t: Array = Sim.tiles(def, r).duplicate()
+		t.sort_custom(func(a, b):
+			var da := (Vector2(a) - mid).length_squared(); var db := (Vector2(b) - mid).length_squared()
+			return da < db if da != db else (a.y < b.y or (a.y == b.y and a.x < b.x)))
+		_mid_first[k] = t
+	return _mid_first[k]
+
+# where the selected card would go for a tap on tile (x, y), one of its tiles on that tile (the ones nearest its middle
+# tried first): the corner of its box, or Vector2i(-99, -99) if it can't
 func anchor_for(x: int, y: int) -> Vector2i:
 	if sel_card == "": return Vector2i(-99, -99)
 	var def: Dictionary = GD.DEF[sel_card]
-	var f := foot(def)
-	for dy in f.y:
-		for dx in f.x:
-			if Sim.canPlace(side(), def, x - dx, y - dy, rot): return Vector2i(x - dx, y - dy)
+	for c in mid_first(def, rot):
+		if Sim.canPlace(side(), def, x - c.x, y - c.y, rot): return Vector2i(x - c.x, y - c.y)
 	return Vector2i(-99, -99)
 
-func fits_anywhere(def: Dictionary, r: bool) -> bool:
+func fits_anywhere(def: Dictionary, r: int) -> bool:
 	for y in int(Sim.C("gridH")):
 		for x in int(Sim.C("gridW")):
 			if Sim.canPlace(side(), def, x, y, r): return true
+	return false
+
+# some way round other than r that fits
+func fits_turned(def: Dictionary, r: int) -> bool:
+	for t in Sim.turns(def):
+		if t != r and fits_anywhere(def, t): return true
 	return false
 
 # a tap on a tile of the base (ui.js cellTap)
@@ -298,7 +314,7 @@ func place_at(at: Vector2i) -> bool:
 # stops placing after a placement (the RTS way, unless Shift is held), keeping the hint it left
 func stop_placing() -> void:
 	if sel_card == "": return
-	sel_card = ""; rot = false
+	sel_card = ""; rot = 0
 	changed.emit()
 
 func _place(at: Vector2i) -> void:
@@ -308,32 +324,32 @@ func _place(at: Vector2i) -> void:
 		hint = "Not enough gold for %s." % def.name
 		acted.emit("refused", 0)
 		changed.emit(); return
-	var f := foot(def)
 	var nb = null
 	if at.x > -99 and net != null:
 		net.battle_request("place", [sel_card, at.x, at.y, rot])
 		return
 	if at.x > -99: nb = Sim.place(st, me, sel_card, at.x, at.y, rot)
-	_after_place(nb, def, f)
+	_after_place(nb, def)
 
-func _after_place(nb, def: Dictionary, f: Vector2i) -> void:
+func _after_place(nb, def: Dictionary) -> void:
 	just_placed = nb.uid if nb != null else 0
 	if nb != null:
 		acted.emit("place", nb.uid)
 		if Sim.needsPath(nb, nb.level):
-			sel_uid = nb.uid; sel_card = ""; rot = false
+			sel_uid = nb.uid; sel_card = ""; rot = 0
 			hint = "%s arrived at level %d (head start): pick its path for this battle." % [def.name, nb.level]
 			changed.emit(); return
 		if lonely_aura(nb): hint = "%s touches no spawner, so it does nothing yet. Place a spawner next to it." % def.name
 	else:
 		acted.emit("refused", 0)
-		hint = "%s doesn't fit there." % def.name + (" Tap Turn to try it the other way." if f.x != f.y else "")
+		hint = "%s doesn't fit there." % def.name + (" Tap Turn to try it another way." if Sim.turns(def) > 1 else "")
 	changed.emit()
 
 func select_building(uid: int) -> void:
 	var b = building(uid)
 	if b == null: return
-	cell_tap(b.x, b.y)
+	var c: Vector2i = Sim.tilesOf(b)[0]
+	cell_tap(c.x, c.y)
 
 func lonely_aura(b) -> bool:
 	if b == null or b.def.kind != "aura": return false
@@ -410,7 +426,7 @@ static func net_args_ok(a: String, args) -> bool:
 	if typeof(args) != TYPE_ARRAY: return false
 	var isint := func(v): return typeof(v) == TYPE_INT
 	match a:
-		"place": return args.size() == 4 and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and typeof(args[3]) in [TYPE_BOOL, TYPE_INT]
+		"place": return args.size() == 4 and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and (typeof(args[3]) == TYPE_BOOL or (isint.call(args[3]) and args[3] >= 0 and args[3] <= 3))
 		"sell": return args.size() == 1 and isint.call(args[0])
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
@@ -429,7 +445,7 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 			ok = nb != null
 			if mine:
 				var def = GD.DEF.get(args[0])
-				if def != null: _after_place(nb, def, foot(def, bool(args[3])))
+				if def != null: _after_place(nb, def)
 				return ok
 		"sell":
 			ok = Sim.sell(st, si, args[0])
@@ -491,7 +507,7 @@ func strip() -> Dictionary:
 	if sel_card != "":
 		var d: Dictionary = GD.DEF[sel_card]
 		var room := fits_anywhere(d, rot)
-		var turnable := int(d.w) != int(d.h)
+		var turnable: bool = Sim.turns(d) > 1
 		var f := foot(d)
 		var pr := Sim.cost(s, d)
 		var last = s.placed[s.placed.size() - 1] if s.placed.size() else null
@@ -501,7 +517,7 @@ func strip() -> Dictionary:
 		if just:
 			t = "Placed [b]%s[/b]. " % d.name + ("No room for another." if not room else ("Another costs %s, you have %s." % [Look.coin(pr), Look.coin(s.gold)] if s.gold < pr else "Place another where its ghost glows green.")) + big
 		elif not room:
-			if turnable and fits_anywhere(d, not rot): t = "[b]%s[/b] doesn't fit this way. Tap Turn to fit it." % d.name
+			if turnable and fits_turned(d, rot): t = "[b]%s[/b] doesn't fit this way. Tap Turn to fit it." % d.name
 			else: t = "[b]No room for %s[/b]. %d tiles unlock each round, or sell to make space." % [d.name, int(Sim.C("unlockPerRound"))]
 		elif s.gold < pr:
 			t = "[b]%s[/b] costs %s, you have %s. Upgrade, sell, or start the round to earn more." % [d.name, Look.coin(pr), Look.coin(s.gold)]
@@ -530,24 +546,21 @@ func hint_line() -> String:
 		return net.battle_waiting_line().strip_edges()
 	return ""
 
-# a warning to leave room for a big square building still to place (ui.js bigRoomLine)
+# a warning to leave room for the biggest building still to place (ui.js bigRoomLine)
 func big_room_line(d) -> String:
 	var s = side()
-	var left := []
-	for b in s.loadout:
-		if int(b.w) == int(b.h) and int(b.w) >= 2 and not is_same(b, d) and owned(b) == 0: left.append(b)
-	if left.is_empty(): return ""
-	var n := 0
-	for b in left: n = maxi(n, int(b.w))
+	var n := 5
 	var big := []
-	for b in left:
-		if int(b.w) == n: big.append("[b]%s[/b]" % b.name)
-	var room := false
-	for b in left:
-		if int(b.w) == n:
-			room = fits_anywhere(b, false); break
-	if room: return " Leave room for %s." % " and ".join(big)
-	return " No room left for %s. %d tiles unlock each round, or sell to make space." % [" and ".join(big), int(Sim.C("unlockPerRound"))]
+	for b in s.loadout:
+		var k: int = Sim.tiles(b).size()
+		if k < n or is_same(b, d) or owned(b) > 0: continue
+		if k > n: n = k; big.clear()
+		big.append(b)
+	if big.is_empty(): return ""
+	var names := " and ".join(big.map(func(b): return "[b]%s[/b]" % b.name))
+	for b in big:
+		if fits_turned(b, -1): return " Leave room for %s." % names
+	return " No room left for %s. %d tiles unlock each round, or sell to make space." % [names, int(Sim.C("unlockPerRound"))]
 
 # ---------- the gold plaque ----------
 func income() -> float:
@@ -668,7 +681,7 @@ func unit_line(u: Dictionary) -> String:
 func cells_of(def: Dictionary, b = null) -> Array:
 	if b == null: return CT.cells_of(def, rot)
 	if b.get("cells") is Array and not b.cells.is_empty(): return CT.cells_of(b)
-	return CT.cells_of(def, b.w != int(def.w) or Sim.truthy(b.get("rot")))
+	return CT.cells_of(def, b.rot)
 
 func trait_words(t) -> Array:
 	var out := []

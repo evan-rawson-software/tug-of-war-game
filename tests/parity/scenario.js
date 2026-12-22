@@ -28,7 +28,7 @@ function bot(G, st, r, pool) {
   for (let k = 0; k < 20; k++) {
     const id = pool[Math.floor(r() * pool.length)], def = G.DEF[id];
     if (side.gold < def.cost) continue;
-    const rot = r() < 0.3 ? 1 : 0;
+    const q = r(), rot = q < 0.3 ? 1 + Math.floor(q * 10) : 0; // one to three turns
     let done = false;
     for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y, rot)) { G.place(st, 0, id, x, y, rot); done = true; }
   }

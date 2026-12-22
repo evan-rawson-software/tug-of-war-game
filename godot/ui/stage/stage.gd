@@ -254,7 +254,8 @@ func _mini(def: Dictionary, pos: Vector3, rot := 0.0, s := 1.0, o := {}) -> Node
 	var m := Minis.model(def, o)
 	m.position = pos
 	m.rotation.y = rot
-	m.scale = Vector3.ONE * s
+	# the scenes leave room for about 2.5 tiles each: longer shapes are drawn smaller
+	m.scale = Vector3.ONE * s * minf(1.0, 2.5 / maxf(float(def.get("w", 1)), float(def.get("h", 1))))
 	_root.add_child(m)
 	var cr := m.get_node_or_null("Crystal")
 	if cr:

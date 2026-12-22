@@ -89,7 +89,8 @@ func show_building(def: Dictionary, level: int, side := 0) -> void:
 	_holder.add_child(m)
 	_model = m
 	_turns = true
-	var w: float = maxf(float(def.w), float(def.h)) * 0.95
+	# it turns slowly, so the picture holds the whole circle its tiles sweep
+	var w: float = Vector2(float(def.w), float(def.h)).length() * 0.8
 	var top: float = m.get_meta("top", 1.0)
 	var tgt := Vector3(0, top * 0.45, 0)
 	var d := maxf(w * 1.6, top * 1.9) + 0.8

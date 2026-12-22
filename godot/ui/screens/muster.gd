@@ -17,7 +17,7 @@ const TIPS := [
 	"Your starting draft has one free reroll.",
 	"Relics come from elites, shops and the mid-run boss on floor 6, who also pays a Gold building.",
 	"Shops buy buildings too. Selling is the only way to remove one.",
-	"Before placing a 1×2 building, tap Turn to rotate it.",
+	"Tap Turn to rotate a building before you place it.",
 ]
 const SPLASH_S := 1.4
 const MAX_S := 25.0

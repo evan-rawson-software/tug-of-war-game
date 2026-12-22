@@ -5,6 +5,7 @@
 extends Node
 
 const Minis := preload("res://godot/ui/core/minis.gd")
+const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const SIZE := Vector2i(256, 224)
 
 var _vp: SubViewport
@@ -13,6 +14,7 @@ var _holder: Node3D
 var _cache := {}       # look key -> ImageTexture
 var _queue: Array = [] # [key, def]
 var _busy := false
+var _warm := false
 var headless := false
 
 func _ready() -> void:
@@ -57,6 +59,12 @@ func _run() -> void:
 	if _busy:
 		return
 	_busy = true
+	if not _warm:   # the viewport's very first picture is taken before the camera is in place: throw it away
+		_warm = true
+		for i in 2:
+			_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+			await RenderingServer.frame_post_draw
+			await get_tree().process_frame
 	while not _queue.is_empty():
 		var job: Array = _queue.pop_front()
 		for c in _holder.get_children():
@@ -69,6 +77,9 @@ func _run() -> void:
 		var el := deg_to_rad(34.0); var az := deg_to_rad(38.0)
 		var d := size * 1.62 + 0.5
 		var target := Vector3(0, top * 0.4, 0)
+		if m.has_meta("tops"):
+			var f := Shape.frame(job[1], m.get_meta("tops"), az, el, _cam.fov, float(SIZE.x) / SIZE.y)
+			target = f[0]; d = f[1] * 1.13
 		_cam.position = target + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 		_cam.look_at(target)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE

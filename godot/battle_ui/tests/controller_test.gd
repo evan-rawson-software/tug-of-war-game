@@ -1,5 +1,6 @@
 # Plays whole battles through the battle screen's controller (no screen): places from the loadout on the tiles the
-# controller offers, upgrades, picks paths, buys mine and tower levels, starts rounds and runs them to the end.
+# controller offers, upgrades, picks paths, buys mine and tower levels, starts rounds and runs them to the end. First the
+# buildings' shapes: turning, what stands in a hole, a tap's spot, a recorded base with turns, and every model's plinth.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/controller_test.gd
 extends SceneTree
 
@@ -9,6 +10,7 @@ func _init() -> void:
 	var fails := 0
 	if Ctl == null or not Ctl.can_instantiate():
 		print("controller test: FAIL (script doesn't compile)"); quit(1); return
+	fails += shapes()
 	for seed_v in [3, 7, 11]:
 		fails += play(seed_v)
 	print("controller test: ", "OK" if fails == 0 else "%d failures" % fails)
@@ -64,3 +66,70 @@ func play(seed_v: int) -> int:
 	if c.st.phase != "over": print("FAIL: no end"); fails += 1
 	if rec.get("acts", []).is_empty(): print("FAIL: nothing recorded"); fails += 1
 	return fails
+
+func shapes() -> int:
+	var Sim = load("res://godot/sim/sim.gd")
+	var GD = load("res://godot/sim/game_data.gd")
+	var BM = load("res://godot/battle_ui/building_models.gd")
+	var bad := []
+	var ok := func(yes: bool, what: String) -> void:
+		if not yes: bad.append(what); print("FAIL shapes: ", what)
+	GD.ensure()
+	for def in GD.BUILDINGS:
+		var n: int = Sim.tiles(def).size()
+		ok.call(n == def.cells.size() and Sim.turns(def) in [1, 2, 4], "%s has its data's tiles and 1, 2 or 4 ways round" % def.id)
+		for t in 4:
+			var f: Vector2i = Sim.foot(def, t)
+			for c in Sim.tiles(def, t): ok.call(Sim.tiles(def, t + 1).has(Vector2i(f.y - 1 - c.y, c.x)), "%s: turn %d leads to the next" % [def.id, t])
+		for art in [true, false]: # both art sets: a height for each tile and no other, and nothing far outside them
+			var m: Node3D = BM.model(def, {"lv": 9, "team": 0, "path": "A", "classic": art})
+			ok.call(m.get_meta("tops").size() == n and m.get_meta("top") > 0.4, "%s: its model stands on its tiles" % def.id)
+			var box: AABB = m.get_node("Model/Still").mesh.get_aabb()
+			ok.call(absf(box.position.x) <= def.w / 2.0 + 0.35 and box.end.x <= def.w / 2.0 + 0.35 and absf(box.position.z) <= def.h / 2.0 + 0.35 and box.end.z <= def.h / 2.0 + 0.35, "%s: its model keeps to its box (%s)" % [def.id, box])
+			m.free()
+	var setup: Dictionary = Ctl.sample_setup(3).duplicate(true)
+	setup.playerIds = ["e_light", "de_earth", "h_storm", "d_storm", "de_frost", "o_storm"]
+	var c = Ctl.new()
+	c.start(setup, {"record": {}})
+	var s = c.side()
+	s.gold = 1e6
+	for y in 7:
+		for x in 7: s.unlocked[Vector2i(x, y)] = true
+	c.pick_card("e_light"); c.turn()
+	ok.call(c.rot == 0 and not c.strip().turnable, "the Moonwell has no Turn")
+	ok.call(c.place_at(Vector2i(1, 1)) and s.cells.size() == 8, "the Moonwell covers 8 tiles")
+	c.pick_card("de_earth")
+	ok.call(c.anchor_for(1, 1) == Vector2i(-99, -99), "a tap on the Moonwell itself places nothing")
+	c.cell_tap(2, 2)
+	ok.call(s.placed.size() == 2 and Sim.neighbors(s, s.placed[1]).size() == 1, "a Gargoyle Perch stands in the Moonwell's hole and touches it")
+	c.deselect(); c.select_building(s.placed[0].uid)
+	ok.call(c.sel_uid == s.placed[0].uid, "selecting the Moonwell doesn't pick what stands in its hole")
+	c.pick_card("h_storm")
+	for t in 5:
+		ok.call(c.rot == t % 4, "Turn goes through all four ways and round again")
+		if t < 4: c.turn()
+	c.turn(); c.turn()
+	# the horseshoe turned half round (###/#.#): its middle tile goes under the tap first, then the next nearest
+	ok.call(c.anchor_for(5, 4) == Vector2i(4, 4), "a tap puts the tile nearest the shape's middle there")
+	c.cell_tap(5, 4)
+	ok.call(s.placed.size() == 3 and s.placed[2].rot == 2 and s.cells.get(Vector2i(4, 5)) == s.placed[2].uid and not s.cells.has(Vector2i(5, 5)), "the horseshoe is placed turned, its notch open")
+	c.pick_card("d_storm"); c.cell_tap(5, 5)
+	ok.call(s.placed.size() == 4 and Sim.auraTouch(s, s.placed[3]).has(s.placed[2]), "a Lightning Rod in the notch touches it")
+	c.pick_card("de_frost"); c.turn(); c.turn()
+	ok.call(c.rot == 0, "a straight row has two ways round")
+	var snap: Dictionary = JSON.parse_string(JSON.stringify(Sim.snapshot(s)))
+	var c2 = Ctl.new()
+	c2.start(setup, {})
+	Sim.setBase(c2.st, 0, snap)
+	ok.call(JSON.stringify(Sim.snapshot(c2.side())) == JSON.stringify(Sim.snapshot(s)) and c2.side().cells.size() == s.cells.size() and c2.side().placed[2].rot == 2, "a recorded base comes back the same, turns included")
+	ok.call(Ctl.net_args_ok("place", ["h_storm", 0, 0, 3]) and Ctl.net_args_ok("place", ["h_storm", 0, 0, true]) and not Ctl.net_args_ok("place", ["h_storm", 0, 0, 4]) and not Ctl.net_args_ok("place", ["h_storm", 0, 0, -1]), "a co-op message carries 0 to 3 turns")
+	Sim.sell(c.st, 0, s.placed[2].uid)
+	ok.call(not s.cells.has(Vector2i(4, 4)) and Sim.canPlace(s, GD.DEF.h_storm, 4, 4, 2), "selling frees its tiles")
+	setup.opts = setup.get("opts", {}).duplicate(true)
+	var p: Dictionary = setup.opts.get("player", {}) if setup.opts.get("player") != null else {}
+	p.rules = {"stakes": 1}; setup.opts.player = p
+	var c3 = Ctl.new()
+	c3.start(setup, {})
+	ok.call(c3.side().unlocked.size() == GD.START_CELLS.size() + int(GD.CFG.stakesTiles), "Surveyor's Stakes opens more tiles")
+	print("shapes: ", "OK" if bad.is_empty() else "%d wrong" % bad.size())
+	return bad.size()
