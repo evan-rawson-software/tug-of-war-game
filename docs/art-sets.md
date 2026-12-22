@@ -98,8 +98,8 @@ starts. The rules never wait on it: the battle plays out the same with either se
 
 - The set comes from Settings > Debug (`debug.art_set`, Warband by default) or `--art=classic|warband` on the command line.
 - The fallback goes by the model file alone; it doesn't read the meta json.
-- Both sets use the Classic hit frames (`HIT` in that file). For six Warband units the meta json's `hit` is one frame earlier or
-  later, 1/24 of a second.
+- The Warband set's hit frames come from the meta json (`hit`, `abilityHit`); the Classic set's are `HIT` in that file.
+- Rarity and level show on both sets: see `docs/unit-looks.md`.
 - The `ability` clip plays on nine events: `spears`, `challenge`, `consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast` and `stomp`
   (`battle_abilities.gd`). The other triggers above are the demo's only.
 

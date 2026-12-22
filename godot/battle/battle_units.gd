@@ -119,6 +119,7 @@ class Rec:
 var full_models := false          # true: the full models instead of the light copies
 var recs := {}                    # unit id -> Rec
 var kinds := {}                   # slug -> Kind
+static var _fits := {}             # model path -> its pieces (unit_looks.gd), kept between battles
 var fx_node                       # battle_fx.gd: arrows and stones fly there
 var shadows                       # sprite batches (battle_fx.gd)
 var rings
@@ -268,11 +269,14 @@ func kind(slug: String) -> Kind:
 		k.stride = 2 * maxf(hi[0] - lo[0], hi[1] - lo[1])
 		remove_child(n)
 	var rare := _rarity(slug)
-	k.fit = Looks.fit(mi, sk, rare[0], rare[1], k.top)
-	if not (type_of(rare[2]) in ["archer", "siege", "caster"]):
-		add_child(n)
-		Looks.sweep(k.fit, n, mi, sk, ap, k.hit)
-		remove_child(n)
+	k.fit = _fits.get(path)
+	if k.fit == null:
+		k.fit = Looks.fit(mi, sk, rare[0], rare[1], k.top)
+		if not (type_of(rare[2]) in ["archer", "siege", "caster"]):
+			add_child(n)
+			Looks.sweep(k.fit, n, mi, sk, ap, k.hit)
+			remove_child(n)
+		_fits[path] = k.fit
 	n.free()
 	kinds[slug] = k
 	return k
@@ -313,6 +317,8 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 		var slug := slug_of({"name": nm, "kind": ""})
 		var k := kind(slug)
 		while k.pool.size() < per_kind: k.pool.append(_make(k))
+	# what a building or a fallen unit may call up: read now, not in the middle of the fight
+	for q in GD.SUMMONS.values(): kind(slug_of(q))
 
 func _make(k: Kind) -> Node3D:
 	var n: Node3D = k.scene.instantiate()
