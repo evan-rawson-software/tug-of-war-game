@@ -13,7 +13,7 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 
 func build(title: String, body: Control, wide := 1100, tall := 0) -> void:
-	var dim := ColorRect.new(); dim.color = Color(0.02, 0.01, 0.01, 0.7)
+	var dim := ColorRect.new(); dim.color = Kit.VEIL
 	Kit.full(dim)
 	dim.gui_input.connect(func(e): if e is InputEventMouseButton and e.pressed: close())
 	add_child(dim)

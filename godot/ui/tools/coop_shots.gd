@@ -166,7 +166,7 @@ func _go() -> void:
 				if vb: vb.pressed.emit()
 				await wait(0.8)
 			"loadout":
-				var sb := find_button(main.screen, "Lock in my loadout")
+				var sb := find_button(main.screen, "Ready")
 				if sb: sb.pressed.emit()
 				await wait(0.5)
 			"coop_wait":
@@ -184,10 +184,10 @@ func _go() -> void:
 			"anvil":
 				var s = main.screen
 				if s._shelf: s._shelf.activated.emit(0)
-				else: find_button(s, "Leave without").pressed.emit()
+				else: find_button(s, "Leave").pressed.emit()
 				await wait(0.6)
 			"camp":
-				find_button(main.screen, "Leave without").pressed.emit(); await wait(0.6)
+				find_button(main.screen, "Leave").pressed.emit(); await wait(0.6)
 	for pid in pids:
 		if OS.is_process_running(pid): OS.kill(pid)
 	quit()

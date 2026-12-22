@@ -1,6 +1,6 @@
-# The camp before the boss, the Vigil Fire (Evan, 2026-12-19: "Both"; src/run-ui.js renderCamp): choose one of three,
-# Rest (a life back, greyed out with full lives), Temper (one free head start, as at the Tempering Anvil: pick a
-# building below) or Trade (a market). It can be left without choosing. The 3D camp at dusk behind it.
+# A camp, the Vigil Fire (Evan, 2026-12-19: "Both"; src/run-ui.js renderCamp): three choices side by side, since only
+# one can be taken: Rest (a life back, greyed out with full lives), Upgrade (one free upgrade: the deck shows next) or
+# Market. It can be left without choosing. The 3D camp at dusk behind it.
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
@@ -14,79 +14,62 @@ func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
 
-func enter(_d := {}) -> void:
+func enter(d := {}) -> void:
 	guide_screen = "camp"
 	var run: Dictionary = main.run
-	var N: Dictionary = Run.NAMES()
-	var C: Dictionary = Run.CFG()
 	var op: Dictionary = Run.campOptions(run)
-	var lives_max := int(C.lives)
-	var col := make_column(10)
-	col.add_child(Kit.ribbon(N.get("camp", "Camp"), "The last stop before the boss. Choose one: a life back, a free head start, or a market. The boss waits on the next floor.", "teal"))
-	col.add_child(Kit.spacer(0, 0, true))
-	var row := Kit.hbox(18)
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_rest = _option(row, "Rest", "hp", "Get a life back (%d of %d now)." % [int(run.lives), lives_max], "Take a life back", op.life,
-		"Your lives are full (%d of %d)." % [lives_max, lives_max], func(): main.run_act("campChoose", ["life"]), "gold")
-	_option(row, "Temper", "upgrade", "One free head start, as at the %s: pick a building below." % N.get("upgradeNode", "Tempering Anvil"), "Show the buildings", op.head,
-		"Every building already has the most head start (%d levels)." % int(C.headMax), func(): if _shelf: _shelf.tile(0).grab_focus(), "")
-	_trade = _option(row, "Trade", "shop", "Open a market: buy buildings, relics and tower upgrades, or sell a building.", "Open the market", op.shop, "",
-		func(): main.run_act("campChoose", ["shop"]), "")
-	col.add_child(row)
-	if op.head:
-		var box := make_inspector()
-		_keys = Run.upgradable(run).filter(func(k): return Run.entry(run, k) != null)
-		var items := []
-		for k in _keys:
-			var p = Run.entry(run, k)
-			var d = Run.defFor(p)
-			items.append({"def": d, "foot": "Lv %d → %d" % [1 + int(p.get("head", 0)), 2 + int(p.get("head", 0))],
-				"detail": _detail.bind(p), "actions": _actions.bind(k, d)})
-		col.add_child(section("Or give one building a head start"))
-		_shelf = Shelf.new()
-		_shelf.setup(items, {"inspector": box, "sel": 0, "columns": mini(7, items.size()), "width": 150, "gap": 14})
-		_shelf.activated.connect(func(i): main.run_act("campChoose", ["head", _keys[i]]))
-		col.add_child(centered(_shelf))
 	main.stage.show_scene("camp", {"lives": int(run.lives)}, "camp%d@%s" % [int(run.seed), str(run.at)])
-	action_bar([Kit.btn("Leave without choosing", "", func(): main.run_act("leave"), "back")])
+	if d.get("upgrade", false) and op.head:
+		_upgrade()
+		return
+	var col := Kit.vbox(48)
+	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	col.offset_top = 96; col.offset_bottom = -132
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(col)
+	col.add_child(Kit.ribbon(Run.NAMES().get("camp", "Camp"), "", "teal"))
+	var row := Kit.hbox(36)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(row)
+	_rest = _option(row, "Rest", "Rest", Icons.run_icon("heart", 192), "Get a life back", op.life, "Your lives are full",
+		func(): main.run_act("campChoose", ["life"]))
+	_option(row, "Temper", "Upgrade", Icons.badge("upgrade", 192), "One building starts a level higher", op.head, "Every building is fully upgraded",
+		func(): main.show_screen("camp", {"upgrade": true}, true))
+	_trade = _option(row, "Trade", "Market", Icons.badge("shop", 192), "Buy and sell", op.shop, "",
+		func(): main.run_act("campChoose", ["shop"]))
+	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "back")])
 
-# one of the three choices: a dark card with a title, a line, and its button (or why it can't be taken)
-func _option(row: Control, title: String, icon: String, text: String, label: String, ok: bool, why: String, fn: Callable, kind: String) -> Button:
-	var p := Kit.panel("DarkFrame")
-	p.custom_minimum_size = Vector2(370, 0)
-	var v := Kit.vbox(10)
-	p.add_child(v)
-	var h := Kit.hbox(12)
-	var tex: Texture2D = Icons.glyph(icon, Color("#ff8a7a"), 56) if icon == "hp" else Icons.badge(icon, 96)
-	if tex: h.add_child(Kit.icon(tex, 52))
-	h.add_child(Kit.label(title, "Subhead"))
-	v.add_child(h)
-	var t := Kit.label(text, "Sub", true)
-	t.custom_minimum_size.x = 320
-	v.add_child(t)
-	if not ok and why != "":
-		v.add_child(Kit.label(why, "Small", true))
-	v.add_child(Kit.spacer(0, 0, true))
-	var b := Kit.btn(label, kind if ok else "", fn, "main" if kind == "gold" else "")
-	b.name = "Camp" + title
+# one of the three choices: the whole box is the button
+func _option(row: Control, node_name: String, title: String, tex: Texture2D, text: String, ok: bool, why: String, fn: Callable) -> Button:
+	var b := Kit.btn("", "", fn)
+	b.name = "Camp" + node_name
 	b.disabled = not ok
-	b.custom_minimum_size = Vector2(320, 64)
-	v.add_child(b)
-	row.add_child(p)
+	b.custom_minimum_size = Vector2(400, 380)
+	var v := Kit.vbox(14)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	Kit.full(v)
+	v.offset_left = 30; v.offset_right = -30
+	var ic := Kit.icon(tex, 130)
+	v.add_child(ic)
+	v.add_child(Kit.label(title, "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.label(text if ok or why == "" else why, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+	if not ok: v.modulate = Color(1, 1, 1, 0.45)
+	b.add_child(v)
+	row.add_child(b)
 	return b
 
-func _detail(p: Dictionary) -> Control:
-	var d = Run.defFor(p)
-	var extra := "[b]Head start:[/b] %s" % Run.describeHeadStart(p, 1)
-	if int(p.get("head", 0)): extra += "\n[color=#6b5638]Now: %s[/color]" % Run.describeHeadStart(p)
-	extra += "\n[color=#6b5638]For the rest of the run, like enemy buildings that arrive upgraded. In-battle levels go on top.[/color]"
-	return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p), "extra": extra})
-
-func _actions(k: String, d: Dictionary) -> Array:
-	var b := Kit.btn("Temper " + d.name, "gold", func(): main.run_act("campChoose", ["head", k]), "main")
-	b.custom_minimum_size = Vector2(440, 70)
-	return [b]
+# Upgrade: pick the building; Back returns to the three choices
+func _upgrade() -> void:
+	var run: Dictionary = main.run
+	var col := make_column(10)
+	col.add_child(Kit.ribbon(Run.NAMES().get("camp", "Camp"), "", "teal"))
+	col.add_child(Kit.spacer(0, 0, true))
+	_keys = Run.upgradable(run).filter(func(k): return Run.entry(run, k) != null)
+	_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("campChoose", ["head", k]))
+	action_bar([Kit.btn("Back", "", func(): main.show_screen("camp", {}, true), "back")])
 
 func default_focus() -> Control:
+	if _shelf: return _shelf.tile(0)
 	if _rest and not _rest.disabled: return _rest
 	return _trade

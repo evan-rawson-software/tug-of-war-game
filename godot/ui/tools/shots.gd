@@ -38,6 +38,7 @@ func _go() -> void:
 	if "--out" in args: out = args[args.find("--out") + 1]
 	if "--only" in args: only = args[args.find("--only") + 1]
 	deck = "--deck" in args
+	var from := "" if not ("--from" in args) else args[args.find("--from") + 1]   # "run": skip to the loadout
 	DirAccess.make_dir_recursive_absolute(out)
 	if deck:
 		DisplayServer.window_set_size(Vector2i(1280, 800))
@@ -206,6 +207,8 @@ func _go() -> void:
 	main.run.phase = "camp"
 	main.go(); await settle()
 	await shot("17b_camp")
+	main.show_screen("camp", {"upgrade": true}, true); await settle()
+	await shot("17c_camp_upgrade")
 	# overlays
 	main.run.phase = "map"
 	main.go(); await settle()

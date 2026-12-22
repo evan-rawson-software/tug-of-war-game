@@ -158,7 +158,7 @@ func _process(dt: float) -> void:
 
 # an orbit view: target, distance, elevation and turn in degrees, idle sway
 func set_view(v: Dictionary) -> void:
-	_view = {"t": Vector3.ZERO, "dist": 12.0, "el": 38.0, "az": 0.0, "sway": 4.0, "fitw": 1.25}
+	_view = {"t": Vector3.ZERO, "dist": 12.0, "el": 38.0, "az": 0.0, "sway": 0.0, "fitw": 1.25}
 	_view.merge(v, true)
 	_place_cam(true)
 
@@ -404,16 +404,13 @@ func _war(d: Dictionary) -> void:
 	var foe: Array = d.get("enemy_factions", [])
 	for i in foe.size():
 		_banner(Vector3((i - (foe.size() - 1) / 2.0) * 2.6, 0.1, -2.4), Minis.hexs(Pal.FCOL.get(foe[i], Color.RED)), 0.2, 0.7)
-	var els: Array = d.get("enemy_elements", [])
-	for i in els.size():
-		_gem(Vector3((i - (els.size() - 1) / 2.0) * 1.3, 0.8, -1.2), Minis.hexs(Pal.ECOL.get(els[i], Color.WHITE)), 0.6)
 	for p in [Vector3(-7, 0.1, -3.6), Vector3(7, 0.1, -3.6)]:
 		var C := Kit.new(9)
 		C.add(Kit.cyl(0.18, 0.2, 0.7, 10), P.cream, "cloth", p + Vector3(0, 0.35, 0))
 		C.add(Kit.cyl(0.32, 0.36, 0.08, 10), P.gold, "metal", p + Vector3(0, 0.04, 0))
 		_mesh(C)
 		_flames(p + Vector3(0, 0.72, 0), 0.5)
-	set_view({"t": Vector3(4.2, -0.4, 1.2), "dist": 14.5, "el": 44.0, "az": 0.0, "sway": 2.5, "fitw": 1.5})
+	set_view({"t": Vector3(4.2, -0.4, 1.2), "dist": 14.5, "el": 44.0, "az": 0.0, "sway": 0.0, "fitw": 1.5})
 
 # SPOILS: what you can take, on stone pedestals round a campfire
 func _spoils(d: Dictionary) -> void:
@@ -429,8 +426,7 @@ func _spoils(d: Dictionary) -> void:
 		var z := -absf(x) * 0.25
 		_pedestal(Vector3(x, 0, z), 0.9)
 		if i < defs.size():
-			var m := _mini(defs[i], Vector3(x, 0.8, z), 0.5, 0.85)
-			_anim.append([m, "spin", 0.35])
+			_mini(defs[i], Vector3(x, 0.8, z), 0.5, 0.85)
 		else:
 			var rid: String = relics[i - defs.size()]
 			var tag = null
@@ -445,7 +441,7 @@ func _spoils(d: Dictionary) -> void:
 	_banner(Vector3(6.8, 0, -1.5), TEAM[0].main, -0.4)
 	_prop("tent", Vector3(-8, 0, -5), 0.6, 1.0, [TEAM[0].main], 3)
 	_trees(40, Rect2(-24, -24, 48, 40), func(x, z): return absf(x) > 9 or z < -7, 11)
-	set_view({"t": Vector3(4.8, -0.2, 1.2), "dist": 19.0, "el": 19.0, "az": 0.0, "sway": 4.0, "fitw": 1.6})
+	set_view({"t": Vector3(4.8, -0.2, 1.2), "dist": 19.0, "el": 19.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
 
 # MARKET: the Wayfarer's Market, wares on the stalls
 func _market(d: Dictionary) -> void:
@@ -481,7 +477,7 @@ func _market(d: Dictionary) -> void:
 		_prop("hay", p + Vector3(0, 0, 1.4), 0.4, 0.8, [], 8)
 	_crowns(Vector3(-1.6, 0, 1.8), 8)
 	_trees(40, Rect2(-26, -26, 52, 44), func(x, z): return absf(x) > 10 or z < -8, 12)
-	set_view({"t": Vector3(4.2, -0.6, 0.0), "dist": 15.0, "el": 20.0, "az": 0.0, "sway": 4.0, "fitw": 1.6})
+	set_view({"t": Vector3(4.2, -0.6, 0.0), "dist": 15.0, "el": 20.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
 
 # EVENT: a ring of standing stones with banners of every tag, the chosen building in the middle
 func _event(d: Dictionary) -> void:
@@ -496,8 +492,7 @@ func _event(d: Dictionary) -> void:
 	_mesh(K)
 	var def = d.get("def")
 	if def != null:
-		var m := _mini(def, Vector3(0, 0.25, -1.0), 0.6, 1.2)
-		_anim.append([m, "spin", 0.3])
+		_mini(def, Vector3(0, 0.25, -1.0), 0.6, 1.2)
 	var tags: Array = GD.FACTIONS
 	for i in tags.size():
 		var a := (i + 0.5) / tags.size() * PI - PI / 2
@@ -506,7 +501,7 @@ func _event(d: Dictionary) -> void:
 		var x := (i - 2.5) * 1.3
 		_gem(Vector3(x, 2.6 + absf(x) * 0.1, -4.8), Minis.hexs(Pal.ECOL[GD.ELEMENTS[i]]), 0.55)
 	_trees(50, Rect2(-26, -26, 52, 44), func(x, z): return x * x + z * z > 80, 13, ["pine", "birch"])
-	set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 5.0, "fitw": 1.6})
+	set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
 
 # ANVIL: the forge of the Tempering Anvil (and the smith's events)
 func _anvil(d: Dictionary) -> void:
@@ -534,7 +529,7 @@ func _anvil(d: Dictionary) -> void:
 		_mini(defs[i], Vector3(sin(a) * 4.6 + 1.2, 0, -cos(a) * 3.2 + 0.4), -a, 0.6)
 	_prop("barrel", Vector3(3.8, 0, 1.6), 0.0, 1.2, [], 5)
 	_prop("crate", Vector3(-5.0, 0, 1.4), 0.3, 1.2, [], 6)
-	set_view({"t": Vector3(3.6, -0.2, 0.4), "dist": 13.5, "el": 20.0, "az": 8.0, "sway": 4.0, "fitw": 1.6})
+	set_view({"t": Vector3(3.6, -0.2, 0.4), "dist": 13.5, "el": 20.0, "az": 8.0, "sway": 0.0, "fitw": 1.6})
 
 # END: won, the enemy keep lies in rubble under your banners; lost, yours does
 func _end(d: Dictionary) -> void:
@@ -550,7 +545,7 @@ func _end(d: Dictionary) -> void:
 	_flames(Vector3(-4.5, 0.15, 2.2))
 	_prop("battlefield", Vector3(2.5, 0, 1.8), 0.5, 1.4, [], 8)
 	_trees(50, Rect2(-26, -26, 52, 44), func(x, z): return x * x + z * z > 90, 21, ["round_tree", "pine"] if won else ["pine"])
-	set_view({"t": Vector3(0, 1.2, -1.2), "dist": 21.0, "el": 22.0, "az": -10.0, "sway": 5.0, "fitw": 1.6})
+	set_view({"t": Vector3(0, 1.2, -1.2), "dist": 21.0, "el": 22.0, "az": -10.0, "sway": 0.0, "fitw": 1.6})
 
 # a keep after its fall: the stump of its walls with broken merlons, its roof lying in the grass, rubble and smoke
 func _ruin(at: Vector3, T: Dictionary) -> void:
@@ -596,4 +591,4 @@ func _camp(_d: Dictionary) -> void:
 	_prop("cart", Vector3(5.5, 0, 0.5), -1.0, 1.0, [], 6)
 	_prop("hay", Vector3(-5.0, 0, 1.0), 0.3, 1.0, [], 7)
 	_trees(60, Rect2(-26, -26, 52, 44), func(x, z): return x * x + z * z > 60, 31, ["pine", "round_tree"])
-	set_view({"t": Vector3(0, 0.8, -1.0), "dist": 11.0, "el": 24.0, "az": 15.0, "sway": 6.0, "fitw": 1.6})
+	set_view({"t": Vector3(0, 0.8, -1.0), "dist": 11.0, "el": 24.0, "az": 15.0, "sway": 0.0, "fitw": 1.6})
