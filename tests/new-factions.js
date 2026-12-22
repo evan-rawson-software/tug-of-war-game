@@ -92,6 +92,6 @@ const saw = (st, a) => st.fx.some(f => f.k === 'ab' && f.a === a);
   const { st, bs } = battle([['a_shadow', 1, 2], ['h_earth', 1, 5]]), u = field(st, bs[0], 1, 44)[0], w = unit(st, 0, { pos: 48 }), e = unit(st, 1, { pos: 58, kind: 'ranged', rng: 16, dmg: 5 }); u.spd = 0; run(st, 1); ok(w.hp === 1e5 && u.hp < u.maxHp, 'Lure: the archer shoots the Decoy behind');
 }
 { // Charged shells
-  const { st, bs } = battle([['a_light', 3, 3], ['h_earth', 0, 3]]); G.startRound(st); const us = st.units.filter(u => u.src === bs[1].uid); ok(near(us[0].shield, us[0].maxHp * 0.6) && us[1].shield === 0, 'Charged shells: only the first unit');
+  const { st, bs } = battle([['a_light', 3, 3], ['h_earth', 0, 3]]); G.startRound(st); const us = st.units.filter(u => u.src === bs[1].uid); ok(near(us[0].shield, us[0].maxHp * G.DEF.a_light.aura.traits.charged) && us[1].shield === 0, 'Charged shells: only the first unit');
 }
 console.log(process.exitCode ? 'new factions: problems above' : 'new factions ok: ' + n + ' checks');

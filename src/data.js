@@ -74,7 +74,7 @@
     enemyTwins: 2, // enemies place each building once (Evan), so an Automata enemy brings a second copy of up to this many of its Automata spawners, cheapest first (Claude's choice)
     assembly: 0.08, // Assembly Line: health and damage for every copy of the building in the base, itself included
     // Ember trail: a burning patch every trailGap m a Cinderfox runs near enemies; its reach, seconds and damage a second (share of the fox's damage)
-    trailGap: 2, trailR: 1.8, trailTime: 2.5, trailDps: 0.4,
+    trailGap: 2, trailR: 1.8, trailTime: 2.5, trailDps: 0.6,
     digNear: 7, digTime: 1.2, digPast: 4, // Tunnel: how near the enemy front it digs in, the seconds underground, how far behind the front it comes up
     mobCap: 8, lockStep: 0.1, lockMax: 10, // Mob counts at most this many other crows; Lock on: damage per shot in a row, and the most shots that count
     trampleSmall: 1 / 3, trampleSpd: 0.5, trampleSlow: 2, // Trample: under this share of the Rimehorn's health an enemy is small; its speed while it tramples; seconds slowed
@@ -245,23 +245,23 @@
 
     // ---------------- BEASTKIN: want open space (Evan, 2026-12-22: "Both now"; names by Claude, all numbers placeholders) ----------------
     { id: 'b_fire', name: 'Cinderfox Burrow', faction: 'Beastkin', element: 'Fire', kind: 'spawner', rarity: 'Bronze', shape: ['#.', '##'], cost: 50,
-      unit: U('Cinderfox', 3, 75, 8, 0.9, 2.5, 10, 'melee', 'Slashing', 'Light', { trail: true }),
+      unit: U('Cinderfox', 3, 110, 10, 0.9, 2.5, 8, 'melee', 'Slashing', 'Medium', { trail: true }),
       text: 'Ember trail: near enemies it leaves burning ground behind it.' },
     { id: 'b_frost', name: 'Rimehorn Pasture', faction: 'Beastkin', element: 'Frost', kind: 'spawner', rarity: 'Gold', shape: ['####', '####'], cost: 110,
       unit: Object.assign(U('Rimehorn', 1, 800, 36, 1.7, 3, 5, 'melee', 'Piercing', 'Heavy', { trample: true }), { rad: 1.7 }),
       text: 'Trample: walks through enemies with less than a third of its health and slows them for 2 seconds.' },
     { id: 'b_storm', name: 'Stormcrow Rookery', faction: 'Beastkin', element: 'Storm', kind: 'spawner', rarity: 'Silver', shape: ['#..', '###', '#.#'], cost: 75,
-      unit: U('Stormcrow', 4, 45, 7, 0.8, 3, 9.5, 'flying', 'Piercing', 'Unarmored', { mob: 0.1 }),
+      unit: U('Stormcrow', 4, 50, 7, 0.8, 3, 9.5, 'flying', 'Piercing', 'Unarmored', { mob: 0.1 }),
       text: 'Mob: deals 10% more damage for each other Stormcrow on the same target.' },
     { id: 'b_earth', name: 'Burrowback Sett', faction: 'Beastkin', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['##', '##'], cost: 50,
-      unit: U('Burrowback', 1, 340, 22, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { tunnel: true }),
+      unit: U('Burrowback', 1, 295, 20, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { tunnel: true }),
       text: 'Tunnel: once the front lines meet, digs under the enemy front line and comes up behind it.' },
     { id: 'b_shadow', name: 'Duskpanther Thicket', faction: 'Beastkin', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['##.', '.##'], cost: 50,
-      unit: U('Duskpanther', 1, 200, 24, 1.0, 2.5, 8.5, 'melee', 'Slashing', 'Medium', { pounce: 2 }),
+      unit: U('Duskpanther', 1, 190, 23, 1.0, 2.5, 8.5, 'melee', 'Slashing', 'Medium', { pounce: 2 }),
       text: 'Pounce: its first hit on each enemy deals double damage.' },
     { id: 'b_light', name: 'Sunmane Rock', faction: 'Beastkin', element: 'Light', kind: 'aura', rarity: 'Silver', shape: ['#', '#'], cost: 60,
-      aura: { pride: 0.05 },
-      text: 'Pride: units from touching spawners have 5% more health and damage for each different spawner it touches.' },
+      aura: { pride: 0.04 },
+      text: 'Pride: units from touching spawners have 4% more health and damage for each different spawner it touches.' },
 
     // ---------------- AUTOMATA: want copies ----------------
     { id: 'a_fire', name: 'Furnace Works', faction: 'Automata', element: 'Fire', kind: 'spawner', rarity: 'Gold', shape: ['#.#', '###', '###'], cost: 110,
@@ -271,17 +271,17 @@
       unit: U('Coldsteel Sentry', 2, 75, 8, 1.1, 15, 5, 'ranged', 'Piercing', 'Medium', { lock: true }),
       text: 'Lock on: each shot in a row at the same enemy deals 10% more damage, up to 100%.' },
     { id: 'a_storm', name: 'Sparkwright Shop', faction: 'Automata', element: 'Storm', kind: 'spawner', rarity: 'Silver', shape: ['.#.', '###', '#.#'], cost: 75,
-      unit: U('Spark Drone', 2, 65, 13, 1.2, 9, 7, 'flying', 'Magic', 'Light', { relay: 0.5 }),
+      unit: U('Spark Drone', 2, 80, 15, 1.2, 9, 7, 'flying', 'Magic', 'Light', { relay: 0.5 }),
       text: 'Relay: for each other drone nearby, its hits jump to one more enemy (up to 3 in all) for 50% damage.' },
     { id: 'a_earth', name: 'Cobble Mill', faction: 'Automata', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['###'], cost: 50,
-      unit: U('Cobblekin', 3, 85, 8, 1.2, 2.5, 5.5, 'melee', 'Siege', 'Medium', { reassemble: true }),
+      unit: U('Cobblekin', 3, 95, 9, 1.2, 2.5, 5.5, 'melee', 'Siege', 'Heavy', { reassemble: true }),
       text: 'Reassemble: when two Cobblekin fall close together, one rises again at full health.' },
     { id: 'a_shadow', name: 'Mirrorworks', faction: 'Automata', element: 'Shadow', kind: 'spawner', rarity: 'Silver', shape: ['####', '.##.'], cost: 75,
       unit: U('Decoy', 1, 480, 17, 1.3, 2.5, 6, 'melee', 'Slashing', 'Heavy', { lure: true }),
       text: 'Lure: enemies that attack from range must shoot a Decoy in reach first.' },
     { id: 'a_light', name: 'Beacon Relay', faction: 'Automata', element: 'Light', kind: 'aura', rarity: 'Bronze', shape: ['#'], cost: 55,
-      aura: { traits: { charged: 0.6 } },
-      text: 'Charged shells: the first unit each touching spawner sends in a round gets a shield worth 60% of its health.' },
+      aura: { traits: { charged: 0.4 } },
+      text: 'Charged shells: the first unit each touching spawner sends in a round gets a shield worth 40% of its health.' },
   ];
 
   // ---------- upgrade paths (Evan approved the draft "Upgrade paths and new spawners", 2026-12-19: "Fine") ----------
@@ -376,8 +376,8 @@
       B: P('Packed earth', 'Comes up with a shield worth 40% of its health.', 0.4, { base: 1.1 }) },
     b_shadow: { A: P('Long leap', 'Pounces on new enemies from up to 7 m away.', 7, { base: 1, ranged: 0.8 }, false),
       B: P('Savage pounce', 'Pounce deals triple damage.', 1, { base: 1.1 }) },
-    b_light: { A: P('Great pride', 'The bonus rises from 5% to 9% for each different spawner.', 0.09, { base: 1.1 }),
-      B: P('Swift pride', 'Units also attack 4% faster for each different spawner.', 0.04, { base: 1 }) },
+    b_light: { A: P('Great pride', 'The bonus rises from 4% to 7% for each different spawner.', 0.07, { base: 1.1 }),
+      B: P('Swift pride', 'Units also attack 3% faster for each different spawner.', 0.03, { base: 1 }) },
     a_fire: { A: P('Overheat', 'Meltdown starts below 50% health.', 0.5, { base: 1.1 }, false),
       B: P('Core blast', 'Explodes when it dies for 150 damage (up to 3 enemies).', 150, { base: 1, melee: 0.6 }) },
     a_frost: { A: P('Frost rounds', 'Every 5th shot in a row at the same enemy freezes it for 1 second.', 1, { base: 1, melee: 0.6 }),

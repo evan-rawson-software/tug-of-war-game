@@ -52,9 +52,9 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Grid: starts small and grows each round of a battle in a fixed pattern. The demo's board is 7×7, opens as the centre 5×5 and adds 3 tiles a round (Evan, 2026-12-18: "Make the bases bigger"; 2026-12-19: "Have more of the grid open from the start", which overrules the 2026-12-18 "Smaller start" of the centre 3×3); the numbers are placeholders. The shape and growth pattern are set by your commander, and some battlefield modifiers change them.
 - Rule-changing effects (retrigger a neighbour, copy a spawn, convert a damage type and so on) live in aura effects and in upgrade paths, not only in stats.
 - Building kinds: unit spawners, economy buildings, and aura or buff buildings (no spell buildings, no tower support buildings).
-- Rarity: 3 tiers named Bronze, Silver, Gold. The 36 buildings split 18 / 12 / 6: per faction 3 Bronze, 2 Silver, 1 Gold. Earlier notes that say "common" mean Bronze.
+- Rarity: 3 tiers named Bronze, Silver, Gold. The 48 buildings split 24 / 16 / 8: per faction 3 Bronze, 2 Silver, 1 Gold. Earlier notes that say "common" mean Bronze.
 - Building mix per faction (spawner / economy / aura): Humans 3/2/1, Elves 4/0/2, Dwarves 3/2/1, Orcs 5/1/0, Undead 5/0/1, Demons 4/1/1. Totals: 24 spawners, 6 economy, 6 aura.
-- Building details: first drafts of all 36 buildings (names, units, abilities) are in `docs/building-roster.md`, generated from `src/data.js`. None is approved: Humans were sent for review but not reviewed, and the other 30 were drafted for the demo. Run-upgrade paths exist for Humans only. All numbers are placeholders.
+- Building details: first drafts of all 48 buildings (names, units, abilities) are in `docs/building-roster.md`, generated from `src/data.js`. None is approved: Humans were sent for review but not reviewed, and the other 30 were drafted for the demo. Run-upgrade paths exist for Humans only. All numbers are placeholders.
 - Playable battle demo (one battle against the AI, browser, phone or PC): `src/` in this repo, also at https://claude.ai/artifact/3JWuArKurkgPmvhuN4t21T. Built 2026-12-16 with the owner's go-ahead to use placeholder numbers. Its only test-only convenience is a fast-forward button.
 - First playable version: 6 factions, 6 elements, about 36 buildings (one per faction and element pairing).
 - Placement matters: buildings have different shapes, and auras work on what they touch.
@@ -63,7 +63,9 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Counts use different buildings only (copies of the same building count once). Bonus levels switch on at 2, 4 and 6 different buildings of a tag.
 - Factions are told apart by their count bonus: units are built on similar templates, and each faction's bonus defines its playstyle.
 - Every building has two tags: a faction and an element, like origins and classes in autobattlers.
-- Factions (6): Humans, Elves, Dwarves, Orcs, Undead, Demons.
+- Factions (8): Humans, Elves, Dwarves, Orcs, Undead, Demons, and since 2026-12-22 Beastkin and Automata (Evan: "Both now", to building the rules for both drafts at once). Names, colours, abilities and paths are Claude's; every number is a placeholder.
+- Beastkin want open space. Open Range: each empty tile next to a spawner gives its units more damage; at 6, Stampede: every third round the army starts fast.
+- Automata want copies. Assembly Line: each copy of a building strengthens all its copies; at 6, Overclock: the first copy placed arrives at the level of the one in the base. Enemies place each building once, so an Automata enemy brings a second copy of up to two of its Automata spawners, cheapest first (Claude's choice).
 - Elements (6): Fire, Frost, Storm, Earth, Shadow, Light. The second tag is deliberately arbitrary: it must not follow unit type (no "ranged" or "infantry" tags), so bonuses never push the player into one unit type. Each element mixes melee, ranged, flyers and so on. Earlier notes that say "role" or "tribe" mean these tags.
 - In-battle upgrades vary per building: stronger units, more units, or a new unit or ability.
 - A permanent run upgrade gives an improved base version of the building (like an upgraded card); in-battle levels stack on top.

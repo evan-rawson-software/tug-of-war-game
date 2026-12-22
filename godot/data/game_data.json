@@ -136,7 +136,7 @@
   "trailGap": 2,
   "trailR": 1.8,
   "trailTime": 2.5,
-  "trailDps": 0.4,
+  "trailDps": 0.6,
   "digNear": 7,
   "digTime": 1.2,
   "digPast": 4,
@@ -2914,14 +2914,14 @@
    "unit": {
     "name": "Cinderfox",
     "n": 3,
-    "hp": 75,
-    "dmg": 8,
+    "hp": 110,
+    "dmg": 10,
     "ivl": 0.9,
     "rng": 2.5,
-    "spd": 10,
+    "spd": 8,
     "kind": "melee",
     "dt": "Slashing",
-    "at": "Light",
+    "at": "Medium",
     "traits": {
      "trail": true
     }
@@ -3070,7 +3070,7 @@
    "unit": {
     "name": "Stormcrow",
     "n": 4,
-    "hp": 45,
+    "hp": 50,
     "dmg": 7,
     "ivl": 0.8,
     "rng": 3,
@@ -3148,8 +3148,8 @@
    "unit": {
     "name": "Burrowback",
     "n": 1,
-    "hp": 340,
-    "dmg": 22,
+    "hp": 295,
+    "dmg": 20,
     "ivl": 1.3,
     "rng": 2.5,
     "spd": 5.5,
@@ -3218,8 +3218,8 @@
    "unit": {
     "name": "Duskpanther",
     "n": 1,
-    "hp": 200,
-    "dmg": 24,
+    "hp": 190,
+    "dmg": 23,
     "ivl": 1,
     "rng": 2.5,
     "spd": 8.5,
@@ -3286,14 +3286,14 @@
    ],
    "cost": 60,
    "aura": {
-    "pride": 0.05
+    "pride": 0.04
    },
-   "text": "Pride: units from touching spawners have 5% more health and damage for each different spawner it touches.",
+   "text": "Pride: units from touching spawners have 4% more health and damage for each different spawner it touches.",
    "paths": {
     "A": {
      "name": "Great pride",
-     "text": "The bonus rises from 5% to 9% for each different spawner.",
-     "v": 0.09,
+     "text": "The bonus rises from 4% to 7% for each different spawner.",
+     "v": 0.07,
      "fit": {
       "base": 1.1
      },
@@ -3301,8 +3301,8 @@
     },
     "B": {
      "name": "Swift pride",
-     "text": "Units also attack 4% faster for each different spawner.",
-     "v": 0.04,
+     "text": "Units also attack 3% faster for each different spawner.",
+     "v": 0.03,
      "fit": {
       "base": 1
      },
@@ -3496,8 +3496,8 @@
    "unit": {
     "name": "Spark Drone",
     "n": 2,
-    "hp": 65,
-    "dmg": 13,
+    "hp": 80,
+    "dmg": 15,
     "ivl": 1.2,
     "rng": 9,
     "spd": 7,
@@ -3572,14 +3572,14 @@
    "unit": {
     "name": "Cobblekin",
     "n": 3,
-    "hp": 85,
-    "dmg": 8,
+    "hp": 95,
+    "dmg": 9,
     "ivl": 1.2,
     "rng": 2.5,
     "spd": 5.5,
     "kind": "melee",
     "dt": "Siege",
-    "at": "Medium",
+    "at": "Heavy",
     "traits": {
      "reassemble": true
     }
@@ -3714,10 +3714,10 @@
    "cost": 55,
    "aura": {
     "traits": {
-     "charged": 0.6
+     "charged": 0.4
     }
    },
-   "text": "Charged shells: the first unit each touching spawner sends in a round gets a shield worth 60% of its health.",
+   "text": "Charged shells: the first unit each touching spawner sends in a round gets a shield worth 40% of its health.",
    "paths": {
     "A": {
      "name": "Spare shells",
@@ -4115,7 +4115,7 @@
   },
   "b_light": {
    "a": "Pride",
-   "d": "Touching spawners' units: +5% health and damage per different spawner."
+   "d": "Touching spawners' units: +4% health and damage per different spawner."
   },
   "a_fire": {
    "a": "Meltdown",
@@ -4139,7 +4139,7 @@
   },
   "a_light": {
    "a": "Charged shells",
-   "d": "Each touching spawner's first unit a round gets a 60% health shield."
+   "d": "Each touching spawner's first unit a round gets a 40% health shield."
   }
  },
  "RUN": {

@@ -1,6 +1,6 @@
 # Building models
 
-The 3D models of the 36 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
+The 3D models of the 48 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
 and the battle report. The browser demo builds them in `src/buildings3d.js`; `src/screens3d.js` asks it for a model with
 `buildingModel(def, { team, lv, rot, f, e, path })`.
 
@@ -61,6 +61,18 @@ column is what the Classic model shows; the Warband models follow `tools/blender
 | Gargoyle Perch | Demons Earth | spawner | 1: `#` | 1 | a tall square pillar with a winged gargoyle crouched on top |
 | Imp Warren | Demons Shadow | spawner | 5: `##. / .#. / .##` | 2 | a scorched mound riddled with glowing burrows, ringed by horns, with an imp perched on top |
 | Fallen Bastion | Demons Light | spawner | 5: `#.. / #.. / ###` | 4 | a black wall with gold trim and a gate, two great stone wings and a broken halo behind |
+| Cinderfox Burrow | Beastkin Fire | spawner | 3: `#. / ##` | 4 | a grassy bank with three glowing dens |
+| Rimehorn Pasture | Beastkin Frost | spawner | 8: `#### / ####` | 2 | a stockade round a hide barn under a pair of great horns |
+| Stormcrow Rookery | Beastkin Storm | spawner | 6: `#.. / ### / #.#` | 4 | a crooked dead tree hung with nests |
+| Burrowback Sett | Beastkin Earth | spawner | 4: `## / ##` | 1 | a big earth mound with a timbered tunnel mouth |
+| Duskpanther Thicket | Beastkin Shadow | spawner | 4: `##. / .##` | 2 | thorny scrub round a hollow with eyes in the dark |
+| Sunmane Rock | Beastkin Light | aura | 2: `# / #` | 2 | a lion-headed crag with a mane of sun rays |
+| Furnace Works | Automata Fire | spawner | 8: `#.# / ### / ###` | 4 | a foundry with a glowing maw between two smokestacks |
+| Coldsteel Press | Automata Frost | spawner | 4: `### / .#.` | 4 | a stamping press over a frosted plate |
+| Sparkwright Shop | Automata Storm | spawner | 6: `.#. / ### / #.#` | 4 | a riveted workshop with a ringed coil and a drone over the roof |
+| Cobble Mill | Automata Earth | spawner | 3: `###` | 2 | a crusher drum turning over a chute of rubble |
+| Mirrorworks | Automata Shadow | spawner | 6: `#### / .##.` | 4 | a dark hall behind a row of tall standing mirrors |
+| Beacon Relay | Automata Light | aura | 1: `#` | 1 | a lattice mast with a shining lamp and a dish |
 
 ## The plinth and the shape
 
@@ -97,6 +109,8 @@ For a Warband model the other tiles stay plain paving. For a Classic one every t
 | Orcs | spiked stakes and a skull; a hide tent |
 | Undead | two gravestones and bones |
 | Demons | a pair of great horns; an ember pit between small horns |
+| Beastkin | long grass round a stone; a drying rack with a hide |
+| Automata | a gear on its axle; crates of scrap and a lamp |
 
 ## Faction colours colours
 
@@ -108,6 +122,8 @@ For a Warband model the other tiles stay plain paving. For a Classic one every t
 | Orcs | `#9a6b45` rough timber | `#5a3a22` wood | `#8A4B2A` hide | `#8f7a62` | `#e6dcc4` bone | `#ffb347` |
 | Undead | `#77727e` dark stone | `#55505c` stone | `#6B5B95` purple | `#6e6874` | `#e6dcc4` bone | `#b9f0c8` |
 | Demons | `#4a2a30` obsidian | `#2e161b` stone | `#A12F3B` blood red | `#3a2a2e` | `#e3b24f` gold | `#ff6a2a` lava |
+| Beastkin | `#a98a5c` hide and timber | `#6a4f30` wood | `#8A9430` olive gold | `#a39678` | `#e6dcc4` horn | `#ffc56a` |
+| Automata | `#8b979c` riveted steel | `#4a5458` dark iron | `#2F8A8F` steel teal | `#7d868a` | `#c99a48` brass | `#8fe0e4` teal lamp |
 
 ## Element effects
 

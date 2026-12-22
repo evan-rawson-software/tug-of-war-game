@@ -23,6 +23,7 @@ const PENDING = new Set(['Thunder Rider', 'Paladin', 'Firebrand', 'Earthshaker',
 for (const name in units) {
   const s = C.slugOf(name);
   if (PENDING.has(name) && !index.includes(s)) { console.log('note:', name, 'has no Blender model yet (drawn in code until then)'); continue; }
+  if (C.STAND_IN[s]) { console.log('note:', name, 'stands in as', C.STAND_IN[s], 'until its own model is made'); continue; }
   if (!index.includes(s)) fail(name, 'has no model in assets/units/index.json (' + s + ')');
   if (!fs.existsSync(path.join(DIR, s + '.glb'))) fail(name, 'has no full model');
   if (!fs.existsSync(path.join(DIR, 'lod', s + '.glb'))) fail(name, 'has no light model');

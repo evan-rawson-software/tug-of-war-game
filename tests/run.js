@@ -4,9 +4,9 @@ const RUNS = +process.argv[2] || 100;
 const assert = (c, m) => { if (!c) throw new Error(m); };
 
 // ---- 0. no economy buildings remain (Evan, 2026-12-18); every building has its two upgrade paths ----
-assert(D.BUILDINGS.length === 36 && D.BUILDINGS.every(b => b.kind === 'spawner' || b.kind === 'aura'), 'an economy building remains');
+assert(D.BUILDINGS.length === D.FACTIONS.length * D.ELEMENTS.length && D.BUILDINGS.every(b => b.kind === 'spawner' || b.kind === 'aura'), 'an economy building remains');
 assert(D.BUILDINGS.every(b => !b.econ && !b.upA && b.paths && b.paths.A && b.paths.B && b.paths.A.name && b.paths.B.text), 'paths');
-assert(D.BUILDINGS.filter(b => b.kind === 'spawner').length === 30, 'thirty spawners');
+assert(D.BUILDINGS.filter(b => b.kind === 'spawner').length === D.FACTIONS.length * 5, 'five spawners in each faction');
 assert(Run.RUN_CFG.upSpawnerHp === undefined && Run.RUN_CFG.upAuraHp === undefined, 'old run upgrade numbers');
 // an old save's pool entry with a version A or B loads as the plain building, and old battle ids still resolve
 { const d = Run.defFor({ key: 'k1', id: 'h_fire', up: 'A', faction: 'Humans', element: 'Fire' }); assert(d === G.DEF.h_fire, 'old e.up ignored');

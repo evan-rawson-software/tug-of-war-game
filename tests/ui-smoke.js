@@ -72,7 +72,7 @@ async function main() {
   check($('btnCoop').textContent === 'Online Co-op' && !/Pull\. Hold/.test($('screenTitle').textContent), 'title wording');
   click($('btnTest'));
   check(shown('screenLoadout') && $('runHud').hidden, 'test mode shows the loadout without the run HUD');
-  check(d.querySelectorAll('#cards .card').length === 36, 'test mode lists all 36 buildings');
+  check(d.querySelectorAll('#cards .card').length === w.DATA.BUILDINGS.length, 'test mode lists every building');
   [0, 3, 7, 13, 21, 28].forEach(i => click(d.querySelectorAll('#cards .card .pick')[i]));
   click($('btnStart'));
   check(shown('screenBattle') && w.__demo.st && w.__demo.st.phase === 'build', 'test battle starts');
