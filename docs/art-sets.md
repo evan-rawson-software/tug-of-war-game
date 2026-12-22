@@ -37,8 +37,8 @@ Written by `tools/blender/v2/kit.py` (`finish(..., hit=, ability_hit=)`) next to
 ```
 
 - `hit`: the attack frame (24 a second, from frame 0) on which the blow lands, the arrow is loosed or the shot leaves.
-  The game lines up the attack's hit frame with the moment the battle deals the damage. It reads the frames from the `HIT` table in
-  `godot/battle/battle_units.gd` for both sets; for six Warband units this `hit` is one frame earlier or later, 1/24 of a second.
+  The game lines up the attack's hit frame with the moment the battle deals the damage. It reads the frames from this
+  file; the Classic set's are the `HIT` table in `godot/battle/battle_units.gd`.
 - `abilityHit`: the same for the `ability` action (the moment the spell leaves, the ground is struck, the roar peaks).
 - `actions`: each action's last frame (checked against the model by `tests/unit-models.js`); `tris`: the full model's
   triangles.
@@ -60,6 +60,7 @@ without the clip plays its attack. The rules never wait on it: a battle plays ou
 
 `battle_abilities.gd` starts it on nine of the ability events in `st.fx` (`docs/unit-abilities.md`): `spears`, `challenge`,
 `consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast` and `stomp`. Every other unit keeps its plain attack.
+High-level shooters, casters and siege engines also use it as their flourish: see `docs/unit-looks.md`.
 
 ## Buildings with Warband art
 With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the

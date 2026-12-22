@@ -89,7 +89,7 @@ func _fill() -> void:
 		var on: bool = k in picked
 		var full := picked.size() >= L and not on
 		items.append({"def": d, "foot": "Lv %d" % (1 + int(p.head)) if int(p.get("head", 0)) > 0 else "",
-			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p)}),
+			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p), "level": 1 + int(p.get("head", 0))}),
 			"actions": func(): return [_toggle_btn(k)]})
 	_shelf = Shelf.new()
 	_shelf.setup(items, {"inspector": _box, "sel": 0, "columns": 7, "width": 150, "gap": 18})

@@ -15,6 +15,8 @@ uniform float bias = -0.06;           // how much more of a half cleared tile sh
 uniform vec3 tone = vec3(0.97);
 uniform vec3 wild_tone = vec3(1.0);
 const vec3 COOL = vec3(0.86, 0.97, 1.12);
+#include "res://godot/battle/shaders/colour.gdshaderinc"
+#define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))      // the shades below are picked as paint, so both renderers show the same stone
 varying vec2 at;             // in tiles from the board's middle
 
 void vertex() {
@@ -33,12 +35,10 @@ void fragment() {
 	vec4 o = texture(open_paint, uv);
 	vec4 w = texture(wild_paint, uv);
 	float open = smoothstep(0.36, 0.44, k + bias * (1.0 - smoothstep(0.55, 0.90, k)) + (o.a - w.a) * 0.22 + (small - 0.5) * 0.30);
-	vec3 wild = w.rgb * wild_tone * mix(0.80, 0.92, n);
-	vec3 ready = o.rgb * tone * mix(0.66, 1.0, smoothstep(0.55, 0.90, k));      // half cleared: still dull
-	vec3 c = mix(wild, ready, open);
-	c *= 0.93 + 0.14 * n;
-	c *= 1.0 - 0.30 * smoothstep(0.25, 0.95, near);       // the shade a building throws on the ground round its foot
-	c *= COOL;
+	vec3 wild = wild_tone * mix(0.80, 0.92, n);
+	vec3 ready = tone * mix(0.66, 1.0, smoothstep(0.55, 0.90, k));      // half cleared: still dull
+	float shade = (0.93 + 0.14 * n) * (1.0 - 0.30 * smoothstep(0.25, 0.95, near));      // darker round a building's foot
+	vec3 c = mix(w.rgb * lin(wild * shade * COOL), o.rgb * lin(ready * shade * COOL), open);
 	ALBEDO = c * lit;
 	EMISSION = c * emis;
 }

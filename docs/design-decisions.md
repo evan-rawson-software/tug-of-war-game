@@ -24,9 +24,6 @@ Evan's picks of 2026-12-21 and 22 (Toronto time) for features that are being bui
 
 **Two more factions** (branch `new-factions`): Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
 
-**New looks** (Evan, 2026-12-22; he picks the look before anything merges).
-- Units: "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that".
-
 ## Concept
 Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in a grid; most buildings trigger at the start of each round (for example spawning units). Units spawn at your tower, march to the enemy tower and stop to fight enemies on the way. Destroy the enemy tower to win; lose if yours dies.
 
@@ -306,6 +303,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Meta progression: unlock new buildings and difficulty tiers only (no permanent power). New buildings unlock through account level (experience from every run). Difficulty tiers add stacking modifiers, one new rule per tier, ascension style.
 
 ## Platform and presentation
+- Unit looks (Evan, 2026-12-22): "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that". Built: metal for rarity, element power for level, on every unit (`docs/unit-looks.md`). He said "Looks good" to the strength.
 - PC (Steam). 3D battle view with a player-controlled camera (pan and zoom along the lane).
 - Battle perspective: the lane runs roughly top to bottom on screen as a slight diagonal (bottom-left to top-right, isometric style). Your tower is at the bottom, the enemy tower at the top.
 - Battle screen, Godot version (Evan's notes of 2026-12-21, item 7):

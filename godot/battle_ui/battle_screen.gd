@@ -714,12 +714,14 @@ func _tap(p: Vector2, keep := false) -> void:
 func set_access(o: Dictionary) -> void:
 	var calm: bool = o.get("calm", false)
 	if ctl == null: return
-	board.calm = calm; hud.calm = calm; view.fx.calm = calm
+	board.calm = calm; hud.calm = calm; view.fx.calm = calm; view.power.set_calm(calm)
 	ctl.access_speed = float(o.get("battle_speed", 1.0))
 	view.overlay.bar_scale = float(o.get("bars", 1.0))
 	UI.text_k = float(o.get("text", 1.0))
 	UI.colorblind = o.get("colorblind", false)
 	BM.TEAM = ["#2f7fd8", "#e39400"] if UI.colorblind else ["#3d6fd6", "#cc4538"]
+	view.units.set_safe(UI.colorblind)
+	view.field.set_teams(BM.TEAM)
 	board.clear_models()
 	board.quiet = true
 	if not ctl.st.is_empty(): board.sync()
