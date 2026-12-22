@@ -18,7 +18,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const r1 = x => Math.round(x * 10) / 10;
   let seed = Math.floor(Math.random() * 1e9), enemy = null, picked = [], filter = 'All', filterE = 'All';
-  // run mode (set by run-ui.js through window.__battle): null in the single-battle test mode
+  // run mode (set by run-ui.js through window.__battle): { onLeave }, or null in the single-battle test mode
   let runCtx = null, runEnd = null;
   // co-op battle (set through window.__battle.coop): null in a solo battle. me is this player's base; the host runs the battle
   let co = null;
@@ -38,7 +38,7 @@
   const counterHint = u => dmgHint(u.dt) + ' · ' + armHint(u.at);
   const traitWords = t => Object.keys(t || {}).map(k => k === 'firstMult' ? 'First attack ×' + t[k] + ' damage' : TRAIT[k]).filter(Boolean);
 
-  // ---------- loadout screen ----------
+  // ---------- the test battle's setup: an enemy and up to CFG.loadout buildings (a run brings the whole deck and has no such step) ----------
   function scout() {
     enemy = Game.rollEnemy(seed++);
     $('scout').innerHTML = `<div>${enemy.factions.map(f => Cards.icon.faction(f) + ' ' + esc(f)).join(' ')}</div><div>Enemy tower: <b>${CFG.towerHp.toLocaleString('en-US')}</b></div>`;
@@ -53,15 +53,14 @@
     card.insertAdjacentHTML('beforeend', Cards.compact(b, { title: extra || '' }));
     return card;
   }
-  let loadSel = null; // the building whose stats show on the loadout shelf
+  let loadSel = null; // the building whose stats show on the shelf
   function renderLoadout() {
-    $('loadH').textContent = runCtx ? runCtx.title : 'Choose your loadout';
     $('loadSub').textContent = ''; $('loadSub').hidden = true;
-    $('btnLoadBack').hidden = !!runCtx;
+    $('btnLoadBack').hidden = false;
     filterRow($('filters'), ['All'].concat(FACTIONS), filter, v => { filter = v; });
     filterRow($('filtersE'), ['All'].concat(ELEMENTS), filterE, v => { filterE = v; });
     const c = $('cards'); c.innerHTML = ''; c.className = 'shelfHost';
-    const list = (runCtx ? runCtx.ids.map(id => Game.DEF[id]) : BUILDINGS).filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
+    const list = BUILDINGS.filter(b => (filter === 'All' || b.faction === filter) && (filterE === 'All' || b.element === filterE));
     const full = picked.length >= CFG.loadout;
     const toggle = id => { if (picked.includes(id)) picked = picked.filter(x => x !== id); else if (picked.length < CFG.loadout) picked.push(id); loadSel = id; renderLoadout(); };
     const pickBtn = (b, long) => {
@@ -70,18 +69,15 @@
       p.disabled = !on && full; p.onclick = () => toggle(b.id); return p;
     };
     // the shop-style shelf (cards.js): tap a building for its stats; + Add on the tile or in the stats adds it
-    const head = id => (runCtx && runCtx.heads && runCtx.heads[id]) || 0; // a head start: arrives that many levels higher
-    const sh = Cards.shelf(list.map(b => ({ def: b, price: b.cost, cls: picked.includes(b.id) ? 'added' : full ? 'full' : '', quick: pickBtn(b), actions: () => [pickBtn(b, true)],
-      badge: head(b.id) ? `<span class="chip goldt" data-tip="Arrives at level ${1 + head(b.id)} in every battle">Lv ${1 + head(b.id)}</span>` : '',
-      detail: () => Cards.sheet(b, { title: head(b.id) ? ` <span class="chip goldt">Head start: arrives at level ${1 + head(b.id)}</span>` : '' }) })),
+    const sh = Cards.shelf(list.map(b => ({ def: b, price: b.cost, cls: picked.includes(b.id) ? 'added' : full ? 'full' : '', quick: pickBtn(b), actions: () => [pickBtn(b, true)] })),
       { sel: list.findIndex(b => b.id === loadSel), label: 'Buildings', onSel: i => { loadSel = list[i].id; } });
     c.appendChild(sh); sh.settle();
     if (!list.length) c.appendChild(el('div', 'mute', 'No building matches both filters.'));
     $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">&nbsp;</span>');
     $('btnStart').disabled = picked.length === 0;
     // the war table: the scouted enemy on the map, your picks as miniatures; tapping one takes it out
-    const w = runCtx ? runCtx.war : null, en = w ? w.enemy : { factions: enemy.factions, elements: [], kinds: 0, towerHp: CFG.towerHp, startLevel: 1 };
-    if (window.S3) S3.show('s3War', 'war', { key: 'war' + (w ? w.key : 'test' + enemy.seed), enemy: en, picks: picked.map(id => Game.DEF[id]) },
+    const en = { factions: enemy.factions, elements: [], kinds: 0, towerHp: CFG.towerHp, startLevel: 1 };
+    if (window.S3) S3.show('s3War', 'war', { key: 'wartest' + enemy.seed, enemy: en, picks: picked.map(id => Game.DEF[id]) },
       i => { if (picked[i] == null) return; picked.splice(i, 1); renderLoadout(); });
   }
   // hides every screen of the page (the run screens too) except the one shown
@@ -129,15 +125,18 @@
     $('btnMine').disabled = mc == null || side.gold < mc;
     $('btnTower').innerHTML = `<b>${co ? 'Team tower' : 'Tower'}</b> ${lv(T.towerLvl)}` + (tc == null ? '<span class="sub">Max level</span>' : `<span class="sub">+${tg.hp} max HP (no heal), +${tg.dmg} DMG</span><span class="goldt">Upgrade ${coin(tc)}</span>`);
     $('btnTower').disabled = tc == null || side.gold < tc;
-    const m = $('menu'); m.innerHTML = '';
-    side.loadout.forEach(b => {
-      const pr = Game.cost(side, b), owned = side.placed.filter(p => p.def === b).length;
-      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), Cards.preview(b) + `<b>${esc(b.name)}</b><div class="cb">${Cards.icon.faction(b.faction)}${Cards.icon.element(b.element)}${Cards.icon.kind(b.kind)}${Cards.icon.foot(b, selCard === b.id ? rot : 0)}</div>${owned ? 'Owned ' + owned : ''}${side.head && side.head[b.id] ? (owned ? ' · ' : '') + '<span class="goldt">Lv ' + (1 + side.head[b.id]) + '</span>' : ''}${owned || (side.head && side.head[b.id]) ? '<br>' : ''}<span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
-      c.setAttribute('aria-label', b.name + ', ' + b.faction + ' ' + b.element + ', costs ' + pr + (owned ? ', owned ' + owned : ''));
-      c.setAttribute('aria-pressed', String(selCard === b.id));
+    if (selCard && Game.usedUp(side, Game.DEF[selCard])) selCard = null; // each copy goes down once; selling it brings its card back
+    // every copy has its own card: the ones still to place first, then the ones already in your base
+    const m = $('menu'), at = [m.scrollLeft, m.scrollTop], used = b => Game.usedUp(side, b); m.innerHTML = '';
+    side.loadout.filter(b => !used(b)).concat(side.loadout.filter(used)).forEach(b => {
+      const pr = Game.cost(side, b), on = used(b), lvl = side.head && side.head[b.id];
+      const c = el('button', 'bc' + (on || side.gold >= pr ? '' : ' poor'), Cards.preview(b, '', true) + `<b>${esc(b.name)}</b><div class="cb">${Cards.icon.faction(b.faction)}${Cards.icon.element(b.element)}${Cards.icon.kind(b.kind)}${Cards.icon.foot(b, selCard === b.id ? rot : 0)}</div>${lvl ? '<span class="goldt">Lv ' + (1 + lvl) + '</span><br>' : ''}<span class="${!on && side.gold >= pr ? 'goldt' : 'mute'}">${on ? 'Placed' : coin(pr)}</span>`);
+      c.setAttribute('aria-label', b.name + ', ' + b.faction + ' ' + b.element + (on ? ', placed' : ', costs ' + pr));
+      c.setAttribute('aria-pressed', String(selCard === b.id)); c.disabled = on; c.dataset.id = b.id;
       c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = 0; selUid = null; hint = ''; renderBuild(); };
       m.appendChild(c);
     });
+    m.scrollLeft = at[0]; m.scrollTop = at[1];
     renderStrip(); renderGrid($('grid'), side, true); renderBoard3d(side); renderInfo(); renderBonus(); renderSeen();
     if (co) coopRoundButton(); else $('btnRound').textContent = 'Start round ' + st.round;
     const waiting = side.placed.filter(b => Game.needsPath(b, b.level));
@@ -162,11 +161,8 @@
       const d = Game.DEF[selCard];
       const room = fitsAt(side, d, rot), ways = Game.turns(d), [fw, fh] = Game.foot(d, rot);
       const pr = Game.cost(side, d);
-      // right after a good placement, say so first, so "no room" or "costs" reads as being about the next copy (ninth playtest)
-      const last = side.placed[side.placed.length - 1], just = justPlaced && last && last.uid === justPlaced && last.def === d && last.placedRound === st.round;
       const big = bigRoomLine(side, d);
-      if (just) s.appendChild(el('span', 'grow', `Placed <b>${esc(d.name)}</b>. ` + (!room ? (fitsAt(side, d) ? 'Another fits if you turn it.' : 'No room for another.') : side.gold < pr ? `Another costs ${coin(pr)}, you have ${coin(side.gold)}.` : 'Tap a highlighted tile to place another.') + big));
-      else s.appendChild(el('span', 'grow', !room
+      s.appendChild(el('span', 'grow', !room
         ? (fitsAt(side, d) ? `<b>${esc(d.name)}</b> doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b>. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
         : `Tap a highlighted tile to place <b>${esc(d.name)}</b>.` + big));
@@ -215,11 +211,11 @@
     });
     return box;
   }
-  // a warning to leave room for the biggest building in the loadout that isn't placed yet, by the tiles it takes (Evan: "The warning",
+  // a warning to leave room for the biggest building in your deck that isn't placed yet, by the tiles it takes (Evan: "The warning",
   // after the ninth playtest). Nothing to say while that is the one being placed, or when all that is left is small (under 4 tiles).
   function bigRoomLine(side, d) {
-    const n = b => b.cells.length, big = side.loadout.filter(b => !side.placed.some(p => p.def === b)).sort((a, b) => n(b) - n(a) || (b === d) - (a === d))[0];
-    if (!big || big === d || n(big) < 4) return '';
+    const n = b => b.cells.length, same = b => !!d && Game.kin(b) === Game.kin(d), big = side.loadout.filter(b => !Game.usedUp(side, b)).sort((a, b) => n(b) - n(a) || same(b) - same(a))[0];
+    if (!big || same(big) || n(big) < 4) return '';
     const name = '<b>' + esc(big.name) + '</b>';
     return fitsAt(side, big) ? ` Leave room for ${name}.` : ` No room left for ${name}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
   }
@@ -234,7 +230,7 @@
     side.placed.forEach(b => {
       const sp = b.def.kind === 'spawner';
       if (r.skyhook && sp && b.def.unit && b.def.unit.kind === 'melee') add(b, 'r_skyhook');
-      if (r.lone && sp && side.placed.filter(p => p.def === b.def).length === 1) add(b, 'r_lone');
+      if (r.lone && sp && side.placed.filter(p => Game.kin(p.def) === Game.kin(b.def)).length === 1) add(b, 'r_lone');
       if (r.lattice && b.def.kind === 'aura') { const ns = Game.neighbors(side, b); Game.auraTouch(side, b).forEach(n => { if (!ns.includes(n)) { add(b, 'r_lattice'); add(n, 'r_lattice'); } }); }
     });
     const order = ['r_skyhook', 'r_lone', 'r_lattice']; Object.values(by).forEach(a => a.sort((x, y) => order.indexOf(x) - order.indexOf(y)));
@@ -303,14 +299,13 @@
     const def = Game.DEF[selCard];
     if (side.gold < Game.cost(side, def)) { hint = 'Not enough gold for ' + def.name + '.'; return renderBuild(); }
     const at = spotFor(side, def, x, y, rot), done = at.fits && !!bact('place', selCard, at.x, at.y, rot);
-    justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
+    if (done) { rot = 0; selCard = null; } // that copy is used up
     const nb = done && side.placed[side.placed.length - 1];
-    if (nb && Game.needsPath(nb, nb.level)) { selUid = nb.uid; selCard = null; rot = 0; hint = def.name + ' arrived at level ' + nb.level + ' (head start): pick its path for this battle.'; return renderBuild(); }
+    if (nb && Game.needsPath(nb, nb.level)) { selUid = nb.uid; hint = def.name + ' arrived at level ' + nb.level + ' (head start): pick its path for this battle.'; return renderBuild(); }
     if (!done) hint = def.name + ' doesn\'t fit there.' + (Game.turns(def) > 1 ? ' Tap Turn to try it another way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }
-  var justPlaced = null; // uid of the building the last tap placed
   // ---------- the placement ghost (Evan, 2026-12-19: "When placing a building have a ghost of the building like in an rts") ----------
   // While a building card is picked in the build phase, a see-through copy of its model follows the pointer over your base,
   // snapped to the tiles where a tap there would put it: green-tinted when it can go there and you can pay, red when not.
@@ -388,26 +383,26 @@
   }
   const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.auraTouch(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
-  const supportLine = L => `Aura: touching spawners deal +${pct(Game.supportMult(L))} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
+  const supportLine = (def, L) => `Aura: touching spawners deal ${Cards.auraDmg(def, L)} damage` + (L === 1 ? ` (+${Math.round(CFG.supportStep * Game.supRoll(def) * 100)}% per level)` : '') + `. Auras on one spawner add up, to at most +${Math.round(CFG.supportCap * 100)}%.`;
   function renderInfo() {
     const side = mySide(), box = $('info'); box.innerHTML = '';
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
     box.hidden = !def;
     if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
-    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(def, b ? b.rot : rot)}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
+    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''} ${Cards.rollMark(def)}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(def, b ? b.rot : rot)}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% for each other copy placed)`}</div>`;
     if (def.unit) {
       const spec = b ? Game.effectiveSpec(side, b) : def.unit;
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
-      h += Cards.unitHtml(spec) + (again ? '<div class="goldt">×' + (again + 1) + ' per round (Moonwell)</div>' : '');
+      h += Cards.unitHtml(spec, def.roll) + (again ? '<div class="goldt">×' + (again + 1) + ' per round (Moonwell)</div>' : '');
       if (b) { const tw = traitWords(spec.traits); if (tw.length) h += `<div class="stat">Abilities: ${tw.join(', ')}</div>`; }
       if (b && spec.sup && spec.sup.length) { const raw = spec.sup.reduce((a, x) => a + x[1], 0), tot = Game.supportTotal(spec.sup); h += `<div class="stat">Auras: ${spec.sup.map(([id, x]) => '+' + pct(1 + x) + ' from ' + esc(Game.byUid(side, id).def.name)).join(', ')}` + (spec.sup.length > 1 || tot < raw ? ` (+${pct(1 + tot)} damage in all${tot < raw ? ', the most auras can add' : ''})` : '') + '</div>'; }
     }
     h += `<div class="ab">${Cards.abilityHtml(def)}</div>`;
     if (b) { const mk = relicMarks(side).by[b.uid] || []; if (mk.length) h += `<div class="stat rmline">${mk.map(id => relicSvg(id) + ' ' + esc(relicName(id)) + ': ' + esc(relicShort(id))).join('<br>')}</div>`; }
-    if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
+    if (def.kind === 'aura') h += `<div>${supportLine(def, b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1); h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${b.path && def.paths[b.path].grow ? ', and its path grows' : ''}.</div>`; }
-      else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP${b.path && def.paths[b.path].grow ? '; its path grows' : ''}.</div>`;
+      else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal ${Cards.auraDmg(def, b.level + 1)} damage and have +${10 * b.level}% HP${b.path && def.paths[b.path].grow ? '; its path grows' : ''}.</div>`;
       h += Cards.pathsHtml(def, b.path || null);
     } else h += Cards.pathsHtml(def);
     box.innerHTML = h;
@@ -792,7 +787,7 @@
     if (co) box.insertBefore(el('div', 'panel', teamTable()), box.children[1]);
     if (runEnd || (st.quit && runCtx)) {
       const go = el('button', 'btn gold', 'Continue'); go.id = 'btnContinue';
-      go.onclick = st.quit ? () => { runEnd = null; st = null; runCtx.onLeave(); } : () => { const f = runEnd; runEnd = null; st = null; f(won); };
+      go.onclick = st.quit ? () => { runEnd = null; st = null; const f = runCtx.onLeave; runCtx = null; f(); } : () => { const f = runEnd; runEnd = null; st = null; f(won); };
       act.appendChild(go); box.appendChild(act); show('screenReport'); return;
     }
     const again = el('button', 'btn gold', 'Rematch'); again.onclick = () => startBattle();
@@ -802,7 +797,7 @@
   }
 
   // ---------- wiring ----------
-  $('btnStart').onclick = () => runCtx ? runCtx.onPick(picked.slice()) : startBattle();
+  $('btnStart').onclick = () => startBattle();
   $('btnMine').onclick = () => { bact('upgradeMine'); renderBuild(); };
   $('btnTower').onclick = () => { bact('upgradeTower'); renderAll(); };
   const speedK = () => window.GameAccess ? window.GameAccess.speed : 1;
@@ -821,7 +816,7 @@
       if (co) { const f = co.onQuit; co = null; st = null; f(); return; } // co-op: leave the room
       // quitting shows the battle report first, so a quit still teaches something (ninth playtest)
       if (st) { st.quit = true; st.phase = 'over'; st.winner = 1; reported = true; report(); return; }
-      if (runCtx) { runEnd = null; runCtx.onLeave(); } else { renderLoadout(); show('screenLoadout'); }
+      renderLoadout(); show('screenLoadout');
     }
     else { leaveArmed = now; b.textContent = co ? (co.host ? 'Confirm: ends the room for all' : 'Confirm: leave the room') : runCtx ? 'Confirm: counts as a loss' : 'Tap to confirm'; setTimeout(() => { if (leaveArmed === now) { leaveArmed = 0; b.textContent = 'Quit'; hint = 'Quit cancelled: tap Quit again to leave.'; if (st && st.phase === 'build') renderBuild(); else { b.textContent = 'Quit cancelled'; setTimeout(() => { if (!leaveArmed && b.textContent === 'Quit cancelled') b.textContent = 'Quit'; }, 2500); } } }, 6000); }
   };
@@ -833,15 +828,8 @@
   window.__battle = {
     // the single battle as before the run layer: a random enemy and all 36 buildings
     test() { runCtx = null; runEnd = null; st = null; picked = []; scout(); renderLoadout(); show('screenLoadout'); },
-    // run mode loadout: ids are the pool's definition ids; onPick(ids) starts the battle (through start below);
-    // onLeave() runs when the player leaves a battle; scoutHtml fills the scouting panel
-    loadout(o) {
-      runCtx = o; runEnd = null; st = null; filter = 'All'; filterE = 'All';
-      picked = (o.preset || []).filter(id => o.ids.includes(id)).slice(0, CFG.loadout);
-      $('scout').innerHTML = o.scoutHtml; renderLoadout(); show('screenLoadout');
-    },
-    // run mode battle: onEnd(won) fires when the player taps Continue on the report
-    start(playerIds, foe, opts, onEnd) { runEnd = onEnd; startBattle(playerIds, foe, opts); },
+    // run mode battle: onEnd(won) fires when the player taps Continue on the report; onLeave() instead when they quit the battle
+    start(playerIds, foe, opts, onEnd, onLeave) { runEnd = onEnd; runCtx = { onLeave }; startBattle(playerIds, foe, opts); },
     stop() { st = null; runCtx = null; runEnd = null; co = null; $('btnFast').hidden = false; },
     // co-op battle: o = { p, host, names, cols, away, setup, all(msg) (host), send(msg) (others), onOver(won) (host),
     // onEnd(won) after Continue on the report, onQuit() when this player leaves the room }

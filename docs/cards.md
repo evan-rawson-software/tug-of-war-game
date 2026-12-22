@@ -1,7 +1,7 @@
 # Building cards and the shop shelf
 
 How buildings are shown wherever the player picks one: the starting shop, battle rewards, elite and loss rewards,
-the market, the deck list and the loadout. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
+the market and the deck list. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
 `sheet()` and `badges()`, `card_text.gd`, `icons.gd`, `tile.gd`, `shelf.gd`, `unit_stage.gd`), after Evan's notes of
 2026-12-22. The browser demo (`src/cards.js`) has the same sheet without the unit stage.
 
@@ -16,13 +16,22 @@ compare at a glance:
 | Picture | The building's 3D model, so its shape and footprint show (see Pictures below) |
 | Name | Cinzel, two lines at most |
 | Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
-| Footer | Price in crowns or gold (red when you can't afford it), a Deal or Sold note, and on the loadout a `+ Add` button |
+| Footer | Price in crowns or gold (red when you can't afford it) and a Deal or Sold note |
 
 **Choosing a tile.** Tapping (or clicking, or pressing A on a controller) a tile selects it, and the **inspector**
 opens right under that tile's row, with a pointer to the tile. The inspector holds the full stat sheet and the
-action buttons (`Take`, `Buy`, `+ Add to loadout`). On the starting shop, reward and market screens the first tile (on the
-market, the first one you can afford) starts selected, so the action button is always on screen. The deck list and
-the loadout start with nothing selected.
+action buttons (`Take`, `Buy`). On the starting shop, reward and market screens the first tile (on the
+market, the first one you can afford) starts selected, so the action button is always on screen. The deck list
+starts with nothing selected.
+
+**The roll mark** (Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the maximum rolls each building is").
+Every copy you own or are offered shows how good its roll is, on its picture: a frame in the roll's colour and seven pips, one
+lit for the worst rank up to all seven for the best, so colour is never the only sign. Worst to best: Cracked (red), Dull (grey),
+Fair (white, an average roll), Fine (green), Choice (blue), Masterful (orange), Flawless (holographic; it shimmers slowly and
+stands still with Calm effects). The cut-offs are `RUN_CFG.rollRanks`; `Run.rollRank(roll)` gives the rank. On the stat sheet each
+rolled number takes the colour of its own roll (`Run.statRank`), at most orange. Enemy buildings don't roll and show no mark. It is
+the frame and the pips, never the tile's top edge, which stays the rarity colour. In the browser: `Cards.preview(def, cls, true)`,
+and `Cards.rollMark(def)` for rows without a picture.
 
 **Hover.** With a mouse, hovering a tile floats the same stat sheet beside it, without selecting it. Phones and
 controllers use the tap instead, since they have no hover.

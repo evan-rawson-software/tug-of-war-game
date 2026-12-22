@@ -22,7 +22,7 @@ Each player opens the demo on their own device and taps **Online Co-op**. One ta
 | `docs/building-roster.md` | The 36 draft buildings, generated from `src/data.js`. |
 | `docs/run-layer.md` | How the demo's run works: its placeholders, co-op defaults, the names Claude made up, and held questions. |
 | `docs/playtests.md` | Nine critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on: `docs/playtest-5-critic-report.md` to `docs/playtest-9-critic-report.md`. |
-| `docs/cards.md` | Building cards and the shop-style shelf used by the starting shop, rewards, market and loadout. |
+| `docs/cards.md` | Building cards and the shop-style shelf used by the starting shop, rewards, market and deck. |
 | `docs/controls.md` | Controller, Steam Deck and keyboard controls, written for the Godot port too. |
 | `docs/accessibility.md` | The Accessibility options in Settings. |
 | `docs/chronicle.md` | Run history (first called the Chronicle): past runs and lifetime stats, and its save format. |
@@ -73,6 +73,7 @@ node tests/cards.js          # short card text matches the buildings
 node tests/unit-models.js    # every unit has a model and a light copy; they read, stand and face right; hits line up with the damage
 node tests/coop-battles.js   # co-op battles with 2 to 4 bases a side
 node tests/coop-run.js       # whole co-op runs played by bots (2, 3 and 4 players, one leaving)
+JSDOM_PATH=... node tests/copies-ui.js  # copies, rolls and the roll mark on the screens (needs jsdom)
 JSDOM_PATH=... node tests/ui-smoke.js   # clicks through a solo run (needs jsdom)
 JSDOM_PATH=... node tests/coop-ui.js    # 2, 3 and 4 browser windows play co-op through the screens (needs jsdom)
 JSDOM_PATH=... node tests/tutorial.js   # the Guide (needs jsdom)

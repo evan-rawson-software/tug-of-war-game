@@ -35,7 +35,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 
 - `src/run.js`: run rules, no DOM, works in node and the browser (global `Run`). Map, offers, rewards, shop, events, upgrade node, lives, run currency, enemy for each node, battle setup.
 - `src/sim.js`: only small hooks through `newBattle(playerIds, enemy, opts)` (relic tag counts, tower starting stats, enemy advantages). Another branch changes this file, so keep the diff small.
-- `src/run-ui.js` and `src/index.html`: run screens (title, starting shop, map, reward, shop, event, upgrade node, run end). `src/ui.js` keeps the battle screen and gains a run mode (loadout limited to the pool, report leads back to the run).
+- `src/run-ui.js` and `src/index.html`: run screens (title, starting shop, map, reward, shop, event, upgrade node, run end). `src/ui.js` keeps the battle screen and gains a run mode (the whole deck comes along, the report leads back to the run).
 - `tests/run.js`: headless bot runs through whole runs.
 
 
@@ -93,7 +93,7 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - `Run.eventChoose` and `Run.upgradeNode` finish the node and go straight back to `map`. `Run.leave` is for leaving them without choosing, and for leaving a shop.
 - Event fields: `keys` (pool keys that may be chosen) and, for `retag`, `tags` (the 12 tags). A retag tag must differ from the building's current one.
 - Shop tower items: `{ kind: 'tower', id: 'hp'|'dmg', amount, price, sold }`; buying one raises the price of the other.
-- `Run.battleSetup` returns `null` for a bad loadout (empty, more than 6, a duplicate or unknown key, or not in phase `loadout`). It registers any variants it needs, so it works after a reload.
+- `Run.battleSetup` returns `null` for a bad list of buildings (empty, a duplicate or unknown key, or not in phase `loadout`). It registers any variants it needs, so it works after a reload.
 - `Run.finishBattle` sets phase `over` and `result` on a boss fight or the last life; otherwise phase `reward` with the offer.
 - Variant definitions (tag changes): id `base#-#Faction#Element` (e.g. `h_fire#-#Orcs#Fire`), `base` = original id. Ids from before head starts (`base#A#...`, `base#B#...`) still resolve, to the same building with no upgrade; an old save's pool entry with `up` loads and the `up` is ignored.
 - Pool entries: `{ key, id, head, faction, element }`; `head` is the head start in levels. `Run.battleSetup` passes `opts.player.head = { battle id: levels }` and `Game.place` adds it to the arrival level.
@@ -155,8 +155,8 @@ Difficulty (balance pass 3, 2026-12-19, after Evan's "Ease the ramp"): the enemy
 Run screens (`src/run-ui.js`, `src/ui.js`), demo only:
 
 - Only one run is saved (`localStorage`, key `tugofwar.run.v1`); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
-- The loadout preselects the buildings you brought last time (key `tugofwar.loadout.v1`), if they are still in the pool.
-- A head start shows as a "Head start +N" chip on the pool and a "Lv N" chip on the loadout shelf; a head-start card shows the level it will arrive at and both upgrade paths.
+- There is no loadout step: a fight opens on the build phase with every copy in the deck, each on its own card. A placed copy is used up until you sell it.
+- A head start shows as a "Head start +N" chip on the pool and a "Lv N" on its card in the build menu; a head-start card shows the level it will arrive at and both upgrade paths.
 - Two acts on the screens (demo choices): the map shows the mid-run boss's rule and the boss's rule from the start (full text in each scout) until you pass the mid-run boss; its scout also says its prize. The mid-run boss is a dark keep with its name over it; the camp is two tents round a fire (flat map: a keep and a tent with a flame). The camp screen has three cards (Rest, Temper, Trade); Rest is greyed out with full lives, Temper when no building can take a head start; you can also leave without choosing. Echoes never stand on the mid-run boss (always the AI, like the boss). Run history counts mid-run bosses beaten.
 - Map look (Godot): the War Map, picked by Evan from three prototypes (2026-12-21, "War Map"): the whole run on one flat inked parchment, left to right, nothing scrolling and nothing moving by itself. `godot/ui/core/war_map.gd` draws it and finds the spot where a stop's pop-up hides the least of the road ahead; `godot/ui/screens/map.gd` is the screen; `godot/ui/core/stop_card.gd` is the pop-up. The painted sheet, keeps, trees and banner in `godot/ui/map/` come from `godot/ui/tools/map_sprites.gd` (renders the game's models) and then `godot/ui/tools/paint_map.py`. Roads: red walked, gold next, dashed ahead, faint out of reach. The browser demo still draws the older 3D map in `src/screens3d.js`, without the moving arrows, until a Godot web build replaces it.
 - Scouting shows the enemy's threat as `run.js`'s tier word (early, mid, late, elite, boss), the enemy tower's life, how many kinds of building it brings and the level of its strongest spawner (owner's decisions); battlefield modifier shows "none yet (not built)".

@@ -34,13 +34,6 @@ window.TUTORIAL_STEPS = {
     scout:        ['[data-tut="scout"]', '#mapSheet .box'],
     travel:       ['[data-tut="travel"]', '#btnTravel'],
 
-    loadout:      ['[data-tut="loadout"]', '#screenLoadout'],
-    loadScout:    ['[data-tut="load-scout"]', '#scout'],
-    loadCards:    ['[data-tut="load-cards"]', '#cards .card'],
-    warTable:     ['[data-tut="war-table"]', '#s3War.on'],
-    loadFilters:  ['[data-tut="load-filters"]', '#filters'],
-    loadStart:    ['[data-tut="load-start"]', '#btnStart'],
-
     build:        ['[data-tut="build"]', '#screenBattle #build'],
     gold:         ['[data-tut="gold"]', '#eco > .panel'],
     buildMenu:    ['[data-tut="build-menu"]', '#menu'],
@@ -99,7 +92,7 @@ window.TUTORIAL_STEPS = {
       steps: [
         { target: 'lives', title: 'Lives', text: 'Lose a battle and you lose a life. Losing to the boss ends the run.' },
         { target: 'crowns', title: 'Crowns', text: 'Spend them at markets and on rerolls.' },
-        { target: 'pool', title: 'Your deck', text: 'Every building you own. You bring up to 6 to each battle.' },
+        { target: 'pool', title: 'Your deck', text: 'Every building you own. All of them come to every battle.' },
         { target: 'bossNode', title: 'The boss', text: 'The boss waits at the far end. Tap it to read its rule.' },
         { target: 'reachNode', until: 'scout', doText: 'Tap a glowing stop.', title: 'Where to go', text: 'Glowing stops are where you can go next.' },
         { target: 'scout', title: 'Scouting', text: 'This is who you\'d face.' },
@@ -107,26 +100,16 @@ window.TUTORIAL_STEPS = {
       ],
     },
     {
-      id: 'loadout', title: 'Loadout', screen: 'loadout',
-      steps: [
-        { target: 'loadScout', text: 'This is who you\'re about to fight.' },
-        { target: 'loadCards', text: 'Tap + Add to bring a building, up to 6. Your base starts empty each battle.' },
-        { target: 'warTable', when: 'warTable', title: 'War table', text: 'Tap a model to take it back out.' },
-        { title: 'Bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus.' },
-        { target: 'loadStart', advance: 'tap', doText: 'Tap Start battle.', text: 'You\'ll place these first, then fight.' },
-      ],
-    },
-    {
       id: 'build', title: 'Build phase', screen: 'build',
       steps: [
         { target: 'towers', title: 'Two towers', text: 'Yours is on the left. Bring the enemy\'s to 0 to win.' },
         { target: 'gold', title: 'Gold', text: 'Gold is for this battle only. You earn more every round.' },
-        { target: 'buildMenu', title: 'Build', text: 'Tap a building to place it. Each extra copy costs more.' },
+        { target: 'buildMenu', title: 'Build', text: 'Tap a building to place it. You can place each one once, and extra copies cost more.' },
         { target: 'grid', until: 'placed', doText: 'Tap a glowing tile.', title: 'Your base', text: 'More tiles open each round.' },
         { target: 'grid', title: 'Upgrades', text: 'Tap a placed building to upgrade or sell it. At level 4 you pick one of its two paths.' },
         { target: 'mine', title: 'Gold mine', text: 'Raises your income every round. It pays back slowly.' },
         { target: 'tower', title: 'Tower upgrades', text: 'Adds max life and damage. It doesn\'t heal.' },
-        { target: 'bonuses', title: 'Your bonuses', text: 'What you\'ve switched on, and how many more buildings the next step needs.' },
+        { target: 'bonuses', title: 'Your bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus.' },
         { target: 'startRound', advance: 'tap', doText: 'Tap Start round.', title: 'Fight', text: 'Building is untimed.' },
       ],
     },
