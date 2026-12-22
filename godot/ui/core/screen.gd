@@ -10,6 +10,7 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
 var main: Node
+var still := false         # drawn again in place: panels appear without their entrance
 var guide_screen := ""     # the Guide's name for this screen (src/tutorial-steps.js chapter screens)
 
 func _init() -> void:
@@ -99,7 +100,7 @@ func make_inspector(title := "") -> VBoxContainer:
 	var box := Kit.vbox(10)
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(box)
-	if not Kit.calm():
+	if not Kit.calm() and not still:
 		p.modulate.a = 0
 		p.position.x += 40
 		var tw := create_tween().set_parallel()
