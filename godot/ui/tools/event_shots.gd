@@ -1,7 +1,7 @@
 # Screenshots of the bargains met at events, and of what they change on the map, in rewards and in battle (not a test).
 # Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part 1 or 2]
+#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part 1, 2 or 3]
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -60,27 +60,28 @@ func _go() -> void:
 	run.at = run.map.floors[7][0].id
 	run.visited = [run.at]
 	run.phase = "map"
-	main.go(); await settle(); await shot("0_map_before")
+	main.go(); await settle()
 	var part := args[args.find("--part") + 1] if "--part" in args else ""
-	if part != "2":
+	if not (part in ["2", "3"]):
 		for id in ["vow", "lender", "recruiter", "toll", "gauntlet"]:
 			await bargain(id)
 			await shot("event_" + id)
 		main.run_act("eventChoose", [{"key": "yes"}]); await settle(); await shot("map_after_gauntlet")
 	if part == "1": return quit()
-	# the elite's relics after the gauntlet, then a win's reward with the recruiter
 	run = main.run
 	run.pacts = ["vow", "lender", "recruiter"]
-	run.offer = Run.makeOffer(run, "elite")
-	run.offer.gained = {"crowns": 55, "relic": null}
-	run.offer.relics = Run.drawRelics(run, 3, 2).map(func(r): return r.id)
-	run.offer.relicPicks = 2
-	run.phase = "reward"
-	main.go(); await settle(); await shot("reward_gauntlet")
-	Run.pick(run, "relic", 0); main.go(); await settle(); await shot("reward_gauntlet_second")
-	run.offer = Run.makeOffer(run, "win")
-	run.offer.gained = {"crowns": 25, "relic": null}
-	main.go(); await settle(); await shot("reward_recruiter")
+	if part != "3":
+		# the elite's relics after the gauntlet, then a win's reward with the recruiter
+		run.offer = Run.makeOffer(run, "elite")
+		run.offer.gained = {"crowns": 55, "relic": null}
+		run.offer.relics = Run.drawRelics(run, 3, 2).map(func(r): return r.id)
+		run.offer.relicPicks = 2
+		run.phase = "reward"
+		main.go(); await settle(); await shot("reward_gauntlet")
+		Run.pick(run, "relic", 0); main.go(); await settle(); await shot("reward_gauntlet_second")
+		run.offer = Run.makeOffer(run, "win")
+		run.offer.gained = {"crowns": 25, "relic": null}
+		main.go(); await settle(); await shot("reward_recruiter")
 	# a battle under the vow and the key
 	run.phase = "map"
 	Run.travel(run, Run.reachable(run)[0])
