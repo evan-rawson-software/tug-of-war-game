@@ -47,7 +47,12 @@ class Shape:
             bpy.context.active_object.data.materials.append(m)
 
     def inside(self, x, y, over=0.0):
-        return any(abs(x - cx) <= 0.5 + over and abs(y - cy) <= 0.5 + over for cx, cy in (self.at(*t) for t in self.cells))
+        # `over` counts at open edges only: two tiles of the same building meet with no gap
+        for c, r in self.cells:
+            (cx, cy), e = self.at(c, r), self.edge(c, r)
+            o = {k: over if k in e else 0.001 for k in 'LRFB'}
+            if -0.5 - o['L'] <= x - cx <= 0.5 + o['R'] and -0.5 - o['F'] <= y - cy <= 0.5 + o['B']: return True
+        return False
 
     def check(self, u, limit=0.02, low=0.45, over_low=-0.02, over_high=0.16):
         """Below `low` metres nothing may leave the tiles (a neighbour's walls stand there); above it roofs, wings and arms may
