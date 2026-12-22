@@ -35,7 +35,7 @@ function playRun(seed, o) {
       if (off.relics && off.relics.length) { Run.pick(run, 'relic', Math.floor(r() * off.relics.length)); continue; }
       if (off.canSkip && !off.buildings.length && !off.upgrades.length) { Run.skip(run); continue; }
       if (off.upgrades.length && r() < 0.4) { Run.pick(run, 'upgrade', Math.floor(r() * off.upgrades.length)); continue; } // a head start
-      if (off.buildings.length) { Run.pick(run, 'building', Math.floor(r() * off.buildings.length)); continue; }
+      if (off.buildings.length && Run.pick(run, 'building', Math.floor(r() * off.buildings.length))) continue; // no room for it: skip
       Run.skip(run); continue;
     }
     if (run.phase === 'map') {

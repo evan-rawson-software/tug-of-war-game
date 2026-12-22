@@ -72,6 +72,7 @@ No page or screen: only what the game's data and the test runs still need.
 |---|---|---|
 | `data.js`, `cards.js` | The numbers, the buildings and the cards' short text. `godot/data/game_data.json` is exported from them. | That JSON is the file people edit |
 | `sim.js`, `run.js`, `coop.js` | The battle, run and co-op rules. Most tests and every win-rate sim run on them. | The tests and sims run on Godot |
+| `bag.js` | The inventory grid's rules (`docs/inventory.md`). | The tests and sims run on Godot |
 | `echo.js`, `echoes-training.js` | Echoes, and the training ones the test bot recorded. | Godot records them |
 | `unit-models-core.js` | Reads the unit models for `tests/unit-models.js`. | That check runs on Godot |
 
@@ -86,6 +87,7 @@ node tests/range.js          # the tower outranges every unit, whatever raises a
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
 node tests/shapes.js         # building shapes: every shape is one piece, turns come round, sets of six fit the board
+node tests/bag.js            # the inventory grid: shapes, room, selling, never stuck
 node tests/run.js            # bots play whole runs with real battles
 node tests/echoes.js         # battles replay the same; Echoes rebuild their recorded bases
 node tests/cards.js          # short card text matches the buildings

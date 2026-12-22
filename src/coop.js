@@ -149,7 +149,7 @@
     if (!r || coop.phase === 'over') return false;
     let ok = false;
     if (OWN.includes(name)) {
-      if (coop.phase !== 'prep') return false;
+      if (coop.phase !== 'prep' && !(name === 'shopSell' && coop.phase === 'vote')) return false; // selling stays open on the map
       link(coop);
       ok = !!Run[name].apply(null, [r].concat(args));
       // lives are shared: a life taken back at the camp is the team's (placeholder default: each player may take one, up to the max)
@@ -158,6 +158,9 @@
         const price = Run.towerPrice(r);
         coop.runs.forEach(o => { if (o.shop) for (const x of o.shop.items) if (x.kind === 'tower' && !x.sold) x.price = price; });
       }
+    } else if (name === 'arrange') { // moving things about in your own inventory: any time outside a battle
+      if (coop.phase === 'battle') return false;
+      ok = Run.arrange(r, args[0]);
     } else if (name === 'vote') {
       const id = args[0];
       if ((coop.phase !== 'prep' && coop.phase !== 'vote') || r.phase !== 'map' || !reachable(coop).includes(id)) return false;

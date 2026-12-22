@@ -335,9 +335,10 @@ func place_at(at: Vector2i) -> bool:
 	if not is_build() or sel_card == "": return false
 	hint = ""
 	var n0: int = side().placed.size()
-	var fits := Sim.canPlace(side(), GD.DEF[sel_card], at.x, at.y, rot)
+	var d: Dictionary = GD.DEF[sel_card]   # placing the last copy clears the chosen card
+	var fits := Sim.canPlace(side(), d, at.x, at.y, rot)
 	_place(at if fits else Vector2i(-99, -99))
-	if net != null: return fits and side().gold >= Sim.cost(side(), GD.DEF[sel_card]) # sent: the host answers
+	if net != null: return fits and side().gold >= Sim.cost(side(), d)   # sent: the host answers
 	return side().placed.size() > n0
 
 # stops placing after a placement (the RTS way, unless Shift is held), keeping the hint it left

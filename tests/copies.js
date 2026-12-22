@@ -16,10 +16,10 @@ for (const bad of ['h_fire#-#Humans#Fire#41_0', 'h_fire#-#Humans#Fire#3_0', 'h_f
 const u = B(S).unit, d2 = Run.defForId(ids[2]);
 assert(near(d2.unit.hp, u.hp * 1.4) && near(d2.unit.dmg, u.dmg * 0.6) && d2.unit.ivl === u.ivl && d2.cost === B(S).cost && B(S).unit.hp === u.hp, 'a roll changes health and damage only');
 // a battle: each copy goes down once, the price climbs over copies, and selling hands the copy back
-const spot = (sd, d) => { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(sd, d, x, y)) return [x, y]; return null; };
+const spot = (sd, d) => { for (let r = 0; r < G.turns(d); r++) for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(sd, d, x, y, r)) return [x, y, r]; return null; };
 const st = G.newBattle(ids, G.rollEnemy(3), { player: { head: { [ids[3]]: 2 } } }), side = st.sides[0]; side.gold = 1e5;
-for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) side.unlocked[x + ',' + y] = true;
-const put = id => { const p = spot(side, G.DEF[id]); return p && G.place(st, 0, id, p[0], p[1]); };
+for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) side.unlocked[x + ',' + y] = true; // the whole base is open, so every shape finds room
+const put = id => { const p = spot(side, G.DEF[id]); return p && G.place(st, 0, id, p[0], p[1], p[2]); };
 const b0 = put(ids[0]); assert(b0 && !put(ids[0]) && G.usedUp(side, G.DEF[ids[0]]) && !G.usedUp(side, G.DEF[ids[1]]), 'one placement for each copy');
 assert(G.cost(side, G.DEF[ids[1]]) === Math.round(B(S).cost * (1 + D.CFG.copyStep)), 'the second copy costs more');
 put(ids[1]); const b3 = put(ids[3]);

@@ -4502,6 +4502,18 @@
     "text": "once its tower drops below 40% life, its units deal 1.8x damage."
    }
   ],
-  "MAP_STRAIGHT": 0.85
+  "MAP_STRAIGHT": 0.85,
+  "BAG": {
+   "w": 8,
+   "h": 6,
+   "start": [
+    5,
+    4
+   ],
+   "tiles": 6,
+   "price": 40,
+   "priceStep": 15,
+   "perShop": 2
+  }
  }
 }

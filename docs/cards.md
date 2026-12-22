@@ -22,7 +22,7 @@ compare at a glance:
 stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
 usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can
 afford), so the action button is always on screen. With a controller or the keyboard, pressing the chosen tile again
-takes it.
+takes it. The inventory shows owned buildings on its grid instead (`docs/inventory.md`).
 
 **The roll mark** (`godot/ui/core/roll_mark.gd`; Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the
 maximum rolls each building is"). Every copy you own or are offered wears a frame in its roll's colour round its picture, and seven

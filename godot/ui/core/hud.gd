@@ -1,4 +1,4 @@
-# The run's top bar: lives as hearts, crowns, the deck (opens its list), and the menu on the right, which holds Settings.
+# The run's top bar: lives as hearts, crowns, the inventory (opens its grid), and the menu on the right, which holds Settings.
 # A dark stone shelf in a brass rim. Relics taken stand as icons in a row under its left end, each with its name and
 # effect on hover, on controller focus, and on a tap; there is no row while you have none (Evan, 2026-12-22).
 extends Control
@@ -46,8 +46,8 @@ func build() -> void:
 	c.set_meta("tut", "crowns")
 	h.add_child(c)
 	h.add_child(_sep())
-	_deck = Kit.btn("Deck 0", "icon", func(): if main: main.show_pool())
-	_deck.icon = Icons.run_icon("pool", 64)
+	_deck = Kit.btn("Inventory", "icon", func(): if main: main.show_pool())
+	_deck.icon = Icons.glyph("grid", Color("#f4e4c1"), 48)
 	_deck.tooltip_text = "Your buildings"
 	_deck.set_meta("tut", "pool")
 	h.add_child(_deck)
@@ -68,8 +68,9 @@ func _sep() -> Control:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
-func refresh(run: Dictionary) -> void:
+func refresh(run: Dictionary, inventory := _deck.visible) -> void:
 	if run.is_empty(): return
+	_deck.visible = inventory
 	for ch in _hearts.get_children(): ch.queue_free()
 	var mx := int(Run.CFG().lives)
 	for i in mx:
@@ -85,7 +86,6 @@ func refresh(run: Dictionary) -> void:
 		_crowns.modulate = Pal.GOOD if cr > _last_crowns else Pal.BAD
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
-	_deck.text = "Deck %d" % run.pool.size()
 	_show_relics(run.relics)
 
 # how much room the relic row takes under the bar: the screens' left column starts that much lower (screen.gd)

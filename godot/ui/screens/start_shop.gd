@@ -1,10 +1,10 @@
 # The starting shop (src/run-ui.js): the run opens with 160 crowns to spend on 8 buildings, one free reroll, and "Spend
 # it or lose it" (Evan, 2026-12-21): crowns left over are gone once the run begins. It is the market's shelf (shop.gd)
-# with your deck so far under it.
+# with your inventory so far under it.
 extends "res://godot/ui/screens/shop.gd"
 
-const COLS := 4
-const CARD_W := 166
+const COLS := 8
+const CARD_W := 138
 
 func enter(_d := {}) -> void:
 	guide_screen = "startShop"
@@ -14,11 +14,11 @@ func enter(_d := {}) -> void:
 	col.add_child(Kit.ribbon(Run.NAMES().get("startShop", "The Quartermaster"), "", "teal"))
 	col.add_child(_purse(run))
 	col.add_child(Kit.spacer(0, 0, true))
-	_stock(items, {"inspector": make_inspector(), "columns": COLS, "width": CARD_W, "gap": 14})
+	_stock(items, {"inspector": make_inspector(), "columns": COLS, "width": CARD_W, "gap": 12})
 	_shelf.set_meta("tut", "startWares")
 	col.add_child(centered(_shelf))
 	col.add_child(Kit.spacer(0, 0, true))
-	col.add_child(_deck(run))
+	col.add_child(_bag_row(false, 66))
 	main.stage.show_scene("market", {"items": _scene_items(items)}, "start%d" % int(run.seed) + str(items.map(func(x): return [x.id, x.sold])))
 	var ready := Run.canStart(run)
 	var bg := Kit.btn("Begin run" if ready else "Buy units first", "gold", null, "main")
@@ -33,7 +33,7 @@ func enter(_d := {}) -> void:
 
 # leftover crowns that could still buy something in stock: beginning asks once more
 func _can_spend(run: Dictionary) -> bool:
-	return range(run.shop.items.size()).any(func(i): return Run.buyBlock(run, i) == "")
+	return range(run.shop.items.size()).any(func(i): return Run.buyBlock(run, i) in ["", "room"])
 
 # under the ribbon: the rule (the top bar shows the crowns left) and the free reroll until it is used
 func _purse(run: Dictionary) -> Control:
@@ -62,60 +62,10 @@ func _third() -> HBoxContainer:
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return h
 
-# what you have bought so far, with a count per faction and element and the 2, 4 and 6 marks where a bonus switches on
-func _deck(run: Dictionary) -> Control:
-	var v := Kit.vbox(6)
-	v.custom_minimum_size.y = 96
-	var row := Kit.hbox(18)
-	row.custom_minimum_size.y = 48
-	row.add_child(Kit.label("Your deck", "Subhead"))
-	var n := {}
-	var seen := {}
-	for p in run.pool:
-		var d = Run.defFor(p)
-		var nm := Kit.label(d.name, "Small")
-		nm.clip_text = true
-		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var chip := Kit.hbox(6, [Kit.deck_pic(d, main.pictures.picture(d), 48), nm])
-		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(chip)
-		for k in ["f" + d.faction, "e" + d.element]:   # copies of a building count once, as in battle
-			if not seen.has([p.id, k]): n[k] = int(n.get(k, 0)) + 1
-			seen[[p.id, k]] = true
-	for i in range(run.pool.size(), 4):   # four columns: 160 crowns buy four buildings at most
-		var gap := Kit.hbox(0)
-		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(gap)
-	v.add_child(row)
-	var keys := n.keys()
-	keys.sort_custom(func(a, b): return (a[0] > b[0]) if a[0] != b[0] else n[a] > n[b])
-	var counts := Kit.hbox(10)
-	for k in keys:
-		var tex: Texture2D = Icons.faction(k.substr(1), 64) if k[0] == "f" else Icons.element(k.substr(1), 64)
-		var ch := Kit.chip(tex, str(n[k]), "Subhead", 30, "%s: %d" % [k.substr(1), n[k]])
-		var pips := Kit.rich("", "")
-		pips.fit_content = true; pips.autowrap_mode = TextServer.AUTOWRAP_OFF; pips.custom_minimum_size.x = 80
-		pips.add_theme_font_size_override("normal_font_size", 20); pips.add_theme_font_size_override("bold_font_size", 20)
-		var pt := ""
-		for m in [2, 4, 6]:
-			pt += ("[bgcolor=#c9932f][color=#2a1a08][b] %d [/b][/color][/bgcolor] " % m) if int(n[k]) >= m else ("[bgcolor=#2e2833][color=#8d8592] %d [/color][/bgcolor] " % m)
-		pips.text = pt
-		pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ch.add_child(pips)
-		counts.add_child(ch)
-	v.add_child(counts)
-	var pn := Kit.panel("Stone", v)
-	pn.name = "Deck"
-	return pn
-
 func _buy_btn(i: int) -> Button:
 	var it: Dictionary = main.run.shop.items[i]
 	var why: String = Run.buyBlock(main.run, i)
-	var b := Kit.btn({"sold": "Sold", "spawner": "Buy units first"}.get(why, "Buy: %d crowns" % int(it.price)), "" if it.sold else "gold", func(): _buy(i), "accept", "coin")
-	b.disabled = why != ""
-	b.custom_minimum_size = Vector2(360, 70)
-	return b
+	return _buy_as(i, {"sold": "Sold", "spawner": "Buy units first"}.get(why, "Buy: %d crowns" % int(it.price)), why != "" and why != "room", "accept")
 
 func _ware(i: int, it: Dictionary) -> Dictionary:
 	var w := super(i, it)

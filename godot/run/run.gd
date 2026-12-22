@@ -7,6 +7,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Bag := preload("res://godot/run/bag.gd")
 const M32 := 0xFFFFFFFF
 
 static func CFG() -> Dictionary:
@@ -111,12 +112,16 @@ static func upgradable(run: Dictionary) -> Array:
 			out.append(e.key)
 	return out
 
-# every entry is one copy, with its own head start, tags and stat roll; the same building can be owned more than once
-static func addToPool(run: Dictionary, id, roll = null):
+# every entry is one copy, with its own head start, tags and stat roll; the same building can be owned more than once.
+# It needs a place in the inventory: the one in `layout` (see bag.gd), else the snuggest free one, else null.
+static func addToPool(run: Dictionary, id, roll = null, layout = null):
 	var b = BASE(id)
 	if b == null:
 		return null
-	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element}
+	var at = Bag.make_place(run, id, layout)
+	if at == null:
+		return null
+	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element, "at": at}
 	if hasRoll(roll):
 		e.roll = roll.duplicate()
 	run.nextKey += 1
@@ -654,11 +659,21 @@ static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
 		"skipValue": float(C.skipValue), "canSkip": true,
 	}
 
+# a building on offer that has no free place in the inventory as it lies now: moving things about, or selling, may make one
+static func _offered(run: Dictionary) -> Array:
+	if run.phase != "reward" or run.offer == null:
+		return []
+	if run.offer.get("relics") != null and run.offer.relics.size():
+		return []
+	return run.offer.buildings if run.offer.get("buildings") != null else []
+static func needsRoom(run: Dictionary) -> bool:
+	return _offered(run).any(func(id): return Bag.spot(run, id) == null)
+
 static func afterOffer(run: Dictionary) -> void:
 	run.offer = null
 	run.phase = "map"
 
-static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
+static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 	var o = run.offer
 	if o == null or run.phase != "reward":
 		return false
@@ -680,7 +695,7 @@ static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
 		if id == null:
 			return false
 		var rolls = o.get("rolls")
-		var e = addToPool(run, id, rolls[i] if rolls != null and i < rolls.size() else null)
+		var e = addToPool(run, id, rolls[i] if rolls != null and i < rolls.size() else null, layout if layout is Dictionary else null)
 		if e == null:
 			return false
 		log_(run, "Added " + BASE(id).name + " to your deck.")
@@ -933,6 +948,8 @@ static func makeShop(run: Dictionary) -> Dictionary:
 			items.append({"kind": "relic", "id": r.id, "price": float(C.relicPrice), "sold": false})
 	items.append({"kind": "tower", "id": "hp", "amount": float(C.towerHp), "price": towerPrice(run), "sold": false})
 	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
+	if Bag.room_left(run) > 0:
+		items.append({"kind": "room", "id": "room", "amount": float(Bag.room_left(run)), "price": Bag.room_price(run), "left": int(Bag.cfg().perShop), "sold": false})
 	return {"items": items}
 
 # ---- the starting shop (src/run.js): buildings only, at the usual prices. You need at least one spawner to fight, so a buy
@@ -973,15 +990,19 @@ static func openStartShop(run: Dictionary) -> void:
 		run.shop.items.append({"kind": "building", "id": null, "price": 0.0, "sold": false})
 	stockStart(run)
 
-# why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), or "" when it can
+# why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), "room" (no free place in
+# the inventory as it lies now; a buy that sends a layout with a place for it still goes through), or "" when it can
 static func buyBlock(run: Dictionary, i: int) -> String:
 	var it = run.shop.items[i] if run.get("shop") != null and i >= 0 and i < run.shop.items.size() else null
 	if it == null or it.sold:
 		return "sold"
 	if run.crowns < it.price:
 		return "crowns"
-	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and not _spawnerFor(run, run.crowns - it.price, it):
+	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and (not _spawnerFor(run, run.crowns - it.price, it) \
+			or not Bag.leaves_room(run, it.id, GD.BUILDINGS.filter(func(b): return isSpawner(b.id)).map(func(b): return b.id))):
 		return "spawner"
+	if it.kind == "building" and Bag.spot(run, it.id) == null:
+		return "room"
 	return ""
 
 static func canStart(run: Dictionary) -> bool:
@@ -995,19 +1016,24 @@ static func shopReroll(run: Dictionary) -> bool:
 	return true
 
 # a save made during the old starting draft opens the starting shop instead
+# (and one made before the grid inventory gets a place for every building)
 static func upgradeSave(run: Dictionary) -> bool:
-	if run.phase != "start-pick":
-		return false
-	run.pool = []
-	openStartShop(run)
-	return true
+	var old: bool = run.phase == "start-pick"
+	if old:
+		run.pool = []
+		openStartShop(run)
+	Bag.settle(run)
+	return old
 
-static func shopBuy(run: Dictionary, i: int) -> bool:
-	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null or buyBlock(run, i) != "":
+static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
+	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null:
+		return false
+	var why := buyBlock(run, i)
+	if why != "" and not (why == "room" and layout != null):
 		return false
 	var it = run.shop.items[i]
 	if it.kind == "building":
-		if addToPool(run, it.id, it.get("roll")) == null:
+		if addToPool(run, it.id, it.get("roll"), layout) == null:
 			return false
 		log_(run, "Bought " + BASE(it.id).name + ".")
 	elif it.kind == "relic":
@@ -1019,6 +1045,17 @@ static func shopBuy(run: Dictionary, i: int) -> bool:
 		run.tower[it.id] += it.amount
 		run.tower.bought += 1
 		log_(run, "Strengthened your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
+	elif it.kind == "room": # more inventory: it stays for sale at a higher price, perShop times at one market or until the whole grid is open
+		var n := Bag.grow(run, int(it.amount))
+		run.bag.bought = int(run.bag.get("bought", 0)) + 1
+		run.crowns -= it.price
+		log_(run, "Bought room for %d more tiles in your inventory." % n)
+		it.amount = float(Bag.room_left(run))
+		it.left = int(it.left) - 1
+		it.sold = it.amount == 0 or it.left <= 0
+		if not it.sold:
+			it.price = Bag.room_price(run)
+		return true
 	else:
 		return false
 	run.crowns -= it.price
@@ -1034,15 +1071,26 @@ static func shopBuy(run: Dictionary, i: int) -> bool:
 				x.price = float(CFG().relicPrice) if x.kind == "relic" else priceOf(x.id)
 	return true
 
+# selling: any time between battles once the run has begun (a full inventory means selling or skipping, and the sims count on it),
+# but not while a battle is being set up. With a key: is this one for sale? Your last unit building is not.
+static func canSell(run: Dictionary, key = null) -> bool:
+	return run.pool.size() > int(CFG().minPool) and not (run.phase in ["start-shop", "loadout", "over"]) \
+		and (key == null or not isSpawner(entry(run, key).id) or run.pool.any(func(e): return e.key != key and isSpawner(e.id)))
+# the player moved things about in the inventory (bag.gd layout), at any time between battles
+static func arrange(run: Dictionary, layout) -> bool:
+	return run.phase != "over" and Bag.arrange(run, layout)
+
 static func shopSell(run: Dictionary, key) -> bool:
-	if run.phase != "shop" or run.pool.size() <= int(CFG().minPool):
-		return false
 	var e = entry(run, key)
-	if e == null:
+	if e == null or not canSell(run, key):
 		return false
 	var v = sellValue(run, key)
 	gain(run, v)
 	run.pool = run.pool.filter(func(x): return not is_same(x, e))
+	if run.get("offer") != null: # it can't get the head start any more
+		run.offer.upgrades = run.offer.upgrades.filter(func(k): return k != key)
+	if run.get("event") != null and run.event.get("keys") != null:
+		run.event.keys = run.event.keys.filter(func(k): return k != key)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 	return true
 
@@ -1159,7 +1207,7 @@ static func newRun(seed_value = null) -> Dictionary:
 	var C = CFG()
 	var run = {
 		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
-		"pool": [], "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
+		"pool": [], "bag": {"open": Bag.start_open()}, "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}

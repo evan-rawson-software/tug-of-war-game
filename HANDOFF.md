@@ -74,7 +74,6 @@ Bots win 47% of whole runs; the aim is 45 to 50%.
 
 | Branch | What it adds |
 |---|---|
-| `grid-inventory` | An inventory that is a grid with limited space, with more bought at markets |
 | `new-factions` | Two factions, Beastkin and Automata, 12 buildings, and their models |
 
 **Also under way:** a walk through the whole game that fixes bugs and makes new builds, a new look for the build area and a Blender gold mine, fancier rare and high-level units, and a new critic score of the Godot version. The looks wait for his yes too.

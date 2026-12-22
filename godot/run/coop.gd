@@ -313,17 +313,19 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 		"pick":
 			if typeof(a0) != TYPE_STRING or not _isint(a1):
 				return false
-			return Run.pick(r, a0, int(a1))
+			return Run.pick(r, a0, int(a1), _arg(args, 2))
 		"skip":
 			return Run.skip(r)
 		"reroll":
 			return typeof(a0) == TYPE_STRING and Run.reroll(r, a0)
 		"shopBuy":
-			return _isint(a0) and Run.shopBuy(r, int(a0))
+			return _isint(a0) and Run.shopBuy(r, int(a0), a1)
 		"shopSell":
 			return typeof(a0) == TYPE_STRING and Run.shopSell(r, a0)
 		"shopReroll":
 			return Run.shopReroll(r)
+		"arrange":
+			return Run.arrange(r, a0)
 		"eventChoose":
 			if typeof(a0) != TYPE_DICTIONARY or typeof(a0.get("key")) != TYPE_STRING or not _str_or_null(a0.get("tag")):
 				return false
@@ -347,7 +349,7 @@ static func act(coop: Dictionary, p: int, name: String, args = []) -> bool:
 	var r = coop.runs[p]
 	var ok = false
 	if OWN.has(name):
-		if coop.phase != "prep":
+		if coop.phase != "prep" and not (name == "shopSell" and coop.phase == "vote"): # selling stays open on the map
 			return false
 		link(coop)
 		ok = _own(r, name, args)
@@ -363,6 +365,10 @@ static func act(coop: Dictionary, p: int, name: String, args = []) -> bool:
 					for x in o.shop.items:
 						if x.kind == "tower" and not x.sold:
 							x.price = price
+	elif name == "arrange": # moving things about in your own inventory: any time outside a battle
+		if coop.phase == "battle":
+			return false
+		ok = _own(r, name, args)
 	elif name == "vote":
 		var id = _arg(args, 0)
 		if (coop.phase != "prep" and coop.phase != "vote") or r.phase != "map" or not _has_id(reachable(coop), id):

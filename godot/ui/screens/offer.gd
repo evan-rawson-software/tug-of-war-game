@@ -5,6 +5,7 @@ extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
+const Bag := preload("res://godot/run/bag.gd")
 
 var shelf: Shelf
 var _items: Array = []
@@ -62,7 +63,7 @@ func enter(_d := {}) -> void:
 		defs.append(d)
 		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
 		_items.append({"def": d, "gold": int(d.cost), "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
-			"actions": func(): return [_take_btn("Take", func(): _pick("building", i))]})
+			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
 	for i in ups.size():
 		var p = Run.entry(run, ups[i])
 		if p == null: continue
@@ -123,6 +124,17 @@ func _take_btn(text: String, fn: Callable) -> Button:
 	var b := Kit.btn(text, "gold", fn, "main")
 	b.custom_minimum_size = Vector2(420, 72)
 	return b
+
+# a building goes to the snuggest free place in the inventory; with none, the inventory opens with it waiting to be placed
+func _take_building(i: int) -> void:
+	var id = main.run.offer.buildings[i]
+	if Bag.spot(main.run, id) != null: _pick("building", i)
+	else:
+		var t := {"id": id, "label": "Take", "act": "pick", "args": ["building", i]}
+		var rolls = main.run.offer.get("rolls")
+		if rolls != null: t.roll = rolls[i]
+		if main.run.offer.get("canSkip", false): t.skip = main.run.offer.skipValue
+		main.show_pool(t)
 
 func _pick(what: String, i: int) -> void:
 	main.run_act("pick", [what, i])
