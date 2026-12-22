@@ -55,6 +55,10 @@ static func num(v) -> String:
 static func pct(x) -> String:
 	return "%d%%" % roundi(float(x) * 100)
 
+# with one decimal when it needs it (a rolled aura: 12.5%)
+static func pct1(x) -> String:
+	return num(float(x) * 100) + "%"
+
 # ---------- the footprint ----------
 # the tiles a building covers, as [Vector2i] from (0, 0): its own cell list when it has one (`cells`, a list of [x, y]),
 # else its whole w by h. x: a building definition, or a building placed in a battle; turned: quarter turns clockwise.

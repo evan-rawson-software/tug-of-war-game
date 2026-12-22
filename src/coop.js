@@ -77,8 +77,7 @@
 
   // ---- battles ----
   function validKeys(r, keys) {
-    const max = Run.RUN_CFG.loadout;
-    return Array.isArray(keys) && keys.length && keys.length <= max && new Set(keys).size === keys.length && keys.every(k => Run.entry(r, k));
+    return Array.isArray(keys) && keys.length && new Set(keys).size === keys.length && keys.every(k => Run.entry(r, k));
   }
   // the setup the host passes to the battle: player 1 against the node's enemy, each other player against an extra enemy
   function battleSetup(coop) {
@@ -127,7 +126,7 @@
     if ((coop.phase === 'prep' || coop.phase === 'vote') && r.phase === 'map' && coop.votes[p] == null) {
       const reach = reachable(coop); coop.votes[p] = coop.votes[0] != null && reach.includes(coop.votes[0]) ? coop.votes[0] : reach[0]; return true;
     }
-    if (coop.phase === 'loadout' && !coop.ready[p]) { coop.ready[p] = r.pool.map(e => e.key).slice(0, Run.RUN_CFG.loadout); return true; }
+    if (coop.phase === 'loadout' && !coop.ready[p]) { coop.ready[p] = r.pool.map(e => e.key); return true; }
     return false;
   }
 
@@ -150,7 +149,7 @@
     if (!r || coop.phase === 'over') return false;
     let ok = false;
     if (OWN.includes(name)) {
-      if (coop.phase !== 'prep') return false;
+      if (coop.phase !== 'prep' && !(name === 'shopSell' && coop.phase === 'vote')) return false; // selling stays open on the map
       link(coop);
       ok = !!Run[name].apply(null, [r].concat(args));
       // lives are shared: a life taken back at the camp is the team's (placeholder default: each player may take one, up to the max)
@@ -159,6 +158,9 @@
         const price = Run.towerPrice(r);
         coop.runs.forEach(o => { if (o.shop) for (const x of o.shop.items) if (x.kind === 'tower' && !x.sold) x.price = price; });
       }
+    } else if (name === 'arrange') { // moving things about in your own inventory: any time outside a battle
+      if (coop.phase === 'battle') return false;
+      ok = Run.arrange(r, args[0]);
     } else if (name === 'vote') {
       const id = args[0];
       if ((coop.phase !== 'prep' && coop.phase !== 'vote') || r.phase !== 'map' || !reachable(coop).includes(id)) return false;

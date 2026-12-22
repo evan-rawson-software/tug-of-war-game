@@ -11,7 +11,7 @@ function battleBot(st, r, ids) {
   for (let g = 0; g < 30; g++) {
     const opts = [];
     for (const id of ids) {
-      const d = G.DEF[id], c = G.cost(side, d), owned = side.placed.some(b => b.def === d); if (c > side.gold || !spot(side, d)) continue;
+      const d = G.DEF[id], c = G.cost(side, d), owned = side.placed.some(b => G.kin(b.def) === G.kin(d)); if (c > side.gold || G.usedUp(side, d) || !spot(side, d)) continue;
       const v = d.kind === 'spawner' ? power(d, 1) : (owned ? 0 : 60); // spawners by strength per gold, one of each aura
       opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1], p[2]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
     }
@@ -35,7 +35,7 @@ function playRun(seed, o) {
       if (off.relics && off.relics.length) { Run.pick(run, 'relic', Math.floor(r() * off.relics.length)); continue; }
       if (off.canSkip && !off.buildings.length && !off.upgrades.length) { Run.skip(run); continue; }
       if (off.upgrades.length && r() < 0.4) { Run.pick(run, 'upgrade', Math.floor(r() * off.upgrades.length)); continue; } // a head start
-      if (off.buildings.length) { Run.pick(run, 'building', Math.floor(r() * off.buildings.length)); continue; }
+      if (off.buildings.length && Run.pick(run, 'building', Math.floor(r() * off.buildings.length))) continue; // no room for it: skip
       Run.skip(run); continue;
     }
     if (run.phase === 'map') {
@@ -61,7 +61,7 @@ function playRun(seed, o) {
     }
     if (run.phase === 'upgrade') { const ups = Run.upgradable(run); if (ups.length) Run.upgradeNode(run, ups[Math.floor(r() * ups.length)]); else Run.leave(run); continue; } // a head start at the Tempering Anvil
     if (run.phase === 'loadout') {
-      const keys = run.pool.slice().sort((x, y) => (Run.defFor(y).kind === 'spawner') - (Run.defFor(x).kind === 'spawner') || r() - 0.5).slice(0, 6).map(e => e.key);
+      const keys = run.pool.slice().sort((x, y) => (Run.defFor(y).kind === 'spawner') - (Run.defFor(x).kind === 'spawner') || r() - 0.5).map(e => e.key);
       const setup = Run.battleSetup(run, keys), n = Run.node(run, run.at);
       const rec = Echo.begin(run, setup, { training: o.training, name: o.name && o.name(run, n), at: o.at });
       const st = G.newBattle(setup.playerIds, setup.enemy, setup.opts);

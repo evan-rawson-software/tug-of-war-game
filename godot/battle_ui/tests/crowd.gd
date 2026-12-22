@@ -15,8 +15,12 @@ static func board(scr, seed_v: int) -> void:
 	var ids: Array = GD.DEF.keys()
 	for i in range(ids.size() - 1, 0, -1):
 		var j := r.randi() % (i + 1); var t = ids[i]; ids[i] = ids[j]; ids[j] = t
+	var Run = load("res://godot/run/run.gd")
 	for round_i in 3:
-		for id in ids:
+		for own in ids:
+			var d0: Dictionary = GD.DEF[own]
+			# a copy goes down once, so each round brings another copy of every building
+			var id: String = own if round_i == 0 else Run.defForId("%s#-#%s#%s##%d" % [own, d0.faction, d0.element, round_i + 1]).id
 			if not Sim.has_same(s.loadout, GD.DEF[id]): s.loadout.append(GD.DEF[id])
 			var spots := []
 			for y in scr.board.gh:

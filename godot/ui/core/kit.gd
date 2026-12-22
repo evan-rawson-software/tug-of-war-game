@@ -9,6 +9,8 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const UnitStage := preload("res://godot/ui/core/unit_stage.gd")
+const Run := preload("res://godot/run/run.gd")
+const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 
 # behind a pop-up: just enough to set it apart, never dark (docs/screen-rules.md, rule 13)
 const VEIL := Color(0.02, 0.01, 0.01, 0.2)
@@ -192,6 +194,17 @@ static func ribbon(title: String, sub := "", colour := "red") -> Control:
 	v.name = "Ribbon"
 	return v
 
+# a picture of one of your buildings with its roll's colour round it (roll_mark.gd)
+static func deck_pic(def: Dictionary, tex: Texture2D, px := 48) -> TextureRect:
+	var t := icon(tex, px, RollMark.title(def.get("roll")))
+	t.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(px / 13.0, 4.0, 8.0), "line": clampf(px / 18.0, 2.0, 4.0)}))
+	return t
+
+# colours a number on a stat sheet by its own roll
+static func rolled(chip_: Control, rank: int) -> Control:
+	(chip_.get_child(1) as Label).add_theme_color_override("font_color", RollMark.INK[rank])
+	return chip_
+
 # ---------- badges for a building ----------
 # faction, element and rarity, and the aura mark on the few buildings that send no units (what a spawner is and what
 # its unit is like show in its picture and its unit: Evan, 2026-12-22: "don't display icons for Spawner or unit type")
@@ -228,7 +241,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	var top := hbox(14)
 	if o.get("picture") != null:
-		var p := icon(o.picture, 150)
+		var p := deck_pic(def, o.picture, 150)
 		p.custom_minimum_size = Vector2(170, 148)
 		top.add_child(p)
 	var tv := vbox(8)
@@ -262,15 +275,18 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var st := HFlowContainer.new()
 		st.add_theme_constant_override("h_separation", 18); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
-		st.add_child(chip(Icons.heart(), CT.num(u.hp), "InkBold", 30, "Health"))
-		st.add_child(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)))
+		var rl = def.get("roll")
+		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
+		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
 		st.add_child(hbox(6, [icon(Icons.brass(u.dt, 64), 32, CT.dmg_tip(u.dt)), icon(Icons.brass(armor_glyph(u.at), 64), 32, CT.arm_tip(u.at))]))
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
-			bb += "\n[color=#6b5638]Touching spawners also deal +%s damage (+%s per level).[/color]" % [CT.pct(GD.CFG.supportDmg), CT.pct(GD.CFG.supportStep)]
+			var k := float(def.get("supRoll", 1.0))
+			bb += "\n[color=#6b5638]Touching spawners also deal [b][color=#%s]+%s[/color][/b] damage (+%s per level).[/color]" % [
+				RollMark.INK[mini(5, Run.rollRank(def.get("roll")))].to_html(false), CT.pct1(GD.CFG.supportDmg * k), CT.pct1(GD.CFG.supportStep * k)]
 		v.add_child(rich(bb, "InkRich"))
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():

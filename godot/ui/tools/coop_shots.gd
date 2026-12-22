@@ -173,10 +173,6 @@ func _go() -> void:
 				var vb := find_button(main.screen, "Vote")
 				if vb: vb.pressed.emit()
 				await wait(0.8)
-			"loadout":
-				var sb := find_button(main.screen, "Ready")
-				if sb: sb.pressed.emit()
-				await wait(0.5)
 			"coop_wait":
 				if not did_wait:
 					did_wait = true
@@ -207,6 +203,7 @@ func _battle() -> void:
 	scr.hud.hide_banner()
 	for k in 3:
 		var ids: Array = ctl.loadout_ids()
+		if ids.is_empty(): break
 		ctl.pick_card(ids[k % ids.size()])
 		var cells: Array = ctl.ok_cells().keys()
 		if cells.size(): ctl.cell_tap(cells[cells.size() / 2].x, cells[cells.size() / 2].y)
@@ -220,6 +217,7 @@ func _battle() -> void:
 		if r > 0:
 			for k in 2:
 				var ids: Array = ctl.loadout_ids()
+				if ids.is_empty(): break
 				ctl.pick_card(ids[(k + r) % ids.size()])
 				var cells: Array = ctl.ok_cells().keys()
 				if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)

@@ -31,7 +31,7 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, `docs/playtest-10-relic-critic-report.md` and `docs/critic-pass-11-report.md`). Dated records. |
 | `docs/balance-pass-1.md` | The first balance study (2026-12-18). A dated record. |
 | `docs/screen-rules.md` | The rules every screen follows, from Evan's notes. |
-| `docs/cards.md` | Building cards and the shelf used by the starting shop, rewards, market, deck and loadout. |
+| `docs/cards.md` | Building cards and the shelf used by the starting shop, rewards, market and deck. |
 | `docs/controls.md` | Controller, Steam Deck, keyboard and mouse controls. |
 | `docs/accessibility.md` | The Accessibility options in Settings. |
 | `docs/chronicle.md` | Run history (first called the Chronicle): past runs and lifetime stats, and its save format. |
@@ -72,6 +72,7 @@ No page or screen: only what the game's data and the test runs still need.
 |---|---|---|
 | `data.js`, `cards.js` | The numbers, the buildings and the cards' short text. `godot/data/game_data.json` is exported from them. | That JSON is the file people edit |
 | `sim.js`, `run.js`, `coop.js` | The battle, run and co-op rules. Most tests and every win-rate sim run on them. | The tests and sims run on Godot |
+| `bag.js` | The inventory grid's rules (`docs/inventory.md`). | The tests and sims run on Godot |
 | `echo.js`, `echoes-training.js` | Echoes, and the training ones the test bot recorded. | Godot records them |
 | `unit-models-core.js` | Reads the unit models for `tests/unit-models.js`. | That check runs on Godot |
 
@@ -86,11 +87,13 @@ node tests/range.js          # the tower outranges every unit, whatever raises a
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
 node tests/shapes.js         # building shapes: every shape is one piece, turns come round, sets of six fit the board
+node tests/bag.js            # the inventory grid: shapes, room, selling, never stuck
 node tests/run.js            # bots play whole runs with real battles
 node tests/echoes.js         # battles replay the same; Echoes rebuild their recorded bases
 node tests/cards.js          # short card text matches the buildings
 node tests/unit-models.js    # every unit has a model and a light copy; they read, stand and face right; hits line up with the damage
 node tests/coop-battles.js   # co-op battles with 2 to 4 bases a side
+node tests/copies.js         # one placement per copy, stat rolls and their ranks
 node tests/coop-run.js       # whole co-op runs played by bots (2, 3 and 4 players, one leaving)
 ```
 

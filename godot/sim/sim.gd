@@ -369,6 +369,26 @@ static func zeroTypes() -> Dictionary:
 static func base_id(def: Dictionary) -> String:
 	return def.get("base") if truthy(def.get("base")) else def.id
 
+# one placement for each copy you own (src/sim.js usedUp): every entry a side brings is one copy; selling it hands it back
+static func usedUp(side: SideState, def: Dictionary) -> bool:
+	for b in side.placed:
+		if is_same(b.def, def):
+			return true
+	return false
+
+# how many copies of a building (retagged and rolled ones included) stand in the base
+static func copiesPlaced(side: SideState, def: Dictionary) -> int:
+	var id := base_id(def)
+	var n := 0
+	for b in side.placed:
+		if base_id(b.def) == id:
+			n += 1
+	return n
+
+# an aura's stat roll scales the damage it adds (run.gd applyRoll)
+static func supRoll(def: Dictionary) -> float:
+	return float(def.get("supRoll", 1.0))
+
 static func DEF() -> Dictionary:
 	GD.ensure()
 	return GD.DEF
@@ -641,11 +661,13 @@ static func recount(side: SideState) -> void:
 	var seen = {}
 	var counts = {}
 	for b in side.placed:
-		if seen.has(b.def.id):
-			continue
-		seen[b.def.id] = true
-		counts[b.def.faction] = counts.get(b.def.faction, 0) + 1
-		counts[b.def.element] = counts.get(b.def.element, 0) + 1
+		# copies of a building count once for each tag (a retagged copy still counts for its own new tag)
+		for tag in [b.def.faction, b.def.element]:
+			var k = base_id(b.def) + "#" + tag
+			if seen.has(k):
+				continue
+			seen[k] = true
+			counts[tag] = counts.get(tag, 0) + 1
 	if side.tagBonus != null:
 		for k in side.tagBonus:
 			counts[k] = counts.get(k, 0) + int(side.tagBonus[k])
@@ -658,7 +680,7 @@ static func recount(side: SideState) -> void:
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0):
 	var side: SideState = st.sides[si]
 	var def = GD.DEF.get(defId)
-	if st.phase != "build" or def == null or not has_same(side.loadout, def):
+	if st.phase != "build" or def == null or not has_same(side.loadout, def) or usedUp(side, def):
 		return null
 	if not canPlace(side, def, x, y, rot):
 		return null
@@ -688,10 +710,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	return b
 
 static func cost(side: SideState, def: Dictionary) -> float:
-	var n = 0
-	for b in side.placed:
-		if is_same(b.def, def):
-			n += 1
+	var n = copiesPlaced(side, def)
 	return jround(float(def.cost) * (1 + C("copyStep") * n))
 
 static func byUid(side: SideState, uid) -> Building:
@@ -904,7 +923,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 				a = a.duplicate(); a.dmgMult = 1 + av; a.hpMult = 1
 			_apply(s, a)
 			s.hp *= boost
-			s.sup.append([n.uid, supportMult(n.level) - 1])
+			s.sup.append([n.uid, (supportMult(n.level) - 1) * supRoll(n.def)])
 			auraPath(s, ak, av)
 	selfPath(s, b, L)
 	s.dmg *= 1 + supportTotal(s.sup)
@@ -1119,11 +1138,7 @@ static func lastStand(st: Dictionary, as_: SideState) -> float:
 static func lonely(st: Dictionary, side: SideState, b: Building) -> bool:
 	if not (truthy(side.rules.get("lone")) and b.def.kind == "spawner" and st.round % int(C("loneEvery")) == 0):
 		return false
-	var n = 0
-	for p in side.placed:
-		if is_same(p.def, b.def):
-			n += 1
-	return n == 1
+	return copiesPlaced(side, b.def) == 1
 
 static func retrigList(side: SideState) -> Array:
 	var out = []
@@ -2351,7 +2366,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 		var worst = ws[0] if ws.size() else null
 		var bp = []
 		for d in pool:
-			if d.kind == "spawner": bp.append(aiScore(st, d, info, ei))
+			if d.kind == "spawner" and not usedUp(side, d): bp.append(aiScore(st, d, info, ei))
 		var bps = ssort(bp, func(a, b): return b - a)
 		var bestPool = bps[0] if bps.size() else null
 		# JS: bestPool > worst[0] + 8 with bestPool undefined is false
@@ -2370,7 +2385,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 					ups.append(x)
 		var opts = []
 		for d in pool:
-			if cost(side, d) <= side.gold and aiSpot(st, d, ei) != null:
+			if not usedUp(side, d) and cost(side, d) <= side.gold and aiSpot(st, d, ei) != null:
 				var sc = aiScore(st, d, info, ei)
 				if sc > 0:
 					opts.append([sc, d])

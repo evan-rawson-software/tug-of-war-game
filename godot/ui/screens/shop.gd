@@ -1,12 +1,15 @@
 # The Wayfarer's Market (src/run-ui.js renderShop): one shelf of wares (buildings, relics, tower walls and arrows),
-# the first market's deals, and selling a pool building (two presses; the only way to remove one). The stalls in 3D
+# more room for your inventory, the first market's deals, and your inventory under it, where buildings are sold. The stalls in 3D
 # hold the wares that are still for sale.
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
+const BagView := preload("res://godot/ui/core/bag_view.gd")
+const Bag := preload("res://godot/run/bag.gd")
 
 var _shelf: Shelf
 var _order: Array = []
+var bag: BagView
 
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
@@ -16,57 +19,59 @@ func shelf_node() -> Node: return _shelf
 func enter(_d := {}) -> void:
 	guide_screen = "shop"
 	var run: Dictionary = main.run
-	var C: Dictionary = Run.CFG()
 	var items: Array = run.shop.items if run.get("shop") != null else []
-	var col := make_column(10)
+	var col := make_column(12)
 	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "", "red"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
-	_stock(items, {"inspector": box, "columns": mini(7, items.size()), "width": 152, "gap": 14})
+	var tight := items.size() > 7
+	_stock(items, {"inspector": box, "columns": mini(8, items.size()), "width": 138 if tight else 152, "gap": 12 if tight else 14})
 	_shelf.set_meta("tut", "shopWares")
-	col.add_child(section("For sale"))
 	col.add_child(centered(_shelf))
-	# selling
-	var sell := GridContainer.new(); sell.columns = 3
-	sell.add_theme_constant_override("h_separation", 14); sell.add_theme_constant_override("v_separation", 10)
-	var can_sell: bool = run.pool.size() > int(C.minPool)
-	for p in run.pool:
-		var d = Run.defFor(p)
-		var row := Kit.hbox(8)
-		row.add_child(Kit.icon(main.pictures.picture(d), 48))
-		var nl := Kit.label(GD.DEF[p.id].name + ("  Lv %d" % (1 + int(p.head)) if int(p.get("head", 0)) else ""), "Small", false)
-		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		nl.clip_text = true
-		row.add_child(nl)
-		var v := int(Run.sellValue(run, p.key))
-		var b := Kit.btn("+%d" % v, "", null, "", "coin")
-		b.icon = Icons.run_icon("crown", 64)
-		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		b.custom_minimum_size.x = 124
-		b.disabled = not can_sell
-		var key: String = p.key
-		Kit.two_tap(b, "Sell?", func(): main.run_act("shopSell", [key]))
-		b.set_meta("tut", "shopSell")
-		row.add_child(b)
-		var pn := Kit.panel("Shade", row)
-		pn.custom_minimum_size = Vector2(390, 0)
-		sell.add_child(pn)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(0, 200)
-	sc.add_child(sell)
-	col.add_child(section("Sell a building"))
-	col.add_child(sc)
+	col.add_child(Kit.spacer(0, 0, true))
+	col.add_child(_bag_row(true, 58 if relic_room() else 62))
 	main.stage.show_scene("market", {"items": _scene_items(items)}, "shop%d@%s" % [int(run.seed), str(run.at)] + str(items.map(func(x): return x.sold)))
 	var lv := Kit.btn("Leave market", "gold", func(): main.run_act("leave"), "main")
 	lv.set_meta("tut", "shopLeave")
 	lv.custom_minimum_size = Vector2(320, 76)
 	action_bar([lv])
 
+# the inventory under the wares: buildings you buy land in it, and it is where you turn, move and sell them. A ware
+# that doesn't fit yet waits on its shelf until you have made room.
+func _bag_row(sell: bool, cell: int) -> Control:
+	bag = BagView.new()
+	bag.setup(main, {"cell": cell, "side": true, "shelf": 1196 - (cell * int(Bag.cfg().w) + 28) - 14, "sell": sell})
+	bag.name = "Bag"
+	bag.set_meta("tut", "shopSell")
+	_shelf.other = func(c: Container):
+		var v := Kit.vbox(10)
+		v.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		bag.fill_sheet(v, bag.sel)
+		c.add_child(v)
+	bag.chosen.connect(func(k):
+		if k == "": return
+		if k == Bag.NEW: _shelf.select(_order.find(_waiting()), false)
+		else: _shelf.select(-1, false))
+	_shelf.chosen.connect(func(j):
+		if bag.sel != "" and bag.sel != Bag.NEW: bag.choose("")
+		if bag.new_id != "" and _waiting() != _order[j]: bag.hold(""))
+	bag.ready_changed.connect(func(_ok): if bag.new_id != "": _shelf.select(_order.find(_waiting()), false))
+	bag.sold.connect(func(k): main.run_act("shopSell", [k]))
+	if bag.new_id != "" and _waiting() < 0: bag.hold("")
+	if bag.new_id != "": _shelf.select(_order.find(_waiting()), false)
+	return bag
+
+# the ware that waits in the inventory for a place, or -1
+func _waiting() -> int:
+	var items: Array = main.run.shop.items
+	for i in items.size():
+		if items[i].kind == "building" and not items[i].sold and items[i].id == bag.new_id: return i
+	return -1
+
 # the shelf of wares, buildings first; it opens on o.sel, else on the first ware you can buy
 func _stock(items: Array, o: Dictionary) -> void:
 	_order = []
-	for k in ["building", "relic", "tower"]:
+	for k in ["building", "relic", "room", "tower"]:
 		for i in items.size():
 			if items[i].kind == k: _order.append(i)
 	var first_buy := -1
@@ -85,13 +90,17 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		"badge": ("Full price" if it.get("dealGone", false) else "Deal") if deal and not it.sold else "",
 		"actions": func(): return [_buy_btn(i)]}
 	if it.kind == "building":
-		var d: Dictionary = GD.DEF[it.id]
+		var d: Dictionary = Run.offerDef(it.id, it.get("roll"))
 		w.def = d
 		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it)})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
 		w.detail = func(): return _relic_detail(it)
+	elif it.kind == "room":
+		w.name = "Extra room"
+		w.icon = Icons.glyph("grid", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
+		w.detail = func(): return _room_detail(it)
 	else:
 		w.name = "Tower " + ("walls" if it.id == "hp" else "arrows")
 		w.icon = Icons.glyph("walls" if it.id == "hp" else "arrows", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
@@ -102,7 +111,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 func _scene_items(items: Array) -> Array:
 	return items.map(func(it):
 		var x: Dictionary = it.duplicate()
-		if it.kind == "building": x.def = GD.DEF[it.id]
+		if it.kind == "building": x.def = Run.offerDef(it.id, it.get("roll"))
 		return x)
 
 func _deal_line(it: Dictionary) -> String:
@@ -117,6 +126,11 @@ func _relic_detail(it: Dictionary) -> Control:
 	var dl := _deal_line(it)
 	if dl != "": v.add_child(Kit.rich(dl, "InkRich"))
 	return v
+
+# more inventory (Evan, 2026-12-22: "Buy it at markets"); it stays for sale at a higher price
+func _room_detail(it: Dictionary) -> Control:
+	var top := Kit.hbox(14, [Kit.icon(Icons.glyph("grid", Color("#5a3a0c"), 160, 1.8), 100), Kit.label("Extra room", "InkHeading")])
+	return Kit.vbox(12, [top, Kit.rich("Opens %d more tiles in your inventory." % int(it.amount), "InkRich")] if not it.sold else [top])
 
 func _tower_detail(it: Dictionary) -> Control:
 	var v := Kit.vbox(12)
@@ -133,13 +147,32 @@ func _tower_detail(it: Dictionary) -> Control:
 
 func _buy_btn(i: int) -> Button:
 	var it: Dictionary = main.run.shop.items[i]
-	var b := Kit.btn("Sold" if it.sold else "Buy: %d crowns" % int(it.price), "" if it.sold else "gold", func(): _buy(i), "alt", "coin")
-	b.disabled = it.sold or float(main.run.crowns) < float(it.price)
+	return _buy_as(i, "Sold" if it.sold else "Buy: %d crowns" % int(it.price), it.sold or float(main.run.crowns) < float(it.price), "alt")
+
+# a Buy button: it says Make room while the building has no place, and waits (greyed out) until one is made
+func _buy_as(i: int, text: String, off: bool, pad: String) -> Button:
+	var it: Dictionary = main.run.shop.items[i]
+	var waits: bool = not off and it.kind == "building" and bag != null and bag.new_id == it.id
+	var tight: bool = not off and not waits and it.kind == "building" and not _fits(it.id)
+	var b := Kit.btn("Make room" if tight else text, "" if it.sold else "gold", func(): _buy(i), pad, "page" if tight else "coin")
+	b.disabled = off or (waits and not bag.all_placed())
 	b.custom_minimum_size = Vector2(360, 70)
 	return b
 
+func _fits(id: String) -> bool:
+	return (bag == null or bag.all_placed()) and Bag.spot(main.run, id) != null
+
 func _buy(i: int) -> void:
-	main.run_act("shopBuy", [i])
+	var it: Dictionary = main.run.shop.items[i]
+	if it.kind != "building" or it.sold or float(main.run.crowns) < float(it.price):
+		main.run_act("shopBuy", [i])
+	elif bag.new_id == it.id:
+		if bag.all_placed(): main.run_act("shopBuy", [i, bag.layout.duplicate()])
+		else: GameAudio.ui("deny")
+	elif _fits(it.id): main.run_act("shopBuy", [i])
+	else:
+		bag.hold(it.id, it.get("roll"))
+		bag.choose(Bag.NEW)
 
 func default_focus() -> Control:
 	return _shelf.tile(maxi(0, _shelf.sel)) if _shelf else null

@@ -4,6 +4,7 @@ extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Run := preload("res://godot/run/run.gd")
 const RULES := ["lattice", "stakes", "pennant", "skyhook", "lone"]
 
 class Lcg:
@@ -24,12 +25,17 @@ static func scenario(seed_value: int) -> Dictionary:
 		var t = ids[i]; ids[i] = ids[j]; ids[j] = t
 		i -= 1
 	var pool = ids.slice(0, 6)
+	for k in 3:
+		var b: Dictionary = GD.DEF[pool[k]]
+		var roll = []
+		for z in 2: roll.append((int(floorf(r.next() * 17)) - 8) * 5)
+		pool.append(Run.defFor({"id": b.id, "faction": b.faction, "element": b.element, "roll": roll}, 2).id)
 	var tags: Array = GD.FACTIONS + GD.ELEMENTS
 	var player = {"head": {}, "rules": {}, "tagBonus": {}}
 	# JavaScript works out the key before the value, so take the random numbers in that order
-	var k1 = pool[int(floorf(r.next() * 6))]
+	var k1 = pool[int(floorf(r.next() * 9))]
 	player.head[k1] = floorf(r.next() * 4)
-	var k2 = pool[int(floorf(r.next() * 6))]
+	var k2 = pool[int(floorf(r.next() * 9))]
 	player.head[k2] = floorf(r.next() * 5)
 	for k in RULES:
 		if r.next() < 0.3: player.rules[k] = 1

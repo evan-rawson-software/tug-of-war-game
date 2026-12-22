@@ -1,11 +1,10 @@
-# Co-op: waiting for the team (src/run-ui.js renderWait). After locking in a loadout, until everyone has, and while
-# the battle opens: the enemies at this stop, one for each player, and Change my loadout. The team strip shows who is
+# Co-op: waiting for the team (src/run-ui.js renderWait). Until everyone is ready, and while
+# the battle opens: the enemies at this stop, one for each player. The team strip shows who is
 # still picking.
 extends "res://godot/ui/core/screen.gd"
 
 const Coop := preload("res://godot/run/coop.gd")
 
-var _first: Button
 
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
@@ -34,14 +33,6 @@ func enter(_d := {}) -> void:
 		v.add_child(fr)
 		var p := Kit.panel("Parchment", v)
 		col.add_child(p)
-	var buttons := []
-	var fits: bool = run.pool.size() <= int(Run.CFG().loadout)
-	if c.phase == "loadout" and c.ready[c.me] and not fits:
-		_first = Kit.btn("Change loadout", "", func(): main.run_act("unready"), "back")
-		_first.name = "Unready"
-		buttons.append(_first)
-	if not buttons.is_empty():
-		action_bar(buttons)
 
 func default_focus() -> Control:
-	return _first
+	return null

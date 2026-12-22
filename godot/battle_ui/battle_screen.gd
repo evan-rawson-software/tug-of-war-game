@@ -69,7 +69,6 @@ var _picked_at := Vector2.INF     # where the last click picked a building (agai
 var _picked_from := Transform3D() # and from where the camera saw it
 var _touch := false               # the last pointer input was a touch
 var _touch_ghost := false         # a touch has put the placing ghost down (a second tap or Place builds it)
-var _last_card := ""              # the last card placed, which the bumpers bring back after placing ends
 var _seed := 7
 var _frame_wait := -1.0   # the build view frames your base in the free part of the screen once its glide ends
 var shell = null          # the run screens' router, when the battle is part of a run
@@ -548,8 +547,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e.is_action_pressed("tow_alt") and build:
 		ctl.turn(); get_viewport().set_input_as_handled()
 	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and build:
-		if ctl.sel_card == "" and _last_card != "" and ctl.loadout_ids().has(_last_card): ctl.pick_card(_last_card)
-		else: ctl.step_card(1 if e.is_action_pressed("tow_tab_next") else -1)
+		ctl.step_card(1 if e.is_action_pressed("tow_tab_next") else -1)
 		# the controller goes on with its tile cursor; with the keyboard the ghost stays at the mouse if it's on the field
 		if not e is InputEventKey or _mouse == Vector2.INF: _to_board()
 		get_viewport().set_input_as_handled()
@@ -596,7 +594,8 @@ func _key(k: int, build: bool) -> bool:
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	var n := k - KEY_1
-	var ids: Array = ctl.loadout_ids()
+	if n == 7 and ctl.pages() > 1: ctl.next_page(); return true
+	var ids: Array = ctl.page_ids()
 	if n >= 0 and n < 8 and n < ids.size(): ctl.pick_card(ids[n]); return true
 	if k == KEY_B and (ctl.sel_card != "" or ctl.sel_uid): ctl.deselect(); return true
 	return _hotkey(k)
@@ -624,9 +623,9 @@ func _place_ghost(keep: bool) -> void:
 	if not ctl.is_build() or ctl.sel_card == "" or board.ghost_at.x <= -99: return
 	var id: String = ctl.sel_card
 	if ctl.place_at(board.ghost_at):
-		_last_card = id
 		_touch_ghost = false
-		if not keep: ctl.stop_placing()
+		if keep: ctl.pick_twin(id)
+		else: ctl.stop_placing()
 
 # the touch Place button: under the ghost a touch put down
 func _place_button() -> void:
