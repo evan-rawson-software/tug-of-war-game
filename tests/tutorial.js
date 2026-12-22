@@ -55,13 +55,14 @@ async function open(storage, query, webdriver) {
   ok(d().body.dataset.tutScreen === 'draft' && h() === 'Starting draft', 'tapping New run moves on and the draft chapter starts: ' + h());
   await next();
   ok(h() === 'Free reroll', 'the free reroll is pointed out');
-  await next();
+  click($('btnRerollB')); const lit = $('tutSpot').className; await tick(); await tick(); // using it takes its button away
+  ok(lit !== 'none' && $('tutSpot').className !== 'none' && h() === 'Starting draft', 'rerolling moves the guide on and never leaves the whole screen dark: ' + h());
   click(d().querySelector('#runBody .offer .take')); await tick();
   for (let i = 0; i < 8 && d().body.dataset.tutScreen === 'draft'; i++) { click(d().querySelector('#runBody .offer .take')); await sleep(40); }
   await tick();
   ok(d().body.dataset.tutScreen === 'map' && h() === 'Lives', 'map chapter starts after the draft: ' + h());
   await readChapter('Where to go');
-  ok(h() === 'Where to go', 'map: lives, crowns, pool, boss, then where to go');
+  ok(h() === 'Where to go', 'map: lives, crowns, deck, boss, then where to go');
   const node = d().querySelector('#mapField .node.reach'); click(node); await tick(); await tick();
   ok(h() === 'Scouting', 'scouting a camp moves on by itself: ' + h());
   await next();
@@ -70,10 +71,14 @@ async function open(storage, query, webdriver) {
   click($('btnTravel')); await tick(); await tick();
   ok(!on() || h() !== 'The run map', 'the map chapter ends on leaving the map');
   if (/battle|elite/.test(nodeType)) {
-    ok(h() === 'Loadout', 'loadout chapter: ' + h());
-    await readChapter();
-    if ($('btnStart').disabled) click(d().querySelector('#cards .card .pick'));
-    click($('btnStart')); await waitFor('Two towers');
+    // with 6 buildings or fewer the loadout screen is skipped (Evan, 2026-12-19: "Skip it while it fits")
+    if (d().querySelector('#screenLoadout:not([hidden])')) {
+      ok(h() === 'Loadout', 'loadout chapter: ' + h());
+      await readChapter();
+      if ($('btnStart').disabled) click(d().querySelector('#cards .card .pick'));
+      click($('btnStart'));
+    }
+    await waitFor('Two towers');
     ok(h() === 'Two towers', 'build chapter starts in the battle: ' + h());
     await readChapter('Your base');
     ok(h() === 'Your base', 'build: towers, gold, build menu, then the base');

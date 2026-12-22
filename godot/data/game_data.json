@@ -840,7 +840,7 @@
   },
   {
    "id": "d_light",
-   "name": "Dawn Cannon",
+   "name": "Dawnfire Battery",
    "faction": "Dwarves",
    "element": "Light",
    "kind": "spawner",
@@ -1659,7 +1659,7 @@
   },
   {
    "id": "u_earth",
-   "name": "Bonehurler",
+   "name": "Boneyard",
    "faction": "Undead",
    "element": "Earth",
    "kind": "spawner",

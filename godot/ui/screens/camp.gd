@@ -13,6 +13,7 @@ var _trade: Button
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return _shelf
 
 func enter(_d := {}) -> void:
 	guide_screen = "camp"
@@ -57,7 +58,7 @@ func _option(row: Control, title: String, icon: String, text: String, label: Str
 	var v := Kit.vbox(10)
 	p.add_child(v)
 	var h := Kit.hbox(12)
-	var tex: Texture2D = Icons.glyph(icon, Color("#ff8a7a"), 56) if icon == "hp" else Icons.badge(icon, 96)
+	var tex: Texture2D = Icons.heart() if icon == "hp" else Icons.badge(icon, 96)
 	if tex: h.add_child(Kit.icon(tex, 52))
 	h.add_child(Kit.label(title, "Subhead"))
 	v.add_child(h)

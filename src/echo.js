@@ -27,7 +27,11 @@
   // ---- rules version: Echoes made under other rules are never served ----
   // worked out once, when this file loads, before any screen code can touch the data tables
   function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
-  const RULES = 'r' + ECHO_CFG.SIM_VERSION + '-' + fnv(JSON.stringify([D.CFG, D.TYPE_TABLE, D.SUMMONS, D.BUILDINGS, D.START_CELLS, D.UNLOCK_ORDER, Run.RUN_CFG]));
+  // building names are display only: the two renamed on 2026-12-22 count under their old names here, so Echoes recorded
+  // before the rename keep their version (drop this map the next time the rules change anyway)
+  const OLD_NAMES = { d_light: 'Dawn Cannon', u_earth: 'Bonehurler' };
+  const ruled = BUILDINGS.map(b => OLD_NAMES[b.id] ? Object.assign({}, b, { name: OLD_NAMES[b.id] }) : b);
+  const RULES = 'r' + ECHO_CFG.SIM_VERSION + '-' + fnv(JSON.stringify([D.CFG, D.TYPE_TABLE, D.SUMMONS, ruled, D.START_CELLS, D.UNLOCK_ORDER, Run.RUN_CFG]));
   const rulesVersion = () => RULES;
 
   // ---- strength score (placeholder formula from the plan), from run state only ----

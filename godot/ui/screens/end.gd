@@ -1,5 +1,5 @@
 # The end of a run (src/run-ui.js renderEnd): Run won or Run lost over the fallen tower, the battles won and lost,
-# lives and crowns left, the crowns earned and floors climbed, the tower bonus, the final pool, the relics and the road
+# lives and crowns left, the crowns earned and floors climbed, the tower bonus, the final deck, the relics and the road
 # (the run's log). Title or New run.
 extends "res://godot/ui/core/screen.gd"
 
@@ -55,7 +55,7 @@ func enter(_d := {}) -> void:
 		if nd != null and nd.type == "midboss":
 			mid_line = " Mid-run boss: %s." % ("beaten" if int(run.get("stats", {}).get("midbossWon", 0)) > 0 else "not beaten")
 	v.add_child(Kit.label("Crowns earned in the run: %d. Floors climbed: %d of %d.%s" % [int(run.get("stats", {}).get("crownsEarned", 0)), run.visited.size(), run.map.floors.size(), mid_line], "Ink", true))
-	v.add_child(Kit.label(main.tower_line(), "Ink", true))
+	if main.tower_line() != "": v.add_child(Kit.label(main.tower_line(), "Ink", true))
 	v.add_child(Kit.label("Relics (%d)" % run.relics.size(), "InkHeading"))
 	var rr := Kit.hbox(8)
 	for id in run.relics:
@@ -63,7 +63,7 @@ func enter(_d := {}) -> void:
 		rr.add_child(Kit.icon(Icons.relic(id, 96), 48, Run.describeRelic(id)))
 	if run.relics.is_empty(): rr.add_child(Kit.label("None", "InkSmall"))
 	v.add_child(rr)
-	# the final pool and the road, on the right
+	# the final deck and the road, on the right
 	var right := Kit.panel("Parchment")
 	right.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
 	right.offset_left = -820; right.offset_right = -60; right.offset_top = 260; right.offset_bottom = -150
@@ -74,7 +74,7 @@ func enter(_d := {}) -> void:
 	var rv := Kit.vbox(10)
 	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(rv)
-	rv.add_child(Kit.label("Final pool (%d)" % run.pool.size(), "InkHeading"))
+	rv.add_child(Kit.label("Final deck (%d)" % run.pool.size(), "InkHeading"))
 	var pg := GridContainer.new(); pg.columns = 2
 	pg.add_theme_constant_override("h_separation", 16)
 	for p in run.pool:

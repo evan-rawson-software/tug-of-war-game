@@ -34,7 +34,7 @@ the same model turned a quarter.
 | Lightning Rod | Dwarves Storm | aura | 1×1 | an iron mast with copper coils on an eight-sided stone base |
 | Stonebreaker Gate | Dwarves Earth | spawner | 3×3 | a rune-cut gate between two squat towers, with a stone golem kneeling on guard in front |
 | Runecaster's Vault | Dwarves Shadow | spawner | 1×2 | a heavy vault with a round door, behind a row of glowing runestones |
-| Dawn Cannon | Dwarves Light | spawner | 2×2 | a round stone bastion with a great bronze cannon on a carriage |
+| Dawnfire Battery | Dwarves Light | spawner | 2×2 | a round stone bastion with a great bronze cannon on a carriage |
 | Sunfire Circle | Elves Fire | spawner | 1×2 | a ring of slender leaf-tipped pillars round a fire bowl, a small pavilion behind |
 | Frostwing Aerie | Elves Frost | spawner | 2×1 | a tall tree with a nest high up and a white bird on it, a lodge at its foot |
 | Stormbow Lodge | Elves Storm | spawner | 1×2 | a long lodge with a giant bow standing over its door and a target |
@@ -50,7 +50,7 @@ the same model turned a quarter.
 | Cinder Crypt | Undead Fire | spawner | 1×2 | a columned mausoleum with burning urns on pillars either side |
 | Bone Chill Obelisk | Undead Frost | aura | 1×1 | a tall obelisk on stepped stone, ringed with bones and frost |
 | Barrow of Wights | Undead Storm | spawner | 2×1 | a long grassy burial mound with a stone doorway and standing stones on top |
-| Bonehurler | Undead Earth | spawner | 2×2 | a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls |
+| Boneyard | Undead Earth | spawner | 2×2 | a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls |
 | Wraithspire | Undead Shadow | spawner | 3×3 | the tallest building, a twisted spire of dark stone with floating rings |
 | Pale Sanctum | Undead Light | spawner | 1×2 | a ruined chapel of broken pointed arches round a glowing altar |
 | Brimstone Altar | Demons Fire | aura | 1×1 | a stepped altar with two great horns and a basin of lava |

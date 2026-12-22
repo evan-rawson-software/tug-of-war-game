@@ -263,9 +263,9 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
     const build = r.build && r.build.faction ? `${dot(FCOL[r.build.faction])}${esc(r.build.faction)} · ${dot(ECOL[r.build.element])}${esc(r.build.element)}` : 'No buildings yet';
     const top = Object.entries(r.buildings || {}).sort((a, b) => b[1].brought - a[1].brought || b[1].damage - a[1].damage).slice(0, 3).map(([id]) => esc(nameOf(id)));
     const battles = (r.battles || []).map(b => `<tr><td>${b.floor}</td><td>${TYPE[b.type] || esc(b.type)}: ${esc(b.enemy)}</td><td>${b.won ? 'Won' : b.quit ? 'Quit' : b.reloaded ? 'Reloaded' : 'Lost'}</td><td class="n">${b.rounds || '–'}</td><td class="n">${num(b.kills)}</td></tr>`).join('');
-    return `<details class="row chRun"><summary><span class="chRes ${cls}">${label}</span><div class="grow"><div><b>Floor ${r.floor_reached} of ${r.floors_total}</b> · ${build}</div>` +
+    return `<details class="row chRun"><summary><span class="chRes ${cls}">${label}</span><div class="grow"><div><b>Floor ${r.floor_reached}</b> · ${build}</div>` +
       `<div class="meta">${day(r.started_at)} · ${dur(r.play_seconds)} · ${r.battles_won} won, ${r.battles_lost} lost · seed ${r.seed}</div></div></summary>` +
-      `<div class="chMore"><div><b>Most brought:</b> ${top.length ? top.join(', ') : 'none brought yet'}${r.pool && r.pool.length ? ` <span class="mute">(${r.pool.length} in the pool)</span>` : ''}</div>` +
+      `<div class="chMore"><div><b>Most brought:</b> ${top.length ? top.join(', ') : 'none brought yet'}${r.pool && r.pool.length ? ` <span class="mute">(${r.pool.length} in the deck)</span>` : ''}</div>` +
       `<div class="mute">Kills ${num(r.kills)} · damage ${num(r.damage)} · crowns earned ${num(r.crowns_earned)} · relics ${(r.relics || []).length} · lives left ${r.lives_left}</div>` +
       (battles ? `<table><tr><th>Floor</th><th>Enemy</th><th>Result</th><th class="n">Rounds</th><th class="n">Kills</th></tr>${battles}</table>` : '<div class="mute">No battles fought.</div>') +
       (r.partial ? '<div class="mute small">Started before Run history was added, so the start of this run is missing.</div>' : '') + '</div></details>';
@@ -303,7 +303,7 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
       .map(([id, r]) => `<div class="r"><div class="grow">${esc(unitOf(id) ? unitOf(id) + 's' : nameOf(id))}<div class="mute small">from ${esc(nameOf(id))} · ${num(r.damage)} damage</div></div><b>${num(r.kills)}</b></div>`);
     body.insertAdjacentHTML('beforeend', topList('Deadliest units (kills)', dead, 'No kills yet.'));
     const wins = Object.entries(t.wins_by_faction || {}).sort((a, b) => b[1] - a[1]);
-    body.insertAdjacentHTML('beforeend', topList('Runs won by faction', wins.map(([f, n]) => `<div class="r"><div class="grow">${dot(FCOL[f])}${esc(f)}</div><b>${num(n)}</b></div>`), 'Win a run and the faction your pool leaned on shows up here.'));
+    body.insertAdjacentHTML('beforeend', topList('Runs won by faction', wins.map(([f, n]) => `<div class="r"><div class="grow">${dot(FCOL[f])}${esc(f)}</div><b>${num(n)}</b></div>`), 'Win a run and the faction your deck leaned on shows up here.'));
     const wrap = doc.createElement('div'); wrap.style.cssText = 'margin-top:16px;text-align:center';
     const clr = doc.createElement('button'); clr.className = 'btn'; clr.id = 'btnChClear'; clr.textContent = 'Clear run history';
     clr.onclick = () => {

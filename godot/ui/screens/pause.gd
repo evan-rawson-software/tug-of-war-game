@@ -53,20 +53,20 @@ func _menu() -> void:
 		var lv := Kit.btn("Leave the co-op run", "title", _confirm_leave)
 		lv.name = "LeaveCoop"
 		buttons = [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings()),
-			Kit.btn("Your pool", "title", func(): close(); main.show_pool()), lv]
+			Kit.btn("Your deck", "title", func(): close(); main.show_pool()), lv]
 	elif in_battle():
 		v.add_child(Kit.label("The battle waits while this menu is open.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 		_first = Kit.btn("Resume battle", "title_gold", close, "back")
 		var q := Kit.btn("Quit battle", "title", _confirm_quit)
 		q.name = "QuitBattle"
 		buttons = [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings()),
-			Kit.btn("Your pool", "title", func(): close(); main.show_pool()), q]
+			Kit.btn("Your deck", "title", func(): close(); main.show_pool()), q]
 	else:
 		v.add_child(Kit.label("Your run is saved after every step.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 		_first = Kit.btn("Resume", "title_gold", close, "back")
 		buttons = [_first,
 			Kit.btn("Settings", "title", func(): close(); main.open_settings()),
-			Kit.btn("Your pool", "title", func(): close(); main.show_pool()),
+			Kit.btn("Your deck", "title", func(): close(); main.show_pool()),
 			Kit.btn("Save and return to title", "title", func(): close(); main.to_title()),
 			Kit.btn("Quit the game", "title", func(): main.quit_game())]
 	for b in buttons:
