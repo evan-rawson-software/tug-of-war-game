@@ -47,6 +47,13 @@ func active() -> bool:
 func _seen(id: String) -> bool:
 	return id in GameSettings.guide.get("seen", [])
 
+# a chapter counts as run if it has been seen, or one it replaced has (`was`: a player who met the old starting draft)
+func _ran(id: String) -> bool:
+	if _seen(id): return true
+	for c in Steps.CHAPTERS:
+		if c.id == id: return c.get("was", []).any(_seen)
+	return false
+
 # a screen showed: end a chapter that belonged to another screen, start this screen's chapter if it hasn't run
 func on_screen(name: String) -> void:
 	if chapter != null and chapter.screen != name:
@@ -57,7 +64,7 @@ func on_screen(name: String) -> void:
 		if c.screen != name or _seen(c.id): continue
 		var ok := true
 		for a in c.get("after", []):
-			if not _seen(a): ok = false
+			if not _ran(a): ok = false
 		if not ok: continue
 		chapter = c
 		step = -1
