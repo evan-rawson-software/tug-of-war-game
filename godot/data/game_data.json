@@ -3331,6 +3331,36 @@
    },
    "rollMax": 40,
    "rollStep": 5,
+   "rollRanks": [
+    {
+     "name": "Cracked",
+     "at": 0
+    },
+    {
+     "name": "Dull",
+     "at": 0.25
+    },
+    {
+     "name": "Fair",
+     "at": 0.42
+    },
+    {
+     "name": "Fine",
+     "at": 0.58
+    },
+    {
+     "name": "Choice",
+     "at": 0.75
+    },
+    {
+     "name": "Masterful",
+     "at": 0.9
+    },
+    {
+     "name": "Flawless",
+     "at": 0.99
+    }
+   ],
    "shopBuildings": 3,
    "shopRelics": 2,
    "price": {

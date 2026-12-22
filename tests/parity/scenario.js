@@ -10,7 +10,7 @@ function scenario(D, G, seed) {
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
   const pool = ids.slice(0, 6);
   // rolled copies too: three of the six again, each with its own stat roll
-  for (let k = 0; k < 3; k++) { const b = D.BUILDINGS.find(x => x.id === pool[k]), one = () => (Math.floor(r() * 17) - 8) * 5, roll = b.unit ? [one(), one()] : [one()]; pool.push(Run.defFor({ id: b.id, faction: b.faction, element: b.element, roll }, 2).id); }
+  for (let k = 0; k < 3; k++) { const b = D.BUILDINGS.find(x => x.id === pool[k]), one = () => (Math.floor(r() * 17) - 8) * 5, roll = [one(), one()]; pool.push(Run.defFor({ id: b.id, faction: b.faction, element: b.element, roll }, 2).id); }
   const tags = D.FACTIONS.concat(D.ELEMENTS);
   const player = { head: {}, rules: {}, tagBonus: {} };
   player.head[pool[Math.floor(r() * 9)]] = Math.floor(r() * 4);
