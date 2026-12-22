@@ -1,1 +1,1 @@
-{"top": 1.278, "crest": [0.04, 1.278, -0.03], "slug": "e_shadow", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 3494}
+{"top": 1.757, "crest": [-0.571, 1.757, -0.25], "shape": "#./##", "slug": "e_shadow", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 6282}
