@@ -263,7 +263,7 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
     const build = r.build && r.build.faction ? `${dot(FCOL[r.build.faction])}${esc(r.build.faction)} · ${dot(ECOL[r.build.element])}${esc(r.build.element)}` : 'No buildings yet';
     const top = Object.entries(r.buildings || {}).sort((a, b) => b[1].brought - a[1].brought || b[1].damage - a[1].damage).slice(0, 3).map(([id]) => esc(nameOf(id)));
     const battles = (r.battles || []).map(b => `<tr><td>${b.floor}</td><td>${TYPE[b.type] || esc(b.type)}: ${esc(b.enemy)}</td><td>${b.won ? 'Won' : b.quit ? 'Quit' : b.reloaded ? 'Reloaded' : 'Lost'}</td><td class="n">${b.rounds || '–'}</td><td class="n">${num(b.kills)}</td></tr>`).join('');
-    return `<details class="row chRun"><summary><span class="chRes ${cls}">${label}</span><div class="grow"><div><b>Floor ${r.floor_reached} of ${r.floors_total}</b> · ${build}</div>` +
+    return `<details class="row chRun"><summary><span class="chRes ${cls}">${label}</span><div class="grow"><div><b>Floor ${r.floor_reached}</b> · ${build}</div>` +
       `<div class="meta">${day(r.started_at)} · ${dur(r.play_seconds)} · ${r.battles_won} won, ${r.battles_lost} lost</div></div></summary>` +
       `<div class="chMore"><div><b>Most brought:</b> ${top.length ? top.join(', ') : 'none brought yet'}</div>` +
       `<div class="mute">Kills ${num(r.kills)} · damage ${num(r.damage)} · crowns earned ${num(r.crowns_earned)} · relics ${(r.relics || []).length} · lives left ${r.lives_left}</div>` +

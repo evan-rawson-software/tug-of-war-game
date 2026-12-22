@@ -1,14 +1,14 @@
 # Splash and loading: the Muster screen
 
-Status (2026-12-18): built in the browser demo (`src/boot.js`). Not a confirmed design decision: the look and the "Tap to start" step were chosen by Claude and wait for the owner's review.
+Status (2026-12-18): built in the browser demo (`src/boot.js`). Not a confirmed design decision: the look and the start step were chosen by Claude. Evan reviewed it on 2026-12-22: no tagline, slower tips in a box that keeps its height, and a start prompt that doesn't look like a button (all built here); a new logo and background are still to come.
 
 ## What the player sees
 
 One screen, in three phases, over the title screen:
 
-1. **Splash** (about 1.4 s): the Rope Crest (your blue banner and the enemy's red one pulling one gold rope, with a knot in a brass ring) and the title "Tug of War" with the line "Pull. Hold. Break their tower." A tap, click or key skips straight to the next phase.
-2. **Loading**: an oak panel with a brass progress bar, the percentage, the step being loaded and a tip on parchment. The tip changes every 6 seconds.
-3. **Ready**: the bar is replaced by a "Tap to start" button. Any tap, click, key or controller button closes the screen and shows the title screen, already in 3D. In the browser this tap is also the first tap that lets music play, so the title music starts with it.
+1. **Splash** (about 1.4 s): the Rope Crest (your blue banner and the enemy's red one pulling one gold rope, with a knot in a brass ring) and the title "Tug of War". A tap, click or key skips straight to the next phase.
+2. **Loading**: a brass progress bar with the percentage and the step being loaded, and under it a tip on parchment. Each tip stays at least 12 seconds (`TIP_MS`); the clock starts when the tip can be read, not during the splash. The tip box never changes height: every tip is laid out in the same place and only one is visible, so the box is as tall as the longest one at any width and text size, and it keeps the height it first showed at when the web font arrives.
+3. **Ready**: the bar gives way to "Tap to enter the battlefield", plain gold text that slowly pulses, in the space the bar had, so nothing moves. It has no box, but it is still a real button with focus, so the keyboard, a controller and screen readers can use it. The tips keep changing while it waits. Any tap, click, key or controller button closes the screen and shows the title screen, already in 3D. In the browser this tap is also the first tap that lets music play, so the title music starts with it.
 
 If loading finishes during the splash, the loading phase is skipped. If the 3D can't load (offline, blocked, no WebGL), the screen still finishes and the flat screens are used. Nothing can keep the player on it for more than 25 seconds.
 
@@ -28,7 +28,7 @@ The bar eases toward the real total and never runs ahead of it. When a file is a
 
 ## Load times (measured 2026-12-18)
 
-Cold load, no cache, in headless Chrome with a 4× slower CPU for the phone profiles, from the start of the page to "Tap to start":
+Cold load, no cache, in headless Chrome with a 4× slower CPU for the phone profiles, from the start of the page to the start prompt (called "Tap to start" then):
 
 | Profile | Fonts | three.js | 3D title drawn | Tap to start |
 |---|---|---|---|---|

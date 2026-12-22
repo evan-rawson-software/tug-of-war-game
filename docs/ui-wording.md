@@ -32,7 +32,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | Empty filter | No building has that faction and element filter together. | No building matches both filters. |
 | Unit stats | Health 70, damage 7 every 1.2s, range 16, speed 6 | HP 70 · DMG 7 every 1.2s · Range 16 · Speed 6 |
 | Counter hint | Piercing: strong against Light, weak against Medium. | Piercing: strong vs Light, weak vs Medium |
-| Size | 1×2 tiles | 1×2 |
+| Size | 1×2 tiles | 1×2 (drawn since 2026-12-22) |
 | Partner line | Partner effect: … (Active: touching X.) / (No partner touching.) | Partner: … Active (X) / Inactive |
 | Aura line | Support: every spawner it touches deals 15% more damage, and 10% more for each level of this building. | Aura: touching spawners deal +15% damage (+10% per level). |
 | Phase | Round 3 · Build / Combat paused | Round 3 / Build phase |
@@ -88,3 +88,28 @@ These are names recorded in `design-decisions.md` or the building drafts, so the
 - "Partner" for the same-element, other-faction adjacency: "link" or "adjacency bonus" are the common words.
 - Ability names in the building drafts: "Life drain" is usually "Lifesteal", "Spiked armor" usually "Thorns".
 - Building descriptions in `src/data.js` were not reworded; they are unreviewed drafts and another branch is editing that file.
+
+## Evan's notes, 2026-12-22 (first part)
+
+His general rule: less redundant text. If an icon or the screen itself already says it, leave the words out.
+
+| Where | Before | After |
+|---|---|---|
+| Splash and title | Pull. Hold. Break their tower. | (removed) |
+| Splash | Tap to start (a gold button) | Tap to enter the battlefield (plain pulsing text) |
+| Title | Co-op (2 to 4 players) | Online Co-op |
+| Title | Single battle (test mode) | Test battle |
+| Run bar | Hearts and "Lives", 40 "Crowns" | Hearts, 40 |
+| Run bar | "Relics 0" button with a list | One icon per relic under the bar; name and effect on hover, focus or tap; nothing without relics |
+| Run bar | Pool | Deck |
+| Run bar | A settings cog beside the menu button | One menu button: Settings, and Save and quit to title (or leaving the co-op room) |
+| Everywhere players read it | your pool, Final pool | your deck, Final deck |
+| Map sheet, run end, run history | floor 3 of 16 | floor 3 |
+| Market | You have 40 crowns. Selling is ... | Selling is ... (the bar shows the crowns) |
+| Cards | Partner: ... | (removed with the mechanic) |
+| Cards | Upgrade paths: pick one at level 4 in battle | Pick one at level 4 |
+| Cards and build menu | 2×2 | The footprint, drawn |
+| Placing hints | place X (2×2), Leave a 2×2 space for X | place X, Leave room for X |
+
+A few lines in `run.js` still say "your pool" (the run log, the change-a-tag event), and saved runs hold them too;
+`deckText` in `run-ui.js` turns them into "deck" where they show. "Pool" stays in code names, save keys and for enemies.

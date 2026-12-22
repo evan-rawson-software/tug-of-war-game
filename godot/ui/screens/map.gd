@@ -5,9 +5,9 @@
 extends "res://godot/ui/core/screen.gd"
 
 const TYPE_TEXT := {
-	"shop": "Buy buildings, relics and tower upgrades with crowns. Sell a pool building here (the only way to remove one).",
+	"shop": "Buy buildings, relics and tower upgrades with crowns. Sell a building here (the only way to remove one).",
 	"event": "Something happens on the road: a chance to change a building's faction or element, or to give a building a head start.",
-	"upgrade": "One free head start: a pool building arrives one level higher in every battle for the rest of the run.",
+	"upgrade": "One free head start: one of your buildings arrives one level higher in every battle for the rest of the run.",
 	"camp": "The last stop before the boss. Choose one: a life back, a free head start, or a market. The boss waits on the next floor.",
 }
 const LEGEND := [["battle", "Battle"], ["echo", "Echo battle"], ["elite", "Elite"], ["shop", "Market"], ["event", "Event"], ["upgrade", "Anvil"], ["midboss", "Mid-run boss"], ["camp", "Camp"], ["boss", "Boss"]]
@@ -89,7 +89,7 @@ func enter(_d := {}) -> void:
 	_boss.add_child(bh)
 	_boss.custom_minimum_size = Vector2(760, 0)
 	_boss.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	_boss.position = Vector2(34, 104)
+	_boss.position = Vector2(34, 104 + relic_room())
 	_boss.size = Vector2(760, 0)
 	add_child(_boss)
 	_boss.visible = br != null

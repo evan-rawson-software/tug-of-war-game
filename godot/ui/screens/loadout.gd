@@ -19,6 +19,7 @@ var _filters := {}
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "map"
+func shelf_node() -> Node: return _shelf
 
 func enter(d := {}) -> void:
 	guide_screen = "loadout"

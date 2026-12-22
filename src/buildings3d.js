@@ -368,7 +368,7 @@ const B = {
     [[-.24, .5], [0, .66], [.24, .55]].forEach(([x, h], i) => { const z = .45 + (i === 1 ? .1 : 0); g.add(rot(K.rbox(.14, h, .08, f.stone, 'stone', x, y0 + h / 2, z, .025), 0, (i - 1) * .2, 0)); for (let j = 0; j < 3; j++) g.add(rot(K.lit(.05, .025, .012, eg, x, y0 + h * (.35 + j * .2), z + .046), 0, (i - 1) * .2, 0)); });
     return { top: y0 + vh + .27, eave: y0 + vh, front: dz, iw: vw, spot: [W / 2 - .12, D / 2 - .12], mark: [0, y0 + .64 + .06, .55 + .046], crest: [0, y0 + .74, .55], rod: [-.25, y0 + vh + .27, vz], halo: [0, y0 + vh + .45, vz] };
   },
-  d_light({ g, W, D, y0, f }) { // Dawn Cannon: a round stone bastion with a great bronze cannon on a carriage
+  d_light({ g, W, D, y0, f }) { // Dawnfire Battery: a round stone bastion with a great bronze cannon on a carriage
     g.add(K.cyl(.72, .78, .4, f.stone, 'stone', 0, y0 + .2, -.05, 14), K.cyl(.75, .75, .05, f.roof, 'roof', 0, y0 + .42, -.05, 14));
     for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; if (Math.abs(Math.sin(a / 2)) < .25) continue; g.add(rot(K.box(.14, .12, .1, f.stone, 'stone', Math.sin(a) * .7, y0 + .5, -.05 + Math.cos(a) * .7), 0, a, 0)); }
     const c = grp(0, y0 + .44, .05); c.add(K.rbox(.36, .14, .5, C.woodD, 'wood', 0, .07, -.05, .02)); for (const sx of [-1, 1]) for (const sz of [-1, 1]) c.add(rot(K.cyl(.09, .09, .04, C.woodD, 'wood', sx * .2, .09, sz * .16 - .05, 10), 0, 0, Math.PI / 2), rot(K.cyl(.03, .03, .05, C.iron, 'metal', sx * .2, .09, sz * .16 - .05, 6), 0, 0, Math.PI / 2));
@@ -517,7 +517,7 @@ const B = {
     for (let i = 0; i < 3; i++) { const o = dyn(grp(-.4 + i * .4, y0 + .7, -.1), 'bob'); o.add(K.orb(.03, eg, 0, 0, 0)); g.add(o); }
     return { top: y0 + .7, eave: y0 + .4, front: .34, iw: .3, spot: [W / 2 - .14, D / 2 - .12], mark: [0, y0 + .36, .36], crest: [-.2, y0 + .6, -.05], rod: [.55, y0 + .45, -.05], halo: [0, y0 + .9, -.1] };
   },
-  u_earth({ g, W, D, y0, f, r }) { // Bonehurler: a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls
+  u_earth({ g, W, D, y0, f, r }) { // Boneyard: a catapult built from bones, a ribcage frame and a long bone arm, by a pile of skulls
     for (const sx of [-1, 1]) g.add(K.box(.07, .06, 1.2, C.bone, 'stone', sx * .3, y0 + .03, 0));
     for (let i = 0; i < 5; i++) { const z = -.4 + i * .2, rr = .34 - Math.abs(i - 2) * .04; g.add(scl(K.ring(rr, .045, C.bone, 'stone', 0, y0 + .04, z, Math.PI, true), 1, 1.15, 1)); } g.add(K.box(.07, .07, 1.0, C.bone, 'stone', 0, y0 + .42, 0)); skull(g, 0, y0 + .46, .58, 1.8, C.bone);
     g.add(rot(K.cyl(.03, .03, .64, C.iron, 'metal', 0, y0 + .36, .1, 6), 0, 0, Math.PI / 2)); for (const sx of [-1, 1]) g.add(K.box(.3, .2, .02, f.roof, 'cloth', sx * .38, y0 + .2, -.3));

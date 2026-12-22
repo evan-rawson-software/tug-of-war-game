@@ -36,7 +36,6 @@
   const btn = (label, cls, fn, id) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), label); if (id) b.id = id; b.onclick = fn; return b; };
   const dot = c => `<span class="dot" style="background:${c}"></span>`;
   const tagList = (list, col) => (list || []).map(t => dot(col[t] || '#888') + esc(t)).join(', ');
-  const crowns = n => `${ICON.crown}<b class="goldt">${n}</b>`;
   // a button that needs a second tap within 3 seconds (selling, starting over)
   function twoTap(b, id, label, again, fn) {
     b.onclick = () => {
@@ -91,27 +90,44 @@
   const TYPE = { battle: 'Battle', elite: 'Elite battle', midboss: 'Mid-run boss', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade', camp: NAMES.camp || 'Camp' };
   const TYPE_TEXT = {
     camp: 'The last stop before the boss. Choose one: a life back, a free head start, or a market.',
-    shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a pool building here (the only way to remove one).',
+    shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a building here (the only way to remove one).',
     event: 'Something happens on the road: a chance to change a building\'s faction or element, or to give a building a head start.',
-    upgrade: 'One free head start: a pool building arrives one level higher in every battle for the rest of the run.',
+    upgrade: 'One free head start: a building in your deck arrives one level higher in every battle for the rest of the run.',
   };
+
+  // run.js still says "pool" in a few lines it writes into the run (saved runs hold them too); players read "deck" (Evan, 2026-12-22)
+  const deckText = t => String(t).replace(/\b([Yy]our) pool\b/g, '$1 deck');
 
   // ---------- HUD ----------
   function renderHud() {
     if (!run) return;
-    $('hudMenu').setAttribute('aria-label', room ? 'Leave the co-op run' : run.phase === 'over' ? 'Back to the title screen' : 'Back to the title screen (the run is saved)'); // the run is over, nothing to save (ninth playtest)
     let h = '';
     for (let i = 0; i < MAX_LIVES; i++) h += ICON.heart.replace('ico heart', 'ico heart' + (i < run.lives ? '' : ' lost'));
-    $('hudLives').innerHTML = h + '<span class="lbl">Lives</span>';
+    $('hudLives').innerHTML = h;
     $('hudLives').setAttribute('aria-label', 'Lives: ' + run.lives + ' of ' + MAX_LIVES);
-    $('hudCrowns').innerHTML = ICON.crown + '<span>' + run.crowns + '</span><span class="lbl">Crowns</span>';
+    $('hudCrowns').innerHTML = ICON.crown + '<span>' + run.crowns + '</span>';
     $('hudCrowns').setAttribute('aria-label', 'Crowns: ' + run.crowns);
-    $('hudRelics').innerHTML = ICON.relic + '<span>' + run.relics.length + '</span><span class="lbl">Relics</span>';
-    $('hudRelics').setAttribute('aria-label', 'Relics: ' + run.relics.length + '. Tap to list them.');
-    $('hudPool').innerHTML = ICON.pool + '<span>' + run.pool.length + '</span><span class="lbl">Pool</span>';
-    $('hudPool').setAttribute('aria-label', 'Building pool: ' + run.pool.length + '. Tap to list it.');
+    $('hudPool').innerHTML = ICON.pool + '<span>' + run.pool.length + '</span><span class="lbl">Deck</span>';
+    $('hudPool').setAttribute('aria-label', 'Your deck: ' + run.pool.length + (run.pool.length === 1 ? ' building' : ' buildings') + '. Tap to list it.');
+    renderRelicRow();
   }
-  function hudOn(on) { $('runHud').hidden = !on; document.body.classList.toggle('inrun', on); document.body.classList.toggle('incoop', on && !!room); renderTeam(); }
+  // the relics you hold, one icon each under the bar's left end; the name and effect show on hover, focus and tap (cards.js tooltips)
+  let relicSig = '';
+  function renderRelicRow() {
+    const row = $('relicRow'), ids = run ? run.relics : [], sig = ids.join();
+    if (sig !== relicSig) {
+      relicSig = sig; row.innerHTML = '';
+      ids.forEach(id => {
+        const t = Run.describeRelic(id), b = el('button', 'relicI', relicIcon(id));
+        b.type = 'button'; b.dataset.relic = id; b.dataset.tip = t; b.dataset.tipName = ''; b.setAttribute('aria-label', t); row.appendChild(b);
+      });
+    }
+    const s = $('coopStrip'), st = document.body.style; // in co-op the row sits under the team strip, whose height changes
+    if (!s.hidden && s.offsetHeight) st.setProperty('--hudH', 64 + s.offsetHeight + 'px'); else st.removeProperty('--hudH');
+    row.hidden = !ids.length || $('runHud').hidden;
+    st.setProperty('--relicH', row.hidden ? '0px' : row.offsetHeight + 4 + 'px');
+  }
+  function hudOn(on) { $('runHud').hidden = !on; document.body.classList.toggle('inrun', on); document.body.classList.toggle('incoop', on && !!room); renderTeam(); renderRelicRow(); }
   function modal(title, nodes) {
     const box = $('runModalBox'); box.innerHTML = '';
     const top = el('div', 'secH', `<span>${title}</span>`); top.style.marginTop = '0';
@@ -138,7 +154,7 @@
   }
 
   // ---------- cards ----------
-  // a card for lists that keep one card per building (upgrades): picture, name, icons, short ability, partner (cards.js)
+  // a card for lists that keep one card per building (upgrades): picture, name, icons, unit and short ability (cards.js)
   function buildingCard(def, p) {
     return el('div', 'card', Cards.compact(def, { title: `${upName(p)}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
   }
@@ -246,9 +262,19 @@
     toTitle();
     if (note) $('titleNote').textContent = note;
   }
-  function confirmLeave() {
+  function leaveNodes() {
     const b = btn(room.host ? 'Close the room for everyone' : 'Leave the room', 'gold', () => leaveRoom(), 'btnCoopLeave');
-    modal('Leave the run?', [el('div', '', room.host ? 'This ends the run for everyone.' : 'The team goes on without you. You can\'t rejoin this run.'), b]);
+    return [el('div', '', room.host ? 'This ends the run for everyone.' : 'The team goes on without you. You can\'t rejoin this run.'), b];
+  }
+  function confirmLeave() { modal('Leave the run?', leaveNodes()); }
+  // the bar's menu: Settings, and the way out of the run (a solo run is saved; a co-op run asks first)
+  function openMenu() {
+    const list = el('div'); list.id = 'menuList';
+    if (window.GameAudio && GameAudio.openSettings) list.appendChild(btn('Settings', '', () => { $('runModal').hidden = true; $('hudMenu').focus({ preventScroll: true }); GameAudio.openSettings(); }, 'btnMenuSettings'));
+    if (room) leaveNodes().forEach(n => list.appendChild(n));
+    else list.appendChild(btn(run.phase === 'over' ? 'Quit to title' : 'Save and quit to title', '', () => { save(); run = null; toTitle(); }, 'btnMenuTitle'));
+    modal('Menu', [list]);
+    const f = list.querySelector('.btn'); if (f) f.focus({ preventScroll: true });
   }
 
   // ----- the host: applies actions, keeps everyone's view current, starts each battle -----
@@ -338,7 +364,19 @@
   }
 
   // ---------- routing ----------
+  // a reroll, a purchase or a pick redraws the same stop: the page keeps its scroll place and the pressed button's focus,
+  // so only what changed moves (Evan, 2026-12-22: the screen must not go dark or jump)
+  const placeKey = () => !run ? '' : [run.phase, run.at, !!(run.offer && run.offer.relics && run.offer.relics.length)].join('/');
+  let lastPlace = '';
   function go() {
+    const same = lastPlace && lastPlace === placeKey(), y = window.scrollY || 0, f = document.activeElement && document.activeElement.id;
+    lastPlace = placeKey();
+    draw();
+    if (!same || $('screenRun').hidden) return;
+    window.scrollTo(0, y);
+    const b = f && $(f); if (b && b !== document.activeElement && !b.disabled) b.focus({ preventScroll: true });
+  }
+  function draw() {
     // Echoes (src/echo.js): the battle nodes you can reach next may get an Echo instead of the AI, decided once per node
     // (not in co-op for now: placeholder default, Echoes are one player's recorded base)
     if (!room && run.phase === 'map' && window.Echo) Echo.assign(run, Echo.pool());
@@ -474,7 +512,7 @@
     const top = el('div', 'top');
     const ic = el('div', 'node ' + n.type + (n.echo ? ' echo' : '') + (r ? ' reach' : ''), n.echo ? ICON.echo : ICON[n.type]); ic.style.cssText = 'position:static;margin:0;animation:none;flex:0 0 auto';
     top.appendChild(ic);
-    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${n.echo ? 'Echo battle' : TYPE[n.type] || n.type} <span class="mute" style="font-size:12px">floor ${n.floor + 1} of ${run.map.floors.length}</span></div>`);
+    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${n.echo ? 'Echo battle' : TYPE[n.type] || n.type} <span class="mute" style="font-size:12px">floor ${n.floor + 1}</span></div>`);
     if (n.enemy) txt.appendChild(el('div', '', scoutHtml(n)));
     else txt.appendChild(el('div', '', esc(TYPE_TEXT[n.type] || '')));
     if (room) { const c = run.coop, who = c.names.filter((x, i) => c.votes[i] === n.id); if (who.length) txt.appendChild(el('div', 'goldt', 'Votes: ' + esc(nameList(who)))); }
@@ -622,10 +660,11 @@
   }
 
   // ---------- shop ----------
+  let shopSel = {}; // the ware last opened, and at which stop
   function renderShop() {
     showScreen('screenRun');
     const body = $('runBody'), items = (run.shop && run.shop.items) || []; body.innerHTML = '';
-    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.shop)}</h2><div class="sub">You have ${crowns(run.crowns)} crowns. Selling is the only way to remove a building from your pool.</div>`));
+    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.shop)}</h2><div class="sub">Selling is the only way to remove a building from your deck.</div>`));
     const buy = (it, i) => {
       const b = btn(it.sold ? 'Sold' : `Buy: ${it.price} crowns`, it.sold ? '' : 'gold', () => act(call('shopBuy', i)));
       b.disabled = !!it.sold || run.crowns < it.price; b.dataset.shop = i; return b;
@@ -649,7 +688,9 @@
     });
     const firstBuy = order.findIndex(([it]) => !it.sold && run.crowns >= it.price);
     body.appendChild(el('div', 'secH', '<span>For sale</span>'));
-    const shelfS = Cards.shelf(wares, { sel: firstBuy < 0 ? 0 : firstBuy, label: 'For sale', tut: 'shop-wares' });
+    // after a purchase the ware you bought stays the one that's open, so nothing jumps
+    const here = run.seed + '@' + run.at, keep = shopSel.here === here && wares[shopSel.i] ? shopSel.i : firstBuy < 0 ? 0 : firstBuy; shopSel = { here, i: keep };
+    const shelfS = Cards.shelf(wares, { sel: keep, onSel: i => { shopSel = { here, i }; }, label: 'For sale', tut: 'shop-wares' });
     body.appendChild(shelfS); shelfS.settle();
     s3('s3Run', 'market', { key: 'shop' + run.seed + '@' + run.at, items: items.map(it => ({ kind: it.kind, id: it.id, price: it.price, sold: it.sold, def: it.kind === 'building' ? Game.DEF[it.id] : null, tag: it.kind === 'relic' ? relicTag(it.id) : null })) },
       i => { const j = order.findIndex(x => x[1] === i); if (j >= 0) shelfS.select(j); });
@@ -669,6 +710,8 @@
   }
 
   // ---------- events ----------
+  // a choice made in the event redraws it in place
+  function again() { const y = window.scrollY || 0; renderEvent(); window.scrollTo(0, y); }
   function renderEvent() {
     showScreen('screenRun');
     const ev = run.event || {}, body = $('runBody'); body.innerHTML = '';
@@ -690,7 +733,7 @@
     keys.map(entry).filter(Boolean).forEach(p => {
       const d = defOf(p), on = pick.key === p.key;
       const r = el('div', 'row' + (on ? ' on' : ''), `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="stat">${dot(FCOL[p.faction])}${esc(p.faction)} · ${dot(ECOL[p.element])}${esc(p.element)} · ${d.rarity}</div></div>`);
-      const b = btn(on ? 'Chosen' : 'Choose', on ? 'gold' : '', () => { pick = { key: p.key, axis: pick.axis, tag: null }; renderEvent(); });
+      const b = btn(on ? 'Chosen' : 'Choose', on ? 'gold' : '', () => { pick = { key: p.key, axis: pick.axis, tag: null }; again(); });
       b.setAttribute('aria-pressed', String(on)); b.dataset.retag = p.key;
       r.appendChild(b); body.appendChild(r);
     });
@@ -699,14 +742,14 @@
       body.appendChild(el('div', 'secH', '<span>2. Faction or element</span>'));
       const ax = el('div', 'picks');
       [['faction', 'Faction: ' + p.faction], ['element', 'Element: ' + p.element]].forEach(([a, l]) => {
-        const b = btn(esc(l), '', () => { pick.axis = a; pick.tag = null; renderEvent(); }); b.setAttribute('aria-pressed', String(pick.axis === a)); b.dataset.axis = a; ax.appendChild(b);
+        const b = btn(esc(l), '', () => { pick.axis = a; pick.tag = null; again(); }); b.setAttribute('aria-pressed', String(pick.axis === a)); b.dataset.axis = a; ax.appendChild(b);
       });
       body.appendChild(ax);
       if (pick.axis) {
         body.appendChild(el('div', 'secH', `<span>3. New ${pick.axis}</span>`));
         const tags = el('div', 'picks'), list = pick.axis === 'faction' ? FACTIONS : ELEMENTS, cur = p[pick.axis];
         list.filter(t => t !== cur).forEach(t => {
-          const b = btn(dot((pick.axis === 'faction' ? FCOL : ECOL)[t]) + t, '', () => { pick.tag = t; renderEvent(); });
+          const b = btn(dot((pick.axis === 'faction' ? FCOL : ECOL)[t]) + t, '', () => { pick.tag = t; again(); });
           b.setAttribute('aria-pressed', String(pick.tag === t)); b.dataset.tag = t; tags.appendChild(b);
         });
         body.appendChild(tags);
@@ -718,7 +761,7 @@
       t => {
         if (!pick.key) { showCard(body.querySelector('.row')); return; }
         const cur = entry(pick.key), axis = FACTIONS.includes(t) ? 'faction' : 'element';
-        if (!cur || cur[axis] === t) return; pick.axis = axis; pick.tag = t; renderEvent();
+        if (!cur || cur[axis] === t) return; pick.axis = axis; pick.tag = t; again();
       });
     else window.S3 && S3.hide('s3Run');
     const ok = btn(pick.tag ? 'Change to ' + esc(pick.tag) : 'Change', 'gold', () => { const c = { key: pick.key, tag: pick.tag }; pick = { key: null, axis: null, tag: null }; act(call('eventChoose', c)); }, 'btnEventOk');
@@ -768,6 +811,8 @@
   }
 
   // ---------- run end ----------
+  // a saved run's log keeps the words it was written with: show the two buildings renamed on 2026-12-22 by their new names
+  const logText = l => deckText(l).replace(/\bBonehurler\b/g, 'Boneyard').replace(/\bDawn Cannon\b/g, 'Dawnfire Battery');
   function renderEnd() {
     showScreen('screenRun'); clearSave();
     const body = $('runBody'), won = run.result === 'won', bt = run.battles || { won: 0, lost: 0 }; body.innerHTML = '';
@@ -801,10 +846,10 @@
   };
   $('btnTest').onclick = () => { run = null; hudOn(false); $('runBar').hidden = true; B.test(); };
   $('btnLoadBack').onclick = () => room ? confirmLeave() : toTitle();
-  $('hudMenu').onclick = () => { if (room) return confirmLeave(); save(); run = null; toTitle(); };
+  $('hudMenu').onclick = openMenu;
   $('btnCoop').onclick = () => { if (!room) coopScreen(); };
-  $('hudRelics').onclick = () => modal('Relics', relicRows().concat(towerLine() ? [el('div', 'stat', towerLine())] : []));
   $('hudPool').onclick = () => modal('Your deck', poolCards());
+  window.addEventListener('resize', () => { if (run) renderRelicRow(); }); // the row may wrap differently
   $('runModal').onclick = ev => { if (ev.target === $('runModal')) $('runModal').hidden = true; };
   window.addEventListener('resize', () => { if (run && run.phase === 'map' && !$('screenMap').hidden) { renderMap.keep = true; renderMap(); } });
   toTitle();

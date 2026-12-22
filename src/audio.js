@@ -385,13 +385,11 @@
     document.querySelectorAll('.gaGear').forEach(b => b.setAttribute('aria-label', set.muted ? 'Settings (sound is off)' : 'Settings'));
   }
 
-  // the ways in: a Settings button on the title screen, and a gear on the run bar and the battle bars
+  // the ways in: a Settings button on the title screen and in the run's menu (run-ui.js), and a gear on the battle bars
   function addButtons() {
     if (!document.getElementById('gaCss')) { const s = document.createElement('style'); s.id = 'gaCss'; s.textContent = CSS; document.head.appendChild(s); }
     const menu = document.querySelector('#screenTitle .menu');
     if (menu && !document.getElementById('btnSettings')) { const b = el('<button class="btn" id="btnSettings" type="button">Settings</button>'); b.onclick = openSettings; menu.appendChild(b); }
-    const hudMenu = document.getElementById('hudMenu');
-    if (hudMenu && !document.getElementById('hudSettings')) { const b = el(`<button class="hudI gaGear" id="hudSettings" type="button" aria-label="Settings">${GEAR}</button>`); b.onclick = openSettings; hudMenu.after(b); }
     for (const bar of ['combatBar', 'startBar']) {
       const quit = document.querySelector(`#${bar} .in > button`);
       if (quit && !document.getElementById(bar + 'Settings')) { const b = el(`<button class="btn gaGear" id="${bar}Settings" type="button" aria-label="Settings">${GEAR}</button>`); b.onclick = openSettings; quit.after(b); }

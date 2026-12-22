@@ -61,6 +61,7 @@
 #tutSpot{position:fixed;border-radius:10px;box-shadow:0 0 0 2px #F0CF85,0 0 0 9999px rgba(6,5,9,.25),0 0 22px 6px rgba(217,164,65,.55);transition:all .22s ease;pointer-events:none}
 #tutSpot.none{box-shadow:0 0 0 9999px rgba(6,5,9,.25);left:50%!important;top:40%!important;width:0!important;height:0!important}
 #tutSpot.pulse{box-shadow:0 0 0 3px #F0CF85,0 0 0 9999px rgba(6,5,9,.25),0 0 30px 10px rgba(217,164,65,.75)}
+#tutSpot.off{display:none}
 #tutCard{position:fixed;left:10px;right:10px;max-width:420px;margin:0 auto;pointer-events:auto;padding:12px 14px 10px;color:#EDE6D6;background:linear-gradient(180deg,#2A2630,#1A1820);border:2px solid #8A6A2E;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,220,150,.12),0 0 0 1px #000,0 10px 30px rgba(0,0,0,.7);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:top .22s ease}
 #tutCard h3{font-family:Cinzel,Georgia,"Times New Roman",serif;color:#D9A441;font-size:17px;margin:0 0 4px;letter-spacing:.03em}
 #tutCard p{margin:0}
@@ -141,7 +142,8 @@
       else top = below > above ? H - cardH - 10 : 10;
       card.style.top = Math.max(8, Math.min(H - cardH - 8, top)) + 'px';
     } else {
-      spot.className = 'none';
+      // a step about the screen as a whole dims it; when the thing a step points at has just gone (a reroll, a take), don't
+      spot.className = s.target ? 'off' : 'none';
       card.style.top = Math.max(8, (H - cardH) / 2) + 'px';
     }
   }
@@ -150,7 +152,7 @@
   document.addEventListener('click', e => {
     const s = step();
     if (!s || s.advance !== 'tap' || !target) return;
-    if (target.contains(e.target)) setTimeout(advance, 60);
+    if (target.contains(e.target)) setTimeout(() => { if (step() === s) advance(); }, 60); // unless the tap already opened the next chapter
   }, true);
 
   // ---------- watching the screens ----------
@@ -163,6 +165,7 @@
       else {
         const s = step();
         if (s && s.until && present(s.until) && Date.now() - shownAt > 300) advance();
+        else if (s && s.when && !onScreen(s.when)) advance(); // what it talked about is gone, like the free reroll once it's used
         else place();
         return;
       }

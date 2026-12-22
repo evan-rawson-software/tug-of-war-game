@@ -14,6 +14,7 @@ var _box: VBoxContainer
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return shelf
 
 func enter(_d := {}) -> void:
 	var run: Dictionary = main.run

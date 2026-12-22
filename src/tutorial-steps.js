@@ -89,7 +89,7 @@ window.TUTORIAL_STEPS = {
     {
       id: 'draft', title: 'Starting draft', screen: 'draft',
       steps: [
-        { target: 'draftCards', text: 'These are buildings for your pool. You keep 4. Tap one to see its stats; the icons show its faction, element and type, and tapping an icon says what it means.' },
+        { target: 'draftCards', text: 'These are buildings for your deck. You keep 4. Tap one to see its stats; the icons show its faction and element, and tapping an icon says what it means.' },
         { target: 'draftReroll', when: 'draftReroll', title: 'Free reroll', text: 'Don\'t like the offer? Your first reroll is free, once per run. It redraws the cards you haven\'t taken.' },
         { target: 'draftTake', advance: 'tap', doText: 'Take a building.', text: 'Mixing factions and elements matters later: bonuses count different buildings of the same tag.' },
       ],

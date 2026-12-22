@@ -35,6 +35,7 @@ func build(title: String, body: Control, wide := 1100, tall := 0) -> void:
 	var parch := Kit.panel("Parchment")
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
 	var vp := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(1920, 1080)
 	sc.custom_minimum_size = Vector2(wide - 80, tall if tall > 0 else vp.y - 340)
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
