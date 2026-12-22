@@ -142,6 +142,7 @@ static func icon(tex: Texture2D, px := 36, tip := "") -> TextureRect:
 	t.custom_minimum_size = Vector2(px, px)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # icons are drawn larger than they show
 	t.tooltip_text = tip
 	t.mouse_filter = Control.MOUSE_FILTER_PASS if tip != "" else Control.MOUSE_FILTER_IGNORE
 	return t
@@ -234,10 +235,10 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		v.add_child(row)
 		var st := hbox(16)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
-		st.add_child(chip(Icons.glyph("hp", Color("#a8382b"), 48), CT.num(u.hp), "Ink", 24, "Health"))
-		st.add_child(chip(Icons.glyph("dmg", Pal.INK, 48), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "Ink", 24, "Damage per attack, every %s seconds" % CT.num(u.ivl)))
-		st.add_child(chip(Icons.glyph("range", Pal.INK, 48), CT.num(u.rng), "Ink", 24, "Range"))
-		st.add_child(chip(Icons.glyph("speed", Pal.INK, 48), CT.num(u.spd), "Ink", 24, "Speed"))
+		st.add_child(chip(Icons.heart(), CT.num(u.hp), "Ink", 24, "Health"))
+		st.add_child(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "Ink", 24, "Damage per attack, every %s seconds" % CT.num(u.ivl)))
+		st.add_child(chip(Icons.target(), CT.num(u.rng), "Ink", 24, "Range"))
+		st.add_child(chip(Icons.gust(), CT.num(u.spd), "Ink", 24, "Speed"))
 		v.add_child(st)
 	var pr := hbox(8)
 	pr.mouse_filter = Control.MOUSE_FILTER_PASS
