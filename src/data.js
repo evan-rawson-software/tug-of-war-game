@@ -20,7 +20,9 @@
     towerUpCost: 80, towerUpStep: 40, towerUpHp: 600, towerUpDmg: 10, towerUpDecay: 0.7, towerMax: 6,
     structSiege: 1.5, structOther: 1,
     gridW: 7, gridH: 7, gridStart: 5, unlockPerRound: 3,
-    upBase: 0.6, upStep: 0.4, upgradeStat: 0.4,
+    // a level costs upBase of the building's price, plus upStep for each level it already gained: 30, 70, 110, 150 on a 50-gold building
+    // (Evan, 2026-12-22, after critic pass 12: "Yes, twice as fast"; upStep was 0.4). Both sides pay it.
+    upBase: 0.6, upStep: 0.8, upgradeStat: 0.4,
     sellLater: 0.5, loadout: 6,
     // count bonuses
     discipline: 0.8, swiftness: 1.25, masterCraft: 0.7, reanimChance: 0.3, terror: 0.8, terrorRange: 6,
