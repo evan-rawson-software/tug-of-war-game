@@ -353,7 +353,7 @@ func show_pool() -> void:
 	g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 24)
 	for p in run.pool:
 		var d = Run.defFor(p)
-		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p)})
+		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p), "still": true})
 		sh.custom_minimum_size.x = 640
 		g.add_child(sh)
 	v.add_child(g)

@@ -150,6 +150,7 @@ func _relic_detail(id: String) -> Control:
 	var top := Kit.hbox(14)
 	top.add_child(Kit.icon(Icons.relic(id, 192), 110))
 	var tv := Kit.vbox(4)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_child(Kit.label(r.name, "InkHeading", true))
 	tv.add_child(Kit.label(("Rule relic: " + str(r.get("short", ""))) if r.get("rule") else "Relic", "InkSmall", true))
 	top.add_child(tv)

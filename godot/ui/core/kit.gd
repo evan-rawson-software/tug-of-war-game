@@ -8,6 +8,7 @@ const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const UnitStage := preload("res://godot/ui/core/unit_stage.gd")
 
 static func _gs() -> Node:
 	return Engine.get_main_loop().root.get_node_or_null("GameSettings")
@@ -234,6 +235,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var u: Dictionary = def.unit
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		row.add_child(UnitStage.new().setup(def, v if o.get("still", false) else null))
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -264,6 +266,12 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		v.add_child(paths_row(paths))
 	if str(o.get("extra", "")) != "":
 		v.add_child(rich(o.extra, "InkRich"))
+	if o.get("still", false):   # in a list a controller steps from sheet to sheet, and the one it is on moves
+		v.focus_mode = Control.FOCUS_ALL
+		v.focus_entered.connect(v.queue_redraw)
+		v.focus_exited.connect(v.queue_redraw)
+		v.draw.connect(func():
+			if v.has_focus(): v.draw_style_box(Theme_.sbt("focus.png", 30, Vector4.ZERO, 9.0), Rect2(Vector2(-10, -8), v.size + Vector2(20, 16))))
 	return v
 
 # the two upgrade paths side by side with "or" between them: only one can be picked
