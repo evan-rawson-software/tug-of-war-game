@@ -167,3 +167,14 @@ are the game's own code, by the rules above.
 
 The game adds the team edge, the pennants, the gold trim, finial, crown and level glow itself from the lists above,
 since those change during a battle. Turn off the moving parts' animation when Calm effects is on.
+
+## The ground and the gold mine
+
+- `godot/battle_ui/base_ground.gd` draws the build area (Mason's Court): one plane whose shader picks between two painted sheets, tile by tile
+  (`textures/base/court_open.png`, `court_wild.png`, painted by `godot/battle/tools/paint_base.py`), plus the wall, the things on closed tiles
+  and the ropes on the tiles that open next (`base_court.glb`, `base_wild.glb`).
+- `godot/battle_ui/gold_mine.gd` draws the mine (`gold_mine.glb`). Every piece is on a bone named after the level it appears at (`lv3` shows from
+  level 3 on; `to0` only at level 0), and `bone_parts.gd` keeps the ones that show.
+- The models are baked by `tools/blender/v2/buildings/{base_court,base_wild,gold_mine}.py`, like the buildings.
+- Pictures: run `battle_screen.tscn` with `-- --shots DIR --base` (tile states, placing, safe colours, combat, Surveyor's Stakes) or
+  `--base --mine` (the mine at every level).
