@@ -95,12 +95,12 @@ func _ready() -> void:
 	patches = Batch.new(self, flat, _sprite(SPRITE_ADD, "patch", false), 16, true)
 	rings = Batch.new(self, flat, _sprite(SPRITE, "ring", false), 64, true)
 	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.vertex_color_use_as_albedo = true; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.vertex_color_use_as_albedo = true; bm.vertex_color_is_srgb = true; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var bx := BoxMesh.new(); bx.size = Vector3.ONE
 	beam = Batch.new(self, bx, bm, 64, false)
-	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true
+	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true
 	arrows = Batch.new(self, _arrow_mesh(), am, 32, false)
-	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.roughness = 0.9
+	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.vertex_color_is_srgb = true; sm.roughness = 0.9
 	var ball := SphereMesh.new(); ball.radius = 1; ball.height = 2; ball.radial_segments = 10; ball.rings = 6
 	stones = Batch.new(self, ball, sm, 16, false)
 	shadows.mmi.material_override.render_priority = -5
@@ -112,7 +112,7 @@ func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
+	m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true
 	m.albedo_texture = load("res://godot/battle/textures/%s.png" % tex)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED

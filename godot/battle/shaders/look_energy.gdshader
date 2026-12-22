@@ -11,6 +11,8 @@ uniform vec3 elem_col : source_color = vec3(1.0);
 uniform vec4 look = vec4(0.0, 1.0, 0.0, 0.0); // x: stage, y: strength, z: dissolve, w: tier
 varying vec4 c;
 
+#define see(a) (OUTPUT_IS_SRGB ? (a) : pow(max(a, 0.0), 1.45)) // a see-through layer reads stronger when blended in linear light
+
 float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float vn(vec2 p) {
 	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -28,7 +30,7 @@ void fragment() {
 	float s = clamp(look.y, 0.0, 1.0) * (1.0 - look.z);
 	vec3 hot = mix(elem_col, vec3(1.0), 0.65);
 	if (c.r < 0.5) {
-		float k = c.a * (0.5 + 0.15 * look.x) * (0.45 + 0.75 * nz + 0.5 * fr) * s;
+		float k = c.a * (0.5 + 0.15 * look.x) * (0.45 + 0.75 * nz + 0.5 * fr) * s; k = see(k);
 		ALBEDO = mix(elem_col, hot, nz * 0.6) * k;
 		ALPHA = k * 0.55;
 	} else {
@@ -36,7 +38,7 @@ void fragment() {
 		vec3 body = mix(elem_col * 0.75, elem_col * 1.15, nz);
 		body = mix(body, hot, max(edge * 0.7, smoothstep(0.55, 1.0, UV.x) * 0.8));
 		body = mix(body, mix(elem_col * 0.16, elem_col * 1.3, max(edge, UV.x * UV.x)), dusk);
-		float a = c.a * s * mix(1.0, 0.75, UV.x) * (1.0 - faint * 0.88);
+		float a = c.a * s * mix(1.0, 0.75, UV.x) * (1.0 - faint * 0.88); a = see(a);
 		ALBEDO = body * a;
 		ALPHA = a * 0.85;
 	}

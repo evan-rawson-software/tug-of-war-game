@@ -7,6 +7,10 @@ uniform float motion = 1.0;
 varying flat vec4 col;
 varying flat float shape;
 
+#include "res://godot/battle/shaders/colour.gdshaderinc"
+#define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
+#define see(a) (OUTPUT_IS_SRGB ? (a) : pow(max(a, 0.0), 1.45)) // a see-through layer reads stronger when blended in linear light
+
 float h(float n) { return fract(sin(n * 127.1) * 43758.5453); }
 
 void vertex() {
@@ -29,13 +33,13 @@ void vertex() {
 	if (i + 0.5 > INSTANCE_CUSTOM.z) { size = 0.0; al = 0.0; }
 	VERTEX = (VIEW_MATRIX * vec4(w, 1.0)).xyz + vec3((UV - 0.5) * 2.0 * size * length(MODEL_MATRIX[1].xyz), 0.0);
 	NORMAL = vec3(0.0, 0.0, 1.0);
-	col = vec4(COLOR.rgb, al * INSTANCE_CUSTOM.w);
+	col = vec4(lin(COLOR.rgb), al * INSTANCE_CUSTOM.w);
 }
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float d = shape < 0.5 ? length(p) : abs(p.x) * 1.35 + abs(p.y);
-	float a = smoothstep(1.0, 0.0, d); float core = smoothstep(0.45, 0.1, d);
-	ALBEDO = (col.rgb * (a * a + core * 0.6) + vec3(core * 0.45)) * col.a;
+	float a = see(smoothstep(1.0, 0.0, d)); float core = smoothstep(0.45, 0.1, d);
+	ALBEDO = (col.rgb * (a * a + core * 0.6) + lin(vec3(core * 0.45))) * see(col.a);
 	ALPHA = 1.0;
 }

@@ -10,6 +10,10 @@ varying flat vec3 team;
 uniform vec3 team0 : source_color = vec3(0.24, 0.44, 0.84);
 uniform vec3 team1 : source_color = vec3(0.8, 0.27, 0.22);
 
+#include "res://godot/battle/shaders/colour.gdshaderinc"
+#define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
+#define see(a) (OUTPUT_IS_SRGB ? (a) : pow(max(a, 0.0), 1.45)) // a see-through layer reads stronger when blended in linear light
+
 void vertex() {
 	cu = INSTANCE_CUSTOM; el = COLOR;
 	team = COLOR.a < 0.5 ? team0 : team1;
@@ -38,8 +42,8 @@ void fragment() {
 	}
 	float disc = smoothstep(0.62, 0.35, r) * 0.42;
 	float glow = smoothstep(0.35, 0.6, r) * smoothstep(1.0, 0.6, r) * 0.22 * (s - 1.0) / 3.0;
-	vec3 c = mix(el.rgb, vec3(1.0), 0.18);
+	vec3 c = lin(mix(el.rgb, vec3(1.0), 0.18));
 	float al = max(a * 0.9, max(glow, disc));
-	ALBEDO = mix(mix(team, el.rgb, step(disc, glow)), c, a);
-	ALPHA = al * cu.z;
+	ALBEDO = mix(mix(team, lin(el.rgb), step(disc, glow)), c, a);
+	ALPHA = see(al * cu.z);
 }
