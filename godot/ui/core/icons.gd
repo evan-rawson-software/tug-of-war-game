@@ -188,6 +188,11 @@ static func badge(type: String, px := 128, lit := false) -> Texture2D:
 	svg += "<g transform=\"translate(34 34) scale(2.5)\" stroke-linecap=\"round\" stroke-linejoin=\"round\" fill=\"none\"><path d=\"%s\" stroke=\"#000\" stroke-opacity=\".45\" stroke-width=\"3.6\" transform=\"translate(.3 .5)\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.3\"/></g></svg>" % [b[1], b[1]]
 	return from_svg("badge/%s/%s" % [type, lit], svg, px)
 
+# a map stop's mark on its own, cream with a dark edge, for the War Map's inked badges (war_map.gd)
+static func map_glyph(type: String, px := 128) -> Texture2D:
+	var d: String = BADGE.get(type, BADGE.battle)[1]
+	return from_svg("mapg/" + type, "<svg viewBox=\"0 0 24 24\"><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0d06\" stroke-opacity=\".5\" stroke-width=\"3.6\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.3\"/></g></svg>" % [d, d], px)
+
 # a controller button glyph (Xbox and Steam Deck letters; docs/controls.md)
 static func pad_glyph(action: String, px := 34) -> Texture2D:
 	var spec := {"main": ["#3a3440", "☰"], "back": ["#b8392b", "B"], "alt": ["#d9a52a", "Y"], "info": ["#2f6fc2", "X"],

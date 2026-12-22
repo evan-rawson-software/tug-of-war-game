@@ -153,7 +153,10 @@ async function main() {
       const want = reach.find(n => !seen[n.type] && ['shop', 'event', 'upgrade', 'elite'].includes(n.type)) || reach.find(n => n.type === 'battle') || reach[0];
       click(d.querySelector(`#mapField .node[data-node="${want.id}"]`));
       check(!$('mapSheet').hidden, 'scout sheet opens');
-      if (want.enemy) check(/Factions:/.test($('mapSheetBox').textContent) && /Elements:/.test($('mapSheetBox').textContent), 'scouting shows factions and elements');
+      if (want.enemy) { const tx = $('mapSheetBox').textContent; // a fight's sheet: who, factions, tower; never the elements, the floor or the hidden buildings (Evan, 2026-12-21)
+        check((want.echo || want.enemy).factions.every(f => tx.includes(f)) && /Tower: /.test(tx), 'scouting shows factions and tower life');
+        check(!/Fire|Frost|Storm|Earth|Shadow|Light|floor|kinds|threat/i.test(tx.replace((want.echo || want.enemy).name, '').replace(want.enemy.rule ? w.Run.bossRule(want.enemy.rule).text() : '', '')), 'scouting hides the elements: ' + tx); check($('btnTravel').textContent.trim() === 'Fight', 'a fight says Fight'); }
+      check(!$('btnSheetClose'), 'no Close button');
       click($('btnTravel')); seen[want.type] = (seen[want.type] || 0) + 1;
     } else if (ph === 'loadout') {
       // at the first loadout screen after a battle, save a copy for the refresh check (a deck that fits starts the battle at once)

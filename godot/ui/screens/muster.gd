@@ -16,7 +16,7 @@ const TIPS := [
 	"From round {ot}, overtime makes every unit on both sides hit harder each round.",
 	"A tower upgrade raises its maximum life and damage, but does not heal it.",
 	"Scout a camp on the map to see its tower's life and how many kinds of building it brings.",
-	"Relics come from elites, shops and the mid-run boss on floor 6, who also pays a Gold building.",
+	"Relics come from elites, shops and the mid-run boss, who also pays a Gold building.",
 	"Shops buy buildings too. Selling is the only way to remove one.",
 	"Turn a building before you place it to make it fit.",
 ]

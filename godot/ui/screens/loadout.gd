@@ -5,6 +5,7 @@
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
+const StopCard := preload("res://godot/ui/core/stop_card.gd")
 
 var keys: Array = []       # one pool key per building kind
 var picked: Array = []
@@ -38,12 +39,11 @@ func enter(d := {}) -> void:
 	var sv := Kit.vbox(4)
 	sv.add_child(Kit.label("Scouting report", "Subhead"))
 	var e: Dictionary = n.echo if n.get("echo") != null else n.enemy
-	var line := "Factions: %s   ·   Elements: %s" % [", ".join(e.factions), ", ".join(e.elements)]
-	sv.add_child(Kit.label(line, "Sub", true))
-	var adv: Dictionary = n.enemy.get("adv", {}) if n.get("enemy") != null and n.get("echo") == null else {}
-	var hp := float(GD.CFG.towerHp) + (float(n.echo.tower.get("hp", 0)) if n.get("echo") != null else float(adv.get("towerHp", 0)))
-	var kinds: int = n.echo.playerIds.size() if n.get("echo") != null else int(n.enemy.get("poolSize", n.enemy.pool.size()))
-	sv.add_child(Kit.label("Enemy tower: %s life · brings %d kinds of building, all hidden." % [fmt(hp), kinds], "Sub", true))
+	# the enemy's elements stay hidden (Evan, 2026-12-21), here as on the map
+	var fh := Kit.hbox(22)
+	for f in e.factions: fh.add_child(Kit.chip(Icons.faction(f, 64), f, "Sub", 34))
+	fh.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), StopCard.thousands(StopCard.tower_life(n)), "Value", 32, "Enemy tower life"))
+	sv.add_child(fh)
 	scout.add_child(sv)
 	col.add_child(scout)
 	col.add_child(Kit.spacer(0, 0, true))
@@ -103,7 +103,7 @@ func _fill() -> void:
 		_shelf.tile(i).set_added(shown[i] in picked)
 	_note.text = "Loadout %d/%d" % [picked.size(), L] + ("   Full: remove one to swap" if picked.size() >= L else "")
 	_start.disabled = picked.is_empty()
-	main.stage.show_scene("war", {"defs": _defs_picked(), "enemy_factions": _enemy().factions, "enemy_elements": _enemy().elements}, "war" + ",".join(picked))
+	main.stage.show_scene("war", {"defs": _defs_picked(), "enemy_factions": _enemy().factions}, "war" + ",".join(picked))
 
 func _enemy() -> Dictionary:
 	var n = Run.node(main.run, main.run.at)

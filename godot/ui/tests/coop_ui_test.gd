@@ -167,8 +167,8 @@ func _ok(cond: bool, what: String) -> void:
 # Co-op on the title, then host or join on the co-op screen, then ready and start
 func _meet(port: int) -> void:
 	_ok(main.screen_name == "title", "starts on the title (%s)" % main.screen_name)
-	var cb := find_button(main.screen, "Co-op")
-	_ok(cb != null, "the title has Co-op")
+	var cb := find_button(main.screen, "Online Co-op")
+	_ok(cb != null, "the title has Online Co-op")
 	cb.pressed.emit(); await frames(3)
 	_ok(main.screen_name == "coop", "Co-op opens the co-op screen")
 	var s = main.screen
@@ -262,8 +262,8 @@ func _play() -> void:
 				var ms = main.screen
 				ms._scout(reach[rng.randi_range(0, reach.size() - 1)]); await frames(1)
 				if not is_instance_valid(ms) or ms != main.screen: continue   # a new view redrew the map meanwhile
-				var vb := find_button(main.screen, "Vote for this stop")
-				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "a reachable stop offers Vote for this stop")
+				var vb := find_button(main.screen, "Vote")
+				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "a reachable stop offers Vote")
 				if vb: vb.pressed.emit()
 				await _settle()
 			"loadout":
