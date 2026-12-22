@@ -51,7 +51,7 @@ console.log('max units', maxU, 'worst ms per tick', slow.toFixed(3));
     const o = partnerId ? G.place(st, 0, partnerId, 2 + w, 2) : null;
     return { st, s, b, o };
   }
-  const specOf = x => { const sp2 = G.effectiveSpec(x.s, x.o || x.b); return sp2 && JSON.stringify([sp2.hp, sp2.dmg, sp2.rng, sp2.spd, sp2.traits]); };
+  const specOf = x => { const sp2 = G.effectiveSpec(x.s, x.o || x.b); return sp2 && JSON.stringify([sp2.hp, sp2.dmg, sp2.ivl, sp2.rng, sp2.spd, sp2.traits]); };
   let changed = 0;
   for (const id of ids) for (const p of ['A', 'B']) {
     const key = id + p, x0 = setup(id, 4, null), x1 = setup(id, 4, p);
@@ -87,5 +87,5 @@ console.log('max units', maxU, 'worst ms per tick', slow.toFixed(3));
     st.history[1] = { n: 10, fly: 0, dmg: { Slashing: 0, Piercing: 0, Magic: 0, Siege: 0, Other: 0 }, armor: {}, kind: { melee: 10 } };
     assert(G.bestPath(st, 1, b) === 'A', 'against melee the Pikeyard takes Bristling line');
   }
-  console.log('upgrade paths: all 72 do something (' + changed + ' change their units directly), growth, pick rules, logging and the enemy\'s best fit checked');
+  console.log('upgrade paths: all ' + 2 * ids.length + ' do something (' + changed + ' change their units directly), growth, pick rules, logging and the enemy\'s best fit checked');
 }

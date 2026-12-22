@@ -98,14 +98,17 @@
     bands: {
       Humans: ['Border Militia', 'Crown Levy'], Dwarves: ['Deepdelve Clan', 'Ironbeard Hold'], Elves: ['Glade Wardens', 'Moonshade Hunters'],
       Orcs: ['Bloodtusk Raiders', 'Skullcrag Horde'], Undead: ['Restless Barrow', 'Ashen Host'], Demons: ['Brimstone Cult', 'Pit Legion'],
+      Beastkin: ['Thornhide Pack', 'Moonrun Herd'], Automata: ['Rustwake Column', 'Brasswork Legion'],
     },
     elites: {
       Humans: 'Order of the Silver Lance', Dwarves: "Runelord's Vanguard", Elves: "Thornqueen's Court",
       Orcs: "Warchief Gorrak's Champions", Undead: "Lich-Captain's Guard", Demons: "Archfiend's Chosen",
+      Beastkin: "Greatmane's Hunt", Automata: "The Overseer's Guard",
     },
   };
   const RELIC_NAMES = {
     Humans: 'Lion Banner', Dwarves: 'Anvil Sigil', Elves: 'Silverleaf Circlet', Orcs: 'Bloodtusk Totem', Undead: 'Gravebound Phylactery', Demons: 'Infernal Brand',
+    Beastkin: 'Primal Fang', Automata: 'Clockwork Heart',
     Fire: 'Ember Heart', Frost: 'Rime Shard', Storm: 'Thunder Horn', Earth: 'Stone Idol', Shadow: 'Veil Mask', Light: 'Dawn Prism',
   };
   const RELICS = FACTIONS.concat(ELEMENTS).map(tag => ({ id: 'r_' + tag.toLowerCase(), tag, name: RELIC_NAMES[tag] }));

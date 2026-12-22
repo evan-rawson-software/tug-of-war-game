@@ -49,6 +49,18 @@
     de_earth: { a: 'Tower dive', d: 'Waits until your front line reaches the enemy tower, then flies straight at it.' },
     de_shadow: { a: 'Hex', d: 'Enemies hit deal 10% less damage for 3s.' },
     de_light: { a: 'Lance charge', d: 'Its first attack deals +50% damage.' },
+    b_fire: { a: 'Ember trail', d: 'Near enemies it leaves burning ground behind it.' },
+    b_frost: { a: 'Trample', d: 'Walks through enemies under a third of its health, slowing them for 2s.' },
+    b_storm: { a: 'Mob', d: '+10% damage for each other Stormcrow on the same target.' },
+    b_earth: { a: 'Tunnel', d: 'Digs under the enemy front line once and comes up behind it.' },
+    b_shadow: { a: 'Pounce', d: 'Its first hit on each enemy deals double damage.' },
+    b_light: { a: 'Pride', d: 'Touching spawners\' units: +5% health and damage per different spawner.' },
+    a_fire: { a: 'Meltdown', d: 'Below 30% health it deals double damage but burns itself.' },
+    a_frost: { a: 'Lock on', d: 'Each shot in a row at the same enemy: +10% damage (max +100%).' },
+    a_storm: { a: 'Relay', d: 'Hits jump to 1 more enemy per other drone nearby (max 3) for 50%.' },
+    a_earth: { a: 'Reassemble', d: 'When two fall close together, one rises again.' },
+    a_shadow: { a: 'Lure', d: 'Ranged enemies must shoot a Decoy in reach first.' },
+    a_light: { a: 'Charged shells', d: 'Each touching spawner\'s first unit a round gets a 60% health shield.' },
   };
   const baseId = def => def.base || def.id;
   // a building added later without a short entry falls back to its full text
