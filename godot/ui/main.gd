@@ -21,6 +21,7 @@ const Stage := preload("res://godot/ui/stage/stage.gd")
 const Pictures := preload("res://godot/ui/core/pictures.gd")
 const Hud := preload("res://godot/ui/core/hud.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
+const Progress := preload("res://godot/ui/core/progress.gd")
 const Guide := preload("res://godot/ui/core/guide.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CoopSession := preload("res://godot/net/coop_session.gd")
@@ -31,6 +32,7 @@ const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
 const SCREENS := {
 	"muster": preload("res://godot/ui/screens/muster.gd"),
 	"title": preload("res://godot/ui/screens/title.gd"),
+	"difficulty": preload("res://godot/ui/screens/difficulty.gd"),
 	"offer": preload("res://godot/ui/screens/offer.gd"),
 	"map": preload("res://godot/ui/screens/map.gd"),
 	"shop": preload("res://godot/ui/screens/shop.gd"),
@@ -67,6 +69,7 @@ var screen: Control = null
 var screen_name := ""
 var sel_node = null                # the map stop being scouted
 var chronicle := Chronicle.new()
+var progress := Progress.new()     # the difficulty tiers this player has opened
 var echo_store: EchoStore
 var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
@@ -130,6 +133,7 @@ func _ready() -> void:
 	GameSettings.input_mode_changed.connect(func(p): if p: focus_default())
 	echo_store = EchoStore.new(SteamService)
 	chronicle.load_store()
+	progress.load_from(SteamService, chronicle.store)
 	get_viewport().gui_focus_changed.connect(func(_c): pass)
 	# the painted pointer, a gilded arrowhead (paint_rts.py), across the run screens and the battle
 	if DisplayServer.get_name() != "headless":
@@ -184,7 +188,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	var m: String = s.music()
 	if m != "": GameAudio.music(m)
 	# Steam rich presence (README: #Status_Menu, #Status_Map; the battle screen sets #Status_Battle)
-	SteamService.show_status("Menu" if run.is_empty() or name in ["title", "history", "muster"] else ("Battle" if name == "standin" else "Map"))
+	SteamService.show_status("Menu" if run.is_empty() or name in ["title", "history", "muster", "difficulty"] else ("Battle" if name == "standin" else "Map"))
 	if fade:
 		var tw2 := create_tween()
 		tw2.tween_property(curtain, "color:a", 0.0, 0.22)
@@ -434,9 +438,18 @@ func saved_summary() -> Dictionary:
 	return s
 
 # ---------- the run: starting, continuing, routing ----------
-func new_run() -> void:
+# the New run buttons: the difficulty is asked once there is one to choose
+func start_new() -> void:
+	if progress.open == 0: new_run()
+	else: show_screen("difficulty")
+
+func begin_tier(tier: int) -> void:
+	progress.choose(tier)
+	new_run(tier)
+
+func new_run(tier := 0) -> void:
 	var seed_v := randi() % 1000000000
-	run = Run.newRun(seed_v)
+	run = Run.newRun(seed_v, tier)
 	sel_node = null
 	BattleCtl.new_game()
 	chronicle.start_run(run)
@@ -503,7 +516,7 @@ func go() -> void:
 		"camp": show_screen("camp")
 		"over":
 			chronicle.end_run(run)
-			show_screen("end")
+			show_screen("end", {"opened": progress.beat(run)})
 		_: show_screen("map")
 
 # Echoes: the normal battle stops you can reach next may get an Echo instead of the AI, decided once
@@ -592,9 +605,12 @@ func _on_battle_finished(won: bool, record = null) -> void:
 		_coop_battle_done(); return
 	var how := ""
 	var foe = null   # the enemy's side, for a loss reward that answers what beat you
+	var mine = null  # yours, for the difficulty tier Weary Champions
 	if battle_node != null:
 		if battle_node.ctl != null and battle_node.ctl.st.get("quit", false): how = "quit"
-		if battle_node.ctl != null and not battle_node.ctl.st.is_empty(): foe = battle_node.ctl.foe()
+		if battle_node.ctl != null and not battle_node.ctl.st.is_empty(): 
+			foe = battle_node.ctl.foe()
+			mine = battle_node.ctl.side()
 		battle_node.queue_free()
 		battle_node = null
 		_battle_layers(false)
@@ -609,7 +625,7 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if typeof(rec) == TYPE_DICTIONARY and rec.has("summary"):
 		summary = rec.summary
 		rec.erase("summary")
-	if not Run.finishBattle(run, won, foe):
+	if not Run.finishBattle(run, won, foe, mine):
 		go(); return
 	var done = EchoStore.finish(rec, won)
 	if done != null and EchoStore.on and Run.twist(info.get("node", {})) == null:   # a base built under a battle twist is no Echo

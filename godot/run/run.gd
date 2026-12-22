@@ -465,6 +465,60 @@ static func bossRule(id):
 static func twist(n: Dictionary):
 	return Sim.Twists.info(n.enemy.get("modifier")) if n.get("enemy") != null and n.get("echo") == null else null
 
+# ---- difficulty tiers (Evan: ascension style, one new rule per tier, and they stack). run.tier 0 is the normal game;
+# tier n has the first n rules of RUN.TIERS. What a rule needs is with it there.
+static func TIERS() -> Array:
+	GD.ensure()
+	return GD.RUN.TIERS
+static func tierOf(run: Dictionary) -> int:
+	return clampi(int(Sim.orf(run.get("tier"), 0.0)), 0, TIERS().size())
+# the tier rule with this id when the run has it, else null
+static func tierRule(run: Dictionary, id: String):
+	for t in TIERS().slice(0, tierOf(run)):
+		if t.id == id: return t
+	return null
+
+# the tier's marks on a new run. The map and everything rolled stay what the seed makes them without a tier
+static func setTier(run: Dictionary, tier: int) -> void:
+	run.tier = tier
+	run.tier = tierOf(run)
+	var sp = tierRule(run, "spoils")
+	if sp != null:
+		for row in run.map.floors:
+			for n in row:
+				if n.type != "elite" and n.type != "midboss": continue
+				var can: Array = RELICS().filter(func(r): return n.enemy.factions.has(r.get("tag"))).map(func(r): return r.id) + sp.relics
+				n.enemy.relic = can[int(n.enemy.seed) % can.size()]
+	var ru = tierRule(run, "rubble")
+	if ru != null: Bag.drop_rubble(run, ru.shapes)
+
+# the boss rules a fight has: its own, and with Twin Crowns every one at the last boss
+static func rulesAt(run: Dictionary, n: Dictionary) -> Array:
+	if n.get("enemy") == null or n.enemy.get("rule") == null: return []
+	if n.type == "boss" and tierRule(run, "twin") != null: return GD.RUN.BOSS_RULES.map(func(r): return r.id)
+	return [n.enemy.rule]
+
+# Weary Champions: the building that sits out the next battle (its pool key), or null
+static func resting(run: Dictionary):
+	return run.get("resting") if entry(run, run.get("resting")) != null else null
+# mine: your side when the battle ended. Your last other spawner never leaves you without one
+static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
+	if tierRule(run, "weary") == null: return
+	var brought: Array = run.pool.filter(func(e): return e.key != resting(run))
+	run.resting = null
+	if mine == null or int(n.floor) < CFG().floorPlan.find("midboss"): return
+	var defs := battleDefs(brought)
+	var top := 0.0
+	var key = null
+	for i in brought.size():
+		if not isSpawner(brought[i].id): continue
+		var d := 0.0
+		for b in mine.placed:
+			if b.def.id == defs[i].id: d += float(b.dmgDone)
+		if d > top:
+			top = d; key = brought[i].key
+	if run.pool.any(func(e): return e.key != key and isSpawner(e.id)): run.resting = key
+
 static func spawnerPower(d: Dictionary) -> float:
 	return float(d.unit.n) * sqrt(float(d.unit.hp) * float(d.unit.dmg) / float(d.unit.ivl))
 
@@ -836,20 +890,30 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var n = node(run, run.at)
 	if n == null or n.get("enemy") == null:
 		return null
+	if resting(run) != null and entries.size() > 1:
+		entries = entries.filter(func(e): return e.key != run.resting)
 	var en: Dictionary = n.enemy
 	run.inBattle = n.id
 	var enemyOpts: Dictionary = en.adv.duplicate()
-	if en.rule != null:
-		enemyOpts.rules = {en.rule: true}
+	var rules := rulesAt(run, n)
+	if rules.size():
+		enemyOpts.rules = {}
+		for id in rules: enemyOpts.rules[id] = true
 	if n.type == "boss":
 		enemyOpts.rules = enemyOpts.get("rules", {}).merged({GD.RUN.BOSS_PHASE.id: true})
+	var relic = RELIC(en.get("relic"))
+	if relic != null and relic.get("tag"): enemyOpts.tagBonus = {relic.tag: 1}
+	elif relic != null: enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({relic.rule: 1})
+	var ai: Dictionary = en.ai.duplicate()
+	var sight = tierRule(run, "sight")
+	if sight != null: ai.merge({"sight": true, "dig": sight.dig})
 	var defs = battleDefs(entries)
 	var s = {
 		"playerIds": defs.map(func(d): return d.id),
 		"enemy": {"name": en.name, "factions": en.factions.duplicate(), "elements": en.elements.duplicate(), "pool": en.pool.duplicate(),
 			"opening": en.opening.duplicate(), "seed": en.seed, "tier": en.tier},
 		"opts": {
-			"ai": en.ai.duplicate(),
+			"ai": ai,
 			"player": {"tagBonus": tagBonus(run), "rules": relicRules(run), "towerHp": run.tower.hp, "towerDmg": run.tower.dmg, "head": headStarts(entries, defs)},
 			"enemy": enemyOpts,
 			"twists": [en.modifier] if en.get("modifier") != null else [],
@@ -880,8 +944,9 @@ static func settleReload(run: Dictionary) -> bool:
 	log_(run, "The page was reloaded during a battle, so it counts as a loss.")
 	return finishBattle(run, false)
 
-# side: the enemy's side when the battle ended (st.sides[1]), for the loss reward; null when there was no battle to read
-static func finishBattle(run: Dictionary, won: bool, side = null) -> bool:
+# side: the enemy's side when the battle ended (st.sides[1]), for the loss reward, and mine: yours (st.sides[0]), for the tier
+# Weary Champions; null when there was no battle to read
+static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -> bool:
 	if run.phase != "loadout":
 		return false
 	var n = node(run, run.at)
@@ -889,6 +954,7 @@ static func finishBattle(run: Dictionary, won: bool, side = null) -> bool:
 		return false
 	var C = CFG()
 	run.inBattle = null
+	_tire(run, n, mine)
 	if won:
 		run.battles.won += 1
 	else:
@@ -916,6 +982,8 @@ static func finishBattle(run: Dictionary, won: bool, side = null) -> bool:
 		if elite or mid:
 			var free = RELICS().filter(func(r): return not run.relics.has(r.id))
 			relics = shuffle(run, free).slice(0, int(C.eliteRelicChoices)).map(func(r): return r.id)
+			var worn = n.enemy.get("relic")   # Spoils of War: the one it carried is among them
+			if worn != null and not run.relics.has(worn) and not relics.has(worn): relics[-1] = worn
 		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
@@ -1223,7 +1291,7 @@ static func leave(run: Dictionary) -> bool:
 
 # JSON gives every number back as a float: the run's ids and counters go back to whole numbers
 static func fromSave(r: Dictionary) -> Dictionary:
-	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen"]:
+	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier"]:
 		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
 	r.visited = r.visited.map(func(x): return int(x))
 	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
@@ -1250,7 +1318,7 @@ static func fromSave(r: Dictionary) -> Dictionary:
 	return r
 
 # ---- new run ----
-static func newRun(seed_value = null) -> Dictionary:
+static func newRun(seed_value = null, tier := 0) -> Dictionary:
 	GD.ensure()
 	var s: int
 	if seed_value == null:
@@ -1265,5 +1333,6 @@ static func newRun(seed_value = null) -> Dictionary:
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}
 	run.map = makeMap(run)
+	if tier > 0: setTier(run, tier)
 	openStartShop(run)
 	return run

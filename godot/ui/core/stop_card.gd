@@ -61,19 +61,24 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower life"))
 		v.add_child(f)
 		if n.get("echo") == null:
-			var br = Run.bossRule(n.enemy.get("rule"))
-			if br:
-				var t: String = br.text
-				_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)])
+			for id in Run.rulesAt(main.run, n):
+				var br = Run.bossRule(id)
+				_rule(v, br.name, br.text)
+			if n.enemy.get("relic") != null:   # the difficulty tier Spoils of War
+				var nm: String = Run.RELIC(n.enemy.relic).name
+				var h := Kit.hbox(12, [Kit.icon(Icons.relic(n.enemy.relic, 96), 44)])
+				h.name = "Carries"
+				v.add_child(h)
+				_rule(h, nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
 			var tw = Run.twist(n)
 			if tw != null:
-				var h := Kit.hbox(12, [Kit.icon(Icons.twist(tw.id, 96), 44)])
-				h.name = "Twist"
-				v.add_child(h)
-				_line(h, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [tw.name, tw.text.substr(0, 1).to_upper() + tw.text.substr(1)])
+				var th := Kit.hbox(12, [Kit.icon(Icons.twist(tw.id, 96), 44)])
+				th.name = "Twist"
+				v.add_child(th)
+				_rule(th, tw.name, tw.text)
 			if n.type == "boss":
 				var ph: Dictionary = GD.RUN.BOSS_PHASE
-				_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [ph.name, ph.text.substr(0, 1).to_upper() + ph.text.substr(1)])
+				_rule(v, ph.name, ph.text)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
 	else:
@@ -86,6 +91,9 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	else:
 		_button(row, act_word(n), "gold", on_go).set_meta("tut", "travel")
 	return P
+
+static func _rule(v: Control, name: String, text: String) -> void:
+	_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [name, text.substr(0, 1).to_upper() + text.substr(1)])
 
 static func _line(v: Control, bb: String) -> void:
 	var r := Kit.rich(bb, "")

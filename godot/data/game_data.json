@@ -1142,6 +1142,13 @@
    {"id": "banners", "name": "Gathered Banners", "text": "every faction and element in a base counts 1 higher.", "on": true, "v": {"n": 1}},
    {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start with 50% of their life.", "on": false, "v": {"life": 0.5}}
   ],
+  "TIERS": [
+   {"id": "spoils", "name": "Spoils of War", "text": "Elites and the mid-run boss carry a relic you can win.", "relics": ["r_lone", "r_pennant", "r_skyhook"]},
+   {"id": "rubble", "name": "Dead Weight", "text": "Rubble fills 4 tiles of your inventory.", "shapes": [["###", "#.."], ["###", "..#"], ["###", ".#."], ["##.", ".##"], [".##", "##."]]},
+   {"id": "sight", "name": "Watchful Foes", "text": "Enemies see your base and build against it.", "dig": 0.8},
+   {"id": "weary", "name": "Weary Champions", "text": "From the mid-run boss on, the building that dealt the most damage sits out your next battle."},
+   {"id": "twin", "name": "Twin Crowns", "text": "The last boss has both boss rules."}
+  ],
   "NAMES": {
    "currency": "Crowns",
    "startShop": "The Quartermaster",

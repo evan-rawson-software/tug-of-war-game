@@ -1,0 +1,194 @@
+# The difficulty tiers (RUN.TIERS): the normal game is untouched, each tier's rule does what it says, whole runs on the top tier
+# survive saving, and what a player has unlocked outlives old, lost and broken files.
+extends "res://godot/tests/test.gd"
+
+const Bag := preload("res://godot/run/bag.gd")
+const Value := preload("res://godot/bots/value_bot.gd")
+const RunBot := preload("res://godot/bots/run_bot.gd")
+const Progress := preload("res://godot/ui/core/progress.gd")
+const Chronicle := preload("res://godot/ui/core/chronicle.gd")
+
+class Files extends Node:   # stands in for SteamService
+	var cloud := ""
+	var disk := ""
+	func load_file(_slot) -> String: return cloud if cloud != "" else disk
+	func load_local(_slot) -> String: return disk
+	func save_file(_slot, text: String) -> bool:
+		cloud = text; disk = text
+		return true
+
+func run() -> bool:
+	return _normal() and _spoils() and _rubble() and _sight() and _weary() and _twin() and _whole_runs() and _progress()
+
+func fights(r: Dictionary, type: String) -> Array:
+	var out := []
+	for row in r.map.floors: out.append_array(row.filter(func(n): return n.type == type))
+	return out
+
+# puts a run in front of a stop, with these buildings
+func at_stop(r: Dictionary, n: Dictionary, ids: Array) -> void:
+	r.bag.open = Bag.total()
+	r.pool = []
+	for id in ids: ok(Run.addToPool(r, id) != null, "room for " + id)
+	r.shop = null
+	r.at = n.id
+	r.phase = "loadout"
+
+func _normal() -> bool:
+	for s in 40:
+		var a := Run.newRun(s)
+		ok(Run.tierOf(a) == 0 and not a.has("tier") and not a.bag.has("rubble") and Run.resting(a) == null, "a normal run has no tier")
+		var b := Run.newRun(s, 5)
+		for n in fights(b, "elite") + fights(b, "midboss"): n.enemy.erase("relic")
+		ok(JSON.stringify(a.map) == JSON.stringify(b.map) and JSON.stringify(a.shop) == JSON.stringify(b.shop), "a tier changes neither the map nor the first shop")
+	var old := Run.newRun(3)
+	for n in fights(old, "midboss"):
+		at_stop(old, n, ["h_fire", "h_earth"])
+		var setup: Dictionary = Run.battleSetup(old, old.pool.map(func(e): return e.key))
+		ok(not setup.opts.ai.has("sight") and not setup.opts.enemy.has("tagBonus") and setup.opts.enemy.rules.size() == 1, "a normal battle has no tier rules")
+	ok(Run.tierOf(saved(old)) == 0 and Run.tierOf({"tier": 99}) == Run.TIERS().size() and Run.tierOf({"tier": null}) == 0, "old and odd saves have a tier that exists")
+	return true
+
+func _spoils() -> bool:
+	var seen := {}
+	for s in 60:
+		var r := Run.newRun(s, 1)
+		ok(fights(r, "battle").all(func(n): return not n.enemy.has("relic")) and not fights(r, "boss")[0].enemy.has("relic"), "only elites and the mid-run boss carry one")
+		for n in fights(r, "elite") + fights(r, "midboss"):
+			var rel = Run.RELIC(n.enemy.relic)
+			ok(rel != null and (rel.get("rule") or n.enemy.factions.has(rel.tag)), "a relic that helps it")
+			seen[n.enemy.relic] = true
+			at_stop(r, n, ["h_fire"])
+			var en: Dictionary = Run.battleSetup(r, [r.pool[0].key]).opts.enemy
+			ok(en.tagBonus == {rel.tag: 1} if rel.get("tag") else en.rules.has(rel.rule), "the enemy has its effect")
+			ok(n.type != "midboss" or en.rules.has(n.enemy.rule), "and the boss keeps its rule")
+			ok(Run.finishBattle(r, true) and r.offer.relics.has(n.enemy.relic) and r.offer.relics.size() == 3, "it is one of the three on offer")
+			ok(range(3).all(func(i): return r.offer.relics.count(r.offer.relics[i]) == 1), "three different ones")
+			r.relics = [n.enemy.relic]
+			at_stop(r, n, ["h_fire"])
+			ok(Run.finishBattle(r, true) and not r.offer.relics.has(n.enemy.relic), "one you own is not offered again")
+			r.relics = []
+	ok(seen.size() > 8, "many different relics (%d)" % seen.size())
+	return true
+
+func _rubble() -> bool:
+	var places := {}
+	for s in 400:
+		var r := Run.newRun(s, 2)
+		var t := Bag.rubble(r)
+		places[str(t)] = true
+		var o := Bag.open_tiles(r)
+		ok(t.size() == 4 and o.size() == Bag.start_open() - 4 and t.all(func(c): return not o.has(c) and c.x >= 0 and c.y >= 0 and c.x < 5 and c.y < 4), "four tiles of the start block")
+		ok(range(r.shop.items.size()).any(func(i): return Run.isSpawner(r.shop.items[i].id) and Run.buyBlock(r, i) == ""), "a spawner to buy that fits (seed %d)" % s)
+		ok(Bag.rubble(saved(r)) == t, "saved")
+	ok(places.size() > 60, "it lies in many places (%d)" % places.size())
+	var g := Run.newRun(1, 2)
+	Bag.grow(g, 99)
+	ok(Bag.open_tiles(g).size() == Bag.total() - 4 and Bag.room_left(g) == 0, "room never clears it")
+	return true
+
+func _sight() -> bool:
+	var r := Run.newRun(4, 3)
+	at_stop(r, fights(r, "battle")[0], ["h_fire", "h_earth"])
+	var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
+	ok(setup.opts.ai.sight == true, "the enemy sees")
+	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
+	ok(Sim.seenBase(st) == null, "nothing to see yet")
+	var at = spot(st.sides[0], GD.DEF.h_fire)
+	st.sides[0].gold = 999.0
+	ok(Sim.place(st, 0, "h_fire", at[0], at[1], at[2]) != null, "placed")
+	var a = Sim.seenBase(st)
+	ok(a.n > 0 and a.armor[GD.DEF.h_fire.unit.at] == a.n and a.dmg[GD.DEF.h_fire.unit.dt] == a.n and Sim.seenArmy(st, 1).n == a.n, "it sees what stands there")
+	Sim.upgrade(st, 0, st.sides[0].placed[0].uid)
+	ok(Sim.seenBase(st).n > a.n, "and its level")
+	# your mine ahead of its own: it leaves its mine alone. Otherwise it digs
+	for ahead in [true, false]:
+		st.round = 6
+		st.sides[1].gold = 60.0; st.sides[1].mine = 0
+		st.sides[0].mine = 3 if ahead else 0
+		Sim.aiBuild(st)
+		ok(st.sides[1].mine == (0 if ahead else 1), "it %s" % ("rushes you" if ahead else "digs"))
+	return true
+
+func _weary() -> bool:
+	var r := Run.newRun(4, 4)
+	var mid: Dictionary = fights(r, "midboss")[0]
+	var play := func(n: Dictionary, dmg: Array):
+		r.at = n.id
+		r.phase = "loadout"
+		var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
+		var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
+		var side: Sim.SideState = st.sides[0]
+		for i in setup.playerIds.size():
+			var b := Sim.Building.new()
+			b.def = GD.DEF[setup.playerIds[i]]; b.dmgDone = dmg[i]
+			side.placed.append(b)
+		Run.finishBattle(r, true, st.sides[1], side)
+		return setup.playerIds
+	at_stop(r, fights(r, "battle")[0], ["h_fire", "h_fire", "h_earth"])
+	play.call(fights(r, "battle")[0], [50.0, 10.0, 5.0])
+	ok(Run.resting(r) == null, "nobody tires before the mid-run boss")
+	play.call(mid, [10.0, 50.0, 5.0])
+	ok(Run.resting(r) == r.pool[1].key, "the copy that dealt the most sits out")
+	ok(Run.resting(saved(r)) == r.pool[1].key, "after a save too")
+	var late: Dictionary = fights(r, "battle")[-1]
+	ok(play.call(late, [10.0, 50.0]).size() == 2 and Run.resting(r) == r.pool[2].key, "it misses one battle, and the next one tires")
+	ok(play.call(late, [10.0, 0.0]).size() == 2 and Run.resting(r) == r.pool[0].key, "then it is back")
+	Run.shopSell(r, r.pool[0].key)
+	ok(Run.resting(r) == null, "a sold building doesn't rest")
+	at_stop(r, late, ["h_fire"])
+	play.call(late, [50.0])
+	ok(Run.resting(r) == null, "your only spawner never rests")
+	return true
+
+func _twin() -> bool:
+	for t in [4, 5]:
+		var r := Run.newRun(4, t)
+		at_stop(r, fights(r, "boss")[0], ["h_fire"])
+		ok(GD.RUN.BOSS_RULES.filter(func(b): return Run.battleSetup(r, [r.pool[0].key]).opts.enemy.rules.has(b.id)).size() == (GD.RUN.BOSS_RULES.size() if t == 5 else 1), "the last boss's rules on tier %d" % t)
+		ok(Run.rulesAt(r, fights(r, "midboss")[0]).size() == 1, "the mid-run boss keeps its one")
+	return true
+
+func _whole_runs() -> bool:
+	for s in 3:
+		var x := RunBot.play_random(Run.newRun(700 + s, 5), Value.Rand.new(700 + s), {"each_step": saved})
+		ok(x.run.phase == "over" and Run.tierOf(x.run) == 5, "a whole run on the top tier")
+	return true
+
+func _progress() -> bool:
+	var top := Run.TIERS().size()
+	var load_ := func(f: Files, h := {}) -> Progress:
+		var p := Progress.new()
+		p.load_from(f, h)
+		return p
+	var f := Files.new()
+	var p: Progress = load_.call(f)
+	ok(p.open == 0 and p.last == 0, "a new player has the normal game")
+	ok(p.beat({"result": "lost"}) == 0 and p.open == 0, "a loss opens nothing")
+	ok(p.beat({"result": "won"}) == 1 and p.last == 1, "a win opens tier 1, also for a run from an old save")
+	ok(p.beat({"result": "won"}) == 0 and p.open == 1, "a win below your highest tier opens nothing")
+	p.choose(9)
+	ok(p.last == 1, "a locked tier can't be chosen")
+	p.choose(0)
+	ok(load_.call(f).open == 1 and load_.call(f).last == 0, "kept")
+	for t in range(1, top): ok(p.beat({"result": "won", "tier": t}) == t + 1, "tier %d opens the next" % t)
+	ok(p.beat({"result": "won", "tier": top}) == 0 and p.open == top, "the top tier opens nothing")
+	f.cloud = "{\"open\": 1.0}"
+	ok(load_.call(f).open == top, "played offline: this computer's copy counts")
+	f.cloud = "{\"open\": 99}"; f.disk = ""
+	ok(load_.call(f).open == top, "never past the last tier")
+	for bad in ["", "nonsense", "[1]", "{\"open\": \"x\", \"last\": null}", "{\"open\": -4}"]:
+		f.cloud = bad; f.disk = bad
+		ok(load_.call(f).open == 0, "a broken file is a new start: " + bad)
+		ok(load_.call(f, {"totals": {"runs_won": 2.0}}).open == 1, "but wins in Run history count")
+		ok(load_.call(f, {"totals": {"runs_won": 2.0, "top_tier_won": 3.0}}).open == 4, "with the tier they were on")
+	var c := Chronicle.new()
+	c.path = "user://tiers_test/chronicle.json"
+	c.clear_all()
+	var r := Run.newRun(5, 2)
+	c.start_run(r)
+	r.result = "won"; r.phase = "over"
+	c.end_run(r)
+	ok(int(c.store.runs[0].tier) == 2 and int(c.store.totals.top_tier_won) == 2 and load_.call(f, c.store).open == 3, "Run history knows the tier")
+	f.free()
+	return true

@@ -14,6 +14,8 @@ var _hearts: HBoxContainer
 var _crowns: Label
 var _deck: Button
 var _row: HBoxContainer          # the relic icons
+var _tier: HBoxContainer         # the difficulty tier's rules, on a run that has one
+var _rests: HBoxContainer        # the building that sits out the next battle (tier Weary Champions)
 var _shown: Array = []           # the relics the row shows
 var _known := false              # false until the first refresh, so a loaded run's relics don't all flash as new
 var _tip: PanelContainer
@@ -51,7 +53,12 @@ func build() -> void:
 	_deck.tooltip_text = "Your buildings"
 	_deck.set_meta("tut", "pool")
 	h.add_child(_deck)
+	_rests = Kit.hbox(0)
+	h.add_child(_rests)
 	h.add_child(Kit.spacer(0, 0, true))
+	_tier = Kit.hbox(6)
+	_tier.name = "Tier"
+	h.add_child(_tier)
 	var menu := Kit.btn("Menu", "icon", func(): if main: main.open_pause())
 	menu.icon = Icons.glyph("menu", Color("#f4e4c1"), 48)
 	h.add_child(menu)
@@ -86,6 +93,18 @@ func refresh(run: Dictionary, inventory := _deck.visible) -> void:
 		_crowns.modulate = Pal.GOOD if cr > _last_crowns else Pal.BAD
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
+	for ch in _tier.get_children() + _rests.get_children(): ch.queue_free()
+	for t in Run.TIERS().slice(0, Run.tierOf(run)):
+		_tier.add_child(Kit.icon(Icons.tier(t.id, 96), 42, "%s: %s" % [t.name, t.text]))
+	var tired = Run.entry(run, Run.resting(run))
+	if tired != null:
+		var d = Run.defFor(tired)
+		var pic := Kit.icon(main.pictures.picture(d), 62, "%s sits out the next battle" % d.name)
+		pic.name = "Resting"
+		var moon := Kit.icon(Icons.tier("weary", 64), 0)
+		moon.position = Vector2(36, 24); moon.size = Vector2(28, 28)
+		pic.add_child(moon)
+		_rests.add_child(pic)
 	_show_relics(run.relics)
 
 # how much room the relic row takes under the bar: the screens' left column starts that much lower (screen.gd)

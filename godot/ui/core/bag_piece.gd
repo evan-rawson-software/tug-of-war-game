@@ -80,6 +80,16 @@ func set_tag(n: int) -> void:
 		add_child(_tag)
 	_lay()
 
+# it sits out the next battle (difficulty tier Weary Champions): dimmed, with the tier's moon on it
+func rest() -> void:
+	_pic.modulate = Color(0.5, 0.52, 0.68)
+	var m := Kit.icon(Icons.tier("weary", 96), 0)
+	m.size = Vector2(cell, cell) * 0.5
+	m.position = Vector2(cell, cell) * 0.25 + Vector2(tiles[0]) * cell
+	m.z_index = 1
+	m.name = "Resting"
+	add_child(m)
+
 func set_turn(r: int) -> void:
 	turn = posmod(r, 4)
 	tiles = Bag.turned(Bag.shape(def), turn)

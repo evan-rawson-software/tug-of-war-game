@@ -14,6 +14,7 @@ extends SceneTree
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
+const Bag := preload("res://godot/run/bag.gd")
 
 var main: Node
 var fails := 0
@@ -55,6 +56,7 @@ func _go() -> void:
 	steam.save_dir = "user://ui_test/save"
 	steam.local_dir = "user://ui_test/steam"
 	steam.delete_file("run")
+	steam.delete_file("progress")
 	var gs: Node = root.get_node("GameSettings")
 	gs.guide.done = true
 	real = "--real" in OS.get_cmdline_user_args()
@@ -64,6 +66,7 @@ func _go() -> void:
 	main.chronicle.path = "user://ui_test/chronicle.json"
 	root.add_child(main)
 	main.chronicle.clear_all()
+	main.progress.load_from(steam, main.chronicle.store)
 	main.echo_store.own_dir = "user://ui_test/echoes"
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://ui_test/echoes/own.json"))
 	await frames(4)
@@ -74,6 +77,7 @@ func _go() -> void:
 	var echoes := EchoStore.on
 	if not real and not echoes: await start_shop_checks()
 	if not real and not echoes: await bag_checks()
+	if not real and not echoes: await tier_checks()
 	for r in runs:
 		rng.seed = 1000 + r
 		await play_run(1 if echoes else r)   # run 1 wins most of its battles, so it goes far enough to meet some
@@ -130,6 +134,9 @@ func play_run(r: int) -> void:
 	else:
 		nb.pressed.emit(); nb.pressed.emit()
 	await frames(3)
+	if main.progress.open > 0:   # an earlier run won: the difficulty comes first
+		ok(main.screen_name == "difficulty", "New run asks for the difficulty (%s)" % main.screen_name)
+		find_button(main.screen, "New run").pressed.emit(); await frames(3)
 	var guard := 0
 	var did_continue := false
 	var did_reload := false
@@ -303,6 +310,56 @@ func play_run(r: int) -> void:
 				ok(false, "unknown screen " + name)
 				return
 	ok(false, "run %d did not end" % r)
+
+# the difficulty tiers: none to choose before a win, the unlock on the end screen, the choice, and the run it begins
+func tier_checks() -> void:
+	ok(main.progress.open == 0, "no tier is open at first")
+	main.show_screen("title"); await frames(2)
+	var nb := find_button(main.screen, "New run")
+	nb.pressed.emit()
+	if not main.saved_summary().is_empty(): nb.pressed.emit()
+	await frames(3)
+	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 0, "before a win New run goes straight to the starting shop (%s)" % main.screen_name)
+	ok(main.hud._tier.get_child_count() == 0, "a normal run shows no tier")
+	main.run.result = "won"; main.run.phase = "over"
+	main.go(); await frames(3)
+	ok(main.screen.find_child("Unlocked", true, false) != null and main.progress.open == 1, "the win opens tier I and says so")
+	find_button(main.screen, "New run").pressed.emit(); await frames(3)
+	ok(main.screen_name == "difficulty" and main.screen._sel == 1, "New run now asks, with the new tier chosen")
+	main.screen.find_child("Tier3", true, false).pressed.emit()
+	ok(main.screen._sel == 1, "a locked tier can't be chosen")
+	main.screen.find_child("Tier0", true, false).pressed.emit()
+	ok(main.screen._sel == 0, "the normal game can")
+	main.progress.open = Run.TIERS().size()
+	main.show_screen("difficulty"); await frames(2)
+	main.screen.find_child("Tier5", true, false).pressed.emit()
+	await press("tow_main"); await frames(2)
+	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 5 and main.hud._tier.get_child_count() == 5, "the top tier begins with its five rules in the top bar")
+	main.to_title(); await frames(2)
+	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
+	ok(Run.tierOf(main.run) == 5 and Bag.rubble(main.run).size() == 4, "Continue keeps the tier")
+	await begin_or_buy()
+	main.run.resting = main.run.pool[0].key
+	main.go(); await frames(3)
+	ok(main.hud.find_child("Resting", true, false) != null, "the top bar shows who sits out")
+	main.show_pool(); await frames(2)
+	ok(main.inventory().find_child("Resting", true, false) != null, "and so does the inventory")
+	main.overlays_close_all()
+	for row in main.run.map.floors:
+		if row[0].type in ["midboss", "boss"]:
+			main.screen._scout(row[0].id); await frames(2)
+			ok((main.screen.find_child("Carries", true, false) != null) == (row[0].type == "midboss"), "the relic shows on the mid-run boss only")
+			main.screen._close_sheet(); await frames(1)
+	main.to_title(); await frames(2)
+	root.get_node("SteamService").delete_file("run")
+	main.progress.open = 0; main.progress.last = 0; main.progress.save()
+	main.chronicle.clear_all()
+
+func begin_or_buy() -> void:
+	for i in main.run.shop.items.size():
+		if Run.buyBlock(main.run, i) == "": Run.shopBuy(main.run, i)
+	Run.leave(main.run)
+	main.go(); await frames(3)
 
 # Begin run, and again when it asks about the crowns left
 func begin_run() -> void:
@@ -595,6 +652,15 @@ func pad_smoke() -> void:
 	if main.saved_summary().is_empty(): nb.pressed.emit()
 	else: nb.pressed.emit(); nb.pressed.emit()
 	await frames(4)
+	if main.progress.open > 0:   # the difficulty first: the stick moves over the cards, A chooses, Menu begins
+		var d = main.screen
+		ok(root.gui_get_focus_owner() == d._cards[d._sel][0], "pad: the chosen difficulty has the focus")
+		d._cards[0][0].grab_focus()
+		await press("ui_accept")
+		ok(d._sel == 0, "pad: A chooses the normal game")
+		await press("ui_right")
+		ok(root.gui_get_focus_owner() == d._cards[1][0] and d._sel == 0, "pad: the stick moves on")
+		await press("tow_main"); await frames(2)
 	# the starting shop with a controller alone: A buys the focused card, the stick moves, Y rerolls, Menu begins (twice
 	# with crowns left)
 	ok(main.screen_name == "start_shop", "pad: the starting shop shows (%s)" % main.screen_name)

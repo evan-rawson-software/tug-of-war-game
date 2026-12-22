@@ -45,9 +45,9 @@ func enter(_d := {}) -> void:
 	var nb := Kit.btn("New run", "title" if live else "title_gold", null, "" if live else "main")
 	nb.set_meta("tut", "newRun")
 	if live:
-		Kit.two_tap(nb, "Press again: replaces the saved run", main.new_run)
+		Kit.two_tap(nb, "Press again: replaces the saved run", main.start_new)
 	else:
-		nb.pressed.connect(main.new_run)
+		nb.pressed.connect(main.start_new)
 		_first = nb
 	menu.add_child(nb)
 	var co := Kit.btn("Online Co-op", "title", func(): main.show_screen("coop"))

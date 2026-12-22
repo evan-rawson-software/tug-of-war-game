@@ -21,8 +21,8 @@ const RESTART_THROUGH_STEAM := false
 const ACHIEVEMENTS: Array[String] = []
 # Stat API names and their types ("int" or "float"), as defined on the Steamworks site. Empty for now.
 const STATS: Dictionary = {}
-# The two cloud-saved files: slot -> file name (same name in Steam Cloud and in user://save/).
-const CLOUD_FILES := {"run": "run_save.json", "settings": "settings.json"}
+# The cloud-saved files: slot -> file name (same name in Steam Cloud and in user://save/).
+const CLOUD_FILES := {"run": "run_save.json", "settings": "settings.json", "progress": "progress.json"}
 const REQUEST_TIMEOUT_S := 20.0
 
 # Steamworks enum values (k_ELeaderboard...), written out so this file parses without the extension
@@ -231,7 +231,7 @@ func clear_rich_presence() -> void:
 	if _online:
 		_steam.clearRichPresence()
 
-# ---------- cloud save (two small files) ----------
+# ---------- cloud save (three small files) ----------
 # Always writes the local copy in user://save/ too; reading prefers Steam Cloud when online and falls back to the
 # local copy. Steam syncs the cloud files itself before the game starts and after it quits.
 func save_file(slot: String, text: String) -> bool:
@@ -254,6 +254,13 @@ func load_file(slot: String) -> String:
 		var r = _steam.fileRead(file_name, int(_steam.getFileSize(file_name)))
 		if typeof(r) == TYPE_DICTIONARY and int(r.get("ret", 0)) > 0:
 			return (r.buf as PackedByteArray).get_string_from_utf8()
+	return load_local(slot)
+
+# this computer's own copy, whatever the cloud has
+func load_local(slot: String) -> String:
+	var file_name: String = CLOUD_FILES.get(slot, "")
+	if file_name == "":
+		return ""
 	var p := save_dir.path_join(file_name)
 	return FileAccess.get_file_as_string(p) if FileAccess.file_exists(p) else ""
 
