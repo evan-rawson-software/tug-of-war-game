@@ -11,7 +11,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 40% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
-- Head starts (run layer): the run's upgrades make a pool building arrive one level higher in every battle; picking it again stacks (placeholder).
+- Head starts (run layer): the run's upgrades make a pool building arrive one level higher in every battle; they stack on one building up to 2 levels.
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
 - Loadout: 6 buildings. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.
 
@@ -123,7 +123,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 36, damage 9 every 0.9s, range 18, speed 7.
 - Ability: Piercing shot: each arrow also hits the enemy behind the target for 60%.
 - Path A, Storm arrows: The piercing shot hits 2 enemies behind the target. Grows 25% of 0.6 per level after 4.
-- Path B, Longbow: 40% more range. Grows 25% of 0.4 per level after 4.
+- Path B, Longbow: 40% more range. Grows 25% of 0.4 per level after 4, until level 5.
 
 **Heartwood Grove** (Earth, aura, Silver, 5 tiles, 60 gold)
 - Ability: Units from touching spawners regenerate 2% of their health every second.

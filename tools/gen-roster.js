@@ -11,7 +11,7 @@ o += '- Lane: ' + C.laneLen + ' long and ' + C.laneHalf * 2 + ' wide. Units have
 o += '- Grid: ' + C.gridW + ' by ' + C.gridH + '. The centre ' + C.gridStart + ' by ' + C.gridStart + ' is open at the start; ' + C.unlockPerRound + ' more tiles open each round in a fixed order.\n';
 o += '- Building levels: no cap. Each level adds ' + C.upgradeStat * 100 + '% of base unit health and damage, plus a third of one unit\'s worth spread over the spawner\'s units; upgrades add no units. Level cost is ' + C.upBase * 100 + '% of base price, rising by ' + C.upStep * 100 + '% per level. Auras give affected units +10% health and damage per level.\n';
 o += '- Upgrade paths: level ' + C.pathLevel + ' (or arriving at it) picks path A or B for the battle. After the pick each level also adds ' + C.pathGrow * 100 + '% of the path\'s number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the ' + C.splashCap + '-enemy splash cap.\n';
-o += '- Head starts (run layer): the run\'s upgrades make a pool building arrive one level higher in every battle; picking it again stacks (placeholder).\n';
+o += '- Head starts (run layer): the run\'s upgrades make a pool building arrive one level higher in every battle; they stack on one building up to 2 levels.\n';
 o += '- Copy cost: +' + C.copyStep * 100 + '% of base price for each copy already in the base. Selling refunds in full in the phase placed, ' + C.sellLater * 100 + '% later.\n';
 o += '- Loadout: ' + C.loadout + ' buildings. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.\n\n';
 o += '## Count bonuses and level-6 perks (demo numbers)\n';
@@ -23,7 +23,7 @@ for (const f of D.FACTIONS) {
     o += '**' + b.name + '** (' + b.element + ', ' + b.kind + ', ' + b.rarity + ', ' + b.cells.length + ' tile' + (b.cells.length > 1 ? 's' : '') + ', ' + b.cost + ' gold)\n';
     if (b.unit) { const u = b.unit; o += '- Unit: ' + u.n + ' x ' + u.name + ', ' + u.kind + ', ' + u.dt + ' damage, ' + u.at + ' armor. Health ' + u.hp + ', damage ' + u.dmg + ' every ' + u.ivl + 's, range ' + u.rng + ', speed ' + u.spd + '.\n'; }
     o += '- Ability: ' + b.text + '\n' + (b.kind === 'aura' ? '- Support: every spawner it touches deals ' + Math.round(D.CFG.supportDmg * 100) + '% more damage, and ' + Math.round(D.CFG.supportStep * 100) + '% more for each level. Supports on one spawner add up, to at most ' + Math.round(D.CFG.supportCap * 100) + '% more (placeholders).\n' : '');
-    for (const p of ['A', 'B']) { const x = b.paths[p]; o += '- Path ' + p + ', ' + x.name + ': ' + x.text + (x.grow ? ' Grows ' + C.pathGrow * 100 + '% of ' + x.v + ' per level after ' + C.pathLevel + '.' : ' Does not grow.') + '\n'; }
+    for (const p of ['A', 'B']) { const x = b.paths[p]; o += '- Path ' + p + ', ' + x.name + ': ' + x.text + (x.grow ? ' Grows ' + C.pathGrow * 100 + '% of ' + x.v + ' per level after ' + C.pathLevel + (x.growTo ? ', until level ' + x.growTo : '') + '.' : ' Does not grow.') + '\n'; }
     o += '\n';
   }
 }
