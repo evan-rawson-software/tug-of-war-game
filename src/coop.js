@@ -1,9 +1,9 @@
 // Tug of War demo: the co-op run (2 to 4 players). No DOM and no networking in this file: the host's page keeps
 // one co-op state and applies every player's actions to it (net.js carries them); each player sees a view of it.
 // Owner's decisions (docs/design-decisions.md, "Co-op"): the whole run together, one shared map and shared lives,
-// each player drafts and shops their own buildings, one shared tower that any player strengthens, a team vote for
+// each player shops for their own buildings, one shared tower that any player strengthens, a team vote for
 // the next map stop (the host breaks ties), and one enemy base per player in every battle.
-// Each player's own part is an ordinary single-player run (run.js), so drafting, rewards, shops and events work
+// Each player's own part is an ordinary single-player run (run.js), so shops, rewards and events work
 // exactly as in a solo run; this file links their map, lives and tower to the shared ones and moves everyone together.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
@@ -21,7 +21,7 @@
   const colourName = i => COLOURS[i] ? (safe() ? COLOURS[i].safeName : COLOURS[i].name) : '';
   // actions a player may take on their own part of the run
   // (the camp before the boss is one of them: each player makes their own choice there, like at a shop or the Tempering Anvil)
-  const OWN = ['pick', 'skip', 'reroll', 'shopBuy', 'shopSell', 'eventChoose', 'upgradeNode', 'campChoose', 'leave'];
+  const OWN = ['pick', 'skip', 'reroll', 'shopBuy', 'shopSell', 'shopReroll', 'eventChoose', 'upgradeNode', 'campChoose', 'leave'];
 
   function link(coop) {
     coop.runs.forEach(r => { r.map = coop.map; r.tower = coop.tower; r.lives = coop.lives; r.at = coop.at; r.visited = coop.visited; });
@@ -120,7 +120,8 @@
   function autoStep(coop, p) {
     const r = coop.runs[p];
     if (coop.phase === 'prep') {
-      if (r.phase === 'start-pick' || r.phase === 'reward') { if (r.offer && r.offer.relics && r.offer.relics.length) { Run.pick(r, 'relic', 0); return true; } if (!Run.pick(r, 'building', 0)) { if (!Run.skip(r)) { r.offer = null; r.phase = 'map'; } } return true; }
+      if (r.phase === 'reward') { if (r.offer && r.offer.relics && r.offer.relics.length) { Run.pick(r, 'relic', 0); return true; } if (!Run.pick(r, 'building', 0)) { if (!Run.skip(r)) { r.offer = null; r.phase = 'map'; } } return true; }
+      if (r.phase === 'start-shop') { for (let i = 0; i < r.shop.items.length; i++) if (Run.shopBuy(r, i)) return true; Run.leave(r); return true; } // buys what it can, then begins
       if (r.phase === 'shop' || r.phase === 'event' || r.phase === 'upgrade' || r.phase === 'camp') { Run.leave(r); return true; }
     }
     if ((coop.phase === 'prep' || coop.phase === 'vote') && r.phase === 'map' && coop.votes[p] == null) {
