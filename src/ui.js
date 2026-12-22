@@ -6,11 +6,11 @@
   const TYPES = ['Slashing', 'Piercing', 'Magic', 'Siege', 'Other'];
   const TRAIT = {
     mark: 'Mark', guard: 'Taunt', reach: 'Hits flyers', cloak: 'Cloaked until it attacks', lifesteal: 'Life drain', splash: 'Splash',
-    slow: 'Slow on hit', stunFirst: 'Stun on first hit', towerBonus: '+50% damage to towers', breach: 'Breach shot', heal: 'Heals allies', summonOnDeath: 'Revives once as a Skeleton',
+    slow: 'Slow on hit', breach: 'Breach shot', heal: 'Heals allies', summonOnDeath: 'Revives once as a Skeleton',
     deathBurst: 'Explodes on death', growOnKill: 'Bloodlust', execute: 'Finisher', shred: 'Sunder', weaken: 'Rune of Weakness', pierce: 'Piercing shot',
     harpoon: 'Harpoon', backline: 'Targets the back line', regen: 'Regeneration', bristle: 'Bristle', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
     towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Kills rise as Skeletons', harvest: 'Soul harvest', ramp: 'Ramping damage',
-    ward: '20% less damage taken', charge: 'Thunder charge', consecrate: 'Consecrate', devoted: 'Consecrate partner', spray: 'Flame spray', ignite: 'Sets targets burning',
+    charge: 'Thunder charge', consecrate: 'Consecrate', spray: 'Flame spray',
     quake: 'Quake', howl: 'Howl', hex: 'Hex', spears: 'Set spears', challenge: 'Challenge', feast: 'Bone feast', stomp: 'Brimstone stomp',
   };
   const $ = id => document.getElementById(id);
@@ -48,7 +48,7 @@
     host.innerHTML = '';
     names.forEach(name => { const b = el('button', 'btn', name); b.setAttribute('aria-pressed', String(cur === name)); b.onclick = () => { set(name); renderLoadout(); }; host.appendChild(b); });
   }
-  // a building card: the compact layout from cards.js (picture, icons, short ability, partner)
+  // a building card: the compact layout from cards.js (picture, icons, short ability)
   function cardBody(card, b, extra) {
     card.insertAdjacentHTML('beforeend', Cards.compact(b, { title: extra || '' }));
     return card;
@@ -204,21 +204,19 @@
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   // rule relics mark what they affect on your base (Evan, 2026-12-18: "Markers only"). Mirrors the rules in sim.js:
-  // Skyhook: melee spawners. Lone Banner: spawners with no copies. Kinship: touching same-faction pairs.
+  // Skyhook: melee spawners. Lone Banner: spawners with no copies.
   // Lattice: an aura and a building it reaches without touching. Pennant: the whole army, so one note for the base.
   const relicName = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).name || id;
   const relicShort = id => (((window.Run && Run.RELICS) || []).find(r => r.id === id) || {}).short || '';
   function relicMarks(side) {
     const r = side.rules || {}, by = {}, add = (b, id) => { const a = by[b.uid] || (by[b.uid] = []); if (!a.includes(id)) a.push(id); };
-    const bid = b => b.def.base || b.def.id;
     side.placed.forEach(b => {
       const sp = b.def.kind === 'spawner';
       if (r.skyhook && sp && b.def.unit && b.def.unit.kind === 'melee') add(b, 'r_skyhook');
       if (r.lone && sp && side.placed.filter(p => p.def === b.def).length === 1) add(b, 'r_lone');
-      if (r.kinship) Game.neighbors(side, b).forEach(n => { if (n.def.faction === b.def.faction && bid(n) !== bid(b)) { add(b, 'r_kinship'); add(n, 'r_kinship'); } });
       if (r.lattice && b.def.kind === 'aura') { const ns = Game.neighbors(side, b); Game.auraTouch(side, b).forEach(n => { if (!ns.includes(n)) { add(b, 'r_lattice'); add(n, 'r_lattice'); } }); }
     });
-    const order = ['r_skyhook', 'r_lone', 'r_kinship', 'r_lattice']; Object.values(by).forEach(a => a.sort((x, y) => order.indexOf(x) - order.indexOf(y)));
+    const order = ['r_skyhook', 'r_lone', 'r_lattice']; Object.values(by).forEach(a => a.sort((x, y) => order.indexOf(x) - order.indexOf(y)));
     const pennant = r.pennant ? { kinds: Game.pennantKinds(side), pct: Math.round(CFG.pennantStep * 100 * Game.pennantKinds(side)) } : null;
     return { by, pennant };
   }
@@ -396,14 +394,10 @@
     if (b) { const mk = relicMarks(side).by[b.uid] || []; if (mk.length) h += `<div class="stat rmline">${mk.map(id => relicSvg(id) + ' ' + esc(relicName(id)) + ': ' + esc(relicShort(id))).join('<br>')}</div>`; }
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
-      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b, side) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));
-      const needSp = def.adj && def.adj.to === 'neighbor', kin = side.rules && side.rules.kinship;
-      h += `<div class="pt">${Cards.partnerHtml(def, ps.length ? 'Active' : 'Inactive')}${ps.length ? ' <span class="goldt">(' + ps.map(n => esc(n.def.name)).join(', ') + ')</span>' : ''}</div>`
-        + (ps.length ? '' : `<div class="mute">Needs a touching ${needSp ? 'spawner' : 'building'} of the ${esc(def.element)} element from another faction${kin ? `, or another ${needSp ? 'spawner' : 'building'} of the ${esc(def.faction)} (Kinship Rune)` : ''}.</div>`);
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1); h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${b.path && def.paths[b.path].grow ? ', and its path grows' : ''}.</div>`; }
       else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP${b.path && def.paths[b.path].grow ? '; its path grows' : ''}.</div>`;
       h += Cards.pathsHtml(def, b.path || null);
-    } else h += `<div class="pt">${Cards.partnerHtml(def)}</div>` + Cards.pathsHtml(def);
+    } else h += Cards.pathsHtml(def);
     box.innerHTML = h;
   }
   function bonusLines(side) {

@@ -10,52 +10,49 @@
   const r1 = x => Math.round(x * 10) / 10;
 
   // ---------- short card text ----------
-  // One ability line and one partner line per building, cut down from the full text in data.js (which stays the
-  // reference; tests/cards.js checks every number here still appears there). a = ability name, d = what it does,
-  // p = what the partner gets. A partner is always a touching building of the same element from another faction.
+  // One ability line per building, cut down from the full text in data.js (which stays the
+  // reference; tests/cards.js checks every number here still appears there). a = ability name, d = what it does.
   const SHORT = {
-    h_fire: { a: 'Mark', d: 'Your melee deal +30% to enemies it hits.', p: 'Its units deal +15% damage.' },
-    h_frost: { a: 'Challenge', d: 'Every 6s a Knight makes up to 3 enemies in reach attack it for 3s.', p: 'Its units take 20% less damage.' },
-    h_storm: { a: 'Thunder charge', d: 'Its first hit stuns the target for 1s.', p: 'Its units attack 15% faster.' },
-    h_earth: { a: 'Set spears', d: 'First enemy to reach a Pikeman: ×2 damage, knocked back 1.5m. Hits flyers.', p: 'Its melee units can hit flyers.' },
-    h_shadow: { a: 'Cloak', d: 'Touching spawners\' units can\'t be targeted until they attack.', p: 'Its units deal +15% damage.' },
-    h_light: { a: 'Consecrate', d: 'Every 8s: your units near a Paladin take 30% less damage for 3s.', p: 'Its units take another 10% less on consecrated ground.' },
-    d_fire: { a: 'Flame spray', d: 'Short range. Each burst hits up to 3 enemies in front.', p: 'Its units deal +15% damage.' },
-    d_frost: { a: 'Sunder', d: 'Enemies hit take +25% damage for 3s.', p: 'Its units get +20% health.' },
-    d_storm: { a: 'Arc', d: 'Touching spawners\' attacks arc to 1 more enemy for 25%.', p: 'Its units attack 15% faster.' },
-    d_earth: { a: 'Quake', d: 'Every hit slows the enemies around the target for 2s.', p: 'Its units get +20% health.' },
-    d_shadow: { a: 'Rune of Weakness', d: 'Enemies hit deal 25% less damage for 3s.', p: 'Its units deal +15% damage.' },
-    d_light: { a: 'Breach shot', d: 'Long range. Splash (3 enemies). Every 3rd tower shell: ×3. Can\'t hit flyers.', p: 'Its units deal +50% to towers.' },
-    e_fire: { a: 'Burn', d: 'Enemies hit burn for 3s.', p: 'Its units deal +15% damage.' },
-    e_frost: { a: 'Dive', d: 'Waits for the front lines to meet, then dives on ranged, casters and siege.', p: 'Its units move 25% faster.' },
-    e_storm: { a: 'Piercing shot', d: 'Each arrow also hits the enemy behind for 60%.', p: 'Its units attack 15% faster.' },
-    e_earth: { a: 'Regrowth', d: 'Touching spawners\' units heal 2% of their health a second.', p: 'Its units get +20% health.' },
-    e_shadow: { a: 'Finisher', d: 'Double damage to enemies below 30% health.', p: 'Its units deal +15% damage.' },
-    e_light: { a: 'Moonrise', d: 'The strongest touching spawner triggers twice a round.', p: 'It triggers twice too.' },
-    o_fire: { a: 'Flings goblins', d: 'Splash (3 enemies). Every 2nd shot drops a goblin. Can\'t hit flyers.', p: 'It makes 1 extra unit.' },
-    o_frost: { a: 'Howl', d: 'Every 6s: wolves nearby deal +30% damage for 3s.', p: 'Its units move 20% faster.' },
-    o_storm: { a: 'Harpoon', d: 'Flyers. Every 3rd javelin at a flyer deals ×3 damage.', p: 'This Roost makes 1 extra rider.' },
-    o_earth: { a: 'Bloodlust', d: '+15% damage per kill (max +150%).', p: 'Its units get +20% health.' },
-    o_shadow: { a: 'Snipe', d: 'Shoots ranged units, casters and siege first.', p: 'Its units deal +15% damage.' },
-    o_light: { a: 'Bristle', d: 'Every 5s spikes rise for 2s: melee attackers take 60% back.', p: 'Its units get +20% health.' },
-    u_fire: { a: 'Cinderburst', d: 'Explodes when it dies, hitting up to 3 enemies.', p: 'Its units deal +15% damage.' },
-    u_frost: { a: 'Undying', d: 'Touching spawners\' units rise once as a Skeleton.', p: 'Its units get +20% health.' },
-    u_storm: { a: 'Life drain', d: 'Heals 30% of the damage it deals.', p: 'Its units attack 15% faster.' },
-    u_earth: { a: 'Grave shot', d: 'Splash (3 enemies). Its kills rise as your Skeletons. Can\'t hit flyers.', p: 'Its units get +20% health.' },
-    u_shadow: { a: 'Soul harvest', d: 'Each Wraith kill makes later Wraiths 2% stronger.', p: 'Its kills feed the harvest.' },
-    u_light: { a: 'Mend', d: 'Each attack heals the most wounded ally nearby.', p: 'Its units regenerate.' },
-    de_fire: { a: 'Pact', d: 'Touching spawners\' units deal +35% damage but have 20% less health.', p: 'Its units keep full health.' },
-    de_frost: { a: 'Ice spikes', d: 'Every hit slows the target by 30%.', p: 'Its units get +20% health.' },
-    de_storm: { a: 'Tempest', d: 'Splash (3 enemies). Each attack is 10% stronger than the last.', p: 'Its units attack 15% faster.' },
-    de_earth: { a: 'Tower dive', d: 'Waits until your front line reaches the enemy tower, then flies straight at it.', p: 'Its units deal +50% to towers.' },
-    de_shadow: { a: 'Hex', d: 'Enemies hit deal 10% less damage for 3s.', p: 'Its units deal +15% damage.' },
-    de_light: { a: 'Lance charge', d: 'Its first attack deals ×3 damage.', p: 'Its units get +20% health.' },
+    h_fire: { a: 'Mark', d: 'Your melee deal +30% to enemies it hits.' },
+    h_frost: { a: 'Challenge', d: 'Every 6s a Knight makes up to 3 enemies in reach attack it for 3s.' },
+    h_storm: { a: 'Thunder charge', d: 'Its first hit stuns the target for 1s.' },
+    h_earth: { a: 'Set spears', d: 'First enemy to reach a Pikeman: ×2 damage, knocked back 1.5m. Hits flyers.' },
+    h_shadow: { a: 'Cloak', d: 'Touching spawners\' units can\'t be targeted until they attack.' },
+    h_light: { a: 'Consecrate', d: 'Every 8s: your units near a Paladin take 30% less damage for 3s.' },
+    d_fire: { a: 'Flame spray', d: 'Short range. Each burst hits up to 3 enemies in front.' },
+    d_frost: { a: 'Sunder', d: 'Enemies hit take +25% damage for 3s.' },
+    d_storm: { a: 'Arc', d: 'Touching spawners\' attacks arc to 1 more enemy for 25%.' },
+    d_earth: { a: 'Quake', d: 'Every hit slows the enemies around the target for 2s.' },
+    d_shadow: { a: 'Rune of Weakness', d: 'Enemies hit deal 25% less damage for 3s.' },
+    d_light: { a: 'Breach shot', d: 'Long range. Splash (3 enemies). Every 3rd tower shell: ×3. Can\'t hit flyers.' },
+    e_fire: { a: 'Burn', d: 'Enemies hit burn for 3s.' },
+    e_frost: { a: 'Dive', d: 'Waits for the front lines to meet, then dives on ranged, casters and siege.' },
+    e_storm: { a: 'Piercing shot', d: 'Each arrow also hits the enemy behind for 60%.' },
+    e_earth: { a: 'Regrowth', d: 'Touching spawners\' units heal 2% of their health a second.' },
+    e_shadow: { a: 'Finisher', d: 'Double damage to enemies below 30% health.' },
+    e_light: { a: 'Moonrise', d: 'The strongest touching spawner triggers twice a round.' },
+    o_fire: { a: 'Flings goblins', d: 'Splash (3 enemies). Every 2nd shot drops a goblin. Can\'t hit flyers.' },
+    o_frost: { a: 'Howl', d: 'Every 6s: wolves nearby deal +30% damage for 3s.' },
+    o_storm: { a: 'Harpoon', d: 'Flyers. Every 3rd javelin at a flyer deals ×3 damage.' },
+    o_earth: { a: 'Bloodlust', d: '+15% damage per kill (max +150%).' },
+    o_shadow: { a: 'Snipe', d: 'Shoots ranged units, casters and siege first.' },
+    o_light: { a: 'Bristle', d: 'Every 5s spikes rise for 2s: melee attackers take 60% back.' },
+    u_fire: { a: 'Cinderburst', d: 'Explodes when it dies, hitting up to 3 enemies.' },
+    u_frost: { a: 'Undying', d: 'Touching spawners\' units rise once as a Skeleton.' },
+    u_storm: { a: 'Life drain', d: 'Heals 30% of the damage it deals.' },
+    u_earth: { a: 'Grave shot', d: 'Splash (3 enemies). Its kills rise as your Skeletons. Can\'t hit flyers.' },
+    u_shadow: { a: 'Soul harvest', d: 'Each Wraith kill makes later Wraiths 2% stronger.' },
+    u_light: { a: 'Mend', d: 'Each attack heals the most wounded ally nearby.' },
+    de_fire: { a: 'Pact', d: 'Touching spawners\' units deal +35% damage but have 20% less health.' },
+    de_frost: { a: 'Ice spikes', d: 'Every hit slows the target by 30%.' },
+    de_storm: { a: 'Tempest', d: 'Splash (3 enemies). Each attack is 10% stronger than the last.' },
+    de_earth: { a: 'Tower dive', d: 'Waits until your front line reaches the enemy tower, then flies straight at it.' },
+    de_shadow: { a: 'Hex', d: 'Enemies hit deal 10% less damage for 3s.' },
+    de_light: { a: 'Lance charge', d: 'Its first attack deals ×3 damage.' },
   };
   const baseId = def => def.base || def.id;
   // a building added later without a short entry falls back to its full text
-  const short = def => SHORT[baseId(def)] || { a: '', d: def.text || '', p: def.adjText || '' };
-  // who the partner is: an aura's partner is often a spawner, said in the full text
-  const partnerWho = def => `Partner: a touching ${/spawner/.test(def.adjText || '') ? 'spawner' : 'building'} of the ${def.element} element from another faction`;
+  const short = def => SHORT[baseId(def)] || { a: '', d: def.text || '' };
 
   // ---------- icons ----------
   // Every icon is a 24×24 stroked glyph on a round badge, with a tooltip. Faction badges are filled in the faction's
@@ -75,7 +72,6 @@
     Unarmored: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z', Light: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8', Medium: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8', Heavy: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6',
     // stats
     hp: 'M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z', dmg: 'M5 19L17 7M14 4l6 6M7 15l2 2', range: 'M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3', speed: 'M4 7h9M2 12h11M4 17h9M15 6l6 6-6 6', count: 'M8 8a3 3 0 1 1 0 .1M16 8a3 3 0 1 1 0 .1M3 20c0-4 3-6 5-6s5 2 5 6M11 20c0-4 3-6 5-6s5 2 5 6',
-    partner: 'M8 12a4 4 0 1 1 0 .1M16 12a4 4 0 1 1 0 .1M10 12h4',
     relic: 'M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z', walls: 'M3 21V8h4v3h3V8h4v3h3V8h4v13z', arrows: 'M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2',
   };
   const ROLE = { melee: 'Melee', ranged: 'Ranged', caster: 'Caster', siege: 'Siege', flying: 'Flying' };
@@ -178,10 +174,6 @@
   // ---------- card text ----------
   const pct = x => Math.round(x * 100) + '%';
   function abilityHtml(def) { const s = short(def); return (s.a ? `<b>${esc(s.a)}:</b> ` : '') + esc(s.d); }
-  function partnerHtml(def, state) {
-    const s = short(def);
-    return `<span class="ptn" data-tip="${esc(partnerWho(def))}">${icon.element(def.element)}<b>Partner</b>${state ? ' <i class="' + (state === 'Active' ? 'on' : 'off') + '">' + state + '</i>' : ''}</span> ${esc(s.p)}`;
-  }
   // a spawner's unit as icon stats: count, role, damage type, armor, health, damage, range, speed
   function unitHtml(u) {
     const n = u.n;
@@ -206,15 +198,14 @@
     h += `<div class="ab">${abilityHtml(def)}</div>`;
     if (def.kind === 'aura') h += `<div class="stat">Touching spawners also deal +${pct(CFG.supportDmg)} damage (+${pct(CFG.supportStep)} per level).</div>`;
     if (def.unit) h += unitHtml(o.spec || def.unit);
-    h += `<div class="pt">${partnerHtml(def)}</div>`;
     h += pathsHtml(def, o.path);
     if (o.extra) h += o.extra;
     return h;
   }
-  // the compact card for lists that keep a card per building (upgrades, events): picture, name, badges, ability, partner
+  // the compact card for lists that keep a card per building (upgrades, events): picture, name, badges, ability
   function compact(def, o = {}) {
     return `<div class="cc">${preview(def)}<div class="ccT"><span class="nm">${esc(def.name)}</span>${o.title || ''}<div class="cb">${badges(def)}</div></div></div>` +
-      `<div class="ab">${abilityHtml(def)}</div><div class="pt">${partnerHtml(def)}</div>`;
+      `<div class="ab">${abilityHtml(def)}</div>`;
   }
 
   // ---------- the shelf: tiles in a grid, with an inspector under the chosen tile's row ----------
@@ -310,5 +301,5 @@
     addEventListener('scroll', hideTip, { passive: true });
   }
 
-  root.Cards = { SHORT, short, icon, badges, preview, flatPreview, sheet, compact, shelf, abilityHtml, partnerHtml, unitHtml, pathsHtml, pathLine, GLY, FCOL, ECOL, RCOL, esc };
+  root.Cards = { SHORT, short, icon, badges, preview, flatPreview, sheet, compact, shelf, abilityHtml, unitHtml, pathsHtml, pathLine, GLY, FCOL, ECOL, RCOL, esc };
 })(typeof window !== 'undefined' ? window : globalThis);

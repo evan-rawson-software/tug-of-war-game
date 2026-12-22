@@ -18,7 +18,6 @@ const GLY := {
 	"Unarmored": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z", "ArmorLight": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8", "Medium": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8", "Heavy": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6",
 	"hp": "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z", "dmg": "M5 19L17 7M14 4l6 6M7 15l2 2", "range": "M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3", "speed": "M4 7h9M2 12h11M4 17h9M15 6l6 6-6 6",
 	"count": "M8 8a3 3 0 1 1 0 .1M16 8a3 3 0 1 1 0 .1M3 20c0-4 3-6 5-6s5 2 5 6M11 20c0-4 3-6 5-6s5 2 5 6",
-	"partner": "M8 12a4 4 0 1 1 0 .1M16 12a4 4 0 1 1 0 .1M10 12h4",
 	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
 	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
 	"menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
@@ -39,7 +38,6 @@ const RUN := {
 # rule relics have their own marks (src/run-ui.js RULE_ICON), viewBox 0 0 20 20
 const RULE_ICON := {
 	"r_lattice": "<path d=\"M10 2 18 10 10 18 2 10Z\" fill=\"#2F5E7A\" stroke=\"#BFE3F5\"/><path d=\"M10 4v12M4 10h12M6 6l8 8M14 6l-8 8\" stroke=\"#BFE3F5\" stroke-width=\".9\"/>",
-	"r_kinship": "<circle cx=\"7\" cy=\"10\" r=\"5\" fill=\"none\" stroke=\"#E0B85A\" stroke-width=\"2\"/><circle cx=\"13\" cy=\"10\" r=\"5\" fill=\"none\" stroke=\"#F3D98E\" stroke-width=\"2\"/>",
 	"r_pennant": "<path d=\"M4 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M5 3l12 3.5L5 10z\" fill=\"#3E6FB0\" stroke=\"#F0E3C0\" stroke-width=\".8\"/><path d=\"M5 5.3l7.6 1.2L5 7.7z\" fill=\"#C8463A\"/><path d=\"M5 6.5l3.8 0 -3.8 1.2z\" fill=\"#E8C14A\"/>",
 	"r_skyhook": "<path d=\"M10 2v7\" stroke=\"#C9D3DC\" stroke-width=\"1.8\"/><path d=\"M10 9c-4 0-5 3-5 5a4 4 0 0 0 8 0\" fill=\"none\" stroke=\"#E8EEF3\" stroke-width=\"2\"/><path d=\"M13 14l2-2.5M13 14l-2.5-1\" stroke=\"#E8EEF3\" stroke-width=\"1.6\"/><path d=\"M3 4l3 1.5L3 7M17 4l-3 1.5L17 7\" fill=\"none\" stroke=\"#8FB8D6\" stroke-width=\"1.3\"/>",
 	"r_lone": "<path d=\"M6 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M7 3h10l-3 3.5 3 3.5H7z\" fill=\"#B23A2E\" stroke=\"#F3A79C\" stroke-width=\".8\"/>",

@@ -22,11 +22,11 @@ const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 const TRAIT := {
 	"mark": "Mark", "guard": "Guard", "reach": "Reach (hits flyers)", "cloak": "Cloaked until it attacks", "lifesteal": "Life drain", "splash": "Splash",
-	"slow": "Slow on hit", "stunFirst": "Stun on first hit", "towerBonus": "+50% damage to towers", "heal": "Heals allies", "summonOnDeath": "Revives once as a Skeleton",
+	"slow": "Slow on hit", "heal": "Heals allies", "summonOnDeath": "Revives once as a Skeleton",
 	"deathBurst": "Explodes on death", "growOnKill": "Bloodlust", "execute": "Finisher", "shred": "Sunder", "weaken": "Rune of Weakness", "pierce": "Piercing shot",
 	"antiAir": "+75% damage to flyers", "backline": "Targets the back line", "regen": "Regeneration", "thorns": "Spiked armor", "burn": "Burn", "chain1": "Chains to 1 extra enemy",
 	"towerDive": "Tower dive", "launch": "Flings goblins", "summonOnKill": "Kills rise as Skeletons", "harvest": "Soul harvest", "ramp": "Ramping damage",
-	"ward": "20% less damage taken", "charge": "Thunder charge", "devotion": "Devotion", "devoted": "Devotion partner", "spray": "Flame spray", "ignite": "Sets targets burning",
+	"charge": "Thunder charge", "devotion": "Devotion", "spray": "Flame spray",
 	"quake": "Quake", "pack": "Pack", "hex": "Hex",
 }
 const GOLD_T := "#f0cf85"
@@ -65,7 +65,7 @@ var coop_names: Array = []           # co-op: the players' names, by player numb
 # ---------- starting ----------
 # the standalone test battle: the same shape Run.battleSetup returns (godot/run/run.gd), with a fixed loadout of six
 # (two auras, spawners of every size), a head start on Ember Range so its path pick comes early, and two rule relics
-# (Mixed Ranks Pennant, Kinship Rune) so their markers show
+# (Mixed Ranks Pennant, Lone Banner) so their markers show
 static func sample_setup(seed_value := 7) -> Dictionary:
 	GD.ensure()
 	var en := Sim.rollEnemy(seed_value)
@@ -74,7 +74,7 @@ static func sample_setup(seed_value := 7) -> Dictionary:
 		"enemy": {"name": "Ashfang Warband", "factions": en.factions, "elements": en.elements, "pool": en.pool, "opening": en.opening, "seed": en.seed, "tier": 1},
 		"opts": {
 			"ai": {"delay": 1, "mistake": 0.15},
-			"player": {"tagBonus": {}, "rules": {"pennant": true, "kinship": true}, "towerHp": 0, "towerDmg": 0, "head": {"h_fire": 2}},
+			"player": {"tagBonus": {}, "rules": {"pennant": true, "lone": true}, "towerHp": 0, "towerDmg": 0, "head": {"h_fire": 2}},
 			"enemy": {},
 		},
 	}
@@ -111,7 +111,7 @@ func card_text(def: Dictionary) -> Dictionary:
 		var f := FileAccess.open("res://godot/battle_ui/data/card_text.json", FileAccess.READ)
 		_card_text = JSON.parse_string(f.get_as_text()) if f else {"SHORT": {}}
 	var sh: Dictionary = _card_text.SHORT
-	return sh.get(def.get("base", def.id), {"a": "", "d": def.get("text", ""), "p": def.get("adjText", "")})
+	return sh.get(def.get("base", def.id), {"a": "", "d": def.get("text", "")})
 
 # ---------- the clock ----------
 # runs the ticks due for delta seconds of real time; returns how many ran
@@ -626,17 +626,6 @@ func info_text() -> String:
 		h += support_line(b.level if b != null else 1) + "\n"
 		if lonely_aura(b): h += "[color=%s]Touching no spawner, so it does nothing yet.[/color]\n" % MUTE_T
 	if b != null:
-		var need_sp: bool = def.get("adj") != null and def.adj.get("to") == "neighbor"
-		var ps := []
-		for n in Sim.neighbors(s, b):
-			if Sim.partner(n, b, s) and (not need_sp or n.def.get("unit") != null): ps.append(n.def.name)
-		h += "%s [b]Partner[/b] %s %s" % [Look.img("e_" + def.element, 18), "[color=#9fe0a0]Active[/color]" if ps.size() else "[color=%s]Inactive[/color]" % MUTE_T, sh.p]
-		if ps.size(): h += " [color=%s](%s)[/color]" % [GOLD_T, ", ".join(ps)]
-		h += "\n"
-		if ps.is_empty():
-			var kin = s.rules.get("kinship") if s.rules is Dictionary else null
-			h += "[color=%s]Needs a touching %s of the %s element from another faction%s.[/color]\n" % [MUTE_T, "spawner" if need_sp else "building", def.element,
-				(", or another %s of the %s (Kinship Rune)" % ["spawner" if need_sp else "building", def.faction]) if kin else ""]
 		var grows: bool = b.path != null and def.paths[b.path].get("grow", false)
 		if def.get("unit") != null:
 			var nx = Sim.effectiveSpec(s, b, b.level + 1)
@@ -645,7 +634,6 @@ func info_text() -> String:
 			h += "Next, Lv %d: touching spawners deal +%s damage and have +%d%% HP%s.\n" % [b.level + 1, _pct(Sim.supportMult(b.level + 1)), 10 * b.level, "; its path grows" if grows else ""]
 		h += paths_text(def, b.path)
 	else:
-		h += "%s [b]Partner[/b] %s\n" % [Look.img("e_" + def.element, 18), sh.p]
 		h += paths_text(def, null)
 	return h.strip_edges()
 
@@ -685,7 +673,7 @@ func trait_words(t) -> Array:
 
 # ---------- rule relics' markers (ui.js relicMarks; Evan, 2026-12-18: "Markers only") ----------
 # {by: {uid: [relic ids]}, pennant: {kinds, pct} or null}. Skyhook: melee spawners. Lone Banner: spawners with no
-# copies. Kinship: touching same-faction pairs. Lattice: an aura and a building touching only on a diagonal corner.
+# copies. Lattice: an aura and a building touching only on a diagonal corner.
 func relic_marks(s) -> Dictionary:
 	var r: Dictionary = s.rules if s.rules is Dictionary else {}
 	var by := {}
@@ -696,9 +684,6 @@ func relic_marks(s) -> Dictionary:
 		var sp: bool = b.def.kind == "spawner"
 		if r.get("skyhook") and sp and b.def.get("unit") != null and b.def.unit.kind == "melee": add.call(b, "r_skyhook")
 		if r.get("lone") and sp and owned_in(s, b.def) == 1: add.call(b, "r_lone")
-		if r.get("kinship"):
-			for n in Sim.neighbors(s, b):
-				if n.def.faction == b.def.faction and Sim.base_id(n.def) != Sim.base_id(b.def): add.call(b, "r_kinship"); add.call(n, "r_kinship")
 		if r.get("lattice") and b.def.kind == "aura":
 			var ns := Sim.neighbors(s, b)
 			for n in Sim.auraTouch(s, b):

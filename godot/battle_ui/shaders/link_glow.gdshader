@@ -1,4 +1,4 @@
-// The partner and aura lines on the base: a glowing ribbon arching between two buildings, with light running along it.
+// The aura lines on the base: a glowing ribbon arching between two buildings, with light running along it.
 shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled;
 

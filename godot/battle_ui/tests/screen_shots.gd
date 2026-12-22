@@ -35,7 +35,7 @@ func run(s, out_dir: String, args: Array) -> void:
 	if deck:
 		await _deck_rest(pre)
 		return
-	# 2. placing: Heartwood Grove placed, Grunt Warrens' ghost beside it (a partner and an aura line)
+	# 2. placing: Heartwood Grove placed, Grunt Warrens' ghost beside it (an aura line)
 	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3)
 	ctl.pick_card("o_earth")
 	scr.board.set_hover(Vector2i(4, 3))
@@ -82,8 +82,8 @@ func run(s, out_dir: String, args: Array) -> void:
 	await _wait(3.4)
 	await _shot(pre + "06_report")
 
-# the placing ghost: Heartwood Grove placed, then Grunt Warrens' ghost beside it (fits, with its partner and aura
-# lines), over the Grove (blocked), turned, put down by a touch (the Place button), and with too little gold
+# the placing ghost: Heartwood Grove placed, then Grunt Warrens' ghost beside it (fits, with its aura
+# line), over the Grove (blocked), turned, put down by a touch (the Place button), and with too little gold
 func _ghost_shots(pre: String) -> void:
 	var b = scr.board
 	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3); ctl.deselect()

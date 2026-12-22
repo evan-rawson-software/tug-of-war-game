@@ -239,14 +239,6 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_child(chip(Icons.glyph("range", Pal.INK, 48), CT.num(u.rng), "Ink", 24, "Range"))
 		st.add_child(chip(Icons.glyph("speed", Pal.INK, 48), CT.num(u.spd), "Ink", 24, "Speed"))
 		v.add_child(st)
-	var pr := hbox(8)
-	pr.mouse_filter = Control.MOUSE_FILTER_PASS
-	pr.add_child(icon(Icons.element(def.element, 64), 30, CT.partner_who(def)))
-	var pt := rich("[b]Partner[/b]  " + CT.partner_line(def), "InkRich")
-	pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pt.tooltip_text = CT.partner_who(def)
-	pr.add_child(pt)
-	v.add_child(pr)
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
 		var ph := label("Upgrade paths: pick one at level %d in battle" % int(GD.CFG.pathLevel), "InkSmall", true)

@@ -1,13 +1,13 @@
 # Your base on the battlefield: the build board behind your tower (the browser demo's basePiece in src/screens3d.js,
 # set into the lane like src/lane3d.js setBase). A bevelled stone slab with brass corner caps; grass tiles you can
 # build on, paving under buildings, dark rubble on tiles still locked (gold pins on the ones that open next round);
-# the buildings' painted models; the gold mine beside it. A selected building gets a gold outline and lines to its
-# partners and auras.
+# the buildings' painted models; the gold mine beside it. A selected building gets a gold outline and lines to
+# its auras.
 #
 # Placing, the RTS way: a see-through hologram of the building's own model (ghost_holo.gdshader) follows the pointer,
 # or the controller's tile cursor, or sits where a touch put it. It snaps to the tiles under it with its whole
 # footprint (turned or not), green-gold where Sim.canPlace says it fits, red where it doesn't, with a red cross on each
-# blocked tile; it shows the partner and aura lines it would make and its gold cost over it (red if you can't afford
+# blocked tile; it shows the aura lines it would make and its gold cost over it (red if you can't afford
 # it). The tiles it could go on glow faintly. ghost_at is where a click places it (the screen asks the controller).
 #
 # Board space: one tile = one unit, tile (x, y) centred at (x - (gw-1)/2, top, y - (gh-1)/2); the node is scaled by
@@ -29,7 +29,6 @@ const BAD_COL := Color("#ff4a30")     # where it doesn't
 
 const BASE_S := 1.1
 const TOP := 0.6                 # the tiles' top (board space)
-const ECOL := {"Fire": "#ffa040", "Frost": "#9fe4ff", "Storm": "#d9c8ff", "Earth": "#c8f07a", "Shadow": "#c79cff", "Light": "#fff3b0"}
 
 var gw := 7
 var gh := 7
@@ -268,7 +267,7 @@ func sync() -> void:
 
 # the rule relics' markers: one bobbing gold gem per relic over each building it affects (its name on hover in the
 # details panel), and the Mixed Ranks Pennant's flag on the board's back corner with its bonus
-const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_kinship": "#ff9a7a", "r_lattice": "#c8f07a"}
+const RELIC_COL := {"r_skyhook": "#9fd8ff", "r_lone": "#ffd86a", "r_lattice": "#c8f07a"}
 func _sync_marks(s) -> void:
 	for c in _marks.get_children(): c.queue_free()
 	var rm: Dictionary = ctl.relic_marks(s)
@@ -446,8 +445,7 @@ func ghost_screen(cam: Camera3D) -> Vector2:
 	if cam.is_position_behind(p): return Vector2.INF
 	return cam.unproject_position(p)
 
-# the partner (element colour) and aura (gold) lines: for the ghost what it would touch, for a selection what it
-# touches, and with neither every active partner pair, faintly
+# the aura lines (gold): for the ghost what it would touch, for a selection what it touches
 func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:
 	var lines := []   # [from, to, colour, alpha]
 	var centre := func(x) -> Vector3: return Vector3(tx(x.x) + (x.w - 1) / 2.0, TOP + 0.15, tz(x.y) + (x.h - 1) / 2.0)
@@ -462,26 +460,15 @@ func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:
 		for u in near:
 			var n = Sim.byUid(s, u)
 			if n == null: continue
-			if n.def.element == gdef.element and n.def.faction != gdef.faction: lines.append([c, centre.call(n), Color(ECOL.get(gdef.element, "#ffffff")), 1.0])
 			if (gdef.kind == "aura" and n.def.kind == "spawner") or (gdef.kind == "spawner" and n.def.kind == "aura"): lines.append([c, centre.call(n), Color("#ffd24a"), 0.9])
 	elif b != null:
 		var c: Vector3 = centre.call(b)
-		for n in Sim.neighbors(s, b):
-			if Sim.partner(n, b, s): lines.append([c, centre.call(n), Color(ECOL.get(b.def.element, "#ffffff")), 1.0])
 		if b.def.kind == "aura":
 			for n in Sim.auraTouch(s, b):
 				if n.def.kind == "spawner": lines.append([c, centre.call(n), Color("#ffd24a"), 0.9])
 		else:
 			for a in s.placed:
 				if a.def.kind == "aura" and Sim.auraTouch(s, a).has(b): lines.append([centre.call(a), c, Color("#ffd24a"), 0.9])
-	else:
-		var done := {}
-		for a in s.placed:
-			for n in Sim.neighbors(s, a):
-				var key := "%d-%d" % [mini(a.uid, n.uid), maxi(a.uid, n.uid)]
-				if done.has(key): continue
-				done[key] = true
-				if Sim.partner(n, a, s): lines.append([centre.call(a), centre.call(n), Color(ECOL.get(a.def.element, "#ffffff")), 0.45])
 	if lines.is_empty():
 		_links.mesh = null; return
 	var im := ImmediateMesh.new()

@@ -112,7 +112,7 @@ window.TUTORIAL_STEPS = {
         { target: 'loadScout', text: 'This is who you\'re about to fight. Bring buildings that answer it.' },
         { target: 'loadCards', text: 'Tap + Add to bring a building, up to 6, or tap its picture for its stats. Your base starts empty each battle; only your pool carries over.' },
         { target: 'warTable', when: 'warTable', title: 'War table', text: 'Your picks stand here as models. Tap one to take it back out.' },
-        { title: 'Bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus. Partners: a touching building of the same element from another faction.' },
+        { title: 'Bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus.' },
         { target: 'loadStart', advance: 'tap', doText: 'Tap Start battle when you\'re ready.', text: 'The battle opens with a build phase, so you\'ll place these first.' },
       ],
     },
