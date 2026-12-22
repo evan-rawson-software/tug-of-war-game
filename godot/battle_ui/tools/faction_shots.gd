@@ -46,6 +46,21 @@ func _go() -> void:
 	stage.position = at
 	var S: float = BB.BASE_S
 	var cam := Camera3D.new(); cam.fov = 24; root.add_child(cam); cam.current = true
+	if _arg("--lineup") != "":
+		# the new buildings in two rows, with a row of the current ones in front
+		var GD = load("res://godot/sim/game_data.gd"); GD.ensure()
+		var rows := [[], [], []]
+		for d in DEFS: rows[0 if d[0].begins_with("b_") else 1].append({"faction": "Beastkin" if d[0].begins_with("b_") else "Automata", "id": d[0], "name": d[0], "element": d[1], "shape": d[2], "kind": "spawner" if d[3] != "" else "aura", "w": d[2][0].length(), "h": d[2].size(), "rarity": "Bronze", "unit": {"name": d[3]} if d[3] != "" else null})
+		for id in ["h_storm", "d_fire", "e_frost", "o_storm", "de_storm"]: rows[2].append(GD.DEF[id])
+		for r in 3:
+			var x := -11.5
+			for def in rows[r]:
+				if def.get("unit") == null: def = def.duplicate(); def.erase("unit")
+				var m: Node3D = BM.model(def, {"lv": 1, "team": 0, "full": full}); m.scale = Vector3.ONE * S; stage.add_child(m)
+				x += def.shape[0].length() * S / 2; m.position = Vector3(x, 0, (r - 1) * 5.0); x += def.shape[0].length() * S / 2 + 0.75
+		_aim(cam, at + Vector3(-0.4, 0, 0.3), 46.0, 0.0, 42.0)
+		await _shot("lineup")
+		quit(); return
 	for d in DEFS:
 		var slug: String = d[3].to_lower().replace(" ", "_")
 		if only.size() and not (d[0] in only) and not (slug in only): continue

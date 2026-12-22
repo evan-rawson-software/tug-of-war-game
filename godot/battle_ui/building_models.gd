@@ -61,14 +61,19 @@ static func _load() -> void:
 
 static func has_model(id: String) -> bool:
 	_load()
-	return _parts.has(id)
+	return _parts.has(id) or not _meta(id).is_empty()
+
+# whether a building is drawn with its Warband model: with Warband art, and always for the Beastkin and Automata, which
+# have no Classic drawing
+static func _painted(id: String) -> bool:
+	return art() == "warband" or (not _parts.has(id) and not _meta(id).is_empty())
 
 # how tall a building stands (tile units, before the board's scale), for labels and badges over it
 static func top_of(def: Dictionary) -> float:
 	_load()
 	var id: String = def.get("base", def.id)
 	var p = _parts.get(id, _parts.get("h_earth"))
-	if art() == "warband":
+	if _painted(id):
 		var W := _warband(id, false)
 		if not W.is_empty(): return Y0 + _wb_top(id, W) * (1.0 if _made_for(id, def) else float(Shape.fit(id, def).sy))
 	return Y0 + (float(p.s.top) - Y0) * float(Shape.fit(id, def).sy)
@@ -87,7 +92,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	var path: String = str(o.get("path", "")) if o.get("path") != null else ""
 	var wb := {}
 	var guard := ""
-	if art() == "warband" and not o.get("classic", false):
+	if _painted(wid) and not (o.get("classic", false) and _parts.has(wid)):
 		wb = _warband(wid, bool(o.get("full", false)))
 		if def.get("unit") != null and not o.get("no_guard", false): guard = _slug(str(def.unit.name))
 	var key := "%s|%d|%d|%s|%s|%s|%s|%s" % [id, lv, team, path, def.element, TEAM[0], wb.get("path", ""), guard]
@@ -312,6 +317,11 @@ static func _static_model(path: String) -> Dictionary:
 				var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
 				if v.is_empty(): continue
 				var nr: PackedVector3Array = a[Mesh.ARRAY_NORMAL] if a[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+				var shrunk := _shrunk_binds(n, mi)
+				if not shrunk.is_empty() and a[Mesh.ARRAY_BONES] != null:
+					var bn: PackedInt32Array = a[Mesh.ARRAY_BONES]
+					var per := bn.size() / v.size()
+					for k in v.size(): if shrunk.has(bn[k * per]): v[k] = shrunk[bn[k * per]]
 				for k in v.size(): v[k] = xf * v[k]
 				var nb := xf.basis.inverse().transposed()
 				for k in nr.size(): nr[k] = (nb * nr[k]).normalized()
@@ -338,6 +348,26 @@ static func _static_model(path: String) -> Dictionary:
 	else: failed[path] = "missing" if not ResourceLoader.exists(path) else "did not load"
 	_wb[path] = out
 	load_usec += Time.get_ticks_usec() - t0
+	return out
+
+# the parts a unit keeps out of sight while it stands (the Decoy's flash, the Spark Drone's lightning): their bones are
+# scaled to nothing in its idle clip, but the file's rest pose shows them. {skin bind: where to fold its corners up}
+static func _shrunk_binds(n: Node, mi: MeshInstance3D) -> Dictionary:
+	var out := {}
+	var ap := n.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	var sk := mi.get_node_or_null(mi.skeleton) as Skeleton3D
+	if ap == null or sk == null or mi.skin == null or not ap.has_animation("idle"): return out
+	var idle := ap.get_animation("idle")
+	var small := {}
+	for t in idle.get_track_count():
+		if idle.track_get_type(t) != Animation.TYPE_SCALE_3D or idle.track_get_key_count(t) == 0: continue
+		var top := 0.0
+		for k in idle.track_get_key_count(t): top = maxf(top, (idle.track_get_key_value(t, k) as Vector3).length())
+		if top < 0.1: small[idle.track_get_path(t).get_concatenated_subnames()] = true
+	for i in mi.skin.get_bind_count() if not small.is_empty() else 0:
+		var nm := String(mi.skin.get_bind_name(i))
+		var b := sk.find_bone(nm) if nm != "" else mi.skin.get_bind_bone(i)
+		if b >= 0 and small.has(sk.get_bone_name(b)): out[i] = _rel(mi, n).affine_inverse() * _rel(sk, n) * sk.get_bone_global_rest(b).origin
 	return out
 
 static func _rel(node: Node, root: Node) -> Transform3D:
@@ -376,10 +406,10 @@ static func tower_mesh(team_hex: String, xf := Transform3D.IDENTITY, full := fal
 # loads the Warband files a board will draw (the buildings and the units at their doors) ahead of time: at a battle's
 # start rather than at its first placement
 static func prefetch(defs: Array) -> void:
-	if art() != "warband": return
-	_warband("tower", false)
+	if art() == "warband": _warband("tower", false)
+	_load()
 	for d in defs:
-		if not d is Dictionary: continue
+		if not d is Dictionary or not _painted(str(d.get("base", d.id))): continue
 		_warband(str(d.get("base", d.id)), false)
 		if d.get("unit") != null: _unit_model(_slug(str(d.unit.name)))
 

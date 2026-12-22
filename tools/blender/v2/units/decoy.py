@@ -13,7 +13,7 @@ import race_automata as ra
 
 PAINT = {**ra.PAINT, 'mirror': ('#9fa6d8', 'metal'), 'mirrorL': ('#dcd8ff', 'metal'), 'red': ('#a8382f', 'fabric'), 'cream': ('#efe2c2', 'fabric'), 'plum': ('#4b3a6e', 'metal'), 'plumD': ('#2d2347', 'metal'), 'lip': ('#8f2f38', 'fabric')}
 BONES = biped(hip=0.72, hipx=0.24, knee=0.42, ankle=0.13, shoulder=(0.5, 0.0, 1.5), elbow=(0.72, 0.06, 1.18), hand=(0.66, -0.34, 1.12), chest=(0, 0, 0.98), body=(0, 0, 0.8), head=(0, -0.04, 1.72))
-BONES.update({'weapon_R': ('hand_R', (-0.66, -0.46, 1.12)), 'weapon_L': ('hand_L', (0.66, -0.46, 1.12)), 'shine_R': ('weapon_R', (-0.66, -1.75, 1.14)), 'shine_L': ('weapon_L', (0.66, -1.75, 1.14)), 'mask': ('head', (0, -0.26, 1.86)),
+BONES.update({'mark': ('chest', (0, -0.38, 1.23)), 'weapon_R': ('hand_R', (-0.66, -0.46, 1.12)), 'weapon_L': ('hand_L', (0.66, -0.46, 1.12)), 'shine_R': ('weapon_R', (-0.66, -1.75, 1.14)), 'shine_L': ('weapon_L', (0.66, -1.75, 1.14)), 'mask': ('head', (0, -0.26, 1.86)),
               'plume': ('head', (0, 0.06, 2.16)), 'plume2': ('plume', (0, 0.3, 2.3)), 'key': ('chest', (0, 0.42, 1.3)), 'tab': ('body', (0, -0.32, 0.82)), 'cape': ('chest', (0, 0.36, 1.5)), 'cape2': ('cape', (0, 0.44, 0.98))})
 RIG = Rig(BONES, BIPED)
 
@@ -29,8 +29,8 @@ def build(u):
         loft(u, 'brass', 'chest', [((0, 0, z - 0.028), a, b), ((0, 0, z + 0.028), a, b)], n=20, power=2.3)
     tr = bvh(u, [u.parts[-3]])
     for r, m, l in ((0.25, 'cream', 0.004), (0.19, 'red', 0.009), (0.13, 'cream', 0.014), (0.075, 'red', 0.019)):
-        pts = [(math.cos(2 * PI * i / 24) * (r - 0.03), -2, 1.23 + math.sin(2 * PI * i / 24) * (r - 0.03)) for i in range(24)]; decal(u, m, 'chest', pts, (0, 1, 0), w=0.062, on=tr, lift=l, closed=True, max_d=3.0)
-    u.ball('red', 'chest', 0.045, (0, -0.41, 1.23), scale=(1, 0.35, 1), seg=10, rings=6)
+        pts = [(math.cos(2 * PI * i / 24) * (r - 0.03), -2, 1.23 + math.sin(2 * PI * i / 24) * (r - 0.03)) for i in range(24)]; decal(u, m, 'mark', pts, (0, 1, 0), w=0.062, on=tr, lift=l, closed=True, max_d=3.0)
+    u.ball('red', 'mark', 0.045, (0, -0.41, 1.23), scale=(1, 0.35, 1), seg=10, rings=6)
     disc(u, 'ironD', 'chest', (0, 0.38, 1.3), 0.13, 0.07, (0, 1, 0), n=12); rivets(u, 'chest', (0, 0.42, 1.3), 0.105, 6, (0, 1, 0), 0.016); ra.key(u, 'key', (0, 0.42, 1.3), (0, 1, 0), 1.3)
     # ---- a dark helm, the smiling mask, the lens through one eye, a plume in the team colour
     u.cyl('ironD', 'chest', 0.11, 0.1, 0.12, (0, -0.02, 1.7), n=12); loft(u, 'plumD', 'head', [((0, 0, 1.72), 0.15, 0.15), ((0, 0.0, 1.8), 0.2, 0.21), ((0, 0.01, 1.96), 0.21, 0.22), ((0, 0.02, 2.1), 0.14, 0.15), ((0, 0.02, 2.15), 0.04, 0.04)], n=16)

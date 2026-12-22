@@ -33,14 +33,17 @@ const SLIDE := 14.0          # how fast a jump slides off (per battle second: mo
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
-const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus"]
+const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
 const ART_DIRS := {"classic": "res://assets/units/", "warband": "res://assets/units/v2/"}
-# Warband's hit frames: none of its own yet, so it uses Classic's HIT table (unit-models-core.js); put a slug's frame
-# here when a Warband clip lands its blow on another frame
-const HIT_WARBAND := {}
+# Warband's own hit frames (its meta json's `hit`), where they aren't Classic's: the Beastkin and the Automata, which
+# have no Classic models
+const HIT_WARBAND := {
+	"cinderfox": 9, "burrowback": 11, "duskpanther": 9, "stormcrow": 8, "rimehorn": 14,
+	"coldsteel_sentry": 10, "cobblekin": 9, "spark_drone": 9, "decoy": 11, "furnace_golem": 14,
+}
 
 class Kind:
 	var slug: String
@@ -56,6 +59,7 @@ class Kind:
 	var scale := METRE
 	var art := "classic"          # the set its file came from (a Warband unit may fall back to Classic)
 	var ability_len := 0.0        # the `ability` clip's length, 0 if the model has none
+	var clips := {}               # every clip's length, by name
 	var pool: Array = []
 
 class Rec:
@@ -142,13 +146,12 @@ static func wanted_art() -> String:
 func _file(slug: String, art: String) -> String:
 	return ART_DIRS[art] + ("%s.glb" if full_models else "lod/%s.glb") % slug
 
-# the file for a unit in the art set drawn now: Warband's if it has one, else Classic's
+# the file for a unit in the art set drawn now, else the other set's: a Warband file may still be missing, and the
+# Beastkin and Automata were never made in Classic
 func _path(slug: String) -> String:
 	if art_set == "": art_set = wanted_art()
-	if art_set != "classic":
-		var p := _file(slug, art_set)
-		if ResourceLoader.exists(p): return p
-	return _file(slug, "classic")
+	var p := _file(slug, art_set)
+	return p if ResourceLoader.exists(p) else _file(slug, "warband" if art_set == "classic" else "classic")
 
 # how many units have a model in an art set (Settings' Debug section)
 static func count_art(art: String) -> int:
@@ -169,10 +172,11 @@ func refresh_art() -> void:
 
 # plays a unit's `ability` clip once (its attack where the model has none), then it blends back to walk or idle.
 # Returns false if that unit isn't on the lane. When abilities fire is the rules' business, not this file's.
-func play_ability(id: int) -> bool:
+# clip: another one-off clip the model may have (the Burrowback's `dig`)
+func play_ability(id: int, clip := "ability") -> bool:
 	var r: Rec = recs.get(id)
 	if r == null or r.dying >= 0: return false
-	r.abil_clip = "ability" if r.kind.ability_len > 0 else "attack"
+	r.abil_clip = clip if r.kind.clips.has(clip) else "attack"
 	r.abil_t = 0.0
 	return true
 
@@ -211,6 +215,7 @@ func kind(slug: String) -> Kind:
 	k.attack_len = ap.get_animation("attack").length
 	k.die_len = ap.get_animation("die").length
 	k.walk_len = ap.get_animation("walk").length
+	for a in ap.get_animation_list(): k.clips[String(a)] = ap.get_animation(a).length
 	if ap.has_animation("ability"):
 		ap.get_animation("ability").loop_mode = Animation.LOOP_NONE
 		k.ability_len = ap.get_animation("ability").length
@@ -429,7 +434,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var dying := r.dying >= 0
 	var ap := r.ap
 	var a0 := Time.get_ticks_usec()
-	var abil_len := (k.ability_len if r.abil_clip == "ability" else k.attack_len) if r.abil_t >= 0 else 0.0
+	var abil_len := float(k.clips.get(r.abil_clip, k.attack_len)) if r.abil_t >= 0 else 0.0
 	if r.abil_t >= abil_len: r.abil_t = -1.0
 	if dying:
 		var D: float = DEATH[r.type]

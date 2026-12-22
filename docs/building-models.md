@@ -1,6 +1,6 @@
 # Building models
 
-The 3D models of the 36 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
+The 3D models of the 48 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
 and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/art-sets.md` has the Warband part).
 
 ## What each model shows
@@ -20,7 +20,8 @@ and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/ar
 
 Tiles are the board tiles a building covers, drawn row by row from the back row to the front (`#` a tile, `.` open ground), as in
 `src/data.js`. Ways is how many ways round it can be placed (1, 2 or 4). The front of every model faces the camera (+z). The last
-column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`.
+column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`. The Beastkin and Automata
+buildings have only a Warband model, which Classic art shows too.
 
 | Building | Faction, element | Kind | Tiles | Ways | What stands on them |
 |---|---|---|---|---|---|
@@ -60,6 +61,18 @@ column is what the Classic model shows; the Warband models follow `tools/blender
 | Gargoyle Perch | Demons Earth | spawner | 1: `#` | 1 | a tall square pillar with a winged gargoyle crouched on top |
 | Imp Warren | Demons Shadow | spawner | 5: `##. / .#. / .##` | 2 | a scorched mound riddled with glowing burrows, ringed by horns, with an imp perched on top |
 | Fallen Bastion | Demons Light | spawner | 5: `#.. / #.. / ###` | 4 | a black wall with gold trim and a gate, two great stone wings and a broken halo behind |
+| Cinderfox Burrow | Beastkin Fire | spawner | 3: `#. / ##` | 4 | a hill shaped as a fox's head with giant ears and a den for a mouth, a burning stump of a tail, a sleeping kit |
+| Burrowback Sett | Beastkin Earth | spawner | 4: `## / ##` | 1 | one broad hill with a badger's painted face, two giant clawed paws and amber crystals on top |
+| Duskpanther Thicket | Beastkin Shadow | spawner | 4: `##. / .##` | 2 | a prowling panther of dark wood under a mane of violet leaves, its tail a curled vine |
+| Stormcrow Rookery | Beastkin Storm | spawner | 6: `#.. / ### / #.#` | 4 | a crow of rock and feather boards with spread wings, a lightning-struck tree with a nest, two nests in front |
+| Rimehorn Pasture | Beastkin Frost | spawner | 8: `#### / ####` | 2 | a great bull asleep under snow with two horns of ice, a den in its flank, a pond, hay and a calf |
+| Sunmane Rock | Beastkin Light | aura | 2: `# / #` | 2 | a crag carved as a lion with a mane like the sun, a glowing sun stone at its paws |
+| Coldsteel Press | Automata Frost | spawner | 4: `### / .#.` | 4 | a clockwork soldier as big as a house, frost pouring from its hat, a press in front and sentries in toy boxes |
+| Cobble Mill | Automata Earth | spawner | 3: `###` | 2 | a stone face chewing rock between toothed rollers, a hopper of boulders, a belt with a Cobblekin half built |
+| Beacon Relay | Automata Light | aura | 1: `#` | 1 | a lamp tower with one huge lens in a collar of petals and two signal arms |
+| Sparkwright Shop | Automata Storm | spawner | 6: `.#. / ### / #.#` | 4 | a workshop shaped as a giant drone with a turning rotor, a coil tower and two landing pads |
+| Mirrorworks | Automata Shadow | spawner | 6: `#### / .##.` | 4 | a little theatre with a winking mask, two standing mirrors and a stage where a Decoy turns |
+| Furnace Works | Automata Fire | spawner | 8: `#.# / ### / ###` | 4 | the Furnace Golem's face as a factory, two burning stacks, a casting bed and a press |
 
 ## The plinth and the shape
 

@@ -64,7 +64,7 @@ def build(u):
     for i in range(3): a = 2 * PI * i / 3; egg(u, P.x + 0.02 + math.cos(a) * 0.09, P.y + 0.04 + math.sin(a) * 0.09, 1.38, 1.1, 0.2, i)
     z = [V((-0.02, 0, 0.0)), V((0.09, 0, 0.13)), V((-0.02, 0, 0.17)), V((0.06, 0, 0.42))]    # the bolt still standing in the wound
     for a, b in zip(z, z[1:]): u.limb('bolt', 'fire', P + V((0, 0.04, 1.42)) + a, P + V((0, 0.04, 1.42)) + b, 0.032, 0.02, n=5, smooth=False)
-    decal(u, 'glow', 'body', [(P.x + 0.04 * math.sin(i * 2.1), P.y - 1, 0.3 + 0.075 * i) for i in range(10)], (0, 1, 0), w=0.04, lift=0.006)
+    decal(u, 'glow', 'body', [(P.x + 0.04 * math.sin(i * 2.1), P.y - 0.42, 0.3 + 0.075 * i) for i in range(10)], (0, 1, 0), w=0.04, lift=0.006)
     # ---- the front nests
     crag(u, -0.98, -0.88, 0.32, 0.33, 2); nest(u, -0.97, -0.88, 0.33, 0.24, 15, 1); egg(u, -1.04, -0.9, 0.43, 1.0, 0.2, 1); egg(u, -0.9, -0.85, 0.43, 1.05, -0.2, 2)
     crag(u, 1.02, -0.98, 0.36, 0.38, 3); nest(u, 1.02, -0.98, 0.38, 0.27, 16, 2); egg(u, 1.12, -0.93, 0.47, 0.9, 0.3, 3); K = V((0.96, -1.0, 0.52))

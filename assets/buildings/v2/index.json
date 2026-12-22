@@ -220,5 +220,77 @@
   "name": "Tower",
   "faction": "",
   "unit": null
+ },
+ {
+  "id": "b_fire",
+  "name": "Cinderfox Burrow",
+  "faction": "Beastkin",
+  "unit": "Cinderfox"
+ },
+ {
+  "id": "b_earth",
+  "name": "Burrowback Sett",
+  "faction": "Beastkin",
+  "unit": "Burrowback"
+ },
+ {
+  "id": "b_shadow",
+  "name": "Duskpanther Thicket",
+  "faction": "Beastkin",
+  "unit": "Duskpanther"
+ },
+ {
+  "id": "b_storm",
+  "name": "Stormcrow Rookery",
+  "faction": "Beastkin",
+  "unit": "Stormcrow"
+ },
+ {
+  "id": "b_frost",
+  "name": "Rimehorn Pasture",
+  "faction": "Beastkin",
+  "unit": "Rimehorn"
+ },
+ {
+  "id": "b_light",
+  "name": "Sunmane Rock",
+  "faction": "Beastkin",
+  "unit": null
+ },
+ {
+  "id": "a_frost",
+  "name": "Coldsteel Press",
+  "faction": "Automata",
+  "unit": "Coldsteel Sentry"
+ },
+ {
+  "id": "a_earth",
+  "name": "Cobble Mill",
+  "faction": "Automata",
+  "unit": "Cobblekin"
+ },
+ {
+  "id": "a_light",
+  "name": "Beacon Relay",
+  "faction": "Automata",
+  "unit": null
+ },
+ {
+  "id": "a_storm",
+  "name": "Sparkwright Shop",
+  "faction": "Automata",
+  "unit": "Spark Drone"
+ },
+ {
+  "id": "a_shadow",
+  "name": "Mirrorworks",
+  "faction": "Automata",
+  "unit": "Decoy"
+ },
+ {
+  "id": "a_fire",
+  "name": "Furnace Works",
+  "faction": "Automata",
+  "unit": "Furnace Golem"
  }
 ]

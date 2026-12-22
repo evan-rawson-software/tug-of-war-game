@@ -36,11 +36,41 @@ WELD = {'o_earth'}
 KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
 
 # the two newest factions: the works' lens and grate, the burrow's ears
-KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',), 'b_earth': ('claws',), 'b_shadow': ('head',), 'b_storm': ('head', 'chick'), 'b_frost': ('calf',), 'a_storm': ('dr',), 'a_shadow': ('mask', 'turn'), 'a_earth': ('arm',)})
+KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',), 'b_earth': ('claws',), 'b_shadow': ('head',), 'b_storm': ('head', 'chick', 'fire'), 'b_frost': ('calf',), 'a_storm': ('dr', 'arc'), 'a_shadow': ('mask', 'turn'), 'a_earth': ('arm',), 'rimehorn': ('weapon',), 'decoy': ('mask', 'weapon', 'mark'), 'cobblekin': ('head',), 'spark_drone': ('head',), 'coldsteel_sentry': ('head', 'hat'), 'burrowback': ('foot', 'head')})
+# also kept: whatever lies wholly inside these boxes (x0, x1, y0, y1, z0, z1), metres: the thin banner poles, the Sett's painted face
+KEEP_BOX = {'a_frost': [(0.72, 1.28, 0.42, 0.58, 1.02, 9)], 'a_earth': [(-1.45, -0.98, 0.28, 0.4, 0.8, 9)], 'a_storm': [(0.86, 1.36, 0.14, 0.26, 0.55, 9)], 'a_shadow': [(0.44, 0.96, 0.54, 0.66, 1.15, 9)], 'a_fire': [(-0.32, 0.32, -0.04, 0.1, 1.42, 9)],
+            'b_fire': [(-0.1, 0.32, -0.2, 0.0, 0.05, 9)], 'b_earth': [(0.4, 0.8, 0.22, 0.4, 0.48, 9), (-0.42, 0.46, -0.8, -0.3, 0.3, 0.86)], 'b_shadow': [(-0.3, 0.1, 0.6, 0.8, 0.15, 9)],
+            'b_storm': [(0.12, 0.5, 0.28, 0.48, -0.1, 9), (-1.1, -0.9, 0.9, 1.1, 1.4, 9)], 'b_frost': [(-1.85, -1.38, 0.4, 0.6, 0.7, 9)], 'b_light': [(0.05, 0.42, 0.64, 0.84, 0.25, 9)]}
+NEW_TILES = {'a_light': 2600, 'b_light': 3200, 'a_earth': 3800, 'b_fire': 3800, 'a_fire': 5000, 'b_frost': 5200}
+KEEP_SHARES.update({'b_earth': 0.45, 'b_storm': 0.42, 'b_shadow': 0.4, 'b_fire': 0.35, 'decoy': 0.42, 'burrowback': 0.4})
 BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 
 
+def select_boxes(o, boxes):
+    """Also selects every separate piece of the mesh (seams joined up) that lies wholly inside one of the boxes."""
+    at, up = {}, []
+    def root(i):
+        while up[i] != i: up[i] = up[up[i]]; i = up[i]
+        return i
+    idx = []
+    for v in o.data.vertices:
+        k = tuple(round(c, 4) for c in v.co)
+        if k not in at: at[k] = len(up); up.append(len(up))
+        idx.append(at[k])
+    for p in o.data.polygons:
+        a = root(idx[p.vertices[0]])
+        for i in p.vertices[1:]: up[root(idx[i])] = a
+    M = o.matrix_world; ok = {}
+    for v in o.data.vertices:
+        c = M @ v.co; r = root(idx[v.index]); s = ok.get(r)
+        inside = {n for n, b in enumerate(boxes) if b[0] <= c.x <= b[1] and b[2] <= c.y <= b[3] and b[4] <= c.z <= b[5]}
+        ok[r] = inside if s is None else s & inside
+    for v in o.data.vertices:
+        if ok[root(idx[v.index])]: v.select = True
+
+
 def building_target(slug):
+    if slug[:2] in ('b_', 'a_'): return NEW_TILES.get(slug, 4500)      # the Beastkin and Automata: more thin parts on each
     # a building's light copy by how many tiles it covers: long shapes need more to keep their outline
     m = re.search(r"id: '" + slug + r"',.*?shape: \[(.*?)\]", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'src', 'data.js'), encoding='utf-8').read())
     n = m.group(1).count('#') if m else 1
@@ -71,13 +101,15 @@ def lod(slug):
         while o.modifiers[0] != m: bpy.ops.object.modifier_move_up(modifier=m.name)
         bpy.ops.object.modifier_apply(modifier=m.name)
     keep_pre = KEEP.get(slug)
-    if keep_pre and len(meshes) == 1:
+    if (keep_pre or slug in KEEP_BOX) and len(meshes) == 1:
+        keep_pre = keep_pre or ('-',)
         o = meshes[0]
         keep = {vg.index for vg in o.vertex_groups if vg.name.startswith(keep_pre)}
         bpy.context.view_layer.objects.active = o
         for ob in bpy.data.objects: ob.select_set(ob == o)
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
         for v in o.data.vertices: v.select = any(e.group in keep and e.weight > 0.5 for e in v.groups)
+        if slug in KEEP_BOX: select_boxes(o, KEEP_BOX[slug])
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
         part = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob != o][0]
         kt, rt = tris_of(part), tris_of(o)
