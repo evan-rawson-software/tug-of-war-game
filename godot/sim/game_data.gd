@@ -15,6 +15,7 @@ static var SUMMONS: Dictionary
 static var BUILDINGS: Array
 static var START_CELLS: Array      # of Vector2i
 static var UNLOCK_ORDER: Array     # of Vector2i
+static var CARD_TEXT: Dictionary   # building id -> {a: ability name, d: what it does}, from src/cards.js SHORT
 static var DEF: Dictionary         # building id -> definition
 static var RUN: Dictionary         # the run layer's data from src/run.js: RUN_CFG, NAMES, RELICS, BOSS_RULES, MAP_STRAIGHT
 
@@ -45,6 +46,7 @@ static func ensure() -> void:
 		b.h = int(b.h)
 		DEF[b.id] = b
 	RUN = d.RUN
+	CARD_TEXT = d.CARD_TEXT
 	loaded = true
 
 # a rules version string like the demo's, for Echo boards (filled in by the Steam layer)

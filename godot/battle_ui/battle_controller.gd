@@ -22,13 +22,13 @@ const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 const TRAIT := {
-	"mark": "Mark", "guard": "Guard", "reach": "Reach (hits flyers)", "cloak": "Cloaked until it attacks", "lifesteal": "Life drain", "splash": "Splash",
-	"slow": "Slow on hit", "stunFirst": "Stun on first hit", "towerBonus": "+50% damage to towers", "heal": "Heals allies", "summonOnDeath": "Revives once as a Skeleton",
+	"mark": "Mark", "guard": "Taunt", "reach": "Hits flyers", "cloak": "Cloaked until it attacks", "lifesteal": "Life drain", "splash": "Splash",
+	"slow": "Slow on hit", "stunFirst": "Stun on first hit", "towerBonus": "+50% damage to towers", "breach": "Breach shot", "heal": "Heals allies", "summonOnDeath": "Revives once as a Skeleton",
 	"deathBurst": "Explodes on death", "growOnKill": "Bloodlust", "execute": "Finisher", "shred": "Sunder", "weaken": "Rune of Weakness", "pierce": "Piercing shot",
-	"antiAir": "+75% damage to flyers", "backline": "Targets the back line", "regen": "Regeneration", "thorns": "Spiked armor", "burn": "Burn", "chain1": "Chains to 1 extra enemy",
+	"harpoon": "Harpoon", "backline": "Targets the back line", "regen": "Regeneration", "bristle": "Bristle", "burn": "Burn", "chain1": "Chains to 1 extra enemy",
 	"towerDive": "Tower dive", "launch": "Flings goblins", "summonOnKill": "Kills rise as Skeletons", "harvest": "Soul harvest", "ramp": "Ramping damage",
-	"ward": "20% less damage taken", "charge": "Thunder charge", "devotion": "Devotion", "spray": "Flame spray", "ignite": "Sets targets burning",
-	"quake": "Quake", "pack": "Pack", "hex": "Hex",
+	"ward": "20% less damage taken", "charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray", "ignite": "Sets targets burning",
+	"quake": "Quake", "howl": "Howl", "hex": "Hex", "spears": "Set spears", "challenge": "Challenge", "feast": "Bone feast", "stomp": "Brimstone stomp",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -53,7 +53,6 @@ var paused := false
 var access_speed := 1.0              # Accessibility: Battle speed (×1, ×0.75, ×0.5 of real time), on top of speed
 var battle_n := 0
 var _last_phase := ""
-var _card_text := {}
 # co-op over the network (godot/net/coop_session.gd): every building action and the round start go through `net`,
 # whose host puts them in one order and sends them back to every copy (lockstep: each copy runs the same battle from
 # the same setup and the same ordered actions). null in a solo battle and in the local test battle.
@@ -108,11 +107,8 @@ func players() -> int:
 	return int(st.get("players", 1))
 
 func card_text(def: Dictionary) -> Dictionary:
-	if _card_text.is_empty():
-		var f := FileAccess.open("res://godot/battle_ui/data/card_text.json", FileAccess.READ)
-		_card_text = JSON.parse_string(f.get_as_text()) if f else {"SHORT": {}}
-	var sh: Dictionary = _card_text.SHORT
-	return sh.get(def.get("base", def.id), {"a": "", "d": def.get("text", "")})
+	var s := CT.short(def)
+	return {"a": s[0], "d": s[1]}
 
 # ---------- the clock ----------
 # runs the ticks due for delta seconds of real time; returns how many ran
