@@ -151,7 +151,7 @@
   document.addEventListener('click', e => {
     const s = step();
     if (!s || s.advance !== 'tap' || !target) return;
-    if (target.contains(e.target)) setTimeout(advance, 60);
+    if (target.contains(e.target)) setTimeout(() => { if (step() === s) advance(); }, 60); // unless the tap already led to the next chapter
   }, true);
 
   // ---------- watching the screens ----------

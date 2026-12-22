@@ -29,7 +29,13 @@ function play(seed, opts) {
     C.addTime(store, run.seed, 5); tick(5);
     if (opts.abandonAfter != null && run.battles.won + run.battles.lost >= opts.abandonAfter) return 'abandoned';
     const o = run.offer;
-    if (run.phase === 'start-pick' || run.phase === 'reward') { if (o.relics && o.relics.length) { Run.pick(run, 'relic', Math.floor(r() * o.relics.length)); continue; } if (o.buildings.length) Run.pick(run, 'building', Math.floor(r() * o.buildings.length)); else Run.skip(run); continue; }
+    if (run.phase === 'start-shop') { // a run opens in the starting shop: buy what fits, then begin
+      if (!steps) { assert(store.active && store.active.seed === run.seed && !store.active.pool.length && store.active.floor_reached === 0, 'a run in the shop is on record'); roundTrip(); }
+      const i = run.shop.items.findIndex((it, k) => !Run.buyBlock(run, k));
+      if (i >= 0) { assert(Run.shopBuy(run, i), 'buy'); continue; }
+      assert(Run.leave(run) && run.crowns === 0, 'begin the run'); continue;
+    }
+    if (run.phase === 'reward') { if (o.relics && o.relics.length) { Run.pick(run, 'relic', Math.floor(r() * o.relics.length)); continue; } if (o.buildings.length) Run.pick(run, 'building', Math.floor(r() * o.buildings.length)); else Run.skip(run); continue; }
     if (run.phase === 'map') { const n = Run.reachable(run); Run.travel(run, n[Math.floor(r() * n.length)]); continue; }
     if (run.phase === 'shop' || run.phase === 'event' || run.phase === 'upgrade' || run.phase === 'camp') { Run.leave(run); continue; }
     if (run.phase === 'loadout') {
