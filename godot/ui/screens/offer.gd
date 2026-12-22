@@ -165,7 +165,8 @@ func _reroll_btn(what: String, cost: int, text: String, pad: String) -> Button:
 func _counter_line(o: Dictionary) -> String:
 	var cid = o.get("counterId")
 	if cid == null or not GD.DEF.has(cid): return ""
-	return "%s is strong against the %s armor that beat you." % [GD.DEF[cid].name, o.get("counterArmor", "")]
+	var armor := str(o.get("counterArmor", ""))
+	return "%s is strong against the %s that beat you." % [GD.DEF[cid].name, "unarmored units" if armor == "Unarmored" else armor + " armor"]
 
 func _relic_detail(id: String) -> Control:
 	return main.relic_sheet(id)
