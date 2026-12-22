@@ -207,7 +207,8 @@
     }
 
     // ----- choosing, lifting, turning, dropping -----
-    function choose(k) { sel = k in layout ? k : ''; settle(false); if (o.onChoose) o.onChoose(k); }
+    function choose(k) { if (layout[k]) cur = tilesOf(k)[0]; mark(k); } // the controller's tile goes along
+    function mark(k) { sel = k in layout ? k : ''; settle(false); if (o.onChoose) o.onChoose(k); }
     function sell(k) { if (!canStall(k)) { return; } held = null; press = null; aside = aside.filter(x => x !== k); if (loose) delete loose.layout[k]; if (sel === k) sel = ''; o.onSell(k); }
     function lift(k, grip, keys) {
       held = { key: k, grip, was: layout[k], keys, turn: pieces[k].turn }; layout[k] = null; if (!aside.includes(k)) aside.push(k);
@@ -315,7 +316,7 @@
         if (x < 0 || y < 0 || x >= W) return !!held;
         if (y >= H) { if (!held && !waits().length) return false; cur = [0, H]; } else cur = [x, y];
       }
-      if (held) follow(); else { const k = cursorKey(); if (k !== sel) choose(k); else drawOver(); }
+      if (held) follow(); else { const k = cursorKey(); if (k !== sel) mark(k); else drawOver(); }
       return true;
     }
     function pad(action) {
