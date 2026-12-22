@@ -128,22 +128,47 @@ static func addToPool(run: Dictionary, id, roll = null, layout = null):
 	run.pool.append(e)
 	return e
 
-# ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner, [damage added] for an aura ----
+# ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged ----
 static func hasRoll(roll) -> bool:
 	return typeof(roll) == TYPE_ARRAY and roll.any(func(x): return int(x) != 0)
 
-static func rollFor(run: Dictionary, id):
+# a copy's place between the worst roll (0) and the best (1), and the rank it earns (0 red to 6 holographic); no roll is an average one
+static func rollScore(roll) -> float:
+	var m := float(CFG().rollMax)
+	return (int(roll[0]) + int(roll[1]) + 2 * m) / (4 * m) if hasRoll(roll) and m > 0 else 0.5
+
+static func _rankAt(score: float) -> int:
+	var k := 0
+	var rr: Array = CFG().rollRanks
+	for i in rr.size():
+		if score >= float(rr[i].at) - 1e-9: k = i
+	return k
+
+static func rollRank(roll) -> int:
+	return _rankAt(rollScore(roll))
+
+# the rank of one number on the card by its own roll; the top rank belongs to a whole copy, so one perfect number shows as orange
+static func statRank(x) -> int:
+	var m := float(CFG().rollMax)
+	return mini(CFG().rollRanks.size() - 2, _rankAt((int(x) + m) / (2 * m) if m > 0 else 0.5))
+
+# a building on offer, as it would be with the roll it is offered with
+static func offerDef(id: String, roll = null):
+	var b = BASE(id)
+	return defFor({"id": id, "faction": b.faction, "element": b.element, "roll": roll})
+
+static func rollFor(run: Dictionary):
 	var C = CFG()
 	var n := int(floorf(float(C.rollMax) / float(C.rollStep))) if float(C.rollMax) > 0 else 0
 	if not n:
 		return null
 	var out = []
-	for k in (2 if BASE(id).kind == "spawner" else 1):
+	for k in 2:
 		out.append((ri(run, 2 * n + 1) - n) * int(C.rollStep))
 	return out
 
 static func rollAll(run: Dictionary, ids: Array) -> Array:
-	return ids.map(func(id): return rollFor(run, id))
+	return ids.map(func(_id): return rollFor(run))
 
 static func applyRoll(d: Dictionary, roll: Array) -> void:
 	if d.get("unit") != null:
@@ -151,13 +176,13 @@ static func applyRoll(d: Dictionary, roll: Array) -> void:
 		d.unit.hp = float(d.unit.hp) * (100 + int(roll[0])) / 100
 		d.unit.dmg = float(d.unit.dmg) * (100 + int(roll[1])) / 100
 	else:
-		d.supRoll = (100.0 + int(roll[0])) / 100
+		d.supRoll = (200.0 + int(roll[0]) + int(roll[1])) / 200
 	d.roll = roll.duplicate()
 
 # a roll read back from a battle id: null when it isn't one this building could have rolled
-static func readRoll(b: Dictionary, text: String):
+static func readRoll(text: String):
 	var parts := text.split("_")
-	if parts.size() != (2 if b.kind == "spawner" else 1):
+	if parts.size() != 2:
 		return null
 	var out = []
 	for p in parts:
@@ -218,7 +243,7 @@ static func defForId(id):
 		return null
 	var roll = null
 	if parts.size() > 4 and parts[4] != "":
-		roll = readRoll(BASE(base), parts[4])
+		roll = readRoll(parts[4])
 		if roll == null:
 			return null
 	var copy := 0
@@ -618,10 +643,10 @@ static func ensureCounter(run: Dictionary, o: Dictionary) -> void:
 	if o.buildings.size():
 		var at := int(floorf(rnd(run) * o.buildings.size()))
 		o.buildings[at] = pick_id
-		o.rolls[at] = rollFor(run, pick_id)
+		o.rolls[at] = rollFor(run)
 	else:
 		o.buildings.append(pick_id)
-		o.rolls.append(rollFor(run, pick_id))
+		o.rolls.append(rollFor(run))
 	o.counterId = pick_id
 
 static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
@@ -906,7 +931,7 @@ static func makeShop(run: Dictionary) -> Dictionary:
 		var cheap = drawBuildings(run, "loss", ids, deals).filter(func(id): return not ids.has(id)).map(func(id): return {"kind": "building", "id": id, "price": float(C.firstShopCheap), "sold": false, "cheap": true})
 		items = cheap + items
 	for it in items:
-		it.roll = rollFor(run, it.id)
+		it.roll = rollFor(run)
 	var free = RELICS().filter(func(r): return not run.relics.has(r.id))
 	var rule = shuffle(run, free.filter(func(r): return Sim.truthy(r.get("rule"))))[0] if first else null
 	var order: Array
@@ -941,7 +966,7 @@ static func _spawnerFor(run: Dictionary, crowns: float, but = null) -> bool:
 static func _putWare(run: Dictionary, it: Dictionary, id) -> void:
 	it.id = id
 	it.price = priceOf(id)
-	it.roll = rollFor(run, id)
+	it.roll = rollFor(run)
 
 static func stockStart(run: Dictionary) -> void:
 	var free: Array = run.shop.items.filter(func(it): return not it.sold)

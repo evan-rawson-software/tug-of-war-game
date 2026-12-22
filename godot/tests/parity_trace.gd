@@ -28,7 +28,7 @@ static func scenario(seed_value: int) -> Dictionary:
 	for k in 3:
 		var b: Dictionary = GD.DEF[pool[k]]
 		var roll = []
-		for z in (2 if b.get("unit") != null else 1): roll.append((int(floorf(r.next() * 17)) - 8) * 5)
+		for z in 2: roll.append((int(floorf(r.next() * 17)) - 8) * 5)
 		pool.append(Run.defFor({"id": b.id, "faction": b.faction, "element": b.element, "roll": roll}, 2).id)
 	var tags: Array = GD.FACTIONS + GD.ELEMENTS
 	var player = {"head": {}, "rules": {}, "tagBonus": {}}

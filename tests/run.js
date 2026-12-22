@@ -96,7 +96,7 @@ function checkRun(run) {
   for (const k of ['hp', 'dmg', 'bought']) assert(Number.isFinite(run.tower[k]), 'tower NaN');
   for (const e of run.pool) { const d = Run.defFor(e); assert(d && d.faction === e.faction && d.element === e.element, 'defFor'); if (d.unit) assert(Number.isFinite(d.unit.hp + d.unit.dmg), 'unit NaN'); assert(Number.isInteger(e.head) && e.head >= 0 && e.up === undefined, 'head start, no old A/B upgrade'); }
 }
-const goodRoll = (id, roll) => Array.isArray(roll) && roll.length === (G.DEF[id].unit ? 2 : 1) && roll.every(x => Math.abs(x) <= Run.RUN_CFG.rollMax && x % Run.RUN_CFG.rollStep === 0);
+const goodRoll = (id, roll) => Array.isArray(roll) && roll.length === 2 && roll.every(x => Math.abs(x) <= Run.RUN_CFG.rollMax && x % Run.RUN_CFG.rollStep === 0);
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 

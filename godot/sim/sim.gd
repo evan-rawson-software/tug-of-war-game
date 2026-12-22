@@ -369,10 +369,8 @@ static func zeroTypes() -> Dictionary:
 static func base_id(def: Dictionary) -> String:
 	return def.get("base") if truthy(def.get("base")) else def.id
 
-# one placement for each copy you own (src/sim.js usedUp): every entry a player brings is one copy; selling it hands it back
+# one placement for each copy you own (src/sim.js usedUp): every entry a side brings is one copy; selling it hands it back
 static func usedUp(side: SideState, def: Dictionary) -> bool:
-	if side.team != 0:
-		return false
 	for b in side.placed:
 		if is_same(b.def, def):
 			return true
@@ -2363,7 +2361,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 		var worst = ws[0] if ws.size() else null
 		var bp = []
 		for d in pool:
-			if d.kind == "spawner": bp.append(aiScore(st, d, info, ei))
+			if d.kind == "spawner" and not usedUp(side, d): bp.append(aiScore(st, d, info, ei))
 		var bps = ssort(bp, func(a, b): return b - a)
 		var bestPool = bps[0] if bps.size() else null
 		# JS: bestPool > worst[0] + 8 with bestPool undefined is false
@@ -2382,7 +2380,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 					ups.append(x)
 		var opts = []
 		for d in pool:
-			if cost(side, d) <= side.gold and aiSpot(st, d, ei) != null:
+			if not usedUp(side, d) and cost(side, d) <= side.gold and aiSpot(st, d, ei) != null:
 				var sc = aiScore(st, d, info, ei)
 				if sc > 0:
 					opts.append([sc, d])
