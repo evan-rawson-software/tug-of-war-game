@@ -63,6 +63,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
 | `stakesTiles`, `latticeReach`, `loneN`, `loneEvery`, `pennantStep` | The rule relics: Surveyor's Stakes' extra tiles, Lattice Compass's reach (Evan: 2), Lone Banner's extra units and how often, Mixed Ranks Pennant's damage for each kind. |
+| `vowTags`, `vowMore` | The Twin Vow: how many of your biggest bonuses stay, and how many buildings more each counts. |
+| `lenderPct`, `lenderCap` | The Moneylender's Key: the share unspent gold earns each round, and the most it gives. |
 | `swarmN`, `swarmHp`, `lastStandAt`, `lastStandDmg` | The boss rules: Swarm Lord's extra units and their health, Last Stand's share of tower life and its damage. Both eased by Evan's "Ease the ramp" (2026-12-19), then partly put back by balance pass 4. |
 | `gateAt` | The last boss's second phase begins when his tower is down to this share of its life. What is left is then the Ashen Warlord's own life; the rest of him is in `SUMMONS.warlord` (its `hp` is not used). |
 | `pathLevel`, `pathGrow`, `pathR` | The level an upgrade path is picked at, what each level after it adds to the path's number, and how near "nearby" is for path effects. |
@@ -109,9 +111,12 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `eventUpgradeChance` | The share of events that temper a building instead of changing a tag. |
 | `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
 | `campLife` | Lives back at a rest site. |
+| `eventWeights` | How often each bargain comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every bargain at 0 events are as they were. A run meets each bargain once. |
+| `recruiterFewer`, `tollLives`, `gauntletRelics` | The Grim Recruiter: buildings fewer in a win's offer. The Bone Toll: lives a relic costs. The Thrown Gauntlet: relics you take from the elite. |
+| `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss (and at the Bone Toll), `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |
 
 `RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.BAG` is the inventory: `w` by `h` tiles, `start` open at first, `tiles` more for each buy at `price` plus `priceStep` for each one before, `perShop` times a market (Evan: "Limited space", "Buy it at markets").
 
 `RUN.TWISTS`: the battle twists of act two (`docs/run-layer.md`). `on` says whether new runs get one, `v` holds its numbers: `tight.start` the open square's side, `ley.row` and `ley.dmg` the row (0 at the back) and the extra damage, `fog.range` the longest range, `scorch.half` and `scorch.hp` the strip's half width and the share of health lost a second, `strike.cost` the upgrade price's factor, `veins.gold` the extra gold, `restless.hp` and `restless.dmg` the skeleton, `banners.n` what each count gains, `crumble.life` the towers' share of life. They don't change the Echoes' rules version, so the training Echoes needn't be made again.
 
-`RUN.NAMES`, `RELICS`, `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.
+`RUN.NAMES`, `RELICS`, `EVENTS` (the bargains), `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.
