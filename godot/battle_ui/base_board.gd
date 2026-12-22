@@ -33,8 +33,7 @@ const BAD_COL := Color("#ff4a30")     # where it doesn't
 
 const BASE_S := 1.1
 const TOP := 0.32                # the tiles' top (board space)
-const MINE_AT := Vector2(-5.72, 1.95)   # the gold mine's middle from the board's (x, z), and half its width
-const MINE_HALF := 1.35
+const MINE_AT := Vector2(-5.72, 1.95)   # the gold mine's middle from the board's (x, z)
 
 var gw := 7
 var gh := 7
@@ -137,13 +136,14 @@ static func world_pos() -> Vector3:
 	var hw := (gw_ + 0.9) / 2 * BASE_S
 	return Vector3(L.TOWER_X[0] - 3.3 - 0.6 - hw, 0, 0)
 
-# the ground the build view frames: the board and the mine
+# the ground the build view frames: the board and most of the mine, whose outer side needs no more room than the view's
+# margin gives it (framing all of it would push the board off the middle)
 static func world_box() -> Rect2:
 	GD.ensure()
 	var gw_ := float(Sim.C("gridW")); var gh_ := float(Sim.C("gridH"))
 	var c := world_pos()
 	var hw := (gw_ + 0.9) / 2 * BASE_S; var hd := (gh_ + 0.9) / 2 * BASE_S
-	var x0 := minf(c.x - hw, c.x + (MINE_AT.x - MINE_HALF) * BASE_S)
+	var x0 := minf(c.x - hw, c.x + MINE_AT.x * BASE_S - 0.45)
 	return Rect2(x0, -hd, c.x + hw - x0, hd * 2)
 
 func tx(x: float) -> float: return x - (gw - 1) / 2.0

@@ -23,7 +23,7 @@ PAINT = {
     'moss': ('#5f8033', 'fur'), 'grass': ('#5c8a2c', 'fur'), 'grassL': ('#7aa83f', 'fur'), 'earth': ('#7a5e42', 'leather'),
     'wood': ('#80583a', 'wood'), 'woodD': ('#54392a', 'wood'), 'woodL': ('#a67c50', 'wood'),
     'iron': ('#50545f', 'metal'), 'steel': ('#97a0ad', 'metal'), 'gold': ('#eab23c', 'gold'), 'ore': ('#e3a02a', 'skin'),
-    'team': ('#e9e5df', 'cloth'), 'glow': ('#ffd98c', 'glow'), 'dark': ('#1d1618', 'fabric'), 'sack': ('#b39a6c', 'fabric'), 'rope': ('#c2a468', 'fabric'),
+    'team': ('#e9e5df', 'cloth'), 'glow': ('#ffd98c', 'glow'), 'glowM': ('#a8763c', 'glow'), 'glowD': ('#5a3a20', 'glow'), 'dark': ('#1d1618', 'fabric'), 'sack': ('#b39a6c', 'fabric'), 'rope': ('#c2a468', 'fabric'),
 }
 BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)), 'to0': ('body', (0, -0.5, 0.4)), 'banner': ('body', (0, -0.62, 1.2))}
 for i in range(1, 9): BONES['lv%d' % i] = ('body', (0, 0, 0.1 * i))
@@ -137,9 +137,8 @@ def build(u):
     for n in range(1, 9):
         if has(n): u.ball('gold', 'lv%d' % n, 0.052, (-0.56 + (n - 1) * 0.16, FY - 0.30, 1.085), scale=(1, 1, 0.8), seg=8, rings=6)
     if has(1):      # light in the tunnel
-        u.box('glow', 'lv1', (0.44, 0.02, 0.52), (0, FY + 0.075, 0.30), bevel=0)
-        crag(u, 'dark', (-0.20, FY + 0.05, 0.10), (0.15, 0.05, 0.16), 90, 10, 'lv1', bevel=0); crag(u, 'dark', (0.21, FY + 0.05, 0.14), (0.12, 0.05, 0.22), 91, 10, 'lv1', bevel=0)
-        crag(u, 'dark', (0.0, FY + 0.05, 0.58), (0.30, 0.05, 0.09), 92, 10, 'lv1', bevel=0)
+        for k, (m, r) in enumerate((('glowD', 0.40), ('glowM', 0.29), ('glow', 0.17))):      # rings of light, dimmer outward
+            u.cyl(m, 'lv1', r, r, 0.012, (0, FY + 0.080 - k * 0.013, 0.36), rot=(math.pi / 2, 0, 0), n=14, smooth=False)
         nuggets(u, 0, -1.02, 0.42, 0.17, 0.23, 0.0, 6, 100, 'lv1', size=(0.05, 0.08))
     def seam(pts, seed, bone):
         r = random.Random(seed)
