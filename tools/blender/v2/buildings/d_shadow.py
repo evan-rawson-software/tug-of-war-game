@@ -1,148 +1,173 @@
-# Runecaster's Vault (Dwarves, Shadow spawner, 1x2): a rune-cut barrel-vaulted crypt dug into dark rock, a great round
-# bronze vault door ringed with glowing runes, a shadowy crescent inlaid in its gable and a black rune obelisk on the roof.
-# In the forecourt two leaning runestones, a rune altar with the Runecaster's rune stones floating round a dark orb,
-# and his rune staff planted at the front right with a team pennant.
+# Runecaster's Vault (Dwarves, Shadow spawner, Bronze, .# / .# / ##): a hooked rune vault. A strongroom of black-capped stone
+# with a tall rune obelisk stands at the back; from it a barrel-vaulted gallery runs to the front, a great glowing rune on
+# every bay of its roof, and ends in the round bronze vault door. There it hooks to the left into a low side vault and a domed
+# rune shrine, where the Runecaster's own stones float round a dark orb. A leaning runestone and the rune staff stand in front.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from kit import Unit, R, Lo, merge
-from bd_parts import PAINT as BP, prism_y, rock, rivets, rune_strip, banner
+from kit import Unit, R
+from shape import Shape, rings_out
+from bd_parts import PAINT as BP, prism_x, prism_y, rock, rivets, banner
 from be_parts import crescent
 
 ID = 'd_shadow'
-W, D = 0.82, 1.72
+T = Shape(ID)
 PAINT = dict(BP)
-PAINT.update({'obsid': ('#2c2836', 'stone'), 'violet': ('#4a3a66', 'fabric'), 'slate': ('#3e4252', 'stone')})
-VY, VD = 0.31, 0.86                    # vault centre y and depth
-FY = VY - VD / 2                       # vault front face y
+PAINT.update({'obsid': ('#2c2836', 'stone'), 'violet': ('#4a3a66', 'fabric'), 'slate': ('#3f3a55', 'stone')})
+MX, MR, MZ = 0.5, 0.35, 0.4            # the gallery: middle line x, roof radius, spring height
+FY = -1.31                             # the door's face
+SY, SR, SZ = -0.9, 0.27, 0.32          # the side vault: middle line y, roof radius, spring height
+DX, DY = -0.45, -0.88                  # the shrine
+BY = 0.98                              # the strongroom
 BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)),
-         'flag_R': ('body', (-0.33, FY - 0.08, 0.52)), 'flag_L': ('body', (0.33, FY - 0.08, 0.52)),
-         'runes': ('body', (0.06, -0.66, 0.3)), 'pennant': ('body', (0.3, -0.74, 0.86))}
+         'flag_R': ('body', (MX, 0.52, 1.1)), 'flag_L': ('body', (-0.02, SY - 0.33, 0.44)),
+         'marks': ('body', (MX, 0, 0.7)),     # the runes and the staff: their own bone, so the light copy keeps them
+         'runes': ('body', (DX, DY, 0.98))}
 
+# made-up runes, strokes in a -1..1 box
+GLYPHS = [[(-0.5, -1, -0.5, 1), (-0.5, 1, 0.5, 0.35), (-0.5, 0.2, 0.5, -0.45)],
+          [(0, -1, 0, 0), (0, 0, 0.55, 0.5), (0.55, 0.5, 0, 1), (0, 1, -0.55, 0.5), (-0.55, 0.5, 0, 0)],
+          [(-0.55, -1, -0.55, 1), (0.55, -1, 0.55, 1), (-0.55, 0.45, 0.55, -0.45)],
+          [(-0.5, -0.9, 0.5, -0.9), (-0.5, 0.9, 0.5, 0.9), (-0.5, -0.9, 0.5, 0.9), (-0.5, 0.9, 0.5, -0.9)],
+          [(-0.4, -1, -0.4, 1), (-0.4, 0.65, 0.5, 0), (0.5, 0, -0.4, -0.65)]]
 
-def runestone(u, x, y, h, lean, seed=0):
-    s, c = math.sin(lean), math.cos(lean)
-    def at(z): return (x + s * z, y, z * c)
-    u.box('stoneD', 'body', (0.2, 0.14, 0.06), (x, y, 0.03), bevel=0.015, seg=1)
-    u.box('stone', 'body', (0.15, 0.1, h), at(h / 2), rot=(0, lean, 0), taper=(0.78, 0.85), bevel=0.025)
-    u.box('bronze', 'body', (0.155, 0.105, 0.03), at(h * 0.2), rot=(0, lean, 0), bevel=0.006, seg=1)
-    tx, _, tz = at(h + 0.015)
-    u.box('obsid', 'body', (0.11, 0.08, 0.06), (tx, y, tz), rot=(0, lean, 0.4), taper=(0.4, 0.5), bevel=0.01, seg=1)
-    for j, k in enumerate((0.38, 0.55, 0.72)):
-        gx, _, gz = at(h * k)
-        u.box('glow', 'body', (0.022, 0.02, 0.06), (gx, y - 0.052, gz), rot=(0, lean + (0.5 if j == 1 else 0), 0), bevel=0, seg=1)
-        u.box('glow', 'body', (0.06, 0.02, 0.02), (gx, y - 0.052, gz + 0.012 * (j - 1)), rot=(0, lean + 0.5 * (j - 1), 0), bevel=0, seg=1)
+def glyph(u, k, loc, s, w=0.03, wall=False, bone='marks', thick=0.03):
+    """A glowing rune, s half its height: flat on a roof (its top to the back), or upright on a wall facing -Y."""
+    x, y, z = loc
+    for a, b, c, d in GLYPHS[k % len(GLYPHS)]:
+        a, b, c, d = a * s, b * s, c * s, d * s; L = math.hypot(c - a, d - b) + w * 0.6; ang = math.atan2(d - b, c - a); mx, my = (a + c) / 2, (b + d) / 2
+        if wall: u.box('glow', bone, (L, thick, w), (x + mx, y, z + my), rot=(0, -ang, 0), bevel=0, seg=1)
+        else: u.box('glow', bone, (L, w, thick), (x + mx, y + my, z), rot=(0, 0, ang), bevel=0, seg=1)
 
+def vault(r, z, c, n=10, drop=0.06):
+    return [(c - r, z - drop)] + [(c - r * math.cos(math.pi * i / n), z + r * math.sin(math.pi * i / n)) for i in range(n + 1)] + [(c + r, z - drop)]
+
+def plaque(u, k, x, y, z, s=0.115):
+    u.box('stoneL', 'body', (s * 2.1, s * 2.5, 0.07), (x, y, z), bevel=0.018, seg=1)
+    glyph(u, k, (x, y, z + 0.035), s * 0.82, w=0.036)
+
+def gallery(u):
+    y0, y1 = FY + 0.06, 0.72; L = y1 - y0; m = (y0 + y1) / 2
+    u.box('stoneD', 'body', (0.78, L, 0.12), (MX, m, 0.06), bevel=0.02, seg=1)
+    u.box('stone', 'body', (0.66, L, MZ - 0.06), (MX, m, 0.08 + (MZ - 0.06) / 2), bevel=0.0, seg=1)
+    prism_y(u, 'slate', 'body', vault(MR, MZ, MX), y0, y1)
+    for sx in (-1, 1): u.box('stoneL', 'body', (0.09, L, 0.07), (MX + sx * 0.335, m, MZ - 0.03), bevel=0.012, seg=1)
+    ribs = (0.56, 0.12, -0.32, -0.62)
+    for y in ribs:
+        prism_y(u, 'bronze', 'body', vault(MR + 0.035, MZ, MX), y - 0.035, y + 0.035)
+        for sx in (-1, 1): u.box('stoneD', 'body', (0.09, 0.12, MZ - 0.02), (MX + sx * 0.345, y, (MZ - 0.02) / 2), taper=(0.7, 0.8), bevel=0.012, seg=1)
+    # the team's drape over the middle bay, runes on the roof, lit slots in the walls
+    prism_y(u, 'team', 'body', vault(MR + 0.018, MZ, MX, drop=0.12), -0.24, 0.04)
+    for k, y in enumerate((0.34, -0.1, -0.47)): plaque(u, k, MX, y, MZ + MR + 0.015, 0.115 if k < 2 else 0.09)
+    for sx in (-1, 1):
+        for y in (0.34, -0.1): u.box('glow', 'body', (0.03, 0.09, 0.15), (MX + sx * 0.335, y, 0.22), bevel=0, seg=1)
+
+def strongroom(u):
+    x, y = MX, BY
+    u.box('stoneD', 'body', (0.8, 0.8, 0.14), (x, y, 0.07), bevel=0.02, seg=1)
+    u.box('stone', 'body', (0.74, 0.72, 0.86), (x, y, 0.53), taper=(0.86, 0.86), bevel=0.03, seg=1)
+    u.box('bronze', 'body', (0.73, 0.71, 0.05), (x, y, 0.58), bevel=0.01, seg=1)
+    u.box('stoneL', 'body', (0.74, 0.72, 0.1), (x, y, 1.0), bevel=0.025, seg=1)
+    u.box('obsid', 'body', (0.62, 0.6, 0.12), (x, y, 1.1), taper=(0.62, 0.62), bevel=0.015, seg=1)
+    for sx in (-1, 1):
+        for sy in (-1, 1): u.box('stoneL', 'body', (0.17, 0.17, 0.17), (x + sx * 0.29, y + sy * 0.28, 1.09), taper=(0.7, 0.7), bevel=0.018, seg=1)
+        u.box('stoneL', 'body', (0.05, 0.3, 0.34), (x + sx * 0.355, y, 0.36), bevel=0.012, seg=1)      # a lit rune on each side
+        u.box('glow', 'body', (0.06, 0.05, 0.24), (x + sx * 0.36, y, 0.36), bevel=0, seg=1)
+        u.box('glow', 'body', (0.06, 0.17, 0.045), (x + sx * 0.36, y, 0.4), rot=(0.6, 0, 0), bevel=0, seg=1)
+    u.box('stoneL', 'body', (0.34, 0.05, 0.42), (x, y + 0.35, 0.38), bevel=0.012, seg=1)
+    glyph(u, 4, (x, y + 0.375, 0.38), 0.15, w=0.04, wall=True)
+    # the obelisk
+    u.box('obsid', 'body', (0.2, 0.2, 0.42), (x, y, 1.35), taper=(0.62, 0.62), bevel=0.014, seg=1)
+    u.spike('obsid', 'body', (x, y, 1.55), (x, y, 1.72), 0.092, n=4)
+    u.box('bronze', 'body', (0.225, 0.225, 0.045), (x, y, 1.19), bevel=0.008, seg=1)
+    glyph(u, 1, (x, y - 0.09, 1.37), 0.11, w=0.03, wall=True); glyph(u, 1, (x, y + 0.09, 1.37), 0.11, w=0.03, wall=True)
+    banner(u, 'flag_R', x, y - 0.33, 0.97, w=0.3, h=0.3)
+
+def door(u):
+    x = MX
+    for sx in (-1, 1):
+        u.box('stoneL', 'body', (0.15, 0.2, 0.62), (x + sx * 0.33, FY + 0.05, 0.31), taper=(0.75, 0.75), bevel=0.02, seg=1)
+        u.spike('bronze', 'body', (x + sx * 0.335, FY + 0.05, 0.61), (x + sx * 0.345, FY + 0.03, 0.78), 0.05, n=6)
+    prism_y(u, 'stoneL', 'body', vault(0.4, 0.44, x, 12, 0.42), FY + 0.0, FY + 0.15, bevel=0.015)
+    prism_y(u, 'bronze', 'body', vault(0.42, 0.45, x, 12, 0.0), FY + 0.04, FY + 0.12, bevel=0.0)
+    dz = 0.38; rx = (math.pi / 2, 0, 0)
+    u.cyl('stoneD', 'body', 0.32, 0.32, 0.06, (x, FY - 0.005, dz), rot=rx, n=16)
+    u.cyl('bronze', 'body', 0.27, 0.27, 0.06, (x, FY - 0.035, dz), rot=rx, n=16)
+    u.cyl('gunmetal', 'body', 0.13, 0.11, 0.05, (x, FY - 0.08, dz), rot=rx, n=10)
+    for i in range(8):
+        a = i / 8 * 2 * math.pi + 0.2
+        u.box('glow', 'marks', (0.085, 0.03, 0.04), (x + math.cos(a) * 0.2, FY - 0.066, dz + math.sin(a) * 0.2), rot=(0, -a, 0), bevel=0, seg=1)
+    for i in range(3): 
+        a = i / 3 * math.pi + 0.3
+        u.box('brass', 'body', (0.32, 0.03, 0.035), (x, FY - 0.11, dz), rot=(0, -a, 0), bevel=0, seg=1)
+    u.ball('glow', 'marks', 0.045, (x, FY - 0.125, dz), seg=8, rings=5)
+    # the shadow crescent over the door
+    crescent(u, 'obsid', 'body', 0.17, (x, FY + 0.08, 1.0), open_ang=math.pi / 2, thick=0.07, width=0.42)
+    crescent(u, 'glow', 'marks', 0.125, (x, FY + 0.05, 0.985), open_ang=math.pi / 2, thick=0.05, width=0.24)
+    u.box('stoneL', 'body', (0.42, 0.08, 0.05), (x, FY - 0.0, 0.025), bevel=0.01, seg=1)
+
+def hook(u):
+    x0, x1 = DX, 0.24; L = x1 - x0; m = (x0 + x1) / 2
+    u.box('stoneD', 'body', (L, 0.66, 0.1), (m, SY, 0.05), bevel=0.0, seg=1)
+    u.box('stone', 'body', (L, 0.52, SZ), (m, SY, SZ / 2 + 0.03), bevel=0.0, seg=1)
+    prism_x(u, 'slate', 'body', vault(SR, SZ, SY), x0, x1)
+    for x in (0.13,): prism_x(u, 'bronze', 'body', vault(SR + 0.032, SZ, SY), x - 0.035, x + 0.035)
+    plaque(u, 3, -0.03, SY, SZ + SR + 0.015, 0.09)
+    u.box('stoneL', 'body', (0.16, 0.05, 0.2), (-0.03, SY + 0.27, 0.2), bevel=0.0, seg=1); u.box('glow', 'body', (0.08, 0.07, 0.13), (-0.03, SY + 0.27, 0.2), bevel=0, seg=1)
+    banner(u, 'flag_L', -0.02, SY - 0.3, 0.42, w=0.22, h=0.3)
+    # the shrine: an eight-sided drum, a stepped dome, the altar on it
+    o = math.pi / 8; c = (DX, DY, 0)
+    u.lathe('stoneD', 'body', [(0.375, 0.0), (0.375, 0.08), (0.34, 0.13)], c, rot=(0, 0, o), n=8, smooth=False)
+    u.lathe('stone', 'body', [(0.33, 0.1), (0.31, 0.45)], c, rot=(0, 0, o), n=8, smooth=False)
+    u.lathe('bronze', 'body', [(0.32, 0.41), (0.37, 0.46), (0.37, 0.52), (0.3, 0.55)], c, rot=(0, 0, o), n=8, smooth=False)
+    u.lathe('slate', 'body', [(0.31, 0.53), (0.27, 0.64), (0.17, 0.72)], c, rot=(0, 0, o), n=8, smooth=False)
+    u.lathe('stoneL', 'body', [(0.17, 0.68), (0.12, 0.74), (0.12, 0.78), (0.18, 0.82), (0.18, 0.87), (0.0, 0.87)], c, rot=(0, 0, o), n=8, smooth=False)
+    u.torus('glow', 'body', 0.13, 0.018, (DX, DY, 0.875), seg=12, rseg=4)
+    for i in range(8):
+        a = i * math.pi / 4
+        if i in (0,): continue
+        u.box('glow', 'body', (0.03, 0.055, 0.17), (DX + math.cos(a) * 0.3, DY + math.sin(a) * 0.3, 0.27), rot=(0, 0, a), bevel=0, seg=1)
+        u.box('glow', 'body', (0.03, 0.13, 0.035), (DX + math.cos(a) * 0.3, DY + math.sin(a) * 0.3, 0.34 - 0.13 * (i % 2)), rot=(0.6 * (-1) ** i, 0, a), bevel=0, seg=1)
+    # a dark orb and the Runecaster's stones floating round it
+    u.ball('obsid', 'runes', 0.1, (DX, DY, 1.02), seg=10, rings=7)
+    u.torus('glow', 'runes', 0.105, 0.014, (DX, DY, 1.02), rot=(0.5, 0.3, 0), seg=12, rseg=4)
+    for i in range(5):
+        a = i / 5 * 2 * math.pi - math.pi / 2; px, py, pz = DX + math.cos(a) * 0.25, DY + math.sin(a) * 0.25, 1.0 + 0.05 * math.sin(a * 2)
+        u.box('stoneL', 'runes', (0.12, 0.045, 0.16), (px, py, pz), rot=(0.15, 0, a + math.pi / 2), bevel=0.014, seg=1)
+        for zz, w, tl in ((0, 0.03, 0), (0.015, 0.03, 0.6)):
+            u.box('glow', 'runes', (0.03 if tl == 0 else 0.085, 0.06, 0.11 if tl == 0 else 0.03), (px, py, pz + zz), rot=(0.15, tl, a + math.pi / 2), bevel=0, seg=1)
+
+def yard(u):
+    # a leaning runestone before the side vault, the rune staff by the door
+    x, y = -0.32, -1.33
+    u.box('stoneD', 'body', (0.2, 0.15, 0.06), (x, y, 0.03), bevel=0.012, seg=1)
+    u.box('stone', 'body', (0.15, 0.09, 0.32), (x - 0.01, y, 0.2), rot=(0.08, -0.1, 0), taper=(0.75, 0.8), bevel=0.02, seg=1)
+    glyph(u, 0, (x - 0.01, y - 0.045, 0.2), 0.085, w=0.026, wall=True)
+    sx, sy = 0.03, -1.38
+    u.box('stoneD', 'marks', (0.13, 0.12, 0.06), (sx, sy, 0.03), bevel=0.012, seg=1)
+    u.limb('woodD', 'marks', (sx, sy, 0.05), (sx, sy, 0.96), 0.03, 0.026, n=6)
+    for z in (0.3, 0.62, 0.92): u.cyl('bronze', 'marks', 0.042, 0.042, 0.04, (sx, sy, z), n=7)
+    for k in (-1, 1): u.spike('bronze', 'marks', (sx, sy, 0.93), (sx + k * 0.1, sy, 1.14), 0.032, n=5)
+    u.box('obsid', 'marks', (0.09, 0.07, 0.13), (sx, sy, 1.05), rot=(0, 0.78, 0), bevel=0.012, seg=1)
+    u.box('glow', 'marks', (0.04, 0.085, 0.04), (sx, sy, 1.05), rot=(0, 0.78, 0), bevel=0, seg=1)
+    # the dark rock the vault is cut into
+    for (rx, ry, s, m) in ((0.16, 0.36, 0.17, 'rockD'), (0.84, 0.32, 0.15, 'rock'), (0.85, -0.12, 0.13, 'rockD'), (0.17, -0.12, 0.12, 'rock'), (-0.12, -0.6, 0.13, 'rockD')):
+        rock(u, (rx, ry, 0.05), (s, s * 1.3, s * 1.4), mat=m, seed=int(rx * 50 + ry * 9))
+    for (mx, my, mz, r) in ((0.17, 0.36, 0.16, 0.06), (0.84, 0.3, 0.15, 0.05)): u.ball('moss', 'body', 1.0, (mx, my, mz), scale=(r, r * 1.4, r * 0.5), seg=7, rings=4)
 
 def build(u):
-    # footing and forecourt paving
-    u.box('stoneD', 'body', (0.74, 1.6, 0.06), (0, 0.0, 0.03), bevel=0.02)
-    for i, (x, y) in enumerate(((0.0, FY - 0.12), (0.03, FY - 0.3), (-0.02, -0.42))):
-        u.box('stoneL', 'body', (0.22 - i * 0.02, 0.14, 0.025), (x, y, 0.07), rot=(0, 0, 0.08 * (i - 1)), bevel=0.01, seg=1)
-    # the vault: battered rune-cut walls, plinth course, bronze band
-    u.box('stoneD', 'body', (0.72, VD + 0.06, 0.12), (0, VY, 0.12), bevel=0.02)
-    u.box('stone', 'body', (0.66, VD, 0.5), (0, VY, 0.33), taper=(0.94, 0.97), bevel=0.025)
-    u.box('bronze', 'body', (0.66, VD + 0.03, 0.04), (0, VY, 0.56), bevel=0.008, seg=1)
-    for sx in (-1, 1):
-        u.box('stoneL', 'body', (0.13, 0.15, 0.58), (sx * 0.33, FY, 0.33), taper=(0.7, 0.7), bevel=0.02)
-        u.box('bronze', 'body', (0.12, 0.14, 0.035), (sx * 0.33, FY, 0.6), bevel=0.008, seg=1)
-        u.spike('bronze', 'body', (sx * 0.33, FY, 0.61), (sx * 0.35, FY - 0.01, 0.72), 0.04, n=6)
-        for k in range(3):     # glowing rune slots down the side walls
-            u.box('glow', 'body', (0.02, 0.05, 0.09), (sx * 0.322, VY - 0.2 + k * 0.22, 0.33), bevel=0, seg=1)
-    rune_strip(u, -0.25, 0.25, 0.1, FY - 0.035, n=6, h=0.04)
-    # barrel-vault roof of dark slate with bronze ribs, ridge cap
-    barrel = [(0.36 * math.cos(math.pi * i / 14), 0.57 + 0.36 * math.sin(math.pi * i / 14)) for i in range(15)]
-    prism_y(u, 'slate', 'body', barrel, FY - 0.05, FY + VD + 0.05, bevel=0.01)
-    for sx in (-1, 1):   # stone eave courses along both sides
-        u.box('stoneD', 'body', (0.07, VD + 0.12, 0.07), (sx * 0.345, VY, 0.6), bevel=0.012, seg=1)
-        for k in range(4):   # bronze spikes along the ridge line
-            u.spike('bronze', 'body', (sx * 0.06, VY + 0.05 + k * 0.1, 0.9), (sx * 0.08, VY + 0.05 + k * 0.1, 0.99), 0.022, n=5)
-    back = [(0.3 * math.cos(math.pi * i / 10), 0.57 + 0.3 * math.sin(math.pi * i / 10)) for i in range(11)]
-    prism_y(u, 'stoneL', 'body', back, FY + VD + 0.02, FY + VD + 0.06, bevel=0.008)
-    for y in (FY - 0.04, VY - 0.22, VY, VY + 0.22, VY + VD / 2 + 0.04):
-        u.torus('bronze', 'body', 0.355, 0.024, (0, y, 0.58), rot=(math.pi / 2, 0, 0), arc=0.5, seg=16, rseg=5)
-    u.box('stoneD', 'body', (0.1, VD + 0.1, 0.05), (0, VY, 0.935), bevel=0.012, seg=1)
-    rivets(u, (-0.3, FY - 0.07, 0.6), (0.3, FY - 0.07, 0.6), 2, r=0.02)
-    # front gable: a half-moon of pale stone with the shadow crescent inlaid
-    semi = [(0.34 * math.cos(math.pi * i / 12), 0.58 + 0.34 * math.sin(math.pi * i / 12)) for i in range(13)]
-    prism_y(u, 'stoneL', 'body', semi, FY - 0.1, FY - 0.04, bevel=0.01)
-    crescent(u, 'obsid', 'body', 0.14, (0, FY - 0.11, 0.74), open_ang=math.pi / 2 + 0.5, thick=0.03, width=0.42)
-    crescent(u, 'glow', 'body', 0.1, (0.01, FY - 0.125, 0.75), open_ang=math.pi / 2 + 0.5, thick=0.02, width=0.3)
-    # the round vault door: stone ring, bronze disc, rune ring, boss and locking bars
-    dz = 0.3
-    u.cyl('stoneL', 'body', 0.235, 0.235, 0.06, (0, FY - 0.02, dz), rot=(math.pi / 2, 0, 0), n=18)
-    u.cyl('bronze', 'body', 0.185, 0.185, 0.05, (0, FY - 0.05, dz), rot=(math.pi / 2, 0, 0), n=18)
-    u.torus('brass', 'body', 0.165, 0.016, (0, FY - 0.077, dz), rot=(math.pi / 2, 0, 0), seg=18, rseg=4)
-    for i in range(8):
-        a = i / 8 * 2 * math.pi
-        u.box('glow', 'body', (0.026, 0.02, 0.045), (math.cos(a) * 0.12, FY - 0.08, dz + math.sin(a) * 0.12), rot=(0, -a, 0), bevel=0, seg=1)
-    for i in range(4):
-        a = i / 4 * 2 * math.pi + math.pi / 4
-        u.box('gunmetal', 'body', (0.09, 0.025, 0.03), (math.cos(a) * 0.06, FY - 0.085, dz + math.sin(a) * 0.06), rot=(0, -a, 0), bevel=0.006, seg=1)
-    u.cyl('gunmetal', 'body', 0.055, 0.045, 0.05, (0, FY - 0.095, dz), rot=(math.pi / 2, 0, 0), n=10)
-    u.ball('glow', 'body', 0.025, (0, FY - 0.12, dz), seg=8, rings=5)
-    u.box('stoneL', 'body', (0.08, 0.07, 0.1), (0, FY - 0.03, dz + 0.24), taper=(1.4, 1), bevel=0.012, seg=1)   # keystone
-    # team banners on the front buttresses
-    banner(u, 'flag_R', -0.33, FY - 0.06, 0.52, w=0.12, h=0.3)
-    banner(u, 'flag_L', 0.33, FY - 0.06, 0.52, w=0.12, h=0.3)
-    # black rune obelisk on the roof ridge
-    u.box('stoneD', 'body', (0.2, 0.2, 0.08), (0, VY + 0.1, 0.96), taper=(0.8, 0.8), bevel=0.015, seg=1)
-    u.box('obsid', 'body', (0.12, 0.12, 0.36), (0, VY + 0.1, 1.17), taper=(0.55, 0.55), bevel=0.012)
-    u.spike('obsid', 'body', (0, VY + 0.1, 1.34), (0, VY + 0.1, 1.44), 0.05, n=4)
-    u.box('glow', 'body', (0.022, 0.02, 0.16), (0, VY + 0.035, 1.16), bevel=0, seg=1)
-    u.box('glow', 'body', (0.07, 0.02, 0.02), (0, VY + 0.035, 1.2), rot=(0, 0.5, 0), bevel=0, seg=1)
-    u.box('bronze', 'body', (0.13, 0.13, 0.03), (0, VY + 0.1, 1.02), bevel=0.006, seg=1)
-    # the dark rock the vault is cut into (back sides; back corners left clear)
-    rock(u, (0.31, 0.42, 0.2), (0.26, 0.5, 0.42), seed=11)
-    rock(u, (-0.3, 0.52, 0.18), (0.24, 0.42, 0.38), mat='rockD', seed=12)
-    rock(u, (0.27, 0.62, 0.5), (0.2, 0.28, 0.3), seed=13)
-    rock(u, (-0.32, 0.25, 0.12), (0.18, 0.26, 0.22), seed=14)
-    u.ball('moss', 'body', 0.5, (0.3, 0.45, 0.4), scale=(0.18, 0.3, 0.07), seg=8, rings=5)
-    # forecourt runestones, leaning outward
-    runestone(u, -0.27, -0.5, 0.46, -0.1)
-    runestone(u, 0.27, -0.46, 0.56, 0.12)
-    # the rune altar, the Runecaster's stones floating round a dark orb
-    ax, ay = 0.06, -0.66
-    u.lathe('stone', 'body', [(0.12, 0), (0.12, 0.05), (0.09, 0.08), (0.075, 0.2), (0.11, 0.23), (0.11, 0.28), (0.0, 0.28)], (ax, ay, 0.06), n=8, smooth=False)
-    u.torus('glow', 'body', 0.075, 0.012, (ax, ay, 0.345), seg=12, rseg=4)
-    u.cyl('obsid', 'body', 0.05, 0.03, 0.04, (ax, ay, 0.36), n=8)
-    u.ball('dark', 'runes', 0.055, (ax, ay, 0.5), seg=10, rings=7)
-    u.ball('glow', 'runes', 0.03, (ax, ay - 0.04, 0.51), seg=8, rings=5)
-    crescent(u, 'violet', 'runes', 0.08, (ax, ay, 0.5), open_ang=math.pi / 2 + 0.6, thick=0.02, width=0.35)
-    for i in range(4):
-        a = i / 4 * 2 * math.pi + 0.4
-        px, py, pz = ax + math.cos(a) * 0.15, ay + math.sin(a) * 0.15, 0.48 + 0.05 * math.sin(a * 2)
-        rz = a + math.pi / 2
-        u.box('stoneL', 'runes', (0.07, 0.025, 0.09), (px, py, pz), rot=(0.15, 0, rz), bevel=0.008, seg=1)
-        u.box('glow', 'runes', (0.016, 0.034, 0.06), (px, py, pz), rot=(0.15, 0, rz), bevel=0, seg=1)
-        u.box('glow', 'runes', (0.045, 0.034, 0.014), (px, py, pz + 0.01), rot=(0.15, 0.5, rz), bevel=0, seg=1)
-    # the rune staff planted at the front right, a team pennant from its crossbar
-    sx, sy = 0.3, -0.74
-    u.box('stoneD', 'body', (0.12, 0.12, 0.05), (sx, sy, 0.085), bevel=0.012, seg=1)
-    u.limb('woodD', 'body', (sx, sy, 0.06), (sx, sy, 0.98), 0.024, 0.02, n=7)
-    for z in (0.3, 0.6, 0.86):
-        u.cyl('bronze', 'body', 0.032, 0.032, 0.03, (sx, sy, z), n=8)
-    u.limb('bronze', 'body', (sx - 0.11, sy, 0.86), (sx + 0.03, sy, 0.86), 0.013, n=6)
-    u.plate('team', 'pennant', [(0, 0), (0.1, 0), (0.09, -0.2), (0.05, -0.15), (0.0, -0.22)], (sx - 0.11, sy - 0.015, 0.85), thick=0.02)
-    for k in (-1, 1):   # forked bronze head cradling a rune stone
-        u.limb('bronze', 'body', (sx, sy, 0.97), (sx + k * 0.06, sy, 1.06), 0.016, n=6)
-        u.spike('bronze', 'body', (sx + k * 0.06, sy, 1.06), (sx + k * 0.04, sy, 1.17), 0.017, n=5)
-    u.box('obsid', 'body', (0.07, 0.05, 0.1), (sx, sy, 1.07), rot=(0, 0, 0.3), bevel=0.012, seg=1)
-    u.box('glow', 'body', (0.016, 0.06, 0.07), (sx, sy, 1.07), rot=(0, 0, 0.3), bevel=0, seg=1)
-    u.box('glow', 'body', (0.045, 0.06, 0.014), (sx, sy, 1.08), rot=(0, 0.5, 0.3), bevel=0, seg=1)
-
+    rings_out(u)
+    T.floor(u, 'stoneD', z=0.03)
+    strongroom(u); gallery(u); door(u); hook(u); yard(u)
 
 def act_idle(u):
     for f in (0, 12, 24, 36, 48):
         ph = f / 48 * 2 * math.pi
-        u.key(f, {'flag_R': R(0.06 * math.sin(ph), 0, 0.08 * math.sin(ph)),
-                  'flag_L': R(-0.06 * math.sin(ph + 1), 0, -0.08 * math.sin(ph + 1)),
-                  'pennant': R(0, 0, 0.15 * math.sin(ph + 0.5)),
+        u.key(f, {'flag_R': R(0.06 * math.sin(ph), 0, 0.08 * math.sin(ph)), 'flag_L': R(-0.06 * math.sin(ph + 1), 0, -0.08 * math.sin(ph + 1)),
                   'runes': {'r': (0, 0, ph), 'l': (0, 0, 0.025 * math.sin(ph))}})
-
 
 if __name__ == '__main__':
     u = Unit(ID, BONES, PAINT)
+    u.shape = T
     build(u)
-    print('TRIS', u.tris())
-    u.finish([('idle', act_idle, True)])
+    u.finish([('idle', act_idle, True)], ortho=4.4)
