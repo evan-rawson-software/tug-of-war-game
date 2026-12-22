@@ -11,7 +11,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 - Before each battle: choose up to 6 buildings from your pool to bring. Base resets every battle; only the pool carries over.
 - Normal battle win: ONE pick, from either a 1 of 3 building offer or a 1 of 3 head-start offer for buildings you own. No relics.
 - Elite win: a relic, a 1 of 3 building offer with rarer buildings, extra run currency.
-- Any 1 of 3 reward can be skipped for run currency; any offer can be rerolled for run currency, each reroll of the same offer costing more than the last. The starting draft has one free reroll per run.
+- Any 1 of 3 reward can be skipped for run currency; any offer can be rerolled for run currency, each reroll of the same offer costing more than the last. The starting shop has one free reroll per run.
 - Lives: 3. The camp before the boss can give one back (up to 3); nothing else does. Losing a normal, elite or mid-run boss battle costs a life and gives a 1 of 3 pick limited to Bronze buildings. Losing the boss ends the run whatever the lives.
 - Boss win ends the run (account experience; no in-run reward).
 - Shops: run currency. Sell buildings, relics and tower upgrades (permanent tower starting stats), not building upgrades. Buy buildings from your pool for run currency (shops are the only removal).
@@ -35,7 +35,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 
 - `src/run.js`: run rules, no DOM, works in node and the browser (global `Run`). Map, offers, rewards, shop, events, upgrade node, lives, run currency, enemy for each node, battle setup.
 - `src/sim.js`: only small hooks through `newBattle(playerIds, enemy, opts)` (relic tag counts, tower starting stats, enemy advantages). Another branch changes this file, so keep the diff small.
-- `src/run-ui.js` and `src/index.html`: run screens (title, draft, map, reward, shop, event, upgrade node, run end). `src/ui.js` keeps the battle screen and gains a run mode (loadout limited to the pool, report leads back to the run).
+- `src/run-ui.js` and `src/index.html`: run screens (title, starting shop, map, reward, shop, event, upgrade node, run end). `src/ui.js` keeps the battle screen and gains a run mode (loadout limited to the pool, report leads back to the run).
 - `tests/run.js`: headless bot runs through whole runs.
 
 
@@ -46,7 +46,7 @@ The run is one plain object, safe to `JSON.stringify` (the screens save it to `l
 ```
 run = {
   v, seed, rng,                       // rng: a number state, not a closure
-  phase,                              // 'start-pick' | 'map' | 'loadout' | 'reward' | 'shop' | 'event' | 'upgrade' | 'camp' | 'over'
+  phase,                              // 'start-shop' | 'map' | 'loadout' | 'reward' | 'shop' | 'event' | 'upgrade' | 'camp' | 'over'
   lives, crowns,                      // crowns: run currency (placeholder name)
   pool: [{ key, id, up, faction, element }],   // key unique per entry; id = base building id; up: null | 'A' | 'B'
   relics: [relicId],
@@ -66,7 +66,8 @@ offer = { kind: 'start'|'win'|'elite'|'midboss'|'loss', step?, steps?,  // start
 ```
 
 Functions (global `Run` in the browser, `module.exports` in node):
-- `Run.newRun(seed)` -> run in phase `start-pick`.
+- `Run.newRun(seed)` -> run in phase `start-shop`, with `startCrowns` crowns and `run.shop = { start: true, rerolls, items }` (`startStock` buildings).
+- The starting shop: `Run.shopBuy(run, i)`; `Run.shopReroll(run)` redraws the unsold wares while `run.shop.rerolls` is above 0; `Run.buyBlock(run, i)` -> why a ware can't be bought (`'sold'`, `'crowns'`, `'spawner'`) or `null`; `Run.canStart(run)`; `Run.leave(run)` begins the run (refused without a spawner) and sets crowns to 0; `Run.upgradeSave(run)` turns a save from the old draft into a fresh starting shop.
 - `Run.pick(run, 'building', i)`; `Run.pick(run, 'upgrade', i)` (a head start for that pool building).
 - `Run.skip(run)`; `Run.reroll(run, 'buildings'|'upgrades')`.
 - `Run.reachable(run)` -> [nodeId]; `Run.node(run, id)` -> node; `Run.travel(run, nodeId)` (battle nodes go to `loadout`).
@@ -88,7 +89,7 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - `node.enemy` also holds `ai` (`{ delay, mistake }`) and `adv` (`{ gold, income, towerHp, towerDmg }`). Scouting shows only `name`, `tier`, `factions`, `elements` and `modifier`; `pool` and `opening` are for the battle, not the screen.
 - A won mid-run boss gives an offer of kind `midboss`: `relics` (pick 1 first, as for an elite), then `buildings` holds up to `RUN_CFG.midboss.goldChoices` Gold buildings you don't own (fewer if fewer are left, none if you own them all: skip for crowns). `run.stats.midbossWon` counts the win. Its rule is `node.enemy.rule`, set in `makeMap` from its own enemy seed (no new random draw).
 - `offer.upgrades` is always present (`[]` unless `kind` is `win`). `offer.rerolls = { buildings, upgrades }` counts rerolls. Win, elite and loss offers carry `gained: { crowns, relic }` (what the battle just gave). An elite offer also carries `relics` (up to `RUN_CFG.eliteRelicChoices` ids, a placeholder 3): `pick(run, 'relic', i)` takes one and clears it, and until then the offer's buildings can't be taken or skipped.
-- `Run.reroll` works on the start draft once per run for free (owner's decision: "Free reroll"); the start offer's `rerollCost.buildings` is 0, then `null` once used. It returns `false` when no different choice exists. `Run.skip` works only in phase `reward`.
+- `Run.reroll` returns `false` when no different choice exists. `Run.skip` works only in phase `reward`.
 - `Run.eventChoose` and `Run.upgradeNode` finish the node and go straight back to `map`. `Run.leave` is for leaving them without choosing, and for leaving a shop.
 - Event fields: `keys` (pool keys that may be chosen) and, for `retag`, `tags` (the 12 tags). A retag tag must differ from the building's current one.
 - Shop tower items: `{ kind: 'tower', id: 'hp'|'dmg', amount, price, sold }`; buying one raises the price of the other.
@@ -124,7 +125,7 @@ Difficulty (balance pass 3, 2026-12-19, after Evan's "Ease the ramp"): the enemy
 | `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
 | `advTowerHp`, `advTowerDmg` | 100, 0.5 per floor (were 150, 1; balance pass 3, "Ease the ramp") | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
 | enemy factions | 1 or 2 for pool 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
-| `startCrowns` | 0 | Crowns at the start |
+| `startCrowns`, `startStock`, `startRerolls` | 160, 8, 1 | The starting shop: crowns to spend (leftovers are lost when the run begins), buildings in stock, free rerolls |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it |
