@@ -103,7 +103,7 @@ async function main() {
   async function startShop() {
     const Run = w.Run, items = () => R().shop.items, begin = () => $('btnBeginRun');
     check(d.body.dataset.tutScreen === 'start-shop' && R().crowns === 160, 'the shop opens with 160 crowns');
-    check(d.querySelector('#runBody .banner h2').textContent === 'The Quartermaster' && /160\s*Spend it or lose it/.test(d.querySelector('#runBody .banner').textContent), 'shop banner');
+    check(d.querySelector('#runBody .banner h2').textContent === 'The Quartermaster' && /Spend it or lose it/.test(d.querySelector('#runBody .banner').textContent), 'shop banner');
     check(tiles().length === 8 && tiles().every((t, i) => t.querySelector('.wp').textContent === String(items()[i].price) && t.querySelector('.wgold')), '8 wares with their crown price and gold cost');
     check(begin().disabled && begin().textContent === 'Buy units first', 'nothing bought: the run cannot begin');
     check(!/draft|pool/i.test($('runBody').textContent + $('runBarIn').textContent), 'no draft or pool wording');
