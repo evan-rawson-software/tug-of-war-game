@@ -1759,7 +1759,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var skyScreen: bool = u.trSkyScreen
 	var backPref = backline or (rideThrough and not u.first) or (wings and u.first)
 	var air = canHitAir(u)
-	var ext = 10.0 if met and ((backline and u.flying) or (rideThrough and not u.first) or (wings and u.first)) else 0.0
+	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or (wings and u.first))) else 0.0
 	var acq: float = maxf(u.rng + ext, 9)
 	var urng: float = u.rng
 	var reach: float = u.rng + ext
@@ -1934,7 +1934,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 			u.stepped = true
 			var ef = front[1 - u.side]
 			if ef != null:
-				u.pos = maxf(0, minf(L, ef + (3 if u.side == 0 else -3)))
+				# never back: an Imp already past the enemy front line stays
+				u.pos = maxf(u.pos, minf(L, ef + 3)) if u.side == 0 else minf(u.pos, maxf(0, ef - 3))
 				if px != null: px.moved(u)
 			u.tg = null
 			u.tt = 0
@@ -1949,17 +1950,22 @@ static func tick(st: Dictionary, dt: float) -> void:
 			tgt = pickTarget(st, u, met)
 			u.tg = tgt
 			u.tt = 0.15
-		var hold: bool = u.flying and front[u.side] != null and ((u.trBackline and not met) or (u.trTowerDive and not atTower[u.side]))
+		# a dive (or a flight ahead, with no army to wait behind) that has begun is never undone
+		var hold: bool = u.flying and not u.dived and front[u.side] != null and ((u.trBackline and not met) or (u.trTowerDive and not atTower[u.side]))
 		if u.trTowerDive and not hold and not u.dived:
 			u.dived = true
 			ab(st, "gdive", u, u, 0.5)
 		if u.trBackline and u.flying:
 			if hold:
 				u.holding = true
-			elif u.holding:
-				u.holding = false
-				ab(st, "dive", u, u, 0.5)
+			else:
+				u.dived = true
+				if u.holding:
+					u.holding = false
+					ab(st, "dive", u, u, 0.5)
 		var holdAt: float = front[u.side] if front[u.side] != null else (6.0 if u.side == 0 else L - 6)
+		var pos0: float = u.pos
+		var lat0: float = u.lat
 		if tgt != null:
 			var d: float = hyp(tgt.pos - u.pos, tgt.lat - u.lat)   # dist(tgt, u)
 			if d <= u.rng:
@@ -1979,8 +1985,14 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.pos < 0: u.pos = 0
 		if u.pos > L: u.pos = L
 		if hold:
-			if u.side == 0 and u.pos > holdAt: u.pos = holdAt
-			elif u.side == 1 and u.pos < holdAt: u.pos = holdAt
+			# a waiting flyer stays behind its front line; when that line falls back it flies straight back at its own speed
+			var s = u.spd * f * dt
+			if u.side == 0 and u.pos > holdAt:
+				if pos0 > holdAt: u.lat = lat0
+				u.pos = maxf(holdAt, pos0 - s)
+			elif u.side == 1 and u.pos < holdAt:
+				if pos0 < holdAt: u.lat = lat0
+				u.pos = minf(holdAt, pos0 + s)
 		if px != null: px.moved(u)
 	if px != null: px.active = false
 	# units take up space: bodies on the same layer push each other apart

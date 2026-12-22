@@ -304,7 +304,16 @@ func _build() -> void:
 	root.add_child(place_btn)
 	if ctl: minimap.ctl = ctl
 	if view: minimap.view = view
+	# a panel of wrapping text only knows its height once its width has reached the text: until then it asks for a
+	# column two thousand pixels tall, so it is laid out again whenever what it asks for changes
+	for p in [strip_panel, income_panel, tip]: p.minimum_size_changed.connect(_relayout)
 	_layout()
+
+var _relayout_due := false
+func _relayout() -> void:
+	if _relayout_due: return
+	_relayout_due = true
+	(func(): _relayout_due = false; _layout()).call_deferred()
 
 static func UITheme_tex(n: String) -> Texture2D:
 	return load("res://godot/ui/theme/textures/" + n)
@@ -375,6 +384,8 @@ func _layout() -> void:
 	# the strip over the middle
 	var sw := minf(mid_panel.size.x - UI.px(60), UI.px(900))
 	strip_panel.custom_minimum_size.x = sw
+	strip_txt.custom_minimum_size.x = sw - UI.px(52)
+	hint_txt.custom_minimum_size.x = sw - UI.px(52)
 	strip_panel.size = Vector2(sw, 0); strip_panel.reset_size()
 	strip_panel.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - strip_panel.size.x / 2.0, mid_panel.position.y - strip_panel.size.y - UI.px(2))
 	# the tooltip: over the command card's right end

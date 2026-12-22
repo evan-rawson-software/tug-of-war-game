@@ -23,7 +23,8 @@
 # where the ghost stands and ends placing, Shift+click places and keeps placing; right click, Escape or B cancels; R,
 # Y or the Turn button turns it. Touch: a tap puts the ghost there, a second tap on the same spot or the Place button
 # under it builds. Controller: the board's tile cursor moves the ghost and A places (LB/RB brings the last card back).
-# Mouse and touch otherwise: tap a building to select it; drag to pan, wheel or pinch to zoom. Keys: 1 to 6 pick a
+# Mouse and touch otherwise: tap a building to select it (it lights up under the mouse; again on the same spot takes the
+# one behind it); drag to pan, wheel or pinch to zoom. Keys: 1 to 6 pick a
 # card in the build phase (1, 2, 4 set the speed in combat), F or Menu starts the round, T or RT changes the speed,
 # X steps through the units. Controller: see docs/controls.md.
 # Settings: set_access(o) applies the Accessibility options (calm effects, battle speed, text size, bars, colours).
@@ -44,6 +45,7 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
+const SAME_SPOT := 8.0            # clicks this close together (pixels at 1080p) are on the same spot
 # src/audio.js: which sound each kind of unit makes, casters by element, and how long arrows and stones fly
 const ATTACK_SOUND := {"soldier": "sword", "brute": "club", "archer": "twang", "flyer": "claw", "siege": "launch"}
 const ELEMENT_SOUND := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "earth", "Shadow": "shadow", "Light": "light"}
@@ -59,6 +61,10 @@ var standalone := false
 var _over_t := -1.0
 var _press := Vector2.INF
 var _rpress := Vector2.INF        # where the right button went down (a drag turns the camera, a click cancels)
+var _double := false              # that press was the second of a double click
+var _mouse := Vector2.INF         # where the mouse is over the field
+var _picked_at := Vector2.INF     # where the last click picked a building (again there: the one behind it)
+var _picked_from := Transform3D() # and from where the camera saw it
 var _touch := false               # the last pointer input was a touch
 var _touch_ghost := false         # a touch has put the placing ghost down (a second tap or Place builds it)
 var _last_card := ""              # the last card placed, which the bumpers bring back after placing ends
@@ -148,6 +154,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	view.camera.snap()
 	_frame_wait = 0.0
 	hud.set_phase_visuals(true)
+	_banner_lets_clicks()
 	hud.show_banner("Round 1", "Build phase: place your buildings")
 	_audio("music", _music)
 	_status()
@@ -274,6 +281,7 @@ func _process(dt: float) -> void:
 		_frame_base()
 	hud.frame(dt)
 	_place_button()
+	_hover_building()
 	if ctl.st.phase == "over" and report == null:
 		_over_t += dt
 		if _over_t >= REPORT_DELAY: _open_report()
@@ -318,7 +326,12 @@ func _on_changed() -> void:
 	board.sync()
 	hud.refresh()
 
+# the round's banner lies over the middle of your base: clicks go through it
+func _banner_lets_clicks() -> void:
+	hud.banner.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
+
 func _on_phase(from: String, to: String) -> void:
+	_banner_lets_clicks()
 	board.sync()
 	if to in ["build", "combat"]: _status()
 	if to == "combat":
@@ -371,6 +384,7 @@ static func set_cursor(building: bool) -> void:
 
 func _exit_tree() -> void:
 	set_cursor(false)
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _on_acted(what: String, uid: int) -> void:
 	var cam: Camera3D = view.camera
@@ -433,26 +447,31 @@ func _unhandled_input(e: InputEvent) -> void:
 	var build: bool = ctl.is_build()
 	# pointer
 	if e is InputEventMouseMotion:
+		if e.device != InputEvent.DEVICE_ID_EMULATION: _mouse = e.position
 		# the ghost follows a mouse; a touch only moves it with a tap (dragging pans)
 		if build and e.device != InputEvent.DEVICE_ID_EMULATION:
 			if board.cursor.x >= 0: board.set_cursor(Vector2i(-1, -1))
 			board.set_pointer(board.point_at(cam, e.position))
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
-		if e.pressed: _press = e.position
-		elif _press != Vector2.INF and e.position.distance_to(_press) < UI.px(10):
+		# a click is a press that didn't become a drag (the camera says), wherever a shaky hand let go
+		if e.pressed: _press = e.position; _double = e.double_click
+		elif _press != Vector2.INF:
+			var at := _press
 			_press = Vector2.INF
-			_tap(e.position, e.shift_pressed)
+			if not cam.dragging: _tap(at, e.shift_pressed)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_RIGHT:
 		if e.pressed: _rpress = e.position
-		elif _rpress != Vector2.INF and e.position.distance_to(_rpress) < UI.px(10):
+		elif _rpress != Vector2.INF:
 			_rpress = Vector2.INF
+			if cam.dragging: return
 			if build: ctl.deselect()
 			else: ctl.select_unit(-1)
 	elif e is InputEventScreenTouch and e.index == 0:
-		if e.pressed: _press = e.position
-		elif _press != Vector2.INF and e.position.distance_to(_press) < UI.px(14):
+		if e.pressed: _press = e.position; _double = false
+		elif _press != Vector2.INF and e.position.distance_to(_press) < UI.px(18):
+			var at := _press
 			_press = Vector2.INF
-			_tap(e.position, false)
+			if not cam.dragging: _tap(at, false)
 	# keys and buttons
 	if e is InputEventKey and e.pressed and not e.echo:
 		var n: int = e.keycode - KEY_1
@@ -554,15 +573,37 @@ func _place_button() -> void:
 	var vs := get_viewport().get_visible_rect().size
 	b.position = Vector2(clampf(p.x - b.size.x / 2.0, 0, vs.x - b.size.x), clampf(p.y + UI.px(14), 0, vs.y - b.size.y))
 
+# the building a click at p takes: the one seen there. Clicking the same spot again steps through the buildings behind
+# it (not on a double click, which means the same building).
+func _building_for(p: Vector2, click := false) -> int:
+	var l: Array = board.stack_at(view.camera, p)
+	if l.is_empty(): return 0
+	var i := l.find(ctl.sel_uid)
+	if i >= 0 and _same_spot(p): return l[i] if click and _double else l[(i + 1) % l.size()]
+	return l[0]
+
+func _same_spot(p: Vector2) -> bool:
+	return ctl.sel_uid != 0 and p.distance_to(_picked_at) < UI.px(SAME_SPOT) and view.camera.global_transform.is_equal_approx(_picked_from)
+
+# lights up the building under the mouse, the one a click will take, with a pointing hand. Not on the spot just
+# clicked: the next click there takes the one behind, and lighting that one at once would read as a wrong pick.
+func _hover_building() -> void:
+	var uid := 0
+	if ctl.is_build() and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.dragging \
+			and report == null and hud.dialog == null and not _held() and get_viewport().gui_get_hovered_control() == null:
+		uid = _building_for(_mouse)
+	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if uid else Input.CURSOR_ARROW)
+	if uid and _same_spot(_mouse): uid = 0
+	board.set_lit(uid)
+
 # a tap on the battlefield: the base in the build phase, a unit in combat. Placing: a click places where the ghost
 # stands (keep: Shift, go on placing); a touch first puts the ghost down, then a tap on the same spot builds it
 func _tap(p: Vector2, keep := false) -> void:
 	var cam: Camera3D = view.camera
 	if ctl.is_build() and ctl.sel_card != "":
 		var pt: Vector2 = board.point_at(cam, p)
-		var c0: Vector2i = board.cell_at(cam, p)
-		if c0.x < 0:
-			# off the board: a building there can still be picked; anywhere else does nothing
+		if not Rect2(-0.6, -0.6, board.gw + 1.2, board.gh + 1.2).has_point(pt):
+			# off the board, where there's no ghost: a building there can still be picked; anywhere else does nothing
 			var u0: int = board.building_at(cam, p)
 			if u0: ctl.select_building(u0)
 			return
@@ -577,14 +618,12 @@ func _tap(p: Vector2, keep := false) -> void:
 		_place_ghost(keep)
 		return
 	if ctl.is_build():
-		var uid: int = board.building_at(cam, p)
-		if uid and ctl.sel_card == "":
+		var uid := _building_for(p, true)
+		if uid:
+			_picked_at = p; _picked_from = cam.global_transform
 			ctl.select_building(uid); return
 		var c: Vector2i = board.cell_at(cam, p)
-		if c.x >= 0:
-			ctl.cell_tap(c.x, c.y); return
-		if uid:
-			ctl.select_building(uid); return
+		if c.x >= 0: ctl.cell_tap(c.x, c.y)
 		return
 	if ctl.st.phase != "combat": return
 	# the units near the tap, nearest first; tapping the same spot again steps through a stack
