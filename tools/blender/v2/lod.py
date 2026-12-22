@@ -36,7 +36,7 @@ WELD = {'o_earth'}
 KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
 
 # the two newest factions: the works' lens and grate, the burrow's ears
-KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',), 'b_earth': ('claws',), 'b_shadow': ('head',), 'b_storm': ('head', 'chick', 'fire'), 'b_frost': ('calf',), 'a_storm': ('dr', 'arc'), 'a_shadow': ('mask', 'turn'), 'a_earth': ('arm',), 'rimehorn': ('weapon',), 'decoy': ('mask', 'weapon', 'mark'), 'cobblekin': ('head',), 'spark_drone': ('head',), 'coldsteel_sentry': ('head', 'hat'), 'burrowback': ('foot', 'head')})
+KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',), 'b_earth': ('claws',), 'b_shadow': ('head',), 'b_storm': ('head', 'chick', 'fire'), 'b_frost': ('calf',), 'a_storm': ('dr', 'arc'), 'a_shadow': ('mask', 'turn'), 'a_earth': ('arm',), 'rimehorn': ('weapon',), 'decoy': ('mask', 'weapon', 'mark'), 'cobblekin': ('head',), 'furnace_golem': ('door', 'head'), 'spark_drone': ('head',), 'coldsteel_sentry': ('head', 'hat'), 'burrowback': ('foot', 'head')})
 # also kept: whatever lies wholly inside these boxes (x0, x1, y0, y1, z0, z1), metres: the thin banner poles, the Sett's painted face
 KEEP_BOX = {'a_frost': [(0.72, 1.28, 0.42, 0.58, 1.02, 9)], 'a_earth': [(-1.45, -0.98, 0.28, 0.4, 0.8, 9)], 'a_storm': [(0.86, 1.36, 0.14, 0.26, 0.55, 9)], 'a_shadow': [(0.44, 0.96, 0.54, 0.66, 1.15, 9)], 'a_fire': [(-0.32, 0.32, -0.04, 0.1, 1.42, 9)],
             'b_fire': [(-0.1, 0.32, -0.2, 0.0, 0.05, 9)], 'b_earth': [(0.4, 0.8, 0.22, 0.4, 0.48, 9), (-0.42, 0.46, -0.8, -0.3, 0.3, 0.86)], 'b_shadow': [(-0.3, 0.1, 0.6, 0.8, 0.15, 9)],

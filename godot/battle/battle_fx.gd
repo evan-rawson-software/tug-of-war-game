@@ -78,6 +78,7 @@ var _glows: Array = []
 var _puffs: Array = []
 var _shots: Array = []
 var _seen: Array = []
+var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
@@ -94,12 +95,12 @@ func _ready() -> void:
 	patches = Batch.new(self, flat, _sprite(SPRITE_ADD, "patch", false), 16, true)
 	rings = Batch.new(self, flat, _sprite(SPRITE, "ring", false), 64, true)
 	var bm := StandardMaterial3D.new(); bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.vertex_color_use_as_albedo = true; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bm.vertex_color_use_as_albedo = true; bm.vertex_color_is_srgb = true; bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	var bx := BoxMesh.new(); bx.size = Vector3.ONE
 	beam = Batch.new(self, bx, bm, 64, false)
-	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true
+	var am := StandardMaterial3D.new(); am.vertex_color_use_as_albedo = true; am.vertex_color_is_srgb = true
 	arrows = Batch.new(self, _arrow_mesh(), am, 32, false)
-	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.roughness = 0.9
+	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.vertex_color_is_srgb = true; sm.roughness = 0.9
 	var ball := SphereMesh.new(); ball.radius = 1; ball.height = 2; ball.radial_segments = 10; ball.rings = 6
 	stones = Batch.new(self, ball, sm, 16, false)
 	shadows.mmi.material_override.render_priority = -5
@@ -111,7 +112,7 @@ func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.vertex_color_use_as_albedo = true
+	m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true
 	m.albedo_texture = load("res://godot/battle/textures/%s.png" % tex)
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -137,7 +138,7 @@ func _arrow_mesh() -> Mesh:
 	return st.commit()
 
 func clear() -> void:
-	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear()
+	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear(); _blows.clear()
 	if abilities: abilities.clear()
 
 # ---------- particles ----------
@@ -188,14 +189,15 @@ func _draw_parts(list: Array, b: Batch) -> void:
 		b.add(q.p, s * 2.0, Color(q.c, a))
 
 # ---------- shots ----------
-func arrow(from: Vector3, to: Vector3, dur: float, s: float) -> void:
-	_shots.append({"kind": "arrow", "from": from, "to": to, "t": 0.0, "dur": dur, "s": s * 0.85, "hh": from.distance_to(to) * 0.12})
+# look: the shooter's rarity and level (unit_looks.gd): from level 4 its shots leave a trail of its element
+func arrow(from: Vector3, to: Vector3, dur: float, s: float, look = null) -> void:
+	_shots.append({"look": look, "kind": "arrow", "from": from, "to": to, "t": 0.0, "dur": dur, "s": s * 0.85, "hh": from.distance_to(to) * 0.12})
 
-func stone(from: Vector3, to: Vector3, dur: float, rad: float, col: Color, hh: float) -> void:
-	_shots.append({"kind": "stone", "from": from, "to": to, "t": 0.0, "dur": dur, "s": rad, "col": col, "hh": hh})
+func stone(from: Vector3, to: Vector3, dur: float, rad: float, col: Color, hh: float, look = null) -> void:
+	_shots.append({"look": look, "kind": "stone", "from": from, "to": to, "t": 0.0, "dur": dur, "s": rad, "col": col, "hh": hh})
 
-func _orb(from: Vector3, to: Vector3, col: Color, size: float, tower: bool) -> void:
-	_shots.append({"kind": "orb", "from": from, "to": to, "t": 0.0, "dur": 0.2, "col": col, "s": size, "tower": tower})
+func _orb(from: Vector3, to: Vector3, col: Color, size: float, tower: bool, look = null) -> void:
+	_shots.append({"look": look, "kind": "orb", "from": from, "to": to, "t": 0.0, "dur": 0.2, "col": col, "s": size, "tower": tower})
 
 func _land(s: Dictionary) -> void:
 	var b: Vector3 = s.to
@@ -208,7 +210,12 @@ func _land(s: Dictionary) -> void:
 			var tw: bool = s.get("tower", false)
 			sparks(b, s.col, 10 if tw else 7, 4.0 if tw else 3.0, 0.35, 0.1 if tw else 0.08); flash(b, s.col, 1.3 if tw else 0.9, 0.16)
 
+var _blows: Array = []    # powerful units' shots in the air: [seconds left, unit, where, a flourish]
 func _step_shots(sdt: float) -> void:
+	for q in _blows:
+		q[0] -= sdt
+		if q[0] <= 0.0: power.blow(q[1], q[2], q[3])
+	_blows = _blows.filter(func(q): return q[0] > 0.0)
 	var n := 0
 	for i in _shots.size():
 		var s: Dictionary = _shots[i]
@@ -229,13 +236,34 @@ func _step_shots(sdt: float) -> void:
 					arrows.add_xf(Transform3D(basis, p), Color.WHITE)
 				else:
 					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
+				if s.look != null and s.look.stage >= 2: _tail(s, p, sdt)
 			"orb":
 				var p := A.lerp(B, k); p.y += sin(k * PI) * (0.6 if s.tower else 0.4)
 				glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
 				if sdt > 0:
 					_emit(_glows, GLOW_CAP, p, Vector3(randf() - 0.5, randf() - 0.2, randf() - 0.5), 0.25, s.s * 0.5, 0.02, s.col, 0.8, 0, 1)
+				if s.look != null and s.look.stage >= 2: _tail(s, p, sdt)
 		_shots[n] = s; n += 1
 	_shots.resize(n)
+
+# the streak of its element a powerful unit's shot leaves
+func _tail(s: Dictionary, p: Vector3, sdt: float) -> void:
+	var st: int = s.look.stage; var big := 0.11 + 0.035 * st
+	glow.add(p, big * 4.0, Color(s.look.col, 0.5 if calm else 0.8))
+	if not s.has("way"): s.way = [s.from]
+	var way: Array = s.way
+	if sdt > 0: way.append(p)
+	var left := 1.2 + 0.7 * st      # how long the streak is
+	var a := p
+	for i in range(way.size() - 1, -1, -1):
+		var b: Vector3 = way[i]; var d := a.distance_to(b)
+		if d < 1e-3: continue
+		if d > left: b = a.lerp(b, left / d)
+		var k := left / (1.2 + 0.7 * st)
+		_beam(b, a, big * 0.65 * k, Color(s.look.col, 0.55 * k)); _beam(b, a, big * 0.22 * k, Color(1, 1, 1, 0.5 * k))
+		left -= d; a = b
+		if left <= 0.0: break
+	if sdt > 0 and not calm and st >= 3: _emit(_glows, GLOW_CAP, p, Vector3((randf() - 0.5) * 0.8, 0.2, (randf() - 0.5) * 0.8), 0.35, big * 0.7, 0.02, s.look.col, 0.8, 0, 1)
 
 # lightning: a jagged bolt from a to b whose kinks change a few times a second, so it crackles
 func _lightning(a: Vector3, b: Vector3, col: Color, thick: float, alpha: float, seed_v: int) -> void:
@@ -259,7 +287,7 @@ func _lightning(a: Vector3, b: Vector3, col: Color, thick: float, alpha: float, 
 func _beam(a: Vector3, b: Vector3, thick: float, c: Color) -> void:
 	var d := b - a; var ln := d.length()
 	if ln < 1e-4: return
-	var basis := Basis(Quaternion(Vector3.UP, d / ln)).scaled(Vector3(thick, ln, thick))
+	var basis := Basis(Quaternion(Vector3.UP, d / ln)).scaled_local(Vector3(thick, ln, thick))
 	beam.add_xf(Transform3D(basis, (a + b) / 2), c)
 
 # ---------- reading the battle's effects ----------
@@ -279,14 +307,15 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 		"shot":
 			var r = _shooter(units, f)
 			var b := Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat))
+			if r != null and r.look.stage >= 2 and power: _blows.append([0.22 if r.type == "archer" else (0.5 if r.type == "siege" else 0.2), r, Vector3(b.x, 2.4 if f.fly else 1.0, b.z), r.grand])
 			if r != null and (r.type == "archer" or r.type == "siege"):
 				# the arrow or stone itself flies from the model (battle_units.gd); only the landing comes from here
-				_shots.append({"kind": "hidden_" + ("arrow" if r.type == "archer" else "stone"), "from": b, "to": b, "t": 0.0, "dur": 0.22 if r.type == "archer" else 0.5})
+				_shots.append({"kind": "hidden_" + ("arrow" if r.type == "archer" else "stone"), "from": b, "to": b, "t": 0.0, "dur": 0.22 if r.type == "archer" else 0.5, "look": null})
 				return
 			var col := Color(L.TEAMS[f.s].glow)
 			if r != null:
 				col = Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, L.TEAMS[f.s].glow)))
-			_orb(Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat)), b, col, 0.28, false)
+			_orb(Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat)), b, col, 0.28 * (1.0 + (0.12 * r.look.stage if r != null else 0.0)), false, r.look if r != null else null)
 		"tshot":
 			var tw: Dictionary = towers[f.s]
 			var col := Color(tw.T.glow)

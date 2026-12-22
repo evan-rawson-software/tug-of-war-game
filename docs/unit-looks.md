@@ -1,0 +1,84 @@
+# Unit looks by rarity and level
+
+Evan, 2026-12-22: "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level
+and rarity units should get fancier animations. Lets do some particle effects or something cool like that". He saw the
+first pictures and a clip, and said "Looks good" to that strength.
+
+The game makes all of this itself, on each model's own skeleton, for every unit in both art sets. A new unit gets it
+with no extra model. It only changes how a unit looks: the rules, the attack timing and the target sizes stay the same.
+
+## What shows what
+
+- **Rarity is metal.** Bronze is the plain model. Silver adds steel shoulder guards, a crest and a crescent behind the
+  head. Gold adds gold ones, a sunburst and a slow glint.
+- **Level is power, in the colour of the unit's element.** It grows at the same levels as the pieces on its building:
+
+| Level | Added |
+|---|---|
+| 1 | nothing |
+| 2 | a glow on the weapon |
+| 4 | a rune ring at its feet (spear points for path A, round bosses for path B) with a disc in the team's colour, motes, a trail behind the blow, and one blow in 4 is a flourish |
+| 6 | shards on the shoulders, one blow in 3 |
+| 9 | a mantle of shards behind the back, one blow in 2 |
+
+- The body grows by 3, 7 and 12% at the last three steps.
+- **Flourish:** soldiers leap and spin, brutes and beasts leap, flyers roll; shooters, casters and siege engines use their model's
+  `ability` clip, with its shot on the same moment as the normal one.
+- A powerful unit arrives with sparks and burns away into its element when it falls.
+- Summons come from no building, so their look is set in `SUMMONS` in `unit_looks.gd`: Bone Colossus and Greater Demon are
+  Gold at the second step, the rest plain.
+- The unit on a building's card and sheet, and the portrait in battle, wear the look for that level and path.
+
+## Keeping a fight readable
+
+- The team colour stays the strongest colour on a unit. Rings carry a team-coloured disc.
+- In a crowd, shards, rings, trails and motes fade by how many powerful units stand close together, and motes and
+  sparks thin out further above 22 powerful units on the field.
+- **Calm effects:** no leaps, spins, glints, turning rings or shock rings, fainter trails, and fewer, slower motes. Nothing
+  here flashes on and off at any setting.
+- **Colourblind-safe team colours** now reach the units, towers and camps in the Godot battle (they had been left out).
+
+## Code
+
+| File | What it does |
+|---|---|
+| `godot/battle/unit_looks.gd` | reads a model, makes its pieces, the shared materials, which look a unit has |
+| `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
+| `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
+| `godot/battle/shaders/look_*.gdshader` | metal, light, trail, ring and motes |
+| `godot/battle/shaders/colour.gdshaderinc` | turns a plain colour number into what the renderer needs. Any shader that takes a colour without `source_color`, or from a MultiMesh or a vertex, must use it, or the colour comes out pale in Forward+, the renderer the game ships with |
+
+## Cost
+
+The pieces are two more surfaces on the model, with materials shared by all units that look the same. Rings and motes are one draw
+call each. Measured 2026-12-22 on a computer without a graphics card: with every unit at level 10 instead of level 1,
+scripts take about 1.2 ms more a frame with 60 units and 2.5 ms with 120, and draw calls go up by about a tenth.
+Making the pieces takes about 12 ms for each kind of unit, once, before the first battle that has it. It hasn't been
+measured on a real graphics card.
+
+## What a model needs
+
+The model itself should look like the Bronze version: no big gold or silver halos, crowns or shoulder trims of its own.
+
+| For | First of these that exists and carries vertices | If none |
+|---|---|---|
+| Crest | `rhead` (a rider), `head` | no crest |
+| Sunburst, crescent, mantle | `rchest`, `chest`, `torso`, `body` | no pieces at all, so keep one |
+| Shoulder guards and shards | `rarm_L` / `arm_L` / `pad_L` (the highest) and the same with `_R` | the top of the chest, left and right (fine for beasts) |
+| Weapon glow and trail | `weapon`, `weapon_L`, `weapon_R`, then the current names (`sword`, `axe`, `hammer`, `staff`, `spear`, `gun`, `barrel` ...) | `hand_L`, `hand_R`, `jaw` (claws and bites) |
+| Two-legged (its flourish may spin; the others leap) | `thigh_L` | leaps |
+| Siege engines | `wheel_FL`, `wheel_FR`, `wheel_BL`, `wheel_BR`, `body` | treated as a creature |
+
+## For the new units
+- Name the part that strikes `weapon` when it isn't a hand, a jaw or one of the names above: horns (`rimehorn`), a beak
+  (`stormcrow`), a tail. A beast that claws can use `hand_L` / `hand_R` for its front paws.
+- Put the weapon's vertices on that bone only (as now: one bone per vertex). The trail follows its farthest point.
+- Keep `attack` (and `hit` in the meta json) and, where there is one, `ability` (and `abilityHit`): shooters, casters and
+  engines use `ability` as their flourish, so its shot should leave on the `abilityHit` frame from the same launch bone.
+- Leave about 0.3 m free behind the head and upper back for the sunburst and mantle, or expect them to pass through
+  wings and banners a little.
+
+## Looking at it
+
+`godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
+units at levels 1, 3, 5, 7 and 10. Other modes: `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe` and `--clip <seconds>`.
