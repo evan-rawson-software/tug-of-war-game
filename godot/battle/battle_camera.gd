@@ -10,6 +10,7 @@ const EL := deg_to_rad(50.0)       # how far the camera looks down (the framing)
 const EL_CLOSE := deg_to_rad(36.0) # zoomed right in it looks along the lane more, like a game camera
 const ZOOM_MIN := 0.22
 const ZOOM_MAX := 1.3
+const DRAG_PX := 12.0              # how far a press may move (pixels at 1080p) and still be a click; a finger half as far again
 const GLIDE := 0.9                 # seconds from one framing to the other
 
 var lane_half := L.LANE_HALF
@@ -23,7 +24,9 @@ var _pan := Vector3.ZERO
 var _fit_battle := {}
 var _fit_build := {}
 var _aspect := 0.0
-var _drag := false
+var _drag := false                 # a mouse button is down on the field
+var dragging := false              # and has moved far enough to be a drag, not a click (kept until the next press)
+var _drag_from := Vector2.ZERO
 var _touches := {}
 var _pinch_d := 0.0
 var _look := Vector2.ZERO          # right stick, signed
@@ -205,8 +208,15 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton:
 		if e.button_index == MOUSE_BUTTON_WHEEL_UP and e.pressed: _zoom_at(e.position, 0.88)
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: _zoom_at(e.position, 1.0 / 0.88)
-		elif e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]: _drag = e.pressed
+		elif e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
+			_drag = e.pressed
+			if e.pressed: dragging = false; _drag_from = e.position
 	elif e is InputEventMouseMotion and _drag and _touches.size() < 2:
+		var finger: bool = e.device == InputEvent.DEVICE_ID_EMULATION
+		if e.button_mask == 0 and not finger: _drag = false; return   # let go over the HUD
+		var slop := DRAG_PX * get_viewport().get_visible_rect().size.y / 1080.0 * (1.5 if finger else 1.0)
+		if not dragging and e.position.distance_to(_drag_from) < slop: return
+		dragging = true
 		_grab(e.position - e.relative, e.position)
 	elif e is InputEventScreenTouch:
 		if e.pressed: _touches[e.index] = e.position
@@ -215,6 +225,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventScreenDrag:
 		_touches[e.index] = e.position
 		if _touches.size() >= 2:
+			dragging = true
 			var k := _touches.keys()
 			var a: Vector2 = _touches[k[0]]; var b: Vector2 = _touches[k[1]]
 			var dd := a.distance_to(b)

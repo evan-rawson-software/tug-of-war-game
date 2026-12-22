@@ -63,6 +63,7 @@ Each player opens the demo on their own device and taps **Online Co-op**. One ta
 ```
 node tests/syntax.js         # every src/*.js file parses (run before every push)
 node tests/battles.js        # 40 seeded battles, random-buying bot against the AI
+node tests/unit-motion.js    # no unit moves farther in a tick than its speed allows, and a dive is never undone
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
 node tests/run.js            # bots play whole runs with real battles

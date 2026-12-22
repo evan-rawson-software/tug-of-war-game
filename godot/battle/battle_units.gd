@@ -29,6 +29,9 @@ const HIT := {
 	"storm_tyrant": 10, "frostwing": 10, "wyvern_rider": 10, "wraith": 10, "gargoyle": 10, "dawn_cannon": 9, "doomflinger": 11,
 	"bonehurler": 11, "thunder_rider": 10, "paladin": 10, "firebrand": 10, "earthshaker": 13, "frost_wolf": 10, "shade_imp": 10,
 }
+const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)
+const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
+const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
 const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
@@ -71,6 +74,10 @@ class Rec:
 	var cz := 0.0
 	var x := 0.0
 	var z := 0.0
+	var pos := 0.0                # its lane place at the last tick drawn, to see a jump
+	var lat := 0.0
+	var ox := 0.0                 # what is left of a jump (knockback, blink, a shove) to slide off
+	var oz := 0.0
 	var yaw := 0.0
 	var age := 0.0
 	var dying := -1.0
@@ -276,6 +283,7 @@ func _acquire(u) -> Rec:
 	r.t = (seed_v % 1000) / 97.0
 	r.cd = u.cd; r.hit_prev = u.hit
 	r.cx = L.wx(u.pos); r.cz = L.wz(u.lat); r.px = r.cx; r.pz = r.cz; r.x = r.cx; r.z = r.cz
+	r.pos = u.pos; r.lat = u.lat
 	r.yaw = PI / 2 if u.side == 0 else -PI / 2
 	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8)
 	add_child(r.node)
@@ -298,6 +306,7 @@ func _release(r: Rec) -> void:
 func clear() -> void:
 	for r in recs.values(): _release(r)
 	recs.clear()
+	_last_t = 0.0; _last_alpha = 1.0
 
 # ---------- every frame ----------
 # st: the battle; sdt: battle seconds since the last frame (0 while paused); alpha: how far into the next tick the
@@ -305,6 +314,17 @@ func clear() -> void:
 func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
 	_sdt = sdt
 	anim_usec = 0
+	# ticks since the last frame (2x and 4x speed run several); between ticks the drawing never goes back (a pause draws
+	# the tick's end, then play picks up part-way through it)
+	var n := 1
+	if ticked:
+		var gone: float = st.t - _last_t
+		n = maxi(1, roundi((gone if gone >= 0 else float(st.t)) / L.DT))
+		_last_t = st.t
+	else:
+		alpha = maxf(alpha, _last_alpha)
+	_last_alpha = alpha
+	var slide := exp(-sdt * SLIDE)
 	for r in recs.values(): r.seen = false
 	for u in st.units:
 		if u.dead: continue
@@ -313,9 +333,9 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
 			r = _acquire(u); recs[u.id] = r
 		r.seen = true; r.u = u
 		if ticked:
-			r.px = r.x; r.pz = r.z
-			r.cx = L.wx(u.pos); r.cz = L.wz(u.lat)
-		var nx := lerpf(r.px, r.cx, alpha); var nz := lerpf(r.pz, r.cz, alpha)
+			_moved(r, u, n)
+		r.ox *= slide; r.oz *= slide
+		var nx := lerpf(r.px, r.cx, alpha) + r.ox; var nz := lerpf(r.pz, r.cz, alpha) + r.oz
 		var mv := Vector2(nx - r.x, nz - r.z).length()
 		r.x = nx; r.z = nz
 		r.age += sdt
@@ -336,6 +356,19 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
 		_pose(r, r.u, sdt)
 	_marks()
 
+# the battle moved unit u on by n ticks: its last two places. What its own speed can't explain (Set spears' knockback,
+# Shadow step, bodies pushed apart) happens in one tick in the rules; here it becomes a quick slide instead of a pop
+func _moved(r: Rec, u, n: int) -> void:
+	var dp: float = u.pos - r.pos; var dl: float = u.lat - r.lat
+	r.pos = u.pos; r.lat = u.lat
+	var far := sqrt(dp * dp + dl * dl); var own: float = u.spd * HASTE * L.DT * n
+	if far > own + 1e-6:
+		var k := 1.0 - own / far
+		r.ox -= dp * k * L.SX; r.oz -= dl * k * L.SZ
+		dp -= dp * k; dl -= dl * k
+	r.cx = L.wx(u.pos); r.cz = L.wz(u.lat)
+	r.px = r.cx - dp * L.SX / n; r.pz = r.cz - dl * L.SZ / n
+
 # faces the target (else down the lane); in reach means the next blow lands when the cooldown ends
 func _aim(r: Rec, u) -> void:
 	var want := PI / 2 if u.side == 0 else -PI / 2
@@ -354,6 +387,8 @@ func _aim(r: Rec, u) -> void:
 	r.yaw += dy * clampf(_sdt * 8.0 + (1.0 if r.age < 0.05 else 0.0), 0.0, 1.0)
 
 var _sdt := 0.0
+var _last_t := 0.0
+var _last_alpha := 1.0
 var anim_usec := 0              # of the last update, the time spent in the animation players (engine side)
 
 # the animation clock (units3d.js step)
@@ -451,7 +486,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	if not dying:
 		f.x = clampf(u.hit / 0.15, 0.0, 1.0)
 		f.y = 1.0 if u.frozenT > 0 else 0.0
-		f.z = 1.0 if u.cloaked else 0.0
+		f.z = 1.0 if u.cloaked or absf(r.ox) > BLINK else 0.0   # a blink across the lane is a shadow while it slides
 		if r.aw > 0 and r.anim == "attack":
 			f.w = maxf(0.0, 1.0 - absf(ap.current_animation_position - k.hit) / 0.3) * r.aw
 	if not f.is_equal_approx(r.fx):

@@ -741,7 +741,7 @@
     if (u.tauntT > 0 && u.tauntBy && !u.tauntBy.dead && aimable(u.tauntBy, canHitAir(u))) return u.tauntBy;
     // the back line first: Frostwings and Headhunters; riders after their charge (Ride through); a winged Lancer before it (Fallen wings)
     const T = u.traits, backPref = T.backline || (T.rideThrough && !u.first) || (T.wings && u.first);
-    const air = canHitAir(u), ext = met && ((T.backline && u.flying) || (T.rideThrough && !u.first) || (T.wings && u.first)) ? 10 : 0, acq = Math.max(u.rng + ext, 9);
+    const air = canHitAir(u), ext = (T.backline && u.flying && (met || u.dived)) || (met && ((T.rideThrough && !u.first) || (T.wings && u.first))) ? 10 : 0, acq = Math.max(u.rng + ext, 9);
     let best = null, bd = 1e9, guard = null, gd = 1e9, back = null, kd = 1e9, seek = null, sd = 1e9, fly = null, fd = 1e9;
     for (const e of st.units) {
       if (e.side === u.side || e.dead || !aimable(e, air)) continue;
@@ -825,8 +825,8 @@
       if (u.frozenT > 0) { u.frozenT -= dt; continue; }
       if (u.stunT > 0) { u.stunT -= dt; continue; }
       if (u.traits.challenge || u.traits.consecrate || u.traits.howl || u.traits.bristle || u.traits.stomp) abilities(st, u);
-      // Shadow step: once the lines meet, Imps blink behind the enemy front line
-      if (u.traits.shadowStep && !u.stepped && met) { u.stepped = true; const ef = front[1 - u.side]; if (ef != null) u.pos = Math.max(0, Math.min(L, ef + (u.side === 0 ? 3 : -3))); u.tg = null; u.tt = 0; }
+      // Shadow step: once the lines meet, Imps blink behind the enemy front line (never back: one already past it stays)
+      if (u.traits.shadowStep && !u.stepped && met) { u.stepped = true; const ef = front[1 - u.side]; if (ef != null) u.pos = u.side === 0 ? Math.max(u.pos, Math.min(L, ef + 3)) : Math.min(u.pos, Math.max(0, ef - 3)); u.tg = null; u.tt = 0; }
       let f = (u.slowT > 0 ? 1 - u.slowP : 1) * (has(side, 'Elves', u) ? CFG.swiftness : 1);
       u.cd -= dt * f;
       const dir = u.side === 0 ? 1 : -1, tp = enemyTowerPos(u.side);
@@ -835,10 +835,11 @@
       if (!tgt || tgt.dead || tgt.cloaked || u.tt <= 0) { tgt = pickTarget(st, u, met); u.tg = tgt; u.tt = 0.15; }
       // Frostwings hold until the front lines meet; Gargoyles hold until your front line is in the enemy tower's range.
       // Owner's rule: with no ground unit on their side there is no front line to wait behind, so they fly ahead.
-      const hold = u.flying && front[u.side] != null && ((u.traits.backline && !met) || (u.traits.towerDive && !atTower[u.side]));
+      // A dive (or a flight ahead) that has begun is never undone, whatever happens to the front lines after it.
+      const hold = u.flying && !u.dived && front[u.side] != null && ((u.traits.backline && !met) || (u.traits.towerDive && !atTower[u.side]));
       if (u.traits.towerDive && !hold && !u.dived) { u.dived = true; ab(st, 'gdive', u, u, 0.5); } // Stone form lasts until the dive starts
-      if (u.traits.backline && u.flying) { if (hold) u.holding = true; else if (u.holding) { u.holding = false; ab(st, 'dive', u, u, 0.5); } } // Frostwing dives
-      const holdAt = front[u.side] != null ? front[u.side] : (u.side === 0 ? 6 : L - 6);
+      if (u.traits.backline && u.flying) { if (hold) u.holding = true; else { u.dived = true; if (u.holding) { u.holding = false; ab(st, 'dive', u, u, 0.5); } } } // Frostwing dives
+      const holdAt = front[u.side] != null ? front[u.side] : (u.side === 0 ? 6 : L - 6), p0 = u.pos, l0 = u.lat;
       if (tgt) {
         const d = dist(tgt, u);
         if (d <= u.rng) { if (u.cd <= 0) { attack(st, u, tgt); u.cd = u.ivl; } }
@@ -847,7 +848,12 @@
         if (u.cd <= 0) { attack(st, u, 'tower'); u.cd = u.ivl; }
       } else u.pos += dir * u.spd * f * dt;
       if (u.pos < 0) u.pos = 0; if (u.pos > L) u.pos = L;
-      if (hold) { if (u.side === 0 && u.pos > holdAt) u.pos = holdAt; else if (u.side === 1 && u.pos < holdAt) u.pos = holdAt; }
+      // a waiting flyer stays behind its front line; when that line falls back it flies straight back at its own speed
+      if (hold) {
+        const s = u.spd * f * dt;
+        if (u.side === 0 && u.pos > holdAt) { if (p0 > holdAt) u.lat = l0; u.pos = Math.max(holdAt, p0 - s); }
+        else if (u.side === 1 && u.pos < holdAt) { if (p0 < holdAt) u.lat = l0; u.pos = Math.min(holdAt, p0 + s); }
+      }
     }
     // units take up space: bodies on the same layer (ground or air) push each other apart
     const W = st.laneHalf, arr = st.units.filter(u => !u.dead).sort((a, b) => a.pos - b.pos);

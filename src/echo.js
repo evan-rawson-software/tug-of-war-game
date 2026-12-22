@@ -15,7 +15,7 @@
   const ECHO_CFG = {
     // bump SIM_VERSION when sim.js or run.js change how a battle plays in a way the data tables don't show;
     // tests/echoes.js fails when the training Echoes no longer replay, as a reminder
-    SIM_VERSION: 1,
+    SIM_VERSION: 2,
     // matching steps (placeholders): floor distance, strength gap as a share of your strength
     steps: [{ floors: 0, gap: 0.15 }, { floors: 0, gap: 0.30 }, { floors: 1, gap: 0.15 }],
     pickFrom: 5,           // placeholder: pick at random among this many of the newest matches
