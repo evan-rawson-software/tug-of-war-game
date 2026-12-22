@@ -317,7 +317,8 @@ static func paths_row(paths: Array) -> Control:
 		var t := label(p[1], "InkBold", true, HORIZONTAL_ALIGNMENT_CENTER)
 		t.add_theme_color_override("font_color", Color("#7a4a0e"))
 		b.add_child(t)
-		b.add_child(rich(p[2] + (" [color=#6b5638]Grows every level after.[/color]" if p[3] and not both else ""), "InkRich"))
+		var grows := "Grows until level %d." % p[4] if p[4] else ("Grows every level after." if p[3] and not both else "")
+		b.add_child(rich(p[2] + (" [color=#6b5638]%s[/color]" % grows if grows else ""), "InkRich"))
 		var box := PanelContainer.new()
 		box.add_theme_stylebox_override("panel", path_box())
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
