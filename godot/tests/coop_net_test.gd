@@ -48,7 +48,7 @@ func _conduct() -> void:
 	for sc in scen:
 		k += 1
 		var t0 := Time.get_ticks_msec()
-		var f := await _scenario(sc, dir, 24700 + k * 3)
+		var f := await _scenario(sc, dir, 28000 + OS.get_process_id() % 100 * 20 + k * 3)   # its own ports, so two copies of the project can be tested at once
 		print("%s %s (%.0f s)" % ["OK  " if f == 0 else "FAIL", sc.name, (Time.get_ticks_msec() - t0) / 1000.0])
 		fails += f
 	print("co-op net test: %d scenarios, %s" % [scen.size(), "all match" if fails == 0 else "%d failures" % fails])
