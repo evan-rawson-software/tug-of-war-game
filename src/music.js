@@ -123,7 +123,8 @@
   function sceneFor(id) {
     switch (id) {
       case 'screenTitle': return 'title';
-      case 'screenMap': case 'screenLoadout': return testMode ? 'title' : 'map';
+      case 'screenLoadout': return 'title';
+      case 'screenMap': return testMode ? 'title' : 'map';
       case 'screenRun': return 'camp';
       case 'screenBattle': return bossBattle() ? 'boss' : 'battle';
       case 'screenReport': {

@@ -1,4 +1,4 @@
-// Tug of War: building cards, their icons and the shop shelf used by the starting shop, rewards, market, loadout and pool.
+// Tug of War: building cards, their icons and the shop shelf used by the starting shop, rewards, market and deck.
 // Loaded before ui.js and run-ui.js. Window global: Cards. The layout and icon set are written up in docs/cards.md,
 // so the Godot port can build the same thing. All names here (ability names, icon names) were picked by Claude.
 (function (root) {
@@ -165,10 +165,11 @@
   // pictures made from the 3D models, by model (the building, and the faction and element an event may have given it)
   const shots = new Map(), waiting = [], models = new Map();
   const modelKey = def => [def.base || def.id, def.faction, def.element].join('|');
-  function preview(def, cls) {
+  function preview(def, cls, own) { // own: one of your copies or one on offer, which shows its roll
     const k = modelKey(def), url = shots.get(k);
     if (!models.has(k)) models.set(k, def);
-    const box = `<span class="pv${cls ? ' ' + cls : ''}" data-model="${esc(k)}" data-def="${esc(def.id)}">` + (url ? `<img alt="" src="${url}">` : flatPreview(def)) + '</span>';
+    const r = own ? rankOf(def) : -1;
+    const box = `<span class="pv${cls ? ' ' + cls : ''}${r < 0 ? '' : ' rk rk' + r}" data-model="${esc(k)}" data-def="${esc(def.id)}">` + (url ? `<img alt="" src="${url}">` : flatPreview(def)) + (r < 0 ? '' : pips(r)) + '</span>';
     if (!url) { waiting.push(k); queueShots(); }
     return box;
   }
@@ -188,7 +189,7 @@
     };
     next();
   }
-  function fill(k, url) { document.querySelectorAll(`.pv[data-model="${CSS.escape(k)}"]`).forEach(el => { if (!el.querySelector('img')) el.innerHTML = `<img alt="" src="${url}">`; }); }
+  function fill(k, url) { document.querySelectorAll(`.pv[data-model="${CSS.escape(k)}"]`).forEach(el => { const f = el.querySelector('svg.flat'); if (f) f.outerHTML = `<img alt="" src="${url}">`; }); }
   // building-models: a building's model has just loaded, so its picture can be made (screens3d.js)
   for (const ev of ['screens3d-ready', 'building-models']) root.addEventListener && root.addEventListener(ev, () => {
     // queue every preview already on the page
@@ -196,15 +197,25 @@
     queueShots();
   });
 
+  // ---------- the roll mark (Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the maximum rolls") ----------
+  // One of your copies, or one on offer, shows how good its roll is: a frame in the roll's colour around its picture (class rk),
+  // and pips, one lit for the worst roll up to all seven for the best, so the colour is never the only sign. Colours are in index.html
+  // (--rk); ranks and names are RUN_CFG.rollRanks. Enemy buildings don't roll, so they show none.
+  const rankOf = def => root.Run && Run.RUN_CFG.rollMax > 0 ? Run.rollRank(def.roll) : -1;
+  const pips = (r, inline) => { const R = Run.RUN_CFG.rollRanks; return `<span class="rp${inline ? ' rk rk' + r : ''}" data-tip="${esc(R[r].name)} roll" role="img" aria-label="${esc(R[r].name)} roll">${R.map((x, i) => `<i${i <= r ? ' class="on"' : ''}></i>`).join('')}</span>`; };
+  // the mark by itself, for rows without a picture
+  const rollMark = def => { const r = rankOf(def); return r < 0 ? '' : pips(r, true); };
   // ---------- card text ----------
   const pct = x => Math.round(x * 100) + '%';
   function abilityHtml(def) { const s = short(def); return (s.a ? `<b>${esc(s.a)}:</b> ` : '') + esc(s.d); }
   // the unit a spawner sends, by name: "2× Pikeman"
   const unitName = u => `<b class="un">${u.n > 1 ? u.n + '× ' : ''}${esc(u.name)}</b>${u.kind === 'flying' ? '<span class="uf">flying</span>' : ''}`; // flying is said in words: it decides who can hit it
   // a spawner's unit: its name, damage type and armor, then health, damage, range and speed
-  function unitHtml(u) {
+  // roll: that copy's [health %, damage %]; each number takes the colour of its own roll
+  function unitHtml(u, roll) {
+    const by = (i, t) => roll && root.Run ? `<span class="rn${Run.statRank(roll[i])}">${t}</span>` : t;
     return `<div class="cu">${unitName(u)}${icon.dmg(u.dt)}${icon.armor(u.at)}</div>` +
-      `<div class="cst">${icon.stat('hp', Math.round(u.hp), 'Health')}${icon.stat('dmg', r1(u.dmg) + '<small>/' + u.ivl + 's</small>', 'Damage per attack, every ' + u.ivl + ' seconds')}${icon.stat('range', u.rng, 'Range')}${icon.stat('speed', r1(u.spd), 'Speed')}</div>`;
+      `<div class="cst">${icon.stat('hp', by(0, Math.round(u.hp)), 'Health')}${icon.stat('dmg', by(1, r1(u.dmg)) + '<small>/' + u.ivl + 's</small>', 'Damage per attack, every ' + u.ivl + ' seconds')}${icon.stat('range', u.rng, 'Range')}${icon.stat('speed', r1(u.spd), 'Speed')}</div>`;
   }
   // ---------- upgrade paths (Evan, 2026-12-19): at level 4 in battle you pick path A or B ----------
   // one path in its box: its letter, name and what it does; grows: whether later levels strengthen it
@@ -218,25 +229,27 @@
     if (picked) return `<div class="paths">${pathBox(def, picked, true)}</div>`;
     return `<div class="paths"><div class="ph">Pick one at level ${CFG.pathLevel}</div><div class="pair">${pathBox(def, 'A')}<span class="or">or</span>${pathBox(def, 'B')}</div></div>`;
   }
+  // the damage an aura adds at a level, coloured by its roll
+  const auraDmg = (def, L) => `<span class="rn${def.roll && root.Run ? Math.min(5, Run.rollRank(def.roll)) : 2}">+${pct((CFG.supportDmg + CFG.supportStep * (L - 1)) * (def.supRoll || 1))}</span>`;
   // the full stat sheet: what the tile shows on hover and in the inspector
   function sheet(def, o = {}) {
-    let h = `<div class="ih">${preview(def, 'big')}<div class="ihT"><b class="nm">${esc(def.name)}</b>${o.title || ''}<div class="cb">${badges(def, { foot: true })}</div></div></div>`;
-    if (def.unit) h += unitHtml(o.spec || def.unit); // the unit comes before what it does
+    let h = `<div class="ih">${preview(def, 'big', o.own)}<div class="ihT"><b class="nm">${esc(def.name)}</b>${o.title || ''}<div class="cb">${badges(def, { foot: true })}</div></div></div>`;
+    if (def.unit) h += unitHtml(o.spec || def.unit, def.roll); // the unit comes before what it does
     h += `<div class="ab">${abilityHtml(def)}</div>`;
-    if (def.kind === 'aura') h += `<div class="stat">Touching spawners also deal +${pct(CFG.supportDmg)} damage (+${pct(CFG.supportStep)} per level).</div>`;
+    if (def.kind === 'aura') h += `<div class="stat">Touching spawners also deal ${auraDmg(def, 1)} damage (+${pct(CFG.supportStep * (def.supRoll || 1))} per level).</div>`;
     h += pathsHtml(def, o.path);
     if (o.extra) h += o.extra;
     return h;
   }
   // the compact card for lists that keep a card per building (upgrades, events): picture, name, badges, unit and ability
   function compact(def, o = {}) {
-    return `<div class="cc">${preview(def)}<div class="ccT"><span class="nm">${esc(def.name)}</span>${o.title || ''}<div class="cb">${badges(def)}</div></div></div>` +
+    return `<div class="cc">${preview(def, '', o.own)}<div class="ccT"><span class="nm">${esc(def.name)}</span>${o.title || ''}<div class="cb">${badges(def)}</div></div></div>` +
       `<div class="ab">${def.unit ? unitName(def.unit) + ' · ' : ''}${abilityHtml(def)}</div>`;
   }
 
   // ---------- the shelf: tiles in a grid, with an inspector under the chosen tile's row ----------
   // items: [{ def | icon+name (relics, tower), price, badge (small text on the tile), cls, quick (button on the tile),
-  //   detail(): html for the inspector, actions(): [buttons for the inspector] }]
+  //   own (its roll shows), detail(): html for the inspector, actions(): [buttons for the inspector] }]
   // o: { sel (index or -1), onSel(i), label (accessible name), tut (data-tut on the grid), hostCls }
   const wide = () => root.matchMedia && root.matchMedia('(hover:hover) and (pointer:fine)').matches;
   function shelf(items, o = {}) {
@@ -249,8 +262,8 @@
       t.className = 'card ware' + (it.def ? ' r-' + it.def.rarity : '') + (it.cls ? ' ' + it.cls : ''); t.setAttribute('role', 'listitem'); t.dataset.i = i;
       const name = it.def ? it.def.name : it.name;
       const b = document.createElement('button'); b.className = 'wt'; b.type = 'button';
-      b.setAttribute('aria-label', name + (it.def ? ', ' + it.def.faction + ' ' + it.def.element + ' ' + (KIND[it.def.kind] || '') : '') + '. Show details');
-      b.innerHTML = (it.def ? preview(it.def) : `<span class="pv">${it.icon || ''}</span>`) + `<span class="wn${name.split(' ').some(x => x.length > 10) ? ' long' : ''}">${esc(name)}</span>`;
+      b.setAttribute('aria-label', name + (it.def ? ', ' + it.def.faction + ' ' + it.def.element + ' ' + (KIND[it.def.kind] || '') + (it.own && rankOf(it.def) >= 0 ? ', ' + Run.RUN_CFG.rollRanks[rankOf(it.def)].name + ' roll' : '') : '') + '. Show details');
+      b.innerHTML = (it.def ? preview(it.def, '', it.own) : `<span class="pv">${it.icon || ''}</span>`) + `<span class="wn${name.split(' ').some(x => x.length > 10) ? ' long' : ''}">${esc(name)}</span>`;
       b.onclick = () => select(i, true);
       t.appendChild(b);
       if (it.def) t.insertAdjacentHTML('beforeend', `<div class="cb">${badges(it.def, { noRarity: true })}</div>`);
@@ -275,7 +288,7 @@
       tiles.forEach((t, i) => { t.classList.toggle('on', i === sel); t.querySelector('.wt').setAttribute('aria-pressed', String(i === sel)); });
       if (sel < 0) { insp.remove(); return; }
       const it = items[sel]; insp.innerHTML = '';
-      insp.insertAdjacentHTML('beforeend', it.detail ? it.detail() : (it.def ? sheet(it.def) : ''));
+      insp.insertAdjacentHTML('beforeend', it.detail ? it.detail() : (it.def ? sheet(it.def, { own: it.own }) : ''));
       const acts = it.actions ? it.actions() : [];
       if (acts.length) { const a = document.createElement('div'); a.className = 'ia'; acts.forEach(x => a.appendChild(x)); insp.appendChild(a); }
       place();
@@ -298,7 +311,7 @@
   let hov = null;
   function hover(t, it) {
     if (!hov) { hov = document.createElement('div'); hov.id = 'cHover'; hov.className = 'insp float'; hov.setAttribute('aria-hidden', 'true'); document.body.appendChild(hov); }
-    hov.innerHTML = it.detail ? it.detail() : (it.def ? sheet(it.def) : ''); hov.hidden = false;
+    hov.innerHTML = it.detail ? it.detail() : (it.def ? sheet(it.def, { own: it.own }) : ''); hov.hidden = false;
     const r = t.getBoundingClientRect(), W = Math.min(340, innerWidth - 16), right = r.right + 8 + W < innerWidth;
     hov.style.width = W + 'px';
     hov.style.left = Math.max(8, right ? r.right + 8 : r.left - 8 - W) + 'px';
@@ -333,5 +346,5 @@
     addEventListener('scroll', hideTip, { passive: true });
   }
 
-  root.Cards = { SHORT, short, icon, badges, preview, flatPreview, sheet, compact, shelf, abilityHtml, unitHtml, pathsHtml, cellsOf, GLY, FCOL, ECOL, RCOL, esc };
+  root.Cards = { SHORT, short, icon, badges, preview, rollMark, auraDmg, flatPreview, sheet, compact, shelf, abilityHtml, unitHtml, pathsHtml, cellsOf, GLY, FCOL, ECOL, RCOL, esc };
 })(typeof window !== 'undefined' ? window : globalThis);

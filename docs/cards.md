@@ -1,7 +1,7 @@
 # Building cards and the shop shelf
 
 How buildings are shown wherever the player picks one: the starting shop, battle rewards, elite and loss rewards,
-the market, the deck list and the loadout. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
+the market and the deck list. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
 `sheet()` and `badges()`, `card_text.gd`, `icons.gd`, `tile.gd`, `shelf.gd`, `unit_stage.gd`), after Evan's notes of
 2026-12-22. The browser demo (`src/cards.js`) has the same sheet without the unit stage, and places its inspector differently (below).
 
@@ -16,14 +16,31 @@ compare at a glance:
 | Picture | The building's 3D model, so its shape and footprint show (see Pictures below) |
 | Name | Cinzel, two lines at most |
 | Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
-| Footer | Price in crowns or gold (red when you can't afford it), a Deal or Sold note, and on the loadout an Added note |
+| Footer | Price in crowns or gold (red when you can't afford it) and a Deal or Sold note |
 
 **Choosing a tile.** Clicking a tile (or pressing A on a controller) selects it, and the **inspector** shows its full
 stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
 usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can
 afford), so the action button is always on screen. With a controller or the keyboard, pressing the chosen tile again
-takes it. In the browser demo the inspector opens under the chosen tile's row instead, and the loadout and the deck
-list start with nothing selected.
+takes it. In the browser demo the inspector opens under the chosen tile's row instead, and the deck
+list starts with nothing selected.
+
+**The roll mark** (`godot/ui/core/roll_mark.gd`; Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the
+maximum rolls each building is"). Every copy you own or are offered wears a frame in its roll's colour round its picture, and seven
+pips, one lit for the worst rank up to all seven for the best, so colour is never the only sign. Enemy buildings show none.
+
+| Rank | Colour | Share of the way from worst to best roll | How often |
+|---|---|---|---|
+| Cracked | red | under 25% | 12% |
+| Dull | grey | 25% | 24% |
+| Fair | white | 42% | 27% |
+| Fine | green | 58% | 21% |
+| Choice | blue | 75% | 12% |
+| Masterful | orange | 90% | 3% |
+| Flawless | holographic (drifts slowly, still with Calm effects) | 99% | 1 in 289 |
+
+The names and cut-offs are `RUN_CFG.rollRanks`; `Run.rollRank(roll)` gives the rank. On the stat sheet each rolled number takes the
+colour of its own roll, at most orange. The tile's top edge stays the rarity colour.
 
 **Hover.** With a mouse, hovering a tile shows its sheet in the inspector without selecting it; leaving brings the chosen
 one back. In the demo a hovered tile's sheet floats beside it. Controllers and phones have no hover.

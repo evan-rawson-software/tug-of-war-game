@@ -1,6 +1,6 @@
 // Headless test of co-op through the real pages: 2, 3 and 4 browser windows (jsdom) in one process, joined by a
 // stand-in for PeerJS that passes messages between them. It plays whole runs through the screens: the room code,
-// the starting shops, voting on the map, loadouts and ready-up, battles streamed from the host, a player leaving,
+// the starting shops, voting on the map, ready-up, battles streamed from the host, a player leaving,
 // and the host closing the room. Fails on any uncaught error or console.error.
 // Needs jsdom, like ui-smoke.js:  JSDOM_PATH=/home/claude/scratch/node_modules/jsdom node tests/coop-ui.js
 const fs = require('fs'), path = require('path');
@@ -80,10 +80,6 @@ function step(P) {
     const id = reach[(c.me + c.battle) % reach.length];
     P.d.querySelector(`#mapField .node[data-node="${id}"]`).click();
     const b = $('btnTravel'); check(/Vote/.test(b.textContent), P.tag + ': the map offers a vote, not travel'); b.click(); return true;
-  }
-  if (P.shown('screenLoadout') && c.phase === 'loadout' && !c.ready[c.me]) {
-    if ($('btnStart').disabled) P.d.querySelector('#cards .card .pick').click();
-    $('btnStart').click(); return true;
   }
   return false;
 }

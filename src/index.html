@@ -6,7 +6,7 @@
 <!-- the Muster screen: splash, loading bar and the start prompt over the title (boot.js); ?skipintro skips it -->
 <script src="boot.js"></script>
 <title>Tug of War: run demo</title>
-<meta name="claude:search" content="A playable run of a tug of war autobattler: buy your first buildings, climb a branching map of battles, shops and events to a boss, and play each battle against an enemy AI. Also a single test battle. Pick six buildings from 36, place them on a growing base grid, and watch your units march up a diagonal lane to fight an enemy AI and destroy its tower. Tap any unit to see its stats. Dark fantasy look with gold accents; a strategy game prototype in the style of lane defence and auto battler games.">
+<meta name="claude:search" content="A playable run of a tug of war autobattler: buy your first buildings, climb a branching map of battles, shops and events to a boss, and play each battle against an enemy AI. Also a single test battle. Buy buildings, place them on a growing base grid, and watch your units march up a diagonal lane to fight an enemy AI and destroy its tower. Tap any unit to see its stats. Dark fantasy look with gold accents; a strategy game prototype in the style of lane defence and auto battler games.">
 <style>
 :root{--bg:#14121A;--panel:#1C1A21;--panel2:#26232C;--line:#5B5360;--soft:#2E2B35;--gold:#D9A441;--text:#EDE6D6;--mute:#A9A294;--you:#4F7FE0;--foe:#D9552E}
 *{box-sizing:border-box}
@@ -123,9 +123,9 @@ window.S3 = {
 #picked .names{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 <section id="screenLoadout" hidden>
-  <div id="s3War" class="s3host stage"><div class="s3tip" data-pad-text="Untick a card below to take it out of your loadout">Tap a model to take it out of your loadout</div></div>
+  <div id="s3War" class="s3host stage"><div class="s3tip" data-pad-text="Untick a card below to take it out">Tap a model to take it out</div></div>
   <div id="loadTop">
-    <div class="titleRow"><button class="btn" id="btnLoadBack" hidden>Title</button><h1 id="loadH">Choose your loadout</h1><span class="chip">Prototype</span></div>
+    <div class="titleRow"><button class="btn" id="btnLoadBack" hidden>Title</button><h1 id="loadH">Test battle</h1><span class="chip">Prototype</span></div>
     <div class="mute small" id="loadSub">All numbers are placeholders and every building is a first draft.</div>
     <div class="panel" id="scout"></div>
     <div class="small"><b>Pick up to 6 buildings.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 boosts that tag's units, 4 your whole army, 6 adds a perk.</span></div>
@@ -168,6 +168,8 @@ window.S3 = {
 .bc{flex:0 0 124px;min-height:70px;text-align:left;font-size:12px;background:var(--panel2);border:2px solid var(--soft);border-radius:6px;padding:6px;color:var(--text)}
 .bc[aria-pressed=true]{border-color:var(--gold);background:#2A2620}
 .bc.poor{opacity:.6}
+.bc:disabled{opacity:.45;filter:grayscale(.7)}
+@media (min-width:700px){#menu{flex-wrap:wrap;max-height:300px;overflow-y:auto}}
 .bc b{font-size:13px}
 #strip{min-height:48px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12px}
 #strip .btn{font-size:12px;padding:6px 10px}
@@ -526,6 +528,21 @@ body{--hudH:66px;--relicH:0px}
 .pv{display:block;position:relative;aspect-ratio:6/5;width:100%;border-radius:7px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#fff4d6,#d8c08e 70%,#b89a64);box-shadow:inset 0 0 0 1px #6b4a2455,inset 0 -6px 12px #7a512a33}
 .pv img,.pv svg.flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .pv>.tw,.pv>svg.ico{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center}
+/* the roll mark (cards.js): worst to best red, grey, white, green, blue, orange, holographic (Evan, 2026-12-22) */
+.rk0{--rk:#d8453a}.rk1{--rk:#8f8f96}.rk2{--rk:#f4f1e6}.rk3{--rk:#4fb74a}.rk4{--rk:#3f8cf0}.rk5{--rk:#ff8a1e}
+.rk6{--rk:#fff;--holo:linear-gradient(115deg,#ff5f8f,#ffb84d 17%,#f7ff6b 33%,#5fffb0 50%,#5fc8ff 67%,#b98bff 83%,#ff5f8f)}
+.pv.rk::after{content:"";position:absolute;inset:0;border:4px solid var(--rk);border-radius:inherit;box-shadow:inset 0 0 0 1px #0009;pointer-events:none}
+.pv.rk{box-shadow:0 0 0 1px #0009}.pv.rk4{box-shadow:0 0 0 1px #0009,0 0 7px #3f8cf0}.pv.rk5{box-shadow:0 0 0 1px #0009,0 0 9px #ff8a1e}.pv.rk6{box-shadow:0 0 0 1px #0009,0 0 12px #b98bff}
+.pv.rk6::after{border:none;padding:5px;background:var(--holo) 0 0/300% 300%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:holo 6s linear infinite}
+@keyframes holo{to{background-position:300% 0}}
+.rp{display:inline-flex;gap:2px;padding:3px 5px;border-radius:7px;background:#17121bf0;border:1px solid #0009;vertical-align:middle}
+.pv>.rp{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);z-index:1}
+.rp i{width:5px;height:5px;background:#4a4252;transform:rotate(45deg)}
+.rp i.on{background:var(--rk)}
+.rk6 .rp i.on:nth-child(1),.rp.rk6 i:nth-child(1){background:#ff5f8f}.rk6 .rp i.on:nth-child(2),.rp.rk6 i:nth-child(2){background:#ffb84d}.rk6 .rp i.on:nth-child(3),.rp.rk6 i:nth-child(3){background:#f7ff6b}.rk6 .rp i.on:nth-child(4),.rp.rk6 i:nth-child(4){background:#5fffb0}.rk6 .rp i.on:nth-child(5),.rp.rk6 i:nth-child(5){background:#5fc8ff}.rk6 .rp i.on:nth-child(6),.rp.rk6 i:nth-child(6){background:#8b9bff}.rk6 .rp i.on:nth-child(7),.rp.rk6 i:nth-child(7){background:#b98bff}
+/* a rolled number by its own roll: on the dark battle panel, and darker on parchment */
+.rn0{color:#ff7a6e}.rn1{color:#a9a9b0}.rn3{color:#6fd169}.rn4{color:#6fb0ff}.rn5{color:#ff9d42}
+.insp .rn0,.card .rn0{color:#b3261e}.insp .rn1,.card .rn1{color:#6f6a66}.insp .rn3,.card .rn3{color:#2c7a2a}.insp .rn4,.card .rn4{color:#1f5fbf}.insp .rn5,.card .rn5{color:#c65a00}
 .pv>svg.ico{width:46%;height:46%}.pv .tw .cs{font-size:18px;flex-direction:column}.pv .tw svg{width:34px;height:34px}
 /* the shelf: a grid of tiles; the inspector opens under the chosen tile's row */
 .offer.wares{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;align-items:stretch}

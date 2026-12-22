@@ -1,7 +1,7 @@
 # Co-op through the game's own screens: a host and 1-3 guests, each a separate headless copy of the whole game
 # (godot/ui/main.tscn), meet over Direct IP on localhost by pressing the co-op screen's buttons (Co-op on the title, Host
 # on this network, the address field and Join, I'm ready, Start the run), then play a whole co-op run through the run
-# screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the camp, the loadout's Lock in, the waiting
+# screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the camp, the waiting
 # screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
 # kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
 # fingerprint after every round, and that no script error happened anywhere.
@@ -270,11 +270,6 @@ func _play() -> void:
 				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "a reachable stop offers Vote")
 				if vb: vb.pressed.emit()
 				await _settle()
-			"loadout":
-				var sb := find_button(main.screen, "Ready")
-				_ok(sb != null and not sb.disabled, "the loadout can be locked in")
-				if sb: sb.pressed.emit()
-				await _settle()
 			"coop_wait":
 				pass
 			"standin":
@@ -381,6 +376,7 @@ func _battle() -> void:
 			if OS.get_environment("TOW_NET_DEBUG") == "1": print("[p%d %d ms] battle %d round %d build" % [p, Time.get_ticks_msec(), main.coop.battle.get("b", -1), round_done])
 			for k in 3:
 				var ids: Array = ctl.loadout_ids()
+				if ids.is_empty(): break
 				ctl.pick_card(ids[rng.randi() % ids.size()])
 				var cells: Array = ctl.ok_cells().keys()
 				if cells.size():

@@ -30,7 +30,7 @@ How a whole run works, in the browser demo (`src/run.js`) and the Godot version 
 - Difficulty tiers and their modifiers; account experience and unlocks.
 - Battlefield modifiers.
 - Boss mechanics beyond the two boss rules, Swarm Lord and Last Stand.
-- Everything under "Decided, not built yet" in `docs/design-decisions.md`: one placement per copy, rolled stats, the grid inventory and the two new factions.
+- Everything under "Decided, not built yet" in `docs/design-decisions.md`: the grid inventory and the two new factions.
 
 ## Code
 
@@ -93,7 +93,7 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - `Run.eventChoose` and `Run.upgradeNode` finish the node and go straight back to `map`. `Run.leave` is for leaving them without choosing, and for leaving a shop.
 - Event fields: `keys` (pool keys that may be chosen) and, for `retag`, `tags` (the 12 tags). A retag tag must differ from the building's current one.
 - Shop tower items: `{ kind: 'tower', id: 'hp'|'dmg', amount, price, sold }`; buying one raises the price of the other.
-- `Run.battleSetup` returns `null` for a bad loadout (empty, more than 6, a duplicate or unknown key, or not in phase `loadout`). It registers any variants it needs, so it works after a reload.
+- `Run.battleSetup` returns `null` for a bad list of buildings (empty, a duplicate or unknown key, or not in phase `loadout`). It registers any variants it needs, so it works after a reload.
 - `Run.finishBattle` sets phase `over` and `result` on a boss fight or the last life; otherwise phase `reward` with the offer.
 - Variant definitions (tag changes): id `base#-#Faction#Element` (e.g. `h_fire#-#Orcs#Fire`), `base` = original id. Ids from before head starts (`base#A#...`, `base#B#...`) still resolve, to the same building with no upgrade; an old save's pool entry with `up` loads and the `up` is ignored.
 - `Run.battleSetup` passes `opts.player.head = { battle id: levels }` and `Game.place` adds it to the arrival level.
@@ -152,16 +152,15 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `eventUpgradeChance` | 50% | Share of events that are head-start events (else tag change; always tag change if nothing can take one) |
 | `headStep`, `headStack`, `headMax` | 1 level, on, 2 | A head start adds 1 level and stacks on one building up to 2 (Evan, 2026-12-19: "Cap at 2 levels") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
-| offers exclude owned buildings | | A 1 of 3 or shop never shows a building already in the pool (one entry per building) |
+| `rollMax`, `rollStep`, `rollRanks` | 40%, 5%, seven ranks | How far a building on offer rolls, in what steps, and the ranks a roll earns |
 
 Run screens (demo choices):
 
 - Only one run is saved (browser: `localStorage`, key `tugofwar.run.v1`; Godot: `user://save/run_save.json`, and Steam Cloud); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
-- The loadout preselects the buildings you brought last time (key `tugofwar.loadout.v1`), if they are still in the pool.
 - On screen the pool is called the deck, and a head start reads "starts at level 2".
 - Two acts on the screens: each boss shows its rule only when you click it on the map, and the mid-run boss is a dark keep with its name over it. The rest site has three choices (Rest, Upgrade, Market); Rest is greyed out with full lives, Upgrade when no building can take a head start, and you can leave without choosing. Echoes never stand on the mid-run boss. Run history counts mid-run bosses beaten.
 - Map look (Godot): the War Map, picked by Evan from three prototypes (2026-12-21, "War Map"): the whole run on one flat inked parchment, left to right, nothing scrolling and nothing moving by itself. `godot/ui/core/war_map.gd` draws it and finds the spot where a stop's pop-up hides the least of the road ahead; `godot/ui/screens/map.gd` is the screen; `godot/ui/core/stop_card.gd` is the pop-up. The painted sheet, keeps, trees and banner in `godot/ui/map/` come from `godot/ui/tools/map_sprites.gd` (renders the game's models) and then `godot/ui/tools/paint_map.py`. Roads: red walked, gold next, dashed ahead, faint out of reach. The browser demo still draws the older 3D map in `src/screens3d.js`, without the moving arrows, until a Godot web build replaces it.
-- Scouting (the map's pop-up, and the loadout) shows the enemy's name, factions and tower life, and a boss's rule. No elements, floor, threat word or number of buildings (Evan, 2026-12-21).
+- Scouting (the map's pop-up) shows the enemy's name, factions and tower life, and a boss's rule. No elements, floor, threat word or number of buildings (Evan, 2026-12-21).
 
 ## Co-op (`src/coop.js`, `src/net.js`)
 

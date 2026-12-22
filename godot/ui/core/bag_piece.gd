@@ -1,5 +1,6 @@
 # One building in the inventory (bag_view.gd): its real shape as painted tiles in its faction's colour, rimmed in its
-# rarity's metal, with the building standing on it, its element in a corner and its level when it has one.
+# rarity's metal and lined inside that in its roll's colour (roll_mark.gd, its pips at the top left), with the building
+# standing on it, its element in a corner and its level when it has one.
 # Turning it turns the tiles; the building stays upright. It takes no input: bag_view.gd finds pieces by their tiles.
 extends Control
 
@@ -8,6 +9,7 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const Bag := preload("res://godot/run/bag.gd")
+const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 
 const GRAIN := "shader_type canvas_item;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
@@ -29,6 +31,7 @@ var tiles: Array = []        # the shape as it is turned now, from (0, 0)
 var _face: TextureRect
 var _pic: TextureRect
 var _el: TextureRect
+var _roll: Control           # how good its stat roll is
 var _chip: Control
 var _mat: ShaderMaterial
 var _tag: Control      # what it sells for
@@ -43,6 +46,8 @@ func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 	_mat.set_shader_parameter("grain", Theme_.tex("bag_grain.png"))
 	_face = Kit.icon(null, 0); _face.stretch_mode = TextureRect.STRETCH_SCALE; _face.material = _mat
 	add_child(_face)
+	_roll = RollMark.new()
+	add_child(_roll)
 	_pic = Kit.icon(null, 0)
 	var pics: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Main/Pictures")
 	if pics: _pic.texture = pics.picture(def)
@@ -111,6 +116,12 @@ func _lay() -> void:
 	var e := maxf(16.0, cell * 0.27)
 	_el.size = Vector2(e, e)
 	_el.position = Vector2(low.x * cell + cell * 0.07, (low.y + 1) * cell - e - cell * 0.09)
+	var up: Vector2i = tiles[0]          # the first tile of the top row
+	for c in tiles: if c.y == up.y and c.x < up.x: up = c
+	var rim := maxf(2.0, cell * 0.04)
+	_roll.setup(def.get("roll"), {"pip": cell * 0.068, "line": rim, "pips_top": true, "pips_in": Rect2(Vector2(up) * cell + Vector2(0, cell * 0.1), Vector2(cell, cell)),
+		"loops": rings(tiles, cell, cell * 0.135, cell * 0.075)})
+	_roll.queue_redraw()
 	if _tag:
 		var px := maxi(16, int(cell * 0.21))
 		var l: Label = _tag.get_child(0)
@@ -128,7 +139,8 @@ func _lay() -> void:
 	if _chip:
 		var top: Vector2i = tiles[0]
 		for c in tiles: if c.y == top.y and c.x > top.x: top = c
-		_chip.position = Vector2((top.x + 1) * cell - _chip.get_minimum_size().x - cell * 0.12, top.y * cell + cell * 0.07)
+		# under the pips when both are on the same tile
+		_chip.position = Vector2((top.x + 1) * cell - _chip.get_minimum_size().x - cell * 0.2, top.y * cell + cell * (0.27 if top == up else 0.16))
 
 # where the building stands, in tiles: the middle of the fullest 2 by 2 of the shape, else of its middle tile
 func _stand() -> Vector2:
@@ -178,6 +190,25 @@ func _tiles_tex(sp: Vector2i) -> Texture2D:
 # the outline of a set of tiles as an SVG path: side s, drawn `inset` inside its edge, corners rounded by r. Holes come
 # out as their own loop (fill with the evenodd rule).
 static func outline(cells: Array, s: float, inset: float, r: float) -> String:
+	var d := ""
+	for pts in _corners(cells, s, inset, r):
+		for i in pts.size():
+			d += "%s%.2f %.2fQ%.2f %.2f %.2f %.2f" % ["M" if i == 0 else "L", pts[i][0].x, pts[i][0].y, pts[i][1].x, pts[i][1].y, pts[i][2].x, pts[i][2].y]
+		d += "Z"
+	return d
+
+# the same outline as closed lines to draw
+static func rings(cells: Array, s: float, inset: float, r: float) -> Array:
+	return _corners(cells, s, inset, r).map(func(pts):
+		var line := PackedVector2Array()
+		for p in pts:
+			for k in 5: line.append(p[0].bezier_interpolate(p[0].lerp(p[1], 2.0 / 3), p[2].lerp(p[1], 2.0 / 3), p[2], k / 4.0))
+		line.append(line[0])
+		return line)
+
+# each loop's corners: [where the rounding starts, the corner itself, where it ends]
+static func _corners(cells: Array, s: float, inset: float, r: float) -> Array:
+	var loops := []
 	var next := {}      # start corner -> [end corner], walking clockwise with the shape on the right
 	for c in cells:
 		for side in [[Vector2i(0, -1), Vector2i(0, 0), Vector2i(1, 0)], [Vector2i(1, 0), Vector2i(1, 0), Vector2i(1, 1)],
@@ -185,7 +216,6 @@ static func outline(cells: Array, s: float, inset: float, r: float) -> String:
 			if not (c + side[0] in cells):
 				if not next.has(c + side[1]): next[c + side[1]] = []
 				next[c + side[1]].append(c + side[2])
-	var d := ""
 	while not next.is_empty():
 		var start: Vector2i = next.keys()[0]
 		var loop := [start]
@@ -212,7 +242,5 @@ static func outline(cells: Array, s: float, inset: float, r: float) -> String:
 			if d1 == d2: continue
 			var v := Vector2(b) * s + inset * (Vector2(-d1.y, d1.x) + Vector2(-d2.y, d2.x))
 			pts.append([v - Vector2(d1) * r, v, v + Vector2(d2) * r])
-		for i in pts.size():
-			d += "%s%.2f %.2fQ%.2f %.2f %.2f %.2f" % ["M" if i == 0 else "L", pts[i][0].x, pts[i][0].y, pts[i][1].x, pts[i][1].y, pts[i][2].x, pts[i][2].y]
-		d += "Z"
-	return d
+		loops.append(pts)
+	return loops

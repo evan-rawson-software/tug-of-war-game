@@ -13,7 +13,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
 - Head starts (run layer): the run's upgrades make a pool building arrive one level higher in every battle; they stack on one building up to 2 levels.
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
-- Loadout: 6 buildings. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.
+- You bring every building you own. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.
 
 ## Count bonuses and level-6 perks (demo numbers)
 - Humans, Discipline: units take 20% less damage. Level 6: Veterans: survivors gain +6% health and damage every round.

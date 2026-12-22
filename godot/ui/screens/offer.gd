@@ -58,7 +58,8 @@ func enter(_d := {}) -> void:
 	# buildings on the left and upgrades on the right, each under its own heading with its own reroll
 	var split: bool = bl.size() >= 2 and ups.size() >= 2 and bl.size() + ups.size() <= 6
 	for i in bl.size():
-		var d: Dictionary = GD.DEF[bl[i]]
+		var rolls: Array = o.get("rolls") if o.get("rolls") != null else []
+		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
 		defs.append(d)
 		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
 		_items.append({"def": d, "gold": int(d.cost), "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
@@ -91,8 +92,6 @@ func enter(_d := {}) -> void:
 		var btns := []
 		for b in [rr, rr2]: if b: btns.append(b)
 		if n: col.add_child(section("Take one", btns))
-	if o.kind == "midboss" and bl.is_empty():
-		col.add_child(centered(Kit.label("You own every Gold building.", "Sub")))
 	shelf = Shelf.new()
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": w, "columns": mini(n, 6)})
 	shelf.set_meta("tut", "rewardCards")

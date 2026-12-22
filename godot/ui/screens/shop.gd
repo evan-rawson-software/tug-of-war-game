@@ -90,7 +90,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		"badge": ("Full price" if it.get("dealGone", false) else "Deal") if deal and not it.sold else "",
 		"actions": func(): return [_buy_btn(i)]}
 	if it.kind == "building":
-		var d: Dictionary = GD.DEF[it.id]
+		var d: Dictionary = Run.offerDef(it.id, it.get("roll"))
 		w.def = d
 		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it)})
 	elif it.kind == "relic":
@@ -111,7 +111,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 func _scene_items(items: Array) -> Array:
 	return items.map(func(it):
 		var x: Dictionary = it.duplicate()
-		if it.kind == "building": x.def = GD.DEF[it.id]
+		if it.kind == "building": x.def = Run.offerDef(it.id, it.get("roll"))
 		return x)
 
 func _deal_line(it: Dictionary) -> String:

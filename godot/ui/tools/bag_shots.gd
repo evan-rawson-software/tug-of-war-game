@@ -41,9 +41,14 @@ func mouse(p: Vector2, down = null, btn := MOUSE_BUTTON_LEFT) -> void:
 	root.push_input(e)
 	await process_frame
 
+# rolls of all seven ranks
+const ROLLS := [[40, 40], [20, 28], [-32, -28], [-4, 4], [36, 28], [-16, -12], [12, 16]]
+var _nth := 0
+
 func own(ids: Array, heads := {}) -> void:
 	for id in ids:
-		var e = Run.addToPool(main.run, id)
+		var e = Run.addToPool(main.run, id, ROLLS[_nth % ROLLS.size()])
+		_nth += 1
 		if e == null: print("no room for ", id)
 		elif heads.has(id): e.head = heads[id]
 
