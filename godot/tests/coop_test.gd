@@ -78,12 +78,13 @@ func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 			ok(head.get(ids[i]) == es[i].head, "a co-op head start is lost")
 			counts["head starts in battle"] += 1
 	var won := g.next() < 0.85
+	var st = null
 	if not quick:
-		var st := Sim.newBattle(s.playerIds, s.enemy, s.opts)
+		st = Sim.newBattle(s.playerIds, s.enemy, s.opts)
 		_fight(st, n, g)
 		won = st.winner == 0
 	var lives: int = coop.lives
-	Coop.finishBattle(coop, won)
+	Coop.finishBattle(coop, won, st)
 	if coop.phase != "over": ok(coop.lives == (lives if won else lives - 1), "a lost battle takes one shared life")   # a lost boss ends the run without taking one
 
 # one player's next choice, at random; true when it changed something

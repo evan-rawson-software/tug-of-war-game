@@ -340,6 +340,21 @@ func _camp(r: Dictionary, g: Value.Rand) -> void:
 		ok(Run.campChoose(r, "shop") and r.phase == "shop" and r.shop != null, "the rest site's market")
 		did("campShop")
 
+# the loss reward answers the enemy building that dealt the most damage (copies count as one), not the biggest crowd on its list
+func _beaten_by() -> void:
+	var at := func(id: String) -> String: return GD.DEF[id].unit.at
+	var b := func(id: String, dmg: float) -> Dictionary: return {"def": GD.DEF[id], "dmgDone": dmg}
+	var ids: Array = GD.BUILDINGS.filter(func(x): return x.get("unit") != null).map(func(x): return x.id)
+	var heavy: String = ids.filter(func(id): return at.call(id) == "Heavy")[0]
+	var light: String = ids.filter(func(id): return at.call(id) != "Heavy" and at.call(id) != at.call("u_fire"))[0]
+	var aura: String = GD.BUILDINGS.filter(func(x): return x.kind == "aura")[0].id
+	var side := {"placed": [b.call("u_fire", 90.0), b.call(heavy, 60.0), b.call(light, 100.0), b.call(heavy, 60.0), b.call(aura, 0.0)]}
+	ok(Run.beatArmor(side) == "Heavy" and Run.beatArmor({"placed": [b.call("u_fire", 0.0)]}) == null and Run.beatArmor(null) == null, "the armor that beat you")
+	var r := _fresh(13)
+	_go_to(r, "midboss")
+	Run.finishBattle(r, false, side)
+	ok(r.offer.counterArmor == "Heavy" and r.offer.buildings.has(r.offer.counterId), "the loss reward counters what beat you")
+
 func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
 	# the whole deck comes, spawners first
 	var es := Sim.ssort(r.pool, func(a, b):
@@ -360,7 +375,7 @@ func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
 	var st := Sim.newBattle(ids, setup.enemy, setup.opts)
 	ok(st.sides[0].towerMaxHp == GD.CFG.towerHp + r.tower.hp, "the tower's starting life")
 	for k in me.tagBonus: ok(st.sides[0].counts.get(k, 0) >= me.tagBonus[k], "a tag relic counts")
-	ok(Run.finishBattle(r, g.next() < 0.8 if forced else _fight(st, g, ids, me.head)), "finish the battle")
+	ok(Run.finishBattle(r, g.next() < 0.8 if forced else _fight(st, g, ids, me.head), st.sides[1]), "finish the battle")
 
 # a real battle; true when it was won
 func _fight(st: Dictionary, g: Value.Rand, ids: Array, head: Dictionary) -> bool:
@@ -434,6 +449,7 @@ func _acts() -> bool:
 	r = _fresh(13)
 	_go_to(r, "midboss")
 	ok(Run.finishBattle(r, false) and r.lives == C.lives - 1 and r.phase == "reward" and r.offer.kind == "loss" and not r.stats.has("midbossWon"), "the mid-run boss is lost")
+	_beaten_by()
 	# the rest site: a life back (never past the most), a head start (never past headMax), or a market; then the boss
 	r = _fresh(14)
 	var boss: Dictionary = Run.node(r, _go_to(r, "camp").next[0])

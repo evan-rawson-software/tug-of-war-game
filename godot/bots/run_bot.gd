@@ -87,7 +87,7 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				battles.append({"type": n.type, "floor": int(n.floor), "echo": foe.id if foe != null else null, "training": foe != null and foe.training,
 					"won": won, "rounds": st.round, "over": st.phase == "over", "st": st})
 				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo"): o.on_echo.call(rec, run)
-				Run.finishBattle(run, won)
+				Run.finishBattle(run, won, st.sides[1])
 			_: assert(false, "unknown phase " + run.phase)
 	return {"run": run, "battles": battles}
 
@@ -379,7 +379,7 @@ func battle(rec: Dictionary) -> void:
 			hp.append([roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)])
 	else: won = bot.fight(st, setup.playerIds, want)
 	rec.battles.append(sum_up(st, node, won, hp, bot.carry_def(setup.playerIds, want)))
-	Run.finishBattle(run, won)
+	Run.finishBattle(run, won, st.sides[1])
 	if not won and run.phase == "over": rec.died = {"floor": int(node.floor), "type": node.type}
 
 # what a battle's numbers come to, for sims.gd

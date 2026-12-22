@@ -69,7 +69,7 @@ function playRun(seed, o) {
       const won = st.phase === 'over' ? st.winner === 0 : st.sides[0].towerHp >= st.sides[1].towerHp;
       battles.push({ type: n.type, floor: n.floor, echo: n.echo ? n.echo.id : null, training: n.echo ? n.echo.training : false, won, rounds: st.round, over: st.phase === 'over', st });
       if (st.phase === 'over' && Echo.finish(rec, won) && o.onEcho) o.onEcho(rec, run);
-      Run.finishBattle(run, won); continue;
+      Run.finishBattle(run, won, st.sides[1]); continue;
     }
     throw new Error('unknown phase ' + run.phase);
   }
