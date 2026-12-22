@@ -25,6 +25,7 @@ const DEFAULTS := {
 	"stack": false,     # every head start goes to one spawner
 	"relics": [],       # relics it starts with
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
+	"echoes": true,     # battle stops hold training Echoes, as in the real game (Evan, 2026-12-22: Echoes stay as strong as they are)
 	"trace": false,     # both towers' life after every round
 }
 
@@ -340,7 +341,9 @@ func play(seed_value: int) -> Dictionary:
 				start_shop()
 				rec.start = pool_ids()
 				Run.leave(run)
-			"map": Run.travel(run, way())
+			"map":
+				if o.echoes: assign(run, Echo.training())
+				Run.travel(run, way())
 			"shop": market(rec)
 			"event":
 				var ev: Dictionary = run.event
@@ -407,7 +410,7 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	for x in run.pool:
 		if x.id != o.ban and not brought.has(x.id): brought.append(x.id)
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
-	return {"floor": int(node.floor), "type": node.type, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
+	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine],
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp}

@@ -9,6 +9,7 @@
 #   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
 #   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
 #                copy it into ratings.json under "ordinary" or "strong"
+#   echoes=false  only the built-in enemies, as in every number measured before 2026-12-22
 # and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, head_to=h_fire, relics=["r_lone"].
 extends SceneTree
 
@@ -122,6 +123,8 @@ static func summary(runs: Array) -> Array:
 	for kind in ["battle", "elite", "midboss", "boss"]:
 		var l := all.filter(func(b): return b.type == kind)
 		if l.size(): out.append("  %s: %.0f%% won of %d, %.1f rounds" % [kind, share(l, won), l.size(), avg(l, func(b): return b.rounds)])
+	var echoes := all.filter(func(b): return b.get("echo", false))
+	if echoes.size(): out.append("  against Echoes: %.0f%% won of %d" % [share(echoes, won), echoes.size()])
 	var both := func(name: String, f: Callable): out.append("%s: %.1f early, %.1f late" % [name, avg(early, f), avg(late, f)])
 	both.call("rounds", func(b): return b.rounds)
 	both.call("buildings placed", func(b): return b.placed[0])
