@@ -11,6 +11,7 @@
 //     paint: ["p", hex, kind] painted, ["g", hex] glowing, ["h", hex] soft additive glow
 //     group: -1 for the still model, else the index of a moving group in `moving`
 //   moving: [[anim, 12-number transform of the group]]  (anim: flame, pulse, bob, spin, spinBob)
+//   S: how much bigger than recorded its old box was (1.5 for the 3x3 ones, made at 2x2)
 //   s: what the model reports for its element and level pieces (top, crest, halo, ...)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -56,8 +57,7 @@ let src = fs.readFileSync(path.join(root, 'src/buildings3d.js'), 'utf8');
 src = src.replace(/^import \* as THREE from 'three';/m, 'const THREE = globalThis.__THREE;')
   .replace(/^import \{ RoundedBoxGeometry \}.*$/m, 'const RoundedBoxGeometry = globalThis.__RBOX;')
   .replace(/^import \{ mergeGeometries \}.*$/m, 'const mergeGeometries = () => null;')
-  .replace('function bake(g) {', 'function bake(g) { return g;')
-  .replace("root.name = id; root.userData.top = s.top * S; return root;", "root.name = id; root.userData.top = s.top * S; root.userData.s = s; root.userData.S = S; return root;");
+  .replace(/^import \{ GLTFLoader \}.*$/m, 'const GLTFLoader = null;'); // the Warband models are not recorded
 const tmp = path.join(here, '.b3.tmp.mjs');
 fs.writeFileSync(tmp, src);
 const B3 = await import(pathToFileURL(tmp).href);
@@ -83,10 +83,11 @@ const out12 = m => [m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8], m[9], 
 const r5 = v => typeof v === 'number' ? Math.round(v * 1e5) / 1e5 : Array.isArray(v) ? v.map(r5) : v;
 
 function record(def) {
-  const m = B3.buildingModel(def, { lv: 0, w: def.w, h: def.h });
-  const g = m.children[0]; // the model group (root also holds the blob shadow, null here)
+  // the Classic building itself, unmerged, at the size it was made and on the plain plinth it was made with (the first two
+  // parts): fitting it onto the building's shape, the shape's own plinth and the yards are the battle screen's
+  const m = B3.classicModel(def), g = m.g;
   const parts = [], moving = [];
-  // walk from inside g (g's own turn and scale are the battle screen's to apply: it knows the footprint)
+  // walk from inside g
   const walk = (o, M, grpI) => {
     let mm = mul(M, local(o)), gi = grpI;
     if (o.userData && o.userData.dyn && o.userData.anim) { moving.push([o.userData.anim, out12(mm)]); gi = moving.length - 1; mm = I.slice(); }
@@ -101,13 +102,13 @@ function record(def) {
     for (const c of o.children) walk(c, mm, gi);
   };
   for (const c of g.children) walk(c, I, -1);
-  const s = {}; for (const [k, v] of Object.entries(m.userData.s)) s[k] = r5(v);
-  return { parts, moving, s, S: m.userData.S };
+  const s = {}; for (const [k, v] of Object.entries(m.s)) s[k] = r5(v);
+  return { parts, moving, s, S: m.S };
 }
 
 const outp = {};
 for (const def of DATA.BUILDINGS) outp[def.id] = record(def);
-const file = path.join(root, 'godot/battle_ui/data/building_parts.json');
+const file = process.argv[2] || path.join(root, 'godot/battle_ui/data/building_parts.json'); // another file, to compare
 fs.writeFileSync(file, JSON.stringify(outp));
 const n = Object.values(outp).reduce((a, b) => a + b.parts.length, 0);
 console.log(`wrote ${file}: ${Object.keys(outp).length} buildings, ${n} parts`);

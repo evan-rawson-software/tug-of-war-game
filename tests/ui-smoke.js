@@ -98,7 +98,7 @@ async function main() {
           for (let k = 0; k < 20; k++) {
             const id = ids[Math.floor(r() * ids.length)], def = G.DEF[id]; if (side.gold < G.cost(side, def)) continue;
             let done = false;
-            for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) { G.place(st, 0, id, x, y); done = true; }
+            for (let t = 0; t < G.turns(def) && !done; t++) for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y, t)) { G.place(st, 0, id, x, y, t); done = true; }
           }
           G.startRound(st);
         }

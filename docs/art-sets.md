@@ -108,7 +108,7 @@ starts. The rules never wait on it: the battle plays out the same with either se
 - The extra Warband bones (capes and the like) need nothing special: they are ordinary bones of the same skeleton.
 
 ## Buildings with Warband art
-With Warband art, every spawner building shows one of its own units standing at the front left of its plinth (the
+With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the
 unit's Warband light copy, in its standing pose, about 0.85 world units tall; src/buildings3d.js `guard`), so a
 building reads as the unit it makes. Classic art shows the buildings as before. The placement ghost and
 tools/export-buildings.html leave the guard out; the Godot port can place the same figure from assets/units/v2/lod/.
@@ -117,15 +117,17 @@ tools/export-buildings.html leave the guard out; the Godot port can place the sa
 - Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 1,800 triangles; the tower about 6,000),
   `meta/<id>.json` (`top`: height above the plinth top; `crest`: [x, up, toward the camera] of the highest point, where
   the level crown goes), `index.json`, previews. Built by `tools/blender/v2/buildings/` (brief: `tools/blender/v2/BUILDINGS.md`).
-- A building model's origin is the middle of the plinth's top; 1 unit = 1 tile; front toward +z. A Gold 3x3 building is
-  made at 2x2 and scaled 1.5. The game still draws the plinth, team edge, level studs, pennants, crown and path standard.
+- A building model's origin is the middle of the plinth's top; 1 unit = 1 tile; front toward +z, with the origin in the
+  middle of the box around the building's shape. Nothing is scaled: a model whose meta has a `shape` (the shape's rows joined with `/`)
+  equal to the building's stands as it is, and an older one is fitted onto the shape until it is rebuilt (docs/building-models.md, "A
+  model on a shape it wasn't made for"). The game still draws the plinth, team edge, level studs, pennants, crown and path standard.
 - src/buildings3d.js loads the light copies (the tower at once, the 36 buildings one by one from 2.5 s after start) and
   draws them still (no skeleton: every vertex follows one bone). A building whose model hasn't arrived shows its plinth and
   the model drops in; one whose file fails is drawn the Classic way. Team cloth takes the team colour, glow the element's.
 - The tower (`tower.glb`): a 10.1-tall keep, crystal cradle at 9.75, torch points at the nodes `torch_L` and `torch_R`;
   src/lane3d.js and the 3D screens use it when it has loaded (`warbandTower(team)`), else the Classic keep.
-- Godot: load the same files; place a building's model at the plinth top, rotate 90 degrees for a turned footprint,
-  scale Gold 3x3 by 1.5; tint the Team material with the team colour and Glow with the element's.
+- Godot: load the same files; place a building's model at the plinth top, turn it -90 degrees per quarter turn (0-3)
+  and fit it as above; tint the Team material with the team colour and Glow with the element's.
 - Godot port (done): `godot/battle_ui/building_models.gd` draws a building from its Warband light copy (the full model
   in the selection portrait) on the Classic plinth, team edge and level pieces, with the meta's top and crest, and the
   unit at the door from `assets/units/v2/lod/` (left out of the placing ghost and the card pictures, as in the demo);

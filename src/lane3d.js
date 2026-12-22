@@ -1210,12 +1210,13 @@ function create(host) {
     if (!base || camK < 0.5) return null;
     const r = canvas.getBoundingClientRect(); if (!r.width) return null;
     _ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(_ndc, cam);
+    const all = [];
     for (const hit of ray.intersectObjects(base.picks, true)) {
       let p = null, hidden = false;
       for (let q = hit.object; q; q = q.parent) { if (!q.visible) hidden = true; if (p == null && q.userData.pick != null) p = q.userData.pick; }
-      if (!hidden && p != null) return p;
+      if (!hidden && p != null) all.push(p);
     }
-    return null;
+    return all.length ? base.resolve(all) : null; // by the tile under the pointer (screens3d.js basePiece)
   }
   function targets() {
     if (!base || camK < 0.5) return [];

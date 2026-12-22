@@ -63,7 +63,7 @@ console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites 
 
 // ---- 2. bot runs with real battles ----
 // a simple value bot: mine early, then buy whatever spawner copy or level adds the most strength per gold
-function spot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
+function spot(side, def) { for (let t = 0; t < G.turns(def); t++) for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y, t)) return [x, y, t]; return null; }
 const power = (def, L) => { const u = def.unit; return u.n * G.levelMult(u, L) * Math.sqrt(u.hp * u.dmg / u.ivl); };
 function battleBot(st, r, ids) {
   const side = st.sides[0];
@@ -73,7 +73,7 @@ function battleBot(st, r, ids) {
     for (const id of ids) {
       const d = G.DEF[id], c = G.cost(side, d), owned = side.placed.some(b => b.def === d); if (c > side.gold || !spot(side, d)) continue;
       const v = d.kind === 'spawner' ? power(d, 1) : (owned ? 0 : 60); // spawners by strength per gold, one of each aura
-      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
+      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1], p[2]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
     }
     // upgrades; the 4th level picks the path that best fits what the enemy has shown (as the enemy AI does)
     for (const b of side.placed) if (b.def.kind === 'spawner') { const c = G.upgradeCost(side, b); if (c <= side.gold) opts.push([1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c, () => G.upgrade(st, 0, b.uid, G.bestPath(st, 0, b))]); }

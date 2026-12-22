@@ -27,6 +27,7 @@ const battle = (loadout, open) => { const st = G.newBattle(loadout, G.rollEnemy(
   const rod = G.place(st, 0, 'd_storm', 5, 5); check(rod && G.auraTouch(s, rod).includes(u), 'a Lightning Rod fits in the horseshoe and touches it');
   const snap = JSON.parse(JSON.stringify(G.snapshot(s))), b2 = battle(['e_light', 'de_earth', 'h_storm', 'd_storm'], true);
   G.setBase(b2.st, 0, snap); check(JSON.stringify(b2.s.cells) === JSON.stringify(Object.assign({}, b2.s.cells)) && Object.keys(b2.s.cells).sort().join() === Object.keys(s.cells).sort().join() && JSON.stringify(G.snapshot(b2.s)) === JSON.stringify(snap), 'a recorded base comes back the same, turns included');
+  const old = JSON.parse(JSON.stringify(snap)); old.b[2][3] = true; const b3 = battle(['e_light', 'de_earth', 'h_storm', 'd_storm'], true); G.setBase(b3.st, 0, old); check(b3.s.placed[2].rot === 1 && b3.s.placed[2].w === 2, 'an old save with true for turned still loads, as one turn');
   G.sell(st, 0, u.uid); check(!s.cells['4,4'] && G.canPlace(s, DEF.h_storm, 4, 4, 2), 'selling frees the tiles');
 }
 { // the opening board: 5 by 5 in the middle, and shapes may not hang over its edge
