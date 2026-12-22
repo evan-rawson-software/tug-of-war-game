@@ -13,7 +13,6 @@ var _holder: Node3D
 var _cache := {}       # look key -> ImageTexture
 var _queue: Array = [] # [key, def]
 var _busy := false
-var _warm := false     # the very first render can come out before the models are up: it is drawn twice
 var headless := false
 
 func _ready() -> void:
@@ -58,6 +57,9 @@ func _run() -> void:
 	if _busy:
 		return
 	_busy = true
+	# from a deferred call the camera's new place only reaches the renderer next frame: the first picture came out as a
+	# close-up of a plank. Starting on a fresh frame draws it right.
+	await get_tree().process_frame
 	while not _queue.is_empty():
 		var job: Array = _queue.pop_front()
 		for c in _holder.get_children():
@@ -74,11 +76,6 @@ func _run() -> void:
 		_cam.look_at(target)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 		await RenderingServer.frame_post_draw
-		if not _warm:
-			_warm = true
-			await get_tree().process_frame
-			_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-			await RenderingServer.frame_post_draw
 		var img := _vp.get_texture().get_image()
 		if img:
 			(_cache[job[0]] as ImageTexture).set_image(img)

@@ -40,7 +40,7 @@ func enter(d := {}) -> void:
 	var fh := Kit.hbox(6)
 	for f in e.factions: fh.add_child(Kit.icon(Icons.faction(f, 96), 40, f))
 	sh.add_child(fh)
-	sh.add_child(Kit.chip(Icons.run_icon("heart", 96), fmt(hp), "Value", 34, "Enemy tower's health"))
+	sh.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), fmt(hp), "Value", 32, "Enemy tower's health"))
 	var scout := Kit.panel("Shade", sh)
 	scout.set_meta("tut", "loadScout")
 	col.add_child(centered(scout))
