@@ -1,0 +1,88 @@
+# The run map's pop-up for one stop (Evan, 2026-12-21: "there is way too much information displayed"): a fight shows who it
+# is, its factions and its tower's life; a boss adds its rule; any other stop says in a line what it gives. The enemy's
+# elements stay hidden, there is no Close button (a click elsewhere, Escape or B closes it), and the button is one word.
+# An unreachable stop has no button. build(main, node, reachable, on_go) returns the panel; the map screen places it.
+extends RefCounted
+
+const Kit := preload("res://godot/ui/core/kit.gd")
+const Pal := preload("res://godot/ui/theme/palette.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const Run := preload("res://godot/run/run.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+
+const ACT := {"shop": "Trade", "event": "Explore", "upgrade": "Temper", "camp": "Rest"}
+const GIVES := {
+	"shop": "Buy or sell buildings, relics and tower upgrades.",
+	"event": "A chance to change one building.",
+	"upgrade": "One building starts every battle a level higher.",
+	"camp": "Take back a life, upgrade a building or trade.",
+}
+
+# the kind of stop, for tooltips
+static func kind_name(n: Dictionary) -> String:
+	if n.get("echo") != null: return "Echo battle"
+	return {"battle": "Battle", "elite": "Elite battle"}.get(n.type, title(n))
+
+static func title(n: Dictionary) -> String:
+	if n.get("echo") != null: return n.echo.name
+	if n.get("enemy") != null: return n.enemy.name
+	var N: Dictionary = Run.NAMES()
+	return {"shop": N.shop, "event": "Event", "upgrade": N.upgradeNode, "camp": N.camp}.get(n.type, str(n.type))
+
+static func act_word(n: Dictionary) -> String:
+	return "Fight" if Run.isFight(n) else ACT.get(n.type, "Go")
+
+static func tower_life(n: Dictionary) -> int:
+	var extra = n.echo.tower.get("hp", 0) if n.get("echo") != null else (n.enemy.get("adv", {}) if n.enemy.get("adv") != null else {}).get("towerHp", 0)
+	return int(GD.CFG.towerHp) + int(extra)
+
+static func thousands(v: int) -> String:
+	return str(v) if v < 1000 else "%d,%03d" % [v / 1000, v % 1000]
+
+static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -> PanelContainer:
+	var P := Kit.panel("DarkFrame")
+	P.name = "StopCard"
+	P.set_meta("tut", "scout")
+	P.mouse_filter = Control.MOUSE_FILTER_STOP
+	# low and wide, so it fits between the map's rows: what it is on the left, the button on the right
+	var row := Kit.hbox(26)
+	P.add_child(row)
+	var v := Kit.vbox(6)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(v)
+	v.add_child(Kit.label(title(n), "Subhead"))
+	if n.get("enemy") != null:
+		var f := Kit.hbox(20)
+		for t in (n.echo if n.get("echo") != null else n.enemy).factions:
+			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
+		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower life"))
+		v.add_child(f)
+		if n.get("echo") == null:
+			var br = Run.bossRule(n.enemy.get("rule"))
+			if br:
+				var t: String = br.text
+				_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)])
+		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
+			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
+	else:
+		_line(v, GIVES.get(n.type, ""))
+	if not reachable: return P
+	if main.coop != null and main.run.get("coop") != null:   # the team votes (owner's decision: "Team vote")
+		var c: Dictionary = main.run.coop
+		var mine: bool = c.votes[c.me] != null and int(c.votes[c.me]) == int(n.id)
+		_button(row, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"
+	else:
+		_button(row, act_word(n), "gold", on_go).set_meta("tut", "travel")
+	return P
+
+static func _line(v: Control, bb: String) -> void:
+	var r := Kit.rich(bb, "")
+	r.custom_minimum_size.x = 340
+	v.add_child(r)
+
+static func _button(v: Control, text: String, kind: String, fn: Callable) -> Button:
+	var b := Kit.btn(text, kind, fn, "main")
+	b.custom_minimum_size = Vector2(150, 64)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_child(b)
+	return b

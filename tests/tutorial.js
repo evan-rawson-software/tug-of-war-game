@@ -66,7 +66,8 @@ async function open(storage, query, webdriver) {
   const node = d().querySelector('#mapField .node.reach'); click(node); await tick(); await tick();
   ok(h() === 'Scouting', 'scouting a camp moves on by itself: ' + h());
   await next();
-  ok(/Travel here/.test($('tutCard').textContent), 'then Travel here');
+  ok(/gold button/.test($('tutCard').textContent), 'then the gold button');
+  ok(!$('mapSheet').hidden, 'pressing Next leaves the stop\'s pop-up open, so the gold button is there');
   const nodeType = node.className;
   click($('btnTravel')); await tick(); await tick();
   ok(!on() || h() !== 'The run map', 'the map chapter ends on leaving the map');

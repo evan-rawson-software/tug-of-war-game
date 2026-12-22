@@ -262,8 +262,8 @@ func _play() -> void:
 				var ms = main.screen
 				ms._scout(reach[rng.randi_range(0, reach.size() - 1)]); await frames(1)
 				if not is_instance_valid(ms) or ms != main.screen: continue   # a new view redrew the map meanwhile
-				var vb := find_button(main.screen, "Vote for this stop")
-				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "a reachable stop offers Vote for this stop")
+				var vb := find_button(main.screen, "Vote")
+				_ok(vb != null or main.run.coop.votes[main.run.coop.me] != null, "a reachable stop offers Vote")
 				if vb: vb.pressed.emit()
 				await _settle()
 			"loadout":

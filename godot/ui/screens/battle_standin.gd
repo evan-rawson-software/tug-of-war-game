@@ -15,7 +15,7 @@ func enter(d := {}) -> void:
 	setup = d.get("setup", {})
 	var ids: Array = setup.get("playerIds", [])
 	var defs := ids.map(func(id): return Run.defForId(id))
-	main.stage.show_scene("war", {"defs": defs, "enemy_factions": setup.enemy.get("factions", []), "enemy_elements": setup.enemy.get("elements", [])}, "standin")
+	main.stage.show_scene("war", {"defs": defs, "enemy_factions": setup.enemy.get("factions", [])}, "standin")
 	var c := CenterContainer.new(); Kit.full(c); c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(c)
 	var frame := Kit.panel("DarkFrame")

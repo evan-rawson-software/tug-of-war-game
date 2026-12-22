@@ -177,8 +177,11 @@ func play_run(r: int) -> void:
 				ok(not reach.is_empty(), "the map has somewhere to go")
 				var id = reach[rng.randi_range(0, reach.size() - 1)]
 				s._scout(id); await frames(1)
-				var tb := find_button(s, "Travel here")
-				ok(tb != null, "a reachable stop offers Travel here")
+				var word: String = {"shop": "Trade", "event": "Explore", "upgrade": "Temper", "camp": "Rest"}.get(Run.node(run, id).type, "Fight")
+				var tb := find_button(s._sheet, word)
+				ok(tb != null, "a reachable stop offers %s" % word)
+				ok(find_button(s._sheet, "Close") == null, "the pop-up has no Close button")
+				ok(not reach.any(func(k): return s._map.card.intersects(s._map.stop_rect(int(k)))), "the pop-up hides none of the stops you can pick")
 				tb.pressed.emit()
 				await frames(3)
 			"loadout":

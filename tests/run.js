@@ -13,8 +13,8 @@ assert(Run.RUN_CFG.upSpawnerHp === undefined && Run.RUN_CFG.upAuraHp === undefin
   const v = Run.defForId('e_fire#B#Orcs#Fire'); assert(v && v.faction === 'Orcs' && !v.up && v.unit.hp === G.DEF.e_fire.unit.hp, 'old variant id'); }
 
 // ---- 1. map shape: every path from floor 0 to the boss has 10 to 12 battles (elites, the mid-run boss and the boss included) ----
-let pathMin = 99, pathMax = 0, maps = 0, elitesOnMaps = 0;
-for (let seed = 1; seed <= 1000; seed++) {
+let pathMin = 99, pathMax = 0, maps = 0, elitesOnMaps = 0; const restMax = {};
+for (let seed = 1; seed <= 5000; seed++) {
   const run = Run.newRun(seed); maps++;
   const memo = {};
   const span = id => { // [min, max] battles from this node to the end
@@ -26,15 +26,20 @@ for (let seed = 1; seed <= 1000; seed++) {
   };
   const floors = run.map.floors;
   assert(floors[floors.length - 1].length === 1 && floors[floors.length - 1][0].type === 'boss', 'single boss on top');
-  // two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 6 (index 5) with its own rule, never the final boss's;
-  // the camp alone right below the boss; no other floor holds either
-  const boss = floors[floors.length - 1][0], mid = floors[5][0], camp = floors[floors.length - 2][0];
-  assert(floors[5].length === 1 && mid.type === 'midboss' && mid.enemy && mid.enemy.name === Run.NAMES.midboss, 'mid-run boss alone on floor 6');
+  // two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 7 (index 6) with its own rule, never the final boss's;
+  // a rest site alone right below each boss (Evan, 2026-12-21: "add a rest site before the mid run boss")
+  const boss = floors[floors.length - 1][0], mid = floors[6][0], camp = floors[floors.length - 2][0], rest1 = floors[5][0];
+  assert(floors[6].length === 1 && mid.type === 'midboss' && mid.enemy && mid.enemy.name === Run.NAMES.midboss, 'mid-run boss alone on floor 7');
+  assert(floors[5].length === 1 && rest1.type === 'camp' && rest1.next.length === 1 && rest1.next[0] === mid.id, 'rest site alone right below the mid-run boss');
   assert(Run.bossRule(mid.enemy.rule) && Run.bossRule(boss.enemy.rule) && mid.enemy.rule !== boss.enemy.rule, 'mid-run boss rule differs from the boss rule');
   assert(floors[floors.length - 2].length === 1 && camp.type === 'camp' && camp.next.length === 1 && camp.next[0] === boss.id, 'camp alone right below the boss');
-  assert(floors.every((row, f) => row.every(n => (n.type === 'midboss') === (f === 5) && (n.type === 'camp') === (f === floors.length - 2))), 'one mid-run boss floor and one camp floor');
-  // the boss is as strong as before the camp floor went in: built as if on floor index 12 (camp floors don't count)
-  const bf = floors.length - 2, C = Run.RUN_CFG;
+  assert(floors.every((row, f) => row.every(n => (n.type === 'midboss') === (f === 6))), 'one mid-run boss floor');
+  // at least one path has 3 or more rest sites (Evan, 2026-12-21), and no floor is all rest sites but the two below the bosses
+  const rests = {}, most = id => { if (rests[id] == null) { const n = Run.node(run, id); rests[id] = (n.type === 'camp' ? 1 : 0) + Math.max(0, ...n.next.map(most)); } return rests[id]; };
+  const best = Math.max(...floors[0].map(n => most(n.id))); assert(best >= 3, 'no path with 3 rest sites, seed ' + seed); restMax[best] = (restMax[best] || 0) + 1;
+  assert(floors.every((row, f) => f === 5 || f === floors.length - 2 || row.filter(n => n.type === 'camp').length <= 1), 'side rest sites stand alone among other stops');
+  // the boss is as strong as before the camp floor went in: built as if the camp floors weren't there
+  const bf = floors.length - 3, C = Run.RUN_CFG;
   assert(boss.enemy.adv.towerHp === C.advTowerHp * (bf + C.boss.extraSteps) && boss.enemy.adv.startLevel === C.boss.startLevel, 'boss strength unchanged');
   assert(!boss.enemy.adv.peak || boss.enemy.adv.peak.level === C.boss.startLevel + 1 + Math.floor((bf - C.peakFrom) / C.peakEvery), 'boss strongest spawner unchanged');
   assert(mid.enemy.poolSize === C.midboss.poolSize && mid.enemy.tier === C.midboss.tier && mid.enemy.adv.towerHp === C.advTowerHp * (5 + C.midboss.extraSteps), 'mid-run boss strength');
@@ -51,7 +56,7 @@ for (let seed = 1; seed <= 1000; seed++) {
   for (const n of floors[0]) { const s = span(n.id); pathMin = Math.min(pathMin, s[0]); pathMax = Math.max(pathMax, s[1]); }
   // more forks (Evan: "More forks"): no two roads in a row without a choice, the roads into single stops (the boss, the mid-run
   // boss and the camp) aside
-  const single = n => n.type === 'boss' || n.type === 'midboss' || n.type === 'camp';
+  const single = n => floors[n.floor].length === 1;
   for (let f = 0; f < floors.length - 2; f++) for (const n of floors[f]) if (n.next.length === 1) { const m = Run.node(run, n.next[0]);
     assert(m.next.length > 1 || single(Run.node(run, m.next[0])), 'two roads in a row with no fork, floor ' + f); }
   // and no two roads cross
@@ -59,6 +64,7 @@ for (let seed = 1; seed <= 1000; seed++) {
     floors[f].forEach((a, i) => floors[f].forEach((b, i2) => { if (i2 > i) for (const x of a.next) for (const y of b.next) assert(k(x) <= k(y), 'roads cross'); })); }
 }
 assert(pathMin >= 10 && pathMax <= 12, 'battles per path ' + pathMin + '..' + pathMax);
+console.log(`most rest sites on one path (sites: maps) ${JSON.stringify(restMax)}`);
 console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites per map avg ${(elitesOnMaps / maps).toFixed(1)}`);
 
 // ---- 2. bot runs with real battles ----
@@ -223,7 +229,7 @@ function playRun(s, forced, tally) {
   const done = run.battles.won + run.battles.lost;
   const reachedBoss = Run.node(run, run.at).type === 'boss';
   if (reachedBoss) { assert(done >= 10 && done <= 12, 'battles in a completed run: ' + done); }
-  else assert(run.result === 'lost' && run.lives === 0 && run.battles.lost === 3, 'lost out of lives');
+  else assert(run.result === 'lost' && run.lives === 0 && run.battles.lost >= Run.RUN_CFG.lives && run.battles.lost <= Run.RUN_CFG.lives + 2, 'lost out of lives') // a rest site can give lives back on the way;
   const how = run.result === 'won' ? 'won (beat the boss)' : reachedBoss ? 'lost to the boss' : 'lost (out of lives)';
   tally.ends[how] = (tally.ends[how] || 0) + 1;
   if (!forced) { if (run.result === 'won') wonRuns++; battlesDone.push(done); crowns.push(run.stats.crownsEarned); }
@@ -255,7 +261,7 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
 {
   const C = Run.RUN_CFG, golds = D.BUILDINGS.filter(b => b.rarity === 'Gold').map(b => b.id);
   const fresh = seed => { const run = Run.newRun(seed); while (run.phase === 'start-pick') Run.pick(run, 'building', 0); return run; };
-  const goTo = (run, type) => { const fs = run.map.floors, f = fs.findIndex(row => row[0].type === type); run.at = fs[f - 1][0].id; run.phase = 'map'; assert(Run.travel(run, fs[f][0].id), 'travel to ' + type); return fs[f][0]; };
+  const goTo = (run, type) => { const fs = run.map.floors, f = fs.findLastIndex(row => row[0].type === type); run.at = fs[f - 1][0].id; run.phase = 'map'; assert(Run.travel(run, fs[f][0].id), 'travel to ' + type); return fs[f][0]; };
   // a won mid-run boss: crowns, a pick of 3 relics first, then a pick of Gold buildings you don't own
   let run = fresh(11); goTo(run, 'midboss'); assert(run.phase === 'loadout' && Run.battleSetup(run, run.pool.map(e => e.key)).opts.enemy.rules, 'mid-run boss battle has its rule');
   const c0 = run.crowns, lives0 = run.lives; assert(Run.finishBattle(run, true) && run.phase === 'reward' && run.lives === lives0, 'mid-run boss won');

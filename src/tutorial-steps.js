@@ -100,10 +100,10 @@ window.TUTORIAL_STEPS = {
         { target: 'lives', title: 'Lives', text: 'Lose a battle and you lose a life. Losing to the boss ends the run.' },
         { target: 'crowns', title: 'Crowns', text: 'Spend them at markets and on rerolls.' },
         { target: 'pool', title: 'Your deck', text: 'Every building you own. You bring up to 6 to each battle.' },
-        { target: 'bossNode', title: 'The boss', text: 'The boss waits at the top. Tap it to read its rule.' },
-        { target: 'reachNode', until: 'scout', doText: 'Tap a glowing camp to scout it.', title: 'Where to go', text: 'Glowing camps are where you can go next.' },
+        { target: 'bossNode', title: 'The boss', text: 'The boss waits at the far end. Tap it to read its rule.' },
+        { target: 'reachNode', until: 'scout', doText: 'Tap a glowing stop.', title: 'Where to go', text: 'Glowing stops are where you can go next.' },
         { target: 'scout', title: 'Scouting', text: 'This is who you\'d face.' },
-        { target: 'travel', advance: 'tap', doText: 'Tap Travel here.', text: 'Elites are tougher fights that pay a relic.' },
+        { target: 'travel', advance: 'tap', doText: 'Tap the gold button.', text: 'Elites are tougher fights that pay a relic.' },
       ],
     },
     {
