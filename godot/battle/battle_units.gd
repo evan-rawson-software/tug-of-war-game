@@ -177,8 +177,14 @@ func _file(slug: String, art: String) -> String:
 # Beastkin and Automata were never made in Classic
 func _path(slug: String) -> String:
 	if art_set == "": art_set = wanted_art()
-	var p := _file(slug, art_set)
-	return p if ResourceLoader.exists(p) else _file(slug, "warband" if art_set == "classic" else "classic")
+	for p in [_file(slug, art_set), _light(slug, art_set)]:
+		if ResourceLoader.exists(p): return p
+	return _file(slug, "warband" if art_set == "classic" else "classic")
+
+# the light copy: the builds leave the full Classic models out (export_presets.cfg), 99 MB that only a close look at a
+# Classic unit would show
+static func _light(slug: String, art: String) -> String:
+	return ART_DIRS[art] + "lod/%s.glb" % slug
 
 # how many units have a model in an art set (Settings' Debug section)
 static func count_art(art: String) -> int:
