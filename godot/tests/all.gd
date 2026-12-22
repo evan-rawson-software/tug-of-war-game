@@ -1,10 +1,10 @@
 # Runs every test that needs no screen, side by side, and says which failed. It exits with 1 when any did.
-#   godot --headless --path . -s godot/tests/all.gd [-- processes (4), or names of tests to run]
+#   godot --headless --path . -s godot/tests/all.gd [-- processes (4), or words: only the tests with one of them in their name]
 # Each test writes to a folder of its own, so they don't meet each other's saves.
 extends SceneTree
 
 const Jobs := preload("res://godot/bots/jobs.gd")
-const DIRS := ["godot/tests", "godot/battle_ui/tests", "godot/ui/tests"]
+const DIRS := ["godot/ui/tests", "godot/tests", "godot/battle_ui/tests"]   # the longest first
 # tests that go faster in parts, or need words of their own: file name -> the arguments of each part
 const PARTS := {
 	"echoes_test": [[], ["replay", "0", "4"], ["replay", "1", "4"], ["replay", "2", "4"], ["replay", "3", "4"]],
@@ -26,7 +26,7 @@ func _initialize() -> void:
 	from = Time.get_ticks_msec()
 	for dir in DIRS:
 		for f in DirAccess.get_files_at("res://" + dir):
-			if not f.ends_with("_test.gd") or names.size() and not f.trim_suffix(".gd") in names: continue
+			if not f.ends_with("_test.gd") or names.size() and not names.any(func(w): return w in f): continue
 			for part in PARTS.get(f.trim_suffix(".gd"), [[]]): jobs.add(dir + "/" + f, part)
 
 func _process(_dt: float) -> bool:
