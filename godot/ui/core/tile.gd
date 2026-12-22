@@ -18,7 +18,7 @@ var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
 
-# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges)}
+# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -84,6 +84,12 @@ func setup(o: Dictionary) -> Button:
 		b.set_anchors_preset(Control.PRESET_CENTER)
 		b.grow_horizontal = Control.GROW_DIRECTION_BOTH; b.grow_vertical = Control.GROW_DIRECTION_BOTH
 		v.add_child(bc)
+	else:
+		for tag in o.get("brings", {}):   # a relic: its picture is the badge already
+			var n := Kit.brought(tag, o.brings[tag], int(clampf(w / 8.5, 17, 24)))
+			if n:
+				n.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+				v.add_child(n)
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_foot.add_theme_font_size_override("font_size", int(clampf(w / 8.5, 17, 24)))
 	v.add_child(_foot)

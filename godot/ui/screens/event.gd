@@ -5,6 +5,7 @@
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
+const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 
 var pick := {"key": null, "axis": null, "tag": null}
 var _shelf: Shelf
@@ -87,9 +88,22 @@ func _fill() -> void:
 			b.custom_minimum_size = Vector2(0, 58)
 			b.disabled = t == p[axis]     # what it already is
 			b.name = "Tag_" + t
+			# what the change brings its count to, as on a card; the one it has now falls once you choose another
+			_count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if b.disabled else t))
 			v.add_child(b)
 		two.add_child(v)
 	main.stage.show_scene("event", {"def": d}, "event%s%s%s" % [str(pick.key), str(pick.axis), str(pick.tag)])
+
+# the count at the button's right end (Kit.brought), light on the wood unless it stands on gold
+func _count_on(b: Button, tag: String, n: Array) -> void:
+	var l := Kit.brought(tag, n, 22)
+	if l == null: return
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if not l.has_theme_stylebox_override("normal"): l.add_theme_color_override("font_color", b.get_theme_color("font_color"))
+	b.add_child(l)
+	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.grow_vertical = Control.GROW_DIRECTION_BOTH
+	l.offset_left = -14; l.offset_right = -14
 
 func default_focus() -> Control:
 	return _shelf.tile(maxi(0, _shelf.sel)) if _shelf else null

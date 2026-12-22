@@ -98,6 +98,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
+		w.brings = TagCounts.relic_brings(main.run, it.id) if not it.sold else {}
 		w.detail = func(): return _relic_detail(it)
 	elif it.kind == "room":
 		w.name = "Extra room"
@@ -124,7 +125,7 @@ func _deal_line(it: Dictionary) -> String:
 	return "[color=#8a5a14][b]Usually %d crowns.%s[/b][/color]" % [int(full), " Only one deal." if C.firstShopOneDeal else ""]
 
 func _relic_detail(it: Dictionary) -> Control:
-	var v := Kit.vbox(12, [main.relic_sheet(it.id)])
+	var v := Kit.vbox(12, [main.relic_sheet(it.id, 110, {} if it.sold else TagCounts.relic_brings(main.run, it.id))])
 	var dl := _deal_line(it)
 	if dl != "": v.add_child(Kit.rich(dl, "InkRich"))
 	return v

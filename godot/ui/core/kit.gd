@@ -228,18 +228,22 @@ static func badges(def: Dictionary, px := 34, foot := false, brings := {}) -> HB
 # "3 → 4" beside a badge ("Shadow 3 → 4" under them on the sheet), on gold when it switches a bonus on; just "3" for a copy that adds
 # nothing, and no number while you own none of them (Evan, 2026-12-22: "Yes, show the count")
 static func _brought(h: Container, tag: String, n: Array, px: int, named := false) -> void:
-	if n[0] < 1: return
-	var l := label(("%s " % tag if named else "") + ("%d → %d" % n if n[1] > n[0] else str(n[0])), "InkBold")
+	var l := brought(tag, n, 22 if named else maxi(17, int(px * 0.8)), named)
+	if l: h.add_child(l)
+
+static func brought(tag: String, n: Array, size: int, named := false) -> Label:
+	if n[0] < 1: return null
+	var l := label(("%s " % tag if named else "") + ("%d → %d" % n if n[1] != n[0] else str(n[0])), "InkBold")
 	l.name = "Brings" + tag
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	l.add_theme_font_size_override("font_size", 22 if named else maxi(17, int(px * 0.8)))
+	l.add_theme_font_size_override("font_size", size)
 	if n[1] > n[0] and n[1] in [2, 4, 6]:
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color("#e0ac45")
 		s.set_corner_radius_all(5)
 		s.content_margin_left = 4; s.content_margin_right = 4
 		l.add_theme_stylebox_override("normal", s)
-	h.add_child(l)
+	return l
 
 # the building's footprint as a little plan of tiles, whatever its shape
 static func footprint(def, cell := 17, turned := false) -> TextureRect:

@@ -24,6 +24,11 @@ It is on gold when it reaches 2, 4 or 6. A copy that adds nothing shows just `3`
 room the tile leaves rarity to its top edge, and the aura mark to the sheet when both counts show. `TagCounts.brings(run, def)` counts as
 the battle does, relics and copies included. The inventory's counts include a building that waits there for its place.
 
+A relic for a faction or element shows the same count: `3 → 4` under its name on the tile, `Storm 3 → 4` under its text on the sheet
+(Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. Where an event changes a building's faction or
+element, each choice shows what that building would bring it to, and the tag it has now shows its count, then what it falls to (`4 → 3`)
+once another is chosen. `TagCounts.relic_brings` and `retag_brings` work them out.
+
 **Choosing a tile.** Clicking a tile (or pressing A on a controller) selects it, and the **inspector** shows its full
 stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
 usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can

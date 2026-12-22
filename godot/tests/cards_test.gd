@@ -338,6 +338,14 @@ func _counts() -> void:
 		card = Tile.new().setup({"def": b, "width": 138, "brings": {b.faction: [0, 1], b.element: [0, 1]}})
 		ok(said.call(card).is_empty(), b.id + ": a count for a tag you own none of")
 		card.free()
+	# a relic's card, and a count that falls
+	for x in [[{"Storm": [3, 4]}, ["3 → 4"]], [{"Storm": [0, 1]}, []], [{}, []]]:
+		var relic: Control = Tile.new().setup({"name": "Thunder Horn", "width": 138, "brings": x[0]})
+		ok(said.call(relic) == x[1], "a relic's card says %s" % [said.call(relic)])
+		relic.free()
+	var falls: Label = Kit.brought("Storm", [4, 3], 22)
+	ok(falls.text == "4 → 3" and not falls.has_theme_stylebox_override("normal"), "a count that falls is not on gold")
+	falls.free()
 
 func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads

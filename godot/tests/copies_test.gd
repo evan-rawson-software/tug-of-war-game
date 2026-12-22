@@ -74,6 +74,27 @@ func run() -> bool:
 			var k: String = ("f" if tag == d.faction else "e") + tag
 			ok(brings[tag] == [shown.get(k, 0), after[k]], "%s brings %s to %s" % [x[0], tag, brings[tag]])
 			ok(after[k] == shown.get(k, 0) + (0 if x[0] == "b_shadow" else 1), "%s: %s goes from %d to %d" % [x[0], tag, shown.get(k, 0), after[k]])
+	# so does a relic (Evan, 2026-12-22: "Yes, show it there too"), and changing a building's faction or element
+	for r in Run.RELICS():
+		var rb: Dictionary = TagCounts.relic_brings(inv, r.id)
+		var with := inv.duplicate(true)
+		with.relics.append(r.id)
+		var t = r.get("tag")
+		var k: String = ("f" if t in GD.FACTIONS else "e") + str(t)
+		ok(rb == ({} if not t else {t: [shown.get(k, 0), TagCounts.count(with)[k]]}), "%s brings %s" % [r.id, rb])
+	for e in inv.pool:
+		for axis in ["faction", "element"]:
+			for tag in (GD.FACTIONS if axis == "faction" else GD.ELEMENTS):
+				if tag == e[axis]: continue
+				var changed := inv.duplicate(true)
+				changed.event = {"kind": "retag", "keys": [e.key]}
+				changed.phase = "event"
+				ok(Run.eventChoose(changed, {"key": e.key, "tag": tag}), "%s becomes %s" % [e.id, tag])
+				var then: Dictionary = TagCounts.count(changed)
+				for x in [tag, e[axis]]:
+					var k: String = axis[0] + x
+					var said: Array = TagCounts.retag_brings(inv, e.key, axis, x, tag)
+					ok(said == [shown.get(k, 0), then.get(k, 0)], "%s to %s: %s goes %s, really %s to %s" % [e.id, tag, x, said, shown.get(k, 0), then.get(k, 0)])
 	# levels grow a rolled building in step: the roll stays the same share at every level
 	var s1 = Sim.effectiveSpec(side, b3, 1)
 	var s5 = Sim.effectiveSpec(side, b3, 5)

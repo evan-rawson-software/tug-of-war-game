@@ -43,7 +43,7 @@ func enter(_d := {}) -> void:
 		for i in o.relics.size():
 			var id: String = o.relics[i]
 			var r = Run.RELIC(id)
-			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), 
+			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
 		col.add_child(section("Take one relic"))
 		shelf = Shelf.new()
@@ -172,7 +172,7 @@ func _counter_line(o: Dictionary) -> String:
 	return "%s is strong against the %s that beat you." % [GD.DEF[cid].name, "unarmored units" if armor == "Unarmored" else armor + " armor"]
 
 func _relic_detail(id: String) -> Control:
-	return main.relic_sheet(id)
+	return main.relic_sheet(id, 110, TagCounts.relic_brings(main.run, id))
 
 func _head_detail(p: Dictionary) -> Control:
 	return main.upgrade_sheet(p)

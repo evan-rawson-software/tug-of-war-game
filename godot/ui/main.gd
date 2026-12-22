@@ -365,7 +365,8 @@ func bag_arrange(layout: Dictionary) -> void:
 	elif Run.arrange(run, layout): save_run()
 
 # a relic: its picture, its name and what it does
-func relic_sheet(id: String, px := 110) -> Control:
+# brings: what it takes your count of its faction or element to (TagCounts.relic_brings)
+func relic_sheet(id: String, px := 110, brings := {}) -> Control:
 	var r = Run.RELIC(id)
 	var nm: String = r.name if r else id
 	var top := Kit.hbox(16)
@@ -377,6 +378,11 @@ func relic_sheet(id: String, px := 110) -> Control:
 	tv.add_child(Kit.label(nm, "InkHeading", true))
 	var txt := Run.describeRelic(id).trim_prefix(nm + ": ")
 	tv.add_child(Kit.label(txt.substr(0, 1).to_upper() + txt.substr(1), "Ink", true))
+	for tag in brings:
+		var n := Kit.brought(tag, brings[tag], 22, true)
+		if n:
+			n.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+			tv.add_child(n)
 	top.add_child(tv)
 	return top
 

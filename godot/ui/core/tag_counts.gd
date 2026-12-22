@@ -9,9 +9,12 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
+static func _defs(run: Dictionary) -> Array:
+	return run.pool.map(func(p): return Run.defFor(p))
+
 # extra: a building definition that isn't yours yet
 static func _tags(run: Dictionary, extra = null) -> Dictionary:
-	var defs: Array = run.pool.map(func(p): return Run.defFor(p))
+	var defs := _defs(run)
 	if extra != null: defs.append(extra)
 	return Sim.tagCounts(defs, Run.tagBonus(run))
 
@@ -28,6 +31,23 @@ static func brings(run: Dictionary, def: Dictionary) -> Dictionary:
 	var n := {}
 	for tag in [def.faction, def.element]: n[tag] = [int(now.get(tag, 0)), int(then[tag])]
 	return n
+
+# what a relic brings its faction or element to, the same way; nothing for one with a rule of its own
+static func relic_brings(run: Dictionary, id: String) -> Dictionary:
+	var r = Run.RELIC(id)
+	if r == null or not r.get("tag"): return {}
+	var n := int(_tags(run).get(r.tag, 0))
+	return {r.tag: [n, n + 1]}
+
+# what giving the building with this key a new faction or element (axis) brings that tag to: [now, then]. For the tag it has now: what it
+# falls to once it becomes `to` instead
+static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = null) -> Array:
+	var defs := _defs(run)
+	for i in defs.size():
+		if run.pool[i].key == key:
+			defs[i] = defs[i].duplicate()
+			if to != null: defs[i][axis] = to
+	return [int(_tags(run).get(tag, 0)), int(Sim.tagCounts(defs, Run.tagBonus(run)).get(tag, 0))]
 
 func setup(run: Dictionary) -> Control:
 	add_theme_constant_override("h_separation", 14); add_theme_constant_override("v_separation", 8)
