@@ -77,3 +77,11 @@ def _meshes(u):
 
 def _verts(ob):
     return [ob.matrix_world @ v.co for v in ob.data.vertices]
+
+
+def rings_out(u):
+    """kit's torus() winds its faces inward, so rings and bone ribs bake as if lit from inside (dark brown bone). Call this first in build()."""
+    torus = u.torus
+    def out(*a, **k):
+        o = torus(*a, **k); o.data.flip_normals(); return o
+    u.torus = out
