@@ -1,12 +1,12 @@
-# Parts shared by the build area's borders (base_court.py, base_yard.py, base_terrace.py): one model each, the whole ring
-# round the 7 x 7 board with the things lying about beside it, drawn by godot/battle_ui/base_ground.gd.
+# Parts for the build area's border (base_court.py) and what stands on its closed tiles (base_wild.py). A border is one
+# model: the whole ring round the 7 x 7 board with the things lying about beside it, drawn by godot/battle_ui/base_ground.gd.
 #
 # 1 m = 1 tile, the origin on the ground under the board's middle, front -Y, the tower and the lane on the right (+X). The
 # tiles' top is at TOP; the ring stands between IN (the tiles' edge) and OUT. Keep the front low (nothing over TOP + 0.14
 # but the corners), so it never hides a tile; the back may stand taller. The gold mine has its own place at the front left
 # (x under -4.2, y under 0): leave it free.
 import math, random
-from rock_parts import Plain, crag, pebbles, tuft, beam, stake, nuggets
+from rock_parts import Plain, crag, tuft, beam
 
 TOP, IN, OUT = 0.32, 3.52, 3.95
 BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)), 'flags': ('body', (0, 0, 1))}
@@ -63,19 +63,3 @@ def barrel(u, x, y, z=0.0, k=1.0):
 def crate(u, x, y, z, s, rot):
     u.box('wood', 'body', (s, s, s), (x, y, z + s / 2), rot=(0, 0, rot), bevel=0.012, seg=1)
     for q in (0.09, 0.91): u.box('woodL', 'body', (s * 1.06, s * 1.06, s * 0.13), (x, y, z + s * q), rot=(0, 0, rot), bevel=0.008, seg=1)
-
-
-def logs(u, x, y, rot, n=3, L=0.95, r=0.095):
-    c, s = math.cos(rot), math.sin(rot)
-    for row in range(n):
-        for i in range(n - row):
-            o = (i - (n - row - 1) / 2) * r * 2.05; z = r + row * r * 1.78
-            a = (x - c * L / 2 - s * o, y - s * L / 2 + c * o, z); b = (x + c * L / 2 - s * o, y + s * L / 2 + c * o, z)
-            u.limb('bark', 'body', a, b, r, r * 0.94, 8)
-            for e, d in ((a, -1), (b, 1)): u.cyl('woodL', 'body', r * 0.82, r * 0.82, 0.012, (e[0] + c * d * 0.004, e[1] + s * d * 0.004, z), rot=(0, math.pi / 2, rot), n=8)
-
-
-def torch(u, x, y, z, h=0.55):
-    u.limb('woodD', 'body', (x, y, z), (x, y, z + h), 0.035, 0.042, 7)
-    u.lathe('iron', 'body', [(0.045, 0), (0.095, 0.10), (0.075, 0.10), (0.0, 0.05)], (x, y, z + h - 0.02), n=8)
-    u.cyl('glow', 'body', 0.07, 0.0, 0.20, (x, y, z + h + 0.15), n=7); u.cyl('glow', 'body', 0.04, 0.0, 0.14, (x + 0.03, y - 0.03, z + h + 0.12), n=5)

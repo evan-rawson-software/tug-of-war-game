@@ -2,12 +2,12 @@
 """Paints the ground of the build area (godot/battle_ui/base_ground.gd): original art, made stroke by stroke with
 paint_floor.py's brush (numpy and Pillow, no network), so it matches the lane's floor.
 
-Writes godot/battle_ui/textures/base/<look>_open.png and <look>_wild.png: the whole board once, 8 x 8 tiles (the 7 x 7
-tiles and half a tile of rim all round), so no tile repeats. "open" is every tile ready to build on, its grid painted
-in; "wild" every tile not opened yet. Alpha: the paint's height; the shader (base_ground.gdshader) lets the higher paint
+Writes godot/battle_ui/textures/base/court_open.png and court_wild.png (the look is called Mason's Court): the whole board
+once, 8 x 8 tiles (the 7 x 7 tiles and half a tile of rim all round), so no tile repeats. "open" is every tile ready to
+build on, pale slabs with the grid as deep mossy joints; "wild" every tile not opened yet, dark and overgrown. Alpha: the paint's height; the shader (base_ground.gdshader) lets the higher paint
 win where an open tile meets a wild one, so the border between them is ragged. One tile is 2 painting units.
 
-Run: python3 -I godot/battle/tools/paint_base.py [court|yard|terrace ...]
+Run: python3 godot/battle/tools/paint_base.py
 """
 import math, os, sys
 import numpy as np
@@ -130,13 +130,15 @@ def court():
     rs = np.random.default_rng(611)
     sh = Sheet(W, W, P)
     boxes = []
-    lay = [[(0, 0, 1, 1)], [(0, 0, .56, 1), (.56, 0, 1, 1)], [(0, 0, 1, .5), (0, .5, 1, 1)], [(0, 0, .6, .55), (.6, 0, 1, .55), (0, .55, .42, 1), (.42, .55, 1, 1)],
-           [(0, 0, .5, 1), (.5, 0, 1, .52), (.5, .52, 1, 1)], [(0, 0, 1, .42), (0, .42, .5, 1), (.5, .42, 1, 1)]]
-    last = -1
-    g = 0.055
+    # mostly one great slab to a tile, some of two or three, so a tile reads as one thing
+    one = [(0, 0, 1, 1)]
+    lay = [one, one, one, [(0, 0, .56, 1), (.56, 0, 1, 1)], [(0, 0, 1, .5), (0, .5, 1, 1)], [(0, 0, .5, 1), (.5, 0, 1, .52), (.5, .52, 1, 1)], [(0, 0, 1, .42), (0, .42, .5, 1), (.5, .42, 1, 1)]]
+    last = -1; single = []
+    g = 0.075
     for i, j, x, y in tiles():
         k = rs.integers(len(lay))
-        while k == last: k = rs.integers(len(lay))
+        while k == last and k > 2: k = rs.integers(len(lay))
+        if k < 3: single.append((x, y))
         last = k
         fx, fy = rs.random() < 0.5, rs.random() < 0.5
         for a, b, c, e in lay[k]:
@@ -152,19 +154,25 @@ def court():
             b = [(t, 0.05, t + L, 0.93), (t, 15.07, t + L, 15.95), (0.05, t, 0.93, t + L), (15.07, t, 15.95, t + L)][side]
             boxes.append(b); t += L
     who, d = rects(rs, boxes, 0.035, 0.13)
-    dress(rs, sh, who, d, len(boxes), 0.022, ['#a39b8c', '#aea38f', '#968f86', '#a0937e', '#a9a298'], 0.07, 0.20)
+    dress(rs, sh, who, d, len(boxes), 0.018, ['#b9c0c6', '#c3c8ca', '#adb6c0', '#bcc2c0', '#b3bbc6'], 0.05, 0.14)
+    for x, y in single:          # a line carved round a whole slab, a little in from its edge
+        a, b = 0.27, 1.73; j = lambda: (rs.random() - 0.5) * 0.03
+        for p, q in (((a, a), (b, a)), ((b, a), (b, b)), ((b, b), (a, b)), ((a, b), (a, a))):
+            m = ((p[0] + q[0]) / 2 + j(), (p[1] + q[1]) / 2 + j())
+            L = np.array([p, m, q]) + [x, y]
+            sh.stroke(L + [0.012, 0.026], 0.045, np.array([0.95, 0.97, 1.0]), 0.55, taper=False); sh.stroke(L, 0.042, hexc('#4a525e'), 0.75, taper=False)
     X, Y, fx, fy, dg = tile_at()
     # the grid line itself: a deep joint, dark and mossy, wider than the joints inside a tile
     n = noise(rs, W, W, 26, 3)
-    j = sstep(0.105, 0.05, dg + (n - 0.5) * 0.05)[..., None]
-    moss = hexc('#4c5f2c') * (0.62 + 0.75 * n)[..., None]
+    j = sstep(0.125, 0.07, dg + (n - 0.5) * 0.05)[..., None]
+    moss = hexc('#3d5427') * (0.55 + 0.75 * n)[..., None]
     sh.rgb = sh.rgb * (1 - j) + moss * j
     # moss creeping out of the joints over the stones
-    for x, y in grid_pts(rs, 0.55, 0.10):
-        r = 0.05 + rs.random() * 0.13
+    for x, y in grid_pts(rs, 0.62, 0.08):
+        r = 0.05 + rs.random() * 0.10
         x0, y0, dd, dx, dy = sh.blob(x, y, r * 1.5, r, rs.random() * 3, rs, 0.3)
         sh.dab(x0 + 1, y0 + 3, sstep(-0.01, 0.03, dd) * 0.35, INK)
-        c = GRASS[rs.integers(3)] * (0.8 + 0.25 * rs.random())
+        c = GRASS[rs.integers(3)] * (0.70 + 0.22 * rs.random())
         sh.dab(x0, y0, sstep(-0.012, 0.012, dd) * 0.92, c)
         sh.dab(x0, y0, sstep(0.0, 0.02, dd - r * 0.35 + 0.02 * dx / r) * 0.35, c * 1.35)
     for x, y in grid_pts(rs, 1.7, 0.05): clump(rs, sh, x, y, 0.42 + rs.random() * 0.25, GRASS, None)
@@ -172,9 +180,9 @@ def court():
     save(sh, 'court_open')
 
     sh = Sheet(W, W, P)
-    earth(rs, sh, '#5d5040', ['#4b4034', '#564a3b', '#665844', '#6f614b', '#4f4a3a', '#59603a'])
-    rubble(rs, sh, 330, 1.0)
-    weeds(rs, sh, 300, 0.8)
+    earth(rs, sh, '#453f2c', ['#383524', '#40402a', '#4d4731', '#544c36', '#3b4226', '#46502b'])
+    rubble(rs, sh, 150, 0.9)
+    weeds(rs, sh, 820, 0.9, [hexc(c) for c in ('#3c5f22', '#4a7429', '#5b8730', '#6d973a')])
     save(sh, 'court_wild')
 
 
@@ -189,127 +197,5 @@ def weeds(rs, sh, cnt, k, pal=GRASS, hgt=0.95):
         clump(rs, sh, x, y, k * (0.7 + rs.random() * 0.7), pal, hgt)
 
 
-# ---------- Palisade Yard: raked earth between half-sunk timbers; wild: grass nobody has cleared ----------
-def yard():
-    rs = np.random.default_rng(733)
-    sh = Sheet(W, W, P)
-    earth(rs, sh, '#a5845c', ['#8f7050', '#9b7a55', '#b39168', '#bd9c71', '#a58765', '#96785a'], 1.0, 0.3)
-    X, Y, fx, fy, dg = tile_at()
-    # each tile a trodden pad: paler in the middle, damp and dark along the timbers
-    n = noise(rs, W, W, 70, 3)
-    v = 0.80 + 0.30 * sstep(0.02, 0.55, dg + (n - 0.5) * 0.35)
-    tone = rs.random((N + 2, N + 2)) * 0.10 - 0.05
-    ti, tj = np.clip(((X - T0) / 2).astype(int) + 1, 0, N + 1), np.clip(((Y - T0) / 2).astype(int) + 1, 0, N + 1)
-    sh.rgb *= (v + tone[tj, ti])[..., None]
-    dk, pale = hexc('#6d5038'), hexc('#d2b283')
-    for i, j, x, y in tiles():      # rake marks, straw, a print or two, a pebble
-        a = rs.choice([0.0, math.pi / 2]) + (rs.random() - 0.5) * 0.5
-        cx, cy = x + 1 + (rs.random() - 0.5) * 0.4, y + 1 + (rs.random() - 0.5) * 0.4
-        for k in range(rs.integers(4, 8)):
-            o = (k - 3) * 0.13
-            q = bend(rs, cx - math.sin(a) * o - math.cos(a) * 0.5, cy + math.cos(a) * o - math.sin(a) * 0.5, a, 0.9 + rs.random() * 0.3, 0.18)
-            sh.stroke(q + [0.008, 0.022], 0.035, pale, 0.30); sh.stroke(q, 0.035, dk, 0.32)
-        for k in range(rs.integers(3, 9)):
-            sx, sy = x + 0.2 + rs.random() * 1.6, y + 0.2 + rs.random() * 1.6
-            q = bend(rs, sx, sy, rs.random() * 6.3, 0.14 + rs.random() * 0.16, 0.5, 4)
-            sh.stroke(q + [0.01, 0.02], 0.03, INK, 0.35); sh.stroke(q, 0.028, hexc('#e2c46f') * (0.85 + rs.random() * 0.2), 0.95)
-        for k in range(rs.integers(0, 4)):
-            s = 0.03 + rs.random() * 0.06
-            sh.pebble(x + 0.25 + rs.random() * 1.5, y + 0.25 + rs.random() * 1.5, s * 1.3, s, rs.random() * 3, GREYS[rs.integers(4)], rs, 0.4)
-    # the timbers on the grid lines
-    wood = [hexc(c) for c in ('#7d5a3c', '#8a6746', '#6d4d33', '#957353')]
-    hw = 0.105
-    for ax in (1, 0):
-        for k in range(N + 1):
-            t = 0.0 if ax == 0 else 0.3
-            while t < U:
-                L = min((2.0 if rs.random() < 0.6 else 4.0) - 0.05, U - t)
-                c0 = T0 + 2 * k + (rs.random() - 0.5) * 0.04; sl = (rs.random() - 0.5) * 0.015
-                c = wood[rs.integers(4)] * (0.9 + rs.random() * 0.2)
-                def ln(o, a=0.03, b=None):
-                    b = L - 0.03 if b is None else b
-                    q = np.array([[t + a, c0 + o + sl * a], [t + (a + b) / 2, c0 + o + (rs.random() - 0.5) * 0.012], [t + b, c0 + o + sl * b]])
-                    return q if ax == 0 else q[:, ::-1]
-                sh.stroke(ln(0.05), hw * 2 + 0.10, INK, 0.45, taper=False)
-                sh.stroke(ln(0.0), hw * 2 + 0.035, INK * 0.8, 1.0, taper=False)
-                sh.stroke(ln(0.0, 0.05, L - 0.05), hw * 2, c, 1.0, taper=False)
-                sh.stroke(ln(-hw * 0.62, 0.05, L - 0.05), hw * 0.55, c * 1.32, 0.75, rs, taper=False)
-                sh.stroke(ln(hw * 0.66, 0.05, L - 0.05), hw * 0.5, c * 0.62, 0.7, rs, taper=False)
-                for g in range(int(3 * L)):
-                    a = 0.08 + rs.random() * (L - 0.5); sh.stroke(ln((rs.random() - 0.5) * hw * 1.3, a, min(L - 0.06, a + 0.2 + rs.random() * 0.5)), 0.018, INK, 0.5)
-                for e in (0.12, L - 0.12):
-                    q = ln(0, e - 0.005, e + 0.005)[1]
-                    sh.stroke([q - 0.012, q + 0.012], 0.065, INK, 0.9); sh.stroke([q - 0.016, q], 0.03, hexc('#b9b3a6'), 0.9)
-                t += L + 0.05
-    sh.a = np.clip(0.35 + 0.35 * n, 0, 1)
-    save(sh, 'yard_open')
-
-    sh = Sheet(W, W, P)
-    earth(rs, sh, '#4f5a2b', ['#434d25', '#55602c', '#5f6c31', '#4a4a2a', '#66743a'])
-    pal = [hexc(c) for c in ('#48702a', '#587f2e', '#6c9438', '#7ea344')]
-    weeds(rs, sh, 1150, 0.95, pal)
-    rubble(rs, sh, 26, 0.9)
-    for _ in range(70): flower(rs, sh, *(rs.random(2) * U))
-    save(sh, 'yard_wild')
-
-
-def flower(rs, sh, x, y, k=1.0):
-    c = hexc(['#f3dd6f', '#f6f1e4', '#e58fb1', '#b9c8f2'][rs.integers(4)]); r = 0.045 * k * (0.8 + rs.random() * 0.5)
-    sh.stroke([(x, y + 0.05), (x + 0.01, y + 0.06)], r * 3.0, INK, 0.35)
-    for a in np.arange(5) / 5 * 2 * math.pi + rs.random():
-        q = (x + math.cos(a) * r, y + math.sin(a) * r); sh.stroke([q, (q[0] + 0.004, q[1])], r * 1.5, c, 1.0)
-    sh.stroke([(x, y), (x + 0.004, y)], r * 1.1, hexc('#d98a2b'), 1.0)
-
-
-# ---------- Green Terrace: mown turf in stone kerbs; wild: rocky soil and roots ----------
-def terrace():
-    rs = np.random.default_rng(859)
-    sh = Sheet(W, W, P)
-    big = noise(rs, W, W, 240, 2)
-    X, Y, fx, fy, dg = tile_at()
-    ti, tj = np.floor((X - T0) / 2).astype(int), np.floor((Y - T0) / 2).astype(int)
-    lightT = ((ti + tj) % 2 == 0)
-    sh.rgb[:] = hexc('#5f8a35'); sh.rgb *= (0.88 + 0.24 * big)[..., None]
-    pal = [hexc(c) for c in ('#557f2f', '#648f38', '#739f41', '#82ad4b')]
-    for _ in range(5200):       # short brush strokes of turf, combed one way in each tile
-        x, y = rs.random(2) * U
-        a = -math.pi / 2 + (rs.random() - 0.5) * 1.1; L = 0.16 + rs.random() * 0.22
-        sh.stroke(bend(rs, x, y, a, L, 0.4, 4), 0.05 + rs.random() * 0.05, pal[rs.integers(4)] * (0.86 + 0.28 * big[int(y * P) % W, int(x * P) % W]), 0.55)
-    sh.rgb *= np.where(lightT, 1.09, 0.93)[..., None] * (0.80 + 0.20 * sstep(0.05, 0.42, dg))[..., None]
-    for i, j, x, y in tiles():
-        for k in range(rs.integers(1, 4)): clump(rs, sh, x + 0.3 + rs.random() * 1.4, y + 0.4 + rs.random() * 1.3, 0.45 + rs.random() * 0.3, pal, None)
-        if rs.random() < 0.45:
-            fx0, fy0 = x + 0.4 + rs.random() * 1.2, y + 0.4 + rs.random() * 1.2
-            for k in range(rs.integers(2, 5)): flower(rs, sh, fx0 + (rs.random() - 0.5) * 0.5, fy0 + (rs.random() - 0.5) * 0.4, 0.8)
-    # the kerbs: a row of small set stones on each grid line
-    boxes = []
-    for k in range(N + 1):
-        for ax in (0, 1):
-            t = T0 - 0.1
-            while t < T0 + 2 * N + 0.1:
-                L = 0.30 + rs.random() * 0.34; c = T0 + 2 * k + (rs.random() - 0.5) * 0.02; w = 0.105 + rs.random() * 0.02
-                boxes.append((t, c - w, t + L, c + w) if ax == 0 else (c - w, t, c + w, t + L)); t += L
-    who, d = rects(rs, boxes, 0.02, 0.07)
-    st = Sheet(W, W, P)
-    dress(rs, st, who, d, len(boxes), 0.012, ['#b3a88f', '#c0b498', '#a39a88', '#aca08a'], 0.09, 0.0)
-    on = sstep(0.004, 0.018, d)
-    sha = sstep(0.0, 0.03, np.roll(np.roll(d, 5, 0), 2, 1)) * (1 - on)
-    sh.rgb *= (1 - 0.55 * sha)[..., None]
-    sh.rgb = sh.rgb * (1 - on[..., None]) + st.rgb * on[..., None]
-    for x, y in grid_pts(rs, 0.9, 0.22): clump(rs, sh, x, y + 0.06, 0.32 + rs.random() * 0.2, pal, None, 6)
-    sh.a = np.clip(0.45 + 0.3 * (noise(rs, W, W, 40, 3) - 0.5), 0, 1)
-    save(sh, 'terrace_open')
-
-    sh = Sheet(W, W, P)
-    earth(rs, sh, '#5a4636', ['#493a2e', '#544233', '#66503d', '#705843', '#4c4238'])
-    for _ in range(60):         # roots
-        x, y = rs.random(2) * U; a = rs.random() * 6.3
-        q = bend(rs, x, y, a, 0.7 + rs.random() * 0.9, 0.9, 8)
-        sh.stroke(q + [0.02, 0.05], 0.09, INK, 0.4); sh.stroke(q, 0.075, hexc('#7d6248'), 1.0); sh.stroke(q - [0.005, 0.015], 0.025, hexc('#a98a66'), 0.8)
-    rubble(rs, sh, 420, 1.25)
-    weeds(rs, sh, 110, 0.6, [hexc(c) for c in ('#5c6630', '#6d7538', '#7d8040', '#4e5c2a')])
-    save(sh, 'terrace_wild')
-
-
 if __name__ == '__main__':
-    for t in sys.argv[1:] or ['court', 'yard', 'terrace']: {'court': court, 'yard': yard, 'terrace': terrace}[t]()
+    court()

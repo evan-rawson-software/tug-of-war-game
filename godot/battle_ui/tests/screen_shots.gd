@@ -216,6 +216,25 @@ func _base_shots(pre: String, args: Array) -> void:
 	scr.board.set_pointer(Vector2(3.5, 2.5))
 	await _wait(0.4)
 	await _shot(pre + "base_03_blocked")
+	# the colourblind-safe colours, then Surveyor's Stakes in round 1 (6 tiles more), then the same base in combat
+	scr.set_access({"colorblind": true})
+	ctl.deselect(); scr.board.sync()
+	await _wait(0.4)
+	await _shot(pre + "base_04_safe_colours")
+	scr.set_access({"colorblind": false})
+	ctl.start_round()
+	await _wait(2.5)
+	scr.hud.hide_banner()
+	cam.look_at_base()
+	await _shot(pre + "base_05_combat")
+	ctl.quit_battle(); s = ctl.side()
+	var setup: Dictionary = ctl.setup
+	scr.start(setup, {"record": {}})
+	s = ctl.side(); s.rules["stakes"] = true
+	for i in int(Sim.C("stakesTiles")): s.unlocked[GD.UNLOCK_ORDER[i]] = true
+	scr.board.sync(); scr.hud.hide_banner()
+	await _wait(1.2)
+	await _shot(pre + "base_06_stakes")
 
 # an ability going off on the lane (its burst and ring, the unit's move), close up with the unit picked; then a unit
 # with statuses on it, picked, so the console lists them

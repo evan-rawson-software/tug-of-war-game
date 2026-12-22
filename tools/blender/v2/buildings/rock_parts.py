@@ -60,14 +60,6 @@ def beam(u, mat, a, b, w=0.12, bone='body', bevel=0.02, twist=0.0):
     return o
 
 
-def stake(u, mat, x, y, z0, h, r, bone='body', lean=(0, 0), n=7, tip='woodL'):
-    """A sharpened log, its cut point in paler wood."""
-    t = 0.24 if h > 0.5 else h * 0.42
-    top = (x + lean[0] * h, y + lean[1] * h)
-    u.limb(mat, bone, (x, y, z0), (top[0], top[1], z0 + h - t), r * 1.05, r * 0.96, n)
-    u.limb(tip, bone, (top[0], top[1], z0 + h - t), (top[0] + lean[0] * t, top[1] + lean[1] * t, z0 + h), r * 0.97, 0.008, n, smooth=False)
-
-
 def nuggets(u, cx, cy, z, rx, ry, h, n, seed, bone, mat='ore', size=(0.05, 0.10)):
     """A heap of gold: a mound with nuggets piled over it."""
     r = random.Random(seed)

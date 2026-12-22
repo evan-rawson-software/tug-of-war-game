@@ -11,8 +11,8 @@ uniform sampler2D state : filter_linear, repeat_disable;      // 9 x 9: the 7 x 
 uniform sampler2D noise : filter_linear, repeat_enable;
 uniform float lit = 0.66;
 uniform float emis = 0.10;
-uniform float bias = 0.0;           // how much more of a half cleared tile shows as ready
-uniform vec3 tone = vec3(1.0);
+uniform float bias = -0.06;           // how much more of a half cleared tile shows as ready
+uniform vec3 tone = vec3(0.97);
 uniform vec3 wild_tone = vec3(1.0);
 const vec3 COOL = vec3(0.86, 0.97, 1.12);
 varying vec2 at;             // in tiles from the board's middle
