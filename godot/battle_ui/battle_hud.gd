@@ -108,8 +108,6 @@ var slots: Array = []     # 12 slot controls
 var cards := {}           # id -> {button, price, owned, pic, def, key}
 var mine_btn: Button
 var tower_btn: Button
-var mine_txt: RichTextLabel   # kept for older callers: the tooltip text of the gold mine
-var tower_txt: RichTextLabel
 var strip_panel: PanelContainer
 var strip_txt: RichTextLabel
 var hint_txt: RichTextLabel
@@ -160,7 +158,8 @@ func _on_resize() -> void:
 func _build() -> void:
 	UI.set_screen(get_viewport().get_visible_rect().size)
 	if root: root.queue_free()
-	cards.clear(); slots.clear(); _cmds.clear()
+	for b in _loose(): b.queue_free()
+	cards.clear(); _named.clear(); slots.clear(); _cmds.clear()
 	_tip_from = null; _tip_id = ""
 	_built_k = UI.k
 	root = Control.new(); root.name = "HUD"
@@ -276,7 +275,6 @@ func _build() -> void:
 	speed_btn = _cmd_button("Speed", "cmd"); speed_btn.pressed.connect(func(): ctl.cycle_speed(); _speed_refresh())
 	mine_btn = _cmd_button("GoldMine", "cmd"); mine_btn.pressed.connect(func(): ctl.upgrade_mine())
 	tower_btn = _cmd_button("TowerUpgrade", "cmd"); tower_btn.pressed.connect(func(): ctl.upgrade_tower())
-	mine_txt = UI.rich(14); tower_txt = UI.rich(14)
 	# --- a big banner for round starts and the end ---
 	banner = Control.new(); banner.name = "Banner"; banner.mouse_filter = Control.MOUSE_FILTER_IGNORE; banner.visible = false
 	banner.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -527,13 +525,11 @@ func _commands() -> Array:
 				if n < 8 or not sp.turnable: out[free[1] if sp.turnable else free[0]] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
 		var mc = ctl.mine_cost()
-		mine_txt.text = "[b]Gold mine[/b] Lv %d" % s.mine
 		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": "Max" if mc == null else UI.coin(mc, 12), "badge": "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
 			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]Max level[/color]" if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
 		var tc = ctl.tower_cost()
 		var tg: Dictionary = ctl.tower_gain()
 		var tl: int = ctl.tower_side().towerLvl
-		tower_txt.text = "[b]Tower[/b] Lv %d" % tl
 		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
 			"tip": "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl] + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(tg.dmg), UI.coin(tc, 14)])}
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "enabled": true, "kind": "gold",
@@ -570,6 +566,15 @@ func _commands() -> Array:
 			out[7] = {"btn": cu, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.select_unit(-1)}
 	return out
+
+# the command buttons that are off the card just now: they have no parent, so they are freed by hand
+func _loose() -> Array:
+	return ([start_btn, speed_btn, mine_btn, tower_btn] + _named.values() + cards.values().map(func(c): return c.button)).filter(
+		func(b): return is_instance_valid(b) and b.get_parent() == null)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE:
+		for b in _loose(): b.free()
 
 # a command button made once per name and reused (its press runs the entry's act)
 var _named := {}
@@ -931,7 +936,6 @@ func gold_pos() -> Vector2:
 
 # rebuilds the HUD (after an Accessibility change: text size, team colours)
 func rebuild() -> void:
-	_named.clear()
 	_build()
 	if ctl and not ctl.st.is_empty():
 		minimap.ctl = ctl; minimap.view = view

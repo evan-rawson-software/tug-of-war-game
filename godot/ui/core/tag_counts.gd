@@ -1,21 +1,18 @@
-# How many different buildings you own of each faction and element, with the 2, 4 and 6 marks where a bonus switches on.
-# Factions first, then elements, the most first.
+# What your buildings count for in each faction and element once they all stand (relics that add one included), with the
+# 2, 4 and 6 marks where a bonus switches on. The battle counts the same way (sim.gd tagCounts). Factions first, then
+# elements, the most first.
 extends HFlowContainer
 
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 
 static func count(run: Dictionary) -> Dictionary:
 	var n := {}
-	var seen := {}
-	for p in run.pool:
-		var d = Run.defFor(p)
-		for k in ["f" + d.faction, "e" + d.element]:
-			if seen.has(k + d.id): continue      # copies of one building count once
-			seen[k + d.id] = true
-			n[k] = int(n.get(k, 0)) + 1
+	var c := Sim.tagCounts(run.pool.map(func(p): return Run.defFor(p)), Run.tagBonus(run))
+	for tag in c: n[("f" if tag in GD.FACTIONS else "e") + tag] = int(c[tag])
 	return n
 
 func setup(run: Dictionary) -> Control:

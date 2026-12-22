@@ -791,20 +791,26 @@ static func canPlace(side: SideState, def: Dictionary, x: int, y: int, rot = 0) 
 static func placeCost(side: SideState, def: Dictionary) -> float:
 	return cost(side, def)
 
-static func recount(side: SideState) -> void:
+# how many of each faction and element these buildings count for (the inventory's numbers come from here too). Copies of
+# a building count once for each tag, whatever they rolled (a retagged copy still counts for its own new tag); bonus: what
+# relics add
+static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 	var seen = {}
 	var counts = {}
-	for b in side.placed:
-		# copies of a building count once for each tag (a retagged copy still counts for its own new tag)
-		for tag in [b.def.faction, b.def.element]:
-			var k = base_id(b.def) + "#" + tag
+	for d in defs:
+		for tag in [d.faction, d.element]:
+			var k = base_id(d) + "#" + tag
 			if seen.has(k):
 				continue
 			seen[k] = true
 			counts[tag] = counts.get(tag, 0) + 1
-	if side.tagBonus != null:
-		for k in side.tagBonus:
-			counts[k] = counts.get(k, 0) + int(side.tagBonus[k])
+	if bonus != null:
+		for k in bonus:
+			counts[k] = counts.get(k, 0) + int(bonus[k])
+	return counts
+
+static func recount(side: SideState) -> void:
+	var counts = tagCounts(side.placed.map(func(b): return b.def), side.tagBonus)
 	side.counts = counts
 	side.levels = {}
 	for k in counts:

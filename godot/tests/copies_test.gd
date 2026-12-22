@@ -46,6 +46,25 @@ func run() -> bool:
 	var b3 = put.call(ids[3])
 	ok(b3 != null and b3.level == 3, "a head start goes to its own copy")
 	ok(side.counts.get("Humans") == 1 and side.counts.get("Fire") == 1, "copies count once for bonuses")
+	# the inventory counts tags as the battle does: relics that add one, and copies once whatever they rolled (critic pass 13)
+	const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+	var inv := Run.newRun(6)
+	inv.pool = []
+	inv.bag.open = 48
+	for x in [["b_shadow", [40, 40]], ["b_shadow", [-32, -28]], ["b_light", null], ["b_earth", null], ["u_shadow", null], ["h_shadow", null]]:
+		Run.addToPool(inv, x[0], x[1])
+	inv.relics = Run.RELICS().filter(func(x): return x.get("tag") in ["Shadow", "Storm"]).map(func(x): return x.id)
+	var shown: Dictionary = TagCounts.count(inv)
+	var bt := Sim.newBattle(Run.battleDefs(inv.pool).map(func(d): return d.id), Sim.rollEnemy(3), {"player": {"tagBonus": Run.tagBonus(inv)}})
+	var bs: Sim.SideState = bt.sides[0]
+	bs.gold = 1e6
+	open_all(bs)
+	for d in bs.loadout:
+		var at = spot(bs, d)
+		ok(at != null and Sim.place(bt, 0, d.id, at[0], at[1], at[2]) != null, "placed " + d.name)
+	ok(bs.placed.size() == inv.pool.size() and shown.size() == bs.counts.size(), "every building stands: %d of %d" % [bs.placed.size(), inv.pool.size()])
+	for tag in bs.counts: ok(shown.get(("f" if tag in GD.FACTIONS else "e") + tag) == bs.counts[tag], "the inventory shows %s %s, the battle counts %s" % [tag, shown.get("e" + tag, shown.get("f" + tag)), bs.counts[tag]])
+	ok(shown.eShadow == 4 and shown.eStorm == 1 and shown.fBeastkin == 3, "two rolled copies count once, a relic adds one: %s" % shown)
 	# levels grow a rolled building in step: the roll stays the same share at every level
 	var s1 = Sim.effectiveSpec(side, b3, 1)
 	var s5 = Sim.effectiveSpec(side, b3, 5)

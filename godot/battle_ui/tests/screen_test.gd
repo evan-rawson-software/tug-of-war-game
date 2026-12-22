@@ -146,7 +146,10 @@ func _battle(setup: Dictionary, seed_v: int, coop: bool) -> int:
 		if (done[key][1] as Dictionary).get("acts", []).is_empty(): print("FAIL: nothing recorded"); fails += 1
 	print("battle %d%s: %s in round %d, %d errors so far" % [seed_v, " (co-op)" if coop else "", "won" if ctl.won() else "lost", ctl.st.round, catch.errors.size()])
 	scr.queue_free()
-	await process_frame
+	for i in 3: await process_frame
+	# the battle takes everything it made with it (critic pass 13: about 220 command buttons and their parts stayed)
+	var left := int(Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT))
+	if left > 0: print("FAIL: %d nodes left behind after the battle" % left); fails += 1
 	return fails
 
 func _key(scr, code: int) -> void:
