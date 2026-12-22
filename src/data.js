@@ -141,7 +141,7 @@
     { id: 'd_shadow', name: "Runecaster's Vault", faction: 'Dwarves', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['.#', '.#', '##'], cost: 50,
       unit: U('Runecaster', 1, 150, 30, 2.0, 15, 4.5, 'caster', 'Magic', 'Medium', { weaken: true }),
       text: 'Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.' },
-    { id: 'd_light', name: 'Dawn Cannon', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', shape: ['##..', '####'], cost: 95, // Evan, 2026-12-19 ("Both"): cost 75 to 95, shells 55 to 45 damage, every 3.5 to 4.5 s (placeholders)
+    { id: 'd_light', name: 'Dawnfire Battery', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', shape: ['##..', '####'], cost: 95, // Evan, 2026-12-19 ("Both"): cost 75 to 95, shells 55 to 45 damage, every 3.5 to 4.5 s (placeholders)
       unit: U('Dawn Cannon', 1, 240, 45, 4.5, 24, 3.5, 'siege', 'Siege', 'Heavy', { splash: { r: 3, pct: 0.6 }, breach: 3 }),
       text: 'Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.' },
 
@@ -196,7 +196,7 @@
     { id: 'u_storm', name: 'Barrow of Wights', faction: 'Undead', element: 'Storm', kind: 'spawner', rarity: 'Bronze', shape: ['####'], cost: 50,
       unit: U('Wight', 2, 110, 10, 1.1, 2.5, 5.5, 'melee', 'Slashing', 'Light', { lifesteal: 0.3 }),
       text: 'Life drain: heals for 30% of the damage it deals.' },
-    { id: 'u_earth', name: 'Bonehurler', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', shape: ['.##', '##.', '##.'], cost: 75,
+    { id: 'u_earth', name: 'Boneyard', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', shape: ['.##', '##.', '##.'], cost: 75,
       unit: U('Bonehurler', 1, 200, 45, 3.4, 22, 3.5, 'siege', 'Siege', 'Medium', { splash: { r: 3, pct: 0.5 }, summonOnKill: true }),
       text: 'Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.' },
     { id: 'u_shadow', name: 'Wraithspire', faction: 'Undead', element: 'Shadow', kind: 'spawner', rarity: 'Gold', shape: ['##..', '.##.', '..##'], cost: 110,
@@ -313,8 +313,11 @@
   BUILDINGS.forEach(b => { b.paths = PATHS[b.id]; });
   // Building shapes (Evan, 2026-12-21: "I want the buildings to have more interesting shapes and fitting them on the board should be
   // part of the challenge"): shape is the tiles a building covers, one string per row, back row first and front row last, # for a
-  // tile. w and h are the size of the box around it. The shapes are drafts.
-  BUILDINGS.forEach(b => { b.w = b.shape[0].length; b.h = b.shape.length; });
+  // tile. w and h are the size of the box around it, cells the tiles as [x, y] from its back left corner.
+  BUILDINGS.forEach(b => {
+    b.w = b.shape[0].length; b.h = b.shape.length; b.cells = [];
+    b.shape.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') b.cells.push([x, y]); });
+  });
 
   // Fixed grid growth: a centred gridStart x gridStart square is open at the start, then unlockPerRound tiles a round,
   // ring by ring outward: each ring's edge tiles clockwise from the top, then its corners. Owner's decision 2026-12-18

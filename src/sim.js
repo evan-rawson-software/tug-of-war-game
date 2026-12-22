@@ -121,8 +121,7 @@
   // four ways round. SHAPES[id][turn] lists the tiles as [dx, dy] from the shape's box corner, row by row.
   const SHAPES = {};
   BUILDINGS.forEach(d => {
-    let c = []; d.shape.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') c.push([x, y]); });
-    let h = d.shape.length; const ways = [], seen = {};
+    let c = d.cells, h = d.h; const ways = [], seen = {};
     for (let i = 0; i < 4; i++) {
       const key = c.map(p => p.join()).join(';'); if (seen[key]) break; seen[key] = true; ways.push(c);
       const w2 = h; h = Math.max(...c.map(p => p[0])) + 1; // a quarter turn clockwise: (x, y) goes to (height - 1 - y, x)

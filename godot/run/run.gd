@@ -583,7 +583,7 @@ static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
 		var e = addToPool(run, id)
 		if e == null:
 			return false
-		log_(run, "Added " + BASE(id).name + " to your pool.")
+		log_(run, "Added " + BASE(id).name + " to your deck.")
 		if o.kind == "start":
 			o.buildings.remove_at(i)
 	elif what == "upgrade":
@@ -895,7 +895,7 @@ static func makeEvent(run: Dictionary) -> Dictionary:
 		return {"kind": "upgrade", "title": N.upgradeEvents[ri(run, N.upgradeEvents.size())],
 			"text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.", "keys": ups}
 	return {"kind": "retag", "title": N.retagEvents[ri(run, N.retagEvents.size())],
-		"text": "Choose one building in your pool and change either its faction or its element to a tag you choose.",
+		"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
 		"keys": run.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS}
 
 static func eventChoose(run: Dictionary, choice) -> bool:

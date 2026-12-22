@@ -1,8 +1,8 @@
 # Your base on the battlefield: the build board behind your tower (the browser demo's basePiece in src/screens3d.js,
 # set into the lane like src/lane3d.js setBase). A bevelled stone slab with brass corner caps; grass tiles you can
 # build on, paving under buildings, dark rubble on tiles still locked (gold pins on the ones that open next round);
-# the buildings' painted models; the gold mine beside it. A selected building gets a gold outline and lines to
-# its auras.
+# the buildings' painted models; the gold mine beside it. A selected building gets a gold outline and lines to its
+# auras.
 #
 # Placing, the RTS way: a see-through hologram of the building's own model (ghost_holo.gdshader) follows the pointer,
 # or the controller's tile cursor, or sits where a touch put it. It snaps to the tiles under it with its whole
@@ -445,7 +445,7 @@ func ghost_screen(cam: Camera3D) -> Vector2:
 	if cam.is_position_behind(p): return Vector2.INF
 	return cam.unproject_position(p)
 
-# the aura lines (gold): for the ghost what it would touch, for a selection what it touches
+# the aura (gold) lines: for the ghost what it would touch, for a selection what it touches
 func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:
 	var lines := []   # [from, to, colour, alpha]
 	var centre := func(x) -> Vector3: return Vector3(tx(x.x) + (x.w - 1) / 2.0, TOP + 0.15, tz(x.y) + (x.h - 1) / 2.0)

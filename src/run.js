@@ -377,7 +377,7 @@
     if (what === 'building') {
       const id = o.buildings[i]; if (!id) return false;
       const e = addToPool(run, id); if (!e) return false;
-      log(run, 'Added ' + BASE[id].name + ' to your pool.');
+      log(run, 'Added ' + BASE[id].name + ' to your deck.');
       if (o.kind === 'start') o.buildings.splice(i, 1);
     } else if (what === 'upgrade') { // a head start (the old third argument, a version A or B, is ignored)
       if (o.kind !== 'win') return false;
@@ -542,7 +542,7 @@
         text: 'A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.', keys: ups };
     }
     return { kind: 'retag', title: NAMES.retagEvents[ri(run, NAMES.retagEvents.length)],
-      text: 'Choose one building in your pool and change either its faction or its element to a tag you choose.', keys: run.pool.map(e => e.key), tags: FACTIONS.concat(ELEMENTS) };
+      text: 'Choose one building in your deck and change either its faction or its element to a tag you choose.', keys: run.pool.map(e => e.key), tags: FACTIONS.concat(ELEMENTS) };
   }
   function eventChoose(run, choice) {
     const ev = run.event; if (run.phase !== 'event' || !ev || !choice) return false;

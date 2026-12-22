@@ -144,7 +144,7 @@ func _show_run(r: Dictionary) -> void:
 		g.add_child(Kit.label(("%d%%" % int(b.get("tower_life_left", 0))) if played else "-", "Ink"))
 	_detail.add_child(g)
 	if not r.pool.is_empty():
-		_detail.add_child(Kit.label("Pool", "InkHeading"))
+		_detail.add_child(Kit.label("Deck", "InkHeading"))
 		var names := []
 		for p in r.pool:
 			var d = GD.DEF.get(p.building)

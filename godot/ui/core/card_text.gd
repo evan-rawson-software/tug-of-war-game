@@ -1,5 +1,5 @@
-# What the building cards say (docs/cards.md): the short ability lines (src/cards.js SHORT, copied as is;
-# data.js's full text stays the reference) and the icon tooltips. Plain data and text helpers, no nodes.
+# What the building cards say (docs/cards.md): the short ability lines (src/cards.js SHORT; data.js's full text stays the
+# reference), the icon tooltips and a building's footprint. Plain data and text helpers, no nodes.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -42,9 +42,7 @@ const SHORT := {
 	"de_earth": ["Tower dive", "Waits until your front line reaches the enemy tower, then flies straight at it."],
 	"de_shadow": ["Hex", "Enemies hit deal 10% less damage for 3s."],
 	"de_light": ["Lance charge", "Its first attack deals ×3 damage."],}
-const ROLE := {"melee": "Melee", "ranged": "Ranged", "caster": "Caster", "siege": "Siege", "flying": "Flying"}
-const KIND := {"spawner": "Spawner", "aura": "Aura"}
-const KIND_TIP := {"spawner": "Spawner: sends units up the lane each round", "aura": "Aura: boosts the spawners it touches"}
+const AURA_TIP := "Aura: boosts the spawners it touches"
 const ROLE_TIP := {"melee": "Melee: fights up close", "ranged": "Ranged: shoots from behind the front line", "caster": "Caster: magic from range",
 	"siege": "Siege: long range, hits hard, can't hit flyers", "flying": "Flying: only Reach, ranged and casters can hit it"}
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
@@ -91,6 +89,31 @@ static func num(v) -> String:
 
 static func pct(x) -> String:
 	return "%d%%" % roundi(float(x) * 100)
+
+# ---------- the footprint ----------
+# the tiles a building covers, as [Vector2i] from (0, 0): its own cell list when it has one (`cells` or `shape`, a list of
+# [x, y]), else its whole w by h. x: a building definition, or a building placed in a battle; turned: a quarter turn.
+static func cells_of(x, turned := false) -> Array:
+	var list = x.get("cells")
+	if not (list is Array) or list.is_empty(): list = x.get("shape")
+	var out: Array = []
+	if list is Array and not list.is_empty():
+		for c in list: out.append(Vector2i(int(c[0]), int(c[1])))
+	else:
+		for y in int(x.get("h")):
+			for cx in int(x.get("w")): out.append(Vector2i(cx, y))
+	if turned: out = out.map(func(c): return Vector2i(-c.y, c.x))
+	var lo := Vector2i(999, 999)
+	for c in out: lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
+	return out.map(func(c): return c - lo)
+
+static func cells_tip(cells: Array) -> String:
+	return "Takes %d tile%s" % [cells.size(), "" if cells.size() == 1 else "s"]
+
+# ---------- lines ----------
+# "2× Pikeman": what a spawner sends out each round, or "" for an aura
+static func unit_lead(def: Dictionary) -> String:
+	return "%d× %s" % [int(def.unit.n), def.unit.name] if def.get("unit") != null else ""
 
 # the ability, as a BBCode line for a RichTextLabel
 static func ability_bb(def: Dictionary) -> String:
