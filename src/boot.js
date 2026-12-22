@@ -33,10 +33,10 @@
     'Tap any unit in battle to see its stats.',
     'A splash hits at most three enemies, the main target included.',
     'Each level makes a building\u2019s units stronger. At level 4 you pick one of two upgrade paths.',
-    'A head start makes a building arrive a level higher in every battle, up to two levels.',
+    'A camp or anvil upgrade makes a building start every battle a level higher.',
     'From round {ot}, overtime makes every unit on both sides hit harder each round.', // {ot}: DATA.CFG.overtimeFrom, once data.js has run
     'A tower upgrade raises its maximum life and damage, but does not heal it.',
-    'Scout a camp on the map to see its tower\u2019s life and how many kinds of building it brings.',
+    'Tap a stop on the map to see who you would fight there.',
     'The starting shop has one free reroll.',
     'Relics come from elites, shops and the mid-run boss, who also pays a Gold building.',
     'Shops buy buildings too. Selling is the only way to remove one.',

@@ -541,7 +541,7 @@ func big_room_line(d) -> String:
 		if k > n: n = k; big.clear()
 		big.append(b)
 	if big.is_empty(): return ""
-	var names := " and ".join(big.map(func(b): return "[b]%s[/b]" % b.name))
+	var names := " and ".join(big.map(func(b): return "[b]%s[/b]" % b.name)) if big.size() < 3 else "%d big buildings" % big.size()
 	for b in big:
 		if fits_turned(b, -1): return " Leave room for %s." % names
 	return " No room left for %s." % names

@@ -73,7 +73,7 @@
     const head = id => (runCtx && runCtx.heads && runCtx.heads[id]) || 0; // a head start: arrives that many levels higher
     const sh = Cards.shelf(list.map(b => ({ def: b, price: b.cost, cls: picked.includes(b.id) ? 'added' : full ? 'full' : '', quick: pickBtn(b), actions: () => [pickBtn(b, true)],
       badge: head(b.id) ? `<span class="chip goldt" data-tip="Arrives at level ${1 + head(b.id)} in every battle">Lv ${1 + head(b.id)}</span>` : '',
-      detail: () => Cards.sheet(b, { title: head(b.id) ? ` <span class="chip goldt">Head start: arrives at level ${1 + head(b.id)}</span>` : '' }) })),
+      detail: () => Cards.sheet(b, { title: head(b.id) ? ` <span class="chip goldt">Lv ${1 + head(b.id)}</span>` : '' }) })),
       { sel: list.findIndex(b => b.id === loadSel), label: 'Buildings', onSel: i => { loadSel = list[i].id; } });
     c.appendChild(sh); sh.settle();
     if (!list.length) c.appendChild(el('div', 'mute', 'No building matches both filters.'));
@@ -123,11 +123,11 @@
     $('gold').innerHTML = coin(side.gold);
     $('inc').innerHTML = 'Income +' + Game.incomePreview(side, st.round);
     const ot = Game.overtimePush(st.round), otNext = ot ? '' : (st.round + 1 >= CFG.overtimeFrom ? ' Overtime starts next round.' : '');
-    $('incomeLine').textContent = (ot ? 'Overtime: every unit on both sides deals +' + Math.round(ot * 100) + '% damage this round, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '. ' : '') + 'Base income rises ' + CFG.incomeGrowth + ' each round.' + otNext;
+    $('incomeLine').textContent = (ot ? 'Overtime: every unit on both sides deals +' + Math.round(ot * 100) + '% damage this round, more each round. ' : '') + (side.lastIncome.length ? 'Last round: ' + side.lastIncome.map(l => l[0] + ' +' + l[1]).join(', ') + '.' : '') + otNext;
     const mc = Game.mineCost(side), tc = Game.towerCost(T), tg = Game.towerGain(T);
     $('btnMine').innerHTML = `<b>Gold mine</b> ${lv(side.mine)}` + (mc == null ? '<span class="sub">Max level</span>' : `<span class="sub">+${CFG.mineIncome} income</span><span class="goldt">Upgrade ${coin(mc)}</span>`);
     $('btnMine').disabled = mc == null || side.gold < mc;
-    $('btnTower').innerHTML = `<b>${co ? 'Team tower' : 'Tower'}</b> ${lv(T.towerLvl)}` + (tc == null ? '<span class="sub">Max level</span>' : `<span class="sub">+${tg.hp} max HP (no heal), +${tg.dmg} DMG</span><span class="goldt">Upgrade ${coin(tc)}</span>`);
+    $('btnTower').innerHTML = `<b>${co ? 'Team tower' : 'Tower'}</b> ${lv(T.towerLvl)}` + (tc == null ? '<span class="sub">Max level</span>' : `<span class="sub">+${tg.hp} max HP, +${tg.dmg} DMG</span><span class="goldt">Upgrade ${coin(tc)}</span>`);
     $('btnTower').disabled = tc == null || side.gold < tc;
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
@@ -142,7 +142,7 @@
     if (co) coopRoundButton(); else $('btnRound').textContent = 'Start round ' + st.round;
     const waiting = side.placed.filter(b => Game.needsPath(b, b.level));
     $('hint').textContent = hint || (waiting.length ? waiting.map(b => b.def.name).join(', ') + (waiting.length > 1 ? ' wait' : ' waits') + ' for a path pick: tap ' + (waiting.length > 1 ? 'one' : 'it') + '.' : '') ||
-      (side.placed.some(b => b.def.kind === 'spawner') || st.units.some(u => u.side === 0 && u.owner === mi()) ? '' : 'No spawners yet. Nothing will defend your tower.') || (co ? coopReadyLine() : '');
+      (side.placed.some(b => b.def.kind === 'spawner') || st.units.some(u => u.side === 0 && u.owner === mi()) ? '' : 'Nothing defends your tower.') || (co ? coopReadyLine() : '');
   }
   function renderStrip() {
     const side = mySide(), s = $('strip'); s.innerHTML = '';
@@ -305,7 +305,7 @@
     const at = spotFor(side, def, x, y, rot), done = at.fits && !!bact('place', selCard, at.x, at.y, rot);
     justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
     const nb = done && side.placed[side.placed.length - 1];
-    if (nb && Game.needsPath(nb, nb.level)) { selUid = nb.uid; selCard = null; rot = 0; hint = def.name + ' arrived at level ' + nb.level + ' (head start): pick its path for this battle.'; return renderBuild(); }
+    if (nb && Game.needsPath(nb, nb.level)) { selUid = nb.uid; selCard = null; rot = 0; hint = def.name + ' arrived at level ' + nb.level + '. Pick its path.'; return renderBuild(); }
     if (!done) hint = def.name + ' doesn\'t fit there.' + (Game.turns(def) > 1 ? ' Tap Turn to try it another way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
