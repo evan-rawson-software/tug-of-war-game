@@ -35,7 +35,7 @@ function step(run, r, out) {
     const nx = R.reachable(run); return R.travel(run, nx[ri(r, nx.length)]); }
   if (run.phase === 'loadout') {
     const keys = run.pool.map(e => e.key); for (let i = keys.length - 1; i > 0; i--) { const j = ri(r, i + 1); const t = keys[i]; keys[i] = keys[j]; keys[j] = t; }
-    const s = R.battleSetup(run, keys.slice(0, 6)); out.push('setup ' + fnv(canon(s)));
+    const s = R.battleSetup(run, keys.slice(0, 1 + ri(r, keys.length))); out.push('setup ' + fnv(canon(s)));
     return R.finishBattle(run, r() < 0.62);
   }
   if (run.phase === 'start-shop') { // the starting shop: a few buys (some refused), maybe the free reroll, then begin

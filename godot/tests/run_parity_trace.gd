@@ -77,7 +77,7 @@ static func step(run: Dictionary, r: Lcg, out: Array) -> bool:
 			var j = ri(r, i + 1)
 			var t = keys[i]; keys[i] = keys[j]; keys[j] = t
 			i -= 1
-		var s = Run.battleSetup(run, keys.slice(0, 6))
+		var s = Run.battleSetup(run, keys.slice(0, 1 + ri(r, keys.size())))
 		out.append("setup " + fnv(canon(s)))
 		return Run.finishBattle(run, r.next() < 0.62)
 	if run.phase == "start-shop":

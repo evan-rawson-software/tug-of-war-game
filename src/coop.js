@@ -77,8 +77,7 @@
 
   // ---- battles ----
   function validKeys(r, keys) {
-    const max = Run.RUN_CFG.loadout;
-    return Array.isArray(keys) && keys.length && keys.length <= max && new Set(keys).size === keys.length && keys.every(k => Run.entry(r, k));
+    return Array.isArray(keys) && keys.length && new Set(keys).size === keys.length && keys.every(k => Run.entry(r, k));
   }
   // the setup the host passes to the battle: player 1 against the node's enemy, each other player against an extra enemy
   function battleSetup(coop) {
@@ -127,7 +126,7 @@
     if ((coop.phase === 'prep' || coop.phase === 'vote') && r.phase === 'map' && coop.votes[p] == null) {
       const reach = reachable(coop); coop.votes[p] = coop.votes[0] != null && reach.includes(coop.votes[0]) ? coop.votes[0] : reach[0]; return true;
     }
-    if (coop.phase === 'loadout' && !coop.ready[p]) { coop.ready[p] = r.pool.map(e => e.key).slice(0, Run.RUN_CFG.loadout); return true; }
+    if (coop.phase === 'loadout' && !coop.ready[p]) { coop.ready[p] = r.pool.map(e => e.key); return true; }
     return false;
   }
 
