@@ -234,7 +234,8 @@ func _play() -> void:
 		var c: Dictionary = run.coop
 		if name == "end":
 			if final_hash != "":
-				await frames(30 if p == 0 else 4)   # the host lets the last views go out first
+				if p == 0: await create_timer(3.0).timeout   # the host closes the room for everyone, so the guests go first
+				else: await frames(4)
 				var lb := find_button(main.screen, "Leave the room")
 				_ok(lb != null, "the end screen offers Leave the room")
 				_finish()
