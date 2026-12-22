@@ -161,8 +161,9 @@
     for (const k in counts) side.levels[k] = counts[k] >= 6 ? 6 : counts[k] >= 4 ? 4 : counts[k] >= 2 ? 2 : 0;
   }
   // one placement for each copy you own (Evan, 2026-12-21: "Instead of being able to place the same building multiple times, you need to
-  // acquire another copy to be able to place it"): every entry a player brings is one copy. Selling it in battle hands it back.
-  const usedUp = (side, def) => side.team === 0 && side.placed.some(b => b.def === def);
+  // acquire another copy to be able to place it"): every entry a side brings is one copy. Selling it in battle hands it back.
+  // Enemies follow the same rule (Evan, 2026-12-22: "Yes, only once"), so a small pool puts its gold into upgrades.
+  const usedUp = (side, def) => side.placed.some(b => b.def === def);
   function place(st, si, defId, x, y, rot) {
     const side = st.sides[si], def = DEF[defId];
     if (st.phase !== 'build' || !def || !side.loadout.includes(def) || usedUp(side, def)) return false;
@@ -1177,19 +1178,19 @@
     if (info && side.placed.length >= 4) {
       const sp = side.placed.filter(b => b.def.kind === 'spawner' && b.placedRound <= st.round - 2);
       const worst = sp.map(b => [aiScore(st, b.def, info, ei), b]).sort((a, b) => a[0] - b[0])[0];
-      const bestPool = pool.filter(d => d.kind === 'spawner').map(d => aiScore(st, d, info, ei)).sort((a, b) => b - a)[0];
+      const bestPool = pool.filter(d => d.kind === 'spawner' && !usedUp(side, d)).map(d => aiScore(st, d, info, ei)).sort((a, b) => b - a)[0];
       if (worst && worst[0] < -1 && bestPool > worst[0] + 8) sell(st, ei, worst[1].uid);
     }
     if (saving) return;
     // owner's decision after the fifth playtest: the enemy upgrades smartly. Each step it compares a new building with a
     // spawner upgrade by value per gold (milestone levels, which it used to take first, no longer exist).
-    // A spawner's strength is units per spawn times the level's stat multiplier; a new copy counts as one level-1 copy.
+    // A spawner's strength is units per spawn times the level's stat multiplier; a new building counts as one level-1 copy.
     const strength = (b, L) => b.def.unit.n * levelMult(b.def.unit, L);
     const upGain = b => (strength(b, b.level + 1) - strength(b, b.level)) / strength(b, 1);
     for (let guard = 0; guard < 18; guard++) {
       const ups = side.placed.filter(b => b.def.kind === 'spawner').map(b => [upgradeCost(side, b), aiScore(st, b.def, info, ei), b])
         .filter(x => x[0] != null && x[0] <= side.gold && x[1] > 0);
-      const opts = pool.filter(d => cost(side, d) <= side.gold && aiSpot(st, d, ei)).map(d => [aiScore(st, d, info, ei), d]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
+      const opts = pool.filter(d => !usedUp(side, d) && cost(side, d) <= side.gold && aiSpot(st, d, ei)).map(d => [aiScore(st, d, info, ei), d]).filter(x => x[0] > 0).sort((a, b) => b[0] - a[0]);
       let pick = opts[0];
       if (pick && opts.length > 1 && r() < st.ai.mistake) pick = opts[Math.min(opts.length - 1, 1 + Math.floor(r() * 2))];
       const bestUp = ups.map(x => [x[1] * upGain(x[2]) / x[0], x[2]]).sort((a, b) => b[0] - a[0])[0];

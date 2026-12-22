@@ -67,8 +67,13 @@
     eliteWeights: { Bronze: 1, Silver: 3, Gold: 3 },  // placeholder: elite wins (rarer buildings)
     // stat rolls (Evan, 2026-12-21: "some variance in the stats of buildings, rolled each time they are presented as rewards"): every
     // building on offer rolls up to rollMax percent either way (Evan: "Up to 40%"), in steps of rollStep. A spawner rolls its units' health and damage
-    // apart; an aura rolls the damage it adds. The price stays the same. 0 turns rolls off. The step is a placeholder.
+    // apart; an aura rolls two numbers too, and the damage it adds changes by their average, so a perfect roll is as rare on every building.
+    // The price stays the same. 0 turns rolls off. The step is a placeholder.
     rollMax: 40, rollStep: 5,
+    // how good a copy's roll is (Evan, 2026-12-22: "how close to the maximum rolls each building is ... color coding"), worst to best. `at` is
+    // the least share of the way from the worst roll (0) to the best (1). His colours and his 99%; the names and the other marks are Claude's.
+    // How often each turns up: 12%, 24%, 27%, 21%, 12%, 3%, and 1 in 289.
+    rollRanks: [{ name: 'Cracked', at: 0 }, { name: 'Dull', at: 0.25 }, { name: 'Fair', at: 0.42 }, { name: 'Fine', at: 0.58 }, { name: 'Choice', at: 0.75 }, { name: 'Masterful', at: 0.9 }, { name: 'Flawless', at: 0.99 }],
     // shop
     shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
     price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
@@ -157,23 +162,29 @@
     if (hasRoll(roll)) e.roll = roll.slice();
     run.pool.push(e); return e;
   }
-  // ---- stat rolls: percent, whole steps of RUN_CFG.rollStep; [health, damage] for a spawner, [damage added] for an aura ----
+  // ---- stat rolls: percent, whole steps of RUN_CFG.rollStep; [health, damage] for a spawner; an aura's two are averaged ----
   const hasRoll = roll => Array.isArray(roll) && roll.some(x => x !== 0);
-  function rollFor(run, id) {
+  // a copy's place between the worst roll (0) and the best (1), and the rank it earns (0 red to 6 holographic); no roll is an average one
+  const rollScore = roll => { const m = RUN_CFG.rollMax; return hasRoll(roll) && m > 0 ? (roll[0] + roll[1] + 2 * m) / (4 * m) : 0.5; };
+  const rankAt = score => { let k = 0; RUN_CFG.rollRanks.forEach((r, i) => { if (score >= r.at - 1e-9) k = i; }); return k; };
+  const rollRank = roll => rankAt(rollScore(roll));
+  // the rank of one number on the card by its own roll; the top rank belongs to a whole copy, so one perfect number shows as orange
+  const statRank = x => Math.min(RUN_CFG.rollRanks.length - 2, rankAt(RUN_CFG.rollMax > 0 ? (x + RUN_CFG.rollMax) / (2 * RUN_CFG.rollMax) : 0.5));
+  function rollFor(run) {
     const n = RUN_CFG.rollMax > 0 ? Math.floor(RUN_CFG.rollMax / RUN_CFG.rollStep) : 0; if (!n) return null;
     const one = () => (ri(run, 2 * n + 1) - n) * RUN_CFG.rollStep;
-    return BASE[id].kind === 'spawner' ? [one(), one()] : [one()];
+    return [one(), one()];
   }
-  const rollAll = (run, ids) => ids.map(id => rollFor(run, id));
+  const rollAll = (run, ids) => ids.map(() => rollFor(run));
   function applyRoll(d, roll) {
     if (d.unit) d.unit = Object.assign({}, d.unit, { hp: d.unit.hp * (100 + roll[0]) / 100, dmg: d.unit.dmg * (100 + roll[1]) / 100 });
-    else d.supRoll = (100 + roll[0]) / 100;
+    else d.supRoll = (200 + roll[0] + roll[1]) / 200;
     d.roll = roll.slice();
   }
   // a roll read back from a battle id: null when it isn't one this building could have rolled
-  function readRoll(b, text) {
+  function readRoll(text) {
     const parts = String(text).split('_'), roll = parts.map(Number);
-    return roll.length === (b.kind === 'spawner' ? 2 : 1) && roll.every((x, i) => Number.isInteger(x) && String(x) === parts[i] && Math.abs(x) <= RUN_CFG.rollMax && x % RUN_CFG.rollStep === 0) ? roll : null;
+    return roll.length === 2 && roll.every((x, i) => Number.isInteger(x) && String(x) === parts[i] && Math.abs(x) <= RUN_CFG.rollMax && x % RUN_CFG.rollStep === 0) ? roll : null;
   }
   // the building definition used in battle; retagged and rolled entries get their own registered variant
   // ("base#-#Faction#Element", then "#health_damage" for a roll). `copy` (2, 3, ...) tells apart copies in one battle that are otherwise
@@ -189,6 +200,8 @@
     if (rolled) applyRoll(d, e.roll);
     Game.DEF[id] = d; return d;
   }
+  // a building on offer, as it would be with the roll it is offered with
+  const offerDef = (id, roll) => defFor({ id, faction: BASE[id].faction, element: BASE[id].element, roll });
   // the battle definitions of the copies brought, each one its own
   function battleDefs(entries) {
     const seen = {};
@@ -200,7 +213,7 @@
     if (Game.DEF[id]) return Game.DEF[id];
     const [base, up, faction, element, roll, copy] = String(id).split('#');
     if (!BASE[base] || !FACTIONS.includes(faction) || !ELEMENTS.includes(element) || (up !== '-' && up !== 'A' && up !== 'B')) return null;
-    const r = roll ? readRoll(BASE[base], roll) : null, n = copy ? Number(copy) : 0; if ((roll && !r) || (copy && !(Number.isInteger(n) && n >= 2 && n <= 99))) return null;
+    const r = roll ? readRoll(roll) : null, n = copy ? Number(copy) : 0; if ((roll && !r) || (copy && !(Number.isInteger(n) && n >= 2 && n <= 99))) return null;
     const d = defFor({ id: base, faction, element, roll: r }, n);
     if (d && d.id !== id) Game.DEF[id] = d;
     return d;
@@ -399,7 +412,7 @@
     if (!c.length) { o.counterId = null; return; }
     const pick = c[Math.floor(rnd(run) * c.length)].id;
     const at = o.buildings.length ? Math.floor(rnd(run) * o.buildings.length) : 0;
-    o.buildings[at] = pick; o.rolls[at] = rollFor(run, pick);
+    o.buildings[at] = pick; o.rolls[at] = rollFor(run);
     o.counterId = pick;
   }
   function makeOffer(run, kind) {
@@ -544,7 +557,7 @@
     const deals = first ? RUN_CFG.firstShopDeals : 0; // the first market's deals (owner's decision): cheap Bronze buildings and one cheap relic
     const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings - deals).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
     if (deals) items.unshift(...drawBuildings(run, 'loss', items.map(x => x.id), deals).filter(id => !items.some(x => x.id === id)).map(id => ({ kind: 'building', id, price: RUN_CFG.firstShopCheap, sold: false, cheap: true })));
-    for (const it of items) it.roll = rollFor(run, it.id);
+    for (const it of items) it.roll = rollFor(run);
     // the first market's cheap relic is always a rule relic (owner's decision after the tenth playtest's relic pass, "Market relic")
     const free = RELICS.filter(r => !run.relics.includes(r.id)), rule = first ? shuffle(run, free.filter(r => r.rule))[0] : null;
     (rule ? [rule].concat(shuffle(run, free.filter(r => r !== rule))) : shuffle(run, free)).slice(0, RUN_CFG.shopRelics).forEach((r, k) => items.push(first && k === 0
@@ -560,7 +573,7 @@
   const spawnerFor = (run, crowns, but) => run.shop.items.some(it => it !== but && !it.sold && isSpawner(it.id) && it.price <= crowns);
   function stockStart(run) { // fills the unsold places with new buildings, never ones on offer before the reroll or already bought
     const items = run.shop.items, free = items.filter(it => !it.sold), was = free.map(it => it.id).filter(Boolean);
-    const put = (it, id) => { it.id = id; it.price = priceOf(id); it.roll = rollFor(run, id); };
+    const put = (it, id) => { it.id = id; it.price = priceOf(id); it.roll = rollFor(run); };
     drawBuildings(run, 'start', was.length ? was : null, free.length).forEach((id, k) => put(free[k], id));
     if (!hasSpawner(run) && !spawnerFor(run, run.crowns)) {
       const c = buildingCands(run, 'start').filter(b => isSpawner(b.id) && priceOf(b.id) <= run.crowns);
@@ -689,7 +702,7 @@
   const Run = {
     RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
     shopBuy, shopSell, sellValue, shopReroll, buyBlock, canStart, upgradeSave, eventChoose, upgradeNode, campChoose, campOptions, isFight, leave, defFor, describeRelic, describeHeadStart, headOf,
-    battleDefs, hasRoll, upgradable, entry, tagBonus, relicRules, dropLostRelics, RULE_RELICS, defForId, makeEnemy, towerPrice,
+    battleDefs, hasRoll, rollScore, rollRank, statRank, offerDef, upgradable, entry, tagBonus, relicRules, dropLostRelics, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };
   if (inNode) module.exports = Run; else root.Run = Run;
 })(typeof window !== 'undefined' ? window : globalThis);
