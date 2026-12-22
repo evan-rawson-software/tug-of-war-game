@@ -11,14 +11,14 @@ line with the triangle count and a `REVIEW` path: `/tmp/blendwork/<slug>/review.
 the battle camera's view (50 degrees up, from the side), then six frames each of walk, attack and die (and ability,
 where the unit has one).
 It also writes `assets/units/previews/<slug>_strips.jpg` and `<slug>.jpg` for the viewer page.
-View it on a phone: `tools/model-viewer.html?unit=<slug>`.
+To view it, serve the repository over http (`python3 -m http.server`) and open `tools/model-viewer.html?unit=<slug>`.
 
 ## In the game
-The battles draw the light copies in `assets/units/lod/` (see `src/unit-models.js`). After building or changing a
+The battles draw the light copies in `assets/units/lod/` (see `godot/battle/battle_units.gd`). After building or changing a
 unit, make its light copy and check it: `cd tools/blender && timeout 900 /home/claude/bl/bin/python lod.py <slug> --sheet`
 (the sheet, full above light from the battle camera, goes to `/tmp/blendwork/lod_sheet_0.png`), then
 `node tests/unit-models.js`. The frame on which the attack's blow lands (or the arrow or shot leaves) is listed per unit
-in `HIT` in `src/unit-models-core.js`: keep it in step with the unit's `act_attack`. Shots leave from a bone named
+in `HIT` in `godot/battle/battle_units.gd` and in `src/unit-models-core.js` (which the check reads): keep both in step with the unit's `act_attack`. Shots leave from a bone named
 `arrow`, `load`, `flash`, `barrel` or `tip`. Sizes on the lane follow the heights below (1 m = 1.2 world units).
 
 ## Race parts (races.py)
@@ -58,8 +58,8 @@ keeps crews and riders (its `KEEP` list) from being cut away in the light copies
   The texture is 1024 square.
 
 ## What good looks like
-- The silhouette reads at a glance from the battle camera, and the unit is clearly the same unit as in the game
-  today (`src/units3d.js`: its LOOKS entry and the builder for its archetype), only far better made.
+- The silhouette reads at a glance from the battle camera, and the unit is clearly the same unit as in the
+  browser demo's first drawings (`src/units3d.js` in git history, before 2026-12-22), only far better made.
 - Chunky heroic proportions: big hands, feet, shoulders and weapons, a slightly big head.
 - Shapes made from several overlapping pieces with trims, straps, rivets and layers, not single boxes.
 - Animations with weight: anticipation before a strike, a fast hit, follow-through and recovery, a walk with bob
