@@ -39,6 +39,7 @@
     overtimeFrom: 8, overtimePush: 0.1,
     // rule relics (owner's decision after the ninth playtest, "Build all five"):
     // Lone Banner's extra units for a building with no copies, and how often (every loneEvery rounds). Both are placeholders (demo only).
+    stakesTiles: 6, // Surveyor's Stakes: a battle opens with this many more tiles (Evan, 2026-12-21: "Surveyor's Stakes"; 6 is a placeholder)
     latticeReach: 2, // Lattice Compass: an aura reaches buildings this many tiles away (Evan, 2026-12-19: "Reach 2 tiles"; 2 is his number)
     loneN: 1, loneEvery: 3, pennantStep: 0.04, // Mixed Ranks Pennant: +4% damage per kind of spawner placed (placeholder)
     // Boss rules (owner's decision after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"); one is rolled per run.

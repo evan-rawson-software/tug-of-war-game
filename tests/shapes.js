@@ -32,6 +32,10 @@ const battle = (loadout, open) => { const st = G.newBattle(loadout, G.rollEnemy(
 { // the opening board: 5 by 5 in the middle, and shapes may not hang over its edge
   const { s } = battle(['de_frost']); check(G.canPlace(s, DEF.de_frost, 1, 1) && !G.canPlace(s, DEF.de_frost, 0, 1) && G.canPlace(s, DEF.de_frost, 1, 1, 1), 'the long gallery just fits the opening board, both ways');
 }
+{ // Surveyor's Stakes: 6 more tiles from the first round, and never past the whole board
+  const n = r => { const st = G.newBattle(['h_fire'], G.rollEnemy(3), { player: { rules: r } }); return Object.keys(st.sides[0].unlocked).length; };
+  check(n({ stakes: 1 }) === n({}) + D.CFG.stakesTiles && n({}) === 25, "Surveyor's Stakes opens more tiles");
+}
 // ---- the puzzle: random sets of six (picked as often as the draft and rewards offer each rarity), one of each ----
 const bit = (x, y) => 1n << BigInt(y * W + x), open = r => { let m = 0n; D.START_CELLS.concat(D.UNLOCK_ORDER.slice(0, (r - 1) * D.CFG.unlockPerRound)).forEach(c => { m |= bit(c[0], c[1]); }); return m; };
 const spots = {}; for (const id of ids) { spots[id] = []; for (let t = 0; t < G.turns(DEF[id]); t++) { const [w, h] = G.foot(DEF[id], t); for (let y = 0; y + h <= H; y++) for (let x = 0; x + w <= W; x++) { let m = 0n; G.tiles(DEF[id], t).forEach(c => { m |= bit(x + c[0], y + c[1]); }); spots[id].push(m); } } }

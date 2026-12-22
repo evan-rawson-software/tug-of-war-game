@@ -92,6 +92,7 @@
   "supportCap": 0.5,
   "overtimeFrom": 8,
   "overtimePush": 0.1,
+  "stakesTiles": 6,
   "latticeReach": 2,
   "loneN": 1,
   "loneEvery": 3,
@@ -3323,6 +3324,13 @@
     "name": "Lattice Compass",
     "short": "Auras reach 2 tiles",
     "text": "aura buildings reach every building within 2 tiles, not only the ones touching them."
+   },
+   {
+    "id": "r_stakes",
+    "rule": "stakes",
+    "name": "Surveyor's Stakes",
+    "short": "+6 tiles from the start",
+    "text": "your base opens every battle with 6 more tiles."
    },
    {
     "id": "r_pennant",

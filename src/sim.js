@@ -64,7 +64,7 @@
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
       s.head = Object.assign({}, x.head || {}); // run layer: head starts (Evan, 2026-12-19, "Head start"): { building id: extra levels it arrives with }
-      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, pennant, skyhook, lone }; boss rules: { swarm, laststand }
+      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, stakes, pennant, skyhook, lone }; boss rules: { swarm, laststand }
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     // Echoes (docs/design-decisions.md, "Rebuild their real base"): opts.echo is another player's recorded battle.
@@ -112,7 +112,8 @@
   function setUnlocked(side, round) {
     side.unlocked = {};
     START_CELLS.forEach(c => { side.unlocked[c[0] + ',' + c[1]] = true; });
-    const n = Math.min(UNLOCK_ORDER.length, (round - 1) * CFG.unlockPerRound);
+    // Surveyor's Stakes: the base is stakesTiles ahead from the first round on
+    const n = Math.min(UNLOCK_ORDER.length, (round - 1) * CFG.unlockPerRound + (side.rules && side.rules.stakes ? CFG.stakesTiles : 0));
     for (let i = 0; i < n; i++) side.unlocked[UNLOCK_ORDER[i][0] + ',' + UNLOCK_ORDER[i][1]] = true;
   }
 

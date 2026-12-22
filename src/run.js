@@ -106,10 +106,11 @@
   };
   const RELICS = FACTIONS.concat(ELEMENTS).map(tag => ({ id: 'r_' + tag.toLowerCase(), tag, name: RELIC_NAMES[tag] }));
   // rule relics (owner's decision after the ninth playtest, "Build all five"): each changes a rule instead of adding to a count.
-  // Four are left: Kinship Rune only widened the partner mechanic, which is gone (Evan, 2026-12-21).
   // Claude made up the names. The numbers in their text come from data.js (loneN, loneEvery), which are placeholders.
   const RULE_RELICS = [
     { id: 'r_lattice', rule: 'lattice', name: 'Lattice Compass', short: 'Auras reach 2 tiles', text: () => 'aura buildings reach every building within ' + D.CFG.latticeReach + ' tiles, not only the ones touching them.' },
+    // Surveyor's Stakes replaced Kinship Rune, which only widened the partner mechanic (Evan, 2026-12-21: "Surveyor's Stakes")
+    { id: 'r_stakes', rule: 'stakes', name: "Surveyor's Stakes", short: '+' + D.CFG.stakesTiles + ' tiles from the start', text: () => 'your base opens every battle with ' + D.CFG.stakesTiles + ' more tiles.' },
     // Mixed Ranks Pennant replaced Ferryman's Coin (Evan, 2026-12-18, after the tenth playtest: "Replace it", then "Mixed Ranks Pennant")
     { id: 'r_pennant', rule: 'pennant', name: 'Mixed Ranks Pennant', short: '+' + Math.round(D.CFG.pennantStep * 100) + '% dmg per spawner kind', text: () => 'your units deal +' + Math.round(D.CFG.pennantStep * 100) + '% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying).' },
     // Skyhook Charm replaced Pathfinder's Chalk (Evan, 2026-12-18, after the tenth playtest: "Replace it", then "Skyhook")
