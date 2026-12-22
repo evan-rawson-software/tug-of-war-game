@@ -7,8 +7,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Unit, R, Lo, Sc, merge
 from bx_parts import DEMON_PAINT, horn, rock, crack, spikes_row, flame, brazier
 
+from shape import Shape
+
 ID = 'de_earth'
-W, D = 0.82, 0.82
+T = Shape(ID)
 PAINT = dict(DEMON_PAINT)
 PAINT.update({'gst': ('#6f6a78', 'stone'), 'gstD': ('#4b4655', 'stone'), 'cut': ('#a99c86', 'stone'), 'slate': ('#56606c', 'stone')})
 CX, CY = 0.08, 0.1          # the spire's foot
@@ -117,6 +119,7 @@ def act_idle(u):
 
 if __name__ == '__main__':
     u = Unit(ID, BONES, PAINT)
+    u.shape = T
     build(u)
     print('TRIS', u.tris())
     u.finish([('idle', act_idle, True)])

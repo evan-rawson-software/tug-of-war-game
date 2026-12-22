@@ -8,7 +8,7 @@ function battle(put, opts) {
   const ids = [...new Set(put.map(p => p[0]))], st = G.newBattle(ids, G.rollEnemy(3), opts), s = st.sides[0]; s.gold = 1e7;
   const foe = st.sides[1]; foe.placed = []; foe.cells = {}; foe.loadout = []; foe.gold = 0; foe.counts = {}; foe.levels = {};
   for (let y = 0; y < C.gridH; y++) for (let x = 0; x < C.gridW; x++) s.unlocked[x + ',' + y] = true;
-  const bs = put.map(([id, x, y, L, p]) => { const b = G.place(st, 0, id, x, y); if (!b) throw new Error('no room for ' + id + ' at ' + x + ',' + y); if (L) b.level = L; if (p) b.path = p; return b; });
+  const bs = put.map(([id, x, y, L, p]) => { const b = G.place(st, 0, id, x, y) || G.place(st, 0, id, x, y, 1); if (!b) throw new Error('no room for ' + id + ' at ' + x + ',' + y); if (L) b.level = L; if (p) b.path = p; return b; });
   return { st, s, bs };
 }
 // one enemy (or ally) unit put straight on the lane
@@ -31,7 +31,7 @@ const saw = (st, a) => st.fx.some(f => f.k === 'ab' && f.a === a);
   ok(near(G.effectiveSpec(s, b).dmg, base * (1 + Math.min(C.openCap, C.openStep * free))), 'Open Range: ' + free + ' empty tiles');
   for (const k in s.unlocked) if (!s.cells[k]) delete s.unlocked[k];
   ok(G.openAround(s, b) === 0 && near(G.effectiveSpec(s, b).dmg, base), 'Open Range: closed tiles do not count');
-  const x = battle([['b_shadow', 0, 0], ['h_earth', 5, 5]]); ok(near(G.effectiveSpec(x.s, x.bs[0]).dmg, base), 'no Open Range with one Beastkin');
+  const x = battle([['b_shadow', 0, 0], ['h_earth', 4, 5]]); ok(near(G.effectiveSpec(x.s, x.bs[0]).dmg, base), 'no Open Range with one Beastkin');
   const go = lv => { const y = battle([['b_shadow', 2, 2]], { player: { tagBonus: { Beastkin: lv } } }); y.st.round = 3; const u = field(y.st, y.bs[0], 1, 10)[0]; run(y.st, 2); return u.pos - 10; };
   ok(near(go(5) / go(4), C.stampedeMult), 'Stampede: twice as fast in round 3');
 }
@@ -70,7 +70,7 @@ const saw = (st, a) => st.fx.some(f => f.k === 'ab' && f.a === a);
   const y = battle([['b_shadow', 2, 2, 4, 'A']]), f = field(y.st, y.bs[0], 1, 44)[0]; unit(y.st, 1, { pos: 50 }); G.tick(y.st, C.dt); G.tick(y.st, C.dt); ok(f.pos > 48, 'Long leap');
 }
 { // Pride
-  const { s, bs } = battle([['b_light', 3, 2], ['h_earth', 2, 2], ['e_shadow', 4, 2], ['e_shadow', 4, 3]]), q = G.effectiveSpec(s, bs[1]); ok(near(q.hp, bs[1].def.unit.hp * (1 + 2 * bs[0].def.aura.pride)), 'Pride counts two different spawners, copies once');
+  const { s, bs } = battle([['b_light', 3, 2], ['h_earth', 0, 2], ['e_shadow', 4, 2], ['e_shadow', 2, 4]]), q = G.effectiveSpec(s, bs[1]); ok(near(q.hp, bs[1].def.unit.hp * (1 + 2 * bs[0].def.aura.pride)), 'Pride counts two different spawners, copies once');
 }
 // ---- Automata abilities ----
 { // Meltdown
@@ -92,6 +92,6 @@ const saw = (st, a) => st.fx.some(f => f.k === 'ab' && f.a === a);
   const { st, bs } = battle([['a_shadow', 1, 2], ['h_earth', 1, 5]]), u = field(st, bs[0], 1, 44)[0], w = unit(st, 0, { pos: 48 }), e = unit(st, 1, { pos: 58, kind: 'ranged', rng: 16, dmg: 5 }); u.spd = 0; run(st, 1); ok(w.hp === 1e5 && u.hp < u.maxHp, 'Lure: the archer shoots the Decoy behind');
 }
 { // Charged shells
-  const { st, bs } = battle([['a_light', 3, 3], ['h_earth', 2, 3]]); G.startRound(st); const us = st.units.filter(u => u.src === bs[1].uid); ok(near(us[0].shield, us[0].maxHp * 0.6) && us[1].shield === 0, 'Charged shells: only the first unit');
+  const { st, bs } = battle([['a_light', 3, 3], ['h_earth', 0, 3]]); G.startRound(st); const us = st.units.filter(u => u.src === bs[1].uid); ok(near(us[0].shield, us[0].maxHp * 0.6) && us[1].shield === 0, 'Charged shells: only the first unit');
 }
 console.log(process.exitCode ? 'new factions: problems above' : 'new factions ok: ' + n + ' checks');

@@ -123,9 +123,6 @@ static func addToPool(run: Dictionary, id):
 	run.pool.append(e)
 	return e
 
-static func _article(w: String) -> String:
-	return ("an " if "AEIOU".contains(w.substr(0, 1)) and w.length() > 0 else "a ") + w
-
 static func defFor(e):
 	var base = BASE(e.id)
 	if base == null:
@@ -140,19 +137,6 @@ static func defFor(e):
 	d.base = base.id
 	d.faction = e.faction
 	d.element = e.element
-	if e.element != base.element and Sim.truthy(base.get("adjText")):
-		var re = RegEx.new()
-		re.compile("\\b(?:(a|an) )?" + base.element + " (building|spawner)")
-		var out = ""
-		var last = 0
-		var src: String = base.adjText
-		for m in re.search_all(src):
-			out += src.substr(last, m.get_start() - last)
-			var art = m.get_string(1)
-			out += (_article(e.element) if art != "" else e.element) + " " + m.get_string(2)
-			last = m.get_end()
-		out += src.substr(last)
-		d.adjText = out
 	GD.DEF[id] = d
 	return d
 
@@ -693,6 +677,17 @@ static func relicRules(run: Dictionary) -> Dictionary:
 		if r != null and r.get("rule"):
 			t[r.rule] = 1
 	return t
+
+# a saved run may hold, or be offered, a relic that has since left the game: drop it quietly
+static func dropLostRelics(run: Dictionary) -> Dictionary:
+	run.relics = (run.relics if run.get("relics") != null else []).filter(func(id): return RELIC(id) != null)
+	if run.get("offer") != null and run.offer.get("relics") != null:
+		run.offer.relics = run.offer.relics.filter(func(id): return RELIC(id) != null)
+		if run.offer.relics.is_empty():
+			run.offer.relics = null
+	if run.get("shop") != null and run.shop.get("items") != null:
+		run.shop.items = run.shop.items.filter(func(it): return it.kind != "relic" or RELIC(it.id) != null)
+	return run
 
 static func battleSetup(run: Dictionary, keys: Array):
 	if run.phase != "loadout" or not keys.size() or keys.size() > int(CFG().loadout):

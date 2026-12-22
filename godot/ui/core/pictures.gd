@@ -5,6 +5,7 @@
 extends Node
 
 const Minis := preload("res://godot/ui/core/minis.gd")
+const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const SIZE := Vector2i(256, 224)
 
 var _vp: SubViewport
@@ -72,6 +73,9 @@ func _run() -> void:
 		var el := deg_to_rad(34.0); var az := deg_to_rad(38.0)
 		var d := size * 1.62 + 0.5
 		var target := Vector3(0, top * 0.4, 0)
+		if m.has_meta("tops"):
+			var f := Shape.frame(job[1], m.get_meta("tops"), az, el, _cam.fov, float(SIZE.x) / SIZE.y)
+			target = f[0]; d = f[1] * 1.13
 		_cam.position = target + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 		_cam.look_at(target)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE

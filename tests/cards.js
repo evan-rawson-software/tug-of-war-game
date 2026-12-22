@@ -1,7 +1,7 @@
 // Checks the short card text in src/cards.js against the buildings in src/data.js:
 // every building has a short ability line, and every number on a card (short line, full text, both paths), a bonus, a relic
 // or a boss rule is the one the rules use, so a balance change that leaves a text behind fails here. Also the stat sheet's parts: the unit's name before its ability,
-// no icon for spawners or unit types, no partner line, the two paths side by side, and the drawn footprint.  node tests/cards.js
+// no icon for spawners or unit types, the two paths side by side, and the drawn footprint.  node tests/cards.js
 const path = require('path');
 const DATA = require(path.join(__dirname, '..', 'src', 'data.js'));
 global.window = global; global.DATA = DATA;
@@ -90,7 +90,7 @@ const BONUS = {
   Storm: [[pc(G.chainChance), 2], [G.thunderEvery]], Earth: [[pc(G.stoneskin)], []], Shadow: [[pc(G.evasion)], [2]], Light: [[], []],
 };
 Object.keys(DATA.BONUS_INFO).forEach(k => { agree(k + ' bonus', DATA.BONUS_INFO[k][1], BONUS[k][0]); agree(k + ' bonus at 6', DATA.BONUS_INFO[k][2], BONUS[k][1]); });
-const Run = require(path.join(__dirname, '..', 'src', 'run.js')), RELICS = { r_lattice: [G.latticeReach], r_pennant: [pc(G.pennantStep)], r_lone: [G.loneN, G.loneEvery] };
+const Run = require(path.join(__dirname, '..', 'src', 'run.js')), RELICS = { r_lattice: [G.latticeReach], r_pennant: [pc(G.pennantStep)], r_lone: [G.loneN, G.loneEvery], r_stakes: [G.stakesTiles] };
 Run.RELICS.filter(r => r.rule).forEach(r => { agree(r.name, r.text(), RELICS[r.id] || []); agree(r.name + ' label', r.short, RELICS[r.id] || []); });
 const BOSS = { swarm: [G.swarmN, pc(G.swarmHp)], laststand: [pc(G.lastStandAt), G.lastStandDmg] };
 Run.BOSS_RULES.forEach(r => agree(r.name, r.text(), BOSS[r.id] || []));

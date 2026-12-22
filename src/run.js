@@ -116,7 +116,8 @@
   // Claude made up the names. The numbers in their text come from data.js (loneN, loneEvery), which are placeholders.
   const RULE_RELICS = [
     { id: 'r_lattice', rule: 'lattice', name: 'Lattice Compass', short: 'Auras reach 2 tiles', text: () => 'aura buildings reach every building within ' + D.CFG.latticeReach + ' tiles, not only the ones touching them.' },
-    { id: 'r_kinship', rule: 'kinship', name: 'Kinship Rune', short: 'Same faction = partners', text: () => 'touching buildings of the same faction count as partners, so their touch effects trigger.' },
+    // Surveyor's Stakes replaced Kinship Rune, which only widened the partner mechanic (Evan, 2026-12-21: "Surveyor's Stakes")
+    { id: 'r_stakes', rule: 'stakes', name: "Surveyor's Stakes", short: '+' + D.CFG.stakesTiles + ' tiles from the start', text: () => 'your base opens every battle with ' + D.CFG.stakesTiles + ' more tiles.' },
     // Mixed Ranks Pennant replaced Ferryman's Coin (Evan, 2026-12-18, after the tenth playtest: "Replace it", then "Mixed Ranks Pennant")
     { id: 'r_pennant', rule: 'pennant', name: 'Mixed Ranks Pennant', short: '+' + Math.round(D.CFG.pennantStep * 100) + '% dmg per spawner kind', text: () => 'your units deal +' + Math.round(D.CFG.pennantStep * 100) + '% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying).' },
     // Skyhook Charm replaced Pathfinder's Chalk (Evan, 2026-12-18, after the tenth playtest: "Replace it", then "Skyhook")
@@ -158,10 +159,6 @@
     const id = [base.id, '-', e.faction, e.element].join('#');
     if (Game.DEF[id]) return Game.DEF[id];
     const d = Object.assign({}, base, { id, base: base.id, faction: e.faction, element: e.element });
-    if (e.element !== base.element && base.adjText) { // a retag changes the element its partner text names
-      const an = w => (/^[AEIOU]/.test(w) ? 'an ' : 'a ') + w;
-      d.adjText = base.adjText.replace(new RegExp('\\b(?:(a|an) )?' + base.element + ' (building|spawner)', 'g'), (m, art, noun) => (art ? an(e.element) : e.element) + ' ' + noun);
-    }
     Game.DEF[id] = d; return d;
   }
   // the definition behind a battle id, registering a run variant ("base#-#Faction#Element") if this page has not seen it yet.
@@ -428,6 +425,13 @@
   }
   function tagBonus(run) { const t = {}; for (const id of run.relics) { const r = RELIC[id]; if (r && r.tag) t[r.tag] = (t[r.tag] || 0) + 1; } return t; }
   function relicRules(run) { const t = {}; for (const id of run.relics) { const r = RELIC[id]; if (r && r.rule) t[r.rule] = 1; } return t; }
+  // a saved run may hold, or be offered, a relic that has since left the game: drop it quietly
+  function dropLostRelics(run) {
+    run.relics = (run.relics || []).filter(id => RELIC[id]);
+    if (run.offer && run.offer.relics) { run.offer.relics = run.offer.relics.filter(id => RELIC[id]); if (!run.offer.relics.length) run.offer.relics = null; }
+    if (run.shop && run.shop.items) run.shop.items = run.shop.items.filter(it => it.kind !== 'relic' || RELIC[it.id]);
+    return run;
+  }
   function battleSetup(run, keys) {
     if (run.phase !== 'loadout' || !Array.isArray(keys) || !keys.length || keys.length > RUN_CFG.loadout) return null;
     if (new Set(keys).size !== keys.length) return null;
@@ -648,7 +652,7 @@
   const Run = {
     RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
     shopBuy, shopSell, sellValue, shopReroll, buyBlock, canStart, upgradeSave, eventChoose, upgradeNode, campChoose, campOptions, isFight, leave, defFor, describeRelic, describeHeadStart, headOf,
-    upgradable, entry, tagBonus, relicRules, RULE_RELICS, defForId, makeEnemy, towerPrice,
+    upgradable, entry, tagBonus, relicRules, dropLostRelics, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };
   if (inNode) module.exports = Run; else root.Run = Run;
 })(typeof window !== 'undefined' ? window : globalThis);

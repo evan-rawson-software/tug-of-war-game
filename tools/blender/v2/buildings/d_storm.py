@@ -7,11 +7,12 @@ import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Unit, R
+from shape import Shape, rings_out
 from bd_parts import PAINT, rivets, rune_strip
 from be_parts import strip
 
 ID = 'd_storm'
-W, D = 0.82, 0.82
+T = Shape(ID)
 CX, CY = 0.04, 0.05
 BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)),
          'flag': ('body', (CX - 0.04, CY - 0.05, 0.98)), 'spark': ('body', (CX, CY, 1.45)), 'arc': ('body', (CX, CY + 0.12, 0.84))}
@@ -33,6 +34,7 @@ def bolt(u, bone, a, b, w=0.032, kinks=4, amp=0.05, seed=1):
 
 
 def build(u):
+    rings_out(u)
     # octagonal stepped plinth of rune-cut stone
     u.cyl('stoneD', 'body', 0.36, 0.34, 0.08, (CX, CY, 0.04), n=8, rot=(0, 0, math.pi / 8))
     u.cyl('stone', 'body', 0.3, 0.27, 0.24, (CX, CY, 0.2), n=8, rot=(0, 0, math.pi / 8))
@@ -125,6 +127,7 @@ def act_idle(u):
 
 if __name__ == '__main__':
     u = Unit(ID, BONES, PAINT)
+    u.shape = T
     build(u)
     print('TRIS', u.tris())
     u.finish([('idle', act_idle, True)])

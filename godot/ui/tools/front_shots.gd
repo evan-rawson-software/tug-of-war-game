@@ -87,7 +87,7 @@ func _go() -> void:
 		for i in 4: Run.pick(main.run, "building", 0)
 		main.go(); await settle()
 		await shot("hud_start")
-		for id in ["r_lattice", "r_kinship", "r_humans", "r_lone", "r_skyhook"]: main.run.relics.append(id)
+		for id in ["r_lattice", "r_humans", "r_lone", "r_skyhook"]: main.run.relics.append(id)
 		main.go(); await settle()
 		await shot("hud_relics")
 		main.hud._row.get_child(0).grab_focus(); await wait(0.3)

@@ -24,7 +24,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | A | ✕ | `ui_accept` | Press the focused thing: a button, card, grid tile, map node, a building in a shop. |
 | B | ○ | `ui_cancel` | Back: close a dialog or sheet, cancel placing, deselect, Done in Settings. Never quits a battle or run. |
 | X | □ | `tow_inspect` | Battle: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
-| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building, Reroll in the starting shop or on a reward. |
+| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), Reroll in the starting shop or on a reward. |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters, reward tabs, market tabs. Battle build phase: pick the previous or next building card to place. |
 | LT | L2 | `tow_view` | Battle: switch between the 3D and flat lane. |
 | RT | R2 | `tow_speed` | Battle: fast-forward on or off. |
@@ -35,7 +35,8 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 
 Keyboard: arrow keys move the focus, Enter or Space presses, Escape is Back, Tab works as usual. In the Godot port's
 battle the arrow keys pan the camera instead: see the next section. (LT, the flat lane, is the browser demo's only.)
-Touch and mouse work as before.
+Touch and mouse work as before. A tap places the building with one of its own tiles on the tapped tile, the one nearest its middle if that
+fits, else the next nearest; the ghost shows where.
 
 ## Battle: keyboard and mouse (Godot port)
 

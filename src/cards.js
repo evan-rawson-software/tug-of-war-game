@@ -99,7 +99,7 @@
   // ---------- the footprint: which tiles a building takes, as [x, y] pairs from its top left corner ----------
   // A building with its own shape says so in data.js, as cells or shape: [[x, y], ...], [{ x, y }, ...], ['x,y', ...] or rows
   // of text (['XX', 'X.']: any mark but a dot, a dash, a 0 or a space is a tile). Without one it fills its w by h rectangle.
-  function cellsOf(def, turned) {
+  function cellsOf(def, turned) { // turned: quarter turns clockwise, 0-3 (true: one)
     const raw = def.cells || def.shape; let c = [];
     if (Array.isArray(raw)) raw.forEach((r, y) => {
       if (Array.isArray(r)) c.push([+r[0], +r[1]]);
@@ -109,7 +109,7 @@
     });
     c = c.filter(p => Number.isFinite(p[0]) && Number.isFinite(p[1]));
     if (!c.length) for (let y = 0; y < (def.h || 1); y++) for (let x = 0; x < (def.w || 1); x++) c.push([x, y]);
-    if (turned) c = c.map(([x, y]) => [-y, x]); // a quarter turn
+    for (let i = (+turned || 0) & 3; i > 0; i--) c = c.map(([x, y]) => [-y, x]);
     const x0 = Math.min(...c.map(p => p[0])), y0 = Math.min(...c.map(p => p[1]));
     return c.map(([x, y]) => [x - x0, y - y0]);
   }
@@ -126,7 +126,7 @@
     dmg: dt => badge('k', dt, '#3a2508', dmgTip(dt)),
     armor: at => badge('k', at, '#3a2508', armTip(at)),
     rarity: r => `<span class="ci gem" data-tip="${esc(r)} rarity" role="img" aria-label="${esc(r)} rarity" style="--cb:${RCOL[r] || RCOL.Bronze}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 7-8 11-8-11z" fill="currentColor" stroke="#2a1806" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 10h16M12 3l-3 7 3 11 3-11z" fill="none" stroke="#fff8" stroke-width="1"/></svg></span>`,
-    // the footprint, drawn: the tiles it takes with one outline around them; turned: a quarter turn from the way the card shows it
+    // the footprint, drawn: the tiles it takes with one outline around them; turned: quarter turns from the way the card shows it
     foot: (def, turned) => {
       const list = cellsOf(def, turned), has = new Set(list.map(c => c[0] + ',' + c[1])), T = 10;
       const W = (Math.max(...list.map(c => c[0])) + 1) * T, H = (Math.max(...list.map(c => c[1])) + 1) * T;
@@ -150,38 +150,33 @@
 
   // ---------- previews: what the building looks like ----------
   // The 3D model (screens3d.js) rendered once to a picture; until it's ready, or on a device without 3D, a flat
-  // drawing of the same footprint and roof shape stands in, so the shape always shows.
+  // drawing of the same shape stands in, so the shape always shows.
   function flatPreview(def) {
-    // an isometric block per tile row: footprint in stone, walls in the faction colour, a roof by kind, an element crystal
-    const w = def.w, h = def.h, T = 16, iso = (x, y, z) => [60 + (x - y) * T * .87, 62 + (x + y) * T * .5 - z];
-    const ox = -w / 2, oy = -h / 2, pts = a => a.map(p => iso(p[0] + ox, p[1] + oy, p[2]).map(n => n.toFixed(1)).join(',')).join(' ');
-    const fc = FCOL[def.faction] || '#888', ec = ECOL[def.element] || '#fff', top = def.kind === 'spawner' ? 18 : 10;
-    const m = .12, X0 = m, Y0 = m, X1 = w - m, Y1 = h - m;
-    let s = `<polygon points="${pts([[0, 0, 0], [w, 0, 0], [w, h, 0], [0, h, 0]])}" fill="#8f8372" stroke="#3b2e24" stroke-width="1"/>`;
-    s += `<polygon points="${pts([[X1, Y0, 0], [X1, Y1, 0], [X1, Y1, top], [X1, Y0, top]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1"/>`;
-    s += `<polygon points="${pts([[X0, Y1, 0], [X1, Y1, 0], [X1, Y1, top], [X0, Y1, top]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.75)"/>`;
-    if (def.kind === 'spawner') { // gable roof along the longer side
-      const along = w >= h, mx = (X0 + X1) / 2, my = (Y0 + Y1) / 2, rh = top + 12;
-      const ridge = along ? [[X0, my, rh], [X1, my, rh]] : [[mx, Y0, rh], [mx, Y1, rh]];
-      const a = along ? [[X0, Y1, top], [X1, Y1, top], ridge[1], ridge[0]] : [[X1, Y0, top], [X1, Y1, top], ridge[1], ridge[0]];
-      const b = along ? [[X0, Y0, top], [X1, Y0, top], ridge[1], ridge[0]] : [[X0, Y0, top], [X0, Y1, top], ridge[1], ridge[0]];
-      s += `<polygon points="${pts(b)}" fill="#5a3a26" stroke="#2a1d14" stroke-width="1"/><polygon points="${pts(a)}" fill="#7a4c30" stroke="#2a1d14" stroke-width="1"/>`;
-      if (!along) s += `<polygon points="${pts([[X0, Y1, top], [X1, Y1, top], [mx, Y1, rh]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.6)"/>`;
-      else s += `<polygon points="${pts([[X1, Y0, top], [X1, Y1, top], [X1, my, rh]])}" fill="${fc}" stroke="#2a1d14" stroke-width="1" style="filter:brightness(.9)"/>`;
-    } else {
-      s += `<polygon points="${pts([[X0, Y0, top], [X1, Y0, top], [X1, Y1, top], [X0, Y1, top]])}" fill="#cfc3a8" stroke="#2a1d14" stroke-width="1"/>`;
+    // isometric: the building's tiles in stone with low walls in the faction colour, and on the tile nearest the middle a taller
+    // block with a roof (a spawner) or an open top (an aura) under an element crystal
+    const T = 16, cells = cellsOf(def).sort((a, b) => a[0] + a[1] - b[0] - b[1]), has = new Set(cells.map(String)), at = (x, y) => has.has(x + ',' + y);
+    const mx = Math.max(...cells.map(c => c[0])) / 2, my = Math.max(...cells.map(c => c[1])) / 2, far = c => Math.hypot(c[0] - mx, c[1] - my), main = cells.slice().sort((a, b) => far(a) - far(b))[0];
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, s = '';
+    const pt = (x, y, z) => { const p = [(x - y) * T * .87, (x + y) * T * .5 - z]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); return p.map(n => n.toFixed(1)).join(','); };
+    const poly = (a, fill, o = '') => { s += `<polygon points="${a.map(p => pt(...p)).join(' ')}" fill="${fill}" stroke="#2a1d14" stroke-width="1" stroke-linejoin="round"${o}/>`; };
+    const fc = FCOL[def.faction] || '#888', ec = ECOL[def.element] || '#fff', spawner = def.kind === 'spawner', top = spawner ? 17 : 11, m = .12;
+    for (const [x, y] of cells) poly([[x, y, 0], [x + 1, y, 0], [x + 1, y + 1, 0], [x, y + 1, 0]], '#8f8372');
+    for (const c of cells) {
+      const [x, y] = c, big = c === main, h = big ? top : 5, X0 = x + (at(x - 1, y) ? 0 : m), X1 = x + 1 - (at(x + 1, y) ? 0 : m), Y0 = y + (at(x, y - 1) ? 0 : m), Y1 = y + 1 - (at(x, y + 1) ? 0 : m), rh = h + 11, my2 = (Y0 + Y1) / 2;
+      if (big || !at(x + 1, y)) poly([[X1, Y0, 0], [X1, Y1, 0], [X1, Y1, h], [X1, Y0, h]], fc);
+      if (big || !at(x, y + 1)) poly([[X0, Y1, 0], [X1, Y1, 0], [X1, Y1, h], [X0, Y1, h]], fc, ' style="filter:brightness(.75)"');
+      if (!big || !spawner) { poly([[X0, Y0, h], [X1, Y0, h], [X1, Y1, h], [X0, Y1, h]], '#cfc3a8'); continue; }
+      poly([[X0, Y0, h], [X1, Y0, h], [X1, my2, rh], [X0, my2, rh]], '#5a3a26'); poly([[X0, Y1, h], [X1, Y1, h], [X1, my2, rh], [X0, my2, rh]], '#7a4c30'); poly([[X1, Y0, h], [X1, Y1, h], [X1, my2, rh]], fc, ' style="filter:brightness(.9)"');
     }
-    const [cx, cy] = iso((w / 2) + ox, (h / 2) + oy, top + (def.kind === 'spawner' ? 18 : 8));
-    const r = def.kind === 'aura' ? 7 : 4;
+    const r = spawner ? 4 : 7, [cx, cy] = pt(main[0] + .5, main[1] + .5, top + (spawner ? 15 : 8)).split(',').map(Number); y0 = Math.min(y0, cy - r * 1.6);
     s += `<polygon points="${cx},${cy - r * 1.6} ${cx + r},${cy} ${cx},${cy + r * 1.2} ${cx - r},${cy}" fill="${ec}" stroke="#2a1d14" stroke-width="1"/>`;
-    // bigger buildings fill the frame; small ones are drawn up to about twice as large
-    const yMax = 62 + (w + h) * T * .25, yMin = Math.min(62 - (w + h) * T * .25 - top - (def.kind === 'spawner' ? 12 : 0), cy - r * 1.6) - 2;
-    const k = Math.min(1.9, 100 / ((w + h) * T * .87 + 4), 88 / (yMax - yMin)), mid = (yMax + yMin) / 2;
-    return `<svg class="flat" viewBox="0 0 120 100" aria-hidden="true"><g transform="translate(60 51) scale(${k.toFixed(2)}) translate(-60 ${(-mid).toFixed(1)})">${s}</g></svg>`;
+    // long shapes fill the frame; small ones are drawn up to about twice as large
+    const k = Math.min(1.9, 108 / (x1 - x0 + 4), 92 / (y1 - y0 + 4));
+    return `<svg class="flat" viewBox="0 0 120 100" aria-hidden="true"><g transform="translate(60 50) scale(${k.toFixed(2)}) translate(${(-(x0 + x1) / 2).toFixed(1)} ${(-(y0 + y1) / 2).toFixed(1)})">${s}</g></svg>`;
   }
-  // pictures made from the 3D models, by model (faction, element, kind and footprint decide the model)
+  // pictures made from the 3D models, by model (the building, and the faction and element an event may have given it)
   const shots = new Map(), waiting = [], models = new Map();
-  const modelKey = def => [def.kind, def.faction, def.element, def.w, def.h].join('|');
+  const modelKey = def => [def.base || def.id, def.faction, def.element].join('|');
   function preview(def, cls) {
     const k = modelKey(def), url = shots.get(k);
     if (!models.has(k)) models.set(k, def);
@@ -206,7 +201,8 @@
     next();
   }
   function fill(k, url) { document.querySelectorAll(`.pv[data-model="${CSS.escape(k)}"]`).forEach(el => { if (!el.querySelector('img')) el.innerHTML = `<img alt="" src="${url}">`; }); }
-  root.addEventListener && root.addEventListener('screens3d-ready', () => {
+  // building-models: a building's model has just loaded, so its picture can be made (screens3d.js)
+  for (const ev of ['screens3d-ready', 'building-models']) root.addEventListener && root.addEventListener(ev, () => {
     // queue every preview already on the page
     document.querySelectorAll('.pv[data-model]').forEach(el => { if (!el.querySelector('img')) waiting.push(el.dataset.model); });
     queueShots();

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { buildingModel, teamColors, warbandTower } from './buildings3d.js';
+import { buildingModel, modelPending, shapeTiles, tileRects, edgeBars, teamColors, warbandTower } from './buildings3d.js';
 
 const DATA = window.DATA, CFG = DATA.CFG, FACTIONS = DATA.FACTIONS, ELEMENTS = DATA.ELEMENTS;
 const DEF = Object.fromEntries(DATA.BUILDINGS.map(b => [b.id, b]));
@@ -160,8 +160,8 @@ const seeded = seed => { let a = seed >>> 0 || 1; return () => { a = (a * 166452
 
 // ---------- buildings as miniatures ----------
 // Every building has its own model (buildings3d.js): its own shape, the faction's colours and materials, the element's
-// effect, level-ups on the model and gold studs on the front edge for the level. Footprint as placed (w×h tiles).
-function mini(def, o = {}) { return buildingModel(def, { team: o.team, lv: o.lv, w: o.w || def.w, h: o.h || def.h, f: o.f, e: o.e, path: o.path, noGuard: o.noGuard }); }
+// effect, level-ups on the model and gold studs on the front edge for the level. rot: quarter turns clockwise, as placed.
+function mini(def, o = {}) { return buildingModel(def, { team: o.team, lv: o.lv, rot: o.rot, f: o.f, e: o.e, path: o.path, noGuard: o.noGuard }); }
 
 // ---------- moving parts, scenes and camera ----------
 const ANIM = {
@@ -170,6 +170,7 @@ const ANIM = {
   bob: (o, t) => { o.position.y = o.userData.y0 + Math.sin(t * 2 + o.id * .7) * .06; o.rotation.y = t * .8; },
   spinBob: (o, t) => { o.rotation.y = t; o.position.y = o.userData.y0 + Math.sin(t * 2 + o.id) * .15; },
   spin: (o, t) => { o.rotation.y = t * 1.2; },
+  rim: (o, t) => { o.scale.y = 1 + .7 * Math.sin(t * 5 + o.id); }, // the glowing edge of a level 9 building's plinth
   pulse: (o, t) => { o.scale.setScalar(1 + .14 * Math.sin(t * 5 + o.id)); },
 };
 function baseScene(bg = '#cdbf98', fog = [40, 90], light = 1) {
@@ -556,7 +557,7 @@ function sWar(d) {
   const candles = []; for (const [x, z] of [[-7.5, -4], [7.4, -3.8], [-7.6, 4.1], [7.5, 4.2]]) { const c = grp(x, 0, z); c.add(K.cyl(.14, .16, .5, P.cream, 'cloth', 0, .25, 0, 8)); const fl = M(new THREE.ConeGeometry(.08, .22, 6), glow('#ffd06a'), 0, .62, 0); fl.userData.dyn = true; c.add(fl); sc.add(c); candles.push(fl); }
   const pl = new THREE.PointLight('#ffb25a', 30, 14); pl.position.set(0, 4, 1); sc.add(pl);
   const obj = { sc, picks, v: view({ tz: .2, dist: 12, el: 58, range: 22, sway: 0, fitW: 1.25 }),
-    sync(d2) { clearG(minis); picks.length = 0; (d2.picks || []).slice(0, N).forEach((def, i) => { const m = mini(def, { team: 0 }); m.scale.setScalar(.95 * Math.min(1, 1.1 / Math.max(def.w, def.h) + .25)); m.position.set(x0 + i * gap, .05, 2.4); m.userData.pick = i; minis.add(m); picks.push(m); }); },
+    sync(d2) { clearG(minis); picks.length = 0; (d2.picks || []).slice(0, N).forEach((def, i) => { const m = mini(def, { team: 0 }); m.scale.setScalar(Math.min(.95, 1.4 / Math.max(def.w, def.h))); m.position.set(x0 + i * gap, .05, 2.4); m.userData.pick = i; minis.add(m); picks.push(m); }); },
     tick(t) { candles.forEach((c, i) => { c.scale.y = 1 + Math.sin(t * 11 + i * 3) * .15; }); } };
   obj.sync(d); return obj;
 }
@@ -599,12 +600,12 @@ function basePiece(d) {
   mine.add(K.rbox(.6, .3, .4, '#55545c', 'metal', .1, .3, .8, .04)); for (let i = 0; i < 5; i++) mine.add(K.ball(.1, P.gold, 'metal', -.05 + i * .07, .5, .8)); bake(mine); g.add(mine);
   let ml = null;
   const holder = grp(); g.add(holder); const sel = grp(); g.add(sel); const marks = grp(); g.add(marks);
-  const picks = [];
+  const picks = []; let taken = {}, placing = false;
   const piece = { g, picks, gw, gh, mine: mine.position.clone(),
     sync(d2) {
       // tiles are rebuilt each time: tiles unlock between rounds, and placed buildings pave their tiles
       [tiles, holder, sel, marks].forEach(clearG); picks.length = 0;
-      const unl = d2.unlocked || {}, occ = {}; (d2.placed || []).forEach(p => { for (let dy = 0; dy < p.h; dy++) for (let dx = 0; dx < p.w; dx++) occ[(p.x + dx) + ',' + (p.y + dy)] = 1; });
+      const unl = d2.unlocked || {}, occ = {}; (d2.placed || []).forEach(p => shapeTiles(p.def, p.rot).forEach(c => { occ[(p.x + c[0]) + ',' + (p.y + c[1])] = p.uid || 1; })); taken = occ; placing = !!d2.placing;
       const tg = grp(), rr = seeded(5);
       for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
         const k = x + ',' + y, X = TX(x), Z = TZ(y);
@@ -614,11 +615,12 @@ function basePiece(d) {
       }
       bake(tg); tiles.add(tg);
       (d2.placed || []).forEach(p => {
-        const m = mini(p.def, { team: 0, lv: p.level, w: p.w, h: p.h, path: p.path }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; m.userData.uid = p.uid; const top = (p.marks || []).length ? Math.max(1.2, Math.min(2.6, new THREE.Box3().setFromObject(m).max.y)) + .3 : 0; holder.add(m); picks.push(m);
+        const m = mini(p.def, { team: 0, lv: p.level, rot: p.rot, path: p.path }); m.position.set(TX(p.x) + (p.w - 1) / 2, .58, TZ(p.y) + (p.h - 1) / 2); m.userData.pick = 'b' + p.uid; m.userData.uid = p.uid; const top = Math.max(1.2, Math.min(2.6, .58 + (m.userData.top || 1))) + .3, tiles = shapeTiles(p.def, p.rot).map(c => [p.x + c[0], p.y + c[1]]); holder.add(m); picks.push(m);
         if ((p.marks || []).length) {
-          p.marks.forEach((id, i) => { const bd = relicBadge(id); bd.position.set(TX(p.x) + p.w - .72 - i * .42, top, TZ(p.y) - .25); bd.userData.bob = i; bd.userData.y0 = top; marks.add(bd); }); }
-        if (d2.sel === p.uid) { const fx = TX(p.x) + (p.w - 1) / 2, fz = TZ(p.y) + (p.h - 1) / 2, gm = glow('#ffd77a');
-          for (const [w, dd, ox, oz] of [[p.w, .07, 0, -p.h / 2], [p.w, .07, 0, p.h / 2], [.07, p.h, -p.w / 2, 0], [.07, p.h, p.w / 2, 0]]) sel.add(M(new THREE.BoxGeometry(w + .07, .07, dd), gm, fx + ox, .64, fz + oz)); }
+          // over its tile nearest the middle: a corner of the box around its shape may be empty
+          const mx = p.x + (p.w - 1) / 2, my = p.y + (p.h - 1) / 2, [bx, by] = tiles.slice().sort((a, b) => Math.hypot(a[0] - mx, a[1] - my) - Math.hypot(b[0] - mx, b[1] - my))[0];
+          p.marks.forEach((id, i) => { const bd = relicBadge(id); bd.position.set(TX(bx) + .28 - i * .42, top, TZ(by) - .25); bd.userData.bob = i; bd.userData.y0 = top; marks.add(bd); }); }
+        if (d2.sel === p.uid) { const gm = glow('#ffd77a'); for (const b of edgeBars(tiles, 0, .07)) sel.add(M(new THREE.BoxGeometry(b.w, .07, b.d), gm, TX(b.x), .64, TZ(b.z))); }
       });
       picks.push(...glows);
       const ok = new Set(d2.ok || []); glows.forEach(gl => { gl.userData.ok = ok.has(gl.userData.cell); }); frames.forEach(f => { f.userData.ok = ok.has(f.userData.cell); f.visible = f.userData.ok; });
@@ -631,6 +633,10 @@ function basePiece(d) {
     },
     tick(t) { marks.children.forEach(m => { if (m.userData.bob != null) m.position.y = m.userData.y0 + .05 * Math.sin(t * 2.4 + m.userData.bob); });
       const a = .22 + .16 * Math.sin(t * 4); glows.forEach(gl => { gl.material.opacity = gl.userData.ok ? a : 0; }); frames.forEach(f => { if (f.visible) f.children[0].material.opacity = .55 + .4 * Math.sin(t * 4); }); sel.children.forEach(c => { c.scale.y = 1 + .5 * Math.sin(t * 5); }); },
+    // what a tap picks, from everything under it, nearest first ('c' tiles, 'b' buildings): the building whose tile is under it, so one
+    // behind another can be picked and a notch or hole belongs to whatever stands in it; off the tiles, the model that was tapped.
+    // While a building is being placed only the tiles count.
+    resolve(hits) { const c = hits.find(p => p[0] === 'c'); if (placing) return c || null; const uid = c && taken[c.slice(1)]; return uid ? 'b' + uid : hits[0] || null; },
     // a building that just sent out units gives a little hop (the battle lane calls this)
     hop(uid, t) { for (const m of holder.children) if (m.userData.uid === uid) m.userData.hop = t; },
     hops(t) { for (const m of holder.children) { const h = m.userData.hop; if (h == null) continue; const k = (t - h) / .35; if (k >= 1 || k < 0) { m.scale.set(1, 1, 1); m.userData.hop = null; } else { const s = Math.sin(k * Math.PI); m.scale.set(1 + s * .06, 1 + s * .14, 1 + s * .06); } } },
@@ -640,24 +646,30 @@ function basePiece(d) {
     ghost: null,
   };
   // the placement ghost (Evan, 2026-12-19: "When placing a building have a ghost of the building like in an rts"): a see-through
-  // copy of the building's own model at the chosen turn, snapped to the tiles, with its footprint outlined and its price over it.
+  // copy of the building's own model at the chosen turn, snapped to the tiles, with its shape's tiles filled and outlined and its price over it.
   // Green-tinted where a tap would place it, red where it can't go (taken, locked, off the board or too dear). Purely local visuals.
-  // o: null to hide, or { def, x, y, w, h, lv, ok, cost, afford }
+  // o: null to hide, or { def, x, y, w, h, rot, lv, ok, cost, afford }
   const ghG = grp(); ghG.visible = false; g.add(ghG);
   const GOK = new THREE.Color('#6fe08a'), GNO = new THREE.Color('#ff5a4a');
   const ghFillM = new THREE.MeshBasicMaterial({ color: GOK, transparent: true, opacity: .32, depthWrite: false, toneMapped: false });
   const ghLineM = new THREE.MeshBasicMaterial({ color: GOK, transparent: true, opacity: .95, depthWrite: false, toneMapped: false });
-  const ghFill = plane(1, 1, ghFillM, .655); ghFill.renderOrder = 7; ghG.add(ghFill);
-  const ghLines = [0, 1, 2, 3].map(() => { const m = M(new THREE.BoxGeometry(1, 1, 1), ghLineM); m.renderOrder = 7; ghG.add(m); return m; });
+  const ghFoot = [ghFillM, ghLineM].map(m => { const o = M(new THREE.BufferGeometry(), m); o.renderOrder = 7; o.userData.dyn = true; ghG.add(o); return o; }); // the tiles, and the line round them
+  function ghTiles(def, rot, w, h) {
+    const cells = shapeTiles(def, rot), ox = (w - 1) / 2, oz = (h - 1) / 2, at = (g, x, y, z) => g.translate(x - ox, y, z - oz);
+    const geo = [tileRects(cells, .02).map(([x0, z0, x1, z1]) => at(new THREE.PlaneGeometry(x1 - x0, z1 - z0).rotateX(-Math.PI / 2), (x0 + x1) / 2, .655, (z0 + z1) / 2)),
+      edgeBars(cells, 0, .07).map(b => at(new THREE.BoxGeometry(b.w, .06, b.d), b.x, .66, b.z))];
+    ghFoot.forEach((o, i) => { o.geometry.dispose(); o.geometry = mergeGeometries(geo[i]); geo[i].forEach(g => g.dispose()); });
+  }
   let ghKey = '', ghModel = null, ghMats = [], ghLabel = null, ghLabelKey = '', ghState = null;
   function ghDropModel() { if (!ghModel) return; ghG.remove(ghModel); ghMats.forEach(m => m.dispose()); ghMats = []; ghModel = null; ghKey = ''; ghState = null; }
   function ghDropLabel() { if (!ghLabel) return; ghG.remove(ghLabel); ghLabel.material.map.dispose(); ghLabel.material.dispose(); ghLabel = null; ghLabelKey = ''; }
   piece.ghost = o => {
     if (!o || !o.def) { if (ghG.visible) { ghG.visible = false; ghState = null; } return; }
-    const w = o.w || o.def.w || 1, h = o.h || o.def.h || 1, lv = o.lv || 1, key = o.def.id + '|' + w + '|' + h + '|' + lv;
+    const w = o.w || o.def.w || 1, h = o.h || o.def.h || 1, lv = o.lv || 1, key = o.def.id + '|' + (o.rot || 0) + '|' + lv;
     if (key !== ghKey) {
       ghDropModel();
-      const m = mini(o.def, { team: 0, lv, w, h, noGuard: true }), seen = new Map();
+      ghTiles(o.def, o.rot, w, h);
+      const m = mini(o.def, { team: 0, lv, rot: o.rot, noGuard: true }), seen = new Map();
       // its own see-through copies of the shared materials (the shared ones, and their textures, stay untouched)
       m.traverse(x => { if (!x.material) return; const one = mt => { let c = seen.get(mt); if (!c) { c = mt.clone(); delete c.userData.keep; if (mt.onBeforeCompile) { c.onBeforeCompile = mt.onBeforeCompile; c.customProgramCacheKey = mt.customProgramCacheKey; } c.transparent = true; c.opacity = Math.min(c.opacity, .55); c.userData.c0 = c.color ? c.color.clone() : null; seen.set(mt, c); ghMats.push(c); } return c; };
         x.material = Array.isArray(x.material) ? x.material.map(one) : one(x.material); x.renderOrder = 8; });
@@ -666,8 +678,7 @@ function basePiece(d) {
     const ok = !!o.ok, cx = TX(o.x) + (w - 1) / 2, cz = TZ(o.y) + (h - 1) / 2;
     ghModel.position.set(cx, .6, cz);
     if (ghState !== ok) { ghState = ok; const tint = ok ? GOK : GNO; ghMats.forEach(c => { if (c.userData.c0) c.color.copy(c.userData.c0).lerp(tint, ok ? .4 : .6); }); ghFillM.color.copy(tint); ghLineM.color.copy(tint); }
-    ghFill.position.set(cx, .655, cz); ghFill.scale.set(w - .04, h - .04, 1);
-    const t = .07; [[w + t, t, 0, -h / 2], [w + t, t, 0, h / 2], [t, h, -w / 2, 0], [t, h, w / 2, 0]].forEach(([sx, sz, ox, oz], i) => { ghLines[i].position.set(cx + ox, .66, cz + oz); ghLines[i].scale.set(sx, .06, sz); });
+    ghFoot.forEach(f => f.position.set(cx, 0, cz));
     if (o.cost != null) {
       const lk = o.cost + '|' + (o.afford !== false);
       if (lk !== ghLabelKey) { ghDropLabel(); ghLabel = label(o.cost + ' gold', { h: .34, color: o.afford !== false ? '#f8dc93' : '#ff8a7a' }); ghLabel.renderOrder = 9; ghLabelKey = lk; ghG.add(ghLabel); }
@@ -697,7 +708,7 @@ function sBoard(d) {
       if (tl) { sc.remove(tl); tl.material.map.dispose(); tl.material.dispose(); }
       tl = label('Tower Lv ' + (d2.towerLvl || 0), { h: .36 }); tl.position.set(0, 4.7, backZ); sc.add(tl);
     },
-    tick: t => piece.tick(t), ghost: o => piece.ghost(o) };
+    tick: t => piece.tick(t), ghost: o => piece.ghost(o), resolve: hits => piece.resolve(hits) };
   obj.sync(d); return obj;
 }
 
@@ -714,7 +725,7 @@ function sReport(d) {
   if (d.ruin != null) { const win = 1 - d.ruin, fac = win === 1 ? (d.foeFaction || 'Demons') : 'Humans'; for (const [x, z] of [[-1.6, 3.2], [-5.2, .6]]) { const b = banner(TEAM[win].main, fac, 1.5, .6); b.position.set(x, 0, z); sc.add(b); } }
   const board = grp(2.6, 0, -1.6); const bs = grp(); bs.add(K.rbox(gw + .6, .4, gh + .6, P.stoneD, 'stone', 0, .2, 0, .08));
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) bs.add(K.rbox(.94, .06, .94, '#6f8a4a', 'leaf', x - (gw - 1) / 2, .43, y - (gh - 1) / 2, .02)); bake(bs); board.add(bs);
-  (d.placed || []).forEach(p => { const m = mini(p.def, { team: 1, lv: p.level, w: p.w, h: p.h, path: p.path }); m.position.set(p.x - (gw - 1) / 2 + (p.w - 1) / 2, .45, p.y - (gh - 1) / 2 + (p.h - 1) / 2); board.add(m); });
+  (d.placed || []).forEach(p => { const m = mini(p.def, { team: 1, lv: p.level, rot: p.rot, path: p.path }); m.position.set(p.x - (gw - 1) / 2 + (p.w - 1) / 2, .45, p.y - (gh - 1) / 2 + (p.h - 1) / 2); board.add(m); });
   const fl = label('Enemy base', { h: .4 }); fl.position.set(0, 1.9, -gh / 2 - .2); board.add(fl); board.scale.setScalar(Math.min(1, 5 / Math.max(gw, gh))); sc.add(board);
   const fogs = []; for (let i = 0; i < 6; i++) { const f = M(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshLambertMaterial({ color: '#e8e2d8', transparent: true, opacity: .8, depthWrite: false }), 2.6 + (i % 3 - 1) * 1.8, 1, -1.6 + (i < 3 ? -1 : 1) * 1.4); f.scale.y = .6; f.userData.dyn = true; sc.add(f); fogs.push(f); }
   scatter(sc, 40, 11, (x, z) => x * x + z * z > 60, [-22, 22, -22, 10]); const t0 = performance.now();
@@ -737,7 +748,7 @@ function sSpoils(d) {
       defs.forEach((def, i) => {
         const a = (i - (n - 1) / 2) * arc, x = Math.sin(a) * 6.5, z = -Math.cos(a) * 6.5 + 5.2, g = grp(x, 0, z), base = grp();
         base.add(K.cyl(.75, .9, 1.0, '#7a7280', 'stone', 0, .5, 0, 12), K.torus(.78, .06, mat(RCOL[def.rarity] || RCOL.Bronze, 'metal'), 0, 1.0, 0), K.cyl(.85, .85, .1, '#5a5260', 'stone', 0, 1.05, 0, 12)); bake(base); g.add(base);
-        const m = mini(def, {}); m.position.y = 1.1; m.scale.setScalar(1.15 / Math.max(1, Math.max(def.w, def.h) * .75)); m.userData.dyn = true; g.add(m);
+        const m = mini(def, {}); m.position.y = 1.1; m.scale.setScalar(Math.min(1.15, 1.95 / Math.max(def.w, def.h))); m.userData.dyn = true; g.add(m);
         const shaft = M(new THREE.CylinderGeometry(.6, 1.0, 4, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: .09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 0, 3, 0); shaft.userData.dyn = true; g.add(shaft);
         g.userData.pick = i; g.lookAt(0, 0, 8); peds.add(g); items.push({ g, m, shaft, i }); picks.push(g);
       });
@@ -922,13 +933,15 @@ function pickAt(cx, cy) {
   const cur = S.cur; if (!cur || cur.busy || !cur.picks || !cur.picks.length || !S.onPick) return null;
   const r = S.r.domElement.getBoundingClientRect(); if (!r.width) return null;
   ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1), cam);
+  const all = cur.resolve ? [] : null;
   for (const hit of ray.intersectObjects(cur.picks, true)) {
     let pick = null, hidden = false;
     for (let o = hit.object; o; o = o.parent) { if (!o.visible) hidden = true; if (pick == null && o.userData.pick != null) pick = o.userData.pick; }
     if (hidden || pick == null) continue;
-    return pick;
+    if (!all) return pick;
+    all.push(pick);
   }
-  return null;
+  return all && all.length ? cur.resolve(all) : null;
 }
 const Screens3D = {
   get failed() { return S.failed; },
@@ -988,10 +1001,27 @@ const Screens3D = {
 window.Screens3D = Screens3D;
 
 // ---------- building pictures for the cards (cards.js): each model rendered once, three-quarter view, clear background ----------
-// A second small renderer, so the screen's own 3D view is never disturbed. Returns a PNG data URL, or null without 3D.
+// A second small renderer, so the screen's own 3D view is never disturbed. Returns a PNG data URL, or null without 3D, or while
+// the building's model is still loading ('building-models' is sent once it's in, and cards.js asks again).
 const SH = { r: null, sc: null, cam: new THREE.PerspectiveCamera(28, 1.2, .1, 100), failed: false };
+// the camera as near as the model itself allows: long and bent shapes fill the picture, and the soft shadow doesn't count
+function frameShot(m) {
+  const pts = [], el = 34 * Math.PI / 180, az = 38 * Math.PI / 180, dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)), c = new THREE.Vector3(), v = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3();
+  m.updateMatrixWorld(true);
+  m.traverse(o => { if (!o.isMesh || o.name === 'shadow') return; const a = o.geometry.attributes.position, n = Math.max(1, Math.floor(a.count / 1500)); for (let i = 0; i < a.count; i += n) pts.push(new THREE.Vector3().fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld)); });
+  let d = 14; SH.cam.updateProjectionMatrix();
+  for (let k = 0; k < 4 && pts.length; k++) {
+    SH.cam.position.copy(c).addScaledVector(dir, d); SH.cam.lookAt(c); SH.cam.updateMatrixWorld(true);
+    let x0 = 9, x1 = -9, y0 = 9, y1 = -9; for (const p of pts) { v.copy(p).project(SH.cam); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+    const hh = Math.tan(SH.cam.fov * Math.PI / 360) * d; X.setFromMatrixColumn(SH.cam.matrixWorld, 0); Y.setFromMatrixColumn(SH.cam.matrixWorld, 1);
+    c.addScaledVector(X, (x0 + x1) / 2 * hh * SH.cam.aspect).addScaledVector(Y, (y0 + y1) / 2 * hh); d *= Math.max(x1 - x0, y1 - y0) / 2 * 1.06;
+  }
+  SH.cam.position.copy(c).addScaledVector(dir, d); SH.cam.lookAt(c);
+}
+const waits = new Set(); // buildings whose picture waits for their model
 Screens3D.shot = function (def) {
   if (SH.failed || !def) return null;
+  const wait = modelPending(def), id = def.base || def.id; if (wait) { if (!waits.has(id)) { waits.add(id); wait.then(() => { waits.delete(id); dispatchEvent(new Event('building-models')); }); } return null; }
   try {
     if (!SH.r) {
       SH.r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'low-power' });
@@ -999,10 +1029,8 @@ Screens3D.shot = function (def) {
       SH.sc = new THREE.Scene(); SH.sc.add(new THREE.HemisphereLight('#fff1d8', '#5a4636', 2.1));
       const sun = new THREE.DirectionalLight('#fff0d0', 1.5); sun.position.set(-4, 10, 7); SH.sc.add(sun);
     }
-    const m = mini(def, {}); SH.sc.add(m);
-    const box = new THREE.Box3().setFromObject(m), c = box.getCenter(new THREE.Vector3()), s = box.getSize(new THREE.Vector3());
-    const rad = Math.max(s.x, s.z) * .62 + s.y * .35, d = rad / Math.tan(SH.cam.fov * Math.PI / 360) * 1.05, el = 34 * Math.PI / 180, az = 38 * Math.PI / 180;
-    SH.cam.position.set(c.x + Math.sin(az) * Math.cos(el) * d, c.y + Math.sin(el) * d, c.z + Math.cos(az) * Math.cos(el) * d); SH.cam.lookAt(c.x, c.y * .9, c.z);
+    const m = mini(def, { noGuard: true }); SH.sc.add(m);
+    frameShot(m);
     SH.r.render(SH.sc, SH.cam);
     const url = SH.r.domElement.toDataURL('image/png');
     SH.sc.remove(m); freeObj(m);
@@ -1022,7 +1050,7 @@ function selfTest() {
   const n0 = run.map.floors.flat().find(n => n.enemy), en = n0.enemy;
   put('war', () => sWar({ enemy: { factions: en.factions, elements: en.elements, kinds: en.pool.length, towerHp: 3000, startLevel: 2 }, picks: some }));
   const ids = defs.filter(d => d.kind === 'spawner').slice(0, 6).map(d => d.id), b = G.newBattle(ids, G.rollEnemy ? G.rollEnemy(1) : null), side = b.sides ? b.sides[0] : b.players ? b.players[0] : null;
-  put('board', () => { const s0 = side || { unlocked: { '0,0': 1, '1,0': 1 }, placed: [] }; return sBoard({ gw: CFG.gridW, gh: CFG.gridH, unlocked: s0.unlocked, placed: [{ uid: 1, def: defs[0], x: 0, y: 0, w: defs[0].w, h: defs[0].h, level: 2 }], sel: 1, ok: Object.keys(s0.unlocked), mine: 1, towerLvl: 1 }); });
+  put('board', () => { const s0 = side || { unlocked: { '0,0': 1, '1,0': 1 }, placed: [] }; return sBoard({ gw: CFG.gridW, gh: CFG.gridH, unlocked: s0.unlocked, placed: [{ uid: 1, def: defs[0], x: 0, y: 0, w: defs[0].h, h: defs[0].w, rot: 1, level: 2 }], sel: 1, ok: Object.keys(s0.unlocked), mine: 1, towerLvl: 1 }); });
   put('report', () => sReport({ ruin: 1, gw: CFG.gridW, gh: CFG.gridH, foeFaction: 'Orcs', placed: [{ def: defs[1], x: 1, y: 1, w: defs[1].w, h: defs[1].h, level: 1 }] }));
   put('spoils', () => sSpoils({ defs: some, sel: 0 }));
   put('market', () => sMarket({ items: [{ kind: 'building', def: defs[2], price: 40 }, { kind: 'building', def: defs[5], price: 60, sold: true }, { kind: 'relic', tag: 'Fire', price: 50 }, { kind: 'tower', id: 'hp', price: 30 }, { kind: 'tower', id: 'dmg', price: 30 }] }));

@@ -2,7 +2,7 @@
 // Both must make the same choices from the same numbers, so this file only uses an integer LCG and simple loops.
 // If you change it, change godot/tests/parity_trace.gd the same way.
 function lcg(seed) { let a = (seed * 99991) >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
-const RULES = ['lattice', 'kinship', 'pennant', 'skyhook', 'lone'];
+const RULES = ['lattice', 'stakes', 'pennant', 'skyhook', 'lone'];
 function scenario(D, G, seed) {
   const r = lcg(seed);
   const ids = D.BUILDINGS.map(b => b.id);
@@ -28,7 +28,7 @@ function bot(G, st, r, pool) {
   for (let k = 0; k < 20; k++) {
     const id = pool[Math.floor(r() * pool.length)], def = G.DEF[id];
     if (side.gold < def.cost) continue;
-    const rot = r() < 0.3 ? 1 : 0;
+    const q = r(), rot = q < 0.3 ? 1 + Math.floor(q * 10) : 0; // one to three turns
     let done = false;
     for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y, rot)) { G.place(st, 0, id, x, y, rot); done = true; }
   }

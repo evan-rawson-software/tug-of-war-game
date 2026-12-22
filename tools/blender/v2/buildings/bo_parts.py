@@ -90,10 +90,10 @@ def skull(u, loc, s=1.0, face=(0, -1, 0), tusks=True, bone='body', mat='bone', e
     u.ball(mat, bone, 0.07 * s, tuple(L), scale=(1.0, 1.05, 0.9), rot=(0, 0, yaw), seg=10, rings=7)
     u.box(mat, bone, (0.08 * s, 0.07 * s, 0.05 * s), tuple(L + f * 0.06 * s + Vector((0, 0, -0.035 * s))), rot=(0, 0, yaw), bevel=0.01 * s)
     for sd in (-1, 1):
-        u.ball(eyes, bone, 0.018 * s, tuple(L + f * 0.055 * s + side * 0.028 * s + Vector((0, 0, 0.008 * s))), seg=6, rings=4)
+        u.ball(eyes, bone, 0.018 * s, tuple(L + f * 0.055 * s + side * sd * 0.028 * s + Vector((0, 0, 0.008 * s))), seg=6, rings=4)
         if tusks:
-            b = L + f * 0.08 * s + side * 0.035 * s + Vector((0, 0, -0.05 * s))
-            tusk(u, tuple(b), tuple(b + f * 0.04 * s + side * 0.02 * s + Vector((0, 0, 0.09 * s))), tuple(f * 0.03 * s), 0.014 * s, mat, bone, 5)
+            b = L + f * 0.08 * s + side * sd * 0.035 * s + Vector((0, 0, -0.05 * s))
+            tusk(u, tuple(b), tuple(b + f * 0.04 * s + side * sd * 0.02 * s + Vector((0, 0, 0.09 * s))), tuple(f * 0.03 * s), 0.014 * s, mat, bone, 5)
 
 
 def hide_vault(u, cx, y0, y1, r, zc, ribs=4, sag=0.03, flare=1.12, mat='hide', bone='body', n=10):
@@ -197,3 +197,27 @@ def icicles(u, p0, p1, count, length, seed=3, bone='body', z=None):
         x = p0[0] + (p1[0] - p0[0]) * f; y = p0[1] + (p1[1] - p0[1]) * f; zz = p0[2] + (p1[2] - p0[2]) * f
         L = length * (0.5 + rnd.random() * 0.7)
         u.cyl('ice', bone, 0.018, 0.0, L, (x, y, zz - L / 2), rot=(math.pi, 0, 0), n=5, smooth=False)
+
+
+# ---- leaner versions (a third of the triangles), so the light copies of the bigger buildings stay clean
+def skull_lite(u, x, y, z, s=1.0, bone='body', eyes='glow', yaw=0.0):
+    """A long-snouted beast skull with two teeth, looking along -Y turned by yaw. Same size as skull() at the same s."""
+    from run_parts import mark, xf
+    m = mark(u)
+    u.ball('bone', bone, 1.0, (0, 0, 0), scale=(0.075, 0.075, 0.066), seg=8, rings=5)
+    u.box('bone', bone, (0.085, 0.13, 0.06), (0, -0.07, -0.03), rot=(math.pi / 2 - 0.25, 0, 0), taper=(0.62, 0.7), bevel=0, seg=1)
+    for sx in (-1, 1):
+        u.cyl(eyes, bone, 0.025, 0.012, 0.03, (sx * 0.031, -0.074, 0.012), rot=(math.pi / 2, 0, 0), n=6)
+        u.spike('bone', bone, (sx * 0.025, -0.085, -0.075), (sx * 0.055, -0.13, -0.03), 0.015, 4)
+    xf(u, m, turn=yaw, loc=(x, y, z), scale=s)
+
+
+def banner_lite(u, pole_base, h, w, ch, bone_cloth='flag', r=0.048, bone='pole'):
+    """banner() with one stout pole on its own bone (list it in lod.py's KEEP), so the light copy keeps it."""
+    x, y, z = pole_base; top = z + h - 0.08
+    u.limb('woodD', bone, (x, y, z), (x, y, z + h), r, r * 0.8, n=6)
+    u.limb('woodD', bone, (x - w * 0.62, y - 0.02, top), (x + w * 0.62, y - 0.02, top), 0.026, n=5)
+    for sx in (-1, 1): u.spike('bone', bone, (x + sx * w * 0.58, y - 0.02, top), (x + sx * (w * 0.6 + 0.09), y - 0.02, top + 0.05), 0.026, 4)
+    u.poly('team', bone_cloth, [(-w / 2, 0, 0), (w / 2, 0, 0), (w / 2, 0, -ch), (w / 4, 0, -ch + 0.07), (0, 0, -ch - 0.03), (-w / 4, 0, -ch + 0.08), (-w / 2, 0, -ch)], loc=(x, y - r - 0.02, top - 0.015), solid=0.022)
+    for i in (-1, 0, 1): u.box('paint', bone_cloth, (0.026, 0.012, ch * 0.46), (x + i * w * 0.21, y - r - 0.036, top - 0.08 - abs(i) * 0.03 - ch * 0.23), bevel=0, seg=1)
+    skull_lite(u, x, y - 0.01, z + h + 0.03, 0.85, bone, eyes='black')

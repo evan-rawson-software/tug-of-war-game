@@ -8,8 +8,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Unit, R, Lo, Sc, merge
 from bu_parts import PAINT, economise, skull, bone_, ragged, lathe_s, gravestone, crack, at
 
+from shape import Shape
+
 ID = 'u_frost'
-W, D = 0.82, 0.82
+T = Shape(ID)
 P = dict(PAINT); P.update({'ice': ('#9fd0e6', 'metal'), 'snow': ('#e6ecf2', 'fur')})
 CX, CY = 0.07, 0.09
 OB0, OBH, OBW = 0.26, 0.72, 0.18
@@ -109,5 +111,6 @@ def act_idle(u):
 
 if __name__ == '__main__':
     u = Unit(ID, BONES, P)
+    u.shape = T
     build(u)
     u.finish([('idle', act_idle, True)])

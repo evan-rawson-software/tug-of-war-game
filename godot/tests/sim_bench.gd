@@ -57,7 +57,7 @@ func build_battle(seed_value: int, rounds: int) -> Array:
 static func spec_of(def: Dictionary) -> Dictionary:
 	var u: Dictionary = def.unit
 	return {"name": u.name, "n": float(u.n), "hp": float(u.hp), "dmg": float(u.dmg), "ivl": float(u.ivl), "rng": float(u.rng),
-		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "feed": null, "sup": []}
+		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "sup": []}
 
 func clash_battle(seed_value: int, ticks_wanted: int) -> Array:
 	var sc = PT.scenario(seed_value)

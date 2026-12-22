@@ -69,7 +69,7 @@ console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites 
 
 // ---- 2. bot runs with real battles ----
 // a simple value bot: mine early, then buy whatever spawner copy or level adds the most strength per gold
-function spot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
+function spot(side, def) { for (let t = 0; t < G.turns(def); t++) for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y, t)) return [x, y, t]; return null; }
 const power = (def, L) => { const u = def.unit; return u.n * G.levelMult(u, L) * Math.sqrt(u.hp * u.dmg / u.ivl); };
 function battleBot(st, r, ids) {
   const side = st.sides[0];
@@ -79,7 +79,7 @@ function battleBot(st, r, ids) {
     for (const id of ids) {
       const d = G.DEF[id], c = G.cost(side, d), owned = side.placed.some(b => b.def === d); if (c > side.gold || !spot(side, d)) continue;
       const v = d.kind === 'spawner' ? power(d, 1) : (owned ? 0 : 60); // spawners by strength per gold, one of each aura
-      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
+      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1], p[2]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
     }
     // upgrades; the 4th level picks the path that best fits what the enemy has shown (as the enemy AI does)
     for (const b of side.placed) if (b.def.kind === 'spawner') { const c = G.upgradeCost(side, b); if (c <= side.gold) opts.push([1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c, () => G.upgrade(st, 0, b.uid, G.bestPath(st, 0, b))]); }
@@ -310,5 +310,20 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
   run.phase = 'camp'; assert(Run.leave(run) && run.phase === 'map', 'leave the camp without choosing');
   assert(Run.travel(run, boss.id) && run.phase === 'loadout', 'on to the boss');
   console.log('mid-run boss prize and loss, and the camp\'s three choices, checked');
+}
+
+// ---- 4. a save or an Echo that holds a relic that has left the game (Kinship Rune) still loads and plays ----
+{
+  const run = Run.newRun(21); while (run.phase === 'start-pick') Run.pick(run, 'building', 0);
+  run.relics = ['r_kinship', 'r_lone']; run.offer = { kind: 'elite', relics: ['r_fire', 'r_kinship', 'r_lattice'], buildings: ['h_fire'] };
+  run.shop = { items: [{ kind: 'relic', id: 'r_kinship', price: 1, sold: true }, { kind: 'relic', id: 'r_fire', price: 1, sold: false }, { kind: 'tower', id: 'hp', price: 1, sold: false }] };
+  Run.dropLostRelics(run);
+  assert(run.relics.join() === 'r_lone' && run.offer.relics.join() === 'r_fire,r_lattice' && run.shop.items.map(x => x.id).join() === 'r_fire,hp', 'a lost relic is dropped');
+  run.offer.relics = ['r_kinship']; Run.dropLostRelics(run); assert(run.offer.relics === null, 'an offer of only a lost relic is cleared');
+  assert(!Run.RELICS.some(r => r.id === 'r_kinship'), 'Kinship Rune is not offered');
+  const st = G.newBattle(['h_fire', 'h_earth'], G.rollEnemy(5), { player: { rules: { kinship: 1 } }, enemy: { rules: { kinship: 1 } } });
+  G.place(st, 0, 'h_fire', 3, 2); G.startRound(st); while (st.phase === 'combat') G.tick(st, D.CFG.dt);
+  assert(st.phase === 'build' || st.phase === 'over', 'an old rule on a side is ignored');
+  console.log('a save or an Echo with a relic that has left the game loads');
 }
 console.log('all run invariants held');
