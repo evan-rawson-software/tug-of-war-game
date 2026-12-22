@@ -432,7 +432,7 @@ func _on_phase(_from: String, to: String) -> void:
 		battle.done = true
 		var won: bool = st.winner == 0 and not st.get("quit", false)
 		battle.won = won
-		Coop.finishBattle(coop, won)
+		Coop.finishBattle(coop, won, st)
 		_changed()
 
 func _host_bsum(p: int, m: Dictionary) -> void:

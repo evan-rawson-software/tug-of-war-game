@@ -96,10 +96,10 @@
     return s0;
   }
   // after the battle: shared lives, then each player's own reward (or the end of the run)
-  function finishBattle(coop, won) {
+  function finishBattle(coop, won, st) { // st: the battle, for each player's loss reward (player k's enemy base is 2k+1)
     if (coop.phase !== 'battle') return false;
     won = !!won;
-    coop.runs.forEach(r => { r.lives = coop.lives; r.phase = 'loadout'; Run.finishBattle(r, won); });
+    coop.runs.forEach((r, k) => { r.lives = coop.lives; r.phase = 'loadout'; Run.finishBattle(r, won, st && st.sides[2 * k + 1]); });
     coop.lives = coop.runs[0].lives;
     if (won) coop.battles.won++; else coop.battles.lost++;
     coop.ready = coop.ready.map(() => null);

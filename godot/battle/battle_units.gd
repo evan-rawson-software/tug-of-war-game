@@ -192,10 +192,19 @@ func refresh_art() -> void:
 	var want := wanted_art()
 	if want == art_set: return
 	clear()
-	for k in kinds.values():
-		for n in k.pool: n.free()
+	_drop_pools()
 	kinds.clear()
 	art_set = want
+
+# the pooled models are off the scene tree, so they are freed by hand when the battle scene goes (a run's battles would
+# pile them up otherwise, until the renderer runs out of per-unit colours and draws units grey and see-through)
+func _drop_pools() -> void:
+	for k in kinds.values():
+		for n in k.pool: n.free()
+		k.pool.clear()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE: _drop_pools()
 
 # plays a unit's `ability` clip once (its attack where the model has none), then it blends back to walk or idle.
 # Returns false if that unit isn't on the lane. When abilities fire is the rules' business, not this file's.

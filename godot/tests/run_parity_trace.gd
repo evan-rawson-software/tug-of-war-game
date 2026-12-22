@@ -62,6 +62,8 @@ static func step(run: Dictionary, r: Lcg, out: Array) -> bool:
 		var nx = Run.reachable(run)
 		return Run.travel(run, nx[ri(r, nx.size())])
 	if run.phase == "loadout":
+		var beat = Run.beatArmor({"placed": Run.node(run, run.at).enemy.pool.map(func(id): return {"def": GD.DEF[id], "dmgDone": ri(r, 400)})})   # a made-up battle's losing armor
+		out.append("beat " + (beat if beat != null else "null"))
 		var keys = []
 		for e in run.pool: keys.append(e.key)
 		var i = keys.size() - 1

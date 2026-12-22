@@ -4,6 +4,7 @@
 // Each step one player (picked by a seeded coin) takes an action through Coop.act, sometimes one that should be refused;
 // now and then a guest leaves (Coop.setAway) and their part plays on by itself.
 // Usage: node tests/parity/coop-trace.js [first seed] [count] [--show seed step]
+const D = require('../../src/data.js');
 const C = require('../../src/coop.js');
 const R = require('../../src/run.js');
 const hexOf = v => { const b = Buffer.alloc(8); b.writeDoubleLE(+v); return b.toString('hex'); };
@@ -33,7 +34,8 @@ const shuffled = (r, a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i-
 function step(c, r, out) {
   if (c.phase === 'battle') {
     const s = C.battleSetup(c); out.push('setup ' + fnv(canon(s)));
-    const ok = C.finishBattle(c, r() < 0.66); out.push('finish=' + (ok ? 1 : 0)); return ok;
+    const st = { sides: [] }; for (let k = 0; k < c.n; k++) st.sides.push(null, { placed: R.node(c.runs[0], c.at).enemy.pool.map(id => ({ def: D.BUILDINGS.find(b => b.id === id), dmgDone: ri(r, 400) })) }); // a made-up battle for the loss rewards to read
+    const ok = C.finishBattle(c, r() < 0.66, st); out.push('finish=' + (ok ? 1 : 0)); return ok;
   }
   // now and then a guest leaves (at most two of them, never the host)
   if (r() < 0.006) { const p = 1 + ri(r, c.n - 1); if (c.away.filter(Boolean).length < 2) { const ok = C.setAway(c, p, true); out.push(p + ':away=' + (ok ? 1 : 0)); return true; } }

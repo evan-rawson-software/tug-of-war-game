@@ -348,11 +348,18 @@
     return shuffle(run, c).slice(0, RUN_CFG.offerSize);
   }
   // a loss reward always offers one building that beats the armour that beat you (Evan, 2026-12-19, after critic pass 11:
-  // "Keep it blind", chosen over showing floor 1's enemy before the run begins). The armour is the one most of the enemy's units wear;
+  // "Keep it blind", chosen over showing floor 1's enemy before the run begins). The armour is worn by the units of the enemy building that dealt
+  // the most damage, as the battle report names it (beatArmor); a battle nobody fought (a reload) goes by what most of the enemy's units wear;
   // the counter is a Bronze building whose units' damage type does the most against it (Heavy has no double, so any 1x type counts).
   function mainArmor(enemy) {
     const w = {}; for (const id of (enemy && enemy.pool) || []) { const u = BASE[id] && BASE[id].unit; if (u) w[u.at] = (w[u.at] || 0) + u.n; }
     let best = null; for (const a in w) if (!best || w[a] > w[best]) best = a; return best;
+  }
+  // side: the enemy's side of the battle that was lost; copies of a building count as one
+  function beatArmor(side) {
+    const by = {}, at = {};
+    for (const b of (side && side.placed) || []) if (b.def.unit) { by[b.def.name] = (by[b.def.name] || 0) + b.dmgDone; at[b.def.name] = b.def.unit.at; }
+    let best = null; for (const k in by) if (by[k] > 0 && (!best || by[k] > by[best])) best = k; return best && at[best];
   }
   function counters(armor) { const m = Math.max(...Object.keys(D.TYPE_TABLE).map(t => D.TYPE_TABLE[t][armor])); return b => b.unit && D.TYPE_TABLE[b.unit.dt][armor] === m; }
   function ensureCounter(run, o) {
@@ -464,7 +471,8 @@
     log(run, 'The page was reloaded during a battle, so it counts as a loss.');
     return finishBattle(run, false);
   }
-  function finishBattle(run, won) {
+  // side: the enemy's side when the battle ended (st.sides[1]), for the loss reward; null when there was no battle to read
+  function finishBattle(run, won, side) {
     if (run.phase !== 'loadout') return false;
     const n = node(run, run.at); if (!n || !n.enemy) return false;
     won = !!won; run.inBattle = null;
@@ -493,7 +501,7 @@
       log(run, 'Lost a life to ' + foe + (RUN_CFG.lossCrowns ? ' (+' + RUN_CFG.lossCrowns + ' ' + NAMES.currency + ')' : '') + '.');
       if (run.lives <= 0) { run.result = 'lost'; run.phase = 'over'; run.offer = null; log(run, 'No lives left. The run is over.'); return true; }
       run.offer = makeOffer(run, 'loss'); run.offer.gained = { crowns: RUN_CFG.lossCrowns, relic: null };
-      run.offer.counterArmor = mainArmor(n.enemy); ensureCounter(run, run.offer);
+      run.offer.counterArmor = beatArmor(side) || mainArmor(n.enemy); ensureCounter(run, run.offer);
     }
     run.phase = 'reward'; return true;
   }
@@ -647,7 +655,7 @@
   }
 
   const Run = {
-    RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
+    RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, beatArmor, settleReload,
     shopBuy, shopSell, sellValue, shopReroll, buyBlock, canStart, upgradeSave, eventChoose, upgradeNode, campChoose, campOptions, isFight, leave, defFor, describeRelic, describeHeadStart, headOf,
     upgradable, entry, tagBonus, relicRules, dropLostRelics, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };

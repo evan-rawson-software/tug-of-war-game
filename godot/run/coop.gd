@@ -200,14 +200,16 @@ static func battleSetup(coop: Dictionary):
 	return s0
 
 # after the battle: shared lives, then each player's own reward (or the end of the run)
-static func finishBattle(coop: Dictionary, won) -> bool:
+# st: the battle, for each player's loss reward (player k's enemy base is 2k+1)
+static func finishBattle(coop: Dictionary, won, st = null) -> bool:
 	if coop.phase != "battle":
 		return false
 	won = Sim.truthy(won)
-	for r in coop.runs:
+	for k in coop.runs.size():
+		var r = coop.runs[k]
 		r.lives = coop.lives
 		r.phase = "loadout"
-		Run.finishBattle(r, won)
+		Run.finishBattle(r, won, st.sides[2 * k + 1] if st != null else null)
 	coop.lives = coop.runs[0].lives
 	if won:
 		coop.battles.won += 1

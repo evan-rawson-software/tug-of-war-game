@@ -64,7 +64,9 @@ static func step(c: Dictionary, r: Lcg, out: Array) -> bool:
 	if c.phase == "battle":
 		var s = Coop.battleSetup(c)
 		out.append("setup " + fnv(canon(s)))
-		var ok = Coop.finishBattle(c, r.next() < 0.66)
+		var st = {"sides": []}   # a made-up battle for the loss rewards to read
+		for k in c.n: st.sides.append_array([null, {"placed": Run.node(c.runs[0], c.at).enemy.pool.map(func(id): return {"def": GD.DEF[id], "dmgDone": ri(r, 400)})}])
+		var ok = Coop.finishBattle(c, r.next() < 0.66, st)
 		out.append("finish=" + ("1" if ok else "0"))
 		return ok
 	if r.next() < 0.006:
