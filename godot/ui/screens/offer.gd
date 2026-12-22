@@ -14,6 +14,7 @@ var _box: VBoxContainer
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return shelf
 
 func enter(_d := {}) -> void:
 	var run: Dictionary = main.run
@@ -104,7 +105,7 @@ func enter(_d := {}) -> void:
 	# the starting draft shows what you have drafted so far (Evan, after the tenth playtest), with a count per theme
 	if o.kind == "start":
 		col.add_child(_drafted(run))
-	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s%s" % [int(run.seed), str(run.at), o.kind, str(o.get("step", ""))])
+	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), str(bl + ups)])
 	var bar := []
 	if o.get("canSkip", false):
 		var sk := Kit.btn("Skip: +%d crowns" % int(o.skipValue), "", func(): main.run_act("skip"), "back")

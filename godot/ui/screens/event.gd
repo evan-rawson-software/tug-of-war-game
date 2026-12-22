@@ -12,6 +12,7 @@ var _keys: Array = []
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return _shelf
 
 func enter(d := {}) -> void:
 	guide_screen = "event"
@@ -99,7 +100,7 @@ func enter(d := {}) -> void:
 	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "back"), ok], note)
 
 func _set_pick(np: Dictionary) -> void:
-	main.show_screen("event", {"pick": np}, true)
+	main.show_screen("event", {"pick": np})
 
 func _choose_btn(k: String) -> Button:
 	var b := Kit.btn("Choose: take the head start", "gold", func(): main.run_act("eventChoose", [{"key": k}]), "main")

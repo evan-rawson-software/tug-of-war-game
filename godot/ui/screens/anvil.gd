@@ -10,6 +10,7 @@ var _keys: Array = []
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return _shelf
 
 func enter(_d := {}) -> void:
 	guide_screen = "upgradeNode"
