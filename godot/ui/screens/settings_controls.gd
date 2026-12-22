@@ -45,11 +45,10 @@ const GROUPS := [
 ]
 
 static func fill(body: VBoxContainer) -> void:
-	body.add_child(Kit.label("Controls", "InkHeading"))
 	var c: Dictionary = GameSettings.controls
 	var r := _row(body, "Pan at the screen's edge")
 	var g := ButtonGroup.new()
-	for on in [true, false]:
+	for on in [false, true]:
 		var b := Kit.btn("On" if on else "Off", "choice")
 		b.name = "EdgeOn" if on else "EdgeOff"
 		b.toggle_mode = true; b.button_group = g; b.button_pressed = c.edge_pan == on

@@ -1,11 +1,12 @@
 # The pause menu (Escape, B with nothing to close, the HUD's Menu, or the battle screen's Quit): the run is saved after
-# every step, so leaving a run screen is always safe. Resume, Settings, Your pool, Save and return to the title, Quit
-# the game. In a battle it is the one pause and quit flow: the battle waits while it is open, and Quit battle asks once
-# more, then ends the battle as a quit, which counts as a loss (the rules) and still shows the battle report.
+# every step, so leaving a run screen is always safe. Resume, Settings, Main menu, Save and quit (the top bar has the
+# Deck). In a battle, where there is no top bar, it also has the Deck, and it is the one pause and quit flow: the battle
+# waits while it is open, and Quit battle asks once more, then ends the battle as a quit, which counts as a loss (the
+# rules) and still shows the battle report.
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
-const Icons := preload("res://godot/ui/core/icons.gd")
+const Run := preload("res://godot/run/run.gd")
 
 var main: Node
 var _first: Button
@@ -20,7 +21,7 @@ func in_battle() -> bool:
 	return main != null and main.battle_node != null
 
 func build() -> void:
-	var dim := ColorRect.new(); dim.color = Color(0.02, 0.01, 0.01, 0.75); Kit.full(dim); add_child(dim)
+	var dim := ColorRect.new(); dim.color = Kit.VEIL; Kit.full(dim); add_child(dim)
 	var c := CenterContainer.new(); Kit.full(c); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(c)
 	_frame = Kit.panel("DarkFrame")
 	_frame.custom_minimum_size = Vector2(620, 0)
@@ -42,31 +43,26 @@ func _clear() -> void:
 func _menu() -> void:
 	_clear()
 	var v := _body
+	var coop: bool = main != null and main.coop != null
 	v.add_child(Kit.logo(190))
-	v.add_child(Kit.label("Menu" if main != null and main.coop != null else "Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
-	var buttons: Array
-	if main != null and main.coop != null:   # co-op: nothing waits, and leaving leaves the room (src/run-ui.js confirmLeave)
-		v.add_child(Kit.label("The team plays on while this menu is open.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
-		_first = Kit.btn("Resume", "title_gold", close, "back")
-		var lv := Kit.btn("Leave the co-op run", "title", _confirm_leave)
+	v.add_child(Kit.label("Menu" if coop else "Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
+	if coop:   # nothing waits for this player
+		v.add_child(Kit.label("The team plays on.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+	_first = Kit.btn("Resume", "title_gold", close, "back")
+	var buttons := [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings())]
+	if in_battle():
+		buttons.append(Kit.btn("Deck", "title", func(): close(); main.show_pool()))
+	if coop:   # leaving leaves the room (src/run-ui.js confirmLeave)
+		var lv := Kit.btn("Leave run", "title", _confirm_leave)
 		lv.name = "LeaveCoop"
-		buttons = [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings()),
-			Kit.btn("Your deck", "title", func(): close(); main.show_pool()), lv]
+		buttons.append(lv)
 	elif in_battle():
-		v.add_child(Kit.label("The battle waits while this menu is open.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
-		_first = Kit.btn("Resume battle", "title_gold", close, "back")
 		var q := Kit.btn("Quit battle", "title", _confirm_quit)
 		q.name = "QuitBattle"
-		buttons = [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings()),
-			Kit.btn("Your deck", "title", func(): close(); main.show_pool()), q]
+		buttons.append(q)
 	else:
-		v.add_child(Kit.label("Your run is saved after every step.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
-		_first = Kit.btn("Resume", "title_gold", close, "back")
-		buttons = [_first,
-			Kit.btn("Settings", "title", func(): close(); main.open_settings()),
-			Kit.btn("Your deck", "title", func(): close(); main.show_pool()),
-			Kit.btn("Save and return to title", "title", func(): close(); main.to_title()),
-			Kit.btn("Quit the game", "title", func(): main.quit_game())]
+		buttons.append(Kit.btn("Main menu", "title", func(): close(); main.to_title()))
+		buttons.append(Kit.btn("Save and quit", "title", func(): main.quit_game()))
 	for b in buttons:
 		b.custom_minimum_size = Vector2(520, 76)
 		v.add_child(b)
@@ -78,7 +74,9 @@ func _confirm_quit() -> void:
 	var v := _body
 	v.add_child(Kit.label("Quit this battle?", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var lives := int(main.run.get("lives", 0)) if main and not main.run.is_empty() else 0
-	var l := Kit.label("It counts as a loss and costs a life (you have %d). The battle report still shows." % lives, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+	var node = Run.node(main.run, main.run.at) if main and not main.run.is_empty() else null
+	var ends: bool = lives <= 1 or (node != null and node.type == "boss")
+	var l := Kit.label("This ends your run." if ends else "You lose a life.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.custom_minimum_size.x = 520
 	v.add_child(l)
 	_first = Kit.btn("Keep fighting", "title_gold", _menu, "back")
@@ -89,17 +87,17 @@ func _confirm_quit() -> void:
 		v.add_child(b)
 	_refocus()
 
-# leaving a co-op run, asked once more (the demo's words)
+# leaving a co-op run, asked once more
 func _confirm_leave() -> void:
 	_clear()
 	var v := _body
-	v.add_child(Kit.label("Leave the co-op run?", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.label("Leave the run?", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var host: bool = main.coop.is_host
-	var l := Kit.label("You're the host: the run lives on your copy of the game, so leaving ends it for everyone." if host else "The team goes on without you; your part plays on its own. You can't rejoin this run.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+	var l := Kit.label("You're the host, so this ends the run for everyone." if host else "You can't rejoin.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.custom_minimum_size.x = 520
 	v.add_child(l)
 	_first = Kit.btn("Stay", "title_gold", _menu, "back")
-	var go := Kit.btn("Close the room for everyone" if host else "Leave the room", "red", func(): close(); main.coop_leave())
+	var go := Kit.btn("End the run" if host else "Leave", "red", func(): close(); main.coop_leave())
 	go.name = "ConfirmLeave"
 	for b in [_first, go]:
 		b.custom_minimum_size = Vector2(520, 76)

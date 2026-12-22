@@ -10,6 +10,7 @@ uniform sampler2D dirt : source_color, filter_linear_mipmap_anisotropic, repeat_
 #include "res://godot/battle/shaders/floor.gdshaderinc"
 const vec2 STONE_REP = vec2(1.0 / 20.48, 1.0 / 10.24);
 const float DIRT_REP = 1.0 / 10.24;
+uniform vec2 walk = vec2(26.75, 6.4);      // the ground units walk on (half its length, half its width): never grass
 
 void vertex() {
 	wxz = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xz;
@@ -52,6 +53,7 @@ void fragment() {
 	float inside = 3.0 - length(q);
 	float rag = (small - 0.5) * 1.5 + (d.a - 0.45) * 0.55 + (big - 0.5) * 0.8;
 	float g = inside - 0.85 + rag + sk * 0.22;
+	g = max(g, min(walk.y - abs(wxz.y), walk.x - abs(wxz.x)) + (small - 0.5) * 0.5);
 	float moss = max(0.0, m.a * 2.0 - 1.0);
 	c = mix(c, c * vec3(0.66, 0.84, 0.46), max(smoothstep(0.8, 0.1, g), smoothstep(0.25, 0.75, moss + (small - 0.5) * 0.6)) * mix(0.35, 0.7, sk));
 	c *= mix(0.55, 1.0, smoothstep(0.0, 0.30, g));       // the grass's own shade on it

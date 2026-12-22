@@ -1,0 +1,39 @@
+# Screen rules (2026-12-22)
+
+One page of rules for every screen, taken only from Evan's notes of 2026-12-21 (his items 1 to 7). His words are beside
+each rule. When you touch any screen, check it against this list. A rule that would change how the game plays is not a
+screen fix: ask him.
+
+| # | Rule | Evan's words |
+|---|---|---|
+| 1 | **Cut text that isn't needed.** If a line can go and the player can still play, it goes. | "try to reduce the amount of redundant or unnecessary text being shown to players when updating text in the game" |
+| 2 | **Never say what an icon, a place or a title already shows.** No "crowns" beside the crown, no "at camp" at camp, no floor numbers. | "the icon is there already so it is redundant"; "the player knows they are at camp"; "that is clear from the icon" |
+| 3 | **No instructions for the obvious.** No "pick a building", "choose a camp" or "tap to". The Guide teaches a new player once. | "this text is completely unnecessary" |
+| 4 | **No walls of text.** Name, picture, a short line. The rest is on hover or click. | "way too much information presented in a wall of text that will make players balk" |
+| 5 | **Rules live on the thing they belong to.** The player clicks it to read them. | "if the player wants to know the boss rules they can click on the bosses in the map to read them" |
+| 6 | **One route to each function on a screen.** No second button for the same thing; no Close where clicking away closes. | "why is there a settings cog AND a menu with a settings option?"; "Remove the close button" |
+| 7 | **Show it, don't write it.** Icons with tooltips, a model that moves, a footprint outline, not a word or an "XxY". | "display them ... as icons with hover tooltips"; "display a 2d outline of the building's grid footprint" |
+| 8 | **Icons are the ones players know.** Filled red heart for health, sword for damage, target for range. No icon for something that doesn't matter. | "should just be a sword"; "an archery target style icon"; "don't display icons for Spawner or unit type" |
+| 9 | **Choices that rule each other out sit side by side, in boxes.** | "displayed side by side in boxes so its clear that only 1 path can be selected" |
+| 10 | **Buttons say what they do here.** "Fight" for a battle, not "Travel here". Only real buttons look like buttons. | "'travel here' should say 'fight' if its a battle"; "press any button looks like a button" |
+| 11 | **Plain names players already know.** Deck, not Pool. Online Co-op. A building never has the same name as its unit. | "Pool is not the right word"; "Co-op should say Online Co-op"; "bonehurler is the name of the building that makes bonehurlers?" |
+| 12 | **Keep the surprise.** The enemy's elements and buildings are not shown before the fight. | "which elements the enemy uses should be hidden" |
+| 13 | **The screen never goes dark because you pressed something.** | "the whole screen goes dark. don't do that" |
+| 14 | **Nothing jumps.** Boxes keep their size when their text changes; nothing appears and pushes the rest around. | "it is a bit jarring when the height of the box changes" |
+| 15 | **No constant motion.** Things move because of what the player did, then stop. | "the moving yellow arrows ... give me motion sickness" |
+| 16 | **Nothing is cut off, at any window size.** | "the QUIT button is cut off from the bottom" |
+| 17 | **Text stays long enough to read.** | "the tips change too quickly" |
+| 18 | **Art behind every screen, in the game's style.** No plain dark backgrounds. | "the current plain dark background is not good enough" |
+| 19 | **Controls work the way the genre does.** | "research standard RTS controls and implement them" |
+| 20 | **Everything on screen can be clicked, first time.** | "sometimes it is almost impossible to click on a building that is placed right behind another" |
+
+## What each screen became (2026-12-22)
+
+- **Rewards:** no instructions; crowns won as an icon; buildings and upgrades side by side, each with its own reroll; "Take" and "Skip".
+- **Events:** the building and every faction and element on one screen, nothing cut off. The smith is the same "Upgrade one building" screen as the anvil.
+- **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
+- **Loadout:** the enemy's name, factions and tower health; no elements, no "all hidden" line; the button says "Fight" ("Ready" in co-op).
+- **Deck:** cards with the chosen one's sheet beside them, instead of every sheet at once.
+- **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
+- **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
+- "Head start" is now "starts at level 2" on screen (the rules code keeps the old word).

@@ -24,24 +24,16 @@ func enter(_d := {}) -> void:
 		action_bar([Kit.btn("Back to the map", "gold", _back_to_map, "main")])
 		return
 	var C: Dictionary = Run.CFG()
-	var lives_max := int(C.lives)
-	var g0: Dictionary = o.get("gained") if o.get("gained") != null else {}
-	var news := []
-	if g0.get("crowns") != null and float(g0.crowns) > 0: news.append("+%d crowns" % int(g0.crowns))
-	if g0.get("relic") != null: news.append("Relic: " + Run.describeRelic(g0.relic))
 	var head: Array = {
-		"win": ["Victory", "Take one reward: a building, or a head start for one you own."],
-		"elite": ["Elite defeated", "Take one of these relics first, then one of the rarer buildings." if o.get("relics") != null and o.relics.size() else "Take one of these rarer buildings."],
-		"midboss": ["Mid-run boss defeated", "Your prize: take one of these relics first, then one Gold building." if o.get("relics") != null and o.relics.size() else
-			("Your prize: take one Gold building." if not o.get("buildings", []).is_empty() else "You own every Gold building, so there is none left to take. Skip for crowns.")],
-		"loss": ["Defeat: a life lost", "%d of %d lives left. Take one Bronze building." % [int(run.lives), lives_max] + _counter_line(o)],
+		"win": ["Victory", ""],
+		"elite": ["Elite defeated", ""],
+		"midboss": ["Mid-run boss defeated", ""],
+		"loss": ["Defeat", _counter_line(o)],
 	}.get(o.kind, ["Reward", ""])
 	var col := make_column(10)
 	col.add_child(Kit.ribbon(head[0], head[1], {"loss": "blue"}.get(o.kind, "red")))
-	if not news.is_empty():
-		var nl := Kit.label("  ·  ".join(news), "Subhead", true, HORIZONTAL_ALIGNMENT_CENTER)
-		nl.custom_minimum_size.x = 600
-		col.add_child(centered(Kit.panel("Shade", nl)))
+	var got := _gained(o)
+	if got: col.add_child(centered(got))
 	col.add_child(Kit.spacer(0, 0, true))
 	_box = make_inspector()
 	# an elite win: pick one of the relics first (owner's decision after the tenth playtest, "Pick of three")
@@ -49,60 +41,65 @@ func enter(_d := {}) -> void:
 		for i in o.relics.size():
 			var id: String = o.relics[i]
 			var r = Run.RELIC(id)
-			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "foot": "Rule relic" if r.get("rule") else "Relic",
-				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take " + r.name, func(): _pick("relic", i))]})
+			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), 
+				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
 		col.add_child(section("Take one relic"))
 		shelf = Shelf.new()
 		shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200})
 		col.add_child(centered(shelf))
 		main.stage.show_scene("spoils", {"defs": [], "relics": o.relics}, "relics%d@%s" % [int(run.seed), str(run.at)])
-		action_bar([], "Then pick one Gold building." if o.kind == "midboss" else "Then pick one of the rarer buildings.")
 		_wire()
 		return
 	var rc: Dictionary = o.get("rerollCost", {})
 	var bl: Array = o.get("buildings", [])
 	var ups: Array = o.get("upgrades", []) if o.get("upgrades") != null else []
 	var defs := []
+	# buildings on the left and upgrades on the right, each under its own heading with its own reroll
+	var split: bool = bl.size() >= 2 and ups.size() >= 2 and bl.size() + ups.size() <= 6
 	for i in bl.size():
 		var d: Dictionary = GD.DEF[bl[i]]
 		defs.append(d)
 		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
-		_items.append({"def": d, "foot": d.rarity, "gold": int(d.cost), "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
-			"actions": func(): return [_take_btn("Take " + d.name, func(): _pick("building", i))]})
+		_items.append({"def": d, "gold": int(d.cost), "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
+			"actions": func(): return [_take_btn("Take", func(): _pick("building", i))]})
 	for i in ups.size():
 		var p = Run.entry(run, ups[i])
 		if p == null: continue
 		var d = Run.defFor(p)
 		defs.append(d)
-		_items.append({"def": d, "foot": "Head start +%d" % (int(p.get("head", 0)) + 1), "badge": "Upgrade",
+		_items.append({"def": d, "foot": "Lv %d → %d" % [1 + int(p.get("head", 0)), 2 + int(p.get("head", 0))], "badge": "" if split else "Upgrade",
 			"detail": func(): return _head_detail(p),
-			"actions": func(): return [_take_btn("Take head start", func(): _pick("upgrade", i))]})
-	var rr := []
+			"actions": func(): return [_take_btn("Take", func(): _pick("upgrade", i))]})
+	var rr: Button = null
+	var rr2: Button = null
 	if rc.get("buildings") != null and bl.size():
-		var cost := int(rc.buildings)
-		var b := Kit.btn("Reroll: %d crowns" % cost if ups.is_empty() else "Reroll buildings: %d" % cost, "", func(): main.run_act("reroll", ["buildings"]), "alt")
-		b.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
-		b.disabled = float(run.crowns) < cost
-		rr.append(b)
+		rr = _reroll_btn("buildings", int(rc.buildings), "Reroll", "alt")
 	if rc.get("upgrades") != null and ups.size():
-		var cost2 := int(rc.upgrades)
-		var b2 := Kit.btn("Reroll head starts: %d" % cost2, "", func(): main.run_act("reroll", ["upgrades"]))
-		b2.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
-		b2.disabled = float(run.crowns) < cost2
-		rr.append(b2)
-	var title := "Take one building" if ups.is_empty() else "Take one"
-	col.add_child(section(title, rr))
-	if o.kind == "midboss" and bl.is_empty():
-		col.add_child(centered(Kit.label("No Gold building is left that you don't own.", "Sub")))
-	shelf = Shelf.new()
+		rr2 = _reroll_btn("upgrades", int(rc.upgrades), "Reroll", "")
 	var n := _items.size()
-	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 180 if n > 5 else 196, "columns": mini(n, 6)})
+	var w := 180 if n > 5 else 196
+	if split:
+		var two := Kit.hbox(22)
+		two.alignment = BoxContainer.ALIGNMENT_CENTER
+		for g in [["Building", rr, bl.size()], ["Upgrade", rr2, ups.size()]]:
+			var sec := section(g[0], [g[1]] if g[1] else [])
+			sec.custom_minimum_size.x = g[2] * w + (g[2] - 1) * 22
+			two.add_child(sec)
+		col.add_child(two)
+	else:
+		var btns := []
+		for b in [rr, rr2]: if b: btns.append(b)
+		if n: col.add_child(section("Take one", btns))
+	if o.kind == "midboss" and bl.is_empty():
+		col.add_child(centered(Kit.label("You own every Gold building.", "Sub")))
+	shelf = Shelf.new()
+	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": w, "columns": mini(n, 6)})
 	shelf.set_meta("tut", "rewardCards")
 	col.add_child(centered(shelf))
-	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), str(bl + ups)])
+	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), o.kind])
 	var bar := []
 	if o.get("canSkip", false):
-		var sk := Kit.btn("Skip: +%d crowns" % int(o.skipValue), "", func(): main.run_act("skip"), "back")
+		var sk := _crown(Kit.btn("Skip  +%d" % int(o.skipValue), "", func(): main.run_act("skip"), "back"))
 		sk.set_meta("tut", "rewardSkip")
 		bar.append(sk)
 	action_bar(bar)
@@ -131,37 +128,39 @@ func _take_btn(text: String, fn: Callable) -> Button:
 func _pick(what: String, i: int) -> void:
 	main.run_act("pick", [what, i])
 
+# what the stop paid: crowns, and an elite's relic, as icons
+func _gained(o: Dictionary) -> Control:
+	var g: Dictionary = o.get("gained") if o.get("gained") != null else {}
+	var h := Kit.hbox(26)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	if g.get("crowns") != null and float(g.crowns) > 0:
+		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
+	if g.get("relic") != null:
+		var r = Run.RELIC(g.relic)
+		h.add_child(Kit.chip(Icons.relic(g.relic, 96), str(r.name) if r else "", "Subhead", 40, Run.describeRelic(g.relic)))
+	return Kit.panel("Shade", h) if h.get_child_count() else null
+
+func _crown(b: Button) -> Button:
+	b.icon = Icons.run_icon("crown", 64)
+	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return b
+
+func _reroll_btn(what: String, cost: int, text: String, pad: String) -> Button:
+	var b := Kit.btn(text if cost == 0 else "%s  %d" % [text, cost], "", func(): main.run_act("reroll", [what]), pad)
+	if cost > 0: _crown(b)
+	b.disabled = float(main.run.crowns) < cost
+	return b
+
 func _counter_line(o: Dictionary) -> String:
 	var cid = o.get("counterId")
 	if cid == null or not GD.DEF.has(cid): return ""
-	var d: Dictionary = GD.DEF[cid]
-	return " %s deals %s damage, which works best against the %s armour that beat you." % [d.name, d.unit.dt, o.get("counterArmor", "")]
+	return "%s is strong against the %s armor that beat you." % [GD.DEF[cid].name, o.get("counterArmor", "")]
 
 func _relic_detail(id: String) -> Control:
-	var r = Run.RELIC(id)
-	var v := Kit.vbox(12)
-	var top := Kit.hbox(14)
-	top.add_child(Kit.icon(Icons.relic(id, 192), 110))
-	var tv := Kit.vbox(4)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.add_child(Kit.label(r.name, "InkHeading", true))
-	tv.add_child(Kit.label(("Rule relic: " + str(r.get("short", ""))) if r.get("rule") else "Relic", "InkSmall", true))
-	top.add_child(tv)
-	v.add_child(top)
-	var txt := Run.describeRelic(id).trim_prefix(r.name + ": ")
-	v.add_child(Kit.label(txt.substr(0, 1).to_upper() + txt.substr(1), "Ink", true))
-	if r.get("tag") != null:
-		var bi: Array = GD.BONUS_INFO.get(r.tag, ["", "", ""])
-		v.add_child(Kit.rich("[b]%s[/b] (%s): %s." % [bi[0], r.tag, bi[1]], "InkRich"))
-	return v
+	return main.relic_sheet(id)
 
 func _head_detail(p: Dictionary) -> Control:
-	var d = Run.defFor(p)
-	var head_now := int(p.get("head", 0))
-	var extra := "[b]Head start%s:[/b] %s" % [(" +%d" % (head_now + 1)) if head_now else "", Run.describeHeadStart(p, 1)]
-	if head_now: extra += "\n[color=#6b5638]Now: %s[/color]" % Run.describeHeadStart(p)
-	extra += "\n[color=#6b5638]For the rest of the run, like enemy buildings that arrive upgraded. In-battle levels go on top.[/color]"
-	return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p), "extra": extra})
+	return main.upgrade_sheet(p)
 
 func default_focus() -> Control:
 	return shelf.tile(maxi(0, shelf.sel)) if shelf else null

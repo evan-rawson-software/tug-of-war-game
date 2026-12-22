@@ -5,7 +5,6 @@
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
-const StopCard := preload("res://godot/ui/core/stop_card.gd")
 
 var keys: Array = []       # one pool key per building kind
 var picked: Array = []
@@ -31,21 +30,21 @@ func enter(d := {}) -> void:
 	var run: Dictionary = main.run
 	var n = Run.node(run, run.at)
 	var col := make_column(10)
-	var foe: String = n.echo.name if n.get("echo") != null else (n.enemy.name if n.get("enemy") != null else "enemy")
-	var kind: String = "Echo battle" if n.get("echo") != null else {"battle": "Battle", "elite": "Elite battle", "boss": "Boss"}.get(n.type, "Battle")
-	col.add_child(Kit.ribbon("Choose your loadout", "%s: %s. Pick up to %d buildings." % [kind, foe, int(Run.CFG().loadout)], "red"))
-	var scout := Kit.panel("Shade")
-	scout.set_meta("tut", "loadScout")
-	var sv := Kit.vbox(4)
-	sv.add_child(Kit.label("Scouting report", "Subhead"))
+	col.add_child(Kit.ribbon("Choose your loadout", "", "red"))
+	# who you face: name, factions and the tower's life; its elements and buildings stay a surprise
 	var e: Dictionary = n.echo if n.get("echo") != null else n.enemy
-	# the enemy's elements stay hidden (Evan, 2026-12-21), here as on the map
-	var fh := Kit.hbox(22)
-	for f in e.factions: fh.add_child(Kit.chip(Icons.faction(f, 64), f, "Sub", 34))
-	fh.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), StopCard.thousands(StopCard.tower_life(n)), "Value", 32, "Enemy tower life"))
-	sv.add_child(fh)
-	scout.add_child(sv)
-	col.add_child(scout)
+	var adv: Dictionary = n.enemy.get("adv", {}) if n.get("enemy") != null and n.get("echo") == null else {}
+	var hp := float(GD.CFG.towerHp) + (float(n.echo.tower.get("hp", 0)) if n.get("echo") != null else float(adv.get("towerHp", 0)))
+	var sh := Kit.hbox(20)
+	sh.mouse_filter = Control.MOUSE_FILTER_PASS
+	sh.add_child(Kit.label(str(e.name), "Subhead"))
+	var fh := Kit.hbox(6)
+	for f in e.factions: fh.add_child(Kit.icon(Icons.faction(f, 96), 40, f))
+	sh.add_child(fh)
+	sh.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), fmt(hp), "Value", 32, "Enemy tower's health"))
+	var scout := Kit.panel("Shade", sh)
+	scout.set_meta("tut", "loadScout")
+	col.add_child(centered(scout))
 	col.add_child(Kit.spacer(0, 0, true))
 	# faction filters (LB/RB)
 	var fr := Kit.hbox(8)
@@ -64,12 +63,12 @@ func enter(d := {}) -> void:
 		fr.add_child(b)
 		_filters[f] = b
 	fr.set_meta("tut", "loadFilters")
-	col.add_child(section("Your deck", [fr]))
-	_shelf_holder = CenterContainer.new()
+	col.add_child(section("Deck", [fr]))
+	_shelf_holder = Kit.vbox(0)
 	col.add_child(_shelf_holder)
 	_box = make_inspector()
 	_note = Kit.label("", "Subhead")
-	_start = Kit.btn("Lock in my loadout" if main.coop != null else "Start battle", "gold", _go, "main")
+	_start = Kit.btn("Ready" if main.coop != null else "Fight", "gold", _go, "main")
 	_start.set_meta("tut", "loadStart")
 	_start.custom_minimum_size = Vector2(340, 76)
 	action_bar([_note, _start])
@@ -89,19 +88,18 @@ func _fill() -> void:
 		var d = Run.defFor(p)
 		var on: bool = k in picked
 		var full := picked.size() >= L and not on
-		items.append({"def": d, "foot": "✓ Added" if on else ("Loadout full" if full else "+ Add"), "poor": full,
-			"badge": ("Head start +%d" % int(p.head)) if int(p.get("head", 0)) > 0 else "",
+		items.append({"def": d, "foot": "Lv %d" % (1 + int(p.head)) if int(p.get("head", 0)) > 0 else "",
 			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p)}),
 			"actions": func(): return [_toggle_btn(k)]})
 	_shelf = Shelf.new()
-	_shelf.setup(items, {"inspector": _box, "sel": -1, "columns": 6, "width": 172, "gap": 22,
-		"empty": "Choose a building to see its stats. Press it again with a controller to add or remove it."})
+	_shelf.setup(items, {"inspector": _box, "sel": 0, "columns": 7, "width": 150, "gap": 18})
 	_shelf.set_meta("tut", "loadCards")
 	_shelf.activated.connect(func(i): _toggle(shown[i]))
-	_shelf_holder.add_child(_shelf)
+	_shelf_holder.add_child(deck_scroll(_shelf, items.size(), 7, 150, 18))
 	for i in shown.size():
 		_shelf.tile(i).set_added(shown[i] in picked)
-	_note.text = "Loadout %d/%d" % [picked.size(), L] + ("   Full: remove one to swap" if picked.size() >= L else "")
+		_shelf.tile(i).modulate = Color(1, 1, 1, 0.55) if picked.size() >= L and not (shown[i] in picked) else Color.WHITE
+	_note.text = "%d / %d" % [picked.size(), L]
 	_start.disabled = picked.is_empty()
 	main.stage.show_scene("war", {"defs": _defs_picked(), "enemy_factions": _enemy().factions}, "war" + ",".join(picked))
 
@@ -111,7 +109,7 @@ func _enemy() -> Dictionary:
 
 func _toggle_btn(k: String) -> Button:
 	var on: bool = k in picked
-	var b := Kit.btn("Remove from loadout" if on else "+ Add to loadout", "" if on else "gold", func(): _toggle(k), "alt")
+	var b := Kit.btn("Remove" if on else "Add", "" if on else "gold", func(): _toggle(k), "alt")
 	b.disabled = not on and picked.size() >= int(Run.CFG().loadout)
 	b.custom_minimum_size = Vector2(380, 68)
 	return b
@@ -122,7 +120,7 @@ func _toggle(k: String) -> void:
 	elif picked.size() < int(Run.CFG().loadout): picked.append(k)
 	else:
 		GameAudio.ui("deny")
-		main.toast("Loadout full: remove one to swap.", "bad")
+		main.toast("Loadout full", "bad")
 		return
 	_fill()
 	_shelf.select(sel, false)

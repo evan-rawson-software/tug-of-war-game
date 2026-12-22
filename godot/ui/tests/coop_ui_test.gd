@@ -250,10 +250,10 @@ func _play() -> void:
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
 				elif s.shelf == null or s.shelf.items.is_empty():
-					var skb := find_button(s, "Skip:")
+					var skb := find_button(s, "Skip")
 					if skb: skb.pressed.emit()
 				elif o.get("canSkip", false) and rng.randf() < 0.15:
-					find_button(s, "Skip:").pressed.emit()
+					find_button(s, "Skip").pressed.emit()
 				else:
 					var i := rng.randi_range(0, s.shelf.items.size() - 1)
 					s.shelf.select(i, true); await frames(1)
@@ -271,7 +271,7 @@ func _play() -> void:
 				if vb: vb.pressed.emit()
 				await _settle()
 			"loadout":
-				var sb := find_button(main.screen, "Lock in my loadout")
+				var sb := find_button(main.screen, "Ready")
 				_ok(sb != null and not sb.disabled, "the loadout can be locked in")
 				if sb: sb.pressed.emit()
 				await _settle()
@@ -299,12 +299,12 @@ func _play() -> void:
 			"anvil":
 				var s = main.screen
 				if s._shelf: s._shelf.activated.emit(0)
-				else: find_button(s, "Leave without").pressed.emit()
+				else: find_button(s, "Leave").pressed.emit()
 				await _settle()
 			"camp":
 				var rest: Button = main.screen.find_child("CampRest", true, false)
 				if rest and not rest.disabled: rest.pressed.emit()
-				else: find_button(main.screen, "Leave without").pressed.emit()
+				else: find_button(main.screen, "Leave").pressed.emit()
 				await _settle()
 			"title":
 				errors.append("fell back to the title mid-run"); _finish(); return

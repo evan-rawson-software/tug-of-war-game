@@ -81,7 +81,7 @@ func _show(i: int) -> void:
 			for b in acts: h.add_child(b)
 			v.add_child(h)
 	elif it.has("actions"):
-		v.add_child(Kit.label("Choose it to take it." if not it.get("sold", false) else "", "InkSmall", false, HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(Kit.spacer(0, 72))   # the room the chosen card's button takes, so the sheet doesn't jump
 	inspector.add_child(v)
 
 func tile(i: int) -> Control:

@@ -164,14 +164,14 @@ func play_run(r: int) -> void:
 					ok(gold_only, "the mid-run boss's prize is Gold buildings")
 				if o.get("relics") == null or o.relics.is_empty():
 					if s.shelf == null or s.shelf.items.is_empty():
-						var skb := find_button(s, "Skip:")
+						var skb := find_button(s, "Skip")
 						ok(skb != null, "an empty prize can be skipped")
 						if skb: skb.pressed.emit()
 						continue
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
 				elif o.get("canSkip", false) and rng.randf() < 0.15:
-					find_button(s, "Skip:").pressed.emit()
+					find_button(s, "Skip").pressed.emit()
 				else:
 					var n: int = s.shelf.items.size()
 					var i := rng.randi_range(0, n - 1)
@@ -183,7 +183,7 @@ func play_run(r: int) -> void:
 				ok(not reach.is_empty(), "the map has somewhere to go")
 				var id = reach[rng.randi_range(0, reach.size() - 1)]
 				s._scout(id); await frames(1)
-				var word: String = {"shop": "Trade", "event": "Explore", "upgrade": "Temper", "camp": "Rest"}.get(Run.node(run, id).type, "Fight")
+				var word: String = {"shop": "Trade", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}.get(Run.node(run, id).type, "Fight")
 				var tb := find_button(s._sheet, word)
 				ok(tb != null, "a reachable stop offers %s" % word)
 				ok(find_button(s._sheet, "Close") == null, "the pop-up has no Close button")
@@ -191,7 +191,7 @@ func play_run(r: int) -> void:
 				tb.pressed.emit()
 				await frames(3)
 			"loadout":
-				var sb := find_button(s, "Start battle")
+				var sb := find_button(s, "Fight")
 				ok(sb != null and not sb.disabled, "the loadout can start the battle")
 				sb.pressed.emit()
 			"standin":
@@ -219,7 +219,7 @@ func play_run(r: int) -> void:
 						bought = true
 						break
 				if not bought and main.run.pool.size() > 3 and rng.randf() < 0.3:
-					var sl := find_button(main.screen, "Sell +")
+					var sl := find_button(main.screen, "+")
 					if sl:
 						var n0: int = main.run.pool.size()
 						sl.pressed.emit(); sl.pressed.emit(); await frames(2)
@@ -237,14 +237,14 @@ func play_run(r: int) -> void:
 					s._set_pick({"key": p.key, "axis": "element", "tag": null}); await frames(2)
 					var tag := "Fire" if p.element != "Fire" else "Frost"
 					main.screen._set_pick({"key": p.key, "axis": "element", "tag": tag}); await frames(2)
-					var b := find_button(main.screen, "Change tag")
+					var b := find_button(main.screen, "Change")
 					ok(b != null and not b.disabled, "the tag change can be confirmed")
 					b.pressed.emit()
 					await frames(2)
 					ok(Run.entry(main.run, p.key).element == tag, "the tag changed")
 			"anvil":
 				if s._shelf: s._shelf.activated.emit(0)
-				else: find_button(s, "Leave without").pressed.emit()
+				else: find_button(s, "Leave").pressed.emit()
 			"camp":
 				did_camp += 1
 				ok(run.phase == "camp", "the camp screen shows in the camp phase")
@@ -256,7 +256,9 @@ func play_run(r: int) -> void:
 					var l0 := int(run.lives)
 					rest.pressed.emit(); await frames(2)
 					ok(int(main.run.lives) == l0 + 1, "Rest gives a life back")
-				elif pick == 1 and s._shelf:
+				elif pick == 1 and op.head:
+					s.find_child("CampTemper", true, false).pressed.emit(); await frames(2)
+					s = main.screen
 					s._shelf.activated.emit(0); await frames(2)
 					ok(main.run.phase == "map", "a head start at the camp goes back to the map")
 				else:

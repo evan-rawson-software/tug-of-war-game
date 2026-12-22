@@ -19,7 +19,7 @@ func enter(_d := {}) -> void:
 	var C: Dictionary = Run.CFG()
 	var items: Array = run.shop.items if run.get("shop") != null else []
 	var col := make_column(10)
-	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "Selling is the only way to remove a building from your deck.", "red"))
+	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "", "red"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
 	_stock(items, {"inspector": box, "columns": mini(7, items.size()), "width": 152, "gap": 14})
@@ -33,16 +33,19 @@ func enter(_d := {}) -> void:
 	for p in run.pool:
 		var d = Run.defFor(p)
 		var row := Kit.hbox(8)
-		row.add_child(Kit.icon(main.pictures.picture(d), 54))
-		var nl := Kit.label(GD.DEF[p.id].name + ("  +%d" % int(p.head) if int(p.get("head", 0)) else ""), "Small", false)
+		row.add_child(Kit.icon(main.pictures.picture(d), 48))
+		var nl := Kit.label(GD.DEF[p.id].name + ("  Lv %d" % (1 + int(p.head)) if int(p.get("head", 0)) else ""), "Small", false)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.clip_text = true
 		row.add_child(nl)
 		var v := int(Run.sellValue(run, p.key))
-		var b := Kit.btn("Sell +%d" % v, "", null, "", "coin")
+		var b := Kit.btn("+%d" % v, "", null, "", "coin")
+		b.icon = Icons.run_icon("crown", 64)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		b.custom_minimum_size.x = 124
 		b.disabled = not can_sell
 		var key: String = p.key
-		Kit.two_tap(b, "Press again to sell", func(): main.run_act("shopSell", [key]))
+		Kit.two_tap(b, "Sell?", func(): main.run_act("shopSell", [key]))
 		b.set_meta("tut", "shopSell")
 		row.add_child(b)
 		var pn := Kit.panel("Shade", row)
@@ -50,7 +53,7 @@ func enter(_d := {}) -> void:
 		sell.add_child(pn)
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size = Vector2(0, 190)
+	sc.custom_minimum_size = Vector2(0, 200)
 	sc.add_child(sell)
 	col.add_child(section("Sell a building"))
 	col.add_child(sc)
@@ -106,22 +109,11 @@ func _deal_line(it: Dictionary) -> String:
 	if not (it.get("cheap", false) or it.get("dealGone", false)): return ""
 	var C: Dictionary = Run.CFG()
 	var full: float = float(C.price[GD.DEF[it.id].rarity]) if it.kind == "building" else float(C.relicPrice)
-	if it.get("dealGone", false): return "[color=#8a5a14][b]You took another deal, so this is full price now.[/b][/color]"
-	return "[color=#8a5a14][b]First market deal: %d crowns instead of %d.%s[/b][/color]" % [int(it.price), int(full), " Take one deal; the others go back to full price." if C.firstShopOneDeal else ""]
+	if it.get("dealGone", false): return ""   # its card says Full price
+	return "[color=#8a5a14][b]Usually %d crowns.%s[/b][/color]" % [int(full), " Only one deal." if C.firstShopOneDeal else ""]
 
 func _relic_detail(it: Dictionary) -> Control:
-	var r = Run.RELIC(it.id)
-	var v := Kit.vbox(12)
-	var top := Kit.hbox(14)
-	top.add_child(Kit.icon(Icons.relic(it.id, 192), 110))
-	var tv := Kit.vbox(4)
-	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tv.add_child(Kit.label(r.name, "InkHeading", true))
-	tv.add_child(Kit.label(("Rule relic: " + str(r.get("short", ""))) if r.get("rule") else "Relic", "InkSmall", true))
-	top.add_child(tv)
-	v.add_child(top)
-	var txt := Run.describeRelic(it.id).trim_prefix(r.name + ": ")
-	v.add_child(Kit.label(txt.substr(0, 1).to_upper() + txt.substr(1), "Ink", true))
+	var v := Kit.vbox(12, [main.relic_sheet(it.id)])
 	var dl := _deal_line(it)
 	if dl != "": v.add_child(Kit.rich(dl, "InkRich"))
 	return v
@@ -133,10 +125,9 @@ func _tower_detail(it: Dictionary) -> Control:
 	top.add_child(Kit.icon(Icons.glyph("walls" if hpw else "arrows", Color("#5a3a0c"), 160, 1.8), 100))
 	var tv := Kit.vbox(4)
 	tv.add_child(Kit.label("Tower " + ("walls" if hpw else "arrows"), "InkHeading"))
-	tv.add_child(Kit.label("Tower upgrade", "InkSmall"))
 	top.add_child(tv)
 	v.add_child(top)
-	v.add_child(Kit.rich("[b]Tower %s[/b]: +%d starting %s in every battle this run." % ["walls" if hpw else "arrows", int(it.amount), "life" if hpw else "damage"], "InkRich"))
+	v.add_child(Kit.rich("+%d starting %s in every battle this run." % [int(it.amount), "life" if hpw else "damage"], "InkRich"))
 	if main.tower_line() != "": v.add_child(Kit.label(main.tower_line(), "InkSmall", true))
 	return v
 

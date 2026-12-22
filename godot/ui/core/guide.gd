@@ -28,7 +28,7 @@ func _init() -> void:
 
 func _ready() -> void:
 	for i in 4:
-		var d := ColorRect.new(); d.color = Color(0.02, 0.01, 0.01, 0.6); d.mouse_filter = Control.MOUSE_FILTER_STOP
+		var d := ColorRect.new(); d.color = Kit.VEIL; d.mouse_filter = Control.MOUSE_FILTER_STOP
 		add_child(d); _dims.append(d)
 	_frame = NinePatchRect.new()
 	_frame.texture = UITheme.tex("select.png")
@@ -152,6 +152,8 @@ func _find_in(n: Node, anchor: String) -> Control:
 func _words(t: String) -> String:
 	if GameSettings.pad_mode:
 		return t.replace("Tap ", "Press ").replace("tap ", "press ").replace("Tapping", "Pressing").replace("tapping", "pressing")
+	if not DisplayServer.is_touchscreen_available():
+		return t.replace("Tap ", "Click ").replace("tap ", "click ")
 	return t
 
 func _show(s: Dictionary) -> void:
@@ -178,7 +180,7 @@ func _show(s: Dictionary) -> void:
 		d.add_theme_color_override("font_color", Color("#7a2a12"))
 		v.add_child(d)
 	var row := Kit.hbox(12)
-	_skip = Kit.btn("Skip the guide", "", skip_all, "back")
+	_skip = Kit.btn("Skip the Guide", "", skip_all, "back")
 	row.add_child(_skip)
 	row.add_child(Kit.spacer(0, 0, true))
 	var tap: bool = s.get("advance", "next") == "tap" and _target != null and _target is BaseButton

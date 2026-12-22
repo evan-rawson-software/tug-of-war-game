@@ -44,7 +44,9 @@ Grid sizes: tiles are at least 104 px wide (3 across on a 360 to 390 px phone), 
    grow with later levels that line says so; when one does, its box says so.
 
 There is no icon for the building's kind or the unit's type. The long
-ability text in `data.js` is still the source of truth for the rules; `card_text.gd` keeps a short version (`SHORT`).
+ability text in `data.js` is still the source of truth for the rules; the short version is written
+once, in `src/cards.js` (`SHORT`), and `tools/export-godot-data.js` copies it into `game_data.json` for the Godot cards and
+the battle. `tests/cards.js` checks every number on a card against the rules.
 
 **The footprint.** `card_text.gd` `cells_of(x, turned)` gives the tiles of a building definition or a placed building
 as `[Vector2i]` from (0, 0): the cell list it carries (`cells` or `shape`, a list of `[x, y]`), else its whole `w` by

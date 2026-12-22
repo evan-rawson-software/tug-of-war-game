@@ -3062,6 +3062,152 @@
    6
   ]
  ],
+ "CARD_TEXT": {
+  "h_fire": {
+   "a": "Mark",
+   "d": "Your melee deal +30% to enemies it hits."
+  },
+  "h_frost": {
+   "a": "Challenge",
+   "d": "Every 6s a Knight makes up to 3 enemies in reach attack it for 3s."
+  },
+  "h_storm": {
+   "a": "Thunder charge",
+   "d": "Its first hit stuns the target for 1s."
+  },
+  "h_earth": {
+   "a": "Set spears",
+   "d": "First enemy to reach a Pikeman: ×2 damage, knocked back 1.5m. Hits flyers."
+  },
+  "h_shadow": {
+   "a": "Cloak",
+   "d": "Touching spawners' units can't be targeted until they attack."
+  },
+  "h_light": {
+   "a": "Consecrate",
+   "d": "Every 8s: your units near a Paladin take 30% less damage for 3s."
+  },
+  "d_fire": {
+   "a": "Flame spray",
+   "d": "Short range. Each burst hits up to 3 enemies in front."
+  },
+  "d_frost": {
+   "a": "Sunder",
+   "d": "Enemies hit take +25% damage for 3s."
+  },
+  "d_storm": {
+   "a": "Arc",
+   "d": "Touching spawners' attacks arc to 1 more enemy for 25%."
+  },
+  "d_earth": {
+   "a": "Quake",
+   "d": "Every hit slows the enemies around the target for 2s."
+  },
+  "d_shadow": {
+   "a": "Rune of Weakness",
+   "d": "Enemies hit deal 25% less damage for 3s."
+  },
+  "d_light": {
+   "a": "Breach shot",
+   "d": "Long range. Splash (3 enemies). Every 3rd tower shell: ×3. Can't hit flyers."
+  },
+  "e_fire": {
+   "a": "Burn",
+   "d": "Enemies hit burn for 3s."
+  },
+  "e_frost": {
+   "a": "Dive",
+   "d": "Waits for the front lines to meet, then dives on ranged, casters and siege."
+  },
+  "e_storm": {
+   "a": "Piercing shot",
+   "d": "Each arrow also hits the enemy behind for 60%."
+  },
+  "e_earth": {
+   "a": "Regrowth",
+   "d": "Touching spawners' units heal 2% of their health a second."
+  },
+  "e_shadow": {
+   "a": "Finisher",
+   "d": "Double damage to enemies below 30% health."
+  },
+  "e_light": {
+   "a": "Moonrise",
+   "d": "The strongest touching spawner triggers twice a round."
+  },
+  "o_fire": {
+   "a": "Flings goblins",
+   "d": "Splash (3 enemies). Every 2nd shot drops a goblin. Can't hit flyers."
+  },
+  "o_frost": {
+   "a": "Howl",
+   "d": "Every 6s: wolves nearby deal +30% damage for 3s."
+  },
+  "o_storm": {
+   "a": "Harpoon",
+   "d": "Flyers. Every 3rd javelin at a flyer deals ×3 damage."
+  },
+  "o_earth": {
+   "a": "Bloodlust",
+   "d": "+15% damage per kill (max +150%)."
+  },
+  "o_shadow": {
+   "a": "Snipe",
+   "d": "Shoots ranged units, casters and siege first."
+  },
+  "o_light": {
+   "a": "Bristle",
+   "d": "Every 5s spikes rise for 2s: melee attackers take 60% back."
+  },
+  "u_fire": {
+   "a": "Cinderburst",
+   "d": "Explodes when it dies, hitting up to 3 enemies."
+  },
+  "u_frost": {
+   "a": "Undying",
+   "d": "Touching spawners' units rise once as a Skeleton."
+  },
+  "u_storm": {
+   "a": "Life drain",
+   "d": "Heals 30% of the damage it deals."
+  },
+  "u_earth": {
+   "a": "Grave shot",
+   "d": "Splash (3 enemies). Its kills rise as your Skeletons. Can't hit flyers."
+  },
+  "u_shadow": {
+   "a": "Soul harvest",
+   "d": "Each Wraith kill makes later Wraiths 2% stronger."
+  },
+  "u_light": {
+   "a": "Mend",
+   "d": "Each attack heals the most wounded ally nearby."
+  },
+  "de_fire": {
+   "a": "Pact",
+   "d": "Touching spawners' units deal +35% damage but have 20% less health."
+  },
+  "de_frost": {
+   "a": "Ice spikes",
+   "d": "Every hit slows the target by 30%."
+  },
+  "de_storm": {
+   "a": "Tempest",
+   "d": "Splash (3 enemies). Each attack is 10% stronger than the last."
+  },
+  "de_earth": {
+   "a": "Tower dive",
+   "d": "Waits until your front line reaches the enemy tower, then flies straight at it."
+  },
+  "de_shadow": {
+   "a": "Hex",
+   "d": "Enemies hit deal 10% less damage for 3s."
+  },
+  "de_light": {
+   "a": "Lance charge",
+   "d": "Its first attack deals +50% damage."
+  }
+ },
  "RUN": {
   "RUN_CFG": {
    "lives": 3,

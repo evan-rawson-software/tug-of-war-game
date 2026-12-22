@@ -44,6 +44,30 @@ func _run() -> void:
 	ctl.set_speed(2); s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	ok(Ctl.speed == 2, "the speed the player picked is kept in the next battle")
 
+	# the cards' words come from game_data.json (tests/cards.js checks their numbers), in the run and in battle alike
+	var CT = load("res://godot/ui/core/card_text.gd")
+	for id in GD.DEF:
+		var w = GD.CARD_TEXT.get(str(GD.DEF[id].get("base", id)))
+		ok(w != null and CT.short(GD.DEF[id]) == [w.a, w.d] and ctl.card_text(GD.DEF[id]) == {"a": w.a, "d": w.d}, "%s shows its card text" % id)
+	for id in GD.DEF:
+		var u = GD.DEF[id].get("unit")
+		if u != null: for k in u.traits: ok(k == "firstMult" or Ctl.TRAIT.has(k), "%s's %s has a name" % [u.name, k])
+	for id in GD.SUMMONS:
+		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
+
+	# the lane's edge wanders, but never in over the ground units walk on, at every lane width (co-op's is wider)
+	var fl = load("res://godot/battle/battle_field.gd").new()
+	for lh in [7.0, 10.5, 14.0, 17.5]:
+		fl.lane_half = lh
+		for sd in [-1, 1]:
+			var lo := INF; var hi := 0.0
+			for i in 536:
+				var e: float = fl.edge(-26.75 + i * 0.1, sd)
+				lo = minf(lo, e); hi = maxf(hi, e)
+			ok(lo >= lh * 0.85 + 0.45, "lane %s side %d: the edge stays off the walking ground (%.2f)" % [lh, sd, lo])
+			ok(hi - lo > 1.5, "lane %s side %d: the edge isn't straight (%.2f)" % [lh, sd, hi - lo])
+	fl.free()
+
 	# e) and f) no idle hint, no income line
 	ctl.deselect(); await frames()
 	var t := all_text(hud.root)
