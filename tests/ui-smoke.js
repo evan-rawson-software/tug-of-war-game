@@ -103,7 +103,7 @@ async function main() {
     check(R().offer.buildings.join() !== before && R().crowns === 0 && !$('btnRerollB'), 'free start reroll used once'); }
   for (let i = 0; i < 4; i++) {
     check(R().offer.kind === 'start' && R().offer.step === i + 1, 'draft step ' + (i + 1));
-    check(d.querySelectorAll('#runBody .offer .card').length === 6 - i, 'start offer shrinks from 6');
+    check(d.querySelector('#runBody .offer').querySelectorAll('.card').length === 6 - i, 'start offer shrinks from 6');
     click(d.querySelectorAll('#runBody .take')[0]);
   }
   check(R().phase === 'map' && R().pool.length === 4 && shown('screenMap'), 'draft done, on the map');
@@ -122,7 +122,10 @@ async function main() {
       const want = reach.find(n => !seen[n.type] && ['shop', 'event', 'upgrade', 'elite'].includes(n.type)) || reach.find(n => n.type === 'battle') || reach[0];
       click(d.querySelector(`#mapField .node[data-node="${want.id}"]`));
       check(!$('mapSheet').hidden, 'scout sheet opens');
-      if (want.enemy) check(/Factions:/.test($('mapSheetBox').textContent) && /Elements:/.test($('mapSheetBox').textContent), 'scouting shows factions and elements');
+      if (want.enemy) { const tx = $('mapSheetBox').textContent; // a fight's sheet: who, factions, tower; never the elements, the floor or the hidden buildings (Evan, 2026-12-21)
+        check((want.echo || want.enemy).factions.every(f => tx.includes(f)) && /Tower: /.test(tx), 'scouting shows factions and tower life');
+        check(!/Fire|Frost|Storm|Earth|Shadow|Light|floor|kinds|threat/i.test(tx.replace((want.echo || want.enemy).name, '').replace(want.enemy.rule ? w.Run.bossRule(want.enemy.rule).text() : '', '')), 'scouting hides the elements: ' + tx); check($('btnTravel').textContent.trim() === 'Fight', 'a fight says Fight'); }
+      check(!$('btnSheetClose'), 'no Close button');
       click($('btnTravel')); seen[want.type] = (seen[want.type] || 0) + 1;
     } else if (ph === 'loadout') {
       // after the first battle, save a copy for the refresh check

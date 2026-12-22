@@ -404,9 +404,6 @@ func _war(d: Dictionary) -> void:
 	var foe: Array = d.get("enemy_factions", [])
 	for i in foe.size():
 		_banner(Vector3((i - (foe.size() - 1) / 2.0) * 2.6, 0.1, -2.4), Minis.hexs(Pal.FCOL.get(foe[i], Color.RED)), 0.2, 0.7)
-	var els: Array = d.get("enemy_elements", [])
-	for i in els.size():
-		_gem(Vector3((i - (els.size() - 1) / 2.0) * 1.3, 0.8, -1.2), Minis.hexs(Pal.ECOL.get(els[i], Color.WHITE)), 0.6)
 	for p in [Vector3(-7, 0.1, -3.6), Vector3(7, 0.1, -3.6)]:
 		var C := Kit.new(9)
 		C.add(Kit.cyl(0.18, 0.2, 0.7, 10), P.cream, "cloth", p + Vector3(0, 0.35, 0))

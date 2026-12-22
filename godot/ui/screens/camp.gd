@@ -1,4 +1,4 @@
-# The camp before the boss, the Vigil Fire (Evan, 2026-12-19: "Both"; src/run-ui.js renderCamp): choose one of three,
+# A rest site, the Vigil Fire (Evan, 2026-12-19: "Both"; src/run-ui.js renderCamp): choose one of three,
 # Rest (a life back, greyed out with full lives), Temper (one free head start, as at the Tempering Anvil: pick a
 # building below) or Trade (a market). It can be left without choosing. The 3D camp at dusk behind it.
 extends "res://godot/ui/core/screen.gd"
@@ -22,7 +22,7 @@ func enter(_d := {}) -> void:
 	var op: Dictionary = Run.campOptions(run)
 	var lives_max := int(C.lives)
 	var col := make_column(10)
-	col.add_child(Kit.ribbon(N.get("camp", "Camp"), "The last stop before the boss. Choose one: a life back, a free head start, or a market. The boss waits on the next floor.", "teal"))
+	col.add_child(Kit.ribbon(N.get("camp", "Camp"), "Choose one.", "teal"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var row := Kit.hbox(18)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
