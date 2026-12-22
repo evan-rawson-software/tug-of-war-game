@@ -52,7 +52,7 @@ Design: the battle rules, tags and bonuses, combat table, enemy AI rules, run st
 Demo: a whole run (draft 4 of 6 with one free reroll, run map, loadout, battles, rewards, markets, events, upgrade node, elites, boss, three lives), with:
 - Upgrade paths: a building's 4th level in battle picks path A or B (two buttons on the build strip); later levels grow the path; the enemy picks the best fit for its base. The picks are battle actions, so Echoes and co-op replay them.
 - Head starts: reward upgrade picks, upgrade events and the Tempering Anvil make a pool building arrive one level higher in every battle for the rest of the run (stacking).
-- 3D battle lane, unit models, towers, scenery and painted health bars in the hand-painted style; 3D scenes on every menu and run screen; the run map is the Campaign Diorama, with fewer roads between stops.
+- 3D battle lane, unit models, towers, scenery and painted health bars in the hand-painted style; 3D scenes on every menu and run screen; the run map in Godot is the War Map, a flat inked parchment (`godot/ui/core/war_map.gd`); the browser demo still has the older 3D Campaign Diorama.
 - Shop-style building shelf with pictures and short icon cards; tap a unit to see its stats and kill count.
 - Battle sounds, music (Tanner Helland, CC BY 4.0, credits required), Settings with audio sliders, Accessibility options, controller and Steam Deck controls.
 - The splash (Rope Crest) and Muster loading screen, the Guide (new-player tutorial), Run history.

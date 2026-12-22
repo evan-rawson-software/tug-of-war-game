@@ -44,20 +44,19 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	P.name = "StopCard"
 	P.set_meta("tut", "scout")
 	P.mouse_filter = Control.MOUSE_FILTER_STOP
-	P.custom_minimum_size.x = 320
-	var v := Kit.vbox(12)
-	P.add_child(v)
-	v.add_child(Kit.label(title(n), "Subhead", false, HORIZONTAL_ALIGNMENT_CENTER))
+	# low and wide, so it fits between the map's rows: what it is on the left, the button on the right
+	var row := Kit.hbox(26)
+	P.add_child(row)
+	var v := Kit.vbox(6)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_child(v)
+	v.add_child(Kit.label(title(n), "Subhead"))
 	if n.get("enemy") != null:
 		var f := Kit.hbox(20)
-		f.alignment = BoxContainer.ALIGNMENT_CENTER
 		for t in (n.echo if n.get("echo") != null else n.enemy).factions:
 			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
+		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower life"))
 		v.add_child(f)
-		var h := Kit.hbox(8)
-		h.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Value", 32, "Enemy tower life"))
-		v.add_child(h)
 		if n.get("echo") == null:
 			var br = Run.bossRule(n.enemy.get("rule"))
 			if br:
@@ -70,24 +69,20 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	if not reachable: return P
 	if main.coop != null and main.run.get("coop") != null:   # the team votes (owner's decision: "Team vote")
 		var c: Dictionary = main.run.coop
-		var who := []
-		for i in c.votes.size():
-			if c.votes[i] != null and int(c.votes[i]) == int(n.id): who.append(c.names[i])
-		if not who.is_empty(): _line(v, "Votes: " + ", ".join(who))
 		var mine: bool = c.votes[c.me] != null and int(c.votes[c.me]) == int(n.id)
-		_button(v, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"
+		_button(row, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"
 	else:
-		_button(v, act_word(n), "gold", on_go).set_meta("tut", "travel")
+		_button(row, act_word(n), "gold", on_go).set_meta("tut", "travel")
 	return P
 
 static func _line(v: Control, bb: String) -> void:
-	var r := Kit.rich("[center]%s[/center]" % bb, "")
-	r.custom_minimum_size.x = 320
+	var r := Kit.rich(bb, "")
+	r.custom_minimum_size.x = 340
 	v.add_child(r)
 
 static func _button(v: Control, text: String, kind: String, fn: Callable) -> Button:
 	var b := Kit.btn(text, kind, fn, "main")
-	b.custom_minimum_size = Vector2(230, 64)
-	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	b.custom_minimum_size = Vector2(150, 64)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	v.add_child(b)
 	return b

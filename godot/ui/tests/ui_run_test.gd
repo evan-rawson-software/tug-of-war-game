@@ -181,6 +181,7 @@ func play_run(r: int) -> void:
 				var tb := find_button(s._sheet, word)
 				ok(tb != null, "a reachable stop offers %s" % word)
 				ok(find_button(s._sheet, "Close") == null, "the pop-up has no Close button")
+				ok(not reach.any(func(k): return s._map.card.intersects(s._map.stop_rect(int(k)))), "the pop-up hides none of the stops you can pick")
 				tb.pressed.emit()
 				await frames(3)
 			"loadout":
