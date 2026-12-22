@@ -116,3 +116,17 @@ def pane(u, bone, x, y, z, w=0.08, h=0.16, facing=0.0, mat='glow', sill='stoneD'
     pts = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2 - w * 0.55), (w * 0.3, h / 2 - w * 0.15), (0, h / 2), (-w * 0.3, h / 2 - w * 0.15), (-w / 2, h / 2 - w * 0.55)]
     u.plate(mat, bone, pts, (x + 0.004 * s, y - 0.004 * c, z), rot=(0, 0, facing), thick=thick, bevel=0)
     if sill: u.box(sill, bone, (w + 0.05, 0.05, 0.025), (x + 0.014 * s, y - 0.014 * c, z - h / 2 - 0.008), rot=(0, 0, facing), bevel=0)
+
+
+def blades(u, mat, bone, items):
+    """Cheap pointed feathers, leaves or shingles, 6 triangles each: items = [(root, direction, up, length, width), all with much the same up]."""
+    vs, fs = [], []
+    for root, d, up, L, w in items:
+        X = Vector(d).normalized(); Y = Vector(up); Y = (Y - X * X.dot(Y)).normalized(); Z = X.cross(Y); p = Vector(root)
+        for lift, flip in ((0.012, False), (-0.012, True)):
+            o = len(vs)
+            vs += [tuple(p + X * (L * x) + Z * (w * z) + Y * lift * (1 - x)) for x, z in ((0, -0.36), (0, 0.36), (0.6, 0.5), (1.0, 0.0), (0.6, -0.5))]
+            fs.append([o + i for i in (range(4, -1, -1) if flip else range(5))])
+    o = u.poly(mat, bone, vs, fs)
+    if o.data.polygons[0].normal.dot(Vector(items[0][2])) < 0: o.data.flip_normals()
+    return o
