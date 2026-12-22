@@ -26,8 +26,8 @@ KEEP_SHARE = 0.3
 # buildings: the Boneyard's bent arm is its shape, the Pale Sanctum's priest its unit, the Imp Warren's crescent and imps both
 KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
 # the foundry's carved face, the vault's runes and staff, the kennels' wolves, the warrens' grunt, the camp's skull poles and archer
-KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'whead', 'pup'), 'o_earth': ('grunt',), 'o_shadow': ('hunter', 'skulls')})
-KEEP_SHARES = {'o_frost': 0.5, 'o_shadow': 0.45}     # their own share of the budget, where the kept parts are the point of the building
+KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'whead', 'pup', 'pole'), 'o_earth': ('grunt', 'pole', 'marks'), 'o_shadow': ('hunter', 'skulls', 'pole')})
+KEEP_SHARES = {'o_frost': 0.52, 'o_shadow': 0.48, 'o_earth': 0.45, 'd_shadow': 0.4}     # their own share of the budget, where the kept parts are the point of the building
 
 
 def building_target(slug):
