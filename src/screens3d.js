@@ -782,12 +782,13 @@ function sMarket(d) {
     else if (x.kind === 'relic') { g = grp(3.4 + n * .95, .55, 1.2); g.add(K.rbox(.6, .5, .6, P.woodD, 'wood', 0, -.3, 0, .04), K.rbox(.5, .12, .5, P.cloth, 'cloth', 0, 0, 0, .05)); const gm = dyn(K.gem(.18, glow(tagCol(x.tag)), 0, .32, 0), 'bob'); gm.scale.y = 1.4; g.add(gm); }
     else if (x.id === 'hp') { g = grp(-2.5 + n * 1.3, 0, 1.9); for (let k = 0; k < 5; k++) g.add(K.rbox(.42, .28, .3, P.stone, 'stone', (k % 3 - 1) * .44 + (k > 2 ? .22 : 0), .14 + (k > 2 ? .28 : 0), 0, .03)); }
     else { g = grp(-2.5 + n * 1.3, 0, 1.9); g.add(K.cyl(.18, .15, .6, '#7c5233', 'cloth', 0, .3, 0, 10)); for (let k = 0; k < 5; k++) { g.add(K.cyl(.015, .015, .6, P.wood, 'wood', (k - 2) * .05, .75, (k % 2) * .05, 4), K.box(.06, .12, .01, P.cream, 'cloth', (k - 2) * .05, 1.0, (k % 2) * .05)); } }
-    const pt = label(String(x.price), { h: .34 }); pt.position.set(0, x.kind === 'building' ? (nb > 5 ? 1.3 : 1.55) : 1.15, .1); g.add(pt);
+    // in two rows the price tags hang on the edge below the wares, clear of the awning and of the row behind
+    const pt = label(String(x.price), { h: .34 }); if (nb > 5) pt.position.set(0, x.kind === 'building' && nth[i] < back4 ? -.3 : -.2, .8); else pt.position.set(0, x.kind === 'building' ? 1.55 : 1.15, .1); g.add(pt);
     g.userData.pick = i; g.userData.ware = x.id; bake(g); sc.add(g); picks.push(g); items[i] = g;
   };
   its.forEach(place);
   const pl = new THREE.PointLight('#ffcf8a', 20, 10); pl.position.set(0, 2.5, 1.5); sc.add(pl);
-  const obj = { sc, picks, v: view({ ty: 1, tz: .2, dist: 11, el: 24, range: 25, sway: 4, fitW: 1.3 }),
+  const obj = { sc, picks, v: view({ ty: 1, tz: .2, dist: nb > 5 ? 9.2 : 11, el: 24, range: 25, sway: 4, fitW: 1.3 }),
     // a reroll puts new wares in the old places; a sold one leaves its place empty
     sync(d2) { (d2.items || []).forEach((x, i) => { if (!items[i]) return; if (items[i].userData.ware !== x.id) place(x, i); items[i].visible = !x.sold; }); } };
   obj.sync(d); return obj;
