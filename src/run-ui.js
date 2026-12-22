@@ -95,7 +95,7 @@
     upgrade: 'One building starts every battle a level higher.',
   };
   // the one-word button on a stop's sheet (Evan, 2026-12-21: "travel here" should say "fight" if its a battle)
-  const ACT = { shop: 'Trade', event: 'Explore', upgrade: 'Temper', camp: 'Rest' };
+  const ACT = { shop: 'Trade', event: 'Explore', upgrade: 'Upgrade', camp: 'Rest' };
 
   // run.js still says "pool" in a few lines it writes into the run (saved runs hold them too); players read "deck" (Evan, 2026-12-22)
   const deckText = t => String(t).replace(/\b([Yy]our) pool\b/g, '$1 deck');
@@ -775,13 +775,13 @@
     };
     card(ICON.heart + ' Rest', op.life ? 'Get a life back.' : '', 'Rest', op.life, 'Your lives are full.',
       () => { logMark = run.log.length; act(call('campChoose', 'life')); }, 'btnCampLife');
-    card('Temper', op.head ? 'Give one building a head start.' : '', 'Choose a building', op.head, 'Every building is at its highest head start.',
+    card('Upgrade', op.head ? 'One building starts a level higher.' : '', 'Choose a building', op.head, 'Every building is fully upgraded.',
       () => { const g = $('campHeads'); if (g) g.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 'btnCampHead');
-    card('Trade', 'Buy and sell at a market.', 'Trade', op.shop, '',
+    card('Market', 'Buy and sell.', 'Trade', op.shop, '',
       () => { logMark = run.log.length; act(call('campChoose', 'shop')); }, 'btnCampShop');
     body.appendChild(opts);
     if (op.head) {
-      body.appendChild(el('div', 'secH', '<span>Temper a building</span>')); body.lastChild.id = 'campHeads';
+      body.appendChild(el('div', 'secH', '<span>Upgrade a building</span>')); body.lastChild.id = 'campHeads';
       const g = el('div', 'offer');
       eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, () => { logMark = run.log.length; act(call('campChoose', 'head', p.key)); }, 'Choose')));
       body.appendChild(g);
