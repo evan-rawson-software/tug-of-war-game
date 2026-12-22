@@ -68,7 +68,7 @@ func setup(id: String, L: int, p = null) -> Dictionary:
 	return {"st": st, "s": s, "b": b, "o": o}
 func spec(x: Dictionary) -> Array:
 	var e = Sim.effectiveSpec(x.s, x.o if x.o != null else x.b)
-	return [e.hp, e.dmg, e.rng, e.spd, e.traits]
+	return [e.hp, e.dmg, e.ivl, e.rng, e.spd, e.traits]
 
 func _paths() -> void:
 	for d in GD.BUILDINGS:

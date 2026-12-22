@@ -13,7 +13,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Session := preload("res://godot/net/coop_session.gd")
-const RT := preload("res://godot/tests/run_parity_trace.gd")
+const RT := preload("res://godot/tests/scripted.gd")
 const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
@@ -231,7 +231,7 @@ func _decide() -> void:
 	elif p != 0 and not sent:
 		create_timer(0.3).timeout.connect(_decide)
 
-# the scripted choice for this view (the same kinds of choices as tests/parity/coop-trace.js)
+# the scripted choice for this view
 func _choose(v: Dictionary) -> Array:
 	var c: Dictionary = v.coop
 	var me: int = c.me

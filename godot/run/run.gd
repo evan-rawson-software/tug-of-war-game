@@ -1,8 +1,6 @@
 # Tug of War: the run layer (map, offers, rewards, shop, events, upgrade node, lives, crowns, enemies per node).
-# A line-by-line port of src/run.js. The run is a plain Dictionary that saves as JSON, like the demo's.
-# Keep it in step with src/run.js; tests/parity/run-compare.sh checks they make the same runs from the same seeds.
-# Differences on purpose: sorts go through Sim.ssort (stable, like JavaScript's); numbers in log text are written the way
-# JavaScript writes them (jstr); building definitions are compared with is_same().
+# The run is a plain Dictionary that saves as JSON. The same seed and the same choices always make the same run, so sorts go
+# through Sim.ssort (stable) and building definitions are compared with is_same(). godot/tests/run_test.gd plays whole runs.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -30,7 +28,7 @@ static func _base_lookup(id):
 			return b
 	return null
 
-# numbers as JavaScript writes them in text: 25 not 25.0
+# numbers as people write them: 25 not 25.0
 static func jstr(v) -> String:
 	if typeof(v) == TYPE_FLOAT and v == floorf(v) and absf(v) < 1e15:
 		return str(int(v))
@@ -40,7 +38,7 @@ static func to_i32(x: int) -> int:
 	x &= M32
 	return x - 0x100000000 if x >= 0x80000000 else x
 
-# ---- rng: the state is a signed 32-bit number on the run, as in the demo's saves ----
+# ---- rng: the state is a signed 32-bit number on the run ----
 static func rnd(run: Dictionary) -> float:
 	var a = to_i32(int(run.rng))
 	a = to_i32(a + 0x6D2B79F5)
@@ -191,7 +189,7 @@ static func readRoll(text: String):
 		out.append(int(p))
 	return out
 
-# `copy` (2, 3, ...) tells apart copies in one battle that are otherwise the same, since each copy is placed once (src/run.js defFor)
+# `copy` (2, 3, ...) tells apart copies in one battle that are otherwise the same, since each copy is placed once
 static func defFor(e, copy: int = 0):
 	var base = BASE(e.id)
 	if base == null:
@@ -952,7 +950,7 @@ static func makeShop(run: Dictionary) -> Dictionary:
 		items.append({"kind": "room", "id": "room", "amount": float(Bag.room_left(run)), "price": Bag.room_price(run), "left": int(Bag.cfg().perShop), "sold": false})
 	return {"items": items}
 
-# ---- the starting shop (src/run.js): buildings only, at the usual prices. You need at least one spawner to fight, so a buy
+# ---- the starting shop: buildings only, at the usual prices. You need at least one spawner to fight, so a buy
 # that would leave you without one and unable to afford one is refused, and a reroll always leaves one you can afford. ----
 static func isSpawner(id) -> bool:
 	return BASE(id).kind == "spawner"

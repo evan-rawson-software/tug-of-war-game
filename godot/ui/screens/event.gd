@@ -1,4 +1,4 @@
-# Events on the road (src/run-ui.js renderEvent): a free upgrade for one deck building (The Wandering Smith, Shrine of
+# Events on the road: a free upgrade for one deck building (The Wandering Smith, Shrine of
 # Tempering), or a new faction or element for one (Banner of Many Colours, The Turncoat's Oath): choose the building on
 # the left, then one of the factions or elements beside each other on the right. The 3D scene is a ring of standing
 # stones with the building in the middle.

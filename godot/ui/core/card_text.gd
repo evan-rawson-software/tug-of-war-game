@@ -44,7 +44,7 @@ static func arm_tip(at: String) -> String:
 	if r != "": out += (", " if w != "" else ": ") + "resists " + r
 	return out
 
-# numbers as the demo writes them: 7 not 7.0, 1.2 stays 1.2
+# numbers as people write them: 7 not 7.0, 1.2 stays 1.2
 static func num(v) -> String:
 	var f := float(v)
 	if is_equal_approx(f, roundf(f)):

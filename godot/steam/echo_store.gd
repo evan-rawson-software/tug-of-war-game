@@ -233,7 +233,7 @@ static func same(a, b) -> bool:
 		return true
 	return a == b
 
-# end state of a battle as a short hash (the same fields as godot/tests/parity_trace.gd)
+# end state of a battle as a short hash
 static func fingerprint(st: Dictionary) -> String:
 	var h := [0x811c9dc5]
 	var add := func(s):
@@ -388,7 +388,7 @@ func _upload_now(rec: Dictionary) -> Dictionary:
 	var ugc: int = await service.share_file("echo_floor%02d.json.gz" % int(rec.floor), bytes)
 	if ugc == 0:
 		return {"ok": false, "queued": false, "board": board, "why": "file not shared"}
-	# keep_best false: the newer Echo replaces the player's entry (the demo prefers newer Echoes)
+	# keep_best false: the newer Echo replaces the player's entry (newer Echoes are preferred)
 	var up: Dictionary = await service.upload_score(handle, int(rec.strength), details_for(rec, bytes.size()), false)
 	if not up.get("ok", false):
 		return {"ok": false, "queued": false, "board": board, "why": "score not uploaded"}

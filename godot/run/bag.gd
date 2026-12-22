@@ -1,7 +1,7 @@
 # The inventory: a grid that holds every building copy you own, each in its real shape (Evan, 2026-12-21: "a new
-# inventory that is a grid itself", then "Limited space"). Rules only, no nodes. A line-by-line port of src/bag.js.
+# inventory that is a grid itself", then "Limited space"). Rules only, no nodes.
 # run.bag = {open, bought}: how many of the grid's tiles are open, and how often room was bought. They open in one fixed order, starting from the
-# CFG.start corner (src/bag.js; the export copies it here) block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
+# CFG.start corner block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
 # shape turned r quarter turns clockwise. A building only joins the pool when it has a place.
 # "layout" below is {pool key: [x, y, r]} for the whole pool, plus "new" for a building being taken.
 extends RefCounted

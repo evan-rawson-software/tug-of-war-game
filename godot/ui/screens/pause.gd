@@ -52,7 +52,7 @@ func _menu() -> void:
 	var buttons := [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings())]
 	if in_battle():
 		buttons.append(Kit.btn("Deck", "title", func(): close(); main.show_pool()))
-	if coop:   # leaving leaves the room (src/run-ui.js confirmLeave)
+	if coop:   # leaving leaves the room
 		var lv := Kit.btn("Leave run", "title", _confirm_leave)
 		lv.name = "LeaveCoop"
 		buttons.append(lv)

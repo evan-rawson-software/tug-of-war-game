@@ -1,4 +1,4 @@
-# Effects on the lane (src/lane3d.js "effects"): sparks and glows, smoke and dust, lightning, the towers' crystal bolts,
+# Effects on the lane: sparks and glows, smoke and dust, lightning, the towers' crystal bolts,
 # the casters' spell orbs, arrows and catapult stones in flight, bursts, ground fire and poison, blob shadows and rings.
 # Everything is drawn in batches (one MultiMesh each), filled once a frame from plain lists: a whole battle's effects
 # cost a handful of draw calls. Battle effects move on the battle's clock; campfire and tower smoke on the real one.
@@ -123,7 +123,7 @@ func _sprite(sh: int, tex: String, bb: bool) -> Material:
 		m.billboard_keep_scale = true
 	return m
 
-# an arrow: a wooden shaft, a steel tip, pale fletching (unit-models.js arrowGeo), along +y
+# an arrow: a wooden shaft, a steel tip, pale fletching, along +y
 func _arrow_mesh() -> Mesh:
 	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var parts := [[CylinderMesh.new(), Color("#7a5534"), Vector3.ZERO], [CylinderMesh.new(), Color("#c9ced3"), Vector3(0, 0.55, 0)], [BoxMesh.new(), Color("#e9e2d0"), Vector3(0, -0.38, 0)]]

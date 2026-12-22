@@ -19,7 +19,7 @@ and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/ar
 ## The buildings
 
 Tiles are the board tiles a building covers, drawn row by row from the back row to the front (`#` a tile, `.` open ground), as in
-`src/data.js`. Ways is how many ways round it can be placed (1, 2 or 4). The front of every model faces the camera (+z). The last
+`godot/data/game_data.json`. Ways is how many ways round it can be placed (1, 2 or 4). The front of every model faces the camera (+z). The last
 column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`. The Beastkin and Automata
 buildings have only a Warband model, which Classic art shows too.
 

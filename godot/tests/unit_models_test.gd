@@ -26,15 +26,21 @@ func run() -> bool:
 	bu = BU.new()
 	# every unit name in the data maps to a model
 	var index: Array = JSON.parse_string(FileAccess.get_file_as_string(dir + "/index.json")).map(func(e): return e.slug)
+	# units made only in Warband (the Beastkin and the Automata)
+	var only_v2 := {}
+	for e in JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/index.json")): only_v2[e.slug] = true
 	for u in GD.BUILDINGS.filter(func(b): return b.get("unit") != null).map(func(b): return b.unit) + GD.SUMMONS.values():
 		var s: String = u.name.to_lower().replace(" ", "_")
 		units[s] = u
+		if only_v2.has(s):
+			ok(FileAccess.file_exists(dir + "/v2/lod/%s.glb" % s), u.name + " has no Warband model, and no Classic one to fall back on")
+			continue
 		ok(s in index, "%s has no model in assets/units/index.json (%s)" % [u.name, s])
 		ok(FileAccess.file_exists(dir + "/%s.glb" % s), u.name + " has no full model")
 		ok(FileAccess.file_exists(dir + "/lod/%s.glb" % s), u.name + " has no light model")
 		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
-	for s in BU.HIT: ok(s in index, "hit frame for an unknown model " + s)
+	for s in BU.HIT: ok(s in index or only_v2.has(s), "hit frame for an unknown model " + s)
 	for s in index:
 		if not units.has(s): print("note: model ", s, " is not used by any unit")
 	for s in index:
@@ -48,7 +54,7 @@ func run() -> bool:
 	for s in v2:
 		if not units.has(s): print("note: Warband model ", s, " is not a unit of the Classic set (the game will not load it)")
 		elif _warband(s): ready += 1
-	print("Warband models: %d of %d units ready (the rest draw their Classic model)" % [ready, index.size()])
+	print("Warband models: %d of %d units ready (the rest draw their Classic model)" % [ready, units.size()])
 	bu.free()
 	return true
 

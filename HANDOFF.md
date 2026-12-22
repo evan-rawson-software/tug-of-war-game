@@ -44,19 +44,20 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 - `docs/design-decisions.md`: the authoritative list of decisions, with "Decided, not built yet" near the top. Read it first, in full.
 - `docs/run-layer.md`: how a run works, every placeholder number, the co-op defaults and the names Claude made up.
 - `docs/screen-rules.md`: the rules for every screen.
-- `docs/building-roster.md`: the 48 buildings, generated from `src/data.js`.
+- `docs/building-roster.md`: the 48 buildings, written by `godot/bots/make_roster.gd`.
+- `docs/numbers.md`: every number in the game, and what to run after changing one.
 - `docs/playtests.md`: the critic playtests, the scores, and what was done after each.
 - **The game** is the Godot 4.7 project (`godot/`, main scene `godot/ui/main.tscn`). It is the only version.
-- **The browser demo is gone** (Evan, 2026-12-22: "Get rid of the browser demo and it's code"). `src/` holds only its rules files, which the data export, the test runs and the sims still use. They go once Godot does that work itself; the README says which file waits for what. Don't build screens in JavaScript.
-- **Models:** Blender scripts in `tools/blender/v2/` make the Warband set the game uses; Classic, the first set, stays for comparing (`docs/art-sets.md`). After rebuilding a unit, run its `lod.py` and `node tests/unit-models.js`.
+- **The browser demo and its code are gone** (Evan, 2026-12-22: "Get rid of the browser demo and it's code"). The rules, the numbers, the tests and the practice battles are all Godot's. Don't write game code in JavaScript.
+- **Models:** Blender scripts in `tools/blender/v2/` make the Warband set the game uses; Classic, the first set, stays for comparing (`docs/art-sets.md`). After rebuilding a unit, run its `lod.py` and `godot/tests/unit_models_test.gd`.
 - Plans, undecided unless listed in the decisions: [Godot port and Steam](https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s), [Echoes](https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH).
 - The Claude Project "Tug Of War Game" holds older copies of the docs and the first four playtest reports. Trust the repo.
 
 ## Changing rules or numbers
 
-1. Until `src/` is gone, the rules live twice: there and, line by line, in `godot/sim/` and `godot/run/`. Change both the same way. Numbers and card texts are exported from `src/data.js` and `src/cards.js`, never typed into Godot.
-2. Run the four commands under "After changing rules or numbers" in the README, in order. Skipping them makes Echo battles quietly fall back to the AI.
-3. Run the node tests, the three parity scripts and the Godot tests.
+1. Numbers, buildings, card texts and names are in `godot/data/game_data.json`. Edit it by hand; `docs/numbers.md` says what each number means. The rules are in `godot/sim/` and `godot/run/`. A changed battle rule also raises `SIM_VERSION` in `godot/steam/echo_store.gd`.
+2. Run the three commands under "After changing a rule or a number" in the README, in order. Skipping the first makes Echo battles quietly fall back to the AI.
+3. For balance, `godot/bots/sims.gd` plays hundreds of runs and can try a changed number without touching the file.
 4. Two branches that both change rules each rebuild the Echoes, so rebuild them again after merging.
 
 ## Where things stand (2026-12-22)
@@ -93,7 +94,6 @@ Verdict so far: "Would try a few runs", eleven times running. Latest scores (202
 
 - Test co-op between two real devices, and Steam co-op with a running Steam client.
 - Steamworks sign-up is Evan's own step ($100, tax form, identity check). The reminder was sent on 2026-12-19. Until then the game uses Valve's test app 480; `godot/steam/README.md` says what to switch.
-- Finish removing the browser demo: make Godot the source of the numbers and the place the tests and sims run, then delete `src/`, `tests/parity/` and the export tools.
 - The daily run, difficulty tiers and building unlocks wait for the Steam release (Evan: "Wait for Steam").
 - Bots beat Echoes more often than the AI (68% against 43% in the test), partly because Echoes get no floor bonuses. A design question to raise with him.
 

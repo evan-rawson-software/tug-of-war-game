@@ -12,7 +12,7 @@ const Hud := preload("res://godot/ui/core/hud.gd")
 
 var main: Node
 var again := false         # the same screen refreshed in place: nothing slides in (main.gd show_screen)
-var guide_screen := ""     # the Guide's name for this screen (src/tutorial-steps.js chapter screens)
+var guide_screen := ""     # the Guide's name for this screen
 
 func _init() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

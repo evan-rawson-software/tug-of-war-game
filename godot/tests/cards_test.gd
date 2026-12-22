@@ -26,6 +26,9 @@ func run() -> bool:
 	var Store = load("res://godot/steam/echo_store.gd")
 	var olds: Array = Store.data().echoes.filter(func(e): return e.v != Store.rules_version())
 	ok(olds.is_empty() and Store.data().echoes.size() > 0, "the game would drop %d of its %d training Echoes: make them again with godot/bots/make_echoes.gd" % [olds.size(), Store.data().echoes.size()])
+	# docs/numbers.md explains every number there is
+	var doc := FileAccess.get_file_as_string("res://docs/numbers.md")
+	for k in G.keys() + GD.RUN.RUN_CFG.keys() + GD.RUN.BAG.keys() + GD.COOP_CFG.keys(): ok("`%s`" % k in doc or ".%s`" % k in doc, "docs/numbers.md does not explain " + k)
 	return true
 
 # ---- every number on a card against the rules ----
@@ -88,6 +91,18 @@ func _numbers() -> void:
 		"de_earth": [[], [pc(v.call("de_earth", "A"))], [1 + v.call("de_earth", "B")]],
 		"de_shadow": [[pc(tr.call("de_shadow").hex), G.hexTime], [], [pc(v.call("de_shadow", "B"))]],
 		"de_light": [[pc(tr.call("de_light").firstMult - 1)], [v.call("de_light", "A")], []],
+		"b_fire": [[], [v.call("b_fire", "A")], [v.call("b_fire", "B")]],
+		"b_frost": [[roundf(1 / G.trampleSmall), G.trampleSlow], [v.call("b_frost", "A")], [pc(v.call("b_frost", "B"))]],
+		"b_storm": [[pc(tr.call("b_storm").mob)], [pc(tr.call("b_storm").mob), pc(v.call("b_storm", "A"))], [pc(v.call("b_storm", "B")), S.ashT]],
+		"b_earth": [[], [cap, v.call("b_earth", "A")], [pc(v.call("b_earth", "B"))]],
+		"b_shadow": [[tr.call("b_shadow").pounce], [v.call("b_shadow", "A")], [tr.call("b_shadow").pounce + v.call("b_shadow", "B")]],
+		"b_light": [[pc(au.call("b_light").pride)], [pc(au.call("b_light").pride), pc(v.call("b_light", "A"))], [pc(v.call("b_light", "B"))]],
+		"a_fire": [[pc(G.meltAt), G.meltDmg], [pc(v.call("a_fire", "A"))], [v.call("a_fire", "B"), cap]],
+		"a_frost": [[pc(G.lockStep), pc(G.lockStep * G.lockMax)], [5, v.call("a_frost", "A")], [pc(v.call("a_frost", "B"))]],
+		"a_storm": [[1, cap, pc(tr.call("a_storm").relay)], [cap, pc(tr.call("a_storm").relay)], [pc(v.call("a_storm", "A")), pc(tr.call("a_storm").relay)], [4, v.call("a_storm", "B")]],
+		"a_earth": [[], [pc(v.call("a_earth", "A"))], [cap, v.call("a_earth", "B")]],
+		"a_shadow": [[], [pc(v.call("a_shadow", "A"))], [v.call("a_shadow", "B")]],
+		"a_light": [[pc(au.call("a_light").traits.charged)], [v.call("a_light", "A")], [pc(v.call("a_light", "B"))]],
 	}
 	for b in GD.BUILDINGS:
 		ok(RULES.has(b.id), b.id + ": add its numbers to RULES")
@@ -106,6 +121,7 @@ func _numbers() -> void:
 		"Fire": [[pc(G.wildfirePct), cap - 1], []], "Frost": [[chill], [G.shatterStacks, S.frozen]],
 		"Storm": [[pc(G.chainChance), S.stormArcs], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], []],
 		"Shadow": [[pc(G.evasion)], [S.ambush]], "Light": [[], []],
+		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], []],
 	}
 	for k in GD.BONUS_INFO:
 		ok(BONUS.has(k), k + ": add its bonus's numbers to BONUS")

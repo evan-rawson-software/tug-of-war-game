@@ -1,4 +1,4 @@
-# The 3D stage behind every menu and run screen (src/screens3d.js): one world, one camera, one scene at a time.
+# The 3D stage behind every menu and run screen: one world, one camera, one scene at a time.
 # show(name, data) builds a scene: title (the lane, both towers, armies marching), war (the war table for the loadout), spoils (rewards on pedestals), market (Wayfarer's Market stalls),
 # event (a stone circle), anvil (the Tempering Anvil's forge), end (a fallen tower and the winner's banners).
 # Scenes reuse the battle view's painted kit and props (godot/battle/), so menus and battles share one look.
@@ -205,8 +205,8 @@ func _flames(at: Vector3, s := 1.0, light := true) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("#ffb05a"); l.light_energy = 1.4 * s; l.omni_range = 6.0 * s
 	l.position = at + Vector3(0, 0.6, 0); _root.add_child(l)
 
-# a keep at the kit's current place: with Warband art the Warband tower (building_models.gd tower_mesh, the demo's
-# warbandTower) with its torches lit and the side's crystal bobbing over its cradle; else the drawn keep, into the kit
+# a keep at the kit's current place: with Warband art the Warband tower (building_models.gd tower_mesh)
+# with its torches lit and the side's crystal bobbing over its cradle; else the drawn keep, into the kit
 func _keep(K, T: Dictionary) -> void:
 	var xf: Transform3D = K.top()
 	var W := BM.tower_mesh(T.main, xf)

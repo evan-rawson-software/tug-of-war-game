@@ -1,4 +1,4 @@
-# The Guide, the new-player tutorial (src/tutorial.js), driven by the chapters in guide_steps.gd. The first time a
+# The Guide, the new-player tutorial, driven by the chapters in guide_steps.gd. The first time a
 # screen shows, its chapter points at what matters there: the screen dims except the thing in question, which gets a
 # gold frame, and a parchment note says what it is. Next (A, Enter) moves on, Skip the guide (B, Escape) ends the whole
 # Guide; on "tap" steps pressing the highlighted thing moves on. Progress is kept in GameSettings.guide, and Settings

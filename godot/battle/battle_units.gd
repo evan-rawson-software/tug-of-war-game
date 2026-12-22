@@ -1,7 +1,7 @@
 # The units on the lane: every unit in the battle state drawn with its Blender model (assets/units, the light copies
 # by default), with normal skeletal animation (an AnimationPlayer per unit, advanced by hand on the battle's clock so
 # it pauses and speeds up with the fight). Instances are pooled per model and reused; nothing is made per frame.
-# Timing follows src/unit-models.js and units3d.js: the walk plays as fast as the ground goes by, the attack clip is
+# Timing: the walk plays as fast as the ground goes by, the attack clip is
 # placed so its hit frame lands when the battle deals the damage (from u.cd and the moment cd jumps back up), a struck
 # unit flinches and flashes (u.hit), a dodge leans aside, and a unit the battle removed plays its death, then sinks.
 #
@@ -11,7 +11,7 @@
 # model's optional `ability` clip plays once through play_ability(unit id), then blends back to walk or idle.
 extends Node3D
 
-# a unit's blow lands now, or its arrow or stone leaves now (the moment src/audio.js plays its attack sound):
+# a unit's blow lands now, or its arrow or stone leaves now (the moment its attack sound plays):
 # type (soldier, brute, archer, flyer, siege, caster), its building's element (casters sound like it), where, at what
 signal attacked(type: String, element, from: Vector3, to: Vector3)
 
@@ -20,7 +20,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
-const METRE := 1.2                               # world units per metre of the models (unit-models.js)
+const METRE := 1.2                               # world units per metre of the models
 const SIZE := {"ironhide": 0.82}
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands
@@ -461,7 +461,7 @@ var _last_t := 0.0
 var _last_alpha := 1.0
 var anim_usec := 0              # of the last update, the time spent in the animation players (engine side)
 
-# the animation clock (units3d.js step)
+# the animation clock
 func _step(r: Rec, u, sdt: float, mv: float) -> void:
 	var frozen: bool = u.frozenT > 0 or u.stunT > 0
 	var dt := 0.0 if frozen else sdt
@@ -483,7 +483,7 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 	else: r.dodge_t += sdt
 	r.hit_prev = u.hit
 
-# where the attack clip is, in seconds, or -1 (unit-models-core.js attackTime): the hit frame falls on the moment the
+# where the attack clip is, in seconds, or -1: the hit frame falls on the moment the
 # battle deals the damage; a unit that attacks faster than its clip plays it faster to fit
 func _attack_time(k: Kind, cd: float, atk_t: float, ivl: float, in_r: bool, own := false) -> float:
 	var D := k.ability_len if own else k.attack_len; var H := k.ability_hit if own else k.hit

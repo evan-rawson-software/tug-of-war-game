@@ -1,4 +1,4 @@
-# The Tempering Anvil (src/run-ui.js renderUpgradeNode): one free upgrade; the chosen deck building starts every battle
+# The Tempering Anvil: one free upgrade; the chosen deck building starts every battle
 # one level higher for the rest of the run. The forge in 3D with your buildings round it.
 extends "res://godot/ui/core/screen.gd"
 

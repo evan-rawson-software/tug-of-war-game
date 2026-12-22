@@ -1,5 +1,5 @@
 # The battle screen's controller: what the player can do in a battle and what the screen says about it, with no nodes,
-# so the screen and the headless test share it. A port of the browser demo's battle screen logic (src/ui.js): the build
+# so the screen and the headless test share it. The build
 # strip's wording, cell taps, placing with Turn, upgrade and the path pick at level 4, sell, the gold mine, the tower,
 # Start round, tapping a unit for its stats and kills, the scouting lists and the report. Rules always come from
 # godot/sim/sim.gd; this file never changes them.
@@ -119,7 +119,7 @@ func advance(delta: float) -> int:
 	var n := 0
 	if st.is_empty(): return 0
 	if st.phase == "combat" and not paused:
-		acc += delta * (1 if net != null else speed) * (1.0 if net != null else access_speed) # co-op runs at one speed for everyone (src/ui.js)
+		acc += delta * (1 if net != null else speed) * (1.0 if net != null else access_speed) # co-op runs at one speed for everyone
 		while acc >= Sim.C("dt") and st.phase == "combat" and n < 40:
 			Sim.tick(st, Sim.C("dt")); acc -= Sim.C("dt"); n += 1
 		if n >= 40: acc = 0.0
@@ -314,7 +314,7 @@ func fits_turned(def: Dictionary, r: int) -> bool:
 		if t != r and fits_anywhere(def, t): return true
 	return false
 
-# a tap on a tile of the base (ui.js cellTap)
+# a tap on a tile of the base
 func cell_tap(x: int, y: int) -> void:
 	if not is_build(): return
 	var s = side()
@@ -508,7 +508,7 @@ func net_refused(a: String) -> void:
 	acted.emit("refused", 0)
 	changed.emit()
 
-# quitting counts as a loss (ui.js: the report still shows, so a quit teaches something)
+# quitting counts as a loss
 func quit_battle() -> void:
 	if st.is_empty(): return
 	st.quit = true
@@ -560,7 +560,7 @@ func hint_line() -> String:
 	if net != null and is_build() and net.battle_is_ready(): return net.battle_waiting_line().strip_edges()
 	return ""
 
-# a warning to leave room for the biggest building still to place (ui.js bigRoomLine)
+# a warning to leave room for the biggest building still to place
 func big_room_line(d) -> String:
 	var s = side()
 	var n := 5
@@ -604,7 +604,7 @@ func tower_cost():
 func tower_gain() -> Dictionary:
 	return Sim.towerGain(tower_side())
 
-# ---------- the details panel (ui.js renderInfo) ----------
+# ---------- the details panel ----------
 func info_def():
 	var b = building(sel_uid)
 	if b != null: return b.def
@@ -712,7 +712,7 @@ func trait_words(t) -> Array:
 		elif TRAIT.has(k): out.append(TRAIT[k])
 	return out
 
-# ---------- rule relics' markers (ui.js relicMarks; Evan, 2026-12-18: "Markers only") ----------
+# ---------- rule relics' markers ----------
 # {by: {uid: [relic ids]}, pennant: {kinds, pct} or null}. Skyhook: melee spawners. Lone Banner: spawners with no
 # copies. Lattice: an aura and a building touching only on a diagonal corner.
 func relic_marks(s) -> Dictionary:
@@ -746,7 +746,7 @@ static func relic(id: String) -> Dictionary:
 		if x.id == id: return x
 	return {"name": id, "short": ""}
 
-# ---------- bonuses (ui.js bonusLines) ----------
+# ---------- bonuses ----------
 # [{name, tag, count, level, next: the count the next step needs, tip}], the strongest first
 func bonus_lines(s) -> Array:
 	var out := []
@@ -762,7 +762,7 @@ func bonus_lines(s) -> Array:
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 else (4 if c < 4 else 6), "tip": tip})
 	return out
 
-# ---------- the enemy (ui.js renderSeen and scoutLines, plus the scouting report's factions and elements) ----------
+# ---------- the enemy ----------
 func seen_lines() -> Array:
 	var log: Dictionary = foe().spawnLog if foe().spawnLog is Dictionary else {}
 	var alive := {}
@@ -819,7 +819,7 @@ func arm_hint(at) -> String:
 func counter_hint(dt, at) -> String:
 	return (dmg_hint(dt) + " · " if dt != null else "") + arm_hint(at)
 
-# ---------- units (ui.js renderUnit) ----------
+# ---------- units ----------
 func _unit(id: int):
 	for u in st.units:
 		if u.id == id and not u.dead: return u
@@ -896,7 +896,7 @@ func statuses(u) -> Array:
 static func truthy_trait(u, k: String) -> bool:
 	return u.traits is Dictionary and Sim.truthy(u.traits.get(k))
 
-# ---------- the report (ui.js report) ----------
+# ---------- the report ----------
 func report() -> Dictionary:
 	var p = side(); var e = foe()
 	var T0 = st.sides[0]; var T1 = st.sides[1]

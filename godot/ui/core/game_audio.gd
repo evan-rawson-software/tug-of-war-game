@@ -1,6 +1,6 @@
-# Autoload GameAudio: the game's sound set-up, ported from src/audio.js and src/music.js.
+# Autoload GameAudio: the game's sound set-up.
 # - Buses: Master (with a compressor as a safety net), SFX ("Battle sounds" slider) and Music (sits about 6 dB under).
-# - Sounds are made in code, as in the demo (no files, no credit needed): the demo's 14 battle sounds (play(name, pan,
+# - Sounds are made in code (no files, no credit needed): 14 battle sounds (play(name, pan,
 #   vol); names in SOUNDS) and the interface's own: ui_hover, ui_click, ui_confirm, ui_back, ui_coin, ui_page,
 #   ui_whoosh, ui_deny, ui_chime. The bank is built on a thread while the Muster screen loads (progress()).
 # - Music: Tanner Helland's tracks (CC BY 4.0, credits in Settings > Credits and docs/credits.md), a playlist per scene
@@ -33,7 +33,7 @@ const SCENES := {
 	"victory": {"list": ["victory"], "once": true}, "defeat": {"list": ["defeat"], "once": true},
 }
 const MUSIC_DIR := "res://godot/ui/music/"
-# how loud each sound sits in the mix (src/audio.js LOUD), and how many of one may play at once
+# how loud each sound sits in the mix, and how many of one may play at once
 const LOUD := {"sword": 0.05, "club": 0.085, "twang": 0.045, "arrowHit": 0.04, "claw": 0.055, "launch": 0.055, "crash": 0.1, "fire": 0.06,
 	"frost": 0.05, "storm": 0.055, "earth": 0.07, "shadow": 0.055, "light": 0.05, "arcane": 0.055,
 	"ui_hover": 0.012, "ui_click": 0.05, "ui_confirm": 0.05, "ui_back": 0.045, "ui_coin": 0.05, "ui_page": 0.035, "ui_whoosh": 0.03, "ui_deny": 0.05, "ui_chime": 0.05}
@@ -229,7 +229,7 @@ func credits() -> Array:
 		out.append([t.title, "Tanner Helland", t.where])
 	return out
 
-# ================= the sound bank (src/audio.js MAKE, sample for sample) =================
+# ================= the sound bank =================
 func _build_bank() -> void:
 	var names: Array = SOUNDS + UI_SOUNDS
 	for name in names:

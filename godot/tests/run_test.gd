@@ -34,9 +34,9 @@ func run() -> bool:
 
 # ---- the buildings: no economy buildings remain (Evan, 2026-12-18), and every one has its two upgrade paths ----
 func _data() -> bool:
-	ok(GD.BUILDINGS.size() == 36 and GD.BUILDINGS.all(func(b): return b.kind in ["spawner", "aura"]), "an economy building remains")
+	ok(GD.BUILDINGS.size() == GD.FACTIONS.size() * GD.ELEMENTS.size() and GD.BUILDINGS.all(func(b): return b.kind in ["spawner", "aura"]), "an economy building remains")
 	ok(GD.BUILDINGS.all(func(b): return not b.has("econ") and not b.has("upA") and b.paths.A.name and b.paths.A.text and b.paths.B.name and b.paths.B.text), "two upgrade paths each")
-	ok(GD.BUILDINGS.filter(func(b): return b.kind == "spawner").size() == 30, "thirty spawners")
+	ok(GD.BUILDINGS.filter(func(b): return b.kind == "spawner").size() == GD.FACTIONS.size() * 5, "five spawners in each faction")
 	ok(not Run.CFG().has("upSpawnerHp") and not Run.CFG().has("upAuraHp"), "old run upgrade numbers")
 	# an old save's pool entry with a version A or B loads as the plain building, and old battle ids still resolve
 	ok(is_same(Run.defFor({"key": "k1", "id": "h_fire", "up": "A", "faction": "Humans", "element": "Fire"}), GD.DEF.h_fire), "an old entry's version is ignored")

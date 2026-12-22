@@ -8,7 +8,7 @@ Run history is the screen on the title screen that lists past runs and lifetime 
 
 ## Data format (version 1)
 
-Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser demo, removed on 2026-12-22, used the same format. Every number is a whole number (Godot's JSON reader gives them back as floats: cast with `int()`). Times are UTC ISO 8601 strings. Building ids are the base ids from `src/data.js` (`h_fire`), never the run's variant ids (`h_fire#-#Humans#Fire`); a head start shows as `head_start`.
+Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser demo, removed on 2026-12-22, used the same format. Every number is a whole number (Godot's JSON reader gives them back as floats: cast with `int()`). Times are UTC ISO 8601 strings. Building ids are the base ids from `godot/data/game_data.json` (`h_fire`), never the run's variant ids (`h_fire#-#Humans#Fire`); a head start shows as `head_start`.
 
 ```
 {
@@ -74,6 +74,6 @@ These counts are what likely Steam achievements need: first win, wins with each 
 
 ## Known limits
 
-- Kills count only kills by units of buildings still standing when the battle ends; a sold building's kills are lost, and tower shots credit no kills (that is how `sim.js` counts them).
+- Kills count only kills by units of buildings still standing when the battle ends; a sold building's kills are lost, and tower shots credit no kills (that is how `sim.gd` counts them).
 - Records live on one device: in `user://chronicle.json`. The Clear run history button on the screen (two presses) deletes them.
 - A run started before this was added is recorded from its next battle, marked `partial`.

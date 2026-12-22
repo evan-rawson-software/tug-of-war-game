@@ -1,17 +1,16 @@
-# Tug of War battle rules and enemy AI: a line-by-line port of src/sim.js. No nodes or drawing in this file.
+# Tug of War battle rules and enemy AI: no nodes or drawing in this file.
 #
-# Keep it in step with src/sim.js: functions have the same names and the same order of operations, so a battle with the
-# same seed and the same actions plays out bit for bit the same (tests/parity checks it). Things that differ on purpose:
-# - JavaScript's Array.sort is stable and Godot's sort_custom is not, so every sort goes through ssort() (or, where
-#   speed matters, a built-in sort on keys that end with the place in st.units, which gives the same order).
-# - Object.keys on numbers comes back in ascending order, so neighbors() sorts its uids.
-# - Math.round is floor(x + 0.5) (GDScript's round() goes away from zero).
+# The same seed and the same actions must always play out the same, bit for bit: Echoes replay recorded battles, and co-op runs the
+# same battle on every player's machine. So:
+# - Godot's sort_custom doesn't keep equals in order, so every sort goes through ssort() (or, where speed matters, a built-in
+#   sort on keys that end with the place in st.units, which gives the same order).
 # - Godot's == on two Dictionaries compares contents, so building definitions are compared with is_same().
-# - For speed (GDScript is far slower than JavaScript here), with the same results: per-team unit lists (st.bySide),
+# - For speed, with the same results: per-team unit lists (st.bySide),
 #   a position index for target search in big fights (PosIndex), trait flags and countdowns on the Unit (setTraits(),
-#   Unit.countDown()), and packed arrays when units push apart. Each is explained where it is defined; any change to
-#   iteration order or to the order of float operations breaks parity, so check tests/parity after touching them, and
-#   godot/tests/sim_bench.gd for the speed.
+#   Unit.countDown()), and packed arrays when units push apart. Each is explained where it is defined; a change to
+#   iteration order or to the order of float operations changes battles, so run godot/tests/echoes_test.gd after touching them
+#   (the training Echoes must still replay), and godot/tests/sim_bench.gd for the speed.
+# A change to the rules themselves: raise SIM_VERSION in godot/steam/echo_store.gd and make the training Echoes again.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -111,7 +110,7 @@ class Unit:
 	var stepped: bool = false
 	var towerHit: bool = false
 	var dived: bool = false
-	# Beastkin and Automata (see src/sim.js makeUnit): patches of fire, tunnelling, enemies already pounced on or trampled,
+	# Beastkin and Automata: patches of fire, tunnelling, enemies already pounced on or trampled,
 	# Trample's and Lure's timers, Lock on's target and count, Meltdown, risen from two (Reassemble)
 	var trailD: float = 0.0
 	var dugT: float = 0.0
@@ -406,12 +405,12 @@ class SideState:
 	func lv(tag: String) -> int:
 		return levels.get(tag, 0)
 
-# ---------- helpers for JavaScript's behaviour ----------
+# ---------- helpers ----------
 static func jround(x: float) -> float:
 	return floorf(x + 0.5)
 
 static func truthy(v) -> bool:
-	# JavaScript truthiness for the values the rules use (an empty object or list is truthy there)
+	# whether a value from the data counts as set: not null, false, 0 or an empty text (an empty list or Dictionary does count)
 	if v == null:
 		return false
 	match typeof(v):
@@ -430,10 +429,10 @@ static func num(v, dflt: float = 0.0) -> float:
 	return float(v)
 
 static func orf(v, dflt: float) -> float:
-	# JavaScript's (v || dflt) for numbers
+	# the number, or dflt when there is none or it is 0
 	return float(v) if truthy(v) else dflt
 
-# a stable sort, as JavaScript's Array.sort is (cmp returns a number: below 0 keeps a first)
+# a sort that keeps equals in order (cmp returns a number: below 0 keeps a first)
 static func ssort(arr: Array, cmp: Callable) -> Array:
 	var n = arr.size()
 	if n < 2:
@@ -557,7 +556,7 @@ static func rollEnemy(seed_value) -> Dictionary:
 			elements.append(e)
 	return {"seed": seed_value, "factions": f, "pool": pool, "elements": elements, "opening": [melee, second]}
 
-# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners (src/sim.js enemyDeck)
+# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners
 static func enemyDeck(pool: Array) -> Array:
 	var own := []
 	for id in pool:
@@ -1572,8 +1571,8 @@ static func hyp(x: float, y: float) -> float:
 static func dist(a, b) -> float:
 	return hyp(a.pos - b.pos, a.lat - b.lat)
 
-# The n nearest units of side si within r of c. JavaScript sorts them all by distance (a stable sort) and keeps the first n;
-# keeping a short sorted list while scanning gives the same units in the same order (on a tie the earlier unit wins).
+# The n nearest units of side si within r of c. On a tie the earlier unit wins.
+# Keeps a short sorted list while scanning, which is quicker than sorting them all.
 static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Array:
 	var out: Array = []
 	if n <= 0:
@@ -1598,7 +1597,7 @@ static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Arra
 				out.resize(n)
 	return out
 
-# like JavaScript's for...of over st.units: units added during the loop are visited too
+# units added during the loop are visited too
 static func near(st: Dictionary, si: int, c, r: float, fn: Callable) -> void:
 	var list: Array = st.bySide[si]
 	var i = 0
@@ -1961,8 +1960,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		tgt.blindP = maxf(tgt.blindP, float(T.peck))
 	if truthy(T.get("frostRound")) and u.lockN % 5 == 4: freeze(tgt, float(T.frostRound))
 	if truthy(T.get("shortCircuit")) and u.nh % 4 == 0: stun(tgt, float(T.shortCircuit))
-	# the k nearest other living units on the target's side, from where the target stood: JavaScript sorts them all by
-	# that distance (stably) and takes the first k, which nearestN gives without the sort
+	# the k nearest other living units on the target's side, from where the target stood
 	var others = func(k: int) -> Array:
 		return nearestN(st, tside, tp, INF, k, tgt)
 	if truthy(T.get("splash")):
@@ -2469,7 +2467,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 	px.active = false
 	# units take up space: bodies on the same layer push each other apart
 	var W: float = st.laneHalf
-	# The living units sorted by position, ties in st.units order as JavaScript's stable sort leaves them. For speed the
+	# The living units sorted by position, ties in st.units order. For speed the
 	# built-in sort orders [pos, place in st.units] pairs (no GDScript comparator), and the pushing below works on
 	# packed copies of pos, lat, rad, flying and id, written back to the units at the end: the same arithmetic in the
 	# same order, without a property lookup per read.

@@ -1,18 +1,18 @@
 # A speed benchmark for godot/sim/sim.gd: plays big scripted battles and prints the time per combat tick.
 # Two kinds of battle, so both shapes of a big fight are measured:
-# - "build": the parity test's scripted battles, but both sides get a lot of extra gold and the whole grid every build
+# - "build": the scripted battles of scripted.gd, but both sides get a lot of extra gold and the whole grid every build
 #   phase, and towers that hold out, so the lane fills with hundreds of units (often one side's army piles up).
 # - "clash": two even armies of about 150 units each, topped up every round from each side's spawner units, meeting
 #   in the middle of the lane.
 # The battles are deterministic, so the fingerprint printed for each must stay the same when the sim is optimised
-# (a cheap extra check on fights much larger than the parity battles).
+# (a cheap extra check on fights much larger than those).
 # Run: godot --headless --path . -s godot/tests/sim_bench.gd -- [first seed] [count] [rounds]
 #   (defaults 3 2 12: about 9,600 "build" ticks with up to about 340 units, and 2 x 2,400 "clash" ticks)
 extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const PT := preload("res://godot/tests/parity_trace.gd")
+const PT := preload("res://godot/tests/scripted.gd")
 
 var big_ticks := 0
 var big_us := 0

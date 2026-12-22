@@ -1,4 +1,4 @@
-# Tug of War: the co-op run (2 to 4 players). A line-by-line port of src/coop.js.
+# Tug of War: the co-op run (2 to 4 players).
 # No networking here: the host keeps one co-op state (a plain Dictionary) and applies every player's actions to it
 # (godot/net/net_room.gd carries them); each player sees a view of it.
 # Owner's decisions (docs/design-decisions.md, "Co-op"): the whole run together, one shared map and shared lives,
@@ -6,9 +6,8 @@
 # the next map stop (the host breaks ties), and one enemy base per player in every battle.
 # Each player's own part is an ordinary single-player run (run.gd), so shops, rewards and events work
 # exactly as in a solo run; this file links their map, lives and tower to the shared ones and moves everyone together.
-# Keep it in step with src/coop.js; tests/parity/coop-compare.sh checks they make the same co-op runs from the same seeds.
-# Differences on purpose: actions that arrive over the network are type-checked before they reach run.gd (the demo
-# trusts JavaScript's loose typing); a malformed action is refused instead of half-applied.
+# Actions that arrive over the network are type-checked before they reach run.gd: a malformed one is refused, never
+# half-applied. godot/tests/coop_test.gd plays whole co-op runs.
 extends RefCounted
 
 const Run := preload("res://godot/run/run.gd")

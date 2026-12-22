@@ -4,7 +4,7 @@ A grid that holds every building copy you own, each in its real shape (Evan, 202
 inventory that is a grid itself"). It starts small ("Limited space") and more room is bought at markets ("Buy it at
 markets", 2026-12-22). Everything in it comes to every battle ("No limit").
 
-## Rules (`src/bag.js`, ported line by line to `godot/run/bag.gd`)
+## Rules (`godot/run/bag.gd`)
 
 - The grid is 8 by 6. A 5 by 4 block is open when a run begins; the rest is boarded up. Tiles open in one fixed order, ring
   after ring around that block.
@@ -16,7 +16,7 @@ markets", 2026-12-22). Everything in it comes to every battle ("No limit").
 - Never stuck: every reward can be skipped, full or not. In the starting shop, a building that sends no units can only be
   bought first while a unit building would still fit and still be affordable.
 
-| Setting (`CFG` in `src/bag.js`) | Value | |
+| Setting (`RUN.BAG` in `godot/data/game_data.json`) | Value | |
 |---|---|---|
 | `w`, `h`, `start` | 8, 6, [5, 4] | the grid and the block that is open first |
 | `tiles` | 6 | tiles one purchase opens |
@@ -25,7 +25,6 @@ markets", 2026-12-22). Everything in it comes to every battle ("No limit").
 
 The numbers come from the randomness task's sims of 2026-12-22 (200 runs a setting): a run ends with about 30 tiles open and
 8 buildings, and sells about 2 to make room. They sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes.
-After a change: `node tools/export-godot-data.js`, then `node tools/export-godot-echoes.js`.
 
 ## Data
 
@@ -49,4 +48,4 @@ After a change: `node tools/export-godot-data.js`, then `node tools/export-godot
 - A building with no room: Make room opens the inventory with it on the tray. Skip, the Sell stall and Take stay in view.
 - Selling asks once (Sell?), by button or by clicking the stall; dropping a piece on the stall sells it at once.
 
-Tests: `tests/bag.js` (rules), `tests/run.js`, `tests/coop-run.js`, `tests/parity/run-compare.sh`, `bag_checks` in `godot/ui/tests/ui_run_test.gd`. Pictures: `godot/ui/tools/bag_shots.gd`.
+Tests: `godot/tests/bag_test.gd` (rules), `run_test.gd` and `coop_test.gd` beside it, `bag_checks` in `godot/ui/tests/ui_run_test.gd`. Pictures: `godot/ui/tools/bag_shots.gd`.

@@ -109,7 +109,7 @@ class Lcg:
 		a = (a * 1664525 + 1013904223) & 0xFFFFFFFF
 		return float(a) / 4294967296.0
 
-# a simple build bot, as the parity test's: places, upgrades, picks paths, now and then the mine and tower
+# a simple build bot: places, upgrades, picks paths, now and then the mine and tower
 static func bot(st: Dictionary, r: Lcg, pool: Array) -> void:
 	var side = st.sides[0]
 	if st.round > 1 and r.next() < 0.5: Sim.upgradeMine(st, 0)
@@ -181,11 +181,6 @@ func test_echo_roundtrip(svc) -> void:
 	ok(made >= 5, "enough finished battles recorded: %d" % made)
 	if recorded.is_empty():
 		return
-	# TOW_ECHO_DUMP=<file>: write one recorded Echo there, so the demo's src/echo.js can check it too
-	if OS.get_environment("TOW_ECHO_DUMP") != "":
-		var f := FileAccess.open(OS.get_environment("TOW_ECHO_DUMP"), FileAccess.WRITE)
-		f.store_string(JSON.stringify(recorded, "", false, true))
-		f.close()
 	# replay it as the foe: its base each round is its recorded base, no gold, and the battle is repeatable
 	var ids := []
 	for i in 6: ids.append(GD.BUILDINGS[(i * 7) % GD.BUILDINGS.size()].id)

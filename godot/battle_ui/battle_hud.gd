@@ -16,7 +16,7 @@
 # Everything the old HUD showed is still here; the look is the painted kit's (paint_rts.py: carved wood in bronze and
 # gold with riveted iron corners, stone-and-gold slabs).
 #
-# Node names stay fixed for the Guide (src/tutorial-steps.js targets) and the tests: TowerYou, TowerFoe, RoundPlaque,
+# Node names stay fixed for the Guide and the tests: TowerYou, TowerFoe, RoundPlaque,
 # RoundTimer, Gold, GoldMine, TowerUpgrade, Shelf (the command card's grid), Strip, Details, PathA, PathB, Upgrade,
 # Sell, Turn, Deselect, CancelPlacing, Bonuses, Scouting, StartRound, Speed, Quit, UnitCard, Minimap, Portrait.
 extends CanvasLayer
@@ -538,7 +538,7 @@ func _commands() -> Array:
 			"tip": "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl] + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(tg.dmg), UI.coin(tc, 14)])}
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
-		if ctl.net != null: # co-op: everyone taps Ready, the host starts the round (src/ui.js coopRoundButton)
+		if ctl.net != null: # co-op: everyone taps Ready, the host starts the round
 			var rc: Array = ctl.net.battle_ready_count()
 			var mine: bool = ctl.net.battle_is_ready()
 			out[11].cap = ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]]
@@ -546,7 +546,7 @@ func _commands() -> Array:
 			out[11].tip = ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) + \
 				("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready.%s" % [st.round, ctl.net.battle_waiting_line()]
 	elif phase == "combat" and ctl.net != null:
-		# co-op runs at one speed for everyone (the demo hides its speed button in co-op)
+		# co-op runs at one speed for everyone
 		var nx0 := _named_cmd("NextUnit")
 		out[4] = {"btn": nx0, "key": "X", "glyph": "next", "cap": "Next unit", "enabled": not st.units.is_empty(),
 			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}

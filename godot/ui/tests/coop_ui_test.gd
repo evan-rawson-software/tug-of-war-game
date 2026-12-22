@@ -11,7 +11,7 @@ extends SceneTree
 
 const Coop := preload("res://godot/run/coop.gd")
 const Run := preload("res://godot/run/run.gd")
-const RT := preload("res://godot/tests/run_parity_trace.gd")
+const RT := preload("res://godot/tests/scripted.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
 var args: PackedStringArray

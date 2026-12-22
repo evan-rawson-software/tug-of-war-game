@@ -11,8 +11,8 @@
 #   shell               the run screens' router (godot/ui/main.gd), set before start: then Quit and Escape open its
 #                       pause menu (one pause and quit flow), its Guide points at this screen's anchors (guide_screen
 #                       says which chapter: build, combat, report), and the battle waits while its menus are open.
-# Sounds (GameAudio): presses, placing, upgrades, the gold mine and tower, Start round, and each unit's attack as in
-# src/audio.js (soldier sword, brute club, archer twang then arrow hit, flyer claw, siege launch then crash, a caster
+# Sounds (GameAudio): presses, placing, upgrades, the gold mine and tower, Start round, and each unit's attack
+# (soldier sword, brute club, archer twang then arrow hit, flyer claw, siege launch then crash, a caster
 # its building's element). Steam rich presence: "Battle" with the round.
 #
 # Run it on its own and it plays a sample battle (battle_controller.gd sample_setup), with Rematch and New battle on
@@ -47,7 +47,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
 const SAME_SPOT := 8.0            # clicks this close together (pixels at 1080p) are on the same spot
-# src/audio.js: which sound each kind of unit makes, casters by element, and how long arrows and stones fly
+# which sound each kind of unit makes, casters by element, and how long arrows and stones fly
 const ATTACK_SOUND := {"soldier": "sword", "brute": "club", "archer": "twang", "flyer": "claw", "siege": "launch"}
 const ELEMENT_SOUND := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "earth", "Shadow": "shadow", "Light": "light"}
 const FLIGHT := {"archer": 0.22, "siege": 0.5}
@@ -195,7 +195,7 @@ func _audio(what: String, arg = "", pan := 0.0, vol := 1.0) -> void:
 		"ui": a.ui(arg)
 		"play": a.play(arg, pan, vol)
 
-# where a point of the field sits on screen decides its sound's pan and how loud it is (src/audio.js place)
+# where a point of the field sits on screen decides its sound's pan and how loud it is
 func _place(p: Vector3) -> Vector2:
 	var cam: Camera3D = view.camera
 	if cam == null or cam.is_position_behind(p): return Vector2(0, 0.35)
@@ -229,8 +229,7 @@ func _land_sounds() -> void:
 		else: keep.append(s)
 	_pending_sounds = keep
 
-# the numbers Run history keeps for this battle (godot/ui/core/chronicle.gd battle_summary; src/chronicle.js
-# battleSummary): rounds, kills, damage, tower life left, tower upgrades, overtime, best building, per building
+# the numbers Run history keeps for this battle (godot/ui/core/chronicle.gd battle_summary): rounds, kills, damage, tower life left, tower upgrades, overtime, best building, per building
 func summary() -> Dictionary:
 	var st: Dictionary = ctl.st
 	var p = ctl.side()
@@ -727,7 +726,7 @@ func set_access(o: Dictionary) -> void:
 	board.quiet = false
 	hud.rebuild()
 
-# ---------- the Guide's anchors (src/tutorial-steps.js names) ----------
+# ---------- the Guide's anchors ----------
 # the HUD control behind a Guide step's target, if it is one (the Guide frames it and listens for its press)
 const GUIDE_NODES := {"towers": "TowerYou", "gold": "Gold", "mine": "GoldMine", "tower": "TowerUpgrade", "startRound": "StartRound",
 	"roundTimer": "RoundTimer", "shelf": "Shelf", "buildMenu": "Shelf", "buildCard": "Shelf", "details": "Details", "strip": "Strip",

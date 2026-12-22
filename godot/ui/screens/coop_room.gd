@@ -1,4 +1,4 @@
-# The co-op screen (src/run-ui.js coopScreen): host or join a room, then the room itself with its code, the players
+# The co-op screen: host or join a room, then the room itself with its code, the players
 # in their colours, Ready and Start. Two ways to meet:
 #   Steam: a friends-only room (or a public one) that friends join from an invite, their Steam friends list, or by
 #          typing its 4-letter room code; needs Steam running (godot/net/steam_transport.gd).
