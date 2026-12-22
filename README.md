@@ -10,7 +10,7 @@ Evan decides the design; most numbers are still placeholders. What is decided, a
 
 Open the folder in Godot 4.7 and press Play, or run `godot --path .`. The main scene is `godot/ui/main.tscn`. `export_presets.cfg` builds it for Windows and Linux (into `build/`).
 
-A run: spend 160 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. Once you own more than six buildings, you choose six before each battle. The Guide walks a new player through it and can be replayed from Settings.
+A run: spend 160 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. The Guide walks a new player through it and can be replayed from Settings.
 
 ### Co-op
 
@@ -48,8 +48,8 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | `godot/` | The game. Folders below. `project.godot`, `export_presets.cfg` and `steam_appid.txt` sit at the root, and `addons/godotsteam/` is GodotSteam. |
 | `tools/` | Viewer pages for the models: `model-viewer.html` and `art-compare.html` (serve the folder over http, for example with `python3 -m http.server`). |
 | `tools/blender/` | The scripts that make the 3D models: `v2/` the Warband units and buildings (`ART.md`, `BUILDINGS.md`), `units/` the Classic units (`README.md`), `logo/` the logo and key art. |
-| `assets/units/` | The 34 unit models (30 spawner units and 4 summoned ones). Classic at the top, Warband in `v2/`; each has light copies in `lod/` that the battles draw. |
-| `assets/buildings/v2/` | The 36 Warband buildings and the tower, with light copies in `lod/`. |
+| `assets/units/` | The unit models: Warband in `v2/` (40 spawner units and 4 summoned ones), Classic at the top (34, no Beastkin or Automata); each has light copies in `lod/` that the battles draw. |
+| `assets/buildings/v2/` | The 48 Warband buildings, the tower and the gold mine, with light copies in `lod/`. |
 
 ### `godot/`
 
@@ -82,7 +82,7 @@ godot --headless --path . -s godot/bots/sims.gd -- runs=400                     
 godot --headless --path . -s godot/bots/sims.gd -- runs=400 'patch={"h_fire": {"cost": 60}}'   # the same with a number changed, the file left alone
 ```
 
-400 runs take about 16 minutes on 4 cores.
+The bot plays an ordinary game; the aim is 45 to 50% wins with it. `strong=true` plays better, and `force=ID head_to=ID` builds around one building. 400 runs take about 16 minutes on 4 cores.
 
 After changing a rule or a number, run these in order (the first only when the change is more than words):
 

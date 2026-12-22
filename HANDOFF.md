@@ -64,7 +64,7 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 
 A whole run plays, and all of this is on `main`:
 
-- The starting shop, the War Map, 36 shaped buildings with Warband models, the new battle HUD and RTS controls, and Evan's notes applied to every screen, all from 2026-12-21 and 22. Partners (bonuses for touching buildings) and economy buildings are gone.
+- The starting shop, the War Map, 48 shaped buildings with Warband models, the new battle HUD and RTS controls, and Evan's notes applied to every screen, all from 2026-12-21 and 22. Partners (bonuses for touching buildings) and economy buildings are gone.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
 - Your buildings sit in an inventory grid in their real shapes. Room is limited and more is bought at markets (`docs/inventory.md`).
 - Upgrade paths, unit abilities, head starts capped at 2 levels, two acts with rest sites, 12 tag relics and 5 rule relics (Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm, Lone Banner).
@@ -72,15 +72,7 @@ A whole run plays, and all of this is on `main`:
 
 The ordinary test bot wins 47.8% of whole runs (1,000 runs, 2026-12-22, after balance pass 4); the aim is 45 to 50%. `docs/balance-pass-4.md` has every building's win rate and what changed.
 
-**Being built on branches.** Not in the game yet; each merges only on Evan's own yes. What was picked is in "Decided, not built yet".
-
-| Branch | What it adds |
-|---|---|
-| `new-factions` | Two factions, Beastkin and Automata, 12 buildings, and their models |
-
-**Also under way:** a walk through the whole game that fixes bugs and makes new builds, a new look for the build area and a Blender gold mine, fancier rare and high-level units, and a new critic score of the Godot version. The looks wait for his yes too.
-
-**Waiting:** the balance pass. Measure every building again once the branches above are in; older numbers for single buildings came from before the shapes. The old test bot overspends on a buffed building, which made some earlier buffs look worse than they are.
+Everything built on branches is in: the two new factions, copies and rolls, the inventory, the Mason's Court build area, the unit looks and balance pass 4. Evan was asleep for these merges ("just merge everything and I'll review it when I get up", 2026-12-22), so his review of them comes first.
 
 ## How testing has worked
 
