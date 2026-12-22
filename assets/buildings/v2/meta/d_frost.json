@@ -1,1 +1,1 @@
-{"top": 1.42, "crest": [0.625, 1.42, 0.27], "slug": "d_frost", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 4072}
+{"top": 1.66, "crest": [0.0, 1.66, -1.0], "shape": "###/.#./.#.", "slug": "d_frost", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 6838}
