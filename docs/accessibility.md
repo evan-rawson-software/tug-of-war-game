@@ -1,7 +1,7 @@
 # Accessibility options
 
-The Accessibility section of the Settings menu. The browser demo builds it in `src/access.js`; the Godot version has the
-same five options with the same names, defaults and effects (`godot/ui/core/game_settings.gd`).
+The Accessibility section of the Settings menu. Five options, kept by
+`godot/ui/core/game_settings.gd`.
 
 None of these options changes the rules. A battle plays out exactly the same with any combination of them: they only
 change how it is drawn and how fast real time passes.
@@ -10,9 +10,9 @@ All names below were picked by Claude (Evan's standing rule on names). The numbe
 
 ## Where it lives
 
-- Settings menu: its own **Accessibility** tab in Godot, a section under Sound in the demo. Each option is a row of buttons (one
+- Settings menu: its own **Accessibility** tab. Each option is a row of buttons (one
   pressed), so it works by touch, mouse, keyboard and gamepad alike, and every button is at least 44 px tall.
-- Saved on the device between visits (browser: `localStorage` key `tow.access.v1`; Godot: the user settings file).
+- Saved on the device between visits, in the user settings file.
 - Takes effect at once, mid-battle included. Nothing needs a restart.
 
 ## The options
@@ -69,15 +69,4 @@ fainter, so you can still see what hit. Defaults to On when the device asks for 
 
 Health bars keep their painted look; Colourblind-safe swaps their gradient to blue and orange (`palette.hpGrad`).
 
-Any new effect that flashes, shakes or pulses must check this option. In the browser demo: `GameAccess.calm` (true or
-false) or `GameAccess.motion` (0 or 1, to multiply a shake by).
-
-## For code in the browser demo
-
-`window.GameAccess` (from `src/access.js`, loaded before `ui.js`):
-
-- `palette`: the current colours (`you`, `foe`, `youEdge`, `foeEdge`, `hp[side]`, `cloth[side]`)
-- `hpColor(side)`, `barScale`, `textScale`, `speed`, `calm`, `motion`
-- an `access-change` event on `window` after any change (`detail.colors` is true when team colours changed)
-
-The CSS variables `--you` and `--foe` follow Team colours, so interface code that uses them needs nothing more.
+Any new effect that flashes, shakes or pulses must check this option.

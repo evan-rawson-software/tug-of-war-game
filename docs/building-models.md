@@ -1,9 +1,7 @@
 # Building models
 
 The 3D models of the 36 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
-and the battle report. The Godot version draws them in `godot/battle_ui/building_models.gd`, on the same plinths and with the same
-level pieces (`docs/art-sets.md` has the Warband part). The browser demo builds them in `src/buildings3d.js`; `src/screens3d.js` asks it for a model with
-`buildingModel(def, { team, lv, rot, f, e, path })`.
+and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/art-sets.md` has the Warband part).
 
 ## What each model shows
 
@@ -81,7 +79,7 @@ middle of the box around its shape, unturned: column c, row r of the shape stand
 ### A model on a shape it wasn't made for
 
 A Warband model whose meta has a `shape` equal to the building's rows joined with `/` stands as it is. Any other one, and every Classic
-model, was made for an older 1×1, 1×2, 2×1 or 2×2 box (`OLD_BOX` in `src/buildings3d.js`) and is fitted by `fit()`:
+model, was made for an older 1×1, 1×2, 2×1 or 2×2 box and is fitted by `building_shape.gd` `fit()`:
 
 - where a block of tiles as big as that box is part of the shape, it stands there whole, on the one nearest the middle;
 - otherwise it goes on the run of tiles that needs the least shrinking, the one nearest the middle, and across rather than back. The side
@@ -138,21 +136,17 @@ once by the game's own painter) and one material, so a building costs about five
 glowing parts, its pennants, its shadow and one or two moving parts. Measured in 2026-12-18's 5 × 5 board, before the
 shapes and the Warband models: 12 buildings took 60 draw calls and about 20,000 triangles.
 
-## Exporting the Classic models
+## The Classic models
 
-Open `tools/export-buildings.html` over http (for example `python3 -m http.server` in the repository, then
-`http://localhost:8000/tools/export-buildings.html`). It writes:
+Their shapes are in `godot/battle_ui/data/building_parts.json`, recorded from the browser demo before it was removed on 2026-12-22. Edit that
+file by hand from now on. Each building's entry holds it as it was made, on the plain plinth of its old box; fitting it, the shaped plinth and the yards
+are the game's own code, by the rules above.
 
-- `buildings.glb`: one node per building, named by its id (`h_fire` and so on), at level 1 with no team colour, on its shaped plinth
-  with its yard (`userData.shape` holds the rows).
-  Painted parts carry the atlas texture; glowing parts are unlit with their colour as a vertex colour; moving parts are
-  their own child nodes named after how they move (`flame`: flicker in height, `pulse`: grow and shrink, `bob`: float
-  up and down and turn, `spin`: turn, `spinBob`: both). Import with vertex colours on for the glowing parts.
-- a `.glb` per building, if you'd rather import them one at a time.
-- `building-atlas.png`: the painted texture on its own.
+- `parts`: `[shape, sizes, paint, 12-number transform (columns x, y, z, then the origin), group]`. The paint is `["p", colour, kind]` painted,
+  `["g", colour]` glowing or `["h", colour]` a soft additive glow. The group is -1 for the still model, else the moving group's index in `moving`.
+- `moving`: `[how it moves, the group's transform]`: `flame` flickers in height, `pulse` grows and shrinks, `bob` floats up and down and
+  turns, `spin` turns, `spinBob` does both.
+- `S`: how much bigger than recorded the old box was. `s`: what the model reports for its element and level pieces (top, crest, halo and so on).
 
-`godot/battle_ui/tools/record_buildings.mjs` records something else: the Classic buildings alone, as they were made, on the plain plinth of
-their old box (`classicModel()`); fitting them, the shaped plinth and the yards are the port's own code, by the rules above.
-
-The port adds the team edge, the pennants, the gold trim, finial, crown and level glow itself from the lists above,
+The game adds the team edge, the pennants, the gold trim, finial, crown and level glow itself from the lists above,
 since those change during a battle. Turn off the moving parts' animation when Calm effects is on.

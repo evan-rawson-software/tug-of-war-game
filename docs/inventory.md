@@ -36,12 +36,12 @@ After a change: `node tools/export-godot-data.js`, then `node tools/export-godot
 - `Run.buyBlock` can say `'room'`; `Run.needsRoom(run)`, `Run.canSell(run, key?)`. Bots can lay out a deck with
   `Bag.pack(defs, openTiles)`. Saves from before the grid get their places in `Run.upgradeSave`.
 
-## On screen (`godot/ui/core/bag_view.gd`, `src/bag-ui.js`)
+## On screen (`godot/ui/core/bag_view.gd`, `bag_piece.gd`, `inventory.gd`)
 
-- The top bar's Inventory button opens it. Both shops show it under their wares, so the button is not there in the Godot
-  version and scrolls to it in the browser demo.
-- A piece is the building's tiles in its faction's colour, rimmed in its rarity's metal, with the building on it, its element
-  at the bottom left, its level at the top right and what it sells for at the bottom right.
+- The top bar's Inventory button opens it. Both shops show it under their wares, so the button is not there.
+- A piece is the building's tiles in its faction's colour, rimmed in its rarity's metal and, inside that, lined in its roll's
+  colour, with the building on it. Its roll's pips are at the top left, its level at the top right, its element at the bottom
+  left and what it sells for at the bottom right. The colours and pips are the shared roll mark (`docs/cards.md`).
 - Mouse: drag; the right button, the wheel or R turns. Touch: drag; a second finger's tap turns. Controller: see
   `docs/controls.md`.
 - Dropping a piece on others sets those aside on a tray. The tray only shows while something waits on it or is carried. Nothing
@@ -49,5 +49,4 @@ After a change: `node tools/export-godot-data.js`, then `node tools/export-godot
 - A building with no room: Make room opens the inventory with it on the tray. Skip, the Sell stall and Take stay in view.
 - Selling asks once (Sell?), by button or by clicking the stall; dropping a piece on the stall sells it at once.
 
-Tests: `tests/bag.js` (rules), `tests/run.js`, `tests/coop-run.js`, `tests/parity/run-compare.sh`, the inventory part of
-`tests/ui-smoke.js`, `bag_checks` in `godot/ui/tests/ui_run_test.gd`. Pictures: `godot/ui/tools/bag_shots.gd`.
+Tests: `tests/bag.js` (rules), `tests/run.js`, `tests/coop-run.js`, `tests/parity/run-compare.sh`, `bag_checks` in `godot/ui/tests/ui_run_test.gd`. Pictures: `godot/ui/tools/bag_shots.gd`.
