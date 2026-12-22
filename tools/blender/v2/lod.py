@@ -32,6 +32,8 @@ KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'w
 KEEP_SHARES = {'e_fire': 0.4, 'e_storm': 0.35, 'o_frost': 0.52, 'o_shadow': 0.48, 'o_earth': 0.38, 'd_shadow': 0.4}     # their own share of the budget, where the kept parts are the point of the building
 # models cut with their seams welded: one big curved skin (the warrens' hides) would crack open along its texture seams otherwise
 WELD = {'o_earth'}
+# buildings, second half: the ghoul, the wight and the rimefiend that stand on their buildings
+KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
 
 
 def building_target(slug):
