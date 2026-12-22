@@ -1,6 +1,6 @@
 # The run map as a hand-painted diorama: the Campaign Diorama (src/screens3d.js sMap). Rolling painted ground that
 # turns from green meadows through autumn to the Ashen Warlord's scorched end; winding roads (gold where you walked,
-# glowing chevrons where you can go); a little camp at every stop and a painted badge over it so its kind reads at a
+# bright where you can go); a little camp at every stop and a painted badge over it so its kind reads at a
 # glance (teal rings mark Echo battles); floor numbers on stone plaques; your warband, which walks the road when you
 # travel. The board scrolls along its length (drag, wheel, right stick); the map screen puts a button over every stop.
 extends Node3D
@@ -37,7 +37,6 @@ var focus_z := 0.0
 var target_z := 0.0
 var warband: Node3D
 var _ring: MeshInstance3D
-var _chev: Array = []      # [node, points, offset]
 var _travel = null         # {pts, t, dur, done}
 var _t := 0.0
 var _road_pts: Array = []  # every road sample, for keeping trees off the roads
@@ -125,7 +124,6 @@ func refresh(d: Dictionary) -> void:
 		_ring.visible = sel != null and pos.has(int(sel))
 		if _ring.visible: _ring.position = pos[int(sel)] + Vector3(0, 0.08, 0)
 	_place_warband()
-	_build_chevrons()
 
 func _floor_of(id) -> int:
 	for row in floors:
@@ -465,31 +463,14 @@ func _place_warband() -> void:
 	p.y = height(p.x, p.z) + 0.05
 	warband.position = p
 
-func _build_chevrons() -> void:
-	for c in _chev:
-		if is_instance_valid(c[0]): c[0].queue_free()
-	_chev.clear()
-	var from := -1 if at == null else int(at)
-	var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color("#ffcf5a")
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	for id in reach:
-		var key := "%d>%d" % [from, int(id)]
-		if not roads.has(key): continue
-		for k in 4:
-			var c := MeshInstance3D.new()
-			c.mesh = Kit.cone(0.13, 0.26, 3)
-			c.material_override = m
-			c.scale = Vector3(1, 1, 0.25)
-			add_child(c)
-			_chev.append([c, roads[key], k / 4.0])
-
 func _along(pts: PackedVector3Array, t: float) -> Array:
 	var f := clampf(t, 0, 1) * (pts.size() - 1)
 	var i := mini(int(f), pts.size() - 2)
 	var p := pts[i].lerp(pts[i + 1], f - i)
 	return [p, (pts[i + 1] - pts[i]).normalized()]
 
-func tick(dt: float, still: bool) -> void:
+# nothing here moves by itself (Evan, 2026-12-21: the moving arrows gave him motion sickness)
+func tick(dt: float, _still: bool) -> void:
 	_t += dt
 	focus_z = lerpf(focus_z, target_z, 1.0 - exp(-dt * 6.0))
 	var cam: Camera3D = stage.camera
@@ -498,21 +479,10 @@ func tick(dt: float, still: bool) -> void:
 	var k := maxf(1.0, 1.25 / asp)
 	var d := 23.0 * k
 	var el := deg_to_rad(52.0)
-	var az := 0.0 if still else sin(_t * 0.2) * 0.03
+	var az := 0.0
 	var tgt := Vector3(0, 0, focus_z)
 	cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 	cam.look_at(tgt)
-	for c in _chev:
-		var a := _along(c[1], fmod(c[2] + (0.0 if still else _t * 0.35), 1.0))
-		c[0].position = a[0] + Vector3(0, 0.08, 0)
-		var dir: Vector3 = a[1]
-		c[0].basis = Basis.looking_at(Vector3(dir.x, 0, dir.z).normalized(), Vector3.UP) * Basis.from_euler(Vector3(-PI / 2, 0, 0))
-	for id in reach:
-		if badges.has(int(id)):
-			var b: Sprite3D = badges[int(id)]
-			b.position.y = b.get_meta("y0") + (0.0 if still else sin(_t * 2.6 + int(id)) * 0.12)
-	if _ring and _ring.visible and not still:
-		_ring.rotation.y = _t * 1.2
 	if _travel != null:
 		_travel.t += dt
 		var p: float = minf(1.0, _travel.t / _travel.dur)
