@@ -24,6 +24,8 @@ var jobs: Array = []            # still pictures to draw: [look, def, stage]
 var _job = null
 var _job_age := 0
 var _idle := 0.0
+var _coming = null              # the unit whose model is still loading
+var _hold: Resource             # the last model loaded, kept until it is on the stage
 var _cur := ""
 # the unit on it
 var kd: Units.Kind
@@ -58,6 +60,7 @@ func _ready() -> void:
 	vp.add_child(sun); sun.look_at_from_position(Vector3(-4, 9, 7), Vector3.ZERO)
 	cam = Camera3D.new(); cam.fov = 26; vp.add_child(cam); cam.current = true
 	units = Units.new(); vp.add_child(units)
+	units.full_models = true   # one unit alone, seen close: the light copies lose their thin parts (shafts, poles, chains)
 	holder = Node3D.new(); vp.add_child(holder)
 	# grass that runs into the haze, and a sky behind it: both paint everything, so nothing of the sheet shows through
 	var pm := PlaneMesh.new(); pm.size = Vector2(60, 60)
@@ -105,15 +108,42 @@ func follow() -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_idle = 0.0
 		return
-	put(want.def, want.size)
+	if ready_for(want.def): put(want.def, want.size)
+	else: _coming = want.def
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS   # drawn this very frame, so the last unit never shows
 	want.show_live(vp.get_texture())
+
+# is a unit's model in memory? If not, it starts loading on another thread (about 20 ms, which would drop a frame),
+# and the stage stands empty for that moment
+func ready_for(def: Dictionary) -> bool:
+	units.refresh_art()
+	var slug := units.slug_of({"name": def.unit.name, "kind": def.unit.kind})
+	if units.kinds.has(slug): return true
+	var path := units._path(slug)
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE: ResourceLoader.load_threaded_request(path)
+	match ResourceLoader.load_threaded_get_status(path):
+		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+			_strike()
+			return false
+		ResourceLoader.THREAD_LOAD_LOADED: _hold = ResourceLoader.load_threaded_get(path)
+	return true
+
+# clears the stage
+func _strike() -> void:
+	for c in holder.get_children():
+		holder.remove_child(c)
+		c.queue_free()
+	ap = null
 
 func _process(dt: float) -> void:
 	if stage != null and is_instance_valid(stage):
 		if stage.is_visible_in_tree():
 			vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 			_fit(stage.size)
+			if _coming != null:
+				if not ready_for(_coming): return
+				put(_coming, stage.size)
+				_coming = null
 			step(minf(dt, 0.1))
 		else:
 			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
@@ -127,6 +157,7 @@ func _process(dt: float) -> void:
 		if is_instance_valid(_job[2]) and not (_job[2] in wants): _job[2].show_live(tex)
 		_job = null
 	while _job == null and not jobs.is_empty():
+		if is_instance_valid(jobs[0][2]) and not stills.has(jobs[0][0]) and not ready_for(jobs[0][1]): return
 		var j: Array = jobs.pop_front()
 		if not is_instance_valid(j[2]): continue
 		if stills.has(j[0]):
@@ -138,7 +169,7 @@ func _process(dt: float) -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _job == null:
 		_idle += dt
-		if _idle > 6.0: queue_free()
+		if _idle > 30.0: queue_free()
 
 # drawn at the size it shows at on this window (a Steam Deck draws about 150 by 120 pixels)
 func _fit(sz: Vector2) -> void:
@@ -149,9 +180,8 @@ func _fit(sz: Vector2) -> void:
 
 func put(def: Dictionary, sz: Vector2) -> void:
 	_fit(sz if sz.x > 20 else SIZE)
-	for c in holder.get_children(): c.queue_free()
+	_strike()
 	var u: Dictionary = def.unit
-	units.refresh_art()
 	kd = units.kind(units.slug_of({"name": u.name, "kind": u.kind}))
 	body = units._make(kd)
 	holder.add_child(body)
@@ -203,6 +233,7 @@ func hold() -> void:
 	_cur = "attack"
 
 func step(dt: float) -> void:
+	if ap == null: return
 	t += dt
 	struck += dt
 	if t < 0.0:

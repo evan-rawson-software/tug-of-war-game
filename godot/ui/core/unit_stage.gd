@@ -1,6 +1,6 @@
 # The unit a building sends out, alive on the building's sheet (Evan, 2026-12-22: "display a little animated 3d model of
 # the unit and show it attacking so players can tell what the unit will be"): a small framed stage where the battle's
-# own model (battle_units.gd, light copy, the art set in use) stands on a patch of grass and strikes a practice dummy
+# own model (battle_units.gd, the art set in use) stands on a patch of grass and strikes a practice dummy
 # over and over; archers, siege engines and casters send their shot at it.
 #
 # One stage moves at a time, in one small SubViewport that every stage shares: the last one asked for has it and the
