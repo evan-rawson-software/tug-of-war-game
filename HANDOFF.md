@@ -55,7 +55,7 @@ Demo: a whole run (draft 4 of 6 with one free reroll, run map, loadout, battles,
 - 3D battle lane, unit models, towers, scenery and painted health bars in the hand-painted style; 3D scenes on every menu and run screen; the run map is the Campaign Diorama, with fewer roads between stops.
 - Shop-style building shelf with pictures and short icon cards; tap a unit to see its stats and kill count.
 - Battle sounds, music (Tanner Helland, CC BY 4.0, credits required), Settings with audio sliders, Accessibility options, controller and Steam Deck controls.
-- The splash (Rope Crest) and Muster loading screen, the Guide (new-player tutorial), Run history.
+- The splash and Muster loading screen, the Guide (new-player tutorial), Run history.
 - Echo battles at normal battle stops (training Echoes and your own past runs), and co-op for 2 to 4 players over a room code.
 - Two acts (2026-12-19, Evan: "Both"): a mid-run boss, The Iron Regent, alone on floor 6 (its own boss rule; prize a relic pick then a Gold building pick) and a camp, Vigil Fire, alone below the boss (a life back, a head start or a market); strength, prize and camp details are demo choices listed in `docs/run-layer.md`.
 

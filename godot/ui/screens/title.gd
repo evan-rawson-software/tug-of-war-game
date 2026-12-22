@@ -1,6 +1,6 @@
-# The title screen: the lane, both towers and the armies marching in 3D behind, the Rope Crest and the game's name, and
-# the menu: Continue (when a run is saved), New run (asks twice when it would replace a saved run), Run history,
-# Settings, Quit. Wording from src/run-ui.js toTitle.
+# The title screen: the lane, both towers and the armies marching in 3D behind, the logo, and the menu: Continue (when a
+# run is saved), New run (asks twice when it would replace a saved run), Online Co-op, Run history, Settings, Quit.
+# The buttons keep their full size and the logo takes the room that's left, so the last button always shows.
 extends "res://godot/ui/core/screen.gd"
 
 var _first: Button
@@ -26,21 +26,16 @@ func enter(_d := {}) -> void:
 	add_child(band)
 	var col := Kit.vbox(14)
 	col.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	col.offset_left = 110; col.offset_right = 760; col.offset_top = 60; col.offset_bottom = -40
+	col.offset_left = 110; col.offset_right = 760; col.offset_top = 24; col.offset_bottom = -34
 	col.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(col)
-	var crest := Kit.icon(Icons.crest(640), 260)
-	crest.custom_minimum_size = Vector2(520, 260)
-	col.add_child(crest)
-	var t := Kit.label("Tug of War", "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
-	t.add_theme_font_size_override("font_size", 96)
-	col.add_child(t)
-	var s := Kit.label("PULL.  HOLD.  BREAK THEIR TOWER.", "Sub", false, HORIZONTAL_ALIGNMENT_CENTER)
-	col.add_child(s)
-	col.add_child(Kit.spacer(0, 22))
+	var logo := Kit.logo(200)
+	logo.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	logo.size_flags_stretch_ratio = 1.0
+	col.add_child(logo)
 	var saved: Dictionary = main.saved_summary()
 	var live := not saved.is_empty()
-	var menu := Kit.vbox(14)
+	var menu := Kit.vbox(12)
 	menu.alignment = BoxContainer.ALIGNMENT_CENTER
 	if live:
 		var cb := Kit.btn("Continue run", "title_gold", main.continue_run, "main")
@@ -55,7 +50,7 @@ func enter(_d := {}) -> void:
 		nb.pressed.connect(main.new_run)
 		_first = nb
 	menu.add_child(nb)
-	var co := Kit.btn("Co-op", "title", func(): main.show_screen("coop"))
+	var co := Kit.btn("Online Co-op", "title", func(): main.show_screen("coop"))
 	co.name = "CoopButton"
 	co.tooltip_text = "One run together, 2 to 4 players: Steam friends or Direct IP"
 	menu.add_child(co)
@@ -66,17 +61,18 @@ func enter(_d := {}) -> void:
 	menu.add_child(sb)
 	menu.add_child(Kit.btn("Quit", "title", main.quit_game))
 	for b in menu.get_children():
-		b.custom_minimum_size = Vector2(560, 84)
+		b.custom_minimum_size = Vector2(560, 78)
 	col.add_child(menu)
 	if live:
 		var bt: Dictionary = saved.get("battles", {})
-		var note := Kit.label("Saved run: %d/%d lives · %d wins. A new run replaces it." % [int(saved.lives), int(Run.CFG().lives), int(bt.get("won", 0))], "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+		var note := Kit.label("Saved run: %d of %d lives, %d %s" % [int(saved.lives), int(Run.CFG().lives), int(bt.get("won", 0)), "win" if int(bt.get("won", 0)) == 1 else "wins"], "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 		col.add_child(note)
-	# small print bottom right: what this build is, and Steam
-	var info := Kit.label("Prototype · numbers are placeholders  ·  " + ("Steam: " + SteamService.get_player_name() if SteamService.is_online() else "Offline"), "Small", false, HORIZONTAL_ALIGNMENT_RIGHT)
-	info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	info.offset_left = -900; info.offset_top = -56; info.offset_right = -36; info.offset_bottom = -20
-	add_child(info)
+	# who is signed in to Steam, bottom right
+	if SteamService.is_online():
+		var info := Kit.label("Steam: " + SteamService.get_player_name(), "Small", false, HORIZONTAL_ALIGNMENT_RIGHT)
+		info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+		info.offset_left = -900; info.offset_top = -56; info.offset_right = -36; info.offset_bottom = -20
+		add_child(info)
 	if not Kit.calm():
 		var i := 0
 		for b in menu.get_children():
