@@ -106,8 +106,8 @@ Level 2 keeps runs won inside the 45 to 50% goal and adds a little danger: clean
 
 ## Questions, most important first
 1. Should losing the last boss cost a life, with another try, instead of ending the run? **Answered by Evan, 2026-12-22: "Keep it as it is".** The rule stays.
-2. If so, should the enemy's best building arrive at level 2 all through the second half? (It takes back part of "Ease the ramp" from December 19, which starts that later on purpose.)
-3. Should relic cards and the Turncoat's Oath show how many you own, like building cards do?
+2. If so, should the enemy's best building arrive at level 2 all through the second half? (It takes back part of "Ease the ramp" from December 19, which starts that later on purpose.) **Answered by Evan, 2026-12-22: "Yes, make them tougher".** In the game.
+3. Should relic cards and the Turncoat's Oath show how many you own, like building cards do? **Answered by Evan, 2026-12-22: "Yes, show it there too".** In the game.
 
 ## Pictures
 In the project files, in the `critic-pass-15` folder beside this report: 1 a count on a market card, 2 the count while making room, 3 the card that made six Storm, 4 the last boss in round 13, 5 lost in round 22, 6 the run over, 7 one Boneyard carrying a fight, 8 the last boss down in round 5, 9 the counter with the worst roll, 10 rest with full lives, 11 relics without counts, 12 the Turncoat's Oath without counts, 13 the report's line before and after the fix.

@@ -94,7 +94,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `eliteFrom`, `eliteChance` | The first floor with elites, and the chance of one. |
 | `stages` | Normal enemies by floor: buildings in their pool, how many rounds late the AI reacts (`delay`), how often it errs (`mistake`), and the level its buildings arrive at (Evan, 2026-12-19: "Level 1 start"). |
 | `elite`, `midboss`, `boss` | The same for the big fights; `extraSteps` adds floors' worth of tower strength, `maxElements` keeps their elements few, `goldChoices` is the mid-run boss's prize. |
-| `peakEvery`, `peakFrom` | The enemy's strongest spawner gains a level every so many floors, from this floor on (Evan, ninth playtest). |
+| `peakEvery`, `peakFrom` | The enemy's strongest spawner gains a level every so many floors, from this floor on (Evan, ninth playtest). Now one level, from the first floor after the mid-run boss to the end of the run (Evan, 2026-12-22: "Yes, make them tougher"); `peakFrom` counts from 0 and leaves out rest site floors. |
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
 | `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll; "Spend it or lose it" (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |

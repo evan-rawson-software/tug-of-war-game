@@ -97,6 +97,8 @@ func _maps(first: int, n: int) -> bool:
 				if x.get("enemy") == null: continue
 				var e: Dictionary = x.enemy
 				ok(e.modifier == null, "modifier" + at)
+				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher")
+				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (2 if x.floor > mid.floor else 1), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])
 				ok(e.poolSize in (C.stages.map(func(t): return int(t.poolSize)) if x.type == "battle" else [int((C.midboss if x.type == "midboss" else C.boss if x.type == "boss" else C.elite).poolSize)]), "pool size of a stop of type " + x.type + at)
 				ok(e.pool.filter(Run.isSpawner).size() >= 2, "an enemy has at least 2 spawners" + at)

@@ -242,8 +242,8 @@ Played 71a9893, with Echoes hidden and the counts on cards. Verdict "Would try a
 
 Problems:
 1. The second half has no danger, then the last boss ends the run whatever lives are left: 16 of 16 live battles won between the two bosses, and 47% of the bot's lost runs end at the last boss, 65% of those with all three lives. Tried in test runs: lives count at the last boss, 50% of runs won (44% today, same 288 seeds). It would have reversed a decision of 2026-12-17. Evan: "Keep it as it is", so nothing changes. A tougher last boss alone is the wrong fix: 38% with its opening buildings one level higher.
-2. A strong deck wins by round 4 or 5 with half its buildings unplaced. Tried: the enemy's strongest spawner arrives at level 2 all through the second half, 49% of runs won with lives counting at the last boss (240 seeds). Level 3 is too much (40%).
-3. Relic cards and the Turncoat's Oath don't show the faction and element counts that building cards show.
+2. A strong deck wins by round 4 or 5 with half its buildings unplaced. Tried: the enemy's strongest spawner arrives at level 2 all through the second half, 49% of runs won with lives counting at the last boss (240 seeds). Level 3 is too much (40%). Evan: "Yes, make them tougher"; level 2 is in the game, with the last boss rule unchanged. Measured with it: 45.5% of 600 runs won.
+3. Relic cards and the Turncoat's Oath don't show the faction and element counts that building cards show. Evan: "Yes, show it there too"; they do now.
 
 Measured: putting every head start on one spawner wins 49% of runs against 45% spreading them (344 seeds, 48 won only by stacking, 34 only by spreading), so it isn't too strong.
 
