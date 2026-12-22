@@ -15,9 +15,10 @@
   const ECHO_CFG = {
     // bump SIM_VERSION when sim.js or run.js change how a battle plays in a way the data tables don't show;
     // tests/echoes.js fails when the training Echoes no longer replay, as a reminder
-    SIM_VERSION: 2,
+    SIM_VERSION: 3,
     // matching steps (placeholders): floor distance, strength gap as a share of your strength
     steps: [{ floors: 0, gap: 0.15 }, { floors: 0, gap: 0.30 }, { floors: 1, gap: 0.15 }],
+    maxBrought: 60,        // more copies than any inventory holds: a bound on Echoes from elsewhere
     pickFrom: 5,           // placeholder: pick at random among this many of the newest matches
     keepOwn: 60,           // placeholder: your own Echoes kept on this device
     rarity: { Bronze: 1, Silver: 2, Gold: 3 }, // placeholder strength formula, from the plan
@@ -85,7 +86,7 @@
     const bad = why => ({ ok: false, why });
     if (!ec || ec.v !== rulesVersion()) return bad('other rules version');
     if (!ec.result || !Array.isArray(ec.rounds) || !ec.rounds.length || !Array.isArray(ec.acts)) return bad('incomplete');
-    if (!Array.isArray(ec.playerIds) || !ec.playerIds.length || ec.playerIds.length > Run.RUN_CFG.loadout) return bad('buildings brought');
+    if (!Array.isArray(ec.playerIds) || !ec.playerIds.length || ec.playerIds.length > ECHO_CFG.maxBrought || new Set(ec.playerIds).size !== ec.playerIds.length) return bad('buildings brought');
     const foe = ec.setup && ec.setup.opts && ec.setup.opts.echo;
     for (const id of ec.playerIds.concat(ec.setup.enemy.pool, foe ? foe.playerIds : [])) if (!Run.defForId(id)) return bad('unknown building ' + id);
     const opts = clone(ec.setup.opts); delete opts.record;

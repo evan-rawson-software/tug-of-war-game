@@ -3,6 +3,8 @@
   const D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.DATA;
   const { CFG, TYPE_TABLE, FACTIONS, ELEMENTS, SUMMONS, BUILDINGS, START_CELLS, UNLOCK_ORDER } = D;
   const DEF = {}; BUILDINGS.forEach(b => { DEF[b.id] = b; });
+  // the building a definition stands for: retagged and rolled copies ("base#...") are all copies of their base
+  const kin = d => d.base || d.id;
   const DTYPES = ['Slashing', 'Piercing', 'Magic', 'Siege'];
   const ATYPES = ['Unarmored', 'Light', 'Medium', 'Heavy'];
   const SAFETY_MAX_UNITS = 1200; // browser safety valve for summoned units only, not a design rule
@@ -133,17 +135,19 @@
   function recount(side) {
     const seen = {}; const counts = {};
     for (const b of side.placed) {
-      if (seen[b.def.id]) continue; seen[b.def.id] = true;
-      counts[b.def.faction] = (counts[b.def.faction] || 0) + 1;
-      counts[b.def.element] = (counts[b.def.element] || 0) + 1;
+      // copies of a building count once for each tag (a retagged copy still counts for its own new tag)
+      for (const tag of [b.def.faction, b.def.element]) { const k = kin(b.def) + '#' + tag; if (seen[k]) continue; seen[k] = true; counts[tag] = (counts[tag] || 0) + 1; }
     }
     if (side.tagBonus) for (const k in side.tagBonus) counts[k] = (counts[k] || 0) + side.tagBonus[k]; // tag relics
     side.counts = counts; side.levels = {};
     for (const k in counts) side.levels[k] = counts[k] >= 6 ? 6 : counts[k] >= 4 ? 4 : counts[k] >= 2 ? 2 : 0;
   }
+  // one placement for each copy you own (Evan, 2026-12-21: "Instead of being able to place the same building multiple times, you need to
+  // acquire another copy to be able to place it"): every entry a player brings is one copy. Selling it in battle hands it back.
+  const usedUp = (side, def) => side.team === 0 && side.placed.some(b => b.def === def);
   function place(st, si, defId, x, y, rot) {
     const side = st.sides[si], def = DEF[defId];
-    if (st.phase !== 'build' || !def || !side.loadout.includes(def)) return false;
+    if (st.phase !== 'build' || !def || !side.loadout.includes(def) || usedUp(side, def)) return false;
     if (!canPlace(side, def, x, y, rot)) return false;
     const price = placeCost(side, def, x, y, rot);
     if (side.gold < price) return false;
@@ -161,7 +165,7 @@
     return b;
   }
   // each copy of a building already in the base makes the next one dearer
-  function cost(side, def) { const n = side.placed.filter(b => b.def === def).length; return Math.round(def.cost * (1 + CFG.copyStep * n)); }
+  function cost(side, def) { const n = side.placed.filter(b => kin(b.def) === kin(def)).length; return Math.round(def.cost * (1 + CFG.copyStep * n)); }
   function byUid(side, uid) { return side.placed.find(b => b.uid === uid); }
   function sellValue(st, b, side) { return b.placedRound === st.round ? b.spent : Math.floor(b.spent * CFG.sellLater); }
   function sell(st, si, uid) {
@@ -269,7 +273,7 @@
         let a = n.def.aura; const boost = 1 + 0.1 * (n.level - 1), ak = n.path ? (n.def.base || n.def.id) + n.path : '', av = pathVal(n);
         if (ak === 'de_fireA') a = Object.assign({}, a, { dmgMult: 1 + av });            // Hellfire: bigger bonus, the health cost stays
         else if (ak === 'de_fireB') a = Object.assign({}, a, { dmgMult: 1 + av, hpMult: 1 }); // Bound pact: smaller bonus, no health cost
-        apply(a, 1); s.hp *= boost; s.sup.push([n.uid, supportMult(n.level) - 1]);
+        apply(a, 1); s.hp *= boost; s.sup.push([n.uid, (supportMult(n.level) - 1) * supRoll(n.def)]);
         if (partner(n, b, side) && ak !== 'de_fireB') apply(n.def.auraAdj);
         auraPath(s, ak, av);
       }
@@ -403,7 +407,7 @@
   // boss rule Last Stand: once a side's tower is below CFG.lastStandAt of its life, its units hit CFG.lastStandDmg times as hard
   const lastStand = (st, as) => { const t = st.sides[as.team]; return as.rules && as.rules.laststand && t.towerHp < t.towerMaxHp * CFG.lastStandAt ? CFG.lastStandDmg : 1; };
   // Lone Banner: a spawner with no copies in the base spawns CFG.loneN extra units, every CFG.loneEvery rounds
-  const lonely = (st, side, b) => !!(side.rules && side.rules.lone && b.def.kind === 'spawner' && st.round % CFG.loneEvery === 0 && side.placed.filter(p => p.def === b.def).length === 1);
+  const lonely = (st, side, b) => !!(side.rules && side.rules.lone && b.def.kind === 'spawner' && st.round % CFG.loneEvery === 0 && side.placed.filter(p => kin(p.def) === kin(b.def)).length === 1);
   // spawners that a retrigger aura (Moonwell) fires a second time, each as [building, health multiplier or 0]
   function retrigList(side) {
     const out = [];
@@ -424,6 +428,8 @@
     for (const b of side.placed) if (b.def.kind === 'spawner') spawnBuilding(st, si, b);
     for (const [b, moon] of retrigList(side)) spawnBuilding(st, si, b, moon);
   }
+  // an aura's stat roll scales the damage it adds (run.js applyRoll)
+  const supRoll = def => def.supRoll || 1;
   const supportMult = L => 1 + CFG.supportDmg + CFG.supportStep * (L - 1);
   // support bonuses on one spawner add together, up to the cap
   const supportTotal = sup => Math.min(CFG.supportCap, (sup || []).reduce((a, x) => a + x[1], 0));
@@ -1048,7 +1054,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { CFG, kin, usedUp, supRoll, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, pennantKinds, towerGain, startRound, tick, effectiveSpec, levelMult, neighbors, partner, byUid, armyValue, endRound, cost, retriggered,
     choosePath, needsPath, pathVal, pathK, pathFit, bestPath };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;

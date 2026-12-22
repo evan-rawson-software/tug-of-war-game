@@ -155,8 +155,7 @@ static func travel(coop: Dictionary, id) -> bool:
 
 # ---- battles ----
 static func validKeys(r: Dictionary, keys) -> bool:
-	var mx = int(Run.CFG().loadout)
-	if typeof(keys) != TYPE_ARRAY or keys.is_empty() or keys.size() > mx:
+	if typeof(keys) != TYPE_ARRAY or keys.is_empty():
 		return false
 	var seen = {}
 	for k in keys:
@@ -258,7 +257,7 @@ static func autoStep(coop: Dictionary, p: int) -> bool:
 		coop.votes[p] = int(coop.votes[0]) if coop.votes[0] != null and _has_id(reach, coop.votes[0]) else int(reach[0])
 		return true
 	if coop.phase == "loadout" and coop.ready[p] == null:
-		coop.ready[p] = r.pool.map(func(e): return e.key).slice(0, int(Run.CFG().loadout))
+		coop.ready[p] = r.pool.map(func(e): return e.key)
 		return true
 	return false
 

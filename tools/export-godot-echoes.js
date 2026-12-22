@@ -19,7 +19,7 @@ const out = {
   rules: Echo.rulesVersion(),
   simVersion: C.SIM_VERSION,
   gameDataSha256,
-  cfg: { steps: C.steps, pickFrom: C.pickFrom, keepOwn: C.keepOwn, rarity: C.rarity, loadout: Run.RUN_CFG.loadout },
+  cfg: { steps: C.steps, pickFrom: C.pickFrom, keepOwn: C.keepOwn, rarity: C.rarity, maxBrought: C.maxBrought },
   echoes: TRAINING.filter(e => e.v === Echo.rulesVersion()),
 };
 const text = JSON.stringify(out) + '\n';
