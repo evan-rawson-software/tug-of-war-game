@@ -1,5 +1,5 @@
 // The Warband building models (assets/buildings/v2), the Warband tower and the unit standing at a spawner's door: as
-// the demo's buildings3d.js guardMat, the painted texture shows mostly as its own light (a little sun at 0.45, the paint
+// The painted texture shows mostly as its own light (a little sun at 0.45, the paint
 // as 0.62 emission); team cloth takes the team colour, glow parts the element colour and ignore the light.
 shader_type spatial;
 render_mode cull_back, diffuse_lambert, specular_disabled;
