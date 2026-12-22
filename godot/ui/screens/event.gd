@@ -82,7 +82,7 @@ func enter(d := {}) -> void:
 				b2.icon = Icons.faction(t, 64) if pick.axis == "faction" else Icons.element(t, 64)
 				tags.add_child(b2)
 			col.add_child(centered(tags))
-			col.add_child(Kit.label("Units and ability stay the same; only the tag for bonuses and partners changes.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+			col.add_child(Kit.label("Units and ability stay the same; only the tag for bonuses changes.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var shown = p if p != null else Run.entry(run, _keys[0]) if not _keys.is_empty() else null
 	if shown != null:
 		var sd: Dictionary = Run.defFor(shown).duplicate()

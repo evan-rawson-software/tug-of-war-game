@@ -11,13 +11,9 @@ const GLY := {
 	"Undead": "M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1", "Demons": "M5 3c0 6 3 8 7 8s7-2 7-8M7 21l5-8 5 8",
 	"Fire": "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6c1 2 1 3 3 4c0-3-1-6 0-9", "Frost": "M12 3v18M4 7.5l16 9M4 16.5l16-9", "Storm": "M14 2L6 13h6l-2 9 8-12h-6z",
 	"Earth": "M3 20L10 8l4 6 2-3 5 9z", "Shadow": "M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3", "Light": "M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
-	"spawner": "M4 21V10l8-6 8 6v11M9 21v-6h6v6M12 4v-2", "aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
-	"melee": "M5 19L17 7M14 4l6 6M7 15l2 2M4 20l2-2", "ranged": "M6 3c7 3 7 15 0 18M6 3v18M4 12h16M16 9l4 3-4 3", "caster": "M7 21L15 9M14 3l1.5 3 3 1.5-3 1.5L14 12l-1.5-3L9.5 7.5l3-1.5z",
-	"siege": "M3 20h18M6 20l3-8h6l3 8M12 12V6M8 6h8M15 4a2 2 0 1 0 0 .1", "flying": "M12 12C9 6 5 5 2 6c3 2 4 5 5 8 2-1 4-1 5-2zM12 12c3-6 7-7 10-6-3 2-4 5-5 8-2-1-4-1-5-2zM12 12v8",
+	"aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
 	"Slashing": "M5 19L19 5M15 5h4v4", "Piercing": "M4 20L20 4M20 4h-6M20 4v6M7 17l-3-1M7 17l1 3", "Magic": "M12 3l2 6 6 .5-4.6 3.8L17 20l-5-3.4L7 20l1.6-6.7L4 9.5 10 9z", "Siege": "M12 4a6 6 0 1 1 0 12a6 6 0 1 1 0-12M4 21h16",
 	"Unarmored": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z", "ArmorLight": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8", "Medium": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8", "Heavy": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6",
-	"count": "M8 8a3 3 0 1 1 0 .1M16 8a3 3 0 1 1 0 .1M3 20c0-4 3-6 5-6s5 2 5 6M11 20c0-4 3-6 5-6s5 2 5 6",
-	"partner": "M8 12a4 4 0 1 1 0 .1M16 12a4 4 0 1 1 0 .1M10 12h4",
 	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
 	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
 	"menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
@@ -104,6 +100,37 @@ static func glyph(name: String, col := Color.WHITE, px := 32, w := 2.2) -> Textu
 	if name in STATS: return stat(name)   # a stat has its own colours, whatever the caller asks for
 	var d: String = GLY.get(name, "")
 	return from_svg("g/%s/%s/%s" % [name, col.to_html(), w], "<svg viewBox=\"0 0 24 24\"><path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"%s\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>" % [d, _hex(col), w], px)
+
+# a building's footprint from its tiles (card_text.gd cells_of): little gold tiles in one dark outline, whatever the
+# shape. cell: the size of a tile in pixels; the picture is drawn at twice that. One picture for parchment and dark
+# panels. footprint_size() is the size to show it at, footprint_bb() the same picture inside a rich text line.
+static func footprint(cells: Array, cell := 16) -> Texture2D:
+	var sz := footprint_size(cells, 10)
+	var edge := ""
+	var face := ""
+	var grid := ""
+	for c in cells:
+		var x: int = c.x * 10 + 2
+		var y: int = c.y * 10 + 2
+		edge += "<rect x=\"%s\" y=\"%s\" width=\"13.4\" height=\"13.4\" rx=\"2.6\"/>" % [x - 1.7, y - 1.7]
+		face += "<rect x=\"%d\" y=\"%d\" width=\"10\" height=\"10\"/>" % [x, y]
+		grid += "<path d=\"M%s %sh6.4\"/>" % [x + 1.8, y + 1.7]
+		if Vector2i(c.x + 1, c.y) in cells: grid += "<path d=\"M%d %sv7.6\" stroke=\"#6e4a16\"/>" % [x + 10, y + 1.2]
+		if Vector2i(c.x, c.y + 1) in cells: grid += "<path d=\"M%s %dh7.6\" stroke=\"#6e4a16\"/>" % [x + 1.2, y + 10]
+	var svg := "<svg viewBox=\"0 0 %d %d\"><g fill=\"#2a1806\">%s</g><g fill=\"#e2b45a\">%s</g><g fill=\"none\" stroke=\"#fff0c0\" stroke-width=\"1.1\" stroke-linecap=\"round\">%s</g></svg>" % [sz.x, sz.y, edge, face, grid]
+	return from_svg("foot/" + str(cells), svg, int(maxf(sz.x, sz.y) * cell / 10.0 * 2.0))
+
+static func footprint_size(cells: Array, cell := 16) -> Vector2:
+	var hi := Vector2i.ZERO
+	for c in cells: hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+	return (Vector2(hi + Vector2i.ONE) * 10.0 + Vector2(4, 4)) * cell / 10.0
+
+# a RichTextLabel finds a picture by its path, so the drawn picture is given one (it stays in this file's cache)
+static func footprint_bb(cells: Array, cell := 8) -> String:
+	var t := footprint(cells, 16)
+	if t.resource_path == "": t.take_over_path("res://drawn/footprint_%d.tex" % str(cells).hash())
+	var sz := footprint_size(cells, cell)
+	return "[img=%dx%d]%s[/img]" % [roundi(sz.x), roundi(sz.y), t.resource_path]
 
 # a round badge: a brass rim, a face colour, and a glyph
 static func _disc(key: String, face: String, rim: bool, glyph_d: String, gcol: String, px: int) -> Texture2D:
