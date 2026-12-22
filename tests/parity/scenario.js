@@ -2,7 +2,7 @@
 // Both must make the same choices from the same numbers, so this file only uses an integer LCG and simple loops.
 // If you change it, change godot/tests/parity_trace.gd the same way.
 function lcg(seed) { let a = (seed * 99991) >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
-const RULES = ['lattice', 'kinship', 'pennant', 'skyhook', 'lone'];
+const RULES = ['lattice', 'pennant', 'skyhook', 'lone'];
 function scenario(D, G, seed) {
   const r = lcg(seed);
   const ids = D.BUILDINGS.map(b => b.id);

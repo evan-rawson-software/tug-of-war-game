@@ -294,11 +294,6 @@
     }
    },
    "text": "Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.",
-   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Opening volley",
@@ -347,13 +342,6 @@
     }
    },
    "text": "Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.",
-   "adjText": "Units of a touching Frost building of another faction take 20% less damage.",
-   "adj": {
-    "to": "neighbor",
-    "traits": {
-     "ward": 0.8
-    }
-   },
    "paths": {
     "A": {
      "name": "Frozen last stand",
@@ -403,11 +391,6 @@
     }
    },
    "text": "Thunder charge: its first hit stuns the target for 1 second.",
-   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
-   "adj": {
-    "to": "neighbor",
-    "atkMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Thunderclap",
@@ -458,13 +441,6 @@
     }
    },
    "text": "Set spears: the first enemy to reach each Pikeman takes double damage and is knocked back 1.5 m. Pikemen can hit flying units.",
-   "adjText": "Melee units from a touching Earth building of another faction can hit flying units.",
-   "adj": {
-    "to": "neighbor",
-    "traits": {
-     "reach": true
-    }
-   },
    "paths": {
     "A": {
      "name": "Bristling line",
@@ -503,11 +479,7 @@
      "cloak": true
     }
    },
-   "auraAdj": {
-    "dmgMult": 1.15
-   },
    "text": "Units from touching spawners are cloaked: enemies cannot target them until they first attack.",
-   "adjText": "If a touching spawner is a Shadow building of another faction, its units deal 15% more damage.",
    "paths": {
     "A": {
      "name": "Scouting",
@@ -555,13 +527,6 @@
     }
    },
    "text": "Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.",
-   "adjText": "Units of a touching Light building of another faction take another 10% less damage on consecrated ground.",
-   "adj": {
-    "to": "neighbor",
-    "traits": {
-     "devoted": 0.1
-    }
-   },
    "paths": {
     "A": {
      "name": "Holy ground",
@@ -609,11 +574,6 @@
     }
    },
    "text": "Flame spray: short range; each burst hits up to 3 enemies in front of it.",
-   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Molten ground",
@@ -662,11 +622,6 @@
     }
    },
    "text": "Sunder: enemies hit take 25% more damage from everything for 3 seconds.",
-   "adjText": "Units of a touching Frost building of another faction have 20% more health.",
-   "adj": {
-    "to": "neighbor",
-    "hpMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Shatterstrike",
@@ -698,22 +653,19 @@
    "rarity": "Bronze",
    "w": 1,
    "h": 1,
-   "cost": 40,
+   "cost": 55,
    "aura": {
     "traits": {
-     "chain1": true
+     "chain1": true,
+     "chainPct": 0.25
     }
    },
-   "auraAdj": {
-    "atkMult": 1.15
-   },
-   "text": "Attacks of units from touching spawners always arc to one extra enemy for 40% damage.",
-   "adjText": "If a touching spawner is a Storm building of another faction, its units attack 15% faster.",
+   "text": "Attacks of units from touching spawners always arc to one extra enemy for 25% damage.",
    "paths": {
     "A": {
      "name": "Overcharge",
      "text": "The arc hits 2 extra enemies instead of 1.",
-     "v": 0.4,
+     "v": 0.25,
      "fit": {
       "base": 1.2
      },
@@ -757,11 +709,6 @@
     }
    },
    "text": "Quake: every hit slows the enemies around the target (up to 3) for 2 seconds.",
-   "adjText": "Units of a touching Earth building of another faction have 20% more health.",
-   "adj": {
-    "to": "neighbor",
-    "hpMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Aftershock",
@@ -810,11 +757,6 @@
     }
    },
    "text": "Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.",
-   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Rune of Binding",
@@ -867,13 +809,6 @@
     }
    },
    "text": "Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.",
-   "adjText": "Units of a touching Light building of another faction deal 50% more damage to the tower.",
-   "adj": {
-    "to": "neighbor",
-    "traits": {
-     "towerBonus": 1.5
-    }
-   },
    "paths": {
     "A": {
      "name": "Siege shells",
@@ -922,11 +857,6 @@
     }
    },
    "text": "Burn: enemies hit keep taking damage for 3 seconds.",
-   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Wildfire",
@@ -974,11 +904,6 @@
     }
    },
    "text": "Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.",
-   "adjText": "Units of a touching Frost building of another faction move 25% faster.",
-   "adj": {
-    "to": "neighbor",
-    "spdMult": 1.25
-   },
    "paths": {
     "A": {
      "name": "Frostbite",
@@ -1015,8 +940,8 @@
    "unit": {
     "name": "Stormbow",
     "n": 3,
-    "hp": 45,
-    "dmg": 10,
+    "hp": 36,
+    "dmg": 9,
     "ivl": 0.9,
     "rng": 18,
     "spd": 7,
@@ -1028,11 +953,6 @@
     }
    },
    "text": "Piercing shot: each arrow also hits the enemy behind the target for 60%.",
-   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
-   "adj": {
-    "to": "neighbor",
-    "atkMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Storm arrows",
@@ -1069,11 +989,7 @@
      "regen": true
     }
    },
-   "auraAdj": {
-    "hpMult": 1.2
-   },
    "text": "Units from touching spawners regenerate 2% of their health every second.",
-   "adjText": "If a touching spawner is an Earth building of another faction, its units also have 20% more health.",
    "paths": {
     "A": {
      "name": "Deep roots",
@@ -1122,11 +1038,6 @@
     }
    },
    "text": "Finisher: double damage to enemies below 30% health.",
-   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Vanish",
@@ -1161,11 +1072,7 @@
    "aura": {
     "retrigger": true
    },
-   "auraAdj": {
-    "retriggerAlso": true
-   },
    "text": "Each round, the strongest spawner touching the Moonwell triggers a second time.",
-   "adjText": "Every touching Light spawner of another faction is triggered again as well.",
    "paths": {
     "A": {
      "name": "Full moon",
@@ -1217,11 +1124,6 @@
     }
    },
    "text": "Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.",
-   "adjText": "A touching Fire spawner of another faction produces 1 extra unit.",
-   "adj": {
-    "to": "neighbor",
-    "addN": 1
-   },
    "paths": {
     "A": {
      "name": "Big goblins",
@@ -1257,7 +1159,7 @@
    "unit": {
     "name": "Frost Wolf",
     "n": 2,
-    "hp": 170,
+    "hp": 140,
     "dmg": 17,
     "ivl": 0.9,
     "rng": 2.5,
@@ -1270,11 +1172,6 @@
     }
    },
    "text": "Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.",
-   "adjText": "Units of a touching Frost building of another faction move 20% faster.",
-   "adj": {
-    "to": "neighbor",
-    "spdMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Pack hunt",
@@ -1323,11 +1220,6 @@
     }
    },
    "text": "Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.",
-   "adjText": "Touching a Storm building of another faction: this Roost produces 1 extra rider.",
-   "adj": {
-    "to": "self",
-    "addN": 1
-   },
    "paths": {
     "A": {
      "name": "Dive bomb",
@@ -1376,11 +1268,6 @@
     }
    },
    "text": "Bloodlust: each kill gives the Grunt +15% damage (up to +150%).",
-   "adjText": "Units of a touching Earth building of another faction have 20% more health.",
-   "adj": {
-    "to": "neighbor",
-    "hpMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Blood frenzy",
@@ -1428,11 +1315,6 @@
     }
    },
    "text": "Snipe: targets ranged units, casters and siege in range before anything else.",
-   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Trophies",
@@ -1480,11 +1362,6 @@
     }
    },
    "text": "Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.",
-   "adjText": "Units of a touching Light building of another faction have 20% more health.",
-   "adj": {
-    "to": "neighbor",
-    "hpMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Barbed hide",
@@ -1536,11 +1413,6 @@
     }
    },
    "text": "Cinderburst: explodes when it dies, damaging up to 3 enemies around it.",
-   "adjText": "Units of a touching Fire building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Bigger blast",
@@ -1577,11 +1449,7 @@
      "summonOnDeath": "skeleton"
     }
    },
-   "auraAdj": {
-    "hpMult": 1.2
-   },
    "text": "Units from touching spawners always rise once as a skeleton when they die.",
-   "adjText": "If a touching spawner is a Frost building of another faction, its units have 20% more health.",
    "paths": {
     "A": {
      "name": "Bone army",
@@ -1630,11 +1498,6 @@
     }
    },
    "text": "Life drain: heals for 30% of the damage it deals.",
-   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
-   "adj": {
-    "to": "neighbor",
-    "atkMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Soul siphon",
@@ -1686,11 +1549,6 @@
     }
    },
    "text": "Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.",
-   "adjText": "Units of a touching Earth building of another faction have 20% more health.",
-   "adj": {
-    "to": "neighbor",
-    "hpMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Bone shrapnel",
@@ -1738,11 +1596,6 @@
     }
    },
    "text": "Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.",
-   "adjText": "Kills by units of a touching Shadow building of another faction feed the harvest too.",
-   "adj": {
-    "to": "neighbor",
-    "feed": true
-   },
    "paths": {
     "A": {
      "name": "Endless hunger",
@@ -1791,13 +1644,6 @@
     }
    },
    "text": "Mend: every attack also heals the most wounded ally nearby.",
-   "adjText": "Units of a touching Light building of another faction regenerate health.",
-   "adj": {
-    "to": "neighbor",
-    "traits": {
-     "regen": true
-    }
-   },
    "paths": {
     "A": {
      "name": "Mass mend",
@@ -1833,11 +1679,7 @@
     "dmgMult": 1.35,
     "hpMult": 0.8
    },
-   "auraAdj": {
-    "hpMult": 1.25
-   },
    "text": "Pact: units from touching spawners deal 35% more damage but have 20% less health.",
-   "adjText": "If a touching spawner is a Fire building of another faction, its units keep their full health.",
    "paths": {
     "A": {
      "name": "Hellfire",
@@ -1885,11 +1727,6 @@
     }
    },
    "text": "Ice spikes: every hit slows the target by 30%.",
-   "adjText": "Units of a touching Frost building of another faction have 20% more health.",
-   "adj": {
-    "to": "neighbor",
-    "hpMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Frozen solid",
@@ -1941,11 +1778,6 @@
     }
    },
    "text": "Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.",
-   "adjText": "Units of a touching Storm building of another faction attack 15% faster.",
-   "adj": {
-    "to": "neighbor",
-    "atkMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Eye of the storm",
@@ -1993,13 +1825,6 @@
     }
    },
    "text": "Tower dive: waits behind your front line until it reaches the enemy tower's range, then ignores enemy units and flies straight for the tower.",
-   "adjText": "Units of a touching Earth building of another faction deal 50% more damage to the tower.",
-   "adj": {
-    "to": "neighbor",
-    "traits": {
-     "towerBonus": 1.5
-    }
-   },
    "paths": {
     "A": {
      "name": "Stone form",
@@ -2048,11 +1873,6 @@
     }
    },
    "text": "Hex: enemies hit deal 10% less damage for 3 seconds.",
-   "adjText": "Units of a touching Shadow building of another faction deal 15% more damage.",
-   "adj": {
-    "to": "neighbor",
-    "dmgMult": 1.15
-   },
    "paths": {
     "A": {
      "name": "Shadow step",
@@ -2101,11 +1921,6 @@
     }
    },
    "text": "Lance charge: its first attack deals 50% more damage.",
-   "adjText": "Units of a touching Light building of another faction have 20% more health.",
-   "adj": {
-    "to": "neighbor",
-    "hpMult": 1.2
-   },
    "paths": {
     "A": {
      "name": "Second charge",
@@ -2393,7 +2208,7 @@
       "delay": 2,
       "mistake": 0.2
      },
-     "startLevel": 2
+     "startLevel": 1
     }
    ],
    "elite": {
@@ -2414,7 +2229,7 @@
      "mistake": 0
     },
     "extraSteps": 3,
-    "startLevel": 2
+    "startLevel": 1
    },
    "midboss": {
     "tier": "mid-boss",
@@ -2591,13 +2406,6 @@
     "name": "Lattice Compass",
     "short": "Auras reach 2 tiles",
     "text": "aura buildings reach every building within 2 tiles, not only the ones touching them."
-   },
-   {
-    "id": "r_kinship",
-    "rule": "kinship",
-    "name": "Kinship Rune",
-    "short": "Same faction = partners",
-    "text": "touching buildings of the same faction count as partners, so their touch effects trigger."
    },
    {
     "id": "r_pennant",

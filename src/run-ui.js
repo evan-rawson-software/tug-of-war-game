@@ -15,7 +15,7 @@
       // Pathfinder's Chalk was replaced by Skyhook Charm, and Ferryman's Coin by Mixed Ranks Pennant, so a saved run that held or was offered one gets its replacement
       const r = JSON.parse((localStorage.getItem(SAVE) || 'null').replace(/"r_chalk"/g, '"r_skyhook"').replace(/"r_ferryman"/g, '"r_pennant"'));
       if (r && Array.isArray(r.relics)) r.relics = r.relics.filter((id, i, a) => a.indexOf(id) === i);
-      return r && r.phase && r.map ? r : null;
+      return r && r.phase && r.map ? Run.dropLostRelics(r) : null;
     } catch (e) { return null; }
   }
   function clearSave() { if (room) return; try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } }
@@ -80,7 +80,6 @@
   // rule relics (owner's decision after the ninth playtest): each has its own mark, so it reads apart from the tag relics' gem
   const RULE_ICON = {
     r_lattice: '<path d="M10 2 18 10 10 18 2 10Z" fill="#2F5E7A" stroke="#BFE3F5"/><path d="M10 4v12M4 10h12M6 6l8 8M14 6l-8 8" stroke="#BFE3F5" stroke-width=".9"/>',
-    r_kinship: '<circle cx="7" cy="10" r="5" fill="none" stroke="#E0B85A" stroke-width="2"/><circle cx="13" cy="10" r="5" fill="none" stroke="#F3D98E" stroke-width="2"/>',
     r_pennant: '<path d="M4 2v16" stroke="#C9B58A" stroke-width="1.8"/><path d="M5 3l12 3.5L5 10z" fill="#3E6FB0" stroke="#F0E3C0" stroke-width=".8"/><path d="M5 5.3l7.6 1.2L5 7.7z" fill="#C8463A"/><path d="M5 6.5l3.8 0 -3.8 1.2z" fill="#E8C14A"/>',
     r_skyhook: '<path d="M10 2v7" stroke="#C9D3DC" stroke-width="1.8"/><path d="M10 9c-4 0-5 3-5 5a4 4 0 0 0 8 0" fill="none" stroke="#E8EEF3" stroke-width="2"/><path d="M13 14l2-2.5M13 14l-2.5-1" stroke="#E8EEF3" stroke-width="1.6"/><path d="M3 4l3 1.5L3 7M17 4l-3 1.5L17 7" fill="none" stroke="#8FB8D6" stroke-width="1.3"/>',
     r_lone: '<path d="M6 2v16" stroke="#C9B58A" stroke-width="1.8"/><path d="M7 3h10l-3 3.5 3 3.5H7z" fill="#B23A2E" stroke="#F3A79C" stroke-width=".8"/>',
@@ -138,7 +137,7 @@
   }
 
   // ---------- cards ----------
-  // a card for lists that keep one card per building (upgrades): picture, name, icons, short ability, partner (cards.js)
+  // a card for lists that keep one card per building (upgrades): picture, name, icons, short ability (cards.js)
   function buildingCard(def, p) {
     return el('div', 'card', Cards.compact(def, { title: `${upName(p)}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
   }
@@ -706,7 +705,7 @@
           b.setAttribute('aria-pressed', String(pick.tag === t)); b.dataset.tag = t; tags.appendChild(b);
         });
         body.appendChild(tags);
-        body.appendChild(el('div', 'stat', 'Units and ability stay the same; only the tag for bonuses and partners changes.'));
+        body.appendChild(el('div', 'stat', 'Units and ability stay the same; only the tag for bonuses changes.'));
       }
     }
     const shown = p || entry(keys[0]), sd = shown && defOf(shown);

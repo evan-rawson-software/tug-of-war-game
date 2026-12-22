@@ -40,15 +40,15 @@ console.log('max units', maxU, 'worst ms per tick', slow.toFixed(3));
   const sp = id => G.DEF[id].kind === 'spawner';
   // a battle with one building of id at level L (on path p, or none), plus a touching spawner for an aura
   function setup(id, L, p, extra) {
-    const partnerId = sp(id) ? null : (id === 'd_storm' ? 'h_earth' : 'h_fire');
-    const loadout = [id].concat(partnerId ? [partnerId] : [], extra || [], ['h_earth']);
+    const touchId = sp(id) ? null : (id === 'd_storm' ? 'h_earth' : 'h_fire');
+    const loadout = [id].concat(touchId ? [touchId] : [], extra || [], ['h_earth']);
     const head = {}; head[id] = L - 1;
     const st = G.newBattle(loadout, G.rollEnemy(3), { player: { head } }); const s = st.sides[0]; s.gold = 1e6;
     for (let y = 0; y < C.gridH; y++) for (let x = 0; x < C.gridW; x++) s.unlocked[x + ',' + y] = true;
     const b = G.place(st, 0, id, 2, 2); assert(b && b.level === L, id + ' arrives at level ' + L + ' (head start)');
     if (p) assert(G.choosePath(st, 0, b.uid, p), id + ' choosePath ' + p);
     const w = G.foot(G.DEF[id])[0];
-    const o = partnerId ? G.place(st, 0, partnerId, 2 + w, 2) : null;
+    const o = touchId ? G.place(st, 0, touchId, 2 + w, 2) : null;
     return { st, s, b, o };
   }
   const specOf = x => { const sp2 = G.effectiveSpec(x.s, x.o || x.b); return sp2 && JSON.stringify([sp2.hp, sp2.dmg, sp2.rng, sp2.spd, sp2.traits]); };

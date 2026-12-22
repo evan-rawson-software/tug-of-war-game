@@ -4,7 +4,7 @@ extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const RULES := ["lattice", "kinship", "pennant", "skyhook", "lone"]
+const RULES := ["lattice", "pennant", "skyhook", "lone"]
 
 class Lcg:
 	var a: int

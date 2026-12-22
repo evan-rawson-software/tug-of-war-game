@@ -44,7 +44,6 @@ class Unit:
 	var at: String
 	var traits: Dictionary
 	var src: int = 0
-	var feed = null
 	var sup = null
 	var sf = null
 	var se = null
@@ -723,11 +722,6 @@ static func auraTouch(side: SideState, b) -> Array:
 			ns.append(n)
 	return ns
 
-static func partner(a, b, side = null) -> bool:
-	if a.def.element == b.def.element and a.def.faction != b.def.faction:
-		return true
-	return side != null and truthy(side.rules.get("kinship")) and a.def.faction == b.def.faction and base_id(a.def) != base_id(b.def)
-
 static func upgradeCost(side: SideState, b: Building) -> float:
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
 	var lv = side.lv("Dwarves")
@@ -827,21 +821,13 @@ static func incomePreview(side: SideState, round_n: int = 1) -> float:
 static func levelMult(u: Dictionary, L: int) -> float:
 	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1) / float(u.n))
 
-static func _apply(s: Dictionary, m, scale = null) -> void:
-	if m == null:
-		return
+static func _apply(s: Dictionary, m: Dictionary) -> void:
 	if m.has("traits"):
 		s.traits.merge(m.traits, true)
 	if truthy(m.get("hpMult")):
 		s.hp *= float(m.hpMult)
 	if truthy(m.get("dmgMult")):
-		s.dmg *= float(m.dmgMult) * orf(scale, 1.0)
-	if truthy(m.get("spdMult")):
-		s.spd *= float(m.spdMult)
-	if truthy(m.get("atkMult")):
-		s.ivl /= float(m.atkMult)
-	if truthy(m.get("addN")):
-		s.n += float(m.addN)
+		s.dmg *= float(m.dmgMult)
 
 static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var u = b.def.get("unit")
@@ -850,21 +836,8 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var L = levelOverride if levelOverride else b.level
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
-		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "feed": null, "sup": []}
-	var real = neighbors(side, b)
-	var ns = auraTouch(side, b)
-	var selfDone = false
-	for n in ns:
-		var side4 = has_same(real, n)
-		var nadj = n.def.get("adj")
-		if side4 and nadj != null and nadj.get("to") == "neighbor" and partner(n, b, side):
-			_apply(s, nadj)
-			if truthy(nadj.get("feed")):
-				s.feed = n.uid
-		var badj = b.def.get("adj")
-		if side4 and badj != null and badj.get("to") == "self" and partner(n, b, side) and not selfDone:
-			_apply(s, badj)
-			selfDone = true
+		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "sup": []}
+	for n in auraTouch(side, b):
 		if n.def.kind == "aura":
 			var a = n.def.aura
 			var boost = 1 + 0.1 * (n.level - 1)
@@ -874,11 +847,9 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 				a = a.duplicate(); a.dmgMult = 1 + av
 			elif ak == "de_fireB":
 				a = a.duplicate(); a.dmgMult = 1 + av; a.hpMult = 1
-			_apply(s, a, 1)
+			_apply(s, a)
 			s.hp *= boost
 			s.sup.append([n.uid, supportMult(n.level) - 1])
-			if partner(n, b, side) and ak != "de_fireB":
-				_apply(s, n.def.get("auraAdj"))
 			auraPath(s, ak, av)
 	selfPath(s, b, L)
 	s.dmg *= 1 + supportTotal(s.sup)
@@ -1015,7 +986,6 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.at = spec.at
 	setTraits(u, spec.traits if spec.get("traits") != null else {})
 	u.src = int(orf(src, 0.0))
-	u.feed = spec.get("feed")
 	u.sup = spec.get("sup")
 	u.sf = sf
 	u.se = se
@@ -1110,9 +1080,6 @@ static func retrigList(side: SideState) -> Array:
 		out.append([best, moon])
 		if a.path == "B" and order.size() > 1:
 			out.append([order[1], 0.0])
-		for n in sp:
-			if not is_same(n, best) and not (a.path == "B" and order.size() > 1 and is_same(n, order[1])) and partner(a, n, side):
-				out.append([n, moon])
 	return out
 
 static func retriggered(side: SideState) -> Array:
@@ -1361,14 +1328,12 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= C("discipline")
-	if truthy(T.get("ward")): m *= float(T.ward)
 	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
 	if truthy(T.get("staticShield")) and tgt.ramp >= 5: m *= 1 - float(T.staticShield)
 	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
 	if tgt.consT > 0:
 		m *= 1 - tgt.consP
-		if truthy(T.get("devoted")): m *= 1 - float(T.devoted)
 	if att != null:
 		if att.weakT > 0: m *= 0.75
 		if att.hexT > 0: m *= 1 - att.hexP
@@ -1451,11 +1416,6 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		if truthy(T.get("harvest")) and b != null:
 			b.harvest += 1
 			ab(st, "harvest", att, tgt, 0.6)
-		if truthy(att.feed):
-			var fb = byUid(as_, att.feed)
-			if fb != null:
-				fb.harvest += 1
-				ab(st, "harvest", att, tgt, 0.6)
 		if truthy(T.get("trophies")):
 			as_.trophies += 1
 		if truthy(T.get("vanish")):
@@ -1602,11 +1562,9 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("aftershock")) and u.nh % 3 == 0:
 		for e in nearestN(st, tside, tp, C("quakeR"), splashCap, null): stun(e, float(T.aftershock))
 	if truthy(T.get("burn")): setBurn(tgt, u, 3.0 if typeof(T.burn) == TYPE_BOOL else float(T.burn), u.dmg * 0.15)
-	if truthy(T.get("ignite")): setBurn(tgt, u, float(T.ignite), u.dmg * 0.15)
-	if truthy(T.get("wildfire")) and (truthy(T.get("burn")) or truthy(T.get("ignite"))):
+	if truthy(T.get("wildfire")) and truthy(T.get("burn")):
 		var o = nearestN(st, tside, tp, C("wildfireR"), 1, tgt)
 		if o.size(): setBurn(o[0], u, 3, u.dmg * 0.15 * float(T.wildfire))
-	if u.first and truthy(T.get("stunFirst")): stun(tgt, 1.5 if typeof(T.stunFirst) == TYPE_BOOL else float(T.stunFirst))
 	if u.first and truthy(T.get("charge")):
 		stun(tgt, float(T.charge))
 		ab(st, "charge", u, u, 0.3, {"b": tp})
@@ -1683,7 +1641,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			continue
 		if tower:
 			var es: SideState = st.sides[1 - u.side]
-			var d = u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther")) * orf(T.get("towerBonus"), 1.0)
+			var d = u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther"))
 			# Breach shot: every breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
 			if truthy(T.get("breach")):
 				u.breachN += 1
@@ -2207,10 +2165,6 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 		for tag in [def.faction, def.element]:
 			var c: int = side.counts.get(tag, 0) + 1
 			s += 4 if (c == 2 or c == 4 or c == 6) else 1
-	for b in side.placed:
-		if b.def.element == def.element and b.def.faction != def.faction:
-			s += 2
-			break
 	return s
 
 static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
@@ -2227,7 +2181,6 @@ static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
 			fake.uid = -1; fake.def = def; fake.x = x; fake.y = y; fake.w = int(def.w); fake.h = int(def.h)
 			var v = 0.0
 			for n in neighbors(side, fake):
-				if partner(n, fake, side): v += 2
 				if def.kind == "aura" and n.def.kind == "spawner": v += 1.5
 				if def.kind == "spawner" and n.def.kind == "aura": v += 1.5
 			v -= 0.05 * (absf(x + (float(def.w) - 1) / 2 - cx) + absf(y + (float(def.h) - 1) / 2 - cy))

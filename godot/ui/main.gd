@@ -383,7 +383,7 @@ func load_saved() -> Dictionary:
 		if not seen.has(id):
 			seen[id] = true; rel.append(id)
 	r.relics = rel
-	return _numbers(r)
+	return _numbers(Run.dropLostRelics(r))
 
 # JSON gives every number back as a float: the run's ids and counters go back to whole numbers
 func _numbers(r: Dictionary) -> Dictionary:

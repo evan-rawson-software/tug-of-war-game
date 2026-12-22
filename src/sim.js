@@ -64,7 +64,7 @@
       s.startLevel = x.startLevel || 1; // owner's decision after the eighth playtest: later enemies' buildings arrive upgraded
       s.peak = x.peak || null; // owner's decision after the ninth playtest: { id, level } the enemy's strongest spawner arrives at
       s.head = Object.assign({}, x.head || {}); // run layer: head starts (Evan, 2026-12-19, "Head start"): { building id: extra levels it arrives with }
-      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, kinship, pennant, skyhook, lone }; boss rules: { swarm, laststand }
+      s.rules = Object.assign({}, x.rules || {}); // rule relics (owner's decision after the ninth playtest): { lattice, pennant, skyhook, lone }; boss rules: { swarm, laststand }
     });
     for (const s of st.sides) { setUnlocked(s, 1); recount(s); }
     // Echoes (docs/design-decisions.md, "Rebuild their real base"): opts.echo is another player's recorded battle.
@@ -203,9 +203,6 @@
     }
     return ns;
   }
-  // partners: same element, different faction. Kinship Rune: touching buildings of the same faction count too (two different buildings)
-  const partner = (a, b, side) => (a.def.element === b.def.element && a.def.faction !== b.def.faction) ||
-    !!(side && side.rules && side.rules.kinship && a.def.faction === b.def.faction && (a.def.base || a.def.id) !== (b.def.base || b.def.id));
   // Evan's decision (2026-12-19, "Drop it"): every level gets the same discounts (the old full-price milestone levels are gone)
   function upgradeCost(side, b) {
     let c = b.def.cost * (CFG.upBase + CFG.upStep * (b.level - 1));
@@ -254,23 +251,17 @@
   function effectiveSpec(side, b, levelOverride) {
     const u = b.def.unit; if (!u) return null;
     const L = levelOverride || b.level, lvl = levelMult(u, L);
-    const s = { name: u.name, n: u.n, hp: u.hp * lvl, dmg: u.dmg * lvl, ivl: u.ivl, rng: u.rng, spd: u.spd, kind: u.kind, dt: u.dt, at: u.at, traits: Object.assign({}, u.traits), feed: null, sup: [] };
-    const apply = (m, scale) => {
-      if (!m) return;
+    const s = { name: u.name, n: u.n, hp: u.hp * lvl, dmg: u.dmg * lvl, ivl: u.ivl, rng: u.rng, spd: u.spd, kind: u.kind, dt: u.dt, at: u.at, traits: Object.assign({}, u.traits), sup: [] };
+    const apply = m => {
       if (m.traits) Object.assign(s.traits, m.traits);
-      if (m.hpMult) s.hp *= m.hpMult; if (m.dmgMult) s.dmg *= m.dmgMult * (scale || 1); if (m.spdMult) s.spd *= m.spdMult; if (m.atkMult) s.ivl /= m.atkMult; /* partners' attack speed (Storm) */ if (m.addN) s.n += m.addN;
+      if (m.hpMult) s.hp *= m.hpMult; if (m.dmgMult) s.dmg *= m.dmgMult;
     };
-    const real = neighbors(side, b), ns = auraTouch(side, b); let selfDone = false;
-    for (const n of ns) {
-      const side4 = real.includes(n); // diagonal links (Lattice Compass, Wider net) carry aura effects only
-      if (side4 && n.def.adj && n.def.adj.to === 'neighbor' && partner(n, b, side)) { apply(n.def.adj); if (n.def.adj.feed) s.feed = n.uid; }
-      if (side4 && b.def.adj && b.def.adj.to === 'self' && partner(n, b, side) && !selfDone) { apply(b.def.adj); selfDone = true; }
+    for (const n of auraTouch(side, b)) {
       if (n.def.kind === 'aura') {
         let a = n.def.aura; const boost = 1 + 0.1 * (n.level - 1), ak = n.path ? (n.def.base || n.def.id) + n.path : '', av = pathVal(n);
         if (ak === 'de_fireA') a = Object.assign({}, a, { dmgMult: 1 + av });            // Hellfire: bigger bonus, the health cost stays
         else if (ak === 'de_fireB') a = Object.assign({}, a, { dmgMult: 1 + av, hpMult: 1 }); // Bound pact: smaller bonus, no health cost
-        apply(a, 1); s.hp *= boost; s.sup.push([n.uid, supportMult(n.level) - 1]);
-        if (partner(n, b, side) && ak !== 'de_fireB') apply(n.def.auraAdj);
+        apply(a); s.hp *= boost; s.sup.push([n.uid, supportMult(n.level) - 1]);
         auraPath(s, ak, av);
       }
     }
@@ -371,7 +362,7 @@
     const u = {
       id: st.nextUnit++, side: side.team, owner: si, pos, lat: lat != null ? lat : (st.rng() * 2 - 1) * (st.laneHalf - 1), rad: spec.rad || (spec.kind === 'siege' ? 1.2 : spec.hp >= 200 ? 1.0 : 0.8), name: spec.name, kind: spec.kind, flying: spec.kind === 'flying',
       hp: spec.hp, maxHp: spec.hp, shield: 0, dmg: spec.dmg, ivl: spec.ivl, rng: spec.rng, spd: spec.spd, dt: spec.dt, at: spec.at,
-      traits: spec.traits || {}, src: src || 0, feed: spec.feed || null, sup: spec.sup || null, sf, se, cd: st.rng() * 0.4, first: true, atk: 0, growth: 0,
+      traits: spec.traits || {}, src: src || 0, sup: spec.sup || null, sf, se, cd: st.rng() * 0.4, first: true, atk: 0, growth: 0,
       slowT: 0, slowP: 0, chill: 0, frozenT: 0, stunT: 0, markT: 0, vulnT: 0, weakT: 0, burnT: 0, burnDps: 0, burnBy: null, invT: 0,
       divine: false, ambush: false, cloaked: !!(spec.traits && spec.traits.cloak), summon: !!summon, ramp: 0, dead: false, hit: 0,
       // upgrade paths and the six new spawners: Hex, misses (Ash cloud), no healing (Withering touch), Dark rite, Avenger, Vanish,
@@ -414,7 +405,6 @@
       const moon = a.path === 'A' ? 1 + pathVal(a) : 0; // Full moon
       out.push([best, moon]);
       if (a.path === 'B' && order[1]) out.push([order[1], 0]); // Twin wells: the second-strongest triggers again too
-      sp.forEach(n => { if (n !== best && !(a.path === 'B' && n === order[1]) && partner(a, n, side)) out.push([n, moon]); });
     }
     return out;
   }
@@ -514,12 +504,11 @@
     if (tgt.vulnT > 0) m *= 1.25;
     if (tgt.frozenT > 0) m *= 2;
     if (has(ts, 'Humans', tgt)) m *= CFG.discipline;
-    if (T.ward) m *= T.ward;
     if (T.magicWard && dtype === 'Magic') m *= 1 - T.magicWard;             // Grounding
     if (T.bark && phys) m *= 1 - T.bark;                                     // Barkskin
     if (T.staticShield && tgt.ramp >= 5) m *= 1 - T.staticShield;            // Static shield
     if (T.stoneForm && !tgt.dived) m *= 1 - T.stoneForm;                     // Stone form
-    if (tgt.consT > 0) { m *= 1 - tgt.consP; if (T.devoted) m *= 1 - T.devoted; } // Consecrate (and its partner)
+    if (tgt.consT > 0) m *= 1 - tgt.consP;                                   // Consecrate
     if (att) {
       if (att.weakT > 0) m *= 0.75;
       if (att.hexT > 0) m *= 1 - att.hexP;                                   // Hex
@@ -568,7 +557,6 @@
       const b = att.src && byUid(as, att.src); if (b) b.kills++;
       if (att.traits.growOnKill) att.growth = Math.min(att.traits.growCap || 1.5, att.growth + 0.15); // Blood frenzy raises the cap
       if (att.traits.harvest && b) { b.harvest++; ab(st, 'harvest', att, tgt, 0.6); }
-      if (att.feed) { const fb = byUid(as, att.feed); if (fb) { fb.harvest++; ab(st, 'harvest', att, tgt, 0.6); } }
       if (att.traits.trophies) as.trophies++;                     // Trophies
       if (att.traits.vanish) att.vanishT = att.traits.vanish;      // Vanish
       if (att.traits.warCry) near(st, att.side, att, CFG.pathR, a => { if (a.name === att.name) heal(a, a.maxHp * att.traits.warCry); }); // War cry
@@ -616,7 +604,7 @@
   function hitUnit(st, u, tgt) {
     const as = st.sides[u.owner], T = u.traits;
     let m = 1 + u.growth;
-    if ((u.first || u.recharged) && T.firstMult) { m *= T.firstMult; ab(st, 'lance', u, u, 0.35, { b: pt(tgt) }); } // Lance charge (and its partners)
+    if ((u.first || u.recharged) && T.firstMult) { m *= T.firstMult; ab(st, 'lance', u, u, 0.35, { b: pt(tgt) }); } // Lance charge
     if (u.first && T.diveBomb) m *= 1 + T.diveBomb;                       // Dive bomb
     if (u.ambush) { m *= 2; u.ambush = false; }
     if (T.execute && tgt.hp < tgt.maxHp * 0.3) { m *= 2; ab(st, 'execute', u, tgt, 0.3); } // Finisher
@@ -654,9 +642,7 @@
     if (T.quake) { nearestN(st, tside, tp, CFG.quakeR, CFG.splashCap, null).forEach(e => applySlow(e, T.quake, 1 - CFG.chillSlow)); ab(st, 'quake', u, tp, 0.5, { r: CFG.quakeR }); } // Quake
     if (T.aftershock && u.nh % 3 === 0) nearestN(st, tside, tp, CFG.quakeR, CFG.splashCap, null).forEach(e => stun(e, T.aftershock)); // Aftershock
     if (T.burn) setBurn(tgt, u, T.burn === true ? 3 : T.burn, u.dmg * 0.15);
-    if (T.ignite) setBurn(tgt, u, T.ignite, u.dmg * 0.15);                // Flamecaster partner
-    if (T.wildfire && (T.burn || T.ignite)) { const o = nearestN(st, tside, tp, CFG.wildfireR, 1, tgt)[0]; if (o) setBurn(o, u, 3, u.dmg * 0.15 * T.wildfire); } // Wildfire
-    if (u.first && T.stunFirst) stun(tgt, T.stunFirst === true ? 1.5 : T.stunFirst);
+    if (T.wildfire && T.burn) { const o = nearestN(st, tside, tp, CFG.wildfireR, 1, tgt)[0]; if (o) setBurn(o, u, 3, u.dmg * 0.15 * T.wildfire); } // Wildfire
     if (u.first && T.charge) { // Thunder charge, and Thunderclap around the target
       stun(tgt, T.charge); ab(st, 'charge', u, u, 0.3, { b: tp });
       if (T.clap) nearestN(st, tside, tp, 2, CFG.splashCap - 1, tgt).forEach(e => stun(e, T.clap));
@@ -698,7 +684,7 @@
       if (u.blindT > 0 && st.rng() < u.blindP) continue; // Ash cloud: a miss
       if (tgt === 'tower') {
         const es = st.sides[1 - u.side];
-        let d = u.dmg * (1 + u.growth) * (u.dt === 'Siege' ? CFG.structSiege : CFG.structOther) * (u.traits.towerBonus || 1);
+        let d = u.dmg * (1 + u.growth) * (u.dt === 'Siege' ? CFG.structSiege : CFG.structOther);
         // Breach shot: every CFG.breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
         if (u.traits.breach && ++u.breachN % (u.traits.breachEvery || CFG.breachEvery) === 0) { d *= u.traits.breach; ab(st, 'breach', u, u, 0.45, { b: { pos: tpos, lat: tlat } }); }
         if ((u.first || u.recharged) && u.traits.firstMult) { d *= u.traits.firstMult; ab(st, 'lance', u, u, 0.35, { b: { pos: tpos, lat: tlat } }); }
@@ -943,7 +929,6 @@
     if (!already) {
       [def.faction, def.element].forEach(tag => { const c = (side.counts[tag] || 0) + 1; s += (c === 2 || c === 4 || c === 6) ? 4 : 1; });
     }
-    if (side.placed.some(b => b.def.element === def.element && b.def.faction !== def.faction)) s += 2;
     return s;
   }
   function aiSpot(st, def, ei) {
@@ -953,7 +938,6 @@
       if (!canPlace(side, def, x, y)) continue;
       const fake = { uid: -1, def, x, y }; let v = 0;
       for (const n of neighbors(side, fake)) {
-        if (partner(n, fake, side)) v += 2;
         if (def.kind === 'aura' && n.def.kind === 'spawner') v += 1.5;
         if (def.kind === 'spawner' && n.def.kind === 'aura') v += 1.5;
       }
@@ -1043,7 +1027,7 @@
   }
 
   const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
-    incomePreview, pennantKinds, towerGain, startRound, tick, effectiveSpec, levelMult, neighbors, partner, byUid, armyValue, endRound, cost, retriggered,
+    incomePreview, pennantKinds, towerGain, startRound, tick, effectiveSpec, levelMult, neighbors, byUid, armyValue, endRound, cost, retriggered,
     choosePath, needsPath, pathVal, pathK, pathFit, bestPath };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,7 +22,7 @@ for (const f of D.FACTIONS) {
   for (const b of D.BUILDINGS.filter(x => x.faction === f)) {
     o += '**' + b.name + '** (' + b.element + ', ' + b.kind + ', ' + b.rarity + ', ' + b.w + 'x' + b.h + ', ' + b.cost + ' gold)\n';
     if (b.unit) { const u = b.unit; o += '- Unit: ' + u.n + ' x ' + u.name + ', ' + u.kind + ', ' + u.dt + ' damage, ' + u.at + ' armor. Health ' + u.hp + ', damage ' + u.dmg + ' every ' + u.ivl + 's, range ' + u.rng + ', speed ' + u.spd + '.\n'; }
-    o += '- Ability: ' + b.text + '\n' + (b.kind === 'aura' ? '- Support: every spawner it touches deals ' + Math.round(D.CFG.supportDmg * 100) + '% more damage, and ' + Math.round(D.CFG.supportStep * 100) + '% more for each level. Supports on one spawner add up, to at most ' + Math.round(D.CFG.supportCap * 100) + '% more (placeholders).\n' : '') + '- Partner effect: ' + b.adjText + '\n';
+    o += '- Ability: ' + b.text + '\n' + (b.kind === 'aura' ? '- Support: every spawner it touches deals ' + Math.round(D.CFG.supportDmg * 100) + '% more damage, and ' + Math.round(D.CFG.supportStep * 100) + '% more for each level. Supports on one spawner add up, to at most ' + Math.round(D.CFG.supportCap * 100) + '% more (placeholders).\n' : '');
     for (const p of ['A', 'B']) { const x = b.paths[p]; o += '- Path ' + p + ', ' + x.name + ': ' + x.text + (x.grow ? ' Grows ' + C.pathGrow * 100 + '% of ' + x.v + ' per level after ' + C.pathLevel + '.' : ' Does not grow.') + '\n'; }
     o += '\n';
   }
