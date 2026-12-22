@@ -1,110 +1,132 @@
-# Chapter of Dawn (Humans, Light, spawns the Paladin): the Paladins' chapter house. A buttressed nave with tall lit
-# lancet windows, a bell tower at the front with a golden bell, a great sun emblem over the door and a slate spire
-# crowned by a gilded sun; at the front, a Paladin's great hammer driven head-first into a rock inside a glowing
-# ring of consecrated ground.
+# Chapter of Dawn (Humans, Light, spawns the Paladin), on the chapel cross .#./###/.#./.#.: the Paladins' chapter house. A long
+# buttressed nave, two transepts, a round apse at the back and a square crossing tower with a belfry, a golden bell and a
+# gold-ribbed spire under a gilded sun. Tall lit lancets, a great sun over each gable, long team banners at the door; on the
+# porch a Paladin's great hammer stands head-down on its stone in a glowing ring of consecrated ground.
 import os, sys, math
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Unit, R
-from bh_parts import HUMAN_PAINT, gable, tower, banner, door, window, timber_face, pennant
+from shape import Shape
+from bh_parts import HUMAN_PAINT, banner, door
+from run_parts import wall, roof, rail, gable_end, pane, mark, xf
 
 ID = 'h_light'
-W, D = 0.82, 1.72
+T = Shape(ID)
 PAINT = dict(HUMAN_PAINT)
-PAINT.update({'stone': ('#d8cfb8', 'stone'), 'plaster': ('#f0e6cc', 'bone')})
+PAINT.update({'stone': ('#d8cfb8', 'stone'), 'plaster': ('#f0e6cc', 'bone'), 'slateM': ('#2c477c', 'stone')})
+CY, HW, ZW, RISE = 0.5, 0.29, 0.5, 0.36       # the crossing's middle, half the nave's width, the eaves, the roof
+FY = -1.6                                     # the front wall
 BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)),
-         'ban_L': ('body', (0.25, -0.53, 0.84)), 'ban_R': ('body', (-0.15, -0.53, 0.84)), 'sun': ('body', (0.05, -0.39, 1.82))}
+         'ban_L': ('body', (0.24, FY - 0.04, 0.62)), 'ban_R': ('body', (-0.24, FY - 0.04, 0.62)),
+         'ban_E': ('body', (1.37, CY, 0.6)), 'ban_W': ('body', (-1.37, CY, 0.6)), 'trim': ('body', (0, 0, 0.5))}   # trim: lod.py keeps these parts whole
 
 
-def sun(u, bone, loc, r, rot=(0, 0, 0), rays=8, thick=0.02):
-    """A gilded sun: a glowing disc in a gold ring with long and short rays (an original emblem)."""
+def sun(u, bone, loc, r, rot=(0, 0, 0), rays=8, thick=0.024):
+    """A gilded sun: a glowing disc on a gold star of rays (an original emblem)."""
     out = []
     for i in range(rays * 2):
-        a = math.pi * i / rays
-        rr = r * (1.0 if i % 2 == 0 else 0.62)
+        a = math.pi * i / rays; rr = r * (1.0 if i % 2 == 0 else 0.68)
         out.append((rr * math.cos(a), rr * math.sin(a)))
         a2 = a + math.pi / rays / 2
         out.append((r * 0.5 * math.cos(a2), r * 0.5 * math.sin(a2)))
-    u.plate('gold', bone, out, loc, rot=rot, thick=thick)
-    c = math.cos(rot[2]); s = math.sin(rot[2])
-    fwd = (s * thick, -c * thick, 0)
-    disc = [(r * 0.4 * math.cos(math.pi * i / 8), r * 0.4 * math.sin(math.pi * i / 8)) for i in range(16)]
-    u.plate('glow', bone, disc, tuple(l + f * 0.6 for l, f in zip(loc, fwd)), rot=rot, thick=thick)
+    u.plate('gold', bone, out, loc, rot=rot, thick=thick, bevel=0)
+    disc = [(r * 0.44 * math.cos(math.pi * i / 6), r * 0.44 * math.sin(math.pi * i / 6)) for i in range(12)]
+    u.plate('glow', bone, disc, loc, rot=rot, thick=thick * 2, bevel=0)
+
+
+def buttress(u, x, y, facing):
+    m = mark(u)
+    u.box('stone', 'body', (0.09, 0.13, 0.36), (0, -0.05, 0.18), bevel=0)
+    u.box('stoneB', 'body', (0.11, 0.15, 0.04), (0, -0.05, 0.36), rot=(0.5, 0, 0), bevel=0)
+    u.box('stone', 'body', (0.075, 0.06, 0.1), (0, -0.015, 0.41), bevel=0)
+    xf(u, m, facing, (x, y, 0))
 
 
 def build(u):
-    u.box('stoneD', 'body', (0.78, 1.66, 0.03), (0, 0, 0.015), bevel=0.012, seg=1)
-    # --- the nave ---
-    ny0, ny1 = -0.22, 0.68
-    ncy, nd, nw = (ny0 + ny1) / 2, ny1 - ny0, 0.46
-    u.box('stoneB', 'body', (nw + 0.06, nd + 0.04, 0.1), (0, ncy, 0.05), bevel=0.02, seg=1)
-    u.box('plaster', 'body', (nw, nd, 0.44), (0, ncy, 0.3), bevel=0.015, seg=1)
-    u.box('stoneB', 'body', (nw + 0.03, nd + 0.02, 0.035), (0, ncy, 0.5), bevel=0.008, seg=1)
-    gable(u, 'body', 0, ncy, 0.52, nw, nd, 0.36, axis='Y', over=0.05, end='plaster')
-    for by in (-0.05, 0.25, 0.55):
-        for sx in (-1, 1):
-            u.box('stone', 'body', (0.09, 0.07, 0.46), (sx * (nw / 2 + 0.035), by, 0.23), taper=(0.45, 1.0), bevel=0.012, seg=1)
-            u.box('stoneB', 'body', (0.05, 0.075, 0.05), (sx * (nw / 2 + 0.02), by, 0.48), bevel=0.008, seg=1)
-    for wy in (0.1, 0.4):
-        for sx in (-1, 1):
-            window(u, 'body', sx * (nw / 2 + 0.005), wy, 0.31, w=0.06, h=0.2, facing=-sx * math.pi / 2)
-    # a round glowing window high on the back gable
-    u.cyl('glow', 'body', 0.08, 0.08, 0.02, (0, ny1 + 0.01, 0.66), rot=(math.pi / 2, 0, 0), n=12)
-    u.torus('gold', 'body', 0.085, 0.016, (0, ny1 + 0.02, 0.66), rot=(math.pi / 2, 0, 0), seg=14, rseg=4)
-    # --- the bell tower at the front ---
-    tx, ty, tw, th = 0.05, -0.39, 0.34, 0.88
-    u.box('stoneB', 'body', (tw + 0.08, tw + 0.08, 0.14), (tx, ty, 0.07), bevel=0.025, seg=1)
-    u.box('stone', 'body', (tw, tw, th), (tx, ty, th / 2), taper=(0.94, 0.94), bevel=0.02, seg=1)
-    for z in (0.5, th):
-        u.box('gold' if z == th else 'stoneB', 'body', (tw + 0.04, tw + 0.04, 0.04), (tx, ty, z), bevel=0.01, seg=1)
-    # belfry: four corner pillars around an open stage, a golden bell inside
+    T.floor(u, 'stoneD')
+    nave, trans = [(0, FY), (0, 1.5)], [(-1.32, CY), (1.32, CY)]
+    for p in (nave, trans):
+        wall(u, 'stoneB', 'body', p, HW + 0.03, 0.0, 0.13, batter=0.02)
+        wall(u, 'plaster', 'body', p, HW, 0.1, ZW + 0.02)
+        wall(u, 'stoneB', 'body', p, HW + 0.02, ZW - 0.05, ZW)
+        roof(u, 'body', p, HW, ZW, RISE, over=0.09, courses=3, tile=0.32, mats=('slate', 'slateM'), ends=0.06)
+        rail(u, 'gold', 'trim', [(p[0][0] - (0.07 if p is trans else 0), p[0][1] - (0.07 if p is nave else 0)), (p[1][0] + (0.07 if p is trans else 0), p[1][1])], ZW + RISE + 0.055, r=0.03)
+    # --- the apse: a half-round choir under a cone of slate ---
+    ay = 1.5
+    u.cyl('stoneB', 'body', 0.36, 0.33, 0.13, (0, ay + 0.03, 0.065), n=14)
+    u.cyl('plaster', 'body', 0.305, 0.3, 0.44, (0, ay + 0.03, 0.31), n=14)
+    u.cyl('stoneB', 'body', 0.32, 0.32, 0.05, (0, ay + 0.03, ZW - 0.02), n=14)
+    u.cyl('slateM', 'body', 0.39, 0.23, 0.17, (0, ay + 0.03, ZW + 0.08), n=14)
+    u.cyl('slate', 'body', 0.255, 0.04, 0.24, (0, ay + 0.03, ZW + 0.27), n=14)
+    u.ball('gold', 'body', 0.045, (0, ay + 0.03, ZW + 0.41), seg=8, rings=5)
+    for a in (-0.75, 0.0, 0.75): pane(u, 'body', math.sin(a) * 0.3, ay + 0.03 + math.cos(a) * 0.3, 0.3, w=0.09, h=0.24, facing=math.pi - a, sill='gold')
+    for a in (-1.15, -0.38, 0.38, 1.15): buttress(u, math.sin(a) * 0.29, ay + 0.02 + math.cos(a) * 0.29, math.pi - a)
+    # --- nave and transepts: lancets between buttresses ---
+    for s in (-1, 1):
+        f = s * math.pi / 2
+        for y in (-1.52, -1.04, -0.56, -0.08): buttress(u, s * HW, y, f)
+        for y in (-1.28, -0.8, -0.32): pane(u, 'body', s * HW, y, 0.3, w=0.12, h=0.28, facing=f, sill='gold')
+        for x in (0.62, 1.24): buttress(u, s * x, CY - HW, 0); buttress(u, s * x, CY + HW, math.pi)
+        pane(u, 'body', s * 0.93, CY - HW, 0.3, w=0.12, h=0.28, sill='gold')
+        pane(u, 'body', s * 0.93, CY + HW, 0.3, w=0.12, h=0.28, facing=math.pi, sill='gold')
+        # the transept's end: a gable with a rose of light and a long banner over a side door
+        gable_end(u, 'plaster', 'body', s * 1.31, CY, ZW, HW, RISE, facing=f)
+        sun(u, 'body', (s * 1.345, CY, ZW + 0.13), 0.14, rot=(0, 0, f))
+        banner(u, 'ban_E' if s > 0 else 'ban_W', s * 1.365, CY, 0.5, 0.2, 0.36, rot=(0, 0, f), tail='point')
+        for d in (-1, 1): u.box('stone', 'body', (0.1, 0.1, 0.62), (s * 1.31, CY + d * HW, 0.31), bevel=0.012, seg=1); u.spike('gold', 'body', (s * 1.31, CY + d * HW, 0.62), (s * 1.31, CY + d * HW, 0.78), 0.05, n=4)
+    # --- the crossing tower ---
+    tw, th = 0.6, 0.9
+    u.box('stone', 'body', (tw, tw, th), (0, CY, th / 2), taper=(0.96, 0.96), bevel=0.02, seg=1)
+    u.box('stoneB', 'body', (tw + 0.05, tw + 0.05, 0.05), (0, CY, th), bevel=0.01, seg=1)
     bz = th + 0.02
     for sx in (-1, 1):
         for sy in (-1, 1):
-            u.box('stone', 'body', (0.07, 0.07, 0.24), (tx + sx * 0.135, ty + sy * 0.135, bz + 0.12), bevel=0.012, seg=1)
-            u.spike('gold', 'body', (tx + sx * 0.15, ty + sy * 0.15, bz + 0.3), (tx + sx * 0.15, ty + sy * 0.15, bz + 0.42), 0.022, n=5)
-    u.lathe('gold', 'body', [(0.0, 0.11), (0.03, 0.105), (0.05, 0.07), (0.06, 0.02), (0.08, 0.0), (0.0, 0.0)], (tx, ty, bz + 0.04), n=12)
-    u.box('stoneB', 'body', (tw + 0.08, tw + 0.08, 0.06), (tx, ty, bz + 0.27), bevel=0.012, seg=1)
-    # the spire, gold-ribbed, crowned by a gilded sun
-    sz = bz + 0.3
-    u.cyl('slate', 'body', 0.26, 0.02, 0.46, (tx, ty, sz + 0.23), rot=(0, 0, math.pi / 4), n=4)
+            u.box('stone', 'body', (0.12, 0.12, 0.26), (sx * 0.225, CY + sy * 0.225, bz + 0.13), bevel=0.012, seg=1)
+            u.spike('gold', 'body', (sx * 0.27, CY + sy * 0.27, bz + 0.34), (sx * 0.27, CY + sy * 0.27, bz + 0.54), 0.04, n=4)
+    u.lathe('gold', 'body', [(0.0, 0.2), (0.06, 0.19), (0.085, 0.12), (0.1, 0.05), (0.14, 0.0), (0.0, 0.0)], (0, CY, bz + 0.05), n=12)
+    u.cyl('glow', 'body', 0.1, 0.1, 0.02, (0, CY, bz + 0.01), n=10)
+    u.box('gold', 'body', (tw + 0.08, tw + 0.08, 0.05), (0, CY, bz + 0.27), bevel=0.012, seg=1)
+    sz = bz + 0.29
+    u.cyl('slateM', 'body', 0.46, 0.3, 0.16, (0, CY, sz + 0.08), rot=(0, 0, math.pi / 4), n=4)
+    u.cyl('slate', 'body', 0.32, 0.02, 0.42, (0, CY, sz + 0.35), rot=(0, 0, math.pi / 4), n=4)
     for k in range(4):
-        a = math.pi / 4 + k * math.pi / 2
-        u.limb('gold', 'body', (tx + math.cos(a) * 0.25, ty + math.sin(a) * 0.25, sz + 0.01), (tx, ty, sz + 0.46), 0.014, n=4)
-    u.limb('gold', 'body', (tx, ty, sz + 0.44), (tx, ty, sz + 0.54), 0.016, n=6)
-    sun(u, 'sun', (tx, ty, sz + 0.62), 0.1)
-    # the front: an arched door, a great sun emblem and two long banners
-    fy = ty - tw / 2
-    door(u, 'body', tx, fy, 0.14, 0.16, 0.28)
-    u.box('stoneB', 'body', (0.2, 0.08, 0.14), (tx, fy - 0.03, 0.07), bevel=0.02, seg=1)  # step
-    sun(u, 'body', (tx, fy - 0.012, 0.6), 0.14)
-    banner(u, 'ban_L', tx + 0.2, fy + 0.03, 0.84, 0.08, 0.36, tail='point')
-    banner(u, 'ban_R', tx - 0.2, fy + 0.03, 0.84, 0.08, 0.36, tail='point')
-    # --- the Paladin's hammer in its rock, inside a ring of consecrated ground ---
-    hx, hy = 0.25, -0.69
-    u.torus('glow', 'body', 0.13, 0.014, (hx, hy, 0.035), seg=18, rseg=4)
-    for k in range(6):
-        a = k * math.pi / 3
-        u.box('glow', 'body', (0.03, 0.03, 0.012), (hx + math.cos(a) * 0.13, hy + math.sin(a) * 0.13, 0.04), rot=(0, 0, a + math.pi / 4), bevel=0)
-    u.box('stoneB', 'body', (0.17, 0.15, 0.12), (hx, hy, 0.07), rot=(0, 0, 0.3), taper=(0.75, 0.75), bevel=0.03, seg=1)
-    for (dx, ang) in ((-0.05, 0.4), (0.05, -0.5), (0.0, 1.6)):
-        u.box('glow', 'body', (0.012, 0.09, 0.01), (hx + dx, hy - 0.02, 0.134), rot=(0, 0, ang), bevel=0)
-    u.box('steel', 'body', (0.24, 0.12, 0.13), (hx, hy, 0.19), rot=(0, 0.1, 0.3), bevel=0.02, seg=1)
-    for e in (-1, 1):
-        u.box('gold', 'body', (0.03, 0.135, 0.145), (hx + e * 0.1 * math.cos(0.3), hy + e * 0.1 * math.sin(0.3), 0.19 - e * 0.01), rot=(0, 0.1, 0.3), bevel=0.006, seg=1)
-    u.box('gold', 'body', (0.08, 0.13, 0.04), (hx, hy, 0.27), rot=(0, 0.1, 0.3), bevel=0.01, seg=1)
-    u.limb('wood', 'body', (hx, hy, 0.25), (hx - 0.05, hy + 0.01, 0.8), 0.03, n=8)
-    for z in (0.4, 0.6, 0.72): u.cyl('gold', 'body', 0.038, 0.038, 0.035, (hx - 0.05 * (z - 0.25) / 0.55, hy, z), n=8)
-    u.ball('gold', 'body', 0.045, (hx - 0.05, hy + 0.01, 0.82), seg=8, rings=6)
-    sun(u, 'body', (hx + 0.02, hy - 0.063, 0.19), 0.055, rot=(0, 0, 0.3), thick=0.012)
+        a = math.pi / 4 + k * math.pi / 2; c, s = math.cos(a), math.sin(a)
+        u.limb('gold', 'trim', (c * 0.46, CY + s * 0.46, sz + 0.01), (c * 0.31, CY + s * 0.31, sz + 0.16), 0.02, n=4)
+        u.limb('gold', 'trim', (c * 0.31, CY + s * 0.31, sz + 0.16), (0, CY, sz + 0.54), 0.02, 0.016, n=4)
+        f = k * math.pi / 2
+        pane(u, 'body', math.sin(f) * tw * 0.485, CY - math.cos(f) * tw * 0.485, 0.8, w=0.1, h=0.14, facing=f)
+    u.limb('gold', 'trim', (0, CY, sz + 0.53), (0, CY, sz + 0.62), 0.022, n=6)
+    sun(u, 'trim', (0, CY, sz + 0.7), 0.15, thick=0.03)
+    # --- the front: gable, sun window, arched door up two steps, banners, gilded pinnacles ---
+    gable_end(u, 'plaster', 'body', 0, FY + 0.01, ZW, HW, RISE, thick=0.05)
+    sun(u, 'trim', (0, FY - 0.035, ZW + 0.12), 0.17, thick=0.03)
+    door(u, 'body', 0, FY, 0.08, 0.22, 0.32)
+    for i, (w, y, z) in enumerate(((0.4, FY - 0.12, 0.03), (0.32, FY - 0.07, 0.065))): u.box('stone', 'body', (w, 0.16, 0.05), (0, y, z + 0.0), bevel=0.012, seg=1)
+    for s in (-1, 1):
+        u.box('stone', 'body', (0.12, 0.12, 0.68), (s * HW, FY + 0.02, 0.34), bevel=0.014, seg=1)
+        u.spike('gold', 'body', (s * HW, FY + 0.02, 0.68), (s * HW, FY + 0.02, 0.9), 0.06, n=4)
+        banner(u, 'ban_L' if s > 0 else 'ban_R', s * 0.225, FY - 0.06, 0.62, 0.13, 0.46, tail='point')
+    # --- the Paladin's hammer, head-down on its stone in a ring of light ---
+    hx, hy = 0.25, -1.755
+    m = mark(u)
+    u.torus('glow', 'trim', 0.12, 0.016, (0, 0, 0.04), seg=16, rseg=4)
+    u.cyl('stoneB', 'trim', 0.1, 0.08, 0.08, (0, 0, 0.06), n=8)
+    u.box('steel', 'trim', (0.22, 0.12, 0.13), (0, 0, 0.165), bevel=0.018, seg=1)
+    for e in (-1, 1): u.box('gold', 'trim', (0.03, 0.135, 0.145), (e * 0.09, 0, 0.165), bevel=0)
+    u.limb('wood', 'trim', (0, 0, 0.22), (0, 0.01, 0.66), 0.027, n=7)
+    for z in (0.26, 0.45, 0.6): u.cyl('gold', 'trim', 0.037, 0.037, 0.035, (0, 0.005, z), n=7)
+    u.ball('gold', 'trim', 0.046, (0, 0.01, 0.69), seg=8, rings=5)
+    sun(u, 'trim', (0, -0.062, 0.165), 0.055, thick=0.012)
+    xf(u, m, 0.25, (hx, hy, 0))
 
 
 def act_idle(u):
     for f, a in ((0, 0.0), (12, 1.0), (24, 0.0), (36, -1.0), (48, 0.0)):
-        u.key(f, {'ban_L': R(0.05 * a, 0, 0), 'ban_R': R(-0.05 * a, 0, 0), 'sun': R(0, 0, 0.0)})
+        u.key(f, {'ban_L': R(0.05 * a, 0, 0), 'ban_R': R(-0.05 * a, 0, 0), 'ban_E': R(0, 0.05 * a, 0), 'ban_W': R(0, 0.04 * a, 0)})
 
 
 if __name__ == '__main__':
     u = Unit(ID, BONES, PAINT)
+    u.shape = T
     build(u)
-    u.finish([('idle', act_idle, True)])
+    u.finish([('idle', act_idle, True)], ortho=4.9)
