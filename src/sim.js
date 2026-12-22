@@ -34,7 +34,7 @@
   // Sides are bases. Co-op (owner's decisions 2026-12-18): up to 4 players share one lane and one tower, and the enemy
   // gets one base per player. Bases alternate player, enemy: 0 and 1 are the leads, which hold each team's tower;
   // player k is base 2k and its enemy base is 2k+1. A unit's side is its team (0 or 1) and its owner is its base.
-  // an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners, so Assembly Line works for it too
+  // an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners (CFG.enemyTwins of them; none since balance pass 4)
   function enemyDeck(pool) {
     const own = pool.map(id => DEF[id]).filter(d => d && !d.base && d.faction === 'Automata' && d.kind === 'spawner'), costs = own.map(d => d.cost).sort((a, b) => a - b);
     const twins = []; for (const c of costs) for (const d of own) if (d.cost === c && twins.length < CFG.enemyTwins && !twins.includes(d)) twins.push(d);

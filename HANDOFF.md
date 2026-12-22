@@ -69,7 +69,7 @@ A whole run plays, and all of this is on `main`:
 - Upgrade paths, unit abilities, head starts capped at 2 levels, two acts with rest sites, 12 tag relics and 5 rule relics (Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm, Lone Banner).
 - Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
-The ordinary test bot wins 57% of whole runs with single copies, rolls and the inventory in (400 runs, 2026-12-22); the aim is 45 to 50%, so the balance pass should make enemies tougher.
+The ordinary test bot wins 47.8% of whole runs (1,000 runs, 2026-12-22, after balance pass 4); the aim is 45 to 50%. `docs/balance-pass-4.md` has every building's win rate and what changed.
 
 **Being built on branches.** Not in the game yet; each merges only on Evan's own yes. What was picked is in "Decided, not built yet".
 

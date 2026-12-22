@@ -9,7 +9,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
 - Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
-- Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 40% per level. Auras give affected units +10% health and damage per level.
+- Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 80% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
 - Head starts (run layer): the run's upgrades make a pool building arrive one level higher in every battle; they stack on one building up to 2 levels.
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
@@ -40,7 +40,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Fire arrows: Mark also burns the target for 3 seconds. Grows 25% of 3 per level after 4.
 
 **Winterguard Keep** (Frost, spawner, Gold, 7 tiles, 110 gold)
-- Unit: 2 x Winterguard Knight, melee, Slashing damage, Heavy armor. Health 320, damage 12 every 1.3s, range 2.5, speed 5.5.
+- Unit: 2 x Winterguard Knight, melee, Slashing damage, Heavy armor. Health 440, damage 26 every 1.3s, range 2.5, speed 5.5.
 - Ability: Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.
 - Path A, Frozen last stand: A Knight that dies freezes the enemies around it (up to 3) for 2 seconds. Grows 25% of 2 per level after 4.
 - Path B, Shield wall: Knights take 30% less damage from ranged units and casters. Grows 25% of 0.3 per level after 4.
@@ -96,7 +96,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Living stone: Regrows a shield worth 20% of its health every round. Grows 25% of 0.2 per level after 4.
 
 **Runecaster's Vault** (Shadow, spawner, Bronze, 4 tiles, 50 gold)
-- Unit: 1 x Runecaster, caster, Magic damage, Medium armor. Health 150, damage 30 every 2s, range 15, speed 4.5.
+- Unit: 1 x Runecaster, caster, Magic damage, Medium armor. Health 120, damage 24 every 2s, range 15, speed 4.5.
 - Ability: Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.
 - Path A, Rune of Binding: Hits also slow the target by 30%. Grows 25% of 0.3 per level after 4.
 - Path B, Spreading rune: The weakness rune also lands on 2 enemies near the target. Does not grow.
@@ -116,13 +116,13 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Phoenix: The first Adept to die each round rises again at full health. Does not grow.
 
 **Frostwing Aerie** (Frost, spawner, Bronze, 5 tiles, 50 gold)
-- Unit: 2 x Frostwing, flying, Slashing damage, Light armor. Health 55, damage 9 every 0.8s, range 3, speed 10.
+- Unit: 3 x Frostwing, flying, Slashing damage, Light armor. Health 55, damage 9 every 0.8s, range 3, speed 10.
 - Ability: Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.
 - Path A, Frostbite: The dive (its first hit) freezes the target for 1 second. Grows 25% of 1 per level after 4.
 - Path B, Sky screen: Frostwings go for enemy flyers first and deal double damage to them. Grows 25% of 1 per level after 4.
 
 **Stormbow Lodge** (Storm, spawner, Silver, 5 tiles, 75 gold)
-- Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 36, damage 9 every 0.9s, range 18, speed 7.
+- Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 36, damage 7 every 0.9s, range 18, speed 7.
 - Ability: Piercing shot: each arrow also hits the enemy behind the target for 60%.
 - Path A, Storm arrows: The piercing shot hits 2 enemies behind the target. Grows 25% of 0.6 per level after 4.
 - Path B, Longbow: 40% more range. Grows 25% of 0.4 per level after 4, until level 5.
@@ -134,7 +134,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Barkskin: Units of touching spawners take 20% less damage from Piercing and Slashing. Grows 25% of 0.2 per level after 4.
 
 **Nightblade Den** (Shadow, spawner, Bronze, 3 tiles, 50 gold)
-- Unit: 2 x Nightblade, melee, Slashing damage, Medium armor. Health 60, damage 9 every 0.7s, range 2.5, speed 9.
+- Unit: 3 x Nightblade, melee, Slashing damage, Medium armor. Health 90, damage 12 every 0.7s, range 2.5, speed 9.
 - Ability: Finisher: double damage to enemies below 30% health.
 - Path A, Vanish: After a kill, a Nightblade can't be targeted for 2 seconds. Grows 25% of 2 per level after 4.
 - Path B, Bleed: Hits make the target lose another 20% of the hit over 3 seconds. Grows 25% of 0.2 per level after 4.
@@ -166,7 +166,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Net throw: Hits on flyers pin them to the ground for 2 seconds, where melee can reach them. Grows 25% of 2 per level after 4.
 
 **Grunt Warrens** (Earth, spawner, Bronze, 5 tiles, 50 gold)
-- Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 45, damage 6 every 1s, range 2.5, speed 6.5.
+- Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 65, damage 9 every 1s, range 2.5, speed 6.5.
 - Ability: Bloodlust: each kill gives the Grunt +15% damage (up to +150%).
 - Path A, Blood frenzy: The Bloodlust cap rises from +150% to +300%. Grows 25% of 3 per level after 4.
 - Path B, War cry: When a Grunt gets a kill, nearby Grunts heal 10% of their health. Grows 25% of 0.1 per level after 4.
@@ -186,7 +186,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 ## Undead
 
 **Cinder Crypt** (Fire, spawner, Bronze, 4 tiles, 50 gold)
-- Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 130, damage 9 every 1.2s, range 2.5, speed 5.
+- Unit: 2 x Cinder Ghoul, melee, Slashing damage, Medium armor. Health 190, damage 15 every 1.2s, range 2.5, speed 5.
 - Ability: Cinderburst: explodes when it dies, damaging up to 3 enemies around it.
 - Path A, Bigger blast: Cinderburst reaches 50% farther and deals 50% more damage. Grows 25% of 0.5 per level after 4.
 - Path B, Ash cloud: The explosion makes nearby enemies (up to 3) miss 30% of their attacks for 3 seconds. Grows 25% of 0.3 per level after 4.
@@ -198,7 +198,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Grave chill: When a touching spawner's unit dies, enemies around it (up to 3) are slowed for 2 seconds. Grows 25% of 2 per level after 4.
 
 **Barrow of Wights** (Storm, spawner, Bronze, 4 tiles, 50 gold)
-- Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 110, damage 10 every 1.1s, range 2.5, speed 5.5.
+- Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 160, damage 15 every 1.1s, range 2.5, speed 5.5.
 - Ability: Life drain: heals for 30% of the damage it deals.
 - Path A, Soul siphon: Life drain rises from 30% to 60%. Grows 25% of 0.6 per level after 4.
 - Path B, Withering touch: Hits stop the target healing or regenerating for 3 seconds. Grows 25% of 3 per level after 4.
@@ -210,7 +210,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Plague shot: The splash leaves a poison cloud for 3 seconds (hits up to 3). Grows 25% of 3 per level after 4.
 
 **Wraithspire** (Shadow, spawner, Gold, 6 tiles, 110 gold)
-- Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 120, damage 14 every 1.2s, range 8, speed 7.
+- Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 90, damage 10 every 1.2s, range 8, speed 7.
 - Ability: Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.
 - Path A, Endless hunger: Each kill makes future Wraiths 4% stronger instead of 2%. Grows 25% of 0.04 per level after 4.
 - Path B, Phase: Wraiths dodge 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.

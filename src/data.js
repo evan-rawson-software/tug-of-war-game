@@ -20,7 +20,9 @@
     towerUpCost: 80, towerUpStep: 40, towerUpHp: 600, towerUpDmg: 10, towerUpDecay: 0.7, towerMax: 6,
     structSiege: 1.5, structOther: 1,
     gridW: 7, gridH: 7, gridStart: 5, unlockPerRound: 3,
-    upBase: 0.6, upStep: 0.4, upgradeStat: 0.4,
+    // a level costs upBase of the building's price, plus upStep for each level it already gained: 30, 70, 110, 150 on a 50-gold building
+    // (Evan, 2026-12-22, after critic pass 12: "Yes, twice as fast"; upStep was 0.4). Both sides pay it.
+    upBase: 0.6, upStep: 0.8, upgradeStat: 0.4,
     sellLater: 0.5, loadout: 6,
     // count bonuses
     discipline: 0.8, swiftness: 1.25, masterCraft: 0.7, reanimChance: 0.3, terror: 0.8, terrorRange: 6,
@@ -50,7 +52,8 @@
     // the boss is won 74% with no rule, 68% with Swarm Lord, and 68% with Last Stand at double damage (72% at 1.3x).
     // Both hit softer (Evan, 2026-12-19: "Ease the ramp"): Swarm Lord's extra units at 45% health (was 60%), Last Stand from 40% of the
     // tower's life (was 50%) at 1.8x damage (was 2x). Placeholders; balance pass 3 sims: the boss is won about 70% when reached.
-    swarmN: 1, swarmHp: 0.45, lastStandAt: 0.4, lastStandDmg: 1.8,
+    // Balance pass 4 (2026-12-22) made both a little harder again: 50% health and 1.9x damage.
+    swarmN: 1, swarmHp: 0.5, lastStandAt: 0.4, lastStandDmg: 1.9,
     // upgrade paths (Evan, 2026-12-18/19): the pick comes at pathLevel; after it each level adds pathGrow of the path's number
     // (placeholder: +25% of its base value per level above 4). pathR: how near "nearby" is for path effects (placeholder).
     pathLevel: 4, pathGrow: 0.25, pathR: 5,
@@ -73,7 +76,7 @@
     // Beastkin and Automata (Evan, 2026-12-22: "Both now"). Every number below is a placeholder.
     // Open Range: damage per empty tile next to the spawner, and the most it gives; Stampede: every nth round, this many seconds at this speed
     openStep: 0.03, openCap: 0.24, stampedeEvery: 3, stampedeTime: 5, stampedeMult: 2,
-    enemyTwins: 1, // enemies place each building once (Evan), so an Automata enemy brings a second copy of this many of its Automata spawners, cheapest first (Claude's choice; 2 made it one of the toughest enemies)
+    enemyTwins: 0, // how many of its Automata spawners an Automata enemy brings a second copy of, cheapest first. 0 since balance pass 4: enemies place each building once (Evan), and in 3,200 test battles the second copy made no difference (71% won either way)
     assembly: 0.08, // Assembly Line: health and damage for every copy of the building in the base, itself included
     // Ember trail: a burning patch every trailGap m a Cinderfox runs near enemies; its reach, seconds and damage a second (share of the fox's damage)
     trailGap: 2, trailR: 1.8, trailTime: 2.5, trailDps: 0.6,
@@ -122,7 +125,7 @@
       unit: U('Ember Archer', 2, 70, 7, 1.2, 16, 6, 'ranged', 'Piercing', 'Medium', { mark: true }),
       text: 'Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.' },
     { id: 'h_frost', name: 'Winterguard Keep', faction: 'Humans', element: 'Frost', kind: 'spawner', rarity: 'Gold', shape: ['#.#', '###', '#.#'], cost: 110,
-      unit: U('Winterguard Knight', 2, 320, 12, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { challenge: true }),
+      unit: U('Winterguard Knight', 2, 440, 26, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { challenge: true }), // balance pass 4 (2026-12-22): was 320 health, 12 damage
       text: 'Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.' },
     // Thunderhoof Stables replaces Crossroads Market (Evan, 2026-12-19: economy buildings become spawners). The six new spawners'
     // numbers are placeholders tuned with the smart-bot harness (forced runs) to sit near the spawner average of their rarity
@@ -157,7 +160,7 @@
       unit: U('Earthshaker', 1, 620, 37, 1.7, 3, 4.5, 'melee', 'Siege', 'Heavy', { quake: 2 }),
       text: 'Quake: every hit slows the enemies around the target (up to 3) for 2 seconds.' },
     { id: 'd_shadow', name: "Runecaster's Vault", faction: 'Dwarves', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['.#', '.#', '##'], cost: 50,
-      unit: U('Runecaster', 1, 150, 30, 2.0, 15, 4.5, 'caster', 'Magic', 'Medium', { weaken: true }),
+      unit: U('Runecaster', 1, 120, 24, 2.0, 15, 4.5, 'caster', 'Magic', 'Medium', { weaken: true }), // balance pass 4 (2026-12-22): was 150 health, 30 damage
       text: 'Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.' },
     { id: 'd_light', name: 'Dawnfire Battery', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', shape: ['##..', '####'], cost: 95, // Evan, 2026-12-19 ("Both"): cost 75 to 95, shells 55 to 45 damage, every 3.5 to 4.5 s (placeholders)
       unit: U('Dawn Cannon', 1, 240, 45, 4.5, 24, 3.5, 'siege', 'Siege', 'Heavy', { splash: { r: 3, pct: 0.6 }, breach: 3 }),
@@ -168,16 +171,16 @@
       unit: U('Flame Adept', 2, 40, 11, 1.2, 14, 7, 'caster', 'Magic', 'Unarmored', { burn: true }),
       text: 'Burn: enemies hit keep taking damage for 3 seconds.' },
     { id: 'e_frost', name: 'Frostwing Aerie', faction: 'Elves', element: 'Frost', kind: 'spawner', rarity: 'Bronze', shape: ['#..', '##.', '.##'], cost: 50,
-      unit: U('Frostwing', 2, 55, 9, 0.8, 3, 10, 'flying', 'Slashing', 'Light', { backline: true }),
+      unit: U('Frostwing', 3, 55, 9, 0.8, 3, 10, 'flying', 'Slashing', 'Light', { backline: true }), // balance pass 4 (2026-12-22): was 2 units
       text: 'Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.' },
     { id: 'e_storm', name: 'Stormbow Lodge', faction: 'Elves', element: 'Storm', kind: 'spawner', rarity: 'Silver', shape: ['.#..', '####'], cost: 75,
-      unit: U('Stormbow', 3, 36, 9, 0.9, 18, 7, 'ranged', 'Piercing', 'Light', { pierce: true }),
+      unit: U('Stormbow', 3, 36, 7, 0.9, 18, 7, 'ranged', 'Piercing', 'Light', { pierce: true }), // balance pass 4 (2026-12-22): was 9 damage
       text: 'Piercing shot: each arrow also hits the enemy behind the target for 60%.' },
     { id: 'e_earth', name: 'Heartwood Grove', faction: 'Elves', element: 'Earth', kind: 'aura', rarity: 'Silver', shape: ['.#.', '###', '.#.'], cost: 60,
       aura: { traits: { regen: true } },
       text: 'Units from touching spawners regenerate 2% of their health every second.' },
     { id: 'e_shadow', name: 'Nightblade Den', faction: 'Elves', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['#.', '##'], cost: 50,
-      unit: U('Nightblade', 2, 60, 9, 0.7, 2.5, 9, 'melee', 'Slashing', 'Medium', { execute: true }),
+      unit: U('Nightblade', 3, 90, 12, 0.7, 2.5, 9, 'melee', 'Slashing', 'Medium', { execute: true }), // balance pass 4 (2026-12-22): was 2 with 60 health and 9 damage
       text: 'Finisher: double damage to enemies below 30% health.' },
     { id: 'e_light', name: 'Moonwell', faction: 'Elves', element: 'Light', kind: 'aura', rarity: 'Gold', shape: ['###', '#.#', '###'], cost: 160, // Evan, 2026-12-19 ("160 gold"): was 100 (placeholder)
       aura: { retrigger: true },
@@ -195,7 +198,7 @@
       unit: U('Wyvern Rider', 2, 60, 10, 1.0, 10, 8, 'flying', 'Piercing', 'Light', { harpoon: 3 }),
       text: 'Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.' },
     { id: 'o_earth', name: 'Grunt Warrens', faction: 'Orcs', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['.###', '##..'], cost: 50,
-      unit: U('Grunt', 4, 45, 6, 1.0, 2.5, 6.5, 'melee', 'Slashing', 'Unarmored', { growOnKill: true }),
+      unit: U('Grunt', 4, 65, 9, 1.0, 2.5, 6.5, 'melee', 'Slashing', 'Unarmored', { growOnKill: true }), // balance pass 4 (2026-12-22): was 45 health, 6 damage
       text: 'Bloodlust: each kill gives the Grunt +15% damage (up to +150%).' },
     { id: 'o_shadow', name: 'Headhunter Camp', faction: 'Orcs', element: 'Shadow', kind: 'spawner', rarity: 'Silver', shape: ['#.#.', '####'], cost: 75,
       unit: U('Headhunter', 3, 35, 9, 1.1, 15, 6.5, 'ranged', 'Piercing', 'Light', { backline: true }),
@@ -206,19 +209,19 @@
 
     // ---------------- UNDEAD: durable, slow to die ----------------
     { id: 'u_fire', name: 'Cinder Crypt', faction: 'Undead', element: 'Fire', kind: 'spawner', rarity: 'Bronze', shape: ['##.', '.##'], cost: 50,
-      unit: U('Cinder Ghoul', 2, 130, 9, 1.2, 2.5, 5, 'melee', 'Slashing', 'Medium', { deathBurst: { r: 3, dmg: 30 } }),
+      unit: U('Cinder Ghoul', 2, 190, 15, 1.2, 2.5, 5, 'melee', 'Slashing', 'Medium', { deathBurst: { r: 3, dmg: 60 } }), // balance pass 4 (2026-12-22): was 130 health, 9 damage, burst 30
       text: 'Cinderburst: explodes when it dies, damaging up to 3 enemies around it.' },
     { id: 'u_frost', name: 'Bone Chill Obelisk', faction: 'Undead', element: 'Frost', kind: 'aura', rarity: 'Silver', shape: ['#'], cost: 60,
       aura: { traits: { summonOnDeath: 'skeleton' } },
       text: 'Units from touching spawners always rise once as a skeleton when they die.' },
     { id: 'u_storm', name: 'Barrow of Wights', faction: 'Undead', element: 'Storm', kind: 'spawner', rarity: 'Bronze', shape: ['####'], cost: 50,
-      unit: U('Wight', 2, 110, 10, 1.1, 2.5, 5.5, 'melee', 'Slashing', 'Light', { lifesteal: 0.3 }),
+      unit: U('Wight', 2, 160, 15, 1.1, 2.5, 5.5, 'melee', 'Slashing', 'Light', { lifesteal: 0.3 }), // balance pass 4 (2026-12-22): was 110 health, 10 damage
       text: 'Life drain: heals for 30% of the damage it deals.' },
     { id: 'u_earth', name: 'Boneyard', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', shape: ['.##', '##.', '##.'], cost: 75,
       unit: U('Bonehurler', 1, 200, 45, 3.4, 22, 3.5, 'siege', 'Siege', 'Medium', { splash: { r: 3, pct: 0.5 }, summonOnKill: true }),
       text: 'Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.' },
     { id: 'u_shadow', name: 'Wraithspire', faction: 'Undead', element: 'Shadow', kind: 'spawner', rarity: 'Gold', shape: ['##..', '.##.', '..##'], cost: 110,
-      unit: U('Wraith', 2, 120, 14, 1.2, 8, 7, 'flying', 'Magic', 'Unarmored', { harvest: true }),
+      unit: U('Wraith', 2, 90, 10, 1.2, 8, 7, 'flying', 'Magic', 'Unarmored', { harvest: true }), // balance pass 4 (2026-12-22): was 120 health, 14 damage
       text: 'Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.' },
     { id: 'u_light', name: 'Pale Sanctum', faction: 'Undead', element: 'Light', kind: 'spawner', rarity: 'Bronze', shape: ['.##', '##.', '.#.'], cost: 50,
       unit: U('Pale Priest', 1, 90, 12, 1.6, 14, 5, 'caster', 'Magic', 'Unarmored', { heal: true }),
