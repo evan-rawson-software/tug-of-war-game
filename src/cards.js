@@ -66,7 +66,7 @@
     aura: 'M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4',
     // damage types and armor
     Slashing: 'M5 19L19 5M15 5h4v4', Piercing: 'M4 20L20 4M20 4h-6M20 4v6M7 17l-3-1M7 17l1 3', Magic: 'M12 3l2 6 6 .5-4.6 3.8L17 20l-5-3.4L7 20l1.6-6.7L4 9.5 10 9z', Siege: 'M12 4a6 6 0 1 1 0 12a6 6 0 1 1 0-12M4 21h16',
-    Unarmored: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z', Light: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8', Medium: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8', Heavy: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6',
+    Unarmored: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z', LightArmor: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8', Medium: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8', Heavy: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6',
     // market wares
     relic: 'M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z', walls: 'M3 21V8h4v3h3V8h4v3h3V8h4v13z', arrows: 'M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2',
   };
@@ -112,7 +112,7 @@
     element: e => badge('e', e, ECOL[e] || '#fff', e + ' element'),
     kind: k => KIND_TIP[k] ? badge('k', k, '#3a2508', KIND_TIP[k]) : '',
     dmg: dt => badge('k', dt, '#3a2508', dmgTip(dt)),
-    armor: at => badge('k', at, '#3a2508', armTip(at)),
+    armor: at => badge('k', at === 'Light' ? 'LightArmor' : at, '#3a2508', armTip(at)),
     rarity: r => `<span class="ci gem" data-tip="${esc(r)} rarity" role="img" aria-label="${esc(r)} rarity" style="--cb:${RCOL[r] || RCOL.Bronze}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 7-8 11-8-11z" fill="currentColor" stroke="#2a1806" stroke-width="1.5" stroke-linejoin="round"/><path d="M4 10h16M12 3l-3 7 3 11 3-11z" fill="none" stroke="#fff8" stroke-width="1"/></svg></span>`,
     // the footprint, drawn: the tiles it takes with one outline around them; turned: quarter turns from the way the card shows it
     foot: (def, turned) => {

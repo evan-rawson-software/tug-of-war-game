@@ -1,5 +1,7 @@
 # Balance pass 1 (2026-12-18)
 
+> A dated record. Later passes and decisions changed most of what it measured (levels, economy buildings, partners, shapes, the new spawners), and some names: the Dawn Cannon building is now the Dawnfire Battery. Today's numbers are in `docs/building-roster.md`.
+
 Measured with the smart bot (2,000 runs baseline, 300 forced runs per building, 400 runs per relic; scripts and raw output in the working folder, not the repo). Nothing changed yet: each proposed change goes to Evan one at a time.
 
 ## Baseline

@@ -215,7 +215,7 @@ async function main() {
       if (o.kind === 'loss') check(o.buildings.every(id => w.Game.DEF[id].rarity === 'Bronze'), 'loss offer is Bronze only');
       if (o.kind === 'win' && o.upgrades.length && !upgradedFromReward) {
         upgradedFromReward = true; const k = o.upgrades[0], h0 = run.pool.find(p => p.key === k).head || 0;
-        click(btnByText($('runBody'), /^Take head start$/)); check((R().pool.find(p => p.key === k).head || 0) === h0 + 1, 'head start taken');
+        click(btnByText($('runBody'), /^Take$/)); check((R().pool.find(p => p.key === k).head || 0) === h0 + 1, 'head start taken');
       } else if (o.kind === 'win' && seen.skip == null) {
         seen.skip = 1; click($('btnSkip'));
       } else {
@@ -232,7 +232,7 @@ async function main() {
     } else if (ph === 'event') {
       check(shown('screenRun'), 'event screen');
       seen['event-' + run.event.kind] = 1;
-      if (run.event.kind === 'upgrade') click(btnByText($('runBody'), /^Choose head start$/));
+      if (run.event.kind === 'upgrade') click(btnByText($('runBody'), /^Choose$/));
       else {
         const key = d.querySelector('#runBody button[data-retag]').dataset.retag;
         click(d.querySelector('#runBody button[data-retag]'));
@@ -249,7 +249,7 @@ async function main() {
       else click($('btnCampShop'));
     } else if (ph === 'upgrade') {
       check(shown('screenRun'), 'upgrade node screen');
-      const b = btnByText($('runBody'), /^Choose head start$/);
+      const b = btnByText($('runBody'), /^Choose$/);
       if (b) click(b); else click($('btnLeaveNode'));
     } else throw new Error('unexpected phase ' + ph);
     check(errors.length === 0, 'no errors so far: ' + errors.join('\n'));

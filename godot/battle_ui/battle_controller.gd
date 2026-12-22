@@ -572,7 +572,7 @@ func big_room_line(d) -> String:
 	var names_of := []
 	for b in big:
 		if not "[b]%s[/b]" % b.name in names_of: names_of.append("[b]%s[/b]" % b.name)
-	var names := " and ".join(names_of)
+	var names := " and ".join(names_of) if names_of.size() < 3 else "%d big buildings" % big.size()
 	for b in big:
 		if fits_turned(b, -1): return " Leave room for %s." % names
 	return " No room left for %s." % names

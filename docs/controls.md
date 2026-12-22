@@ -1,6 +1,6 @@
 # Controls: controller, Steam Deck, keyboard
 
-The control scheme for the browser demo (`src/gamepad.js`) and the Godot port. Evan asked for full controller play
+The control scheme of the Godot version and the browser demo (`src/gamepad.js`). Evan asked for full controller play
 with the layout chosen for him (2026-12-18: "Have an agent handle the controller and steam deck controls themselves"),
 so everything below is Claude's choice and can be changed. Launch platforms are Windows, Linux and Steam Deck.
 
@@ -27,8 +27,8 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), Reroll in the starting shop or on a reward. |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters, reward tabs, market tabs. Battle build phase: pick the previous or next building card to place. |
 | LT | L2 | `tow_view` | Battle: switch between the 3D and flat lane. |
-| RT | R2 | `tow_speed` | Battle: fast-forward on or off. |
-| Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Start battle, Start round, Travel, Continue. |
+| RT | R2 | `tow_speed` | Battle: the next speed (Godot ×1, ×2, ×4; the demo ×1 and ×4). Not in co-op. |
+| Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; on 3D screens, turn or pan the camera. |
 | L3, R3, back grips | | | Unused, free for later. |
@@ -82,15 +82,14 @@ and the buttons show the letter printed there.
 |---|---|
 | Splash and loading (Muster) | It reads the pad itself: any face button or Start skips the splash or starts the game. The press that closes it isn't passed on to the title screen. |
 | Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
-| Run map | D-pad moves between the camps on the 3D road (a gold ring marks the one in focus); A scouts it (opens its sheet); Menu travels; B closes the sheet. Right stick looks along the road. |
+| Run map | D-pad moves between the stops (a gold ring marks the one in focus); A opens a stop's pop-up; Menu presses its button (Fight, Trade and so on); B closes it, and with nothing open opens the menu. In the demo the right stick looks along its 3D road. |
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run; with crowns left to spend it asks for a second press. |
 | Rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
-| Loadout (war table) | LB/RB switch the faction filter; D-pad over the cards, A adds or removes one; Menu starts the battle. |
 | Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. Menu starts the round. Godot port: keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
-| Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT fast-forwards, LT switches 3D and flat. |
+| Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed; LT switches 3D and flat (demo only). |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. |
-| Market, events, anvil | D-pad over the items, A buys or picks; Y rerolls where there is a reroll; B or Menu leaves. |
-| Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB step through the choices in the Accessibility row in focus; B or View closes it. |
+| Market, events, anvil | D-pad over the items, A shows or picks one; in the Godot market Y buys the one shown; Menu leaves. |
+| Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB switch tabs (in the demo, step through the choices in the Accessibility row in focus); B or View closes it. |
 | Run history | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |
 | Tutorial | Its box holds the focus: A for Next, B to skip. |
 
@@ -109,24 +108,18 @@ and the buttons show the letter printed there.
 - `Pad.on('info', fn)`: a screen handles an action itself; return `true` to stop the default.
 - `Pad.setLook(fn)`: the right stick, `fn(dx, dy)` in pixels; return `true` when the screen used it.
 
-## For the Godot port
+## In the Godot version
 
-- Create the input actions above in the Input Map with these names, bound to the joypad buttons in the table and to the keys
-  in the Keyboard line. Godot's built-in `ui_*` actions cover moving focus; accept and cancel need A and B added.
-- Use Godot's built-in focus navigation (`Control.focus_mode`, `focus_neighbor_*` only where the automatic choice is wrong)
-  and one theme `StyleBox` for the gold focus ring, so every screen gets it.
-- Things picked in a 3D scene (map nodes, pedestals, grid tiles) get a `Control` stand-in or a small focus manager that moves
-  between them by screen position, the same as `Pad.addTargets` here.
-- Prompt glyphs: switch on the last input device (`InputEventJoypadButton` vs mouse or touch). With Steam, read the glyph
-  for each action from Steam Input (`getGlyphPNGForActionOrigin` through GodotSteam) so the Deck, Xbox, PlayStation and
-  Switch controllers each show their own buttons.
-- Steam Input: ship an official controller configuration for Steam (the gamepad template with the actions above),
-  so the Deck and any controller work without the player setting anything up.
-- Steam Deck screen: 1280×800. Design for 16:10 at that size, keep text readable at arm's length, and keep the
-  bottom bar and the top bar clear of the content. Text entry, if any is added later, should open Steam's on-screen keyboard.
-- Valve's Deck Verified review checks controller support, correct glyphs, text legibility at 1280×800 and the on-screen keyboard;
-  this scheme is meant to pass all four.
+- The actions above are in `project.godot`'s Input Map, with the keyboard keys beside the joypad buttons. `main.gd` hands them to
+  the screen that is open (`screen.gd` `on_back`, `on_main`, `on_alt`, `on_info`, `on_tab`, `on_look`); the battle screen reads its own.
+- Focus uses Godot's own navigation (`Control.focus_mode`) and one gold ring from the theme, so new screens get it for free.
+  The War Map puts an invisible button over each stop, and the battle's board has its own tile cursor.
+- Prompts follow the last input used.
 
-## Not in the demo yet
+## Not done yet
 
-- Rumble, button remapping, and local co-op with one controller per player (co-op is being built separately; controller 1 drives the menus for now).
+- Rumble, button remapping, and local co-op with one controller per player.
+- Steam Input: an official controller configuration for Steam with these actions, and glyphs read from Steam
+  (`getGlyphPNGForActionOrigin`), so every controller shows its own buttons.
+- Valve's Deck Verified review checks controller support, correct glyphs, text legibility at 1280×800 and the on-screen keyboard
+  (the co-op room code is typed). A physical controller and a real Steam Deck haven't been tried yet.

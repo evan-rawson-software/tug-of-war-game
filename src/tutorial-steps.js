@@ -132,7 +132,7 @@ window.TUTORIAL_STEPS = {
       id: 'reward', title: 'Rewards', screen: 'reward',
       steps: [
         { target: 'rewardCards', text: 'Take one: a new building for your deck...' },
-        { target: 'rewardUps', when: 'rewardUps', text: '...or a head start: a building you own arrives a level higher in every battle.' },
+        { target: 'rewardUps', when: 'rewardUps', text: '...or an upgrade: a building you own starts every battle a level higher.' },
         { target: 'rewardSkip', when: 'rewardSkip', text: 'Or skip it for crowns.' },
       ],
     },
@@ -146,7 +146,7 @@ window.TUTORIAL_STEPS = {
     },
     {
       id: 'event', title: 'Event', screen: 'event',
-      steps: [ { text: 'Events change a building\'s faction or element, or give it a head start.' } ],
+      steps: [ { text: 'Events change a building\'s faction or element, or upgrade it.' } ],
     },
     {
       id: 'upgradeNode', title: 'Upgrade', screen: 'upgradeNode',
