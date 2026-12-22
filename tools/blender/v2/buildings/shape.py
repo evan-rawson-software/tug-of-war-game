@@ -47,6 +47,8 @@ class Shape:
             bpy.context.active_object.data.materials.append(m)
 
     def inside(self, x, y, over=0.0):
+        if over < 0:   # pull in the open edges only, not the seams between two tiles of the same building
+            return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in (self.rect(*t, inset=-over) for t in self.cells))
         return any(abs(x - cx) <= 0.5 + over and abs(y - cy) <= 0.5 + over for cx, cy in (self.at(*t) for t in self.cells))
 
     def check(self, u, limit=0.02, low=0.45, over_low=-0.02, over_high=0.16):
