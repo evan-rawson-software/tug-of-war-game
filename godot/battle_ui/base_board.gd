@@ -711,7 +711,7 @@ static func _particle_mat(path: String, add: bool) -> Material:
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	if add: m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
+	m.vertex_color_use_as_albedo = true; m.vertex_color_is_srgb = true
 	m.albedo_texture = load(path)
 	m.no_depth_test = false
 	return m

@@ -8,11 +8,13 @@
 # With Calm effects on, everything holds the pose of the blow. Headless runs draw nothing.
 #
 #   UnitStage.new().setup(def)                moves as soon as it shows (the inspector)
+#   UnitStage.new().setup(def, null, 5, "A")  the same, as it looks at level 5 on path A (docs/unit-looks.md)
 #   UnitStage.new().setup(def, sheet)         a still picture that moves while the pointer is on `sheet`, or while a
 #                                             controller or the keyboard has it focused (lists of many)
 extends Control
 
 const Units := preload("res://godot/battle/battle_units.gd")
+const Looks := preload("res://godot/battle/unit_looks.gd")
 const Rig := preload("res://godot/ui/core/unit_stage_rig.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 
@@ -20,11 +22,13 @@ static var _rig: Rig = null             # the stage that moves
 static var _snap: Rig = null            # draws the still pictures, one a frame
 
 var def: Dictionary = {}
+var level := 1                          # its building's level and path: the unit wears what they give it
+var path = null
 var zone: Control = null                # a list's sheet: move only while it is pointed at or focused
 var _pic: TextureRect
 
-func setup(d: Dictionary, only_on: Control = null) -> Control:
-	def = d
+func setup(d: Dictionary, only_on: Control = null, lv := 1, way = null) -> Control:
+	def = d; level = lv; path = way
 	zone = only_on
 	name = "UnitStage"
 	custom_minimum_size = Rig.SIZE
@@ -98,7 +102,7 @@ func _new_rig(nm: String) -> Rig:
 	return r
 
 func _look() -> String:
-	return "%s|%s|%s|%s" % [def.unit.name, def.element, Units.wanted_art(), def.unit.kind]
+	return "%s|%s|%s|%s|%s|%s" % [def.unit.name, def.element, Units.wanted_art(), def.unit.kind, Looks.stage_of(level), path]
 
 # the still picture: at once when it was drawn before, else as soon as its turn comes
 func _still() -> void:

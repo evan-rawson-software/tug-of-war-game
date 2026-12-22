@@ -5,6 +5,8 @@
 extends Node
 
 const Units := preload("res://godot/battle/battle_units.gd")
+const Looks := preload("res://godot/battle/unit_looks.gd")
+const Power := preload("res://godot/battle/unit_power.gd")
 const BKit := preload("res://godot/battle/battle_kit.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 
@@ -19,6 +21,8 @@ var vp: SubViewport
 var cam: Camera3D
 var units: Units
 var holder: Node3D
+var power: Power                # the ring, motes and trail of a high-level unit
+var rec: Units.Rec
 var stage: Control = null      # the stage it draws for
 var jobs: Array = []            # still pictures to draw: [look, def, stage]
 var _job = null
@@ -36,6 +40,8 @@ var mi: MeshInstance3D
 var dummy: Node3D
 var shot: MeshInstance3D
 var fwd := Vector3.RIGHT
+var home := Transform3D()       # where the unit stands between flourishes
+var grand := false              # this swing is one
 var reach := 1.6
 var style := ""                 # "" a blow in reach, "arrow", "ball" or "orb"
 var t := 0.0                    # seconds into the swing (below 0: standing)
@@ -62,6 +68,8 @@ func _ready() -> void:
 	units = Units.new(); vp.add_child(units)
 	units.full_models = true   # one unit alone, seen close: the light copies lose their thin parts (shafts, poles, chains)
 	holder = Node3D.new(); vp.add_child(holder)
+	power = Power.new(); vp.add_child(power)
+	units.power = power
 	# grass that runs into the haze, and a sky behind it: both paint everything, so nothing of the sheet shows through
 	var pm := PlaneMesh.new(); pm.size = Vector2(60, 60)
 	var gr := _painted(pm, """shader_type spatial;
@@ -108,7 +116,7 @@ func follow() -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_idle = 0.0
 		return
-	if ready_for(want.def): put(want.def, want.size)
+	if ready_for(want.def): put(want.def, want.size, want)
 	else: _coming = want.def
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS   # drawn this very frame, so the last unit never shows
 	want.show_live(vp.get_texture())
@@ -130,6 +138,8 @@ func ready_for(def: Dictionary) -> bool:
 
 # clears the stage
 func _strike() -> void:
+	if rec != null: power.drop(rec)
+	rec = null
 	for c in holder.get_children():
 		holder.remove_child(c)
 		c.queue_free()
@@ -142,7 +152,7 @@ func _process(dt: float) -> void:
 			_fit(stage.size)
 			if _coming != null:
 				if not ready_for(_coming): return
-				put(_coming, stage.size)
+				put(_coming, stage.size, stage)
 				_coming = null
 			step(minf(dt, 0.1))
 		else:
@@ -164,7 +174,7 @@ func _process(dt: float) -> void:
 			if not (j[2] in wants): j[2].show_live(stills[j[0]])
 			continue
 		_job = j; _job_age = 0; _idle = 0.0
-		put(j[1], SIZE)
+		put(j[1], SIZE, j[2])
 		hold()
 		vp.render_target_update_mode = SubViewport.UPDATE_ONCE
 	if _job == null:
@@ -178,7 +188,7 @@ func _fit(sz: Vector2) -> void:
 	if vp.size != want and want.x > 8 and want.y > 8:
 		vp.size = want
 
-func put(def: Dictionary, sz: Vector2) -> void:
+func put(def: Dictionary, sz: Vector2, who: Control) -> void:
 	_fit(sz if sz.x > 20 else SIZE)
 	_strike()
 	var u: Dictionary = def.unit
@@ -186,10 +196,16 @@ func put(def: Dictionary, sz: Vector2) -> void:
 	body = units._make(kd)
 	holder.add_child(body)
 	mi = Units._mesh_of(body)
-	var tc := Color(L.TEAMS[0].main)
+	var tc := Units.team_col(0)
 	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(def.element, "#b8b2a8"))
 	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	rec = Units.Rec.new()
+	rec.kind = kd; rec.node = body; rec.mi = mi; rec.type = Units.type_of({"kind": u.kind, "name": u.name}); rec.id = 7; rec.age = 9.0
+	rec.dress = mi.get_parent().get_node_or_null("Look")
+	rec.look = Looks.make(str(def.rarity), int(who.level), who.path, def.element, str(def.faction))
+	Looks.show(mi, rec.dress, rec.look)
+	body.scale *= 1.0 + Units.GROW[rec.look.stage]
 	ap = body.find_child("AnimationPlayer", true, false)
 	skel = body.find_child("Skeleton3D", true, false)
 	style = {"ranged": "arrow", "siege": "ball", "caster": "orb"}.get(u.kind, "")
@@ -202,6 +218,8 @@ func put(def: Dictionary, sz: Vector2) -> void:
 	var yaw := deg_to_rad(66.0)
 	fwd = Vector3(sin(yaw), 0, cos(yaw))
 	body.rotation.y = yaw
+	home = body.transform
+	_aura()
 	dummy = _dummy()
 	dummy.position = fwd * reach
 	dummy.rotation.y = yaw + PI
@@ -226,8 +244,15 @@ func put(def: Dictionary, sz: Vector2) -> void:
 	ap.play("idle"); ap.advance(0.0)
 	_cur = "idle"
 
+# the ring and motes at its feet
+func _aura() -> void:
+	power.begin({})
+	power.mark(rec, float({"brute": 0.95, "siege": 1.05}.get(rec.type, 0.75)), kd.top * kd.scale, 1.0)
+	power.end()
+
 # Calm effects and the still pictures: the moment of the blow, held
 func hold() -> void:
+	grand = false
 	ap.play("attack")
 	ap.seek(maxf(0.0, kd.hit - (0.05 if style == "arrow" else 0.0)), true)
 	_cur = "attack"
@@ -236,19 +261,35 @@ func step(dt: float) -> void:
 	if ap == null: return
 	t += dt
 	struck += dt
+	if t - dt < 0.0 and t >= 0.0:      # a new swing: with power, some are flourishes, as in battle
+		rec.swings += 1
+		var n: int = Units.EVERY[rec.look.stage]
+		grand = n > 0 and rec.swings % n == 0
+		rec.grand = grand
+	var own := grand and units._own_clip(rec)
+	var hit := kd.ability_hit if own else kd.hit
+	var long := kd.ability_len if own else kd.attack_len
+	var clip := "ability" if own else "attack"
 	if t < 0.0:
 		if _cur != "idle": ap.play("idle", 0.15); _cur = "idle"
 		ap.advance(dt)
 	else:
-		if _cur != "attack":
-			ap.play("attack", 0.08); _cur = "attack"
+		if _cur != clip:
+			ap.play(clip, 0.08); _cur = clip
 			ap.advance(t)
 		else: ap.advance(dt)
-		if t - dt < kd.hit and t >= kd.hit:
+		if t - dt < hit and t >= hit:
 			if style == "": struck = 0.0
 			else: _loose()
-		if t >= kd.attack_len: t = -GAP
-	mi.set_instance_shader_parameter("fx", Vector4(0, 0, 0, maxf(0.0, 1.0 - absf(t - kd.hit) / 0.3) if t >= 0.0 else 0.0))
+	rec.ca_prev = t
+	var f := units._flourish(rec) if grand and t >= 0.0 else Vector4.ZERO
+	body.transform = home
+	if f != Vector4.ZERO:
+		body.position.y += f.x * kd.scale
+		body.basis = Basis.from_euler(Vector3(f.z, home.basis.get_euler().y + f.y, f.w), EULER_ORDER_YXZ).scaled(home.basis.get_scale())
+	if rec.look.stage >= 2 and kd.fit != null and kd.fit.trail != null: power.trail(rec, (t - kd.fit.trail_a) / (kd.fit.trail_b - kd.fit.trail_a) if t >= 0.0 else -1.0)
+	mi.set_instance_shader_parameter("fx", Vector4(0, 0, 0, maxf(0.0, 1.0 - absf(t - hit) / 0.3) if t >= 0.0 else 0.0))
+	if t >= long: t = -GAP
 	if fly >= 0.0:
 		var dur := 0.45 if style == "ball" else (0.32 if style == "orb" else 0.2)
 		fly += dt / dur

@@ -15,6 +15,8 @@
     startGold: 150, baseIncome: 40, incomeGrowth: 5, copyStep: 0.25,
     mineIncome: 15, mineBaseCost: 60, mineStepCost: 30, mineMax: 8,
     towerHp: 4000, towerDmg: 30, towerIvl: 0.7, towerRng: 28,
+    // Evan's decision (first playtest): the tower outranges every unit. Whatever raises a unit's range, it stops this far short of the tower's
+    rangeGap: 1,
     towerUpCost: 80, towerUpStep: 40, towerUpHp: 600, towerUpDmg: 10, towerUpDecay: 0.7, towerMax: 6,
     structSiege: 1.5, structOther: 1,
     gridW: 7, gridH: 7, gridStart: 5, unlockPerRound: 3,
@@ -322,7 +324,7 @@
     e_frost: { A: P('Frostbite', 'The dive (its first hit) freezes the target for 1 second.', 1, { base: 1, ranged: 0.6 }),
       B: P('Sky screen', 'Frostwings go for enemy flyers first and deal double damage to them.', 1, { base: 0.3, fly: 3 }) },
     e_storm: { A: P('Storm arrows', 'The piercing shot hits 2 enemies behind the target.', 0.6, { base: 1.1 }),
-      B: P('Longbow', '40% more range.', 0.4, { base: 1 }) },
+      B: Object.assign(P('Longbow', '40% more range.', 0.4, { base: 1 }), { growTo: 5 }) }, // growTo: from this level on the range is at its cap (CFG.rangeGap)
     e_earth: { A: P('Deep roots', 'Regeneration rises from 2% to 4% of health a second.', 0.04, { base: 1.1 }),
       B: P('Barkskin', 'Units of touching spawners take 20% less damage from Piercing and Slashing.', 0.2, { base: 0.4, phys: 1.5 }) },
     e_shadow: { A: P('Vanish', "After a kill, a Nightblade can't be targeted for 2 seconds.", 2, { base: 1 }),

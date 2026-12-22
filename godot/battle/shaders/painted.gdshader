@@ -12,13 +12,16 @@ uniform float ao_min = 0.6;
 uniform float ao_h = 1.3;
 varying float wy;
 
+#include "res://godot/battle/shaders/colour.gdshaderinc"
+#define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
+
 void vertex() {
 	wy = (MODEL_MATRIX * vec4(VERTEX, 1.0)).y;
 	UV *= rep;
 }
 
 void fragment() {
-	vec3 c = texture(tex, UV).rgb * tint;
+	vec3 c = texture(tex, UV).rgb * lin(tint);
 	float ao = mix(ao_min, 1.0, smoothstep(0.0, ao_h, wy));
 	ALBEDO = c * ao * lit;
 	EMISSION = c * ao * emis;

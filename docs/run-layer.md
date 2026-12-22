@@ -1,6 +1,6 @@
 # The run layer
 
-How a whole run works, in the browser demo (`src/run.js`) and the Godot version (`godot/run/run.gd`, a line-by-line port): its rules, the placeholder numbers, the co-op defaults and the names Claude made up. Nothing here is a design decision: the decisions, and the changes picked but not built yet, are in `docs/design-decisions.md`.
+How a whole run works (`godot/run/run.gd`, and line for line `src/run.js`, which the test runs use until they move to Godot): its rules, the placeholder numbers, the co-op defaults and the names Claude made up. Nothing here is a design decision: the decisions, and the changes picked but not built yet, are in `docs/design-decisions.md`.
 
 ## What the run does (from `docs/design-decisions.md`)
 
@@ -34,9 +34,9 @@ How a whole run works, in the browser demo (`src/run.js`) and the Godot version 
 
 ## Code
 
-- `src/run.js`: the run's rules, no DOM, works in node and the browser (global `Run`): map, offers, rewards, shops, events, the Tempering Anvil, rest sites, lives, crowns, the enemy for each stop, battle setup. Godot: `godot/run/run.gd`.
+- `src/run.js`: the run's rules, for node (global `Run`): map, offers, rewards, shops, events, the Tempering Anvil, rest sites, lives, crowns, the enemy for each stop, battle setup. Godot: `godot/run/run.gd`.
 - `src/sim.js`: battles, reached through `newBattle(playerIds, enemy, opts)` (relic tag counts, tower starting stats, enemy advantages). Godot: `godot/sim/sim.gd`.
-- `src/run-ui.js` and `src/index.html`: the demo's run screens; `src/ui.js` its battle screen. Godot: `godot/ui/screens/` and `godot/battle_ui/`.
+- The screens: `godot/ui/screens/` for the run, `godot/battle_ui/` for battles.
 - `tests/run.js`: headless bot runs through whole runs. `tests/parity/run-compare.sh`: the same runs in both versions, step by step.
 
 ### `Run` API (between the run's rules and the screens)
@@ -104,7 +104,7 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - `recount` adds `tagBonus` to the faction/element counts. The enemy opening check uses `def.base || def.id`.
 - Upgrade paths: `Game.upgrade(st, side, uid, path)` needs `'A'` or `'B'` for the level that reaches `CFG.pathLevel` (4); `Game.choosePath(st, side, uid, path)` picks for a building that arrived that high; `Game.needsPath(b, level)`, `Game.pathVal(b)`, `Game.bestPath(st, side, b)` (the enemy's best fit, also used by the bots). Both actions are logged (`['upgrade', uid, path]`, `['path', uid, path]`) so Echoes and co-op replay them; Echo snapshots carry the path as the 7th field of a building.
 
-## Placeholders (demo only, not decisions)
+## Placeholders (not decisions)
 
 All in `RUN_CFG` at the top of `src/run.js`.
 
@@ -154,26 +154,26 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
 | `rollMax`, `rollStep`, `rollRanks` | 40%, 5%, seven ranks | How far a building on offer rolls, in what steps, and the ranks a roll earns |
 
-Run screens (demo choices):
+Run screens (Claude's choices):
 
-- Only one run is saved (browser: `localStorage`, key `tugofwar.run.v1`; Godot: `user://save/run_save.json`, and Steam Cloud); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
+- Only one run is saved (`user://save/run_save.json`, and Steam Cloud); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
 - On screen the pool is called the deck, and a head start reads "starts at level 2".
 - Two acts on the screens: each boss shows its rule only when you click it on the map, and the mid-run boss is a dark keep with its name over it. The rest site has three choices (Rest, Upgrade, Market); Rest is greyed out with full lives, Upgrade when no building can take a head start, and you can leave without choosing. Echoes never stand on the mid-run boss. Run history counts mid-run bosses beaten.
-- Map look (Godot): the War Map, picked by Evan from three prototypes (2026-12-21, "War Map"): the whole run on one flat inked parchment, left to right, nothing scrolling and nothing moving by itself. `godot/ui/core/war_map.gd` draws it and finds the spot where a stop's pop-up hides the least of the road ahead; `godot/ui/screens/map.gd` is the screen; `godot/ui/core/stop_card.gd` is the pop-up. The painted sheet, keeps, trees and banner in `godot/ui/map/` come from `godot/ui/tools/map_sprites.gd` (renders the game's models) and then `godot/ui/tools/paint_map.py`. Roads: red walked, gold next, dashed ahead, faint out of reach. The browser demo still draws the older 3D map in `src/screens3d.js`, without the moving arrows, until a Godot web build replaces it.
+- Map look: the War Map, picked by Evan from three prototypes (2026-12-21, "War Map"): the whole run on one flat inked parchment, left to right, nothing scrolling and nothing moving by itself. `godot/ui/core/war_map.gd` draws it and finds the spot where a stop's pop-up hides the least of the road ahead; `godot/ui/screens/map.gd` is the screen; `godot/ui/core/stop_card.gd` is the pop-up. The painted sheet, keeps, trees and banner in `godot/ui/map/` come from `godot/ui/tools/map_sprites.gd` (renders the game's models) and then `godot/ui/tools/paint_map.py`. Roads: red walked, gold next, dashed ahead, faint out of reach. The browser demo still draws the older 3D map in `src/screens3d.js`, without the moving arrows, until a Godot web build replaces it.
 - Scouting (the map's pop-up) shows the enemy's name, factions and tower life, and a boss's rule. No elements, floor, threat word or number of buildings (Evan, 2026-12-21).
 
-## Co-op (`src/coop.js`, `src/net.js`)
+## Co-op (`godot/run/coop.gd`, `godot/net/`)
 
-The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything below is how the demo fills the gaps: placeholders and defaults Claude chose, not decisions.
+The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything below fills the gaps: placeholders and defaults Claude chose, not decisions.
 
 | Placeholder or default | Value | What it does |
 |---|---|---|
 | `COOP_CFG.laneWiden` (`src/data.js`) | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
-| Starting a round | Everyone taps Ready | The host's page starts the round when every player still in the room is ready |
+| Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
 | A player who leaves | Plays on by itself | Their base keeps its buildings and units; at run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring their first six buildings |
 | Rejoining | Not possible | A player who leaves can't come back into that run |
-| Saving | None | A co-op run lives on the host's page: closing it ends the run for everyone; nothing is saved |
+| Saving | None | A co-op run lives on the host's copy: closing it ends the run for everyone; nothing is saved |
 | Quitting a co-op battle | Leaves the room | There is no "counts as a loss" quit in co-op |
 | Fast speed | Off | The speed button is hidden in co-op battles |
 | Extra enemy bases | One per extra player | Each gets its own enemy from the same stop's floor (`Run.makeEnemy`), all pushing the one enemy tower |
@@ -181,20 +181,11 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | The mid-run boss | A battle like any other | One enemy base per player; its rule is on every base, as the boss's is |
 | The camp | Each player's own choice | Like a shop or the Tempering Anvil. A life back is the team's shared life: each player may take one while the team is below 3. A player who left takes nothing (leaves the camp) |
 | Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
-| Connection | PeerJS, free public server | It only introduces the browsers; the game then runs host to players directly. A player silent for 15 seconds counts as gone |
-
-### Co-op in the Godot port (`godot/run/coop.gd`, `godot/net/`)
-
-The co-op run is a line-by-line port of `src/coop.js` (checked by `tests/parity/coop-compare.sh`). Where the port
-differs from the demo, or had to fill a gap, it chose (defaults, not decisions):
-
-| Default | Value | What it does |
-|---|---|---|
 | Connection | Steam lobby with a room code, or the local network | Steam friends join by invite, the friends list or the 4-letter code; "Local network" on the room screen (Direct IP in the code, UDP port 24642) is for LAN and when Steam is off |
-| Lobby | Guests tap I'm ready | The host's Start the run needs 2 to 4 players and every guest ready (the demo let the host start at once) |
-| Battles | Lockstep | Every copy fights the same battle on its own battle screen; the host orders every building action and round start (the demo streams unit positions to the guests instead). Each guest sends a fingerprint of every round; the host's result is the one the run uses |
-| Battle speed | One speed | No ×2/×4 and the Battle speed setting is ignored in co-op, as in the demo; the pause menu doesn't hold a co-op battle |
-| The vote | "on the map" | A player who hasn't voted yet reads as on the map during the vote (the demo said "at their stop") |
+| Lobby | Guests tap I'm ready | The host's Start the run needs 2 to 4 players and every guest ready |
+| Battles | Lockstep | Every copy fights the same battle on its own battle screen; the host orders every building action and round start. Each guest sends a fingerprint of every round; the host's result is the one the run uses |
+| Battle speed | One speed | No ×2/×4 and the Battle speed setting is ignored in co-op; the pause menu doesn't hold a co-op battle |
+| The vote | "on the map" | A player who hasn't voted yet reads as on the map during the vote |
 | Player colours in battle | The decided ones | Gold, Teal, Violet, Rose (Colourblind-safe: Yellow, Green, Pink, White) under each player's units |
 
 ## Names Claude made up
@@ -210,7 +201,7 @@ Owner's standing rule: Claude names things and tells him.
 - Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons), Greatmane's Hunt (Beastkin), The Overseer's Guard (Automata).
 - Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Online Co-op**; codes are 4 letters with no I, L or O.
 - Two acts (2026-12-19): the mid-run boss is **The Iron Regent**; the camp before the boss is **Vigil Fire** (its three choices read Rest, Upgrade and Market).
-- Run screens: the start marker on the demo's map is **Your camp**; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage). Everything else on the run screens reuses the names above from `run.js`.
+- Run screens: the start marker on the map was **Your camp** in the browser demo; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage). Everything else on the run screens reuses the names above from `run.js`.
 
 ## Answered questions
 

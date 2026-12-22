@@ -13,12 +13,15 @@ uniform float ao_h = 1.0;
 uniform float flash = 0.0;     // a pulse of light (placed, upgraded)
 varying float ly;
 
+#include "res://godot/battle/shaders/colour.gdshaderinc"
+#define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
+
 void vertex() {
 	ly = VERTEX.y;
 }
 
 void fragment() {
-	vec3 c = texture(tex, UV).rgb * tint;
+	vec3 c = texture(tex, UV).rgb * lin(tint);
 	float ao = mix(ao_min, 1.0, smoothstep(0.0, ao_h, ly));
 	ALBEDO = c * ao * lit;
 	EMISSION = c * ao * emis + vec3(1.0, 0.85, 0.5) * flash;

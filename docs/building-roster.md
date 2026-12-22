@@ -125,7 +125,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Unit: 3 x Stormbow, ranged, Piercing damage, Light armor. Health 36, damage 9 every 0.9s, range 18, speed 7.
 - Ability: Piercing shot: each arrow also hits the enemy behind the target for 60%.
 - Path A, Storm arrows: The piercing shot hits 2 enemies behind the target. Grows 25% of 0.6 per level after 4.
-- Path B, Longbow: 40% more range. Grows 25% of 0.4 per level after 4.
+- Path B, Longbow: 40% more range. Grows 25% of 0.4 per level after 4, until level 5.
 
 **Heartwood Grove** (Earth, aura, Silver, 5 tiles, 60 gold)
 - Ability: Units from touching spawners regenerate 2% of their health every second.

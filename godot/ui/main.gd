@@ -339,7 +339,7 @@ func show_pool() -> void:
 	for p in run.pool:
 		var d = Run.defFor(p)
 		items.append({"def": d, "foot": "Lv %d" % (1 + int(p.get("head", 0))) if int(p.get("head", 0)) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p)})})
+			"detail": func(): return Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p), "level": 1 + int(p.get("head", 0))})})
 	var h := Kit.hbox(28)
 	var box := Kit.vbox(0)
 	box.custom_minimum_size = Vector2(560, 0)
@@ -378,7 +378,7 @@ func relic_sheet(id: String, px := 110) -> Control:
 func upgrade_sheet(p: Dictionary) -> Control:
 	var d = Run.defFor(p)
 	var now := 1 + int(p.get("head", 0))
-	return Kit.sheet(d, {"picture": pictures.picture(d), "title": "[color=#8a5a14][b]Starts every battle at level %d[/b][/color]" % (now + 1)})
+	return Kit.sheet(d, {"picture": pictures.picture(d), "title": "[color=#8a5a14][b]Starts every battle at level %d[/b][/color]" % (now + 1), "level": now + 1})
 
 func tower_line() -> String:
 	var t: Dictionary = run.get("tower", {})

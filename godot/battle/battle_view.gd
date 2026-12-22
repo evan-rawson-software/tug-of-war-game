@@ -11,6 +11,7 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
+const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
 
@@ -26,6 +27,7 @@ var units
 var fx
 var camera: Camera3D
 var overlay: Control
+var power                     # unit_power.gd: what the units' levels show round them
 var sun: DirectionalLight3D
 var env: Environment
 
@@ -38,6 +40,8 @@ func _ready() -> void:
 	field = Field.new(); field.name = "Field"; add_child(field)
 	fx = Fx.new(); fx.name = "Fx"; add_child(fx)
 	units = Units.new(); units.name = "Units"; add_child(units)
+	power = Power.new(); power.name = "Power"; add_child(power)
+	power.fx = fx; fx.power = power; units.power = power
 	units.fx_node = fx; units.shadows = fx.shadows; units.rings = fx.rings
 	camera = Cam.new(); camera.name = "Camera"; add_child(camera)
 	camera.current = true
@@ -101,7 +105,7 @@ func set_base_box(r: Rect2) -> void:
 # a new battle (or the same one again after a reload): forget everything drawn for the old one
 func show_battle(st: Dictionary) -> void:
 	state = st
-	units.clear(); fx.clear()
+	units.clear(); fx.clear(); power.clear()
 	_clock = -1.0; _vclock = -1.0
 	var lh: float = st.get("laneHalf", L.LANE_HALF)
 	field.set_lane_half(lh); camera.set_lane_half(lh)

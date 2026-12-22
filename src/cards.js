@@ -234,7 +234,7 @@
   // one path in its box: its letter, name and what it does; grows: whether later levels strengthen it
   function pathBox(def, p, on) {
     const x = def.paths && def.paths[p]; if (!x) return '';
-    return `<div class="path${on ? ' on' : ''}"><div class="pn"><span class="pl">${p}</span><b>${esc(x.name)}</b></div>${esc(x.text)}${x.grow ? ' <span class="mute">Grows each level.</span>' : ''}</div>`;
+    return `<div class="path${on ? ' on' : ''}"><div class="pn"><span class="pl">${p}</span><b>${esc(x.name)}</b></div>${esc(x.text)}${x.grow ? ` <span class="mute">Grows ${x.growTo ? 'until level ' + x.growTo : 'each level'}.</span>` : ''}</div>`;
   }
   // both paths side by side with "or" between them, so it's clear only one can be picked; or the one picked (picked: 'A' or 'B')
   function pathsHtml(def, picked) {

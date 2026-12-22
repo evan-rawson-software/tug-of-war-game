@@ -1,0 +1,62 @@
+[
+ {
+  "slug": "cinderfox",
+  "name": "Cinderfox",
+  "group": "Beastkin",
+  "kind": "melee"
+ },
+ {
+  "slug": "burrowback",
+  "name": "Burrowback",
+  "group": "Beastkin",
+  "kind": "melee"
+ },
+ {
+  "slug": "duskpanther",
+  "name": "Duskpanther",
+  "group": "Beastkin",
+  "kind": "melee"
+ },
+ {
+  "slug": "stormcrow",
+  "name": "Stormcrow",
+  "group": "Beastkin",
+  "kind": "flying"
+ },
+ {
+  "slug": "rimehorn",
+  "name": "Rimehorn",
+  "group": "Beastkin",
+  "kind": "melee"
+ },
+ {
+  "slug": "coldsteel_sentry",
+  "name": "Coldsteel Sentry",
+  "group": "Automata",
+  "kind": "ranged"
+ },
+ {
+  "slug": "cobblekin",
+  "name": "Cobblekin",
+  "group": "Automata",
+  "kind": "melee"
+ },
+ {
+  "slug": "spark_drone",
+  "name": "Spark Drone",
+  "group": "Automata",
+  "kind": "flying"
+ },
+ {
+  "slug": "decoy",
+  "name": "Decoy",
+  "group": "Automata",
+  "kind": "melee"
+ },
+ {
+  "slug": "furnace_golem",
+  "name": "Furnace Golem",
+  "group": "Automata",
+  "kind": "melee"
+ }
+]

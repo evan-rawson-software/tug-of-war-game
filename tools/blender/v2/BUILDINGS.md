@@ -1,13 +1,13 @@
 # Warband buildings: art direction
 
-The 36 buildings and the tower get a Warband version (the Classic ones stay in `src/buildings3d.js` and
-`src/lane3d.js`, behind the same Classic/Warband switch). Evan asked for Warcraft 3 vibes ("go crazy with the art")
+The 36 buildings and the tower get a Warband version (the Classic ones stay in
+`godot/battle_ui/data/building_parts.json`, behind the same Classic/Warband switch). Evan asked for Warcraft 3 vibes ("go crazy with the art")
 and, on Dec 18: "Buildings should look more distinct from each other and should look like the unit they produce".
 Original art only: the feel of a hand-painted RTS base, never a copy of any real game's building.
 
 Read `ART.md` (the Warband look and faction palettes), then `kit.py` and `buildings/_template.py`. Each building is
-one script, `buildings/<id>.py`, built with the same kit as the units. Read the Classic building's builder in
-`src/buildings3d.js` (the `B` table; its comment line says what it is) and its footprint and unit in `src/data.js`.
+one script, `buildings/<id>.py`, built with the same kit as the units. Read what the Classic
+building shows in `docs/building-models.md`, and its footprint and unit in `src/data.js`.
 
 ## Every building
 - **Shape and origin.** Every building covers its own shape, made of whole tiles (Evan, 2026-12-21: "I want the
@@ -59,10 +59,13 @@ one script, `buildings/<id>.py`, built with the same kit as the units. Read the 
   takes minutes.
 
 ## The tower (Warband)
-`buildings/tower.py`: each side's great tower on the lane, in place of the Classic stone keep (src/lane3d.js `tower`).
+`buildings/tower.py`: each side's great tower on the lane, in place of the Classic stone keep.
 A fortress keep about 9.3 m tall from the ground to the top of its crown (the game scales it), base radius about 2.3 m,
 front -Y, gatehouse at the front, two team banners on the front, a roof in team cloth, and an empty cradle on top
 whose centre is at 9.75 m (the game puts its glowing crystal there). Two torch brackets either side of the gate:
 add bones named `torch_L` and `torch_R` at the flame points (the game puts its flames there). Warband look: heavier,
 taller, more flared, gold and stone, big buttresses, layered roofs. Not tied to a faction (both sides use it). Up to
 14,000 triangles; light copy with LOD_TARGET=6000.
+
+## Beastkin and Automata
+Built from `cell_parts.py`, `bk_parts.py` and `ba_parts.py`: 5,000 to 17,000 triangles, light copies of 2,600 to 5,200 (`NEW_TILES` in `lod.py`).

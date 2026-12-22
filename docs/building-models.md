@@ -1,9 +1,7 @@
 # Building models
 
 The 3D models of the 48 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
-and the battle report. The Godot version draws them in `godot/battle_ui/building_models.gd`, on the same plinths and with the same
-level pieces (`docs/art-sets.md` has the Warband part). The browser demo builds them in `src/buildings3d.js`; `src/screens3d.js` asks it for a model with
-`buildingModel(def, { team, lv, rot, f, e, path })`.
+and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/art-sets.md` has the Warband part).
 
 ## What each model shows
 
@@ -22,7 +20,8 @@ level pieces (`docs/art-sets.md` has the Warband part). The browser demo builds 
 
 Tiles are the board tiles a building covers, drawn row by row from the back row to the front (`#` a tile, `.` open ground), as in
 `src/data.js`. Ways is how many ways round it can be placed (1, 2 or 4). The front of every model faces the camera (+z). The last
-column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`.
+column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`. The Beastkin and Automata
+buildings have only a Warband model, which Classic art shows too.
 
 | Building | Faction, element | Kind | Tiles | Ways | What stands on them |
 |---|---|---|---|---|---|
@@ -62,18 +61,18 @@ column is what the Classic model shows; the Warband models follow `tools/blender
 | Gargoyle Perch | Demons Earth | spawner | 1: `#` | 1 | a tall square pillar with a winged gargoyle crouched on top |
 | Imp Warren | Demons Shadow | spawner | 5: `##. / .#. / .##` | 2 | a scorched mound riddled with glowing burrows, ringed by horns, with an imp perched on top |
 | Fallen Bastion | Demons Light | spawner | 5: `#.. / #.. / ###` | 4 | a black wall with gold trim and a gate, two great stone wings and a broken halo behind |
-| Cinderfox Burrow | Beastkin Fire | spawner | 3: `#. / ##` | 4 | a grassy bank with three glowing dens |
-| Rimehorn Pasture | Beastkin Frost | spawner | 8: `#### / ####` | 2 | a stockade round a hide barn under a pair of great horns |
-| Stormcrow Rookery | Beastkin Storm | spawner | 6: `#.. / ### / #.#` | 4 | a crooked dead tree hung with nests |
-| Burrowback Sett | Beastkin Earth | spawner | 4: `## / ##` | 1 | a big earth mound with a timbered tunnel mouth |
-| Duskpanther Thicket | Beastkin Shadow | spawner | 4: `##. / .##` | 2 | thorny scrub round a hollow with eyes in the dark |
-| Sunmane Rock | Beastkin Light | aura | 2: `# / #` | 2 | a lion-headed crag with a mane of sun rays |
-| Furnace Works | Automata Fire | spawner | 8: `#.# / ### / ###` | 4 | a foundry with a glowing maw between two smokestacks |
-| Coldsteel Press | Automata Frost | spawner | 4: `### / .#.` | 4 | a stamping press over a frosted plate |
-| Sparkwright Shop | Automata Storm | spawner | 6: `.#. / ### / #.#` | 4 | a riveted workshop with a ringed coil and a drone over the roof |
-| Cobble Mill | Automata Earth | spawner | 3: `###` | 2 | a crusher drum turning over a chute of rubble |
-| Mirrorworks | Automata Shadow | spawner | 6: `#### / .##.` | 4 | a dark hall behind a row of tall standing mirrors |
-| Beacon Relay | Automata Light | aura | 1: `#` | 1 | a lattice mast with a shining lamp and a dish |
+| Cinderfox Burrow | Beastkin Fire | spawner | 3: `#. / ##` | 4 | a hill shaped as a fox's head with giant ears and a den for a mouth, a burning stump of a tail, a sleeping kit |
+| Burrowback Sett | Beastkin Earth | spawner | 4: `## / ##` | 1 | one broad hill with a badger's painted face, two giant clawed paws and amber crystals on top |
+| Duskpanther Thicket | Beastkin Shadow | spawner | 4: `##. / .##` | 2 | a prowling panther of dark wood under a mane of violet leaves, its tail a curled vine |
+| Stormcrow Rookery | Beastkin Storm | spawner | 6: `#.. / ### / #.#` | 4 | a crow of rock and feather boards with spread wings, a lightning-struck tree with a nest, two nests in front |
+| Rimehorn Pasture | Beastkin Frost | spawner | 8: `#### / ####` | 2 | a great bull asleep under snow with two horns of ice, a den in its flank, a pond, hay and a calf |
+| Sunmane Rock | Beastkin Light | aura | 2: `# / #` | 2 | a crag carved as a lion with a mane like the sun, a glowing sun stone at its paws |
+| Coldsteel Press | Automata Frost | spawner | 4: `### / .#.` | 4 | a clockwork soldier as big as a house, frost pouring from its hat, a press in front and sentries in toy boxes |
+| Cobble Mill | Automata Earth | spawner | 3: `###` | 2 | a stone face chewing rock between toothed rollers, a hopper of boulders, a belt with a Cobblekin half built |
+| Beacon Relay | Automata Light | aura | 1: `#` | 1 | a lamp tower with one huge lens in a collar of petals and two signal arms |
+| Sparkwright Shop | Automata Storm | spawner | 6: `.#. / ### / #.#` | 4 | a workshop shaped as a giant drone with a turning rotor, a coil tower and two landing pads |
+| Mirrorworks | Automata Shadow | spawner | 6: `#### / .##.` | 4 | a little theatre with a winking mask, two standing mirrors and a stage where a Decoy turns |
+| Furnace Works | Automata Fire | spawner | 8: `#.# / ### / ###` | 4 | the Furnace Golem's face as a factory, two burning stacks, a casting bed and a press |
 
 ## The plinth and the shape
 
@@ -93,7 +92,7 @@ middle of the box around its shape, unturned: column c, row r of the shape stand
 ### A model on a shape it wasn't made for
 
 A Warband model whose meta has a `shape` equal to the building's rows joined with `/` stands as it is. Any other one, and every Classic
-model, was made for an older 1×1, 1×2, 2×1 or 2×2 box (`OLD_BOX` in `src/buildings3d.js`) and is fitted by `fit()`:
+model, was made for an older 1×1, 1×2, 2×1 or 2×2 box and is fitted by `building_shape.gd` `fit()`:
 
 - where a block of tiles as big as that box is part of the shape, it stands there whole, on the one nearest the middle;
 - otherwise it goes on the run of tiles that needs the least shrinking, the one nearest the middle, and across rather than back. The side
@@ -154,21 +153,17 @@ once by the game's own painter) and one material, so a building costs about five
 glowing parts, its pennants, its shadow and one or two moving parts. Measured in 2026-12-18's 5 × 5 board, before the
 shapes and the Warband models: 12 buildings took 60 draw calls and about 20,000 triangles.
 
-## Exporting the Classic models
+## The Classic models
 
-Open `tools/export-buildings.html` over http (for example `python3 -m http.server` in the repository, then
-`http://localhost:8000/tools/export-buildings.html`). It writes:
+Their shapes are in `godot/battle_ui/data/building_parts.json`, recorded from the browser demo before it was removed on 2026-12-22. Edit that
+file by hand from now on. Each building's entry holds it as it was made, on the plain plinth of its old box; fitting it, the shaped plinth and the yards
+are the game's own code, by the rules above.
 
-- `buildings.glb`: one node per building, named by its id (`h_fire` and so on), at level 1 with no team colour, on its shaped plinth
-  with its yard (`userData.shape` holds the rows).
-  Painted parts carry the atlas texture; glowing parts are unlit with their colour as a vertex colour; moving parts are
-  their own child nodes named after how they move (`flame`: flicker in height, `pulse`: grow and shrink, `bob`: float
-  up and down and turn, `spin`: turn, `spinBob`: both). Import with vertex colours on for the glowing parts.
-- a `.glb` per building, if you'd rather import them one at a time.
-- `building-atlas.png`: the painted texture on its own.
+- `parts`: `[shape, sizes, paint, 12-number transform (columns x, y, z, then the origin), group]`. The paint is `["p", colour, kind]` painted,
+  `["g", colour]` glowing or `["h", colour]` a soft additive glow. The group is -1 for the still model, else the moving group's index in `moving`.
+- `moving`: `[how it moves, the group's transform]`: `flame` flickers in height, `pulse` grows and shrinks, `bob` floats up and down and
+  turns, `spin` turns, `spinBob` does both.
+- `S`: how much bigger than recorded the old box was. `s`: what the model reports for its element and level pieces (top, crest, halo and so on).
 
-`godot/battle_ui/tools/record_buildings.mjs` records something else: the Classic buildings alone, as they were made, on the plain plinth of
-their old box (`classicModel()`); fitting them, the shaped plinth and the yards are the port's own code, by the rules above.
-
-The port adds the team edge, the pennants, the gold trim, finial, crown and level glow itself from the lists above,
+The game adds the team edge, the pennants, the gold trim, finial, crown and level glow itself from the lists above,
 since those change during a battle. Turn off the moving parts' animation when Calm effects is on.

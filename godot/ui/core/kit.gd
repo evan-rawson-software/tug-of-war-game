@@ -233,7 +233,7 @@ static func armor_glyph(at: String) -> String:
 	return "ArmorLight" if at == "Light" else at
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {title (extra line under the name), extra (BBCode added at the end), picture (Texture2D), still (true: the unit
+# o: {level and path (the unit is shown as it looks at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), picture (Texture2D), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
@@ -259,7 +259,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var u: Dictionary = def.unit
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.add_child(UnitStage.new().setup(def, v if o.get("still", false) else null))
+		row.add_child(UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path")))
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -317,7 +317,8 @@ static func paths_row(paths: Array) -> Control:
 		var t := label(p[1], "InkBold", true, HORIZONTAL_ALIGNMENT_CENTER)
 		t.add_theme_color_override("font_color", Color("#7a4a0e"))
 		b.add_child(t)
-		b.add_child(rich(p[2] + (" [color=#6b5638]Grows every level after.[/color]" if p[3] and not both else ""), "InkRich"))
+		var grows := "Grows until level %d." % p[4] if p[4] else ("Grows every level after." if p[3] and not both else "")
+		b.add_child(rich(p[2] + (" [color=#6b5638]%s[/color]" % grows if grows else ""), "InkRich"))
 		var box := PanelContainer.new()
 		box.add_theme_stylebox_override("panel", path_box())
 		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
