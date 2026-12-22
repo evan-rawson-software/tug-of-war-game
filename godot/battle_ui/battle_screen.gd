@@ -376,7 +376,8 @@ var _gate_shown := false
 func _show_gate() -> void:
 	_gate_shown = true
 	_audio("ui", "whoosh"); _audio("play", "crash")
-	hud.show_banner(ctl.st.enemy.name, "Kill him to win" if ctl.st.get("lord") != null else "", Color("#ffb27a"), 2)
+	if ctl.st.get("lord") != null: hud.show_banner(ctl.st.enemy.name, "Kill him to win", Color("#ffb27a"), 2)
+	else: hud.show_banner("A second warband", "Its factions are new", Color("#ffb27a"), 2)
 	if hud.calm: return
 	view.camera.set_build_view(false)
 	view.camera.look_at_point(Vector3(L.TOWER_X[1] - 5.0, 3.5, 0), 0.62)   # he stands below the banner, and the fire runs at you
