@@ -26,7 +26,7 @@ Each player opens the demo on their own device and taps **Online Co-op**. One ta
 | `docs/controls.md` | Controller, Steam Deck and keyboard controls, written for the Godot port too. |
 | `docs/accessibility.md` | The Accessibility options in Settings. |
 | `docs/chronicle.md` | Run history (first called the Chronicle): past runs and lifetime stats, and its save format. |
-| `docs/splash-and-loading.md` | The splash (Rope Crest logo) and the Muster loading screen, with load times. |
+| `docs/splash-and-loading.md` | The splash, the logo and the Muster loading screen, with load times. |
 | `docs/credits.md` | Music and sound credits. The music credits are required by its licence. |
 | `docs/ui-wording.md` | The UI and wording pass: layout changes and every wording change, before and after. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |

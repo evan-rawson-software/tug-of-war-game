@@ -18,9 +18,11 @@
     // map: one entry per floor, bottom to top. 'battle' floors hold battles/elites, 'other' floors hold shop/event/upgrade,
     // 'mixed' floors hold either; 'midboss', 'camp' and 'boss' floors hold that one stop. 6 battle floors (8 since Evan's "2 more") + the mid-run boss
     // + the boss + 0..2 mixed battles = 8 to 10 battles on every path; two more battle floors in act two make it 10 to 12.
-    // Two acts (Evan, 2026-12-19: "Both"): the mid-run boss stands alone on floor 6 (index 5), and a camp floor of its own sits
-    // right below the boss. The rest of the plan is a placeholder.
-    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'midboss', 'other', 'battle', 'battle', 'mixed', 'battle', 'other', 'battle', 'battle', 'camp', 'boss'], // Evan, 2026-12-19 ("2 more"): two more battle floors in act two, 10 to 12 battles a path
+    // Two acts (Evan, 2026-12-19: "Both"): the mid-run boss stands alone on floor 7 (index 6), and a rest site ('camp') floor of its
+    // own sits right below the final boss and, since 2026-12-21, right below the mid-run boss too (Evan: "add a rest site before the mid
+    // run boss and make it so that there is a path that has at least 3 rest sites"). The rest of the plan is a placeholder.
+    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'camp', 'midboss', 'other', 'battle', 'battle', 'mixed', 'battle', 'other', 'battle', 'battle', 'camp', 'boss'], // Evan, 2026-12-19 ("2 more"): two more battle floors in act two, 10 to 12 battles a path
+    sideCamps: 1,                                     // placeholder: 'other' floors of act two where one stop is a rest site, so the paths through it have a third
     widthMin: 3, widthMax: 4,                         // placeholder: nodes per floor
     eliteFrom: 3, eliteChance: 0.25,                  // placeholder: first floor that can hold an elite, chance per battle node
     mixedBattleChance: 0.5,                           // placeholder: chance a node on a mixed floor is a battle
@@ -82,7 +84,7 @@
     // building arrive headStep levels higher in every battle for the rest of the run (headStep is a placeholder). Picking the same
     // building again stacks, up to headMax levels in all (Evan, 2026-12-19: "Cap at 2 levels").
     headStep: 1, headStack: true, headMax: 2,
-    // the camp before the boss (Evan, 2026-12-19: "Both"): one of a life back (up to `lives`), a free head start (as at the
+    // the rest sites (Evan, 2026-12-19: "Both"; the camp before each boss and the one on the way): one of a life back (up to `lives`), a free head start (as at the
     // Tempering Anvil, up to headMax), or a market. campLife is a placeholder.
     campLife: 1,
   };
@@ -90,7 +92,7 @@
   // ---- names Claude made up (listed in docs/run-layer.md) ----
   const NAMES = {
     currency: 'Crowns', startShop: 'The Quartermaster', shop: "Wayfarer's Market", upgradeNode: 'Tempering Anvil', boss: 'The Ashen Warlord',
-    midboss: 'The Iron Regent', camp: 'Vigil Fire', // the mid-run boss and the camp before the boss (Claude made these up, 2026-12-19)
+    midboss: 'The Iron Regent', camp: 'Vigil Fire', // the mid-run boss and the rest sites (Claude made these up, 2026-12-19)
     retagEvents: ['Banner of Many Colours', "The Turncoat's Oath"],
     upgradeEvents: ['The Wandering Smith', 'Shrine of Tempering'],
     bands: {
@@ -197,8 +199,9 @@
   // a stop with a choice of two ways on. Where a stop has one road and the stop it leads to has one too, the first stop (or else the
   // second) gets a second road to the neighbouring stop on the next floor, never one that crosses another road. Roads into a single
   // stop (the boss, the mid-run boss and the camp) are left out: nothing can fork there.
+  // Judged by the floor, not the stop: a rest site in a row of other stops is no single stop.
   const SINGLE = { boss: 1, midboss: 1, camp: 1 };
-  const isSingle = n => !!(n && SINGLE[n.type]);
+  const isSingle = n => !!(n && SINGLE[RUN_CFG.floorPlan[n.floor]]);
   const isFight = n => !!n && (n.type === 'battle' || n.type === 'elite' || n.type === 'midboss' || n.type === 'boss');
   // a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
   const gapAt = (byId, n) => { if (n.next.length !== 1) return null; const m = byId[n.next[0]]; return m.next.length === 1 && !isSingle(byId[m.next[0]]) ? m : null; };
@@ -223,6 +226,7 @@
       for (let c = 0; c < w; c++) row.push({ id: id++, floor: f, col: c, type: nodeType(run, kind, f), next: [] });
       floors.push(row);
     });
+    sideCamps(run, floors);
     // edges: a monotone staircase between neighbouring floors, so no two paths cross and every node has a way in and out.
     // Some layouts can't give every path its forks (a row can fork at most once fewer than the next row is wide), so the
     // roads are drawn again, up to 400 times (with more splits after 20; in 5,000 test maps all found one), until every path has them; failing that, the layout with the fewest gaps is kept.
@@ -241,6 +245,13 @@
     const flat = floors.flat(), boss = flat.find(n => n.type === 'boss'), others = BOSS_RULES.filter(r => !boss || r.id !== boss.enemy.rule);
     for (const n of flat) if (n.type === 'midboss' && others.length) n.enemy.rule = others[n.enemy.seed % others.length].id;
     return { floors };
+  }
+  // a third rest site (Evan, 2026-12-21): both bosses have one right below them on every path; one stop on a non-battle floor
+  // between them becomes a rest site too, so the paths through it have three. Every stop can be reached, so there always is one.
+  function sideCamps(run, floors) {
+    const plan = RUN_CFG.floorPlan, from = plan.indexOf('midboss');
+    const free = plan.map((k, f) => f).filter(f => f > from && plan[f] === 'other');
+    for (const f of shuffle(run, free).slice(0, RUN_CFG.sideCamps)) floors[f][ri(run, floors[f].length)].type = 'camp';
   }
   // stops reached by a single road that also leave by a single road (two roads in a row with no choice), roads into single stops aside
   function forkGaps(floors) {
@@ -271,8 +282,8 @@
   const bossRule = id => BOSS_RULES.find(r => r.id === id) || null;
   // a spawner's strength at level 1: units per spawn times each unit's health-damage rate (used to find the enemy's strongest spawner)
   const spawnerPower = d => d.unit.n * Math.sqrt(d.unit.hp * d.unit.dmg / d.unit.ivl);
-  // the floor number an enemy's strength is worked out from: camp floors don't count, so the camp floor put in below the boss
-  // leaves the boss as strong as before (its tower bonus steps, strongest-spawner level and stage all use this number)
+  // the floor number an enemy's strength is worked out from: camp floors don't count, so the camp floors put in below the bosses
+  // leave every enemy as strong as before (its tower bonus steps, strongest-spawner level and stage all use this number)
   const climb = f => f - RUN_CFG.floorPlan.slice(0, f).filter(k => k === 'camp').length;
   function makeEnemy(run, node) {
     const f = climb(node.floor), C = RUN_CFG;
@@ -590,7 +601,7 @@
     const e = entry(run, key); if (!e || !upgradable(run).includes(key) || !headStart(run, e, NAMES.upgradeNode)) return false;
     run.phase = 'map'; return true;
   }
-  // ---- the camp before the boss (Evan, 2026-12-19: "Both"): choose one of a life back, a free head start, or a market ----
+  // ---- a rest site (Evan, 2026-12-19: "Both"): choose one of a life back, a free head start, or a market ----
   // what can be chosen right now: a life only while one is missing, a head start only while a pool building can take one
   const campOptions = run => ({ life: run.lives < RUN_CFG.lives, head: upgradable(run).length > 0, shop: true });
   function campChoose(run, choice, key) {

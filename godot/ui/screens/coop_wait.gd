@@ -19,8 +19,7 @@ func enter(_d := {}) -> void:
 	var c: Dictionary = run.coop
 	var n = Run.node(run, run.at)
 	if n != null and n.get("enemy") != null:
-		main.stage.show_scene("war", {"defs": run.pool.map(func(p): return Run.defFor(p)).slice(0, 6), "enemy_factions": n.enemy.factions,
-			"enemy_elements": n.enemy.elements}, "coopwait%d" % int(n.id))
+		main.stage.show_scene("war", {"defs": run.pool.map(func(p): return Run.defFor(p)).slice(0, 6), "enemy_factions": n.enemy.factions}, "coopwait%d" % int(n.id))
 	var col := Kit.vbox(18)
 	col.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 	col.custom_minimum_size = Vector2(1200, 0)
@@ -37,8 +36,8 @@ func enter(_d := {}) -> void:
 		var v := Kit.vbox(8)
 		var en: Dictionary = n.enemy
 		var bases: Array = [en.name] + c.get("extra", [])
-		v.add_child(Kit.rich("[b]%s[/b]  [color=#6b5638]floor %d · %s[/color]" % [en.name, int(n.floor) + 1, str(en.get("tier", ""))], "InkRich"))
-		v.add_child(Kit.rich("Factions: %s   Elements: %s" % [", ".join(en.factions), ", ".join(en.elements)], "InkRich"))
+		v.add_child(Kit.rich("[b]%s[/b]" % en.name, "InkRich"))
+		v.add_child(Kit.rich(", ".join(en.factions), "InkRich"))
 		if c.n > 1:
 			v.add_child(Kit.label("With %d players the enemy brings %d bases: %s. They all push the one enemy tower." % [c.n, bases.size(), names_list(bases)], "Ink", true))
 		var br = Run.bossRule(en.get("rule"))

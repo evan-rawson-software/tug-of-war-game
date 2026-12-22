@@ -214,10 +214,11 @@ static func nodeType(run: Dictionary, kind: String, f: int) -> String:
 		return other.call()
 	return battle.call() if rnd(run) < float(C.mixedBattleChance) else other.call()
 
-# single stops: the boss, the mid-run boss and the camp before the boss (nothing can fork into them)
+# single stops: the bosses and the rest sites right below them (nothing can fork into them); judged by the floor, since a
+# rest site in a row of other stops is no single stop
 const SINGLE := {"boss": 1, "midboss": 1, "camp": 1}
 static func isSingle(n) -> bool:
-	return n != null and SINGLE.has(n.type)
+	return n != null and SINGLE.has(CFG().floorPlan[int(n.floor)])
 static func isFight(n) -> bool:
 	return n != null and (n.type == "battle" or n.type == "elite" or n.type == "midboss" or n.type == "boss")
 # a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
@@ -287,6 +288,7 @@ static func makeMap(run: Dictionary) -> Dictionary:
 			row.append({"id": id, "floor": f, "col": c, "type": nodeType(run, kind, f), "next": []})
 			id += 1
 		floors.append(row)
+	sideCamps(run, floors)
 	var best = null
 	for tries in 400:
 		for r in floors:
@@ -325,6 +327,17 @@ static func makeMap(run: Dictionary) -> Dictionary:
 		if n.type == "midboss" and others.size():
 			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
 	return {"floors": floors}
+
+# a third rest site (Evan, 2026-12-21): one stop on a non-battle floor of act two is a rest site too, so the paths through it
+# have three (the two below the bosses are on every path)
+static func sideCamps(run: Dictionary, floors: Array) -> void:
+	var plan: Array = CFG().floorPlan
+	var free = []
+	for f in range(plan.find("midboss") + 1, plan.size()):
+		if plan[f] == "other":
+			free.append(f)
+	for f in shuffle(run, free).slice(0, int(CFG().sideCamps)):
+		floors[int(f)][ri(run, floors[int(f)].size())].type = "camp"
 
 static func forkGaps(floors: Array) -> int:
 	var byId = _byId(floors)
@@ -995,7 +1008,7 @@ static func upgradeNode(run: Dictionary, key) -> bool:
 	run.phase = "map"
 	return true
 
-# ---- the camp before the boss (Evan, 2026-12-19: "Both"): a life back, a free head start, or a market ----
+# ---- a rest site (Evan, 2026-12-19: "Both"): a life back, a free head start, or a market ----
 static func campOptions(run: Dictionary) -> Dictionary:
 	return {"life": run.lives < int(CFG().lives), "head": upgradable(run).size() > 0, "shop": true}
 

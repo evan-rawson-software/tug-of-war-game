@@ -2341,6 +2341,7 @@
     "other",
     "battle",
     "mixed",
+    "camp",
     "midboss",
     "other",
     "battle",
@@ -2353,6 +2354,7 @@
     "camp",
     "boss"
    ],
+   "sideCamps": 1,
    "widthMin": 3,
    "widthMax": 4,
    "eliteFrom": 3,

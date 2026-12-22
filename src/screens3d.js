@@ -214,7 +214,7 @@ function sTitle() {
 }
 
 // MAP: the campaign as a hand-painted diorama (named the Campaign Diorama). Rolling painted ground that turns from green
-// meadows through autumn to the Ashen Warlord's scorched end; winding roads (gold where you walked, glowing chevrons where
+// meadows through autumn to the Ashen Warlord's scorched end; winding roads (gold where you walked, bright where
 // you can go); a painted badge over every stop so its kind reads at a glance; your warband walks the road when you travel.
 // Drag to scroll (it glides on), pinch or ctrl+wheel to zoom, tap a stop to scout it. Everything static is merged into a few
 // meshes, so a phone draws the whole map in well under a hundred draw calls.
@@ -329,7 +329,7 @@ function sMap(d) {
     const water = new THREE.Mesh(mergeGeometries(ws), new THREE.MeshLambertMaterial({ color: '#4f8fb0', emissive: '#1d4a66', transparent: true, opacity: .88, map: ptex('#b9d6e4', 'cloth', 2, 2) })); ws.forEach(g => g.dispose()); water.renderOrder = 1; sc.add(water); }
 
   // ---- roads as ribbons that fade into the grass at their edges ----
-  const KINDS = { walk: { w: .74, col: '#ecc983', y: .05 }, reach: { w: .66, col: '#e2bd84', y: .045 }, far: { w: .46, col: null, y: .035 } };
+  const KINDS = { walk: { w: .74, col: '#ecc983', y: .05 }, reach: { w: .74, col: '#ffd76a', y: .045 }, far: { w: .46, col: null, y: .035 } };
   const rp = [], rc = [], ruv = [], ri = []; let rv = 0;
   for (const rd of roadList) {
     const K2 = KINDS[rd.kind], N = Math.max(6, Math.round(rd.len / .3)), pts = rd.c.getSpacedPoints(N); let dist = 0;
@@ -351,13 +351,6 @@ function sMap(d) {
   // gold studs along walked roads, merged with the rest of the static dressing below
   const deco = grp();
   for (const rd of roadList) if (rd.kind === 'walk') { const n = Math.floor(rd.len / .8); for (let i = 1; i < n; i++) { const p = rd.c.getPoint(i / n), t = rd.c.getTangent(i / n), s = i % 2 ? .3 : -.3; deco.add(K.ball(.055, P.gold, 'metal', p.x + t.z * s, .07, p.z - t.x * s, 6, 4)); } }
-  // glowing chevrons that march along the roads you can take: one instanced mesh
-  const reachRoads = roadList.filter(r => r.kind === 'reach'), chev = [];
-  reachRoads.forEach(r => { const n = Math.max(3, Math.floor(r.len / .7)); for (let i = 0; i < n; i++) chev.push({ c: r.c, k: i / n, len: r.len }); });
-  let chevMesh = null;
-  if (chev.length) { const sh = new THREE.Shape(); sh.moveTo(-.16, -.08); sh.lineTo(0, .1); sh.lineTo(.16, -.08); sh.lineTo(.16, .02); sh.lineTo(0, .2); sh.lineTo(-.16, .02); sh.closePath();
-    const cg = new THREE.ShapeGeometry(sh); cg.rotateX(-Math.PI / 2); chevMesh = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .95, depthWrite: false, toneMapped: false }), chev.length); chevMesh.renderOrder = 3; sc.add(chevMesh); }
-
   // ---- stops ----
   const picks = [], badges = [], rings = [], props = grp();
   const pickGeo = new THREE.CylinderGeometry(1.25, 1.25, 3.2, 10);
@@ -466,15 +459,11 @@ function sMap(d) {
     nudge(dx, dy) { if (obj.walk) return; const s = .028 * Math.max(1, 700 / H) * v.zoom; v.czT = Math.max(clampZ[0], Math.min(clampZ[1], v.czT - dy * s)); v.cxT -= dx * s * .8; v.vel = v.velX = 0; },
     zoom(f) { if (obj.walk) return; v.zoomT = Math.max(clampZoom[0], Math.min(clampZoom[1], v.zoomT / f)); },
     tick(t) {
-      // Calm effects (Settings > Accessibility): nothing pulses, bobs or kicks up dust; the warband still glides along the road
-      const calm = !!(window.GameAccess && window.GameAccess.calm);
-      if (calm) { rings.forEach(r => { r.scale.set(1, 1, 1); r.material.opacity = r.geometry.type === 'TorusGeometry' ? .85 : .14; }); badges.forEach(b => { b.position.y = b.userData.y0; if (b.userData.re) b.scale.set(1.45, 1.45, 1); }); }
-      else rings.forEach(r => { if (r.geometry.type === 'TorusGeometry') { const s = 1 + .06 * Math.sin(t * 3); r.scale.set(s, s, 1); r.material.opacity = .6 + .35 * Math.sin(t * 3); } else r.material.opacity = .1 + .07 * Math.sin(t * 2.4); });
-      if (!calm) badges.forEach(b => { if (b.userData.re) { b.position.y = b.userData.y0 + Math.sin(t * 2.2 + b.userData.k) * .12; const s = 1.45 + .07 * Math.sin(t * 3 + b.userData.k); b.scale.set(s, s, 1); } });
-      if (chevMesh) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-        chev.forEach((c, i) => { const k = (c.k + t * .9 / c.len) % 1, p = c.c.getPoint(k), tg2 = c.c.getTangent(k), fade = Math.min(1, k * 6, (1 - k) * 5);
-          q.setFromAxisAngle(up, Math.atan2(tg2.x, tg2.z) + Math.PI); sv.setScalar(Math.max(.01, fade)); m4.compose(new THREE.Vector3(p.x, heightAt(p.x, p.z) + .08, p.z), q, sv); chevMesh.setMatrixAt(i, m4); }); chevMesh.instanceMatrix.needsUpdate = true; }
-      for (let i = 0; i < NP; i++) { const s = pseed[i], tt = t * (s.ember ? .5 : .3) + s.k; const y = s.ember ? ((s.y + t * .5 + s.k) % 3.2) + .2 : s.y + Math.sin(tt * 1.7) * .3;
+      // nothing on the map moves by itself (Evan, 2026-12-21: the moving arrows "give me motion sickness"): no arrows, pulses, bobs or
+      // drifting motes, whatever the Calm effects setting; the warband still walks the road when you travel
+      const calm = true;
+      rings.forEach(r => { r.scale.set(1, 1, 1); r.material.opacity = r.geometry.type === 'TorusGeometry' ? .85 : .14; }); badges.forEach(b => { b.position.y = b.userData.y0; if (b.userData.re) b.scale.set(1.45, 1.45, 1); });
+      for (let i = 0; i < NP; i++) { const s = pseed[i], tt = s.k; const y = s.ember ? ((s.y + s.k) % 3.2) + .2 : s.y + Math.sin(tt * 1.7) * .3;
         ppos[i * 3] = s.x + Math.sin(tt) * .6; ppos[i * 3 + 1] = y; ppos[i * 3 + 2] = s.z + Math.cos(tt * .8) * .5; }
       pg.attributes.position.needsUpdate = true; motes.material.size = calm ? .15 : .14 + .04 * Math.sin(t * 2);
       if (selR.visible) { const s = calm ? 1 : 1 + .05 * Math.sin(t * 5); selR.scale.set(s, s, 1); }

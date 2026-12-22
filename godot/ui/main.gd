@@ -656,9 +656,9 @@ func travel(id) -> void:
 		busy = false
 		sel_node = null
 		act(Run.travel(run, id))
-	if stage.map and stage.map.travel(id, go2, GameSettings.calm() or instant):
+	if screen.has_method("walk") and not (GameSettings.calm() or instant) and screen.walk(id, go2):
 		GameAudio.ui("whoosh")
-		await get_tree().create_timer(3.5).timeout
+		await get_tree().create_timer(1.5).timeout
 		go2.call()
 	else:
 		go2.call()

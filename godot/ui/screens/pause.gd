@@ -42,9 +42,7 @@ func _clear() -> void:
 func _menu() -> void:
 	_clear()
 	var v := _body
-	var crest := Kit.icon(Icons.crest(360), 200)
-	crest.custom_minimum_size = Vector2(300, 150)
-	v.add_child(crest)
+	v.add_child(Kit.logo(190))
 	v.add_child(Kit.label("Menu" if main != null and main.coop != null else "Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var buttons: Array
 	if main != null and main.coop != null:   # co-op: nothing waits, and leaving leaves the room (src/run-ui.js confirmLeave)

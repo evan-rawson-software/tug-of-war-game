@@ -61,7 +61,7 @@ func _go() -> void:
 			main.guide._next.pressed.emit()
 		quit(); return
 	await shot("start-shop-open")
-	for i in [0, 2]: main.screen._buy(i); await settle(0.4)
+	for i in [0, 3]: main.screen._buy(i); await settle(0.4)
 	await settle()
 	await shot("start-shop-two-bought")
 	var bg: Button = main.screen.find_child("BeginRun", true, false)
