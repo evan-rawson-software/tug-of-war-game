@@ -92,6 +92,15 @@ func _go() -> void:
 	await mouse(at(1, 1, inv.bag), false); await settle()
 	await shot("4_dropped_on_others")
 	inv.close(); await settle()
+	# a big deck: the whole grid open and as many buildings as fit
+	var kept: Array = main.run.pool.duplicate(true)
+	main.run.bag.open = 48
+	own(["h_storm", "d_frost", "e_shadow", "u_fire", "d_storm", "h_earth", "o_frost", "u_earth", "de_light", "e_light", "o_fire", "h_light", "e_frost", "o_shadow"], {"u_fire": 1, "h_storm": 2})
+	main.go(); await settle()
+	main.show_pool(); await settle()
+	await shot("4b_big_deck")
+	main.inventory().close(); await settle()
+	main.run.pool = kept
 	# a reward with no room for it: the inventory opens with the building waiting
 	main.run.bag.open = 28
 	Bag.settle(main.run)
