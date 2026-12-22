@@ -33,7 +33,6 @@ const SCREENS := {
 	"title": preload("res://godot/ui/screens/title.gd"),
 	"offer": preload("res://godot/ui/screens/offer.gd"),
 	"map": preload("res://godot/ui/screens/map.gd"),
-	"loadout": preload("res://godot/ui/screens/loadout.gd"),
 	"shop": preload("res://godot/ui/screens/shop.gd"),
 	"start_shop": preload("res://godot/ui/screens/start_shop.gd"),
 	"event": preload("res://godot/ui/screens/event.gd"),
@@ -48,7 +47,7 @@ const SCREENS := {
 const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
-const Shelf := preload("res://godot/ui/core/shelf.gd")
+const Inventory := preload("res://godot/ui/core/inventory.gd")
 
 var stage: Stage
 var pictures: Pictures
@@ -72,6 +71,7 @@ var echo_store: EchoStore
 var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
 var kbd_mode := false
+var bag_loose := {}                # the inventory while its pieces are still being moved about (bag_view.gd)
 var busy := false                  # a transition or travel is running: input waits
 var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
 var _play_acc := 0.0
@@ -160,6 +160,10 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		screen.queue_free()
 		screen = null
 	overlays_close_modals()
+	# selling in the inventory leaves it open over the same screen; any other step closes it
+	var inv := inventory()
+	if inv != null and not (again and (inv.take.is_empty() or run.get("phase") == "reward")): inv.queue_free()
+	if not again: bag_loose = {}
 	var s: Control = SCREENS[name].new()
 	s.main = self
 	s.name = name.capitalize()
@@ -169,7 +173,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	holder.add_child(s)
 	s.enter(data)
 	hud.visible = s.shows_hud() and not run.is_empty()
-	if hud.visible: hud.refresh(run)
+	if hud.visible: hud.refresh(run, s.get("bag") == null)     # both shops show the inventory themselves
 	team_strip.show_for(self)
 	var m: String = s.music()
 	if m != "": GameAudio.music(m)
@@ -187,6 +191,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		await tw2.finished
 	curtain.color.a = 0.0
 	busy = false
+	if inv != null and is_instance_valid(inv) and not inv.is_queued_for_deletion(): inv.refresh()
 	if again:
 		_refreshed_at = Time.get_ticks_msec()
 		s.put_back(place)
@@ -334,30 +339,24 @@ func overlays_close_modals() -> void:
 	for c in overlays.get_children():
 		if c is Modal: c.queue_free()
 
-# the deck: cards on the left, the chosen one's sheet on the right
-func show_pool() -> void:
-	var items := []
-	for p in run.pool:
-		var d = Run.defFor(p)
-		items.append({"def": d, "foot": "Lv %d" % (1 + int(p.get("head", 0))) if int(p.get("head", 0)) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p), "level": 1 + int(p.get("head", 0))})})
-	var h := Kit.hbox(28)
-	var box := Kit.vbox(0)
-	box.custom_minimum_size = Vector2(560, 0)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var shelf := Shelf.new()
-	shelf.setup(items, {"inspector": box, "sel": 0, "columns": 5, "width": 156, "gap": 18})
-	shelf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	# a big deck scrolls by itself, so the chosen card's sheet stays in view
-	var tall := clampi(ceili(run.pool.size() / 5.0) * 256 + 60, 580, 740)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.follow_focus = true
-	sc.custom_minimum_size = Vector2(5 * 156 + 4 * 18 + 44, tall - 8)
-	sc.add_child(Kit.margin(shelf, 16, 18, 12, 18))
-	h.add_child(sc)
-	h.add_child(box)
-	modal("Deck", h, 1580, tall)
+# the inventory; with `take` a building waits in it until it has a place (inventory.gd)
+func show_pool(take := {}) -> void:
+	for c in overlays.get_children():
+		if c is Inventory: return
+	var v := Inventory.new(); v.main = self
+	overlays.add_child(v)
+	v.build(take)
+	focus_default()
+
+func inventory() -> Control:
+	for c in overlays.get_children():
+		if c is Inventory and not c.is_queued_for_deletion(): return c
+	return null
+
+# the player moved buildings about in the inventory: nothing on the screen behind it changes
+func bag_arrange(layout: Dictionary) -> void:
+	if coop != null: coop.act("arrange", [layout])
+	elif Run.arrange(run, layout): save_run()
 
 # a relic: its picture, its name and what it does
 func relic_sheet(id: String, px := 110) -> Control:
@@ -422,6 +421,9 @@ func _numbers(r: Dictionary) -> Dictionary:
 		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
 	r.visited = r.visited.map(func(x): return int(x))
 	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
+	if r.get("bag") != null:
+		r.bag.open = int(r.bag.open)
+		if r.bag.has("bought"): r.bag.bought = int(r.bag.bought)
 	if r.get("battles") != null:
 		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
 	for row in r.map.floors:
@@ -507,7 +509,7 @@ func go() -> void:
 	save_run()
 	match run.phase:
 		"map": show_screen("map")
-		"loadout": to_loadout()
+		"loadout": to_battle()
 		"start-shop": show_screen("start_shop")
 		"reward": show_screen("offer")
 		"shop": show_screen("shop")
@@ -538,48 +540,21 @@ func assign_echoes() -> void:
 			n.echo = EchoStore.for_node(ec)
 			taken.append(ec.id)
 
-# the remembered loadout: pool keys, plus buildings that joined the pool since (src/run-ui.js presetIds)
-func preset_keys() -> Array:
-	var keys: Array = run.pool.map(func(p): return p.key)
-	var saved = GameSettings.loadout
-	var same: bool = typeof(saved) == TYPE_DICTIONARY and int(saved.get("seed", -1)) == int(run.seed)
-	var out: Array = []
-	if same:
-		for k in saved.get("keys", []):
-			if k in keys: out.append(k)
-	var known: Array = saved.get("pool", []) if same else []
-	for k in keys:
-		if out.size() < int(Run.CFG().loadout) and not (k in known) and not (k in out):
-			out.append(k)
-	return out
-
-func to_loadout() -> void:
+# every battle brings every copy you own, so a fight opens straight on its build phase (Evan, 2026-12-21: "No limit")
+func to_battle() -> void:
 	if coop != null and run.coop.ready[run.coop.me]:
 		show_screen("coop_wait"); return
-	var keys: Array = []
-	var seen := {}
-	for p in run.pool:
-		var d = Run.defFor(p)
-		if not seen.has(d.id):
-			seen[d.id] = true
-			keys.append(p.key)
-	# skipped while the whole pool fits (Evan, 2026-12-19: "Skip it while it fits")
-	if keys.size() <= int(Run.CFG().loadout):
-		start_battle(keys)
-		if coop != null: show_screen("coop_wait")   # in co-op a player whose pool fits is ready at once
-		return
-	show_screen("loadout", {"keys": keys})
+	start_battle(run.pool.map(func(p): return p.key))
+	if coop != null: show_screen("coop_wait")
 
 func start_battle(keys: Array) -> void:
-	if coop != null:   # co-op: lock in the loadout; the host starts the battle when everyone is ready
+	if coop != null:   # co-op: this player is ready; the host starts the battle when everyone is ready
 		run_act("ready", [keys])
 		return
 	var s = Run.battleSetup(run, keys)
 	if s == null:
 		GameAudio.ui("deny")
 		return
-	GameSettings.loadout = {"seed": int(run.seed), "keys": keys, "pool": run.pool.map(func(p): return p.key)}
-	GameSettings.save()
 	var n = Run.node(run, run.at)
 	var rec := EchoStore.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type,
 		"tier": s.enemy.get("tier"), "strength": EchoStore.strength(run), "training": false}, s)
@@ -757,6 +732,7 @@ func _coop_view(v: Dictionary) -> void:
 	var c: Dictionary = v.coop
 	var own := v.duplicate()
 	own.erase("coop"); own.erase("log"); own.erase("map")
+	own.pool = own.pool.map(func(e): var x: Dictionary = e.duplicate(); x.erase("at"); return x)   # moving buildings about redraws nothing
 	var sig := hash([own, c.phase, c.ready[c.me], c.votes[c.me]])
 	var old := _coop_sig
 	_coop_sig = sig
@@ -774,7 +750,7 @@ func _coop_view(v: Dictionary) -> void:
 func _coop_go() -> void:
 	var c: Dictionary = run.coop
 	if c.phase == "loadout":
-		to_loadout(); return
+		to_battle(); return
 	if c.phase == "battle":
 		show_screen("coop_wait"); return
 	match run.phase:

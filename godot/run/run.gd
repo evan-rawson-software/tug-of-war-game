@@ -7,6 +7,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Bag := preload("res://godot/run/bag.gd")
 const M32 := 0xFFFFFFFF
 
 static func CFG() -> Dictionary:
@@ -111,25 +112,101 @@ static func upgradable(run: Dictionary) -> Array:
 			out.append(e.key)
 	return out
 
-static func addToPool(run: Dictionary, id):
+# every entry is one copy, with its own head start, tags and stat roll; the same building can be owned more than once.
+# It needs a place in the inventory: the one in `layout` (see bag.gd), else the snuggest free one, else null.
+static func addToPool(run: Dictionary, id, roll = null, layout = null):
 	var b = BASE(id)
 	if b == null:
 		return null
-	for e in run.pool:
-		if e.id == id:
-			return null
-	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element}
+	var at = Bag.make_place(run, id, layout)
+	if at == null:
+		return null
+	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element, "at": at}
+	if hasRoll(roll):
+		e.roll = roll.duplicate()
 	run.nextKey += 1
 	run.pool.append(e)
 	return e
 
-static func defFor(e):
+# ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged ----
+static func hasRoll(roll) -> bool:
+	return typeof(roll) == TYPE_ARRAY and roll.any(func(x): return int(x) != 0)
+
+# a copy's place between the worst roll (0) and the best (1), and the rank it earns (0 red to 6 holographic); no roll is an average one
+static func rollScore(roll) -> float:
+	var m := float(CFG().rollMax)
+	return (int(roll[0]) + int(roll[1]) + 2 * m) / (4 * m) if hasRoll(roll) and m > 0 else 0.5
+
+static func _rankAt(score: float) -> int:
+	var k := 0
+	var rr: Array = CFG().rollRanks
+	for i in rr.size():
+		if score >= float(rr[i].at) - 1e-9: k = i
+	return k
+
+static func rollRank(roll) -> int:
+	return _rankAt(rollScore(roll))
+
+# the rank of one number on the card by its own roll; the top rank belongs to a whole copy, so one perfect number shows as orange
+static func statRank(x) -> int:
+	var m := float(CFG().rollMax)
+	return mini(CFG().rollRanks.size() - 2, _rankAt((int(x) + m) / (2 * m) if m > 0 else 0.5))
+
+# a building on offer, as it would be with the roll it is offered with
+static func offerDef(id: String, roll = null):
+	var b = BASE(id)
+	return defFor({"id": id, "faction": b.faction, "element": b.element, "roll": roll})
+
+static func rollFor(run: Dictionary):
+	var C = CFG()
+	var n := int(floorf(float(C.rollMax) / float(C.rollStep))) if float(C.rollMax) > 0 else 0
+	if not n:
+		return null
+	var out = []
+	for k in 2:
+		out.append((ri(run, 2 * n + 1) - n) * int(C.rollStep))
+	return out
+
+static func rollAll(run: Dictionary, ids: Array) -> Array:
+	return ids.map(func(_id): return rollFor(run))
+
+static func applyRoll(d: Dictionary, roll: Array) -> void:
+	if d.get("unit") != null:
+		d.unit = d.unit.duplicate()
+		d.unit.hp = float(d.unit.hp) * (100 + int(roll[0])) / 100
+		d.unit.dmg = float(d.unit.dmg) * (100 + int(roll[1])) / 100
+	else:
+		d.supRoll = (200.0 + int(roll[0]) + int(roll[1])) / 200
+	d.roll = roll.duplicate()
+
+# a roll read back from a battle id: null when it isn't one this building could have rolled
+static func readRoll(text: String):
+	var parts := text.split("_")
+	if parts.size() != 2:
+		return null
+	var out = []
+	for p in parts:
+		if not p.is_valid_int() or str(int(p)) != p or absi(int(p)) > int(CFG().rollMax) or int(p) % int(CFG().rollStep) != 0:
+			return null
+		out.append(int(p))
+	return out
+
+# `copy` (2, 3, ...) tells apart copies in one battle that are otherwise the same, since each copy is placed once (src/run.js defFor)
+static func defFor(e, copy: int = 0):
 	var base = BASE(e.id)
 	if base == null:
 		return null
-	if e.faction == base.faction and e.element == base.element:
+	var roll = e.get("roll")
+	var rolled := hasRoll(roll)
+	var nth := copy if copy > 1 else 0
+	if e.faction == base.faction and e.element == base.element and not rolled and not nth:
 		return base
-	var id = "#".join([base.id, "-", e.faction, e.element])
+	var parts = [base.id, "-", e.faction, e.element]
+	if rolled or nth:
+		parts.append("_".join(roll.map(func(x): return str(int(x)))) if rolled else "")
+	if nth:
+		parts.append(str(nth))
+	var id = "#".join(parts)
 	if GD.DEF.has(id):
 		return GD.DEF[id]
 	var d: Dictionary = base.duplicate()
@@ -137,8 +214,20 @@ static func defFor(e):
 	d.base = base.id
 	d.faction = e.faction
 	d.element = e.element
+	if rolled:
+		applyRoll(d, roll)
 	GD.DEF[id] = d
 	return d
+
+# the battle definitions of the copies brought, each one its own
+static func battleDefs(entries: Array) -> Array:
+	var seen = {}
+	var out = []
+	for e in entries:
+		var id = defFor(e).id
+		seen[id] = seen.get(id, 0) + 1
+		out.append(defFor(e, seen[id]))
+	return out
 
 static func defForId(id):
 	if GD.DEF.has(id):
@@ -152,7 +241,17 @@ static func defForId(id):
 	var element = parts[3]
 	if BASE(base) == null or not GD.FACTIONS.has(faction) or not GD.ELEMENTS.has(element) or (up != "-" and up != "A" and up != "B"):
 		return null
-	var d = defFor({"id": base, "faction": faction, "element": element})
+	var roll = null
+	if parts.size() > 4 and parts[4] != "":
+		roll = readRoll(parts[4])
+		if roll == null:
+			return null
+	var copy := 0
+	if parts.size() > 5 and parts[5] != "":
+		if not parts[5].is_valid_int() or int(parts[5]) < 2 or int(parts[5]) > 99:
+			return null
+		copy = int(parts[5])
+	var d = defFor({"id": base, "faction": faction, "element": element, "roll": roll}, copy)
 	if d != null and d.id != id:
 		GD.DEF[id] = d
 	return d
@@ -488,12 +587,9 @@ static func reachable(run: Dictionary) -> Array:
 
 # ---- offers ----
 static func buildingCands(run: Dictionary, kind: String) -> Array:
-	var own = {}
-	for e in run.pool:
-		own[e.id] = true
 	var out = []
 	for b in GD.BUILDINGS:
-		if not own.has(b.id) and (kind != "loss" or b.rarity == "Bronze") and (kind != "midboss" or b.rarity == "Gold"):
+		if (kind != "loss" or b.rarity == "Bronze") and (kind != "midboss" or b.rarity == "Gold"):
 			out.append(b)
 	return out
 
@@ -560,25 +656,39 @@ static func ensureCounter(run: Dictionary, o: Dictionary) -> void:
 		return
 	var pick_id = c[int(floorf(rnd(run) * c.size()))].id
 	if o.buildings.size():
-		o.buildings[int(floorf(rnd(run) * o.buildings.size()))] = pick_id
+		var at := int(floorf(rnd(run) * o.buildings.size()))
+		o.buildings[at] = pick_id
+		o.rolls[at] = rollFor(run)
 	else:
 		o.buildings.append(pick_id)
+		o.rolls.append(rollFor(run))
 	o.counterId = pick_id
 
 static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
 	var C = CFG()
+	var buildings := drawBuildings(run, kind)
 	return {
-		"kind": kind, "buildings": drawBuildings(run, kind),
+		"kind": kind, "buildings": buildings, "rolls": rollAll(run, buildings),
 		"upgrades": drawUpgrades(run) if kind == "win" else [],
 		"rerolls": {"buildings": 0, "upgrades": 0}, "rerollCost": {"buildings": float(C.rerollBase), "upgrades": float(C.rerollBase)},
 		"skipValue": float(C.skipValue), "canSkip": true,
 	}
 
+# a building on offer that has no free place in the inventory as it lies now: moving things about, or selling, may make one
+static func _offered(run: Dictionary) -> Array:
+	if run.phase != "reward" or run.offer == null:
+		return []
+	if run.offer.get("relics") != null and run.offer.relics.size():
+		return []
+	return run.offer.buildings if run.offer.get("buildings") != null else []
+static func needsRoom(run: Dictionary) -> bool:
+	return _offered(run).any(func(id): return Bag.spot(run, id) == null)
+
 static func afterOffer(run: Dictionary) -> void:
 	run.offer = null
 	run.phase = "map"
 
-static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
+static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 	var o = run.offer
 	if o == null or run.phase != "reward":
 		return false
@@ -599,7 +709,8 @@ static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
 		var id = o.buildings[i] if i >= 0 and i < o.buildings.size() else null
 		if id == null:
 			return false
-		var e = addToPool(run, id)
+		var rolls = o.get("rolls")
+		var e = addToPool(run, id, rolls[i] if rolls != null and i < rolls.size() else null, layout if layout is Dictionary else null)
 		if e == null:
 			return false
 		log_(run, "Added " + BASE(id).name + " to your deck.")
@@ -639,6 +750,7 @@ static func reroll(run: Dictionary, which: String) -> bool:
 	run.crowns -= c
 	if which == "buildings":
 		o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.size())
+		o.rolls = rollAll(run, o.buildings)
 		ensureCounter(run, o)
 	else:
 		o.upgrades = drawUpgrades(run, o.upgrades)
@@ -705,7 +817,7 @@ static func dropLostRelics(run: Dictionary) -> Dictionary:
 	return run
 
 static func battleSetup(run: Dictionary, keys: Array):
-	if run.phase != "loadout" or not keys.size() or keys.size() > int(CFG().loadout):
+	if run.phase != "loadout" or not keys.size():
 		return null
 	var seen = {}
 	for k in keys:
@@ -726,13 +838,14 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var enemyOpts: Dictionary = en.adv.duplicate()
 	if en.rule != null:
 		enemyOpts.rules = {en.rule: true}
+	var defs = battleDefs(entries)
 	var s = {
-		"playerIds": entries.map(func(e): return defFor(e).id),
+		"playerIds": defs.map(func(d): return d.id),
 		"enemy": {"name": en.name, "factions": en.factions.duplicate(), "elements": en.elements.duplicate(), "pool": en.pool.duplicate(),
 			"opening": en.opening.duplicate(), "seed": en.seed, "tier": en.tier},
 		"opts": {
 			"ai": en.ai.duplicate(),
-			"player": {"tagBonus": tagBonus(run), "rules": relicRules(run), "towerHp": run.tower.hp, "towerDmg": run.tower.dmg, "head": headStarts(entries)},
+			"player": {"tagBonus": tagBonus(run), "rules": relicRules(run), "towerHp": run.tower.hp, "towerDmg": run.tower.dmg, "head": headStarts(entries, defs)},
 			"enemy": enemyOpts,
 		},
 	}
@@ -746,11 +859,11 @@ static func battleSetup(run: Dictionary, keys: Array):
 			"tower": ec.tower.duplicate(), "rounds": ec.rounds}
 	return s
 
-static func headStarts(entries: Array) -> Dictionary:
+static func headStarts(entries: Array, defs: Array) -> Dictionary:
 	var h = {}
-	for e in entries:
-		if headOf(e):
-			h[defFor(e).id] = headOf(e)
+	for i in entries.size():
+		if headOf(entries[i]):
+			h[defs[i].id] = headOf(entries[i])
 	return h
 
 static func settleReload(run: Dictionary) -> bool:
@@ -835,6 +948,8 @@ static func makeShop(run: Dictionary) -> Dictionary:
 		var ids = items.map(func(x): return x.id)
 		var cheap = drawBuildings(run, "loss", ids, deals).filter(func(id): return not ids.has(id)).map(func(id): return {"kind": "building", "id": id, "price": float(C.firstShopCheap), "sold": false, "cheap": true})
 		items = cheap + items
+	for it in items:
+		it.roll = rollFor(run)
 	var free = RELICS().filter(func(r): return not run.relics.has(r.id))
 	var rule = shuffle(run, free.filter(func(r): return Sim.truthy(r.get("rule"))))[0] if first else null
 	var order: Array
@@ -851,6 +966,8 @@ static func makeShop(run: Dictionary) -> Dictionary:
 			items.append({"kind": "relic", "id": r.id, "price": float(C.relicPrice), "sold": false})
 	items.append({"kind": "tower", "id": "hp", "amount": float(C.towerHp), "price": towerPrice(run), "sold": false})
 	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
+	if Bag.room_left(run) > 0:
+		items.append({"kind": "room", "id": "room", "amount": float(Bag.room_left(run)), "price": Bag.room_price(run), "left": int(Bag.cfg().perShop), "sold": false})
 	return {"items": items}
 
 # ---- the starting shop (src/run.js): buildings only, at the usual prices. You need at least one spawner to fight, so a buy
@@ -864,21 +981,22 @@ static func hasSpawner(run: Dictionary) -> bool:
 static func _spawnerFor(run: Dictionary, crowns: float, but = null) -> bool:
 	return run.shop.items.any(func(it): return not is_same(it, but) and not it.sold and isSpawner(it.id) and it.price <= crowns)
 
-static func _putWare(it: Dictionary, id) -> void:
+static func _putWare(run: Dictionary, it: Dictionary, id) -> void:
 	it.id = id
 	it.price = priceOf(id)
+	it.roll = rollFor(run)
 
 static func stockStart(run: Dictionary) -> void:
 	var free: Array = run.shop.items.filter(func(it): return not it.sold)
 	var was: Array = free.map(func(it): return it.id).filter(func(id): return id != null)
 	var ids = drawBuildings(run, "start", was if was.size() else null, free.size())
 	for k in ids.size():
-		_putWare(free[k], ids[k])
+		_putWare(run, free[k], ids[k])
 	if not hasSpawner(run) and not _spawnerFor(run, run.crowns):
 		var c = buildingCands(run, "start").filter(func(b): return isSpawner(b.id) and priceOf(b.id) <= run.crowns)
 		if c.size():
 			var it = free[ri(run, free.size())]
-			_putWare(it, c[ri(run, c.size())].id)
+			_putWare(run, it, c[ri(run, c.size())].id)
 
 static func openStartShop(run: Dictionary) -> void:
 	var C = CFG()
@@ -890,15 +1008,19 @@ static func openStartShop(run: Dictionary) -> void:
 		run.shop.items.append({"kind": "building", "id": null, "price": 0.0, "sold": false})
 	stockStart(run)
 
-# why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), or "" when it can
+# why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), "room" (no free place in
+# the inventory as it lies now; a buy that sends a layout with a place for it still goes through), or "" when it can
 static func buyBlock(run: Dictionary, i: int) -> String:
 	var it = run.shop.items[i] if run.get("shop") != null and i >= 0 and i < run.shop.items.size() else null
 	if it == null or it.sold:
 		return "sold"
 	if run.crowns < it.price:
 		return "crowns"
-	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and not _spawnerFor(run, run.crowns - it.price, it):
+	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and (not _spawnerFor(run, run.crowns - it.price, it) \
+			or not Bag.leaves_room(run, it.id, GD.BUILDINGS.filter(func(b): return isSpawner(b.id)).map(func(b): return b.id))):
 		return "spawner"
+	if it.kind == "building" and Bag.spot(run, it.id) == null:
+		return "room"
 	return ""
 
 static func canStart(run: Dictionary) -> bool:
@@ -912,19 +1034,24 @@ static func shopReroll(run: Dictionary) -> bool:
 	return true
 
 # a save made during the old starting draft opens the starting shop instead
+# (and one made before the grid inventory gets a place for every building)
 static func upgradeSave(run: Dictionary) -> bool:
-	if run.phase != "start-pick":
-		return false
-	run.pool = []
-	openStartShop(run)
-	return true
+	var old: bool = run.phase == "start-pick"
+	if old:
+		run.pool = []
+		openStartShop(run)
+	Bag.settle(run)
+	return old
 
-static func shopBuy(run: Dictionary, i: int) -> bool:
-	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null or buyBlock(run, i) != "":
+static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
+	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null:
+		return false
+	var why := buyBlock(run, i)
+	if why != "" and not (why == "room" and layout != null):
 		return false
 	var it = run.shop.items[i]
 	if it.kind == "building":
-		if addToPool(run, it.id) == null:
+		if addToPool(run, it.id, it.get("roll"), layout) == null:
 			return false
 		log_(run, "Bought " + BASE(it.id).name + ".")
 	elif it.kind == "relic":
@@ -936,6 +1063,17 @@ static func shopBuy(run: Dictionary, i: int) -> bool:
 		run.tower[it.id] += it.amount
 		run.tower.bought += 1
 		log_(run, "Strengthened your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
+	elif it.kind == "room": # more inventory: it stays for sale at a higher price, perShop times at one market or until the whole grid is open
+		var n := Bag.grow(run, int(it.amount))
+		run.bag.bought = int(run.bag.get("bought", 0)) + 1
+		run.crowns -= it.price
+		log_(run, "Bought room for %d more tiles in your inventory." % n)
+		it.amount = float(Bag.room_left(run))
+		it.left = int(it.left) - 1
+		it.sold = it.amount == 0 or it.left <= 0
+		if not it.sold:
+			it.price = Bag.room_price(run)
+		return true
 	else:
 		return false
 	run.crowns -= it.price
@@ -951,15 +1089,26 @@ static func shopBuy(run: Dictionary, i: int) -> bool:
 				x.price = float(CFG().relicPrice) if x.kind == "relic" else priceOf(x.id)
 	return true
 
+# selling: any time between battles once the run has begun (a full inventory means selling or skipping, and the sims count on it),
+# but not while a battle is being set up. With a key: is this one for sale? Your last unit building is not.
+static func canSell(run: Dictionary, key = null) -> bool:
+	return run.pool.size() > int(CFG().minPool) and not (run.phase in ["start-shop", "loadout", "over"]) \
+		and (key == null or not isSpawner(entry(run, key).id) or run.pool.any(func(e): return e.key != key and isSpawner(e.id)))
+# the player moved things about in the inventory (bag.gd layout), at any time between battles
+static func arrange(run: Dictionary, layout) -> bool:
+	return run.phase != "over" and Bag.arrange(run, layout)
+
 static func shopSell(run: Dictionary, key) -> bool:
-	if run.phase != "shop" or run.pool.size() <= int(CFG().minPool):
-		return false
 	var e = entry(run, key)
-	if e == null:
+	if e == null or not canSell(run, key):
 		return false
 	var v = sellValue(run, key)
 	gain(run, v)
 	run.pool = run.pool.filter(func(x): return not is_same(x, e))
+	if run.get("offer") != null: # it can't get the head start any more
+		run.offer.upgrades = run.offer.upgrades.filter(func(k): return k != key)
+	if run.get("event") != null and run.event.get("keys") != null:
+		run.event.keys = run.event.keys.filter(func(k): return k != key)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 	return true
 
@@ -1076,7 +1225,7 @@ static func newRun(seed_value = null) -> Dictionary:
 	var C = CFG()
 	var run = {
 		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
-		"pool": [], "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
+		"pool": [], "bag": {"open": Bag.start_open()}, "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}

@@ -3214,7 +3214,6 @@
   "RUN_CFG": {
    "lives": 3,
    "offerSize": 3,
-   "loadout": 6,
    "floorPlan": [
     "battle",
     "battle",
@@ -3332,6 +3331,38 @@
     "Silver": 3,
     "Gold": 3
    },
+   "rollMax": 40,
+   "rollStep": 5,
+   "rollRanks": [
+    {
+     "name": "Cracked",
+     "at": 0
+    },
+    {
+     "name": "Dull",
+     "at": 0.25
+    },
+    {
+     "name": "Fair",
+     "at": 0.42
+    },
+    {
+     "name": "Fine",
+     "at": 0.58
+    },
+    {
+     "name": "Choice",
+     "at": 0.75
+    },
+    {
+     "name": "Masterful",
+     "at": 0.9
+    },
+    {
+     "name": "Flawless",
+     "at": 0.99
+    }
+   ],
    "shopBuildings": 3,
    "shopRelics": 2,
    "price": {
@@ -3517,6 +3548,18 @@
     "text": "once its tower drops below 40% life, its units deal 1.8x damage."
    }
   ],
-  "MAP_STRAIGHT": 0.85
+  "MAP_STRAIGHT": 0.85,
+  "BAG": {
+   "w": 8,
+   "h": 6,
+   "start": [
+    5,
+    4
+   ],
+   "tiles": 6,
+   "price": 40,
+   "priceStep": 15,
+   "perShop": 2
+  }
  }
 }

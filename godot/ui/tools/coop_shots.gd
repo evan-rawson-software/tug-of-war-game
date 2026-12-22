@@ -68,7 +68,7 @@ func _go() -> void:
 	await wait(0.5)
 	main.show_screen("title", {}, true)
 	await settle(1.2)
-	var cb := find_button(main.screen, "Co-op")
+	var cb := find_button(main.screen, "Online Co-op")
 	cb.grab_focus()
 	await settle(0.5)
 	await shot("01_title_coop")
@@ -170,13 +170,9 @@ func _go() -> void:
 				else:
 					main.screen._scout(theirs if theirs != null else reach[0])
 					await wait(0.3)
-				var vb := find_button(main.screen, "Vote for this stop")
+				var vb := find_button(main.screen, "Vote")
 				if vb: vb.pressed.emit()
 				await wait(0.8)
-			"loadout":
-				var sb := find_button(main.screen, "Ready")
-				if sb: sb.pressed.emit()
-				await wait(0.5)
 			"coop_wait":
 				if not did_wait:
 					did_wait = true
@@ -207,6 +203,7 @@ func _battle() -> void:
 	scr.hud.hide_banner()
 	for k in 3:
 		var ids: Array = ctl.loadout_ids()
+		if ids.is_empty(): break
 		ctl.pick_card(ids[k % ids.size()])
 		var cells: Array = ctl.ok_cells().keys()
 		if cells.size(): ctl.cell_tap(cells[cells.size() / 2].x, cells[cells.size() / 2].y)
@@ -220,6 +217,7 @@ func _battle() -> void:
 		if r > 0:
 			for k in 2:
 				var ids: Array = ctl.loadout_ids()
+				if ids.is_empty(): break
 				ctl.pick_card(ids[(k + r) % ids.size()])
 				var cells: Array = ctl.ok_cells().keys()
 				if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)

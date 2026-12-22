@@ -4,6 +4,7 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const D = inNode ? require('./data.js') : root.DATA;
   const Game = inNode ? require('./sim.js') : root.Game;
+  const Bag = inNode ? require('./bag.js') : root.Bag;
   const { FACTIONS, ELEMENTS, BUILDINGS, BONUS_INFO } = D;
   const BASE = {}; BUILDINGS.forEach(b => { BASE[b.id] = b; });
 
@@ -13,7 +14,7 @@
   const MAP_STRAIGHT = 0.85;
   const RUN_CFG = {
     // ---- decided (docs/design-decisions.md) ----
-    lives: 3, offerSize: 3, loadout: 6,
+    lives: 3, offerSize: 3, // no loadout limit: the whole deck comes to every battle (Evan, 2026-12-21: "No limit")
     // ---- placeholders ----
     // map: one entry per floor, bottom to top. 'battle' floors hold battles/elites, 'other' floors hold shop/event/upgrade,
     // 'mixed' floors hold either; 'midboss', 'camp' and 'boss' floors hold that one stop. 6 battle floors (8 since Evan's "2 more") + the mid-run boss
@@ -65,6 +66,15 @@
     // offers: rarity weights (Bronze / Silver / Gold)
     weights: { Bronze: 6, Silver: 3, Gold: 1 },       // placeholder: the starting shop, normal wins, shops
     eliteWeights: { Bronze: 1, Silver: 3, Gold: 3 },  // placeholder: elite wins (rarer buildings)
+    // stat rolls (Evan, 2026-12-21: "some variance in the stats of buildings, rolled each time they are presented as rewards"): every
+    // building on offer rolls up to rollMax percent either way (Evan: "Up to 40%"), in steps of rollStep. A spawner rolls its units' health and damage
+    // apart; an aura rolls two numbers too, and the damage it adds changes by their average, so a perfect roll is as rare on every building.
+    // The price stays the same. 0 turns rolls off. The step is a placeholder.
+    rollMax: 40, rollStep: 5,
+    // how good a copy's roll is (Evan, 2026-12-22: "how close to the maximum rolls each building is ... color coding"), worst to best. `at` is
+    // the least share of the way from the worst roll (0) to the best (1). His colours and his 99%; the names and the other marks are Claude's.
+    // How often each turns up: 12%, 24%, 27%, 21%, 12%, 3%, and 1 in 289.
+    rollRanks: [{ name: 'Cracked', at: 0 }, { name: 'Dull', at: 0.25 }, { name: 'Fair', at: 0.42 }, { name: 'Fine', at: 0.58 }, { name: 'Choice', at: 0.75 }, { name: 'Masterful', at: 0.9 }, { name: 'Flawless', at: 0.99 }],
     // shop
     shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
     price: { Bronze: 40, Silver: 60, Gold: 90 },      // placeholder: building prices
@@ -143,28 +153,68 @@
   const entry = (run, key) => run.pool.find(e => e.key === key) || null;
   // pool buildings a head start can go to: all of them while head starts stack (RUN_CFG.headStack), else those without one
   const upgradable = run => run.pool.filter(e => RUN_CFG.headStack ? headOf(e) + RUN_CFG.headStep <= RUN_CFG.headMax : !e.head).map(e => e.key);
-  function addToPool(run, id) {
-    const b = BASE[id]; if (!b || run.pool.some(e => e.id === id)) return null;
-    const e = { key: 'k' + (run.nextKey++), id, head: 0, faction: b.faction, element: b.element };
+  // every entry is one copy, with its own head start, tags and stat roll; the same building can be owned more than once.
+  // It needs a place in the inventory: the one in `layout` (see bag.js), else the snuggest free one, else null.
+  function addToPool(run, id, roll, layout) {
+    const b = BASE[id]; if (!b) return null;
+    const at = Bag.makePlace(run, id, layout); if (!at) return null;
+    const e = { key: 'k' + (run.nextKey++), id, head: 0, faction: b.faction, element: b.element, at };
+    if (hasRoll(roll)) e.roll = roll.slice();
     run.pool.push(e); return e;
   }
-  // the building definition used in battle; retagged entries get their own registered variant ("base#-#Faction#Element").
+  // ---- stat rolls: percent, whole steps of RUN_CFG.rollStep; [health, damage] for a spawner; an aura's two are averaged ----
+  const hasRoll = roll => Array.isArray(roll) && roll.some(x => x !== 0);
+  // a copy's place between the worst roll (0) and the best (1), and the rank it earns (0 red to 6 holographic); no roll is an average one
+  const rollScore = roll => { const m = RUN_CFG.rollMax; return hasRoll(roll) && m > 0 ? (roll[0] + roll[1] + 2 * m) / (4 * m) : 0.5; };
+  const rankAt = score => { let k = 0; RUN_CFG.rollRanks.forEach((r, i) => { if (score >= r.at - 1e-9) k = i; }); return k; };
+  const rollRank = roll => rankAt(rollScore(roll));
+  // the rank of one number on the card by its own roll; the top rank belongs to a whole copy, so one perfect number shows as orange
+  const statRank = x => Math.min(RUN_CFG.rollRanks.length - 2, rankAt(RUN_CFG.rollMax > 0 ? (x + RUN_CFG.rollMax) / (2 * RUN_CFG.rollMax) : 0.5));
+  function rollFor(run) {
+    const n = RUN_CFG.rollMax > 0 ? Math.floor(RUN_CFG.rollMax / RUN_CFG.rollStep) : 0; if (!n) return null;
+    const one = () => (ri(run, 2 * n + 1) - n) * RUN_CFG.rollStep;
+    return [one(), one()];
+  }
+  const rollAll = (run, ids) => ids.map(() => rollFor(run));
+  function applyRoll(d, roll) {
+    if (d.unit) d.unit = Object.assign({}, d.unit, { hp: d.unit.hp * (100 + roll[0]) / 100, dmg: d.unit.dmg * (100 + roll[1]) / 100 });
+    else d.supRoll = (200 + roll[0] + roll[1]) / 200;
+    d.roll = roll.slice();
+  }
+  // a roll read back from a battle id: null when it isn't one this building could have rolled
+  function readRoll(text) {
+    const parts = String(text).split('_'), roll = parts.map(Number);
+    return roll.length === 2 && roll.every((x, i) => Number.isInteger(x) && String(x) === parts[i] && Math.abs(x) <= RUN_CFG.rollMax && x % RUN_CFG.rollStep === 0) ? roll : null;
+  }
+  // the building definition used in battle; retagged and rolled entries get their own registered variant
+  // ("base#-#Faction#Element", then "#health_damage" for a roll). `copy` (2, 3, ...) tells apart copies in one battle that are otherwise
+  // the same ("#copy" at the end), since each copy is placed once.
   // (Old saves may still carry the removed run upgrades A and B as e.up: they are ignored.)
-  function defFor(e) {
+  function defFor(e, copy) {
     const base = BASE[e.id]; if (!base) return null;
-    if (e.faction === base.faction && e.element === base.element) return base;
-    const id = [base.id, '-', e.faction, e.element].join('#');
+    const rolled = hasRoll(e.roll), nth = copy > 1 ? copy : 0;
+    if (e.faction === base.faction && e.element === base.element && !rolled && !nth) return base;
+    const id = [base.id, '-', e.faction, e.element].concat(rolled || nth ? [rolled ? e.roll.join('_') : ''] : [], nth ? [nth] : []).join('#');
     if (Game.DEF[id]) return Game.DEF[id];
     const d = Object.assign({}, base, { id, base: base.id, faction: e.faction, element: e.element });
+    if (rolled) applyRoll(d, e.roll);
     Game.DEF[id] = d; return d;
+  }
+  // a building on offer, as it would be with the roll it is offered with
+  const offerDef = (id, roll) => defFor({ id, faction: BASE[id].faction, element: BASE[id].element, roll });
+  // the battle definitions of the copies brought, each one its own
+  function battleDefs(entries) {
+    const seen = {};
+    return entries.map(e => { const id = defFor(e).id; seen[id] = (seen[id] || 0) + 1; return defFor(e, seen[id]); });
   }
   // the definition behind a battle id, registering a run variant ("base#-#Faction#Element") if this page has not seen it yet.
   // An id from before head starts ("base#A#..." or "#B#") stands for the same building with no upgrade.
   function defForId(id) {
     if (Game.DEF[id]) return Game.DEF[id];
-    const [base, up, faction, element] = String(id).split('#');
+    const [base, up, faction, element, roll, copy] = String(id).split('#');
     if (!BASE[base] || !FACTIONS.includes(faction) || !ELEMENTS.includes(element) || (up !== '-' && up !== 'A' && up !== 'B')) return null;
-    const d = defFor({ id: base, faction, element });
+    const r = roll ? readRoll(roll) : null, n = copy ? Number(copy) : 0; if ((roll && !r) || (copy && !(Number.isInteger(n) && n >= 2 && n <= 99))) return null;
+    const d = defFor({ id: base, faction, element, roll: r }, n);
     if (d && d.id !== id) Game.DEF[id] = d;
     return d;
   }
@@ -333,8 +383,7 @@
 
   // ---- offers ----
   function buildingCands(run, kind) {
-    const own = new Set(run.pool.map(e => e.id));
-    return BUILDINGS.filter(b => !own.has(b.id) && (kind !== 'loss' || b.rarity === 'Bronze') && (kind !== 'midboss' || b.rarity === 'Gold'));
+    return BUILDINGS.filter(b => (kind !== 'loss' || b.rarity === 'Bronze') && (kind !== 'midboss' || b.rarity === 'Gold'));
   }
   function drawBuildings(run, kind, avoid, count) {
     const w = kind === 'elite' || kind === 'midboss' ? RUN_CFG.eliteWeights : RUN_CFG.weights, n = count || (kind === 'midboss' ? RUN_CFG.midboss.goldChoices : RUN_CFG.offerSize);
@@ -369,18 +418,23 @@
     const c = buildingCands(run, o.kind).filter(b => ok(b) && !o.buildings.includes(b.id));
     if (!c.length) { o.counterId = null; return; }
     const pick = c[Math.floor(rnd(run) * c.length)].id;
-    if (o.buildings.length) o.buildings[Math.floor(rnd(run) * o.buildings.length)] = pick; else o.buildings.push(pick);
+    const at = o.buildings.length ? Math.floor(rnd(run) * o.buildings.length) : 0;
+    o.buildings[at] = pick; o.rolls[at] = rollFor(run);
     o.counterId = pick;
   }
   function makeOffer(run, kind) {
+    const buildings = drawBuildings(run, kind);
     return {
-      kind, buildings: drawBuildings(run, kind), upgrades: kind === 'win' ? drawUpgrades(run) : [],
+      kind, buildings, rolls: rollAll(run, buildings), upgrades: kind === 'win' ? drawUpgrades(run) : [],
       rerolls: { buildings: 0, upgrades: 0 }, rerollCost: { buildings: RUN_CFG.rerollBase, upgrades: RUN_CFG.rerollBase },
       skipValue: RUN_CFG.skipValue, canSkip: true,
     };
   }
+  // a building on offer that has no free place in the inventory as it lies now: moving things about, or selling, may make one
+  const offered = run => (run.phase === 'reward' && run.offer && !(run.offer.relics && run.offer.relics.length) && run.offer.buildings) || [];
+  const needsRoom = run => offered(run).some(id => !Bag.spot(run, id));
   function afterOffer(run) { run.offer = null; run.phase = 'map'; }
-  function pick(run, what, i, path) {
+  function pick(run, what, i, layout) {
     const o = run.offer; if (!o || run.phase !== 'reward') return false;
     if (what === 'relic') { // the elite's (and the mid-run boss's) relic pick comes first, and the offer stays open for its building
       const id = o.relics && o.relics[i]; if (!id || run.relics.includes(id)) return false;
@@ -390,7 +444,7 @@
     if (o.relics && o.relics.length) return false;
     if (what === 'building') {
       const id = o.buildings[i]; if (!id) return false;
-      const e = addToPool(run, id); if (!e) return false;
+      const e = addToPool(run, id, o.rolls && o.rolls[i], layout && typeof layout === 'object' ? layout : null); if (!e) return false;
       log(run, 'Added ' + BASE[id].name + ' to your deck.');
     } else if (what === 'upgrade') { // a head start (the old third argument, a version A or B, is ignored)
       if (o.kind !== 'win') return false;
@@ -410,7 +464,7 @@
     if (which === 'buildings' && buildingCands(run, o.kind).length <= o.buildings.length) return false;
     const c = o.rerollCost[which]; if (c == null || run.crowns < c) return false;
     run.crowns -= c;
-    if (which === 'buildings') { o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.length); ensureCounter(run, o); } else o.upgrades = drawUpgrades(run, o.upgrades);
+    if (which === 'buildings') { o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.length); o.rolls = rollAll(run, o.buildings); ensureCounter(run, o); } else o.upgrades = drawUpgrades(run, o.upgrades);
     o.rerolls[which]++; o.rerollCost[which] = RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
     return true;
   }
@@ -437,18 +491,19 @@
     return run;
   }
   function battleSetup(run, keys) {
-    if (run.phase !== 'loadout' || !Array.isArray(keys) || !keys.length || keys.length > RUN_CFG.loadout) return null;
+    if (run.phase !== 'loadout' || !Array.isArray(keys) || !keys.length) return null;
     if (new Set(keys).size !== keys.length) return null;
     const entries = keys.map(k => entry(run, k)); if (entries.some(e => !e)) return null;
     const n = node(run, run.at); if (!n || !n.enemy) return null;
     const en = n.enemy;
     run.inBattle = n.id; // owner's decision: a battle started and not finished (page reload) counts as a loss
+    const defs = battleDefs(entries);
     const s = {
-      playerIds: entries.map(e => defFor(e).id),
+      playerIds: defs.map(d => d.id),
       enemy: { name: en.name, factions: en.factions.slice(), elements: en.elements.slice(), pool: en.pool.slice(), opening: en.opening.slice(), seed: en.seed, tier: en.tier },
       opts: {
         ai: Object.assign({}, en.ai),
-        player: { tagBonus: tagBonus(run), rules: relicRules(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg, head: headStarts(entries) },
+        player: { tagBonus: tagBonus(run), rules: relicRules(run), towerHp: run.tower.hp, towerDmg: run.tower.dmg, head: headStarts(entries, defs) },
         enemy: Object.assign({}, en.adv, en.rule ? { rules: { [en.rule]: true } } : {}),
       },
     };
@@ -463,7 +518,7 @@
     return s;
   }
   // the head starts of the buildings brought: { battle id: levels } (only the ones that have one)
-  function headStarts(entries) { const h = {}; for (const e of entries) if (headOf(e)) h[defFor(e).id] = headOf(e); return h; }
+  function headStarts(entries, defs) { const h = {}; entries.forEach((e, i) => { if (headOf(e)) h[defs[i].id] = headOf(e); }); return h; }
   // a saved run whose battle was started but never finished (the page was reloaded or closed mid-battle):
   // the owner's decision is that this counts as a loss, like leaving
   function settleReload(run) {
@@ -513,22 +568,25 @@
     const deals = first ? RUN_CFG.firstShopDeals : 0; // the first market's deals (owner's decision): cheap Bronze buildings and one cheap relic
     const items = drawBuildings(run, 'shop', null, RUN_CFG.shopBuildings - deals).map(id => ({ kind: 'building', id, price: priceOf(id), sold: false }));
     if (deals) items.unshift(...drawBuildings(run, 'loss', items.map(x => x.id), deals).filter(id => !items.some(x => x.id === id)).map(id => ({ kind: 'building', id, price: RUN_CFG.firstShopCheap, sold: false, cheap: true })));
+    for (const it of items) it.roll = rollFor(run);
     // the first market's cheap relic is always a rule relic (owner's decision after the tenth playtest's relic pass, "Market relic")
     const free = RELICS.filter(r => !run.relics.includes(r.id)), rule = first ? shuffle(run, free.filter(r => r.rule))[0] : null;
     (rule ? [rule].concat(shuffle(run, free.filter(r => r !== rule))) : shuffle(run, free)).slice(0, RUN_CFG.shopRelics).forEach((r, k) => items.push(first && k === 0
       ? { kind: 'relic', id: r.id, price: RUN_CFG.firstShopRelic, sold: false, cheap: true } : { kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
     items.push({ kind: 'tower', id: 'hp', amount: RUN_CFG.towerHp, price: towerPrice(run), sold: false });
     items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });
+    if (Bag.roomLeft(run)) items.push({ kind: 'room', id: 'room', amount: Bag.roomLeft(run), price: Bag.roomPrice(run), left: Bag.CFG.perShop, sold: false });
     return { items };
   }
   // ---- the starting shop (Evan, 2026-12-21): buildings only, at the usual prices. You need at least one spawner to fight, so a
-  // buy that would leave you without one and unable to afford one is refused, and a reroll always leaves one you can afford. ----
+  // buy that would leave you without one and unable to afford one, or without room for one, is refused, and a reroll always leaves one you can afford. ----
   const isSpawner = id => BASE[id].kind === 'spawner';
+  const SPAWNERS = D.BUILDINGS.filter(b => b.kind === 'spawner').map(b => b.id);
   const hasSpawner = run => run.pool.some(e => isSpawner(e.id));
   const spawnerFor = (run, crowns, but) => run.shop.items.some(it => it !== but && !it.sold && isSpawner(it.id) && it.price <= crowns);
   function stockStart(run) { // fills the unsold places with new buildings, never ones on offer before the reroll or already bought
     const items = run.shop.items, free = items.filter(it => !it.sold), was = free.map(it => it.id).filter(Boolean);
-    const put = (it, id) => { it.id = id; it.price = priceOf(id); };
+    const put = (it, id) => { it.id = id; it.price = priceOf(id); it.roll = rollFor(run); };
     drawBuildings(run, 'start', was.length ? was : null, free.length).forEach((id, k) => put(free[k], id));
     if (!hasSpawner(run) && !spawnerFor(run, run.crowns)) {
       const c = buildingCands(run, 'start').filter(b => isSpawner(b.id) && priceOf(b.id) <= run.crowns);
@@ -541,11 +599,13 @@
     for (let k = 0; k < RUN_CFG.startStock; k++) run.shop.items.push({ kind: 'building', id: null, price: 0, sold: false });
     stockStart(run);
   }
-  // why a ware can't be bought right now: 'sold', 'crowns', 'spawner' (the starting shop only, see above), or null when it can
+  // why a ware can't be bought right now: 'sold', 'crowns', 'spawner' (the starting shop only, see above), 'room' (no free place in
+  // the inventory as it lies now; a buy that sends a layout with a place for it still goes through), or null when it can
   function buyBlock(run, i) {
     const it = run.shop && run.shop.items[i]; if (!it || it.sold) return 'sold';
     if (run.crowns < it.price) return 'crowns';
-    if (run.shop.start && !isSpawner(it.id) && !hasSpawner(run) && !spawnerFor(run, run.crowns - it.price, it)) return 'spawner';
+    if (run.shop.start && !isSpawner(it.id) && !hasSpawner(run) && (!spawnerFor(run, run.crowns - it.price, it) || !Bag.leavesRoom(run, it.id, SPAWNERS))) return 'spawner';
+    if (it.kind === 'building' && !Bag.spot(run, it.id)) return 'room';
     return null;
   }
   const canStart = run => run.phase === 'start-shop' && hasSpawner(run);
@@ -554,25 +614,44 @@
     run.shop.rerolls--; stockStart(run); return true;
   }
   // a save made during the old starting draft opens the starting shop instead
-  function upgradeSave(run) { if (run.phase !== 'start-pick') return false; run.pool = []; openStartShop(run); return true; }
+  // (and one made before the grid inventory gets a place for every building)
+  function upgradeSave(run) {
+    const old = run.phase === 'start-pick';
+    if (old) { run.pool = []; openStartShop(run); }
+    Bag.settle(run); return old;
+  }
 
-  function shopBuy(run, i) {
-    if ((run.phase !== 'shop' && run.phase !== 'start-shop') || !run.shop || buyBlock(run, i)) return false;
+  function shopBuy(run, i, layout) {
+    if ((run.phase !== 'shop' && run.phase !== 'start-shop') || !run.shop) return false;
+    const why = buyBlock(run, i); if (why && !(why === 'room' && layout)) return false;
     const it = run.shop.items[i];
-    if (it.kind === 'building') { if (!addToPool(run, it.id)) return false; log(run, 'Bought ' + BASE[it.id].name + '.'); }
+    if (it.kind === 'building') { if (!addToPool(run, it.id, it.roll, layout)) return false; log(run, 'Bought ' + BASE[it.id].name + '.'); }
     else if (it.kind === 'relic') { if (run.relics.includes(it.id)) return false; run.relics.push(it.id); log(run, 'Bought the relic ' + RELIC[it.id].name + '.'); }
     else if (it.kind === 'tower') { run.tower[it.id] += it.amount; run.tower.bought++; log(run, 'Strengthened your tower (+' + it.amount + (it.id === 'hp' ? ' life' : ' damage') + ').'); }
-    else return false;
+    else if (it.kind === 'room') { // more inventory: it stays for sale at a higher price, perShop times at one market or until the whole grid is open
+      const n = Bag.grow(run, it.amount); run.bag.bought = (run.bag.bought || 0) + 1; run.crowns -= it.price;
+      log(run, 'Bought room for ' + n + ' more tiles in your inventory.');
+      it.amount = Bag.roomLeft(run); it.left--; it.sold = !it.amount || it.left <= 0; if (!it.sold) it.price = Bag.roomPrice(run);
+      return true;
+    } else return false;
     run.crowns -= it.price; it.sold = true;
     for (const x of run.shop.items) if (x.kind === 'tower' && !x.sold) x.price = towerPrice(run);
     if (it.cheap && RUN_CFG.firstShopOneDeal) for (const x of run.shop.items) if (x.cheap && !x.sold) { x.cheap = false; x.dealGone = true; x.price = x.kind === 'relic' ? RUN_CFG.relicPrice : priceOf(x.id); }
     return true;
   }
+  // selling: any time between battles once the run has begun (a full inventory means selling or skipping, and the sims count on it),
+  // but not while a battle is being set up. With a key: is this one for sale? Your last unit building is not.
+  const canSell = (run, key) => run.pool.length > RUN_CFG.minPool && !['start-shop', 'loadout', 'over'].includes(run.phase) &&
+    (key == null || !isSpawner(entry(run, key).id) || run.pool.some(e => e.key !== key && isSpawner(e.id)));
+  // the player moved things about in the inventory (bag.js layout), at any time between battles
+  const arrange = (run, layout) => run.phase !== 'over' && Bag.arrange(run, layout);
   function shopSell(run, key) {
-    if (run.phase !== 'shop' || run.pool.length <= RUN_CFG.minPool) return false;
-    const e = entry(run, key); if (!e) return false;
+    const e = entry(run, key); if (!e || !canSell(run, key)) return false;
     const v = sellValue(run, key); gain(run, v);
-    run.pool = run.pool.filter(x => x !== e); log(run, 'Sold ' + BASE[e.id].name + ' for ' + v + ' ' + NAMES.currency + '.');
+    run.pool = run.pool.filter(x => x !== e);
+    if (run.offer) run.offer.upgrades = run.offer.upgrades.filter(k => k !== key); // it can't get the head start any more
+    if (run.event && run.event.keys) run.event.keys = run.event.keys.filter(k => k !== key);
+    log(run, 'Sold ' + BASE[e.id].name + ' for ' + v + ' ' + NAMES.currency + '.');
     return true;
   }
 
@@ -645,7 +724,7 @@
     seed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
     const run = {
       v: 1, seed, rng: seed ^ 0x5bd1e995, phase: 'start-shop', lives: RUN_CFG.lives, crowns: RUN_CFG.startCrowns,
-      pool: [], nextKey: 1, relics: [], tower: { hp: 0, dmg: 0, bought: 0 },
+      pool: [], bag: { open: Bag.startOpen() }, nextKey: 1, relics: [], tower: { hp: 0, dmg: 0, bought: 0 },
       map: null, at: null, visited: [], offer: null, shop: null, event: null,
       battles: { won: 0, lost: 0 }, result: null, log: [], stats: { crownsEarned: 0 },
     };
@@ -657,7 +736,7 @@
   const Run = {
     RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, beatArmor, settleReload,
     shopBuy, shopSell, sellValue, shopReroll, buyBlock, canStart, upgradeSave, eventChoose, upgradeNode, campChoose, campOptions, isFight, leave, defFor, describeRelic, describeHeadStart, headOf,
-    upgradable, entry, tagBonus, relicRules, dropLostRelics, RULE_RELICS, defForId, makeEnemy, towerPrice,
+    battleDefs, hasRoll, rollScore, rollRank, statRank, offerDef, needsRoom, canSell, arrange, upgradable, entry, tagBonus, relicRules, dropLostRelics, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };
   if (inNode) module.exports = Run; else root.Run = Run;
 })(typeof window !== 'undefined' ? window : globalThis);

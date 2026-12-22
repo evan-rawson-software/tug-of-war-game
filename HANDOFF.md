@@ -64,17 +64,17 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 A whole run plays, and all of this is on `main`:
 
 - The starting shop, the War Map, 36 shaped buildings with Warband models, the new battle HUD and RTS controls, and Evan's notes applied to every screen, all from 2026-12-21 and 22. Partners (bonuses for touching buildings) and economy buildings are gone.
+- Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
+- Your buildings sit in an inventory grid in their real shapes. Room is limited and more is bought at markets (`docs/inventory.md`).
 - Upgrade paths, unit abilities, head starts capped at 2 levels, two acts with rest sites, 12 tag relics and 5 rule relics (Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm, Lone Banner).
 - Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
-Bots win 47% of whole runs; the aim is 45 to 50%.
+The ordinary test bot wins 57% of whole runs with single copies, rolls and the inventory in (400 runs, 2026-12-22); the aim is 45 to 50%, so the balance pass should make enemies tougher.
 
 **Being built on branches.** Not in the game yet; each merges only on Evan's own yes. What was picked is in "Decided, not built yet".
 
 | Branch | What it adds |
 |---|---|
-| `copies-and-rolls` | One placement per copy you own, no limit on buildings in a battle, health and damage rolled on each copy, a colour for how good the roll is |
-| `grid-inventory` | An inventory that is a grid with limited space, with more bought at markets |
 | `new-factions` | Two factions, Beastkin and Automata, 12 buildings, and their models |
 
 **Also under way:** a walk through the whole game that fixes bugs and makes new builds, a new look for the build area and a Blender gold mine, fancier rare and high-level units, and a new critic score of the Godot version. The looks wait for his yes too.

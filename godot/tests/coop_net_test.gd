@@ -237,8 +237,7 @@ func _choose(v: Dictionary) -> Array:
 	var me: int = c.me
 	if c.phase == "loadout":
 		if c.ready[me]: return []
-		var keys: Array = v.pool.map(func(e): return e.key)
-		return ["ready", [keys.slice(0, int(Run.CFG().loadout))]]
+		return ["ready", [v.pool.map(func(e): return e.key)]]
 	if c.phase == "battle": return []
 	if c.phase != "prep" and c.phase != "vote": return []
 	var o = v.get("offer")
@@ -331,6 +330,8 @@ func _process_battle() -> void:
 		var b = s.placed[rng.randi_range(0, s.placed.size() - 1)]
 		ctl.deselect(); ctl.select_building(b.uid); ctl.upgrade("A" if rng.randf() < 0.5 else "B"); return
 	var ids: Array = ctl.loadout_ids()
+	if ids.is_empty():   # every copy is on the board
+		ctl.start_round(); return
 	ctl.pick_card(ids[rng.randi_range(0, ids.size() - 1)])
 	var cells: Dictionary = ctl.ok_cells()
 	if cells.size():

@@ -33,7 +33,7 @@ func _run() -> void:
 		for zoom in [1.0, 0.7, 0.45]:
 			cam.reset_view(); cam.zoom = zoom; cam.centre_on(scr.board.global_position); cam.snap()
 			for uid in scr.board.models:
-				for p in _visible_points(uid, r, 3):
+				for p in _visible_points(uid, r, 4):
 					ctl.deselect(); scr.set("_picked_at", Vector2.INF)
 					click(p)
 					n += 1
@@ -59,7 +59,7 @@ func _run() -> void:
 	# the same spot again: the building behind; a double click stays
 	var spot := Vector2.INF
 	for uid in scr.board.models:
-		for p in _visible_points(uid, r, 3):
+		for p in _visible_points(uid, r, 4):
 			if _all_under(p).size() > 1: spot = p
 	ok(spot != Vector2.INF, "no two buildings behind each other to test")
 	if spot != Vector2.INF:
