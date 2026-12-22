@@ -304,6 +304,12 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
   assert(run.offer.buildings.length === C.midboss.goldChoices && Run.pick(run, 'building', 0) && run.pool.length === n + 1, 'a second copy of a Gold building'); }
   // a lost mid-run boss: a life and the normal loss pick, and the run goes on
   run = fresh(13); goTo(run, 'midboss'); assert(Run.finishBattle(run, false) && run.lives === C.lives - 1 && run.phase === 'reward' && run.offer.kind === 'loss' && !run.stats.midbossWon, 'mid-run boss lost');
+  // the loss reward answers the enemy building that dealt the most damage (copies count as one), not the biggest crowd on the enemy's list
+  { const b = (id, dmgDone) => ({ def: G.DEF[id], dmgDone }), at = id => G.DEF[id].unit.at, crowd = G.DEF.u_fire, ids = D.BUILDINGS.filter(x => x.unit).map(x => x.id);
+    const heavy = ids.find(id => at(id) === 'Heavy'), light = ids.find(id => at(id) !== 'Heavy' && at(id) !== crowd.unit.at);
+    const side = { placed: [b('u_fire', 90), b(heavy, 60), b(light, 100), b(heavy, 60), b(D.BUILDINGS.find(x => x.kind === 'aura').id, 0)] };
+    assert(Run.beatArmor(side) === 'Heavy' && Run.beatArmor({ placed: [b('u_fire', 0)] }) === null && Run.beatArmor(null) === null, 'the armour that beat you');
+    run = fresh(13); goTo(run, 'midboss'); Run.finishBattle(run, false, side); assert(run.offer.counterArmor === 'Heavy' && run.offer.buildings.includes(run.offer.counterId), 'loss reward counters what beat you'); }
   // the camp: a life back (never past the max), a head start (never past headMax), or a market; then the boss
   run = fresh(14); const camp = goTo(run, 'camp'); const boss = Run.node(run, camp.next[0]);
   assert(run.phase === 'camp' && Run.reachable(run).join() === String(boss.id) && boss.type === 'boss', 'camp leads to the boss');

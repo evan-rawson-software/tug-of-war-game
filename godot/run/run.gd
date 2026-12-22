@@ -621,6 +621,21 @@ static func mainArmor(enemy):
 			best = a
 	return best
 
+# the armor of the units from the enemy building that dealt the most damage, as the battle report names it (copies count
+# as one); null when no unit building dealt any. side: the enemy's side of the battle that was lost
+static func beatArmor(side):
+	var by = {}
+	var at = {}
+	for b in (side.placed if side != null else []):
+		if b.def.get("unit") != null:
+			by[b.def.name] = by.get(b.def.name, 0.0) + float(b.dmgDone)
+			at[b.def.name] = b.def.unit.at
+	var best = null
+	for k in by:
+		if by[k] > 0 and (best == null or by[k] > by[best]):
+			best = k
+	return at[best] if best != null else null
+
 static func _counterOk(armor: String, b) -> bool:
 	var m = -1e9
 	for t in GD.TYPE_TABLE:
@@ -858,7 +873,8 @@ static func settleReload(run: Dictionary) -> bool:
 	log_(run, "The page was reloaded during a battle, so it counts as a loss.")
 	return finishBattle(run, false)
 
-static func finishBattle(run: Dictionary, won: bool) -> bool:
+# side: the enemy's side when the battle ended (st.sides[1]), for the loss reward; null when there was no battle to read
+static func finishBattle(run: Dictionary, won: bool, side = null) -> bool:
 	if run.phase != "loadout":
 		return false
 	var n = node(run, run.at)
@@ -911,7 +927,9 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 			return true
 		run.offer = makeOffer(run, "loss")
 		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
-		run.offer.counterArmor = mainArmor(n.enemy)
+		run.offer.counterArmor = beatArmor(side)
+		if run.offer.counterArmor == null:
+			run.offer.counterArmor = mainArmor(n.enemy)
 		ensureCounter(run, run.offer)
 	run.phase = "reward"
 	return true
