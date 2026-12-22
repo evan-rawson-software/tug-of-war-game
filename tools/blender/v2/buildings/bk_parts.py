@@ -2,6 +2,7 @@
 # willow arches, painted standing stones, living roots; nothing sawn, forged or straight. Every one carries a giant
 # carved piece of its beast (ears, claws, horns, wings, a mane), so it reads as the animal that lives there.
 from cell_parts import *
+from races import flat
 
 PAINT = {
     'earth': ('#8a5f3c', 'leather'), 'earthD': ('#5a3c28', 'leather'), 'turf': ('#6f8f36', 'fur'), 'turfL': ('#93ad47', 'fur'), 'turfD': ('#4c6a2a', 'fur'),

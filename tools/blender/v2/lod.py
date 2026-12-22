@@ -36,7 +36,7 @@ WELD = {'o_earth'}
 KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
 
 # the two newest factions: the works' lens and grate, the burrow's ears
-KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',)})
+KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',), 'b_earth': ('claws',), 'b_shadow': ('head',), 'b_storm': ('head', 'chick'), 'b_frost': ('calf',), 'a_storm': ('dr',), 'a_shadow': ('mask', 'turn'), 'a_earth': ('arm',)})
 BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 
 

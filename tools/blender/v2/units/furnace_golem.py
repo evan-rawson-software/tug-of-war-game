@@ -175,12 +175,12 @@ def act_walk(u):
         t = f / n; w = 2 * PI * t
         jolt = sum(math.exp(-((f - c) % n) / 2.2) for c in (1, 16))
         P = merge(STAND, loopburn(f, n, 0.85), {
-            'body': {'l': (0.09 * math.sin(w + 0.35), 0, -0.05 - 0.05 * jolt + 0.03 * math.cos(2 * w + 2.4)), 'r': (0.03, 0.07 * math.sin(w + 0.35), 0.16 * math.cos(w))},
-            'chest': R(0.05 + 0.05 * jolt, -0.04 * math.sin(w + 0.35), -0.3 * math.cos(w)), 'head': R(-0.04, 0, 0.14 * math.cos(w)),
+            'body': {'l': (0.14 * math.sin(w + 0.35), 0, -0.06 - 0.07 * jolt + 0.04 * math.cos(2 * w + 2.4)), 'r': (0.07, 0.13 * math.sin(w + 0.35), 0.24 * math.cos(w))},
+            'chest': R(0.05 + 0.05 * jolt, -0.04 * math.sin(w + 0.35), -0.44 * math.cos(w)), 'head': R(-0.06, 0, 0.2 * math.cos(w)),
             'key': R(0, 2 * PI * tick(f, n, 4), 0), 'door': R(0.12 * jolt)})
-        for k, ph in (('fR', 0.0), ('fL', 0.5)): P['ik:' + k] = gait(t + ph, 0.6, 0.2, duty=0.56, pitch=0.35)
+        for k, ph in (('fR', 0.0), ('fL', 0.5)): P['ik:' + k] = gait(t + ph, 0.8, 0.32, duty=0.55, pitch=0.5)
         sg = math.cos(w)
-        return merge(P, limbs(aR=(0, 0.26 * sg, 0.05 * abs(sg), 0.3 * sg), aL=(0, -0.26 * sg, 0.05 * abs(sg), -0.3 * sg)))
+        return merge(P, limbs(aR=(0, 0.42 * sg, 0.09 * abs(sg), 0.45 * sg), aL=(0, -0.42 * sg, 0.09 * abs(sg), -0.45 * sg)))
     play(u, RIG, pose, n, loop=True, sec=SEC, step=1)
 
 

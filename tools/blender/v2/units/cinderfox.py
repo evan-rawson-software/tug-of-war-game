@@ -58,15 +58,15 @@ def build(u):
     # ---- legs: russet thighs into dark stockings
     for sx, sd in ((-1, '_R'), (1, '_L')):
         a, k, f = (H[b + sd] for b in ('fleg', 'fshin', 'foot'))
-        loft(u, 'fur', 'fleg' + sd, [(a + V((-0.02 * sx, 0.02, 0.14)), 0.04, 0.05), (a + V((0, 0, 0.05)), 0.075, 0.115), (a.lerp(k, 0.45), 0.062, 0.08), (k, 0.045, 0.05)], n=10)
-        u.ball('furD', 'fshin' + sd, 0.05, k, seg=9, rings=6)
-        loft(u, 'furD', 'fshin' + sd, [(k, 0.048, 0.05), (k.lerp(f, 0.5), 0.037, 0.038), (f + V((0, 0, -0.02)), 0.042, 0.042)], n=9)
-        rb.paw(u, 'foot' + sd, f, 0.066, 'furD')
+        loft(u, 'fur', 'fleg' + sd, [(a + V((-0.02 * sx, 0.02, 0.14)), 0.052, 0.065), (a + V((0, 0, 0.05)), 0.098, 0.150), (a.lerp(k, 0.45), 0.081, 0.104), (k, 0.058, 0.065)], n=10)
+        u.ball('furD', 'fshin' + sd, 0.068, k, seg=9, rings=6)
+        loft(u, 'furD', 'fshin' + sd, [(k, 0.067, 0.070), (k.lerp(f, 0.5), 0.052, 0.053), (f + V((0, 0, -0.02)), 0.059, 0.059)], n=9)
+        rb.paw(u, 'foot' + sd, f, 0.074, 'furD')
         a, k, f = (H[b + sd] for b in ('hleg', 'hshin', 'hfoot'))
-        loft(u, 'fur', 'hleg' + sd, [(a + V((-0.03 * sx, 0, 0.13)), 0.05, 0.07), (a + V((0, 0.0, 0.02)), 0.085, 0.15), (a.lerp(k, 0.5) + V((0, -0.02, 0)), 0.07, 0.105), (k, 0.042, 0.048)], n=11)
-        u.ball('furD', 'hshin' + sd, 0.046, k, seg=9, rings=6)
-        loft(u, 'furD', 'hshin' + sd, [(k, 0.044, 0.046), (k.lerp(f, 0.5), 0.035, 0.037), (f + V((0, 0, -0.02)), 0.042, 0.042)], n=9)
-        rb.paw(u, 'hfoot' + sd, f, 0.064, 'furD')
+        loft(u, 'fur', 'hleg' + sd, [(a + V((-0.03 * sx, 0, 0.13)), 0.065, 0.091), (a + V((0, 0.0, 0.02)), 0.111, 0.195), (a.lerp(k, 0.5) + V((0, -0.02, 0)), 0.091, 0.137), (k, 0.055, 0.062)], n=11)
+        u.ball('furD', 'hshin' + sd, 0.064, k, seg=9, rings=6)
+        loft(u, 'furD', 'hshin' + sd, [(k, 0.062, 0.064), (k.lerp(f, 0.5), 0.049, 0.052), (f + V((0, 0, -0.02)), 0.059, 0.059)], n=9)
+        rb.paw(u, 'hfoot' + sd, f, 0.072, 'furD')
     # ---- the ember spiral on each flank and haunch, and ochre dashes along the back
     for sx in (-1, 1):
         decal(u, 'glow', 'body', spiral((0.6 * sx, 0.3, 0.7), 0.12, 'X', turns=1.7, k=26, ph=0.6), (-sx, 0, 0), w=0.034, max_d=0.6)
@@ -112,7 +112,8 @@ SEC = [
     S('ear_R', 0, [('head', 'r', 0, 1.0), ('neck', 'r', 0, 1.0), ('root', 'l', 1, 1.0)], gain=0.5, hz=3.2, zeta=0.35, lim=0.5),
     S('ear_L', 0, [('head', 'r', 0, 1.0), ('neck', 'r', 0, 1.0), ('root', 'l', 1, 1.0)], gain=0.5, hz=3.2, zeta=0.35, lim=0.5),
 ]
-STAND = merge(rb.ZERO, {'tail': R(0.1), 'jaw': R(0.05)})
+# a springy stance: low in front, elbows and hocks bent, one forepaw ahead of the other, head up and turned a little
+STAND = merge(rb.ZERO, {'body': {'l': (0, 0.02, -0.075), 'r': (0.07, 0, 0)}, 'neck': R(-0.14, 0, 0.06), 'head': R(0.05, 0, 0.08), 'tail': R(0.18), 'tail2': R(0.12), 'jaw': R(0.05)}, feet(fR=(-0.035, -0.13, 0), fL=(0.035, 0.0, 0), hR=(-0.03, 0.02, 0), hL=(0.03, 0.13, 0)))
 
 
 def fire(f, amp=1.0, s=1.0):
@@ -168,7 +169,7 @@ def act_attack(u):
     leap = merge(STAND, {'body': {'l': (0, -0.34, 0.2), 'r': (-0.42, 0, 0)}, 'chest': R(-0.12), 'neck': R(0.2), 'head': R(0.15), 'jaw': R(0.75),
         'ear_R': R(0.7), 'ear_L': R(0.7), 'tail': R(-0.3), 'tail2': R(-0.2), 'tail3': R(-0.2)},
         feet(fR=(0, -0.62, 0.62, -0.7), fL=(0, -0.55, 0.5, -0.5), hR=(0, -0.06, 0.02, 0.5), hL=(0, 0.02, 0.0, 0.4)))
-    bite = merge(STAND, {'body': {'l': (0, -0.46, -0.02), 'r': (0.1, 0, 0)}, 'chest': R(0.12), 'neck': R(0.35), 'head': R(0.1), 'jaw': R(-0.02),
+    bite = merge(STAND, {'body': {'l': (0, -0.5, -0.04), 'r': (0.26, 0, 0.12)}, 'chest': R(0.18), 'neck': R(0.3, 0, 0.1), 'head': R(-0.12, 0.22, 0), 'jaw': R(-0.02),
         'ear_R': R(0.6), 'ear_L': R(0.6), 'tail': R(0.4), 'tail2': R(0.3)},
         feet(fR=(0, -0.55, 0.02, 0.1), fL=(0, -0.5, 0, 0), hR=(0, -0.3, 0.06, 0.6), hL=(0, -0.2, 0.0, 0.5)))
     sh1 = merge(bite, {'neck': R(0.05, 0, 0.35), 'head': R(0, 0.35, 0.25), 'body': R(0, 0, 0.08), 'tail': R(0, 0, -0.5)})

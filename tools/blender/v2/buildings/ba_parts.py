@@ -2,6 +2,7 @@
 # copper boilers and saw-tooth roofs with lit glass, brass cogs and pipes on the outside where they can be seen
 # turning. Every one has the faction's single round lens somewhere, looking at you, and a wind-up key.
 from cell_parts import *
+from races import flat
 import race_automata as ra
 from race_automata import gear, lens, key, pipe, rod, gauge, rivets, ring, disc, shell, flag, frame3, rot_to
 
@@ -80,3 +81,42 @@ def furnace_mouth(u, x, y, z, w, h, bars=5, bone='body'):
     for i in range(bars): 
         q = -1 + 2 * (i + 0.5) / bars; u.limb('iron', bone, c + V((w * q, -0.11, 0)), c + V((w * q, -0.11, h * (0.5 + 0.5 * math.sqrt(1 - q * q)))), 0.02, n=6)
     u.box('iron', bone, (w * 2.1, 0.03, 0.035), c + V((0, -0.11, h * 0.44)), bevel=0.006, seg=1)
+
+
+def sentry(u, x, y, z, s=1.0, yaw=0.0, bone='body', plume=True):
+    """A finished Coldsteel Sentry in little, standing to attention."""
+    c, sn = math.cos(yaw), math.sin(yaw); P = lambda a, b, h: V((x + (a * c - b * sn) * s, y + (a * sn + b * c) * s, z + h * s)); f = V((sn, -c, 0))
+    for sx in (-1, 1): u.limb('verd', bone, P(0.055 * sx, 0, 0.0), P(0.05 * sx, 0, 0.24), 0.045 * s, 0.035 * s, n=7); u.limb('enamel', bone, P(0.14 * sx, 0, 0.45), P(0.15 * sx, -0.02, 0.24), 0.035 * s, 0.03 * s, n=6); u.ball('verd', bone, 0.06 * s, P(0.135 * sx, 0, 0.47), seg=8, rings=5)
+    loft(u, 'enamel', bone, [(P(0, 0, 0.22), 0.09 * s, 0.075 * s), (P(0, 0, 0.36), 0.12 * s, 0.09 * s), (P(0, 0, 0.5), 0.1 * s, 0.08 * s)], n=10, power=2.4, side=(c, sn, 0)); u.box('team', bone, (0.2 * s, 0.17 * s, 0.05 * s), P(0, 0, 0.27), rot=(0, 0, yaw), bevel=0.006, seg=1)
+    u.ball('verd', bone, 0.07 * s, P(0, 0, 0.57), seg=10, rings=6); lens(u, bone, P(0, -0.055, 0.575), 0.034 * s, f, lid=False); u.cyl('enamel', bone, 0.07 * s, 0.085 * s, 0.17 * s, P(0, 0, 0.71), n=12); ring(u, 'copper', bone, P(0, 0, 0.63), 0.074 * s, 0.012 * s, (0, 0, 1), seg=12, rseg=5)
+    if plume: u.limb('team', bone, P(0, 0.05, 0.74), P(0, 0.05, 0.92), 0.02 * s, 0.03 * s, n=6)
+
+
+def drone(u, c, s=1.0, bone='body', rotor=None, up=True):
+    """A Spark Drone in little. c: the middle of its body."""
+    C = V(c); rotor = rotor or bone
+    u.lathe('enamel', bone, [(0.1 * s, 0.4 * s), (0.25 * s, 0.32 * s), (0.36 * s, 0.17 * s), (0.39 * s, 0.03 * s)], C, n=14); u.lathe('verd', bone, [(0.4 * s, 0.04 * s), (0.4 * s, -0.1 * s)], C, n=14); u.lathe('copper', bone, [(0.385 * s, -0.09 * s), (0.27 * s, -0.29 * s), (0.0, -0.37 * s)], C, n=14); ring(u, 'brass', bone, C + V((0, 0, 0.04 * s)), 0.395 * s, 0.025 * s, (0, 0, 1), seg=16, rseg=5)
+    lens(u, bone, C + V((0, -0.33 * s, 0.03 * s)), 0.21 * s, (0, -1, 0.05))
+    if up:
+        u.cyl('ironD', bone, 0.07 * s, 0.05 * s, 0.16 * s, C + V((0, 0, 0.46 * s)), n=8); R0 = C + V((0, 0, 0.56 * s))
+        for k in range(4): a = PI / 2 * k + 0.3; d = V((math.cos(a), math.sin(a), 0)); flat(u, 'verd', rotor, R0 + d * 0.04 * s, d, V((-math.sin(a), math.cos(a), 0.3)).normalized(), [(0, -0.03 * s), (0.5 * s, -0.09 * s), (0.56 * s, 0), (0.5 * s, 0.08 * s), (0, 0.03 * s)], thick=0.022 * s)
+        u.ball('brass', rotor, 0.075 * s, R0, seg=8, rings=5)
+
+
+def bolts(u, bone, a, b, r=0.02, k=6, j=0.08, seed=0, mat='glow'):
+    """A crooked spark from a to b."""
+    a, b = V(a), V(b); d = b - a; s = d.cross(V((0.3, 0.5, 1))).normalized(); t = d.cross(s).normalized()
+    pts = [a] + [a.lerp(b, i / k) + s * j * math.sin(i * 2.4 + seed) + t * j * math.cos(i * 3.1 + seed * 2) for i in range(1, k)] + [b]
+    for p, q in zip(pts, pts[1:]): u.limb(mat, bone, p, q, r, r * 0.85, n=4, smooth=False)
+
+
+def mirror(u, bone, c, w, h, yaw=0.0, tilt=0.0, frame=0.045, beads=12, shine=True):
+    """A standing oval mirror in a copper frame, facing -Y turned by yaw."""
+    c = V(c); M = Matrix.Rotation(yaw, 3, 'Z') @ Matrix.Rotation(tilt, 3, 'X'); at = lambda x, y, z: c + M @ V((x, y, z)); e = Euler((tilt, 0, yaw))
+    ov = [(math.sin(2 * PI * i / 24), math.cos(2 * PI * i / 24)) for i in range(24)]
+    u.plate('ironD', bone, [(x * w * 1.05, z * h * 1.03) for x, z in ov], at(0, 0.03, 0), rot=(tilt, 0, yaw), thick=0.05); u.plate('mirror', bone, [(x * w * 0.94, z * h * 0.96) for x, z in ov], at(0, -0.012, 0), rot=(tilt, 0, yaw), thick=0.04)
+    pts = [at(x * w * 1.02, -0.02, z * h * 1.01) for x, z in ov]
+    for p, q in zip(pts, pts[1:] + pts[:1]): u.limb('copper', bone, p, q, frame, n=6)
+    for i in range(beads): a = 2 * PI * i / beads; u.ball('brass', bone, frame * 0.8, at(math.sin(a) * w * 1.02, -0.05, math.cos(a) * h * 1.01), seg=6, rings=4)
+    if shine:
+        for x0, ww in ((-0.4, 0.2), (0.0, 0.1)): u.poly('mirrorL', bone, [at((x0 - 0.05) * w, -0.036, -0.55 * h), at((x0 + ww - 0.05) * w, -0.036, -0.55 * h), at((x0 + ww + 0.45) * w, -0.036, 0.55 * h), at((x0 + 0.45) * w, -0.036, 0.55 * h)], solid=0.006)
