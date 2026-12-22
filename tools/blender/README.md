@@ -17,8 +17,8 @@ To view it, serve the repository over http (`python3 -m http.server`) and open `
 The battles draw the light copies in `assets/units/lod/` (see `godot/battle/battle_units.gd`). After building or changing a
 unit, make its light copy and check it: `cd tools/blender && timeout 900 /home/claude/bl/bin/python lod.py <slug> --sheet`
 (the sheet, full above light from the battle camera, goes to `/tmp/blendwork/lod_sheet_0.png`), then
-`node tests/unit-models.js`. The frame on which the attack's blow lands (or the arrow or shot leaves) is listed per unit
-in `HIT` in `godot/battle/battle_units.gd` and in `src/unit-models-core.js` (which the check reads): keep both in step with the unit's `act_attack`. Shots leave from a bone named
+`godot/tests/unit_models_test.gd`. The frame on which the attack's blow lands (or the arrow or shot leaves) is listed per unit
+in `HIT` in `godot/battle/battle_units.gd` for the Classic units: keep it in step with the unit's `act_attack`. Shots leave from a bone named
 `arrow`, `load`, `flash`, `barrel` or `tip`. Sizes on the lane follow the heights below (1 m = 1.2 world units).
 
 ## Race parts (races.py)

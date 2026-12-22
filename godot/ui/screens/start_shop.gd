@@ -1,4 +1,4 @@
-# The starting shop (src/run-ui.js): the run opens with 160 crowns to spend on 8 buildings, one free reroll, and "Spend
+# The starting shop: the run opens with 160 crowns to spend on 8 buildings, one free reroll, and "Spend
 # it or lose it" (Evan, 2026-12-21): crowns left over are gone once the run begins. It is the market's shelf (shop.gd)
 # with your inventory so far under it.
 extends "res://godot/ui/screens/shop.gd"

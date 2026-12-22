@@ -1,9 +1,9 @@
 # One co-op run as this copy of the game takes part in it: the room (net_room.gd over ENet or Steam), the co-op state
-# on the host (godot/run/coop.gd) and the view each player draws. The run flow is the browser demo's (src/run-ui.js,
-# "co-op"): the host applies every player's actions to the one co-op state and sends each player their view; the
+# on the host (godot/run/coop.gd) and the view each player draws. The run flow:
+# the host applies every player's actions to the one co-op state and sends each player their view; the
 # others send their actions and draw the views they get. Host-authoritative throughout.
 #
-# Battles are lockstep, not mirrored (the demo's host streams unit positions instead): every copy runs the same battle
+# Battles are lockstep, not mirrored (the host streams no unit positions): every copy runs the same battle
 # on its own battle screen from the same setup, and every building action and round start goes through the host,
 # which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
 # order between the same rounds. Nobody acts during combat, so nothing else needs sending. After every round each
@@ -41,7 +41,7 @@ var kind := ""                     # "enet" or "steam"
 var coop: Dictionary = {}          # host only: the co-op state
 var view: Dictionary = {}          # this player's latest view
 var pv = 0                         # host: [per player]; guest: the step counter the host last sent
-var _pend := 0                     # guest: when the last action went out (one at a time, like the demo)
+var _pend := 0                     # guest: when the last action went out (one at a time)
 var _key := ""
 var seed_override = null           # tests: the run's seed
 var room_silent := 15.0            # seconds of silence before a player counts as gone (tests shorten it)
@@ -170,7 +170,7 @@ func _on_closed(text: String) -> void:
 	ended.emit(text)
 
 # ---------- the run ----------
-# this player's action on their run (src/run-ui.js call()); the answer comes back as view_changed
+# this player's action on their run; the answer comes back as view_changed
 func act(name: String, args: Array = []) -> bool:
 	if over or not started and is_host: return false
 	if is_host:

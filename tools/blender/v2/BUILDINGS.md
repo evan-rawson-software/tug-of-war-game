@@ -7,11 +7,11 @@ Original art only: the feel of a hand-painted RTS base, never a copy of any real
 
 Read `ART.md` (the Warband look and faction palettes), then `kit.py` and `buildings/_template.py`. Each building is
 one script, `buildings/<id>.py`, built with the same kit as the units. Read what the Classic
-building shows in `docs/building-models.md`, and its footprint and unit in `src/data.js`.
+building shows in `docs/building-models.md`, and its footprint and unit in `godot/data/game_data.json`.
 
 ## Every building
 - **Shape and origin.** Every building covers its own shape, made of whole tiles (Evan, 2026-12-21: "I want the
-  buildings to have more interesting shapes"): the `shape` rows in `src/data.js`, back row first, front row last.
+  buildings to have more interesting shapes"): the `shape` rows in `godot/data/game_data.json`, back row first, front row last.
   `buildings/shape.py` reads it: `T = Shape(ID)`, then `T.at(col, row)` is the middle of a tile, `T.rect(col, row)` its
   usable part, `T.floor(u, 'earth')` a ground slab. 1 Blender metre = 1 tile at every size (nothing is scaled up any
   more). The origin is the middle of the box around the shape, on the plinth's top (the game draws the stone plinth

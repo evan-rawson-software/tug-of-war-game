@@ -2,7 +2,7 @@
 
 A roguelite deckbuilder, base builder, tug of war autobattler, made in Godot 4.7 for Steam (Windows, Linux and Steam Deck): the whole run in 3D, solo or in co-op.
 
-Status (2026-12-22): a whole run plays from start to finish. The browser demo that came first is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it, up to commit `dac0324`. A few of its files are still in `src/` because the game's numbers and most test runs come from them. They go once Godot does that work itself: see "What is left in `src/`" below.
+Status (2026-12-22): a whole run plays from start to finish. The browser demo that came first, and all its code, is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it. Godot is the only version, and its tests, practice battles and Echo maker run in Godot too.
 
 Evan decides the design; most numbers are still placeholders. What is decided, and what is decided but not built yet, is in `docs/design-decisions.md`. New here? Read `HANDOFF.md`.
 
@@ -10,7 +10,7 @@ Evan decides the design; most numbers are still placeholders. What is decided, a
 
 Open the folder in Godot 4.7 and press Play, or run `godot --path .`. The main scene is `godot/ui/main.tscn`. `export_presets.cfg` builds it for Windows and Linux (into `build/`).
 
-A run: spend 160 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. Once you own more than six buildings, you choose six before each battle. The Guide walks a new player through it and can be replayed from Settings.
+A run: spend 160 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. The Guide walks a new player through it and can be replayed from Settings.
 
 ### Co-op
 
@@ -25,7 +25,8 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | Path | What it is |
 |---|---|
 | `docs/design-decisions.md` | Every decision Evan has confirmed, and the ones not built yet. Anything not in it is undecided. |
-| `docs/building-roster.md` | The 48 buildings and their numbers, generated from `src/data.js`. |
+| `docs/building-roster.md` | The 48 buildings and their numbers, written by `godot/bots/make_roster.gd`. |
+| `docs/numbers.md` | Every number in `godot/data/game_data.json`: what it means, which ones Evan decided, and what to run after changing one. |
 | `docs/building-shapes.png` | A picture of every building's shape. |
 | `docs/run-layer.md` | How a run works: its rules, placeholder numbers, co-op defaults and the names Claude made up. |
 | `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, `docs/playtest-10-relic-critic-report.md` and `docs/critic-pass-11-report.md`). Dated records. |
@@ -45,83 +46,56 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | `docs/ui-wording.md` | The first UI and wording pass (2026-12-17), before and after. A dated record. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
 | `godot/` | The game. Folders below. `project.godot`, `export_presets.cfg` and `steam_appid.txt` sit at the root, and `addons/godotsteam/` is GodotSteam. |
-| `src/` | The rules in plain JavaScript, left over from the browser demo and on their way out. Files below. |
-| `tests/` | Headless battle, run, co-op, shape, Echo, card text and unit model checks on the JavaScript rules, and `tests/parity/`, which plays the same battles and runs under both and compares them. The Godot tests are in `godot/`. |
-| `tools/` | Data and doc makers: `gen-roster.js`, `export-godot-data.js`, `export-godot-echoes.js`, `make-echoes.js` and `echo-bot.js`. Viewer pages for the models: `model-viewer.html` and `art-compare.html` (serve the folder over http, for example with `python3 -m http.server`). |
+| `tools/` | Viewer pages for the models: `model-viewer.html` and `art-compare.html` (serve the folder over http, for example with `python3 -m http.server`). |
 | `tools/blender/` | The scripts that make the 3D models: `v2/` the Warband units and buildings (`ART.md`, `BUILDINGS.md`), `units/` the Classic units (`README.md`), `logo/` the logo and key art. |
-| `assets/units/` | The 34 unit models (30 spawner units and 4 summoned ones). Classic at the top, Warband in `v2/`; each has light copies in `lod/` that the battles draw. |
-| `assets/buildings/v2/` | The 36 Warband buildings and the tower, with light copies in `lod/`. |
+| `assets/units/` | The unit models: Warband in `v2/` (40 spawner units and 4 summoned ones), Classic at the top (34, no Beastkin or Automata); each has light copies in `lod/` that the battles draw. |
+| `assets/buildings/v2/` | The 48 Warband buildings, the tower and the gold mine, with light copies in `lod/`. |
 
 ### `godot/`
 
 | Folder | What it does |
 |---|---|
-| `sim/`, `run/` | The battle rules and the run, ported line by line from `src/sim.js`, `src/run.js` and `src/coop.js`. |
-| `data/` | Numbers, texts and training Echoes, exported from `src/`. Generated, don't edit. |
+| `sim/`, `run/` | The battle rules, and the run's: map, offers, markets, the inventory grid, co-op. |
+| `data/` | `game_data.json`: every number, building, card text, relic and name. Edit it by hand; `docs/numbers.md` explains each one. `training_echoes.json` is made by `bots/make_echoes.gd`. |
+| `bots/` | Bots that play whole runs without a screen: win rates (`sims.gd`), training Echoes (`make_echoes.gd`) and the roster page (`make_roster.gd`). Not in the exported game. |
 | `ui/` | The run's screens, menus, Settings, the Guide, Run history, music and the War Map. |
 | `battle_ui/` | The battle screen: board, HUD, controls, building models and the report. |
 | `battle/` | The 3D battlefield, units, effects and camera. |
 | `net/` | Co-op: the room, Steam and local network connections, and lockstep battles. |
 | `steam/` | Steam and Echoes through Steam. See its `README.md`. |
-| `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. Each file's header says how to run it. |
-
-### What is left in `src/`
-
-No page or screen: only what the game's data and the test runs still need.
-
-| File | What it does | Goes when |
-|---|---|---|
-| `data.js`, `cards.js` | The numbers, the buildings and the cards' short text. `godot/data/game_data.json` is exported from them. | That JSON is the file people edit |
-| `sim.js`, `run.js`, `coop.js` | The battle, run and co-op rules. Most tests and every win-rate sim run on them. | The tests and sims run on Godot |
-| `bag.js` | The inventory grid's rules (`docs/inventory.md`). | The tests and sims run on Godot |
-| `echo.js`, `echoes-training.js` | Echoes, and the training ones the test bot recorded. | Godot records them |
-| `unit-models-core.js` | Reads the unit models for `tests/unit-models.js`. | That check runs on Godot |
+| `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. `tests/all.gd` runs them all; each file's header says what it checks. |
 
 ## Checks
 
-The rules in `src/`:
+With Godot 4.7 on the path, from the project's folder:
 
 ```
-node tests/battles.js        # 40 seeded battles, random-buying bot against the AI
-node tests/unit-motion.js    # no unit moves farther in a tick than its speed allows, and a dive is never undone
-node tests/range.js          # the tower outranges every unit, whatever raises a range
-node tests/pit-opening.js    # one strong opening against 12 enemies
-node tests/carry-stats.js    # how much of a win one building type accounts for
-node tests/shapes.js         # building shapes: every shape is one piece, turns come round, sets of six fit the board
-node tests/bag.js            # the inventory grid: shapes, room, selling, never stuck
-node tests/run.js            # bots play whole runs with real battles
-node tests/echoes.js         # battles replay the same; Echoes rebuild their recorded bases
-node tests/cards.js          # short card text matches the buildings
-node tests/unit-models.js    # every unit has a model and a light copy; they read, stand and face right; hits line up with the damage
-node tests/coop-battles.js   # co-op battles with 2 to 4 bases a side
-node tests/copies.js         # one placement per copy, stat rolls and their ranks
-node tests/coop-run.js       # whole co-op runs played by bots (2, 3 and 4 players, one leaving)
+godot --headless --path . --import                            # once after a fresh clone
+godot --headless --path . -s godot/tests/all.gd               # every test, several at a time
+godot --headless --path . -s godot/tests/all.gd -- cards run  # only the tests with these words in their names
 ```
 
-The game (Godot 4.7 on the path, or `GODOT=path/to/godot` for the parity scripts):
+Win rates, from bots playing whole runs:
 
 ```
-tests/parity/compare.sh        # the same battles under both sets of rules, round for round
-tests/parity/run-compare.sh    # the same runs, step by step
-tests/parity/coop-compare.sh   # the same co-op runs
-godot --headless --path . -s godot/battle_ui/tests/screen_test.gd           # battles through the battle screen
-godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant     # whole runs through the screens
+godot --headless --path . -s godot/bots/sims.gd -- runs=400                                    # wins, where runs end, each building's rate
+godot --headless --path . -s godot/bots/sims.gd -- runs=400 'patch={"h_fire": {"cost": 60}}'   # the same with a number changed, the file left alone
 ```
 
-More Godot tests are in the three `tests/` folders above.
+The bot plays an ordinary game; the aim is 45 to 50% wins with it. `strong=true` plays better, and `force=ID head_to=ID` builds around one building. 400 runs take about 16 minutes on 4 cores.
 
-After changing rules or numbers in `src/`, make the same rule change in `godot/`, then run these in order:
+After changing a rule or a number, run these in order (the first only when the change is more than words):
 
 ```
-node tools/gen-roster.js            # the roster doc
-node tools/make-echoes.js           # training Echoes, or battles quietly fall back to the AI
-node tools/export-godot-data.js     # numbers and texts for Godot (--check only compares)
-node tools/export-godot-echoes.js   # Echoes for Godot (--check only compares)
+godot --headless --path . -s godot/bots/make_echoes.gd   # training Echoes, or battles quietly fall back to the enemy AI
+godot --headless --path . -s godot/bots/make_roster.gd   # the roster page
+godot --headless --path . -s godot/tests/all.gd
 ```
+
+After changing a rule in `godot/sim/`, raise `SIM_VERSION` in `godot/steam/echo_store.gd`, so Echoes recorded under the old rule aren't fought.
 
 ## Where it is going
 
-- Godot on its own: `godot/data/game_data.json` becomes the source of the numbers, the tests and sims run on Godot, and `src/`, the parity checks and the export tools go.
 - Steam launch on Windows, Linux and Steam Deck; Mac and phones after launch. Steam runs on Valve's test app (480) until Evan has signed up for Steamworks.
 - Art: hand-painted textures, the Warcraft 3 look, made by Claude and reviewed by Evan.
 - Echoes are shared as small files attached to Steam leaderboard entries, so no server is needed. Without Steam you meet training Echoes and your own past runs.

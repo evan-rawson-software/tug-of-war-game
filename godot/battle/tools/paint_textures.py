@@ -1,6 +1,5 @@
 #!/usr/bin/env python3
-"""Paints the battle view's surface textures: a port of paint() in src/lane3d.js (the art style page's painter) to
-numpy, so the Godot port gets the same hand-painted look without a browser.
+"""Paints the battle view's surface textures with numpy, in the hand-painted look of the art style page.
 
 Writes godot/battle/textures/paint/<hex>_<kind>.png for every line "<hex> <kind>" in paints.txt (next to the
 textures), plus the sprites the view needs (soft glow, smoke puff, blob shadow, ring).
@@ -13,11 +12,11 @@ from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'textures')
-N = 256          # texture size (the demo uses 128; twice as sharp here)
+N = 256          # texture size
 
 
 def rng(seed):
-    """mulberry32, as in lane3d.js, so the same hex and kind give the same strokes"""
+    """mulberry32, so the same hex and kind give the same strokes"""
     s = [seed & 0xFFFFFFFF]
     def imul(a, b):
         return ((a & 0xFFFFFFFF) * (b & 0xFFFFFFFF)) & 0xFFFFFFFF

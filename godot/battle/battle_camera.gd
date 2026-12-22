@@ -1,4 +1,4 @@
-# The battle camera ("Lanewatch"): frames the lane like src/lane3d.js (both towers in view, the lane running from the
+# The battle camera ("Lanewatch"): frames the lane (both towers in view, the lane running from the
 # bottom left up to the top right, your tower at the bottom), and lets the player look around as in an RTS: WASD or the
 # arrow keys, the mouse at the screen's edge, a drag (middle, left or right button, one finger) and the right stick
 # (tow_look_x / tow_look_y) pan; wheel or pinch zooms toward the pointer; look_at_base, look_at and reset_view jump. The
@@ -64,7 +64,7 @@ func _ready() -> void:
 		read.call("controls")
 		gs.changed.connect(read)
 
-# ---------- framing (lane3d.js fitAz) ----------
+# ---------- framing ----------
 func _place(az: float, d: float, tgt: Vector3, el: float = EL) -> Transform3D:
 	var pos := Vector3(tgt.x - cos(el) * cos(az) * d, tgt.y + sin(el) * d, tgt.z + cos(el) * sin(az) * d)
 	return Transform3D(Basis.looking_at(tgt - pos, Vector3.UP), pos)

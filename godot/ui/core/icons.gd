@@ -1,5 +1,4 @@
-# The interface's icons, drawn from the same SVG glyphs as the browser demo (src/cards.js GLY, src/run-ui.js ICON and
-# RULE_ICON, src/screens3d.js BADGE), rasterised once by Godot's SVG reader and cached.
+# The interface's icons, drawn from SVG glyphs, rasterised once by Godot's SVG reader and cached.
 # icon(name, px) for plain icons; faction(f), element(e), brass(glyph) for the round card badges; badge(type) for the
 # painted map-stop badges.
 extends RefCounted
@@ -20,7 +19,7 @@ const GLY := {
 	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
 }
 
-# the run screens' own icons (src/run-ui.js ICON), viewBox 0 0 32 32 unless the string brings its own svg
+# the run screens' own icons, viewBox 0 0 32 32 unless the string brings its own svg
 const RUN := {
 	"battle": "<g stroke=\"#fff6dc\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M6 6 L22 22M26 6 L10 22\"/><path d=\"M18 26 L26 18M6 18 L14 26\"/></g>",
 	"heart_lost": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 21.6C6.2 17.6 1.6 13.6 1.6 8.7C1.6 5.3 4.2 2.8 7.3 2.8C9.2 2.8 10.9 3.7 12 5.3C13.1 3.7 14.8 2.8 16.7 2.8C19.8 2.8 22.4 5.3 22.4 8.7C22.4 13.6 17.8 17.6 12 21.6Z\" fill=\"#2a2230\" stroke=\"#6b6470\" stroke-width=\"1.5\"/><path d=\"M12 5.5L10 9.5L13.5 12L11 16.5\" stroke=\"#6b6470\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
@@ -31,7 +30,7 @@ const RUN := {
 	"floor": "<svg viewBox=\"0 0 20 20\"><path d=\"M3 17h14M5 17V9l5-5 5 5v8\" fill=\"#3a3440\" stroke=\"#D9A441\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/><path d=\"M8.5 17v-4h3v4\" fill=\"none\" stroke=\"#D9A441\" stroke-width=\"1.2\"/></svg>",
 }
 
-# rule relics have their own marks (src/run-ui.js RULE_ICON), viewBox 0 0 20 20
+# rule relics have their own marks, viewBox 0 0 20 20
 const RULE_ICON := {
 	"r_lattice": "<path d=\"M10 2 18 10 10 18 2 10Z\" fill=\"#2F5E7A\" stroke=\"#BFE3F5\"/><path d=\"M10 4v12M4 10h12M6 6l8 8M14 6l-8 8\" stroke=\"#BFE3F5\" stroke-width=\".9\"/>",
 	"r_pennant": "<path d=\"M4 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M5 3l12 3.5L5 10z\" fill=\"#3E6FB0\" stroke=\"#F0E3C0\" stroke-width=\".8\"/><path d=\"M5 5.3l7.6 1.2L5 7.7z\" fill=\"#C8463A\"/><path d=\"M5 6.5l3.8 0 -3.8 1.2z\" fill=\"#E8C14A\"/>",
@@ -40,7 +39,7 @@ const RULE_ICON := {
 	"r_lone": "<path d=\"M6 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M7 3h10l-3 3.5 3 3.5H7z\" fill=\"#B23A2E\" stroke=\"#F3A79C\" stroke-width=\".8\"/>",
 }
 
-# the painted map-stop badges (src/screens3d.js BADGE): face colour and glyph on a 24 grid
+# the painted map-stop badges: face colour and glyph on a 24 grid
 const BADGE := {
 	"battle": ["#9c2f26", "M5 19L17 6M15 4l4-.5-.5 4M6.5 14.5l3 3M19 19L7 6M9 4L5 3.5l.5 4M17.5 14.5l-3 3"],
 	"elite": ["#4d2346", "M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1M4 6l2 3M20 6l-2 3"],

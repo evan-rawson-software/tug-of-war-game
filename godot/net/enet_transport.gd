@@ -99,7 +99,7 @@ func send(to: int, bytes: PackedByteArray) -> void:
 	peer.put_packet(bytes)
 
 func drop(who: int) -> void:
-	if peer != null and is_host:
+	if peer != null and is_host and peer.get_peer(who) != null and peer.get_peer(who).is_active(): # ENet may have given up on it a moment earlier
 		peer.disconnect_peer(who)
 
 func flush() -> void:

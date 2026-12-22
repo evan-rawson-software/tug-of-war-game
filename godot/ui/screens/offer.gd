@@ -1,4 +1,4 @@
-# Offers (src/run-ui.js renderOffer): a win's reward (a building or a head start for one you own, rerolls for crowns,
+# Offers: a win's reward (a building or a head start for one you own, rerolls for crowns,
 # skip for crowns), an elite's relic pick of three then its rarer buildings, and a loss's Bronze building with the
 # counter to the armour that beat you. The 3D scene puts what is offered on stone pedestals.
 extends "res://godot/ui/core/screen.gd"

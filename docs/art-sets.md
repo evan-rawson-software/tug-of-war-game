@@ -45,7 +45,7 @@ Written by `tools/blender/v2/kit.py` (`finish(..., hit=, ability_hit=)`) next to
   The game lines up the attack's hit frame with the moment the battle deals the damage. It reads the frames from this
   file; the Classic set's are the `HIT` table in `godot/battle/battle_units.gd`.
 - `abilityHit`: the same for the `ability` action (the moment the spell leaves, the ground is struck, the roar peaks).
-- `actions`: each action's last frame (checked against the model by `tests/unit-models.js`); `tris`: the full model's
+- `actions`: each action's last frame (checked against the model by `godot/tests/unit_models_test.gd`); `tris`: the full model's
   triangles.
 
 ## The models

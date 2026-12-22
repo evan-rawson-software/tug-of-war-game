@@ -1,4 +1,4 @@
-# Painted health bars over the units and the towers, and the battle's banner (lane3d.js hpBar and the overlay): a dark
+# Painted health bars over the units and the towers, and the battle's banner: a dark
 # ink rim, a dark track, a cream strip for the damage just taken, the fill in the side's colour with a highlight; the
 # towers' bars are bigger, with quarter marks and a gold rim. Drawn in 2D over the 3D view, so they stay crisp.
 extends Control
@@ -12,7 +12,7 @@ const GOLD := Color("#d9a441")
 var view          # battle_view.gd
 var bar_scale := 1.0
 var draw_usec := 0   # time spent drawing the bars last frame
-var max_bars := 140   # more units than this: no unit bars (the demo's rule), the towers' bars stay
+var max_bars := 140   # more units than this: no unit bars, the towers' bars stay
 
 func _ready() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)

@@ -11,7 +11,7 @@ extends SceneTree
 
 const Coop := preload("res://godot/run/coop.gd")
 const Run := preload("res://godot/run/run.gd")
-const RT := preload("res://godot/tests/run_parity_trace.gd")
+const RT := preload("res://godot/tests/scripted.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
 var args: PackedStringArray
@@ -41,7 +41,7 @@ func _conduct() -> void:
 	for sc in scen:
 		k += 1
 		var t0 := Time.get_ticks_msec()
-		var f := await _scenario(sc, dir, 24800 + k * 3)
+		var f := await _scenario(sc, dir, 26000 + OS.get_process_id() % 100 * 20 + k * 3)   # its own ports, so two copies of the project can be tested at once
 		print("%s %s (%.0f s)" % ["OK  " if f == 0 else "FAIL", sc.name, (Time.get_ticks_msec() - t0) / 1000.0])
 		fails += f
 	print("co-op UI test: %d scenarios, %s" % [scen.size(), "all match" if fails == 0 else "%d failures" % fails])
@@ -234,7 +234,8 @@ func _play() -> void:
 		var c: Dictionary = run.coop
 		if name == "end":
 			if final_hash != "":
-				await frames(30 if p == 0 else 4)   # the host lets the last views go out first
+				if p == 0: await create_timer(3.0).timeout   # the host closes the room for everyone, so the guests go first
+				else: await frames(4)
 				var lb := find_button(main.screen, "Leave the room")
 				_ok(lb != null, "the end screen offers Leave the room")
 				_finish()

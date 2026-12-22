@@ -1,5 +1,5 @@
-# Where the lane is in the world, shared by every part of the battle view: the same mapping as src/lane3d.js, so the
-# Godot battle reads like the browser demo. The lane runs along x (pos 0 at the player's tower, 100 at the enemy's),
+# Where the lane is in the world, shared by every part of the battle view.
+# The lane runs along x (pos 0 at the player's tower, 100 at the enemy's),
 # lat across it along z.
 extends RefCounted
 
@@ -9,14 +9,14 @@ const LANE_HALF := 7.0
 const TOWER_X := [-26.75, 26.75]   # wx(-3.5), wx(103.5)
 const DT := 0.05         # the battle's tick
 
-# team colours (units3d.js TEAMS): main cloth, trim, glow
+# team colours: main cloth, trim, glow
 const TEAMS := [
 	{"main": "#3d6fd6", "trim": "#263f7d", "glow": "#8fd0ff"},
 	{"main": "#cc4538", "trim": "#7c2a22", "glow": "#ffb27a"},
 ]
 const ECOL := {"Fire": "#F28A3C", "Frost": "#9FD8F5", "Storm": "#D9C8FF", "Earth": "#C9A66B", "Shadow": "#B9A4E6", "Light": "#F2E3A0"}
 const FCOL := {"Humans": "#3F6FB5", "Dwarves": "#A8742A", "Elves": "#2E8B57", "Orcs": "#8A4B2A", "Undead": "#6B5B95", "Demons": "#A12F3B", "Beastkin": "#8A9430", "Automata": "#2F8A8F"}
-# co-op: the ring under each player's units, the decided colours (src/coop.js COLOURS: Gold, Teal, Violet, Rose) and
+# co-op: the ring under each player's units, the decided colours and
 # their Colourblind-safe swaps (Yellow, Green, Pink, White)
 const PLAYER_COLS := ["#F2C744", "#3FD6C6", "#C08CFF", "#FF8FC0"]
 const PLAYER_COLS_SAFE := ["#F0E442", "#009E73", "#CC79A7", "#FFFFFF"]

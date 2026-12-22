@@ -1,0 +1,79 @@
+# One placement for each copy you own, and stat rolls (Evan, 2026-12-21).
+extends "res://godot/tests/test.gd"
+
+const S := "h_fire"
+const A := "h_shadow"
+
+func run() -> bool:
+	var run_ := Run.newRun(5)
+	run_.pool = []
+	var n := [0]
+	var own := func(id, roll = null, extra := {}):
+		n[0] += 1
+		var e := {"key": "c%d" % n[0], "id": id, "head": 0, "faction": GD.DEF[id].faction, "element": GD.DEF[id].element}
+		if roll != null: e.roll = roll
+		e.merge(extra, true)
+		run_.pool.append(e)
+	own.call(S); own.call(S); own.call(S, [40, -40]); own.call(S, [40, -40], {"head": 2}); own.call(S, null, {"faction": "Orcs"}); own.call(A, [-40, -40]); own.call("h_earth")
+	# every copy is its own building in battle, and its id says everything about it
+	var defs := Run.battleDefs(run_.pool)
+	var ids := defs.map(func(d): return d.id)
+	var kinds := {}
+	for id in ids: kinds[id] = true
+	ok(kinds.size() == ids.size() and ids[0] == S, "copies told apart: " + str(ids))
+	var was := JSON.stringify(defs)
+	for id in GD.DEF.keys():
+		if "#" in id: GD.DEF.erase(id)
+	ok(JSON.stringify(ids.map(func(id): return Run.defForId(id))) == was, "ids read back the same after a restart")
+	for bad in ["h_fire#-#Humans#Fire#41_0", "h_fire#-#Humans#Fire#3_0", "h_fire#-#Humans#Fire#10", "h_fire#-#Humans#Fire#1e1_0", "h_shadow#-#Humans#Shadow#5",
+			"h_fire#-#Humans#Fire##1", "h_fire#-#Humans#Fire##x", "h_fire#-#Humans#Fire#NaN_0"]:
+		ok(Run.defForId(bad) == null, "refused: " + bad)
+	var u: Dictionary = GD.DEF[S].unit.duplicate()
+	var d2: Dictionary = Run.defForId(ids[2])
+	ok(near(d2.unit.hp, u.hp * 1.4) and near(d2.unit.dmg, u.dmg * 0.6) and d2.unit.ivl == u.ivl and d2.cost == GD.DEF[S].cost and GD.DEF[S].unit.hp == u.hp, "a roll changes health and damage only")
+	# a battle: each copy goes down once, the price climbs over copies, and selling hands the copy back
+	var st := Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"head": {ids[3]: 2}}})
+	var side: Sim.SideState = st.sides[0]
+	side.gold = 1e5
+	open_all(side)
+	var put := func(id):
+		var p = spot(side, GD.DEF[id])
+		return Sim.place(st, 0, id, p[0], p[1], p[2]) if p != null else null
+	var b0 = put.call(ids[0])
+	ok(b0 != null and put.call(ids[0]) == null and Sim.usedUp(side, GD.DEF[ids[0]]) and not Sim.usedUp(side, GD.DEF[ids[1]]), "one placement for each copy")
+	ok(Sim.cost(side, GD.DEF[ids[1]]) == roundf(GD.DEF[S].cost * (1 + GD.CFG.copyStep)), "the second copy costs more")
+	var b1 = put.call(ids[1])
+	var b3 = put.call(ids[3])
+	ok(b3 != null and b3.level == 3, "a head start goes to its own copy")
+	ok(side.counts.get("Humans") == 1 and side.counts.get("Fire") == 1, "copies count once for bonuses")
+	# levels grow a rolled building in step: the roll stays the same share at every level
+	var s1 = Sim.effectiveSpec(side, b3, 1)
+	var s5 = Sim.effectiveSpec(side, b3, 5)
+	var p1 = Sim.effectiveSpec(side, b1, 1)
+	var p5 = Sim.effectiveSpec(side, b1, 5)
+	ok(near(s1.hp / p1.hp, 1.4) and near(s5.hp / p5.hp, 1.4) and near(s5.dmg / p5.dmg, 0.6), "a roll holds at every level")
+	Sim.sell(st, 0, b3.uid)
+	ok(put.call(ids[4]) != null and side.counts.get("Orcs") == 1 and side.counts.get("Fire") == 1 and side.counts.get("Humans") == 1, "a retagged copy counts for its new tag")
+	ok(Sim.sell(st, 0, b0.uid) and put.call(ids[0]) != null, "a sold copy can be placed again")
+	ok(near(Sim.supRoll(GD.DEF[ids[5]]), 0.6) and Sim.supRoll(GD.DEF[A]) == 1, "an aura rolls the damage it adds")
+	# rolls are spread evenly over the whole range
+	var C := Run.CFG()
+	var M := int(C.rollMax)
+	var K := int(C.rollStep)
+	var seen := {}
+	var total := 0
+	for s in range(1, 401):
+		for it in Run.newRun(s).shop.items:
+			for x in it.roll:
+				seen[int(x)] = seen.get(int(x), 0) + 1
+				total += 1
+	var steps := 2 * M / K + 1
+	ok(seen.size() == steps and seen.values().all(func(c): return c > total * 0.7 / steps and c < total * 1.3 / steps), "even rolls " + str(seen))
+	# how good a roll is: the seven ranks, and how often each turns up over every pair of rolls
+	var odds := [0, 0, 0, 0, 0, 0, 0]
+	for a in range(-M, M + 1, K):
+		for b in range(-M, M + 1, K): odds[Run.rollRank([a, b])] += 1
+	ok(odds == [36, 69, 79, 60, 35, 9, 1], "rank odds " + str(odds))
+	ok(Run.rollRank(null) == 2 and Run.rollRank([M, M]) == 6 and Run.rollRank([-M, -M]) == 0 and Run.statRank(M) == 5 and Run.statRank(0) == 2 and Run.statRank(-M) == 0, "ranks")
+	ok(near(Run.offerDef(S, [40, 0]).unit.hp, u.hp * 1.4) and Run.offerDef(S, [0, 0]).id == S, "a card on offer shows its rolled numbers")
+	return true

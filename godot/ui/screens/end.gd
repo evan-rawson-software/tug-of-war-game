@@ -1,4 +1,4 @@
-# The end of a run (src/run-ui.js renderEnd): Run won or Run lost over the fallen tower, the battles won and lost,
+# The end of a run: Run won or Run lost over the fallen tower, the battles won and lost,
 # the floors climbed and crowns earned, the tower's upgrades and relics if there are any, and the Deck in pictures.
 # Main menu or New run.
 extends "res://godot/ui/core/screen.gd"
@@ -87,7 +87,7 @@ func enter(_d := {}) -> void:
 		nm.custom_minimum_size = Vector2(pw, 50 * ts)
 		c.add_child(nm)
 		pg.add_child(c)
-	if main.coop != null:   # co-op: the team's run (src/run-ui.js renderEnd's co-op line), then out of the room
+	if main.coop != null:   # co-op: the team's run, then out of the room
 		var c: Dictionary = run.coop
 		var team := Kit.hbox(28)
 		team.alignment = BoxContainer.ALIGNMENT_CENTER

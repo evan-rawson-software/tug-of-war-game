@@ -1,4 +1,4 @@
-# Settings (src/audio.js openSettings, src/access.js, docs/accessibility.md, docs/controls.md, docs/credits.md):
+# Settings:
 # Sound (Master, Music and Battle sliders, Mute), Accessibility (five options), Controls (settings_controls.gd: the camera
 # options and the keys), Display (full screen, Steam), Credits (the music, fonts and libraries), Debug (the art set, Classic or
 # Warband), and a button that replays the Guide. Every option is one row: its name, then its choices

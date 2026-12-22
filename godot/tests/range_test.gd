@@ -1,6 +1,5 @@
 # The tower outranges every unit (Evan, first playtest): whatever path, level, neighbour or relic raises a unit's range,
-# it stops short of the tower's, and a path that says how long it grows (growTo) says so truthfully. The same checks as
-# tests/range.js on the Godot port, in the port.
+# it stops short of the tower's, and a path that says how long it grows (growTo) says so truthfully.
 # Run: godot --headless --path . -s godot/tests/range_test.gd
 extends SceneTree
 

@@ -1,20 +1,19 @@
-# The tiles a building covers, read from src/data.js, for its Blender script. 1 m = 1 tile; the origin is the middle of the box
+# The tiles a building covers, read from godot/data/game_data.json, for its Blender script. 1 m = 1 tile; the origin is the middle of the box
 # around the shape, on the plinth's top; X right, -Y the front. Row 0 of a shape is the back row (+Y).
 #   T = Shape('h_storm');  T.at(0, 1) -> (x, y) of the middle of the tile in column 0, row 1
 #   T.W, T.D: the box;  T.has(c, r);  T.cells;  T.floor(u, 'earth'): a thin ground slab over every tile
 #   T.edge(c, r) -> which sides of a tile are open: a set of 'L' 'R' 'B' (back) 'F' (front)
 #   u.shape = T: finish() then runs T.check(u), which prints how much of the model hangs outside its tiles, and fails when it is too much,
 #   and the previews show the plinth and a view from straight above
-import os, re
+import json, os
 
-DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', 'src', 'data.js')
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', '..', 'godot', 'data', 'game_data.json')
 INSET = 0.09   # the model stays this far inside the open edges of its tiles (the plinth's rim)
 
 
 class Shape:
     def __init__(self, bid):
-        m = re.search(r"id: '" + bid + r"',.*?shape: \[(.*?)\]", open(DATA, encoding='utf-8').read())
-        self.id, self.rows = bid, re.findall(r"'([#.]+)'", m.group(1))
+        self.id, self.rows = bid, next(b['shape'] for b in json.load(open(DATA, encoding='utf-8'))['BUILDINGS'] if b['id'] == bid)
         self.w, self.h = len(self.rows[0]), len(self.rows)
         self.W, self.D = float(self.w), float(self.h)
         self.cells = [(c, r) for r, row in enumerate(self.rows) for c, ch in enumerate(row) if ch == '#']

@@ -1,5 +1,4 @@
-# The building models, the same as the browser demo's (src/buildings3d.js): their shapes come from
-# data/building_parts.json (recorded from buildings3d.js by tools/record_buildings.mjs), and this file adds what a
+# The building models: the Classic ones' shapes come from data/building_parts.json, and this file adds what a
 # placed building shows on top: one gold stud per level, the team pennants, gold trim and a finial or crown, the glowing
 # edge from level 9, the upgrade path's standard (spearhead A, shield B) and the team-coloured plinth edge. The plinth is
 # cut to the building's shape (building_shape.gd); a model made for a plain box before there were shapes is fitted on it.
@@ -14,7 +13,7 @@
 # (the full one with o.full), set on the plinth's top (0.165). Its meta json's shape says which shape it was made for: the
 # building's own, and it is used as it is, or none, and it is fitted like the Classic ones. The meta also gives the top (labels, the level crown's height) and the crest (where
 # the crown goes). A spawner also shows one of its own units at the front left of the plinth (the unit's Warband light
-# copy, 0.85 tall, the demo's `guard`). Every model is drawn still (each vertex follows one bone, made in its rest pose),
+# copy, 0.85 tall). Every model is drawn still (each vertex follows one bone, made in its rest pose),
 # its mesh copied once without the skin and merged into the look's one mesh. Materials named Team... take the team
 # colour, Glow... the element's glow (shaders/warband_paint.gdshader). A building whose file is missing or fails to load
 # is drawn the Classic way; one with no meta takes its height from the model. tower_mesh() gives the Warband tower.
@@ -111,7 +110,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	root.set_meta("tops", c.tops)
 	return root
 
-# moves a model's flames, orbs and halos (the demo's ANIM table); calm: still
+# moves a model's flames, orbs and halos; calm: still
 static func animate(root: Node3D, t: float, calm := false) -> void:
 	var g := root.get_node_or_null("Model")
 	if g == null: return
@@ -202,7 +201,7 @@ static func _xf(a: Array) -> Transform3D:
 static func _p(hex: String, k: String) -> Array: return ["p", hex, k]
 static func _g(hex: String) -> Array: return ["g", hex]
 
-# the level pieces, the path standard and the team edge (buildings3d.js levels(), studs(), pennant(), pathMark())
+# the level pieces, the path standard and the team edge
 static func _level_parts(def: Dictionary, sh: Dictionary, lv: int, team: int, s: Dictionary, path: String) -> Dictionary:
 	var out := []
 	var moving := []
@@ -387,7 +386,7 @@ static func _white() -> Texture2D:
 
 # the Warband tower (tools/blender/v2/buildings/tower.py) in a side's colour, set by xf (its foot at the origin, front
 # +z, 10.1 tall): {mesh, torches (the torch_L / torch_R points through xf), crystal (its cradle's height, 9.75, before
-# xf)}, or {} with Classic art or if tower.glb fails (then the Classic keep). The glow is Light's, as in the demo.
+# xf)}, or {} with Classic art or if tower.glb fails (then the Classic keep). The glow is Light's.
 static var _towers := {}
 static func tower_mesh(team_hex: String, xf := Transform3D.IDENTITY, full := false) -> Dictionary:
 	if art() != "warband": return {}
@@ -476,7 +475,7 @@ static func _bake(parts: Array) -> ArrayMesh:
 		out.surface_set_material(out.get_surface_count() - 1, _mat(by[k][0]))
 	return out
 
-# ---------- shapes (three.js's, in its axes: a torus and a circle lie in x, y; a lathe turns around y) ----------
+# ---------- shapes ----------
 static var _shapes := {}
 static func _shape(type: String, a: Array) -> Mesh:
 	var key := type + JSON.stringify(a)

@@ -1,4 +1,4 @@
-# Run history (docs/chronicle.md; src/chronicle.js render): Runs (every run, newest first, the run in progress on top;
+# Run history (docs/chronicle.md): Runs (every run, newest first, the run in progress on top;
 # choose one for its numbers, battles, relics and Deck) and Totals (lifetime counts, wins by faction and element, your
 # most used buildings). Icons and pictures say what they can, the rest is in their tooltips (docs/screen-rules.md).
 # LB/RB switch the tabs; B or Menu goes back to the title.

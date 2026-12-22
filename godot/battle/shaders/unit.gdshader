@@ -1,4 +1,4 @@
-// Battle units: the painted texture shows mostly as its own light (like the browser demo's unit-models.js), a little
+// Battle units: the painted texture shows mostly as its own light, a little
 // sun and sky on top; team cloth takes the team colour, glow parts the element colour; hit flash, frozen tint and the
 // cloak's dither come per unit (instance uniforms).
 shader_type spatial;

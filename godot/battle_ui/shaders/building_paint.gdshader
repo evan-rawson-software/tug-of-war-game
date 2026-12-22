@@ -1,6 +1,6 @@
 // The building models' paint: the battle's painted look (godot/battle/shaders/painted.gdshader), but darker toward
-// the model's own foot rather than the ground (the demo's ao(.62, 1.0) on buildings3d.js), and both sides drawn, since
-// some of the demo's shapes (bowls, flags, wings) are seen from inside.
+// the model's own foot rather than the ground, and both sides drawn, since
+// some of the shapes (bowls, flags, wings) are seen from inside.
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled, cull_disabled;
 

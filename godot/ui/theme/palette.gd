@@ -1,5 +1,4 @@
-# The game's shared colours and type, taken from the browser demo (src/index.html :root and its painted surfaces:
-# oak wood, parchment, brass, dark stone). Screens read these instead of writing colours of their own, so the whole
+# The game's shared colours and type (oak wood, parchment, brass, dark stone). Screens read these instead of writing colours of their own, so the whole
 # game keeps one look. Add new entries rather than renaming old ones: other screens use them.
 extends RefCounted
 
@@ -20,7 +19,7 @@ const STONE := Color("#4d4655")
 const GRASS := Color("#6f9e45")
 const RARITY := {"Bronze": Color("#D29A63"), "Silver": Color("#C9CDD6"), "Gold": Color("#D9A441")}
 
-# Display type (titles, names) and body type, as in the demo: Cinzel and Alegreya Sans (both SIL Open Font License).
+# Display type (titles, names) and body type: Cinzel and Alegreya Sans (both SIL Open Font License).
 # The files live in godot/ui/fonts/ once added; until then Godot's default font is used.
 const FONT_DISPLAY_PATH := "res://godot/ui/fonts/Cinzel.ttf"
 const FONT_BODY_PATH := "res://godot/ui/fonts/AlegreyaSans-Regular.ttf"
@@ -28,7 +27,7 @@ const FONT_BODY_PATH := "res://godot/ui/fonts/AlegreyaSans-Regular.ttf"
 # ---- added for the game shell and run screens (godot/ui/) ----
 const FONT_BODY_BOLD_PATH := "res://godot/ui/fonts/AlegreyaSans-Bold.ttf"
 const FONT_BODY_MEDIUM_PATH := "res://godot/ui/fonts/AlegreyaSans-Medium.ttf"
-# faction, element and rarity colours of the cards and banners (src/cards.js, src/screens3d.js)
+# faction, element and rarity colours of the cards and banners
 const FCOL := {"Humans": Color("#3F6FB5"), "Dwarves": Color("#A8742A"), "Elves": Color("#2E8B57"), "Orcs": Color("#8A4B2A"), "Undead": Color("#6B5B95"), "Demons": Color("#A12F3B"), "Beastkin": Color("#8A9430"), "Automata": Color("#2F8A8F")}
 const ECOL := {"Fire": Color("#F28A3C"), "Frost": Color("#9FD8F5"), "Storm": Color("#D9C8FF"), "Earth": Color("#C9A66B"), "Shadow": Color("#B9A4E6"), "Light": Color("#F2E3A0")}
 const RCOL := {"Bronze": Color("#c0804a"), "Silver": Color("#c9cdd6"), "Gold": Color("#e8b84f")}

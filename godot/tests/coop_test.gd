@@ -1,0 +1,187 @@
+# Co-op, 2 to 4 players: whole runs through coop.gd (the team stays together: one map stop, shared lives and tower, every player's own
+# pool, votes and ready-ups) and battles on one lane, with one tower against one enemy base each.
+# Arguments: first seed, runs with real battles, runs with coin-flip battles, separate battles; each for every team size.
+extends "res://godot/tests/test.gd"
+
+const Coop := preload("res://godot/run/coop.gd")
+const Value := preload("res://godot/bots/value_bot.gd")
+
+var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0}
+
+func run() -> bool:
+	var arg := func(i, def): return int(args[i]) if args.size() > i else def
+	var first: int = arg.call(0, 1)
+	var quick: int = arg.call(2, 6)
+	for n in [2, 3, 4]:
+		var won := 0
+		for s in arg.call(1, 2): won += int(_play(n, first + s, false))
+		for s in quick: won += int(_play(n, 1000 + first + s, true))
+		print("%d players: %d runs won" % [n, won])
+		for s in arg.call(3, 3): _battle(n, first + s)
+	print("reached: ", counts)
+	if quick >= 6:
+		for k in counts: ok(counts[k] > 0, "never reached: " + k)
+	# the vote: most votes wins, a tie goes to the host
+	var c := Coop.newCoop(5, ["A", "B", "C"])
+	c.votes = [1, 2, 2]
+	ok(Coop.tally(c) == 2, "the most votes win")
+	c.votes = [2, 1, null]
+	ok(Coop.tally(c) == 2, "the host breaks ties")
+	c.votes = [null, 2, 1]
+	ok(Coop.tally(c) == 1, "the lowest stop when the host has no vote")
+	return true
+
+# ---- one whole run; true when it was won ----
+func _play(n: int, s: int, quick: bool) -> bool:
+	var g := Value.Rand.new(s * 7 + n)
+	var coop := Coop.newCoop(s * 1000 + n, ["Evan", "Sam", "Ana", "Lee"].slice(0, n))
+	if s % 2 == 0: Coop.setAway(coop, n - 1, true)   # one player leaves at the start: the team still finishes
+	var steps := 0
+	while coop.phase != "over":
+		steps += 1
+		var phases := str(coop.phase, " ", coop.runs.map(func(x): return x.phase))
+		if steps == 20000:
+			ok(false, "co-op run %d is stuck in %s" % [s, phases])
+			return false
+		if coop.phase == "battle":
+			_run_battle(coop, n, g, quick)
+			continue
+		var moved := false
+		for p in n:
+			if not coop.away[p] and _step(coop, p, g): moved = true
+		if not moved:
+			ok(false, "nobody can move in " + phases)
+			return false
+		# everyone is on the same stop, with the same lives and tower, and each has a pool of their own
+		for x in coop.runs:
+			ok(is_same(x.map, coop.map) and is_same(x.tower, coop.tower) and x.at == coop.at and x.lives == coop.lives, "shared state split in " + phases)
+			ok(x.pool.size() > 0 or x.phase == "start-shop", "an empty pool in " + phases)
+	ok(coop.runs.all(func(x): return x.phase == "over"), "a player is not at the end")
+	var v = JSON.parse_string(JSON.stringify(Coop.view(coop, n - 1)))
+	ok(v != null and v.get("coop") != null and v.coop.n == n, "a player's view can be sent")
+	return coop.result == "won"
+
+# the battle of a run, really fought or (quick) by a coin flip, so that later floors get played too
+func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
+	var s = Coop.battleSetup(coop)
+	ok(s != null and s.opts.coop.size() == n - 1, "a battle has one enemy base per player")
+	var node: Dictionary = Run.node(coop.runs[0], coop.at)
+	if node.type == "midboss":
+		counts["mid-run boss fights"] += 1
+		ok(([s.opts.enemy] + s.opts.coop.map(func(x): return x.foe)).all(func(e): return e.get("rules", {}).has(node.enemy.rule)), "the mid-run boss's rule is on every base")
+	for q in n:
+		var es: Array = coop.ready[q].map(func(k): return Run.entry(coop.runs[q], k))
+		var ids := Run.battleDefs(es).map(func(d): return d.id)
+		var head: Dictionary = s.opts.coop[q - 1].player.head if q else s.opts.player.head
+		for i in es.size():
+			if not es[i].head: continue
+			ok(head.get(ids[i]) == es[i].head, "a co-op head start is lost")
+			counts["head starts in battle"] += 1
+	var won := g.next() < 0.85
+	var st = null
+	if not quick:
+		st = Sim.newBattle(s.playerIds, s.enemy, s.opts)
+		_fight(st, n, g)
+		won = st.winner == 0
+	var lives: int = coop.lives
+	Coop.finishBattle(coop, won, st)
+	if coop.phase != "over": ok(coop.lives == (lives if won else lives - 1), "a lost battle takes one shared life")   # a lost boss ends the run without taking one
+
+# one player's next choice, at random; true when it changed something
+func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
+	var act := func(what, a = []): return Coop.act(coop, p, what, a)
+	var r: Dictionary = coop.runs[p]
+	if coop.phase == "prep":
+		match r.phase:
+			"start-shop":   # each player's own starting shop
+				if g.next() < 0.15 and act.call("shopReroll"): return true
+				var can := range(r.shop.items.size()).filter(func(i): return Run.buyBlock(r, i) == "")
+				if can.is_empty(): return act.call("leave")
+				var was: Array = coop.runs.map(func(x): return x.crowns)
+				var done: bool = act.call("shopBuy", [can[g.pick(can.size())]])
+				ok(range(coop.n).all(func(q): return coop.runs[q].crowns < was[q] if q == p else coop.away[q] or coop.runs[q].crowns == was[q]), "each player spends their own crowns")
+				return done
+			"reward":
+				var o: Dictionary = r.offer
+				if o.get("relics") != null and o.relics.size(): return act.call("pick", ["relic", g.pick(o.relics.size())])
+				if g.next() < 0.1 and o.canSkip: return act.call("skip")
+				if g.next() < 0.1 and act.call("reroll", ["buildings"]): return true
+				if o.upgrades.size() and g.next() < 0.5: return act.call("pick", ["upgrade", 0])   # a head start
+				return act.call("pick", ["building", g.pick(o.buildings.size())]) or act.call("skip")   # no room for it: skip
+			"shop":
+				for i in r.shop.items.size():
+					if g.next() < 0.3: act.call("shopBuy", [i])
+				return act.call("leave")
+			"event":
+				var ev: Dictionary = r.event
+				if ev.kind == "upgrade" and ev.keys.size(): return act.call("eventChoose", [{"key": ev.keys[0]}])
+				var e: Dictionary = r.pool[0]
+				return act.call("eventChoose", [{"key": e.key, "tag": ev.tags.filter(func(t): return t != e.faction and t != e.element)[0]}])
+			"upgrade":
+				var ups := Run.upgradable(r)
+				return act.call("upgradeNode", [ups[0]]) if ups.size() else act.call("leave")
+			"camp":   # each player's own choice; a life back is the team's
+				var op := Run.campOptions(r)
+				if op.life and g.next() < 0.5:
+					var lives: int = coop.lives
+					var done: bool = act.call("campChoose", ["life"])
+					ok(done and coop.lives == lives + 1 and coop.runs.all(func(x): return x.lives == coop.lives), "a life back at the rest site is shared")
+					counts["camp life"] += 1
+					return done
+				if op.head and g.next() < 0.5:
+					counts["camp head start"] += 1
+					return act.call("campChoose", ["head", Run.upgradable(r)[0]])
+				counts["camp market"] += 1
+				return act.call("campChoose", ["shop"])
+	if coop.phase in ["prep", "vote"] and r.phase == "map" and coop.votes[p] == null:
+		var to := Coop.reachable(coop)
+		return act.call("vote", [to[g.pick(to.size())]])
+	if coop.phase == "loadout" and coop.ready[p] == null:
+		return act.call("ready", [Sim.ssort(r.pool, func(_a, _b): return g.next() - 0.5).map(func(e): return e.key).slice(0, 6)])
+	return false
+
+# ---- a separate battle: random buildings for everyone ----
+func _battle(n: int, s: int) -> void:
+	var g := Value.Rand.new(s * 31 + n)
+	var six := func(): return Sim.ssort(GD.BUILDINGS, func(_a, _b): return g.next() - 0.5).slice(0, 6).map(func(b): return b.id)
+	var extra := range(1, n).map(func(k): return {"ids": six.call(), "enemy": Sim.rollEnemy(s * 31 + k)})
+	var st := Sim.newBattle(six.call(), Sim.rollEnemy(s), {"coop": extra})
+	_fight(st, n, g)
+	for sd: Sim.SideState in st.sides: ok(sd.placed.size() > 0, "side %d never built" % sd.idx)
+
+# plays a co-op battle to its end with random builders, and checks what holds in every one
+func _fight(st: Dictionary, n: int, g: Value.Rand) -> void:
+	ok(st.sides.size() == 2 * n and st.laneHalf > GD.CFG.laneHalf, "a co-op battle has two sides per player and a wider lane")
+	var ticks := 0
+	var out := 0
+	while st.phase != "over" and st.round < 60:
+		for k in n: _build(st, 2 * k, g)
+		Sim.startRound(st)
+		while st.phase == "combat":
+			Sim.tick(st, 0.05)
+			ticks += 1
+			if ticks == 200000:
+				ok(false, "a co-op battle is stuck")
+				return
+			for u: Sim.Unit in st.units:
+				if absf(u.lat) > st.laneHalf + 1e-6 or st.sides[u.owner].team != u.side: out += 1
+		for sd: Sim.SideState in st.sides:
+			ok(sd.idx < 2 or (sd.towerLvl == 0 and sd.towerHp == GD.CFG.towerHp), "only the first two sides hold towers")
+			ok(is_finite(sd.gold) and is_finite(sd.towerHp), "gold and tower life are numbers")
+	ok(out == 0, "units outside the lane or with the wrong owner: %d" % out)
+	for k in n:
+		for b: Sim.Building in st.sides[2 * k].placed: ok(b.level < GD.CFG.pathLevel or b.path != null, "a co-op player's building with no path")
+
+func _build(st: Dictionary, si: int, g: Value.Rand) -> void:
+	var side: Sim.SideState = st.sides[si]
+	if st.round > 1 and g.next() < 0.5: Sim.upgradeMine(st, si)
+	if g.next() < 0.1: Sim.upgradeTower(st, si)
+	for k in 20:
+		var def: Dictionary = side.loadout[g.pick(side.loadout.size())]
+		if side.gold < Sim.cost(side, def): continue
+		var at = Value.spot(side, def)
+		if at == null: continue
+		var b = Sim.place(st, si, def.id, at[0], at[1], at[2])
+		if b != null and Sim.needsPath(b, b.level): Sim.choosePath(st, si, b.uid, "A" if g.next() < 0.5 else "B")   # a head start can bring it in at level 4
+	for b: Sim.Building in side.placed.duplicate():
+		if g.next() < 0.3: Sim.upgrade(st, si, b.uid, ["A", "B", Sim.bestPath(st, si, b)][g.pick(3)])

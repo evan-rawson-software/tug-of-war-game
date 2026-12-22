@@ -4,7 +4,7 @@ Two scripts, and nothing else in the game talks to Steam:
 
 - `steam_service.gd`, the autoload `SteamService`: start-up, player name and ID, overlay, achievements and stats,
   rich presence, cloud save, leaderboards and shared files.
-- `echo_store.gd`: Echoes (`src/echo.js` ported): recording, the replay check, the local pool, matching,
+- `echo_store.gd`: Echoes: recording, the replay check, the local pool, matching,
   and sharing Echoes through Steam leaderboards.
 
 ## Offline and online
@@ -31,9 +31,9 @@ request id, so the service sends one such request at a time, each with a 20 seco
 ## Echoes through Steam
 
 No server of our own. Per rules version and floor there is one leaderboard, made by the game the first time it is
-needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rules version is the one
-`src/echo.js` `rulesVersion()` gives as long as `godot/data/game_data.json` is the file the training Echoes were exported
-with; otherwise the game makes up its own version and never mixes Echoes of different rules.
+needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rules version is
+`SIM_VERSION` in `echo_store.gd` (raise it when a battle rule changes) and a fingerprint of the numbers in
+`godot/data/game_data.json`, so the game never mixes Echoes of different rules. Changed names and texts don't count.
 
 - Upload (`EchoStore.upload(rec)`): the Echo is gzipped JSON, written to Remote
   Storage as `echo_floor<NN>.json.gz`, shared, and attached to the player's entry. The entry's score is the Echo's
@@ -48,9 +48,9 @@ with; otherwise the game makes up its own version and never mixes Echoes of diff
   replay the same is skipped. If nothing is left it falls back to the local pool, then to the enemy AI (null).
 - `EchoStore.foe_setup(echo, seed)` gives the enemy and opts for `Sim.newBattle` that make the Echo the foe.
 
-Training Echoes: `node tools/export-godot-echoes.js` writes `godot/data/training_echoes.json` from
-`src/echoes-training.js`. Run it after `node tools/make-echoes.js` or `node tools/export-godot-data.js`
-(`--check` fails when the file is stale).
+Training Echoes: `godot --headless --path . -s godot/bots/make_echoes.gd` plays runs with bots and writes
+`godot/data/training_echoes.json`. Run it after any change to a rule or a number; `cards_test.gd` fails when the file is
+out of date.
 
 ## Switching from the test app (480) to the real app ID
 

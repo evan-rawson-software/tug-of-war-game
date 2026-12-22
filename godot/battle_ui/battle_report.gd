@@ -1,4 +1,4 @@
-# The battle report (ui.js report): after the last blow, a parchment scroll over the battlefield with Victory or
+# The battle report: after the last blow, a parchment scroll over the battlefield with Victory or
 # Defeat on a ribbon, both towers, what beat you, your buildings by damage (copies of one building share a row), damage
 # dealt and taken by type as painted bars (only the types that came up), and the enemy base as a 3D board of its own
 # with its buildings and bonuses. The levels and paths are in the rows' tooltips (docs/screen-rules.md). Its buttons:

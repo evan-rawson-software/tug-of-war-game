@@ -1,4 +1,4 @@
-# The Guide's chapters and steps, the same as src/tutorial-steps.js but for the button names (plain data).
+# The Guide's chapters and steps (plain data).
 # chapters: in the order a new player meets them. A chapter starts the first time its `screen` shows (once every
 # chapter in `after` has run, or an older chapter that one replaced, its `was`) and ends when that screen goes away.
 # steps: target (an anchor: a control tagged with set_meta("tut", name) on the screen or the HUD; none = a centred

@@ -1,10 +1,10 @@
 # The game's main scene: the screen router, the 3D stage behind the screens, the run's saving and its battles.
-# The run flow is the browser demo's (src/run-ui.js go()): a run is a Dictionary from godot/run/run.gd; every step goes
+# A run is a Dictionary from godot/run/run.gd; every step goes
 # through Run's rules, then the run is saved (SteamService cloud save, slot "run") and the screen for its phase shows.
 # Battles: the battle screen (res://godot/battle_ui/battle_screen.tscn, start(setup, opts) and finished(won, record))
 # when it exists, else a stand-in that lets you pick the result. Echoes are matched for the map's battle stops and
-# recorded from battles as in src/echo.js. Run history (chronicle.gd) watches the run.
-# Co-op (godot/net/coop_session.gd, the demo's src/run-ui.js "co-op"): `coop` is the room this copy is in. Then `run` is
+# recorded from battles. Run history (chronicle.gd) watches the run.
+# Co-op (godot/net/coop_session.gd): `coop` is the room this copy is in. Then `run` is
 # this player's view of the co-op run (their own run with the shared map, lives and tower, and the team under run.coop),
 # every action goes to the host through run_act(), nothing is saved, Echoes stay off, the map's Travel is a vote, and
 # battles start when the host says so (everyone on their own battle screen, kept in step by the session).
@@ -397,7 +397,7 @@ func pool_title(p: Dictionary) -> String:
 
 # ---------- the run: saving ----------
 func save_run() -> void:
-	if run.is_empty() or coop != null: return   # a co-op run lives on the host's copy and is never saved (the demo's default)
+	if run.is_empty() or coop != null: return   # a co-op run lives on the host's copy and is never saved
 	if run.phase == "over":
 		SteamService.delete_file("run")
 		return
@@ -406,7 +406,7 @@ func save_run() -> void:
 func load_saved() -> Dictionary:
 	var txt: String = SteamService.load_file("run")
 	if txt == "": return {}
-	# Pathfinder's Chalk became Skyhook Charm and Ferryman's Coin became Mixed Ranks Pennant (src/run-ui.js loadSaved)
+	# Pathfinder's Chalk became Skyhook Charm and Ferryman's Coin became Mixed Ranks Pennant
 	txt = txt.replace("\"r_chalk\"", "\"r_skyhook\"").replace("\"r_ferryman\"", "\"r_pennant\"")
 	var r = JSON.parse_string(txt)
 	if typeof(r) != TYPE_DICTIONARY or r.get("phase") == null or r.get("map") == null:
@@ -417,36 +417,8 @@ func load_saved() -> Dictionary:
 		if not seen.has(id):
 			seen[id] = true; rel.append(id)
 	r.relics = rel
-	r = _numbers(Run.dropLostRelics(r))
+	r = Run.fromSave(Run.dropLostRelics(r))
 	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
-	return r
-
-# JSON gives every number back as a float: the run's ids and counters go back to whole numbers
-func _numbers(r: Dictionary) -> Dictionary:
-	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen"]:
-		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
-	r.visited = r.visited.map(func(x): return int(x))
-	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
-	if r.get("bag") != null:
-		r.bag.open = int(r.bag.open)
-		if r.bag.has("bought"): r.bag.bought = int(r.bag.bought)
-	if r.get("battles") != null:
-		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
-	for row in r.map.floors:
-		for n in row:
-			n.id = int(n.id); n.floor = int(n.floor); n.col = int(n.col)
-			n.next = n.next.map(func(x): return int(x))
-			if n.get("enemy") != null:
-				n.enemy.seed = int(n.enemy.seed); n.enemy.poolSize = int(n.enemy.poolSize)
-				if n.enemy.get("adv") != null:
-					n.enemy.adv.startLevel = int(n.enemy.adv.startLevel)
-					if n.enemy.adv.get("peak") != null: n.enemy.adv.peak.level = int(n.enemy.adv.peak.level)
-	for e in r.pool:
-		e.head = int(e.get("head", 0))
-	if r.get("offer") != null:
-		var o: Dictionary = r.offer
-		if o.get("rerolls") != null:
-			for k in o.rerolls: o.rerolls[k] = int(o.rerolls[k])
 	return r
 
 func saved_summary() -> Dictionary:
@@ -527,7 +499,7 @@ func go() -> void:
 			show_screen("end")
 		_: show_screen("map")
 
-# Echoes (src/echo.js assign): the normal battle stops you can reach next may get an Echo instead of the AI, decided once
+# Echoes: the normal battle stops you can reach next may get an Echo instead of the AI, decided once
 # per stop; floor 1 is always the AI (owner's decision: "AI first floor")
 func assign_echoes() -> void:
 	var taken: Array = run.get("echoesMet", []).duplicate() if run.get("echoesMet") != null else []
@@ -650,7 +622,7 @@ func finish_standin(won: bool) -> void:
 # leaving a run battle counts as a loss (owner's decision): the battle screen ends the battle as a quit and shows its
 # report, whose Continue comes back through _on_battle_finished; the stand-in has no report
 func quit_battle() -> void:
-	if coop != null:   # quitting a co-op battle leaves the room (the demo's default)
+	if coop != null:   # quitting a co-op battle leaves the room
 		coop_leave(); return
 	if battle_node != null:
 		overlays_close_all()
@@ -731,7 +703,7 @@ func _coop_drop() -> void:
 	team_strip.visible = false
 
 # a new view of the co-op run: redraw only when this player's own part changed, or on the waiting screens, which show
-# the team (src/run-ui.js onView); the map just updates its votes
+# the team; the map just updates its votes
 func _coop_view(v: Dictionary) -> void:
 	var first := run.is_empty()
 	run = v

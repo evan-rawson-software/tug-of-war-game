@@ -1,4 +1,4 @@
-# Seeded random numbers, bit for bit the same as rngFrom() in src/sim.js (mulberry32).
+# Seeded random numbers (mulberry32): the same seed gives the same battle on every machine, which Echoes and co-op need.
 extends RefCounted
 
 const M32 := 0xFFFFFFFF
@@ -7,7 +7,7 @@ var a: int = 0
 func _init(seed_value = 0) -> void:
 	a = to_u32(seed_value)
 
-# JavaScript's ToUint32 for a number (truncate, then wrap to 0..2^32-1)
+# a number as 32 bits without a sign (cut to a whole number, then wrapped to 0..2^32-1)
 static func to_u32(v) -> int:
 	var f := float(v)
 	if is_nan(f) or is_inf(f):
@@ -17,7 +17,7 @@ static func to_u32(v) -> int:
 		m += 4294967296.0
 	return int(m)
 
-# Math.imul on two unsigned 32-bit values, as an unsigned 32-bit result
+# multiplies two unsigned 32-bit values, as an unsigned 32-bit result
 static func imul(x: int, y: int) -> int:
 	x &= M32
 	y &= M32

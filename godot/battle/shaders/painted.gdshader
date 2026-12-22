@@ -1,5 +1,5 @@
 // Scenery and towers: a hand-painted texture, lit softly by the sun and the sky, with some of the paint showing as its
-// own light so colours stay rich in shade, and darker toward the ground (the demo's "darker near the ground").
+// own light so colours stay rich in shade, and darker toward the ground.
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
