@@ -144,9 +144,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	BM.prefetch(defs)
 	view.show_battle(ctl.st)
 	view.units.selected = -1
-	board.models.clear()
-	for c in board.get_children():
-		if c.name.begins_with("B") and c is Node3D and c.has_meta("top"): c.queue_free()
+	board.clear_models()
 	board.sync()
 	hud.start_battle()
 	_fit_build_view()
@@ -715,15 +713,15 @@ func _tap(p: Vector2, keep := false) -> void:
 func set_access(o: Dictionary) -> void:
 	var calm: bool = o.get("calm", false)
 	if ctl == null: return
-	board.calm = calm; hud.calm = calm; view.fx.calm = calm
+	board.calm = calm; hud.calm = calm; view.fx.calm = calm; view.power.set_calm(calm)
 	ctl.access_speed = float(o.get("battle_speed", 1.0))
 	view.overlay.bar_scale = float(o.get("bars", 1.0))
 	UI.text_k = float(o.get("text", 1.0))
 	UI.colorblind = o.get("colorblind", false)
 	BM.TEAM = ["#2f7fd8", "#e39400"] if UI.colorblind else ["#3d6fd6", "#cc4538"]
-	board.models.clear()
-	for c in board.get_children():
-		if c is Node3D and c.has_meta("top") and c.name.begins_with("B"): c.queue_free()
+	view.units.set_safe(UI.colorblind)
+	view.field.set_teams(BM.TEAM)
+	board.clear_models()
 	board.quiet = true
 	if not ctl.st.is_empty(): board.sync()
 	board.quiet = false

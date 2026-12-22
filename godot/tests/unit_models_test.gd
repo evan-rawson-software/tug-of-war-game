@@ -35,7 +35,6 @@ func run() -> bool:
 		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
 	for s in BU.HIT: ok(s in index, "hit frame for an unknown model " + s)
-	for s in BU.HIT_WARBAND: ok(s in index, "Warband hit frame for an unknown model " + s)
 	for s in index:
 		if not units.has(s): print("note: model ", s, " is not used by any unit")
 	for s in index:
@@ -108,9 +107,8 @@ func _warband(slug: String) -> bool:
 		ok(good, "%s: meta json does not read: %s" % [who, json.get_error_message()])
 		if good: meta = json.data
 	ok(meta.get("slug", slug) == slug, "%s: meta json names %s" % [who, meta.get("slug")])
-	# the frame battle_units.gd lands the blow on, against the one the model was made with
-	var hit: int = BU.HIT_WARBAND.get(slug, BU.HIT.get(slug, 0))
-	if meta.has("hit"): ok(hit == int(meta.hit), "%s: the model lands its blow on frame %d, the game on frame %d (battle_units.gd HIT_WARBAND)" % [who, meta.hit, hit])
+	# battle_units.gd kind() lands the blow on the meta's frame, else on Classic's
+	var hit := int(meta.get("hit", BU.HIT.get(slug, 0)))
 	var got := {}
 	for k in ["full", "light"]:
 		var path := dir + ("/v2/%s.glb" if k == "full" else "/v2/lod/%s.glb") % slug

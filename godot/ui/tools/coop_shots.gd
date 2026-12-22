@@ -68,7 +68,7 @@ func _go() -> void:
 	await wait(0.5)
 	main.show_screen("title", {}, true)
 	await settle(1.2)
-	var cb := find_button(main.screen, "Co-op")
+	var cb := find_button(main.screen, "Online Co-op")
 	cb.grab_focus()
 	await settle(0.5)
 	await shot("01_title_coop")
@@ -170,7 +170,7 @@ func _go() -> void:
 				else:
 					main.screen._scout(theirs if theirs != null else reach[0])
 					await wait(0.3)
-				var vb := find_button(main.screen, "Vote for this stop")
+				var vb := find_button(main.screen, "Vote")
 				if vb: vb.pressed.emit()
 				await wait(0.8)
 			"coop_wait":

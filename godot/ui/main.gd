@@ -378,7 +378,7 @@ func relic_sheet(id: String, px := 110) -> Control:
 func upgrade_sheet(p: Dictionary) -> Control:
 	var d = Run.defFor(p)
 	var now := 1 + int(p.get("head", 0))
-	return Kit.sheet(d, {"picture": pictures.picture(d), "title": "[color=#8a5a14][b]Starts every battle at level %d[/b][/color]" % (now + 1)})
+	return Kit.sheet(d, {"picture": pictures.picture(d), "title": "[color=#8a5a14][b]Starts every battle at level %d[/b][/color]" % (now + 1), "level": now + 1})
 
 func tower_line() -> String:
 	var t: Dictionary = run.get("tower", {})

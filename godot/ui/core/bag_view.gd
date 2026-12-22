@@ -183,7 +183,7 @@ func fill_sheet(box: Container, k: String) -> void:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var body := Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e) if e != null else ""})
+	var body := Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e) if e != null else "", "level": 1 + int(e.get("head", 0)) if e != null else 1})
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(body)
 	box.add_child(sc)

@@ -65,10 +65,11 @@ A whole run plays, and all of this is on `main`:
 
 - The starting shop, the War Map, 36 shaped buildings with Warband models, the new battle HUD and RTS controls, and Evan's notes applied to every screen, all from 2026-12-21 and 22. Partners (bonuses for touching buildings) and economy buildings are gone.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
+- Your buildings sit in an inventory grid in their real shapes. Room is limited and more is bought at markets (`docs/inventory.md`).
 - Upgrade paths, unit abilities, head starts capped at 2 levels, two acts with rest sites, 12 tag relics and 5 rule relics (Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm, Lone Banner).
 - Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
-Bots win 47% of whole runs; the aim is 45 to 50%.
+The ordinary test bot wins 57% of whole runs with single copies, rolls and the inventory in (400 runs, 2026-12-22); the aim is 45 to 50%, so the balance pass should make enemies tougher.
 
 **Being built on branches.** Not in the game yet; each merges only on Evan's own yes. What was picked is in "Decided, not built yet".
 
