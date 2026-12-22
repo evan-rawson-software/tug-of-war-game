@@ -26,7 +26,7 @@ KEEP_SHARE = 0.3
 # buildings: the Boneyard's bent arm is its shape, the Pale Sanctum's priest its unit, the Imp Warren's crescent and imps both
 KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
 # buildings, second half: the ghoul, the wight and the rimefiend that stand on their buildings
-KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm')})
+KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
 
 
 def building_target(slug):
