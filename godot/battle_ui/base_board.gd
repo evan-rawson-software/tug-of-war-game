@@ -267,6 +267,12 @@ func sync() -> void:
 	else: (_slab_mine.get_node("Lamp") as OmniLight3D).light_energy = 0.0 if s.mine == 0 else 0.6 + 0.15 * s.mine
 	_refresh_marks()
 
+# every building's model gone, to be made again by the next sync() (a new battle, other team colours)
+func clear_models() -> void:
+	for uid in models: models[uid].node.queue_free()
+	models.clear()
+	_lit = null
+
 # Classic's tiles: rebuilt each time (tiles unlock between rounds, buildings pave theirs)
 func _classic_tiles(s) -> void:
 	var k := Kit.new(5)
