@@ -1,5 +1,5 @@
 # The Wayfarer's Market (src/run-ui.js renderShop): one shelf of wares (buildings, relics, tower walls and arrows),
-# the first market's deals, and your inventory under it, where buildings are sold. The stalls in 3D
+# more room for your inventory, the first market's deals, and your inventory under it, where buildings are sold. The stalls in 3D
 # hold the wares that are still for sale.
 extends "res://godot/ui/core/screen.gd"
 
@@ -24,7 +24,8 @@ func enter(_d := {}) -> void:
 	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "", "red"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
-	_stock(items, {"inspector": box, "columns": mini(7, items.size()), "width": 152, "gap": 14})
+	var tight := items.size() > 7
+	_stock(items, {"inspector": box, "columns": mini(8, items.size()), "width": 138 if tight else 152, "gap": 12 if tight else 14})
 	_shelf.set_meta("tut", "shopWares")
 	col.add_child(centered(_shelf))
 	col.add_child(Kit.spacer(0, 0, true))
@@ -69,7 +70,7 @@ func _waiting() -> int:
 # the shelf of wares, buildings first; it opens on o.sel, else on the first ware you can buy
 func _stock(items: Array, o: Dictionary) -> void:
 	_order = []
-	for k in ["building", "relic", "tower"]:
+	for k in ["building", "relic", "room", "tower"]:
 		for i in items.size():
 			if items[i].kind == k: _order.append(i)
 	var first_buy := -1
@@ -95,6 +96,10 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
 		w.detail = func(): return _relic_detail(it)
+	elif it.kind == "room":
+		w.name = "Extra room"
+		w.icon = Icons.glyph("grid", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
+		w.detail = func(): return _room_detail(it)
 	else:
 		w.name = "Tower " + ("walls" if it.id == "hp" else "arrows")
 		w.icon = Icons.glyph("walls" if it.id == "hp" else "arrows", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
@@ -120,6 +125,11 @@ func _relic_detail(it: Dictionary) -> Control:
 	var dl := _deal_line(it)
 	if dl != "": v.add_child(Kit.rich(dl, "InkRich"))
 	return v
+
+# more inventory (Evan, 2026-12-22: "Buy it at markets"); it stays for sale at a higher price
+func _room_detail(it: Dictionary) -> Control:
+	var top := Kit.hbox(14, [Kit.icon(Icons.glyph("grid", Color("#5a3a0c"), 160, 1.8), 100), Kit.label("Extra room", "InkHeading")])
+	return Kit.vbox(12, [top, Kit.rich("Opens %d more tiles in your inventory." % int(it.amount), "InkRich")] if not it.sold else [top])
 
 func _tower_detail(it: Dictionary) -> Control:
 	var v := Kit.vbox(12)

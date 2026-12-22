@@ -796,13 +796,12 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		var mid: bool = n.type == "midboss"
 		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0))
 		gain(run, c)
-		var room := Bag.grow(run, int(Bag.cfg()["elite" if elite else ("midboss" if mid else "win")]))
 		var relics = []
 		if elite or mid:
 			var free = RELICS().filter(func(r): return not run.relics.has(r.id))
 			relics = shuffle(run, free).slice(0, int(C.eliteRelicChoices)).map(func(r): return r.id)
 		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
-		run.offer.gained = {"crowns": c, "relic": null, "room": room}
+		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
 		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
@@ -854,6 +853,8 @@ static func makeShop(run: Dictionary) -> Dictionary:
 			items.append({"kind": "relic", "id": r.id, "price": float(C.relicPrice), "sold": false})
 	items.append({"kind": "tower", "id": "hp", "amount": float(C.towerHp), "price": towerPrice(run), "sold": false})
 	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
+	if Bag.room_left(run) > 0:
+		items.append({"kind": "room", "id": "room", "amount": float(Bag.room_left(run)), "price": Bag.room_price(run), "sold": false})
 	return {"items": items}
 
 # ---- the starting shop (src/run.js): buildings only, at the usual prices. You need at least one spawner to fight, so a buy
@@ -901,7 +902,8 @@ static func buyBlock(run: Dictionary, i: int) -> String:
 		return "sold"
 	if run.crowns < it.price:
 		return "crowns"
-	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and not _spawnerFor(run, run.crowns - it.price, it):
+	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and (not _spawnerFor(run, run.crowns - it.price, it) \
+			or not Bag.leaves_room(run, it.id, GD.BUILDINGS.filter(func(b): return isSpawner(b.id)).map(func(b): return b.id))):
 		return "spawner"
 	if it.kind == "building" and Bag.spot(run, it.id) == null:
 		return "room"
@@ -947,6 +949,16 @@ static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
 		run.tower[it.id] += it.amount
 		run.tower.bought += 1
 		log_(run, "Strengthened your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
+	elif it.kind == "room": # more inventory: it stays for sale at a higher price until the whole grid is open
+		var n := Bag.grow(run, int(it.amount))
+		run.bag.bought = int(run.bag.get("bought", 0)) + 1
+		run.crowns -= it.price
+		log_(run, "Bought room for %d more tiles in your inventory." % n)
+		it.amount = float(Bag.room_left(run))
+		it.sold = it.amount == 0
+		if it.amount > 0:
+			it.price = Bag.room_price(run)
+		return true
 	else:
 		return false
 	run.crowns -= it.price
@@ -978,6 +990,8 @@ static func shopSell(run: Dictionary, key) -> bool:
 	var v = sellValue(run, key)
 	gain(run, v)
 	run.pool = run.pool.filter(func(x): return not is_same(x, e))
+	if run.get("offer") != null: # sold on a reward screen: it can't get the head start any more
+		run.offer.upgrades = run.offer.upgrades.filter(func(k): return k != key)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 	return true
 

@@ -483,11 +483,10 @@
       const elite = n.type === 'elite', mid = n.type === 'midboss';
       const c = RUN_CFG.winCrowns + (elite ? RUN_CFG.eliteCrowns : mid ? RUN_CFG.midboss.crowns : 0);
       gain(run, c);
-      const room = Bag.grow(run, elite ? Bag.CFG.elite : mid ? Bag.CFG.midboss : Bag.CFG.win);
       // an elite win offers relics to pick 1 from (owner's decision after the tenth playtest, "Pick of three"); it is taken before the building.
       // The mid-run boss pays the same relic pick, then a pick of Gold buildings (its prize, Evan: "a relic plus a Gold building").
       const relics = elite || mid ? shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.eliteRelicChoices).map(r => r.id) : [];
-      run.offer = makeOffer(run, mid ? 'midboss' : elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic: null, room };
+      run.offer = makeOffer(run, mid ? 'midboss' : elite ? 'elite' : 'win'); run.offer.gained = { crowns: c, relic: null };
       if (relics.length) run.offer.relics = relics;
       log(run, 'Beat ' + foe + (mid ? ', the mid-run boss' : '') + ' (+' + c + ' ' + NAMES.currency + ').');
     } else {
@@ -514,11 +513,13 @@
       ? { kind: 'relic', id: r.id, price: RUN_CFG.firstShopRelic, sold: false, cheap: true } : { kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
     items.push({ kind: 'tower', id: 'hp', amount: RUN_CFG.towerHp, price: towerPrice(run), sold: false });
     items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });
+    if (Bag.roomLeft(run)) items.push({ kind: 'room', id: 'room', amount: Bag.roomLeft(run), price: Bag.roomPrice(run), sold: false });
     return { items };
   }
   // ---- the starting shop (Evan, 2026-12-21): buildings only, at the usual prices. You need at least one spawner to fight, so a
-  // buy that would leave you without one and unable to afford one is refused, and a reroll always leaves one you can afford. ----
+  // buy that would leave you without one and unable to afford one, or without room for one, is refused, and a reroll always leaves one you can afford. ----
   const isSpawner = id => BASE[id].kind === 'spawner';
+  const SPAWNERS = D.BUILDINGS.filter(b => b.kind === 'spawner').map(b => b.id);
   const hasSpawner = run => run.pool.some(e => isSpawner(e.id));
   const spawnerFor = (run, crowns, but) => run.shop.items.some(it => it !== but && !it.sold && isSpawner(it.id) && it.price <= crowns);
   function stockStart(run) { // fills the unsold places with new buildings, never ones on offer before the reroll or already bought
@@ -541,7 +542,7 @@
   function buyBlock(run, i) {
     const it = run.shop && run.shop.items[i]; if (!it || it.sold) return 'sold';
     if (run.crowns < it.price) return 'crowns';
-    if (run.shop.start && !isSpawner(it.id) && !hasSpawner(run) && !spawnerFor(run, run.crowns - it.price, it)) return 'spawner';
+    if (run.shop.start && !isSpawner(it.id) && !hasSpawner(run) && (!spawnerFor(run, run.crowns - it.price, it) || !Bag.leavesRoom(run, it.id, SPAWNERS))) return 'spawner';
     if (it.kind === 'building' && !Bag.spot(run, it.id)) return 'room';
     return null;
   }
@@ -565,7 +566,12 @@
     if (it.kind === 'building') { if (!addToPool(run, it.id, layout)) return false; log(run, 'Bought ' + BASE[it.id].name + '.'); }
     else if (it.kind === 'relic') { if (run.relics.includes(it.id)) return false; run.relics.push(it.id); log(run, 'Bought the relic ' + RELIC[it.id].name + '.'); }
     else if (it.kind === 'tower') { run.tower[it.id] += it.amount; run.tower.bought++; log(run, 'Strengthened your tower (+' + it.amount + (it.id === 'hp' ? ' life' : ' damage') + ').'); }
-    else return false;
+    else if (it.kind === 'room') { // more inventory: it stays for sale at a higher price until the whole grid is open
+      const n = Bag.grow(run, it.amount); run.bag.bought = (run.bag.bought || 0) + 1; run.crowns -= it.price;
+      log(run, 'Bought room for ' + n + ' more tiles in your inventory.');
+      it.amount = Bag.roomLeft(run); it.sold = !it.amount; if (it.amount) it.price = Bag.roomPrice(run);
+      return true;
+    } else return false;
     run.crowns -= it.price; it.sold = true;
     for (const x of run.shop.items) if (x.kind === 'tower' && !x.sold) x.price = towerPrice(run);
     if (it.cheap && RUN_CFG.firstShopOneDeal) for (const x of run.shop.items) if (x.cheap && !x.sold) { x.cheap = false; x.dealGone = true; x.price = x.kind === 'relic' ? RUN_CFG.relicPrice : priceOf(x.id); }
@@ -579,7 +585,9 @@
     if (!canSell(run)) return false;
     const e = entry(run, key); if (!e) return false;
     const v = sellValue(run, key); gain(run, v);
-    run.pool = run.pool.filter(x => x !== e); log(run, 'Sold ' + BASE[e.id].name + ' for ' + v + ' ' + NAMES.currency + '.');
+    run.pool = run.pool.filter(x => x !== e);
+    if (run.offer) run.offer.upgrades = run.offer.upgrades.filter(k => k !== key); // sold on a reward screen: it can't get the head start any more
+    log(run, 'Sold ' + BASE[e.id].name + ' for ' + v + ' ' + NAMES.currency + '.');
     return true;
   }
 

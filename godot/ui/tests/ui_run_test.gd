@@ -215,12 +215,13 @@ func play_run(r: int) -> void:
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.6:
 						var c0 := float(run.crowns)
+						var price := float(items[i].price)
 						var room: bool = items[i].kind != "building" or Run.Bag.spot(run, items[i].id) != null
 						s._buy(i); await frames(2)
 						if not room:
 							ok(float(main.run.crowns) == c0 and main.screen.bag.new_id == items[i].id, "with no room nothing is paid and the building waits")
 							break
-						ok(float(main.run.crowns) == c0 - float(items[i].price), "buying takes the price")
+						ok(float(main.run.crowns) == c0 - price, "buying takes the price")
 						bought = true
 						break
 				if not bought and main.run.pool.size() > 3 and rng.randf() < 0.3:
@@ -366,6 +367,7 @@ func bag_checks() -> void:
 	mk.pressed.emit(); await frames(3)
 	inv = main.inventory(); b = inv.bag
 	ok(b.new_id == "de_frost" and b._aside == ["new"] and inv._take_btn.disabled, "it waits under the grid, and Take waits with it")
+	ok(b.sel == "new" and find_button(inv, "Skip") != null and b._stall.visible, "Skip and the Sell stall show while the new building is chosen")
 	b.choose(main.run.pool[0].key); await frames(2)
 	var sl := find_button(inv, "Sell")
 	ok(sl != null, "selling is open while there is no room")
@@ -398,6 +400,27 @@ func bag_checks() -> void:
 		ok(by != null and by.disabled, "market: Buy waits until it has a place")
 		s._shelf.select(1, true); await frames(2)
 		ok(s.bag.new_id == "" and s.bag.all_placed(), "market: choosing another ware lets it go")
+	# room for sale (Evan, 2026-12-22: "Buy it at markets"): it opens tiles at once and stays for sale at a higher price
+	main.run.shop = {"items": [{"kind": "room", "id": "room", "amount": 4.0, "price": 30.0, "sold": false}]}
+	var n_open := int(main.run.bag.open)
+	var cr := int(main.run.crowns)
+	main.go(); await frames(3)
+	s = main.screen
+	ok(not s.bag._tray_on(), "market: no tray while nothing waits")
+	find_button(s, "Buy").pressed.emit(); await frames(3)
+	ok(int(main.run.bag.open) == n_open + 4 and int(main.run.crowns) == cr - 30 and main.screen.bag._open.size() == n_open + 4, "market: room opens tiles")
+	ok(find_button(main.screen, "Buy: 40") != null, "market: the next room costs more")
+	# Skip from the inventory of a building with no room
+	main.run.bag.open = 5; main.run.shop = null; main.run.phase = "reward"
+	main.run.offer = Run.makeOffer(main.run, "loss"); main.run.offer.buildings = ["de_frost"]
+	main.go(); await frames(3)
+	mk = find_button(main.screen, "Make room")
+	ok(mk != null, "no room again")
+	if mk:
+		cr = int(main.run.crowns)
+		mk.pressed.emit(); await frames(3)
+		find_button(main.inventory(), "Skip").pressed.emit(); await frames(3)
+		ok(main.run.phase == "map" and int(main.run.crowns) == cr + 15 and main.inventory() == null and main.screen_name == "map", "Skip leaves the building and pays")
 	for id in had:
 		if had[id] == null: GD.DEF[id].erase("shape")
 		else: GD.DEF[id].shape = had[id]

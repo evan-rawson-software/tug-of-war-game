@@ -1,6 +1,6 @@
 // The inventory: a grid that holds every building copy you own, each in its real shape (Evan, 2026-12-21: "a new
 // inventory that is a grid itself", then "Limited space"). Rules only, no DOM. godot/run/bag.gd is a line-by-line port.
-// run.bag = { open }: how many of the grid's tiles are open. They open in one fixed order, starting from the
+// run.bag = { open, bought }: how many of the grid's tiles are open, and how often room was bought. They open in one fixed order, starting from the
 // CFG.start corner block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
 // shape turned r quarter turns clockwise. A building only joins the pool when it has a place.
 // "layout" below is { pool key: [x, y, r] } for the whole pool, plus "new" for a building being taken.
@@ -8,10 +8,10 @@
   const inNode = typeof module !== 'undefined' && module.exports;
   const D = inNode ? require('./data.js') : root.DATA;
   const NEW = 'new', BASE = {}; D.BUILDINGS.forEach(b => { BASE[b.id] = b; });
-  // a w by h grid whose start corner block is open when the run begins; every battle won opens more tiles (win, elite and
-  // midboss). Every number is a placeholder. Kept out of RUN_CFG because it doesn't shape battles, so the Echoes' rules version
-  // doesn't change with it.
-  const CFG = { w: 8, h: 6, start: [5, 4], win: 2, elite: 4, midboss: 4 };
+  // a w by h grid whose start corner block is open when the run begins. More room is bought at markets (Evan, 2026-12-22: "Buy it
+  // at markets"): tiles more for price crowns, and priceStep more for every time you bought some. Every number is a placeholder.
+  // Kept out of RUN_CFG because it doesn't shape battles, so the Echoes' rules version doesn't change with it.
+  const CFG = { w: 8, h: 6, start: [5, 4], tiles: 4, price: 30, priceStep: 10 };
   let ORDER = null;
 
   // the grid's tiles in the order they open: the start block, then ring after ring: down its right side, then along its foot
@@ -29,6 +29,9 @@
   const openTiles = run => new Set(order().slice(0, run.bag.open).map(t => id(t[0], t[1])));
   // opens n more tiles; the number that did open
   function grow(run, n) { const was = run.bag.open; run.bag.open = Math.min(total(), was + n); return run.bag.open - was; }
+  // the market's room for sale: how many tiles one buy opens (0 once the whole grid is open) and what it costs now
+  const roomLeft = run => Math.min(CFG.tiles, total() - run.bag.open);
+  const roomPrice = run => CFG.price + CFG.priceStep * (run.bag.bought || 0);
 
   // ---- shapes ----
   // the tiles a building covers, [x, y] from (0, 0): its own cell list when it has one, else its whole w by h
@@ -72,6 +75,15 @@
   }
   // where a new building would go by itself, or null when there is no place for it as the inventory lies now
   const spot = (run, bid) => snug(openTiles(run), taken(run, layoutOf(run)), shape(BASE[bid]));
+  // with this building in the place it would go to by itself, would each of `others` still find a place?
+  function leavesRoom(run, bid, others) {
+    const at = spot(run, bid); if (!at) return false;
+    const open = openTiles(run), used = taken(run, layoutOf(run));
+    for (const t of tilesAt(BASE[bid], at)) used.set(id(t[0], t[1]), NEW);
+    return others.every(o => { const c = shape(BASE[o]); return turns(c).some(r => { const sh = turned(c, r);
+      for (let y = 0; y < CFG.h; y++) for (let x = 0; x < CFG.w; x++) if (fits(open, used, sh.map(t => [t[0] + x, t[1] + y]))) return true;
+      return false; }); });
+  }
   // is this a whole, legal layout of the pool (and of the new building, when one is being taken)?
   function valid(run, layout, newId) {
     if (!layout || typeof layout !== 'object') return false;
@@ -126,6 +138,6 @@
     for (const e of run.pool) { e.at = snug(openTiles(run), used, shape(BASE[e.id])); if (e.at) for (const c of tilesAt(BASE[e.id], e.at)) used.add(id(c[0], c[1])); }
   }
 
-  const Bag = { NEW, CFG, reset: () => { ORDER = null; }, order, total, startOpen, openTiles, grow, shape, turned, turns, tilesAt, taken, layoutOf, fits, spot, valid, arrange, makePlace, pack, settle, id };
+  const Bag = { NEW, CFG, reset: () => { ORDER = null; }, order, total, startOpen, openTiles, grow, roomLeft, roomPrice, shape, turned, turns, tilesAt, taken, layoutOf, fits, spot, leavesRoom, valid, arrange, makePlace, pack, settle, id };
   if (inNode) module.exports = Bag; else root.Bag = Bag;
 })(typeof window !== 'undefined' ? window : globalThis);

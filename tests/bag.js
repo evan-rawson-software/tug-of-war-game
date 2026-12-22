@@ -22,7 +22,7 @@ let a = 12345; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a 
 const was = D.BUILDINGS.map(b => [b, b.shape]);
 const BITS = [[[0, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1]], T.cells, [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]],
   [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2]], [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]];
-let full = 0, moved = 0, packed = 0, tight = 0;
+let full = 0, moved = 0, packed = 0, tight = 0, stuck = 0, doors = 0;
 for (let s = 1; s <= 400; s++) {
   D.BUILDINGS.forEach(b => { b.shape = BITS[Math.floor(r() * BITS.length)]; });
   let run = Run.newRun(s); run.phase = 'shop'; run.crowns = 1e6; run.bag.open = Bag.startOpen() + Math.floor(r() * 29);
@@ -56,6 +56,16 @@ for (let s = 1; s <= 400; s++) {
   const old = JSON.parse(JSON.stringify(run)); delete old.bag; old.pool.forEach(e => { delete e.at; }); Run.upgradeSave(old);
   assert(Bag.valid(old, Bag.layoutOf(old)) || old.bag.open === Bag.total(), 'an old save gets its places');
 }
+// ---- the starting shop: buying auras first, greedily, still leaves room for a first unit whatever the shapes and the reroll bring ----
+for (let s = 1; s <= 300; s++) {
+  D.BUILDINGS.forEach(b => { b.shape = BITS[Math.floor(r() * BITS.length)]; });
+  const run = Run.newRun(5000 + s), unit = it => D.BUILDINGS.find(b => b.id === it.id).kind === 'spawner', sh = run.shop.items;
+  run.crowns = 400; sh.forEach((it, i) => { if (i < 5) { it.id = D.BUILDINGS.filter(b => b.kind === 'aura' && !sh.some(x => x.id === b.id))[0]?.id || it.id; it.price = 40; } });
+  for (let g = 0; g < 2; g++) { sh.forEach((it, i) => { if (!unit(it) && r() < 0.8) Run.shopBuy(run, i); }); if (!g) Run.shopReroll(run); }
+  if (run.pool.some(unit)) continue; doors++;
+  const i = sh.findIndex(it => !it.sold && unit(it) && it.price <= run.crowns);
+  assert(i >= 0 && Bag.spot(run, sh[i].id) && Run.shopBuy(run, i) && Run.canStart(run), 'the first unit has a place');
+}
 was.forEach(([b, sh]) => { if (sh === undefined) delete b.shape; else b.shape = sh; });
 
 // ---- selling on a reward screen: only while a building on offer has no room, and never the last building ----
@@ -69,6 +79,38 @@ was.forEach(([b, sh]) => { if (sh === undefined) delete b.shape; else b.shape = 
   while (Run.canSell(run)) assert(Run.shopSell(run, run.pool[0].key), 'sold');
   assert(run.pool.length >= 1 && (run.pool.length === 1 || !Run.needsRoom(run)) && !Run.shopSell(run, run.pool[0].key), 'no selling once there is room');
 }
-// ---- winning opens room, up to the whole grid ----
-{ const run = Run.newRun(9), n0 = run.bag.open; assert(n0 === Bag.startOpen() && Bag.grow(run, 3) === 3 && run.bag.open === n0 + 3 && Bag.grow(run, 999) === Bag.total() - n0 - 3 && Bag.grow(run, 5) === 0, 'grow'); }
+// ---- more room is bought at markets: a buy opens tiles, costs more each time and stays for sale until the whole grid is open ----
+{
+  const run = Run.newRun(9), n0 = run.bag.open; assert(n0 === Bag.startOpen(), 'opens at the start block');
+  const f = run.map.floors[0][0]; f.type = 'shop'; run.phase = 'map'; run.shop = null; assert(Run.travel(run, f.id) && run.phase === 'shop', 'a market');
+  const i = run.shop.items.findIndex(x => x.kind === 'room'), it = run.shop.items[i], C = Bag.CFG; run.crowns = 0;
+  assert(it && it.amount === C.tiles && it.price === C.price && Run.buyBlock(run, i) === 'crowns' && !Run.shopBuy(run, i), 'room for sale, for crowns');
+  run.crowns = 1e5;
+  for (let n = 0; run.bag.open < Bag.total(); n++) {
+    const open = run.bag.open, c = run.crowns, p = it.price; assert(!it.sold && p === C.price + n * C.priceStep, 'price ' + p);
+    assert(Run.shopBuy(run, i) && run.crowns === c - p && run.bag.open === Math.min(Bag.total(), open + C.tiles), 'opened tiles');
+  }
+  assert(it.sold && Run.buyBlock(run, i) === 'sold' && !Run.shopBuy(run, i), 'nothing left to open'); Run.leave(run);
+  run.phase = 'map'; run.at = -1; const g = run.map.floors[0][1]; g.type = 'shop'; run.at = null; run.visited = [];
+  if (Run.reachable(run).includes(g.id)) { Run.travel(run, g.id); assert(!run.shop.items.some(x => x.kind === 'room'), 'no room for sale once the grid is open'); }
+  // winning opens nothing by itself (Evan, 2026-12-22: "Buy it at markets")
+  const w = Run.newRun(4); for (let k = 0; k < w.shop.items.length; k++) Run.shopBuy(w, k); Run.leave(w);
+  const b = w.map.floors[0].find(n => n.enemy); w.phase = 'loadout'; w.at = b.id; w.visited.push(b.id); const was0 = w.bag.open; assert(Run.finishBattle(w, true) && w.bag.open === was0, 'a win opens no room');
+}
+// ---- never stuck: with a full inventory every kind of reward can still be left, and the first building always fits ----
+{
+  const kinds = ['win', 'elite', 'midboss', 'loss'];
+  for (let s = 1; s <= 40; s++) for (const kind of kinds) {
+    const run = Run.newRun(s); run.crowns = 1e6; run.shop.items = D.BUILDINGS.map(b => ({ kind: 'building', id: b.id, price: 10, sold: false }));
+    for (let i = 0; i < run.shop.items.length; i++) Run.shopBuy(run, i);
+    const n = run.map.floors[0].find(x => x.enemy); if (!n) continue;
+    n.type = kind === 'loss' ? 'battle' : kind === 'win' ? 'battle' : kind; run.shop = null; run.phase = 'loadout'; run.at = n.id; run.visited.push(n.id);
+    assert(Run.finishBattle(run, kind !== 'loss') && run.phase === 'reward', 'a reward');
+    if (run.offer.relics && run.offer.relics.length) assert(Run.pick(run, 'relic', 0), 'the relic needs no room');
+    if (Run.needsRoom(run)) { stuck++; assert(Run.canSell(run), 'can sell'); }
+    assert(Run.skip(run) && run.phase === 'map', 'can always skip: ' + kind);
+  }
+  assert(stuck > 40, 'full inventories met');
+}
+console.log('left ' + stuck + ' rewards with no room; the starting shop never closed the door on a first unit in ' + doors + ' greedy tries');
 console.log('inventory rules hold: refused for room ' + full + ' times, room after a sale ' + moved + ', rearranged to fit ' + packed + ', could not be made to fit ' + tight);

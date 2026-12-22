@@ -422,6 +422,9 @@ func _numbers(r: Dictionary) -> Dictionary:
 		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
 	r.visited = r.visited.map(func(x): return int(x))
 	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
+	if r.get("bag") != null:
+		r.bag.open = int(r.bag.open)
+		if r.bag.has("bought"): r.bag.bought = int(r.bag.bought)
 	if r.get("battles") != null:
 		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
 	for row in r.map.floors:

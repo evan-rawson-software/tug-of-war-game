@@ -1,6 +1,6 @@
 # The inventory: a grid that holds every building copy you own, each in its real shape (Evan, 2026-12-21: "a new
 # inventory that is a grid itself", then "Limited space"). Rules only, no nodes. A line-by-line port of src/bag.js.
-# run.bag = {open}: how many of the grid's tiles are open. They open in one fixed order, starting from the
+# run.bag = {open, bought}: how many of the grid's tiles are open, and how often room was bought. They open in one fixed order, starting from the
 # CFG.start corner (src/bag.js; the export copies it here) block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
 # shape turned r quarter turns clockwise. A building only joins the pool when it has a place.
 # "layout" below is {pool key: [x, y, r]} for the whole pool, plus "new" for a building being taken.
@@ -46,6 +46,12 @@ static func grow(run: Dictionary, n: int) -> int:
 	var was := int(run.bag.open)
 	run.bag.open = mini(total(), was + n)
 	return int(run.bag.open) - was
+
+# the market's room for sale: how many tiles one buy opens (0 once the whole grid is open) and what it costs now
+static func room_left(run: Dictionary) -> int:
+	return mini(int(cfg().tiles), total() - int(run.bag.open))
+static func room_price(run: Dictionary) -> float:
+	return float(cfg().price) + float(cfg().priceStep) * float(run.bag.get("bought", 0))
 
 # ---------- shapes ----------
 # the tiles a building covers, [Vector2i] from (0, 0): its own cell list when it has one, else its whole w by h
@@ -132,6 +138,23 @@ static func _snug(open: Dictionary, used: Dictionary, cells: Array) -> Variant:
 # where a new building would go by itself, or null when there is no place for it as the inventory lies now
 static func spot(run: Dictionary, id) -> Variant:
 	return _snug(open_tiles(run), taken(run, layout_of(run)), shape(GD.DEF[id]))
+
+# with this building in the place it would go to by itself, would each of `others` still find a place?
+static func leaves_room(run: Dictionary, id, others: Array) -> bool:
+	var at = spot(run, id)
+	if at == null: return false
+	var open := open_tiles(run)
+	var used := taken(run, layout_of(run))
+	for t in tiles_at(GD.DEF[id], at): used[t] = NEW
+	return others.all(func(o): return _any_place(open, used, shape(GD.DEF[o])))
+static func _any_place(open: Dictionary, used: Dictionary, cells: Array) -> bool:
+	var C := cfg()
+	for r in turns(cells):
+		var sh := turned(cells, r)
+		for y in int(C.h):
+			for x in int(C.w):
+				if fits(open, used, sh.map(func(c): return c + Vector2i(x, y))): return true
+	return false
 
 # is this a whole, legal layout of the pool (and of the new building, when one is being taken)?
 static func valid(run: Dictionary, layout, new_id = null) -> bool:

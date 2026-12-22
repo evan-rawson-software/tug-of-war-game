@@ -97,7 +97,7 @@ func _go() -> void:
 	Bag.settle(main.run)
 	main.run.offer = Run.makeOffer(main.run, "win")
 	main.run.offer.buildings = ["u_earth", "de_light", "e_light"]
-	main.run.offer.gained = {"crowns": 25, "relic": null, "room": 2}
+	main.run.offer.gained = {"crowns": 25, "relic": null}
 	main.run.phase = "reward"
 	main.go(); await settle()
 	await shot("5_reward")

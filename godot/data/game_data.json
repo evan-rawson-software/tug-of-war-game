@@ -2791,9 +2791,9 @@
     5,
     4
    ],
-   "win": 2,
-   "elite": 4,
-   "midboss": 4
+   "tiles": 4,
+   "price": 30,
+   "priceStep": 10
   }
  }
 }

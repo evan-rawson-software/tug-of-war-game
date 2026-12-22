@@ -130,7 +130,10 @@ func _take_btn(text: String, fn: Callable) -> Button:
 func _take_building(i: int) -> void:
 	var id = main.run.offer.buildings[i]
 	if Bag.spot(main.run, id) != null: _pick("building", i)
-	else: main.show_pool({"id": id, "label": "Take", "act": "pick", "args": ["building", i]})
+	else:
+		var t := {"id": id, "label": "Take", "act": "pick", "args": ["building", i]}
+		if main.run.offer.get("canSkip", false): t.skip = main.run.offer.skipValue
+		main.show_pool(t)
 
 func _pick(what: String, i: int) -> void:
 	main.run_act("pick", [what, i])
@@ -142,8 +145,6 @@ func _gained(o: Dictionary) -> Control:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	if g.get("crowns") != null and float(g.crowns) > 0:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
-	if int(g.get("room", 0) if g.get("room") != null else 0) > 0:
-		h.add_child(Kit.chip(Icons.glyph("grid", Pal.GOLD_LIGHT, 96), "+%d" % int(g.room), "Value", 40, "More room in your inventory"))
 	if g.get("relic") != null:
 		var r = Run.RELIC(g.relic)
 		h.add_child(Kit.chip(Icons.relic(g.relic, 96), str(r.name) if r else "", "Subhead", 40, Run.describeRelic(g.relic)))

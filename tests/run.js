@@ -99,7 +99,7 @@ function checkRun(run) {
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 
-const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, startBuys: 0, spawnerBlocks: 0, noRoom: 0, soldForRoom: 0, crownsLost: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
+const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { roomBuys: 0, midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, startBuys: 0, spawnerBlocks: 0, noRoom: 0, soldForRoom: 0, crownsLost: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
 const rarity = { win: [], elite: [] };
 let wonRuns = 0, battleWins = 0, battleCount = 0, bossFights = 0;
 // forced: no real battle (outcome is a coin flip weighted to winning), used to reach every ending quickly
@@ -183,7 +183,7 @@ function playRun(s, forced, tally) {
       for (let i = 0; i < run.shop.items.length; i++) {
         const it = run.shop.items[i]; if (it.sold || it.price > run.crowns || r() < 0.35) continue;
         const wasCheap = it.cheap;
-        if (Run.shopBuy(run, i)) { counts.shopBuys++; if (it.kind === 'relic') counts.relicsBought++; if (it.kind === 'tower') counts.towerBuys++;
+        if (Run.shopBuy(run, i)) { counts.shopBuys++; if (it.kind === 'relic') counts.relicsBought++; if (it.kind === 'tower') counts.towerBuys++; if (it.kind === 'room') counts.roomBuys++;
           if (wasCheap) { counts.dealsTaken++; if (Run.RUN_CFG.firstShopOneDeal) assert(!run.shop.items.some(x => x.cheap && !x.sold), 'one deal only: the others go back to full price'); else assert(run.shop.items.every(x => !x.dealGone), 'all deals stay open'); } }
       }
       assert(Run.leave(run), 'leave shop'); counts.leaves++; continue;
@@ -267,7 +267,7 @@ console.log(`crowns earned per run min/avg/max ${Math.min(...crowns)} / ${avg(cr
 const share = (a, k) => (100 * a.filter(x => x === k).length / Math.max(1, a.length)).toFixed(0) + '%';
 console.log(`offer rarity Bronze/Silver/Gold: normal win ${share(rarity.win, 'Bronze')}/${share(rarity.win, 'Silver')}/${share(rarity.win, 'Gold')}, elite ${share(rarity.elite, 'Bronze')}/${share(rarity.elite, 'Silver')}/${share(rarity.elite, 'Gold')}`);
 console.log('exercised:', Object.entries(counts).map(e => e.join(' ')).join(', '));
-for (const k of ['headBattles', 'pathPicks', 'enemyPaths', 'dealsTaken', 'startRerolls', 'startBuys', 'spawnerBlocks', 'crownsLost', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
+for (const k of ['headBattles', 'pathPicks', 'enemyPaths', 'dealsTaken', 'startRerolls', 'startBuys', 'spawnerBlocks', 'crownsLost', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'roomBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
 assert(ends['lost (out of lives)'] || ends['lost to the boss'], 'no lost run');
 // forced-outcome runs: same driver and checks, battle set up but not fought, so every ending is reached
 const fEnds = {}, fT = { ends: fEnds, bossDone: [] }, t1 = Date.now();

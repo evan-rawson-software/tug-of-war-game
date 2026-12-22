@@ -31,6 +31,7 @@ var _pic: TextureRect
 var _el: TextureRect
 var _chip: Control
 var _mat: ShaderMaterial
+var _tag: HBoxContainer      # what it sells for
 
 func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 	def = d
@@ -59,6 +60,19 @@ func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 		add_child(l)
 	set_turn(r)
 	return self
+
+# what it sells for, on its bottom edge; 0 takes it off
+func set_tag(n: int) -> void:
+	if _tag: _tag.queue_free(); _tag = null
+	if n > 0:
+		var l := Kit.label("%d" % n, "Glyph")
+		l.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
+		l.add_theme_constant_override("outline_size", 6)
+		_tag = Kit.hbox(2, [l, Kit.icon(Icons.run_icon("crown", 64), 0)])
+		_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tag.z_index = 1
+		add_child(_tag)
+	_lay()
 
 func set_turn(r: int) -> void:
 	turn = posmod(r, 4)
@@ -96,6 +110,15 @@ func _lay() -> void:
 	var e := maxf(16.0, cell * 0.27)
 	_el.size = Vector2(e, e)
 	_el.position = Vector2(low.x * cell + cell * 0.09, (low.y + 1) * cell - e - cell * 0.09)
+	if _tag:
+		var px := maxi(13, int(cell * 0.21))
+		_tag.get_child(0).add_theme_font_size_override("font_size", px)
+		_tag.get_child(1).custom_minimum_size = Vector2(px, px)
+		var far := low
+		for c in tiles: if c.y == low.y and c.x > far.x: far = c
+		var m := _tag.get_combined_minimum_size()
+		_tag.size = m
+		_tag.position = Vector2((far.x + 1) * cell - m.x - cell * 0.08, (low.y + 1) * cell - m.y - cell * 0.05)
 	if _chip:
 		var top: Vector2i = tiles[0]
 		for c in tiles: if c.y == top.y and c.x > top.x: top = c

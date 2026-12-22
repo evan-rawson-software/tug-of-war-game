@@ -22,6 +22,7 @@ const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 signal chosen(key: String)          # a piece was chosen ("" when none is)
 signal ready_changed(ok: bool)      # everything has a place (or no longer has)
 signal sold(key: String)            # dropped on the stall
+signal tray_changed(on: bool)       # pieces wait on the shelf (or none do any more)
 
 const RIM := 14.0
 const COUNTS := 146.0
@@ -34,6 +35,9 @@ var new_id := ""                    # the building being taken, "" when none is
 var can_sell := false
 var _side := false                  # the shelf stands right of the grid, not under it
 var _shelf_px := 170.0
+var _top := COUNTS + 4              # where a side shelf begins
+var _always := false                # the shelf and the stall show the whole time (a building waits for room); else only when used
+var _tray := false
 var _open := {}
 var _pieces := {}                   # key -> Piece
 var _aside: Array = []              # keys on the shelf, in the order they came
@@ -47,23 +51,26 @@ var _at := Vector2.ZERO             # the pointer
 var _cur := Vector2i.ZERO           # the controller's tile; y == grid height: on the shelf, x = its place there
 var _ok := true
 
-# o: {cell, side (the shelf is right of the grid), shelf (its height, or width with side), sell}
+# o: {cell, side (the shelf is right of the grid), shelf (its height, or width with side), tray (a side shelf's height at the
+# foot, with the space over it left to the screen; without it the faction and element counts stand there), always, sell}
 func setup(m: Node, o := {}) -> Control:
 	main = m
 	cell = float(o.get("cell", 92))
 	_side = bool(o.get("side", false))
 	_shelf_px = float(o.get("shelf", 170))
 	can_sell = bool(o.get("sell", false))
+	_always = bool(o.get("always", false))
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var g := grid_px()
 	custom_minimum_size = Vector2(g.x + 14 + _shelf_px, g.y) if _side else Vector2(g.x, g.y + 14 + _shelf_px)
 	size = custom_minimum_size
+	if o.has("tray"): _top = g.y - float(o.tray) + 8
 	_over = Control.new(); _over.mouse_filter = Control.MOUSE_FILTER_IGNORE; _over.z_index = 2
 	_over.size = size
 	_over.draw.connect(_draw_over)
 	add_child(_over)
-	if _side:
+	if _side and not o.has("tray"):
 		_counts = Kit.panel("DarkCard", TagCounts.new().setup(main.run))
 		_counts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_counts.position = Vector2(g.x + 22, -8)
@@ -82,7 +89,7 @@ func grid_px() -> Vector2:
 func _org() -> Vector2: return Vector2(RIM, RIM)
 func shelf_rect() -> Rect2:
 	var g := grid_px()
-	return Rect2(g.x + 22, COUNTS + 4, _shelf_px - 8, g.y - COUNTS + 4) if _side else Rect2(0, g.y + 14, g.x, _shelf_px)
+	return Rect2(g.x + 22, _top, _shelf_px - 8, g.y - _top + 8) if _side else Rect2(0, g.y + 14, g.x, _shelf_px)
 
 # reads the run again (a building bought, sold, or the first look); pieces that were moved about but not settled stay moved
 func refresh() -> void:
@@ -106,6 +113,9 @@ func refresh() -> void:
 	for k in layout:
 		if layout[k] == null and not (k in _aside): _aside.append(k)
 	if sel != "" and not layout.has(sel): choose("")
+	# what each building sells for, wherever selling is open
+	var selling: bool = can_sell and Run.canSell(run)
+	for k in _pieces: _pieces[k].set_tag(int(Run.sellValue(run, k)) if selling and k != Bag.NEW else 0)
 	if _counts: _counts.get_child(0).refresh(run)
 	_settle(false)
 
@@ -149,6 +159,11 @@ func let_go() -> void:
 	main.bag_loose = {}
 
 func has_stall() -> bool: return _stall != null
+
+# pieces on the shelf, the carried one aside
+func waiting() -> bool: return _aside.any(func(k): return _held.is_empty() or _held.key != k)
+# an empty shelf doesn't show (Evan's pictures, 2026-12-22: empty trays took a lot of space): only while something waits or is carried
+func _tray_on() -> bool: return _always or waiting() or (not _held.is_empty() and not _held.keys)
 
 # the chosen building's sheet with its Turn and Sell buttons, for the screen's parchment
 func fill_sheet(box: Container, k: String) -> void:
@@ -206,6 +221,9 @@ func _settle(save := true) -> void:
 		_ok = ok
 		ready_changed.emit(ok)
 	_show_stall()
+	if waiting() != _tray:
+		_tray = waiting()
+		tray_changed.emit(_tray)
 	queue_redraw()
 	_over.queue_redraw()
 
@@ -264,9 +282,22 @@ func _show_stall() -> void:
 	if _stall == null: return
 	var k: String = _held.key if not _held.is_empty() else sel
 	var good: bool = k != "" and k != Bag.NEW and Run.entry(main.run, k) != null and Run.canSell(main.run)
-	_stall.visible = good and not _held.is_empty() and not _held.keys
-	if good: _stall_l.text = "Sell\n+%d" % int(Run.sellValue(main.run, k))
-	_stall.modulate = Color(1.4, 1.3, 1.05) if _stall_rect().has_point(_at) else Color.WHITE
+	_stall.visible = (good and not _held.is_empty() and not _held.keys) or ((_always or new_id != "") and Run.canSell(main.run))
+	if not good or _armed != k: _stall_armed = false
+	_stall_l.text = "Sell" if not good else ("Sell?" if _stall_armed else "Sell\n+%d" % int(Run.sellValue(main.run, k)))
+	_stall.modulate = Color(1.4, 1.3, 1.05) if good and _stall_rect().has_point(_at) else (Color.WHITE if good else Color(1, 1, 1, 0.6))
+
+# a click on the stall sells the chosen building; it asks once first
+var _stall_armed := false
+func _press_stall() -> void:
+	if sel == "" or sel == Bag.NEW or not Run.canSell(main.run):
+		GameAudio.ui("deny")
+		return
+	if _stall_armed and _armed == sel: sell(sel); return
+	_armed = sel
+	_stall_armed = true
+	Kit.sfx("click")
+	_show_stall()
 
 func sell(k: String) -> void:
 	if k == "" or k == Bag.NEW or not Run.canSell(main.run):
@@ -312,6 +343,7 @@ func _lift(k: String, grip: Vector2i, keys: bool) -> void:
 	p.set_cell(cell)
 	p.z_index = 3
 	Kit.sfx("page")
+	queue_redraw()
 	_track()
 
 # the held piece follows the pointer (or the controller's tile), and the board shows where it would land
@@ -444,6 +476,7 @@ func _gui_input(e: InputEvent) -> void:
 				if not _held.is_empty(): _put_back()
 				var k := _key_at(_at)
 				if k != "": _press = {"key": k, "at": _at}
+				elif _stall != null and _stall.visible and _stall_rect().has_point(_at): _press_stall()
 			else:
 				if not _held.is_empty(): _drop()
 				elif not _press.is_empty(): choose(_press.key)
@@ -559,8 +592,7 @@ func _draw() -> void:
 	for y in int(C.h):
 		for x in int(C.w):
 			draw_texture_rect(_art.open if _open.has(Vector2i(x, y)) else _art.shut, Rect2(_org() + Vector2(x, y) * cell, Vector2(cell, cell)), false)
-	var s := shelf_rect()
-	draw_style_box(_art.plank, s)
+	if _tray_on(): draw_style_box(_art.plank, shelf_rect())
 
 func _draw_over() -> void:
 	var l := _landing()
