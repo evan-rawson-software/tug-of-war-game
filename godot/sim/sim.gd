@@ -2340,11 +2340,13 @@ static func tick(st: Dictionary, dt: float) -> void:
 			u.tg = pickTarget(st, u, met)
 			u.tt = 0.15
 			q = u.act(dt, elf, swift, L)
-		if q == 1:
-			continue
-		if q > 1:
-			attack(st, u, u.tg if q == 2 else null)
-			u.cd = u.ivl
+		if q > 0:
+			if q > 1:
+				attack(st, u, u.tg if q == 2 else null)
+				u.cd = u.ivl
+			if u.pos < 0 or u.pos > L:   # flung or summoned past the end of the lane: back in, also when it only stands there
+				u.pos = clampf(u.pos, 0, L)
+				px.moved(u)
 			continue
 		if u.burnT > 0:
 			u.burnT -= dt

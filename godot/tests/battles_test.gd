@@ -9,7 +9,26 @@ func run() -> bool:
 	_random(int(args[0]) if args.size() else 24)
 	_paths()
 	_path_rules()
+	_lane_end()
 	return true
+
+# a unit summoned past the end of the lane is back on it after its turn, also when it only stands there: after a tick the
+# units around it are where they'd be had it been summoned at the very end
+func _lane_end() -> void:
+	var L := float(GD.CFG.laneLen)
+	var after := []
+	for past in [0.0, 1.0]:
+		var st := Sim.newBattle(["h_fire"], Sim.rollEnemy(1))
+		Sim.startRound(st)
+		var a: Sim.Unit = Sim.summon(st, 0, "gobling", L - 1.5, null, 2.0)
+		var b: Sim.Unit = Sim.summon(st, 1, "gobling", L + past, null, 2.0)
+		a.cd = 1.0
+		b.cd = 1.0
+		b.tg = a
+		b.tt = 1.0
+		Sim.tick(st, float(GD.CFG.dt))
+		after.append([a.pos, a.lat, b.pos, b.lat])
+	ok(after[0] == after[1], "a unit summoned past the lane's end is put back at once: %s" % [after])
 
 func buy(st: Dictionary, r: Value.Rand, ids: Array) -> void:
 	var side: Sim.SideState = st.sides[0]
