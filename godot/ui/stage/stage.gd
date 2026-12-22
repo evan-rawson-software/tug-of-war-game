@@ -1,6 +1,5 @@
 # The 3D stage behind every menu and run screen (src/screens3d.js): one world, one camera, one scene at a time.
-# show(name, data) builds a scene: title (the lane, both towers, armies marching), map (the Campaign Diorama, see
-# map3d.gd), war (the war table for the loadout), spoils (rewards on pedestals), market (Wayfarer's Market stalls),
+# show(name, data) builds a scene: title (the lane, both towers, armies marching), war (the war table for the loadout), spoils (rewards on pedestals), market (Wayfarer's Market stalls),
 # event (a stone circle), anvil (the Tempering Anvil's forge), end (a fallen tower and the winner's banners).
 # Scenes reuse the battle view's painted kit and props (godot/battle/), so menus and battles share one look.
 extends Node3D
@@ -9,7 +8,6 @@ const Kit := preload("res://godot/battle/battle_kit.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
 const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
-const Map3D := preload("res://godot/ui/stage/map3d.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 
@@ -21,7 +19,6 @@ var sun: DirectionalLight3D
 var camera: Camera3D
 var scene_name := ""
 var scene_key := ""
-var map: Map3D = null           # the map scene while it shows
 var _root: Node3D
 var _bf: Node3D                 # a battle field node used only for its prop builders (never added to the tree)
 var _t := 0.0
@@ -95,7 +92,6 @@ func show_scene(name: String, data := {}, key := "") -> void:
 	if _we and _we.get_parent() == null: add_child(_we)
 	camera.current = true
 	if name == scene_name and key != "" and key == scene_key and _art == BM.art():
-		if map and name == "map": map.refresh(data)
 		return
 	clear()
 	scene_name = name
@@ -105,7 +101,6 @@ func show_scene(name: String, data := {}, key := "") -> void:
 	_user_az = 0.0
 	match name:
 		"title": _title(data)
-		"map": _map(data)
 		"war": _war(data)
 		"spoils": _spoils(data)
 		"market": _market(data)
@@ -119,7 +114,6 @@ func clear() -> void:
 	for c in _root.get_children():
 		c.queue_free()
 	_anim.clear()
-	map = null
 	scene_name = ""
 	scene_key = ""
 
@@ -151,9 +145,7 @@ func _process(dt: float) -> void:
 			"orbit":
 				if not still:
 					n.position = a[2] + Vector3(sin(_t * 0.7 + a[3]), sin(_t * 1.3 + a[3]) * 0.25, cos(_t * 0.7 + a[3])) * 0.35
-	if map:
-		map.tick(dt, still)
-	elif not _view.is_empty():
+	if not _view.is_empty():
 		_place_cam(still)
 
 # an orbit view: target, distance, elevation and turn in degrees, idle sway
@@ -377,14 +369,6 @@ func _title(_d: Dictionary) -> void:
 	_prop("tent", B - perp * 7 + dir * 1, -2.0, 0.9, [TEAM[1].main], 9)
 	set_view({"t": Vector3(-6.5, 1.5, -3.0), "dist": 30.0, "el": 30.0, "az": -24.0, "sway": 6.0, "fitw": 1.3})
 
-# the run map: the Campaign Diorama
-func _map(d: Dictionary) -> void:
-	_sky("#c8b88f", 24, 52, 0.5)
-	map = Map3D.new()
-	map.stage = self
-	_root.add_child(map)
-	map.build(d)
-
 # WAR TABLE (loadout): your picks stand on the table as models, the enemy's banners face them
 func _war(d: Dictionary) -> void:
 	_sky("#3a2c22", 18, 40, 0.38, 1.1)
@@ -404,9 +388,6 @@ func _war(d: Dictionary) -> void:
 	var foe: Array = d.get("enemy_factions", [])
 	for i in foe.size():
 		_banner(Vector3((i - (foe.size() - 1) / 2.0) * 2.6, 0.1, -2.4), Minis.hexs(Pal.FCOL.get(foe[i], Color.RED)), 0.2, 0.7)
-	var els: Array = d.get("enemy_elements", [])
-	for i in els.size():
-		_gem(Vector3((i - (els.size() - 1) / 2.0) * 1.3, 0.8, -1.2), Minis.hexs(Pal.ECOL.get(els[i], Color.WHITE)), 0.6)
 	for p in [Vector3(-7, 0.1, -3.6), Vector3(7, 0.1, -3.6)]:
 		var C := Kit.new(9)
 		C.add(Kit.cyl(0.18, 0.2, 0.7, 10), P.cream, "cloth", p + Vector3(0, 0.35, 0))

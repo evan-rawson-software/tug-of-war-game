@@ -89,11 +89,13 @@
   const relicDef = id => (Run.RELICS || []).find(r => r.id === id) || {};
   const TYPE = { battle: 'Battle', elite: 'Elite battle', midboss: 'Mid-run boss', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade', camp: NAMES.camp || 'Camp' };
   const TYPE_TEXT = {
-    camp: 'The last stop before the boss. Choose one: a life back, a free head start, or a market.',
-    shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a building here (the only way to remove one).',
-    event: 'Something happens on the road: a chance to change a building\'s faction or element, or to give a building a head start.',
-    upgrade: 'One free head start: a building in your deck arrives one level higher in every battle for the rest of the run.',
+    camp: 'Take back a life, temper a building or trade.',
+    shop: 'Buy or sell buildings, relics and tower upgrades.',
+    event: 'A chance to change one building.',
+    upgrade: 'One building starts every battle a level higher.',
   };
+  // the one-word button on a stop's sheet (Evan, 2026-12-21: "travel here" should say "fight" if its a battle)
+  const ACT = { shop: 'Trade', event: 'Explore', upgrade: 'Temper', camp: 'Rest' };
 
   // run.js still says "pool" in a few lines it writes into the run (saved runs hold them too); players read "deck" (Evan, 2026-12-22)
   const deckText = t => String(t).replace(/\b([Yy]our) pool\b/g, '$1 deck');
@@ -450,14 +452,7 @@
       '<path d="M-9 8 L0 -12 L9 8Z" fill="#6A6672"/><path d="M0 -12 L0 -20 L8 -17 L0 -14" fill="#4F7FE0"/><path d="M-5 9 Q0 0 5 9" fill="#F28A3C"/></g>' +
       `<text x="${camp.x}" y="${camp.y + 40}" text-anchor="middle" font-size="12" fill="#A9A294" font-family="Georgia,serif">Your camp</text>`;
     field.innerHTML = `<svg aria-hidden="true">${lines}</svg>`;
-    // the run's boss rule, shown from the start of the run (owner's decision after the ninth playtest: "A few rules")
-    const bossN = floors[F - 1].find(n => n.type === 'boss'), br = bossN && bossN.enemy && Run.bossRule && Run.bossRule(bossN.enemy.rule);
     const curFloor = run.at != null ? Run.node(run, run.at).floor : -1;
-    // the mid-run boss's rule is shown from the start too, until you are past it (demo choice); its full text is in its scout
-    const midN = floors.flat().find(n => n.type === 'midboss'), mr = midN && midN.enemy && Run.bossRule && Run.bossRule(midN.enemy.rule), midAhead = mr && curFloor < midN.floor;
-    const mb = $('mapBoss'); if (mb) { mb.hidden = !br || selNode != null;
-      mb.innerHTML = !br ? '' : midAhead ? `${ICON.midboss}<span>Mid-run boss rule (floor ${midN.floor + 1}): <b>${esc(mr.name)}</b>. Boss rule: <b>${esc(br.name)}</b>. Tap either one to scout it.</span>`
-        : `${ICON.boss}<span>Boss rule: <b>${esc(br.name)}</b>. ${esc(br.text().replace(/^./, c => c.toUpperCase()))}</span>`; }
     floors.forEach(f => f.forEach(n => {
       // an Echo battle is marked on the map (owner's decision after the tenth playtest: "AI first floor"), so taking one is your choice
       const b = el('button', 'node ' + n.type + (n.echo ? ' echo' : ''), n.echo ? ICON.echo : ICON[n.type] || ICON.battle);
@@ -480,53 +475,45 @@
     if (!renderMap.keep) sc.scrollTop = Math.max(0, focus - (sc.clientHeight || 700) * 0.55);
     renderMap.keep = false;
   }
+  // what a fight shows before you take it (Evan, 2026-12-21: "way too much information displayed"): who it is, its factions and its
+  // tower's life; a boss adds its rule. The enemy's elements stay hidden.
   function scoutHtml(n) {
-    if (n.echo) return echoScout(n);
-    const e = n.enemy || {}, kinds = e.poolSize || (e.pool || []).length;
-    return `<div><b>${esc(e.name || TYPE[n.type])}</b> <span class="mute">${TYPE[n.type]}${e.tier != null ? ' · threat: ' + esc(e.tier) : ''}</span></div>` +
-      `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
-      // the real numbers (owner's decision after the eighth playtest, "Real numbers"): the enemy tower's life, and kinds of building, not a count
-      `<div>Enemy tower: <b>${(DATA.CFG.towerHp + ((e.adv && e.adv.towerHp) || 0)).toLocaleString('en-US')}</b> life</div>` +
-      (Run.bossRule && Run.bossRule(e.rule) ? `<div>Boss rule: <b class="goldt">${esc(Run.bossRule(e.rule).name)}</b>: ${esc(Run.bossRule(e.rule).text())}</div>` : '') +
-      (n.type === 'midboss' ? `<div>Prize: <b class="goldt">${Run.RUN_CFG.winCrowns + Run.RUN_CFG.midboss.crowns} crowns, a relic and a Gold building</b> (pick 1 of ${Run.RUN_CFG.eliteRelicChoices} relics, then 1 of ${Run.RUN_CFG.midboss.goldChoices} Gold buildings you don't own). Losing costs a life, like any battle before the boss.</div>` : '') +
-      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''}${e.modifier ? ' Battlefield modifier: ' + esc(e.modifier) + '.' : ''}</div>`;
-  }
-  // an Echo is another player's recorded battle (for now: a test bot's, or your own from an earlier run)
-  function echoScout(n) {
-    const e = n.echo, kinds = e.playerIds.length, whose = e.training ? 'a training Echo, recorded by a test bot' : 'your own battle from an earlier run';
-    return `<div><b>${esc(e.name)}</b> <span class="mute">Echo${n.enemy && n.enemy.tier ? ' · threat: ' + esc(n.enemy.tier) : ''}</span></div>` +
-      `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
-      `<div>Enemy tower: <b>${(DATA.CFG.towerHp + (e.tower.hp || 0)).toLocaleString('en-US')}</b> life</div>` +
-      `<div class="mute" style="font-size:12px">This is ${whose}, from floor ${e.floor + 1}. Each round its base becomes the base it really had in that round; it has no gold and does not react to you. It brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and gets none of the AI's floor bonuses.</div>`;
+    const e = n.echo || n.enemy || {}, br = !n.echo && Run.bossRule && Run.bossRule(e.rule);
+    const life = DATA.CFG.towerHp + ((n.echo ? n.echo.tower.hp : e.adv && e.adv.towerHp) || 0);
+    return `<div>${tagList(e.factions, FCOL)}</div><div>Tower: <b>${life.toLocaleString('en-US')}</b></div>` +
+      (br ? `<div><b class="goldt">${esc(br.name)}</b>: ${esc(br.text())}</div>` : '');
   }
   function renderSheet() {
     const sh = $('mapSheet'), box = $('mapSheetBox');
     if (selNode == null) { sh.hidden = true; return; }
-    const n = Run.node(run, selNode), r = Run.reachable(run).includes(n.id), d = (run.visited || []).includes(n.id);
+    const n = Run.node(run, selNode), r = Run.reachable(run).includes(n.id);
     box.innerHTML = '';
     const top = el('div', 'top');
     const ic = el('div', 'node ' + n.type + (n.echo ? ' echo' : '') + (r ? ' reach' : ''), n.echo ? ICON.echo : ICON[n.type]); ic.style.cssText = 'position:static;margin:0;animation:none;flex:0 0 auto';
     top.appendChild(ic);
-    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${n.echo ? 'Echo battle' : TYPE[n.type] || n.type} <span class="mute" style="font-size:12px">floor ${n.floor + 1}</span></div>`);
+    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${esc((n.echo || n.enemy || {}).name || TYPE[n.type] || n.type)}</div>`);
     if (n.enemy) txt.appendChild(el('div', '', scoutHtml(n)));
     else txt.appendChild(el('div', '', esc(TYPE_TEXT[n.type] || '')));
     if (room) { const c = run.coop, who = c.names.filter((x, i) => c.votes[i] === n.id); if (who.length) txt.appendChild(el('div', 'goldt', 'Votes: ' + esc(nameList(who)))); }
     top.appendChild(txt); box.appendChild(top);
     const acts = el('div', 'acts');
-    acts.appendChild(el('span', 'mute', r ? '' : d ? 'Visited.' : 'Not reachable from where you are.'));
-    acts.lastChild.style.cssText = 'flex:1;font-size:12px;align-self:center';
-    acts.appendChild(btn('Close', '', () => { selNode = null; renderMap.keep = true; renderMap(); }, 'btnSheetClose'));
     if (r && room) { // co-op: a vote, not a move (owner's decision: "Team vote")
       const mine = run.coop.votes[run.coop.me] === n.id;
-      acts.appendChild(btn(mine ? 'Your vote ✓ · tap to take back' : 'Vote to go here', mine ? '' : 'gold', () => act(call(mine ? 'unvote' : 'vote', n.id)), 'btnTravel'));
-    } else if (r) acts.appendChild(btn('Travel here', 'gold', () => {
+      acts.appendChild(btn(mine ? 'Take back vote' : 'Vote', mine ? '' : 'gold', () => act(call(mine ? 'unvote' : 'vote', n.id)), 'btnTravel'));
+    } else if (r) acts.appendChild(btn(n.enemy ? 'Fight' : ACT[n.type] || 'Go', 'gold', () => {
       // on the 3D map your warband walks the road first; the flat map (or no 3D) goes straight on
       const id = selNode; let went = false; const go2 = () => { if (went) return; went = true; selNode = null; act(Run.travel(run, id)); };
       if (window.Screens3D && window.Screens3D.travel && window.Screens3D.travel(id, go2)) { const t = $('btnTravel'); if (t) t.disabled = true; setTimeout(go2, 3500); } else go2();
     }, 'btnTravel'));
-    box.appendChild(acts);
-    sh.hidden = false;
+    if (acts.children.length) box.appendChild(acts);
+    sh.hidden = false; sheetAt = Date.now();
   }
+  // no Close button (Evan, 2026-12-21): a click anywhere else, Escape or the controller's B closes the sheet
+  // (the click's own path, since pressing a button can take it off the page before this runs: the Guide's Next did)
+  let sheetAt = 0;
+  const closeSheet = () => { if (selNode == null || $('screenMap').hidden || $('mapSheet').hidden) return false; selNode = null; renderMap.keep = true; renderMap(); return true; };
+  document.addEventListener('click', e => { if (Date.now() - sheetAt > 350 && !e.composedPath().some(x => x.matches && x.matches('#mapSheetBox, .node, .hud, #tutCard, .modal'))) closeSheet(); });
+  if (window.Pad && Pad.on) Pad.on('back', closeSheet);
 
   // ---------- loadout and battle (ui.js) ----------
   function toLoadout() {
@@ -537,10 +524,10 @@
       ids, heads, preset: presetIds(keyOf),
       title: (n.echo ? 'Echo battle' : (TYPE[n.type] || 'Battle')) + ': ' + ((n.echo && n.echo.name) || (n.enemy && n.enemy.name) || 'enemy'),
       war: { key: run.seed + '@' + n.id, enemy: n.echo
-        ? { factions: n.echo.factions, elements: n.echo.elements, kinds: n.echo.playerIds.length, towerHp: DATA.CFG.towerHp + (n.echo.tower.hp || 0), startLevel: 1 }
-        : { factions: (n.enemy || {}).factions || [], elements: (n.enemy || {}).elements || [], kinds: (n.enemy || {}).poolSize || ((n.enemy || {}).pool || []).length,
+        ? { factions: n.echo.factions, towerHp: DATA.CFG.towerHp + (n.echo.tower.hp || 0), startLevel: 1 }
+        : { factions: (n.enemy || {}).factions || [],
           towerHp: DATA.CFG.towerHp + (((n.enemy || {}).adv || {}).towerHp || 0), startLevel: (((n.enemy || {}).adv || {}).startLevel || 1) } },
-      scoutHtml: `<b class="goldt cap">Enemy scouted</b><br>` + scoutHtml(n),
+      scoutHtml: scoutHtml(n),
       onPick(picked) {
         if (room) { act(call('ready', picked.map(id => keyOf[id]))); return; } // co-op: lock in, the host starts the battle when everyone is ready
         try { localStorage.setItem(LAST, JSON.stringify({ seed: run.seed, keys: picked.map(id => keyOf[id]), pool: Object.values(keyOf) })); } catch (e) { /* ignore */ }
@@ -786,7 +773,7 @@
   function renderCamp() {
     showScreen('screenRun');
     const body = $('runBody'), op = Run.campOptions(run), C = Run.RUN_CFG; body.innerHTML = '';
-    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.camp)}</h2><div class="sub">${TYPE_TEXT.camp} The boss waits on the next floor.</div>`));
+    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.camp)}</h2><div class="sub">Choose one.</div>`));
     const opts = el('div', 'offer');
     const card = (title, text, label, ok, why, fn, id) => {
       const c = el('div', 'card campOpt', `<b class="goldt cap">${title}</b><div>${text}</div>` + (ok ? '' : `<div class="stat">${why}</div>`));
