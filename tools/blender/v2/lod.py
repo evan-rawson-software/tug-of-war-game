@@ -25,6 +25,9 @@ KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': 
 KEEP_SHARE = 0.3
 # buildings: the Boneyard's bent arm is its shape, the Pale Sanctum's priest its unit, the Imp Warren's crescent and imps both
 KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
+# the foundry's carved face, the vault's runes and staff, the kennels' wolves, the warrens' grunt, the camp's skull poles and archer
+KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'whead', 'pup'), 'o_earth': ('grunt',), 'o_shadow': ('hunter', 'skulls')})
+KEEP_SHARES = {'o_frost': 0.5, 'o_shadow': 0.45}     # their own share of the budget, where the kept parts are the point of the building
 
 
 def building_target(slug):
@@ -68,7 +71,7 @@ def lod(slug):
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
         part = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob != o][0]
         kt, rt = tris_of(part), tris_of(o)
-        k_want = min(kt, want * KEEP_SHARE)
+        k_want = min(kt, want * KEEP_SHARES.get(slug, KEEP_SHARE))
         decimate(part, k_want / max(1, kt))
         decimate(o, (want - tris_of(part)) / max(1, rt))
         for ob in bpy.data.objects: ob.select_set(ob in (o, part))
