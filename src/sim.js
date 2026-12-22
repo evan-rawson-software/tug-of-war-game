@@ -262,6 +262,7 @@
   // ---------- spawning ----------
   // Evan's decision (2026-12-18): upgrading adds no units, only stats. Health and damage grow by upgradeStat a level, times the
   // worth of the old extra units spread over the levels, so a spawner of 1 unit gains as much as one of 2 did with its extra units.
+  const capRng = r => Math.min(r, CFG.towerRng - CFG.rangeGap); // the tower outranges every unit (Evan, first playtest)
   function levelMult(u, L) { return (1 + CFG.upgradeStat * (L - 1)) * (1 + CFG.levelUnitWorth * (L - 1) / u.n); }
   function effectiveSpec(side, b, levelOverride) {
     const u = b.def.unit; if (!u) return null;
@@ -287,6 +288,7 @@
     if (b.harvest) { const k = 1 + Math.min(1, (s.traits.hungerStep || 0.02) * b.harvest); s.hp *= k; s.dmg *= k; }
     if (side.rules && side.rules.skyhook && s.kind === 'melee') s.traits.reach = true; // Skyhook Charm: melee units can hit flyers
     if (side.rules && side.rules.pennant) s.dmg *= 1 + CFG.pennantStep * pennantKinds(side); // Mixed Ranks Pennant: more damage per kind of spawner placed
+    s.rng = capRng(s.rng);
     return s;
   }
   // ---------- upgrade paths: what each path does to the units (the approved draft; numbers in data.js PATHS) ----------
@@ -376,7 +378,7 @@
     const side = st.sides[si];
     const u = {
       id: st.nextUnit++, side: side.team, owner: si, pos, lat: lat != null ? lat : (st.rng() * 2 - 1) * (st.laneHalf - 1), rad: spec.rad || (spec.kind === 'siege' ? 1.2 : spec.hp >= 200 ? 1.0 : 0.8), name: spec.name, kind: spec.kind, flying: spec.kind === 'flying',
-      hp: spec.hp, maxHp: spec.hp, shield: 0, dmg: spec.dmg, ivl: spec.ivl, rng: spec.rng, spd: spec.spd, dt: spec.dt, at: spec.at,
+      hp: spec.hp, maxHp: spec.hp, shield: 0, dmg: spec.dmg, ivl: spec.ivl, rng: capRng(spec.rng), spd: spec.spd, dt: spec.dt, at: spec.at,
       traits: spec.traits || {}, src: src || 0, sup: spec.sup || null, sf, se, cd: st.rng() * 0.4, first: true, atk: 0, growth: 0,
       slowT: 0, slowP: 0, chill: 0, frozenT: 0, stunT: 0, markT: 0, vulnT: 0, weakT: 0, burnT: 0, burnDps: 0, burnBy: null, invT: 0,
       divine: false, ambush: false, cloaked: !!(spec.traits && spec.traits.cloak), summon: !!summon, ramp: 0, dead: false, hit: 0,

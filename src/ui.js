@@ -406,8 +406,8 @@
     if (b) { const mk = relicMarks(side).by[b.uid] || []; if (mk.length) h += `<div class="stat rmline">${mk.map(id => relicSvg(id) + ' ' + esc(relicName(id)) + ': ' + esc(relicShort(id))).join('<br>')}</div>`; }
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
-      if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1); h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${b.path && def.paths[b.path].grow ? ', and its path grows' : ''}.</div>`; }
-      else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP${b.path && def.paths[b.path].grow ? '; its path grows' : ''}.</div>`;
+      if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1); h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${b.path && def.paths[b.path].grow && !(b.level >= def.paths[b.path].growTo) ? ', and its path grows' : ''}.</div>`; }
+      else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP${b.path && def.paths[b.path].grow && !(b.level >= def.paths[b.path].growTo) ? '; its path grows' : ''}.</div>`;
       h += Cards.pathsHtml(def, b.path || null);
     } else h += Cards.pathsHtml(def);
     box.innerHTML = h;

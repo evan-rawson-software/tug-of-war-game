@@ -41,7 +41,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Readability: at the end of a battle (only then) you get a report of damage dealt and taken by type and your top buildings, and the enemy's base grid is revealed.
 - Reviewed and deliberately left alone after the second critic review: the repeated opening of each battle (no bigger starting kit, no pre-placed building) and spamming copies of one building (no global rule; counters, the damage table and per-building costs handle it).
 - Tower: attacks enemies and is upgradable with gold.
-- Tower range is longer than any unit's, so nothing can hit a tower from outside its fire (decided after the critic agent's playtest, where out-ranging siege won battles alone).
+- Tower range is longer than any unit's, so nothing can hit a tower from outside its fire (decided after the critic agent's playtest, where out-ranging siege won battles alone); whatever raises a range (Longbow) stops 1 short of it, so Longbow's range grows until level 5.
 - Tower upgrades bought during a battle have diminishing returns: each level gives less than the one before. This applies to both sides.
 - A tower upgrade raises the tower's maximum life and its damage, but does not heal it: current life stays the same (decided after the sixth playtest, where upgrading the tower worked as a heal and was the best buy during overtime). This applies to both sides.
 - While placing a building, a Turn button turns it a quarter clockwise before you tap a tile (decided after the sixth playtest, where 1×2 buildings could only go one way). With building shapes (see Base and buildings) there are up to four ways round.

@@ -919,7 +919,12 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		s.traits.reach = true
 	if truthy(side.rules.get("pennant")):
 		s.dmg *= 1 + C("pennantStep") * pennantKinds(side)
+	s.rng = capRng(s.rng)
 	return s
+
+# the tower outranges every unit (Evan, first playtest)
+static func capRng(r: float) -> float:
+	return minf(r, C("towerRng") - C("rangeGap"))
 
 static func auraPath(s: Dictionary, ak: String, v: float) -> void:
 	var t: Dictionary = s.traits
@@ -1035,7 +1040,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.maxHp = float(spec.hp)
 	u.dmg = float(spec.dmg)
 	u.ivl = float(spec.ivl)
-	u.rng = float(spec.rng)
+	u.rng = capRng(float(spec.rng))
 	u.spd = float(spec.spd)
 	u.dt = spec.dt
 	u.at = spec.at

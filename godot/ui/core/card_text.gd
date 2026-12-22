@@ -92,5 +92,5 @@ static func path_lines(def: Dictionary) -> Array:
 		return out
 	for k in ["A", "B"]:
 		if p.has(k):
-			out.append([k, str(p[k].name), str(p[k].text), bool(p[k].get("grow", false))])
+			out.append([k, str(p[k].name), str(p[k].text), bool(p[k].get("grow", false)) and not p[k].has("growTo"), int(p[k].get("growTo", 0))])
 	return out
