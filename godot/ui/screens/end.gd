@@ -66,7 +66,7 @@ func enter(_d := {}) -> void:
 	var pw := int((142 if cols == 4 else 116) * ts)   # wider with larger text, so no name breaks inside a word
 	var rv := Kit.vbox(10)
 	_board(rv, 60, cols * (pw + 8) + 74, false)
-	rv.add_child(Kit.label("Deck", "InkHeading"))
+	rv.add_child(Kit.label("Inventory", "InkHeading"))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.custom_minimum_size.y = minf(ceilf(n / float(cols)) * (pw * 0.62 + 50 * ts + 8) - 8, 560)
@@ -83,7 +83,7 @@ func enter(_d := {}) -> void:
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		var pic := Kit.deck_pic(d, main.pictures.picture(d), int(pw * 0.62))
 		c.add_child(pic)
-		var nm := Kit.label(GD.DEF[p.id].name + (" +%d" % head if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
+		var nm := Kit.label(GD.DEF[p.id].name + (" Lv %d" % (1 + head) if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
 		nm.custom_minimum_size = Vector2(pw, 50 * ts)
 		c.add_child(nm)
 		pg.add_child(c)

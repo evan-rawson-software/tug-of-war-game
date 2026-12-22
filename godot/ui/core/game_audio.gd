@@ -19,7 +19,7 @@ const SOURCE := "https://github.com/tannerhelland/free-music"
 const LICENCE := ["CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"]
 const TRACKS := {
 	"menu": {"file": "menu.mp3", "title": "Find You", "where": "Title screen"},
-	"map": {"file": "map.mp3", "title": "The Forest Awakes", "where": "Run map and picking buildings for a battle"},
+	"map": {"file": "map.mp3", "title": "The Forest Awakes", "where": "Run map"},
 	"camp": {"file": "camp.mp3", "title": "Home", "where": "Markets, events, rewards and upgrades"},
 	"battle-1": {"file": "battle-1.mp3", "title": "Cyaron's Gate", "where": "Battles"},
 	"battle-2": {"file": "battle-2.mp3", "title": "Dark Knight", "where": "Battles"},

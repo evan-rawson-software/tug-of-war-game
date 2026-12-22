@@ -7,7 +7,7 @@ All music is by **Tanner Helland**, from his free music collection at https://gi
 | File | Track | Plays on |
 |---|---|---|
 | `godot/ui/music/menu.mp3` | Find You | Title screen |
-| `godot/ui/music/map.mp3` | The Forest Awakes | Run map, and picking buildings for a battle |
+| `godot/ui/music/map.mp3` | The Forest Awakes | Run map |
 | `godot/ui/music/camp.mp3` | Home | Markets, events, rewards and upgrades |
 | `godot/ui/music/battle-1.mp3` | Cyaron's Gate | Battles (alternates with Dark Knight) |
 | `godot/ui/music/battle-2.mp3` | Dark Knight | Battles (alternates with Cyaron's Gate) |

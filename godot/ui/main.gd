@@ -109,15 +109,21 @@ func _ready() -> void:
 	team_strip = TeamStrip.new(); team_strip.name = "TeamStrip"; root.add_child(team_strip); team_strip.visible = false
 	overlays = Control.new(); overlays.name = "Overlays"; Kit.full(overlays); overlays.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(overlays)
+	# the inventory's pieces and the HUD's tips use z, which would draw them over whatever opens on top of them: each
+	# overlay sits above the screens and above the overlays under it, then the toasts, the Guide and the curtain
+	overlays.z_index = 30
+	overlays.child_entered_tree.connect(func(c: Node): if c is Control: c.z_index = 10 * c.get_index())
 	toast_box = Kit.vbox(8)
 	toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	toast_box.offset_top = 110; toast_box.offset_left = -500; toast_box.offset_right = 500
 	toast_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_box.alignment = BoxContainer.ALIGNMENT_BEGIN
+	toast_box.z_index = 200
 	root.add_child(toast_box)
-	guide = Guide.new(); guide.main = self; guide.name = "Guide"; root.add_child(guide)
+	guide = Guide.new(); guide.main = self; guide.name = "Guide"; guide.z_index = 210; root.add_child(guide)
 	curtain = ColorRect.new(); curtain.color = Color(0.03, 0.02, 0.02, 0); curtain.name = "Curtain"
 	Kit.full(curtain); curtain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	curtain.z_index = 220
 	root.add_child(curtain)
 	apply_theme()
 	GameSettings.changed.connect(_on_settings)

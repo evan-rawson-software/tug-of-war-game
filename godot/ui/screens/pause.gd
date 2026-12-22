@@ -51,7 +51,7 @@ func _menu() -> void:
 	_first = Kit.btn("Resume", "title_gold", close, "back")
 	var buttons := [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings())]
 	if in_battle():
-		buttons.append(Kit.btn("Deck", "title", func(): close(); main.show_pool()))
+		buttons.append(Kit.btn("Inventory", "title", func(): close(); main.show_pool()))
 	if coop:   # leaving leaves the room
 		var lv := Kit.btn("Leave run", "title", _confirm_leave)
 		lv.name = "LeaveCoop"
