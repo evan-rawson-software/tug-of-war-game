@@ -100,6 +100,34 @@ func _run() -> void:
 		ok(used <= hud.details.size.y + 1.0, "%s: the path pick fits the console (%d of %d)" % [id, used, hud.details.size.y])
 	print("most words in the console: ", worst)
 
+	# every copy you own is its own card, placed once: more than fit the command card come in pages
+	var Run = load("res://godot/run/run.gd"); var Mark = load("res://godot/ui/core/roll_mark.gd")
+	var many: Dictionary = Ctl.sample_setup(7)
+	var pool := []
+	for i in 19: pool.append({"id": "h_fire" if i < 3 else ["o_earth", "h_shadow", "d_frost"][i % 3], "faction": "", "element": "", "roll": [-40 + 5 * i, 40 - 5 * (i % 4)]})
+	for e in pool: e.faction = GD.DEF[e.id].faction; e.element = GD.DEF[e.id].element
+	many.playerIds = Run.battleDefs(pool).map(func(d): return d.id)
+	many.opts.player.head = {}
+	s.start(many, {"record": {}}); await frames()
+	var shown := func() -> Array: return hud._cmds.slice(0, 8).filter(func(e): return e != null and str(e.btn.name).begins_with("Card_")).map(func(e): return str(e.btn.name).substr(5))
+	ctl.deselect(); await frames(1)
+	ok(ctl.pages() == 3 and shown.call() == many.playerIds.slice(0, 7) and hud.command("MoreCards") != null, "19 copies come in three pages of 7 with More")
+	hud.command("MoreCards").pressed.emit(); await frames(1)
+	ok(shown.call() == many.playerIds.slice(7, 14), "More turns the page")
+	ctl.pick_card(many.playerIds[15]); await frames(1)
+	ok(shown.call() == many.playerIds.slice(14, 19), "the page follows the selected card")
+	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 9999.0
+	var at0: Vector2i = ctl.ok_cells().keys()[0]
+	var p0: float = ctl.price(GD.DEF[many.playerIds[1]])
+	ctl.cell_tap(at0.x, at0.y); await frames(1)
+	ok(ctl.side().placed.size() == 1 and ctl.sel_card == "" and not many.playerIds[0] in shown.call(), "a placed copy leaves the hand and nothing stays selected")
+	ok(ctl.price(GD.DEF[many.playerIds[1]]) > p0, "its other copies cost more")
+	ctl.select_building(ctl.side().placed[0].uid); ctl.sell(); await frames(1)
+	ok(many.playerIds[0] in ctl.loadout_ids(), "selling hands the copy back")
+	var mk = hud.cards[many.playerIds[0]].button.get_node("RollMark")
+	ok(mk.rank == Run.rollRank(pool[0].roll), "a card wears its roll's colour")
+	ok(Mark.title([40, 40]) == "Flawless roll" and Mark.title(null) == "Fair roll", "roll names")
+
 	# f) where the lists float; i) the enemy's gold mine
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 2, 3], ["o_earth", 4, 3]]:

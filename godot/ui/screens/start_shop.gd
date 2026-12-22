@@ -70,16 +70,19 @@ func _deck(run: Dictionary) -> Control:
 	row.custom_minimum_size.y = 48
 	row.add_child(Kit.label("Your deck", "Subhead"))
 	var n := {}
+	var seen := {}
 	for p in run.pool:
 		var d = Run.defFor(p)
 		var nm := Kit.label(d.name, "Small")
 		nm.clip_text = true
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var chip := Kit.hbox(6, [Kit.icon(main.pictures.picture(d), 48), nm])
+		var chip := Kit.hbox(6, [Kit.deck_pic(d, main.pictures.picture(d), 48), nm])
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(chip)
-		for k in ["f" + d.faction, "e" + d.element]: n[k] = int(n.get(k, 0)) + 1
+		for k in ["f" + d.faction, "e" + d.element]:   # copies of a building count once, as in battle
+			if not seen.has([p.id, k]): n[k] = int(n.get(k, 0)) + 1
+			seen[[p.id, k]] = true
 	for i in range(run.pool.size(), 4):   # four columns: 160 crowns buy four buildings at most
 		var gap := Kit.hbox(0)
 		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -13,6 +13,8 @@ const Hud := preload("res://godot/battle_ui/battle_hud.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Look := preload("res://godot/battle_ui/ui_skin.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
+const Run := preload("res://godot/run/run.gd")
+const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
@@ -196,19 +198,47 @@ func select_card(id: String) -> void:
 	rot = 0; sel_uid = 0; hint = ""
 	changed.emit()
 
-# steps the selected card through the loadout (the bumpers)
+# steps the selected card through the copies still in hand (the bumpers)
 func step_card(d: int) -> void:
 	var ids := loadout_ids()
 	if ids.is_empty(): return
 	var i := ids.find(sel_card)
-	i = (i + d + ids.size()) % ids.size() if i >= 0 else (0 if d > 0 else ids.size() - 1)
+	i = (i + d + ids.size()) % ids.size() if i >= 0 else (mini(card_page * PAGE, ids.size() - 1) if d > 0 else ids.size() - 1)
 	sel_card = ids[i]; rot = 0; sel_uid = 0; hint = ""
 	changed.emit()
 
+# the copies still in hand: each one you own goes down once (Evan, 2026-12-21), and comes back when it's sold
 func loadout_ids() -> Array:
 	var out := []
-	for d in side().loadout: out.append(d.id)
+	for d in side().loadout:
+		if not Sim.usedUp(side(), d): out.append(d.id)
 	return out
+
+# the command card shows the hand in pages: up to 8 copies, or 7 and a More button. The page follows the selected card
+const PAGE := 7
+var card_page := 0
+
+func pages() -> int:
+	var n := loadout_ids().size()
+	return 1 if n <= PAGE + 1 else ceili(n / float(PAGE))
+
+func page_ids() -> Array:
+	var ids := loadout_ids()
+	var n := pages()
+	if n == 1: card_page = 0; return ids
+	var at := ids.find(sel_card)
+	card_page = at / PAGE if at >= 0 else mini(card_page, n - 1)
+	return ids.slice(card_page * PAGE, (card_page + 1) * PAGE)
+
+func next_page() -> void:
+	sel_card = ""; rot = 0; hint = ""
+	card_page = (card_page + 1) % pages()
+	changed.emit()
+
+# another copy of the building just placed, for placing on with Shift held
+func pick_twin(id: String) -> void:
+	for x in loadout_ids():
+		if x != id and Sim.base_id(GD.DEF[x]) == Sim.base_id(GD.DEF[id]): pick_card(x); return
 
 func deselect() -> void:
 	sel_card = ""; sel_uid = 0; rot = 0; hint = ""
@@ -231,10 +261,7 @@ func price(def: Dictionary) -> float:
 	return Sim.cost(side(), def)
 
 func owned(def: Dictionary) -> int:
-	var n := 0
-	for b in side().placed:
-		if is_same(b.def, def): n += 1
-	return n
+	return owned_in(side(), def)
 
 func head_start(id: String) -> int:
 	return int(side().head.get(id, 0)) if side().head is Dictionary else 0
@@ -336,6 +363,7 @@ func _after_place(nb, def: Dictionary) -> void:
 	just_placed = nb.uid if nb != null else 0
 	if nb != null:
 		acted.emit("place", nb.uid)
+		if sel_card == nb.def.id: sel_card = ""; rot = 0   # that copy is down
 		if Sim.needsPath(nb, nb.level):
 			sel_uid = nb.uid; sel_card = ""; rot = 0
 			changed.emit(); return
@@ -537,11 +565,14 @@ func big_room_line(d) -> String:
 	var big := []
 	for b in s.loadout:
 		var k: int = Sim.tiles(b).size()
-		if k < n or is_same(b, d) or owned(b) > 0: continue
+		if k < n or is_same(b, d) or Sim.usedUp(s, b): continue
 		if k > n: n = k; big.clear()
 		big.append(b)
 	if big.is_empty(): return ""
-	var names := " and ".join(big.map(func(b): return "[b]%s[/b]" % b.name))
+	var names_of := []
+	for b in big:
+		if not "[b]%s[/b]" % b.name in names_of: names_of.append("[b]%s[/b]" % b.name)
+	var names := " and ".join(names_of)
 	for b in big:
 		if fits_turned(b, -1): return " Leave room for %s." % names
 	return " No room left for %s." % names
@@ -593,9 +624,9 @@ func info() -> Dictionary:
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	if def.get("unit") != null:
 		var spec = Sim.effectiveSpec(s, b) if b != null else def.unit
-		out.stats = "[b]%d× %s[/b]   " % [int(spec.get("n", def.unit.n)), def.unit.name] + stat_line(spec, str(roundi(spec.hp)), spec.dmg)
+		out.stats = "[b]%d× %s[/b]   " % [int(spec.get("n", def.unit.n)), def.unit.name] + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
-		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _pct(Sim.supportMult(L))]
+		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
 		if L > 1: out.stats += "   [hint=Health for every spawner it touches]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
 	if b != null:
 		var sp := strip()
@@ -629,9 +660,16 @@ func info() -> Dictionary:
 	return out
 
 # a unit's numbers behind their icons; hovering one says what it is
-func stat_line(u, hp: String, dmg: float) -> String:
+# a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average
+func _roll_num(t: String, def: Dictionary, k: int) -> String:
+	var rl = def.get("roll")
+	if rl == null: return t
+	var r: int = mini(5, Run.rollRank(rl)) if k == 2 else Run.statRank(rl[k])
+	return t if r == 2 else "[color=#%s]%s[/color]" % [Color(RollMark.COLS[r]).lightened(0.18).to_html(false), t]
+
+func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	var t := ""
-	for x in [["Health", "s_hp", hp], ["Damage, and seconds between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [_r1(dmg), MUTE_T, _n(u.ivl)]],
+	for x in [["Health", "s_hp", hp], ["Damage, and seconds between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
 			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
 		t += "[hint=%s]%s [b]%s[/b][/hint]   " % [x[0], Look.img(x[1], 20), x[2]]
 	if u.get("dt") != null: t += "[hint=%s]%s[/hint] " % [CT.dmg_tip(str(u.dt)), Look.img("k_" + str(u.dt), 20)]
@@ -644,7 +682,7 @@ func next_level() -> String:
 	if b.def.get("unit") != null:
 		var a = Sim.effectiveSpec(side(), b); var nx = Sim.effectiveSpec(side(), b, b.level + 1)
 		return "%s %d → [b]%d[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), roundi(a.hp), roundi(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
-	return "%s +%s → [b]+%s[/b]" % [Look.img("s_dmg", 16), _pct(Sim.supportMult(b.level)), _pct(Sim.supportMult(b.level + 1))]
+	return "%s +%s → [b]+%s[/b]" % [Look.img("s_dmg", 16), CT.pct1((Sim.supportMult(b.level) - 1) * Sim.supRoll(b.def)), CT.pct1((Sim.supportMult(b.level + 1) - 1) * Sim.supRoll(b.def))]
 
 # the two upgrade paths as two boxes with "or" between them (only one can be picked), for a rich text;
 # their letters are the command card's two buttons
@@ -698,7 +736,7 @@ func relic_marks(s) -> Dictionary:
 func owned_in(s, def: Dictionary) -> int:
 	var n := 0
 	for b in s.placed:
-		if is_same(b.def, def): n += 1
+		if Sim.base_id(b.def) == Sim.base_id(def): n += 1
 	return n
 
 static func relic(id: String) -> Dictionary:

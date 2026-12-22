@@ -87,6 +87,7 @@ func _battle(setup: Dictionary, seed_v: int, coop: bool) -> int:
 		if r.randf() < 0.2: ctl.upgrade_tower()
 		for k in 3:
 			var ids: Array = ctl.loadout_ids()
+			if ids.is_empty(): break
 			ctl.pick_card(ids[r.randi() % ids.size()])
 			if r.randf() < 0.3: ctl.turn()
 			var cells: Array = ctl.ok_cells().keys()

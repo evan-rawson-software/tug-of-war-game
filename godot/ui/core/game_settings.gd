@@ -1,6 +1,6 @@
 # Autoload GameSettings: the player's settings, kept between sessions through SteamService's cloud save ("settings"
 # slot, with a local copy). Sound levels (src/audio.js), the five Accessibility options (src/access.js,
-# docs/accessibility.md), the Guide's progress (src/tutorial.js), the remembered loadout (src/run-ui.js LAST), and which
+# docs/accessibility.md), the Guide's progress (src/tutorial.js), and which
 # kind of input the player used last (controller prompts, docs/controls.md), the battle camera's Controls, and the Debug options (debug.art_set: the
 # unit art, "classic" or "warband"; the command line's --art=warband wins over it, see art_set()).
 # Other code reads it and listens to `changed(section)`; nothing here touches the rules.
@@ -18,7 +18,6 @@ const SPEED := {"normal": 1.0, "slower": 0.75, "slowest": 0.5}
 var audio := {"master": 80, "sfx": 80, "music": 60, "muted": false}
 var access := {"colors": "standard", "text": "normal", "bars": "normal", "speed": "normal", "calm": false}
 var guide := {"v": 1, "done": false, "seen": []}
-var loadout = null          # {seed, keys, pool}: the last loadout picked in this run (src/run-ui.js presetIds)
 var display := {"fullscreen": true}
 var controls := {"edge_pan": true, "camera_speed": 100}   # the battle camera: the mouse at the screen's edge moves it; percent
 var debug := {"art_set": "warband"}
@@ -41,7 +40,6 @@ func load_all() -> void:
 		for k in ["audio", "access", "guide", "display", "controls", "debug", "coop"]:
 			if typeof(d.get(k)) == TYPE_DICTIONARY:
 				get(k).merge(d[k], true)
-		loadout = d.get("loadout")
 	for k in ["master", "sfx", "music"]:
 		audio[k] = clampi(int(audio[k]), 0, 100)
 	controls.edge_pan = bool(controls.edge_pan)
@@ -55,7 +53,7 @@ func load_all() -> void:
 
 func save() -> void:
 	var svc := get_node_or_null("/root/SteamService")
-	var d := {"format": "tugofwar.settings", "version": 1, "audio": audio, "access": access, "guide": guide, "display": display, "controls": controls, "debug": debug, "coop": coop, "loadout": loadout}
+	var d := {"format": "tugofwar.settings", "version": 1, "audio": audio, "access": access, "guide": guide, "display": display, "controls": controls, "debug": debug, "coop": coop}
 	if svc:
 		svc.save_file("settings", JSON.stringify(d))
 

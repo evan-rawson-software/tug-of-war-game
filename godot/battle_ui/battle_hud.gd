@@ -6,7 +6,7 @@
 #           short ability line, and small chips that say more on hover; the two upgrade paths when it's time to pick
 #           (Evan, 2026-12-21: "way too much information presented in a wall of text"). With nothing selected it's gone
 #           and the field shows there
-#   right   the command card: a 4×3 grid of square buttons, each with its hotkey: the loadout's buildings (1 to 8),
+#   right   the command card: a 4×3 grid of square buttons, each with its hotkey: the copies still to place (1 to 8, or 1 to 7 and More),
 #           Gold mine (G), Tower (T), Start round (F); for a selected building Upgrade (U), Path A (Z), Path B (C),
 #           Sell (Del), Cancel (Esc); while placing Turn (R) and Cancel; in combat the speeds (1, 2, 4), Speed (T), Next
 #           unit (X); keys.gd has them all. Hovering a button shows a tooltip over the card, as RTS command cards do.
@@ -32,6 +32,7 @@ const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
+const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 
 signal quit_confirmed
 signal start_round_pressed
@@ -430,19 +431,17 @@ func _build_shelf() -> void:
 		var c: Dictionary = cards[id]
 		if is_instance_valid(c.button): c.button.queue_free()
 	cards.clear()
-	var i := 0
 	for def in ctl.side().loadout:
 		var id: String = def.id
 		var b := _cmd_button("Card_" + id, "cmd")
 		var pic: TextureRect = b.get_node("Pic")
 		pic.texture = shots.get_tex(def) if shots else null
+		b.add_child(RollMark.new().setup(def.get("roll"), {"pip": UI.px(4.6), "line": UI.px(2.2), "radius": UI.px(6), "pips_top": true}))
 		var strip := ColorRect.new(); strip.color = Color(RCOL.get(def.get("rarity", "Bronze"), "#D29A63")); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); strip.offset_top = -UI.px(4); strip.offset_bottom = -UI.px(1); strip.offset_left = UI.px(10); strip.offset_right = -UI.px(10)
 		b.add_child(strip)
-		var key := str(i + 1) if i < 9 else ""
 		b.pressed.connect(func(): ctl.select_card(id); card_pressed.emit(id))
-		cards[id] = {"button": b, "price": b.get_node("Cap"), "owned": b.get_node("Badge"), "pic": pic, "def": def, "key": key}
-		i += 1
+		cards[id] = {"button": b, "price": b.get_node("Cap"), "owned": b.get_node("Badge"), "pic": pic, "def": def}
 	if shots and not shots.ready_one.is_connected(_on_shot): shots.ready_one.connect(_on_shot)
 
 # the art set changed (Settings > Debug): the cards show the other set's pictures (rendered as they come)
@@ -491,33 +490,40 @@ func _commands() -> Array:
 			out[7] = {"btn": dx, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
 		else:
-			var ids: Array = ctl.loadout_ids()
+			var ids: Array = ctl.page_ids()
 			var n := 0
 			for id in ids:
 				if n >= 8 or not cards.has(id): break
 				var c: Dictionary = cards[id]
 				var def: Dictionary = c.def
+				var key := str(n + 1)
 				var pr: float = ctl.price(def)
 				var own: int = ctl.owned(def)
 				var hs: int = ctl.head_start(id)
-				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s   %s   %s\n" % [def.name, c.key, _tags(def, 18),
+				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s   %s   %s\n" % [def.name, key, _tags(def, 18),
 					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
 				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d)
-				if own: tipt += "\n[color=#d8cbb0]Owned %d · each copy costs more[/color]" % own
+				if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
 				if hs > 0: tipt += "\n[color=#9fe0a0]Head start: arrives at level %d[/color]" % (1 + hs)
-				out[n] = {"btn": c.button, "key": c.key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else "%s") % UI.coin(pr, 12), "enabled": true,
-					"sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else (("×%d" % own) if own else ""), "tip": tipt}
+				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else "%s") % UI.coin(pr, 12), "enabled": true,
+					"sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}
 				n += 1
+			if ctl.pages() > 1:
+				var mo := _named_cmd("MoreCards")
+				out[7] = {"btn": mo, "key": "8", "glyph": "more", "cap": "More", "badge": "%d/%d" % [ctl.card_page + 1, ctl.pages()], "enabled": true,
+					"tip": "[b][color=#f0cf85]More buildings[/color][/b]  [color=#ffe08a](8)[/color]", "act": func(): ctl.next_page()}
+				n = 8
 			if sp.mode == "placing":
-				var free := [n, n + 1] if n <= 6 else [10, 10]
+				# with the card full, Cancel has no room: pressing the card again, Esc, B or right click does it
+				var free := [n, n + 1] if n <= 6 else ([10, 7] if n == 7 else [10, 10])
 				if sp.turnable:
 					var tb := _named_cmd("Turn")
 					out[free[0]] = {"btn": tb, "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
 						"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
 				var cx := _named_cmd("CancelPlacing")
-				out[mini(free[1] if sp.turnable else free[0], 10)] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
+				if n < 8 or not sp.turnable: out[free[1] if sp.turnable else free[0]] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
 		var mc = ctl.mine_cost()
 		mine_txt.text = "[b]Gold mine[/b] Lv %d" % s.mine
@@ -601,6 +607,8 @@ func _cmd_refresh() -> void:
 		b.add_theme_stylebox_override("disabled", UI.box(kind, "disabled", pad))
 		b.disabled = not e.enabled
 		b.modulate = Color(0.68, 0.64, 0.62) if e.get("poor", false) and not sel else Color.WHITE
+		var mark = b.get_node_or_null("RollMark")   # moves in a little, so the gold frame of the chosen card shows round it
+		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, UI.px(4) if sel else 0)
 		var g: Glyph = b.get_node("Glyph")
 		g.kind = e.get("glyph", ""); g.dark = kind == "gold"; g.dim = not e.enabled; g.queue_redraw()
 		var cap: RichTextLabel = b.get_node("Cap")
@@ -1104,6 +1112,8 @@ class Glyph extends Control:
 				for i in n:
 					var x := (i - (n - 1) / 2.0) * 6.0
 					_poly(PackedVector2Array([P.call(x - 4, -7), P.call(x + 4, 0), P.call(x - 4, 7)]), col, ink)
+			"more":
+				for i in 3: _poly(PackedVector2Array([P.call(-9 + i * 7, -6), P.call(-3 + i * 7, 0), P.call(-9 + i * 7, 6)]), col, ink)
 			"next":
 				draw_arc(c, 8 * u, 0, TAU, 24, ink, 4.0 * u); draw_arc(c, 8 * u, 0, TAU, 24, col, 2.2 * u)
 				draw_circle(c, 2.6 * u, col)
