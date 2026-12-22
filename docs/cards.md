@@ -3,7 +3,7 @@
 How buildings are shown wherever the player picks one: the starting shop, battle rewards, elite and loss rewards,
 the market, the deck list and the loadout. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
 `sheet()` and `badges()`, `card_text.gd`, `icons.gd`, `tile.gd`, `shelf.gd`, `unit_stage.gd`), after Evan's notes of
-2026-12-22. The browser demo (`src/cards.js`) has the same sheet without the unit stage.
+2026-12-22. The browser demo (`src/cards.js`) has the same sheet without the unit stage, and places its inspector differently (below).
 
 ## The shelf
 
@@ -16,21 +16,22 @@ compare at a glance:
 | Picture | The building's 3D model, so its shape and footprint show (see Pictures below) |
 | Name | Cinzel, two lines at most |
 | Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
-| Footer | Price in crowns or gold (red when you can't afford it), a Deal or Sold note, and on the loadout a `+ Add` button |
+| Footer | Price in crowns or gold (red when you can't afford it), a Deal or Sold note, and on the loadout an Added note |
 
-**Choosing a tile.** Tapping (or clicking, or pressing A on a controller) a tile selects it, and the **inspector**
-opens right under that tile's row, with a pointer to the tile. The inspector holds the full stat sheet and the
-action buttons (`Take`, `Buy`, `+ Add to loadout`). On the starting shop, reward and market screens the first tile (on the
-market, the first one you can afford) starts selected, so the action button is always on screen. The deck list and
-the loadout start with nothing selected.
+**Choosing a tile.** Clicking a tile (or pressing A on a controller) selects it, and the **inspector** shows its full
+stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
+usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can
+afford), so the action button is always on screen. With a controller or the keyboard, pressing the chosen tile again
+takes it. In the browser demo the inspector opens under the chosen tile's row instead, and the loadout and the deck
+list start with nothing selected.
 
-**Hover.** With a mouse, hovering a tile floats the same stat sheet beside it, without selecting it. Phones and
-controllers use the tap instead, since they have no hover.
+**Hover.** With a mouse, hovering a tile shows its sheet in the inspector without selecting it; leaving brings the chosen
+one back. In the demo a hovered tile's sheet floats beside it. Controllers and phones have no hover.
 
 **Icon tooltips.** Every icon has a tooltip: on hover with a mouse, on a tap on a phone (it stays about 2.5 seconds,
 or until you scroll). Screen readers read the same words from each icon's label.
 
-Grid sizes: tiles are at least 104 px wide (3 across on a 360 to 390 px phone), and at least 130 px from 700 px up.
+Grid sizes in the demo: tiles are at least 104 px wide (3 across on a 360 to 390 px phone), and at least 130 px from 700 px up.
 
 ## The stat sheet (inspector and deck list)
 
@@ -107,8 +108,8 @@ with its own small renderer, one per frame, and caches it per model (kind, facti
 walls in the faction colour, a gable roof for spawners, a pale top for aura buildings, and a
 crystal in the element colour. Either way the shape shows.
 
-Godot: render each building's scene once into a `SubViewport` with a transparent background at the same camera
-angle (34° down, 38° around) and cache the texture.
+Godot does the same in `godot/ui/core/pictures.gd`: each building once, in a `SubViewport` with a transparent background, from
+34° down and 38° around, cached by its look.
 
 ## Names picked for this
 

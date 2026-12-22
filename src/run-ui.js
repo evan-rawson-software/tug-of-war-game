@@ -37,7 +37,7 @@
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const btn = (label, cls, fn, id) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), label); if (id) b.id = id; b.onclick = fn; return b; };
   const dot = c => `<span class="dot" style="background:${c}"></span>`;
-  const tagList = (list, col) => (list || []).map(t => dot(col[t] || '#888') + esc(t)).join(', ');
+  const tagList = (list, col) => (list || []).map(t => dot(col[t] || '#888') + esc(t)).join(' &nbsp;');
   // a button that needs a second tap within 3 seconds (selling, starting over)
   function twoTap(b, id, label, again, fn) {
     b.onclick = () => {
@@ -58,7 +58,7 @@
   const entry = key => run.pool.find(p => p.key === key);
   const defOf = p => Run.defFor(p);
   // a head start (Evan, 2026-12-19, "Head start"): the building arrives this many levels higher in every battle
-  const upName = p => p && p.head ? ' <span class="chip goldt">Head start +' + p.head + '</span>' : '';
+  const upName = p => p && p.head ? ' <span class="chip goldt">Lv ' + (1 + p.head) + '</span>' : '';
 
   // ---------- icons (simple shapes; the final art style is undecided) ----------
   const svg = (inner, vb) => `<svg viewBox="${vb || '0 0 32 32'}" aria-hidden="true">${inner}</svg>`;
@@ -69,9 +69,9 @@
     // the mid-run boss's keep and the camp before the boss (Evan, 2026-12-19: "Both")
     midboss: svg('<path d="M6 27V10h3.4v3.2h3.2V10h6.8v3.2h3.2V10H26v17z" fill="currentColor"/><path d="M13.6 27v-6.4a2.4 2.4 0 0 1 4.8 0V27z" fill="#14121A"/>'),
     camp: svg('<path d="M2.5 26 L13 7 L23.5 26Z" fill="currentColor"/><path d="M13 26 L13 15.5 L18 26Z" fill="#14121A"/><path d="M26.2 26.5c-2.3 0-3.6-1.4-3.6-3.2 0-2.2 2.2-3 2.6-5.4 2 1.3 4.3 3.2 4.3 5.4 0 1.8-1.3 3.2-3.3 3.2z" fill="#F28A3C"/>'),
-    shop: svg('<path d="M12 6h8l-2 4c5 2 8 6 8 11 0 4-3 6-10 6S6 25 6 21c0-5 3-9 8-11z" fill="currentColor"/><text x="16" y="23" text-anchor="middle" font-size="9" font-weight="700" fill="#14121A" font-family="Georgia,serif">C</text>'),
+    shop: svg('<path d="M12 6h8l-2 4c5 2 8 6 8 11 0 4-3 6-10 6S6 25 6 21c0-5 3-9 8-11z" fill="currentColor"/><text x="16" y="23" text-anchor="middle" font-size="9" font-weight="700" fill="#14121A" font-family="Cinzel,Georgia,serif">C</text>'),
     echo: svg('<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="16" cy="16" r="3" fill="currentColor" stroke="none"/><path d="M10.5 10.5a7.8 7.8 0 0 0 0 11M21.5 10.5a7.8 7.8 0 0 1 0 11"/><path d="M6.3 6.3a13.7 13.7 0 0 0 0 19.4M25.7 6.3a13.7 13.7 0 0 1 0 19.4" opacity=".55"/></g>'),
-    event: svg('<text x="16" y="25" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Georgia,serif">?</text>'),
+    event: svg('<text x="16" y="25" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Cinzel,Georgia,serif">?</text>'),
     upgrade: svg('<path d="M5 14h18c0 3-2 5-5 5h-1v3h4v4H11v-4h4v-3H9c-2 0-4-2-4-5z" fill="currentColor"/><path d="M21 4l6 6-3 3-6-6z" fill="currentColor"/><path d="M20 9l-7 7" stroke="currentColor" stroke-width="2.4"/>'),
     heart: '<svg class="ico heart" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z" fill="#C8443A" stroke="#F3A79C" stroke-width="1"/></svg>',
     crown: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#D9A441" stroke="#F0CF85"/><path d="M5.5 13 L6.3 7.5 L8.5 10 L10 6.5 L11.5 10 L13.7 7.5 L14.5 13Z" fill="#6B4A12"/></svg>',
@@ -168,7 +168,7 @@
   }
   const tagChanged = p => p && (p.faction !== Game.DEF[p.id].faction || p.element !== Game.DEF[p.id].element);
   const poolTitle = p => (p ? upName(p) : '') + (tagChanged(p) ? ' <span class="chip">Tag changed</span>' : '');
-  const poolBadge = p => (p.head ? `<span class="chip">Head start +${p.head}</span>` : '') + (tagChanged(p) ? '<span class="chip">Tag changed</span>' : '');
+  const poolBadge = p => (p.head ? `<span class="chip">Lv ${1 + p.head}</span>` : '') + (tagChanged(p) ? '<span class="chip">Tag changed</span>' : '');
   function towerLine() {
     const t = run.tower || {};
     return (t.hp || t.dmg) ? `Tower bonus: +${t.hp || 0} HP · +${t.dmg || 0} DMG` : '';
@@ -474,7 +474,7 @@
     });
     lines += `<g transform="translate(${camp.x} ${camp.y})"><circle r="22" fill="#221F28" stroke="${run.at == null ? '#D9A441' : '#5B5360'}" stroke-width="2"/>` +
       '<path d="M-9 8 L0 -12 L9 8Z" fill="#6A6672"/><path d="M0 -12 L0 -20 L8 -17 L0 -14" fill="#4F7FE0"/><path d="M-5 9 Q0 0 5 9" fill="#F28A3C"/></g>' +
-      `<text x="${camp.x}" y="${camp.y + 40}" text-anchor="middle" font-size="12" fill="#A9A294" font-family="Georgia,serif">Your camp</text>`;
+      `<text x="${camp.x}" y="${camp.y + 40}" text-anchor="middle" font-size="12" fill="#A9A294" font-family="Cinzel,Georgia,serif">Your camp</text>`;
     field.innerHTML = `<svg aria-hidden="true">${lines}</svg>`;
     const curFloor = run.at != null ? Run.node(run, run.at).floor : -1;
     floors.forEach(f => f.forEach(n => {
@@ -622,7 +622,7 @@
       body.appendChild(shelfB); shelfB.settle();
     }
     if ((o.upgrades || []).length) {
-      sec('Or give one you own a head start', 'upgrades');
+      sec('Or upgrade one you own', 'upgrades');
       const g = el('div', 'offer');
       o.upgrades.forEach((key, i) => {
         const p = entry(key); if (!p) return;
@@ -644,8 +644,8 @@
   function upgradeCard(p, onPick, label) {
     const d = defOf(p), c = buildingCard(d, p);
     const ups = el('div', 'ups');
-    const u = el('div', 'up', `<b class="goldt">Head start${p.head ? ' +' + (p.head + 1) : ''}</b><div>${esc(Run.describeHeadStart(p, 1))}</div>` + (p.head ? `<div class="stat">Now: ${esc(Run.describeHeadStart(p))}</div>` : ''));
-    u.appendChild(btn((label || 'Take') + ' head start', 'gold', () => onPick()));
+    const u = el('div', 'up', `<b class="goldt">Lv ${1 + (p.head || 0)} → ${2 + (p.head || 0)}</b>`);
+    u.appendChild(btn(label || 'Take', 'gold', () => onPick()));
     ups.appendChild(u);
     c.appendChild(ups);
     c.insertAdjacentHTML('beforeend', Cards.pathsHtml(d));
@@ -765,12 +765,12 @@
     const ev = run.event || {}, body = $('runBody'); body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${esc(ev.title || 'Event')}</h2>${ev.kind === 'upgrade' ? '' : '<div class="sub">Change one building\'s faction or element.</div>'}`));
     if (ev.kind === 'upgrade') {
-      body.appendChild(el('div', 'secH', '<span>Give one building a head start</span>'));
+      body.appendChild(el('div', 'secH', '<span>Upgrade one building</span>'));
       const g = el('div', 'offer');
       eligibleForUpgrade(ev.keys).forEach(p => g.appendChild(upgradeCard(p, () => act(call('eventChoose', { key: p.key })), 'Choose')));
       body.appendChild(g);
       s3('s3Run', 'anvil', { key: 'evup' + run.seed + '@' + run.at, defs: eligibleForUpgrade(ev.keys).map(defOf) });
-      if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is at its highest head start.'));
+      if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is fully upgraded.'));
       setBar([btn('Leave', '', () => act(call('leave')), 'btnLeaveNode')]);
       return;
     }
@@ -827,7 +827,7 @@
     eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, () => act(call('upgradeNode', p.key)), 'Choose')));
     body.appendChild(g);
     s3('s3Run', 'anvil', { key: 'forge' + run.seed + '@' + run.at, defs: eligibleForUpgrade(Run.upgradable(run)).map(defOf) });
-    if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is at its highest head start.'));
+    if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is fully upgraded.'));
     setBar([btn('Leave', '', () => act(call('leave')), 'btnLeaveNode')]);
   }
 
