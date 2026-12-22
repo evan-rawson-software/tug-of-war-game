@@ -111,6 +111,20 @@ class Unit:
 	var stepped: bool = false
 	var towerHit: bool = false
 	var dived: bool = false
+	# Beastkin and Automata (see src/sim.js makeUnit): patches of fire, tunnelling, enemies already pounced on or trampled,
+	# Trample's and Lure's timers, Lock on's target and count, Meltdown, risen from two (Reassemble)
+	var trailD: float = 0.0
+	var dugT: float = 0.0
+	var digA: float = 0.0
+	var digB: float = 0.0
+	var dug: bool = false
+	var met: Dictionary = {}   # unit id -> true
+	var trampT: float = 0.0
+	var lureT: float = 0.0
+	var lockId: int = 0
+	var lockN: int = 0
+	var melt: bool = false
+	var reborn: bool = false
 	# for speed only: the unit's place in st.units this tick (see indexUnits()), and its position when the tick's
 	# position index was built (see PosIndex)
 	var ix: int = 0
@@ -130,6 +144,9 @@ class Unit:
 	var trAir: bool = false          # reach or flak
 	var trSlow: bool = false         # a trait that quick() doesn't cover: this unit always takes tick()'s full path
 	var trExt: bool = false          # may look further than its range for a target (see pickTarget)
+	var trLure: bool = false
+	var trTrample: bool = false
+	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
 
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
 	# than u.field does from outside. Same order and arithmetic as the code it replaced in tick().
@@ -161,6 +178,8 @@ class Unit:
 		if bristleCd > 0: bristleCd -= dt
 		if consCd > 0: consCd -= dt
 		if stompCd > 0: stompCd -= dt
+		if trampT > 0: trampT -= dt
+		if lureT > 0: lureT -= dt
 		if spearT > 0:
 			spearT -= dt
 			if spearT <= 0: spearOn = true
@@ -226,6 +245,7 @@ class Building:
 	var path = null    # null, "A" or "B"
 	var loneRound: int = -1
 	var phoenixRound: int = -1
+	var shellRound: int = -1
 
 # For speed only: target search (pickTarget) in a big fight looks at enemies near the unit instead of all of them.
 # Built at the start of tick()'s unit loop: each team's living units grouped by lane position into buckets BW wide
@@ -376,6 +396,7 @@ class SideState:
 	var head = {}
 	var scout: Array = []
 	var trophies: int = 0
+	var overclocked: bool = false
 	var tagBonus = null
 	var bonusIncome: float = 0.0
 	var startLevel: int = 1
@@ -461,7 +482,7 @@ static func zeroTypes() -> Dictionary:
 static func base_id(def: Dictionary) -> String:
 	return def.get("base") if truthy(def.get("base")) else def.id
 
-# one placement for each copy you own (src/sim.js usedUp): every entry a side brings is one copy; selling it hands it back
+# one placement for each copy you own : every entry a side brings is one copy; selling it hands it back
 static func usedUp(side: SideState, def: Dictionary) -> bool:
 	for b in side.placed:
 		if is_same(b.def, def):
@@ -536,6 +557,28 @@ static func rollEnemy(seed_value) -> Dictionary:
 			elements.append(e)
 	return {"seed": seed_value, "factions": f, "pool": pool, "elements": elements, "opening": [melee, second]}
 
+# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners (src/sim.js enemyDeck)
+static func enemyDeck(pool: Array) -> Array:
+	var own := []
+	for id in pool:
+		var d = GD.DEF.get(id)
+		if d != null and not truthy(d.get("base")) and d.faction == "Automata" and d.kind == "spawner": own.append(d)
+	var costs := own.map(func(d): return float(d.cost))
+	costs.sort()
+	var twins := []
+	for c in costs:
+		for d in own:
+			if float(d.cost) == c and twins.size() < int(C("enemyTwins")) and not twins.has(d): twins.append(d)
+	var out := pool.duplicate()
+	for d in twins:
+		var id := "#".join([d.id, "-", d.faction, d.element, "", "2"])
+		if not GD.DEF.has(id):
+			var t: Dictionary = d.duplicate()
+			t.id = id; t.base = d.id
+			GD.DEF[id] = t
+		out.append(id)
+	return out
+
 static func newSide(idx: int, loadoutIds: Array) -> SideState:
 	var s = SideState.new()
 	s.idx = idx
@@ -554,16 +597,16 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	GD.ensure()
 	var extra: Array = opts.get("coop", [])
 	var n = 1 + extra.size()
-	var sides = [newSide(0, playerIds), newSide(1, enemy.pool)]
+	var sides = [newSide(0, playerIds), newSide(1, enemy.pool if truthy(opts.get("echo")) else enemyDeck(enemy.pool))]
 	for k in extra.size():
 		var c = extra[k]
 		sides.append(newSide(2 + 2 * k, c.ids))
-		sides.append(newSide(3 + 2 * k, c.enemy.pool))
+		sides.append(newSide(3 + 2 * k, enemyDeck(c.enemy.pool)))
 	var ai = {"delay": 1, "mistake": 0.15}
 	ai.merge(opts.get("ai", {}), true)
 	var st = {
 		"round": 1, "phase": "build", "t": 0.0, "units": [], "sides": sides,
-		"winner": null, "fx": [], "zones": [], "history": {}, "history1": {},
+		"winner": null, "fx": [], "zones": [], "rubble": [], "history": {}, "history1": {},
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
@@ -792,6 +835,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	recount(side)
 	if side.lv("Dwarves") >= 6:
 		b.level = 2
+	overclock(side, b)
 	if side.startLevel > b.level:
 		b.level = side.startLevel
 	if side.peak != null and base_id(def) == side.peak.id and int(side.peak.level) > b.level:
@@ -800,6 +844,32 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 		b.level += int(side.head[def.id])
 	logAct(st, si, ["place", defId, x, y, rt])
 	return b
+
+# Overclock (6 Automata): the first copy placed each battle arrives at the level of the best one already in the base
+static func overclock(side: SideState, b: Building) -> void:
+	if side.lv("Automata") < 6 or side.overclocked:
+		return
+	var L = 0
+	for o in copies(side, b):
+		if o != b and o.level > L: L = o.level
+	if L:
+		side.overclocked = true
+		b.level = maxi(b.level, L)
+
+# every copy of b in the base, itself included
+static func copies(side: SideState, b: Building) -> Array:
+	var id = base_id(b.def)
+	return side.placed.filter(func(o): return base_id(o.def) == id)
+
+# the open tiles with nothing on them that touch b (Open Range)
+static func openAround(side: SideState, b: Building) -> int:
+	var seen = {}
+	var cs = tilesOf(b)
+	for c in cs:
+		for o in SIDES:
+			var k: Vector2i = c + o
+			if side.unlocked.has(k) and not side.cells.has(k) and not cs.has(k): seen[k] = true
+	return seen.size()
 
 static func cost(side: SideState, def: Dictionary) -> float:
 	var n = copiesPlaced(side, def)
@@ -1002,7 +1072,7 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var L = levelOverride if levelOverride else b.level
 	var lvl = levelMult(u, L)
 	var s = {"name": u.name, "n": float(u.n), "hp": float(u.hp) * lvl, "dmg": float(u.dmg) * lvl, "ivl": float(u.ivl), "rng": float(u.rng),
-		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "traits": u.traits.duplicate(), "sup": []}
+		"spd": float(u.spd), "kind": u.kind, "dt": u.dt, "at": u.at, "rad": u.get("rad", 0), "traits": u.traits.duplicate(), "sup": []}
 	for n in auraTouch(side, b):
 		if n.def.kind == "aura":
 			var a = n.def.aura
@@ -1017,11 +1087,27 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 			s.hp *= boost
 			s.sup.append([n.uid, (supportMult(n.level) - 1) * supRoll(n.def)])
 			auraPath(s, ak, av)
+			if truthy(a.get("pride")):
+				var kinds = {}
+				for x in auraTouch(side, n):
+					if x.def.kind == "spawner": kinds[base_id(x.def)] = true
+				var pm = 1 + (av if ak == "b_lightA" else float(a.pride)) * kinds.size()
+				s.hp *= pm
+				s.dmg *= pm
+				if ak == "b_lightB": s.ivl /= 1 + av * kinds.size()
 	selfPath(s, b, L)
 	s.dmg *= 1 + supportTotal(s.sup)
 	var lv = side.lv("Orcs")
 	if lv >= 4 or (lv >= 2 and b.def.faction == "Orcs"):
 		s.n += 1
+	var beast = side.lv("Beastkin")
+	if beast >= 4 or (beast >= 2 and b.def.faction == "Beastkin"):
+		s.dmg *= 1 + minf(C("openCap"), C("openStep") * openAround(side, b))
+	var auto = side.lv("Automata")
+	if auto >= 4 or (auto >= 2 and b.def.faction == "Automata"):
+		var ck = 1 + C("assembly") * copies(side, b).size()
+		s.hp *= ck
+		s.dmg *= ck
 	if b.harvest:
 		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
 		s.hp *= k
@@ -1046,6 +1132,8 @@ static func auraPath(s: Dictionary, ak: String, v: float) -> void:
 		"e_earthB": t.bark = maxf(num(t.get("bark")), minf(0.75, v))
 		"u_frostA": t.boneArmy = maxf(num(t.get("boneArmy")), v)
 		"u_frostB": t.graveChill = maxf(num(t.get("graveChill")), v)
+		"a_lightA": t.chargedN = v
+		"a_lightB": t.liveShell = maxf(num(t.get("liveShell")), v)
 
 static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 	if b.path == null:
@@ -1122,6 +1210,26 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 			var p = pathDef(b)
 			t.recharge = float(p.v) / pathK(L if L else b.level)
 		"de_lightB": t.wings = true
+		"b_fireA": t.embers = v
+		"b_fireB": t.lastSpark = v
+		"b_frostA": t.frostHoof = v
+		"b_frostB": t.crush = v
+		"b_stormA": t.mob = v
+		"b_stormB": t.peck = minf(0.6, v)
+		"b_earthA": t.caveIn = v
+		"b_earthB": t.packed = v
+		"b_shadowA": t.leap = v
+		"b_shadowB": t.pounce = 2 + v
+		"a_fireA": t.meltAt = v
+		"a_fireB": t.deathBurst = {"r": 3, "dmg": v}
+		"a_frostA": t.frostRound = v
+		"a_frostB": t.relock = v
+		"a_stormA": t.relay = v
+		"a_stormB": t.shortCircuit = v
+		"a_earthA": t.bond = v
+		"a_earthB": t.looseStones = v
+		"a_shadowA": t.mirror = minf(0.9, v)
+		"a_shadowB": t.smoke = v
 
 static func pennantKinds(side: SideState) -> int:
 	var k = {}
@@ -1196,7 +1304,10 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trSkyScreen = truthy(t.get("skyScreen"))
 	u.trGuard = truthy(t.get("guard"))
 	u.trAir = truthy(t.get("reach")) or truthy(t.get("flak"))
-	u.trSlow = u.trUnstoppable or u.trShadowStep or u.trTowerDive or (u.trBackline and u.kind == "flying")
+	u.trLure = truthy(t.get("lure"))
+	u.trTrample = truthy(t.get("trample"))
+	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
+	u.trSlow = u.trUnstoppable or u.trShadowStep or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
 	u.trExt = u.trBackline or u.trRideThrough or u.trWings
 
 static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
@@ -1219,10 +1330,16 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	if truthy(side.rules.get("swarm")) and b.def.kind == "spawner":
 		spec.n += C("swarmN")
 		spec.hp *= C("swarmHp")
+	# Charged shells: the first unit it sends each round (Spare shells: the first 2) gets a shield
+	var shells = orf(spec.traits.get("chargedN"), 1.0) if truthy(spec.traits.get("charged")) and b.shellRound != st.round else 0.0
+	if shells: b.shellRound = st.round
 	var i = 0
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (C("laneLen") - 2 - st.rng.next() * 4)
-		makeUnit(st, si, spec, pos, b.uid, b.def.faction, b.def.element, false)
+		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, b.def.element, false)
+		if i < shells:
+			u.shield += u.maxHp * float(spec.traits.charged)
+			ab(st, "charged", u, u, 0.5)
 		i += 1
 
 static func lastStand(st: Dictionary, as_: SideState) -> float:
@@ -1321,7 +1438,7 @@ static func startRound(st: Dictionary) -> bool:
 			continue
 		var hit = []
 		for e in st.bySide[1 - u.side]:
-			if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= u.rng:
+			if not e.dead and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= u.rng:
 				hit.append([dist(e, u), e])
 		var sorted = ssort(hit, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap")))
 		for x in sorted:
@@ -1335,7 +1452,7 @@ static func canHitAir(u: Unit) -> bool:
 	return u.kind == "ranged" or u.kind == "caster" or u.kind == "flying" or u.flying or u.trAir
 
 static func aimable(e: Unit, air: bool) -> bool:
-	return not e.cloaked and not (e.vanishT > 0) and (not e.flying or air or e.pinT > 0)
+	return not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and (not e.flying or air or e.pinT > 0)
 
 static func heal(u: Unit, x: float) -> void:
 	if u.dead or u.witherT > 0 or not (x > 0):
@@ -1415,7 +1532,7 @@ static func foeNear(st: Dictionary, u: Unit, r: float) -> bool:
 		return false
 	var foes: Array = px.near(st.bySide, 1 - u.side, u.pos, r) if px != null and px.active else st.bySide[1 - u.side]
 	for e in foes:
-		if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
+		if not e.dead and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= r:
 			return true
 	return false
 
@@ -1428,6 +1545,23 @@ static func zoneAt(st: Dictionary, u: Unit, at: Dictionary, secs: float, poison:
 		z = {"by": u, "owner": u.owner, "foe": 1 - u.side}
 		st.zones.append(z)
 	z.pos = at.pos; z.lat = at.lat; z.r = C("zoneR"); z.t = secs; z.dps = u.dmg * C("zoneDps"); z.poison = poison; z.fxT = 0.0
+
+# a patch of fire a Cinderfox leaves (Ember trail, Last spark). A patch on burning ground of the same base renews it instead of adding one
+static func emberAt(st: Dictionary, u: Unit, at, secs: float, r: float) -> void:
+	var z = null
+	for q in st.zones:
+		if q.get("ember", false) and q.owner == u.owner and hyp(q.pos - at.pos, q.lat - at.lat) <= 1.2:
+			z = q; break
+	if z == null:
+		z = {"by": u, "owner": u.owner, "foe": 1 - u.side, "pos": at.pos, "lat": at.lat, "r": 0.0, "t": 0.0, "dps": 0.0, "poison": false, "fxT": 0.0, "ember": true}
+		st.zones.append(z)
+	z.by = u
+	z.r = maxf(z.r, r); z.t = maxf(z.t, secs); z.dps = maxf(z.dps, u.dmg * C("trailDps"))
+	ab(st, "embertrail", u, at, secs, {"r": r})
+
+# Trample: an enemy on the ground small enough for the Rimehorn to walk through
+static func small(u: Unit, e: Unit) -> bool:
+	return not e.flying and e.maxHp < u.maxHp * C("trampleSmall")
 
 static func enemyTowerPos(si: int) -> float:
 	return C("laneLen") if si == 0 else 0.0
@@ -1492,7 +1626,7 @@ static func credit(as_: SideState, u: Unit, d: float) -> void:
 			a.supDone += d * (B / (1 + B)) * (x[1] / raw)
 
 static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl: Dictionary) -> float:
-	if tgt.dead or tgt.invT > 0 or amount <= 0:
+	if tgt.dead or tgt.invT > 0 or tgt.dugT > 0 or amount <= 0:
 		return 0.0
 	var ts: SideState = st.sides[tgt.owner]
 	if fl.get("direct", false) and has(ts, "Shadow", tgt) and st.rng.next() < C("evasion"):
@@ -1628,6 +1762,10 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				e.blindT = 3
 				e.blindP = maxf(e.blindP if e.blindT > 0 else 0.0, float(TT.ashCloud))
 		st.depth -= 1
+	if truthy(TT.get("lastSpark")): emberAt(st, tgt, tgt, float(TT.lastSpark), C("zoneR"))
+	if truthy(TT.get("smoke")):
+		near(st, tgt.side, tgt, C("pathR"), func(a): if a != tgt: a.vanishT = maxf(a.vanishT, float(TT.smoke)))
+	if truthy(TT.get("reassemble")) and not tgt.reborn: reassemble(st, tgt)
 	if truthy(TT.get("deathFreeze")):
 		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
 			freeze(e, float(TT.deathFreeze))
@@ -1654,6 +1792,34 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		if sk != null and truthy(TT.get("boneArmy")):
 			sk.maxHp *= 1 + float(TT.boneArmy)
 			sk.hp = sk.maxHp
+
+# Reassemble: a fallen Cobblekin leaves rubble; when a second falls near it in time, one rises between them at full health.
+# One that rose this way leaves no rubble.
+static func reassemble(st: Dictionary, u: Unit) -> void:
+	var best = -1
+	var bd = C("rubbleR")
+	for i in st.rubble.size():
+		var q = st.rubble[i]
+		if q.owner == u.owner:
+			var d = hyp(q.pos - u.pos, q.lat - u.lat)
+			if d <= bd:
+				bd = d; best = i
+	if best < 0:
+		st.rubble.append({"owner": u.owner, "pos": u.pos, "lat": u.lat, "t": C("rubbleTime")})
+		return
+	var b = st.rubble[best]
+	st.rubble.remove_at(best)
+	if st.units.size() > SAFETY_MAX_UNITS:
+		return
+	var k = 1 + num(u.traits.get("bond"))
+	var tr: Dictionary = u.traits.duplicate()
+	tr.cloak = false
+	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
+		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2)
+	r.reborn = true
+	ab(st, "reassemble", r, r, 0.6)
+	if truthy(u.traits.get("looseStones")):
+		for e in nearestN(st, 1 - u.side, r, 3, int(C("splashCap")), null): stun(e, float(u.traits.looseStones))
 
 static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
 	applySlow(tgt, C("chillTime"), 1 - C("chillSlow"))
@@ -1696,6 +1862,29 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 			m *= float(T.harpoon)
 			ab(st, "harpoon", u, u, 0.25, {"b": pt(tgt), "fly": true})
 	if truthy(T.get("ramp")): m *= 1 + 0.1 * u.ramp
+	if truthy(T.get("pounce")) and not u.met.has(tgt.id):
+		u.met[tgt.id] = true
+		m *= float(T.pounce)
+		ab(st, "pounce", u, u, 0.35, {"b": pt(tgt)})
+	if truthy(T.get("mob")):
+		# Mob: every other Stormcrow on this target
+		var mn = 0
+		for a in st.bySide[u.side]:
+			if a != u and not a.dead and a.tg == tgt and truthy(a.traits.get("mob")): mn += 1
+		if mn:
+			m *= 1 + float(T.mob) * minf(C("mobCap"), mn)
+			ab(st, "mob", u, tgt, 0.25, {"n": mn})
+	if truthy(T.get("lock")):
+		# Lock on: shots in a row at one enemy
+		if u.lockId == tgt.id: u.lockN = mini(int(C("lockMax")), u.lockN + 1)
+		else:
+			u.lockId = tgt.id
+			u.lockN = int(floorf(u.lockN * float(T.relock))) if truthy(T.get("relock")) else 0
+		if u.lockN:
+			m *= 1 + C("lockStep") * u.lockN
+			ab(st, "lockon", u, tgt, 0.25, {"n": u.lockN})
+	if u.melt: m *= C("meltDmg")
+	if truthy(T.get("liveShell")) and u.shield > 0: m *= 1 + float(T.liveShell)
 	var spear: bool = truthy(T.get("spears")) and u.spearOn
 	if spear: m *= float(T.spears)
 	if truthy(T.get("skyguard")) and tgt.flying: m *= 1 + float(T.skyguard)
@@ -1765,6 +1954,13 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
 	if melee and truthy(tgt.traits.get("bristle")) and tgt.bristleT > 0 and not u.dead:
 		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {})
+	if not melee and truthy(tgt.traits.get("mirror")) and not u.dead:
+		dealDamage(st, tgt, u, done * float(tgt.traits.mirror), null, {})
+	if truthy(T.get("peck")):
+		tgt.blindT = 3
+		tgt.blindP = maxf(tgt.blindP, float(T.peck))
+	if truthy(T.get("frostRound")) and u.lockN % 5 == 4: freeze(tgt, float(T.frostRound))
+	if truthy(T.get("shortCircuit")) and u.nh % 4 == 0: stun(tgt, float(T.shortCircuit))
 	# the k nearest other living units on the target's side, from where the target stood: JavaScript sorts them all by
 	# that distance (stably) and takes the first k, which nearestN gives without the sort
 	var others = func(k: int) -> Array:
@@ -1794,6 +1990,17 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 			if dist(o, tp) <= 10:
 				dealDamage(st, u, o, base * orf(T.get("chainPct"), 0.4), u.dt, {})
 				st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
+	if truthy(T.get("relay")):
+		# Relay: one more jump for every other drone nearby, up to the splash cap
+		var rn = 0
+		for a in st.bySide[u.side]:
+			if a != u and not a.dead and truthy(a.traits.get("relay")) and dist(a, u) <= C("relayR"): rn += 1
+		if rn:
+			for o in others.call(mini(rn, splashCap - 1)):
+				if dist(o, tp) <= 10:
+					dealDamage(st, u, o, base * float(T.relay), u.dt, {})
+					st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
+					ab(st, "relay", u, tp, 0.2, {"b": pt(o)})
 	if has(as_, "Storm", u) and st.rng.next() < C("chainChance"):
 		for o in others.call(2):
 			if dist(o, tp) <= 10:
@@ -1836,6 +2043,8 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			u.towerHit = true
 			if truthy(T.get("ramp")): d *= 1 + 0.1 * u.ramp
 			if u.weakT > 0: d *= 0.75
+			if u.melt: d *= C("meltDmg")
+			if truthy(T.get("liveShell")) and u.shield > 0: d *= 1 + float(T.liveShell)
 			d *= 1 + overtimePush(st.round)
 			d *= lastStand(st, as_)
 			es.towerHp -= d
@@ -1896,9 +2105,10 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var rideThrough: bool = u.trRideThrough
 	var wings: bool = u.trWings
 	var skyScreen: bool = u.trSkyScreen
-	var backPref = backline or (rideThrough and not u.first) or (wings and u.first)
+	var past: bool = u.dug   # a Burrowback behind the enemy front line
+	var backPref = backline or (rideThrough and not u.first) or (wings and u.first) or past
 	var air = canHitAir(u)
-	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or (wings and u.first))) else 0.0
+	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or (wings and u.first) or past)) else 0.0
 	var acq: float = maxf(u.rng + ext, 9)
 	var px = st.get("posIndex")
 	if px != null and not px.inReach(u.side, u.pos, acq):
@@ -1909,6 +2119,8 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var ulat: float = u.lat
 	var best = null; var bd := 1e9
 	var guard = null; var gd := 1e9
+	var lure = null; var ld := 1e9
+	var ranged: bool = urng > 4   # Lure: whoever attacks from range shoots it first
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
 	var fly = null; var fd := 1e9
@@ -1923,7 +2135,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		var dx: float = e.pos - upos
 		if absf(dx) > acq:
 			continue
-		if e.cloaked or e.vanishT > 0 or (e.flying and not air and not (e.pinT > 0)):
+		if e.cloaked or e.vanishT > 0 or e.dugT > 0 or (e.flying and not air and not (e.pinT > 0)):
 			continue
 		var dy: float = e.lat - ulat
 		var d: float = sqrt(dx * dx + dy * dy)
@@ -1936,10 +2148,17 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 				bd = d; best = e
 			if e.trGuard and (d < gd or (d == gd and e.ix < guard.ix)):
 				gd = d; guard = e
+			if ranged and e.trLure and (d < ld or (d == ld and e.ix < lure.ix)):
+				ld = d; lure = e
 		if backPref and e.kind != "melee" and e.kind != "flying" and d <= reach and (d < kd or (d == kd and e.ix < back.ix)):
 			kd = d; back = e
 		if skyScreen and e.flying and d <= reach and (d < fd or (d == fd and e.ix < fly.ix)):
 			fd = d; fly = e
+	if lure != null:
+		if not (lure.lureT > 0):
+			lure.lureT = 3
+			ab(st, "lure", lure, lure, 0.5)
+		return lure
 	if guard != null: return guard
 	if fly != null: return fly
 	if back != null: return back
@@ -1953,7 +2172,7 @@ static func abilities(st: Dictionary, u: Unit) -> void:
 		var r = u.rng + C("challengeR")
 		var c = []
 		for e in st.bySide[1 - u.side]:
-			if not e.dead and not e.cloaked and not (e.vanishT > 0) and dist(e, u) <= r:
+			if not e.dead and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= r:
 				c.append([dist(e, u), e])
 		if c.size():
 			var hit = ssort(c, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap"))).map(func(x): return x[1])
@@ -1994,6 +2213,47 @@ static func abilities(st: Dictionary, u: Unit) -> void:
 		u.bristleCd = C("bristleEvery")
 		ab(st, "bristle", u, u, C("bristleTime"))
 
+# Tunnel: near the enemy front line, once the lines have met, a Burrowback digs in and comes up behind it. True while it is underground.
+static func tunnel(st: Dictionary, u: Unit, front: Array, met: bool, dt: float) -> bool:
+	var dir = 1 if u.side == 0 else -1
+	if u.dugT > 0:
+		u.dugT -= dt
+		var k = minf(1, 1 - u.dugT / C("digTime"))
+		u.pos = u.digA + (u.digB - u.digA) * maxf(0, k)
+		if u.dugT > 0: return true
+		u.dugT = 0; u.tg = null; u.tt = 0
+		ab(st, "surface", u, u, 0.5)
+		if truthy(u.traits.get("packed")): u.shield = maxf(u.shield, u.maxHp * float(u.traits.packed))
+		if truthy(u.traits.get("caveIn")):
+			for e in nearestN(st, 1 - u.side, u, 3, int(C("splashCap")), null): stun(e, float(u.traits.caveIn))
+		return false
+	var ef = front[1 - u.side]
+	if u.dug or not met or ef == null or (ef - u.pos) * dir < 0 or (ef - u.pos) * dir > C("digNear"): return false
+	u.dug = true
+	u.dugT = C("digTime")
+	u.digA = u.pos
+	u.digB = maxf(0, minf(C("laneLen"), ef + C("digPast") * dir))
+	ab(st, "dig", u, u, 0.4)
+	return true
+
+# Trample: small enemies under its feet (up to the splash cap) are slowed; the first time it tramples each one, Frozen hooves and Crushing hooves act
+static func trample(st: Dictionary, u: Unit) -> void:
+	var hit = []
+	for e in st.bySide[1 - u.side]:
+		if not e.dead and not (e.dugT > 0) and small(u, e):
+			var d = dist(e, u)
+			if d <= u.rad + e.rad + 0.6: hit.append([d, e])
+	if hit.is_empty(): return
+	u.trampT = 0.5
+	for x in ssort(hit, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap"))):
+		var e: Unit = x[1]
+		applySlow(e, C("trampleSlow"), 1 - C("chillSlow"))
+		if u.met.has(e.id): continue
+		u.met[e.id] = true
+		if truthy(u.traits.get("frostHoof")): freeze(e, float(u.traits.frostHoof))
+		if truthy(u.traits.get("crush")): dealDamage(st, u, e, u.dmg * float(u.traits.crush), u.dt, {})
+	ab(st, "trample", u, u, 0.5, {"r": u.rad + 1})
+
 static func tick(st: Dictionary, dt: float) -> void:
 	if st.phase != "combat":
 		return
@@ -2016,7 +2276,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 				var p: float = u.pos
 				if p < lo: lo = p
 				if p > hi: hi = p
-				if u.flying: continue
+				if u.flying or u.dugT > 0: continue
 				if s == 0:
 					if p > fr: fr = p
 				elif p < fr: fr = p
@@ -2049,6 +2309,16 @@ static func tick(st: Dictionary, dt: float) -> void:
 		i -= 1
 	var elvesLv: Array[int] = px.elves
 	var swift: float = px.swift
+	i = st.rubble.size() - 1
+	while i >= 0:
+		st.rubble[i].t -= dt
+		if st.rubble[i].t <= 0: st.rubble.remove_at(i)
+		i -= 1
+	# Stampede: which sides run at double speed now (6 Beastkin, the first seconds of every third round)
+	var stampede: Array[bool] = []
+	var drums: bool = st.round % int(C("stampedeEvery")) == 0 and st.t < C("stampedeTime")
+	for s: SideState in st.sides:
+		stampede.append(drums and s.lv("Beastkin") >= 6)
 	var units: Array = st.units   # the same array all tick (summons are appended to it): visited as they come
 	# the position index for target search, in big fights only (below that a full scan is as quick)
 	if units.size() >= POS_INDEX_MIN:
@@ -2062,7 +2332,9 @@ static func tick(st: Dictionary, dt: float) -> void:
 			continue
 		var foe: int = 1 - u.side
 		var elf: int = elvesLv[u.owner]
-		var q: int = u.quick(dt, abReach, elf, swift, px.lo[foe], px.hi[foe], L)
+		var q := 0
+		if stampede[u.owner]: u.countDown(dt)   # quick() doesn't know about a Stampede
+		else: q = u.quick(dt, abReach, elf, swift, px.lo[foe], px.hi[foe], L)
 		if q == 5:
 			abilities(st, u)
 			q = u.aim(dt, elf, swift, px.lo[foe], px.hi[foe], L)
@@ -2084,6 +2356,14 @@ static func tick(st: Dictionary, dt: float) -> void:
 			u.dotT -= dt
 			dealDamage(st, u.dotBy if u.dotBy != null and not u.dotBy.dead else null, u, u.dotDps * dt, null, {})
 			if u.dead: continue
+		if u.trBeast and truthy(u.traits.get("meltdown")):
+			# Meltdown: below its mark it hits harder and burns itself down
+			if not u.melt and u.hp < u.maxHp * orf(u.traits.get("meltAt"), C("meltAt")):
+				u.melt = true
+				ab(st, "meltdown", u, u, 0.6)
+			if u.melt:
+				dealDamage(st, null, u, u.maxHp * C("meltBurn") * dt, null, {})
+				if u.dead: continue
 		if u.trRegen and u.hp < u.maxHp: heal(u, u.maxHp * orf(u.traits.get("regenRate"), 0.02) * dt)
 		if u.trUnstoppable:
 			u.frozenT = 0; u.stunT = 0; u.slowT = 0
@@ -2104,8 +2384,13 @@ static func tick(st: Dictionary, dt: float) -> void:
 				px.moved(u)
 			u.tg = null
 			u.tt = 0
+		if u.trBeast and truthy(u.traits.get("tunnel")):
+			var under = tunnel(st, u, front, met, dt)
+			px.moved(u)
+			if under: continue
 		var elv: int = elvesLv[u.owner]   # has(side, "Elves", u), written out
 		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (swift if elv >= 4 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
+		if stampede[u.owner]: f *= C("stampedeMult")
 		u.cd -= dt * f
 		var dir = 1 if u.side == 0 else -1
 		var tp: float = L if u.side == 0 else 0.0   # enemyTowerPos(u.side)
@@ -2131,8 +2416,20 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var holdAt: float = front[u.side] if front[u.side] != null else (6.0 if u.side == 0 else L - 6)
 		var pos0: float = u.pos
 		var lat0: float = u.lat
-		if tgt != null:
+		if u.trTrample and tgt != null and small(u, tgt):
+			# Trample: a small enemy doesn't stop it; it hits what it passes and walks on, to the tower's edge
+			if dist(tgt, u) <= u.rng and u.cd <= 0:
+				attack(st, u, tgt)
+				u.cd = u.ivl
+			if absf(tp - u.pos) > u.rng: u.pos += dir * u.spd * f * C("trampleSpd") * dt
+		elif tgt != null:
 			var d: float = hyp(tgt.pos - u.pos, tgt.lat - u.lat)   # dist(tgt, u)
+			if u.trBeast and d > u.rng and u.cd <= 0 and truthy(u.traits.get("leap")) and d <= float(u.traits.leap) and not u.met.has(tgt.id):
+				# Long leap: lands beside a new enemy and pounces
+				var lk = (d - 1.5) / d
+				u.pos += (tgt.pos - u.pos) * lk
+				u.lat += (tgt.lat - u.lat) * lk
+				d = 1.5
 			if d <= u.rng:
 				if u.cd <= 0:
 					attack(st, u, tgt)
@@ -2149,6 +2446,16 @@ static func tick(st: Dictionary, dt: float) -> void:
 			u.pos += dir * u.spd * f * dt
 		if u.pos < 0: u.pos = 0
 		if u.pos > L: u.pos = L
+		if u.trBeast:
+			if u.trTrample and u.trampT <= 0: trample(st, u)
+			if truthy(u.traits.get("trail")):
+				# Ember trail: a patch of fire every trailGap m it runs near enemies
+				u.trailD += absf(u.pos - pos0)
+				if u.trailD >= C("trailGap"):
+					u.trailD = 0
+					if foeNear(st, u, C("abNear")):
+						var at = {"pos": pos0, "lat": lat0}
+						emberAt(st, u, at, C("trailTime") + num(u.traits.get("embers")), C("trailR"))
 		if hold:
 			# a waiting flyer stays behind its front line; when that line falls back it flies straight back at its own speed
 			var s = u.spd * f * dt
@@ -2189,10 +2496,12 @@ static func tick(st: Dictionary, dt: float) -> void:
 	var F := PackedByteArray()
 	var I := PackedInt64Array()
 	P.resize(n); Q.resize(n); R.resize(n); F.resize(n); I.resize(n)
+	var odd := false   # a tunnelling or trampling unit is about: check who may pass through whom
 	for k in n:
 		var u: Unit = at[ps[k]] if keys.is_empty() else units[keys[k][1]]
 		arr[k] = u
 		P[k] = u.pos; Q[k] = u.lat; R[k] = u.rad; F[k] = 1 if u.flying else 0; I[k] = u.id
+		if u.trTrample or u.dugT > 0: odd = true
 	for ai in n:
 		# unit a's values in locals while it is compared with the units after it (only this loop changes them)
 		var ap: float = P[ai]
@@ -2204,6 +2513,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			var bp: float = P[bj]
 			if bp - ap > 3.4: break
 			if af != F[bj]: continue
+			if odd and passes(arr[ai], arr[bj]): continue
 			var need: float = ar + R[bj]
 			var dx: float = bp - ap
 			var dy: float = Q[bj] - aq
@@ -2235,11 +2545,11 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.side == 0:
 			if pos < lo0: lo0 = pos
 			if pos > hi0: hi0 = pos
-			if pos > fr0 and not F[k]: fr0 = pos
+			if pos > fr0 and not F[k] and not (u.dugT > 0): fr0 = pos
 		else:
 			if pos < lo1: lo1 = pos
 			if pos > hi1: hi1 = pos
-			if pos < fr1 and not F[k]: fr1 = pos
+			if pos < fr1 and not F[k] and not (u.dugT > 0): fr1 = pos
 	px.lo[0] = lo0; px.hi[0] = hi0; px.front[0] = fr0
 	px.lo[1] = lo1; px.hi[1] = hi1; px.front[1] = fr1
 	# towers
@@ -2251,7 +2561,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			var best = null
 			var bd = 1e9
 			for e in st.bySide[1 - side.idx]:
-				if e.dead or e.cloaked or e.vanishT > 0: continue
+				if e.dead or e.cloaked or e.vanishT > 0 or e.dugT > 0: continue
 				var d = absf(e.pos - tpp)
 				if d <= trng and d < bd:
 					bd = d; best = e
@@ -2298,6 +2608,11 @@ static func tick(st: Dictionary, dt: float) -> void:
 		return
 	if st.t >= px.roundTime:
 		endRound(st)
+
+# whether two units on the same layer walk through each other: one is underground, or a Rimehorn tramples a small enemy
+static func passes(a: Unit, b: Unit) -> bool:
+	if a.dugT > 0 or b.dugT > 0: return true
+	return a.side != b.side and ((a.trTrample and small(a, b)) or (b.trTrample and small(b, a)))
 
 # ---------- round end, income ----------
 static func newTally() -> Dictionary:
@@ -2408,6 +2723,9 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 		for tag in [def.faction, def.element]:
 			var c: int = side.counts.get(tag, 0) + 1
 			s += 4 if (c == 2 or c == 4 or c == 6) else 1
+	if already and def.kind == "spawner":
+		var auto = side.lv("Automata")   # Assembly Line: a copy strengthens the others
+		if auto >= 4 or (auto >= 2 and def.faction == "Automata"): s += 2
 	return s
 
 # the enemy tries every spot and every way round. It wants auras touching spawners; after that it packs snugly (each side against
@@ -2420,6 +2738,7 @@ static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
 	var cy = (C("gridH") - 1) / 2
 	var fake = Building.new()
 	fake.uid = -1; fake.def = def
+	var beasts: bool = def.kind == "spawner" and (side.lv("Beastkin") >= 4 or def.faction == "Beastkin")
 	for rot in turns(def): for y in int(C("gridH")):
 		for x in int(C("gridW")):
 			if not canPlace(side, def, x, y, rot):
@@ -2438,7 +2757,10 @@ static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
 					var k: Vector2i = c + o
 					if (side.cells.has(k) or not side.unlocked.has(k)) and not cs.has(k):
 						snug += 1
-			v += 0.05 * snug - 0.05 * far / cs.size()
+			# Open Range: these want room around them, not a snug fit
+			if beasts: v += 0.2 * openAround(side, fake)
+			else: v += 0.05 * snug
+			v -= 0.05 * far / cs.size()
 			if v > bs:
 				bs = v
 				best = Vector3i(x, y, rot)

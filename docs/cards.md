@@ -97,7 +97,7 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 
 | Badge | Look | Glyphs |
 |---|---|---|
-| Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons |
+| Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut) |
 | Element | Dark disc, glyph in the element colour | Fire, Frost, Storm, Earth, Shadow, Light |
 | Aura | Brass disc, a radiating ring; only on buildings that send no units | |
 | Damage type | Brass disc, tooltip says strong and weak against | Slashing, Piercing, Magic, Siege |

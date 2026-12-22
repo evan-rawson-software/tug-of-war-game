@@ -38,7 +38,7 @@ const SLIDE := 14.0          # how fast a jump slides off (per battle second: mo
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
-const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus"]
+const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
@@ -58,6 +58,7 @@ class Kind:
 	var scale := METRE
 	var art := "classic"          # the set its file came from (a Warband unit may fall back to Classic)
 	var ability_len := 0.0        # the `ability` clip's length, 0 if the model has none
+	var clips := {}               # every clip's length, by name
 	var ability_hit := 0.0        # its key frame, in seconds
 	var biped := false
 	var fit: Looks.Fit = null     # its rarity and level pieces, made for this model (unit_looks.gd)
@@ -172,13 +173,12 @@ static func wanted_art() -> String:
 func _file(slug: String, art: String) -> String:
 	return ART_DIRS[art] + ("%s.glb" if full_models else "lod/%s.glb") % slug
 
-# the file for a unit in the art set drawn now: Warband's if it has one, else Classic's
+# the file for a unit in the art set drawn now, else the other set's: a Warband file may still be missing, and the
+# Beastkin and Automata were never made in Classic
 func _path(slug: String) -> String:
 	if art_set == "": art_set = wanted_art()
-	if art_set != "classic":
-		var p := _file(slug, art_set)
-		if ResourceLoader.exists(p): return p
-	return _file(slug, "classic")
+	var p := _file(slug, art_set)
+	return p if ResourceLoader.exists(p) else _file(slug, "warband" if art_set == "classic" else "classic")
 
 # how many units have a model in an art set (Settings' Debug section)
 static func count_art(art: String) -> int:
@@ -199,10 +199,11 @@ func refresh_art() -> void:
 
 # plays a unit's `ability` clip once (its attack where the model has none), then it blends back to walk or idle.
 # Returns false if that unit isn't on the lane. When abilities fire is the rules' business, not this file's.
-func play_ability(id: int) -> bool:
+# clip: another one-off clip the model may have (the Burrowback's `dig`)
+func play_ability(id: int, clip := "ability") -> bool:
 	var r: Rec = recs.get(id)
 	if r == null or r.dying >= 0: return false
-	r.abil_clip = "ability" if r.kind.ability_len > 0 else "attack"
+	r.abil_clip = clip if r.kind.clips.has(clip) else "attack"
 	r.abil_t = 0.0
 	return true
 
@@ -241,6 +242,7 @@ func kind(slug: String) -> Kind:
 	k.attack_len = ap.get_animation("attack").length
 	k.die_len = ap.get_animation("die").length
 	k.walk_len = ap.get_animation("walk").length
+	for a in ap.get_animation_list(): k.clips[String(a)] = ap.get_animation(a).length
 	if ap.has_animation("ability"):
 		ap.get_animation("ability").loop_mode = Animation.LOOP_NONE
 		k.ability_len = ap.get_animation("ability").length
@@ -251,7 +253,7 @@ func kind(slug: String) -> Kind:
 	for b in LAUNCH:
 		var i := sk.find_bone(b)
 		if i >= 0: k.launch = i; break
-	k.biped = sk.find_bone("thigh_L") >= 0
+	k.biped = sk.find_bone("thigh_L") >= 0 or (sk.find_bone("leg_L") >= 0 and sk.find_bone("arm_L") >= 0)
 	var aabb := mi.get_aabb()
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
@@ -346,7 +348,7 @@ func _acquire(u) -> Rec:
 	r.cx = L.wx(u.pos); r.cz = L.wz(u.lat); r.px = r.cx; r.pz = r.cz; r.x = r.cx; r.z = r.cz
 	r.pos = u.pos; r.lat = u.lat
 	r.yaw = PI / 2 if u.side == 0 else -PI / 2
-	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8)
+	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8) * (1.15 if u.reborn else 1.0)
 	add_child(r.node)
 	r.node.visible = true
 	var tc := team_col(u.side)
@@ -534,7 +536,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	var dying := r.dying >= 0
 	var ap := r.ap
 	var a0 := Time.get_ticks_usec()
-	var abil_len := (k.ability_len if r.abil_clip == "ability" else k.attack_len) if r.abil_t >= 0 else 0.0
+	var abil_len := float(k.clips.get(r.abil_clip, k.attack_len)) if r.abil_t >= 0 else 0.0
 	if r.abil_t >= abil_len: r.abil_t = -1.0
 	if dying:
 		var D: float = DEATH[r.type]
@@ -598,6 +600,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
 	var back := 0.1 * h * s; var side := 0.22 * d2 * s
+	r.node.visible = dying or not (u.dugT > 0) # Tunnel: nothing to see but the earth it moves (battle_abilities.gd)
 	r.node.position = Vector3(r.x - fxx * back - fzz * side, y, r.z - fzz * back + fxx * side)
 	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled(Vector3.ONE * s)
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
@@ -636,6 +639,7 @@ func _marks() -> void:
 		if power: power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
 		if r.dying >= 0: continue
 		var u = r.u
+		if u.dugT > 0: continue
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size
 		if player_cols and u.side == 0:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.player_col(u.owner >> 1)))

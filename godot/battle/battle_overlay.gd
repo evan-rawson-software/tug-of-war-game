@@ -69,6 +69,7 @@ func _draw() -> void:
 		for r in units.recs.values():
 			if r.dying >= 0: continue
 			var u = r.u
+			if u.dugT > 0: continue
 			var fr: float = maxf(0.0, u.hp / u.maxHp)
 			if r.hp_f < 0 or fr > r.hp_f: r.chip = fr; r.chip_t = 0.0
 			elif fr < r.hp_f: r.chip_t = 0.3

@@ -24,4 +24,6 @@ function lay(v, pad, before) {
 }
 const text = lay(out, '', 0) + '\n';
 if (JSON.stringify(JSON.parse(text)) !== JSON.stringify(out)) throw new Error('layout');
-fs.writeFileSync(path.join(__dirname, '..', 'godot', 'data', 'game_data.json'), text); console.log('wrote', text.split('\n').length, 'lines');
+const file = path.join(__dirname, '..', 'godot', 'data', 'game_data.json');
+if (process.argv.includes('--check')) { if (fs.readFileSync(file, 'utf8') !== text) { console.error('game_data.json is out of date'); process.exit(1); } process.exit(0); }
+fs.writeFileSync(file, text); console.log('wrote', text.split('\n').length, 'lines');

@@ -46,7 +46,7 @@ func rules(seed_value: int) -> void:
 			var was := {}
 			for u in st.units:
 				u.rad = 1e-9   # bodies almost without width don't push, so what is left is the unit's own move
-				was[u.id] = [u.pos, u.lat, u.stepped, u.holding]
+				was[u.id] = [u.pos, u.lat, u.stepped, u.holding, u.dugT > 0]
 			var old: Array = st.fx.duplicate()
 			Sim.tick(st, dt)
 			count.ticks += 1
@@ -69,6 +69,7 @@ func rules(seed_value: int) -> void:
 				if u.holding and dived.has(u.id): fail("waits again after its dive began", u.name, where, 0)
 				var d := sqrt(dp * dp + dl * dl)
 				if d <= own: continue
+				if w[4] and dp > 0: continue   # Tunnel: carried forward under the ground, unseen
 				if u.stepped and not w[2] and dp > 0:
 					count.blinks += 1
 					continue
@@ -110,7 +111,7 @@ func drawing(seed_value: int, view) -> void:
 			var sdt := 0.0 if vclock < 0 else clampf(vc - vclock, 0.0, 0.5)
 			vclock = vc
 			var was := {}
-			for r in view.recs.values(): was[r.id] = [r.x, r.z, r.u.pos, r.age, r.u.stepped]
+			for r in view.recs.values(): was[r.id] = [r.x, r.z, r.u.pos, r.age, r.u.stepped or r.u.dugT > 0]
 			var pos0 := {}
 			view.update(st, sdt, alpha, ticked)
 			count.frames += 1
@@ -121,7 +122,7 @@ func drawing(seed_value: int, view) -> void:
 				var dx: float = (r.x - w[0]) / L.SX * (1 if r.side == 0 else -1)
 				var dz: float = (r.z - w[1]) / L.SZ
 				var d: float = sqrt(dx * dx + dz * dz) - r.u.spd * float(GD.CFG.swiftness) * maxf(frame * speed, dt)
-				if r.u.stepped and dx > -0.05: continue
+				if (r.u.stepped or r.u.dugT > 0 or w[4]) and dx > -0.05: continue
 				worst = maxf(worst, d)
 				if d > POP * speed: fail("drawn popping back" if dx < 0 else "drawn popping forward", r.u.name, where, d)
 				if not ticked and dx < -0.02 and r.u.pos == w[2] and absf(r.x - L.wx(r.u.pos)) > absf(w[0] - L.wx(r.u.pos)) + 0.02:
