@@ -105,7 +105,7 @@ Level 2 keeps runs won inside the 45 to 50% goal and adds a little danger: clean
 **Last pass's bugs** stayed fixed. No engine errors in three runs.
 
 ## Questions, most important first
-1. Should losing the last boss cost a life, with another try, instead of ending the run?
+1. Should losing the last boss cost a life, with another try, instead of ending the run? **Answered by Evan, 2026-12-22: "Keep it as it is".** The rule stays.
 2. If so, should the enemy's best building arrive at level 2 all through the second half? (It takes back part of "Ease the ramp" from December 19, which starts that later on purpose.)
 3. Should relic cards and the Turncoat's Oath show how many you own, like building cards do?
 

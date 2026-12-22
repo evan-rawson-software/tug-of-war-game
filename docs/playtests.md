@@ -241,7 +241,7 @@ Bug found and fixed: a building with a head start showed its level 1 health and 
 Played 71a9893, with Echoes hidden and the counts on cards. Verdict "Would try a few runs" again, the closest yet. Readability went back up (3 to 4), the rest held. Live runs: one lost at the last boss after ten wins in a row, two won 10 to 1 and 11 to 1. Report: `docs/critic-pass-15-report.md`.
 
 Problems:
-1. The second half has no danger, then the last boss ends the run whatever lives are left: 16 of 16 live battles won between the two bosses, and 47% of the bot's lost runs end at the last boss, 65% of those with all three lives. Tried in test runs: lives count at the last boss, 50% of runs won (44% today, same 288 seeds). It would reverse a decision of 2026-12-17, so it waits for Evan. A tougher last boss alone is the wrong fix: 38% with its opening buildings one level higher.
+1. The second half has no danger, then the last boss ends the run whatever lives are left: 16 of 16 live battles won between the two bosses, and 47% of the bot's lost runs end at the last boss, 65% of those with all three lives. Tried in test runs: lives count at the last boss, 50% of runs won (44% today, same 288 seeds). It would have reversed a decision of 2026-12-17. Evan: "Keep it as it is", so nothing changes. A tougher last boss alone is the wrong fix: 38% with its opening buildings one level higher.
 2. A strong deck wins by round 4 or 5 with half its buildings unplaced. Tried: the enemy's strongest spawner arrives at level 2 all through the second half, 49% of runs won with lives counting at the last boss (240 seeds). Level 3 is too much (40%).
 3. Relic cards and the Turncoat's Oath don't show the faction and element counts that building cards show.
 
