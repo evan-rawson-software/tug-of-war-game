@@ -1,5 +1,5 @@
-# What the building cards say (docs/cards.md): the short ability lines (written once, in src/cards.js SHORT;
-# tools/export-godot-data.js copies them into game_data.json), the icon tooltips and a building's footprint. Plain data and text helpers, no nodes.
+# What the building cards say (docs/cards.md): the short ability lines (written once, as each building's "card" in
+# godot/data/game_data.json), the icon tooltips and a building's footprint. Plain data and text helpers, no nodes.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -15,9 +15,8 @@ static func base_id(def: Dictionary) -> String:
 
 # [ability name, what it does]
 static func short(def: Dictionary) -> Array:
-	GD.ensure()
-	var s = GD.CARD_TEXT.get(base_id(def))
-	return [str(s.a), str(s.d)] if s != null else ["", str(def.get("text", ""))]
+	var c = def.get("card")
+	return [str(c.name), str(c.text)] if c != null else ["", str(def.get("text", ""))]
 
 static func dmg_tip(dt: String) -> String:
 	GD.ensure()

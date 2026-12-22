@@ -12,15 +12,14 @@ extends SceneTree
 
 const GD := preload("res://godot/sim/game_data.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
+const Jobs := preload("res://godot/bots/jobs.gd")
 const SmartBot := preload("res://godot/bots/smart_bot.gd")
 const PIECE := 5   # runs a process plays before the next one starts, so all of them end at about the same time
 
 var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "fit": ""}
 var bot := {}
-var todo := []      # [first seed, runs, its file]
-var busy := {}      # process id -> its piece
+var jobs: Jobs
 var files := []
-var bad := false
 
 static func read_args(into: Dictionary, others: Dictionary) -> String:
 	var known: Dictionary = RunBot.DEFAULTS.merged(SmartBot.DEFAULTS)
@@ -64,38 +63,29 @@ func _initialize() -> void:
 		show_all(a.show.split(","))
 	else:
 		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://sims"))
+		jobs = Jobs.new(int(a.jobs))
+		var same := []
+		for x in OS.get_cmdline_user_args():
+			if x.get_slice("=", 0) not in ["runs", "from", "jobs", "out", "fit"]: same.append(x)
 		for s in range(int(a.from), int(a.from + a.runs), PIECE):
-			todo.append([s, mini(PIECE, int(a.from + a.runs) - s), "user://sims/piece-%d-%d.json" % [OS.get_process_id(), s]])
-		files = todo.map(func(t): return t[2])
+			files.append("user://sims/piece-%d-%d.json" % [OS.get_process_id(), s])
+			jobs.add("godot/bots/sims.gd", same + ["from=%d" % s, "runs=%d" % mini(PIECE, int(a.from + a.runs) - s), "piece=" + files[-1]])
 
 func stop(why: String) -> void:
 	printerr(why)
-	bad = true
 	quit(1)
 
 func _process(_dt: float) -> bool:
-	if bad or a.piece != "" or a.show != "": return false
-	for id in busy.keys():
-		if OS.is_process_running(id): continue
-		if not FileAccess.file_exists(busy[id][2]):
-			stop("the runs from seed %d on failed" % busy[id][0])
-			return false
-		busy.erase(id)
-	while busy.size() < a.jobs and todo.size():
-		var t: Array = todo.pop_front()
-		var args := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "godot/bots/sims.gd", "--"]
-		for x in OS.get_cmdline_user_args():
-			if x.get_slice("=", 0) not in ["runs", "from", "jobs", "out", "fit"]: args.append(x)
-		busy[OS.create_process(OS.get_executable_path(), args + ["from=%d" % t[0], "runs=%d" % t[1], "piece=" + t[2]])] = t
-	OS.delay_msec(100)
-	if busy.is_empty():
+	if jobs == null or not jobs.step(): return false
+	if jobs.failed.size(): stop("failed: " + ", ".join(jobs.failed.map(func(j): return j.name)))
+	else:
 		var recs := []
 		for f in files:
 			recs.append_array(JSON.parse_string(FileAccess.get_file_as_string(f)))
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
 		FileAccess.open(a.out, FileAccess.WRITE).store_string(JSON.stringify(recs))
 		show_all([a.out])
-		bad = true
+	jobs = null
 	return false
 
 # ---------- the summary ----------

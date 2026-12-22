@@ -1,19 +1,31 @@
-# Echoes for the Godot game: recording, the replay check, the local pool and sharing through Steam.
-# A port of src/echo.js; an Echo is the same JSON record there and here, so the demo's training Echoes
-# (godot/data/training_echoes.json, written by tools/export-godot-echoes.js) and Echoes made by this game read the same.
+# Echoes: recording, the replay check, the local pool and sharing through Steam. An Echo is one player's side of one run battle,
+# saved round by round. On a normal battle stop you may fight an Echo instead of the AI: each round its base becomes the base that
+# player really had that round (Evan: "Rebuild their real base"). Every number marked placeholder is not a design decision.
 #
 # Through Steam (no server of our own): one leaderboard per rules version and floor, named
 # "echo-v<rules>-floor<NN>". The player's entry holds the Echo's strength as its score, a few detail ints
 # (DETAIL_* below) and the Echo itself as a shared Remote Storage file attached to the entry.
-# Offline and in the web build the pool is the player's own past Echoes (user://echoes/) plus the training Echoes.
+# Offline the pool is the player's own past Echoes (user://echoes/) plus the training Echoes.
 #
 # Static functions need no Steam and no scene tree. The instance methods that talk to Steam are coroutines (await).
 extends RefCounted
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Run := preload("res://godot/run/run.gd")
 
-const TRAINING_PATH := "res://godot/data/training_echoes.json"
+const TRAINING_PATH := "res://godot/data/training_echoes.json"   # made by godot/bots/make_echoes.gd
+# bump when sim.gd or run.gd change how a battle plays in a way the numbers in game_data.json don't show;
+# godot/tests/echoes_test.gd fails when the training Echoes no longer replay, as a reminder
+const SIM_VERSION := 4
+const CFG := {
+	# matching steps (placeholders): floors apart, and the strength gap as a share of your strength
+	"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
+	"maxBrought": 60,   # more copies than any inventory holds: a bound on Echoes from elsewhere
+	"pickFrom": 5,      # placeholder: picks at random among this many of the newest matches
+	"keepOwn": 60,      # placeholder: your own Echoes kept on this device
+	"rarity": {"Bronze": 1, "Silver": 2, "Gold": 3},   # placeholder strength formula
+}
 const FORMAT := 1                 # bump when the meaning of the detail ints or the file packing changes
 const MAX_FILE_BYTES := 64 * 1024 # a packed Echo is a few KB; anything bigger is refused
 const MAX_JSON_BYTES := 1024 * 1024
@@ -40,76 +52,27 @@ func _init(steam_service: Node = null) -> void:
 	service = steam_service
 	_load_queue()
 
-# ---------- rules version and settings ----------
+# ---------- rules version ----------
 static func data() -> Dictionary:
 	if _data == null:
-		_data = {}
-		if FileAccess.file_exists(TRAINING_PATH):
-			var v = JSON.parse_string(FileAccess.get_file_as_string(TRAINING_PATH))
-			if typeof(v) == TYPE_DICTIONARY:
-				_data = v
-		if not _data.has("cfg"):
-			_data.cfg = {"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
-				"pickFrom": 5, "keepOwn": 60, "rarity": {"Bronze": 1, "Silver": 2, "Gold": 3}, "maxBrought": 60}
-		if not _data.has("echoes"):
-			_data.echoes = []
+		var v = JSON.parse_string(FileAccess.get_file_as_string(TRAINING_PATH)) if FileAccess.file_exists(TRAINING_PATH) else null
+		_data = v if typeof(v) == TYPE_DICTIONARY else {"echoes": []}
 	return _data
 
-static func cfg() -> Dictionary:
-	return data().cfg
-
-# The demo's rules version when this game's numbers (game_data.json) are the ones the demo's training Echoes were
-# exported with, so Echoes from both read each other. Otherwise a version of its own, so mismatched Echoes are never
-# served or uploaded to the same boards.
+# Echoes made under other rules are never served or uploaded to the same boards
 static func rules_version() -> String:
-	if _rules == "":
-		var d := data()
-		var sha := FileAccess.get_sha256(GD.PATH)
-		if d.get("rules", "") != "" and d.get("gameDataSha256", "") == sha:
-			_rules = d.rules
-		else:
-			_rules = "g1-" + sha.substr(0, 12)
-			push_warning("EchoStore: game_data.json differs from the one the training Echoes were made with; run node tools/export-godot-echoes.js")
+	if _rules == "": _rules = "r%d-%s" % [SIM_VERSION, GD.fingerprint()]
 	return _rules
 
 static func board_name(floor_n: int) -> String:
 	return "echo-v%s-floor%02d" % [rules_version().trim_prefix("r"), floor_n]
 
-# ---------- building ids (run variants like "o_earth#-#Orcs#Light", as run.js defForId) ----------
-static func def_for_id(id: String):
-	GD.ensure()
-	if GD.DEF.has(id):
-		return GD.DEF[id]
-	var p := id.split("#")
-	if p.size() != 4 or not GD.DEF.has(p[0]) or not p[2] in GD.FACTIONS or not p[3] in GD.ELEMENTS or not p[1] in ["-", "A", "B"]:
-		return null
-	var base: Dictionary = GD.DEF[p[0]]
-	if base.get("base") != null:
-		return null
-	var d: Dictionary
-	if base.faction == p[2] and base.element == p[3]:
-		d = base
-	else:
-		var vid := "%s#-#%s#%s" % [base.id, p[2], p[3]]
-		if GD.DEF.has(vid):
-			d = GD.DEF[vid]
-		else:
-			d = base.duplicate()
-			d.id = vid
-			d.base = base.id
-			d.faction = p[2]
-			d.element = p[3]
-			GD.DEF[vid] = d
-	if d.id != id:
-		GD.DEF[id] = d
-	return d
-
-# ---------- strength score (the demo's placeholder formula) ----------
-# run: {pool = [{id, head}], relics = [], tower = {bought}, lives}, the same fields as the demo's run state
+# ---------- strength score (placeholder formula) ----------
+# run: {pool = [{id, head}], relics = [], tower = {bought}, lives}
 static func strength(run: Dictionary) -> int:
 	GD.ensure()
 	var s := 0
-	var rarity: Dictionary = cfg().rarity
+	var rarity: Dictionary = CFG.rarity
 	for e in run.get("pool", []):
 		var b = GD.DEF.get(e.get("id", ""))
 		if b != null:
@@ -156,7 +119,7 @@ static func _tags(ids: Array, list: Array, key: String) -> Array:
 	var out := []
 	for t in list:
 		for id in ids:
-			var d = def_for_id(str(id))
+			var d = Run.defForId(str(id))
 			if d != null and d[key] == t:
 				out.append(t)
 				break
@@ -169,7 +132,7 @@ static func check(ec) -> Dictionary:
 		return _bad("other rules version")
 	if typeof(ec.get("result")) != TYPE_DICTIONARY or typeof(ec.get("rounds")) != TYPE_ARRAY or ec.rounds.is_empty() or typeof(ec.get("acts")) != TYPE_ARRAY:
 		return _bad("incomplete")
-	if typeof(ec.get("playerIds")) != TYPE_ARRAY or ec.playerIds.is_empty() or ec.playerIds.size() > int(cfg().maxBrought) \
+	if typeof(ec.get("playerIds")) != TYPE_ARRAY or ec.playerIds.is_empty() or ec.playerIds.size() > int(CFG.maxBrought) \
 			or not _all_different(ec.playerIds):
 		return _bad("buildings brought")
 	var setup = ec.get("setup")
@@ -179,7 +142,7 @@ static func check(ec) -> Dictionary:
 	var foe = setup.opts.get("echo")
 	var ids: Array = ec.playerIds + setup.enemy.pool + (foe.get("playerIds", []) if typeof(foe) == TYPE_DICTIONARY else [])
 	for id in ids:
-		if def_for_id(str(id)) == null:
+		if Run.defForId(str(id)) == null:
 			return _bad("unknown building " + str(id))
 	var opts: Dictionary = _copy(setup.opts)
 	opts.erase("record")
@@ -229,7 +192,7 @@ static func _do_act(st: Dictionary, a: Array) -> bool:
 	var t = a[5] if a.size() > 5 else 0
 	match what:
 		"place":
-			if p == null or q == null or r == null or def_for_id(str(p)) == null:
+			if p == null or q == null or r == null or Run.defForId(str(p)) == null:
 				return false
 			return Sim.place(st, 0, str(p), int(q), int(r), int(t if t != null else 0)) != null
 		"sell":
@@ -286,7 +249,7 @@ static func fingerprint(st: Dictionary) -> String:
 			add.call(b.def.id); add.call(b.level); add.call(b.path if b.path != null else "-")
 	return "%x" % h[0]
 
-# ---------- an Echo as the foe of a battle (the parts a battle node keeps, as the demo's forNode) ----------
+# ---------- an Echo as the foe of a battle (the parts a battle stop keeps) ----------
 static func for_node(ec: Dictionary) -> Dictionary:
 	var out := {}
 	for k in ["id", "name", "training", "floor", "strength", "playerIds", "factions", "elements", "tagBonus", "rules", "tower", "rounds", "result"]:
@@ -294,10 +257,10 @@ static func for_node(ec: Dictionary) -> Dictionary:
 	if out.rules == null:
 		out.rules = {}
 	for id in out.playerIds:
-		def_for_id(str(id))
+		Run.defForId(str(id))
 	return out
 
-# the enemy and opts for Sim.newBattle that make an Echo the foe (as tests/echoes.js sets it up)
+# the enemy and opts for Sim.newBattle that make an Echo the foe
 static func foe_setup(ec: Dictionary, seed_value: int) -> Dictionary:
 	var node := for_node(ec)
 	return {
@@ -346,12 +309,12 @@ func save_own(rec) -> void:
 	var a := load_own().filter(func(e): return e.id != rec.id)
 	a.append(rec)
 	a.sort_custom(func(x, y): return float(x.at) > float(y.at))
-	_write(_own_path(), JSON.stringify(a.slice(0, int(cfg().keepOwn)), "", false, true))
+	_write(_own_path(), JSON.stringify(a.slice(0, int(CFG.keepOwn)), "", false, true))
 
 func pool() -> Array:
 	return training() + load_own()
 
-# Matching, as the demo: info = {floor, strength, run_seed, taken = [Echo ids], seed}. Never an Echo from this run
+# Matching: info = {floor, strength, run_seed, taken = [Echo ids], seed}. Never an Echo from this run
 # or one already met; steps widen the strength gap, then the floor distance; pick among the newest few.
 static func match_echo(info: Dictionary, list: Array):
 	var me := maxf(1.0, float(info.get("strength", 1)))
@@ -362,13 +325,13 @@ static func match_echo(info: Dictionary, list: Array):
 		and (int(e.get("runSeed", -2)) & 0xFFFFFFFF) != run_seed and not (e.get("id") in taken))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(info.get("seed", 1))
-	for step in cfg().steps:
+	for step in CFG.steps:
 		var c := ok.filter(func(e): return absi(int(e.floor) - int(info.get("floor", 0))) <= int(step.floors) \
 			and absf(float(e.strength) - me) <= float(step.gap) * me)
 		if c.is_empty():
 			continue
 		c.sort_custom(func(x, y): return float(x.at) > float(y.at) if float(x.at) != float(y.at) else str(x.id) < str(y.id))
-		var top := c.slice(0, int(cfg().pickFrom))
+		var top := c.slice(0, int(CFG.pickFrom))
 		return top[rng.randi_range(0, top.size() - 1)]
 	return null
 
@@ -479,7 +442,7 @@ func _find_online(info: Dictionary):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(info.get("seed", 1))
 	var cache := {}   # floor -> entries
-	for step in cfg().steps:
+	for step in CFG.steps:
 		var cands := []
 		var floors := [int(info.get("floor", 0))]
 		for k in range(1, int(step.floors) + 1):
@@ -500,7 +463,7 @@ func _find_online(info: Dictionary):
 					continue
 				cands.append(e)
 		cands.sort_custom(func(x, y): return int(x.details[DETAIL_DAY]) > int(y.details[DETAIL_DAY]))
-		cands = cands.slice(0, int(cfg().pickFrom))
+		cands = cands.slice(0, int(CFG.pickFrom))
 		var tries := 0
 		while not cands.is_empty() and tries < TRIES_PER_STEP:
 			var e = cands.pop_at(rng.randi_range(0, cands.size() - 1))

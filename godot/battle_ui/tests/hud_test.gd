@@ -44,11 +44,11 @@ func _run() -> void:
 	ctl.set_speed(2); s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	ok(Ctl.speed == 2, "the speed the player picked is kept in the next battle")
 
-	# the cards' words come from game_data.json (tests/cards.js checks their numbers), in the run and in battle alike
+	# the cards' words come from game_data.json (godot/tests/cards_test.gd checks their numbers), in the run and in battle alike
 	var CT = load("res://godot/ui/core/card_text.gd")
 	for id in GD.DEF:
-		var w = GD.CARD_TEXT.get(str(GD.DEF[id].get("base", id)))
-		ok(w != null and CT.short(GD.DEF[id]) == [w.a, w.d] and ctl.card_text(GD.DEF[id]) == {"a": w.a, "d": w.d}, "%s shows its card text" % id)
+		var w = GD.DEF[id].get("card")
+		ok(w != null and CT.short(GD.DEF[id]) == [w.name, w.text] and ctl.card_text(GD.DEF[id]) == {"a": w.name, "d": w.text}, "%s shows its card text" % id)
 	for id in GD.DEF:
 		var u = GD.DEF[id].get("unit")
 		if u != null: for k in u.traits: ok(k == "firstMult" or Ctl.TRAIT.has(k), "%s's %s has a name" % [u.name, k])

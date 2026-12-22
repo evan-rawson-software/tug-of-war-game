@@ -1,5 +1,5 @@
-# The game's data, loaded from data/game_data.json. That file is generated from src/data.js by
-# tools/export-godot-data.js, so the Godot port uses exactly the browser demo's numbers. Don't edit the JSON by hand.
+# The game's data: every number, building, card text, relic and name, from data/game_data.json. Edit that file to change them;
+# docs/numbers.md says what each number means. After a change to the numbers, make the training Echoes again (godot/bots/make_echoes.gd).
 extends RefCounted
 
 const PATH := "res://godot/data/game_data.json"
@@ -13,18 +13,16 @@ static var ELEMENTS: Array
 static var BONUS_INFO: Dictionary
 static var SUMMONS: Dictionary
 static var BUILDINGS: Array
-static var START_CELLS: Array      # of Vector2i
-static var UNLOCK_ORDER: Array     # of Vector2i
-static var CARD_TEXT: Dictionary   # building id -> {a: ability name, d: what it does}, from src/cards.js SHORT
 static var DEF: Dictionary         # building id -> definition
-static var RUN: Dictionary         # the run layer's data from src/run.js: RUN_CFG, NAMES, RELICS, BOSS_RULES, MAP_STRAIGHT
+static var RUN: Dictionary         # the run layer's data: RUN_CFG, BAG (the inventory), RELICS, BOSS_RULES, NAMES, MAP_STRAIGHT
+# worked out from the above
+static var START_CELLS: Array      # of Vector2i: the tiles open when a battle starts
+static var UNLOCK_ORDER: Array     # of Vector2i: the order the others open in
 
 static func ensure() -> void:
 	if loaded:
 		return
-	var f := FileAccess.open(PATH, FileAccess.READ)
-	assert(f != null, "missing " + PATH)
-	var d: Dictionary = JSON.parse_string(f.get_as_text())
+	var d := read()
 	TYPE_TABLE = d.TYPE_TABLE
 	CFG = d.CFG
 	COOP_CFG = d.COOP_CFG
@@ -33,23 +31,66 @@ static func ensure() -> void:
 	BONUS_INFO = d.BONUS_INFO
 	SUMMONS = d.SUMMONS
 	BUILDINGS = d.BUILDINGS
-	START_CELLS = []
-	for c in d.START_CELLS:
-		START_CELLS.append(Vector2i(int(c[0]), int(c[1])))
-	UNLOCK_ORDER = []
-	for c in d.UNLOCK_ORDER:
-		UNLOCK_ORDER.append(Vector2i(int(c[0]), int(c[1])))
 	DEF = {}
 	for b in BUILDINGS:
-		# footprints are used as grid sizes, so keep them as whole numbers
-		b.w = int(b.w)
-		b.h = int(b.h)
+		_measure(b)
 		DEF[b.id] = b
 	RUN = d.RUN
-	CARD_TEXT = d.CARD_TEXT
+	_grid()
 	loaded = true
 
-# a rules version string like the demo's, for Echo boards (filled in by the Steam layer)
-static func rules_hash() -> String:
-	ensure()
-	return str(hash(JSON.stringify(CFG)))
+static func read() -> Dictionary:
+	var f := FileAccess.open(PATH, FileAccess.READ)
+	assert(f != null, "missing " + PATH)
+	return JSON.parse_string(f.get_as_text())
+
+# Building shapes (Evan, 2026-12-21: "I want the buildings to have more interesting shapes and fitting them on the board should be
+# part of the challenge"): `shape` is the tiles a building covers, one text per row, back row first and front row last, # for a tile.
+# w and h are the size of the box around it, cells its tiles as [x, y] from the back left corner.
+static func _measure(b: Dictionary) -> void:
+	b.w = str(b.shape[0]).length()
+	b.h = b.shape.size()
+	b.cells = []
+	for y in b.h:
+		for x in b.w:
+			if b.shape[y][x] == "#": b.cells.append([x, y])
+
+# How the base grows: a centred gridStart x gridStart square is open at the start, then unlockPerRound tiles a round, ring by ring
+# outward: each ring's edge tiles clockwise from the top, then its corners (Evan, 2026-12-18: "Make the bases bigger"; 2026-12-19:
+# "Have more of the grid open from the start").
+static func _grid() -> void:
+	var W := int(CFG.gridW)
+	var H := int(CFG.gridH)
+	var s := int(CFG.gridStart)
+	var a := (W - s) / 2
+	var b := (H - s) / 2
+	START_CELLS = []
+	UNLOCK_ORDER = []
+	for y in range(b, b + s):
+		for x in range(a, a + s): START_CELLS.append(Vector2i(x, y))
+	var c := a + s - 1
+	var d := b + s - 1
+	while a > 0 or b > 0:
+		a -= 1; b -= 1; c += 1; d += 1
+		var ring := []
+		for x in range(a + 1, c): ring.append(Vector2i(x, b))
+		for y in range(b + 1, d): ring.append(Vector2i(c, y))
+		for x in range(c - 1, a, -1): ring.append(Vector2i(x, d))
+		for y in range(d - 1, b, -1): ring.append(Vector2i(a, y))
+		ring.append_array([Vector2i(a, b), Vector2i(c, b), Vector2i(c, d), Vector2i(a, d)])
+		for p in ring:
+			if p.x >= 0 and p.y >= 0 and p.x < W and p.y < H: UNLOCK_ORDER.append(p)
+
+# A short text that changes when a number that decides battles or runs does, but not when only words do. Echoes carry it, so one
+# recorded under other numbers is never fought. Always read from the file, so a test's own numbers don't count.
+static func fingerprint() -> String:
+	var d := read()
+	var words := ["name", "text", "card"]
+	var bare := func(v, me: Callable):
+		if v is Array: return v.map(func(x): return me.call(x, me))
+		if not v is Dictionary: return v
+		var out := {}
+		for k in v:
+			if k not in words: out[k] = me.call(v[k], me)
+		return out
+	return JSON.stringify(bare.call([d.CFG, d.TYPE_TABLE, d.SUMMONS, d.BUILDINGS, d.RUN.RUN_CFG], bare), "", true, true).sha256_text().substr(0, 10)

@@ -411,36 +411,8 @@ func load_saved() -> Dictionary:
 		if not seen.has(id):
 			seen[id] = true; rel.append(id)
 	r.relics = rel
-	r = _numbers(Run.dropLostRelics(r))
+	r = Run.fromSave(Run.dropLostRelics(r))
 	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
-	return r
-
-# JSON gives every number back as a float: the run's ids and counters go back to whole numbers
-func _numbers(r: Dictionary) -> Dictionary:
-	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen"]:
-		if r.get(k) != null and typeof(r[k]) == TYPE_FLOAT: r[k] = int(r[k])
-	r.visited = r.visited.map(func(x): return int(x))
-	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
-	if r.get("bag") != null:
-		r.bag.open = int(r.bag.open)
-		if r.bag.has("bought"): r.bag.bought = int(r.bag.bought)
-	if r.get("battles") != null:
-		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
-	for row in r.map.floors:
-		for n in row:
-			n.id = int(n.id); n.floor = int(n.floor); n.col = int(n.col)
-			n.next = n.next.map(func(x): return int(x))
-			if n.get("enemy") != null:
-				n.enemy.seed = int(n.enemy.seed); n.enemy.poolSize = int(n.enemy.poolSize)
-				if n.enemy.get("adv") != null:
-					n.enemy.adv.startLevel = int(n.enemy.adv.startLevel)
-					if n.enemy.adv.get("peak") != null: n.enemy.adv.peak.level = int(n.enemy.adv.peak.level)
-	for e in r.pool:
-		e.head = int(e.get("head", 0))
-	if r.get("offer") != null:
-		var o: Dictionary = r.offer
-		if o.get("rerolls") != null:
-			for k in o.rerolls: o.rerolls[k] = int(o.rerolls[k])
 	return r
 
 func saved_summary() -> Dictionary:
