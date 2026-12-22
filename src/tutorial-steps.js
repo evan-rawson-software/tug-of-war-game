@@ -89,7 +89,7 @@ window.TUTORIAL_STEPS = {
     {
       id: 'draft', title: 'Starting draft', screen: 'draft',
       steps: [
-        { target: 'draftCards', text: 'These are buildings for your pool. You keep 4. Tap one to see its stats; the icons show its faction, element and type, and tapping an icon says what it means.' },
+        { target: 'draftCards', text: 'These are buildings for your deck. You keep 4. Tap one to see its stats; the icons show its faction and element, and tapping an icon says what it means.' },
         { target: 'draftReroll', when: 'draftReroll', title: 'Free reroll', text: 'Don\'t like the offer? Your first reroll is free, once per run. It redraws the cards you haven\'t taken.' },
         { target: 'draftTake', advance: 'tap', doText: 'Take a building.', text: 'Mixing factions and elements matters later: bonuses count different buildings of the same tag.' },
       ],
@@ -99,7 +99,7 @@ window.TUTORIAL_STEPS = {
       steps: [
         { target: 'lives', title: 'Lives', text: 'Lose a battle and you lose a life. The run ends with no lives left, or if the boss beats you.' },
         { target: 'crowns', title: 'Crowns', text: 'Crowns are your run money. Spend them at markets and on rerolls.' },
-        { target: 'pool', title: 'Your pool', text: 'Every building you own. Before each battle you choose up to 6 of them to bring.' },
+        { target: 'pool', title: 'Your deck', text: 'Every building you own. Before each battle you choose up to 6 of them to bring.' },
         { target: 'bossNode', title: 'The boss', text: 'The whole map is visible from the start. The boss waits at the top.' },
         { target: 'reachNode', until: 'scout', doText: 'Tap a glowing camp to scout it.', title: 'Where to go', text: 'Glowing camps are where you can go next: battles, elites, markets, events and upgrades.' },
         { target: 'scout', title: 'Scouting', text: 'Battles show the enemy\'s factions, elements and tower life. Its buildings stay hidden.' },
@@ -110,9 +110,9 @@ window.TUTORIAL_STEPS = {
       id: 'loadout', title: 'Loadout', screen: 'loadout',
       steps: [
         { target: 'loadScout', text: 'This is who you\'re about to fight. Bring buildings that answer it.' },
-        { target: 'loadCards', text: 'Tap + Add to bring a building, up to 6, or tap its picture for its stats. Your base starts empty each battle; only your pool carries over.' },
+        { target: 'loadCards', text: 'Tap + Add to bring a building, up to 6, or tap its picture for its stats. Your base starts empty each battle; only your deck carries over.' },
         { target: 'warTable', when: 'warTable', title: 'War table', text: 'Your picks stand here as models. Tap one to take it back out.' },
-        { title: 'Bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus. Partners: a touching building of the same element from another faction.' },
+        { title: 'Bonuses', text: '2, 4 or 6 different buildings of one faction or element switch on a bonus.' },
         { target: 'loadStart', advance: 'tap', doText: 'Tap Start battle when you\'re ready.', text: 'The battle opens with a build phase, so you\'ll place these first.' },
       ],
     },
@@ -148,7 +148,7 @@ window.TUTORIAL_STEPS = {
     {
       id: 'reward', title: 'Rewards', screen: 'reward',
       steps: [
-        { target: 'rewardCards', text: 'Take one reward: a new building for your pool...' },
+        { target: 'rewardCards', text: 'Take one reward: a new building for your deck...' },
         { target: 'rewardUps', when: 'rewardUps', text: '...or a head start for one you own: it arrives a level higher in every battle for the rest of the run.' },
         { target: 'rewardSkip', when: 'rewardSkip', text: 'Nothing you want? Skip it for crowns.' },
       ],
@@ -158,7 +158,7 @@ window.TUTORIAL_STEPS = {
       steps: [
         { text: 'Markets sell buildings, relics and tower upgrades for crowns. Relics are only found here and from elites.' },
         { target: 'shopDeal', when: 'shopDeal', title: 'First market deals', text: 'Your first market has cheap deals. You can buy all of them if you can afford it.' },
-        { target: 'shopSell', when: 'shopSell', title: 'Selling', text: 'Selling here is the only way to remove a building from your pool. Tap twice to sell.' },
+        { target: 'shopSell', when: 'shopSell', title: 'Selling', text: 'Selling here is the only way to remove a building from your deck. Tap twice to sell.' },
         { target: 'shopLeave', text: 'Leave when you\'re done to head back to the map.' },
       ],
     },
@@ -168,7 +168,7 @@ window.TUTORIAL_STEPS = {
     },
     {
       id: 'upgradeNode', title: 'Upgrade', screen: 'upgradeNode',
-      steps: [ { text: 'One free head start: pick a building in your pool. It arrives a level higher in every battle for the rest of the run.' } ],
+      steps: [ { text: 'One free head start: pick a building in your deck. It arrives a level higher in every battle for the rest of the run.' } ],
     },
   ],
 };

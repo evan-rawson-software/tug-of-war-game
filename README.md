@@ -12,7 +12,7 @@ A run: pick 4 of 6 starting buildings, travel the run map, choose up to six buil
 
 ### Co-op
 
-Each player opens the demo on their own device and taps **Co-op**. One taps **Host a room** and reads out the 4-letter code; the others type it and tap **Join room**. The host taps **Start the run** once 2 to 4 players are in. Everyone shares one wider lane, the map, the lives and the tower; the next stop is a team vote, and each round starts when everyone taps Ready. The host's page runs the game, so it has to stay open. A join from a second real device has not been tested yet.
+Each player opens the demo on their own device and taps **Online Co-op**. One taps **Host a room** and reads out the 4-letter code; the others type it and tap **Join room**. The host taps **Start the run** once 2 to 4 players are in. Everyone shares one wider lane, the map, the lives and the tower; the next stop is a team vote, and each round starts when everyone taps Ready. The host's page runs the game, so it has to stay open. A join from a second real device has not been tested yet.
 
 ## What is here
 
