@@ -24,9 +24,9 @@
 # Y or the Turn button turns it. Touch: a tap puts the ghost there, a second tap on the same spot or the Place button
 # under it builds. Controller: the board's tile cursor moves the ghost and A places (LB/RB brings the last card back).
 # Mouse and touch otherwise: tap a building to select it (it lights up under the mouse; again on the same spot takes the
-# one behind it); drag to pan, wheel or pinch to zoom. Keys: 1 to 6 pick a
-# card in the build phase (1, 2, 4 set the speed in combat), F or Menu starts the round, T or RT changes the speed,
-# X steps through the units. Controller: see docs/controls.md.
+# one behind it); drag to pan, wheel or pinch to zoom. The keys are in keys.gd, the camera's in battle_camera.gd: WASD,
+# the arrow keys and the screen's edge pan, H looks at your base, Space at the fight, Home resets the view. By keyboard
+# alone: Shift+arrows move the board's tile cursor, Enter places, Tab goes to the HUD. Controller: docs/controls.md.
 # Settings: set_access(o) applies the Accessibility options (calm effects, battle speed, text size, bars, colours).
 extends Node
 
@@ -39,6 +39,7 @@ const Hud := preload("res://godot/battle_ui/battle_hud.gd")
 const Report := preload("res://godot/battle_ui/battle_report.gd")
 const Shots := preload("res://godot/battle_ui/model_shots.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
+const Keys := preload("res://godot/battle_ui/keys.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const ViewScene := preload("res://godot/battle/battle_view.tscn")
 const L := preload("res://godot/battle/battle_lane.gd")
@@ -63,6 +64,7 @@ var _press := Vector2.INF
 var _rpress := Vector2.INF        # where the right button went down (a drag turns the camera, a click cancels)
 var _double := false              # that press was the second of a double click
 var _mouse := Vector2.INF         # where the mouse is over the field
+var _pointed := Vector2.INF       # what the mouse last set the board's pointer to
 var _picked_at := Vector2.INF     # where the last click picked a building (again there: the one behind it)
 var _picked_from := Transform3D() # and from where the camera saw it
 var _touch := false               # the last pointer input was a touch
@@ -277,9 +279,11 @@ func _process(dt: float) -> void:
 		ctl.alpha = clampf(ctl.acc / Sim.C("dt"), 0, 1)
 	view.alpha = ctl.alpha
 	view.units.selected = ctl.sel_unit
+	if view.camera.moved: _frame_wait = -1.0
 	if _frame_wait >= 0.0 and ctl.is_build() and is_equal_approx(view.camera.build_k, 1.0):
 		_frame_base()
 	hud.frame(dt)
+	_camera_keys()
 	_place_button()
 	_hover_building()
 	if ctl.st.phase == "over" and report == null:
@@ -413,10 +417,72 @@ func _input(e: InputEvent) -> void:
 		if touch != _touch:
 			_touch = touch; _touch_ghost = false
 			hud.touch_mode = touch; hud._prompts_refresh()
-	if not ctl.is_build() or report != null or hud.dialog != null: return
+	if ctl.st.is_empty() or report != null or hud.dialog != null or _menu_open(): return
+	# a button pressed with the mouse or a finger doesn't keep the keyboard: Space and Enter won't press it again
+	if (e is InputEventMouseButton or e is InputEventScreenTouch) and not e.pressed: _drop_focus.call_deferred()
+	if e is InputEventKey and _field_key(e): get_viewport().set_input_as_handled(); return
+	if not ctl.is_build(): return
 	var fo := get_viewport().gui_get_focus_owner()
 	if fo and hud.shelf.is_ancestor_of(fo) and e.is_action_pressed("ui_cancel") and (ctl.sel_uid or ctl.sel_card != ""):
 		ctl.deselect(); _to_board(); get_viewport().set_input_as_handled()
+
+# the arrow keys belong to the camera here, not to the focus: with Shift they move the board's tile cursor, and Tab goes
+# to the HUD's buttons. (A controller's D-pad still moves the cursor and the focus.) True when the key was one of these.
+func _field_key(e: InputEventKey) -> bool:
+	if not _arrows_free(): return false
+	var k := Keys.of(e)
+	if Keys.ARROWS.has(k):
+		if e.pressed and e.shift_pressed and ctl.is_build():
+			get_viewport().gui_release_focus()
+			if board.cursor.x < 0: _to_board()
+			else: board.move_cursor(Keys.ARROWS[k])
+		return true
+	if k == KEY_TAB and e.pressed and get_viewport().gui_get_focus_owner() == null:
+		_to_shelf(); return true
+	return false
+
+# no one else wants the arrow keys: nothing is focused, or only one of the HUD's buttons
+func _arrows_free() -> bool:
+	var fo := get_viewport().gui_get_focus_owner()
+	return fo == null or (hud.root.is_ancestor_of(fo) and not _types(fo))
+
+static func _types(c: Control) -> bool:
+	return c is LineEdit or c is TextEdit
+
+func _drop_focus() -> void:
+	if not is_inside_tree() or report != null or hud.dialog != null or _menu_open() or hud.pad_mode: return
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo and not _types(fo): fo.release_focus()
+
+# one of the run screens' menus lies over the battle (in co-op the battle goes on under it)
+func _menu_open() -> bool:
+	return shell != null and is_instance_valid(shell) and (shell.holds_battle() or shell.overlays.get_child_count() > 0)
+
+# the camera takes the keys and the screen's edge while the battlefield does; and the ghost stays under a still mouse
+# while the view moves beneath it
+func _camera_keys() -> void:
+	var cam = view.camera
+	var fo := get_viewport().gui_get_focus_owner()
+	cam.keys = report == null and hud.dialog == null and not _menu_open() and not (fo and _types(fo))
+	cam.arrows = cam.keys and _arrows_free()
+	if ctl.is_build() and not _touch and _mouse != Vector2.INF and board.cursor.x < 0 and board.pointer == _pointed and get_viewport().gui_get_hovered_control() == null:
+		_point(_mouse)
+
+func _point(p: Vector2) -> void:
+	board.set_pointer(board.point_at(view.camera, p))
+	_pointed = board.pointer
+
+# Space: to the fight, where the two sides' foremost units are; in the build phase there is none yet, so the whole lane
+func _look_at_fight() -> void:
+	if ctl.st.phase != "combat": view.camera.look_at_lane(); return
+	var mine := -INF; var theirs := INF
+	for u in ctl.st.units:
+		if u.dead: continue
+		if int(u.side) % 2 == 0: mine = maxf(mine, u.pos)
+		else: theirs = minf(theirs, u.pos)
+	if mine == -INF and theirs == INF: view.camera.look_at_lane(); return
+	var at := (mine + theirs) / 2.0 if mine > -INF and theirs < INF else (mine if mine > -INF else theirs)
+	view.camera.look_at_point(Vector3(L.wx(at), 0, 0), 0.65)
 
 func _to_board() -> void:
 	get_viewport().gui_release_focus()
@@ -436,7 +502,7 @@ func _to_shelf() -> void:
 
 func _unhandled_input(e: InputEvent) -> void:
 	if ctl.st.is_empty() or report != null: return
-	if _held(): return
+	if _menu_open(): return
 	if shell != null and is_instance_valid(shell) and shell.guide.would_handle(e): return
 	if hud.dialog != null:
 		if e.is_action_pressed("ui_cancel"): hud.close_quit(); get_viewport().set_input_as_handled()
@@ -451,7 +517,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		# the ghost follows a mouse; a touch only moves it with a tap (dragging pans)
 		if build and e.device != InputEvent.DEVICE_ID_EMULATION:
 			if board.cursor.x >= 0: board.set_cursor(Vector2i(-1, -1))
-			board.set_pointer(board.point_at(cam, e.position))
+			_point(e.position)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
 		# a click is a press that didn't become a drag (the camera says), wherever a shaky hand let go
 		if e.pressed: _press = e.position; _double = e.double_click
@@ -474,16 +540,8 @@ func _unhandled_input(e: InputEvent) -> void:
 			if not cam.dragging: _tap(at, false)
 	# keys and buttons
 	if e is InputEventKey and e.pressed and not e.echo:
-		var n: int = e.keycode - KEY_1
-		if build and n >= 0 and n < 9:
-			var ids: Array = ctl.loadout_ids()
-			if n < ids.size(): ctl.pick_card(ids[n]); get_viewport().set_input_as_handled(); return
-		if build and e.keycode == KEY_B and ctl.sel_card != "":
-			ctl.deselect(); get_viewport().set_input_as_handled(); return
-		# the command card's letters (each button shows its own)
-		if build and _hotkey(e.keycode): get_viewport().set_input_as_handled(); return
-		if not build and e.keycode in [KEY_1, KEY_2, KEY_4]:
-			ctl.set_speed({KEY_1: 1, KEY_2: 2, KEY_4: 4}[e.keycode]); hud.refresh(); get_viewport().set_input_as_handled(); return
+		var k := Keys.of(e)
+		if _key(k, build): get_viewport().set_input_as_handled(); return
 	if e.is_action_pressed("tow_main") and build:
 		ctl.start_round(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_speed") and ctl.st.phase == "combat":
@@ -495,7 +553,9 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and build:
 		if ctl.sel_card == "" and _last_card != "" and ctl.loadout_ids().has(_last_card): ctl.pick_card(_last_card)
 		else: ctl.step_card(1 if e.is_action_pressed("tow_tab_next") else -1)
-		_to_board(); get_viewport().set_input_as_handled()
+		# the controller goes on with its tile cursor; with the keyboard the ghost stays at the mouse if it's on the field
+		if not e is InputEventKey or _mouse == Vector2.INF: _to_board()
+		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel"):
 		if not build and ctl.sel_unit >= 0: ctl.select_unit(-1)
 		elif build and (ctl.sel_card != "" or ctl.sel_uid): ctl.deselect()
@@ -503,7 +563,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif ctl.st.phase != "over": _ask_quit()
 		get_viewport().set_input_as_handled()
 	elif build and get_viewport().gui_get_focus_owner() == null:
-		# the board's cursor (the controller and the arrow keys)
+		# the board's cursor (the controller; the keyboard's is in _field_key)
 		var d := Vector2i.ZERO
 		if e.is_action_pressed("ui_up", true): d = Vector2i(0, -1)
 		elif e.is_action_pressed("ui_down", true): d = Vector2i(0, 1)
@@ -526,17 +586,27 @@ func _unhandled_input(e: InputEvent) -> void:
 				if ctl.sel_uid and ctl.sel_card == "": _focus_details()
 			get_viewport().set_input_as_handled()
 
-# the build phase's command-card letters: G gold mine, T tower, and for a selected building U upgrade, A and D its
-# paths, S sell. True when the key did something.
-func _hotkey(k: int) -> bool:
+# the plain keys (keys.gd). True when the key did something.
+func _key(k: int, build: bool) -> bool:
 	match k:
-		KEY_G: return _press_cmd("GoldMine")
-		KEY_T: return _press_cmd("TowerUpgrade")
-		KEY_U: return _press_cmd("Upgrade")
-		KEY_A: return _press_cmd("PathA")
-		KEY_D: return _press_cmd("PathB")
-		KEY_S: return _press_cmd("Sell")
-	return false
+		KEY_H: view.camera.look_at_base(); return true
+		KEY_HOME: view.camera.reset_view(); _frame_wait = 0.0 if build else -1.0; return true
+		KEY_F10: _ask_quit(); return true
+		KEY_SPACE:
+			if build and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
+			_look_at_fight(); return true
+	if not build:
+		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
+		ctl.set_speed(k - KEY_0); hud.refresh(); return true
+	var n := k - KEY_1
+	var ids: Array = ctl.loadout_ids()
+	if n >= 0 and n < 8 and n < ids.size(): ctl.pick_card(ids[n]); return true
+	if k == KEY_B and (ctl.sel_card != "" or ctl.sel_uid): ctl.deselect(); return true
+	return _hotkey(k)
+
+# the build phase's command-card keys: each presses its button
+func _hotkey(k: int) -> bool:
+	return Keys.COMMANDS.has(k) and _press_cmd(Keys.COMMANDS[k])
 
 func _press_cmd(id: String) -> bool:
 	var b: Button = hud.command(id)
