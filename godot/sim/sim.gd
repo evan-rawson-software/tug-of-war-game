@@ -392,6 +392,10 @@ class SideState:
 	var soldThisPhase: bool = false
 	var towerDmgBonus: float = 0.0
 	var spawnLog = {}
+	var sent: int = 0        # units it sent in the whole battle, and how many of them could fight flyers (for the report)
+	var sentAir: int = 0
+	var raw: float = 0.0     # its units' damage before armor, and how much of each type hit armor that resists it (for the report)
+	var resisted = {}
 	var rules = {}
 	var head = {}
 	var scout: Array = []
@@ -1305,6 +1309,8 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	if not side.spawnLog.has(u.name):
 		side.spawnLog[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at}
 	side.spawnLog[u.name].n += 1
+	side.sent += 1
+	if fightsAir(u): side.sentAir += 1
 	return u
 
 static func setTraits(u: Unit, t: Dictionary) -> void:
@@ -1467,6 +1473,10 @@ static func startRound(st: Dictionary) -> bool:
 # ---------- combat ----------
 static func canHitAir(u: Unit) -> bool:
 	return u.kind == "ranged" or u.kind == "caster" or u.kind == "flying" or u.flying or u.trAir
+
+# whether it goes on fighting flyers all battle: a Gargoyle only ever attacks the tower, and Fallen wings end at the first hit
+static func fightsAir(u: Unit) -> bool:
+	return u.trAir or (canHitAir(u) and not u.trTowerDive and not u.trWings)
 
 static func aimable(e: Unit, air: bool) -> bool:
 	return not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and (not e.flying or air or e.pinT > 0)
@@ -1685,6 +1695,8 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if att != null:
 		var as_: SideState = st.sides[att.owner]
 		as_.dealt[key] += total
+		as_.raw += amount
+		if truthy(dtype) and float(GD.TYPE_TABLE[dtype][tgt.at]) < 1: as_.resisted[dtype] = as_.resisted.get(dtype, 0.0) + amount
 		credit(as_, att, total)
 	if tgt.hp <= 0:
 		if has(ts, "Light", tgt) and not tgt.divine:

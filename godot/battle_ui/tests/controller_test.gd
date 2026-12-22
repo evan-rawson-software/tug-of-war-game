@@ -80,8 +80,47 @@ func beaten_line() -> int:
 		c.side().taken[x[0]] = 500.0
 		c.st.phase = "over"; c.st.winner = 1
 		if not c.report().beat.ends_with(x[1]): print("FAIL: what beat you: ", c.report().beat); bad += 1
+	# whole battles lost: to flyers nothing could hit, to armor that halves the damage, and to neither.
+	# A Gargoyle flies but only attacks the tower; Skyhook Charm lets melee hit flyers.
+	var frost := ["e_frost", "Frostwing Aerie sends flyers. "]
+	for x in [[["o_earth"], {}, frost[0], frost[1] + "None of your units could hit them."],
+			[["o_earth", "de_earth"], {}, frost[0], frost[1] + "None of your units could hit them."],
+			[["o_earth"], {"skyhook": true}, frost[0], "Slashing damage. Heavy armor resists it."],
+			[["h_fire"], {}, frost[0], "Slashing damage. Heavy armor resists it."],
+			[["o_earth"], {}, "o_light", "Ironhide Stockade. Enemy Heavy armor halved your Slashing damage."],
+			[["e_fire"], {}, "o_earth", "Grunt Warrens. Unarmored enemies halved your Magic damage."],
+			[["h_fire"], {}, "o_light", "Slashing damage. Heavy armor resists it."]]:
+		var c = lost(x[0], x[1], x[2])
+		if c.st.winner != 1 or not c.report().beat.ends_with(x[3]): print("FAIL: what beat ", x, ": ", c.st.winner, " ", c.report().beat); bad += 1
+	for x in [[1, "Few of your units could hit them."], [3, "Heavy armor resists it."]]:   # of about eight units
+		var c = lost(["o_earth"], {}, "e_frost")
+		c.side().sentAir = x[0]
+		if not c.report().beat.ends_with(x[1]): print("FAIL: what beat you, ", x[0], " of ", c.side().sent, " fight flyers: ", c.report().beat); bad += 1
 	if Ctl.new().arm_hint("Unarmored").begins_with("Unarmored armor"): print("FAIL: Unarmored armor"); bad += 1
 	return bad
+
+# a battle fought to the end: one of each of these buildings against a strong one of the enemy's
+func lost(mine: Array, rules: Dictionary, theirs: String):
+	var Sim = load("res://godot/sim/sim.gd")
+	var c = Ctl.new()
+	var setup: Dictionary = Ctl.sample_setup(3)
+	setup.playerIds = mine
+	setup.enemy.pool = [theirs]; setup.enemy.opening = []
+	setup.opts.player = {"rules": rules}
+	c.start(setup, {})
+	for who in [[c.side(), mine, 1], [c.foe(), [theirs], 8]]:
+		who[0].gold = 100000.0
+		for id in who[1]:
+			var b = null
+			for cell in who[0].unlocked:
+				b = Sim.place(c.st, who[0].idx, id, cell.x, cell.y)
+				if b: break
+			if b == null: print("FAIL: no place for ", id)
+			else: b.level = who[2]
+		who[0].gold = 0.0
+	while c.st.phase != "over" and c.st.round < 40:
+		if c.start_round(): while c.st.phase == "combat": c.advance(0.25)
+	return c
 
 func shapes() -> int:
 	var Sim = load("res://godot/sim/sim.gd")

@@ -910,27 +910,53 @@ func report() -> Dictionary:
 	var foe_b: Array = e.placed.duplicate()
 	foe_b.sort_custom(func(a, b): return a.dmgDone > b.dmgDone)
 	for b in foe_b: erows.append(_credit_row(b))
-	# what beat you: the enemy buildings that dealt the most, and the damage type that hurt most
-	var beat := ""
-	if not w and not st.get("quit", false) and erows.size():
-		var by := {}   # copies of a building count as one
-		for r in erows: by[r.name] = float(by.get(r.name, 0.0)) + float(r.dmg)
-		var top: Array = by.keys()
-		top.sort_custom(func(a, b): return by[a] > by[b])
-		top = top.slice(0, 2).filter(func(n): return by[n] > 0) if by[top[0]] > 0 else top.slice(0, 1)
-		var worst := ""; var wv := -1.0
-		for t in DMG:
-			if float(p.taken.get(t, 0.0)) > wv: wv = float(p.taken.get(t, 0.0)); worst = t
-		beat = "Most of the damage came from %s, mostly %s damage." % [" and ".join(top), worst]
-		var ah := ""
-		for a in ARM:
-			if float(GD.TYPE_TABLE[worst][a]) < 1: ah = a
-		if ah != "": beat += " Unarmored units resist it." if ah == "Unarmored" else " %s armor resists it." % ah
+	var beat := _what_beat(erows) if not w and not st.get("quit", false) and erows.size() else ""
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"enemy_title": ("Echo base revealed: " + st.echo.name) if st.echo != null else ("The enemy base you faced" if players() > 1 else "Enemy base revealed"),
 		"enemy_bonus": bonus_lines(e), "beat": beat}
+
+# what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
+# that hurt most and what resists it (docs/ui-wording.md)
+const FEW_AIR := 0.15    # at most this share of your units could fight flyers
+const HALVED := 0.75    # at least this share of your damage hit armor that resists it
+func _what_beat(erows: Array) -> String:
+	var by := {}   # copies of a building count as one
+	var flies := {}
+	var all := 0.0
+	for r in erows:
+		by[r.name] = float(by.get(r.name, 0.0)) + float(r.dmg)
+		all += float(r.dmg)
+		var u = r.def.get("unit")
+		if u != null and u.kind == "flying": flies[r.name] = true
+	var top: Array = by.keys()
+	top.sort_custom(func(a, b): return by[a] > by[b])
+	var sent := 0; var air := 0; var raw := 0.0; var res := {}   # your army's, with your partners' in co-op
+	for s in st.sides:
+		if s.team != side().team: continue
+		sent += s.sent; air += s.sentAir; raw += s.raw
+		for t in s.resisted: res[t] = res.get(t, 0.0) + s.resisted[t]
+	var fly: Array = top.filter(func(n): return flies.has(n) and by[n] > 0)
+	var fly_dmg: float = fly.reduce(func(x, n): return x + by[n], 0.0)
+	if fly.size() and (fly[0] == top[0] or fly_dmg >= all / (2 if air else 3)) and air <= sent * FEW_AIR:
+		return "%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"]
+	top = top.slice(0, 2).filter(func(n): return by[n] > 0) if by[top[0]] > 0 else top.slice(0, 1)
+	var text := "Most of the damage came from " + " and ".join(top)
+	for t in res:
+		if res[t] >= raw * HALVED:
+			var arm := _resists(t)
+			return text + (". Unarmored enemies halved your %s damage." % t if arm == "Unarmored" else ". Enemy %s armor halved your %s damage." % [arm, t])
+	var worst := ""; var wv := -1.0
+	for t in DMG:
+		if float(side().taken.get(t, 0.0)) > wv: wv = float(side().taken.get(t, 0.0)); worst = t
+	var ah := _resists(worst)
+	return text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah)
+
+static func _resists(dt: String) -> String:
+	for a in ARM:
+		if float(GD.TYPE_TABLE[dt][a]) < 1: return a
+	return ""
 
 func _credit_row(b) -> Dictionary:
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": b.def.paths[b.path].name if b.path != null else "",

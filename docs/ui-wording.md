@@ -114,3 +114,16 @@ His general rule: less redundant text. If an icon or the screen itself already s
 
 A few lines in `run.js` still say "your pool" (the run log, the change-a-tag event), and saved runs hold them too;
 `deckText` in `run-ui.js` turns them into "deck" where they show. "Pool" stays in code names, save keys and for enemies.
+
+## "What beat you" gives the real reason, 2026-12-22 (after critic pass 15)
+
+The battle report's line gives one reason, the first of these that fits (`_what_beat` in `godot/battle_ui/battle_controller.gd`):
+
+| When | The line |
+|---|---|
+| Flyers did the most damage, or a big part of it, and none or few (at most 15%) of your units could fight flyers | Frostwing Aerie sends flyers. None of your units could hit them. (or "Few of") |
+| At least three quarters of your units' damage hit armor that resists it | Most of the damage came from X and Y. Enemy Heavy armor halved your Slashing damage. (or "Unarmored enemies halved your Magic damage.") |
+| Any other loss, as before | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
+
+A Gargoyle doesn't count as able to fight flyers, since it only attacks the tower. "A big part" is half the damage, or a third
+when none of your units could hit them. In co-op your partners' units count too. The words are Claude's.

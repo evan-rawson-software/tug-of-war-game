@@ -248,3 +248,5 @@ Problems:
 Measured: putting every head start on one spawner wins 49% of runs against 45% spreading them (344 seeds, 48 won only by stacking, 34 only by spreading), so it isn't too strong.
 
 Bugs found and fixed: the battle report and the armor tips said "Unarmored armor"; the battle report's scroll bar touched the Kills column.
+
+Fixed after it (Evan, "Do all of them simultaneously", on five ideas for better critic scores): "What beat you" now says when flyers won because none or few of your units could hit them, which passes 13 to 15 all reported. It also says when enemy armor halved nearly all your damage. In 185 lost test battles, that was so in 25; without the resistance 14 of those 25 would have been won, against 1 of 25 when only the luck changed. Wording: `docs/ui-wording.md`. Balance is untouched: the same test runs come out identical.
