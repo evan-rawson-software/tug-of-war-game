@@ -9,7 +9,7 @@
 (function (root) {
   const Bag = root.Bag, Cards = root.Cards, NEW = Bag.NEW, W = Bag.CFG.w, H = Bag.CFG.h, D = root.document;
   const TRAY = 2.2, STALL = 1.9; // in tiles: the tray's height and the stall's width
-  let loose = null;              // { layout, new }: pieces still being moved about; a redraw of the same screen finds them again
+  let loose = null;              // { layout, new, roll }: pieces still being moved about; a redraw of the same screen finds them again
   let live = null;               // the view on the page: the keys and the pointer go to it
   let cur = [0, 0];              // the controller's tile; y = H: on the tray, x = its place there
   let uid = 0;
@@ -81,6 +81,8 @@
     s += `<span class="bpPic" style="left:${u(at[0] - w / 2)};top:${u(at[1] - h * 0.62)};width:${u(w)}">${Cards.preview(def)}</span>`;
     s += `<span class="bpEl" style="left:${u(Math.min(...low) + 0.08)};top:${u(sp[1] - 0.36)}">${Cards.icon.element(def.element)}</span>`;
     if (tag) s += `<span class="bpTag" style="right:${u(sp[0] - Math.max(...low) - 1 + 0.07)};bottom:${u(0.05)}">${tag}<i class="coin crown"></i></span>`;
+    // how good its stat roll is (the shared mark on every building card)
+    if (def.roll && Cards.rollMark) s += `<span class="bpRoll" style="left:${u(Math.min(...top) + 0.07)};top:${u(0.07)}">${Cards.rollMark(def)}</span>`;
     if (lv > 1) s += `<span class="bpLv" style="right:${u(sp[0] - Math.max(...top) - 1 + 0.1)};top:${u(0.06)}">Lv ${lv}</span>`;
     return s;
   }
@@ -106,10 +108,10 @@
     const floor = el('div', 'bagFloor'), over = el('div', 'bagOver'), curs = el('div', 'bagCur');
     inn.append(floor, over, curs); frame.appendChild(inn); tray.appendChild(stall); box.append(frame, tray);
     const wrap = el('div', 'bagWrap'); wrap.append(box, acts, info); info.setAttribute('aria-live', 'polite');
-    let layout = {}, aside = [], pieces = {}, sel = '', newId = '', open = new Set(), held = null, press = null, at = [0, 0];
+    let layout = {}, aside = [], pieces = {}, sel = '', newId = '', newRoll = null, open = new Set(), held = null, press = null, at = [0, 0];
 
     const run = () => o.run(), entry = k => run().pool.find(e => e.key === k), selling = () => !!o.sell && root.Run.canSell(run());
-    const def = k => k === NEW ? root.Game.DEF[newId] : o.defOf(entry(k));
+    const def = k => k === NEW ? root.Run.defFor({ id: newId, faction: base(NEW).faction, element: base(NEW).element, roll: newRoll }) : o.defOf(entry(k));
     const base = k => k === NEW ? root.Game.DEF[newId] : root.Game.DEF[entry(k).id]; // its shape: a changed faction or element keeps it
     const cells = (k, r) => Bag.turned(Bag.shape(base(k)), r);
     const waits = () => aside.filter(k => !held || held.key !== k);
@@ -119,7 +121,7 @@
     function refresh() {
       open = Bag.openTiles(run());
       const now = Bag.layoutOf(run()), keep = loose && loose.layout;
-      if (loose) newId = loose.new;
+      if (loose) { newId = loose.new; newRoll = loose.roll || null; }
       layout = {}; for (const k in now) layout[k] = keep && k in keep ? keep[k] : now[k];
       if (newId) layout[NEW] = (keep && keep[NEW]) || null;
       if (keep && !apart()) { loose = null; newId = ''; layout = now; } // the run changed under it: start from what the rules have
@@ -157,7 +159,7 @@
       for (const k in pieces) pieces[k].el.classList.toggle('on', k === sel);
       const ok = allPlaced();
       if (ok && save && !newId) { const l = {}; for (const k in layout) l[k] = layout[k].slice(); o.onArrange(l); }
-      if (!held) loose = ok && !newId ? null : { layout: Object.assign({}, layout), new: newId };
+      if (!held) loose = ok && !newId ? null : { layout: Object.assign({}, layout), new: newId, roll: newRoll };
       drawOver(); buttons();
     }
     // pieces set aside, side by side and small enough to fit
@@ -273,12 +275,12 @@
       if (was) { layout[k] = was; aside = aside.filter(x => x !== k); }
       settle(false);
     }
-    // a building waits on the tray until it has a place ('' lets it go)
-    function hold(id) {
+    // a building waits on the tray until it has a place ('' lets it go); roll: its stat roll
+    function hold(id, roll) {
       if (id === newId) return;
       if (newId) { if (sel === NEW) sel = ''; delete layout[NEW]; aside = aside.filter(x => x !== NEW); newId = ''; loose = aside.length ? { layout: Object.assign({}, layout), new: '' } : null; refresh(); }
       if (!id) return;
-      newId = id; loose = { layout: Object.assign({}, layout, { [NEW]: aside.length ? null : Bag.spot(run(), id) }), new: id }; refresh();
+      newId = id; loose = { layout: Object.assign({}, layout, { [NEW]: aside.length ? null : Bag.spot(run(), id) }), new: id, roll: roll || null }; refresh();
     }
 
     // ----- pointer -----

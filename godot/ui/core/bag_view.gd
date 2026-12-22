@@ -32,6 +32,7 @@ var cell := 92.0
 var layout := {}                    # pool key (and "new") -> [x, y, r], or null while it waits on the shelf
 var sel := ""
 var new_id := ""                    # the building being taken, "" when none is
+var new_roll = null                 # and its stat roll
 var can_sell := false
 var _side := false                  # the shelf stands right of the grid, not under it
 var _shelf_px := 170.0
@@ -101,7 +102,9 @@ func refresh() -> void:
 	# a screen drawn again after a buy or a sale finds the pieces that were still being moved about
 	var keep: Dictionary = main.bag_loose.layout if main.bag_loose.has("layout") else layout
 	var unsettled: bool = main.bag_loose.has("layout") or not _aside.is_empty()
-	if main.bag_loose.has("layout"): new_id = main.bag_loose.new
+	if main.bag_loose.has("layout"): 
+		new_id = main.bag_loose.new
+		new_roll = main.bag_loose.get("roll")
 	layout = {}
 	for k in now: layout[k] = keep[k] if unsettled and keep.has(k) else now[k]
 	if new_id != "": layout[Bag.NEW] = keep.get(Bag.NEW)
@@ -130,10 +133,12 @@ func _add_piece(k: String) -> void:
 	move_child(_over, -1)
 
 func def_of(k: String) -> Dictionary:
-	return GD.DEF[new_id] if k == Bag.NEW else Run.defFor(Run.entry(main.run, k))
+	if k != Bag.NEW: return Run.defFor(Run.entry(main.run, k))
+	var b: Dictionary = GD.DEF[new_id]
+	return Run.defFor({"id": new_id, "faction": b.faction, "element": b.element, "roll": new_roll})
 
 # a building waits on the shelf until it has a place ("" lets it go)
-func hold(id: String) -> void:
+func hold(id: String, roll = null) -> void:
 	if id == new_id: return
 	if new_id != "":
 		if sel == Bag.NEW: sel = ""
@@ -144,7 +149,8 @@ func hold(id: String) -> void:
 		refresh()
 	if id != "":
 		new_id = id
-		main.bag_loose = {"layout": layout.duplicate(), "new": id}
+		new_roll = roll
+		main.bag_loose = {"layout": layout.duplicate(), "new": id, "roll": roll}
 		main.bag_loose.layout[Bag.NEW] = null
 		refresh()
 	if id != "":
@@ -217,7 +223,7 @@ func _settle(save := true) -> void:
 	for k in _pieces: _pieces[k].lift(k == sel)
 	var ok := all_placed()
 	if ok and save and new_id == "": main.bag_arrange(layout.duplicate())
-	if _held.is_empty(): main.bag_loose = {} if ok and new_id == "" else {"layout": layout.duplicate(), "new": new_id}
+	if _held.is_empty(): main.bag_loose = {} if ok and new_id == "" else {"layout": layout.duplicate(), "new": new_id, "roll": new_roll}
 	if ok != _ok or save:
 		_ok = ok
 		ready_changed.emit(ok)

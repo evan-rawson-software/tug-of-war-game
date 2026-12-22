@@ -132,6 +132,8 @@ func _take_building(i: int) -> void:
 	if Bag.spot(main.run, id) != null: _pick("building", i)
 	else:
 		var t := {"id": id, "label": "Take", "act": "pick", "args": ["building", i]}
+		var rolls = main.run.offer.get("rolls")
+		if rolls != null: t.roll = rolls[i]
 		if main.run.offer.get("canSkip", false): t.skip = main.run.offer.skipValue
 		main.show_pool(t)
 

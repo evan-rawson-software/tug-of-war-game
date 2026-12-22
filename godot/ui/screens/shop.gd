@@ -171,7 +171,7 @@ func _buy(i: int) -> void:
 		else: GameAudio.ui("deny")
 	elif _fits(it.id): main.run_act("shopBuy", [i])
 	else:
-		bag.hold(it.id)
+		bag.hold(it.id, it.get("roll"))
 		bag.choose(Bag.NEW)
 
 func default_focus() -> Control:

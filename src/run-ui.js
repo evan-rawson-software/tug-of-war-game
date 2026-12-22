@@ -163,7 +163,7 @@
     } });
     modal('Inventory', [themeCounts(run.pool.map(defOf)), v.el], () => { BagUI.reset(); bagOpen = false; if (bag === v) bag = null; });
     bagOpen = true;
-    if (take) { v.hold(id); v.choose(Bag.NEW); }
+    if (take) { v.hold(id, o.rolls && o.rolls[take.i]); v.choose(Bag.NEW); }
     v.box.dataset.padDefault = '1'; if (document.body.classList.contains('pad-on')) v.box.focus({ preventScroll: true });
   }
   const tagChanged = p => p && (p.faction !== Game.DEF[p.id].faction || p.element !== Game.DEF[p.id].element);
@@ -657,7 +657,7 @@
     const why = Run.buyBlock(run, i), tight = why === 'room';
     const b = btn(why === 'sold' ? 'Sold' : why === 'spawner' ? 'Buy units first' : tight ? 'Make room' : `Buy: ${it.price} crowns`, why === 'sold' ? '' : 'gold', () => {
       // no place for it, or pieces are still being moved about: it waits in the inventory under the wares until everything fits
-      if (it.kind === 'building' && bag && (tight || !bag.allPlaced())) { bag.hold(it.id); bag.choose(Bag.NEW); toBag(); return; }
+      if (it.kind === 'building' && bag && (tight || !bag.allPlaced())) { bag.hold(it.id, it.roll); bag.choose(Bag.NEW); toBag(); return; }
       act(call('shopBuy', i));
     });
     b.disabled = !!why && !tight; b.dataset.shop = i; return b;

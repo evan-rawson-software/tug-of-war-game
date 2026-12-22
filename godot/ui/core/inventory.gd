@@ -13,7 +13,7 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 
 var main: Node
 var bag: BagView
-var take := {}             # {id, label, act, args, skip}: main.run_act(act, args + [layout]) takes it; skip: crowns for leaving it
+var take := {}             # {id, roll, label, act, args, skip}: main.run_act(act, args + [layout]) takes it; skip: crowns for leaving it
 const CELL := 102
 const SIDE := 640          # the right column
 const TRAY := 196          # how much of it the pieces set aside take
@@ -78,7 +78,7 @@ func build(o := {}) -> void:
 	bag.ready_changed.connect(func(ok): if _take_btn != null: _take_btn.disabled = not ok)
 	bag.sold.connect(func(k): main.run_act("shopSell", [k]))
 	if not take.is_empty():
-		bag.hold(take.id)
+		bag.hold(take.id, take.get("roll"))
 		bag.choose(Bag.NEW)
 	elif main.run.pool.size(): bag.choose(main.run.pool[0].key)
 	else: _show()
