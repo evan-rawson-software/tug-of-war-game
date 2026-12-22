@@ -31,6 +31,7 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | `docs/run-layer.md` | How a run works: its rules, placeholder numbers, co-op defaults and the names Claude made up. |
 | `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, `docs/playtest-10-relic-critic-report.md` and `docs/critic-pass-11-report.md`). Dated records. |
 | `docs/balance-pass-1.md` | The first balance study (2026-12-18). A dated record. |
+| `docs/balance-pass-4.md` | The latest balance pass (2026-12-22): what changed, every building's win rate, and how it was measured. |
 | `docs/screen-rules.md` | The rules every screen follows, from Evan's notes. |
 | `docs/cards.md` | Building cards and the shelf used by the starting shop, rewards, market and deck. |
 | `docs/controls.md` | Controller, Steam Deck, keyboard and mouse controls. |

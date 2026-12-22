@@ -32,7 +32,7 @@
   "gridStart": 5,
   "unlockPerRound": 3,
   "upBase": 0.6,
-  "upStep": 0.4,
+  "upStep": 0.8,
   "upgradeStat": 0.4,
   "sellLater": 0.5,
   "loadout": 6,
@@ -73,9 +73,9 @@
   "loneEvery": 3,
   "pennantStep": 0.04,
   "swarmN": 1,
-  "swarmHp": 0.45,
+  "swarmHp": 0.5,
   "lastStandAt": 0.4,
-  "lastStandDmg": 1.8,
+  "lastStandDmg": 1.9,
   "pathLevel": 4,
   "pathGrow": 0.25,
   "pathR": 5,
@@ -106,7 +106,7 @@
   "stampedeEvery": 3,
   "stampedeTime": 5,
   "stampedeMult": 2,
-  "enemyTwins": 1,
+  "enemyTwins": 0,
   "assembly": 0.08,
   "trailGap": 2,
   "trailR": 1.8,
@@ -180,7 +180,7 @@
    "rarity": "Gold",
    "cost": 110,
    "shape": ["#.#", "###", "#.#"],
-   "unit": {"name": "Winterguard Knight", "n": 2, "hp": 320, "dmg": 12, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"challenge": true}},
+   "unit": {"name": "Winterguard Knight", "n": 2, "hp": 440, "dmg": 26, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"challenge": true}},
    "card": {"name": "Challenge", "text": "Every 6s a Knight makes up to 3 enemies in reach attack it for 3s."},
    "text": "Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.",
    "paths": {
@@ -333,7 +333,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": [".#", ".#", "##"],
-   "unit": {"name": "Runecaster", "n": 1, "hp": 150, "dmg": 30, "ivl": 2, "rng": 15, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Medium", "traits": {"weaken": true}},
+   "unit": {"name": "Runecaster", "n": 1, "hp": 120, "dmg": 24, "ivl": 2, "rng": 15, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Medium", "traits": {"weaken": true}},
    "card": {"name": "Rune of Weakness", "text": "Enemies hit deal 25% less damage for 3s."},
    "text": "Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.",
    "paths": {
@@ -384,7 +384,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": ["#..", "##.", ".##"],
-   "unit": {"name": "Frostwing", "n": 2, "hp": 55, "dmg": 9, "ivl": 0.8, "rng": 3, "spd": 10, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
+   "unit": {"name": "Frostwing", "n": 3, "hp": 55, "dmg": 9, "ivl": 0.8, "rng": 3, "spd": 10, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
    "card": {"name": "Dive", "text": "Waits for the front lines to meet, then dives on ranged, casters and siege."},
    "text": "Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.",
    "paths": {
@@ -401,7 +401,7 @@
    "rarity": "Silver",
    "cost": 75,
    "shape": [".#..", "####"],
-   "unit": {"name": "Stormbow", "n": 3, "hp": 36, "dmg": 9, "ivl": 0.9, "rng": 18, "spd": 7, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"pierce": true}},
+   "unit": {"name": "Stormbow", "n": 3, "hp": 36, "dmg": 7, "ivl": 0.9, "rng": 18, "spd": 7, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"pierce": true}},
    "card": {"name": "Piercing shot", "text": "Each arrow also hits the enemy behind for 60%."},
    "text": "Piercing shot: each arrow also hits the enemy behind the target for 60%.",
    "paths": {
@@ -435,7 +435,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": ["#.", "##"],
-   "unit": {"name": "Nightblade", "n": 2, "hp": 60, "dmg": 9, "ivl": 0.7, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"execute": true}},
+   "unit": {"name": "Nightblade", "n": 3, "hp": 90, "dmg": 12, "ivl": 0.7, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"execute": true}},
    "card": {"name": "Finisher", "text": "Double damage to enemies below 30% health."},
    "text": "Finisher: double damage to enemies below 30% health.",
    "paths": {
@@ -520,7 +520,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": [".###", "##.."],
-   "unit": {"name": "Grunt", "n": 4, "hp": 45, "dmg": 6, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"growOnKill": true}},
+   "unit": {"name": "Grunt", "n": 4, "hp": 65, "dmg": 9, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"growOnKill": true}},
    "card": {"name": "Bloodlust", "text": "+15% damage per kill (max +150%)."},
    "text": "Bloodlust: each kill gives the Grunt +15% damage (up to +150%).",
    "paths": {
@@ -571,7 +571,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": ["##.", ".##"],
-   "unit": {"name": "Cinder Ghoul", "n": 2, "hp": 130, "dmg": 9, "ivl": 1.2, "rng": 2.5, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"deathBurst": {"r": 3, "dmg": 30}}},
+   "unit": {"name": "Cinder Ghoul", "n": 2, "hp": 190, "dmg": 15, "ivl": 1.2, "rng": 2.5, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"deathBurst": {"r": 3, "dmg": 60}}},
    "card": {"name": "Cinderburst", "text": "Explodes when it dies, hitting up to 3 enemies."},
    "text": "Cinderburst: explodes when it dies, damaging up to 3 enemies around it.",
    "paths": {
@@ -605,7 +605,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": ["####"],
-   "unit": {"name": "Wight", "n": 2, "hp": 110, "dmg": 10, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
+   "unit": {"name": "Wight", "n": 2, "hp": 160, "dmg": 15, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
    "card": {"name": "Life drain", "text": "Heals 30% of the damage it deals."},
    "text": "Life drain: heals for 30% of the damage it deals.",
    "paths": {
@@ -651,7 +651,7 @@
    "rarity": "Gold",
    "cost": 110,
    "shape": ["##..", ".##.", "..##"],
-   "unit": {"name": "Wraith", "n": 2, "hp": 120, "dmg": 14, "ivl": 1.2, "rng": 8, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
+   "unit": {"name": "Wraith", "n": 2, "hp": 90, "dmg": 10, "ivl": 1.2, "rng": 8, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
    "card": {"name": "Soul harvest", "text": "Each Wraith kill makes later Wraiths 2% stronger."},
    "text": "Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.",
    "paths": {
@@ -1022,7 +1022,7 @@
    "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
    "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3},
    "peakEvery": 2,
-   "peakFrom": 14,
+   "peakFrom": 13,
    "advTowerHp": 100,
    "advTowerDmg": 0.5,
    "startCrowns": 160,
@@ -1097,8 +1097,8 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "+1 unit every 3 rounds", "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."}
   ],
   "BOSS_RULES": [
-   {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 45% health."},
-   {"id": "laststand", "name": "Last Stand", "text": "once its tower drops below 40% life, its units deal 1.8x damage."}
+   {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 50% health."},
+   {"id": "laststand", "name": "Last Stand", "text": "once its tower drops below 40% life, its units deal 1.9x damage."}
   ],
   "NAMES": {
    "currency": "Crowns",

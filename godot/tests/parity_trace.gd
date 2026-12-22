@@ -121,7 +121,7 @@ func _init() -> void:
 					for u in st.units: ul.append("%d:%s:%s:%s:%s" % [u.id, hexOf(u.pos), hexOf(u.lat), hexOf(u.hp), hexOf(u.cd)])
 					print("t%d %d %s" % [n, st.units.size(), " ".join(ul)])
 			out.append("%d %d c %s" % [seed_value, st.round - (0 if st.phase == "over" else 1), fp(st)])
-		out.append("%d end %d %s" % [seed_value, st.round, str(st.winner)])
+		out.append("%d end %d %s" % [seed_value, st.round, "null" if st.winner == null else str(st.winner)])
 	if not dump.size():
 		print("\n".join(out))
 	printerr("godot sim: %d battles in %d ms" % [count, Time.get_ticks_msec() - t0])

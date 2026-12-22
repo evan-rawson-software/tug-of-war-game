@@ -556,7 +556,7 @@ static func rollEnemy(seed_value) -> Dictionary:
 			elements.append(e)
 	return {"seed": seed_value, "factions": f, "pool": pool, "elements": elements, "opening": [melee, second]}
 
-# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners
+# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners (CFG.enemyTwins of them; none now)
 static func enemyDeck(pool: Array) -> Array:
 	var own := []
 	for id in pool:
