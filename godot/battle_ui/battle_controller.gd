@@ -31,6 +31,7 @@ const TRAIT := {
 	"towerDive": "Tower dive", "launch": "Flings goblins", "summonOnKill": "Kills rise as Skeletons", "harvest": "Soul harvest", "ramp": "Ramping damage",
 	"charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray",
 	"quake": "Quake", "howl": "Howl", "hex": "Hex", "spears": "Set spears", "challenge": "Challenge", "feast": "Bone feast", "stomp": "Brimstone stomp",
+	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Lure", "charged": "Charged shells",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -887,6 +888,8 @@ func statuses(u) -> Array:
 	if u.shield > 0: out.append({"name": "Shield %d" % ceili(u.shield), "t": 0.0, "col": "#C9C2B0", "text": "Absorbs damage before its health."})
 	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ff6a4a", "text": "Deals more damage with each hit."})
 	if u.ramp > 0 and truthy_trait(u, "ramp"): out.append({"name": "Tempest %d" % mini(int(u.ramp), 99), "t": 0.0, "col": "#D9C8FF", "text": "Builds up with each attack."})
+	if u.melt: out.append({"name": "Meltdown", "t": 0.0, "col": "#ff7a2a", "text": "Deals more damage but burns itself."})
+	if u.lockN > 0: out.append({"name": "Locked on +%d%%" % roundi(u.lockN * float(GD.CFG.lockStep) * 100), "t": 0.0, "col": "#8fe0e4", "text": "Builds up with each shot at the same enemy."})
 	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Its next hit knocks the target back."})
 	return out
 

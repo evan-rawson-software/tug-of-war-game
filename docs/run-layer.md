@@ -193,12 +193,12 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 Owner's standing rule: Claude names things and tells him.
 
 - Run currency: **Crowns**.
-- Tag relics: Lion Banner (Humans), Anvil Sigil (Dwarves), Silverleaf Circlet (Elves), Bloodtusk Totem (Orcs), Gravebound Phylactery (Undead), Infernal Brand (Demons), Ember Heart (Fire), Rime Shard (Frost), Thunder Horn (Storm), Stone Idol (Earth), Veil Mask (Shadow), Dawn Prism (Light).
+- Tag relics: Lion Banner (Humans), Anvil Sigil (Dwarves), Silverleaf Circlet (Elves), Bloodtusk Totem (Orcs), Gravebound Phylactery (Undead), Infernal Brand (Demons), Primal Fang (Beastkin), Clockwork Heart (Automata), Ember Heart (Fire), Rime Shard (Frost), Thunder Horn (Storm), Stone Idol (Earth), Veil Mask (Shadow), Dawn Prism (Light).
 - Boss encounter: **The Ashen Warlord**.
 - Starting shop: **The Quartermaster**. Shop: **Wayfarer's Market**. Upgrade node: **Tempering Anvil**.
 - Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering".
-- Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons).
-- Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons).
+- Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons); Thornhide Pack, Moonrun Herd (Beastkin); Rustwake Column, Brasswork Legion (Automata).
+- Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons), Greatmane's Hunt (Beastkin), The Overseer's Guard (Automata).
 - Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Online Co-op**; codes are 4 letters with no I, L or O.
 - Two acts (2026-12-19): the mid-run boss is **The Iron Regent**; the camp before the boss is **Vigil Fire** (its three choices read Rest, Upgrade and Market).
 - Run screens: the start marker on the map was **Your camp** in the browser demo; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage). Everything else on the run screens reuses the names above from `run.js`.

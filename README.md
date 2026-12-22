@@ -25,7 +25,7 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | Path | What it is |
 |---|---|
 | `docs/design-decisions.md` | Every decision Evan has confirmed, and the ones not built yet. Anything not in it is undecided. |
-| `docs/building-roster.md` | The 36 buildings and their numbers, generated from `src/data.js`. |
+| `docs/building-roster.md` | The 48 buildings and their numbers, generated from `src/data.js`. |
 | `docs/building-shapes.png` | A picture of every building's shape. |
 | `docs/run-layer.md` | How a run works: its rules, placeholder numbers, co-op defaults and the names Claude made up. |
 | `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, `docs/playtest-10-relic-critic-report.md` and `docs/critic-pass-11-report.md`). Dated records. |

@@ -12,8 +12,9 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a"}
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"lance": 0.35, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
-	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5}
-const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast"]
+	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail"]
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
@@ -85,7 +86,7 @@ func start(f: Dictionary, units) -> void:
 	var s := {"t0": maxf(0.05, float(T0.get(name, f.get("t", 0.4)))), "a": Vector3(L.wx(float(f.pos)), 0, L.wz(float(f.lat))), "b": Vector3.ZERO,
 		"r": float(f.get("r", 0.0)) if f.get("r") != null else 0.0, "reach": 0.0, "col": _c("storm")}
 	var at_target: bool = name in AT_TARGET
-	var near = _near(units, float(f.pos), float(f.lat), int(f.s)) if at_target and name != "grave" and name != "fling" else null
+	var near = _near(units, float(f.pos), float(f.lat), int(f.s)) if at_target and not name in ["grave", "fling", "embertrail"] else null
 	s.a.y = _mid(units, near, false) if at_target else _mid(units, actor if actor != null else _near(units, float(f.pos), float(f.lat), 1 - int(f.s)), name == "dive" or name == "gdive")
 	if actor != null and not at_target: s.a.x = actor.x; s.a.z = actor.z
 	if f.get("b") != null and f.b.get("pos") != null:
@@ -105,7 +106,7 @@ func start(f: Dictionary, units) -> void:
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp"]:
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown"]:
 		units.play_ability(int(f.id))
 	if f.get("id") != null: fx.ability_used.emit(int(f.id))
 	_burst(name, f, s, units)
@@ -196,6 +197,36 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, Color("#ffb15a"), 3.4, 0.25); fx.flash(A, Color("#fff1c0"), 1.6, 0.12)
 			for c in [Color("#F28A3C"), Color("#ffd27a"), Color("#ff5a1f")]: fx.sparks(A, c, 9, 7, 0.6, 0.13, -6, 1.2)
 			fx.puffs(A, Color("#4a3c38"), 7, 0.9, 1.1, 0.8, 1.1, 0.5)
+		# Beastkin and Automata (Evan, 2026-12-22)
+		"embertrail":
+			fx.sparks(Vector3(A.x, 0.2, A.z), Color("#ffb04a"), 5, 2, 0.5, 0.08, -2, 1.2)
+		"dig":
+			fx.puffs(Vector3(A.x, 0.2, A.z), _c("dust"), 9, 0.8, 0.8, 0.9, 0.5, 0.65); fx.sparks(Vector3(A.x, 0.3, A.z), Color("#7a5a38"), 14, 4, 0.6, 0.14, -12, 1.6)
+		"surface":
+			fx.puffs(Vector3(A.x, 0.2, A.z), _c("dust"), 10, 0.9, 0.8, 1.0, 0.7, 0.65); fx.sparks(Vector3(A.x, 0.3, A.z), Color("#7a5a38"), 20, 6, 0.7, 0.16, -13, 1.8)
+			fx.flash(Vector3(A.x, 0.5, A.z), Color("#e8d3a6"), 1.8, 0.16)
+		"pounce":
+			fx.flash(B, Color("#c9b5f0"), 1.7, 0.14); fx.sparks(B, Color("#efe6ff"), 9, 5, 0.3, 0.09, -8, 0.8); fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 2, 0.4, 0.4, 0.4, 0.3, 0.45)
+		"mob":
+			fx.sparks(A + Vector3(0, 0.2, 0), Color("#3a3448"), mini(6, 1 + int(f.get("n", 1))), 2.5, 0.4, 0.09, -3, 0.8)
+		"trample":
+			var rt := maxf(0.8, s.r)
+			for i in 8:
+				var a := i / 8.0 * TAU
+				_puff(Vector3(A.x + cos(a) * rt * L.SX * 0.7, 0.15, A.z + sin(a) * rt * L.SZ * 0.7), Vector3(cos(a), 0.6, sin(a)), 0.7, 0.3, 0.8, Color("#dfe9f2"), 0.55)
+		"lockon":
+			pass
+		"relay":
+			fx.flash(B, Color("#dfe9ff"), 1.0, 0.12)
+		"reassemble":
+			fx.sparks(Vector3(A.x, 0.2, A.z), Color("#9b968d"), 14, 3, 0.6, 0.15, 3, 1.4); fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 5, 0.6, 0.6, 0.6, 0.4, 0.5)
+			fx.flash(A, Color("#8fe0e4"), 1.5, 0.2)
+		"lure":
+			fx.flash(A + Vector3(0, 0.2, 0), Color.WHITE, 2.4, 0.2); fx.sparks(A + Vector3(0, 0.2, 0), Color("#dff6ff"), 10, 4, 0.4, 0.09, -2, 0.8)
+		"meltdown":
+			fx.flash(A, Color("#ff8a3a"), 3, 0.3); fx.sparks(A, Color("#ffd27a"), 16, 6, 0.6, 0.12, -8, 1.2); fx.puffs(A + Vector3(0, 0.6, 0), Color("#e2ddd3"), 8, 0.8, 1.0, 1.0, 1.6, 0.55)
+		"charged":
+			fx.flash(A, Color("#fff3b0"), 1.8, 0.2); fx.sparks(A, Color("#8fe0e4"), 8, 3, 0.4, 0.08, 1, 0.8)
 		_:
 			var u = _live(units, f.get("id"))
 			var c := Color("#ffffff")
@@ -326,6 +357,33 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			var R := maxf(1.0, s.r)
 			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), _c("fire"), 1 - k)
 			_glow_ground(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#ff7a2a"), (1 - k) * 0.5)
+		"embertrail":  # burning ground, for as long as it burns
+			var r := maxf(0.6, s.r) * 0.8
+			var a := minf(1.0, float(f.t) * 2) * minf(1.0, (s.t0 - float(f.t)) * 6 + 0.2); var fl := 0.85 + 0.15 * sin(t * 9 + A.x * 3)
+			_glow_ground(A.x, A.z, r * L.SX, r * L.SZ, Color("#ff6a1f"), 0.55 * a * fl); _glow(Vector3(A.x, 0.3, A.z), 0.6 * fl, Color("#ffb04a"), 0.7 * a)
+			if sdt > 0 and randf() < sdt * 5: _emit(Vector3(A.x + (randf() - 0.5) * r, 0.2, A.z + (randf() - 0.5) * r), Vector3(0, 1.2, 0), 0.6, 0.08, 0.02, Color("#ffb04a"), 0.9, 0, 0.5)
+		"surface":
+			var R := 2.2 * _ease(k)
+			_ring(A.x, A.z, R * L.SX, R * L.SZ, _c("earth"), (1 - k) * 0.9)
+		"pounce":
+			for i in 5:
+				var p := minf(1.0, k * 2) - i * 0.07
+				if p > 0: _glow(A.lerp(B, p) + Vector3(0, sin(p * PI) * 0.9, 0), 0.7 - i * 0.1, _c("shadow"), al * (1 - k) * (1 - i * 0.18))
+		"trample":
+			var R := maxf(1.0, s.r) * _ease(k)
+			_ring(A.x, A.z, R * L.SX, R * L.SZ, _c("frost"), (1 - k) * 0.85)
+		"lockon":
+			var r = _live(units, f.get("id")); var n := minf(10.0, float(f.get("n", 1))) / 10.0
+			if r != null: _beam(Vector3(r.x, units.top_of(r) * 0.6, r.z), A, 0.03 + 0.05 * n, Color("#8fe0e4"), al * (0.25 + 0.5 * n))
+			_glow(A, 0.5 + 0.5 * n, Color("#bff4f6"), al * (0.3 + 0.4 * n))
+		"relay":
+			fx._lightning(A, B, Color("#bfe4ff"), 0.05, al, int(floor(t * 14)) * 5 + 3)
+		"lure":
+			var R := 1.8 * _ease(k)
+			_ring(A.x, A.z, R, R, Color("#dff6ff"), 1 - k); _glow(A + Vector3(0, 0.3, 0), 1.4 * (1 - k) + 0.3, Color.WHITE, al * 0.8)
+		"charged":
+			var R := 0.6 + 0.8 * _ease(k)
+			_ring(A.x, A.z, R, R, Color("#fff3b0"), 1 - k)
 
 # the flying parts of harpoon, breach and snipe
 func _step_flying(sdt: float) -> void:
@@ -374,6 +432,14 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 		var ph := float(r.id % 97) * 0.37
 		var p := Vector3(r.x, mid, r.z)
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * size
+		if u.dugT > 0:  # Tunnel: no body, only the earth moving over it (battle_units.gd hides the unit)
+			_glow_ground(r.x, r.z, 1.1, 0.9, Color("#7a5a38"), 0.8)
+			if sdt > 0 and randf() < sdt * 26: _puff(Vector3(r.x + (randf() - 0.5) * 0.7, 0.15, r.z + (randf() - 0.5) * 0.7), Vector3(0, 0.5, 0), 0.6, 0.3, 0.6, Color("#8a6b45"), 0.75)
+			continue
+		if u.melt:
+			_glow(p, size * 2.1, Color("#ff6a1f"), 0.5 * (0.85 + 0.15 * sin(t * 15 + ph)))
+			if sdt > 0 and randf() < sdt * 8: _puff(Vector3(r.x + (randf() - 0.5) * 0.6, top * 0.8, r.z), Vector3(0, 1.4, 0), 0.8, 0.2, 0.7, Color("#cfc8bd"), 0.4)
+		if u.lockN > 0: _glow(Vector3(r.x, top * 0.8, r.z), size * (0.3 + 0.05 * u.lockN), Color("#8fe0e4"), 0.25 + 0.06 * u.lockN)
 		var g := clampf(u.growth / 1.5, 0, 1)
 		if g > 0.05: _glow(p, size * (1.9 + 0.7 * g), Color("#ff3b2a"), (0.18 + 0.32 * g) * (0.85 + 0.15 * sin(t * 6 + ph)))
 		if u.howlT > 0: _glow(p, size * 2.3, Color("#6fc0ff"), 0.45 * minf(1.0, u.howlT * 4) * (0.85 + 0.15 * sin(t * 8 + ph)))

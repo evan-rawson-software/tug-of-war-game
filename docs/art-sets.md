@@ -18,6 +18,9 @@ triangles, a 512 texture) and the full models on wide screens with small crowds.
 All 34 units have a Warband model. If one's file is ever missing or broken, that unit falls back to its Classic model,
 quietly. The fallback goes by the model file alone; it doesn't read the meta json.
 
+The Beastkin and the Automata (10 units, 12 buildings) were made only in Warband, so Classic art draws their Warband models.
+`assets/units/v2/index.json` lists these units.
+
 ## The switch
 
 - **Settings > Debug > Unit art: Warband | Classic** (`debug.art_set`). It takes effect at once, and remakes the board, towers,
@@ -61,6 +64,13 @@ without the clip plays its attack. The rules never wait on it: a battle plays ou
 `battle_abilities.gd` starts it on nine of the ability events in `st.fx` (`docs/unit-abilities.md`): `spears`, `challenge`,
 `consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast` and `stomp`. Every other unit keeps its plain attack.
 High-level shooters, casters and siege engines also use it as their flourish: see `docs/unit-looks.md`.
+
+`play_ability(unit id, clip)` plays another one-off clip instead. The Burrowback has one, `dig` (0.5 s: it dives under), beside
+its `ability` (it bursts out of the ground). What the ten Beastkin and Automata units' `ability` clips show, with the key frame
+at 24 a second: Cinderfox spins and sweeps its burning tail (14), Burrowback surfaces (5), Duskpanther pounces (14), Stormcrow
+caws and flares its wings (13), Rimehorn rears and stamps (13), Coldsteel Sentry kneels for a heavy shot (17), Cobblekin
+puts itself back together from a pile (10), Spark Drone throws a bigger spark (14), Decoy raises and flashes its mirrors (9),
+Furnace Golem opens its grate and boils over (18).
 
 ## Buildings with Warband art
 With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the

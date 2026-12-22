@@ -70,9 +70,22 @@
     howlEvery: 6, howlTime: 3, // placeholders: Howl's wait and length (its reach is packR)
     bristleEvery: 5, bristleTime: 2, // placeholders: Bristle's wait and how long the spikes stay up
     harpoonEvery: 3, breachEvery: 3, // placeholders: every nth javelin at a flyer is a harpoon; every nth shell at the tower is a breach shot
+    // Beastkin and Automata (Evan, 2026-12-22: "Both now"). Every number below is a placeholder.
+    // Open Range: damage per empty tile next to the spawner, and the most it gives; Stampede: every nth round, this many seconds at this speed
+    openStep: 0.03, openCap: 0.24, stampedeEvery: 3, stampedeTime: 5, stampedeMult: 2,
+    enemyTwins: 1, // enemies place each building once (Evan), so an Automata enemy brings a second copy of this many of its Automata spawners, cheapest first (Claude's choice; 2 made it one of the toughest enemies)
+    assembly: 0.08, // Assembly Line: health and damage for every copy of the building in the base, itself included
+    // Ember trail: a burning patch every trailGap m a Cinderfox runs near enemies; its reach, seconds and damage a second (share of the fox's damage)
+    trailGap: 2, trailR: 1.8, trailTime: 2.5, trailDps: 0.6,
+    digNear: 7, digTime: 1.2, digPast: 4, // Tunnel: how near the enemy front it digs in, the seconds underground, how far behind the front it comes up
+    mobCap: 8, lockStep: 0.1, lockMax: 10, // Mob counts at most this many other crows; Lock on: damage per shot in a row, and the most shots that count
+    trampleSmall: 1 / 3, trampleSpd: 0.5, trampleSlow: 2, // Trample: under this share of the Rimehorn's health an enemy is small; its speed while it tramples; seconds slowed
+    rubbleR: 4, rubbleTime: 6, // Reassemble: how close two Cobblekin must fall, and for how long the first one's rubble waits
+    relayR: 6, // Relay: how near the other drones must be
+    meltAt: 0.3, meltDmg: 2, meltBurn: 0.04, // Meltdown: starts below this share of health; damage multiplier; share of its health it burns a second
   };
 
-  const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons'];
+  const FACTIONS = ['Humans', 'Dwarves', 'Elves', 'Orcs', 'Undead', 'Demons', 'Beastkin', 'Automata'];
   const ELEMENTS = ['Fire', 'Frost', 'Storm', 'Earth', 'Shadow', 'Light'];
 
   const BONUS_INFO = {
@@ -82,6 +95,8 @@
     Orcs: ['Warband', 'spawners produce 1 extra unit', 'War Drums: every third round spawners trigger twice'],
     Undead: ['Reanimation', '30% chance a dead unit rises as a skeleton', 'Bone Colossus: every 30 deaths on the lane builds a giant'],
     Demons: ['Terror', 'enemies near your units deal 20% less damage', 'Hellgate: every third round a greater demon joins your front line'],
+    Beastkin: ['Open Range', 'each empty tile next to a spawner gives its units 3% more damage, up to 24%', 'Stampede: every third round your units move and attack twice as fast for the first 5 seconds'],
+    Automata: ['Assembly Line', 'each copy of a building in your base gives all its copies 8% more health and damage', 'Overclock: the first copy you place each battle arrives at the level of the one you have'],
     Fire: ['Wildfire', 'attacks splash 30% damage to up to 2 enemies beside the target', 'Conflagration: splash kills explode'],
     Frost: ['Chill', 'attacks slow enemies by 30%', 'Shatter: 5 chills freeze an enemy; frozen enemies take double damage'],
     Storm: ['Chain Lightning', '25% chance attacks arc to 2 more enemies', 'Thunderhead: lightning strikes the healthiest enemy every 3 seconds'],
@@ -229,6 +244,46 @@
     { id: 'de_light', name: 'Fallen Bastion', faction: 'Demons', element: 'Light', kind: 'spawner', rarity: 'Bronze', shape: ['#..', '#..', '###'], cost: 60, // Evan's decision after balance pass 1: cost 50 to 60 and health 260 to 210 (placeholders)
       unit: U('Fallen Lancer', 1, 210, 24, 1.4, 2.5, 6.5, 'melee', 'Piercing', 'Heavy', { firstMult: 1.5 }), // Evan, 2026-12-19 ("Softer charge"): the charge hits 1.5x, was 3x
       text: 'Lance charge: its first attack deals 50% more damage.' },
+
+    // ---------------- BEASTKIN: want open space (Evan, 2026-12-22: "Both now"; names by Claude, all numbers placeholders) ----------------
+    { id: 'b_fire', name: 'Cinderfox Burrow', faction: 'Beastkin', element: 'Fire', kind: 'spawner', rarity: 'Bronze', shape: ['#.', '##'], cost: 50,
+      unit: U('Cinderfox', 3, 110, 10, 0.9, 2.5, 8, 'melee', 'Slashing', 'Medium', { trail: true }),
+      text: 'Ember trail: near enemies it leaves burning ground behind it.' },
+    { id: 'b_frost', name: 'Rimehorn Pasture', faction: 'Beastkin', element: 'Frost', kind: 'spawner', rarity: 'Gold', shape: ['####', '####'], cost: 110,
+      unit: Object.assign(U('Rimehorn', 1, 800, 36, 1.7, 3, 5, 'melee', 'Piercing', 'Heavy', { trample: true }), { rad: 1.7 }),
+      text: 'Trample: walks through enemies with less than a third of its health and slows them for 2 seconds.' },
+    { id: 'b_storm', name: 'Stormcrow Rookery', faction: 'Beastkin', element: 'Storm', kind: 'spawner', rarity: 'Silver', shape: ['#..', '###', '#.#'], cost: 75,
+      unit: U('Stormcrow', 4, 50, 7, 0.8, 3, 9.5, 'flying', 'Piercing', 'Unarmored', { mob: 0.1 }),
+      text: 'Mob: deals 10% more damage for each other Stormcrow on the same target.' },
+    { id: 'b_earth', name: 'Burrowback Sett', faction: 'Beastkin', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['##', '##'], cost: 50,
+      unit: U('Burrowback', 1, 295, 20, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { tunnel: true }),
+      text: 'Tunnel: once the front lines meet, digs under the enemy front line and comes up behind it.' },
+    { id: 'b_shadow', name: 'Duskpanther Thicket', faction: 'Beastkin', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['##.', '.##'], cost: 50,
+      unit: U('Duskpanther', 1, 180, 21, 1.0, 2.5, 8.5, 'melee', 'Slashing', 'Medium', { pounce: 2 }),
+      text: 'Pounce: its first hit on each enemy deals double damage.' },
+    { id: 'b_light', name: 'Sunmane Rock', faction: 'Beastkin', element: 'Light', kind: 'aura', rarity: 'Silver', shape: ['#', '#'], cost: 60,
+      aura: { pride: 0.04 },
+      text: 'Pride: units from touching spawners have 4% more health and damage for each different spawner it touches.' },
+
+    // ---------------- AUTOMATA: want copies ----------------
+    { id: 'a_fire', name: 'Furnace Works', faction: 'Automata', element: 'Fire', kind: 'spawner', rarity: 'Gold', shape: ['#.#', '###', '###'], cost: 110,
+      unit: Object.assign(U('Furnace Golem', 1, 640, 38, 1.8, 3, 4.5, 'melee', 'Siege', 'Heavy', { meltdown: true }), { rad: 1.6 }),
+      text: 'Meltdown: below 30% health it deals double damage but burns itself.' },
+    { id: 'a_frost', name: 'Coldsteel Press', faction: 'Automata', element: 'Frost', kind: 'spawner', rarity: 'Bronze', shape: ['###', '.#.'], cost: 50,
+      unit: U('Coldsteel Sentry', 2, 75, 8, 1.1, 15, 5, 'ranged', 'Piercing', 'Medium', { lock: true }),
+      text: 'Lock on: each shot in a row at the same enemy deals 10% more damage, up to 100%.' },
+    { id: 'a_storm', name: 'Sparkwright Shop', faction: 'Automata', element: 'Storm', kind: 'spawner', rarity: 'Silver', shape: ['.#.', '###', '#.#'], cost: 75,
+      unit: U('Spark Drone', 2, 80, 15, 1.2, 9, 7, 'flying', 'Magic', 'Light', { relay: 0.5 }),
+      text: 'Relay: for each other drone nearby, its hits jump to one more enemy (up to 3 in all) for 50% damage.' },
+    { id: 'a_earth', name: 'Cobble Mill', faction: 'Automata', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['###'], cost: 50,
+      unit: U('Cobblekin', 3, 95, 9, 1.2, 2.5, 5.5, 'melee', 'Siege', 'Heavy', { reassemble: true }),
+      text: 'Reassemble: when two Cobblekin fall close together, one rises again at full health.' },
+    { id: 'a_shadow', name: 'Mirrorworks', faction: 'Automata', element: 'Shadow', kind: 'spawner', rarity: 'Silver', shape: ['####', '.##.'], cost: 75,
+      unit: U('Decoy', 1, 480, 17, 1.3, 2.5, 6, 'melee', 'Slashing', 'Heavy', { lure: true }),
+      text: 'Lure: enemies that attack from range must shoot a Decoy in reach first.' },
+    { id: 'a_light', name: 'Beacon Relay', faction: 'Automata', element: 'Light', kind: 'aura', rarity: 'Bronze', shape: ['#'], cost: 55,
+      aura: { traits: { charged: 0.4 } },
+      text: 'Charged shells: the first unit each touching spawner sends in a round gets a shield worth 40% of its health.' },
   ];
 
   // ---------- upgrade paths (Evan approved the draft "Upgrade paths and new spawners", 2026-12-19: "Fine") ----------
@@ -312,6 +367,31 @@
       B: P('Soul feast', 'An Imp heals 20% of its health when an enemy dies near it.', 0.2, { base: 1 }) },
     de_light: { A: P('Second charge', 'The lance charge comes back every 6 seconds.', 6, { base: 1.2 }),
       B: P('Fallen wings', 'The Lancer flies over the front line to charge the back line.', null, { base: 0.6, ranged: 2 }) },
+    // Beastkin and Automata: path names and effects drafted by Claude (2026-12-22), placeholders
+    b_fire: { A: P('Lingering embers', 'The trail burns 2 seconds longer.', 2, { base: 1, melee: 0.8 }),
+      B: P('Last spark', 'A Cinderfox that dies leaves a fire that burns for 3 seconds.', 3, { base: 1, melee: 0.6 }) },
+    b_frost: { A: P('Frozen hooves', 'The first time it tramples an enemy, that enemy freezes for 1 second.', 1, { base: 1, melee: 1 }),
+      B: P('Crushing hooves', 'The first time it tramples an enemy, it also deals 80% of its damage to it.', 0.8, { base: 1.1, melee: 0.6 }) },
+    b_storm: { A: P('Murder of crows', 'Mob rises from 10% to 18%.', 0.18, { base: 1.1 }),
+      B: P('Eye peck', 'Enemies hit miss 20% of their attacks for 3 seconds.', 0.2, { base: 1, melee: 0.5 }) },
+    b_earth: { A: P('Cave-in', 'Coming up stuns the enemies around it (up to 3) for 1.5 seconds.', 1.5, { base: 1, ranged: 0.8 }),
+      B: P('Packed earth', 'Comes up with a shield worth 40% of its health.', 0.4, { base: 1.1 }) },
+    b_shadow: { A: P('Long leap', 'Pounces on new enemies from up to 7 m away.', 7, { base: 1, ranged: 0.8 }, false),
+      B: P('Savage pounce', 'Pounce deals triple damage.', 1, { base: 1.1 }) },
+    b_light: { A: P('Great pride', 'The bonus rises from 4% to 7% for each different spawner.', 0.07, { base: 1.1 }),
+      B: P('Swift pride', 'Units also attack 3% faster for each different spawner.', 0.03, { base: 1 }) },
+    a_fire: { A: P('Overheat', 'Meltdown starts below 50% health.', 0.5, { base: 1.1 }, false),
+      B: P('Core blast', 'Explodes when it dies for 150 damage (up to 3 enemies).', 150, { base: 1, melee: 0.6 }) },
+    a_frost: { A: P('Frost rounds', 'Every 5th shot in a row at the same enemy freezes it for 1 second.', 1, { base: 1, melee: 0.6 }),
+      B: P('Quick relock', 'A new target keeps half of the lock.', 0.5, { base: 1.1 }, false) },
+    a_storm: { A: P('Strong relay', 'Jumps deal 80% damage instead of 50%.', 0.8, { base: 1.1 }),
+      B: P('Short circuit', 'Every 4th hit stuns the target for 0.8 seconds.', 0.8, { base: 1 }) },
+    a_earth: { A: P('Solid bond', 'The one that rises has 60% more health and damage.', 0.6, { base: 1.1 }),
+      B: P('Loose stones', 'Rising stuns the enemies around it (up to 3) for 1 second.', 1, { base: 0.9, melee: 0.8 }) },
+    a_shadow: { A: P('Mirror shards', 'Ranged attackers take 30% of their damage back.', 0.3, { base: 0.5, ranged: 2 }),
+      B: P('Smoke and glass', "When a Decoy dies, your units near it can't be targeted for 2 seconds.", 2, { base: 1 }) },
+    a_light: { A: P('Spare shells', 'The first 2 units get the shield.', 2, { base: 1.1 }, false),
+      B: P('Live shells', 'Units deal 25% more damage while they have a shield.', 0.25, { base: 1 }) },
   };
   BUILDINGS.forEach(b => { b.paths = PATHS[b.id]; });
   // Building shapes (Evan, 2026-12-21: "I want the buildings to have more interesting shapes and fitting them on the board should be

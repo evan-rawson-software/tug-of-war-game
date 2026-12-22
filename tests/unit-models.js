@@ -14,6 +14,9 @@ const fail = (...a) => { bad++; console.error('FAIL', ...a); };
 
 // every unit name in the data maps to a model
 const index = JSON.parse(fs.readFileSync(path.join(DIR, 'index.json'), 'utf8')).map(e => e.slug);
+// units made only in Warband (the Beastkin and the Automata): v2/index.json
+const onlyV2 = {};
+if (fs.existsSync(path.join(DIR, 'v2', 'index.json'))) for (const e of JSON.parse(fs.readFileSync(path.join(DIR, 'v2', 'index.json'), 'utf8'))) onlyV2[e.slug] = e;
 const units = {};
 for (const b of D.BUILDINGS) if (b.unit) units[b.unit.name] = b.unit;
 for (const k in D.SUMMONS) units[D.SUMMONS[k].name] = D.SUMMONS[k];
@@ -23,6 +26,7 @@ const PENDING = new Set(['Thunder Rider', 'Paladin', 'Firebrand', 'Earthshaker',
 for (const name in units) {
   const s = C.slugOf(name);
   if (PENDING.has(name) && !index.includes(s)) { console.log('note:', name, 'has no Blender model yet (drawn in code until then)'); continue; }
+  if (onlyV2[s]) { if (!fs.existsSync(path.join(DIR, 'v2', 'lod', s + '.glb'))) fail(name, 'has no Warband model, and no Classic one to fall back on'); continue; }
   if (!index.includes(s)) fail(name, 'has no model in assets/units/index.json (' + s + ')');
   if (!fs.existsSync(path.join(DIR, s + '.glb'))) fail(name, 'has no full model');
   if (!fs.existsSync(path.join(DIR, 'lod', s + '.glb'))) fail(name, 'has no light model');
@@ -34,7 +38,7 @@ for (const s of index) if (!used.has(s)) console.log('note: model', s, 'is not u
 
 // the units with an ability move (the 'ability' clip, played when the battle signals the ability) and how long each may run
 const ABILITY = { pikeman: 0.6, winterguard_knight: 0.7, paladin: 0.9, frost_wolf: 0.9, ironhide: 0.5, wyvern_rider: 0.7, dawn_cannon: 0.7 };
-const unitOf = slug => units[Object.keys(units).find(n => C.slugOf(n) === slug)];
+const unitOf = slug => units[Object.keys(units).find(n => C.slugOf(n) === slug)] || (onlyV2[slug] && { kind: onlyV2[slug].kind, ivl: 1 });
 // one model (full or light) on its own: rigid, painted, team cloth, sane bones and poses, on the ground, a sane height,
 // and (archers and siege engines) a bone for its shots to leave from
 function checkOne(slug, nm, m) {
@@ -145,7 +149,7 @@ const V2 = path.join(DIR, 'v2'), ls = d => fs.existsSync(d) ? fs.readdirSync(d) 
 const v2 = [...new Set([...ls(V2), ...ls(path.join(V2, 'lod'))].filter(f => f.endsWith('.glb')).map(f => f.slice(0, -4)))].sort();
 const wrows = [];
 for (const slug of v2) {
-  if (!index.includes(slug)) { console.log('note: Warband model', slug, 'is not a unit of the Classic set (the game will not load it)'); continue; }
+  if (!index.includes(slug) && !onlyV2[slug]) { console.log('note: Warband model', slug, 'is not a unit of the Classic set (the game will not load it)'); continue; }
   const fp = path.join(V2, slug + '.glb'), lp = path.join(V2, 'lod', slug + '.glb'), mp = path.join(V2, 'meta', slug + '.json');
   if (!fs.existsSync(mp)) { console.log('note: Warband', slug, 'has no meta json yet (the game shows its Classic model until it has)'); continue; }
   let meta;
@@ -171,7 +175,7 @@ for (const slug of v2) {
   const drawn = got.light || got.full; if (!drawn) continue;
   timing(slug, drawn);
   // about as tall as its Classic model (the battle is laid out around those heights)
-  try { const old = C.build(fs.readFileSync(path.join(DIR, 'lod', slug + '.glb')), slug); if (Math.abs(drawn.top / old.top - 1) > 0.15) console.log('note: Warband', slug, 'stands', drawn.top.toFixed(2), 'm, Classic', old.top.toFixed(2), 'm'); } catch (e) { /* the Classic check reports it */ }
+  if (!onlyV2[slug]) try { const old = C.build(fs.readFileSync(path.join(DIR, 'lod', slug + '.glb')), slug); if (Math.abs(drawn.top / old.top - 1) > 0.15) console.log('note: Warband', slug, 'stands', drawn.top.toFixed(2), 'm, Classic', old.top.toFixed(2), 'm'); } catch (e) { /* the Classic check reports it */ }
   wrows.push([slug, got.full ? got.full.tris : 0, got.light ? got.light.tris : 0, drawn.top.toFixed(2), (drawn.hit * C.FPS).toFixed(0) + '/' + Math.round(drawn.clips.attack.dur * C.FPS),
     drawn.clips.ability ? (drawn.abilityHit * C.FPS).toFixed(0) + '/' + Math.round(drawn.clips.ability.dur * C.FPS) : '(attack)', drawn.nB, drawn.launch >= 0 ? drawn.boneNames[drawn.launch] : '']);
 }
@@ -179,6 +183,6 @@ if (wrows.length) {
   console.log('Warband            tris full  light  top m    hit  ability  bones  shot from');
   for (const r of wrows) console.log(r[0].padEnd(20) + String(r[1]).padStart(7) + String(r[2]).padStart(7) + r[3].padStart(7) + r[4].padStart(7) + r[5].padStart(9) + String(r[6]).padStart(7) + '  ' + r[7]);
 }
-console.log('Warband models:', wrows.length, 'of', index.length, 'units ready (the rest draw their Classic model)');
+console.log('Warband models:', wrows.length, 'of', index.length + Object.keys(onlyV2).length, 'units ready (the rest draw their Classic model)');
 if (bad) { console.error(bad + ' problem(s)'); process.exit(1); }
 console.log('unit models ok:', index.length, 'models, every unit and summon has one');

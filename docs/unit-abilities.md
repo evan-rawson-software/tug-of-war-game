@@ -33,6 +33,18 @@ Kept abilities (effect only, the unit plays its normal attack):
 Summons (Evan, 2026-12-19: "Build both"; Warband models play their `ability` move):
 - 'feast'    Bone Colossus Bone feast: a unit died within CFG.feastR and it healed. pos/lat = the fallen unit, b = the Colossus. t 0.5
 - 'stomp'    Greater Demon Brimstone stomp. pos/lat = the Demon, r = CFG.stompR. t 0.5
+Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their `ability` move):
+- 'embertrail' a Cinderfox's burning ground (or a dead one's Last spark). pos/lat = the fire, r = its reach, t = how long it burns
+- 'dig'* / 'surface'* a Burrowback goes under and comes up. pos/lat = it. t 0.4 / 0.5
+- 'pounce'*    Duskpanther's first hit on an enemy. pos/lat = panther, b = target. t 0.35
+- 'mob'        a Stormcrow hit with others on the same target. pos/lat = target, n = how many others. t 0.25
+- 'trample'*   Rimehorn walking over small enemies. pos/lat = it, r. t 0.5
+- 'lockon'     a Coldsteel Sentry's shot at the same enemy again. pos/lat = target, n = shots in a row (0 to 10). t 0.25
+- 'relay'      a Spark Drone's hit jumping on. pos/lat = first target, b = the next. t 0.2
+- 'reassemble'* a Cobblekin rising out of two. pos/lat = it. t 0.6
+- 'lure'*      a Decoy drawing a ranged enemy's fire (at most every 3 s each). pos/lat = it. t 0.5
+- 'meltdown'*  a Furnace Golem going below 30% health. pos/lat = it. t 0.6
+- 'charged'    a unit leaving with a Beacon Relay's shield. pos/lat = it. t 0.5
 Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
 
 ## Status on units (read from the unit object; seconds left unless noted)
@@ -41,6 +53,10 @@ Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
 - u.weakT > 0     Runecaster Rune of Weakness: purple rune glyph over it
 - u.burnT > 0     Burn: small flames on it
 - u.slowT > 0     slowed (Rimefiend Ice spikes, Quake, etc.): frost crust / pale blue tint
+- u.dugT > 0      a Burrowback underground: no body, only moving earth; nothing can hit or aim at it
+- u.melt          a Furnace Golem in Meltdown: glowing and smoking until it dies
+- u.lockN         a Coldsteel Sentry's lock, 0 .. 10: teal glow growing
+- u.reborn        a Cobblekin that rose: drawn 15% bigger
 - u.hexT > 0      Shade Imp Hex: violet hex glyph
 - u.stunT > 0     stunned: circling stars
 - u.frozenT > 0   frozen: the unit holds its pose under an icy tint

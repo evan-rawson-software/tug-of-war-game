@@ -29,7 +29,7 @@ Rules 1, 2, 3, 5, 7, 9 and 10 are his instructions. Rules 4, 6 and 8 are habits 
 
 A roguelite deckbuilder, base builder, tug of war autobattler for Steam. You place buildings on a grid. Each 20-second round the buildings trigger, mostly spawning units that march down one lane and fight; between rounds there is an untimed build phase. Destroy the enemy tower to win.
 
-- **Buildings:** 36, one per pairing of 6 factions and 6 elements: 30 spawners and 6 auras. Each has its own shape of 1 to 8 tiles that turns but never mirrors, and fitting them is part of the challenge. An aura strengthens the spawners it touches.
+- **Buildings:** 48, one per pairing of 8 factions and 6 elements: 40 spawners and 8 auras. Each has its own shape of 1 to 8 tiles that turns but never mirrors, and fitting them is part of the challenge. An aura strengthens the spawners it touches.
 - **Bonuses:** switch on at 2, 4 and 6 different buildings of a faction or element.
 - **Levels:** no cap. A building's 4th level in a battle picks upgrade path A or B. The gold mine is the only income building.
 - **Combat:** four damage types against four armor types, one ability per unit, and overtime from round 8.
@@ -44,7 +44,7 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 - `docs/design-decisions.md`: the authoritative list of decisions, with "Decided, not built yet" near the top. Read it first, in full.
 - `docs/run-layer.md`: how a run works, every placeholder number, the co-op defaults and the names Claude made up.
 - `docs/screen-rules.md`: the rules for every screen.
-- `docs/building-roster.md`: the 36 buildings, generated from `src/data.js`.
+- `docs/building-roster.md`: the 48 buildings, generated from `src/data.js`.
 - `docs/playtests.md`: the critic playtests, the scores, and what was done after each.
 - **The game** is the Godot 4.7 project (`godot/`, main scene `godot/ui/main.tscn`). It is the only version.
 - **The browser demo is gone** (Evan, 2026-12-22: "Get rid of the browser demo and it's code"). `src/` holds only its rules files, which the data export, the test runs and the sims still use. They go once Godot does that work itself; the README says which file waits for what. Don't build screens in JavaScript.
@@ -97,7 +97,7 @@ Verdict so far: "Would try a few runs", eleven times running. Latest scores (202
 - The daily run, difficulty tiers and building unlocks wait for the Steam release (Evan: "Wait for Steam").
 - Bots beat Echoes more often than the AI (68% against 43% in the test), partly because Echoes get no floor bonuses. A design question to raise with him.
 
-Still undecided (ask, never fill in): most real numbers, marked as placeholders in `docs/run-layer.md` and the roster; his review of the 36 buildings; the build board's size and how it opens; the sell refund percentage; how many elites and shops a run has; commanders and battlefield modifiers; how many difficulty tiers and their rules; what happens when a round starts with an upgrade path not picked (now it stays unpicked, with a reminder).
+Still undecided (ask, never fill in): most real numbers, marked as placeholders in `docs/run-layer.md` and the roster; his review of the 48 buildings; the build board's size and how it opens; the sell refund percentage; how many elites and shops a run has; commanders and battlefield modifiers; how many difficulty tiers and their rules; what happens when a round starts with an upgrade path not picked (now it stays unpicked, with a reminder).
 
 ## First step
 

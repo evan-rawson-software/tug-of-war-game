@@ -1,6 +1,6 @@
 # Building roster (generated from src/data.js)
 
-Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placeholder chosen so the demo plays; none is a design decision. All 36 buildings are unreviewed first drafts (30 spawners and 6 auras; the economy buildings were replaced by spawners on 2026-12-19, and the gold mine is the only income booster). Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19); their numbers are placeholders.
+Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placeholder chosen so the demo plays; none is a design decision. All 48 buildings are unreviewed first drafts (40 spawners and 8 auras; the economy buildings were replaced by spawners on 2026-12-19, and the gold mine is the only income booster). Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19); their numbers are placeholders.
 
 ## Demo placeholders
 - Round length 20 seconds. Starting gold 150. Base income 40 in round 1, growing by 5 every round.
@@ -22,6 +22,8 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Orcs, Warband: spawners produce 1 extra unit. Level 6: War Drums: every third round spawners trigger twice.
 - Undead, Reanimation: 30% chance a dead unit rises as a skeleton. Level 6: Bone Colossus: every 30 deaths on the lane builds a giant.
 - Demons, Terror: enemies near your units deal 20% less damage. Level 6: Hellgate: every third round a greater demon joins your front line.
+- Beastkin, Open Range: each empty tile next to a spawner gives its units 3% more damage, up to 24%. Level 6: Stampede: every third round your units move and attack twice as fast for the first 5 seconds.
+- Automata, Assembly Line: each copy of a building in your base gives all its copies 8% more health and damage. Level 6: Overclock: the first copy you place each battle arrives at the level of the one you have.
 - Fire, Wildfire: attacks splash 30% damage to up to 2 enemies beside the target. Level 6: Conflagration: splash kills explode.
 - Frost, Chill: attacks slow enemies by 30%. Level 6: Shatter: 5 chills freeze an enemy; frozen enemies take double damage.
 - Storm, Chain Lightning: 25% chance attacks arc to 2 more enemies. Level 6: Thunderhead: lightning strikes the healthiest enemy every 3 seconds.
@@ -256,6 +258,82 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Ability: Lance charge: its first attack deals 50% more damage.
 - Path A, Second charge: The lance charge comes back every 6 seconds. Grows 25% of 6 per level after 4.
 - Path B, Fallen wings: The Lancer flies over the front line to charge the back line. Does not grow.
+
+## Beastkin
+
+**Cinderfox Burrow** (Fire, spawner, Bronze, 3 tiles, 50 gold)
+- Unit: 3 x Cinderfox, melee, Slashing damage, Medium armor. Health 110, damage 10 every 0.9s, range 2.5, speed 8.
+- Ability: Ember trail: near enemies it leaves burning ground behind it.
+- Path A, Lingering embers: The trail burns 2 seconds longer. Grows 25% of 2 per level after 4.
+- Path B, Last spark: A Cinderfox that dies leaves a fire that burns for 3 seconds. Grows 25% of 3 per level after 4.
+
+**Rimehorn Pasture** (Frost, spawner, Gold, 8 tiles, 110 gold)
+- Unit: 1 x Rimehorn, melee, Piercing damage, Heavy armor. Health 800, damage 36 every 1.7s, range 3, speed 5.
+- Ability: Trample: walks through enemies with less than a third of its health and slows them for 2 seconds.
+- Path A, Frozen hooves: The first time it tramples an enemy, that enemy freezes for 1 second. Grows 25% of 1 per level after 4.
+- Path B, Crushing hooves: The first time it tramples an enemy, it also deals 80% of its damage to it. Grows 25% of 0.8 per level after 4.
+
+**Stormcrow Rookery** (Storm, spawner, Silver, 6 tiles, 75 gold)
+- Unit: 4 x Stormcrow, flying, Piercing damage, Unarmored armor. Health 50, damage 7 every 0.8s, range 3, speed 9.5.
+- Ability: Mob: deals 10% more damage for each other Stormcrow on the same target.
+- Path A, Murder of crows: Mob rises from 10% to 18%. Grows 25% of 0.18 per level after 4.
+- Path B, Eye peck: Enemies hit miss 20% of their attacks for 3 seconds. Grows 25% of 0.2 per level after 4.
+
+**Burrowback Sett** (Earth, spawner, Bronze, 4 tiles, 50 gold)
+- Unit: 1 x Burrowback, melee, Slashing damage, Heavy armor. Health 295, damage 20 every 1.3s, range 2.5, speed 5.5.
+- Ability: Tunnel: once the front lines meet, digs under the enemy front line and comes up behind it.
+- Path A, Cave-in: Coming up stuns the enemies around it (up to 3) for 1.5 seconds. Grows 25% of 1.5 per level after 4.
+- Path B, Packed earth: Comes up with a shield worth 40% of its health. Grows 25% of 0.4 per level after 4.
+
+**Duskpanther Thicket** (Shadow, spawner, Bronze, 4 tiles, 50 gold)
+- Unit: 1 x Duskpanther, melee, Slashing damage, Medium armor. Health 180, damage 21 every 1s, range 2.5, speed 8.5.
+- Ability: Pounce: its first hit on each enemy deals double damage.
+- Path A, Long leap: Pounces on new enemies from up to 7 m away. Does not grow.
+- Path B, Savage pounce: Pounce deals triple damage. Grows 25% of 1 per level after 4.
+
+**Sunmane Rock** (Light, aura, Silver, 2 tiles, 60 gold)
+- Ability: Pride: units from touching spawners have 4% more health and damage for each different spawner it touches.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Great pride: The bonus rises from 4% to 7% for each different spawner. Grows 25% of 0.07 per level after 4.
+- Path B, Swift pride: Units also attack 3% faster for each different spawner. Grows 25% of 0.03 per level after 4.
+
+## Automata
+
+**Furnace Works** (Fire, spawner, Gold, 8 tiles, 110 gold)
+- Unit: 1 x Furnace Golem, melee, Siege damage, Heavy armor. Health 640, damage 38 every 1.8s, range 3, speed 4.5.
+- Ability: Meltdown: below 30% health it deals double damage but burns itself.
+- Path A, Overheat: Meltdown starts below 50% health. Does not grow.
+- Path B, Core blast: Explodes when it dies for 150 damage (up to 3 enemies). Grows 25% of 150 per level after 4.
+
+**Coldsteel Press** (Frost, spawner, Bronze, 4 tiles, 50 gold)
+- Unit: 2 x Coldsteel Sentry, ranged, Piercing damage, Medium armor. Health 75, damage 8 every 1.1s, range 15, speed 5.
+- Ability: Lock on: each shot in a row at the same enemy deals 10% more damage, up to 100%.
+- Path A, Frost rounds: Every 5th shot in a row at the same enemy freezes it for 1 second. Grows 25% of 1 per level after 4.
+- Path B, Quick relock: A new target keeps half of the lock. Does not grow.
+
+**Sparkwright Shop** (Storm, spawner, Silver, 6 tiles, 75 gold)
+- Unit: 2 x Spark Drone, flying, Magic damage, Light armor. Health 80, damage 15 every 1.2s, range 9, speed 7.
+- Ability: Relay: for each other drone nearby, its hits jump to one more enemy (up to 3 in all) for 50% damage.
+- Path A, Strong relay: Jumps deal 80% damage instead of 50%. Grows 25% of 0.8 per level after 4.
+- Path B, Short circuit: Every 4th hit stuns the target for 0.8 seconds. Grows 25% of 0.8 per level after 4.
+
+**Cobble Mill** (Earth, spawner, Bronze, 3 tiles, 50 gold)
+- Unit: 3 x Cobblekin, melee, Siege damage, Heavy armor. Health 95, damage 9 every 1.2s, range 2.5, speed 5.5.
+- Ability: Reassemble: when two Cobblekin fall close together, one rises again at full health.
+- Path A, Solid bond: The one that rises has 60% more health and damage. Grows 25% of 0.6 per level after 4.
+- Path B, Loose stones: Rising stuns the enemies around it (up to 3) for 1 second. Grows 25% of 1 per level after 4.
+
+**Mirrorworks** (Shadow, spawner, Silver, 6 tiles, 75 gold)
+- Unit: 1 x Decoy, melee, Slashing damage, Heavy armor. Health 480, damage 17 every 1.3s, range 2.5, speed 6.
+- Ability: Lure: enemies that attack from range must shoot a Decoy in reach first.
+- Path A, Mirror shards: Ranged attackers take 30% of their damage back. Grows 25% of 0.3 per level after 4.
+- Path B, Smoke and glass: When a Decoy dies, your units near it can't be targeted for 2 seconds. Grows 25% of 2 per level after 4.
+
+**Beacon Relay** (Light, aura, Bronze, 1 tile, 55 gold)
+- Ability: Charged shells: the first unit each touching spawner sends in a round gets a shield worth 40% of its health.
+- Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
+- Path A, Spare shells: The first 2 units get the shield. Does not grow.
+- Path B, Live shells: Units deal 25% more damage while they have a shield. Grows 25% of 0.25 per level after 4.
 
 ## Summoned units
 - Skeleton: melee, Slashing damage, Unarmored armor. Health 40, damage 5 every 1.1s.

@@ -7,7 +7,7 @@ const N = +process.argv[2] || 72, dt = D.CFG.dt, SPAWNERS = D.BUILDINGS.filter(b
 // bodies almost without width don't push each other, so what is left is each unit's own move and what the rules did to it
 for (const k in D.SUMMONS) D.SUMMONS[k].rad = 1e-9;
 const DIVERS = ['e_frost', 'de_earth'];
-const seen = { units: new Set(), dives: 0, back: 0, blinks: 0, knocks: 0, ticks: 0 }, bad = {};
+const seen = { units: new Set(), dives: 0, back: 0, blinks: 0, knocks: 0, digs: 0, ticks: 0 }, bad = {};
 function fail(what, u, seed, st, by) { const b = bad[what + ', ' + u.name] = bad[what + ', ' + u.name] || { n: 0, max: 0, first: '' }; if (!b.n++) b.first = `battle ${seed}, round ${st.round}, ${st.t.toFixed(2)} s`; b.max = Math.max(b.max, by); }
 for (let seed = 1; seed <= N; seed++) {
   // every spawner takes its turn beside a Frostwing Aerie or a Gargoyle Perch; the enemy rolls its own six
@@ -16,7 +16,7 @@ for (let seed = 1; seed <= N; seed++) {
   while (st.phase !== 'over' && st.round < 14) {
     bot(G, st, S.r, pool); G.startRound(st);
     while (st.phase === 'combat') {
-      const was = new Map(); for (const u of st.units) { u.rad = 1e-9; was.set(u, [u.pos, u.lat, !!u.stepped, u.holding]); }
+      const was = new Map(); for (const u of st.units) { u.rad = 1e-9; was.set(u, [u.pos, u.lat, !!u.stepped, u.holding, u.dugT > 0]); }
       const old = new Set(st.fx); G.tick(st, dt); seen.ticks++;
       const news = st.fx.filter(f => f.k === 'ab' && !old.has(f)), spears = news.filter(f => f.a === 'spears');
       for (const f of news) if (f.a === 'dive' || f.a === 'gdive') { seen.dives++; const u = st.units.find(q => q.id === f.id); if (dived.has(f.id) && u) fail('dives a second time', u, seed, st, 0); dived.add(f.id); }
@@ -27,6 +27,7 @@ for (let seed = 1; seed <= N; seed++) {
         if (w[3] && dp < -1e-6) seen.back++;
         if (u.holding && dived.has(u.id)) fail('waits again after its dive began', u, seed, st, 0);
         if (Math.sqrt(dp * dp + dl * dl) <= own) continue;
+        if (w[4] && dp > 0) { seen.digs++; continue; } // Tunnel: carried forward under the ground, unseen
         if (u.stepped && !w[2] && dp > 0) { seen.blinks++; continue; }
         const hits = spears.filter(f => f.s !== u.side && Math.abs(f.b.pos - u.pos) <= own + D.CFG.spearsKnock).length;
         if (hits && dp < 0 && Math.sqrt(dp * dp + dl * dl) <= own + hits * D.CFG.spearsKnock) { seen.knocks++; continue; }

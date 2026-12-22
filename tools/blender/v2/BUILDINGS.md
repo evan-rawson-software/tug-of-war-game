@@ -66,3 +66,6 @@ whose centre is at 9.75 m (the game puts its glowing crystal there). Two torch b
 add bones named `torch_L` and `torch_R` at the flame points (the game puts its flames there). Warband look: heavier,
 taller, more flared, gold and stone, big buttresses, layered roofs. Not tied to a faction (both sides use it). Up to
 14,000 triangles; light copy with LOD_TARGET=6000.
+
+## Beastkin and Automata
+Built from `cell_parts.py`, `bk_parts.py` and `ba_parts.py`: 5,000 to 17,000 triangles, light copies of 2,600 to 5,200 (`NEW_TILES` in `lod.py`).

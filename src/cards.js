@@ -3,7 +3,7 @@
 // so the Godot port can build the same thing. All names here (ability names, icon names) were picked by Claude.
 (function (root) {
   const DATA = root.DATA, CFG = DATA.CFG;
-  const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B' };
+  const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B', Beastkin: '#8A9430', Automata: '#2F8A8F' };
   const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
   const RCOL = { Bronze: '#c0804a', Silver: '#c9cdd6', Gold: '#e8b84f' };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -49,6 +49,18 @@
     de_earth: { a: 'Tower dive', d: 'Waits until your front line reaches the enemy tower, then flies straight at it.' },
     de_shadow: { a: 'Hex', d: 'Enemies hit deal 10% less damage for 3s.' },
     de_light: { a: 'Lance charge', d: 'Its first attack deals +50% damage.' },
+    b_fire: { a: 'Ember trail', d: 'Near enemies it leaves burning ground behind it.' },
+    b_frost: { a: 'Trample', d: 'Walks through enemies under a third of its health, slowing them for 2s.' },
+    b_storm: { a: 'Mob', d: '+10% damage for each other Stormcrow on the same target.' },
+    b_earth: { a: 'Tunnel', d: 'Digs under the enemy front line once and comes up behind it.' },
+    b_shadow: { a: 'Pounce', d: 'Its first hit on each enemy deals double damage.' },
+    b_light: { a: 'Pride', d: 'Touching spawners\' units: +4% health and damage per different spawner.' },
+    a_fire: { a: 'Meltdown', d: 'Below 30% health it deals double damage but burns itself.' },
+    a_frost: { a: 'Lock on', d: 'Each shot in a row at the same enemy: +10% damage (max +100%).' },
+    a_storm: { a: 'Relay', d: 'Hits jump to 1 more enemy per other drone nearby (max 3) for 50%.' },
+    a_earth: { a: 'Reassemble', d: 'When two fall close together, one rises again.' },
+    a_shadow: { a: 'Lure', d: 'Ranged enemies must shoot a Decoy in reach first.' },
+    a_light: { a: 'Charged shells', d: 'Each touching spawner\'s first unit a round gets a 40% health shield.' },
   };
   const baseId = def => def.base || def.id;
   // a building added later without a short entry falls back to its full text
@@ -60,6 +72,7 @@
   const GLY = { // the same glyphs the 3D banners use (screens3d.js)
     Humans: 'M12 3v18M6 9h12M8 20h8', Dwarves: 'M5 5h11v5H5zM10.5 10v11', Elves: 'M12 3C5 9 6 16 12 21C18 16 19 9 12 3M12 7v13', Orcs: 'M7 4c-3 6-1 12 4 15M17 4c3 6 1 12-4 15',
     Undead: 'M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1', Demons: 'M5 3c0 6 3 8 7 8s7-2 7-8M7 21l5-8 5 8',
+    Beastkin: 'M12 12.5c3 0 4.8 2.6 4.8 4.8S15 20 12 20s-4.8-.5-4.8-2.7S9 12.5 12 12.5M5 9.5V11M9.3 5v1.8M14.7 5v1.8M19 9.5V11', Automata: 'M8 4h8l4.5 8L16 20H8L3.5 12zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6', // a paw and a hex nut
     Fire: 'M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6c1 2 1 3 3 4c0-3-1-6 0-9', Frost: 'M12 3v18M4 7.5l16 9M4 16.5l16-9', Storm: 'M14 2L6 13h6l-2 9 8-12h-6z',
     Earth: 'M3 20L10 8l4 6 2-3 5 9z', Shadow: 'M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3', Light: 'M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
     // the one building kind with a mark (spawners show their unit instead: Evan, 2026-12-22, no icons for spawners or unit types)

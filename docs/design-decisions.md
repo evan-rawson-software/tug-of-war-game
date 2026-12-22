@@ -9,7 +9,7 @@ Standing rule from the owner (2026-12-17): names for buildings, units and anythi
 ## Decided, not built yet
 Evan's picks of 2026-12-21 and 22 (Toronto time) for features that are being built on their own branches. None of this is in the game on `main`. Each branch merges only on his yes, and then moves its lines into the sections below.
 
-**Two more factions** (branch `new-factions`): Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
+**Two more factions**: Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
 
 ## Concept
 Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in a grid; most buildings trigger at the start of each round (for example spawning units). Units spawn at your tower, march to the enemy tower and stop to fight enemies on the way. Destroy the enemy tower to win; lose if yours dies.
@@ -61,17 +61,19 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Grid: opens partly and grows each round of a battle in a fixed pattern. The demo's board is 7×7, opens as the centre 5×5 and adds 3 tiles a round (Evan, 2026-12-18: "Make the bases bigger"; 2026-12-19: "Have more of the grid open from the start", which overrules the 2026-12-18 "Smaller start" of the centre 3×3); the numbers are placeholders. The shape and growth pattern are set by your commander, and some battlefield modifiers change them.
 - Rule-changing effects (retrigger a neighbour, copy a spawn, convert a damage type and so on) live in aura effects and in upgrade paths, not only in stats.
 - Building kinds: unit spawners and aura buildings (no spell buildings, no tower support buildings). Economy buildings were removed on 2026-12-18 (see Balance).
-- Rarity: 3 tiers named Bronze, Silver, Gold. The 36 buildings split 18 / 12 / 6: per faction 3 Bronze, 2 Silver, 1 Gold. Earlier notes that say "common" mean Bronze.
-- Building mix per faction (spawner / aura): Humans 5/1, Dwarves 5/1, Elves 4/2, Orcs 6/0, Undead 5/1, Demons 5/1. Totals: 30 spawners, 6 aura.
-- Building details: all 36 buildings (names, units, abilities, upgrade paths) are in `docs/building-roster.md`, generated from `src/data.js`. They began as Claude's first drafts and Evan has not reviewed them one by one; the ones he has changed are under Balance. All numbers are placeholders.
-- First playable version: 6 factions, 6 elements, about 36 buildings (one per faction and element pairing).
+- Rarity: 3 tiers named Bronze, Silver, Gold. The 48 buildings split 24 / 16 / 8: per faction 3 Bronze, 2 Silver, 1 Gold. Earlier notes that say "common" mean Bronze.
+- Building mix per faction (spawner / aura): Humans 5/1, Dwarves 5/1, Elves 4/2, Orcs 6/0, Undead 5/1, Demons 5/1, Beastkin 5/1, Automata 5/1. Totals: 40 spawners, 8 aura.
+- Building details: all 48 buildings (names, units, abilities, upgrade paths) are in `docs/building-roster.md`, generated from `src/data.js`. They began as Claude's first drafts and Evan has not reviewed them one by one; the ones he has changed are under Balance. All numbers are placeholders.
+- First playable version: 8 factions, 6 elements, 48 buildings (one per faction and element pairing); it was 6 and 36 until 2026-12-22.
 - Placement matters: buildings have different shapes, and auras work on what they touch.
 - Every building has its own shape, made of whole tiles (Evan, 2026-12-21: "most buildings are 1x2 or 2x2 and so they end up looking really generic and boxy. I want the buildings to have more interesting shapes and fitting them on the board should be part of the challenge"). He saw all 36 drawn and said "Build them" (2026-12-21). The shapes are the `shape` rows in `src/data.js` (picture: `docs/building-shapes.png`), 1 to 8 tiles, each hinting at its building: a horseshoe for Thunderhoof Stables, a warhammer for Frostbreaker Hall, a ring with a hole in the middle for the Moonwell. This replaces every earlier footprint (1×1 to 3×3). A building can be turned to face four ways; it is never mirrored. In 1,500 random sets of six, 98% all fit by round 4 when placed well, and 22% never all fit when placed carelessly. The enemy turns its buildings too and packs them snugly (a demo choice). Bots win 47.0% of 500 runs with the shapes, the War Map, the starting shop and no partners together (2026-12-22; the aim is 45 to 50%). Each building's own numbers haven't been measured again yet.
 - The partner mechanic is gone (Evan, 2026-12-21: "get rid of the partner mechanic, i don't like it"). Touching now matters only for aura buildings: an aura works on the spawners it touches, and no other pair of buildings gains anything from standing side by side. Kinship Rune, the relic that only widened partners, is replaced by Surveyor's Stakes (see the rule relics).
 - Counts use different buildings only (copies of the same building count once). Bonus levels switch on at 2, 4 and 6 different buildings of a tag.
 - Factions are told apart by their count bonus: units are built on similar templates, and each faction's bonus defines its playstyle.
 - Every building has two tags: a faction and an element, like origins and classes in autobattlers.
-- Factions (6): Humans, Elves, Dwarves, Orcs, Undead, Demons.
+- Factions (8): Humans, Elves, Dwarves, Orcs, Undead, Demons, and since 2026-12-22 Beastkin and Automata (Evan: "Both now", to building the rules for both drafts at once). Names, colours, abilities and paths are Claude's; every number is a placeholder.
+- Beastkin want open space. Open Range: each empty tile next to a spawner gives its units more damage; at 6, Stampede: every third round the army starts fast.
+- Automata want copies. Assembly Line: each copy of a building strengthens all its copies; at 6, Overclock: the first copy placed arrives at the level of the one in the base. Enemies place each building once, so an Automata enemy brings a second copy of its cheapest Automata spawner (Claude's choice).
 - Elements (6): Fire, Frost, Storm, Earth, Shadow, Light. The second tag is deliberately arbitrary: it must not follow unit type (no "ranged" or "infantry" tags), so bonuses never push the player into one unit type. Each element mixes melee, ranged, flyers and so on. Earlier notes that say "role" or "tribe" mean these tags.
 - In-battle levels raise a building's stats, and its 4th level adds one of two upgrade paths (see Balance).
 - Permanent run upgrades are head starts: the building arrives one level higher in every battle, 2 levels at most (see Balance). They replaced the earlier rule, where each building had two run versions, A and B, locked for the run.
@@ -85,7 +87,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 ## High-level faction design
 Goal: factions differ a little but work together, because a randomized run mixes them. Endgame armies should not always be a single faction's units. Three levers push mixing: coverage gaps, front-loaded bonuses and complementary bonuses.
 
-Coverage gaps: Humans and Dwarves cover 2 damage and 2 armor types; the others cover 3 of each, and Demons all 4 damage types. No faction covers everything. The tables below are the 36 buildings as they are in `src/data.js`, with the six spawners that replaced the economy buildings on 2026-12-19.
+Coverage gaps: Humans and Dwarves cover 2 damage and 2 armor types; the others cover 3 of each, and Demons all 4 damage types. No faction covers everything. The tables below are the first six factions' 36 buildings as they are in `src/data.js`, with the six spawners that replaced the economy buildings on 2026-12-19.
 
 | Faction | Damage types | Armor types | Spawner unit kinds |
 |---|---|---|---|
