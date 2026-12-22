@@ -81,6 +81,7 @@ The rules in `src/`:
 ```
 node tests/battles.js        # 40 seeded battles, random-buying bot against the AI
 node tests/unit-motion.js    # no unit moves farther in a tick than its speed allows, and a dive is never undone
+node tests/range.js          # the tower outranges every unit, whatever raises a range
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
 node tests/shapes.js         # building shapes: every shape is one piece, turns come round, sets of six fit the board
