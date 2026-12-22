@@ -10,6 +10,7 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
 var main: Node
+var again := false         # the same screen refreshed in place: nothing slides in (main.gd show_screen)
 var guide_screen := ""     # the Guide's name for this screen (src/tutorial-steps.js chapter screens)
 
 func _init() -> void:
@@ -21,6 +22,71 @@ func enter(_data := {}) -> void:
 
 func leave() -> void:
 	pass
+
+# ---------- refreshing in place (main.gd show_screen): what the player was looking at, and putting it back ----------
+# the shelf, on the screens that have one
+func shelf_node() -> Node: return null
+
+func place() -> Dictionary:
+	var out := {"scroll": [], "sel": -1, "focus": [], "shown": ""}
+	for sc in _scrolls(self): out.scroll.append(sc.scroll_vertical)
+	var sh := shelf_node()
+	if sh:
+		out.sel = sh.sel
+		out.shown = _card_shown(sh)
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	if f != null and is_ancestor_of(f):
+		var n: Node = f
+		while n != self:
+			out.focus.push_front(_kids(n.get_parent()).find(n))
+			n = n.get_parent()
+	return out
+
+func put_back(p: Dictionary) -> void:
+	var sh := shelf_node()
+	if sh and int(p.sel) >= 0 and sh.items.size() > 0:
+		sh.select(mini(int(p.sel), sh.items.size() - 1), false)
+	if not p.focus.is_empty():
+		var n: Node = self
+		for i in p.focus:
+			var k := _kids(n)
+			n = k[i] if i >= 0 and i < k.size() else null
+			if n == null: break
+		if n is Control and n.focus_mode == Control.FOCUS_ALL and n.is_visible_in_tree() and not (n is BaseButton and n.disabled):
+			n.grab_focus()
+	if get_viewport().gui_get_focus_owner() == null: main.focus_default()
+	# another card's sheet starts at its top; everything else scrolls back to where it was
+	var insp := find_child("Inspector", false, false)
+	if insp and sh and _card_shown(sh) != p.shown:
+		var all := _scrolls(self)
+		for i in mini(all.size(), p.scroll.size()):
+			if insp.is_ancestor_of(all[i]): p.scroll[i] = 0
+	if p.scroll.any(func(y): return y > 0): _scroll_back(p.scroll, 12)
+
+func _card_shown(sh: Node) -> String:
+	if sh.sel < 0 or sh.sel >= sh.items.size(): return ""
+	var it: Dictionary = sh.items[sh.sel]
+	return str(it.def.id) if it.get("def") != null else str(it.get("name", ""))
+
+# the scroll boxes only know how far they go once their contents are laid out, which takes a few rounds of deferred
+# sorting; those all run before the frame is drawn, so the list never shows at its top first
+func _scroll_back(ys: Array, tries: int) -> void:
+	var all := _scrolls(self)
+	var left := false
+	for i in mini(ys.size(), all.size()):
+		all[i].scroll_vertical = ys[i]
+		if all[i].scroll_vertical != ys[i]: left = true
+	if left and tries > 0: _scroll_back.call_deferred(ys, tries - 1)
+
+func _kids(n: Node) -> Array:
+	return n.get_children().filter(func(c): return not c.is_queued_for_deletion())
+
+func _scrolls(n: Node) -> Array:
+	var out := []
+	for c in _kids(n):
+		if c is ScrollContainer: out.append(c)
+		out.append_array(_scrolls(c))
+	return out
 
 func on_back() -> bool: return false
 func on_main() -> bool: return _press_meta("main")
@@ -99,7 +165,7 @@ func make_inspector(title := "") -> VBoxContainer:
 	var box := Kit.vbox(10)
 	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(box)
-	if not Kit.calm():
+	if not Kit.calm() and not again:
 		p.modulate.a = 0
 		p.position.x += 40
 		var tw := create_tween().set_parallel()

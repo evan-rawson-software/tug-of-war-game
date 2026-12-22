@@ -11,6 +11,7 @@ var _order: Array = []
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return _shelf
 
 func enter(_d := {}) -> void:
 	guide_screen = "shop"
@@ -106,6 +107,7 @@ func _relic_detail(it: Dictionary) -> Control:
 	var top := Kit.hbox(14)
 	top.add_child(Kit.icon(Icons.relic(it.id, 192), 110))
 	var tv := Kit.vbox(4)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_child(Kit.label(r.name, "InkHeading", true))
 	tv.add_child(Kit.label(("Rule relic: " + str(r.get("short", ""))) if r.get("rule") else "Relic", "InkSmall", true))
 	top.add_child(tv)
@@ -138,25 +140,7 @@ func _buy_btn(i: int) -> Button:
 	return b
 
 func _buy(i: int) -> void:
-	var sel := _shelf.sel
-	if main.coop != null:   # co-op: the host buys it; the market comes back with the new view
-		main.run_act("shopBuy", [i])
-		return
-	var ok := Run.shopBuy(main.run, i)
-	if ok:
-		main.save_run()
-		main.hud.refresh(main.run)
-		# rebuild in place so the market keeps your place on the shelf
-		main.show_screen("shop", {}, true)
-		await get_tree().process_frame
-		var s = main.screen
-		if s and s._shelf:
-			s._shelf.select(sel, false)
-			if GameSettings.pad_mode or main.kbd_mode:
-				var t = s._shelf.tile(sel)
-				if t: t.grab_focus()
-	else:
-		GameAudio.ui("deny")
+	main.run_act("shopBuy", [i])
 
 func default_focus() -> Control:
 	return _shelf.tile(maxi(0, _shelf.sel)) if _shelf else null

@@ -70,6 +70,7 @@ var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
 var kbd_mode := false
 var busy := false                  # a transition or travel is running: input waits
+var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
 var _play_acc := 0.0
 var _battle_info := {}             # what the running battle needs when it ends
 var _look := Vector2.ZERO
@@ -139,8 +140,13 @@ func _on_settings(section: String) -> void:
 		if battle_node != null: battle_node.set_access(battle_access())
 
 # ---------- screens ----------
+# Asking for the screen that already shows (a reroll, a pick, a buy, a new co-op view of the same step) refreshes it in
+# place (Evan, 2026-12-22: "the whole screen goes dark. don't do that"): no curtain and no slide-in, and the scroll,
+# the chosen card and the controller's focus stay where they were (screen.gd place and put_back).
 func show_screen(name: String, data := {}, now := false) -> void:
-	var fade := not (now or instant or GameSettings.calm()) and screen != null
+	var again: bool = screen != null and name == screen_name
+	var fade := not (now or again or instant or GameSettings.calm()) and screen != null
+	var place: Dictionary = screen.place() if again else {}
 	if fade:
 		busy = true
 		var tw := create_tween()
@@ -154,6 +160,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	var s: Control = SCREENS[name].new()
 	s.main = self
 	s.name = name.capitalize()
+	s.again = again
 	screen = s
 	screen_name = name
 	holder.add_child(s)
@@ -177,7 +184,11 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		await tw2.finished
 	curtain.color.a = 0.0
 	busy = false
-	focus_default()
+	if again:
+		_refreshed_at = Time.get_ticks_msec()
+		s.put_back(place)
+	else:
+		focus_default()
 	if s.guide_screen != "" and is_instance_valid(s):
 		guide.on_screen(s.guide_screen)
 
@@ -342,7 +353,7 @@ func show_pool() -> void:
 	g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 24)
 	for p in run.pool:
 		var d = Run.defFor(p)
-		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p)})
+		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p), "still": true})
 		sh.custom_minimum_size.x = 640
 		g.add_child(sh)
 	v.add_child(g)
@@ -460,6 +471,8 @@ func act(ok: bool) -> void:
 # one action on this player's run, by name (the screens' buttons): solo runs go through Run's rules here, co-op runs go
 # to the host (the answer comes back as a new view)
 func run_act(name: String, args: Array = []) -> void:
+	# the same button is back under the pointer at once after a refresh in place: a double click must not take two
+	if not instant and Time.get_ticks_msec() - _refreshed_at < 250: return
 	if coop != null:
 		if not coop.act(name, args): GameAudio.ui("deny")
 		return

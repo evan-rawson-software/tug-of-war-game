@@ -68,6 +68,7 @@ static func rich(size := 17.0, col: Color = P.TEXT, outline := 0.0) -> RichTextL
 	r.fit_content = true
 	r.scroll_active = false
 	r.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # the stat icons are 96 px, shown at 16 to 30
 	r.add_theme_font_override("normal_font", font("body"))
 	r.add_theme_font_override("bold_font", font("bold"))
 	r.add_theme_font_size_override("normal_font_size", px(size * text_k * boost))

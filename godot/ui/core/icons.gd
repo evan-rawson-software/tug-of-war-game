@@ -11,14 +11,9 @@ const GLY := {
 	"Undead": "M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1", "Demons": "M5 3c0 6 3 8 7 8s7-2 7-8M7 21l5-8 5 8",
 	"Fire": "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6c1 2 1 3 3 4c0-3-1-6 0-9", "Frost": "M12 3v18M4 7.5l16 9M4 16.5l16-9", "Storm": "M14 2L6 13h6l-2 9 8-12h-6z",
 	"Earth": "M3 20L10 8l4 6 2-3 5 9z", "Shadow": "M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3", "Light": "M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
-	"spawner": "M4 21V10l8-6 8 6v11M9 21v-6h6v6M12 4v-2", "aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
-	"melee": "M5 19L17 7M14 4l6 6M7 15l2 2M4 20l2-2", "ranged": "M6 3c7 3 7 15 0 18M6 3v18M4 12h16M16 9l4 3-4 3", "caster": "M7 21L15 9M14 3l1.5 3 3 1.5-3 1.5L14 12l-1.5-3L9.5 7.5l3-1.5z",
-	"siege": "M3 20h18M6 20l3-8h6l3 8M12 12V6M8 6h8M15 4a2 2 0 1 0 0 .1", "flying": "M12 12C9 6 5 5 2 6c3 2 4 5 5 8 2-1 4-1 5-2zM12 12c3-6 7-7 10-6-3 2-4 5-5 8-2-1-4-1-5-2zM12 12v8",
+	"aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
 	"Slashing": "M5 19L19 5M15 5h4v4", "Piercing": "M4 20L20 4M20 4h-6M20 4v6M7 17l-3-1M7 17l1 3", "Magic": "M12 3l2 6 6 .5-4.6 3.8L17 20l-5-3.4L7 20l1.6-6.7L4 9.5 10 9z", "Siege": "M12 4a6 6 0 1 1 0 12a6 6 0 1 1 0-12M4 21h16",
 	"Unarmored": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z", "ArmorLight": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8", "Medium": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8", "Heavy": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6",
-	"hp": "M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z", "dmg": "M5 19L17 7M14 4l6 6M7 15l2 2", "range": "M3 12h18M6 9l-3 3 3 3M18 9l3 3-3 3", "speed": "M4 7h9M2 12h11M4 17h9M15 6l6 6-6 6",
-	"count": "M8 8a3 3 0 1 1 0 .1M16 8a3 3 0 1 1 0 .1M3 20c0-4 3-6 5-6s5 2 5 6M11 20c0-4 3-6 5-6s5 2 5 6",
-	"partner": "M8 12a4 4 0 1 1 0 .1M16 12a4 4 0 1 1 0 .1M10 12h4",
 	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
 	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
 	"menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
@@ -27,8 +22,7 @@ const GLY := {
 # the run screens' own icons (src/run-ui.js ICON), viewBox 0 0 32 32 unless the string brings its own svg
 const RUN := {
 	"battle": "<g stroke=\"#fff6dc\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M6 6 L22 22M26 6 L10 22\"/><path d=\"M18 26 L26 18M6 18 L14 26\"/></g>",
-	"heart": "<svg viewBox=\"0 0 20 20\"><path d=\"M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z\" fill=\"#C8443A\" stroke=\"#F3A79C\" stroke-width=\"1\"/><path d=\"M6 6.5a2.2 2.2 0 0 1 3 .3\" stroke=\"#fff\" stroke-opacity=\".55\" stroke-width=\"1.3\" fill=\"none\" stroke-linecap=\"round\"/></svg>",
-	"heart_lost": "<svg viewBox=\"0 0 20 20\"><path d=\"M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z\" fill=\"#2a2230\" stroke=\"#6b6470\" stroke-width=\"1\"/><path d=\"M9 6l2 3-2 2 2 3\" stroke=\"#6b6470\" stroke-width=\"1.2\" fill=\"none\"/></svg>",
+	"heart_lost": "<svg viewBox=\"0 0 24 24\"><path d=\"M12 21.6C6.2 17.6 1.6 13.6 1.6 8.7C1.6 5.3 4.2 2.8 7.3 2.8C9.2 2.8 10.9 3.7 12 5.3C13.1 3.7 14.8 2.8 16.7 2.8C19.8 2.8 22.4 5.3 22.4 8.7C22.4 13.6 17.8 17.6 12 21.6Z\" fill=\"#2a2230\" stroke=\"#6b6470\" stroke-width=\"1.5\"/><path d=\"M12 5.5L10 9.5L13.5 12L11 16.5\" stroke=\"#6b6470\" stroke-width=\"1.6\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
 	"crown": "<svg viewBox=\"0 0 20 20\"><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#D9A441\" stroke=\"#F0CF85\"/><circle cx=\"10\" cy=\"10\" r=\"6.6\" fill=\"none\" stroke=\"#8a6420\" stroke-width=\".6\"/><path d=\"M5.5 13 L6.3 7.5 L8.5 10 L10 6.5 L11.5 10 L13.7 7.5 L14.5 13Z\" fill=\"#6B4A12\"/></svg>",
 	"relic": "<svg viewBox=\"0 0 20 20\"><path d=\"M10 2 L17 8 L10 18 L3 8Z\" fill=\"#7E5BC2\" stroke=\"#D9C8FF\"/><path d=\"M3 8h14M10 2 7 8l3 10 3-10z\" stroke=\"#D9C8FF\" stroke-width=\".8\" fill=\"none\"/></svg>",
 	"pool": "<svg viewBox=\"0 0 20 20\"><rect x=\"6\" y=\"2\" width=\"11\" height=\"14\" rx=\"2\" fill=\"#3A3440\" stroke=\"#A9A294\"/><rect x=\"3\" y=\"4.5\" width=\"11\" height=\"14\" rx=\"2\" fill=\"#26232C\" stroke=\"#D9A441\"/><path d=\"M6 9h5M6 12h5M6 15h3\" stroke=\"#D9A441\" stroke-width=\".9\"/></svg>",
@@ -89,9 +83,54 @@ static func from_svg(key: String, svg: String, px: int) -> Texture2D:
 static func _hex(c: Color) -> String:
 	return "#" + c.to_html(false)
 
+# ---------- the stat icons (docs/cards.md): one painted picture each, the same on parchment and on dark panels. The art is
+# godot/battle_ui/icons/s_hp, s_dmg, s_range and s_speed.svg (96 px with mipmaps), which the battle's rich text names
+# directly (ui_skin.gd img("s_hp")), so the run screens and the battle can't drift apart. ----------
+const STATS := ["hp", "dmg", "range", "speed"]
+
+static func stat(name: String) -> Texture2D:
+	return load("res://godot/battle_ui/icons/s_%s.svg" % name)
+
+static func heart() -> Texture2D: return stat("hp")        # health: a filled red heart
+static func sword() -> Texture2D: return stat("dmg")       # damage: one sword
+static func target() -> Texture2D: return stat("range")    # range: an archery target with an arrow in it
+static func gust() -> Texture2D: return stat("speed")      # speed: a gust of wind
+
 static func glyph(name: String, col := Color.WHITE, px := 32, w := 2.2) -> Texture2D:
+	if name in STATS: return stat(name)   # a stat has its own colours, whatever the caller asks for
 	var d: String = GLY.get(name, "")
 	return from_svg("g/%s/%s/%s" % [name, col.to_html(), w], "<svg viewBox=\"0 0 24 24\"><path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"%s\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>" % [d, _hex(col), w], px)
+
+# a building's footprint from its tiles (card_text.gd cells_of): little gold tiles in one dark outline, whatever the
+# shape. cell: the size of a tile in pixels; the picture is drawn at twice that. One picture for parchment and dark
+# panels. footprint_size() is the size to show it at, footprint_bb() the same picture inside a rich text line.
+static func footprint(cells: Array, cell := 16) -> Texture2D:
+	var sz := footprint_size(cells, 10)
+	var edge := ""
+	var face := ""
+	var grid := ""
+	for c in cells:
+		var x: int = c.x * 10 + 2
+		var y: int = c.y * 10 + 2
+		edge += "<rect x=\"%s\" y=\"%s\" width=\"13.4\" height=\"13.4\" rx=\"2.6\"/>" % [x - 1.7, y - 1.7]
+		face += "<rect x=\"%d\" y=\"%d\" width=\"10\" height=\"10\"/>" % [x, y]
+		grid += "<path d=\"M%s %sh6.4\"/>" % [x + 1.8, y + 1.7]
+		if Vector2i(c.x + 1, c.y) in cells: grid += "<path d=\"M%d %sv7.6\" stroke=\"#6e4a16\"/>" % [x + 10, y + 1.2]
+		if Vector2i(c.x, c.y + 1) in cells: grid += "<path d=\"M%s %dh7.6\" stroke=\"#6e4a16\"/>" % [x + 1.2, y + 10]
+	var svg := "<svg viewBox=\"0 0 %d %d\"><g fill=\"#2a1806\">%s</g><g fill=\"#e2b45a\">%s</g><g fill=\"none\" stroke=\"#fff0c0\" stroke-width=\"1.1\" stroke-linecap=\"round\">%s</g></svg>" % [sz.x, sz.y, edge, face, grid]
+	return from_svg("foot/" + str(cells), svg, int(maxf(sz.x, sz.y) * cell / 10.0 * 2.0))
+
+static func footprint_size(cells: Array, cell := 16) -> Vector2:
+	var hi := Vector2i.ZERO
+	for c in cells: hi = Vector2i(maxi(hi.x, c.x), maxi(hi.y, c.y))
+	return (Vector2(hi + Vector2i.ONE) * 10.0 + Vector2(4, 4)) * cell / 10.0
+
+# a RichTextLabel finds a picture by its path, so the drawn picture is given one (it stays in this file's cache)
+static func footprint_bb(cells: Array, cell := 8) -> String:
+	var t := footprint(cells, 16)
+	if t.resource_path == "": t.take_over_path("res://drawn/footprint_%d.tex" % str(cells).hash())
+	var sz := footprint_size(cells, cell)
+	return "[img=%dx%d]%s[/img]" % [roundi(sz.x), roundi(sz.y), t.resource_path]
 
 # a round badge: a brass rim, a face colour, and a glyph
 static func _disc(key: String, face: String, rim: bool, glyph_d: String, gcol: String, px: int) -> Texture2D:
@@ -117,6 +156,7 @@ static func rarity(r: String, px := 32) -> Texture2D:
 	return from_svg("r/" + r, "<svg viewBox=\"0 0 24 24\"><path d=\"M12 3l8 7-8 11-8-11z\" fill=\"%s\" stroke=\"#2a1806\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M4 10h16M12 3l-3 7 3 11 3-11z\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".55\" stroke-width=\"1\"/></svg>" % c, px)
 
 static func run_icon(name: String, px := 40) -> Texture2D:
+	if name == "heart": return heart()
 	var s: String = RUN.get(name, "")
 	if not s.begins_with("<svg"):
 		s = "<svg viewBox=\"0 0 32 32\">" + s + "</svg>"
