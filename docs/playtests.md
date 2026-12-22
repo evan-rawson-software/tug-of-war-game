@@ -211,3 +211,14 @@ Problems, and what Evan decided on 2026-12-19 (details in `docs/design-decisions
 6. Uneven rule relics: Lattice Compass reaches 2 tiles ("Reach 2 tiles"); Surveyor's Stakes replaced Kinship Rune on 2026-12-21.
 
 Also added: overtime over the battlefield, gold costs and the 2, 4 and 6 marks on cards ("Add all three"), and two acts with a mid-run boss and a camp ("Both"). The dev labels and the partner line it reported are gone.
+
+## Thirteenth playtest (critic pass 13, 2026-12-22): 2 live runs, 600 test runs plus 100 to 400 for each question
+
+Played f177611, right after balance pass 4. Verdict "Would try a few runs" again, the closest yet to the next step up. Choice depth went up (3 to 4) and so did replay pull (3 to 4); the rest held. Report: `docs/critic-pass-13-report.md` (the twelfth is `docs/critic-pass-12-report.md`).
+
+Problems (nothing decided yet):
+1. The run is hardest at the start and easiest at the end: the bot wins its first battle 52% of the time and its ninth 88%. Tried in test runs: lighter first-act enemies and late enemies that level up sooner give 67% and 80%, with 42% of runs won.
+2. Collecting a faction or element loses runs: 49% won ignoring the bonuses, 34% going all in, because 4 only spreads the same bonus wider.
+3. The base is still two thirds empty (18 of 47 open tiles used), so late rounds are only upgrades.
+
+Bugs found: the deck's faction and element counts leave out relics and count copies with different rolls twice; battle command buttons are never freed. The twelfth playtest's four bugs are fixed.
