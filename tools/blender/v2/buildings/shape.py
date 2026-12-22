@@ -47,9 +47,12 @@ class Shape:
             bpy.context.active_object.data.materials.append(m)
 
     def inside(self, x, y, over=0.0):
-        if over < 0:   # pull in the open edges only, not the seams between two tiles of the same building
-            return any(x0 <= x <= x1 and y0 <= y <= y1 for x0, x1, y0, y1 in (self.rect(*t, inset=-over) for t in self.cells))
-        return any(abs(x - cx) <= 0.5 + over and abs(y - cy) <= 0.5 + over for cx, cy in (self.at(*t) for t in self.cells))
+        # `over` counts at open edges only: two tiles of the same building meet with no gap
+        for c, r in self.cells:
+            (cx, cy), e = self.at(c, r), self.edge(c, r)
+            o = {k: over if k in e else 0.001 for k in 'LRFB'}
+            if -0.5 - o['L'] <= x - cx <= 0.5 + o['R'] and -0.5 - o['F'] <= y - cy <= 0.5 + o['B']: return True
+        return False
 
     def check(self, u, limit=0.02, low=0.45, over_low=-0.02, over_high=0.16):
         """Below `low` metres nothing may leave the tiles (a neighbour's walls stand there); above it roofs, wings and arms may
@@ -74,3 +77,11 @@ def _meshes(u):
 
 def _verts(ob):
     return [ob.matrix_world @ v.co for v in ob.data.vertices]
+
+
+def rings_out(u):
+    """kit's torus() winds its faces inward, so rings and bone ribs bake as if lit from inside (dark brown bone). Call this first in build()."""
+    torus = u.torus
+    def out(*a, **k):
+        o = torus(*a, **k); o.data.flip_normals(); return o
+    u.torus = out
