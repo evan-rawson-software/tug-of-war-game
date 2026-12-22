@@ -7,6 +7,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Bag := preload("res://godot/run/bag.gd")
 const M32 := 0xFFFFFFFF
 
 static func CFG() -> Dictionary:
@@ -111,14 +112,18 @@ static func upgradable(run: Dictionary) -> Array:
 			out.append(e.key)
 	return out
 
-static func addToPool(run: Dictionary, id):
+# a building needs a place in the inventory: the one in `layout` (see bag.gd), else the snuggest free one, else null
+static func addToPool(run: Dictionary, id, layout = null):
 	var b = BASE(id)
 	if b == null:
 		return null
 	for e in run.pool:
 		if e.id == id:
 			return null
-	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element}
+	var at = Bag.make_place(run, id, layout)
+	if at == null:
+		return null
+	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element, "at": at}
 	run.nextKey += 1
 	run.pool.append(e)
 	return e
@@ -575,11 +580,21 @@ static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
 		"skipValue": float(C.skipValue), "canSkip": true,
 	}
 
+# a building on offer that has no free place in the inventory as it lies now: moving things about, or selling, may make one
+static func _offered(run: Dictionary) -> Array:
+	if run.phase != "reward" or run.offer == null:
+		return []
+	if run.offer.get("relics") != null and run.offer.relics.size():
+		return []
+	return run.offer.buildings if run.offer.get("buildings") != null else []
+static func needsRoom(run: Dictionary) -> bool:
+	return _offered(run).any(func(id): return Bag.spot(run, id) == null)
+
 static func afterOffer(run: Dictionary) -> void:
 	run.offer = null
 	run.phase = "map"
 
-static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
+static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 	var o = run.offer
 	if o == null or run.phase != "reward":
 		return false
@@ -600,7 +615,7 @@ static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
 		var id = o.buildings[i] if i >= 0 and i < o.buildings.size() else null
 		if id == null:
 			return false
-		var e = addToPool(run, id)
+		var e = addToPool(run, id, layout if layout is Dictionary else null)
 		if e == null:
 			return false
 		log_(run, "Added " + BASE(id).name + " to your deck.")
@@ -781,12 +796,13 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		var mid: bool = n.type == "midboss"
 		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0))
 		gain(run, c)
+		var room := Bag.grow(run, int(C.bag.elite if elite else (C.bag.midboss if mid else C.bag.win)))
 		var relics = []
 		if elite or mid:
 			var free = RELICS().filter(func(r): return not run.relics.has(r.id))
 			relics = shuffle(run, free).slice(0, int(C.eliteRelicChoices)).map(func(r): return r.id)
 		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
-		run.offer.gained = {"crowns": c, "relic": null}
+		run.offer.gained = {"crowns": c, "relic": null, "room": room}
 		if relics.size():
 			run.offer.relics = relics
 		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
@@ -877,7 +893,8 @@ static func openStartShop(run: Dictionary) -> void:
 		run.shop.items.append({"kind": "building", "id": null, "price": 0.0, "sold": false})
 	stockStart(run)
 
-# why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), or "" when it can
+# why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), "room" (no free place in
+# the inventory as it lies now; a buy that sends a layout with a place for it still goes through), or "" when it can
 static func buyBlock(run: Dictionary, i: int) -> String:
 	var it = run.shop.items[i] if run.get("shop") != null and i >= 0 and i < run.shop.items.size() else null
 	if it == null or it.sold:
@@ -886,6 +903,8 @@ static func buyBlock(run: Dictionary, i: int) -> String:
 		return "crowns"
 	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and not _spawnerFor(run, run.crowns - it.price, it):
 		return "spawner"
+	if it.kind == "building" and Bag.spot(run, it.id) == null:
+		return "room"
 	return ""
 
 static func canStart(run: Dictionary) -> bool:
@@ -899,19 +918,24 @@ static func shopReroll(run: Dictionary) -> bool:
 	return true
 
 # a save made during the old starting draft opens the starting shop instead
+# (and one made before the grid inventory gets a place for every building)
 static func upgradeSave(run: Dictionary) -> bool:
-	if run.phase != "start-pick":
-		return false
-	run.pool = []
-	openStartShop(run)
-	return true
+	var old: bool = run.phase == "start-pick"
+	if old:
+		run.pool = []
+		openStartShop(run)
+	Bag.settle(run)
+	return old
 
-static func shopBuy(run: Dictionary, i: int) -> bool:
-	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null or buyBlock(run, i) != "":
+static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
+	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null:
+		return false
+	var why := buyBlock(run, i)
+	if why != "" and not (why == "room" and layout != null):
 		return false
 	var it = run.shop.items[i]
 	if it.kind == "building":
-		if addToPool(run, it.id) == null:
+		if addToPool(run, it.id, layout) == null:
 			return false
 		log_(run, "Bought " + BASE(it.id).name + ".")
 	elif it.kind == "relic":
@@ -938,8 +962,15 @@ static func shopBuy(run: Dictionary, i: int) -> bool:
 				x.price = float(CFG().relicPrice) if x.kind == "relic" else priceOf(x.id)
 	return true
 
+# selling: at any market, and on a reward screen while a building on offer has no room
+static func canSell(run: Dictionary) -> bool:
+	return run.pool.size() > int(CFG().minPool) and (run.phase == "shop" or needsRoom(run))
+# the player moved things about in the inventory (bag.gd layout), at any time between battles
+static func arrange(run: Dictionary, layout) -> bool:
+	return run.phase != "over" and Bag.arrange(run, layout)
+
 static func shopSell(run: Dictionary, key) -> bool:
-	if run.phase != "shop" or run.pool.size() <= int(CFG().minPool):
+	if not canSell(run):
 		return false
 	var e = entry(run, key)
 	if e == null:
@@ -1063,7 +1094,7 @@ static func newRun(seed_value = null) -> Dictionary:
 	var C = CFG()
 	var run = {
 		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
-		"pool": [], "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
+		"pool": [], "bag": {"open": Bag.start_open()}, "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}

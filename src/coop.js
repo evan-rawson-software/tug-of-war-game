@@ -159,6 +159,9 @@
         const price = Run.towerPrice(r);
         coop.runs.forEach(o => { if (o.shop) for (const x of o.shop.items) if (x.kind === 'tower' && !x.sold) x.price = price; });
       }
+    } else if (name === 'arrange') { // moving things about in your own inventory: any time outside a battle
+      if (coop.phase === 'battle') return false;
+      ok = Run.arrange(r, args[0]);
     } else if (name === 'vote') {
       const id = args[0];
       if ((coop.phase !== 'prep' && coop.phase !== 'vote') || r.phase !== 'map' || !reachable(coop).includes(id)) return false;

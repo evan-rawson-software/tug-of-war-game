@@ -15,6 +15,7 @@ var tiles: Array = []
 var sel := -1
 var inspector: Container = null      # filled with the chosen card's sheet and actions
 var empty_text := ""
+var other := Callable()              # fills the inspector while no card is chosen (the inventory beside the shelf)
 
 # items: [{def | name + icon, foot, poor, sold, badge, detail: Callable -> Control, actions: Callable -> Array}]
 # o: {columns, width, sel, inspector, empty}
@@ -60,7 +61,8 @@ func _show(i: int) -> void:
 	for c in inspector.get_children():
 		c.queue_free()
 	if i < 0 or i >= items.size():
-		if empty_text != "":
+		if other.is_valid(): other.call(inspector)
+		elif empty_text != "":
 			inspector.add_child(Kit.label(empty_text, "Ink", true))
 		return
 	var it: Dictionary = items[i]

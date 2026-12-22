@@ -48,7 +48,7 @@ const SCREENS := {
 const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
-const Shelf := preload("res://godot/ui/core/shelf.gd")
+const Inventory := preload("res://godot/ui/core/inventory.gd")
 
 var stage: Stage
 var pictures: Pictures
@@ -72,6 +72,7 @@ var echo_store: EchoStore
 var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
 var kbd_mode := false
+var bag_loose := {}                # the inventory while its pieces are still being moved about (bag_view.gd)
 var busy := false                  # a transition or travel is running: input waits
 var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
 var _play_acc := 0.0
@@ -160,6 +161,10 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		screen.queue_free()
 		screen = null
 	overlays_close_modals()
+	# selling to make room leaves the inventory open over the same offer; any other step closes it
+	var inv := inventory()
+	if inv != null and not (again and inv.take.is_empty() == false and run.get("phase") == "reward"): inv.queue_free()
+	if not again: bag_loose = {}
 	var s: Control = SCREENS[name].new()
 	s.main = self
 	s.name = name.capitalize()
@@ -187,6 +192,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		await tw2.finished
 	curtain.color.a = 0.0
 	busy = false
+	if inv != null and is_instance_valid(inv) and not inv.is_queued_for_deletion(): inv.refresh()
 	if again:
 		_refreshed_at = Time.get_ticks_msec()
 		s.put_back(place)
@@ -334,30 +340,24 @@ func overlays_close_modals() -> void:
 	for c in overlays.get_children():
 		if c is Modal: c.queue_free()
 
-# the deck: cards on the left, the chosen one's sheet on the right
-func show_pool() -> void:
-	var items := []
-	for p in run.pool:
-		var d = Run.defFor(p)
-		items.append({"def": d, "foot": "Lv %d" % (1 + int(p.get("head", 0))) if int(p.get("head", 0)) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p)})})
-	var h := Kit.hbox(28)
-	var box := Kit.vbox(0)
-	box.custom_minimum_size = Vector2(560, 0)
-	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var shelf := Shelf.new()
-	shelf.setup(items, {"inspector": box, "sel": 0, "columns": 5, "width": 156, "gap": 18})
-	shelf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	# a big deck scrolls by itself, so the chosen card's sheet stays in view
-	var tall := clampi(ceili(run.pool.size() / 5.0) * 256 + 60, 580, 740)
-	var sc := ScrollContainer.new()
-	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.follow_focus = true
-	sc.custom_minimum_size = Vector2(5 * 156 + 4 * 18 + 44, tall - 8)
-	sc.add_child(Kit.margin(shelf, 16, 18, 12, 18))
-	h.add_child(sc)
-	h.add_child(box)
-	modal("Deck", h, 1580, tall)
+# the inventory; with `take` a building waits in it until it has a place (inventory.gd)
+func show_pool(take := {}) -> void:
+	for c in overlays.get_children():
+		if c is Inventory: return
+	var v := Inventory.new(); v.main = self
+	overlays.add_child(v)
+	v.build(take)
+	focus_default()
+
+func inventory() -> Control:
+	for c in overlays.get_children():
+		if c is Inventory and not c.is_queued_for_deletion(): return c
+	return null
+
+# the player moved buildings about in the inventory: nothing on the screen behind it changes
+func bag_arrange(layout: Dictionary) -> void:
+	if coop != null: coop.act("arrange", [layout])
+	elif Run.arrange(run, layout): save_run()
 
 # a relic: its picture, its name and what it does
 func relic_sheet(id: String, px := 110) -> Control:
@@ -755,6 +755,7 @@ func _coop_view(v: Dictionary) -> void:
 	var c: Dictionary = v.coop
 	var own := v.duplicate()
 	own.erase("coop"); own.erase("log"); own.erase("map")
+	own.pool = own.pool.map(func(e): var x: Dictionary = e.duplicate(); x.erase("at"); return x)   # moving buildings about redraws nothing
 	var sig := hash([own, c.phase, c.ready[c.me], c.votes[c.me]])
 	var old := _coop_sig
 	_coop_sig = sig

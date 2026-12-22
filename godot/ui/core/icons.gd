@@ -16,7 +16,7 @@ const GLY := {
 	"Unarmored": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z", "ArmorLight": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8", "Medium": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8", "Heavy": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6",
 	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
 	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
-	"menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
+	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
 }
 
 # the run screens' own icons (src/run-ui.js ICON), viewBox 0 0 32 32 unless the string brings its own svg

@@ -2621,7 +2621,18 @@
    "headStep": 1,
    "headStack": true,
    "headMax": 2,
-   "campLife": 1
+   "campLife": 1,
+   "bag": {
+    "w": 8,
+    "h": 6,
+    "start": [
+     5,
+     4
+    ],
+    "win": 2,
+    "elite": 4,
+    "midboss": 4
+   }
   },
   "NAMES": {
    "currency": "Crowns",

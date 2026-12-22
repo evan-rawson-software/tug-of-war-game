@@ -5,6 +5,7 @@ extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
+const Bag := preload("res://godot/run/bag.gd")
 
 var shelf: Shelf
 var _items: Array = []
@@ -61,7 +62,7 @@ func enter(_d := {}) -> void:
 		defs.append(d)
 		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
 		_items.append({"def": d, "gold": int(d.cost), "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
-			"actions": func(): return [_take_btn("Take", func(): _pick("building", i))]})
+			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
 	for i in ups.size():
 		var p = Run.entry(run, ups[i])
 		if p == null: continue
@@ -125,6 +126,12 @@ func _take_btn(text: String, fn: Callable) -> Button:
 	b.custom_minimum_size = Vector2(420, 72)
 	return b
 
+# a building goes to the snuggest free place in the inventory; with none, the inventory opens with it waiting to be placed
+func _take_building(i: int) -> void:
+	var id = main.run.offer.buildings[i]
+	if Bag.spot(main.run, id) != null: _pick("building", i)
+	else: main.show_pool({"id": id, "label": "Take", "act": "pick", "args": ["building", i]})
+
 func _pick(what: String, i: int) -> void:
 	main.run_act("pick", [what, i])
 
@@ -135,6 +142,8 @@ func _gained(o: Dictionary) -> Control:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	if g.get("crowns") != null and float(g.crowns) > 0:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
+	if int(g.get("room", 0) if g.get("room") != null else 0) > 0:
+		h.add_child(Kit.chip(Icons.glyph("grid", Pal.GOLD_LIGHT, 96), "+%d" % int(g.room), "Value", 40, "More room in your inventory"))
 	if g.get("relic") != null:
 		var r = Run.RELIC(g.relic)
 		h.add_child(Kit.chip(Icons.relic(g.relic, 96), str(r.name) if r else "", "Subhead", 40, Run.describeRelic(g.relic)))

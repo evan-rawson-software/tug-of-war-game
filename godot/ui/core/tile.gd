@@ -65,7 +65,7 @@ func setup(o: Dictionary) -> Button:
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
-	nm.add_theme_font_size_override("font_size", int(clampf(w / 9.0, 16, 22)))
+	nm.add_theme_font_size_override("font_size", int(clampf(w / 9.2, 14, 22)))
 	nm.add_theme_constant_override("line_spacing", -4)
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
