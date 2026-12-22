@@ -16,7 +16,19 @@ static func _defs(run: Dictionary) -> Array:
 static func _tags(run: Dictionary, extra = null) -> Dictionary:
 	var defs := _defs(run)
 	if extra != null: defs.append(extra)
-	return Sim.tagCounts(defs, Run.tagBonus(run))
+	return _sum(run, defs, Run.tagBonus(run))
+
+# the Twin Vow counts here as in battle: the biggest tags one building more, and the others only as what they are
+static func _sum(run: Dictionary, defs: Array, bonus: Dictionary) -> Dictionary:
+	var c := Sim.tagCounts(defs, bonus)
+	if Run.hasPact(run, "vow"): Sim.vow(c)
+	return c
+
+# whether this many of a tag gives its bonuses: always, but for the tags the Twin Vow silences
+static func _works(run: Dictionary, counts: Dictionary, tag: String) -> bool:
+	if not Run.hasPact(run, "vow"): return true
+	var order: Array = Sim.ssort((GD.FACTIONS + GD.ELEMENTS).filter(func(t): return counts.has(t)), func(a, b): return counts[b] - counts[a])
+	return tag in order.slice(0, int(Sim.C("vowTags")))
 
 static func count(run: Dictionary, extra = null) -> Dictionary:
 	var n := {}
@@ -29,15 +41,18 @@ static func brings(run: Dictionary, def: Dictionary) -> Dictionary:
 	var now := _tags(run)
 	var then := _tags(run, def)
 	var n := {}
-	for tag in [def.faction, def.element]: n[tag] = [int(now.get(tag, 0)), int(then[tag])]
+	for tag in [def.faction, def.element]:
+		if _works(run, then, tag): n[tag] = [int(now.get(tag, 0)), int(then[tag])]
 	return n
 
 # what a relic brings its faction or element to, the same way; nothing for one with a rule of its own
 static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	var r = Run.RELIC(id)
 	if r == null or not r.get("tag"): return {}
-	var n := int(_tags(run).get(r.tag, 0))
-	return {r.tag: [n, n + 1]}
+	var with := Run.tagBonus(run)
+	with[r.tag] = with.get(r.tag, 0) + 1
+	var then := _sum(run, _defs(run), with)
+	return {r.tag: [int(_tags(run).get(r.tag, 0)), int(then[r.tag])]} if _works(run, then, r.tag) else {}
 
 # what giving the building with this key a new faction or element (axis) brings that tag to: [now, then]. For the tag it has now: what it
 # falls to once it becomes `to` instead
@@ -47,7 +62,7 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 		if run.pool[i].key == key:
 			defs[i] = defs[i].duplicate()
 			if to != null: defs[i][axis] = to
-	return [int(_tags(run).get(tag, 0)), int(Sim.tagCounts(defs, Run.tagBonus(run)).get(tag, 0))]
+	return [int(_tags(run).get(tag, 0)), int(_sum(run, defs, Run.tagBonus(run)).get(tag, 0))]
 
 func setup(run: Dictionary) -> Control:
 	add_theme_constant_override("h_separation", 14); add_theme_constant_override("v_separation", 8)
@@ -56,8 +71,9 @@ func setup(run: Dictionary) -> Control:
 	return self
 
 func refresh(run: Dictionary, extra = null) -> void:
-	for c in get_children(): c.queue_free()
+	for old in get_children(): old.queue_free()
 	var n := count(run, extra)
+	var c := _tags(run, extra)
 	var keys := n.keys()
 	keys.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else (n[a] > n[b] if n[a] != n[b] else a < b))
 	for k in keys:
@@ -72,4 +88,5 @@ func refresh(run: Dictionary, extra = null) -> void:
 		pips.text = pt
 		pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ch.add_child(pips)
+		if not _works(run, c, k.substr(1)): ch.modulate.a = 0.4   # stopped by the Twin Vow
 		add_child(ch)

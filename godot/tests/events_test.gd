@@ -1,6 +1,8 @@
 # The bargains met at events (RUN.EVENTS) and the relic offers that lean toward what you own (run.gd drawRelics).
 extends "res://godot/tests/test.gd"
 
+const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
 	var r := Run.newRun(seed_value)
 	r.pool = []
@@ -96,6 +98,11 @@ func _vow() -> bool:
 	# three Shadow count as four; Undead comes before Storm at two each, and counts as three
 	ok(side.counts.Shadow == 4 and side.levels.Shadow == 4 and side.counts.Undead == 3 and side.levels.Undead == 2, "the two biggest count one more")
 	ok(side.counts.Storm == 2 and side.levels.Storm == 0 and side.levels.Elves == 0, "the others stop")
+	# the cards and the inventory count the same way, and say nothing of a tag that gives no bonus
+	var shown: Dictionary = TagCounts.count(r)
+	ok(shown.eShadow == 4 and shown.fUndead == 3 and shown.eStorm == 2, "the inventory counts as the battle does")
+	ok(TagCounts.relic_brings(r, "r_shadow") == {"Shadow": [4, 5]} and TagCounts.relic_brings(r, "r_fire") == {}, "a relic's count under the vow")
+	ok(TagCounts.brings(r, GD.DEF.d_shadow) == {"Shadow": [4, 5]}, "a building's count under the vow")
 	ok(is_same(r, Run.dropLostRelics(r)) and r.pacts == ["vow"], "a save keeps it")
 	return true
 
