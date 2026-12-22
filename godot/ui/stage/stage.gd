@@ -556,10 +556,15 @@ func _ruin(at: Vector3, T: Dictionary) -> void:
 	_mesh(K)
 	_mesh(R)
 	_flames(at + Vector3(0.6, 2.2, 0.3), 0.8)
+	# soft puffs that face the camera (solid balls read as hard dark discs: critic pass 12)
+	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 1)); gr.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
 	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(0.25, 0.22, 0.22, 0.35)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(0.25, 0.22, 0.22, 0.6); sm.albedo_texture = gt
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	for i in 6:
-		var m := MeshInstance3D.new(); m.mesh = Kit.ball(0.6 + i * 0.18, 10, 7); m.material_override = sm
+		var q := QuadMesh.new(); q.size = Vector2.ONE * (0.6 + i * 0.18) * 3.0
+		var m := MeshInstance3D.new(); m.mesh = q; m.material_override = sm
 		m.position = at + Vector3(0.3 + i * 0.25, 3.2 + i * 0.9, -0.2 - i * 0.3)
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_root.add_child(m)

@@ -315,6 +315,14 @@ func bag_checks() -> void:
 	var inv = main.inventory()
 	var b = inv.bag
 	ok(b._pieces.size() == 3 and b.all_placed(), "the inventory shows every building")
+	# its pieces use z of their own: a menu opened over it must still draw above all of them
+	main.open_settings(); await frames(2)
+	var sz: int = main.overlays.get_child(-1).z_index
+	var pz: int = b._over.z_index
+	var up: Node = b._over.get_parent()
+	while up != main.overlays: pz += up.z_index if up is CanvasItem else 0; up = up.get_parent()
+	ok(sz > pz, "Settings draws over the inventory (%d over %d)" % [sz, pz])
+	main.overlays.get_child(-1).close(); await frames(3)
 	# drag, dropping on free tiles; the save follows
 	await bag_mouse(bag_at(b, Vector2i(1, 0))); await bag_mouse(bag_at(b, Vector2i(1, 0)), true)
 	await bag_mouse(bag_at(b, Vector2i(2, 2))); await bag_mouse(bag_at(b, Vector2i(3, 2)))

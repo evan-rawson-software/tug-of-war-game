@@ -1,6 +1,6 @@
 # Co-op: waiting for the team (src/run-ui.js renderWait). Until everyone is ready, and while
 # the battle opens: the enemies at this stop, one for each player. The team strip shows who is
-# still picking.
+# still getting ready.
 extends "res://godot/ui/core/screen.gd"
 
 const Coop := preload("res://godot/run/coop.gd")

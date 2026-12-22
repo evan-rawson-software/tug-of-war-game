@@ -165,7 +165,8 @@ func _show_run(r: Dictionary) -> void:
 			g.add_child(rl)
 			g.add_child(Kit.label(str(int(b.rounds)) if int(b.rounds) else "", "Ink"))
 			g.add_child(Kit.label(_num(b.get("kills", 0)) if int(b.rounds) else "", "Ink"))
-		_detail.add_child(g)
+		var gm := MarginContainer.new(); gm.add_theme_constant_override("margin_right", 18); gm.add_child(g)   # clear of the scroll bar
+		_detail.add_child(gm)
 	if not r.relics.is_empty():
 		_detail.add_child(Kit.label("Relics", "InkHeading"))
 		var rr := HFlowContainer.new()
@@ -173,7 +174,7 @@ func _show_run(r: Dictionary) -> void:
 			if Run.RELIC(id) != null: rr.add_child(Kit.icon(Icons.relic(id, 96), 52, Run.describeRelic(id)))
 		_detail.add_child(rr)
 	if not r.pool.is_empty():
-		_detail.add_child(Kit.label("Deck", "InkHeading"))
+		_detail.add_child(Kit.label("Inventory", "InkHeading"))
 		var pics := HFlowContainer.new()
 		pics.add_theme_constant_override("h_separation", 10); pics.add_theme_constant_override("v_separation", 8)
 		for p in r.pool:
@@ -190,7 +191,7 @@ func _picture(d: Dictionary, head: int) -> Control:
 	v.tooltip_text = d.name + (", level %d" % (1 + head) if head else "")
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(Kit.icon(main.pictures.picture(d), 78))
-	var nm := Kit.label(d.name + (" +%d" % head if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
+	var nm := Kit.label(d.name + (" Lv %d" % (1 + head) if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size.x = w
 	v.add_child(nm)
 	return v

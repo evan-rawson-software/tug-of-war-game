@@ -910,8 +910,6 @@ func report() -> Dictionary:
 	var foe_b: Array = e.placed.duplicate()
 	foe_b.sort_custom(func(a, b): return a.dmgDone > b.dmgDone)
 	for b in foe_b: erows.append(_credit_row(b))
-	var loadout := []
-	for d in e.loadout: loadout.append(d.name)
 	# what beat you: the enemy buildings that dealt the most, and the damage type that hurt most
 	var beat := ""
 	if not w and not st.get("quit", false) and erows.size():
@@ -932,7 +930,6 @@ func report() -> Dictionary:
 		"you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"enemy_title": ("Echo base revealed: " + st.echo.name) if st.echo != null else ("The enemy base you faced" if players() > 1 else "Enemy base revealed"),
-		"enemy_line": "Gold mine Lv %d · Tower Lv %d · Loadout: %s" % [e.mine, T1.towerLvl, ", ".join(loadout)],
 		"enemy_bonus": bonus_lines(e), "beat": beat}
 
 func _credit_row(b) -> Dictionary:

@@ -1,5 +1,5 @@
 # The co-op team strip under the run's top bar (src/run-ui.js renderTeam): each player's colour ring, name and where
-# they are (at their stop, on the map, voted, picking, ready, in battle, left), and one line on what the team waits for.
+# they are (at their stop, on the map, voted, getting ready, ready, in battle, left), and one line on what the team waits for.
 # Shown on the run screens while this copy is in a co-op run (main.coop).
 extends PanelContainer
 
@@ -53,7 +53,7 @@ static func state_of(c: Dictionary, i: int) -> String:
 	if c.phase == "prep" or c.phase == "vote":
 		# in the vote everyone is on the map (the demo said "at their stop" there too, for a player yet to vote)
 		return "voted" if c.votes[i] != null else ("on the map" if c.done[i] or c.phase == "vote" else "at their stop")
-	if c.phase == "loadout": return "ready" if c.ready[i] else "picking"
+	if c.phase == "loadout": return "ready" if c.ready[i] else "getting ready"
 	if c.phase == "battle": return "in battle"
 	return ""
 
