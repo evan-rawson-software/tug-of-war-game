@@ -30,6 +30,8 @@ func _ready() -> void:
 	view.auto_draw = false
 	view.power.set_calm(a.has("--calm")); view.fx.calm = a.has("--calm")
 	view.units.look_of = _look
+	if a.has("--safe"):
+		view.units.set_safe(true); view.field.set_teams(["#2f7fd8", "#e39400"])
 	st = Sim.newBattle(GD.BUILDINGS.slice(0, 6).map(func(b): return b.id), Sim.rollEnemy(3), {})
 	Sim.startRound(st)
 	st.units.clear(); st.bySide[0].clear(); st.bySide[1].clear()
@@ -114,6 +116,33 @@ func _duel() -> void:
 		u.hp = 1e6; u.maxHp = 1e6; e.hp = 1e6; e.maxHp = 1e6; e.dmg = 0.0; e.spd = 0.0; e.traits = {}; u.lat = lat; e.lat = lat
 	a["--zoom"] = a.get("--zoom", "0.34")
 	await _film()
+
+# the building sheets' little stage (unit_stage.gd) at levels 1, 5 and 10: stills on top, one moving below
+func _cards() -> void:
+	view.visible = false; view.overlay.visible = false
+	var cl := CanvasLayer.new(); cl.layer = 9; add_child(cl)
+	var bg := ColorRect.new(); bg.color = Color("#efe2c4"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(bg)
+	var Stage := load("res://godot/ui/core/unit_stage.gd")
+	var off := Control.new(); off.position = Vector2(-50, -50); bg.add_child(off)   # nobody points here, so the stills stay still
+	var x := 20.0
+	for s in a["--units"].split(","):
+		var y := 20.0
+		for lv_ in [1, 5, 10]:
+			var c: Control = Stage.new().setup(_def(s), off, lv_, null if lv_ < 4 else "A")
+			c.position = Vector2(x, y); c.size = Vector2(236, 184); bg.add_child(c); y += 200
+		x += 250
+	var m: Control = Stage.new().setup(_def(a["--units"].get_slice(",", 0)), null, 10, "B")
+	m.position = Vector2(20, 640); m.size = Vector2(236, 184); bg.add_child(m)
+	var k := get_window().size.x / 1920.0
+	var im := Image.create(236 * 6, 184, false, Image.FORMAT_RGBA8)
+	for f in 170:
+		await get_tree().process_frame
+		if f % 6 == 0 and f / 6 > 18 and f / 6 <= 24:
+			await RenderingServer.frame_post_draw
+			var g := get_viewport().get_texture().get_image(); g.convert(Image.FORMAT_RGBA8)
+			im.blit_rect(g, Rect2i(Vector2i(Vector2(20, 640) * k), Vector2i(236, 184)), Vector2i(236 * (f / 6 - 19), 0))
+	await _shot("cards")
+	im.save_png(a["--out"].path_join("cards_live.png"))
 
 func _crowd() -> void:
 	seed(5)

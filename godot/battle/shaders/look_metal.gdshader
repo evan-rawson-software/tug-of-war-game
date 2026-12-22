@@ -27,5 +27,5 @@ void fragment() {
 	c += light * smoothstep(0.93, 0.98, g) * smoothstep(1.0, 0.98, g) * glint * motion * 0.8;
 	if (look.z > 0.0 && fract(sin(dot(floor(FRAGCOORD.xy / 2.0), vec2(12.98, 78.23))) * 43758.5) < look.z) discard;
 	ALBEDO = c * 0.45;
-	EMISSION = c * 0.62;
+	EMISSION = c * 0.52;
 }

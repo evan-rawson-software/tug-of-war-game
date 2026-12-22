@@ -49,6 +49,8 @@ var fx                                     # battle_fx.gd
 var calm := false
 var thin := 1.0                            # how much of it shows: 1 on an open lane, down to 0.35 on a packed one
 var usec := 0
+var _near := {}                            # how many units stand in each patch of the lane (CELL wide)
+const CELL := 2.6
 var _ring_mat: ShaderMaterial
 var _mote_mat: ShaderMaterial
 var _trails: Array = []                    # free ribbons
@@ -90,7 +92,12 @@ func set_teams(a: Color, b: Color) -> void:
 func begin(recs: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	var n := 0
-	for r in recs.values(): if r.look.stage >= 2 and r.dying < 0: n += 1
+	_near.clear()
+	for r in recs.values():
+		if r.dying >= 0: continue
+		if r.look.stage >= 2: n += 1
+		var c := Vector2i(floori(r.x / CELL), floori(r.z / CELL))
+		_near[c] = _near.get(c, 0) + 1
 	thin = lerpf(thin, clampf(BUSY / maxf(1.0, n), 0.35, 1.0), 0.1)
 	rings.n = 0; motes.n = 0; _bursts = 0
 	usec = Time.get_ticks_usec() - t0
@@ -99,11 +106,25 @@ func begin(recs: Dictionary) -> void:
 func mark(r, rr: float, top: float, fade: float) -> void:
 	var k: Looks.Look = r.look
 	if k.stage < 2 or fade <= 0.0: return
+	# among a crowd the ring, the motes and the shards fade, so single units stay easy to pick out
+	var want := clampf((_around(r.x, r.z) - 4.0) / 5.0, 0.0, 1.0)
+	r.crowd = move_toward(r.crowd, want, 0.03)
+	var step := roundi(r.crowd * Looks.FAINT)
+	if step != r.faint and r.dying < 0:
+		r.faint = step
+		Looks.show(r.mi, r.dress, k, 0.0, step)
+	fade *= 1.0 - 0.72 * r.crowd
 	var grow := minf(1.0, r.age / 0.35)
 	rings.add(Vector3(r.x, 0.045, r.z), rr * 3.1 * grow, 1.0, k.col, float(r.side), k.stage, 1.0 if k.path == "A" else (2.0 if k.path == "B" else 0.0), fade * lerpf(0.7, 1.0, thin), float(r.id % 63) * 0.1)
-	var many: float = COUNT[k.stage] * (0.4 if calm else thin)
+	var many: float = COUNT[k.stage] * (0.4 if calm else thin * (1.0 - 0.7 * r.crowd))
 	if many >= 1.0:
 		motes.add(Vector3(r.x, 0.05 + (0.8 if r.type == "flyer" else 0.0), r.z), rr * 1.25, top * 1.05, k.col, 1.0, float(r.id % 101) / 101.0, k.el, floorf(many), fade * (0.55 if calm else 0.9))
+
+# how many units are about a place, weighted by how much of each patch is close by
+func _around(x: float, z: float) -> float:
+	var fx_ := x / CELL - 0.5; var fz := z / CELL - 0.5
+	var i := floori(fx_); var j := floori(fz); var u := fx_ - i; var v := fz - j
+	return 2.0 * (_near.get(Vector2i(i, j), 0) * (1 - u) * (1 - v) + _near.get(Vector2i(i + 1, j), 0) * u * (1 - v) + _near.get(Vector2i(i, j + 1), 0) * (1 - u) * v + _near.get(Vector2i(i + 1, j + 1), 0) * u * v)
 
 func end() -> void:
 	rings.end(); motes.end()

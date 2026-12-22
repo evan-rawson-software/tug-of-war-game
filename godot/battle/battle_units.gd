@@ -111,9 +111,10 @@ class Rec:
 	var dress: MeshInstance3D     # the pieces that show them
 	var trail = null              # its weapon's streak while it swings (unit_power.gd)
 	var swings := 0               # blows struck
+	var crowd := 0.0              # 0..1: how packed the lane is round it
+	var faint := 0
 	var grand := false            # this swing is a flourish
 	var ca_prev := -1.0
-	var pulse := 0.0              # the ring's last strength sent to the shader
 
 var full_models := false          # true: the full models instead of the light copies
 var recs := {}                    # unit id -> Rec
@@ -132,6 +133,19 @@ var art_set := ""                 # the art set the models came from ("" until t
 func _ready() -> void:
 	var gs := get_node_or_null("/root/GameSettings")
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": refresh_art())
+
+# the two sides' cloth: standard, or the colourblind-safe pair (docs/accessibility.md)
+static var safe_teams := false
+static func team_col(side: int) -> Color:
+	return Color(["#2f7fd8", "#e39400"][side]) if safe_teams else Color(L.TEAMS[side].main)
+
+# the setting changed: the units on the lane change their cloth
+func set_safe(on: bool) -> void:
+	safe_teams = on
+	for r in recs.values():
+		var tc := team_col(r.side)
+		r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
+	if power: power.set_teams(team_col(0), team_col(1))
 
 func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
@@ -329,7 +343,7 @@ func _acquire(u) -> Rec:
 	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8)
 	add_child(r.node)
 	r.node.visible = true
-	var tc := Color(L.TEAMS[u.side].main)
+	var tc := team_col(u.side)
 	r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	r.mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
@@ -572,7 +586,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			# a powerful unit burns away into its element instead of sinking
 			y = 0.0
 			var gone := clampf((r.dying - (D - 1.15)) / 1.0, 0.0, 1.0)
-			Looks.show(r.mi, r.dress, r.look, gone)
+			Looks.show(r.mi, r.dress, r.look, gone, r.faint)
 	s *= 1.0 + GROW[r.look.stage]
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 else _flourish(r)
 	y += fl.x * s

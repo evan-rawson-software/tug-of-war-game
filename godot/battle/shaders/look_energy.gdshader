@@ -5,6 +5,8 @@ render_mode unshaded, cull_back, depth_draw_never, blend_premul_alpha, shadows_d
 
 uniform float flow = 0.6;
 uniform float motion = 1.0;
+uniform float faint = 0.0; // 0..1: the shards fade among a crowd
+uniform float dusk = 0.0;  // Shadow: dark hearts and bright edges
 uniform vec3 elem_col : source_color = vec3(1.0);
 uniform vec4 look = vec4(0.0, 1.0, 0.0, 0.0); // x: stage, y: strength, z: dissolve, w: tier
 varying vec4 c;
@@ -33,7 +35,8 @@ void fragment() {
 		float edge = smoothstep(0.35, 0.9, fr);
 		vec3 body = mix(elem_col * 0.75, elem_col * 1.15, nz);
 		body = mix(body, hot, max(edge * 0.7, smoothstep(0.55, 1.0, UV.x) * 0.8));
-		float a = c.a * s * mix(1.0, 0.75, UV.x);
+		body = mix(body, mix(elem_col * 0.16, elem_col * 1.3, max(edge, UV.x * UV.x)), dusk);
+		float a = c.a * s * mix(1.0, 0.75, UV.x) * (1.0 - faint * 0.88);
 		ALBEDO = body * a;
 		ALPHA = a * 0.85;
 	}

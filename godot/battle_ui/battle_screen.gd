@@ -722,6 +722,8 @@ func set_access(o: Dictionary) -> void:
 	UI.text_k = float(o.get("text", 1.0))
 	UI.colorblind = o.get("colorblind", false)
 	BM.TEAM = ["#2f7fd8", "#e39400"] if UI.colorblind else ["#3d6fd6", "#cc4538"]
+	view.units.set_safe(UI.colorblind)
+	view.field.set_teams(BM.TEAM)
 	board.models.clear()
 	for c in board.get_children():
 		if c is Node3D and c.has_meta("top") and c.name.begins_with("B"): c.queue_free()

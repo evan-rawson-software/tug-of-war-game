@@ -20,7 +20,7 @@ const SHARD := [[1.0, 0.4, -0.16, 0.0], [0.95, 0.75, 0.0, 0.0], [0.75, 0.4, 0.0,
 const TIERS := {"Bronze": 0, "Silver": 1, "Gold": 2}
 const ELEMENTS := ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light"]
 # the elements as light: a step more saturated than battle_lane.gd's ECOL, which are made for tinting pale paint
-const ECOL := {"Fire": "#ff8a2a", "Frost": "#6fd0ff", "Storm": "#b79bff", "Earth": "#d9a05a", "Shadow": "#9a6bff", "Light": "#fff2c0"}
+const ECOL := {"Fire": "#ff7a1e", "Frost": "#4fe0f2", "Storm": "#7c74ff", "Earth": "#c98a3c", "Shadow": "#b52ce6", "Light": "#f6e8b6"}
 # the summons come from no building: the two giants are always grand, the rest plain
 const SUMMONS := {"Bone Colossus": [2, 2], "Greater Demon": [2, 2]}
 
@@ -73,6 +73,7 @@ static func of(st: Dictionary, u) -> Look:
 # one for each tier, and for each element at each stage and step of burning away: the pieces use no instance uniforms,
 # because OpenGL has room for only 256 instances with them, and the bodies need those
 const GONE := 6                   # steps of burning away
+const FAINT := 5                  # steps of fading in a crowd
 static var _mats := {}
 static var _calm := false
 static func _tune(m: ShaderMaterial, col: Color, stage: int, tier: int, gone: int) -> void:
@@ -84,20 +85,22 @@ static func metal(tier: int, gone := 0) -> ShaderMaterial:
 	var k := "m%d %d" % [tier, gone]
 	if not _mats.has(k):
 		var m := ShaderMaterial.new(); m.shader = METAL
-		var c: Array = [["#5a3418", "#b87a42", "#f0c290"], ["#354058", "#8496b2", "#dfe9fb"], ["#7a3c06", "#eca01e", "#fff0a8"]][tier]
+		var c: Array = [["#5a3418", "#b87a42", "#f0c290"], ["#26303f", "#6b7f9e", "#c3d2ea"], ["#7a3c06", "#eca01e", "#fff0a8"]][tier]
 		m.set_shader_parameter("dark", Color(c[0])); m.set_shader_parameter("mid", Color(c[1])); m.set_shader_parameter("light", Color(c[2]))
 		m.set_shader_parameter("glint", 1.0 if tier == 2 else 0.0)
 		_tune(m, Color.WHITE, 0, tier, gone)
 		_mats[k] = m
 	return _mats[k]
 
-static func energy(l: Look, gone := 0) -> ShaderMaterial:
-	var k := "e%d %d %d" % [l.col.to_rgba32(), l.stage, gone]
+static func energy(l: Look, gone := 0, faint := 0) -> ShaderMaterial:
+	var k := "e%d %d %d %d" % [l.col.to_rgba32(), l.stage, gone, faint]
 	if not _mats.has(k):
 		var m := ShaderMaterial.new(); m.shader = ENERGY
 		m.set_shader_parameter("flow", [1.5, 0.35, 1.1, 0.3, 0.7, 0.6][l.el])
 		m.render_priority = 1
 		_tune(m, l.col, l.stage, 0, gone)
+		m.set_shader_parameter("faint", float(faint) / FAINT)
+		m.set_shader_parameter("dusk", 1.0 if l.el == 4 else 0.0)
 		_mats[k] = m
 	return _mats[k]
 
@@ -259,7 +262,7 @@ static func fit(mi: MeshInstance3D, sk: Skeleton3D, tier: int, el: int, top: flo
 	var head := {} if siege else _first(B, HEADS)
 	if siege: _siege(M, E, B, chest, tier)
 	elif not chest.is_empty(): _body(M, E, B, chest, head, tier, el, top)
-	_sheath(E, B)
+	_sheath(E, B, el == 5)
 	F.mesh = ArrayMesh.new()
 	M.commit(F.mesh, "metal")
 	E.commit(F.mesh, "energy")
@@ -402,7 +405,7 @@ static func _siege(M: Geo, E: Geo, B: Dictionary, body: Dictionary, tier: int) -
 				E.blade(p0, p0 + Vector3(sx * 0.7, 1.0, -0.25).normalized() * u * (0.5 if st == 3 else 0.85), Vector3(0, 0, 1), u * 0.09, u * 0.05, Vector3.ZERO, 1.0, 0.9)
 
 # a skin of energy over the weapon (or the claws), brightest at its tip
-static func _sheath(E: Geo, B: Dictionary) -> void:
+static func _sheath(E: Geo, B: Dictionary, pale: bool) -> void:
 	var parts := []
 	for nm in WEAPONS: if B.has(nm) and B[nm].box != null: parts.append(B[nm])
 	var claws := parts.is_empty()
@@ -415,6 +418,9 @@ static func _sheath(E: Geo, B: Dictionary) -> void:
 		# the tip is the end farther from the hand (the body's middle line is close enough)
 		var flip: bool = absf(bx.position[ax] - (0.9 if ax == 1 else 0.0)) > absf(bx.end[ax] - (0.9 if ax == 1 else 0.0))
 		var grow := clampf(ln * 0.02, 0.012, 0.03)
+		# a broad weapon (a cleaver, a shield, a cannon) takes a thinner coat, so its own paint still shows
+		var broad := bx.size[0] + bx.size[1] + bx.size[2] - ln - minf(bx.size[0], minf(bx.size[1], bx.size[2]))
+		var coat := clampf(0.3 / maxf(0.05, broad), 0.35, 1.0) * (0.7 if pale else 1.0)
 		for i in range(0, e.v.size(), 3):
 			for q in 3:
 				var p: Vector3 = e.v[i + q]; var nn: Vector3 = e.n[i + q]
@@ -422,7 +428,7 @@ static func _sheath(E: Geo, B: Dictionary) -> void:
 				if flip: k = 1.0 - k
 				if claws: k = 0.8
 				var ot: int = (ax + 1) % 3
-				E.vert(p + nn * grow, nn, Vector2(k, p[ot] * 2.0), 0.0, smoothstep(0.15, 0.6, k) * 0.8)
+				E.vert(p + nn * grow, nn, Vector2(k, p[ot] * 2.0), 0.0, smoothstep(0.15, 0.6, k) * 0.8 * coat)
 
 # the ribbon the weapon's tip sweeps round the blow, read from the attack clip itself. `n` must be in the tree
 static func sweep(F: Fit, n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, ap: AnimationPlayer, hit: float, clip := "attack") -> void:
@@ -433,7 +439,7 @@ static func sweep(F: Fit, n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, ap: Ani
 		for nm in ["hand_R", "hand_L"]: if B.has(nm) and B[nm].box != null: names.append(nm)
 	if names.is_empty(): return
 	F.trail_a = maxf(0.0, hit - 6.0 / 24.0); F.trail_b = minf(ap.get_animation(clip).length, hit + 4.0 / 24.0)
-	var steps := 14
+	var steps := 32
 	var best := []; var far := 0.0
 	ap.play(clip)
 	for nm in names:
@@ -475,13 +481,13 @@ static func dress(mi: MeshInstance3D, F: Fit) -> MeshInstance3D:
 	o.skeleton = mi.skeleton
 	return o
 
-# sets a dressed model to a look. gone 0..1: how far it has burned away
-static func show(mi: MeshInstance3D, o: MeshInstance3D, k: Look, gone := 0.0) -> void:
+# sets a dressed model to a look. gone 0..1: how far it has burned away; faint 0..FAINT: how far its shards have faded
+static func show(mi: MeshInstance3D, o: MeshInstance3D, k: Look, gone := 0.0, faint := 0) -> void:
 	mi.set_instance_shader_parameter("look", Vector4(gone, k.tier, k.stage, 0.0))
 	if o == null: return
 	var step := clampi(ceili(gone * GONE), 0, GONE)
 	o.visible = (k.tier > 0 or k.stage > 0) and step < GONE
 	if not o.visible: return
 	for i in o.mesh.get_surface_count():
-		var m := metal(k.tier, step) if o.mesh.surface_get_name(i) == "metal" else energy(k, step)
+		var m := metal(k.tier, step) if o.mesh.surface_get_name(i) == "metal" else energy(k, step, faint)
 		if o.get_surface_override_material(i) != m: o.set_surface_override_material(i, m)
