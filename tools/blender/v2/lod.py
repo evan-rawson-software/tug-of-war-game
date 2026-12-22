@@ -23,11 +23,15 @@ KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': 
         'o_fire': ('gob', 'frame'),   # a building: the goblin in the Doomflinger Pit's bucket, the catapult's arm and legs
         'thunder_rider': ('rider', 'rchest', 'head', 'rarm', 'rfore', 'rhand', 'shield')}
 KEEP_SHARE = 0.3
-SHARES = {'e_fire': 0.4, 'e_storm': 0.35}      # a bigger share for models whose kept parts are most of their outline
 # buildings: the Boneyard's bent arm is its shape, the Pale Sanctum's priest its unit, the Imp Warren's crescent and imps both
 KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
 # the Pikeyard's rank of pikes, the Ember Range's and the Stormbow Lodge's great bows, the Sunfire Circle's staves, the Nightblade Den's swords and hooded face
 KEEP.update({'h_earth': ('pikes',), 'h_fire': ('bow',), 'e_storm': ('bow', 'string', 'aim'), 'e_fire': ('staves', 'flame', 'fire', 'tipf'), 'e_shadow': ('swords', 'face', 'moon')})
+# the foundry's carved face, the vault's runes and staff, the kennels' wolves, the warrens' grunt, the camp's skull poles and archer
+KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'whead', 'pup', 'pole'), 'o_earth': ('grunt', 'pole', 'marks'), 'o_shadow': ('hunter', 'skulls', 'pole')})
+KEEP_SHARES = {'e_fire': 0.4, 'e_storm': 0.35, 'o_frost': 0.52, 'o_shadow': 0.48, 'o_earth': 0.38, 'd_shadow': 0.4}     # their own share of the budget, where the kept parts are the point of the building
+# models cut with their seams welded: one big curved skin (the warrens' hides) would crack open along its texture seams otherwise
+WELD = {'o_earth'}
 
 
 def building_target(slug):
@@ -48,7 +52,7 @@ def tris_of_mesh(me):
 def lod(slug):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     src = os.path.join(ASSETS, slug + '.glb')
-    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE')
+    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=slug in WELD)
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
@@ -71,7 +75,7 @@ def lod(slug):
         bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
         part = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob != o][0]
         kt, rt = tris_of(part), tris_of(o)
-        k_want = min(kt, want * SHARES.get(slug, KEEP_SHARE))
+        k_want = min(kt, want * KEEP_SHARES.get(slug, KEEP_SHARE))
         decimate(part, k_want / max(1, kt))
         decimate(o, (want - tris_of(part)) / max(1, rt))
         for ob in bpy.data.objects: ob.select_set(ob in (o, part))

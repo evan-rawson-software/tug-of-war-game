@@ -1,1 +1,1 @@
-{"top": 1.46, "crest": [-0.19, 1.46, -0.14], "slug": "d_fire", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 4358}
+{"top": 1.82, "crest": [-1.5, 1.82, -0.5], "shape": "#..#/####", "slug": "d_fire", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 6438}
