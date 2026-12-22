@@ -3,7 +3,8 @@
 # when run with --shots <dir> (see its header); --size WxH sets the window first; --ghost takes the placing ghost's
 # pictures instead (fits, blocked, turned, touch with its Place button, too dear); --shapes a full base of differently
 # shaped, partly turned buildings with one in the Moonwell's hole (alone, one selected, a ghost that fits, one that
-# doesn't, the same turned, and the enemy's base in the report) and --levels the same base with level 3, 6 and 9 pieces and both path standards.
+# doesn't, the same turned, and the enemy's base in the report); --base the build area in round 5 (a ghost that fits, one that
+# doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -29,6 +30,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	scr.hud.hide_banner()
 	if "--ghost" in args:
 		await _ghost_shots(pre)
+		return
+	if "--base" in args:
+		await _base_shots(pre, args)
 		return
 	if "--shapes" in args:
 		await _shape_shots(pre, "--levels" in args)
@@ -173,6 +177,64 @@ func _shape_shots(pre: String, levels: bool) -> void:
 	ctl.quit_battle()
 	await _wait(3.4)
 	await _shot(pre + "shapes_05_report")
+
+# the build area: a base in round 5, some tiles still closed, the next ones staked out, the gold mine at level 3
+const MIDGAME := [["h_storm", 1, 1, 0, 2, 0], ["de_light", 4, 1, 1, 3, 0], ["d_frost", 1, 3, 2, 1, 0], ["o_shadow", 2, 4, 0, 2, 0]]
+func _base_shots(pre: String, args: Array) -> void:
+	var s = ctl.side()
+	var cam = scr.view.camera
+	if "--mine" in args:
+		scr.board.calm = true      # no coins flying
+		for lv in 9:
+			s.mine = lv; scr.board.sync()
+			cam.zoom = 0.5; cam.centre_on(scr.board.to_global(Vector3(-5.72, 0.6, 1.0)))
+			await _wait(0.25)
+			await _shot(pre + "mine_%d" % lv)
+		return
+	await _shot(pre + "base_00_round1")
+	ctl.st.round = 5
+	for i in 4 * int(Sim.C("unlockPerRound")): s.unlocked[GD.UNLOCK_ORDER[i]] = true
+	var base := []
+	for e in MIDGAME:
+		if Sim.canPlace(s, GD.DEF[e[0]], e[1], e[2], e[3]): base.append(e); Sim.setBase(ctl.st, 0, {"b": base})
+		else: print("no room for ", e)
+	s.gold = 400.0; s.mine = 3
+	ctl.deselect()
+	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	await _wait(0.5)
+	await _shot(pre + "base_01_plain")
+	ctl.pick_card("o_earth")
+	for k in 4:
+		var found := false
+		for q in [Vector2(4.5, 4.5), Vector2(5.5, 4.5), Vector2(5.5, 3.5), Vector2(4.5, 3.5)]:
+			scr.board.set_pointer(q)
+			if scr.board.ghost_fits: found = true; break
+		if found: break
+		ctl.turn()
+	await _wait(0.5)
+	await _shot(pre + "base_02_fits")
+	scr.board.set_pointer(Vector2(3.5, 2.5))
+	await _wait(0.4)
+	await _shot(pre + "base_03_blocked")
+	# the colourblind-safe colours, then Surveyor's Stakes in round 1 (6 tiles more), then the same base in combat
+	scr.set_access({"colorblind": true})
+	ctl.deselect(); scr.board.sync()
+	await _wait(0.4)
+	await _shot(pre + "base_04_safe_colours")
+	scr.set_access({"colorblind": false})
+	ctl.start_round()
+	await _wait(2.5)
+	scr.hud.hide_banner()
+	cam.look_at_base()
+	await _shot(pre + "base_05_combat")
+	ctl.quit_battle(); s = ctl.side()
+	var setup: Dictionary = ctl.setup
+	scr.start(setup, {"record": {}})
+	s = ctl.side(); s.rules["stakes"] = true
+	for i in int(Sim.C("stakesTiles")): s.unlocked[GD.UNLOCK_ORDER[i]] = true
+	scr.board.sync(); scr.hud.hide_banner()
+	await _wait(1.2)
+	await _shot(pre + "base_06_stakes")
 
 # an ability going off on the lane (its burst and ring, the unit's move), close up with the unit picked; then a unit
 # with statuses on it, picked, so the console lists them

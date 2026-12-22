@@ -145,9 +145,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	BM.prefetch(defs)
 	view.show_battle(ctl.st)
 	view.units.selected = -1
-	board.models.clear()
-	for c in board.get_children():
-		if c.name.begins_with("B") and c is Node3D and c.has_meta("top"): c.queue_free()
+	board.clear_models()
 	board.sync()
 	hud.start_battle()
 	_fit_build_view()
@@ -724,9 +722,7 @@ func set_access(o: Dictionary) -> void:
 	BM.TEAM = ["#2f7fd8", "#e39400"] if UI.colorblind else ["#3d6fd6", "#cc4538"]
 	view.units.set_safe(UI.colorblind)
 	view.field.set_teams(BM.TEAM)
-	board.models.clear()
-	for c in board.get_children():
-		if c is Node3D and c.has_meta("top") and c.name.begins_with("B"): c.queue_free()
+	board.clear_models()
 	board.quiet = true
 	if not ctl.st.is_empty(): board.sync()
 	board.quiet = false
