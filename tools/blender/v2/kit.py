@@ -509,6 +509,7 @@ class Unit:
         vs = [o.matrix_world @ v.co for v in o.data.vertices]; hv = max(vs, key=lambda v: v.z)
         crest = [round(hv.x, 3), round(hv.z, 3), round(-hv.y, 3)]
         meta_extra = {'top': round(hv.z, 3), 'crest': crest}
+        if self.shape: meta_extra['shape'] = '/'.join(self.shape.rows)   # the game draws the model as it is when this matches
         meta = {**meta_extra, 'slug': self.slug, 'hit': hit if hit is not None else round(fr.get('attack', 24) * 0.4),
                 'abilityHit': ability_hit if ability_hit is not None else (round(fr['ability'] * 0.4) if 'ability' in fr else None),
                 'actions': fr, 'tris': tris}
