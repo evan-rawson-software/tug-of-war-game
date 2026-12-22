@@ -57,15 +57,12 @@ static func state_of(c: Dictionary, i: int) -> String:
 	if c.phase == "battle": return "in battle"
 	return ""
 
+# what the team waits for, only when it isn't plain from the names above
 static func wait_line(run: Dictionary) -> String:
 	var c: Dictionary = run.coop
-	var me: int = c.me
 	if c.phase == "prep" or c.phase == "vote":
-		if run.phase != "map": return "Finish this stop. The team moves on together."
-		if c.votes[me] == null: return "Vote for the next stop. The team moves when everyone has voted."
-		return "Waiting for the others. Most votes wins; a tie goes to %s's vote." % c.names[0]
-	if c.phase == "loadout":
-		return "Waiting for the others to pick." if c.ready[me] else "Pick your loadout. The battle starts when everyone is ready."
+		if run.phase != "map": return ""
+		return "Vote for the next stop." if c.votes[c.me] == null else "Most votes wins. %s breaks ties." % c.names[0]
 	return ""
 
 func show_for(main: Node) -> void:
