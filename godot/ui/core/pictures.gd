@@ -72,7 +72,7 @@ func _run() -> void:
 		var target := Vector3(0, top * 0.4, 0)
 		if m.has_meta("tops"):
 			var f := Shape.frame(job[1], m.get_meta("tops"), az, el, _cam.fov, float(SIZE.x) / SIZE.y)
-			target = f[0]; d = f[1] * 1.06
+			target = f[0]; d = f[1] * 1.13
 		_cam.position = target + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 		_cam.look_at(target)
 		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE

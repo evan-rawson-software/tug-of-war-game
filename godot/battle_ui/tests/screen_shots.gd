@@ -3,7 +3,7 @@
 # when run with --shots <dir> (see its header); --size WxH sets the window first; --ghost takes the placing ghost's
 # pictures instead (fits, blocked, turned, touch with its Place button, too dear); --shapes a full base of differently
 # shaped, partly turned buildings with one in the Moonwell's hole (alone, one selected, a ghost that fits, one that
-# doesn't, the same turned) and --levels the same base with level 3, 6 and 9 pieces and both path standards.
+# doesn't, the same turned, and the enemy's base in the report) and --levels the same base with level 3, 6 and 9 pieces and both path standards.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -160,13 +160,19 @@ func _shape_shots(pre: String, levels: bool) -> void:
 	Sim.setBase(ctl.st, 0, {"b": base.slice(0, 5)})
 	ctl.pick_card("o_earth"); scr.board.sync()
 	for k in 4:
-		scr.board.set_pointer(Vector2(4.5, 5.5))
+		scr.board.set_pointer(Vector2(5.5, 1.5))
 		await _wait(0.6)
 		await _shot(pre + "shapes_03_ghost_turn%d" % k)
 		ctl.turn()
 	scr.board.set_pointer(Vector2(3.5, 1.5))
 	await _wait(0.6)
 	await _shot(pre + "shapes_04_ghost_blocked")
+	# the enemy's base in the report
+	ctl.deselect()
+	Sim.setBase(ctl.st, 1, {"b": base})
+	ctl.quit_battle()
+	await _wait(3.4)
+	await _shot(pre + "shapes_05_report")
 
 # an ability going off on the lane (its burst and ring, the unit's move), close up with the unit picked; then a unit
 # with statuses on it, picked, so the console lists them

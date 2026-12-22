@@ -39,6 +39,7 @@ const WOOD_D := "#6a4428"
 static var _parts := {}
 static var _cache := {}       # look key -> {mesh, moving: [[anim, Transform3D, mesh]], top}
 static var _mats := {}
+static var _tall := {}        # building, model and guard -> _tops()
 static var _haze: Material
 static var _wb := {}          # glb path -> {path, parts: [{mesh, kind, tex}], aabb, h, nodes} or {} when it failed
 static var _wb_tex := {}      # texture key -> the model's painted texture
@@ -169,14 +170,16 @@ static func _build(id: String, def: Dictionary, lv: int, team: int, path: String
 			# right; it turns with the building
 			var at := Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * (GUARD_H / float(U.h))), Shape.at(sh, sh.front, Y0) + Vector3(-0.25, 0, 0.28))
 			_wb_parts(still, U, at, tcol, gcol)
+	# without the level pieces: a flagpole would make its whole tile tall
+	var tk := "%s|%s|%s" % [id, wb.M.path if not wb.is_empty() else "", guard]
+	if not _tall.has(tk): _tall[tk] = _tops(sh, _bake(still))
 	var extra := _level_parts(def, sh, lv, team, s, path)
 	still.append_array(extra.still)
 	for m in extra.moving: groups.append(m)
 	var moving := []
 	for gr in groups:
 		if gr[2].size(): moving.append([gr[0], gr[1], _bake(gr[2])])
-	var mesh := _bake(still)
-	return {"mesh": mesh, "moving": moving, "top": float(s.top), "tops": _tops(sh, mesh)}
+	return {"mesh": _bake(still), "moving": moving, "top": float(s.top), "tops": _tall[tk]}
 
 # how high the model stands on each tile: {tile: height} (a pointer is tested against these, so a notch or a hole is open)
 static func _tops(sh: Dictionary, mesh: ArrayMesh) -> Dictionary:
