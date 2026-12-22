@@ -28,9 +28,30 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 
 - Commanders (passive, unique building, tower change) and choosing one before a run.
 - Difficulty tiers and their modifiers; account experience and unlocks.
-- Battlefield modifiers.
 - Boss mechanics beyond the two boss rules, Swarm Lord and Last Stand.
 - Everything under "Decided, not built yet" in `docs/design-decisions.md`: the grid inventory and the two new factions.
+
+## Battle twists
+
+Every battle and elite between the mid-run boss and the last boss is fought under one rule, the same for both sides. Its badge is on the stop from the start of the run, its text in the stop's pop-up, and in battle a chip under the round (hover it for the text). They are `RUN.TWISTS` in `game_data.json`; `"on": false` leaves one out of new runs. Names and numbers are Claude's.
+
+| Twist | The rule | What it asks of a build |
+|---|---|---|
+| Tight Quarters | Both bases start with 9 open tiles (3 by 3), then grow by 3 a round as always | Small shapes first |
+| Ley Line | Buildings on the glowing row (the middle one) send units with 40% more damage | Turning shapes so that many touch one row |
+| Thick Fog | No unit has a range above 7 | Melee and tough casters; ranged units lose their distance |
+| Scorched Ground | Units walking the middle 20 m of the lane lose 4% of their health a second | Flyers and long range |
+| Masons' Strike | Building upgrades cost twice as much | A wide deck and head starts, not one carry |
+| Empty Veins | Gold mines are closed; both sides start with 300 more gold | A strong opening |
+| Rust Moon | Every unit counts as Unarmored | Slashing; Magic is at its worst |
+| Restless Dead | Every unit that falls rises as a skeleton (110 health, 11 damage) for the other side | Few strong units, not swarms |
+| Gathered Banners | Every faction and element in a base counts 1 higher | Placing the building that reaches 2, 4 or 6 |
+| Crumbling Walls | Both towers start with 50% of their life | Speed over saving |
+
+- `godot/sim/twists.gd` deals them: never two alike on one floor or one after the other on a road, and with random numbers of its own, so the rest of a seed's run is the same with or without them. A stop's twist is `node.enemy.modifier`; `Run.twist(node)` gives its name and text.
+- Any battle can have any of them, several at once: `Sim.newBattle(ids, enemy, {"twists": ["fog", "rust"]})`. What each does is in `sim.gd` (`st.twists`, `side.twists`).
+- A stop with an Echo has no twist, because an Echo's base was built under the usual rules, and a battle under a twist is not kept as an Echo. When Echoes come back, decide which of the two a stop gets.
+- `sims.gd twist=fog` plays runs with only that one, `twist=none` with none.
 
 ## Code
 

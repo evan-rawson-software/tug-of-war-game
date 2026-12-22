@@ -79,6 +79,9 @@ func _draw() -> void:
 	draw_polygon(_quad(0.0, -lh, L.TOWER_X[1] + 2.0, lh), PackedColorArray([road[1], road[2], road[2], road[1]]))
 	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, -lh), to_map(L.TOWER_X[1] + 2.0, -lh)]), Color("#b5a88c"), 1.5)
 	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, lh), to_map(L.TOWER_X[1] + 2.0, lh)]), Color("#5e4428"), 1.5)
+	if ctl and not ctl.st.is_empty() and ctl.st.get("twists", {}).has("scorch"):
+		var half: float = float(ctl.st.twists.scorch.half) * L.SX
+		draw_colored_polygon(_quad(-half, -lh, half, lh), Color(0.85, 0.25, 0.08, 0.45))
 	# your base: a stone square
 	if base_box.has_area():
 		var q := _quad(base_box.position.x, base_box.position.y, base_box.end.x, base_box.end.y)

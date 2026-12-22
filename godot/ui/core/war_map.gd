@@ -272,6 +272,10 @@ func _stop(id: int) -> void:
 	draw_circle(p, r - 6, Color(face.lerp(Color("#8d7a5c"), 0.45) if s == "done" else face, a), true, -1, true)
 	var z := Vector2.ONE * r * 1.22
 	draw_texture_rect(Icons.map_glyph(t), Rect2(p - z / 2, z), false, Color(1, 1, 1, a))
+	var tw = Run.twist(_node[id])   # the battle twist's badge on its shoulder
+	if tw != null and s != "done":
+		var w := Vector2.ONE * (50.0 if r > 40 else 43.0)
+		draw_texture_rect(Icons.twist(tw.id, 96), Rect2(p + Vector2(r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
 	if s == "done": _tick(p + Vector2(r * 0.72, r * 0.68), 12)
 
 func _tick(p: Vector2, r: float) -> void:

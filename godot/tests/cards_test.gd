@@ -136,6 +136,9 @@ func _numbers() -> void:
 		agree(r.name + " label", r.short, RELICS.get(r.id, []))
 	var BOSS := {"swarm": [G.swarmN, pc(G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
 	for r in GD.RUN.BOSS_RULES: agree(r.name, r.text, BOSS.get(r.id, []))
+	var TWISTS := {"tight": func(v): return [v.start * v.start], "ley": func(v): return [pc(v.dmg)], "fog": func(v): return [v.range], "scorch": func(v): return [pc(v.hp)],
+		"strike": func(v): return [], "veins": func(v): return [v.gold], "banners": func(v): return [v.n], "crumble": func(v): return [pc(v.life)]}
+	for t in GD.RUN.TWISTS: agree(t.name, t.text, TWISTS[t.id].call(t.v) if TWISTS.has(t.id) else [])
 
 # ---- the numbers sim.gd keeps to itself, measured by playing them out ----
 func field(player := {}) -> void:

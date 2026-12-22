@@ -7,6 +7,7 @@ const Kit := preload("res://godot/battle/battle_kit.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const GROUND_SHADER := preload("res://godot/battle/shaders/ground.gdshader")
 const ROAD_SHADER := preload("res://godot/battle/shaders/road.gdshader")
+const SCORCH_SHADER := preload("res://godot/battle/shaders/scorch.gdshader")
 const PLAZA_SHADER := preload("res://godot/battle/shaders/plaza.gdshader")
 const FLOOR_DIR := "res://godot/battle/textures/floor/"   # painted by tools/paint_floor.py
 const PLAZA_SIZE := 9.6       # world units across plaza.png
@@ -152,6 +153,23 @@ func _noise_tex() -> Texture2D:
 		var fn := FastNoiseLite.new(); fn.frequency = 0.012; fn.fractal_octaves = 3; fn.seed = 11
 		_noise = ImageTexture.create_from_image(fn.get_seamless_image(256, 256))
 	return _noise
+
+# the Scorched Ground twist: a charred strip with embers in its cracks across the middle of the lane. half: metres of lane each
+# way from the middle, 0 for none
+var _scorch: MeshInstance3D
+func set_scorch(half: float) -> void:
+	if _scorch: _scorch.queue_free(); _scorch = null
+	if half <= 0: return
+	_scorch = MeshInstance3D.new(); _scorch.name = "Scorched"
+	var pm := PlaneMesh.new(); pm.size = Vector2(half * 2 * L.SX, (lane_half * L.SZ + 0.9) * 2)
+	_scorch.mesh = pm
+	var m := ShaderMaterial.new(); m.shader = SCORCH_SHADER
+	m.set_shader_parameter("noise", _noise_tex())
+	m.render_priority = -9
+	_scorch.material_override = m
+	_scorch.position.y = 0.02
+	_scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_scorch)
 
 # where the player's base will stand (the build grid comes from the base screen): a patch of trodden earth with a
 # soft edge, so the build view frames something even before the base is drawn

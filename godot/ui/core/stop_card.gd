@@ -9,6 +9,7 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 
 const ACT := {"shop": "Trade", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}
 const GIVES := {
@@ -34,7 +35,9 @@ static func act_word(n: Dictionary) -> String:
 
 static func tower_life(n: Dictionary) -> int:
 	var extra = n.echo.tower.get("hp", 0) if n.get("echo") != null else (n.enemy.get("adv", {}) if n.enemy.get("adv") != null else {}).get("towerHp", 0)
-	return int(GD.CFG.towerHp) + int(extra)
+	var life := int(GD.CFG.towerHp) + int(extra)
+	var tw = Run.twist(n)
+	return life if tw == null or tw.id != "crumble" else int(Sim.jround(life * float(tw.v.life)))
 
 static func thousands(v: int) -> String:
 	return str(v) if v < 1000 else "%d,%03d" % [v / 1000, v % 1000]
@@ -62,6 +65,12 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 			if br:
 				var t: String = br.text
 				_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)])
+			var tw = Run.twist(n)
+			if tw != null:
+				var h := Kit.hbox(12, [Kit.icon(Icons.twist(tw.id, 96), 44)])
+				h.name = "Twist"
+				v.add_child(h)
+				_line(h, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [tw.name, tw.text.substr(0, 1).to_upper() + tw.text.substr(1)])
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
 	else:

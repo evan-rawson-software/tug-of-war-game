@@ -14,7 +14,7 @@ static var BONUS_INFO: Dictionary
 static var SUMMONS: Dictionary
 static var BUILDINGS: Array
 static var DEF: Dictionary         # building id -> definition
-static var RUN: Dictionary         # the run layer's data: RUN_CFG, BAG (the inventory), RELICS, BOSS_RULES, NAMES, MAP_STRAIGHT
+static var RUN: Dictionary         # the run layer's data: RUN_CFG, BAG (the inventory), RELICS, BOSS_RULES, TWISTS, NAMES, MAP_STRAIGHT
 # worked out from the above
 static var START_CELLS: Array      # of Vector2i: the tiles open when a battle starts
 static var UNLOCK_ORDER: Array     # of Vector2i: the order the others open in
@@ -59,15 +59,23 @@ static func _measure(b: Dictionary) -> void:
 # outward: each ring's edge tiles clockwise from the top, then its corners (Evan, 2026-12-18: "Make the bases bigger"; 2026-12-19:
 # "Have more of the grid open from the start").
 static func _grid() -> void:
+	_grids.clear()
+	var g := grid_for(int(CFG.gridStart))
+	START_CELLS = g[0]
+	UNLOCK_ORDER = g[1]
+
+# [the tiles open at the start, the order the others open in] when an s x s square is open at first
+static var _grids := {}
+static func grid_for(s: int) -> Array:
+	if _grids.has(s): return _grids[s]
 	var W := int(CFG.gridW)
 	var H := int(CFG.gridH)
-	var s := int(CFG.gridStart)
 	var a := (W - s) / 2
 	var b := (H - s) / 2
-	START_CELLS = []
-	UNLOCK_ORDER = []
+	var first := []
+	var order := []
 	for y in range(b, b + s):
-		for x in range(a, a + s): START_CELLS.append(Vector2i(x, y))
+		for x in range(a, a + s): first.append(Vector2i(x, y))
 	var c := a + s - 1
 	var d := b + s - 1
 	while a > 0 or b > 0:
@@ -79,7 +87,9 @@ static func _grid() -> void:
 		for y in range(d - 1, b, -1): ring.append(Vector2i(a, y))
 		ring.append_array([Vector2i(a, b), Vector2i(c, b), Vector2i(c, d), Vector2i(a, d)])
 		for p in ring:
-			if p.x >= 0 and p.y >= 0 and p.x < W and p.y < H: UNLOCK_ORDER.append(p)
+			if p.x >= 0 and p.y >= 0 and p.x < W and p.y < H: order.append(p)
+	_grids[s] = [first, order]
+	return _grids[s]
 
 # A short text that changes when a number that decides battles or runs does, but not when only words do. Echoes carry it, so one
 # recorded under other numbers is never fought. Always read from the file, so a test's own numbers don't count.

@@ -9,6 +9,8 @@ Standing rule from the owner (2026-12-17): names for buildings, units and anythi
 ## Decided, not built yet
 Evan's picks of 2026-12-21 and 22 (Toronto time) for features that are being built on their own branches. None of this is in the game on `main`. Each branch merges only on his yes, and then moves its lines into the sections below.
 
+**Battle twists**: one rule for each second-half fight, shown on the map (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas for the critic's score). Ten are drafted and built on the branch `battle-twists`; names and numbers are Claude's. Which ones stay is his pick, not made yet. See `docs/run-layer.md`, "Battle twists".
+
 **Two more factions**: Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
 
 ## Concept

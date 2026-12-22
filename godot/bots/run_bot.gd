@@ -87,7 +87,7 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				var foe = n.get("echo")
 				battles.append({"type": n.type, "floor": int(n.floor), "echo": foe.id if foe != null else null, "training": foe != null and foe.training,
 					"won": won, "rounds": st.round, "over": st.phase == "over", "st": st})
-				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo"): o.on_echo.call(rec, run)
+				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo") and Run.twist(n) == null: o.on_echo.call(rec, run)
 				Run.finishBattle(run, won, st.sides[1])
 			_: assert(false, "unknown phase " + run.phase)
 	return {"run": run, "battles": battles}
@@ -410,7 +410,7 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	for x in run.pool:
 		if x.id != o.ban and not brought.has(x.id): brought.append(x.id)
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
-	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
+	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine],
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp}

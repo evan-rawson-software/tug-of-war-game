@@ -53,6 +53,20 @@ const BADGE := {
 	"midboss": ["#7A2836", "M5 20V8h3v2.5h2.5V8h3v2.5H16V8h3v12zM10.5 20v-4.5a1.5 1.5 0 0 1 3 0V20"],
 }
 
+# the battle twists' marks (sim/twists.gd), on a 24 grid
+const TWIST := {
+	"tight": "M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9.500 9.500h5v5h-5z",
+	"ley": "M2.500 12h19M7 7l2 2M17 7l-2 2M7 17l2-2M17 17l-2-2M12 5v3M12 16v3",
+	"fog": "M4 8c2-2 4-2 6 0s4 2 6 0 3-1.500 4-1M4 13c2-2 4-2 6 0s4 2 6 0 3-1.500 4-1M4 18c2-2 4-2 6 0s4 2 6 0 3-1.500 4-1",
+	"scorch": "M12 3c3 4 5 6 5 9.500a5 5 0 0 1-10 0c0-2 1-3.500 2.500-5 .5 1.500 1 2 2.200 2.500C12 8 11 6 12 3M3 21h18",
+	"strike": "M5 8h9l3 3h-3v2H5zM8 13v8M11 13v8M19 4l2 2M16 3v2",
+	"veins": "M4 20V11a8 8 0 0 1 16 0v9M8 20l8-9M8 11l8 9",
+	"rust": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM12 3l-2 6 4 3-3 4 1 5",
+	"restless": "M6 11a6 6 0 1 1 12 0v3H6zM9 14v3M12 14v3M15 14v3M9.500 10h.1M14.500 10h.1M4 21c2-2 4-2 8-2s6 0 8 2",
+	"banners": "M5 3v18M5 4h7l-2 3 2 3H5M14 9v12M14 10h7l-2 3 2 3h-7",
+	"crumble": "M4 21V9h3v3h3V9h3l-2 5 3 3-2 4zM16 21l4-1-1-4M17 13l3-2M15 6l2-2",
+}
+
 static var _cache := {}
 
 static func from_svg(key: String, svg: String, px: int) -> Texture2D:
@@ -143,6 +157,10 @@ static func faction(f: String, px := 40) -> Texture2D:
 
 static func element(e: String, px := 40) -> Texture2D:
 	return _disc("e/" + e, "#231c26", true, GLY.get(e, ""), _hex(Pal.ECOL.get(e, Color.WHITE)), px)
+
+# a battle twist's round badge: gold rim, violet face
+static func twist(id: String, px := 40) -> Texture2D:
+	return _disc("tw/" + id, "#4a2f7a", true, TWIST.get(id, ""), "#fff6dc", px)
 
 # kinds, roles, damage types and armour: brass discs with a dark glyph
 static func brass(g: String, px := 40) -> Texture2D:

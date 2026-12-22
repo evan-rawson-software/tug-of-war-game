@@ -30,6 +30,7 @@ func enter(_d := {}) -> void:
 		for n in row:
 			var b := Kit.btn("", "clear", null, "", "page")
 			b.tooltip_text = StopCard.kind_name(n)
+			if Run.twist(n) != null: b.tooltip_text += ": " + Run.twist(n).name
 			var id := int(n.id)
 			b.pressed.connect(func(): _close_sheet() if main.sel_node != null and int(main.sel_node) == id and not GameSettings.pad_mode else _scout(id))
 			for sg in [["mouse_entered", id], ["mouse_exited", null]]: b.connect(sg[0], func(): _map.hover = sg[1]; _map.queue_redraw())

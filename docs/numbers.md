@@ -111,4 +111,6 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 `RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.BAG` is the inventory: `w` by `h` tiles, `start` open at first, `tiles` more for each buy at `price` plus `priceStep` for each one before, `perShop` times a market (Evan: "Limited space", "Buy it at markets").
 
+`RUN.TWISTS`: the battle twists of act two (`docs/run-layer.md`). `on` says whether new runs get one, `v` holds its numbers: `tight.start` the open square's side, `ley.row` and `ley.dmg` the row (0 at the back) and the extra damage, `fog.range` the longest range, `scorch.half` and `scorch.hp` the strip's half width and the share of health lost a second, `strike.cost` the upgrade price's factor, `veins.gold` the extra gold, `restless.hp` and `restless.dmg` the skeleton, `banners.n` what each count gains, `crumble.life` the towers' share of life. They don't change the Echoes' rules version, so the training Echoes needn't be made again.
+
 `RUN.NAMES`, `RELICS` and `BOSS_RULES` hold the names and texts. Claude made up the names.

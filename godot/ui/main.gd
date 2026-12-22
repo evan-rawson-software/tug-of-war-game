@@ -612,7 +612,7 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if not Run.finishBattle(run, won, foe):
 		go(); return
 	var done = EchoStore.finish(rec, won)
-	if done != null and EchoStore.on:
+	if done != null and EchoStore.on and Run.twist(info.get("node", {})) == null:   # a base built under a battle twist is no Echo
 		echo_store.upload(done)
 	var crec = rec
 	if summary != null:

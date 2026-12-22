@@ -6,6 +6,8 @@
 #   out=FILE     where every run's record is kept, as JSON (default: user://sims/last.json); more than one FILE,FILE with
 #   show=FILE    only sums up records made earlier
 #   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
+#                "TWISTS": {"fog": {"on": false}} leaves a battle twist out, and "v" changes its numbers
+#   twist=ID     only this battle twist, on every battle that has one; "none" for no twists
 #   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
 #   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
 #                copy it into ratings.json under "ordinary" or "strong"
@@ -19,7 +21,7 @@ const Jobs := preload("res://godot/bots/jobs.gd")
 const SmartBot := preload("res://godot/bots/smart_bot.gd")
 const PIECE := 5   # runs a process plays before the next one starts, so all of them end at about the same time
 
-var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "seen": false, "fit": ""}
+var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "twist": "", "seen": false, "fit": ""}
 var bot := {}
 var jobs: Jobs
 var files := []
@@ -46,6 +48,9 @@ static func patch(p: Dictionary) -> String:
 	old_units.clear()
 	for k in p:
 		if GD.DEF.has(k) and GD.DEF[k].get("unit") != null: old_units[k] = GD.DEF[k].unit.duplicate()
+		if k == "TWISTS":   # {"fog": {"on": false}}
+			for id in p[k]: _merge(preload("res://godot/sim/twists.gd").info(id), p[k][id])
+			continue
 		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.DEF.get(k)
 		if to == null: return "no building " + k
 		_merge(to, p[k])
@@ -60,6 +65,8 @@ func _initialize() -> void:
 	var why := read_args(a, bot)
 	if why == "": why = patch(a.patch)
 	if why != "": return stop(why)
+	if a.twist != "":
+		for t in GD.RUN.TWISTS: t.on = t.id == a.twist
 	if a.piece != "": # one of the processes
 		var recs := []
 		if not a.seen: bot.old_units = old_units
@@ -123,6 +130,9 @@ static func summary(runs: Array) -> Array:
 	for kind in ["battle", "elite", "midboss", "boss"]:
 		var l := all.filter(func(b): return b.type == kind)
 		if l.size(): out.append("  %s: %.0f%% won of %d, %.1f rounds" % [kind, share(l, won), l.size(), avg(l, func(b): return b.rounds)])
+	for t in GD.RUN.TWISTS:
+		var l := all.filter(func(b): return b.get("twist") == t.id)
+		if l.size(): out.append("  %s: %.0f%% won of %d, %.1f rounds" % [t.name, share(l, won), l.size(), avg(l, func(b): return b.rounds)])
 	var echoes := all.filter(func(b): return b.get("echo", false))
 	if echoes.size(): out.append("  against Echoes: %.0f%% won of %d" % [share(echoes, won), echoes.size()])
 	var both := func(name: String, f: Callable): out.append("%s: %.1f early, %.1f late" % [name, avg(early, f), avg(late, f)])

@@ -625,7 +625,7 @@ func info() -> Dictionary:
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	if def.get("unit") != null:
-		var spec = Sim.effectiveSpec(s, b) if b != null else Sim.arrivalUnit(def.unit, L)
+		var spec = Sim.effectiveSpec(s, b) if b != null else Sim.twisted(s, Sim.arrivalUnit(def.unit, L))
 		out.stats = "[b]%d× %s[/b]   " % [int(spec.get("n", def.unit.n)), def.unit.name] + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
@@ -655,6 +655,7 @@ func info() -> Dictionary:
 		for id in relic_marks(s).by.get(b.uid, []):
 			var x := relic(id)
 			chip.call("◆ " + str(x.name), str(x.short))
+		if def.kind == "spawner" and Sim.onLey(s, b): chip.call("[color=#8fe0ff]Ley Line[/color] +%d%% damage" % roundi(100 * float(s.twists.ley.dmg)))
 	if def.get("paths") != null and not out.picking and (b == null or b.path == null):
 		var tip := []
 		for x in CT.path_lines(def): tip.append("[b][color=%s]%s: %s[/color][/b]\n%s" % [GOLD_T, x[0], x[1], x[2]])
@@ -734,6 +735,10 @@ func relic_marks(s) -> Dictionary:
 		var k := Sim.pennantKinds(s)
 		pen = {"kinds": k, "pct": roundi(Sim.C("pennantStep") * 100 * k)}
 	return {"by": by, "pennant": pen}
+
+# the battle's twists, as the data has them: {id, name, text, ...}
+func twists() -> Array:
+	return st.get("twists", {}).keys().map(func(id): return Sim.Twists.info(id))
 
 func owned_in(s, def: Dictionary) -> int:
 	var n := 0
@@ -950,6 +955,7 @@ func _what_beat(erows: Array) -> String:
 	var worst := ""; var wv := -1.0
 	for t in DMG:
 		if float(side().taken.get(t, 0.0)) > wv: wv = float(side().taken.get(t, 0.0)); worst = t
+	if st.twists.has("rust"): return text + ", mostly %s damage." % worst   # nobody has armor
 	var ah := _resists(worst)
 	return text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah)
 

@@ -109,6 +109,12 @@ func show_battle(st: Dictionary) -> void:
 	_clock = -1.0; _vclock = -1.0
 	var lh: float = st.get("laneHalf", L.LANE_HALF)
 	field.set_lane_half(lh); camera.set_lane_half(lh)
+	var rules: Dictionary = st.get("twists", {})
+	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
+	# Thick Fog: a pale haze closes in on the lane
+	env.fog_light_color = Color("#b9c2c4") if rules.has("fog") else Color("#cdbf98")
+	env.fog_depth_begin = 28.0 if rules.has("fog") else 70.0
+	env.fog_depth_end = 165.0 if rules.has("fog") else 150.0
 	var seed_v := 1
 	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
 	field.build_scenery(seed_v if seed_v else 1)

@@ -87,6 +87,7 @@ var round_sub: Label
 var timer_bar
 var overtime_chip: Control
 var overtime_label: Label
+var twist_chips: VBoxContainer    # the battle's twists, under the round: what each does shows on hover
 var gold_panel: Control
 var gold_label: Label
 var income_label: RichTextLabel
@@ -137,6 +138,7 @@ var _shake := [0.0, 0.0]
 var _hp_last := [-1.0, -1.0]
 var _unit_t := 0.0
 var _banner_t := -1.0
+var _banner_life := 2.0
 var _cmds: Array = []        # the command card's entries now
 var _tip_id := ""
 var _tip_from: Control       # what the tooltip is about: a command (it opens over the card), a chip or a list's row
@@ -184,6 +186,9 @@ func _build() -> void:
 	overtime_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overtime_chip.tooltip_text = "Overtime: every unit deals more damage each round"
 	root.add_child(overtime_chip)
+	twist_chips = VBoxContainer.new(); twist_chips.name = "Twists"; twist_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	twist_chips.add_theme_constant_override("separation", UI.px(3)); root.add_child(twist_chips)
+	if ctl and not ctl.st.is_empty(): _fill_twists()
 	gold_panel = UI.panel("slab", Vector4(26, 8, 26, 9)); gold_panel.name = "Gold"
 	var gh := HBoxContainer.new(); gh.add_theme_constant_override("separation", UI.px(8)); gold_panel.add_child(gh)
 	var coin := TextureRect.new(); coin.texture = UI.icon_tex("coin"); coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.custom_minimum_size = Vector2(UI.px(30), UI.px(30)); coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -397,7 +402,9 @@ func _layout() -> void:
 	scouting.position = Vector2(vs.x - scouting.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(6))
 	_place_tip(vs, m)
 	overtime_chip.reset_size()
-	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
+	twist_chips.reset_size()
+	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
+	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, twist_chips.position.y + (twist_chips.size.y + UI.px(3) if twist_chips.get_child_count() else 0.0))
 	prompt_lbl.reset_size()
 	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
 	var rib: Control = banner.get_node("Ribbon")
@@ -525,8 +532,8 @@ func _commands() -> Array:
 				if n < 8 or not sp.turnable: out[free[1] if sp.turnable else free[0]] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
 		var mc = ctl.mine_cost()
-		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": "Max" if mc == null else UI.coin(mc, 12), "badge": "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
-			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]Max level[/color]" if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
+		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": ("Closed" if s.twists.has("veins") else "Max") if mc == null else UI.coin(mc, 12), "badge": "" if s.twists.has("veins") else "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
+			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("Closed for this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
 		var tc = ctl.tower_cost()
 		var tg: Dictionary = ctl.tower_gain()
 		var tl: int = ctl.tower_side().towerLvl
@@ -768,7 +775,20 @@ func start_battle() -> void:
 	_gold_shown = -1.0
 	_hp_last = [-1.0, -1.0]
 	portrait.clear()
+	_fill_twists()
 	refresh(true)
+
+func _fill_twists() -> void:
+	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
+	for t in ctl.twists():
+		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(7)); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(h)
+		var ic := TextureRect.new(); ic.texture = Icons.twist(t.id, 64); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.custom_minimum_size = Vector2(UI.px(24), UI.px(24)); h.add_child(ic)
+		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
+		p.tooltip_text = ctl.cap(t.text)
+		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		twist_chips.add_child(p)
 
 func refresh(_force := false) -> void:
 	if ctl == null or ctl.st.is_empty(): return
@@ -883,7 +903,7 @@ func frame(dt: float) -> void:
 	# the banner
 	if _banner_t >= 0:
 		_banner_t += dt
-		var life := 2.0 if st.phase != "over" else 99.0
+		var life := _banner_life if st.phase != "over" else 99.0
 		var a := clampf(_banner_t * 5.0, 0, 1) * clampf((life - _banner_t) * 3.0, 0, 1)
 		banner.modulate.a = a
 		var s := 1.0 + (0.0 if calm else 0.35 * pow(1.0 - clampf(_banner_t * 4.0, 0, 1), 2.0))
@@ -896,16 +916,16 @@ func frame(dt: float) -> void:
 func unit_ability(id: int) -> void:
 	if ctl and id == ctl.sel_unit and portrait: portrait.ability()
 
-func show_banner(title: String, sub := "", col: Color = Color(P.GOLD_LIGHT), ribbon := 0) -> void:
+func show_banner(title: String, sub := "", col: Color = Color(P.GOLD_LIGHT), ribbon := 0, life := 2.0) -> void:
 	banner_lbl.text = title; banner_sub.text = sub
 	banner_lbl.add_theme_color_override("font_color", col)
 	(banner.get_node("Ribbon") as Ribbon).tone = ribbon
-	banner.visible = true; _banner_t = 0.0
+	banner.visible = true; _banner_t = 0.0; _banner_life = life
 	_layout()
 	banner.get_node("Ribbon").queue_redraw()
 
 func set_top_visible(on: bool) -> void:
-	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "Quit", "Gold", "Bonuses", "Scouting"]:
+	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "Twists", "Quit", "Gold", "Bonuses", "Scouting"]:
 		var c := root.get_node_or_null(n) as Control
 		if c: c.visible = on and (n != "Overtime" or (ctl and not ctl.st.is_empty() and ctl.overtime() > 0))
 	if on and ctl and not ctl.st.is_empty(): refresh()

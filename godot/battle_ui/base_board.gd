@@ -25,6 +25,7 @@ const GoldMine := preload("res://godot/battle_ui/gold_mine.gd")
 const TILE_SHADER := preload("res://godot/battle_ui/shaders/tile_glow.gdshader")
 const TILE_TOP_SHADER := preload("res://godot/battle_ui/shaders/tile_glow_top.gdshader")
 const LINK_SHADER := preload("res://godot/battle_ui/shaders/link_glow.gdshader")
+const LEY_SHADER := preload("res://godot/battle_ui/shaders/ley_line.gdshader")
 const HOLO_SHADER := preload("res://godot/battle_ui/shaders/ghost_holo.gdshader")
 const DEPTH_SHADER := preload("res://godot/battle_ui/shaders/ghost_depth.gdshader")
 const FIT_COL := Color("#c9f27e")     # the ghost where it fits: green-gold
@@ -65,6 +66,7 @@ static var _holo := {}            # a building material -> its ghost pair (depth
 static var _holo_list: Array = [] # every hologram material, to set the state colour on
 var _sel: Node3D
 var _links: MeshInstance3D
+var _ley: MeshInstance3D          # the Ley Line twist's glowing row
 var _mine: Node3D                 # the Warband mine (gold_mine.gd)
 var _ground: Node3D               # base_ground.gd
 var _slab: Node3D                 # Classic: the slab with the plain mine
@@ -257,6 +259,7 @@ func sync() -> void:
 			n.queue_free(); models.erase(uid)
 			if _waits.has(uid): _waits[uid].queue_free(); _waits.erase(uid)
 	_sync_marks(s)
+	_sync_ley(s)
 	# the mine
 	if s.mine != _mine_lv:
 		if view_side != null: _mine_lv = s.mine
@@ -265,6 +268,23 @@ func sync() -> void:
 	if art != "classic": _mine.set_level(s.mine, BM.TEAM[team])
 	else: (_slab_mine.get_node("Lamp") as OmniLight3D).light_energy = 0.0 if s.mine == 0 else 0.6 + 0.15 * s.mine
 	_refresh_marks()
+
+# the Ley Line twist: a strip of light over the open tiles of its row
+func _sync_ley(s) -> void:
+	if _ley: _ley.queue_free(); _ley = null
+	if not s.twists.has("ley"): return
+	var y := int(s.twists.ley.row)
+	var xs := []
+	for x in gw: if s.unlocked.has(Vector2i(x, y)): xs.append(x)
+	if xs.is_empty(): return
+	_ley = MeshInstance3D.new(); _ley.name = "LeyLine"
+	var pm := PlaneMesh.new(); pm.size = Vector2(xs[-1] - xs[0] + 1, 1.0)
+	_ley.mesh = pm
+	var m := ShaderMaterial.new(); m.shader = LEY_SHADER
+	_ley.material_override = m
+	_ley.position = Vector3((tx(xs[0]) + tx(xs[-1])) / 2.0, TOP + 0.03, tz(y))
+	_ley.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_ley)
 
 # every building's model gone, to be made again by the next sync() (a new battle, other team colours)
 func clear_models() -> void:
@@ -298,8 +318,9 @@ func _soon(s) -> Dictionary:
 	var out := {}
 	if view_side != null: return out
 	var per := int(Sim.C("unlockPerRound"))
-	var n0: int = mini(GD.UNLOCK_ORDER.size(), (ctl.st.round - 1) * per + (int(Sim.C("stakesTiles")) if s.rules.get("stakes") else 0))
-	for i in range(n0, mini(GD.UNLOCK_ORDER.size(), n0 + per)): out[GD.UNLOCK_ORDER[i]] = true
+	var order: Array = Sim.gridOf(s)[1]
+	var n0: int = Sim.openedBy(s, ctl.st.round)
+	for i in range(n0, mini(order.size(), n0 + per)): out[order[i]] = true
 	return out
 
 # the rule relics' markers: one bobbing gold gem per relic over each building it affects (its name on hover in the

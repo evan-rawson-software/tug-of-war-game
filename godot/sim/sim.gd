@@ -15,6 +15,7 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Rng := preload("res://godot/sim/rng.gd")
+const Twists := preload("res://godot/sim/twists.gd")
 
 const DTYPES := ["Slashing", "Piercing", "Magic", "Siege"]
 const ATYPES := ["Unarmored", "Light", "Medium", "Heavy"]
@@ -397,6 +398,7 @@ class SideState:
 	var raw: float = 0.0     # its units' damage before armor, and how much of each type hit armor that resists it (for the report)
 	var resisted = {}
 	var rules = {}
+	var twists = {}      # the battle's twists (twists.gd): id -> its numbers
 	var head = {}
 	var scout: Array = []
 	var trophies: int = 0
@@ -618,7 +620,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
-		"pal": [[], []], "tickN": 0, "echo": null, "rec": null,
+		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "twists": Twists.rules(opts.get("twists", [])), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
 	}
 	sides[1].foe = enemy
@@ -645,6 +647,9 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		s.head = (x.get("head") if x.get("head") != null else {}).duplicate()
 		s.rules = (x.get("rules") if x.get("rules") != null else {}).duplicate()
 	for s in sides:
+		s.twists = st.twists
+		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
+		if s.twists.has("crumble") and s.idx < 2: s.towerHp = jround(s.towerHp * float(s.twists.crumble.life))
 		setUnlocked(s, 1)
 		recount(s)
 	st.echo = opts.get("echo")
@@ -722,12 +727,24 @@ static func echoBase(st: Dictionary) -> Dictionary:
 
 static func setUnlocked(side: SideState, round_n: int) -> void:
 	side.unlocked = {}
-	for c in GD.START_CELLS:
+	var grid = gridOf(side)
+	for c in grid[0]:
 		side.unlocked[c] = true
 	# Surveyor's Stakes: the base is stakesTiles ahead from the first round on
-	var n = mini(GD.UNLOCK_ORDER.size(), (round_n - 1) * int(C("unlockPerRound")) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
-	for i in n:
-		side.unlocked[GD.UNLOCK_ORDER[i]] = true
+	for i in openedBy(side, round_n):
+		side.unlocked[grid[1][i]] = true
+
+# [the tiles open at the start, the others in the order they open]
+static func gridOf(side: SideState) -> Array:
+	return GD.grid_for(int(side.twists.tight.start)) if side.twists.has("tight") else [GD.START_CELLS, GD.UNLOCK_ORDER]
+
+# how many of the others are open in this round
+static func openedBy(side: SideState, round_n: int) -> int:
+	return mini(gridOf(side)[1].size(), (round_n - 1) * int(C("unlockPerRound")) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
+
+# Ley Line: whether a building (or a ghost of one) stands on the glowing row
+static func onLey(side: SideState, b) -> bool:
+	return side.twists.has("ley") and tilesOf(b).any(func(c): return c.y == int(side.twists.ley.row))
 
 # ---------- base building ----------
 # a Turn button turns a building a quarter clockwise while placing; with shapes there are up to four ways round.
@@ -820,6 +837,8 @@ static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 
 static func recount(side: SideState) -> void:
 	var counts = tagCounts(side.placed.map(func(b): return b.def), side.tagBonus)
+	if side.twists.has("banners"):
+		for k in counts: counts[k] += int(side.twists.banners.n)
 	side.counts = counts
 	side.levels = {}
 	for k in counts:
@@ -977,6 +996,7 @@ static func upgradeCost(side: SideState, b: Building) -> float:
 	var lv = side.lv("Dwarves")
 	if lv >= 4 or (lv >= 2 and b.def.faction == "Dwarves"):
 		c *= bonusC(side, "Dwarves", "masterCraft")
+	if side.twists.has("strike"): c *= float(side.twists.strike.cost)
 	return jround(c)
 
 static func needsPath(b: Building, L: int) -> bool:
@@ -1026,7 +1046,7 @@ static func pathVal(b, L: int = 0) -> float:
 	return float(p.v) * pathK(L if L else b.level) if truthy(p.get("grow")) else float(p.v)
 
 static func mineCost(side: SideState):
-	return null if side.mine >= int(C("mineMax")) else C("mineBaseCost") + C("mineStepCost") * side.mine
+	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else C("mineBaseCost") + C("mineStepCost") * side.mine
 
 static func towerCost(side: SideState):
 	return null if side.towerLvl >= int(C("towerMax")) else C("towerUpCost") + C("towerUpStep") * side.towerLvl
@@ -1137,8 +1157,18 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		s.traits.reach = true
 	if truthy(side.rules.get("pennant")):
 		s.dmg *= 1 + C("pennantStep") * pennantKinds(side)
+	if onLey(side, b):
+		s.dmg *= 1 + float(side.twists.ley.dmg)
 	s.rng = capRng(s.rng)
-	return s
+	return twisted(side, s)
+
+# a unit's numbers under Thick Fog and Rust Moon
+static func twisted(side: SideState, s: Dictionary) -> Dictionary:
+	if not side.twists.has("fog") and not side.twists.has("rust"): return s
+	var o = s.duplicate()
+	if side.twists.has("fog"): o.rng = minf(o.rng, float(side.twists.fog.range))
+	if side.twists.has("rust"): o.at = "Unarmored"
+	return o
 
 # the tower outranges every unit (Evan, first playtest)
 static func capRng(r: float) -> float:
@@ -1281,9 +1311,10 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.dmg = float(spec.dmg)
 	u.ivl = float(spec.ivl)
 	u.rng = capRng(float(spec.rng))
+	if side.twists.has("fog"): u.rng = minf(u.rng, float(side.twists.fog.range))
 	u.spd = float(spec.spd)
 	u.dt = spec.dt
-	u.at = spec.at
+	u.at = "Unarmored" if side.twists.has("rust") else spec.at
 	setTraits(u, spec.traits if spec.get("traits") != null else {})
 	u.src = int(orf(src, 0.0))
 	u.sup = spec.get("sup")
@@ -1823,6 +1854,13 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		if sk != null and truthy(TT.get("boneArmy")):
 			sk.maxHp *= 1 + float(TT.boneArmy)
 			sk.hp = sk.maxHp
+		# Restless Dead: every unit that falls rises as a skeleton for the other side (a skeleton that falls stays down)
+		if st.twists.has("restless"):
+			var w = summon(st, tgt.owner ^ 1, "skeleton", tgt.pos, null, tgt.lat)
+			if w != null:
+				w.maxHp = float(st.twists.restless.hp)
+				w.hp = w.maxHp
+				w.dmg = float(st.twists.restless.dmg)
 
 # Reassemble: a fallen Cobblekin leaves rubble; when a second falls near it in time, one rises between them at full health.
 # One that rose this way leaves no rubble.
@@ -2337,6 +2375,15 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if z.t <= 0:
 			st.zones.remove_at(i)
 		i -= 1
+	# Scorched Ground: twice a second, whoever walks on the middle of the lane burns
+	if st.twists.has("scorch"):
+		var burn: Dictionary = st.twists.scorch
+		st.scorchT += dt
+		if st.scorchT >= 0.5:
+			st.scorchT -= 0.5
+			for ui in st.units.size():
+				var u: Unit = st.units[ui]
+				if not u.dead and not u.flying and absf(u.pos - L / 2) <= float(burn.half): dealDamage(st, null, u, u.maxHp * float(burn.hp) * 0.5, null, {})
 	var elvesLv: Array[int] = px.elves
 	i = st.rubble.size() - 1
 	while i >= 0:
@@ -2740,7 +2787,7 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 			for a in ATYPES:
 				off += (info.armor[a] / info.n) * float(GD.TYPE_TABLE[def.unit.dt][a])
 			for d in DTYPES:
-				de += (info.dmg[d] / info.n) / float(GD.TYPE_TABLE[d][def.unit.at])
+				de += (info.dmg[d] / info.n) / float(GD.TYPE_TABLE[d]["Unarmored" if side.twists.has("rust") else def.unit.at])
 			s += 10 * (off + de - 2)
 			var fly: float = info.fly / info.n
 			var air: bool = def.unit.kind == "ranged" or def.unit.kind == "caster" or def.unit.kind == "flying" or truthy(def.unit.traits.get("reach"))
@@ -2790,6 +2837,7 @@ static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
 					if (side.cells.has(k) or not side.unlocked.has(k)) and not cs.has(k):
 						snug += 1
 			# Open Range: these want room around them, not a snug fit
+			if def.kind == "spawner" and onLey(side, fake): v += 2.0
 			if beasts: v += 0.2 * openAround(side, fake)
 			else: v += 0.05 * snug
 			v -= 0.05 * far / cs.size()
@@ -2855,7 +2903,7 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 				have = true; break
 		if not have and st.round <= 3:
 			tryPlace.call(id)
-	if st.round == 1:
+	if st.round == 1 and not side.twists.has("veins"):   # with a full war chest it spends the rest at once
 		return
 	var mine = armyValue(st, 1)
 	var theirs = armyValue(st, 0)

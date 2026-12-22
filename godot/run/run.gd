@@ -407,6 +407,7 @@ static func makeMap(run: Dictionary) -> Dictionary:
 	for n in flat:
 		if n.type == "midboss" and others.size():
 			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
+	Sim.Twists.deal(run, floors)
 	return {"floors": floors}
 
 # a third rest site (Evan, 2026-12-21): one stop on a non-battle floor of act two is a rest site too, so the paths through it
@@ -459,6 +460,10 @@ static func bossRule(id):
 		if r.id == id:
 			return r
 	return null
+
+# the twist a stop's battle is fought under, or null (none while an Echo stands there)
+static func twist(n: Dictionary):
+	return Sim.Twists.info(n.enemy.get("modifier")) if n.get("enemy") != null and n.get("echo") == null else null
 
 static func spawnerPower(d: Dictionary) -> float:
 	return float(d.unit.n) * sqrt(float(d.unit.hp) * float(d.unit.dmg) / float(d.unit.ivl))
@@ -845,6 +850,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 			"ai": en.ai.duplicate(),
 			"player": {"tagBonus": tagBonus(run), "rules": relicRules(run), "towerHp": run.tower.hp, "towerDmg": run.tower.dmg, "head": headStarts(entries, defs)},
 			"enemy": enemyOpts,
+			"twists": [en.modifier] if en.get("modifier") != null else [],
 		},
 	}
 	var ec = n.get("echo")
@@ -853,6 +859,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 			"opening": [], "seed": en.seed, "tier": en.tier, "echo": ec.id}
 		s.opts.enemy = {"tagBonus": ec.tagBonus.duplicate(), "rules": (ec.get("rules") if ec.get("rules") != null else {}).duplicate(),
 			"towerHp": ec.tower.hp, "towerDmg": ec.tower.dmg}
+		s.opts.twists = []   # an Echo fights with the base it had, built under the usual rules
 		s.opts.echo = {"id": ec.id, "name": ec.name, "playerIds": ec.playerIds.duplicate(), "tagBonus": ec.tagBonus.duplicate(),
 			"tower": ec.tower.duplicate(), "rounds": ec.rounds}
 	return s

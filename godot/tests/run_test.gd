@@ -96,7 +96,6 @@ func _maps(first: int, n: int) -> bool:
 				if x.floor > 0: ok(floors[x.floor - 1].any(func(p): return x.id in p.next), "a stop with no way in" + at)
 				if x.get("enemy") == null: continue
 				var e: Dictionary = x.enemy
-				ok(e.modifier == null, "modifier" + at)
 				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher")
 				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (2 if x.floor > mid.floor else 1), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])

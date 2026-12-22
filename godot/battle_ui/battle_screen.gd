@@ -154,7 +154,9 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	_frame_wait = 0.0
 	hud.set_phase_visuals(true)
 	_banner_lets_clicks()
-	hud.show_banner("Round 1", "Build phase: place your buildings")
+	var tw: Array = ctl.twists()
+	if tw.is_empty(): hud.show_banner("Round 1", "Build phase: place your buildings")
+	else: hud.show_banner(" and ".join(tw.map(func(t): return t.name)), "\n".join(tw.map(func(t): return ctl.cap(t.text))), Color(P_GOLD()), 0, 4.0)
 	_audio("music", _music)
 	_status()
 	_guide.call_deferred("build")
