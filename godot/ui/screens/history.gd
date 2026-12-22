@@ -187,7 +187,7 @@ func _picture(d: Dictionary, head: int) -> Control:
 	var v := Kit.vbox(0)
 	var w := int(122 * GameSettings.text_scale())
 	v.custom_minimum_size.x = w
-	v.tooltip_text = d.name + (", head start +%d" % head if head else "")
+	v.tooltip_text = d.name + (", level %d" % (1 + head) if head else "")
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	v.add_child(Kit.icon(main.pictures.picture(d), 78))
 	var nm := Kit.label(d.name + (" +%d" % head if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)

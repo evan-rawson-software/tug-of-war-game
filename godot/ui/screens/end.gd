@@ -79,7 +79,7 @@ func enter(_d := {}) -> void:
 		var d = Run.defFor(p)
 		var head := int(p.get("head", 0))
 		var c := Kit.vbox(0)
-		c.tooltip_text = "%s, %s, %s" % [p.faction, p.element, d.rarity] + (", head start +%d" % head if head else "")
+		c.tooltip_text = "%s, %s, %s" % [p.faction, p.element, d.rarity] + (", level %d" % (1 + head) if head else "")
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
 		var pic := Kit.icon(main.pictures.picture(d), int(pw * 0.62))
 		c.add_child(pic)
