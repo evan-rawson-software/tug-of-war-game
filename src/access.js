@@ -84,10 +84,10 @@
 
   // ---------- the Accessibility section, added to the Settings menu when it opens ----------
   const ROWS = [
-    { k: 'colors', label: 'Team colours', opts: [['standard', 'Standard'], ['safe', 'Colourblind-safe']], note: 'Colourblind-safe makes your side blue and the enemy orange, health bars included.' },
+    { k: 'colors', label: 'Team colours', opts: [['standard', 'Standard'], ['safe', 'Colourblind-safe']], note: 'Colourblind-safe: you are blue, the enemy is orange.' },
     { k: 'text', label: 'Text size', opts: [['normal', 'Normal'], ['large', 'Large'], ['xlarge', 'Extra large']] },
     { k: 'bars', label: 'Health bars', opts: [['normal', 'Normal'], ['large', 'Large']] },
-    { k: 'speed', label: 'Battle speed', opts: [['normal', 'Normal'], ['slower', 'Slower'], ['slowest', 'Slowest']], note: 'Slower gives you more time to watch. The Speed button still speeds it up.' },
+    { k: 'speed', label: 'Battle speed', opts: [['normal', 'Normal'], ['slower', 'Slower'], ['slowest', 'Slowest']] },
     { k: 'calm', label: 'Calm effects', opts: [[false, 'Off'], [true, 'On']], note: 'No hit flashes, pulsing or shaking.' },
   ];
   const CSS = `
