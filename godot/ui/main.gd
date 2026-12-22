@@ -25,6 +25,7 @@ const Guide := preload("res://godot/ui/core/guide.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CoopSession := preload("res://godot/net/coop_session.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
+const BattleCtl := preload("res://godot/battle_ui/battle_controller.gd")
 const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
 
 const SCREENS := {
@@ -418,6 +419,7 @@ func new_run() -> void:
 	var seed_v := randi() % 1000000000
 	run = Run.newRun(seed_v)
 	sel_node = null
+	BattleCtl.new_game()
 	chronicle.start_run(run)
 	GameAudio.ui("chime")
 	go()

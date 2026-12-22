@@ -73,8 +73,11 @@ func _draw() -> void:
 		var g := world.grow(-i * 2.2)
 		draw_colored_polygon(_quad(g.position.x, g.position.y, g.end.x, g.end.y), Color(0.36, 0.56, 0.24, 0.16))
 	var lh: float = (ctl.st.get("laneHalf", L.LANE_HALF) if ctl and not ctl.st.is_empty() else L.LANE_HALF) * L.SZ
-	draw_colored_polygon(_quad(L.TOWER_X[0] - 2.0, -lh, L.TOWER_X[1] + 2.0, lh), Color("#9a7448"))
-	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, -lh), to_map(L.TOWER_X[1] + 2.0, -lh)]), Color("#c09868"), 1.5)
+	# pale flagstones at your end, earth in the middle, burnt stone at the enemy's (battle_field.gd's road)
+	var road := [Color("#a59d86"), Color("#8c7455"), Color("#4d443d")]
+	draw_polygon(_quad(L.TOWER_X[0] - 2.0, -lh, 0.0, lh), PackedColorArray([road[0], road[1], road[1], road[0]]))
+	draw_polygon(_quad(0.0, -lh, L.TOWER_X[1] + 2.0, lh), PackedColorArray([road[1], road[2], road[2], road[1]]))
+	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, -lh), to_map(L.TOWER_X[1] + 2.0, -lh)]), Color("#b5a88c"), 1.5)
 	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, lh), to_map(L.TOWER_X[1] + 2.0, lh)]), Color("#5e4428"), 1.5)
 	# your base: a stone square
 	if base_box.has_area():

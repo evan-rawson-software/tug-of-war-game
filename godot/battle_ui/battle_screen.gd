@@ -369,7 +369,6 @@ func _on_phase(from: String, to: String) -> void:
 		hud.set_phase_visuals(false)
 		hud.speed_btn.visible = false
 		hud.unit_card.visible = false
-		hud.lane_hint.visible = false
 		var w: bool = ctl.won()
 		hud.show_banner("Victory" if w else "Defeat", "Enemy tower destroyed" if w else ("You quit" if ctl.st.get("quit", false) else "Your tower destroyed"), Color(P_GOLD()) if w else Color("#ffb4a0"), 1 if w else 2)
 	hud.refresh()
@@ -735,7 +734,7 @@ func set_access(o: Dictionary) -> void:
 # the HUD control behind a Guide step's target, if it is one (the Guide frames it and listens for its press)
 const GUIDE_NODES := {"towers": "TowerYou", "gold": "Gold", "mine": "GoldMine", "tower": "TowerUpgrade", "startRound": "StartRound",
 	"roundTimer": "RoundTimer", "shelf": "Shelf", "buildMenu": "Shelf", "buildCard": "Shelf", "details": "Details", "strip": "Strip",
-	"speed": "Speed", "bonuses": "Tabs", "unitInfo": "UnitCard", "reportDamage": "ReportDamage", "report": "Scroll"}
+	"speed": "Speed", "bonuses": "Bonuses", "unitInfo": "UnitCard", "reportDamage": "ReportDamage", "report": "Scroll"}
 
 func tutorial_control(target: String) -> Control:
 	if not GUIDE_NODES.has(target) or target == "towers": return null
