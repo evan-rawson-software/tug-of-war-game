@@ -90,10 +90,10 @@ def skull(u, loc, s=1.0, face=(0, -1, 0), tusks=True, bone='body', mat='bone', e
     u.ball(mat, bone, 0.07 * s, tuple(L), scale=(1.0, 1.05, 0.9), rot=(0, 0, yaw), seg=10, rings=7)
     u.box(mat, bone, (0.08 * s, 0.07 * s, 0.05 * s), tuple(L + f * 0.06 * s + Vector((0, 0, -0.035 * s))), rot=(0, 0, yaw), bevel=0.01 * s)
     for sd in (-1, 1):
-        u.ball(eyes, bone, 0.018 * s, tuple(L + f * 0.055 * s + side * 0.028 * s + Vector((0, 0, 0.008 * s))), seg=6, rings=4)
+        u.ball(eyes, bone, 0.018 * s, tuple(L + f * 0.055 * s + side * sd * 0.028 * s + Vector((0, 0, 0.008 * s))), seg=6, rings=4)
         if tusks:
-            b = L + f * 0.08 * s + side * 0.035 * s + Vector((0, 0, -0.05 * s))
-            tusk(u, tuple(b), tuple(b + f * 0.04 * s + side * 0.02 * s + Vector((0, 0, 0.09 * s))), tuple(f * 0.03 * s), 0.014 * s, mat, bone, 5)
+            b = L + f * 0.08 * s + side * sd * 0.035 * s + Vector((0, 0, -0.05 * s))
+            tusk(u, tuple(b), tuple(b + f * 0.04 * s + side * sd * 0.02 * s + Vector((0, 0, 0.09 * s))), tuple(f * 0.03 * s), 0.014 * s, mat, bone, 5)
 
 
 def hide_vault(u, cx, y0, y1, r, zc, ribs=4, sag=0.03, flare=1.12, mat='hide', bone='body', n=10):

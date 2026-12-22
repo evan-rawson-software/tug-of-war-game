@@ -19,6 +19,7 @@ TEX = 512
 # The parts are split off, cut to KEEP_SHARE of the budget (or kept whole if they fit), and the rest takes what is left.
 KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': ('w_',),
         'frostwing': ('rider', 'rchest', 'rhead', 'rarm', 'rfore', 'rhand', 'blade', 'sash'),
+        'o_fire': ('gob', 'frame'),   # a building: the goblin in the Doomflinger Pit's bucket, the catapult's arm and legs
         'thunder_rider': ('rider', 'rchest', 'head', 'rarm', 'rfore', 'rhand', 'shield')}
 KEEP_SHARE = 0.3
 
