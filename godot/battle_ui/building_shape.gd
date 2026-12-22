@@ -11,7 +11,9 @@ const OLD_BOX := {"h_fire": [1, 2], "h_frost": [2, 2], "h_storm": [1, 1], "h_ear
 	"e_fire": [1, 2], "e_frost": [2, 1], "e_storm": [1, 2], "e_earth": [2, 1], "e_shadow": [1, 1], "e_light": [2, 2],
 	"o_fire": [2, 2], "o_frost": [1, 1], "o_storm": [2, 1], "o_earth": [1, 2], "o_shadow": [1, 2], "o_light": [2, 1],
 	"u_fire": [1, 2], "u_frost": [1, 1], "u_storm": [2, 1], "u_earth": [2, 2], "u_shadow": [2, 2], "u_light": [1, 2],
-	"de_fire": [1, 1], "de_frost": [1, 2], "de_storm": [2, 2], "de_earth": [1, 1], "de_shadow": [1, 1], "de_light": [2, 1]}
+	"de_fire": [1, 1], "de_frost": [1, 2], "de_storm": [2, 2], "de_earth": [1, 1], "de_shadow": [1, 1], "de_light": [2, 1],
+	"b_fire": [2, 1], "b_frost": [2, 2], "b_storm": [2, 1], "b_earth": [2, 2], "b_shadow": [2, 1], "b_light": [1, 2],
+	"a_fire": [2, 2], "a_frost": [2, 1], "a_storm": [2, 1], "a_earth": [2, 1], "a_shadow": [2, 1], "a_light": [1, 1]}
 const STRETCH := 1.7          # an old model may be this much longer one way than the other after fitting
 const TURN_WORTH := 0.8       # an old model turned a quarter (its front to the right) must be this much bigger to be worth it
 
@@ -196,6 +198,28 @@ static func yard(out: Array, s: Dictionary, cells: Array, faction: String, el_gl
 					add.call(Kit.cyl(0.1, 0.1, 0.06, 12), _p("#77727e", "stone"), Vector3(q[0], q[2], q[1] - 0.012), Vector3(PI / 2 - 0.08, 0, 0))
 				add.call(Kit.ball(0.065, 8, 5), _p("#efe6d2", "cloth"), Vector3(-0.2, 0.06, 0.2)) # a skull and bones
 				for a in [0.5, -0.6]: add.call(Kit.cyl(0.018, 0.018, 0.26, 5), _p("#efe6d2", "cloth"), Vector3(0.12, 0.025, 0.24), Vector3(PI / 2, a, 0))
+			"Beastkin":
+				if odd: # a drying rack with a hide
+					for x in [-0.28, 0.28]: add.call(Kit.cyl(0.02, 0.025, 0.5, 5), _p("#6a4f30", "wood"), Vector3(x, 0.25, -0.08), Vector3(0, 0, x * 0.3))
+					add.call(Kit.cyl(0.02, 0.02, 0.66, 5), _p("#6a4f30", "wood"), Vector3(0, 0.48, -0.08), Vector3(0, 0, PI / 2))
+					add.call(Kit.box(0.36, 0.32, 0.02), _p("#a98a5c", "cloth"), Vector3(0, 0.31, -0.08))
+				else: # long grass round a stone
+					add.call(rock, _p("#a39678", "stone"), Vector3(-0.06, 0.06, 0), Vector3(0, 0.4, 0), Vector3.ONE * 0.17)
+					for j in 9:
+						var gx := sin(j * 2.4) * 0.3; var gz := cos(j * 1.7) * 0.26
+						add.call(Kit.cone(0.02, 0.22 + 0.03 * (j % 4), 4), _p("#d8b85a" if j % 2 else "#8A9430", "cloth"), Vector3(gx, 0.12, gz), Vector3(gz, 0, -gx))
+			"Automata":
+				if odd: # crates of scrap and a lamp
+					add.call(Kit.box(0.28, 0.24, 0.28), _p("#8b979c", "metal"), Vector3(-0.12, 0.12, -0.08), Vector3(0, 0.2, 0))
+					add.call(Kit.box(0.2, 0.16, 0.2), _p("#4a5458", "metal"), Vector3(0.18, 0.08, 0.12), Vector3(0, -0.4, 0))
+					add.call(Kit.cyl(0.02, 0.02, 0.46, 5), _p("#4a5458", "metal"), Vector3(0.2, 0.23, -0.2))
+					add.call(Kit.box(0.07, 0.09, 0.07), ["g", "#8fe0e4"], Vector3(0.2, 0.48, -0.2))
+				else: # a gear on its axle
+					add.call(Kit.cyl(0.2, 0.2, 0.06, 12), _p("#c99a48", "metal"), Vector3(0, 0.22, -0.04), Vector3(PI / 2 - 0.2, 0, 0))
+					for j in 8:
+						var a := j / 8.0 * TAU
+						add.call(Kit.box(0.07, 0.07, 0.055), _p("#c99a48", "metal"), Vector3(sin(a) * 0.22, 0.22 + cos(a) * 0.22, -0.04 - cos(a) * 0.04), Vector3(-0.2, 0, -a))
+					add.call(Kit.cyl(0.05, 0.05, 0.1, 8), _p("#1c2224", "metal"), Vector3(0, 0.22, -0.03), Vector3(PI / 2 - 0.2, 0, 0))
 			"Demons":
 				if odd: # an ember pit
 					add.call(Kit.cyl(0.22, 0.27, 0.09, 10), _p("#3a2a2e", "stone"), Vector3(0, 0.045, 0))

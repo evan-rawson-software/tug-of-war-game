@@ -2,16 +2,19 @@
 // Both must make the same choices from the same numbers, so this file only uses an integer LCG and simple loops.
 // If you change it, change godot/tests/parity_trace.gd the same way.
 function lcg(seed) { let a = (seed * 99991) >>> 0; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; }
+const Run = require('../../src/run.js');
 const RULES = ['lattice', 'stakes', 'pennant', 'skyhook', 'lone'];
 function scenario(D, G, seed) {
   const r = lcg(seed);
   const ids = D.BUILDINGS.map(b => b.id);
   for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); const t = ids[i]; ids[i] = ids[j]; ids[j] = t; }
   const pool = ids.slice(0, 6);
+  // rolled copies too: three of the six again, each with its own stat roll
+  for (let k = 0; k < 3; k++) { const b = D.BUILDINGS.find(x => x.id === pool[k]), one = () => (Math.floor(r() * 17) - 8) * 5, roll = b.unit ? [one(), one()] : [one()]; pool.push(Run.defFor({ id: b.id, faction: b.faction, element: b.element, roll }, 2).id); }
   const tags = D.FACTIONS.concat(D.ELEMENTS);
   const player = { head: {}, rules: {}, tagBonus: {} };
-  player.head[pool[Math.floor(r() * 6)]] = Math.floor(r() * 4);
-  player.head[pool[Math.floor(r() * 6)]] = Math.floor(r() * 5);
+  player.head[pool[Math.floor(r() * 9)]] = Math.floor(r() * 4);
+  player.head[pool[Math.floor(r() * 9)]] = Math.floor(r() * 5);
   for (const k of RULES) if (r() < 0.3) player.rules[k] = 1;
   player.tagBonus[tags[Math.floor(r() * tags.length)]] = Math.floor(r() * 5);
   const enemyOpts = { startLevel: 1 + Math.floor(r() * 3), rules: {}, tagBonus: {} };

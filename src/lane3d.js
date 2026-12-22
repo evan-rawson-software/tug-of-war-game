@@ -776,7 +776,8 @@ function create(host) {
   const midY = (r, fly) => r ? recTop(r) * 0.55 : (fly ? 2.4 : 1.0) * SCALE;
   // per event, the points it is drawn between (worked out once when it starts)
   const abSt = new WeakMap();
-  const T0 = { spears: 0.35, challenge: 0.5, consecrate: 3, howl: 0.6, bristle: 2, harpoon: 0.25, breach: 0.45, charge: 0.3, lance: 0.35, spray: 0.3, quake: 0.5, pierce: 0.2, execute: 0.3, drain: 0.4, mend: 0.35, grave: 0.6, harvest: 0.6, snipe: 0.25, dive: 0.5, gdive: 0.5, fling: 0.5, cinder: 0.5, feast: 0.5, stomp: 0.5 };
+  const T0 = { spears: 0.35, challenge: 0.5, consecrate: 3, howl: 0.6, bristle: 2, harpoon: 0.25, breach: 0.45, charge: 0.3, lance: 0.35, spray: 0.3, quake: 0.5, pierce: 0.2, execute: 0.3, drain: 0.4, mend: 0.35, grave: 0.6, harvest: 0.6, snipe: 0.25, dive: 0.5, gdive: 0.5, fling: 0.5, cinder: 0.5, feast: 0.5, stomp: 0.5,
+    dig: 0.4, surface: 0.5, pounce: 0.35, mob: 0.25, trample: 0.5, lockon: 0.25, relay: 0.2, reassemble: 0.6, lure: 0.5, meltdown: 0.6, charged: 0.5 };
   function emitAt(sys, x, y, z, vx, vy, vz, life, s0, s1, c, a0, g = 0, drag = 1.5) { emit(sys, { x, y, z, vx, vy, vz, life, s0, s1, c, a0, g, drag }); }
   // a dust skid or a breath: puffs pushed one way
   function blow(sys, x, y, z, dx, dz, n, spd, c, s0, s1, life, a0, rise = 0.4) { for (let i = 0; i < n; i++) { const j = 0.35 * spd; emitAt(sys, x, y, z, dx * spd * (0.6 + Math.random() * 0.6) + (Math.random() - 0.5) * j, rise * (0.5 + Math.random()), dz * spd * (0.6 + Math.random() * 0.6) + (Math.random() - 0.5) * j, life * (0.7 + Math.random() * 0.6), s0, s1, c, a0, 0, 2.2); } }
@@ -842,6 +843,20 @@ function create(host) {
       puffs(s.ax, s.ay, s.az, '#4a3c38', 7, 0.9, 1.1, 0.8, 1.1, 0.5);
     },
   };
+  // Beastkin and Automata (Evan, 2026-12-22)
+  Object.assign(AB, {
+    embertrail(f, s) { if (f.t > 2) s.t0 = f.t; sparks(s.ax, 0.2, s.az, '#ffb04a', 5, 2, 0.5, 0.08, -2, 1.2); },
+    dig(f, s) { puffs(s.ax, 0.2, s.az, AB_COL.dust, 9, 0.8, 0.8, 0.9, 0.5, 0.65); sparks(s.ax, 0.3, s.az, '#7a5a38', 14, 4, 0.6, 0.14, -12, 1.6); },
+    surface(f, s) { puffs(s.ax, 0.2, s.az, AB_COL.dust, 10, 0.9, 0.8, 1.0, 0.7, 0.65); sparks(s.ax, 0.3, s.az, '#7a5a38', 20, 6, 0.7, 0.16, -13, 1.8); flash(s.ax, 0.5, s.az, '#e8d3a6', 1.8, 0.16); },
+    pounce(f, s) { flash(s.bx, s.by, s.bz, '#c9b5f0', 1.7, 0.14); sparks(s.bx, s.by, s.bz, '#efe6ff', 9, 5, 0.3, 0.09, -8, 0.8); puffs(s.ax, 0.15, s.az, AB_COL.dust, 2, 0.4, 0.4, 0.4, 0.3, 0.45); },
+    mob(f, s) { sparks(s.ax, s.ay + 0.2, s.az, '#3a3448', Math.min(6, 1 + (f.n || 1)), 2.5, 0.4, 0.09, -3, 0.8); },
+    trample(f, s) { const r = Math.max(0.8, s.r); for (let i = 0; i < 8; i++) { const a = i / 8 * PI2; emitAt(PUFF, s.ax + Math.cos(a) * r * SX * 0.7, 0.15, s.az + Math.sin(a) * r * SZ * 0.7, Math.cos(a), 0.6, Math.sin(a), 0.7, 0.3, 0.8, '#dfe9f2', 0.55, 0, 1.6); } },
+    relay(f, s) { flash(s.bx, s.by, s.bz, '#dfe9ff', 1.0, 0.12); },
+    reassemble(f, s) { sparks(s.ax, 0.2, s.az, '#9b968d', 14, 3, 0.6, 0.15, 3, 1.4); puffs(s.ax, 0.15, s.az, AB_COL.dust, 5, 0.6, 0.6, 0.6, 0.4, 0.5); flash(s.ax, s.ay, s.az, '#8fe0e4', 1.5, 0.2); },
+    lure(f, s) { flash(s.ax, s.ay + 0.2, s.az, '#ffffff', 2.4, 0.2); sparks(s.ax, s.ay + 0.2, s.az, '#dff6ff', 10, 4, 0.4, 0.09, -2, 0.8); },
+    meltdown(f, s) { flash(s.ax, s.ay, s.az, '#ff8a3a', 3, 0.3); sparks(s.ax, s.ay, s.az, '#ffd27a', 16, 6, 0.6, 0.12, -8, 1.2); puffs(s.ax, s.ay + 0.6, s.az, '#e2ddd3', 8, 0.8, 1.0, 1.0, 1.6, 0.55); },
+    charged(f, s) { flash(s.ax, s.ay, s.az, '#fff3b0', 1.8, 0.2); sparks(s.ax, s.ay, s.az, '#8fe0e4', 8, 3, 0.4, 0.08, 1, 0.8); },
+  });
   // what is drawn every frame while the event lives (k runs 0 to 1, al fades it out at the end)
   const ABF = {
     spears(f, s, k, al) { if (k < 0.4) { beam(s.ax, s.ay + 0.1, s.az, s.bx, s.by, s.bz, 0.11, '#f4ead2', al * (1 - k / 0.4)); } decal(DEC, s.bx, s.bz, 0.4 + 1.1 * ease(k), 0.4 + 1.1 * ease(k), AB_COL.dust, (1 - k) * 0.8); },
@@ -893,6 +908,25 @@ function create(host) {
     stomp(f, s, k) { const R = Math.max(1, s.r); decal(DEC, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), AB_COL.fire, (1 - k) * 0.95); decal(GLD, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), '#ff5a1f', (1 - k) * 0.45, 0.05); },
     cinder(f, s, k) { const R = Math.max(1, s.r); decal(DEC, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), AB_COL.fire, (1 - k)); decal(GLD, s.ax, s.az, R * SX * ease(k), R * SZ * ease(k), '#ff7a2a', (1 - k) * 0.5, 0.05); },
   };
+  Object.assign(ABF, {
+    embertrail(f, s, k, al, sdt, t) { // burning ground, for as long as it burns
+      const r = Math.max(0.6, s.r) * 0.8, a = Math.min(1, f.t * 2) * Math.min(1, (s.t0 - f.t) * 6 + 0.2), fl = 0.85 + 0.15 * Math.sin(t * 9 + s.ax * 3);
+      decal(GLD, s.ax, s.az, r * SX, r * SZ, '#ff6a1f', 0.55 * a * fl, 0.05); icon(ICONS, s.ax, 0.32, s.az, 0.6 * fl, ICON_C.flame, '#ffffff', 0.8 * a, Math.sin(t * 7 + s.az) * 0.15);
+      if (sdt > 0 && Math.random() < sdt * 5) emitAt(GLOW, s.ax + (Math.random() - 0.5) * r, 0.2, s.az + (Math.random() - 0.5) * r, 0, 1.2, 0, 0.6, 0.08, 0.02, '#ffb04a', 0.9, 0, 0.5);
+    },
+    surface(f, s, k) { const R = 2.2 * ease(k); decal(DEC, s.ax, s.az, R * SX, R * SZ, AB_COL.earth, (1 - k) * 0.9); },
+    pounce(f, s, k, al) { for (let i = 0; i < 5; i++) { const p = Math.min(1, k * 2) - i * 0.07; if (p <= 0) continue; icon(AURA, lerp(s.ax, s.bx, p), lerp(s.ay, s.by, p) + Math.sin(p * Math.PI) * 0.9, lerp(s.az, s.bz, p), 0.7 - i * 0.1, ICON_C.glow, AB_COL.shadow, al * (1 - k) * (1 - i * 0.18)); } if (k > 0.2) icon(ICONS, s.bx, s.by, s.bz, 1.1, ICON_C.slash, '#ffffff', al * (1 - k)); },
+    trample(f, s, k) { const R = Math.max(1, s.r) * ease(k); decal(DEC, s.ax, s.az, R * SX, R * SZ, AB_COL.frost, (1 - k) * 0.85); },
+    lockon(f, s, k, al) { const r = liveRec(f.id), n = Math.min(10, f.n || 1) / 10; if (r) beam(r.x, recTop(r) * 0.6, r.z, s.ax, s.ay, s.az, 0.03 + 0.05 * n, '#8fe0e4', al * (0.25 + 0.5 * n)); icon(ICONS, s.ax, s.ay, s.az, 0.7 + 0.5 * n, ICON_C.reticle, '#bff4f6', al * (0.4 + 0.5 * n)); },
+    relay(f, s, k, al, sdt, t) { boltAt(s.ax, s.ay, s.az, s.bx, s.by, s.bz, '#bfe4ff', 0.05, al, Math.floor(t * 14) * 5 + 3); },
+    lure(f, s, k, al) { const R = 1.8 * ease(k); decal(DEC, s.ax, s.az, R, R, '#dff6ff', 1 - k); icon(AURA, s.ax, s.ay + 0.3, s.az, 1.6 * (1 - k) + 0.4, ICON_C.glint, '#ffffff', al, k * 2); },
+    charged(f, s, k) { const R = 0.6 + 0.8 * ease(k); decal(DEC, s.ax, s.az, R, R, '#fff3b0', 1 - k); },
+  });
+  // a Burrowback underground: a low heap of earth that throws up dust as it goes
+  function mound(r, sdt) {
+    decal(GLD, r.x, r.z, 1.1, 0.9, '#7a5a38', 0.8, 0.05);
+    if (sdt > 0) { if (Math.random() < sdt * 26) emitAt(PUFF, r.x + (Math.random() - 0.5) * 0.7, 0.15, r.z + (Math.random() - 0.5) * 0.7, 0, 0.5, 0, 0.6, 0.3, 0.6, '#8a6b45', 0.75, 0, 2); if (Math.random() < sdt * 14) emitAt(GLOW, r.x, 0.2, r.z, (Math.random() - 0.5) * 2, 2.2, (Math.random() - 0.5) * 2, 0.45, 0.12, 0.06, '#6a4a2c', 0.9, -9, 0.5); }
+  }
   // ---------- status markers: what an ability left on a unit, drawn every frame from its timers (nothing allocated) ----------
   const headC = [0, 0, 0, 0], headK = ['', '', '', ''];
   function marks(r, u, size, rr, sdt, t, st) {
@@ -920,6 +954,8 @@ function create(host) {
       if (sdt > 0 && Math.random() < sdt * 5) emitAt(GLOW, x + (Math.random() - 0.5) * 0.5, mid, z + (Math.random() - 0.5) * 0.5, 0, 1.4, 0, 0.5, 0.07, 0.02, '#ffb04a', 1, 0, 0.5);
     }
     if (u.vulnT > 0) icon(ICONS, x, mid, z, 0.95 * size, ICON_C.crack, '#ffffff', 0.85 * Math.min(1, u.vulnT * 4), ph, 0, 0.7);
+    if (u.melt) { const fl = 0.85 + 0.15 * Math.sin(t * 15 + ph); icon(AURA, x, mid, z, size * 2.1, ICON_C.glow, '#ff6a1f', 0.5 * fl); if (sdt > 0 && Math.random() < sdt * 8) emitAt(PUFF, x + (Math.random() - 0.5) * 0.6, top * 0.8, z, 0, 1.4, 0, 0.8, 0.2, 0.7, '#cfc8bd', 0.4, 0, 1); }
+    if (u.lockN > 0) icon(AURA, x, top * 0.8, z, size * (0.3 + 0.05 * u.lockN), ICON_C.glow, '#8fe0e4', 0.25 + 0.06 * u.lockN);
     // circling stars while stunned
     if (u.stunT > 0) for (let i = 0; i < 3; i++) { const a = t * (calm ? 2 : 5) + i / 3 * PI2; icon(ICONS, x + Math.cos(a) * 0.5 * size, top + 0.15 + Math.sin(a * 2) * 0.05, z + Math.sin(a) * 0.35 * size, 0.52, ICON_C.star, '#ffffff', 1, a); }
     // icons over the head, side by side: challenged, marked, weakened, hexed
@@ -948,8 +984,8 @@ function create(host) {
     const actor = liveRec(f.id), fly = !!f.fly;
     const s = { t0: Math.max(0.05, T0[name] || f.t || 0.4), ax: wx(f.pos), az: wz(f.lat), ay: 0, bx: 0, by: 0, bz: 0, r: +f.r || 0, reach: 0, col: AB_COL.storm };
     // the acting unit stands at pos for most events; for these the point is a target or a spot on the ground
-    const atTarget = name === 'quake' || name === 'pierce' || name === 'execute' || name === 'drain' || name === 'grave' || name === 'harvest' || name === 'fling';
-    const near = atTarget && name !== 'grave' && name !== 'fling' ? recNear(f.pos, f.lat, f.s) : null;
+    const atTarget = name === 'quake' || name === 'pierce' || name === 'execute' || name === 'drain' || name === 'grave' || name === 'harvest' || name === 'fling' || name === 'mob' || name === 'lockon' || name === 'relay' || name === 'embertrail';
+    const near = atTarget && name !== 'grave' && name !== 'fling' && name !== 'embertrail' ? recNear(f.pos, f.lat, f.s) : null;
     s.ay = atTarget ? midY(near, false) : midY(actor || recNear(f.pos, f.lat, 1 - (f.s | 0)), name === 'dive' || name === 'gdive');
     if (actor && !atTarget) { s.ax = actor.x; s.az = actor.z; }
     if (f.b && f.b.pos != null && isFinite(f.b.pos)) {
@@ -1028,7 +1064,7 @@ function create(host) {
   // ---------- per-unit render records ----------
   const recs = new Map(); let lastSt = null, lastClock = 0, lastTs = 0, frameMs = 16, slowFor = 0, fastFor = 0, fpsShown = 0, fpsAcc = 0, fpsN = 0;
   const _tmp = new THREE.Matrix4(), _c = new THREE.Color(), ring = [];
-  const sizeOf = (r, u) => BODY_SIZE[r.type] * lookSize(r.look) * SCALE * Math.pow(Math.max(0.8, u.rad || 0.8) / 0.8, 0.8);
+  const sizeOf = (r, u) => BODY_SIZE[r.type] * lookSize(r.look) * SCALE * Math.pow(Math.max(0.8, u.rad || 0.8) / 0.8, 0.8) * (u.reborn ? 1.15 : 1); // Reassemble: the one that rose is bigger
   const simClock = st => st ? st.round * 1000 + st.t : 0;
 
   // a painted health bar: dark ink rim, a dark track, a cream strip for the damage just taken, and the fill
@@ -1130,6 +1166,7 @@ function create(host) {
     if (models) models.setLod(lod);
     for (const r of recs.values()) {
       const u = r.u, dying = r.dying >= 0;
+      if (!dying && u.dugT > 0) { mound(r, sdt); continue; } // Tunnel: no body, only the earth moving over it
       // a new unit pops in with a small overshoot
       const pop = (r.age < 0.3 && !calm ? Math.max(0.05, 1 + 2.2 * Math.pow(r.age / 0.3 - 1, 3) + 1.2 * Math.pow(r.age / 0.3 - 1, 2)) : 1) * growK(u), size = sizeOf(r, u) * pop;
       if (!(r.gl && models && models.add(r, u, pop, sdt))) units3d.add(r, u, size, dying ? sdt : 0, ring);
@@ -1192,7 +1229,7 @@ function create(host) {
       r.hpF = fr; if (r.chipT > 0) r.chipT -= realDt; else r.chip = Math.max(fr, r.chip - realDt * 0.9);
       const top = recTop(r), mid = top * 0.55;
       const c = scr(r.x, mid, r.z); drawn.push({ id: u.id, x: c[0], y: c[1] });
-      if (bars && (fr < 1 || r.chip > fr)) { const p = scr(r.x, top + 0.25, r.z); hpBar(g, p[0], p[1], 15 * k * barK, Math.max(3, Math.round(3.2 * Math.min(1.5, k) * barK)), fr, r.chip, u.side, false); }
+      if (bars && !(u.dugT > 0) && (fr < 1 || r.chip > fr)) { const p = scr(r.x, top + 0.25, r.z); hpBar(g, p[0], p[1], 15 * k * barK, Math.max(3, Math.round(3.2 * Math.min(1.5, k) * barK)), fr, r.chip, u.side, false); }
     }
     if (st) {
       // each tower's life, over its crystal

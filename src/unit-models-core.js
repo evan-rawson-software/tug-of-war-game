@@ -26,6 +26,11 @@
   };
   // the bone a shot leaves from: an archer's arrow, a catapult's load, the cannon's muzzle flash
   const LAUNCH = ['arrow', 'load', 'flash', 'barrel', 'tip'];
+  // units whose own models aren't made yet stand in with one that moves alike; a unit leaves this list when its slug joins HIT
+  const STAND_IN = {
+    cinderfox: 'frost_wolf', duskpanther: 'frost_wolf', burrowback: 'frost_wolf', rimehorn: 'ironhide', stormcrow: 'frostwing',
+    furnace_golem: 'earthshaker', coldsteel_sentry: 'headhunter', spark_drone: 'gargoyle', cobblekin: 'frostbreaker', decoy: 'wight',
+  };
   const slugOf = name => String(name || '').toLowerCase().trim().replace(/\s+/g, '_');
 
   // ---------- GLB container ----------
@@ -262,6 +267,6 @@
     return Math.max(0.65, Math.min(1.8, r));
   }
 
-  const API = { FPS, ACTIONS, OPTIONAL, HIT, slugOf, parseGlb, accessor, build, frameAt, attackTime, walkRate, apply };
+  const API = { FPS, ACTIONS, OPTIONAL, HIT, STAND_IN, slugOf, parseGlb, accessor, build, frameAt, attackTime, walkRate, apply };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.UnitModelsCore = API;
 })(typeof window !== 'undefined' ? window : globalThis);

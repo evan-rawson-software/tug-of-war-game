@@ -1,14 +1,14 @@
 // Beastkin and Automata (Evan, 2026-12-22): both faction bonuses and all twelve abilities do what their cards say.  node tests/new-factions.js
-const D = require('../src/data.js'), G = require('../src/sim.js'), C = D.CFG;
+const D = require('../src/data.js'), G = require('../src/sim.js'), Run = require('../src/run.js'), C = D.CFG;
 let n = 0;
 const ok = (c, m) => { if (!c) { console.error('FAIL ' + m); process.exitCode = 1; } else n++; };
 const near = (a, b) => Math.abs(a - b) < 1e-6;
-// a battle with an empty enemy base and all tiles open; put: [[id, x, y, level, path], ...]
+// a battle with an empty enemy base and all tiles open; put: [[id, x, y, level, path], ...], a repeated id being one more copy of it
 function battle(put, opts) {
-  const ids = [...new Set(put.map(p => p[0]))], st = G.newBattle(ids, G.rollEnemy(3), opts), s = st.sides[0]; s.gold = 1e7;
+  const own = put.map(p => { const b = D.BUILDINGS.find(b => b.id === p[0]); return { id: b.id, faction: b.faction, element: b.element }; }), ids = Run.battleDefs(own).map(d => d.id), st = G.newBattle(ids, G.rollEnemy(3), opts), s = st.sides[0]; s.gold = 1e7;
   const foe = st.sides[1]; foe.placed = []; foe.cells = {}; foe.loadout = []; foe.gold = 0; foe.counts = {}; foe.levels = {};
   for (let y = 0; y < C.gridH; y++) for (let x = 0; x < C.gridW; x++) s.unlocked[x + ',' + y] = true;
-  const bs = put.map(([id, x, y, L, p]) => { const b = G.place(st, 0, id, x, y) || G.place(st, 0, id, x, y, 1); if (!b) throw new Error('no room for ' + id + ' at ' + x + ',' + y); if (L) b.level = L; if (p) b.path = p; return b; });
+  const bs = put.map(([, x, y, L, p], i) => { const id = ids[i]; const b = G.place(st, 0, id, x, y) || G.place(st, 0, id, x, y, 1); if (!b) throw new Error('no room for ' + id + ' at ' + x + ',' + y); if (L) b.level = L; if (p) b.path = p; return b; });
   return { st, s, bs };
 }
 // one enemy (or ally) unit put straight on the lane

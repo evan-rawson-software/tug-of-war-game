@@ -3,6 +3,8 @@
   const D = (typeof module !== 'undefined' && module.exports) ? require('./data.js') : root.DATA;
   const { CFG, TYPE_TABLE, FACTIONS, ELEMENTS, SUMMONS, BUILDINGS, START_CELLS, UNLOCK_ORDER } = D;
   const DEF = {}; BUILDINGS.forEach(b => { DEF[b.id] = b; });
+  // the building a definition stands for: retagged and rolled copies ("base#...") are all copies of their base
+  const kin = d => d.base || d.id;
   const DTYPES = ['Slashing', 'Piercing', 'Magic', 'Siege'];
   const ATYPES = ['Unarmored', 'Light', 'Medium', 'Heavy'];
   const SAFETY_MAX_UNITS = 1200; // browser safety valve for summoned units only, not a design rule
@@ -151,17 +153,19 @@
   function recount(side) {
     const seen = {}; const counts = {};
     for (const b of side.placed) {
-      if (seen[b.def.id]) continue; seen[b.def.id] = true;
-      counts[b.def.faction] = (counts[b.def.faction] || 0) + 1;
-      counts[b.def.element] = (counts[b.def.element] || 0) + 1;
+      // copies of a building count once for each tag (a retagged copy still counts for its own new tag)
+      for (const tag of [b.def.faction, b.def.element]) { const k = kin(b.def) + '#' + tag; if (seen[k]) continue; seen[k] = true; counts[tag] = (counts[tag] || 0) + 1; }
     }
     if (side.tagBonus) for (const k in side.tagBonus) counts[k] = (counts[k] || 0) + side.tagBonus[k]; // tag relics
     side.counts = counts; side.levels = {};
     for (const k in counts) side.levels[k] = counts[k] >= 6 ? 6 : counts[k] >= 4 ? 4 : counts[k] >= 2 ? 2 : 0;
   }
+  // one placement for each copy you own (Evan, 2026-12-21: "Instead of being able to place the same building multiple times, you need to
+  // acquire another copy to be able to place it"): every entry a player brings is one copy. Selling it in battle hands it back.
+  const usedUp = (side, def) => side.team === 0 && side.placed.some(b => b.def === def);
   function place(st, si, defId, x, y, rot) {
     const side = st.sides[si], def = DEF[defId];
-    if (st.phase !== 'build' || !def || !side.loadout.includes(def)) return false;
+    if (st.phase !== 'build' || !def || !side.loadout.includes(def) || usedUp(side, def)) return false;
     if (!canPlace(side, def, x, y, rot)) return false;
     const price = placeCost(side, def, x, y, rot);
     if (side.gold < price) return false;
@@ -186,7 +190,7 @@
     if (L) { side.overclocked = true; b.level = Math.max(b.level, L); }
   }
   // every copy of b in the base, itself included (a building whose tag an event changed still counts as the same building)
-  const copies = (side, b) => side.placed.filter(o => (o.def.base || o.def.id) === (b.def.base || b.def.id));
+  const copies = (side, b) => side.placed.filter(o => kin(o.def) === kin(b.def));
   // the open tiles with nothing on them that touch b (Open Range)
   function openAround(side, b) {
     const set = {}, cs = tilesOf(b), own = {}; for (const c of cs) own[c[0] + ',' + c[1]] = true;
@@ -194,7 +198,7 @@
     return Object.keys(set).length;
   }
   // each copy of a building already in the base makes the next one dearer
-  function cost(side, def) { const n = side.placed.filter(b => b.def === def).length; return Math.round(def.cost * (1 + CFG.copyStep * n)); }
+  function cost(side, def) { const n = side.placed.filter(b => kin(b.def) === kin(def)).length; return Math.round(def.cost * (1 + CFG.copyStep * n)); }
   function byUid(side, uid) { return side.placed.find(b => b.uid === uid); }
   function sellValue(st, b, side) { return b.placedRound === st.round ? b.spent : Math.floor(b.spent * CFG.sellLater); }
   function sell(st, si, uid) {
@@ -291,10 +295,10 @@
         let a = n.def.aura; const boost = 1 + 0.1 * (n.level - 1), ak = n.path ? (n.def.base || n.def.id) + n.path : '', av = pathVal(n);
         if (ak === 'de_fireA') a = Object.assign({}, a, { dmgMult: 1 + av });            // Hellfire: bigger bonus, the health cost stays
         else if (ak === 'de_fireB') a = Object.assign({}, a, { dmgMult: 1 + av, hpMult: 1 }); // Bound pact: smaller bonus, no health cost
-        apply(a); s.hp *= boost; s.sup.push([n.uid, supportMult(n.level) - 1]);
+        apply(a); s.hp *= boost; s.sup.push([n.uid, (supportMult(n.level) - 1) * supRoll(n.def)]);
         auraPath(s, ak, av);
         if (a.pride) { // Pride: stronger for each different spawner the Sunmane Rock touches
-          const kinds = new Set(auraTouch(side, n).filter(x => x.def.kind === 'spawner').map(x => x.def.base || x.def.id)).size;
+          const kinds = new Set(auraTouch(side, n).filter(x => x.def.kind === 'spawner').map(x => kin(x.def))).size;
           const m = 1 + (ak === 'b_lightA' ? av : a.pride) * kinds; s.hp *= m; s.dmg *= m;
           if (ak === 'b_lightB') s.ivl /= 1 + av * kinds; // Swift pride
         }
@@ -462,7 +466,7 @@
   // boss rule Last Stand: once a side's tower is below CFG.lastStandAt of its life, its units hit CFG.lastStandDmg times as hard
   const lastStand = (st, as) => { const t = st.sides[as.team]; return as.rules && as.rules.laststand && t.towerHp < t.towerMaxHp * CFG.lastStandAt ? CFG.lastStandDmg : 1; };
   // Lone Banner: a spawner with no copies in the base spawns CFG.loneN extra units, every CFG.loneEvery rounds
-  const lonely = (st, side, b) => !!(side.rules && side.rules.lone && b.def.kind === 'spawner' && st.round % CFG.loneEvery === 0 && side.placed.filter(p => p.def === b.def).length === 1);
+  const lonely = (st, side, b) => !!(side.rules && side.rules.lone && b.def.kind === 'spawner' && st.round % CFG.loneEvery === 0 && side.placed.filter(p => kin(p.def) === kin(b.def)).length === 1);
   // spawners that a retrigger aura (Moonwell) fires a second time, each as [building, health multiplier or 0]
   function retrigList(side) {
     const out = [];
@@ -482,6 +486,8 @@
     for (const b of side.placed) if (b.def.kind === 'spawner') spawnBuilding(st, si, b);
     for (const [b, moon] of retrigList(side)) spawnBuilding(st, si, b, moon);
   }
+  // an aura's stat roll scales the damage it adds (run.js applyRoll)
+  const supRoll = def => def.supRoll || 1;
   const supportMult = L => 1 + CFG.supportDmg + CFG.supportStep * (L - 1);
   // support bonuses on one spawner add together, up to the cap
   const supportTotal = sup => Math.min(CFG.supportCap, (sup || []).reduce((a, x) => a + x[1], 0));
@@ -548,6 +554,7 @@
     for (const q of st.zones) if (q.ember && q.owner === u.owner && hyp(q.pos - at.pos, q.lat - at.lat) <= 1.2) { z = q; break; }
     if (!z) { z = { by: u, owner: u.owner, foe: 1 - u.side, pos: at.pos, lat: at.lat, r: 0, t: 0, dps: 0, poison: false, fxT: 0, ember: true }; st.zones.push(z); }
     z.by = u; z.r = Math.max(z.r, r); z.t = Math.max(z.t, secs); z.dps = Math.max(z.dps, u.dmg * CFG.trailDps);
+    ab(st, 'embertrail', u, at, secs, { r });
   }
   // Trample: an enemy on the ground small enough for the Rimehorn to walk through
   const small = (u, e) => !e.flying && e.maxHp < u.maxHp * CFG.trampleSmall;
@@ -996,7 +1003,7 @@
       if (u.traits.trample && u.trampT <= 0) trample(st, u);
       if (u.traits.trail) { // Ember trail: a patch of fire every CFG.trailGap m it runs near enemies
         u.trailD += Math.abs(u.pos - p0);
-        if (u.trailD >= CFG.trailGap) { u.trailD = 0; if (foeNear(st, u, CFG.abNear)) { emberAt(st, u, { pos: p0, lat: l0 }, CFG.trailTime + (u.traits.embers || 0), CFG.trailR); ab(st, 'embertrail', u, { pos: p0, lat: l0 }, 0.4); } }
+        if (u.trailD >= CFG.trailGap) { u.trailD = 0; if (foeNear(st, u, CFG.abNear)) { emberAt(st, u, { pos: p0, lat: l0 }, CFG.trailTime + (u.traits.embers || 0), CFG.trailR); } }
       }
       // a waiting flyer stays behind its front line; when that line falls back it flies straight back at its own speed
       if (hold) {
@@ -1207,7 +1214,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, turns, turnOf, tiles, tilesOf, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { CFG, kin, usedUp, supRoll, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, turns, turnOf, tiles, tilesOf, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, pennantKinds, openAround, copies, towerGain, startRound, tick, effectiveSpec, levelMult, neighbors, byUid, armyValue, endRound, cost, retriggered,
     choosePath, needsPath, pathVal, pathK, pathFit, bestPath };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;

@@ -263,7 +263,7 @@ export function createUnitModels(scene, renderer) {
   function lookOf(name) {
     let L = looks[name];
     if (!L) {
-      const slug = C ? C.slugOf(name) : '';
+      const own = C ? C.slugOf(name) : '', slug = C && !KNOWN.has(own) && C.STAND_IN[own] || own;
       L = looks[name] = { slug, scale: METRE * (SIZE[slug] || 1), known: KNOWN.has(slug), src: art === 'warband' ? 'v2' : 'v1', fellBack: null, metaP: null, lo: null, hi: null };
     }
     return L;
@@ -319,12 +319,12 @@ export function createUnitModels(scene, renderer) {
   // the events that play the move: the seven reworked abilities and the kept ones that are a moment of their own (a
   // charge, a dive, a heal, a kill). Events that come with every blow (spray, pierce, quake, fling, drain) keep the attack.
   const AB_EVENTS = new Set(['spears', 'challenge', 'consecrate', 'howl', 'bristle', 'harpoon', 'breach', 'charge', 'lance',
-    'dive', 'gdive', 'snipe', 'execute', 'mend', 'harvest', 'grave', 'feast', 'stomp']);
+    'dive', 'gdive', 'snipe', 'execute', 'mend', 'harvest', 'grave', 'feast', 'stomp', 'dig', 'surface', 'pounce', 'trample', 'reassemble', 'lure', 'meltdown']);
   // Warband units whose move comes from those events or from Bloodlust; every other unit with an ability clip shows it
   // as every fourth attack instead
   const EVENT_LOOKS = new Set(['pikeman', 'winterguard_knight', 'paladin', 'frost_wolf', 'ironhide', 'wyvern_rider', 'dawn_cannon',
     'thunder_rider', 'fallen_lancer', 'frostwing', 'gargoyle', 'headhunter', 'nightblade', 'pale_priest', 'wraith', 'bonehurler', 'grunt',
-    'bone_colossus', 'greater_demon']);
+    'bone_colossus', 'greater_demon', 'cinderfox', 'burrowback', 'duskpanther', 'stormcrow', 'rimehorn', 'coldsteel_sentry', 'cobblekin', 'spark_drone', 'decoy', 'furnace_golem']);
   const AB_IN = 0.06, AB_OUT = 0.12; // seconds blended in from the pose it had, and back out to it at the end
   const idleFrames = (m, t, o, out = P) => C.frameAt(m, 'idle', t, true, out, o);
   // the launch point of a shot: the launch bone on the frame before the hit, in the world

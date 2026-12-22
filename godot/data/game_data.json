@@ -4145,7 +4145,6 @@
   "RUN_CFG": {
    "lives": 3,
    "offerSize": 3,
-   "loadout": 6,
    "floorPlan": [
     "battle",
     "battle",
@@ -4263,6 +4262,8 @@
     "Silver": 3,
     "Gold": 3
    },
+   "rollMax": 40,
+   "rollStep": 5,
    "shopBuildings": 3,
    "shopRelics": 2,
    "price": {

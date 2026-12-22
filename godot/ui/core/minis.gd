@@ -10,8 +10,8 @@ const Kit := preload("res://godot/battle/battle_kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 
-const WALL := {"Humans": ["#ece0c4", "cloth"], "Dwarves": ["#a79c8c", "stone"], "Elves": ["#d6c497", "wood"], "Orcs": ["#9a6b45", "wood"], "Undead": ["#77727e", "stone"], "Demons": ["#4a2a30", "stone"]}
-const ROOF := {"Humans": "#3d6fd6", "Dwarves": "#8f3a2a", "Elves": "#4f9a45", "Orcs": "#7c5233", "Undead": "#4a4350", "Demons": "#7c2a22"}
+const WALL := {"Humans": ["#ece0c4", "cloth"], "Dwarves": ["#a79c8c", "stone"], "Elves": ["#d6c497", "wood"], "Orcs": ["#9a6b45", "wood"], "Undead": ["#77727e", "stone"], "Demons": ["#4a2a30", "stone"], "Beastkin": ["#a98a5c", "wood"], "Automata": ["#8b979c", "metal"]}
+const ROOF := {"Humans": "#3d6fd6", "Dwarves": "#8f3a2a", "Elves": "#4f9a45", "Orcs": "#7c5233", "Undead": "#4a4350", "Demons": "#7c2a22", "Beastkin": "#7a7a34", "Automata": "#2f6a70"}
 const P := {"stone": "#bdb09a", "stoneD": "#8f8372", "wood": "#a5713f", "woodD": "#6a4428", "gold": "#e3b24f", "ink": "#231c26", "leaf": "#4f9a45", "leaf2": "#72b14c", "bark": "#6e4a2e", "bone": "#efe6d2"}
 
 static func hexs(c: Color) -> String:
@@ -102,6 +102,12 @@ static func stand_in(def: Dictionary, o := {}) -> Node3D:
 			"Undead":
 				K.add(Kit.cyl(0.12, 0.2, 0.8, 6), wall[0], "stone", Vector3(-ww / 2 + 0.1, roof_y + 0.25, -hh / 2 + 0.1))
 				K.add(Kit.cone(0.2, 0.7, 6), roof, "roof", Vector3(-ww / 2 + 0.1, roof_y + 0.98, -hh / 2 + 0.1))
+			"Beastkin":
+				for sx in [-1, 1]:
+					K.add(Kit.cone(0.08, 0.6, 6), P.bone, "cloth", Vector3(sx * ln_half(ww, hh, along_x), roof_y + rh * 0.7, 0), Vector3(0, 0, -sx * 0.9))
+			"Automata":
+				K.add(Kit.cyl(0.09, 0.11, 0.8, 8), wall[0], "metal", Vector3(ww * 0.28, roof_y + 0.35, -hh * 0.2))
+				K.add(Kit.torus(0.1, 0.025, 10), P.gold, "metal", Vector3(ww * 0.28, roof_y + 0.7, -hh * 0.2))
 			"Demons":
 				for sx in [-1, 1]:
 					K.add(Kit.cone(0.09, 0.55, 6), P.bone, "cloth", Vector3(sx * (ln_half(ww, hh, along_x)), roof_y + rh * 0.55, 0), Vector3(0, 0, -sx * 0.6))

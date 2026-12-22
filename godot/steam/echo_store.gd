@@ -50,7 +50,7 @@ static func data() -> Dictionary:
 				_data = v
 		if not _data.has("cfg"):
 			_data.cfg = {"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
-				"pickFrom": 5, "keepOwn": 60, "rarity": {"Bronze": 1, "Silver": 2, "Gold": 3}, "loadout": 6}
+				"pickFrom": 5, "keepOwn": 60, "rarity": {"Bronze": 1, "Silver": 2, "Gold": 3}, "maxBrought": 60}
 		if not _data.has("echoes"):
 			_data.echoes = []
 	return _data
@@ -169,7 +169,8 @@ static func check(ec) -> Dictionary:
 		return _bad("other rules version")
 	if typeof(ec.get("result")) != TYPE_DICTIONARY or typeof(ec.get("rounds")) != TYPE_ARRAY or ec.rounds.is_empty() or typeof(ec.get("acts")) != TYPE_ARRAY:
 		return _bad("incomplete")
-	if typeof(ec.get("playerIds")) != TYPE_ARRAY or ec.playerIds.is_empty() or ec.playerIds.size() > int(cfg().loadout):
+	if typeof(ec.get("playerIds")) != TYPE_ARRAY or ec.playerIds.is_empty() or ec.playerIds.size() > int(cfg().maxBrought) \
+			or not _all_different(ec.playerIds):
 		return _bad("buildings brought")
 	var setup = ec.get("setup")
 	if typeof(setup) != TYPE_DICTIONARY or typeof(setup.get("enemy")) != TYPE_DICTIONARY or typeof(setup.get("opts")) != TYPE_DICTIONARY \
@@ -211,6 +212,11 @@ static func check(ec) -> Dictionary:
 	if (st.winner != null and int(st.winner) == 0) != bool(ec.result.get("won")):
 		return _bad("different result")
 	return {"ok": true, "why": "", "fingerprint": fingerprint(st), "winner": st.winner, "rounds": st.round}
+
+static func _all_different(a: Array) -> bool:
+	var seen := {}
+	for x in a: seen[str(x)] = true
+	return seen.size() == a.size()
 
 static func _bad(why: String) -> Dictionary:
 	return {"ok": false, "why": why}

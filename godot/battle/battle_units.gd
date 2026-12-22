@@ -33,9 +33,12 @@ const SLIDE := 14.0          # how fast a jump slides off (per battle second: mo
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
-const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus"]
+const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
+# units whose own models aren't made yet stand in with one that moves alike (src/unit-models-core.js STAND_IN); a unit's own file wins as soon as it is there
+const STAND_IN := {"cinderfox": "frost_wolf", "duskpanther": "frost_wolf", "burrowback": "frost_wolf", "rimehorn": "ironhide", "stormcrow": "frostwing",
+	"furnace_golem": "earthshaker", "coldsteel_sentry": "headhunter", "spark_drone": "gargoyle", "cobblekin": "frostbreaker", "decoy": "wight"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
 const ART_DIRS := {"classic": "res://assets/units/", "warband": "res://assets/units/v2/"}
 # Warband's hit frames: none of its own yet, so it uses Classic's HIT table (unit-models-core.js); put a slug's frame
@@ -122,7 +125,7 @@ func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
 	var s: String = String(u.name).to_lower().strip_edges().replace(" ", "_")
 	if not ResourceLoader.exists(_file(s, "classic")) and not ResourceLoader.exists(_file(s, "warband")):
-		s = FALLBACK.get(u.kind, "grunt")
+		s = STAND_IN.get(s, FALLBACK.get(u.kind, "grunt"))
 	_slug_of[u.name] = s
 	return s
 
@@ -285,7 +288,7 @@ func _acquire(u) -> Rec:
 	r.cx = L.wx(u.pos); r.cz = L.wz(u.lat); r.px = r.cx; r.pz = r.cz; r.x = r.cx; r.z = r.cz
 	r.pos = u.pos; r.lat = u.lat
 	r.yaw = PI / 2 if u.side == 0 else -PI / 2
-	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8)
+	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8) * (1.15 if u.reborn else 1.0)
 	add_child(r.node)
 	r.node.visible = true
 	var tc := Color(L.TEAMS[u.side].main)
@@ -479,6 +482,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		y = -kk * kk * maxf(0.8, 0.45 * k.top) * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
 	var back := 0.1 * h * s; var side := 0.22 * d2 * s
+	r.node.visible = dying or not (u.dugT > 0) # Tunnel: nothing to see but the earth it moves (battle_abilities.gd)
 	r.node.position = Vector3(r.x - fxx * back - fzz * side, y, r.z - fzz * back + fxx * side)
 	r.node.basis = Basis.from_euler(Vector3(-0.16 * h, r.yaw, 0.22 * d2), EULER_ORDER_YXZ).scaled(Vector3.ONE * s)
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
@@ -516,6 +520,7 @@ func _marks() -> void:
 		shadows.add(Vector3(r.x, 0.035, r.z), ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
 		if r.dying >= 0: continue
 		var u = r.u
+		if u.dugT > 0: continue
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size
 		if player_cols and u.side == 0:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.player_col(u.owner >> 1)))

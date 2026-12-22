@@ -1,7 +1,7 @@
 // Tug of War battle demo: screens and drawing.
 (function () {
   const { CFG, BUILDINGS, FACTIONS, ELEMENTS, BONUS_INFO } = DATA;
-  const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B' };
+  const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B', Beastkin: '#8A9430', Automata: '#2F8A8F' };
   const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
   const TYPES = ['Slashing', 'Piercing', 'Magic', 'Siege', 'Other'];
   const TRAIT = {
@@ -12,6 +12,7 @@
     towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Kills rise as Skeletons', harvest: 'Soul harvest', ramp: 'Ramping damage',
     charge: 'Thunder charge', consecrate: 'Consecrate', spray: 'Flame spray',
     quake: 'Quake', howl: 'Howl', hex: 'Hex', spears: 'Set spears', challenge: 'Challenge', feast: 'Bone feast', stomp: 'Brimstone stomp',
+    trail: 'Ember trail', trample: 'Trample', mob: 'Mob', tunnel: 'Tunnel', pounce: 'Pounce', meltdown: 'Meltdown', lock: 'Lock on', relay: 'Relay', reassemble: 'Reassemble', lure: 'Lure', charged: 'Charged shells',
   };
   const $ = id => document.getElementById(id);
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
@@ -671,11 +672,11 @@
       if (!co.sent.has(u.id)) { co.sent.add(u.id); fresh.push({ id: u.id, side: u.side, owner: u.owner, name: u.name, kind: u.kind, flying: u.flying, rad: u.rad, rng: u.rng, ivl: u.ivl, spd: u.spd, dmg: u.dmg, dt: u.dt, at: u.at, sf: u.sf, se: u.se, traits: u.traits, src: u.src, summon: u.summon }); }
       list.push([u.id, r2(u.pos), r2(u.lat), r1c(u.hp), r1c(u.maxHp), r1c(u.shield), r2(u.cd), r2(u.hit), r2(u.frozenT), r2(u.stunT), u.cloaked ? 1 : 0, r2(u.invT), u.kills || 0, r2(u.growth), u.tg && !u.tg.dead ? u.tg.id : 0,
         // ability statuses the lane draws (unit abilities, 2026-12-19)
-        [r2(u.markT), r2(u.vulnT), r2(u.weakT), r2(u.burnT), r2(u.slowT), r2(u.hexT), r2(u.tauntT), u.tauntBy && !u.tauntBy.dead ? u.tauntBy.id : 0, r2(u.howlT), r2(u.bristleT), r2(u.consT), u.ramp || 0]]);
+        [r2(u.markT), r2(u.vulnT), r2(u.weakT), r2(u.burnT), r2(u.slowT), r2(u.hexT), r2(u.tauntT), u.tauntBy && !u.tauntBy.dead ? u.tauntBy.id : 0, r2(u.howlT), r2(u.bristleT), r2(u.consT), u.ramp || 0, r2(u.dugT), u.melt ? 1 : 0, u.lockN || 0, u.reborn ? 1 : 0]]);
     }
     const pt = q => q && { pos: r2(q.pos), lat: r2(q.lat) };
     const fx = st.fx.filter(f => !f._s).map(f => { f._s = 1; const o = { k: f.k, t: f.t, s: f.s, c: f.c, fly: f.fly, pos: f.pos != null ? r2(f.pos) : undefined, lat: f.lat != null ? r2(f.lat) : undefined, a: f.k === 'ab' ? f.a : pt(f.a), b: pt(f.b) };
-      if (f.k === 'ab') { o.id = f.id; o.r = f.r; o.ids = f.ids; } // unit abilities: name, acting unit, radius, taunted units
+      if (f.k === 'ab') { o.id = f.id; o.r = f.r; o.ids = f.ids; o.n = f.n; } // unit abilities: name, acting unit, radius, taunted units
       return o; });
     const m = { t: 'bstate', b: co.battle, round: st.round, phase: st.phase, st: r2(st.t), winner: st.winner, ready: co.ready.slice(), away: co.away.slice(), units: list, fresh, fx,
       towers: [st.sides[0].towerHp, st.sides[0].towerMaxHp, st.sides[1].towerHp, st.sides[1].towerMaxHp] };
@@ -711,7 +712,7 @@
       if (u._tp == null) { u.pos = a[1]; u.lat = a[2]; }
       u._tp = a[1]; u._tl = a[2]; u.hp = a[3]; u.maxHp = a[4]; u.shield = a[5]; u.cd = a[6]; u.hit = a[7]; u.frozenT = a[8]; u.stunT = a[9];
       u.cloaked = !!a[10]; u.invT = a[11]; u.kills = a[12]; u.growth = a[13]; u._tg = a[14];
-      const q = a[15]; if (q) { u.markT = q[0]; u.vulnT = q[1]; u.weakT = q[2]; u.burnT = q[3]; u.slowT = q[4]; u.hexT = q[5]; u.tauntT = q[6]; u._tb = q[7]; u.howlT = q[8]; u.bristleT = q[9]; u.consT = q[10]; u.ramp = q[11]; }
+      const q = a[15]; if (q) { u.markT = q[0]; u.vulnT = q[1]; u.weakT = q[2]; u.burnT = q[3]; u.slowT = q[4]; u.hexT = q[5]; u.tauntT = q[6]; u._tb = q[7]; u.howlT = q[8]; u.bristleT = q[9]; u.consT = q[10]; u.ramp = q[11]; u.dugT = q[12] || 0; u.melt = !!q[13]; u.lockN = q[14] || 0; u.reborn = !!q[15]; }
       out.push(u);
     }
     const alive = new Set(out.map(u => u.id));

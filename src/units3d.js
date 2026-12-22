@@ -22,7 +22,7 @@ const access = () => window.GameAccess || null;
 function syncTeams() { const a = access(); if (a) a.palette.cloth.forEach((c, i) => Object.assign(TEAMS[i], c)); }
 syncTeams();
 export const ECOL = { Fire: '#F28A3C', Frost: '#9FD8F5', Storm: '#D9C8FF', Earth: '#C9A66B', Shadow: '#B9A4E6', Light: '#F2E3A0' };
-export const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B' };
+export const FCOL = { Humans: '#3F6FB5', Dwarves: '#A8742A', Elves: '#2E8B57', Orcs: '#8A4B2A', Undead: '#6B5B95', Demons: '#A12F3B', Beastkin: '#8A9430', Automata: '#2F8A8F' };
 const NEUTRAL = '#e6e3df'; // painted under the team and element tints
 
 // ---------- helpers ----------
@@ -860,6 +860,17 @@ export const LOOKS = {
   'Wyvern Rider': { arch: 'flyer', size: 1.15, L: { kind: 'wyvern' } },
   'Wraith': { arch: 'flyer', die: 'fade', L: { kind: 'wraith' } },
   'Gargoyle': { arch: 'flyer', L: { kind: 'gargoyle' } },
+  // Beastkin and Automata (2026-12-22): stand-ins on the six bodies, until their own models are made
+  'Cinderfox': { arch: 'soldier', size: 0.7, atk: 'claw', gait: 'lope', L: { face: 'ghoul', skin: '#d9763a', skinD: '#8a3f1c', skinK: 'skin', helm: 'none', armor: 'bare', weapon: 'claws', off: 'claws', back: 'none', lg: 0.8 } },
+  'Duskpanther': { arch: 'soldier', size: 0.95, atk: 'claw', gait: 'lope', L: { face: 'ghoul', skin: '#4b4160', skinD: '#2c2540', skinK: 'skin', helm: 'none', armor: 'bare', weapon: 'claws', off: 'claws', back: 'none' } },
+  'Burrowback': { arch: 'soldier', atk: 'claw', gait: 'stomp', L: { face: 'dwarf', skin: '#8a745a', skinD: '#5b4a38', hair: '#e6dcc4', helm: 'none', armor: 'bare', weapon: 'claws', off: 'claws', back: 'fur', lg: 0.72 } },
+  'Rimehorn': { arch: 'brute', size: 1.05, atk: 'sweep', L: { skin: '#a9bccb', skinD: '#6f8597', skinK: 'ogre', weapon: 'club' } },
+  'Stormcrow': { arch: 'flyer', size: 0.8, L: { kind: 'bird' } },
+  'Coldsteel Sentry': { arch: 'archer', L: { hood: 'none', cape: false, skin: P.steel, skinD: P.steelD, skinK: 'metal', bow: P.steelD, bowK: 'metal', sleeve: true, chest: P.steel, chestK: 'metal', arrowTip: C.ice } },
+  'Cobblekin': { arch: 'soldier', size: 0.75, atk: 'slam', gait: 'stomp', L: { face: 'dwarf', skin: C.stone, skinD: C.stoneL, skinK: 'stone', helm: 'none', armor: 'bare', weapon: 'hammer', off: 'none', back: 'none', lg: 0.72 } },
+  'Decoy': { arch: 'soldier', gait: 'march', L: { helm: 'greathelm', armor: 'plate', weapon: 'longsword', off: 'kite', back: 'none' } },
+  'Furnace Golem': { arch: 'brute', size: 1.1, atk: 'sweep', L: { skin: '#5d6468', skinD: '#3a3f43', skinK: 'metal', iron: true, weapon: 'club' } },
+  'Spark Drone': { arch: 'flyer', size: 0.75, L: { kind: 'gargoyle' } },
   // siege
   'Dawn Cannon': { arch: 'siege', die: 'cannon', L: { kind: 'cannon' }, cannon: true, launch: [0, 0.3, 1.42] },
   'Doomflinger': { arch: 'siege', L: { kind: 'orc' } },
