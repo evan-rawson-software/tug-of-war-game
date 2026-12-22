@@ -42,6 +42,7 @@ func _bag_row(sell: bool, cell: int) -> Control:
 	bag = BagView.new()
 	bag.setup(main, {"cell": cell, "side": true, "shelf": 1196 - (cell * int(Bag.cfg().w) + 28) - 14, "sell": sell})
 	bag.name = "Bag"
+	bag.set_meta("tut", "shopSell")
 	_shelf.other = func(c: Container):
 		var v := Kit.vbox(10)
 		v.size_flags_vertical = Control.SIZE_EXPAND_FILL

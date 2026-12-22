@@ -193,7 +193,6 @@ func fill_sheet(box: Container, k: String) -> void:
 		s.icon = Icons.run_icon("crown", 64)
 		s.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		s.custom_minimum_size = Vector2(200, 64)
-		s.set_meta("tut", "shopSell")
 		Kit.two_tap(s, "Sell?", func(): sell(k))
 		h.add_child(s)
 	box.add_child(h)

@@ -71,7 +71,7 @@ window.TUTORIAL_STEPS = {
 
     shop:         ['[data-tut="shop"]', 'body[data-tut-screen="shop"] #screenRun'],
     shopDeal:     ['[data-tut="shop-deal"]', '#runBody .stat.goldt'],
-    shopSell:     ['[data-tut="shop-sell"]', '#runBody [data-sell]'],
+    shopSell:     ['[data-tut="shop-sell"]', '#runBody .bag'],
     shopLeave:    ['[data-tut="shop-leave"]', '#btnLeaveNode'],
 
     event:        ['[data-tut="event"]', 'body[data-tut-screen="event"] #screenRun'],
@@ -99,7 +99,7 @@ window.TUTORIAL_STEPS = {
       steps: [
         { target: 'lives', title: 'Lives', text: 'Lose a battle and you lose a life. Losing to the boss ends the run.' },
         { target: 'crowns', title: 'Crowns', text: 'Spend them at markets and on rerolls.' },
-        { target: 'pool', title: 'Your deck', text: 'Every building you own. You bring up to 6 to each battle.' },
+        { target: 'pool', title: 'Inventory', text: 'Every building you own, in its real shape. All of them come to every battle.' },
         { target: 'bossNode', title: 'The boss', text: 'The boss waits at the far end. Tap it to read its rule.' },
         { target: 'reachNode', until: 'scout', doText: 'Tap a glowing stop.', title: 'Where to go', text: 'Glowing stops are where you can go next.' },
         { target: 'scout', title: 'Scouting', text: 'This is who you\'d face.' },
@@ -158,7 +158,7 @@ window.TUTORIAL_STEPS = {
       steps: [
         { text: 'Spend crowns on buildings, relics and tower upgrades.' },
         { target: 'shopDeal', when: 'shopDeal', title: 'First market deals', text: 'Only your first market has these.' },
-        { target: 'shopSell', when: 'shopSell', title: 'Selling', text: 'This is the only way to remove a building from your deck.' },
+        { target: 'shopSell', when: 'shopSell', title: 'Inventory', text: 'Every building needs room here. When it is full, sell one or buy more room.' },
       ],
     },
     {

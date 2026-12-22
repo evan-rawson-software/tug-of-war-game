@@ -299,7 +299,7 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
   const rid = o.relics[1]; assert(Run.pick(run, 'relic', 1) && run.relics.includes(rid) && run.phase === 'reward', 'relic taken');
   const gid = o.buildings[2]; Bag.grow(run, 99); assert(Run.pick(run, 'building', 2) && run.pool.some(e => e.id === gid) && run.phase === 'map', 'Gold building taken');
   // owning every Gold building changes nothing: another copy of any of them can be the prize
-  run = fresh(12); for (const id of golds) if (!run.pool.some(e => e.id === id)) run.pool.push({ key: 'k' + (run.nextKey++), id, head: 0, faction: G.DEF[id].faction, element: G.DEF[id].element });
+  run = fresh(12); Bag.grow(run, 99); for (const id of golds) if (!run.pool.some(e => e.id === id)) run.pool.push({ key: 'k' + (run.nextKey++), id, head: 0, faction: G.DEF[id].faction, element: G.DEF[id].element });
   goTo(run, 'midboss'); Run.finishBattle(run, true); Run.pick(run, 'relic', 0); { const n = run.pool.length;
   assert(run.offer.buildings.length === C.midboss.goldChoices && Run.pick(run, 'building', 0) && run.pool.length === n + 1, 'a second copy of a Gold building'); }
   // a lost mid-run boss: a life and the normal loss pick, and the run goes on

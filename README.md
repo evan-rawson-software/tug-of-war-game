@@ -47,6 +47,7 @@ Each player opens the demo on their own device and taps **Online Co-op**. One ta
 | `lane3d.js`, `units3d.js` | The 3D battle lane in the hand-painted style (towers, scenery, effects, painted health bars) and the units drawn in code (now the fallback while a model loads or if it can't be drawn). |
 | `unit-models.js`, `unit-models-core.js` | The Blender unit models in battle: reading the GLB files, baking their four actions into a pose table, and drawing each unit as one instanced mesh, timed to the battle's attacks. |
 | `screens3d.js` | 3D scenes for the menus and run screens, including the run map (the Campaign Diorama) and the build board. |
+| `bag.js`, `bag-ui.js` | The inventory grid: its rules, and the grid on screen (`docs/inventory.md`). |
 | `cards.js` | Building cards, icons and the shop-style shelf. |
 | `echo.js`, `echoes-training.js` | Echoes: recording run battles and matching them to normal battles; the training Echoes (generated, don't edit). |
 | `coop.js`, `net.js` | Co-op for 2 to 4 players: the shared run, and the room codes that connect the players' browsers (PeerJS from a CDN). |
@@ -66,6 +67,7 @@ node tests/battles.js        # 40 seeded battles, random-buying bot against the 
 node tests/unit-motion.js    # no unit moves farther in a tick than its speed allows, and a dive is never undone
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
+node tests/bag.js            # the inventory grid: shapes, room, selling, never stuck
 node tests/run.js            # bots play whole runs with real battles
 node tests/echoes.js         # battles replay the same; Echoes rebuild their recorded bases
 node tests/chronicle.js      # Run history's records add up
