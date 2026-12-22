@@ -19,7 +19,7 @@ BX, BY, BZ = 0.5, 0.48, 0.66            # the shooting platform
 RY, RZ = -0.38, 0.62                    # the lodge's ridge
 FX, FY = 0.26, -0.8                     # the shadow-fire
 POLES = ((-1.0, 1.12), (0.0, 1.02), (1.0, 1.1), (1.84, 0.98))    # the skull poles along the ridge: x, height
-BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)), 'flag': ('body', (0.86, 0.82, 1.4)), 'fire': ('body', (FX, FY, 0.05)),
+BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)), 'pole': ('body', (BX + 0.34, BY + 0.35, 0)), 'flag': ('body', (0.86, 0.82, 1.4)), 'fire': ('body', (FX, FY, 0.05)),
          'hunter': ('body', (BX, BY, BZ)), 'skulls': ('body', (0, RY, RZ))}
 
 def arrow(u, base, d, L=0.2, bone='body'):
