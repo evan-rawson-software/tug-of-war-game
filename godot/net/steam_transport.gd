@@ -4,7 +4,7 @@
 # channel CHANNEL), relayed by Steam so nobody types an IP address.
 # The transport only moves packets; godot/net/net_room.gd speaks the room protocol on top of it, exactly as over ENet.
 # Peers are 64-bit Steam IDs. Everything goes through SteamService.api(); when Steam is offline `available()` is false
-# and the co-op screen offers Direct IP instead.
+# and the co-op screen offers Local network instead.
 # Not tested against a running Steam client (there is none where it was written); see the report in the commit log.
 extends RefCounted
 
@@ -54,7 +54,7 @@ func why_not() -> String:
 	if service == null:
 		return "Steam isn't available."
 	if service.api() == null:
-		return "Steam isn't running (%s). Use Direct IP, or start the game from Steam." % str(service.get("offline_reason"))
+		return "Steam isn't running (%s). Use Local network, or start the game from Steam." % str(service.get("offline_reason"))
 	return ""
 
 func my_id() -> int:
@@ -99,7 +99,7 @@ func _on_created(result: int, id: int) -> void:
 		return
 	_joining = false
 	if result != 1:
-		failed.emit("Steam couldn't make the room (error %d). Try again, or use Direct IP." % result)
+		failed.emit("Steam couldn't make the room (error %d). Try again, or use Local network." % result)
 		return
 	lobby_id = id
 	_steam.setLobbyData(id, KEY_GAME, "1")

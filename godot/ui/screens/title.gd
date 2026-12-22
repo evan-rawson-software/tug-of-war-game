@@ -52,7 +52,7 @@ func enter(_d := {}) -> void:
 	menu.add_child(nb)
 	var co := Kit.btn("Online Co-op", "title", func(): main.show_screen("coop"))
 	co.name = "CoopButton"
-	co.tooltip_text = "One run together, 2 to 4 players: Steam friends or Direct IP"
+	co.tooltip_text = "2 to 4 players, over Steam or your local network"
 	menu.add_child(co)
 	var hb := Kit.btn("Run history", "title", func(): main.show_screen("history"))
 	menu.add_child(hb)

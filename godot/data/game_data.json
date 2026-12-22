@@ -44,6 +44,7 @@
   "towerDmg": 30,
   "towerIvl": 0.7,
   "towerRng": 28,
+  "rangeGap": 1,
   "towerUpCost": 80,
   "towerUpStep": 40,
   "towerUpHp": 600,
@@ -1328,7 +1329,8 @@
      "fit": {
       "base": 1
      },
-     "grow": true
+     "grow": true,
+     "growTo": 5
     }
    },
    "w": 4,
