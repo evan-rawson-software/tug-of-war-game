@@ -34,6 +34,7 @@ function step(run, r, out) {
     }
     const nx = R.reachable(run); return R.travel(run, nx[ri(r, nx.length)]); }
   if (run.phase === 'loadout') {
+    out.push('beat ' + R.beatArmor({ placed: R.node(run, run.at).enemy.pool.map(id => ({ def: require('../../src/data.js').BUILDINGS.find(b => b.id === id), dmgDone: ri(r, 400) })) })); // a made-up battle's losing armor
     const keys = run.pool.map(e => e.key); for (let i = keys.length - 1; i > 0; i--) { const j = ri(r, i + 1); const t = keys[i]; keys[i] = keys[j]; keys[j] = t; }
     const s = R.battleSetup(run, keys.slice(0, 1 + ri(r, keys.length))); out.push('setup ' + fnv(canon(s)));
     return R.finishBattle(run, r() < 0.62);

@@ -5,6 +5,7 @@
 # 2. battle_units.gd drawn at 60 frames a second, at 1x, 2x and 4x speed and with pauses: no unit's place ever pops (even
 #    those intended displacements are slid), none is drawn going back while the battle moves it forward, and a unit that
 #    stands still in the rules ends up drawn where the rules have it.
+# 3. A battle scene that goes takes every model it made with it.
 # Run: godot --headless --path . -s godot/tests/unit_motion_test.gd -- [battles] [drawn battles]
 extends SceneTree
 
@@ -160,14 +161,20 @@ func _run() -> void:
 	var n := int(args[0]) if args.size() > 0 else 14
 	var m := int(args[1]) if args.size() > 1 else 6
 	for s in range(1, n + 1): rules(s)
+	var orphans := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)
 	var view = Units.new()
 	root.add_child(view)
 	knocked(view)
 	for s in range(1, m + 1): drawing(s, view)
 	view.clear()
-	for k in view.kinds.values():
-		for q in k.pool: q.free()
+	var pooled := 0
+	for k in view.kinds.values(): pooled += k.pool.size()
 	view.free()
+	await process_frame
+	await process_frame   # a skeleton's own helper node goes at the end of the frame
+	# a battle that ends takes its pooled models with it (critic pass 12: about 290 nodes a battle were left behind)
+	var left := Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT) - orphans
+	if left > 0 or pooled == 0: fail("left behind after a battle", "nodes", "%d models were pooled" % pooled, left)
 	for k in bad: print("%s: %d times, up to %.1f m (first: %s)" % [k, bad[k].n, bad[k].max, bad[k].first])
 	for k in ["dives", "back", "knocks"]:
 		if count[k] == 0 and n > 0: bad[k] = true; print("the battles never showed: ", k)
