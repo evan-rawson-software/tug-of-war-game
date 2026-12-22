@@ -331,24 +331,9 @@ func overlays_close_modals() -> void:
 	for c in overlays.get_children():
 		if c is Modal: c.queue_free()
 
-func show_relics() -> void:
-	var v := Kit.vbox(14)
-	if run.relics.is_empty():
-		v.add_child(Kit.label("No relics yet. Win them from elites or buy them in markets.", "Ink", true))
-	for id in run.relics:
-		var r = Run.RELIC(id)
-		var row := Kit.hbox(14)
-		row.add_child(Kit.icon(Icons.relic(id, 96), 56))
-		var t := Kit.rich("[b]%s[/b]\n%s" % [r.name if r else id, Run.describeRelic(id).trim_prefix((r.name if r else "") + ": ")], "InkRich")
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(t)
-		v.add_child(row)
-	v.add_child(Kit.label(tower_line(), "InkSmall", true))
-	modal("Relics", v, 900, 520)
-
 func show_pool() -> void:
 	var v := Kit.vbox(12)
-	v.add_child(Kit.label("Your pool carries over between battles. Bring up to %d to each one." % int(Run.CFG().loadout), "Ink", true))
+	if tower_line() != "": v.add_child(Kit.label(tower_line(), "InkBold", true))
 	var g := GridContainer.new(); g.columns = 2
 	g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 24)
 	for p in run.pool:
@@ -357,13 +342,13 @@ func show_pool() -> void:
 		sh.custom_minimum_size.x = 640
 		g.add_child(sh)
 	v.add_child(g)
-	modal("Your pool", v, 1500)
+	modal("Your deck", v, 1500)
 
 func tower_line() -> String:
 	var t: Dictionary = run.get("tower", {})
 	if float(t.get("hp", 0)) > 0 or float(t.get("dmg", 0)) > 0:
 		return "Tower bonus: +%d HP · +%d DMG" % [int(t.hp), int(t.dmg)]
-	return "Tower bonus: none yet (buy one in a market)."
+	return ""
 
 func pool_title(p: Dictionary) -> String:
 	var parts := []

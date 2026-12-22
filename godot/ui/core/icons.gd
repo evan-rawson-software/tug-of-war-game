@@ -165,6 +165,16 @@ static func run_icon(name: String, px := 40) -> Texture2D:
 static func relic(id: String, px := 40) -> Texture2D:
 	if RULE_ICON.has(id):
 		return from_svg("rel/" + id, "<svg viewBox=\"0 0 20 20\">" + RULE_ICON[id] + "</svg>", px)
+	# a faction's or element's relic: a cut gem in its colour with its mark, so a row of them can be told apart
+	for tag in Pal.FCOL.keys() + Pal.ECOL.keys():
+		if id == "r_" + tag.to_lower():
+			var c: Color = Pal.FCOL.get(tag, Pal.ECOL.get(tag))
+			if Pal.ECOL.has(tag): c = c.darkened(0.35)
+			var svg := "<svg viewBox=\"0 0 32 32\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"%s\"/><stop offset=\"1\" stop-color=\"%s\"/></linearGradient></defs>" % [_hex(c.lightened(0.25)), _hex(c.darkened(0.4))]
+			svg += "<path d=\"M10 2h12l8 8v12l-8 8H10l-8-8V10z\" fill=\"url(#g)\" stroke=\"#f0cf85\" stroke-width=\"1.8\" stroke-linejoin=\"round\"/>"
+			svg += "<path d=\"M10 2l2.5 5h7L22 2M30 10l-5 2.500v7l5 2.500M22 30l-2.500-5h-7L10 30M2 22l5-2.500v-7L2 10M12.500 7L7 12.500M19.500 7l5.500 5.500M25 19.500L19.500 25M12.500 25L7 19.500\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".28\" stroke-width=\".8\"/>"
+			svg += "<g transform=\"translate(6.6 6.6) scale(.78)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0e04\" stroke-opacity=\".7\" stroke-width=\"4.6\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.5\"/></g></svg>" % [GLY[tag], GLY[tag]]
+			return from_svg("rel/" + id, svg, px)
 	return run_icon("relic", px)
 
 # a painted map-stop badge: gold rim, the kind's colour, a cream glyph; lit adds a warm halo; past fades it

@@ -19,7 +19,7 @@ func enter(_d := {}) -> void:
 	var C: Dictionary = Run.CFG()
 	var items: Array = run.shop.items if run.get("shop") != null else []
 	var col := make_column(10)
-	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "You have %d crowns. Selling is the only way to remove a building from your pool." % int(run.crowns), "red"))
+	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "Selling is the only way to remove a building from your deck.", "red"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
 	for k in ["building", "relic", "tower"]:
@@ -129,7 +129,7 @@ func _tower_detail(it: Dictionary) -> Control:
 	top.add_child(tv)
 	v.add_child(top)
 	v.add_child(Kit.rich("[b]Tower %s[/b]: +%d starting %s in every battle this run." % ["walls" if hpw else "arrows", int(it.amount), "life" if hpw else "damage"], "InkRich"))
-	v.add_child(Kit.label(main.tower_line(), "InkSmall", true))
+	if main.tower_line() != "": v.add_child(Kit.label(main.tower_line(), "InkSmall", true))
 	return v
 
 func _buy_btn(i: int) -> Button:

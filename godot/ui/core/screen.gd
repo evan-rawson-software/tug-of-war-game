@@ -8,6 +8,7 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Hud := preload("res://godot/ui/core/hud.gd")
 
 var main: Node
 var again := false         # the same screen refreshed in place: nothing slides in (main.gd show_screen)
@@ -173,11 +174,15 @@ func make_inspector(title := "") -> VBoxContainer:
 		tw.tween_property(p, "position:x", p.position.x - 40, 0.3).set_delay(0.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return box
 
+# room for the relic icons under the top bar's left end (hud.gd)
+func relic_room() -> int:
+	return Hud.relic_room(main.run) if main != null and shows_hud() else 0
+
 # the main column left of the inspector
 func make_column(sep := 12) -> VBoxContainer:
 	var v := Kit.vbox(sep)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 40; v.offset_right = -676; v.offset_top = 96; v.offset_bottom = -132
+	v.offset_left = 40; v.offset_right = -676; v.offset_top = 96 + relic_room(); v.offset_bottom = -132
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(v)
 	return v

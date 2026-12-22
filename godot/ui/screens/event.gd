@@ -33,7 +33,7 @@ func enter(d := {}) -> void:
 				"actions": func(): return [_choose_btn(k)]})
 		col.add_child(section("Choose a building for the head start"))
 		if items.is_empty():
-			col.add_child(Kit.label("No building in your pool can take a head start.", "Sub"))
+			col.add_child(Kit.label("No building in your deck can take a head start.", "Sub"))
 		else:
 			_shelf = Shelf.new()
 			_shelf.setup(items, {"inspector": box, "sel": 0, "columns": mini(6, items.size()), "width": 172, "gap": 16})

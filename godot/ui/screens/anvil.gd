@@ -17,7 +17,7 @@ func enter(_d := {}) -> void:
 	var run: Dictionary = main.run
 	var N: Dictionary = Run.NAMES()
 	var col := make_column(10)
-	col.add_child(Kit.ribbon(N.get("upgradeNode", "Upgrade"), "One free head start: a pool building arrives one level higher in every battle for the rest of the run.", "red"))
+	col.add_child(Kit.ribbon(N.get("upgradeNode", "Upgrade"), "One free head start: one of your buildings arrives one level higher in every battle for the rest of the run.", "red"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
 	_keys = Run.upgradable(run).filter(func(k): return Run.entry(run, k) != null)
@@ -29,7 +29,7 @@ func enter(_d := {}) -> void:
 			"detail": _detail.bind(p), "actions": _actions.bind(k, d)})
 	col.add_child(section("Choose a building to temper"))
 	if items.is_empty():
-		col.add_child(Kit.label("No building in your pool can take a head start.", "Sub"))
+		col.add_child(Kit.label("No building in your deck can take a head start.", "Sub"))
 	else:
 		_shelf = Shelf.new()
 		_shelf.setup(items, {"inspector": box, "sel": 0, "columns": mini(7, items.size()), "width": 156, "gap": 14})

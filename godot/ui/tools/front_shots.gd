@@ -1,6 +1,6 @@
 # Screenshots of the splash, the title menu and the run's top bar at one window size, for checking that they fit
 # (not a test). Needs a display, like shots.gd:
-#   xvfb-run -a -s "-screen 0 3440x1440x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1280x720 \
+#   xvfb-run -a -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1280x720 \
 #     -s godot/ui/tools/front_shots.gd -- --instant --out /some/dir --size 1280x720 [--text 1.3] [--only title]
 extends SceneTree
 
@@ -41,8 +41,10 @@ func _go() -> void:
 	if "--size" in args:
 		tag = args[args.find("--size") + 1]
 		var wh := tag.split("x")
-		DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
-		await wait(0.4)
+		if DisplayServer.screen_get_size() != Vector2i(int(wh[0]), int(wh[1])):
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_size(Vector2i(int(wh[0]), int(wh[1])))
+			await wait(0.4)
 	if "--text" in args:
 		text = float(args[args.find("--text") + 1])
 		tag += "_text%d" % roundi(text * 100)
@@ -88,4 +90,11 @@ func _go() -> void:
 		for id in ["r_lattice", "r_kinship", "r_humans", "r_lone", "r_skyhook"]: main.run.relics.append(id)
 		main.go(); await settle()
 		await shot("hud_relics")
+		main.hud._row.get_child(0).grab_focus(); await wait(0.3)
+		await shot("hud_relic_tip")
+		main.run.crowns = 140.0
+		main.run.shop = Run.makeShop(main.run)
+		main.run.phase = "shop"
+		main.go(); await settle()
+		await shot("hud_shop")
 	quit()
