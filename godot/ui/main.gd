@@ -577,8 +577,10 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if coop != null:
 		_coop_battle_done(); return
 	var how := ""
+	var foe = null   # the enemy's side, for a loss reward that answers what beat you
 	if battle_node != null:
 		if battle_node.ctl != null and battle_node.ctl.st.get("quit", false): how = "quit"
+		if battle_node.ctl != null and not battle_node.ctl.st.is_empty(): foe = battle_node.ctl.foe()
 		battle_node.queue_free()
 		battle_node = null
 		_battle_layers(false)
@@ -593,7 +595,7 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if typeof(rec) == TYPE_DICTIONARY and rec.has("summary"):
 		summary = rec.summary
 		rec.erase("summary")
-	if not Run.finishBattle(run, won):
+	if not Run.finishBattle(run, won, foe):
 		go(); return
 	var done = EchoStore.finish(rec, won)
 	if done != null:
