@@ -25,6 +25,8 @@ KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': 
 KEEP_SHARE = 0.3
 # buildings: the Boneyard's bent arm is its shape, the Pale Sanctum's priest its unit, the Imp Warren's crescent and imps both
 KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
+# the Pikeyard's rank of pikes, the Ember Range's and the Stormbow Lodge's great bows, the Sunfire Circle's staves, the Nightblade Den's swords and cloak
+KEEP.update({'h_earth': ('pikes',), 'h_fire': ('bow',), 'e_storm': ('bow',), 'e_fire': ('staves',), 'e_shadow': ('swords', 'ban', 'moon')})
 
 
 def building_target(slug):
