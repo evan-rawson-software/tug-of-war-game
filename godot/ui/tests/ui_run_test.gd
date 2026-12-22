@@ -144,7 +144,7 @@ func play_run(r: int) -> void:
 			ok(main.screen_name == "map", "Continue goes back to the map")
 			var b: Dictionary = JSON.parse_string(before)
 			ok(int(main.run.seed) == int(b.seed) and main.run.visited.size() == b.visited.size() and int(main.run.crowns) == int(b.crowns) and main.run.pool.size() == b.pool.size(), "Continue brings back the same run")
-			ok(JSON.stringify(main.run.map) == JSON.stringify(main._numbers(b).map), "Continue brings back the same map")
+			ok(JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(b).map), "Continue brings back the same map")
 			continue
 		match name:
 			"start_shop":
@@ -504,7 +504,7 @@ func start_shop_checks() -> void:
 	main.show_screen("title"); await frames(3)
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "start_shop" and int(main.run.crowns) == 160 and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
-	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(main._numbers(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
+	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
 	# the Guide: the shop's chapter finds its places, and someone who saw the old draft chapter still gets the map's
 	var gs: Node = root.get_node("GameSettings")
 	for a in ["startWares", "startReroll", "startBegin"]: ok(main.guide._present(a), "the Guide finds %s" % a)
