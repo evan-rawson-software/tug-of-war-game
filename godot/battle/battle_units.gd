@@ -16,12 +16,15 @@ extends Node3D
 signal attacked(type: String, element, from: Vector3, to: Vector3)
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+const Looks := preload("res://godot/battle/unit_looks.gd")
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models (unit-models.js)
 const SIZE := {"ironhide": 0.82}
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands (unit-models-core.js HIT)
+# (Classic's; a Warband model's own meta json gives its frames)
 const HIT := {
 	"winterguard_knight": 10, "pikeman": 10, "frostbreaker": 11, "nightblade": 9, "grunt": 10, "cinder_ghoul": 10, "wight": 11,
 	"fallen_lancer": 10, "skeleton": 11, "flung_goblin": 10, "ironhide": 12, "greater_demon": 11, "bone_colossus": 13,
@@ -29,6 +32,8 @@ const HIT := {
 	"storm_tyrant": 10, "frostwing": 10, "wyvern_rider": 10, "wraith": 10, "gargoyle": 10, "dawn_cannon": 9, "doomflinger": 11,
 	"bonehurler": 11, "thunder_rider": 10, "paladin": 10, "firebrand": 10, "earthshaker": 13, "frost_wolf": 10, "shade_imp": 10,
 }
+const EVERY := [0, 0, 4, 3, 2]                   # by power stage: one blow in this many is a flourish
+const GROW := [0.0, 0.0, 0.03, 0.07, 0.12]       # and how much bigger the body is drawn
 const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
@@ -38,9 +43,6 @@ const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "fly
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
 const ART_DIRS := {"classic": "res://assets/units/", "warband": "res://assets/units/v2/"}
-# Warband's hit frames: none of its own yet, so it uses Classic's HIT table (unit-models-core.js); put a slug's frame
-# here when a Warband clip lands its blow on another frame
-const HIT_WARBAND := {}
 
 class Kind:
 	var slug: String
@@ -56,6 +58,9 @@ class Kind:
 	var scale := METRE
 	var art := "classic"          # the set its file came from (a Warband unit may fall back to Classic)
 	var ability_len := 0.0        # the `ability` clip's length, 0 if the model has none
+	var ability_hit := 0.0        # its key frame, in seconds
+	var biped := false
+	var fit: Looks.Fit = null     # its rarity and level pieces, made for this model (unit_looks.gd)
 	var pool: Array = []
 
 class Rec:
@@ -102,6 +107,13 @@ class Rec:
 	var size := 1.0
 	var abil_t := -1.0            # seconds into a play_ability, -1 when none
 	var abil_clip := ""
+	var look := Looks.Look.new()  # its rarity, level and path (unit_looks.gd)
+	var dress: MeshInstance3D     # the pieces that show them
+	var trail = null              # its weapon's streak while it swings (unit_power.gd)
+	var swings := 0               # blows struck
+	var grand := false            # this swing is a flourish
+	var ca_prev := -1.0
+	var pulse := 0.0              # the ring's last strength sent to the shader
 
 var full_models := false          # true: the full models instead of the light copies
 var recs := {}                    # unit id -> Rec
@@ -111,6 +123,9 @@ var shadows                       # sprite batches (battle_fx.gd)
 var rings
 var selected := -1
 var player_cols := false          # co-op: a ring in each player's colour
+var power                         # unit_power.gd: the rings, motes, trails and bursts of high-level units
+var look_of: Callable             # a test's own looks: (unit) -> Looks.Look
+var _st := {}
 var _slug_of := {}
 var art_set := ""                 # the art set the models came from ("" until the first one loads)
 
@@ -214,12 +229,14 @@ func kind(slug: String) -> Kind:
 	if ap.has_animation("ability"):
 		ap.get_animation("ability").loop_mode = Animation.LOOP_NONE
 		k.ability_len = ap.get_animation("ability").length
-	var hits: Dictionary = HIT_WARBAND if k.art == "warband" and HIT_WARBAND.has(slug) else HIT
-	k.hit = minf(k.attack_len, hits.get(slug, roundi(k.attack_len * FPS * 0.4)) / FPS)
+	var meta := _meta(slug) if k.art == "warband" else {}
+	k.hit = minf(k.attack_len, (float(meta.hit) if meta.get("hit") != null else float(HIT.get(slug, roundi(k.attack_len * FPS * 0.4)))) / FPS)
+	k.ability_hit = minf(k.ability_len, float(meta.abilityHit) / FPS) if meta.get("abilityHit") != null else k.ability_len * 0.4
 	var sk: Skeleton3D = n.find_child("Skeleton3D", true, false)
 	for b in LAUNCH:
 		var i := sk.find_bone(b)
 		if i >= 0: k.launch = i; break
+	k.biped = sk.find_bone("thigh_L") >= 0
 	var aabb := mi.get_aabb()
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
@@ -236,9 +253,32 @@ func kind(slug: String) -> Kind:
 				lo[j] = minf(lo[j], zz); hi[j] = maxf(hi[j], zz)
 		k.stride = 2 * maxf(hi[0] - lo[0], hi[1] - lo[1])
 		remove_child(n)
+	var rare := _rarity(slug)
+	k.fit = Looks.fit(mi, sk, rare[0], rare[1], k.top)
+	if not (type_of(rare[2]) in ["archer", "siege", "caster"]):
+		add_child(n)
+		Looks.sweep(k.fit, n, mi, sk, ap, k.hit)
+		remove_child(n)
 	n.free()
 	kinds[slug] = k
 	return k
+
+# a Warband model's frames (docs/art-sets.md), {} when it has none
+static func _meta(slug: String) -> Dictionary:
+	var p: String = ART_DIRS.warband + "meta/%s.json" % slug
+	if not FileAccess.file_exists(p): return {}
+	var j = JSON.parse_string(FileAccess.get_file_as_string(p))
+	return j if j is Dictionary else {}
+
+# which rarity and element a model's pieces are made for: [tier, element, {name, kind}], from the building that sends it
+static func _rarity(slug: String) -> Array:
+	GD.ensure()
+	for b in GD.BUILDINGS:
+		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug:
+			return [Looks.TIERS.get(b.rarity, 0), maxi(0, Looks.ELEMENTS.find(b.element)), b.unit]
+	for q in GD.SUMMONS.values():
+		if String(q.name).to_lower().replace(" ", "_") == slug: return [Looks.SUMMONS.get(q.name, [0, 0])[0], 4, q]
+	return [0, 5, {"name": slug, "kind": "melee"}]
 
 static func _mesh_of(n: Node) -> MeshInstance3D:
 	if n is MeshInstance3D: return n
@@ -267,6 +307,7 @@ func _make(k: Kind) -> Node3D:
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
 	ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
+	Looks.dress(mi, k.fit)
 	n.scale = Vector3.ONE * k.scale
 	return n
 
@@ -292,6 +333,9 @@ func _acquire(u) -> Rec:
 	r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	r.mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	r.dress = r.mi.get_parent().get_node_or_null("Look")
+	r.look = look_of.call(u) if look_of.is_valid() else Looks.of(_st, u)
+	Looks.show(r.mi, r.dress, r.look)
 	r.ap.play("idle")
 	r.ap.seek(fmod(r.t, r.kind.walk_len * 2.0), true)
 	r.anim = "idle"
@@ -299,6 +343,7 @@ func _acquire(u) -> Rec:
 	return r
 
 func _release(r: Rec) -> void:
+	if power: power.drop(r)
 	remove_child(r.node)
 	r.ap.stop()
 	r.kind.pool.append(r.node)
@@ -312,8 +357,9 @@ func clear() -> void:
 # st: the battle; sdt: battle seconds since the last frame (0 while paused); alpha: how far into the next tick the
 # drawing is (units are drawn between their last two places); ticked: the battle moved on since the last frame
 func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
-	_sdt = sdt
+	_sdt = sdt; _st = st
 	anim_usec = 0
+	if power: power.begin(recs)
 	# ticks since the last frame (2x and 4x speed run several); between ticks the drawing never goes back (a pause draws
 	# the tick's end, then play picks up part-way through it)
 	var n := 1
@@ -331,6 +377,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
 		var r: Rec = recs.get(u.id)
 		if r == null:
 			r = _acquire(u); recs[u.id] = r
+			if power and sdt > 0: power.arrive(r)
 		r.seen = true; r.u = u
 		if ticked:
 			_moved(r, u, n)
@@ -349,6 +396,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
 			r.ap.play("die", 0.15)
 			r.anim = "die"
 			r.fx = Vector4(-1, -1, -1, -1)
+			if power: power.drop(r); power.fall(r, top_of(r))
 		r.dying += sdt
 		if r.dying > DEATH[r.type]:
 			recs.erase(r.id); _release(r)
@@ -401,6 +449,8 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 	if u.cd > r.cd + 0.05:
 		r.atk_t = 0.0
 		_shoot(r, u)
+		r.swings += 1
+		if power and not (r.type in ["archer", "siege", "caster"]): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
 		attacked.emit(r.type, u.get("se"), Vector3(r.x, 1.2, r.z), r.tg_pos)
 	else:
 		r.atk_t += dt
@@ -413,12 +463,47 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 
 # where the attack clip is, in seconds, or -1 (unit-models-core.js attackTime): the hit frame falls on the moment the
 # battle deals the damage; a unit that attacks faster than its clip plays it faster to fit
-func _attack_time(k: Kind, cd: float, atk_t: float, ivl: float, in_r: bool) -> float:
-	var D := k.attack_len; var H := k.hit
+func _attack_time(k: Kind, cd: float, atk_t: float, ivl: float, in_r: bool, own := false) -> float:
+	var D := k.ability_len if own else k.attack_len; var H := k.ability_hit if own else k.hit
 	var sp := maxf(1.0, D / maxf(0.2, (ivl if ivl > 0 else D) * 0.8))
 	if atk_t >= 0 and atk_t * sp < D - H: return H + atk_t * sp
 	if in_r and cd > 0 and cd * sp <= H: return H - cd * sp
 	return -1.0
+
+# where unit r's swing is (_attack_time), choosing at the start of each one whether it is a flourish: with power
+# (level 4 and up) every few blows are, and the blow lands at the same moment either way
+func _swing(r: Rec, u) -> float:
+	var ca := _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _own_clip(r))
+	if ca < 0.0 or ca < r.ca_prev - 1e-4:
+		var n: int = EVERY[r.look.stage]
+		var g: bool = power != null and n > 0 and (r.swings + r.id) % n == n - 1
+		if g != r.grand:
+			r.grand = g
+			ca = _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _own_clip(r))
+	r.ca_prev = ca
+	return ca
+
+# those who shoot or cast make their flourish with their own ability move; the rest leap and spin (_flourish)
+func _own_clip(r: Rec) -> bool:
+	return r.grand and r.kind.ability_len > 0 and r.type in ["archer", "siege", "caster"]
+
+# what a flourish adds to the body: (lift, turn, pitch, roll). It is over when the blow lands
+func _flourish(r: Rec) -> Vector4:
+	if r.ca_prev < 0 or power.calm: return Vector4.ZERO
+	var k := r.kind
+	var own := _own_clip(r); var hit := k.ability_hit if own else k.hit
+	var p := r.ca_prev / maxf(0.05, hit)
+	var amp := 0.8 + 0.12 * r.look.stage
+	if r.type == "siege":     # the whole engine kicks as it fires
+		var q := (r.ca_prev - hit)
+		return Vector4.ZERO if q < 0 else Vector4(0.12 * amp * exp(-6.0 * q) * absf(sin(q * 14.0)), 0, -0.16 * amp * exp(-5.0 * q) * cos(q * 11.0) * minf(1.0, q / 0.04), 0)
+	if own: return Vector4(0.3 * amp * sin(PI * clampf(r.ca_prev / k.ability_len, 0, 1)), 0, 0, 0)
+	if p >= 1.0: return Vector4.ZERO
+	var up := sin(PI * pow(p, 0.75))
+	var turn := TAU * smoothstep(0.12, 0.92, p)
+	if r.type == "flyer": return Vector4(0.25 * amp * up, 0, 0, turn)
+	if r.type == "brute" or not k.biped: return Vector4(0.62 * amp * up, 0, -0.2 * up, 0)
+	return Vector4(0.5 * amp * up, turn, 0, 0)
 
 func _pose(r: Rec, u, sdt: float) -> void:
 	var k := r.kind
@@ -436,7 +521,10 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		ap.advance(sdt * maxf(1.0, k.die_len / maxf(0.8, D - 0.5)))
 	else:
 		var frozen: bool = u.frozenT > 0 or u.stunT > 0
-		var ca := _attack_time(k, u.cd, r.atk_t, u.ivl, r.in_r)
+		var ca := _swing(r, u)
+		var clip := "ability" if _own_clip(r) else "attack"
+		var hit := k.ability_hit if clip == "ability" else k.hit
+		var swing := "attack" if clip == "attack" else "grand"
 		var abil := r.abil_t >= 0
 		if abil:
 			# the ability clip plays once over whatever it was doing, then the walk or idle blends back in
@@ -446,14 +534,14 @@ func _pose(r: Rec, u, sdt: float) -> void:
 				r.anim = "ability"
 			if not frozen: ap.advance(sdt); r.abil_t += sdt
 		elif sdt > 0:
-			r.aw = (1.0 if ca >= k.hit - 1e-6 else minf(1.0, r.aw + sdt / 0.08)) if ca >= 0 else maxf(0.0, r.aw - sdt / 0.12)
+			r.aw = (1.0 if ca >= hit - 1e-6 else minf(1.0, r.aw + sdt / 0.08)) if ca >= 0 else maxf(0.0, r.aw - sdt / 0.12)
 		if abil: pass
 		elif ca >= 0:
-			if r.anim != "attack":
-				ap.play("attack", 0.03 if ca >= k.hit - 1e-6 else 0.08)
+			if r.anim != swing:
+				ap.play(clip, 0.03 if ca >= hit - 1e-6 else 0.08)
 				ap.seek(ca, false)
 				ap.advance(0.0)
-				r.anim = "attack"
+				r.anim = swing
 			else:
 				var d := ca - ap.current_animation_position
 				if d >= 0.0 and d < 0.25: ap.advance(d)
@@ -461,12 +549,15 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		else:
 			var want := "walk" if r.walk >= 0.5 else "idle"
 			if r.anim != want:
-				ap.play(want, 0.12 if r.anim == "attack" else 0.18)
+				ap.play(want, 0.12 if r.anim == "attack" or r.anim == "grand" else 0.18)
 				r.anim = want
 			var rate := 1.0
 			if want == "walk" and k.stride > 0.15:
 				rate = clampf(r.spd / k.scale / k.stride * k.walk_len, 0.65, 1.8)
 			if not frozen: ap.advance(sdt * rate)
+		if power and r.look.stage >= 2:
+			if ca >= 0 and not abil and k.fit != null and k.fit.trail != null: power.trail(r, (ca - k.fit.trail_a) / (k.fit.trail_b - k.fit.trail_a))
+			elif r.trail != null: power.drop(r)
 	anim_usec += Time.get_ticks_usec() - a0
 	# the root: place, facing, size; a jolt back when struck, a lean aside on a dodge; sinking at the end of a death
 	var h := 0.0; var d2 := 0.0; var y := 0.0
@@ -477,18 +568,26 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		var D: float = DEATH[r.type]
 		var kk := clampf((r.dying - (D - 0.6)) / 0.6, 0.0, 1.0)
 		y = -kk * kk * maxf(0.8, 0.45 * k.top) * s
+		if r.look.stage >= 2 and power:
+			# a powerful unit burns away into its element instead of sinking
+			y = 0.0
+			var gone := clampf((r.dying - (D - 1.15)) / 1.0, 0.0, 1.0)
+			Looks.show(r.mi, r.dress, r.look, gone)
+	s *= 1.0 + GROW[r.look.stage]
+	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 else _flourish(r)
+	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
 	var back := 0.1 * h * s; var side := 0.22 * d2 * s
 	r.node.position = Vector3(r.x - fxx * back - fzz * side, y, r.z - fzz * back + fxx * side)
-	r.node.basis = Basis.from_euler(Vector3(-0.16 * h, r.yaw, 0.22 * d2), EULER_ORDER_YXZ).scaled(Vector3.ONE * s)
+	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled(Vector3.ONE * s)
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
 	var f := Vector4.ZERO
 	if not dying:
 		f.x = clampf(u.hit / 0.15, 0.0, 1.0)
 		f.y = 1.0 if u.frozenT > 0 else 0.0
 		f.z = 1.0 if u.cloaked or absf(r.ox) > BLINK else 0.0   # a blink across the lane is a shadow while it slides
-		if r.aw > 0 and r.anim == "attack":
-			f.w = maxf(0.0, 1.0 - absf(ap.current_animation_position - k.hit) / 0.3) * r.aw
+		if r.aw > 0 and (r.anim == "attack" or r.anim == "grand"):
+			f.w = maxf(0.0, 1.0 - absf(ap.current_animation_position - (k.hit if r.anim == "attack" else k.ability_hit)) / 0.3) * r.aw
 	if not f.is_equal_approx(r.fx):
 		r.fx = f
 		r.mi.set_instance_shader_parameter("fx", f)
@@ -500,10 +599,10 @@ func _shoot(r: Rec, u) -> void:
 	if r.kind.launch >= 0:
 		from = r.node.global_transform * r.skel.get_bone_global_pose(r.kind.launch).origin
 	if r.type == "archer":
-		fx_node.arrow(from, r.tg_pos, 0.22, r.kind.scale)
+		fx_node.arrow(from, r.tg_pos, 0.22, r.kind.scale * (1.0 + 0.08 * r.look.stage), r.look)
 	else:
 		var hh := from.distance_to(r.tg_pos) * 0.1 if r.kind.slug == "dawn_cannon" else maxf(2.0, from.distance_to(r.tg_pos) * 0.3)
-		fx_node.stone(from, r.tg_pos, 0.5, (0.2 if r.kind.slug == "dawn_cannon" else 0.3) * r.kind.scale, Color(BALL.get(r.kind.slug, "#8a8178")), hh)
+		fx_node.stone(from, r.tg_pos, 0.5, (0.2 if r.kind.slug == "dawn_cannon" else 0.3) * r.kind.scale, Color(BALL.get(r.kind.slug, "#8a8178")), hh, r.look)
 
 # blob shadows under every unit, and the rings: shields, invulnerable, the selected unit, co-op players
 func _marks() -> void:
@@ -514,6 +613,7 @@ func _marks() -> void:
 		var base := {"brute": 1.9, "siege": 2.1, "flyer": 1.3}.get(r.type, 1.5) as float
 		var ss: float = base * r.size * fade
 		shadows.add(Vector3(r.x, 0.035, r.z), ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
+		if power: power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
 		if r.dying >= 0: continue
 		var u = r.u
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size
@@ -522,6 +622,9 @@ func _marks() -> void:
 		if u.shield > 0: rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))
 		if u.invT > 0: rings.add(Vector3(r.x, 0.054, r.z), rr * 1.05 * 2, Color("#F2E3A0"))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
+	if power:
+		power.end()
+		power.moments(_sdt)
 
 func top_of(r: Rec) -> float:
-	return r.kind.top * r.kind.scale
+	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage])

@@ -12,6 +12,13 @@ uniform float rim = 0.22;
 instance uniform vec3 team_col = vec3(1.0);
 instance uniform vec3 elem_col = vec3(1.0);
 instance uniform vec4 fx = vec4(0.0); // x: struck flash, y: frozen, z: cloaked, w: blow pulse
+instance uniform vec4 look = vec4(0.0); // unit_looks.gd: x: dissolve (a powerful unit's death), y: rarity 0..2, z: power stage 0..4
+
+float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
+float vn(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y);
+}
 
 void fragment() {
 	if (fx.z > 0.5 && mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard;
@@ -21,15 +28,23 @@ void fragment() {
 	if (kind == 2) {
 		base *= elem_col;
 		ALBEDO = vec3(0.0);
-		e = base * (1.2 + 0.9 * fx.w) + vec3(0.1 + 0.4 * fx.w);
+		e = base * (1.2 + 0.9 * fx.w + 0.18 * look.z) + vec3(0.1 + 0.4 * fx.w);
 	} else {
 		ALBEDO = base * lit;
 		float fr = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		e = base * emis + vec3(1.0, 0.84, 0.6) * pow(fr, 2.6) * rim;
+		// the rim light: warm for every unit, whiter on a Silver one, golden on a Gold one
+		vec3 rc = look.y < 0.5 ? vec3(1.0, 0.84, 0.6) : (look.y < 1.5 ? vec3(1.1, 1.2, 1.35) : vec3(1.7, 1.15, 0.35));
+		e = base * emis + rc * pow(fr, 2.6) * rim;
 	}
 	ALBEDO = mix(ALBEDO, vec3(0.5, 0.75, 0.95), fx.y * 0.55);
 	e = mix(e, vec3(0.25, 0.45, 0.6), fx.y * 0.5);
 	// a short warm flash when struck: kept light, since a unit under steady fire is struck many times a second
 	ALBEDO *= 1.0 - fx.x * 0.3;
 	EMISSION = mix(e, vec3(1.0, 0.9, 0.8), fx.x * 0.4);
+	if (look.x > 0.0) { // burning away into its element
+		float n = vn(UV * 46.0) * 0.6 + vn(UV * 120.0) * 0.4;
+		float k = look.x * 1.15 - 0.05;
+		if (n < k) discard;
+		EMISSION += elem_col * 2.2 * smoothstep(0.14, 0.0, n - k);
+	}
 }

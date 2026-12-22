@@ -1,0 +1,185 @@
+# What a unit's level shows round it on the lane (unit_looks.gd has the design): the rune rings, the motes, the weapon
+# trails, the bigger blows, arrivals and deaths. The rings are one MultiMesh and the motes another, moved in their
+# shaders; the trails are a few pooled ribbons. Busy lanes and far cameras thin it all out, and Calm effects keep only
+# still rings and a few slow motes. Looks only: it reads the battle and never changes it.
+extends Node3D
+
+const L := preload("res://godot/battle/battle_lane.gd")
+const Looks := preload("res://godot/battle/unit_looks.gd")
+const RING := preload("res://godot/battle/shaders/look_ring.gdshader")
+const MOTES := preload("res://godot/battle/shaders/look_motes.gdshader")
+
+const QUADS := 14                          # the most motes round one unit
+const COUNT := [0, 0, 4, 8, 13]            # motes by stage
+const TRAILS := 14                         # the most trails at once
+const BUSY := 22.0                         # units with power (stage 2 and up) before the lane counts as busy
+const BURSTS := 6                          # the most big-blow bursts in one frame
+
+class Cloud:                               # a MultiMesh with a custom vec4 for each instance
+	var mm := MultiMesh.new()
+	var mmi := MultiMeshInstance3D.new()
+	var buf := PackedFloat32Array()
+	var n := 0
+	var cap := 0
+	func _init(parent: Node3D, mesh: Mesh, mat: Material, start: int) -> void:
+		mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true; mm.mesh = mesh
+		mmi.multimesh = mm; mmi.material_override = mat; mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mmi.custom_aabb = AABB(Vector3(-200, -20, -200), Vector3(400, 80, 400))
+		parent.add_child(mmi)
+		_grow(start)
+	func _grow(c: int) -> void:
+		cap = c; mm.instance_count = c; buf.resize(c * 20)
+	func add(p: Vector3, sx: float, sy: float, c: Color, a: float, x: float, y: float, z: float, w: float) -> void:
+		if n >= cap: _grow(cap * 2)
+		var o := n * 20
+		buf[o] = sx; buf[o + 1] = 0; buf[o + 2] = 0; buf[o + 3] = p.x
+		buf[o + 4] = 0; buf[o + 5] = sy; buf[o + 6] = 0; buf[o + 7] = p.y
+		buf[o + 8] = 0; buf[o + 9] = 0; buf[o + 10] = sx; buf[o + 11] = p.z
+		buf[o + 12] = c.r; buf[o + 13] = c.g; buf[o + 14] = c.b; buf[o + 15] = a
+		buf[o + 16] = x; buf[o + 17] = y; buf[o + 18] = z; buf[o + 19] = w
+		n += 1
+	func end() -> void:
+		mm.visible_instance_count = n
+		if n: mm.buffer = buf
+		mmi.visible = n > 0
+
+var rings: Cloud
+var motes: Cloud
+var fx                                     # battle_fx.gd
+var calm := false
+var thin := 1.0                            # how much of it shows: 1 on an open lane, down to 0.35 on a packed one
+var usec := 0
+var _ring_mat: ShaderMaterial
+var _mote_mat: ShaderMaterial
+var _trails: Array = []                    # free ribbons
+var _bursts := 0
+
+func _ready() -> void:
+	_ring_mat = ShaderMaterial.new(); _ring_mat.shader = RING; _ring_mat.render_priority = -4
+	_mote_mat = ShaderMaterial.new(); _mote_mat.shader = MOTES; _mote_mat.render_priority = 3
+	var q := QuadMesh.new(); q.size = Vector2.ONE; q.orientation = PlaneMesh.FACE_Y
+	rings = Cloud.new(self, q, _ring_mat, 32)
+	motes = Cloud.new(self, _mote_mesh(), _mote_mat, 32)
+	for i in TRAILS:
+		var m := MeshInstance3D.new(); m.visible = false; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m); _trails.append(m)
+
+static func _mote_mesh() -> ArrayMesh:
+	var v := PackedVector3Array(); var uv := PackedVector2Array(); var u2 := PackedVector2Array(); var ix := PackedInt32Array()
+	for i in QUADS:
+		var o := v.size()
+		for c in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			v.append(Vector3(c.x - 0.5, c.y, 0)); uv.append(c); u2.append(Vector2(i, 0))
+		ix.append_array([o, o + 1, o + 2, o, o + 2, o + 3])
+	var a := []; a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = u2; a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return m
+
+func set_calm(on: bool) -> void:
+	calm = on
+	Looks.set_calm(on)
+	if _ring_mat == null: return
+	_ring_mat.set_shader_parameter("motion", 0.0 if on else 1.0)
+	_mote_mat.set_shader_parameter("motion", 0.0 if on else 1.0)
+
+func set_teams(a: Color, b: Color) -> void:
+	_ring_mat.set_shader_parameter("team0", a); _ring_mat.set_shader_parameter("team1", b)
+
+# ---------- every frame ----------
+func begin(recs: Dictionary) -> void:
+	var t0 := Time.get_ticks_usec()
+	var n := 0
+	for r in recs.values(): if r.look.stage >= 2 and r.dying < 0: n += 1
+	thin = lerpf(thin, clampf(BUSY / maxf(1.0, n), 0.35, 1.0), 0.1)
+	rings.n = 0; motes.n = 0; _bursts = 0
+	usec = Time.get_ticks_usec() - t0
+
+# one unit's ring and motes. fade: 0..1 as it dies; rr: its foot circle's radius; top: its height
+func mark(r, rr: float, top: float, fade: float) -> void:
+	var k: Looks.Look = r.look
+	if k.stage < 2 or fade <= 0.0: return
+	var grow := minf(1.0, r.age / 0.35)
+	rings.add(Vector3(r.x, 0.045, r.z), rr * 3.1 * grow, 1.0, k.col, float(r.side), k.stage, 1.0 if k.path == "A" else (2.0 if k.path == "B" else 0.0), fade * lerpf(0.7, 1.0, thin), float(r.id % 63) * 0.1)
+	var many: float = COUNT[k.stage] * (0.4 if calm else thin)
+	if many >= 1.0:
+		motes.add(Vector3(r.x, 0.05 + (0.8 if r.type == "flyer" else 0.0), r.z), rr * 1.25, top * 1.05, k.col, 1.0, float(r.id % 101) / 101.0, k.el, floorf(many), fade * (0.55 if calm else 0.9))
+
+func end() -> void:
+	rings.end(); motes.end()
+
+# ---------- trails ----------
+# the ribbon of unit r's blow: at 0..1 through its sweep (outside that: let go)
+func trail(r, at: float) -> void:
+	if at < 0.0 or at > 1.6:
+		drop(r); return
+	if r.trail == null:
+		if _trails.is_empty() or r.kind.fit == null or r.kind.fit.trail == null: return
+		r.trail = _trails.pop_back()
+		r.trail.mesh = r.kind.fit.trail
+		r.trail.set_instance_shader_parameter("elem_col", Vector3(r.look.col.r, r.look.col.g, r.look.col.b))
+		r.trail.visible = true
+	r.trail.transform = r.node.transform
+	r.trail.set_instance_shader_parameter("look", Vector4(at, [0, 0, 0.6, 0.8, 1.0][r.look.stage] * (0.5 if calm else 1.0), 0, 0))
+
+func drop(r) -> void:
+	if r.trail == null: return
+	r.trail.visible = false
+	_trails.append(r.trail); r.trail = null
+
+# ---------- moments ----------
+# a blow (or a shot) of a powerful unit lands: sparks of its element, a shock ring for the strongest; big: its flourish
+func blow(r, at: Vector3, big: bool) -> void:
+	var s: int = r.look.stage
+	if s < 2 or fx == null or _bursts >= BURSTS: return
+	if not big and randf() > thin: return
+	_bursts += 1
+	var c: Color = r.look.col
+	fx.sparks(at, c, roundi((3 + 2 * s) * (1.6 if big else 1.0) * (0.5 if calm else thin)), 2.6 + 0.5 * s, 0.35, 0.07 + 0.012 * s, -5.0, 0.9)
+	if big: fx.flash(at, c, 0.9 + 0.3 * s, 0.22)
+	if big and s >= 3: _shocks.append([Vector3(at.x, 0.07, at.z), 0.0, 0.9 + 0.45 * (s - 2), c])
+
+# it steps onto the lane
+func arrive(r) -> void:
+	var s: int = r.look.stage
+	if s < 2 or fx == null or calm: return
+	var p := Vector3(r.x, 0.15, r.z)
+	fx.sparks(p, r.look.col, roundi((4 + 3 * s) * thin), 2.4, 0.6, 0.09, 2.5, 1.8)
+	if s >= 3: _shocks.append([Vector3(r.x, 0.07, r.z), 0.0, 1.0 + 0.4 * (s - 2), r.look.col])
+	if s >= 4: _pillars.append([Vector3(r.x, 0, r.z), 0.0, r.look.col])
+
+# it falls: its element leaves it
+func fall(r, top: float) -> void:
+	var s: int = r.look.stage
+	if s < 2 or fx == null: return
+	var n := roundi((3 + 3 * s) * (0.4 if calm else thin))
+	for i in n:
+		var a := randf() * TAU
+		fx._emit(fx._glows, fx.GLOW_CAP, Vector3(r.x + cos(a) * 0.35, top * (0.15 + 0.6 * randf()), r.z + sin(a) * 0.35), Vector3(cos(a) * 0.5, 1.0 + randf() * 0.9, sin(a) * 0.5), 0.9 + randf() * 0.7, 0.1 + 0.015 * s, 0.02, r.look.col, 0.95, 0.4, 0.6)
+	if s >= 3 and not calm: _shocks.append([Vector3(r.x, 0.07, r.z), 0.0, 0.8 + 0.5 * (s - 2), r.look.col])
+
+var _shocks: Array = []                    # [place, age, size, colour]
+var _pillars: Array = []                   # [place, age, colour]
+
+func moments(sdt: float) -> void:
+	var keep := []
+	for q in _shocks:
+		q[1] += sdt
+		var k: float = q[1] / 0.45
+		if k >= 1.0: continue
+		var s: float = q[2] * 2.0 * (1.0 - pow(1.0 - k, 3.0))
+		fx.rings.add(q[0], s, Color(q[3], (1.0 - k) * 0.85))
+		keep.append(q)
+	_shocks = keep
+	keep = []
+	for q in _pillars:
+		q[1] += sdt
+		var k: float = q[1] / 0.7
+		if k >= 1.0: continue
+		var a := sin(PI * minf(1.0, k * 1.15 + 0.05)); var w := 0.55 * (1.0 - k * 0.6)
+		fx._beam(q[0], q[0] + Vector3(0, 7.0, 0), w, Color(q[2], 0.32 * a)); fx._beam(q[0], q[0] + Vector3(0, 7.0, 0), w * 0.35, Color(1, 1, 1, 0.4 * a))
+		keep.append(q)
+	_pillars = keep
+
+func clear() -> void:
+	_shocks.clear(); _pillars.clear(); thin = 1.0
