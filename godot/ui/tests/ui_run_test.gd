@@ -67,6 +67,7 @@ func _go() -> void:
 	var runs := 1 if real else 3
 	var args := OS.get_cmdline_user_args()
 	if "--runs" in args: runs = int(args[args.find("--runs") + 1])
+	if not real: await start_shop_checks()
 	for r in runs:
 		rng.seed = 1000 + r
 		await play_run(r)
@@ -145,6 +146,15 @@ func play_run(r: int) -> void:
 			ok(JSON.stringify(main.run.map) == JSON.stringify(main._numbers(b).map), "Continue brings back the same map")
 			continue
 		match name:
+			"start_shop":
+				var can: Array = range(run.shop.items.size()).filter(func(i): return Run.buyBlock(run, i) == "")
+				if int(run.shop.rerolls) and r == 1:
+					find_button(s, "Free reroll").pressed.emit()
+				elif not can.is_empty() and (not Run.canStart(run) or rng.randf() < 0.8):
+					s._buy(can[rng.randi_range(0, can.size() - 1)])
+				else:
+					await begin_run()
+					ok(main.screen_name == "map" and float(main.run.crowns) == 0.0, "the run begins with no crowns left")
 			"offer":
 				var o = run.offer
 				if o.kind == "midboss" and (o.get("relics") == null or o.relics.is_empty()):
@@ -160,10 +170,6 @@ func play_run(r: int) -> void:
 						continue
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
-				elif o.kind == "start" and o.get("rerollCost", {}).get("buildings") == 0.0 and o.get("rerolls", {}).get("buildings", 0) == 0 and r == 1:
-					var rb := find_button(s, "Free reroll")
-					ok(rb != null, "the draft offers its free reroll")
-					rb.pressed.emit()
 				elif o.get("canSkip", false) and rng.randf() < 0.15:
 					find_button(s, "Skip").pressed.emit()
 				else:
@@ -267,7 +273,135 @@ func play_run(r: int) -> void:
 				return
 	ok(false, "run %d did not end" % r)
 
-# a controller drives the first steps of a run: A on the focused card takes it, A on a camp scouts it, Menu travels
+# Begin run, and again when it asks about the crowns left
+func begin_run() -> void:
+	var b := find_button(main.screen, "Begin run")
+	ok(b != null and not b.disabled, "the starting shop can begin the run")
+	if b == null: return
+	var asks: bool = range(main.run.shop.items.size()).any(func(i): return Run.buyBlock(main.run, i) == "")
+	b.pressed.emit(); await frames(2)
+	if asks:
+		ok(main.run.phase == "start-shop" and b.text == "Lose %d crowns?" % int(main.run.crowns), "crowns that could still buy something: the first press asks (%s)" % b.text)
+		b.pressed.emit(); await frames(2)
+
+# the starting shop's own rules on screen (docs/run-layer.md): the block, buying, the reroll, the two presses, an old save
+func start_shop_checks() -> void:
+	main.new_run(); await frames(3)
+	var s = main.screen
+	ok(main.screen_name == "start_shop" and int(main.run.crowns) == 160 and s._shelf.items.size() == 8, "a new run opens the starting shop: 160 crowns, 8 buildings")
+	var bg: Button = s.find_child("BeginRun", true, false)
+	ok(bg.disabled and bg.text == "Buy units first", "Begin is blocked with nothing bought (%s)" % bg.text)
+	ok(not s.on_main() and main.run.phase == "start-shop", "and its shortcut does nothing")
+	# an aura that would leave you unable to buy any spawner
+	var own: Dictionary = main.run.duplicate(true)
+	var spawner := ""; var aura := ""
+	for id in GD.DEF:
+		if spawner == "" and GD.DEF[id].kind == "spawner" and GD.DEF[id].rarity == "Gold": spawner = id
+		if aura == "" and GD.DEF[id].kind == "aura" and GD.DEF[id].rarity == "Gold": aura = id
+	main.run.shop.items = [{"kind": "building", "id": aura, "price": 90.0, "sold": false}, {"kind": "building", "id": spawner, "price": 90.0, "sold": false}]
+	main.go(); await frames(2); s = main.screen
+	s._shelf.select(0, true); await frames(2)
+	var bb := buy_button(s)
+	ok(bb.disabled and bb.text == "Buy units first", "an aura that would strand you can't be bought (%s)" % bb.text)
+	s._buy(0); await frames(2)
+	ok(main.run.pool.is_empty() and int(main.run.crowns) == 160, "and buying it changes nothing")
+	main.run = own; main.go(); await frames(2); s = main.screen
+	# buying: in place, with no fade, on the same card
+	main.instant = false
+	var k: int = range(8).filter(func(i): return Run.isSpawner(main.run.shop.items[i].id))[-1]
+	s._shelf.select(k, true); await frames(2)
+	bb = buy_button(s)
+	var price := int(main.run.shop.items[k].price)
+	ok(bb.text == "Buy: %d crowns" % price and not bb.disabled, "the buy button names the price (%s)" % bb.text)
+	await create_timer(0.3).timeout   # a press right after a refresh is ignored (main.gd run_act)
+	bb.pressed.emit()
+	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen_name == "start_shop", "buying redraws the shop in place, without the fade")
+	await frames(2); s = main.screen
+	ok(int(main.run.crowns) == 160 - price and main.run.pool.size() == 1 and main.run.shop.items[k].sold, "buying takes the price and adds the building")
+	ok(s._shelf.sel == k and buy_button(s).text == "Sold", "the shelf stays on the card, now sold")
+	ok(find_label(s.find_child("Deck", true, false), GD.DEF[main.run.pool[0].id].name) != null, "your deck shows it")
+	ok(int(main.load_saved().crowns) == 160 - price, "the buy is saved")
+	# the reroll: the unsold wares change, once
+	var ids: Array = main.run.shop.items.map(func(x): return x.id)
+	await create_timer(0.3).timeout
+	find_button(s, "Free reroll").pressed.emit()
+	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen_name == "start_shop", "rerolling too")
+	await frames(2); s = main.screen
+	var now: Array = main.run.shop.items.map(func(x): return x.id)
+	ok(now != ids and now[k] == ids[k] and main.run.shop.items[k].sold, "the reroll changes the unsold wares only")
+	ok(find_button(s, "Free reroll") == null, "the reroll button is gone once used")
+	ok(s._shelf.sel == k, "the shelf keeps its place after the reroll")
+	main.instant = true
+	await begin_run()
+	ok(main.screen_name == "map" and int(main.run.crowns) == 0 and main.run.get("shop") == null, "the second press begins the run and the crowns are gone")
+	# nothing left to buy with: one press
+	main.new_run(); await frames(3)
+	main.run.crowns = 100.0
+	main.run.shop.items[0] = {"kind": "building", "id": spawner, "price": 90.0, "sold": false}
+	main.screen._buy(0); await frames(2)
+	ok(int(main.run.crowns) == 10, "ten crowns left")
+	find_button(main.screen, "Begin run").pressed.emit(); await frames(3)
+	ok(main.screen_name == "map" and int(main.run.crowns) == 0, "with too little to buy anything, one press begins")
+	# four different buildings: the deck panel stays inside its column and above the bottom of the screen
+	main.new_run(); await frames(3)
+	var four := ["h_fire", "d_frost", "e_storm", "o_earth"]
+	for i in 4: main.run.shop.items[i] = {"kind": "building", "id": four[i], "price": 40.0, "sold": false}
+	for i in 4: main.screen._buy(i); await frames(2)
+	ok(main.run.pool.size() == 4 and int(main.run.crowns) == 0, "160 crowns buy four Bronze buildings")
+	var was: Vector2i = root.size
+	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
+		root.size = sz; await frames(3)
+		var box: Rect2 = main.screen.find_child("Deck", true, false).get_global_rect()
+		var view: Vector2 = main.screen.size
+		ok(view.y < 1300 and box.end.x <= view.x - 676 + 1 and box.end.y <= view.y - 132 + 1, "eight cards and four bought buildings fit at %s (%s in %s)" % [sz, box, view])
+	root.size = was
+	# a save made during the old starting draft opens the shop on Continue
+	var old: Dictionary = Run.newRun(77)
+	old.phase = "start-pick"; old.crowns = 0.0; old.erase("shop")
+	old.offer = {"kind": "start", "step": 3, "steps": 4, "buildings": ["h_fire", "d_frost"], "rerolls": {"buildings": 0}, "rerollCost": {"buildings": 0}}
+	Run.addToPool(old, "e_storm")
+	root.get_node("SteamService").save_file("run", JSON.stringify(old))
+	main.run = {}
+	main.show_screen("title"); await frames(3)
+	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
+	ok(main.screen_name == "start_shop" and int(main.run.crowns) == 160 and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
+	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(main._numbers(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
+	# the Guide: the shop's chapter finds its places, and someone who saw the old draft chapter still gets the map's
+	var gs: Node = root.get_node("GameSettings")
+	for a in ["startWares", "startReroll", "startBegin"]: ok(main.guide._present(a), "the Guide finds %s" % a)
+	gs.guide.done = false; gs.guide.seen = ["welcome", "draft"]
+	main.instant = false
+	main.guide.on_screen("startShop"); await frames(4)
+	ok(main.guide.active() and main.guide.chapter.id == "startShop", "the Guide explains the starting shop")
+	main.guide.on_screen("map"); await frames(4)
+	ok(main.guide.active() and main.guide.chapter.id == "map", "and the map after it")
+	gs.guide.seen = ["welcome", "draft"]
+	main.guide._end_chapter()
+	gs.guide.seen = ["welcome", "draft"]
+	main.guide.on_screen("map"); await frames(4)
+	ok(main.guide.active() and main.guide.chapter.id == "map", "a player who only saw the old draft chapter gets the map's too")
+	main.guide.skip_all()
+	main.instant = true
+	main.to_title(); await frames(3)
+
+func buy_button(s: Node) -> Button:
+	return find_in_inspector(s.find_child("Inspector*", true, false))
+
+func find_in_inspector(n: Node) -> Button:
+	for c in n.get_children():
+		if c is Button and c.is_visible_in_tree(): return c
+		var f := find_in_inspector(c)
+		if f: return f
+	return null
+
+func find_label(n: Node, text: String) -> Label:
+	for c in n.get_children():
+		if c is Label and c.text == text: return c
+		var f := find_label(c, text)
+		if f: return f
+	return null
+
+# a controller drives the first steps of a run: the starting shop, A on a camp scouts it, Menu travels
 func press(action: String) -> void:
 	var e := InputEventAction.new()
 	e.action = action
@@ -288,13 +422,32 @@ func pad_smoke() -> void:
 	if main.saved_summary().is_empty(): nb.pressed.emit()
 	else: nb.pressed.emit(); nb.pressed.emit()
 	await frames(4)
-	for i in 4:
-		ok(main.screen_name == "offer", "pad: the draft shows (%s)" % main.screen_name)
-		var n0: int = main.run.pool.size()
-		main.focus_default(); await frames(1)
-		await press("ui_accept")
-		ok(main.run.pool.size() == n0 + 1, "pad: A on the focused card takes it")
-	ok(main.screen_name == "map", "pad: the map follows the draft")
+	# the starting shop with a controller alone: A buys the focused card, the stick moves, Y rerolls, Menu begins (twice
+	# with crowns left)
+	ok(main.screen_name == "start_shop", "pad: the starting shop shows (%s)" % main.screen_name)
+	var s = main.screen
+	var guard := 0
+	while not Run.canStart(main.run) and guard < 8:
+		var at: int = s._shelf.sel
+		ok(root.gui_get_focus_owner() == s._shelf.tile(at), "pad: the shelf's card %d has the focus" % at)
+		var it: Dictionary = main.run.shop.items[at]
+		if Run.isSpawner(it.id) and Run.buyBlock(main.run, at) == "":
+			await press("ui_accept"); s = main.screen
+			ok(it.sold and main.run.pool.size() == 1, "pad: A on the focused card buys it")
+			ok(s._shelf.sel == at and root.gui_get_focus_owner() == s._shelf.tile(at), "pad: the focus stays on the card bought")
+		else:
+			guard += 1
+			await press("ui_right" if guard != 4 else "ui_down")
+			ok(s._shelf.sel != at, "pad: the stick moves along the shelf")
+	ok(Run.canStart(main.run), "pad: a spawner was bought")
+	await press("tow_alt"); s = main.screen
+	ok(int(main.run.shop.rerolls) == 0 and find_button(main.screen, "Free reroll") == null, "pad: Y uses the free reroll")
+	ok(root.gui_get_focus_owner() == s._shelf.tile(s._shelf.sel), "pad: the focus goes back to the shelf after the reroll")
+	await press("tow_main")
+	ok(main.screen_name == "start_shop", "pad: Menu asks first while crowns are left")
+	await press("tow_main")
+	await frames(2)
+	ok(main.screen_name == "map", "pad: Menu again begins the run")
 	main.focus_default(); await frames(1)
 	await press("ui_accept")
 	ok(main.screen._sheet != null, "pad: A on a camp scouts it")
@@ -441,7 +594,7 @@ func guide_check(scr, ctl) -> void:
 				if st.has("target") and st.target != "placed" and st.target != "startRound":
 					ok(g._present(st.target), "the Guide finds %s on the battle screen" % st.target)
 	gs.guide.done = false
-	gs.guide.seen = ["welcome", "draft", "map", "loadout"]
+	gs.guide.seen = ["welcome", "startShop", "map", "loadout"]
 	main.instant = false
 	g.on_screen("build")
 	await frames(4)

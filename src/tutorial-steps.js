@@ -1,7 +1,7 @@
 // The Guide's chapters and steps: plain data, so it can be carried over to the Godot version as is.
 //
 // chapters: in the order a new player meets them. A chapter starts the first time its `screen` is on screen
-//   (and `also`, if given), once every chapter named in `after` has run. It ends when its screen goes away.
+//   (and `also`, if given), once every chapter named in `after` has run (or an older chapter that one replaced, its `was`). It ends when its screen goes away.
 // steps:
 //   target   what to highlight: an anchor name (see anchors) or a CSS selector; none = a centred note
 //   title    the note's heading (defaults to the chapter's)
@@ -19,10 +19,10 @@ window.TUTORIAL_STEPS = {
     newRun:       ['[data-tut="new-run"]', '#btnNewRun'],
     settings:     ['[data-tut="settings"]', '#btnSettings'],
 
-    draft:        ['[data-tut="draft"]', 'body[data-tut-screen="draft"] #screenRun'],
-    draftCards:   ['[data-tut="draft-cards"]', '#runBody .offer'],
-    draftReroll:  ['[data-tut="draft-reroll"]', '#btnRerollB'],
-    draftTake:    ['[data-tut="draft-take"]', '#runBody .offer .take'],
+    startShop:    ['[data-tut="start-shop"]', 'body[data-tut-screen="start-shop"] #screenRun'],
+    startWares:   ['[data-tut="start-wares"]', '#runBody .offer.wares'],
+    startReroll:  ['[data-tut="start-reroll"]', '#btnRerollB'],
+    startBegin:   ['[data-tut="start-begin"]', '#btnBeginRun'],
 
     map:          ['[data-tut="map"]', '#screenMap'],
     hud:          ['[data-tut="run-hud"]', '#runHud .in'],
@@ -87,15 +87,15 @@ window.TUTORIAL_STEPS = {
       ],
     },
     {
-      id: 'draft', title: 'Starting draft', screen: 'draft',
+      id: 'startShop', was: ['draft'], title: 'Your first buildings', screen: 'startShop',
       steps: [
-        { target: 'draftCards', text: 'These are buildings for your deck. You keep 4. Tap one to see its stats; the icons show its faction and element, and tapping an icon says what it means.' },
-        { target: 'draftReroll', when: 'draftReroll', title: 'Free reroll', text: 'Don\'t like the offer? Your first reroll is free, once per run. It redraws the cards you haven\'t taken.' },
-        { target: 'draftTake', advance: 'tap', doText: 'Take a building.', text: 'Mixing factions and elements matters later: bonuses count different buildings of the same tag.' },
+        { target: 'startWares', text: 'Buy buildings for your deck. Tap one to see its stats.' },
+        { target: 'startReroll', when: 'startReroll', title: 'Free reroll', text: 'Once per run, swap everything you haven\'t bought.' },
+        { target: 'startBegin', title: 'Spend it or lose it', text: 'Crowns you don\'t spend are gone once the run begins.' },
       ],
     },
     {
-      id: 'map', title: 'The run map', screen: 'map', after: ['draft'],
+      id: 'map', title: 'The run map', screen: 'map', after: ['startShop'],
       steps: [
         { target: 'lives', title: 'Lives', text: 'Lose a battle and you lose a life. Losing to the boss ends the run.' },
         { target: 'crowns', title: 'Crowns', text: 'Spend them at markets and on rerolls.' },

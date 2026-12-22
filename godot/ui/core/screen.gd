@@ -55,7 +55,9 @@ func put_back(p: Dictionary) -> void:
 			if n == null: break
 		if n is Control and n.focus_mode == Control.FOCUS_ALL and n.is_visible_in_tree() and not (n is BaseButton and n.disabled):
 			n.grab_focus()
-	if get_viewport().gui_get_focus_owner() == null: main.focus_default()
+	# nothing here has it (the button pressed is gone, like a used reroll; its old copy may still hold the focus)
+	var fo := get_viewport().gui_get_focus_owner()
+	if fo == null or not is_ancestor_of(fo): main.focus_default()
 	# another card's sheet starts at its top; everything else scrolls back to where it was
 	var insp := find_child("Inspector", false, false)
 	if insp and sh and _card_shown(sh) != p.shown:

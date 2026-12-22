@@ -124,8 +124,8 @@
   function place() {
     const s = step(); if (!s || !layer || layer.hidden) return;
     target = find(s.target);
-    if (target && scrolledFor !== target) {
-      scrolledFor = target;
+    if (target && scrolledFor !== s) { // once a step: a screen that redraws itself keeps its place
+      scrolledFor = s;
       const r = target.getBoundingClientRect();
       if (r.top < 60 || r.bottom > innerHeight - 140) target.scrollIntoView({ block: 'center', behavior: 'smooth' });
     }
@@ -152,10 +152,12 @@
   document.addEventListener('click', e => {
     const s = step();
     if (!s || s.advance !== 'tap' || !target) return;
-    if (target.contains(e.target)) setTimeout(() => { if (step() === s) advance(); }, 60); // unless the tap already opened the next chapter
+    if (target.contains(e.target)) setTimeout(() => { if (step() === s) advance(); }, 60); // unless the tap already led to the next chapter
   }, true);
 
   // ---------- watching the screens ----------
+  // a chapter counts as run if it has been seen, or one it replaced has (`was`: a player who met the old starting draft)
+  const ran = id => state.seen.includes(id) || ((DATA.chapters.find(c => c.id === id) || {}).was || []).some(x => state.seen.includes(x));
   function tick() {
     if (!enabled) return;
     if (document.documentElement.classList.contains('booting')) return; // wait until the Muster screen (boot.js) has gone
@@ -165,7 +167,7 @@
       else {
         const s = step();
         if (s && s.until && present(s.until) && Date.now() - shownAt > 300) advance();
-        else if (s && s.when && !onScreen(s.when)) advance(); // what it talked about is gone, like the free reroll once it's used
+        else if (s && s.when && !onScreen(s.when)) advance(); // what it points at is gone (a used reroll): don't dim the whole screen for it
         else place();
         return;
       }
@@ -173,7 +175,7 @@
     if (state.done) return;
     for (const c of DATA.chapters) {
       if (state.seen.includes(c.id)) continue;
-      if (c.after && c.after.some(id => !state.seen.includes(id))) continue;
+      if (c.after && c.after.some(id => !ran(id))) continue;
       if (onScreen(c.screen) && (!c.also || onScreen(c.also))) { startChapter(c); return; }
     }
     if (DATA.chapters.every(c => state.seen.includes(c.id))) { state.done = true; save(); }

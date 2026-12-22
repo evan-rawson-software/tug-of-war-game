@@ -1,6 +1,6 @@
 # Building cards and the shop shelf
 
-How buildings are shown wherever the player picks one: the starting draft, battle rewards, elite and loss rewards,
+How buildings are shown wherever the player picks one: the starting shop, battle rewards, elite and loss rewards,
 the market, the deck list and the loadout. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
 `sheet()` and `badges()`, `card_text.gd`, `icons.gd`, `tile.gd`, `shelf.gd`, `unit_stage.gd`), after Evan's notes of
 2026-12-22. The browser demo (`src/cards.js`) has the same sheet without the unit stage.
@@ -20,7 +20,7 @@ compare at a glance:
 
 **Choosing a tile.** Tapping (or clicking, or pressing A on a controller) a tile selects it, and the **inspector**
 opens right under that tile's row, with a pointer to the tile. The inspector holds the full stat sheet and the
-action buttons (`Take`, `Buy`, `+ Add to loadout`). On the draft, reward and market screens the first tile (on the
+action buttons (`Take`, `Buy`, `+ Add to loadout`). On the starting shop, reward and market screens the first tile (on the
 market, the first one you can afford) starts selected, so the action button is always on screen. The deck list and
 the loadout start with nothing selected.
 

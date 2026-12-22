@@ -78,6 +78,11 @@ const last = () => log[log.length - 1];
   await tap('B'); check(last() === 'click x', 'B presses the close button');
   await tap('Y'); check(last() === 'click turn', 'Y presses Turn');
   await tap('MENU'); check(last() === 'click go', 'Start presses the main action');
+  // the starting shop: Y uses the free reroll (tagged alt, so it wins over the label fallback); once it's gone Y does nothing there
+  const rr = d.createElement('button'); rr.id = 'btnRerollB'; rr.dataset.r = '230,60,100,30'; rr.dataset.pad = 'alt'; rr.textContent = 'Free reroll';
+  rr.onclick = () => { log.push('click reroll'); rr.remove(); }; d.getElementById('turn').hidden = true; d.getElementById('screenA').appendChild(rr);
+  await tap('Y'); check(last() === 'click reroll' && !rr.isConnected, 'Y presses Free reroll');
+  { const n0 = log.length; await tap('Y'); check(log.length === n0, 'no reroll left: Y does nothing'); } d.getElementById('turn').hidden = false;
   // bumpers switch tabs in the filter row
   await tap('RB'); check(last() === 'click f2' && d.getElementById('f2').getAttribute('aria-pressed') === 'true', 'RB picks the next filter');
   await tap('RB'); check(last() === 'click f3', 'RB again');

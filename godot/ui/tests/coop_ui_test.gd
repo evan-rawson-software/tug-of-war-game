@@ -1,7 +1,7 @@
 # Co-op through the game's own screens: a host and 1-3 guests, each a separate headless copy of the whole game
 # (godot/ui/main.tscn), meet over Direct IP on localhost by pressing the co-op screen's buttons (Co-op on the title, Host
 # on this network, the address field and Join, I'm ready, Start the run), then play a whole co-op run through the run
-# screens' buttons: drafts, the map's vote, markets, events, the Anvil, the camp, the loadout's Lock in, the waiting
+# screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the camp, the loadout's Lock in, the waiting
 # screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
 # kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
 # fingerprint after every round, and that no script error happened anywhere.
@@ -111,6 +111,8 @@ var out_path := ""
 var catch := Catch.new()
 var errors := []
 var screens_seen := {}
+var shop_new := true      # the starting shop: this copy has just opened it
+var spent := 0
 var final_hash := ""
 var expected := []
 var done := false
@@ -240,6 +242,8 @@ func _play() -> void:
 				return
 			continue
 		match name:
+			"start_shop":
+				await _start_shop()
 			"offer":
 				var s = main.screen
 				var o = run.offer
@@ -304,6 +308,52 @@ func _play() -> void:
 				await _settle()
 			"title":
 				errors.append("fell back to the title mid-run"); _finish(); return
+
+# this player's own starting shop: their own stock and 160 crowns, whatever the others buy; everyone rerolls or not, buys
+# something and begins (twice when it asks about the crowns left)
+func _start_shop() -> void:
+	var s = main.screen
+	var run: Dictionary = main.run
+	if shop_new:
+		shop_new = false
+		_ok(int(run.crowns) == 160 and run.pool.is_empty() and s._shelf.items.size() == 8, "my own shop opens with 160 crowns and 8 buildings (%d, %d)" % [int(run.crowns), run.pool.size()])
+		if p == 0:
+			var stocks := {}
+			for r in main.coop.coop.runs: if r.get("shop") != null: stocks[str(r.shop.items.map(func(x): return x.id))] = true
+			_ok(stocks.size() > 1, "the players' shops hold different buildings")
+		if p == 1:
+			find_button(s, "Free reroll").pressed.emit()
+			await _wait_for(func(): return int(main.run.shop.rerolls) == 0)
+			s = main.screen
+			_ok(main.screen_name == "start_shop" and find_button(s, "Free reroll") == null and int(main.run.shop.rerolls) == 0, "the co-op reroll redraws my shop in place, once")
+			return
+	var can: Array = range(run.shop.items.size()).filter(func(i): return Run.buyBlock(run, i) == "")
+	if not can.is_empty() and (not Run.canStart(run) or rng.randf() < 0.6):
+		var i: int = can[rng.randi_range(0, can.size() - 1)]
+		s._shelf.select(i, true); await frames(1)
+		var price := int(run.shop.items[i].price)
+		s._buy(i)
+		await _wait_for(func(): return main.run.shop.items[i].sold)
+		spent += price
+		s = main.screen
+		_ok(main.screen_name == "start_shop" and s._shelf.sel == i, "a co-op buy keeps my shop and its place")
+		_ok(int(main.run.crowns) == 160 - spent and main.run.shop.items[i].sold, "only my own buys cost me crowns (%d left, %d spent)" % [int(main.run.crowns), spent])
+		return
+	var b := find_button(s, "Begin run")
+	_ok(b != null and not b.disabled, "the co-op shop can begin")
+	if b == null: return
+	b.pressed.emit(); await frames(2)
+	if b != null and is_instance_valid(b) and b.text.begins_with("Lose "): b.pressed.emit()
+	await _wait_for(func(): return main.run.phase == "map")
+	_ok(main.run.phase == "map" and int(main.run.crowns) == 0, "my crowns are gone once I begin (%s, %d)" % [main.run.phase, int(main.run.crowns)])
+
+# the host's answer to my own action: a view can also come because someone else did something
+func _wait_for(cond: Callable) -> void:
+	var t := 0
+	while t < 600 and not cond.call():
+		t += 1
+		await frames(1)
+	await frames(3)
 
 # after an action: wait for the host's answer (a new view) before looking again
 func _settle() -> void:

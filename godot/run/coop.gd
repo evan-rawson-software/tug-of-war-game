@@ -2,9 +2,9 @@
 # No networking here: the host keeps one co-op state (a plain Dictionary) and applies every player's actions to it
 # (godot/net/net_room.gd carries them); each player sees a view of it.
 # Owner's decisions (docs/design-decisions.md, "Co-op"): the whole run together, one shared map and shared lives,
-# each player drafts and shops their own buildings, one shared tower that any player strengthens, a team vote for
+# each player shops for their own buildings, one shared tower that any player strengthens, a team vote for
 # the next map stop (the host breaks ties), and one enemy base per player in every battle.
-# Each player's own part is an ordinary single-player run (run.gd), so drafting, rewards, shops and events work
+# Each player's own part is an ordinary single-player run (run.gd), so shops, rewards and events work
 # exactly as in a solo run; this file links their map, lives and tower to the shared ones and moves everyone together.
 # Keep it in step with src/coop.js; tests/parity/coop-compare.sh checks they make the same co-op runs from the same seeds.
 # Differences on purpose: actions that arrive over the network are type-checked before they reach run.gd (the demo
@@ -22,7 +22,7 @@ const COLOURS := [
 	{"name": "Violet", "hex": "#C08CFF", "safeName": "Pink", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safeName": "White", "safe": "#FFFFFF"},
 ]
 # actions a player may take on their own part of the run (the camp before the boss is one of them)
-const OWN := ["pick", "skip", "reroll", "shopBuy", "shopSell", "eventChoose", "upgradeNode", "campChoose", "leave"]
+const OWN := ["pick", "skip", "reroll", "shopBuy", "shopSell", "shopReroll", "eventChoose", "upgradeNode", "campChoose", "leave"]
 
 # the Colourblind-safe team colours swap in Okabe-Ito colours; each device uses its own setting
 static func _safe() -> bool:
@@ -233,7 +233,7 @@ static func finishBattle(coop: Dictionary, won) -> bool:
 static func autoStep(coop: Dictionary, p: int) -> bool:
 	var r = coop.runs[p]
 	if coop.phase == "prep":
-		if r.phase == "start-pick" or r.phase == "reward":
+		if r.phase == "reward":
 			if r.offer != null and r.offer.get("relics") != null and r.offer.relics.size():
 				Run.pick(r, "relic", 0)
 				return true
@@ -241,6 +241,12 @@ static func autoStep(coop: Dictionary, p: int) -> bool:
 				if not Run.skip(r):
 					r.offer = null
 					r.phase = "map"
+			return true
+		if r.phase == "start-shop": # buys what it can, then begins
+			for i in r.shop.items.size():
+				if Run.shopBuy(r, i):
+					return true
+			Run.leave(r)
 			return true
 		if r.phase == "shop" or r.phase == "event" or r.phase == "upgrade" or r.phase == "camp":
 			Run.leave(r)
@@ -317,6 +323,8 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 			return _isint(a0) and Run.shopBuy(r, int(a0))
 		"shopSell":
 			return typeof(a0) == TYPE_STRING and Run.shopSell(r, a0)
+		"shopReroll":
+			return Run.shopReroll(r)
 		"eventChoose":
 			if typeof(a0) != TYPE_DICTIONARY or typeof(a0.get("key")) != TYPE_STRING or not _str_or_null(a0.get("tag")):
 				return false

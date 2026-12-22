@@ -2,7 +2,7 @@
 # join as headless copies driven by godot/ui/tests/coop_ui_test.gd's player role. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/coop_shots.gd -- --instant --out /some/dir [--port 24900]
-# Shots: the title's Co-op entry, host and join, the room (waiting, players in, everyone ready), the draft with the
+# Shots: the title's Co-op entry, host and join, the room (waiting, players in, everyone ready), the starting shop with the
 # team strip, the map's vote, the waiting screen, a co-op battle (build with Ready, combat with every player's rings),
 # and the co-op pause menu.
 extends SceneTree
@@ -91,9 +91,9 @@ func _go() -> void:
 	await settle(0.4)
 	await shot("05_room_ready")
 	main.screen.find_child("StartRun", true, false).pressed.emit()
-	await until(func(): return main.screen_name == "offer", 30.0)
+	await until(func(): return main.screen_name == "start_shop", 30.0)
 	await settle(1.2)
-	await shot("06_draft_team")
+	await shot("06_start_shop_team")
 	var did_map := false
 	var did_wait := false
 	var did_stop := false
@@ -113,6 +113,14 @@ func _go() -> void:
 			await settle(1.0)
 			await shot("09b_stop_" + name)
 		match name:
+			"start_shop":
+				for i in run.shop.items.size():
+					if Run.isSpawner(run.shop.items[i].id) and Run.buyBlock(run, i) == "":
+						main.screen._buy(i); break
+				await wait(0.4)
+				for k in 2:
+					var bg: Button = main.screen.find_child("BeginRun", true, false) if main.screen_name == "start_shop" else null
+					if bg != null and not bg.disabled: bg.pressed.emit(); await wait(0.4)
 			"offer":
 				var s = main.screen
 				if run.offer.get("relics") != null and run.offer.relics.size(): s._take_index(0)

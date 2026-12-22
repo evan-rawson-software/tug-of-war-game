@@ -243,7 +243,7 @@ func _choose(v: Dictionary) -> Array:
 	if c.phase != "prep" and c.phase != "vote": return []
 	var o = v.get("offer")
 	match str(v.phase):
-		"start-pick", "reward":
+		"reward":
 			if o.get("relics") != null and o.relics.size(): return ["pick", ["relic", rng.randi_range(0, o.relics.size() - 1)]]
 			var x := rng.randf()
 			if x < 0.15 and o.canSkip: return ["skip", []]
@@ -254,6 +254,9 @@ func _choose(v: Dictionary) -> Array:
 			if c.votes[me] != null: return []
 			var nx: Array = Coop.reachable({"phase": c.phase, "at": v.at, "map": v.map, "runs": [v]})
 			return ["vote", [nx[rng.randi_range(0, nx.size() - 1)]]] if nx.size() else []
+		"start-shop":
+			var can: Array = range(v.shop.items.size()).filter(func(i): return Run.buyBlock(v, i) == "")
+			return ["shopBuy", [can[rng.randi_range(0, can.size() - 1)]]] if can.size() else ["leave", []]
 		"shop":
 			if rng.randf() < 0.5:
 				for i in v.shop.items.size():
