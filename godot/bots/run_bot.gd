@@ -25,7 +25,7 @@ const DEFAULTS := {
 	"stack": false,     # every head start goes to one spawner
 	"relics": [],       # relics it starts with
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
-	"echoes": true,     # battle stops hold training Echoes, as in the real game (Evan, 2026-12-22: Echoes stay as strong as they are)
+	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
 	"trace": false,     # both towers' life after every round
 }
 

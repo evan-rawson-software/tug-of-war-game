@@ -26,6 +26,8 @@ func _run() -> void:
 	var t0 := Time.get_ticks_msec()
 	_wipe(tmp)
 	GD.ensure()
+	await test_switch()
+	EchoStore.on = true
 	var svc = root.get_node_or_null("SteamService")
 	ok(svc != null, "SteamService autoload is registered")
 	if svc == null:
@@ -42,6 +44,16 @@ func _run() -> void:
 	_wipe(tmp)
 	print("steam offline test: %d checks, %d failed, %d ms" % [checks, fails, Time.get_ticks_msec() - t0])
 	quit(1 if fails else 0)
+
+# while Echoes are off, the store finds, saves and shares nothing, and a saved run loses those on its map
+func test_switch() -> void:
+	EchoStore.on = false
+	var store = EchoStore.new(null)
+	store.own_dir = tmp.path_join("echoes_off")
+	var ec: Dictionary = EchoStore.training()[0]
+	ok(await store.find_echo({"floor": int(ec.floor), "strength": int(ec.strength), "run_seed": 1, "taken": [], "seed": 3}) == null, "off: no Echo is found")
+	store.save_own(ec)
+	ok(not (await store.upload(ec)).ok and await store.flush_queue() == 0 and not DirAccess.dir_exists_absolute(store.own_dir), "off: no Echo is kept or shared")
 
 # ---------- SteamService offline ----------
 func test_service(svc) -> void:

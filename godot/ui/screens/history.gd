@@ -4,6 +4,7 @@
 # LB/RB switch the tabs; B or Menu goes back to the title.
 extends "res://godot/ui/core/screen.gd"
 
+const EchoStore := preload("res://godot/steam/echo_store.gd")
 const RES := {"won": ["Won", "#7fc98a"], "lost": ["Lost", "#e0705a"], "abandoned": ["Abandoned", "#a9a294"], "in_progress": ["In progress", "#f0cf85"]}
 
 var tab := "runs"
@@ -157,7 +158,7 @@ func _show_run(r: Dictionary) -> void:
 		for hd in ["", "", "Rounds", "Kills"]:
 			g.add_child(Kit.label(hd, "InkSmall"))
 		for b in r.battles:
-			var en := Kit.label(str(b.enemy), "Ink"); en.clip_text = true; en.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			var en := Kit.label("Enemy" if not EchoStore.on and str(b.enemy).contains("Echo") else str(b.enemy), "Ink"); en.clip_text = true; en.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			en.size_flags_horizontal = Control.SIZE_EXPAND_FILL; en.custom_minimum_size.x = 260
 			g.add_child(en)
 			var rl := Kit.label("Won" if b.won else ("Quit" if b.quit or b.reloaded else "Lost"), "InkBold")

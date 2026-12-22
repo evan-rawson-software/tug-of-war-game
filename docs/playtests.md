@@ -228,7 +228,7 @@ Bugs found: the deck's faction and element counts leave out relics and count cop
 Played 93e3b53, with the stronger bonuses at 4 and three-building early enemies. Verdict "Would try a few runs" again. Compounding went up (3 to 4), readability went down (4 to 3, for the bug below), the rest held. Live runs: one lost with 0 wins and 3 losses, two won 10 to 0. Report: `docs/critic-pass-14-report.md`.
 
 Problems:
-1. Echo stops are far harder than the balance runs count, because `sims.gd` never met an Echo: on the same 150 seeds the bot wins 45% of runs without Echoes and 25% with them. Tried in test runs: Echoes at most 80% as strong as the player, 46%. Evan: "No, keep them"; balance runs include Echoes from now on (see `docs/design-decisions.md`).
+1. Echo stops are far harder than the balance runs count, because `sims.gd` never met an Echo: on the same 150 seeds the bot wins 45% of runs without Echoes and 25% with them. Tried in test runs: Echoes at most 80% as strong as the player, 46%. Evan: "No, keep them", and later that day "Hide echos for now", so the game has none until they come back (see `docs/design-decisions.md`).
 2. Once a deck clicks, the end is a formality: the last boss died in round 6 in both won runs. Not tried yet: its opening buildings one level higher.
 3. The bonuses at 4 and 6 often come on as the fight ends, and the cards don't say what they bring a faction or element to. Evan: "Yes, show the count"; reward and market cards now show it, like "Shadow 3 → 4".
 

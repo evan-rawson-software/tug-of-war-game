@@ -5,7 +5,8 @@ Two scripts, and nothing else in the game talks to Steam:
 - `steam_service.gd`, the autoload `SteamService`: start-up, player name and ID, overlay, achievements and stats,
   rich presence, cloud save, leaderboards and shared files.
 - `echo_store.gd`: Echoes: recording, the replay check, the local pool, matching,
-  and sharing Echoes through Steam leaderboards.
+  and sharing Echoes through Steam leaderboards. Hidden for now: `ON` in it is `false`, so the game finds, keeps and
+  shares none (Evan, 2026-12-22). What follows says how they work while they are on.
 
 ## Offline and online
 

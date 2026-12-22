@@ -4,7 +4,7 @@ Every number, building, card text, relic and name is in `godot/data/game_data.js
 
 After a change to a number:
 
-1. `godot --headless --path . -s godot/bots/make_echoes.gd`: training Echoes again (about ten minutes on 4 cores), or battles quietly fall back to the enemy AI. A change to words alone doesn't need it.
+1. `godot --headless --path . -s godot/bots/make_echoes.gd`: training Echoes again (about ten minutes on 4 cores). Echoes are hidden for now, but their tests still run and fail without this. A change to words alone doesn't need it.
 2. `godot --headless --path . -s godot/bots/make_roster.gd`: `docs/building-roster.md`.
 3. `godot --headless --path . -s godot/tests/all.gd`: every test. The card test fails when a card's text no longer says the rules' number.
 

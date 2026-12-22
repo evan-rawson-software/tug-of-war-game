@@ -9,7 +9,7 @@
 #   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
 #   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
 #                copy it into ratings.json under "ordinary" or "strong"
-#   echoes=false  only the built-in enemies, as in every number measured before 2026-12-22
+#   echoes=true  puts training Echoes on the battle stops (left out: as the game has it, ON in echo_store.gd)
 # and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, head_to=h_fire, relics=["r_lone"].
 extends SceneTree
 

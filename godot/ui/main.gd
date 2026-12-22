@@ -419,6 +419,7 @@ func load_saved() -> Dictionary:
 	r.relics = rel
 	r = Run.fromSave(Run.dropLostRelics(r))
 	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
+	if not EchoStore.on: EchoStore.clear_run(r)
 	return r
 
 func saved_summary() -> Dictionary:
@@ -502,6 +503,7 @@ func go() -> void:
 # Echoes: the normal battle stops you can reach next may get an Echo instead of the AI, decided once
 # per stop; floor 1 is always the AI (owner's decision: "AI first floor")
 func assign_echoes() -> void:
+	if not EchoStore.on: return
 	var taken: Array = run.get("echoesMet", []).duplicate() if run.get("echoesMet") != null else []
 	for row in run.map.floors:
 		for n in row:
@@ -604,7 +606,7 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if not Run.finishBattle(run, won, foe):
 		go(); return
 	var done = EchoStore.finish(rec, won)
-	if done != null:
+	if done != null and EchoStore.on:
 		echo_store.upload(done)
 	var crec = rec
 	if summary != null:

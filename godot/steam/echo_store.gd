@@ -14,6 +14,11 @@ const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Run := preload("res://godot/run/run.gd")
 
+# The one switch (Evan, 2026-12-22: "Hide echos for now. We will bring them in later."). While it is false the game never
+# meets, saves or shares an Echo, and nothing on screen speaks of them. The tests turn `on` on by themselves.
+const ON := false
+static var on := ON
+
 const TRAINING_PATH := "res://godot/data/training_echoes.json"   # made by godot/bots/make_echoes.gd
 # bump when sim.gd or run.gd change how a battle plays in a way the numbers in game_data.json don't show;
 # godot/tests/echoes_test.gd fails when the training Echoes no longer replay, as a reminder
@@ -290,6 +295,13 @@ static func training() -> Array:
 	var v := rules_version()
 	return data().echoes.filter(func(e): return e.get("v") == v)
 
+# a saved run without the Echoes on its map: the enemy each stop had all along stands there again
+static func clear_run(run: Dictionary) -> void:
+	for row in run.map.floors:
+		for n in row:
+			n.erase("echo")
+			n.erase("echoTried")
+
 func _own_path() -> String: return own_dir.path_join("own.json")
 func _queue_path() -> String: return own_dir.path_join("upload_queue.json")
 
@@ -304,7 +316,7 @@ func load_own() -> Array:
 	return a.filter(func(e): return typeof(e) == TYPE_DICTIONARY and e.get("v") == v)
 
 func save_own(rec) -> void:
-	if rec == null or rec.get("result") == null:
+	if not on or rec == null or rec.get("result") == null:
 		return
 	var a := load_own().filter(func(e): return e.id != rec.id)
 	a.append(rec)
@@ -343,6 +355,7 @@ func _online() -> bool:
 # UPLOAD_LIMIT uploads per UPLOAD_WINDOW_S; the rest wait in a queue that flush_queue() empties later).
 # Returns {ok, queued, board, why}.
 func upload(rec: Dictionary) -> Dictionary:
+	if not on: return {"ok": false, "why": "Echoes are off"}
 	if rec.get("result") == null or rec.get("v") != rules_version():
 		return {"ok": false, "why": "not a finished Echo of these rules"}
 	save_own(rec)
@@ -359,7 +372,7 @@ func upload(rec: Dictionary) -> Dictionary:
 
 # Sends queued Echoes while upload slots are free. Call it now and then (e.g. on the run map).
 func flush_queue() -> int:
-	if not _online():
+	if not on or not _online():
 		return 0
 	var sent := 0
 	var own := {}
@@ -426,6 +439,7 @@ func _slot_free() -> bool:
 # Online: the boards of nearby floors through Steam, then the local pool. Offline: the local pool.
 # Every Echo from Steam is replayed (check) before it is returned. null means: fight the enemy AI.
 func find_echo(info: Dictionary):
+	if not on: return null
 	if _online():
 		var ec = await _find_online(info)
 		if ec != null:

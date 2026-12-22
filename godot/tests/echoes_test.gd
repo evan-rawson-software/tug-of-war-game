@@ -9,6 +9,7 @@ const RunBot := preload("res://godot/bots/run_bot.gd")
 const REMAKE := "run godot/bots/make_echoes.gd"
 
 func run() -> bool:
+	Echo.on = true
 	var all := Echo.training()
 	ok(all.size() >= 40 and all.size() == Echo.data().echoes.size(), "training Echoes are from other rules: " + REMAKE)
 	if all.is_empty(): return true

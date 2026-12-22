@@ -1,6 +1,7 @@
 # Drives whole runs through the run screens' own buttons and logic, headless:
 #   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant [--runs 3]           (battle stand-in)
 #   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --real [--runs 1]    (the real battle screen)
+#   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --runs 1 --echoes     (with Echoes switched on)
 # Checks: every screen opens, every step the screen offers goes through Run's rules, the run saves after each step,
 # Continue brings back the same run, a battle left half way counts as a loss on Continue, Run history adds up.
 # With --real, battles go through the real battle screen (godot/battle_ui), driven by its controller: place, upgrade,
@@ -12,6 +13,7 @@ extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const EchoStore := preload("res://godot/steam/echo_store.gd")
 
 var main: Node
 var fails := 0
@@ -56,23 +58,27 @@ func _go() -> void:
 	var gs: Node = root.get_node("GameSettings")
 	gs.guide.done = true
 	real = "--real" in OS.get_cmdline_user_args()
+	EchoStore.on = "--echoes" in OS.get_cmdline_user_args()
 	main = load("res://godot/ui/main.tscn").instantiate()
 	main.force_standin = not real
 	main.chronicle.path = "user://ui_test/chronicle.json"
 	root.add_child(main)
 	main.chronicle.clear_all()
 	main.echo_store.own_dir = "user://ui_test/echoes"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://ui_test/echoes/own.json"))
 	await frames(4)
 	ok(main.screen_name == "title", "starts on the title screen (got %s)" % main.screen_name)
 	var runs := 1 if real else 3
 	var args := OS.get_cmdline_user_args()
 	if "--runs" in args: runs = int(args[args.find("--runs") + 1])
-	if not real: await start_shop_checks()
-	if not real: await bag_checks()
+	var echoes := EchoStore.on
+	if not real and not echoes: await start_shop_checks()
+	if not real and not echoes: await bag_checks()
 	for r in runs:
 		rng.seed = 1000 + r
-		await play_run(r)
-	if not real:
+		await play_run(1 if echoes else r)   # run 1 wins most of its battles, so it goes far enough to meet some
+	ok(echoes or not FileAccess.file_exists("user://ui_test/echoes/own.json"), "a battle was kept as an Echo while they are off")
+	if not real and not echoes:
 		await pad_smoke()
 		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
 		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
@@ -97,6 +103,23 @@ func _go() -> void:
 		fails += catch.errors.size()
 	print("UI RUN TEST%s: %d runs, %d steps, %d battles on the battle screen, %d failures" % [" (real battles)" if real else "", runs, steps, battles, fails])
 	quit(1 if fails else 0)
+
+# while Echoes are off no screen speaks of them
+func no_echo_words(where: String) -> void:
+	for n in root.find_children("*", "Control", true, false):
+		for t in [n.get("text"), n.tooltip_text]:
+			ok(t == null or not str(t).to_lower().contains("echo"), "%s speaks of Echoes: %s" % [where, t])
+
+# the save as it was while Echoes were on: one on every normal stop. Continue must bring back the map without them
+func old_save_with_echoes() -> void:
+	var steam: Node = root.get_node("SteamService")
+	var old: Dictionary = JSON.parse_string(steam.load_file("run"))
+	for row in old.map.floors:
+		for n in row:
+			if n.type == "battle":
+				n.echo = EchoStore.for_node(EchoStore.training()[int(n.id) % 5])
+				n.echoTried = true
+	steam.save_file("run", JSON.stringify(old))
 
 func play_run(r: int) -> void:
 	main.show_screen("title"); await frames(2)
@@ -125,7 +148,9 @@ func play_run(r: int) -> void:
 				for nd in row:
 					if nd.get("echo") != null: echoes += 1
 			print("run %d: %s after %d steps, %d won / %d lost, %d Echo battles on the map, %d met" % [r, run.result, guard, int(run.battles.won), int(run.battles.lost), echoes, run.get("echoesMet", []).size() if run.get("echoesMet") != null else 0])
+			ok(echoes > 0 if EchoStore.on else echoes == 0 and run.get("echoesMet") == null, "Echoes on the map only while they are on (%d)" % echoes)
 			return
+		if not EchoStore.on: no_echo_words(name)
 		# a saved copy always matches the run on screen
 		var saved: Dictionary = main.load_saved()
 		ok(not saved.is_empty() and saved.phase == run.phase and int(saved.seed) == int(run.seed), "the run is saved at %s" % name)
@@ -138,6 +163,7 @@ func play_run(r: int) -> void:
 			did_continue = true
 			var before := JSON.stringify(run)
 			main.to_title(); await frames(3)
+			if not EchoStore.on: old_save_with_echoes()
 			var cb := find_button(main.screen, "Continue run")
 			ok(cb != null, "title offers Continue run")
 			cb.pressed.emit(); await frames(3)
