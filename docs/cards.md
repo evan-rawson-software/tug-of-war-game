@@ -3,7 +3,7 @@
 How buildings are shown wherever the player picks one: the starting shop, battle rewards, elite and loss rewards,
 the market, the deck list and the loadout. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
 `sheet()` and `badges()`, `card_text.gd`, `icons.gd`, `tile.gd`, `shelf.gd`, `unit_stage.gd`), after Evan's notes of
-2026-12-22. The browser demo (`src/cards.js`) has the same sheet without the unit stage, and places its inspector differently (below).
+2026-12-22.
 
 ## The shelf
 
@@ -22,16 +22,13 @@ compare at a glance:
 stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
 usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can
 afford), so the action button is always on screen. With a controller or the keyboard, pressing the chosen tile again
-takes it. In the browser demo the inspector opens under the chosen tile's row instead, and the loadout and the deck
-list start with nothing selected.
+takes it.
 
 **Hover.** With a mouse, hovering a tile shows its sheet in the inspector without selecting it; leaving brings the chosen
-one back. In the demo a hovered tile's sheet floats beside it. Controllers and phones have no hover.
+one back. Controllers have no hover.
 
 **Icon tooltips.** Every icon has a tooltip: on hover with a mouse, on a tap on a phone (it stays about 2.5 seconds,
 or until you scroll). Screen readers read the same words from each icon's label.
-
-Grid sizes in the demo: tiles are at least 104 px wide (3 across on a 360 to 390 px phone), and at least 130 px from 700 px up.
 
 ## The stat sheet (inspector and deck list)
 
@@ -70,17 +67,16 @@ curtain, no slide-in, and the scroll, the chosen card and the controller's focus
 `screen.gd` `place` and `put_back`). For a quarter of a second after it, a second press is ignored, so a double click
 can't take two. The curtain is only for moving to another screen.
 
-## Compact card
+## One card per building
 
-Screens that keep one card per building (the upgrade pick in rewards, the Forge and the upgrade event) use the
-compact card: a small picture beside the name and badges, then the ability line (the browser demo; Godot shows the
-full sheet there). The battle's details panel leads with the unit and its ability, then the stat icons, the next level
+Screens that keep one card per building (the upgrade pick in rewards, the Forge and the upgrade event) show the
+full sheet. The battle's details panel leads with the unit and its ability, then the stat icons, the next level
 and the two path boxes.
 
 ## Icons
 
-Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawings in `GLY` in `cards.js`; the
-faction and element glyphs are the same ones the 3D banners use in `screens3d.js`.
+Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawings, in `godot/ui/core/icons.gd` and, as files, in
+`godot/battle_ui/icons/` (made by `godot/battle_ui/tools/make_icons.mjs` from `GLY` in `src/cards.js`).
 
 | Badge | Look | Glyphs |
 |---|---|---|
@@ -102,14 +98,8 @@ Tooltips are written like this: `Fire element`, `Aura: boosts the spawners it to
 
 ## Pictures
 
-`Screens3D.shot(def)` renders the same miniature the 3D scenes use (`mini()`) into a 240×200 transparent picture
-with its own small renderer, one per frame, and caches it per model (kind, faction, element, footprint). Until the
-3D module has loaded, and on devices without WebGL, a flat isometric drawing stands in: the footprint in stone,
-walls in the faction colour, a gable roof for spawners, a pale top for aura buildings, and a
-crystal in the element colour. Either way the shape shows.
-
-Godot does the same in `godot/ui/core/pictures.gd`: each building once, in a `SubViewport` with a transparent background, from
-34° down and 38° around, cached by its look.
+`godot/ui/core/pictures.gd` renders each building once, in a `SubViewport` with a transparent background, from 34° down
+and 38° around, cached by its look.
 
 ## Names picked for this
 

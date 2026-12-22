@@ -4,7 +4,7 @@ Two scripts, and nothing else in the game talks to Steam:
 
 - `steam_service.gd`, the autoload `SteamService`: start-up, player name and ID, overlay, achievements and stats,
   rich presence, cloud save, leaderboards and shared files.
-- `echo_store.gd`: Echoes (the demo's `src/echo.js` ported): recording, the replay check, the local pool, matching,
+- `echo_store.gd`: Echoes (`src/echo.js` ported): recording, the replay check, the local pool, matching,
   and sharing Echoes through Steam leaderboards.
 
 ## Offline and online
@@ -31,17 +31,17 @@ request id, so the service sends one such request at a time, each with a 20 seco
 ## Echoes through Steam
 
 No server of our own. Per rules version and floor there is one leaderboard, made by the game the first time it is
-needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rules version is the demo's
-(`src/echo.js` `rulesVersion()`) as long as `godot/data/game_data.json` is the file the training Echoes were exported
+needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rules version is the one
+`src/echo.js` `rulesVersion()` gives as long as `godot/data/game_data.json` is the file the training Echoes were exported
 with; otherwise the game makes up its own version and never mixes Echoes of different rules.
 
-- Upload (`EchoStore.upload(rec)`): the Echo is gzipped JSON, the same record format as the demo, written to Remote
+- Upload (`EchoStore.upload(rec)`): the Echo is gzipped JSON, written to Remote
   Storage as `echo_floor<NN>.json.gz`, shared, and attached to the player's entry. The entry's score is the Echo's
-  strength (the demo's placeholder formula); its detail ints are format, floor, strength, won, rounds, day, file
+  strength (a placeholder formula); its detail ints are format, floor, strength, won, rounds, day, file
   size, run seed, map node and training flag (`DETAIL_*` in `echo_store.gd`). One entry per player per board: the
   newer Echo replaces the older one. At most 10 uploads per 10 minutes; the rest wait in a queue saved in
   `user://echoes/upload_queue.json` until `flush_queue()` finds a free slot.
-- Download (`EchoStore.find_echo(info)`): for each matching step of the demo (same floor with a narrow and then a wider
+- Download (`EchoStore.find_echo(info)`): for each matching step (same floor with a narrow and then a wider
   strength gap, then one floor either side) it reads the entries around the player's own and the board's top 100,
   drops the player's own, ones from this run and ones already met, takes the newest few and picks one at random. The
   file is downloaded and replayed through `godot/sim/sim.gd` (`EchoStore.check`) before use; a file that does not
