@@ -16,20 +16,20 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - You bring every building you own, each to be placed once.
 
 ## Count bonuses and level-6 perks
-- Humans, Discipline: units take 20% less damage. Level 6: Veterans: survivors gain +6% health and damage every round.
-- Elves, Swiftness: units move and attack 25% faster. Level 6: Double Strike: every third attack hits twice.
-- Dwarves, Master Craft: building upgrades cost 30% less. Level 6: Masterwork: every building you place arrives at level 2.
-- Orcs, Warband: spawners produce 1 extra unit. Level 6: War Drums: every third round spawners trigger twice.
-- Undead, Reanimation: 30% chance a dead unit rises as a skeleton. Level 6: Bone Colossus: every 30 deaths on the lane builds a giant.
-- Demons, Terror: enemies near your units deal 20% less damage. Level 6: Hellgate: every third round a greater demon joins your front line.
-- Beastkin, Open Range: each empty tile next to a spawner gives its units 3% more damage, up to 24%. Level 6: Stampede: every third round your units move and attack twice as fast for the first 5 seconds.
-- Automata, Assembly Line: each copy of a building in your base gives all its copies 8% more health and damage. Level 6: Overclock: the first copy you place each battle arrives at the level of the one you have.
-- Fire, Wildfire: attacks splash 30% damage to up to 2 enemies beside the target. Level 6: Conflagration: splash kills explode.
-- Frost, Chill: attacks slow enemies by 30%. Level 6: Shatter: 5 chills freeze an enemy; frozen enemies take double damage.
-- Storm, Chain Lightning: 25% chance attacks arc to 2 more enemies. Level 6: Thunderhead: lightning strikes the healthiest enemy every 3 seconds.
-- Earth, Stoneskin: units spawn with a shield worth 25% of their health. Level 6: Living Stone: shields regrow every round.
-- Shadow, Evasion: units dodge 20% of attacks. Level 6: Ambush: after a dodge the next attack deals double damage.
-- Light, Divine Shield: the first killing blow on each unit is survived. Level 6: Radiant Burst: that moment heals allies and hurts enemies nearby.
+- Humans, Discipline: units take 20% less damage. Level 4, the whole army: 35%. Level 6: Veterans: survivors gain +6% health and damage every round.
+- Elves, Swiftness: units move and attack 25% faster. Level 4, the whole army: 45%. Level 6: Double Strike: every third attack hits twice.
+- Dwarves, Master Craft: building upgrades cost 30% less. Level 4, the whole army: 45%. Level 6: Masterwork: every building you place arrives at level 2.
+- Orcs, Warband: spawners produce 1 extra unit. Level 4, the whole army: units 20% stronger. Level 6: War Drums: every third round spawners trigger twice.
+- Undead, Reanimation: 30% chance a dead unit rises as a skeleton. Level 4, the whole army: 55%. Level 6: Bone Colossus: every 30 deaths on the lane builds a giant.
+- Demons, Terror: enemies near your units deal 20% less damage. Level 4, the whole army: 35%. Level 6: Hellgate: every third round a greater demon joins your front line.
+- Beastkin, Open Range: each empty tile next to a spawner gives its units 3% more damage, up to 24%. Level 4, the whole army: 6%, up to 48%. Level 6: Stampede: every third round your units move and attack twice as fast for the first 5 seconds.
+- Automata, Assembly Line: each copy of a building in your base gives all its copies 8% more health and damage. Level 4, the whole army: 16%. Level 6: Overclock: the first copy you place each battle arrives at the level of the one you have.
+- Fire, Wildfire: attacks splash 30% damage to up to 2 enemies beside the target. Level 4, the whole army: 55%. Level 6: Conflagration: splash kills explode.
+- Frost, Chill: attacks slow enemies by 30%. Level 4, the whole army: 50%. Level 6: Shatter: 5 chills freeze an enemy; frozen enemies take double damage.
+- Storm, Chain Lightning: 25% chance attacks arc to 2 more enemies. Level 4, the whole army: 45%. Level 6: Thunderhead: lightning strikes the healthiest enemy every 3 seconds.
+- Earth, Stoneskin: units spawn with a shield worth 25% of their health. Level 4, the whole army: 45%. Level 6: Living Stone: shields regrow every round.
+- Shadow, Evasion: units dodge 20% of attacks. Level 4, the whole army: 35%. Level 6: Ambush: after a dodge the next attack deals double damage.
+- Light, Divine Shield: the first killing blow on each unit is survived. Level 4, the whole army: and unhurt for 3 seconds after. Level 6: Radiant Burst: that moment heals allies and hurts enemies nearby.
 
 ## Humans
 

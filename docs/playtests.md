@@ -218,7 +218,7 @@ Played f177611, right after balance pass 4. Verdict "Would try a few runs" again
 
 Problems:
 1. The run is hardest at the start and easiest at the end: the bot wins its first battle 52% of the time and its ninth 88%. Tried in test runs: lighter first-act enemies and late enemies that level up sooner give 67% and 80%, with 42% of runs won. Evan: "Yes, change it"; tuned to about half of runs won (see `docs/design-decisions.md`).
-2. Not decided yet: collecting a faction or element loses runs: 49% won ignoring the bonuses, 34% going all in, because 4 only spreads the same bonus wider.
-3. Not decided yet: the base is still two thirds empty (18 of 47 open tiles used), so late rounds are only upgrades.
+2. Collecting a faction or element loses runs: 49% won ignoring the bonuses, 34% going all in, because 4 only spreads the same bonus wider. Evan: "Yes, make it stronger"; leaning towards a faction now costs about 1 point of runs won (was 4).
+3. The base is still two thirds empty (18 of 47 open tiles used), so late rounds are only upgrades. Evan: "Leave it".
 
 Bugs found: the deck's faction and element counts leave out relics and count copies with different rolls twice; battle command buttons are never freed. These three and the twelfth playtest's four are fixed.

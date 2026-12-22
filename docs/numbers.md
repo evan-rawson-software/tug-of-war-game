@@ -43,26 +43,27 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
 | `milestoneEvery`, `loadout` | Not used any more. |
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
-| `discipline`, `veteran` | Humans: damage taken; what survivors gain each round. |
-| `swiftness` | Elves: speed. |
-| `masterCraft` | Dwarves: what upgrades cost. |
-| `warDrumsEvery` | Orcs: every how many rounds spawners trigger twice. |
-| `reanimChance`, `colossusDeaths` | Undead: the chance to rise as a skeleton; deaths for a Bone Colossus. |
-| `terror`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
-| `openStep`, `openCap`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
-| `assembly`, `enemyTwins` | Automata: health and damage for each copy in the base; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
-| `wildfirePct`, `wildfireR` | Fire: the splash's share of the damage, and its reach. |
-| `chillSlow`, `chillTime`, `shatterStacks`, `shatterTime` | Frost: speed left, for how long; chills to freeze, and the freeze's seconds. |
-| `chainChance`, `chainPct`, `thunderEvery`, `thunderDmg` | Storm: the chance to arc and the arc's damage; Thunderhead's seconds and damage. |
-| `stoneskin` | Earth: the shield's share of health. |
-| `evasion` | Shadow: the chance to dodge. |
-| `divineTime`, `radiant` | Light: seconds safe after the killing blow; what Radiant Burst heals and hurts. |
+| `...4` | A number ending in 4 (`discipline4` beside `discipline`) takes over when four different buildings of the tag are placed (Evan, 2026-12-22: "Yes, make it stronger"; the sizes are placeholders). |
+| `discipline`, `discipline4`, `veteran` | Humans: damage taken; what survivors gain each round. |
+| `swiftness`, `swiftness4` | Elves: speed. |
+| `masterCraft`, `masterCraft4` | Dwarves: what upgrades cost. |
+| `warband4`, `warDrumsEvery` | Orcs: how much stronger units are with four different Orc buildings; every how many rounds spawners trigger twice. |
+| `reanimChance`, `reanimChance4`, `colossusDeaths` | Undead: the chance to rise as a skeleton; deaths for a Bone Colossus. |
+| `terror`, `terror4`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
+| `openStep`, `openCap`, `openStep4`, `openCap4`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
+| `assembly`, `assembly4`, `enemyTwins` | Automata: health and damage for each copy in the base; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
+| `wildfirePct`, `wildfirePct4`, `wildfireR` | Fire: the splash's share of the damage, and its reach. |
+| `chillSlow`, `chillSlow4`, `chillTime`, `shatterStacks`, `shatterTime` | Frost: speed left, for how long; chills to freeze, and the freeze's seconds. |
+| `chainChance`, `chainChance4`, `chainPct`, `thunderEvery`, `thunderDmg` | Storm: the chance to arc and the arc's damage; Thunderhead's seconds and damage. |
+| `stoneskin`, `stoneskin4` | Earth: the shield's share of health. |
+| `evasion`, `evasion4` | Shadow: the chance to dodge. |
+| `divineTime`, `divineTime4`, `radiant` | Light: seconds safe after the killing blow; what Radiant Burst heals and hurts. |
 | `splashCap` | A splash hits at most this many, the main target included (Evan, fourth playtest: 3). |
 | `meetGap` | The front lines count as met when they are this close. |
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
 | `stakesTiles`, `latticeReach`, `loneN`, `loneEvery`, `pennantStep` | The rule relics: Surveyor's Stakes' extra tiles, Lattice Compass's reach (Evan: 2), Lone Banner's extra units and how often, Mixed Ranks Pennant's damage for each kind. |
-| `swarmN`, `swarmHp`, `lastStandAt`, `lastStandDmg` | The boss rules: Swarm Lord's extra units and their health, Last Stand's share of tower life and its damage. Both eased by Evan's "Ease the ramp" (2026-12-19), and back at those numbers since critic pass 13. |
+| `swarmN`, `swarmHp`, `lastStandAt`, `lastStandDmg` | The boss rules: Swarm Lord's extra units and their health, Last Stand's share of tower life and its damage. Both eased by Evan's "Ease the ramp" (2026-12-19), then partly put back by balance pass 4. |
 | `pathLevel`, `pathGrow`, `pathR` | The level an upgrade path is picked at, what each level after it adds to the path's number, and how near "nearby" is for path effects. |
 | `abNear` | How near an enemy must be before Consecrate, Howl and Bristle fire. |
 | `devotionR`, `consEvery`, `consTime` | Consecrate's reach, wait and length. |

@@ -275,7 +275,7 @@ class PosIndex:
 	var towerRng := 0.0
 	var towerIvl := 0.0
 	var roundTime := 0.0
-	var swift := 1.0
+	var swift: Array[float] = []  # each side's Swiftness (it can't change mid-round, like the levels below)
 	var abReach := 0.0       # how near an enemy has to be, past a unit's range, for its abilities
 	var splashCap := 0
 	var elves: Array[int] = []    # each side's level of Elves, and of Storm (they can't change mid-round)
@@ -284,10 +284,11 @@ class PosIndex:
 	func load(st: Dictionary) -> void:
 		var G: Dictionary = GD.CFG
 		laneLen = G.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime
-		swift = G.swiftness; splashCap = int(G.splashCap)
+		splashCap = int(G.splashCap)
 		abReach = maxf(G.abNear, maxf(G.stompR, G.challengeR))
-		elves.clear(); storm.clear()
+		elves.clear(); storm.clear(); swift.clear()
 		for s: SideState in st.sides:
+			swift.append(G.swiftness4 if s.lv("Elves") >= 4 else G.swiftness)
 			elves.append(s.lv("Elves")); storm.append(s.lv("Storm"))
 	var nb := 0
 	var flat: Array = [[], []]
@@ -474,6 +475,10 @@ static func has_same(arr: Array, x) -> bool:
 
 static func C(key: String) -> float:
 	return GD.CFG[key]
+
+# a count bonus's number: four different buildings of the tag make it stronger ("evasion4" beside "evasion")
+static func bonusC(side: SideState, tag: String, key: String) -> float:
+	return GD.CFG[key + "4"] if side.lv(tag) >= 4 else GD.CFG[key]
 
 static func zeroTypes() -> Dictionary:
 	return {"Slashing": 0.0, "Piercing": 0.0, "Magic": 0.0, "Siege": 0.0, "Other": 0.0}
@@ -967,7 +972,7 @@ static func upgradeCost(side: SideState, b: Building) -> float:
 	var c = float(b.def.cost) * (C("upBase") + C("upStep") * (b.level - 1))
 	var lv = side.lv("Dwarves")
 	if lv >= 4 or (lv >= 2 and b.def.faction == "Dwarves"):
-		c *= C("masterCraft")
+		c *= bonusC(side, "Dwarves", "masterCraft")
 	return jround(c)
 
 static func needsPath(b: Building, L: int) -> bool:
@@ -1105,12 +1110,15 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 	var lv = side.lv("Orcs")
 	if lv >= 4 or (lv >= 2 and b.def.faction == "Orcs"):
 		s.n += 1
+	if lv >= 4:
+		s.hp *= 1 + C("warband4")
+		s.dmg *= 1 + C("warband4")
 	var beast = side.lv("Beastkin")
 	if beast >= 4 or (beast >= 2 and b.def.faction == "Beastkin"):
-		s.dmg *= 1 + minf(C("openCap"), C("openStep") * openAround(side, b))
+		s.dmg *= 1 + minf(bonusC(side, "Beastkin", "openCap"), bonusC(side, "Beastkin", "openStep") * openAround(side, b))
 	var auto = side.lv("Automata")
 	if auto >= 4 or (auto >= 2 and b.def.faction == "Automata"):
-		var ck = 1 + C("assembly") * copies(side, b).size()
+		var ck = 1 + bonusC(side, "Automata", "assembly") * copies(side, b).size()
 		s.hp *= ck
 		s.dmg *= ck
 	if b.harvest:
@@ -1279,7 +1287,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	if truthy(u.traits.get("wings")):
 		u.flying = true
 	if has(side, "Earth", u):
-		u.shield = u.maxHp * C("stoneskin")
+		u.shield = u.maxHp * bonusC(side, "Earth", "stoneskin")
 	if truthy(u.traits.get("livingStone")):
 		u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 	st.units.append(u)
@@ -1423,7 +1431,7 @@ static func startRound(st: Dictionary) -> bool:
 				if not truthy(u.traits.get("eye")):
 					u.ramp = 0
 				if side.lv("Earth") >= 6:
-					u.shield = maxf(u.shield, u.maxHp * C("stoneskin"))
+					u.shield = maxf(u.shield, u.maxHp * bonusC(side, "Earth", "stoneskin"))
 				if truthy(u.traits.get("livingStone")):
 					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
 		triggerSide(st, si)
@@ -1483,7 +1491,7 @@ static func freeze(tgt: Unit, t: float) -> void:
 # other team's (same units, same order, so same results), and u.ix is the unit's place in st.units. makeUnit appends
 # to both; this rebuilds them at the start of every round and whenever the end of a tick drops dead units, and
 # tick() calls it too if st.units was replaced or changed some other way. terrorTeam says whether a team has any side
-# with Demons (2), which can't change mid-round, so terrorOn() can skip its scan.
+# with Demons (2), which can't change mid-round, so terror() can skip its scan.
 static func indexUnits(st: Dictionary) -> void:
 	var by: Array = [[], []]
 	var i := 0
@@ -1634,7 +1642,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if tgt.dead or tgt.invT > 0 or tgt.dugT > 0 or amount <= 0:
 		return 0.0
 	var ts: SideState = st.sides[tgt.owner]
-	if fl.get("direct", false) and has(ts, "Shadow", tgt) and st.rng.next() < C("evasion"):
+	if fl.get("direct", false) and has(ts, "Shadow", tgt) and st.rng.next() < bonusC(ts, "Shadow", "evasion"):
 		if ts.lv("Shadow") >= 6:
 			tgt.ambush = true
 		tgt.hit = -0.25
@@ -1647,7 +1655,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
-	if has(ts, "Humans", tgt): m *= C("discipline")
+	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
 	if truthy(T.get("magicWard")) and dtype == "Magic": m *= 1 - float(T.magicWard)
 	if truthy(T.get("bark")) and phys: m *= 1 - float(T.bark)
 	if truthy(T.get("staticShield")) and tgt.ramp >= 5: m *= 1 - float(T.staticShield)
@@ -1657,7 +1665,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if att != null:
 		if att.weakT > 0: m *= 0.75
 		if att.hexT > 0: m *= 1 - att.hexP
-		if terrorOn(st, att): m *= C("terror")
+		m *= terror(st, att)
 		if truthy(T.get("shieldWall")) and (att.kind == "ranged" or att.kind == "caster"): m *= 1 - float(T.shieldWall)
 		if truthy(T.get("blastShield")) and (att.pos - tgt.pos) * (1 if tgt.side == 0 else -1) >= 0: m *= 1 - float(T.blastShield)
 	var dmg = amount * m
@@ -1678,7 +1686,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		if has(ts, "Light", tgt) and not tgt.divine:
 			tgt.divine = true
 			tgt.hp = 1
-			tgt.invT = C("divineTime")
+			tgt.invT = bonusC(ts, "Light", "divineTime")
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F2E3A0"})
 			if ts.lv("Light") >= 6 and st.depth < 5:
 				st.depth += 1
@@ -1689,18 +1697,20 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 			kill(st, tgt, att, fl)
 	return total
 
-static func terrorOn(st: Dictionary, att: Unit) -> bool:
+# what an attacker's damage is multiplied by while enemies with Terror are near it; the strongest Terror counts
+static func terror(st: Dictionary, att: Unit) -> float:
 	if not st.terrorTeam[1 - att.side]:
-		return false   # no side on the other team has Demons (2): nothing can frighten
+		return 1.0   # no side on the other team has Demons (2): nothing can frighten
+	var m := 1.0
 	for e in st.bySide[1 - att.side]:
 		if e.dead:
 			continue
-		var lv: int = st.sides[e.owner].lv("Demons")
-		if lv < 2:
-			continue
-		if dist(e, att) <= C("terrorRange") and (lv >= 4 or e.sf == "Demons"):
-			return true
-	return false
+		var side: SideState = st.sides[e.owner]
+		if has(side, "Demons", e) and dist(e, att) <= C("terrorRange"):
+			if side.lv("Demons") >= 4:
+				return C("terror4")
+			m = C("terror")
+	return m
 
 static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if tgt.dead:
@@ -1792,7 +1802,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		var sk = null
 		if truthy(TT.get("summonOnDeath")):
 			sk = summon(st, tgt.owner, TT.summonOnDeath, tgt.pos, tgt, tgt.lat)
-		elif has(ts, "Undead", tgt) and st.rng.next() < C("reanimChance"):
+		elif has(ts, "Undead", tgt) and st.rng.next() < bonusC(ts, "Undead", "reanimChance"):
 			sk = summon(st, tgt.owner, "skeleton", tgt.pos, tgt, tgt.lat)
 		if sk != null and truthy(TT.get("boneArmy")):
 			sk.maxHp *= 1 + float(TT.boneArmy)
@@ -1827,7 +1837,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 		for e in nearestN(st, 1 - u.side, r, 3, int(C("splashCap")), null): stun(e, float(u.traits.looseStones))
 
 static func applyChill(st: Dictionary, att: Unit, tgt: Unit) -> void:
-	applySlow(tgt, C("chillTime"), 1 - C("chillSlow"))
+	applySlow(tgt, C("chillTime"), 1 - bonusC(st.sides[att.owner], "Frost", "chillSlow"))
 	if st.sides[att.owner].lv("Frost") >= 6:
 		tgt.chill += 1
 		if tgt.chill >= int(C("shatterStacks")):
@@ -1987,7 +1997,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("shatter")):
 		for e in nearestN(st, tside, tp, 3, splashCap - 1, tgt): dealDamage(st, u, e, base * float(T.shatter), u.dt, {})
 	if has(as_, "Fire", u):
-		for e in nearestN(st, tside, tp, C("wildfireR"), splashCap - 1, tgt): dealDamage(st, u, e, base * C("wildfirePct"), u.dt, {"wildfire": true})
+		for e in nearestN(st, tside, tp, C("wildfireR"), splashCap - 1, tgt): dealDamage(st, u, e, base * bonusC(as_, "Fire", "wildfirePct"), u.dt, {"wildfire": true})
 	if truthy(T.get("chain1")) or truthy(T.get("chainN")):
 		var n = int(T.chainN) if truthy(T.get("chainN")) else 1
 		for o in others.call(mini(n, splashCap - 1)):
@@ -2005,7 +2015,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 					dealDamage(st, u, o, base * float(T.relay), u.dt, {})
 					st.fx.append({"k": "zap", "a": tp, "b": {"pos": o.pos, "lat": o.lat}, "t": 0.2})
 					ab(st, "relay", u, tp, 0.2, {"b": pt(o)})
-	if has(as_, "Storm", u) and st.rng.next() < C("chainChance"):
+	if has(as_, "Storm", u) and st.rng.next() < bonusC(as_, "Storm", "chainChance"):
 		for o in others.call(2):
 			if dist(o, tp) <= 10:
 				dealDamage(st, u, o, base * C("chainPct"), u.dt, {})
@@ -2269,7 +2279,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 	var L: float = px.laneLen
 	# each team's front unit on the ground, and (for target search) where the team begins and ends
 	var front = [null, null]
-	var step: float = px.top * maxf(1, px.swift) * dt + 1e-6   # the furthest a unit can walk this tick
+	var step: float = px.top * maxf(1, px.swift.max()) * dt + 1e-6   # the furthest a unit can walk this tick
 	if px.known != st.units.size():   # else the last tick worked them out when it put the units back in their places
 		for s in 2:
 			var lo := 1e9
@@ -2312,7 +2322,6 @@ static func tick(st: Dictionary, dt: float) -> void:
 			st.zones.remove_at(i)
 		i -= 1
 	var elvesLv: Array[int] = px.elves
-	var swift: float = px.swift
 	i = st.rubble.size() - 1
 	while i >= 0:
 		st.rubble[i].t -= dt
@@ -2336,6 +2345,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			continue
 		var foe: int = 1 - u.side
 		var elf: int = elvesLv[u.owner]
+		var swift: float = px.swift[u.owner]
 		var q := 0
 		if stampede[u.owner]: u.countDown(dt)   # quick() doesn't know about a Stampede
 		else: q = u.quick(dt, abReach, elf, swift, px.lo[foe], px.hi[foe], L)
@@ -2395,7 +2405,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			px.moved(u)
 			if under: continue
 		var elv: int = elvesLv[u.owner]   # has(side, "Elves", u), written out
-		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (swift if elv >= 4 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
+		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (px.swift[u.owner] if elv >= 4 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
 		if stampede[u.owner]: f *= C("stampedeMult")
 		u.cd -= dt * f
 		var dir = 1 if u.side == 0 else -1

@@ -113,21 +113,22 @@ func _numbers() -> void:
 		agree(b.id + " full text", b.text, r[1])
 		agree(b.id + " path A", b.paths.A.text, r[2])
 		agree(b.id + " path B", b.paths.B.text, r[3])
-	# ---- the faction and element bonuses (at 2 and 4, and at 6), the relics and the boss rules ----
+	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {
-		"Humans": [[pc(1 - G.discipline)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [S.twiceEvery, S.twice]],
-		"Dwarves": [[pc(1 - G.masterCraft)], [S.masterwork]], "Orcs": [[S.warband], [G.warDrumsEvery]],
-		"Undead": [[pc(G.reanimChance)], [G.colossusDeaths]], "Demons": [[pc(1 - G.terror)], [G.hellgateEvery]],
-		"Fire": [[pc(G.wildfirePct), cap - 1], []], "Frost": [[chill], [G.shatterStacks, S.frozen]],
-		"Storm": [[pc(G.chainChance), S.stormArcs], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], []],
-		"Shadow": [[pc(G.evasion)], [S.ambush]], "Light": [[], []],
-		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], []],
+		"Humans": [[pc(1 - G.discipline)], [pc(1 - G.discipline4)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [pc(G.swiftness4 - 1)], [S.twiceEvery, S.twice]],
+		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [S.masterwork]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery]],
+		"Undead": [[pc(G.reanimChance)], [pc(G.reanimChance4)], [G.colossusDeaths]], "Demons": [[pc(1 - G.terror)], [pc(1 - G.terror4)], [G.hellgateEvery]],
+		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4)], []], "Frost": [[chill], [pc(1 - G.chillSlow4)], [G.shatterStacks, S.frozen]],
+		"Storm": [[pc(G.chainChance), S.stormArcs], [pc(G.chainChance4)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
+		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[], [G.divineTime4], []],
+		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], []],
 	}
 	for k in GD.BONUS_INFO:
 		ok(BONUS.has(k), k + ": add its bonus's numbers to BONUS")
 		if not BONUS.has(k): continue
 		agree(k + " bonus", GD.BONUS_INFO[k][1], BONUS[k][0])
-		agree(k + " bonus at 6", GD.BONUS_INFO[k][2], BONUS[k][1])
+		agree(k + " bonus at 4", GD.BONUS_INFO[k][2], BONUS[k][1])
+		agree(k + " bonus at 6", GD.BONUS_INFO[k][3], BONUS[k][2])
 	var RELICS := {"r_lattice": [G.latticeReach], "r_pennant": [pc(G.pennantStep)], "r_lone": [G.loneN, G.loneEvery], "r_stakes": [G.stakesTiles]}
 	for r in GD.RUN.RELICS.filter(func(x): return x.has("rule")):
 		agree(r.name, r.text, RELICS.get(r.id, []))
@@ -273,6 +274,9 @@ func _measure() -> Dictionary:
 	var n: float = Sim.effectiveSpec(st.sides[0], b).n
 	st.sides[0].levels = {"Orcs": 4.0}
 	S.warband = Sim.effectiveSpec(st.sides[0], b).n - n
+	dmg = Sim.effectiveSpec(st.sides[0], b).dmg
+	st.sides[0].levels = {"Orcs": 2.0}
+	S.warband4 = pc(dmg / Sim.effectiveSpec(st.sides[0], b).dmg - 1)
 	# Masterwork: the level a new building arrives at
 	field({"tagBonus": {"Dwarves": 6.0}})
 	S.masterwork = float(Sim.place(st, 0, "u_shadow", 1, 1).level)

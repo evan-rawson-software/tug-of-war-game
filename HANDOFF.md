@@ -30,7 +30,7 @@ Rules 1, 2, 3, 5, 7, 9 and 10 are his instructions. Rules 4, 6 and 8 are habits 
 A roguelite deckbuilder, base builder, tug of war autobattler for Steam. You place buildings on a grid. Each 20-second round the buildings trigger, mostly spawning units that march down one lane and fight; between rounds there is an untimed build phase. Destroy the enemy tower to win.
 
 - **Buildings:** 48, one per pairing of 8 factions and 6 elements: 40 spawners and 8 auras. Each has its own shape of 1 to 8 tiles that turns but never mirrors, and fitting them is part of the challenge. An aura strengthens the spawners it touches.
-- **Bonuses:** switch on at 2, 4 and 6 different buildings of a faction or element.
+- **Bonuses:** switch on at 2 (that tag only), 4 (whole army, and stronger) and 6 (an extra perk) different buildings of a faction or element.
 - **Levels:** no cap. A building's 4th level in a battle picks upgrade path A or B. The gold mine is the only income building.
 - **Combat:** four damage types against four armor types, one ability per unit, and overtime from round 8.
 - **Enemy:** plays by the same rules from its own pool and counters what it has seen.
@@ -70,7 +70,7 @@ A whole run plays, and all of this is on `main`:
 - Upgrade paths, unit abilities, head starts capped at 2 levels, two acts with rest sites, 12 tag relics and 5 rule relics (Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm, Lone Banner).
 - Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
-The ordinary test bot wins 49.7% of whole runs (600 runs with `godot/bots/sims.gd`, 2026-12-22, after the change that followed critic pass 13); the aim is 45 to 50%. `docs/balance-pass-4.md` has every building's win rate and what that pass changed; the easier start and tougher end that came after it are in `docs/design-decisions.md`.
+The ordinary test bot wins 47.8% of whole runs (600 runs with `godot/bots/sims.gd`, 2026-12-22, with the stronger bonuses at 4); the aim is 45 to 50%. `docs/balance-pass-4.md` has every building's win rate and what that pass changed; the easier start and tougher end that came after it are in `docs/design-decisions.md`.
 
 Everything built on branches is in: the two new factions, copies and rolls, the inventory, the Mason's Court build area, the unit looks and balance pass 4. Evan was asleep for these merges ("just merge everything and I'll review it when I get up", 2026-12-22), so his review of them comes first.
 

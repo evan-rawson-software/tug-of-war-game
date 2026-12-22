@@ -29,7 +29,7 @@ func _initialize() -> void:
 		"- Copy cost: +%s of base price for each copy already in the base. Selling refunds in full in the phase placed, %s later." % [pct(C.copyStep), pct(C.sellLater)],
 		"- You bring every building you own, each to be placed once.", "",
 		"## Count bonuses and level-6 perks"]
-	for k in GD.BONUS_INFO: o.append("- %s, %s: %s. Level 6: %s." % ([k] + GD.BONUS_INFO[k]))
+	for k in GD.BONUS_INFO: o.append("- %s, %s: %s. Level 4, the whole army: %s. Level 6: %s." % ([k] + GD.BONUS_INFO[k]))
 	o.append("")
 	for f in GD.FACTIONS:
 		o.append_array(["## " + f, ""])

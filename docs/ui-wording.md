@@ -64,7 +64,7 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | Income line | Last round you earned: … Base income grows by 5 every round. | Last round: … Base income rises 5 each round. |
 | Overtime | Overtime: both towers lose 100 life when this round starts, and more each round after. | Overtime: both towers lose 100 HP at the start of this round, more each round. |
 | Bonus (inactive) | Fire 1 Wildfire needs 2 different Fire buildings: … | Wildfire · Fire 1 · [2][4][6] … |
-| Bonus scope | (units and buildings of Fire only) / (your whole army) | (Fire only) / (whole army) |
+| Bonus scope | (units and buildings of Fire only) / (your whole army) | (Fire only) / (whole army, 55%): the bonus's number at 4 |
 | No bonuses | None yet. Bonuses count different buildings placed in your base. | None yet. Place 2 different buildings of a faction or element. |
 | Enemy units | X: ranged. 3 arrived last round, 2 on the lane now. | X · Ranged · 3 last round · 2 on the lane |
 | Unit panel | (yours) / (enemy) | Ally / Enemy |

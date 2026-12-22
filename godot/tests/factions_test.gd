@@ -1,4 +1,5 @@
-# Beastkin and Automata (Evan, 2026-12-22): both faction bonuses and all twelve abilities do what their cards say.
+# Beastkin and Automata (Evan, 2026-12-22): both faction bonuses and all twelve abilities do what their cards say. And every
+# faction and element: four different buildings make its bonus stronger as well as army-wide.
 extends "res://godot/tests/test.gd"
 
 var C: Dictionary
@@ -9,6 +10,7 @@ var bs: Array   # the buildings battle() placed
 func run() -> bool:
 	C = GD.CFG
 	_bonuses()
+	_at_four()
 	_beastkin()
 	_automata()
 	return true
@@ -102,6 +104,55 @@ func _bonuses() -> void:
 	ok(bs[1].level == 5 and bs[2].level == 1, "Overclock: only the first copy arrives at level 5, got " + str(bs.map(func(x): return x.level)))
 	battle([["a_earth", 0, 0, 5, "A"], ["a_earth", 0, 2]], {"tagBonus": {"Automata": 4}})
 	ok(bs[1].level == 1, "no Overclock with five Automata")
+
+# the bonus at 4 against the bonus at 2, each worth what the numbers say
+func _at_four() -> void:
+	battle([["u_shadow", 2, 2]])
+	var b: Sim.Building = bs[0]
+	var unit4 := func(tag): s.levels = {tag: 4}; return Sim.effectiveSpec(s, b)
+	s.levels = {}
+	var plain = Sim.effectiveSpec(s, b)
+	var price := Sim.upgradeCost(s, b)
+	ok(near(unit4.call("Orcs").hp, plain.hp * (1 + C.warband4)) and near(unit4.call("Orcs").dmg, plain.dmg * (1 + C.warband4)), "Warband at 4")
+	ok(near(unit4.call("Beastkin").dmg, plain.dmg * (1 + minf(C.openCap4, C.openStep4 * Sim.openAround(s, b)))), "Open Range at 4")
+	s.levels = {"Dwarves": 4}
+	ok(absf(Sim.upgradeCost(s, b) - price * C.masterCraft4) <= 1, "Master Craft at 4")
+	battle([["a_earth", 0, 0], ["a_earth", 0, 2]])
+	s.levels = {"Automata": 4}
+	ok(near(Sim.effectiveSpec(s, bs[0]).hp, bs[0].def.unit.hp * (1 + 2 * C.assembly4)), "Assembly Line at 4")
+	for lv in [2, 4]:
+		var k := "4" if lv == 4 else ""
+		var at := " at %d" % lv
+		battle([["u_shadow", 2, 2]])
+		s.levels = {"Earth": lv, "Humans": lv, "Light": lv, "Demons": lv, "Frost": lv, "Shadow": lv}
+		field(0, 0)
+		st.units.clear(); Sim.indexUnits(st)
+		var u := Sim.makeUnit(st, 0, {"name": "Dummy", "kind": "melee", "hp": 1000.0, "dmg": 0.0, "ivl": 1.0, "rng": 2.5, "spd": 0.0, "dt": "Slashing", "at": "Medium", "traits": {}}, 50.0, null, "Earth", "Humans", false, 0.0)
+		var e := unit(1, {"pos": 52.0})
+		ok(near(u.shield, 1000 * C["stoneskin" + k]), "Stoneskin" + at)
+		u.shield = 0
+		Sim.dealDamage(st, null, u, 100, "Slashing", {})
+		ok(near(1000 - u.hp, 100 * C["discipline" + k]), "Discipline" + at)
+		u.sf = "Demons"
+		ok(near(Sim.terror(st, e), C["terror" + k]), "Terror" + at)
+		Sim.applyChill(st, u, e)
+		ok(near(1 - e.slowP, C["chillSlow" + k]), "Chill" + at)
+		u.sf = "Light"
+		Sim.dealDamage(st, null, u, 1e6, "Slashing", {})
+		ok(not u.dead and near(u.invT, C["divineTime" + k]), "Divine Shield" + at)
+		u.sf = "Shadow"
+		var dodged := 0
+		for i in 4000:
+			u.hp = 1e9; u.invT = 0
+			if Sim.dealDamage(st, null, u, 1, "Slashing", {"direct": true}) == 0: dodged += 1
+		ok(absf(dodged / 4000.0 - C["evasion" + k]) < 0.03, "Evasion%s: %d of 4000 dodged" % [at, dodged])
+	# Swiftness, by how far a unit walks
+	var far := func(lv):
+		battle([["u_shadow", 2, 2]], {"tagBonus": {"Elves": lv}})
+		var u: Sim.Unit = field(1, 10)[0]
+		play(2)
+		return u.pos - 10
+	ok(near(far.call(4) / far.call(0), C.swiftness4), "Swiftness at 4")
 
 func _beastkin() -> void:
 	battle([["b_fire", 2, 2]])

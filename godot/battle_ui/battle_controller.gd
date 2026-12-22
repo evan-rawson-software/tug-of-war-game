@@ -755,9 +755,9 @@ func bonus_lines(s) -> Array:
 	for tag in tags:
 		var c: int = s.counts[tag]
 		var lvl: int = s.levels.get(tag, 0)
-		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", ""])
+		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""])
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d\n%s" % [GOLD_T, i[0], tag, c, cap(str(i[1]))]
-		for x in [[2, tag + " only"], [4, "Whole army"], [6, str(i[2])]]:
+		for x in [[2, tag + " only"], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 else (4 if c < 4 else 6), "tip": tip})
 	return out
