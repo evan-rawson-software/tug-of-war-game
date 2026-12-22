@@ -15,13 +15,13 @@ triangles, a 512 texture) and the full models on wide screens with small crowds.
 
 ## Falling back, unit by unit
 
-Warband is being made a few units at a time, so any Warband unit can be missing. A Warband unit falls back to its
+All 34 units have a Warband model. If one is ever missing or broken, that unit falls back to its
 Classic model, quietly, when:
 
 - its meta json is missing or does not read, or
 - neither its light copy nor its full model loads (missing, or fails to read).
 
-It tries the light copy first, then the full model (light copies are made last, so a unit can have only its full model
+It tries the light copy first, then the full model (a new unit can have only its full model
 for a while). If its Classic model fails too, the drawn-in-code body (`src/units3d.js`) draws it, as before; and with no
 WebGL 2, or a shader that does not build, every unit is drawn in code. `stats().looks` (in the console:
 `Lane3D`'s stats, or `window.UnitModels.stats()`) shows each unit's set and, for one that fell back, why.
@@ -92,26 +92,22 @@ It starts when any of these happens (src/unit-models.js):
 key frame from the clip's start), for rules that want the effect to land on the key frame rather than when the clip
 starts. The rules never wait on it: the battle plays out the same with either set, or with no models at all.
 
-## For the Godot port
+## In the Godot version
 
-`battle_units.gd` (on the Godot branch) should do the same:
+`godot/battle/battle_units.gd` does the same, with these differences:
 
-- Read the saved setting (`tow.art` there too: `warband` or `classic`, default Warband) and pick
-  `res://assets/units/v2/` or `res://assets/units/` (light copies under `lod/`). A debug row in Settings switches it;
-  switching frees the loaded unit scenes and loads the other set's.
-- Fall back per unit: a Warband unit with no `v2/meta/<slug>.json`, or whose glb is missing or fails to import, uses
-  its Classic model; then the placeholder body.
-- Hit frames: Classic from the `HIT` table (port it as a dictionary), Warband from the meta json's `hit`.
-- Play `ability` once (blend in 0.06 s, out over the last 0.12 s, then back to walk, idle or attack) on the same
-  triggers as the demo (the 'ab' events listed above, Bloodlust growth, and every fourth attack for the Warband units
-  without an event); a model without `ability` carries on. Frozen units hold the clip; death cancels it.
-- The extra Warband bones (capes and the like) need nothing special: they are ordinary bones of the same skeleton.
+- The set comes from Settings > Debug (`debug.art_set`, Warband by default) or `--art=classic|warband` on the command line.
+- The fallback goes by the model file alone; it doesn't read the meta json.
+- Both sets use the Classic hit frames (`HIT` in that file). For six Warband units the meta json's `hit` is one frame earlier or
+  later, 1/24 of a second.
+- The `ability` clip plays on nine events: `spears`, `challenge`, `consecrate`, `howl`, `bristle`, `harpoon`, `breach`, `feast` and `stomp`
+  (`battle_abilities.gd`). The other triggers above are the demo's only.
 
 ## Buildings with Warband art
 With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the
 unit's Warband light copy, in its standing pose, about 0.85 world units tall; src/buildings3d.js `guard`), so a
 building reads as the unit it makes. Classic art shows the buildings as before. The placement ghost and
-tools/export-buildings.html leave the guard out; the Godot port can place the same figure from assets/units/v2/lod/.
+tools/export-buildings.html leave the guard out. Godot does the same.
 
 ## Warband buildings and tower
 - Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 1,800 triangles; the tower about 6,000),
@@ -126,9 +122,7 @@ tools/export-buildings.html leave the guard out; the Godot port can place the sa
   the model drops in; one whose file fails is drawn the Classic way. Team cloth takes the team colour, glow the element's.
 - The tower (`tower.glb`): a 10.1-tall keep, crystal cradle at 9.75, torch points at the nodes `torch_L` and `torch_R`;
   src/lane3d.js and the 3D screens use it when it has loaded (`warbandTower(team)`), else the Classic keep.
-- Godot: load the same files; place a building's model at the plinth top, turn it -90 degrees per quarter turn (0-3)
-  and fit it as above; tint the Team material with the team colour and Glow with the element's.
-- Godot port (done): `godot/battle_ui/building_models.gd` draws a building from its Warband light copy (the full model
+- Godot: `godot/battle_ui/building_models.gd` draws a building from its Warband light copy (the full model
   in the selection portrait) on the Classic plinth, team edge and level pieces, with the meta's top and crest, and the
   unit at the door from `assets/units/v2/lod/` (left out of the placing ghost and the card pictures, as in the demo);
   each glb is loaded once, its meshes copied without the skin and merged into the look's one mesh

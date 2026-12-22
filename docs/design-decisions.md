@@ -1,8 +1,32 @@
 # Tug of War Game: design decisions
 
-Decisions confirmed by the project owner, starting 2026-12-15. Anything not listed here is undecided and must be asked, not assumed. Questions go to the owner one at a time.
+Decisions confirmed by the project owner, Evan, starting 2026-12-15. Anything not listed here is undecided and must be asked, not assumed. Questions go to him one at a time.
 
-Standing rule from the owner (2026-12-17): names for buildings, units and anything else are made up by Claude without asking, and the owner is told the name chosen.
+How to read this page: a line describes the game as it is on `main`, unless it stands under "Decided, not built yet". When a later decision replaced an earlier one, the line says so. "The demo" means the browser demo and the Godot version alike, which follow the same rules, unless a line names one of them. Numbers called placeholders can change without a new decision.
+
+Standing rule from the owner (2026-12-17): names for buildings, units and anything else are made up by Claude without asking, and Evan is told the name chosen.
+
+## Decided, not built yet
+Evan's picks of 2026-12-21 and 22 (Toronto time) for features that are being built on their own branches. None of this is in the game on `main`. Each branch merges only on his yes, and then moves its lines into the sections below.
+
+**More random runs** (branch `copies-and-rolls`). Evan, 2026-12-21: "I want runs to have more randomness. I'm thinking about more factions and buildings so the pool is deeper making it harder to force a specific build by rerolling. I also want there to be some variance in the stats of buildings, rolled each time they are presented as rewards. Instead of being able to place the same building multiple times, you need to acquire another copy to be able to place it."
+- One placement per copy: to place a building twice in a battle you must own two copies of it. This will replace building as many copies as gold allows.
+- Every building you own comes to every battle ("No limit", chosen over keeping 6). The 6-building loadout and its screen go.
+- Health and damage are rolled separately on each copy, "Up to 40%" up or down (chosen over 20% and 30%), each time a building is offered. A copy keeps its rolls, and its price stays the same.
+- How good a copy's rolls are shows at a glance (Evan, 2026-12-22): "Have some sort of rarity indicator that tells you at a glance how close to the maximum rolls each building is. You can use color coding where the colors are as follows (worst to best): red (bad), Grey (below average), white (average), green (above average), blue, orange, multicolored or holographic (99%+)".
+- Enemies follow the same rule: they place each of their buildings only once ("Yes, only once").
+- The price of a reroll keeps resetting with each new offer ("Keep resetting", chosen over a price that climbs all run). This is how it already works.
+
+**A grid inventory** (branch `grid-inventory`). Evan, 2026-12-21: "As part of the new building changes, I want you to build a new inventory that is a grid itself".
+- "Limited space" (chosen over a grid that holds everything): the grid starts small and grows during a run. When a new building doesn't fit, you sell one or skip it. Everything in the grid comes to every battle.
+- More space is bought with crowns ("Buy it at markets", chosen over earning it by winning battles and over picking it as a reward).
+- The grid's size and the price of more space are undecided.
+
+**Two more factions** (branch `new-factions`): Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
+
+**New looks** (Evan, 2026-12-22; he picks the look before anything merges).
+- The build area: "Improve the look of the ground under the build section. And the build area in general needs an update", and "Make a better gold mine in blender".
+- Units: "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that".
 
 ## Concept
 Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in a grid; most buildings trigger at the start of each round (for example spawning units). Units spawn at your tower, march to the enemy tower and stop to fight enemies on the way. Destroy the enemy tower to win; lose if yours dies.
@@ -13,7 +37,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Build timing: paused build phase between rounds, no time pressure.
 - Unit carryover: units freeze in place during the build phase and resume; one continuous fight.
 - Battlefield: single lane.
-- During combat: the player just watches (no speed controls, spells or early end).
+- During combat: the player just watches (no spells, no early end). The speed can be raised outside co-op, and every new run starts at 1x (Evan, 2026-12-21, see Platform and presentation).
 - Readability: at the end of a battle (only then) you get a report of damage dealt and taken by type and your top buildings, and the enemy's base grid is revealed.
 - Reviewed and deliberately left alone after the second critic review: the repeated opening of each battle (no bigger starting kit, no pre-placed building) and spamming copies of one building (no global rule; counters, the damage table and per-building costs handle it).
 - Tower: attacks enemies and is upgradable with gold.
@@ -26,12 +50,11 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Base income rises by a fixed amount every round, from a lean start (decided after the playtest found build phases with nothing affordable). After the second playtest the growth was slowed, because gold piled up.
 - Structure armor numbers (decided after the second playtest, where armies without siege stalled): non-Siege damage deals 100% to towers and Siege deals 150%.
 - In-battle building levels have no cap; each level costs a fixed step more than the last (a steady climb), so late gold always has a use.
-- Milestone levels: every third level (3, 6, 9...) of a spawner adds one extra unit per spawn on top of the stat gain, so levelling does something a copy can't (decided after the third playtest found levelling was never worth it). What milestones do for economy and aura buildings is undecided.
-- Milestone levels get no upgrade discounts (decided after the fourth playtest, where two Dwarf buildings made the level-3 milestone cheap enough to win every battle by round 8): a spawner's milestone level costs full price, with no Dwarf Master Craft discount and no Rune Forge discount or refund. Other levels keep those discounts.
+- Upgrading adds stats, never units. Every third level used to add a unit (a "milestone level", at full price); Evan removed both rules on 2026-12-18 and 19 (see Balance).
 - Units take up space: units cannot overlap on the lane; they form ranks across it and queue behind each other, so splash and area effects only hit what is actually near the impact (decided after the third playtest, where one splash building carried every battle).
 - Splash cap (decided after the fourth playtest, where one splash building still carried every win): a splash hits at most three enemies, the main target included, for both sides.
 - The splash cap also covers Cinderburst (Cinder Crypt's death explosion): it hits at most three enemies (decided after the sixth playtest).
-- Overtime (decided after the fifth playtest, where all-melee and all-Humans battles stalled with neither tower moving for 3 rounds): from round 10, overtime pushes the armies. Every unit on both sides deals more damage each overtime round, to units and to the tower, so the stronger army still decides it but a stall cannot last. Decided after the eighth playtest (Evan: "Push the armies"), replacing the earlier rule where both towers lost life by themselves each round, because 93% of losses happened in overtime and the drain, not the armies, often settled them. Earlier and smaller (Evan, 2026-12-18, after the ninth playtest: "Earlier and smaller", chosen over a catch-up push for the side that is behind): overtime starts at round 8 instead of round 10, and adds +10% damage per overtime round instead of +25%, for both sides.
+- Overtime pushes the armies: from round 8, every unit on both sides deals 10% more damage each overtime round, to units and to the tower, so the stronger army still decides the battle but a stall cannot last. Added after the fifth playtest, where battles stalled with neither tower moving. After the eighth it replaced both towers losing life by themselves (Evan: "Push the armies"), because 93% of losses happened in overtime and that drain, not the armies, often settled them. After the ninth it moved from round 10 to 8 and from +25% to +10% (Evan, 2026-12-18: "Earlier and smaller", chosen over a catch-up push for the side that is behind).
 - Supports multiply the carry (decided after the fifth playtest, where one building did 92% of a win's damage because pouring gold into one building always paid best): support buildings boost the main damage building by a percentage instead of dealing their own damage, so a carry still wins but needs a team around it. The supports are the aura buildings (decided the same day): each aura multiplies the damage of every spawner it touches, and upgrading the aura raises that boost, so gold spent on auras competes with gold spent on the main building. Support bonuses on one spawner add up and are capped (decided after the sixth playtest, where four multiplying auras more than doubled one building's damage), so spreading supports across buildings pays more than piling them on one. The amounts and the cap are undecided (the demo uses 15% at level 1, 10% more per level, and a cap of +50% per spawner as placeholders).
 - Melee's job is to hold the line, not to deal the damage (decided after the fourth playtest, where all-melee armies dealt a quarter of an all-ranged army's damage). No rule change: only the front rank of melee fights, and playtests judge melee buildings by how long they hold.
 - Reviewed and deliberately left alone after the third playtest: no on-screen indicator of who is winning (no army-strength bar, front-line marker or round summary).
@@ -43,19 +66,18 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Tower between battles: life resets to full and in-battle upgrades reset; permanent improvements to its starting stats are bought in shops.
 - Army size: no limit on units per side.
 - Gold: gained as rounds progress; each player has an upgradable gold mine that raises round income.
-- Gold sources: round income and building effects only (no kill bounties, no interest).
-- The gold mine and the tower are both off the grid; all grid tiles are for drafted buildings.
+- Gold sources: round income only: base income and the gold mine (no kill bounties, no interest).
+- The gold mine and the tower are both off the grid; all grid tiles are for buildings.
 
 ## Base and buildings
-- Battle loadout (added after the critic review, to give drafting a cost): before each battle you choose up to 6 buildings from your pool to bring. The commander's unique building takes a slot and is optional.
+- Battle loadout (added after the critic review, to give drafting a cost): before each battle you choose up to 6 buildings from your pool to bring. The screen is skipped while the pool fits (see Balance), and the limit goes once "No limit" is built (see Decided, not built yet). The commander's unique building takes a slot and is optional.
 - Inside a battle the build menu is open for the loadout: every building you brought is always available; build as many copies as gold and space allow.
-- Grid: starts small and grows each round of a battle in a fixed pattern. The demo's board is 7×7, opens as the centre 5×5 and adds 3 tiles a round (Evan, 2026-12-18: "Make the bases bigger"; 2026-12-19: "Have more of the grid open from the start", which overrules the 2026-12-18 "Smaller start" of the centre 3×3); the numbers are placeholders. The shape and growth pattern are set by your commander, and some battlefield modifiers change them.
+- Grid: opens partly and grows each round of a battle in a fixed pattern. The demo's board is 7×7, opens as the centre 5×5 and adds 3 tiles a round (Evan, 2026-12-18: "Make the bases bigger"; 2026-12-19: "Have more of the grid open from the start", which overrules the 2026-12-18 "Smaller start" of the centre 3×3); the numbers are placeholders. The shape and growth pattern are set by your commander, and some battlefield modifiers change them.
 - Rule-changing effects (retrigger a neighbour, copy a spawn, convert a damage type and so on) live in aura effects and in upgrade paths, not only in stats.
-- Building kinds: unit spawners, economy buildings, and aura or buff buildings (no spell buildings, no tower support buildings).
+- Building kinds: unit spawners and aura buildings (no spell buildings, no tower support buildings). Economy buildings were removed on 2026-12-18 (see Balance).
 - Rarity: 3 tiers named Bronze, Silver, Gold. The 36 buildings split 18 / 12 / 6: per faction 3 Bronze, 2 Silver, 1 Gold. Earlier notes that say "common" mean Bronze.
-- Building mix per faction (spawner / economy / aura): Humans 3/2/1, Elves 4/0/2, Dwarves 3/2/1, Orcs 5/1/0, Undead 5/0/1, Demons 4/1/1. Totals: 24 spawners, 6 economy, 6 aura.
-- Building details: first drafts of all 36 buildings (names, units, abilities) are in `docs/building-roster.md`, generated from `src/data.js`. None is approved: Humans were sent for review but not reviewed, and the other 30 were drafted for the demo. Run-upgrade paths exist for Humans only. All numbers are placeholders.
-- Playable battle demo (one battle against the AI, browser, phone or PC): `src/` in this repo, also at https://claude.ai/artifact/3JWuArKurkgPmvhuN4t21T. Built 2026-12-16 with the owner's go-ahead to use placeholder numbers. Its only test-only convenience is a fast-forward button.
+- Building mix per faction (spawner / aura): Humans 5/1, Dwarves 5/1, Elves 4/2, Orcs 6/0, Undead 5/1, Demons 5/1. Totals: 30 spawners, 6 aura.
+- Building details: all 36 buildings (names, units, abilities, upgrade paths) are in `docs/building-roster.md`, generated from `src/data.js`. They began as Claude's first drafts and Evan has not reviewed them one by one; the ones he has changed are under Balance. All numbers are placeholders.
 - First playable version: 6 factions, 6 elements, about 36 buildings (one per faction and element pairing).
 - Placement matters: buildings have different shapes, and auras work on what they touch.
 - Every building has its own shape, made of whole tiles (Evan, 2026-12-21: "most buildings are 1x2 or 2x2 and so they end up looking really generic and boxy. I want the buildings to have more interesting shapes and fitting them on the board should be part of the challenge"). He saw all 36 drawn and said "Build them" (2026-12-21). The shapes are the `shape` rows in `src/data.js` (picture: `docs/building-shapes.png`), 1 to 8 tiles, each hinting at its building: a horseshoe for Thunderhoof Stables, a warhammer for Frostbreaker Hall, a ring with a hole in the middle for the Moonwell. This replaces every earlier footprint (1×1 to 3×3). A building can be turned to face four ways; it is never mirrored. In 1,500 random sets of six, 98% all fit by round 4 when placed well, and 22% never all fit when placed carelessly. The enemy turns its buildings too and packs them snugly (a demo choice). Bots win 47.0% of 500 runs with the shapes, the War Map, the starting shop and no partners together (2026-12-22; the aim is 45 to 50%). Each building's own numbers haven't been measured again yet.
@@ -65,54 +87,54 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - Every building has two tags: a faction and an element, like origins and classes in autobattlers.
 - Factions (6): Humans, Elves, Dwarves, Orcs, Undead, Demons.
 - Elements (6): Fire, Frost, Storm, Earth, Shadow, Light. The second tag is deliberately arbitrary: it must not follow unit type (no "ranged" or "infantry" tags), so bonuses never push the player into one unit type. Each element mixes melee, ranged, flyers and so on. Earlier notes that say "role" or "tribe" mean these tags.
-- In-battle upgrades vary per building: stronger units, more units, or a new unit or ability.
-- A permanent run upgrade gives an improved base version of the building (like an upgraded card); in-battle levels stack on top.
-- Run upgrades branch: every building has two fixed upgraded versions (A and B); you pick one and it is locked for the run. Often one path is a rule change and the other a stat boost.
-- Until the run has been playtested, the demo keeps simple stand-in A and B versions for every building (placeholders, listed in `docs/run-layer.md`); the real versions are designed after that playtest. Evan's words, 2026-12-17: "Keep the stand-ins".
+- In-battle levels raise a building's stats, and its 4th level adds one of two upgrade paths (see Balance).
+- Permanent run upgrades are head starts: the building arrives one level higher in every battle, 2 levels at most (see Balance). They replaced the earlier rule, where each building had two run versions, A and B, locked for the run.
 - Placed buildings can be sold and upgraded in battle; they cannot be moved.
 - Diving flyers wait for the army (decided after the fourth playtest, where both were dead picks): Frostwing Aerie's Frostwings hold back and dive over the front line only once the two front lines meet; Gargoyle Perch's Gargoyles fly for the enemy tower only once your front line reaches it, so the tower has other targets.
 - Diving flyers with no ground army (decided after the sixth playtest): when their side has no ground units, there is no front line to wait behind, so Frostwings and Gargoyles fly ahead instead of waiting. (Fix, 2026-12-22, after "my units teleport backwards": a dive or a flight ahead that has begun is never undone, and a waiting flyer whose front line falls back flies back at its own speed.)
-- Placeholder numbers (decided after the sixth playtest): the overtime amount, the aura amounts and cap, and Frostfang Bazaar's 5 gold per element stay as placeholders until the next playtest, then get tuned from real runs.
-- Plunder Camp is to be replaced with a different building, for players and the enemy alike (decided after the fourth playtest, where the enemy wasted gold on it). The replacement, Frostfang Bazaar, keeps Plunder Camp's place in the roster grid (Orc, Frost, economy, Bronze) and pays gold for each different element among your placed buildings. Its numbers are undecided (the demo uses 5 gold per element as a placeholder).
 - Sell refund: full in the build phase the building was placed, partial once it has been through a round (percentage undecided).
-- Base resets every battle; only the drafted pool carries over.
+- Base resets every battle; only your deck carries over.
 - Placement ghost (Evan, 2026-12-19: "When placing a building have a ghost of the building like in an rts"): while a building card is picked in the build phase, a see-through copy of its model follows the pointer over your base, snapped to the tiles at the chosen turn, footprint outlined and price shown; green where a tap places it, red where it can't go or you can't pay. Mouse: hover shows it, click places. Touch: a tap places as before; a finger dragged from a free tile carries the ghost and places it on release over a good spot (nothing on a bad spot or off the base). The flat grid outlines the footprint cells instead. Local visuals only. Its look (tints, outline, price plaque) is a demo choice.
 
 ## High-level faction design
 Goal: factions differ a little but work together, because a randomized run mixes them. Endgame armies should not always be a single faction's units. Three levers push mixing: coverage gaps, front-loaded bonuses and complementary bonuses.
 
-Coverage gaps: Humans and Dwarves (3 spawners) cover 2 damage and 2 armor types; the other four cover 3 of each. Every damage type and every armor type appears in exactly 4 factions.
+Coverage gaps: Humans and Dwarves cover 2 damage and 2 armor types; the others cover 3 of each, and Demons all 4 damage types. No faction covers everything. The tables below are the 36 buildings as they are in `src/data.js`, with the six spawners that replaced the economy buildings on 2026-12-19.
 
 | Faction | Damage types | Armor types | Spawner unit kinds |
 |---|---|---|---|
-| Humans | Slashing, Piercing | Medium, Heavy | melee, melee, ranged |
-| Dwarves | Magic, Siege | Medium, Heavy | melee, caster, siege |
+| Humans | Slashing, Piercing | Medium, Heavy | melee, melee, melee, melee, ranged |
+| Dwarves | Magic, Siege | Medium, Heavy | melee, melee, caster, caster, siege |
 | Elves | Slashing, Piercing, Magic | Unarmored, Light, Medium | melee, ranged, caster, flying |
-| Orcs | Slashing, Piercing, Siege | Unarmored, Light, Heavy | melee, melee, ranged, siege, flying |
+| Orcs | Slashing, Piercing, Siege | Unarmored, Light, Heavy | melee, melee, melee, ranged, siege, flying |
 | Undead | Slashing, Magic, Siege | Unarmored, Light, Medium | melee, melee, caster, siege, flying |
-| Demons | Piercing, Magic, Siege | Unarmored, Light, Heavy | melee, ranged, caster, flying |
+| Demons | Slashing, Piercing, Magic, Siege | Unarmored, Light, Heavy | melee, melee, ranged, caster, flying |
 
-Every faction has a melee line. Overall: 9 melee, 4 ranged, 4 flying, 4 caster, 3 siege spawners.
+Every faction has a melee line. Overall: 14 melee, 5 caster, 4 ranged, 4 flying, 3 siege spawners.
 
-Roster grid (adopted skeleton). Every element has exactly 1 economy building, 1 aura building and 4 spawners of mixed unit kinds including a melee unit.
+Roster grid (adopted skeleton). Every element has exactly 1 aura building and 5 spawners of mixed unit kinds, melee included.
 
 | Element | Humans | Dwarves | Elves | Orcs | Undead | Demons |
 |---|---|---|---|---|---|---|
-| Fire | ranged | ECONOMY | caster | siege | melee | AURA |
-| Frost | melee | melee | flying | ECONOMY | AURA | ranged |
-| Storm | ECONOMY | AURA | ranged | flying | melee | caster |
-| Earth | melee | ECONOMY | AURA | melee | siege | flying |
-| Shadow | AURA | caster | melee | ranged | flying | ECONOMY |
-| Light | ECONOMY | siege | AURA | melee | caster | melee |
+| Fire | ranged | caster | caster | siege | melee | AURA |
+| Frost | melee | melee | flying | melee | AURA | ranged |
+| Storm | melee | AURA | ranged | flying | melee | caster |
+| Earth | melee | melee | AURA | melee | siege | flying |
+| Shadow | AURA | caster | melee | ranged | flying | melee |
+| Light | melee | siege | AURA | melee | caster | melee |
 
-Damage and armor per spawner (adopted). Totals: Slashing 7, Piercing 7, Magic 5, Siege 5; Unarmored 6, Light 6, Medium 5, Heavy 7.
+Damage and armor per spawner. Totals: Slashing 10, Piercing 8, Magic 6, Siege 6; Unarmored 7, Light 7, Medium 5, Heavy 11.
 
 | Faction | Element and unit kind | Damage | Armor |
 |---|---|---|---|
 | Humans | Fire ranged | Piercing | Medium |
 | Humans | Frost melee | Slashing | Heavy |
+| Humans | Storm melee | Piercing | Heavy |
 | Humans | Earth melee | Piercing | Heavy |
+| Humans | Light melee | Slashing | Heavy |
+| Dwarves | Fire caster | Magic | Heavy |
 | Dwarves | Frost melee | Siege | Heavy |
+| Dwarves | Earth melee | Siege | Heavy |
 | Dwarves | Shadow caster | Magic | Medium |
 | Dwarves | Light siege | Siege | Heavy |
 | Elves | Fire caster | Magic | Unarmored |
@@ -120,6 +142,7 @@ Damage and armor per spawner (adopted). Totals: Slashing 7, Piercing 7, Magic 5,
 | Elves | Storm ranged | Piercing | Light |
 | Elves | Shadow melee | Slashing | Medium |
 | Orcs | Fire siege | Siege | Unarmored |
+| Orcs | Frost melee | Slashing | Light |
 | Orcs | Storm flying | Piercing | Light |
 | Orcs | Earth melee | Slashing | Unarmored |
 | Orcs | Shadow ranged | Piercing | Light |
@@ -132,9 +155,10 @@ Damage and armor per spawner (adopted). Totals: Slashing 7, Piercing 7, Magic 5,
 | Demons | Frost ranged | Piercing | Light |
 | Demons | Storm caster | Magic | Unarmored |
 | Demons | Earth flying | Siege | Heavy |
+| Demons | Shadow melee | Slashing | Unarmored |
 | Demons | Light melee | Piercing | Heavy |
 
-Rarity grid (adopted). Every faction and every element has 3 Bronze, 2 Silver, 1 Gold. Gold buildings: Dwarf Earth economy, Elf Light aura, Human Frost melee, Orc Fire siege, Undead Shadow flying, Demon Storm caster.
+Rarity grid (adopted). Every faction and every element has 3 Bronze, 2 Silver, 1 Gold. Gold buildings: Dwarf Earth melee, Elf Light aura, Human Frost melee, Orc Fire siege, Undead Shadow flying, Demon Storm caster.
 
 | Element | Humans | Dwarves | Elves | Orcs | Undead | Demons |
 |---|---|---|---|---|---|---|
@@ -163,9 +187,7 @@ Level-6 element perks (adopted):
 - Shadow, Ambush: after a unit dodges, its next attack is a guaranteed critical hit for double damage.
 - Light, Radiant Burst: when a unit's Divine Shield triggers, it releases a burst that heals nearby allies and damages nearby enemies.
 
-Utility buildings (adopted):
-- Economy buildings pay conditional gold: the mine stays the flat, safe income, and each economy building pays by a board condition the mine can't match (for example gold per different faction in your base or per same-element neighbour).
-- Aura buildings buff their neighbours: an aura strengthens the units of spawner buildings touching it on the grid.
+Aura buildings buff their neighbours: an aura strengthens the units of spawner buildings touching it on the grid. Income comes from the gold mine alone; there are no economy buildings.
 
 Complementary bonuses by unit design (no rule change): each faction's own units gain less from its bonus than other factions' units do.
 
@@ -198,14 +220,14 @@ Each grows at 2, 4 and 6 different buildings of the element; numbers undecided.
 
 ## Combat rules
 - Damage types: Slashing, Piercing, Magic, Siege. Armor types: Unarmored, Light, Medium, Heavy.
-- Damage vs armor (each damage type has one 200%, one 50%, the rest 100%):
+- Damage vs armor (Siege has no 200%: see Battle):
 
 | | Unarmored | Light | Medium | Heavy |
 |---|---|---|---|---|
 | Slashing | 200% | 100% | 100% | 50% |
 | Piercing | 100% | 200% | 50% | 100% |
 | Magic | 50% | 100% | 200% | 100% |
-| Siege | 100% | 50% | 100% | 200% |
+| Siege | 100% | 50% | 100% | 100% |
 
 - Towers have a special structure armor of their own: non-Siege 100%, Siege 150% (see Battle).
 - Unit kinds: melee and ranged, flying, casters and support, siege.
@@ -215,8 +237,8 @@ Each grows at 2, 4 and 6 different buildings of the element; numbers undecided.
 - Each encounter's enemy has a preset themed building pool.
 - What the AI knows depends on difficulty: only your units on lower tiers; it can see your base on higher tiers.
 - Encounters vary through battlefield modifiers and unique boss mechanics. No enemy head start: the enemy starts every battle with nothing placed and the same gold as you.
-- Difficulty ramps through smarter AI, a stronger enemy pool, a tougher enemy tower, and enemy buildings that arrive already upgraded on later floors (Evan, 2026-12-18, after the eighth playtest: "Enemies grow", then "Arrive upgraded"). Each building the enemy places starts at a higher level the further you climb, and the scout shows that level. The levels are undecided (the demo uses level 1 early and mid, 2 late and 2 for the boss as placeholders; elites use their floor's level). The enemy gets no extra gold or income (owner's decision on 2026-12-17, after the seventh playtest).
-- The enemy's strongest spawner gains 1 level every 2 floors, on top of the level its buildings arrive at (Evan, 2026-12-18, after the ninth playtest: "Strongest spawner"). The strongest spawner is the one in its pool with the most units per spawn times each unit's health and damage rate, and every copy it places arrives at that level. The scout shows that level. The floor where it starts is undecided (the demo counts from floor 11 as a placeholder; floor 11 holds no battles, so the floor 12 battles get +1 and the boss +2; counting from floor 5 dropped boss wins to 48% in the sims).
+- Difficulty ramps through smarter AI, a stronger enemy pool, a tougher enemy tower and a strongest spawner that levels up (next line). The enemy gets no extra gold or income (Evan, 2026-12-17, after the seventh playtest). Enemy buildings arriving upgraded on later floors (Evan, 2026-12-18: "Enemies grow", then "Arrive upgraded") was set back to level 1 everywhere on 2026-12-19 ("Level 1 start", see Unit abilities).
+- The enemy's strongest spawner gains 1 level every 2 floors, on top of the level its buildings arrive at (Evan, 2026-12-18, after the ninth playtest: "Strongest spawner"). The strongest spawner is the one in its pool with the most units per spawn times each unit's health and damage rate, and every copy it places arrives at that level. The floor where it starts is undecided; since "Ease the ramp" (2026-12-19) it is the boss's own floor, so only the boss's strongest spawner arrives one level up. The scout used to show that level; Evan's note of 2026-12-21 ("there is way too much information displayed") replaced that, so it stays hidden (see Scouting under Run structure).
 - AI tries to counter the buildings you place. Encounters get harder through the run.
 
 ## Enemy AI rules
@@ -228,20 +250,20 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Placement: it tries every open position and every way round, and takes the one with the most aura coverage, breaking ties toward packing snugly so big shapes still find room.
 - Spending: one adaptive rule for every enemy. It grows the mine while safe and switches to buildings when losing. It never buys tower upgrades (decided after the sixth playtest): all its gold goes to buildings and the mine. "Safe" is judged by army strength: the total value of its surviving units compared with yours.
 - Re-countering: the AI can sell under the same refund rules as the player (full in the phase placed, partial later) and rebuild into counters.
-- Getting smarter through the run: two dials. Reaction delay (early enemies counter what they saw two or three rounds ago, late ones last round) and mistake rate (early enemies sometimes take their second or third best score).
+- Getting smarter through the run: two dials. Reaction delay (early enemies counter what they saw two or three rounds ago, late ones last round) and mistake rate (early enemies sometimes take their second or third best score). Since "Ease the ramp" the demo uses 5 rounds early, 2 later, and 1 for elites and the final boss (placeholders).
 - Pool size grows through the run: early enemies have 4 buildings, mid-run 6, elites and the boss 8.
 - Elites and the boss use the same rules with the sharpest dials and the 8-building pool; the boss's unique mechanics sit on top as special buildings or rules.
-- Boss rules (Evan, 2026-12-18, after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"): each run rolls one boss rule, shown on the map from the start of the run and in the boss's scout. Claude made up the names. Swarm Lord: the boss's spawners send 1 extra unit, each with less health, so splash pays off. Last Stand: once the boss's tower drops below half its life, its units hit harder. Elemental Ward and Ironclad Host were offered and not picked. The numbers are undecided (the demo uses 1 extra unit at 60% health, and double damage below 50% tower life, as placeholders; in the sims the boss is won 74% with no rule and 68% with either). In co-op every boss base has the run's one rule.
-- The enemy upgrades smartly (decided after the fifth playtest, where it bought copies first and upgraded only with leftover gold, so loadouts that upgrade won 83 of 100 simulated battles): each round it compares upgrading a building with buying a new one and takes the better value, taking milestone levels first, like a good player.
-- Higher difficulty tiers, when the AI can see your base: it reads your placed buildings and levels to counter what will spawn next round, and also reads your gold, mine level and economy buildings, so it rushes when you are greedy and goes greedy when you are not.
+- Boss rules (Evan, 2026-12-18, after the ninth playtest: "A few rules", then "Swarm Lord and Last Stand"): each run rolls one boss rule. Claude made up the names. Swarm Lord: the boss's spawners send 1 extra unit, each with less health, so splash pays off. Last Stand: once the boss's tower drops below a share of its life, its units hit harder. Elemental Ward and Ironclad Host were offered and not picked. The numbers are placeholders: extra units at 45% health, and 1.8x damage below 40% tower life. The mid-run boss has the other rule. In co-op every boss base has the run's one rule. You read a boss's rule by clicking the boss on the map (see Run structure).
+- The enemy upgrades smartly (decided after the fifth playtest, where it bought copies first and upgraded only with leftover gold, so loadouts that upgrade won 83 of 100 simulated battles): each round it compares upgrading a building with buying a new one and takes the better value, like a good player.
+- Higher difficulty tiers, when the AI can see your base: it reads your placed buildings and levels to counter what will spawn next round, and also reads your gold and mine level, so it rushes when you are greedy and goes greedy when you are not.
 
 ## Run structure
 - Before a run: choose a commander and a difficulty tier.
 - Commander gives a passive bonus, a unique building, and changes the tower. First playable version has 1 to 2 commanders.
-- Start: pick 3 buildings, each a 1 of 3 choice.
-- Normal battle win: choose ONE of a 1 of 3 building or a 1 of 3 upgrade for buildings you own. Relics are not offered on normal wins, so relics keep a cost.
-- Relics come only from elites and shops. There is no limit on how many you can hold.
-- Boss win: account experience, and it unlocks the next difficulty tier when beaten on your current highest tier. No in-run reward, since the run ends there. Longer runs with multiple bosses may come later but are not needed now.
+- Start: a starting shop (see Starting shop below).
+- Normal battle win: choose ONE of a 1 of 3 building or a 1 of 3 upgrade (a head start) for buildings you own. Relics are not offered on normal wins, so relics keep a cost.
+- Relics come only from elites, shops and the mid-run boss. There is no limit on how many you can hold.
+- Boss win: account experience, and it unlocks the next difficulty tier when beaten on your current highest tier. No in-run reward, since the run ends there. (Account experience and tiers wait for the Steam release.)
 - A 1 of 3 reward can be skipped for run currency.
 - A 1 of 3 offer can be rerolled for run currency; each reroll of the same offer costs more than the last.
 - Tag relics: twelve relics, one per faction and element, each counting as +1 building of its fixed tag.
@@ -251,12 +273,12 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Permanent building upgrades come from random events and the dedicated map node (one free upgrade per visit).
 - The whole map is visible from the start of a run, boss included. Evan's words, 2026-12-17: "All of it".
 - Scouting: clicking a battle on the map shows who it is, the enemy's factions and its tower's life, so path choice and loadout both use it. The enemy's elements are hidden, on the map and on the loadout screen (Evan, 2026-12-21: "when you click on a battle, there is way too much information displayed. no need to display the floor number or the fact that it is a battle, that is clear from the icon. which elements the enemy uses should be hidden. remove the text that says 'Its buildings stay hidden; it brings 4 kinds of building and may place one of each'"). This replaces showing the elements and, from "Real numbers" (2026-12-18), the number of kinds of building. Hiding them on the loadout screen too is a demo choice, so the map can't be got round.
-  - The pop-up has no Close button (a click elsewhere, Escape or the controller's B closes it), and its button says "Fight" on a battle (Evan, 2026-12-21: "Remove the close button, 'travel here' should say 'fight' if its a battle"). Claude picked the other words: Trade (market), Explore (event), Temper (anvil), Rest (rest site).
+  - The pop-up has no Close button (a click elsewhere, Escape or the controller's B closes it), and its button says "Fight" on a battle (Evan, 2026-12-21: "Remove the close button, 'travel here' should say 'fight' if its a battle"). Claude picked the other words: Trade (market), Explore (event), Upgrade (anvil), Rest (rest site).
 - The boss rules show only when you click a boss on the map (Evan, 2026-12-21: "remove the text about the boss rules, if the player wants to know the boss rules they can click on the bosses in the map to read them"). This replaces the line that showed them from the start of the run.
 - The run map is the War Map (Evan, 2026-12-21: "War Map", picked from three prototypes, after "this screen doesn't really need to be 3d, it doesn't look good as it is"): one flat inked parchment showing the whole run, left to right. It replaces the 3D Campaign Diorama of 2026-12-18.
 - Nothing on the run map moves by itself (Evan, 2026-12-21: "the moving yellow arrows showing the possible paths give me motion sickness"), and the hint line "Choose a glowing camp to scout it" is gone ("this text is completely unnecessary").
-- Relics affect battle economy and units and combat (not the tower, grid, run or map); tag relics are the one addition.
-- Rule-changing relics (Evan, 2026-12-18, after the ninth playtest: "Rule-changing relics", then "Build all five"): five relics that change a rule, sold and won the same way as the tag relics (markets and elite wins), to pull builds away from leaning on one carry. Names and rules made up by Claude:
+- Relics affect battle economy and units and combat (not the tower, run or map). Two later additions: tag relics, and Surveyor's Stakes, which opens more of the grid.
+- Rule-changing relics (Evan, 2026-12-18, after the ninth playtest: "Rule-changing relics", then "Build all five"): five relics that change a rule, sold and won the same way as the tag relics (markets, elite wins and the mid-run boss), to pull builds away from leaning on one carry. Names and rules made up by Claude:
   - Lattice Compass: aura buildings reach every building within 2 tiles, not only the ones touching them (Evan, 2026-12-19, after critic pass 11 and balance pass 2 found the diagonal version did nothing measurable: "Reach 2 tiles", chosen over replacing the relic). It started as: aura buildings also touch diagonally.
   - Surveyor's Stakes: your base opens every battle with 6 more tiles (Evan, 2026-12-21: "Surveyor's Stakes", chosen over leaving four rule relics). It replaces Kinship Rune, whose mechanic was removed (see Base and buildings); a saved run that held the Rune loads without it. The 6 was tested on 2026-12-22: bots given it from the start won 51% of 500 runs against 47% without, in line with the other relics.
   - Mixed Ranks Pennant: your units deal +4% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying). It replaced Ferryman's Coin (selling a building always refunds the full price), which the tenth-playtest critic found worth about 20 gold a battle, 45% run wins against 46% without (Evan, 2026-12-18: "Replace it", chosen over a refund that grows each round a building stood, then "Mixed Ranks Pennant", chosen over Quartermaster's Ledger and Muster Horn). The +4% is a placeholder. A saved run that held Ferryman's Coin gets the Pennant.
@@ -266,11 +288,11 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
   Your base marks what each rule relic affects (Evan, 2026-12-18, after the tenth-playtest critic found nothing shows when they fire: "Markers only", chosen over markers plus a line per relic in the after-battle report). Each affected building carries the relic's icon (Skyhook Charm: melee spawners; Lone Banner: spawners with no copies; Lattice Compass: an aura and a building it reaches without touching), and the Mixed Ranks Pennant shows its current bonus as one flag on the base.
 - Elites reward a relic, rarer buildings in the 1 of 3 choice, and extra run currency.
 - The elite's relic is a pick: an elite win offers 3 relics you don't have yet and you take 1 (Evan, 2026-12-18, after the tenth playtest: "Pick of three", chosen over a market line saying what each relic does for your pool). The 3 are drawn from all relics, tag and rule alike, and the relic is taken before the building in the demo (demo defaults, not decisions). Tuning, smart bot over 300 runs with a relic from the start (baseline 44% to 45%): Lone Banner 50% to 51%, Kinship Rune (since taken out) 48%, Lattice Compass and Ferryman's Coin 46%, Pathfinder's Chalk 42% at double price, 45% at 1.5 times and 46% at the normal price. The bot doesn't build around a relic, so these only show what a relic does by itself; the numbers were left as they were.
-- Elites are built from only a few elements, so their scout's element list stays short and true (Evan, 2026-12-17, after the seventh playtest: "Fewer elements"). The cap is undecided (the demo uses 4 as a placeholder).
-- Fewer roads between map stops (Evan, 2026-12-18: "Fewer connections between map nodes", then "Merge fewer roads"): about 1.25 roads per stop on average, down from 1.5, with every stop reachable and every path reaching the boss. The exact numbers are placeholders.
-  - Cut again (Evan, 2026-12-18, after the tenth playtest: "Still too many paths on the map", then "Fewer crossings", chosen over fewer stops per floor): still 3 to 4 stops per floor, but about 1.13 roads per stop (was 1.23), so about 12% of stops split (was 21%) and a map has about 23 different routes to the boss (was 59). Placeholder.
-- Branching node map. One act ending in a single boss. Target run length 1.5 to 2 hours, with 8 to 10 battles per run (including elites and the boss).
-  - Replaced on 2026-12-19 by two acts and a camp (see "Run shape gets two acts and a camp" under Unit abilities): every path meets a mid-run boss on floor 6 and a camp before the boss. Act two then got two more battle floors, so a run has 10 to 12 battles and about 2 hours (Evan, 2026-12-19: "2 more", chosen over 4 more, 2 per act; this replaces the 8 to 10 battles and the 1.5 to 2 hour target above). The camp's life breaks "lives cannot be regained" below by his choice. In the demo, as demo choices (placeholders): the mid-run boss is an elite-strength enemy (pool of 8, few elements, elite tower bonus) named The Iron Regent, whose rule shows on the map from the start; its prize is a pick of 3 relics then a pick of 3 Gold buildings you don't own (fewer if fewer are left), plus elite crowns; the camp, Vigil Fire, has a floor of its own below the boss, greys out the life with full lives, sells a normal market, and can be left without choosing; Echoes never stand on the mid-run boss; in co-op each player chooses at the camp, and a life back is the team's.
+- Elites are built from only a few elements (Evan, 2026-12-17, after the seventh playtest: "Fewer elements"; the scout listed elements then). The cap is undecided (the demo uses 4 as a placeholder).
+- Roads between map stops: 3 to 4 stops per floor, every stop reachable, every path reaching the boss, and no two roads crossing. Evan first asked for fewer (2026-12-18: "Fewer connections between map nodes", "Merge fewer roads", then "Still too many paths on the map" and "Fewer crossings"), and after critic pass 11 for "More forks" (2026-12-19, see Balance), which is how maps are made now. The exact numbers are placeholders.
+- Branching node map in two acts, 17 floors, with 10 to 12 battles in a run (elites and bosses included) and about 2 hours to play. It started as one act with one boss and 8 to 10 battles; Evan picked "Both" for a mid-run boss and a camp before the final boss (2026-12-19, see Unit abilities), then "2 more" battle floors in act two (chosen over 4 more, 2 per act), then a rest site before the mid-run boss (2026-12-21, see Rest sites).
+  - The mid-run boss stands alone on floor 7. Demo choices (placeholders): it is named The Iron Regent; its strength is a pool of 4 since "Ease the ramp"; its prize is a pick of 1 from 3 relics, then 1 from up to 3 Gold buildings you don't own, plus elite crowns; Echoes never stand there.
+  - The rest site, Vigil Fire, greys out the life with full lives, sells a normal market, and can be left without choosing; in co-op each player chooses, and a life back is the team's.
 - Starting shop: a run opens with a shop instead of a draft (Evan, 2026-12-21: "I don't like the idea of a starting draft, lets do a starting shop instead"). This replaces "Draft 4 of 6" (2026-12-17). You get crowns to spend on buildings at the usual shop prices, and "Spend it or lose it" (Evan, 2026-12-21, chosen over crowns that carry over): crowns you don't spend are gone when the run begins. It has one free reroll, as the draft had ("Free reroll", 2026-12-18), which redraws every building you haven't bought ("Keep it as is", 2026-12-18).
   - Placeholders: 160 crowns, 8 buildings in stock, 1 free reroll. Measured with the smart bot on main after the Frost Wolves change (1,000 runs each): 41% of runs won, the same as with the draft (41%), and the first four battles go the same way (63 to 71% won). It buys 3 or 4 buildings. 200 crowns also gives 41% (1,000 runs), 120 gives 40%, 6 in stock 39% and 10 in stock 42% (500 runs each), all within the noise, so changing them moves little. On the War Map with its extra rest sites (1,000 runs each), 49% of runs are won with the shop (55% with the draft), so the shop sits inside the 45 to 50% aim.
   - Demo choices: you need at least one spawner to begin; an aura that would leave you with no spawner and no crowns for one can't be bought yet; beginning with crowns that could still buy something asks once more; in co-op each player has their own starting shop; a run saved during the old draft opens the shop instead. Claude named the shop The Quartermaster.
@@ -296,12 +318,11 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
   - "i should be able to see my opponents gold mine level": it heads the scouting list, live.
   - Lane floor: "make the lane floor texture more interesting, its just kind of a shitty brown path right now". Now mossy flagstones at your tower that break up into rutted earth and end in burnt stone at the enemy's, painted by `godot/battle/tools/paint_floor.py`.
   - Lane edges: "Can we make the edges of the lane look a little less straight" (Evan, 2026-12-21). The border wanders outward by up to nearly 4 m, differently on each side, with grass in the dips, loose stones and worn patches beside it. The ground units walk on is unchanged and never shows grass at its rim.
-- Future co-op: the player should be able to pan sideways to see their partner's lane. Keep the sides clear for it. Replaced on 2026-12-18 by co-op in one wider shared lane (see Co-op).
 - Engine: Godot 4.7 with GDScript (Evan, 2026-12-18: "GDScript", chosen over C#). GDScript's maths matches the browser demo and keeps a web build possible. A 200-unit test showed Godot can handle the unit counts (normal skeletons first, baked animation later if needed).
 - Godot port and Steam plan: https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s. Everything in it is undecided unless listed here.
-- Browser demo: once the Godot version plays the same as the browser demo, the JavaScript demo is frozen and replaced by a Godot web build for playtests. Rules changes are made only in Godot from then on (Evan, 2026-12-18: "Replace with godot web").
+- Browser demo: once the Godot version plays the same as the browser demo, the JavaScript demo is frozen and replaced by a Godot web build for playtests. Rules changes are made only in Godot from then on (Evan, 2026-12-18: "Replace with godot web"). Not done yet: the Godot version matches the demo since 2026-12-19, but there is no web build, and rule changes still go into both.
 - Launch platforms: Windows, Linux and Steam Deck. Mac and phones come after launch (Evan, 2026-12-18: "Windows Linux steam deck").
-- Steamworks sign-up (Evan's own step: $100 fee, tax form, identity check): starts once the Godot version matches the browser demo, not before (Evan, 2026-12-18: "Wait for the port"). The tax check can take up to 30 days, so Steam features may wait on it.
+- Steamworks sign-up (Evan's own step: $100 fee, tax form, identity check): starts once the Godot version matches the browser demo, not before (Evan, 2026-12-18: "Wait for the port"). The tax check can take up to 30 days, so Steam features may wait on it. The versions match since 2026-12-19, so it can start whenever he likes.
 - Daily run (the same seed for everyone, with a shared score): waits for the Steam version and Steam leaderboards; not built in the web demo (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam").
 - Difficulty tiers wait for the Steam version too, so tier progress lives with the Steam account; not built in the web demo (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). How they work is already decided (see Meta progression); how many tiers and which rules are not.
 - Building unlocks (new buildings open up as your account levels up from every run) wait for the Steam version too, with the tiers, so all account progress lives in one place; not built in the web demo (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). Steam-era features so far: the daily run, difficulty tiers and building unlocks.
@@ -312,10 +333,9 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Every unit has its own model; no two units share a body (Evan, 2026-12-18: "Can we get distinct models for each unit?"). The six body shapes (foot soldier, brute, archer, caster, flyer, siege engine) still set how a unit moves; each unit is dressed on its own (face, armour, weapon, headgear). The looks are Claude's work under "You make the art"; Evan reviews them. Every unit is on the gallery page, tools/unit-gallery.html.
 - Every unit moves and fights in a way that fits its weapon and body (Evan, 2026-12-18: "Give them better animations"). Pikemen jab, the Fallen Lancer drives a couched lance, Frostbreaker slams its hammer two-handed, Nightblade jabs with both daggers, Grunts and goblins chop, the Cinder Ghoul rakes with its claws, the Greater Demon swings its blade flat; each has its own walk. Each caster casts its own way, flyers fly by kind (heavy wyvern and gargoyle beats, gliding birds, a drifting wraith). The Skeleton collapses and its skull rolls off; the Wraith dwindles away. Claude's work under "You make the art"; Evan reviews them. The gallery's Show menu plays them.
 - Units are rebuilt in Blender: sculpted models with skeletons, hand-painted textures and keyed animations, saved as glTF so the browser demo and the Godot port load the same files (Evan, 2026-12-18: "Rebuild in Blender", after "You can do better with the models and animations"). Still Claude's work under "You make the art". One finished unit is shown to Evan before the rest are made.
-- After seeing the first one, the Fallen Lancer, Evan asked for the rest the same way (2026-12-18: "The other units should get similar treatment"). All 28 units get a Blender model with a painted texture and stand, walk, attack and die animations, viewable in the model viewer page.
+- After seeing the first one, the Fallen Lancer, Evan asked for the rest the same way (2026-12-18: "The other units should get similar treatment"). Every unit has a Blender model with a painted texture and stand, walk, attack and die animations, viewable in the model viewer page: 34 now, the 30 spawner units and 4 summoned ones.
 - Still to decide: proportions, the colour palette for each element, and the camera angle.
-- Screen layout: lane is the main view; the base grid slides in as a panel during the build phase.
-- One battle screen for both phases (Evan, 2026-12-18, after the tenth playtest: "Combine the building and combat ui", then "Same rules", chosen over building during combat): building and combat share one screen, and you still build only between rounds. Also asked: "Make the building ui nicer". Layout: one battlefield, chosen over a stacked lane and base (Evan: "One battlefield"): your base sits on the battlefield behind your tower, so the lane and your base are one 3D scene. This replaces the base grid sliding in as a panel.
+- One battle screen for both phases (Evan, 2026-12-18, after the tenth playtest: "Combine the building and combat ui", then "Same rules", chosen over building during combat): building and combat share one screen, and you still build only between rounds. Also asked: "Make the building ui nicer". Layout: one battlefield, chosen over a stacked lane and base (Evan: "One battlefield"): your base sits on the battlefield behind your tower, so the lane and your base are one 3D scene. This replaced a base grid that slid in as a panel.
 - Modes: single player, co-op for 2 to 4 players (see Co-op) and asynchronous battles against Echoes (see Echoes). Both multiplayer modes were added to the browser demo on 2026-12-18.
 
 ## Asynchronous multiplayer (Echoes)
@@ -339,7 +359,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 
 ## Build variety study (2026-12-18)
 - Evan asked for an analysis of how varied builds are, and whether more factions or more loadout slots would help. Write-up: https://claude.ai/artifact/SGk9Gio7t375CEaQJYWHeK; harness and results are in the Claude project's shared folder (`tug-of-war-game/build-variety/`).
-- Findings, not decisions: about 5 of the 24 spawners carry won battles and Fallen Bastion alone carries 55%; 8 loadout slots raised run wins (61% to 66%) without adding variety. The study recommends keeping 6 slots and holding off on new factions. The loadout stays at the decided 6.
+- Findings, not decisions: about 5 of the 24 spawners carry won battles and Fallen Bastion alone carries 55%; 8 loadout slots raised run wins (61% to 66%) without adding variety. The study recommended keeping 6 slots and holding off on new factions; Evan's picks of 2026-12-21 and 22 go the other way on both (see Decided, not built yet). It was measured before the shapes, the six new spawners and the balance passes.
 - Prototyping its two top ideas, Keystones and Kindred offers: "Not yet" (Evan, 2026-12-18). Don't build them without asking.
 
 ## Balance (2026-12-18)
@@ -362,7 +382,7 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Difficulty comes back by easing the ramp's edges, not by flattening it (Evan, 2026-12-19: "Ease the ramp", chosen over every enemy arriving at level 1): enemies still arrive upgraded on later floors, but the strongest enemy spawner starts levelling later, mid-run enemies stay at level 1 longer, and the boss's Last Stand and Swarm Lord rules hit softer. The aim is bot runs winning about 45 to 50% again. Numbers set in balance pass 3 (placeholders): mid enemies at level 1 to floor 10 (was 7), the strongest spawner levels from floor 14, the boss's own floor (was 10), enemy tower bonus 100 life and 0.5 damage per floor (was 150 and 1), early enemy dials 5 / 50% and late 2 / 20% (were 3 / 35% and 1 / 15%), mid-run boss pool 4, dials 3 / 30% and no extra floors (was 8, 1 / 5%, +2), Last Stand 1.8x below 40% (was 2x below 50%), Swarm Lord's extra units at 45% health (was 60%). Measured with the smart bot (1,000 runs, after the stat-bonus partners): whole runs won 47.5% (was 19.9%); battles won early 76%, mid 90%, late 81%, elite 76%, mid-run boss 77%, boss 70% when reached; a head-start-stacking bot 57.9%. For the bot the first floors stay a little harder than the middle ones whatever the early enemy's dials.
 - Three readability additions (Evan, 2026-12-19, after critic pass 11: "Add all three", chosen over only the overtime marker): overtime shows over the battlefield with its current bonus; starting shop (was the draft) and reward cards show each building's gold cost in battle; the starting shop's faction and element counts show the 2, 4 and 6 marks where a bonus switches on. Look and wording are demo choices.
 - Battle pacing is fine as it is (Evan, 2026-12-19, after critic pass 11 scored run shape and pacing 4/10: "I don't mind the pacing currently, what about run shape?"). No round limit and no shorter rounds; long battles and quiet rounds are not a problem for critic passes to raise. Run shape (the climb across floors and the build-up to the boss) is still open.
-- Run shape gets two acts and a camp (Evan, 2026-12-19, after critic pass 11: "Both", to a mid-run boss on floor 6 and a camp before the final boss). A mid-run boss stands alone on floor 6, so every path meets it; it has its own boss rule, and beating it pays a bigger prize, a relic plus a Gold building. The last stop before the final boss is a camp where you choose one: get a life back, take a head start, or shop. How the prize is picked, the mid-boss's strength and the camp's exact offers are demo choices (placeholders).
+- Run shape gets two acts and a camp (Evan, 2026-12-19, after critic pass 11: "Both", to a mid-run boss on floor 6 and a camp before the final boss). A mid-run boss stands alone on floor 6, so every path meets it; it has its own boss rule, and beating it pays a bigger prize, a relic plus a Gold building. The last stop before the final boss is a camp where you choose one: get a life back, take a head start, or shop. How the prize is picked, the mid-boss's strength and the camp's exact offers are demo choices (placeholders). Since the rest site before it (2026-12-21) the mid-run boss is on floor 7.
 - The whole game should have Warcraft 3 vibes (Evan, 2026-12-19: "I want this game to have warcraft 3 vibes"): units, abilities, buildings, themes and interface lean that way, as original work, never Blizzard's own characters, names or art.
 - Fallen Bastion's lance charge hits for 1.5x instead of 3x (Evan, 2026-12-19, after balance pass 3: "Softer charge", chosen over cutting its health to 170). Measured: forced into every run it wins 54% (was 59%; other Bronze about 48%), whole runs barely change. 1.5 is a placeholder.
 - Dawn Cannon gets both changes (Evan, 2026-12-19, after balance pass 3: "Both"): cost 75 to 95 gold, shells 55 to 45 damage, fired every 4.5 seconds instead of 3.5. Measured: as the carry with every head start it wins 66% of runs (was 88%; other Silver buildings about 69%), and whole runs win 45%. All three numbers are placeholders.
