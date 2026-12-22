@@ -16,6 +16,8 @@ instance uniform vec4 look = vec4(0.0); // unit_looks.gd: x: dissolve (a powerfu
 
 #include "res://godot/battle/shaders/colour.gdshaderinc"
 #define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
+// washes a colour toward another as paint would: done in linear light the same amount turns a unit nearly white
+#define wash(c, to, k) (OUTPUT_IS_SRGB ? mix(c, to, k) : to_linear(mix(to_srgb(c), to, k)))
 
 float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float vn(vec2 p) {
@@ -39,11 +41,11 @@ void fragment() {
 		vec3 rc = look.y < 0.5 ? vec3(1.0, 0.84, 0.6) : (look.y < 1.5 ? vec3(1.1, 1.2, 1.35) : vec3(1.7, 1.15, 0.35));
 		e = base * emis + rc * pow(fr, 2.6) * rim * (OUTPUT_IS_SRGB ? 1.0 : 0.45);
 	}
-	ALBEDO = mix(ALBEDO, vec3(0.5, 0.75, 0.95), fx.y * 0.55);
-	e = mix(e, vec3(0.25, 0.45, 0.6), fx.y * 0.5);
+	ALBEDO = wash(ALBEDO, vec3(0.5, 0.75, 0.95), fx.y * 0.55);
+	e = wash(e, vec3(0.25, 0.45, 0.6), fx.y * 0.5);
 	// a short warm flash when struck: kept light, since a unit under steady fire is struck many times a second
 	ALBEDO *= 1.0 - fx.x * 0.3;
-	EMISSION = mix(e, vec3(1.0, 0.9, 0.8), fx.x * 0.4);
+	EMISSION = wash(e, vec3(1.0, 0.9, 0.8), fx.x * 0.26);
 	if (look.x > 0.0) { // burning away into its element
 		float n = vn(UV * 46.0) * 0.6 + vn(UV * 120.0) * 0.4;
 		float k = look.x * 1.15 - 0.05;
