@@ -19,7 +19,7 @@ Each part counts when the browser reports it downloaded, weighted by its compres
 | Step text | What loads | Weight (KB) |
 |---|---|---|
 | Unrolling the map | the two fonts | 42 |
-| Drafting the rules | the game's plain scripts (data, sim, run, access, echoes-training, echo, ui, run-ui, audio, music, the guide's two files, chronicle, gamepad) | 126 |
+| Penning the rules | the game's plain scripts (data, sim, run, access, echoes-training, echo, ui, run-ui, audio, music, the guide's two files, chronicle, gamepad) | 126 |
 | Raising the banners | three.js and its two add-ons | 139 |
 | Carving the armies | units3d, lane3d, screens3d | 72 |
 | Lighting the camp | building the title's 3D scene and drawing it once | 40 |

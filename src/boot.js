@@ -26,7 +26,7 @@
     'units3d.js': [23, 3], 'lane3d.js': [25, 3], 'screens3d.js': [24, 3],
     'scene': [40, 4],
   };
-  const STEPS = ['Unrolling the map', 'Drafting the rules', 'Raising the banners', 'Carving the armies', 'Lighting the camp'];
+  const STEPS = ['Unrolling the map', 'Penning the rules', 'Raising the banners', 'Carving the armies', 'Lighting the camp'];
   const TIPS = [
     'Tap any unit in battle to see its stats.',
     'A splash hits at most three enemies, the main target included.',
@@ -36,7 +36,7 @@
     'From round {ot}, overtime makes every unit on both sides hit harder each round.', // {ot}: DATA.CFG.overtimeFrom, once data.js has run
     'A tower upgrade raises its maximum life and damage, but does not heal it.',
     'Scout a camp on the map to see its tower\u2019s life and how many kinds of building it brings.',
-    'Your starting draft has one free reroll.',
+    'The starting shop has one free reroll.',
     'Relics come from elites, shops and the mid-run boss on floor 6, who also pays a Gold building.',
     'Shops buy buildings too. Selling is the only way to remove one.',
     'Before placing a 1\u00d72 building, tap Turn to rotate it.',

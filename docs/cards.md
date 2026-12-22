@@ -1,6 +1,6 @@
 # Building cards and the shop shelf
 
-How buildings are shown wherever the player picks one: the starting draft, battle rewards, elite and loss rewards,
+How buildings are shown wherever the player picks one: the starting shop, battle rewards, elite and loss rewards,
 the market, the pool list and the loadout. The code is `src/cards.js`; the CSS is the "building cards and the shop
 shelf" block in `src/index.html`. This page is the spec the Godot port copies.
 
@@ -19,7 +19,7 @@ compare at a glance:
 
 **Choosing a tile.** Tapping (or clicking, or pressing A on a controller) a tile selects it, and the **inspector**
 opens right under that tile's row, with a pointer to the tile. The inspector holds the full stat sheet and the
-action buttons (`Take`, `Buy`, `+ Add to loadout`). On the draft, reward and market screens the first tile (on the
+action buttons (`Take`, `Buy`, `+ Add to loadout`). On the starting shop, reward and market screens the first tile (on the
 market, the first one you can afford) starts selected, so the action button is always on screen. The pool list and
 the loadout start with nothing selected.
 

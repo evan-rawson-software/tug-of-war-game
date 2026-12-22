@@ -1,4 +1,4 @@
-// Tug of War: building cards, their icons and the shop shelf used by the draft, rewards, market, loadout and pool.
+// Tug of War: building cards, their icons and the shop shelf used by the starting shop, rewards, market, loadout and pool.
 // Loaded before ui.js and run-ui.js. Window global: Cards. The layout and icon set are written up in docs/cards.md,
 // so the Godot port can build the same thing. All names here (ability names, icon names) were picked by Claude.
 (function (root) {

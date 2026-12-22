@@ -1,4 +1,4 @@
-// Tug of War: the 3D models of the 36 buildings (build board, draft, rewards, market, events, forge, report).
+// Tug of War: the 3D models of the 36 buildings (build board, starting shop, rewards, market, events, forge, report).
 // Every building has its own shape, so it reads by silhouette alone. The faction sets the colours and materials,
 // the element adds its own effect and glow, and level-ups show on the model (pennants, gold trim, a crown, a glow ring)
 // as well as the gold studs on the front edge. Team colour is the plinth's edge and the pennants, taken from the

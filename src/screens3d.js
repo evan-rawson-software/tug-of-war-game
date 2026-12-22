@@ -767,21 +767,29 @@ function sMarket(d) {
   const cr = crate(1.2); cr.position.set(3.9, 0, 1.2); back.add(cr, K.rbox(.7, .6, .6, P.wood, 'wood', -3.1, .3, 1.4, .04), K.rbox(.6, .5, .5, P.woodD, 'wood', -3.6, .25, .7, .04)); bake(back); sc.add(back);
   scatter(sc, 30, 9, (x, z) => z < -5 || Math.abs(x) > 9, [-20, 20, -20, 8]);
   for (const x of [-2.3, 2.3]) { const l = lantern(); l.position.set(x, 2.55, .55); sc.add(l); }
-  const cy = .74 * 1.55, picks = [], items = [];
-  const its = d.items || [], nb = its.filter(x => x.kind === 'building').length;
-  let bi = 0, ri = 0, ti = 0;
-  its.forEach((x, i) => {
-    let g;
-    if (x.kind === 'building') { const gap = nb > 3 ? 1.15 : 1.6; g = grp((bi++ - (nb - 1) / 2) * gap, cy, -.25); const m = mini(x.def, {}); m.scale.setScalar((nb > 3 ? .65 : .85) / Math.max(1, Math.max(x.def.w, x.def.h) * .7)); g.add(m); }
-    else if (x.kind === 'relic') { g = grp(3.4 + ri++ * .95, .55, 1.2); g.add(K.rbox(.6, .5, .6, P.woodD, 'wood', 0, -.3, 0, .04), K.rbox(.5, .12, .5, P.cloth, 'cloth', 0, 0, 0, .05)); const gm = dyn(K.gem(.18, glow(tagCol(x.tag)), 0, .32, 0), 'bob'); gm.scale.y = 1.4; g.add(gm); }
-    else if (x.id === 'hp') { g = grp(-2.5 + ti++ * 1.3, 0, 1.9); for (let k = 0; k < 5; k++) g.add(K.rbox(.42, .28, .3, P.stone, 'stone', (k % 3 - 1) * .44 + (k > 2 ? .22 : 0), .14 + (k > 2 ? .28 : 0), 0, .03)); }
-    else { g = grp(-2.5 + ti++ * 1.3, 0, 1.9); g.add(K.cyl(.18, .15, .6, '#7c5233', 'cloth', 0, .3, 0, 10)); for (let k = 0; k < 5; k++) { g.add(K.cyl(.015, .015, .6, P.wood, 'wood', (k - 2) * .05, .75, (k % 2) * .05, 4), K.box(.06, .12, .01, P.cream, 'cloth', (k - 2) * .05, 1.0, (k % 2) * .05)); } }
-    const pt = label(String(x.price), { h: .34 }); pt.position.set(0, x.kind === 'building' ? 1.55 : 1.15, .1); g.add(pt);
-    g.userData.pick = i; bake(g); sc.add(g); picks.push(g); items[i] = g;
-  });
+  // more than five buildings (the starting shop) stand in two rows: the counter and a bench in front of it
+  const cy = .74 * 1.55, picks = [], items = [], its = d.items || [], nb = its.filter(x => x.kind === 'building').length, back4 = nb > 5 ? Math.ceil(nb / 2) : nb;
+  if (nb > 5) sc.add(K.rbox(5.2, .42, .95, P.wood, 'wood', 0, .21, 1.95, .05));
+  const nth = its.map((x, i) => its.slice(0, i).filter(y => y.kind === x.kind).length); // each ware's place among its own kind
+  const place = (x, i) => {
+    let g; const n = nth[i];
+    if (items[i]) { picks.splice(picks.indexOf(items[i]), 1); sc.remove(items[i]); freeObj(items[i]); }
+    if (x.kind === 'building') {
+      const front = n >= back4, row = front ? nb - back4 : back4, gap = nb > 5 ? (front ? 1.25 : 1.1) : nb > 3 ? 1.15 : 1.6;
+      g = grp(((front ? n - back4 : n) - (row - 1) / 2) * gap, front ? .42 : cy, front ? 1.95 : -.25);
+      const m = mini(x.def, {}); m.scale.setScalar((nb > 3 ? .65 : .85) / Math.max(1, Math.max(x.def.w, x.def.h) * .7)); g.add(m);
+    }
+    else if (x.kind === 'relic') { g = grp(3.4 + n * .95, .55, 1.2); g.add(K.rbox(.6, .5, .6, P.woodD, 'wood', 0, -.3, 0, .04), K.rbox(.5, .12, .5, P.cloth, 'cloth', 0, 0, 0, .05)); const gm = dyn(K.gem(.18, glow(tagCol(x.tag)), 0, .32, 0), 'bob'); gm.scale.y = 1.4; g.add(gm); }
+    else if (x.id === 'hp') { g = grp(-2.5 + n * 1.3, 0, 1.9); for (let k = 0; k < 5; k++) g.add(K.rbox(.42, .28, .3, P.stone, 'stone', (k % 3 - 1) * .44 + (k > 2 ? .22 : 0), .14 + (k > 2 ? .28 : 0), 0, .03)); }
+    else { g = grp(-2.5 + n * 1.3, 0, 1.9); g.add(K.cyl(.18, .15, .6, '#7c5233', 'cloth', 0, .3, 0, 10)); for (let k = 0; k < 5; k++) { g.add(K.cyl(.015, .015, .6, P.wood, 'wood', (k - 2) * .05, .75, (k % 2) * .05, 4), K.box(.06, .12, .01, P.cream, 'cloth', (k - 2) * .05, 1.0, (k % 2) * .05)); } }
+    const pt = label(String(x.price), { h: .34 }); pt.position.set(0, x.kind === 'building' ? (nb > 5 ? 1.3 : 1.55) : 1.15, .1); g.add(pt);
+    g.userData.pick = i; g.userData.ware = x.id; bake(g); sc.add(g); picks.push(g); items[i] = g;
+  };
+  its.forEach(place);
   const pl = new THREE.PointLight('#ffcf8a', 20, 10); pl.position.set(0, 2.5, 1.5); sc.add(pl);
   const obj = { sc, picks, v: view({ ty: 1, tz: .2, dist: 11, el: 24, range: 25, sway: 4, fitW: 1.3 }),
-    sync(d2) { (d2.items || []).forEach((x, i) => { if (items[i]) items[i].visible = !x.sold; }); } };
+    // a reroll puts new wares in the old places; a sold one leaves its place empty
+    sync(d2) { (d2.items || []).forEach((x, i) => { if (!items[i]) return; if (items[i].userData.ware !== x.id) place(x, i); items[i].visible = !x.sold; }); } };
   obj.sync(d); return obj;
 }
 

@@ -89,7 +89,7 @@
 
   // ---- names Claude made up (listed in docs/run-layer.md) ----
   const NAMES = {
-    currency: 'Crowns', shop: "Wayfarer's Market", upgradeNode: 'Tempering Anvil', boss: 'The Ashen Warlord',
+    currency: 'Crowns', startShop: 'The Quartermaster', shop: "Wayfarer's Market", upgradeNode: 'Tempering Anvil', boss: 'The Ashen Warlord',
     midboss: 'The Iron Regent', camp: 'Vigil Fire', // the mid-run boss and the camp before the boss (Claude made these up, 2026-12-19)
     retagEvents: ['Banner of Many Colours', "The Turncoat's Oath"],
     upgradeEvents: ['The Wandering Smith', 'Shrine of Tempering'],

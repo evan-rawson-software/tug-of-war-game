@@ -6,7 +6,7 @@
 <!-- the Muster screen: splash, loading bar and "Tap to start" over the title (boot.js); ?skipintro skips it -->
 <script src="boot.js"></script>
 <title>Tug of War: run demo</title>
-<meta name="claude:search" content="A playable run of a tug of war autobattler: draft buildings, climb a branching map of battles, shops and events to a boss, and play each battle against an enemy AI. Also a single test battle. Pick six buildings from 36, place them on a growing base grid, and watch your units march up a diagonal lane to fight an enemy AI and destroy its tower. Tap any unit to see its stats. Dark fantasy look with gold accents; a strategy game prototype in the style of lane defence and auto battler games.">
+<meta name="claude:search" content="A playable run of a tug of war autobattler: buy your first buildings, climb a branching map of battles, shops and events to a boss, and play each battle against an enemy AI. Also a single test battle. Pick six buildings from 36, place them on a growing base grid, and watch your units march up a diagonal lane to fight an enemy AI and destroy its tower. Tap any unit to see its stats. Dark fantasy look with gold accents; a strategy game prototype in the style of lane defence and auto battler games.">
 <style>
 :root{--bg:#14121A;--panel:#1C1A21;--panel2:#26232C;--line:#5B5360;--soft:#2E2B35;--gold:#D9A441;--text:#EDE6D6;--mute:#A9A294;--you:#4F7FE0;--foe:#D9552E}
 *{box-sizing:border-box}
@@ -561,6 +561,9 @@ body.incoop #s3Map .s3tip{top:112px}
 .themes .themeN{display:inline-flex;align-items:center;gap:3px}
 .themes .themeN b{font-size:15px}
 .themes .themeGap{width:8px}
+/* the starting shop: the row keeps its height when the reroll is gone, so the shelf doesn't move */
+.startH{min-height:44px}
+.startCrowns{display:flex;align-items:center;gap:6px;font-size:22px;line-height:1.2}.startCrowns .ico{width:24px;height:24px}
 .insp.float{position:fixed;z-index:60;pointer-events:none;grid-column:auto}
 .insp.float .ia{display:none}
 #cTip{position:fixed;z-index:70;max-width:240px;padding:5px 9px;border-radius:7px;background:#1b120bf0;color:#f8ecd0;border:1px solid #8c6a2c;font-size:12px;line-height:1.3;pointer-events:none;box-shadow:0 3px 10px #000a}
@@ -571,7 +574,8 @@ body.incoop #s3Map .s3tip{top:112px}
 /* the build menu in battle: a small picture and badges */
 .bc .pv{width:100%;aspect-ratio:2/1;margin-bottom:3px}
 .bc .cb{margin:2px 0}.bc .ci{width:18px;height:18px}.bc .ci svg{width:12px;height:12px}
-@media (min-width:700px){.offer.wares{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.insp .pv.big{flex-basis:150px;width:150px}}
+@media (min-width:700px){.offer.wares{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.insp .pv.big{flex-basis:150px;width:150px}.offer.startWares{grid-template-columns:repeat(4,1fr)}}
+@media (min-width:940px){.offer.startWares{grid-template-columns:repeat(8,1fr)}}
 </style>
 <script src="gamepad.js"></script>
 <script src="data.js"></script>
