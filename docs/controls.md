@@ -24,7 +24,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | A | ✕ | `ui_accept` | Press the focused thing: a button, card, grid tile, map node, draft pick. |
 | B | ○ | `ui_cancel` | Back: close a dialog or sheet, cancel placing, deselect, Done in Settings. Never quits a battle or run. |
 | X | □ | `tow_inspect` | Battle: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
-| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building, Reroll on a draft or market. |
+| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), Reroll on a draft or market. |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters, reward tabs, market tabs. Battle build phase: pick the previous or next building card to place. |
 | LT | L2 | `tow_view` | Battle: switch between the 3D and flat lane. |
 | RT | R2 | `tow_speed` | Battle: fast-forward on or off. |
@@ -33,8 +33,10 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; on 3D screens, turn or pan the camera. |
 | L3, R3, back grips | | | Unused, free for later. |
 
-Keyboard: arrow keys move the focus, Enter or Space presses, Escape is Back, Tab works as usual.
-Touch and mouse work as before.
+Keyboard: arrow keys move the focus, Enter or Space presses, Escape is Back, Tab works as usual. While placing a building, R turns it.
+Touch and mouse work as before. A tap places the building with one of its own tiles on the tapped tile, the one nearest its middle if that
+fits, else the next nearest; the ghost shows where. A tap on a building picks the one whose tile is there, so what stands in another
+building's notch or hole, or behind it, can be picked.
 
 ## Per screen
 

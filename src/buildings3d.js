@@ -755,14 +755,12 @@ function loadMeta(id) {
   return metaP.get(id);
 }
 function metaNow(id) { loadMeta(id); return metas.get(id); }
-// for a still picture of a building: null when its model is all here, else a promise that settles when it is
+// for a still picture of a building: null when its model is here, else a promise that settles when it is
 export function modelPending(def) {
   if (artSet() !== 'warband') return null;
   const id = def.base || def.id, want = [[loadNow(bUrl(id)), () => loadStatic(bUrl(id))], [metaNow(id), () => loadMeta(id)]];
-  if (def.unit) want.push([loadNow(unitUrl(unitSlug(def))), () => guardModel(unitSlug(def))]);
   const left = want.filter(w => w[0] === undefined); return left.length ? Promise.all(left.map(w => w[1]())) : null;
 }
-const unitSlug = def => String(def.unit.name).toLowerCase().trim().replace(/\s+/g, '_');
 const GUARD_H = .85; // world units, most of a tile
 function guardModel(slug) { return loadStatic(unitUrl(slug)); }
 const guardMats = new Map();
@@ -787,7 +785,7 @@ function staticGroup(M, team, elem, s = 1) {
   return g;
 }
 function guard(g, def, gate, team) {
-  const slug = unitSlug(def);
+  const slug = String(def.unit.name).toLowerCase().trim().replace(/\s+/g, '_');
   const holder = grp(gate[0] - .25, .165, gate[1] + .28); holder.name = 'guard'; holder.rotation.y = .35; g.add(holder);
   guardModel(slug).then(M => {
     if (!M) return;

@@ -759,7 +759,7 @@ function sSpoils(d) {
       defs.forEach((def, i) => {
         const a = (i - (n - 1) / 2) * arc, x = Math.sin(a) * 6.5, z = -Math.cos(a) * 6.5 + 5.2, g = grp(x, 0, z), base = grp();
         base.add(K.cyl(.75, .9, 1.0, '#7a7280', 'stone', 0, .5, 0, 12), K.torus(.78, .06, mat(RCOL[def.rarity] || RCOL.Bronze, 'metal'), 0, 1.0, 0), K.cyl(.85, .85, .1, '#5a5260', 'stone', 0, 1.05, 0, 12)); bake(base); g.add(base);
-        const m = mini(def, {}); m.position.y = 1.1; m.scale.setScalar(1.15 / Math.max(1, Math.max(def.w, def.h) * .75)); m.userData.dyn = true; g.add(m);
+        const m = mini(def, {}); m.position.y = 1.1; m.scale.setScalar(Math.min(1.15, 1.95 / Math.max(def.w, def.h))); m.userData.dyn = true; g.add(m);
         const shaft = M(new THREE.CylinderGeometry(.6, 1.0, 4, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ffe2a0', transparent: true, opacity: .09, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }), 0, 3, 0); shaft.userData.dyn = true; g.add(shaft);
         g.userData.pick = i; g.lookAt(0, 0, 8); peds.add(g); items.push({ g, m, shaft, i }); picks.push(g);
       });
@@ -1031,7 +1031,7 @@ Screens3D.shot = function (def) {
       SH.sc = new THREE.Scene(); SH.sc.add(new THREE.HemisphereLight('#fff1d8', '#5a4636', 2.1));
       const sun = new THREE.DirectionalLight('#fff0d0', 1.5); sun.position.set(-4, 10, 7); SH.sc.add(sun);
     }
-    const m = mini(def, {}); SH.sc.add(m);
+    const m = mini(def, { noGuard: true }); SH.sc.add(m);
     frameShot(m);
     SH.r.render(SH.sc, SH.cam);
     const url = SH.r.domElement.toDataURL('image/png');
