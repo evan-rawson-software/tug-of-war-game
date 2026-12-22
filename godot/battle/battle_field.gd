@@ -1,12 +1,15 @@
-# The battlefield: grass, the dirt road, a cobbled yard and a stone keep at each end, and hand-painted scenery around
-# the lane (camps, landmarks, woods), laid out again for every battle from the enemy's seed. A port of the field half of
-# src/lane3d.js (tower(), rubble(), SCN, buildScenery). Looks only: units walk through nothing.
+# The battlefield: grass, the worn stone road, a ring of set stones and a stone keep at each end, and hand-painted
+# scenery around the lane (camps, landmarks, woods), laid out again for every battle from the enemy's seed. A port of
+# the field half of src/lane3d.js (tower(), rubble(), SCN, buildScenery). Looks only: units walk through nothing.
 extends Node3D
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const GROUND_SHADER := preload("res://godot/battle/shaders/ground.gdshader")
 const ROAD_SHADER := preload("res://godot/battle/shaders/road.gdshader")
+const PLAZA_SHADER := preload("res://godot/battle/shaders/plaza.gdshader")
+const FLOOR_DIR := "res://godot/battle/textures/floor/"   # painted by tools/paint_floor.py
+const PLAZA_SIZE := 9.6       # world units across plaza.png
 const BLOB := preload("res://godot/battle/textures/blob.png")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 
@@ -61,63 +64,51 @@ func _build_ground() -> void:
 	road = MeshInstance3D.new(); road.name = "Road"; add_child(road)
 	road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_build_road()
+	# the ring of set stones round each tower
+	var pz := ShaderMaterial.new(); pz.shader = PLAZA_SHADER
+	pz.set_shader_parameter("tex", load(FLOOR_DIR + "plaza.png"))
+	pz.set_shader_parameter("mask", load(FLOOR_DIR + "mask.png"))
+	pz.set_shader_parameter("noise", _noise_tex())
+	pz.render_priority = -9
+	var q := PlaneMesh.new(); q.size = Vector2(PLAZA_SIZE, PLAZA_SIZE)
 	for x in L.TOWER_X:
-		var pts := PackedVector2Array()
-		var rr := Kit.rng(int(x * 10) + 99)
-		for i in 28:
-			var a := i / 28.0 * TAU
-			var rad: float = 3.3 + (rr.call() - 0.5) * 0.35
-			pts.append(Vector2(cos(a) * rad, sin(a) * rad))
 		var y := MeshInstance3D.new(); y.name = "Yard"
-		y.mesh = flat_poly(pts, Vector2(1.0 / 1.45, 1.0 / 1.45))
-		y.material_override = Kit.material(P.yard, "cobble")
+		y.mesh = q; y.material_override = pz
 		y.position = Vector3(x, 0.018, 0)
 		y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(y)
 
+# a flat strip under the lane. Its shader (road.gdshader) lays the painting by world position and fades it raggedly into
+# the grass, so it only needs to know how far each point is from the strip's sides (UV.x) and ends (UV.y). It runs on a
+# little past both towers, to meet the base's plot.
 func _build_road() -> void:
-	var lane_len: float = L.TOWER_X[1] - L.TOWER_X[0] + 6
-	var lane_w := 2 * (lane_half * L.SZ) + 1.2
-	var rr := Kit.rng(99)
-	var hl := lane_len / 2.0
-	var hw := lane_w / 2.0
-	var n := int(ceil(lane_len / 0.9))
-	# a strip along the lane: across it, the grass-side skirt (clear), the ragged edge, the middle, the other edge and
-	# skirt; the road fades into the grass over the skirt and at both ends
-	var verts := PackedVector3Array(); var cols := PackedColorArray(); var nors := PackedVector3Array(); var uvs := PackedVector2Array()
-	var ind := PackedInt32Array()
-	var skirt := 1.1
-	for i in n + 1:
-		var x := -hl + i * lane_len / n
-		var e0: float = hw + (rr.call() - 0.6) * 0.6
-		var e1: float = hw + (rr.call() - 0.6) * 0.6
-		var end_k := clampf((hl - absf(x)) / 3.0, 0.0, 1.0)
-		var row := [[-(e1 + skirt), 0.0], [-e1, 1.0], [0.0, 1.0], [e0, 1.0], [e0 + skirt, 0.0]]
-		for p in row:
-			verts.append(Vector3(x, 0, p[0])); cols.append(Color(1, 1, 1, p[1] * end_k)); nors.append(Vector3.UP); uvs.append(Vector2.ZERO)
-	for i in n:
-		for j in 4:
-			var a := i * 5 + j; var b := a + 5
+	var hx: float = L.TOWER_X[1] + 5.2
+	var hz := (2 * (lane_half * L.SZ) + 1.2) / 2.0 + 1.1
+	var verts := PackedVector3Array(); var nors := PackedVector3Array(); var uvs := PackedVector2Array(); var ind := PackedInt32Array()
+	for x in [-hx, 0.0, hx]:
+		for z in [-hz, 0.0, hz]:
+			verts.append(Vector3(x, 0, z)); nors.append(Vector3.UP); uvs.append(Vector2(hz - absf(z), hx - absf(x)))
+	for i in 2:
+		for j in 2:
+			var a := i * 3 + j; var b := a + 3
 			ind.append_array([a, b, a + 1, b, b + 1, a + 1])   # clockwise from above: Godot's front
-	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_COLOR] = cols; arr[Mesh.ARRAY_NORMAL] = nors; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = ind
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	road.mesh = m
+	road.mesh = _floor_mesh(verts, nors, uvs, ind)
 	if road.material_override == null:
 		var rm := ShaderMaterial.new(); rm.shader = ROAD_SHADER
-		rm.set_shader_parameter("tex", Kit.paint_tex(P.dirt, "dirt"))
+		rm.set_shader_parameter("stone", load(FLOOR_DIR + "flagstone.png"))
+		rm.set_shader_parameter("dirt", load(FLOOR_DIR + "dirt.png"))
+		rm.set_shader_parameter("tufts", load(FLOOR_DIR + "tufts.png"))
+		rm.set_shader_parameter("mask", load(FLOOR_DIR + "mask.png"))
 		rm.set_shader_parameter("noise", _noise_tex())
-		rm.set_shader_parameter("rep", Vector2.ZERO)
-		rm.set_shader_parameter("tex_scale", 1.0 / 3.4)
-		rm.set_shader_parameter("tint", Vector3(0.7, 0.6, 0.5))
-		rm.set_shader_parameter("sat", 0.62)
-		rm.set_shader_parameter("light_patch", Vector3(1.04, 1.0, 0.94))
-		rm.set_shader_parameter("dark_patch", Vector3(0.86, 0.82, 0.78))
-		rm.set_shader_parameter("lit", 0.74)
-		rm.set_shader_parameter("emis", 0.12)
 		rm.render_priority = -10
 		road.material_override = rm
 	road.position.y = 0.012
+
+static func _floor_mesh(verts: PackedVector3Array, nors: PackedVector3Array, uvs: PackedVector2Array, ind: PackedInt32Array) -> ArrayMesh:
+	var arr := []; arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_NORMAL] = nors; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = ind
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	return m
 
 var _noise: Texture2D
 func _noise_tex() -> Texture2D:
@@ -134,54 +125,26 @@ func set_base_box(r: Rect2) -> void:
 	_seed = -1
 	if _plot: _plot.queue_free(); _plot = null
 	if not r.has_area(): return
-	var verts := PackedVector3Array(); var cols := PackedColorArray(); var nors := PackedVector3Array(); var uvs := PackedVector2Array()
-	var ind := PackedInt32Array()
-	var rr := Kit.rng(41)
+	var verts := PackedVector3Array(); var nors := PackedVector3Array(); var uvs := PackedVector2Array(); var ind := PackedInt32Array()
 	var n := 28
 	var c := r.get_center()
-	verts.append(Vector3(c.x, 0, c.y)); cols.append(Color(1, 1, 1, 1)); nors.append(Vector3.UP); uvs.append(Vector2.ZERO)
+	verts.append(Vector3(c.x, 0, c.y)); nors.append(Vector3.UP); uvs.append(Vector2(9, 9))
 	for i in n:
 		var a := float(i) / n * TAU
 		var d := Vector2(cos(a), sin(a))
-		# a rounded square: the box's edge in this direction, then a ragged rim and a clear skirt
+		# a rounded square: the box's edge in this direction, then a skirt for the ragged rim
 		var k := 1.0 / maxf(absf(d.x) / (r.size.x / 2), absf(d.y) / (r.size.y / 2))
-		var e: float = k + 0.4 + (rr.call() - 0.5) * 0.5
-		for p in [[e, 1.0], [e + 1.2, 0.0]]:
+		for p in [[k + 0.2, 1.7], [k + 1.9, 0.0]]:
 			var q: Vector2 = c + d * p[0]
-			verts.append(Vector3(q.x, 0, q.y)); cols.append(Color(1, 1, 1, p[1])); nors.append(Vector3.UP); uvs.append(Vector2.ZERO)
+			verts.append(Vector3(q.x, 0, q.y)); nors.append(Vector3.UP); uvs.append(Vector2(p[1], 9))
 	for i in n:
 		var a := 1 + i * 2; var b := 1 + ((i + 1) % n) * 2
 		ind.append_array([0, a, b, a, a + 1, b, b, a + 1, b + 1])
-	var arr := []; arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = verts; arr[Mesh.ARRAY_COLOR] = cols; arr[Mesh.ARRAY_NORMAL] = nors; arr[Mesh.ARRAY_TEX_UV] = uvs; arr[Mesh.ARRAY_INDEX] = ind
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	_plot = MeshInstance3D.new(); _plot.name = "BasePlot"; _plot.mesh = m
+	_plot = MeshInstance3D.new(); _plot.name = "BasePlot"; _plot.mesh = _floor_mesh(verts, nors, uvs, ind)
 	_plot.material_override = road.material_override
 	_plot.position.y = 0.011
 	_plot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_plot)
-
-# a flat polygon on the ground (x, z), its texture laid by world position
-static func flat_poly(pts: PackedVector2Array, uv_scale: Vector2) -> ArrayMesh:
-	var idx := Geometry2D.triangulate_polygon(pts)
-	var verts := PackedVector3Array(); var uvs := PackedVector2Array(); var nors := PackedVector3Array()
-	for p in pts:
-		verts.append(Vector3(p.x, 0, p.y)); uvs.append(p * uv_scale); nors.append(Vector3.UP)
-	var ind := PackedInt32Array()
-	# triangulate_polygon winds the way the points go; flip for faces that look up
-	for i in range(0, idx.size(), 3):
-		ind.append(idx[i]); ind.append(idx[i + 2]); ind.append(idx[i + 1])
-	var a := []; a.resize(Mesh.ARRAY_MAX)
-	a[Mesh.ARRAY_VERTEX] = verts; a[Mesh.ARRAY_TEX_UV] = uvs; a[Mesh.ARRAY_NORMAL] = nors; a[Mesh.ARRAY_INDEX] = ind
-	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	# make sure the faces point up whichever way the points were given
-	var t0 := verts[ind[0]]; var t1 := verts[ind[1]]; var t2 := verts[ind[2]]
-	if (t1 - t0).cross(t2 - t0).y > 0:   # Godot's front faces wind clockwise
-		for i in range(0, ind.size(), 3):
-			var s := ind[i + 1]; ind[i + 1] = ind[i + 2]; ind[i + 2] = s
-		a[Mesh.ARRAY_INDEX] = ind
-		m = ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	return m
 
 # co-op widens the lane: a wider road, and the scenery laid out again
 func set_lane_half(lh: float) -> void:
