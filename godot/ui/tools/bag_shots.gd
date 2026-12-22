@@ -1,6 +1,6 @@
 # Screenshots of the inventory (docs/inventory.md), for looking it over (not a test). Run like godot/ui/tools/shots.gd:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/bag_shots.gd -- --instant --out /some/dir [--only name] [--deck] [--shapes file.json]
+#     -s godot/ui/tools/bag_shots.gd -- --instant --out /some/dir [--only name] [--deck]
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -54,9 +54,6 @@ func _go() -> void:
 	deck = "--deck" in args
 	DirAccess.make_dir_recursive_absolute(out)
 	GD.ensure()
-	if "--shapes" in args:
-		var sh = JSON.parse_string(FileAccess.get_file_as_string(args[args.find("--shapes") + 1]))
-		for id in sh: GD.DEF[id].shape = sh[id]
 	if deck:
 		DisplayServer.window_set_size(Vector2i(1280, 800))
 		await create_timer(0.5).timeout

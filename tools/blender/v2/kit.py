@@ -93,6 +93,7 @@ class Unit:
         self.work = os.path.join(os.environ.get('BLEND_WORK', '/tmp/blendwork'), slug)
         os.makedirs(self.work, exist_ok=True)
         self._last = {}
+        self.shape = None   # a building's tiles (buildings/shape.py): checked before the export, drawn as its plinth in the previews
 
     # ---------- materials ----------
     def mat(self, name):
@@ -474,6 +475,7 @@ class Unit:
         Writes the GLB, the preview pictures and review pictures, and prints a summary.
         hit: the attack frame on which the blow lands (or the shot leaves); ability_hit: the same for `ability`.
         Both go to assets/units/v2/meta/<slug>.json, which the game reads (no hand-kept table)."""
+        if self.shape: self.shape.check(self)
         tris = self.tris()
         o = self._join()
         img = self._bake(o)
@@ -507,6 +509,7 @@ class Unit:
         vs = [o.matrix_world @ v.co for v in o.data.vertices]; hv = max(vs, key=lambda v: v.z)
         crest = [round(hv.x, 3), round(hv.z, 3), round(-hv.y, 3)]
         meta_extra = {'top': round(hv.z, 3), 'crest': crest}
+        if self.shape: meta_extra['shape'] = '/'.join(self.shape.rows)   # the game draws the model as it is when this matches
         meta = {**meta_extra, 'slug': self.slug, 'hit': hit if hit is not None else round(fr.get('attack', 24) * 0.4),
                 'abilityHit': ability_hit if ability_hit is not None else (round(fr['ability'] * 0.4) if 'ability' in fr else None),
                 'actions': fr, 'tris': tris}
@@ -543,6 +546,8 @@ class Unit:
         size = max(hi.x - lo.x, hi.y - lo.y, hi.z - lo.z)
         cam.data.ortho_scale = ortho or size * 1.25
 
+        if self.shape: size = max(size, self.shape.W, self.shape.D); cam.data.ortho_scale = ortho or size * 1.2; self.shape.plinth()
+
         def aim(yaw, pitch):
             y, p = math.radians(yaw), math.radians(pitch)
             cam.location = tgt + Vector((math.sin(y) * math.cos(p), -math.cos(y) * math.cos(p), math.sin(p))) * (size * 4 + 6)
@@ -564,7 +569,9 @@ class Unit:
         for i, yaw in enumerate((30, 120, 200, 300)):
             aim(yaw, 14); p = os.path.join(self.work, f'turn_{i}.png'); shot(p, 360); turn.append(p)
         aim(30, 14); hero = os.path.join(self.work, 'hero.png'); shot(hero, 420)
-        aim(90, 50); game = os.path.join(self.work, 'game_view.png'); shot(game, 360)
+        aim(0 if self.shape else 90, 50); game = os.path.join(self.work, 'game_view.png'); shot(game, 360)
+        if self.shape:   # straight down, over the plinth: does the building fill its shape?
+            aim(0, 89.5); p = os.path.join(self.work, 'plan.png'); shot(p, 360); turn.append(p)
         rows = []
         for name in ('walk', 'attack', 'ability', 'die'):
             act = byname.get(name)

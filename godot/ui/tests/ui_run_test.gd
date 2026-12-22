@@ -308,7 +308,7 @@ func bag_at(b: Control, t: Vector2i) -> Vector2:
 func bag_checks() -> void:
 	var shapes := {"h_earth": [[0, 0], [1, 0], [2, 0]], "e_shadow": [[0, 0], [0, 1], [1, 1]], "d_frost": [[0, 0]], "h_storm": [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], "de_frost": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]}
 	var had := {}
-	for id in shapes: had[id] = GD.DEF[id].get("shape"); GD.DEF[id].shape = shapes[id]
+	for id in shapes: had[id] = GD.DEF[id].get("cells"); GD.DEF[id].cells = shapes[id]
 	main.new_run(); await frames(2)
 	main.run.shop = null; main.run.phase = "map"; main.run.pool = []; main.run.crowns = 100.0
 	for id in ["h_earth", "e_shadow", "d_frost"]: Run.addToPool(main.run, id)
@@ -423,8 +423,8 @@ func bag_checks() -> void:
 		find_button(main.inventory(), "Skip").pressed.emit(); await frames(3)
 		ok(main.run.phase == "map" and int(main.run.crowns) == cr + 15 and main.inventory() == null and main.screen_name == "map", "Skip leaves the building and pays")
 	for id in had:
-		if had[id] == null: GD.DEF[id].erase("shape")
-		else: GD.DEF[id].shape = had[id]
+		if had[id] == null: GD.DEF[id].erase("cells")
+		else: GD.DEF[id].cells = had[id]
 	main.to_title(); await frames(3)
 
 # the starting shop's own rules on screen (docs/run-layer.md): the block, buying, the reroll, the two presses, an old save

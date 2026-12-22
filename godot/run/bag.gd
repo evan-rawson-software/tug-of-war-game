@@ -57,7 +57,6 @@ static func room_price(run: Dictionary) -> float:
 # the tiles a building covers, [Vector2i] from (0, 0): its own cell list when it has one, else its whole w by h
 static func shape(def: Dictionary) -> Array:
 	var list = def.get("cells")
-	if not (list is Array) or list.is_empty(): list = def.get("shape")
 	var out := []
 	if list is Array and not list.is_empty():
 		for c in list: out.append(Vector2i(int(c[0]), int(c[1])))

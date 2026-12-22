@@ -1,1 +1,1 @@
-{"top": 1.895, "crest": [0.165, 1.895, -0.47], "slug": "o_fire", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 8240}
+{"top": 2.52, "crest": [0.245, 2.52, -0.91], "shape": ".#./###/###", "slug": "o_fire", "hit": 10, "abilityHit": null, "actions": {"idle": 48}, "tris": 8415}

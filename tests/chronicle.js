@@ -8,14 +8,14 @@ let store = C.newStore(), clock = Date.UTC(2026, 11, 18, 6, 0, 0);
 const tick = sec => (clock += sec * 1000);
 const roundTrip = () => { store = C.normalise(JSON.parse(JSON.stringify(store))); };
 
-function spot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
+function spot(side, def) { for (let t = 0; t < G.turns(def); t++) for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y, t)) return [x, y, t]; return null; }
 function bot(st, ids) {
   const side = st.sides[0];
   if (st.round >= 2 && st.round <= 4 && side.mine < st.round - 1) G.upgradeMine(st, 0);
   if (st.round === 6) G.upgradeTower(st, 0);
   for (let g = 0; g < 20; g++) {
     let done = false;
-    for (const id of ids) { const d = G.DEF[id]; if (G.cost(side, d) <= side.gold) { const p = spot(side, d); if (p && G.place(st, 0, id, p[0], p[1])) { done = true; break; } } }
+    for (const id of ids) { const d = G.DEF[id]; if (G.cost(side, d) <= side.gold) { const p = spot(side, d); if (p && G.place(st, 0, id, p[0], p[1], p[2])) { done = true; break; } } }
     if (!done) for (const b of side.placed) if (b.def.kind === 'spawner' && G.upgradeCost(side, b) <= side.gold && G.upgrade(st, 0, b.uid)) { done = true; break; }
     if (!done) break;
   }

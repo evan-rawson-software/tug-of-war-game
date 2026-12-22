@@ -69,7 +69,7 @@ console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites 
 
 // ---- 2. bot runs with real battles ----
 // a simple value bot: mine early, then buy whatever spawner copy or level adds the most strength per gold
-function spot(side, def) { for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y)) return [x, y]; return null; }
+function spot(side, def) { for (let t = 0; t < G.turns(def); t++) for (let y = 0; y < G.CFG.gridH; y++) for (let x = 0; x < G.CFG.gridW; x++) if (G.canPlace(side, def, x, y, t)) return [x, y, t]; return null; }
 const power = (def, L) => { const u = def.unit; return u.n * G.levelMult(u, L) * Math.sqrt(u.hp * u.dmg / u.ivl); };
 function battleBot(st, r, ids) {
   const side = st.sides[0];
@@ -79,7 +79,7 @@ function battleBot(st, r, ids) {
     for (const id of ids) {
       const d = G.DEF[id], c = G.cost(side, d), owned = side.placed.some(b => G.kin(b.def) === G.kin(d)); if (c > side.gold || G.usedUp(side, d) || !spot(side, d)) continue;
       const v = d.kind === 'spawner' ? power(d, 1) : (owned ? 0 : 60); // spawners by strength per gold, one of each aura
-      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
+      opts.push([v / c * (0.9 + 0.2 * r()), () => { const p = spot(side, d); const b = G.place(st, 0, id, p[0], p[1], p[2]); if (b && G.needsPath(b, b.level)) G.choosePath(st, 0, b.uid, G.bestPath(st, 0, b)); }]); // a head start may bring it in at the path level
     }
     // upgrades; the 4th level picks the path that best fits what the enemy has shown (as the enemy AI does)
     for (const b of side.placed) if (b.def.kind === 'spawner') { const c = G.upgradeCost(side, b); if (c <= side.gold) opts.push([1.2 * (power(b.def, b.level + 1) - power(b.def, b.level)) / c, () => G.upgrade(st, 0, b.uid, G.bestPath(st, 0, b))]); }
@@ -167,7 +167,7 @@ function playRun(s, forced, tally) {
         const i = Math.floor(r() * o.buildings.length), n0 = run.pool.length;
         if (Bag.spot(run, o.buildings[i])) { assert(Run.pick(run, 'building', i), 'pick building'); counts.picks++; continue; }
         counts.noRoom++; assert(!Run.pick(run, 'building', i) && run.pool.length === n0 && Run.needsRoom(run), 'no room: refused, nothing changed');
-        if (run.pool.length > 3 && r() < 0.5) { const e = run.pool[Math.floor(r() * run.pool.length)], v = Run.sellValue(run, e.key), c0 = run.crowns; assert(Run.canSell(run) && Run.shopSell(run, e.key) && run.crowns === c0 + v, 'sell to make room'); counts.soldForRoom++; continue; }
+        if (run.pool.length > 3 && r() < 0.5) { const ok = run.pool.filter(x => Run.canSell(run, x.key)), e = ok[Math.floor(r() * ok.length)], v = Run.sellValue(run, e.key), c0 = run.crowns; assert(Run.shopSell(run, e.key) && run.crowns === c0 + v, 'sell to make room'); counts.soldForRoom++; continue; }
       }
       if (o.canSkip) { assert(Run.skip(run), 'skip without room'); counts.skips++; continue; }
       assert(Run.skip(run), 'skip empty offer'); counts.skips++; continue;
@@ -177,7 +177,7 @@ function playRun(s, forced, tally) {
       assert(Run.travel(run, opts[Math.floor(r() * opts.length)]), 'travel'); continue;
     }
     if (run.phase === 'shop') {
-      if (run.pool.length > 4 && r() < 0.5) { const e = run.pool[Math.floor(r() * run.pool.length)], v = Run.sellValue(run, e.key), c0 = run.crowns; assert(Run.shopSell(run, e.key) && run.crowns === c0 + v, 'sell'); counts.shopSells++; }
+      if (run.pool.length > 4 && r() < 0.5) { const ok = run.pool.filter(x => Run.canSell(run, x.key)), e = ok[Math.floor(r() * ok.length)], v = Run.sellValue(run, e.key), c0 = run.crowns; assert(Run.shopSell(run, e.key) && run.crowns === c0 + v, 'sell'); counts.shopSells++; }
       const cheap = run.shop.items.filter(x => x.cheap && !x.sold);
       if (run.shopsSeen === 1 && !run.shop.checked) { run.shop.checked = true; // first market: 2 cheap Bronze buildings and 1 cheap relic
         assert(cheap.filter(x => x.kind === 'building' && G.DEF[x.id].rarity === 'Bronze' && x.price === Run.RUN_CFG.firstShopCheap).length === 2 && cheap.filter(x => x.kind === 'relic' && x.price === Run.RUN_CFG.firstShopRelic).length === 1, 'first market deals');
@@ -297,7 +297,7 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
   assert(o.relics.length === C.eliteRelicChoices && o.buildings.length === C.midboss.goldChoices && o.buildings.every(id => golds.includes(id)), 'relics then Gold buildings');
   assert(!Run.pick(run, 'building', 0) && !Run.skip(run), 'relic first');
   const rid = o.relics[1]; assert(Run.pick(run, 'relic', 1) && run.relics.includes(rid) && run.phase === 'reward', 'relic taken');
-  const gid = o.buildings[2]; assert(Run.pick(run, 'building', 2) && run.pool.some(e => e.id === gid) && run.phase === 'map', 'Gold building taken');
+  const gid = o.buildings[2]; Bag.grow(run, 99); assert(Run.pick(run, 'building', 2) && run.pool.some(e => e.id === gid) && run.phase === 'map', 'Gold building taken');
   // owning every Gold building changes nothing: another copy of any of them can be the prize
   run = fresh(12); for (const id of golds) if (!run.pool.some(e => e.id === id)) run.pool.push({ key: 'k' + (run.nextKey++), id, head: 0, faction: G.DEF[id].faction, element: G.DEF[id].element });
   goTo(run, 'midboss'); Run.finishBattle(run, true); Run.pick(run, 'relic', 0); { const n = run.pool.length;
@@ -318,5 +318,20 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
   run.phase = 'camp'; assert(Run.leave(run) && run.phase === 'map', 'leave the camp without choosing');
   assert(Run.travel(run, boss.id) && run.phase === 'loadout', 'on to the boss');
   console.log('mid-run boss prize and loss, and the camp\'s three choices, checked');
+}
+
+// ---- 4. a save or an Echo that holds a relic that has left the game (Kinship Rune) still loads and plays ----
+{
+  const run = Run.newRun(21); while (run.phase === 'start-pick') Run.pick(run, 'building', 0);
+  run.relics = ['r_kinship', 'r_lone']; run.offer = { kind: 'elite', relics: ['r_fire', 'r_kinship', 'r_lattice'], buildings: ['h_fire'] };
+  run.shop = { items: [{ kind: 'relic', id: 'r_kinship', price: 1, sold: true }, { kind: 'relic', id: 'r_fire', price: 1, sold: false }, { kind: 'tower', id: 'hp', price: 1, sold: false }] };
+  Run.dropLostRelics(run);
+  assert(run.relics.join() === 'r_lone' && run.offer.relics.join() === 'r_fire,r_lattice' && run.shop.items.map(x => x.id).join() === 'r_fire,hp', 'a lost relic is dropped');
+  run.offer.relics = ['r_kinship']; Run.dropLostRelics(run); assert(run.offer.relics === null, 'an offer of only a lost relic is cleared');
+  assert(!Run.RELICS.some(r => r.id === 'r_kinship'), 'Kinship Rune is not offered');
+  const st = G.newBattle(['h_fire', 'h_earth'], G.rollEnemy(5), { player: { rules: { kinship: 1 } }, enemy: { rules: { kinship: 1 } } });
+  G.place(st, 0, 'h_fire', 3, 2); G.startRound(st); while (st.phase === 'combat') G.tick(st, D.CFG.dt);
+  assert(st.phase === 'build' || st.phase === 'over', 'an old rule on a side is ignored');
+  console.log('a save or an Echo with a relic that has left the game loads');
 }
 console.log('all run invariants held');

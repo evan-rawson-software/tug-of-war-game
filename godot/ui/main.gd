@@ -412,7 +412,7 @@ func load_saved() -> Dictionary:
 		if not seen.has(id):
 			seen[id] = true; rel.append(id)
 	r.relics = rel
-	r = _numbers(r)
+	r = _numbers(Run.dropLostRelics(r))
 	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
 	return r
 

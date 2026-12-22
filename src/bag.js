@@ -41,8 +41,7 @@
     return c.map(t => [t[0] - lx, t[1] - ly]).sort((a, b) => a[1] - b[1] || a[0] - b[0]);
   }
   function shape(def) {
-    const list = def.cells && def.cells.length ? def.cells : def.shape && def.shape.length ? def.shape : null;
-    if (list) return zero(list);
+    if (def.cells && def.cells.length) return zero(def.cells);
     const out = []; for (let y = 0; y < (def.h || 1); y++) for (let x = 0; x < (def.w || 1); x++) out.push([x, y]);
     return out;
   }

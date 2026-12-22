@@ -1,17 +1,18 @@
 # The 36 building models, the same as the browser demo's (src/buildings3d.js): their shapes come from
 # data/building_parts.json (recorded from buildings3d.js by tools/record_buildings.mjs), and this file adds what a
-# placed building shows on top: one gold stud per level, the team pennants, gold trim and a finial or crown, the glow
-# ring from level 9, the upgrade path's standard (spearhead A, shield B) and the team-coloured plinth edge.
+# placed building shows on top: one gold stud per level, the team pennants, gold trim and a finial or crown, the glowing
+# edge from level 9, the upgrade path's standard (spearhead A, shield B) and the team-coloured plinth edge. The plinth is
+# cut to the building's shape (building_shape.gd); a model made for a plain box before there were shapes is fitted on it.
 #
-# model(def, o) returns a new Node3D: the building on its plinth, centred on its footprint, one tile = one unit, the
-# front facing +z. o: {lv, team (0, 1 or -1 for none), w, h (the footprint as placed, maybe turned), path, full (the
+# model(def, o) returns a new Node3D: the building on its plinth, the middle of its shape's box at the origin, one tile =
+# one unit, the front facing +z. o: {lv, team (0, 1 or -1 for none), rot (quarter turns clockwise), path, full (the
 # full Warband model instead of its light copy, for close-ups), no_guard (leave out the unit at the door), classic}.
 # Meshes are cached per look, so many copies cost one mesh each. animate(node, t) moves the flames, orbs and halos.
 #
 # Warband art (docs/art-sets.md "Warband buildings and tower"; the art set is battle_units.gd's wanted_art()): the
 # plinth, team edge and level pieces stay, and the building itself is its Blender model, assets/buildings/v2/lod/<id>.glb
-# (the full one with o.full), set on the plinth's top (0.165), turned with the footprint and scaled with it (a Gold 3x3
-# building is its 2x2 model at 1.5). Its meta json gives the top (labels, the level crown's height) and the crest (where
+# (the full one with o.full), set on the plinth's top (0.165). Its meta json's shape says which shape it was made for: the
+# building's own, and it is used as it is, or none, and it is fitted like the Classic ones. The meta also gives the top (labels, the level crown's height) and the crest (where
 # the crown goes). A spawner also shows one of its own units at the front left of the plinth (the unit's Warband light
 # copy, 0.85 tall, the demo's `guard`). Every model is drawn still (each vertex follows one bone, made in its rest pose),
 # its mesh copied once without the skin and merged into the look's one mesh. Materials named Team... take the team
@@ -23,6 +24,7 @@ const Kit := preload("res://godot/battle/battle_kit.gd")
 const PARTS_PATH := "res://godot/battle_ui/data/building_parts.json"
 const SHADER := preload("res://godot/battle_ui/shaders/building_paint.gdshader")
 const WB_SHADER := preload("res://godot/battle_ui/shaders/warband_paint.gdshader")
+const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const BU := preload("res://godot/battle/battle_units.gd")
 const WB_DIR := "res://assets/buildings/v2/"
 const Y0 := 0.165            # the plinth's top, where a Warband model's origin goes
@@ -37,6 +39,7 @@ const WOOD_D := "#6a4428"
 static var _parts := {}
 static var _cache := {}       # look key -> {mesh, moving: [[anim, Transform3D, mesh]], top}
 static var _mats := {}
+static var _tall := {}        # building, model and guard -> _tops()
 static var _haze: Material
 static var _wb := {}          # glb path -> {path, parts: [{mesh, kind, tex}], aabb, h, nodes} or {} when it failed
 static var _wb_tex := {}      # texture key -> the model's painted texture
@@ -67,8 +70,12 @@ static func top_of(def: Dictionary) -> float:
 	var p = _parts.get(id, _parts.get("h_earth"))
 	if art() == "warband":
 		var W := _warband(id, false)
-		if not W.is_empty(): return (Y0 + _wb_top(id, W)) * float(p.S)
-	return float(p.s.top) * float(p.S)
+		if not W.is_empty(): return Y0 + _wb_top(id, W) * (1.0 if _made_for(id, def) else float(Shape.fit(id, def).sy))
+	return Y0 + (float(p.s.top) - Y0) * float(Shape.fit(id, def).sy)
+
+# whether a Warband model was made for the building's own shape
+static func _made_for(id: String, def: Dictionary) -> bool:
+	return _meta(id).get("shape") == Shape.shape_of(def).key
 
 static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	_load()
@@ -77,17 +84,14 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	if not _parts.has(id): id = "d_storm" if def.kind == "aura" else "h_earth"
 	var lv: int = clampi(int(o.get("lv", 1)), 0, 12)
 	var team: int = int(o.get("team", -1))
-	var dw: int = int(def.w); var dh: int = int(def.h)
-	var fw: int = int(o.get("w", dw)); var fh: int = int(o.get("h", dh))
-	var turned: bool = fw != dw and fw == dh and fw != fh
 	var path: String = str(o.get("path", "")) if o.get("path") != null else ""
 	var wb := {}
 	var guard := ""
 	if art() == "warband" and not o.get("classic", false):
 		wb = _warband(wid, bool(o.get("full", false)))
 		if def.get("unit") != null and not o.get("no_guard", false): guard = _slug(str(def.unit.name))
-	var key := "%s|%d|%d|%s|%s|%s|%s|%s|%d" % [id, lv, team, path, def.element, TEAM[0], wb.get("path", ""), guard, int(turned)]
-	if not _cache.has(key): _cache[key] = _build(id, def, lv, team, path, wb if wb.is_empty() else {"M": wb, "id": wid}, guard, turned)
+	var key := "%s|%d|%d|%s|%s|%s|%s|%s" % [id, lv, team, path, def.element, TEAM[0], wb.get("path", ""), guard]
+	if not _cache.has(key): _cache[key] = _build(id, def, lv, team, path, wb if wb.is_empty() else {"M": wb, "id": wid}, guard)
 	var c: Dictionary = _cache[key]
 	var root := Node3D.new(); root.name = "Building"
 	root.set_meta("art", "warband" if not wb.is_empty() else "classic")
@@ -97,10 +101,9 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 		var n := Node3D.new(); n.transform = m[1]; n.set_meta("anim", m[0]); n.set_meta("y0", m[1].origin.y); n.set_meta("seed", randf() * 6.0)
 		var mm := MeshInstance3D.new(); mm.mesh = m[2]; mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		n.add_child(mm); g.add_child(n)
-	var S: float = c.S
-	if turned: g.rotation.y = PI / 2
-	if S != 1.0: g.scale = Vector3.ONE * S
+	g.rotation.y = -int(o.get("rot", 0)) * PI / 2
 	root.set_meta("top", c.top)
+	root.set_meta("tops", c.tops)
 	return root
 
 # moves a model's flames, orbs and halos (the demo's ANIM table); calm: still
@@ -117,28 +120,37 @@ static func animate(root: Node3D, t: float, calm := false) -> void:
 			"spinBob": n.rotation.y = t; n.position.y = n.get_meta("y0") + sin(t * 2 + s) * 0.15
 			"spin": n.rotation.y = t * 1.2
 			"pulse": n.scale = Vector3.ONE * (1 + 0.14 * sin(t * 5 + s))
+			"edge": n.scale = Vector3(1 + 0.008 * sin(t * 5 + s), 1 + 0.5 * sin(t * 5 + s), 1 + 0.008 * sin(t * 5 + s))
 
 # ---------- building one look ----------
-static func _build(id: String, def: Dictionary, lv: int, team: int, path: String, wb := {}, guard := "", turned := false) -> Dictionary:
+static func _build(id: String, def: Dictionary, lv: int, team: int, path: String, wb := {}, guard := "") -> Dictionary:
 	var P: Dictionary = _parts[id]
-	var S: float = float(P.S)
-	var dw: float = float(def.w) / S; var dh: float = float(def.h) / S
-	var W := dw * 0.9; var D := dh * 0.9
+	var sh := Shape.shape_of(def)
 	var still := []          # [Mesh, Transform3D, paint]
 	var groups := []         # per moving group: [anim, Transform3D, parts]
 	var s: Dictionary = P.s
+	still.append([Shape.slab(sh, 0.05, 0.0, 0.14), Transform3D(), _p("#8f8372", "stone")])
+	still.append([Shape.slab(sh, 0.1, 0.13, Y0), Transform3D(), _p("#b3a48c", "stone")])
 	if wb.is_empty():
-		for m in P.moving: groups.append([m[0], _xf(m[1]), []])
-	var i := 0
-	for p in P.parts:
-		# with a Warband model only the plinth (the recorded model's first two parts) stays
-		if not wb.is_empty() and i >= 2: break
-		i += 1
-		var mesh := _shape(p[0], p[1])
-		if mesh == null: continue
-		var it := [mesh, _xf(p[3]), p[2]]
-		if int(p[4]) < 0: still.append(it)
-		else: groups[int(p[4])][2].append(it)
+		var ft := Shape.fit(id, def)
+		var fit: Transform3D = ft.xf * Transform3D(Basis(), Vector3(0, -Y0, 0))
+		# a moving group's node is animated by its scale and turn, so the fit goes into its parts and only its place into the node
+		var within := []
+		for m in P.moving:
+			var gx := _xf(m[1])
+			groups.append([m[0], Transform3D(gx.basis, fit * gx.origin), []])
+			within.append(Transform3D(gx.basis.inverse() * fit.basis * gx.basis, Vector3.ZERO))
+		# the recorded model's first two parts are its old plinth
+		for i in range(2, P.parts.size()):
+			var p: Array = P.parts[i]
+			var mesh := _shape(p[0], p[1])
+			if mesh == null: continue
+			if int(p[4]) < 0: still.append([mesh, fit * _xf(p[3]), p[2]])
+			else: groups[int(p[4])][2].append([mesh, within[int(p[4])] * _xf(p[3]), p[2]])
+		var cr: Array = s.get("crest", [0, s.top, 0])
+		var c1: Vector3 = fit * Vector3(cr[0], cr[1], cr[2])
+		s = {"top": Y0 + (float(s.top) - Y0) * float(ft.sy), "crest": [c1.x, c1.y, c1.z]}
+		Shape.yard(still, sh, ft.empty, def.faction, EGLOW.get(def.element, "#ffffff"), _dodeca(0.4))
 	var tcol: String = TEAM[maxi(team, 0)]
 	var gcol: String = EGLOW.get(def.element, "#ffffff")
 	if not wb.is_empty():
@@ -146,24 +158,38 @@ static func _build(id: String, def: Dictionary, lv: int, team: int, path: String
 		var meta: Dictionary = _meta(wb.id)
 		var top := _wb_top(wb.id, M)
 		var c = meta.get("crest")
-		s = {"top": Y0 + top, "crest": [float(c[0]), Y0 + float(c[1]), float(c[2])] if c is Array and c.size() == 3 else [0.0, Y0 + top, 0.0]}
-		_wb_parts(still, M, Transform3D(Basis(), Vector3(0, Y0, 0)), tcol, gcol)
+		var own := _made_for(wb.id, def)
+		var wx: Transform3D = Transform3D(Basis(), Vector3(0, Y0, 0)) if own else Shape.fit(wb.id, def).xf
+		var c1: Vector3 = wx * (Vector3(float(c[0]), float(c[1]), float(c[2])) if c is Array and c.size() == 3 else Vector3(0, top, 0))
+		s = {"top": (wx * Vector3(0, top, 0)).y, "crest": [c1.x, c1.y, c1.z]}
+		_wb_parts(still, M, wx, tcol, gcol)
 	if guard != "":
 		var U := _unit_model(guard)
 		if not U.is_empty():
-			# the unit at the door: at the front left of the plinth as placed (turned or not), facing out a little to
-			# the right; the model's own space is turned and scaled with the footprint, so it is set in that space
-			var fw: float = float(def.h if turned else def.w); var fh: float = float(def.w if turned else def.h)
-			var at := Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * (GUARD_H / float(U.h))), Vector3(-(fw * 0.9) / 2 + 0.2, Y0, (fh * 0.9) / 2 - 0.17))
-			var g := Transform3D(Basis(Vector3.UP, PI / 2 if turned else 0.0).scaled(Vector3.ONE * S), Vector3.ZERO)
-			_wb_parts(still, U, g.affine_inverse() * at, tcol, gcol)
-	var extra := _level_parts(def, W, D, lv, team, s, path)
+			# the unit at the door: at the front left corner of the front row's leftmost tile, facing out a little to the
+			# right; it turns with the building
+			var at := Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * (GUARD_H / float(U.h))), Shape.at(sh, sh.front, Y0) + Vector3(-0.25, 0, 0.28))
+			_wb_parts(still, U, at, tcol, gcol)
+	# without the level pieces: a flagpole would make its whole tile tall
+	var tk := "%s|%s|%s" % [id, wb.M.path if not wb.is_empty() else "", guard]
+	if not _tall.has(tk): _tall[tk] = _tops(sh, _bake(still))
+	var extra := _level_parts(def, sh, lv, team, s, path)
 	still.append_array(extra.still)
 	for m in extra.moving: groups.append(m)
 	var moving := []
 	for gr in groups:
 		if gr[2].size(): moving.append([gr[0], gr[1], _bake(gr[2])])
-	return {"mesh": _bake(still), "moving": moving, "top": float(s.top) * S, "S": S}
+	return {"mesh": _bake(still), "moving": moving, "top": float(s.top), "tops": _tall[tk]}
+
+# how high the model stands on each tile: {tile: height} (a pointer is tested against these, so a notch or a hole is open)
+static func _tops(sh: Dictionary, mesh: ArrayMesh) -> Dictionary:
+	var out := {}
+	for c in sh.cells: out[c] = Y0
+	for i in mesh.get_surface_count():
+		for v in (mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var c := Vector2i(roundi(v.x + (sh.w - 1) / 2.0), roundi(v.z + (sh.h - 1) / 2.0))
+			if out.has(c) and v.y > out[c]: out[c] = v.y
+	return out
 
 static func _xf(a: Array) -> Transform3D:
 	return Transform3D(Basis(Vector3(a[0], a[1], a[2]), Vector3(a[3], a[4], a[5]), Vector3(a[6], a[7], a[8])), Vector3(a[9], a[10], a[11]))
@@ -172,27 +198,25 @@ static func _p(hex: String, k: String) -> Array: return ["p", hex, k]
 static func _g(hex: String) -> Array: return ["g", hex]
 
 # the level pieces, the path standard and the team edge (buildings3d.js levels(), studs(), pennant(), pathMark())
-static func _level_parts(def: Dictionary, W: float, D: float, lv: int, team: int, s: Dictionary, path: String) -> Dictionary:
+static func _level_parts(def: Dictionary, sh: Dictionary, lv: int, team: int, s: Dictionary, path: String) -> Dictionary:
 	var out := []
 	var moving := []
 	var add := func(mesh: Mesh, paint: Array, pos: Vector3, rot := Vector3.ZERO, scl := Vector3.ONE) -> void:
 		out.append([mesh, Kit.xf(pos, rot, scl), paint])
 	if team >= 0:
-		add.call(Kit.box(W + 0.05, 0.05, D + 0.05), _p(TEAM[team], "cloth"), Vector3(0, 0.025, 0))
+		out.append([Shape.slab(sh, 0.025, 0.0, 0.05), Transform3D(), _p(TEAM[team], "cloth")])
+	var G := Shape.at(sh, sh.front); var bl := Shape.at(sh, sh.back_l); var br := Shape.at(sh, sh.back_r)
 	var n := mini(lv, 6)
-	var sp := minf(0.13, (W - 0.2) / maxf(1, n - 1))
+	var sp := 0.13
 	for i in n:
-		add.call(Kit.ball(0.045, 7, 5), _p(GOLD, "metal"), Vector3(-W / 2 + 0.12 + i * sp, 0.15, D / 2 - 0.02))
+		add.call(Kit.ball(0.045, 7, 5), _p(GOLD, "metal"), G + Vector3(-0.33 + i * sp, 0.15, 0.43))
 	var top: float = float(s.top)
 	var ph := clampf(top * 0.85, 0.55, 1.35)
 	var tcol: String = TEAM[maxi(team, 0)]
-	if lv >= 2: _pennant(out, -W / 2 + 0.08, 0.14, -D / 2 + 0.08, tcol, ph, 1.0)
-	if lv >= 4: _pennant(out, W / 2 - 0.08, 0.14, -D / 2 + 0.08, tcol, ph, -1.0)
+	if lv >= 2: _pennant(out, bl.x - 0.37, 0.14, bl.z - 0.37, tcol, ph, 1.0)
+	if lv >= 4: _pennant(out, br.x + 0.37, 0.14, br.z - 0.37, tcol, ph, -1.0)
 	if lv >= 3:
-		add.call(Kit.box(W + 0.02, 0.03, 0.03), _p(GOLD, "metal"), Vector3(0, 0.135, D / 2 + 0.005))
-		add.call(Kit.box(W + 0.02, 0.03, 0.03), _p(GOLD, "metal"), Vector3(0, 0.135, -D / 2 - 0.005))
-		add.call(Kit.box(0.03, 0.03, D + 0.02), _p(GOLD, "metal"), Vector3(-W / 2 - 0.005, 0.135, 0))
-		add.call(Kit.box(0.03, 0.03, D + 0.02), _p(GOLD, "metal"), Vector3(W / 2 + 0.005, 0.135, 0))
+		for e in Shape.bars(sh, 0.045, 0.135, 0.03, 0.03): out.append([e[0], e[1], _p(GOLD, "metal")])
 		var c: Array = s.get("crest", [0, top, 0])
 		var cx: float = c[0]; var cy: float = c[1]; var cz: float = c[2]
 		if lv < 6:
@@ -205,19 +229,18 @@ static func _level_parts(def: Dictionary, W: float, D: float, lv: int, team: int
 				add.call(Kit.cone(0.022, 0.08, 4), _p(GOLD, "metal"), Vector3(cx + sin(a) * 0.08, cy + 0.02 + 0.1, cz + cos(a) * 0.08))
 			add.call(_octa(0.03), _g(EGLOW.get(def.element, "#ffffff")), Vector3(cx, cy + 0.02 + 0.09, cz))
 	if lv >= 9:
-		var hyp := Vector2(W, D).length()
-		var r := hyp / 2 + 0.04
-		var ring := [[_torus(r, 0.018, 20, TAU), Kit.xf(Vector3.ZERO, Vector3(PI / 2, 0, 0), Vector3(W / hyp * 1.41, 1, D / hyp * 1.41)), _g(EGLOW.get(def.element, "#ffffff"))]]
-		moving.append(["pulse", Transform3D(Basis(), Vector3(0, 0.03, 0)), ring])
+		var rim := []
+		for e in Shape.bars(sh, 0.015, 0.0, 0.036, 0.05): rim.append([e[0], e[1], _g(EGLOW.get(def.element, "#ffffff"))])
+		moving.append(["edge", Transform3D(Basis(), Vector3(0, 0.03, 0)), rim])
 	if path == "A" or path == "B":
-		var x := -W / 2 + 0.06
-		add.call(Kit.cyl(0.014, 0.018, 0.42, 5), _p(WOOD_D, "wood"), Vector3(x, 0.35, 0))
+		var x := G.x - 0.39; var z := G.z
+		add.call(Kit.cyl(0.014, 0.018, 0.42, 5), _p(WOOD_D, "wood"), Vector3(x, 0.35, z))
 		if path == "A":
-			add.call(Kit.cone(0.06, 0.16, 4), _p(GOLD, "metal"), Vector3(x, 0.64, 0))
-			add.call(Kit.box(0.14, 0.02, 0.02), _p(GOLD, "metal"), Vector3(x, 0.56, 0))
+			add.call(Kit.cone(0.06, 0.16, 4), _p(GOLD, "metal"), Vector3(x, 0.64, z))
+			add.call(Kit.box(0.14, 0.02, 0.02), _p(GOLD, "metal"), Vector3(x, 0.56, z))
 		else:
-			add.call(Kit.cyl(0.09, 0.09, 0.025, 12), _p(GOLD, "metal"), Vector3(x, 0.58, 0.02), Vector3(PI / 2, 0, 0))
-			add.call(Kit.cyl(0.05, 0.05, 0.03, 10), _p("#8a5a1a", "metal"), Vector3(x, 0.58, 0.03), Vector3(PI / 2, 0, 0))
+			add.call(Kit.cyl(0.09, 0.09, 0.025, 12), _p(GOLD, "metal"), Vector3(x, 0.58, z + 0.02), Vector3(PI / 2, 0, 0))
+			add.call(Kit.cyl(0.05, 0.05, 0.03, 10), _p("#8a5a1a", "metal"), Vector3(x, 0.58, z + 0.03), Vector3(PI / 2, 0, 0))
 	return {"still": out, "moving": moving}
 
 static func _pennant(out: Array, x: float, y: float, z: float, col: String, h: float, flip: float) -> void:

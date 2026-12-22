@@ -8,7 +8,7 @@ function bot(st, si, r, ids) {
     const id = ids[Math.floor(r() * ids.length)], def = G.DEF[id];
     if (side.gold < def.cost) continue;
     let done = false;
-    for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) { G.place(st, si, id, x, y); done = true; }
+    for (let t = 0; t < G.turns(def) && !done; t++) for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y, t)) { G.place(st, si, id, x, y, t); done = true; }
   }
   for (const b of side.placed.slice()) if (r() < 0.3) G.upgrade(st, si, b.uid, r() < 0.5 ? 'A' : 'B'); // a random path at level 4
 }

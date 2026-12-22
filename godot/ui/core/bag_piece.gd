@@ -111,7 +111,7 @@ func _lay() -> void:
 	_el.size = Vector2(e, e)
 	_el.position = Vector2(low.x * cell + cell * 0.09, (low.y + 1) * cell - e - cell * 0.09)
 	if _tag:
-		var px := maxi(13, int(cell * 0.21))
+		var px := maxi(16, int(cell * 0.21))
 		_tag.get_child(0).add_theme_font_size_override("font_size", px)
 		_tag.get_child(1).custom_minimum_size = Vector2(px, px)
 		var far := low

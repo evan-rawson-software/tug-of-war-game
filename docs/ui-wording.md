@@ -85,7 +85,6 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 These are names recorded in `design-decisions.md` or the building drafts, so they need the owner's say:
 
 - "Bonus" for the count bonuses: autobattlers usually call these "traits" or "synergies".
-- "Partner" for the same-element, other-faction adjacency: "link" or "adjacency bonus" are the common words.
 - Ability names in the building drafts: "Life drain" is usually "Lifesteal", "Spiked armor" usually "Thorns".
 - Building descriptions in `src/data.js` were not reworded; they are unreviewed drafts and another branch is editing that file.
 

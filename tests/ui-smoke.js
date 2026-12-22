@@ -98,7 +98,7 @@ async function main() {
           for (let k = 0; k < 20; k++) {
             const id = ids[Math.floor(r() * ids.length)], def = G.DEF[id]; if (side.gold < G.cost(side, def)) continue;
             let done = false;
-            for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y)) { G.place(st, 0, id, x, y); done = true; }
+            for (let t = 0; t < G.turns(def) && !done; t++) for (let y = 0; y < G.CFG.gridH && !done; y++) for (let x = 0; x < G.CFG.gridW && !done; x++) if (G.canPlace(side, def, x, y, t)) { G.place(st, 0, id, x, y, t); done = true; }
           }
           G.startRound(st);
         }
@@ -185,9 +185,9 @@ async function main() {
   click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.bag .bp').length === R().pool.length, 'the inventory'); click($('btnModalClose'));
   check(!/Crowns|Relics|Pool|floors/i.test($('runHud').textContent) && /^Inventory$/.test($('hudPool').textContent) && !$('hudSettings') && !$('hudRelics'), 'the top bar says no more than it needs');
   check($('relicRow').hidden, 'no relic row without relics');
-  R().relics.push('r_kinship'); w.__runUi.go();
-  { const b = d.querySelector('#relicRow button'); check(!$('relicRow').hidden && b && /Kinship Rune: /.test(b.getAttribute('aria-label')), 'a relic shows as an icon with its name and effect');
-    b.focus(); check($('cTip') && !$('cTip').hidden && /^Kinship Rune/.test($('cTip').textContent), 'focus shows the relic\'s text');
+  R().relics.push('r_lattice'); w.__runUi.go();
+  { const b = d.querySelector('#relicRow button'); check(!$('relicRow').hidden && b && /Lattice Compass: /.test(b.getAttribute('aria-label')), 'a relic shows as an icon with its name and effect');
+    b.focus(); check($('cTip') && !$('cTip').hidden && /^Lattice Compass/.test($('cTip').textContent), 'focus shows the relic\'s text');
     b.blur(); check($('cTip').hidden, 'and leaving hides it'); b.click(); check(!$('cTip').hidden, 'a tap shows it too'); }
   R().relics.pop(); w.__runUi.go(); check($('relicRow').hidden && !d.querySelector('#relicRow button'), 'relic row empty again');
   click($('hudMenu')); check(!$('runModal').hidden && $('btnMenuSettings') && $('btnMenuTitle'), 'the menu has Settings and the way out');
@@ -352,7 +352,7 @@ async function inventory(saved) {
     pool: P.map(([id, at], i) => ({ key: 'q' + i, id, head: i ? 0 : 1, faction: 'Humans', element: 'Earth', at })) });
   const dom = boot({ 'tugofwar.run.v1': JSON.stringify(run0) }), w = dom.window, d = w.document, $ = id => d.getElementById(id), R = () => w.__run, V = () => w.__runUi.bag();
   const SH = { h_earth: [[0, 0], [1, 0], [2, 0]], e_shadow: [[0, 0], [0, 1], [1, 1]], d_frost: [[0, 0]], h_storm: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], de_frost: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]] };
-  for (const id in SH) w.DATA.BUILDINGS.find(b => b.id === id).shape = SH[id];
+  for (const id in SH) w.DATA.BUILDINGS.find(b => b.id === id).cells = SH[id];
   // a layout for the test browser: the grid is 320 by 240 at (0, 0), 40 a tile; the tray under it, the stall at its right end
   w.HTMLElement.prototype.getBoundingClientRect = function () { const c = this.className || '', r = (x, y, W, H) => ({ left: x, top: y, right: x + W, bottom: y + H, width: W, height: H, x, y }); return c.includes('bagIn') ? r(0, 0, 320, 240) : c.includes('bagStall') ? r(250, 255, 70, 85) : c.includes('bagTray') ? r(0, 250, 320, 90) : r(0, 400, 10, 10); };
   const at = (x, y) => [x * 40 + 20, y * 40 + 20];

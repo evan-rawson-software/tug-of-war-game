@@ -19,12 +19,12 @@ assert(Bag.turns([[0, 0]]).length === 1 && Bag.turns(Bag.shape({ w: 4, h: 1 })).
 
 // ---- taking, refusing, moving, selling: random shapes stand in for every building, so this holds whatever the roster looks like ----
 let a = 12345; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
-const was = D.BUILDINGS.map(b => [b, b.shape]);
+const was = D.BUILDINGS.map(b => [b, b.cells]);
 const BITS = [[[0, 0]], [[0, 0], [0, 1]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1]], T.cells, [[0, 0], [0, 1], [0, 2], [0, 3], [1, 3]],
   [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2]], [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]];
 let full = 0, moved = 0, packed = 0, tight = 0, stuck = 0, doors = 0;
 for (let s = 1; s <= 400; s++) {
-  D.BUILDINGS.forEach(b => { b.shape = BITS[Math.floor(r() * BITS.length)]; });
+  D.BUILDINGS.forEach(b => { b.cells = BITS[Math.floor(r() * BITS.length)]; });
   let run = Run.newRun(s); run.phase = 'shop'; run.crowns = 1e6; run.bag.open = Bag.startOpen() + Math.floor(r() * 29);
   run.shop = { items: D.BUILDINGS.map(b => ({ kind: 'building', id: b.id, price: 10, sold: false })).sort(() => r() - 0.5) };
   for (let i = 0; i < run.shop.items.length; i++) {
@@ -58,7 +58,7 @@ for (let s = 1; s <= 400; s++) {
 }
 // ---- the starting shop: buying auras first, greedily, still leaves room for a first unit whatever the shapes and the reroll bring ----
 for (let s = 1; s <= 300; s++) {
-  D.BUILDINGS.forEach(b => { b.shape = BITS[Math.floor(r() * BITS.length)]; });
+  D.BUILDINGS.forEach(b => { b.cells = BITS[Math.floor(r() * BITS.length)]; });
   const run = Run.newRun(5000 + s), unit = it => D.BUILDINGS.find(b => b.id === it.id).kind === 'spawner', sh = run.shop.items;
   run.crowns = 400; sh.forEach((it, i) => { if (i < 5) { it.id = D.BUILDINGS.filter(b => b.kind === 'aura' && !sh.some(x => x.id === b.id))[0]?.id || it.id; it.price = 40; } });
   for (let g = 0; g < 2; g++) { sh.forEach((it, i) => { if (!unit(it) && r() < 0.8) Run.shopBuy(run, i); }); if (!g) Run.shopReroll(run); }
@@ -66,7 +66,7 @@ for (let s = 1; s <= 300; s++) {
   const i = sh.findIndex(it => !it.sold && unit(it) && it.price <= run.crowns);
   assert(i >= 0 && Bag.spot(run, sh[i].id) && Run.shopBuy(run, i) && Run.canStart(run), 'the first unit has a place');
 }
-was.forEach(([b, sh]) => { if (sh === undefined) delete b.shape; else b.shape = sh; });
+was.forEach(([b, sh]) => { if (sh === undefined) delete b.cells; else b.cells = sh; });
 
 // ---- selling: any time between battles, never the last building nor the last unit building ----
 {

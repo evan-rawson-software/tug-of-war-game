@@ -149,7 +149,7 @@ func _go() -> void:
 	# an elite's relics
 	main.run.offer = Run.makeOffer(main.run, "elite")
 	main.run.offer.gained = {"crowns": 55, "relic": null}
-	main.run.offer.relics = ["r_humans", "r_lattice", "r_kinship"]
+	main.run.offer.relics = ["r_humans", "r_lattice", "r_lone"]
 	main.run.phase = "reward"
 	main.go(); await settle()
 	await shot("11_reward_elite_relics")

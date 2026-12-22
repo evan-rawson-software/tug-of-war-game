@@ -5,7 +5,7 @@ extends SceneTree
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Run := preload("res://godot/run/run.gd")
-const RULES := ["lattice", "kinship", "pennant", "skyhook", "lone"]
+const RULES := ["lattice", "stakes", "pennant", "skyhook", "lone"]
 
 class Lcg:
 	var a: int
@@ -57,7 +57,8 @@ static func bot(st: Dictionary, r: Lcg, pool: Array) -> void:
 		var id: String = pool[int(floorf(r.next() * pool.size()))]
 		var def: Dictionary = GD.DEF[id]
 		if side.gold < float(def.cost): continue
-		var rot = 1 if r.next() < 0.3 else 0
+		var q = r.next()
+		var rot = 1 + int(floorf(q * 10)) if q < 0.3 else 0 # one to three turns
 		var done = false
 		for y in int(GD.CFG.gridH):
 			if done: break
