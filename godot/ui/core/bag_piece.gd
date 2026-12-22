@@ -31,7 +31,7 @@ var _pic: TextureRect
 var _el: TextureRect
 var _chip: Control
 var _mat: ShaderMaterial
-var _tag: HBoxContainer      # what it sells for
+var _tag: Control      # what it sells for
 
 func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 	def = d
@@ -68,7 +68,8 @@ func set_tag(n: int) -> void:
 		var l := Kit.label("%d" % n, "Glyph")
 		l.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 		l.add_theme_constant_override("outline_size", 6)
-		_tag = Kit.hbox(2, [l, Kit.icon(Icons.run_icon("crown", 64), 0)])
+		_tag = Control.new()
+		_tag.add_child(l); _tag.add_child(Kit.icon(Icons.run_icon("crown", 64), 0))
 		_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_tag.z_index = 1
 		add_child(_tag)
@@ -109,16 +110,21 @@ func _lay() -> void:
 	for c in tiles: if c.y == low.y and c.x < low.x: low = c
 	var e := maxf(16.0, cell * 0.27)
 	_el.size = Vector2(e, e)
-	_el.position = Vector2(low.x * cell + cell * 0.09, (low.y + 1) * cell - e - cell * 0.09)
+	_el.position = Vector2(low.x * cell + cell * 0.07, (low.y + 1) * cell - e - cell * 0.09)
 	if _tag:
 		var px := maxi(16, int(cell * 0.21))
-		_tag.get_child(0).add_theme_font_size_override("font_size", px)
-		_tag.get_child(1).custom_minimum_size = Vector2(px, px)
+		var l: Label = _tag.get_child(0)
+		var coin: Control = _tag.get_child(1)
+		l.add_theme_font_size_override("font_size", px)
+		var text := l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px)
+		l.size = text
+		coin.size = Vector2(px, px)
+		coin.position = Vector2(text.x - 2, (text.y - px) / 2)
 		var far := low
 		for c in tiles: if c.y == low.y and c.x > far.x: far = c
-		var m := _tag.get_combined_minimum_size()
+		var m := Vector2(text.x - 2 + px, text.y)
 		_tag.size = m
-		_tag.position = Vector2((far.x + 1) * cell - m.x - cell * 0.08, (low.y + 1) * cell - m.y - cell * 0.05)
+		_tag.position = Vector2((far.x + 1) * cell - m.x - cell * 0.09, (low.y + 1) * cell - m.y - cell * 0.05)
 	if _chip:
 		var top: Vector2i = tiles[0]
 		for c in tiles: if c.y == top.y and c.x > top.x: top = c
