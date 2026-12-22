@@ -330,6 +330,8 @@ func _process_battle() -> void:
 		var b = s.placed[rng.randi_range(0, s.placed.size() - 1)]
 		ctl.deselect(); ctl.select_building(b.uid); ctl.upgrade("A" if rng.randf() < 0.5 else "B"); return
 	var ids: Array = ctl.loadout_ids()
+	if ids.is_empty():   # every copy is on the board
+		ctl.start_round(); return
 	ctl.pick_card(ids[rng.randi_range(0, ids.size() - 1)])
 	var cells: Dictionary = ctl.ok_cells()
 	if cells.size():
