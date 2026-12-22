@@ -1,8 +1,9 @@
 # Building cards and the shop shelf
 
 How buildings are shown wherever the player picks one: the starting shop, battle rewards, elite and loss rewards,
-the market, the pool list and the loadout. The code is `src/cards.js`; the CSS is the "building cards and the shop
-shelf" block in `src/index.html`. This page is the spec the Godot port copies.
+the market, the deck list and the loadout. The Godot game is the one this page describes (`godot/ui/core/kit.gd`
+`sheet()` and `badges()`, `card_text.gd`, `icons.gd`, `tile.gd`, `shelf.gd`, `unit_stage.gd`), after Evan's notes of
+2026-12-22. The browser demo (`src/cards.js`) has the same sheet without the unit stage.
 
 ## The shelf
 
@@ -14,13 +15,13 @@ compare at a glance:
 | Rarity strip | The tile's top edge in the rarity colour (Bronze, Silver, Gold) |
 | Picture | The building's 3D model, so its shape and footprint show (see Pictures below) |
 | Name | Cinzel, two lines at most |
-| Badges | Faction, element, type, and for spawners the unit's role (icons, below) |
+| Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
 | Footer | Price in crowns or gold (red when you can't afford it), a Deal or Sold note, and on the loadout a `+ Add` button |
 
 **Choosing a tile.** Tapping (or clicking, or pressing A on a controller) a tile selects it, and the **inspector**
 opens right under that tile's row, with a pointer to the tile. The inspector holds the full stat sheet and the
 action buttons (`Take`, `Buy`, `+ Add to loadout`). On the starting shop, reward and market screens the first tile (on the
-market, the first one you can afford) starts selected, so the action button is always on screen. The pool list and
+market, the first one you can afford) starts selected, so the action button is always on screen. The deck list and
 the loadout start with nothing selected.
 
 **Hover.** With a mouse, hovering a tile floats the same stat sheet beside it, without selecting it. Phones and
@@ -31,25 +32,47 @@ or until you scroll). Screen readers read the same words from each icon's label.
 
 Grid sizes: tiles are at least 104 px wide (3 across on a 360 to 390 px phone), and at least 130 px from 700 px up.
 
-## The stat sheet (inspector and hover)
+## The stat sheet (inspector and deck list)
 
-1. Big picture beside the name, the badges, and the footprint (`2×1` with little tiles).
-2. **Ability**: the ability's name in bold, then one short line (`Burn: Enemies hit burn for 3s.`).
-3. Auras only: what touching spawners gain.
-4. Spawners only: the unit as icons: `2× Footman`, damage type, armor, then health, damage per attack and interval,
-   range, speed.
-5. **Partner**: the element icon, the word Partner, and one short line of what a partner adds
-   (`Its units gain Burn.`). In battle it also says Active (with the partners' names) or Inactive.
+1. The building's picture beside its name, its badges, and its **footprint**: the tiles it covers drawn as a little
+   plan (`Kit.footprint(def)`), never as `2×2`. The tooltip says how many tiles.
+2. Spawners: the **unit stage** (below) beside `2× Pikeman` in bold, then the ability on its own line
+   (`Reach: Pikemen hit flyers.`). The tooltip on the unit's name says what its kind does (flying, siege and so on).
+3. Spawners: health, damage per attack and interval, range, speed, damage type and armor, as icons with numbers.
+4. Auras: the ability and what touching spawners gain, with no stage and no stats.
+5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at level 4". When both
+   grow with later levels that line says so; when one does, its box says so.
 
-The long ability text and partner text in `data.js` are still the source of truth for the rules; `cards.js` keeps
-a short version of each (`SHORT`). `tests/cards.js` fails if a number in a short line isn't in the full text, so a
-balance change that forgets the card shows up.
+There is no partner line (the mechanic is going) and no icon for the building's kind or the unit's type. The long
+ability text in `data.js` is still the source of truth for the rules; `card_text.gd` keeps a short version (`SHORT`).
+
+**The footprint.** `card_text.gd` `cells_of(x, turned)` gives the tiles of a building definition or a placed building
+as `[Vector2i]` from (0, 0): the cell list it carries (`cells` or `shape`, a list of `[x, y]`), else its whole `w` by
+`h`. `icons.gd` draws them: `footprint(cells)` a texture, `footprint_bb(cells)` the same picture for a rich text line.
+Everything that shows a size uses these, so any shape (L, T, S) shows as it is.
+
+**The unit stage** (`unit_stage.gd`, its world in `unit_stage_rig.gd`). The unit's battle model, in the art set in use,
+stands on grass and strikes a practice dummy over and over: the blow lands on the clip's hit frame and the dummy rocks;
+archers' arrows, siege shots and casters' orbs fly to it. One stage moves at a time, in one small SubViewport drawn at
+the size it shows at, with no shadows; it stops while hidden and frees itself 30 seconds after the last one goes. Models
+load off the main thread. It uses the full models, since the light copies lose shafts, poles and chains up close. In
+a list (`sheet(def, {"still": true})`, the deck list) every unit is a still picture, and only the sheet under the pointer
+or with the controller's focus moves. With Calm effects on, everything holds the moment of the blow. Headless: nothing
+is drawn.
+
+## Refreshing in place
+
+A reroll, a pick, a buy, a sale or a new co-op view of the step already on screen redraws the same screen at once: no
+curtain, no slide-in, and the scroll, the chosen card and the controller's focus stay (`main.gd` `show_screen`,
+`screen.gd` `place` and `put_back`). For a quarter of a second after it, a second press is ignored, so a double click
+can't take two. The curtain is only for moving to another screen.
 
 ## Compact card
 
 Screens that keep one card per building (the upgrade pick in rewards, the Forge and the upgrade event) use the
-compact card: a small picture beside the name and badges, then the ability line and the partner line. The battle
-info panel uses the same ability and partner lines.
+compact card: a small picture beside the name and badges, then the ability line (the browser demo; Godot shows the
+full sheet there). The battle's details panel leads with the unit and its ability, then the stat icons, the next level
+and the two path boxes.
 
 ## Icons
 
@@ -60,19 +83,19 @@ faction and element glyphs are the same ones the 3D banners use in `screens3d.js
 |---|---|---|
 | Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons |
 | Element | Dark disc, glyph in the element colour | Fire, Frost, Storm, Earth, Shadow, Light |
-| Type | Brass disc, dark glyph | Spawner (house), Aura (radiating ring) |
-| Unit role | Brass disc | Melee, Ranged, Caster, Siege, Flying |
+| Aura | Brass disc, a radiating ring; only on buildings that send no units | |
 | Damage type | Brass disc, tooltip says strong and weak against | Slashing, Piercing, Magic, Siege |
 | Armor | Brass disc, tooltip says weak to and resists | Unarmored, Light, Medium, Heavy |
 | Rarity | A gem in the rarity colour | Bronze, Silver, Gold |
-| Footprint | Pill with tiny tiles and `w×h` | |
-| Stats | Small glyph and a number | Health, damage, range, speed, unit count |
-| Partner | Element badge and the word Partner | |
+| Footprint | Gold tiles in one dark outline, in the building's real shape | |
+| Stats | Painted pictures with a dark edge, the same on parchment and dark panels: `Icons.heart()`, `sword()`, `target()`, `gust()` | Health: a filled red heart. Damage: one sword. Range: an archery target with an arrow. Speed: a gust of wind |
 | Market | Relic gem; tower walls and arrows | |
 
-Tooltips are written like this: `Fire element`, `Spawner: sends units up the lane each round`,
-`Piercing damage: strong vs Light, weak vs Heavy`, `Partner: a touching spawner of the Fire element from another
-faction`.
+The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `s_range.svg` and `s_speed.svg`; the
+battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
+
+Tooltips are written like this: `Fire element`, `Aura: boosts the spawners it touches`,
+`Piercing damage: strong vs Light, weak vs Heavy`, `Takes 3 tiles`.
 
 ## Pictures
 
@@ -97,10 +120,8 @@ inspector.
 
 ## Upgrade paths on the cards
 
-Every full stat sheet (hover, inspector, pool, head-start cards) ends with the building's two upgrade paths: a gold
-letter disc (A or B), the path's name in bold and its one line, plus "Grows with each level after 4" where the path has
-a number to grow. In battle the building details show only the picked path (or both until one is picked), and the
-battle strip offers the pick as two big buttons, one per path, each with the name and its line (side by side on a wide
-screen, one under the other on a phone). The picked path shows as a chip ("B: Skyguard") on the strip, the battle report
-and the scouted list, as "Lv 5 B" on the build grid, and on the 3D model as a small standard on the plinth's left edge:
-a gold spearhead for A, a round gold shield for B.
+Every full stat sheet ends with the building's two upgrade paths as two boxes with "or" between them, each with the
+path's name and its one line. In battle the building's details show the same two boxes, with the letters of the command
+card's two buttons (A and B), until one is picked; they come first when the next upgrade picks one, and after that only
+the picked path shows. It also shows as a chip ("B: Skyguard") on the battle report and the scouted list, and on the 3D
+model as a small standard on the plinth's left edge: a gold spearhead for A, a round gold shield for B.

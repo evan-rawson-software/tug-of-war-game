@@ -79,11 +79,10 @@ func _free_model() -> void:
 
 func show_building(def: Dictionary, level: int, side := 0) -> void:
 	var k := "b|%s|%d|%d|%d|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art()]
-	placeholder.text = str(def.name).substr(0, 1)
 	if k == _key: return
 	_key = k
+	placeholder.text = str(def.name).substr(0, 1) if _holder == null else ""
 	if _holder == null: return
-	placeholder.text = ""
 	_free_model()
 	# a close-up: the full Warband model rather than its light copy
 	var m := BM.model(def, {"lv": level, "full": true})
@@ -98,11 +97,10 @@ func show_building(def: Dictionary, level: int, side := 0) -> void:
 
 func show_unit(u, units) -> void:
 	var k := "u|%d" % int(u.id)
-	placeholder.text = str(u.name).substr(0, 1)
 	if k == _key: return
 	_key = k
+	placeholder.text = str(u.name).substr(0, 1) if _holder == null else ""
 	if _holder == null or units == null: return
-	placeholder.text = ""
 	_free_model()
 	var kd = units.kind(units.slug_of(u))
 	var n: Node3D = units._make(kd)

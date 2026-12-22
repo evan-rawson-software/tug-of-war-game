@@ -13,6 +13,7 @@ var _box: VBoxContainer
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return shelf
 
 func enter(_d := {}) -> void:
 	var run: Dictionary = main.run
@@ -98,7 +99,7 @@ func enter(_d := {}) -> void:
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 180 if n > 5 else 196, "columns": mini(n, 6)})
 	shelf.set_meta("tut", "rewardCards")
 	col.add_child(centered(shelf))
-	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), o.kind])
+	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), str(bl + ups)])
 	var bar := []
 	if o.get("canSkip", false):
 		var sk := Kit.btn("Skip: +%d crowns" % int(o.skipValue), "", func(): main.run_act("skip"), "back")
@@ -142,6 +143,7 @@ func _relic_detail(id: String) -> Control:
 	var top := Kit.hbox(14)
 	top.add_child(Kit.icon(Icons.relic(id, 192), 110))
 	var tv := Kit.vbox(4)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.add_child(Kit.label(r.name, "InkHeading", true))
 	tv.add_child(Kit.label(("Rule relic: " + str(r.get("short", ""))) if r.get("rule") else "Relic", "InkSmall", true))
 	top.add_child(tv)

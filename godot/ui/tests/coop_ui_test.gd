@@ -324,7 +324,8 @@ func _start_shop() -> void:
 		if p == 1:
 			find_button(s, "Free reroll").pressed.emit()
 			await _wait_for(func(): return int(main.run.shop.rerolls) == 0)
-			_ok(main.screen == s and find_button(s, "Free reroll") == null and int(main.run.shop.rerolls) == 0, "the co-op reroll redraws my shop in place, once")
+			s = main.screen
+			_ok(main.screen_name == "start_shop" and find_button(s, "Free reroll") == null and int(main.run.shop.rerolls) == 0, "the co-op reroll redraws my shop in place, once")
 			return
 	var can: Array = range(run.shop.items.size()).filter(func(i): return Run.buyBlock(run, i) == "")
 	if not can.is_empty() and (not Run.canStart(run) or rng.randf() < 0.6):
@@ -334,7 +335,8 @@ func _start_shop() -> void:
 		s._buy(i)
 		await _wait_for(func(): return main.run.shop.items[i].sold)
 		spent += price
-		_ok(main.screen == s and s._shelf.sel == i, "a co-op buy keeps my shop and its place")
+		s = main.screen
+		_ok(main.screen_name == "start_shop" and s._shelf.sel == i, "a co-op buy keeps my shop and its place")
 		_ok(int(main.run.crowns) == 160 - spent and main.run.shop.items[i].sold, "only my own buys cost me crowns (%d left, %d spent)" % [int(main.run.crowns), spent])
 		return
 	var b := find_button(s, "Begin run")

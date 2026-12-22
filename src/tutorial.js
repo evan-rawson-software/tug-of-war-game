@@ -60,6 +60,7 @@
 #tutLayer[hidden]{display:none}
 #tutSpot{position:fixed;border-radius:10px;box-shadow:0 0 0 2px #F0CF85,0 0 0 9999px rgba(6,5,9,.62),0 0 22px 6px rgba(217,164,65,.55);transition:all .22s ease;pointer-events:none}
 #tutSpot.none{box-shadow:0 0 0 9999px rgba(6,5,9,.55);left:50%!important;top:40%!important;width:0!important;height:0!important}
+#tutSpot.off{display:none}
 #tutSpot.pulse{animation:tutPulse 1.4s ease-in-out infinite}
 @keyframes tutPulse{50%{box-shadow:0 0 0 3px #F0CF85,0 0 0 9999px rgba(6,5,9,.62),0 0 30px 10px rgba(217,164,65,.75)}}
 #tutCard{position:fixed;left:10px;right:10px;max-width:420px;margin:0 auto;pointer-events:auto;padding:12px 14px 10px;color:#EDE6D6;background:linear-gradient(180deg,#2A2630,#1A1820);border:2px solid #8A6A2E;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,220,150,.12),0 0 0 1px #000,0 10px 30px rgba(0,0,0,.7);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:top .22s ease}
@@ -142,7 +143,8 @@
       else top = below > above ? H - cardH - 10 : 10;
       card.style.top = Math.max(8, Math.min(H - cardH - 8, top)) + 'px';
     } else {
-      spot.className = 'none';
+      // a step about the screen as a whole dims it; when the thing a step points at has just gone (a reroll, a take), don't
+      spot.className = s.target ? 'off' : 'none';
       card.style.top = Math.max(8, (H - cardH) / 2) + 'px';
     }
   }

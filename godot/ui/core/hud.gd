@@ -1,18 +1,22 @@
-# The run's top bar (src/run-ui.js renderHud): lives as hearts, crowns, relics and the pool (each opens its list),
-# the floor you are on, and on the right Settings and the pause menu. A dark stone shelf in a brass rim.
+# The run's top bar: lives as hearts, crowns, the deck (opens its list), and the menu on the right, which holds Settings.
+# A dark stone shelf in a brass rim. Relics taken stand as icons in a row under its left end, each with its name and
+# effect on hover, on controller focus, and on a tap; there is no row while you have none (Evan, 2026-12-22).
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
+const RELIC := 48                # a relic icon's side
 
 var main: Node
 var _hearts: HBoxContainer
 var _crowns: Label
-var _relics: Button
-var _pool: Button
-var _floor: Label
+var _deck: Button
+var _row: HBoxContainer          # the relic icons
+var _shown: Array = []           # the relics the row shows
+var _known := false              # false until the first refresh, so a loaded run's relics don't all flash as new
+var _tip: PanelContainer
 var _last_crowns := -1
 
 func _init() -> void:
@@ -28,7 +32,7 @@ func build() -> void:
 	var h := Kit.hbox(26)
 	bar.add_child(h)
 	_hearts = Kit.hbox(2)
-	_hearts.tooltip_text = "Lives"
+	_hearts.set_meta("tut", "lives")
 	_hearts.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(_hearts)
 	h.add_child(_sep())
@@ -37,34 +41,25 @@ func build() -> void:
 	_crowns = Kit.label("0", "Value")
 	_crowns.add_theme_font_size_override("font_size", 34)
 	c.add_child(_crowns)
-	c.add_child(Kit.label("Crowns", "Small"))
-	c.tooltip_text = "Crowns: your run money"
+	c.tooltip_text = "Crowns"
 	c.mouse_filter = Control.MOUSE_FILTER_PASS
+	c.set_meta("tut", "crowns")
 	h.add_child(c)
 	h.add_child(_sep())
-	_relics = Kit.btn("Relics 0", "icon", func(): if main: main.show_relics())
-	_relics.icon = Icons.run_icon("relic", 64)
-	_relics.tooltip_text = "Relics. Press to list them."
-	h.add_child(_relics)
-	_pool = Kit.btn("Pool 0", "icon", func(): if main: main.show_pool())
-	_pool.icon = Icons.run_icon("pool", 64)
-	_pool.tooltip_text = "Your building pool. Press to list it."
-	h.add_child(_pool)
+	_deck = Kit.btn("Deck 0", "icon", func(): if main: main.show_pool())
+	_deck.icon = Icons.run_icon("pool", 64)
+	_deck.tooltip_text = "Your buildings"
+	_deck.set_meta("tut", "pool")
+	h.add_child(_deck)
 	h.add_child(Kit.spacer(0, 0, true))
-	var fl := Kit.hbox(8)
-	fl.add_child(Kit.icon(Icons.run_icon("floor", 64), 34))
-	_floor = Kit.label("", "Subhead")
-	fl.add_child(_floor)
-	h.add_child(fl)
-	h.add_child(_sep())
-	var gear := Kit.btn("", "icon", func(): if main: main.open_settings())
-	gear.icon = Icons.run_icon("gear", 64)
-	gear.tooltip_text = "Settings"
-	h.add_child(gear)
 	var menu := Kit.btn("Menu", "icon", func(): if main: main.open_pause())
 	menu.icon = Icons.glyph("menu", Color("#f4e4c1"), 48)
-	menu.tooltip_text = "Pause: the run is saved"
 	h.add_child(menu)
+	_row = Kit.hbox(6)
+	_row.name = "Relics"
+	_row.position = Vector2(36, 99)
+	_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_row)
 
 func _sep() -> Control:
 	var r := ColorRect.new()
@@ -90,11 +85,80 @@ func refresh(run: Dictionary) -> void:
 		_crowns.modulate = Pal.GOOD if cr > _last_crowns else Pal.BAD
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
-	_relics.text = "Relics %d" % run.relics.size()
-	_pool.text = "Pool %d" % run.pool.size()
-	var F: int = run.map.floors.size()
-	var f := 0
-	if run.at != null:
-		var n = Run.node(run, run.at)
-		if n: f = int(n.floor) + 1
-	_floor.text = ("Floor %d of %d" % [f, F]) if f > 0 else "At camp · %d floors" % F
+	_deck.text = "Deck %d" % run.pool.size()
+	_show_relics(run.relics)
+
+# how much room the relic row takes under the bar: the screens' left column starts that much lower (screen.gd)
+static func relic_room(run: Dictionary) -> int:
+	return 0 if run.get("relics", []).is_empty() else RELIC + 14
+
+func _show_relics(ids: Array) -> void:
+	if ids == _shown: return
+	var fresh: Array = ids.filter(func(id): return not (id in _shown)) if _known else []
+	_shown = ids.duplicate()
+	_known = true
+	_hide_tip()
+	for ch in _row.get_children():
+		_row.remove_child(ch)
+		ch.queue_free()
+	# past what fits beside a shelf screen's inspector the icons close up, so the row never needs a second line
+	var step := minf(RELIC + 6, 1180.0 / maxf(1.0, ids.size()))
+	_row.add_theme_constant_override("separation", int(step) - RELIC)
+	for id in ids:
+		var b := Kit.btn("", "clear")
+		b.custom_minimum_size = Vector2(RELIC, RELIC)
+		b.name = str(id)
+		var back := Panel.new()
+		back.add_theme_stylebox_override("panel", _slot())
+		back.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(Kit.full(back))
+		var ic := Kit.icon(Icons.relic(id, 96), RELIC - 12)
+		b.add_child(Kit.full(ic))
+		ic.offset_left = 6; ic.offset_top = 6; ic.offset_right = -6; ic.offset_bottom = -6
+		b.mouse_entered.connect(_show_tip.bind(id, b))
+		b.focus_entered.connect(_show_tip.bind(id, b))
+		b.pressed.connect(_show_tip.bind(id, b))
+		b.mouse_exited.connect(func(): if not b.has_focus(): _hide_tip())
+		b.focus_exited.connect(_hide_tip)
+		_row.add_child(b)
+		b.focus_neighbor_top = _deck.get_path()
+		if id in fresh and not Kit.calm():
+			b.modulate.a = 0.0
+			var tw := b.create_tween()
+			tw.tween_property(b, "modulate", Color(1.6, 1.5, 1.2, 1.0), 0.25)
+			tw.tween_property(b, "modulate", Color.WHITE, 0.5)
+	if _row.get_child_count():
+		_deck.focus_neighbor_bottom = _row.get_child(0).get_path()
+	else:
+		_deck.focus_neighbor_bottom = NodePath("")
+
+static func _slot() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.09, 0.07, 0.1, 0.88)
+	s.border_color = Color("#b8913f")
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(10)
+	s.shadow_color = Color(0, 0, 0, 0.45); s.shadow_size = 4; s.shadow_offset = Vector2(0, 2)
+	return s
+
+# the relic's name and what it does, on a parchment slip under its icon
+func _show_tip(id: String, at: Control) -> void:
+	_hide_tip()
+	var r = Run.RELIC(id)
+	var nm: String = r.name if r else id
+	var t := Kit.rich("[b]%s[/b]\n%s" % [nm, _cap(Run.describeRelic(id).trim_prefix(nm + ": "))], "InkRich")
+	t.custom_minimum_size.x = 400
+	_tip = Kit.panel("Parchment", t)
+	_tip.name = "RelicTip"
+	_tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tip.z_index = 20
+	add_child(_tip)
+	_tip.position = Vector2(at.global_position.x - global_position.x, _row.position.y + RELIC + 8)
+
+func _hide_tip() -> void:
+	if _tip != null and is_instance_valid(_tip): _tip.queue_free()
+	_tip = null
+
+func _cap(t: String) -> String:
+	return t.substr(0, 1).to_upper() + t.substr(1)

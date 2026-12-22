@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- the Muster screen: splash, loading bar and "Tap to start" over the title (boot.js); ?skipintro skips it -->
+<!-- the Muster screen: splash, loading bar and the start prompt over the title (boot.js); ?skipintro skips it -->
 <script src="boot.js"></script>
 <title>Tug of War: run demo</title>
 <meta name="claude:search" content="A playable run of a tug of war autobattler: buy your first buildings, climb a branching map of battles, shops and events to a boss, and play each battle against an enemy AI. Also a single test battle. Pick six buildings from 36, place them on a growing base grid, and watch your units march up a diagonal lane to fight an enemy AI and destroy its tower. Tap any unit to see its stats. Dark fantasy look with gold accents; a strategy game prototype in the style of lane defence and auto battler games.">
@@ -128,7 +128,7 @@ window.S3 = {
     <div class="titleRow"><button class="btn" id="btnLoadBack" hidden>Title</button><h1 id="loadH">Choose your loadout</h1><span class="chip">Prototype</span></div>
     <div class="mute small" id="loadSub">All numbers are placeholders and every building is a first draft.</div>
     <div class="panel" id="scout"></div>
-    <div class="small"><b>Pick up to 6 buildings.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 boosts that tag's units, 4 your whole army, 6 adds a perk. Partner: a touching building of the same element from another faction.</span></div>
+    <div class="small"><b>Pick up to 6 buildings.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 boosts that tag's units, 4 your whole army, 6 adds a perk.</span></div>
     <div class="filterRow"><span class="flabel">Faction</span><div id="filters" class="filters" role="group" aria-label="Filter by faction"></div></div>
     <div class="filterRow"><span class="flabel">Element</span><div id="filtersE" class="filters" role="group" aria-label="Filter by element"></div></div>
   </div>
@@ -179,10 +179,12 @@ window.S3 = {
 .pl{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--gold,#D9A441);color:#1a1206;font-weight:700;font-size:11px;margin-right:4px;vertical-align:middle}
 .pathChip{font-size:11px}
 .paths{margin-top:6px;font-size:12px;line-height:1.35}
-.paths .ph{font-weight:700;color:var(--gold);margin-bottom:2px}
+.paths .ph{font-weight:700;color:var(--gold);margin-bottom:4px}
 .insp .paths .ph{color:#7a4a12} /* gold text is unreadable on the parchment inspector */
-.paths .path{margin:2px 0}
-.paths .path.on{font-size:13px}
+.paths .pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+.paths .path{padding:6px 8px;border:2px solid #8c6a2c;border-radius:8px;background:#00000014;overflow-wrap:anywhere}
+.paths .path .pn{margin-bottom:2px}
+.paths .or{align-self:center;font-weight:700;font-style:italic}
 #seen .scout{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 #baseWrap{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
 #grid,#foeGrid{--cs:min(52px,calc((100vw - 28px) / var(--gw,5) - 2px));display:grid;grid-template-columns:repeat(var(--gw,5),var(--cs));grid-template-rows:repeat(var(--gh,5),var(--cs));gap:2px;flex:0 0 auto}
@@ -261,7 +263,6 @@ details.panel>summary{cursor:pointer;font-weight:700;min-height:28px;list-style-
 
 <style>
 /* ---------- run layer: shared look ---------- */
-body.inrun #app{padding-top:66px}
 .stone{background:linear-gradient(180deg,#2A2630,#1A1820);border:2px solid #4A4350;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),inset 0 0 0 1px rgba(0,0,0,.5),0 6px 18px rgba(0,0,0,.55)}
 .trim{border-color:#8A6A2E;box-shadow:inset 0 1px 0 rgba(255,220,150,.12),inset 0 0 0 1px rgba(0,0,0,.6),0 0 0 1px #000,0 6px 18px rgba(0,0,0,.6)}
 .banner{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 14px;margin:2px auto 12px;max-width:560px;background:linear-gradient(180deg,#3A2E1C,#221B12);border:2px solid var(--gold);border-radius:10px;box-shadow:0 0 0 2px #000,0 0 22px rgba(217,164,65,.18)}
@@ -314,7 +315,7 @@ button.hudI:active{transform:translateY(1px)}
   radial-gradient(ellipse at 20% 70%,rgba(40,60,40,.35),transparent 50%),
   radial-gradient(ellipse at 80% 40%,rgba(50,45,70,.35),transparent 50%),
   linear-gradient(180deg,#17131A,#1A1D17 60%,#12140F)}
-#mapScroll{position:absolute;inset:0;overflow-y:auto;padding:66px 0 12px}
+#mapScroll{position:absolute;inset:0;overflow-y:auto;padding:0 0 12px}
 #mapField{position:relative;margin:0 auto;width:min(100%,560px)}
 #mapField svg{position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible}
 #mapBoss{position:absolute;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;width:max-content;max-width:calc(100% - 20px);display:flex;gap:8px;align-items:center;font-size:13px;color:#f3ead6;background:#1a1218e6;border:1px solid #8c6a2c;border-radius:12px;padding:6px 12px;pointer-events:none;box-shadow:0 4px 12px #0008}
@@ -362,12 +363,12 @@ button.hudI:active{transform:translateY(1px)}
       <path d="M40 62 L40 44 L53 49 L40 54" fill="#4F7FE0"/><path d="M260 4 L260 -10 L273 -5 L260 0" fill="#D9552E"/>
     </svg>
     <h1>Tug of War</h1>
-    <div class="mute" style="text-align:center;max-width:320px">Run demo. Every number is a placeholder and every building an unreviewed first draft.</div>
+    <div class="mute" id="titleSub" style="text-align:center;max-width:320px">Run demo. Every number is a placeholder and every building an unreviewed first draft.</div>
     <div class="menu">
       <button class="btn gold" id="btnContinueRun" hidden>Continue run</button>
       <button class="btn gold" id="btnNewRun">New run</button>
-      <button class="btn" id="btnCoop">Co-op (2 to 4 players)</button>
-      <button class="btn" id="btnTest">Single battle (test mode)</button>
+      <button class="btn" id="btnCoop">Online Co-op</button>
+      <button class="btn" id="btnTest">Test battle</button>
     </div>
     <div id="titleNote" class="mute" style="font-size:12px;text-align:center;max-width:320px"></div>
   </div>
@@ -391,12 +392,12 @@ button.hudI:active{transform:translateY(1px)}
 
 </div>
 <div id="runHud" hidden><div class="in">
-  <button class="hudI" id="hudMenu" aria-label="Back to the title screen (the run is saved)"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#D9A441" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+  <button class="hudI" id="hudMenu" aria-label="Menu" aria-haspopup="dialog"><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="#D9A441" stroke-width="2.4" stroke-linecap="round"/></svg></button>
   <div class="hudI" id="hudLives" role="img"></div>
   <div class="hudI" id="hudCrowns" role="img"></div>
-  <button class="hudI" id="hudRelics"></button>
   <button class="hudI" id="hudPool"></button>
 </div></div>
+<div id="relicRow" role="group" aria-label="Relics" hidden></div>
 <div id="coopStrip" hidden></div>
 <div id="runModal" hidden><div class="box stone trim" id="runModalBox"></div></div>
 <div id="runBar" hidden><div class="in" id="runBarIn"></div></div>
@@ -449,7 +450,7 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 #screenTitle.s3on .in>.mute,#screenTitle.s3on #titleNote{color:#fff;text-shadow:0 1px 3px #000;background:#120e14a0;padding:4px 10px;border-radius:10px}
 #screenTitle.s3on .menu{padding:14px;background:var(--wood) center/240px,#3b2a1f;border:3px solid #8c6a2c;border-radius:12px;box-shadow:0 6px 16px #000a}
 #screenMap.s3on #mapScroll{display:none}
-#s3Map .s3tip{top:66px;bottom:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
+#s3Map .s3tip{bottom:auto;left:50%;transform:translateX(-50%);white-space:nowrap}
 #screenBattle.s3on #grid{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #s3Board{flex:1 1 100%;height:clamp(240px,40dvh,360px);margin:0}
 /* one battlefield (2026-12-18): your base is in the 3D lane, so the board screen and the button grid step aside, and the
@@ -494,9 +495,35 @@ h1,h2,h3,.cap,.secH,.secT,.card .nm,.banner h2,#phase b,.hudI,.flabel,details.pa
 #coopStrip .p{display:flex;align-items:center;gap:5px;padding:2px 8px;border-radius:10px;background:#1C1A21;border:1px solid #3A3440;white-space:nowrap}
 #coopStrip .p.done{border-color:#6E8F4E}
 #coopStrip .msg{flex-basis:100%;text-align:center;color:var(--mute)}
-body.incoop #app{padding-top:112px}
-body.incoop #mapScroll{padding-top:112px}
-body.incoop #s3Map .s3tip{top:112px}
+body.incoop{--hudH:112px}
+/* the relics you hold, as icons under the bar's left end (Evan, 2026-12-22); --relicH is the row's height, set by run-ui.js,
+   so the screens below start under it */
+body{--hudH:66px;--relicH:0px}
+#relicRow{position:fixed;z-index:28;top:calc(var(--hudH) - 4px);left:max(8px,calc(50% - 490px));display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 16px);pointer-events:none}
+.relicI{pointer-events:auto;width:40px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:9px;border:2px solid #8c6a2c;background:var(--wood,none) center/180px,#3b2a1f;box-shadow:0 2px 6px #000a}
+.relicI .ico{width:26px;height:26px}
+.relicI:hover,.relicI:focus-visible{border-color:#f8dc93}
+#mapScroll,body.inrun #app{padding-top:calc(var(--hudH) + var(--relicH))}
+#s3Map .s3tip{top:calc(var(--hudH) + var(--relicH))}
+#menuList{display:flex;flex-direction:column;gap:8px}
+/* the title always fits: on a screen that isn't tall the smaller choices pair up, and on a very short one they share a row */
+#screenTitle .menu #btnContinueRun,#screenTitle .menu #btnNewRun{grid-column:1/-1}
+@media (max-height:820px){
+  #screenTitle .in,#screenTitle.s3on .in{gap:10px;padding-top:max(12px,2dvh);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+  #screenTitle .menu{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:min(440px,100%)}
+  #screenTitle.s3on .menu{padding:10px}
+  #screenTitle .menu .btn{min-height:46px;padding:6px 8px;font-size:15px;min-width:0}
+}
+@media (max-height:640px){#titleArt{display:none}}
+@media (max-height:480px){
+  #screenTitle .in,#screenTitle.s3on .in{gap:6px;padding-top:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+  #screenTitle h1,#screenTitle.s3on h1{font-size:34px}
+  #titleSub{display:none}
+  #screenTitle #titleNote{max-width:none!important}
+  #screenTitle .menu{grid-template-columns:repeat(4,1fr);width:min(640px,100%)}
+  #screenTitle .menu #btnContinueRun:not([hidden]),#screenTitle .menu #btnContinueRun:not([hidden])+#btnNewRun{grid-column:span 2}
+  #screenTitle .menu .btn{min-height:44px;font-size:14px}
+}
 </style>
 <style>
 /* ---------- building cards and the shop shelf (cards.js; layout in docs/cards.md) ---------- */
@@ -505,19 +532,14 @@ body.incoop #s3Map .s3tip{top:112px}
 .ci.e{background:radial-gradient(circle at 35% 30%,#4a3f4e,#1b1520)}
 .ci.k{background:radial-gradient(circle at 35% 30%,#fbe3a2,#e8b84f 50%,#a8761f)}
 .ci.gem{background:none;border:none;box-shadow:none;color:var(--cb)}.ci.gem svg{width:20px;height:20px}
-.ci.ft{width:auto;height:22px;border-radius:11px;padding:0 6px 0 4px;gap:3px;background:#00000018;border:1px solid #6b4a2466;box-shadow:none;font-size:11px;color:inherit}
-.ci.ft svg{fill:currentColor;opacity:.75}
+.ci.ft{width:auto;height:auto;border-radius:0;margin-left:3px;background:none;border:none;box-shadow:none;color:inherit}
 .cb{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .cs{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:700;font-size:13px}
-.cs svg{width:15px;height:15px;opacity:.8}.cs small{font-weight:400;font-size:11px;opacity:.8}
+.cs svg{width:17px;height:17px}.cs small{font-weight:400;font-size:11px;opacity:.8}
 .cu{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cst{display:flex;flex-wrap:wrap;gap:4px 12px}
 .ab{font-size:13px;line-height:1.35}
-.pt{font-size:13px;line-height:1.35;color:var(--mute)}
-.ptn{display:inline-flex;align-items:center;gap:4px;cursor:help;color:var(--text)}
-.ptn .ci{width:18px;height:18px}.ptn .ci svg{width:12px;height:12px}
-.ptn i{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;border:1px solid currentColor}
-.ptn i.on{color:#2e7d32}.ptn i.off{color:var(--mute)}
+.un{font-family:Cinzel,Georgia,serif}.cu .un{font-size:14px}.uf{margin-left:5px;font-size:12px;font-style:italic;color:var(--mute)}
 .pv{display:block;position:relative;aspect-ratio:6/5;width:100%;border-radius:7px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#fff4d6,#d8c08e 70%,#b89a64);box-shadow:inset 0 0 0 1px #6b4a2455,inset 0 -6px 12px #7a512a33}
 .pv img,.pv svg.flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .pv>.tw,.pv>svg.ico{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center}
@@ -573,7 +595,7 @@ body.incoop #s3Map .s3tip{top:112px}
 .cc .ccT{display:flex;flex-direction:column;gap:4px;min-width:0}
 /* the build menu in battle: a small picture and badges */
 .bc .pv{width:100%;aspect-ratio:2/1;margin-bottom:3px}
-.bc .cb{margin:2px 0}.bc .ci{width:18px;height:18px}.bc .ci svg{width:12px;height:12px}
+.bc .cb{margin:2px 0}.bc .ci:not(.ft){width:18px;height:18px}.bc .ci:not(.ft) svg{width:12px;height:12px}
 @media (min-width:700px){.offer.wares{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.insp .pv.big{flex-basis:150px;width:150px}.offer.startWares{grid-template-columns:repeat(4,1fr)}}
 @media (min-width:940px){.offer.startWares{grid-template-columns:repeat(8,1fr)}}
 </style>

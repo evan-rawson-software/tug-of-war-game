@@ -12,7 +12,7 @@ A run: pick 4 of 6 starting buildings, travel the run map, choose up to six buil
 
 ### Co-op
 
-Each player opens the demo on their own device and taps **Co-op**. One taps **Host a room** and reads out the 4-letter code; the others type it and tap **Join room**. The host taps **Start the run** once 2 to 4 players are in. Everyone shares one wider lane, the map, the lives and the tower; the next stop is a team vote, and each round starts when everyone taps Ready. The host's page runs the game, so it has to stay open. A join from a second real device has not been tested yet.
+Each player opens the demo on their own device and taps **Online Co-op**. One taps **Host a room** and reads out the 4-letter code; the others type it and tap **Join room**. The host taps **Start the run** once 2 to 4 players are in. Everyone shares one wider lane, the map, the lives and the tower; the next stop is a team vote, and each round starts when everyone taps Ready. The host's page runs the game, so it has to stay open. A join from a second real device has not been tested yet.
 
 ## What is here
 
@@ -56,7 +56,7 @@ Each player opens the demo on their own device and taps **Co-op**. One taps **Ho
 | `gamepad.js` | Controller and keyboard play on every screen. |
 | `audio.js` | Battle sounds (all made in code, nothing to credit) and the Settings menu. |
 | `music.js`, `music/` | A track for each screen, crossfading between them. Eight tracks by Tanner Helland under CC BY 4.0: see `docs/credits.md`. |
-| `boot.js` | The splash and the Muster loading screen, then "Tap to start" (the first tap music needs). |
+| `boot.js` | The splash and the Muster loading screen, then "Tap to enter the battlefield" (the first tap music needs). |
 
 ## Checks
 

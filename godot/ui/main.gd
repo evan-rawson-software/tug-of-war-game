@@ -71,6 +71,7 @@ var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
 var kbd_mode := false
 var busy := false                  # a transition or travel is running: input waits
+var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
 var _play_acc := 0.0
 var _battle_info := {}             # what the running battle needs when it ends
 var _look := Vector2.ZERO
@@ -140,8 +141,13 @@ func _on_settings(section: String) -> void:
 		if battle_node != null: battle_node.set_access(battle_access())
 
 # ---------- screens ----------
+# Asking for the screen that already shows (a reroll, a pick, a buy, a new co-op view of the same step) refreshes it in
+# place (Evan, 2026-12-22: "the whole screen goes dark. don't do that"): no curtain and no slide-in, and the scroll,
+# the chosen card and the controller's focus stay where they were (screen.gd place and put_back).
 func show_screen(name: String, data := {}, now := false) -> void:
-	var fade := not (now or instant or GameSettings.calm()) and screen != null
+	var again: bool = screen != null and name == screen_name
+	var fade := not (now or again or instant or GameSettings.calm()) and screen != null
+	var place: Dictionary = screen.place() if again else {}
 	if fade:
 		busy = true
 		var tw := create_tween()
@@ -155,6 +161,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	var s: Control = SCREENS[name].new()
 	s.main = self
 	s.name = name.capitalize()
+	s.again = again
 	screen = s
 	screen_name = name
 	holder.add_child(s)
@@ -178,7 +185,11 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		await tw2.finished
 	curtain.color.a = 0.0
 	busy = false
-	focus_default()
+	if again:
+		_refreshed_at = Time.get_ticks_msec()
+		s.put_back(place)
+	else:
+		focus_default()
 	if s.guide_screen != "" and is_instance_valid(s):
 		guide.on_screen(s.guide_screen)
 
@@ -321,39 +332,24 @@ func overlays_close_modals() -> void:
 	for c in overlays.get_children():
 		if c is Modal: c.queue_free()
 
-func show_relics() -> void:
-	var v := Kit.vbox(14)
-	if run.relics.is_empty():
-		v.add_child(Kit.label("No relics yet. Win them from elites or buy them in markets.", "Ink", true))
-	for id in run.relics:
-		var r = Run.RELIC(id)
-		var row := Kit.hbox(14)
-		row.add_child(Kit.icon(Icons.relic(id, 96), 56))
-		var t := Kit.rich("[b]%s[/b]\n%s" % [r.name if r else id, Run.describeRelic(id).trim_prefix((r.name if r else "") + ": ")], "InkRich")
-		t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(t)
-		v.add_child(row)
-	v.add_child(Kit.label(tower_line(), "InkSmall", true))
-	modal("Relics", v, 900, 520)
-
 func show_pool() -> void:
 	var v := Kit.vbox(12)
-	v.add_child(Kit.label("Your pool carries over between battles. Bring up to %d to each one." % int(Run.CFG().loadout), "Ink", true))
+	if tower_line() != "": v.add_child(Kit.label(tower_line(), "InkBold", true))
 	var g := GridContainer.new(); g.columns = 2
 	g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 24)
 	for p in run.pool:
 		var d = Run.defFor(p)
-		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p)})
+		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p), "still": true})
 		sh.custom_minimum_size.x = 640
 		g.add_child(sh)
 	v.add_child(g)
-	modal("Your pool", v, 1500)
+	modal("Your deck", v, 1500)
 
 func tower_line() -> String:
 	var t: Dictionary = run.get("tower", {})
 	if float(t.get("hp", 0)) > 0 or float(t.get("dmg", 0)) > 0:
 		return "Tower bonus: +%d HP · +%d DMG" % [int(t.hp), int(t.dmg)]
-	return "Tower bonus: none yet (buy one in a market)."
+	return ""
 
 func pool_title(p: Dictionary) -> String:
 	var parts := []
@@ -461,6 +457,8 @@ func act(ok: bool) -> void:
 # one action on this player's run, by name (the screens' buttons): solo runs go through Run's rules here, co-op runs go
 # to the host (the answer comes back as a new view)
 func run_act(name: String, args: Array = []) -> void:
+	# the same button is back under the pointer at once after a refresh in place: a double click must not take two
+	if not instant and Time.get_ticks_msec() - _refreshed_at < 250: return
 	if coop != null:
 		if not coop.act(name, args): GameAudio.ui("deny")
 		return
@@ -477,7 +475,7 @@ func go() -> void:
 	match run.phase:
 		"map": show_screen("map")
 		"loadout": to_loadout()
-		"start-shop": _show_start_shop()
+		"start-shop": show_screen("start_shop")
 		"reward": show_screen("offer")
 		"shop": show_screen("shop")
 		"event": show_screen("event")
@@ -487,11 +485,6 @@ func go() -> void:
 			chronicle.end_run(run)
 			show_screen("end")
 		_: show_screen("map")
-
-# buying and rerolling in the starting shop draw it again in place: no fade, and the shelf keeps your place
-func _show_start_shop() -> void:
-	if screen_name == "start_shop" and screen != null and is_instance_valid(screen): screen.refresh()
-	else: show_screen("start_shop")
 
 # Echoes (src/echo.js assign): the normal battle stops you can reach next may get an Echo instead of the AI, decided once
 # per stop; floor 1 is always the AI (owner's decision: "AI first floor")
@@ -751,7 +744,7 @@ func _coop_go() -> void:
 		show_screen("coop_wait"); return
 	match run.phase:
 		"map": show_screen("map")
-		"start-shop": _show_start_shop()
+		"start-shop": show_screen("start_shop")
 		"reward": show_screen("offer")
 		"shop": show_screen("shop")
 		"event": show_screen("event")

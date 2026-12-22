@@ -8,6 +8,7 @@ const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const UnitStage := preload("res://godot/ui/core/unit_stage.gd")
 
 static func _gs() -> Node:
 	return Engine.get_main_loop().root.get_node_or_null("GameSettings")
@@ -142,6 +143,7 @@ static func icon(tex: Texture2D, px := 36, tip := "") -> TextureRect:
 	t.custom_minimum_size = Vector2(px, px)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # icons are drawn larger than they show
 	t.tooltip_text = tip
 	t.mouse_filter = Control.MOUSE_FILTER_PASS if tip != "" else Control.MOUSE_FILTER_IGNORE
 	return t
@@ -180,38 +182,47 @@ static func ribbon(title: String, sub := "", colour := "red") -> Control:
 	return v
 
 # ---------- badges for a building ----------
+# faction, element and rarity, and the aura mark on the few buildings that send no units (what a spawner is and what
+# its unit is like show in its picture and its unit: Evan, 2026-12-22: "don't display icons for Spawner or unit type")
 static func badges(def: Dictionary, px := 34, foot := false) -> HBoxContainer:
 	var h := hbox(4)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(icon(Icons.faction(def.faction, px * 2), px, def.faction + " faction"))
 	h.add_child(icon(Icons.element(def.element, px * 2), px, def.element + " element"))
-	h.add_child(icon(Icons.brass(def.kind, px * 2), px, CT.KIND_TIP.get(def.kind, def.kind)))
-	if def.get("unit") != null:
-		h.add_child(icon(Icons.brass(def.unit.kind, px * 2), px, CT.ROLE_TIP.get(def.unit.kind, def.unit.kind)))
+	if def.kind == "aura": h.add_child(icon(Icons.brass("aura", px * 2), px, CT.AURA_TIP))
 	h.add_child(icon(Icons.rarity(def.rarity, px * 2), px, def.rarity + " rarity"))
 	if foot:
-		var f := label("%d×%d" % [int(def.w), int(def.h)], "InkBold")
-		f.tooltip_text = "Takes %d×%d tiles" % [int(def.w), int(def.h)]
-		f.mouse_filter = Control.MOUSE_FILTER_PASS
-		h.add_child(f)
+		h.add_child(spacer(8))
+		h.add_child(footprint(def))
 	return h
+
+# the building's footprint as a little plan of tiles, whatever its shape
+static func footprint(def, cell := 17, turned := false) -> TextureRect:
+	var cells := CT.cells_of(def, turned)
+	var t := icon(Icons.footprint(cells, cell), cell, CT.cells_tip(cells))
+	t.custom_minimum_size = Icons.footprint_size(cells, cell)
+	t.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	t.name = "Footprint"
+	return t
 
 static func armor_glyph(at: String) -> String:
 	return "ArmorLight" if at == "Light" else at
 
-# ---------- the stat sheet (inspector, hover, pool list): docs/cards.md ----------
-# o: {title (extra line under the name), path, extra (BBCode added at the end), picture (Texture2D), head (head start)}
+# ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
+# o: {title (extra line under the name), extra (BBCode added at the end), picture (Texture2D), still (true: the unit
+# only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
-	var v := vbox(8)
+	var v := vbox(12)
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
 	var top := hbox(14)
 	if o.get("picture") != null:
 		var p := icon(o.picture, 150)
 		p.custom_minimum_size = Vector2(170, 148)
 		top.add_child(p)
-	var tv := vbox(6)
+	var tv := vbox(8)
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	var nm := label(def.name, "InkHeading", true)
 	tv.add_child(nm)
 	if str(o.get("title", "")) != "":
@@ -220,42 +231,84 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	top.add_child(tv)
 	v.add_child(top)
 	var bb := CT.ability_bb(def)
-	if def.kind == "aura":
-		bb += "\n[color=#6b5638]Touching spawners also deal +%s damage (+%s per level).[/color]" % [CT.pct(GD.CFG.supportDmg), CT.pct(GD.CFG.supportStep)]
-	v.add_child(rich(bb, "InkRich"))
 	if def.get("unit") != null:
 		var u: Dictionary = def.unit
-		var row := hbox(10)
+		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		var nlab := "%d× %s" % [int(u.n), u.name]
-		row.add_child(chip(Icons.glyph("count", Pal.INK, 48), nlab, "InkBold", 26, "%d %s%s each round" % [int(u.n), u.name, "s" if int(u.n) > 1 else ""]))
-		row.add_child(icon(Icons.brass(u.dt, 64), 32, CT.dmg_tip(u.dt)))
-		row.add_child(icon(Icons.brass(armor_glyph(u.at), 64), 32, CT.arm_tip(u.at)))
+		row.add_child(UnitStage.new().setup(def, v if o.get("still", false) else null))
+		var who := vbox(4)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.alignment = BoxContainer.ALIGNMENT_CENTER
+		var lead := label(CT.unit_lead(def), "InkBold", true)
+		lead.add_theme_color_override("font_color", Color("#7a4a0e"))
+		lead.tooltip_text = CT.ROLE_TIP.get(u.kind, "")
+		lead.mouse_filter = Control.MOUSE_FILTER_PASS
+		lead.name = "UnitLead"
+		who.add_child(lead)
+		who.add_child(rich(bb, "InkRich"))
+		row.add_child(who)
 		v.add_child(row)
-		var st := hbox(16)
+		var st := HFlowContainer.new()
+		st.add_theme_constant_override("h_separation", 18); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
-		st.add_child(chip(Icons.glyph("hp", Color("#a8382b"), 48), CT.num(u.hp), "Ink", 24, "Health"))
-		st.add_child(chip(Icons.glyph("dmg", Pal.INK, 48), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "Ink", 24, "Damage per attack, every %s seconds" % CT.num(u.ivl)))
-		st.add_child(chip(Icons.glyph("range", Pal.INK, 48), CT.num(u.rng), "Ink", 24, "Range"))
-		st.add_child(chip(Icons.glyph("speed", Pal.INK, 48), CT.num(u.spd), "Ink", 24, "Speed"))
+		st.add_child(chip(Icons.heart(), CT.num(u.hp), "InkBold", 30, "Health"))
+		st.add_child(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)))
+		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
+		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
+		st.add_child(hbox(6, [icon(Icons.brass(u.dt, 64), 32, CT.dmg_tip(u.dt)), icon(Icons.brass(armor_glyph(u.at), 64), 32, CT.arm_tip(u.at))]))
 		v.add_child(st)
-	var pr := hbox(8)
-	pr.mouse_filter = Control.MOUSE_FILTER_PASS
-	pr.add_child(icon(Icons.element(def.element, 64), 30, CT.partner_who(def)))
-	var pt := rich("[b]Partner[/b]  " + CT.partner_line(def), "InkRich")
-	pt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pt.tooltip_text = CT.partner_who(def)
-	pr.add_child(pt)
-	v.add_child(pr)
+	else:
+		if def.kind == "aura":
+			bb += "\n[color=#6b5638]Touching spawners also deal +%s damage (+%s per level).[/color]" % [CT.pct(GD.CFG.supportDmg), CT.pct(GD.CFG.supportStep)]
+		v.add_child(rich(bb, "InkRich"))
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
-		var ph := label("Upgrade paths: pick one at level %d in battle" % int(GD.CFG.pathLevel), "InkSmall", true)
-		v.add_child(ph)
-		for p in paths:
-			v.add_child(rich("[color=#8a5a14][b]%s[/b][/color]  [b]%s:[/b] %s%s" % [p[0], p[1], p[2], (" [color=#6b5638]Grows with each level after %d.[/color]" % int(GD.CFG.pathLevel)) if p[3] else ""], "InkRich"))
+		v.add_child(paths_row(paths))
 	if str(o.get("extra", "")) != "":
 		v.add_child(rich(o.extra, "InkRich"))
+	if o.get("still", false):   # in a list a controller steps from sheet to sheet, and the one it is on moves
+		v.focus_mode = Control.FOCUS_ALL
+		v.focus_entered.connect(v.queue_redraw)
+		v.focus_exited.connect(v.queue_redraw)
+		v.draw.connect(func():
+			if v.has_focus(): v.draw_style_box(Theme_.sbt("focus.png", 30, Vector4.ZERO, 9.0), Rect2(Vector2(-10, -8), v.size + Vector2(20, 16))))
 	return v
+
+# the two upgrade paths side by side with "or" between them: only one can be picked
+static func paths_row(paths: Array) -> Control:
+	var v := vbox(6)
+	v.name = "Paths"
+	var both: bool = paths.all(func(p): return p[3])
+	v.add_child(label("Pick one at level %d.%s" % [int(GD.CFG.pathLevel), " It grows every level after." if both else ""], "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER))
+	var h := hbox(8)
+	for p in paths:
+		if h.get_child_count():
+			var o := label("or", "InkBold")
+			o.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			h.add_child(o)
+		var b := vbox(4)
+		var t := label(p[1], "InkBold", true, HORIZONTAL_ALIGNMENT_CENTER)
+		t.add_theme_color_override("font_color", Color("#7a4a0e"))
+		b.add_child(t)
+		b.add_child(rich(p[2] + (" [color=#6b5638]Grows every level after.[/color]" if p[3] and not both else ""), "InkRich"))
+		var box := PanelContainer.new()
+		box.add_theme_stylebox_override("panel", path_box())
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		box.mouse_filter = Control.MOUSE_FILTER_PASS
+		box.add_child(b)
+		h.add_child(box)
+	v.add_child(h)
+	return v
+
+static func path_box() -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(1.0, 0.96, 0.84, 0.5)
+	s.border_color = Color("#a47a30")
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(8)
+	s.content_margin_left = 12; s.content_margin_right = 12; s.content_margin_top = 8; s.content_margin_bottom = 12
+	s.shadow_color = Color(0.2, 0.1, 0.0, 0.18); s.shadow_size = 3; s.shadow_offset = Vector2(0, 2)
+	return s
 
 # ---------- confirm-by-second-press buttons (selling, replacing a saved run; src/run-ui.js twoTap) ----------
 static func two_tap(b: Button, label_again: String, fn: Callable, secs := 6.0) -> void:

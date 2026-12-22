@@ -1,13 +1,12 @@
 # The starting shop (src/run-ui.js): the run opens with 160 crowns to spend on 8 buildings, one free reroll, and "Spend
 # it or lose it" (Evan, 2026-12-21): crowns left over are gone once the run begins. It is the market's shelf (shop.gd)
-# with your deck so far under it. Buying and rerolling draw it again in place (refresh), so nothing fades and the shelf
-# keeps your place.
+# with your deck so far under it.
 extends "res://godot/ui/screens/shop.gd"
 
 const COLS := 4
 const CARD_W := 166
 
-func enter(d := {}) -> void:
+func enter(_d := {}) -> void:
 	guide_screen = "startShop"
 	var run: Dictionary = main.run
 	var items: Array = run.shop.items
@@ -15,9 +14,7 @@ func enter(d := {}) -> void:
 	col.add_child(Kit.ribbon(Run.NAMES().get("startShop", "The Quartermaster"), "", "teal"))
 	col.add_child(_purse(run))
 	col.add_child(Kit.spacer(0, 0, true))
-	var o := {"inspector": make_inspector(), "columns": COLS, "width": CARD_W, "gap": 14}
-	if d.has("sel"): o.sel = d.sel
-	_stock(items, o)
+	_stock(items, {"inspector": make_inspector(), "columns": COLS, "width": CARD_W, "gap": 14})
 	_shelf.set_meta("tut", "startWares")
 	col.add_child(centered(_shelf))
 	col.add_child(Kit.spacer(0, 0, true))
@@ -33,18 +30,6 @@ func enter(d := {}) -> void:
 	if _can_spend(run): Kit.two_tap(bg, "Lose %d crowns?" % int(run.crowns), begin)
 	else: bg.pressed.connect(begin)
 	action_bar([bg])
-
-# the run's rules changed something here (a buy, the reroll): the same screen again, where you left it
-func refresh() -> void:
-	var sel := _shelf.sel if _shelf else 0
-	for c in get_children():
-		c.name = "Old"
-		c.visible = false
-		c.queue_free()
-	still = true
-	enter({"sel": sel})
-	main.hud.refresh(main.run)
-	main.focus_default()
 
 # leftover crowns that could still buy something in stock: beginning asks once more
 func _can_spend(run: Dictionary) -> bool:
@@ -133,6 +118,3 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 	var w := super(i, it)
 	w.gold = int(GD.DEF[it.id].cost)   # its gold cost in battle, as on the reward cards
 	return w
-
-func _buy(i: int) -> void:
-	main.run_act("shopBuy", [i])

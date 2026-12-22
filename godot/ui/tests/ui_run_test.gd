@@ -294,13 +294,13 @@ func start_shop_checks() -> void:
 		if spawner == "" and GD.DEF[id].kind == "spawner" and GD.DEF[id].rarity == "Gold": spawner = id
 		if aura == "" and GD.DEF[id].kind == "aura" and GD.DEF[id].rarity == "Gold": aura = id
 	main.run.shop.items = [{"kind": "building", "id": aura, "price": 90.0, "sold": false}, {"kind": "building", "id": spawner, "price": 90.0, "sold": false}]
-	s.refresh(); await frames(2)
+	main.go(); await frames(2); s = main.screen
 	s._shelf.select(0, true); await frames(2)
 	var bb := buy_button(s)
 	ok(bb.disabled and bb.text == "Buy units first", "an aura that would strand you can't be bought (%s)" % bb.text)
 	s._buy(0); await frames(2)
 	ok(main.run.pool.is_empty() and int(main.run.crowns) == 160, "and buying it changes nothing")
-	main.run = own; s.refresh(); await frames(2)
+	main.run = own; main.go(); await frames(2); s = main.screen
 	# buying: in place, with no fade, on the same card
 	main.instant = false
 	var k: int = range(8).filter(func(i): return Run.isSpawner(main.run.shop.items[i].id))[-1]
@@ -308,18 +308,20 @@ func start_shop_checks() -> void:
 	bb = buy_button(s)
 	var price := int(main.run.shop.items[k].price)
 	ok(bb.text == "Buy: %d crowns" % price and not bb.disabled, "the buy button names the price (%s)" % bb.text)
+	await create_timer(0.3).timeout   # a press right after a refresh is ignored (main.gd run_act)
 	bb.pressed.emit()
-	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen == s, "buying redraws the shop in place, without the fade")
-	await frames(2)
+	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen_name == "start_shop", "buying redraws the shop in place, without the fade")
+	await frames(2); s = main.screen
 	ok(int(main.run.crowns) == 160 - price and main.run.pool.size() == 1 and main.run.shop.items[k].sold, "buying takes the price and adds the building")
 	ok(s._shelf.sel == k and buy_button(s).text == "Sold", "the shelf stays on the card, now sold")
 	ok(find_label(s.find_child("Deck", true, false), GD.DEF[main.run.pool[0].id].name) != null, "your deck shows it")
 	ok(int(main.load_saved().crowns) == 160 - price, "the buy is saved")
 	# the reroll: the unsold wares change, once
 	var ids: Array = main.run.shop.items.map(func(x): return x.id)
+	await create_timer(0.3).timeout
 	find_button(s, "Free reroll").pressed.emit()
-	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen == s, "rerolling too")
-	await frames(2)
+	ok(not main.busy and main.curtain.color.a == 0.0 and main.screen_name == "start_shop", "rerolling too")
+	await frames(2); s = main.screen
 	var now: Array = main.run.shop.items.map(func(x): return x.id)
 	ok(now != ids and now[k] == ids[k] and main.run.shop.items[k].sold, "the reroll changes the unsold wares only")
 	ok(find_button(s, "Free reroll") == null, "the reroll button is gone once used")
@@ -425,7 +427,7 @@ func pad_smoke() -> void:
 		ok(root.gui_get_focus_owner() == s._shelf.tile(at), "pad: the shelf's card %d has the focus" % at)
 		var it: Dictionary = main.run.shop.items[at]
 		if Run.isSpawner(it.id) and Run.buyBlock(main.run, at) == "":
-			await press("ui_accept")
+			await press("ui_accept"); s = main.screen
 			ok(it.sold and main.run.pool.size() == 1, "pad: A on the focused card buys it")
 			ok(s._shelf.sel == at and root.gui_get_focus_owner() == s._shelf.tile(at), "pad: the focus stays on the card bought")
 		else:
@@ -433,7 +435,7 @@ func pad_smoke() -> void:
 			await press("ui_right" if guard != 4 else "ui_down")
 			ok(s._shelf.sel != at, "pad: the stick moves along the shelf")
 	ok(Run.canStart(main.run), "pad: a spawner was bought")
-	await press("tow_alt")
+	await press("tow_alt"); s = main.screen
 	ok(int(main.run.shop.rerolls) == 0 and find_button(main.screen, "Free reroll") == null, "pad: Y uses the free reroll")
 	ok(root.gui_get_focus_owner() == s._shelf.tile(s._shelf.sel), "pad: the focus goes back to the shelf after the reroll")
 	await press("tow_main")

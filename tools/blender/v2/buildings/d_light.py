@@ -1,4 +1,4 @@
-# Dawn Cannon (Dwarves, Light spawner, 2x2): a round rune-cut bastion with a crenellated parapet, and on it the Dawn
+# Dawnfire Battery (Dwarves, Light spawner, 2x2): a round rune-cut bastion with a crenellated parapet, and on it the Dawn
 # Cannon itself: a great brass barrel with a sunburst muzzle ring and a glowing rune band, on a wheeled carriage. A
 # pyramid of glowing breach shells, powder kegs, a carved gate in the drum, and a bronze mast crowned with a sun disc.
 import os, sys, math

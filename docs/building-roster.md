@@ -110,7 +110,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path A, Rune of Binding: Hits also slow the target by 30%. Grows 25% of 0.3 per level after 4.
 - Path B, Spreading rune: The weakness rune also lands on 2 enemies near the target. Does not grow.
 
-**Dawn Cannon** (Light, spawner, Silver, 2x2, 95 gold)
+**Dawnfire Battery** (Light, spawner, Silver, 2x2, 95 gold)
 - Unit: 1 x Dawn Cannon, siege, Siege damage, Heavy armor. Health 240, damage 45 every 4.5s, range 24, speed 3.5.
 - Ability: Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.
 - Partner effect: Units of a touching Light building of another faction deal 50% more damage to the tower.
@@ -228,7 +228,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path A, Soul siphon: Life drain rises from 30% to 60%. Grows 25% of 0.6 per level after 4.
 - Path B, Withering touch: Hits stop the target healing or regenerating for 3 seconds. Grows 25% of 3 per level after 4.
 
-**Bonehurler** (Earth, spawner, Silver, 2x2, 75 gold)
+**Boneyard** (Earth, spawner, Silver, 2x2, 75 gold)
 - Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 200, damage 45 every 3.4s, range 22, speed 3.5.
 - Ability: Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.
 - Partner effect: Units of a touching Earth building of another faction have 20% more health.

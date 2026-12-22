@@ -25,6 +25,8 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
 const Minimap := preload("res://godot/battle_ui/minimap.gd")
 const Portrait := preload("res://godot/battle_ui/portrait.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 
 signal quit_confirmed
 signal start_round_pressed
@@ -169,7 +171,7 @@ func _build() -> void:
 	round_title = UI.label("Round 1", 27, Color(P.GOLD_LIGHT), "display", 5); round_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	round_sub = UI.label("Build phase", 15.5, P.TEXT, "bold", 3); round_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	rv.add_child(round_title); rv.add_child(round_sub)
-	timer_bar = Bar.new(); timer_bar.name = "RoundTimer"; timer_bar.kind = 2; timer_bar.custom_minimum_size = Vector2(UI.px(190), UI.px(9)); rv.add_child(timer_bar)
+	timer_bar = Bar.new(); timer_bar.name = "RoundTimer"; timer_bar.kind = 2; timer_bar.custom_minimum_size = Vector2(UI.px(190), UI.px(8)); rv.add_child(timer_bar)
 	rp.custom_minimum_size.x = UI.px(240)
 	root.add_child(rp)
 	overtime_chip = UI.panel("red", Vector4(14, 3, 14, 4)); overtime_chip.name = "Overtime"
@@ -484,9 +486,10 @@ func _commands() -> Array:
 				var pr: float = ctl.price(def)
 				var own: int = ctl.owned(def)
 				var hs: int = ctl.head_start(id)
-				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s %s %s%s  [b]%d×%d[/b]   %s\n" % [def.name, c.key,
-					UI.img("f_" + def.faction, 18), UI.img("e_" + def.element, 18), UI.img("k_" + def.kind, 18), (" " + UI.img("k_" + def.unit.kind, 18)) if def.get("unit") != null else "", def.w, def.h, UI.coin(pr, 15)]
+				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s   %s   %s\n" % [def.name, c.key, _tags(def, 18),
+					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
+				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
 				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d)
 				if own: tipt += "\n[color=#d8cbb0]Owned %d · each copy costs more[/color]" % own
 				if hs > 0: tipt += "\n[color=#9fe0a0]Head start: arrives at level %d[/color]" % (1 + hs)
@@ -498,7 +501,7 @@ func _commands() -> Array:
 				if sp.turnable:
 					var tb := _named_cmd("Turn")
 					out[free[0]] = {"btn": tb, "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
-						"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]\nNow %d wide by %d deep." % [sp.foot.x, sp.foot.y], "act": func(): ctl.turn()}
+						"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
 				var cx := _named_cmd("CancelPlacing")
 				out[mini(free[1] if sp.turnable else free[0], 10)] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
@@ -647,21 +650,20 @@ func _details_refresh() -> void:
 	if def == null: return
 	var b = ctl.building(ctl.sel_uid)
 	portrait.show_building(def, b.level if b != null else 1 + ctl.head_start(def.id))
-	var f: Vector2i = Vector2i(b.w, b.h) if b != null else ctl.foot(def)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.px(20 * UI.text_k), def.name]
 	head += ("[b][color=#f0cf85]Level %d[/color][/b]  " % b.level) if b != null else "[color=#b8ad99]Placing[/color]  "
-	head += "%s %s %s%s  [b]%d×%d[/b]" % [UI.img("f_" + def.faction, 19), UI.img("e_" + def.element, 19), UI.img("k_" + def.kind, 19),
-		(" " + UI.img("k_" + def.unit.kind, 19)) if def.get("unit") != null else "", f.x, f.y]
+	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
 	if b != null and b.path != null: head += "   [b][color=#f0cf85]Path %s:[/color][/b] %s" % [b.path, def.paths[b.path].name]
 	details_head.text = head
-	var body: String = ctl.info_text().replace("#8a5a10", "#f0cf85")
 	var sp: Dictionary = ctl.strip()
-	if sp.mode == "building" and (sp.pending or sp.at_pick):
-		var pre := "[b][color=#ffe08a]%s[/color][/b]\n" % ("Pick a path for this battle:" if sp.pending else "Level %d picks a path for this battle:" % (b.level + 1))
-		for p in ["A", "B"]:
-			pre += "[b][color=#f0cf85]%s  %s[/color][/b]  %s\n" % [p, def.paths[p].name, def.paths[p].text]
-		body = pre + body
+	var picking: bool = sp.mode == "building" and (sp.pending or sp.at_pick)   # the two paths come first when it's time to pick
+	var body: String = ctl.info_text(not picking).replace("#8a5a10", "#f0cf85")
+	if picking: body = ctl.paths_boxes(def) + "\n" + body
 	details_body.text = body
+
+# a building's faction and element, and the aura mark on the few that send no units
+func _tags(def: Dictionary, px: float) -> String:
+	return UI.img("f_" + def.faction, px) + " " + UI.img("e_" + def.element, px) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
 
 func _unit_refresh() -> void:
 	var u: Dictionary = ctl.unit_info()

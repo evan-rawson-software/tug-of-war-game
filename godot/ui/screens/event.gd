@@ -12,6 +12,7 @@ var _keys: Array = []
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "camp"
+func shelf_node() -> Node: return _shelf
 
 func enter(d := {}) -> void:
 	guide_screen = "event"
@@ -32,7 +33,7 @@ func enter(d := {}) -> void:
 				"actions": func(): return [_choose_btn(k)]})
 		col.add_child(section("Choose a building for the head start"))
 		if items.is_empty():
-			col.add_child(Kit.label("No building in your pool can take a head start.", "Sub"))
+			col.add_child(Kit.label("No building in your deck can take a head start.", "Sub"))
 		else:
 			_shelf = Shelf.new()
 			_shelf.setup(items, {"inspector": box, "sel": 0, "columns": mini(6, items.size()), "width": 172, "gap": 16})
@@ -81,7 +82,7 @@ func enter(d := {}) -> void:
 				b2.icon = Icons.faction(t, 64) if pick.axis == "faction" else Icons.element(t, 64)
 				tags.add_child(b2)
 			col.add_child(centered(tags))
-			col.add_child(Kit.label("Units and ability stay the same; only the tag for bonuses and partners changes.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+			col.add_child(Kit.label("Units and ability stay the same; only the tag for bonuses changes.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var shown = p if p != null else Run.entry(run, _keys[0]) if not _keys.is_empty() else null
 	if shown != null:
 		var sd: Dictionary = Run.defFor(shown).duplicate()
@@ -99,7 +100,7 @@ func enter(d := {}) -> void:
 	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "back"), ok], note)
 
 func _set_pick(np: Dictionary) -> void:
-	main.show_screen("event", {"pick": np}, true)
+	main.show_screen("event", {"pick": np})
 
 func _choose_btn(k: String) -> Button:
 	var b := Kit.btn("Choose: take the head start", "gold", func(): main.run_act("eventChoose", [{"key": k}]), "main")

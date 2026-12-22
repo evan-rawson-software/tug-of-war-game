@@ -1,4 +1,4 @@
-# Bonehurler (Undead, Earth, 2x2 spawner of the Bonehurler): a sunken bone-yard where a catapult built from a ribcage
+# Boneyard (Undead, Earth, 2x2 spawner of the Bonehurler): a sunken bone-yard where a catapult built from a ribcage
 # stands cocked, its long femur arm ending in a giant skeletal hand that cups a glowing skull; behind it an ossuary
 # workshop with a wall of skulls under a rusted roof, a skull ammo pile, an open grave with a hand clawing out,
 # mossy boulders and grave dirt (Earth), and a ragged war banner on the engine.

@@ -10,7 +10,7 @@
     deathBurst: 'Explodes on death', growOnKill: 'Bloodlust', execute: 'Finisher', shred: 'Sunder', weaken: 'Rune of Weakness', pierce: 'Piercing shot',
     harpoon: 'Harpoon', backline: 'Targets the back line', regen: 'Regeneration', bristle: 'Bristle', burn: 'Burn', chain1: 'Chains to 1 extra enemy',
     towerDive: 'Tower dive', launch: 'Flings goblins', summonOnKill: 'Kills rise as Skeletons', harvest: 'Soul harvest', ramp: 'Ramping damage',
-    ward: '20% less damage taken', charge: 'Thunder charge', consecrate: 'Consecrate', devoted: 'Consecrate partner', spray: 'Flame spray', ignite: 'Sets targets burning',
+    ward: '20% less damage taken', charge: 'Thunder charge', consecrate: 'Consecrate', spray: 'Flame spray', ignite: 'Sets targets burning',
     quake: 'Quake', howl: 'Howl', hex: 'Hex', spears: 'Set spears', challenge: 'Challenge', feast: 'Bone feast', stomp: 'Brimstone stomp',
   };
   const $ = id => document.getElementById(id);
@@ -48,7 +48,7 @@
     host.innerHTML = '';
     names.forEach(name => { const b = el('button', 'btn', name); b.setAttribute('aria-pressed', String(cur === name)); b.onclick = () => { set(name); renderLoadout(); }; host.appendChild(b); });
   }
-  // a building card: the compact layout from cards.js (picture, icons, short ability, partner)
+  // a building card: the compact layout from cards.js (picture, icons, unit, short ability)
   function cardBody(card, b, extra) {
     card.insertAdjacentHTML('beforeend', Cards.compact(b, { title: extra || '' }));
     return card;
@@ -56,7 +56,7 @@
   let loadSel = null; // the building whose stats show on the loadout shelf
   function renderLoadout() {
     $('loadH').textContent = runCtx ? runCtx.title : 'Choose your loadout';
-    $('loadSub').textContent = runCtx ? 'Pick up to 6 from your pool. Your base resets every battle; only the pool carries over.' : 'All numbers are placeholders and every building is a first draft.';
+    $('loadSub').textContent = runCtx ? 'Pick up to 6 from your deck. Your base resets every battle; only the deck carries over.' : 'All numbers are placeholders and every building is a first draft.';
     $('btnLoadBack').hidden = !!runCtx;
     filterRow($('filters'), ['All'].concat(FACTIONS), filter, v => { filter = v; });
     filterRow($('filtersE'), ['All'].concat(ELEMENTS), filterE, v => { filterE = v; });
@@ -132,7 +132,7 @@
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
       const pr = Game.cost(side, b), owned = side.placed.filter(p => p.def === b).length;
-      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), Cards.preview(b) + `<b>${esc(b.name)}</b><div class="cb">${Cards.icon.faction(b.faction)}${Cards.icon.element(b.element)}${Cards.icon.kind(b.kind)}</div>${Game.foot(b, rot && selCard === b.id).join('×')}${owned ? ' · Owned ' + owned : ''}${side.head && side.head[b.id] ? ' · <span class="goldt">Lv ' + (1 + side.head[b.id]) + '</span>' : ''}<br><span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
+      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), Cards.preview(b) + `<b>${esc(b.name)}</b><div class="cb">${Cards.icon.faction(b.faction)}${Cards.icon.element(b.element)}${Cards.icon.kind(b.kind)}${Cards.icon.foot(b, rot && selCard === b.id)}</div>${owned ? 'Owned ' + owned : ''}${side.head && side.head[b.id] ? (owned ? ' · ' : '') + '<span class="goldt">Lv ' + (1 + side.head[b.id]) + '</span>' : ''}${owned || (side.head && side.head[b.id]) ? '<br>' : ''}<span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
       c.setAttribute('aria-label', b.name + ', ' + b.faction + ' ' + b.element + ', costs ' + pr + (owned ? ', owned ' + owned : ''));
       c.setAttribute('aria-pressed', String(selCard === b.id));
       c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = false; selUid = null; hint = ''; renderBuild(); };
@@ -168,9 +168,9 @@
       const big = bigRoomLine(side, d);
       if (just) s.appendChild(el('span', 'grow', `Placed <b>${esc(d.name)}</b>. ` + (!room ? 'No room for another.' : side.gold < pr ? `Another costs ${coin(pr)}, you have ${coin(side.gold)}.` : 'Tap a highlighted tile to place another.') + big));
       else s.appendChild(el('span', 'grow', !room
-        ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> (${fw}×${fh}) doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b> (${fw}×${fh}). ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
+        ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b>. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
-        : `Tap a highlighted tile to place <b>${esc(d.name)}</b> (${fw}×${fh}).` + big));
+        : `Tap a highlighted tile to place <b>${esc(d.name)}</b>.` + big));
       if (turnable) { const t = el('button', 'btn', '⟳ Turn'); t.setAttribute('aria-label', `Turn ${d.name}, now ${fw} wide by ${fh} tall`); t.onclick = () => { rot = !rot; hint = ''; renderBuild(); }; s.appendChild(t); }
       const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; rot = false; hint = ''; renderBuild(); };
       s.appendChild(x);
@@ -196,11 +196,11 @@
   function bigRoomLine(side, d) {
     const left = side.loadout.filter(b => b.w === b.h && b.w >= 2 && b !== d && !side.placed.some(p => p.def === b));
     if (!left.length) return '';
-    const n = Math.max(...left.map(b => b.w)), big = left.filter(b => b.w === n), sz = n + '×' + n;
+    const n = Math.max(...left.map(b => b.w)), big = left.filter(b => b.w === n);
     const names = big.map(b => '<b>' + esc(b.name) + '</b>').join(' and ');
     let room = false;
     for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) if (Game.canPlace(side, big[0], x, y, false)) room = true;
-    return room ? ` Leave a ${sz} space for ${names}.` : ` No ${sz} space left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
+    return room ? ` Leave room for ${names}.` : ` No room left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   // rule relics mark what they affect on your base (Evan, 2026-12-18: "Markers only"). Mirrors the rules in sim.js:
@@ -293,7 +293,7 @@
     justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
     const nb = done && side.placed[side.placed.length - 1];
     if (nb && Game.needsPath(nb, nb.level)) { selUid = nb.uid; selCard = null; rot = false; hint = def.name + ' arrived at level ' + nb.level + ' (head start): pick its path for this battle.'; return renderBuild(); }
-    if (!done) hint = def.name + ' (' + fw + '×' + fh + ') doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
+    if (!done) hint = def.name + ' doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }
@@ -383,8 +383,8 @@
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
     box.hidden = !def;
     if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
-    const ft = b ? [b.w, b.h] : Game.foot(def, rot);
-    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(ft[0], ft[1])}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
+    const turned = b ? (b.rot != null ? !!b.rot : b.w !== def.w) : rot;
+    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(def, turned)}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
     if (def.unit) {
       const spec = b ? Game.effectiveSpec(side, b) : def.unit;
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
@@ -396,14 +396,10 @@
     if (b) { const mk = relicMarks(side).by[b.uid] || []; if (mk.length) h += `<div class="stat rmline">${mk.map(id => relicSvg(id) + ' ' + esc(relicName(id)) + ': ' + esc(relicShort(id))).join('<br>')}</div>`; }
     if (def.kind === 'aura') h += `<div>${supportLine(b ? b.level : 1)}</div>` + (lonelyAura(side, b) ? '<div class="mute">Touching no spawner, so it does nothing yet.</div>' : '');
     if (b) {
-      const ps = Game.neighbors(side, b).filter(n => Game.partner(n, b, side) && (!(def.adj && def.adj.to === 'neighbor') || n.def.unit));
-      const needSp = def.adj && def.adj.to === 'neighbor', kin = side.rules && side.rules.kinship;
-      h += `<div class="pt">${Cards.partnerHtml(def, ps.length ? 'Active' : 'Inactive')}${ps.length ? ' <span class="goldt">(' + ps.map(n => esc(n.def.name)).join(', ') + ')</span>' : ''}</div>`
-        + (ps.length ? '' : `<div class="mute">Needs a touching ${needSp ? 'spawner' : 'building'} of the ${esc(def.element)} element from another faction${kin ? `, or another ${needSp ? 'spawner' : 'building'} of the ${esc(def.faction)} (Kinship Rune)` : ''}.</div>`);
       if (def.unit) { const nx = Game.effectiveSpec(side, b, b.level + 1); h += `<div class="stat">Next, Lv ${b.level + 1}: HP ${Math.round(nx.hp)}, DMG ${r1(nx.dmg)}${b.path && def.paths[b.path].grow ? ', and its path grows' : ''}.</div>`; }
       else h += `<div class="stat">Next, Lv ${b.level + 1}: touching spawners deal +${pct(Game.supportMult(b.level + 1))} damage and have +${10 * b.level}% HP${b.path && def.paths[b.path].grow ? '; its path grows' : ''}.</div>`;
       h += Cards.pathsHtml(def, b.path || null);
-    } else h += `<div class="pt">${Cards.partnerHtml(def)}</div>` + Cards.pathsHtml(def);
+    } else h += Cards.pathsHtml(def);
     box.innerHTML = h;
   }
   function bonusLines(side) {

@@ -19,6 +19,7 @@ var _filters := {}
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
 func music() -> String: return "map"
+func shelf_node() -> Node: return _shelf
 
 func enter(d := {}) -> void:
 	guide_screen = "loadout"
@@ -63,7 +64,7 @@ func enter(d := {}) -> void:
 		fr.add_child(b)
 		_filters[f] = b
 	fr.set_meta("tut", "loadFilters")
-	col.add_child(section("Your pool", [fr]))
+	col.add_child(section("Your deck", [fr]))
 	_shelf_holder = CenterContainer.new()
 	col.add_child(_shelf_holder)
 	_box = make_inspector()

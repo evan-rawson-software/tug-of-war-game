@@ -39,6 +39,26 @@ function boot(storage) {
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 function check(cond, msg) { if (!cond) throw new Error('check failed: ' + msg); }
 
+// the splash (boot.js): no tagline, a plain start prompt, every tip laid out at once so the box keeps the longest one's
+// height, and a key starts the game
+async function splash() {
+  const dom = boot(), w = dom.window, d = w.document; await sleep(30);
+  const m = d.getElementById('muster'), go = m && m.querySelector('button.go'); check(m && w.Boot && go, 'splash up');
+  check(!/Pull\. Hold/.test(m.textContent), 'no tagline on the splash');
+  check(go.textContent === 'Tap to enter the battlefield', 'start prompt');
+  check(m.querySelectorAll('.tip>span').length === w.Boot.tips.length && m.querySelectorAll('.tip>span.on').length === 1, 'all tips laid out, one shown');
+  check(w.Boot.tips.every(t => !/partner|neighbour/i.test(t)), 'no partner tip');
+  const tip = m.querySelector('.tip>span.on').textContent;
+  w.dispatchEvent(new w.Event('lane3d-failed'));
+  for (let t = 0; t < 80 && w.Boot.phase !== 'ready'; t++) await sleep(100);
+  check(w.Boot.phase === 'ready' && d.activeElement === go, 'the prompt has focus once loading is done');
+  await sleep(6500); check(m.querySelector('.tip>span.on').textContent === tip, 'a tip stays longer than it used to (12 seconds)');
+  d.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  check(w.Boot.phase === 'gone', 'a key starts the game');
+  check(errors.length === 0, 'no errors: ' + errors.join('\n')); w.close();
+  console.log('splash: ok');
+}
+
 async function main() {
   let dom = boot(), w = dom.window, d = w.document;
   let $ = id => d.getElementById(id), shown = id => !$(id).hidden;
@@ -49,6 +69,7 @@ async function main() {
   // ---- title and single-battle test mode ----
   check(shown('screenTitle') && !shown('screenLoadout'), 'title screen first');
   check($('btnContinueRun').hidden, 'no saved run yet');
+  check($('btnCoop').textContent === 'Online Co-op' && !/Pull\. Hold/.test($('screenTitle').textContent), 'title wording');
   click($('btnTest'));
   check(shown('screenLoadout') && $('runHud').hidden, 'test mode shows the loadout without the run HUD');
   check(d.querySelectorAll('#cards .card').length === 36, 'test mode lists all 36 buildings');
@@ -152,7 +173,15 @@ async function main() {
   check(d.querySelectorAll('#mapField .node.reach').length === Run_reach().length, 'reachable nodes highlighted');
   function Run_reach() { return w.Run.reachable(R()); }
   click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === R().pool.length, 'deck list'); click($('btnModalClose'));
-  click($('hudRelics')); check(!$('runModal').hidden, 'relic list'); click($('btnModalClose'));
+  check(!/Crowns|Relics|Pool|floors/i.test($('runHud').textContent) && /Deck/.test($('hudPool').textContent) && !$('hudSettings') && !$('hudRelics'), 'the top bar says no more than it needs');
+  check($('relicRow').hidden, 'no relic row without relics');
+  R().relics.push('r_kinship'); w.__runUi.go();
+  { const b = d.querySelector('#relicRow button'); check(!$('relicRow').hidden && b && /Kinship Rune: /.test(b.getAttribute('aria-label')), 'a relic shows as an icon with its name and effect');
+    b.focus(); check($('cTip') && !$('cTip').hidden && /^Kinship Rune/.test($('cTip').textContent), 'focus shows the relic\'s text');
+    b.blur(); check($('cTip').hidden, 'and leaving hides it'); b.click(); check(!$('cTip').hidden, 'a tap shows it too'); }
+  R().relics.pop(); w.__runUi.go(); check($('relicRow').hidden && !d.querySelector('#relicRow button'), 'relic row empty again');
+  click($('hudMenu')); check(!$('runModal').hidden && $('btnMenuSettings') && $('btnMenuTitle'), 'the menu has Settings and the way out');
+  click($('btnMenuSettings')); check($('runModal').hidden && !$('gaSettings').hidden, 'Settings opens from the menu'); click($('gaDone'));
 
   const seen = {}, plan = { lossAt: 2 };
   let steps = 0, upgradedFromReward = false, saved = null, savedMid = null;
@@ -167,8 +196,8 @@ async function main() {
       if (want.enemy) check(/Factions:/.test($('mapSheetBox').textContent) && /Elements:/.test($('mapSheetBox').textContent), 'scouting shows factions and elements');
       click($('btnTravel')); seen[want.type] = (seen[want.type] || 0) + 1;
     } else if (ph === 'loadout') {
-      // the first time the loadout screen shows, save a copy for the refresh check
-      if (shown('screenLoadout') && !saved) saved = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
+      // at the first loadout screen after a battle, save a copy for the refresh check (a deck that fits starts the battle at once)
+      if (battles >= 1 && shown('screenLoadout') && !saved) saved = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
       if (shown('screenLoadout')) { // shown only once the pool is bigger than the loadout (Evan: "Skip it while it fits")
         check(run.pool.length > w.Run.RUN_CFG.loadout, 'loadout screen only when the pool does not fit');
         check(!$('runHud').hidden, 'run loadout with HUD');
@@ -231,6 +260,7 @@ async function main() {
     check(errors.length === 0, 'no errors so far: ' + errors.join('\n'));
   }
   check(R().phase === 'over' && shown('screenRun') && /Run (won|lost)/.test(d.querySelector('#runBody .banner h2').textContent), 'run end screen');
+  check(!/\bpool\b/i.test($('runBody').textContent), 'players read deck, not pool');
   console.log('run 1 ended:', R().result, '| battles', JSON.stringify(R().battles), '| lives', R().lives, '| pool', R().pool.length, '| relics', R().relics.length,
     '| visited', Object.keys(seen).sort().join(','));
   check(w.localStorage.getItem('tugofwar.run.v1') === null, 'finished run is not offered as Continue');
@@ -248,11 +278,11 @@ async function main() {
   check(R().result === 'lost' && R().lives === 0 && /Run lost/.test(d.querySelector('#runBody .banner h2').textContent), 'run lost by lives');
   console.log('run 2 ended: lost with', R().lives, 'lives,', JSON.stringify(R().battles));
   check(errors.length === 0, 'no errors: ' + errors.join('\n'));
-  w.close();
 
   // ---- refresh in the middle of a run: Continue returns to that node's loadout ----
   check(saved && saved['tugofwar.run.v1'], 'a saved run was captured');
-  saved['tugofwar.run.v1'] = JSON.stringify(Object.assign(JSON.parse(saved['tugofwar.run.v1']), { lives: 3 })); // so the loss below doesn't end it
+  { const r = JSON.parse(saved['tugofwar.run.v1']); r.lives = w.Run.RUN_CFG.lives; saved['tugofwar.run.v1'] = JSON.stringify(r); } // full lives, so the loss below doesn't end the run
+  w.close();
   dom = boot(saved); w = dom.window; d = w.document; $ = id => d.getElementById(id); shown = id => !$(id).hidden;
   check(shown('screenTitle') && !$('btnContinueRun').hidden, 'title offers Continue run');
   click($('btnContinueRun'));
@@ -264,7 +294,7 @@ async function main() {
   click($('btnLeave')); click($('btnLeave'));
   check(shown('screenReport') && /counts as a loss/.test($('report').textContent), 'quitting a run battle shows the report'); click($('btnContinue'));
   check(R().battles.lost === lostBefore + 1 && R().lives === livesBefore - 1 && (R().phase === 'reward' || R().phase === 'over') && shown('screenRun'), 'leaving a run battle counts as a loss');
-  click($('hudMenu'));
+  click($('hudMenu')); click($('btnMenuTitle'));
   check(shown('screenTitle') && !$('btnContinueRun').hidden, 'menu goes to the title with the run saved');
   click($('btnNewRun')); check(shown('screenTitle'), 'new run asks for a second tap when a run is saved');
   click($('btnNewRun')); check(R().phase === 'start-shop' && shown('screenRun'), 'second tap starts a new run');
@@ -300,4 +330,4 @@ async function main() {
   console.log('refresh/continue: ok');
   console.log('ui-smoke: all checks passed');
 }
-(async () => { for (const s of SEEDS) { SEED = s; console.log('--- seed ' + s); await main(); } })().catch(e => { console.error(e.stack || e); if (errors.length) console.error(errors.join('\n')); process.exit(1); });
+(async () => { await splash(); for (const s of SEEDS) { SEED = s; console.log('--- seed ' + s); await main(); } })().catch(e => { console.error(e.stack || e); if (errors.length) console.error(errors.join('\n')); process.exit(1); });
