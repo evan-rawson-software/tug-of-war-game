@@ -235,3 +235,16 @@ Problems:
 Measured: in 38% of first battles neither tower is hurt for 6 rounds or more in a row, against 44% when early enemies had four buildings (200 seeds each).
 
 Bug found and fixed: a building with a head start showed its level 1 health and damage on cards and in the battle hand.
+
+## Fifteenth playtest (critic pass 15, 2026-12-22): 3 live runs, 347 test runs plus 240 to 344 for each question
+
+Played 71a9893, with Echoes hidden and the counts on cards. Verdict "Would try a few runs" again, the closest yet. Readability went back up (3 to 4), the rest held. Live runs: one lost at the last boss after ten wins in a row, two won 10 to 1 and 11 to 1. Report: `docs/critic-pass-15-report.md`.
+
+Problems:
+1. The second half has no danger, then the last boss ends the run whatever lives are left: 16 of 16 live battles won between the two bosses, and 47% of the bot's lost runs end at the last boss, 65% of those with all three lives. Tried in test runs: lives count at the last boss, 50% of runs won (44% today, same 288 seeds). It would reverse a decision of 2026-12-17, so it waits for Evan. A tougher last boss alone is the wrong fix: 38% with its opening buildings one level higher.
+2. A strong deck wins by round 4 or 5 with half its buildings unplaced. Tried: the enemy's strongest spawner arrives at level 2 all through the second half, 49% of runs won with lives counting at the last boss (240 seeds). Level 3 is too much (40%).
+3. Relic cards and the Turncoat's Oath don't show the faction and element counts that building cards show.
+
+Measured: putting every head start on one spawner wins 49% of runs against 45% spreading them (344 seeds, 48 won only by stacking, 34 only by spreading), so it isn't too strong.
+
+Bugs found and fixed: the battle report and the armor tips said "Unarmored armor"; the battle report's scroll bar touched the Kills column.
