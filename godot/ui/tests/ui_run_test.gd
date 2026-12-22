@@ -287,7 +287,7 @@ func begin_run() -> void:
 	var b := find_button(main.screen, "Begin run")
 	ok(b != null and not b.disabled, "the starting shop can begin the run")
 	if b == null: return
-	var asks: bool = range(main.run.shop.items.size()).any(func(i): return Run.buyBlock(main.run, i) == "")
+	var asks: bool = range(main.run.shop.items.size()).any(func(i): return Run.buyBlock(main.run, i) in ["", "room"])
 	b.pressed.emit(); await frames(2)
 	if asks:
 		ok(main.run.phase == "start-shop" and b.text == "Lose %d crowns?" % int(main.run.crowns), "crowns that could still buy something: the first press asks (%s)" % b.text)
@@ -487,7 +487,7 @@ func start_shop_checks() -> void:
 	ok(main.screen_name == "map" and int(main.run.crowns) == 0, "with too little to buy anything, one press begins")
 	# four different buildings: the deck panel stays inside its column and above the bottom of the screen
 	main.new_run(); await frames(3)
-	var four := ["h_fire", "d_frost", "e_storm", "o_earth"]
+	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]   # these four fit the first 20 tiles
 	for i in 4: main.run.shop.items[i] = {"kind": "building", "id": four[i], "price": 40.0, "sold": false}
 	for i in 4: main.screen._buy(i); await frames(2)
 	ok(main.run.pool.size() == 4 and int(main.run.crowns) == 0, "160 crowns buy four Bronze buildings")
