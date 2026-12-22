@@ -5,6 +5,7 @@
 extends Control
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 
 var ctl
@@ -88,8 +89,9 @@ func _draw() -> void:
 		var gw := 7.0
 		var tx: float = base_box.size.x / gw; var tz: float = base_box.size.y / gw
 		for b in s0.placed:
-			var x0: float = base_box.position.x + float(b.x) * tx; var z0: float = base_box.position.y + float(b.y) * tz
-			draw_colored_polygon(_quad(x0 + 0.15, z0 + 0.15, x0 + float(b.w) * tx - 0.15, z0 + float(b.h) * tz - 0.15), UI.side_col(0).lightened(0.3))
+			for c in Sim.tilesOf(b):
+				var x0: float = base_box.position.x + c.x * tx; var z0: float = base_box.position.y + c.y * tz
+				draw_colored_polygon(_quad(x0 + 0.08, z0 + 0.08, x0 + tx - 0.08, z0 + tz - 0.08), UI.side_col(0).lightened(0.3))
 	# towers: a block in the side's colour with its life under it
 	for i in 2:
 		var sd = st.sides[i]

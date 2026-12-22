@@ -91,18 +91,17 @@ static func pct(x) -> String:
 	return "%d%%" % roundi(float(x) * 100)
 
 # ---------- the footprint ----------
-# the tiles a building covers, as [Vector2i] from (0, 0): its own cell list when it has one (`cells` or `shape`, a list of
-# [x, y]), else its whole w by h. x: a building definition, or a building placed in a battle; turned: a quarter turn.
-static func cells_of(x, turned := false) -> Array:
+# the tiles a building covers, as [Vector2i] from (0, 0): its own cell list when it has one (`cells`, a list of [x, y]),
+# else its whole w by h. x: a building definition, or a building placed in a battle; turned: quarter turns clockwise.
+static func cells_of(x, turned = 0) -> Array:
 	var list = x.get("cells")
-	if not (list is Array) or list.is_empty(): list = x.get("shape")
 	var out: Array = []
 	if list is Array and not list.is_empty():
 		for c in list: out.append(Vector2i(int(c[0]), int(c[1])))
 	else:
 		for y in int(x.get("h")):
 			for cx in int(x.get("w")): out.append(Vector2i(cx, y))
-	if turned: out = out.map(func(c): return Vector2i(-c.y, c.x))
+	for i in int(turned): out = out.map(func(c): return Vector2i(-c.y, c.x))
 	var lo := Vector2i(999, 999)
 	for c in out: lo = Vector2i(mini(lo.x, c.x), mini(lo.y, c.y))
 	return out.map(func(c): return c - lo)

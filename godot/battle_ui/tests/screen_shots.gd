@@ -1,7 +1,9 @@
 # Takes the battle screen's pictures: the build phase, placing with the ghost and its links, the details panel with
 # a path choice, combat with a unit's card, overtime, the report, and the Steam Deck size. Started by battle_screen.gd
 # when run with --shots <dir> (see its header); --size WxH sets the window first; --ghost takes the placing ghost's
-# pictures instead (fits, blocked, turned, touch with its Place button, too dear).
+# pictures instead (fits, blocked, turned, touch with its Place button, too dear); --shapes a full base of differently
+# shaped, partly turned buildings with one in the Moonwell's hole (alone, one selected, a ghost that fits, one that
+# doesn't, the same turned) and --levels the same base with level 3, 6 and 9 pieces and both path standards.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -27,6 +29,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	scr.hud.hide_banner()
 	if "--ghost" in args:
 		await _ghost_shots(pre)
+		return
+	if "--shapes" in args:
+		await _shape_shots(pre, "--levels" in args)
 		return
 	# 1. the build phase: Ember Range picked, its ghost over the board
 	ctl.pick_card("h_fire")
@@ -117,6 +122,51 @@ func _ghost_shots(pre: String) -> void:
 	b.set_pointer(Vector2(4.4, 3.6))
 	await _wait(0.5)
 	await _shot(pre + "ghost_05_poor")
+
+# [building, x, y, turns, level, harvest, path]: a Gargoyle Perch in the Moonwell's hole, turned L, T, S and U shapes
+const SHAPED := [["e_light", 0, 0, 0, 1, 0], ["de_earth", 1, 1, 0, 1, 0], ["h_light", 3, 1, 2, 1, 0], ["h_storm", 1, 4, 3, 1, 0], ["de_storm", 3, 4, 3, 1, 0],
+	["de_light", 3, 0, 1, 1, 0], ["e_fire", 5, 1, 1, 1, 0], ["o_shadow", 0, 3, 1, 1, 0]]
+func _shape_shots(pre: String, levels: bool) -> void:
+	var s = ctl.side()
+	for y in int(Sim.C("gridH")):
+		for x in int(Sim.C("gridW")): s.unlocked[Vector2i(x, y)] = true
+	var base := []
+	for i in SHAPED.size():
+		var e: Array = SHAPED[i].duplicate()
+		if levels: e[4] = [3, 5, 9, 6, 9, 2, 3, 6][i]; e.append("A" if i % 2 else "B")
+		if Sim.canPlace(s, GD.DEF[e[0]], e[1], e[2], e[3]): base.append(e); Sim.setBase(ctl.st, 0, {"b": base})
+		else: print("no room for ", e)
+	s.gold = 5000.0
+	ctl.deselect()
+	scr.board.quiet = true
+	scr.board.sync()
+	scr.board.quiet = false
+	var cam = scr.view.camera
+	await _wait(0.8)
+	await _shot(pre + "shapes_01_base")
+	var hit := 0
+	for b in s.placed: # a click on some tile of each building finds it (what stands in the hole too)
+		var seen := false
+		for c in Sim.tilesOf(b): seen = seen or scr.board.building_at(cam, scr.board.cell_screen(cam, c)) == b.uid
+		if seen: hit += 1
+		else: print("no tile of ", b.def.name, " finds it")
+	print("clicks that find their building: %d of %d" % [hit, s.placed.size()])
+	for i in [0, 4]:
+		ctl.select_building(s.placed[i].uid)
+		await _wait(0.4)
+		await _shot(pre + "shapes_02_selected_" + s.placed[i].def.id)
+	ctl.deselect()
+	if levels: return
+	Sim.setBase(ctl.st, 0, {"b": base.slice(0, 5)})
+	ctl.pick_card("o_earth"); scr.board.sync()
+	for k in 4:
+		scr.board.set_pointer(Vector2(4.5, 5.5))
+		await _wait(0.6)
+		await _shot(pre + "shapes_03_ghost_turn%d" % k)
+		ctl.turn()
+	scr.board.set_pointer(Vector2(3.5, 1.5))
+	await _wait(0.6)
+	await _shot(pre + "shapes_04_ghost_blocked")
 
 # an ability going off on the lane (its burst and ring, the unit's move), close up with the unit picked; then a unit
 # with statuses on it, picked, so the console lists them

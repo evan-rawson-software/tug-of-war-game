@@ -120,7 +120,8 @@ static func bot(st: Dictionary, r: Lcg, pool: Array) -> void:
 		var id: String = pool[int(floorf(r.next() * pool.size()))]
 		var def: Dictionary = GD.DEF[id]
 		if side.gold < float(def.cost): continue
-		var rot = 1 if r.next() < 0.3 else 0
+		var q = r.next()
+		var rot = 1 + int(q * 10) if q < 0.3 else 0 # one to three turns
 		var done = false
 		for y in int(GD.CFG.gridH):
 			if done: break
