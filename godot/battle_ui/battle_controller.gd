@@ -31,7 +31,7 @@ const TRAIT := {
 	"towerDive": "Tower dive", "launch": "Flings goblins", "summonOnKill": "Kills rise as Skeletons", "harvest": "Soul harvest", "ramp": "Ramping damage",
 	"charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray",
 	"quake": "Quake", "howl": "Howl", "hex": "Hex", "spears": "Set spears", "challenge": "Challenge", "feast": "Bone feast", "stomp": "Brimstone stomp",
-	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Lure", "charged": "Charged shells",
+	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Lure", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 }
 const GOLD_T := "#f0cf85"
 const MUTE_T := "#b8ad99"
@@ -776,7 +776,8 @@ func seen_lines() -> Array:
 	var out := []
 	for k in names:
 		var i = log.get(k, alive.get(k))
-		out.append({"name": k, "kind": cap(str(i.kind)), "last": int(log[k].n) if log.has(k) else 0, "lane": int(alive[k].n) if alive.has(k) else 0,
+		var boss: bool = st.get("lord") != null and st.lord.name == k   # he came once and stays
+		out.append({"name": k, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[k].n) if log.has(k) else 0), "lane": int(alive[k].n) if alive.has(k) else 0,
 			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at})
 	return out
 
@@ -912,7 +913,7 @@ func report() -> Dictionary:
 	for b in foe_b: erows.append(_credit_row(b))
 	var beat := _what_beat(erows) if not w and not st.get("quit", false) and erows.size() else ""
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
-		"you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
+		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"enemy_title": ("Echo base revealed: " + st.echo.name) if st.echo != null else ("The enemy base you faced" if players() > 1 else "Enemy base revealed"),
 		"enemy_bonus": bonus_lines(e), "beat": beat}
@@ -930,6 +931,9 @@ func _what_beat(erows: Array) -> String:
 		all += float(r.dmg)
 		var u = r.def.get("unit")
 		if u != null and u.kind == "flying": flies[r.name] = true
+	if st.get("lord") != null:   # the last boss himself: no building sent him
+		by[st.lord.name] = st.lord.dmgDone
+		all += st.lord.dmgDone
 	var top: Array = by.keys()
 	top.sort_custom(func(a, b): return by[a] > by[b])
 	var sent := 0; var air := 0; var raw := 0.0; var res := {}   # your army's, with your partners' in co-op

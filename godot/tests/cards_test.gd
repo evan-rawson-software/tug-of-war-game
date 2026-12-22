@@ -136,6 +136,7 @@ func _numbers() -> void:
 		agree(r.name + " label", r.short, RELICS.get(r.id, []))
 	var BOSS := {"swarm": [G.swarmN, pc(G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
 	for r in GD.RUN.BOSS_RULES: agree(r.name, r.text, BOSS.get(r.id, []))
+	ok(GD.RUN.BOSS_PHASE.text.contains("half life") == (G.gateAt == 0.5), "the boss's second phase says when it begins")
 
 # ---- the numbers sim.gd keeps to itself, measured by playing them out ----
 func field(player := {}) -> void:

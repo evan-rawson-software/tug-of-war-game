@@ -135,6 +135,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	if report: report.queue_free(); report = null
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
+	_gate_shown = false
 	ctl.start(setup, opts)
 	# the Warband building files the bases will show, loaded now rather than at the first placement
 	var defs := []
@@ -355,7 +356,8 @@ func _on_phase(from: String, to: String) -> void:
 		hud.set_phase_visuals(true)
 		var got := 0.0
 		for l in ctl.side().lastIncome: got += l[1]
-		hud.show_banner("Round %d" % ctl.st.round, "Build phase")
+		if ctl.st.get("broke", false) and not _gate_shown: _show_gate()
+		else: hud.show_banner("Round %d" % ctl.st.round, "Build phase")
 		if got > 0: hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "+%d" % roundi(got), Color("#ffe08a"))
 	elif to == "over":
 		_over_t = 0.0
@@ -366,8 +368,24 @@ func _on_phase(from: String, to: String) -> void:
 		hud.speed_btn.visible = false
 		hud.unit_card.visible = false
 		var w: bool = ctl.won()
-		hud.show_banner("Victory" if w else "Defeat", "Enemy tower destroyed" if w else ("You quit" if ctl.st.get("quit", false) else "Your tower destroyed"), Color(P_GOLD()) if w else Color("#ffb4a0"), 1 if w else 2)
+		hud.show_banner("Victory" if w else "Defeat", ("%s has fallen" % ctl.st.enemy.name if ctl.st.get("lord") != null else "Enemy tower destroyed") if w else ("You quit" if ctl.st.get("quit", false) else "Your tower destroyed"), Color(P_GOLD()) if w else Color("#ffb4a0"), 1 if w else 2)
 	hud.refresh()
+
+# the last boss's gate has burst (Sim.gateBreaks): the camera stays on it a moment before it comes home to your base
+var _gate_shown := false
+func _show_gate() -> void:
+	_gate_shown = true
+	_audio("ui", "whoosh"); _audio("play", "crash")
+	hud.show_banner(ctl.st.enemy.name, "Kill him to win" if ctl.st.get("lord") != null else "", Color("#ffb27a"), 2)
+	if hud.calm: return
+	view.camera.set_build_view(false)
+	view.camera.look_at_point(Vector3(L.TOWER_X[1] - 5.0, 3.5, 0), 0.62)   # he stands below the banner, and the fire runs at you
+	_frame_wait = -1.0
+	await get_tree().create_timer(2.4).timeout
+	if ctl.is_build() and ctl.st.get("broke", false):
+		view.camera.set_build_view(true)
+		view.camera.reset_view()
+		_frame_wait = 0.0
 
 static func P_GOLD() -> String: return "#f0cf85"
 

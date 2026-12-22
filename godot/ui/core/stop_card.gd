@@ -62,6 +62,9 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 			if br:
 				var t: String = br.text
 				_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [br.name, t.substr(0, 1).to_upper() + t.substr(1)])
+			if n.type == "boss":
+				var ph: Dictionary = GD.RUN.BOSS_PHASE
+				_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [ph.name, ph.text.substr(0, 1).to_upper() + ph.text.substr(1)])
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
 	else:

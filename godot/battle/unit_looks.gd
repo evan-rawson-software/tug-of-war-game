@@ -22,7 +22,8 @@ const ELEMENTS := ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light"]
 # the elements as light: a step more saturated than battle_lane.gd's ECOL, which are made for tinting pale paint
 const ECOL := {"Fire": "#ff7a1e", "Frost": "#4fe0f2", "Storm": "#7c74ff", "Earth": "#c98a3c", "Shadow": "#b52ce6", "Light": "#f6e8b6"}
 # the summons come from no building: the two giants are always grand, the rest plain
-const SUMMONS := {"Bone Colossus": [2, 2], "Greater Demon": [2, 2]}
+# the last boss himself wears it all
+const SUMMONS := {"Bone Colossus": [2, 2], "Greater Demon": [2, 2], "The Ashen Warlord": [2, 4]}
 
 const HEADS := ["rhead", "head"]
 const CHESTS := ["rchest", "chest", "torso", "body"]

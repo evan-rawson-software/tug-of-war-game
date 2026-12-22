@@ -112,7 +112,9 @@ func _draw() -> void:
 		var p := to_map(L.wx(u.pos), L.wz(u.lat))
 		var col := UI.side_col(int(u.side)).lightened(0.2)
 		if u.flying: draw_arc(p, dot * 1.6, 0, TAU, 10, Color(col, 0.8), 1.0)
-		draw_rect(Rect2(p - Vector2(dot, dot) / 2.0, Vector2(dot, dot)), col)
+		var ds := dot * (2.4 if u.lord else 1.0)
+		if u.lord: draw_rect(Rect2(p - Vector2(ds, ds) * 0.65, Vector2(ds, ds) * 1.3), Color("#ffb04a"))   # the last boss himself
+		draw_rect(Rect2(p - Vector2(ds, ds) / 2.0, Vector2(ds, ds)), col)
 		if int(u.id) == ctl.sel_unit:
 			draw_arc(p, dot * 2.4 + sin(_t * 6) * 1.0, 0, TAU, 14, Color("#ffe08a"), 1.5)
 	# ability flashes: a ring where one fires

@@ -336,6 +336,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Live shells: Units deal 25% more damage while they have a shield. Grows 25% of 0.25 per level after 4.
 
 ## Summoned units
+- The Ashen Warlord: melee, Slashing damage, Heavy armor. Health 1, damage 60 every 1.4s.
 - Skeleton: melee, Slashing damage, Unarmored armor. Health 40, damage 5 every 1.1s.
 - Flung Goblin: melee, Slashing damage, Unarmored armor. Health 30, damage 5 every 1s.
 - Bone Colossus: melee, Siege damage, Heavy armor. Health 900, damage 45 every 1.6s.

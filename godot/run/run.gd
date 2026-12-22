@@ -836,6 +836,8 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var enemyOpts: Dictionary = en.adv.duplicate()
 	if en.rule != null:
 		enemyOpts.rules = {en.rule: true}
+	if n.type == "boss":
+		enemyOpts.rules = enemyOpts.get("rules", {}).merged({GD.RUN.BOSS_PHASE.id: true})
 	var defs = battleDefs(entries)
 	var s = {
 		"playerIds": defs.map(func(d): return d.id),

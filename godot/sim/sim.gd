@@ -124,6 +124,8 @@ class Unit:
 	var lockN: int = 0
 	var melt: bool = false
 	var reborn: bool = false
+	var lord: bool = false     # the last boss himself, out of his tower (see gateBreaks), and the damage he has dealt
+	var dmgDone: float = 0.0
 	# for speed only: the unit's place in st.units this tick (see indexUnits()), and its position when the tick's
 	# position index was built (see PosIndex)
 	var ix: int = 0
@@ -1260,6 +1262,7 @@ static func pennantKinds(side: SideState) -> int:
 	return k.size()
 
 static func has(side: SideState, tag: String, u: Unit) -> bool:
+	if u.lord: return false   # the boss himself is of no faction or element
 	var lv = side.lv(tag)
 	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag))
 
@@ -1440,7 +1443,7 @@ static func startRound(st: Dictionary) -> bool:
 			if u.owner == si:
 				if not truthy(u.traits.get("eye")):
 					u.ramp = 0
-				if side.lv("Earth") >= 6:
+				if side.lv("Earth") >= 6 and not u.lord:
 					u.shield = maxf(u.shield, u.maxHp * bonusC(side, "Earth", "stoneskin"))
 				if truthy(u.traits.get("livingStone")):
 					u.shield = maxf(u.shield, u.maxHp * float(u.traits.livingStone))
@@ -1639,6 +1642,7 @@ static func credit(as_: SideState, u: Unit, d: float) -> void:
 	var b = byUid(as_, u.src) if u.src else null
 	if b != null:
 		b.dmgDone += d
+	elif u.lord: u.dmgDone += d
 	if u.sup == null or not u.sup.size():
 		return
 	var raw = 0.0
@@ -1676,6 +1680,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if truthy(T.get("stoneForm")) and not tgt.dived: m *= 1 - float(T.stoneForm)
 	if tgt.consT > 0:
 		m *= 1 - tgt.consP
+	if tgt.lord: m *= 1 + overtimePush(st.round)   # his life is the tower's, so overtime counts
 	if att != null:
 		if att.weakT > 0: m *= 0.75
 		if att.hexT > 0: m *= 1 - att.hexP
@@ -2049,7 +2054,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 # tgt is a Unit, or null for the enemy tower
 static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var as_: SideState = st.sides[u.owner]
-	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % 3 == 0) else 1
+	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % 3 == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
 	var tpos: float = enemyTowerPos(u.side) if tower else tgt.pos
 	var tlat: float = u.lat * 0.4 if tower else tgt.lat
@@ -2338,6 +2343,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			st.zones.remove_at(i)
 		i -= 1
 	var elvesLv: Array[int] = px.elves
+	var lord = st.get("lord")   # the last boss, once he is out of his tower
 	i = st.rubble.size() - 1
 	while i >= 0:
 		st.rubble[i].t -= dt
@@ -2363,7 +2369,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var elf: int = elvesLv[u.owner]
 		var swift: float = px.swift[u.owner]
 		var q := 0
-		if stampede[u.owner]: u.countDown(dt)   # quick() doesn't know about a Stampede
+		if stampede[u.owner] or (lord != null and u.side == 0): u.countDown(dt)   # quick() doesn't know about a Stampede, or that the tower stands empty
 		else: q = u.quick(dt, abReach, elf, swift, px.lo[foe], px.hi[foe], L)
 		if q == 5:
 			abilities(st, u)
@@ -2420,9 +2426,9 @@ static func tick(st: Dictionary, dt: float) -> void:
 			var under = tunnel(st, u, front, met, dt)
 			px.moved(u)
 			if under: continue
-		var elv: int = elvesLv[u.owner]   # has(side, "Elves", u), written out
+		var elv: int = elvesLv[u.owner] if not u.lord else 0   # has(side, "Elves", u), written out
 		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (px.swift[u.owner] if elv >= 4 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
-		if stampede[u.owner]: f *= C("stampedeMult")
+		if stampede[u.owner] and not u.lord: f *= C("stampedeMult")
 		u.cd -= dt * f
 		var dir = 1 if u.side == 0 else -1
 		var tp: float = L if u.side == 0 else 0.0   # enemyTowerPos(u.side)
@@ -2430,10 +2436,13 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var tgt = u.tg
 		if tgt == null or tgt.dead or tgt.cloaked or u.tt <= 0:
 			tgt = pickTarget(st, u, met)
+			# the empty tower can't be hurt: whoever would strike it, or has gone past him, turns on the boss
+			if tgt == null and lord != null and u.side == 0 and (u.trTowerDive or (lord.pos - u.pos) * dir < 9 or absf(tp - u.pos) <= u.rng):
+				tgt = lord
 			u.tg = tgt
 			u.tt = 0.15
 		# a dive (or a flight ahead, with no army to wait behind) that has begun is never undone
-		var hold: bool = u.flying and not u.dived and front[u.side] != null and ((u.trBackline and not met) or (u.trTowerDive and not atTower[u.side]))
+		var hold: bool = u.flying and not u.dived and front[u.side] != null and ((u.trBackline and not met) or (u.trTowerDive and not (atTower[u.side] or (lord != null and met))))
 		if u.trTowerDive and not hold and not u.dived:
 			u.dived = true
 			ab(st, "gdive", u, u, 0.5)
@@ -2588,7 +2597,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 	for side: SideState in st.sides:
 		side.towerCd -= dt
 		var trng: float = px.towerRng
-		if side.idx < 2 and side.towerCd <= 0 and (px.lo[1] <= trng if side.idx == 0 else L - px.hi[0] <= trng):
+		if side.idx < 2 and side.towerCd <= 0 and not (lord != null and side.idx == 1) and (px.lo[1] <= trng if side.idx == 0 else L - px.hi[0] <= trng):
 			var tpp = 0.0 if side.idx == 0 else L
 			var best = null
 			var bd = 1e9
@@ -2630,6 +2639,10 @@ static func tick(st: Dictionary, dt: float) -> void:
 		px.known = n
 	var p: SideState = st.sides[0]
 	var e: SideState = st.sides[1]
+	if lord != null: e.towerHp = 0.0 if lord.dead else lord.hp
+	elif p.towerHp > 0 and not st.get("broke", false) and e.towerHp <= e.towerMaxHp * C("gateAt") and (truthy(e.rules.get("warlord")) or truthy(e.rules.get("host"))):
+		gateBreaks(st)
+		return
 	if p.towerHp <= 0 or e.towerHp <= 0:
 		st.phase = "over"
 		if e.towerHp <= 0 and p.towerHp > 0: st.winner = 0
@@ -2640,6 +2653,41 @@ static func tick(st: Dictionary, dt: float) -> void:
 		return
 	if st.t >= px.roundTime:
 		endRound(st)
+
+# The last boss's second phase (GD.RUN.BOSS_PHASE), once a fight: when his tower is down to gateAt of its life the gate bursts,
+# the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane.
+# "warlord": he stands before the gate himself from then on, and what was left of the tower's life is his (st.lord): the empty
+# tower neither shoots nor can be hurt. "host": his base burns too, and he starts another with the gold it cost, of other factions.
+static func gateBreaks(st: Dictionary) -> void:
+	var e: SideState = st.sides[1]
+	st["broke"] = true
+	e.towerHp = e.towerMaxHp * C("gateAt")
+	st.units = []
+	st.rubble.clear()
+	indexUnits(st)
+	if truthy(e.rules.get("warlord")):
+		var spec: Dictionary = GD.SUMMONS.warlord.duplicate()
+		spec.hp = e.towerHp
+		var u = makeUnit(st, 1, spec, C("laneLen") - 6, 0, null, "Fire", true, 0.0)
+		u.lord = true
+		u.shield = 0.0
+		st["lord"] = u
+	else:
+		for s: SideState in st.sides:
+			if s.team == 0: continue
+			var foe: Dictionary = s.foe if s.foe != null else st.enemy
+			var seed_v := int(orf(foe.get("seed"), 1.0)) + 1
+			var next := rollEnemy(seed_v)
+			while next.factions.any(func(f): return foe.factions.has(f)):
+				seed_v += 1
+				next = rollEnemy(seed_v)
+			for b in s.placed: s.gold += b.spent
+			s.placed = []
+			s.cells = {}
+			s.loadout = next.pool.map(func(id): return GD.DEF[id])
+			s.peak = null
+			recount(s)
+	endRound(st)
 
 # whether two units on the same layer walk through each other: one is underground, or a Rimehorn tramples a small enemy
 static func passes(a: Unit, b: Unit) -> bool:
@@ -2662,7 +2710,7 @@ static func tally(t: Dictionary, u: Unit) -> void:
 static func armyValue(st: Dictionary, si: int) -> float:
 	var v = 0.0
 	for u in st.units:
-		if u.side == si and not u.dead:
+		if u.side == si and not u.dead and not u.lord:
 			v += (u.hp + u.shield) / 10 + 3 * (u.dmg / u.ivl)
 	return v
 
@@ -2685,7 +2733,7 @@ static func endRound(st: Dictionary) -> void:
 		side.gold += sum
 		if side.lv("Humans") >= 6:
 			for u in st.units:
-				if u.owner == si and not u.dead:
+				if u.owner == si and not u.dead and not u.lord:
 					u.maxHp *= 1 + C("veteran"); u.hp *= 1 + C("veteran"); u.dmg *= 1 + C("veteran")
 	var t: Dictionary = st.sides[0].spawnTally if st.sides[0].spawnTally != null else newTally()
 	for s in st.sides:

@@ -21,7 +21,8 @@ const Looks := preload("res://godot/battle/unit_looks.gd")
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
-const SIZE := {"ironhide": 0.82}
+const SIZE := {"ironhide": 0.82, "the_ashen_warlord": 2.1}
+const MODEL := {"the_ashen_warlord": "wight"}    # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands
 # (Classic's; a Warband model's own meta json gives its frames)
@@ -38,7 +39,7 @@ const SLIDE := 14.0          # how fast a jump slides off (per battle second: mo
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
-const BRUTES := ["Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem"]
+const BRUTES := ["The Ashen Warlord", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
@@ -152,7 +153,7 @@ func set_safe(on: bool) -> void:
 func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
 	var s: String = String(u.name).to_lower().strip_edges().replace(" ", "_")
-	if not ResourceLoader.exists(_file(s, "classic")) and not ResourceLoader.exists(_file(s, "warband")):
+	if not MODEL.has(s) and not ResourceLoader.exists(_file(s, "classic")) and not ResourceLoader.exists(_file(s, "warband")):
 		s = FALLBACK.get(u.kind, "grunt")
 	_slug_of[u.name] = s
 	return s
@@ -171,7 +172,7 @@ static func wanted_art() -> String:
 	return "classic"
 
 func _file(slug: String, art: String) -> String:
-	return ART_DIRS[art] + ("%s.glb" if full_models else "lod/%s.glb") % slug
+	return ART_DIRS[art] + ("%s.glb" if full_models else "lod/%s.glb") % MODEL.get(slug, slug)
 
 # the file for a unit in the art set drawn now, else the other set's: a Warband file may still be missing, and the
 # Beastkin and Automata were never made in Classic
@@ -184,7 +185,7 @@ func _path(slug: String) -> String:
 # the light copy: the builds leave the full Classic models out (export_presets.cfg), 99 MB that only a close look at a
 # Classic unit would show
 static func _light(slug: String, art: String) -> String:
-	return ART_DIRS[art] + "lod/%s.glb" % slug
+	return ART_DIRS[art] + "lod/%s.glb" % MODEL.get(slug, slug)
 
 # how many units have a model in an art set (Settings' Debug section)
 static func count_art(art: String) -> int:
@@ -286,21 +287,22 @@ func kind(slug: String) -> Kind:
 		k.stride = 2 * maxf(hi[0] - lo[0], hi[1] - lo[1])
 		remove_child(n)
 	var rare := _rarity(slug)
-	k.fit = _fits.get(path)
+	var key := path + slug if MODEL.has(slug) else path
+	k.fit = _fits.get(key)
 	if k.fit == null:
 		k.fit = Looks.fit(mi, sk, rare[0], rare[1], k.top)
 		if not (type_of(rare[2]) in ["archer", "siege", "caster"]):
 			add_child(n)
 			Looks.sweep(k.fit, n, mi, sk, ap, k.hit)
 			remove_child(n)
-		_fits[path] = k.fit
+		_fits[key] = k.fit
 	n.free()
 	kinds[slug] = k
 	return k
 
 # a Warband model's frames (docs/art-sets.md), {} when it has none
 static func _meta(slug: String) -> Dictionary:
-	var p: String = ART_DIRS.warband + "meta/%s.json" % slug
+	var p: String = ART_DIRS.warband + "meta/%s.json" % MODEL.get(slug, slug)
 	if not FileAccess.file_exists(p): return {}
 	var j = JSON.parse_string(FileAccess.get_file_as_string(p))
 	return j if j is Dictionary else {}
@@ -312,7 +314,7 @@ static func _rarity(slug: String) -> Array:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug:
 			return [Looks.TIERS.get(b.rarity, 0), maxi(0, Looks.ELEMENTS.find(b.element)), b.unit]
 	for q in GD.SUMMONS.values():
-		if String(q.name).to_lower().replace(" ", "_") == slug: return [Looks.SUMMONS.get(q.name, [0, 0])[0], 4, q]
+		if String(q.name).to_lower().replace(" ", "_") == slug: return [Looks.SUMMONS.get(q.name, [0, 0])[0], 0 if MODEL.has(slug) else 4, q]
 	return [0, 5, {"name": slug, "kind": "melee"}]
 
 static func _mesh_of(n: Node) -> MeshInstance3D:
@@ -393,7 +395,9 @@ func clear() -> void:
 # ---------- every frame ----------
 # st: the battle; sdt: battle seconds since the last frame (0 while paused); alpha: how far into the next tick the
 # drawing is (units are drawn between their last two places); ticked: the battle moved on since the last frame
-func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
+# rdt: real seconds since the last frame. A unit that fell as the round ended goes on falling in the build phase
+func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) -> void:
+	var fall := rdt if st.phase == "build" else sdt
 	_sdt = sdt; _st = st
 	anim_usec = 0
 	if power: power.begin(recs)
@@ -434,11 +438,11 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool) -> void:
 			r.anim = "die"
 			r.fx = Vector4(-1, -1, -1, -1)
 			if power: power.drop(r); power.fall(r, top_of(r))
-		r.dying += sdt
+		r.dying += fall
 		if r.dying > DEATH[r.type]:
 			recs.erase(r.id); _release(r)
 			continue
-		_pose(r, r.u, sdt)
+		_pose(r, r.u, fall)
 	_marks()
 
 # the battle moved unit u on by n ticks: its last two places. What its own speed can't explain (Set spears' knockback,
