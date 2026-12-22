@@ -81,11 +81,11 @@
   function logAct(st, si, a) { if (si === 0 && st.rec) st.rec.acts.push([st.round].concat(a)); }
 
   // ---------- Echoes: a side's base as plain data, and setting a base from that data ----------
-  // one entry per building, in placement order (spawn order follows it): [building id, x, y, turned 0/1, level, harvest, path]
+  // one entry per building, in placement order (spawn order follows it): [building id, x, y, quarter turns 0-3, level, harvest, path]
   // (the path, 'A' or 'B', only once one is picked)
   function snapshot(side) {
     return {
-      b: side.placed.map(b => { const e = [b.def.id, b.x, b.y, b.w !== (b.def.w) ? 1 : 0, b.level, b.harvest || 0]; if (b.path) e.push(b.path); return e; }),
+      b: side.placed.map(b => { const e = [b.def.id, b.x, b.y, b.rot || 0, b.level, b.harvest || 0]; if (b.path) e.push(b.path); return e; }),
       mine: side.mine, towerLvl: side.towerLvl,
     };
   }
@@ -94,13 +94,13 @@
     side.cells = {};
     for (const [id, x, y, rot, level, harvest, path] of snap.b) {
       const def = DEF[id]; if (!def) continue;
-      const [w, h] = foot(def, rot);
+      const [w, h] = foot(def, rot), rt = turnOf(def, rot);
       // a building standing in the same spot keeps its battle stats (damage done, kills) from round to round
-      let b = old.find(o => o.def === def && o.x === x && o.y === y && o.w === w && !next.includes(o));
-      if (!b) b = { uid: side.nextUid++, def, x, y, w, h, level, placedRound: st.round, spent: 0, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, path: null };
+      let b = old.find(o => o.def === def && o.x === x && o.y === y && (o.rot || 0) === rt && !next.includes(o));
+      if (!b) b = { uid: side.nextUid++, def, x, y, w, h, rot: rt, level, placedRound: st.round, spent: 0, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, path: null };
       b.level = level; b.harvest = harvest || 0; b.path = path === 'A' || path === 'B' ? path : null;
       next.push(b);
-      for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) side.cells[(x + dx) + ',' + (y + dy)] = b.uid;
+      for (const c of tilesAt(def, x, y, rt)) side.cells[c[0] + ',' + c[1]] = b.uid;
     }
     side.placed = next; recount(side);
     while (side.towerLvl < (snap.towerLvl || 0)) { const g = towerGain(side); side.towerLvl++; side.towerMaxHp += g.hp; side.towerDmgBonus += g.dmg; }
@@ -117,14 +117,32 @@
   }
 
   // ---------- base building ----------
-  // owner's decision after the sixth playtest: a Turn button rotates a non-square building 90 degrees while placing
-  const foot = (def, rot) => rot && def.w !== def.h ? [def.h, def.w] : [def.w, def.h];
+  // a Turn button turns a building a quarter clockwise while placing (Evan, after the sixth playtest); with shapes there are up to
+  // four ways round. SHAPES[id][turn] lists the tiles as [dx, dy] from the shape's box corner, row by row.
+  const SHAPES = {};
+  BUILDINGS.forEach(d => {
+    let c = []; d.shape.forEach((row, y) => { for (let x = 0; x < row.length; x++) if (row[x] === '#') c.push([x, y]); });
+    let h = d.shape.length; const ways = [], seen = {};
+    for (let i = 0; i < 4; i++) {
+      const key = c.map(p => p.join()).join(';'); if (seen[key]) break; seen[key] = true; ways.push(c);
+      const w2 = h; h = Math.max(...c.map(p => p[0])) + 1; // a quarter turn clockwise: (x, y) goes to (height - 1 - y, x)
+      c = c.map(p => [w2 - 1 - p[1], p[0]]).sort((p, q) => p[1] - q[1] || p[0] - q[0]);
+    }
+    SHAPES[d.id] = ways;
+  });
+  // the copies a run makes of a building (retags) keep their base's shape
+  const waysOf = def => SHAPES[def.id] || SHAPES[def.base];
+  const turns = def => waysOf(def).length;                           // how many ways round look different: 1, 2 or 4
+  const turnOf = (def, rot) => (+rot || 0) % turns(def);             // true (an old save's turned building) counts as one turn
+  const tiles = (def, rot) => waysOf(def)[turnOf(def, rot)];         // [[dx, dy], ...]
+  const tilesAt = (def, x, y, rot) => tiles(def, rot).map(c => [x + c[0], y + c[1]]);
+  const tilesOf = b => tilesAt(b.def, b.x, b.y, b.rot);              // the board tiles a placed building covers
+  // the box around the shape at this turn: [width, height]
+  const foot = (def, rot) => turnOf(def, rot) % 2 ? [def.h, def.w] : [def.w, def.h];
   function canPlace(side, def, x, y, rot) {
-    const [w, h] = foot(def, rot);
-    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
-      const k = (x + dx) + ',' + (y + dy);
-      if (x + dx >= CFG.gridW || y + dy >= CFG.gridH || side.cells[k]) return false;
-      if (!side.unlocked[k]) return false;
+    for (const c of tiles(def, rot)) {
+      const cx = x + c[0], cy = y + c[1], k = cx + ',' + cy;
+      if (cx < 0 || cy < 0 || cx >= CFG.gridW || cy >= CFG.gridH || side.cells[k] || !side.unlocked[k]) return false;
     }
     return true;
   }
@@ -147,17 +165,17 @@
     if (!canPlace(side, def, x, y, rot)) return false;
     const price = placeCost(side, def, x, y, rot);
     if (side.gold < price) return false;
-    const [w, h] = foot(def, rot);
+    const [w, h] = foot(def, rot), rt = turnOf(def, rot);
     side.gold -= price;
-    const b = { uid: side.nextUid++, def, x, y, w, h, level: 1, placedRound: st.round, spent: price, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, path: null };
-    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) side.cells[(x + dx) + ',' + (y + dy)] = b.uid;
+    const b = { uid: side.nextUid++, def, x, y, w, h, rot: rt, level: 1, placedRound: st.round, spent: price, harvest: 0, dmgDone: 0, supDone: 0, kills: 0, path: null };
+    for (const c of tilesAt(def, x, y, rt)) side.cells[c[0] + ',' + c[1]] = b.uid;
     side.placed.push(b); recount(side);
     if ((side.levels.Dwarves || 0) >= 6) b.level = 2; // Masterwork
     if (side.startLevel > b.level) b.level = side.startLevel; // run layer: buildings arrive at this level
     if (side.peak && (def.base || def.id) === side.peak.id && side.peak.level > b.level) b.level = side.peak.level; // run layer: strongest spawner arrives higher
     if (side.head && side.head[def.id]) b.level += side.head[def.id]; // run layer: a head start, one level higher per pick (Evan: "Head start")
     // a building that arrives at the path level or higher waits for its path pick (choosePath); the enemy AI picks at once
-    logAct(st, si, ['place', defId, x, y, rot ? 1 : 0]);
+    logAct(st, si, ['place', defId, x, y, rt]);
     return b;
   }
   // each copy of a building already in the base makes the next one dearer
@@ -175,9 +193,7 @@
   }
   function neighbors(side, b) {
     const set = {};
-    const w = b.w || b.def.w, h = b.h || b.def.h;
-    for (let dy = 0; dy < h; dy++) for (let dx = 0; dx < w; dx++) {
-      const cx = b.x + dx, cy = b.y + dy;
+    for (const [cx, cy] of tilesOf(b)) {
       [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(o => { const u = side.cells[(cx + o[0]) + ',' + (cy + o[1])]; if (u && u !== b.uid) set[u] = true; });
     }
     return Object.keys(set).map(u => byUid(side, +u)).filter(Boolean);
@@ -190,14 +206,13 @@
     const ns = neighbors(side, b), lat = !!(side.rules && side.rules.lattice);
     if (!lat && !widerNet(b) && !side.placed.some(widerNet)) return ns;
     const set = {}; ns.forEach(n => { set[n.uid] = true; });
-    const w = b.w || b.def.w, h = b.h || b.def.h;
-    if (lat) for (const n of side.placed) { // Lattice: footprints within 2 tiles, when one of the two is an aura
+    const mine = tilesOf(b);
+    if (lat) for (const n of side.placed) { // Lattice: a tile of each within 2 tiles, when one of the two is an aura
       if (n === b || set[n.uid] || (n.def.kind !== 'aura' && b.def.kind !== 'aura')) continue;
-      const nw = n.w || n.def.w, nh = n.h || n.def.h;
-      const gx = Math.max(0, n.x - (b.x + w - 1), b.x - (n.x + nw - 1)), gy = Math.max(0, n.y - (b.y + h - 1), b.y - (n.y + nh - 1));
-      if (Math.max(gx, gy) <= CFG.latticeReach) { set[n.uid] = true; ns.push(n); }
+      if (tilesOf(n).some(p => mine.some(q => Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1])) <= CFG.latticeReach))) { set[n.uid] = true; ns.push(n); }
     }
-    for (const [cx, cy] of [[b.x - 1, b.y - 1], [b.x + w, b.y - 1], [b.x - 1, b.y + h], [b.x + w, b.y + h]]) {
+    for (const [mx, my] of mine) for (const o of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const cx = mx + o[0], cy = my + o[1];
       const u = side.cells[cx + ',' + cy]; if (!u || u === b.uid || set[u]) continue;
       const n = byUid(side, u); if (n && ((lat && (n.def.kind === 'aura' || b.def.kind === 'aura')) || widerNet(n) || widerNet(b))) { set[u] = true; ns.push(n); }
     }
@@ -931,18 +946,26 @@
     }
     return s;
   }
+  // the enemy tries every spot and every way round. It wants auras touching spawners; after that it packs snugly (each side against
+  // another building, or a tile that isn't open) and toward the middle, so big shapes still find room.
   function aiSpot(st, def, ei) {
     const side = st.sides[ei || 1]; let best = null, bs = -1e9;
     const cx = (CFG.gridW - 1) / 2, cy = (CFG.gridH - 1) / 2;
-    for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) {
-      if (!canPlace(side, def, x, y)) continue;
-      const fake = { uid: -1, def, x, y }; let v = 0;
+    for (let rot = 0; rot < turns(def); rot++) for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) {
+      if (!canPlace(side, def, x, y, rot)) continue;
+      const fake = { uid: -1, def, x, y, rot }; let v = 0;
       for (const n of neighbors(side, fake)) {
         if (def.kind === 'aura' && n.def.kind === 'spawner') v += 1.5;
         if (def.kind === 'spawner' && n.def.kind === 'aura') v += 1.5;
       }
-      v -= 0.05 * (Math.abs(x + (def.w - 1) / 2 - cx) + Math.abs(y + (def.h - 1) / 2 - cy));
-      if (v > bs) { bs = v; best = [x, y]; }
+      const cs = tilesOf(fake), own = {}; for (const c of cs) own[c[0] + ',' + c[1]] = true;
+      let snug = 0, far = 0;
+      for (const c of cs) {
+        far += Math.abs(c[0] - cx) + Math.abs(c[1] - cy);
+        for (const o of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (c[0] + o[0]) + ',' + (c[1] + o[1]); if (!own[k] && (side.cells[k] || !side.unlocked[k])) snug++; }
+      }
+      v += 0.05 * snug - 0.05 * far / cs.length;
+      if (v > bs) { bs = v; best = [x, y, rot]; }
     }
     return best;
   }
@@ -971,7 +994,7 @@
     // the enemy picks its path the moment a building reaches or arrives at the path level
     const pickPaths = () => { for (const b of side.placed) if (needsPath(b, b.level)) choosePath(st, ei, b.uid, bestPath(st, ei, b)); };
     const aiUp = b => upgrade(st, ei, b.uid, bestPath(st, ei, b));
-    const tryPlace = id => { const def = DEF[id]; if (side.gold < cost(side, def)) return false; const sp = aiSpot(st, def, ei); const ok = sp ? !!place(st, ei, id, sp[0], sp[1]) : false; if (ok) pickPaths(); return ok; };
+    const tryPlace = id => { const def = DEF[id]; if (side.gold < cost(side, def)) return false; const sp = aiSpot(st, def, ei); const ok = sp ? !!place(st, ei, id, sp[0], sp[1], sp[2]) : false; if (ok) pickPaths(); return ok; };
     pickPaths();
     // themed opening
     for (const id of foe.opening) if (!side.placed.some(b => (b.def.base || b.def.id) === id) && st.round <= 3) tryPlace(id);
@@ -1026,7 +1049,7 @@
     return (h >>> 0).toString(16);
   }
 
-  const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
+  const Game = { CFG, placeCost, auraTouch, snapshot, setBase, fingerprint, foot, turns, turnOf, tiles, tilesOf, supportMult, supportTotal, overtimePush, DEF, rollEnemy, newBattle, canPlace, place, sell, sellValue, upgrade, upgradeCost, upgradeMine, upgradeTower, mineCost, towerCost,
     incomePreview, pennantKinds, towerGain, startRound, tick, effectiveSpec, levelMult, neighbors, byUid, armyValue, endRound, cost, retriggered,
     choosePath, needsPath, pathVal, pathK, pathFit, bestPath };
   if (typeof module !== 'undefined' && module.exports) module.exports = Game; else root.Game = Game;

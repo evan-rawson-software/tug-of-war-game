@@ -299,7 +299,7 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
   run.offer.relics = ['r_kinship']; Run.dropLostRelics(run); assert(run.offer.relics === null, 'an offer of only a lost relic is cleared');
   assert(!Run.RELICS.some(r => r.id === 'r_kinship'), 'Kinship Rune is not offered');
   const st = G.newBattle(['h_fire', 'h_earth'], G.rollEnemy(5), { player: { rules: { kinship: 1 } }, enemy: { rules: { kinship: 1 } } });
-  G.place(st, 0, 'h_fire', 3, 3); G.startRound(st); while (st.phase === 'combat') G.tick(st, D.CFG.dt);
+  G.place(st, 0, 'h_fire', 3, 2); G.startRound(st); while (st.phase === 'combat') G.tick(st, D.CFG.dt);
   assert(st.phase === 'build' || st.phase === 'over', 'an old rule on a side is ignored');
   console.log('a save or an Echo with a relic that has left the game loads');
 }

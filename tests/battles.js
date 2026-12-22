@@ -47,8 +47,10 @@ console.log('max units', maxU, 'worst ms per tick', slow.toFixed(3));
     for (let y = 0; y < C.gridH; y++) for (let x = 0; x < C.gridW; x++) s.unlocked[x + ',' + y] = true;
     const b = G.place(st, 0, id, 2, 2); assert(b && b.level === L, id + ' arrives at level ' + L + ' (head start)');
     if (p) assert(G.choosePath(st, 0, b.uid, p), id + ' choosePath ' + p);
-    const w = G.foot(G.DEF[id])[0];
-    const o = touchId ? G.place(st, 0, touchId, 2 + w, 2) : null;
+    let o = null; // the first spot, turned if need be, where it touches b
+    if (touchId) for (let t = 0; t < G.turns(G.DEF[touchId]) && !o; t++) for (let y = 2; y < C.gridH && !o; y++) for (let x = 2; x < C.gridW && !o; x++)
+      if (G.canPlace(s, G.DEF[touchId], x, y, t) && G.neighbors(s, { uid: -1, def: G.DEF[touchId], x, y, rot: t }).includes(b)) o = G.place(st, 0, touchId, x, y, t);
+    if (touchId) assert(o, 'a spawner touches ' + id);
     return { st, s, b, o };
   }
   const specOf = x => { const sp2 = G.effectiveSpec(x.s, x.o || x.b); return sp2 && JSON.stringify([sp2.hp, sp2.dmg, sp2.rng, sp2.spd, sp2.traits]); };
@@ -57,10 +59,10 @@ console.log('max units', maxU, 'worst ms per tick', slow.toFixed(3));
     const key = id + p, x0 = setup(id, 4, null), x1 = setup(id, 4, p);
     assert(G.needsPath(x0.b, 4) && !G.needsPath(x1.b, 4) && x1.b.path === p, key + ': pending until picked');
     if (key === 'h_shadowA') { G.startRound(x1.st); while (x1.st.phase === 'combat') G.tick(x1.st, C.dt); if (x1.st.phase === 'build') assert(x1.s.scout.length >= Math.min(1, x1.st.sides[1].placed.length), 'Scouting reveals an enemy building'); continue; }
-    if (key === 'h_shadowB') { const st = x1.st, d = G.place(st, 0, 'h_earth', 1, 0); assert(d && G.effectiveSpec(x1.s, d).traits.cloak && !G.neighbors(x1.s, d).includes(x1.b), 'Wider net reaches a diagonal spawner');
-      const y = setup(id, 4, 'A'), e = G.place(y.st, 0, 'h_earth', 1, 0); assert(e && !G.effectiveSpec(y.s, e).traits.cloak, 'no diagonal without Wider net'); continue; }
+    if (key === 'h_shadowB') { const st = x1.st, d = G.place(st, 0, 'h_earth', 3, 1); assert(d && G.effectiveSpec(x1.s, d).traits.cloak && !G.neighbors(x1.s, d).includes(x1.b), 'Wider net reaches a diagonal spawner');
+      const y = setup(id, 4, 'A'), e = G.place(y.st, 0, 'h_earth', 3, 1); assert(e && !G.effectiveSpec(y.s, e).traits.cloak, 'no diagonal without Wider net'); continue; }
     if (key === 'e_lightA') { assert(G.retriggered(x1.s).length >= 1, 'Moonwell fires'); continue; }
-    if (key === 'e_lightB') { const st = x1.st, d = G.place(st, 0, 'h_earth', 1, 2); assert(d && G.retriggered(x1.s).length === 2, 'Twin wells fires two spawners'); continue; }
+    if (key === 'e_lightB') { const st = x1.st, d = G.place(st, 0, 'h_earth', 1, 2, 1); assert(d && G.retriggered(x1.s).length === 2, 'Twin wells fires two spawners'); continue; }
     assert(specOf(x0) !== specOf(x1), key + ': the path changes nothing on its units');
     changed++;
     const pd = G.DEF[id].paths[p];
@@ -69,13 +71,13 @@ console.log('max units', maxU, 'worst ms per tick', slow.toFixed(3));
   // upgrading to the path level needs a path, and the pick is logged for Echoes and co-op
   {
     const rec = {}, st = G.newBattle(['h_fire'], G.rollEnemy(4), { record: rec }), s = st.sides[0]; s.gold = 1e6;
-    const b = G.place(st, 0, 'h_fire', 3, 3); G.upgrade(st, 0, b.uid); G.upgrade(st, 0, b.uid);
+    const b = G.place(st, 0, 'h_fire', 3, 2); G.upgrade(st, 0, b.uid); G.upgrade(st, 0, b.uid);
     assert(b.level === 3 && !G.upgrade(st, 0, b.uid) && b.level === 3, 'level 4 needs a path');
     assert(G.upgrade(st, 0, b.uid, 'B') && b.level === 4 && b.path === 'B', 'level 4 with path B');
     assert(G.upgrade(st, 0, b.uid, 'A') && b.path === 'B', 'the pick stays for the battle');
     assert(!G.choosePath(st, 0, b.uid, 'A'), 'no second pick');
-    assert(JSON.stringify(rec.acts.map(a => a.slice(1))) === JSON.stringify([['place', 'h_fire', 3, 3, 0], ['upgrade', b.uid], ['upgrade', b.uid], ['upgrade', b.uid, 'B'], ['upgrade', b.uid]]), 'actions logged: ' + JSON.stringify(rec.acts));
-    assert(JSON.stringify(G.snapshot(s).b[0]) === JSON.stringify(['h_fire', 3, 3, 0, 5, 0, 'B']), 'snapshot keeps the path');
+    assert(JSON.stringify(rec.acts.map(a => a.slice(1))) === JSON.stringify([['place', 'h_fire', 3, 2, 0], ['upgrade', b.uid], ['upgrade', b.uid], ['upgrade', b.uid, 'B'], ['upgrade', b.uid]]), 'actions logged: ' + JSON.stringify(rec.acts));
+    assert(JSON.stringify(G.snapshot(s).b[0]) === JSON.stringify(['h_fire', 3, 2, 0, 5, 0, 'B']), 'snapshot keeps the path');
   }
   // the enemy picks the best fit the moment its buildings arrive at the path level, judged by what it has seen
   {

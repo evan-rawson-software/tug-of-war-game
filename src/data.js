@@ -100,130 +100,130 @@
 
   const BUILDINGS = [
     // ---------------- HUMANS: sturdy, low damage ----------------
-    { id: 'h_fire', name: 'Ember Range', faction: 'Humans', element: 'Fire', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
+    { id: 'h_fire', name: 'Ember Range', faction: 'Humans', element: 'Fire', kind: 'spawner', rarity: 'Bronze', shape: ['#.', '#.', '#.', '##'], cost: 50,
       unit: U('Ember Archer', 2, 70, 7, 1.2, 16, 6, 'ranged', 'Piercing', 'Medium', { mark: true }),
       text: 'Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.' },
-    { id: 'h_frost', name: 'Winterguard Keep', faction: 'Humans', element: 'Frost', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
+    { id: 'h_frost', name: 'Winterguard Keep', faction: 'Humans', element: 'Frost', kind: 'spawner', rarity: 'Gold', shape: ['#.#', '###', '#.#'], cost: 110,
       unit: U('Winterguard Knight', 2, 320, 12, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { challenge: true }),
       text: 'Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.' },
     // Thunderhoof Stables replaces Crossroads Market (Evan, 2026-12-19: economy buildings become spawners). The six new spawners'
     // numbers are placeholders tuned with the smart-bot harness (forced runs) to sit near the spawner average of their rarity
-    { id: 'h_storm', name: 'Thunderhoof Stables', faction: 'Humans', element: 'Storm', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
+    { id: 'h_storm', name: 'Thunderhoof Stables', faction: 'Humans', element: 'Storm', kind: 'spawner', rarity: 'Bronze', shape: ['#.#', '###'], cost: 50,
       unit: U('Thunder Rider', 1, 190, 17, 1.2, 2.5, 9, 'melee', 'Piercing', 'Heavy', { charge: 1 }),
       text: 'Thunder charge: its first hit stuns the target for 1 second.' },
-    { id: 'h_earth', name: 'Pikeyard', faction: 'Humans', element: 'Earth', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
+    { id: 'h_earth', name: 'Pikeyard', faction: 'Humans', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['###'], cost: 50,
       unit: U('Pikeman', 2, 130, 8, 1.1, 3.5, 5.5, 'melee', 'Piercing', 'Heavy', { reach: true, spears: 2 }),
       text: 'Set spears: the first enemy to reach each Pikeman takes double damage and is knocked back 1.5 m. Pikemen can hit flying units.' },
-    { id: 'h_shadow', name: "Spymaster's Lodge", faction: 'Humans', element: 'Shadow', kind: 'aura', rarity: 'Silver', w: 1, h: 1, cost: 60,
+    { id: 'h_shadow', name: "Spymaster's Lodge", faction: 'Humans', element: 'Shadow', kind: 'aura', rarity: 'Silver', shape: ['#', '#'], cost: 60,
       aura: { traits: { cloak: true } },
       text: 'Units from touching spawners are cloaked: enemies cannot target them until they first attack.' },
     // Chapter of Dawn replaces Tithe Chapel (placeholder numbers)
     // Consecrate (placeholder): the draft's 40% and Holy ground's 15% ran 8 points over the old Devotion in forced runs, so 30% and 10%
-    { id: 'h_light', name: 'Chapter of Dawn', faction: 'Humans', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
+    { id: 'h_light', name: 'Chapter of Dawn', faction: 'Humans', element: 'Light', kind: 'spawner', rarity: 'Silver', shape: ['.#.', '###', '.#.', '.#.'], cost: 75,
       unit: U('Paladin', 1, 420, 21, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { consecrate: 0.3 }),
       text: 'Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.' },
 
     // ---------------- DWARVES: few, slow, heavy hits ----------------
     // Flamecaster Foundry replaces Rune Forge (placeholder numbers)
-    { id: 'd_fire', name: 'Flamecaster Foundry', faction: 'Dwarves', element: 'Fire', kind: 'spawner', rarity: 'Silver', w: 2, h: 1, cost: 75,
+    { id: 'd_fire', name: 'Flamecaster Foundry', faction: 'Dwarves', element: 'Fire', kind: 'spawner', rarity: 'Silver', shape: ['#..#', '####'], cost: 75,
       unit: U('Firebrand', 1, 210, 15, 1.0, 6, 4.5, 'caster', 'Magic', 'Heavy', { spray: true }),
       text: 'Flame spray: short range; each burst hits up to 3 enemies in front of it.' },
-    { id: 'd_frost', name: 'Frostbreaker Hall', faction: 'Dwarves', element: 'Frost', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 50,
+    { id: 'd_frost', name: 'Frostbreaker Hall', faction: 'Dwarves', element: 'Frost', kind: 'spawner', rarity: 'Bronze', shape: ['###', '.#.', '.#.'], cost: 50,
       unit: U('Frostbreaker', 1, 260, 34, 1.8, 2.5, 4.5, 'melee', 'Siege', 'Heavy', { shred: true }),
       text: 'Sunder: enemies hit take 25% more damage from everything for 3 seconds.' },
-    { id: 'd_storm', name: 'Lightning Rod', faction: 'Dwarves', element: 'Storm', kind: 'aura', rarity: 'Bronze', w: 1, h: 1, cost: 55, // Evan, 2026-12-19 ("25% arc"): was 40
+    { id: 'd_storm', name: 'Lightning Rod', faction: 'Dwarves', element: 'Storm', kind: 'aura', rarity: 'Bronze', shape: ['#'], cost: 55, // Evan, 2026-12-19 ("25% arc"): was 40
       aura: { traits: { chain1: true, chainPct: 0.25 } },
       text: "Attacks of units from touching spawners always arc to one extra enemy for 25% damage." },
     // Stonebreaker Gate replaces Motherlode (placeholder numbers)
-    { id: 'd_earth', name: 'Stonebreaker Gate', faction: 'Dwarves', element: 'Earth', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
+    { id: 'd_earth', name: 'Stonebreaker Gate', faction: 'Dwarves', element: 'Earth', kind: 'spawner', rarity: 'Gold', shape: ['###', '#.#', '#.#'], cost: 110,
       unit: U('Earthshaker', 1, 620, 37, 1.7, 3, 4.5, 'melee', 'Siege', 'Heavy', { quake: 2 }),
       text: 'Quake: every hit slows the enemies around the target (up to 3) for 2 seconds.' },
-    { id: 'd_shadow', name: "Runecaster's Vault", faction: 'Dwarves', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
+    { id: 'd_shadow', name: "Runecaster's Vault", faction: 'Dwarves', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['.#', '.#', '##'], cost: 50,
       unit: U('Runecaster', 1, 150, 30, 2.0, 15, 4.5, 'caster', 'Magic', 'Medium', { weaken: true }),
       text: 'Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.' },
-    { id: 'd_light', name: 'Dawn Cannon', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 95, // Evan, 2026-12-19 ("Both"): cost 75 to 95, shells 55 to 45 damage, every 3.5 to 4.5 s (placeholders)
+    { id: 'd_light', name: 'Dawn Cannon', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', shape: ['##..', '####'], cost: 95, // Evan, 2026-12-19 ("Both"): cost 75 to 95, shells 55 to 45 damage, every 3.5 to 4.5 s (placeholders)
       unit: U('Dawn Cannon', 1, 240, 45, 4.5, 24, 3.5, 'siege', 'Siege', 'Heavy', { splash: { r: 3, pct: 0.6 }, breach: 3 }),
       text: 'Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.' },
 
     // ---------------- ELVES: fast, fragile, light hits ----------------
-    { id: 'e_fire', name: 'Sunfire Circle', faction: 'Elves', element: 'Fire', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
+    { id: 'e_fire', name: 'Sunfire Circle', faction: 'Elves', element: 'Fire', kind: 'spawner', rarity: 'Bronze', shape: ['.##', '##.'], cost: 50,
       unit: U('Flame Adept', 2, 40, 11, 1.2, 14, 7, 'caster', 'Magic', 'Unarmored', { burn: true }),
       text: 'Burn: enemies hit keep taking damage for 3 seconds.' },
-    { id: 'e_frost', name: 'Frostwing Aerie', faction: 'Elves', element: 'Frost', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 50,
+    { id: 'e_frost', name: 'Frostwing Aerie', faction: 'Elves', element: 'Frost', kind: 'spawner', rarity: 'Bronze', shape: ['#..', '##.', '.##'], cost: 50,
       unit: U('Frostwing', 2, 55, 9, 0.8, 3, 10, 'flying', 'Slashing', 'Light', { backline: true }),
       text: 'Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.' },
-    { id: 'e_storm', name: 'Stormbow Lodge', faction: 'Elves', element: 'Storm', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
+    { id: 'e_storm', name: 'Stormbow Lodge', faction: 'Elves', element: 'Storm', kind: 'spawner', rarity: 'Silver', shape: ['.#..', '####'], cost: 75,
       unit: U('Stormbow', 3, 36, 9, 0.9, 18, 7, 'ranged', 'Piercing', 'Light', { pierce: true }),
       text: 'Piercing shot: each arrow also hits the enemy behind the target for 60%.' },
-    { id: 'e_earth', name: 'Heartwood Grove', faction: 'Elves', element: 'Earth', kind: 'aura', rarity: 'Silver', w: 2, h: 1, cost: 60,
+    { id: 'e_earth', name: 'Heartwood Grove', faction: 'Elves', element: 'Earth', kind: 'aura', rarity: 'Silver', shape: ['.#.', '###', '.#.'], cost: 60,
       aura: { traits: { regen: true } },
       text: 'Units from touching spawners regenerate 2% of their health every second.' },
-    { id: 'e_shadow', name: 'Nightblade Den', faction: 'Elves', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
+    { id: 'e_shadow', name: 'Nightblade Den', faction: 'Elves', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['#.', '##'], cost: 50,
       unit: U('Nightblade', 2, 60, 9, 0.7, 2.5, 9, 'melee', 'Slashing', 'Medium', { execute: true }),
       text: 'Finisher: double damage to enemies below 30% health.' },
-    { id: 'e_light', name: 'Moonwell', faction: 'Elves', element: 'Light', kind: 'aura', rarity: 'Gold', w: 3, h: 3, cost: 160, // Evan, 2026-12-19 ("160 gold"): was 100 (placeholder)
+    { id: 'e_light', name: 'Moonwell', faction: 'Elves', element: 'Light', kind: 'aura', rarity: 'Gold', shape: ['###', '#.#', '###'], cost: 160, // Evan, 2026-12-19 ("160 gold"): was 100 (placeholder)
       aura: { retrigger: true },
       text: 'Each round, the strongest spawner touching the Moonwell triggers a second time.' },
 
     // ---------------- ORCS: many cheap bodies ----------------
-    { id: 'o_fire', name: 'Doomflinger Pit', faction: 'Orcs', element: 'Fire', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
+    { id: 'o_fire', name: 'Doomflinger Pit', faction: 'Orcs', element: 'Fire', kind: 'spawner', rarity: 'Gold', shape: ['.#.', '###', '###'], cost: 110,
       unit: U('Doomflinger', 1, 110, 42, 3.0, 22, 4, 'siege', 'Siege', 'Unarmored', { splash: { r: 3, pct: 0.6 }, launch: true }),
       text: 'Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.' },
     // Frostfang Kennels replaces Frostfang Bazaar (placeholder numbers)
-    { id: 'o_frost', name: 'Frostfang Kennels', faction: 'Orcs', element: 'Frost', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
+    { id: 'o_frost', name: 'Frostfang Kennels', faction: 'Orcs', element: 'Frost', kind: 'spawner', rarity: 'Bronze', shape: ['..#', '###'], cost: 50,
       unit: U('Frost Wolf', 2, 140, 17, 0.9, 2.5, 9, 'melee', 'Slashing', 'Light', { howl: 0.3 }),
       text: 'Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.' },
-    { id: 'o_storm', name: 'Wyvern Roost', faction: 'Orcs', element: 'Storm', kind: 'spawner', rarity: 'Silver', w: 2, h: 1, cost: 75,
+    { id: 'o_storm', name: 'Wyvern Roost', faction: 'Orcs', element: 'Storm', kind: 'spawner', rarity: 'Silver', shape: ['#...', '####'], cost: 75,
       unit: U('Wyvern Rider', 2, 60, 10, 1.0, 10, 8, 'flying', 'Piercing', 'Light', { harpoon: 3 }),
       text: 'Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.' },
-    { id: 'o_earth', name: 'Grunt Warrens', faction: 'Orcs', element: 'Earth', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
+    { id: 'o_earth', name: 'Grunt Warrens', faction: 'Orcs', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['.###', '##..'], cost: 50,
       unit: U('Grunt', 4, 45, 6, 1.0, 2.5, 6.5, 'melee', 'Slashing', 'Unarmored', { growOnKill: true }),
       text: 'Bloodlust: each kill gives the Grunt +15% damage (up to +150%).' },
-    { id: 'o_shadow', name: 'Headhunter Camp', faction: 'Orcs', element: 'Shadow', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
+    { id: 'o_shadow', name: 'Headhunter Camp', faction: 'Orcs', element: 'Shadow', kind: 'spawner', rarity: 'Silver', shape: ['#.#.', '####'], cost: 75,
       unit: U('Headhunter', 3, 35, 9, 1.1, 15, 6.5, 'ranged', 'Piercing', 'Light', { backline: true }),
       text: 'Snipe: targets ranged units, casters and siege in range before anything else.' },
-    { id: 'o_light', name: 'Ironhide Stockade', faction: 'Orcs', element: 'Light', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 50,
+    { id: 'o_light', name: 'Ironhide Stockade', faction: 'Orcs', element: 'Light', kind: 'spawner', rarity: 'Bronze', shape: ['##.', '###'], cost: 50,
       unit: U('Ironhide', 3, 70, 6, 1.2, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { bristle: 0.6 }),
       text: 'Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.' },
 
     // ---------------- UNDEAD: durable, slow to die ----------------
-    { id: 'u_fire', name: 'Cinder Crypt', faction: 'Undead', element: 'Fire', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
+    { id: 'u_fire', name: 'Cinder Crypt', faction: 'Undead', element: 'Fire', kind: 'spawner', rarity: 'Bronze', shape: ['##.', '.##'], cost: 50,
       unit: U('Cinder Ghoul', 2, 130, 9, 1.2, 2.5, 5, 'melee', 'Slashing', 'Medium', { deathBurst: { r: 3, dmg: 30 } }),
       text: 'Cinderburst: explodes when it dies, damaging up to 3 enemies around it.' },
-    { id: 'u_frost', name: 'Bone Chill Obelisk', faction: 'Undead', element: 'Frost', kind: 'aura', rarity: 'Silver', w: 1, h: 1, cost: 60,
+    { id: 'u_frost', name: 'Bone Chill Obelisk', faction: 'Undead', element: 'Frost', kind: 'aura', rarity: 'Silver', shape: ['#'], cost: 60,
       aura: { traits: { summonOnDeath: 'skeleton' } },
       text: 'Units from touching spawners always rise once as a skeleton when they die.' },
-    { id: 'u_storm', name: 'Barrow of Wights', faction: 'Undead', element: 'Storm', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 50,
+    { id: 'u_storm', name: 'Barrow of Wights', faction: 'Undead', element: 'Storm', kind: 'spawner', rarity: 'Bronze', shape: ['####'], cost: 50,
       unit: U('Wight', 2, 110, 10, 1.1, 2.5, 5.5, 'melee', 'Slashing', 'Light', { lifesteal: 0.3 }),
       text: 'Life drain: heals for 30% of the damage it deals.' },
-    { id: 'u_earth', name: 'Bonehurler', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 75,
+    { id: 'u_earth', name: 'Bonehurler', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', shape: ['.##', '##.', '##.'], cost: 75,
       unit: U('Bonehurler', 1, 200, 45, 3.4, 22, 3.5, 'siege', 'Siege', 'Medium', { splash: { r: 3, pct: 0.5 }, summonOnKill: true }),
       text: 'Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.' },
-    { id: 'u_shadow', name: 'Wraithspire', faction: 'Undead', element: 'Shadow', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
+    { id: 'u_shadow', name: 'Wraithspire', faction: 'Undead', element: 'Shadow', kind: 'spawner', rarity: 'Gold', shape: ['##..', '.##.', '..##'], cost: 110,
       unit: U('Wraith', 2, 120, 14, 1.2, 8, 7, 'flying', 'Magic', 'Unarmored', { harvest: true }),
       text: 'Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.' },
-    { id: 'u_light', name: 'Pale Sanctum', faction: 'Undead', element: 'Light', kind: 'spawner', rarity: 'Bronze', w: 1, h: 2, cost: 50,
+    { id: 'u_light', name: 'Pale Sanctum', faction: 'Undead', element: 'Light', kind: 'spawner', rarity: 'Bronze', shape: ['.##', '##.', '.#.'], cost: 50,
       unit: U('Pale Priest', 1, 90, 12, 1.6, 14, 5, 'caster', 'Magic', 'Unarmored', { heal: true }),
       text: 'Mend: every attack also heals the most wounded ally nearby.' },
 
     // ---------------- DEMONS: few, elite ----------------
-    { id: 'de_fire', name: 'Brimstone Altar', faction: 'Demons', element: 'Fire', kind: 'aura', rarity: 'Silver', w: 1, h: 1, cost: 60,
+    { id: 'de_fire', name: 'Brimstone Altar', faction: 'Demons', element: 'Fire', kind: 'aura', rarity: 'Silver', shape: ['.#.', '###'], cost: 60,
       aura: { dmgMult: 1.35, hpMult: 0.8 },
       text: 'Pact: units from touching spawners deal 35% more damage but have 20% less health.' },
-    { id: 'de_frost', name: 'Rimefiend Gallery', faction: 'Demons', element: 'Frost', kind: 'spawner', rarity: 'Silver', w: 1, h: 2, cost: 75,
+    { id: 'de_frost', name: 'Rimefiend Gallery', faction: 'Demons', element: 'Frost', kind: 'spawner', rarity: 'Silver', shape: ['#####'], cost: 75,
       unit: U('Rimefiend', 1, 110, 26, 1.5, 17, 6, 'ranged', 'Piercing', 'Light', { slow: true }),
       text: 'Ice spikes: every hit slows the target by 30%.' },
-    { id: 'de_storm', name: 'Tempest Throne', faction: 'Demons', element: 'Storm', kind: 'spawner', rarity: 'Gold', w: 3, h: 3, cost: 110,
+    { id: 'de_storm', name: 'Tempest Throne', faction: 'Demons', element: 'Storm', kind: 'spawner', rarity: 'Gold', shape: ['#..', '#..', '###', '#.#'], cost: 110,
       unit: U('Storm Tyrant', 1, 180, 36, 2.2, 16, 5, 'caster', 'Magic', 'Unarmored', { splash: { r: 3.5, pct: 1 }, ramp: true }),
       text: 'Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.' },
-    { id: 'de_earth', name: 'Gargoyle Perch', faction: 'Demons', element: 'Earth', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
+    { id: 'de_earth', name: 'Gargoyle Perch', faction: 'Demons', element: 'Earth', kind: 'spawner', rarity: 'Bronze', shape: ['#'], cost: 50,
       unit: U('Gargoyle', 1, 170, 28, 1.8, 3, 7, 'flying', 'Siege', 'Heavy', { towerDive: true }),
       text: 'Tower dive: waits behind your front line until it reaches the enemy tower\'s range, then ignores enemy units and flies straight for the tower.' },
     // Imp Warren replaces Soul Market (placeholder numbers)
-    { id: 'de_shadow', name: 'Imp Warren', faction: 'Demons', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', w: 1, h: 1, cost: 50,
+    { id: 'de_shadow', name: 'Imp Warren', faction: 'Demons', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['##.', '.#.', '.##'], cost: 50,
       unit: U('Shade Imp', 3, 100, 14, 0.8, 2.5, 8.5, 'melee', 'Slashing', 'Unarmored', { hex: 0.1 }), // Evan, 2026-12-19 ("Weaker imps"): health 130 to 100, damage 17 to 14 (placeholders)
       text: 'Hex: enemies hit deal 10% less damage for 3 seconds.' },
-    { id: 'de_light', name: 'Fallen Bastion', faction: 'Demons', element: 'Light', kind: 'spawner', rarity: 'Bronze', w: 2, h: 1, cost: 60, // Evan's decision after balance pass 1: cost 50 to 60 and health 260 to 210 (placeholders)
+    { id: 'de_light', name: 'Fallen Bastion', faction: 'Demons', element: 'Light', kind: 'spawner', rarity: 'Bronze', shape: ['#..', '#..', '###'], cost: 60, // Evan's decision after balance pass 1: cost 50 to 60 and health 260 to 210 (placeholders)
       unit: U('Fallen Lancer', 1, 210, 24, 1.4, 2.5, 6.5, 'melee', 'Piercing', 'Heavy', { firstMult: 1.5 }), // Evan, 2026-12-19 ("Softer charge"): the charge hits 1.5x, was 3x
       text: 'Lance charge: its first attack deals 50% more damage.' },
   ];
@@ -311,6 +311,10 @@
       B: P('Fallen wings', 'The Lancer flies over the front line to charge the back line.', null, { base: 0.6, ranged: 2 }) },
   };
   BUILDINGS.forEach(b => { b.paths = PATHS[b.id]; });
+  // Building shapes (Evan, 2026-12-21: "I want the buildings to have more interesting shapes and fitting them on the board should be
+  // part of the challenge"): shape is the tiles a building covers, one string per row, back row first and front row last, # for a
+  // tile. w and h are the size of the box around it. The shapes are drafts.
+  BUILDINGS.forEach(b => { b.w = b.shape[0].length; b.h = b.shape.length; });
 
   // Fixed grid growth: a centred gridStart x gridStart square is open at the start, then unlockPerRound tiles a round,
   // ring by ring outward: each ring's edge tiles clockwise from the top, then its corners. Owner's decision 2026-12-18
