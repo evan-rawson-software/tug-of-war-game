@@ -18,6 +18,12 @@ compare at a glance:
 | Badges | Faction, element and rarity, and the aura mark on auras (icons, below) |
 | Footer | Price in crowns or gold (red when you can't afford it) and a Deal or Sold note |
 
+**What it brings.** A building you are offered (rewards, the market, the starting shop) shows what it takes your faction and element
+counts to: `3 → 4` beside the badge on the tile, `Shadow 3 → 4` under the badges on the sheet (Evan, 2026-12-22: "Yes, show the count").
+It is on gold when it reaches 2, 4 or 6. A copy that adds nothing shows just `3`, and a tag you own none of shows no number. To make
+room the tile leaves rarity to its top edge, and the aura mark to the sheet when both counts show. `TagCounts.brings(run, def)` counts as
+the battle does, relics and copies included. The inventory's counts include a building that waits there for its place.
+
 **Choosing a tile.** Clicking a tile (or pressing A on a controller) selects it, and the **inspector** shows its full
 stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
 usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can

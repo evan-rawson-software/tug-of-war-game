@@ -1,6 +1,6 @@
 # What your buildings count for in each faction and element once they all stand (relics that add one included), with the
 # 2, 4 and 6 marks where a bonus switches on. The battle counts the same way (sim.gd tagCounts). Factions first, then
-# elements, the most first.
+# elements, the most first. A building that waits in the inventory for its place counts too.
 extends HFlowContainer
 
 const Kit := preload("res://godot/ui/core/kit.gd")
@@ -9,10 +9,24 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
-static func count(run: Dictionary) -> Dictionary:
+# extra: a building definition that isn't yours yet
+static func _tags(run: Dictionary, extra = null) -> Dictionary:
+	var defs: Array = run.pool.map(func(p): return Run.defFor(p))
+	if extra != null: defs.append(extra)
+	return Sim.tagCounts(defs, Run.tagBonus(run))
+
+static func count(run: Dictionary, extra = null) -> Dictionary:
 	var n := {}
-	var c := Sim.tagCounts(run.pool.map(func(p): return Run.defFor(p)), Run.tagBonus(run))
+	var c := _tags(run, extra)
 	for tag in c: n[("f" if tag in GD.FACTIONS else "e") + tag] = int(c[tag])
+	return n
+
+# what an offered building brings its faction and element to: {tag: [now, with it]} (Kit.badges shows it)
+static func brings(run: Dictionary, def: Dictionary) -> Dictionary:
+	var now := _tags(run)
+	var then := _tags(run, def)
+	var n := {}
+	for tag in [def.faction, def.element]: n[tag] = [int(now.get(tag, 0)), int(then[tag])]
 	return n
 
 func setup(run: Dictionary) -> Control:
@@ -21,9 +35,9 @@ func setup(run: Dictionary) -> Control:
 	refresh(run)
 	return self
 
-func refresh(run: Dictionary) -> void:
+func refresh(run: Dictionary, extra = null) -> void:
 	for c in get_children(): c.queue_free()
-	var n := count(run)
+	var n := count(run, extra)
 	var keys := n.keys()
 	keys.sort_custom(func(a, b): return a[0] > b[0] if a[0] != b[0] else (n[a] > n[b] if n[a] != n[b] else a < b))
 	for k in keys:

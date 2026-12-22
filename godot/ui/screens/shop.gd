@@ -6,6 +6,7 @@ extends "res://godot/ui/core/screen.gd"
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const BagView := preload("res://godot/ui/core/bag_view.gd")
 const Bag := preload("res://godot/run/bag.gd")
+const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 
 var _shelf: Shelf
 var _order: Array = []
@@ -92,7 +93,8 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 	if it.kind == "building":
 		var d: Dictionary = Run.offerDef(it.id, it.get("roll"))
 		w.def = d
-		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it)})
+		w.brings = TagCounts.brings(main.run, d) if not it.sold else {}
+		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it), "brings": w.brings})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")

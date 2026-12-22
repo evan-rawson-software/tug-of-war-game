@@ -401,6 +401,7 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 - Main menu: the same logo, no tagline, "Online Co-op", and every button fits at any window and text size.
 - Top bar in a run: no "Crowns" word, no floor text, no settings cog (Settings is in the Menu). Relics show as icons in the top left under the bar, with their name and effect on hover, focus or tap, and nothing while there are none.
 - The buildings you own are your **deck** (was "pool"). Code names keep `pool`.
+- Reward and market cards show what a building brings your faction and element counts to, like "Shadow 3 → 4" (Evan, 2026-12-22, after critic pass 14: "Yes, show the count"). How it looks, and leaving the rarity badge off those tiles to make room, are Claude's choices; see `docs/cards.md`.
 - Building details: a filled red heart, a plain sword, an archery target and a gust of wind for the four stats; no icons for spawners or unit types; the unit's name before its ability; the unit itself in 3D, attacking; the footprint drawn instead of "2x2"; the two upgrade paths side by side with "or" between them.
 - Rerolling, buying or taking refreshes the screen in place; it never goes dark.
 - Buildings that shared their unit's name are renamed: Boneyard (makes Bonehurlers) and Dawnfire Battery (makes the Dawn Cannon).

@@ -79,6 +79,7 @@ func build(o := {}) -> void:
 	bag.sold.connect(func(k): main.run_act("shopSell", [k]))
 	if not take.is_empty():
 		bag.hold(take.id, take.get("roll"))
+		_counts.refresh(main.run, bag.waiting_def())
 		bag.choose(Bag.NEW)
 	elif main.run.pool.size(): bag.choose(main.run.pool[0].key)
 	else: _show()
@@ -107,7 +108,7 @@ func _take() -> void:
 func refresh() -> void:
 	bag.can_sell = Run.canSell(main.run) and bag.has_stall()
 	bag.refresh()
-	_counts.refresh(main.run)
+	_counts.refresh(main.run, bag.waiting_def())
 	_show()
 
 func default_focus() -> Control: return bag

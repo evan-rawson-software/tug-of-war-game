@@ -65,6 +65,15 @@ func run() -> bool:
 	ok(bs.placed.size() == inv.pool.size() and shown.size() == bs.counts.size(), "every building stands: %d of %d" % [bs.placed.size(), inv.pool.size()])
 	for tag in bs.counts: ok(shown.get(("f" if tag in GD.FACTIONS else "e") + tag) == bs.counts[tag], "the inventory shows %s %s, the battle counts %s" % [tag, shown.get("e" + tag, shown.get("f" + tag)), bs.counts[tag]])
 	ok(shown.eShadow == 4 and shown.eStorm == 1 and shown.fBeastkin == 3, "two rolled copies count once, a relic adds one: %s" % shown)
+	# a card on offer says what it brings each count to, and a building waiting in the inventory counts already
+	for x in [["de_shadow", null], ["b_shadow", [12, 16]], ["d_storm", null], ["e_frost", null]]:
+		var d: Dictionary = Run.offerDef(x[0], x[1])
+		var brings: Dictionary = TagCounts.brings(inv, d)
+		var after: Dictionary = TagCounts.count(inv, d)
+		for tag in [d.faction, d.element]:
+			var k: String = ("f" if tag == d.faction else "e") + tag
+			ok(brings[tag] == [shown.get(k, 0), after[k]], "%s brings %s to %s" % [x[0], tag, brings[tag]])
+			ok(after[k] == shown.get(k, 0) + (0 if x[0] == "b_shadow" else 1), "%s: %s goes from %d to %d" % [x[0], tag, shown.get(k, 0), after[k]])
 	# levels grow a rolled building in step: the roll stays the same share at every level
 	var s1 = Sim.effectiveSpec(side, b3, 1)
 	var s5 = Sim.effectiveSpec(side, b3, 5)

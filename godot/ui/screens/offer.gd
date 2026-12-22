@@ -6,6 +6,7 @@ extends "res://godot/ui/core/screen.gd"
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Bag := preload("res://godot/run/bag.gd")
+const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 
 var shelf: Shelf
 var _items: Array = []
@@ -62,7 +63,8 @@ func enter(_d := {}) -> void:
 		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
 		defs.append(d)
 		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
-		_items.append({"def": d, "gold": int(d.cost), "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d)}),
+		var brings := TagCounts.brings(run, d)
+		_items.append({"def": d, "gold": int(d.cost), "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
 	for i in ups.size():
 		var p = Run.entry(run, ups[i])
@@ -86,6 +88,7 @@ func enter(_d := {}) -> void:
 		for g in [["Building", rr, bl.size()], ["Upgrade", rr2, ups.size()]]:
 			var sec := section(g[0], [g[1]] if g[1] else [])
 			sec.custom_minimum_size.x = g[2] * w + (g[2] - 1) * 22
+			(sec.find_children("", "Label", true, false)[0] as Label).add_theme_font_size_override("font_size", 20)   # "Upgrade" fits beside its reroll
 			two.add_child(sec)
 		col.add_child(two)
 	else:

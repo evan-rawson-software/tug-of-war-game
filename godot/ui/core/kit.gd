@@ -209,17 +209,37 @@ static func rolled(chip_: Control, rank: int) -> Control:
 # ---------- badges for a building ----------
 # faction, element and rarity, and the aura mark on the few buildings that send no units (what a spawner is and what
 # its unit is like show in its picture and its unit: Evan, 2026-12-22: "don't display icons for Spawner or unit type")
-static func badges(def: Dictionary, px := 34, foot := false) -> HBoxContainer:
+# brings (a card on offer, TagCounts.brings): what it takes your count of each to, once you own one of them. The counts
+# need the room: rarity is left to the card's top edge, and the aura mark to the sheet when both counts show
+static func badges(def: Dictionary, px := 34, foot := false, brings := {}) -> HBoxContainer:
 	var h := hbox(4)
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(icon(Icons.faction(def.faction, px * 2), px, def.faction + " faction"))
+	if brings.has(def.faction): _brought(h, def.faction, brings[def.faction], px)
 	h.add_child(icon(Icons.element(def.element, px * 2), px, def.element + " element"))
-	if def.kind == "aura": h.add_child(icon(Icons.brass("aura", px * 2), px, CT.AURA_TIP))
-	h.add_child(icon(Icons.rarity(def.rarity, px * 2), px, def.rarity + " rarity"))
+	if brings.has(def.element): _brought(h, def.element, brings[def.element], px)
+	if def.kind == "aura" and not (brings.size() and brings.values().all(func(n): return n[0] > 0)): h.add_child(icon(Icons.brass("aura", px * 2), px, CT.AURA_TIP))
+	if brings.is_empty(): h.add_child(icon(Icons.rarity(def.rarity, px * 2), px, def.rarity + " rarity"))
 	if foot:
 		h.add_child(spacer(8))
 		h.add_child(footprint(def))
 	return h
+
+# "3 → 4" beside a badge ("Shadow 3 → 4" under them on the sheet), on gold when it switches a bonus on; just "3" for a copy that adds
+# nothing, and no number while you own none of them (Evan, 2026-12-22: "Yes, show the count")
+static func _brought(h: Container, tag: String, n: Array, px: int, named := false) -> void:
+	if n[0] < 1: return
+	var l := label(("%s " % tag if named else "") + ("%d → %d" % n if n[1] > n[0] else str(n[0])), "InkBold")
+	l.name = "Brings" + tag
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	l.add_theme_font_size_override("font_size", 22 if named else maxi(17, int(px * 0.8)))
+	if n[1] > n[0] and n[1] in [2, 4, 6]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = Color("#e0ac45")
+		s.set_corner_radius_all(5)
+		s.content_margin_left = 4; s.content_margin_right = 4
+		l.add_theme_stylebox_override("normal", s)
+	h.add_child(l)
 
 # the building's footprint as a little plan of tiles, whatever its shape
 static func footprint(def, cell := 17, turned := false) -> TextureRect:
@@ -234,7 +254,7 @@ static func armor_glyph(at: String) -> String:
 	return "ArmorLight" if at == "Light" else at
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), picture (Texture2D), still (true: the unit
+# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), picture (Texture2D), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
@@ -253,6 +273,12 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	if str(o.get("title", "")) != "":
 		tv.add_child(rich(o.title, "InkRich"))
 	tv.add_child(badges(def, 36, true))
+	var br := HFlowContainer.new()
+	br.add_theme_constant_override("h_separation", 14)
+	br.mouse_filter = Control.MOUSE_FILTER_PASS
+	for tag in o.get("brings", {}): _brought(br, tag, o.brings[tag], 36, true)
+	if br.get_child_count(): tv.add_child(br)
+	else: br.free()
 	top.add_child(tv)
 	v.add_child(top)
 	var bb := CT.ability_bb(def)

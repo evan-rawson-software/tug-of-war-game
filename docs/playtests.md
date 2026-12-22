@@ -230,7 +230,7 @@ Played 93e3b53, with the stronger bonuses at 4 and three-building early enemies.
 Problems:
 1. Echo stops are far harder than the balance runs count, because `sims.gd` never meets an Echo: on the same 150 seeds the bot wins 45% of runs without Echoes and 25% with them. Tried in test runs: Echoes at most 80% as strong as the player, 46%. Evan: "No, keep them"; balance runs include Echoes from now on (see `docs/design-decisions.md`).
 2. Once a deck clicks, the end is a formality: the last boss died in round 6 in both won runs. Not tried yet: its opening buildings one level higher.
-3. The bonuses at 4 and 6 often come on as the fight ends, and the cards don't say what they bring a faction or element to.
+3. The bonuses at 4 and 6 often come on as the fight ends, and the cards don't say what they bring a faction or element to. Evan: "Yes, show the count"; reward and market cards now show it, like "Shadow 3 → 4".
 
 Measured: in 38% of first battles neither tower is hurt for 6 rounds or more in a row, against 44% when early enemies had four buildings (200 seeds each).
 

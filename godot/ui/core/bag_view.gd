@@ -121,7 +121,7 @@ func refresh() -> void:
 	# what each building sells for, wherever selling is open
 	var selling: bool = can_sell and Run.canSell(run)
 	for k in _pieces: _pieces[k].set_tag(int(Run.sellValue(run, k)) if selling and k != Bag.NEW and Run.canSell(run, k) else 0)
-	if _counts: _counts.get_child(0).refresh(run)
+	if _counts: _counts.get_child(0).refresh(run, waiting_def())
 	_settle(false)
 
 func _add_piece(k: String) -> void:
@@ -136,6 +136,9 @@ func def_of(k: String) -> Dictionary:
 	if k != Bag.NEW: return Run.defFor(Run.entry(main.run, k))
 	var b: Dictionary = GD.DEF[new_id]
 	return Run.defFor({"id": new_id, "faction": b.faction, "element": b.element, "roll": new_roll})
+
+# the building that isn't yours until it has a place, or null
+func waiting_def(): return def_of(Bag.NEW) if new_id != "" else null
 
 # a building waits on the shelf until it has a place ("" lets it go)
 func hold(id: String, roll = null) -> void:
@@ -183,7 +186,8 @@ func fill_sheet(box: Container, k: String) -> void:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var body := Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e) if e != null else "", "level": 1 + int(e.get("head", 0)) if e != null else 1})
+	var body := Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e) if e != null else "", "level": 1 + int(e.get("head", 0)) if e != null else 1,
+		"brings": TagCounts.brings(main.run, d) if k == Bag.NEW else {}})
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(body)
 	box.add_child(sc)

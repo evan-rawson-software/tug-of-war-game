@@ -18,7 +18,7 @@ var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
 
-# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width}
+# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -73,13 +73,16 @@ func setup(o: Dictionary) -> Button:
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	v.add_child(nm)
 	if def:
-		var bc := CenterContainer.new()
+		var bc := Control.new()   # the row may run into the card's margins, so it never makes the card wider
 		bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var b := Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)))
+		var b := Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)), false, o.get("brings", {}))
 		b.add_theme_constant_override("separation", 2)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for c in b.get_children(): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bc.custom_minimum_size.y = b.get_combined_minimum_size().y
 		bc.add_child(b)
+		b.set_anchors_preset(Control.PRESET_CENTER)
+		b.grow_horizontal = Control.GROW_DIRECTION_BOTH; b.grow_vertical = Control.GROW_DIRECTION_BOTH
 		v.add_child(bc)
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_foot.add_theme_font_size_override("font_size", int(clampf(w / 8.5, 17, 24)))

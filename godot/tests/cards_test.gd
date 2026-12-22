@@ -21,6 +21,7 @@ func run() -> bool:
 		ok(CT.short(b) == [c.name, c.text], b.id + ": the card does not show its own short text")
 	_numbers()
 	_sheets()
+	_counts()
 	_footprints()
 	# the training Echoes were made under these numbers, or the game would drop them
 	var Store = load("res://godot/steam/echo_store.gd")
@@ -320,6 +321,23 @@ func _nodes(n: Node, out := []) -> Array:
 	out.append(n)
 	for c in n.get_children(): _nodes(c, out)
 	return out
+
+# what a card on offer brings your counts to (Evan, 2026-12-22: "Yes, show the count")
+func _counts() -> void:
+	var Kit = load("res://godot/ui/core/kit.gd")
+	var Tile = load("res://godot/ui/core/tile.gd")
+	var said := func(c: Control) -> Array: return _nodes(c).filter(func(n): return n is Label and n.name.begins_with("Brings")).map(func(n): return n.text)
+	for b in GD.BUILDINGS:
+		var brings := {b.faction: [3, 4], b.element: [1, 1]}
+		var sheet: Control = Kit.sheet(b, {"brings": brings})
+		ok(said.call(sheet) == [b.faction + " 3 → 4", b.element + " 1"], "%s: the sheet says %s" % [b.id, said.call(sheet)])
+		sheet.free()
+		var card: Control = Tile.new().setup({"def": b, "width": 138, "brings": brings})
+		ok(said.call(card) == ["3 → 4", "1"], "%s: the card says %s" % [b.id, said.call(card)])
+		card.free()
+		card = Tile.new().setup({"def": b, "width": 138, "brings": {b.faction: [0, 1], b.element: [0, 1]}})
+		ok(said.call(card).is_empty(), b.id + ": a count for a tag you own none of")
+		card.free()
 
 func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads
