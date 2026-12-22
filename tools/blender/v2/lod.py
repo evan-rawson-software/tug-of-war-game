@@ -27,7 +27,9 @@ KEEP_SHARE = 0.3
 KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
 # the foundry's carved face, the vault's runes and staff, the kennels' wolves, the warrens' grunt, the camp's skull poles and archer
 KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'whead', 'pup', 'pole'), 'o_earth': ('grunt', 'pole', 'marks'), 'o_shadow': ('hunter', 'skulls', 'pole')})
-KEEP_SHARES = {'o_frost': 0.52, 'o_shadow': 0.48, 'o_earth': 0.45, 'd_shadow': 0.4}     # their own share of the budget, where the kept parts are the point of the building
+KEEP_SHARES = {'o_frost': 0.52, 'o_shadow': 0.48, 'o_earth': 0.38, 'd_shadow': 0.4}     # their own share of the budget, where the kept parts are the point of the building
+# models cut with their seams welded: one big curved skin (the warrens' hides) would crack open along its texture seams otherwise
+WELD = {'o_earth'}
 
 
 def building_target(slug):
@@ -48,7 +50,7 @@ def tris_of_mesh(me):
 def lod(slug):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     src = os.path.join(ASSETS, slug + '.glb')
-    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE')
+    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=slug in WELD)
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
