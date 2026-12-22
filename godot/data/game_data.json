@@ -125,7 +125,32 @@
   "bristleEvery": 5,
   "bristleTime": 2,
   "harpoonEvery": 3,
-  "breachEvery": 3
+  "breachEvery": 3,
+  "openStep": 0.03,
+  "openCap": 0.24,
+  "stampedeEvery": 3,
+  "stampedeTime": 5,
+  "stampedeMult": 2,
+  "assembly": 0.08,
+  "trailGap": 2,
+  "trailR": 1.8,
+  "trailTime": 2.5,
+  "trailDps": 0.4,
+  "digNear": 7,
+  "digTime": 1.2,
+  "digPast": 4,
+  "mobCap": 8,
+  "lockStep": 0.1,
+  "lockMax": 10,
+  "trampleSmall": 0.3333333333333333,
+  "trampleSpd": 0.5,
+  "trampleSlow": 2,
+  "rubbleR": 4,
+  "rubbleTime": 6,
+  "relayR": 6,
+  "meltAt": 0.3,
+  "meltDmg": 2,
+  "meltBurn": 0.04
  },
  "COOP_CFG": {
   "laneWiden": 0.5
@@ -136,7 +161,9 @@
   "Elves",
   "Orcs",
   "Undead",
-  "Demons"
+  "Demons",
+  "Beastkin",
+  "Automata"
  ],
  "ELEMENTS": [
   "Fire",
@@ -176,6 +203,16 @@
    "Terror",
    "enemies near your units deal 20% less damage",
    "Hellgate: every third round a greater demon joins your front line"
+  ],
+  "Beastkin": [
+   "Open Range",
+   "each empty tile next to a spawner gives its units 3% more damage, up to 24%",
+   "Stampede: every third round your units move and attack twice as fast for the first 5 seconds"
+  ],
+  "Automata": [
+   "Assembly Line",
+   "each copy of a building in your base gives all its copies 8% more health and damage",
+   "Overclock: the first copy you place each battle arrives at the level of the one you have"
   ],
   "Fire": [
    "Wildfire",
@@ -2860,6 +2897,854 @@
      2
     ]
    ]
+  },
+  {
+   "id": "b_fire",
+   "name": "Cinderfox Burrow",
+   "faction": "Beastkin",
+   "element": "Fire",
+   "kind": "spawner",
+   "rarity": "Bronze",
+   "shape": [
+    "#.",
+    "##"
+   ],
+   "cost": 50,
+   "unit": {
+    "name": "Cinderfox",
+    "n": 3,
+    "hp": 75,
+    "dmg": 8,
+    "ivl": 0.9,
+    "rng": 2.5,
+    "spd": 10,
+    "kind": "melee",
+    "dt": "Slashing",
+    "at": "Light",
+    "traits": {
+     "trail": true
+    }
+   },
+   "text": "Ember trail: near enemies it leaves burning ground behind it.",
+   "paths": {
+    "A": {
+     "name": "Lingering embers",
+     "text": "The trail burns 2 seconds longer.",
+     "v": 2,
+     "fit": {
+      "base": 1,
+      "melee": 0.8
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Last spark",
+     "text": "A Cinderfox that dies leaves a fire that burns for 3 seconds.",
+     "v": 3,
+     "fit": {
+      "base": 1,
+      "melee": 0.6
+     },
+     "grow": true
+    }
+   },
+   "w": 2,
+   "h": 2,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "b_frost",
+   "name": "Rimehorn Pasture",
+   "faction": "Beastkin",
+   "element": "Frost",
+   "kind": "spawner",
+   "rarity": "Gold",
+   "shape": [
+    "####",
+    "####"
+   ],
+   "cost": 110,
+   "unit": {
+    "name": "Rimehorn",
+    "n": 1,
+    "hp": 800,
+    "dmg": 36,
+    "ivl": 1.7,
+    "rng": 3,
+    "spd": 5,
+    "kind": "melee",
+    "dt": "Piercing",
+    "at": "Heavy",
+    "traits": {
+     "trample": true
+    },
+    "rad": 1.7
+   },
+   "text": "Trample: walks through enemies with less than a third of its health and slows them for 2 seconds.",
+   "paths": {
+    "A": {
+     "name": "Frozen hooves",
+     "text": "The first time it tramples an enemy, that enemy freezes for 1 second.",
+     "v": 1,
+     "fit": {
+      "base": 1,
+      "melee": 1
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Crushing hooves",
+     "text": "The first time it tramples an enemy, it also deals 80% of its damage to it.",
+     "v": 0.8,
+     "fit": {
+      "base": 1.1,
+      "melee": 0.6
+     },
+     "grow": true
+    }
+   },
+   "w": 4,
+   "h": 2,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     3,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "b_storm",
+   "name": "Stormcrow Rookery",
+   "faction": "Beastkin",
+   "element": "Storm",
+   "kind": "spawner",
+   "rarity": "Silver",
+   "shape": [
+    "#..",
+    "###",
+    "#.#"
+   ],
+   "cost": 75,
+   "unit": {
+    "name": "Stormcrow",
+    "n": 4,
+    "hp": 45,
+    "dmg": 7,
+    "ivl": 0.8,
+    "rng": 3,
+    "spd": 9.5,
+    "kind": "flying",
+    "dt": "Piercing",
+    "at": "Unarmored",
+    "traits": {
+     "mob": 0.1
+    }
+   },
+   "text": "Mob: deals 10% more damage for each other Stormcrow on the same target.",
+   "paths": {
+    "A": {
+     "name": "Murder of crows",
+     "text": "Mob rises from 10% to 18%.",
+     "v": 0.18,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Eye peck",
+     "text": "Enemies hit miss 20% of their attacks for 3 seconds.",
+     "v": 0.2,
+     "fit": {
+      "base": 1,
+      "melee": 0.5
+     },
+     "grow": true
+    }
+   },
+   "w": 3,
+   "h": 3,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "b_earth",
+   "name": "Burrowback Sett",
+   "faction": "Beastkin",
+   "element": "Earth",
+   "kind": "spawner",
+   "rarity": "Bronze",
+   "shape": [
+    "##",
+    "##"
+   ],
+   "cost": 50,
+   "unit": {
+    "name": "Burrowback",
+    "n": 1,
+    "hp": 340,
+    "dmg": 22,
+    "ivl": 1.3,
+    "rng": 2.5,
+    "spd": 5.5,
+    "kind": "melee",
+    "dt": "Slashing",
+    "at": "Heavy",
+    "traits": {
+     "tunnel": true
+    }
+   },
+   "text": "Tunnel: once the front lines meet, digs under the enemy front line and comes up behind it.",
+   "paths": {
+    "A": {
+     "name": "Cave-in",
+     "text": "Coming up stuns the enemies around it (up to 3) for 1.5 seconds.",
+     "v": 1.5,
+     "fit": {
+      "base": 1,
+      "ranged": 0.8
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Packed earth",
+     "text": "Comes up with a shield worth 40% of its health.",
+     "v": 0.4,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": true
+    }
+   },
+   "w": 2,
+   "h": 2,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "b_shadow",
+   "name": "Duskpanther Thicket",
+   "faction": "Beastkin",
+   "element": "Shadow",
+   "kind": "spawner",
+   "rarity": "Bronze",
+   "shape": [
+    "##.",
+    ".##"
+   ],
+   "cost": 50,
+   "unit": {
+    "name": "Duskpanther",
+    "n": 1,
+    "hp": 200,
+    "dmg": 24,
+    "ivl": 1,
+    "rng": 2.5,
+    "spd": 8.5,
+    "kind": "melee",
+    "dt": "Slashing",
+    "at": "Medium",
+    "traits": {
+     "pounce": 2
+    }
+   },
+   "text": "Pounce: its first hit on each enemy deals double damage.",
+   "paths": {
+    "A": {
+     "name": "Long leap",
+     "text": "Pounces on new enemies from up to 7 m away.",
+     "v": 7,
+     "fit": {
+      "base": 1,
+      "ranged": 0.8
+     },
+     "grow": false
+    },
+    "B": {
+     "name": "Savage pounce",
+     "text": "Pounce deals triple damage.",
+     "v": 1,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": true
+    }
+   },
+   "w": 3,
+   "h": 2,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "b_light",
+   "name": "Sunmane Rock",
+   "faction": "Beastkin",
+   "element": "Light",
+   "kind": "aura",
+   "rarity": "Silver",
+   "shape": [
+    "#",
+    "#"
+   ],
+   "cost": 60,
+   "aura": {
+    "pride": 0.05
+   },
+   "text": "Pride: units from touching spawners have 5% more health and damage for each different spawner it touches.",
+   "paths": {
+    "A": {
+     "name": "Great pride",
+     "text": "The bonus rises from 5% to 9% for each different spawner.",
+     "v": 0.09,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Swift pride",
+     "text": "Units also attack 4% faster for each different spawner.",
+     "v": 0.04,
+     "fit": {
+      "base": 1
+     },
+     "grow": true
+    }
+   },
+   "w": 1,
+   "h": 2,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     0,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "a_fire",
+   "name": "Furnace Works",
+   "faction": "Automata",
+   "element": "Fire",
+   "kind": "spawner",
+   "rarity": "Gold",
+   "shape": [
+    "#.#",
+    "###",
+    "###"
+   ],
+   "cost": 110,
+   "unit": {
+    "name": "Furnace Golem",
+    "n": 1,
+    "hp": 640,
+    "dmg": 38,
+    "ivl": 1.8,
+    "rng": 3,
+    "spd": 4.5,
+    "kind": "melee",
+    "dt": "Siege",
+    "at": "Heavy",
+    "traits": {
+     "meltdown": true
+    },
+    "rad": 1.6
+   },
+   "text": "Meltdown: below 30% health it deals double damage but burns itself.",
+   "paths": {
+    "A": {
+     "name": "Overheat",
+     "text": "Meltdown starts below 50% health.",
+     "v": 0.5,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": false
+    },
+    "B": {
+     "name": "Core blast",
+     "text": "Explodes when it dies for 150 damage (up to 3 enemies).",
+     "v": 150,
+     "fit": {
+      "base": 1,
+      "melee": 0.6
+     },
+     "grow": true
+    }
+   },
+   "w": 3,
+   "h": 3,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     1,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "a_frost",
+   "name": "Coldsteel Press",
+   "faction": "Automata",
+   "element": "Frost",
+   "kind": "spawner",
+   "rarity": "Bronze",
+   "shape": [
+    "###",
+    ".#."
+   ],
+   "cost": 50,
+   "unit": {
+    "name": "Coldsteel Sentry",
+    "n": 2,
+    "hp": 75,
+    "dmg": 8,
+    "ivl": 1.1,
+    "rng": 15,
+    "spd": 5,
+    "kind": "ranged",
+    "dt": "Piercing",
+    "at": "Medium",
+    "traits": {
+     "lock": true
+    }
+   },
+   "text": "Lock on: each shot in a row at the same enemy deals 10% more damage, up to 100%.",
+   "paths": {
+    "A": {
+     "name": "Frost rounds",
+     "text": "Every 5th shot in a row at the same enemy freezes it for 1 second.",
+     "v": 1,
+     "fit": {
+      "base": 1,
+      "melee": 0.6
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Quick relock",
+     "text": "A new target keeps half of the lock.",
+     "v": 0.5,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": false
+    }
+   },
+   "w": 3,
+   "h": 2,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     1,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "a_storm",
+   "name": "Sparkwright Shop",
+   "faction": "Automata",
+   "element": "Storm",
+   "kind": "spawner",
+   "rarity": "Silver",
+   "shape": [
+    ".#.",
+    "###",
+    "#.#"
+   ],
+   "cost": 75,
+   "unit": {
+    "name": "Spark Drone",
+    "n": 2,
+    "hp": 65,
+    "dmg": 13,
+    "ivl": 1.2,
+    "rng": 9,
+    "spd": 7,
+    "kind": "flying",
+    "dt": "Magic",
+    "at": "Light",
+    "traits": {
+     "relay": 0.5
+    }
+   },
+   "text": "Relay: for each other drone nearby, its hits jump to one more enemy (up to 3 in all) for 50% damage.",
+   "paths": {
+    "A": {
+     "name": "Strong relay",
+     "text": "Jumps deal 80% damage instead of 50%.",
+     "v": 0.8,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Short circuit",
+     "text": "Every 4th hit stuns the target for 0.8 seconds.",
+     "v": 0.8,
+     "fit": {
+      "base": 1
+     },
+     "grow": true
+    }
+   },
+   "w": 3,
+   "h": 3,
+   "cells": [
+    [
+     1,
+     0
+    ],
+    [
+     0,
+     1
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ],
+    [
+     0,
+     2
+    ],
+    [
+     2,
+     2
+    ]
+   ]
+  },
+  {
+   "id": "a_earth",
+   "name": "Cobble Mill",
+   "faction": "Automata",
+   "element": "Earth",
+   "kind": "spawner",
+   "rarity": "Bronze",
+   "shape": [
+    "###"
+   ],
+   "cost": 50,
+   "unit": {
+    "name": "Cobblekin",
+    "n": 3,
+    "hp": 85,
+    "dmg": 8,
+    "ivl": 1.2,
+    "rng": 2.5,
+    "spd": 5.5,
+    "kind": "melee",
+    "dt": "Siege",
+    "at": "Medium",
+    "traits": {
+     "reassemble": true
+    }
+   },
+   "text": "Reassemble: when two Cobblekin fall close together, one rises again at full health.",
+   "paths": {
+    "A": {
+     "name": "Solid bond",
+     "text": "The one that rises has 60% more health and damage.",
+     "v": 0.6,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Loose stones",
+     "text": "Rising stuns the enemies around it (up to 3) for 1 second.",
+     "v": 1,
+     "fit": {
+      "base": 0.9,
+      "melee": 0.8
+     },
+     "grow": true
+    }
+   },
+   "w": 3,
+   "h": 1,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ]
+   ]
+  },
+  {
+   "id": "a_shadow",
+   "name": "Mirrorworks",
+   "faction": "Automata",
+   "element": "Shadow",
+   "kind": "spawner",
+   "rarity": "Silver",
+   "shape": [
+    "####",
+    ".##."
+   ],
+   "cost": 75,
+   "unit": {
+    "name": "Decoy",
+    "n": 1,
+    "hp": 480,
+    "dmg": 17,
+    "ivl": 1.3,
+    "rng": 2.5,
+    "spd": 6,
+    "kind": "melee",
+    "dt": "Slashing",
+    "at": "Heavy",
+    "traits": {
+     "lure": true
+    }
+   },
+   "text": "Lure: enemies that attack from range must shoot a Decoy in reach first.",
+   "paths": {
+    "A": {
+     "name": "Mirror shards",
+     "text": "Ranged attackers take 30% of their damage back.",
+     "v": 0.3,
+     "fit": {
+      "base": 0.5,
+      "ranged": 2
+     },
+     "grow": true
+    },
+    "B": {
+     "name": "Smoke and glass",
+     "text": "When a Decoy dies, your units near it can't be targeted for 2 seconds.",
+     "v": 2,
+     "fit": {
+      "base": 1
+     },
+     "grow": true
+    }
+   },
+   "w": 4,
+   "h": 2,
+   "cells": [
+    [
+     0,
+     0
+    ],
+    [
+     1,
+     0
+    ],
+    [
+     2,
+     0
+    ],
+    [
+     3,
+     0
+    ],
+    [
+     1,
+     1
+    ],
+    [
+     2,
+     1
+    ]
+   ]
+  },
+  {
+   "id": "a_light",
+   "name": "Beacon Relay",
+   "faction": "Automata",
+   "element": "Light",
+   "kind": "aura",
+   "rarity": "Bronze",
+   "shape": [
+    "#"
+   ],
+   "cost": 55,
+   "aura": {
+    "traits": {
+     "charged": 0.6
+    }
+   },
+   "text": "Charged shells: the first unit each touching spawner sends in a round gets a shield worth 60% of its health.",
+   "paths": {
+    "A": {
+     "name": "Spare shells",
+     "text": "The first 2 units get the shield.",
+     "v": 2,
+     "fit": {
+      "base": 1.1
+     },
+     "grow": false
+    },
+    "B": {
+     "name": "Live shells",
+     "text": "Units deal 25% more damage while they have a shield.",
+     "v": 0.25,
+     "fit": {
+      "base": 1
+     },
+     "grow": true
+    }
+   },
+   "w": 1,
+   "h": 1,
+   "cells": [
+    [
+     0,
+     0
+    ]
+   ]
   }
  ],
  "START_CELLS": [
@@ -3206,6 +4091,54 @@
   "de_light": {
    "a": "Lance charge",
    "d": "Its first attack deals +50% damage."
+  },
+  "b_fire": {
+   "a": "Ember trail",
+   "d": "Near enemies it leaves burning ground behind it."
+  },
+  "b_frost": {
+   "a": "Trample",
+   "d": "Walks through enemies under a third of its health, slowing them for 2s."
+  },
+  "b_storm": {
+   "a": "Mob",
+   "d": "+10% damage for each other Stormcrow on the same target."
+  },
+  "b_earth": {
+   "a": "Tunnel",
+   "d": "Digs under the enemy front line once and comes up behind it."
+  },
+  "b_shadow": {
+   "a": "Pounce",
+   "d": "Its first hit on each enemy deals double damage."
+  },
+  "b_light": {
+   "a": "Pride",
+   "d": "Touching spawners' units: +5% health and damage per different spawner."
+  },
+  "a_fire": {
+   "a": "Meltdown",
+   "d": "Below 30% health it deals double damage but burns itself."
+  },
+  "a_frost": {
+   "a": "Lock on",
+   "d": "Each shot in a row at the same enemy: +10% damage (max +100%)."
+  },
+  "a_storm": {
+   "a": "Relay",
+   "d": "Hits jump to 1 more enemy per other drone nearby (max 3) for 50%."
+  },
+  "a_earth": {
+   "a": "Reassemble",
+   "d": "When two fall close together, one rises again."
+  },
+  "a_shadow": {
+   "a": "Lure",
+   "d": "Ranged enemies must shoot a Decoy in reach first."
+  },
+  "a_light": {
+   "a": "Charged shells",
+   "d": "Each touching spawner's first unit a round gets a 60% health shield."
   }
  },
  "RUN": {
@@ -3395,6 +4328,14 @@
     "Demons": [
      "Brimstone Cult",
      "Pit Legion"
+    ],
+    "Beastkin": [
+     "Thornhide Pack",
+     "Moonrun Herd"
+    ],
+    "Automata": [
+     "Rustwake Column",
+     "Brasswork Legion"
     ]
    },
    "elites": {
@@ -3403,7 +4344,9 @@
     "Elves": "Thornqueen's Court",
     "Orcs": "Warchief Gorrak's Champions",
     "Undead": "Lich-Captain's Guard",
-    "Demons": "Archfiend's Chosen"
+    "Demons": "Archfiend's Chosen",
+    "Beastkin": "Greatmane's Hunt",
+    "Automata": "The Overseer's Guard"
    }
   },
   "RELICS": [
@@ -3436,6 +4379,16 @@
     "id": "r_demons",
     "tag": "Demons",
     "name": "Infernal Brand"
+   },
+   {
+    "id": "r_beastkin",
+    "tag": "Beastkin",
+    "name": "Primal Fang"
+   },
+   {
+    "id": "r_automata",
+    "tag": "Automata",
+    "name": "Clockwork Heart"
    },
    {
     "id": "r_fire",

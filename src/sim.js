@@ -682,7 +682,7 @@
     st.rubble.splice(st.rubble.indexOf(best), 1);
     if (st.units.length > SAFETY_MAX_UNITS) return;
     const k = 1 + (u.traits.bond || 0); // Solid bond
-    const r = makeUnit(st, u.owner, { name: u.name, kind: u.kind, hp: u.maxHp * k, dmg: u.dmg * k, ivl: u.ivl, rng: u.rng, spd: u.spd, dt: u.dt, at: u.at, rad: u.rad, traits: Object.assign({}, u.traits, { cloak: false }), feed: u.feed, sup: u.sup }, (u.pos + best.pos) / 2, u.src, u.sf, u.se, true, (u.lat + best.lat) / 2);
+    const r = makeUnit(st, u.owner, { name: u.name, kind: u.kind, hp: u.maxHp * k, dmg: u.dmg * k, ivl: u.ivl, rng: u.rng, spd: u.spd, dt: u.dt, at: u.at, rad: u.rad, traits: Object.assign({}, u.traits, { cloak: false }), sup: u.sup }, (u.pos + best.pos) / 2, u.src, u.sf, u.se, true, (u.lat + best.lat) / 2);
     r.reborn = true; ab(st, 'reassemble', r, r, 0.6);
     if (u.traits.looseStones) nearestN(st, 1 - u.side, r, 3, CFG.splashCap, null).forEach(e => stun(e, u.traits.looseStones)); // Loose stones
   }
