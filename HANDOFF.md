@@ -27,7 +27,7 @@ Rules 1, 2, 3, 5, 7, 9 and 10 are his instructions. Rules 4, 6 and 8 are habits 
 
 ## The game
 
-A roguelite deckbuilder, base builder, tug of war autobattler. You place buildings on a grid. Each 20-second round the buildings trigger, mostly spawning units that march down one lane and fight; between rounds there is an untimed build phase. Destroy the enemy tower to win. Every building has a faction tag and an element tag (6 factions x 6 elements = 36 buildings); bonuses switch on at 2, 4 and 6 different buildings of a tag; a building's "partner" effect needs a touching building of the same element and a different faction. Four damage types against four armor types. The enemy AI plays by the same rules from its own pool and counters what it has seen. Around that sits a run: draft buildings one of three, a branching map, elites, shops, relics, one boss, three lives.
+A roguelite deckbuilder, base builder, tug of war autobattler. You place buildings on a grid. Each 20-second round the buildings trigger, mostly spawning units that march down one lane and fight; between rounds there is an untimed build phase. Destroy the enemy tower to win. Every building has a faction tag and an element tag (6 factions x 6 elements = 36 buildings); bonuses switch on at 2, 4 and 6 different buildings of a tag; an aura building strengthens the spawners it touches. Four damage types against four armor types. The enemy AI plays by the same rules from its own pool and counters what it has seen. Around that sits a run: draft buildings one of three, a branching map, elites, shops, relics, one boss, three lives.
 
 ## Where everything is
 
@@ -59,7 +59,7 @@ Demo: a whole run (draft 4 of 6 with one free reroll, run map, loadout, battles,
 - Echo battles at normal battle stops (training Echoes and your own past runs), and co-op for 2 to 4 players over a room code.
 - Two acts (2026-12-19, Evan: "Both"): a mid-run boss, The Iron Regent, alone on floor 6 (its own boss rule; prize a relic pick then a Gold building pick) and a camp, Vigil Fire, alone below the boss (a life back, a head start or a market); strength, prize and camp details are demo choices listed in `docs/run-layer.md`.
 
-Being built on 2026-12-18: the five rule-changing relics (Lattice Compass, Kinship Rune, Ferryman's Coin, Pathfinder's Chalk, Lone Banner), and better building models.
+Being built on 2026-12-18: the rule-changing relics (today Lattice Compass, Mixed Ranks Pennant, Skyhook Charm and Lone Banner), and better building models.
 
 ## How testing has worked
 

@@ -38,18 +38,16 @@ Grid sizes: tiles are at least 104 px wide (3 across on a 360 to 390 px phone), 
 3. Auras only: what touching spawners gain.
 4. Spawners only: the unit as icons: `2× Footman`, damage type, armor, then health, damage per attack and interval,
    range, speed.
-5. **Partner**: the element icon, the word Partner, and one short line of what a partner adds
-   (`Its units gain Burn.`). In battle it also says Active (with the partners' names) or Inactive.
 
-The long ability text and partner text in `data.js` are still the source of truth for the rules; `cards.js` keeps
+The long ability text in `data.js` is still the source of truth for the rules; `cards.js` keeps
 a short version of each (`SHORT`). `tests/cards.js` fails if a number in a short line isn't in the full text, so a
 balance change that forgets the card shows up.
 
 ## Compact card
 
 Screens that keep one card per building (the upgrade pick in rewards, the Forge and the upgrade event) use the
-compact card: a small picture beside the name and badges, then the ability line and the partner line. The battle
-info panel uses the same ability and partner lines.
+compact card: a small picture beside the name and badges, then the ability line. The battle
+info panel uses the same ability line.
 
 ## Icons
 
@@ -67,12 +65,10 @@ faction and element glyphs are the same ones the 3D banners use in `screens3d.js
 | Rarity | A gem in the rarity colour | Bronze, Silver, Gold |
 | Footprint | Pill with tiny tiles and `w×h` | |
 | Stats | Small glyph and a number | Health, damage, range, speed, unit count |
-| Partner | Element badge and the word Partner | |
 | Market | Relic gem; tower walls and arrows | |
 
 Tooltips are written like this: `Fire element`, `Spawner: sends units up the lane each round`,
-`Piercing damage: strong vs Light, weak vs Heavy`, `Partner: a touching spawner of the Fire element from another
-faction`.
+`Piercing damage: strong vs Light, weak vs Heavy`.
 
 ## Pictures
 

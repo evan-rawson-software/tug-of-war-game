@@ -21,7 +21,7 @@ Kept abilities (effect only, the unit plays its normal attack):
 - 'spray'    Firebrand flame burst. pos/lat = Firebrand, b = main target, r = its range. t 0.3
 - 'quake'    Earthshaker hit. pos/lat = target, r = quake radius. t 0.5
 - 'pierce'   Stormbow/any piercing shot passing through. pos/lat = first target, b = enemy behind. t 0.2
-- 'execute'  Nightblade (or partner) Finisher hit on a target below 30%. pos/lat = target. t 0.3
+- 'execute'  Nightblade Finisher hit on a target below 30%. pos/lat = target. t 0.3
 - 'drain'    Wight life drain. pos/lat = target, b = Wight. t 0.4
 - 'mend'     Pale Priest heal. pos/lat = Priest, b = healed ally. t 0.35
 - 'grave'    Bonehurler kill rising as a skeleton. pos/lat = where it rises. t 0.6

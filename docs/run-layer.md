@@ -29,7 +29,7 @@ The demo grows from one battle into a whole run. This file is the build plan, th
 - Difficulty tiers and their modifiers; account experience and unlocks.
 - Battlefield modifiers (scouting shows "none yet").
 - The boss's unique mechanics (the boss is an 8-building enemy with the sharpest dials and nothing else).
-- Relics other than the twelve tag relics. Five rule-changing relics were approved on 2026-12-18 and are being built (see `docs/design-decisions.md`).
+- Relics other than the twelve tag relics and the four rule-changing ones: Lattice Compass, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (see `docs/design-decisions.md`).
 
 ## Code plan
 
@@ -131,7 +131,7 @@ Difficulty (balance pass 3, 2026-12-19, after Evan's "Ease the ramp"): the enemy
 | `stages[].startLevel`, `boss.startLevel` | 1 early, 1 mid, 2 late, 2 boss | Level each enemy building arrives at (owner's decision: later enemies' buildings arrive upgraded; the levels are placeholders) |
 | `peakFrom` | 14 (the boss's floor; was 10) | First floor (camp floors not counted) where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder). Since balance pass 3 (Evan, 2026-12-19: "Ease the ramp": it starts levelling later) only the boss's strongest spawner is one level up |
 | `firstShopCheap` | 20 | Price of each cheap Bronze building in the first market of a run (owner's decision after the ninth playtest) |
-| `CFG.loneN`, `CFG.loneEvery` (data.js) | 1, 3 | Rule relics: Lone Banner extra units and how often (every 3rd round) (owner's decision: build the five rule relics; the numbers are placeholders) |
+| `CFG.loneN`, `CFG.loneEvery` (data.js) | 1, 3 | Rule relics: Lone Banner extra units and how often (every 3rd round) (owner's decision; the numbers are placeholders) |
 | `CFG.pennantStep` (data.js) | 0.04 | Mixed Ranks Pennant: extra damage per kind of spawner placed (owner's decision: "Mixed Ranks Pennant"; placeholder) |
 | `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` (data.js) | 1, 0.45, 0.4, 1.8 (were 1, 0.6, 0.5, 2; balance pass 3, "Ease the ramp": both hit softer) | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
 | `CFG.gridW`, `CFG.gridH`, `CFG.gridStart`, `CFG.unlockPerRound` (data.js) | 7, 7, 5, 2 | Build board size, the centred square open at the start, and tiles opened each round, ring by ring (owner's decision 2026-12-18: bigger bases; was 5, 5, 3, 2; the sizes are placeholders; 3 a round lowered smart-bot run wins from 46% to 42%, so it stays at 2) |

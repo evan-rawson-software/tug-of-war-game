@@ -33,7 +33,6 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 | Unit stats | Health 70, damage 7 every 1.2s, range 16, speed 6 | HP 70 · DMG 7 every 1.2s · Range 16 · Speed 6 |
 | Counter hint | Piercing: strong against Light, weak against Medium. | Piercing: strong vs Light, weak vs Medium |
 | Size | 1×2 tiles | 1×2 |
-| Partner line | Partner effect: … (Active: touching X.) / (No partner touching.) | Partner: … Active (X) / Inactive |
 | Aura line | Support: every spawner it touches deals 15% more damage, and 10% more for each level of this building. | Aura: touching spawners deal +15% damage (+10% per level). |
 | Phase | Round 3 · Build / Combat paused | Round 3 / Build phase |
 | Phase | Round 3 · Combat / 12 seconds left | Round 3 / Combat · 0:12 |
@@ -85,6 +84,5 @@ A UI/UX pass on the battle demo: layout only, no rule or number changes. Display
 These are names recorded in `design-decisions.md` or the building drafts, so they need the owner's say:
 
 - "Bonus" for the count bonuses: autobattlers usually call these "traits" or "synergies".
-- "Partner" for the same-element, other-faction adjacency: "link" or "adjacency bonus" are the common words.
 - Ability names in the building drafts: "Life drain" is usually "Lifesteal", "Spiked armor" usually "Thorns".
 - Building descriptions in `src/data.js` were not reworded; they are unreviewed drafts and another branch is editing that file.
