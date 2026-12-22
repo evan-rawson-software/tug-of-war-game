@@ -56,7 +56,7 @@ Each player opens the demo on their own device and taps **Co-op**. One taps **Ho
 | `gamepad.js` | Controller and keyboard play on every screen. |
 | `audio.js` | Battle sounds (all made in code, nothing to credit) and the Settings menu. |
 | `music.js`, `music/` | A track for each screen, crossfading between them. Eight tracks by Tanner Helland under CC BY 4.0: see `docs/credits.md`. |
-| `boot.js` | The splash and the Muster loading screen, then "Tap to start" (the first tap music needs). |
+| `boot.js` | The splash and the Muster loading screen, then "Tap to enter the battlefield" (the first tap music needs). |
 
 ## Checks
 
