@@ -532,8 +532,9 @@ func _commands() -> Array:
 				if n < 8 or not sp.turnable: out[free[1] if sp.turnable else free[0]] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
 		var mc = ctl.mine_cost()
-		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": ("Closed" if s.twists.has("veins") else "Max") if mc == null else UI.coin(mc, 12), "badge": "" if s.twists.has("veins") else "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
-			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("Closed for this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
+		var shut: bool = s.twists.has("veins") or Sim.truthy(s.rules.get("lender"))
+		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": ("Closed" if shut else "Max") if mc == null else UI.coin(mc, 12), "badge": "" if shut else "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
+			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("Closed for this battle" if s.twists.has("veins") else "Closed by the Moneylender's Key" if shut else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
 		var tc = ctl.tower_cost()
 		var tg: Dictionary = ctl.tower_gain()
 		var tl: int = ctl.tower_side().towerLvl

@@ -1,11 +1,13 @@
 # Events on the road: a free upgrade for one deck building (The Wandering Smith, Shrine of
 # Tempering), or a new faction or element for one (Banner of Many Colours, The Turncoat's Oath): choose the building on
-# the left, then one of the factions or elements beside each other on the right. The 3D scene is a ring of standing
+# the left, then one of the factions or elements beside each other on the right. The bargains (RUN.EVENTS) show a gain and
+# a cost to accept or leave. The 3D scene is a ring of standing
 # stones with the building in the middle.
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 
 var pick := {"key": null, "axis": null, "tag": null}
 var _shelf: Shelf
@@ -27,6 +29,10 @@ func enter(d := {}) -> void:
 	col.add_child(Kit.ribbon(str(ev.get("title", "Event")), "", "teal"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var leave_btn := Kit.btn("Leave", "", func(): main.run_act("leave"), "back")
+	if ev.get("kind") == "bargain":
+		_bargain(col, ev)
+		action_bar([leave_btn] if ev.has("relics") else [leave_btn, _strike_btn("Accept", "yes")])
+		return
 	if ev.get("kind") == "upgrade":
 		_keys = (ev.get("keys", []) as Array).filter(func(k): return Run.entry(run, k) != null)
 		_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("eventChoose", [{"key": k}]))
@@ -49,6 +55,59 @@ func enter(d := {}) -> void:
 	_ok.custom_minimum_size = Vector2(300, 76)
 	action_bar([leave_btn, _ok])
 	_fill()
+
+# ---------- a bargain (RUN.EVENTS): what you gain, what it costs, and Accept or Leave ----------
+func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
+	var run: Dictionary = main.run
+	var e: Dictionary = Run.EVENT(ev.id)
+	var key := "deal%s%d@%s" % [ev.id, int(run.seed), str(run.at)]
+	if ev.has("relics"): # the Bone Toll: the relics lie open, and taking one pays for it
+		var items := []
+		for id in ev.relics:
+			items.append({"name": Run.RELIC(id).name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
+				"detail": func(): return main.relic_sheet(id, 110, TagCounts.relic_brings(run, id)), "actions": func(): return [_strike_btn("Lose a life", id)]})
+		col.add_child(centered(_terms(e)))
+		_shelf = Shelf.new()
+		_shelf.setup(items, {"inspector": make_inspector(), "sel": 0, "width": 200})
+		_shelf.activated.connect(func(i): main.run_act("eventChoose", [{"key": ev.relics[i]}]))
+		col.add_child(centered(_shelf))
+		main.stage.show_scene("spoils", {"defs": [], "relics": ev.relics}, key)
+		return
+	col.offset_right = -40   # no inspector here: the terms stand in the middle
+	var v := Kit.vbox(22, [_terms(e, ev.id)])
+	if ev.id == "vow": v.add_child(centered(_vow_row(run)))
+	col.add_child(centered(v))
+	col.add_child(Kit.spacer(0, 0, true))
+	main.stage.show_scene("event", {}, key)
+
+func _terms(e: Dictionary, icon := "") -> Control:
+	var v := Kit.vbox(12)
+	for x in [["+", e.gain, Pal.GOOD], ["−", e.cost, Pal.BAD]]:
+		var sign := Kit.label(x[0], "Heading")
+		sign.add_theme_font_size_override("font_size", 44)
+		sign.add_theme_color_override("font_color", x[2])
+		sign.custom_minimum_size.x = 34
+		var h := Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")])
+		v.add_child(h)
+	return Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(icon, 256), 130), v]) if icon != "" else v)
+
+# the Twin Vow with your buildings as they are: the bonuses that would go on, and those that would stop
+func _vow_row(run: Dictionary) -> Control:
+	var was: Dictionary = Sim.tagCounts(run.pool.map(func(p): return Run.defFor(p)), Run.tagBonus(run))
+	var now := was.duplicate()
+	var top: Array = Sim.vow(now)
+	var h := Kit.hbox(26)
+	for t in top + was.keys().filter(func(k): return not (k in top) and was[k] >= 2):
+		var tex: Texture2D = Icons.faction(t, 64) if t in GD.FACTIONS else Icons.element(t, 64)
+		var c := Kit.chip(tex, "%d → %d" % [was[t], now[t]] if t in top else str(was[t]), "Subhead", 40, t)
+		if not (t in top): c.modulate = Color(1, 1, 1, 0.4)
+		h.add_child(c)
+	return Kit.panel("Shade", h)
+
+func _strike_btn(text: String, key: String) -> Button:
+	var b := Kit.btn(text, "gold", func(): main.run_act("eventChoose", [{"key": key}]), "main")
+	b.custom_minimum_size = Vector2(300, 76)
+	return b
 
 func _set_pick(np: Dictionary) -> void:
 	pick = np

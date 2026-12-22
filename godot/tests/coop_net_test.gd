@@ -264,6 +264,7 @@ func _choose(v: Dictionary) -> Array:
 			return ["leave", []]
 		"event":
 			var ev = v.event
+			if ev.kind == "bargain": return ["eventChoose", [{"key": "yes"}]] if rng.randf() < 0.7 else ["leave", []]
 			var key = ev.keys[rng.randi_range(0, ev.keys.size() - 1)]
 			if ev.kind == "retag":
 				var e = Run.entry(v, key)

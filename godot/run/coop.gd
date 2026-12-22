@@ -89,6 +89,7 @@ static func newCoop(seed_value, names: Array) -> Dictionary:
 	}
 	for p in n:
 		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF))
+		coop.runs[p].team = true   # no event may spend the team's lives or change its map
 	link(coop)
 	return coop
 

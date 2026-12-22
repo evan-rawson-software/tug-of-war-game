@@ -86,11 +86,15 @@ func refresh(run: Dictionary, inventory := _deck.visible) -> void:
 		_crowns.modulate = Pal.GOOD if cr > _last_crowns else Pal.BAD
 		create_tween().tween_property(_crowns, "modulate", Color.WHITE, 0.6)
 	_last_crowns = cr
-	_show_relics(run.relics)
+	_show_relics(kept(run))
 
 # how much room the relic row takes under the bar: the screens' left column starts that much lower (screen.gd)
 static func relic_room(run: Dictionary) -> int:
-	return 0 if run.get("relics", []).is_empty() else RELIC + 14
+	return 0 if kept(run).is_empty() else RELIC + 14
+
+# what the row shows: the relics, then the bargains struck at events that last for the run
+static func kept(run: Dictionary) -> Array:
+	return run.get("relics", []) + (run.pacts if run.get("pacts") != null else [])
 
 func _show_relics(ids: Array) -> void:
 	if ids == _shown: return
@@ -145,6 +149,7 @@ static func _slot() -> StyleBoxFlat:
 func _show_tip(id: String, at: Control) -> void:
 	_hide_tip()
 	var r = Run.RELIC(id)
+	if r == null: r = Run.EVENT(id)
 	var nm: String = r.name if r else id
 	var t := Kit.rich("[b]%s[/b]\n%s" % [nm, _cap(Run.describeRelic(id).trim_prefix(nm + ": "))], "InkRich")
 	t.custom_minimum_size.x = 400

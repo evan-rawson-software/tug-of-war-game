@@ -260,7 +260,14 @@ func play_run(r: int) -> void:
 					find_button(main.screen, "Leave market").pressed.emit()
 			"event":
 				var ev: Dictionary = run.event
-				if ev.kind == "upgrade":
+				if ev.kind == "bargain":
+					var deal := find_button(s, "Lose a life" if ev.has("relics") else "Accept")
+					ok(deal != null, "a bargain can be struck")
+					var had := [run.relics.size(), int(run.lives)]
+					deal.pressed.emit(); await frames(2)
+					ok(main.run.phase == "map", "a bargain goes back to the map")
+					if ev.has("relics"): ok(main.run.relics.size() == had[0] + 1 and int(main.run.lives) == had[1] - 1, "a relic for a life")
+				elif ev.kind == "upgrade":
 					if s._shelf: s._shelf.activated.emit(0)
 					else: find_button(s, "Leave").pressed.emit()
 				else:

@@ -24,6 +24,9 @@ const DEFAULTS := {
 	"head_to": "",      # a building that gets every head start
 	"stack": false,     # every head start goes to one spawner
 	"relics": [],       # relics it starts with
+	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
+	"pacts": [],        # events' rules it starts with (RUN.EVENTS): "vow", "lender", "recruiter"
+	"deals": "",        # "all": it takes every bargain it meets, "none": it leaves them; else it weighs them
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
 	"trace": false,     # both towers' life after every round
@@ -62,6 +65,10 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				Run.leave(run)
 			"event":
 				var ev: Dictionary = run.event
+				if ev.kind == "bargain":
+					if r.next() < 0.3: Run.leave(run)
+					else: Run.eventChoose(run, {"key": ev.relics[r.pick(ev.relics.size())] if ev.has("relics") else "yes"})
+					continue
 				var key = ev.keys[r.pick(ev.keys.size())]
 				if ev.kind == "retag":
 					var e: Dictionary = Run.entry(run, key)
@@ -217,7 +224,10 @@ func stack_target() -> Variant:
 func reward(rec: Dictionary) -> void:
 	var off: Dictionary = run.offer
 	if off.get("relics") != null and off.relics.size():
-		Run.pick(run, "relic", 0)
+		if not off.has("seen"): # once for each offer
+			off.seen = true
+			note_relics(rec, off.kind, off.relics)
+		Run.pick(run, "relic", best_relic(off.relics))
 		return
 	var rolls: Array = range(off.buildings.size()).map(func(i): return off.rolls[i] if off.get("rolls") != null else null)
 	var can: Array = range(off.buildings.size()).filter(func(i): return room_for(off.buildings[i], rolls[i]) != null)
@@ -279,8 +289,49 @@ func start_shop() -> void:
 		var ok := Run.shopBuy(run, i, layout_for(it[i].id))
 		assert(ok or forced != "", "the bot could not buy " + it[i].id)
 
+# ----- relics and bargains -----
+# what a relic does for its buildings, as a person would judge it from the counts
+func relic_worth(id: String) -> float:
+	var x: Dictionary = Run.RELIC(id)
+	var defs: Array = run.pool.map(func(e): return Run.defFor(e))
+	if x.get("tag"):
+		var c: int = Sim.tagCounts(defs).get(x.tag, 0)
+		return {0: 0.0, 1: 2.0, 3: 4.0, 5: 5.0}.get(c, 1.0)
+	if Run.relicWeight(run, x) == 0: return 0.0
+	return {"lone": 3.0, "lattice": 2.0, "skyhook": 1.0 if run.pool.any(func(e): return hits_air(e.id)) else 3.0, "pennant": 1.5}.get(x.rule, 0.5)
+func best_relic(ids: Array) -> int:
+	if o.relic_pick != "fit": return 0
+	return Sim.ssort(range(ids.size()), func(a, b): return relic_worth(ids[b]) - relic_worth(ids[a]))[0]
+# kept for sims.gd: each relic offered as [has something to do with its buildings, turns on their next bonus or is a rule they can use]
+func note_relics(rec: Dictionary, where: String, ids: Array) -> void:
+	var own := Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e)))
+	rec.offers.append({"where": where, "ids": ids.duplicate(), "fit": ids.map(func(id):
+		var x: Dictionary = Run.RELIC(id)
+		var w := Run.relicWeight(run, x)
+		return [w > 0, (int(own.get(x.tag, 0)) in [1, 3, 5]) if x.get("tag") else w > 0]),
+		"top": ids.any(func(id): return Run.RELIC(id).get("tag") != null and own.get(Run.RELIC(id).tag, 0) == own.values().max())})
+
+# takes a bargain when it looks good: the vow when it lifts more than it stops, the toll and the gauntlet with every life left
+func bargain(rec: Dictionary) -> void:
+	var ev: Dictionary = run.event
+	var yes := true
+	match ev.id:
+		"toll", "gauntlet": yes = run.lives >= 3
+		"vow":
+			var c := Sim.tagCounts(run.pool.map(func(e): return Run.defFor(e)), Run.tagBonus(run))
+			var val := func(n: int) -> float: return 0.0 if n < 2 else 1.0 if n < 4 else 2.2 if n < 6 else 3.5
+			var now: float = c.values().reduce(func(s, n): return s + val.call(n), 0.0)
+			var top := Sim.vow(c)
+			yes = top.reduce(func(s, t): return s + val.call(c[t]), 0.0) >= now - 1.0
+	if o.deals != "": yes = o.deals == "all" and (ev.id != "toll" or run.lives >= 2)
+	rec.events.append([ev.id, yes])
+	if ev.has("relics"): note_relics(rec, "toll", ev.relics)
+	if yes: Run.eventChoose(run, {"key": ev.relics[best_relic(ev.relics)] if ev.has("relics") else "yes"})
+	else: Run.leave(run)
+
 func market(rec: Dictionary) -> void:
 	var it: Array = run.shop.items
+	note_relics(rec, "first market" if run.shopsSeen == 1 else "market", it.filter(func(x): return x.kind == "relic").map(func(x): return x.id))
 	if o.room:
 		for q in int(Bag.cfg().perShop):
 			var i := _find(it, func(x): return x.kind == "room" and not x.sold)
@@ -328,11 +379,12 @@ func play(seed_value: int) -> Dictionary:
 	run = Run.newRun(seed_value * 31337)
 	_packed.clear()
 	run.relics.append_array(o.relics)
+	if o.pacts.size(): run.pacts = o.pacts.duplicate()
 	if o.force != "":
 		var e = Run.addToPool(run, o.force)
 		if e == null: push_error("no such building: " + o.force)
 		else: forced = e.key
-	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "died": null}
+	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "died": null, "offers": [], "events": []}
 	for step in 500:
 		match run.phase:
 			"over": break
@@ -347,6 +399,10 @@ func play(seed_value: int) -> Dictionary:
 			"shop": market(rec)
 			"event":
 				var ev: Dictionary = run.event
+				if ev.kind == "bargain":
+					bargain(rec)
+					continue
+				rec.events.append([ev.kind, true])
 				if ev.kind == "upgrade": Run.eventChoose(run, {"key": head_for(ev.keys)})
 				else: # one more building joins the faction it has most of
 					var n := {}
@@ -366,6 +422,8 @@ func play(seed_value: int) -> Dictionary:
 	rec.result = run.result
 	rec.pool = pool_ids()
 	rec.relics = run.relics.duplicate()
+	rec.pacts = run.get("pacts", [])
+	rec.lives = int(run.lives)
 	rec.open = int(run.bag.open)
 	return rec
 

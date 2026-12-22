@@ -53,10 +53,11 @@ func enter(_d := {}) -> void:
 	if float(tower.get("hp", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("walls", Pal.INK, 80), "+%d" % int(tower.hp), "InkBold", 40, "Tower health"))
 	if float(tower.get("dmg", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("arrows", Pal.INK, 80), "+%d" % int(tower.dmg), "InkBold", 40, "Tower damage"))
 	if tb.get_child_count(): v.add_child(tb)
-	if not run.relics.is_empty():
+	var kept := Hud.kept(run)
+	if not kept.is_empty():
 		var rr := HFlowContainer.new()
 		rr.add_theme_constant_override("h_separation", 10); rr.add_theme_constant_override("v_separation", 10)
-		for id in run.relics:
+		for id in kept:
 			rr.add_child(Kit.icon(Icons.relic(id, 96), 56, Run.describeRelic(id)))
 		v.add_child(rr)
 	# the Deck, on the right

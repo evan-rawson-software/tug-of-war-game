@@ -114,6 +114,9 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				return act.call("leave")
 			"event":
 				var ev: Dictionary = r.event
+				if ev.kind == "bargain":
+					ok(not (ev.id in ["toll", "gauntlet"]), "no event spends the team's lives or changes its map")
+					return act.call("eventChoose", [{"key": "yes"}])
 				if ev.kind == "upgrade" and ev.keys.size(): return act.call("eventChoose", [{"key": ev.keys[0]}])
 				var e: Dictionary = r.pool[0]
 				return act.call("eventChoose", [{"key": e.key, "tag": ev.tags.filter(func(t): return t != e.faction and t != e.element)[0]}])

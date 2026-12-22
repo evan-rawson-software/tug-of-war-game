@@ -264,10 +264,22 @@ static func describeHeadStart(e, extra: int = 0) -> String:
 	var L = 1 + n
 	return "Arrives at level " + str(L) + " in every battle" + (", and asks for its path (A or B) when you place it." if L >= int(GD.CFG.pathLevel) else ".")
 
+# an event of game_data.json RUN.EVENTS
+static func EVENT(id):
+	for e in GD.RUN.EVENTS:
+		if e.id == id:
+			return e
+	return null
+
+# a rule an event changed for the rest of the run (run.pacts holds their ids)
+static func hasPact(run: Dictionary, id: String) -> bool:
+	return run.get("pacts") != null and run.pacts.has(id)
+
 static func describeRelic(id) -> String:
 	var r = RELIC(id)
 	if r == null:
-		return ""
+		var ev = EVENT(id)
+		return ev.name + ": " + ev.gain + ". " + ev.cost + "." if ev != null else ""
 	if r.get("rule"):
 		return r.name + ": " + r.text
 	return r.name + ": counts as one more " + r.tag + " building for the " + GD.BONUS_INFO[r.tag][0] + " bonus."
@@ -591,14 +603,15 @@ static func reachable(run: Dictionary) -> Array:
 # ---- offers ----
 static func buildingCands(run: Dictionary, kind: String) -> Array:
 	var out = []
+	var picky: bool = kind in ["win", "elite"] and hasPact(run, "recruiter")
 	for b in GD.BUILDINGS:
-		if (kind != "loss" or b.rarity == "Bronze") and (kind != "midboss" or b.rarity == "Gold"):
+		if (kind != "loss" or b.rarity == "Bronze") and (kind != "midboss" or b.rarity == "Gold") and not (picky and b.rarity == "Bronze"):
 			out.append(b)
 	return out
 
 static func drawBuildings(run: Dictionary, kind: String, avoid = null, count: int = 0) -> Array:
 	var w: Dictionary = CFG().eliteWeights if (kind == "elite" or kind == "midboss") else CFG().weights
-	var n: int = count if count else (int(CFG().midboss.goldChoices) if kind == "midboss" else int(CFG().offerSize))
+	var n: int = count if count else (int(CFG().midboss.goldChoices) if kind == "midboss" else int(CFG().offerSize) - (int(CFG().recruiterFewer) if kind in ["win", "elite"] and hasPact(run, "recruiter") else 0))
 	var c = buildingCands(run, kind)
 	if avoid != null and c.size() - avoid.size() >= n:
 		c = c.filter(func(b): return not avoid.has(b.id))
@@ -609,6 +622,33 @@ static func drawUpgrades(run: Dictionary, avoid = null) -> Array:
 	if avoid != null and c.size() - avoid.size() >= int(CFG().offerSize):
 		c = c.filter(func(k): return not avoid.has(k))
 	return shuffle(run, c).slice(0, int(CFG().offerSize))
+
+# ---- relic offers: some places in an offer lean toward what you own, the others are open to every relic ----
+# How much a relic has to do with your buildings: for a faction or element, how many different ones you own (0 once its last
+# bonus is on); for a rule, 1 when your buildings can use it. It never looks at whether the relic would complete a bonus
+static func relicWeight(run: Dictionary, r: Dictionary) -> int:
+	var defs: Array = run.pool.map(func(e): return defFor(e))
+	if r.get("tag"):
+		var c: int = Sim.tagCounts(defs).get(r.tag, 0)
+		return c if c < 6 else 0
+	match r.rule:
+		"lattice": return int(defs.any(func(d): return d.kind == "aura"))
+		"skyhook": return int(defs.any(func(d): return d.kind == "spawner" and d.unit.kind == "melee"))
+		"pennant":
+			var kinds := {}
+			for d in defs:
+				if d.kind == "spawner": kinds[d.unit.kind] = true
+			return int(kinds.size() >= 2)
+	return 1
+
+# n relics you don't have, `lean` of them drawn by relicWeight, in no telling order
+static func drawRelics(run: Dictionary, n: int, lean: int) -> Array:
+	var free: Array = RELICS().filter(func(r): return not run.relics.has(r.id))
+	if lean <= 0:
+		return shuffle(run, free).slice(0, n)
+	var out := drawWeighted(run, free.filter(func(r): return relicWeight(run, r) > 0), mini(lean, n), func(r): return relicWeight(run, r))
+	out.append_array(shuffle(run, free.filter(func(r): return _index_same(out, r) < 0)).slice(0, n - out.size()))
+	return shuffle(run, out)
 
 static func mainArmor(enemy):
 	var w = {}
@@ -703,7 +743,8 @@ static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 		var g: Dictionary = (o.get("gained") if o.get("gained") != null else {}).duplicate()
 		g.relic = id
 		o.gained = g
-		o.relics = null
+		o.relicPicks = int(Sim.orf(o.get("relicPicks"), 1.0)) - 1
+		o.relics = o.relics.filter(func(x): return x != id) if o.relicPicks > 0 and o.relics.size() > 1 else null
 		log_(run, "Took the relic " + RELIC(id).name + ".")
 		return true
 	if o.get("relics") != null and o.relics.size():
@@ -806,11 +847,17 @@ static func relicRules(run: Dictionary) -> Dictionary:
 		var r = RELIC(id)
 		if r != null and r.get("rule"):
 			t[r.rule] = 1
+	for id in (run.pacts if run.get("pacts") != null else []):
+		var ev = EVENT(id)
+		if ev != null and ev.get("rule"):
+			t[ev.rule] = 1
 	return t
 
 # a saved run may hold, or be offered, a relic that has since left the game: drop it quietly
 static func dropLostRelics(run: Dictionary) -> Dictionary:
 	run.relics = (run.relics if run.get("relics") != null else []).filter(func(id): return RELIC(id) != null)
+	if run.get("pacts") != null:
+		run.pacts = run.pacts.filter(func(id): return EVENT(id) != null)
 	if run.get("offer") != null and run.offer.get("relics") != null:
 		run.offer.relics = run.offer.relics.filter(func(id): return RELIC(id) != null)
 		if run.offer.relics.is_empty():
@@ -914,12 +961,13 @@ static func finishBattle(run: Dictionary, won: bool, side = null) -> bool:
 		gain(run, c)
 		var relics = []
 		if elite or mid:
-			var free = RELICS().filter(func(r): return not run.relics.has(r.id))
-			relics = shuffle(run, free).slice(0, int(C.eliteRelicChoices)).map(func(r): return r.id)
+			relics = drawRelics(run, int(C.eliteRelicChoices), int(C.relicLean.win)).map(func(r): return r.id)
 		run.offer = makeOffer(run, "midboss" if mid else ("elite" if elite else "win"))
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
+			if n.get("gauntlet", false):
+				run.offer.relicPicks = int(C.gauntletRelics)
 		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
 	else:
 		run.lives = maxi(0, int(run.lives) - 1)
@@ -958,13 +1006,15 @@ static func makeShop(run: Dictionary) -> Dictionary:
 	for it in items:
 		it.roll = rollFor(run)
 	var free = RELICS().filter(func(r): return not run.relics.has(r.id))
-	var rule = shuffle(run, free.filter(func(r): return Sim.truthy(r.get("rule"))))[0] if first else null
-	var order: Array
-	if rule != null:
-		order = [rule] + shuffle(run, free.filter(func(r): return not is_same(r, rule)))
+	var picked: Array
+	if first: # the cheap relic changes a rule, one your buildings can use when the first market leans; the other is open
+		var rules: Array = shuffle(run, free.filter(func(r): return Sim.truthy(r.get("rule"))))
+		if int(C.relicLean.first):
+			rules = Sim.ssort(rules, func(a, b): return mini(1, relicWeight(run, b)) - mini(1, relicWeight(run, a)))
+		var rule = rules[0] if rules.size() else null
+		picked = (rules.slice(0, 1) + shuffle(run, free.filter(func(r): return not is_same(r, rule)))).slice(0, int(C.shopRelics))
 	else:
-		order = shuffle(run, free)
-	var picked = order.slice(0, int(C.shopRelics))
+		picked = drawRelics(run, int(C.shopRelics), int(C.relicLean.shop))
 	for k in picked.size():
 		var r = picked[k]
 		if first and k == 0:
@@ -1128,7 +1178,43 @@ static func headStart(run: Dictionary, e, where = null) -> bool:
 	return true
 
 # ---- events and the upgrade node ----
+# The events that change a rule (RUN.EVENTS), each with a gain and a cost, to take or to leave. eventWeights says how often each
+# comes up beside the "old" ones below (an upgrade or a new tag); 0 takes one out of the game. A run meets each of them once.
+static func eventOpen(run: Dictionary, id: String) -> bool:
+	if run.get("eventsMet") != null and run.eventsMet.has(id):
+		return false
+	match id:
+		"toll": return not run.get("team", false) and int(run.lives) > int(CFG().tollLives) and run.relics.size() < RELICS().size()
+		"gauntlet": return not run.get("team", false) and gauntletStops(run).size() > 0
+	return true
+
+# the stops of the next battle on every way from here, when none of them is a boss: the floors in between hold no battle
+static func gauntletStops(run: Dictionary) -> Array:
+	var at: Array = reachable(run)
+	while at.size():
+		var here: Array = at.map(func(id): return node(run, id))
+		var fights: Array = here.filter(isFight)
+		if fights.size():
+			return [] if fights.any(func(n): return n.type in ["midboss", "boss"]) else fights
+		at = []
+		for n in here:
+			for id in n.next:
+				if not _has_num(at, id): at.append(id)
+	return []
+
 static func makeEvent(run: Dictionary) -> Dictionary:
+	var w: Dictionary = CFG().eventWeights
+	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and eventOpen(run, id))
+	if ids.size():
+		var id: String = pickWeighted(run, ["old"] + ids, func(k): return w[k])
+		if id != "old":
+			if run.get("eventsMet") == null:
+				run.eventsMet = []
+			run.eventsMet.append(id)
+			var ev = {"kind": "bargain", "id": id, "title": EVENT(id).name}
+			if id == "toll":
+				ev.relics = drawRelics(run, int(CFG().eliteRelicChoices), int(CFG().relicLean.win)).map(func(r): return r.id)
+			return ev
 	var ups = upgradable(run)
 	var N = NAMES()
 	if ups.size() and rnd(run) < float(CFG().eventUpgradeChance):
@@ -1142,6 +1228,12 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 	var ev = run.event
 	if run.phase != "event" or ev == null or choice == null:
 		return false
+	if ev.kind == "bargain":
+		if not _strike(run, ev, choice.get("key")):
+			return false
+		run.event = null
+		run.phase = "map"
+		return true
 	var e = entry(run, choice.get("key"))
 	if e == null:
 		return false
@@ -1166,6 +1258,33 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 		return false
 	run.event = null
 	run.phase = "map"
+	return true
+
+# takes a bargain: key is "yes", or at the Bone Toll the relic you pay for
+static func _strike(run: Dictionary, ev: Dictionary, key) -> bool:
+	var C = CFG()
+	if ev.id == "toll":
+		if not ev.relics.has(key) or run.relics.has(key) or int(run.lives) <= int(C.tollLives):
+			return false
+		run.lives = int(run.lives) - int(C.tollLives)
+		run.relics.append(key)
+		log_(run, ev.title + ": paid a life for the relic " + RELIC(key).name + ".")
+		return true
+	if key != "yes":
+		return false
+	if ev.id == "gauntlet":
+		for n in gauntletStops(run):
+			if n.type != "elite":
+				n.type = "elite"
+				n.erase("echo")
+				n.enemy = makeEnemy(run, n)
+			n.gauntlet = true
+		log_(run, ev.title + ": your next battle is an elite.")
+		return true
+	if run.get("pacts") == null:
+		run.pacts = []
+	run.pacts.append(ev.id)
+	log_(run, ev.title + ": " + EVENT(ev.id).gain + ". " + EVENT(ev.id).cost + ".")
 	return true
 
 static func upgradeNode(run: Dictionary, key) -> bool:

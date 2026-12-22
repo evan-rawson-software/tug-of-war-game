@@ -841,11 +841,21 @@ static func recount(side: SideState) -> void:
 	var counts = tagCounts(side.placed.map(func(b): return b.def), side.tagBonus)
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
+	var vowed = vow(counts) if truthy(side.rules.get("vow")) else null
 	side.counts = counts
 	side.levels = {}
 	for k in counts:
 		var c: int = counts[k]
-		side.levels[k] = 6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0))
+		side.levels[k] = 0 if vowed != null and not vowed.has(k) else (6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0)))
+
+# The Twin Vow (an event's rule): the vowTags biggest tags count vowMore buildings more, and no other tag gives a bonus.
+# Raises those counts in place and returns their tags; between equals, factions come first, in the data's order
+static func vow(counts: Dictionary) -> Array:
+	var order: Array = GD.FACTIONS + GD.ELEMENTS
+	var tags: Array = ssort(order.filter(func(t): return counts.get(t, 0) > 0), func(a, b): return counts[b] - counts[a]).slice(0, int(C("vowTags")))
+	for t in tags:
+		counts[t] += int(C("vowMore"))
+	return tags
 
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0):
 	var side: SideState = st.sides[si]
@@ -1047,8 +1057,9 @@ static func pathVal(b, L: int = 0) -> float:
 		return 0.0
 	return float(p.v) * pathK(L if L else b.level) if truthy(p.get("grow")) else float(p.v)
 
+# the mine's next level, or null when there is none (at its top, or shut by the Moneylender's Key)
 static func mineCost(side: SideState):
-	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") else C("mineBaseCost") + C("mineStepCost") * side.mine
+	return null if side.mine >= int(C("mineMax")) or side.twists.has("veins") or truthy(side.rules.get("lender")) else C("mineBaseCost") + C("mineStepCost") * side.mine
 
 static func towerCost(side: SideState):
 	return null if side.towerLvl >= int(C("towerMax")) else C("towerUpCost") + C("towerUpStep") * side.towerLvl
@@ -1086,8 +1097,12 @@ static func towerGain(side: SideState) -> Dictionary:
 static func baseIncome(round_n: int) -> float:
 	return C("baseIncome") + C("incomeGrowth") * (round_n - 1)
 
+# The Moneylender's Key (an event's rule): what the gold a side holds on to earns at the end of the round
+static func interest(side: SideState) -> float:
+	return minf(floorf(side.gold * C("lenderPct")), C("lenderCap")) if truthy(side.rules.get("lender")) else 0.0
+
 static func incomePreview(side: SideState, round_n: int = 1) -> float:
-	return baseIncome(round_n if round_n else 1) + C("mineIncome") * side.mine + side.bonusIncome
+	return baseIncome(round_n if round_n else 1) + C("mineIncome") * side.mine + side.bonusIncome + interest(side)
 
 # ---------- spawning ----------
 static func levelMult(u: Dictionary, L: int) -> float:
@@ -2757,6 +2772,7 @@ static func endRound(st: Dictionary) -> void:
 		var lines = [["Base income", baseIncome(st.round)]]
 		if side.mine: lines.append(["Gold mine", C("mineIncome") * side.mine])
 		if side.bonusIncome: lines.append(["Bonus income", side.bonusIncome])
+		if interest(side): lines.append(["Interest", interest(side)])
 		side.lastIncome = lines
 		var sum = 0.0
 		for l in lines: sum += l[1]

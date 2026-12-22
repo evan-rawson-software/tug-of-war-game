@@ -14,7 +14,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const ACT := {"shop": "Trade", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}
 const GIVES := {
 	"shop": "Buy or sell buildings, relics and tower upgrades.",
-	"event": "A chance to change one building.",
+	"event": "An offer to take or leave.",
 	"upgrade": "One building starts every battle a level higher.",
 	"camp": "Take back a life, upgrade a building or trade.",
 }

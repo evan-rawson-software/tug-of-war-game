@@ -103,6 +103,16 @@ func carry_def(ids: Array, want := "") -> Variant:
 # one build phase for side 0
 func build(st: Dictionary, ids: Array, want := "") -> void:
 	var side: Sim.SideState = st.sides[0]
+	# with the Moneylender's Key it holds back what it would have dug the mine for, and spends it all once overtime is near
+	var held := 0.0
+	if Sim.truthy(side.rules.get("lender")) and st.round >= 2 and st.round < int(GD.CFG.overtimeFrom):
+		held = minf(side.gold, minf(70.0 * (st.round - 1), GD.CFG.lenderCap / GD.CFG.lenderPct))
+	side.gold -= held
+	_spend(st, ids, want)
+	side.gold += held
+
+func _spend(st: Dictionary, ids: Array, want: String) -> void:
+	var side: Sim.SideState = st.sides[0]
 	var defs := ids.map(func(id): return GD.DEF[id])
 	var spawners := Sim.ssort(defs.filter(func(d): return d.kind == "spawner"), func(a, b): return carry_val(b) - carry_val(a))
 	var cd = carry_def(ids, want)
