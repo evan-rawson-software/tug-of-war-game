@@ -1,0 +1,100 @@
+# The battle HUD after Evan's notes of 2026-12-21: a new run starts at 1x, the console holds a few short lines instead of
+# a wall of text, the idle hint and the income line are gone, bonuses float top left, scouting top right under the gold
+# with the enemy's gold mine level, and the command letters are off WASD.
+# Run: godot --headless --path . -s res://godot/battle_ui/tests/hud_test.gd
+extends SceneTree
+
+var fails := 0
+func ok(c: bool, what: String) -> void:
+	if c: return
+	fails += 1; print("FAIL ", what)
+
+func _init() -> void:
+	_run.call_deferred()
+
+func frames(n := 3) -> void:
+	for i in n: await process_frame
+
+func words(t: String) -> int:
+	var re := RegEx.new(); re.compile("\\[img[^\\]]*\\][^\\[]*\\[/img\\]|\\[[^\\]]*\\]")
+	return re.sub(t, " ", true).split(" ", false).size()
+
+func all_text(n: Node) -> String:
+	var t := ""
+	if n is Control and not n.is_visible_in_tree(): return ""
+	if n is Label or n is RichTextLabel: t += str(n.text) + "\n"
+	for c in n.get_children(): t += all_text(c)
+	return t
+
+func _run() -> void:
+	var Ctl = load("res://godot/battle_ui/battle_controller.gd")
+	var Sim = load("res://godot/sim/sim.gd"); var GD = load("res://godot/sim/game_data.gd"); GD.ensure()
+	Ctl.load_prefs(); var kept: int = Ctl.speed
+	# d) a new run starts at 1x, whatever the last one ended on; within a run the pick is kept
+	Ctl.speed = 4; Ctl.save_prefs(); Ctl.new_game()
+	ok(Ctl.speed == 1, "a new run starts at 1x")
+	var cf := ConfigFile.new(); cf.load(Ctl.PREFS)
+	ok(int(cf.get_value("battle", "speed", 0)) == 1, "and that is saved")
+	ok(load("res://godot/ui/main.gd").source_code.contains("BattleCtl.new_game()"), "New run resets the speed")
+
+	root.size = Vector2i(1920, 1080)
+	var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
+	var ctl = s.ctl; var hud = s.hud
+	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
+	ctl.set_speed(2); s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
+	ok(Ctl.speed == 2, "the speed the player picked is kept in the next battle")
+
+	# e) and f) no idle hint, no income line
+	ctl.deselect(); await frames()
+	var t := all_text(hud.root)
+	for gone in ["Pick a building", "Last round", "Base income", "rises"]: ok(not t.contains(gone), "no '%s' on the screen" % gone)
+	ok(not hud.strip_panel.visible and not hud.mid_panel.visible, "nothing selected: no status line, no empty console")
+
+	# c) every building, as a card and placed: at most a short row each
+	var worst := 0
+	for id in GD.DEF:
+		var def: Dictionary = GD.DEF[id]
+		if def.get("base") != null and def.base != id: continue
+		var st: Dictionary = Ctl.sample_setup(7); st.playerIds = [id, "e_earth"]; st.opts.player.head = {}; st.opts.player.rules = {}
+		ctl.start(st); hud.start_battle()
+		ctl.pick_card(id); await frames(1)
+		var x: Dictionary = ctl.info()
+		var n := words(hud.details_head.text) + words(hud.details_ability.text) + words(hud.details_stats.text)
+		for c in x.chips: n += words(c.t)
+		worst = maxi(worst, n)
+		ok(n <= 40, "%s: %d words in the console" % [id, n])
+		ctl.side().gold = 9999.0
+		var spot: Array = ctl.ok_cells().keys()
+		ctl.cell_tap(spot[0].x, spot[0].y); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
+		ok(hud.details_stats.text != "" and hud.details_ability.text != "", id + ": stats and ability show")
+		var b = ctl.side().placed[0]
+		while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
+		await frames(1)
+		ok(ctl.info().picking and hud.details_paths.visible and hud.details_paths.text.contains(def.paths.A.name) and hud.details_paths.text.contains(def.paths.B.name), id + ": both paths show when it's time to pick")
+		await frames(2)
+		var used: float = hud.details.get_combined_minimum_size().y
+		ok(used <= hud.details.size.y + 1.0, "%s: the path pick fits the console (%d of %d)" % [id, used, hud.details.size.y])
+	print("most words in the console: ", worst)
+
+	# f) where the lists float; i) the enemy's gold mine
+	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
+	for x in [["h_fire", 1, 1], ["e_earth", 2, 3], ["o_earth", 4, 3]]:
+		ctl.side().gold = 900.0; ctl.pick_card(x[0]); ctl.cell_tap(x[1], x[2])
+	ctl.deselect(); await frames()
+	ctl.foe().gold = 9999.0; Sim.upgradeMine(ctl.st, 1); Sim.upgradeMine(ctl.st, 1); hud.refresh(); await frames()
+	var B: Rect2 = hud.bonuses.get_global_rect(); var S: Rect2 = hud.scouting.get_global_rect(); var G: Rect2 = hud.gold_panel.get_global_rect()
+	var vs: Vector2 = hud.root.get_viewport_rect().size
+	ok(hud.bonuses.visible and B.end.x < vs.x * 0.3 and B.position.y < vs.y * 0.2, "bonuses float top left")
+	ok(hud.scouting.visible and S.position.x > vs.x * 0.7 and S.position.y >= G.end.y and S.position.y < G.end.y + 30, "scouting sits right under the gold")
+	ok(all_text(hud.scouting).contains("Lv 2"), "the enemy's gold mine level shows")
+	ctl.start_round(); await frames(4)
+	ok(hud.bonuses.visible and hud.scouting.visible, "both stay up in combat")
+	# a click through a list still reaches the field
+	for l in [hud.bonuses, hud.scouting]: ok(l.mouse_filter == Control.MOUSE_FILTER_IGNORE, "the list itself lets clicks through")
+
+	# the command letters
+	var K = load("res://godot/battle_ui/keys.gd").KEY
+	for id in K: ok(not K[id] in [KEY_W, KEY_A, KEY_S, KEY_D], id + " is not on WASD")
+	Ctl.speed = kept; Ctl.save_prefs()
+	print("hud test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
+	quit(1 if fails else 0)

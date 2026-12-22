@@ -5,6 +5,8 @@
 extends Control
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Board := preload("res://godot/battle_ui/base_board.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 
 var ctl
@@ -71,8 +73,11 @@ func _draw() -> void:
 		var g := world.grow(-i * 2.2)
 		draw_colored_polygon(_quad(g.position.x, g.position.y, g.end.x, g.end.y), Color(0.36, 0.56, 0.24, 0.16))
 	var lh: float = (ctl.st.get("laneHalf", L.LANE_HALF) if ctl and not ctl.st.is_empty() else L.LANE_HALF) * L.SZ
-	draw_colored_polygon(_quad(L.TOWER_X[0] - 2.0, -lh, L.TOWER_X[1] + 2.0, lh), Color("#9a7448"))
-	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, -lh), to_map(L.TOWER_X[1] + 2.0, -lh)]), Color("#c09868"), 1.5)
+	# pale flagstones at your end, earth in the middle, burnt stone at the enemy's (battle_field.gd's road)
+	var road := [Color("#a59d86"), Color("#8c7455"), Color("#4d443d")]
+	draw_polygon(_quad(L.TOWER_X[0] - 2.0, -lh, 0.0, lh), PackedColorArray([road[0], road[1], road[1], road[0]]))
+	draw_polygon(_quad(0.0, -lh, L.TOWER_X[1] + 2.0, lh), PackedColorArray([road[1], road[2], road[2], road[1]]))
+	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, -lh), to_map(L.TOWER_X[1] + 2.0, -lh)]), Color("#b5a88c"), 1.5)
 	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, lh), to_map(L.TOWER_X[1] + 2.0, lh)]), Color("#5e4428"), 1.5)
 	# your base: a stone square
 	if base_box.has_area():
@@ -82,14 +87,13 @@ func _draw() -> void:
 		draw_polyline(o, Color("#d9a441"), 1.5)
 	if ctl == null or ctl.st.is_empty(): return
 	var st: Dictionary = ctl.st
-	# your buildings on the base (small blocks)
-	var s0 = st.sides[0]
+	# your buildings on the base: the tiles they stand on
 	if base_box.has_area():
-		var gw := 7.0
-		var tx: float = base_box.size.x / gw; var tz: float = base_box.size.y / gw
-		for b in s0.placed:
-			var x0: float = base_box.position.x + float(b.x) * tx; var z0: float = base_box.position.y + float(b.y) * tz
-			draw_colored_polygon(_quad(x0 + 0.15, z0 + 0.15, x0 + float(b.w) * tx - 0.15, z0 + float(b.h) * tz - 0.15), UI.side_col(0).lightened(0.3))
+		var c0 := Board.world_pos()
+		for c in st.sides[0].cells:
+			var x: float = c0.x + (c.x - (Sim.C("gridW") - 1) / 2.0) * Board.BASE_S
+			var z: float = c0.z + (c.y - (Sim.C("gridH") - 1) / 2.0) * Board.BASE_S
+			draw_colored_polygon(_quad(x - 0.5, z - 0.5, x + 0.5, z + 0.5), UI.side_col(0).lightened(0.3))
 	# towers: a block in the side's colour with its life under it
 	for i in 2:
 		var sd = st.sides[i]

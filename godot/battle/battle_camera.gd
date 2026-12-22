@@ -1,8 +1,11 @@
 # The battle camera ("Lanewatch"): frames the lane like src/lane3d.js (both towers in view, the lane running from the
-# bottom left up to the top right, your tower at the bottom), and lets the player look around: drag to pan (mouse, one
-# finger), wheel or pinch to zoom toward the pointer, the right stick (tow_look_x / tow_look_y) to pan. The view stays
-# over the lane. Two framings: the battle view (the whole lane) and the build view (your base end), with a smooth
-# glide between them (set_build_view).
+# bottom left up to the top right, your tower at the bottom), and lets the player look around as in an RTS: WASD or the
+# arrow keys, the mouse at the screen's edge, a drag (middle, left or right button, one finger) and the right stick
+# (tow_look_x / tow_look_y) pan; wheel or pinch zooms toward the pointer; look_at_base, look_at and reset_view jump. The
+# view stays over the lane. Two framings: the battle view (the whole lane) and the build view (your base end), with a
+# smooth glide between them (set_build_view).
+# The keys and the edge work only while the screen that owns the camera says so (keys, arrows), and follow Settings >
+# Controls (GameSettings.controls: edge_pan, camera_speed).
 extends Camera3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
@@ -18,6 +21,7 @@ var base_box := Rect2(-39.35, -4.35, 8.7, 8.7)   # (x, z) of the player's base; 
 var build_k := 0.0                 # 0 battle view, 1 build view
 var build_goal := 0.0
 var zoom := 1.0                    # what the player asked for (smoothed into _zoom)
+var moved := false                 # the player has moved the view since the last reset_view
 var pan := Vector3.ZERO            # how far the player moved the view along the ground
 var _zoom := 1.0
 var _pan := Vector3.ZERO
@@ -30,6 +34,16 @@ var _drag_from := Vector2.ZERO
 var _touches := {}
 var _pinch_d := 0.0
 var _look := Vector2.ZERO          # right stick, signed
+# keys and the screen's edge
+const EDGE_PX := 6.0               # how close to the edge the mouse pans (pixels at 1080p)
+const CROSS := 1.5                 # seconds a held key takes to move the view by its own width
+var keys := false                  # WASD and the edge pan (a menu, dialog or text field: off)
+var arrows := false                # so do the arrow keys (off while they move a focus)
+var edge_pan := true
+var speed := 1.0
+var _mouse := Vector2.INF          # where the mouse is; INF until it moves, after a touch or a stick, or outside
+var _focused := true
+var _edge_t := 0.0                 # how long it has been at the edge (the pan eases in)
 # how much of the screen the HUD covers at the top (x) and the bottom (y), as fractions of its height: both framings fit
 # the lane (or the base) into the part left between them, as an RTS keeps the map above its console
 var inset := Vector2.ZERO
@@ -44,6 +58,11 @@ func _ready() -> void:
 	near = 0.5
 	far = 400.0
 	refit()
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs:
+		var read := func(sec): if sec == "controls": edge_pan = gs.controls.edge_pan; speed = gs.controls.camera_speed / 100.0
+		read.call("controls")
+		gs.changed.connect(read)
 
 # ---------- framing (lane3d.js fitAz) ----------
 func _place(az: float, d: float, tgt: Vector3, el: float = EL) -> Transform3D:
@@ -119,13 +138,34 @@ func set_build_view(on: bool, instant := false) -> void:
 
 # back to the framing, no pan or zoom
 func reset_view() -> void:
-	zoom = 1.0; pan = Vector3.ZERO
+	zoom = 1.0; pan = Vector3.ZERO; moved = false
 
-# centres the view on a point of the ground (keeps the zoom)
+# centres the free part of the screen on a point of the ground (keeps the zoom)
 func centre_on(p: Vector3) -> void:
-	var f := _frame()
-	pan = Vector3(p.x - f.tgt.x, 0, p.z - f.tgt.z)
+	moved = true
+	pan += p - _looking_at(); pan.y = 0
 	_clamp()
+
+# goes to a point of the ground, no further out than showing span (1: as much as the framing that shows the whole lane)
+func look_at_point(p: Vector3, span: float) -> void:
+	zoom = minf(zoom, span * _fit_battle.d / _frame().d)
+	centre_on(p)
+
+func look_at_base() -> void:
+	var c := base_box.get_center()
+	look_at_point(Vector3(c.x, 0, c.y), _fit_build.d / _fit_battle.d)
+
+func look_at_lane() -> void:
+	zoom = _fit_battle.d / _frame().d
+	centre_on(Vector3((L.TOWER_X[0] + L.TOWER_X[1]) / 2.0, 0, 0))
+
+# the ground the middle of the free part of the screen shows once the view has caught up
+func _looking_at() -> Vector3:
+	var f := _frame()
+	var t := _place(f.az, f.d * zoom, f.tgt + pan, _el(zoom))
+	var y := (inset.y - inset.x) * tan(deg_to_rad(fov) / 2.0)     # between the HUD's top and bottom
+	var d := t.basis * Vector3(0, y, -1)
+	return t.origin + d * (-t.origin.y / d.y)
 
 # skip the smoothing (for screenshots)
 func snap() -> void:
@@ -139,16 +179,68 @@ func _process(dt: float) -> void:
 	if build_k != build_goal:
 		build_k = move_toward(build_k, build_goal, dt / GLIDE)
 	if _look.length() > 0.15:
+		moved = true
 		# the stick pans along the screen's right and up, laid on the ground
 		var right := Vector3(global_basis.x.x, 0, global_basis.x.z).normalized()
 		var up := Vector3(-global_basis.z.x, 0, -global_basis.z.z).normalized()
-		var speed := 26.0 * _zoom
-		pan += (right * _look.x - up * _look.y) * speed * dt
+		pan += (right * _look.x - up * _look.y) * 26.0 * _zoom * speed * dt
+	_pan_keys(minf(dt, 0.1))
+	_confine()
 	_clamp()
 	var k := 1.0 - exp(-dt * 14.0)
 	_zoom = lerpf(_zoom, zoom, k)
 	_pan = _pan.lerp(pan, k)
 	_apply()
+
+# held keys and the mouse at the edge: one direction, never faster on a diagonal, a screen's width in CROSS seconds
+# whatever the zoom
+func _pan_keys(dt: float) -> void:
+	var v := Vector2.ZERO
+	if keys and _focused:
+		v = _held_keys()
+		var edge := _edge()
+		_edge_t = _edge_t + dt if edge != Vector2.ZERO else 0.0
+		v = (v + edge * minf(1.0, 0.3 + _edge_t * 3.0)).limit_length(1.0)
+	if v == Vector2.ZERO: return
+	moved = true
+	var right := Vector3(global_basis.x.x, 0, global_basis.x.z).normalized()
+	var up := Vector3(-global_basis.z.x, 0, -global_basis.z.z).normalized()
+	var width: float = 2.0 * _frame().d * _zoom * tan(deg_to_rad(fov) / 2.0) * _aspect
+	pan += (right * v.x + up * v.y) * width / CROSS * speed * dt
+
+func _held_keys() -> Vector2:
+	for k in [KEY_CTRL, KEY_ALT, KEY_META]: if Input.is_key_pressed(k): return Vector2.ZERO
+	var arr := arrows and not Input.is_key_pressed(KEY_SHIFT)     # Shift+arrows move the board's tile cursor
+	var on := func(letter: int, arrow: int) -> float: return 1.0 if Input.is_physical_key_pressed(letter) or (arr and Input.is_key_pressed(arrow)) else 0.0
+	return Vector2(on.call(KEY_D, KEY_RIGHT) - on.call(KEY_A, KEY_LEFT), on.call(KEY_W, KEY_UP) - on.call(KEY_S, KEY_DOWN)).limit_length(1.0)
+
+func _edge() -> Vector2:
+	if not edge_pan or _mouse == Vector2.INF or Input.get_mouse_button_mask() != 0: return Vector2.ZERO
+	var vs := get_viewport().get_visible_rect().size
+	var w := maxf(2.0, EDGE_PX * vs.y / 1080.0)
+	return Vector2(float(_mouse.x >= vs.x - w) - float(_mouse.x < w), float(_mouse.y < w) - float(_mouse.y >= vs.y - w))
+
+# full screen with a second monitor: the mouse stays on this one while the edge pans, or it would slip past the edge
+var _confined := false
+func _confine() -> void:
+	var on := keys and edge_pan and _focused and DisplayServer.window_get_mode() in [DisplayServer.WINDOW_MODE_FULLSCREEN, DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN]
+	if on == _confined: return
+	_confined = on
+	Input.mouse_mode = Input.MOUSE_MODE_CONFINED if on else Input.MOUSE_MODE_VISIBLE
+
+func _exit_tree() -> void:
+	if _confined: _confined = false; Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_WM_MOUSE_EXIT: _mouse = Vector2.INF
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_OUT: _focused = false
+		NOTIFICATION_APPLICATION_FOCUS_IN, NOTIFICATION_WM_WINDOW_FOCUS_IN: _focused = true
+
+# where the mouse is, over the HUD too; none once a finger or a controller is what the player uses
+func _input(e: InputEvent) -> void:
+	if e is InputEventMouseMotion and e.device != InputEvent.DEVICE_ID_EMULATION: _mouse = e.position
+	elif e is InputEventScreenTouch or e is InputEventJoypadButton or (e is InputEventJoypadMotion and absf(e.axis_value) > 0.5): _mouse = Vector2.INF
 
 func _frame() -> Dictionary:
 	var k := smoothstep(0.0, 1.0, build_k)
@@ -160,20 +252,23 @@ func _frame() -> Dictionary:
 func _apply() -> void:
 	if _fit_battle.is_empty(): refit()
 	var f := _frame()
-	var el := lerpf(EL_CLOSE, EL, smoothstep(ZOOM_MIN, 0.9, _zoom))
-	global_transform = _place(f.az, f.d * _zoom, f.tgt + _pan, el)
+	global_transform = _place(f.az, f.d * _zoom, f.tgt + _pan, _el(_zoom))
+
+func _el(z: float) -> float:
+	return lerpf(EL_CLOSE, EL, smoothstep(ZOOM_MIN, 0.9, z))
+
+# how far out the wheel goes: a little past the framing, and in the build view as far as the whole lane
+func _zoom_max() -> float:
+	return maxf(ZOOM_MAX, 1.1 * _fit_battle.d / _frame().d)
 
 # the view's centre stays over the lane (a little more room around the ends and the base)
 func _clamp() -> void:
-	zoom = clampf(zoom, ZOOM_MIN, ZOOM_MAX)
-	var f := _frame()
-	var c: Vector3 = f.tgt + pan
+	zoom = clampf(zoom, ZOOM_MIN, _zoom_max())
+	var at := _looking_at()
 	var hw := lane_half * L.SZ + 3.0
 	var x0: float = minf(L.TOWER_X[0] - 4.0, base_box.position.x)
-	var x1: float = L.TOWER_X[1] + 4.0
-	c.x = clampf(c.x, x0, x1)
-	c.z = clampf(c.z, -hw, hw)
-	pan = c - f.tgt
+	pan.x += clampf(at.x, x0, L.TOWER_X[1] + 4.0) - at.x
+	pan.z += clampf(at.z, -hw, hw) - at.z
 	pan.y = 0
 
 # ---------- input ----------
@@ -185,8 +280,9 @@ func _ground_at(screen: Vector2) -> Vector3:
 	return o + d * t if t > 0 else Vector3.INF
 
 func _zoom_at(screen: Vector2, factor: float) -> void:
+	moved = true
 	var before := _ground_at(screen)
-	zoom = clampf(zoom * factor, ZOOM_MIN, ZOOM_MAX)
+	zoom = clampf(zoom * factor, ZOOM_MIN, _zoom_max())
 	_zoom = zoom; _pan = pan
 	_apply()
 	var after := _ground_at(screen)
@@ -199,6 +295,7 @@ func _zoom_at(screen: Vector2, factor: float) -> void:
 func _grab(from: Vector2, to: Vector2) -> void:
 	var a := _ground_at(from); var b := _ground_at(to)
 	if a == Vector3.INF or b == Vector3.INF: return
+	moved = true
 	pan -= b - a; pan.y = 0
 	_pan = pan
 	_clamp(); _pan = pan
@@ -210,7 +307,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif e.button_index == MOUSE_BUTTON_WHEEL_DOWN and e.pressed: _zoom_at(e.position, 1.0 / 0.88)
 		elif e.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE]:
 			_drag = e.pressed
-			if e.pressed: dragging = false; _drag_from = e.position
+			if e.pressed: dragging = e.button_index == MOUSE_BUTTON_MIDDLE; _drag_from = e.position
 	elif e is InputEventMouseMotion and _drag and _touches.size() < 2:
 		var finger: bool = e.device == InputEvent.DEVICE_ID_EMULATION
 		if e.button_mask == 0 and not finger: _drag = false; return   # let go over the HUD

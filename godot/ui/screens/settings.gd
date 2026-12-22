@@ -1,6 +1,6 @@
 # Settings (src/audio.js openSettings, src/access.js, docs/accessibility.md, docs/controls.md, docs/credits.md):
 # Sound (Master, Music and Battle sounds sliders, all sound off), Accessibility (the five options, each a row of
-# choices), Controls (the controller, keyboard and mouse layout), Display (full screen, Steam status), Credits (the
+# choices), Controls (settings_controls.gd: the camera options and the keys), Display (full screen, Steam status), Credits (the
 # music, fonts and libraries), Debug (testing switches: the unit art set, Classic or Warband), and a button that
 # replays the Guide. Opens over any screen; B, Escape or Done close it.
 extends Control
@@ -17,20 +17,7 @@ const ACCESS := [
 	["speed", "Battle speed", [["normal", "Normal"], ["slower", "Slower"], ["slowest", "Slowest"]], "Battle time runs at ×1, ×0.75 or ×0.5 of real time. The result never changes."],
 	["calm", "Calm effects", [[false, "Off"], [true, "On"]], "No hit flashes, flinches, pop-in bounce, pulsing or shaking."],
 ]
-const CONTROLS := [
-	["D-pad, left stick", "Arrow keys", "Move the focus"],
-	["A", "Enter, Space, click", "Press the focused thing"],
-	["B", "Escape", "Back: close a dialog, deselect; the pause menu on run screens"],
-	["X", "", "Battle: next unit's stats. Elsewhere: the screen's info button"],
-	["Y", "R", "Second action: Reroll, Turn while placing"],
-	["", "Shift+click", "Battle: place a building and keep placing more"],
-	["LB / RB", "", "Switch tabs and filters; pick the previous or next building in battle"],
-	["LT", "", "Battle: switch 3D and flat lane"],
-	["RT", "", "Battle: fast-forward"],
-	["Menu (☰)", "", "The screen's main action: Travel, Start battle, Continue"],
-	["View (⧉)", "", "Open or close Settings"],
-	["Right stick", "Drag, mouse wheel", "Scroll the map; turn 3D scenes"],
-]
+const ControlsPage := preload("res://godot/ui/screens/settings_controls.gd")
 
 var main: Node
 var tab := "sound"
@@ -137,7 +124,7 @@ func _fill() -> void:
 	match tab:
 		"sound": _sound()
 		"access": _access()
-		"controls": _controls()
+		"controls": ControlsPage.fill(_body)
 		"display": _display()
 		"credits": _credits()
 		"debug": _debug()
@@ -193,21 +180,6 @@ func _access() -> void:
 		r.add_child(h)
 		r.add_child(Kit.label(o[3], "InkSmall", true))
 		_body.add_child(r)
-
-func _controls() -> void:
-	_h("Controls")
-	_note("Every screen works with a controller, a mouse or touch, and the keyboard. On a controller a gold glow shows what is in focus, and buttons with a shortcut show its button.")
-	var g := GridContainer.new(); g.columns = 3
-	g.add_theme_constant_override("h_separation", 28); g.add_theme_constant_override("v_separation", 10)
-	for hdr in ["Controller", "Keyboard and mouse", "What it does"]:
-		g.add_child(Kit.label(hdr, "InkBold"))
-	for row in CONTROLS:
-		g.add_child(Kit.label(row[0], "Ink"))
-		g.add_child(Kit.label(row[1] if row[1] != "" else "-", "Ink"))
-		var w := Kit.label(row[2], "Ink", true); w.custom_minimum_size.x = 520
-		g.add_child(w)
-	_body.add_child(g)
-	_note("PlayStation: ✕ ○ □ △ stand for A B X Y. On Steam Deck the layout is the same as an Xbox controller.")
 
 func _display() -> void:
 	_h("Display")

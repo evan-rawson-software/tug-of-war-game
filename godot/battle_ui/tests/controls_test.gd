@@ -1,0 +1,270 @@
+# The battle's keyboard, mouse and controller, headless, with real input events: WASD and the arrow keys pan the camera
+# and move no focus and no tile cursor; so does the mouse at the screen's edge; a HUD button clicked with the mouse
+# doesn't keep the keyboard; Shift+arrows and Tab make the screen playable by keyboard alone; the jump keys and every
+# command key; menus and Settings switch the camera's keys off; a controller works as in docs/controls.md.
+# Run: godot --headless --path . -s res://godot/battle_ui/tests/controls_test.gd
+extends SceneTree
+
+var fails := 0
+var scr
+var cam
+var ctl
+var hud
+
+class Shell extends Node:
+	var overlays: Control
+	func holds_battle() -> bool: return false
+
+func _init() -> void: _run.call_deferred()
+
+func ok(c: bool, what: String) -> void:
+	if not c: fails += 1; print("FAIL: ", what)
+
+func _run() -> void:
+	root.size = Vector2i(1920, 1080)
+	var Ctl = load("res://godot/battle_ui/battle_controller.gd")
+	var gs = root.get_node("GameSettings")
+	scr = load("res://godot/battle_ui/battle_screen.tscn").instantiate()
+	root.add_child(scr)
+	await process_frame
+	scr.start(Ctl.sample_setup(5), {"record": {}})
+	ctl = scr.ctl; hud = scr.hud; cam = scr.view.camera
+	hud.hide_banner()
+	mouse(Vector2(900, 400))
+	await frames(3)
+
+	# --- panning ---
+	for phase in ["build", "combat"]:
+		if phase == "combat": ctl.start_round(); await frames(2)
+		for keys in [[KEY_W, KEY_UP], [KEY_S, KEY_DOWN], [KEY_A, KEY_LEFT], [KEY_D, KEY_RIGHT]]:
+			for k in keys:
+				var how := await held(k)
+				var want: Vector2 = {KEY_W: Vector2(0, 1), KEY_S: Vector2(0, -1), KEY_A: Vector2(-1, 0), KEY_D: Vector2(1, 0)}[keys[0]]
+				ok(how.length() > 0.5 and how.normalized().dot(want) > 0.95, "%s pans in the %s phase (%s)" % [OS.get_keycode_string(k), phase, how])
+				ok(root.gui_get_focus_owner() == null, "%s gives nothing the focus" % OS.get_keycode_string(k))
+				ok(scr.board.cursor.x < 0, "%s doesn't move the tile cursor" % OS.get_keycode_string(k))
+		if phase == "build":
+			var one := (await held(KEY_D)).length()
+			var both := (await held(KEY_D, [KEY_W])).length()
+			ok(absf(both / maxf(one, 0.001) - 1.0) < 0.12, "a diagonal is as fast as a straight line (%.2f, %.2f)" % [one, both])
+			cam.reset_view(); cam.zoom = 0.5; cam.snap()
+			var close := (await held(KEY_D, [], false)).length()
+			ok(absf(close / maxf(one, 0.001) - 0.5) < 0.12, "zoomed in to half, half as fast over the ground (%.2f, %.2f)" % [close, one])
+			ok((await held(KEY_D, [KEY_CTRL])).length() < 0.01, "Ctrl+D doesn't pan")
+			gs.set_value("controls", "camera_speed", 200)
+			var fast := (await held(KEY_D)).length()
+			gs.set_value("controls", "camera_speed", 100)
+			ok(absf(fast / maxf(one, 0.001) - 2.0) < 0.3, "camera speed 200%% is twice as fast (%.2f, %.2f)" % [fast, one])
+	# --- the screen's edge ---
+	for e in [[Vector2(1919, 500), Vector2(1, 0)], [Vector2(0, 500), Vector2(-1, 0)], [Vector2(900, 0), Vector2(0, 1)], [Vector2(900, 1079), Vector2(0, -1)]]:
+		cam.reset_view(); cam.snap()
+		mouse(e[0])
+		var how := await moved(12)
+		ok(how.length() > 0.3 and how.normalized().dot(e[1]) > 0.95, "the edge at %s pans (%s)" % [e[0], how])
+	gs.set_value("controls", "edge_pan", false)
+	cam.reset_view(); cam.snap()
+	ok((await moved(8)).length() < 0.01, "edge pan off in Settings")
+	gs.set_value("controls", "edge_pan", true)
+	mouse(Vector2(1919, 500)); cam.propagate_notification(Node.NOTIFICATION_WM_MOUSE_EXIT)
+	ok((await moved(8)).length() < 0.01, "no edge pan with the mouse outside the window")
+	mouse(Vector2(1919, 500)); cam.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	ok((await moved(8)).length() < 0.01, "no edge pan without the window's focus")
+	cam.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	var t := InputEventScreenTouch.new(); t.index = 0; t.position = Vector2(1919, 500); t.pressed = true
+	send(t); t = t.duplicate(); t.pressed = false; send(t)
+	ok((await moved(8)).length() < 0.01, "no edge pan after a touch")
+	mouse(Vector2(900, 400))
+	# --- the jumps ---
+	cam.reset_view(); cam.snap(); tap(KEY_H); await frames(2); cam.snap()
+	var base: Vector3 = scr.board.global_position
+	ok(cam.unproject_position(base).distance_to(hud.free_rect().get_center()) < 160 and cam.zoom < 0.9, "H shows your base close up")
+	ctl.advance(3.0); tap(KEY_SPACE); await frames(1); cam.snap()
+	var near := 0
+	for u in ctl.st.units: if Rect2(0, 0, 1920, 1080).has_point(scr.view.screen_pos(u.id)): near += 1
+	ok(near > 0, "Space shows the fight")
+	tap(KEY_HOME); await frames(1)
+	ok(cam.zoom == 1.0 and cam.pan.length() < 0.01, "Home resets the view")
+	# --- combat keys ---
+	tap(KEY_4); ok(ctl.speed == 4, "4: speed")
+	tap(KEY_1); ok(ctl.speed == 1, "1: speed")
+	tap(KEY_T); ok(ctl.speed == 2, "T: next speed")
+	tap(KEY_1)
+	tap(KEY_X); ok(ctl.sel_unit >= 0, "X: next unit")
+	tap(KEY_ESCAPE); ok(ctl.sel_unit < 0, "Escape deselects the unit")
+	var g := 0
+	while ctl.st.phase == "combat" and g < 600: g += 1; ctl.advance(0.5); await process_frame
+	await frames(2); hud.hide_banner()
+	ok(ctl.st.phase == "build", "back in the build phase")
+
+	# --- a clicked HUD button lets go of the keyboard ---
+	ctl.side().gold = 5000.0
+	hud.refresh(); await frames(2)
+	var mine: Button = hud.command("GoldMine")
+	click(mine.get_global_rect().get_center()); await frames(2)
+	ok(ctl.side().mine == 1, "the button was pressed")
+	ok(root.gui_get_focus_owner() == null, "a clicked button doesn't keep the focus")
+	mouse(Vector2(900, 400))
+	var after := await held(KEY_LEFT)
+	ok(after.x < -0.5 and root.gui_get_focus_owner() == null, "arrow keys pan right after a click on the HUD")
+	tap(KEY_SPACE); tap(KEY_ENTER); await frames(2)
+	ok(ctl.side().mine == 1, "Space and Enter don't press it again")
+	tap(KEY_HOME)
+
+	# --- build keys ---
+	tap(KEY_G); ok(ctl.side().mine == 2, "G: gold mine")
+	var tl: int = ctl.tower_side().towerLvl
+	tap(KEY_T); ok(ctl.tower_side().towerLvl == tl + 1, "T: tower")
+	ctl.deselect()
+	tap(KEY_3); ok(ctl.sel_card == ctl.loadout_ids()[2], "3 picks the third card")
+	tap(KEY_E); ok(ctl.sel_card == ctl.loadout_ids()[3], "E: next card")
+	tap(KEY_Q); tap(KEY_Q); ok(ctl.sel_card == ctl.loadout_ids()[1], "Q: previous card")
+	ok(scr.board.cursor.x < 0, "Q and E leave the ghost at the mouse")
+	tap(KEY_B); ok(ctl.sel_card == "", "B cancels placing")
+	# by keyboard alone: pick, Shift+arrows, Enter
+	tap(KEY_1)
+	tap(KEY_RIGHT, true)
+	ok(scr.board.cursor.x >= 0, "Shift+arrow brings up the tile cursor")
+	var at: Vector2i = scr.board.cursor
+	var z: Vector3 = cam.pan
+	tap(KEY_RIGHT, true); tap(KEY_DOWN, true)
+	ok(scr.board.cursor == at + Vector2i(1, 1), "Shift+arrows move it")
+	ok(cam.pan.is_equal_approx(z), "Shift+arrows don't pan")
+	scr.board.set_cursor(ctl.ok_cells().keys()[0])
+	var n0: int = ctl.side().placed.size()
+	tap(KEY_ENTER); ok(ctl.side().placed.size() == n0 + 1, "Enter places at the tile cursor")
+	ctl.deselect()
+	tap(KEY_TAB); await frames(1)
+	var fo := root.gui_get_focus_owner()
+	ok(fo != null and hud.root.is_ancestor_of(fo), "Tab goes to the HUD")
+	ok((await held(KEY_RIGHT)).x > 0.5 and root.gui_get_focus_owner() == fo, "with a button focused the arrows still pan")
+	tap(KEY_LEFT, true); ok(root.gui_get_focus_owner() == null and scr.board.cursor.x >= 0, "Shift+arrow goes back to the board")
+	scr.board.set_cursor(Vector2i(-1, -1))
+	# a building: upgrade, paths, sell
+	var b = ctl.side().placed[0]
+	ctl.select_building(b.uid); await frames(1)
+	var g2 := 0
+	while b.path == null and g2 < 12:
+		g2 += 1; ctl.side().gold = 5000.0; hud.refresh()
+		if hud.command("Upgrade") != null:
+			var lv: int = b.level
+			tap(KEY_U); ok(b.level == lv + 1, "U: upgrade")
+		else: tap(KEY_C)
+		await frames(1)
+	ok(b.path == "B", "C: path B")
+	tap(KEY_DELETE); ok(not ctl.side().placed.has(b), "Delete: sell")
+	tap(KEY_2)
+	scr.board.set_cursor(ctl.ok_cells().keys()[0]); tap(KEY_ENTER)
+	b = ctl.side().placed.back(); ctl.select_building(b.uid)
+	g2 = 0
+	while b.path == null and g2 < 12:
+		g2 += 1; ctl.side().gold = 5000.0; hud.refresh(); await frames(1)
+		tap(KEY_U if hud.command("Upgrade") != null else KEY_Z)
+	ok(b.path == "A", "Z: path A")
+	tap(KEY_BACKSPACE); ok(not ctl.side().placed.has(b), "Backspace: sell")
+	# WASD on its own never sells, picks a path or presses anything
+	tap(KEY_2); scr.board.set_cursor(ctl.ok_cells().keys()[0]); tap(KEY_ENTER)
+	b = ctl.side().placed.back(); ctl.select_building(b.uid); await frames(1)
+	var gold: float = ctl.side().gold
+	for k in [KEY_W, KEY_A, KEY_S, KEY_D]: tap(k)
+	ok(ctl.side().placed.has(b) and ctl.side().gold == gold and ctl.sel_uid == b.uid, "WASD presses no command")
+	tap(KEY_B); ok(ctl.sel_uid == 0, "B deselects a building")
+
+	# --- a menu over the battle: no panning ---
+	tap(KEY_F10); await frames(1)
+	ok(hud.dialog != null, "F10 opens the menu")
+	ok((await held(KEY_D, [], false)).length() < 0.01, "no panning behind a dialog")
+	mouse(Vector2(1919, 500)); ok((await moved(8)).length() < 0.01, "no edge pan behind a dialog")
+	hud.close_quit(); mouse(Vector2(900, 400)); await frames(1)
+	# the same under the run screens' pause menu in co-op, where the battle goes on
+	var sh := Shell.new(); root.add_child(sh); sh.overlays = Control.new(); sh.add_child(sh.overlays); sh.overlays.add_child(Control.new())
+	scr.shell = sh; await frames(1)
+	ok((await held(KEY_D, [], false)).length() < 0.01, "no panning behind the pause menu in co-op")
+	scr.shell = null; sh.queue_free(); await frames(1)
+	# the ghost stays under a still mouse while the view moves
+	cam.reset_view(); cam.snap(); ctl.pick_card(ctl.loadout_ids()[0])
+	mouse(scr.board.cell_screen(cam, Vector2i(3, 3)))
+	var over: Vector2 = scr.board.pointer
+	key(KEY_D, true); await moved(20); key(KEY_D, false); await frames(2)
+	ok(scr.board.pointer.x > over.x + 0.3, "the ghost follows the mouse while the keys pan (%s, %s)" % [over, scr.board.pointer])
+	ctl.deselect()
+
+	# --- the controller, as in docs/controls.md ---
+	cam.reset_view(); cam.snap()
+	pad(JOY_BUTTON_RIGHT_SHOULDER); await frames(1)
+	ok(ctl.sel_card != "" and scr.board.cursor.x >= 0, "RB: a card, and the cursor on the board")
+	scr.board.set_cursor(Vector2i(3, 3))
+	pad(JOY_BUTTON_DPAD_RIGHT); ok(scr.board.cursor == Vector2i(4, 3), "D-pad moves the tile cursor")
+	ok(cam.pan.length() < 3.0 and not cam.get("moved"), "D-pad doesn't pan")
+	scr.board.set_cursor(ctl.ok_cells().keys()[0]); n0 = ctl.side().placed.size()
+	pad(JOY_BUTTON_A); ok(ctl.side().placed.size() == n0 + 1, "A places")
+	pad(JOY_BUTTON_B); await frames(1)
+	scr.board.set_cursor(Vector2i(3, scr.board.gh - 1))
+	pad(JOY_BUTTON_DPAD_DOWN); await frames(1)
+	fo = root.gui_get_focus_owner()
+	ok(fo != null and hud.root.is_ancestor_of(fo), "D-pad down from the last row goes to the HUD")
+	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1)
+	ok(root.gui_get_focus_owner() != null and root.gui_get_focus_owner() != fo, "D-pad moves the focus")
+	var p0: Vector3 = cam.pan
+	stick(1.0); await frames(10); stick(0.0)
+	ok(cam.pan.distance_to(p0) > 0.5, "the right stick pans")
+	pad(JOY_BUTTON_START); await frames(1)
+	ok(ctl.st.phase == "combat", "Menu starts the round")
+	scr.queue_free()
+	await process_frame
+	print("controls test: ", "OK" if fails == 0 else "%d failures" % fails)
+	quit(1 if fails else 0)
+
+func frames(n: int) -> void:
+	for i in n: await process_frame
+
+# the event as the window gets it: the held keys' state, then the viewport
+func send(e: InputEvent) -> void:
+	Input.parse_input_event(e)
+	Input.flush_buffered_events()
+
+func key(k: int, down: bool, shift := false) -> void:
+	var e := InputEventKey.new(); e.keycode = k; e.physical_keycode = k; e.pressed = down; e.shift_pressed = shift
+	send(e)
+
+func tap(k: int, shift := false) -> void:
+	if shift: key(KEY_SHIFT, true)
+	key(k, true, shift); key(k, false, shift)
+	if shift: key(KEY_SHIFT, false)
+
+# holds a key for a third of a second of game time and says how the view moved, along the screen's right and up
+func held(k: int, with := [], reset := true) -> Vector2:
+	if reset: cam.reset_view(); cam.snap()
+	for w in with: key(w, true)
+	key(k, true)
+	var m := await moved(10)
+	key(k, false)
+	for w in with: key(w, false)
+	return m
+
+func moved(n: int) -> Vector2:
+	await process_frame
+	var a: Vector3 = cam.pan
+	var r := Vector3(cam.global_basis.x.x, 0, cam.global_basis.x.z).normalized()
+	var u := Vector3(-cam.global_basis.z.x, 0, -cam.global_basis.z.z).normalized()
+	for i in n: cam._process(1.0 / 30.0)
+	var d: Vector3 = cam.pan - a
+	return Vector2(d.dot(r), d.dot(u))
+
+func mouse(p: Vector2) -> void:
+	var e := InputEventMouseMotion.new(); e.position = p; e.global_position = p; e.relative = Vector2(20, 0)
+	send(e)
+
+func click(p: Vector2) -> void:
+	mouse(p)
+	for down in [true, false]:
+		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = p; e.global_position = p; e.pressed = down
+		send(e)
+
+func pad(b: int) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new(); e.button_index = b; e.pressed = down
+		send(e)
+
+func stick(x: float) -> void:
+	var e := InputEventJoypadMotion.new(); e.axis = JOY_AXIS_RIGHT_X; e.axis_value = x
+	send(e)
