@@ -17,9 +17,9 @@ const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
 	"aim": 9,           # with this many buildings it takes a head start over another building
 	"per": 0.15,        # the starting shop: what one more building is worth
-	"spare": 5,         # it buys room at a market while fewer free tiles than this are left
+	"spare": 8,         # it buys room at a market while fewer free tiles than this are left
 	"room": true,       # buys room at markets at all
-	"force": "",        # a building it starts with and builds around
+	"force": "",        # a building it starts with, never sells and builds around
 	"ban": "",          # a building it never takes
 	"head_to": "",      # a building that gets every head start
 	"stack": false,     # every head start goes to one spawner
@@ -115,6 +115,7 @@ var o: Dictionary
 var bot: Smart
 var r: Value.Rand
 var run: Dictionary
+var forced := ""       # the key of the building "force" gave it
 var _packed := {}   # building ids and open tiles -> where they go, or null
 
 func _init(options := {}) -> void:
@@ -156,7 +157,7 @@ func room_for(id: String, roll) -> Variant:
 	if fits(id): return ""
 	var v := rate(id) + worth(roll) - 0.02
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
-	var val := func(e): return rate(e.id) + worth(e.get("roll")) + 0.06 * int(e.head) + (0.02 if Run.isSpawner(e.id) else 0.0)
+	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + 0.06 * int(e.head) + (0.02 if Run.isSpawner(e.id) else 0.0)
 	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)) and fits(id, e.key))
 	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
 
@@ -275,7 +276,7 @@ func start_shop() -> void:
 		if v > best[0] and packed(own + ix.map(func(i): return it[i].id), int(run.bag.open)) != null: best = [v, ix]
 	for i in Sim.ssort(best[1], func(x, y): return int(Run.isSpawner(it[y].id)) - int(Run.isSpawner(it[x].id))):
 		var ok := Run.shopBuy(run, i, layout_for(it[i].id))
-		assert(ok, "the bot could not buy " + it[i].id)
+		assert(ok or forced != "", "the bot could not buy " + it[i].id)
 
 func market(rec: Dictionary) -> void:
 	var it: Array = run.shop.items
@@ -327,7 +328,9 @@ func play(seed_value: int) -> Dictionary:
 	_packed.clear()
 	run.relics.append_array(o.relics)
 	if o.force != "":
-		if Run.addToPool(run, o.force) == null: push_error("no such building: " + o.force)
+		var e = Run.addToPool(run, o.force)
+		if e == null: push_error("no such building: " + o.force)
+		else: forced = e.key
 	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "died": null}
 	for step in 500:
 		match run.phase:

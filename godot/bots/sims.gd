@@ -6,8 +6,10 @@
 #   out=FILE     where every run's record is kept, as JSON (default: user://sims/last.json); more than one FILE,FILE with
 #   show=FILE    only sums up records made earlier
 #   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
-#   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more)
-# and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as force=h_fire, ban=h_fire, head_to=h_fire, relics=["r_lone"].
+#   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
+#   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
+#                copy it into ratings.json under "ordinary" or "strong"
+# and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, head_to=h_fire, relics=["r_lone"].
 extends SceneTree
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -16,7 +18,7 @@ const Jobs := preload("res://godot/bots/jobs.gd")
 const SmartBot := preload("res://godot/bots/smart_bot.gd")
 const PIECE := 5   # runs a process plays before the next one starts, so all of them end at about the same time
 
-var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "fit": ""}
+var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "seen": false, "fit": ""}
 var bot := {}
 var jobs: Jobs
 var files := []
@@ -36,10 +38,13 @@ static func read_args(into: Dictionary, others: Dictionary) -> String:
 			to[k] = v
 	return ""
 
+static var old_units := {}   # what patch() changed, as it was
 # other numbers for a test, merged over game_data.json
 static func patch(p: Dictionary) -> String:
 	GD.ensure()
+	old_units.clear()
 	for k in p:
+		if GD.DEF.has(k) and GD.DEF[k].get("unit") != null: old_units[k] = GD.DEF[k].unit.duplicate()
 		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.DEF.get(k)
 		if to == null: return "no building " + k
 		_merge(to, p[k])
@@ -56,6 +61,7 @@ func _initialize() -> void:
 	if why != "": return stop(why)
 	if a.piece != "": # one of the processes
 		var recs := []
+		if not a.seen: bot.old_units = old_units
 		for s in range(int(a.from), int(a.from + a.runs)): recs.append(RunBot.new(bot).play(s))
 		FileAccess.open(a.piece, FileAccess.WRITE).store_string(JSON.stringify(recs))
 		quit()

@@ -10,13 +10,15 @@ const RATINGS := "res://godot/bots/ratings.json"
 
 # how the bot weighs things; sims.gd can change any of them
 const DEFAULTS := {
-	"carry_up": 1.0,    # an upgrade of the carry counts this much against any other
-	"up": 0.45,         # an upgrade's strength counts this much against a new building's
+	"strong": false,    # plays with better habits (STRONG) and newer ratings. The aim for win rates is set with it off
+	"carry_up": 1.6,    # an upgrade of the carry counts this much against any other
+	"up": 1.0,          # an upgrade's strength counts this much against a new building's
 	"copy": 0.9,        # a second copy of a building counts this much
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
 }
+const STRONG := {"carry_up": 1.0, "up": 0.45}
 
 var o: Dictionary
 var rating: Dictionary
@@ -24,15 +26,24 @@ var path_rand: Value.Rand   # for random_paths
 
 func _init(options := {}) -> void:
 	GD.ensure()
-	o = DEFAULTS.merged(options, true)
-	rating = o.ratings if o.has("ratings") else JSON.parse_string(FileAccess.get_file_as_string(RATINGS))
+	o = DEFAULTS.merged(STRONG if options.get("strong", false) else {}, true).merged(options, true)
+	rating = o.ratings if o.has("ratings") else JSON.parse_string(FileAccess.get_file_as_string(RATINGS))["strong" if o.strong else "ordinary"]
 
 func rate(def: Dictionary) -> float:
 	return float(rating.get(Sim.base_id(def), 0.0))
 
+# the strength it buys by. For a building sims.gd changed for a test, that is its strength before the change (old_units), or the bot
+# would pour its gold into whatever got a buff and make the buff look bad
+func power(def: Dictionary, level: int) -> float:
+	var was = o.get("old_units", {}).get(Sim.base_id(def))
+	if was == null: return Value.power(def, level)
+	var now: Dictionary = GD.DEF[Sim.base_id(def)].unit
+	var u: Dictionary = def.unit.merged({"n": was.n, "hp": was.hp * def.unit.hp / now.hp, "dmg": was.dmg * def.unit.dmg / now.dmg}, true)
+	return Value.power({"unit": u}, level)
+
 # how good a building is as the carry
 func carry_val(def: Dictionary) -> float:
-	return rate(def) + (Value.power(def, 1) / def.cost if def.kind == "spawner" else 0.0)
+	return rate(def) + (power(def, 1) / def.cost if def.kind == "spawner" else 0.0)
 
 func path_for(st: Dictionary, si: int, b: Sim.Building) -> String:
 	var id := Sim.base_id(b.def)
@@ -123,13 +134,13 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 			var c := Sim.cost(side, d)
 			if c > side.gold or Sim.usedUp(side, d): continue
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
-			opts.append([Value.power(d, 1) * (1.0 + rate(d)) / c * k, func(): return put(st, d, placed_of(side, cd))])
+			opts.append([power(d, 1) * (1.0 + rate(d)) / c * k, func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, 0, b.uid, path_for(st, 0, b))
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "spawner": continue
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold: continue
-			var gain: float = (Value.power(b.def, b.level + 1) - Value.power(b.def, b.level)) * o.up
+			var gain: float = (power(b.def, b.level + 1) - power(b.def, b.level)) * o.up
 			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / c, up.call(b)])
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "aura": continue
@@ -138,7 +149,7 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold or Sim.supportTotal(Sim.effectiveSpec(side, carry).sup) >= GD.CFG.supportCap - 1e-9: continue
 			var more := 0.3 * (_spawners(touch) - 1) if Sim.truthy(side.rules.get("lattice")) else 0.0
-			opts.append([Value.power(carry.def, carry.level) * GD.CFG.supportStep / c * 0.8 * (1.0 + more), up.call(b)])
+			opts.append([power(carry.def, carry.level) * GD.CFG.supportStep / c * 0.8 * (1.0 + more), up.call(b)])
 		var did := false
 		for op in Sim.ssort(opts, func(a, b): return b[0] - a[0]):
 			if op[1].call():

@@ -39,7 +39,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |
 | `structSiege`, `structOther` | Damage to towers from Siege, and from everything else. |
 | `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (Evan: "Make the bases bigger", then "Have more of the grid open from the start"). |
-| `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that, and the health and damage a level gives. |
+| `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that (Evan: "Yes, twice as fast"), and the health and damage a level gives. |
 | `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
 | `milestoneEvery`, `loadout` | Not used any more. |
 | `sellLater` | The share of gold back for a building placed in an earlier round. |
