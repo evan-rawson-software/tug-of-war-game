@@ -625,7 +625,7 @@ func info() -> Dictionary:
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	if def.get("unit") != null:
-		var spec = Sim.effectiveSpec(s, b) if b != null else def.unit
+		var spec = Sim.effectiveSpec(s, b) if b != null else Sim.arrivalUnit(def.unit, L)
 		out.stats = "[b]%d× %s[/b]   " % [int(spec.get("n", def.unit.n)), def.unit.name] + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]

@@ -1067,6 +1067,10 @@ static func incomePreview(side: SideState, round_n: int = 1) -> float:
 static func levelMult(u: Dictionary, L: int) -> float:
 	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1) / float(u.n))
 
+# a unit's numbers as its building arrives at level L, before anything in the base changes them (for cards)
+static func arrivalUnit(u: Dictionary, L: int) -> Dictionary:
+	return u if L <= 1 else u.merged({"hp": u.hp * levelMult(u, L), "dmg": u.dmg * levelMult(u, L)}, true)
+
 static func _apply(s: Dictionary, m: Dictionary) -> void:
 	if m.has("traits"):
 		s.traits.merge(m.traits, true)

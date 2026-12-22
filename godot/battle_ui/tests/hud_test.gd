@@ -128,6 +128,17 @@ func _run() -> void:
 	ok(mk.rank == Run.rollRank(pool[0].roll), "a card wears its roll's colour")
 	ok(Mark.title([40, 40]) == "Flawless roll" and Mark.title(null) == "Fair roll", "roll names")
 
+	# a building with a head start shows in the hand the numbers it has once it stands
+	var hs: Dictionary = Ctl.sample_setup(7)
+	hs.playerIds = ["h_fire", "e_earth"]; hs.opts.player.head = {"h_fire": 2, "e_earth": 2}; hs.opts.player.rules = {}
+	s.start(hs, {"record": {}}); await frames()
+	for x in [["h_fire", 1, 1], ["e_earth", 4, 3]]:
+		ctl.side().gold = 900.0; ctl.pick_card(x[0])
+		var before: String = ctl.info().stats
+		ctl.cell_tap(x[1], x[2]); ctl.select_building(ctl.side().placed[-1].uid)
+		ok(ctl.side().placed.size() > 0 and ctl.side().placed[-1].level == 3 and ctl.info().stats == before, x[0] + ": the hand shows its numbers at level 3 (%s, then %s)" % [before, ctl.info().stats])
+		ctl.sell()
+
 	# f) where the lists float; i) the enemy's gold mine
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 2, 3], ["o_earth", 4, 3]]:

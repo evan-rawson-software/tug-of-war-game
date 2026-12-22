@@ -351,6 +351,15 @@ func _sheets() -> void:
 			var said := _nodes(parts[i * 2]).filter(func(n): return n is Label or n is RichTextLabel).map(func(n): return n.text)
 			ok(said.size() == 2 and said[0] == path.name and said[1].begins_with(path.text), "%s: path %s does not say its name and what it does" % [b.id, "AB"[i]])
 		sheet.free()
+		# a building that starts every battle at level 3 shows its numbers at level 3
+		var high: Control = Kit.sheet(b, {"level": 3})
+		var texts := _nodes(high).map(func(n): return n.text if n is Label or n is RichTextLabel else "")
+		if b.get("unit") != null:
+			var up := Sim.levelMult(b.unit, 3)
+			ok(up > 1.0 and str(roundi(b.unit.hp * up)) in texts and "%s/%ss" % [CT.num(b.unit.dmg * up), CT.num(b.unit.ivl)] in texts, b.id + ": the sheet at level 3 shows level 1 numbers")
+		else:
+			ok(texts.any(func(t): return t.contains("+" + CT.pct1(Sim.supportMult(3) - 1))), b.id + ": the sheet at level 3 shows level 1 numbers")
+		high.free()
 
 # ---- the footprint's tiles ----
 func _footprints() -> void:

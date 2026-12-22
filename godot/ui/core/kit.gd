@@ -8,6 +8,7 @@ const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const UnitStage := preload("res://godot/ui/core/unit_stage.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
@@ -233,7 +234,7 @@ static func armor_glyph(at: String) -> String:
 	return "ArmorLight" if at == "Light" else at
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {level and path (the unit is shown as it looks at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), picture (Texture2D), still (true: the unit
+# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), picture (Texture2D), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
@@ -256,7 +257,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	v.add_child(top)
 	var bb := CT.ability_bb(def)
 	if def.get("unit") != null:
-		var u: Dictionary = def.unit
+		var u: Dictionary = Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		row.add_child(UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path")))
@@ -286,7 +287,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		if def.kind == "aura":
 			var k := float(def.get("supRoll", 1.0))
 			bb += "\n[color=#6b5638]Touching spawners also deal [b][color=#%s]+%s[/color][/b] damage (+%s per level).[/color]" % [
-				RollMark.INK[mini(5, Run.rollRank(def.get("roll")))].to_html(false), CT.pct1(GD.CFG.supportDmg * k), CT.pct1(GD.CFG.supportStep * k)]
+				RollMark.INK[mini(5, Run.rollRank(def.get("roll")))].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k), CT.pct1(GD.CFG.supportStep * k)]
 		v.add_child(rich(bb, "InkRich"))
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
