@@ -1,6 +1,7 @@
 # Run history (docs/chronicle.md; src/chronicle.js render): Runs (every run, newest first, the run in progress on top;
-# choose one for its battles) and Totals (lifetime counts, bests and feats, wins by faction and element, the
-# buildings you bring most). LB/RB switch the tabs; B or Menu goes back to the title. Kept on this device.
+# choose one for its numbers, battles, relics and Deck) and Totals (lifetime counts, wins by faction and element, your
+# most used buildings). Icons and pictures say what they can, the rest is in their tooltips (docs/screen-rules.md).
+# LB/RB switch the tabs; B or Menu goes back to the title.
 extends "res://godot/ui/core/screen.gd"
 
 const RES := {"won": ["Won", "#7fc98a"], "lost": ["Lost", "#e0705a"], "abandoned": ["Abandoned", "#a9a294"], "in_progress": ["In progress", "#f0cf85"]}
@@ -20,7 +21,7 @@ func enter(d := {}) -> void:
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	col.offset_left = 60; col.offset_right = -60; col.offset_top = 30; col.offset_bottom = -132
 	add_child(col)
-	col.add_child(Kit.ribbon("Run history", "Every run you play, and your lifetime totals. Kept on this device.", "blue"))
+	col.add_child(Kit.ribbon("Run history", "", "blue"))
 	var tr := Kit.hbox(12)
 	var g := ButtonGroup.new()
 	for t in [["runs", "Runs"], ["totals", "Totals"]]:
@@ -52,8 +53,8 @@ func enter(d := {}) -> void:
 	right.add_child(sc2)
 	row.add_child(right)
 	_back = Kit.btn("Back", "gold", func(): main.show_screen("title"), "main")
-	var clear := Kit.btn("Clear run history", "red")
-	Kit.two_tap(clear, "Press again to clear it all", func():
+	var clear := Kit.btn("Clear history", "red")
+	Kit.two_tap(clear, "Press again to clear", func():
 		main.chronicle.clear_all()
 		main.show_screen("history", {"tab": tab}, true))
 	action_bar([clear, _back])
@@ -85,110 +86,148 @@ func _fill() -> void:
 	for c in _body.get_children(): c.queue_free()
 	for c in _detail.get_children(): c.queue_free()
 	var st: Dictionary = main.chronicle.store
-	if tab == "runs":
-		var runs: Array = []
-		if st.active != null: runs.append(st.active)
-		runs.append_array(st.runs)
-		if runs.is_empty():
-			_body.add_child(Kit.label("No runs yet. Start one from the title screen.", "Ink", true))
-			_detail.add_child(Kit.label("Choose a run to see its battles.", "Ink", true))
-			return
-		var first: Button = null
-		for r in runs:
-			var res: Array = RES.get(r.result, RES.lost)
-			var b := Kit.btn("", "", func(): _show_run(r))
-			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			b.custom_minimum_size = Vector2(0, 86)
-			var h := Kit.hbox(16)
-			h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			var rl := Kit.label(res[0], "Subhead"); rl.add_theme_color_override("font_color", Color(res[1])); rl.custom_minimum_size.x = 190
-			h.add_child(rl)
-			var build := ""
-			if r.build.faction != "": build = "%s · %s" % [r.build.faction, r.build.element]
-			h.add_child(Kit.label("Floor %d of %d   %s" % [int(r.floor_reached), int(r.floors_total), build], "", false))
-			h.add_child(Kit.spacer(0, 0, true))
-			h.add_child(Kit.label("%d won · %d lost   %s" % [int(r.battles_won), int(r.battles_lost), str(r.started_at).substr(0, 10)], "Small"))
-			Kit.full(h)
-			h.offset_left = 24; h.offset_right = -24
-			b.add_child(h)
-			_body.add_child(b)
-			if first == null:
-				first = b
-		_show_run(runs[0])
-	else:
-		_totals(st)
+	if tab == "totals":
+		_totals(st); return
+	var runs: Array = []
+	if st.active != null: runs.append(st.active)
+	runs.append_array(st.runs)
+	if runs.is_empty():
+		_body.add_child(Kit.label("No runs yet.", "Ink"))
+		return
+	for r in runs:
+		var res: Array = RES.get(r.result, RES.lost)
+		var b := Kit.btn("", "", func(): _show_run(r))
+		b.custom_minimum_size = Vector2(0, 78)
+		var h := Kit.hbox(18)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var rl := Kit.label(res[0], "Subhead"); rl.add_theme_color_override("font_color", Color(res[1])); rl.custom_minimum_size.x = 200
+		h.add_child(rl)
+		h.add_child(_build_icons(r))
+		h.add_child(Kit.label("Floor %d" % int(r.floor_reached), ""))
+		h.add_child(Kit.spacer(0, 0, true))
+		h.add_child(Kit.label(_day(str(r.started_at)), "Sub"))
+		for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		Kit.full(h)
+		h.offset_left = 28; h.offset_right = -28
+		b.add_child(h)
+		_body.add_child(b)
+	_show_run(runs[0])
+
+# the run's main faction and element, as their icons
+func _build_icons(r: Dictionary) -> Control:
+	var h := Kit.hbox(6)
+	h.custom_minimum_size.x = 96
+	if str(r.build.faction) != "":
+		h.add_child(Kit.icon(Icons.faction(r.build.faction, 80), 40, "Mostly " + r.build.faction))
+		h.add_child(Kit.icon(Icons.element(r.build.element, 80), 40, "Mostly " + r.build.element))
+	return h
+
+# "2026-12-19T..." -> "Dec 19"
+static func _day(iso: String) -> String:
+	var p := iso.substr(0, 10).split("-")
+	if p.size() < 3 or int(p[1]) < 1: return ""
+	return "%s %d" % [["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][(int(p[1]) - 1) % 12], int(p[2])]
+
+# numbers in a grid: a big value over its short name
+func _numbers(rows: Array, columns: int) -> Control:
+	var g := GridContainer.new(); g.columns = columns
+	g.add_theme_constant_override("h_separation", 44); g.add_theme_constant_override("v_separation", 14)
+	for rw in rows:
+		var c := Kit.vbox(0)
+		c.custom_minimum_size.x = 118
+		var val := Kit.label(str(rw[1]), "InkHeading")
+		val.add_theme_font_size_override("font_size", 38)
+		c.add_child(val)
+		c.add_child(Kit.label(rw[0], "InkSmall"))
+		g.add_child(c)
+	return g
 
 func _show_run(r: Dictionary) -> void:
 	for c in _detail.get_children(): c.queue_free()
 	var res: Array = RES.get(r.result, RES.lost)
-	_detail.add_child(Kit.label("%s run" % res[0], "InkHeading"))
-	_detail.add_child(Kit.label("Seed %d · played %s · %d crowns earned · %d relics · %d lives left%s" % [int(r.seed), _dur(int(r.play_seconds)), int(r.crowns_earned), r.relics.size(), int(r.lives_left), " · partial record" if r.get("partial", false) else ""], "InkSmall", true))
-	if r.battles.is_empty():
-		_detail.add_child(Kit.label("No battles fought.", "Ink"))
-		return
-	_detail.add_child(Kit.label("Kills %s · damage %s · tower upgrades %d · overtime battles %d" % [_num(r.get("kills", 0)), _num(r.get("damage", 0)), int(r.get("tower_upgrades", 0)), int(r.get("overtime_battles", 0))], "InkSmall", true))
-	var g := GridContainer.new(); g.columns = 6
-	g.add_theme_constant_override("h_separation", 22)
-	for hd in ["Floor", "Enemy", "Result", "Rounds", "Kills", "Tower"]:
-		g.add_child(Kit.label(hd, "InkBold"))
-	for b in r.battles:
-		g.add_child(Kit.label(str(int(b.floor)), "Ink"))
-		var en := Kit.label(str(b.enemy), "Ink"); en.custom_minimum_size.x = 280; en.clip_text = true
-		g.add_child(en)
-		var rl := Kit.label("Won" if b.won else ("Quit" if b.quit else ("Reloaded" if b.reloaded else "Lost")), "InkBold")
-		rl.add_theme_color_override("font_color", Color("#2f7a46") if b.won else Color("#8a2a1c"))
-		g.add_child(rl)
-		g.add_child(Kit.label(str(int(b.rounds)) if int(b.rounds) else "-", "Ink"))
-		g.add_child(Kit.label(_num(b.get("kills", 0)), "Ink"))
-		var played: bool = int(b.rounds) > 0 and not b.get("reloaded", false)
-		g.add_child(Kit.label(("%d%%" % int(b.get("tower_life_left", 0))) if played else "-", "Ink"))
-	_detail.add_child(g)
+	var top := Kit.label(res[0], "InkHeading")
+	top.tooltip_text = "Seed %d" % int(r.seed)
+	top.mouse_filter = Control.MOUSE_FILTER_PASS
+	_detail.add_child(top)
+	_detail.add_child(_numbers([["Floor", int(r.floor_reached)], ["Lives left", int(r.lives_left)], ["Kills", _num(r.get("kills", 0))], ["Time", _dur(int(r.play_seconds))]], 4))
+	if not r.battles.is_empty():
+		_detail.add_child(Kit.label("Battles", "InkHeading"))
+		var g := GridContainer.new(); g.columns = 4
+		g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 4)
+		for hd in ["", "", "Rounds", "Kills"]:
+			g.add_child(Kit.label(hd, "InkSmall"))
+		for b in r.battles:
+			var en := Kit.label(str(b.enemy), "Ink"); en.clip_text = true; en.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			en.size_flags_horizontal = Control.SIZE_EXPAND_FILL; en.custom_minimum_size.x = 260
+			g.add_child(en)
+			var rl := Kit.label("Won" if b.won else ("Quit" if b.quit or b.reloaded else "Lost"), "InkBold")
+			rl.add_theme_color_override("font_color", Color("#2f7a46") if b.won else Color("#8a2a1c"))
+			g.add_child(rl)
+			g.add_child(Kit.label(str(int(b.rounds)) if int(b.rounds) else "", "Ink"))
+			g.add_child(Kit.label(_num(b.get("kills", 0)) if int(b.rounds) else "", "Ink"))
+		_detail.add_child(g)
+	if not r.relics.is_empty():
+		_detail.add_child(Kit.label("Relics", "InkHeading"))
+		var rr := HFlowContainer.new()
+		for id in r.relics:
+			if Run.RELIC(id) != null: rr.add_child(Kit.icon(Icons.relic(id, 96), 52, Run.describeRelic(id)))
+		_detail.add_child(rr)
 	if not r.pool.is_empty():
 		_detail.add_child(Kit.label("Deck", "InkHeading"))
-		var names := []
+		var pics := HFlowContainer.new()
+		pics.add_theme_constant_override("h_separation", 10); pics.add_theme_constant_override("v_separation", 8)
 		for p in r.pool:
 			var d = GD.DEF.get(p.building)
-			names.append((d.name if d else p.building) + ((" +%d" % int(p.head_start)) if int(p.get("head_start", 0)) else ""))
-		_detail.add_child(Kit.label(", ".join(names), "Ink", true))
+			if d == null: continue
+			pics.add_child(_picture(d, int(p.get("head_start", 0))))
+		_detail.add_child(pics)
+
+# a building's picture over its name
+func _picture(d: Dictionary, head: int) -> Control:
+	var v := Kit.vbox(0)
+	var w := int(122 * GameSettings.text_scale())
+	v.custom_minimum_size.x = w
+	v.tooltip_text = d.name + (", level %d" % (1 + head) if head else "")
+	v.mouse_filter = Control.MOUSE_FILTER_PASS
+	v.add_child(Kit.icon(main.pictures.picture(d), 78))
+	var nm := Kit.label(d.name + (" +%d" % head if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
+	nm.custom_minimum_size.x = w
+	v.add_child(nm)
+	return v
 
 func _totals(st: Dictionary) -> void:
 	var t: Dictionary = st.totals
 	var a = st.active
-	var live := func(k: String) -> int: return int(t.get(k, 0)) + (int(a.get(k, 0)) if a != null and k in ["crowns_earned", "play_seconds"] else 0)
-	var g := GridContainer.new(); g.columns = 4
-	g.add_theme_constant_override("h_separation", 40); g.add_theme_constant_override("v_separation", 14)
-	var rows := [["Runs started", t.runs_started], ["Runs won", t.runs_won], ["Runs lost", t.runs_lost], ["Abandoned", t.runs_abandoned],
-		["Battles won", t.battles_won], ["Battles lost", t.battles_lost], ["Elites beaten", t.elites_won], ["Bosses beaten", t.bosses_beaten],
-		["Best floor", t.best_floor], ["Win streak", t.win_streak], ["Best streak", t.best_win_streak], ["Flawless wins", t.flawless_wins],
-		["Crowns earned", live.call("crowns_earned")], ["Relics found", t.relics_found], ["Kills", t.kills], ["Time played", _dur(live.call("play_seconds"))],
-		["Damage dealt", _num(t.damage)], ["Tower upgrades", t.tower_upgrades], ["Wins in overtime", t.overtime_wins], ["Comeback wins", t.comeback_wins]]
-	for rw in rows:
-		var c := Kit.vbox(0)
-		var val := Kit.label(str(rw[1]) if typeof(rw[1]) == TYPE_STRING else str(int(rw[1])), "InkHeading")
-		val.add_theme_font_size_override("font_size", 40)
-		c.add_child(val)
-		c.add_child(Kit.label(rw[0], "InkSmall"))
-		g.add_child(c)
-	_body.add_child(g)
-	_detail.add_child(Kit.label("Wins by faction", "InkHeading"))
-	_detail.add_child(Kit.label(_tally(t.wins_by_faction), "Ink", true))
-	_detail.add_child(Kit.label("Wins by element", "InkHeading"))
-	_detail.add_child(Kit.label(_tally(t.wins_by_element), "Ink", true))
-	_detail.add_child(Kit.label("Buildings you bring most", "InkHeading"))
+	var secs := int(t.play_seconds) + (int(a.get("play_seconds", 0)) if a != null else 0)
+	_body.add_child(_numbers([["Runs won", int(t.runs_won)], ["Runs lost", int(t.runs_lost)], ["Win streak", int(t.win_streak)], ["Best streak", int(t.best_win_streak)],
+		["Battles won", int(t.battles_won)], ["Battles lost", int(t.battles_lost)], ["Elites beaten", int(t.elites_won)], ["Bosses beaten", int(t.bosses_beaten)],
+		["Kills", _num(t.kills)], ["Damage", _num(t.damage)], ["Flawless wins", int(t.flawless_wins)], ["Time played", _dur(secs)]], 4))
+	var wins := Kit.vbox(8)
+	for pair in [[t.wins_by_faction, true], [t.wins_by_element, false]]:
+		if (pair[0] as Dictionary).is_empty(): continue
+		var h := Kit.hbox(18)
+		for k in pair[0]:
+			h.add_child(Kit.chip(Icons.faction(k, 80) if pair[1] else Icons.element(k, 80), str(int(pair[0][k])), "InkBold", 40, "%s: %d" % [k, int(pair[0][k])]))
+		wins.add_child(h)
+	if wins.get_child_count():
+		_detail.add_child(Kit.label("Wins with", "InkHeading"))
+		_detail.add_child(wins)
 	var b: Dictionary = t.buildings
-	var ids := b.keys()
+	var ids := b.keys().filter(func(id): return GD.DEF.has(id))
 	ids.sort_custom(func(x, y): return int(b[x].brought) > int(b[y].brought))
-	if ids.is_empty(): _detail.add_child(Kit.label("None yet.", "Ink"))
+	if ids.is_empty(): return
+	_detail.add_child(Kit.label("Most used", "InkHeading"))
+	var g := GridContainer.new(); g.columns = 4
+	g.add_theme_constant_override("h_separation", 26); g.add_theme_constant_override("v_separation", 4)
+	for hd in ["", "Battles", "Won", "Kills"]: g.add_child(Kit.label(hd, "InkSmall"))
 	for id in ids.slice(0, 8):
-		var d = GD.DEF.get(id)
-		_detail.add_child(Kit.label("%s: brought %d times, won %d" % [d.name if d else id, int(b[id].brought), int(b[id].wins_with)], "Ink"))
-	var killers := ids.filter(func(x): return int(b[x].get("kills", 0)) > 0)
-	killers.sort_custom(func(x, y): return int(b[x].kills) > int(b[y].kills))
-	if not killers.is_empty():
-		_detail.add_child(Kit.label("Deadliest buildings (kills)", "InkHeading"))
-		for id in killers.slice(0, 5):
-			var d = GD.DEF.get(id)
-			_detail.add_child(Kit.label("%s: %s kills, %s damage" % [d.name if d else id, _num(b[id].kills), _num(b[id].get("damage", 0))], "Ink"))
+		var row := Kit.hbox(10, [Kit.icon(main.pictures.picture(GD.DEF[id]), 54), Kit.label(GD.DEF[id].name, "Ink")])
+		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		g.add_child(row)
+		for k in ["brought", "wins_with", "kills"]:
+			var n := Kit.label(_num(b[id].get(k, 0)), "InkBold"); n.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			g.add_child(n)
+	_detail.add_child(g)
 
 # 12345 -> "12,345"
 static func _num(n) -> String:
@@ -198,9 +237,3 @@ static func _num(n) -> String:
 		out = "," + s.right(3) + out
 		s = s.left(s.length() - 3)
 	return s + out
-
-func _tally(d: Dictionary) -> String:
-	if d.is_empty(): return "No wins yet."
-	var parts := []
-	for k in d: parts.append("%s %d" % [k, int(d[k])])
-	return ", ".join(parts)

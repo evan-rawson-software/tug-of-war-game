@@ -58,11 +58,10 @@
   const css = `
 #tutLayer{position:fixed;inset:0;z-index:70;pointer-events:none}
 #tutLayer[hidden]{display:none}
-#tutSpot{position:fixed;border-radius:10px;box-shadow:0 0 0 2px #F0CF85,0 0 0 9999px rgba(6,5,9,.62),0 0 22px 6px rgba(217,164,65,.55);transition:all .22s ease;pointer-events:none}
-#tutSpot.none{box-shadow:0 0 0 9999px rgba(6,5,9,.55);left:50%!important;top:40%!important;width:0!important;height:0!important}
+#tutSpot{position:fixed;border-radius:10px;box-shadow:0 0 0 2px #F0CF85,0 0 0 9999px rgba(6,5,9,.25),0 0 22px 6px rgba(217,164,65,.55);transition:all .22s ease;pointer-events:none}
+#tutSpot.none{box-shadow:0 0 0 9999px rgba(6,5,9,.25);left:50%!important;top:40%!important;width:0!important;height:0!important}
+#tutSpot.pulse{box-shadow:0 0 0 3px #F0CF85,0 0 0 9999px rgba(6,5,9,.25),0 0 30px 10px rgba(217,164,65,.75)}
 #tutSpot.off{display:none}
-#tutSpot.pulse{animation:tutPulse 1.4s ease-in-out infinite}
-@keyframes tutPulse{50%{box-shadow:0 0 0 3px #F0CF85,0 0 0 9999px rgba(6,5,9,.62),0 0 30px 10px rgba(217,164,65,.75)}}
 #tutCard{position:fixed;left:10px;right:10px;max-width:420px;margin:0 auto;pointer-events:auto;padding:12px 14px 10px;color:#EDE6D6;background:linear-gradient(180deg,#2A2630,#1A1820);border:2px solid #8A6A2E;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,220,150,.12),0 0 0 1px #000,0 10px 30px rgba(0,0,0,.7);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;transition:top .22s ease}
 #tutCard h3{font-family:Cinzel,Georgia,"Times New Roman",serif;color:#D9A441;font-size:17px;margin:0 0 4px;letter-spacing:.03em}
 #tutCard p{margin:0}
@@ -72,7 +71,7 @@
 #tutCard button{min-height:40px;padding:6px 12px;border-radius:6px;font:inherit;cursor:pointer;color:#EDE6D6;background:#26232C;border:1px solid #6B6474}
 #tutCard button.tutNext{background:#D9A441;border:2px solid #F0CF85;color:#1C1A21;font-weight:700;min-width:76px}
 #tutCard button.tutSkip{background:transparent;border-color:#5B5360;color:#A9A294}
-@media (prefers-reduced-motion:reduce){#tutSpot,#tutCard{transition:none}#tutSpot.pulse{animation:none}}
+@media (prefers-reduced-motion:reduce){#tutSpot,#tutCard{transition:none}}
 `;
   let layer, spot, card;
   function build() {

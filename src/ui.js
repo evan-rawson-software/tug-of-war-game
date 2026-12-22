@@ -41,7 +41,7 @@
   // ---------- loadout screen ----------
   function scout() {
     enemy = Game.rollEnemy(seed++);
-    $('scout').innerHTML = `<b class="goldt cap">Scouting report</b><br>Factions: <b>${enemy.factions.join('</b>, <b>')}</b><br>Elements: ${enemy.elements.join(', ')}<br>Enemy tower: <b>${CFG.towerHp.toLocaleString('en-US')}</b> life<br><span class="mute">Brings 6 kinds of building, all hidden, and may place more than one of each. Battlefield modifier: none.</span><br>`;
+    $('scout').innerHTML = `<div>${enemy.factions.map(f => Cards.icon.faction(f) + ' ' + esc(f)).join(' ')}</div><div>Enemy tower: <b>${CFG.towerHp.toLocaleString('en-US')}</b></div>`;
     const b = el('button', 'btn', 'Reroll enemy'); b.style.marginTop = '6px'; b.onclick = scout; $('scout').appendChild(b);
   }
   function filterRow(host, names, cur, set) {
@@ -56,7 +56,7 @@
   let loadSel = null; // the building whose stats show on the loadout shelf
   function renderLoadout() {
     $('loadH').textContent = runCtx ? runCtx.title : 'Choose your loadout';
-    $('loadSub').textContent = runCtx ? 'Pick up to 6 from your deck. Your base resets every battle; only the deck carries over.' : 'All numbers are placeholders and every building is a first draft.';
+    $('loadSub').textContent = ''; $('loadSub').hidden = true;
     $('btnLoadBack').hidden = !!runCtx;
     filterRow($('filters'), ['All'].concat(FACTIONS), filter, v => { filter = v; });
     filterRow($('filtersE'), ['All'].concat(ELEMENTS), filterE, v => { filterE = v; });
@@ -77,10 +77,10 @@
       { sel: list.findIndex(b => b.id === loadSel), label: 'Buildings', onSel: i => { loadSel = list[i].id; } });
     c.appendChild(sh); sh.settle();
     if (!list.length) c.appendChild(el('div', 'mute', 'No building matches both filters.'));
-    $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">Tap a building for its stats. + Add brings it.</span>');
+    $('picked').innerHTML = `<b>Loadout ${picked.length}/${CFG.loadout}</b>` + (full ? ' <span class="goldt">Full: remove one to swap.</span>' : '') + (picked.length ? `<span class="names">${picked.map(id => esc(Game.DEF[id].name)).join(', ')}</span>` : '<span class="names">&nbsp;</span>');
     $('btnStart').disabled = picked.length === 0;
     // the war table: the scouted enemy on the map, your picks as miniatures; tapping one takes it out
-    const w = runCtx ? runCtx.war : null, en = w ? w.enemy : { factions: enemy.factions, elements: enemy.elements, kinds: (enemy.pool || []).length || 6, towerHp: CFG.towerHp, startLevel: 1 };
+    const w = runCtx ? runCtx.war : null, en = w ? w.enemy : { factions: enemy.factions, elements: [], kinds: 0, towerHp: CFG.towerHp, startLevel: 1 };
     if (window.S3) S3.show('s3War', 'war', { key: 'war' + (w ? w.key : 'test' + enemy.seed), enemy: en, picks: picked.map(id => Game.DEF[id]) },
       i => { if (picked[i] == null) return; picked.splice(i, 1); renderLoadout(); });
   }
@@ -763,14 +763,14 @@
     const p = mySide(), e = foeSide(), T0 = st.sides[0], T1 = st.sides[1], won = st.winner === 0, box = $('report'); box.innerHTML = '';
     const fmt = n => Math.round(n).toLocaleString();
     const hp = n => fmt(Math.max(0, n));
-    const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td>${t === 'Other' ? 'Other (tower, burn, reflect)' : t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
+    const typeTable = (title, obj) => `<div class="panel"><b>${title}</b><table><tr><th>Type</th><th class="n">Damage</th></tr>` + TYPES.map(t => `<tr><td${t === 'Other' ? ' title="Tower, burn and reflected damage"' : ''}>${t}</td><td class="n">${fmt(obj[t])}</td></tr>`).join('') + '</table></div>';
     box.appendChild(el('div', 'panel result', `<h2 class="${won ? 'goldt' : ''}">${won ? 'Victory' : st.quit ? (runCtx ? 'You quit: counts as a loss' : 'You quit') : 'Defeat'}</h2><div class="mute">Round ${st.round}</div><div class="towers"><div>${co ? 'Your team\'s tower' : 'Your tower'}<br><b>${hp(T0.towerHp)} / ${T0.towerMaxHp}</b></div><div>Enemy tower<br><b>${hp(T1.towerHp)} / ${T1.towerMaxHp}</b></div></div>`));
     const credit = (side, b) => (b.path ? ' ' + pathChip(b) : '') + (b.def.kind === 'aura' ? ' <span class="mute">aura added about ' + fmt(b.supDone) + ' damage</span>' : '');
     const rows = p.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(p, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
-    box.appendChild(el('div', 'panel', `<b>${co ? 'Your buildings' : 'Damage by building'}</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table><div class="mute" style="font-size:12px">Sold buildings aren't listed.</div>`));
+    box.appendChild(el('div', 'panel', `<b>${co ? 'Your buildings' : 'Damage by building'}</b><table><tr><th>Building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${rows || '<tr><td colspan="3" class="mute">None placed.</td></tr>'}</table>`));
     box.appendChild(el('div', '', typeTable('Damage dealt by type', p.dealt)));
     box.appendChild(el('div', '', typeTable('Damage taken by type', p.taken)));
-    const reveal = el('div', 'panel', `<b>${st.echo ? 'Echo base revealed: ' + esc(st.echo.name) : co ? 'The enemy base you faced' : 'Enemy base revealed'}</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine Lv ${e.mine} · Tower Lv ${T1.towerLvl} · Loadout: ${e.loadout.map(d => esc(d.name)).join(', ')}</div>`);
+    const reveal = el('div', 'panel', `<b>${st.echo ? 'Echo base revealed: ' + esc(st.echo.name) : co ? 'The enemy base you faced' : 'Enemy base revealed'}</b><div class="mute" style="font-size:12px;margin-bottom:6px">Gold mine Lv ${e.mine} · Tower Lv ${T1.towerLvl}</div>`);
     const gridHost = el('div'); gridHost.id = 'foeGrid'; renderGrid(gridHost, e, false); reveal.appendChild(gridHost);
     const erows = e.placed.slice().sort((a, b) => b.dmgDone - a.dmgDone).map(b => `<tr><td>${esc(b.def.name)} ${lv(b.level)}${credit(e, b)}</td><td class="n">${fmt(b.dmgDone)}</td><td class="n">${b.kills}</td></tr>`).join('');
     reveal.appendChild(el('div', '', `<table style="margin-top:8px"><tr><th>Enemy building</th><th class="n">Damage</th><th class="n">Kills</th></tr>${erows}</table>`));

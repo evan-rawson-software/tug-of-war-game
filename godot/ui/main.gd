@@ -48,6 +48,7 @@ const SCREENS := {
 const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
+const Shelf := preload("res://godot/ui/core/shelf.gd")
 
 var stage: Stage
 var pictures: Pictures
@@ -333,31 +334,61 @@ func overlays_close_modals() -> void:
 	for c in overlays.get_children():
 		if c is Modal: c.queue_free()
 
+# the deck: cards on the left, the chosen one's sheet on the right
 func show_pool() -> void:
-	var v := Kit.vbox(12)
-	if tower_line() != "": v.add_child(Kit.label(tower_line(), "InkBold", true))
-	var g := GridContainer.new(); g.columns = 2
-	g.add_theme_constant_override("h_separation", 30); g.add_theme_constant_override("v_separation", 24)
+	var items := []
 	for p in run.pool:
 		var d = Run.defFor(p)
-		var sh := Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p), "still": true})
-		sh.custom_minimum_size.x = 640
-		g.add_child(sh)
-	v.add_child(g)
-	modal("Your deck", v, 1500)
+		items.append({"def": d, "foot": "Lv %d" % (1 + int(p.get("head", 0))) if int(p.get("head", 0)) else "",
+			"detail": func(): return Kit.sheet(d, {"picture": pictures.picture(d), "title": pool_title(p)})})
+	var h := Kit.hbox(28)
+	var box := Kit.vbox(0)
+	box.custom_minimum_size = Vector2(560, 0)
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var shelf := Shelf.new()
+	shelf.setup(items, {"inspector": box, "sel": 0, "columns": 5, "width": 156, "gap": 18})
+	shelf.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	# a big deck scrolls by itself, so the chosen card's sheet stays in view
+	var tall := clampi(ceili(run.pool.size() / 5.0) * 256 + 60, 580, 740)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	sc.custom_minimum_size = Vector2(5 * 156 + 4 * 18 + 44, tall - 8)
+	sc.add_child(Kit.margin(shelf, 16, 18, 12, 18))
+	h.add_child(sc)
+	h.add_child(box)
+	modal("Deck", h, 1580, tall)
+
+# a relic: its picture, its name and what it does
+func relic_sheet(id: String, px := 110) -> Control:
+	var r = Run.RELIC(id)
+	var nm: String = r.name if r else id
+	var top := Kit.hbox(16)
+	var ic := Kit.icon(Icons.relic(id, 192), px)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	top.add_child(ic)
+	var tv := Kit.vbox(4)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_child(Kit.label(nm, "InkHeading", true))
+	var txt := Run.describeRelic(id).trim_prefix(nm + ": ")
+	tv.add_child(Kit.label(txt.substr(0, 1).to_upper() + txt.substr(1), "Ink", true))
+	top.add_child(tv)
+	return top
+
+# a deck building that can be upgraded for the run: its sheet, with the level it will start battles at
+func upgrade_sheet(p: Dictionary) -> Control:
+	var d = Run.defFor(p)
+	var now := 1 + int(p.get("head", 0))
+	return Kit.sheet(d, {"picture": pictures.picture(d), "title": "[color=#8a5a14][b]Starts every battle at level %d[/b][/color]" % (now + 1)})
 
 func tower_line() -> String:
 	var t: Dictionary = run.get("tower", {})
 	if float(t.get("hp", 0)) > 0 or float(t.get("dmg", 0)) > 0:
-		return "Tower bonus: +%d HP · +%d DMG" % [int(t.hp), int(t.dmg)]
+		return "Tower: +%d health, +%d damage" % [int(t.hp), int(t.dmg)]
 	return ""
 
 func pool_title(p: Dictionary) -> String:
-	var parts := []
-	if int(p.get("head", 0)) > 0: parts.append("[color=#8a5a14][b]Head start +%d[/b][/color]" % int(p.head))
-	var b = Run.BASE(p.id)
-	if b and (p.faction != b.faction or p.element != b.element): parts.append("[i]Tag changed[/i]")
-	return "  ".join(parts)
+	return "[color=#8a5a14][b]Starts at level %d[/b][/color]" % (1 + int(p.head)) if int(p.get("head", 0)) > 0 else ""
 
 # ---------- the run: saving ----------
 func save_run() -> void:

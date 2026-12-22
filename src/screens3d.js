@@ -555,7 +555,7 @@ function sWar(d) {
   const minis = grp(); sc.add(minis); const picks = [];
   const candles = []; for (const [x, z] of [[-7.5, -4], [7.4, -3.8], [-7.6, 4.1], [7.5, 4.2]]) { const c = grp(x, 0, z); c.add(K.cyl(.14, .16, .5, P.cream, 'cloth', 0, .25, 0, 8)); const fl = M(new THREE.ConeGeometry(.08, .22, 6), glow('#ffd06a'), 0, .62, 0); fl.userData.dyn = true; c.add(fl); sc.add(c); candles.push(fl); }
   const pl = new THREE.PointLight('#ffb25a', 30, 14); pl.position.set(0, 4, 1); sc.add(pl);
-  const obj = { sc, picks, v: view({ tz: .2, dist: 12, el: 58, range: 22, sway: 3, fitW: 1.25 }),
+  const obj = { sc, picks, v: view({ tz: .2, dist: 12, el: 58, range: 22, sway: 0, fitW: 1.25 }),
     sync(d2) { clearG(minis); picks.length = 0; (d2.picks || []).slice(0, N).forEach((def, i) => { const m = mini(def, { team: 0 }); m.scale.setScalar(.95 * Math.min(1, 1.1 / Math.max(def.w, def.h) + .25)); m.position.set(x0 + i * gap, .05, 2.4); m.userData.pick = i; minis.add(m); picks.push(m); }); },
     tick(t) { candles.forEach((c, i) => { c.scale.y = 1 + Math.sin(t * 11 + i * 3) * .15; }); } };
   obj.sync(d); return obj;
@@ -718,7 +718,7 @@ function sReport(d) {
   const fl = label('Enemy base', { h: .4 }); fl.position.set(0, 1.9, -gh / 2 - .2); board.add(fl); board.scale.setScalar(Math.min(1, 5 / Math.max(gw, gh))); sc.add(board);
   const fogs = []; for (let i = 0; i < 6; i++) { const f = M(new THREE.SphereGeometry(1.4, 10, 8), new THREE.MeshLambertMaterial({ color: '#e8e2d8', transparent: true, opacity: .8, depthWrite: false }), 2.6 + (i % 3 - 1) * 1.8, 1, -1.6 + (i < 3 ? -1 : 1) * 1.4); f.scale.y = .6; f.userData.dyn = true; sc.add(f); fogs.push(f); }
   scatter(sc, 40, 11, (x, z) => x * x + z * z > 60, [-22, 22, -22, 10]); const t0 = performance.now();
-  return { sc, picks: [], v: view({ ty: .5, tx: 1, dist: 13, el: 36, az: 8, range: 25, sway: 4, fitW: 1.3 }),
+  return { sc, picks: [], v: view({ ty: .5, tx: 1, dist: 13, el: 36, az: 8, range: 25, sway: 0, fitW: 1.3 }),
     tick(t) { const k = still.matches ? 1 : Math.min(1, (performance.now() - t0) / 2600); fogs.forEach((f, i) => { f.material.opacity = .8 * (1 - k); f.position.y = 1 + k * 2 + i * .1; f.visible = k < 1; });
       smoke.forEach(s => { const c = (t * .25 + s.userData.k) % 1; s.position.set(-3.2 + c * .5, 1.2 + c * 2.4, 2); s.scale.setScalar(.5 + c * 1.2); s.material.opacity = .5 * (1 - c); }); } };
 }
@@ -731,7 +731,7 @@ function sSpoils(d) {
   for (const x of [-6.4, 6.4]) { const b = grp(x, 0, -4); b.add(K.cyl(.2, .3, 1.2, '#55545c', 'metal', 0, .6, 0, 8), K.cyl(.5, .3, .3, '#55545c', 'metal', 0, 1.3, 0, 10)); const f = fire(); f.position.y = 1.35; b.add(f); sc.add(b); }
   const pl = new THREE.PointLight('#ffcf8a', 45, 18); pl.position.set(0, 5, 2); sc.add(pl);
   const peds = grp(); sc.add(peds); const items = [], picks = [];
-  const obj = { sc, picks, v: view({ ty: 1, tz: -.5, dist: 10, el: 22, range: 22, sway: 3, fitW: 1.35 }),
+  const obj = { sc, picks, v: view({ ty: 1, tz: -.5, dist: 10, el: 22, range: 22, sway: 0, fitW: 1.35 }),
     sync(d2) {
       clearG(peds); items.length = 0; picks.length = 0; const defs = d2.defs || [], n = defs.length, arc = n > 3 ? .36 : .55; obj.v.dist = n > 3 ? 15 : 10.5;
       defs.forEach((def, i) => {
@@ -777,7 +777,7 @@ function sMarket(d) {
   };
   its.forEach(place);
   const pl = new THREE.PointLight('#ffcf8a', 20, 10); pl.position.set(0, 2.5, 1.5); sc.add(pl);
-  const obj = { sc, picks, v: view({ ty: 1, tz: .2, dist: nb > 5 ? 9.2 : 11, el: 24, range: 25, sway: 4, fitW: 1.3 }),
+  const obj = { sc, picks, v: view({ ty: 1, tz: .2, dist: nb > 5 ? 9.2 : 11, el: 24, range: 25, sway: 0, fitW: 1.3 }),
     // a reroll puts new wares in the old places; a sold one leaves its place empty
     sync(d2) { (d2.items || []).forEach((x, i) => { if (!items[i]) return; if (items[i].userData.ware !== x.id) place(x, i); items[i].visible = !x.sold; }); } };
   obj.sync(d); return obj;
@@ -816,7 +816,7 @@ function sAnvil(d) {
   const N = 60, pos = new Float32Array(N * 3), sp = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: '#ffc46a', size: .09, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   sp.geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3)); sp.userData.dyn = true; sc.add(sp); const rs = seeded(4), seeds = [...Array(N)].map(() => [rs() * 6, rs() * 2 - 1, rs() * 2 - 1, .6 + rs()]);
   let shown = -1;
-  const obj = { sc, picks: [], v: view({ ty: 1.1, dist: 7.5, el: 20, az: 10, range: 30, sway: 4, fitW: 1.2 }),
+  const obj = { sc, picks: [], v: view({ ty: 1.1, dist: 7.5, el: 20, az: 10, range: 30, sway: 0, fitW: 1.2 }),
     sync(d2) { obj.defs = d2.defs || []; shown = -1; },
     tick(t) { const defs = obj.defs, i = defs.length ? Math.floor(t / 3) % defs.length : -1;
       if (i !== shown) { shown = i; clearG(holder); if (i >= 0) { const m = mini(defs[i], {}); m.scale.setScalar(1.2 / Math.max(1, Math.max(defs[i].w, defs[i].h) * .7)); holder.add(m); } }
@@ -837,7 +837,7 @@ function sCamp(d) {
   const r = seeded(21); for (let i = 0; i < 9; i++) { const x = -9 + i * 2.25 + (r() - .5), z = -9 - r() * 3, h = 3 + r() * 3; const m = grp(x, 0, z); m.add(K.cone(1.4, h, i % 2 ? '#4a3e3c' : '#3d3333', 'stone', 0, h / 2, 0, 6)); if (r() < .4) m.add(M(new THREE.ConeGeometry(.25, .5, 6), glow('#ff7a2a'), 0, h - .2, 0)); bake(m); sc.add(m); }
   const pl = new THREE.PointLight('#ff9a4a', 50, 12); pl.position.set(0, 1.6, .4); sc.add(pl);
   const flag = banner(TEAM[0].main, 'Humans', 1.8, .7); flag.position.set(-.9, 0, -.4); sc.add(flag);
-  return { sc, picks: [], v: view({ ty: .9, dist: 9, el: 24, az: 8, range: 30, sway: 5, fitW: 1.2 }) };
+  return { sc, picks: [], v: view({ ty: .9, dist: 9, el: 24, az: 8, range: 30, sway: 0, fitW: 1.2 }) };
 }
 
 // RUN END: won, the boss's fortress is broken and your flag flies on it; lost, it stands under the enemy's flag
@@ -853,7 +853,7 @@ function sEnd(d) {
   const camp = grp(-3.6, 0, 2.4); [[0, 0], [1.6, .9], [-1.2, 1.4]].forEach(([x, z]) => { const t = tent(TEAM[0].main, 1); t.position.set(x, 0, z); camp.add(t); }); if (won) { const cf = fire(); cf.position.set(.4, 0, 2.2); camp.add(cf); } sc.add(camp);
   const tw = tower(0, .45); tw.position.set(-6.5, 0, -1.5); sc.add(tw);
   scatter(sc, 50, 13, (x, z) => x * x + z * z > 48, [-24, 24, -24, 12]);
-  return { sc, picks: [], v: view({ ty: 1.4, dist: 13, el: 22, az: -10, range: 30, sway: 6, fitW: 1.25 }) };
+  return { sc, picks: [], v: view({ ty: 1.4, dist: 13, el: 22, az: -10, range: 30, sway: 0, fitW: 1.25 }) };
 }
 
 // ---------- router: one renderer, moved between the screens' stages ----------

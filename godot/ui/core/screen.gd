@@ -200,6 +200,41 @@ func section(title: String, buttons := []) -> Control:
 	for b in buttons: h.add_child(b)
 	return Kit.panel("Stone", h)
 
+# "Upgrade one building": a heading, the deck buildings that can take a level, the chosen one's sheet in the inspector
+# and one Upgrade button (the anvil, the camp, the smith's event). It scrolls when the deck outgrows the screen.
+func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridContainer:
+	var S := preload("res://godot/ui/core/shelf.gd")
+	if keys.is_empty():
+		col.add_child(centered(Kit.label("Every building is fully upgraded.", "Sub")))
+		return null
+	var items := []
+	for k in keys:
+		var p = Run.entry(main.run, k)
+		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [1 + int(p.get("head", 0)), 2 + int(p.get("head", 0))],
+			"detail": func(): return main.upgrade_sheet(p),
+			"actions": func():
+				var b := Kit.btn("Upgrade", "gold", func(): take.call(k), "main")
+				b.custom_minimum_size = Vector2(360, 72)
+				return [b]})
+	col.add_child(section("Upgrade one building"))
+	var shelf: GridContainer = S.new()
+	shelf.setup(items, {"inspector": make_inspector(), "sel": 0, "columns": mini(7, items.size()), "width": 150, "gap": 18})
+	shelf.activated.connect(func(i): take.call(keys[i]))
+	col.add_child(deck_scroll(shelf, items.size(), 7, 150, 18))
+	return shelf
+
+# a shelf of deck cards: two rows show whole, and a bigger deck scrolls instead of running off the screen
+func deck_scroll(shelf: Control, n: int, cols: int, w: int, gap: int) -> Control:
+	if n <= cols * 2: return centered(shelf)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.follow_focus = true
+	sc.custom_minimum_size = Vector2(0, 2 * w * 1.52 + gap + 36)
+	var c := centered(Kit.margin(shelf, 12, 18, 12, 18))
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(c)
+	return sc
+
 func centered(c: Control) -> CenterContainer:
 	var cc := CenterContainer.new()
 	cc.mouse_filter = Control.MOUSE_FILTER_IGNORE

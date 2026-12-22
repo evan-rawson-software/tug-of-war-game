@@ -29,7 +29,7 @@ func enter(d := {}) -> void:
 	main.stage.show_scene("title", {}, "title")
 	_error = str(d.get("error", ""))
 	var shade := ColorRect.new()
-	shade.color = Color(0.04, 0.03, 0.02, 0.55)
+	shade.color = Kit.VEIL
 	Kit.full(shade)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
@@ -73,15 +73,15 @@ func _build() -> void:
 
 # ---------- not in a room: host or join ----------
 func _menu(col: VBoxContainer) -> void:
-	col.add_child(Kit.ribbon("Co-op", "One run together, 2 to 4 players, each on their own copy of the game. Everyone builds on their own grid and fights in one wider lane, with a shared map, lives and tower.", "red"))
+	col.add_child(Kit.ribbon("Online Co-op", "", "red"))
 	var nh := Kit.hbox(16)
 	nh.alignment = BoxContainer.ALIGNMENT_CENTER
-	nh.add_child(Kit.label("Your name", "Subhead"))
+	nh.add_child(Kit.label("Name", "Subhead"))
 	_name = _field(_player_name(), "Player", 16, 420)
 	_name.name = "NameField"
 	_name.text_changed.connect(func(t): GameSettings.coop.name = t.strip_edges().substr(0, 16))
 	nh.add_child(_name)
-	col.add_child(nh)
+	col.add_child(centered(Kit.panel("Shade", nh)))
 	var two := Kit.hbox(36)
 	two.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(two)
@@ -89,8 +89,7 @@ func _menu(col: VBoxContainer) -> void:
 	var steam_ok := SteamT.available(SteamService)
 	var sv := Kit.vbox(14)
 	sv.add_child(Kit.label("Steam", "InkHeading"))
-	sv.add_child(Kit.label("Play with Steam friends anywhere. They join from your invite, their friends list, or the room code.", "Ink", true))
-	var hf := Kit.btn("Host with friends", "gold", func(): _host_steam(false), "main" if steam_ok else "")
+	var hf := Kit.btn("Host for friends", "gold", func(): _host_steam(false), "main" if steam_ok else "")
 	hf.name = "HostSteam"
 	var hp := Kit.btn("Host a public room", "", func(): _host_steam(true))
 	var jh := Kit.hbox(12)
@@ -107,12 +106,12 @@ func _menu(col: VBoxContainer) -> void:
 	for b in [hf, hp]:
 		b.custom_minimum_size = Vector2(560, 72)
 		sv.add_child(b)
-	sv.add_child(Kit.label("or join a friend's room by its code", "InkSmall"))
+	sv.add_child(Kit.spacer(0, 10))
 	sv.add_child(jh)
 	if not steam_ok:
 		for b in [hf, hp, jb]: b.disabled = true
 		_code.editable = false
-		var why := Kit.label("Steam isn't running, so these are off. Start the game from Steam, or use Direct IP.", "InkSmall", true)
+		var why := Kit.label("Steam isn't running.", "InkSmall", true)
 		why.add_theme_color_override("font_color", Pal.INK_RED)
 		sv.add_child(why)
 	var sp := Kit.panel("Parchment", sv)
@@ -120,22 +119,20 @@ func _menu(col: VBoxContainer) -> void:
 	two.add_child(sp)
 	# Direct IP
 	var dv := Kit.vbox(14)
-	dv.add_child(Kit.label("Direct IP", "InkHeading"))
-	dv.add_child(Kit.label("For players on the same network, or when Steam is off. The host shares their address.", "Ink", true))
-	var hl := Kit.btn("Host on this network", "gold" if not steam_ok else "", _host_ip, "" if steam_ok else "main")
+	dv.add_child(Kit.label("Local network", "InkHeading"))
+	var hl := Kit.btn("Host", "gold" if not steam_ok else "", _host_ip, "" if steam_ok else "main")
 	hl.name = "HostIp"
 	hl.custom_minimum_size = Vector2(560, 72)
 	dv.add_child(hl)
-	dv.add_child(Kit.label("or join by the host's address", "InkSmall"))
+	dv.add_child(Kit.spacer(0, 10))
 	var ah := Kit.hbox(12)
-	_addr = _field(str(GameSettings.coop.get("address", "")), "192.168.1.20", 40, 420)
+	_addr = _field(str(GameSettings.coop.get("address", "")), "Host's address", 40, 420)
 	_addr.name = "AddressField"
 	_addr.text_submitted.connect(func(_t): _join_ip())
 	var ab := Kit.btn("Join", "", _join_ip)
 	ab.name = "JoinIp"
 	ah.add_child(_addr); ah.add_child(ab)
 	dv.add_child(ah)
-	dv.add_child(Kit.label("Port %d (UDP). Add :port to the address if the host changed it." % Enet.DEFAULT_PORT, "InkSmall", true))
 	var dp := Kit.panel("Parchment", dv)
 	dp.custom_minimum_size = Vector2(700, 0)
 	two.add_child(dp)
@@ -187,7 +184,7 @@ func _host_ip() -> void:
 func _join_ip() -> void:
 	var a := _addr.text.strip_edges()
 	if Enet.parse_address(a).is_empty():
-		_error = "Type the host's address, like 192.168.1.20 or 192.168.1.20:%d." % Enet.DEFAULT_PORT; _build(); return
+		_error = "That address doesn't work. It looks like 192.168.1.20."; _build(); return
 	GameSettings.coop.address = a
 	_save_name()
 	var s = main.coop_open()
@@ -200,18 +197,21 @@ func _room(col: VBoxContainer, s) -> void:
 	var steam: bool = s.kind == "steam"
 	var names: Array = s.names
 	var opening: bool = host and s.code == "" or (not host and names.is_empty())
-	col.add_child(Kit.ribbon("Co-op room", ("Steam room" if steam else "Direct IP room") + (" · you are the host" if host else ""), "red"))
-	var cv := Kit.vbox(8)
+	col.add_child(Kit.ribbon("Online Co-op", "", "red"))
+	# the code to share, or what is awaited: one height for both, so nothing moves when it changes
+	var cv := Kit.vbox(4)
+	cv.alignment = BoxContainer.ALIGNMENT_CENTER
+	cv.custom_minimum_size.y = 150
 	if opening:
-		cv.add_child(Kit.label("Opening a room…" if host else ("Joining room %s…" % s.code if s.code != "" else "Joining the room…"), "Subhead", false, HORIZONTAL_ALIGNMENT_CENTER))
+		cv.add_child(Kit.label("Opening a room…" if host else "Joining…", "Subhead", false, HORIZONTAL_ALIGNMENT_CENTER))
 	elif host:
-		cv.add_child(Kit.label("Share this room code. Friends choose Co-op, then join with it." if steam else "Share this address. Friends on your network choose Co-op, then Join by address.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+		cv.add_child(Kit.label("Room code" if steam else "Your address", "Sub", false, HORIZONTAL_ALIGNMENT_CENTER))
 		var code := Kit.label(s.code, "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
 		code.add_theme_font_size_override("font_size", 92 if steam else 64)
 		code.name = "RoomCode"
 		cv.add_child(code)
 	else:
-		cv.add_child(Kit.label("You're in the room%s. The host starts the run." % ((" " + s.code) if s.code != "" else ""), "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+		cv.add_child(Kit.label("Waiting for %s to start" % str(names[0]), "Subhead", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var cp := Kit.panel("Shade", cv)
 	cp.custom_minimum_size = Vector2(1100, 0)
 	col.add_child(centered(cp))
@@ -228,7 +228,6 @@ func _room(col: VBoxContainer, s) -> void:
 			if i == 0: tags.append("host")
 			if not tags.is_empty(): row.add_child(Kit.label("(" + ", ".join(tags) + ")", "InkSmall"))
 			row.add_child(Kit.spacer(0, 0, true))
-			row.add_child(Kit.label(Coop.colourName(i), "InkSmall"))
 			var ready: bool = i == 0 or (i < s.lobby_ready.size() and bool(s.lobby_ready[i]))
 			var rl := Kit.label("Ready" if ready else "Not ready", "InkBold")
 			rl.add_theme_color_override("font_color", Color("#2f6b2a") if ready else Pal.INK_RED)
@@ -237,7 +236,7 @@ func _room(col: VBoxContainer, s) -> void:
 			row.add_child(rl)
 		else:
 			row.add_child(TeamStrip.Ring.new(Color(0.55, 0.5, 0.45, 0.6), 40))
-			row.add_child(Kit.label("Open seat", "InkSmall"))
+			row.add_child(Kit.label("Open", "InkSmall"))
 		pv.add_child(row)
 	var pp := Kit.panel("Parchment", pv)
 	pp.custom_minimum_size = Vector2(1100, 0)
@@ -254,13 +253,13 @@ func _room(col: VBoxContainer, s) -> void:
 			buttons.append(inv)
 		var n := names.size()
 		var all_ready: bool = n >= 2 and s.can_start()
-		var go := Kit.btn("Start the run (%d players)" % n if all_ready else ("Waiting for players to join" if n < 2 else "Waiting for everyone to be ready"), "gold", _start, "main")
+		var go := Kit.btn("Start run" if all_ready else ("Waiting for players" if n < 2 else "Waiting for ready"), "gold", _start, "main")
 		go.name = "StartRun"
 		go.disabled = not all_ready
 		go.custom_minimum_size = Vector2(520, 76)
 		buttons.append(go)
 		_first = go if all_ready else leave
-		_bar = action_bar(buttons, "Keep the game open while you play: your copy runs the game for everyone.")
+		_bar = action_bar(buttons)
 	else:
 		if not opening:
 			_my_ready = s.me > 0 and s.me < s.lobby_ready.size() and bool(s.lobby_ready[s.me])
@@ -276,7 +275,7 @@ func _room(col: VBoxContainer, s) -> void:
 func _invite() -> void:
 	var s = _session()
 	if s == null or not s.steam_invite():
-		main.toast("The Steam overlay isn't available. Friends can still join with the room code.", "bad")
+		main.toast("No Steam overlay. Share the room code instead.", "bad")
 
 func _toggle_ready() -> void:
 	var s = _session()

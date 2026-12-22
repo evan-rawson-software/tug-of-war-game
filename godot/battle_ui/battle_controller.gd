@@ -863,7 +863,11 @@ func report() -> Dictionary:
 	# what beat you: the enemy buildings that dealt the most, and the damage type that hurt most
 	var beat := ""
 	if not w and not st.get("quit", false) and erows.size():
-		var top: Array = erows.slice(0, mini(2, erows.size())).map(func(r): return r.name)
+		var by := {}   # copies of a building count as one
+		for r in erows: by[r.name] = float(by.get(r.name, 0.0)) + float(r.dmg)
+		var top: Array = by.keys()
+		top.sort_custom(func(a, b): return by[a] > by[b])
+		top = top.slice(0, 2).filter(func(n): return by[n] > 0) if by[top[0]] > 0 else top.slice(0, 1)
 		var worst := ""; var wv := -1.0
 		for t in DMG:
 			if float(p.taken.get(t, 0.0)) > wv: wv = float(p.taken.get(t, 0.0)); worst = t

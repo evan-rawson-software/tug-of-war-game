@@ -1,6 +1,7 @@
 # The battle report (ui.js report): after the last blow, a parchment scroll over the battlefield with Victory or
-# Defeat on a ribbon, both towers, damage by building (with each aura's share and the path picked), damage dealt and
-# taken by type as painted bars, what beat you, and the enemy base revealed as a 3D board of its own. Its buttons:
+# Defeat on a ribbon, both towers, what beat you, your buildings by damage (copies of one building share a row), damage
+# dealt and taken by type as painted bars (only the types that came up), and the enemy base as a 3D board of its own
+# with its buildings and bonuses. The levels and paths are in the rows' tooltips (docs/screen-rules.md). Its buttons:
 # Continue in a run, or Rematch and New battle in the standalone test mode. `left(action)` fires when one is pressed.
 extends Control
 
@@ -26,7 +27,6 @@ func open(c, is_standalone: bool) -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var r: Dictionary = ctl.report()
 	var vs := get_viewport().get_visible_rect().size
-	var dim := ColorRect.new(); dim.color = Color(0.05, 0.03, 0.04, 0.55); dim.set_anchors_preset(Control.PRESET_FULL_RECT); add_child(dim)
 	var panel := UI.panel("parch", Vector4(28, 18, 28, 20)); panel.name = "Scroll"
 	var w := minf(vs.x - UI.px(60), UI.px(1440))
 	panel.custom_minimum_size = Vector2(w, 0)
@@ -38,7 +38,7 @@ func open(c, is_standalone: bool) -> void:
 	rib.tone = 1 if r.won else 2
 	rib.size = Vector2(UI.px(560), UI.px(96)); rib.position = Vector2(w / 2.0 - UI.px(280) - UI.px(28), 0)
 	head.add_child(rib)
-	var t := UI.label(r.title, 46 if not r.quit else 34, Color(P.GOLD_LIGHT), "display", 7); t.name = "Title"
+	var t := UI.label("Victory" if r.won else "Defeat", 46, Color(P.GOLD_LIGHT), "display", 7); t.name = "Title"
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; t.set_anchors_preset(Control.PRESET_FULL_RECT); t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	head.add_child(t)
 	# both towers
@@ -47,37 +47,36 @@ func open(c, is_standalone: bool) -> void:
 	var rl := UI.label("Round %d" % r.round, 22, INK, "display"); rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; towers.add_child(rl)
 	towers.add_child(_tower_box("Enemy tower", r.enemy, 1))
 	if r.beat != "":
-		var b := UI.rich(17, Color("#7a2318")); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.custom_minimum_size.x = w - UI.px(80)
+		var b := UI.rich(18, Color("#7a2318")); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.custom_minimum_size.x = w - UI.px(80)
 		b.text = "[b]What beat you:[/b] " + r.beat
 		v.add_child(b)
 	# three columns
 	var scroll := ScrollContainer.new(); scroll.name = "Body"; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
-	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", UI.px(22)); cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", UI.px(30)); cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(cols)
 	var c1 := VBoxContainer.new(); c1.name = "ReportDamage"; c1.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c1.size_flags_stretch_ratio = 1.1; cols.add_child(c1)
-	c1.add_child(_heading("Your buildings" if ctl.players() > 1 else "Damage by building"))
-	c1.add_child(_table(r.rows, "Building"))
-	var note := UI.label("Sold buildings aren't listed.", 13, Color("#7a6650")); c1.add_child(note)
-	var c2 := VBoxContainer.new(); c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c2.size_flags_stretch_ratio = 0.9; c2.add_theme_constant_override("separation", UI.px(8)); cols.add_child(c2)
-	c2.add_child(_heading("Damage dealt by type"))
-	c2.add_child(_type_bars(r.dealt))
-	c2.add_child(_heading("Damage taken by type"))
-	c2.add_child(_type_bars(r.taken))
-	var c3 := VBoxContainer.new(); c3.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c3.size_flags_stretch_ratio = 1.15; c3.add_theme_constant_override("separation", UI.px(6)); cols.add_child(c3)
-	c3.add_child(_heading(r.enemy_title))
-	var el := UI.rich(13.5, Color("#5a4632")); el.text = r.enemy_line; el.custom_minimum_size.x = UI.px(400); c3.add_child(el)
+	c1.add_child(_heading("Your buildings"))
+	c1.add_child(_table(_grouped(r.rows)))
+	var c2 := VBoxContainer.new(); c2.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c2.size_flags_stretch_ratio = 0.8; c2.add_theme_constant_override("separation", UI.px(10)); cols.add_child(c2)
+	for d in [["Damage dealt", r.dealt], ["Damage taken", r.taken]]:
+		c2.add_child(_heading(d[0]))
+		c2.add_child(_type_bars(d[1]))
+	var c3 := VBoxContainer.new(); c3.size_flags_horizontal = Control.SIZE_EXPAND_FILL; c3.size_flags_stretch_ratio = 1.1; c3.add_theme_constant_override("separation", UI.px(8)); cols.add_child(c3)
+	c3.add_child(_heading(str(ctl.st.echo.name) if ctl.st.get("echo") != null else "Enemy base"))
 	c3.add_child(_enemy_board())
-	c3.add_child(_table(r.erows.slice(0, 6), "Enemy building"))
-	var eb := UI.rich(13.5, INK); eb.custom_minimum_size.x = UI.px(400)
-	var bt := "[b]Enemy bonuses[/b]  "
-	if r.enemy_bonus.is_empty(): bt += "[color=#7a6650]None.[/color]"
-	else:
-		var parts := []
-		for l in r.enemy_bonus:
-			if l.level: parts.append("%s %s %d" % [UI.img(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag, 16), l.name, l.level])
-		bt += ", ".join(parts) if parts.size() else "[color=#7a6650]None switched on.[/color]"
-	eb.text = bt; c3.add_child(eb)
+	c3.add_child(_table(_grouped(r.erows)))
+	# the bonuses it had switched on: its icon and step, the name on hover
+	var bh := HBoxContainer.new(); bh.add_theme_constant_override("separation", UI.px(14))
+	for l in r.enemy_bonus:
+		if not l.level: continue
+		var one := HBoxContainer.new(); one.add_theme_constant_override("separation", UI.px(4))
+		one.tooltip_text = "%s %d: %s" % [l.name, l.level, ctl.cap(str(preload("res://godot/sim/game_data.gd").BONUS_INFO.get(l.tag, ["", ""])[1]))]; one.mouse_filter = Control.MOUSE_FILTER_PASS
+		one.add_child(_icon(UI.icon_tex(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag), 26))
+		one.add_child(UI.label(str(l.level), 18, INK, "bold"))
+		bh.add_child(one)
+	if bh.get_child_count(): c3.add_child(bh)
+	else: bh.free()
 	# the buttons
 	var acts := HBoxContainer.new(); acts.alignment = BoxContainer.ALIGNMENT_CENTER; acts.add_theme_constant_override("separation", UI.px(16)); v.add_child(acts)
 	if standalone:
@@ -109,7 +108,7 @@ func open(c, is_standalone: bool) -> void:
 	tw.tween_property(panel, "position", goal, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 func _heading(t: String) -> Control:
-	var l := UI.label(t, 19, Color("#5a2e10"), "display")
+	var l := UI.label(t, 22, Color("#5a2e10"), "display")
 	return l
 
 func _tower_box(t: String, hp: Array, side: int) -> Control:
@@ -121,47 +120,77 @@ func _tower_box(t: String, hp: Array, side: int) -> Control:
 	var n := UI.label("%s / %s" % [ctl.fmt(hp[0]), ctl.fmt(hp[1])], 18, INK, "display"); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; v.add_child(n)
 	return v
 
-func _table(rows: Array, first: String) -> Control:
+func _icon(tex: Texture2D, size: float) -> TextureRect:
+	var ic := TextureRect.new()
+	ic.texture = tex
+	ic.custom_minimum_size = Vector2(UI.px(size), UI.px(size))
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return ic
+
+# copies of one building as one row: how many, their damage and kills together, and each copy's level and path as a tip
+func _grouped(rows: Array) -> Array:
+	var by := {}
+	for r in rows:
+		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "tip": []}
+		var g: Dictionary = by[r.name]
+		g.n += 1; g.dmg += float(r.dmg); g.kills += int(r.kills); g.sup += float(r.sup)
+		g.tip.append("Level %d" % r.level + (", %s" % r.path_name if r.path != null else ""))
+	var out := by.values()
+	out.sort_custom(func(a, b): return a.dmg > b.dmg)
+	return out
+
+func _table(rows: Array) -> Control:
 	var g := GridContainer.new(); g.columns = 3
-	g.add_theme_constant_override("h_separation", UI.px(14)); g.add_theme_constant_override("v_separation", UI.px(3))
-	for h in [first, "Damage", "Kills"]:
-		var l := UI.label(h, 14, Color("#7a6650"), "bold")
-		if h != first: l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	g.add_theme_constant_override("h_separation", UI.px(16)); g.add_theme_constant_override("v_separation", UI.px(4))
+	if rows.is_empty():
+		g.add_child(UI.label("None", 17, Color("#7a6650")))
+		return g
+	for h in ["", "Damage", "Kills"]:
+		var l := UI.label(h, 15, Color("#7a6650"), "bold")
+		if h != "": l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		else: l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		g.add_child(l)
-	if rows.is_empty():
-		var l := UI.label("None placed.", 14, Color("#7a6650")); g.add_child(l); g.add_child(Control.new()); g.add_child(Control.new())
+	var pics: Node = get_tree().root.get_node_or_null("Main/Pictures")
 	for r in rows:
-		var nm := UI.rich(14.5, INK); nm.autowrap_mode = TextServer.AUTOWRAP_OFF; nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		var t := "%s [color=#8a5a10]Lv %d[/color]" % [r.name, r.level]
-		if r.path != null: t += " [color=#8a5a10][b]%s[/b][/color]" % r.path
-		if r.aura: t += "\n[color=#7a6650]aura added about %s damage[/color]" % ctl.fmt(r.sup)
-		nm.text = t
-		nm.tooltip_text = ("Path %s: %s" % [r.path, r.path_name]) if r.path != null else ""
-		g.add_child(nm)
-		var d := UI.label(ctl.fmt(r.dmg), 15, INK, "bold"); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; g.add_child(d)
-		var k := UI.label(str(r.kills), 15, INK, "bold"); k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; g.add_child(k)
+		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(8)); h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.tooltip_text = "\n".join(r.tip); h.mouse_filter = Control.MOUSE_FILTER_PASS
+		if pics: h.add_child(_icon(pics.picture(r.def), 38))
+		var nm := UI.label(r.name + (" ×%d" % r.n if r.n > 1 else ""), 17, INK, "bold")
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		nm.clip_text = true; nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		h.add_child(nm)
+		g.add_child(h)
+		# an aura's damage is what it added to the spawners round it
+		var d := UI.label(("+" if r.aura else "") + ctl.fmt(r.sup if r.aura else r.dmg), 17, INK, "bold"); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		if r.aura:
+			d.tooltip_text = "Damage it added to the spawners it touches"; d.mouse_filter = Control.MOUSE_FILTER_PASS
+		g.add_child(d)
+		var k := UI.label("" if r.aura else ctl.fmt(r.kills), 17, INK, "bold"); k.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; g.add_child(k)
 	return g
 
 func _type_bars(obj: Dictionary) -> Control:
-	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", UI.px(4))
+	var v := VBoxContainer.new(); v.add_theme_constant_override("separation", UI.px(6))
 	var top := 1.0
-	for t in ctl.TYPES: top = maxf(top, float(obj.get(t, 0.0)))
-	for t in ctl.TYPES:
+	var types: Array = ctl.TYPES.filter(func(t): return float(obj.get(t, 0.0)) >= 0.5)
+	types.sort_custom(func(a, b): return float(obj[a]) > float(obj[b]))
+	for t in types: top = maxf(top, float(obj.get(t, 0.0)))
+	for t in types:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(8))
-		var ic := TextureRect.new(); ic.custom_minimum_size = Vector2(UI.px(20), UI.px(20)); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ic.texture = UI.icon_tex("k_" + t) if t != "Other" else UI.icon_tex("k_aura")
-		h.add_child(ic)
-		var l := UI.label(t, 13.5, INK, "bold"); l.custom_minimum_size.x = UI.px(84)
-		l.tooltip_text = "Other (tower, burn, reflect)" if t == "Other" else t
-		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		h.add_child(_icon(UI.icon_tex("k_" + t) if t != "Other" else UI.icon_tex("k_aura"), 26))
+		var l := UI.label(t, 17, INK, "bold"); l.custom_minimum_size.x = UI.px(82)
+		l.tooltip_text = "Towers, burns and reflected damage" if t == "Other" else ""
+		if t == "Other": l.mouse_filter = Control.MOUSE_FILTER_PASS
 		h.add_child(l)
 		var bar := TypeBar.new(); bar.f = float(obj.get(t, 0.0)) / top; bar.col = Color(TYPE_COL[t]); bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.custom_minimum_size = Vector2(UI.px(80), UI.px(16)); bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bar.custom_minimum_size = Vector2(UI.px(70), UI.px(18)); bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(bar)
-		var n := UI.label(ctl.fmt(float(obj.get(t, 0.0))), 14, INK, "bold"); n.custom_minimum_size.x = UI.px(64); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var n := UI.label(ctl.fmt(float(obj.get(t, 0.0))), 17, INK, "bold"); n.custom_minimum_size.x = UI.px(70); n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		h.add_child(n)
 		v.add_child(h)
+	if types.is_empty(): v.add_child(UI.label("None", 17, Color("#7a6650")))
 	return v
 
 # the enemy's base, revealed: its own little 3D board in a frame
@@ -177,16 +206,13 @@ func _enemy_board() -> Control:
 	var we := WorldEnvironment.new(); we.environment = env; _sub.add_child(we)
 	var sun := DirectionalLight3D.new(); sun.light_energy = 1.3; sun.shadow_enabled = true; _sub.add_child(sun); sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
 	_board = Board.new(); _board.ctl = ctl; _board.view_side = ctl.foe(); _board.team = 1
-	_board.ready.connect(func(): _board.scale = Vector3.ONE; _board.sync())
+	_board.ready.connect(func(): _board.scale = Vector3.ONE; _board.rotation.y = 0.12; _board.sync())
 	_sub.add_child(_board)
 	var cam := Camera3D.new(); cam.fov = 30; _sub.add_child(cam)
 	cam.look_at_from_position(Vector3(-2.0, 11.5, 12.5), Vector3(-0.8, 0.3, 0.7))
 	cam.current = true
 	frame.add_child(svc)
 	return frame
-
-func _process(dt: float) -> void:
-	if _board: _board.rotation.y = sin(Time.get_ticks_msec() / 1000.0 * 0.35) * 0.18
 
 class TypeBar extends Control:
 	var f := 0.0

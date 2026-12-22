@@ -10,12 +10,12 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
-const ACT := {"shop": "Trade", "event": "Explore", "upgrade": "Temper", "camp": "Rest"}
+const ACT := {"shop": "Trade", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}
 const GIVES := {
 	"shop": "Buy or sell buildings, relics and tower upgrades.",
 	"event": "A chance to change one building.",
 	"upgrade": "One building starts every battle a level higher.",
-	"camp": "Take back a life, temper a building or trade.",
+	"camp": "Take back a life, upgrade a building or trade.",
 }
 
 # the kind of stop, for tooltips
