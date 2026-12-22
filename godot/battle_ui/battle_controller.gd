@@ -644,7 +644,8 @@ func paths_text(def: Dictionary, picked) -> String:
 	if picked != null: return "[b][color=%s]Path %s, %s:[/color][/b] %s" % [GOLD_T, picked, def.paths[picked].name, def.paths[picked].text]
 	return paths_boxes(def)
 
-# the two upgrade paths as two boxes with "or" between them (only one can be picked), for a rich text
+# the two upgrade paths as two boxes with "or" between them (only one can be picked), for a rich text;
+# their letters are the command card's two buttons
 func paths_boxes(def: Dictionary) -> String:
 	var ps: Array = CT.path_lines(def)
 	if ps.size() < 2: return ""
@@ -652,7 +653,7 @@ func paths_boxes(def: Dictionary) -> String:
 	var t := "[color=%s]Pick one at level %d[/color]\n[table=3]" % [MUTE_T, int(Sim.C("pathLevel"))]
 	for i in 2:
 		if i: t += "[cell padding=%d,%d,%d,0][b]or[/b][/cell]" % [pad, pad * 2, pad]
-		t += "[cell expand=1 border=#b8913f bg=#00000059 padding=%d,%d,%d,%d][b][color=%s]%s[/color][/b]\n%s[/cell]" % [pad, pad / 2, pad, pad / 2, GOLD_T, ps[i][1], ps[i][2]]
+		t += "[cell expand=1 border=#b8913f bg=#00000059 padding=%d,%d,%d,%d][b][color=%s]%s: %s[/color][/b]\n%s[/cell]" % [pad, pad / 2, pad, pad / 2, GOLD_T, ps[i][0], ps[i][1], ps[i][2]]
 	return t + "[/table]"
 
 func support_line(L: int) -> String:
