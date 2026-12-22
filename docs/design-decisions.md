@@ -24,6 +24,10 @@ Evan's picks of 2026-12-21 and 22 (Toronto time) for features that are being bui
 
 **Two more factions** (branch `new-factions`): Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
 
+**New looks** (Evan, 2026-12-22; he picks the look before anything merges).
+- The build area: "Improve the look of the ground under the build section. And the build area in general needs an update", and "Make a better gold mine in blender".
+- Units: "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that".
+
 ## Concept
 Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in a grid; most buildings trigger at the start of each round (for example spawning units). Units spawn at your tower, march to the enemy tower and stop to fight enemies on the way. Destroy the enemy tower to win; lose if yours dies.
 
