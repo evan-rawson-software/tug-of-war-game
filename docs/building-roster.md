@@ -1,8 +1,8 @@
-# Building roster (generated from src/data.js)
+# Building roster (generated from godot/data/game_data.json)
 
-Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placeholder chosen so the demo plays; none is a design decision. All 36 buildings are unreviewed first drafts (30 spawners and 6 auras; the economy buildings were replaced by spawners on 2026-12-19, and the gold mine is the only income booster). Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19); their numbers are placeholders.
+Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd`. Every number is a placeholder chosen so the game plays; none is a design decision. All 36 buildings are unreviewed first drafts (30 spawners and 6 auras; the economy buildings were replaced by spawners on 2026-12-19, and the gold mine is the only income booster). Every building has two upgrade paths, picked at level 4 in battle (Evan approved the draft on 2026-12-19); their numbers are placeholders.
 
-## Demo placeholders
+## Placeholders for every battle
 - Round length 20 seconds. Starting gold 150. Base income 40 in round 1, growing by 5 every round.
 - Gold mine: +15 gold a round per level, up to level 8; upgrade costs 60 then +30 per level.
 - Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 80 then +40 per level, up to level 6.
@@ -11,11 +11,11 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 40% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
-- Head starts (run layer): the run's upgrades make a pool building arrive one level higher in every battle; they stack on one building up to 2 levels.
+- Head starts (run layer): the run's upgrades make a building arrive one level higher in every battle; they stack on one building up to 2 levels.
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
-- You bring every building you own. Enemy in the demo: two random factions, a pool of 6, reaction delay 1 round, mistake rate 15%.
+- You bring every building you own, each to be placed once.
 
-## Count bonuses and level-6 perks (demo numbers)
+## Count bonuses and level-6 perks
 - Humans, Discipline: units take 20% less damage. Level 6: Veterans: survivors gain +6% health and damage every round.
 - Elves, Swiftness: units move and attack 25% faster. Level 6: Double Strike: every third attack hits twice.
 - Dwarves, Master Craft: building upgrades cost 30% less. Level 6: Masterwork: every building you place arrives at level 2.
