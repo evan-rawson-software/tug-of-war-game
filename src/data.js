@@ -71,6 +71,7 @@
     // Beastkin and Automata (Evan, 2026-12-22: "Both now"). Every number below is a placeholder.
     // Open Range: damage per empty tile next to the spawner, and the most it gives; Stampede: every nth round, this many seconds at this speed
     openStep: 0.03, openCap: 0.24, stampedeEvery: 3, stampedeTime: 5, stampedeMult: 2,
+    enemyTwins: 2, // enemies place each building once (Evan), so an Automata enemy brings a second copy of up to this many of its Automata spawners, cheapest first (Claude's choice)
     assembly: 0.08, // Assembly Line: health and damage for every copy of the building in the base, itself included
     // Ember trail: a burning patch every trailGap m a Cinderfox runs near enemies; its reach, seconds and damage a second (share of the fox's damage)
     trailGap: 2, trailR: 1.8, trailTime: 2.5, trailDps: 0.4,

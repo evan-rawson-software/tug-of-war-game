@@ -465,6 +465,28 @@ static func rollEnemy(seed_value) -> Dictionary:
 			elements.append(e)
 	return {"seed": seed_value, "factions": f, "pool": pool, "elements": elements, "opening": [melee, second]}
 
+# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners (src/sim.js enemyDeck)
+static func enemyDeck(pool: Array) -> Array:
+	var own := []
+	for id in pool:
+		var d = GD.DEF.get(id)
+		if d != null and not truthy(d.get("base")) and d.faction == "Automata" and d.kind == "spawner": own.append(d)
+	var costs := own.map(func(d): return float(d.cost))
+	costs.sort()
+	var twins := []
+	for c in costs:
+		for d in own:
+			if float(d.cost) == c and twins.size() < int(C("enemyTwins")) and not twins.has(d): twins.append(d)
+	var out := pool.duplicate()
+	for d in twins:
+		var id := "#".join([d.id, "-", d.faction, d.element, "", "2"])
+		if not GD.DEF.has(id):
+			var t: Dictionary = d.duplicate()
+			t.id = id; t.base = d.id
+			GD.DEF[id] = t
+		out.append(id)
+	return out
+
 static func newSide(idx: int, loadoutIds: Array) -> SideState:
 	var s = SideState.new()
 	s.idx = idx
@@ -483,11 +505,11 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	GD.ensure()
 	var extra: Array = opts.get("coop", [])
 	var n = 1 + extra.size()
-	var sides = [newSide(0, playerIds), newSide(1, enemy.pool)]
+	var sides = [newSide(0, playerIds), newSide(1, enemy.pool if truthy(opts.get("echo")) else enemyDeck(enemy.pool))]
 	for k in extra.size():
 		var c = extra[k]
 		sides.append(newSide(2 + 2 * k, c.ids))
-		sides.append(newSide(3 + 2 * k, c.enemy.pool))
+		sides.append(newSide(3 + 2 * k, enemyDeck(c.enemy.pool)))
 	var ai = {"delay": 1, "mistake": 0.15}
 	ai.merge(opts.get("ai", {}), true)
 	var st = {

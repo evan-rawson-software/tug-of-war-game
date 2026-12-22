@@ -131,6 +131,7 @@
   "stampedeEvery": 3,
   "stampedeTime": 5,
   "stampedeMult": 2,
+  "enemyTwins": 2,
   "assembly": 0.08,
   "trailGap": 2,
   "trailR": 1.8,

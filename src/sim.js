@@ -34,6 +34,14 @@
   // Sides are bases. Co-op (owner's decisions 2026-12-18): up to 4 players share one lane and one tower, and the enemy
   // gets one base per player. Bases alternate player, enemy: 0 and 1 are the leads, which hold each team's tower;
   // player k is base 2k and its enemy base is 2k+1. A unit's side is its team (0 or 1) and its owner is its base.
+  // an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners, so Assembly Line works for it too
+  function enemyDeck(pool) {
+    const own = pool.map(id => DEF[id]).filter(d => d && !d.base && d.faction === 'Automata' && d.kind === 'spawner'), costs = own.map(d => d.cost).sort((a, b) => a - b);
+    const twins = []; for (const c of costs) for (const d of own) if (d.cost === c && twins.length < CFG.enemyTwins && !twins.includes(d)) twins.push(d);
+    return pool.concat(twins.map(d => { // the same id a second copy of yours has (run.js defFor)
+      const id = [d.id, '-', d.faction, d.element, '', 2].join('#'); if (!DEF[id]) DEF[id] = Object.assign({}, d, { id, base: d.id }); return id;
+    }));
+  }
   function newSide(idx, loadoutIds) {
     return {
       idx, team: idx & 1, gold: CFG.startGold, mine: 0, towerLvl: 0, towerHp: CFG.towerHp, towerMaxHp: CFG.towerHp, towerCd: 0,
@@ -48,8 +56,8 @@
   function newBattle(playerIds, enemy, opts) {
     opts = opts || {};
     const extra = opts.coop || [], n = 1 + extra.length;
-    const sides = [newSide(0, playerIds), newSide(1, enemy.pool)];
-    extra.forEach((c, k) => { sides.push(newSide(2 + 2 * k, c.ids), newSide(3 + 2 * k, c.enemy.pool)); });
+    const sides = [newSide(0, playerIds), newSide(1, opts.echo ? enemy.pool : enemyDeck(enemy.pool))];
+    extra.forEach((c, k) => { sides.push(newSide(2 + 2 * k, c.ids), newSide(3 + 2 * k, enemyDeck(c.enemy.pool))); });
     const st = {
       round: 1, phase: 'build', t: 0, units: [], sides,
       winner: null, fx: [], zones: [], rubble: [], history: {}, history1: {}, rng: rngFrom((enemy.seed || 1) * 7919 + 13), enemy, nextUnit: 1, depth: 0,
