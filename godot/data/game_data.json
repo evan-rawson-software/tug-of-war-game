@@ -3218,8 +3218,8 @@
    "unit": {
     "name": "Duskpanther",
     "n": 1,
-    "hp": 190,
-    "dmg": 23,
+    "hp": 180,
+    "dmg": 21,
     "ivl": 1,
     "rng": 2.5,
     "spd": 8.5,

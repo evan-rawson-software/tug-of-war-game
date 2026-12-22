@@ -257,7 +257,7 @@
       unit: U('Burrowback', 1, 295, 20, 1.3, 2.5, 5.5, 'melee', 'Slashing', 'Heavy', { tunnel: true }),
       text: 'Tunnel: once the front lines meet, digs under the enemy front line and comes up behind it.' },
     { id: 'b_shadow', name: 'Duskpanther Thicket', faction: 'Beastkin', element: 'Shadow', kind: 'spawner', rarity: 'Bronze', shape: ['##.', '.##'], cost: 50,
-      unit: U('Duskpanther', 1, 190, 23, 1.0, 2.5, 8.5, 'melee', 'Slashing', 'Medium', { pounce: 2 }),
+      unit: U('Duskpanther', 1, 180, 21, 1.0, 2.5, 8.5, 'melee', 'Slashing', 'Medium', { pounce: 2 }),
       text: 'Pounce: its first hit on each enemy deals double damage.' },
     { id: 'b_light', name: 'Sunmane Rock', faction: 'Beastkin', element: 'Light', kind: 'aura', rarity: 'Silver', shape: ['#', '#'], cost: 60,
       aura: { pride: 0.04 },

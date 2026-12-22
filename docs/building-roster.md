@@ -286,7 +286,7 @@ Do not edit by hand: run `node tools/gen-roster.js`. Every number is a placehold
 - Path B, Packed earth: Comes up with a shield worth 40% of its health. Grows 25% of 0.4 per level after 4.
 
 **Duskpanther Thicket** (Shadow, spawner, Bronze, 4 tiles, 50 gold)
-- Unit: 1 x Duskpanther, melee, Slashing damage, Medium armor. Health 190, damage 23 every 1s, range 2.5, speed 8.5.
+- Unit: 1 x Duskpanther, melee, Slashing damage, Medium armor. Health 180, damage 21 every 1s, range 2.5, speed 8.5.
 - Ability: Pounce: its first hit on each enemy deals double damage.
 - Path A, Long leap: Pounces on new enemies from up to 7 m away. Does not grow.
 - Path B, Savage pounce: Pounce deals triple damage. Grows 25% of 1 per level after 4.
