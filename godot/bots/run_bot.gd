@@ -26,6 +26,7 @@ const DEFAULTS := {
 	"relics": [],       # relics it starts with
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
+	"tier": 0,          # the difficulty tier it plays on
 	"trace": false,     # both towers' life after every round
 }
 
@@ -88,7 +89,7 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				battles.append({"type": n.type, "floor": int(n.floor), "echo": foe.id if foe != null else null, "training": foe != null and foe.training,
 					"won": won, "rounds": st.round, "over": st.phase == "over", "st": st})
 				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo") and Run.twist(n) == null: o.on_echo.call(rec, run)
-				Run.finishBattle(run, won, st.sides[1])
+				Run.finishBattle(run, won, st.sides[1], st.sides[0])
 			_: assert(false, "unknown phase " + run.phase)
 	return {"run": run, "battles": battles}
 
@@ -133,9 +134,9 @@ func worth(roll) -> float:
 func packed(ids: Array, open: int) -> Variant:
 	var tiles := 0
 	for id in ids: tiles += Bag.shape(GD.DEF[id]).size()
-	if tiles > open: return null
+	if tiles > open - Bag.rubble(run).size(): return null
 	var k := ",".join(ids) + "|" + str(open)
-	if not _packed.has(k): _packed[k] = Bag.pack(ids.map(func(id): return GD.DEF[id]), open, 12)
+	if not _packed.has(k): _packed[k] = Bag.pack(ids.map(func(id): return GD.DEF[id]), open, 12, Bag.rubble(run))
 	return _packed[k]
 func pool_ids(but = null) -> Array:
 	return run.pool.filter(func(e): return e.key != but).map(func(e): return e.id)
@@ -150,7 +151,7 @@ func layout_for(id: String) -> Variant:
 func fits(id: String, but = null) -> bool:
 	return (but == null and Bag.spot(run, id) != null) or packed(pool_ids(but) + [id], int(run.bag.open)) != null
 func free_tiles() -> int:
-	var n := int(run.bag.open)
+	var n := Bag.open_tiles(run).size()
 	for e in run.pool: n -= Bag.shape(GD.DEF[e.id]).size()
 	return n
 # can it take this building, maybe by selling a worse one? null: no; "": it fits; else the key to sell first
@@ -325,7 +326,7 @@ func way() -> Variant:
 func play(seed_value: int) -> Dictionary:
 	r = Value.Rand.new(seed_value)
 	bot.path_rand = Value.Rand.new(seed_value + 77777)
-	run = Run.newRun(seed_value * 31337)
+	run = Run.newRun(seed_value * 31337, int(o.tier))
 	_packed.clear()
 	run.relics.append_array(o.relics)
 	if o.force != "":
@@ -385,7 +386,7 @@ func battle(rec: Dictionary) -> void:
 			hp.append([roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)])
 	else: won = bot.fight(st, setup.playerIds, want)
 	rec.battles.append(sum_up(st, node, won, hp, bot.carry_def(setup.playerIds, want)))
-	Run.finishBattle(run, won, st.sides[1])
+	Run.finishBattle(run, won, st.sides[1], st.sides[0])
 	if not won and run.phase == "over": rec.died = {"floor": int(node.floor), "type": node.type}
 
 # what a battle's numbers come to, for sims.gd

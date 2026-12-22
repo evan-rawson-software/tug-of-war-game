@@ -41,6 +41,7 @@ var _always := false                # the shelf and the stall show the whole tim
 var _tray := false
 var _carry := true                   # the shelf also shows while a piece is carried
 var _open := {}
+var _heap: Array = []               # the tiles under rubble
 var _pieces := {}                   # key -> Piece
 var _aside: Array = []              # keys on the shelf, in the order they came
 var _over: Control                  # drawn over the pieces: where the held one would land, and the controller's cursor
@@ -98,6 +99,7 @@ func shelf_rect() -> Rect2:
 func refresh() -> void:
 	var run: Dictionary = main.run
 	_open = Bag.open_tiles(run)
+	_heap = Bag.rubble(run)
 	var now := Bag.layout_of(run)
 	# a screen drawn again after a buy or a sale finds the pieces that were still being moved about
 	var keep: Dictionary = main.bag_loose.layout if main.bag_loose.has("layout") else layout
@@ -129,6 +131,7 @@ func _add_piece(k: String) -> void:
 	var e = Run.entry(main.run, k)
 	p.setup(def_of(k), cell, int(layout[k][2]) if layout[k] != null else 0, 1 + int(e.get("head", 0)) if e != null else 1)
 	_pieces[k] = p
+	if k != Bag.NEW and Run.resting(main.run) == k: p.rest()
 	add_child(p)
 	move_child(_over, -1)
 
@@ -603,7 +606,23 @@ func _draw() -> void:
 	for y in int(C.h):
 		for x in int(C.w):
 			draw_texture_rect(_art.open if _open.has(Vector2i(x, y)) else _art.shut, Rect2(_org() + Vector2(x, y) * cell, Vector2(cell, cell)), false)
+	for t in _heap: _rubble(Rect2(_org() + Vector2(t) * cell, Vector2(cell, cell)), t)
 	if _tray_on(): draw_style_box(_art.plank, shelf_rect())
+
+# a tile of rubble (difficulty tier Dead Weight): a heap of cut stones, a little different on each tile
+func _rubble(r: Rect2, t: Vector2i) -> void:
+	draw_texture_rect(_art.open, r, false)
+	var g := RandomNumberGenerator.new()
+	g.seed = t.x * 31 + t.y * 7 + 5
+	for s in [[0.30, 0.34, 0.25], [0.70, 0.30, 0.23], [0.52, 0.52, 0.24], [0.27, 0.70, 0.23], [0.73, 0.70, 0.26]]:
+		var c := r.position + Vector2(s[0] + g.randf_range(-0.03, 0.03), s[1] + g.randf_range(-0.03, 0.03)) * cell
+		var pts := PackedVector2Array()
+		for i in 7: pts.append(c + Vector2.from_angle(TAU * i / 7.0 + g.randf_range(-0.25, 0.25)) * s[2] * cell * g.randf_range(0.82, 1.08))
+		var col := Color("#8d8378").darkened(g.randf_range(0.0, 0.25))
+		draw_colored_polygon(PackedVector2Array(Array(pts).map(func(p): return p + Vector2(0, cell * 0.045))), Color("#241a14"))
+		draw_colored_polygon(pts, col)
+		draw_colored_polygon(PackedVector2Array(Array(pts).map(func(p): return c + (p - c) * 0.66 - Vector2(cell, cell) * 0.025)), col.lightened(0.16))
+		draw_polyline(pts + PackedVector2Array([pts[0]]), Color("#3a2f28"), 2.0, true)
 
 func _draw_over() -> void:
 	var l := _landing()

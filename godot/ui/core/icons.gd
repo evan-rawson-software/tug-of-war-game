@@ -19,6 +19,17 @@ const GLY := {
 	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
 }
 
+# the difficulty tiers' numbers and marks (RUN.TIERS by id), viewBox 0 0 24 24
+const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
+const TIER := {
+	"normal": ["#3f6b3a", "M5 19L17 6M15 4l4-.5-.5 4M6.5 14.5l3 3M19 19L7 6M9 4L5 3.5l.5 4M17.5 14.5l-3 3"],
+	"spoils": ["#5a3f96", "M12 3l7 6-7 12L5 9zM5 9h14M12 3L9.500 9 12 21l2.500-12z"],
+	"rubble": ["#6b5a48", "M3 19l2-5 4-1 2 6zM12 19l1.500-6 4.500-.5L21 19zM8 11l2-5 4.500 .5L16 10.500l-4 1z"],
+	"sight": ["#8a5a14", "M2.500 12C5 7.500 8.300 5.500 12 5.500s7 2 9.500 6.500c-2.500 4.500-5.800 6.500-9.500 6.500S5 16.500 2.500 12M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6"],
+	"weary": ["#2c4a7c", "M14 4a8 8 0 1 0 6 11.500A7 7 0 0 1 14 4M15 6h5l-5 5h5"],
+	"twin": ["#7a1f22", "M3 11L2.500 5l3 2.500L8 4l2.500 3.500 3-2.500L13 11zM11 19.500l-.5-6 3 2.500 2.500-3.500 2.500 3.500 3-2.500-.5 6z"],
+}
+
 # the run screens' own icons, viewBox 0 0 32 32 unless the string brings its own svg
 const RUN := {
 	"battle": "<g stroke=\"#fff6dc\" stroke-width=\"3\" stroke-linecap=\"round\" fill=\"none\"><path d=\"M6 6 L22 22M26 6 L10 22\"/><path d=\"M18 26 L26 18M6 18 L14 26\"/></g>",
@@ -166,6 +177,11 @@ static func twist(id: String, px := 40) -> Texture2D:
 static func brass(g: String, px := 40) -> Texture2D:
 	var key := "ArmorLight" if g == "Light_armor" else g
 	return _disc("k/" + g, "#e3b24f", false, GLY.get(key, ""), "#3a2508", px)
+
+# a difficulty tier's mark by its rule's id ("normal" for none)
+static func tier(id: String, px := 40) -> Texture2D:
+	var t: Array = TIER.get(id, TIER.normal)
+	return _disc("t/" + id, t[0], true, t[1], "#fff6dc", px)
 
 static func rarity(r: String, px := 32) -> Texture2D:
 	var c := _hex(Pal.RCOL.get(r, Pal.RCOL.Bronze))

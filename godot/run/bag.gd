@@ -1,6 +1,6 @@
 # The inventory: a grid that holds every building copy you own, each in its real shape (Evan, 2026-12-21: "a new
 # inventory that is a grid itself", then "Limited space"). Rules only, no nodes.
-# run.bag = {open, bought}: how many of the grid's tiles are open, and how often room was bought. They open in one fixed order, starting from the
+# run.bag = {open, bought, rubble}: how many of the grid's tiles are open, and how often room was bought. They open in one fixed order, starting from the
 # CFG.start corner block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
 # shape turned r quarter turns clockwise. A building only joins the pool when it has a place.
 # "layout" below is {pool key: [x, y, r]} for the whole pool, plus "new" for a building being taken.
@@ -39,7 +39,27 @@ static func open_tiles(run: Dictionary) -> Dictionary:
 	var out := {}
 	var o := order()
 	for i in mini(int(run.bag.open), o.size()): out[o[i]] = true
+	for t in rubble(run): out.erase(t)
 	return out
+
+# difficulty tier Dead Weight: tiles that never open, as [Vector2i]. bag.rubble holds them as [[x, y]]
+static func rubble(run: Dictionary) -> Array:
+	return run.bag.get("rubble", []).map(func(t): return Vector2i(int(t[0]), int(t[1])))
+
+# a lump of rubble somewhere in the start block, picked by the run's seed: shapes are rows of text, # for a tile
+static func drop_rubble(run: Dictionary, shapes: Array) -> void:
+	var g := RandomNumberGenerator.new()
+	g.seed = int(run.seed) + 90001
+	var cells := []
+	var rows: Array = shapes[g.randi() % shapes.size()]
+	for y in rows.size():
+		for x in str(rows[y]).length():
+			if rows[y][x] == "#": cells.append(Vector2i(x, y))
+	cells = turned(cells, g.randi() % 4)
+	var far := Vector2i.ZERO
+	for c in cells: far = Vector2i(maxi(far.x, c.x), maxi(far.y, c.y))
+	var at := Vector2i(g.randi() % (int(cfg().start[0]) - far.x), g.randi() % (int(cfg().start[1]) - far.y))
+	run.bag.rubble = cells.map(func(c): return [c.x + at.x, c.y + at.y])
 
 # opens n more tiles; the number that did open
 static func grow(run: Dictionary, n: int) -> int:
@@ -191,11 +211,12 @@ static func make_place(run: Dictionary, id, layout = null) -> Variant:
 	apply(run, layout)
 	return _ints(layout[NEW])
 
-# packs these buildings into an empty grid with n open tiles: [[x, y, r]] in the order given, or null when no try fits.
+# packs these buildings into an empty grid with n open tiles (`but` rubble): [[x, y, r]] in the order given, or null when no try fits.
 # Biggest first, then other orders; for bots and for saves from before the grid.
-static func pack(defs: Array, open_n: int, tries := 40) -> Variant:
+static func pack(defs: Array, open_n: int, tries := 40, but := []) -> Variant:
 	var open := {}
 	for i in mini(open_n, order().size()): open[order()[i]] = true
+	for t in but: open.erase(t)
 	var by: Array = range(defs.size())
 	var size := defs.map(func(d): return shape(d).size())
 	by.sort_custom(func(a, b): return size[a] > size[b] or (size[a] == size[b] and a < b))
@@ -225,7 +246,7 @@ static func settle(run: Dictionary) -> void:
 		return
 	var defs: Array = run.pool.map(func(e): return def_of(e))
 	while true:
-		var at = pack(defs, run.bag.open)
+		var at = pack(defs, run.bag.open, 40, rubble(run))
 		if at != null:
 			for i in run.pool.size(): run.pool[i].at = at[i]
 			return

@@ -2877,9 +2877,27 @@ static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
 				best = Vector3i(x, y, rot)
 	return best
 
+# what the enemy goes by with sight (difficulty tier Watchful Foes; Evan: "it reads your placed buildings and levels to counter
+# what will spawn next round"): one round of units from every spawner in the bases it faces. null while they are empty
+static func seenBase(st: Dictionary):
+	var t := newTally()
+	for s in st.sides:
+		if s.team == 1: continue
+		for b in s.placed:
+			var u = effectiveSpec(s, b) if b.def.kind == "spawner" else null
+			if u == null: continue
+			var w: float = float(u.n) * float(u.hp) * float(u.dmg) / float(u.ivl)
+			t.dmg[u.dt] += w
+			t.armor[u.at] += w
+			t.kind[u.kind] = t.kind.get(u.kind, 0.0) + w
+			if u.kind == "flying": t.fly += w
+			t.n += w
+	return t if t.n > 0 else null
+
 static func seenArmy(st: Dictionary, si: int):
 	var side: SideState = st.sides[si]
 	if side.team == 1:
+		if truthy(st.ai.get("sight")): return seenBase(st)
 		return st.history.get(st.round - 1 - int(st.ai.delay))
 	return st.history1.get(st.round - 1)
 
@@ -2911,7 +2929,8 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 	var pool: Array = side.loadout
 	var r = st.rng
 	var foe = side.foe if side.foe != null else st.enemy
-	var info = st.history.get(st.round - 1 - int(st.ai.delay))
+	var sight: bool = truthy(st.ai.get("sight"))
+	var info = seenBase(st) if sight else st.history.get(st.round - 1 - int(st.ai.delay))
 	var pickPaths = func():
 		for b in side.placed.duplicate():
 			if needsPath(b, b.level):
@@ -2941,7 +2960,10 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 	var ratio: float = mine / theirs if theirs > 0 else (2.0 if mine > 0 else 1.0)
 	var mc = mineCost(side)
 	var saving = false
-	if ratio >= 1 and mc != null and side.mine < st.round:
+	# with sight it rushes while your mine is ahead of its own, and else digs even when a little behind in units
+	var dig := 1.0
+	if sight: dig = INF if st.sides[ei ^ 1].mine > side.mine else float(st.ai.dig)
+	if ratio >= dig and mc != null and side.mine < st.round:
 		if side.gold >= mc:
 			upgradeMine(st, ei)
 		elif ratio >= 1.15 and side.gold + incomePreview(side, st.round) >= mc:

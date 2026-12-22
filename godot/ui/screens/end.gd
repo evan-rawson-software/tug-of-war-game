@@ -10,7 +10,7 @@ var _new: Button
 
 func music() -> String: return "victory" if main.run.get("result") == "won" else "defeat"
 
-func enter(_d := {}) -> void:
+func enter(o := {}) -> void:
 	var run: Dictionary = main.run
 	var won: bool = run.get("result") == "won"
 	var bt: Dictionary = run.get("battles", {"won": 0, "lost": 0})
@@ -100,9 +100,28 @@ func enter(_d := {}) -> void:
 		_new.custom_minimum_size = Vector2(360, 76)
 		action_bar([_new])
 		return
-	_new = Kit.btn("New run", "gold", main.new_run, "main")
+	if int(o.get("opened", 0)) > 0: _opened(int(o.opened))
+	_new = Kit.btn("New run", "gold", main.start_new, "main")
 	_new.custom_minimum_size = Vector2(300, 76)
 	action_bar([Kit.btn("Main menu", "", main.to_title, "back"), _new])
+
+# beating the last boss on your highest tier: the next one, between the two boards
+func _opened(tier: int) -> void:
+	var t: Dictionary = Run.TIERS()[tier - 1]
+	var v := Kit.vbox(12)
+	v.add_child(Kit.label("Unlocked", "Sub", false, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.icon(Icons.tier(t.id, 256), 120))
+	v.add_child(Kit.label("%s  %s" % [Icons.ROMAN[tier], t.name], "Subhead", true, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.label(t.text, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.spacer(0, 8))
+	var p := Kit.panel("DarkFrame", v)
+	p.name = "Unlocked"
+	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	p.offset_left = 610; p.offset_right = 1090; p.offset_top = 330
+	add_child(p)
+	if not Kit.calm():
+		p.modulate.a = 0
+		create_tween().tween_property(p, "modulate:a", 1.0, 0.5).set_delay(0.6)
 
 # a parchment board at the left or right edge, below the title, as tall as its content
 func _board(content: Control, edge: int, w: int, left: bool) -> void:
