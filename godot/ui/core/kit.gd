@@ -9,6 +9,9 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
+# behind a pop-up: just enough to set it apart, never dark (docs/screen-rules.md, rule 13)
+const VEIL := Color(0.02, 0.01, 0.01, 0.2)
+
 static func _gs() -> Node:
 	return Engine.get_main_loop().root.get_node_or_null("GameSettings")
 
