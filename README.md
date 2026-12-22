@@ -99,7 +99,7 @@ After changing a rule in `godot/sim/`, raise `SIM_VERSION` in `godot/steam/echo_
 - Steam launch on Windows, Linux and Steam Deck; Mac and phones after launch. Steam runs on Valve's test app (480) until Evan has signed up for Steamworks.
 - Art: hand-painted textures, the Warcraft 3 look, made by Claude and reviewed by Evan.
 - Echoes (other players' bases as enemies) are hidden for now: `ON` in `godot/steam/echo_store.gd` brings them back. They are shared as small files attached to Steam leaderboard entries, so no server is needed. Without Steam you meet training Echoes and your own past runs.
-- Not built yet: the picks under "Decided, not built yet" in `docs/design-decisions.md`, and three features that wait for the Steam release: the daily run with a shared score, difficulty tiers and building unlocks through account level.
+- Not built yet: the picks under "Decided, not built yet" in `docs/design-decisions.md`, and two features that wait for the Steam release: the daily run with a shared score and building unlocks through account level.
 - Plans: [Godot port and Steam plan](https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s), [Echoes plan](https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH). Everything in them is undecided unless it is in `docs/design-decisions.md`.
 
 ## Other places

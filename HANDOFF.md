@@ -86,7 +86,7 @@ Verdict so far: "Would try a few runs", eleven times running. Latest scores (202
 
 - Test co-op between two real devices, and Steam co-op with a running Steam client.
 - Steamworks sign-up is Evan's own step ($100, tax form, identity check). The reminder was sent on 2026-12-19. Until then the game uses Valve's test app 480; `godot/steam/README.md` says what to switch.
-- The daily run, difficulty tiers and building unlocks wait for the Steam release (Evan: "Wait for Steam").
+- The daily run and building unlocks wait for the Steam release (Evan: "Wait for Steam"). The difficulty tiers are built (2026-12-22).
 - Bots beat Echoes more often than the AI (68% against 43% in the test), partly because Echoes get no floor bonuses. A design question to raise with him.
 
 Still undecided (ask, never fill in): most real numbers, marked as placeholders in `docs/run-layer.md` and the roster; his review of the 48 buildings; the build board's size and how it opens; the sell refund percentage; how many elites and shops a run has; commanders and battlefield modifiers; how many difficulty tiers and their rules; what happens when a round starts with an upgrade path not picked (now it stays unpicked, with a reminder).

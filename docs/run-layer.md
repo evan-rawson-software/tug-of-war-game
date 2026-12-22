@@ -25,10 +25,12 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Enemies: preset themed pool per encounter; pool of 3 buildings early, 4 for the mid-run boss, 6 later, 8 for elites and the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
 - Tower between battles: life and in-battle upgrades reset; shop upgrades raise its starting stats.
 
+- Difficulty tiers (`RUN.TIERS`): `Run.newRun(seed, tier)` begins a run on one, `run.tier` keeps it, and `Run.tierRule(run, id)` gives a rule when the run has it. The map and the first shop stay what the seed makes them. The rules are in `docs/design-decisions.md`, under Meta progression. `run.resting` is the key of the building that sits out the next battle, `run.bag.rubble` the tiles under rubble, `node.enemy.relic` what an elite carries. What a player has opened is kept by `godot/ui/core/progress.gd`.
+
 ## Not built (undecided in detail; questions for the owner)
 
 - Commanders (passive, unique building, tower change) and choosing one before a run.
-- Difficulty tiers and their modifiers; account experience and unlocks.
+- Account experience and building unlocks.
 - Boss mechanics beyond the two boss rules, Swarm Lord and Last Stand, and the last boss's second phase.
 - Everything under "Decided, not built yet" in `docs/design-decisions.md`: the grid inventory and the two new factions.
 
