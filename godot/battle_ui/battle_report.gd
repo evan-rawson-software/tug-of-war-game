@@ -71,8 +71,8 @@ func open(c, is_standalone: bool) -> void:
 	for l in r.enemy_bonus:
 		if not l.level: continue
 		var one := HBoxContainer.new(); one.add_theme_constant_override("separation", UI.px(4))
-		one.tooltip_text = "%s %d: %s" % [l.name, l.level, l.text]; one.mouse_filter = Control.MOUSE_FILTER_PASS
-		one.add_child(_icon(UI.icon_tex(("f_" if load("res://godot/battle_ui/battle_hud.gd").FCOL.has(l.tag) else "e_") + l.tag), 26))
+		one.tooltip_text = "%s %d: %s" % [l.name, l.level, ctl.cap(str(preload("res://godot/sim/game_data.gd").BONUS_INFO.get(l.tag, ["", ""])[1]))]; one.mouse_filter = Control.MOUSE_FILTER_PASS
+		one.add_child(_icon(UI.icon_tex(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag), 26))
 		one.add_child(UI.label(str(l.level), 18, INK, "bold"))
 		bh.add_child(one)
 	if bh.get_child_count(): c3.add_child(bh)

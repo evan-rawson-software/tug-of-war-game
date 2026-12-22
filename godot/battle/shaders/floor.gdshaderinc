@@ -1,0 +1,37 @@
+// Shared by the road and the tower plazas: where a point is on the lane, what the mask says there, and how the paint
+// changes from the player's end (pale, tended) to the enemy's (dark, burnt, embers in the joints).
+uniform sampler2D mask : filter_linear, repeat_disable;       // tools/paint_floor.py: R paving, G painted light, B scorch, A puddle / moss
+uniform sampler2D noise : filter_linear, repeat_enable;
+uniform vec4 mask_box = vec4(-44.0, -18.0, 80.0, 36.0);       // x, z, width, depth in the world
+uniform float lit = 0.66;
+uniform float emis = 0.10;
+const vec3 COOL = vec3(0.86, 0.97, 1.12);      // takes back some of the sun's orange
+varying vec2 wxz;
+
+vec4 floor_mask() {
+	return texture(mask, (wxz - mask_box.xy) / mask_box.zw);
+}
+
+// 0 at the player's tower, 1 at the enemy's
+float enemy_side() {
+	return smoothstep(-22.0, 26.0, wxz.x);
+}
+
+vec3 stone_paint(vec3 c, float side, float n) {
+	c *= mix(vec3(1.04, 1.03, 1.02), vec3(0.80, 0.73, 0.72), side);
+	return c * (0.88 + 0.24 * n);
+}
+
+vec3 burn(vec3 c, float scorch) {
+	float g = dot(c, vec3(0.3, 0.59, 0.11));
+	return mix(c, vec3(g) * vec3(0.56, 0.50, 0.49), scorch * 0.80);
+}
+
+// ruts, craters and cracks, laid on in flat dabs rather than a soft blur (h: the paint's own height breaks their edges)
+vec3 painted_light(vec3 c, float g, float h) {
+	float l = g * 2.0 - 1.0;
+	float rough = (h - 0.45) * 0.10;
+	float dark = smoothstep(0.05, 0.13, -l + rough) * 0.20 + smoothstep(0.17, 0.25, -l + rough) * 0.14 + smoothstep(0.35, 0.80, -l) * 0.36;
+	float pale = smoothstep(0.06, 0.16, l + rough) * 0.20;
+	return c * (1.0 - dark * vec3(0.94, 1.0, 1.0) + pale * vec3(1.0, 0.92, 0.78));
+}

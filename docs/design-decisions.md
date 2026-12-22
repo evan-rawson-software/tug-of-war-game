@@ -286,6 +286,14 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 ## Platform and presentation
 - PC (Steam). 3D battle view with a player-controlled camera (pan and zoom along the lane).
 - Battle perspective: the lane runs roughly top to bottom on screen as a slight diagonal (bottom-left to top-right, isometric style). Your tower is at the bottom, the enemy tower at the top.
+- Battle screen, Godot version (Evan's notes of 2026-12-21, item 7):
+  - Camera: "WASD and arrow keys should pan the camera. research standard RTS controls and implement them". The set and its sources are in `docs/controls.md` (Claude's choice: H your base, Space the fight, Home resets the view, screen edge, middle drag; the command letters moved off WASD: upgrade U, path A Z, path B C, sell Delete).
+  - The console's middle: "way too much information presented in a wall of text that will make players balk". It shows the name and level, one row of stat icons, one short ability line and small chips that say more on hover; the two upgrade paths appear only when it's time to pick. With nothing selected it hides.
+  - "for a new game, default the playback speed to 1x": every new run starts at 1x; a speed picked during the run is kept from battle to battle.
+  - Removed: "Pick a building to place, or tap one in your base to upgrade or sell it" and "Last round: Base income +40. Base income rises 5 each round". The status line now shows only for a problem.
+  - "move the bonuses to a floating menu in the top left of the battle/build screen. scouting can be on the top right under where the coins and income is currently displayed". The enemy's elements are left out of scouting, as on the map.
+  - "i should be able to see my opponents gold mine level": it heads the scouting list, live.
+  - Lane floor: "make the lane floor texture more interesting, its just kind of a shitty brown path right now". Now mossy flagstones at your tower that break up into rutted earth and end in burnt stone at the enemy's, painted by `godot/battle/tools/paint_floor.py`.
 - Future co-op: the player should be able to pan sideways to see their partner's lane. Keep the sides clear for it. Replaced on 2026-12-18 by co-op in one wider shared lane (see Co-op).
 - Engine: Godot 4.7 with GDScript (Evan, 2026-12-18: "GDScript", chosen over C#). GDScript's maths matches the browser demo and keeps a web build possible. A 200-unit test showed Godot can handle the unit counts (normal skeletons first, baked animation later if needed).
 - Godot port and Steam plan: https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s. Everything in it is undecided unless listed here.

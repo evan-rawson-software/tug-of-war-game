@@ -1,6 +1,6 @@
 # Settings (src/audio.js openSettings, src/access.js, docs/accessibility.md, docs/controls.md, docs/credits.md):
-# Sound (Master, Music and Battle sliders, Mute), Accessibility (five options), Controls (keyboard, mouse and
-# controller), Display (full screen, Steam), Credits (the music, fonts and libraries), Debug (the art set, Classic or
+# Sound (Master, Music and Battle sliders, Mute), Accessibility (five options), Controls (settings_controls.gd: the camera
+# options and the keys), Display (full screen, Steam), Credits (the music, fonts and libraries), Debug (the art set, Classic or
 # Warband), and a button that replays the Guide. Every option is one row: its name, then its choices
 # (docs/screen-rules.md). The frame keeps one size. Opens over any screen; B, Escape or Done close it.
 extends Control
@@ -18,24 +18,7 @@ const ACCESS := [
 	["speed", "Battle speed", [["normal", "Normal"], ["slower", "Slower"], ["slowest", "Slowest"]], ""],
 	["calm", "Calm effects", [[false, "Off"], [true, "On"]], "No flashes, bouncing or shaking."],
 ]
-# [what it does, keyboard and mouse, controller]; a row with one entry is a heading
-const CONTROLS := [
-	["Menus"],
-	["Move", "Arrow keys", "D-pad, left stick"],
-	["Choose", "Click, Enter", "A"],
-	["Back, pause menu", "Escape", "B"],
-	["Main button", "F", "Menu (☰)"],
-	["Reroll", "R", "Y"],
-	["Switch tab or filter", "Q, E", "LB, RB"],
-	["Settings", "", "View (⧉)"],
-	["Battle"],
-	["Pick a building", "1 to 9", "LB, RB"],
-	["Turn a building", "R", "Y"],
-	["Place several", "Shift+click", ""],
-	["Next unit", "X", "X"],
-	["Speed", "T", "RT"],
-	["Move the view", "Drag, wheel to zoom", "Right stick"],
-]
+const ControlsPage := preload("res://godot/ui/screens/settings_controls.gd")
 
 var main: Node
 var tab := "sound"
@@ -165,7 +148,7 @@ func _fill() -> void:
 	match tab:
 		"sound": _sound()
 		"access": _access()
-		"controls": _controls()
+		"controls": ControlsPage.fill(_body)
 		"display": _display()
 		"credits": _credits()
 		"debug": _debug()
@@ -203,24 +186,6 @@ func _sample() -> void:
 func _access() -> void:
 	for o in ACCESS:
 		_option(o[1], o[2], GameSettings.access[o[0]], func(x): GameSettings.set_value("access", o[0], x), o[3])
-
-func _controls() -> void:
-	var g := GridContainer.new(); g.columns = 3
-	g.add_theme_constant_override("h_separation", 40); g.add_theme_constant_override("v_separation", 8)
-	for row in CONTROLS:
-		if row.size() == 1:
-			g.add_child(Kit.label(row[0], "InkHeading"))
-			for hd in ["Keyboard and mouse", "Controller"]:
-				var hl := Kit.label(hd if row == CONTROLS[0] else "", "InkSmall")
-				hl.size_flags_vertical = Control.SIZE_SHRINK_END
-				g.add_child(hl)
-			continue
-		var w := Kit.label(row[0], "Ink"); w.custom_minimum_size.x = 300
-		g.add_child(w)
-		for i in [1, 2]:
-			var k := Kit.label(row[i], "InkBold"); k.custom_minimum_size.x = 260
-			g.add_child(k)
-	_body.add_child(g)
 
 func _display() -> void:
 	_option("Full screen", [[false, "Off"], [true, "On"]], GameSettings.display.fullscreen, func(on):
