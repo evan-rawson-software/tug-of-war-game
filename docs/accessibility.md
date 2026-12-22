@@ -1,7 +1,7 @@
 # Accessibility options
 
-The Accessibility section of the Settings menu. The browser demo builds it in `src/access.js`; the Godot port should
-offer the same five options with the same names, defaults and effects, so players and docs carry over.
+The Accessibility section of the Settings menu. The browser demo builds it in `src/access.js`; the Godot version has the
+same five options with the same names, defaults and effects (`godot/ui/core/game_settings.gd`).
 
 None of these options changes the rules. A battle plays out exactly the same with any combination of them: they only
 change how it is drawn and how fast real time passes.
@@ -10,7 +10,7 @@ All names below were picked by Claude (Evan's standing rule on names). The numbe
 
 ## Where it lives
 
-- Settings menu, under Sound, in its own section headed **Accessibility**. Each option is a row of buttons (one
+- Settings menu: its own **Accessibility** tab in Godot, a section under Sound in the demo. Each option is a row of buttons (one
   pressed), so it works by touch, mouse, keyboard and gamepad alike, and every button is at least 44 px tall.
 - Saved on the device between visits (browser: `localStorage` key `tow.access.v1`; Godot: the user settings file).
 - Takes effect at once, mid-battle included. Nothing needs a restart.
@@ -55,11 +55,11 @@ tower life bars at the top of the battle screen go from 18 px to 26 px tall.
 
 ### Battle speed
 
-Multiplies how fast battle time passes against real time. The Speed ×4 button still works on top of it (Slowest with
+Multiplies how fast battle time passes against real time. The speed button still works on top of it (Slowest with
 ×4 runs at ×2), and its label shows the real rate. The 20-second round is 20 seconds of battle time at every speed,
 so the result of a battle never changes. Build phases have no timer, so they are not affected.
 
-In online co-op, if it comes, battle speed should follow the host, since both players must see the same moment.
+Online co-op ignores this option: every player must see the same moment, so the battle runs at one speed for everyone.
 
 ### Calm effects
 

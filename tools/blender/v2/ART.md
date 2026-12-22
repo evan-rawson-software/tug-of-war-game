@@ -130,7 +130,7 @@ are direction, not a spec; push the look further, but keep the unit the same uni
   reaches out with a clawed hand and pulls back (drawing life).
 - **Cinder Ghoul** (Fire; Cinderburst): a hunched ghoul with burning cracks and embers. Ability: throws its head
   back and the burning cracks flare.
-- **Bone Colossus** (summon brute): a giant made of many bones. No ability needed.
+- **Bone Colossus** (summon brute; Bone feast): a giant made of many bones. Ability: takes in the bones of a unit that dies near it.
 - **Wraith** (Shadow, spirit; Soul harvest): a floating hooded spirit with ragged trailing cloth and a scythe or
   claws. Ability: spreads its arms wide and pulls in (harvesting souls).
 - **Pale Priest** (Light, healer; Mend): a skeletal priest in pale robes with a censer or bone staff. Ability:
@@ -147,7 +147,7 @@ are direction, not a spec; push the look further, but keep the unit the same uni
   hex from its claws, cackling (head bob).
 - **Fallen Lancer** (Light, cavalry-like lancer; Lance charge): a fallen knight with black feathered wings and a
   broken halo, a lance and kite shield. Ability: wings flare wide, lance levels, a lunge.
-- **Greater Demon** (summon brute): a huge winged demon with a blade. No ability needed.
+- **Greater Demon** (summon brute; Brimstone stomp): a huge winged demon with a blade. Ability: stomps the ground.
 
 ## How to work
 
@@ -171,4 +171,4 @@ are direction, not a spec; push the look further, but keep the unit the same uni
   (`arrow`, `load`, `flash`, `barrel` or `tip`); weapon on its own bone.
 - Feet on z = 0, faces -Y, height within about 10% of Classic.
 - Triangles: foot units 5,000 to 9,000; brutes, flyers, riders and siege up to 14,000.
-- `finish(..., hit=..., ability_hit=...)` set; the build prints UNIT with five actions (four for summons).
+- `finish(..., hit=..., ability_hit=...)` set; the build prints UNIT with five actions (four for the Skeleton and the Flung Goblin).
