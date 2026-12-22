@@ -98,7 +98,7 @@ func _maps(first: int, n: int) -> bool:
 				var e: Dictionary = x.enemy
 				ok(e.modifier == null, "modifier" + at)
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])
-				ok(e.poolSize in ([4, 6] if x.type == "battle" else [int(C.midboss.poolSize) if x.type == "midboss" else 8]), "pool size of a stop of type " + x.type + at)
+				ok(e.poolSize in (C.stages.map(func(t): return int(t.poolSize)) if x.type == "battle" else [int((C.midboss if x.type == "midboss" else C.boss if x.type == "boss" else C.elite).poolSize)]), "pool size of a stop of type " + x.type + at)
 				ok(e.pool.filter(Run.isSpawner).size() >= 2, "an enemy has at least 2 spawners" + at)
 				ok(e.factions.size() in [1, 2] and e.elements.size() >= 1, "scouting info" + at)
 		# more forks (Evan: "More forks"): no two roads in a row without a choice, except into the single stops (bosses and the rest sites below them)

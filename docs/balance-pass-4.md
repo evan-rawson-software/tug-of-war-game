@@ -22,6 +22,8 @@ Evan: "When everything is done, do a balance pass and then have the critic play 
 
 The enemy uses the same buildings, so it gets every building change too. Two of these touch earlier picks of Evan's: Stormbow Lodge ("Lighter pair", 9 damage) and "Ease the ramp" (the last two rows put a little of the old difficulty back).
 
+Since then (later on 2026-12-22, after critic pass 13) the last two rows changed again and early enemies got lighter: see "Lighter early enemies and tougher late ones" in `docs/design-decisions.md`. Every number below is from before that.
+
 ## Whole runs
 
 The ordinary test bot, same seeds. The goal is 45 to 50% of runs won.

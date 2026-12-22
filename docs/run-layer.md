@@ -21,7 +21,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
 - Scouting: every battle node shows the enemy's name, factions and tower life (not its elements or buildings).
-- Enemies: preset themed pool per encounter; pool of 4 buildings early and for the mid-run boss, 6 later, 8 for elites and the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
+- Enemies: preset themed pool per encounter; pool of 3 buildings early, 4 for the mid-run boss, 6 later, 8 for elites and the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
 - Tower between battles: life and in-battle upgrades reset; shop upgrades raise its starting stats.
 
 ## Not built (undecided in detail; questions for the owner)
@@ -107,7 +107,7 @@ Functions:
 
 All in `RUN_CFG` in `godot/data/game_data.json`; `docs/numbers.md` lists every one.
 
-Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% of whole runs. The last measurement is 47.8% of 1,000 runs (balance pass 4, 2026-12-22, with everything in: single copies, rolled stats, the inventory and the two new factions). The dials come from balance pass 3 (2026-12-19, after Evan's "Ease the ramp"), "Level 1 start" and balance pass 4 (`docs/balance-pass-4.md`, which also has every building's own strength); `docs/design-decisions.md` has each step and what it measured. The first floors stay harder than the middle ones for the bot whatever the early dials, so the early tier is set as loose as it goes.
+Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% of whole runs. The last measurement is 49.7% of 600 runs with `godot/bots/sims.gd` (2026-12-22, after the change that followed critic pass 13). The dials come from balance pass 3 (2026-12-19, after Evan's "Ease the ramp"), "Level 1 start" and balance pass 4 (`docs/balance-pass-4.md`, which also has every building's own strength); `docs/design-decisions.md` has each step and what it measured. The first floors are still a little harder than the middle ones for the bot, though much less than before: early enemies bring three buildings since critic pass 13, on dials that are as loose as they go.
 
 | Name | Value | What it does |
 |---|---|---|
@@ -116,25 +116,25 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `widthMin`, `widthMax` | 3, 4 | Nodes per floor (the mid-run boss, camp and boss floors have 1) |
 | `midboss` | pool 4 (one or two factions), delay 3, mistake 30%, no extra floors of advantage, at most 4 elements, arrives at its stage's level (mid: 1); +30 crowns on a win; prize pick of 3 relics then 3 Gold buildings | The mid-run boss's strength and prize (demo choices, tier word "mid-boss"). Eased in balance pass 3 (Evan, 2026-12-19: "Ease the ramp"; was pool 8, delay 1, mistake 5%, +2 floors), placeholders. A pool of 5 can't be used: a one-faction pick only fills 4 |
 | `campLife` | 1 | Lives the camp gives back (never above `lives`) |
-| camp floors and enemy strength | not counted | An enemy's floor number for its tower bonus, strongest-spawner level and stage skips camp floors, so the boss (floor index 16) is built as on floor 14: tower +1,700 life and +8.5 damage (14 + 3 steps), strongest spawner at level 2 |
+| camp floors and enemy strength | not counted | An enemy's floor number for its tower bonus, strongest-spawner level and stage skips camp floors, so the boss (floor index 16) is built as on floor 14: tower +1,700 life and +8.5 damage (14 + 3 steps), strongest spawner at level 3 |
 | `eliteFrom`, `eliteChance` | floor 3, 25% | First floor that can hold elites; chance a battle node is an elite (about 6 elites per map) |
 | `mixedBattleChance` | 50% | Chance a node on a mixed floor is a battle |
 | `otherWeights` | shop 4, event 3, upgrade 3 | Mix of non-battle nodes |
-| `stages` | floors 0-3 early (pool 4, delay 5, mistake 50%); 4-10 mid (pool 6, delay 2, mistake 25%); 11+ late (pool 6, delay 2, mistake 20%) | Normal enemies by floor (pool sizes are decided; the floors and dials are not). Balance pass 3 (Evan, 2026-12-19: "Ease the ramp"): mid enemies stay at level 1 to floor 10 (was 7); early and late dials looser (were 3 / 35% and 1 / 15%) |
+| `stages` | floors 0-3 early (pool 3, was 4 until the change after critic pass 13; delay 5, mistake 50%); 4-10 mid (pool 6, delay 2, mistake 25%); 11+ late (pool 6, delay 2, mistake 20%) | Normal enemies by floor (pool sizes are decided; the floors and dials are not). Balance pass 3 (Evan, 2026-12-19: "Ease the ramp"): mid enemies stay at level 1 to floor 10 (was 7); early and late dials looser (were 3 / 35% and 1 / 15%) |
 | `elite` | pool 8, delay 1, mistake 5%, advantage +2 floors | Elite enemies |
 | `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
 | `advTowerHp`, `advTowerDmg` | 100, 0.5 per floor (were 150, 1; balance pass 3, "Ease the ramp") | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
-| enemy factions | 1 or 2 for pool 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
+| enemy factions | 1 or 2 for pool 3 and 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
 | `startCrowns`, `startStock`, `startRerolls` | 160, 8, 1 | The starting shop: crowns to spend (leftovers are lost when the run begins), buildings in stock, free rerolls |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it; the next offer starts at 10 again |
 | `stages[].startLevel`, `boss.startLevel` | 1 everywhere | Level each enemy building arrives at (Evan, 2026-12-19: "Level 1 start"; late enemies and the boss were at 2) |
-| `peakFrom` | 13 (was 14, the boss's own floor, and 10 before that) | First floor (camp floors not counted) where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder). Since balance pass 3 (Evan, 2026-12-19: "Ease the ramp": it starts levelling later) only the end of the run has it: one level up in the last battle floor before the boss (balance pass 4) and in the boss fight |
+| `peakFrom` | 12 (was 13, then 14, the boss's own floor, and 10 before that) | First floor (camp floors not counted) where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder). Since balance pass 3 (Evan, 2026-12-19: "Ease the ramp": it starts levelling later) only the end of the run has it: one level up in the last two battle floors before the boss, and two in the boss fight (Evan, 2026-12-22, after critic pass 13: "Yes, change it", to lighter early enemies and tougher late ones) |
 | `firstShopCheap` | 20 | Price of each cheap Bronze building in the first market of a run (owner's decision after the ninth playtest) |
 | `CFG.loneN`, `CFG.loneEvery` | 1, 3 | Rule relics: Lone Banner extra units and how often (every 3rd round) (owner's decision; the numbers are placeholders) |
 | `CFG.pennantStep` | 0.04 | Mixed Ranks Pennant: extra damage per kind of spawner placed (owner's decision: "Mixed Ranks Pennant"; placeholder) |
-| `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` | 1, 0.5, 0.4, 1.9 (first 1, 0.6, 0.5, 2; balance pass 3, "Ease the ramp", softened both to 0.45 and 1.8, and balance pass 4 put a little back) | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
+| `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` | 1, 0.45, 0.4, 1.8 (first 1, 0.6, 0.5, 2; balance pass 3, "Ease the ramp", softened both to 0.45 and 1.8, balance pass 4 put a little back, and the change after critic pass 13 returned them to 0.45 and 1.8) | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
 | `CFG.gridW`, `CFG.gridH`, `CFG.gridStart`, `CFG.unlockPerRound` | 7, 7, 5, 3 | Build board size, the centred square open at the start, and tiles opened each round, ring by ring, so the board is full by round 9 (Evan: "Make the bases bigger", then "Have more of the grid open from the start"; the sizes are placeholders) |
 | `CFG.stakesTiles`, `CFG.latticeReach` | 6, 2 | Rule relics: Surveyor's Stakes' extra opening tiles (placeholder), and how many tiles away Lattice Compass lets an aura reach (Evan: "Reach 2 tiles") |
 | `firstShopDeals`, `firstShopRelic` | 2, 40 | Number of cheap buildings and the cheap relic's price in the first market |

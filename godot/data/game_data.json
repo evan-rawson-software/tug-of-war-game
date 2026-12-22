@@ -73,9 +73,9 @@
   "loneEvery": 3,
   "pennantStep": 0.04,
   "swarmN": 1,
-  "swarmHp": 0.5,
+  "swarmHp": 0.45,
   "lastStandAt": 0.4,
-  "lastStandDmg": 1.9,
+  "lastStandDmg": 1.8,
   "pathLevel": 4,
   "pathGrow": 0.25,
   "pathR": 5,
@@ -1014,7 +1014,7 @@
    "mixedBattleChance": 0.5,
    "otherWeights": {"shop": 4, "event": 3, "upgrade": 3},
    "stages": [
-    {"toFloor": 3, "tier": "early", "poolSize": 4, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1},
+    {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1},
     {"toFloor": 10, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1},
     {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1}
    ],
@@ -1022,7 +1022,7 @@
    "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
    "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3},
    "peakEvery": 2,
-   "peakFrom": 13,
+   "peakFrom": 12,
    "advTowerHp": 100,
    "advTowerDmg": 0.5,
    "startCrowns": 160,
@@ -1097,8 +1097,8 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "+1 unit every 3 rounds", "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."}
   ],
   "BOSS_RULES": [
-   {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 50% health."},
-   {"id": "laststand", "name": "Last Stand", "text": "once its tower drops below 40% life, its units deal 1.9x damage."}
+   {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 45% health."},
+   {"id": "laststand", "name": "Last Stand", "text": "once its tower drops below 40% life, its units deal 1.8x damage."}
   ],
   "NAMES": {
    "currency": "Crowns",
