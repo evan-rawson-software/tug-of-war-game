@@ -87,6 +87,7 @@ func _go() -> void:
 				var mi: MeshInstance3D = view.units._mesh_of(n)
 				var tc := Color(L.TEAMS[0].main); var ec := Color(L.ECOL[d[1]])
 				mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b)); mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+				for o in n.find_children("*", "MeshInstance3D", true, false): o.visible = o == mi      # the plain model, without its rarity and level pieces (looks_demo.gd shows those)
 				stage.add_child(n)
 				n.position = Vector3([-1.6, -0.65, 0.3, 1.65][i] * gap * 1.25, 0, 0); n.rotation.y = p[2]
 				var ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
