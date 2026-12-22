@@ -67,7 +67,7 @@ function step(P) {
   const run = P.R(); if (!run || !run.coop) return false;
   const c = run.coop, $ = P.$;
   if (P.shown('screenRun') && !$('runBody').querySelector('.banner')) return false;
-  if (P.shown('screenRun') && run.phase === 'reward') { const t = $('runBody').querySelector('.take') || $('btnSkip'); if (t && !t.disabled) { t.click(); return true; } }
+  if (P.shown('screenRun') && run.phase === 'reward') { const m = !$('runModal').hidden && [...$('runModalBox').querySelectorAll('button')].find(x => /^Skip/.test(x.textContent)); if (m) { m.click(); return true; } const t = $('runBody').querySelector('.take') || $('btnSkip'); if (t && !t.disabled) { t.click(); return true; } }
   if (P.shown('screenRun') && run.phase === 'start-shop') { // each player's own starting shop: buy what fits, then begin
     const i = run.shop.items.findIndex((it, k) => !P.w.Run.buyBlock(run, k)), b = $('btnBeginRun');
     if (i >= 0) { P.d.querySelectorAll('#runBody .startWares .wt')[i].click(); P.d.querySelector('#runBody .startWares button[data-shop]').click(); return true; }
@@ -130,8 +130,12 @@ async function play(n, opts) {
     check(P.slice(0, -1).every((p, i) => ids(p) === was[i] && p.$('btnRerollB')), 'only that shop is rerolled');
     const i = A.R().shop.items.findIndex((it, k) => A.w.Game.DEF[it.id].kind === 'spawner' && !A.w.Run.buyBlock(A.R(), k));
     A.d.querySelectorAll('#runBody .startWares .wt')[i].click(); A.click(A.d.querySelector('#runBody .startWares button[data-shop]'), 'Buy');
-    await until(() => A.R().pool.length === 1 && A.R().crowns < 160 && A.d.querySelector('#runBody .deckShelf'), 'the purchase arrives');
+    await until(() => A.R().pool.length === 1 && A.R().crowns < 160 && A.d.querySelector('#runBody .bag .bp'), 'the purchase arrives');
     check(P.slice(0, -1).every(p => p.R().pool.length === 0 && p.R().crowns === 160 && p.$('btnBeginRun').disabled), 'nobody else paid for it');
+    { // moving it about reaches the host, and only that player's grid changes
+      const v = A.w.__runUi.bag(), k = A.R().pool[0].key, was = A.R().pool[0].at + ''; v.box.focus(); v.choose(k); v.pad('press'); check(v.held, 'lifted'); for (let j = 0; j < 9 && v.held; j++) { v.pad(j < 2 ? 'right' : 'down'); if (j > 0) v.pad('press'); }
+      if (v.held) v.pad('back'); else await until(() => A.R().pool[0].at + '' !== was, 'the move comes back from the host');
+      check(A.d.querySelectorAll('#runBody .bag .bp').length === 1, 'and the screen was not drawn again'); }
     A.click(A.$('btnBeginRun')); check(/^Lose \d+ crowns\?$/.test(A.$('btnBeginRun').textContent) && A.R().phase === 'start-shop', 'the warning shows in co-op');
     A.click(A.$('btnBeginRun')); await until(() => A.R().phase === 'map' && A.R().crowns === 0, 'that player begins');
     check(H.R().phase === 'start-shop', 'the host still shops');

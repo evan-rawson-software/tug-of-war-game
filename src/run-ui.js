@@ -76,7 +76,7 @@
     heart: '<svg class="ico heart" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z" fill="#C8443A" stroke="#F3A79C" stroke-width="1"/></svg>',
     crown: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#D9A441" stroke="#F0CF85"/><path d="M5.5 13 L6.3 7.5 L8.5 10 L10 6.5 L11.5 10 L13.7 7.5 L14.5 13Z" fill="#6B4A12"/></svg>',
     relic: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2 L17 8 L10 18 L3 8Z" fill="#7E5BC2" stroke="#D9C8FF"/><path d="M3 8h14M10 2 7 8l3 10 3-10z" stroke="#D9C8FF" stroke-width=".8" fill="none"/></svg>',
-    pool: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="6" y="2" width="11" height="14" rx="2" fill="#3A3440" stroke="#A9A294"/><rect x="3" y="4.5" width="11" height="14" rx="2" fill="#26232C" stroke="#D9A441"/></svg>',
+    bag: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><g fill="#26232C" stroke="#D9A441" stroke-width="1.6"><rect x="2" y="2" width="7" height="7" rx="1.4"/><rect x="11" y="2" width="7" height="7" rx="1.4"/><rect x="2" y="11" width="7" height="7" rx="1.4"/><rect x="11" y="11" width="7" height="7" rx="1.4"/></g></svg>',
   };
   // rule relics (owner's decision after the ninth playtest): each has its own mark, so it reads apart from the tag relics' gem
   const RULE_ICON = {
@@ -111,8 +111,8 @@
     $('hudLives').setAttribute('aria-label', 'Lives: ' + run.lives + ' of ' + MAX_LIVES);
     $('hudCrowns').innerHTML = ICON.crown + '<span>' + run.crowns + '</span>';
     $('hudCrowns').setAttribute('aria-label', 'Crowns: ' + run.crowns);
-    $('hudPool').innerHTML = ICON.pool + '<span>' + run.pool.length + '</span><span class="lbl">Deck</span>';
-    $('hudPool').setAttribute('aria-label', 'Your deck: ' + run.pool.length + (run.pool.length === 1 ? ' building' : ' buildings') + '. Tap to list it.');
+    $('hudPool').innerHTML = ICON.bag + '<span class="lbl">Inventory</span>';
+    $('hudPool').setAttribute('aria-label', 'Inventory: ' + run.pool.length + (run.pool.length === 1 ? ' building' : ' buildings'));
     renderRelicRow();
   }
   // the relics you hold, one icon each under the bar's left end; the name and effect show on hover, focus and tap (cards.js tooltips)
@@ -132,10 +132,12 @@
     st.setProperty('--relicH', row.hidden ? '0px' : row.offsetHeight + 4 + 'px');
   }
   function hudOn(on) { $('runHud').hidden = !on; document.body.classList.toggle('inrun', on); document.body.classList.toggle('incoop', on && !!room); renderTeam(); renderRelicRow(); }
-  function modal(title, nodes) {
+  let onClose = null; // runs when the player closes the box (not when a new screen takes it away)
+  function modal(title, nodes, closed) {
+    onClose = closed || null;
     const box = $('runModalBox'); box.innerHTML = '';
     const top = el('div', 'secH', `<span>${title}</span>`); top.style.marginTop = '0';
-    top.appendChild(btn('Close', '', () => { $('runModal').hidden = true; }, 'btnModalClose'));
+    top.appendChild(btn('Close', '', () => { $('runModal').hidden = true; if (onClose) onClose(); }, 'btnModalClose'));
     box.appendChild(top); nodes.forEach(n => box.appendChild(n));
     $('runModal').hidden = false;
   }
@@ -143,11 +145,26 @@
     if (!run.relics.length) return [el('div', 'mute', 'No relics yet.')];
     return run.relics.map(id => el('div', 'row', relicIcon(id) + `<div class="grow">${esc(Run.describeRelic(id))}</div>`));
   }
-  function poolCards() {
-    const wrap = Cards.shelf(run.pool.map(p => ({ def: defOf(p), badge: poolBadge(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })),
-      { sel: -1, label: 'Your deck' });
-    setTimeout(wrap.settle, 0);
-    return [wrap];
+  // ---------- the inventory (bag-ui.js): in its own box, and under the wares in both shops ----------
+  let bag = null; // the one on the page
+  let bagOpen = false; // the box is up: a sale in it redraws the screen behind, and it stays
+  const bagView = o => bag = BagUI.view(Object.assign({ run: () => run, defOf, title: poolTitle, twoTap,
+    onArrange: l => { if (call('arrange', l) !== false) save(); }, onSell: k => act(call('shopSell', k)) }, o));
+  const toBag = () => { if (bag.box.scrollIntoView) bag.box.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+  // the inventory in a box. take: a building offered that has no room yet, { i: its place in the offer }: it waits there until it fits
+  function openBag(take) {
+    if (!run) return;
+    const o = run.offer, id = take && o.buildings[take.i];
+    const v = bagView({ id: 'bagBox', modal: true, sell: Run.canSell(run), extras: !take ? null : w => {
+      const out = [];
+      if (o.canSkip) out.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(call('skip')); }));
+      const t = btn('Take ' + esc(Game.DEF[id].name), 'gold', () => { if (!w.allPlaced()) return; logMark = run.log.length; act(call('pick', 'building', take.i, w.layout())); }, 'btnBagTake'); t.disabled = !w.allPlaced(); out.push(t);
+      return out;
+    } });
+    modal('Inventory', [themeCounts(run.pool.map(defOf)), v.el], () => { BagUI.reset(); bagOpen = false; if (bag === v) bag = null; });
+    bagOpen = true;
+    if (take) { v.hold(id); v.choose(Bag.NEW); }
+    v.box.dataset.padDefault = '1'; if (document.body.classList.contains('pad-on')) v.box.focus({ preventScroll: true });
   }
   const tagChanged = p => p && (p.faction !== Game.DEF[p.id].faction || p.element !== Game.DEF[p.id].element);
   const poolTitle = p => (p ? upName(p) : '') + (tagChanged(p) ? ' <span class="chip">Tag changed</span>' : '');
@@ -184,6 +201,7 @@
   function call(name, ...args) {
     if (!room) return Run[name].apply(null, [run].concat(args));
     if (room.host) { if (Coop.act(room.coop, 0, name, args)) hostChanged(); return false; }
+    if (name === 'arrange' && room.pend) { room.bag = args[0]; return false; } // moved about while an action is on its way: sent when its answer comes
     if (room.pend && Date.now() - room.pend < 2500) return false; // one action at a time, so a double tap can't take two rewards
     room.pend = Date.now(); room.net.send({ t: 'act', name, args, pv: room.pv }); return false;
   }
@@ -315,7 +333,7 @@
 
   // ----- everyone else: actions go to the host, views and battles come back -----
   function clientMsg(m) {
-    if (m.t === 'view') { room.pv = m.pv; room.pend = 0; onView(m.v); return; }
+    if (m.t === 'view') { room.pv = m.pv; room.pend = 0; onView(m.v); const l = room.bag; room.bag = null; if (l && !room.pend && Bag.valid(run, l)) call('arrange', l); return; }
     if (m.t === 'bstart') {
       $('runModal').hidden = true; $('runBar').hidden = true; hudOn(false);
       const r = room;
@@ -329,7 +347,8 @@
   function onView(v) {
     const first = !run, old = room.sig, c = v.coop;
     run = v;
-    room.sig = JSON.stringify(Object.assign({}, v, { coop: [c.phase, c.ready[c.me], c.votes[c.me]] }));
+    // (where your buildings lie in the inventory is left out: you moved them there, and the grid already shows it)
+    room.sig = JSON.stringify(Object.assign({}, v, { pool: v.pool.map(p => Object.assign({}, p, { at: 0 })), coop: [c.phase, c.ready[c.me], c.votes[c.me]] }));
     renderTeam();
     if (B.busy()) return; // a battle or its report is up: the next screen comes after Continue
     const onMap = !$('screenMap').hidden && run.phase === 'map';
@@ -373,9 +392,13 @@
   const placeKey = () => !run ? '' : [run.phase, run.at, !!(run.offer && run.offer.relics && run.offer.relics.length)].join('/');
   let lastPlace = '';
   function go() {
-    const same = lastPlace && lastPlace === placeKey(), y = window.scrollY || 0, f = document.activeElement && document.activeElement.id;
+    const same = lastPlace && lastPlace === placeKey(); if (!same) BagUI.reset(); // pieces still being moved about only outlive a redraw of the same screen
+    const y = window.scrollY || 0, f = document.activeElement && document.activeElement.id;
+    if (same) renderMap.keep = true;
+    const kept = same && bagOpen; bagOpen = false;
     lastPlace = placeKey();
     draw();
+    if (kept && $('runModal').hidden) openBag();
     if (!same || $('screenRun').hidden) return;
     window.scrollTo(0, y);
     const b = f && $(f); if (b && b !== document.activeElement && !b.disabled) b.focus({ preventScroll: true });
@@ -592,7 +615,9 @@
     if ((o.buildings || []).length) {
       sec(o.upgrades && o.upgrades.length ? 'Take a building' : 'Take one building', 'buildings');
       // the shop-style shelf (cards.js): tap a building for its stats and the Take button; a mouse hover shows the stats too
-      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], badge: goldCost(Game.DEF[id]), actions: () => [btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); })] })),
+      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], badge: goldCost(Game.DEF[id]), actions: () => [Bag.spot(run, id)
+        ? btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); })
+        : btn('Make room', 'gold take', () => openBag({ i }))] })),
         { label: 'Buildings offered', tut: 'reward-cards' });
       body.appendChild(shelfB); shelfB.settle();
     }
@@ -611,6 +636,8 @@
     const bar = [];
     if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(call('skip')); }, 'btnSkip'));
     setBar(bar);
+    // a building sold to make room redraws the offer: the one that waits is still waiting
+    const w = BagUI.waiting(), wi = w ? o.buildings.indexOf(w) : -1; if (wi >= 0) openBag({ i: wi });
   }
   // a head start card (replaced the run's versions A and B, Evan 2026-12-19): the building, its level now and after, one button.
   // At level 4 and up it asks for its path when you place it in battle; the paths are on the card.
@@ -627,10 +654,27 @@
 
   // ---------- shops: the starting shop and the markets on the road share these ----------
   function buyBtn(it, i) {
-    const why = Run.buyBlock(run, i);
-    const b = btn(why === 'sold' ? 'Sold' : why === 'spawner' ? 'Buy units first' : `Buy: ${it.price} crowns`, why === 'sold' ? '' : 'gold', () => act(call('shopBuy', i)));
-    b.disabled = !!why; b.dataset.shop = i; return b;
+    const why = Run.buyBlock(run, i), tight = why === 'room';
+    const b = btn(why === 'sold' ? 'Sold' : why === 'spawner' ? 'Buy units first' : tight ? 'Make room' : `Buy: ${it.price} crowns`, why === 'sold' ? '' : 'gold', () => {
+      // no place for it, or pieces are still being moved about: it waits in the inventory under the wares until everything fits
+      if (it.kind === 'building' && bag && (tight || !bag.allPlaced())) { bag.hold(it.id); bag.choose(Bag.NEW); toBag(); return; }
+      act(call('shopBuy', i));
+    });
+    b.disabled = !!why && !tight; b.dataset.shop = i; return b;
   }
+  // the inventory under the wares: what you buy lands in it, and it is where buildings are turned, moved and (at a market) sold.
+  // shelf: the wares; at(k): the shop item behind the shelf's tile k
+  function shopBag(body, sell) {
+    body.appendChild(themeCounts(run.pool.map(defOf)));
+    const v = bagView({ sell, extras: w => {
+      const i = w.waiting ? run.shop.items.findIndex(it => it.kind === 'building' && !it.sold && it.id === w.waiting) : -1; if (i < 0) return [];
+      const b = btn(`Buy: ${run.shop.items[i].price} crowns`, 'gold', () => { if (w.allPlaced()) act(call('shopBuy', i, w.layout())); }, 'btnBagBuy'); b.disabled = !w.allPlaced(); return [b];
+    } });
+    if (v.waiting && !run.shop.items.some(it => it.kind === 'building' && !it.sold && it.id === v.waiting)) v.hold('');
+    body.appendChild(v.el); return v;
+  }
+  // choosing another ware lets the one that waits in the inventory go
+  const otherWare = it => { if (bag && bag.waiting && it.id !== bag.waiting) bag.hold(''); };
   // a shelf tile's price, Sold mark and Buy button; badge: anything else to show on it while it's for sale
   const wareTile = (it, i, badge) => ({ price: it.sold ? null : it.price, poor: !it.sold && run.crowns < it.price, cls: it.sold ? 'sold' : '',
     badge: it.sold ? '<span class="own">Sold</span>' : badge || '', actions: () => [buyBtn(it, i)] });
@@ -651,21 +695,15 @@
     }
     body.appendChild(h);
     const shelfS = Cards.shelf(items.map((it, i) => Object.assign(wareTile(it, i, goldCost(Game.DEF[it.id])), { def: Game.DEF[it.id] })),
-      { sel: startSel.i, label: 'For sale', tut: 'start-wares', hostCls: 'startWares', onSel: i => { startSel.i = i; } });
+      { sel: startSel.i, label: 'For sale', tut: 'start-wares', hostCls: 'startWares', onSel: i => { startSel.i = i; otherWare(items[i]); } });
     body.appendChild(shelfS); shelfS.settle();
-    if (run.pool.length) {
-      const defs = run.pool.map(defOf);
-      body.appendChild(el('div', 'secH', '<span>Your deck</span>'));
-      body.appendChild(themeCounts(defs));
-      const deck = Cards.shelf(defs.map(def => ({ def })), { sel: -1, label: 'Your deck', hostCls: 'deckShelf' });
-      body.appendChild(deck); deck.settle();
-    }
+    shopBag(body, false);
     // one key for the whole visit: the 3D stall swaps its wares instead of being built again
     marketScene('start' + run.seed, items, i => shelfS.select(i));
     const can = Run.canStart(run), go2 = btn(can ? 'Begin run' : 'Buy units first', 'gold', () => act(call('leave')), 'btnBeginRun');
     go2.disabled = !can;
     if (armed === 'begin') armed = ''; // a purchase or a reroll since the first tap: ask again
-    if (can && items.some((it, i) => !Run.buyBlock(run, i))) twoTap(go2, 'begin', 'Begin run', `Lose ${run.crowns} crowns?`, () => act(call('leave')));
+    if (can && items.some((it, i) => [null, 'room'].includes(Run.buyBlock(run, i)))) twoTap(go2, 'begin', 'Begin run', `Lose ${run.crowns} crowns?`, () => act(call('leave')));
     setBar([go2]);
     if (keep) window.scrollTo(0, y);
   }
@@ -691,13 +729,17 @@
     const dealLine = (it, full) => it.dealGone ? '' : `Usually ${full} crowns.` + (one ? ' Only one deal.' : '');
     // the market is one shelf (cards.js): tap a ware for its stats and the Buy button; a mouse hover shows the stats too
     const full = it => it.kind === 'building' ? Run.RUN_CFG.price[Game.DEF[it.id].rarity] : Run.RUN_CFG.relicPrice;
-    const order = ['building', 'relic', 'tower'].flatMap(k => items.map((it, i) => [it, i]).filter(x => x[0].kind === k));
+    const order = ['building', 'relic', 'room', 'tower'].flatMap(k => items.map((it, i) => [it, i]).filter(x => x[0].kind === k));
     const wares = order.map(([it, i]) => {
       const deal = it.cheap || it.dealGone;
       const base = wareTile(it, i, deal ? `<span class="stat goldt deal" data-tip="${esc(dealLine(it, full(it)))}">${it.dealGone ? 'Full price' : 'Deal'}</span>` : '');
       const dealHtml = deal ? `<div class="stat goldt">${dealLine(it, full(it))}</div>` : '';
       if (it.kind === 'building') return Object.assign(base, { def: Game.DEF[it.id], detail: () => Cards.sheet(Game.DEF[it.id], { extra: dealHtml }) });
       if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: relicIcon(it.id), detail: () => `<div class="ih"><span class="pv big">${relicIcon(it.id)}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
+      if (it.kind === 'room') { // more inventory (Evan, 2026-12-22: "Buy it at markets"); it stays for sale at a higher price
+        const ic = Cards.icon.stat('room', it.sold ? '' : '+' + it.amount, 'Tiles');
+        return Object.assign(base, { name: 'Extra room', icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">Extra room</b></div></div>` + (it.sold ? '' : `<div class="ab">Opens ${it.amount} more tiles in your inventory.</div>`) });
+      }
       const nm = 'Tower ' + (it.id === 'hp' ? 'walls' : 'arrows'), ic = Cards.icon.stat(it.id === 'hp' ? 'walls' : 'arrows', '+' + it.amount, nm);
       return Object.assign(base, { name: nm, icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">${nm}</b></div></div><div class="ab">${towerItemText(it)}</div><div class="stat">${towerLine()}</div>` });
     });
@@ -705,18 +747,10 @@
     body.appendChild(el('div', 'secH', '<span>For sale</span>'));
     // after a purchase the ware you bought stays the one that's open, so nothing jumps
     const here = run.seed + '@' + run.at, keep = shopSel.here === here && wares[shopSel.i] ? shopSel.i : firstBuy < 0 ? 0 : firstBuy; shopSel = { here, i: keep };
-    const shelfS = Cards.shelf(wares, { sel: keep, onSel: i => { shopSel = { here, i }; }, label: 'For sale', tut: 'shop-wares' });
+    const shelfS = Cards.shelf(wares, { sel: keep, onSel: i => { shopSel = { here, i }; otherWare(order[i][0]); }, label: 'For sale', tut: 'shop-wares' });
     body.appendChild(shelfS); shelfS.settle();
     marketScene('shop' + run.seed + '@' + run.at, items, i => { const j = order.findIndex(x => x[1] === i); if (j >= 0) shelfS.select(j); });
-    body.appendChild(el('div', 'secH', '<span>Sell a building</span>'));
-    run.pool.forEach(p => {
-      const d = defOf(p), v = Run.sellValue(run, p.key);
-      const r = el('div', 'row sellrow', Cards.preview(d) + `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="cb">${Cards.badges(d)}</div></div>`);
-      const label = `+${v} crowns`;
-      const b = el('button', 'btn', label); b.dataset.sell = p.key;
-      twoTap(b, 'sell' + p.key, label, 'Sell?', () => act(call('shopSell', p.key)));
-      r.appendChild(b); body.appendChild(r);
-    });
+    shopBag(body, true);
     setBar([btn('Leave market', 'gold', () => act(call('leave')), 'btnLeaveNode')]);
   }
   function towerItemText(it) {
@@ -862,11 +896,12 @@
   $('btnLoadBack').onclick = () => room ? confirmLeave() : toTitle();
   $('hudMenu').onclick = openMenu;
   $('btnCoop').onclick = () => { if (!room) coopScreen(); };
-  $('hudPool').onclick = () => modal('Your deck', poolCards());
+  // both shops show the inventory under their wares: there the button brings it into view
+  $('hudPool').onclick = () => { if (/shop$/.test(run.phase) && bag && bag.box.isConnected) toBag(); else openBag(); };
   window.addEventListener('resize', () => { if (run) renderRelicRow(); }); // the row may wrap differently
   $('runModal').onclick = ev => { if (ev.target === $('runModal')) $('runModal').hidden = true; };
   window.addEventListener('resize', () => { if (run && run.phase === 'map' && !$('screenMap').hidden) { renderMap.keep = true; renderMap(); } });
   toTitle();
   Object.defineProperty(window, '__run', { get: () => run, configurable: true });
-  window.__runUi = { go, toTitle, save };
+  window.__runUi = { go, toTitle, save, bag: () => bag };
 })();

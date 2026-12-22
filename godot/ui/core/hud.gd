@@ -68,8 +68,9 @@ func _sep() -> Control:
 	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return r
 
-func refresh(run: Dictionary) -> void:
+func refresh(run: Dictionary, inventory := _deck.visible) -> void:
 	if run.is_empty(): return
+	_deck.visible = inventory
 	for ch in _hearts.get_children(): ch.queue_free()
 	var mx := int(Run.CFG().lives)
 	for i in mx:

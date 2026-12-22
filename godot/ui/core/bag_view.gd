@@ -38,6 +38,7 @@ var _shelf_px := 170.0
 var _top := COUNTS + 4              # where a side shelf begins
 var _always := false                # the shelf and the stall show the whole time (a building waits for room); else only when used
 var _tray := false
+var _carry := true                   # the shelf also shows while a piece is carried
 var _open := {}
 var _pieces := {}                   # key -> Piece
 var _aside: Array = []              # keys on the shelf, in the order they came
@@ -65,6 +66,7 @@ func setup(m: Node, o := {}) -> Control:
 	var g := grid_px()
 	custom_minimum_size = Vector2(g.x + 14 + _shelf_px, g.y) if _side else Vector2(g.x, g.y + 14 + _shelf_px)
 	size = custom_minimum_size
+	_carry = not o.has("tray")
 	if o.has("tray"): _top = g.y - float(o.tray) + 8
 	_over = Control.new(); _over.mouse_filter = Control.MOUSE_FILTER_IGNORE; _over.z_index = 2
 	_over.size = size
@@ -115,7 +117,7 @@ func refresh() -> void:
 	if sel != "" and not layout.has(sel): choose("")
 	# what each building sells for, wherever selling is open
 	var selling: bool = can_sell and Run.canSell(run)
-	for k in _pieces: _pieces[k].set_tag(int(Run.sellValue(run, k)) if selling and k != Bag.NEW else 0)
+	for k in _pieces: _pieces[k].set_tag(int(Run.sellValue(run, k)) if selling and k != Bag.NEW and Run.canSell(run, k) else 0)
 	if _counts: _counts.get_child(0).refresh(run)
 	_settle(false)
 
@@ -163,7 +165,7 @@ func has_stall() -> bool: return _stall != null
 # pieces on the shelf, the carried one aside
 func waiting() -> bool: return _aside.any(func(k): return _held.is_empty() or _held.key != k)
 # an empty shelf doesn't show (Evan's pictures, 2026-12-22: empty trays took a lot of space): only while something waits or is carried
-func _tray_on() -> bool: return _always or waiting() or (not _held.is_empty() and not _held.keys)
+func _tray_on() -> bool: return _always or waiting() or (_carry and not _held.is_empty() and not _held.keys)
 
 # the chosen building's sheet with its Turn and Sell buttons, for the screen's parchment
 func fill_sheet(box: Container, k: String) -> void:
@@ -186,7 +188,7 @@ func fill_sheet(box: Container, k: String) -> void:
 		t.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
 		t.custom_minimum_size = Vector2(200, 64)
 		h.add_child(t)
-	if e != null and has_stall() and Run.canSell(main.run):
+	if e != null and has_stall() and Run.canSell(main.run, k):
 		var s := Kit.btn("Sell  +%d" % int(Run.sellValue(main.run, k)), "", null, "", "coin")
 		s.icon = Icons.run_icon("crown", 64)
 		s.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -281,8 +283,8 @@ func _make_stall() -> void:
 func _show_stall() -> void:
 	if _stall == null: return
 	var k: String = _held.key if not _held.is_empty() else sel
-	var good: bool = k != "" and k != Bag.NEW and Run.entry(main.run, k) != null and Run.canSell(main.run)
-	_stall.visible = (good and not _held.is_empty() and not _held.keys) or ((_always or new_id != "") and Run.canSell(main.run))
+	var good: bool = k != "" and k != Bag.NEW and Run.entry(main.run, k) != null and Run.canSell(main.run, k)
+	_stall.visible = (good and not _held.is_empty() and not _held.keys and _tray_on()) or ((_always or new_id != "") and Run.canSell(main.run))
 	if not good or _armed != k: _stall_armed = false
 	_stall_l.text = "Sell" if not good else ("Sell?" if _stall_armed else "Sell\n+%d" % int(Run.sellValue(main.run, k)))
 	_stall.modulate = Color(1.4, 1.3, 1.05) if good and _stall_rect().has_point(_at) else (Color.WHITE if good else Color(1, 1, 1, 0.6))
@@ -290,7 +292,7 @@ func _show_stall() -> void:
 # a click on the stall sells the chosen building; it asks once first
 var _stall_armed := false
 func _press_stall() -> void:
-	if sel == "" or sel == Bag.NEW or not Run.canSell(main.run):
+	if sel == "" or sel == Bag.NEW or not Run.canSell(main.run, sel):
 		GameAudio.ui("deny")
 		return
 	if _stall_armed and _armed == sel: sell(sel); return
@@ -300,7 +302,7 @@ func _press_stall() -> void:
 	_show_stall()
 
 func sell(k: String) -> void:
-	if k == "" or k == Bag.NEW or not Run.canSell(main.run):
+	if k == "" or k == Bag.NEW or not Run.canSell(main.run, k):
 		GameAudio.ui("deny")
 		return
 	_held = {}
@@ -429,7 +431,7 @@ func _shake(p: Control) -> void:
 func _drop() -> void:
 	if _held.is_empty(): return
 	var k: String = _held.key
-	if can_sell and not _held.keys and _stall_rect().has_point(_at) and k != Bag.NEW and Run.canSell(main.run):
+	if _stall != null and _stall.visible and not _held.keys and _stall_rect().has_point(_at) and k != Bag.NEW and Run.canSell(main.run, k):
 		sell(k)
 		return
 	var l := _landing()

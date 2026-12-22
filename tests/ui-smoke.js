@@ -141,7 +141,7 @@ async function main() {
     check(look(i0).textContent === `Buy: ${price} crowns`, 'buy button'); click(buyB());
     check(R().pool.length === 1 && R().crowns === 160 - price && items()[i0].sold, 'bought a building');
     check(tiles()[i0].classList.contains('sold') && /Sold/.test(tiles()[i0].textContent) && tiles()[i0].classList.contains('on') && buyB().disabled && w.__scrolled === 240, 'it reads Sold and the shelf keeps its place');
-    check(d.querySelectorAll('#runBody .deckShelf .card').length === 1 && d.querySelectorAll('#runBody .themes .themeN').length === 2 && d.querySelectorAll('#runBody .themeN')[0].querySelectorAll('.pips i').length === 3, 'your deck, with faction and element counts');
+    check(d.querySelectorAll('#runBody .bag .bp').length === 1 && d.querySelectorAll('#runBody .themes .themeN').length === 2 && d.querySelectorAll('#runBody .themeN')[0].querySelectorAll('.pips i').length === 3, 'your inventory, with faction and element counts');
     check(tiles().every((t, i) => items()[i].sold || t.querySelector('.wp').classList.contains('poor') === (items()[i].price > R().crowns)), 'wares you cannot afford are marked');
     // crowns left that could still buy something: a second tap
     check(!begin().disabled && begin().textContent === 'Begin run', 'one unit building is enough to begin');
@@ -162,8 +162,18 @@ async function main() {
   // buy what fits, then begin
   function quickShop() {
     for (let i; (i = R().shop.items.findIndex((it, k) => !w.Run.buyBlock(R(), k))) >= 0;) { look(i); click(buyB()); }
-    click($('btnBeginRun')); check(R().phase === 'map' && R().crowns === 0, 'begins at once with nothing left to buy');
+    const full = R().shop.items.some((it, k) => w.Run.buyBlock(R(), k) === 'room'); // what's left has no room: the leftover crowns still ask first
+    click($('btnBeginRun')); if (full) click($('btnBeginRun')); check(R().phase === 'map' && R().crowns === 0, 'begins at once with nothing left to buy');
   }
+
+  // takes the first thing offered; a building with no room is skipped from the inventory that opens
+  function takeOne() {
+    const b = d.querySelector('#runBody .take'), tight = b.textContent === 'Make room', n = R().pool.length; click(b);
+    if (!tight) return;
+    noRoom++; check(!$('runModal').hidden && d.querySelector('#runModalBox .bagTray .bagStall') && $('btnBagTake').disabled && R().phase === 'reward', 'no room: the inventory opens with it waiting');
+    click(btnByText($('runModalBox'), /^Skip/)); check(R().phase === 'map' && R().pool.length === n && $('runModal').hidden, 'and Skip leaves it');
+  }
+  let noRoom = 0;
 
   // ---- a run through the screens ----
   click($('btnNewRun'));
@@ -172,8 +182,8 @@ async function main() {
   check(R().phase === 'map' && R().crowns === 0 && R().shop === null && shown('screenMap'), 'the run begins on the map with no crowns left over');
   check(d.querySelectorAll('#mapField .node.reach').length === Run_reach().length, 'reachable nodes highlighted');
   function Run_reach() { return w.Run.reachable(R()); }
-  click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === R().pool.length, 'deck list'); click($('btnModalClose'));
-  check(!/Crowns|Relics|Pool|floors/i.test($('runHud').textContent) && /Deck/.test($('hudPool').textContent) && !$('hudSettings') && !$('hudRelics'), 'the top bar says no more than it needs');
+  click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.bag .bp').length === R().pool.length, 'the inventory'); click($('btnModalClose'));
+  check(!/Crowns|Relics|Pool|floors/i.test($('runHud').textContent) && /^Inventory$/.test($('hudPool').textContent) && !$('hudSettings') && !$('hudRelics'), 'the top bar says no more than it needs');
   check($('relicRow').hidden, 'no relic row without relics');
   R().relics.push('r_kinship'); w.__runUi.go();
   { const b = d.querySelector('#relicRow button'); check(!$('relicRow').hidden && b && /Kinship Rune: /.test(b.getAttribute('aria-label')), 'a relic shows as an icon with its name and effect');
@@ -228,14 +238,14 @@ async function main() {
         seen.skip = 1; click($('btnSkip'));
       } else {
         if ($('btnRerollB') && !$('btnRerollB').disabled) { const before = o.buildings.join(); click($('btnRerollB')); check(R().offer.buildings.join() !== before, 'reroll changed the offer'); }
-        click(d.querySelector('#runBody .take'));
+        takeOne();
       }
     } else if (ph === 'shop') {
       check(shown('screenRun') && /Market|Shop/.test(d.querySelector('#runBody .banner').textContent), 'shop screen');
       const buy = [...d.querySelectorAll('#runBody button[data-shop]')].find(b => !b.disabled);
-      if (buy) { const c = run.crowns; click(buy); check(R().crowns < c, 'bought something'); }
-      const sell = d.querySelector('#runBody button[data-sell]');
-      if (sell && run.pool.length > 1) { const n = run.pool.length; click(sell); click(d.querySelector(`#runBody button[data-sell="${sell.dataset.sell}"]`)); check(R().pool.length === n - 1, 'sold a building'); }
+      if (buy) { const c = run.crowns, tight = buy.textContent === 'Make room'; click(buy); check(tight ? R().crowns === c && $('btnBagBuy') : R().crowns < c, 'bought something, or it waits for room'); }
+      const k = run.pool.find(e => w.Run.canSell(R(), e.key));
+      if (k && run.pool.length > 1) { const n = run.pool.length, v = w.__runUi.bag(); v.choose(k.key); const sell = () => d.querySelector(`#runBody button[data-sell="${k.key}"]`); click(sell()); check(sell().textContent === 'Sell?', 'asks first'); click(sell()); check(R().pool.length === n - 1, 'sold a building'); }
       click($('btnLeaveNode'));
     } else if (ph === 'event') {
       check(shown('screenRun'), 'event screen');
@@ -275,7 +285,7 @@ async function main() {
     const run = R();
     if (run.phase === 'map') { const n = Run_reach().map(id => w.Run.node(run, id)).find(x => x.enemy) || w.Run.node(run, Run_reach()[0]); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
     else if (run.phase === 'loadout') { if (shown('screenLoadout')) { if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick')); click($('btnStart')); } await fight('lose'); }
-    else if (run.phase === 'reward') click(d.querySelector('#runBody .take'));
+    else if (run.phase === 'reward') takeOne();
     else click($('btnLeaveNode'));
   }
   check(R().result === 'lost' && R().lives === 0 && /Run lost/.test(d.querySelector('#runBody .banner h2').textContent), 'run lost by lives');
@@ -331,6 +341,56 @@ async function main() {
   click($('btnContinueRun')); check(R().phase === 'start-shop' && R().pool.length === 1 && R().crowns === 20 && R().shop.items[1].sold, 'a reload keeps the shop and what was bought');
   check(errors.length === 0, 'no errors: ' + errors.join('\n')); w.close();
   console.log('refresh/continue: ok');
+  await inventory(saved);
   console.log('ui-smoke: all checks passed');
 }
+
+// ---- the inventory (src/bag-ui.js): drag, turn, set aside, a second finger, the controller's keys, no room, room for sale ----
+async function inventory(saved) {
+  const run0 = JSON.parse(saved['tugofwar.run.v1']), P = [['h_earth', [0, 0, 0]], ['e_shadow', [0, 1, 0]], ['d_frost', [4, 3, 0]]];
+  Object.assign(run0, { phase: 'map', at: null, visited: [], offer: null, shop: null, event: null, inBattle: null, crowns: 500, bag: { open: 20 }, relics: [],
+    pool: P.map(([id, at], i) => ({ key: 'q' + i, id, head: i ? 0 : 1, faction: 'Humans', element: 'Earth', at })) });
+  const dom = boot({ 'tugofwar.run.v1': JSON.stringify(run0) }), w = dom.window, d = w.document, $ = id => d.getElementById(id), R = () => w.__run, V = () => w.__runUi.bag();
+  const SH = { h_earth: [[0, 0], [1, 0], [2, 0]], e_shadow: [[0, 0], [0, 1], [1, 1]], d_frost: [[0, 0]], h_storm: [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], de_frost: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]] };
+  for (const id in SH) w.DATA.BUILDINGS.find(b => b.id === id).shape = SH[id];
+  // a layout for the test browser: the grid is 320 by 240 at (0, 0), 40 a tile; the tray under it, the stall at its right end
+  w.HTMLElement.prototype.getBoundingClientRect = function () { const c = this.className || '', r = (x, y, W, H) => ({ left: x, top: y, right: x + W, bottom: y + H, width: W, height: H, x, y }); return c.includes('bagIn') ? r(0, 0, 320, 240) : c.includes('bagStall') ? r(250, 255, 70, 85) : c.includes('bagTray') ? r(0, 250, 320, 90) : r(0, 400, 10, 10); };
+  const at = (x, y) => [x * 40 + 20, y * 40 + 20];
+  const fire = (type, p, o) => { const e = new (w.PointerEvent || w.MouseEvent)(type, Object.assign({ bubbles: true, cancelable: true, clientX: p[0], clientY: p[1], button: 0 }, o)); for (const k of ['pointerId', 'pointerType', 'isPrimary']) if (e[k] === undefined || e[k] === '' || e[k] === 0) Object.defineProperty(e, k, { value: Object.assign({ pointerId: 1, pointerType: 'mouse', isPrimary: true }, o)[k] }); V().box.dispatchEvent(e); };
+  const drag = (a, b, mid) => { fire('pointerdown', a); fire('pointermove', [a[0] + 10, a[1]]); fire('pointermove', b); if (mid) mid(); fire('pointerup', b); };
+  const pos = i => (R().pool.find(e => e.key === 'q' + i) || {}).at + '';
+  $('btnContinueRun').click(); $('hudPool').click();
+  check(d.querySelectorAll('#runModalBox .bp').length === 3 && /Lv 2/.test(d.querySelector('#runModalBox .bp[data-key=q0]').textContent) && d.querySelector('#runModalBox .bagTray').hidden, 'three pieces, one at level 2, no tray');
+  drag(at(1, 0), at(3, 2)); check(pos(0) === '2,2,0' && JSON.parse(w.localStorage.getItem('tugofwar.run.v1')).pool[0].at + '' === '2,2,0', 'dragged, and saved: ' + pos(0));
+  drag(at(3, 2), at(3, 1), () => fire('mousedown', at(3, 1), { button: 2 })); check(pos(0) === '3,0,1', 'the right button turns it about the tile it is held by: ' + pos(0));
+  drag(at(3, 1), at(3, 1), () => fire('pointerdown', at(5, 5), { pointerId: 2, pointerType: 'touch', isPrimary: false })); check(pos(0) === '2,1,0' || pos(0) === '2,1,2', 'so does a second finger: ' + pos(0));
+  const was = pos(0); drag(at(3, 1), at(7, 5)); check(pos(0) === was && V().allPlaced(), 'boarded-up tiles refuse it');
+  drag(at(4, 3), at(3, 1)); check(V().aside().join() === 'q0' && pos(2) === '4,3,0' && !d.querySelector('#runModalBox .bagTray').hidden, 'dropped on another, that one is set aside and nothing is saved yet');
+  $('btnModalClose').click(); $('hudPool').click(); check(V().allPlaced() && pos(0) === was && V().layout().q2 + '' === '4,3,0', 'closed half done, all is back');
+  // a click chooses, Turn turns, the controller lifts, moves, turns and puts down
+  fire('pointerdown', at(0, 1)); fire('pointerup', at(0, 1)); check(V().sel === 'q1' && d.querySelector('#runModalBox .bagInfo .nm').textContent === w.Game.DEF.e_shadow.name, 'a click shows its sheet');
+  $('bagBoxTurn').click(); check(pos(1).endsWith(',1'), 'Turn: ' + pos(1));
+  V().box.focus(); check(d.activeElement === V().box, 'focus');
+  { const v = V(); for (const k of ['up', 'left']) while (v.pad(k)); for (let i = 0; i < 4; i++) v.pad('right'); for (let i = 0; i < 3; i++) v.pad('down');
+    check(v.sel === 'q2', 'the controller reaches a piece'); v.pad('press'); check(v.held && v.held.keys, 'lifts it'); v.pad('left'); v.pad('press'); check(!v.held && pos(2) === '3,3,0', 'and puts it down one tile over: ' + pos(2));
+    v.pad('press'); v.pad('left'); check(v.pad('back') && pos(2) === '3,3,0' && !v.pad('back'), 'B puts it back, then is free to close'); }
+  // selling on the map: the box stays open; the last unit building is not for sale
+  { const c = R().crowns; V().choose('q2'); const s = () => d.querySelector('#runModalBox [data-sell]'); s().click(); s().click(); check(R().pool.length === 2 && R().crowns > c && !$('runModal').hidden && d.querySelectorAll('#runModalBox .bp').length === 2, 'sold on the map, and the inventory stays'); }
+  $('btnModalClose').click();
+  // a reward with no room: it waits, one is sold, it is placed and taken
+  Object.assign(R(), { phase: 'reward', at: 1, bag: { open: 10 }, offer: { kind: 'loss', buildings: ['de_frost'], upgrades: [], rerolls: {}, rerollCost: {}, canSkip: true, skipValue: 15 } });
+  R().pool[0].at = [0, 0, 0]; R().pool[1].at = [3, 0, 2]; w.__runUi.go();
+  const mk = d.querySelector('#runBody .take'); check(mk.textContent === 'Make room', 'Make room'); mk.click();
+  const row = () => d.querySelector('#runModalBox .bagActs').textContent; check(V().sel === 'new' && /Skip: \+15 crowns/.test(row()) && $('btnBagTake').disabled && !d.querySelector('#runModalBox .bagStall').hidden, 'Skip, Sell and Take show: ' + row());
+  drag(at(0, 0), [280, 300]); check(R().pool.length === 1 && !$('runModal').hidden && V().waiting === 'de_frost', 'dropped on the stall it is sold, and the new one still waits');
+  R().pool[0].at = [3, 1, 0]; R().bag.open = 16; w.__runUi.go(); { const v = V(); if (!v.allPlaced()) { v.hold(''); v.hold('de_frost'); } check(v.allPlaced() && !$('btnBagTake').disabled, 'with a place for it, Take lights up'); }
+  $('btnBagTake').click(); check(R().phase === 'map' && R().pool.some(e => e.id === 'de_frost') && $('runModal').hidden, 'taken');
+  // the market: room for sale, twice, then sold
+  Object.assign(R(), { phase: 'shop', crowns: 500, bag: { open: 20 }, shop: { items: [{ kind: 'room', id: 'room', amount: 6, price: 40, left: 2, sold: false }] } }); R().pool = R().pool.slice(0, 1); R().pool[0].at = [0, 0, 0]; w.__runUi.go();
+  const buy = () => d.querySelector('#runBody button[data-shop]'); check(/Extra room/.test($('runBody').textContent) && buy().textContent === 'Buy: 40 crowns', 'room for sale'); buy().click();
+  check(R().bag.open === 26 && R().crowns === 460 && buy().textContent === 'Buy: 55 crowns', 'opened 6 tiles'); buy().click(); check(R().bag.open === 32 && buy().disabled, 'twice a market');
+  check(errors.length === 0, 'no errors: ' + errors.join('\n')); w.close();
+  console.log('inventory: ok');
+}
+
 (async () => { await splash(); for (const s of SEEDS) { SEED = s; console.log('--- seed ' + s); await main(); } })().catch(e => { console.error(e.stack || e); if (errors.length) console.error(errors.join('\n')); process.exit(1); });

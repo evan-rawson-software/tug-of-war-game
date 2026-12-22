@@ -217,6 +217,7 @@ func play_run(r: int) -> void:
 						var c0 := float(run.crowns)
 						var price := float(items[i].price)
 						var room: bool = items[i].kind != "building" or Run.Bag.spot(run, items[i].id) != null
+						s.bag.hold("")     # choosing another ware lets a waiting one go
 						s._buy(i); await frames(2)
 						if not room:
 							ok(float(main.run.crowns) == c0 and main.screen.bag.new_id == items[i].id, "with no room nothing is paid and the building waits")
@@ -305,12 +306,12 @@ func bag_at(b: Control, t: Vector2i) -> Vector2:
 	return b.global_position + b._org() + (Vector2(t) + Vector2(0.5, 0.5)) * b.cell
 
 func bag_checks() -> void:
-	var shapes := {"h_earth": [[0, 0], [1, 0], [2, 0]], "e_shadow": [[0, 0], [0, 1], [1, 1]], "d_storm": [[0, 0]], "h_storm": [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], "de_frost": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]}
+	var shapes := {"h_earth": [[0, 0], [1, 0], [2, 0]], "e_shadow": [[0, 0], [0, 1], [1, 1]], "d_frost": [[0, 0]], "h_storm": [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], "de_frost": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]}
 	var had := {}
 	for id in shapes: had[id] = GD.DEF[id].get("shape"); GD.DEF[id].shape = shapes[id]
 	main.new_run(); await frames(2)
 	main.run.shop = null; main.run.phase = "map"; main.run.pool = []; main.run.crowns = 100.0
-	for id in ["h_earth", "e_shadow", "d_storm"]: Run.addToPool(main.run, id)
+	for id in ["h_earth", "e_shadow", "d_frost"]: Run.addToPool(main.run, id)
 	var P: Array = main.run.pool
 	P[0].at = [0, 0, 0]; P[1].at = [0, 1, 0]; P[2].at = [4, 3, 0]
 	main.go(); await frames(2)
@@ -401,15 +402,15 @@ func bag_checks() -> void:
 		s._shelf.select(1, true); await frames(2)
 		ok(s.bag.new_id == "" and s.bag.all_placed(), "market: choosing another ware lets it go")
 	# room for sale (Evan, 2026-12-22: "Buy it at markets"): it opens tiles at once and stays for sale at a higher price
-	main.run.shop = {"items": [{"kind": "room", "id": "room", "amount": 4.0, "price": 30.0, "sold": false}]}
+	main.run.shop = {"items": [{"kind": "room", "id": "room", "amount": 6.0, "price": 40.0, "left": 2, "sold": false}]}
 	var n_open := int(main.run.bag.open)
 	var cr := int(main.run.crowns)
 	main.go(); await frames(3)
 	s = main.screen
 	ok(not s.bag._tray_on(), "market: no tray while nothing waits")
 	find_button(s, "Buy").pressed.emit(); await frames(3)
-	ok(int(main.run.bag.open) == n_open + 4 and int(main.run.crowns) == cr - 30 and main.screen.bag._open.size() == n_open + 4, "market: room opens tiles")
-	ok(find_button(main.screen, "Buy: 40") != null, "market: the next room costs more")
+	ok(int(main.run.bag.open) == n_open + 6 and int(main.run.crowns) == cr - 40 and main.screen.bag._open.size() == n_open + 6, "market: room opens tiles")
+	ok(find_button(main.screen, "Buy: 55") != null, "market: the next room costs more")
 	# Skip from the inventory of a building with no room
 	main.run.bag.open = 5; main.run.shop = null; main.run.phase = "reward"
 	main.run.offer = Run.makeOffer(main.run, "loss"); main.run.offer.buildings = ["de_frost"]

@@ -854,7 +854,7 @@ static func makeShop(run: Dictionary) -> Dictionary:
 	items.append({"kind": "tower", "id": "hp", "amount": float(C.towerHp), "price": towerPrice(run), "sold": false})
 	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
 	if Bag.room_left(run) > 0:
-		items.append({"kind": "room", "id": "room", "amount": float(Bag.room_left(run)), "price": Bag.room_price(run), "sold": false})
+		items.append({"kind": "room", "id": "room", "amount": float(Bag.room_left(run)), "price": Bag.room_price(run), "left": int(Bag.cfg().perShop), "sold": false})
 	return {"items": items}
 
 # ---- the starting shop (src/run.js): buildings only, at the usual prices. You need at least one spawner to fight, so a buy
@@ -949,14 +949,15 @@ static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
 		run.tower[it.id] += it.amount
 		run.tower.bought += 1
 		log_(run, "Strengthened your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
-	elif it.kind == "room": # more inventory: it stays for sale at a higher price until the whole grid is open
+	elif it.kind == "room": # more inventory: it stays for sale at a higher price, perShop times at one market or until the whole grid is open
 		var n := Bag.grow(run, int(it.amount))
 		run.bag.bought = int(run.bag.get("bought", 0)) + 1
 		run.crowns -= it.price
 		log_(run, "Bought room for %d more tiles in your inventory." % n)
 		it.amount = float(Bag.room_left(run))
-		it.sold = it.amount == 0
-		if it.amount > 0:
+		it.left = int(it.left) - 1
+		it.sold = it.amount == 0 or it.left <= 0
+		if not it.sold:
 			it.price = Bag.room_price(run)
 		return true
 	else:
@@ -974,24 +975,26 @@ static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
 				x.price = float(CFG().relicPrice) if x.kind == "relic" else priceOf(x.id)
 	return true
 
-# selling: at any market, and on a reward screen while a building on offer has no room
-static func canSell(run: Dictionary) -> bool:
-	return run.pool.size() > int(CFG().minPool) and (run.phase == "shop" or needsRoom(run))
+# selling: any time between battles once the run has begun (a full inventory means selling or skipping, and the sims count on it),
+# but not while a battle is being set up. With a key: is this one for sale? Your last unit building is not.
+static func canSell(run: Dictionary, key = null) -> bool:
+	return run.pool.size() > int(CFG().minPool) and not (run.phase in ["start-shop", "loadout", "over"]) \
+		and (key == null or not isSpawner(entry(run, key).id) or run.pool.any(func(e): return e.key != key and isSpawner(e.id)))
 # the player moved things about in the inventory (bag.gd layout), at any time between battles
 static func arrange(run: Dictionary, layout) -> bool:
 	return run.phase != "over" and Bag.arrange(run, layout)
 
 static func shopSell(run: Dictionary, key) -> bool:
-	if not canSell(run):
-		return false
 	var e = entry(run, key)
-	if e == null:
+	if e == null or not canSell(run, key):
 		return false
 	var v = sellValue(run, key)
 	gain(run, v)
 	run.pool = run.pool.filter(func(x): return not is_same(x, e))
-	if run.get("offer") != null: # sold on a reward screen: it can't get the head start any more
+	if run.get("offer") != null: # it can't get the head start any more
 		run.offer.upgrades = run.offer.upgrades.filter(func(k): return k != key)
+	if run.get("event") != null and run.event.get("keys") != null:
+		run.event.keys = run.event.keys.filter(func(k): return k != key)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 	return true
 

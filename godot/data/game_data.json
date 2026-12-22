@@ -2791,9 +2791,10 @@
     5,
     4
    ],
-   "tiles": 4,
-   "price": 30,
-   "priceStep": 10
+   "tiles": 6,
+   "price": 40,
+   "priceStep": 15,
+   "perShop": 2
   }
  }
 }

@@ -68,7 +68,7 @@
     Slashing: 'M5 19L19 5M15 5h4v4', Piercing: 'M4 20L20 4M20 4h-6M20 4v6M7 17l-3-1M7 17l1 3', Magic: 'M12 3l2 6 6 .5-4.6 3.8L17 20l-5-3.4L7 20l1.6-6.7L4 9.5 10 9z', Siege: 'M12 4a6 6 0 1 1 0 12a6 6 0 1 1 0-12M4 21h16',
     Unarmored: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z', Light: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8', Medium: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8', Heavy: 'M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6',
     // market wares
-    relic: 'M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z', walls: 'M3 21V8h4v3h3V8h4v3h3V8h4v13z', arrows: 'M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2',
+    relic: 'M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z', walls: 'M3 21V8h4v3h3V8h4v3h3V8h4v13z', arrows: 'M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2', room: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   };
   const KIND = { spawner: 'Spawner', aura: 'Aura' };
   const KIND_TIP = { aura: 'Aura: boosts the spawners it touches' };

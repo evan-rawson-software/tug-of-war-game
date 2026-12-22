@@ -161,9 +161,9 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		screen.queue_free()
 		screen = null
 	overlays_close_modals()
-	# selling to make room leaves the inventory open over the same offer; any other step closes it
+	# selling in the inventory leaves it open over the same screen; any other step closes it
 	var inv := inventory()
-	if inv != null and not (again and inv.take.is_empty() == false and run.get("phase") == "reward"): inv.queue_free()
+	if inv != null and not (again and (inv.take.is_empty() or run.get("phase") == "reward")): inv.queue_free()
 	if not again: bag_loose = {}
 	var s: Control = SCREENS[name].new()
 	s.main = self
@@ -174,7 +174,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	holder.add_child(s)
 	s.enter(data)
 	hud.visible = s.shows_hud() and not run.is_empty()
-	if hud.visible: hud.refresh(run)
+	if hud.visible: hud.refresh(run, s.get("bag") == null)     # both shops show the inventory themselves
 	team_strip.show_for(self)
 	var m: String = s.music()
 	if m != "": GameAudio.music(m)

@@ -68,7 +68,7 @@ for (let s = 1; s <= 300; s++) {
 }
 was.forEach(([b, sh]) => { if (sh === undefined) delete b.shape; else b.shape = sh; });
 
-// ---- selling on a reward screen: only while a building on offer has no room, and never the last building ----
+// ---- selling: any time between battles, never the last building nor the last unit building ----
 {
   const run = Run.newRun(7); run.phase = 'shop'; run.crowns = 1e6;
   run.shop = { items: D.BUILDINGS.map(b => ({ kind: 'building', id: b.id, price: 10, sold: false })) };
@@ -76,8 +76,15 @@ was.forEach(([b, sh]) => { if (sh === undefined) delete b.shape; else b.shape = 
   const out = D.BUILDINGS.filter(b => !run.pool.some(e => e.id === b.id)).map(b => b.id);
   run.shop = null; run.phase = 'reward'; run.offer = { kind: 'win', buildings: out.slice(0, 3), upgrades: [], canSkip: true, skipValue: 15 };
   assert(Run.needsRoom(run) && Run.canSell(run), 'can sell to make room');
-  while (Run.canSell(run)) assert(Run.shopSell(run, run.pool[0].key), 'sold');
-  assert(run.pool.length >= 1 && (run.pool.length === 1 || !Run.needsRoom(run)) && !Run.shopSell(run, run.pool[0].key), 'no selling once there is room');
+  run.offer.upgrades = run.pool.map(e => e.key);
+  const unit = e => D.BUILDINGS.find(b => b.id === e.id).kind === 'spawner';
+  for (const phase of ['map', 'shop', 'event', 'upgrade', 'camp', 'reward']) { run.phase = phase; assert(Run.canSell(run), 'can sell on ' + phase); }
+  for (const phase of ['start-shop', 'loadout', 'over']) { run.phase = phase; assert(!Run.canSell(run) && !Run.shopSell(run, run.pool[0].key), 'no selling on ' + phase); }
+  run.phase = 'reward';
+  for (const e of run.pool.filter(unit).slice(1)) assert(Run.shopSell(run, e.key) && !run.offer.upgrades.includes(e.key), 'sold, and out of the head starts on offer');
+  assert(run.pool.length > 1 && !Run.shopSell(run, run.pool.find(unit).key), 'the last unit building stays');
+  for (const e of run.pool.filter(x => !unit(x))) assert(Run.shopSell(run, e.key), 'the others sell');
+  assert(run.pool.length === 1 && !Run.canSell(run), 'never the last building');
 }
 // ---- more room is bought at markets: a buy opens tiles, costs more each time and stays for sale until the whole grid is open ----
 {
@@ -87,6 +94,7 @@ was.forEach(([b, sh]) => { if (sh === undefined) delete b.shape; else b.shape = 
   assert(it && it.amount === C.tiles && it.price === C.price && Run.buyBlock(run, i) === 'crowns' && !Run.shopBuy(run, i), 'room for sale, for crowns');
   run.crowns = 1e5;
   for (let n = 0; run.bag.open < Bag.total(); n++) {
+    if (n && n % C.perShop === 0) { assert(it.sold && !Run.shopBuy(run, i), 'only ' + C.perShop + ' a market'); it.sold = false; it.left = C.perShop; it.price = Bag.roomPrice(run); } // the next market
     const open = run.bag.open, c = run.crowns, p = it.price; assert(!it.sold && p === C.price + n * C.priceStep, 'price ' + p);
     assert(Run.shopBuy(run, i) && run.crowns === c - p && run.bag.open === Math.min(Bag.total(), open + C.tiles), 'opened tiles');
   }

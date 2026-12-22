@@ -350,7 +350,7 @@ static func act(coop: Dictionary, p: int, name: String, args = []) -> bool:
 	var r = coop.runs[p]
 	var ok = false
 	if OWN.has(name):
-		if coop.phase != "prep":
+		if coop.phase != "prep" and not (name == "shopSell" and coop.phase == "vote"): # selling stays open on the map
 			return false
 		link(coop)
 		ok = _own(r, name, args)

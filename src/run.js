@@ -513,7 +513,7 @@
       ? { kind: 'relic', id: r.id, price: RUN_CFG.firstShopRelic, sold: false, cheap: true } : { kind: 'relic', id: r.id, price: RUN_CFG.relicPrice, sold: false }));
     items.push({ kind: 'tower', id: 'hp', amount: RUN_CFG.towerHp, price: towerPrice(run), sold: false });
     items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });
-    if (Bag.roomLeft(run)) items.push({ kind: 'room', id: 'room', amount: Bag.roomLeft(run), price: Bag.roomPrice(run), sold: false });
+    if (Bag.roomLeft(run)) items.push({ kind: 'room', id: 'room', amount: Bag.roomLeft(run), price: Bag.roomPrice(run), left: Bag.CFG.perShop, sold: false });
     return { items };
   }
   // ---- the starting shop (Evan, 2026-12-21): buildings only, at the usual prices. You need at least one spawner to fight, so a
@@ -566,10 +566,10 @@
     if (it.kind === 'building') { if (!addToPool(run, it.id, layout)) return false; log(run, 'Bought ' + BASE[it.id].name + '.'); }
     else if (it.kind === 'relic') { if (run.relics.includes(it.id)) return false; run.relics.push(it.id); log(run, 'Bought the relic ' + RELIC[it.id].name + '.'); }
     else if (it.kind === 'tower') { run.tower[it.id] += it.amount; run.tower.bought++; log(run, 'Strengthened your tower (+' + it.amount + (it.id === 'hp' ? ' life' : ' damage') + ').'); }
-    else if (it.kind === 'room') { // more inventory: it stays for sale at a higher price until the whole grid is open
+    else if (it.kind === 'room') { // more inventory: it stays for sale at a higher price, perShop times at one market or until the whole grid is open
       const n = Bag.grow(run, it.amount); run.bag.bought = (run.bag.bought || 0) + 1; run.crowns -= it.price;
       log(run, 'Bought room for ' + n + ' more tiles in your inventory.');
-      it.amount = Bag.roomLeft(run); it.sold = !it.amount; if (it.amount) it.price = Bag.roomPrice(run);
+      it.amount = Bag.roomLeft(run); it.left--; it.sold = !it.amount || it.left <= 0; if (!it.sold) it.price = Bag.roomPrice(run);
       return true;
     } else return false;
     run.crowns -= it.price; it.sold = true;
@@ -577,16 +577,18 @@
     if (it.cheap && RUN_CFG.firstShopOneDeal) for (const x of run.shop.items) if (x.cheap && !x.sold) { x.cheap = false; x.dealGone = true; x.price = x.kind === 'relic' ? RUN_CFG.relicPrice : priceOf(x.id); }
     return true;
   }
-  // selling: at any market, and on a reward screen while a building on offer has no room
-  const canSell = run => run.pool.length > RUN_CFG.minPool && (run.phase === 'shop' || needsRoom(run));
+  // selling: any time between battles once the run has begun (a full inventory means selling or skipping, and the sims count on it),
+  // but not while a battle is being set up. With a key: is this one for sale? Your last unit building is not.
+  const canSell = (run, key) => run.pool.length > RUN_CFG.minPool && !['start-shop', 'loadout', 'over'].includes(run.phase) &&
+    (key == null || !isSpawner(entry(run, key).id) || run.pool.some(e => e.key !== key && isSpawner(e.id)));
   // the player moved things about in the inventory (bag.js layout), at any time between battles
   const arrange = (run, layout) => run.phase !== 'over' && Bag.arrange(run, layout);
   function shopSell(run, key) {
-    if (!canSell(run)) return false;
-    const e = entry(run, key); if (!e) return false;
+    const e = entry(run, key); if (!e || !canSell(run, key)) return false;
     const v = sellValue(run, key); gain(run, v);
     run.pool = run.pool.filter(x => x !== e);
-    if (run.offer) run.offer.upgrades = run.offer.upgrades.filter(k => k !== key); // sold on a reward screen: it can't get the head start any more
+    if (run.offer) run.offer.upgrades = run.offer.upgrades.filter(k => k !== key); // it can't get the head start any more
+    if (run.event && run.event.keys) run.event.keys = run.event.keys.filter(k => k !== key);
     log(run, 'Sold ' + BASE[e.id].name + ' for ' + v + ' ' + NAMES.currency + '.');
     return true;
   }

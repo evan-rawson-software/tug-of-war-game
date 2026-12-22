@@ -9,9 +9,10 @@
   const D = inNode ? require('./data.js') : root.DATA;
   const NEW = 'new', BASE = {}; D.BUILDINGS.forEach(b => { BASE[b.id] = b; });
   // a w by h grid whose start corner block is open when the run begins. More room is bought at markets (Evan, 2026-12-22: "Buy it
-  // at markets"): tiles more for price crowns, and priceStep more for every time you bought some. Every number is a placeholder.
+  // at markets"): tiles more for price crowns, priceStep more for every time you bought some, perShop times at each market. The numbers come
+  // from the randomness sims (Dec 22: 200 runs a setting; a run ends with about 30 tiles open, 8 buildings and 2 sold for room).
   // Kept out of RUN_CFG because it doesn't shape battles, so the Echoes' rules version doesn't change with it.
-  const CFG = { w: 8, h: 6, start: [5, 4], tiles: 4, price: 30, priceStep: 10 };
+  const CFG = { w: 8, h: 6, start: [5, 4], tiles: 6, price: 40, priceStep: 15, perShop: 2 };
   let ORDER = null;
 
   // the grid's tiles in the order they open: the start block, then ring after ring: down its right side, then along its foot
