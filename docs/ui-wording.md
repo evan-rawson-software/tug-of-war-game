@@ -96,7 +96,7 @@ His general rule: less redundant text. If an icon or the screen itself already s
 | Where | Before | After |
 |---|---|---|
 | Splash and title | Pull. Hold. Break their tower. | (removed) |
-| Splash | Tap to start (a gold button) | Tap to enter the battlefield (plain pulsing text) |
+| Splash | Tap to start (a gold button) | Enter the battlefield (a gold button) |
 | Title | Co-op (2 to 4 players) | Online Co-op |
 | Title | Single battle (test mode) | Test battle |
 | Run bar | Hearts and "Lives", 40 "Crowns" | Hearts, 40 |

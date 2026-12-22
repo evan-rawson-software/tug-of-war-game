@@ -365,6 +365,16 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
 - Frostfang Kennels' Frost Wolves drop to 140 health (was 170) (Evan, 2026-12-19: "140 health", chosen over 14 damage). Measured after the Lightning Rod change (300 runs, as the carry with every head start): it wins 58% (was 77%; Bronze median about 52%); whole runs 41% (was 42%). Placeholders.
 - Two buildings no longer share their unit's name (Evan, 2026-12-22: "bonehurler is the name of the building that makes bonehurlers?"): the building Bonehurler is now the Boneyard and the building Dawn Cannon is now the Dawnfire Battery (names picked by Claude). The units keep their names, and older notes on this page that name the buildings mean these two.
 
+## Screens and wording (2026-12-22, the UI pass)
+Evan went through the Godot version screen by screen. His rule for all of it: "try to reduce the amount of redundant or unnecessary text being shown to players when updating text in the game".
+- Splash: key art of the two armies under their towers behind a new logo; the line "Pull. Hold. Break their tower." is gone; tips change slowly and their box never changes height; the button says "Enter the battlefield" (his notes: "press any button looks like a button, so change its text to something else that is more relevant"; the words are Claude's).
+- Main menu: the same logo, no tagline, "Online Co-op", and every button fits at any window and text size.
+- Top bar in a run: no "Crowns" word, no floor text, no settings cog (Settings is in the Menu). Relics show as icons in the top left under the bar, with their name and effect on hover, focus or tap, and nothing while there are none.
+- The buildings you own are your **deck** (was "pool"). Code names keep `pool`.
+- Building details: a filled red heart, a plain sword, an archery target and a gust of wind for the four stats; no icons for spawners or unit types; the unit's name before its ability; the unit itself in 3D, attacking; the footprint drawn instead of "2x2"; the two upgrade paths side by side with "or" between them.
+- Rerolling, buying or taking refreshes the screen in place; it never goes dark.
+- Buildings that shared their unit's name are renamed: Boneyard (makes Bonehurlers) and Dawnfire Battery (makes the Dawn Cannon).
+
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
 - Screens must read as a game, not a website: the battlefield fills the screen and the HUD floats over it.

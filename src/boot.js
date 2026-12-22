@@ -1,8 +1,8 @@
 // The Muster screen: the splash, the loading screen and the start prompt, in one overlay over the title screen.
-// 1. Splash: the Rope Crest and the title come in (about 1.4 s). A tap or key skips it.
+// 1. Splash: the logo comes in over the key art (about 1.4 s). A tap or key skips it.
 // 2. Loading: a bar with real progress. Each step is weighted by its download size (compressed KB, measured 2026-12-18),
 //    and a step counts as done when the browser reports it finished, or when the game says it is ready.
-// 3. Ready: "Tap to enter the battlefield", as plain pulsing text. That tap is also the first tap the browser needs before music may play.
+// 3. Ready: "Enter the battlefield", as plain pulsing text. That tap is also the first tap the browser needs before music may play.
 // Calm effects (the accessibility setting, or the device's reduce-motion setting) turn off every fade, slide and pulse.
 // Add ?skipintro to the address to go straight to the title screen (the click-through tests use it).
 // The spec for the Godot port is docs/splash-and-loading.md.
@@ -62,65 +62,46 @@
   const css = `
 html.booting,html.booting body{overflow:hidden}
 #muster{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px 18px calc(24px + env(safe-area-inset-bottom));
-  background:radial-gradient(ellipse at 50% 38%,#3a2c22 0%,#201a17 55%,#0d0a0b 100%);color:#EDE6D6;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .35s}
+  background:#11121c url(img/splash.webp) 50% 60%/cover no-repeat;color:#EDE6D6;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .35s}
 #muster.out{opacity:0;pointer-events:none}
-#muster .crest{width:min(260px,62vw);height:auto;filter:drop-shadow(0 6px 10px #000a)}
-#muster h1{margin:0;font-family:Cinzel,Georgia,"Times New Roman",serif;font-weight:800;font-size:clamp(38px,11vw,64px);letter-spacing:.04em;line-height:1.05;color:#f8dc93;text-shadow:0 3px 0 #3a2208,0 0 30px #00000099,0 0 2px #000}
+#muster .logo{width:min(620px,92vw);height:auto;max-height:52vh;object-fit:contain;filter:drop-shadow(0 8px 14px #000a)}
 #muster .slot{width:min(360px,100%);display:grid;align-items:center}#muster .slot>*{grid-area:1/1;min-width:0}
 #muster .load{display:flex;flex-direction:column;gap:8px}
 #muster .bar{height:16px;border-radius:9px;background:#1a1210;border:2px solid #b8913f;box-shadow:inset 0 2px 4px #000c;overflow:hidden}
 #muster .fill{height:100%;width:0;background:linear-gradient(#f7dc94,#d9a441 55%,#9c7224);box-shadow:0 0 8px #f0cf8580}
-#muster .step{font-family:"Alegreya Sans",system-ui,sans-serif;font-size:calc(14px*var(--mT,1));color:#f1e4c4;display:flex;justify-content:space-between;gap:8px;text-shadow:0 1px 2px #000}
+#muster .step{padding:2px 8px;border-radius:8px;background:#120e14b0;font-family:"Alegreya Sans",system-ui,sans-serif;font-size:calc(14px*var(--mT,1));color:#f1e4c4;display:flex;justify-content:space-between;gap:8px;text-shadow:0 1px 2px #000}
 /* every tip sits in the same grid cell and only one is visible, so the box is always as tall as the longest one */
 #muster .tip{width:min(360px,100%);display:grid;font-family:"Alegreya Sans",system-ui,sans-serif;font-size:calc(14px*var(--mT,1));line-height:1.35;color:#3a2a1c;background:var(--parch,#e2cfa3) center/256px,#e2cfa3;border:3px solid #8c6a2c;border-radius:10px;box-shadow:0 6px 16px #000a;padding:9px 12px}
 #muster .tip>span{grid-area:1/1;align-self:center;visibility:hidden}#muster .tip>span.on{visibility:visible}
 #muster .tip i{font-style:normal}#muster .tip b{color:#7a4a12;margin-right:4px}
-#muster .go{padding:6px 4px;background:none;border:0;border-radius:6px;cursor:pointer;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:calc(18px*var(--mT,1));line-height:1.3;letter-spacing:.03em;color:#f8dc93;text-shadow:0 2px 0 #3a2208,0 0 10px #000}
+#muster .go{justify-self:center;padding:10px 26px 11px;background:linear-gradient(#ffe6a0,#e8b048 45%,#c4842a);border:2px solid #6b4310;border-radius:10px;box-shadow:inset 0 1px 0 #fff6d8,0 4px 10px #000a;cursor:pointer;font-family:Cinzel,Georgia,serif;font-weight:700;font-size:calc(18px*var(--mT,1));line-height:1.3;letter-spacing:.03em;color:#2a1806}
 #muster .go:focus{outline:none}#muster.kbd .go:focus{outline:2px solid #fff;outline-offset:3px}
 #muster[data-phase=splash] .slot,#muster[data-phase=splash] .tip{visibility:hidden}
 #muster[data-phase=splash] .tip>span{visibility:hidden}
 #muster[data-phase=ready] .load{visibility:hidden}
 #muster:not([data-phase=ready]) .go{visibility:hidden}
 #muster .times{position:absolute;left:8px;top:8px;font:11px/1.3 ui-monospace,monospace;color:#cdbf9f;text-align:left;white-space:pre;pointer-events:none}
-#muster:not(.calm) .crest{animation:mIn .9s ease-out both}
-#muster h1{visibility:hidden}#muster.f h1{visibility:visible}
-#muster.f:not(.calm) h1{animation:mIn .8s ease-out both}
-#muster:not(.calm)[data-phase=ready] .go{animation:mPulse 2s ease-in-out infinite}
+#muster:not(.calm) .logo{animation:mIn .9s ease-out both}
 #muster.skip *{animation:none!important}
 #muster.calm{transition:none}
 @keyframes mIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
-@keyframes mPulse{0%,100%{opacity:1}50%{opacity:.45}}
-@media (max-height:460px){#muster{gap:8px;padding-top:12px;padding-bottom:12px}#muster .crest{width:150px}#muster h1{font-size:40px}}
+@media (max-height:460px){#muster{gap:8px;padding-top:12px;padding-bottom:12px}#muster .logo{max-height:38vh}}
 @media (min-width:900px) and (min-height:700px){#muster{gap:22px}#muster .slot,#muster .tip{width:420px}}
 `;
   const st = document.createElement('style'); st.id = 'musterCss'; st.textContent = css; document.head.appendChild(st);
   document.documentElement.classList.add('booting');
 
-  // the Rope Crest: your blue banner and the enemy's red one, pulling on one gold rope with a knot in the middle
-  const CREST = `<svg class="crest" viewBox="0 0 260 132" aria-hidden="true">
-<defs><linearGradient id="mRope" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7dc94"/><stop offset=".55" stop-color="#d9a441"/><stop offset="1" stop-color="#8a6420"/></linearGradient>
-<linearGradient id="mBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0cf85"/><stop offset="1" stop-color="#8c6a2c"/></linearGradient></defs>
-<circle cx="130" cy="70" r="54" fill="#2b2019" stroke="url(#mBrass)" stroke-width="5"/>
-<circle cx="130" cy="70" r="45" fill="none" stroke="#8c6a2c" stroke-width="1.5" stroke-dasharray="3 5"/>
-<path d="M30 16 L30 120" stroke="#5a4030" stroke-width="5" stroke-linecap="round"/><path d="M230 16 L230 120" stroke="#5a4030" stroke-width="5" stroke-linecap="round"/>
-<path d="M32 18 L72 24 L62 38 L72 52 L32 46Z" fill="#3d6fd6" stroke="#263f7d" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M228 18 L188 24 L198 38 L188 52 L228 46Z" fill="#cc4538" stroke="#7c2a22" stroke-width="2.5" stroke-linejoin="round"/>
-<path d="M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82" fill="none" stroke="#3a2208" stroke-width="11" stroke-linecap="round"/>
-<path d="M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82" fill="none" stroke="url(#mRope)" stroke-width="7" stroke-linecap="round"/>
-<path d="M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82" fill="none" stroke="#6b4a16" stroke-width="7" stroke-dasharray="2 6" stroke-linecap="round" opacity=".55"/>
-<circle cx="130" cy="80" r="11" fill="url(#mRope)" stroke="#3a2208" stroke-width="3"/>
-<path d="M123 76 Q130 86 137 76 M123 84 Q130 74 137 84" fill="none" stroke="#6b4a16" stroke-width="2"/>
-<circle cx="30" cy="16" r="5" fill="url(#mBrass)"/><circle cx="230" cy="16" r="5" fill="url(#mBrass)"/>
-</svg>`;
+  // the logo and the key art behind it (made for the Godot version: tools/blender/logo/)
+  const LOGO = '<img class="logo" src="img/logo.webp" alt="Tug of War" width="840" height="580" fetchpriority="high">';
 
   function build() {
     if (el || finished) return;
     el = document.createElement('div'); el.id = 'muster'; el.dataset.phase = phase; el.style.setProperty('--mT', textScale); if (calm) el.classList.add('calm');
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Tug of War is loading');
-    el.innerHTML = CREST + '<h1>Tug of War</h1>' +
+    el.innerHTML = LOGO +
       '<div class="slot"><div class="load"><div class="bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="fill"></div></div>' +
       '<div class="step"><span class="sname" aria-live="polite"></span><span class="pct">0%</span></div></div>' +
-      '<button class="go" type="button" data-pad-default>Tap to enter the battlefield</button></div>' +
+      '<button class="go" type="button" data-pad-default>Enter the battlefield</button></div>' +
       '<div class="tip">' + TIPS.map(t => '<span><b>Tip</b><i>' + t.replace('{ot}', 8) + '</i></span>').join('') + '</div>' +
       (/[?&]loadtimes\b/.test(location.search) ? '<div class="times"></div>' : '');
     document.body.insertBefore(el, document.body.firstChild);

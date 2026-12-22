@@ -44,6 +44,7 @@ func _menu() -> void:
 	_clear()
 	var v := _body
 	var coop: bool = main != null and main.coop != null
+	v.add_child(Kit.logo(190))
 	v.add_child(Kit.label("Menu" if coop else "Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	if coop:   # nothing waits for this player
 		v.add_child(Kit.label("The team plays on.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))

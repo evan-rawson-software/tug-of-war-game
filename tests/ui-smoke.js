@@ -45,7 +45,7 @@ async function splash() {
   const dom = boot(), w = dom.window, d = w.document; await sleep(30);
   const m = d.getElementById('muster'), go = m && m.querySelector('button.go'); check(m && w.Boot && go, 'splash up');
   check(!/Pull\. Hold/.test(m.textContent), 'no tagline on the splash');
-  check(go.textContent === 'Tap to enter the battlefield', 'start prompt');
+  check(go.textContent === 'Enter the battlefield', 'start button');
   check(m.querySelectorAll('.tip>span').length === w.Boot.tips.length && m.querySelectorAll('.tip>span.on').length === 1, 'all tips laid out, one shown');
   check(w.Boot.tips.every(t => !/partner|neighbour/i.test(t)), 'no partner tip');
   const tip = m.querySelector('.tip>span.on').textContent;

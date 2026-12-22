@@ -1,7 +1,7 @@
 # The interface's icons, drawn from the same SVG glyphs as the browser demo (src/cards.js GLY, src/run-ui.js ICON and
-# RULE_ICON, src/screens3d.js BADGE, src/boot.js CREST), rasterised once by Godot's SVG reader and cached.
+# RULE_ICON, src/screens3d.js BADGE), rasterised once by Godot's SVG reader and cached.
 # icon(name, px) for plain icons; faction(f), element(e), brass(glyph) for the round card badges; badge(type) for the
-# painted map-stop badges; crest() for the Rope Crest.
+# painted map-stop badges.
 extends RefCounted
 
 const Pal := preload("res://godot/ui/theme/palette.gd")
@@ -52,8 +52,6 @@ const BADGE := {
 	# the mid-run boss's keep (Evan, 2026-12-19: "Both")
 	"midboss": ["#7A2836", "M5 20V8h3v2.5h2.5V8h3v2.5H16V8h3v12zM10.5 20v-4.5a1.5 1.5 0 0 1 3 0V20"],
 }
-
-const CREST := "<svg viewBox=\"0 0 260 132\"><defs><linearGradient id=\"r\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f7dc94\"/><stop offset=\".55\" stop-color=\"#d9a441\"/><stop offset=\"1\" stop-color=\"#8a6420\"/></linearGradient><linearGradient id=\"b\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#f0cf85\"/><stop offset=\"1\" stop-color=\"#8c6a2c\"/></linearGradient></defs><circle cx=\"130\" cy=\"70\" r=\"54\" fill=\"#2b2019\" stroke=\"url(#b)\" stroke-width=\"5\"/><circle cx=\"130\" cy=\"70\" r=\"45\" fill=\"none\" stroke=\"#8c6a2c\" stroke-width=\"1.5\" stroke-dasharray=\"3 5\"/><path d=\"M30 16 L30 120\" stroke=\"#5a4030\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M230 16 L230 120\" stroke=\"#5a4030\" stroke-width=\"5\" stroke-linecap=\"round\"/><path d=\"M32 18 L72 24 L62 38 L72 52 L32 46Z\" fill=\"#3d6fd6\" stroke=\"#263f7d\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M228 18 L188 24 L198 38 L188 52 L228 46Z\" fill=\"#cc4538\" stroke=\"#7c2a22\" stroke-width=\"2.5\" stroke-linejoin=\"round\"/><path d=\"M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82\" fill=\"none\" stroke=\"#3a2208\" stroke-width=\"11\" stroke-linecap=\"round\"/><path d=\"M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82\" fill=\"none\" stroke=\"url(#r)\" stroke-width=\"7\" stroke-linecap=\"round\"/><path d=\"M30 82 C70 74,100 88,130 80 C160 72,190 88,230 82\" fill=\"none\" stroke=\"#6b4a16\" stroke-width=\"7\" stroke-dasharray=\"2 6\" stroke-linecap=\"round\" opacity=\".55\"/><circle cx=\"130\" cy=\"80\" r=\"11\" fill=\"url(#r)\" stroke=\"#3a2208\" stroke-width=\"3\"/><path d=\"M123 76 Q130 86 137 76 M123 84 Q130 74 137 84\" fill=\"none\" stroke=\"#6b4a16\" stroke-width=\"2\"/><circle cx=\"30\" cy=\"16\" r=\"5\" fill=\"url(#b)\"/><circle cx=\"230\" cy=\"16\" r=\"5\" fill=\"url(#b)\"/></svg>"
 
 static var _cache := {}
 
@@ -194,9 +192,6 @@ static func badge(type: String, px := 128, lit := false) -> Texture2D:
 static func map_glyph(type: String, px := 128) -> Texture2D:
 	var d: String = BADGE.get(type, BADGE.battle)[1]
 	return from_svg("mapg/" + type, "<svg viewBox=\"0 0 24 24\"><g fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0d06\" stroke-opacity=\".5\" stroke-width=\"3.6\"/><path d=\"%s\" stroke=\"#fff6dc\" stroke-width=\"2.3\"/></g></svg>" % [d, d], px)
-
-static func crest(px := 520) -> Texture2D:
-	return from_svg("crest", CREST, px)
 
 # a controller button glyph (Xbox and Steam Deck letters; docs/controls.md)
 static func pad_glyph(action: String, px := 34) -> Texture2D:

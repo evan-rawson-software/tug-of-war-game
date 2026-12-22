@@ -167,8 +167,8 @@ func _ok(cond: bool, what: String) -> void:
 # Co-op on the title, then host or join on the co-op screen, then ready and start
 func _meet(port: int) -> void:
 	_ok(main.screen_name == "title", "starts on the title (%s)" % main.screen_name)
-	var cb := find_button(main.screen, "Co-op")
-	_ok(cb != null, "the title has Co-op")
+	var cb := find_button(main.screen, "Online Co-op")
+	_ok(cb != null, "the title has Online Co-op")
 	cb.pressed.emit(); await frames(3)
 	_ok(main.screen_name == "coop", "Co-op opens the co-op screen")
 	var s = main.screen

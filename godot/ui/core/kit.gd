@@ -151,6 +151,14 @@ static func icon(tex: Texture2D, px := 36, tip := "") -> TextureRect:
 	t.mouse_filter = Control.MOUSE_FILTER_PASS if tip != "" else Control.MOUSE_FILTER_IGNORE
 	return t
 
+# the game's logo (splash, title and pause menu; art made by tools/blender/logo/), as big as the room it's given
+static func logo(min_h := 0) -> TextureRect:
+	var t := icon(Theme_.tex("logo.png"), 0)
+	t.custom_minimum_size = Vector2(0, min_h)
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	t.name = "Logo"
+	return t
+
 # an icon and a value side by side (crowns, lives, stats)
 static func chip(tex: Texture2D, text: String, variation := "", px := 30, tip := "") -> HBoxContainer:
 	var h := hbox(6, [icon(tex, px), label(text, variation)])

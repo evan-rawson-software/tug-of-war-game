@@ -507,10 +507,10 @@
     sh.hidden = false; sheetAt = Date.now();
   }
   // no Close button (Evan, 2026-12-21): a click anywhere else, Escape or the controller's B closes the sheet
-  // (a guide button redraws its card as it's pressed, so by now it is off the page: that's no click elsewhere)
+  // (the click's own path, since pressing a button can take it off the page before this runs: the Guide's Next did)
   let sheetAt = 0;
   const closeSheet = () => { if (selNode == null || $('screenMap').hidden || $('mapSheet').hidden) return false; selNode = null; renderMap.keep = true; renderMap(); return true; };
-  document.addEventListener('click', e => { if (Date.now() - sheetAt > 350 && e.target.isConnected && !e.target.closest('#mapSheetBox, .node, .hud, #tutCard, .modal')) closeSheet(); });
+  document.addEventListener('click', e => { if (Date.now() - sheetAt > 350 && !e.composedPath().some(x => x.matches && x.matches('#mapSheetBox, .node, .hud, #tutCard, .modal'))) closeSheet(); });
   if (window.Pad && Pad.on) Pad.on('back', closeSheet);
 
   // ---------- loadout and battle (ui.js) ----------
