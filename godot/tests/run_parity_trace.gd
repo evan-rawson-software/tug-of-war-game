@@ -49,7 +49,7 @@ static func fnv(s: String) -> String:
 
 static func step(run: Dictionary, r: Lcg, out: Array) -> bool:
 	var o = run.offer
-	if run.phase == "start-pick" or run.phase == "reward":
+	if run.phase == "reward":
 		if o.get("relics") != null and o.relics.size(): return Run.pick(run, "relic", ri(r, o.relics.size()))
 		var x = r.next()
 		if x < 0.15 and Run.reroll(run, "buildings"): return true
@@ -72,6 +72,15 @@ static func step(run: Dictionary, r: Lcg, out: Array) -> bool:
 		var s = Run.battleSetup(run, keys.slice(0, 6))
 		out.append("setup " + fnv(canon(s)))
 		return Run.finishBattle(run, r.next() < 0.62)
+	if run.phase == "start-shop":
+		var x = r.next()
+		if x < 0.15 and Run.shopReroll(run): return true
+		if x < 0.2 and Run.leave(run): return true
+		for k in 4:
+			if Run.shopBuy(run, ri(r, run.shop.items.size())): return true
+		for i in run.shop.items.size():
+			if Run.shopBuy(run, i): return true
+		return Run.leave(run)
 	if run.phase == "shop":
 		for k in 3: Run.shopBuy(run, ri(r, run.shop.items.size()))
 		if r.next() < 0.2 and run.pool.size(): Run.shopSell(run, run.pool[ri(r, run.pool.size())].key)

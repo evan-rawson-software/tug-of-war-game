@@ -17,7 +17,15 @@ function botBuild(st, si, r) {
 function playerStep(coop, p, r) {
   const v = Coop.view(coop, p), run = coop.runs[p];
   if (v.coop.phase === 'prep') {
-    if (run.phase === 'start-pick' || run.phase === 'reward') {
+    if (run.phase === 'start-shop') { // each player's own starting shop
+      if (r() < 0.15 && Coop.act(coop, p, 'shopReroll')) return true;
+      const can = run.shop.items.map((x, i) => i).filter(i => !Run.buyBlock(run, i)), others = coop.runs.map(x => x.crowns);
+      if (!can.length) return Coop.act(coop, p, 'leave');
+      const ok = Coop.act(coop, p, 'shopBuy', [can[Math.floor(r() * can.length)]]);
+      if (coop.runs.some((x, q) => (q !== p && !coop.away[q] && x.crowns !== others[q]) || (q === p && x.crowns >= others[q]))) throw new Error('each player spends their own crowns');
+      return ok;
+    }
+    if (run.phase === 'reward') {
       const o = run.offer; if (o.relics && o.relics.length) return Coop.act(coop, p, 'pick', ['relic', Math.floor(r() * o.relics.length)]);
       if (r() < 0.1 && o.canSkip) return Coop.act(coop, p, 'skip');
       if (r() < 0.1 && Coop.act(coop, p, 'reroll', ['buildings'])) return true;
@@ -87,7 +95,7 @@ for (const n of [2, 3, 4]) {
       // invariants: everyone on the same stop, the same lives and tower; each pool is the player's own
       for (const x of coop.runs) {
         if (x.map !== coop.map || x.tower !== coop.tower || x.at !== coop.at || x.lives !== coop.lives) throw new Error('shared state split');
-        if (x.pool.length < 1 && x.phase !== 'start-pick') throw new Error('empty pool');
+        if (x.pool.length < 1 && x.phase !== 'start-shop') throw new Error('empty pool');
       }
     }
     results[n][coop.result === 'won' ? 'won' : 'lost']++; total++;

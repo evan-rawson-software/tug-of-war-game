@@ -1,6 +1,6 @@
 // Headless test of co-op through the real pages: 2, 3 and 4 browser windows (jsdom) in one process, joined by a
 // stand-in for PeerJS that passes messages between them. It plays whole runs through the screens: the room code,
-// the starting drafts, voting on the map, loadouts and ready-up, battles streamed from the host, a player leaving,
+// the starting shops, voting on the map, loadouts and ready-up, battles streamed from the host, a player leaving,
 // and the host closing the room. Fails on any uncaught error or console.error.
 // Needs jsdom, like ui-smoke.js:  JSDOM_PATH=/home/claude/scratch/node_modules/jsdom node tests/coop-ui.js
 const fs = require('fs'), path = require('path');
@@ -67,7 +67,13 @@ function step(P) {
   const run = P.R(); if (!run || !run.coop) return false;
   const c = run.coop, $ = P.$;
   if (P.shown('screenRun') && !$('runBody').querySelector('.banner')) return false;
-  if (P.shown('screenRun') && (run.phase === 'start-pick' || run.phase === 'reward')) { const t = $('runBody').querySelector('.take') || $('btnSkip'); if (t && !t.disabled) { t.click(); return true; } }
+  if (P.shown('screenRun') && run.phase === 'reward') { const t = $('runBody').querySelector('.take') || $('btnSkip'); if (t && !t.disabled) { t.click(); return true; } }
+  if (P.shown('screenRun') && run.phase === 'start-shop') { // each player's own starting shop: buy what fits, then begin
+    const i = run.shop.items.findIndex((it, k) => !P.w.Run.buyBlock(run, k)), b = $('btnBeginRun');
+    if (i >= 0) { P.d.querySelectorAll('#runBody .startWares .wt')[i].click(); P.d.querySelector('#runBody .startWares button[data-shop]').click(); return true; }
+    if (b && !b.disabled) { b.click(); return true; }
+    return false;
+  }
   if (P.shown('screenRun') && ['shop', 'event', 'upgrade'].includes(run.phase) && c.phase === 'prep') { const b = $('btnLeaveNode'); if (b) { b.click(); return true; } }
   if (P.shown('screenMap') && (c.phase === 'prep' || c.phase === 'vote') && c.votes[c.me] == null && run.phase === 'map') {
     const reach = P.w.Run.reachable(run); if (!reach.length) return false;
@@ -116,6 +122,20 @@ async function play(n, opts) {
     p.w.GameAccess.settings.colors = 'standard'; p.w.dispatchEvent(new p.w.CustomEvent('access-change', { detail: { colors: true } }));
   }
 
+  { // everyone shops on their own: their own wares, crowns, reroll and deck
+    check(P.every(p => p.R().phase === 'start-shop' && p.R().crowns === 160 && p.d.querySelectorAll('#runBody .startWares .card').length === 8), 'each player has a starting shop');
+    const ids = p => p.R().shop.items.map(x => x.id).join(), A = P[n - 1], was = P.map(ids);
+    check(was[0] !== was[n - 1], 'the stocks differ');
+    A.click(A.$('btnRerollB'), 'Free reroll'); await until(() => ids(A) !== was[n - 1] && !A.$('btnRerollB'), 'the reroll arrives');
+    check(P.slice(0, -1).every((p, i) => ids(p) === was[i] && p.$('btnRerollB')), 'only that shop is rerolled');
+    const i = A.R().shop.items.findIndex((it, k) => A.w.Game.DEF[it.id].kind === 'spawner' && !A.w.Run.buyBlock(A.R(), k));
+    A.d.querySelectorAll('#runBody .startWares .wt')[i].click(); A.click(A.d.querySelector('#runBody .startWares button[data-shop]'), 'Buy');
+    await until(() => A.R().pool.length === 1 && A.R().crowns < 160 && A.d.querySelector('#runBody .deckShelf'), 'the purchase arrives');
+    check(P.slice(0, -1).every(p => p.R().pool.length === 0 && p.R().crowns === 160 && p.$('btnBeginRun').disabled), 'nobody else paid for it');
+    A.click(A.$('btnBeginRun')); check(/^Lose \d+ crowns\?$/.test(A.$('btnBeginRun').textContent) && A.R().phase === 'start-shop', 'the warning shows in co-op');
+    A.click(A.$('btnBeginRun')); await until(() => A.R().phase === 'map' && A.R().crowns === 0, 'that player begins');
+    check(H.R().phase === 'start-shop', 'the host still shops');
+  }
   const outcomes = opts.outcomes, log = [];
   let battles = 0, left = null;
   while (battles < outcomes.length) {

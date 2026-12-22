@@ -49,15 +49,15 @@ A roguelite deckbuilder, base builder, tug of war autobattler. You place buildin
 
 Design: the battle rules, tags and bonuses, combat table, enemy AI rules, run structure, co-op, Echoes, engine, platforms and art style are decided at a high level (see the design doc). Details are thin: all 36 buildings are first drafts he has not reviewed and most numbers are placeholders. Since 2026-12-19 there are no economy buildings (the gold mine is the only income booster; six new spawners took their slots), every building has two upgrade paths picked at level 4 in battle (the approved draft "Upgrade paths and new spawners"), and the run's upgrades give head starts instead of versions A and B.
 
-Demo: a whole run (draft 4 of 6 with one free reroll, run map, loadout, battles, rewards, markets, events, upgrade node, elites, boss, three lives), with:
+Demo: a whole run (a starting shop with 160 crowns and one free reroll, run map, loadout, battles, rewards, markets, events, upgrade node, elites, boss, three lives), with:
 - Upgrade paths: a building's 4th level in battle picks path A or B (two buttons on the build strip); later levels grow the path; the enemy picks the best fit for its base. The picks are battle actions, so Echoes and co-op replay them.
 - Head starts: reward upgrade picks, upgrade events and the Tempering Anvil make a pool building arrive one level higher in every battle for the rest of the run (stacking).
-- 3D battle lane, unit models, towers, scenery and painted health bars in the hand-painted style; 3D scenes on every menu and run screen; the run map is the Campaign Diorama, with fewer roads between stops.
+- 3D battle lane, unit models, towers, scenery and painted health bars in the hand-painted style; 3D scenes on every menu and run screen; the run map in Godot is the War Map, a flat inked parchment (`godot/ui/core/war_map.gd`); the browser demo still has the older 3D Campaign Diorama.
 - Shop-style building shelf with pictures and short icon cards; tap a unit to see its stats and kill count.
 - Battle sounds, music (Tanner Helland, CC BY 4.0, credits required), Settings with audio sliders, Accessibility options, controller and Steam Deck controls.
-- The splash (Rope Crest) and Muster loading screen, the Guide (new-player tutorial), Run history.
+- The splash and Muster loading screen, the Guide (new-player tutorial), Run history.
 - Echo battles at normal battle stops (training Echoes and your own past runs), and co-op for 2 to 4 players over a room code.
-- Two acts (2026-12-19, Evan: "Both"): a mid-run boss, The Iron Regent, alone on floor 6 (its own boss rule; prize a relic pick then a Gold building pick) and a camp, Vigil Fire, alone below the boss (a life back, a head start or a market); strength, prize and camp details are demo choices listed in `docs/run-layer.md`.
+- Two acts (2026-12-19, Evan: "Both"): a mid-run boss, The Iron Regent, alone on floor 7 (its own boss rule; prize a relic pick then a Gold building pick) and a camp, Vigil Fire, alone below the boss (a life back, a head start or a market); strength, prize and camp details are demo choices listed in `docs/run-layer.md`.
 
 Being built on 2026-12-18: the rule-changing relics (today Lattice Compass, Mixed Ranks Pennant, Skyhook Charm and Lone Banner), and better building models.
 

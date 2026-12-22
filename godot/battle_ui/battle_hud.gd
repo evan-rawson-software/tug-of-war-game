@@ -2,20 +2,23 @@
 # in general", "warcraft 3 vibes", and the "Bottom console" layout he picked). The 3D battlefield fills the screen above
 # one ornate console along the bottom:
 #   left    the map of the lane (minimap.gd): towers, your base, units as dots, the camera's view; click to look there
-#   middle  what is selected: a live 3D portrait of its model (portrait.gd), its name, level, stats, abilities,
-#           statuses and upgrade paths; with nothing selected, the Bonuses and Scouting pages
+#   middle  what is selected: a live 3D portrait of its model (portrait.gd), its name and level, one row of stats, one
+#           short ability line, and small chips that say more on hover; the two upgrade paths when it's time to pick
+#           (Evan, 2026-12-21: "way too much information presented in a wall of text"). With nothing selected it's gone
+#           and the field shows there
 #   right   the command card: a 4×3 grid of square buttons, each with its hotkey: the loadout's buildings (1 to 8),
-#           Gold mine (G), Tower (T), Start round (F); for a selected building Upgrade (U), Path A (A), Path B (D),
-#           Sell (S), Cancel (Esc); while placing Turn (R) and Cancel; in combat the speeds (1, 2, 4), Speed (T), Next
-#           unit (X). Hovering a button shows a tooltip over the card, as RTS command cards do.
+#           Gold mine (G), Tower (T), Start round (F); for a selected building Upgrade (U), Path A (Z), Path B (C),
+#           Sell (Del), Cancel (Esc); while placing Turn (R) and Cancel; in combat the speeds (1, 2, 4), Speed (T), Next
+#           unit (X); keys.gd has them all. Hovering a button shows a tooltip over the card, as RTS command cards do.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
-# gold with income at the right like an RTS's resources. A status line over the console says what to do next.
+# gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
+# (hud_lists.gd). A status line over the console shows only when something needs saying.
 # Everything the old HUD showed is still here; the look is the painted kit's (paint_rts.py: carved wood in bronze and
 # gold with riveted iron corners, stone-and-gold slabs).
 #
 # Node names stay fixed for the Guide (src/tutorial-steps.js targets) and the tests: TowerYou, TowerFoe, RoundPlaque,
 # RoundTimer, Gold, GoldMine, TowerUpgrade, Shelf (the command card's grid), Strip, Details, PathA, PathB, Upgrade,
-# Sell, Turn, Deselect, CancelPlacing, Bonuses, Scouting, Tabs, StartRound, Speed, Quit, UnitCard, Minimap, Portrait.
+# Sell, Turn, Deselect, CancelPlacing, Bonuses, Scouting, StartRound, Speed, Quit, UnitCard, Minimap, Portrait.
 extends CanvasLayer
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
@@ -25,6 +28,8 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
 const Minimap := preload("res://godot/battle_ui/minimap.gd")
 const Portrait := preload("res://godot/battle_ui/portrait.gd")
+const Lists := preload("res://godot/battle_ui/hud_lists.gd")
+const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 
@@ -33,7 +38,6 @@ signal start_round_pressed
 signal card_pressed(id: String)
 signal place_pressed
 
-const FCOL := {"Humans": "#3F6FB5", "Dwarves": "#A8742A", "Elves": "#2E8B57", "Orcs": "#8A4B2A", "Undead": "#6B5B95", "Demons": "#A12F3B"}
 const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F"}
 # the console's sizes (design pixels, scaled by UI.k): the side wings stand taller than the middle, as RTS consoles do
 const SIDE_H := 250.0
@@ -84,8 +88,6 @@ var overtime_label: Label
 var gold_panel: Control
 var gold_label: Label
 var income_label: RichTextLabel
-var income_more: RichTextLabel
-var income_panel: Control
 var console: Control
 var map_panel: Control
 var mid_panel: Control
@@ -94,8 +96,10 @@ var minimap
 var portrait
 var details: Control      # the selection's page in the console's middle
 var details_head: RichTextLabel
-var details_body: RichTextLabel
-var details_scroll: ScrollContainer
+var details_stats: RichTextLabel
+var details_ability: RichTextLabel
+var details_paths: RichTextLabel
+var details_chips: HFlowContainer
 var shelf: Control        # the command card (its grid is named Shelf for the Guide)
 var grid: GridContainer
 var slots: Array = []     # 12 slot controls
@@ -112,16 +116,13 @@ var speed_btn: Button
 var quit_btn: Button
 var tip: PanelContainer
 var tip_txt: RichTextLabel
-var tabs := {}
-var tabs_box: Control
-var tab_body: RichTextLabel
-var tab_scroll: ScrollContainer
-var tab_sel := "Bonuses"
+var bonuses: Control      # hud_lists.gd, top left
+var scouting: Control     # hud_lists.gd, top right
 var unit_card: Control
-var unit_txt: RichTextLabel
+var unit_stats: RichTextLabel
+var unit_does: RichTextLabel
 var unit_title: RichTextLabel
 var status_row: HFlowContainer
-var lane_hint: Label
 var banner: Control
 var banner_lbl: Label
 var banner_sub: Label
@@ -138,7 +139,8 @@ var _unit_t := 0.0
 var _banner_t := -1.0
 var _cmds: Array = []        # the command card's entries now
 var _tip_id := ""
-var _shown := ""             # what the console's middle shows: details, unit, tabs
+var _tip_from: Control       # what the tooltip is about: a command (it opens over the card), a chip or a list's row
+var _shown := ""             # what the console's middle shows: details, unit, or none
 
 func _ready() -> void:
 	layer = 10
@@ -156,7 +158,8 @@ func _on_resize() -> void:
 func _build() -> void:
 	UI.set_screen(get_viewport().get_visible_rect().size)
 	if root: root.queue_free()
-	cards.clear(); tabs.clear(); slots.clear(); _cmds.clear()
+	cards.clear(); slots.clear(); _cmds.clear()
+	_tip_from = null; _tip_id = ""
 	_built_k = UI.k
 	root = Control.new(); root.name = "HUD"
 	root.theme = UI.theme()
@@ -189,14 +192,19 @@ func _build() -> void:
 	income_label = UI.rich(15, P.TEXT, 3); income_label.autowrap_mode = TextServer.AUTOWRAP_OFF; income_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	gh.add_child(income_label)
 	root.add_child(gold_panel)
-	income_panel = UI.panel("glass", Vector4(14, 6, 14, 7)); income_panel.name = "IncomeMore"; income_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	income_more = UI.rich(13, Color("#d8cbb0"), 2); income_more.custom_minimum_size.x = UI.px(250)
-	income_panel.add_child(income_more)
-	root.add_child(income_panel)
 	quit_btn = UI.button(quit_label, "btn", 16, Vector4(18, 7, 18, 8)); quit_btn.name = "Quit"
 	quit_btn.pressed.connect(func(): if quit_router.is_valid(): quit_router.call() else: open_quit())
 	quit_btn.tooltip_text = "Menu (Esc)"
 	root.add_child(quit_btn)
+	# --- the floating lists ---
+	bonuses = Lists.make("bonuses"); root.add_child(bonuses)
+	scouting = Lists.make("scouting", func(k: String) -> Control:
+		var g := Glyph.new(); g.kind = k; return g)
+	root.add_child(scouting)
+	for l in [bonuses, scouting]:
+		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
+		l.tip_over.connect(func(row): _hide_tip_for(row))
+		l.resized_list.connect(_relayout)
 	# --- the console: the middle first, the taller wings over its ends ---
 	console = Control.new(); console.name = "Console"; console.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(console)
@@ -209,44 +217,24 @@ func _build() -> void:
 	var mstack := Control.new(); mstack.size_flags_horizontal = Control.SIZE_EXPAND_FILL; mstack.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	mh.add_child(mstack)
 	# the selected building or card
-	details = VBoxContainer.new(); details.name = "Details"; details.add_theme_constant_override("separation", UI.px(4))
+	details = VBoxContainer.new(); details.name = "Details"; details.add_theme_constant_override("separation", UI.px(7))
 	details.set_anchors_preset(Control.PRESET_FULL_RECT); details.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	details.alignment = BoxContainer.ALIGNMENT_CENTER
 	mstack.add_child(details)
 	details_head = UI.rich(15, P.TEXT, 3); details_head.name = "Head"; details.add_child(details_head)
-	details_scroll = ScrollContainer.new(); details_scroll.name = "InfoScroll"; details_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	details_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	details_body = UI.rich(14, Color("#e6dcc6"), 2); details_body.name = "Info"; details_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	details_body.add_theme_constant_override("line_separation", UI.px(2))
-	details_scroll.add_child(details_body); details.add_child(details_scroll)
+	details_stats = _stats_line(); details_stats.name = "Stats"; details.add_child(details_stats)
+	details_ability = UI.rich(16, Color("#e6dcc6"), 2); details_ability.name = "Ability"; details.add_child(details_ability)
+	details_paths = UI.rich(14.5, Color("#e6dcc6"), 2); details_paths.name = "Paths"; details.add_child(details_paths)
+	details_chips = _chip_row(); details_chips.name = "Chips"; details.add_child(details_chips)
 	# the selected unit
-	unit_card = VBoxContainer.new(); unit_card.name = "UnitCard"; unit_card.add_theme_constant_override("separation", UI.px(3))
+	unit_card = VBoxContainer.new(); unit_card.name = "UnitCard"; unit_card.add_theme_constant_override("separation", UI.px(7))
 	unit_card.set_anchors_preset(Control.PRESET_FULL_RECT); unit_card.mouse_filter = Control.MOUSE_FILTER_IGNORE; unit_card.visible = false
+	unit_card.alignment = BoxContainer.ALIGNMENT_CENTER
 	mstack.add_child(unit_card)
-	var uh := HBoxContainer.new(); unit_card.add_child(uh)
-	unit_title = UI.rich(19, P.TEXT, 3); unit_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL; unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF
-	uh.add_child(unit_title)
-	status_row = HFlowContainer.new(); status_row.name = "Statuses"; status_row.add_theme_constant_override("h_separation", UI.px(5)); status_row.add_theme_constant_override("v_separation", UI.px(3))
-	status_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	unit_card.add_child(status_row)
-	var usc := ScrollContainer.new(); usc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED; usc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	unit_txt = UI.rich(14, Color("#e6dcc6"), 2); unit_txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	usc.add_child(unit_txt); unit_card.add_child(usc)
-	# bonuses and scouting, when nothing is selected
-	tabs_box = VBoxContainer.new(); tabs_box.name = "Tabs"; tabs_box.add_theme_constant_override("separation", UI.px(4))
-	tabs_box.set_anchors_preset(Control.PRESET_FULL_RECT); tabs_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	mstack.add_child(tabs_box)
-	var th := HBoxContainer.new(); th.add_theme_constant_override("separation", UI.px(6)); tabs_box.add_child(th)
-	for t in ["Bonuses", "Scouting"]:
-		var b := UI.button(t, "btn", 14, Vector4(14, 3, 14, 4)); b.name = t; b.toggle_mode = true
-		b.pressed.connect(func(): tab_sel = t; _tabs_refresh())
-		th.add_child(b); tabs[t] = b
-	lane_hint = UI.label("Tap a unit to see its stats, abilities and kills", 14, Color(1, 0.94, 0.8, 0.85), "body", 3); lane_hint.name = "LaneHint"
-	lane_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL; lane_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	th.add_child(lane_hint)
-	tab_scroll = ScrollContainer.new(); tab_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	tab_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tab_body = UI.rich(13.5, Color("#e6dcc6"), 2); tab_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tab_scroll.add_child(tab_body); tabs_box.add_child(tab_scroll)
+	unit_title = UI.rich(19, P.TEXT, 3); unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF; unit_card.add_child(unit_title)
+	unit_stats = _stats_line(); unit_card.add_child(unit_stats)
+	unit_does = UI.rich(16, Color("#e6dcc6"), 2); unit_card.add_child(unit_does)
+	status_row = _chip_row(); status_row.name = "Statuses"; unit_card.add_child(status_row)
 	# the map wing
 	map_panel = UI.panel("console", Vector4(24, 24, 24, 22)); map_panel.name = "MapPanel"
 	console.add_child(map_panel)
@@ -278,7 +266,7 @@ func _build() -> void:
 	hint_txt = UI.rich(14, Color(P.GOLD_LIGHT), 3); hint_txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; sv.add_child(hint_txt)
 	root.add_child(strip_panel)
 	# the command card's tooltip
-	tip = UI.panel("pstone", Vector4(20, 14, 20, 14)); tip.name = "CmdTip"; tip.mouse_filter = Control.MOUSE_FILTER_IGNORE; tip.visible = false
+	tip = UI.panel("slab", Vector4(18, 11, 18, 13)); tip.name = "CmdTip"; tip.mouse_filter = Control.MOUSE_FILTER_IGNORE; tip.visible = false
 	tip_txt = UI.rich(14.5, P.TEXT, 2); tip_txt.custom_minimum_size.x = UI.px(300); tip.add_child(tip_txt)
 	root.add_child(tip)
 	# the always-there commands (moved onto the card as it changes)
@@ -304,7 +292,16 @@ func _build() -> void:
 	root.add_child(place_btn)
 	if ctl: minimap.ctl = ctl
 	if view: minimap.view = view
+	# a panel of wrapping text only knows its height once its width has reached the text: until then it asks for a
+	# column two thousand pixels tall, so it is laid out again whenever what it asks for changes
+	for p in [strip_panel, tip]: p.minimum_size_changed.connect(_relayout)
 	_layout()
+
+var _relayout_due := false
+func _relayout() -> void:
+	if _relayout_due: return
+	_relayout_due = true
+	(func(): _relayout_due = false; _layout()).call_deferred()
 
 static func UITheme_tex(n: String) -> Texture2D:
 	return load("res://godot/ui/theme/textures/" + n)
@@ -337,7 +334,7 @@ func _cmd_button(id: String, kind := "cmd") -> Button:
 	b.mouse_entered.connect(func(): _show_tip(b))
 	b.mouse_exited.connect(func(): _hide_tip(b))
 	b.focus_entered.connect(func(): _show_tip(b))
-	b.focus_exited.connect(func(): _hide_tip(b))
+	b.focus_exited.connect(func(): if not b.is_hovered(): _hide_tip(b))
 	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	return b
 
@@ -372,14 +369,14 @@ func _layout() -> void:
 	cmd_panel.position = Vector2(vs.x - rw, vs.y - UI.px(SIDE_H)); cmd_panel.size = Vector2(rw, UI.px(SIDE_H))
 	var ov := UI.px(26)
 	mid_panel.position = Vector2(lw - ov, vs.y - UI.px(MID_H)); mid_panel.size = Vector2(vs.x - lw - rw + ov * 2, UI.px(MID_H))
-	# the strip over the middle
-	var sw := minf(mid_panel.size.x - UI.px(60), UI.px(900))
+	# the strip over the middle, or at the bottom while nothing is selected
+	var floor_y := mid_panel.position.y if mid_panel.visible else vs.y - m
+	var sw := minf(mid_panel.size.x - UI.px(60), UI.px(560))
+	strip_txt.custom_minimum_size.x = sw - UI.px(52)
+	hint_txt.custom_minimum_size.x = sw - UI.px(52)
 	strip_panel.custom_minimum_size.x = sw
 	strip_panel.size = Vector2(sw, 0); strip_panel.reset_size()
-	strip_panel.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - strip_panel.size.x / 2.0, mid_panel.position.y - strip_panel.size.y - UI.px(2))
-	# the tooltip: over the command card's right end
-	tip.reset_size()
-	tip.position = Vector2(vs.x - tip.size.x - m, cmd_panel.position.y - tip.size.y - UI.px(4))
+	strip_panel.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - strip_panel.size.x / 2.0, floor_y - strip_panel.size.y - UI.px(2))
 	# the top
 	quit_btn.reset_size(); quit_btn.position = Vector2(m, m)
 	var rp: Control = root.get_node("RoundPlaque")
@@ -393,12 +390,16 @@ func _layout() -> void:
 	# a narrow screen: gold sits under the enemy tower's plaque instead of beside it
 	if gold_panel.position.x < tower_foe.position.x + tower_foe.size.x + UI.px(6):
 		gold_panel.position.y = tower_foe.position.y + tower_foe.size.y + UI.px(6)
-	income_panel.reset_size()
-	income_panel.position = Vector2(vs.x - income_panel.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(4))
+	bonuses.reset_size()
+	bonuses.position = Vector2(m, quit_btn.position.y + quit_btn.size.y + UI.px(8))
+	scouting.custom_minimum_size.x = UI.px(190)
+	scouting.reset_size()
+	scouting.position = Vector2(vs.x - scouting.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(6))
+	_place_tip(vs, m)
 	overtime_chip.reset_size()
 	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
 	prompt_lbl.reset_size()
-	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, strip_panel.position.y - prompt_lbl.size.y - UI.px(4))
+	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
 	var rib: Control = banner.get_node("Ribbon")
 	banner_lbl.reset_size(); banner_sub.reset_size()
 	var bw := maxf(banner_lbl.size.x, banner_sub.size.x) + UI.px(160)
@@ -408,6 +409,19 @@ func _layout() -> void:
 	banner_sub.position = Vector2(vs.x / 2.0 - banner_sub.size.x / 2.0, by + UI.px(16))
 	if view and view.camera:
 		view.camera.set_inset(Vector2(UI.px(70) / vs.y, (UI.px(SIDE_H) - UI.px(10)) / vs.y))
+
+# the tooltip: over the command card for a command, over the console for a chip, beside a floating list for its rows
+func _place_tip(vs: Vector2, m: float) -> void:
+	if not tip.visible: return
+	tip.reset_size()
+	var over_card := Vector2(vs.x - tip.size.x - m, cmd_panel.position.y - tip.size.y - UI.px(4))
+	if _tip_from == null or not is_instance_valid(_tip_from) or cmd_panel.is_ancestor_of(_tip_from):
+		tip.position = over_card; return
+	var r := _tip_from.get_global_rect()
+	var at := Vector2(r.position.x, mid_panel.position.y - tip.size.y - UI.px(4))
+	if bonuses.is_ancestor_of(_tip_from): at = Vector2(bonuses.position.x + bonuses.size.x + UI.px(6), r.position.y - UI.px(12))
+	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - tip.size.x - UI.px(6), r.position.y - UI.px(12))
+	tip.position = at.clamp(Vector2(m, m), (vs - tip.size - Vector2(m, m)).max(Vector2(m, m)))
 
 # ---------- the command card ----------
 # the loadout's cards become command buttons (their pictures render once, model_shots.gd)
@@ -459,19 +473,19 @@ func _commands() -> Array:
 					var p: String = ["A", "B"][k]
 					var x: Dictionary = def.paths[p]
 					var pb := _named_cmd("Path" + p)
-					out[k] = {"btn": pb, "key": ["A", "D"][k], "glyph": "path" + p, "cap": ("" if sp.pending else UI.coin(sp.cost, 12)),
+					out[k] = {"btn": pb, "key": Keys.label("Path" + p), "glyph": "path" + p, "cap": ("" if sp.pending else UI.coin(sp.cost, 12)),
 						"enabled": sp.pending or sp.can_upgrade, "kind": "gold" if sp.pending else "cmd",
-						"tip": "[b][color=#f0cf85]Path %s: %s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s" % [p, x.name, ["A", "D"][k], x.text,
-							"" if sp.pending else "\n[color=#d8cbb0]Upgrades to level %d and picks this path for the battle. Costs %s.[/color]" % [b.level + 1, UI.coin(sp.cost, 14)]],
+						"tip": "[b][color=#f0cf85]Path %s: %s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s" % [p, x.name, Keys.label("Path" + p), x.text,
+							"" if sp.pending else "\n" + ctl.next_level()],
 						"act": func(): ctl.path_button(p)}
 			else:
 				var up := _named_cmd("Upgrade")
 				out[0] = {"btn": up, "key": "U", "glyph": "upgrade", "cap": UI.coin(sp.cost, 12), "enabled": sp.can_upgrade,
-					"tip": "[b][color=#f0cf85]Upgrade to level %d[/color][/b]  [color=#ffe08a](U)[/color]\nCosts %s. Its units get more health and damage%s." % [b.level + 1, UI.coin(sp.cost, 14), ("; the path grows too" if b.path != null else "")],
+					"tip": "[b][color=#f0cf85]Upgrade to level %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()],
 					"act": func(): ctl.upgrade()}
 			var se := _named_cmd("Sell")
-			out[4] = {"btn": se, "key": "S", "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
-				"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](S)[/color]\nGives back %s%s." % [def.name, UI.coin(roundi(sp.sell), 14), " (full refund: placed this round)" if sp.full_refund else ""],
+			out[4] = {"btn": se, "key": Keys.label("Sell"), "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
+				"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund: placed this round" if sp.full_refund else ""],
 				"act": func(): ctl.sell()}
 			var dx := _named_cmd("Deselect")
 			out[7] = {"btn": dx, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
@@ -618,32 +632,75 @@ func _show_tip(b: Button) -> void:
 	var t: String = str(b.get_meta("tip", ""))
 	if t == "" or not b.is_inside_tree(): return
 	_tip_id = b.name
-	tip_txt.text = t
+	_show_tip_for(b, t)
+
+func _show_tip_for(c: Control, text: String) -> void:
+	if text == "" or not c.is_inside_tree(): return
+	if not c is Button: _tip_id = ""
+	_tip_from = c
+	tip_txt.text = text
 	tip.visible = true
 	tip.size = Vector2.ZERO
 	_layout()
 
 func _hide_tip(b: Button) -> void:
 	if _tip_id == b.name:
-		_tip_id = ""; tip.visible = false
+		_tip_id = ""
+		_hide_tip_for(b)
+
+func _hide_tip_for(c: Control) -> void:
+	if _tip_from == c:
+		_tip_from = null; tip.visible = false
+
+# a row of stats: hovering an icon says what it is
+func _stats_line() -> RichTextLabel:
+	var r := UI.rich(17.5, P.TEXT, 3)
+	r.mouse_filter = Control.MOUSE_FILTER_PASS
+	return r
+
+func _chip_row() -> HFlowContainer:
+	var f := HFlowContainer.new()
+	f.add_theme_constant_override("h_separation", UI.px(6)); f.add_theme_constant_override("v_separation", UI.px(4))
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return f
+
+# small dark pills, each with more to say on hover or focus: [{t, tip, warn, col}]. Made again only when they change
+func _fill_chips(row: HFlowContainer, list: Array) -> void:
+	var sig := str(list.map(func(x): return [x.t, x.tip])) + str(pad_mode)
+	if row.get_meta("sig", "") == sig: return
+	row.set_meta("sig", sig)
+	for c in row.get_children(): row.remove_child(c); c.queue_free()
+	row.visible = not list.is_empty()
+	for x in list:
+		var chip := UI.panel("red" if x.get("warn", false) else "chip", Vector4(9, 2, 10, 3))
+		var l := UI.rich(14, Color(x.get("col", "#f0e6cf")), 3); l.autowrap_mode = TextServer.AUTOWRAP_OFF
+		l.text = x.t
+		chip.add_child(l)
+		row.add_child(chip)
+		if x.tip == "": chip.mouse_filter = Control.MOUSE_FILTER_IGNORE; continue
+		var tip_t: String = x.tip
+		chip.mouse_filter = Control.MOUSE_FILTER_PASS
+		chip.focus_mode = Control.FOCUS_ALL if pad_mode else Control.FOCUS_NONE
+		chip.mouse_entered.connect(func(): _show_tip_for(chip, tip_t))
+		chip.mouse_exited.connect(func(): _hide_tip_for(chip))
+		chip.focus_entered.connect(func(): chip.queue_redraw(); _show_tip_for(chip, tip_t))
+		chip.focus_exited.connect(func(): chip.queue_redraw(); _hide_tip_for(chip))
+		chip.tree_exiting.connect(func(): _hide_tip_for(chip))
+		chip.draw.connect(func(): if chip.has_focus(): chip.draw_rect(Rect2(Vector2.ZERO, chip.size).grow(2), Color(P.GOLD_LIGHT), false, 2.0))
 
 # ---------- the console's middle ----------
 func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" else null
 	var u: Dictionary = ctl.unit_info() if st.phase == "combat" else {}
-	var mode := "details" if def != null else ("unit" if not u.is_empty() else "tabs")
+	var mode := "details" if def != null else ("unit" if not u.is_empty() else "none")
 	_shown = mode
 	details.visible = mode == "details"
 	unit_card.visible = mode == "unit"
-	tabs_box.visible = mode == "tabs"
-	portrait.visible = mode != "tabs"
-	lane_hint.visible = mode == "tabs" and st.phase == "combat"
+	mid_panel.visible = mode != "none"
 	if mode == "details": _details_refresh()
 	elif mode == "unit": _unit_refresh()
-	else:
-		portrait.clear()
-		_tabs_refresh()
+	else: portrait.clear()
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -651,15 +708,17 @@ func _details_refresh() -> void:
 	var b = ctl.building(ctl.sel_uid)
 	portrait.show_building(def, b.level if b != null else 1 + ctl.head_start(def.id))
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.px(20 * UI.text_k), def.name]
-	head += ("[b][color=#f0cf85]Level %d[/color][/b]  " % b.level) if b != null else "[color=#b8ad99]Placing[/color]  "
+	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
-	if b != null and b.path != null: head += "   [b][color=#f0cf85]Path %s:[/color][/b] %s" % [b.path, def.paths[b.path].name]
 	details_head.text = head
-	var sp: Dictionary = ctl.strip()
-	var picking: bool = sp.mode == "building" and (sp.pending or sp.at_pick)   # the two paths come first when it's time to pick
-	var body: String = ctl.info_text(not picking).replace("#8a5a10", "#f0cf85")
-	if picking: body = ctl.paths_boxes(def) + "\n" + body
-	details_body.text = body
+	var x: Dictionary = ctl.info()
+	details_stats.text = x.stats
+	details_ability.text = x.ability
+	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
+	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
+	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
+	_fill_chips(details_chips, [] if x.picking else x.chips)
+	details_chips.visible = not x.picking and not x.chips.is_empty()
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
@@ -670,65 +729,20 @@ func _unit_refresh() -> void:
 	if u.is_empty(): return
 	if u.get("dead", false):
 		unit_title.text = "[color=#b8ad99]Unit killed.[/color]"
-		unit_txt.text = ""
-		for c in status_row.get_children(): c.queue_free()
+		unit_stats.text = ""; unit_does.text = ""
+		_fill_chips(status_row, [])
 		return
 	if u.has("ref") and view: portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]  [color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [UI.px(20 * UI.text_k), u.name, tag_col, u.whose, u.kills]
-	var t: String = "%s %s  %s\n%s\n[color=#d8cbb0]%s[/color]" % [UI.img("k_" + str(u.dt), 18) if u.dt != null else "", UI.img("k_" + str(u.at), 18), u.line, u.stats, u.hint]
-	if u.abilities != "": t += "\n[b][color=#f0cf85]Ability:[/color][/b] %s" % u.abilities
-	if u.from != "": t += "\n[color=#d8cbb0]%s[/color]" % u.from
-	unit_txt.text = t
-	# the statuses its own and others' abilities left on it: a chip each, with seconds left
-	var want: Array = u.get("statuses", [])
-	var sig := ",".join(want.map(func(x): return "%s:%d" % [x.name, ceili(x.t)]))
-	if status_row.get_meta("sig", "") == sig: return
-	status_row.set_meta("sig", sig)
-	for c in status_row.get_children(): c.queue_free()
-	for x in want:
-		var chip := UI.panel("chip", Vector4(8, 1, 9, 2))
-		chip.mouse_filter = Control.MOUSE_FILTER_PASS
-		chip.tooltip_text = x.text
-		var l := UI.rich(13, Color(x.col), 3); l.autowrap_mode = TextServer.AUTOWRAP_OFF
-		l.text = "[b]%s[/b]%s" % [x.name, (" [color=#d8cbb0]%ds[/color]" % ceili(x.t)) if x.t > 0 else ""]
-		chip.add_child(l)
-		status_row.add_child(chip)
-
-# ---------- the tabs: bonuses and scouting ----------
-func _tabs_refresh() -> void:
-	for t in tabs: tabs[t].button_pressed = t == tab_sel
-	var ink := "#e6dcc6"
-	var txt := ""
-	if tab_sel == "Bonuses":
-		var ls: Array = ctl.bonus_lines(ctl.side())
-		var pen = ctl.relic_marks(ctl.side()).pennant
-		if pen != null: txt += "[color=#f0cf85]◆ [b]%s:[/b] +%d%% damage[/color] (%d %s of spawner)\n" % [ctl.relic("r_pennant").name, pen.pct, pen.kinds, "kind" if pen.kinds == 1 else "kinds"]
-		if ls.is_empty(): txt = "[color=#a99f8c]None yet. Place 2 different buildings of a faction or element.[/color]"
-		for l in ls:
-			var pips := ""
-			for n in [2, 4, 6]: pips += ("[bgcolor=#c9932f][color=#2a1a08] %d [/color][/bgcolor] " % n) if l.level >= n else ("[bgcolor=#2e2833][color=#8d8592] %d [/color][/bgcolor] " % n)
-			var ico := UI.img(("f_" if FCOL.has(l.tag) else "e_") + l.tag, 18)
-			txt += "%s [b]%s[/b] [color=#a99f8c]%s %d[/color]  %s\n[color=%s]%s[/color]\n" % [ico, ("[color=#f0cf85]%s[/color]" % l.name) if l.level else l.name, l.tag, l.count, pips, ink if l.level else "#a99f8c", l.text]
-	else:
-		var e: Dictionary = ctl.enemy_info()
-		txt += "[b]%s[/b]\n" % (("Echo: " + e.echo) if e.echo != "" else e.name)
-		var ic := ""
-		for f in e.factions: ic += UI.img("f_" + f, 20) + " "
-		for el in e.elements: ic += UI.img("e_" + el, 20) + " "
-		txt += ic + "\n[color=#a99f8c]Brings %d kinds of building, all hidden.[/color]\n" % e.kinds
-		var seen: Array = ctl.seen_lines()
-		txt += "[b]Enemy units seen[/b]\n"
-		if seen.is_empty(): txt += "[color=#a99f8c]None yet.[/color]\n"
-		for s in seen:
-			txt += "[b]%s[/b] · %s · %d last round · %d on the lane\n[color=#a99f8c]%s[/color]\n" % [s.name, s.kind, s.last, s.lane, ctl.counter_hint(s.dt, s.at)]
-		var sc: Array = ctl.scouted()
-		if ctl.side().scout.size():
-			txt += "[b][color=#f0cf85]Scouted buildings[/color][/b]\n"
-			if sc.is_empty(): txt += "[color=#a99f8c]The buildings it found are gone.[/color]\n"
-			for b in sc: txt += "%s [color=#f0cf85]Lv %d[/color]%s\n" % [b.def.name, b.level, (" · %s: %s" % [b.path, b.def.paths[b.path].name]) if b.path != null else ""]
-	tab_body.text = txt.strip_edges()
-
+	unit_stats.text = u.stats
+	unit_does.text = u.ability
+	unit_does.visible = u.ability != ""
+	# its level and what it gained, then the statuses abilities left on it, with seconds left
+	var chips: Array = u.chips.duplicate()
+	for x in u.get("statuses", []):
+		chips.append({"t": "[b]%s[/b]%s" % [x.name, (" [color=#d8cbb0]%ds[/color]" % ceili(x.t)) if x.t > 0 else ""], "tip": x.text, "col": x.col})
+	_fill_chips(status_row, chips)
 
 # ---------- refreshing ----------
 func start_battle() -> void:
@@ -757,14 +771,16 @@ func refresh(_force := false) -> void:
 	_gold_goal = s.gold
 	if _gold_shown < 0: _gold_shown = s.gold
 	income_label.text = "Income [b][color=#f0cf85]+%d[/color][/b]" % roundi(ctl.income())
-	income_more.text = ctl.income_line()
-	income_panel.visible = build and income_more.text.strip_edges() != ""
-	gold_panel.tooltip_text = "Gold: spend it on buildings, upgrades, the gold mine and the tower. Income arrives at each round's end."
+	gold_panel.tooltip_text = ctl.income_line()
+	bonuses.refresh(ctl, pad_mode)
+	scouting.refresh(ctl, pad_mode)
 	if build:
 		strip_txt.text = ctl.strip().text
+		strip_txt.visible = strip_txt.text != ""
 		var h: String = ctl.hint_line()
 		hint_txt.text = h
 		hint_txt.visible = h != ""
+	strip_panel.visible = build and (strip_txt.visible or hint_txt.visible)
 	_cmd_refresh()
 	_mid_refresh()
 	_round_refresh()
@@ -775,7 +791,7 @@ func refresh(_force := false) -> void:
 func set_phase_visuals(build: bool) -> void:
 	var over: bool = ctl != null and ctl.st.get("phase") == "over"
 	quit_btn.visible = not over
-	strip_panel.visible = build
+	if not build: strip_panel.visible = false
 	console.visible = not over
 	if ctl and not ctl.st.is_empty(): refresh()
 
@@ -783,8 +799,8 @@ func _round_refresh() -> void:
 	var st: Dictionary = ctl.st
 	round_title.text = "Round %d" % st.round
 	var ot: float = ctl.overtime()
-	overtime_chip.visible = ot > 0 and st.phase != "over"
-	overtime_label.text = "Overtime  +%d%% damage" % roundi(ot * 100)
+	overtime_chip.visible = (ot > 0 or (st.phase == "build" and ctl.overtime_next())) and st.phase != "over"
+	overtime_label.text = ("Overtime  +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Overtime next round"
 	if st.phase == "build":
 		round_sub.text = "Build phase"
 		timer_bar.f = 0.0; timer_bar.visible = false
@@ -805,10 +821,7 @@ func _speed_refresh() -> void:
 
 func _prompts_refresh() -> void:
 	if not pad_mode:
-		var placing: bool = ctl.is_build() and ctl.sel_card != ""
-		if not placing: prompt_lbl.text = ""
-		elif touch_mode: prompt_lbl.text = "[b]Tap[/b] move the ghost   [b]Tap it again[/b] or [b]Place[/b] build   [b]Turn[/b] rotate   [b]Cancel[/b] stop placing"
-		else: prompt_lbl.text = "[b]Click[/b] place   [b]Shift+click[/b] place more   [b]R[/b] turn   [b]Right-click[/b] or [b]Esc[/b] cancel"
+		prompt_lbl.text = ""   # the card's buttons show their keys; Settings > Controls lists them all
 		return
 	var st: Dictionary = ctl.st
 	if st.phase == "build":
@@ -848,9 +861,11 @@ func frame(dt: float) -> void:
 		if _unit_t <= 0:
 			_unit_t = 0.25
 			var was := _shown
-			var want := "unit" if not ctl.unit_info().is_empty() else "tabs"
+			var want := "unit" if not ctl.unit_info().is_empty() else "none"
 			if want != was or want == "unit": _mid_refresh()
 			_cmd_refresh()
+			scouting.refresh(ctl, pad_mode)
+			_layout()
 	# the banner
 	if _banner_t >= 0:
 		_banner_t += dt
@@ -876,10 +891,10 @@ func show_banner(title: String, sub := "", col: Color = Color(P.GOLD_LIGHT), rib
 	banner.get_node("Ribbon").queue_redraw()
 
 func set_top_visible(on: bool) -> void:
-	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "Quit", "Gold"]:
+	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "Quit", "Gold", "Bonuses", "Scouting"]:
 		var c := root.get_node_or_null(n) as Control
 		if c: c.visible = on and (n != "Overtime" or (ctl and not ctl.st.is_empty() and ctl.overtime() > 0))
-	if not on: income_panel.visible = false
+	if on and ctl and not ctl.st.is_empty(): refresh()
 
 func hide_banner() -> void:
 	banner.visible = false; _banner_t = -1.0

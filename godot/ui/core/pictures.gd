@@ -14,7 +14,6 @@ var _holder: Node3D
 var _cache := {}       # look key -> ImageTexture
 var _queue: Array = [] # [key, def]
 var _busy := false
-var _warm := false
 var headless := false
 
 func _ready() -> void:
@@ -59,12 +58,9 @@ func _run() -> void:
 	if _busy:
 		return
 	_busy = true
-	if not _warm:   # the viewport's very first picture is taken before the camera is in place: throw it away
-		_warm = true
-		for i in 2:
-			_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
-			await RenderingServer.frame_post_draw
-			await get_tree().process_frame
+	# from a deferred call the camera's new place only reaches the renderer next frame: the first picture came out as a
+	# close-up of a plank. Starting on a fresh frame draws it right.
+	await get_tree().process_frame
 	while not _queue.is_empty():
 		var job: Array = _queue.pop_front()
 		for c in _holder.get_children():

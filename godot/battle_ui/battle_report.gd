@@ -75,7 +75,7 @@ func open(c, is_standalone: bool) -> void:
 	else:
 		var parts := []
 		for l in r.enemy_bonus:
-			if l.level: parts.append("%s %s %d" % [UI.img(("f_" if load("res://godot/battle_ui/battle_hud.gd").FCOL.has(l.tag) else "e_") + l.tag, 16), l.name, l.level])
+			if l.level: parts.append("%s %s %d" % [UI.img(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag, 16), l.name, l.level])
 		bt += ", ".join(parts) if parts.size() else "[color=#7a6650]None switched on.[/color]"
 	eb.text = bt; c3.add_child(eb)
 	# the buttons

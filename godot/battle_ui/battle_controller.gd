@@ -158,6 +158,13 @@ static func load_prefs() -> void:
 	if c.load(PREFS) == OK: speed = int(c.get_value("battle", "speed", 1))
 	if not speed in [1, 2, 4]: speed = 1
 
+# a new run starts at normal speed (Evan, 2026-12-21: "for a new game, default the playback speed to 1x"); the speed the
+# player then picks is kept from battle to battle, and when the run is continued later
+static func new_game() -> void:
+	load_prefs()
+	speed = 1
+	save_prefs()
+
 static func save_prefs() -> void:
 	var c := ConfigFile.new()
 	c.load(PREFS)
@@ -291,11 +298,9 @@ func cell_tap(x: int, y: int) -> void:
 	var uid = s.cells.get(Vector2i(x, y))
 	if uid != null:
 		var b = Sim.byUid(s, uid)
-		if sel_card != "": hint = "Tile taken: selected %s." % b.def.name
 		sel_uid = b.uid; sel_card = ""
 		changed.emit(); return
 	if sel_card == "":
-		hint = "Pick a building to place first."
 		sel_uid = 0
 		changed.emit(); return
 	_place(anchor_for(x, y))
@@ -321,7 +326,7 @@ func _place(at: Vector2i) -> void:
 	var s = side()
 	var def: Dictionary = GD.DEF[sel_card]
 	if s.gold < Sim.cost(s, def):
-		hint = "Not enough gold for %s." % def.name
+		hint = "Not enough gold."
 		acted.emit("refused", 0)
 		changed.emit(); return
 	var nb = null
@@ -337,12 +342,10 @@ func _after_place(nb, def: Dictionary) -> void:
 		acted.emit("place", nb.uid)
 		if Sim.needsPath(nb, nb.level):
 			sel_uid = nb.uid; sel_card = ""; rot = 0
-			hint = "%s arrived at level %d (head start): pick its path for this battle." % [def.name, nb.level]
 			changed.emit(); return
-		if lonely_aura(nb): hint = "%s touches no spawner, so it does nothing yet. Place a spawner next to it." % def.name
+		if lonely_aura(nb): hint = "%s needs a spawner next to it." % def.name
 	else:
 		acted.emit("refused", 0)
-		hint = "%s doesn't fit there." % def.name + (" Tap Turn to try it another way." if Sim.turns(def) > 1 else "")
 	changed.emit()
 
 func select_building(uid: int) -> void:
@@ -490,7 +493,9 @@ func quit_battle() -> void:
 func won() -> bool:
 	return not st.is_empty() and st.phase == "over" and st.winner == 0
 
-# ---------- what the build strip says (ui.js renderStrip) ----------
+# ---------- the status line (Evan, 2026-12-21: less text) ----------
+# It speaks up only about something the board, the ghost, the card or the console doesn't already show; otherwise its
+# text is "" and the line hides.
 # returns {text: bbcode, mode: "building" | "placing" | "idle", pending, at_pick, cost, sell, can_upgrade, turnable}
 func strip() -> Dictionary:
 	var s = side()
@@ -499,51 +504,34 @@ func strip() -> Dictionary:
 		var uc := Sim.upgradeCost(s, b)
 		var pending := Sim.needsPath(b, b.level)
 		var at_pick := not pending and Sim.needsPath(b, b.level + 1)
-		var t := "[b]%s[/b] %s" % [b.def.name, lv(b.level)] + ((" " + path_chip(b)) if b.path != null else "")
-		if pending: t += " [color=%s]Arrived at level %d: pick a path.[/color]" % [GOLD_T, b.level]
-		elif at_pick: t += " [color=%s]Level %d picks a path for this battle:[/color]" % [GOLD_T, b.level + 1]
-		return {"mode": "building", "text": t, "pending": pending, "at_pick": at_pick, "cost": uc, "can_upgrade": s.gold >= uc,
+		return {"mode": "building", "text": "", "pending": pending, "at_pick": at_pick, "cost": uc, "can_upgrade": s.gold >= uc,
 			"sell": Sim.sellValue(st, b, s), "full_refund": b.placedRound == st.round, "uid": b.uid}
 	if sel_card != "":
 		var d: Dictionary = GD.DEF[sel_card]
-		var room := fits_anywhere(d, rot)
 		var turnable: bool = Sim.turns(d) > 1
-		var f := foot(d)
-		var pr := Sim.cost(s, d)
-		var last = s.placed[s.placed.size() - 1] if s.placed.size() else null
-		var just: bool = just_placed and last != null and last.uid == just_placed and is_same(last.def, d) and last.placedRound == st.round
-		var big := big_room_line(d)
 		var t := ""
-		if just:
-			t = "Placed [b]%s[/b]. " % d.name + ("No room for another." if not room else ("Another costs %s, you have %s." % [Look.coin(pr), Look.coin(s.gold)] if s.gold < pr else "Place another where its ghost glows green.")) + big
-		elif not room:
-			if turnable and fits_turned(d, rot): t = "[b]%s[/b] doesn't fit this way. Tap Turn to fit it." % d.name
-			else: t = "[b]No room for %s[/b]. %d tiles unlock each round, or sell to make space." % [d.name, int(Sim.C("unlockPerRound"))]
-		elif s.gold < pr:
-			t = "[b]%s[/b] costs %s, you have %s. Upgrade, sell, or start the round to earn more." % [d.name, Look.coin(pr), Look.coin(s.gold)]
-		else:
-			t = "Place [b]%s[/b] where its ghost glows green." % d.name + big
-		return {"mode": "placing", "text": t, "turnable": turnable, "foot": f}
-	return {"mode": "idle", "text": "Pick a building to place, or tap one in your base to upgrade or sell it." + big_room_line(null)}
+		if fits_anywhere(d, rot): t = big_room_line(d)
+		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
+		else: t = "[b]No room for %s.[/b] %d more tiles open next round." % [d.name, int(Sim.C("unlockPerRound"))]
+		return {"mode": "placing", "text": t.strip_edges(), "turnable": turnable, "foot": foot(d)}
+	return {"mode": "idle", "text": ""}
 
-# the hint under the strip (ui.js renderBuild's hint line)
+# the status line's second line: the last action's trouble, a path pick waiting, no army, who co-op waits for
 func hint_line() -> String:
 	if hint != "": return hint
 	var s = side()
 	var waiting := []
 	for b in s.placed:
-		if Sim.needsPath(b, b.level): waiting.append(b.def.name)
-	if waiting.size():
-		return ", ".join(waiting) + (" wait" if waiting.size() > 1 else " waits") + " for a path pick: tap " + ("one" if waiting.size() > 1 else "it") + "."
-	var any := false
-	for b in s.placed:
-		if b.def.kind == "spawner": any = true
-	for u in st.units:
-		if u.side == 0 and u.owner == me: any = true
-	if not any: return "No spawners yet. Nothing will defend your tower."
-	if net != null and is_build(): # co-op (src/ui.js coopReadyLine)
-		if not net.battle_is_ready(): return "Press Ready when you're done. The round starts when everyone is ready."
-		return net.battle_waiting_line().strip_edges()
+		if b.uid != sel_uid and Sim.needsPath(b, b.level): waiting.append(b.def.name)
+	if waiting.size(): return "Pick a path for " + ", ".join(waiting) + "."
+	if st.round > 1:
+		var any := false
+		for b in s.placed:
+			if b.def.kind == "spawner": any = true
+		for u in st.units:
+			if u.side == 0 and u.owner == me: any = true
+		if not any: return "Nothing defends your tower."
+	if net != null and is_build() and net.battle_is_ready(): return net.battle_waiting_line().strip_edges()
 	return ""
 
 # a warning to leave room for the biggest building still to place (ui.js bigRoomLine)
@@ -560,24 +548,20 @@ func big_room_line(d) -> String:
 	var names := " and ".join(big.map(func(b): return "[b]%s[/b]" % b.name))
 	for b in big:
 		if fits_turned(b, -1): return " Leave room for %s." % names
-	return " No room left for %s. %d tiles unlock each round, or sell to make space." % [names, int(Sim.C("unlockPerRound"))]
+	return " No room left for %s." % names
 
 # ---------- the gold plaque ----------
 func income() -> float:
 	return Sim.incomePreview(side(), st.round)
 
+# where the last round's gold came from, for the gold plaque's tooltip
 func income_line() -> String:
-	var s = side()
-	var ot := Sim.overtimePush(st.round)
-	var t := ""
-	if ot > 0: t += "Overtime: every unit on both sides deals +%d%% damage this round, more each round. " % roundi(ot * 100)
-	if s.lastIncome.size():
-		var parts := []
-		for l in s.lastIncome: parts.append("%s +%s" % [l[0], _n(l[1])])
-		t += "Last round: " + ", ".join(parts) + ". "
-	t += "Base income rises %s each round." % _n(Sim.C("incomeGrowth"))
-	if ot == 0 and st.round + 1 >= int(Sim.C("overtimeFrom")): t += " Overtime starts next round."
-	return t
+	var parts := []
+	for l in side().lastIncome: parts.append("%s +%s" % [l[0], _n(l[1])])
+	return "" if parts.is_empty() else "Last round: " + ", ".join(parts)
+
+func overtime_next() -> bool:
+	return Sim.overtimePush(st.round) == 0 and st.round + 1 >= int(Sim.C("overtimeFrom"))
 
 func overtime() -> float:
 	return Sim.overtimePush(st.round)
@@ -598,64 +582,73 @@ func info_def():
 	if sel_card != "": return GD.DEF[sel_card]
 	return null
 
-# paths: false leaves out the two path boxes (the screen shows them first when a path can be picked)
-func info_text(paths := true) -> String:
+# What the console says about the selected building or card (Evan, 2026-12-21: "way too much information presented in a
+# wall of text that will make players balk"): one row of stats, one short ability line, and small chips whose text shows
+# on hover or focus.
+# {stats: bbcode, ability: bbcode, chips: [{t: bbcode, tip: bbcode, warn: bool}], picking: the two paths come next}
+func info() -> Dictionary:
 	var s = side()
 	var b = building(sel_uid)
 	var def = info_def()
-	if def == null: return "[color=%s]Select a building to see its details.[/color]" % MUTE_T
-	var h := ""
-	h += ("Spent " + Look.coin(b.spent)) if b != null else (Look.coin(Sim.cost(s, def)) + " [color=%s](+%d%% per copy owned)[/color]" % [MUTE_T, roundi(Sim.C("copyStep") * 100)])
-	h += "\n"
+	if def == null: return {}
 	var sh := card_text(def)
-	if def.get("unit") != null: h += "[b][color=%s]%s[/color][/b]  " % [GOLD_T, CT.unit_lead(def)]
-	h += ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + "\n"
+	var out := {"stats": "", "ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": [], "picking": false}
+	var L: int = b.level if b != null else 1 + head_start(def.id)
+	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	if def.get("unit") != null:
 		var spec = Sim.effectiveSpec(s, b) if b != null else def.unit
-		h += unit_line(spec) + "\n"
-		if b != null:
+		out.stats = "[b]%d× %s[/b]   " % [int(spec.get("n", def.unit.n)), def.unit.name] + stat_line(spec, str(roundi(spec.hp)), spec.dmg)
+	else:
+		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _pct(Sim.supportMult(L))]
+		if L > 1: out.stats += "   [hint=Health for every spawner it touches]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
+	if b != null:
+		var sp := strip()
+		out.picking = sp.pending or sp.at_pick
+		if lonely_aura(b): chip.call("No spawner next to it", "It boosts the spawners it touches.", true)
+		if b.path != null: chip.call("[b]%s:[/b] %s" % [b.path, def.paths[b.path].name], def.paths[b.path].text)
+		if def.get("unit") != null:
+			var spec = Sim.effectiveSpec(s, b)
+			var sup = spec.get("sup")
+			if sup != null and sup.size():
+				var tip := []
+				for x in sup:
+					var nb = Sim.byUid(s, x[0])
+					tip.append("%s +%s" % [nb.def.name if nb != null else "?", _pct(1 + x[1])])
+				var cap_t := "" if Sim.supportTotal(sup) < Sim.C("supportCap") - 1e-6 else "\n[color=%s]The most auras can add[/color]" % MUTE_T
+				chip.call("%s +%s aura" % [Look.img("s_dmg", 15), _pct(1 + Sim.supportTotal(sup))], "\n".join(tip) + cap_t)
 			var again := 0
 			for x in Sim.retriggered(s):
 				if is_same(x, b): again += 1
-			if again: h += "[color=%s]×%d per round (Moonwell)[/color]\n" % [GOLD_T, again + 1]
-			var own_words := trait_words(def.unit.get("traits", {}))   # its own ability is on the line above: only what it gained
-			var tw := trait_words(spec.get("traits", {})).filter(func(w): return not (w in own_words))
-			if tw.size(): h += "Also: " + ", ".join(tw) + "\n"
-			var sup = spec.get("sup")
-			if sup != null and sup.size():
-				var raw := 0.0
-				var parts := []
-				for x in sup:
-					raw += x[1]
-					var nb = Sim.byUid(s, x[0])
-					parts.append("+%s from %s" % [_pct(1 + x[1]), nb.def.name if nb != null else "?"])
-				var tot := Sim.supportTotal(sup)
-				h += "Auras: " + ", ".join(parts)
-				if sup.size() > 1 or tot < raw: h += " (+%s damage in all%s)" % [_pct(1 + tot), ", the most auras can add" if tot < raw else ""]
-				h += "\n"
-	if b != null:
-		var mk: Array = relic_marks(s).by.get(b.uid, [])
-		for id in mk:
+			if again: chip.call("Sends units ×%d" % (again + 1), "Moonwell triggers it again each round.")
+			var own_words := trait_words(def.unit.get("traits", {}))
+			for w in trait_words(spec.get("traits", {})):
+				if not (w in own_words): chip.call(w)
+		for id in relic_marks(s).by.get(b.uid, []):
 			var x := relic(id)
-			h += "[color=%s]◆ [b]%s:[/b] %s[/color]\n" % [GOLD_T, x.name, x.short]
-	if def.kind == "aura":
-		h += support_line(b.level if b != null else 1) + "\n"
-		if lonely_aura(b): h += "[color=%s]Touching no spawner, so it does nothing yet.[/color]\n" % MUTE_T
-	if b != null:
-		var grows: bool = b.path != null and def.paths[b.path].get("grow", false)
-		if def.get("unit") != null:
-			var nx = Sim.effectiveSpec(s, b, b.level + 1)
-			h += "Level %d: %s %d  %s %s%s\n" % [b.level + 1, Look.img("s_hp", 16), roundi(nx.hp), Look.img("s_dmg", 16), _r1(nx.dmg), "  and its path grows" if grows else ""]
-		else:
-			h += "Level %d: touching spawners deal +%s damage and have +%d%% HP%s.\n" % [b.level + 1, _pct(Sim.supportMult(b.level + 1)), 10 * b.level, "; its path grows" if grows else ""]
-	if b != null and b.path != null: h += paths_text(def, b.path)
-	elif paths: h += paths_text(def, null)
-	return h.strip_edges()
+			chip.call("◆ " + str(x.name), str(x.short))
+	if def.get("paths") != null and not out.picking and (b == null or b.path == null):
+		var tip := []
+		for x in CT.path_lines(def): tip.append("[b][color=%s]%s: %s[/color][/b]\n%s" % [GOLD_T, x[0], x[1], x[2]])
+		chip.call("Paths at level %d" % int(Sim.C("pathLevel")), "\n".join(tip))
+	return out
 
-func paths_text(def: Dictionary, picked) -> String:
-	if def.get("paths") == null: return ""
-	if picked != null: return "[b][color=%s]Path %s, %s:[/color][/b] %s" % [GOLD_T, picked, def.paths[picked].name, def.paths[picked].text]
-	return paths_boxes(def)
+# a unit's numbers behind their icons; hovering one says what it is
+func stat_line(u, hp: String, dmg: float) -> String:
+	var t := ""
+	for x in [["Health", "s_hp", hp], ["Damage, and seconds between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [_r1(dmg), MUTE_T, _n(u.ivl)]],
+			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
+		t += "[hint=%s]%s [b]%s[/b][/hint]   " % [x[0], Look.img(x[1], 20), x[2]]
+	if u.get("dt") != null: t += "[hint=%s]%s[/hint] " % [CT.dmg_tip(str(u.dt)), Look.img("k_" + str(u.dt), 20)]
+	return t + "[hint=%s]%s[/hint]" % [CT.arm_tip(str(u.at)), Look.img("k_" + str(u.at), 20)]
+
+# what the next level changes, for the Upgrade button
+func next_level() -> String:
+	var b = building(sel_uid)
+	if b == null: return ""
+	if b.def.get("unit") != null:
+		var a = Sim.effectiveSpec(side(), b); var nx = Sim.effectiveSpec(side(), b, b.level + 1)
+		return "%s %d → [b]%d[/b]   %s %s → [b]%s[/b]" % [Look.img("s_hp", 16), roundi(a.hp), roundi(nx.hp), Look.img("s_dmg", 16), _r1(a.dmg), _r1(nx.dmg)]
+	return "%s +%s → [b]+%s[/b]" % [Look.img("s_dmg", 16), _pct(Sim.supportMult(b.level)), _pct(Sim.supportMult(b.level + 1))]
 
 # the two upgrade paths as two boxes with "or" between them (only one can be picked), for a rich text;
 # their letters are the command card's two buttons
@@ -668,14 +661,6 @@ func paths_boxes(def: Dictionary) -> String:
 		if i: t += "[cell padding=%d,%d,%d,0][b]or[/b][/cell]" % [pad, pad * 2, pad]
 		t += "[cell expand=1 border=#b8913f bg=#00000059 padding=%d,%d,%d,%d][b][color=%s]%s: %s[/color][/b]\n%s[/cell]" % [pad, pad / 2, pad, pad / 2, GOLD_T, ps[i][0], ps[i][1], ps[i][2]]
 	return t + "[/table]"
-
-func support_line(L: int) -> String:
-	return "Aura: touching spawners deal +%s damage" % _pct(Sim.supportMult(L)) + (" (+%d%% per level)" % roundi(Sim.C("supportStep") * 100) if L == 1 else "") + \
-		". Auras on one spawner add up, to at most +%d%%." % roundi(Sim.C("supportCap") * 100)
-
-func unit_line(u: Dictionary) -> String:
-	return "%s %d  %s %s/%ss  %s %s  %s %s  %s %s" % [Look.img("s_hp", 18), roundi(u.hp), Look.img("s_dmg", 18), _r1(u.dmg), _n(u.ivl), Look.img("s_range", 18), _n(u.rng), Look.img("s_speed", 18), _r1(u.spd),
-		Look.img("k_" + str(u.dt), 18) if u.get("dt") != null else "", Look.img("k_" + str(u.at), 18)]
 
 # the tiles under a building: the card being placed as it is turned now, or a placed one
 func cells_of(def: Dictionary, b = null) -> Array:
@@ -726,6 +711,7 @@ static func relic(id: String) -> Dictionary:
 	return {"name": id, "short": ""}
 
 # ---------- bonuses (ui.js bonusLines) ----------
+# [{name, tag, count, level, next: the count the next step needs, tip}], the strongest first
 func bonus_lines(s) -> Array:
 	var out := []
 	var tags: Array = s.counts.keys()
@@ -734,8 +720,10 @@ func bonus_lines(s) -> Array:
 		var c: int = s.counts[tag]
 		var lvl: int = s.levels.get(tag, 0)
 		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", ""])
-		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl,
-			"text": (cap(str(i[1])) if lvl == 0 else cap(str(i[1])) + " (%s)" % ("whole army" if lvl >= 4 else tag + " only")) + "." + (" " + str(i[2]) + "." if lvl >= 6 else "")})
+		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d\n%s" % [GOLD_T, i[0], tag, c, cap(str(i[1]))]
+		for x in [[2, tag + " only"], [4, "Whole army"], [6, str(i[2])]]:
+			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
+		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 else (4 if c < 4 else 6), "tip": tip})
 	return out
 
 # ---------- the enemy (ui.js renderSeen and scoutLines, plus the scouting report's factions and elements) ----------
@@ -766,7 +754,7 @@ func scouted() -> Array:
 
 func enemy_info() -> Dictionary:
 	var e: Dictionary = st.enemy
-	return {"name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
+	return {"mine": int(foe().mine), "mine_income": int(foe().mine) * roundi(Sim.C("mineIncome")), "name": e.get("name", "Enemy"), "factions": e.get("factions", []), "elements": e.get("elements", []), "kinds": (e.get("pool", []) as Array).size(),
 		"echo": st.echo.name if st.echo != null else ""}
 
 func dmg_hint(dt) -> String:
@@ -836,13 +824,23 @@ func unit_info() -> Dictionary:
 	if u.side == 0 and u.src and u.owner < st.sides.size(): src = Sim.byUid(st.sides[u.owner], u.src)
 	var whose := "Ally" if u.side == 0 else "Enemy"
 	if players() > 1 and u.side == 0: whose = "Yours" if u.owner == me else "Ally"
-	var t := "%s %d/%d" % [Look.img("s_hp", 18), clampi(ceili(u.hp), 0, roundi(u.maxHp)), roundi(u.maxHp)]
-	if u.shield > 0: t += " (+%d shield)" % ceili(u.shield)
-	t += "  %s %s/%ss  %s %s  %s %s" % [Look.img("s_dmg", 18), _r1(u.dmg * (1 + u.growth)), _n(u.ivl), Look.img("s_range", 18), _n(u.rng), Look.img("s_speed", 18), _r1(u.spd)]
-	return {"name": u.name, "whose": whose, "side": u.side, "kills": u.kills, "kind": cap(str(u.kind)), "dt": u.dt, "at": u.at,
-		"line": "%s damage · %s armor" % [str(u.dt), u.at], "stats": t, "hint": counter_hint(u.dt, u.at),
-		"abilities": ", ".join(trait_words(u.traits)), "from": ("From %s, Lv %d" % [src.def.name, src.level]) if src != null else "", "hp": u.hp / maxf(1.0, u.maxHp),
+	var hp := "%d/%d" % [clampi(ceili(u.hp), 0, roundi(u.maxHp)), roundi(u.maxHp)]
+	var def := def_of_unit(u.name)
+	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
+	var chips := []
+	if src != null: chips.append({"t": lv(src.level), "tip": "From %s" % src.def.name, "warn": false})
+	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
+	for w in trait_words(u.traits):
+		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
+	return {"name": u.name, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
+		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u)}
+
+# the building that sends out this kind of unit ({} for a summoned one)
+func def_of_unit(unit_name: String) -> Dictionary:
+	for d in GD.BUILDINGS:
+		if d.get("unit") != null and d.unit.name == unit_name: return d
+	return {}
 
 # the statuses abilities left on a unit, for the console (docs/unit-abilities.md "Status on units"): name, seconds left
 # (0 for a lasting one), colour and what it means

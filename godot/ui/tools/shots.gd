@@ -66,37 +66,26 @@ func _go() -> void:
 	main.chronicle.start_run(main.run)
 	main.go()
 	await settle()
-	await shot("04_draft")
-	for k in 2:
-		Run.pick(main.run, "building", 0)
+	await shot("04_start_shop")
+	for i in main.run.shop.items.size():
+		if main.run.pool.size() < 2 and Run.isSpawner(main.run.shop.items[i].id): Run.shopBuy(main.run, i)
 	main.go(); await settle()
-	await shot("05_draft_third")
-	Run.reroll(main.run, "buildings")
-	for k in 2: Run.pick(main.run, "building", 0)
+	await shot("05_start_shop_bought")
+	Run.leave(main.run)
 	main.go(); await settle()
 	await shot("06_map")
 	var reach: Array = Run.reachable(main.run)
 	main.screen._scout(reach[0]); await settle()
 	await shot("07_map_scout")
 	main.screen._close_sheet()
-	main.stage.map.focus_on(main.run.map.floors[5][0].id); await settle()
-	await shot("07b_map_middle")
-	main.stage.map.focus_on(main.run.map.floors[-1][0].id); await settle()
-	await shot("07c_map_boss")
-	# the mid-run boss's keep on floor 6, scouted (its rule and prize)
+	# the two bosses, picked: the rule shows on their pop-ups
 	for row in main.run.map.floors:
-		for nd in row:
-			if nd.type == "midboss":
-				main.stage.map.focus_on(nd.id); await settle()
-				await shot("07d_map_midboss")
-				main.screen._scout(nd.id); await settle()
-				await shot("07e_map_midboss_scout")
-				main.screen._close_sheet()
-			if nd.type == "camp":
-				main.stage.map.focus_on(nd.id); await settle()
-				await shot("07f_map_camp")
+		if row[0].type in ["midboss", "boss"]:
+			main.screen._scout(row[0].id); await settle()
+			await shot("07b_map_%s" % row[0].type)
+			main.screen._close_sheet()
 	# pool past the loadout, then a battle stop
-	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow"]:
+	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light", "h_storm"]:
 		Run.addToPool(main.run, id)
 	Run.travel(main.run, reach[0])
 	var n = Run.node(main.run, main.run.at)
@@ -119,7 +108,7 @@ func _go() -> void:
 	await settle()
 	await shot("09_battle_build")
 	var gs: Node = root.get_node("GameSettings")
-	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "draft", "map", "loadout"]}
+	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "startShop", "map", "loadout"]}
 	main.instant = false
 	main.guide.on_screen("build")
 	await wait(1.0)

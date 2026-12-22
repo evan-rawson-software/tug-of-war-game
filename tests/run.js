@@ -13,8 +13,8 @@ assert(Run.RUN_CFG.upSpawnerHp === undefined && Run.RUN_CFG.upAuraHp === undefin
   const v = Run.defForId('e_fire#B#Orcs#Fire'); assert(v && v.faction === 'Orcs' && !v.up && v.unit.hp === G.DEF.e_fire.unit.hp, 'old variant id'); }
 
 // ---- 1. map shape: every path from floor 0 to the boss has 10 to 12 battles (elites, the mid-run boss and the boss included) ----
-let pathMin = 99, pathMax = 0, maps = 0, elitesOnMaps = 0;
-for (let seed = 1; seed <= 1000; seed++) {
+let pathMin = 99, pathMax = 0, maps = 0, elitesOnMaps = 0; const restMax = {};
+for (let seed = 1; seed <= 5000; seed++) {
   const run = Run.newRun(seed); maps++;
   const memo = {};
   const span = id => { // [min, max] battles from this node to the end
@@ -26,15 +26,20 @@ for (let seed = 1; seed <= 1000; seed++) {
   };
   const floors = run.map.floors;
   assert(floors[floors.length - 1].length === 1 && floors[floors.length - 1][0].type === 'boss', 'single boss on top');
-  // two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 6 (index 5) with its own rule, never the final boss's;
-  // the camp alone right below the boss; no other floor holds either
-  const boss = floors[floors.length - 1][0], mid = floors[5][0], camp = floors[floors.length - 2][0];
-  assert(floors[5].length === 1 && mid.type === 'midboss' && mid.enemy && mid.enemy.name === Run.NAMES.midboss, 'mid-run boss alone on floor 6');
+  // two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 7 (index 6) with its own rule, never the final boss's;
+  // a rest site alone right below each boss (Evan, 2026-12-21: "add a rest site before the mid run boss")
+  const boss = floors[floors.length - 1][0], mid = floors[6][0], camp = floors[floors.length - 2][0], rest1 = floors[5][0];
+  assert(floors[6].length === 1 && mid.type === 'midboss' && mid.enemy && mid.enemy.name === Run.NAMES.midboss, 'mid-run boss alone on floor 7');
+  assert(floors[5].length === 1 && rest1.type === 'camp' && rest1.next.length === 1 && rest1.next[0] === mid.id, 'rest site alone right below the mid-run boss');
   assert(Run.bossRule(mid.enemy.rule) && Run.bossRule(boss.enemy.rule) && mid.enemy.rule !== boss.enemy.rule, 'mid-run boss rule differs from the boss rule');
   assert(floors[floors.length - 2].length === 1 && camp.type === 'camp' && camp.next.length === 1 && camp.next[0] === boss.id, 'camp alone right below the boss');
-  assert(floors.every((row, f) => row.every(n => (n.type === 'midboss') === (f === 5) && (n.type === 'camp') === (f === floors.length - 2))), 'one mid-run boss floor and one camp floor');
-  // the boss is as strong as before the camp floor went in: built as if on floor index 12 (camp floors don't count)
-  const bf = floors.length - 2, C = Run.RUN_CFG;
+  assert(floors.every((row, f) => row.every(n => (n.type === 'midboss') === (f === 6))), 'one mid-run boss floor');
+  // at least one path has 3 or more rest sites (Evan, 2026-12-21), and no floor is all rest sites but the two below the bosses
+  const rests = {}, most = id => { if (rests[id] == null) { const n = Run.node(run, id); rests[id] = (n.type === 'camp' ? 1 : 0) + Math.max(0, ...n.next.map(most)); } return rests[id]; };
+  const best = Math.max(...floors[0].map(n => most(n.id))); assert(best >= 3, 'no path with 3 rest sites, seed ' + seed); restMax[best] = (restMax[best] || 0) + 1;
+  assert(floors.every((row, f) => f === 5 || f === floors.length - 2 || row.filter(n => n.type === 'camp').length <= 1), 'side rest sites stand alone among other stops');
+  // the boss is as strong as before the camp floor went in: built as if the camp floors weren't there
+  const bf = floors.length - 3, C = Run.RUN_CFG;
   assert(boss.enemy.adv.towerHp === C.advTowerHp * (bf + C.boss.extraSteps) && boss.enemy.adv.startLevel === C.boss.startLevel, 'boss strength unchanged');
   assert(!boss.enemy.adv.peak || boss.enemy.adv.peak.level === C.boss.startLevel + 1 + Math.floor((bf - C.peakFrom) / C.peakEvery), 'boss strongest spawner unchanged');
   assert(mid.enemy.poolSize === C.midboss.poolSize && mid.enemy.tier === C.midboss.tier && mid.enemy.adv.towerHp === C.advTowerHp * (5 + C.midboss.extraSteps), 'mid-run boss strength');
@@ -51,7 +56,7 @@ for (let seed = 1; seed <= 1000; seed++) {
   for (const n of floors[0]) { const s = span(n.id); pathMin = Math.min(pathMin, s[0]); pathMax = Math.max(pathMax, s[1]); }
   // more forks (Evan: "More forks"): no two roads in a row without a choice, the roads into single stops (the boss, the mid-run
   // boss and the camp) aside
-  const single = n => n.type === 'boss' || n.type === 'midboss' || n.type === 'camp';
+  const single = n => floors[n.floor].length === 1;
   for (let f = 0; f < floors.length - 2; f++) for (const n of floors[f]) if (n.next.length === 1) { const m = Run.node(run, n.next[0]);
     assert(m.next.length > 1 || single(Run.node(run, m.next[0])), 'two roads in a row with no fork, floor ' + f); }
   // and no two roads cross
@@ -59,6 +64,7 @@ for (let seed = 1; seed <= 1000; seed++) {
     floors[f].forEach((a, i) => floors[f].forEach((b, i2) => { if (i2 > i) for (const x of a.next) for (const y of b.next) assert(k(x) <= k(y), 'roads cross'); })); }
 }
 assert(pathMin >= 10 && pathMax <= 12, 'battles per path ' + pathMin + '..' + pathMax);
+console.log(`most rest sites on one path (sites: maps) ${JSON.stringify(restMax)}`);
 console.log(`maps ${maps}: battles on any path ${pathMin} to ${pathMax}; elites per map avg ${(elitesOnMaps / maps).toFixed(1)}`);
 
 // ---- 2. bot runs with real battles ----
@@ -92,15 +98,14 @@ function checkRun(run) {
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 
-const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
+const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, startBuys: 0, spawnerBlocks: 0, crownsLost: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
 const rarity = { win: [], elite: [] };
 let wonRuns = 0, battleWins = 0, battleCount = 0, bossFights = 0;
 // forced: no real battle (outcome is a coin flip weighted to winning), used to reach every ending quickly
 function playRun(s, forced, tally) {
   let a = s * 7919 + 1; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
   let run = Run.newRun(s * 31337);
-  assert(run.phase === 'start-pick' && run.offer.kind === 'start' && run.offer.canSkip === false, 'start state');
-  assert(!Run.skip(run), 'start picks cannot be skipped');
+  assert(run.phase === 'start-shop' && run.shop.start && !run.offer && run.crowns === Run.RUN_CFG.startCrowns && run.shop.rerolls === Run.RUN_CFG.startRerolls, 'start state');
   let steps = 0;
   while (run.phase !== 'over') {
     assert(++steps < 500, 'run stuck in ' + run.phase);
@@ -108,7 +113,26 @@ function playRun(s, forced, tally) {
     run = JSON.parse(JSON.stringify(run)); if (r() < 0.3) forgetVariants();
     checkRun(run);
     const o = run.offer;
-    if (run.phase === 'start-pick' || run.phase === 'reward') {
+    if (run.phase === 'start-shop') { // the starting shop: buy at random, sometimes reroll or stop early, then begin
+      const sh = run.shop, C = Run.RUN_CFG;
+      if (!sh.checked) { sh.checked = true;
+        assert(sh.items.length === C.startStock && new Set(sh.items.map(x => x.id)).size === C.startStock && sh.items.every(x => x.kind === 'building' && x.price === C.price[G.DEF[x.id].rarity] && !x.sold), 'starting stock');
+        assert(!Run.leave(run) && !Run.canStart(run) && !Run.shopSell(run, 'k1'), 'cannot begin with nothing bought'); }
+      if (sh.rerolls && r() < 0.2) {
+        const sold = sh.items.filter(x => x.sold).map(x => x.id).join(), old = sh.items.filter(x => !x.sold).map(x => x.id), c0 = run.crowns;
+        if (Run.shopReroll(run)) { counts.startRerolls++;
+          const now = run.shop.items.filter(x => !x.sold).map(x => x.id);
+          assert(run.crowns === c0 && sold === run.shop.items.filter(x => x.sold).map(x => x.id).join() && now.length === old.length && now.every(id => !run.pool.some(e => e.id === id)), 'start reroll is free, keeps what was sold');
+          assert(old.filter(id => now.includes(id)).length <= 1, 'start reroll shows new buildings'); // the affordable spawner it may put back can be an old one
+          assert(!Run.shopReroll(run), 'one free reroll'); continue; }
+      }
+      const can = sh.items.map((x, i) => i).filter(i => !Run.buyBlock(run, i));
+      sh.items.forEach((x, i) => { if (Run.buyBlock(run, i) === 'spawner') { counts.spawnerBlocks++; assert(!G.DEF[x.id].unit && !Run.shopBuy(run, i), 'blocked buy refused'); } });
+      if (can.length && !(Run.canStart(run) && r() < 0.1)) { const i = can[Math.floor(r() * can.length)], c0 = run.crowns, p = sh.items[i].price; assert(Run.shopBuy(run, i) && run.crowns === c0 - p && !Run.shopBuy(run, i), 'starting buy'); counts.startBuys++; continue; }
+      if (run.crowns) counts.crownsLost++;
+      assert(Run.leave(run) && run.phase === 'map' && run.crowns === 0 && !run.shop && run.pool.some(e => G.DEF[e.id].unit) && run.stats.crownsEarned === 0, 'begin: a spawner in hand, crowns gone'); continue;
+    }
+    if (run.phase === 'reward') {
       if (o.relics && o.relics.length) { // elite: pick 1 of the relics first; nothing else can be taken until then
         assert((o.kind === 'elite' || o.kind === 'midboss') && o.relics.length <= Run.RUN_CFG.eliteRelicChoices && new Set(o.relics).size === o.relics.length && o.relics.every(id => !run.relics.includes(id)), 'elite relic choices');
         assert(!Run.skip(run) && !(o.buildings.length && Run.pick(run, 'building', 0)), 'relic pick comes first');
@@ -126,11 +150,7 @@ function playRun(s, forced, tally) {
       }
       if (o.kind === 'elite') { rarity.elite.push(...o.buildings.map(id => G.DEF[id].rarity)); } else if (o.kind === 'win') rarity.win.push(...o.buildings.map(id => G.DEF[id].rarity));
       assert(o.buildings.every(id => !run.pool.some(e => e.id === id)), 'offers skip owned buildings');
-      if (o.kind === 'start' && o.rerollCost.buildings === 0 && r() < 0.5) { // one free reroll per run at the start
-        const before = run.crowns, old = o.buildings.join();
-        if (Run.reroll(run, 'buildings')) { counts.startRerolls++; assert(run.crowns === before && run.offer.rerollCost.buildings === null && !Run.reroll(run, 'buildings'), 'start reroll is free and once'); continue; }
-      }
-      if (o.kind !== 'start' && r() < 0.25 && run.crowns >= Math.min(o.rerollCost.buildings, o.rerollCost.upgrades)) {
+      if (r() < 0.25 && run.crowns >= Math.min(o.rerollCost.buildings, o.rerollCost.upgrades)) {
         const before = run.crowns, which = o.upgrades.length && r() < 0.5 ? 'upgrades' : 'buildings', cost = o.rerollCost[which];
         if (Run.reroll(run, which)) { counts.rerolls++; assert(run.crowns === before - cost && run.offer.rerollCost[which] > cost, 'reroll cost rises'); continue; }
       }
@@ -223,7 +243,7 @@ function playRun(s, forced, tally) {
   const done = run.battles.won + run.battles.lost;
   const reachedBoss = Run.node(run, run.at).type === 'boss';
   if (reachedBoss) { assert(done >= 10 && done <= 12, 'battles in a completed run: ' + done); }
-  else assert(run.result === 'lost' && run.lives === 0 && run.battles.lost === 3, 'lost out of lives');
+  else assert(run.result === 'lost' && run.lives === 0 && run.battles.lost >= Run.RUN_CFG.lives && run.battles.lost <= Run.RUN_CFG.lives + 2, 'lost out of lives') // a rest site can give lives back on the way;
   const how = run.result === 'won' ? 'won (beat the boss)' : reachedBoss ? 'lost to the boss' : 'lost (out of lives)';
   tally.ends[how] = (tally.ends[how] || 0) + 1;
   if (!forced) { if (run.result === 'won') wonRuns++; battlesDone.push(done); crowns.push(run.stats.crownsEarned); }
@@ -240,7 +260,7 @@ console.log(`crowns earned per run min/avg/max ${Math.min(...crowns)} / ${avg(cr
 const share = (a, k) => (100 * a.filter(x => x === k).length / Math.max(1, a.length)).toFixed(0) + '%';
 console.log(`offer rarity Bronze/Silver/Gold: normal win ${share(rarity.win, 'Bronze')}/${share(rarity.win, 'Silver')}/${share(rarity.win, 'Gold')}, elite ${share(rarity.elite, 'Bronze')}/${share(rarity.elite, 'Silver')}/${share(rarity.elite, 'Gold')}`);
 console.log('exercised:', Object.entries(counts).map(e => e.join(' ')).join(', '));
-for (const k of ['headBattles', 'pathPicks', 'enemyPaths', 'dealsTaken', 'startRerolls', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
+for (const k of ['headBattles', 'pathPicks', 'enemyPaths', 'dealsTaken', 'startRerolls', 'startBuys', 'spawnerBlocks', 'crownsLost', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
 assert(ends['lost (out of lives)'] || ends['lost to the boss'], 'no lost run');
 // forced-outcome runs: same driver and checks, battle set up but not fought, so every ending is reached
 const fEnds = {}, fT = { ends: fEnds, bossDone: [] }, t1 = Date.now();
@@ -254,8 +274,11 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
 // ---- 3. the two acts, step by step: the mid-run boss's prize and loss, and each of the camp's three choices ----
 {
   const C = Run.RUN_CFG, golds = D.BUILDINGS.filter(b => b.rarity === 'Gold').map(b => b.id);
-  const fresh = seed => { const run = Run.newRun(seed); while (run.phase === 'start-pick') Run.pick(run, 'building', 0); return run; };
-  const goTo = (run, type) => { const fs = run.map.floors, f = fs.findIndex(row => row[0].type === type); run.at = fs[f - 1][0].id; run.phase = 'map'; assert(Run.travel(run, fs[f][0].id), 'travel to ' + type); return fs[f][0]; };
+  const fresh = seed => { const run = Run.newRun(seed); for (let i = 0; i < 2; i++) for (let k = 0; k < run.shop.items.length; k++) Run.shopBuy(run, k); assert(Run.leave(run) && run.phase === 'map', 'begin'); return run; };
+  // a save from the old starting draft opens the starting shop, on the same map
+  { const old = Run.newRun(21), map = JSON.stringify(old.map); Object.assign(old, { phase: 'start-pick', crowns: 0, shop: null, pool: [{ key: 'k1', id: 'h_fire', head: 0, faction: 'Humans', element: 'Fire' }], offer: { kind: 'start', buildings: ['o_fire'] } });
+    assert(Run.upgradeSave(old) && old.phase === 'start-shop' && !old.pool.length && !old.offer && old.crowns === Run.RUN_CFG.startCrowns && old.shop.items.length === Run.RUN_CFG.startStock && JSON.stringify(old.map) === map && !Run.upgradeSave(old), 'old draft save'); }
+  const goTo = (run, type) => { const fs = run.map.floors, f = fs.findLastIndex(row => row[0].type === type); run.at = fs[f - 1][0].id; run.phase = 'map'; assert(Run.travel(run, fs[f][0].id), 'travel to ' + type); return fs[f][0]; };
   // a won mid-run boss: crowns, a pick of 3 relics first, then a pick of Gold buildings you don't own
   let run = fresh(11); goTo(run, 'midboss'); assert(run.phase === 'loadout' && Run.battleSetup(run, run.pool.map(e => e.key)).opts.enemy.rules, 'mid-run boss battle has its rule');
   const c0 = run.crowns, lives0 = run.lives; assert(Run.finishBattle(run, true) && run.phase === 'reward' && run.lives === lives0, 'mid-run boss won');

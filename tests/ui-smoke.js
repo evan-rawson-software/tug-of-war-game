@@ -27,7 +27,7 @@ function boot(storage) {
       const ctx = new Proxy({}, { get: (t, k) => k in t ? t[k] : (k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
       w.HTMLCanvasElement.prototype.getContext = () => ctx;
       w.HTMLCanvasElement.prototype.toDataURL = () => 'data:,'; // the painted textures in index.html need it
-      w.scrollTo = () => {};
+      w.scrollTo = (x, y) => { w.__scrolled = y; };
       // seeded Math.random so a failure can be replayed: SEED=n node tests/ui-smoke.js
       let a = SEED >>> 0; w.Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
       Object.defineProperty(w, 'innerHeight', { value: 844 }); Object.defineProperty(w, 'innerWidth', { value: 390 });
@@ -45,7 +45,7 @@ async function splash() {
   const dom = boot(), w = dom.window, d = w.document; await sleep(30);
   const m = d.getElementById('muster'), go = m && m.querySelector('button.go'); check(m && w.Boot && go, 'splash up');
   check(!/Pull\. Hold/.test(m.textContent), 'no tagline on the splash');
-  check(go.textContent === 'Tap to enter the battlefield', 'start prompt');
+  check(go.textContent === 'Enter the battlefield', 'start button');
   check(m.querySelectorAll('.tip>span').length === w.Boot.tips.length && m.querySelectorAll('.tip>span.on').length === 1, 'all tips laid out, one shown');
   check(w.Boot.tips.every(t => !/partner|neighbour/i.test(t)), 'no partner tip');
   const tip = m.querySelector('.tip>span.on').textContent;
@@ -117,22 +117,62 @@ async function main() {
     return won;
   }
 
+  // ---- the starting shop ----
+  const tiles = () => [...d.querySelectorAll('#runBody .startWares .card')], buyB = () => d.querySelector('#runBody .startWares button[data-shop]');
+  const look = i => { tiles()[i].querySelector('.wt').click(); return buyB(); };
+  const spawner = id => w.Game.DEF[id].kind === 'spawner';
+  async function startShop() {
+    const Run = w.Run, items = () => R().shop.items, begin = () => $('btnBeginRun');
+    check(d.body.dataset.tutScreen === 'start-shop' && R().crowns === 160, 'the shop opens with 160 crowns');
+    check(d.querySelector('#runBody .banner h2').textContent === 'The Quartermaster' && /Spend it or lose it/.test(d.querySelector('#runBody .banner').textContent), 'shop banner');
+    check(tiles().length === 8 && tiles().every((t, i) => t.querySelector('.wp').textContent === String(items()[i].price) && t.querySelector('.wgold')), '8 wares with their crown price and gold cost');
+    check(begin().disabled && begin().textContent === 'Buy units first', 'nothing bought: the run cannot begin');
+    check(!/draft|pool/i.test($('runBody').textContent + $('runBarIn').textContent), 'no draft or pool wording');
+    check($('btnRerollB').dataset.pad === 'alt', 'a controller\'s Y button rerolls');
+    // the reroll: free, once, keeps the chosen place and the scroll position
+    look(5); Object.defineProperty(w, 'scrollY', { value: 240, configurable: true });
+    const before = items().map(x => x.id);
+    click($('btnRerollB'));
+    check(items().every(x => !before.includes(x.id)) && R().crowns === 160, 'the free reroll swaps every ware for nothing');
+    check(!$('btnRerollB'), 'the reroll is gone once used');
+    check(tiles()[5].classList.contains('on') && w.__scrolled === 240, 'a reroll keeps the place on the shelf');
+    // buying
+    const i0 = items().findIndex((it, i) => spawner(it.id) && !Run.buyBlock(R(), i)), price = items()[i0].price;
+    check(look(i0).textContent === `Buy: ${price} crowns`, 'buy button'); click(buyB());
+    check(R().pool.length === 1 && R().crowns === 160 - price && items()[i0].sold, 'bought a building');
+    check(tiles()[i0].classList.contains('sold') && /Sold/.test(tiles()[i0].textContent) && tiles()[i0].classList.contains('on') && buyB().disabled && w.__scrolled === 240, 'it reads Sold and the shelf keeps its place');
+    check(d.querySelectorAll('#runBody .deckShelf .card').length === 1 && d.querySelectorAll('#runBody .themes .themeN').length === 2 && d.querySelectorAll('#runBody .themeN')[0].querySelectorAll('.pips i').length === 3, 'your deck, with faction and element counts');
+    check(tiles().every((t, i) => items()[i].sold || t.querySelector('.wp').classList.contains('poor') === (items()[i].price > R().crowns)), 'wares you cannot afford are marked');
+    // crowns left that could still buy something: a second tap
+    check(!begin().disabled && begin().textContent === 'Begin run', 'one unit building is enough to begin');
+    const left = R().crowns; check(items().some((it, i) => !Run.buyBlock(R(), i)), 'something can still be bought');
+    click(begin()); check(R().phase === 'start-shop' && begin().textContent === `Lose ${left} crowns?`, 'the first tap warns: ' + begin().textContent);
+    // buying after the warning starts the question again
+    const i1 = items().findIndex((it, i) => !Run.buyBlock(R(), i)); look(i1); click(buyB());
+    check(R().pool.length === 2 && begin().textContent === 'Begin run', 'a purchase takes the warning back');
+    if (SEED === SEEDS[0]) { // begin with crowns left
+      if (items().some((it, i) => !Run.buyBlock(R(), i))) { click(begin()); check(R().phase === 'start-shop', 'asked again'); }
+      click(begin());
+    } else { // spend all that can be spent: the run begins at once
+      for (let i; (i = items().findIndex((it, k) => !Run.buyBlock(R(), k))) >= 0;) { look(i); click(buyB()); }
+      click(begin());
+    }
+    Object.defineProperty(w, 'scrollY', { value: 0, configurable: true });
+  }
+  // buy what fits, then begin
+  function quickShop() {
+    for (let i; (i = R().shop.items.findIndex((it, k) => !w.Run.buyBlock(R(), k))) >= 0;) { look(i); click(buyB()); }
+    click($('btnBeginRun')); check(R().phase === 'map' && R().crowns === 0, 'begins at once with nothing left to buy');
+  }
+
   // ---- a run through the screens ----
   click($('btnNewRun'));
-  check(shown('screenRun') && !$('runHud').hidden && R().phase === 'start-pick', 'starting draft');
-  { w.scrollY = 240; let y = null; const to = w.scrollTo; w.scrollTo = (a, b) => { y = b; }; // a reroll refreshes in place: the page goes back to where it was
-    const before = R().offer.buildings.join(); check($('btnRerollB') && !$('btnRerollB').disabled, 'free start reroll shown'); click($('btnRerollB'));
-    check(R().offer.buildings.join() !== before && R().crowns === 0 && !$('btnRerollB'), 'free start reroll used once');
-    check(y === 240, 'the page keeps its place on a reroll'); w.scrollTo = to; w.scrollY = 0; }
-  for (let i = 0; i < 4; i++) {
-    check(R().offer.kind === 'start' && R().offer.step === i + 1, 'draft step ' + (i + 1));
-    check(d.querySelectorAll('#runBody .offer:not(.drafted) .card').length === 6 - i, 'start offer shrinks from 6');
-    click(d.querySelectorAll('#runBody .take')[0]);
-  }
-  check(R().phase === 'map' && R().pool.length === 4 && shown('screenMap'), 'draft done, on the map');
+  check(shown('screenRun') && !$('runHud').hidden && R().phase === 'start-shop', 'the run opens in the starting shop');
+  await startShop();
+  check(R().phase === 'map' && R().crowns === 0 && R().shop === null && shown('screenMap'), 'the run begins on the map with no crowns left over');
   check(d.querySelectorAll('#mapField .node.reach').length === Run_reach().length, 'reachable nodes highlighted');
   function Run_reach() { return w.Run.reachable(R()); }
-  click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === 4, 'deck list'); click($('btnModalClose'));
+  click($('hudPool')); check(!$('runModal').hidden && $('runModalBox').querySelectorAll('.card').length === R().pool.length, 'deck list'); click($('btnModalClose'));
   check(!/Crowns|Relics|Pool|floors/i.test($('runHud').textContent) && /Deck/.test($('hudPool').textContent) && !$('hudSettings') && !$('hudRelics'), 'the top bar says no more than it needs');
   check($('relicRow').hidden, 'no relic row without relics');
   R().relics.push('r_lattice'); w.__runUi.go();
@@ -153,7 +193,10 @@ async function main() {
       const want = reach.find(n => !seen[n.type] && ['shop', 'event', 'upgrade', 'elite'].includes(n.type)) || reach.find(n => n.type === 'battle') || reach[0];
       click(d.querySelector(`#mapField .node[data-node="${want.id}"]`));
       check(!$('mapSheet').hidden, 'scout sheet opens');
-      if (want.enemy) check(/Factions:/.test($('mapSheetBox').textContent) && /Elements:/.test($('mapSheetBox').textContent), 'scouting shows factions and elements');
+      if (want.enemy) { const tx = $('mapSheetBox').textContent; // a fight's sheet: who, factions, tower; never the elements, the floor or the hidden buildings (Evan, 2026-12-21)
+        check((want.echo || want.enemy).factions.every(f => tx.includes(f)) && /Tower: /.test(tx), 'scouting shows factions and tower life');
+        check(!/Fire|Frost|Storm|Earth|Shadow|Light|floor|kinds|threat/i.test(tx.replace((want.echo || want.enemy).name, '').replace(want.enemy.rule ? w.Run.bossRule(want.enemy.rule).text() : '', '')), 'scouting hides the elements: ' + tx); check($('btnTravel').textContent.trim() === 'Fight', 'a fight says Fight'); }
+      check(!$('btnSheetClose'), 'no Close button');
       click($('btnTravel')); seen[want.type] = (seen[want.type] || 0) + 1;
     } else if (ph === 'loadout') {
       // at the first loadout screen after a battle, save a copy for the refresh check (a deck that fits starts the battle at once)
@@ -227,7 +270,7 @@ async function main() {
 
   // ---- a run lost by lives: force every battle lost ----
   click($('btnEndNew'));
-  while (R().phase === 'start-pick') click(d.querySelector('#runBody .take')); // the starting draft's size can change
+  quickShop();
   for (let guard = 0; R().phase !== 'over' && guard < 50; guard++) {
     const run = R();
     if (run.phase === 'map') { const n = Run_reach().map(id => w.Run.node(run, id)).find(x => x.enemy) || w.Run.node(run, Run_reach()[0]); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
@@ -257,7 +300,7 @@ async function main() {
   click($('hudMenu')); click($('btnMenuTitle'));
   check(shown('screenTitle') && !$('btnContinueRun').hidden, 'menu goes to the title with the run saved');
   click($('btnNewRun')); check(shown('screenTitle'), 'new run asks for a second tap when a run is saved');
-  click($('btnNewRun')); check(R().phase === 'start-pick' && shown('screenRun'), 'second tap starts a new run');
+  click($('btnNewRun')); check(R().phase === 'start-shop' && shown('screenRun'), 'second tap starts a new run');
   check(errors.length === 0, 'no errors: ' + errors.join('\n'));
   w.close();
   // ---- reload in the middle of a battle: counts as a loss ----
@@ -268,6 +311,25 @@ async function main() {
   check(R().battles.lost === midRun.battles.lost + 1 && R().lives === midRun.lives - 1 && (R().phase === 'reward' || R().phase === 'over') && R().inBattle == null, 'reloading mid-battle counts as a loss');
   check(errors.length === 0, 'no errors: ' + errors.join('\n'));
   w.close();
+  // ---- a run saved during the old starting draft opens the starting shop ----
+  const old = Object.assign(JSON.parse(saved['tugofwar.run.v1']), { phase: 'start-pick', at: null, visited: [], shop: null, crowns: 0, inBattle: null,
+    offer: { kind: 'start', step: 2, steps: 4, buildings: ['h_fire', 'd_fire'], upgrades: [], rerollCost: { buildings: 0 } } });
+  old.pool = old.pool.slice(0, 1);
+  dom = boot({ 'tugofwar.run.v1': JSON.stringify(old) }); w = dom.window; d = w.document; $ = id => d.getElementById(id); shown = id => !$(id).hidden;
+  check(!$('btnContinueRun').hidden, 'the old save can be continued'); click($('btnContinueRun'));
+  check(R().phase === 'start-shop' && R().crowns === 160 && R().pool.length === 0 && R().shop.items.length === 8 && $('btnBeginRun').disabled, 'an old draft save opens a fresh starting shop');
+  check(JSON.parse(w.localStorage.getItem('tugofwar.run.v1')).phase === 'start-shop', 'and is saved as one');
+  // a purchase that would leave no unit building and no way to buy one is blocked
+  { const it = R().shop.items, aura = w.DATA.BUILDINGS.find(b => b.kind !== 'spawner').id, sp = w.DATA.BUILDINGS.filter(b => b.kind === 'spawner').map(b => b.id);
+    it.forEach((x, i) => { x.id = i ? sp[i] : aura; x.price = i ? 60 : 40; }); R().crowns = 80; w.__runUi.go();
+    const b = look(0); check(b.disabled && b.textContent === 'Buy units first', 'blocked aura: ' + b.textContent);
+    check(!look(1).disabled, 'a unit building can be bought'); }
+  // reloading in the shop comes back to it, purchases kept
+  click(look(1)); const mid = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
+  check(errors.length === 0, 'no errors: ' + errors.join('\n')); w.close();
+  dom = boot(mid); w = dom.window; d = w.document; $ = id => d.getElementById(id); shown = id => !$(id).hidden;
+  click($('btnContinueRun')); check(R().phase === 'start-shop' && R().pool.length === 1 && R().crowns === 20 && R().shop.items[1].sold, 'a reload keeps the shop and what was bought');
+  check(errors.length === 0, 'no errors: ' + errors.join('\n')); w.close();
   console.log('refresh/continue: ok');
   console.log('ui-smoke: all checks passed');
 }

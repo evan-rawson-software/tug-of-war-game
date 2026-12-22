@@ -20,6 +20,7 @@ const Kit := preload("res://godot/battle/battle_kit.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const Shape := preload("res://godot/battle_ui/building_shape.gd")
+const Picking := preload("res://godot/battle_ui/picking.gd")
 const TILE_SHADER := preload("res://godot/battle_ui/shaders/tile_glow.gdshader")
 const TILE_TOP_SHADER := preload("res://godot/battle_ui/shaders/tile_glow_top.gdshader")
 const LINK_SHADER := preload("res://godot/battle_ui/shaders/link_glow.gdshader")
@@ -46,6 +47,7 @@ var ghost_at := Vector2i(-99, -99) # the corner of the placing ghost's box, wher
 var ghost_fits := false           # Sim.canPlace there
 var ghost_afford := true          # enough gold for it
 var models := {}                  # uid -> {node, key}
+var _lit = null                   # the building model lit up under the pointer (set_lit)
 var _tiles: MeshInstance3D
 var _glows := {}                  # Vector2i -> MeshInstance3D
 var _ghost: Node3D
@@ -555,22 +557,24 @@ func cell_at(cam: Camera3D, p: Vector2) -> Vector2i:
 	if x < 0 or x >= gw or y < 0 or y >= gh: return Vector2i(-1, -1)
 	return Vector2i(x, y)
 
-# the building under a point of the screen, or 0: the nearest one hit, each tested as a box over each of its own tiles as
-# high as it stands there, so what is in a notch, a hole or behind a low part can be picked
+# every building under a point of the screen, the one the player sees there first (picking.gd)
+func stack_at(cam: Camera3D, p: Vector2) -> Array:
+	var s = view_side if view_side != null else ctl.side()
+	return Picking.stack(self, s.cells, cam, p, get_viewport().get_visible_rect().size.y / 1080.0)
+
+# the building a click there takes, or 0
 func building_at(cam: Camera3D, p: Vector2) -> int:
-	var best := 0; var bd := INF
-	var o := cam.project_ray_origin(p); var d := cam.project_ray_normal(p)
-	for uid in models:
-		var n: Node3D = models[uid].node
-		var m: Node3D = n.get_node("Model")
-		var inv := m.global_transform.affine_inverse()
-		var sh := Shape.shape_of(models[uid].b.def); var tops: Dictionary = n.get_meta("tops")
-		for c in tops:
-			var hit = AABB(Shape.at(sh, c) - Vector3(0.48, 0, 0.48), Vector3(0.96, tops[c], 0.96)).intersects_ray(inv * o, (inv.basis * d).normalized())
-			if hit == null: continue
-			var dist := o.distance_to(m.global_transform * hit)
-			if dist < bd: bd = dist; best = uid
-	return best
+	var l := stack_at(cam, p)
+	return l[0] if l.size() else 0
+
+# the building the pointer would take, lit up (0: none)
+func set_lit(uid: int) -> void:
+	var r = models.get(uid)
+	var n: Node3D = r.node if r != null else null
+	if is_same(n, _lit): return
+	if is_instance_valid(_lit): Picking.light(_lit, false)
+	_lit = n
+	if n != null: Picking.light(n, true)
 
 func is_over_board(cam: Camera3D, p: Vector2) -> bool:
 	return cell_at(cam, p).x >= 0 or building_at(cam, p) != 0

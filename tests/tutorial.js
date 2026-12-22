@@ -52,32 +52,29 @@ async function open(storage, query, webdriver) {
   await readChapter('Start a run');
   ok(h() === 'Start a run', 'steps move on with Next');
   click($('btnNewRun')); await tick(); await tick();
-  ok(d().body.dataset.tutScreen === 'draft' && h() === 'Starting draft', 'tapping New run moves on and the draft chapter starts: ' + h());
+  const shopping = () => d().body.dataset.tutScreen === 'start-shop';
+  ok(shopping() && h() === 'Your first buildings', 'tapping New run moves on and the starting shop chapter starts: ' + h());
   await next();
   ok(h() === 'Free reroll', 'the free reroll is pointed out');
-  click($('btnRerollB')); const lit = $('tutSpot').className; await tick(); await tick(); // using it takes its button away
-  ok(lit !== 'none' && $('tutSpot').className !== 'none' && h() === 'Starting draft', 'rerolling moves the guide on and never leaves the whole screen dark: ' + h());
-  click(d().querySelector('#runBody .offer .take')); await tick();
-  for (let i = 0; i < 8 && d().body.dataset.tutScreen === 'draft'; i++) { click(d().querySelector('#runBody .offer .take')); await sleep(40); }
-  await tick();
-  ok(d().body.dataset.tutScreen === 'map' && h() === 'Lives', 'map chapter starts after the draft: ' + h());
+  click($('btnRerollB')); await waitFor('Spend it or lose it');
+  ok(h() === 'Spend it or lose it', 'using the reroll moves on, so nothing is left to dim the screen for: ' + h());
+  await next(); ok(!on(), 'the shop chapter is three notes');
+  const buy = () => { const i = w.__run.shop.items.findIndex((it, k) => !w.Run.buyBlock(w.__run, k)); if (i < 0) return false; click(d().querySelectorAll('#runBody .startWares .wt')[i]); click(d().querySelector('#runBody .startWares button[data-shop]')); return true; };
+  while (buy()) await sleep(20);
+  click($('btnBeginRun')); await tick(); await tick();
+  ok(d().body.dataset.tutScreen === 'map' && h() === 'Lives', 'map chapter starts after the shop: ' + h());
   await readChapter('Where to go');
   ok(h() === 'Where to go', 'map: lives, crowns, deck, boss, then where to go');
   const node = d().querySelector('#mapField .node.reach'); click(node); await tick(); await tick();
   ok(h() === 'Scouting', 'scouting a camp moves on by itself: ' + h());
   await next();
-  ok(/Travel here/.test($('tutCard').textContent), 'then Travel here');
+  ok(/gold button/.test($('tutCard').textContent), 'then the gold button');
   const nodeType = node.className;
   click($('btnTravel')); await tick(); await tick();
   ok(!on() || h() !== 'The run map', 'the map chapter ends on leaving the map');
   if (/battle|elite/.test(nodeType)) {
-    // with 6 buildings or fewer the loadout screen is skipped (Evan, 2026-12-19: "Skip it while it fits")
-    if (d().querySelector('#screenLoadout:not([hidden])')) {
-      ok(h() === 'Loadout', 'loadout chapter: ' + h());
-      await readChapter();
-      if ($('btnStart').disabled) click(d().querySelector('#cards .card .pick'));
-      click($('btnStart'));
-    }
+    // the first battles skip the loadout screen, since the whole deck fits (Evan: "Skip it while it fits")
+    ok(w.__run.pool.length <= w.Run.RUN_CFG.loadout && $('screenLoadout').hidden, 'a small deck goes straight to the battle');
     await waitFor('Two towers');
     ok(h() === 'Two towers', 'build chapter starts in the battle: ' + h());
     await readChapter('Your base');
@@ -119,6 +116,16 @@ async function open(storage, query, webdriver) {
   click($('tutReplay')); await tick();
   ok($('gaSettings').hidden && on() && h() === 'Welcome to Tug of War', 'Replay closes Settings and starts it again');
   ok(errors.length === 0, 'no page errors' + (errors.length ? ': ' + errors.join(' | ') : ''));
+  w.close();
+  // a player who met the old starting draft: the shop's notes are new to them, and the map's don't wait for them
+  w = await open({ 'tow.tutorial': JSON.stringify({ v: 1, done: false, seen: ['welcome', 'draft'] }) });
+  ok(!on(), 'an old guide save opens quietly');
+  click($('btnNewRun')); await tick(); await tick(); ok(h() === 'Your first buildings', 'the new shop notes show: ' + h());
+  w.close();
+  w = await open({ 'tow.tutorial': JSON.stringify({ v: 1, done: false, seen: ['welcome', 'draft'] }) });
+  { const run = w.Run.newRun(5); while (run.shop.items.some((it, k) => w.Run.shopBuy(run, k))); w.Run.leave(run); w.localStorage.setItem('tugofwar.run.v1', JSON.stringify(run)); }
+  w.__runUi.toTitle(); click($('btnContinueRun')); await tick(); await tick();
+  ok(h() === 'Lives', 'having seen the draft counts for the map chapter: ' + h());
   w.close();
   w = await open(null, '', true);
   ok(!on(), 'automated browsers (webdriver) don\'t see it');

@@ -6,9 +6,9 @@ Status (2026-12-18): built in the browser demo (`src/boot.js`). Not a confirmed 
 
 One screen, in three phases, over the title screen:
 
-1. **Splash** (about 1.4 s): the Rope Crest (your blue banner and the enemy's red one pulling one gold rope, with a knot in a brass ring) and the title "Tug of War". A tap, click or key skips straight to the next phase.
+1. **Splash** (about 1.4 s): the logo (gold letters, a rope pulled between a blue banner and a red one) over the key art of the two armies meeting under their towers. A tap, click or key skips straight to the next phase.
 2. **Loading**: a brass progress bar with the percentage and the step being loaded, and under it a tip on parchment. Each tip stays at least 12 seconds (`TIP_MS`); the clock starts when the tip can be read, not during the splash. The tip box never changes height: every tip is laid out in the same place and only one is visible, so the box is as tall as the longest one at any width and text size, and it keeps the height it first showed at when the web font arrives.
-3. **Ready**: the bar gives way to "Tap to enter the battlefield", plain gold text that slowly pulses, in the space the bar had, so nothing moves. It has no box, but it is still a real button with focus, so the keyboard, a controller and screen readers can use it. The tips keep changing while it waits. Any tap, click, key or controller button closes the screen and shows the title screen, already in 3D. In the browser this tap is also the first tap that lets music play, so the title music starts with it.
+3. **Ready**: the bar gives way to "Enter the battlefield", plain gold text that slowly pulses, in the space the bar had, so nothing moves. It has no box, but it is still a real button with focus, so the keyboard, a controller and screen readers can use it. The tips keep changing while it waits. Any tap, click, key or controller button closes the screen and shows the title screen, already in 3D. In the browser this tap is also the first tap that lets music play, so the title music starts with it.
 
 If loading finishes during the splash, the loading phase is skipped. If the 3D can't load (offline, blocked, no WebGL), the screen still finishes and the flat screens are used. Nothing can keep the player on it for more than 25 seconds.
 
@@ -19,7 +19,7 @@ Each part counts when the browser reports it downloaded, weighted by its compres
 | Step text | What loads | Weight (KB) |
 |---|---|---|
 | Unrolling the map | the two fonts | 42 |
-| Drafting the rules | the game's plain scripts (data, sim, run, access, echoes-training, echo, ui, run-ui, audio, music, the guide's two files, chronicle, gamepad) | 126 |
+| Penning the rules | the game's plain scripts (data, sim, run, access, echoes-training, echo, ui, run-ui, audio, music, the guide's two files, chronicle, gamepad) | 126 |
 | Raising the banners | three.js and its two add-ons | 139 |
 | Carving the armies | units3d, lane3d, screens3d | 72 |
 | Lighting the camp | building the title's 3D scene and drawing it once | 40 |
@@ -44,9 +44,13 @@ The download is about 380 KB compressed (three.js is 132 KB of it). Music is not
 - Keyboard: any key except modifiers skips the splash or starts; Tab stays on the screen. Focus moves to the first title button when it closes.
 - `?skipintro` in the address skips the screen (the click-through test uses it). `?loadtimes` lists when each part finished.
 
-## In the Godot 4.7 port
+## In the Godot version
 
-- **Splash** becomes Godot's boot splash: Project Settings > Application > Boot Splash, image = the Rope Crest and title on `#201a17`, Background Color `#201a17`, Fullsize off, Minimum Display Time 1400 ms. It shows while the engine starts and can't be skipped there, so keep the time short.
-- **Loading** becomes the first scene, `Muster.tscn`: the same oak panel, bar, step text and tips. Start `ResourceLoader.load_threaded_request()` for the title scene and the shared unit and building scenes, and read `load_threaded_get_status(path, progress)` each frame to drive the bar. Use the same step names in order.
-- **Ready**: on Steam there is no browser rule for sound, so music can start during loading. Keep "Press any button" (any key, click or controller button, on Steam Deck too) as the moment the title screen takes over, or go straight on when loading ends; that choice is open.
-- Tips live in one list (`TIPS` in `boot.js` today). Each tip states a confirmed rule from `design-decisions.md`, with no placeholder numbers, so update a tip when its rule changes.
+- **Boot splash** (Project Settings > Application > Boot Splash): the logo on `#0b0b11`, at least 1400 ms, while the engine starts.
+- **Muster screen** (`godot/ui/screens/muster.gd`): the key art fades up from dark with drifting embers, then the oak panel with the bar, step text and a tip. When loading ends the bar gives way to the "Enter the battlefield" button; any key, click or controller button works too.
+- The panel is its full size from the start: the button is laid out while the bar shows, and the tip box is as tall as the longest tip at the text size in use. A tip stays 14 seconds and fades to the next.
+- Calm effects: no fades, drift or embers.
+
+## The logo and the key art
+
+Original art, made in Blender by the scripts in `tools/blender/logo/` (see its README): `logo.py` the logo and the icon's emblem, `scene.py`, `sky.py` and `comp.py` the key art, built from the game's own Warband models. Files: `godot/ui/theme/textures/logo.png`, `splash_art.jpg`, `boot_splash.png`, `icon.png`; the browser demo's copies are `src/img/logo.webp` and `src/img/splash.webp` (about 230 KB together, not counted in the bar).

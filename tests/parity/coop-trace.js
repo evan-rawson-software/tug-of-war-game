@@ -51,7 +51,7 @@ function step(c, r, out) {
   }
   if (c.phase !== 'prep' && c.phase !== 'vote') return false;
   const ph = run.phase;
-  if (ph === 'start-pick' || ph === 'reward') {
+  if (ph === 'reward') {
     if (o.relics && o.relics.length) return act(c, p, 'pick', ['relic', ri(r, o.relics.length)], out);
     const x = r();
     if (x < 0.15 && act(c, p, 'reroll', ['buildings'], out)) return true;
@@ -65,6 +65,12 @@ function step(c, r, out) {
     const nx = C.reachable(c);
     if (c.votes[p] != null && r() < 0.2) return act(c, p, 'unvote', [], out);
     return act(c, p, 'vote', [nx[ri(r, nx.length)]], out);
+  }
+  if (ph === 'start-shop') {
+    const x = r();
+    if (x < 0.15 && act(c, p, 'shopReroll', [], out)) return true;
+    if (x < 0.8) return act(c, p, 'shopBuy', [ri(r, run.shop.items.length)], out) || true;
+    return act(c, p, 'leave', [], out) || true; // refused until there is a spawner
   }
   if (ph === 'shop') {
     const x = r();

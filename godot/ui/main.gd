@@ -25,6 +25,7 @@ const Guide := preload("res://godot/ui/core/guide.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CoopSession := preload("res://godot/net/coop_session.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
+const BattleCtl := preload("res://godot/battle_ui/battle_controller.gd")
 const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
 
 const SCREENS := {
@@ -34,6 +35,7 @@ const SCREENS := {
 	"map": preload("res://godot/ui/screens/map.gd"),
 	"loadout": preload("res://godot/ui/screens/loadout.gd"),
 	"shop": preload("res://godot/ui/screens/shop.gd"),
+	"start_shop": preload("res://godot/ui/screens/start_shop.gd"),
 	"event": preload("res://godot/ui/screens/event.gd"),
 	"anvil": preload("res://godot/ui/screens/anvil.gd"),
 	"camp": preload("res://godot/ui/screens/camp.gd"),
@@ -379,7 +381,9 @@ func load_saved() -> Dictionary:
 		if not seen.has(id):
 			seen[id] = true; rel.append(id)
 	r.relics = rel
-	return _numbers(Run.dropLostRelics(r))
+	r = _numbers(Run.dropLostRelics(r))
+	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
+	return r
 
 # JSON gives every number back as a float: the run's ids and counters go back to whole numbers
 func _numbers(r: Dictionary) -> Dictionary:
@@ -402,8 +406,6 @@ func _numbers(r: Dictionary) -> Dictionary:
 		e.head = int(e.get("head", 0))
 	if r.get("offer") != null:
 		var o: Dictionary = r.offer
-		if o.get("step") != null: o.step = int(o.step)
-		if o.get("steps") != null: o.steps = int(o.steps)
 		if o.get("rerolls") != null:
 			for k in o.rerolls: o.rerolls[k] = int(o.rerolls[k])
 	return r
@@ -418,6 +420,7 @@ func new_run() -> void:
 	var seed_v := randi() % 1000000000
 	run = Run.newRun(seed_v)
 	sel_node = null
+	BattleCtl.new_game()
 	chronicle.start_run(run)
 	GameAudio.ui("chime")
 	go()
@@ -474,7 +477,8 @@ func go() -> void:
 	match run.phase:
 		"map": show_screen("map")
 		"loadout": to_loadout()
-		"start-pick", "reward": show_screen("offer")
+		"start-shop": show_screen("start_shop")
+		"reward": show_screen("offer")
 		"shop": show_screen("shop")
 		"event": show_screen("event")
 		"upgrade": show_screen("anvil")
@@ -654,9 +658,9 @@ func travel(id) -> void:
 		busy = false
 		sel_node = null
 		act(Run.travel(run, id))
-	if stage.map and stage.map.travel(id, go2, GameSettings.calm() or instant):
+	if screen.has_method("walk") and not (GameSettings.calm() or instant) and screen.walk(id, go2):
 		GameAudio.ui("whoosh")
-		await get_tree().create_timer(3.5).timeout
+		await get_tree().create_timer(1.5).timeout
 		go2.call()
 	else:
 		go2.call()
@@ -742,7 +746,8 @@ func _coop_go() -> void:
 		show_screen("coop_wait"); return
 	match run.phase:
 		"map": show_screen("map")
-		"start-pick", "reward": show_screen("offer")
+		"start-shop": show_screen("start_shop")
+		"reward": show_screen("offer")
 		"shop": show_screen("shop")
 		"event": show_screen("event")
 		"upgrade": show_screen("anvil")

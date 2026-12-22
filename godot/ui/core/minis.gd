@@ -1,4 +1,4 @@
-# Building miniatures for the menu scenes and the card pictures (draft, rewards, market, loadout, the scouting sheet,
+# Building miniatures for the menu scenes and the card pictures (the starting shop, rewards, market, loadout, the scouting sheet,
 # the war table): the real building models of the battle (godot/battle_ui/building_models.gd, the demo's
 # src/buildings3d.js), at level 1, with their flames, orbs and halos moving (animate). Their meshes are cached per look,
 # so a scene of many costs one mesh each. A building with no recorded model falls back to the stand-in below: a stone plinth of the building's footprint, walls in its faction's material, a gable roof

@@ -215,7 +215,7 @@ function sTitle() {
 }
 
 // MAP: the campaign as a hand-painted diorama (named the Campaign Diorama). Rolling painted ground that turns from green
-// meadows through autumn to the Ashen Warlord's scorched end; winding roads (gold where you walked, glowing chevrons where
+// meadows through autumn to the Ashen Warlord's scorched end; winding roads (gold where you walked, bright where
 // you can go); a painted badge over every stop so its kind reads at a glance; your warband walks the road when you travel.
 // Drag to scroll (it glides on), pinch or ctrl+wheel to zoom, tap a stop to scout it. Everything static is merged into a few
 // meshes, so a phone draws the whole map in well under a hundred draw calls.
@@ -330,7 +330,7 @@ function sMap(d) {
     const water = new THREE.Mesh(mergeGeometries(ws), new THREE.MeshLambertMaterial({ color: '#4f8fb0', emissive: '#1d4a66', transparent: true, opacity: .88, map: ptex('#b9d6e4', 'cloth', 2, 2) })); ws.forEach(g => g.dispose()); water.renderOrder = 1; sc.add(water); }
 
   // ---- roads as ribbons that fade into the grass at their edges ----
-  const KINDS = { walk: { w: .74, col: '#ecc983', y: .05 }, reach: { w: .66, col: '#e2bd84', y: .045 }, far: { w: .46, col: null, y: .035 } };
+  const KINDS = { walk: { w: .74, col: '#ecc983', y: .05 }, reach: { w: .74, col: '#ffd76a', y: .045 }, far: { w: .46, col: null, y: .035 } };
   const rp = [], rc = [], ruv = [], ri = []; let rv = 0;
   for (const rd of roadList) {
     const K2 = KINDS[rd.kind], N = Math.max(6, Math.round(rd.len / .3)), pts = rd.c.getSpacedPoints(N); let dist = 0;
@@ -352,13 +352,6 @@ function sMap(d) {
   // gold studs along walked roads, merged with the rest of the static dressing below
   const deco = grp();
   for (const rd of roadList) if (rd.kind === 'walk') { const n = Math.floor(rd.len / .8); for (let i = 1; i < n; i++) { const p = rd.c.getPoint(i / n), t = rd.c.getTangent(i / n), s = i % 2 ? .3 : -.3; deco.add(K.ball(.055, P.gold, 'metal', p.x + t.z * s, .07, p.z - t.x * s, 6, 4)); } }
-  // glowing chevrons that march along the roads you can take: one instanced mesh
-  const reachRoads = roadList.filter(r => r.kind === 'reach'), chev = [];
-  reachRoads.forEach(r => { const n = Math.max(3, Math.floor(r.len / .7)); for (let i = 0; i < n; i++) chev.push({ c: r.c, k: i / n, len: r.len }); });
-  let chevMesh = null;
-  if (chev.length) { const sh = new THREE.Shape(); sh.moveTo(-.16, -.08); sh.lineTo(0, .1); sh.lineTo(.16, -.08); sh.lineTo(.16, .02); sh.lineTo(0, .2); sh.lineTo(-.16, .02); sh.closePath();
-    const cg = new THREE.ShapeGeometry(sh); cg.rotateX(-Math.PI / 2); chevMesh = new THREE.InstancedMesh(cg, new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: .95, depthWrite: false, toneMapped: false }), chev.length); chevMesh.renderOrder = 3; sc.add(chevMesh); }
-
   // ---- stops ----
   const picks = [], badges = [], rings = [], props = grp();
   const pickGeo = new THREE.CylinderGeometry(1.25, 1.25, 3.2, 10);
@@ -467,15 +460,11 @@ function sMap(d) {
     nudge(dx, dy) { if (obj.walk) return; const s = .028 * Math.max(1, 700 / H) * v.zoom; v.czT = Math.max(clampZ[0], Math.min(clampZ[1], v.czT - dy * s)); v.cxT -= dx * s * .8; v.vel = v.velX = 0; },
     zoom(f) { if (obj.walk) return; v.zoomT = Math.max(clampZoom[0], Math.min(clampZoom[1], v.zoomT / f)); },
     tick(t) {
-      // Calm effects (Settings > Accessibility): nothing pulses, bobs or kicks up dust; the warband still glides along the road
-      const calm = !!(window.GameAccess && window.GameAccess.calm);
-      if (calm) { rings.forEach(r => { r.scale.set(1, 1, 1); r.material.opacity = r.geometry.type === 'TorusGeometry' ? .85 : .14; }); badges.forEach(b => { b.position.y = b.userData.y0; if (b.userData.re) b.scale.set(1.45, 1.45, 1); }); }
-      else rings.forEach(r => { if (r.geometry.type === 'TorusGeometry') { const s = 1 + .06 * Math.sin(t * 3); r.scale.set(s, s, 1); r.material.opacity = .6 + .35 * Math.sin(t * 3); } else r.material.opacity = .1 + .07 * Math.sin(t * 2.4); });
-      if (!calm) badges.forEach(b => { if (b.userData.re) { b.position.y = b.userData.y0 + Math.sin(t * 2.2 + b.userData.k) * .12; const s = 1.45 + .07 * Math.sin(t * 3 + b.userData.k); b.scale.set(s, s, 1); } });
-      if (chevMesh) { const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
-        chev.forEach((c, i) => { const k = (c.k + t * .9 / c.len) % 1, p = c.c.getPoint(k), tg2 = c.c.getTangent(k), fade = Math.min(1, k * 6, (1 - k) * 5);
-          q.setFromAxisAngle(up, Math.atan2(tg2.x, tg2.z) + Math.PI); sv.setScalar(Math.max(.01, fade)); m4.compose(new THREE.Vector3(p.x, heightAt(p.x, p.z) + .08, p.z), q, sv); chevMesh.setMatrixAt(i, m4); }); chevMesh.instanceMatrix.needsUpdate = true; }
-      for (let i = 0; i < NP; i++) { const s = pseed[i], tt = t * (s.ember ? .5 : .3) + s.k; const y = s.ember ? ((s.y + t * .5 + s.k) % 3.2) + .2 : s.y + Math.sin(tt * 1.7) * .3;
+      // nothing on the map moves by itself (Evan, 2026-12-21: the moving arrows "give me motion sickness"): no arrows, pulses, bobs or
+      // drifting motes, whatever the Calm effects setting; the warband still walks the road when you travel
+      const calm = true;
+      rings.forEach(r => { r.scale.set(1, 1, 1); r.material.opacity = r.geometry.type === 'TorusGeometry' ? .85 : .14; }); badges.forEach(b => { b.position.y = b.userData.y0; if (b.userData.re) b.scale.set(1.45, 1.45, 1); });
+      for (let i = 0; i < NP; i++) { const s = pseed[i], tt = s.k; const y = s.ember ? ((s.y + s.k) % 3.2) + .2 : s.y + Math.sin(tt * 1.7) * .3;
         ppos[i * 3] = s.x + Math.sin(tt) * .6; ppos[i * 3 + 1] = y; ppos[i * 3 + 2] = s.z + Math.cos(tt * .8) * .5; }
       pg.attributes.position.needsUpdate = true; motes.material.size = calm ? .15 : .14 + .04 * Math.sin(t * 2);
       if (selR.visible) { const s = calm ? 1 : 1 + .05 * Math.sin(t * 5); selR.scale.set(s, s, 1); }
@@ -778,21 +767,30 @@ function sMarket(d) {
   const cr = crate(1.2); cr.position.set(3.9, 0, 1.2); back.add(cr, K.rbox(.7, .6, .6, P.wood, 'wood', -3.1, .3, 1.4, .04), K.rbox(.6, .5, .5, P.woodD, 'wood', -3.6, .25, .7, .04)); bake(back); sc.add(back);
   scatter(sc, 30, 9, (x, z) => z < -5 || Math.abs(x) > 9, [-20, 20, -20, 8]);
   for (const x of [-2.3, 2.3]) { const l = lantern(); l.position.set(x, 2.55, .55); sc.add(l); }
-  const cy = .74 * 1.55, picks = [], items = [];
-  const its = d.items || [], nb = its.filter(x => x.kind === 'building').length;
-  let bi = 0, ri = 0, ti = 0;
-  its.forEach((x, i) => {
-    let g;
-    if (x.kind === 'building') { const gap = nb > 3 ? 1.15 : 1.6; g = grp((bi++ - (nb - 1) / 2) * gap, cy, -.25); const m = mini(x.def, {}); m.scale.setScalar((nb > 3 ? .65 : .85) / Math.max(1, Math.max(x.def.w, x.def.h) * .7)); g.add(m); }
-    else if (x.kind === 'relic') { g = grp(3.4 + ri++ * .95, .55, 1.2); g.add(K.rbox(.6, .5, .6, P.woodD, 'wood', 0, -.3, 0, .04), K.rbox(.5, .12, .5, P.cloth, 'cloth', 0, 0, 0, .05)); const gm = dyn(K.gem(.18, glow(tagCol(x.tag)), 0, .32, 0), 'bob'); gm.scale.y = 1.4; g.add(gm); }
-    else if (x.id === 'hp') { g = grp(-2.5 + ti++ * 1.3, 0, 1.9); for (let k = 0; k < 5; k++) g.add(K.rbox(.42, .28, .3, P.stone, 'stone', (k % 3 - 1) * .44 + (k > 2 ? .22 : 0), .14 + (k > 2 ? .28 : 0), 0, .03)); }
-    else { g = grp(-2.5 + ti++ * 1.3, 0, 1.9); g.add(K.cyl(.18, .15, .6, '#7c5233', 'cloth', 0, .3, 0, 10)); for (let k = 0; k < 5; k++) { g.add(K.cyl(.015, .015, .6, P.wood, 'wood', (k - 2) * .05, .75, (k % 2) * .05, 4), K.box(.06, .12, .01, P.cream, 'cloth', (k - 2) * .05, 1.0, (k % 2) * .05)); } }
-    const pt = label(String(x.price), { h: .34 }); pt.position.set(0, x.kind === 'building' ? 1.55 : 1.15, .1); g.add(pt);
-    g.userData.pick = i; bake(g); sc.add(g); picks.push(g); items[i] = g;
-  });
+  // more than five buildings (the starting shop) stand in two rows: the counter and a bench in front of it
+  const cy = .74 * 1.55, picks = [], items = [], its = d.items || [], nb = its.filter(x => x.kind === 'building').length, back4 = nb > 5 ? Math.ceil(nb / 2) : nb;
+  if (nb > 5) sc.add(K.rbox(5.2, .42, .95, P.wood, 'wood', 0, .21, 1.95, .05));
+  const nth = its.map((x, i) => its.slice(0, i).filter(y => y.kind === x.kind).length); // each ware's place among its own kind
+  const place = (x, i) => {
+    let g; const n = nth[i];
+    if (items[i]) { picks.splice(picks.indexOf(items[i]), 1); sc.remove(items[i]); freeObj(items[i]); }
+    if (x.kind === 'building') {
+      const front = n >= back4, row = front ? nb - back4 : back4, gap = nb > 5 ? (front ? 1.25 : 1.1) : nb > 3 ? 1.15 : 1.6;
+      g = grp(((front ? n - back4 : n) - (row - 1) / 2) * gap, front ? .42 : cy, front ? 1.95 : -.25);
+      const m = mini(x.def, {}); m.scale.setScalar((nb > 3 ? .65 : .85) / Math.max(1, Math.max(x.def.w, x.def.h) * .7)); g.add(m);
+    }
+    else if (x.kind === 'relic') { g = grp(3.4 + n * .95, .55, 1.2); g.add(K.rbox(.6, .5, .6, P.woodD, 'wood', 0, -.3, 0, .04), K.rbox(.5, .12, .5, P.cloth, 'cloth', 0, 0, 0, .05)); const gm = dyn(K.gem(.18, glow(tagCol(x.tag)), 0, .32, 0), 'bob'); gm.scale.y = 1.4; g.add(gm); }
+    else if (x.id === 'hp') { g = grp(-2.5 + n * 1.3, 0, 1.9); for (let k = 0; k < 5; k++) g.add(K.rbox(.42, .28, .3, P.stone, 'stone', (k % 3 - 1) * .44 + (k > 2 ? .22 : 0), .14 + (k > 2 ? .28 : 0), 0, .03)); }
+    else { g = grp(-2.5 + n * 1.3, 0, 1.9); g.add(K.cyl(.18, .15, .6, '#7c5233', 'cloth', 0, .3, 0, 10)); for (let k = 0; k < 5; k++) { g.add(K.cyl(.015, .015, .6, P.wood, 'wood', (k - 2) * .05, .75, (k % 2) * .05, 4), K.box(.06, .12, .01, P.cream, 'cloth', (k - 2) * .05, 1.0, (k % 2) * .05)); } }
+    // in two rows the price tags hang on the edge below the wares, clear of the awning and of the row behind
+    const pt = label(String(x.price), { h: .34 }); if (nb > 5) pt.position.set(0, x.kind === 'building' && nth[i] < back4 ? -.3 : -.2, .8); else pt.position.set(0, x.kind === 'building' ? 1.55 : 1.15, .1); g.add(pt);
+    g.userData.pick = i; g.userData.ware = x.id; bake(g); sc.add(g); picks.push(g); items[i] = g;
+  };
+  its.forEach(place);
   const pl = new THREE.PointLight('#ffcf8a', 20, 10); pl.position.set(0, 2.5, 1.5); sc.add(pl);
-  const obj = { sc, picks, v: view({ ty: 1, tz: .2, dist: 11, el: 24, range: 25, sway: 4, fitW: 1.3 }),
-    sync(d2) { (d2.items || []).forEach((x, i) => { if (items[i]) items[i].visible = !x.sold; }); } };
+  const obj = { sc, picks, v: view({ ty: 1, tz: .2, dist: nb > 5 ? 9.2 : 11, el: 24, range: 25, sway: 4, fitW: 1.3 }),
+    // a reroll puts new wares in the old places; a sold one leaves its place empty
+    sync(d2) { (d2.items || []).forEach((x, i) => { if (!items[i]) return; if (items[i].userData.ware !== x.id) place(x, i); items[i].visible = !x.sold; }); } };
   obj.sync(d); return obj;
 }
 

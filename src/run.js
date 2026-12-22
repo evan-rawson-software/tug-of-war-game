@@ -14,14 +14,15 @@
   const RUN_CFG = {
     // ---- decided (docs/design-decisions.md) ----
     lives: 3, offerSize: 3, loadout: 6,
-    startOffer: 6, startPicks: 4,                     // owner's decision after the seventh playtest: draft 4 of 6 at the start
     // ---- placeholders ----
     // map: one entry per floor, bottom to top. 'battle' floors hold battles/elites, 'other' floors hold shop/event/upgrade,
     // 'mixed' floors hold either; 'midboss', 'camp' and 'boss' floors hold that one stop. 6 battle floors (8 since Evan's "2 more") + the mid-run boss
     // + the boss + 0..2 mixed battles = 8 to 10 battles on every path; two more battle floors in act two make it 10 to 12.
-    // Two acts (Evan, 2026-12-19: "Both"): the mid-run boss stands alone on floor 6 (index 5), and a camp floor of its own sits
-    // right below the boss. The rest of the plan is a placeholder.
-    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'midboss', 'other', 'battle', 'battle', 'mixed', 'battle', 'other', 'battle', 'battle', 'camp', 'boss'], // Evan, 2026-12-19 ("2 more"): two more battle floors in act two, 10 to 12 battles a path
+    // Two acts (Evan, 2026-12-19: "Both"): the mid-run boss stands alone on floor 7 (index 6), and a rest site ('camp') floor of its
+    // own sits right below the final boss and, since 2026-12-21, right below the mid-run boss too (Evan: "add a rest site before the mid
+    // run boss and make it so that there is a path that has at least 3 rest sites"). The rest of the plan is a placeholder.
+    floorPlan: ['battle', 'battle', 'other', 'battle', 'mixed', 'camp', 'midboss', 'other', 'battle', 'battle', 'mixed', 'battle', 'other', 'battle', 'battle', 'camp', 'boss'], // Evan, 2026-12-19 ("2 more"): two more battle floors in act two, 10 to 12 battles a path
+    sideCamps: 1,                                     // placeholder: 'other' floors of act two where one stop is a rest site, so the paths through it have a third
     widthMin: 3, widthMax: 4,                         // placeholder: nodes per floor
     eliteFrom: 3, eliteChance: 0.25,                  // placeholder: first floor that can hold an elite, chance per battle node
     mixedBattleChance: 0.5,                           // placeholder: chance a node on a mixed floor is a battle
@@ -54,12 +55,15 @@
     // no extra enemy gold or income (owner's decision after the seventh playtest); tower bonus numbers are placeholders
     advTowerHp: 100, advTowerDmg: 0.5,               // placeholders, eased with the ramp (Evan, 2026-12-19: "Ease the ramp"; were 150 and 1)
     // crowns
-    startCrowns: 0,                                   // placeholder
+    // the starting shop (Evan, 2026-12-21: "I don't like the idea of a starting draft, lets do a starting shop instead"): a run opens
+    // with startCrowns to spend on startStock buildings, with startRerolls free rerolls. "Spend it or lose it": crowns left over
+    // are gone when the run begins. The three numbers are placeholders.
+    startCrowns: 160, startStock: 8, startRerolls: 1,
     winCrowns: 25, eliteCrowns: 30, lossCrowns: 10,   // placeholder amounts: normal win, extra on elite win, on a loss (owner's decision: losses pay a little)
     skipValue: 15,                                    // placeholder: crowns for skipping a 1 of 3
     rerollBase: 10, rerollStep: 5,                    // placeholder: first reroll of an offer, added per later reroll
     // offers: rarity weights (Bronze / Silver / Gold)
-    weights: { Bronze: 6, Silver: 3, Gold: 1 },       // placeholder: start picks, normal wins, shops
+    weights: { Bronze: 6, Silver: 3, Gold: 1 },       // placeholder: the starting shop, normal wins, shops
     eliteWeights: { Bronze: 1, Silver: 3, Gold: 3 },  // placeholder: elite wins (rarer buildings)
     // shop
     shopBuildings: 3, shopRelics: 2,                  // placeholder: items per shop
@@ -80,15 +84,15 @@
     // building arrive headStep levels higher in every battle for the rest of the run (headStep is a placeholder). Picking the same
     // building again stacks, up to headMax levels in all (Evan, 2026-12-19: "Cap at 2 levels").
     headStep: 1, headStack: true, headMax: 2,
-    // the camp before the boss (Evan, 2026-12-19: "Both"): one of a life back (up to `lives`), a free head start (as at the
+    // the rest sites (Evan, 2026-12-19: "Both"; the camp before each boss and the one on the way): one of a life back (up to `lives`), a free head start (as at the
     // Tempering Anvil, up to headMax), or a market. campLife is a placeholder.
     campLife: 1,
   };
 
   // ---- names Claude made up (listed in docs/run-layer.md) ----
   const NAMES = {
-    currency: 'Crowns', shop: "Wayfarer's Market", upgradeNode: 'Tempering Anvil', boss: 'The Ashen Warlord',
-    midboss: 'The Iron Regent', camp: 'Vigil Fire', // the mid-run boss and the camp before the boss (Claude made these up, 2026-12-19)
+    currency: 'Crowns', startShop: 'The Quartermaster', shop: "Wayfarer's Market", upgradeNode: 'Tempering Anvil', boss: 'The Ashen Warlord',
+    midboss: 'The Iron Regent', camp: 'Vigil Fire', // the mid-run boss and the rest sites (Claude made these up, 2026-12-19)
     retagEvents: ['Banner of Many Colours', "The Turncoat's Oath"],
     upgradeEvents: ['The Wandering Smith', 'Shrine of Tempering'],
     bands: {
@@ -192,8 +196,9 @@
   // a stop with a choice of two ways on. Where a stop has one road and the stop it leads to has one too, the first stop (or else the
   // second) gets a second road to the neighbouring stop on the next floor, never one that crosses another road. Roads into a single
   // stop (the boss, the mid-run boss and the camp) are left out: nothing can fork there.
+  // Judged by the floor, not the stop: a rest site in a row of other stops is no single stop.
   const SINGLE = { boss: 1, midboss: 1, camp: 1 };
-  const isSingle = n => !!(n && SINGLE[n.type]);
+  const isSingle = n => !!(n && SINGLE[RUN_CFG.floorPlan[n.floor]]);
   const isFight = n => !!n && (n.type === 'battle' || n.type === 'elite' || n.type === 'midboss' || n.type === 'boss');
   // a stop reached by a single road that also leaves by a single road, unless that second road goes into a single stop
   const gapAt = (byId, n) => { if (n.next.length !== 1) return null; const m = byId[n.next[0]]; return m.next.length === 1 && !isSingle(byId[m.next[0]]) ? m : null; };
@@ -218,6 +223,7 @@
       for (let c = 0; c < w; c++) row.push({ id: id++, floor: f, col: c, type: nodeType(run, kind, f), next: [] });
       floors.push(row);
     });
+    sideCamps(run, floors);
     // edges: a monotone staircase between neighbouring floors, so no two paths cross and every node has a way in and out.
     // Some layouts can't give every path its forks (a row can fork at most once fewer than the next row is wide), so the
     // roads are drawn again, up to 400 times (with more splits after 20; in 5,000 test maps all found one), until every path has them; failing that, the layout with the fewest gaps is kept.
@@ -236,6 +242,13 @@
     const flat = floors.flat(), boss = flat.find(n => n.type === 'boss'), others = BOSS_RULES.filter(r => !boss || r.id !== boss.enemy.rule);
     for (const n of flat) if (n.type === 'midboss' && others.length) n.enemy.rule = others[n.enemy.seed % others.length].id;
     return { floors };
+  }
+  // a third rest site (Evan, 2026-12-21): both bosses have one right below them on every path; one stop on a non-battle floor
+  // between them becomes a rest site too, so the paths through it have three. Every stop can be reached, so there always is one.
+  function sideCamps(run, floors) {
+    const plan = RUN_CFG.floorPlan, from = plan.indexOf('midboss');
+    const free = plan.map((k, f) => f).filter(f => f > from && plan[f] === 'other');
+    for (const f of shuffle(run, free).slice(0, RUN_CFG.sideCamps)) floors[f][ri(run, floors[f].length)].type = 'camp';
   }
   // stops reached by a single road that also leave by a single road (two roads in a row with no choice), roads into single stops aside
   function forkGaps(floors) {
@@ -266,8 +279,8 @@
   const bossRule = id => BOSS_RULES.find(r => r.id === id) || null;
   // a spawner's strength at level 1: units per spawn times each unit's health-damage rate (used to find the enemy's strongest spawner)
   const spawnerPower = d => d.unit.n * Math.sqrt(d.unit.hp * d.unit.dmg / d.unit.ivl);
-  // the floor number an enemy's strength is worked out from: camp floors don't count, so the camp floor put in below the boss
-  // leaves the boss as strong as before (its tower bonus steps, strongest-spawner level and stage all use this number)
+  // the floor number an enemy's strength is worked out from: camp floors don't count, so the camp floors put in below the bosses
+  // leave every enemy as strong as before (its tower bonus steps, strongest-spawner level and stage all use this number)
   const climb = f => f - RUN_CFG.floorPlan.slice(0, f).filter(k => k === 'camp').length;
   function makeEnemy(run, node) {
     const f = climb(node.floor), C = RUN_CFG;
@@ -335,7 +348,7 @@
     return shuffle(run, c).slice(0, RUN_CFG.offerSize);
   }
   // a loss reward always offers one building that beats the armour that beat you (Evan, 2026-12-19, after critic pass 11:
-  // "Keep it blind", chosen over showing floor 1's enemy during the draft). The armour is the one most of the enemy's units wear;
+  // "Keep it blind", chosen over showing floor 1's enemy before the run begins). The armour is the one most of the enemy's units wear;
   // the counter is a Bronze building whose units' damage type does the most against it (Heavy has no double, so any 1x type counts).
   function mainArmor(enemy) {
     const w = {}; for (const id of (enemy && enemy.pool) || []) { const u = BASE[id] && BASE[id].unit; if (u) w[u.at] = (w[u.at] || 0) + u.n; }
@@ -352,23 +365,16 @@
     if (o.buildings.length) o.buildings[Math.floor(rnd(run) * o.buildings.length)] = pick; else o.buildings.push(pick);
     o.counterId = pick;
   }
-  function makeOffer(run, kind, step) {
-    const o = {
-      kind, buildings: drawBuildings(run, kind, null, kind === 'start' ? RUN_CFG.startOffer : 0), upgrades: kind === 'win' ? drawUpgrades(run) : [],
+  function makeOffer(run, kind) {
+    return {
+      kind, buildings: drawBuildings(run, kind), upgrades: kind === 'win' ? drawUpgrades(run) : [],
       rerolls: { buildings: 0, upgrades: 0 }, rerollCost: { buildings: RUN_CFG.rerollBase, upgrades: RUN_CFG.rerollBase },
-      skipValue: kind === 'start' ? 0 : RUN_CFG.skipValue, canSkip: kind !== 'start',
+      skipValue: RUN_CFG.skipValue, canSkip: true,
     };
-    // the starting draft has one free reroll per run (owner's decision after the eighth playtest, "Free reroll"); null once it is used
-    if (kind === 'start') { o.step = step; o.steps = RUN_CFG.startPicks; o.rerollCost = { buildings: 0, upgrades: null }; }
-    return o;
   }
-  function afterOffer(run) {
-    const o = run.offer;
-    if (o.kind === 'start' && o.step < o.steps && o.buildings.length) { o.step++; return; } // one offer of 6, pick 4 from it
-    run.offer = null; run.phase = 'map';
-  }
+  function afterOffer(run) { run.offer = null; run.phase = 'map'; }
   function pick(run, what, i, path) {
-    const o = run.offer; if (!o || (run.phase !== 'start-pick' && run.phase !== 'reward')) return false;
+    const o = run.offer; if (!o || run.phase !== 'reward') return false;
     if (what === 'relic') { // the elite's (and the mid-run boss's) relic pick comes first, and the offer stays open for its building
       const id = o.relics && o.relics[i]; if (!id || run.relics.includes(id)) return false;
       run.relics.push(id); o.gained = Object.assign({}, o.gained, { relic: id }); o.relics = null;
@@ -379,7 +385,6 @@
       const id = o.buildings[i]; if (!id) return false;
       const e = addToPool(run, id); if (!e) return false;
       log(run, 'Added ' + BASE[id].name + ' to your deck.');
-      if (o.kind === 'start') o.buildings.splice(i, 1);
     } else if (what === 'upgrade') { // a head start (the old third argument, a version A or B, is ignored)
       if (o.kind !== 'win') return false;
       const e = entry(run, o.upgrades[i]); if (!e || !headStart(run, e)) return false;
@@ -392,14 +397,14 @@
     afterOffer(run); return true;
   }
   function reroll(run, which) {
-    const o = run.offer; if (!o || (run.phase !== 'start-pick' && run.phase !== 'reward')) return false;
+    const o = run.offer; if (!o || run.phase !== 'reward') return false;
     if (which !== 'buildings' && which !== 'upgrades') return false;
     if (which === 'upgrades' && (o.kind !== 'win' || upgradable(run).length <= o.upgrades.length)) return false; // nothing new to show
     if (which === 'buildings' && buildingCands(run, o.kind).length <= o.buildings.length) return false;
     const c = o.rerollCost[which]; if (c == null || run.crowns < c) return false;
     run.crowns -= c;
     if (which === 'buildings') { o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.length); ensureCounter(run, o); } else o.upgrades = drawUpgrades(run, o.upgrades);
-    o.rerolls[which]++; o.rerollCost[which] = o.kind === 'start' ? null : RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
+    o.rerolls[which]++; o.rerollCost[which] = RUN_CFG.rerollBase + RUN_CFG.rerollStep * o.rerolls[which];
     return true;
   }
   function gain(run, n) { run.crowns += n; run.stats.crownsEarned += n; }
@@ -508,9 +513,44 @@
     items.push({ kind: 'tower', id: 'dmg', amount: RUN_CFG.towerDmg, price: towerPrice(run), sold: false });
     return { items };
   }
+  // ---- the starting shop (Evan, 2026-12-21): buildings only, at the usual prices. You need at least one spawner to fight, so a
+  // buy that would leave you without one and unable to afford one is refused, and a reroll always leaves one you can afford. ----
+  const isSpawner = id => BASE[id].kind === 'spawner';
+  const hasSpawner = run => run.pool.some(e => isSpawner(e.id));
+  const spawnerFor = (run, crowns, but) => run.shop.items.some(it => it !== but && !it.sold && isSpawner(it.id) && it.price <= crowns);
+  function stockStart(run) { // fills the unsold places with new buildings, never ones on offer before the reroll or already bought
+    const items = run.shop.items, free = items.filter(it => !it.sold), was = free.map(it => it.id).filter(Boolean);
+    const put = (it, id) => { it.id = id; it.price = priceOf(id); };
+    drawBuildings(run, 'start', was.length ? was : null, free.length).forEach((id, k) => put(free[k], id));
+    if (!hasSpawner(run) && !spawnerFor(run, run.crowns)) {
+      const c = buildingCands(run, 'start').filter(b => isSpawner(b.id) && priceOf(b.id) <= run.crowns);
+      if (c.length) put(free[ri(run, free.length)], c[ri(run, c.length)].id);
+    }
+  }
+  function openStartShop(run) {
+    run.phase = 'start-shop'; run.offer = null; run.crowns = RUN_CFG.startCrowns;
+    run.shop = { start: true, rerolls: RUN_CFG.startRerolls, items: [] };
+    for (let k = 0; k < RUN_CFG.startStock; k++) run.shop.items.push({ kind: 'building', id: null, price: 0, sold: false });
+    stockStart(run);
+  }
+  // why a ware can't be bought right now: 'sold', 'crowns', 'spawner' (the starting shop only, see above), or null when it can
+  function buyBlock(run, i) {
+    const it = run.shop && run.shop.items[i]; if (!it || it.sold) return 'sold';
+    if (run.crowns < it.price) return 'crowns';
+    if (run.shop.start && !isSpawner(it.id) && !hasSpawner(run) && !spawnerFor(run, run.crowns - it.price, it)) return 'spawner';
+    return null;
+  }
+  const canStart = run => run.phase === 'start-shop' && hasSpawner(run);
+  function shopReroll(run) {
+    if (run.phase !== 'start-shop' || !run.shop.rerolls || run.shop.items.every(it => it.sold)) return false;
+    run.shop.rerolls--; stockStart(run); return true;
+  }
+  // a save made during the old starting draft opens the starting shop instead
+  function upgradeSave(run) { if (run.phase !== 'start-pick') return false; run.pool = []; openStartShop(run); return true; }
+
   function shopBuy(run, i) {
-    if (run.phase !== 'shop' || !run.shop) return false;
-    const it = run.shop.items[i]; if (!it || it.sold || run.crowns < it.price) return false;
+    if ((run.phase !== 'shop' && run.phase !== 'start-shop') || !run.shop || buyBlock(run, i)) return false;
+    const it = run.shop.items[i];
     if (it.kind === 'building') { if (!addToPool(run, it.id)) return false; log(run, 'Bought ' + BASE[it.id].name + '.'); }
     else if (it.kind === 'relic') { if (run.relics.includes(it.id)) return false; run.relics.push(it.id); log(run, 'Bought the relic ' + RELIC[it.id].name + '.'); }
     else if (it.kind === 'tower') { run.tower[it.id] += it.amount; run.tower.bought++; log(run, 'Strengthened your tower (+' + it.amount + (it.id === 'hp' ? ' life' : ' damage') + ').'); }
@@ -565,7 +605,7 @@
     const e = entry(run, key); if (!e || !upgradable(run).includes(key) || !headStart(run, e, NAMES.upgradeNode)) return false;
     run.phase = 'map'; return true;
   }
-  // ---- the camp before the boss (Evan, 2026-12-19: "Both"): choose one of a life back, a free head start, or a market ----
+  // ---- a rest site (Evan, 2026-12-19: "Both"): choose one of a life back, a free head start, or a market ----
   // what can be chosen right now: a life only while one is missing, a head start only while a pool building can take one
   const campOptions = run => ({ life: run.lives < RUN_CFG.lives, head: upgradable(run).length > 0, shop: true });
   function campChoose(run, choice, key) {
@@ -583,6 +623,11 @@
     run.phase = 'map'; return true;
   }
   function leave(run) {
+    if (run.phase === 'start-shop') { // the run begins: crowns you didn't spend are lost (Evan: "Spend it or lose it")
+      if (!canStart(run)) return false;
+      if (run.crowns) log(run, 'Lost ' + run.crowns + ' unspent ' + NAMES.currency + '.');
+      run.crowns = 0; run.shop = null; run.phase = 'map'; return true;
+    }
     if (run.phase !== 'shop' && run.phase !== 'event' && run.phase !== 'upgrade' && run.phase !== 'camp') return false;
     run.shop = null; run.event = null; run.phase = 'map'; return true;
   }
@@ -591,19 +636,19 @@
   function newRun(seed) {
     seed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
     const run = {
-      v: 1, seed, rng: seed ^ 0x5bd1e995, phase: 'start-pick', lives: RUN_CFG.lives, crowns: RUN_CFG.startCrowns,
+      v: 1, seed, rng: seed ^ 0x5bd1e995, phase: 'start-shop', lives: RUN_CFG.lives, crowns: RUN_CFG.startCrowns,
       pool: [], nextKey: 1, relics: [], tower: { hp: 0, dmg: 0, bought: 0 },
       map: null, at: null, visited: [], offer: null, shop: null, event: null,
       battles: { won: 0, lost: 0 }, result: null, log: [], stats: { crownsEarned: 0 },
     };
     run.map = makeMap(run);
-    run.offer = makeOffer(run, 'start', 1);
+    openStartShop(run);
     return run;
   }
 
   const Run = {
     RUN_CFG, NAMES, RELICS, BOSS_RULES, bossRule, newRun, pick, skip, reroll, reachable, node, travel, battleSetup, finishBattle, settleReload,
-    shopBuy, shopSell, sellValue, eventChoose, upgradeNode, campChoose, campOptions, isFight, leave, defFor, describeRelic, describeHeadStart, headOf,
+    shopBuy, shopSell, sellValue, shopReroll, buyBlock, canStart, upgradeSave, eventChoose, upgradeNode, campChoose, campOptions, isFight, leave, defFor, describeRelic, describeHeadStart, headOf,
     upgradable, entry, tagBonus, relicRules, dropLostRelics, RULE_RELICS, defForId, makeEnemy, towerPrice,
   };
   if (inNode) module.exports = Run; else root.Run = Run;

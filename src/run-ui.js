@@ -1,4 +1,4 @@
-// Tug of War run demo: run screens (title, draft, map, rewards, shop, events, upgrade node, run end).
+// Tug of War run demo: run screens (title, starting shop, map, rewards, shop, events, upgrade node, run end).
 // The rules live in run.js (global Run); the battle and its loadout live in ui.js (window.__battle).
 (function () {
   const $ = id => document.getElementById(id);
@@ -15,7 +15,9 @@
       // Pathfinder's Chalk was replaced by Skyhook Charm, and Ferryman's Coin by Mixed Ranks Pennant, so a saved run that held or was offered one gets its replacement
       const r = JSON.parse((localStorage.getItem(SAVE) || 'null').replace(/"r_chalk"/g, '"r_skyhook"').replace(/"r_ferryman"/g, '"r_pennant"'));
       if (r && Array.isArray(r.relics)) r.relics = r.relics.filter((id, i, a) => a.indexOf(id) === i);
-      return r && r.phase && r.map ? Run.dropLostRelics(r) : null;
+      if (!r || !r.phase || !r.map) return null;
+      Run.upgradeSave(r); // a run saved during the old starting draft opens the starting shop
+      return Run.dropLostRelics(r);
     } catch (e) { return null; }
   }
   function clearSave() { if (room) return; try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } }
@@ -89,11 +91,13 @@
   const relicDef = id => (Run.RELICS || []).find(r => r.id === id) || {};
   const TYPE = { battle: 'Battle', elite: 'Elite battle', midboss: 'Mid-run boss', boss: 'Boss', shop: NAMES.shop || 'Shop', event: 'Event', upgrade: NAMES.upgradeNode || 'Upgrade', camp: NAMES.camp || 'Camp' };
   const TYPE_TEXT = {
-    camp: 'The last stop before the boss. Choose one: a life back, a free head start, or a market.',
-    shop: 'Buy buildings, relics and tower upgrades with crowns. Sell a building here (the only way to remove one).',
-    event: 'Something happens on the road: a chance to change a building\'s faction or element, or to give a building a head start.',
-    upgrade: 'One free head start: a building in your deck arrives one level higher in every battle for the rest of the run.',
+    camp: 'Take back a life, temper a building or trade.',
+    shop: 'Buy or sell buildings, relics and tower upgrades.',
+    event: 'A chance to change one building.',
+    upgrade: 'One building starts every battle a level higher.',
   };
+  // the one-word button on a stop's sheet (Evan, 2026-12-21: "travel here" should say "fight" if its a battle)
+  const ACT = { shop: 'Trade', event: 'Explore', upgrade: 'Temper', camp: 'Rest' };
 
   // run.js still says "pool" in a few lines it writes into the run (saved runs hold them too); players read "deck" (Evan, 2026-12-22)
   const deckText = t => String(t).replace(/\b([Yy]our) pool\b/g, '$1 deck');
@@ -386,12 +390,13 @@
     $('runModal').hidden = true; $('runBar').hidden = true; $('mapSheet').hidden = true;
     hudOn(true); if (room) room.screen = '';
     const ph = run.phase;
-    document.body.dataset.tutScreen = ph === 'start-pick' ? 'draft' : ph; // which run screen is up, for the Guide (tutorial.js)
+    document.body.dataset.tutScreen = ph; // which run screen is up, for the Guide (tutorial.js)
     if (room && run.coop.phase === 'loadout') return run.coop.ready[run.coop.me] ? renderWait() : toLoadout();
     if (room && run.coop.phase === 'battle') return renderWait();
     if (ph === 'map') return renderMap();
     if (ph === 'loadout') return toLoadout();
-    if (ph === 'start-pick' || ph === 'reward') return renderOffer();
+    if (ph === 'start-shop') return renderStartShop();
+    if (ph === 'reward') return renderOffer();
     if (ph === 'shop') return renderShop();
     if (ph === 'event') return renderEvent();
     if (ph === 'upgrade') return renderUpgradeNode();
@@ -450,14 +455,7 @@
       '<path d="M-9 8 L0 -12 L9 8Z" fill="#6A6672"/><path d="M0 -12 L0 -20 L8 -17 L0 -14" fill="#4F7FE0"/><path d="M-5 9 Q0 0 5 9" fill="#F28A3C"/></g>' +
       `<text x="${camp.x}" y="${camp.y + 40}" text-anchor="middle" font-size="12" fill="#A9A294" font-family="Georgia,serif">Your camp</text>`;
     field.innerHTML = `<svg aria-hidden="true">${lines}</svg>`;
-    // the run's boss rule, shown from the start of the run (owner's decision after the ninth playtest: "A few rules")
-    const bossN = floors[F - 1].find(n => n.type === 'boss'), br = bossN && bossN.enemy && Run.bossRule && Run.bossRule(bossN.enemy.rule);
     const curFloor = run.at != null ? Run.node(run, run.at).floor : -1;
-    // the mid-run boss's rule is shown from the start too, until you are past it (demo choice); its full text is in its scout
-    const midN = floors.flat().find(n => n.type === 'midboss'), mr = midN && midN.enemy && Run.bossRule && Run.bossRule(midN.enemy.rule), midAhead = mr && curFloor < midN.floor;
-    const mb = $('mapBoss'); if (mb) { mb.hidden = !br || selNode != null;
-      mb.innerHTML = !br ? '' : midAhead ? `${ICON.midboss}<span>Mid-run boss rule (floor ${midN.floor + 1}): <b>${esc(mr.name)}</b>. Boss rule: <b>${esc(br.name)}</b>. Tap either one to scout it.</span>`
-        : `${ICON.boss}<span>Boss rule: <b>${esc(br.name)}</b>. ${esc(br.text().replace(/^./, c => c.toUpperCase()))}</span>`; }
     floors.forEach(f => f.forEach(n => {
       // an Echo battle is marked on the map (owner's decision after the tenth playtest: "AI first floor"), so taking one is your choice
       const b = el('button', 'node ' + n.type + (n.echo ? ' echo' : ''), n.echo ? ICON.echo : ICON[n.type] || ICON.battle);
@@ -480,53 +478,45 @@
     if (!renderMap.keep) sc.scrollTop = Math.max(0, focus - (sc.clientHeight || 700) * 0.55);
     renderMap.keep = false;
   }
+  // what a fight shows before you take it (Evan, 2026-12-21: "way too much information displayed"): who it is, its factions and its
+  // tower's life; a boss adds its rule. The enemy's elements stay hidden.
   function scoutHtml(n) {
-    if (n.echo) return echoScout(n);
-    const e = n.enemy || {}, kinds = e.poolSize || (e.pool || []).length;
-    return `<div><b>${esc(e.name || TYPE[n.type])}</b> <span class="mute">${TYPE[n.type]}${e.tier != null ? ' · threat: ' + esc(e.tier) : ''}</span></div>` +
-      `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
-      // the real numbers (owner's decision after the eighth playtest, "Real numbers"): the enemy tower's life, and kinds of building, not a count
-      `<div>Enemy tower: <b>${(DATA.CFG.towerHp + ((e.adv && e.adv.towerHp) || 0)).toLocaleString('en-US')}</b> life</div>` +
-      (Run.bossRule && Run.bossRule(e.rule) ? `<div>Boss rule: <b class="goldt">${esc(Run.bossRule(e.rule).name)}</b>: ${esc(Run.bossRule(e.rule).text())}</div>` : '') +
-      (n.type === 'midboss' ? `<div>Prize: <b class="goldt">${Run.RUN_CFG.winCrowns + Run.RUN_CFG.midboss.crowns} crowns, a relic and a Gold building</b> (pick 1 of ${Run.RUN_CFG.eliteRelicChoices} relics, then 1 of ${Run.RUN_CFG.midboss.goldChoices} Gold buildings you don't own). Losing costs a life, like any battle before the boss.</div>` : '') +
-      `<div class="mute" style="font-size:12px">Its buildings stay hidden; it brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and may place more than one of each.${e.adv && e.adv.startLevel > 1 ? ' Its buildings arrive at level ' + e.adv.startLevel + '.' : ''}${e.adv && e.adv.peak ? ' Its strongest spawner arrives at level ' + e.adv.peak.level + '.' : ''}${e.modifier ? ' Battlefield modifier: ' + esc(e.modifier) + '.' : ''}</div>`;
-  }
-  // an Echo is another player's recorded battle (for now: a test bot's, or your own from an earlier run)
-  function echoScout(n) {
-    const e = n.echo, kinds = e.playerIds.length, whose = e.training ? 'a training Echo, recorded by a test bot' : 'your own battle from an earlier run';
-    return `<div><b>${esc(e.name)}</b> <span class="mute">Echo${n.enemy && n.enemy.tier ? ' · threat: ' + esc(n.enemy.tier) : ''}</span></div>` +
-      `<div>Factions: ${tagList(e.factions, FCOL)}</div><div>Elements: ${tagList(e.elements, ECOL)}</div>` +
-      `<div>Enemy tower: <b>${(DATA.CFG.towerHp + (e.tower.hp || 0)).toLocaleString('en-US')}</b> life</div>` +
-      `<div class="mute" style="font-size:12px">This is ${whose}, from floor ${e.floor + 1}. Each round its base becomes the base it really had in that round; it has no gold and does not react to you. It brings ${kinds} ${kinds === 1 ? 'kind' : 'kinds'} of building and gets none of the AI's floor bonuses.</div>`;
+    const e = n.echo || n.enemy || {}, br = !n.echo && Run.bossRule && Run.bossRule(e.rule);
+    const life = DATA.CFG.towerHp + ((n.echo ? n.echo.tower.hp : e.adv && e.adv.towerHp) || 0);
+    return `<div>${tagList(e.factions, FCOL)}</div><div>Tower: <b>${life.toLocaleString('en-US')}</b></div>` +
+      (br ? `<div><b class="goldt">${esc(br.name)}</b>: ${esc(br.text())}</div>` : '');
   }
   function renderSheet() {
     const sh = $('mapSheet'), box = $('mapSheetBox');
     if (selNode == null) { sh.hidden = true; return; }
-    const n = Run.node(run, selNode), r = Run.reachable(run).includes(n.id), d = (run.visited || []).includes(n.id);
+    const n = Run.node(run, selNode), r = Run.reachable(run).includes(n.id);
     box.innerHTML = '';
     const top = el('div', 'top');
     const ic = el('div', 'node ' + n.type + (n.echo ? ' echo' : '') + (r ? ' reach' : ''), n.echo ? ICON.echo : ICON[n.type]); ic.style.cssText = 'position:static;margin:0;animation:none;flex:0 0 auto';
     top.appendChild(ic);
-    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${n.echo ? 'Echo battle' : TYPE[n.type] || n.type} <span class="mute" style="font-size:12px">floor ${n.floor + 1}</span></div>`);
+    const txt = el('div', 'grow', `<div class="cap goldt" style="font-size:17px">${esc((n.echo || n.enemy || {}).name || TYPE[n.type] || n.type)}</div>`);
     if (n.enemy) txt.appendChild(el('div', '', scoutHtml(n)));
     else txt.appendChild(el('div', '', esc(TYPE_TEXT[n.type] || '')));
     if (room) { const c = run.coop, who = c.names.filter((x, i) => c.votes[i] === n.id); if (who.length) txt.appendChild(el('div', 'goldt', 'Votes: ' + esc(nameList(who)))); }
     top.appendChild(txt); box.appendChild(top);
     const acts = el('div', 'acts');
-    acts.appendChild(el('span', 'mute', r ? '' : d ? 'Visited.' : 'Not reachable from where you are.'));
-    acts.lastChild.style.cssText = 'flex:1;font-size:12px;align-self:center';
-    acts.appendChild(btn('Close', '', () => { selNode = null; renderMap.keep = true; renderMap(); }, 'btnSheetClose'));
     if (r && room) { // co-op: a vote, not a move (owner's decision: "Team vote")
       const mine = run.coop.votes[run.coop.me] === n.id;
-      acts.appendChild(btn(mine ? 'Your vote ✓ · tap to take back' : 'Vote to go here', mine ? '' : 'gold', () => act(call(mine ? 'unvote' : 'vote', n.id)), 'btnTravel'));
-    } else if (r) acts.appendChild(btn('Travel here', 'gold', () => {
+      acts.appendChild(btn(mine ? 'Take back vote' : 'Vote', mine ? '' : 'gold', () => act(call(mine ? 'unvote' : 'vote', n.id)), 'btnTravel'));
+    } else if (r) acts.appendChild(btn(n.enemy ? 'Fight' : ACT[n.type] || 'Go', 'gold', () => {
       // on the 3D map your warband walks the road first; the flat map (or no 3D) goes straight on
       const id = selNode; let went = false; const go2 = () => { if (went) return; went = true; selNode = null; act(Run.travel(run, id)); };
       if (window.Screens3D && window.Screens3D.travel && window.Screens3D.travel(id, go2)) { const t = $('btnTravel'); if (t) t.disabled = true; setTimeout(go2, 3500); } else go2();
     }, 'btnTravel'));
-    box.appendChild(acts);
-    sh.hidden = false;
+    if (acts.children.length) box.appendChild(acts);
+    sh.hidden = false; sheetAt = Date.now();
   }
+  // no Close button (Evan, 2026-12-21): a click anywhere else, Escape or the controller's B closes the sheet
+  // (the click's own path, since pressing a button can take it off the page before this runs: the Guide's Next did)
+  let sheetAt = 0;
+  const closeSheet = () => { if (selNode == null || $('screenMap').hidden || $('mapSheet').hidden) return false; selNode = null; renderMap.keep = true; renderMap(); return true; };
+  document.addEventListener('click', e => { if (Date.now() - sheetAt > 350 && !e.composedPath().some(x => x.matches && x.matches('#mapSheetBox, .node, .hud, #tutCard, .modal'))) closeSheet(); });
+  if (window.Pad && Pad.on) Pad.on('back', closeSheet);
 
   // ---------- loadout and battle (ui.js) ----------
   function toLoadout() {
@@ -537,10 +527,10 @@
       ids, heads, preset: presetIds(keyOf),
       title: (n.echo ? 'Echo battle' : (TYPE[n.type] || 'Battle')) + ': ' + ((n.echo && n.echo.name) || (n.enemy && n.enemy.name) || 'enemy'),
       war: { key: run.seed + '@' + n.id, enemy: n.echo
-        ? { factions: n.echo.factions, elements: n.echo.elements, kinds: n.echo.playerIds.length, towerHp: DATA.CFG.towerHp + (n.echo.tower.hp || 0), startLevel: 1 }
-        : { factions: (n.enemy || {}).factions || [], elements: (n.enemy || {}).elements || [], kinds: (n.enemy || {}).poolSize || ((n.enemy || {}).pool || []).length,
+        ? { factions: n.echo.factions, towerHp: DATA.CFG.towerHp + (n.echo.tower.hp || 0), startLevel: 1 }
+        : { factions: (n.enemy || {}).factions || [],
           towerHp: DATA.CFG.towerHp + (((n.enemy || {}).adv || {}).towerHp || 0), startLevel: (((n.enemy || {}).adv || {}).startLevel || 1) } },
-      scoutHtml: `<b class="goldt cap">Enemy scouted</b><br>` + scoutHtml(n),
+      scoutHtml: scoutHtml(n),
       onPick(picked) {
         if (room) { act(call('ready', picked.map(id => keyOf[id]))); return; } // co-op: lock in, the host starts the battle when everyone is ready
         try { localStorage.setItem(LAST, JSON.stringify({ seed: run.seed, keys: picked.map(id => keyOf[id]), pool: Object.values(keyOf) })); } catch (e) { /* ignore */ }
@@ -560,9 +550,9 @@
     $('runBar').hidden = true;
   }
 
-  // a building's gold cost in battle, for draft and reward cards (Evan, 2026-12-19, after critic pass 11: "Add all three")
+  // a building's gold cost in battle, for shop and reward cards (Evan, 2026-12-19, after critic pass 11: "Add all three")
   const goldCost = d => d ? `<span class="wgold" title="Gold to place it in battle"><span class="coin" aria-hidden="true"></span>${d.cost}<span class="sr"> gold in battle</span></span>` : '';
-  // ---------- offers: starting draft, win, elite, loss ----------
+  // ---------- offers: win, elite, loss ----------
   function renderOffer() {
     showScreen('screenRun');
     const o = run.offer, body = $('runBody'); body.innerHTML = '';
@@ -570,7 +560,6 @@
     const g0 = o.gained || {};
     const news = [g0.crowns ? `+${g0.crowns} crowns` : '', g0.relic ? 'Relic: ' + esc(Run.describeRelic(g0.relic)) : ''].filter(Boolean).join('<br>');
     const head = {
-      start: ['Starting draft', `Pick ${o.step || 1} of ${o.steps || 4}: keep ${Run.RUN_CFG.startPicks} of the ${Run.RUN_CFG.startOffer} buildings offered.`],
       win: ['Victory', 'Take one reward: a building, or an upgrade for one you own.'],
       elite: ['Elite defeated', o.relics && o.relics.length ? 'Take one of these relics first, then one of the rarer buildings.' : 'Take one of these rarer buildings.'],
       midboss: ['Mid-run boss defeated', o.relics && o.relics.length ? 'Your prize: take one of these relics first, then one Gold building.' : (o.buildings || []).length ? 'Your prize: take one Gold building.' : 'You own every Gold building, so there is none left to take. Skip for crowns.'],
@@ -595,8 +584,8 @@
     const rc = o.rerollCost || {};
     const sec = (title, kind) => {
       const h = el('div', 'secH', `<span>${title}</span>`);
-      if (rc[kind] != null) { // the start draft has one free reroll per run (owner's decision after the eighth playtest)
-        const b = btn(o.kind === 'start' ? 'Free reroll (once)' : `Reroll: ${rc[kind]} crowns`, '', () => act(call('reroll', kind)), 'btnReroll' + (kind === 'buildings' ? 'B' : 'U'));
+      if (rc[kind] != null) {
+        const b = btn(`Reroll: ${rc[kind]} crowns`, '', () => act(call('reroll', kind)), 'btnReroll' + (kind === 'buildings' ? 'B' : 'U'));
         b.disabled = run.crowns < rc[kind]; h.appendChild(b);
       }
       body.appendChild(h);
@@ -605,25 +594,9 @@
     if ((o.buildings || []).length) {
       sec(o.upgrades && o.upgrades.length ? 'Take a building' : 'Take one building', 'buildings');
       // the shop-style shelf (cards.js): tap a building for its stats and the Take button; a mouse hover shows the stats too
-      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], badge: goldCost(Game.DEF[id]), actions: () => {
-        const b = btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); });
-        b.dataset.tut = 'draft-take'; return [b];
-      } })), { label: 'Buildings offered', tut: o.kind === 'start' ? 'draft-cards' : 'reward-cards' });
+      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], badge: goldCost(Game.DEF[id]), actions: () => [btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); })] })),
+        { label: 'Buildings offered', tut: 'reward-cards' });
       body.appendChild(shelfB); shelfB.settle();
-    }
-    // the starting draft shows what you've already drafted (Evan, after the tenth playtest: "In the draft, you should be able to see what you've already drafted")
-    if (o.kind === 'start') {
-      body.appendChild(el('div', 'secH', `<span>Drafted so far (${run.pool.length} of ${Run.RUN_CFG.startPicks})</span>`));
-      if (!run.pool.length) body.appendChild(el('div', 'mute', 'Nothing yet. The buildings you take show here.'));
-      else { // and how many of each theme (faction and element) you've drafted (Evan: "And a count of the themes you've drafted")
-        const n = {}; run.pool.map(defOf).forEach(d => { n['f' + d.faction] = (n['f' + d.faction] || 0) + 1; n['e' + d.element] = (n['e' + d.element] || 0) + 1; });
-        // with the 2, 4 and 6 marks where a faction or element bonus switches on (Evan, 2026-12-19, after critic pass 11: "Add all three")
-        const marks = c => '<span class="pips" aria-hidden="true">' + [2, 4, 6].map(m => `<i class="${c >= m ? 'on' : ''}">${m}</i>`).join('') + '</span>';
-        const chip = (ic, k, nm) => `<span class="themeN" aria-label="${esc(nm)}: ${n[k]}">${ic}<b>${n[k]}</b>${marks(n[k])}</span>`;
-        const fs = Object.keys(n).filter(k => k[0] === 'f').sort((a, b) => n[b] - n[a]), es = Object.keys(n).filter(k => k[0] === 'e').sort((a, b) => n[b] - n[a]);
-        body.appendChild(el('div', 'themes', fs.map(k => chip(Cards.icon.faction(k.slice(1)), k, k.slice(1))).join('') + '<span class="themeGap"></span>' + es.map(k => chip(Cards.icon.element(k.slice(1)), k, k.slice(1))).join('')));
-        const dr = Cards.shelf(run.pool.map(p => ({ def: defOf(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })), { sel: -1, label: 'Drafted so far', hostCls: 'drafted' }); body.appendChild(dr); dr.settle();
-      }
     }
     if (o.kind === 'midboss' && !(o.buildings || []).length) body.appendChild(el('div', 'mute', 'No Gold building is left that you don\'t own.'));
     if ((o.upgrades || []).length) {
@@ -636,11 +609,11 @@
       body.appendChild(g);
     }
     const offerDefs = (o.buildings || []).map(id => Game.DEF[id]).concat((o.upgrades || []).map(k => entry(k)).filter(Boolean).map(defOf));
-    s3('s3Run', 'spoils', { key: 'offer' + run.seed + '@' + run.at + o.kind + (o.step || '') + offerDefs.map(d => d.id).join(','), defs: offerDefs },
+    s3('s3Run', 'spoils', { key: 'offer' + run.seed + '@' + run.at + o.kind + offerDefs.map(d => d.id).join(','), defs: offerDefs },
       i => { const nb = (o.buildings || []).length; if (shelfB && i < nb) shelfB.select(i); else showCard(body.querySelectorAll('.ups')[i - nb] && body.querySelectorAll('.ups')[i - nb].closest('.card')); });
     const bar = [];
     if (o.canSkip) bar.push(btn(`Skip: +${o.skipValue} crowns`, '', () => { logMark = run.log.length; act(call('skip')); }, 'btnSkip'));
-    setBar(bar, o.kind === 'start' ? 'Your first four buildings. More come from battles, elites and shops.' : '');
+    setBar(bar);
   }
   // a head start card (replaced the run's versions A and B, Evan 2026-12-19): the building, its level now and after, one button.
   // At level 4 and up it asks for its path when you place it in battle; the paths are on the card.
@@ -656,16 +629,67 @@
     return c;
   }
 
+  // ---------- shops: the starting shop and the markets on the road share these ----------
+  function buyBtn(it, i) {
+    const why = Run.buyBlock(run, i);
+    const b = btn(why === 'sold' ? 'Sold' : why === 'spawner' ? 'Buy units first' : `Buy: ${it.price} crowns`, why === 'sold' ? '' : 'gold', () => act(call('shopBuy', i)));
+    b.disabled = !!why; b.dataset.shop = i; return b;
+  }
+  // a shelf tile's price, Sold mark and Buy button; badge: anything else to show on it while it's for sale
+  const wareTile = (it, i, badge) => ({ price: it.sold ? null : it.price, poor: !it.sold && run.crowns < it.price, cls: it.sold ? 'sold' : '',
+    badge: it.sold ? '<span class="own">Sold</span>' : badge || '', actions: () => [buyBtn(it, i)] });
+  const marketScene = (key, items, onPick) => s3('s3Run', 'market', { key, items: items.map(it => ({ kind: it.kind, id: it.id, price: it.price, sold: it.sold, def: it.kind === 'building' ? Game.DEF[it.id] : null, tag: it.kind === 'relic' ? relicTag(it.id) : null })) }, onPick);
+
+  // ---------- the starting shop (Evan, 2026-12-21: "I don't like the idea of a starting draft, lets do a starting shop instead") ----------
+  // Buying and rerolling redraw the screen in place: the same ware stays chosen and the page stays where it was scrolled.
+  let startSel = null; // { seed, i }: the ware last looked at in this run's starting shop
+  function renderStartShop() {
+    const keep = startSel && startSel.seed === run.seed && !$('screenRun').hidden, y = window.scrollY || 0;
+    showScreen('screenRun');
+    const body = $('runBody'), shop = run.shop, items = shop.items; body.innerHTML = '';
+    if (!keep) startSel = { seed: run.seed, i: Math.max(0, items.findIndex((it, i) => !Run.buyBlock(run, i))) };
+    body.appendChild(el('div', 'banner', `<h2>${esc(NAMES.startShop)}</h2><div class="sub">Spend it or lose it</div>`));
+    const h = el('div', 'secH startH', '<span>For sale</span>');
+    if (shop.rerolls > 0 && items.some(it => !it.sold)) {
+      const b = btn('Free reroll', '', () => act(call('shopReroll')), 'btnRerollB'); b.dataset.pad = 'alt'; h.appendChild(b);
+    }
+    body.appendChild(h);
+    const shelfS = Cards.shelf(items.map((it, i) => Object.assign(wareTile(it, i, goldCost(Game.DEF[it.id])), { def: Game.DEF[it.id] })),
+      { sel: startSel.i, label: 'For sale', tut: 'start-wares', hostCls: 'startWares', onSel: i => { startSel.i = i; } });
+    body.appendChild(shelfS); shelfS.settle();
+    if (run.pool.length) {
+      const defs = run.pool.map(defOf);
+      body.appendChild(el('div', 'secH', '<span>Your deck</span>'));
+      body.appendChild(themeCounts(defs));
+      const deck = Cards.shelf(defs.map(def => ({ def })), { sel: -1, label: 'Your deck', hostCls: 'deckShelf' });
+      body.appendChild(deck); deck.settle();
+    }
+    // one key for the whole visit: the 3D stall swaps its wares instead of being built again
+    marketScene('start' + run.seed, items, i => shelfS.select(i));
+    const can = Run.canStart(run), go2 = btn(can ? 'Begin run' : 'Buy units first', 'gold', () => act(call('leave')), 'btnBeginRun');
+    go2.disabled = !can;
+    if (armed === 'begin') armed = ''; // a purchase or a reroll since the first tap: ask again
+    if (can && items.some((it, i) => !Run.buyBlock(run, i))) twoTap(go2, 'begin', 'Begin run', `Lose ${run.crowns} crowns?`, () => act(call('leave')));
+    setBar([go2]);
+    if (keep) window.scrollTo(0, y);
+  }
+  // how many of each faction and element (Evan: "And a count of the themes you've drafted"), with the 2, 4 and 6 marks where a
+  // bonus switches on (Evan, 2026-12-19, after critic pass 11: "Add all three")
+  function themeCounts(defs) {
+    const marks = c => '<span class="pips" aria-hidden="true">' + [2, 4, 6].map(m => `<i class="${c >= m ? 'on' : ''}">${m}</i>`).join('') + '</span>';
+    const group = (field, icon) => {
+      const n = {}; defs.forEach(d => { n[d[field]] = (n[d[field]] || 0) + 1; });
+      return Object.keys(n).sort((a, b) => n[b] - n[a]).map(k => `<span class="themeN" aria-label="${esc(k)}: ${n[k]}">${icon(k)}<b>${n[k]}</b>${marks(n[k])}</span>`).join('');
+    };
+    return el('div', 'themes', group('faction', Cards.icon.faction) + '<span class="themeGap"></span>' + group('element', Cards.icon.element));
+  }
+
   // ---------- shop ----------
   let shopSel = {}; // the ware last opened, and at which stop
   function renderShop() {
     showScreen('screenRun');
     const body = $('runBody'), items = (run.shop && run.shop.items) || []; body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.shop)}</h2><div class="sub">Selling is the only way to remove a building from your deck.</div>`));
-    const buy = (it, i) => {
-      const b = btn(it.sold ? 'Sold' : `Buy: ${it.price} crowns`, it.sold ? '' : 'gold', () => act(call('shopBuy', i)));
-      b.disabled = !!it.sold || run.crowns < it.price; b.dataset.shop = i; return b;
-    };
     // the first market's deals (owner's decision after the eighth playtest): 2 cheap buildings and 1 cheap relic; taking one ends the others
     const one = Run.RUN_CFG.firstShopOneDeal;
     const dealLine = (it, full) => it.dealGone ? 'You took another deal, so this is full price now.' : `First market deal: ${it.price} crowns instead of ${full}.` + (one ? ' Take one deal; the others go back to full price.' : '');
@@ -674,9 +698,7 @@
     const order = ['building', 'relic', 'tower'].flatMap(k => items.map((it, i) => [it, i]).filter(x => x[0].kind === k));
     const wares = order.map(([it, i]) => {
       const deal = it.cheap || it.dealGone;
-      const base = { price: it.sold ? null : it.price, poor: !it.sold && run.crowns < it.price, cls: it.sold ? 'sold' : '',
-        badge: (it.sold ? '<span class="own">Sold</span>' : '') + (deal && !it.sold ? `<span class="stat goldt deal" data-tip="${esc(dealLine(it, full(it)))}">${it.dealGone ? 'Full price' : 'Deal'}</span>` : ''),
-        actions: () => [buy(it, i)] };
+      const base = wareTile(it, i, deal ? `<span class="stat goldt deal" data-tip="${esc(dealLine(it, full(it)))}">${it.dealGone ? 'Full price' : 'Deal'}</span>` : '');
       const dealHtml = deal ? `<div class="stat goldt">${dealLine(it, full(it))}</div>` : '';
       if (it.kind === 'building') return Object.assign(base, { def: Game.DEF[it.id], detail: () => Cards.sheet(Game.DEF[it.id], { extra: dealHtml }) });
       if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: relicIcon(it.id), detail: () => `<div class="ih"><span class="pv big">${relicIcon(it.id)}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b><span class="chip">${relicDef(it.id).rule ? 'Rule relic: ' + esc(relicDef(it.id).short) : 'Relic'}</span></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
@@ -689,8 +711,7 @@
     const here = run.seed + '@' + run.at, keep = shopSel.here === here && wares[shopSel.i] ? shopSel.i : firstBuy < 0 ? 0 : firstBuy; shopSel = { here, i: keep };
     const shelfS = Cards.shelf(wares, { sel: keep, onSel: i => { shopSel = { here, i }; }, label: 'For sale', tut: 'shop-wares' });
     body.appendChild(shelfS); shelfS.settle();
-    s3('s3Run', 'market', { key: 'shop' + run.seed + '@' + run.at, items: items.map(it => ({ kind: it.kind, id: it.id, price: it.price, sold: it.sold, def: it.kind === 'building' ? Game.DEF[it.id] : null, tag: it.kind === 'relic' ? relicTag(it.id) : null })) },
-      i => { const j = order.findIndex(x => x[1] === i); if (j >= 0) shelfS.select(j); });
+    marketScene('shop' + run.seed + '@' + run.at, items, i => { const j = order.findIndex(x => x[1] === i); if (j >= 0) shelfS.select(j); });
     body.appendChild(el('div', 'secH', '<span>Sell a building</span>'));
     run.pool.forEach(p => {
       const d = defOf(p), v = Run.sellValue(run, p.key);
@@ -786,7 +807,7 @@
   function renderCamp() {
     showScreen('screenRun');
     const body = $('runBody'), op = Run.campOptions(run), C = Run.RUN_CFG; body.innerHTML = '';
-    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.camp)}</h2><div class="sub">${TYPE_TEXT.camp} The boss waits on the next floor.</div>`));
+    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.camp)}</h2><div class="sub">Choose one.</div>`));
     const opts = el('div', 'offer');
     const card = (title, text, label, ok, why, fn, id) => {
       const c = el('div', 'card campOpt', `<b class="goldt cap">${title}</b><div>${text}</div>` + (ok ? '' : `<div class="stat">${why}</div>`));

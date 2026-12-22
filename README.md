@@ -1,6 +1,6 @@
 # Tug of War Game
 
-A roguelite deckbuilder, base builder, tug of war autobattler. This repo holds the design and a playable browser demo of a whole run: draft, run map, battles against the AI or against Echoes, markets, events, elites and a boss, alone or in co-op.
+A roguelite deckbuilder, base builder, tug of war autobattler. This repo holds the design and a playable browser demo of a whole run: starting shop, run map, battles against the AI or against Echoes, markets, events, elites and a boss, alone or in co-op.
 
 Status (2026-12-18): design in progress. The browser demo is a test bed, not the game. Most numbers in it are placeholders and the 36 buildings are unreviewed drafts. The real game is planned in Godot 4.7 for Steam (Windows, Linux and Steam Deck); see "Where it is going" below.
 
@@ -22,11 +22,11 @@ Each player opens the demo on their own device and taps **Online Co-op**. One ta
 | `docs/building-roster.md` | The 36 draft buildings, generated from `src/data.js`. |
 | `docs/run-layer.md` | How the demo's run works: its placeholders, co-op defaults, the names Claude made up, and held questions. |
 | `docs/playtests.md` | Nine critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on: `docs/playtest-5-critic-report.md` to `docs/playtest-9-critic-report.md`. |
-| `docs/cards.md` | Building cards and the shop-style shelf used by the draft, rewards, market and loadout. |
+| `docs/cards.md` | Building cards and the shop-style shelf used by the starting shop, rewards, market and loadout. |
 | `docs/controls.md` | Controller, Steam Deck and keyboard controls, written for the Godot port too. |
 | `docs/accessibility.md` | The Accessibility options in Settings. |
 | `docs/chronicle.md` | Run history (first called the Chronicle): past runs and lifetime stats, and its save format. |
-| `docs/splash-and-loading.md` | The splash (Rope Crest logo) and the Muster loading screen, with load times. |
+| `docs/splash-and-loading.md` | The splash, the logo and the Muster loading screen, with load times. |
 | `docs/credits.md` | Music and sound credits. The music credits are required by its licence. |
 | `docs/ui-wording.md` | The UI and wording pass: layout changes and every wording change, before and after. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
@@ -63,6 +63,7 @@ Each player opens the demo on their own device and taps **Online Co-op**. One ta
 ```
 node tests/syntax.js         # every src/*.js file parses (run before every push)
 node tests/battles.js        # 40 seeded battles, random-buying bot against the AI
+node tests/unit-motion.js    # no unit moves farther in a tick than its speed allows, and a dive is never undone
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
 node tests/run.js            # bots play whole runs with real battles

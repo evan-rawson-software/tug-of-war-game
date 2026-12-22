@@ -33,7 +33,7 @@ func play(seed_v: int) -> int:
 			if s.pending: c.path_button("A" if r.randf() < 0.5 else "B"); paths += 1
 			elif s.at_pick and s.can_upgrade: c.path_button("B"); paths += 1
 			elif s.can_upgrade and r.randf() < 0.4: c.upgrade()
-			c.info_text()
+			c.info()
 		# build: a few tries at placing, upgrading and picking paths
 		for k in 3:
 			var ids: Array = c.loadout_ids()
@@ -47,7 +47,7 @@ func play(seed_v: int) -> int:
 				c.cell_tap(cell.x, cell.y)
 				if c.side().placed.size() != n0 + 1:
 					print("FAIL seed %d: a highlighted tile didn't place (%s)" % [seed_v, c.hint]); fails += 1
-			c.strip(); c.hint_line(); c.info_text()
+			c.strip(); c.hint_line(); c.info()
 		if r.randf() < 0.3: c.upgrade_mine()
 		if r.randf() < 0.2: c.upgrade_tower()
 		c.income_line(); c.bonus_lines(c.side()); c.seen_lines(); c.scouted(); c.enemy_info()
