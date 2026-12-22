@@ -33,6 +33,7 @@ var _scenery: MeshInstance3D
 var _lights: Node3D
 var _prop_shadows: MultiMeshInstance3D
 var _seed := -1
+var teams := [L.TEAMS[0].main, L.TEAMS[1].main]
 var base_box := Rect2()       # the player's base (x, z), kept clear of scenery; empty: none
 
 var _flame_mats: Array = []
@@ -191,7 +192,8 @@ func set_lane_half(lh: float) -> void:
 
 # ---------- the towers ----------
 func _build_tower(i: int) -> Dictionary:
-	var T: Dictionary = L.TEAMS[i]
+	var T: Dictionary = L.TEAMS[i].duplicate()
+	T.main = teams[i]
 	var K := Kit.new(17 + i * 31)
 	var rot := Vector3(0, PI / 2 if i == 0 else -PI / 2, 0)
 	K.push(Vector3.ZERO, rot, Vector3.ONE * 0.8)
@@ -249,10 +251,24 @@ func _build_tower(i: int) -> Dictionary:
 # torch_R points and the crystal over its cradle (9.75, as the keep's); the level studs move out onto its parapet.
 # If the file fails, the Classic keep stays. Cheap to call again: it only swaps meshes and moves the flames.
 func refresh_art() -> void:
+	_retower(false)
+
+# the two sides' cloth (standard or colourblind-safe) on the towers, the camps and the banners
+func set_teams(cols: Array) -> void:
+	if cols == teams: return
+	teams = cols.duplicate()
+	for i in towers.size(): towers[i].T.main = teams[i]
+	_retower(true)
+	if _seed >= 0:
+		var s := _seed
+		_seed = -1
+		build_scenery(s)
+
+func _retower(all: bool) -> void:
 	for tw in towers:
 		var W := BM.tower_mesh(tw.T.main, tw.xf)
 		var art := "warband" if not W.is_empty() else "classic"
-		if art == tw.art: continue
+		if art == tw.art and not all: continue
 		tw.art = art
 		tw.body.mesh = W.mesh if not W.is_empty() else tw.classic
 		var ps: Array = W.torches if not W.is_empty() else tw.classic_torches
@@ -713,7 +729,7 @@ func build_scenery(seed_value: int) -> void:
 			x += bw / 3
 	# each side's camp behind its tower: tents in the team colour, a campfire, crates, barrels and banners
 	for i in 2:
-		var T: Dictionary = L.TEAMS[i]
+		var T := {"main": teams[i]}
 		var sx := -1 if i == 0 else 1
 		var bx: float = L.TOWER_X[i]
 		for sz in [-1, 1]:

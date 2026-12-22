@@ -8,6 +8,8 @@ uniform sampler2D stone : source_color, filter_linear_mipmap_anisotropic, repeat
 uniform sampler2D tufts : source_color, filter_linear_mipmap, repeat_enable;
 uniform sampler2D dirt : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 #include "res://godot/battle/shaders/floor.gdshaderinc"
+#include "res://godot/battle/shaders/colour.gdshaderinc"
+#define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
 const vec2 STONE_REP = vec2(1.0 / 20.48, 1.0 / 10.24);
 const float DIRT_REP = 1.0 / 10.24;
 uniform vec2 walk = vec2(26.75, 6.4);      // the ground units walk on (half its length, half its width): never grass
@@ -46,7 +48,7 @@ void fragment() {
 	float wet = smoothstep(0.52, 0.60, pud + (d.a - 0.45) * 0.25);
 	float sky = smoothstep(0.42, 0.58, small);
 	c *= 1.0 + 0.35 * smoothstep(0.42, 0.50, pud + (d.a - 0.45) * 0.25);
-	c = mix(c, mix(vec3(0.22, 0.25, 0.27), vec3(0.36, 0.42, 0.43), sky), wet);
+	c = mix(c, lin(mix(vec3(0.22, 0.25, 0.27), vec3(0.36, 0.42, 0.43), sky)), wet);
 
 	// how far inside the floor this point is: the grass eats in at the edge, less so on stone
 	vec2 q = max(vec2(3.0) - UV, vec2(0.0));

@@ -10,13 +10,16 @@ uniform vec3 col = vec3(1.0);  // the team colour (kind 1) or the element glow (
 uniform float lit = 0.45;
 uniform float emis = 0.62;
 
+#include "res://godot/battle/shaders/colour.gdshaderinc"
+#define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
+
 void fragment() {
 	vec3 base = texture(tex, UV).rgb;
 	if (kind == 2) {
 		ALBEDO = vec3(0.0);
-		EMISSION = base * col;
+		EMISSION = base * lin(col);
 	} else {
-		if (kind == 1) base *= col;
+		if (kind == 1) base *= lin(col);
 		ALBEDO = base * lit;
 		EMISSION = base * emis;
 	}
