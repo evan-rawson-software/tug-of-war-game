@@ -1,19 +1,19 @@
 # Critic-agent playtests of the battle demo (2026-12-16)
 
-A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Ten rounds, each followed by owner decisions and fixes. The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
+A separate agent played the demo through its interface (Playwright, mostly phone size, fast-forward on) using the owner's game-critic taste. Eleven rounds, each followed by owner decisions and fixes. These are dated records of the browser demo as it was then: names, numbers and rules in them may have changed since (partners, economy buildings, milestone levels, the starting draft and 2×2 boxes are all gone). The full reports are in the Claude Project "Tug Of War Game" (`claude/playtest-critic-agent-2026-12-16*.md`).
 
-The verdict was "Would try a few runs" all ten times. The fifth to tenth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`.
+The verdict was "Would try a few runs" all eleven times. The fifth to tenth reports are in `docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, the eleventh in `docs/critic-pass-11-report.md`.
 
 ## Scores (1 to 5)
 
-| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh | Eighth | Ninth | Tenth |
-|---|---|---|---|---|---|---|---|---|---|---|
-| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
-| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
-| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 4 |
-| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 |
-| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 |
-| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 |
+| Area | First | Second | Third | Fourth | Fifth | Sixth | Seventh | Eighth | Ninth | Tenth | Eleventh |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Choice depth | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Compounding and synergy | 2 | 3 | 3 | 4 | 4 | 4 | 4 | 4 | 4 | 4 | 4 |
+| Readability | 2 | 3 | 4 | 4 | 3 | 3 | 3 | 3 | 3 | 4 | 4 |
+| Run shape and pacing | 2 | 2 | 3 | 3 | 3 | 3 | 3 | 3 | 3 | 2 | 2 |
+| Challenge and mastery | 2 | 3 | 3 | 3 | 2 | 3 | 3 | 3 | 3 | 3 | 3 |
+| Replay pull | 2 | 3 | 3 | 3 | 3 | 3 | 4 | 4 | 4 | 4 | 3 |
 
 ## First playtest: 8 battles (7 wins, 1 loss)
 
@@ -197,3 +197,17 @@ What was done (2026-12-18):
 - The base now sits behind your tower on the battlefield (Evan: "One battlefield"); Evan checked the 3D view on his phone: "Tiles are fine".
 - Bug fixed: Fallen Lancer still used the ogre body (heavy Demon melee). Every unit now has its own model (Evan: "Can we get distinct models for each unit?"); the Lancer is a dark knight with black wings, a broken halo and a lance.
 - Bug fixed: when the Dawn Cannon was destroyed, its barrel swung straight up (it used the catapult arm's fall). Its barrel now sags nose-down.
+
+## Eleventh playtest (critic pass 11, 2026-12-18): 1 live battle, 2,000 runs from the smart-bot study
+
+Played build 3c7e961. Verdict "Would try a few runs" again. Replay pull went down (4 to 3). Report: `docs/critic-pass-11-report.md`.
+
+Problems, and what Evan decided on 2026-12-19 (details in `docs/design-decisions.md`):
+1. Battles stall, then snap: intended, left alone ("leave the snaps", "I don't mind the pacing currently").
+2. One building does the work: Fallen Bastion's charge was softened again ("Softer charge"), and other strong buildings were toned down after it.
+3. The first fight can be lost in the draft: it stays blind ("Keep it blind"), and a loss reward now always offers a counter to the armour that beat you.
+4. Early runs on rails: "More forks" on the map, and the loadout screen is skipped while the pool fits ("Skip it while it fits").
+5. Big Gold buildings came too late: the centre 5×5 is open from the start ("Have more of the grid open from the start").
+6. Uneven rule relics: Lattice Compass reaches 2 tiles ("Reach 2 tiles"); Surveyor's Stakes replaced Kinship Rune on 2026-12-21.
+
+Also added: overtime over the battlefield, gold costs and the 2, 4 and 6 marks on cards ("Add all three"), and two acts with a mid-run boss and a camp ("Both"). The dev labels and the partner line it reported are gone.

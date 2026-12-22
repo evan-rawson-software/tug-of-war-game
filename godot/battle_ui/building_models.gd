@@ -55,7 +55,7 @@ static func _load() -> void:
 	if not _parts.is_empty(): return
 	var f := FileAccess.open(PARTS_PATH, FileAccess.READ)
 	if f == null:
-		push_error("missing " + PARTS_PATH + ": run node godot/battle_ui/tools/record_buildings.mjs")
+		push_error("missing " + PARTS_PATH)
 		return
 	_parts = JSON.parse_string(f.get_as_text())
 

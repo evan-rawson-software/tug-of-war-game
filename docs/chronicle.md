@@ -1,14 +1,14 @@
 # Run history: past runs and lifetime stats
 
-Run history is the screen on the title screen that lists past runs and lifetime totals. It was first called the Chronicle; the owner renamed it Run history, and players only see that name. The code file, element ids, `window.Chronicle` and the storage key keep the old word so saved records carry over. Nothing here is a design decision: what it records and shows can change.
+Run history is the screen on the title screen that lists past runs and lifetime totals. It was first called the Chronicle; the owner renamed it Run history, and players only see that name. The code file and the save file keep the old word so saved records carry over. Nothing here is a design decision: what it records and shows can change.
 
-- Code: `src/chronicle.js`. It only watches the game. It wraps `Run.newRun`, `Run.finishBattle`, `Run.settleReload` and `window.__battle.start`, so `run.js`, `run-ui.js` and `ui.js` are unchanged. Load it after `run-ui.js`.
-- Test: `node tests/chronicle.js [runs]` plays runs with real battles and checks that the records add up.
-- Storage: `localStorage['tugofwar.chronicle.v1']`, one JSON object. Only run mode is recorded; the single test battle is not.
+- Godot: `godot/ui/core/chronicle.gd` keeps the same records in `user://chronicle.json`, called by `main.gd` as a run goes on.
+- Test: `godot/ui/tests/ui_run_test.gd` plays runs through the screens and checks that the records add up.
+- Storage: `user://chronicle.json`, one JSON object.
 
 ## Data format (version 1)
 
-Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.parse_string()` and keep the same keys in a `user://chronicle.json` file. Every number is a whole number (Godot's JSON reader gives them back as floats: cast with `int()`). Times are UTC ISO 8601 strings. Building ids are the base ids from `src/data.js` (`h_fire`), never the run's variant ids (`h_fire#-#Humans#Fire`); a head start shows as `head_start`.
+Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser demo, removed on 2026-12-22, used the same format. Every number is a whole number (Godot's JSON reader gives them back as floats: cast with `int()`). Times are UTC ISO 8601 strings. Building ids are the base ids from `src/data.js` (`h_fire`), never the run's variant ids (`h_fire#-#Humans#Fire`); a head start shows as `head_start`.
 
 ```
 {
@@ -26,11 +26,11 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 |---|---|---|
 | `id` | string | `run-<seed>-<start ms>`. Stable: other systems (Echoes, Steam) can point at a run with it. |
 | `seed` | int | The run's map seed (`Run.newRun(seed)`). |
-| `mode` | string | `solo` for now; co-op can add `coop`. |
-| `players` | int | 1 for now. |
+| `mode` | string | `solo`: co-op runs are not recorded. |
+| `players` | int | 1 |
 | `partial` | bool | True when the run started before Run history was recording it. |
 | `started_at`, `ended_at` | string | ISO time; `ended_at` is `""` until the run ends. |
-| `play_seconds` | int | Time with the run open and the page in view, counted in 5-second steps. |
+| `play_seconds` | int | Seconds with the run open. |
 | `result` | string | `in_progress`, `won`, `lost`, or `abandoned` (a new run was started over it). |
 | `end_reason` | string | `boss_won`, `boss_lost`, `no_lives`, `new_run`, or `""`. |
 | `floor_reached`, `floors_total` | int | Highest floor visited (1-based) and the map's floor count. "How far". |
@@ -56,7 +56,7 @@ Plain JSON with `snake_case` keys, so the Godot 4.7 port can read it with `JSON.
 | `floor` | int | 1-based. |
 | `type` | string | `battle`, `elite`, `midboss` or `boss`. |
 | `enemy` | string | The enemy's name. |
-| `won`, `quit`, `reloaded` | bool | `quit`: the player quit (counts as a loss). `reloaded`: the page was reloaded mid-battle, so no stats. |
+| `won`, `quit`, `reloaded` | bool | `quit`: the player quit (counts as a loss). `reloaded`: the game was closed mid-battle and the run continued, so no stats. |
 | `rounds` | int | Round the battle ended in; 0 when unknown. |
 | `kills`, `damage` | int | As above, for this battle. |
 | `tower_life_left` | int | Your tower's life at the end, percent of its maximum. |
@@ -75,5 +75,5 @@ These counts are what likely Steam achievements need: first win, wins with each 
 ## Known limits
 
 - Kills count only kills by units of buildings still standing when the battle ends; a sold building's kills are lost, and tower shots credit no kills (that is how `sim.js` counts them).
-- Records live in this browser only. Clearing site data, or the Clear run history button on the screen (two taps), deletes them.
+- Records live on one device: in `user://chronicle.json`. The Clear run history button on the screen (two presses) deletes them.
 - A run started before this was added is recorded from its next battle, marked `partial`.

@@ -1,98 +1,128 @@
 # Tug of War Game
 
-A roguelite deckbuilder, base builder, tug of war autobattler. This repo holds the design and a playable browser demo of a whole run: starting shop, run map, battles against the AI or against Echoes, markets, events, elites and a boss, alone or in co-op.
+A roguelite deckbuilder, base builder, tug of war autobattler, made in Godot 4.7 for Steam (Windows, Linux and Steam Deck): the whole run in 3D, solo or in co-op.
 
-Status (2026-12-18): design in progress. The browser demo is a test bed, not the game. Most numbers in it are placeholders and the 36 buildings are unreviewed drafts. The real game is planned in Godot 4.7 for Steam (Windows, Linux and Steam Deck); see "Where it is going" below.
+Status (2026-12-22): a whole run plays from start to finish. The browser demo that came first is gone (Evan, 2026-12-22: "Get rid of the browser demo and it's code"); git history keeps it, up to commit `dac0324`. A few of its files are still in `src/` because the game's numbers and most test runs come from them. They go once Godot does that work itself: see "What is left in `src/`" below.
 
-## Play the demo
+Evan decides the design; most numbers are still placeholders. What is decided, and what is decided but not built yet, is in `docs/design-decisions.md`. New here? Read `HANDOFF.md`.
 
-Live copy (GitHub Pages, rebuilt from `main`): https://evan-rawson-software.github.io/tug-of-war-game/ (the root `index.html` forwards to `src/`). You can also open `src/index.html` in a browser, phone or PC. Add `?skipintro` to skip the splash and loading screen.
+## Play it
 
-A run: pick 4 of 6 starting buildings, travel the run map, choose up to six buildings before each battle, place them between 20-second rounds, and spend crowns in markets. The Guide walks a new player through it and can be replayed from Settings.
+Open the folder in Godot 4.7 and press Play, or run `godot --path .`. The main scene is `godot/ui/main.tscn`. `export_presets.cfg` builds it for Windows and Linux (into `build/`).
+
+A run: spend 160 crowns in the starting shop, travel the run map, build your base between 20-second rounds, and spend crowns in markets, up to a mid-run boss and the final boss. Once you own more than six buildings, you choose six before each battle. The Guide walks a new player through it and can be replayed from Settings.
 
 ### Co-op
 
-Each player opens the demo on their own device and taps **Online Co-op**. One taps **Host a room** and reads out the 4-letter code; the others type it and tap **Join room**. The host taps **Start the run** once 2 to 4 players are in. Everyone shares one wider lane, the map, the lives and the tower; the next stop is a team vote, and each round starts when everyone taps Ready. The host's page runs the game, so it has to stay open. A join from a second real device has not been tested yet.
+2 to 4 players share one wider lane, the map, the lives and the tower. The next stop is a team vote, and each round starts when everyone taps Ready.
+
+Pick **Online Co-op** on the title screen, then a Steam lobby (friends list, invite or 4-letter code), or the local network when Steam is off.
+
+It hasn't been tried between two real devices yet, or against a running Steam client.
 
 ## What is here
 
 | Path | What it is |
 |---|---|
-| `docs/design-decisions.md` | Every decision the owner has confirmed. Anything not in it is undecided. |
-| `docs/building-roster.md` | The 36 draft buildings, generated from `src/data.js`. |
-| `docs/run-layer.md` | How the demo's run works: its placeholders, co-op defaults, the names Claude made up, and held questions. |
-| `docs/playtests.md` | Nine critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on: `docs/playtest-5-critic-report.md` to `docs/playtest-9-critic-report.md`. |
-| `docs/cards.md` | Building cards and the shop-style shelf used by the starting shop, rewards, market and loadout. |
-| `docs/controls.md` | Controller, Steam Deck and keyboard controls, written for the Godot port too. |
+| `docs/design-decisions.md` | Every decision Evan has confirmed, and the ones not built yet. Anything not in it is undecided. |
+| `docs/building-roster.md` | The 36 buildings and their numbers, generated from `src/data.js`. |
+| `docs/building-shapes.png` | A picture of every building's shape. |
+| `docs/run-layer.md` | How a run works: its rules, placeholder numbers, co-op defaults and the names Claude made up. |
+| `docs/playtests.md` | The critic-agent playtests, the scores, and what was done after each. Full reports from the fifth on are beside it (`docs/playtest-5-critic-report.md` to `docs/playtest-10-critic-report.md`, `docs/playtest-10-relic-critic-report.md` and `docs/critic-pass-11-report.md`). Dated records. |
+| `docs/balance-pass-1.md` | The first balance study (2026-12-18). A dated record. |
+| `docs/screen-rules.md` | The rules every screen follows, from Evan's notes. |
+| `docs/cards.md` | Building cards and the shelf used by the starting shop, rewards, market, deck and loadout. |
+| `docs/controls.md` | Controller, Steam Deck, keyboard and mouse controls. |
 | `docs/accessibility.md` | The Accessibility options in Settings. |
 | `docs/chronicle.md` | Run history (first called the Chronicle): past runs and lifetime stats, and its save format. |
-| `docs/splash-and-loading.md` | The splash, the logo and the Muster loading screen, with load times. |
-| `docs/credits.md` | Music and sound credits. The music credits are required by its licence. |
-| `docs/ui-wording.md` | The UI and wording pass: layout changes and every wording change, before and after. |
+| `docs/splash-and-loading.md` | The splash, the logo and the Muster loading screen. |
+| `docs/unit-abilities.md` | Each unit's ability as the battle code shows it to whatever draws it. |
+| `docs/building-models.md` | The building models: forms, shapes, plinths and level pieces. |
+| `docs/art-sets.md` | The two sets of models, Warband (used) and Classic (kept for comparing). |
+| `docs/credits.md` | Music, font and sound credits. The music credits are required by its licence. |
+| `docs/ui-wording.md` | The first UI and wording pass (2026-12-17), before and after. A dated record. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
-| `src/` | The demo. Plain JavaScript, no build step. Files below. |
-| `tests/` | Headless battle, run, co-op and Echo checks, plus browser click-through tests. |
-| `tools/` | `gen-roster.js` (rebuilds the roster doc), `make-echoes.js` and `echo-bot.js` (make the training Echoes); `blender/` (the unit models, see its README; `lod.py` makes their light copies) and `model-viewer.html`. |
-| `assets/units/` | The 28 unit models made in Blender (`<unit>.glb`, with `index.json` and preview pictures) and their light copies in `lod/`, which the battles draw. |
+| `godot/` | The game. Folders below. `project.godot`, `export_presets.cfg` and `steam_appid.txt` sit at the root, and `addons/godotsteam/` is GodotSteam. |
+| `src/` | The rules in plain JavaScript, left over from the browser demo and on their way out. Files below. |
+| `tests/` | Headless battle, run, co-op, shape, Echo, card text and unit model checks on the JavaScript rules, and `tests/parity/`, which plays the same battles and runs under both and compares them. The Godot tests are in `godot/`. |
+| `tools/` | Data and doc makers: `gen-roster.js`, `export-godot-data.js`, `export-godot-echoes.js`, `make-echoes.js` and `echo-bot.js`. Viewer pages for the models: `model-viewer.html` and `art-compare.html` (serve the folder over http, for example with `python3 -m http.server`). |
+| `tools/blender/` | The scripts that make the 3D models: `v2/` the Warband units and buildings (`ART.md`, `BUILDINGS.md`), `units/` the Classic units (`README.md`), `logo/` the logo and key art. |
+| `assets/units/` | The 34 unit models (30 spawner units and 4 summoned ones). Classic at the top, Warband in `v2/`; each has light copies in `lod/` that the battles draw. |
+| `assets/buildings/v2/` | The 36 Warband buildings and the tower, with light copies in `lod/`. |
 
-### `src/`
+### `godot/`
 
-| File | What it does |
+| Folder | What it does |
 |---|---|
-| `index.html` | The page, styles and screen layout. |
-| `data.js` | Numbers and buildings (placeholders). |
-| `sim.js` | Battle rules and the enemy AI. |
-| `run.js`, `run-ui.js` | The run (map, offers, rewards, markets, events, upgrade node, lives, crowns, enemies) and its screens. |
-| `ui.js` | The battle screen. |
-| `lane3d.js`, `units3d.js` | The 3D battle lane in the hand-painted style (towers, scenery, effects, painted health bars) and the units drawn in code (now the fallback while a model loads or if it can't be drawn). |
-| `unit-models.js`, `unit-models-core.js` | The Blender unit models in battle: reading the GLB files, baking their four actions into a pose table, and drawing each unit as one instanced mesh, timed to the battle's attacks. |
-| `screens3d.js` | 3D scenes for the menus and run screens, including the run map (the Campaign Diorama) and the build board. |
-| `cards.js` | Building cards, icons and the shop-style shelf. |
-| `echo.js`, `echoes-training.js` | Echoes: recording run battles and matching them to normal battles; the training Echoes (generated, don't edit). |
-| `coop.js`, `net.js` | Co-op for 2 to 4 players: the shared run, and the room codes that connect the players' browsers (PeerJS from a CDN). |
-| `chronicle.js` | Run history: past runs and lifetime totals (the file keeps its old name so saves carry over). |
-| `tutorial.js`, `tutorial-steps.js` | The Guide, the skippable new-player tutorial. |
-| `access.js` | Accessibility options. |
-| `gamepad.js` | Controller and keyboard play on every screen. |
-| `audio.js` | Battle sounds (all made in code, nothing to credit) and the Settings menu. |
-| `music.js`, `music/` | A track for each screen, crossfading between them. Eight tracks by Tanner Helland under CC BY 4.0: see `docs/credits.md`. |
-| `boot.js` | The splash and the Muster loading screen, then "Tap to enter the battlefield" (the first tap music needs). |
+| `sim/`, `run/` | The battle rules and the run, ported line by line from `src/sim.js`, `src/run.js` and `src/coop.js`. |
+| `data/` | Numbers, texts and training Echoes, exported from `src/`. Generated, don't edit. |
+| `ui/` | The run's screens, menus, Settings, the Guide, Run history, music and the War Map. |
+| `battle_ui/` | The battle screen: board, HUD, controls, building models and the report. |
+| `battle/` | The 3D battlefield, units, effects and camera. |
+| `net/` | Co-op: the room, Steam and local network connections, and lockstep battles. |
+| `steam/` | Steam and Echoes through Steam. See its `README.md`. |
+| `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. Each file's header says how to run it. |
+
+### What is left in `src/`
+
+No page or screen: only what the game's data and the test runs still need.
+
+| File | What it does | Goes when |
+|---|---|---|
+| `data.js`, `cards.js` | The numbers, the buildings and the cards' short text. `godot/data/game_data.json` is exported from them. | That JSON is the file people edit |
+| `sim.js`, `run.js`, `coop.js` | The battle, run and co-op rules. Most tests and every win-rate sim run on them. | The tests and sims run on Godot |
+| `echo.js`, `echoes-training.js` | Echoes, and the training ones the test bot recorded. | Godot records them |
+| `unit-models-core.js` | Reads the unit models for `tests/unit-models.js`. | That check runs on Godot |
 
 ## Checks
 
+The rules in `src/`:
+
 ```
-node tests/syntax.js         # every src/*.js file parses (run before every push)
 node tests/battles.js        # 40 seeded battles, random-buying bot against the AI
 node tests/unit-motion.js    # no unit moves farther in a tick than its speed allows, and a dive is never undone
 node tests/pit-opening.js    # one strong opening against 12 enemies
 node tests/carry-stats.js    # how much of a win one building type accounts for
+node tests/shapes.js         # building shapes: every shape is one piece, turns come round, sets of six fit the board
 node tests/run.js            # bots play whole runs with real battles
 node tests/echoes.js         # battles replay the same; Echoes rebuild their recorded bases
-node tests/chronicle.js      # Run history's records add up
 node tests/cards.js          # short card text matches the buildings
 node tests/unit-models.js    # every unit has a model and a light copy; they read, stand and face right; hits line up with the damage
 node tests/coop-battles.js   # co-op battles with 2 to 4 bases a side
 node tests/coop-run.js       # whole co-op runs played by bots (2, 3 and 4 players, one leaving)
-JSDOM_PATH=... node tests/ui-smoke.js   # clicks through a solo run (needs jsdom)
-JSDOM_PATH=... node tests/coop-ui.js    # 2, 3 and 4 browser windows play co-op through the screens (needs jsdom)
-JSDOM_PATH=... node tests/tutorial.js   # the Guide (needs jsdom)
-JSDOM_PATH=... node tests/gamepad.js    # controller focus and buttons (needs jsdom)
-python3 tests/e2e.py         # plays battles by clicking, phone size (needs Playwright and Chromium)
-node tools/gen-roster.js     # after editing src/data.js
-node tools/make-echoes.js    # after any change to src/data.js, src/sim.js or the run's numbers, or battles fall back to the AI
+```
+
+The game (Godot 4.7 on the path, or `GODOT=path/to/godot` for the parity scripts):
+
+```
+tests/parity/compare.sh        # the same battles under both sets of rules, round for round
+tests/parity/run-compare.sh    # the same runs, step by step
+tests/parity/coop-compare.sh   # the same co-op runs
+godot --headless --path . -s godot/battle_ui/tests/screen_test.gd           # battles through the battle screen
+godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant     # whole runs through the screens
+```
+
+More Godot tests are in the three `tests/` folders above.
+
+After changing rules or numbers in `src/`, make the same rule change in `godot/`, then run these in order:
+
+```
+node tools/gen-roster.js            # the roster doc
+node tools/make-echoes.js           # training Echoes, or battles quietly fall back to the AI
+node tools/export-godot-data.js     # numbers and texts for Godot (--check only compares)
+node tools/export-godot-echoes.js   # Echoes for Godot (--check only compares)
 ```
 
 ## Where it is going
 
-- Engine: Godot 4.7 with GDScript. Once the Godot version plays the same as this demo, the JavaScript demo is frozen and replaced by a Godot web build for playtests.
-- Steam launch on Windows, Linux and Steam Deck; Mac and phones after launch. The Steamworks sign-up waits until the port matches the demo.
+- Godot on its own: `godot/data/game_data.json` becomes the source of the numbers, the tests and sims run on Godot, and `src/`, the parity checks and the export tools go.
+- Steam launch on Windows, Linux and Steam Deck; Mac and phones after launch. Steam runs on Valve's test app (480) until Evan has signed up for Steamworks.
 - Art: hand-painted textures, the Warcraft 3 look, made by Claude and reviewed by Evan.
-- Echoes are to be stored as small files attached to Steam leaderboard entries, so no server is needed. Until then the web demo uses training Echoes and your own past runs.
-- Waiting for the Steam version (not built in the web demo): the daily run with a shared score, difficulty tiers, and building unlocks through account level.
+- Echoes are shared as small files attached to Steam leaderboard entries, so no server is needed. Without Steam you meet training Echoes and your own past runs.
+- Not built yet: the picks under "Decided, not built yet" in `docs/design-decisions.md`, and three features that wait for the Steam release: the daily run with a shared score, difficulty tiers and building unlocks through account level.
 - Plans: [Godot port and Steam plan](https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s), [Echoes plan](https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH). Everything in them is undecided unless it is in `docs/design-decisions.md`.
 
 ## Other places
 
 - Screen mockups (build phase, combat, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
-- An older hosted copy of the demo: https://claude.ai/artifact/3JWuArKurkgPmvhuN4t21T. It may lag behind GitHub Pages.
 - The Claude Project "Tug Of War Game" holds earlier copies of the design docs and the first four full playtest reports.

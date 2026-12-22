@@ -1,5 +1,7 @@
 # UI and wording pass (2026-12-17)
 
+> A dated record of wording changes in the browser demo, with later notes added. Several lines were cut again since; `docs/screen-rules.md` has the rules in force.
+
 A UI/UX pass on the battle demo: layout only, no rule or number changes. Display code only (`src/ui.js`, `src/index.html`).
 
 ## Layout changes

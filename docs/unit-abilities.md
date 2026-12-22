@@ -1,11 +1,10 @@
 # Unit abilities: battle events and statuses
 
-Every unit has one ability (Evan, 2026-12-19; the list is the approved draft [Unit abilities (draft)](https://claude.ai/artifact/X4bPUdBVEkMZDp8P2eteLB) and src/data.js). This is what src/sim.js exposes for anything that draws them (lane3d.js, the flat lane in ui.js, unit-models.js, and the Godot port). Seven reworked abilities' units carry a fifth model action, `ability`, played when their event fires.
+Every unit has one ability (Evan, 2026-12-19; the list is the approved draft [Unit abilities (draft)](https://claude.ai/artifact/X4bPUdBVEkMZDp8P2eteLB) and src/data.js). This is what the battle rules (`godot/sim/sim.gd`) show to whatever draws them (`godot/battle/battle_abilities.gd` and `battle_fx.gd`). Seven reworked abilities' units carry a fifth model action, `ability`, played when their event fires.
 
 ## Ability events: entries pushed into st.fx
 Every ability event is `{ k: 'ab', a: <name>, id: <acting unit id>, s: <acting side 0|1>, pos, lat, t: <seconds the entry lives>, ... }`.
 `pos`/`lat` are lane coordinates (same as units). `b: {pos, lat}` is a second point where given. `r` is a radius in lane units.
-lane3d.js already turns new fx into effects once (seenFx + onFx) and can also draw while f.t > 0.
 
 Reworked abilities (these seven also get a body move in Blender; play it on unit `id` when the event appears):
 - 'spears'     Pikeman Set spears hit. pos/lat = Pikeman, b = target after a 1.5 m knockback. t 0.35
@@ -44,7 +43,7 @@ Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
 - u.slowT > 0     slowed (Rimefiend Ice spikes, Quake, etc.): frost crust / pale blue tint
 - u.hexT > 0      Shade Imp Hex: violet hex glyph
 - u.stunT > 0     stunned: circling stars
-- u.frozenT > 0   frozen (already drawn? check)
+- u.frozenT > 0   frozen: the unit holds its pose under an icy tint
 - u.tauntT > 0    challenged by a Winterguard Knight: small shield icon over it (u.tauntBy = the Knight)
 - u.howlT > 0     boosted by a Howl: blue glow
 - u.bristleT > 0  Ironhide spikes up: metallic glint / spikes shown
