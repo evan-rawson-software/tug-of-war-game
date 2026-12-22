@@ -766,6 +766,8 @@
   }
 
   // ---------- run end ----------
+  // a saved run's log keeps the words it was written with: show the two buildings renamed on 2026-12-22 by their new names
+  const logText = l => l.replace(/\bBonehurler\b/g, 'Boneyard').replace(/\bDawn Cannon\b/g, 'Dawnfire Battery');
   function renderEnd() {
     showScreen('screenRun'); clearSave();
     const body = $('runBody'), won = run.result === 'won', bt = run.battles || { won: 0, lost: 0 }; body.innerHTML = '';
@@ -787,7 +789,7 @@
     relicRows().forEach(r => body.appendChild(r));
     if (run.log.length) {
       body.appendChild(el('div', 'secH', '<span>The road</span>'));
-      body.appendChild(el('div', 'stone', run.log.map(l => '<div>' + esc(l) + '</div>').join(''))).style.cssText = 'padding:10px;font-size:13px;color:var(--mute)';
+      body.appendChild(el('div', 'stone', run.log.map(l => '<div>' + esc(logText(l)) + '</div>').join(''))).style.cssText = 'padding:10px;font-size:13px;color:var(--mute)';
     }
     if (room) { const c = run.coop; body.insertBefore(el('div', 'stat', 'The team: ' + c.names.map((x, i) => `<span class="dot" style="background:${Coop.hex(i)}"></span>${esc(x)}`).join(', ')), body.children[1]); setBar([btn('Leave the room', 'gold', () => leaveRoom(), 'btnEndTitle')]); return; }
     setBar([btn('Title', '', toTitle, 'btnEndTitle'), btn('New run', 'gold', newRun, 'btnEndNew')]);

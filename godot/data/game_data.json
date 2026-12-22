@@ -698,22 +698,23 @@
    "rarity": "Bronze",
    "w": 1,
    "h": 1,
-   "cost": 40,
+   "cost": 55,
    "aura": {
     "traits": {
-     "chain1": true
+     "chain1": true,
+     "chainPct": 0.25
     }
    },
    "auraAdj": {
     "atkMult": 1.15
    },
-   "text": "Attacks of units from touching spawners always arc to one extra enemy for 40% damage.",
+   "text": "Attacks of units from touching spawners always arc to one extra enemy for 25% damage.",
    "adjText": "If a touching spawner is a Storm building of another faction, its units attack 15% faster.",
    "paths": {
     "A": {
      "name": "Overcharge",
      "text": "The arc hits 2 extra enemies instead of 1.",
-     "v": 0.4,
+     "v": 0.25,
      "fit": {
       "base": 1.2
      },
@@ -839,7 +840,7 @@
   },
   {
    "id": "d_light",
-   "name": "Dawn Cannon",
+   "name": "Dawnfire Battery",
    "faction": "Dwarves",
    "element": "Light",
    "kind": "spawner",
@@ -1015,8 +1016,8 @@
    "unit": {
     "name": "Stormbow",
     "n": 3,
-    "hp": 45,
-    "dmg": 10,
+    "hp": 36,
+    "dmg": 9,
     "ivl": 0.9,
     "rng": 18,
     "spd": 7,
@@ -1257,7 +1258,7 @@
    "unit": {
     "name": "Frost Wolf",
     "n": 2,
-    "hp": 170,
+    "hp": 140,
     "dmg": 17,
     "ivl": 0.9,
     "rng": 2.5,
@@ -1658,7 +1659,7 @@
   },
   {
    "id": "u_earth",
-   "name": "Bonehurler",
+   "name": "Boneyard",
    "faction": "Undead",
    "element": "Earth",
    "kind": "spawner",
@@ -2393,7 +2394,7 @@
       "delay": 2,
       "mistake": 0.2
      },
-     "startLevel": 2
+     "startLevel": 1
     }
    ],
    "elite": {
@@ -2414,7 +2415,7 @@
      "mistake": 0
     },
     "extraSteps": 3,
-    "startLevel": 2
+    "startLevel": 1
    },
    "midboss": {
     "tier": "mid-boss",

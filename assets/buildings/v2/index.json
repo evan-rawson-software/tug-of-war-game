@@ -67,7 +67,7 @@
  },
  {
   "id": "d_light",
-  "name": "Dawn Cannon",
+  "name": "Dawnfire Battery",
   "faction": "Dwarves",
   "unit": "Dawn Cannon"
  },
@@ -163,7 +163,7 @@
  },
  {
   "id": "u_earth",
-  "name": "Bonehurler",
+  "name": "Boneyard",
   "faction": "Undead",
   "unit": "Bonehurler"
  },

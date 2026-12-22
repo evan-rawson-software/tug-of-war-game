@@ -163,7 +163,7 @@
       text: 'Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.',
       adjText: 'Units of a touching Shadow building of another faction deal 15% more damage.',
       adj: { to: 'neighbor', dmgMult: 1.15 } },
-    { id: 'd_light', name: 'Dawn Cannon', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 95, // Evan, 2026-12-19 ("Both"): cost 75 to 95, shells 55 to 45 damage, every 3.5 to 4.5 s (placeholders)
+    { id: 'd_light', name: 'Dawnfire Battery', faction: 'Dwarves', element: 'Light', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 95, // Evan, 2026-12-19 ("Both"): cost 75 to 95, shells 55 to 45 damage, every 3.5 to 4.5 s (placeholders)
       unit: U('Dawn Cannon', 1, 240, 45, 4.5, 24, 3.5, 'siege', 'Siege', 'Heavy', { splash: { r: 3, pct: 0.6 }, breach: 3 }),
       text: 'Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.',
       adjText: 'Units of a touching Light building of another faction deal 50% more damage to the tower.',
@@ -247,7 +247,7 @@
       text: 'Life drain: heals for 30% of the damage it deals.',
       adjText: 'Units of a touching Storm building of another faction attack 15% faster.',
       adj: { to: 'neighbor', atkMult: 1.15 } },
-    { id: 'u_earth', name: 'Bonehurler', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 75,
+    { id: 'u_earth', name: 'Boneyard', faction: 'Undead', element: 'Earth', kind: 'spawner', rarity: 'Silver', w: 2, h: 2, cost: 75,
       unit: U('Bonehurler', 1, 200, 45, 3.4, 22, 3.5, 'siege', 'Siege', 'Medium', { splash: { r: 3, pct: 0.5 }, summonOnKill: true }),
       text: 'Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.',
       adjText: 'Units of a touching Earth building of another faction have 20% more health.',
