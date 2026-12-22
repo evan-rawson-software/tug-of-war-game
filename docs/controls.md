@@ -21,10 +21,10 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | Button (Xbox / Steam Deck) | PlayStation | Action name (Godot) | What it does |
 |---|---|---|---|
 | D-pad, left stick | same | `ui_up`, `ui_down`, `ui_left`, `ui_right` | Move the focus. Hold to repeat. On a slider, left and right change its value. |
-| A | ✕ | `ui_accept` | Press the focused thing: a button, card, grid tile, map node, draft pick. |
+| A | ✕ | `ui_accept` | Press the focused thing: a button, card, grid tile, map node, a building in a shop. |
 | B | ○ | `ui_cancel` | Back: close a dialog or sheet, cancel placing, deselect, Done in Settings. Never quits a battle or run. |
 | X | □ | `tow_inspect` | Battle: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
-| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building, Reroll on a draft or market. |
+| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building, Reroll in the starting shop or on a reward. |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters, reward tabs, market tabs. Battle build phase: pick the previous or next building card to place. |
 | LT | L2 | `tow_view` | Battle: switch between the 3D and flat lane. |
 | RT | R2 | `tow_speed` | Battle: fast-forward on or off. |
@@ -82,7 +82,8 @@ and the buttons show the letter printed there.
 | Splash and loading (Muster) | It reads the pad itself: any face button or Start skips the splash or starts the game. The press that closes it isn't passed on to the title screen. |
 | Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
 | Run map | D-pad moves between the camps on the 3D road (a gold ring marks the one in focus); A scouts it (opens its sheet); Menu travels; B closes the sheet. Right stick looks along the road. |
-| Draft and rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
+| Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run; with crowns left to spend it asks for a second press. |
+| Rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
 | Loadout (war table) | LB/RB switch the faction filter; D-pad over the cards, A adds or removes one; Menu starts the battle. |
 | Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. Menu starts the round. Godot port: keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
 | Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT fast-forwards, LT switches 3D and flat. |

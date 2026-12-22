@@ -93,7 +93,7 @@ func setup(o: Dictionary) -> Button:
 	add_child(_stamp)
 	if o.get("sold", false):
 		set_stamp("Sold")
-	# a building's gold cost in battle, in a stone chip over the picture's corner (draft and reward cards)
+	# a building's gold cost in battle, in a stone chip over the picture's corner (shop and reward cards)
 	if o.get("gold") != null:
 		var gh := Kit.hbox(4)
 		var coin := TextureRect.new(); coin.texture = load("res://godot/battle_ui/icons/coin.svg")

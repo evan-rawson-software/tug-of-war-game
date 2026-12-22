@@ -1,7 +1,6 @@
-# Offers (src/run-ui.js renderOffer): the starting draft (keep 4 of the 6 offered, one free reroll, what you have
-# drafted so far with a count of each faction and element), a win's reward (a building or a head start for one you own,
-# rerolls for crowns, skip for crowns), an elite's relic pick of three then its rarer buildings, and a loss's Bronze
-# building with the counter to the armour that beat you. The 3D scene puts what is offered on stone pedestals.
+# Offers (src/run-ui.js renderOffer): a win's reward (a building or a head start for one you own, rerolls for crowns,
+# skip for crowns), an elite's relic pick of three then its rarer buildings, and a loss's Bronze building with the
+# counter to the armour that beat you. The 3D scene puts what is offered on stone pedestals.
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
@@ -19,7 +18,7 @@ func shelf_node() -> Node: return shelf
 func enter(_d := {}) -> void:
 	var run: Dictionary = main.run
 	var o = run.offer
-	guide_screen = "draft" if run.phase == "start-pick" else "reward"
+	guide_screen = "reward"
 	if o == null:
 		add_child(Kit.label("No offer", "Heading"))
 		action_bar([Kit.btn("Back to the map", "gold", _back_to_map, "main")])
@@ -31,7 +30,6 @@ func enter(_d := {}) -> void:
 	if g0.get("crowns") != null and float(g0.crowns) > 0: news.append("+%d crowns" % int(g0.crowns))
 	if g0.get("relic") != null: news.append("Relic: " + Run.describeRelic(g0.relic))
 	var head: Array = {
-		"start": ["Starting draft", "Pick %d of %d: keep %d of the %d buildings offered." % [int(o.get("step", 1)), int(o.get("steps", 4)), int(C.startPicks), int(C.startOffer)]],
 		"win": ["Victory", "Take one reward: a building, or a head start for one you own."],
 		"elite": ["Elite defeated", "Take one of these relics first, then one of the rarer buildings." if o.get("relics") != null and o.relics.size() else "Take one of these rarer buildings."],
 		"midboss": ["Mid-run boss defeated", "Your prize: take one of these relics first, then one Gold building." if o.get("relics") != null and o.relics.size() else
@@ -39,7 +37,7 @@ func enter(_d := {}) -> void:
 		"loss": ["Defeat: a life lost", "%d of %d lives left. Take one Bronze building." % [int(run.lives), lives_max] + _counter_line(o)],
 	}.get(o.kind, ["Reward", ""])
 	var col := make_column(10)
-	col.add_child(Kit.ribbon(head[0], head[1], {"loss": "blue", "start": "teal"}.get(o.kind, "red")))
+	col.add_child(Kit.ribbon(head[0], head[1], {"loss": "blue"}.get(o.kind, "red")))
 	if not news.is_empty():
 		var nl := Kit.label("  ·  ".join(news), "Subhead", true, HORIZONTAL_ALIGNMENT_CENTER)
 		nl.custom_minimum_size.x = 600
@@ -82,10 +80,9 @@ func enter(_d := {}) -> void:
 	var rr := []
 	if rc.get("buildings") != null and bl.size():
 		var cost := int(rc.buildings)
-		var b := Kit.btn("Free reroll (once)" if o.kind == "start" else ("Reroll: %d crowns" % cost if ups.is_empty() else "Reroll buildings: %d" % cost), "", func(): main.run_act("reroll", ["buildings"]), "alt")
+		var b := Kit.btn("Reroll: %d crowns" % cost if ups.is_empty() else "Reroll buildings: %d" % cost, "", func(): main.run_act("reroll", ["buildings"]), "alt")
 		b.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
 		b.disabled = float(run.crowns) < cost
-		b.set_meta("tut", "draftReroll")
 		rr.append(b)
 	if rc.get("upgrades") != null and ups.size():
 		var cost2 := int(rc.upgrades)
@@ -100,18 +97,15 @@ func enter(_d := {}) -> void:
 	shelf = Shelf.new()
 	var n := _items.size()
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 180 if n > 5 else 196, "columns": mini(n, 6)})
-	shelf.set_meta("tut", "draftCards" if o.kind == "start" else "rewardCards")
+	shelf.set_meta("tut", "rewardCards")
 	col.add_child(centered(shelf))
-	# the starting draft shows what you have drafted so far (Evan, after the tenth playtest), with a count per theme
-	if o.kind == "start":
-		col.add_child(_drafted(run))
 	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), str(bl + ups)])
 	var bar := []
 	if o.get("canSkip", false):
 		var sk := Kit.btn("Skip: +%d crowns" % int(o.skipValue), "", func(): main.run_act("skip"), "back")
 		sk.set_meta("tut", "rewardSkip")
 		bar.append(sk)
-	action_bar(bar, "Your first four buildings. More come from battles, elites and shops." if o.kind == "start" else "")
+	action_bar(bar)
 	_wire()
 
 func _back_to_map() -> void:
@@ -131,7 +125,6 @@ func _take_index(i: int) -> void:
 
 func _take_btn(text: String, fn: Callable) -> Button:
 	var b := Kit.btn(text, "gold", fn, "main")
-	b.set_meta("tut", "draftTake")
 	b.custom_minimum_size = Vector2(420, 72)
 	return b
 
@@ -169,45 +162,6 @@ func _head_detail(p: Dictionary) -> Control:
 	if head_now: extra += "\n[color=#6b5638]Now: %s[/color]" % Run.describeHeadStart(p)
 	extra += "\n[color=#6b5638]For the rest of the run, like enemy buildings that arrive upgraded. In-battle levels go on top.[/color]"
 	return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(p), "extra": extra})
-
-func _drafted(run: Dictionary) -> Control:
-	var v := Kit.vbox(6)
-	var C: Dictionary = Run.CFG()
-	var h := Kit.hbox(18)
-	h.add_child(Kit.label("Drafted so far (%d of %d)" % [run.pool.size(), int(C.startPicks)], "Subhead"))
-	if run.pool.is_empty():
-		h.add_child(Kit.label("Nothing yet. The buildings you take show here.", "Sub"))
-	else:
-		var n := {}
-		for p in run.pool:
-			var d = Run.defFor(p)
-			n["f" + d.faction] = int(n.get("f" + d.faction, 0)) + 1
-			n["e" + d.element] = int(n.get("e" + d.element, 0)) + 1
-		var keys := n.keys()
-		keys.sort_custom(func(a, b): return (a[0] < b[0]) if a[0] != b[0] else n[a] > n[b])
-		for k in keys:
-			var tex: Texture2D = Icons.faction(k.substr(1), 64) if k[0] == "f" else Icons.element(k.substr(1), 64)
-			var ch := Kit.chip(tex, str(n[k]), "Subhead", 34, "%s: %d" % [k.substr(1), n[k]])
-			# the 2, 4 and 6 marks where a faction or element bonus switches on (Evan, 2026-12-19: "Add all three")
-			var pips := Kit.rich("", "")
-			pips.fit_content = true; pips.autowrap_mode = TextServer.AUTOWRAP_OFF; pips.custom_minimum_size.x = 84
-			pips.add_theme_font_size_override("normal_font_size", 17); pips.add_theme_font_size_override("bold_font_size", 17)
-			var pt := ""
-			for m in [2, 4, 6]:
-				pt += ("[bgcolor=#c9932f][color=#2a1a08][b] %d [/b][/color][/bgcolor] " % m) if int(n[k]) >= m else ("[bgcolor=#2e2833][color=#8d8592] %d [/color][/bgcolor] " % m)
-			pips.text = pt
-			pips.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			ch.add_child(pips)
-			h.add_child(ch)
-	v.add_child(Kit.panel("Stone", h))
-	if not run.pool.is_empty():
-		var row := Kit.hbox(10)
-		for p in run.pool:
-			var d = Run.defFor(p)
-			var chip := Kit.hbox(6, [Kit.icon(main.pictures.picture(d), 52), Kit.label(d.name, "Small")])
-			row.add_child(Kit.panel("Shade", chip))
-		v.add_child(centered(row))
-	return v
 
 func default_focus() -> Control:
 	return shelf.tile(maxi(0, shelf.sel)) if shelf else null

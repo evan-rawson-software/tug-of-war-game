@@ -18,7 +18,7 @@ function lcg(seed) { let a = (seed * 7777) >>> 0; return () => { a = (a * 166452
 const ri = (r, n) => Math.floor(r() * n);
 function step(run, r, out) {
   const o = run.offer;
-  if (run.phase === 'start-pick' || run.phase === 'reward') {
+  if (run.phase === 'reward') {
     if (o.relics && o.relics.length) return R.pick(run, 'relic', ri(r, o.relics.length));
     const x = r();
     if (x < 0.15 && R.reroll(run, 'buildings')) return true;
@@ -33,6 +33,14 @@ function step(run, r, out) {
     const keys = run.pool.map(e => e.key); for (let i = keys.length - 1; i > 0; i--) { const j = ri(r, i + 1); const t = keys[i]; keys[i] = keys[j]; keys[j] = t; }
     const s = R.battleSetup(run, keys.slice(0, 6)); out.push('setup ' + fnv(canon(s)));
     return R.finishBattle(run, r() < 0.62);
+  }
+  if (run.phase === 'start-shop') { // the starting shop: a few buys (some refused), maybe the free reroll, then begin
+    const x = r();
+    if (x < 0.15 && R.shopReroll(run)) return true;
+    if (x < 0.2 && R.leave(run)) return true;
+    for (let k = 0; k < 4; k++) if (R.shopBuy(run, ri(r, run.shop.items.length))) return true;
+    for (let i = 0; i < run.shop.items.length; i++) if (R.shopBuy(run, i)) return true;
+    return R.leave(run);
   }
   if (run.phase === 'shop') {
     for (let k = 0; k < 3; k++) R.shopBuy(run, ri(r, run.shop.items.length));

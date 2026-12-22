@@ -31,7 +31,7 @@ function playRun(seed, o) {
     if (steps > 500) throw new Error('run stuck in ' + run.phase);
     run = JSON.parse(JSON.stringify(run)); // save and load every step, as the screens do
     const off = run.offer;
-    if (run.phase === 'start-pick' || run.phase === 'reward') {
+    if (run.phase === 'reward') {
       if (off.relics && off.relics.length) { Run.pick(run, 'relic', Math.floor(r() * off.relics.length)); continue; }
       if (off.canSkip && !off.buildings.length && !off.upgrades.length) { Run.skip(run); continue; }
       if (off.upgrades.length && r() < 0.4) { Run.pick(run, 'upgrade', Math.floor(r() * off.upgrades.length)); continue; } // a head start
@@ -41,6 +41,10 @@ function playRun(seed, o) {
     if (run.phase === 'map') {
       if (o.pool) Echo.assign(run, o.pool);
       const opts = Run.reachable(run); Run.travel(run, opts[Math.floor(r() * opts.length)]); continue;
+    }
+    if (run.phase === 'start-shop') { // the starting shop: buys at random until nothing more can be bought
+      const can = run.shop.items.map((it, i) => i).filter(i => !Run.buyBlock(run, i));
+      if (can.length) Run.shopBuy(run, can[Math.floor(r() * can.length)]); else Run.leave(run); continue;
     }
     if (run.phase === 'shop') {
       run.shop.items.forEach((it, i) => { if (!it.sold && it.price <= run.crowns && r() < 0.5) Run.shopBuy(run, i); });

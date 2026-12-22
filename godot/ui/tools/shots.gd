@@ -66,13 +66,12 @@ func _go() -> void:
 	main.chronicle.start_run(main.run)
 	main.go()
 	await settle()
-	await shot("04_draft")
-	for k in 2:
-		Run.pick(main.run, "building", 0)
+	await shot("04_start_shop")
+	for i in main.run.shop.items.size():
+		if main.run.pool.size() < 2 and Run.isSpawner(main.run.shop.items[i].id): Run.shopBuy(main.run, i)
 	main.go(); await settle()
-	await shot("05_draft_third")
-	Run.reroll(main.run, "buildings")
-	for k in 2: Run.pick(main.run, "building", 0)
+	await shot("05_start_shop_bought")
+	Run.leave(main.run)
 	main.go(); await settle()
 	await shot("06_map")
 	var reach: Array = Run.reachable(main.run)
@@ -86,7 +85,7 @@ func _go() -> void:
 			await shot("07b_map_%s" % row[0].type)
 			main.screen._close_sheet()
 	# pool past the loadout, then a battle stop
-	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow"]:
+	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light", "h_storm"]:
 		Run.addToPool(main.run, id)
 	Run.travel(main.run, reach[0])
 	var n = Run.node(main.run, main.run.at)
@@ -109,7 +108,7 @@ func _go() -> void:
 	await settle()
 	await shot("09_battle_build")
 	var gs: Node = root.get_node("GameSettings")
-	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "draft", "map", "loadout"]}
+	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "startShop", "map", "loadout"]}
 	main.instant = false
 	main.guide.on_screen("build")
 	await wait(1.0)

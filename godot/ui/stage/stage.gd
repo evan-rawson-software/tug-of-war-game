@@ -449,11 +449,12 @@ func _market(d: Dictionary) -> void:
 			if not it.get("sold", false):
 				_gem(Vector3(-2.6 + items.find(it) * 0.15, 1.6, 0.6), "#7E5BC2", 0.9)
 	# tower upgrades: a little stone keep on a crate
-	var K := Kit.new(3)
-	K.push(Vector3(3.2, 0, 1.4), Vector3(0, -0.5, 0), Vector3.ONE * 0.3)
-	_keep(K, TEAM[0])
-	K.pop()
-	_mesh(K)
+	if items.any(func(it): return it.kind == "tower"):
+		var K := Kit.new(3)
+		K.push(Vector3(3.2, 0, 1.4), Vector3(0, -0.5, 0), Vector3.ONE * 0.3)
+		_keep(K, TEAM[0])
+		K.pop()
+		_mesh(K)
 	_prop("crate", Vector3(2.0, 0, 1.6), 0.3, 1.2, [], 4)
 	_prop("barrel", Vector3(-6.5, 0, 1.0), 0.0, 1.2, [], 5)
 	_prop("cart", Vector3(-7.5, 0, -4.5), 0.8, 1.0, [], 6)

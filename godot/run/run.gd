@@ -566,31 +566,22 @@ static func ensureCounter(run: Dictionary, o: Dictionary) -> void:
 		o.buildings.append(pick_id)
 	o.counterId = pick_id
 
-static func makeOffer(run: Dictionary, kind: String, step: int = 0) -> Dictionary:
+static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
 	var C = CFG()
-	var o = {
-		"kind": kind, "buildings": drawBuildings(run, kind, null, int(C.startOffer) if kind == "start" else 0),
+	return {
+		"kind": kind, "buildings": drawBuildings(run, kind),
 		"upgrades": drawUpgrades(run) if kind == "win" else [],
 		"rerolls": {"buildings": 0, "upgrades": 0}, "rerollCost": {"buildings": float(C.rerollBase), "upgrades": float(C.rerollBase)},
-		"skipValue": 0.0 if kind == "start" else float(C.skipValue), "canSkip": kind != "start",
+		"skipValue": float(C.skipValue), "canSkip": true,
 	}
-	if kind == "start":
-		o.step = step
-		o.steps = int(C.startPicks)
-		o.rerollCost = {"buildings": 0.0, "upgrades": null}
-	return o
 
 static func afterOffer(run: Dictionary) -> void:
-	var o: Dictionary = run.offer
-	if o.kind == "start" and o.step < o.steps and o.buildings.size():
-		o.step += 1
-		return
 	run.offer = null
 	run.phase = "map"
 
 static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
 	var o = run.offer
-	if o == null or (run.phase != "start-pick" and run.phase != "reward"):
+	if o == null or run.phase != "reward":
 		return false
 	if what == "relic":
 		var id = o.relics[i] if o.get("relics") != null and i >= 0 and i < o.relics.size() else null
@@ -613,8 +604,6 @@ static func pick(run: Dictionary, what: String, i: int, _path = null) -> bool:
 		if e == null:
 			return false
 		log_(run, "Added " + BASE(id).name + " to your deck.")
-		if o.kind == "start":
-			o.buildings.remove_at(i)
 	elif what == "upgrade":
 		if o.kind != "win":
 			return false
@@ -637,7 +626,7 @@ static func skip(run: Dictionary) -> bool:
 
 static func reroll(run: Dictionary, which: String) -> bool:
 	var o = run.offer
-	if o == null or (run.phase != "start-pick" and run.phase != "reward"):
+	if o == null or run.phase != "reward":
 		return false
 	if which != "buildings" and which != "upgrades":
 		return false
@@ -655,7 +644,7 @@ static func reroll(run: Dictionary, which: String) -> bool:
 	else:
 		o.upgrades = drawUpgrades(run, o.upgrades)
 	o.rerolls[which] += 1
-	o.rerollCost[which] = null if o.kind == "start" else float(CFG().rerollBase) + float(CFG().rerollStep) * o.rerolls[which]
+	o.rerollCost[which] = float(CFG().rerollBase) + float(CFG().rerollStep) * o.rerolls[which]
 	return true
 
 static func gain(run: Dictionary, n) -> void:
@@ -851,12 +840,76 @@ static func makeShop(run: Dictionary) -> Dictionary:
 	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
 	return {"items": items}
 
+# ---- the starting shop (src/run.js): buildings only, at the usual prices. You need at least one spawner to fight, so a buy
+# that would leave you without one and unable to afford one is refused, and a reroll always leaves one you can afford. ----
+static func isSpawner(id) -> bool:
+	return BASE(id).kind == "spawner"
+
+static func hasSpawner(run: Dictionary) -> bool:
+	return run.pool.any(func(e): return isSpawner(e.id))
+
+static func _spawnerFor(run: Dictionary, crowns: float, but = null) -> bool:
+	return run.shop.items.any(func(it): return not is_same(it, but) and not it.sold and isSpawner(it.id) and it.price <= crowns)
+
+static func _putWare(it: Dictionary, id) -> void:
+	it.id = id
+	it.price = priceOf(id)
+
+static func stockStart(run: Dictionary) -> void:
+	var free: Array = run.shop.items.filter(func(it): return not it.sold)
+	var was: Array = free.map(func(it): return it.id).filter(func(id): return id != null)
+	var ids = drawBuildings(run, "start", was if was.size() else null, free.size())
+	for k in ids.size():
+		_putWare(free[k], ids[k])
+	if not hasSpawner(run) and not _spawnerFor(run, run.crowns):
+		var c = buildingCands(run, "start").filter(func(b): return isSpawner(b.id) and priceOf(b.id) <= run.crowns)
+		if c.size():
+			var it = free[ri(run, free.size())]
+			_putWare(it, c[ri(run, c.size())].id)
+
+static func openStartShop(run: Dictionary) -> void:
+	var C = CFG()
+	run.phase = "start-shop"
+	run.offer = null
+	run.crowns = float(C.startCrowns)
+	run.shop = {"start": true, "rerolls": int(C.startRerolls), "items": []}
+	for k in int(C.startStock):
+		run.shop.items.append({"kind": "building", "id": null, "price": 0.0, "sold": false})
+	stockStart(run)
+
+# why a ware can't be bought right now: "sold", "crowns", "spawner" (the starting shop only, see above), or "" when it can
+static func buyBlock(run: Dictionary, i: int) -> String:
+	var it = run.shop.items[i] if run.get("shop") != null and i >= 0 and i < run.shop.items.size() else null
+	if it == null or it.sold:
+		return "sold"
+	if run.crowns < it.price:
+		return "crowns"
+	if run.shop.get("start", false) and not isSpawner(it.id) and not hasSpawner(run) and not _spawnerFor(run, run.crowns - it.price, it):
+		return "spawner"
+	return ""
+
+static func canStart(run: Dictionary) -> bool:
+	return run.phase == "start-shop" and hasSpawner(run)
+
+static func shopReroll(run: Dictionary) -> bool:
+	if run.phase != "start-shop" or not int(run.shop.rerolls) or run.shop.items.all(func(it): return it.sold):
+		return false
+	run.shop.rerolls = int(run.shop.rerolls) - 1
+	stockStart(run)
+	return true
+
+# a save made during the old starting draft opens the starting shop instead
+static func upgradeSave(run: Dictionary) -> bool:
+	if run.phase != "start-pick":
+		return false
+	run.pool = []
+	openStartShop(run)
+	return true
+
 static func shopBuy(run: Dictionary, i: int) -> bool:
-	if run.phase != "shop" or run.shop == null:
+	if (run.phase != "shop" and run.phase != "start-shop") or run.shop == null or buyBlock(run, i) != "":
 		return false
-	var it = run.shop.items[i] if i >= 0 and i < run.shop.items.size() else null
-	if it == null or it.sold or run.crowns < it.price:
-		return false
+	var it = run.shop.items[i]
 	if it.kind == "building":
 		if addToPool(run, it.id) == null:
 			return false
@@ -983,6 +1036,15 @@ static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
 	return true
 
 static func leave(run: Dictionary) -> bool:
+	if run.phase == "start-shop": # the run begins: crowns you didn't spend are lost (Evan: "Spend it or lose it")
+		if not canStart(run):
+			return false
+		if run.crowns:
+			log_(run, "Lost " + jstr(run.crowns) + " unspent " + NAMES().currency + ".")
+		run.crowns = 0.0
+		run.shop = null
+		run.phase = "map"
+		return true
 	if run.phase != "shop" and run.phase != "event" and run.phase != "upgrade" and run.phase != "camp":
 		return false
 	run.shop = null
@@ -1000,11 +1062,11 @@ static func newRun(seed_value = null) -> Dictionary:
 		s = Sim.Rng.to_u32(seed_value)
 	var C = CFG()
 	var run = {
-		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-pick", "lives": int(C.lives), "crowns": float(C.startCrowns),
+		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
 		"pool": [], "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}
 	run.map = makeMap(run)
-	run.offer = makeOffer(run, "start", 1)
+	openStartShop(run)
 	return run

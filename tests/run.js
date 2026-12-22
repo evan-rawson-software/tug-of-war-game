@@ -98,15 +98,14 @@ function checkRun(run) {
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 
-const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
+const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, startBuys: 0, spawnerBlocks: 0, crownsLost: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
 const rarity = { win: [], elite: [] };
 let wonRuns = 0, battleWins = 0, battleCount = 0, bossFights = 0;
 // forced: no real battle (outcome is a coin flip weighted to winning), used to reach every ending quickly
 function playRun(s, forced, tally) {
   let a = s * 7919 + 1; const r = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
   let run = Run.newRun(s * 31337);
-  assert(run.phase === 'start-pick' && run.offer.kind === 'start' && run.offer.canSkip === false, 'start state');
-  assert(!Run.skip(run), 'start picks cannot be skipped');
+  assert(run.phase === 'start-shop' && run.shop.start && !run.offer && run.crowns === Run.RUN_CFG.startCrowns && run.shop.rerolls === Run.RUN_CFG.startRerolls, 'start state');
   let steps = 0;
   while (run.phase !== 'over') {
     assert(++steps < 500, 'run stuck in ' + run.phase);
@@ -114,7 +113,26 @@ function playRun(s, forced, tally) {
     run = JSON.parse(JSON.stringify(run)); if (r() < 0.3) forgetVariants();
     checkRun(run);
     const o = run.offer;
-    if (run.phase === 'start-pick' || run.phase === 'reward') {
+    if (run.phase === 'start-shop') { // the starting shop: buy at random, sometimes reroll or stop early, then begin
+      const sh = run.shop, C = Run.RUN_CFG;
+      if (!sh.checked) { sh.checked = true;
+        assert(sh.items.length === C.startStock && new Set(sh.items.map(x => x.id)).size === C.startStock && sh.items.every(x => x.kind === 'building' && x.price === C.price[G.DEF[x.id].rarity] && !x.sold), 'starting stock');
+        assert(!Run.leave(run) && !Run.canStart(run) && !Run.shopSell(run, 'k1'), 'cannot begin with nothing bought'); }
+      if (sh.rerolls && r() < 0.2) {
+        const sold = sh.items.filter(x => x.sold).map(x => x.id).join(), old = sh.items.filter(x => !x.sold).map(x => x.id), c0 = run.crowns;
+        if (Run.shopReroll(run)) { counts.startRerolls++;
+          const now = run.shop.items.filter(x => !x.sold).map(x => x.id);
+          assert(run.crowns === c0 && sold === run.shop.items.filter(x => x.sold).map(x => x.id).join() && now.length === old.length && now.every(id => !run.pool.some(e => e.id === id)), 'start reroll is free, keeps what was sold');
+          assert(old.filter(id => now.includes(id)).length <= 1, 'start reroll shows new buildings'); // the affordable spawner it may put back can be an old one
+          assert(!Run.shopReroll(run), 'one free reroll'); continue; }
+      }
+      const can = sh.items.map((x, i) => i).filter(i => !Run.buyBlock(run, i));
+      sh.items.forEach((x, i) => { if (Run.buyBlock(run, i) === 'spawner') { counts.spawnerBlocks++; assert(!G.DEF[x.id].unit && !Run.shopBuy(run, i), 'blocked buy refused'); } });
+      if (can.length && !(Run.canStart(run) && r() < 0.1)) { const i = can[Math.floor(r() * can.length)], c0 = run.crowns, p = sh.items[i].price; assert(Run.shopBuy(run, i) && run.crowns === c0 - p && !Run.shopBuy(run, i), 'starting buy'); counts.startBuys++; continue; }
+      if (run.crowns) counts.crownsLost++;
+      assert(Run.leave(run) && run.phase === 'map' && run.crowns === 0 && !run.shop && run.pool.some(e => G.DEF[e.id].unit) && run.stats.crownsEarned === 0, 'begin: a spawner in hand, crowns gone'); continue;
+    }
+    if (run.phase === 'reward') {
       if (o.relics && o.relics.length) { // elite: pick 1 of the relics first; nothing else can be taken until then
         assert((o.kind === 'elite' || o.kind === 'midboss') && o.relics.length <= Run.RUN_CFG.eliteRelicChoices && new Set(o.relics).size === o.relics.length && o.relics.every(id => !run.relics.includes(id)), 'elite relic choices');
         assert(!Run.skip(run) && !(o.buildings.length && Run.pick(run, 'building', 0)), 'relic pick comes first');
@@ -132,11 +150,7 @@ function playRun(s, forced, tally) {
       }
       if (o.kind === 'elite') { rarity.elite.push(...o.buildings.map(id => G.DEF[id].rarity)); } else if (o.kind === 'win') rarity.win.push(...o.buildings.map(id => G.DEF[id].rarity));
       assert(o.buildings.every(id => !run.pool.some(e => e.id === id)), 'offers skip owned buildings');
-      if (o.kind === 'start' && o.rerollCost.buildings === 0 && r() < 0.5) { // one free reroll per run at the start
-        const before = run.crowns, old = o.buildings.join();
-        if (Run.reroll(run, 'buildings')) { counts.startRerolls++; assert(run.crowns === before && run.offer.rerollCost.buildings === null && !Run.reroll(run, 'buildings'), 'start reroll is free and once'); continue; }
-      }
-      if (o.kind !== 'start' && r() < 0.25 && run.crowns >= Math.min(o.rerollCost.buildings, o.rerollCost.upgrades)) {
+      if (r() < 0.25 && run.crowns >= Math.min(o.rerollCost.buildings, o.rerollCost.upgrades)) {
         const before = run.crowns, which = o.upgrades.length && r() < 0.5 ? 'upgrades' : 'buildings', cost = o.rerollCost[which];
         if (Run.reroll(run, which)) { counts.rerolls++; assert(run.crowns === before - cost && run.offer.rerollCost[which] > cost, 'reroll cost rises'); continue; }
       }
@@ -246,7 +260,7 @@ console.log(`crowns earned per run min/avg/max ${Math.min(...crowns)} / ${avg(cr
 const share = (a, k) => (100 * a.filter(x => x === k).length / Math.max(1, a.length)).toFixed(0) + '%';
 console.log(`offer rarity Bronze/Silver/Gold: normal win ${share(rarity.win, 'Bronze')}/${share(rarity.win, 'Silver')}/${share(rarity.win, 'Gold')}, elite ${share(rarity.elite, 'Bronze')}/${share(rarity.elite, 'Silver')}/${share(rarity.elite, 'Gold')}`);
 console.log('exercised:', Object.entries(counts).map(e => e.join(' ')).join(', '));
-for (const k of ['headBattles', 'pathPicks', 'enemyPaths', 'dealsTaken', 'startRerolls', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
+for (const k of ['headBattles', 'pathPicks', 'enemyPaths', 'dealsTaken', 'startRerolls', 'startBuys', 'spawnerBlocks', 'crownsLost', 'picks', 'upgradesPicked', 'skips', 'rerolls', 'shopBuys', 'shopSells', 'relicsBought', 'towerBuys', 'retags', 'eventUps', 'upgradeNodes', 'eliteRelics', 'variantBattles', 'relicBattles']) assert(counts[k] > 0, 'never exercised: ' + k);
 assert(ends['lost (out of lives)'] || ends['lost to the boss'], 'no lost run');
 // forced-outcome runs: same driver and checks, battle set up but not fought, so every ending is reached
 const fEnds = {}, fT = { ends: fEnds, bossDone: [] }, t1 = Date.now();
@@ -260,7 +274,10 @@ console.log(`mid-run boss fights ${counts.midbossFights}, prizes ${counts.midbos
 // ---- 3. the two acts, step by step: the mid-run boss's prize and loss, and each of the camp's three choices ----
 {
   const C = Run.RUN_CFG, golds = D.BUILDINGS.filter(b => b.rarity === 'Gold').map(b => b.id);
-  const fresh = seed => { const run = Run.newRun(seed); while (run.phase === 'start-pick') Run.pick(run, 'building', 0); return run; };
+  const fresh = seed => { const run = Run.newRun(seed); for (let i = 0; i < 2; i++) for (let k = 0; k < run.shop.items.length; k++) Run.shopBuy(run, k); assert(Run.leave(run) && run.phase === 'map', 'begin'); return run; };
+  // a save from the old starting draft opens the starting shop, on the same map
+  { const old = Run.newRun(21), map = JSON.stringify(old.map); Object.assign(old, { phase: 'start-pick', crowns: 0, shop: null, pool: [{ key: 'k1', id: 'h_fire', head: 0, faction: 'Humans', element: 'Fire' }], offer: { kind: 'start', buildings: ['o_fire'] } });
+    assert(Run.upgradeSave(old) && old.phase === 'start-shop' && !old.pool.length && !old.offer && old.crowns === Run.RUN_CFG.startCrowns && old.shop.items.length === Run.RUN_CFG.startStock && JSON.stringify(old.map) === map && !Run.upgradeSave(old), 'old draft save'); }
   const goTo = (run, type) => { const fs = run.map.floors, f = fs.findLastIndex(row => row[0].type === type); run.at = fs[f - 1][0].id; run.phase = 'map'; assert(Run.travel(run, fs[f][0].id), 'travel to ' + type); return fs[f][0]; };
   // a won mid-run boss: crowns, a pick of 3 relics first, then a pick of Gold buildings you don't own
   let run = fresh(11); goTo(run, 'midboss'); assert(run.phase === 'loadout' && Run.battleSetup(run, run.pool.map(e => e.key)).opts.enemy.rules, 'mid-run boss battle has its rule');

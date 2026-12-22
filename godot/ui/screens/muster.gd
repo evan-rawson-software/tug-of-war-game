@@ -7,7 +7,7 @@
 extends "res://godot/ui/core/screen.gd"
 
 const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
-const STEPS := ["Unrolling the map", "Drafting the rules", "Tuning the drums", "Carving the armies", "Lighting the camp"]
+const STEPS := ["Unrolling the map", "Reading the rules", "Tuning the drums", "Carving the armies", "Lighting the camp"]
 const TIPS := [
 	"Tap any unit in battle to see its stats.",
 	"A splash hits at most three enemies, the main target included.",
@@ -16,6 +16,7 @@ const TIPS := [
 	"From round {ot}, overtime makes every unit on both sides hit harder each round.",
 	"A tower upgrade raises its maximum life and damage, but does not heal it.",
 	"Scout a camp on the map to see its tower's life and how many kinds of building it brings.",
+	"The starting shop has one free reroll.",
 	"Relics come from elites, shops and the mid-run boss, who also pays a Gold building.",
 	"Shops buy buildings too. Selling is the only way to remove one.",
 	"Turn a building before you place it to make it fit.",
@@ -193,7 +194,7 @@ func _process(dt: float) -> void:
 	_parts[STEPS[2]] = GameAudio.progress()
 	if not _warm and _t > 0.2:
 		_warm = true
-		# draw the first cards' pictures now, so the draft opens with them ready
+		# draw the first cards' pictures now, so the starting shop opens with them ready
 		var ids := ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light"]
 		for id in ids:
 			if GD.DEF.has(id): main.pictures.picture(GD.DEF[id])

@@ -91,7 +91,7 @@ static func step(c: Dictionary, r: Lcg, out: Array) -> bool:
 		return act(c, p, "ready", [keys], out) or true
 	if c.phase != "prep" and c.phase != "vote": return false
 	var ph = run.phase
-	if ph == "start-pick" or ph == "reward":
+	if ph == "reward":
 		if o.get("relics") != null and o.relics.size(): return act(c, p, "pick", ["relic", ri(r, o.relics.size())], out)
 		var x = r.next()
 		if x < 0.15 and act(c, p, "reroll", ["buildings"], out): return true
@@ -104,6 +104,11 @@ static func step(c: Dictionary, r: Lcg, out: Array) -> bool:
 		var nx = Coop.reachable(c)
 		if c.votes[p] != null and r.next() < 0.2: return act(c, p, "unvote", [], out)
 		return act(c, p, "vote", [nx[ri(r, nx.size())]], out)
+	if ph == "start-shop":
+		var x = r.next()
+		if x < 0.15 and act(c, p, "shopReroll", [], out): return true
+		if x < 0.8: return act(c, p, "shopBuy", [ri(r, run.shop.items.size())], out) or true
+		return act(c, p, "leave", [], out) or true
 	if ph == "shop":
 		var x = r.next()
 		if x < 0.55: return act(c, p, "shopBuy", [ri(r, run.shop.items.size())], out) or true
