@@ -118,12 +118,12 @@ def pane(u, bone, x, y, z, w=0.08, h=0.16, facing=0.0, mat='glow', sill='stoneD'
     if sill: u.box(sill, bone, (w + 0.05, 0.05, 0.025), (x + 0.014 * s, y - 0.014 * c, z - h / 2 - 0.008), rot=(0, 0, facing), bevel=0)
 
 
-def blades(u, mat, bone, items):
-    """Cheap pointed feathers, leaves or shingles, 6 triangles each: items = [(root, direction, up, length, width), all with much the same up]."""
+def blades(u, mat, bone, items, back=True):
+    """Cheap pointed feathers, leaves or shingles, 6 triangles each (3 with back=False, for ones only ever seen from outside): items = [(root, direction, up, length, width), all with much the same up]."""
     vs, fs = [], []
     for root, d, up, L, w in items:
         X = Vector(d).normalized(); Y = Vector(up); Y = (Y - X * X.dot(Y)).normalized(); Z = X.cross(Y); p = Vector(root)
-        for lift, flip in ((0.012, False), (-0.012, True)):
+        for lift, flip in ((0.012, False), (-0.012, True))[:2 if back else 1]:
             o = len(vs)
             vs += [tuple(p + X * (L * x) + Z * (w * z) + Y * lift * (1 - x)) for x, z in ((0, -0.36), (0, 0.36), (0.6, 0.5), (1.0, 0.0), (0.6, -0.5))]
             fs.append([o + i for i in (range(4, -1, -1) if flip else range(5))])

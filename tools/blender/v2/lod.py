@@ -19,7 +19,7 @@ TEX = 512
 # The parts are split off, cut to KEEP_SHARE of the budget (or kept whole if they fit), and the rest takes what is left.
 KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': ('w_',),
         'frostwing': ('rider', 'rchest', 'rhead', 'rarm', 'rfore', 'rhand', 'blade', 'sash'),
-        'h_storm': ('pen', 'rods', 'head'), 'e_light': ('posts', 'moon', 'orb'), 'e_frost': ('head', 'wing'),   # buildings: lances, rods, pillars, the hawk
+        'h_storm': ('pen', 'rods', 'head'), 'h_light': ('trim',), 'e_light': ('posts', 'moon', 'orb'), 'e_frost': ('head', 'wing'), 'e_earth': ('posts',),   # buildings: lances, rods, pillars, the hawk
         'thunder_rider': ('rider', 'rchest', 'head', 'rarm', 'rfore', 'rhand', 'shield')}
 KEEP_SHARE = 0.3
 
