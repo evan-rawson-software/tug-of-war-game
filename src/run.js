@@ -49,9 +49,9 @@
     midboss: { tier: 'mid-boss', poolSize: 4, ai: { delay: 3, mistake: 0.3 }, extraSteps: 0, maxElements: 4, crowns: 30, goldChoices: 3 },
     // owner's decision after the ninth playtest ("Strongest spawner"): the enemy's strongest spawner gains 1 level every 2 floors.
     // peakFrom is a placeholder: the first floor (0-based, camp floors not counted) where it gains its first level.
-    // It starts levelling later (Evan, 2026-12-19: "Ease the ramp"): peakFrom 14 (was 10) is the boss's own floor, so only the boss's
-    // strongest spawner is one level up. Placeholder (balance pass 3 sims).
-    peakEvery: 2, peakFrom: 14,
+    // It starts levelling later (Evan, 2026-12-19: "Ease the ramp"): the boss's own floor is 14. Balance pass 4 (2026-12-22) moved peakFrom
+    // from 14 to 13 (it was 10 once), so the strongest spawner of the last battle before the boss is one level up too. Placeholder.
+    peakEvery: 2, peakFrom: 13,
     // enemy advantage per floor climbed (times floor index, plus extraSteps for elites/boss)
     // no extra enemy gold or income (owner's decision after the seventh playtest); tower bonus numbers are placeholders
     advTowerHp: 100, advTowerDmg: 0.5,               // placeholders, eased with the ramp (Evan, 2026-12-19: "Ease the ramp"; were 150 and 1)

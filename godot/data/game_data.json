@@ -58,7 +58,7 @@
   "gridStart": 5,
   "unlockPerRound": 3,
   "upBase": 0.6,
-  "upStep": 0.4,
+  "upStep": 0.8,
   "upgradeStat": 0.4,
   "sellLater": 0.5,
   "loadout": 6,
@@ -99,9 +99,9 @@
   "loneEvery": 3,
   "pennantStep": 0.04,
   "swarmN": 1,
-  "swarmHp": 0.45,
+  "swarmHp": 0.5,
   "lastStandAt": 0.4,
-  "lastStandDmg": 1.8,
+  "lastStandDmg": 1.9,
   "pathLevel": 4,
   "pathGrow": 0.25,
   "pathR": 5,
@@ -132,7 +132,7 @@
   "stampedeEvery": 3,
   "stampedeTime": 5,
   "stampedeMult": 2,
-  "enemyTwins": 1,
+  "enemyTwins": 0,
   "assembly": 0.08,
   "trailGap": 2,
   "trailR": 1.8,
@@ -400,8 +400,8 @@
    "unit": {
     "name": "Winterguard Knight",
     "n": 2,
-    "hp": 320,
-    "dmg": 12,
+    "hp": 440,
+    "dmg": 26,
     "ivl": 1.3,
     "rng": 2.5,
     "spd": 5.5,
@@ -1040,8 +1040,8 @@
    "unit": {
     "name": "Runecaster",
     "n": 1,
-    "hp": 150,
-    "dmg": 30,
+    "hp": 120,
+    "dmg": 24,
     "ivl": 2,
     "rng": 15,
     "spd": 4.5,
@@ -1261,7 +1261,7 @@
    "cost": 50,
    "unit": {
     "name": "Frostwing",
-    "n": 2,
+    "n": 3,
     "hp": 55,
     "dmg": 9,
     "ivl": 0.8,
@@ -1338,7 +1338,7 @@
     "name": "Stormbow",
     "n": 3,
     "hp": 36,
-    "dmg": 9,
+    "dmg": 7,
     "ivl": 0.9,
     "rng": 18,
     "spd": 7,
@@ -1475,9 +1475,9 @@
    "cost": 50,
    "unit": {
     "name": "Nightblade",
-    "n": 2,
-    "hp": 60,
-    "dmg": 9,
+    "n": 3,
+    "hp": 90,
+    "dmg": 12,
     "ivl": 0.7,
     "rng": 2.5,
     "spd": 9,
@@ -1846,8 +1846,8 @@
    "unit": {
     "name": "Grunt",
     "n": 4,
-    "hp": 45,
-    "dmg": 6,
+    "hp": 65,
+    "dmg": 9,
     "ivl": 1,
     "rng": 2.5,
     "spd": 6.5,
@@ -2070,8 +2070,8 @@
    "unit": {
     "name": "Cinder Ghoul",
     "n": 2,
-    "hp": 130,
-    "dmg": 9,
+    "hp": 190,
+    "dmg": 15,
     "ivl": 1.2,
     "rng": 2.5,
     "spd": 5,
@@ -2081,7 +2081,7 @@
     "traits": {
      "deathBurst": {
       "r": 3,
-      "dmg": 30
+      "dmg": 60
      }
     }
    },
@@ -2188,8 +2188,8 @@
    "unit": {
     "name": "Wight",
     "n": 2,
-    "hp": 110,
-    "dmg": 10,
+    "hp": 160,
+    "dmg": 15,
     "ivl": 1.1,
     "rng": 2.5,
     "spd": 5.5,
@@ -2340,8 +2340,8 @@
    "unit": {
     "name": "Wraith",
     "n": 2,
-    "hp": 120,
-    "dmg": 14,
+    "hp": 90,
+    "dmg": 10,
     "ivl": 1.2,
     "rng": 8,
     "spd": 7,
@@ -4243,7 +4243,7 @@
     "goldChoices": 3
    },
    "peakEvery": 2,
-   "peakFrom": 14,
+   "peakFrom": 13,
    "advTowerHp": 100,
    "advTowerDmg": 0.5,
    "startCrowns": 160,
@@ -4494,12 +4494,12 @@
    {
     "id": "swarm",
     "name": "Swarm Lord",
-    "text": "its spawners send 1 extra unit, each with 45% health."
+    "text": "its spawners send 1 extra unit, each with 50% health."
    },
    {
     "id": "laststand",
     "name": "Last Stand",
-    "text": "once its tower drops below 40% life, its units deal 1.8x damage."
+    "text": "once its tower drops below 40% life, its units deal 1.9x damage."
    }
   ],
   "MAP_STRAIGHT": 0.85,
