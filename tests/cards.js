@@ -77,6 +77,18 @@ const RULES = {
   de_earth: [...both([]), [pc(v('de_earth', 'A'))], [1 + v('de_earth', 'B')]],
   de_shadow: [...both([pc(tr('de_shadow').hex), G.hexTime]), [], [pc(v('de_shadow', 'B'))]],
   de_light: [...both([pc(tr('de_light').firstMult - 1)]), [v('de_light', 'A')], []],
+  b_fire: [...both([]), [v('b_fire', 'A')], [v('b_fire', 'B')]],
+  b_frost: [...both([Math.round(1 / G.trampleSmall), G.trampleSlow]), [v('b_frost', 'A')], [pc(v('b_frost', 'B'))]],
+  b_storm: [...both([pc(tr('b_storm').mob)]), [pc(tr('b_storm').mob), pc(v('b_storm', 'A'))], [pc(v('b_storm', 'B')), S.ashT]],
+  b_earth: [...both([]), [cap, v('b_earth', 'A')], [pc(v('b_earth', 'B'))]],
+  b_shadow: [...both([tr('b_shadow').pounce]), [v('b_shadow', 'A')], [tr('b_shadow').pounce + v('b_shadow', 'B')]],
+  b_light: [...both([pc(au('b_light').pride)]), [pc(au('b_light').pride), pc(v('b_light', 'A'))], [pc(v('b_light', 'B'))]],
+  a_fire: [...both([pc(G.meltAt), G.meltDmg]), [pc(v('a_fire', 'A'))], [v('a_fire', 'B'), cap]],
+  a_frost: [...both([pc(G.lockStep), pc(G.lockStep * G.lockMax)]), [5, v('a_frost', 'A')], [pc(v('a_frost', 'B'))]],
+  a_storm: [[1, cap, pc(tr('a_storm').relay)], [cap, pc(tr('a_storm').relay)], [pc(v('a_storm', 'A')), pc(tr('a_storm').relay)], [4, v('a_storm', 'B')]],
+  a_earth: [...both([]), [pc(v('a_earth', 'A'))], [cap, v('a_earth', 'B')]],
+  a_shadow: [...both([]), [pc(v('a_shadow', 'A'))], [v('a_shadow', 'B')]],
+  a_light: [...both([pc(au('a_light').traits.charged)]), [v('a_light', 'A')], [pc(v('a_light', 'B'))]],
 };
 DATA.BUILDINGS.forEach(b => {
   const r = RULES[b.id]; if (!r) return fail(b.id + ': add its numbers to RULES');
@@ -88,6 +100,7 @@ const BONUS = {
   Humans: [[pc(1 - G.discipline)], [pc(G.veteran)]], Elves: [[pc(G.swiftness - 1)], [3, 2]], Dwarves: [[pc(1 - G.masterCraft)], [2]], Orcs: [[1], [G.warDrumsEvery]],
   Undead: [[pc(G.reanimChance)], [G.colossusDeaths]], Demons: [[pc(1 - G.terror)], [G.hellgateEvery]], Fire: [[pc(G.wildfirePct), cap - 1], []], Frost: [[chill], [G.shatterStacks, 2]],
   Storm: [[pc(G.chainChance), 2], [G.thunderEvery]], Earth: [[pc(G.stoneskin)], []], Shadow: [[pc(G.evasion)], [2]], Light: [[], []],
+  Beastkin: [[pc(G.openStep), pc(G.openCap)], [G.stampedeEvery, G.stampedeTime]], Automata: [[pc(G.assembly)], []],
 };
 Object.keys(DATA.BONUS_INFO).forEach(k => { agree(k + ' bonus', DATA.BONUS_INFO[k][1], BONUS[k][0]); agree(k + ' bonus at 6', DATA.BONUS_INFO[k][2], BONUS[k][1]); });
 const Run = require(path.join(__dirname, '..', 'src', 'run.js')), RELICS = { r_lattice: [G.latticeReach], r_pennant: [pc(G.pennantStep)], r_lone: [G.loneN, G.loneEvery], r_stakes: [G.stakesTiles] };
