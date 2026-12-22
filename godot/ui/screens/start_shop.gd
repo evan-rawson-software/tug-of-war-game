@@ -50,13 +50,13 @@ func refresh() -> void:
 func _can_spend(run: Dictionary) -> bool:
 	return range(run.shop.items.size()).any(func(i): return Run.buyBlock(run, i) == "")
 
-# under the ribbon: the crowns left, the rule, and the free reroll until it is used
+# under the ribbon: the rule (the top bar shows the crowns left) and the free reroll until it is used
 func _purse(run: Dictionary) -> Control:
 	var h := Kit.hbox(14)
 	h.custom_minimum_size.y = 64
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(_third())
-	var line := Kit.hbox(12, [Kit.icon(Icons.run_icon("crown", 96), 34), Kit.label(str(int(run.crowns)), "Subhead"), Kit.spacer(6), Kit.label("Spend it or lose it", "Sub")])
+	var line := Kit.label("Spend it or lose it", "Sub")
 	h.add_child(centered(Kit.panel("Shade", line)))
 	var right := _third()
 	right.alignment = BoxContainer.ALIGNMENT_END

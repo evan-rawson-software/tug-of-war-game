@@ -622,7 +622,7 @@
     showScreen('screenRun');
     const body = $('runBody'), shop = run.shop, items = shop.items; body.innerHTML = '';
     if (!keep) startSel = { seed: run.seed, i: Math.max(0, items.findIndex((it, i) => !Run.buyBlock(run, i))) };
-    body.appendChild(el('div', 'banner', `<h2>${esc(NAMES.startShop)}</h2><div class="startCrowns">${crowns(run.crowns)}</div><div class="sub">Spend it or lose it</div>`));
+    body.appendChild(el('div', 'banner', `<h2>${esc(NAMES.startShop)}</h2><div class="sub">Spend it or lose it</div>`));
     const h = el('div', 'secH startH', '<span>For sale</span>');
     if (shop.rerolls > 0 && items.some(it => !it.sold)) {
       const b = btn('Free reroll', '', () => act(call('shopReroll')), 'btnRerollB'); b.dataset.pad = 'alt'; h.appendChild(b);

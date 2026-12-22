@@ -2477,6 +2477,7 @@
   },
   "NAMES": {
    "currency": "Crowns",
+   "startShop": "The Quartermaster",
    "shop": "Wayfarer's Market",
    "upgradeNode": "Tempering Anvil",
    "boss": "The Ashen Warlord",
