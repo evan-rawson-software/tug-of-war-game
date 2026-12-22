@@ -138,7 +138,7 @@
   }
 
   // ---------- cards ----------
-  // a card for lists that keep one card per building (upgrades): picture, name, icons, short ability, partner (cards.js)
+  // a card for lists that keep one card per building (upgrades): picture, name, icons, unit and short ability (cards.js)
   function buildingCard(def, p) {
     return el('div', 'card', Cards.compact(def, { title: `${upName(p)}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
   }
@@ -706,7 +706,7 @@
           b.setAttribute('aria-pressed', String(pick.tag === t)); b.dataset.tag = t; tags.appendChild(b);
         });
         body.appendChild(tags);
-        body.appendChild(el('div', 'stat', 'Units and ability stay the same; only the tag for bonuses and partners changes.'));
+        body.appendChild(el('div', 'stat', 'Its units and ability stay the same; only the bonus it counts for changes.'));
       }
     }
     const shown = p || entry(keys[0]), sd = shown && defOf(shown);

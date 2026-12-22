@@ -128,7 +128,7 @@ window.S3 = {
     <div class="titleRow"><button class="btn" id="btnLoadBack" hidden>Title</button><h1 id="loadH">Choose your loadout</h1><span class="chip">Prototype</span></div>
     <div class="mute small" id="loadSub">All numbers are placeholders and every building is a first draft.</div>
     <div class="panel" id="scout"></div>
-    <div class="small"><b>Pick up to 6 buildings.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 boosts that tag's units, 4 your whole army, 6 adds a perk. Partner: a touching building of the same element from another faction.</span></div>
+    <div class="small"><b>Pick up to 6 buildings.</b> <span class="mute">Bonuses count different buildings of a faction or element: 2 boosts that tag's units, 4 your whole army, 6 adds a perk.</span></div>
     <div class="filterRow"><span class="flabel">Faction</span><div id="filters" class="filters" role="group" aria-label="Filter by faction"></div></div>
     <div class="filterRow"><span class="flabel">Element</span><div id="filtersE" class="filters" role="group" aria-label="Filter by element"></div></div>
   </div>
@@ -179,10 +179,12 @@ window.S3 = {
 .pl{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--gold,#D9A441);color:#1a1206;font-weight:700;font-size:11px;margin-right:4px;vertical-align:middle}
 .pathChip{font-size:11px}
 .paths{margin-top:6px;font-size:12px;line-height:1.35}
-.paths .ph{font-weight:700;color:var(--gold);margin-bottom:2px}
+.paths .ph{font-weight:700;color:var(--gold);margin-bottom:4px}
 .insp .paths .ph{color:#7a4a12} /* gold text is unreadable on the parchment inspector */
-.paths .path{margin:2px 0}
-.paths .path.on{font-size:13px}
+.paths .pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px}
+.paths .path{padding:6px 8px;border:2px solid #8c6a2c;border-radius:8px;background:#00000014;overflow-wrap:anywhere}
+.paths .path .pn{margin-bottom:2px}
+.paths .or{align-self:center;font-weight:700;font-style:italic}
 #seen .scout{margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
 #baseWrap{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start}
 #grid,#foeGrid{--cs:min(52px,calc((100vw - 28px) / var(--gw,5) - 2px));display:grid;grid-template-columns:repeat(var(--gw,5),var(--cs));grid-template-rows:repeat(var(--gh,5),var(--cs));gap:2px;flex:0 0 auto}
@@ -505,19 +507,14 @@ body.incoop #s3Map .s3tip{top:112px}
 .ci.e{background:radial-gradient(circle at 35% 30%,#4a3f4e,#1b1520)}
 .ci.k{background:radial-gradient(circle at 35% 30%,#fbe3a2,#e8b84f 50%,#a8761f)}
 .ci.gem{background:none;border:none;box-shadow:none;color:var(--cb)}.ci.gem svg{width:20px;height:20px}
-.ci.ft{width:auto;height:22px;border-radius:11px;padding:0 6px 0 4px;gap:3px;background:#00000018;border:1px solid #6b4a2466;box-shadow:none;font-size:11px;color:inherit}
-.ci.ft svg{fill:currentColor;opacity:.75}
+.ci.ft{width:auto;height:auto;border-radius:0;margin-left:3px;background:none;border:none;box-shadow:none;color:inherit}
 .cb{display:flex;flex-wrap:wrap;gap:3px;align-items:center}
 .cs{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:700;font-size:13px}
-.cs svg{width:15px;height:15px;opacity:.8}.cs small{font-weight:400;font-size:11px;opacity:.8}
+.cs svg{width:17px;height:17px}.cs small{font-weight:400;font-size:11px;opacity:.8}
 .cu{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cst{display:flex;flex-wrap:wrap;gap:4px 12px}
 .ab{font-size:13px;line-height:1.35}
-.pt{font-size:13px;line-height:1.35;color:var(--mute)}
-.ptn{display:inline-flex;align-items:center;gap:4px;cursor:help;color:var(--text)}
-.ptn .ci{width:18px;height:18px}.ptn .ci svg{width:12px;height:12px}
-.ptn i{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;border-radius:3px;border:1px solid currentColor}
-.ptn i.on{color:#2e7d32}.ptn i.off{color:var(--mute)}
+.un{font-family:Cinzel,Georgia,serif}.cu .un{font-size:14px}.uf{margin-left:5px;font-size:12px;font-style:italic;color:var(--mute)}
 .pv{display:block;position:relative;aspect-ratio:6/5;width:100%;border-radius:7px;overflow:hidden;background:radial-gradient(ellipse at 50% 70%,#fff4d6,#d8c08e 70%,#b89a64);box-shadow:inset 0 0 0 1px #6b4a2455,inset 0 -6px 12px #7a512a33}
 .pv img,.pv svg.flat{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .pv>.tw,.pv>svg.ico{position:absolute;inset:0;margin:auto;display:flex;align-items:center;justify-content:center}
@@ -570,7 +567,7 @@ body.incoop #s3Map .s3tip{top:112px}
 .cc .ccT{display:flex;flex-direction:column;gap:4px;min-width:0}
 /* the build menu in battle: a small picture and badges */
 .bc .pv{width:100%;aspect-ratio:2/1;margin-bottom:3px}
-.bc .cb{margin:2px 0}.bc .ci{width:18px;height:18px}.bc .ci svg{width:12px;height:12px}
+.bc .cb{margin:2px 0}.bc .ci:not(.ft){width:18px;height:18px}.bc .ci:not(.ft) svg{width:12px;height:12px}
 @media (min-width:700px){.offer.wares{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.insp .pv.big{flex-basis:150px;width:150px}}
 </style>
 <script src="gamepad.js"></script>
