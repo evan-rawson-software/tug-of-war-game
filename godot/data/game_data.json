@@ -2621,18 +2621,7 @@
    "headStep": 1,
    "headStack": true,
    "headMax": 2,
-   "campLife": 1,
-   "bag": {
-    "w": 8,
-    "h": 6,
-    "start": [
-     5,
-     4
-    ],
-    "win": 2,
-    "elite": 4,
-    "midboss": 4
-   }
+   "campLife": 1
   },
   "NAMES": {
    "currency": "Crowns",
@@ -2794,6 +2783,17 @@
     "text": "once its tower drops below 40% life, its units deal 1.8x damage."
    }
   ],
-  "MAP_STRAIGHT": 0.85
+  "MAP_STRAIGHT": 0.85,
+  "BAG": {
+   "w": 8,
+   "h": 6,
+   "start": [
+    5,
+    4
+   ],
+   "win": 2,
+   "elite": 4,
+   "midboss": 4
+  }
  }
 }

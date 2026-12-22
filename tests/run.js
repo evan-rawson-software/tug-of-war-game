@@ -1,5 +1,5 @@
 // Headless bot runs through whole runs, with real Game battles. Usage: node tests/run.js [runs]
-const D = require('../src/data.js'); const G = require('../src/sim.js'); const Run = require('../src/run.js');
+const D = require('../src/data.js'); const G = require('../src/sim.js'); const Run = require('../src/run.js'); const Bag = require('../src/bag.js');
 const RUNS = +process.argv[2] || 100;
 const assert = (c, m) => { if (!c) throw new Error(m); };
 
@@ -92,13 +92,14 @@ function checkRun(run) {
   assert(new Set(run.pool.map(e => e.key)).size === run.pool.length, 'pool keys unique');
   assert(new Set(run.pool.map(e => e.id)).size === run.pool.length, 'one entry per building');
   assert(new Set(run.relics).size === run.relics.length, 'relics unique');
+  assert(Bag.valid(run, Bag.layoutOf(run)), 'every building has its place in the inventory');
   for (const k of ['hp', 'dmg', 'bought']) assert(Number.isFinite(run.tower[k]), 'tower NaN');
   for (const e of run.pool) { const d = Run.defFor(e); assert(d && d.faction === e.faction && d.element === e.element, 'defFor'); if (d.unit) assert(Number.isFinite(d.unit.hp + d.unit.dmg), 'unit NaN'); assert(Number.isInteger(e.head) && e.head >= 0 && e.up === undefined, 'head start, no old A/B upgrade'); }
 }
 // drop registered variants, as a fresh page load would, so a reloaded run must register them again
 function forgetVariants() { for (const id of Object.keys(G.DEF)) if (id.includes('#')) delete G.DEF[id]; }
 
-const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, startBuys: 0, spawnerBlocks: 0, crownsLost: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
+const ends = {}, battlesDone = [], rounds = [], crowns = [], counts = { midbossFights: 0, midbossPrizes: 0, campLife: 0, campHead: 0, campShop: 0, headBattles: 0, pathPicks: 0, enemyPaths: 0, dealsTaken: 0, startRerolls: 0, startBuys: 0, spawnerBlocks: 0, noRoom: 0, soldForRoom: 0, crownsLost: 0, picks: 0, upgradesPicked: 0, skips: 0, rerolls: 0, shopBuys: 0, shopSells: 0, relicsBought: 0, towerBuys: 0, retags: 0, eventUps: 0, upgradeNodes: 0, leaves: 0, eliteRelics: 0, variantBattles: 0, relicBattles: 0 };
 const rarity = { win: [], elite: [] };
 let wonRuns = 0, battleWins = 0, battleCount = 0, bossFights = 0;
 // forced: no real battle (outcome is a coin flip weighted to winning), used to reach every ending quickly
@@ -159,7 +160,13 @@ function playRun(s, forced, tally) {
         const i = Math.floor(r() * o.upgrades.length), e = Run.entry(run, o.upgrades[i]), h0 = Run.headOf(e);
         assert(Run.pick(run, 'upgrade', i) && Run.headOf(Run.entry(run, e.key)) === h0 + Run.RUN_CFG.headStep, 'pick head start'); counts.upgradesPicked++; continue;
       }
-      if (o.buildings.length) { assert(Run.pick(run, 'building', Math.floor(r() * o.buildings.length)), 'pick building'); counts.picks++; continue; }
+      if (o.buildings.length) {
+        const i = Math.floor(r() * o.buildings.length), n0 = run.pool.length;
+        if (Bag.spot(run, o.buildings[i])) { assert(Run.pick(run, 'building', i), 'pick building'); counts.picks++; continue; }
+        counts.noRoom++; assert(!Run.pick(run, 'building', i) && run.pool.length === n0 && Run.needsRoom(run), 'no room: refused, nothing changed');
+        if (run.pool.length > 3 && r() < 0.5) { const e = run.pool[Math.floor(r() * run.pool.length)], v = Run.sellValue(run, e.key), c0 = run.crowns; assert(Run.canSell(run) && Run.shopSell(run, e.key) && run.crowns === c0 + v, 'sell to make room'); counts.soldForRoom++; continue; }
+      }
+      if (o.canSkip) { assert(Run.skip(run), 'skip without room'); counts.skips++; continue; }
       assert(Run.skip(run), 'skip empty offer'); counts.skips++; continue;
     }
     if (run.phase === 'map') {

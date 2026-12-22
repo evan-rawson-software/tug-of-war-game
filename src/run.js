@@ -88,11 +88,7 @@
     // the rest sites (Evan, 2026-12-19: "Both"; the camp before each boss and the one on the way): one of a life back (up to `lives`), a free head start (as at the
     // Tempering Anvil, up to headMax), or a market. campLife is a placeholder.
     campLife: 1,
-    // the inventory (src/bag.js; Evan, 2026-12-21: "a new inventory that is a grid itself", "Limited space"): a w by h grid whose
-    // start corner block is open when the run begins; every battle won opens more tiles. All of these numbers are placeholders.
-    bag: { w: 8, h: 6, start: [5, 4], win: 2, elite: 4, midboss: 4 },
   };
-  Bag.init(RUN_CFG.bag);
 
   // ---- names Claude made up (listed in docs/run-layer.md) ----
   const NAMES = {
@@ -487,7 +483,7 @@
       const elite = n.type === 'elite', mid = n.type === 'midboss';
       const c = RUN_CFG.winCrowns + (elite ? RUN_CFG.eliteCrowns : mid ? RUN_CFG.midboss.crowns : 0);
       gain(run, c);
-      const room = Bag.grow(run, elite ? RUN_CFG.bag.elite : mid ? RUN_CFG.bag.midboss : RUN_CFG.bag.win);
+      const room = Bag.grow(run, elite ? Bag.CFG.elite : mid ? Bag.CFG.midboss : Bag.CFG.win);
       // an elite win offers relics to pick 1 from (owner's decision after the tenth playtest, "Pick of three"); it is taken before the building.
       // The mid-run boss pays the same relic pick, then a pick of Gold buildings (its prize, Evan: "a relic plus a Gold building").
       const relics = elite || mid ? shuffle(run, RELICS.filter(r => !run.relics.includes(r.id))).slice(0, RUN_CFG.eliteRelicChoices).map(r => r.id) : [];

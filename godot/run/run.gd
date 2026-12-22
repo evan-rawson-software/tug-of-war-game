@@ -796,7 +796,7 @@ static func finishBattle(run: Dictionary, won: bool) -> bool:
 		var mid: bool = n.type == "midboss"
 		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0))
 		gain(run, c)
-		var room := Bag.grow(run, int(C.bag.elite if elite else (C.bag.midboss if mid else C.bag.win)))
+		var room := Bag.grow(run, int(Bag.cfg()["elite" if elite else ("midboss" if mid else "win")]))
 		var relics = []
 		if elite or mid:
 			var free = RELICS().filter(func(r): return not run.relics.has(r.id))

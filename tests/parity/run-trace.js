@@ -2,7 +2,7 @@
 // godot/tests/run_parity_trace.gd does the same with the Godot port; tests/parity/run-compare.sh diffs them.
 // Battles are not fought here (tests/parity/compare.sh covers them): a seeded coin decides each battle.
 // Usage: node tests/parity/run-trace.js [first seed] [count] [--show seed step]
-const R = require('../../src/run.js');
+const R = require('../../src/run.js'), B = require('../../src/bag.js');
 const hexOf = v => { const b = Buffer.alloc(8); b.writeDoubleLE(+v); return b.toString('hex'); };
 // a canonical text of any JSON value: keys sorted, whole numbers as integers, other numbers as their exact bits
 function canon(v) {
@@ -28,7 +28,11 @@ function step(run, r, out) {
     if (o.buildings.length && R.pick(run, 'building', ri(r, o.buildings.length))) return true;
     return o.canSkip ? R.skip(run) : R.pick(run, 'building', 0);
   }
-  if (run.phase === 'map') { const nx = R.reachable(run); return R.travel(run, nx[ri(r, nx.length)]); }
+  if (run.phase === 'map') {
+    if (run.pool.length) { // move a building about in the inventory: most tries don't fit
+      const l = B.layoutOf(run); l[run.pool[ri(r, run.pool.length)].key] = [ri(r, 9) - 1, ri(r, 7) - 1, ri(r, 4)]; out.push('move ' + (R.arrange(run, l) ? 1 : 0));
+    }
+    const nx = R.reachable(run); return R.travel(run, nx[ri(r, nx.length)]); }
   if (run.phase === 'loadout') {
     const keys = run.pool.map(e => e.key); for (let i = keys.length - 1; i > 0; i--) { const j = ri(r, i + 1); const t = keys[i]; keys[i] = keys[j]; keys[j] = t; }
     const s = R.battleSetup(run, keys.slice(0, 6)); out.push('setup ' + fnv(canon(s)));

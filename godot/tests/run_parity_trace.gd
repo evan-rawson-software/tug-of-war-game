@@ -3,6 +3,7 @@
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
+const Bag := preload("res://godot/run/bag.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Rng := preload("res://godot/sim/rng.gd")
 
@@ -59,6 +60,13 @@ static func step(run: Dictionary, r: Lcg, out: Array) -> bool:
 		if o.buildings.size() and Run.pick(run, "building", ri(r, o.buildings.size())): return true
 		return Run.skip(run) if o.canSkip else Run.pick(run, "building", 0)
 	if run.phase == "map":
+		if run.pool.size(): # move a building about in the inventory: most tries don't fit
+			var l = Bag.layout_of(run)
+			var k = run.pool[ri(r, run.pool.size())].key
+			var mx = ri(r, 9) - 1
+			var my = ri(r, 7) - 1
+			l[k] = [mx, my, ri(r, 4)]
+			out.append("move " + ("1" if Run.arrange(run, l) else "0"))
 		var nx = Run.reachable(run)
 		return Run.travel(run, nx[ri(r, nx.size())])
 	if run.phase == "loadout":

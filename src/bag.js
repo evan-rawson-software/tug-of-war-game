@@ -1,15 +1,18 @@
 // The inventory: a grid that holds every building copy you own, each in its real shape (Evan, 2026-12-21: "a new
 // inventory that is a grid itself", then "Limited space"). Rules only, no DOM. godot/run/bag.gd is a line-by-line port.
 // run.bag = { open }: how many of the grid's tiles are open. They open in one fixed order, starting from the
-// RUN_CFG.bag.start corner block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
+// CFG.start corner block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
 // shape turned r quarter turns clockwise. A building only joins the pool when it has a place.
 // "layout" below is { pool key: [x, y, r] } for the whole pool, plus "new" for a building being taken.
 (function (root) {
   const inNode = typeof module !== 'undefined' && module.exports;
   const D = inNode ? require('./data.js') : root.DATA;
   const NEW = 'new', BASE = {}; D.BUILDINGS.forEach(b => { BASE[b.id] = b; });
-  let CFG = null, ORDER = null;
-  const init = c => { CFG = c; ORDER = null; }; // run.js hands over RUN_CFG.bag
+  // a w by h grid whose start corner block is open when the run begins; every battle won opens more tiles (win, elite and
+  // midboss). Every number is a placeholder. Kept out of RUN_CFG because it doesn't shape battles, so the Echoes' rules version
+  // doesn't change with it.
+  const CFG = { w: 8, h: 6, start: [5, 4], win: 2, elite: 4, midboss: 4 };
+  let ORDER = null;
 
   // the grid's tiles in the order they open: the start block, then ring after ring: down its right side, then along its foot
   function order() {
@@ -123,6 +126,6 @@
     for (const e of run.pool) { e.at = snug(openTiles(run), used, shape(BASE[e.id])); if (e.at) for (const c of tilesAt(BASE[e.id], e.at)) used.add(id(c[0], c[1])); }
   }
 
-  const Bag = { NEW, init, order, total, startOpen, openTiles, grow, shape, turned, turns, tilesAt, taken, layoutOf, fits, spot, valid, arrange, makePlace, pack, settle, id };
+  const Bag = { NEW, CFG, reset: () => { ORDER = null; }, order, total, startOpen, openTiles, grow, shape, turned, turns, tilesAt, taken, layoutOf, fits, spot, valid, arrange, makePlace, pack, settle, id };
   if (inNode) module.exports = Bag; else root.Bag = Bag;
 })(typeof window !== 'undefined' ? window : globalThis);

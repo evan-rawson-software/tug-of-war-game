@@ -30,7 +30,7 @@ function playerStep(coop, p, r) {
       if (r() < 0.1 && o.canSkip) return Coop.act(coop, p, 'skip');
       if (r() < 0.1 && Coop.act(coop, p, 'reroll', ['buildings'])) return true;
       if (o.upgrades.length && r() < 0.5) return Coop.act(coop, p, 'pick', ['upgrade', 0]); // a head start
-      return Coop.act(coop, p, 'pick', ['building', Math.floor(r() * o.buildings.length)]);
+      return Coop.act(coop, p, 'pick', ['building', Math.floor(r() * o.buildings.length)]) || Coop.act(coop, p, 'skip'); // no room for it: skip
     }
     if (run.phase === 'shop') { for (let i = 0; i < run.shop.items.length; i++) if (r() < 0.3) Coop.act(coop, p, 'shopBuy', [i]); return Coop.act(coop, p, 'leave'); }
     if (run.phase === 'event') {
