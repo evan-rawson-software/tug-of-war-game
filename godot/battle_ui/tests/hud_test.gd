@@ -44,6 +44,19 @@ func _run() -> void:
 	ctl.set_speed(2); s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	ok(Ctl.speed == 2, "the speed the player picked is kept in the next battle")
 
+	# the lane's edge wanders, but never in over the ground units walk on, at every lane width (co-op's is wider)
+	var fl = load("res://godot/battle/battle_field.gd").new()
+	for lh in [7.0, 10.5, 14.0, 17.5]:
+		fl.lane_half = lh
+		for sd in [-1, 1]:
+			var lo := INF; var hi := 0.0
+			for i in 536:
+				var e: float = fl.edge(-26.75 + i * 0.1, sd)
+				lo = minf(lo, e); hi = maxf(hi, e)
+			ok(lo >= lh * 0.85 + 0.45, "lane %s side %d: the edge stays off the walking ground (%.2f)" % [lh, sd, lo])
+			ok(hi - lo > 1.5, "lane %s side %d: the edge isn't straight (%.2f)" % [lh, sd, hi - lo])
+	fl.free()
+
 	# e) and f) no idle hint, no income line
 	ctl.deselect(); await frames()
 	var t := all_text(hud.root)

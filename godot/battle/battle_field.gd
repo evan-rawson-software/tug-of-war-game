@@ -78,20 +78,54 @@ func _build_ground() -> void:
 		y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(y)
 
+# The lane's edge wanders (Evan, 2026-12-21: "make the edges of the lane look a little less straight"): only ever outward,
+# so the ground units walk on (lat up to lane_half) is always road. edge(x, side): how far from the lane's middle the
+# floor reaches there, side -1 the far edge, 1 the near one. The two sides wander on their own.
+var _wander: Array = []
+func edge(x: float, side: int) -> float:
+	if _wander.is_empty():
+		for i in 4:
+			var n := FastNoiseLite.new(); n.noise_type = FastNoiseLite.TYPE_SIMPLEX; n.fractal_type = FastNoiseLite.FRACTAL_NONE
+			n.seed = [5, 23, 41, 67][i]; n.frequency = 0.045 if i < 2 else 0.14
+			_wander.append(n)
+	var k := 0 if side < 0 else 1
+	var slow: float = _wander[k].get_noise_1d(x) * 0.5 + 0.5       # long bays and bulges
+	var fast: float = _wander[2 + k].get_noise_1d(x) * 0.5 + 0.5   # smaller bites on top
+	var out := 3.0 * smoothstep(0.18, 0.85, slow) + 1.1 * (fast - 0.35)
+	var e := lane_half * L.SZ + 0.75 + maxf(0.0, out)
+	# past the towers, where nobody walks, the road narrows to an uneven end
+	var past := smoothstep(L.TOWER_X[1] + 0.8, L.TOWER_X[1] + 6.0, absf(x))
+	return e * (1.0 - past * (0.30 + 0.35 * fast))
+
 # a flat strip under the lane. Its shader (road.gdshader) lays the painting by world position and fades it raggedly into
 # the grass, so it only needs to know how far each point is from the strip's sides (UV.x) and ends (UV.y). It runs on a
-# little past both towers, to meet the base's plot.
+# little past both towers, to meet the base's plot. Beside it lie a few worn patches where the road has spread.
+const SKIRT := 1.1
 func _build_road() -> void:
-	var hx: float = L.TOWER_X[1] + 5.2
-	var hz := (2 * (lane_half * L.SZ) + 1.2) / 2.0 + 1.1
+	var hx: float = L.TOWER_X[1] + 6.2
 	var verts := PackedVector3Array(); var nors := PackedVector3Array(); var uvs := PackedVector2Array(); var ind := PackedInt32Array()
-	for x in [-hx, 0.0, hx]:
-		for z in [-hz, 0.0, hz]:
-			verts.append(Vector3(x, 0, z)); nors.append(Vector3.UP); uvs.append(Vector2(hz - absf(z), hx - absf(x)))
-	for i in 2:
-		for j in 2:
-			var a := i * 3 + j; var b := a + 3
+	var cols := 132
+	for i in cols + 1:
+		var x := lerpf(-hx, hx, float(i) / cols)
+		var a := edge(x, -1) + SKIRT; var b := edge(x, 1) + SKIRT
+		for v in [[-a, 0.0], [-a + 3.0, 3.0], [b - 3.0, 3.0], [b, 0.0]]:
+			verts.append(Vector3(x, 0, v[0])); nors.append(Vector3.UP); uvs.append(Vector2(v[1], hx - absf(x)))
+	for i in cols:
+		for j in 3:
+			var a := i * 4 + j; var b := a + 4
 			ind.append_array([a, b, a + 1, b, b + 1, a + 1])   # clockwise from above: Godot's front
+	var r := Kit.rng(29)
+	for i in 14:
+		var x: float = lerpf(-25.0, 25.0, (i + r.call() * 0.8) / 14.0)
+		var sd := -1 if r.call() < 0.5 else 1
+		var c := Vector2(x, sd * (edge(x, sd) + lerpf(0.9, 2.6, r.call())))
+		var rx: float = lerpf(1.5, 2.8, r.call()); var rz: float = rx * lerpf(0.55, 0.8, r.call())
+		var o := verts.size()
+		verts.append(Vector3(c.x, 0, c.y)); nors.append(Vector3.UP); uvs.append(Vector2(rz, 9))
+		for k in 14:
+			var q := c + Vector2(cos(k / 14.0 * TAU) * rx, sin(k / 14.0 * TAU) * rz) * lerpf(0.8, 1.15, r.call())
+			verts.append(Vector3(q.x, 0, q.y)); nors.append(Vector3.UP); uvs.append(Vector2(0, 9))
+			ind.append_array([o, o + 1 + k, o + 1 + (k + 1) % 14])
 	road.mesh = _floor_mesh(verts, nors, uvs, ind)
 	if road.material_override == null:
 		var rm := ShaderMaterial.new(); rm.shader = ROAD_SHADER
@@ -102,6 +136,7 @@ func _build_road() -> void:
 		rm.set_shader_parameter("noise", _noise_tex())
 		rm.render_priority = -10
 		road.material_override = rm
+	(road.material_override as ShaderMaterial).set_shader_parameter("walk", Vector2(L.TOWER_X[1], lane_half * L.SZ + 0.45))
 	road.position.y = 0.012
 
 static func _floor_mesh(verts: PackedVector3Array, nors: PackedVector3Array, uvs: PackedVector2Array, ind: PackedInt32Array) -> ArrayMesh:
@@ -134,7 +169,8 @@ func set_base_box(r: Rect2) -> void:
 		var d := Vector2(cos(a), sin(a))
 		# a rounded square: the box's edge in this direction, then a skirt for the ragged rim
 		var k := 1.0 / maxf(absf(d.x) / (r.size.x / 2), absf(d.y) / (r.size.y / 2))
-		for p in [[k + 0.2, 1.7], [k + 1.9, 0.0]]:
+		var spread := 1.9 + 1.5 * (0.5 + 0.5 * sin(a * 3.0 + 0.7) * cos(a * 5.0 + 1.9))   # its rim wanders like the road's
+		for p in [[k + 0.2, spread - 0.2], [k + spread, 0.0]]:
 			var q: Vector2 = c + d * p[0]
 			verts.append(Vector3(q.x, 0, q.y)); nors.append(Vector3.UP); uvs.append(Vector2(p[1], 9))
 	for i in n:
@@ -610,6 +646,15 @@ func birch(K) -> void:
 		K.add(K.lumpy(0.5 - i * 0.08, 0.14, 1, true), "#a7cc5c" if i == 2 else "#8fbf4f", "leaf", Vector3((r.call() - 0.5) * 0.2, 2.0 + i * 0.55, (r.call() - 0.5) * 0.2), Vector3.ZERO, Vector3(1, 1.35, 1))
 	K.pop()
 
+# the furthest the edge reaches within rad of x, so nothing stands on the road where it bulges
+func _edge_near(x: float, rad: float, side: int) -> float:
+	return maxf(edge(x, side), maxf(edge(x - rad, side), edge(x + rad, side)))
+
+# a paving stone that has worked loose from the road, half sunk in the grass
+func stray_stone(K) -> void:
+	var s: float = 0.22 + K.r.call() * 0.3
+	K.add(Kit.cyl(s, s * 1.15, 0.12, 6), "#9a9282" if K.r.call() < 0.6 else "#857c6e", "stone", Vector3(0, 0.03, 0), Vector3((K.r.call() - 0.5) * 0.3, 0, (K.r.call() - 0.5) * 0.3), Vector3(1, 1, 0.6 + K.r.call() * 0.35))
+
 func tuft(K) -> void:
 	var r: Callable = K.r
 	if r.call() < 0.6:
@@ -632,7 +677,6 @@ func build_scenery(seed_value: int) -> void:
 	var K := Kit.new((seed_value * 2654435761) & 0xFFFFFFFF if seed_value else 7)
 	var r: Callable = K.r
 	var lane_len: float = L.TOWER_X[1] - L.TOWER_X[0] + 6
-	var half := (2 * (lane_half * L.SZ) + 1.2) / 2.0
 	var used: Array = []
 	var shadows: Array = []   # [x, z, size]
 	var fires: Array = []
@@ -653,7 +697,7 @@ func build_scenery(seed_value: int) -> void:
 		for t in 40:
 			var x: float = lerpf(x0, x1, r.call())
 			var sd: int = side if side else (-1 if r.call() < 0.5 else 1)
-			var z: float = sd * (half + lerpf(d0, d1, r.call()))
+			var z: float = sd * (_edge_near(x, rad, sd) + lerpf(d0, d1, r.call()))
 			if is_free.call(x, z, rad):
 				put.call(make, x, z, rad, r.call() * 6, shadow)
 				return Vector3(x, 0, z)
@@ -673,7 +717,7 @@ func build_scenery(seed_value: int) -> void:
 		var sx := -1 if i == 0 else 1
 		var bx: float = L.TOWER_X[i]
 		for sz in [-1, 1]:
-			put.call(func(): banner(K, T.main), bx - sx * 2.5, sz * (half + 0.7), 0.5, 0.0 if sz < 0 else PI, 0.0)
+			put.call(func(): banner(K, T.main), bx - sx * 2.5, sz * (edge(bx - sx * 2.5, sz) + 0.6), 0.5, 0.0 if sz < 0 else PI, 0.0)
 		if i == 0 and base_box.has_area(): continue
 		var cx := bx + sx * 7
 		put.call(func(): return fire(K), cx, -2.5, 1.1, 0.0, 1.2)
@@ -702,10 +746,15 @@ func build_scenery(seed_value: int) -> void:
 		if m == "well" or m == "cart":
 			place.call(func(): fence(K, 5.5), 3.0, at.x - 5, at.x + 5, 4, 9, signi(int(signf(at.z))), 0.0)
 	# a ragged edge on the road: grass tufts and pebbles right on its border
-	for i in 90:
+	for i in 150:
 		var x := lerpf(-span + 3, span - 3, r.call())
-		var z: float = (-1 if r.call() < 0.5 else 1) * (half + (r.call() - 0.6) * 0.9)
-		K.push(Vector3(x, 0, z)); tuft(K); K.pop()
+		var sd := -1 if r.call() < 0.5 else 1
+		# never in on the ground units walk on
+		var z: float = sd * maxf(lane_half * L.SZ + 0.6, edge(x, sd) + lerpf(-0.7, 0.9, r.call()))
+		K.push(Vector3(x, 0, z), Vector3(0, r.call() * 6, 0))
+		if i % 3: tuft(K)
+		else: stray_stone(K)
+		K.pop()
 	# the lane's edges: rocks, bushes, flowers, mushrooms, stumps
 	var small := ["rocks", "rocks", "bush", "bush", "flowers", "flowers", "mushrooms", "stump"]
 	for i in 40:
