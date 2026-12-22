@@ -35,6 +35,10 @@ WELD = {'o_earth'}
 # buildings, second half: the ghoul, the wight and the rimefiend that stand on their buildings
 KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
 
+# the two newest factions: the works' lens and grate, the burrow's ears
+KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',)})
+BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
+
 
 def building_target(slug):
     # a building's light copy by how many tiles it covers: long shapes need more to keep their outline
