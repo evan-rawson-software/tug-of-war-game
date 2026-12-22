@@ -21,6 +21,8 @@ KEEP = {'dawn_cannon': ('g_', 'l_'), 'bonehurler': ('w_', 'p_'), 'doomflinger': 
         'frostwing': ('rider', 'rchest', 'rhead', 'rarm', 'rfore', 'rhand', 'blade', 'sash'),
         'thunder_rider': ('rider', 'rchest', 'head', 'rarm', 'rfore', 'rhand', 'shield')}
 KEEP_SHARE = 0.3
+# buildings: the Boneyard's bent arm is its shape, the Pale Sanctum's priest its unit
+KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',)})
 
 
 def tris_of(o):
