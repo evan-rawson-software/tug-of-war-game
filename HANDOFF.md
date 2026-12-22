@@ -46,27 +46,27 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 - `docs/screen-rules.md`: the rules for every screen.
 - `docs/building-roster.md`: the 36 buildings, generated from `src/data.js`.
 - `docs/playtests.md`: the critic playtests, the scores, and what was done after each.
-- **The game** is the Godot 4.7 project (`godot/`, main scene `godot/ui/main.tscn`). It is the version that ships.
-- **The browser demo** (`src/`) has the same rules and is live at https://evan-rawson-software.github.io/tug-of-war-game/, rebuilt from `main` on every push. It keeps an older look in places, like its 3D run map.
+- **The game** is the Godot 4.7 project (`godot/`, main scene `godot/ui/main.tscn`). It is the only version.
+- **The browser demo is gone** (Evan, 2026-12-22: "Get rid of the browser demo and it's code"). `src/` holds only its rules files, which the data export, the test runs and the sims still use. They go once Godot does that work itself; the README says which file waits for what. Don't build screens in JavaScript.
 - **Models:** Blender scripts in `tools/blender/v2/` make the Warband set the game uses; Classic, the first set, stays for comparing (`docs/art-sets.md`). After rebuilding a unit, run its `lod.py` and `node tests/unit-models.js`.
 - Plans, undecided unless listed in the decisions: [Godot port and Steam](https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s), [Echoes](https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH).
 - The Claude Project "Tug Of War Game" holds older copies of the docs and the first four playtest reports. Trust the repo.
 
 ## Changing rules or numbers
 
-1. The rules live twice: `src/` and a line-by-line port in `godot/sim/` and `godot/run/`. Change both the same way. Numbers and card texts are exported from `src/data.js` and `src/cards.js`, never typed into Godot.
+1. Until `src/` is gone, the rules live twice: there and, line by line, in `godot/sim/` and `godot/run/`. Change both the same way. Numbers and card texts are exported from `src/data.js` and `src/cards.js`, never typed into Godot.
 2. Run the four commands under "After changing rules or numbers" in the README, in order. Skipping them makes Echo battles quietly fall back to the AI.
 3. Run the node tests, the three parity scripts and the Godot tests.
 4. Two branches that both change rules each rebuild the Echoes, so rebuild them again after merging.
 
 ## Where things stand (2026-12-22)
 
-A whole run plays in both versions, and all of this is on `main`:
+A whole run plays, and all of this is on `main`:
 
 - The starting shop, the War Map, 36 shaped buildings with Warband models, the new battle HUD and RTS controls, and Evan's notes applied to every screen, all from 2026-12-21 and 22. Partners (bonuses for touching buildings) and economy buildings are gone.
 - Every copy you own can be placed once per battle, the whole deck comes along, and each copy has its own rolled health and damage with a colour for how good the roll is.
 - Upgrade paths, unit abilities, head starts capped at 2 levels, two acts with rest sites, 12 tag relics and 5 rule relics (Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm, Lone Banner).
-- Co-op by Steam lobby, local network or the demo's room code. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
+- Co-op by Steam lobby or local network. Echoes. The Guide, Run history, Accessibility, controller and Steam Deck controls, music and sound.
 
 Bots win 47% of whole runs; the aim is 45 to 50%.
 
@@ -82,7 +82,7 @@ Bots win 47% of whole runs; the aim is 45 to 50%.
 
 ## How testing has worked
 
-1. After a change, run the checks above, push to `main`, and check the live demo page.
+1. After a change, run the checks above and push to `main`. There is no live page: to play, open the project in Godot or use a Windows or Linux build.
 2. For feedback he asks for "the critic": his skill `my-taste-game-critic`. Start a separate agent that loads the skill, plays the game through its interface, adds simulated runs, and reports a verdict, the top problems with fixes, the scorecard against earlier rounds, a fix check and bugs.
 3. Save the report in `docs/`, add its summary to `docs/playtests.md`, then tell him the result. Fix the bugs right away (rule 10); bring design problems to him one at a time (rules 2 and 3).
 
@@ -92,7 +92,7 @@ Verdict so far: "Would try a few runs", eleven times running. Latest scores (202
 
 - Test co-op between two real devices, and Steam co-op with a running Steam client.
 - Steamworks sign-up is Evan's own step ($100, tax form, identity check). The reminder was sent on 2026-12-19. Until then the game uses Valve's test app 480; `godot/steam/README.md` says what to switch.
-- Freeze the browser demo and replace it with a Godot web build. Decided, not done: both versions are still being changed.
+- Finish removing the browser demo: make Godot the source of the numbers and the place the tests and sims run, then delete `src/`, `tests/parity/` and the export tools.
 - The daily run, difficulty tiers and building unlocks wait for the Steam release (Evan: "Wait for Steam").
 - Bots beat Echoes more often than the AI (68% against 43% in the test), partly because Echoes get no floor bonuses. A design question to raise with him.
 
