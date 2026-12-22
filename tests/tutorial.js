@@ -74,8 +74,7 @@ async function open(storage, query, webdriver) {
   click($('btnTravel')); await tick(); await tick();
   ok(!on() || h() !== 'The run map', 'the map chapter ends on leaving the map');
   if (/battle|elite/.test(nodeType)) {
-    // the first battles skip the loadout screen, since the whole deck fits (Evan: "Skip it while it fits")
-    ok(w.__run.pool.length <= w.Run.RUN_CFG.loadout && $('screenLoadout').hidden, 'a small deck goes straight to the battle');
+    ok($('screenLoadout').hidden && !$('screenBattle').hidden, 'a fight goes straight to the battle');
     await waitFor('Two towers');
     ok(h() === 'Two towers', 'build chapter starts in the battle: ' + h());
     await readChapter('Your base');

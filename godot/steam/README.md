@@ -31,7 +31,7 @@ request id, so the service sends one such request at a time, each with a 20 seco
 ## Echoes through Steam
 
 No server of our own. Per rules version and floor there is one leaderboard, made by the game the first time it is
-needed: `echo-v<rules>-floor<NN>`, for example `echo-v1-1k6jv4k-floor03`. The rules version is the demo's
+needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rules version is the demo's
 (`src/echo.js` `rulesVersion()`) as long as `godot/data/game_data.json` is the file the training Echoes were exported
 with; otherwise the game makes up its own version and never mixes Echoes of different rules.
 
@@ -94,7 +94,7 @@ with the Steam client running.
 
 ## Co-op through Steam
 
-`godot/net/steam_transport.gd` is the co-op room's Steam transport (the other is `enet_transport.gd`, Direct IP). It
+`godot/net/steam_transport.gd` is the co-op room's Steam transport (the other is `enet_transport.gd`, Direct IP, shown to players as "Local network"). It
 reaches Steam only through `SteamService.api()`, and `SteamService.launch_lobby()` reads `+connect_lobby <id>`.
 
 - Host: `createLobby` (friends-only, or public), then lobby data `tow` = 1, `tow_code` = the 4-letter room code,
@@ -106,7 +106,7 @@ reaches Steam only through `SteamService.api()`, and `SteamService.launch_lobby(
 - Messages: `sendMessageToUser` (reliable, auto-restart, channel 3) and `receiveMessagesOnChannel(3)`; the host
   accepts a session only from a member of its lobby, and a guest only from the lobby's owner. Members leaving
   (`lobby_chat_update`) or a failed session count as that player leaving.
-- Offline (no Steam client): the co-op screen greys out the Steam buttons and offers Direct IP.
+- Offline (no Steam client): the co-op screen greys out the Steam buttons and offers "Local network".
 
 Not yet tried against a running Steam client; the ENet transport carries the same room protocol and is what the
 automated tests use (`godot/tests/coop_net_test.gd`, `godot/ui/tests/coop_ui_test.gd`).

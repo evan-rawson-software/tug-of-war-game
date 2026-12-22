@@ -190,10 +190,6 @@ func play_run(r: int) -> void:
 				ok(not reach.any(func(k): return s._map.card.intersects(s._map.stop_rect(int(k)))), "the pop-up hides none of the stops you can pick")
 				tb.pressed.emit()
 				await frames(3)
-			"loadout":
-				var sb := find_button(s, "Fight")
-				ok(sb != null and not sb.disabled, "the loadout can start the battle")
-				sb.pressed.emit()
 			"standin":
 				# once per run: a battle left half way counts as a loss on Continue
 				if not did_reload and r == 0:
@@ -572,6 +568,7 @@ func build_turn(scr, ctl, rr: RandomNumberGenerator) -> void:
 	if rr.randf() < 0.2: ctl.upgrade_tower()
 	for k in 4:
 		var ids: Array = ctl.loadout_ids()
+		if ids.is_empty(): break
 		ctl.pick_card(ids[rr.randi() % ids.size()])
 		if rr.randf() < 0.3: ctl.turn()
 		var cells: Array = ctl.ok_cells().keys()
@@ -594,7 +591,7 @@ func guide_check(scr, ctl) -> void:
 				if st.has("target") and st.target != "placed" and st.target != "startRound":
 					ok(g._present(st.target), "the Guide finds %s on the battle screen" % st.target)
 	gs.guide.done = false
-	gs.guide.seen = ["welcome", "startShop", "map", "loadout"]
+	gs.guide.seen = ["welcome", "startShop", "map"]
 	main.instant = false
 	g.on_screen("build")
 	await frames(4)
@@ -605,7 +602,7 @@ func guide_check(scr, ctl) -> void:
 		var st: Dictionary = g.chapter.steps[g.step]
 		if st.get("until", "") == "placed":
 			var cells: Array = ctl.ok_cells().keys()
-			if ctl.sel_card == "": ctl.pick_card(ctl.loadout_ids()[0]); cells = ctl.ok_cells().keys()
+			if ctl.sel_card == "" and not ctl.loadout_ids().is_empty(): ctl.pick_card(ctl.loadout_ids()[0]); cells = ctl.ok_cells().keys()
 			if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
 			await frames(3)
 		elif st.get("advance", "") == "tap":

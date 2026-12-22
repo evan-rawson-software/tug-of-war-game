@@ -33,7 +33,6 @@ const SCREENS := {
 	"title": preload("res://godot/ui/screens/title.gd"),
 	"offer": preload("res://godot/ui/screens/offer.gd"),
 	"map": preload("res://godot/ui/screens/map.gd"),
-	"loadout": preload("res://godot/ui/screens/loadout.gd"),
 	"shop": preload("res://godot/ui/screens/shop.gd"),
 	"start_shop": preload("res://godot/ui/screens/start_shop.gd"),
 	"event": preload("res://godot/ui/screens/event.gd"),
@@ -507,7 +506,7 @@ func go() -> void:
 	save_run()
 	match run.phase:
 		"map": show_screen("map")
-		"loadout": to_loadout()
+		"loadout": to_battle()
 		"start-shop": show_screen("start_shop")
 		"reward": show_screen("offer")
 		"shop": show_screen("shop")
@@ -538,48 +537,21 @@ func assign_echoes() -> void:
 			n.echo = EchoStore.for_node(ec)
 			taken.append(ec.id)
 
-# the remembered loadout: pool keys, plus buildings that joined the pool since (src/run-ui.js presetIds)
-func preset_keys() -> Array:
-	var keys: Array = run.pool.map(func(p): return p.key)
-	var saved = GameSettings.loadout
-	var same: bool = typeof(saved) == TYPE_DICTIONARY and int(saved.get("seed", -1)) == int(run.seed)
-	var out: Array = []
-	if same:
-		for k in saved.get("keys", []):
-			if k in keys: out.append(k)
-	var known: Array = saved.get("pool", []) if same else []
-	for k in keys:
-		if out.size() < int(Run.CFG().loadout) and not (k in known) and not (k in out):
-			out.append(k)
-	return out
-
-func to_loadout() -> void:
+# every battle brings every copy you own, so a fight opens straight on its build phase (Evan, 2026-12-21: "No limit")
+func to_battle() -> void:
 	if coop != null and run.coop.ready[run.coop.me]:
 		show_screen("coop_wait"); return
-	var keys: Array = []
-	var seen := {}
-	for p in run.pool:
-		var d = Run.defFor(p)
-		if not seen.has(d.id):
-			seen[d.id] = true
-			keys.append(p.key)
-	# skipped while the whole pool fits (Evan, 2026-12-19: "Skip it while it fits")
-	if keys.size() <= int(Run.CFG().loadout):
-		start_battle(keys)
-		if coop != null: show_screen("coop_wait")   # in co-op a player whose pool fits is ready at once
-		return
-	show_screen("loadout", {"keys": keys})
+	start_battle(run.pool.map(func(p): return p.key))
+	if coop != null: show_screen("coop_wait")
 
 func start_battle(keys: Array) -> void:
-	if coop != null:   # co-op: lock in the loadout; the host starts the battle when everyone is ready
+	if coop != null:   # co-op: this player is ready; the host starts the battle when everyone is ready
 		run_act("ready", [keys])
 		return
 	var s = Run.battleSetup(run, keys)
 	if s == null:
 		GameAudio.ui("deny")
 		return
-	GameSettings.loadout = {"seed": int(run.seed), "keys": keys, "pool": run.pool.map(func(p): return p.key)}
-	GameSettings.save()
 	var n = Run.node(run, run.at)
 	var rec := EchoStore.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type,
 		"tier": s.enemy.get("tier"), "strength": EchoStore.strength(run), "training": false}, s)
@@ -772,7 +744,7 @@ func _coop_view(v: Dictionary) -> void:
 func _coop_go() -> void:
 	var c: Dictionary = run.coop
 	if c.phase == "loadout":
-		to_loadout(); return
+		to_battle(); return
 	if c.phase == "battle":
 		show_screen("coop_wait"); return
 	match run.phase:

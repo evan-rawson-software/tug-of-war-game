@@ -60,7 +60,7 @@ Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
 - u.reborn        a Cobblekin that rose: drawn 15% bigger
 - u.hexT > 0      Shade Imp Hex: violet hex glyph
 - u.stunT > 0     stunned: circling stars
-- u.frozenT > 0   frozen (already drawn? check)
+- u.frozenT > 0   frozen: the unit holds its pose under an icy tint
 - u.tauntT > 0    challenged by a Winterguard Knight: small shield icon over it (u.tauntBy = the Knight)
 - u.howlT > 0     boosted by a Howl: blue glow
 - u.bristleT > 0  Ironhide spikes up: metallic glint / spikes shown

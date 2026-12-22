@@ -33,7 +33,7 @@ func enter(_d := {}) -> void:
 	for p in run.pool:
 		var d = Run.defFor(p)
 		var row := Kit.hbox(8)
-		row.add_child(Kit.icon(main.pictures.picture(d), 48))
+		row.add_child(Kit.deck_pic(d, main.pictures.picture(d), 56))
 		var nl := Kit.label(GD.DEF[p.id].name + ("  Lv %d" % (1 + int(p.head)) if int(p.get("head", 0)) else ""), "Small", false)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.clip_text = true
@@ -85,7 +85,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		"badge": ("Full price" if it.get("dealGone", false) else "Deal") if deal and not it.sold else "",
 		"actions": func(): return [_buy_btn(i)]}
 	if it.kind == "building":
-		var d: Dictionary = GD.DEF[it.id]
+		var d: Dictionary = Run.offerDef(it.id, it.get("roll"))
 		w.def = d
 		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it)})
 	elif it.kind == "relic":
@@ -102,7 +102,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 func _scene_items(items: Array) -> Array:
 	return items.map(func(it):
 		var x: Dictionary = it.duplicate()
-		if it.kind == "building": x.def = GD.DEF[it.id]
+		if it.kind == "building": x.def = Run.offerDef(it.id, it.get("roll"))
 		return x)
 
 func _deal_line(it: Dictionary) -> String:

@@ -71,7 +71,7 @@ async function main() {
   check($('btnContinueRun').hidden, 'no saved run yet');
   check($('btnCoop').textContent === 'Online Co-op' && !/Pull\. Hold/.test($('screenTitle').textContent), 'title wording');
   click($('btnTest'));
-  check(shown('screenLoadout') && $('runHud').hidden, 'test mode shows the loadout without the run HUD');
+  check(shown('screenLoadout') && $('runHud').hidden, 'test mode shows its setup without the run HUD');
   check(d.querySelectorAll('#cards .card').length === w.DATA.BUILDINGS.length, 'test mode lists every building');
   [0, 3, 7, 13, 21, 28].forEach(i => click(d.querySelectorAll('#cards .card .pick')[i]));
   click($('btnStart'));
@@ -79,7 +79,7 @@ async function main() {
   click($('btnLeave')); click($('btnLeave'));
   check(shown('screenReport') && /You quit/.test($('report').textContent), 'quitting shows the battle report');
   click(btnByText($('report'), /New battle/));
-  check(shown('screenLoadout'), 'leave returns to the test loadout');
+  check(shown('screenLoadout'), 'leave returns to the test setup');
   click($('btnLoadBack'));
   check(shown('screenTitle'), 'back to title');
   console.log('test mode: ok');
@@ -189,6 +189,7 @@ async function main() {
     const run = R(), ph = run.phase;
     if (ph === 'map') {
       check(shown('screenMap'), 'map shown');
+      if (battles >= 1 && !saved && Run_reach().some(id => w.Run.node(run, id).enemy)) saved = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') }; // for the refresh check
       const reach = Run_reach().map(id => w.Run.node(run, id));
       const want = reach.find(n => !seen[n.type] && ['shop', 'event', 'upgrade', 'elite'].includes(n.type)) || reach.find(n => n.type === 'battle') || reach[0];
       click(d.querySelector(`#mapField .node[data-node="${want.id}"]`));
@@ -199,17 +200,8 @@ async function main() {
       check(!$('btnSheetClose'), 'no Close button');
       click($('btnTravel')); seen[want.type] = (seen[want.type] || 0) + 1;
     } else if (ph === 'loadout') {
-      // at the first loadout screen after a battle, save a copy for the refresh check (a deck that fits starts the battle at once)
-      if (battles >= 1 && shown('screenLoadout') && !saved) saved = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
-      if (shown('screenLoadout')) { // shown only once the pool is bigger than the loadout (Evan: "Skip it while it fits")
-        check(run.pool.length > w.Run.RUN_CFG.loadout, 'loadout screen only when the pool does not fit');
-        check(!$('runHud').hidden, 'run loadout with HUD');
-        const n = d.querySelectorAll('#cards .card').length;
-        check(n === run.pool.length, 'run loadout lists only the pool (' + n + ' vs ' + run.pool.length + ')');
-        check($('btnLoadBack').hidden, 'no title button in run loadout');
-        if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick'));
-        click($('btnStart'));
-      } else check(run.pool.length <= w.Run.RUN_CFG.loadout, 'a pool that fits skips the loadout screen');
+      // the whole deck comes to every battle, so there is no step before it (Evan, 2026-12-21: "No limit")
+      check(w.__demo.st.sides[0].loadout.length === run.pool.length && d.querySelectorAll('#menu .bc').length === run.pool.length, 'every building in the deck is in the build menu');
       if (battles === 1 && !savedMid) savedMid = { 'tugofwar.run.v1': w.localStorage.getItem('tugofwar.run.v1') };
       check(shown('screenBattle') && $('runHud').hidden, 'run battle starts without the run HUD');
       const node = w.Run.node(run, run.at);
@@ -223,7 +215,7 @@ async function main() {
       if (o.kind === 'loss') check(o.buildings.every(id => w.Game.DEF[id].rarity === 'Bronze'), 'loss offer is Bronze only');
       if (o.kind === 'win' && o.upgrades.length && !upgradedFromReward) {
         upgradedFromReward = true; const k = o.upgrades[0], h0 = run.pool.find(p => p.key === k).head || 0;
-        click(btnByText($('runBody'), /^Take head start$/)); check((R().pool.find(p => p.key === k).head || 0) === h0 + 1, 'head start taken');
+        click(btnByText($('runBody'), /^Take$/)); check((R().pool.find(p => p.key === k).head || 0) === h0 + 1, 'head start taken');
       } else if (o.kind === 'win' && seen.skip == null) {
         seen.skip = 1; click($('btnSkip'));
       } else {
@@ -240,7 +232,7 @@ async function main() {
     } else if (ph === 'event') {
       check(shown('screenRun'), 'event screen');
       seen['event-' + run.event.kind] = 1;
-      if (run.event.kind === 'upgrade') click(btnByText($('runBody'), /^Choose head start$/));
+      if (run.event.kind === 'upgrade') click(btnByText($('runBody'), /^Choose$/));
       else {
         const key = d.querySelector('#runBody button[data-retag]').dataset.retag;
         click(d.querySelector('#runBody button[data-retag]'));
@@ -257,7 +249,7 @@ async function main() {
       else click($('btnCampShop'));
     } else if (ph === 'upgrade') {
       check(shown('screenRun'), 'upgrade node screen');
-      const b = btnByText($('runBody'), /^Choose head start$/);
+      const b = btnByText($('runBody'), /^Choose$/);
       if (b) click(b); else click($('btnLeaveNode'));
     } else throw new Error('unexpected phase ' + ph);
     check(errors.length === 0, 'no errors so far: ' + errors.join('\n'));
@@ -274,7 +266,7 @@ async function main() {
   for (let guard = 0; R().phase !== 'over' && guard < 50; guard++) {
     const run = R();
     if (run.phase === 'map') { const n = Run_reach().map(id => w.Run.node(run, id)).find(x => x.enemy) || w.Run.node(run, Run_reach()[0]); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
-    else if (run.phase === 'loadout') { if (shown('screenLoadout')) { if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick')); click($('btnStart')); } await fight('lose'); }
+    else if (run.phase === 'loadout') await fight('lose');
     else if (run.phase === 'reward') click(d.querySelector('#runBody .take'));
     else click($('btnLeaveNode'));
   }
@@ -282,16 +274,15 @@ async function main() {
   console.log('run 2 ended: lost with', R().lives, 'lives,', JSON.stringify(R().battles));
   check(errors.length === 0, 'no errors: ' + errors.join('\n'));
 
-  // ---- refresh in the middle of a run: Continue returns to that node's loadout ----
+  // ---- refresh in the middle of a run: Continue returns to the map ----
   check(saved && saved['tugofwar.run.v1'], 'a saved run was captured');
   { const r = JSON.parse(saved['tugofwar.run.v1']); r.lives = w.Run.RUN_CFG.lives; saved['tugofwar.run.v1'] = JSON.stringify(r); } // full lives, so the loss below doesn't end the run
   w.close();
   dom = boot(saved); w = dom.window; d = w.document; $ = id => d.getElementById(id); shown = id => !$(id).hidden;
   check(shown('screenTitle') && !$('btnContinueRun').hidden, 'title offers Continue run');
   click($('btnContinueRun'));
-  check(R() && R().phase === 'loadout' && shown('screenLoadout'), 'continued run returns to the loadout of its node');
-  if ($('btnStart').disabled) click(d.querySelector('#cards .card .pick'));
-  click($('btnStart'));
+  check(R() && R().phase === 'map' && shown('screenMap'), 'continued run returns to the map');
+  { const n = w.Run.reachable(R()).map(id => w.Run.node(R(), id)).find(x => x.enemy); click(d.querySelector(`#mapField .node[data-node="${n.id}"]`)); click($('btnTravel')); }
   check(shown('screenBattle'), 'battle starts after continuing');
   const livesBefore = R().lives, lostBefore = R().battles.lost;
   click($('btnLeave')); click($('btnLeave'));

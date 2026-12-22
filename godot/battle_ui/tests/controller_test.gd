@@ -37,6 +37,7 @@ func play(seed_v: int) -> int:
 		# build: a few tries at placing, upgrading and picking paths
 		for k in 3:
 			var ids: Array = c.loadout_ids()
+			if ids.is_empty(): break
 			c.select_card(ids[r.randi() % ids.size()])
 			if r.randf() < 0.3: c.turn()
 			var ok: Dictionary = c.ok_cells()
@@ -47,6 +48,8 @@ func play(seed_v: int) -> int:
 				c.cell_tap(cell.x, cell.y)
 				if c.side().placed.size() != n0 + 1:
 					print("FAIL seed %d: a highlighted tile didn't place (%s)" % [seed_v, c.hint]); fails += 1
+				elif c.loadout_ids().size() != ids.size() - 1 or c.sel_card != "":
+					print("FAIL seed %d: a placed copy leaves the hand" % seed_v); fails += 1
 			c.strip(); c.hint_line(); c.info()
 		if r.randf() < 0.3: c.upgrade_mine()
 		if r.randf() < 0.2: c.upgrade_tower()

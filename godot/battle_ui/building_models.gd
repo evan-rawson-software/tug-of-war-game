@@ -1,4 +1,4 @@
-# The 36 building models, the same as the browser demo's (src/buildings3d.js): their shapes come from
+# The building models, the same as the browser demo's (src/buildings3d.js): their shapes come from
 # data/building_parts.json (recorded from buildings3d.js by tools/record_buildings.mjs), and this file adds what a
 # placed building shows on top: one gold stud per level, the team pennants, gold trim and a finial or crown, the glowing
 # edge from level 9, the upgrade path's standard (spearhead A, shield B) and the team-coloured plinth edge. The plinth is

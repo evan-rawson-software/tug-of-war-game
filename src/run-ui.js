@@ -1,10 +1,10 @@
 // Tug of War run demo: run screens (title, starting shop, map, rewards, shop, events, upgrade node, run end).
-// The rules live in run.js (global Run); the battle and its loadout live in ui.js (window.__battle).
+// The rules live in run.js (global Run); the battle lives in ui.js (window.__battle).
 (function () {
   const $ = id => document.getElementById(id);
   const B = window.__battle, esc = B.esc, FCOL = B.FCOL, ECOL = B.ECOL;
   const { FACTIONS, ELEMENTS } = DATA;
-  const SAVE = 'tugofwar.run.v1', LAST = 'tugofwar.loadout.v1', MAX_LIVES = Run.RUN_CFG.lives, NAMES = Run.NAMES || {};
+  const SAVE = 'tugofwar.run.v1', MAX_LIVES = Run.RUN_CFG.lives, NAMES = Run.NAMES || {};
   let run = null, selNode = null, logMark = 0, armed = '', armedAt = 0;
   let pick = { key: null, axis: null, tag: null }; // tag-change event choice in progress
 
@@ -21,23 +21,11 @@
     } catch (e) { return null; }
   }
   function clearSave() { if (room) return; try { localStorage.removeItem(SAVE); } catch (e) { /* ignore */ } }
-  // The remembered loadout stores pool keys, which survive an upgrade or a retag (definition ids change).
-  // It also stores the pool it was picked from, so buildings that joined the pool since then can fill free slots.
-  const lastLoadout = () => { try { return JSON.parse(localStorage.getItem(LAST) || 'null'); } catch (e) { return null; } };
-  function presetIds(keyOf) {
-    const idOfKey = {}; for (const id in keyOf) idOfKey[keyOf[id]] = id;
-    const saved = lastLoadout(), same = saved && !Array.isArray(saved) && saved.seed === run.seed;
-    const out = same ? (saved.keys || []).map(k => idOfKey[k]).filter(Boolean) : [];
-    const known = same ? saved.pool || [] : [];
-    for (const k in idOfKey) if (out.length < 6 && !known.includes(k) && !out.includes(idOfKey[k])) out.push(idOfKey[k]);
-    return out;
-  }
-
   // ---------- small helpers ----------
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
   const btn = (label, cls, fn, id) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), label); if (id) b.id = id; b.onclick = fn; return b; };
   const dot = c => `<span class="dot" style="background:${c}"></span>`;
-  const tagList = (list, col) => (list || []).map(t => dot(col[t] || '#888') + esc(t)).join(', ');
+  const tagList = (list, col) => (list || []).map(t => dot(col[t] || '#888') + esc(t)).join(' &nbsp;');
   // a button that needs a second tap within 3 seconds (selling, starting over)
   function twoTap(b, id, label, again, fn) {
     b.onclick = () => {
@@ -58,7 +46,7 @@
   const entry = key => run.pool.find(p => p.key === key);
   const defOf = p => Run.defFor(p);
   // a head start (Evan, 2026-12-19, "Head start"): the building arrives this many levels higher in every battle
-  const upName = p => p && p.head ? ' <span class="chip goldt">Head start +' + p.head + '</span>' : '';
+  const upName = p => p && p.head ? ' <span class="chip goldt">Lv ' + (1 + p.head) + '</span>' : '';
 
   // ---------- icons (simple shapes; the final art style is undecided) ----------
   const svg = (inner, vb) => `<svg viewBox="${vb || '0 0 32 32'}" aria-hidden="true">${inner}</svg>`;
@@ -69,9 +57,9 @@
     // the mid-run boss's keep and the camp before the boss (Evan, 2026-12-19: "Both")
     midboss: svg('<path d="M6 27V10h3.4v3.2h3.2V10h6.8v3.2h3.2V10H26v17z" fill="currentColor"/><path d="M13.6 27v-6.4a2.4 2.4 0 0 1 4.8 0V27z" fill="#14121A"/>'),
     camp: svg('<path d="M2.5 26 L13 7 L23.5 26Z" fill="currentColor"/><path d="M13 26 L13 15.5 L18 26Z" fill="#14121A"/><path d="M26.2 26.5c-2.3 0-3.6-1.4-3.6-3.2 0-2.2 2.2-3 2.6-5.4 2 1.3 4.3 3.2 4.3 5.4 0 1.8-1.3 3.2-3.3 3.2z" fill="#F28A3C"/>'),
-    shop: svg('<path d="M12 6h8l-2 4c5 2 8 6 8 11 0 4-3 6-10 6S6 25 6 21c0-5 3-9 8-11z" fill="currentColor"/><text x="16" y="23" text-anchor="middle" font-size="9" font-weight="700" fill="#14121A" font-family="Georgia,serif">C</text>'),
+    shop: svg('<path d="M12 6h8l-2 4c5 2 8 6 8 11 0 4-3 6-10 6S6 25 6 21c0-5 3-9 8-11z" fill="currentColor"/><text x="16" y="23" text-anchor="middle" font-size="9" font-weight="700" fill="#14121A" font-family="Cinzel,Georgia,serif">C</text>'),
     echo: svg('<g fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="16" cy="16" r="3" fill="currentColor" stroke="none"/><path d="M10.5 10.5a7.8 7.8 0 0 0 0 11M21.5 10.5a7.8 7.8 0 0 1 0 11"/><path d="M6.3 6.3a13.7 13.7 0 0 0 0 19.4M25.7 6.3a13.7 13.7 0 0 1 0 19.4" opacity=".55"/></g>'),
-    event: svg('<text x="16" y="25" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Georgia,serif">?</text>'),
+    event: svg('<text x="16" y="25" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Cinzel,Georgia,serif">?</text>'),
     upgrade: svg('<path d="M5 14h18c0 3-2 5-5 5h-1v3h4v4H11v-4h4v-3H9c-2 0-4-2-4-5z" fill="currentColor"/><path d="M21 4l6 6-3 3-6-6z" fill="currentColor"/><path d="M20 9l-7 7" stroke="currentColor" stroke-width="2.4"/>'),
     heart: '<svg class="ico heart" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17.5S2 12.6 2 7.3A4 4 0 0 1 10 5.4a4 4 0 0 1 8 1.9c0 5.3-8 10.2-8 10.2z" fill="#C8443A" stroke="#F3A79C" stroke-width="1"/></svg>',
     crown: '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="#D9A441" stroke="#F0CF85"/><path d="M5.5 13 L6.3 7.5 L8.5 10 L10 6.5 L11.5 10 L13.7 7.5 L14.5 13Z" fill="#6B4A12"/></svg>',
@@ -144,14 +132,14 @@
     return run.relics.map(id => el('div', 'row', relicIcon(id) + `<div class="grow">${esc(Run.describeRelic(id))}</div>`));
   }
   function poolCards() {
-    const wrap = Cards.shelf(run.pool.map(p => ({ def: defOf(p), badge: poolBadge(p), detail: () => Cards.sheet(defOf(p), { title: poolTitle(p) }) })),
+    const wrap = Cards.shelf(run.pool.map(p => ({ def: defOf(p), own: true, badge: poolBadge(p), detail: () => Cards.sheet(defOf(p), { own: true, title: poolTitle(p) }) })),
       { sel: -1, label: 'Your deck' });
     setTimeout(wrap.settle, 0);
     return [wrap];
   }
   const tagChanged = p => p && (p.faction !== Game.DEF[p.id].faction || p.element !== Game.DEF[p.id].element);
   const poolTitle = p => (p ? upName(p) : '') + (tagChanged(p) ? ' <span class="chip">Tag changed</span>' : '');
-  const poolBadge = p => (p.head ? `<span class="chip">Head start +${p.head}</span>` : '') + (tagChanged(p) ? '<span class="chip">Tag changed</span>' : '');
+  const poolBadge = p => (p.head ? `<span class="chip">Lv ${1 + p.head}</span>` : '') + (tagChanged(p) ? '<span class="chip">Tag changed</span>' : '');
   function towerLine() {
     const t = run.tower || {};
     return (t.hp || t.dmg) ? `Tower bonus: +${t.hp || 0} HP · +${t.dmg || 0} DMG` : '';
@@ -160,7 +148,7 @@
   // ---------- cards ----------
   // a card for lists that keep one card per building (upgrades): picture, name, icons, unit and short ability (cards.js)
   function buildingCard(def, p) {
-    return el('div', 'card', Cards.compact(def, { title: `${upName(p)}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
+    return el('div', 'card', Cards.compact(def, { own: true, title: `${upName(p)}${tagChanged(p) ? ' <span class="chip">Tag changed</span>' : ''}` }));
   }
 
   // ---------- 3D scenes (screens3d.js); each screen keeps its flat version for devices without 3D ----------
@@ -346,7 +334,7 @@
     const state = i => {
       if (c.away[i]) return 'left';
       if (c.phase === 'prep' || c.phase === 'vote') return c.votes[i] != null ? 'voted' : c.done[i] ? 'on the map' : 'at their stop';
-      if (c.phase === 'loadout') return c.ready[i] ? 'ready' : 'picking';
+      if (c.phase === 'loadout') return c.ready[i] ? 'ready' : '';
       return c.phase === 'battle' ? 'in battle' : '';
     };
     let line = '';
@@ -354,17 +342,17 @@
     s.innerHTML = c.names.map((n, i) => `<span class="p${c.done[i] && !c.away[i] ? ' done' : ''}"><span class="ring" style="color:${Coop.hex(i)}"></span>${esc(n)}${i === me ? ' (you)' : ''} <span class="mute">${state(i)}</span></span>`).join('') + (line ? `<div class="msg">${line}</div>` : '');
     s.hidden = $('runHud').hidden;
   }
-  // after locking in a loadout, and while the battle opens
+  // while the battle opens
   function renderWait() {
     room.screen = 'wait';
     showScreen('screenRun'); if (window.S3) S3.hide('s3Run');
     const c = run.coop, body = $('runBody'); body.innerHTML = '';
     const waiting = c.names.filter((n, i) => !c.ready[i] && !c.away[i]);
-    const head = c.phase === 'battle' ? 'The battle is starting' : 'Loadout locked in';
+    const head = c.phase === 'battle' ? 'The battle is starting' : 'Ready';
     body.appendChild(el('div', 'banner', `<h2>${head}</h2>${c.phase === 'battle' || !waiting.length ? '' : '<div class="sub">Waiting for ' + esc(nameList(waiting)) + '</div>'}`));
     const n = Run.node(run, run.at);
     if (n && n.enemy) body.appendChild(el('div', 'stone', `<div style="padding:10px"><b>${esc(nameList([n.enemy.name].concat(c.extra)))}</b>${scoutHtml(n)}</div>`));
-    setBar(c.phase === 'loadout' ? [btn('Change my loadout', '', () => act(call('unready')), 'btnUnready')] : []);
+    setBar([]);
   }
 
   // ---------- routing ----------
@@ -389,10 +377,10 @@
     hudOn(true); if (room) room.screen = '';
     const ph = run.phase;
     document.body.dataset.tutScreen = ph; // which run screen is up, for the Guide (tutorial.js)
-    if (room && run.coop.phase === 'loadout') return run.coop.ready[run.coop.me] ? renderWait() : toLoadout();
+    if (room && run.coop.phase === 'loadout') return run.coop.ready[run.coop.me] ? renderWait() : toBattle();
     if (room && run.coop.phase === 'battle') return renderWait();
     if (ph === 'map') return renderMap();
-    if (ph === 'loadout') return toLoadout();
+    if (ph === 'loadout') return toBattle();
     if (ph === 'start-shop') return renderStartShop();
     if (ph === 'reward') return renderOffer();
     if (ph === 'shop') return renderShop();
@@ -451,7 +439,7 @@
     });
     lines += `<g transform="translate(${camp.x} ${camp.y})"><circle r="22" fill="#221F28" stroke="${run.at == null ? '#D9A441' : '#5B5360'}" stroke-width="2"/>` +
       '<path d="M-9 8 L0 -12 L9 8Z" fill="#6A6672"/><path d="M0 -12 L0 -20 L8 -17 L0 -14" fill="#4F7FE0"/><path d="M-5 9 Q0 0 5 9" fill="#F28A3C"/></g>' +
-      `<text x="${camp.x}" y="${camp.y + 40}" text-anchor="middle" font-size="12" fill="#A9A294" font-family="Georgia,serif">Your camp</text>`;
+      `<text x="${camp.x}" y="${camp.y + 40}" text-anchor="middle" font-size="12" fill="#A9A294" font-family="Cinzel,Georgia,serif">Your camp</text>`;
     field.innerHTML = `<svg aria-hidden="true">${lines}</svg>`;
     const curFloor = run.at != null ? Run.node(run, run.at).floor : -1;
     floors.forEach(f => f.forEach(n => {
@@ -516,36 +504,17 @@
   document.addEventListener('click', e => { if (Date.now() - sheetAt > 350 && !e.composedPath().some(x => x.matches && x.matches('#mapSheetBox, .node, .hud, #tutCard, .modal'))) closeSheet(); });
   if (window.Pad && Pad.on) Pad.on('back', closeSheet);
 
-  // ---------- loadout and battle (ui.js) ----------
-  function toLoadout() {
-    const n = Run.node(run, run.at), ids = [], keyOf = {};
-    const heads = {};
-    run.pool.forEach(p => { const d = defOf(p); if (!keyOf[d.id]) { keyOf[d.id] = p.key; ids.push(d.id); if (p.head) heads[d.id] = p.head; } });
-    const opts = {
-      ids, heads, preset: presetIds(keyOf),
-      title: (n.echo ? 'Echo battle' : (TYPE[n.type] || 'Battle')) + ': ' + ((n.echo && n.echo.name) || (n.enemy && n.enemy.name) || 'enemy'),
-      war: { key: run.seed + '@' + n.id, enemy: n.echo
-        ? { factions: n.echo.factions, towerHp: DATA.CFG.towerHp + (n.echo.tower.hp || 0), startLevel: 1 }
-        : { factions: (n.enemy || {}).factions || [],
-          towerHp: DATA.CFG.towerHp + (((n.enemy || {}).adv || {}).towerHp || 0), startLevel: (((n.enemy || {}).adv || {}).startLevel || 1) } },
-      scoutHtml: scoutHtml(n),
-      onPick(picked) {
-        if (room) { act(call('ready', picked.map(id => keyOf[id]))); return; } // co-op: lock in, the host starts the battle when everyone is ready
-        try { localStorage.setItem(LAST, JSON.stringify({ seed: run.seed, keys: picked.map(id => keyOf[id]), pool: Object.values(keyOf) })); } catch (e) { /* ignore */ }
-        const s = Run.battleSetup(run, picked.map(id => keyOf[id]));
-        if (!s) return;
-        const rec = window.Echo ? Echo.begin(run, s) : null; // this battle is recorded as an Echo; leaving or reloading keeps nothing
-        save(); hudOn(false);
-        logMark = run.log.length;
-        B.start(s.playerIds, s.enemy, s.opts, won => { if (rec && Echo.finish(rec, won)) Echo.saveOwn(rec); Run.finishBattle(run, won); go(); });
-      },
-      onLeave() { if (room) return confirmLeave(); Run.finishBattle(run, false); save(); go(); }, // owner's decision: leaving a run battle counts as a loss
-    };
-    // the loadout screen is skipped while the whole pool fits (Evan, 2026-12-19, after critic pass 11: "Skip it while it fits"):
-    // every building comes along, and the screen appears once there are more than the loadout's 6 to choose from
-    if (ids.length <= Run.RUN_CFG.loadout) return opts.onPick(ids.slice());
-    B.loadout(opts);
-    $('runBar').hidden = true;
+  // ---------- battle (ui.js) ----------
+  // the whole deck comes to every battle, so a fight starts at once (Evan, 2026-12-21: "No limit")
+  function toBattle() {
+    const keys = run.pool.map(p => p.key);
+    if (room) { act(call('ready', keys)); return; } // the host starts the battle when everyone is here
+    const s = Run.battleSetup(run, keys); if (!s) return;
+    const rec = window.Echo ? Echo.begin(run, s) : null; // this battle is recorded as an Echo; leaving or reloading keeps nothing
+    save(); hudOn(false);
+    logMark = run.log.length;
+    B.start(s.playerIds, s.enemy, s.opts, won => { if (rec && Echo.finish(rec, won)) Echo.saveOwn(rec); Run.finishBattle(run, won); go(); },
+      () => { Run.finishBattle(run, false); save(); go(); }); // owner's decision: leaving a run battle counts as a loss
   }
 
   // a building's gold cost in battle, for shop and reward cards (Evan, 2026-12-19, after critic pass 11: "Add all three")
@@ -560,7 +529,7 @@
     const head = {
       win: ['Victory', ''],
       elite: ['Elite defeated', ''],
-      midboss: ['Mid-run boss defeated', (o.relics && o.relics.length) || (o.buildings || []).length ? '' : 'You already own every Gold building.'],
+      midboss: ['Mid-run boss defeated', ''],
       loss: ['Defeat', (o.counterId && Game.DEF[o.counterId] ? `${esc(Game.DEF[o.counterId].name)} is strong against the ${esc(o.counterArmor)} armour that beat you.` : '')],
     }[o.kind] || ['Reward', ''];
     body.appendChild(el('div', 'banner', `<h2>${head[0]}</h2>${head[1] ? '<div class="sub">' + head[1] + '</div>' : ''}${news ? '<div class="goldt" style="font-size:13px">' + news + '</div>' : ''}`));
@@ -589,15 +558,16 @@
       body.appendChild(h);
     };
     let shelfB = null;
+    const offered = (id, i) => Run.offerDef(id, (o.rolls || [])[i]); // with the health and damage it rolled
     if ((o.buildings || []).length) {
       sec(o.upgrades && o.upgrades.length ? 'Take a building' : 'Take one building', 'buildings');
       // the shop-style shelf (cards.js): tap a building for its stats and the Take button; a mouse hover shows the stats too
-      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: Game.DEF[id], badge: goldCost(Game.DEF[id]), actions: () => [btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); })] })),
+      shelfB = Cards.shelf(o.buildings.map((id, i) => ({ def: offered(id, i), own: true, badge: goldCost(Game.DEF[id]), actions: () => [btn('Take ' + esc(Game.DEF[id].name), 'gold take', () => { logMark = run.log.length; act(call('pick', 'building', i)); })] })),
         { label: 'Buildings offered', tut: 'reward-cards' });
       body.appendChild(shelfB); shelfB.settle();
     }
     if ((o.upgrades || []).length) {
-      sec('Or give one you own a head start', 'upgrades');
+      sec('Or upgrade one you own', 'upgrades');
       const g = el('div', 'offer');
       o.upgrades.forEach((key, i) => {
         const p = entry(key); if (!p) return;
@@ -605,7 +575,7 @@
       });
       body.appendChild(g);
     }
-    const offerDefs = (o.buildings || []).map(id => Game.DEF[id]).concat((o.upgrades || []).map(k => entry(k)).filter(Boolean).map(defOf));
+    const offerDefs = (o.buildings || []).map(offered).concat((o.upgrades || []).map(k => entry(k)).filter(Boolean).map(defOf));
     s3('s3Run', 'spoils', { key: 'offer' + run.seed + '@' + run.at + o.kind + offerDefs.map(d => d.id).join(','), defs: offerDefs },
       i => { const nb = (o.buildings || []).length; if (shelfB && i < nb) shelfB.select(i); else showCard(body.querySelectorAll('.ups')[i - nb] && body.querySelectorAll('.ups')[i - nb].closest('.card')); });
     const bar = [];
@@ -617,8 +587,8 @@
   function upgradeCard(p, onPick, label) {
     const d = defOf(p), c = buildingCard(d, p);
     const ups = el('div', 'ups');
-    const u = el('div', 'up', `<b class="goldt">Head start${p.head ? ' +' + (p.head + 1) : ''}</b><div>${esc(Run.describeHeadStart(p, 1))}</div>` + (p.head ? `<div class="stat">Now: ${esc(Run.describeHeadStart(p))}</div>` : ''));
-    u.appendChild(btn((label || 'Take') + ' head start', 'gold', () => onPick()));
+    const u = el('div', 'up', `<b class="goldt">Lv ${1 + (p.head || 0)} → ${2 + (p.head || 0)}</b>`);
+    u.appendChild(btn(label || 'Take', 'gold', () => onPick()));
     ups.appendChild(u);
     c.appendChild(ups);
     c.insertAdjacentHTML('beforeend', Cards.pathsHtml(d));
@@ -634,7 +604,8 @@
   // a shelf tile's price, Sold mark and Buy button; badge: anything else to show on it while it's for sale
   const wareTile = (it, i, badge) => ({ price: it.sold ? null : it.price, poor: !it.sold && run.crowns < it.price, cls: it.sold ? 'sold' : '',
     badge: it.sold ? '<span class="own">Sold</span>' : badge || '', actions: () => [buyBtn(it, i)] });
-  const marketScene = (key, items, onPick) => s3('s3Run', 'market', { key, items: items.map(it => ({ kind: it.kind, id: it.id, price: it.price, sold: it.sold, def: it.kind === 'building' ? Game.DEF[it.id] : null, tag: it.kind === 'relic' ? relicTag(it.id) : null })) }, onPick);
+  const wareDef = it => Run.offerDef(it.id, it.roll); // with the health and damage it rolled
+  const marketScene = (key, items, onPick) => s3('s3Run', 'market', { key, items: items.map(it => ({ kind: it.kind, id: it.id, price: it.price, sold: it.sold, def: it.kind === 'building' ? wareDef(it) : null, tag: it.kind === 'relic' ? relicTag(it.id) : null })) }, onPick);
 
   // ---------- the starting shop (Evan, 2026-12-21: "I don't like the idea of a starting draft, lets do a starting shop instead") ----------
   // Buying and rerolling redraw the screen in place: the same ware stays chosen and the page stays where it was scrolled.
@@ -650,14 +621,14 @@
       const b = btn('Free reroll', '', () => act(call('shopReroll')), 'btnRerollB'); b.dataset.pad = 'alt'; h.appendChild(b);
     }
     body.appendChild(h);
-    const shelfS = Cards.shelf(items.map((it, i) => Object.assign(wareTile(it, i, goldCost(Game.DEF[it.id])), { def: Game.DEF[it.id] })),
+    const shelfS = Cards.shelf(items.map((it, i) => Object.assign(wareTile(it, i, goldCost(Game.DEF[it.id])), { def: wareDef(it), own: true })),
       { sel: startSel.i, label: 'For sale', tut: 'start-wares', hostCls: 'startWares', onSel: i => { startSel.i = i; } });
     body.appendChild(shelfS); shelfS.settle();
     if (run.pool.length) {
       const defs = run.pool.map(defOf);
       body.appendChild(el('div', 'secH', '<span>Your deck</span>'));
       body.appendChild(themeCounts(defs));
-      const deck = Cards.shelf(defs.map(def => ({ def })), { sel: -1, label: 'Your deck', hostCls: 'deckShelf' });
+      const deck = Cards.shelf(defs.map(def => ({ def, own: true })), { sel: -1, label: 'Your deck', hostCls: 'deckShelf' });
       body.appendChild(deck); deck.settle();
     }
     // one key for the whole visit: the 3D stall swaps its wares instead of being built again
@@ -674,7 +645,7 @@
   function themeCounts(defs) {
     const marks = c => '<span class="pips" aria-hidden="true">' + [2, 4, 6].map(m => `<i class="${c >= m ? 'on' : ''}">${m}</i>`).join('') + '</span>';
     const group = (field, icon) => {
-      const n = {}; defs.forEach(d => { n[d[field]] = (n[d[field]] || 0) + 1; });
+      const n = {}, seen = {}; defs.forEach(d => { const k = Game.kin(d) + '#' + d[field]; if (!seen[k]) { seen[k] = 1; n[d[field]] = (n[d[field]] || 0) + 1; } }); // copies count once, as in battle
       return Object.keys(n).sort((a, b) => n[b] - n[a]).map(k => `<span class="themeN" aria-label="${esc(k)}: ${n[k]}">${icon(k)}<b>${n[k]}</b>${marks(n[k])}</span>`).join('');
     };
     return el('div', 'themes', group('faction', Cards.icon.faction) + '<span class="themeGap"></span>' + group('element', Cards.icon.element));
@@ -696,7 +667,7 @@
       const deal = it.cheap || it.dealGone;
       const base = wareTile(it, i, deal ? `<span class="stat goldt deal" data-tip="${esc(dealLine(it, full(it)))}">${it.dealGone ? 'Full price' : 'Deal'}</span>` : '');
       const dealHtml = deal ? `<div class="stat goldt">${dealLine(it, full(it))}</div>` : '';
-      if (it.kind === 'building') return Object.assign(base, { def: Game.DEF[it.id], detail: () => Cards.sheet(Game.DEF[it.id], { extra: dealHtml }) });
+      if (it.kind === 'building') return Object.assign(base, { def: wareDef(it), own: true, detail: () => Cards.sheet(wareDef(it), { own: true, extra: dealHtml }) });
       if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: relicIcon(it.id), detail: () => `<div class="ih"><span class="pv big">${relicIcon(it.id)}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
       const nm = 'Tower ' + (it.id === 'hp' ? 'walls' : 'arrows'), ic = Cards.icon.stat(it.id === 'hp' ? 'walls' : 'arrows', '+' + it.amount, nm);
       return Object.assign(base, { name: nm, icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">${nm}</b></div></div><div class="ab">${towerItemText(it)}</div><div class="stat">${towerLine()}</div>` });
@@ -711,7 +682,7 @@
     body.appendChild(el('div', 'secH', '<span>Sell a building</span>'));
     run.pool.forEach(p => {
       const d = defOf(p), v = Run.sellValue(run, p.key);
-      const r = el('div', 'row sellrow', Cards.preview(d) + `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="cb">${Cards.badges(d)}</div></div>`);
+      const r = el('div', 'row sellrow', Cards.preview(d, '', true) + `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="cb">${Cards.badges(d)}</div></div>`);
       const label = `+${v} crowns`;
       const b = el('button', 'btn', label); b.dataset.sell = p.key;
       twoTap(b, 'sell' + p.key, label, 'Sell?', () => act(call('shopSell', p.key)));
@@ -731,12 +702,12 @@
     const ev = run.event || {}, body = $('runBody'); body.innerHTML = '';
     body.appendChild(el('div', 'banner', `<h2>${esc(ev.title || 'Event')}</h2>${ev.kind === 'upgrade' ? '' : '<div class="sub">Change one building\'s faction or element.</div>'}`));
     if (ev.kind === 'upgrade') {
-      body.appendChild(el('div', 'secH', '<span>Give one building a head start</span>'));
+      body.appendChild(el('div', 'secH', '<span>Upgrade one building</span>'));
       const g = el('div', 'offer');
       eligibleForUpgrade(ev.keys).forEach(p => g.appendChild(upgradeCard(p, () => act(call('eventChoose', { key: p.key })), 'Choose')));
       body.appendChild(g);
       s3('s3Run', 'anvil', { key: 'evup' + run.seed + '@' + run.at, defs: eligibleForUpgrade(ev.keys).map(defOf) });
-      if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is at its highest head start.'));
+      if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is fully upgraded.'));
       setBar([btn('Leave', '', () => act(call('leave')), 'btnLeaveNode')]);
       return;
     }
@@ -746,7 +717,7 @@
     body.appendChild(el('div', 'secH', '<span>1. Building</span>'));
     keys.map(entry).filter(Boolean).forEach(p => {
       const d = defOf(p), on = pick.key === p.key;
-      const r = el('div', 'row' + (on ? ' on' : ''), `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="stat">${dot(FCOL[p.faction])}${esc(p.faction)} · ${dot(ECOL[p.element])}${esc(p.element)} · ${d.rarity}</div></div>`);
+      const r = el('div', 'row' + (on ? ' on' : ''), `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b> ${Cards.rollMark(d)}${upName(p)}<div class="stat">${dot(FCOL[p.faction])}${esc(p.faction)} · ${dot(ECOL[p.element])}${esc(p.element)} · ${d.rarity}</div></div>`);
       const b = btn(on ? 'Chosen' : 'Choose', on ? 'gold' : '', () => { pick = { key: p.key, axis: pick.axis, tag: null }; again(); });
       b.setAttribute('aria-pressed', String(on)); b.dataset.retag = p.key;
       r.appendChild(b); body.appendChild(r);
@@ -793,7 +764,7 @@
     eligibleForUpgrade(Run.upgradable(run)).forEach(p => g.appendChild(upgradeCard(p, () => act(call('upgradeNode', p.key)), 'Choose')));
     body.appendChild(g);
     s3('s3Run', 'anvil', { key: 'forge' + run.seed + '@' + run.at, defs: eligibleForUpgrade(Run.upgradable(run)).map(defOf) });
-    if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is at its highest head start.'));
+    if (!g.children.length) body.appendChild(el('div', 'mute', 'Every building is fully upgraded.'));
     setBar([btn('Leave', '', () => act(call('leave')), 'btnLeaveNode')]);
   }
 
@@ -841,7 +812,7 @@
       <div><span class="mute">Crowns earned</span><br><b class="cap goldt" style="font-size:22px">${(run.stats || {}).crownsEarned || 0}</b></div></div>${towerLine() ? `<div class="stat" style="margin-top:8px">${towerLine()}</div>` : ''}`;
     body.appendChild(s);
     body.appendChild(el('div', 'secH', `<span>Your deck</span>`));
-    run.pool.forEach(p => { const d = defOf(p); body.appendChild(el('div', 'row', `<div class="grow">${Cards.icon.faction(p.faction)} ${Cards.icon.element(p.element)} <b>${esc(d.name)}</b>${upName(p)}</div>`)); });
+    run.pool.forEach(p => { const d = defOf(p); body.appendChild(el('div', 'row', `<div class="grow">${Cards.icon.faction(p.faction)} ${Cards.icon.element(p.element)} <b>${esc(d.name)}</b> ${Cards.rollMark(d)}${upName(p)}</div>`)); });
     body.appendChild(el('div', 'secH', `<span>Relics</span>`));
     relicRows().forEach(r => body.appendChild(r));
     if (room) { const c = run.coop; body.insertBefore(el('div', 'stat', 'The team: ' + c.names.map((x, i) => `<span class="dot" style="background:${Coop.hex(i)}"></span>${esc(x)}`).join(', ')), body.children[1]); setBar([btn('Leave the room', 'gold', () => leaveRoom(), 'btnEndTitle')]); return; }
@@ -859,7 +830,7 @@
     setTimeout(() => { if (armed === 'new' && armedAt === now) { armed = ''; $('btnNewRun').textContent = 'New run'; } }, 6000);
   };
   $('btnTest').onclick = () => { run = null; hudOn(false); $('runBar').hidden = true; B.test(); };
-  $('btnLoadBack').onclick = () => room ? confirmLeave() : toTitle();
+  $('btnLoadBack').onclick = toTitle;
   $('hudMenu').onclick = openMenu;
   $('btnCoop').onclick = () => { if (!room) coopScreen(); };
   $('hudPool').onclick = () => modal('Your deck', poolCards());

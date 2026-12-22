@@ -81,7 +81,7 @@ func enter(_d := {}) -> void:
 		var c := Kit.vbox(0)
 		c.tooltip_text = "%s, %s, %s" % [p.faction, p.element, d.rarity] + (", level %d" % (1 + head) if head else "")
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
-		var pic := Kit.icon(main.pictures.picture(d), int(pw * 0.62))
+		var pic := Kit.deck_pic(d, main.pictures.picture(d), int(pw * 0.62))
 		c.add_child(pic)
 		var nm := Kit.label(GD.DEF[p.id].name + (" +%d" % head if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
 		nm.custom_minimum_size = Vector2(pw, 50 * ts)

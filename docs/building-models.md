@@ -1,7 +1,8 @@
 # Building models
 
 The 3D models of the 48 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
-and the battle report. The browser demo builds them in `src/buildings3d.js`; `src/screens3d.js` asks it for a model with
+and the battle report. The Godot version draws them in `godot/battle_ui/building_models.gd`, on the same plinths and with the same
+level pieces (`docs/art-sets.md` has the Warband part). The browser demo builds them in `src/buildings3d.js`; `src/screens3d.js` asks it for a model with
 `buildingModel(def, { team, lv, rot, f, e, path })`.
 
 ## What each model shows
@@ -112,7 +113,7 @@ For a Warband model the other tiles stay plain paving. For a Classic one every t
 | Beastkin | long grass round a stone; a drying rack with a hide |
 | Automata | a gear on its axle; crates of scrap and a lamp |
 
-## Faction colours colours
+## Faction colours
 
 | Faction | Walls | Trim | Roof | Base stone | Accent | Window light |
 |---|---|---|---|---|---|---|
@@ -140,9 +141,9 @@ The glow colours: Fire `#ffa040`, Frost `#bdf0ff`, Storm `#e4d6ff`, Earth `#c8f0
 
 - **Every level:** a gold stud on the front edge of the gate tile, up to six.
 - **Level 2:** a pennant in the team colour at the back left corner of the back row's leftmost tile.
-- **Level 3** (the first milestone): a thin gold bar along every open edge of the plinth and a gold finial on the top.
+- **Level 3**: a thin gold bar along every open edge of the plinth and a gold finial on the top.
 - **Level 4:** a second pennant at the back right corner of the back row's rightmost tile.
-- **Upgrade path (picked in battle):** a small standard at the middle of the gate tile's left edge, a gold spearhead for path A and a round gold shield for path B (placeholders until the building art pass).
+- **Upgrade path (picked in battle):** a small standard at the middle of the gate tile's left edge, a gold spearhead for path A and a round gold shield for path B.
 - **Level 6:** the finial becomes a gold crown with the element's gem.
 - **Level 9 and up:** a pulsing strip of the element's light along every open edge of the plinth.
 
@@ -150,10 +151,10 @@ The glow colours: Fire `#ffa040`, Frost `#bdf0ff`, Storm `#e4d6ff`, Earth `#c8f0
 
 Every painted part of every building shares one painted texture (a 2048 × 2048 atlas of 128-pixel cells, each painted
 once by the game's own painter) and one material, so a building costs about five draw calls: its painted parts, its
-glowing parts, its pennants, its shadow and one or two moving parts. A full 5 × 5 board of 12 buildings measured 60 draw
-calls with these models and 144 with the old ones; it has about 20,000 triangles (12,000 before).
+glowing parts, its pennants, its shadow and one or two moving parts. Measured in 2026-12-18's 5 × 5 board, before the
+shapes and the Warband models: 12 buildings took 60 draw calls and about 20,000 triangles.
 
-## In the Godot 4.7 port
+## Exporting the Classic models
 
 Open `tools/export-buildings.html` over http (for example `python3 -m http.server` in the repository, then
 `http://localhost:8000/tools/export-buildings.html`). It writes:

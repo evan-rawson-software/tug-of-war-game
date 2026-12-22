@@ -38,7 +38,7 @@ func _go() -> void:
 	if "--out" in args: out = args[args.find("--out") + 1]
 	if "--only" in args: only = args[args.find("--only") + 1]
 	deck = "--deck" in args
-	var from := "" if not ("--from" in args) else args[args.find("--from") + 1]   # "run": skip to the loadout
+	var from := "" if not ("--from" in args) else args[args.find("--from") + 1]   # "run": skip to the first battle
 	DirAccess.make_dir_recursive_absolute(out)
 	if deck:
 		DisplayServer.window_set_size(Vector2i(1280, 800))
@@ -85,19 +85,14 @@ func _go() -> void:
 			main.screen._scout(row[0].id); await settle()
 			await shot("07b_map_%s" % row[0].type)
 			main.screen._close_sheet()
-	# pool past the loadout, then a battle stop
+	# a bigger pool, then a battle stop
 	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light", "h_storm"]:
 		Run.addToPool(main.run, id)
 	Run.travel(main.run, reach[0])
-	var n = Run.node(main.run, main.run.at)
-	if n.type != "battle":
-		# force a battle stop for the shots
-		main.run.phase = "loadout"
-	main.go(); await settle()
-	await shot("08_loadout")
-	var keys: Array = main.screen.picked.duplicate()
-	# the battle screen inside the run: build, the Guide's note on it, the pause menu over it, combat, the report
-	main.start_battle(keys)
+	# force a battle stop for the shots; the battle opens with every copy. Then: build, the Guide's note on it, the pause
+	# menu over it, combat, the report
+	if Run.node(main.run, main.run.at).type != "battle": main.run.phase = "loadout"
+	main.go()
 	await wait(3.0)
 	var scr = main.battle_node
 	var ctl = scr.ctl
@@ -109,7 +104,7 @@ func _go() -> void:
 	await settle()
 	await shot("09_battle_build")
 	var gs: Node = root.get_node("GameSettings")
-	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "startShop", "map", "loadout"]}
+	gs.guide = {"v": 1, "done": false, "seen": ["welcome", "startShop", "map"]}
 	main.instant = false
 	main.guide.on_screen("build")
 	await wait(1.0)
@@ -131,7 +126,7 @@ func _go() -> void:
 	while ctl.st.phase != "over" and guard < 2000:
 		guard += 1
 		if ctl.is_build():
-			ctl.pick_card(ctl.loadout_ids()[guard % ctl.loadout_ids().size()])
+			if not ctl.loadout_ids().is_empty(): ctl.pick_card(ctl.loadout_ids()[guard % ctl.loadout_ids().size()])
 			cells = ctl.ok_cells().keys()
 			if cells.size(): ctl.cell_tap(cells[0].x, cells[0].y)
 			ctl.deselect()

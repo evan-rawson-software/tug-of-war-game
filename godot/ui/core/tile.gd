@@ -1,4 +1,4 @@
-# A card on a shelf (docs/cards.md): rarity strip, the building's picture, its name, its badges and a footer (price,
+# A card on a shelf (docs/cards.md): rarity strip, the building's picture with its roll's colour round it, its name, its badges and a footer (price,
 # Deal, Sold, Added). Relics and tower upgrades use the same card with an icon instead of a picture.
 # It is a Button, so mouse, touch, keyboard and controller all choose it the same way; `selected` draws the gold glow.
 extends Button
@@ -7,6 +7,7 @@ const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
+const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 
 var def = null             # building definition, or null for a relic or tower card
 var selected := false: set = set_selected
@@ -57,6 +58,7 @@ func setup(o: Dictionary) -> Button:
 	if def:
 		var pics: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Main/Pictures")
 		if pics: _pic.texture = pics.picture(def)
+		_pic.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(w / 22.0, 6.0, 10.0)}))
 	else:
 		_pic.texture = o.get("icon")
 		_pic.custom_minimum_size.y = w * 0.5
