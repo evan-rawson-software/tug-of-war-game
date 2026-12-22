@@ -78,6 +78,8 @@ func _go() -> void:
 	if not real and not echoes: await start_shop_checks()
 	if not real and not echoes: await bag_checks()
 	if not real and not echoes: await tier_checks()
+	if "--tier" in args:   # every run on that difficulty tier
+		main.progress.open = int(args[args.find("--tier") + 1]); main.progress.last = main.progress.open
 	for r in runs:
 		rng.seed = 1000 + r
 		await play_run(1 if echoes else r)   # run 1 wins most of its battles, so it goes far enough to meet some
@@ -98,6 +100,7 @@ func _go() -> void:
 	var store: Dictionary = main.chronicle.store
 	ok(int(store.totals.runs_started) >= runs, "Run history counted the runs (%d)" % int(store.totals.runs_started))
 	ok(store.runs.size() >= runs, "Run history kept the finished runs (%d)" % store.runs.size())
+	if real and "--tier" in args and int(main.progress.last) >= 4: await weary_check()
 	if real:
 		ok(battles > 0, "battles went through the battle screen (%d)" % battles)
 		ok(int(store.totals.kills) > 0 and int(store.totals.damage) > 0, "Run history has the battles' kills and damage (%d, %d)" % [int(store.totals.kills), int(store.totals.damage)])
@@ -137,6 +140,7 @@ func play_run(r: int) -> void:
 	if main.progress.open > 0:   # an earlier run won: the difficulty comes first
 		ok(main.screen_name == "difficulty", "New run asks for the difficulty (%s)" % main.screen_name)
 		find_button(main.screen, "New run").pressed.emit(); await frames(3)
+		ok(Run.tierOf(main.run) == main.progress.last, "the run is on the chosen tier")
 	var guard := 0
 	var did_continue := false
 	var did_reload := false
@@ -799,6 +803,33 @@ func play_battle(r: int) -> void:
 	if was_quit: ok(bool(last.get("quit", false)), "Run history marks the quit")
 	elif not last.is_empty() and int(last.kills) == 0 and last.per_building.is_empty(): ok(false, "Run history has per-building numbers")
 	print("  battle %d: %s in round %d, kills %d, damage %d, tower life %d%%" % [battles, "quit" if was_quit else ("won" if won else "lost"), int(last.get("rounds", 0)), int(last.get("kills", 0)), int(last.get("damage", 0)), int(last.get("tower_life_left", 0))])
+
+# Weary Champions through the real battle screen: after the mid-run boss a building sits out, and the next battle comes without it
+func weary_check() -> void:
+	main.new_run(main.progress.last); await frames(2)
+	for i in main.run.shop.items.size():
+		if Run.buyBlock(main.run, i) == "": Run.shopBuy(main.run, i)
+	Run.leave(main.run)
+	main.run.bag.open = Bag.total()
+	for id in ["h_fire", "h_earth", "e_storm", "o_earth"]: Run.addToPool(main.run, id)
+	var floors: Array = main.run.map.floors
+	var mid: int = Run.CFG().floorPlan.find("midboss")
+	main.run.at = floors[mid - 1][0].id
+	main.run.lives = 3
+	main.go(); await frames(2)
+	main.travel(floors[mid][0].id); await frames(3)
+	await play_battle(0)
+	var tired = Run.resting(main.run)
+	ok(tired != null, "a building sits out after the mid-run boss")
+	if tired == null: return
+	for row in floors.slice(mid + 1):
+		for n in row:
+			if n.type == "battle" and main.run.phase == "reward":
+				main.run.offer = null; main.run.phase = "loadout"; main.run.at = n.id
+	main.go(); await frames(3)
+	ok(main.battle_node != null and main.battle_node.ctl.loadout_ids().size() == main.run.pool.size() - 1, "the next battle is fought without it")
+	await play_battle(0)
+	ok(Run.resting(main.run) != tired, "then it is back")
 
 func build_turn(scr, ctl, rr: RandomNumberGenerator) -> void:
 	for b in ctl.side().placed.duplicate():

@@ -8,7 +8,7 @@ const DIRS := ["godot/ui/tests", "godot/tests", "godot/battle_ui/tests"]   # the
 # tests that go faster in parts, or need words of their own: file name -> the arguments of each part
 const PARTS := {
 	"echoes_test": [[], ["replay", "0", "4"], ["replay", "1", "4"], ["replay", "2", "4"], ["replay", "3", "4"]],
-	"ui_run_test": [["--instant", "--runs", "3"], ["--instant", "--real", "--runs", "1"], ["--instant", "--runs", "1", "--echoes"]],
+	"ui_run_test": [["--instant", "--runs", "3"], ["--instant", "--real", "--runs", "1"], ["--instant", "--real", "--runs", "1", "--tier", "5"], ["--instant", "--runs", "1", "--echoes"]],
 }
 
 var jobs: Jobs
