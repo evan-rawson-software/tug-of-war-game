@@ -1,0 +1,427 @@
+# Checks the Blender unit models the battles draw, read straight from the GLB files (battle_units.gd draws them): every unit and
+# summon has a model, full and light; each one reads, is rigidly bound, has its four actions, stands on the ground facing +Z, and
+# its light copy moves exactly like the full one; and the attack clip's hit frame lands on the tick the battle deals the damage, for
+# every unit at its own attack speed. The seven Classic units whose abilities have a body move have a fifth clip, 'ability', short,
+# with finite poses and no foot through the ground. The same checks run on every Warband model in assets/units/v2/ (the second art
+# set; see docs/art-sets.md), with its meta json, its optional fifth action (ability) and its own hit frame.
+# Arguments: -- list     prints a line for each model
+# TOW_UNITS_DIR in the environment: check another copy of assets/units (a scratch tree, while models are being made)
+extends "res://godot/tests/test.gd"
+
+const BU := preload("res://godot/battle/battle_units.gd")
+const FPS := 24.0
+const ACTIONS := ["idle", "walk", "attack", "die"]
+# the units with an ability move (the 'ability' clip, played when the battle signals the ability) and how long each may run
+const ABILITY := {"pikeman": 0.6, "winterguard_knight": 0.7, "paladin": 0.9, "frost_wolf": 0.9, "ironhide": 0.5, "wyvern_rider": 0.7, "dawn_cannon": 0.7}
+
+var dir := "res://assets/units"
+var units := {}   # slug -> its numbers in game_data.json
+var bu: Node3D    # the drawing code, for its attack timing
+
+static func _files(d: String) -> Array:
+	return Array(DirAccess.get_files_at(d)).filter(func(f): return f.ends_with(".glb")).map(func(f): return f.trim_suffix(".glb")) if DirAccess.dir_exists_absolute(d) else []
+
+func run() -> bool:
+	if OS.get_environment("TOW_UNITS_DIR") != "": dir = OS.get_environment("TOW_UNITS_DIR")
+	bu = BU.new()
+	# every unit name in the data maps to a model
+	var index: Array = JSON.parse_string(FileAccess.get_file_as_string(dir + "/index.json")).map(func(e): return e.slug)
+	for u in GD.BUILDINGS.filter(func(b): return b.get("unit") != null).map(func(b): return b.unit) + GD.SUMMONS.values():
+		var s: String = u.name.to_lower().replace(" ", "_")
+		units[s] = u
+		ok(s in index, "%s has no model in assets/units/index.json (%s)" % [u.name, s])
+		ok(FileAccess.file_exists(dir + "/%s.glb" % s), u.name + " has no full model")
+		ok(FileAccess.file_exists(dir + "/lod/%s.glb" % s), u.name + " has no light model")
+		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
+		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
+	for s in BU.HIT: ok(s in index, "hit frame for an unknown model " + s)
+	for s in BU.HIT_WARBAND: ok(s in index, "Warband hit frame for an unknown model " + s)
+	for s in index:
+		if not units.has(s): print("note: model ", s, " is not used by any unit")
+	for s in index:
+		if units.has(s): _classic(s)
+
+	# ---------- Warband (assets/units/v2/): every model already there ----------
+	# A unit with no Warband light copy is fine (the game draws its Classic model). What is there must read and pass every check above.
+	var v2 := {}
+	for s in _files(dir + "/v2") + _files(dir + "/v2/lod"): v2[s] = true
+	var ready := 0
+	for s in v2:
+		if not units.has(s): print("note: Warband model ", s, " is not a unit of the Classic set (the game will not load it)")
+		elif _warband(s): ready += 1
+	print("Warband models: %d of %d units ready (the rest draw their Classic model)" % [ready, index.size()])
+	bu.free()
+	return true
+
+# reads one file; says what is wrong with it if it can't
+func _read(who: String, path: String) -> Model:
+	var m := Model.new()
+	m.read(path)
+	ok(m.err == "", "%s does not read: %s" % [who, m.err])
+	return m if m.err == "" else null
+
+func _list(who: String, F: Model, L: Model, hit: int) -> void:
+	if not "list" in args: return
+	var m := L if L else F
+	print("%-28s triangles %5d full %4d light, top %.2f m, hit %d/%d, ability %.2f s, shot from %s" % [who, F.tris if F else 0, L.tris if L else 0, m.top, hit, m.clips.attack.n - 1,
+		m.clips.ability.dur if m.clips.has("ability") else 0.0, m.launch])
+
+func _classic(slug: String) -> void:
+	var F := _read(slug + " full", dir + "/%s.glb" % slug)
+	var L := _read(slug + " light", dir + "/lod/%s.glb" % slug)
+	if F == null or L == null: return
+	var flyer: bool = units[slug].kind == "flying"
+	var hit: int = BU.HIT.get(slug, 0)
+	for m in [F, L]:
+		var who: String = slug + (" full" if m == F else " light")
+		_one(who, slug, m, 0.12, hit)
+		# the ability move: there exactly for the seven, as long as asked (within 0.15 s), the same in both copies, and a
+		# ground unit's lowest point on every frame no further below the ground than at rest allows
+		var A = m.clips.get("ability")
+		ok((A != null) == ABILITY.has(slug), who + (" has an ability clip but is not one of the units with an ability move" if A != null else " has no ability clip"))
+		if A == null or not ABILITY.has(slug): continue
+		ok(absf(A.dur - ABILITY[slug]) <= 0.15, "%s: ability clip runs %.2f s, not about %s" % [who, A.dur, ABILITY[slug]])
+		var low := INF
+		for f in A.n: low = minf(low, m.span(A.skin[f]).x)
+		ok(flyer or low >= -0.12, "%s: ability clip goes %.3f m below the ground" % [who, -low])
+		ok(not flyer or low >= 0.3, "%s: flyer comes down to %.2f m in its ability clip" % [who, low])
+		# it starts and ends close to the idle stance, so it blends in and out without a jump: every bone within 25 cm
+		for f in [0, A.n - 1]:
+			var d := _apart(A.origin[f], m.clips.idle.origin[0], range(m.bones.size()))
+			ok(d <= 0.25, "%s: ability clip frame %d is %.2f m from the idle stance" % [who, f, d])
+	ok(L.tris <= 3200, "%s: light model has %d triangles" % [slug, L.tris])
+	ok(L.bytes <= 600 * 1024, "%s: light model is %d bytes" % [slug, L.bytes])
+	_same_moves(slug, F, L)
+	_timing(slug, slug, L, hit)
+	_list(slug, F, L, hit)
+
+# whether the game has a Warband model to draw for this unit
+func _warband(slug: String) -> bool:
+	var who := "Warband " + slug
+	var meta = {}
+	var mp := dir + "/v2/meta/%s.json" % slug
+	# the game draws a Warband model as soon as its file is there, so the frame its blow lands on must be known
+	ok(FileAccess.file_exists(mp), who + " has no meta json, so nothing says when its blow lands")
+	if FileAccess.file_exists(mp):
+		var json := JSON.new()
+		var good := json.parse(FileAccess.get_file_as_string(mp)) == OK and json.data is Dictionary
+		ok(good, "%s: meta json does not read: %s" % [who, json.get_error_message()])
+		if good: meta = json.data
+	ok(meta.get("slug", slug) == slug, "%s: meta json names %s" % [who, meta.get("slug")])
+	# the frame battle_units.gd lands the blow on, against the one the model was made with
+	var hit: int = BU.HIT_WARBAND.get(slug, BU.HIT.get(slug, 0))
+	if meta.has("hit"): ok(hit == int(meta.hit), "%s: the model lands its blow on frame %d, the game on frame %d (battle_units.gd HIT_WARBAND)" % [who, meta.hit, hit])
+	var got := {}
+	for k in ["full", "light"]:
+		var path := dir + ("/v2/%s.glb" if k == "full" else "/v2/lod/%s.glb") % slug
+		if not FileAccess.file_exists(path): continue
+		var m := _read("%s %s" % [who, k], path)
+		if m == null: continue
+		got[k] = m
+		_one("%s %s" % [who, k], slug, m, 0.15, hit)
+		# the meta's frame counts and key frames match the model
+		var acts: Dictionary = meta.get("actions", {})
+		for a in acts:
+			if m.clips.has(a): ok(absf(acts[a] - (m.clips[a].n - 1)) <= 1, "%s %s: %s has %d frames, the meta says %d" % [who, k, a, m.clips[a].n - 1, acts[a]])
+		ok(not acts.has("ability") or m.clips.has("ability"), "%s %s: the meta lists an ability action the model lacks" % [who, k])
+		if meta.has("hit"): ok(meta.hit > 0 and meta.hit <= m.clips.attack.n - 1, "%s %s: hit frame %d is past the attack" % [who, k, meta.hit])
+		if m.clips.has("ability") and meta.has("abilityHit"):
+			ok(meta.abilityHit >= 0 and meta.abilityHit <= m.clips.ability.n - 1, "%s %s: ability key frame %d is outside its clip" % [who, k, meta.abilityHit])
+	var F: Model = got.get("full")
+	var L: Model = got.get("light")
+	if F == null: print("note: ", who, " has a light copy but no full model" if L else " did not read")
+	if L:
+		ok(L.tris <= 3200, "%s: light model has %d triangles" % [who, L.tris])
+		ok(L.bytes <= 700 * 1024, "%s: light model is %d bytes" % [who, L.bytes])
+		if F: _same_moves(who, F, L)
+	elif F: print("note: ", who, " has no light copy yet (the battles draw its Classic model)")
+	if L == null and F == null: return false
+	_timing(who, slug, L if L else F, hit)
+	_list(who, F, L, hit)
+	# about as tall as its Classic model (the battle is laid out around those heights)
+	var old := Model.new()
+	old.read(dir + "/lod/%s.glb" % slug, true)
+	var top: float = (L if L else F).top
+	if old.err == "" and absf(top / old.top - 1) > 0.15: print("note: %s stands %.2f m, Classic %.2f m" % [who, top, old.top])
+	return L != null
+
+# one model (full or light) on its own: rigid, painted, team cloth, sane bones and poses, on the ground, a sane height,
+# and (archers and siege engines) a bone for its shots to leave from
+func _one(who: String, slug: String, m: Model, ground: float, hit: int) -> void:
+	ok(m.mixed == 0, "%s: %d vertices are not bound to a single bone" % [who, m.mixed])
+	ok(m.mime in ["image/jpeg", "image/png"], who + " has no texture")
+	ok(m.team, who + " has no team cloth")
+	ok(m.bones.size() <= 255, who + " has too many bones")
+	ok(units[slug].kind == "flying" or absf(m.low) <= ground, "%s does not stand on the ground at rest (%.3f m)" % [who, m.low])
+	ok(m.top > 0.8 and m.top < 4.6, "%s: odd height %.2f m" % [who, m.top])
+	ok(not m.missing_bone, who + ": a vertex names a missing bone")
+	ok(not m.past_end, who + ": an index past the vertices")
+	ok(not units[slug].kind in ["ranged", "siege"] or m.launch != "", "%s has no bone for its shots to leave from (one of %s)" % [who, ", ".join(BU.LAUNCH)])
+	ok(hit > 0 and hit <= m.clips.attack.n - 1, "%s: hit frame %d is outside the attack (%d frames)" % [who, hit, m.clips.attack.n - 1])
+
+# the furthest any of these bones is between two frames, along one axis; to: each bone's place in the second frame
+static func _apart(a: PackedVector3Array, b: PackedVector3Array, to: Array) -> float:
+	var worst := 0.0
+	for i in a.size():
+		var d := (a[i] - b[to[i]]).abs()
+		worst = maxf(worst, maxf(d.x, maxf(d.y, d.z)))
+	return worst
+
+# the light copy has the same actions and moves the same: every bone's origin on every frame within 2 cm
+func _same_moves(who: String, F: Model, L: Model) -> void:
+	var to := F.bones.map(func(b): return L.bones.find(b))
+	for i in to.size(): ok(to[i] >= 0, "%s: light model lacks bone %s" % [who, F.bones[i]])
+	var worst := 0.0
+	for a in ACTIONS + ["ability"]:
+		var f = F.clips.get(a)
+		var l = L.clips.get(a)
+		ok((f != null) == (l != null), "%s: %s is in the %s model but not the %s one" % ([who, a] + (["full", "light"] if f != null else ["light", "full"])))
+		if f == null or l == null: continue
+		ok(f.n == l.n, "%s: %s has %d frames in full, %d in light" % [who, a, f.n, l.n])
+		if f.n != l.n or -1 in to: continue
+		for i in f.n: worst = maxf(worst, _apart(f.origin[i], l.origin[i], to))
+	ok(worst <= 0.02, "%s: light model moves differently from the full one by %.3f m" % [who, worst])
+
+# timing and facing, on the model the battles draw
+func _timing(who: String, slug: String, m: Model, hit: int) -> void:
+	# faces +Z: a two-legged unit's feet point forward from the ankle (the toes are further along +Z than the bone)
+	# (a flyer's head is ahead of its body instead)
+	var u: Dictionary = units[slug]
+	var foot := m.bones.find("foot_L")
+	var head := m.bones.find("head")
+	var at: PackedVector3Array = m.clips.idle.origin[0]
+	if u.kind == "flying":
+		ok(head < 0 or at[head].z > at[0].z, who + " does not face +Z (its head is behind its body)")
+	elif foot >= 0:
+		var z := 0.0
+		for p in m.clips.idle.skin[0][foot] * m.verts[foot]: z += p.z
+		ok(m.verts[foot].size() > 0 and z / m.verts[foot].size() > at[foot].z, who + " does not face +Z (its feet point back)")
+	# timing: a unit in reach attacking at its own speed, ticked like the battle's drawing (60 a second): on the tick its
+	# cooldown runs out and the damage is dealt, the attack clip must be on its hit frame
+	var k := BU.Kind.new()
+	k.attack_len = m.clips.attack.dur
+	k.hit = minf(k.attack_len, hit / BU.FPS)
+	for ivl in [u.ivl, u.ivl / BU.HASTE, u.ivl * 1.5]:
+		var dt := 1.0 / 60
+		var play := dt * maxf(1, k.attack_len / (ivl * 0.8))   # how much of the clip goes by in a tick
+		var cd: float = ivl * 0.7
+		var atk_t := 9.0
+		var prev := -1.0
+		var off := 0.0
+		var jump := ""
+		for i in 480:
+			cd -= dt
+			if cd <= 0:
+				cd = ivl
+				atk_t = 0.0
+			else: atk_t += dt
+			var ca: float = bu._attack_time(k, cd, atk_t, ivl, true)
+			if atk_t == 0: off = maxf(off, absf(ca - k.hit))
+			# the clip runs on evenly within one attack, and the next wind-up never starts before the last blow is done
+			var by := ca - prev
+			if prev >= 0 and ca >= 0 and not (prev > k.attack_len - 0.1 and ca < 0.2) and (by > play + 1e-6 or by < (-1e-6 if atk_t == 0 else play - 1e-6)):
+				jump = "%.3f to %.3f" % [prev, ca]
+			prev = ca
+		ok(jump == "", "%s: attack clip jumps at one attack every %.2f s, from %s" % [who, ivl, jump])
+		ok(off <= 1e-6, "%s: hit frame is %.3f s off the damage at one attack every %.2f s" % [who, off, ivl])
+		ok(k.attack_len / maxf(1, k.attack_len / (ivl * 0.8)) <= ivl, "%s: attack clip does not fit its interval, %.2f s" % [who, ivl])
+
+# ---------- a GLB file: its geometry by bone, and where every bone is on every frame of its actions ----------
+class Model:
+	var err := ""               # why the file does not read
+	var bytes := 0
+	var tris := 0
+	var bones: Array = []       # names
+	var verts: Array = []       # for each bone, a PackedVector3Array: the vertices that follow it
+	var clips := {}             # action -> {n (frames), dur (seconds), origin: [the bones' places] by frame, skin: [the bones' transforms] by frame, for the first idle frame and the ability}
+	var mixed := 0
+	var missing_bone := false
+	var past_end := false
+	var team := false
+	var mime := ""
+	var low := 0.0              # the lowest point standing at rest
+	var top := 0.0              # the top of the head at rest, else of the whole model
+	var launch := ""            # the bone a shot leaves from
+	var J: Dictionary
+	var bin: PackedByteArray
+
+	# rest: only what it needs to stand at rest
+	func read(path: String, rest := false) -> void:
+		var b := FileAccess.get_file_as_bytes(path)
+		bytes = b.size()
+		if bytes < 20 or b.decode_u32(0) != 0x46546C67: return _no("not a GLB file")
+		if b.decode_u32(4) != 2: return _no("GLB version %d" % b.decode_u32(4))
+		var off := 12
+		while off + 8 <= bytes:
+			var n := b.decode_u32(off)
+			if off + 8 + n > bytes: return _no("the file is cut short")
+			var part := b.slice(off + 8, off + 8 + n)
+			if b.decode_u32(off + 4) == 0x4E4F534A:
+				var json := JSON.new()
+				if json.parse(part.get_string_from_utf8()) != OK or not json.data is Dictionary: return _no("its JSON is broken")
+				J = json.data
+			elif b.decode_u32(off + 4) == 0x004E4942: bin = part
+			off += 8 + n
+		if J.is_empty() or bin.is_empty(): return _no("GLB without its JSON or binary chunk")
+		var nodes: Array = J.get("nodes", [])
+		var mi := nodes.find_custom(func(n): return n.has("mesh") and n.has("skin"))
+		if mi < 0: return _no("no skinned mesh")
+		var skin: Dictionary = J.skins[nodes[mi].skin]
+		bones = skin.joints.map(func(j): return nodes[j].get("name", "bone%d" % j))
+		for i in BU.LAUNCH:
+			if launch == "" and i in bones: launch = i
+		_geometry(J.meshes[nodes[mi].mesh].primitives)
+		if err == "": _bake(nodes, skin, ["idle"] if rest else ACTIONS + ["ability"])
+		if err != "": return
+		var stand: Array = clips.idle.skin[0]
+		var s := span(stand)
+		var head := bones.find("head")
+		low = s.x
+		top = span([stand[head]], head).y if head >= 0 else s.y
+
+	func _no(why: String) -> void:
+		if err == "": err = why
+
+	# an accessor's numbers: floats as they are, whole numbers one by one (weights kept as whole numbers come as 0 to 1)
+	func numbers(i) -> Variant:
+		var none := PackedFloat32Array()
+		if i == null or i >= J.accessors.size(): _no("missing accessor"); return none
+		var a: Dictionary = J.accessors[i]
+		var size: int = {5121: 1, 5123: 2, 5125: 4, 5126: 4}.get(int(a.componentType), 0)
+		var n: int = int(a.count) * {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}[a.type]
+		if size == 0 or a.has("sparse") or not a.has("bufferView"): _no("a kind of accessor this test can't read"); return none
+		var v: Dictionary = J.bufferViews[a.bufferView]
+		if v.has("byteStride") and v.byteStride != size * n / a.count: _no("an accessor with gaps, which this test can't read"); return none
+		var from := int(v.get("byteOffset", 0)) + int(a.get("byteOffset", 0))
+		if from + n * size > bin.size(): _no("numbers past the end of the file"); return none
+		var part := bin.slice(from, from + n * size)
+		if a.componentType == 5126: return part.to_float32_array()
+		var out := PackedInt32Array()
+		if size == 1: out = PackedInt32Array(Array(part))
+		elif size == 4: out = part.to_int32_array()
+		else:
+			out.resize(n)
+			for k in n: out[k] = part.decode_u16(k * 2)
+		return PackedFloat32Array(Array(out).map(func(x): return x / (pow(256, size) - 1))) if a.get("normalized", false) else out
+
+	func _geometry(prims: Array) -> void:
+		for b in bones: verts.append(PackedVector3Array())
+		for p in prims:
+			if p.get("mode", 4) != 4: return _no("only triangle meshes are supported")
+			var A: Dictionary = p.attributes
+			if not (A.has("POSITION") and A.has("JOINTS_0") and A.has("WEIGHTS_0")): return _no("a primitive without position or skin")
+			var pos: PackedFloat32Array = numbers(A.POSITION)
+			var jo: PackedInt32Array = numbers(A.JOINTS_0)
+			var we: PackedFloat32Array = numbers(A.WEIGHTS_0)
+			var cnt := pos.size() / 3
+			var idx := PackedInt32Array(range(cnt)) if not p.has("indices") else numbers(p.indices) as PackedInt32Array
+			if err != "": return
+			if jo.size() != cnt * 4 or we.size() != cnt * 4: return _no("a primitive with fewer bones than vertices")
+			tris += idx.size() / 3
+			for i in idx:
+				if i >= cnt: past_end = true
+			var mat: Dictionary = J.materials[p.material] if p.has("material") else {}
+			if str(mat.get("name", "")).to_lower().begins_with("team") and cnt: team = true
+			# the painted texture (all three materials share it)
+			var tex = mat.get("pbrMetallicRoughness", {}).get("baseColorTexture")
+			if tex != null and mime == "":
+				var img: Dictionary = J.images[J.textures[tex.index].source]
+				if img.has("bufferView"): mime = img.get("mimeType", "image/jpeg")
+			# rigid binding: each vertex follows its heaviest bone, and nothing else
+			for v in cnt:
+				var best := v * 4
+				for c in range(best + 1, best + 4) if we[best] < 0.99 else []:
+					if we[c] > we[best]: best = c
+				if we[best] < 0.99: mixed += 1
+				if jo[best] >= bones.size(): missing_bone = true
+				else: verts[jo[best]].append(Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]))
+
+	# every action's bones on every frame, 24 a second
+	func _bake(nodes: Array, skin: Dictionary, wanted: Array) -> void:
+		var N := nodes.size()
+		var inv: PackedFloat32Array = numbers(skin.get("inverseBindMatrices"))
+		if err != "": return
+		var bind: Array[Transform3D] = []
+		for b in bones.size():
+			var o := b * 16
+			bind.append(Transform3D(Vector3(inv[o], inv[o + 1], inv[o + 2]), Vector3(inv[o + 4], inv[o + 5], inv[o + 6]), Vector3(inv[o + 8], inv[o + 9], inv[o + 10]), Vector3(inv[o + 12], inv[o + 13], inv[o + 14])))
+		var parent := range(N).map(func(_i): return -1)
+		for i in N:
+			for c in nodes[i].get("children", []): parent[c] = i
+		# parents before their children
+		var order := range(N).filter(func(i): return parent[i] < 0)
+		for i in order:   # grows as it goes
+			for c in nodes[i].get("children", []): order.append(int(c))
+		var rest := []
+		for n in nodes:
+			if n.has("matrix"): return _no("a node with a matrix, which this test can't read")
+			var t: Array = n.get("translation", [0, 0, 0])
+			var r: Array = n.get("rotation", [0, 0, 0, 1])
+			var s: Array = n.get("scale", [1, 1, 1])
+			rest.append({"translation": Vector3(t[0], t[1], t[2]), "rotation": Quaternion(r[0], r[1], r[2], r[3]), "scale": Vector3(s[0], s[1], s[2])})
+		for a in J.get("animations", []):
+			if not a.name in wanted: continue
+			# the parts that stand still in this action go into its rest pose; the others are sampled on each frame
+			var pose := rest.map(func(r): return r.duplicate())
+			var moving := {}
+			var dur := 0.0
+			for ch in a.channels:
+				if not ch.target.has("node") or not ch.target.path in ["translation", "rotation", "scale"]: continue
+				var s: Dictionary = a.samplers[ch.sampler]
+				var times: PackedFloat32Array = numbers(s.input)
+				var x: PackedFloat32Array = numbers(s.output)
+				if err != "": return
+				var turn: bool = ch.target.path == "rotation"
+				var w := 4 if turn else 3
+				var curve: bool = s.get("interpolation") == "CUBICSPLINE"   # its keys are the middle one of each three
+				if times.is_empty() or x.size() != times.size() * w * (3 if curve else 1): return _no("an action with keys missing")
+				var keys := []
+				for k in times.size():
+					var o := (k * 3 + 1 if curve else k) * w
+					var v = Quaternion(x[o], x[o + 1], x[o + 2], x[o + 3]) if turn else Vector3(x[o], x[o + 1], x[o + 2])
+					if not v.is_finite(): return _no("a pose is not a number")
+					keys.append(v)
+				dur = maxf(dur, times[-1])
+				if keys.all(func(v): return v == keys[0]): pose[ch.target.node][ch.target.path] = keys[0]
+				else: moving.get_or_add(int(ch.target.node), []).append([ch.target.path, times, keys, s.get("interpolation") == "STEP"])
+			var still: Array = pose.map(_local)
+			var n := maxi(2, roundi(dur * FPS) + 1)
+			var clip := {"n": n, "dur": (n - 1) / FPS, "origin": [], "skin": []}
+			clips[a.name] = clip
+			var world: Array[Transform3D] = []
+			world.resize(N)
+			for f in n:
+				var t := minf(f / FPS, dur)
+				for i in order:
+					var here: Transform3D = still[i]
+					if moving.has(i):
+						for m in moving[i]: pose[i][m[0]] = _sample(m[1], m[2], m[3], t)
+						here = _local(pose[i])
+					world[i] = world[parent[i]] * here if parent[i] >= 0 else here
+				clip.origin.append(PackedVector3Array(skin.joints.map(func(j): return world[j].origin)))
+				if a.name == "ability" or a.name == "idle" and f == 0: clip.skin.append(range(bones.size()).map(func(b): return world[skin.joints[b]] * bind[b]))
+		for a in wanted:
+			if not clips.has(a) and a != "ability": return _no("the model has no \"%s\" action" % a)
+
+	static func _local(p: Dictionary) -> Transform3D:
+		return Transform3D(Basis(p.rotation.normalized()) * Basis.from_scale(p.scale), p.translation)
+
+	static func _sample(times: PackedFloat32Array, keys: Array, step: bool, t: float) -> Variant:
+		var i := times.bsearch(t, false) - 1   # the last key at or before t
+		if i < 0: return keys[0]
+		if i >= keys.size() - 1: return keys[-1]
+		if step: return keys[i]
+		var k := clampf((t - times[i]) / (times[i + 1] - times[i]), 0, 1)
+		return keys[i].slerp(keys[i + 1], k) if keys[i] is Quaternion else keys[i].lerp(keys[i + 1], k)
+
+	# the lowest and highest point (as x and y) of the whole model on a frame, or of the bone `only`, whose transform is then the one in skin
+	func span(skin: Array, only := -1) -> Vector2:
+		var out := Vector2(INF, -INF)
+		for i in skin.size():
+			var T: Transform3D = skin[i]
+			# each vertex's height as an x, so sorting puts the lowest first and the highest last
+			var h := Transform3D(Vector3(T.basis.x.y, 0, 0), Vector3(T.basis.y.y, 0, 0), Vector3(T.basis.z.y, 0, 0), Vector3(T.origin.y, 0, 0)) * (verts[i if only < 0 else only] as PackedVector3Array)
+			if h.is_empty(): continue
+			h.sort()
+			out = Vector2(minf(out.x, h[0].x), maxf(out.y, h[-1].x))
+		return out

@@ -38,9 +38,9 @@ const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "fly
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
 const ART_DIRS := {"classic": "res://assets/units/", "warband": "res://assets/units/v2/"}
-# Warband's hit frames: none of its own yet, so it uses Classic's HIT table (unit-models-core.js); put a slug's frame
-# here when a Warband clip lands its blow on another frame
-const HIT_WARBAND := {}
+# Warband's hit frames where its clip lands the blow on another frame than Classic's (each model's meta json says which;
+# godot/tests/unit_models_test.gd compares them)
+const HIT_WARBAND := {"bone_colossus": 12, "fallen_lancer": 11, "frost_wolf": 11, "frostbreaker": 10, "ironhide": 13, "skeleton": 10}
 
 class Kind:
 	var slug: String

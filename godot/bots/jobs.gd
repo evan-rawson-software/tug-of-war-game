@@ -1,35 +1,62 @@
 # Runs headless scripts of this project side by side, each in a process of its own.
 #   var jobs := Jobs.new(4)
 #   jobs.add("godot/bots/sims.gd", ["runs=5"])
-# then call step() now and then until it says true; `failed` holds what went wrong.
+# then call step() now and then until it says true; `failed` holds the ones that ended badly.
 extends RefCounted
 
+const LIMIT := 1200            # seconds a job may take before it is stopped
+
 var at_once: int
-var todo := []       # {name, args, log, env}
-var busy := {}       # process id -> its job
-var done := []       # {name, code, seconds, log}
+var own_folders := false       # each job gets an empty user:// folder of its own, and its output is kept
+var todo := []                 # {name, args}
+var busy := {}                 # process id -> its job
+var done := []                 # {name, code, seconds, said}
 var failed := []
 
 func _init(jobs: int) -> void:
 	at_once = maxi(1, jobs)
 
-# log: where its output goes ("" keeps none)
-func add(script: String, args := [], log := "") -> void:
-	var a := ["--headless", "--path", ProjectSettings.globalize_path("res://")]
-	if log != "": a += ["--log-file", ProjectSettings.globalize_path(log)]
-	todo.append({"name": " ".join([script] + args), "args": a + ["-s", script, "--"] + args, "log": log})
+func add(script: String, args := []) -> void:
+	todo.append({"name": " ".join([script] + args), "args": ["-s", script, "--"] + args})
 
 func step() -> bool:
 	for id in busy.keys():
-		if OS.is_process_running(id): continue
 		var j: Dictionary = busy[id]
+		var seconds: float = (Time.get_ticks_msec() - j.start) / 1000.0
+		if OS.is_process_running(id):
+			if seconds < LIMIT: continue
+			OS.kill(id)
 		busy.erase(id)
-		done.append({"name": j.name, "code": OS.get_process_exit_code(id), "seconds": (Time.get_ticks_msec() - j.start) / 1000.0, "log": j.log})
-		if done[-1].code != 0: failed.append(done[-1])
+		var d := {"name": j.name, "code": OS.get_process_exit_code(id) if seconds < LIMIT else -1, "seconds": seconds, "said": ""}
+		if j.has("dir"):
+			d.said = FileAccess.get_file_as_string(j.dir + "/said.txt")
+			if "SCRIPT ERROR" in d.said and d.code == 0: d.code = 1
+			_wipe(j.dir)
+		done.append(d)
+		if d.code != 0: failed.append(d)
 	while busy.size() < at_once and todo.size():
-		var j: Dictionary = todo.pop_front()
-		j.start = Time.get_ticks_msec()
-		busy[OS.create_process(OS.get_executable_path(), j.args)] = j
+		_start(todo.pop_front())
 	if busy.is_empty(): return true
 	OS.delay_msec(50)
 	return false
+
+func _start(j: Dictionary) -> void:
+	j.start = Time.get_ticks_msec()
+	var a := ["--headless", "--path", ProjectSettings.globalize_path("res://")]
+	var was := {}
+	if own_folders:
+		j.dir = OS.get_temp_dir().path_join("tow-job-%d-%d" % [OS.get_process_id(), done.size() + busy.size()])
+		DirAccess.make_dir_recursive_absolute(j.dir)
+		a += ["--log-file", j.dir + "/said.txt"]
+		for k in ["XDG_DATA_HOME", "XDG_CONFIG_HOME", "APPDATA"]:   # where user:// is, on Linux and Windows
+			was[k] = OS.get_environment(k)
+			OS.set_environment(k, j.dir)
+	busy[OS.create_process(OS.get_executable_path(), a + j.args)] = j
+	for k in was:
+		if was[k] == "": OS.unset_environment(k)
+		else: OS.set_environment(k, was[k])
+
+static func _wipe(dir: String) -> void:
+	for d in DirAccess.get_directories_at(dir): _wipe(dir.path_join(d))
+	for f in DirAccess.get_files_at(dir): DirAccess.remove_absolute(dir.path_join(f))
+	DirAccess.remove_absolute(dir)
