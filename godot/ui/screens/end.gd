@@ -1,7 +1,10 @@
 # The end of a run (src/run-ui.js renderEnd): Run won or Run lost over the fallen tower, the battles won and lost,
-# lives and crowns left, the crowns earned and floors climbed, the tower bonus, the final pool, the relics and the road
-# (the run's log). Title or New run.
+# the floors climbed and crowns earned, the tower's upgrades and relics if there are any, and the Deck in pictures.
+# Main menu or New run.
 extends "res://godot/ui/core/screen.gd"
+
+const Coop := preload("res://godot/run/coop.gd")
+const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 
 var _new: Button
 
@@ -24,7 +27,6 @@ func enter(_d := {}) -> void:
 	t.add_theme_font_size_override("font_size", 110)
 	if not won: t.add_theme_color_override("font_color", Color("#e8a090"))
 	top.add_child(t)
-	top.add_child(Kit.label("The boss has fallen." if won else ("The boss held." if int(run.lives) > 0 else "No lives left."), "Subhead", false, HORIZONTAL_ALIGNMENT_CENTER))
 	add_child(top)
 	if not Kit.calm():
 		t.pivot_offset = Vector2(960, 60)
@@ -32,76 +34,85 @@ func enter(_d := {}) -> void:
 		var tw := create_tween().set_parallel()
 		tw.tween_property(t, "scale", Vector2.ONE, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(t, "modulate:a", 1.0, 0.3)
-	# the numbers, on a parchment board at the left
-	var board := Kit.panel("Parchment")
-	board.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-	board.offset_left = 60; board.offset_right = 760; board.offset_top = 260; board.offset_bottom = -150
-	add_child(board)
-	var v := Kit.vbox(12)
-	board.add_child(v)
+	# the numbers, on a board at the left as tall as what is on it
+	var v := Kit.vbox(18)
+	_board(v, 60, 480, true)
 	var g := GridContainer.new(); g.columns = 2
-	g.add_theme_constant_override("h_separation", 40); g.add_theme_constant_override("v_separation", 8)
-	for s in [["Battles won", str(int(bt.won))], ["Battles lost", str(int(bt.lost))], ["Lives left", "%d of %d" % [int(run.lives), int(Run.CFG().lives)]], ["Crowns left", str(int(run.crowns))]]:
+	g.add_theme_constant_override("h_separation", 50); g.add_theme_constant_override("v_separation", 12)
+	for s in [["Battles won", str(int(bt.won))], ["Battles lost", str(int(bt.lost))], ["Floors climbed", str(run.visited.size())], ["Crowns earned", str(int(run.get("stats", {}).get("crownsEarned", 0)))]]:
 		var c := Kit.vbox(0)
+		c.custom_minimum_size.x = 180
 		c.add_child(Kit.label(s[0], "InkSmall"))
 		var val := Kit.label(s[1], "InkHeading")
 		val.add_theme_font_size_override("font_size", 44)
 		c.add_child(val)
 		g.add_child(c)
 	v.add_child(g)
-	var mid_line := ""
-	for id in run.visited:
-		var nd = Run.node(run, id)
-		if nd != null and nd.type == "midboss":
-			mid_line = " Mid-run boss: %s." % ("beaten" if int(run.get("stats", {}).get("midbossWon", 0)) > 0 else "not beaten")
-	v.add_child(Kit.label("Crowns earned in the run: %d. Floors climbed: %d of %d.%s" % [int(run.get("stats", {}).get("crownsEarned", 0)), run.visited.size(), run.map.floors.size(), mid_line], "Ink", true))
-	v.add_child(Kit.label(main.tower_line(), "Ink", true))
-	v.add_child(Kit.label("Relics (%d)" % run.relics.size(), "InkHeading"))
-	var rr := Kit.hbox(8)
-	for id in run.relics:
-		var r = Run.RELIC(id)
-		rr.add_child(Kit.icon(Icons.relic(id, 96), 48, Run.describeRelic(id)))
-	if run.relics.is_empty(): rr.add_child(Kit.label("None", "InkSmall"))
-	v.add_child(rr)
-	# the final pool and the road, on the right
-	var right := Kit.panel("Parchment")
-	right.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	right.offset_left = -820; right.offset_right = -60; right.offset_top = 260; right.offset_bottom = -150
-	add_child(right)
+	var tower: Dictionary = run.get("tower", {})
+	var tb := Kit.hbox(24)
+	if float(tower.get("hp", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("walls", Pal.INK, 80), "+%d" % int(tower.hp), "InkBold", 40, "Tower health"))
+	if float(tower.get("dmg", 0)) > 0: tb.add_child(Kit.chip(Icons.glyph("arrows", Pal.INK, 80), "+%d" % int(tower.dmg), "InkBold", 40, "Tower damage"))
+	if tb.get_child_count(): v.add_child(tb)
+	if not run.relics.is_empty():
+		var rr := HFlowContainer.new()
+		rr.add_theme_constant_override("h_separation", 10); rr.add_theme_constant_override("v_separation", 10)
+		for id in run.relics:
+			rr.add_child(Kit.icon(Icons.relic(id, 96), 56, Run.describeRelic(id)))
+		v.add_child(rr)
+	# the Deck, on the right
+	var rv := Kit.vbox(10)
+	_board(rv, 60, 660, false)
+	rv.add_child(Kit.label("Deck", "InkHeading"))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(sc)
-	var rv := Kit.vbox(10)
-	rv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sc.add_child(rv)
-	rv.add_child(Kit.label("Final pool (%d)" % run.pool.size(), "InkHeading"))
-	var pg := GridContainer.new(); pg.columns = 2
-	pg.add_theme_constant_override("h_separation", 16)
+	var n: int = run.pool.size()
+	var cols := 4 if n <= 16 else 5
+	var pw := 142 if cols == 4 else 114
+	sc.custom_minimum_size.y = minf(ceilf(n / float(cols)) * (pw * 0.62 + 58) - 8, 560)
+	rv.add_child(sc)
+	var pg := GridContainer.new(); pg.columns = cols
+	pg.add_theme_constant_override("h_separation", 8); pg.add_theme_constant_override("v_separation", 8)
+	pg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(pg)
 	for p in run.pool:
 		var d = Run.defFor(p)
-		var row := Kit.hbox(8)
-		row.add_child(Kit.icon(main.pictures.picture(d), 56))
-		row.add_child(Kit.rich("[b]%s[/b]%s\n[color=#6b5638]%s · %s · %s[/color]" % [GD.DEF[p.id].name, ("  Head start +%d" % int(p.head)) if int(p.get("head", 0)) else "", p.faction, p.element, d.rarity], "InkRich"))
-		row.get_child(1).custom_minimum_size.x = 300
-		pg.add_child(row)
-	rv.add_child(pg)
-	if not run.log.is_empty():
-		rv.add_child(Kit.label("The road", "InkHeading"))
-		var lines := ""
-		for l in run.log: lines += "• " + str(l) + "\n"
-		rv.add_child(Kit.label(lines.strip_edges(), "InkSmall", true))
+		var head := int(p.get("head", 0))
+		var c := Kit.vbox(0)
+		c.tooltip_text = "%s, %s, %s" % [p.faction, p.element, d.rarity] + (", head start +%d" % head if head else "")
+		c.mouse_filter = Control.MOUSE_FILTER_PASS
+		var pic := Kit.icon(main.pictures.picture(d), int(pw * 0.62))
+		c.add_child(pic)
+		var nm := Kit.label(GD.DEF[p.id].name + (" +%d" % head if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
+		nm.custom_minimum_size = Vector2(pw, 50)
+		c.add_child(nm)
+		pg.add_child(c)
 	if main.coop != null:   # co-op: the team's run (src/run-ui.js renderEnd's co-op line), then out of the room
 		var c: Dictionary = run.coop
-		var team := []
-		for i in c.names.size(): team.append(str(c.names[i]) + (" (left)" if c.away[i] else ""))
-		top.add_child(Kit.label("The team: " + ", ".join(team), "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+		var team := Kit.hbox(28)
+		team.alignment = BoxContainer.ALIGNMENT_CENTER
+		for i in c.names.size():
+			var who := Kit.hbox(8, [TeamStrip.Ring.new(Coop.color(i), 30), Kit.label(str(c.names[i]), "Subhead")])
+			if c.away[i]: who.modulate.a = 0.55
+			team.add_child(who)
+		top.add_child(team)
 		_new = Kit.btn("Leave the room", "gold", main.coop_leave, "main")
 		_new.custom_minimum_size = Vector2(360, 76)
 		action_bar([_new])
 		return
 	_new = Kit.btn("New run", "gold", main.new_run, "main")
 	_new.custom_minimum_size = Vector2(300, 76)
-	action_bar([Kit.btn("Title", "", main.to_title, "back"), _new])
+	action_bar([Kit.btn("Main menu", "", main.to_title, "back"), _new])
+
+# a parchment board at the left or right edge, below the title, as tall as its content
+func _board(content: Control, edge: int, w: int, left: bool) -> void:
+	var b := Kit.panel("Parchment", content)
+	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT if left else Control.PRESET_TOP_RIGHT)
+	b.offset_top = 250
+	if left:
+		b.offset_left = edge; b.offset_right = edge + w
+	else:
+		b.offset_left = -edge - w; b.offset_right = -edge
+	add_child(b)
 
 func on_back() -> bool:
 	main.to_title()

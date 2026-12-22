@@ -1,8 +1,8 @@
 # Settings (src/audio.js openSettings, src/access.js, docs/accessibility.md, docs/controls.md, docs/credits.md):
-# Sound (Master, Music and Battle sounds sliders, all sound off), Accessibility (the five options, each a row of
-# choices), Controls (the controller, keyboard and mouse layout), Display (full screen, Steam status), Credits (the
-# music, fonts and libraries), Debug (testing switches: the unit art set, Classic or Warband), and a button that
-# replays the Guide. Opens over any screen; B, Escape or Done close it.
+# Sound (Master, Music and Battle sliders, Mute), Accessibility (five options), Controls (keyboard, mouse and
+# controller), Display (full screen, Steam), Credits (the music, fonts and libraries), Debug (the art set, Classic or
+# Warband), and a button that replays the Guide. Every option is one row: its name, then its choices
+# (docs/screen-rules.md). The frame keeps one size. Opens over any screen; B, Escape or Done close it.
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
@@ -10,26 +10,31 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 
 const TABS := [["sound", "Sound"], ["access", "Accessibility"], ["controls", "Controls"], ["display", "Display"], ["credits", "Credits"], ["debug", "Debug"]]
+# each: key, name, [value, label] choices, and a short line only where the name doesn't say enough
 const ACCESS := [
-	["colors", "Team colours", [["standard", "Standard"], ["safe", "Colourblind-safe"]], "Colourblind-safe: your side blue, the enemy orange, everywhere a side is shown."],
-	["text", "Text size", [["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]], "All interface text at 100%, 115% or 130%."],
-	["bars", "Health bars", [["normal", "Normal"], ["large", "Large"]], "Unit health bars 1.7× bigger, with a dark rim; tower bars taller."],
-	["speed", "Battle speed", [["normal", "Normal"], ["slower", "Slower"], ["slowest", "Slowest"]], "Battle time runs at ×1, ×0.75 or ×0.5 of real time. The result never changes."],
-	["calm", "Calm effects", [[false, "Off"], [true, "On"]], "No hit flashes, flinches, pop-in bounce, pulsing or shaking."],
+	["colors", "Team colours", [["standard", "Standard"], ["safe", "Colourblind-safe"]], ""],
+	["text", "Text size", [["normal", "Normal"], ["large", "Large"], ["xlarge", "Extra large"]], ""],
+	["bars", "Health bars", [["normal", "Normal"], ["large", "Large"]], ""],
+	["speed", "Battle speed", [["normal", "Normal"], ["slower", "Slower"], ["slowest", "Slowest"]], ""],
+	["calm", "Calm effects", [[false, "Off"], [true, "On"]], "No flashes, bouncing or shaking."],
 ]
+# [what it does, keyboard and mouse, controller]; a row with one entry is a heading
 const CONTROLS := [
-	["D-pad, left stick", "Arrow keys", "Move the focus"],
-	["A", "Enter, Space, click", "Press the focused thing"],
-	["B", "Escape", "Back: close a dialog, deselect; the pause menu on run screens"],
-	["X", "", "Battle: next unit's stats. Elsewhere: the screen's info button"],
-	["Y", "R", "Second action: Reroll, Turn while placing"],
-	["", "Shift+click", "Battle: place a building and keep placing more"],
-	["LB / RB", "", "Switch tabs and filters; pick the previous or next building in battle"],
-	["LT", "", "Battle: switch 3D and flat lane"],
-	["RT", "", "Battle: fast-forward"],
-	["Menu (☰)", "", "The screen's main action: Travel, Start battle, Continue"],
-	["View (⧉)", "", "Open or close Settings"],
-	["Right stick", "Drag, mouse wheel", "Scroll the map; turn 3D scenes"],
+	["Menus"],
+	["Move", "Arrow keys", "D-pad, left stick"],
+	["Choose", "Click, Enter", "A"],
+	["Back, pause menu", "Escape", "B"],
+	["Main button", "F", "Menu (☰)"],
+	["Reroll", "R", "Y"],
+	["Switch tab or filter", "Q, E", "LB, RB"],
+	["Settings", "", "View (⧉)"],
+	["Battle"],
+	["Pick a building", "1 to 9", "LB, RB"],
+	["Turn a building", "R", "Y"],
+	["Place several", "Shift+click", ""],
+	["Next unit", "X", "X"],
+	["Speed", "T", "RT"],
+	["Move the view", "Drag, wheel to zoom", "Right stick"],
 ]
 
 var main: Node
@@ -44,10 +49,10 @@ func _init() -> void:
 
 func build(start := "") -> void:
 	if start != "": tab = start
-	var dim := ColorRect.new(); dim.color = Color(0.02, 0.01, 0.01, 0.72); Kit.full(dim); add_child(dim)
+	var dim := ColorRect.new(); dim.color = Kit.VEIL; Kit.full(dim); add_child(dim)
 	var c := CenterContainer.new(); Kit.full(c); c.mouse_filter = Control.MOUSE_FILTER_IGNORE; add_child(c)
 	var frame := Kit.panel("DarkFrame")
-	frame.custom_minimum_size = Vector2(1380, 860)
+	frame.custom_minimum_size = Vector2(1380, 860)   # one size, so switching tabs never moves it
 	c.add_child(frame)
 	var v := Kit.vbox(16)
 	frame.add_child(v)
@@ -78,7 +83,7 @@ func build(start := "") -> void:
 	var replay := Kit.btn("Replay the Guide", "", func():
 		GameSettings.guide = {"v": 1, "done": false, "seen": []}
 		GameSettings.save()
-		if main: main.toast("The Guide will show again on each screen.")
+		if main: main.toast("The Guide is back on.")
 	)
 	replay.custom_minimum_size = Vector2(280, 60)
 	side.add_child(replay)
@@ -129,8 +134,31 @@ func _switch(k: String) -> void:
 func _h(text: String) -> void:
 	_body.add_child(Kit.label(text, "InkHeading"))
 
-func _note(text: String) -> void:
-	_body.add_child(Kit.label(text, "InkSmall", true))
+# one option: its name on the left, its choices on the right, an optional short line under them
+func _option(name: String, choices: Array, now, cb: Callable, line := "") -> void:
+	var r := Kit.hbox(20)
+	var l := Kit.label(name, "InkBold")
+	l.custom_minimum_size = Vector2(230, 52)
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	r.add_child(l)
+	var v := Kit.vbox(4)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(v)
+	var h := Kit.hbox(10)
+	v.add_child(h)
+	var g := ButtonGroup.new()
+	for ch in choices:
+		var b := Kit.btn(ch[1], "choice")
+		b.toggle_mode = true
+		b.button_group = g
+		b.button_pressed = now == ch[0]
+		b.custom_minimum_size = Vector2(190, 52)
+		b.name = "Opt_" + str(ch[0])
+		b.pressed.connect(func(): cb.call(ch[0]))
+		h.add_child(b)
+	if line != "": v.add_child(Kit.label(line, "InkSmall", true))
+	_body.add_child(r)
 
 func _fill() -> void:
 	for ch in _body.get_children(): ch.queue_free()
@@ -143,16 +171,15 @@ func _fill() -> void:
 		"debug": _debug()
 
 func _sound() -> void:
-	_h("Sound")
 	var a: Dictionary = GameSettings.audio
-	for s in [["master", "Master volume"], ["music", "Music"], ["sfx", "Battle sounds"]]:
+	for s in [["master", "Master"], ["music", "Music"], ["sfx", "Battle"]]:
 		var r := Kit.hbox(20)
-		var l := Kit.label(s[1], "InkBold"); l.custom_minimum_size.x = 260
+		var l := Kit.label(s[1], "InkBold"); l.custom_minimum_size.x = 230
 		r.add_child(l)
 		var sl := HSlider.new()
 		sl.min_value = 0; sl.max_value = 100; sl.step = 1
 		sl.value = int(a[s[0]])
-		sl.custom_minimum_size = Vector2(560, 44)
+		sl.custom_minimum_size = Vector2(440, 44)
 		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sl.editable = not a.muted
 		var val := Kit.label(str(int(a[s[0]])), "InkBold"); val.custom_minimum_size.x = 60
@@ -162,63 +189,51 @@ func _sound() -> void:
 		if s[0] != "music":
 			sl.drag_ended.connect(func(_c): _sample())
 		r.add_child(sl); r.add_child(val)
+		if a.muted: r.modulate.a = 0.45
 		_body.add_child(r)
-	var mute := Kit.btn("Sound is off: press to turn it on" if a.muted else "Turn all sound off", "", func():
-		GameSettings.set_value("audio", "muted", not GameSettings.audio.muted)
-		if not GameSettings.audio.muted: _sample()
+	_option("Mute", [[false, "Off"], [true, "On"]], a.muted, func(on):
+		GameSettings.set_value("audio", "muted", on)
+		if not on: _sample()
 		_fill())
-	_body.add_child(mute)
-	_note("Let go of the Master or Battle sounds slider to hear a sample.")
 
 func _sample() -> void:
 	var n := ["sword", "club", "twang", "claw", "fire", "launch"]
 	GameAudio.play(n[randi() % n.size()])
 
 func _access() -> void:
-	_h("Accessibility")
-	_note("None of these change the rules: a battle plays out the same with any of them.")
 	for o in ACCESS:
-		var r := Kit.vbox(6)
-		r.add_child(Kit.label(o[1], "InkBold"))
-		var h := Kit.hbox(10)
-		var g := ButtonGroup.new()
-		for ch in o[2]:
-			var b := Kit.btn(ch[1], "choice")
-			b.toggle_mode = true
-			b.button_group = g
-			b.button_pressed = GameSettings.access[o[0]] == ch[0]
-			b.custom_minimum_size = Vector2(200, 52)
-			b.pressed.connect(func(): GameSettings.set_value("access", o[0], ch[0]))
-			h.add_child(b)
-		r.add_child(h)
-		r.add_child(Kit.label(o[3], "InkSmall", true))
-		_body.add_child(r)
+		_option(o[1], o[2], GameSettings.access[o[0]], func(x): GameSettings.set_value("access", o[0], x), o[3])
 
 func _controls() -> void:
-	_h("Controls")
-	_note("Every screen works with a controller, a mouse or touch, and the keyboard. On a controller a gold glow shows what is in focus, and buttons with a shortcut show its button.")
 	var g := GridContainer.new(); g.columns = 3
-	g.add_theme_constant_override("h_separation", 28); g.add_theme_constant_override("v_separation", 10)
-	for hdr in ["Controller", "Keyboard and mouse", "What it does"]:
-		g.add_child(Kit.label(hdr, "InkBold"))
+	g.add_theme_constant_override("h_separation", 40); g.add_theme_constant_override("v_separation", 8)
 	for row in CONTROLS:
-		g.add_child(Kit.label(row[0], "Ink"))
-		g.add_child(Kit.label(row[1] if row[1] != "" else "-", "Ink"))
-		var w := Kit.label(row[2], "Ink", true); w.custom_minimum_size.x = 520
+		if row.size() == 1:
+			g.add_child(Kit.label(row[0], "InkHeading"))
+			for hd in ["Keyboard and mouse", "Controller"]:
+				var hl := Kit.label(hd if row == CONTROLS[0] else "", "InkSmall")
+				hl.size_flags_vertical = Control.SIZE_SHRINK_END
+				g.add_child(hl)
+			continue
+		var w := Kit.label(row[0], "Ink"); w.custom_minimum_size.x = 300
 		g.add_child(w)
+		for i in [1, 2]:
+			var k := Kit.label(row[i], "InkBold"); k.custom_minimum_size.x = 260
+			g.add_child(k)
 	_body.add_child(g)
-	_note("PlayStation: ✕ ○ □ △ stand for A B X Y. On Steam Deck the layout is the same as an Xbox controller.")
 
 func _display() -> void:
-	_h("Display")
-	var fs := Kit.btn("Full screen: on" if GameSettings.display.fullscreen else "Full screen: off", "", func():
-		GameSettings.set_value("display", "fullscreen", not GameSettings.display.fullscreen)
-		_apply_window()
-		_fill())
-	_body.add_child(fs)
-	_h("Steam")
+	_option("Full screen", [[false, "Off"], [true, "On"]], GameSettings.display.fullscreen, func(on):
+		GameSettings.set_value("display", "fullscreen", on)
+		_apply_window())
 	var on: bool = SteamService.is_online()
-	_body.add_child(Kit.label(("Connected as %s. Saves go to Steam Cloud." % SteamService.get_player_name()) if on else ("Playing offline (%s). Saves stay on this computer." % SteamService.offline_reason), "Ink", true))
+	var r := Kit.hbox(20)
+	var l := Kit.label("Steam", "InkBold"); l.custom_minimum_size.x = 230
+	r.add_child(l)
+	var st := Kit.label(SteamService.get_player_name() if on else "Offline. Saves stay on this computer.", "Ink", true)
+	st.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	r.add_child(st)
+	_body.add_child(r)
 
 static func _apply_window() -> void:
 	if DisplayServer.get_name() == "headless": return
@@ -227,34 +242,9 @@ static func _apply_window() -> void:
 const ART_CHOICES := [["classic", "Classic"], ["warband", "Warband"]]
 
 func _debug() -> void:
-	_h("Debug options")
-	_note("Testing switches for the people making the game. They only change how things look, never the rules or your saves.")
-	var r := Kit.vbox(6)
-	r.add_child(Kit.label("Art set (debug)", "InkBold"))
-	var h := Kit.hbox(10)
-	var g := ButtonGroup.new()
 	var over: String = GameSettings.art_override()
-	for ch in ART_CHOICES:
-		var b := Kit.btn(ch[1], "choice")
-		b.name = "Art_" + ch[0]
-		b.toggle_mode = true
-		b.button_group = g
-		b.button_pressed = GameSettings.debug.art_set == ch[0]
-		b.custom_minimum_size = Vector2(200, 52)
-		b.pressed.connect(func(): GameSettings.set_value("debug", "art_set", ch[0]); _fill())
-		h.add_child(b)
-	r.add_child(h)
-	var units = load("res://godot/battle/battle_units.gd")
-	var have: int = units.count_art("warband")
-	var all: int = units.HIT.size()
-	var t := "Classic: the unit models the game shipped with. Warband: the new Warcraft-style models and moves (assets/units/v2). "
-	t += ("Warband has no models yet, so every unit still shows its Classic model." if have == 0 else
-		("Warband has models for %d of %d units; the rest show their Classic model." % [have, all] if have < all else "Warband has models for every unit."))
-	t += " The buildings and towers switch with them (Warband: the new Blender buildings and keep, assets/buildings/v2)."
-	t += " Takes effect at once on the lane."
-	if over != "": t += " Started with --art=%s, which wins over this setting until the game restarts." % over
-	r.add_child(Kit.label(t, "InkSmall", true))
-	_body.add_child(r)
+	_option("Art set", ART_CHOICES, GameSettings.debug.art_set, func(x): GameSettings.set_value("debug", "art_set", x),
+		("Started with --art=%s, which wins until the game restarts." % over) if over != "" else "")
 
 func _credits() -> void:
 	_h("Music")
