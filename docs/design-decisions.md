@@ -25,7 +25,6 @@ Evan's picks of 2026-12-21 and 22 (Toronto time) for features that are being bui
 **Two more factions** (branch `new-factions`): Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
 
 **New looks** (Evan, 2026-12-22; he picks the look before anything merges).
-- The build area: "Improve the look of the ground under the build section. And the build area in general needs an update", and "Make a better gold mine in blender".
 - Units: "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that".
 
 ## Concept
@@ -318,6 +317,11 @@ Written on paper on 2026-12-16 and implemented in the demo (`aiBuild` in `src/si
   - "i should be able to see my opponents gold mine level": it heads the scouting list, live.
   - Lane floor: "make the lane floor texture more interesting, its just kind of a shitty brown path right now". Now mossy flagstones at your tower that break up into rutted earth and end in burnt stone at the enemy's, painted by `godot/battle/tools/paint_floor.py`.
   - Lane edges: "Can we make the edges of the lane look a little less straight" (Evan, 2026-12-21). The border wanders outward by up to nearly 4 m, differently on each side, with grass in the dips, loose stones and worn patches beside it. The ground units walk on is unchanged and never shows grass at its rim.
+- Build area (Evan, 2026-12-22: "Improve the look of the ground under the build section. And the build area in general needs an update"): **Mason's Court** (his pick, over Palisade Yard and Green Terrace; the names are Claude's). A low stone wall round a yard of cut flagstones, with a worn dirt apron outside.
+  - An open tile is pale, dressed stone. A tile that isn't open yet is dark earth under brush and rubble. The tiles that open next are cleared and roped off with stakes.
+  - The pale, blue-grey stone and the grass in the joints keep it apart from the warm stone round the tower. Nothing on it moves.
+  - The enemy's base has the same court in its team colour. The Classic art set keeps the old slab.
+- Gold mine (Evan, 2026-12-22: "Make a better gold mine in blender"): modelled in Blender, and its look shows its level, from boarded up at 0 to heaped with gold at 8. The floating "Gold mine Lv" label over it is gone, since the mine's button already shows the level (Claude's choice, after his wish for less text).
 - Engine: Godot 4.7 with GDScript (Evan, 2026-12-18: "GDScript", chosen over C#). GDScript's maths matched the browser demo's, which let the port be checked battle by battle. A 200-unit test showed Godot can handle the unit counts (normal skeletons first, baked animation later if needed).
 - Godot port and Steam plan: https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s. Everything in it is undecided unless listed here.
 - Browser demo: removed (Evan, 2026-12-22: "Get rid of the browser demo and it's code"). This replaces "Replace with godot web" of 2026-12-18, which would have frozen the demo and put a Godot web build in its place: Godot is the only version, and a web build is made only if he asks for one. The demo's page, screens, 3D view, music and online play are gone; its rules files stay only until the numbers, the tests and the sims work from Godot itself. Rules changes are made only in Godot from then on.
