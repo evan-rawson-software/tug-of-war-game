@@ -25,7 +25,7 @@
   const mi = () => co ? co.me : 0, mySide = () => st.sides[mi()], foeSide = () => st.sides[mi() + 1];
   const colOf = k => window.Coop ? window.Coop.hex(k) : co.cols[k]; // this device's colours (Colourblind-safe swaps them)
   const pcol = u => co && u.side === 0 && colOf(u.owner >> 1);
-  let battleN = 0, st = null, rot = false, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
+  let battleN = 0, st = null, rot = 0, selCard = null, selUid = null, selUnit = null, fast = false, lastPhase = '', hint = '', overAt = 0, reported = false, drawn = [], tickN = 0, kTap = 1;
 
   const cap = s => String(s).charAt(0).toUpperCase() + String(s).slice(1);
   const coin = n => `<span class="coin" aria-hidden="true"></span>${n}`;
@@ -132,10 +132,10 @@
     const m = $('menu'); m.innerHTML = '';
     side.loadout.forEach(b => {
       const pr = Game.cost(side, b), owned = side.placed.filter(p => p.def === b).length;
-      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), Cards.preview(b) + `<b>${esc(b.name)}</b><div class="cb">${Cards.icon.faction(b.faction)}${Cards.icon.element(b.element)}${Cards.icon.kind(b.kind)}${Cards.icon.foot(b, rot && selCard === b.id)}</div>${owned ? 'Owned ' + owned : ''}${side.head && side.head[b.id] ? (owned ? ' · ' : '') + '<span class="goldt">Lv ' + (1 + side.head[b.id]) + '</span>' : ''}${owned || (side.head && side.head[b.id]) ? '<br>' : ''}<span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
+      const c = el('button', 'bc' + (side.gold >= pr ? '' : ' poor'), Cards.preview(b) + `<b>${esc(b.name)}</b><div class="cb">${Cards.icon.faction(b.faction)}${Cards.icon.element(b.element)}${Cards.icon.kind(b.kind)}${Cards.icon.foot(b, selCard === b.id ? rot : 0)}</div>${owned ? 'Owned ' + owned : ''}${side.head && side.head[b.id] ? (owned ? ' · ' : '') + '<span class="goldt">Lv ' + (1 + side.head[b.id]) + '</span>' : ''}${owned || (side.head && side.head[b.id]) ? '<br>' : ''}<span class="${side.gold >= pr ? 'goldt' : 'mute'}">${coin(pr)}</span>`);
       c.setAttribute('aria-label', b.name + ', ' + b.faction + ' ' + b.element + ', costs ' + pr + (owned ? ', owned ' + owned : ''));
       c.setAttribute('aria-pressed', String(selCard === b.id));
-      c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = false; selUid = null; hint = ''; renderBuild(); };
+      c.onclick = () => { selCard = selCard === b.id ? null : b.id; rot = 0; selUid = null; hint = ''; renderBuild(); };
       m.appendChild(c);
     });
     renderStrip(); renderGrid($('grid'), side, true); renderBoard3d(side); renderInfo(); renderBonus(); renderSeen();
@@ -160,22 +160,46 @@
       s.appendChild(se); s.appendChild(x);
     } else if (selCard) {
       const d = Game.DEF[selCard];
-      const fits = r => { for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, d, x, y, r)) return true; return false; };
-      const room = fits(rot), turnable = d.w !== d.h, [fw, fh] = Game.foot(d, rot);
+      const room = fitsAt(side, d, rot), ways = Game.turns(d), [fw, fh] = Game.foot(d, rot);
       const pr = Game.cost(side, d);
       // right after a good placement, say so first, so "no room" or "costs" reads as being about the next copy (ninth playtest)
       const last = side.placed[side.placed.length - 1], just = justPlaced && last && last.uid === justPlaced && last.def === d && last.placedRound === st.round;
       const big = bigRoomLine(side, d);
-      if (just) s.appendChild(el('span', 'grow', `Placed <b>${esc(d.name)}</b>. ` + (!room ? 'No room for another.' : side.gold < pr ? `Another costs ${coin(pr)}, you have ${coin(side.gold)}.` : 'Tap a highlighted tile to place another.') + big));
+      if (just) s.appendChild(el('span', 'grow', `Placed <b>${esc(d.name)}</b>. ` + (!room ? (fitsAt(side, d) ? 'Another fits if you turn it.' : 'No room for another.') : side.gold < pr ? `Another costs ${coin(pr)}, you have ${coin(side.gold)}.` : 'Tap a highlighted tile to place another.') + big));
       else s.appendChild(el('span', 'grow', !room
-        ? (turnable && fits(!rot) ? `<b>${esc(d.name)}</b> doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b>. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
+        ? (fitsAt(side, d) ? `<b>${esc(d.name)}</b> doesn't fit this way. Tap Turn to fit it.` : `<b>No room for ${esc(d.name)}</b>. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`)
         : side.gold < pr ? `<b>${esc(d.name)}</b> costs ${coin(pr)}, you have ${coin(side.gold)}. Upgrade, sell, or start the round to earn more.`
         : `Tap a highlighted tile to place <b>${esc(d.name)}</b>.` + big));
-      if (turnable) { const t = el('button', 'btn', '⟳ Turn'); t.setAttribute('aria-label', `Turn ${d.name}, now ${fw} wide by ${fh} tall`); t.onclick = () => { rot = !rot; hint = ''; renderBuild(); }; s.appendChild(t); }
-      const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; rot = false; hint = ''; renderBuild(); };
+      if (ways > 1) { const t = el('button', 'btn', '⟳ Turn'); t.setAttribute('aria-label', `Turn ${d.name}, now ${fw} wide by ${fh} deep, way ${rot + 1} of ${ways}`); t.onclick = turnCard; s.appendChild(t); }
+      const x = el('button', 'btn', '✕'); x.setAttribute('aria-label', 'Cancel placing'); x.onclick = () => { selCard = null; rot = 0; hint = ''; renderBuild(); };
       s.appendChild(x);
     }
     else s.appendChild(el('span', 'mute', 'Pick a building to place, or tap one in your base to upgrade or sell it.' + bigRoomLine(side, null)));
+  }
+  // the next way round for the picked building (the Turn button, R, and a controller's Turn): its shape has 1, 2 or 4 of them
+  function turnCard() { const n = selCard ? Game.turns(Game.DEF[selCard]) : 1; if (n < 2) return; rot = (rot + 1) % n; hint = ''; renderBuild(); }
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'r' && e.key !== 'R' || e.ctrlKey || e.metaKey || e.altKey || !st || st.phase !== 'build' || !selCard || $('screenBattle').hidden) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test((e.target && e.target.tagName) || '')) return;
+    turnCard();
+  });
+  // is there room for a building at turn r, or, with no r, at any turn
+  function fitsAt(side, def, r) {
+    for (let t = r == null ? 0 : r; t < (r == null ? Game.turns(def) : r + 1); t++) for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, t)) return true;
+    return false;
+  }
+  // where a tap on tile x,y puts a building: one of its tiles goes on the tapped tile, trying the one nearest its middle first and then
+  // the others from the middle out. Returns [x, y] of the box around it, and whether it fits there (if not: the first try, kept on the board)
+  function spotFor(side, def, x, y, r) {
+    const [w, h] = Game.foot(def, r), d = c => Math.hypot(c[0] - (w - 1) / 2, c[1] - (h - 1) / 2), order = Game.tiles(def, r).slice().sort((a, b) => d(a) - d(b));
+    for (const [dx, dy] of order) if (Game.canPlace(side, def, x - dx, y - dy, r)) return { x: x - dx, y: y - dy, fits: true };
+    return { x: Math.max(0, Math.min(CFG.gridW - w, x - order[0][0])), y: Math.max(0, Math.min(CFG.gridH - h, y - order[0][1])), fits: false };
+  }
+  // every tile a building could cover at turn r and its price: a tap on any of them places it
+  function okTiles(side, def, r) {
+    const ok = {};
+    for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, r) && side.gold >= Game.placeCost(side, def, x, y, r)) for (const c of Game.tiles(def, r)) ok[(x + c[0]) + ',' + (y + c[1])] = 1;
+    return ok;
   }
   // the two path buttons: each names its path and says in one line what it does; cost: the upgrade's price, or null for a pick alone
   const pathChip = b => b.path && b.def.paths ? `<span class="chip pathChip" title="${esc(b.def.paths[b.path].text)}">${b.path}: ${esc(b.def.paths[b.path].name)}</span>` : '';
@@ -191,16 +215,13 @@
     });
     return box;
   }
-  // a warning to leave room for a big square building in the loadout that isn't placed yet (Evan: "The warning", after the
-  // ninth playtest). Since the bases grew (2026-12-18) the Gold buildings are 3x3, so it names the biggest size still unplaced.
+  // a warning to leave room for the biggest building in the loadout that isn't placed yet, by the tiles it takes (Evan: "The warning",
+  // after the ninth playtest). Nothing to say while that is the one being placed, or when all that is left is small (under 4 tiles).
   function bigRoomLine(side, d) {
-    const left = side.loadout.filter(b => b.w === b.h && b.w >= 2 && b !== d && !side.placed.some(p => p.def === b));
-    if (!left.length) return '';
-    const n = Math.max(...left.map(b => b.w)), big = left.filter(b => b.w === n);
-    const names = big.map(b => '<b>' + esc(b.name) + '</b>').join(' and ');
-    let room = false;
-    for (let y = 0; y < CFG.gridH && !room; y++) for (let x = 0; x < CFG.gridW && !room; x++) if (Game.canPlace(side, big[0], x, y, false)) room = true;
-    return room ? ` Leave room for ${names}.` : ` No room left for ${names}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
+    const n = b => b.cells.length, big = side.loadout.filter(b => !side.placed.some(p => p.def === b)).sort((a, b) => n(b) - n(a) || (b === d) - (a === d))[0];
+    if (!big || big === d || n(big) < 4) return '';
+    const name = '<b>' + esc(big.name) + '</b>';
+    return fitsAt(side, big) ? ` Leave room for ${name}.` : ` No room left for ${name}. ${CFG.unlockPerRound} tiles unlock each round, or sell to make space.`;
   }
   const shortName = n => { const w = n.split(' ')[0]; return w.length > 7 ? w.slice(0, 6) + '.' : w; };
   // rule relics mark what they affect on your base (Evan, 2026-12-18: "Markers only"). Mirrors the rules in sim.js:
@@ -225,20 +246,20 @@
     host.innerHTML = '';
     host.style.setProperty('--gw', CFG.gridW); host.style.setProperty('--gh', CFG.gridH);
     const def = live && selCard ? Game.DEF[selCard] : null;
-    const rm = live ? relicMarks(side) : { by: {} };
+    const rm = live ? relicMarks(side) : { by: {} }, ok = def ? okTiles(side, def, rot) : {};
     for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) {
-      const k = x + ',' + y, uid = side.cells[k], b = uid && Game.byUid(side, uid);
+      const k = x + ',' + y, uid = side.cells[k], b = uid && Game.byUid(side, uid), first = b && Game.tilesOf(b)[0].join() === k; // its name goes on its first tile
       const c = el(live ? 'button' : 'div', 'cell');
       if (!side.unlocked[k]) { c.classList.add('lock'); if (live) c.setAttribute('aria-label', 'Locked tile'); }
       if (b) {
         c.style.background = FCOL[b.def.faction]; c.style.borderColor = 'transparent'; c.style.borderRadius = '0';
         const edge = (ox, oy) => side.cells[(x + ox) + ',' + (y + oy)] === uid ? '0 0 0 0 transparent' : `inset ${-ox * 3}px ${-oy * 3}px 0 0 #0E0D11`;
         c.style.boxShadow = [edge(1, 0), edge(-1, 0), edge(0, 1), edge(0, -1)].join(',');
-        if (b.x === x && b.y === y) c.innerHTML = `<b>${esc(shortName(b.def.name))}</b><br><span style="border-bottom:2px solid ${ECOL[b.def.element]}">${b.def.element}</span><br>Lv ${b.level}${b.path ? ' ' + b.path : Game.needsPath(b, b.level) ? ' ?' : ''}`;
-        const mk = rm.by[uid] || []; if (mk.length && b.x === x && b.y === y) { c.classList.add('rmk'); c.insertAdjacentHTML('beforeend', '<span class="rmarks">' + mk.map(relicSvg).join('') + '</span>'); }
+        if (first) c.innerHTML = `<b>${esc(shortName(b.def.name))}</b><br><span style="border-bottom:2px solid ${ECOL[b.def.element]}">${b.def.element}</span><br>Lv ${b.level}${b.path ? ' ' + b.path : Game.needsPath(b, b.level) ? ' ?' : ''}`;
+        const mk = rm.by[uid] || []; if (mk.length && first) { c.classList.add('rmk'); c.insertAdjacentHTML('beforeend', '<span class="rmarks">' + mk.map(relicSvg).join('') + '</span>'); }
         if (live && uid === selUid) c.classList.add('sel');
         if (live) c.setAttribute('aria-label', b.def.name + ', ' + b.def.element + ', level ' + b.level + (b.path ? ', path ' + b.path + ' ' + b.def.paths[b.path].name : Game.needsPath(b, b.level) ? ', waiting for a path pick' : '') + ((rm.by[uid] || []).length ? ', relics: ' + rm.by[uid].map(relicName).join(', ') : ''));
-      } else if (def && Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) c.classList.add('ok');
+      } else if (ok[k]) c.classList.add('ok');
       if (live) { c.onclick = () => cellTap(x, y, b); c.onpointerenter = e => { if (e.pointerType !== 'touch') try { gridGhost(host, x, y); } catch (_) { } }; }
       host.appendChild(c);
     }
@@ -262,15 +283,11 @@
     cellTap(x, y, uid ? Game.byUid(mySide(), uid) : null);
   }
   function renderBoard3d(side) {
-    const def = selCard ? Game.DEF[selCard] : null, ok = {};
+    const def = selCard ? Game.DEF[selCard] : null, ok = def ? okTiles(side, def, rot) : {};
     const rm = relicMarks(side);
-    if (def && side.gold >= Game.cost(side, def)) {
-      const [fw, fh] = Game.foot(def, rot);
-      for (let y = 0; y < CFG.gridH; y++) for (let x = 0; x < CFG.gridW; x++) if (Game.canPlace(side, def, x, y, rot) && side.gold >= Game.placeCost(side, def, x, y, rot)) for (let dy = 0; dy < fh; dy++) for (let dx = 0; dx < fw; dx++) ok[(x + dx) + ',' + (y + dy)] = 1;
-    }
     const data = {
-      key: 'board' + battleN, gw: CFG.gridW, gh: CFG.gridH, unlocked: side.unlocked, ok: Object.keys(ok), sel: selUid, mine: side.mine, towerLvl: side.towerLvl,
-      placed: side.placed.map(b => ({ uid: b.uid, def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level, path: b.path || null, marks: rm.by[b.uid] || [] })),
+      key: 'board' + battleN, gw: CFG.gridW, gh: CFG.gridH, unlocked: side.unlocked, ok: Object.keys(ok), sel: selUid, mine: side.mine, towerLvl: side.towerLvl, placing: !!def,
+      placed: side.placed.map(b => ({ uid: b.uid, def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, rot: b.rot, level: b.level, path: b.path || null, marks: rm.by[b.uid] || [] })),
       pennant: rm.pennant,
     };
     const pc = mergedBase();
@@ -285,13 +302,11 @@
     if (!selCard) { hint = 'Pick a building to place first.'; return renderBuild(); }
     const def = Game.DEF[selCard];
     if (side.gold < Game.cost(side, def)) { hint = 'Not enough gold for ' + def.name + '.'; return renderBuild(); }
-    let done = false;
-    const [fw, fh] = Game.foot(def, rot);
-    for (let dy = 0; dy < fh && !done; dy++) for (let dx = 0; dx < fw && !done; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) done = !!bact('place', selCard, x - dx, y - dy, rot);
+    const at = spotFor(side, def, x, y, rot), done = at.fits && !!bact('place', selCard, at.x, at.y, rot);
     justPlaced = done ? side.placed[side.placed.length - 1].uid : null;
     const nb = done && side.placed[side.placed.length - 1];
-    if (nb && Game.needsPath(nb, nb.level)) { selUid = nb.uid; selCard = null; rot = false; hint = def.name + ' arrived at level ' + nb.level + ' (head start): pick its path for this battle.'; return renderBuild(); }
-    if (!done) hint = def.name + ' doesn\'t fit there.' + (fw !== fh ? ' Tap Turn to try it the other way.' : '');
+    if (nb && Game.needsPath(nb, nb.level)) { selUid = nb.uid; selCard = null; rot = 0; hint = def.name + ' arrived at level ' + nb.level + ' (head start): pick its path for this battle.'; return renderBuild(); }
+    if (!done) hint = def.name + ' doesn\'t fit there.' + (Game.turns(def) > 1 ? ' Tap Turn to try it another way.' : '');
     else if (lonelyAura(side, side.placed[side.placed.length - 1])) hint = def.name + ' touches no spawner, so it does nothing yet. Place a spawner next to it.';
     renderBuild();
   }
@@ -301,16 +316,14 @@
   // snapped to the tiles where a tap there would put it: green-tinted when it can go there and you can pay, red when not.
   // Purely local visuals (co-op and Echo replays never see it). Any failure in it turns it off and leaves placing as it was.
   let ghostOff = false, ghostAt = null, ghostShown = false, ghostDrag = null, ghostSkipClick = 0, ghostTimer = 0;
-  // what the ghost shows for a pointer over tile x,y: the spot cellTap would try first, or a clamped spot under the pointer
+  // what the ghost shows for a pointer over tile x,y: where cellTap would put it, or, where it can't go, the spot it tries first
   function ghostSpec(x, y) {
     if (!st || st.phase !== 'build' || !selCard) return null;
     const side = mySide(), def = Game.DEF[selCard]; if (!def) return null;
     if (x < 0 || y < 0 || x >= CFG.gridW || y >= CFG.gridH || side.cells[x + ',' + y]) return null; // a tap there picks the building instead
-    const [fw, fh] = Game.foot(def, rot); let a = null;
-    for (let dy = 0; dy < fh && !a; dy++) for (let dx = 0; dx < fw && !a; dx++) if (Game.canPlace(side, def, x - dx, y - dy, rot)) a = [x - dx, y - dy];
-    const fits = !!a; if (!a) a = [Math.max(0, Math.min(CFG.gridW - fw, x - ((fw - 1) >> 1))), Math.max(0, Math.min(CFG.gridH - fh, y - ((fh - 1) >> 1)))];
-    const cost = Game.placeCost(side, def, a[0], a[1], rot), afford = side.gold >= cost;
-    return { def, x: a[0], y: a[1], w: fw, h: fh, lv: 1 + ((side.head && side.head[def.id]) || 0), fits, afford, ok: fits && afford, cost };
+    const [fw, fh] = Game.foot(def, rot), at = spotFor(side, def, x, y, rot), fits = at.fits;
+    const cost = Game.placeCost(side, def, at.x, at.y, rot), afford = side.gold >= cost;
+    return { def, x: at.x, y: at.y, w: fw, h: fh, rot, tap: [x, y], lv: 1 + ((side.head && side.head[def.id]) || 0), fits, afford, ok: fits && afford, cost };
   }
   const cellOf = p => p && p[0] === 'c' ? p.slice(1).split(',').map(Number) : null;
   // where the ghost is drawn: the base on the battlefield, or the build board scene (flat lane with 3D screens)
@@ -354,7 +367,7 @@
       const d = ghostDrag; if (d && e.pointerId !== d.id) return; ghostDrag = null;
       if (d && ok && d.moved >= 12) {
         ghostSkipClick = performance.now(); ghostClear(); // the drag placed (or didn't): the click that may follow is not a tap
-        const s = d.spec; if (s && s.ok && selCard === s.def.id) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } cellTap(s.x, s.y, null); }
+        const s = d.spec; if (s && s.ok && selCard === s.def.id) { if (navigator.vibrate) try { navigator.vibrate(8); } catch (_) { } cellTap(s.tap[0], s.tap[1], null); }
         return;
       }
       // a plain tap: its click places as before; the ghost stays a moment as a preview, then goes
@@ -365,13 +378,13 @@
     // while dragging the ghost the finger moves it, not the page
     if (laneTap) hostEl.addEventListener('touchmove', e => { if (ghostDrag && e.cancelable) e.preventDefault(); }, { passive: false });
   }
-  // the flat grid (no 3D): the footprint's tiles under the pointer turn green or red
+  // the flat grid (no 3D): the building's tiles under the pointer turn green or red
   let gridGhostAt = null;
   function gridGhost(host, x, y) {
     host.querySelectorAll('.cell.ghok,.cell.ghno').forEach(c => c.classList.remove('ghok', 'ghno'));
     gridGhostAt = x == null ? null : [x, y];
     const s = x == null ? null : ghostSpec(x, y); if (!s) return;
-    for (let dy = 0; dy < s.h; dy++) for (let dx = 0; dx < s.w; dx++) { const c = host.children[(s.y + dy) * CFG.gridW + s.x + dx]; if (c) c.classList.add(s.ok ? 'ghok' : 'ghno'); }
+    for (const [dx, dy] of Game.tiles(s.def, s.rot)) { const c = host.children[(s.y + dy) * CFG.gridW + s.x + dx]; if (c) c.classList.add(s.ok ? 'ghok' : 'ghno'); }
   }
   const lonelyAura = (side, b) => b && b.def.kind === 'aura' && !Game.auraTouch(side, b).some(n => n.def.kind === 'spawner');
   const pct = m => Math.round((m - 1) * 100) + '%';
@@ -381,8 +394,7 @@
     const b = selUid && Game.byUid(side, selUid), def = b ? b.def : (selCard ? Game.DEF[selCard] : null);
     box.hidden = !def;
     if (!def) { box.innerHTML = '<span class="mute">Select a building to see its details.</span>'; return; }
-    const turned = b ? (b.rot != null ? !!b.rot : b.w !== def.w) : rot;
-    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(def, turned)}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
+    let h = `<b class="cap" style="font-size:16px">${esc(def.name)}</b>${b ? ' ' + lv(b.level) : ''}<div class="cb">${Cards.badges(def)}${Cards.icon.foot(def, b ? b.rot : rot)}</div><div class="stat">${b ? 'Spent ' + coin(b.spent) : coin(Game.cost(side, def)) + ` (+${Math.round(CFG.copyStep * 100)}% per copy owned)`}</div>`;
     if (def.unit) {
       const spec = b ? Game.effectiveSpec(side, b) : def.unit;
       const again = b ? Game.retriggered(side).filter(x => x === b).length : 0;
@@ -741,7 +753,7 @@
     if (st.phase !== lastPhase) {
       const from = lastPhase; lastPhase = st.phase;
       if (co && co.host && from) hostSend(true);
-      if (co && from === 'build') { selUid = null; selCard = null; rot = false; hint = ''; }
+      if (co && from === 'build') { selUid = null; selCard = null; rot = 0; hint = ''; }
       if (st.phase === 'over') {
         overAt = ts; renderHud();
         if (co && co.host && !co.ended) { co.ended = true; co.onOver(st.winner === 0); }
@@ -775,7 +787,7 @@
     const eb = bonusLines(e); reveal.appendChild(el('div', '', '<div style="margin-top:8px"><b>Enemy bonuses</b></div>' + (eb.length ? eb.map(t => '<div style="font-size:12px">' + t + '</div>').join('') : '<div class="mute">None.</div>')));
     box.appendChild(reveal);
     if (window.S3) S3.show('s3Report', 'report', { key: 'report' + battleN, ruin: won ? 1 : 0, gw: CFG.gridW, gh: CFG.gridH, foeFaction: (e.loadout[0] || {}).faction,
-      placed: e.placed.map(b => ({ def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, level: b.level, path: b.path || null })) });
+      placed: e.placed.map(b => ({ def: b.def, x: b.x, y: b.y, w: b.w, h: b.h, rot: b.rot, level: b.level, path: b.path || null })) });
     const act = el('div', ''); act.style.cssText = 'display:flex;gap:10px;flex-wrap:wrap';
     if (co) box.insertBefore(el('div', 'panel', teamTable()), box.children[1]);
     if (runEnd || (st.quit && runCtx)) {
@@ -799,7 +811,7 @@
   $('btnFast').onclick = () => { fast = !fast; speedLabel(); };
   $('btnRound').onclick = () => {
     if (co) { coopReady(); return; }
-    selUid = null; selCard = null; rot = false; hint = ''; Game.startRound(st); acc = 0;
+    selUid = null; selCard = null; rot = 0; hint = ''; Game.startRound(st); acc = 0;
   };
   let leaveArmed = 0;
   const leave = ev => {

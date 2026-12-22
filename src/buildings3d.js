@@ -1,7 +1,7 @@
 // Tug of War: the 3D models of the 36 buildings (build board, draft, rewards, market, events, forge, report).
 // Every building has its own shape, so it reads by silhouette alone. The faction sets the colours and materials,
-// the element adds its own effect and glow, and level-ups show on the model (pennants, gold trim, a crown, a glow ring)
-// as well as the gold studs on the front edge. Team colour is the plinth's edge and the pennants, taken from the
+// the element adds its own effect and glow, and level-ups show on the model (pennants, gold trim, a crown, a glowing edge)
+// as well as the gold studs on the front edge. The plinth follows the building's shape (data.js), one tile = one unit, and turns with it. Team colour is the plinth's edge and the pennants, taken from the
 // Accessibility palette, so the colourblind-safe colours apply here too.
 // Draw cost: every painted part of every building shares one texture atlas and one material, so a building is one
 // mesh for its painted parts, one for its glowing parts and a few small moving parts (flames, orbs).
@@ -170,16 +170,63 @@ function bake(g) {
   atlasTex(); // upload any cells this model painted
   return g;
 }
-// a soft round shadow under a model (on the board, the shadow helps the model sit on its tile)
+// soft shadows under a model, one per tile so the notches of its shape stay clear; never in the way of a tap
 let blobMat = null;
-function blob(w, d) {
+const NO_RAY = () => {};
+function shadow(spots) {
   if (!HAS_DOM) return null;
   if (!blobMat) {
     const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), gr = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     gr.addColorStop(0, 'rgba(30,20,25,.55)'); gr.addColorStop(.6, 'rgba(30,20,25,.25)'); gr.addColorStop(1, 'rgba(30,20,25,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64);
     const t = new THREE.CanvasTexture(c); t.userData.keep = 1; blobMat = new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false }); blobMat.userData.keep = 1;
   }
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.25, d * 1.25), blobMat); m.rotation.x = -Math.PI / 2; m.position.y = .005; m.renderOrder = 1; m.userData.dyn = true; return m;
+  const geo = mergeGeometries(spots.map(([x, z]) => { const p = new THREE.PlaneGeometry(1.25, 1.25); p.rotateX(-Math.PI / 2); p.translate(x, 0, z); return p; }));
+  const m = new THREE.Mesh(geo, blobMat); m.position.y = .005; m.renderOrder = 1; m.name = 'shadow'; m.userData.dyn = true; return m;
+}
+
+// ---------- the shape of a building (Evan, 2026-12-21: "more interesting shapes ... fitting them on the board should be part of the challenge") ----------
+// The tiles a building covers after rot quarter turns clockwise, as [column, row] from the corner of the box around them (the
+// same rule as sim.js's tiles(); kept here too because the tools load this file without the rules).
+export function shapeTiles(def, rot = 0) {
+  let c = def.cells, w = def.w || 1, h = def.h || 1;
+  if (!c && Array.isArray(def.shape)) { c = []; def.shape.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '#') c.push([x, y]); })); }
+  if (!c) { c = []; for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) c.push([x, y]); }
+  for (let i = (+rot || 0) & 3; i > 0; i--) { const h0 = h; c = c.map(([x, y]) => [h0 - 1 - y, x]); h = w; w = h0; }
+  return c;
+}
+const hasTile = cells => { const s = new Set(cells.map(c => c[0] + ',' + c[1])); return (x, y) => s.has(x + ',' + y); };
+// thin bars along the outline of some tiles, `inset` inside it and t thick: { x, z, w, d } around each bar's middle, in tile units
+// with tile [0, 0] at the origin. Neighbouring tiles share one bar, and the bars meet at the corners.
+export function edgeBars(cells, inset, t) {
+  const has = hasTile(cells), out = [];
+  for (const [x, y] of cells) for (const s of [-1, 1]) {
+    // along x: the back (s -1) or front (s 1) side, starting where the row of open sides starts
+    if (!has(x, y + s) && !(has(x - 1, y) && !has(x - 1, y + s))) {
+      let n = 1; while (has(x + n, y) && !has(x + n, y + s)) n++;
+      const a = x - .5 + (has(x - 1, y) ? -inset : inset) - t / 2, b = x + n - .5 + (has(x + n, y) ? inset : -inset) + t / 2;
+      out.push({ x: (a + b) / 2, z: y + s * (.5 - inset), w: b - a, d: t });
+    }
+    // along z: the left (s -1) or right (s 1) side
+    if (!has(x + s, y) && !(has(x, y - 1) && !has(x + s, y - 1))) {
+      let n = 1; while (has(x, y + n) && !has(x + s, y + n)) n++;
+      const a = y - .5 + (has(x, y - 1) ? -inset : inset) + t / 2, b = y + n - .5 + (has(x, y + n) ? inset : -inset) - t / 2;
+      out.push({ x: x + s * (.5 - inset), z: (a + b) / 2, w: t, d: b - a });
+    }
+  }
+  return out;
+}
+// the tiles as flat rectangles [x0, z0, x1, z1]: `inset` in from the outline, and right up to the neighbour inside it
+export function tileRects(cells, inset) {
+  const has = hasTile(cells), out = [], i = inset;
+  for (const [x, y] of cells) {
+    const L = has(x - 1, y), R = has(x + 1, y), B = has(x, y - 1), F = has(x, y + 1);
+    const x0 = x - .5 + (L ? 0 : i), x1 = x + .5 - (R ? 0 : i), z0 = y - .5 + (B ? 0 : i), z1 = y + .5 - (F ? 0 : i);
+    // an inner corner of the outline takes a small square off the tile behind it
+    const bl = L && B && !has(x - 1, y - 1) ? i : 0, br = R && B && !has(x + 1, y - 1) ? i : 0, fl = L && F && !has(x - 1, y + 1) ? i : 0, fr = R && F && !has(x + 1, y + 1) ? i : 0;
+    const b = bl || br ? i : 0, f = fl || fr ? i : 0;
+    out.push([x0, z0 + b, x1, z1 - f]); if (b) out.push([x0 + bl, z0, x1 - br, z0 + b]); if (f) out.push([x0 + fl, z1 - f, x1 - fr, z1]);
+  }
+  return out;
 }
 
 // ---------- shared pieces ----------
@@ -192,8 +239,8 @@ function pennant(g, x, y, z, team, h = .55, flip = 1) {
   const s = new THREE.Shape(); s.moveTo(0, 0); s.lineTo(.26, -.05); s.lineTo(.18, -.09); s.lineTo(.26, -.14); s.lineTo(0, -.17);
   const f = part(new THREE.ShapeGeometry(s), { bn: T.main }, x + .012 * flip, y + h - .02, z); f.scale.x = flip; g.add(f);
 }
-// the front edge of the plinth: one gold stud per level (up to six), so the exact level stays countable
-function studs(g, W, D, lv) { const n = Math.min(lv, 6), sp = Math.min(.13, (W - .2) / Math.max(1, n - 1)); for (let i = 0; i < n; i++) g.add(K.ball(.045, C.gold, 'metal', -W / 2 + .12 + i * sp, .15, D / 2 - .02, 7, 5)); }
+// the front edge of the plinth's gate tile (P.gate): one gold stud per level (up to six), so the exact level stays countable
+function studs(g, P, lv) { const [x, z] = P.gate; for (let i = 0; i < Math.min(lv, 6); i++) g.add(K.ball(.045, C.gold, 'metal', x - .33 + i * .13, .15, z + .43, 7, 5)); }
 
 // ---------- the element's effect ----------
 // s: what the building's own model reports (top: highest point, eave: roof edge height, front: z of its front face,
@@ -217,21 +264,21 @@ function element(g, e, W, D, y0, s, big) {
 }
 
 // ---------- level-ups ----------
-// Lv 2: a pennant. Lv 3 (the first milestone): gold trim round the plinth and a gold finial on the top.
-// Lv 4-5: a second pennant. Lv 6: a gold crown on top. Lv 9 and up: a ring of the element's light round the plinth.
-function levels(g, W, D, lv, team, e, s) {
-  studs(g, W, D, lv);
-  const fx = -W / 2 + .08, fz = -D / 2 + .08;
+// Lv 2: a pennant. Lv 3 (the first milestone): gold trim along the plinth's edges and a gold finial on the top.
+// Lv 4-5: a second pennant. Lv 6: a gold crown on top. Lv 9 and up: a strip of the element's light along the plinth's edges.
+// P: where things go on this shape's plinth (plan())
+function levels(g, P, lv, team, e, s) {
+  studs(g, P, lv);
   const ph = Math.max(.55, Math.min(1.35, s.top * .85));
-  if (lv >= 2) pennant(g, fx, .14, fz, team, ph, 1);
-  if (lv >= 4) pennant(g, W / 2 - .08, .14, fz, team, ph, -1);
+  if (lv >= 2) pennant(g, P.backL[0] - .37, .14, P.backL[1] - .37, team, ph, 1);
+  if (lv >= 4) pennant(g, P.backR[0] + .37, .14, P.backR[1] - .37, team, ph, -1);
   if (lv >= 3) {
-    g.add(K.box(W + .02, .03, .03, C.gold, 'metal', 0, .135, D / 2 + .005), K.box(W + .02, .03, .03, C.gold, 'metal', 0, .135, -D / 2 - .005), K.box(.03, .03, D + .02, C.gold, 'metal', -W / 2 - .005, .135, 0), K.box(.03, .03, D + .02, C.gold, 'metal', W / 2 + .005, .135, 0));
+    P.bars(.045, .03).forEach(b => g.add(K.box(b.w, .03, b.d, C.gold, 'metal', b.x, .135, b.z)));
     const [x, y, z] = s.crest || [0, s.top, 0];
     if (lv < 6) g.add(K.cyl(.012, .02, .1, C.gold, 'metal', x, y + .04, z, 5), K.ball(.035, C.gold, 'metal', x, y + .1, z, 7, 5));
     else { const cr = grp(x, y + .02, z); cr.add(K.cyl(.09, .08, .06, C.gold, 'metal', 0, .03, 0, 10)); for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; cr.add(K.cone(.022, .08, C.gold, 'metal', Math.sin(a) * .08, .1, Math.cos(a) * .08, 4)); } cr.add(K.gem(.03, EGLOW[e] || '#fff', 0, .09, 0)); g.add(cr); }
   }
-  if (lv >= 9) { const r = Math.hypot(W, D) / 2 + .04; const ring = dyn(grp(0, .03, 0), 'pulse'); ring.add(scl(K.litRing(r, .018, EGLOW[e] || '#fff', 0, 0, 0), W / Math.hypot(W, D) * 1.41, 1, D / Math.hypot(W, D) * 1.41)); g.add(ring); }
+  if (lv >= 9) { const rim = dyn(grp(0, .03, 0), 'rim'); P.bars(.01, .035).forEach(b => rim.add(K.lit(b.w, .035, b.d, EGLOW[e] || '#fff', b.x, 0, b.z))); g.add(rim); }
 }
 
 // ---------- the 36 buildings ----------
@@ -603,27 +650,68 @@ const B = {
 // a building whose id has no model of its own (a new building, say) still gets a fitting one: the closest model of its kind
 const FALLBACK = { spawner: 'h_earth', aura: 'd_storm' };
 
+// The boxes the 36 models were made for, before buildings had shapes (across x deep; the 3x3 ones were made at 2x2 and drawn at 1.5).
+// A Classic model, and a Warband one that hasn't been rebuilt yet, is fitted onto its building's shape from these.
+const OLD_BOX = { h_fire: [1, 2], h_frost: [3, 3], h_storm: [1, 1], h_earth: [1, 2], h_shadow: [1, 1], h_light: [1, 2], d_fire: [2, 1], d_frost: [2, 1], d_storm: [1, 1], d_earth: [3, 3],
+  d_shadow: [1, 2], d_light: [2, 2], e_fire: [1, 2], e_frost: [2, 1], e_storm: [1, 2], e_earth: [2, 1], e_shadow: [1, 1], e_light: [3, 3], o_fire: [3, 3], o_frost: [1, 1], o_storm: [2, 1], o_earth: [1, 2],
+  o_shadow: [1, 2], o_light: [2, 1], u_fire: [1, 2], u_frost: [1, 1], u_storm: [2, 1], u_earth: [2, 2], u_shadow: [3, 3], u_light: [1, 2], de_fire: [1, 1], de_frost: [1, 2], de_storm: [3, 3], de_earth: [1, 1],
+  de_shadow: [1, 1], de_light: [2, 1] };
+const modelId = def => { const id = def.base || def.id; return OLD_BOX[id] ? id : FALLBACK[def.kind] || 'h_earth'; };
+const oldBox = id => OLD_BOX[id].map(n => Math.min(n, 2)); // the size it was made at
+
 // ---------- building a model ----------
 const cache = new Map();
-// def: the building; o: { team (0 yours, 1 the enemy, or none), lv (level), w, h (footprint as placed, maybe turned),
+// def: the building; o: { team (0 yours, 1 the enemy, or none), lv (level), rot (quarter turns clockwise as placed, 0-3),
 // f, e (faction and element, when an event has changed them), path ('A' or 'B', the upgrade path picked in battle) }.
-// Returns a new Group each call (a clone of a cached model).
+// Returns a new Group each call (a clone of a cached model); its origin is the middle of the box around the turned shape.
 export function buildingModel(def, o = {}) {
   const id = def.base || def.id, f = o.f || def.faction, e = o.e || def.element, lv = Math.max(0, Math.min(o.lv || 0, 12));
-  const dw = def.w || 1, dh = def.h || 1, fw = o.w || dw, fh = o.h || dh, turned = fw !== dw && fw === dh && fw !== fh;
   const path = o.path === 'A' || o.path === 'B' ? o.path : '';
   // Warband art: the building's Blender model (assets/buildings/v2/, made by tools/blender/v2/buildings) in place of
   // the drawn-in-code one; until it has loaded, the plinth shows and the model drops in when it arrives
   let wb = artSet() === 'warband' && !o.classic; const WM = wb ? loadNow(bUrl(id)) : null, wmeta = wb ? metaNow(id) : null;
   if (WM === null) wb = false; // its file failed: the drawn-in-code building
-  const colors = teamColors(), key = [id, f, e, dw, dh, turned ? 1 : 0, o.team == null ? '-' : o.team, lv, path, colors[0].main, colors[1].main, wb ? 'wb' + (WM ? 1 : 0) + (wmeta ? 1 : 0) : ''].join('|');
+  const here = !!WM && wmeta !== undefined; // both the model and its meta (which says what shape it was made for) are in
+  const colors = teamColors(), key = [id, f, e, shapeKey(def), o.team == null ? '-' : o.team, lv, path, colors[0].main, colors[1].main, wb ? 'wb' + (here ? 1 : 0) : ''].join('|');
   let src = cache.get(key);
-  if (!src) { src = make(def, id, f, e, dw, dh, turned, o.team, lv, path, wb ? { M: WM, meta: wmeta } : null); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
-  const g = src.clone(); g.userData.id = def.id;
-  if (wb && !WM) { const hold = g.getObjectByName('wbBody'); if (hold) loadStatic(bUrl(id)).then(M => { if (M) hold.add(staticGroup(M, o.team, e)); }); }
-  if (!o.noGuard && def.unit && artSet() === 'warband') guard(g, def, fw, fh, o.team);
-  return g;
+  if (!src) { src = make(def, id, f, e, o.team, lv, path, wb ? { M: here ? WM : null, meta: wmeta } : null); src.traverse(x => { if (x.geometry) x.geometry.userData.keep = 1; if (x.material) [].concat(x.material).forEach(m => { m.userData.keep = 1; }); }); cache.set(key, src); }
+  const root = src.clone(), g = root.children[0]; root.userData.id = def.id;
+  g.rotation.y = -((+o.rot || 0) & 3) * Math.PI / 2; // everything on the plinth turns with it
+  const sh = root.getObjectByName('shadow'); if (sh) sh.raycast = NO_RAY;
+  if (wb && !here) { const hold = root.getObjectByName('wbBody'); if (hold) Promise.all([loadStatic(bUrl(id)), loadMeta(id)]).then(([M, m]) => { if (M) { place(hold, seat(def, id, m), true); hold.add(staticGroup(M, o.team, e)); } }); }
+  if (!o.noGuard && def.unit && artSet() === 'warband') guard(g, def, plan(def).gate, o.team);
+  return root;
 }
+const shapeKey = def => def.shape ? def.shape.join('/') : (def.w || 1) + 'x' + (def.h || 1);
+// where things go on a shape's plinth, in the model's own unturned space: gate is the leftmost tile of the front row (the unit at
+// the door, the level studs, the path's standard), backL and backR the ends of the back row (the pennants)
+function plan(def) {
+  const cells = shapeTiles(def), w = Math.max(...cells.map(c => c[0])) + 1, h = Math.max(...cells.map(c => c[1])) + 1, ox = (w - 1) / 2, oz = (h - 1) / 2;
+  const row = y => cells.filter(c => c[1] === y).map(c => c[0]), at = (x, y) => [x - ox, y - oz];
+  return { cells, w, h, ox, oz, at, gate: at(Math.min(...row(h - 1)), h - 1), backL: at(Math.min(...row(0)), 0), backR: at(Math.max(...row(0)), 0),
+    bars: (inset, t) => edgeBars(cells, inset, t).map(b => ({ x: b.x - ox, z: b.z - oz, w: b.w, d: b.d })) };
+}
+// How a model made for the old box bw x bh sits on the shape: { x, z, sx, sy, sz }. Where a block of tiles as big as its box is part
+// of the shape it stands there whole; else it goes on the run of tiles that needs the least shrinking, in both cases the one nearest
+// the middle, and a run along the front rather than one going back. The side that has room shrinks up to a third less than the other, and so does the height, so it stays a building.
+function fit(P, bw, bh) {
+  const has = hasTile(P.cells); let best = null;
+  for (let b = bh; b > 0; b--) for (let a = bw; a > 0; a--) for (let y = 0; y <= P.h - b; y += .5) for (let x = 0; x <= P.w - a; x += .5) {
+    let ok = true; for (let cy = Math.floor(y); cy < y + b && ok; cy++) for (let cx = Math.floor(x); cx < x + a && ok; cx++) ok = has(cx, cy);
+    if (!ok) continue;
+    const s = Math.min(a / bw, b / bh), px = x + (a - 1) / 2 - P.ox, pz = y + (b - 1) / 2 - P.oz, d = Math.hypot(px, pz);
+    if (!best || s > best.s + 1e-6 || (s > best.s - 1e-6 && (a * b > best.n || (a * b === best.n && (d < best.d - 1e-6 || (d < best.d + 1e-6 && a > best.a)))))) best = { s, n: a * b, d, x: px, z: pz, a, b };
+  }
+  const s = best.s, k = 1.45;
+  return { x: best.x, z: best.z, sx: Math.min(best.a / bw, s * k), sz: Math.min(best.b / bh, s * k), sy: Math.min(1, s * k) };
+}
+// a Warband model made for this very shape stands as it is; any other is fitted
+function seat(def, id, meta) {
+  if (meta && meta.shape && meta.shape === shapeKey(def)) return { x: 0, z: 0, sx: 1, sy: 1, sz: 1 };
+  return fit(plan(def), ...oldBox(modelId(def)));
+}
+// put a model's group on its seat; onTop: its origin is the plinth's top, not the ground
+function place(o, q, onTop) { o.position.set(q.x, onTop ? .165 : .165 * (1 - q.sy), q.z); o.scale.set(q.sx, q.sy, q.sz); return o; }
 
 // ---------- the guard: the building's own unit standing at its door (Warband art only) ----------
 // Evan (2026-12-18): "Buildings should look more distinct from each other and should look like the unit they
@@ -661,11 +749,20 @@ const done = new Map(); // url -> the loaded model, once it is there (for buildi
 function loadNow(url) { if (!done.has(url)) { done.set(url, undefined); loadStatic(url).then(M => done.set(url, M || null)); } return done.get(url); }
 const unitUrl = slug => new URL('../assets/units/v2/lod/' + slug + '.glb', import.meta.url).href;
 const bUrl = id => new URL('../assets/buildings/v2/lod/' + id + '.glb', import.meta.url).href;
-const metas = new Map();
-function metaNow(id) {
-  if (!metas.has(id)) { metas.set(id, undefined); fetch(new URL('../assets/buildings/v2/meta/' + id + '.json', import.meta.url)).then(r => r.ok ? r.json() : null).then(m => metas.set(id, m), () => metas.set(id, null)); }
-  return metas.get(id);
+const metas = new Map(), metaP = new Map(); // id -> its meta json (null when it has none), and the promise of it
+function loadMeta(id) {
+  if (!metaP.has(id)) metaP.set(id, fetch(new URL('../assets/buildings/v2/meta/' + id + '.json', import.meta.url)).then(r => r.ok ? r.json() : null).catch(() => null).then(m => { metas.set(id, m); return m; }));
+  return metaP.get(id);
 }
+function metaNow(id) { loadMeta(id); return metas.get(id); }
+// for a still picture of a building: null when its model is all here, else a promise that settles when it is
+export function modelPending(def) {
+  if (artSet() !== 'warband') return null;
+  const id = def.base || def.id, want = [[loadNow(bUrl(id)), () => loadStatic(bUrl(id))], [metaNow(id), () => loadMeta(id)]];
+  if (def.unit) want.push([loadNow(unitUrl(unitSlug(def))), () => guardModel(unitSlug(def))]);
+  const left = want.filter(w => w[0] === undefined); return left.length ? Promise.all(left.map(w => w[1]())) : null;
+}
+const unitSlug = def => String(def.unit.name).toLowerCase().trim().replace(/\s+/g, '_');
 const GUARD_H = .85; // world units, most of a tile
 function guardModel(slug) { return loadStatic(unitUrl(slug)); }
 const guardMats = new Map();
@@ -689,54 +786,106 @@ function staticGroup(M, team, elem, s = 1) {
   for (const P of M.parts) { const mesh = new THREE.Mesh(P.geometry, guardMat(P.kind, P.map, team, elem)); mesh.scale.setScalar(s); g.add(mesh); }
   return g;
 }
-function guard(g, def, fw, fh, team) {
-  const slug = String(def.unit.name).toLowerCase().trim().replace(/\s+/g, '_');
-  const holder = grp(-(fw * .9) / 2 + .2, .165, (fh * .9) / 2 - .17); holder.name = 'guard'; holder.rotation.y = .35; g.add(holder);
+function guard(g, def, gate, team) {
+  const slug = unitSlug(def);
+  const holder = grp(gate[0] - .25, .165, gate[1] + .28); holder.name = 'guard'; holder.rotation.y = .35; g.add(holder);
   guardModel(slug).then(M => {
     if (!M) return;
     const s = GUARD_H / M.h;
     for (const P of M.parts) { const mesh = new THREE.Mesh(P.geometry, guardMat(P.kind, P.map, team, def.element)); mesh.scale.setScalar(s); mesh.castShadow = true; holder.add(mesh); }
   });
 }
-// the upgrade path picked in battle (Evan, 2026-12-19): a small standard at the middle of the plinth's left edge,
+// the upgrade path picked in battle (Evan, 2026-12-19): a small standard at the middle of the gate tile's left edge,
 // a gold spearhead for path A and a round gold shield for path B (placeholders until the building art pass)
-function pathMark(g, W, D, path) {
+function pathMark(g, P, path) {
   if (path !== 'A' && path !== 'B') return;
-  const x = -W / 2 + .06, z = 0;
+  const x = P.gate[0] - .39, z = P.gate[1];
   g.add(K.cyl(.014, .018, .42, C.woodD, 'wood', x, .14 + .21, z, 5));
   if (path === 'A') g.add(K.cone(.06, .16, C.gold, 'metal', x, .14 + .5, z, 4), K.box(.14, .02, .02, C.gold, 'metal', x, .14 + .42, z));
   else g.add(rot(K.cyl(.09, .09, .025, C.gold, 'metal', x, .14 + .44, z + .02, 12), Math.PI / 2), rot(K.cyl(.05, .05, .03, '#8a5a1a', 'metal', x, .14 + .44, z + .03, 10), Math.PI / 2));
 }
-function make(def, id, F, e, dw0, dh0, turned, team, lv, path, wb) {
-  // a square building bigger than 2x2 (the Gold buildings since bases grew, 2026-12-18) is its 2x2 model scaled up whole,
-  // so towers, doors and roofs keep their proportions instead of a wide flat plinth with a small building on it
-  const S = dw0 === dh0 && dw0 > 2 ? dw0 / 2 : 1, dw = dw0 / S, dh = dh0 / S;
-  const W = dw * .9, D = dh * .9, root = grp(), g = grp(); root.add(g);
-  const f = FPAL[F] || FPAL.Humans, y0 = .165, big = dw * dh >= 4, r = seeded(hashStr(id));
-  // plinth: bevelled stone with paving on top, edged in the team colour
+// the Classic model by itself, at the size it was made (one of its old boxes, on the plinth's top): { g, s }, where s is what the
+// building's drawing reports for the element, level and label pieces
+function classicBody(id, F, e, g = grp()) {
+  const [bw, bh] = oldBox(id), W = bw * .9, D = bh * .9, y0 = .165, big = bw * bh >= 4;
+  const s = B[id]({ g, W, D, y0, f: FPAL[F] || FPAL.Humans, F, e, ec: ECOL[e] || '#fff', eg: EGLOW[e] || '#fff', r: seeded(hashStr(id)), big });
+  element(g, e, W, D, y0, s, big);
+  return { g, s, W, D };
+}
+// for godot/battle_ui/tools/record_buildings.mjs: the Classic building on the plain plinth it was made with (the first two parts),
+// unmerged and at the size it was made. S: how much bigger than that its old box was (1.5 for the 3x3 ones).
+export function classicModel(def) {
+  const id = modelId(def), g = grp(), [bw, bh] = oldBox(id), W = bw * .9, D = bh * .9;
   g.add(K.rbox(W, .14, D, C.plinth, 'stone', 0, .07, 0, .04), K.rbox(W - .1, .03, D - .1, C.paving, 'stone', 0, .15, 0, .012));
-  if (team != null) { const T = (teamColors()[team] || teamColors()[0]); g.add(K.box(W + .05, .05, D + .05, T.main, 'cloth', 0, .025, 0)); }
+  const { s } = classicBody(id, def.faction, def.element, g); return { g, s, S: OLD_BOX[id][0] === 3 ? 1.5 : 1 };
+}
+function make(def, id, F, e, team, lv, path, wb) {
+  const P = plan(def), root = grp(), g = grp(), y0 = .165; root.add(g);
+  // plinth: a stone slab with paving on top, edged in the team colour, following the shape's outline
+  const slab = (inset, h, y, hex, k) => tileRects(P.cells, inset).forEach(([x0, z0, x1, z1]) => g.add(K.box(x1 - x0, h, z1 - z0, hex, k, (x0 + x1) / 2 - P.ox, y, (z0 + z1) / 2 - P.oz)));
+  slab(.05, .14, .07, C.plinth, 'stone'); slab(.1, .03, .15, C.paving, 'stone');
+  if (team != null) slab(.025, .05, .025, (teamColors()[team] || teamColors()[0]).main, 'cloth');
+  const q = wb ? seat(def, id, wb.meta) : fit(P, ...oldBox(modelId(def))), up = y => y0 + (y - y0) * q.sy;
   let s, body = null;
   if (wb) {
     // the Warband model carries its own element glow; its meta gives the top and the highest point for the level crown
-    const m = wb.meta, top = m && m.top ? m.top : 1.2;
-    s = { top: y0 + top, crest: m && m.crest ? [m.crest[0], y0 + m.crest[1], m.crest[2]] : [0, y0 + top, 0] };
-    body = grp(0, y0, 0); body.name = 'wbBody';
+    const m = wb.meta, top = m && m.top ? m.top : 1.2, c = m && m.crest ? m.crest : [0, top, 0];
+    s = { top: up(y0 + top), crest: [q.x + c[0] * q.sx, up(y0 + c[1]), q.z + c[2] * q.sz] };
+    body = place(grp(), q, true); body.name = 'wbBody';
     if (wb.M) body.add(staticGroup(wb.M, team, e));
   } else {
-    const build = B[id] || B[FALLBACK[def.kind] || 'h_earth'];
-    s = build({ g, W, D, y0, f, F, e, ec: ECOL[e] || '#fff', eg: EGLOW[e] || '#fff', r, big });
-    element(g, e, W, D, y0, s, big);
+    const b = classicBody(modelId(def), F, e), c = b.s.crest || [0, b.s.top, 0]; g.add(place(b.g, q));
+    s = { top: up(b.s.top), crest: [q.x + c[0] * q.sx, up(c[1]), q.z + c[2] * q.sz] };
+    yards(g, P, q, b.W, b.D, F, y0, seeded(hashStr(id + 'yard')));
   }
-  levels(g, W, D, lv, team, e, s);
-  pathMark(g, W, D, path);
+  levels(g, P, lv, team, e, s);
+  pathMark(g, P, path);
   bake(g);
   if (body) g.add(body);
-  if (turned) g.rotation.y = Math.PI / 2;
-  if (S !== 1) g.scale.setScalar(S);
-  const sh = blob((turned ? D : W) * S, (turned ? W : D) * S); if (sh) root.add(sh);
-  root.name = id; root.userData.top = s.top * S; return root;
+  const sh = shadow(P.cells.map(c => P.at(c[0], c[1]))); if (sh) g.add(sh);
+  root.name = id; root.userData.top = s.top; return root;
 }
+// ---------- the yards: what stands on the tiles a Classic model leaves empty ----------
+// q: the model's seat, W and D its size before it. Each piece is drawn for a clear square of .8 and shrinks to the room there is.
+function yards(g, P, q, W, D, F, y0, r) {
+  const x0 = q.x - W * q.sx / 2, x1 = q.x + W * q.sx / 2, z0 = q.z - D * q.sz / 2, z1 = q.z + D * q.sz / 2, piece = YARD[F] || YARD.Humans; let n = 0;
+  for (const c of P.cells) {
+    const [x, z] = P.at(c[0], c[1]), a0 = x - .4, a1 = x + .4, b0 = z - .4, b1 = z + .4;
+    let free = [a0, b0, a1, b1];
+    if (x0 < a1 && x1 > a0 && z0 < b1 && z1 > b0) // the model stands on part of this tile: the biggest strip beside it
+      free = [[a0, b0, x0, b1], [x1, b0, a1, b1], [a0, b0, a1, z0], [a0, z1, a1, b1]].sort((a, b) => Math.min(b[2] - b[0], b[3] - b[1]) - Math.min(a[2] - a[0], a[3] - a[1]))[0];
+    const s = Math.min(1, Math.min(free[2] - free[0], free[3] - free[1]) / .8); if (s < .42) continue;
+    const p = grp((free[0] + free[2]) / 2, y0, (free[1] + free[3]) / 2); p.scale.setScalar(s); piece(p, n++, FPAL[F] || FPAL.Humans, r); g.add(p);
+  }
+}
+// p: the piece's group, n: the how manieth on this building (the two kinds of piece take turns), f: the faction's colours
+const YARD = {
+  Humans(p, n, f) { // a fence, then crates
+    if (n % 2 === 0) { for (const x of [-.34, 0, .34]) p.add(K.box(.06, .34, .06, f.trim, 'wood', x, .17, -.3)); for (const y of [.13, .26]) p.add(K.box(.78, .045, .03, C.wood, 'wood', 0, y, -.27)); p.add(K.lathe([[0, 0], [.12, .02], [.13, .12], [.06, .2], [0, .21]], C.hay, 'cloth', .16, 0, .08, 8)); }
+    else p.add(rot(K.box(.3, .28, .3, C.wood, 'wood', -.12, .14, -.08), 0, .2, 0), rot(K.box(.22, .2, .22, C.woodD, 'wood', .2, .1, .12), 0, -.35, 0), rot(K.box(.2, .18, .2, C.wood, 'wood', -.1, .37, -.08), 0, .6, 0));
+  },
+  Dwarves(p, n, f, r) { // a rock and an anvil, then barrels
+    if (n % 2 === 0) p.add(K.rock(.55, C.rock, -.14, .1, -.14, r), K.box(.14, .12, .12, C.woodD, 'wood', .16, .06, .14), K.box(.08, .08, .07, C.iron, 'metal', .16, .16, .14), K.box(.3, .08, .12, '#6a6a74', 'metal', .16, .24, .14));
+    else for (const [x, z, h] of [[-.16, -.1, .34], [.17, -.04, .34], [0, .2, .26]]) p.add(K.cyl(.12, .12, h, C.wood, 'wood', x, h / 2, z, 9), K.cyl(.128, .128, .04, f.accent, 'metal', x, h * .72, z, 9));
+  },
+  Elves(p, n, f, r) { // a small tree and stones
+    const s = n % 2 ? -1 : 1; p.add(K.cyl(.035, .06, .32, C.bark, 'wood', .08 * s, .16, -.08, 6), K.ball(.22, f.roof, 'leaf', .08 * s, .46, -.08, 8, 6), K.ball(.15, C.leaf2, 'leaf', -.06 * s, .38, .02, 7, 5), K.rock(.24, f.stone, -.24 * s, .05, .18, r), K.rock(.17, C.moss, .24 * s, .03, .22, r));
+  },
+  Orcs(p, n, f) { // spiked stakes, then a hide tent
+    if (n % 2 === 0) { for (let i = 0; i < 4; i++) p.add(rot(K.cone(.05, .5, f.trim, 'wood', -.3 + i * .2, .24, -.2 + (i % 2) * .08, 5), .3, 0, (i % 2 ? -1 : 1) * .12)); p.add(K.box(.76, .05, .05, C.woodD, 'wood', 0, .14, -.17), K.ball(.08, C.bone, 'stone', .16, .07, .18, 8, 6)); }
+    else p.add(rot(K.cone(.36, .5, f.roof, 'cloth', 0, .25, -.02, 4), 0, Math.PI / 4, 0), K.box(.13, .22, .03, f.dark, 'wood', 0, .11, .2), rot(K.cone(.02, .24, C.bone, 'stone', .04, .54, -.02, 4), 0, 0, -.5));
+  },
+  Undead(p, n, f) { // gravestones and bones
+    const s = n % 2 ? -1 : 1; for (const [x, z, h, a] of [[-.18 * s, -.16, .36, .06], [.18 * s, -.04, .28, -.1]]) p.add(rot(K.box(.2, h, .07, f.wall, 'stone', x, h / 2, z), 0, 0, a), K.box(.24, .04, .3, C.dirt, 'dirt', x, .015, z + .18));
+    p.add(rot(K.cyl(.015, .015, .22, C.bone, 'stone', -.04 * s, .03, .26, 4), 0, .5, Math.PI / 2), K.ball(.06, C.bone, 'stone', .16 * s, .06, .28, 7, 5));
+  },
+  Demons(p, n, f, r) { // a pair of great horns, then an ember pit between small ones
+    const pit = n % 2, h = pit ? .3 : .5;
+    if (pit) p.add(K.cyl(.17, .21, .1, f.wall, 'stone', 0, .05, .04, 8), K.litCyl(.12, .12, .02, '#ff7a2a', 0, .1, .04, 8));
+    else p.add(K.rock(.4, f.stone, 0, .06, -.02, r), K.lit(.2, .015, .03, '#ff7a2a', .06, .01, .24));
+    for (const x of [-1, 1]) p.add(rot(K.cone(.07, h, C.bone, 'stone', x * .28, h * .46, -.16, 6), 0, 0, x * .3), rot(K.cone(.04, h * .5, C.bone, 'stone', x * .2, h * .95, -.16, 5), 0, 0, x * .95));
+  },
+};
 // the Warband tower (tools/blender/v2/buildings/tower.py) for side `team`, or null while it loads (or with Classic art):
 // { g (its group, origin at its foot, front +z, 10.1 tall), torches: [Vector3 in its own frame], crystal (y of the
 // crystal's cradle) }. Start loading early with warbandTower() so it is there when a lane or screen is built.
@@ -758,4 +907,4 @@ if (typeof window !== 'undefined' && artSet() === 'warband') {
   const next = () => { if (k >= ids.length || artSet() !== 'warband') return; const id = ids[k++]; metaNow(id); loadStatic(bUrl(id)).then(M => { done.set(bUrl(id), M || null); setTimeout(next, 60); }); };
   setTimeout(next, 2500);
 }
-if (typeof window !== 'undefined') window.Buildings3D = { model: buildingModel, teamColors, ids: MODEL_IDS, FPAL, ECOL, EGLOW };
+if (typeof window !== 'undefined') window.Buildings3D = { model: buildingModel, tiles: shapeTiles, teamColors, ids: MODEL_IDS, FPAL, ECOL, EGLOW };
