@@ -1,8 +1,8 @@
 # Your base on the battlefield: the build board behind your tower (the browser demo's basePiece in src/screens3d.js,
-# set into the lane like src/lane3d.js setBase). A bevelled stone slab with brass corner caps; grass tiles you can
-# build on, paving under buildings, dark rubble on tiles still locked (gold pins on the ones that open next round);
-# the buildings' painted models; the gold mine beside it. A selected building gets a gold outline and lines to its
-# auras.
+# set into the lane like src/lane3d.js setBase): the painted ground, its border and what stands on the tiles not opened
+# yet (base_ground.gd), the buildings' painted models, the gold mine beside it (gold_mine.gd). A selected building gets a
+# gold outline and lines to its auras. With the Classic art set (Settings > Debug) it is the demo's: a stone slab with
+# brass corner caps, grass tiles, rubble on locked ones and the plain mine.
 #
 # Placing, the RTS way: a see-through hologram of the building's own model (ghost_holo.gdshader) follows the pointer,
 # or the controller's tile cursor, or sits where a touch put it. It snaps to the tiles under it with its whole
@@ -21,6 +21,8 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const Picking := preload("res://godot/battle_ui/picking.gd")
+const Ground := preload("res://godot/battle_ui/base_ground.gd")
+const GoldMine := preload("res://godot/battle_ui/gold_mine.gd")
 const TILE_SHADER := preload("res://godot/battle_ui/shaders/tile_glow.gdshader")
 const TILE_TOP_SHADER := preload("res://godot/battle_ui/shaders/tile_glow_top.gdshader")
 const LINK_SHADER := preload("res://godot/battle_ui/shaders/link_glow.gdshader")
@@ -30,7 +32,9 @@ const FIT_COL := Color("#c9f27e")     # the ghost where it fits: green-gold
 const BAD_COL := Color("#ff4a30")     # where it doesn't
 
 const BASE_S := 1.1
-const TOP := 0.6                 # the tiles' top (board space)
+const TOP := 0.32                # the tiles' top (board space)
+const MINE_AT := Vector2(-5.72, 1.95)   # the gold mine's middle from the board's (x, z), and half its width
+const MINE_HALF := 1.35
 
 var gw := 7
 var gh := 7
@@ -63,8 +67,10 @@ static var _holo := {}            # a building material -> its ghost pair (depth
 static var _holo_list: Array = [] # every hologram material, to set the state colour on
 var _sel: Node3D
 var _links: MeshInstance3D
-var _mine: Node3D
-var _mine_label: Label3D
+var _mine: Node3D                 # the Warband mine (gold_mine.gd)
+var _ground: Node3D               # base_ground.gd
+var _slab: Node3D                 # Classic: the slab with the plain mine
+var _slab_mine: Node3D
 var _mine_lv := -1
 var _unlocked := {}
 var _t := 0.0
@@ -79,8 +85,7 @@ func _ready() -> void:
 	GD.ensure()
 	gw = int(Sim.C("gridW")); gh = int(Sim.C("gridH"))
 	scale = Vector3.ONE * BASE_S
-	_build_slab()
-	_tiles = MeshInstance3D.new(); _tiles.name = "Tiles"; add_child(_tiles)
+	_dress()
 	for y in gh:
 		for x in gw:
 			var m := MeshInstance3D.new()
@@ -109,7 +114,21 @@ func _ready() -> void:
 	# Settings > Debug switches the art set: the buildings are made again in the other set at once
 	var gs := get_node_or_null("/root/GameSettings")
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": sync())
-	_build_mine()
+
+# the ground, the border and the mine of the art set in use, made the first time it is asked for
+func _dress() -> void:
+	var classic := BM.art() == "classic"
+	if classic and _slab == null:
+		_slab = Node3D.new(); _slab.name = "Classic"; add_child(_slab)
+		_build_slab()
+		_tiles = MeshInstance3D.new(); _tiles.name = "Tiles"; _tiles.position.y = TOP - 0.6; _slab.add_child(_tiles)
+		_build_mine()
+	if not classic and _ground == null:
+		_ground = Ground.new(); _ground.name = "Ground"; add_child(_ground)
+		_ground.build(gw, gh, TOP, BM.TEAM[team])
+		_mine = GoldMine.new(); _mine.name = "GoldMine"; _mine.position = Vector3(MINE_AT.x, 0, MINE_AT.y); add_child(_mine)
+	if _slab: _slab.visible = classic
+	if _ground: _ground.visible = not classic; _mine.visible = not classic
 
 # where the board sits in the battle (lane3d.js setBase): behind your tower, centred on the lane's line
 static func world_pos() -> Vector3:
@@ -124,15 +143,13 @@ static func world_box() -> Rect2:
 	var gw_ := float(Sim.C("gridW")); var gh_ := float(Sim.C("gridH"))
 	var c := world_pos()
 	var hw := (gw_ + 0.9) / 2 * BASE_S; var hd := (gh_ + 0.9) / 2 * BASE_S
-	var mx := c.x + (-(gw_ - 1) / 2 - 2.3) * BASE_S - 0.9
-	var mz := ((gh_ - 1) / 2 - 1) * BASE_S
-	var x0 := minf(c.x - hw, mx)
-	return Rect2(x0, -hd, c.x + hw - x0, maxf(hd, mz + 1.2) + hd)
+	var x0 := minf(c.x - hw, c.x + (MINE_AT.x - MINE_HALF) * BASE_S)
+	return Rect2(x0, -hd, c.x + hw - x0, hd * 2)
 
 func tx(x: float) -> float: return x - (gw - 1) / 2.0
 func tz(y: float) -> float: return y - (gh - 1) / 2.0
 
-# ---------- the slab and the mine ----------
+# ---------- Classic: the slab and the mine ----------
 func _build_slab() -> void:
 	var k := Kit.new(5)
 	k.add(Kit.box(gw + 0.9, 0.5, gh + 0.9), "#8f8372", "stone", Vector3(0, 0.25, 0))
@@ -146,11 +163,11 @@ func _build_slab() -> void:
 		for sz in [-1, 1]:
 			k.add(Kit.cyl(0.16, 0.2, 0.14, 10), "#e3b24f", "metal", Vector3(sx * (gw / 2.0 + 0.3), 0.55, sz * (gh / 2.0 + 0.3)))
 			k.add(Kit.ball(0.07, 8, 5), "#e3b24f", "metal", Vector3(sx * (gw / 2.0 + 0.3), 0.64, sz * (gh / 2.0 + 0.3)))
-	var m := MeshInstance3D.new(); m.name = "Slab"; m.mesh = k.bake(); add_child(m)
+	var m := MeshInstance3D.new(); m.name = "Slab"; m.mesh = k.bake(); m.position.y = TOP - 0.6; _slab.add_child(m)
 
 func _build_mine() -> void:
-	_mine = Node3D.new(); _mine.name = "GoldMine"
-	_mine.position = Vector3(tx(0) - 2.3, 0, tz(gh - 1) - 1)
+	_slab_mine = Node3D.new(); _slab_mine.name = "GoldMine"
+	_slab_mine.position = Vector3(tx(0) - 2.3, 0, tz(gh - 1) - 1)
 	var k := Kit.new(9)
 	k.add(Kit.box(1.6, 1.2, 1.0), "#8f8372", "stone", Vector3(0, 0.6, -0.3))
 	k.add(Kit.box(1.75, 0.12, 1.1), "#6e6458", "stone", Vector3(0, 1.24, -0.3))
@@ -166,13 +183,10 @@ func _build_mine() -> void:
 	# rails from the mouth
 	for sx in [-1, 1]:
 		k.add(Kit.box(0.04, 0.03, 1.3), "#55545c", "metal", Vector3(sx * 0.2, 0.02, 0.75))
-	var m := MeshInstance3D.new(); m.mesh = k.bake(); _mine.add_child(m)
+	var m := MeshInstance3D.new(); m.mesh = k.bake(); _slab_mine.add_child(m)
 	var lamp := OmniLight3D.new(); lamp.light_color = Color("#ffb347"); lamp.omni_range = 2.2; lamp.light_energy = 0.0; lamp.position = Vector3(0, 0.6, 0.6); lamp.name = "Lamp"
-	_mine.add_child(lamp)
-	_mine_label = _label3d("Gold mine Lv 0", 0.34)
-	_mine_label.position = Vector3(0, 1.9, -0.2)
-	_mine.add_child(_mine_label)
-	add_child(_mine)
+	_slab_mine.add_child(lamp)
+	_slab.add_child(_slab_mine)
 
 func _label3d(t: String, h: float) -> Label3D:
 	var l := Label3D.new()
@@ -200,27 +214,12 @@ func sync() -> void:
 	_art = art
 	if switched and _ghost:
 		_ghost.queue_free(); _ghost = null; _ghost_key = ""
-	# tiles: rebuilt each time (tiles unlock between rounds, buildings pave theirs)
-	var k := Kit.new(5)
-	var rr := Kit.rng(5)
+	_dress()
 	var fresh := []
-	for y in gh:
-		for x in gw:
-			var c := Vector2i(x, y)
-			var X := tx(x); var Z := tz(y)
-			if s.cells.has(c):
-				k.add(Kit.box(0.94, 0.07, 0.94), "#b8aa90", "stone", Vector3(X, 0.54, Z))
-			elif s.unlocked.has(c):
-				k.add(Kit.box(0.94, 0.08, 0.94), "#7db24b", "leaf", Vector3(X, 0.54, Z))
-				for i in 3:
-					k.add(Kit.cone(0.035, 0.1 + rr.call() * 0.06, 4), "#72b14c" if i % 2 else "#4f9a45", "leaf", Vector3(X + (rr.call() - 0.5) * 0.7, 0.62, Z + (rr.call() - 0.5) * 0.7))
-				if not _unlocked.is_empty() and not _unlocked.has(c): fresh.append(c)
-			else:
-				k.add(Kit.box(0.94, 0.1, 0.94), "#5c5560", "stone", Vector3(X, 0.55, Z))
-				for i in 2:
-					var sc: float = 0.28 + rr.call() * 0.2
-					k.add(BM._dodeca(0.4), "#6e6874", "stone", Vector3(X + (rr.call() - 0.5) * 0.55, 0.62, Z + (rr.call() - 0.5) * 0.55), Vector3(0, rr.call() * 6, 0), Vector3(sc * (0.7 + rr.call() * 0.6), sc * (0.5 + rr.call() * 0.4), sc * (0.7 + rr.call() * 0.6)))
-	_tiles.mesh = k.bake()
+	if not _unlocked.is_empty():
+		for c in s.unlocked: if not _unlocked.has(c): fresh.append(c)
+	if art == "classic": _classic_tiles(s)
+	else: _ground.sync(s.unlocked, s.cells, _soon(s), BM.TEAM[team])
 	for c in fresh: burst(Vector3(tx(c.x), TOP + 0.1, tz(c.y)), "unlock")
 	_unlocked = s.unlocked.duplicate()
 	# buildings: a model per building, made again when its level or path changes
@@ -262,11 +261,41 @@ func sync() -> void:
 	# the mine
 	if s.mine != _mine_lv:
 		if view_side != null: _mine_lv = s.mine
-		if _mine_lv >= 0 and s.mine > _mine_lv: burst(_mine.position + Vector3(0, 0.8, 0.7), "coins")
+		if _mine_lv >= 0 and s.mine > _mine_lv: burst(_mine_node().position + Vector3(0, 0.8, 0.7), "coins")
 		_mine_lv = s.mine
-		_mine_label.text = "Gold mine Lv %d" % s.mine
-		(_mine.get_node("Lamp") as OmniLight3D).light_energy = 0.0 if s.mine == 0 else 0.6 + 0.15 * s.mine
+	if art != "classic": _mine.set_level(s.mine, BM.TEAM[team])
+	else: (_slab_mine.get_node("Lamp") as OmniLight3D).light_energy = 0.0 if s.mine == 0 else 0.6 + 0.15 * s.mine
 	_refresh_marks()
+
+# Classic's tiles: rebuilt each time (tiles unlock between rounds, buildings pave theirs)
+func _classic_tiles(s) -> void:
+	var k := Kit.new(5)
+	var rr := Kit.rng(5)
+	for y in gh:
+		for x in gw:
+			var c := Vector2i(x, y)
+			var X := tx(x); var Z := tz(y)
+			if s.cells.has(c):
+				k.add(Kit.box(0.94, 0.07, 0.94), "#b8aa90", "stone", Vector3(X, 0.54, Z))
+			elif s.unlocked.has(c):
+				k.add(Kit.box(0.94, 0.08, 0.94), "#7db24b", "leaf", Vector3(X, 0.54, Z))
+				for i in 3:
+					k.add(Kit.cone(0.035, 0.1 + rr.call() * 0.06, 4), "#72b14c" if i % 2 else "#4f9a45", "leaf", Vector3(X + (rr.call() - 0.5) * 0.7, 0.62, Z + (rr.call() - 0.5) * 0.7))
+			else:
+				k.add(Kit.box(0.94, 0.1, 0.94), "#5c5560", "stone", Vector3(X, 0.55, Z))
+				for i in 2:
+					var sc: float = 0.28 + rr.call() * 0.2
+					k.add(BM._dodeca(0.4), "#6e6874", "stone", Vector3(X + (rr.call() - 0.5) * 0.55, 0.62, Z + (rr.call() - 0.5) * 0.55), Vector3(0, rr.call() * 6, 0), Vector3(sc * (0.7 + rr.call() * 0.6), sc * (0.5 + rr.call() * 0.4), sc * (0.7 + rr.call() * 0.6)))
+	_tiles.mesh = k.bake()
+
+# the tiles that open after this round
+func _soon(s) -> Dictionary:
+	var out := {}
+	if view_side != null: return out
+	var per := int(Sim.C("unlockPerRound"))
+	var n0: int = mini(GD.UNLOCK_ORDER.size(), (ctl.st.round - 1) * per + (int(Sim.C("stakesTiles")) if s.rules.get("stakes") else 0))
+	for i in range(n0, mini(GD.UNLOCK_ORDER.size(), n0 + per)): out[GD.UNLOCK_ORDER[i]] = true
+	return out
 
 # the rule relics' markers: one bobbing gold gem per relic over each building it affects (its name on hover in the
 # details panel), and the Mixed Ranks Pennant's flag on the board's back corner with its bonus
@@ -328,10 +357,7 @@ func _refresh_marks() -> void:
 		for c in Sim.tilesAt(def, ghost_at.x, ghost_at.y, ctl.rot): ghost_cells[c] = s.unlocked.has(c) and not s.cells.has(c)
 	var at := ghost_at
 	# the next tiles to open: gold pins
-	var soon := {}
-	if build:
-		var n0: int = mini(GD.UNLOCK_ORDER.size(), (ctl.st.round - 1) * int(Sim.C("unlockPerRound")) + (int(Sim.C("stakesTiles")) if s.rules.get("stakes") else 0))
-		for i in range(n0, mini(GD.UNLOCK_ORDER.size(), n0 + int(Sim.C("unlockPerRound")))): soon[GD.UNLOCK_ORDER[i]] = true
+	var soon := _soon(s) if build else {}
 	# modes: 1 a tile it could go on (faint, the ghost is the star), 2 the ghost's footprint where it fits, 3 a blocked
 	# tile under it (red, crossed), 4 a tile opening next round, 5 the controller's cursor, 6 a free tile under a ghost
 	# that doesn't fit
@@ -589,7 +615,10 @@ func building_screen(cam: Camera3D, uid: int) -> Vector2:
 	return cam.unproject_position(global_transform * heart(r.b.def, r.b.rot, r.b.x, r.b.y, TOP + minf(0.55, BM.top_of(r.b.def) * 0.6)))
 
 func mine_screen(cam: Camera3D) -> Vector2:
-	return cam.unproject_position(_mine.global_position + Vector3(0, 1.0, 0))
+	return cam.unproject_position(_mine_node().global_position + Vector3(0, 1.0, 0))
+
+func _mine_node() -> Node3D:
+	return _slab_mine if BM.art() == "classic" else _mine
 
 # ---------- life ----------
 func hop_spawners() -> void:
