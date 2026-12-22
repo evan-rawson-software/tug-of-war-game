@@ -685,10 +685,10 @@
   function renderShop() {
     showScreen('screenRun');
     const body = $('runBody'), items = (run.shop && run.shop.items) || []; body.innerHTML = '';
-    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.shop)}</h2><div class="sub">Selling is the only way to remove a building from your deck.</div>`));
+    body.appendChild(el('div', 'banner', `<h2>${esc(TYPE.shop)}</h2>`));
     // the first market's deals (owner's decision after the eighth playtest): 2 cheap buildings and 1 cheap relic; taking one ends the others
     const one = Run.RUN_CFG.firstShopOneDeal;
-    const dealLine = (it, full) => it.dealGone ? 'You took another deal, so this is full price now.' : `First market deal: ${it.price} crowns instead of ${full}.` + (one ? ' Take one deal; the others go back to full price.' : '');
+    const dealLine = (it, full) => it.dealGone ? '' : `Usually ${full} crowns.` + (one ? ' Only one deal.' : '');
     // the market is one shelf (cards.js): tap a ware for its stats and the Buy button; a mouse hover shows the stats too
     const full = it => it.kind === 'building' ? Run.RUN_CFG.price[Game.DEF[it.id].rarity] : Run.RUN_CFG.relicPrice;
     const order = ['building', 'relic', 'tower'].flatMap(k => items.map((it, i) => [it, i]).filter(x => x[0].kind === k));
@@ -697,9 +697,9 @@
       const base = wareTile(it, i, deal ? `<span class="stat goldt deal" data-tip="${esc(dealLine(it, full(it)))}">${it.dealGone ? 'Full price' : 'Deal'}</span>` : '');
       const dealHtml = deal ? `<div class="stat goldt">${dealLine(it, full(it))}</div>` : '';
       if (it.kind === 'building') return Object.assign(base, { def: Game.DEF[it.id], detail: () => Cards.sheet(Game.DEF[it.id], { extra: dealHtml }) });
-      if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: relicIcon(it.id), detail: () => `<div class="ih"><span class="pv big">${relicIcon(it.id)}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b><span class="chip">${relicDef(it.id).rule ? 'Rule relic: ' + esc(relicDef(it.id).short) : 'Relic'}</span></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
+      if (it.kind === 'relic') return Object.assign(base, { name: relicName(it.id), icon: relicIcon(it.id), detail: () => `<div class="ih"><span class="pv big">${relicIcon(it.id)}</span><div class="ihT"><b class="nm">${esc(relicName(it.id))}</b></div></div><div class="ab">${esc(Run.describeRelic(it.id).replace(relicName(it.id) + ': ', '').replace(/^./, c => c.toUpperCase()))}</div>` + dealHtml });
       const nm = 'Tower ' + (it.id === 'hp' ? 'walls' : 'arrows'), ic = Cards.icon.stat(it.id === 'hp' ? 'walls' : 'arrows', '+' + it.amount, nm);
-      return Object.assign(base, { name: nm, icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">${nm}</b><span class="chip">Tower upgrade</span></div></div><div class="ab">${towerItemText(it)}</div><div class="stat">${towerLine()}</div>` });
+      return Object.assign(base, { name: nm, icon: `<span class="tw">${ic}</span>`, detail: () => `<div class="ih"><span class="pv big"><span class="tw">${ic}</span></span><div class="ihT"><b class="nm">${nm}</b></div></div><div class="ab">${towerItemText(it)}</div><div class="stat">${towerLine()}</div>` });
     });
     const firstBuy = order.findIndex(([it]) => !it.sold && run.crowns >= it.price);
     body.appendChild(el('div', 'secH', '<span>For sale</span>'));
@@ -712,15 +712,15 @@
     run.pool.forEach(p => {
       const d = defOf(p), v = Run.sellValue(run, p.key);
       const r = el('div', 'row sellrow', Cards.preview(d) + `<div class="grow"><b>${esc(Game.DEF[p.id].name)}</b>${upName(p)}<div class="cb">${Cards.badges(d)}</div></div>`);
-      const label = `Sell: +${v} crowns`;
+      const label = `+${v} crowns`;
       const b = el('button', 'btn', label); b.dataset.sell = p.key;
-      twoTap(b, 'sell' + p.key, label, 'Tap again to sell', () => act(call('shopSell', p.key)));
+      twoTap(b, 'sell' + p.key, label, 'Sell?', () => act(call('shopSell', p.key)));
       r.appendChild(b); body.appendChild(r);
     });
-    setBar([btn('Leave shop', 'gold', () => act(call('leave')), 'btnLeaveNode')]);
+    setBar([btn('Leave market', 'gold', () => act(call('leave')), 'btnLeaveNode')]);
   }
   function towerItemText(it) {
-    return `<b>Tower ${it.id === 'hp' ? 'walls' : 'arrows'}</b>: +${it.amount} starting ${it.id === 'hp' ? 'life' : 'damage'} in every battle this run.`;
+    return `+${it.amount} starting ${it.id === 'hp' ? 'life' : 'damage'} in every battle this run.`;
   }
 
   // ---------- events ----------

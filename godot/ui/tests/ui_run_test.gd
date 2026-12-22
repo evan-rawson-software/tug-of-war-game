@@ -219,7 +219,7 @@ func play_run(r: int) -> void:
 						bought = true
 						break
 				if not bought and main.run.pool.size() > 3 and rng.randf() < 0.3:
-					var sl := find_button(main.screen, "Sell +")
+					var sl := find_button(main.screen, "+")
 					if sl:
 						var n0: int = main.run.pool.size()
 						sl.pressed.emit(); sl.pressed.emit(); await frames(2)
