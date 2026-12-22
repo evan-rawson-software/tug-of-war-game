@@ -11,7 +11,7 @@ import mathutils
 
 from shape import Shape as _Shape
 
-# the shapes from new-factions/spec.md, used until the rules put them in src/data.js
+# the shapes from new-factions/spec.md, used until the rules put them in the game's data
 SHAPES = {'b_fire': ['#.', '##'], 'b_earth': ['##', '##'], 'b_shadow': ['##.', '.##'], 'b_storm': ['#..', '###', '#.#'], 'b_frost': ['####', '####'], 'b_light': ['#', '#'],
           'a_frost': ['###', '.#.'], 'a_earth': ['###'], 'a_light': ['#'], 'a_storm': ['.#.', '###', '#.#'], 'a_shadow': ['####', '.##.'], 'a_fire': ['#.#', '###', '###']}
 

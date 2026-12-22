@@ -13,7 +13,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Session := preload("res://godot/net/coop_session.gd")
-const RT := preload("res://godot/tests/run_parity_trace.gd")
+const RT := preload("res://godot/tests/scripted.gd")
 const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
@@ -48,7 +48,7 @@ func _conduct() -> void:
 	for sc in scen:
 		k += 1
 		var t0 := Time.get_ticks_msec()
-		var f := await _scenario(sc, dir, 24700 + k * 3)
+		var f := await _scenario(sc, dir, 28000 + OS.get_process_id() % 100 * 20 + k * 3)   # its own ports, so two copies of the project can be tested at once
 		print("%s %s (%.0f s)" % ["OK  " if f == 0 else "FAIL", sc.name, (Time.get_ticks_msec() - t0) / 1000.0])
 		fails += f
 	print("co-op net test: %d scenarios, %s" % [scen.size(), "all match" if fails == 0 else "%d failures" % fails])
@@ -231,7 +231,7 @@ func _decide() -> void:
 	elif p != 0 and not sent:
 		create_timer(0.3).timeout.connect(_decide)
 
-# the scripted choice for this view (the same kinds of choices as tests/parity/coop-trace.js)
+# the scripted choice for this view
 func _choose(v: Dictionary) -> Array:
 	var c: Dictionary = v.coop
 	var me: int = c.me

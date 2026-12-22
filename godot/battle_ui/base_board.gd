@@ -1,7 +1,6 @@
-# Your base on the battlefield: the build board behind your tower (the browser demo's basePiece in src/screens3d.js,
-# set into the lane like src/lane3d.js setBase): the painted ground, its border and what stands on the tiles not opened
+# Your base on the battlefield: the build board behind your tower: the painted ground, its border and what stands on the tiles not opened
 # yet (base_ground.gd), the buildings' painted models, the gold mine beside it (gold_mine.gd). A selected building gets a
-# gold outline and lines to its auras. With the Classic art set (Settings > Debug) it is the demo's: a stone slab with
+# gold outline and lines to its auras. With the Classic art set (Settings > Debug) it is a plain one: a stone slab with
 # brass corner caps, grass tiles, rubble on locked ones and the plain mine.
 #
 # Placing, the RTS way: a see-through hologram of the building's own model (ghost_holo.gdshader) follows the pointer,
@@ -129,7 +128,7 @@ func _dress() -> void:
 	if _slab: _slab.visible = classic
 	if _ground: _ground.visible = not classic; _mine.visible = not classic
 
-# where the board sits in the battle (lane3d.js setBase): behind your tower, centred on the lane's line
+# where the board sits in the battle: behind your tower, centred on the lane's line
 static func world_pos() -> Vector3:
 	GD.ensure()
 	var gw_ := float(Sim.C("gridW"))

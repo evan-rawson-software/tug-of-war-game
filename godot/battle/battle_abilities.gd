@@ -1,4 +1,4 @@
-# Unit abilities on the lane (src/lane3d.js "unit abilities" and "status markers", docs/unit-abilities.md): one burst
+# Unit abilities on the lane: one burst
 # when each ability event ('ab' in st.fx) starts, what it draws while it lives (rings rolling out, beams, the harpoon's
 # rope, the breach shell's arc, the sniper's aim line), the unit's own ability move (battle_units.gd play_ability),
 # and the markers its statuses leave on units every frame (a howl's blue glow, consecrated gold, bristling glints,

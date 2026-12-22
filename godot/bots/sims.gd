@@ -1,0 +1,189 @@
+# Plays many whole runs with the careful bot and sums them up, to measure balance. It splits the runs over several processes.
+# Run: godot --headless --path . -s godot/bots/sims.gd -- [name=value ...]
+#   runs=100     how many runs (about 10 seconds each on one core)
+#   from=1       the first seed; the same seed always plays the same run
+#   jobs=4       processes at a time
+#   out=FILE     where every run's record is kept, as JSON (default: user://sims/last.json); more than one FILE,FILE with
+#   show=FILE    only sums up records made earlier
+#   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
+#   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
+#   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
+#                copy it into ratings.json under "ordinary" or "strong"
+# and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, head_to=h_fire, relics=["r_lone"].
+extends SceneTree
+
+const GD := preload("res://godot/sim/game_data.gd")
+const RunBot := preload("res://godot/bots/run_bot.gd")
+const Jobs := preload("res://godot/bots/jobs.gd")
+const SmartBot := preload("res://godot/bots/smart_bot.gd")
+const PIECE := 5   # runs a process plays before the next one starts, so all of them end at about the same time
+
+var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "seen": false, "fit": ""}
+var bot := {}
+var jobs: Jobs
+var files := []
+
+static func read_args(into: Dictionary, others: Dictionary) -> String:
+	var known: Dictionary = RunBot.DEFAULTS.merged(SmartBot.DEFAULTS)
+	for x in OS.get_cmdline_user_args():
+		var k := x.get_slice("=", 0)
+		var text := x.substr(k.length() + 1)
+		var to: Dictionary = into if into.has(k) else others
+		var was = into.get(k, known.get(k))
+		if was == null or not x.contains("="): return "I don't know " + x
+		if was is String: to[k] = text
+		else:
+			var v = JSON.parse_string(text)
+			if v == null: return k + " needs a value like " + JSON.stringify(was)
+			to[k] = v
+	return ""
+
+static var old_units := {}   # what patch() changed, as it was
+# other numbers for a test, merged over game_data.json
+static func patch(p: Dictionary) -> String:
+	GD.ensure()
+	old_units.clear()
+	for k in p:
+		if GD.DEF.has(k) and GD.DEF[k].get("unit") != null: old_units[k] = GD.DEF[k].unit.duplicate()
+		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.DEF.get(k)
+		if to == null: return "no building " + k
+		_merge(to, p[k])
+	return ""
+static func _merge(to: Dictionary, from: Dictionary) -> void:
+	for k in from:
+		if from[k] is Dictionary and to.get(k) is Dictionary: _merge(to[k], from[k])
+		else: to[k] = from[k]
+
+func _initialize() -> void:
+	a.merge({"piece": ""})
+	var why := read_args(a, bot)
+	if why == "": why = patch(a.patch)
+	if why != "": return stop(why)
+	if a.piece != "": # one of the processes
+		var recs := []
+		if not a.seen: bot.old_units = old_units
+		for s in range(int(a.from), int(a.from + a.runs)): recs.append(RunBot.new(bot).play(s))
+		FileAccess.open(a.piece, FileAccess.WRITE).store_string(JSON.stringify(recs))
+		quit()
+	elif a.show != "":
+		show_all(a.show.split(","))
+	else:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://sims"))
+		jobs = Jobs.new(int(a.jobs))
+		var same := []
+		for x in OS.get_cmdline_user_args():
+			if x.get_slice("=", 0) not in ["runs", "from", "jobs", "out", "fit"]: same.append(x)
+		for s in range(int(a.from), int(a.from + a.runs), PIECE):
+			files.append("user://sims/piece-%d-%d.json" % [OS.get_process_id(), s])
+			jobs.add("godot/bots/sims.gd", same + ["from=%d" % s, "runs=%d" % mini(PIECE, int(a.from + a.runs) - s), "piece=" + files[-1]])
+
+func stop(why: String) -> void:
+	printerr(why)
+	quit(1)
+
+func _process(_dt: float) -> bool:
+	if jobs == null or not jobs.step(): return false
+	if jobs.failed.size(): stop("failed: " + ", ".join(jobs.failed.map(func(j): return j.name)))
+	else:
+		var recs := []
+		for f in files:
+			recs.append_array(JSON.parse_string(FileAccess.get_file_as_string(f)))
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(f))
+		FileAccess.open(a.out, FileAccess.WRITE).store_string(JSON.stringify(recs))
+		show_all([a.out])
+	jobs = null
+	return false
+
+# ---------- the summary ----------
+static func share(list: Array, ok: Callable) -> float:
+	return 100.0 * list.filter(ok).size() / maxi(1, list.size())
+static func avg(list: Array, f: Callable) -> float:
+	return list.reduce(func(s, x): return s + float(f.call(x)), 0.0) / maxi(1, list.size())
+
+func show_all(from: Array) -> void:
+	var runs := []
+	for f in from: runs.append_array(JSON.parse_string(FileAccess.get_file_as_string(f)))
+	print("\n".join(summary(runs)))
+	if a.fit != "":
+		var fitted := fit(runs)
+		FileAccess.open(a.fit, FileAccess.WRITE).store_string(JSON.stringify(fitted))
+		print("ratings saved in " + a.fit)
+	quit()
+
+static func summary(runs: Array) -> Array:
+	var all := []
+	for x in runs: all.append_array(x.battles)
+	var early := all.filter(func(b): return b.floor < 5)
+	var late := all.filter(func(b): return b.floor > 9)
+	var won := func(b): return b.won
+	var w := share(runs, func(x): return x.result == "won")
+	var out := ["runs won: %.1f%% of %d (within %.1f either way)" % [w, runs.size(), 1.96 * sqrt(w * (100 - w) / maxi(1, runs.size()))],
+		"battles won: %.0f%% on floors 1 to 5, %.0f%% from floor 11 on; %d never ended" % [share(early, won), share(late, won), all.filter(func(b): return b.stuck).size()]]
+	for kind in ["battle", "elite", "midboss", "boss"]:
+		var l := all.filter(func(b): return b.type == kind)
+		if l.size(): out.append("  %s: %.0f%% won of %d, %.1f rounds" % [kind, share(l, won), l.size(), avg(l, func(b): return b.rounds)])
+	var both := func(name: String, f: Callable): out.append("%s: %.1f early, %.1f late" % [name, avg(early, f), avg(late, f)])
+	both.call("rounds", func(b): return b.rounds)
+	both.call("buildings placed", func(b): return b.placed[0])
+	both.call("the enemy's buildings", func(b): return b.placed[1])
+	both.call("highest level", func(b): return b.level[0])
+	both.call("the enemy's highest level", func(b): return b.level[1])
+	both.call("tiles built on", func(b): return b.tiles[0])
+	out.append("overtime in %.0f%% of battles; gold left over %.0f; buildings owned at the end %.1f, room for %.0f tiles" % [share(all, func(b): return b.overtime), avg(all, func(b): return b.gold_left),
+		avg(runs, func(x): return x.pool.size()), avg(runs, func(x): return x.open)])
+	for t in [4, 6]: out.append("a bonus of %d in %.0f%% of battles" % [t, share(all, func(b): return b.tags.values().any(func(v): return v >= t))])
+	# which building does the most damage in the battles won: few names there means every run plays the same
+	var top := {}
+	for b in all.filter(won):
+		var id = null
+		for k in b.by:
+			if id == null or b.by[k].dmg > b.by[id].dmg: id = k
+		if id != null: top[id] = top.get(id, 0) + 1
+	var n: float = maxi(1, top.values().reduce(func(s, v): return s + v, 0))
+	var kinds := exp(-top.values().reduce(func(s, v): return s + v / n * log(v / n), 0.0))
+	var order := top.keys()
+	order.sort_custom(func(x, y): return top[x] > top[y])
+	out.append("the top building does %.0f%% of the damage; as many as %.1f buildings share that place: %s" % [100 * avg(all.filter(won), func(b): return b.top_share), kinds,
+		", ".join(order.slice(0, 5).map(func(id): return "%s %.0f%%" % [GD.DEF[id].name, 100 * top[id] / n]))])
+	out.append("")
+	out.append("%-22s %8s %6s %7s %6s" % ["building", "battles", "won", "damage", "level"])
+	var rows := []
+	for d in GD.BUILDINGS:
+		var l := all.filter(func(b): return b.by.has(d.id))
+		if l.is_empty(): continue
+		rows.append([share(l, won), "%-22s %8d %5.0f%% %6.0f%% %6.1f" % [d.name, l.size(), share(l, won), 100 * avg(l, func(b): return b.by[d.id].dmg / maxf(1.0, b.by.values().reduce(func(s, v): return s + v.dmg, 0.0))),
+			avg(l, func(b): return b.by[d.id].level)]])
+	rows.sort_custom(func(x, y): return x[0] > y[0])
+	return out + rows.map(func(x): return x[1])
+
+# each building's rating: a ridge fit of battle won against the floor, the kind of battle and which buildings were brought
+static func fit(runs: Array) -> Dictionary:
+	var ids := GD.BUILDINGS.map(func(b): return b.id)
+	var kinds := ["battle", "elite", "midboss", "boss"]
+	const FLOORS := 20
+	var first := FLOORS + kinds.size()
+	var n := first + ids.size()
+	var m := []
+	for i in n:
+		var row := PackedFloat64Array()
+		row.resize(n + 1)
+		row[i] = 1.0 if i < first else 8.0
+		m.append(row)
+	for x in runs:
+		for b in x.battles:
+			var on := [mini(int(b.floor), FLOORS - 1), FLOORS + kinds.find(b.type)]
+			for id in b.brought: on.append(first + ids.find(id))
+			for i in on:
+				for j in on: m[i][j] += 1.0
+				if b.won: m[i][n] += 1.0
+	for i in n:
+		for k in n:
+			if k == i: continue
+			var f: float = m[k][i] / m[i][i]
+			if f != 0.0:
+				for j in range(i, n + 1): m[k][j] -= f * m[i][j]
+	var c := range(ids.size()).map(func(i): return m[first + i][n] / m[first + i][first + i])
+	var mid := avg(c, func(v): return v)
+	var out := {}
+	for i in ids.size(): out[ids[i]] = snappedf(c[i] - mid, 0.001)
+	return out

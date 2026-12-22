@@ -1,4 +1,4 @@
-# A scripted battle to watch the 3D battle view with: the same scenario and bot as godot/tests/parity_trace.gd, the
+# A scripted battle to watch the 3D battle view with: the same scenario and bot as godot/tests/scripted.gd, the
 # battle ticking in real time (20 ticks a second), the camera gliding to your base between rounds.
 #
 # Run:   godot --path . res://godot/battle/battle_demo.tscn [-- --seed 3 --coop]
@@ -16,7 +16,7 @@ extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const Trace := preload("res://godot/tests/parity_trace.gd")
+const Trace := preload("res://godot/tests/scripted.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 
 @onready var view = $BattleView

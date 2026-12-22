@@ -1,6 +1,5 @@
 # Autoload GameSettings: the player's settings, kept between sessions through SteamService's cloud save ("settings"
-# slot, with a local copy). Sound levels (src/audio.js), the five Accessibility options (src/access.js,
-# docs/accessibility.md), the Guide's progress (src/tutorial.js), and which
+# slot, with a local copy). Sound levels, the five Accessibility options (docs/accessibility.md), the Guide's progress, and which
 # kind of input the player used last (controller prompts, docs/controls.md), the battle camera's Controls, and the Debug options (debug.art_set: the
 # unit art, "classic" or "warband"; the command line's --art=warband wins over it, see art_set()).
 # Other code reads it and listens to `changed(section)`; nothing here touches the rules.
@@ -65,7 +64,7 @@ func set_value(section: String, key: String, value) -> void:
 	save()
 	changed.emit(section)
 
-# ---------- what the rest of the game asks (as window.GameAccess in the demo) ----------
+# ---------- what the rest of the game asks ----------
 func text_scale() -> float: return TEXT.get(access.text, 1.0)
 func bar_scale() -> float: return BARS.get(access.bars, 1.0)
 func battle_speed() -> float: return SPEED.get(access.speed, 1.0)

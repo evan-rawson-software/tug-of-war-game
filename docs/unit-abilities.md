@@ -1,6 +1,6 @@
 # Unit abilities: battle events and statuses
 
-Every unit has one ability (Evan, 2026-12-19; the list is the approved draft [Unit abilities (draft)](https://claude.ai/artifact/X4bPUdBVEkMZDp8P2eteLB) and src/data.js). This is what the battle rules (`godot/sim/sim.gd`) show to whatever draws them (`godot/battle/battle_abilities.gd` and `battle_fx.gd`). Seven reworked abilities' units carry a fifth model action, `ability`, played when their event fires.
+Every unit has one ability (Evan, 2026-12-19; the list is the approved draft [Unit abilities (draft)](https://claude.ai/artifact/X4bPUdBVEkMZDp8P2eteLB) and `godot/data/game_data.json`). This is what the battle rules (`godot/sim/sim.gd`) show to whatever draws them (`godot/battle/battle_abilities.gd` and `battle_fx.gd`). Seven reworked abilities' units carry a fifth model action, `ability`, played when their event fires.
 
 ## Ability events: entries pushed into st.fx
 Every ability event is `{ k: 'ab', a: <name>, id: <acting unit id>, s: <acting side 0|1>, pos, lat, t: <seconds the entry lives>, ... }`.

@@ -1,6 +1,6 @@
 # The battlefield: grass, the worn stone road, a ring of set stones and a stone keep at each end, and hand-painted
-# scenery around the lane (camps, landmarks, woods), laid out again for every battle from the enemy's seed. A port of
-# the field half of src/lane3d.js (tower(), rubble(), SCN, buildScenery). Looks only: units walk through nothing.
+# scenery around the lane (camps, landmarks, woods), laid out again for every battle from the enemy's seed.
+# Looks only: units walk through nothing.
 extends Node3D
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
@@ -13,7 +13,7 @@ const PLAZA_SIZE := 9.6       # world units across plaza.png
 const BLOB := preload("res://godot/battle/textures/blob.png")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 
-# the art style page's palette (lane3d.js P and PROP)
+# the art style page's palette
 const P := {
 	"steel": "#b9c1c9", "steelD": "#7f8994", "gold": "#e3b24f", "leather": "#7c5233", "leatherD": "#5a3b25", "wood": "#a5713f",
 	"woodD": "#6a4428", "stone": "#bdb09a", "stoneD": "#8f8372", "dark": "#3a3340", "ink": "#231c26", "grass": "#7db24b",
@@ -280,7 +280,7 @@ func _retower(all: bool) -> void:
 			var a: float = (k - 2.5) * 0.36 + (0.0 if tw.i == 0 else PI)
 			tw.studs[k].position = Vector3(cos(a) * r, y, sin(a) * r)
 
-# the keep (lane3d.js tower()): a tapering stone keep on a plinth, buttresses, a gatehouse with torches, glowing arrow
+# the keep: a tapering stone keep on a plinth, buttresses, a gatehouse with torches, glowing arrow
 # slits, a corbelled parapet with merlons, a shingled roof in the team colour, team banners and a cradle for the crystal.
 # Returns the torch positions.
 func tower(K, T: Dictionary) -> Array:
@@ -367,7 +367,7 @@ func rubble(K) -> void:
 		else:
 			K.add(K.lumpy(s, 0.3, 0), P.stone if r.call() < 0.5 else P.stoneD, "stone", Vector3(sin(a) * d, s * 0.6, cos(a) * d), rot)
 
-# ---------- scenery pieces (lane3d.js SCN) ----------
+# ---------- scenery pieces ----------
 func rocks(K) -> void:
 	var r: Callable = K.r
 	var n := 2 + int(r.call() * 4)

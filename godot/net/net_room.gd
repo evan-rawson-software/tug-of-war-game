@@ -1,10 +1,10 @@
-# A co-op room: the host's copy keeps the game, the others join and send their actions to it. A port of the browser
-# demo's src/net.js on top of a transport that only moves packets: enet_transport.gd (Direct IP, LAN, the tests) or
+# A co-op room: the host's copy keeps the game, the others join and send their actions to it. It sits
+# on top of a transport that only moves packets: enet_transport.gd (Direct IP, LAN, the tests) or
 # steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
 # host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
 #   hello {name}, welcome {p}, lobby {names, code, ready}, refused {why}, closed, ping, pong, bye, lready {on}
 # and everything else is passed on through `message` for coop_session.gd.
-# A player silent for SILENT seconds counts as gone (the demo's PING/SILENT idea; the guests answer every ping).
+# A player silent for SILENT seconds counts as gone (the guests answer every ping).
 extends Node
 
 const Codec := preload("res://godot/net/net_codec.gd")

@@ -1,30 +1,4 @@
 {
- "TYPE_TABLE": {
-  "Slashing": {
-   "Unarmored": 2,
-   "Light": 1,
-   "Medium": 1,
-   "Heavy": 0.5
-  },
-  "Piercing": {
-   "Unarmored": 1,
-   "Light": 2,
-   "Medium": 0.5,
-   "Heavy": 1
-  },
-  "Magic": {
-   "Unarmored": 0.5,
-   "Light": 1,
-   "Medium": 2,
-   "Heavy": 1
-  },
-  "Siege": {
-   "Unarmored": 1,
-   "Light": 0.5,
-   "Medium": 1,
-   "Heavy": 1
-  }
- },
  "CFG": {
   "laneLen": 100,
   "laneHalf": 7,
@@ -154,158 +128,30 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {
-  "laneWiden": 0.5
+ "COOP_CFG": {"laneWiden": 0.5},
+ "TYPE_TABLE": {
+  "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
+  "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
+  "Magic": {"Unarmored": 0.5, "Light": 1, "Medium": 2, "Heavy": 1},
+  "Siege": {"Unarmored": 1, "Light": 0.5, "Medium": 1, "Heavy": 1}
  },
- "FACTIONS": [
-  "Humans",
-  "Dwarves",
-  "Elves",
-  "Orcs",
-  "Undead",
-  "Demons",
-  "Beastkin",
-  "Automata"
- ],
- "ELEMENTS": [
-  "Fire",
-  "Frost",
-  "Storm",
-  "Earth",
-  "Shadow",
-  "Light"
- ],
+ "FACTIONS": ["Humans", "Dwarves", "Elves", "Orcs", "Undead", "Demons", "Beastkin", "Automata"],
+ "ELEMENTS": ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light"],
  "BONUS_INFO": {
-  "Humans": [
-   "Discipline",
-   "units take 20% less damage",
-   "Veterans: survivors gain +6% health and damage every round"
-  ],
-  "Elves": [
-   "Swiftness",
-   "units move and attack 25% faster",
-   "Double Strike: every third attack hits twice"
-  ],
-  "Dwarves": [
-   "Master Craft",
-   "building upgrades cost 30% less",
-   "Masterwork: every building you place arrives at level 2"
-  ],
-  "Orcs": [
-   "Warband",
-   "spawners produce 1 extra unit",
-   "War Drums: every third round spawners trigger twice"
-  ],
-  "Undead": [
-   "Reanimation",
-   "30% chance a dead unit rises as a skeleton",
-   "Bone Colossus: every 30 deaths on the lane builds a giant"
-  ],
-  "Demons": [
-   "Terror",
-   "enemies near your units deal 20% less damage",
-   "Hellgate: every third round a greater demon joins your front line"
-  ],
-  "Beastkin": [
-   "Open Range",
-   "each empty tile next to a spawner gives its units 3% more damage, up to 24%",
-   "Stampede: every third round your units move and attack twice as fast for the first 5 seconds"
-  ],
-  "Automata": [
-   "Assembly Line",
-   "each copy of a building in your base gives all its copies 8% more health and damage",
-   "Overclock: the first copy you place each battle arrives at the level of the one you have"
-  ],
-  "Fire": [
-   "Wildfire",
-   "attacks splash 30% damage to up to 2 enemies beside the target",
-   "Conflagration: splash kills explode"
-  ],
-  "Frost": [
-   "Chill",
-   "attacks slow enemies by 30%",
-   "Shatter: 5 chills freeze an enemy; frozen enemies take double damage"
-  ],
-  "Storm": [
-   "Chain Lightning",
-   "25% chance attacks arc to 2 more enemies",
-   "Thunderhead: lightning strikes the healthiest enemy every 3 seconds"
-  ],
-  "Earth": [
-   "Stoneskin",
-   "units spawn with a shield worth 25% of their health",
-   "Living Stone: shields regrow every round"
-  ],
-  "Shadow": [
-   "Evasion",
-   "units dodge 20% of attacks",
-   "Ambush: after a dodge the next attack deals double damage"
-  ],
-  "Light": [
-   "Divine Shield",
-   "the first killing blow on each unit is survived",
-   "Radiant Burst: that moment heals allies and hurts enemies nearby"
-  ]
- },
- "SUMMONS": {
-  "skeleton": {
-   "name": "Skeleton",
-   "hp": 40,
-   "dmg": 5,
-   "ivl": 1.1,
-   "rng": 2.5,
-   "spd": 6,
-   "kind": "melee",
-   "dt": "Slashing",
-   "at": "Unarmored",
-   "traits": {}
-  },
-  "gobling": {
-   "name": "Flung Goblin",
-   "hp": 30,
-   "dmg": 5,
-   "ivl": 1,
-   "rng": 2.5,
-   "spd": 6.5,
-   "kind": "melee",
-   "dt": "Slashing",
-   "at": "Unarmored",
-   "traits": {}
-  },
-  "colossus": {
-   "name": "Bone Colossus",
-   "rad": 1.7,
-   "hp": 900,
-   "dmg": 45,
-   "ivl": 1.6,
-   "rng": 3,
-   "spd": 4.5,
-   "kind": "melee",
-   "dt": "Siege",
-   "at": "Heavy",
-   "traits": {
-    "splash": {
-     "r": 3,
-     "pct": 0.5
-    },
-    "feast": 0.05
-   }
-  },
-  "greaterDemon": {
-   "name": "Greater Demon",
-   "rad": 1.5,
-   "hp": 700,
-   "dmg": 50,
-   "ivl": 1.5,
-   "rng": 3,
-   "spd": 6,
-   "kind": "melee",
-   "dt": "Magic",
-   "at": "Heavy",
-   "traits": {
-    "stomp": 3
-   }
-  }
+  "Humans": ["Discipline", "units take 20% less damage", "Veterans: survivors gain +6% health and damage every round"],
+  "Elves": ["Swiftness", "units move and attack 25% faster", "Double Strike: every third attack hits twice"],
+  "Dwarves": ["Master Craft", "building upgrades cost 30% less", "Masterwork: every building you place arrives at level 2"],
+  "Orcs": ["Warband", "spawners produce 1 extra unit", "War Drums: every third round spawners trigger twice"],
+  "Undead": ["Reanimation", "30% chance a dead unit rises as a skeleton", "Bone Colossus: every 30 deaths on the lane builds a giant"],
+  "Demons": ["Terror", "enemies near your units deal 20% less damage", "Hellgate: every third round a greater demon joins your front line"],
+  "Beastkin": ["Open Range", "each empty tile next to a spawner gives its units 3% more damage, up to 24%", "Stampede: every third round your units move and attack twice as fast for the first 5 seconds"],
+  "Automata": ["Assembly Line", "each copy of a building in your base gives all its copies 8% more health and damage", "Overclock: the first copy you place each battle arrives at the level of the one you have"],
+  "Fire": ["Wildfire", "attacks splash 30% damage to up to 2 enemies beside the target", "Conflagration: splash kills explode"],
+  "Frost": ["Chill", "attacks slow enemies by 30%", "Shatter: 5 chills freeze an enemy; frozen enemies take double damage"],
+  "Storm": ["Chain Lightning", "25% chance attacks arc to 2 more enemies", "Thunderhead: lightning strikes the healthiest enemy every 3 seconds"],
+  "Earth": ["Stoneskin", "units spawn with a shield worth 25% of their health", "Living Stone: shields regrow every round"],
+  "Shadow": ["Evasion", "units dodge 20% of attacks", "Ambush: after a dodge the next attack deals double damage"],
+  "Light": ["Divine Shield", "the first killing blow on each unit is survived", "Radiant Burst: that moment heals allies and hurts enemies nearby"]
  },
  "BUILDINGS": [
   {
@@ -315,74 +161,15 @@
    "element": "Fire",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "#.",
-    "#.",
-    "#.",
-    "##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Ember Archer",
-    "n": 2,
-    "hp": 70,
-    "dmg": 7,
-    "ivl": 1.2,
-    "rng": 16,
-    "spd": 6,
-    "kind": "ranged",
-    "dt": "Piercing",
-    "at": "Medium",
-    "traits": {
-     "mark": true
-    }
-   },
+   "shape": ["#.", "#.", "#.", "##"],
+   "unit": {"name": "Ember Archer", "n": 2, "hp": 70, "dmg": 7, "ivl": 1.2, "rng": 16, "spd": 6, "kind": "ranged", "dt": "Piercing", "at": "Medium", "traits": {"mark": true}},
+   "card": {"name": "Mark", "text": "Your melee deal +30% to enemies it hits."},
    "text": "Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.",
    "paths": {
-    "A": {
-     "name": "Opening volley",
-     "text": "At round start the archers fire one volley at every enemy in range (up to 3).",
-     "v": 1,
-     "fit": {
-      "base": 1,
-      "melee": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Fire arrows",
-     "text": "Mark also burns the target for 3 seconds.",
-     "v": 3,
-     "fit": {
-      "base": 1.2
-     },
-     "grow": true
-    }
-   },
-   "w": 2,
-   "h": 4,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     0,
-     3
-    ],
-    [
-     1,
-     3
-    ]
-   ]
+    "A": {"name": "Opening volley", "text": "At round start the archers fire one volley at every enemy in range (up to 3).", "v": 1, "fit": {"base": 1, "melee": 1}, "grow": true},
+    "B": {"name": "Fire arrows", "text": "Mark also burns the target for 3 seconds.", "v": 3, "fit": {"base": 1.2}, "grow": true}
+   }
   },
   {
    "id": "h_frost",
@@ -391,82 +178,15 @@
    "element": "Frost",
    "kind": "spawner",
    "rarity": "Gold",
-   "shape": [
-    "#.#",
-    "###",
-    "#.#"
-   ],
    "cost": 110,
-   "unit": {
-    "name": "Winterguard Knight",
-    "n": 2,
-    "hp": 440,
-    "dmg": 26,
-    "ivl": 1.3,
-    "rng": 2.5,
-    "spd": 5.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Heavy",
-    "traits": {
-     "challenge": true
-    }
-   },
+   "shape": ["#.#", "###", "#.#"],
+   "unit": {"name": "Winterguard Knight", "n": 2, "hp": 440, "dmg": 26, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"challenge": true}},
+   "card": {"name": "Challenge", "text": "Every 6s a Knight makes up to 3 enemies in reach attack it for 3s."},
    "text": "Challenge: every 6 seconds a Knight bangs its shield, and up to 3 enemies in reach must attack it for 3 seconds.",
    "paths": {
-    "A": {
-     "name": "Frozen last stand",
-     "text": "A Knight that dies freezes the enemies around it (up to 3) for 2 seconds.",
-     "v": 2,
-     "fit": {
-      "base": 1,
-      "melee": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Shield wall",
-     "text": "Knights take 30% less damage from ranged units and casters.",
-     "v": 0.3,
-     "fit": {
-      "base": 0.6,
-      "ranged": 2
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Frozen last stand", "text": "A Knight that dies freezes the enemies around it (up to 3) for 2 seconds.", "v": 2, "fit": {"base": 1, "melee": 1}, "grow": true},
+    "B": {"name": "Shield wall", "text": "Knights take 30% less damage from ranged units and casters.", "v": 0.3, "fit": {"base": 0.6, "ranged": 2}, "grow": true}
+   }
   },
   {
    "id": "h_storm",
@@ -475,73 +195,15 @@
    "element": "Storm",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "#.#",
-    "###"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Thunder Rider",
-    "n": 1,
-    "hp": 190,
-    "dmg": 17,
-    "ivl": 1.2,
-    "rng": 2.5,
-    "spd": 9,
-    "kind": "melee",
-    "dt": "Piercing",
-    "at": "Heavy",
-    "traits": {
-     "charge": 1
-    }
-   },
+   "shape": ["#.#", "###"],
+   "unit": {"name": "Thunder Rider", "n": 1, "hp": 190, "dmg": 17, "ivl": 1.2, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"charge": 1}},
+   "card": {"name": "Thunder charge", "text": "Its first hit stuns the target for 1s."},
    "text": "Thunder charge: its first hit stuns the target for 1 second.",
    "paths": {
-    "A": {
-     "name": "Thunderclap",
-     "text": "The charge stun also hits enemies within 2 m of the target (up to 3 in all).",
-     "v": 1,
-     "fit": {
-      "base": 1,
-      "melee": 0.8
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Ride through",
-     "text": "After the charge, riders push through the front line to hit the back line.",
-     "v": null,
-     "fit": {
-      "base": 0.8,
-      "ranged": 2
-     },
-     "grow": false
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ]
-   ]
+    "A": {"name": "Thunderclap", "text": "The charge stun also hits enemies within 2 m of the target (up to 3 in all).", "v": 1, "fit": {"base": 1, "melee": 0.8}, "grow": true},
+    "B": {"name": "Ride through", "text": "After the charge, riders push through the front line to hit the back line.", "v": null, "fit": {"base": 0.8, "ranged": 2}, "grow": false}
+   }
   },
   {
    "id": "h_earth",
@@ -550,65 +212,15 @@
    "element": "Earth",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "###"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Pikeman",
-    "n": 2,
-    "hp": 130,
-    "dmg": 8,
-    "ivl": 1.1,
-    "rng": 3.5,
-    "spd": 5.5,
-    "kind": "melee",
-    "dt": "Piercing",
-    "at": "Heavy",
-    "traits": {
-     "reach": true,
-     "spears": 2
-    }
-   },
+   "shape": ["###"],
+   "unit": {"name": "Pikeman", "n": 2, "hp": 130, "dmg": 8, "ivl": 1.1, "rng": 3.5, "spd": 5.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"reach": true, "spears": 2}},
+   "card": {"name": "Set spears", "text": "First enemy to reach a Pikeman: ×2 damage, knocked back 1.5m. Hits flyers."},
    "text": "Set spears: the first enemy to reach each Pikeman takes double damage and is knocked back 1.5 m. Pikemen can hit flying units.",
    "paths": {
-    "A": {
-     "name": "Bristling line",
-     "text": "Set spears comes back every 5 seconds.",
-     "v": 5,
-     "fit": {
-      "base": 0.5,
-      "melee": 2
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Skyguard",
-     "text": "Double damage to flyers.",
-     "v": 1,
-     "fit": {
-      "base": 0.3,
-      "fly": 3
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ]
-   ]
+    "A": {"name": "Bristling line", "text": "Set spears comes back every 5 seconds.", "v": 5, "fit": {"base": 0.5, "melee": 2}, "grow": true},
+    "B": {"name": "Skyguard", "text": "Double damage to flyers.", "v": 1, "fit": {"base": 0.3, "fly": 3}, "grow": true}
+   }
   },
   {
    "id": "h_shadow",
@@ -617,49 +229,15 @@
    "element": "Shadow",
    "kind": "aura",
    "rarity": "Silver",
-   "shape": [
-    "#",
-    "#"
-   ],
    "cost": 60,
-   "aura": {
-    "traits": {
-     "cloak": true
-    }
-   },
+   "shape": ["#", "#"],
+   "aura": {"traits": {"cloak": true}},
+   "card": {"name": "Cloak", "text": "Touching spawners' units can't be targeted until they attack."},
    "text": "Units from touching spawners are cloaked: enemies cannot target them until they first attack.",
    "paths": {
-    "A": {
-     "name": "Scouting",
-     "text": "At the start of each build phase, reveals one building in the enemy base.",
-     "v": 1,
-     "fit": {
-      "base": 0.2
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Wider net",
-     "text": "The aura also reaches diagonal neighbours.",
-     "v": null,
-     "fit": {
-      "base": 1.5
-     },
-     "grow": false
-    }
-   },
-   "w": 1,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ]
-   ]
+    "A": {"name": "Scouting", "text": "At the start of each build phase, reveals one building in the enemy base.", "v": 1, "fit": {"base": 0.2}, "grow": true},
+    "B": {"name": "Wider net", "text": "The aura also reaches diagonal neighbours.", "v": null, "fit": {"base": 1.5}, "grow": false}
+   }
   },
   {
    "id": "h_light",
@@ -668,77 +246,15 @@
    "element": "Light",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    ".#.",
-    "###",
-    ".#.",
-    ".#."
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Paladin",
-    "n": 1,
-    "hp": 420,
-    "dmg": 21,
-    "ivl": 1.3,
-    "rng": 2.5,
-    "spd": 5.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Heavy",
-    "traits": {
-     "consecrate": 0.3
-    }
-   },
+   "shape": [".#.", "###", ".#.", ".#."],
+   "unit": {"name": "Paladin", "n": 1, "hp": 420, "dmg": 21, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"consecrate": 0.3}},
+   "card": {"name": "Consecrate", "text": "Every 8s: your units near a Paladin take 30% less damage for 3s."},
    "text": "Consecrate: every 8 seconds a Paladin strikes the ground, and your units near it take 30% less damage for 3 seconds.",
    "paths": {
-    "A": {
-     "name": "Holy ground",
-     "text": "Consecrate also heals allies on it 10% of their health.",
-     "v": 0.1,
-     "fit": {
-      "base": 1.2
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Avenger",
-     "text": "When an ally near a Paladin dies, the Paladin deals double damage for 3 seconds.",
-     "v": 3,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 4,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     1,
-     3
-    ]
-   ]
+    "A": {"name": "Holy ground", "text": "Consecrate also heals allies on it 10% of their health.", "v": 0.1, "fit": {"base": 1.2}, "grow": true},
+    "B": {"name": "Avenger", "text": "When an ally near a Paladin dies, the Paladin deals double damage for 3 seconds.", "v": 3, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "d_fire",
@@ -747,76 +263,15 @@
    "element": "Fire",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    "#..#",
-    "####"
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Firebrand",
-    "n": 1,
-    "hp": 210,
-    "dmg": 15,
-    "ivl": 1,
-    "rng": 6,
-    "spd": 4.5,
-    "kind": "caster",
-    "dt": "Magic",
-    "at": "Heavy",
-    "traits": {
-     "spray": true
-    }
-   },
+   "shape": ["#..#", "####"],
+   "unit": {"name": "Firebrand", "n": 1, "hp": 210, "dmg": 15, "ivl": 1, "rng": 6, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Heavy", "traits": {"spray": true}},
+   "card": {"name": "Flame spray", "text": "Short range. Each burst hits up to 3 enemies in front."},
    "text": "Flame spray: short range; each burst hits up to 3 enemies in front of it.",
    "paths": {
-    "A": {
-     "name": "Molten ground",
-     "text": "Each burst leaves fire on the ground for 3 seconds (hits up to 3).",
-     "v": 3,
-     "fit": {
-      "base": 1,
-      "melee": 0.8
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Blast shield",
-     "text": "Takes 40% less damage from units in front of it.",
-     "v": 0.4,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     3,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     3,
-     1
-    ]
-   ]
+    "A": {"name": "Molten ground", "text": "Each burst leaves fire on the ground for 3 seconds (hits up to 3).", "v": 3, "fit": {"base": 1, "melee": 0.8}, "grow": true},
+    "B": {"name": "Blast shield", "text": "Takes 40% less damage from units in front of it.", "v": 0.4, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "d_frost",
@@ -825,73 +280,15 @@
    "element": "Frost",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "###",
-    ".#.",
-    ".#."
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Frostbreaker",
-    "n": 1,
-    "hp": 260,
-    "dmg": 34,
-    "ivl": 1.8,
-    "rng": 2.5,
-    "spd": 4.5,
-    "kind": "melee",
-    "dt": "Siege",
-    "at": "Heavy",
-    "traits": {
-     "shred": true
-    }
-   },
+   "shape": ["###", ".#.", ".#."],
+   "unit": {"name": "Frostbreaker", "n": 1, "hp": 260, "dmg": 34, "ivl": 1.8, "rng": 2.5, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"shred": true}},
+   "card": {"name": "Sunder", "text": "Enemies hit take +25% damage for 3s."},
    "text": "Sunder: enemies hit take 25% more damage from everything for 3 seconds.",
    "paths": {
-    "A": {
-     "name": "Shatterstrike",
-     "text": "Hits also strike up to 2 enemies beside the target for 50%.",
-     "v": 0.5,
-     "fit": {
-      "base": 1,
-      "melee": 0.8
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Unstoppable",
-     "text": "Immune to slows and stuns, and moves 30% faster.",
-     "v": 0.3,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     1,
-     2
-    ]
-   ]
+    "A": {"name": "Shatterstrike", "text": "Hits also strike up to 2 enemies beside the target for 50%.", "v": 0.5, "fit": {"base": 1, "melee": 0.8}, "grow": true},
+    "B": {"name": "Unstoppable", "text": "Immune to slows and stuns, and moves 30% faster.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "d_storm",
@@ -900,46 +297,15 @@
    "element": "Storm",
    "kind": "aura",
    "rarity": "Bronze",
-   "shape": [
-    "#"
-   ],
    "cost": 55,
-   "aura": {
-    "traits": {
-     "chain1": true,
-     "chainPct": 0.25
-    }
-   },
+   "shape": ["#"],
+   "aura": {"traits": {"chain1": true, "chainPct": 0.25}},
+   "card": {"name": "Arc", "text": "Touching spawners' attacks arc to 1 more enemy for 25%."},
    "text": "Attacks of units from touching spawners always arc to one extra enemy for 25% damage.",
    "paths": {
-    "A": {
-     "name": "Overcharge",
-     "text": "The arc hits 2 extra enemies instead of 1.",
-     "v": 0.25,
-     "fit": {
-      "base": 1.2
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Grounding",
-     "text": "Units of touching spawners take 25% less damage from Magic.",
-     "v": 0.25,
-     "fit": {
-      "base": 0.3,
-      "magic": 3
-     },
-     "grow": true
-    }
-   },
-   "w": 1,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ]
-   ]
+    "A": {"name": "Overcharge", "text": "The arc hits 2 extra enemies instead of 1.", "v": 0.25, "fit": {"base": 1.2}, "grow": true},
+    "B": {"name": "Grounding", "text": "Units of touching spawners take 25% less damage from Magic.", "v": 0.25, "fit": {"base": 0.3, "magic": 3}, "grow": true}
+   }
   },
   {
    "id": "d_earth",
@@ -948,81 +314,15 @@
    "element": "Earth",
    "kind": "spawner",
    "rarity": "Gold",
-   "shape": [
-    "###",
-    "#.#",
-    "#.#"
-   ],
    "cost": 110,
-   "unit": {
-    "name": "Earthshaker",
-    "n": 1,
-    "hp": 620,
-    "dmg": 37,
-    "ivl": 1.7,
-    "rng": 3,
-    "spd": 4.5,
-    "kind": "melee",
-    "dt": "Siege",
-    "at": "Heavy",
-    "traits": {
-     "quake": 2
-    }
-   },
+   "shape": ["###", "#.#", "#.#"],
+   "unit": {"name": "Earthshaker", "n": 1, "hp": 620, "dmg": 37, "ivl": 1.7, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"quake": 2}},
+   "card": {"name": "Quake", "text": "Every hit slows the enemies around the target for 2s."},
    "text": "Quake: every hit slows the enemies around the target (up to 3) for 2 seconds.",
    "paths": {
-    "A": {
-     "name": "Aftershock",
-     "text": "Every third hit stuns all enemies around the target (up to 3) for 1 second.",
-     "v": 1,
-     "fit": {
-      "base": 1,
-      "melee": 0.8
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Living stone",
-     "text": "Regrows a shield worth 20% of its health every round.",
-     "v": 0.2,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Aftershock", "text": "Every third hit stuns all enemies around the target (up to 3) for 1 second.", "v": 1, "fit": {"base": 1, "melee": 0.8}, "grow": true},
+    "B": {"name": "Living stone", "text": "Regrows a shield worth 20% of its health every round.", "v": 0.2, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "d_shadow",
@@ -1031,69 +331,15 @@
    "element": "Shadow",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    ".#",
-    ".#",
-    "##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Runecaster",
-    "n": 1,
-    "hp": 120,
-    "dmg": 24,
-    "ivl": 2,
-    "rng": 15,
-    "spd": 4.5,
-    "kind": "caster",
-    "dt": "Magic",
-    "at": "Medium",
-    "traits": {
-     "weaken": true
-    }
-   },
+   "shape": [".#", ".#", "##"],
+   "unit": {"name": "Runecaster", "n": 1, "hp": 120, "dmg": 24, "ivl": 2, "rng": 15, "spd": 4.5, "kind": "caster", "dt": "Magic", "at": "Medium", "traits": {"weaken": true}},
+   "card": {"name": "Rune of Weakness", "text": "Enemies hit deal 25% less damage for 3s."},
    "text": "Rune of Weakness: enemies hit deal 25% less damage for 3 seconds.",
    "paths": {
-    "A": {
-     "name": "Rune of Binding",
-     "text": "Hits also slow the target by 30%.",
-     "v": 0.3,
-     "fit": {
-      "base": 1,
-      "melee": 0.6
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Spreading rune",
-     "text": "The weakness rune also lands on 2 enemies near the target.",
-     "v": null,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": false
-    }
-   },
-   "w": 2,
-   "h": 3,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     1,
-     2
-    ]
-   ]
+    "A": {"name": "Rune of Binding", "text": "Hits also slow the target by 30%.", "v": 0.3, "fit": {"base": 1, "melee": 0.6}, "grow": true},
+    "B": {"name": "Spreading rune", "text": "The weakness rune also lands on 2 enemies near the target.", "v": null, "fit": {"base": 1.1}, "grow": false}
+   }
   },
   {
    "id": "d_light",
@@ -1102,80 +348,15 @@
    "element": "Light",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    "##..",
-    "####"
-   ],
    "cost": 95,
-   "unit": {
-    "name": "Dawn Cannon",
-    "n": 1,
-    "hp": 240,
-    "dmg": 45,
-    "ivl": 4.5,
-    "rng": 24,
-    "spd": 3.5,
-    "kind": "siege",
-    "dt": "Siege",
-    "at": "Heavy",
-    "traits": {
-     "splash": {
-      "r": 3,
-      "pct": 0.6
-     },
-     "breach": 3
-    }
-   },
+   "shape": ["##..", "####"],
+   "unit": {"name": "Dawn Cannon", "n": 1, "hp": 240, "dmg": 45, "ivl": 4.5, "rng": 24, "spd": 3.5, "kind": "siege", "dt": "Siege", "at": "Heavy", "traits": {"splash": {"r": 3, "pct": 0.6}, "breach": 3}},
+   "card": {"name": "Breach shot", "text": "Long range. Splash (3 enemies). Every 3rd tower shell: ×3. Can't hit flyers."},
    "text": "Long range. Shots splash (up to 3 enemies). Breach shot: every 3rd shell at the enemy tower deals triple damage. Cannot hit flyers.",
    "paths": {
-    "A": {
-     "name": "Siege shells",
-     "text": "Breach shot comes every 2nd shell.",
-     "v": 2,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": false
-    },
-    "B": {
-     "name": "Flak",
-     "text": "Can hit flyers.",
-     "v": null,
-     "fit": {
-      "base": 0.2,
-      "fly": 3
-     },
-     "grow": false
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     3,
-     1
-    ]
-   ]
+    "A": {"name": "Siege shells", "text": "Breach shot comes every 2nd shell.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Flak", "text": "Can hit flyers.", "v": null, "fit": {"base": 0.2, "fly": 3}, "grow": false}
+   }
   },
   {
    "id": "e_fire",
@@ -1184,67 +365,15 @@
    "element": "Fire",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    ".##",
-    "##."
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Flame Adept",
-    "n": 2,
-    "hp": 40,
-    "dmg": 11,
-    "ivl": 1.2,
-    "rng": 14,
-    "spd": 7,
-    "kind": "caster",
-    "dt": "Magic",
-    "at": "Unarmored",
-    "traits": {
-     "burn": true
-    }
-   },
+   "shape": [".##", "##."],
+   "unit": {"name": "Flame Adept", "n": 2, "hp": 40, "dmg": 11, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"burn": true}},
+   "card": {"name": "Burn", "text": "Enemies hit burn for 3s."},
    "text": "Burn: enemies hit keep taking damage for 3 seconds.",
    "paths": {
-    "A": {
-     "name": "Wildfire",
-     "text": "Burn spreads to one enemy beside the target.",
-     "v": 1,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Phoenix",
-     "text": "The first Adept to die each round rises again at full health.",
-     "v": null,
-     "fit": {
-      "base": 1
-     },
-     "grow": false
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ]
-   ]
+    "A": {"name": "Wildfire", "text": "Burn spreads to one enemy beside the target.", "v": 1, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Phoenix", "text": "The first Adept to die each round rises again at full health.", "v": null, "fit": {"base": 1}, "grow": false}
+   }
   },
   {
    "id": "e_frost",
@@ -1253,74 +382,15 @@
    "element": "Frost",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "#..",
-    "##.",
-    ".##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Frostwing",
-    "n": 3,
-    "hp": 55,
-    "dmg": 9,
-    "ivl": 0.8,
-    "rng": 3,
-    "spd": 10,
-    "kind": "flying",
-    "dt": "Slashing",
-    "at": "Light",
-    "traits": {
-     "backline": true
-    }
-   },
+   "shape": ["#..", "##.", ".##"],
+   "unit": {"name": "Frostwing", "n": 3, "hp": 55, "dmg": 9, "ivl": 0.8, "rng": 3, "spd": 10, "kind": "flying", "dt": "Slashing", "at": "Light", "traits": {"backline": true}},
+   "card": {"name": "Dive", "text": "Waits for the front lines to meet, then dives on ranged, casters and siege."},
    "text": "Dive: once the two front lines meet, flies over them to attack ranged units, casters and siege first. Until then it stays behind your front line.",
    "paths": {
-    "A": {
-     "name": "Frostbite",
-     "text": "The dive (its first hit) freezes the target for 1 second.",
-     "v": 1,
-     "fit": {
-      "base": 1,
-      "ranged": 0.6
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Sky screen",
-     "text": "Frostwings go for enemy flyers first and deal double damage to them.",
-     "v": 1,
-     "fit": {
-      "base": 0.3,
-      "fly": 3
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Frostbite", "text": "The dive (its first hit) freezes the target for 1 second.", "v": 1, "fit": {"base": 1, "ranged": 0.6}, "grow": true},
+    "B": {"name": "Sky screen", "text": "Frostwings go for enemy flyers first and deal double damage to them.", "v": 1, "fit": {"base": 0.3, "fly": 3}, "grow": true}
+   }
   },
   {
    "id": "e_storm",
@@ -1329,72 +399,15 @@
    "element": "Storm",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    ".#..",
-    "####"
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Stormbow",
-    "n": 3,
-    "hp": 36,
-    "dmg": 7,
-    "ivl": 0.9,
-    "rng": 18,
-    "spd": 7,
-    "kind": "ranged",
-    "dt": "Piercing",
-    "at": "Light",
-    "traits": {
-     "pierce": true
-    }
-   },
+   "shape": [".#..", "####"],
+   "unit": {"name": "Stormbow", "n": 3, "hp": 36, "dmg": 7, "ivl": 0.9, "rng": 18, "spd": 7, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"pierce": true}},
+   "card": {"name": "Piercing shot", "text": "Each arrow also hits the enemy behind for 60%."},
    "text": "Piercing shot: each arrow also hits the enemy behind the target for 60%.",
    "paths": {
-    "A": {
-     "name": "Storm arrows",
-     "text": "The piercing shot hits 2 enemies behind the target.",
-     "v": 0.6,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Longbow",
-     "text": "40% more range.",
-     "v": 0.4,
-     "fit": {
-      "base": 1
-     },
-     "grow": true,
-     "growTo": 5
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     3,
-     1
-    ]
-   ]
+    "A": {"name": "Storm arrows", "text": "The piercing shot hits 2 enemies behind the target.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Longbow", "text": "40% more range.", "v": 0.4, "fit": {"base": 1}, "grow": true, "growTo": 5}
+   }
   },
   {
    "id": "e_earth",
@@ -1403,63 +416,15 @@
    "element": "Earth",
    "kind": "aura",
    "rarity": "Silver",
-   "shape": [
-    ".#.",
-    "###",
-    ".#."
-   ],
    "cost": 60,
-   "aura": {
-    "traits": {
-     "regen": true
-    }
-   },
+   "shape": [".#.", "###", ".#."],
+   "aura": {"traits": {"regen": true}},
+   "card": {"name": "Regrowth", "text": "Touching spawners' units heal 2% of their health a second."},
    "text": "Units from touching spawners regenerate 2% of their health every second.",
    "paths": {
-    "A": {
-     "name": "Deep roots",
-     "text": "Regeneration rises from 2% to 4% of health a second.",
-     "v": 0.04,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Barkskin",
-     "text": "Units of touching spawners take 20% less damage from Piercing and Slashing.",
-     "v": 0.2,
-     "fit": {
-      "base": 0.4,
-      "phys": 1.5
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     1,
-     2
-    ]
-   ]
+    "A": {"name": "Deep roots", "text": "Regeneration rises from 2% to 4% of health a second.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Barkskin", "text": "Units of touching spawners take 20% less damage from Piercing and Slashing.", "v": 0.2, "fit": {"base": 0.4, "phys": 1.5}, "grow": true}
+   }
   },
   {
    "id": "e_shadow",
@@ -1468,63 +433,15 @@
    "element": "Shadow",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "#.",
-    "##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Nightblade",
-    "n": 3,
-    "hp": 90,
-    "dmg": 12,
-    "ivl": 0.7,
-    "rng": 2.5,
-    "spd": 9,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Medium",
-    "traits": {
-     "execute": true
-    }
-   },
+   "shape": ["#.", "##"],
+   "unit": {"name": "Nightblade", "n": 3, "hp": 90, "dmg": 12, "ivl": 0.7, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"execute": true}},
+   "card": {"name": "Finisher", "text": "Double damage to enemies below 30% health."},
    "text": "Finisher: double damage to enemies below 30% health.",
    "paths": {
-    "A": {
-     "name": "Vanish",
-     "text": "After a kill, a Nightblade can't be targeted for 2 seconds.",
-     "v": 2,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Bleed",
-     "text": "Hits make the target lose another 20% of the hit over 3 seconds.",
-     "v": 0.2,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 2,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ]
-   ]
+    "A": {"name": "Vanish", "text": "After a kill, a Nightblade can't be targeted for 2 seconds.", "v": 2, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Bleed", "text": "Hits make the target lose another 20% of the hit over 3 seconds.", "v": 0.2, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "e_light",
@@ -1533,72 +450,15 @@
    "element": "Light",
    "kind": "aura",
    "rarity": "Gold",
-   "shape": [
-    "###",
-    "#.#",
-    "###"
-   ],
    "cost": 160,
-   "aura": {
-    "retrigger": true
-   },
+   "shape": ["###", "#.#", "###"],
+   "aura": {"retrigger": true},
+   "card": {"name": "Moonrise", "text": "The strongest touching spawner triggers twice a round."},
    "text": "Each round, the strongest spawner touching the Moonwell triggers a second time.",
    "paths": {
-    "A": {
-     "name": "Full moon",
-     "text": "Units from the second trigger get 20% more health.",
-     "v": 0.2,
-     "fit": {
-      "base": 0.9
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Twin wells",
-     "text": "The second-strongest touching spawner triggers again too.",
-     "v": null,
-     "fit": {
-      "base": 1.3
-     },
-     "grow": false
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Full moon", "text": "Units from the second trigger get 20% more health.", "v": 0.2, "fit": {"base": 0.9}, "grow": true},
+    "B": {"name": "Twin wells", "text": "The second-strongest touching spawner triggers again too.", "v": null, "fit": {"base": 1.3}, "grow": false}
+   }
   },
   {
    "id": "o_fire",
@@ -1607,85 +467,15 @@
    "element": "Fire",
    "kind": "spawner",
    "rarity": "Gold",
-   "shape": [
-    ".#.",
-    "###",
-    "###"
-   ],
    "cost": 110,
-   "unit": {
-    "name": "Doomflinger",
-    "n": 1,
-    "hp": 110,
-    "dmg": 42,
-    "ivl": 3,
-    "rng": 22,
-    "spd": 4,
-    "kind": "siege",
-    "dt": "Siege",
-    "at": "Unarmored",
-    "traits": {
-     "splash": {
-      "r": 3,
-      "pct": 0.6
-     },
-     "launch": true
-    }
-   },
+   "shape": [".#.", "###", "###"],
+   "unit": {"name": "Doomflinger", "n": 1, "hp": 110, "dmg": 42, "ivl": 3, "rng": 22, "spd": 4, "kind": "siege", "dt": "Siege", "at": "Unarmored", "traits": {"splash": {"r": 3, "pct": 0.6}, "launch": true}},
+   "card": {"name": "Flings goblins", "text": "Splash (3 enemies). Every 2nd shot drops a goblin. Can't hit flyers."},
    "text": "Flings goblins: shots splash (up to 3 enemies), and every second shot drops a goblin fighter where it lands. Cannot hit flyers.",
    "paths": {
-    "A": {
-     "name": "Big goblins",
-     "text": "Flung goblins have double health and damage.",
-     "v": 1,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Burning pitch",
-     "text": "Shots leave fire on the ground for 3 seconds (hits up to 3).",
-     "v": 3,
-     "fit": {
-      "base": 1,
-      "melee": 0.6
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Big goblins", "text": "Flung goblins have double health and damage.", "v": 1, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Burning pitch", "text": "Shots leave fire on the ground for 3 seconds (hits up to 3).", "v": 3, "fit": {"base": 1, "melee": 0.6}, "grow": true}
+   }
   },
   {
    "id": "o_frost",
@@ -1694,68 +484,15 @@
    "element": "Frost",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "..#",
-    "###"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Frost Wolf",
-    "n": 2,
-    "hp": 140,
-    "dmg": 17,
-    "ivl": 0.9,
-    "rng": 2.5,
-    "spd": 9,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Light",
-    "traits": {
-     "howl": 0.3
-    }
-   },
+   "shape": ["..#", "###"],
+   "unit": {"name": "Frost Wolf", "n": 2, "hp": 140, "dmg": 17, "ivl": 0.9, "rng": 2.5, "spd": 9, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"howl": 0.3}},
+   "card": {"name": "Howl", "text": "Every 6s: wolves nearby deal +30% damage for 3s."},
    "text": "Howl: every 6 seconds a wolf howls, and wolves near it deal 30% more damage for 3 seconds.",
    "paths": {
-    "A": {
-     "name": "Pack hunt",
-     "text": "The Howl drives every ally nearby, not just wolves.",
-     "v": null,
-     "fit": {
-      "base": 1.2
-     },
-     "grow": false
-    },
-    "B": {
-     "name": "Hamstring",
-     "text": "Bites slow the target by 30%.",
-     "v": 0.3,
-     "fit": {
-      "base": 0.8,
-      "melee": 0.8
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ]
-   ]
+    "A": {"name": "Pack hunt", "text": "The Howl drives every ally nearby, not just wolves.", "v": null, "fit": {"base": 1.2}, "grow": false},
+    "B": {"name": "Hamstring", "text": "Bites slow the target by 30%.", "v": 0.3, "fit": {"base": 0.8, "melee": 0.8}, "grow": true}
+   }
   },
   {
    "id": "o_storm",
@@ -1764,72 +501,15 @@
    "element": "Storm",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    "#...",
-    "####"
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Wyvern Rider",
-    "n": 2,
-    "hp": 60,
-    "dmg": 10,
-    "ivl": 1,
-    "rng": 10,
-    "spd": 8,
-    "kind": "flying",
-    "dt": "Piercing",
-    "at": "Light",
-    "traits": {
-     "harpoon": 3
-    }
-   },
+   "shape": ["#...", "####"],
+   "unit": {"name": "Wyvern Rider", "n": 2, "hp": 60, "dmg": 10, "ivl": 1, "rng": 10, "spd": 8, "kind": "flying", "dt": "Piercing", "at": "Light", "traits": {"harpoon": 3}},
+   "card": {"name": "Harpoon", "text": "Flyers. Every 3rd javelin at a flyer deals ×3 damage."},
    "text": "Harpoon: every 3rd javelin at a flyer is a harpoon for triple damage.",
    "paths": {
-    "A": {
-     "name": "Dive bomb",
-     "text": "Each rider's first javelin deals triple damage.",
-     "v": 2,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Net throw",
-     "text": "Hits on flyers pin them to the ground for 2 seconds, where melee can reach them.",
-     "v": 2,
-     "fit": {
-      "base": 0.2,
-      "fly": 3
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     3,
-     1
-    ]
-   ]
+    "A": {"name": "Dive bomb", "text": "Each rider's first javelin deals triple damage.", "v": 2, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Net throw", "text": "Hits on flyers pin them to the ground for 2 seconds, where melee can reach them.", "v": 2, "fit": {"base": 0.2, "fly": 3}, "grow": true}
+   }
   },
   {
    "id": "o_earth",
@@ -1838,71 +518,15 @@
    "element": "Earth",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    ".###",
-    "##.."
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Grunt",
-    "n": 4,
-    "hp": 65,
-    "dmg": 9,
-    "ivl": 1,
-    "rng": 2.5,
-    "spd": 6.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Unarmored",
-    "traits": {
-     "growOnKill": true
-    }
-   },
+   "shape": [".###", "##.."],
+   "unit": {"name": "Grunt", "n": 4, "hp": 65, "dmg": 9, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"growOnKill": true}},
+   "card": {"name": "Bloodlust", "text": "+15% damage per kill (max +150%)."},
    "text": "Bloodlust: each kill gives the Grunt +15% damage (up to +150%).",
    "paths": {
-    "A": {
-     "name": "Blood frenzy",
-     "text": "The Bloodlust cap rises from +150% to +300%.",
-     "v": 3,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "War cry",
-     "text": "When a Grunt gets a kill, nearby Grunts heal 10% of their health.",
-     "v": 0.1,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     3,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ]
-   ]
+    "A": {"name": "Blood frenzy", "text": "The Bloodlust cap rises from +150% to +300%.", "v": 3, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "War cry", "text": "When a Grunt gets a kill, nearby Grunts heal 10% of their health.", "v": 0.1, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "o_shadow",
@@ -1911,75 +535,15 @@
    "element": "Shadow",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    "#.#.",
-    "####"
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Headhunter",
-    "n": 3,
-    "hp": 35,
-    "dmg": 9,
-    "ivl": 1.1,
-    "rng": 15,
-    "spd": 6.5,
-    "kind": "ranged",
-    "dt": "Piercing",
-    "at": "Light",
-    "traits": {
-     "backline": true
-    }
-   },
+   "shape": ["#.#.", "####"],
+   "unit": {"name": "Headhunter", "n": 3, "hp": 35, "dmg": 9, "ivl": 1.1, "rng": 15, "spd": 6.5, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"backline": true}},
+   "card": {"name": "Snipe", "text": "Shoots ranged units, casters and siege first."},
    "text": "Snipe: targets ranged units, casters and siege in range before anything else.",
    "paths": {
-    "A": {
-     "name": "Trophies",
-     "text": "Each kill gives every Headhunter +5% damage for the rest of the battle.",
-     "v": 0.05,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Poison darts",
-     "text": "Hits deal another 30% of the damage over 3 seconds.",
-     "v": 0.3,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     3,
-     1
-    ]
-   ]
+    "A": {"name": "Trophies", "text": "Each kill gives every Headhunter +5% damage for the rest of the battle.", "v": 0.05, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Poison darts", "text": "Hits deal another 30% of the damage over 3 seconds.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "o_light",
@@ -1988,72 +552,15 @@
    "element": "Light",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "##.",
-    "###"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Ironhide",
-    "n": 3,
-    "hp": 70,
-    "dmg": 6,
-    "ivl": 1.2,
-    "rng": 2.5,
-    "spd": 5.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Heavy",
-    "traits": {
-     "bristle": 0.6
-    }
-   },
+   "shape": ["##.", "###"],
+   "unit": {"name": "Ironhide", "n": 3, "hp": 70, "dmg": 6, "ivl": 1.2, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"bristle": 0.6}},
+   "card": {"name": "Bristle", "text": "Every 5s spikes rise for 2s: melee attackers take 60% back."},
    "text": "Bristle: every 5 seconds its spikes rise for 2 seconds, and melee attackers take 60% of their damage back.",
    "paths": {
-    "A": {
-     "name": "Barbed hide",
-     "text": "Bristle returns 120% instead of 60%.",
-     "v": 1.2,
-     "fit": {
-      "base": 0.5,
-      "melee": 1.5
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Taunt",
-     "text": "Enemies in reach must attack an Ironhide first.",
-     "v": null,
-     "fit": {
-      "base": 1
-     },
-     "grow": false
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ]
-   ]
+    "A": {"name": "Barbed hide", "text": "Bristle returns 120% instead of 60%.", "v": 1.2, "fit": {"base": 0.5, "melee": 1.5}, "grow": true},
+    "B": {"name": "Taunt", "text": "Enemies in reach must attack an Ironhide first.", "v": null, "fit": {"base": 1}, "grow": false}
+   }
   },
   {
    "id": "u_fire",
@@ -2062,70 +569,15 @@
    "element": "Fire",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "##.",
-    ".##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Cinder Ghoul",
-    "n": 2,
-    "hp": 190,
-    "dmg": 15,
-    "ivl": 1.2,
-    "rng": 2.5,
-    "spd": 5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Medium",
-    "traits": {
-     "deathBurst": {
-      "r": 3,
-      "dmg": 60
-     }
-    }
-   },
+   "shape": ["##.", ".##"],
+   "unit": {"name": "Cinder Ghoul", "n": 2, "hp": 190, "dmg": 15, "ivl": 1.2, "rng": 2.5, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"deathBurst": {"r": 3, "dmg": 60}}},
+   "card": {"name": "Cinderburst", "text": "Explodes when it dies, hitting up to 3 enemies."},
    "text": "Cinderburst: explodes when it dies, damaging up to 3 enemies around it.",
    "paths": {
-    "A": {
-     "name": "Bigger blast",
-     "text": "Cinderburst reaches 50% farther and deals 50% more damage.",
-     "v": 0.5,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Ash cloud",
-     "text": "The explosion makes nearby enemies (up to 3) miss 30% of their attacks for 3 seconds.",
-     "v": 0.3,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ]
-   ]
+    "A": {"name": "Bigger blast", "text": "Cinderburst reaches 50% farther and deals 50% more damage.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Ash cloud", "text": "The explosion makes nearby enemies (up to 3) miss 30% of their attacks for 3 seconds.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "u_frost",
@@ -2134,45 +586,15 @@
    "element": "Frost",
    "kind": "aura",
    "rarity": "Silver",
-   "shape": [
-    "#"
-   ],
    "cost": 60,
-   "aura": {
-    "traits": {
-     "summonOnDeath": "skeleton"
-    }
-   },
+   "shape": ["#"],
+   "aura": {"traits": {"summonOnDeath": "skeleton"}},
+   "card": {"name": "Undying", "text": "Touching spawners' units rise once as a Skeleton."},
    "text": "Units from touching spawners always rise once as a skeleton when they die.",
    "paths": {
-    "A": {
-     "name": "Bone army",
-     "text": "Skeletons that rise from touching spawners' units have double health.",
-     "v": 1,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Grave chill",
-     "text": "When a touching spawner's unit dies, enemies around it (up to 3) are slowed for 2 seconds.",
-     "v": 2,
-     "fit": {
-      "base": 0.8,
-      "melee": 0.6
-     },
-     "grow": true
-    }
-   },
-   "w": 1,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ]
-   ]
+    "A": {"name": "Bone army", "text": "Skeletons that rise from touching spawners' units have double health.", "v": 1, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Grave chill", "text": "When a touching spawner's unit dies, enemies around it (up to 3) are slowed for 2 seconds.", "v": 2, "fit": {"base": 0.8, "melee": 0.6}, "grow": true}
+   }
   },
   {
    "id": "u_storm",
@@ -2181,66 +603,15 @@
    "element": "Storm",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "####"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Wight",
-    "n": 2,
-    "hp": 160,
-    "dmg": 15,
-    "ivl": 1.1,
-    "rng": 2.5,
-    "spd": 5.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Light",
-    "traits": {
-     "lifesteal": 0.3
-    }
-   },
+   "shape": ["####"],
+   "unit": {"name": "Wight", "n": 2, "hp": 160, "dmg": 15, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
+   "card": {"name": "Life drain", "text": "Heals 30% of the damage it deals."},
    "text": "Life drain: heals for 30% of the damage it deals.",
    "paths": {
-    "A": {
-     "name": "Soul siphon",
-     "text": "Life drain rises from 30% to 60%.",
-     "v": 0.6,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Withering touch",
-     "text": "Hits stop the target healing or regenerating for 3 seconds.",
-     "v": 3,
-     "fit": {
-      "base": 0.6
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     3,
-     0
-    ]
-   ]
+    "A": {"name": "Soul siphon", "text": "Life drain rises from 30% to 60%.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Withering touch", "text": "Hits stop the target healing or regenerating for 3 seconds.", "v": 3, "fit": {"base": 0.6}, "grow": true}
+   }
   },
   {
    "id": "u_earth",
@@ -2249,12 +620,8 @@
    "element": "Earth",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    ".##",
-    "##.",
-    "##."
-   ],
    "cost": 75,
+   "shape": [".##", "##.", "##."],
    "unit": {
     "name": "Bonehurler",
     "n": 1,
@@ -2266,63 +633,14 @@
     "kind": "siege",
     "dt": "Siege",
     "at": "Medium",
-    "traits": {
-     "splash": {
-      "r": 3,
-      "pct": 0.5
-     },
-     "summonOnKill": true
-    }
+    "traits": {"splash": {"r": 3, "pct": 0.5}, "summonOnKill": true}
    },
+   "card": {"name": "Grave shot", "text": "Splash (3 enemies). Its kills rise as your Skeletons. Can't hit flyers."},
    "text": "Grave shot: splashes (up to 3 enemies), and every enemy it kills rises as a skeleton for you. Cannot hit flyers.",
    "paths": {
-    "A": {
-     "name": "Bone shrapnel",
-     "text": "Skeletons it raises explode when they die (up to 3 enemies).",
-     "v": 20,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Plague shot",
-     "text": "The splash leaves a poison cloud for 3 seconds (hits up to 3).",
-     "v": 3,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     1,
-     2
-    ]
-   ]
+    "A": {"name": "Bone shrapnel", "text": "Skeletons it raises explode when they die (up to 3 enemies).", "v": 20, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Plague shot", "text": "The splash leaves a poison cloud for 3 seconds (hits up to 3).", "v": 3, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "u_shadow",
@@ -2331,77 +649,15 @@
    "element": "Shadow",
    "kind": "spawner",
    "rarity": "Gold",
-   "shape": [
-    "##..",
-    ".##.",
-    "..##"
-   ],
    "cost": 110,
-   "unit": {
-    "name": "Wraith",
-    "n": 2,
-    "hp": 90,
-    "dmg": 10,
-    "ivl": 1.2,
-    "rng": 8,
-    "spd": 7,
-    "kind": "flying",
-    "dt": "Magic",
-    "at": "Unarmored",
-    "traits": {
-     "harvest": true
-    }
-   },
+   "shape": ["##..", ".##.", "..##"],
+   "unit": {"name": "Wraith", "n": 2, "hp": 90, "dmg": 10, "ivl": 1.2, "rng": 8, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Unarmored", "traits": {"harvest": true}},
+   "card": {"name": "Soul harvest", "text": "Each Wraith kill makes later Wraiths 2% stronger."},
    "text": "Soul harvest: every kill by a Wraith makes all future Wraiths 2% stronger for the rest of the battle.",
    "paths": {
-    "A": {
-     "name": "Endless hunger",
-     "text": "Each kill makes future Wraiths 4% stronger instead of 2%.",
-     "v": 0.04,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Phase",
-     "text": "Wraiths dodge 30% of Piercing and Slashing attacks.",
-     "v": 0.3,
-     "fit": {
-      "base": 0.4,
-      "phys": 1.5
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     2,
-     2
-    ],
-    [
-     3,
-     2
-    ]
-   ]
+    "A": {"name": "Endless hunger", "text": "Each kill makes future Wraiths 4% stronger instead of 2%.", "v": 0.04, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Phase", "text": "Wraiths dodge 30% of Piercing and Slashing attacks.", "v": 0.3, "fit": {"base": 0.4, "phys": 1.5}, "grow": true}
+   }
   },
   {
    "id": "u_light",
@@ -2410,72 +666,15 @@
    "element": "Light",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    ".##",
-    "##.",
-    ".#."
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Pale Priest",
-    "n": 1,
-    "hp": 90,
-    "dmg": 12,
-    "ivl": 1.6,
-    "rng": 14,
-    "spd": 5,
-    "kind": "caster",
-    "dt": "Magic",
-    "at": "Unarmored",
-    "traits": {
-     "heal": true
-    }
-   },
+   "shape": [".##", "##.", ".#."],
+   "unit": {"name": "Pale Priest", "n": 1, "hp": 90, "dmg": 12, "ivl": 1.6, "rng": 14, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"heal": true}},
+   "card": {"name": "Mend", "text": "Each attack heals the most wounded ally nearby."},
    "text": "Mend: every attack also heals the most wounded ally nearby.",
    "paths": {
-    "A": {
-     "name": "Mass mend",
-     "text": "Each heal also heals 2 more allies for half as much.",
-     "v": 0.5,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Dark rite",
-     "text": "Healed allies deal 20% more damage for 2 seconds.",
-     "v": 0.2,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     1,
-     2
-    ]
-   ]
+    "A": {"name": "Mass mend", "text": "Each heal also heals 2 more allies for half as much.", "v": 0.5, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Dark rite", "text": "Healed allies deal 20% more damage for 2 seconds.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "de_fire",
@@ -2484,56 +683,15 @@
    "element": "Fire",
    "kind": "aura",
    "rarity": "Silver",
-   "shape": [
-    ".#.",
-    "###"
-   ],
    "cost": 60,
-   "aura": {
-    "dmgMult": 1.35,
-    "hpMult": 0.8
-   },
+   "shape": [".#.", "###"],
+   "aura": {"dmgMult": 1.35, "hpMult": 0.8},
+   "card": {"name": "Pact", "text": "Touching spawners' units deal +35% damage but have 20% less health."},
    "text": "Pact: units from touching spawners deal 35% more damage but have 20% less health.",
    "paths": {
-    "A": {
-     "name": "Hellfire",
-     "text": "The damage bonus rises from 35% to 55%, and the health cost stays.",
-     "v": 0.55,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Bound pact",
-     "text": "The damage bonus drops to 25%, with no health cost.",
-     "v": 0.25,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ]
-   ]
+    "A": {"name": "Hellfire", "text": "The damage bonus rises from 35% to 55%, and the health cost stays.", "v": 0.55, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Bound pact", "text": "The damage bonus drops to 25%, with no health cost.", "v": 0.25, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "de_frost",
@@ -2542,70 +700,15 @@
    "element": "Frost",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    "#####"
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Rimefiend",
-    "n": 1,
-    "hp": 110,
-    "dmg": 26,
-    "ivl": 1.5,
-    "rng": 17,
-    "spd": 6,
-    "kind": "ranged",
-    "dt": "Piercing",
-    "at": "Light",
-    "traits": {
-     "slow": true
-    }
-   },
+   "shape": ["#####"],
+   "unit": {"name": "Rimefiend", "n": 1, "hp": 110, "dmg": 26, "ivl": 1.5, "rng": 17, "spd": 6, "kind": "ranged", "dt": "Piercing", "at": "Light", "traits": {"slow": true}},
+   "card": {"name": "Ice spikes", "text": "Every hit slows the target by 30%."},
    "text": "Ice spikes: every hit slows the target by 30%.",
    "paths": {
-    "A": {
-     "name": "Frozen solid",
-     "text": "Every 4th hit freezes the target for 1.5 seconds.",
-     "v": 1.5,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Ice lance",
-     "text": "Hits also strike the enemy behind the target for 60%.",
-     "v": 0.6,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 5,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     3,
-     0
-    ],
-    [
-     4,
-     0
-    ]
-   ]
+    "A": {"name": "Frozen solid", "text": "Every 4th hit freezes the target for 1.5 seconds.", "v": 1.5, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Ice lance", "text": "Hits also strike the enemy behind the target for 60%.", "v": 0.6, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "de_storm",
@@ -2614,85 +717,15 @@
    "element": "Storm",
    "kind": "spawner",
    "rarity": "Gold",
-   "shape": [
-    "#..",
-    "#..",
-    "###",
-    "#.#"
-   ],
    "cost": 110,
-   "unit": {
-    "name": "Storm Tyrant",
-    "n": 1,
-    "hp": 180,
-    "dmg": 36,
-    "ivl": 2.2,
-    "rng": 16,
-    "spd": 5,
-    "kind": "caster",
-    "dt": "Magic",
-    "at": "Unarmored",
-    "traits": {
-     "splash": {
-      "r": 3.5,
-      "pct": 1
-     },
-     "ramp": true
-    }
-   },
+   "shape": ["#..", "#..", "###", "#.#"],
+   "unit": {"name": "Storm Tyrant", "n": 1, "hp": 180, "dmg": 36, "ivl": 2.2, "rng": 16, "spd": 5, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"splash": {"r": 3.5, "pct": 1}, "ramp": true}},
+   "card": {"name": "Tempest", "text": "Splash (3 enemies). Each attack is 10% stronger than the last."},
    "text": "Tempest: every attack splashes (up to 3 enemies), and each attack is 10% stronger than the last.",
    "paths": {
-    "A": {
-     "name": "Eye of the storm",
-     "text": "The Tempest build-up carries over between rounds.",
-     "v": null,
-     "fit": {
-      "base": 1.2
-     },
-     "grow": false
-    },
-    "B": {
-     "name": "Static shield",
-     "text": "Takes 30% less damage once it has built up 5 times.",
-     "v": 0.3,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 4,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     2,
-     2
-    ],
-    [
-     0,
-     3
-    ],
-    [
-     2,
-     3
-    ]
-   ]
+    "A": {"name": "Eye of the storm", "text": "The Tempest build-up carries over between rounds.", "v": null, "fit": {"base": 1.2}, "grow": false},
+    "B": {"name": "Static shield", "text": "Takes 30% less damage once it has built up 5 times.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "de_earth",
@@ -2701,55 +734,15 @@
    "element": "Earth",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "#"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Gargoyle",
-    "n": 1,
-    "hp": 170,
-    "dmg": 28,
-    "ivl": 1.8,
-    "rng": 3,
-    "spd": 7,
-    "kind": "flying",
-    "dt": "Siege",
-    "at": "Heavy",
-    "traits": {
-     "towerDive": true
-    }
-   },
+   "shape": ["#"],
+   "unit": {"name": "Gargoyle", "n": 1, "hp": 170, "dmg": 28, "ivl": 1.8, "rng": 3, "spd": 7, "kind": "flying", "dt": "Siege", "at": "Heavy", "traits": {"towerDive": true}},
+   "card": {"name": "Tower dive", "text": "Waits until your front line reaches the enemy tower, then flies straight at it."},
    "text": "Tower dive: waits behind your front line until it reaches the enemy tower's range, then ignores enemy units and flies straight for the tower.",
    "paths": {
-    "A": {
-     "name": "Stone form",
-     "text": "Takes 50% less damage until it starts its dive.",
-     "v": 0.5,
-     "fit": {
-      "base": 1,
-      "fly": 0.5
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Crushing dive",
-     "text": "Its first hit on the tower deals triple damage.",
-     "v": 2,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 1,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ]
-   ]
+    "A": {"name": "Stone form", "text": "Takes 50% less damage until it starts its dive.", "v": 0.5, "fit": {"base": 1, "fly": 0.5}, "grow": true},
+    "B": {"name": "Crushing dive", "text": "Its first hit on the tower deals triple damage.", "v": 2, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "de_shadow",
@@ -2758,73 +751,15 @@
    "element": "Shadow",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "##.",
-    ".#.",
-    ".##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Shade Imp",
-    "n": 3,
-    "hp": 100,
-    "dmg": 14,
-    "ivl": 0.8,
-    "rng": 2.5,
-    "spd": 8.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Unarmored",
-    "traits": {
-     "hex": 0.1
-    }
-   },
+   "shape": ["##.", ".#.", ".##"],
+   "unit": {"name": "Shade Imp", "n": 3, "hp": 100, "dmg": 14, "ivl": 0.8, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {"hex": 0.1}},
+   "card": {"name": "Hex", "text": "Enemies hit deal 10% less damage for 3s."},
    "text": "Hex: enemies hit deal 10% less damage for 3 seconds.",
    "paths": {
-    "A": {
-     "name": "Shadow step",
-     "text": "Imps blink behind the enemy front line once the lines meet.",
-     "v": null,
-     "fit": {
-      "base": 0.6,
-      "ranged": 2
-     },
-     "grow": false
-    },
-    "B": {
-     "name": "Soul feast",
-     "text": "An Imp heals 20% of its health when an enemy dies near it.",
-     "v": 0.2,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Shadow step", "text": "Imps blink behind the enemy front line once the lines meet.", "v": null, "fit": {"base": 0.6, "ranged": 2}, "grow": false},
+    "B": {"name": "Soul feast", "text": "An Imp heals 20% of its health when an enemy dies near it.", "v": 0.2, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "de_light",
@@ -2833,73 +768,15 @@
    "element": "Light",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "#..",
-    "#..",
-    "###"
-   ],
    "cost": 60,
-   "unit": {
-    "name": "Fallen Lancer",
-    "n": 1,
-    "hp": 210,
-    "dmg": 24,
-    "ivl": 1.4,
-    "rng": 2.5,
-    "spd": 6.5,
-    "kind": "melee",
-    "dt": "Piercing",
-    "at": "Heavy",
-    "traits": {
-     "firstMult": 1.5
-    }
-   },
+   "shape": ["#..", "#..", "###"],
+   "unit": {"name": "Fallen Lancer", "n": 1, "hp": 210, "dmg": 24, "ivl": 1.4, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"firstMult": 1.5}},
+   "card": {"name": "Lance charge", "text": "Its first attack deals +50% damage."},
    "text": "Lance charge: its first attack deals 50% more damage.",
    "paths": {
-    "A": {
-     "name": "Second charge",
-     "text": "The lance charge comes back every 6 seconds.",
-     "v": 6,
-     "fit": {
-      "base": 1.2
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Fallen wings",
-     "text": "The Lancer flies over the front line to charge the back line.",
-     "v": null,
-     "fit": {
-      "base": 0.6,
-      "ranged": 2
-     },
-     "grow": false
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Second charge", "text": "The lance charge comes back every 6 seconds.", "v": 6, "fit": {"base": 1.2}, "grow": true},
+    "B": {"name": "Fallen wings", "text": "The Lancer flies over the front line to charge the back line.", "v": null, "fit": {"base": 0.6, "ranged": 2}, "grow": false}
+   }
   },
   {
    "id": "b_fire",
@@ -2908,65 +785,15 @@
    "element": "Fire",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "#.",
-    "##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Cinderfox",
-    "n": 3,
-    "hp": 110,
-    "dmg": 10,
-    "ivl": 0.9,
-    "rng": 2.5,
-    "spd": 8,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Medium",
-    "traits": {
-     "trail": true
-    }
-   },
+   "shape": ["#.", "##"],
+   "unit": {"name": "Cinderfox", "n": 3, "hp": 110, "dmg": 10, "ivl": 0.9, "rng": 2.5, "spd": 8, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"trail": true}},
+   "card": {"name": "Ember trail", "text": "Near enemies it leaves burning ground behind it."},
    "text": "Ember trail: near enemies it leaves burning ground behind it.",
    "paths": {
-    "A": {
-     "name": "Lingering embers",
-     "text": "The trail burns 2 seconds longer.",
-     "v": 2,
-     "fit": {
-      "base": 1,
-      "melee": 0.8
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Last spark",
-     "text": "A Cinderfox that dies leaves a fire that burns for 3 seconds.",
-     "v": 3,
-     "fit": {
-      "base": 1,
-      "melee": 0.6
-     },
-     "grow": true
-    }
-   },
-   "w": 2,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ]
-   ]
+    "A": {"name": "Lingering embers", "text": "The trail burns 2 seconds longer.", "v": 2, "fit": {"base": 1, "melee": 0.8}, "grow": true},
+    "B": {"name": "Last spark", "text": "A Cinderfox that dies leaves a fire that burns for 3 seconds.", "v": 3, "fit": {"base": 1, "melee": 0.6}, "grow": true}
+   }
   },
   {
    "id": "b_frost",
@@ -2975,86 +802,15 @@
    "element": "Frost",
    "kind": "spawner",
    "rarity": "Gold",
-   "shape": [
-    "####",
-    "####"
-   ],
    "cost": 110,
-   "unit": {
-    "name": "Rimehorn",
-    "n": 1,
-    "hp": 800,
-    "dmg": 36,
-    "ivl": 1.7,
-    "rng": 3,
-    "spd": 5,
-    "kind": "melee",
-    "dt": "Piercing",
-    "at": "Heavy",
-    "traits": {
-     "trample": true
-    },
-    "rad": 1.7
-   },
+   "shape": ["####", "####"],
+   "unit": {"name": "Rimehorn", "n": 1, "hp": 800, "dmg": 36, "ivl": 1.7, "rng": 3, "spd": 5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"trample": true}, "rad": 1.7},
+   "card": {"name": "Trample", "text": "Walks through enemies under a third of its health, slowing them for 2s."},
    "text": "Trample: walks through enemies with less than a third of its health and slows them for 2 seconds.",
    "paths": {
-    "A": {
-     "name": "Frozen hooves",
-     "text": "The first time it tramples an enemy, that enemy freezes for 1 second.",
-     "v": 1,
-     "fit": {
-      "base": 1,
-      "melee": 1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Crushing hooves",
-     "text": "The first time it tramples an enemy, it also deals 80% of its damage to it.",
-     "v": 0.8,
-     "fit": {
-      "base": 1.1,
-      "melee": 0.6
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     3,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     3,
-     1
-    ]
-   ]
+    "A": {"name": "Frozen hooves", "text": "The first time it tramples an enemy, that enemy freezes for 1 second.", "v": 1, "fit": {"base": 1, "melee": 1}, "grow": true},
+    "B": {"name": "Crushing hooves", "text": "The first time it tramples an enemy, it also deals 80% of its damage to it.", "v": 0.8, "fit": {"base": 1.1, "melee": 0.6}, "grow": true}
+   }
   },
   {
    "id": "b_storm",
@@ -3063,77 +819,15 @@
    "element": "Storm",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    "#..",
-    "###",
-    "#.#"
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Stormcrow",
-    "n": 4,
-    "hp": 50,
-    "dmg": 7,
-    "ivl": 0.8,
-    "rng": 3,
-    "spd": 9.5,
-    "kind": "flying",
-    "dt": "Piercing",
-    "at": "Unarmored",
-    "traits": {
-     "mob": 0.1
-    }
-   },
+   "shape": ["#..", "###", "#.#"],
+   "unit": {"name": "Stormcrow", "n": 4, "hp": 50, "dmg": 7, "ivl": 0.8, "rng": 3, "spd": 9.5, "kind": "flying", "dt": "Piercing", "at": "Unarmored", "traits": {"mob": 0.1}},
+   "card": {"name": "Mob", "text": "+10% damage for each other Stormcrow on the same target."},
    "text": "Mob: deals 10% more damage for each other Stormcrow on the same target.",
    "paths": {
-    "A": {
-     "name": "Murder of crows",
-     "text": "Mob rises from 10% to 18%.",
-     "v": 0.18,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Eye peck",
-     "text": "Enemies hit miss 20% of their attacks for 3 seconds.",
-     "v": 0.2,
-     "fit": {
-      "base": 1,
-      "melee": 0.5
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Murder of crows", "text": "Mob rises from 10% to 18%.", "v": 0.18, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Eye peck", "text": "Enemies hit miss 20% of their attacks for 3 seconds.", "v": 0.2, "fit": {"base": 1, "melee": 0.5}, "grow": true}
+   }
   },
   {
    "id": "b_earth",
@@ -3142,68 +836,15 @@
    "element": "Earth",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "##",
-    "##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Burrowback",
-    "n": 1,
-    "hp": 295,
-    "dmg": 20,
-    "ivl": 1.3,
-    "rng": 2.5,
-    "spd": 5.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Heavy",
-    "traits": {
-     "tunnel": true
-    }
-   },
+   "shape": ["##", "##"],
+   "unit": {"name": "Burrowback", "n": 1, "hp": 295, "dmg": 20, "ivl": 1.3, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"tunnel": true}},
+   "card": {"name": "Tunnel", "text": "Digs under the enemy front line once and comes up behind it."},
    "text": "Tunnel: once the front lines meet, digs under the enemy front line and comes up behind it.",
    "paths": {
-    "A": {
-     "name": "Cave-in",
-     "text": "Coming up stuns the enemies around it (up to 3) for 1.5 seconds.",
-     "v": 1.5,
-     "fit": {
-      "base": 1,
-      "ranged": 0.8
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Packed earth",
-     "text": "Comes up with a shield worth 40% of its health.",
-     "v": 0.4,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 2,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ]
-   ]
+    "A": {"name": "Cave-in", "text": "Coming up stuns the enemies around it (up to 3) for 1.5 seconds.", "v": 1.5, "fit": {"base": 1, "ranged": 0.8}, "grow": true},
+    "B": {"name": "Packed earth", "text": "Comes up with a shield worth 40% of its health.", "v": 0.4, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "b_shadow",
@@ -3212,68 +853,15 @@
    "element": "Shadow",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "##.",
-    ".##"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Duskpanther",
-    "n": 1,
-    "hp": 180,
-    "dmg": 21,
-    "ivl": 1,
-    "rng": 2.5,
-    "spd": 8.5,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Medium",
-    "traits": {
-     "pounce": 2
-    }
-   },
+   "shape": ["##.", ".##"],
+   "unit": {"name": "Duskpanther", "n": 1, "hp": 180, "dmg": 21, "ivl": 1, "rng": 2.5, "spd": 8.5, "kind": "melee", "dt": "Slashing", "at": "Medium", "traits": {"pounce": 2}},
+   "card": {"name": "Pounce", "text": "Its first hit on each enemy deals double damage."},
    "text": "Pounce: its first hit on each enemy deals double damage.",
    "paths": {
-    "A": {
-     "name": "Long leap",
-     "text": "Pounces on new enemies from up to 7 m away.",
-     "v": 7,
-     "fit": {
-      "base": 1,
-      "ranged": 0.8
-     },
-     "grow": false
-    },
-    "B": {
-     "name": "Savage pounce",
-     "text": "Pounce deals triple damage.",
-     "v": 1,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ]
-   ]
+    "A": {"name": "Long leap", "text": "Pounces on new enemies from up to 7 m away.", "v": 7, "fit": {"base": 1, "ranged": 0.8}, "grow": false},
+    "B": {"name": "Savage pounce", "text": "Pounce deals triple damage.", "v": 1, "fit": {"base": 1.1}, "grow": true}
+   }
   },
   {
    "id": "b_light",
@@ -3282,47 +870,15 @@
    "element": "Light",
    "kind": "aura",
    "rarity": "Silver",
-   "shape": [
-    "#",
-    "#"
-   ],
    "cost": 60,
-   "aura": {
-    "pride": 0.04
-   },
+   "shape": ["#", "#"],
+   "aura": {"pride": 0.04},
+   "card": {"name": "Pride", "text": "Touching spawners' units: +4% health and damage per different spawner."},
    "text": "Pride: units from touching spawners have 4% more health and damage for each different spawner it touches.",
    "paths": {
-    "A": {
-     "name": "Great pride",
-     "text": "The bonus rises from 4% to 7% for each different spawner.",
-     "v": 0.07,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Swift pride",
-     "text": "Units also attack 3% faster for each different spawner.",
-     "v": 0.03,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 1,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     0,
-     1
-    ]
-   ]
+    "A": {"name": "Great pride", "text": "The bonus rises from 4% to 7% for each different spawner.", "v": 0.07, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Swift pride", "text": "Units also attack 3% faster for each different spawner.", "v": 0.03, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "a_fire",
@@ -3331,86 +887,15 @@
    "element": "Fire",
    "kind": "spawner",
    "rarity": "Gold",
-   "shape": [
-    "#.#",
-    "###",
-    "###"
-   ],
    "cost": 110,
-   "unit": {
-    "name": "Furnace Golem",
-    "n": 1,
-    "hp": 640,
-    "dmg": 38,
-    "ivl": 1.8,
-    "rng": 3,
-    "spd": 4.5,
-    "kind": "melee",
-    "dt": "Siege",
-    "at": "Heavy",
-    "traits": {
-     "meltdown": true
-    },
-    "rad": 1.6
-   },
+   "shape": ["#.#", "###", "###"],
+   "unit": {"name": "Furnace Golem", "n": 1, "hp": 640, "dmg": 38, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"meltdown": true}, "rad": 1.6},
+   "card": {"name": "Meltdown", "text": "Below 30% health it deals double damage but burns itself."},
    "text": "Meltdown: below 30% health it deals double damage but burns itself.",
    "paths": {
-    "A": {
-     "name": "Overheat",
-     "text": "Meltdown starts below 50% health.",
-     "v": 0.5,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": false
-    },
-    "B": {
-     "name": "Core blast",
-     "text": "Explodes when it dies for 150 damage (up to 3 enemies).",
-     "v": 150,
-     "fit": {
-      "base": 1,
-      "melee": 0.6
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     1,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Overheat", "text": "Meltdown starts below 50% health.", "v": 0.5, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Core blast", "text": "Explodes when it dies for 150 damage (up to 3 enemies).", "v": 150, "fit": {"base": 1, "melee": 0.6}, "grow": true}
+   }
   },
   {
    "id": "a_frost",
@@ -3419,68 +904,15 @@
    "element": "Frost",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "###",
-    ".#."
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Coldsteel Sentry",
-    "n": 2,
-    "hp": 75,
-    "dmg": 8,
-    "ivl": 1.1,
-    "rng": 15,
-    "spd": 5,
-    "kind": "ranged",
-    "dt": "Piercing",
-    "at": "Medium",
-    "traits": {
-     "lock": true
-    }
-   },
+   "shape": ["###", ".#."],
+   "unit": {"name": "Coldsteel Sentry", "n": 2, "hp": 75, "dmg": 8, "ivl": 1.1, "rng": 15, "spd": 5, "kind": "ranged", "dt": "Piercing", "at": "Medium", "traits": {"lock": true}},
+   "card": {"name": "Lock on", "text": "Each shot in a row at the same enemy: +10% damage (max +100%)."},
    "text": "Lock on: each shot in a row at the same enemy deals 10% more damage, up to 100%.",
    "paths": {
-    "A": {
-     "name": "Frost rounds",
-     "text": "Every 5th shot in a row at the same enemy freezes it for 1 second.",
-     "v": 1,
-     "fit": {
-      "base": 1,
-      "melee": 0.6
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Quick relock",
-     "text": "A new target keeps half of the lock.",
-     "v": 0.5,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": false
-    }
-   },
-   "w": 3,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     1,
-     1
-    ]
-   ]
+    "A": {"name": "Frost rounds", "text": "Every 5th shot in a row at the same enemy freezes it for 1 second.", "v": 1, "fit": {"base": 1, "melee": 0.6}, "grow": true},
+    "B": {"name": "Quick relock", "text": "A new target keeps half of the lock.", "v": 0.5, "fit": {"base": 1.1}, "grow": false}
+   }
   },
   {
    "id": "a_storm",
@@ -3489,76 +921,15 @@
    "element": "Storm",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    ".#.",
-    "###",
-    "#.#"
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Spark Drone",
-    "n": 2,
-    "hp": 80,
-    "dmg": 15,
-    "ivl": 1.2,
-    "rng": 9,
-    "spd": 7,
-    "kind": "flying",
-    "dt": "Magic",
-    "at": "Light",
-    "traits": {
-     "relay": 0.5
-    }
-   },
+   "shape": [".#.", "###", "#.#"],
+   "unit": {"name": "Spark Drone", "n": 2, "hp": 80, "dmg": 15, "ivl": 1.2, "rng": 9, "spd": 7, "kind": "flying", "dt": "Magic", "at": "Light", "traits": {"relay": 0.5}},
+   "card": {"name": "Relay", "text": "Hits jump to 1 more enemy per other drone nearby (max 3) for 50%."},
    "text": "Relay: for each other drone nearby, its hits jump to one more enemy (up to 3 in all) for 50% damage.",
    "paths": {
-    "A": {
-     "name": "Strong relay",
-     "text": "Jumps deal 80% damage instead of 50%.",
-     "v": 0.8,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Short circuit",
-     "text": "Every 4th hit stuns the target for 0.8 seconds.",
-     "v": 0.8,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 3,
-   "cells": [
-    [
-     1,
-     0
-    ],
-    [
-     0,
-     1
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ],
-    [
-     0,
-     2
-    ],
-    [
-     2,
-     2
-    ]
-   ]
+    "A": {"name": "Strong relay", "text": "Jumps deal 80% damage instead of 50%.", "v": 0.8, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Short circuit", "text": "Every 4th hit stuns the target for 0.8 seconds.", "v": 0.8, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "a_earth",
@@ -3567,63 +938,15 @@
    "element": "Earth",
    "kind": "spawner",
    "rarity": "Bronze",
-   "shape": [
-    "###"
-   ],
    "cost": 50,
-   "unit": {
-    "name": "Cobblekin",
-    "n": 3,
-    "hp": 95,
-    "dmg": 9,
-    "ivl": 1.2,
-    "rng": 2.5,
-    "spd": 5.5,
-    "kind": "melee",
-    "dt": "Siege",
-    "at": "Heavy",
-    "traits": {
-     "reassemble": true
-    }
-   },
+   "shape": ["###"],
+   "unit": {"name": "Cobblekin", "n": 3, "hp": 95, "dmg": 9, "ivl": 1.2, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "traits": {"reassemble": true}},
+   "card": {"name": "Reassemble", "text": "When two fall close together, one rises again."},
    "text": "Reassemble: when two Cobblekin fall close together, one rises again at full health.",
    "paths": {
-    "A": {
-     "name": "Solid bond",
-     "text": "The one that rises has 60% more health and damage.",
-     "v": 0.6,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Loose stones",
-     "text": "Rising stuns the enemies around it (up to 3) for 1 second.",
-     "v": 1,
-     "fit": {
-      "base": 0.9,
-      "melee": 0.8
-     },
-     "grow": true
-    }
-   },
-   "w": 3,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ]
-   ]
+    "A": {"name": "Solid bond", "text": "The one that rises has 60% more health and damage.", "v": 0.6, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Loose stones", "text": "Rising stuns the enemies around it (up to 3) for 1 second.", "v": 1, "fit": {"base": 0.9, "melee": 0.8}, "grow": true}
+   }
   },
   {
    "id": "a_shadow",
@@ -3632,76 +955,15 @@
    "element": "Shadow",
    "kind": "spawner",
    "rarity": "Silver",
-   "shape": [
-    "####",
-    ".##."
-   ],
    "cost": 75,
-   "unit": {
-    "name": "Decoy",
-    "n": 1,
-    "hp": 480,
-    "dmg": 17,
-    "ivl": 1.3,
-    "rng": 2.5,
-    "spd": 6,
-    "kind": "melee",
-    "dt": "Slashing",
-    "at": "Heavy",
-    "traits": {
-     "lure": true
-    }
-   },
+   "shape": ["####", ".##."],
+   "unit": {"name": "Decoy", "n": 1, "hp": 480, "dmg": 17, "ivl": 1.3, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"lure": true}},
+   "card": {"name": "Lure", "text": "Ranged enemies must shoot a Decoy in reach first."},
    "text": "Lure: enemies that attack from range must shoot a Decoy in reach first.",
    "paths": {
-    "A": {
-     "name": "Mirror shards",
-     "text": "Ranged attackers take 30% of their damage back.",
-     "v": 0.3,
-     "fit": {
-      "base": 0.5,
-      "ranged": 2
-     },
-     "grow": true
-    },
-    "B": {
-     "name": "Smoke and glass",
-     "text": "When a Decoy dies, your units near it can't be targeted for 2 seconds.",
-     "v": 2,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 4,
-   "h": 2,
-   "cells": [
-    [
-     0,
-     0
-    ],
-    [
-     1,
-     0
-    ],
-    [
-     2,
-     0
-    ],
-    [
-     3,
-     0
-    ],
-    [
-     1,
-     1
-    ],
-    [
-     2,
-     1
-    ]
-   ]
+    "A": {"name": "Mirror shards", "text": "Ranged attackers take 30% of their damage back.", "v": 0.3, "fit": {"base": 0.5, "ranged": 2}, "grow": true},
+    "B": {"name": "Smoke and glass", "text": "When a Decoy dies, your units near it can't be targeted for 2 seconds.", "v": 2, "fit": {"base": 1}, "grow": true}
+   }
   },
   {
    "id": "a_light",
@@ -3710,538 +972,55 @@
    "element": "Light",
    "kind": "aura",
    "rarity": "Bronze",
-   "shape": [
-    "#"
-   ],
    "cost": 55,
-   "aura": {
-    "traits": {
-     "charged": 0.4
-    }
-   },
+   "shape": ["#"],
+   "aura": {"traits": {"charged": 0.4}},
+   "card": {"name": "Charged shells", "text": "Each touching spawner's first unit a round gets a 40% health shield."},
    "text": "Charged shells: the first unit each touching spawner sends in a round gets a shield worth 40% of its health.",
    "paths": {
-    "A": {
-     "name": "Spare shells",
-     "text": "The first 2 units get the shield.",
-     "v": 2,
-     "fit": {
-      "base": 1.1
-     },
-     "grow": false
-    },
-    "B": {
-     "name": "Live shells",
-     "text": "Units deal 25% more damage while they have a shield.",
-     "v": 0.25,
-     "fit": {
-      "base": 1
-     },
-     "grow": true
-    }
-   },
-   "w": 1,
-   "h": 1,
-   "cells": [
-    [
-     0,
-     0
-    ]
-   ]
+    "A": {"name": "Spare shells", "text": "The first 2 units get the shield.", "v": 2, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Live shells", "text": "Units deal 25% more damage while they have a shield.", "v": 0.25, "fit": {"base": 1}, "grow": true}
+   }
   }
  ],
- "START_CELLS": [
-  [
-   1,
-   1
-  ],
-  [
-   2,
-   1
-  ],
-  [
-   3,
-   1
-  ],
-  [
-   4,
-   1
-  ],
-  [
-   5,
-   1
-  ],
-  [
-   1,
-   2
-  ],
-  [
-   2,
-   2
-  ],
-  [
-   3,
-   2
-  ],
-  [
-   4,
-   2
-  ],
-  [
-   5,
-   2
-  ],
-  [
-   1,
-   3
-  ],
-  [
-   2,
-   3
-  ],
-  [
-   3,
-   3
-  ],
-  [
-   4,
-   3
-  ],
-  [
-   5,
-   3
-  ],
-  [
-   1,
-   4
-  ],
-  [
-   2,
-   4
-  ],
-  [
-   3,
-   4
-  ],
-  [
-   4,
-   4
-  ],
-  [
-   5,
-   4
-  ],
-  [
-   1,
-   5
-  ],
-  [
-   2,
-   5
-  ],
-  [
-   3,
-   5
-  ],
-  [
-   4,
-   5
-  ],
-  [
-   5,
-   5
-  ]
- ],
- "UNLOCK_ORDER": [
-  [
-   1,
-   0
-  ],
-  [
-   2,
-   0
-  ],
-  [
-   3,
-   0
-  ],
-  [
-   4,
-   0
-  ],
-  [
-   5,
-   0
-  ],
-  [
-   6,
-   1
-  ],
-  [
-   6,
-   2
-  ],
-  [
-   6,
-   3
-  ],
-  [
-   6,
-   4
-  ],
-  [
-   6,
-   5
-  ],
-  [
-   5,
-   6
-  ],
-  [
-   4,
-   6
-  ],
-  [
-   3,
-   6
-  ],
-  [
-   2,
-   6
-  ],
-  [
-   1,
-   6
-  ],
-  [
-   0,
-   5
-  ],
-  [
-   0,
-   4
-  ],
-  [
-   0,
-   3
-  ],
-  [
-   0,
-   2
-  ],
-  [
-   0,
-   1
-  ],
-  [
-   0,
-   0
-  ],
-  [
-   6,
-   0
-  ],
-  [
-   6,
-   6
-  ],
-  [
-   0,
-   6
-  ]
- ],
- "CARD_TEXT": {
-  "h_fire": {
-   "a": "Mark",
-   "d": "Your melee deal +30% to enemies it hits."
+ "SUMMONS": {
+  "skeleton": {"name": "Skeleton", "hp": 40, "dmg": 5, "ivl": 1.1, "rng": 2.5, "spd": 6, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {}},
+  "gobling": {"name": "Flung Goblin", "hp": 30, "dmg": 5, "ivl": 1, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Slashing", "at": "Unarmored", "traits": {}},
+  "colossus": {
+   "name": "Bone Colossus",
+   "rad": 1.7,
+   "hp": 900,
+   "dmg": 45,
+   "ivl": 1.6,
+   "rng": 3,
+   "spd": 4.5,
+   "kind": "melee",
+   "dt": "Siege",
+   "at": "Heavy",
+   "traits": {"splash": {"r": 3, "pct": 0.5}, "feast": 0.05}
   },
-  "h_frost": {
-   "a": "Challenge",
-   "d": "Every 6s a Knight makes up to 3 enemies in reach attack it for 3s."
-  },
-  "h_storm": {
-   "a": "Thunder charge",
-   "d": "Its first hit stuns the target for 1s."
-  },
-  "h_earth": {
-   "a": "Set spears",
-   "d": "First enemy to reach a Pikeman: ×2 damage, knocked back 1.5m. Hits flyers."
-  },
-  "h_shadow": {
-   "a": "Cloak",
-   "d": "Touching spawners' units can't be targeted until they attack."
-  },
-  "h_light": {
-   "a": "Consecrate",
-   "d": "Every 8s: your units near a Paladin take 30% less damage for 3s."
-  },
-  "d_fire": {
-   "a": "Flame spray",
-   "d": "Short range. Each burst hits up to 3 enemies in front."
-  },
-  "d_frost": {
-   "a": "Sunder",
-   "d": "Enemies hit take +25% damage for 3s."
-  },
-  "d_storm": {
-   "a": "Arc",
-   "d": "Touching spawners' attacks arc to 1 more enemy for 25%."
-  },
-  "d_earth": {
-   "a": "Quake",
-   "d": "Every hit slows the enemies around the target for 2s."
-  },
-  "d_shadow": {
-   "a": "Rune of Weakness",
-   "d": "Enemies hit deal 25% less damage for 3s."
-  },
-  "d_light": {
-   "a": "Breach shot",
-   "d": "Long range. Splash (3 enemies). Every 3rd tower shell: ×3. Can't hit flyers."
-  },
-  "e_fire": {
-   "a": "Burn",
-   "d": "Enemies hit burn for 3s."
-  },
-  "e_frost": {
-   "a": "Dive",
-   "d": "Waits for the front lines to meet, then dives on ranged, casters and siege."
-  },
-  "e_storm": {
-   "a": "Piercing shot",
-   "d": "Each arrow also hits the enemy behind for 60%."
-  },
-  "e_earth": {
-   "a": "Regrowth",
-   "d": "Touching spawners' units heal 2% of their health a second."
-  },
-  "e_shadow": {
-   "a": "Finisher",
-   "d": "Double damage to enemies below 30% health."
-  },
-  "e_light": {
-   "a": "Moonrise",
-   "d": "The strongest touching spawner triggers twice a round."
-  },
-  "o_fire": {
-   "a": "Flings goblins",
-   "d": "Splash (3 enemies). Every 2nd shot drops a goblin. Can't hit flyers."
-  },
-  "o_frost": {
-   "a": "Howl",
-   "d": "Every 6s: wolves nearby deal +30% damage for 3s."
-  },
-  "o_storm": {
-   "a": "Harpoon",
-   "d": "Flyers. Every 3rd javelin at a flyer deals ×3 damage."
-  },
-  "o_earth": {
-   "a": "Bloodlust",
-   "d": "+15% damage per kill (max +150%)."
-  },
-  "o_shadow": {
-   "a": "Snipe",
-   "d": "Shoots ranged units, casters and siege first."
-  },
-  "o_light": {
-   "a": "Bristle",
-   "d": "Every 5s spikes rise for 2s: melee attackers take 60% back."
-  },
-  "u_fire": {
-   "a": "Cinderburst",
-   "d": "Explodes when it dies, hitting up to 3 enemies."
-  },
-  "u_frost": {
-   "a": "Undying",
-   "d": "Touching spawners' units rise once as a Skeleton."
-  },
-  "u_storm": {
-   "a": "Life drain",
-   "d": "Heals 30% of the damage it deals."
-  },
-  "u_earth": {
-   "a": "Grave shot",
-   "d": "Splash (3 enemies). Its kills rise as your Skeletons. Can't hit flyers."
-  },
-  "u_shadow": {
-   "a": "Soul harvest",
-   "d": "Each Wraith kill makes later Wraiths 2% stronger."
-  },
-  "u_light": {
-   "a": "Mend",
-   "d": "Each attack heals the most wounded ally nearby."
-  },
-  "de_fire": {
-   "a": "Pact",
-   "d": "Touching spawners' units deal +35% damage but have 20% less health."
-  },
-  "de_frost": {
-   "a": "Ice spikes",
-   "d": "Every hit slows the target by 30%."
-  },
-  "de_storm": {
-   "a": "Tempest",
-   "d": "Splash (3 enemies). Each attack is 10% stronger than the last."
-  },
-  "de_earth": {
-   "a": "Tower dive",
-   "d": "Waits until your front line reaches the enemy tower, then flies straight at it."
-  },
-  "de_shadow": {
-   "a": "Hex",
-   "d": "Enemies hit deal 10% less damage for 3s."
-  },
-  "de_light": {
-   "a": "Lance charge",
-   "d": "Its first attack deals +50% damage."
-  },
-  "b_fire": {
-   "a": "Ember trail",
-   "d": "Near enemies it leaves burning ground behind it."
-  },
-  "b_frost": {
-   "a": "Trample",
-   "d": "Walks through enemies under a third of its health, slowing them for 2s."
-  },
-  "b_storm": {
-   "a": "Mob",
-   "d": "+10% damage for each other Stormcrow on the same target."
-  },
-  "b_earth": {
-   "a": "Tunnel",
-   "d": "Digs under the enemy front line once and comes up behind it."
-  },
-  "b_shadow": {
-   "a": "Pounce",
-   "d": "Its first hit on each enemy deals double damage."
-  },
-  "b_light": {
-   "a": "Pride",
-   "d": "Touching spawners' units: +4% health and damage per different spawner."
-  },
-  "a_fire": {
-   "a": "Meltdown",
-   "d": "Below 30% health it deals double damage but burns itself."
-  },
-  "a_frost": {
-   "a": "Lock on",
-   "d": "Each shot in a row at the same enemy: +10% damage (max +100%)."
-  },
-  "a_storm": {
-   "a": "Relay",
-   "d": "Hits jump to 1 more enemy per other drone nearby (max 3) for 50%."
-  },
-  "a_earth": {
-   "a": "Reassemble",
-   "d": "When two fall close together, one rises again."
-  },
-  "a_shadow": {
-   "a": "Lure",
-   "d": "Ranged enemies must shoot a Decoy in reach first."
-  },
-  "a_light": {
-   "a": "Charged shells",
-   "d": "Each touching spawner's first unit a round gets a 40% health shield."
-  }
+  "greaterDemon": {"name": "Greater Demon", "rad": 1.5, "hp": 700, "dmg": 50, "ivl": 1.5, "rng": 3, "spd": 6, "kind": "melee", "dt": "Magic", "at": "Heavy", "traits": {"stomp": 3}}
  },
  "RUN": {
   "RUN_CFG": {
    "lives": 3,
    "offerSize": 3,
-   "floorPlan": [
-    "battle",
-    "battle",
-    "other",
-    "battle",
-    "mixed",
-    "camp",
-    "midboss",
-    "other",
-    "battle",
-    "battle",
-    "mixed",
-    "battle",
-    "other",
-    "battle",
-    "battle",
-    "camp",
-    "boss"
-   ],
+   "floorPlan": ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"],
    "sideCamps": 1,
    "widthMin": 3,
    "widthMax": 4,
    "eliteFrom": 3,
    "eliteChance": 0.25,
    "mixedBattleChance": 0.5,
-   "otherWeights": {
-    "shop": 4,
-    "event": 3,
-    "upgrade": 3
-   },
+   "otherWeights": {"shop": 4, "event": 3, "upgrade": 3},
    "stages": [
-    {
-     "toFloor": 3,
-     "tier": "early",
-     "poolSize": 4,
-     "ai": {
-      "delay": 5,
-      "mistake": 0.5
-     },
-     "startLevel": 1
-    },
-    {
-     "toFloor": 10,
-     "tier": "mid",
-     "poolSize": 6,
-     "ai": {
-      "delay": 2,
-      "mistake": 0.25
-     },
-     "startLevel": 1
-    },
-    {
-     "toFloor": 99,
-     "tier": "late",
-     "poolSize": 6,
-     "ai": {
-      "delay": 2,
-      "mistake": 0.2
-     },
-     "startLevel": 1
-    }
+    {"toFloor": 3, "tier": "early", "poolSize": 4, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1},
+    {"toFloor": 10, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1},
+    {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1}
    ],
-   "elite": {
-    "tier": "elite",
-    "poolSize": 8,
-    "ai": {
-     "delay": 1,
-     "mistake": 0.05
-    },
-    "extraSteps": 2,
-    "maxElements": 4
-   },
-   "boss": {
-    "tier": "boss",
-    "poolSize": 8,
-    "ai": {
-     "delay": 1,
-     "mistake": 0
-    },
-    "extraSteps": 3,
-    "startLevel": 1
-   },
-   "midboss": {
-    "tier": "mid-boss",
-    "poolSize": 4,
-    "ai": {
-     "delay": 3,
-     "mistake": 0.3
-    },
-    "extraSteps": 0,
-    "maxElements": 4,
-    "crowns": 30,
-    "goldChoices": 3
-   },
+   "elite": {"tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4},
+   "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
+   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3},
    "peakEvery": 2,
    "peakFrom": 13,
    "advTowerHp": 100,
@@ -4255,55 +1034,22 @@
    "skipValue": 15,
    "rerollBase": 10,
    "rerollStep": 5,
-   "weights": {
-    "Bronze": 6,
-    "Silver": 3,
-    "Gold": 1
-   },
-   "eliteWeights": {
-    "Bronze": 1,
-    "Silver": 3,
-    "Gold": 3
-   },
+   "weights": {"Bronze": 6, "Silver": 3, "Gold": 1},
+   "eliteWeights": {"Bronze": 1, "Silver": 3, "Gold": 3},
    "rollMax": 40,
    "rollStep": 5,
    "rollRanks": [
-    {
-     "name": "Cracked",
-     "at": 0
-    },
-    {
-     "name": "Dull",
-     "at": 0.25
-    },
-    {
-     "name": "Fair",
-     "at": 0.42
-    },
-    {
-     "name": "Fine",
-     "at": 0.58
-    },
-    {
-     "name": "Choice",
-     "at": 0.75
-    },
-    {
-     "name": "Masterful",
-     "at": 0.9
-    },
-    {
-     "name": "Flawless",
-     "at": 0.99
-    }
+    {"name": "Cracked", "at": 0},
+    {"name": "Dull", "at": 0.25},
+    {"name": "Fair", "at": 0.42},
+    {"name": "Fine", "at": 0.58},
+    {"name": "Choice", "at": 0.75},
+    {"name": "Masterful", "at": 0.9},
+    {"name": "Flawless", "at": 0.99}
    ],
    "shopBuildings": 3,
    "shopRelics": 2,
-   "price": {
-    "Bronze": 40,
-    "Silver": 60,
-    "Gold": 90
-   },
+   "price": {"Bronze": 40, "Silver": 60, "Gold": 90},
    "relicPrice": 80,
    "eliteRelicChoices": 3,
    "firstShopCheap": 20,
@@ -4322,6 +1068,38 @@
    "headMax": 2,
    "campLife": 1
   },
+  "BAG": {"w": 8, "h": 6, "start": [5, 4], "tiles": 6, "price": 40, "priceStep": 15, "perShop": 2},
+  "RELICS": [
+   {"id": "r_humans", "tag": "Humans", "name": "Lion Banner"},
+   {"id": "r_dwarves", "tag": "Dwarves", "name": "Anvil Sigil"},
+   {"id": "r_elves", "tag": "Elves", "name": "Silverleaf Circlet"},
+   {"id": "r_orcs", "tag": "Orcs", "name": "Bloodtusk Totem"},
+   {"id": "r_undead", "tag": "Undead", "name": "Gravebound Phylactery"},
+   {"id": "r_demons", "tag": "Demons", "name": "Infernal Brand"},
+   {"id": "r_beastkin", "tag": "Beastkin", "name": "Primal Fang"},
+   {"id": "r_automata", "tag": "Automata", "name": "Clockwork Heart"},
+   {"id": "r_fire", "tag": "Fire", "name": "Ember Heart"},
+   {"id": "r_frost", "tag": "Frost", "name": "Rime Shard"},
+   {"id": "r_storm", "tag": "Storm", "name": "Thunder Horn"},
+   {"id": "r_earth", "tag": "Earth", "name": "Stone Idol"},
+   {"id": "r_shadow", "tag": "Shadow", "name": "Veil Mask"},
+   {"id": "r_light", "tag": "Light", "name": "Dawn Prism"},
+   {"id": "r_lattice", "rule": "lattice", "name": "Lattice Compass", "short": "Auras reach 2 tiles", "text": "aura buildings reach every building within 2 tiles, not only the ones touching them."},
+   {"id": "r_stakes", "rule": "stakes", "name": "Surveyor's Stakes", "short": "+6 tiles from the start", "text": "your base opens every battle with 6 more tiles."},
+   {
+    "id": "r_pennant",
+    "rule": "pennant",
+    "name": "Mixed Ranks Pennant",
+    "short": "+4% dmg per spawner kind",
+    "text": "your units deal +4% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying)."
+   },
+   {"id": "r_skyhook", "rule": "skyhook", "name": "Skyhook Charm", "short": "Melee hits flyers", "text": "your melee units can hit flying units."},
+   {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "+1 unit every 3 rounds", "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."}
+  ],
+  "BOSS_RULES": [
+   {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 50% health."},
+   {"id": "laststand", "name": "Last Stand", "text": "once its tower drops below 40% life, its units deal 1.9x damage."}
+  ],
   "NAMES": {
    "currency": "Crowns",
    "startShop": "The Quartermaster",
@@ -4330,47 +1108,17 @@
    "boss": "The Ashen Warlord",
    "midboss": "The Iron Regent",
    "camp": "Vigil Fire",
-   "retagEvents": [
-    "Banner of Many Colours",
-    "The Turncoat's Oath"
-   ],
-   "upgradeEvents": [
-    "The Wandering Smith",
-    "Shrine of Tempering"
-   ],
+   "retagEvents": ["Banner of Many Colours", "The Turncoat's Oath"],
+   "upgradeEvents": ["The Wandering Smith", "Shrine of Tempering"],
    "bands": {
-    "Humans": [
-     "Border Militia",
-     "Crown Levy"
-    ],
-    "Dwarves": [
-     "Deepdelve Clan",
-     "Ironbeard Hold"
-    ],
-    "Elves": [
-     "Glade Wardens",
-     "Moonshade Hunters"
-    ],
-    "Orcs": [
-     "Bloodtusk Raiders",
-     "Skullcrag Horde"
-    ],
-    "Undead": [
-     "Restless Barrow",
-     "Ashen Host"
-    ],
-    "Demons": [
-     "Brimstone Cult",
-     "Pit Legion"
-    ],
-    "Beastkin": [
-     "Thornhide Pack",
-     "Moonrun Herd"
-    ],
-    "Automata": [
-     "Rustwake Column",
-     "Brasswork Legion"
-    ]
+    "Humans": ["Border Militia", "Crown Levy"],
+    "Dwarves": ["Deepdelve Clan", "Ironbeard Hold"],
+    "Elves": ["Glade Wardens", "Moonshade Hunters"],
+    "Orcs": ["Bloodtusk Raiders", "Skullcrag Horde"],
+    "Undead": ["Restless Barrow", "Ashen Host"],
+    "Demons": ["Brimstone Cult", "Pit Legion"],
+    "Beastkin": ["Thornhide Pack", "Moonrun Herd"],
+    "Automata": ["Rustwake Column", "Brasswork Legion"]
    },
    "elites": {
     "Humans": "Order of the Silver Lance",
@@ -4383,137 +1131,6 @@
     "Automata": "The Overseer's Guard"
    }
   },
-  "RELICS": [
-   {
-    "id": "r_humans",
-    "tag": "Humans",
-    "name": "Lion Banner"
-   },
-   {
-    "id": "r_dwarves",
-    "tag": "Dwarves",
-    "name": "Anvil Sigil"
-   },
-   {
-    "id": "r_elves",
-    "tag": "Elves",
-    "name": "Silverleaf Circlet"
-   },
-   {
-    "id": "r_orcs",
-    "tag": "Orcs",
-    "name": "Bloodtusk Totem"
-   },
-   {
-    "id": "r_undead",
-    "tag": "Undead",
-    "name": "Gravebound Phylactery"
-   },
-   {
-    "id": "r_demons",
-    "tag": "Demons",
-    "name": "Infernal Brand"
-   },
-   {
-    "id": "r_beastkin",
-    "tag": "Beastkin",
-    "name": "Primal Fang"
-   },
-   {
-    "id": "r_automata",
-    "tag": "Automata",
-    "name": "Clockwork Heart"
-   },
-   {
-    "id": "r_fire",
-    "tag": "Fire",
-    "name": "Ember Heart"
-   },
-   {
-    "id": "r_frost",
-    "tag": "Frost",
-    "name": "Rime Shard"
-   },
-   {
-    "id": "r_storm",
-    "tag": "Storm",
-    "name": "Thunder Horn"
-   },
-   {
-    "id": "r_earth",
-    "tag": "Earth",
-    "name": "Stone Idol"
-   },
-   {
-    "id": "r_shadow",
-    "tag": "Shadow",
-    "name": "Veil Mask"
-   },
-   {
-    "id": "r_light",
-    "tag": "Light",
-    "name": "Dawn Prism"
-   },
-   {
-    "id": "r_lattice",
-    "rule": "lattice",
-    "name": "Lattice Compass",
-    "short": "Auras reach 2 tiles",
-    "text": "aura buildings reach every building within 2 tiles, not only the ones touching them."
-   },
-   {
-    "id": "r_stakes",
-    "rule": "stakes",
-    "name": "Surveyor's Stakes",
-    "short": "+6 tiles from the start",
-    "text": "your base opens every battle with 6 more tiles."
-   },
-   {
-    "id": "r_pennant",
-    "rule": "pennant",
-    "name": "Mixed Ranks Pennant",
-    "short": "+4% dmg per spawner kind",
-    "text": "your units deal +4% damage for each kind of spawner you have placed (melee, ranged, caster, siege, flying)."
-   },
-   {
-    "id": "r_skyhook",
-    "rule": "skyhook",
-    "name": "Skyhook Charm",
-    "short": "Melee hits flyers",
-    "text": "your melee units can hit flying units."
-   },
-   {
-    "id": "r_lone",
-    "rule": "lone",
-    "name": "Lone Banner",
-    "short": "+1 unit every 3 rounds",
-    "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."
-   }
-  ],
-  "BOSS_RULES": [
-   {
-    "id": "swarm",
-    "name": "Swarm Lord",
-    "text": "its spawners send 1 extra unit, each with 50% health."
-   },
-   {
-    "id": "laststand",
-    "name": "Last Stand",
-    "text": "once its tower drops below 40% life, its units deal 1.9x damage."
-   }
-  ],
-  "MAP_STRAIGHT": 0.85,
-  "BAG": {
-   "w": 8,
-   "h": 6,
-   "start": [
-    5,
-    4
-   ],
-   "tiles": 6,
-   "price": 40,
-   "priceStep": 15,
-   "perShop": 2
-  }
+  "MAP_STRAIGHT": 0.85
  }
 }

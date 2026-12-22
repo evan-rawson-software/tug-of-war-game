@@ -1,4 +1,4 @@
-# Run history (docs/chronicle.md; src/chronicle.js): every run and lifetime totals, in user://chronicle.json with the
+# Run history (docs/chronicle.md): every run and lifetime totals, in user://chronicle.json with the
 # demo's format (snake_case keys, format "tugofwar.chronicle", version 1). It only watches: the router calls
 # start_run, record_battle, end_run and add_time; nothing here changes a run.
 # Battle stats (kills, damage, tower life, overtime, per building) come from the battle screen: if the record it

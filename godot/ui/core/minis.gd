@@ -1,6 +1,5 @@
 # Building miniatures for the menu scenes and the card pictures (the starting shop, rewards, market, loadout, the scouting sheet,
-# the war table): the real building models of the battle (godot/battle_ui/building_models.gd, the demo's
-# src/buildings3d.js), at level 1, with their flames, orbs and halos moving (animate). Their meshes are cached per look,
+# the war table): the real building models of the battle (godot/battle_ui/building_models.gd), at level 1, with their flames, orbs and halos moving (animate). Their meshes are cached per look,
 # so a scene of many costs one mesh each. A building with no recorded model falls back to the stand-in below: a stone plinth of the building's footprint, walls in its faction's material, a gable roof
 # for spawners or a rune stone with a glowing crystal for auras, its element's crystal and its faction's banner, and
 # one faction touch each (Dwarven chimney, Elven tree, Orcish stakes, Undead spire, Demon horns, Human timbers).

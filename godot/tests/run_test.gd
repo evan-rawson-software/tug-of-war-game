@@ -1,0 +1,499 @@
+# Whole runs, step by step: the map's shape, runs played at random with real battles, the two acts, and old saves.
+# Arguments: first seed, runs with real battles, runs with coin-flip battles, maps. The coin-flip runs reach every ending quickly.
+extends "res://godot/tests/test.gd"
+
+const Bag := preload("res://godot/run/bag.gd")
+const Value := preload("res://godot/bots/value_bot.gd")
+
+var counts := {}   # how often each choice came up
+var ends := {}
+
+func did(what: String) -> void:
+	counts[what] = counts.get(what, 0) + 1
+
+func run() -> bool:
+	var arg := func(i, def): return int(args[i]) if args.size() > i else def
+	var first: int = arg.call(0, 1)
+	var real: int = arg.call(1, 5)
+	var forced: int = arg.call(2, 80)
+	if not (_data() and _maps(first, arg.call(3, 300))): return false
+	for s in real: _play(first + s, false)
+	print("runs with real battles: ", ends)
+	if real >= 5: ok(ends.has("lost to the boss") or ends.has("lost (out of lives)"), "no lost run")
+	ends = {}
+	for s in forced: _play(100000 + first + s, true)
+	print("runs with coin-flip battles: ", ends)
+	print("reached: ", counts)
+	if real >= 5 and forced >= 60:
+		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
+		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsLost", "picks", "upgradesPicked", "skips",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "roomBuys", "retags", "eventUps", "upgradeNodes", "eliteRelics", "variantBattles",
+				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "counters", "noRoom", "soldForRoom"]:
+			ok(counts.has(k), "never exercised: " + k)
+	return _acts() and _lost_relic()
+
+# ---- the buildings: no economy buildings remain (Evan, 2026-12-18), and every one has its two upgrade paths ----
+func _data() -> bool:
+	ok(GD.BUILDINGS.size() == GD.FACTIONS.size() * GD.ELEMENTS.size() and GD.BUILDINGS.all(func(b): return b.kind in ["spawner", "aura"]), "an economy building remains")
+	ok(GD.BUILDINGS.all(func(b): return not b.has("econ") and not b.has("upA") and b.paths.A.name and b.paths.A.text and b.paths.B.name and b.paths.B.text), "two upgrade paths each")
+	ok(GD.BUILDINGS.filter(func(b): return b.kind == "spawner").size() == GD.FACTIONS.size() * 5, "five spawners in each faction")
+	ok(not Run.CFG().has("upSpawnerHp") and not Run.CFG().has("upAuraHp"), "old run upgrade numbers")
+	# an old save's pool entry with a version A or B loads as the plain building, and old battle ids still resolve
+	ok(is_same(Run.defFor({"key": "k1", "id": "h_fire", "up": "A", "faction": "Humans", "element": "Fire"}), GD.DEF.h_fire), "an old entry's version is ignored")
+	var v = Run.defForId("e_fire#B#Orcs#Fire")
+	ok(v != null and v.faction == "Orcs" and not v.has("up") and v.unit.hp == GD.DEF.e_fire.unit.hp, "an old battle id with a version")
+	return true
+
+# ---- the map: every path from floor 1 to the boss has 10 to 12 battles (elites, the mid-run boss and the boss included) ----
+func _maps(first: int, n: int) -> bool:
+	var C := Run.CFG()
+	var lo := 99
+	var hi := 0
+	var rests := {}
+	for s in range(first, first + n):
+		var r := Run.newRun(s)
+		var floors: Array = r.map.floors
+		var top := floors.size() - 1
+		var at := " (seed %d)" % s
+		var boss: Dictionary = floors[top][0]
+		var camp: Dictionary = floors[top - 1][0]
+		var mid: Dictionary = floors[6][0]
+		var rest1: Dictionary = floors[5][0]
+		ok(floors[top].size() == 1 and boss.type == "boss", "a single boss on top" + at)
+		# two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 7 (index 6) with its own rule, never the final boss's;
+		# a rest site alone right below each boss (Evan, 2026-12-21: "add a rest site before the mid run boss")
+		ok(floors[6].size() == 1 and mid.type == "midboss" and mid.get("enemy") != null and mid.enemy.name == Run.NAMES().midboss, "the mid-run boss is alone on floor 7" + at)
+		ok(floors[5].size() == 1 and rest1.type == "camp" and rest1.next == [mid.id], "a rest site alone right below the mid-run boss" + at)
+		ok(Run.bossRule(mid.enemy.rule) != null and Run.bossRule(boss.enemy.rule) != null and mid.enemy.rule != boss.enemy.rule, "the mid-run boss has its own rule" + at)
+		ok(floors[top - 1].size() == 1 and camp.type == "camp" and camp.next == [boss.id], "a rest site alone right below the boss" + at)
+		ok(range(top + 1).all(func(f): return floors[f].all(func(x): return (x.type == "midboss") == (f == 6))), "one mid-run boss floor" + at)
+		ok(range(top + 1).all(func(f): return f in [5, top - 1] or floors[f].filter(func(x): return x.type == "camp").size() <= 1), "side rest sites stand alone among other stops" + at)
+		# from the top down: the fewest and most battles, and the most rest sites, on the way from each stop to the end
+		var span := {}
+		var most := {}
+		for f in range(top, -1, -1):
+			for x in floors[f]:
+				var b := 1 if Run.isFight(x) else 0
+				ok(x.next.size() > 0 or x.type == "boss", "a dead end that is not the boss" + at)
+				var on: Array = x.next.map(func(id): return span[id])
+				span[x.id] = [b + on.map(func(p): return p[0]).min(), b + on.map(func(p): return p[1]).max()] if on.size() else [b, b]
+				most[x.id] = (1 if x.type == "camp" else 0) + (x.next.map(func(id): return most[id]).max() if on.size() else 0)
+		for x in floors[0]:
+			lo = mini(lo, span[x.id][0])
+			hi = maxi(hi, span[x.id][1])
+		# at least one path has 3 or more rest sites (Evan, 2026-12-21)
+		var best: int = floors[0].map(func(x): return most[x.id]).max()
+		ok(best >= 3, "no path with 3 rest sites" + at)
+		rests[best] = rests.get(best, 0) + 1
+		# the boss is as strong as before the rest sites went in: built as if their floors weren't there
+		var bf := top - 2
+		var peak = boss.enemy.adv.peak
+		ok(boss.enemy.adv.towerHp == C.advTowerHp * (bf + C.boss.extraSteps) and boss.enemy.adv.startLevel == C.boss.startLevel, "the boss's strength" + at)
+		ok(peak == null or peak.level == C.boss.startLevel + 1 + floorf((bf - C.peakFrom) / C.peakEvery), "the boss's strongest spawner" + at)
+		ok(mid.enemy.poolSize == C.midboss.poolSize and mid.enemy.tier == C.midboss.tier and mid.enemy.adv.towerHp == C.advTowerHp * (5 + C.midboss.extraSteps), "the mid-run boss's strength" + at)
+		for row in floors:
+			for x in row:
+				if x.floor > 0: ok(floors[x.floor - 1].any(func(p): return x.id in p.next), "a stop with no way in" + at)
+				if x.get("enemy") == null: continue
+				var e: Dictionary = x.enemy
+				ok(e.modifier == null, "modifier" + at)
+				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])
+				ok(e.poolSize in ([4, 6] if x.type == "battle" else [int(C.midboss.poolSize) if x.type == "midboss" else 8]), "pool size of a stop of type " + x.type + at)
+				ok(e.pool.filter(Run.isSpawner).size() >= 2, "an enemy has at least 2 spawners" + at)
+				ok(e.factions.size() in [1, 2] and e.elements.size() >= 1, "scouting info" + at)
+		# more forks (Evan: "More forks"): no two roads in a row without a choice, except into the single stops (bosses and the rest sites below them)
+		for f in top - 1:
+			for x in floors[f]:
+				var m = Run.node(r, x.next[0])
+				ok(x.next.size() > 1 or m.next.size() > 1 or floors[f + 2].size() == 1, "two roads in a row with no fork, floor %d%s" % [f + 1, at])
+		# and no two roads cross
+		for f in top:
+			var k: Dictionary = {}
+			for i in floors[f + 1].size(): k[floors[f + 1][i].id] = i
+			var ways: Array = floors[f].map(func(x): return x.next.map(func(id): return k[id]))
+			for i in ways.size():
+				for j in range(i + 1, ways.size()): ok(ways[i].max() <= ways[j].min(), "roads cross, floor %d%s" % [f + 1, at])
+	ok(lo >= 10 and hi <= 12, "battles on a path: %d to %d" % [lo, hi])
+	print("%d maps: %d to %d battles on a path; most rest sites on one path (sites: maps) %s" % [n, lo, hi, rests])
+	return true
+
+# ---- one run at random, saved and loaded at every step ----
+func _play(s: int, forced: bool) -> void:
+	var g := Value.Rand.new(s)
+	var r := Run.newRun(s * 31337)
+	ok(r.phase == "start-shop" and r.shop.start and r.offer == null and r.crowns == Run.CFG().startCrowns and r.shop.rerolls == Run.CFG().startRerolls, "how a run starts")
+	var steps := 0
+	while r.phase != "over":
+		steps += 1
+		if steps == 500:
+			ok(false, "run %d is stuck in %s" % [s, r.phase])
+			return
+		r = saved(r)
+		if g.next() < 0.3:   # as after a restart: the battle buildings made so far are gone and must be made again
+			for id in GD.DEF.keys():
+				if "#" in id: GD.DEF.erase(id)
+		_sound(r)
+		match r.phase:
+			"start-shop": _start_shop(r, g)
+			"reward": _reward(r, g)
+			"map":
+				var to := Run.reachable(r)
+				ok(to.size() > 0 and Run.travel(r, to[g.pick(to.size())]), "travel")
+			"shop": _market(r, g)
+			"event": _event(r, g)
+			"camp": _camp(r, g)
+			"upgrade":
+				var ups := Run.upgradable(r)
+				if ups.size(): _head_start(r, ups[g.pick(ups.size())], func(key): return Run.upgradeNode(r, key), "upgradeNodes")
+				else: ok(Run.leave(r), "leave the upgrade stop")
+			"loadout": _battle(r, g, forced)
+			_:
+				ok(false, "unknown phase " + r.phase)
+				return
+	_sound(r)
+	var done: int = r.battles.won + r.battles.lost
+	var at_boss: bool = Run.node(r, r.at).type == "boss"
+	var lives := int(Run.CFG().lives)
+	if at_boss: ok(done >= 10 and done <= 12, "%d battles in a completed run" % done)
+	else: ok(r.result == "lost" and r.lives == 0 and r.battles.lost >= lives and r.battles.lost <= lives + 2, "a run lost before the boss is out of lives")   # a rest site can give lives back on the way
+	var how := "won (beat the boss)" if r.result == "won" else ("lost to the boss" if at_boss else "lost (out of lives)")
+	ends[how] = ends.get(how, 0) + 1
+
+# what holds at every moment of a run
+func _sound(r: Dictionary) -> void:
+	ok(r.lives >= 0 and r.lives <= Run.CFG().lives, "lives %s" % r.lives)
+	ok(is_finite(r.crowns) and r.crowns >= 0, "crowns %s" % r.crowns)
+	ok(_unique(r.pool.map(func(e): return e.key)), "pool keys are unique")
+	ok(_unique(r.relics), "relics are unique")
+	ok(Bag.valid(r, Bag.layout_of(r)), "every building has its place in the inventory")
+	ok(is_finite(r.tower.hp) and is_finite(r.tower.dmg), "tower numbers")
+	for e in r.pool:
+		if e.get("roll") != null: ok(_good_roll(e.roll) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
+		var d = Run.defFor(e)
+		ok(d != null and d.faction == e.faction and d.element == e.element, "a building keeps its tags in battle")
+		ok(d.get("unit") == null or is_finite(d.unit.hp + d.unit.dmg), "unit numbers")
+		ok(typeof(e.head) == TYPE_INT and e.head >= 0 and not e.has("up"), "a whole head start, and no old version A or B")
+
+static func _unique(a: Array) -> bool:
+	return range(a.size()).all(func(i): return a.find(a[i]) == i)
+
+static func _good_roll(roll) -> bool:
+	return roll is Array and roll.size() == 2 and roll.all(func(x): return absf(x) <= Run.CFG().rollMax and int(x) % int(Run.CFG().rollStep) == 0)
+
+# the starting shop: buy at random, sometimes reroll or stop early, then begin
+func _start_shop(r: Dictionary, g: Value.Rand) -> void:
+	var C := Run.CFG()
+	var it: Array = r.shop.items
+	if not r.shop.has("checked"):
+		r.shop.checked = true
+		ok(it.size() == C.startStock and _unique(it.map(func(x): return x.id)) and it.all(func(x): return x.kind == "building" and x.price == C.price[GD.DEF[x.id].rarity] and not x.sold), "starting stock")
+		ok(not Run.leave(r) and not Run.canStart(r) and not Run.shopSell(r, "k1"), "a run cannot begin with nothing bought")
+	var c0: float = r.crowns
+	if r.shop.rerolls and g.next() < 0.2:
+		var ids := func(sold): return r.shop.items.filter(func(x): return x.sold == sold).map(func(x): return x.id)
+		var sold: Array = ids.call(true)
+		var old: Array = ids.call(false)
+		if Run.shopReroll(r):
+			did("startRerolls")
+			var now: Array = ids.call(false)
+			ok(r.crowns == c0 and ids.call(true) == sold and now.size() == old.size(), "the starting reroll is free and keeps what was sold")
+			ok(old.filter(func(id): return id in now).size() <= 1, "the starting reroll shows new buildings")   # the affordable spawner it may put back can be an old one
+			ok(not Run.shopReroll(r), "one free reroll")
+			return
+	var can := []
+	for i in it.size():
+		var why := Run.buyBlock(r, i)
+		if why == "": can.append(i)
+		elif why == "spawner":
+			did("spawnerBlocks")
+			ok(not Run.isSpawner(it[i].id) and not Run.shopBuy(r, i), "a buy that would leave no crowns for a spawner is refused")
+	if can.size() and not (Run.canStart(r) and g.next() < 0.1):
+		var i: int = can[g.pick(can.size())]
+		ok(Run.shopBuy(r, i) and r.crowns == c0 - it[i].price and not Run.shopBuy(r, i), "a starting buy")
+		did("startBuys")
+		return
+	if r.crowns: did("crownsLost")
+	ok(Run.leave(r) and r.phase == "map" and r.crowns == 0 and r.shop == null and Run.hasSpawner(r) and r.stats.crownsEarned == 0, "the run begins with a spawner in hand and the unspent crowns gone")
+
+func _reward(r: Dictionary, g: Value.Rand) -> void:
+	var C := Run.CFG()
+	var o: Dictionary = r.offer
+	var gold := func(id): return GD.DEF[id].rarity == "Gold"
+	if o.get("relics") != null and o.relics.size():   # an elite or the mid-run boss: one of the relics first, and nothing else can be taken until then
+		ok(o.kind in ["elite", "midboss"] and o.relics.size() <= C.eliteRelicChoices and _unique(o.relics) and not o.relics.any(func(id): return id in r.relics), "the relics to pick from")
+		ok(not Run.skip(r) and not (o.buildings.size() and Run.pick(r, "building", 0)), "the relic pick comes first")
+		var i := g.pick(o.relics.size())
+		var id: String = o.relics[i]
+		var n: int = r.relics.size()
+		ok(Run.pick(r, "relic", i) and r.relics.size() == n + 1 and id in r.relics and o.relics == null and r.phase == "reward", "pick a relic")
+		did("eliteRelics")
+		return
+	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze") and o.upgrades.is_empty(), "a loss offers only Bronze")
+	if o.kind == "midboss" and not o.has("counted"):   # the mid-run boss's prize: a relic (taken above), then a Gold building
+		o.counted = true
+		did("midbossPrizes")
+		var left := GD.BUILDINGS.filter(func(b): return b.rarity == "Gold").size()
+		ok(o.buildings.all(gold) and o.buildings.size() == mini(int(C.midboss.goldChoices), left) and o.upgrades.is_empty(), "the mid-run boss's prize is Gold buildings")
+	if o.kind == "loss" and o.get("counterArmor"):   # a counter to the armour that beat you, whenever one is left to offer (Evan: "Keep it blind")
+		var best: float = GD.TYPE_TABLE.values().map(func(t): return t[o.counterArmor]).max()
+		var good := func(id): return Run.isSpawner(id) and GD.TYPE_TABLE[GD.DEF[id].unit.dt][o.counterArmor] == best
+		var left := GD.BUILDINGS.any(func(b): return b.rarity == "Bronze" and good.call(b.id))
+		ok(not left or (o.get("counterId") in o.buildings and good.call(o.counterId)), "a loss offers a counter")
+		did("counters")
+	ok(_unique(o.buildings), "no building twice in one offer")
+	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_good_roll), "every building on offer has its roll")
+	if g.next() < 0.25:
+		var which := "upgrades" if o.upgrades.size() and g.next() < 0.5 else "buildings"
+		var c0: float = r.crowns
+		var cost: float = o.rerollCost[which]
+		if Run.reroll(r, which):
+			did("rerolls")
+			ok(r.crowns == c0 - cost and r.crowns >= 0 and o.rerollCost[which] > cost, "a reroll is paid for, and the next one costs more")
+			return
+	if o.canSkip and g.next() < 0.12:
+		ok(Run.skip(r), "skip")
+		did("skips")
+		return
+	if o.upgrades.size() and g.next() < 0.4:   # a head start for one building (it stacks)
+		_head_start(r, o.upgrades[g.pick(o.upgrades.size())], func(key): return Run.pick(r, "upgrade", o.upgrades.find(key)), "upgradesPicked")
+		return
+	if o.buildings.size():
+		var i := g.pick(o.buildings.size())
+		var n: int = r.pool.size()
+		if Bag.spot(r, o.buildings[i]) != null:
+			ok(Run.pick(r, "building", i) and r.pool.size() == n + 1, "pick a building")
+			did("picks")
+			return
+		did("noRoom")
+		ok(not Run.pick(r, "building", i) and r.pool.size() == n and Run.needsRoom(r), "no room: refused, and nothing changed")
+		if n > 3 and g.next() < 0.5:
+			_sell(r, g, "soldForRoom")
+			return
+	ok(Run.skip(r), "skip when nothing can be taken")
+	did("skips")
+
+func _sell(r: Dictionary, g: Value.Rand, what: String) -> void:
+	var can: Array = r.pool.filter(func(e): return Run.canSell(r, e.key))
+	var e: Dictionary = can[g.pick(can.size())]
+	var c0: float = r.crowns
+	var v := Run.sellValue(r, e.key)
+	ok(Run.shopSell(r, e.key) and r.crowns == c0 + v and Run.entry(r, e.key) == null, "sell a building")
+	did(what)
+
+# any way to get one head start: `how` takes the building's key and must succeed
+func _head_start(r: Dictionary, key: String, how: Callable, what: String) -> void:
+	var h := Run.headOf(Run.entry(r, key))
+	ok(how.call(key) and Run.headOf(Run.entry(r, key)) == h + int(Run.CFG().headStep) and r.phase == "map", "a head start: " + what)
+	did(what)
+
+func _market(r: Dictionary, g: Value.Rand) -> void:
+	var C := Run.CFG()
+	if r.pool.size() > 4 and g.next() < 0.5: _sell(r, g, "shopSells")
+	var it: Array = r.shop.items
+	var cheap := it.filter(func(x): return x.get("cheap", false) and not x.sold)
+	if r.shopsSeen == 1 and not r.shop.has("checked"):   # the first market: 2 cheap Bronze buildings and 1 cheap relic
+		r.shop.checked = true
+		var rules := Run.RELICS().filter(func(x): return x.get("rule")).map(func(x): return x.id)
+		var relics := cheap.filter(func(x): return x.kind == "relic")
+		ok(cheap.filter(func(x): return x.kind == "building" and GD.DEF[x.id].rarity == "Bronze" and x.price == C.firstShopCheap).size() == 2
+			and relics.size() == 1 and relics[0].price == C.firstShopRelic, "the first market's deals")
+		ok(relics.all(func(x): return x.id in rules) or rules.all(func(id): return id in r.relics), "the first market's cheap relic changes a rule")
+	elif r.shopsSeen > 1: ok(cheap.is_empty(), "deals only in the first market")
+	for i in it.size():
+		var x: Dictionary = it[i]
+		if x.sold or x.price > r.crowns or g.next() < 0.35: continue
+		var deal: bool = x.get("cheap", false)
+		if not Run.shopBuy(r, i): continue
+		did("shopBuys")
+		if x.kind != "building": did({"relic": "relicsBought", "tower": "towerBuys", "room": "roomBuys"}[x.kind])
+		if deal:
+			did("dealsTaken")
+			if C.firstShopOneDeal: ok(not it.any(func(y): return y.get("cheap", false) and not y.sold), "one deal only: the others go back to full price")
+			else: ok(not it.any(func(y): return y.get("dealGone", false)), "all deals stay open")
+	ok(Run.leave(r), "leave the market")
+
+func _event(r: Dictionary, g: Value.Rand) -> void:
+	var ev: Dictionary = r.event
+	var key: String = ev.keys[g.pick(ev.keys.size())]
+	if ev.kind != "retag":
+		_head_start(r, key, func(k): return Run.eventChoose(r, {"key": k}), "eventUps")
+		return
+	var e: Dictionary = Run.entry(r, key)
+	var tags: Array = ev.tags.filter(func(t): return t != e.faction and t != e.element)
+	var tag: String = tags[g.pick(tags.size())]
+	ok(Run.eventChoose(r, {"key": key, "tag": tag}) and tag in [e.faction, e.element], "a new tag")
+	did("retags")
+
+# a rest site: a life back, a head start or a market
+func _camp(r: Dictionary, g: Value.Rand) -> void:
+	ok(Run.node(r, r.at).type == "camp", "at the rest site")
+	var op := Run.campOptions(r)
+	var lives: int = r.lives
+	var k := g.next()
+	ok(op.life == (lives < Run.CFG().lives) and op.head == (Run.upgradable(r).size() > 0) and op.shop, "what the rest site offers")
+	if not op.life: ok(not Run.campChoose(r, "life") and r.phase == "camp", "no life past the most you can have")
+	if op.life and k < 0.4:
+		ok(Run.campChoose(r, "life") and r.lives == lives + 1 and r.phase == "map", "a life back at the rest site")
+		did("campLife")
+	elif op.head and k < 0.7: _head_start(r, Run.upgradable(r)[0], func(key): return Run.campChoose(r, "head", key), "campHead")
+	else:
+		ok(Run.campChoose(r, "shop") and r.phase == "shop" and r.shop != null, "the rest site's market")
+		did("campShop")
+
+# the loss reward answers the enemy building that dealt the most damage (copies count as one), not the biggest crowd on its list
+func _beaten_by() -> void:
+	var at := func(id: String) -> String: return GD.DEF[id].unit.at
+	var b := func(id: String, dmg: float) -> Dictionary: return {"def": GD.DEF[id], "dmgDone": dmg}
+	var ids: Array = GD.BUILDINGS.filter(func(x): return x.get("unit") != null).map(func(x): return x.id)
+	var heavy: String = ids.filter(func(id): return at.call(id) == "Heavy")[0]
+	var light: String = ids.filter(func(id): return at.call(id) != "Heavy" and at.call(id) != at.call("u_fire"))[0]
+	var aura: String = GD.BUILDINGS.filter(func(x): return x.kind == "aura")[0].id
+	var side := {"placed": [b.call("u_fire", 90.0), b.call(heavy, 60.0), b.call(light, 100.0), b.call(heavy, 60.0), b.call(aura, 0.0)]}
+	ok(Run.beatArmor(side) == "Heavy" and Run.beatArmor({"placed": [b.call("u_fire", 0.0)]}) == null and Run.beatArmor(null) == null, "the armor that beat you")
+	var r := _fresh(13)
+	_go_to(r, "midboss")
+	Run.finishBattle(r, false, side)
+	ok(r.offer.counterArmor == "Heavy" and r.offer.buildings.has(r.offer.counterId), "the loss reward counters what beat you")
+
+func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
+	# the whole deck comes, spawners first
+	var es := Sim.ssort(r.pool, func(a, b):
+		var d := int(Run.isSpawner(b.id)) - int(Run.isSpawner(a.id))
+		return d if d else g.next() - 0.5)
+	var keys := es.map(func(e): return e.key)
+	ok(Run.battleSetup(r, []) == null and Run.battleSetup(r, keys + ["k0"]) == null and Run.battleSetup(r, [keys[0], keys[0]]) == null, "bad decks are refused")
+	var setup = Run.battleSetup(r, keys)
+	ok(setup != null, "battle setup")
+	var ids: Array = setup.playerIds
+	var me: Dictionary = setup.opts.player
+	ok(_unique(ids) and ids.size() == keys.size(), "every copy is its own in battle")
+	for i in es.size(): ok(me.head.get(ids[i], 0) == Run.headOf(es[i]), "head starts come into battle")
+	if ids.any(func(id): return "#" in id): did("variantBattles")
+	if me.head.size(): did("headBattles")
+	if r.relics.size(): did("relicBattles")
+	if Run.node(r, r.at).type == "midboss": did("midbossFights")
+	var st := Sim.newBattle(ids, setup.enemy, setup.opts)
+	ok(st.sides[0].towerMaxHp == GD.CFG.towerHp + r.tower.hp, "the tower's starting life")
+	for k in me.tagBonus: ok(st.sides[0].counts.get(k, 0) >= me.tagBonus[k], "a tag relic counts")
+	ok(Run.finishBattle(r, g.next() < 0.8 if forced else _fight(st, g, ids, me.head), st.sides[1]), "finish the battle")
+
+# a real battle; true when it was won
+func _fight(st: Dictionary, g: Value.Rand, ids: Array, head: Dictionary) -> bool:
+	while st.phase != "over" and st.round < 60:
+		Value.build(st, g, ids)
+		for sd: Sim.SideState in st.sides:
+			for b: Sim.Building in sd.placed:
+				ok(b.level < GD.CFG.pathLevel or b.path != null, "a building at level %d without a path (side %d)" % [b.level, sd.idx])
+				if b.path != null: did("enemyPaths" if sd.idx else "pathPicks")
+				if sd.idx == 0 and b.placedRound == st.round: ok(b.level >= 1 + head.get(b.def.id, 0), "a head start's level")
+		Sim.startRound(st)
+		while st.phase == "combat": Sim.tick(st, 0.05)
+	for sd: Sim.SideState in st.sides: ok(is_finite(sd.gold) and is_finite(sd.towerHp), "gold and tower life are numbers")
+	return Value.won(st)
+
+# ---- the two acts, step by step: the mid-run boss's prize and loss, and each of the rest site's three choices ----
+func _fresh(seed_value: int) -> Dictionary:
+	var r := Run.newRun(seed_value)
+	for k in 2:
+		for i in r.shop.items.size(): Run.shopBuy(r, i)
+	ok(Run.leave(r) and r.phase == "map", "begin")
+	return r
+
+# puts the run right below the last stop of this type and travels to it
+func _go_to(r: Dictionary, type: String) -> Dictionary:
+	var fs: Array = r.map.floors
+	var f := fs.size() - 1
+	while fs[f][0].type != type: f -= 1
+	r.at = fs[f - 1][0].id
+	r.phase = "map"
+	ok(Run.travel(r, fs[f][0].id), "travel to " + type)
+	return fs[f][0]
+
+func _acts() -> bool:
+	var C := Run.CFG()
+	var golds := GD.BUILDINGS.filter(func(b): return b.rarity == "Gold").map(func(b): return b.id)
+	# a save from the old starting draft opens the starting shop, on the same map
+	var r := Run.newRun(21)
+	var map := JSON.stringify(r.map)
+	r.merge({"phase": "start-pick", "crowns": 0.0, "shop": null, "pool": [{"key": "k1", "id": "h_fire", "head": 0, "faction": "Humans", "element": "Fire"}], "offer": {"kind": "start", "buildings": ["o_fire"]}}, true)
+	ok(Run.upgradeSave(r) and r.phase == "start-shop" and r.pool.is_empty() and r.offer == null and r.crowns == C.startCrowns and r.shop.items.size() == C.startStock
+		and JSON.stringify(r.map) == map and not Run.upgradeSave(r), "a save from the old starting draft")
+	# a won mid-run boss: crowns, a pick of 3 relics first, then a pick of Gold buildings
+	r = _fresh(11)
+	_go_to(r, "midboss")
+	ok(r.phase == "loadout" and Run.battleSetup(r, r.pool.map(func(e): return e.key)).opts.enemy.get("rules", {}).size() == 1, "the mid-run boss's battle has its rule")
+	var c0: float = r.crowns
+	var lives: int = r.lives
+	ok(Run.finishBattle(r, true) and r.phase == "reward" and r.lives == lives, "the mid-run boss is beaten")
+	var o: Dictionary = r.offer
+	ok(o.kind == "midboss" and r.crowns == c0 + C.winCrowns + C.midboss.crowns and r.stats.midbossWon == 1, "the mid-run boss's crowns")
+	ok(o.relics.size() == C.eliteRelicChoices and o.buildings.size() == C.midboss.goldChoices and o.buildings.all(func(id): return id in golds), "relics, then Gold buildings")
+	ok(not Run.pick(r, "building", 0) and not Run.skip(r), "the relic comes first")
+	var relic: String = o.relics[1]
+	ok(Run.pick(r, "relic", 1) and relic in r.relics and r.phase == "reward", "the relic is taken")
+	Bag.grow(r, 99)
+	ok(Run.pick(r, "building", 2) and r.pool.any(func(e): return e.id == o.buildings[2]) and r.phase == "map", "the Gold building is taken")
+	# owning every Gold building changes nothing: another copy of any of them can be the prize
+	r = _fresh(12)
+	Bag.grow(r, 99)
+	for id in golds:
+		if not r.pool.any(func(e): return e.id == id):
+			r.pool.append({"key": "k%d" % r.nextKey, "id": id, "head": 0, "faction": GD.DEF[id].faction, "element": GD.DEF[id].element})
+			r.nextKey += 1
+	_go_to(r, "midboss")
+	Run.finishBattle(r, true)
+	Run.pick(r, "relic", 0)
+	var n: int = r.pool.size()
+	ok(r.offer.buildings.size() == C.midboss.goldChoices and Run.pick(r, "building", 0) and r.pool.size() == n + 1, "a second copy of a Gold building")
+	# a lost mid-run boss: a life and the normal loss pick, and the run goes on
+	r = _fresh(13)
+	_go_to(r, "midboss")
+	ok(Run.finishBattle(r, false) and r.lives == C.lives - 1 and r.phase == "reward" and r.offer.kind == "loss" and not r.stats.has("midbossWon"), "the mid-run boss is lost")
+	_beaten_by()
+	# the rest site: a life back (never past the most), a head start (never past headMax), or a market; then the boss
+	r = _fresh(14)
+	var boss: Dictionary = Run.node(r, _go_to(r, "camp").next[0])
+	ok(r.phase == "camp" and Run.reachable(r) == [boss.id] and boss.type == "boss", "the rest site leads to the boss")
+	ok(not Run.campOptions(r).life and not Run.campChoose(r, "life") and r.lives == C.lives, "no life back with every life left")
+	r.lives = 1
+	ok(Run.campOptions(r).life and Run.campChoose(r, "life") and r.lives == 2 and r.phase == "map", "a life back")
+	r.phase = "camp"
+	r.lives = int(C.lives) - 1
+	Run.campChoose(r, "life")
+	ok(r.lives == C.lives, "lives stop at the most you can have")
+	r.phase = "camp"
+	var e0: Dictionary = r.pool[0]
+	var e1: Dictionary = r.pool[1]
+	e0.head = int(C.headMax)
+	ok(not Run.campChoose(r, "head", e0.key) and r.phase == "camp", "a head start past headMax is refused")
+	e1.head = 0
+	ok(Run.campChoose(r, "head", e1.key) and e1.head == C.headStep and r.phase == "map", "a head start at the rest site")
+	r.phase = "camp"
+	for e in r.pool: e.head = int(C.headMax)
+	ok(not Run.campOptions(r).head and not Run.campChoose(r, "head", e1.key), "nothing left for a head start")
+	r.crowns = 500.0
+	ok(Run.campChoose(r, "shop") and r.phase == "shop" and Run.shopBuy(r, r.shop.items.find_custom(func(x): return x.kind == "tower")), "the rest site's market sells")
+	ok(Run.leave(r) and r.phase == "map" and Run.reachable(r) == [boss.id], "its market leads on to the boss")
+	r.phase = "camp"
+	ok(Run.leave(r) and r.phase == "map", "leave the rest site without choosing")
+	ok(Run.travel(r, boss.id) and r.phase == "loadout", "on to the boss")
+	return true
+
+# ---- a save or an Echo that holds a relic that has left the game (Kinship Rune) still loads and plays ----
+func _lost_relic() -> bool:
+	var r := Run.newRun(21)
+	r.relics = ["r_kinship", "r_lone"]
+	r.offer = {"kind": "elite", "relics": ["r_fire", "r_kinship", "r_lattice"], "buildings": ["h_fire"]}
+	r.shop = {"items": [{"kind": "relic", "id": "r_kinship", "price": 1.0, "sold": true}, {"kind": "relic", "id": "r_fire", "price": 1.0, "sold": false}, {"kind": "tower", "id": "hp", "price": 1.0, "sold": false}]}
+	Run.dropLostRelics(r)
+	ok(r.relics == ["r_lone"] and r.offer.relics == ["r_fire", "r_lattice"] and r.shop.items.map(func(x): return x.id) == ["r_fire", "hp"], "a lost relic is dropped")
+	r.offer.relics = ["r_kinship"]
+	Run.dropLostRelics(r)
+	ok(r.offer.relics == null, "an offer of only a lost relic is cleared")
+	ok(Run.RELIC("r_kinship") == null, "Kinship Rune is not offered")
+	var st := Sim.newBattle(["h_fire", "h_earth"], Sim.rollEnemy(5), {"player": {"rules": {"kinship": 1}}, "enemy": {"rules": {"kinship": 1}}})
+	Sim.place(st, 0, "h_fire", 3, 2)
+	Sim.startRound(st)
+	while st.phase == "combat": Sim.tick(st, GD.CFG.dt)
+	ok(st.phase in ["build", "over"], "an old rule on a side is ignored")
+	return true

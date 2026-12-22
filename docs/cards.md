@@ -59,9 +59,8 @@ or until you scroll). Screen readers read the same words from each icon's label.
    grow with later levels that line says so; when one does, its box says so.
 
 There is no icon for the building's kind or the unit's type. The long
-ability text in `data.js` is still the source of truth for the rules; the short version is written
-once, in `src/cards.js` (`SHORT`), and `tools/export-godot-data.js` copies it into `game_data.json` for the Godot cards and
-the battle. `tests/cards.js` checks every number on a card against the rules.
+ability text (`text`) and the card's short line (`card`) are written once each, beside the building's numbers in
+`godot/data/game_data.json`. `godot/tests/cards_test.gd` checks every number on a card against the rules.
 
 **The footprint.** `card_text.gd` `cells_of(x, turned)` gives the tiles of a building definition or a placed building
 as `[Vector2i]` from (0, 0): the cell list it carries (`cells` or `shape`, a list of `[x, y]`), else its whole `w` by
@@ -93,7 +92,7 @@ and the two path boxes.
 ## Icons
 
 Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawings, in `godot/ui/core/icons.gd` and, as files, in
-`godot/battle_ui/icons/` (made by `godot/battle_ui/tools/make_icons.mjs` from `GLY` in `src/cards.js`).
+`godot/battle_ui/icons/` (edit those by hand; a changed glyph changes in both places).
 
 | Badge | Look | Glyphs |
 |---|---|---|
@@ -120,7 +119,7 @@ and 38° around, cached by its look.
 
 ## Names picked for this
 
-Ability names that `data.js` didn't have yet, made up for the cards: Cloak (Spymaster's Lodge), Arc (Lightning Rod),
+Ability names the rules didn't have yet, made up for the cards: Cloak (Spymaster's Lodge), Arc (Lightning Rod),
 Dive, Regrowth (Heartwood Grove), Moonrise (Moonwell), Snipe, Undying (Bone Chill
 Obelisk). The six spawners that replaced the economy buildings (2026-12-19) use their ability names from the approved
 draft: Thunder charge, Flame spray, Quake, Hex. Since the unit abilities (approved 2026-12-19) seven units carry the

@@ -1,5 +1,5 @@
 # Units never teleport, in the rules or on the screen (Evan, 2026-12-21: "I notice sometimes my units teleport
-# backwards"). The same checks as tests/unit-motion.js on the Godot port's sim, then on its drawing:
+# backwards"). First the rules, then the drawing:
 # 1. In every tick a unit moves no farther than its own speed allows, except by the displacements the rules intend (Set
 #    spears' knockback, Shadow step's blink forward, bodies pushing each other apart), and a dive is never undone.
 # 2. battle_units.gd drawn at 60 frames a second, at 1x, 2x and 4x speed and with pauses: no unit's place ever pops (even
@@ -11,7 +11,7 @@ extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
-const PT := preload("res://godot/tests/parity_trace.gd")
+const PT := preload("res://godot/tests/scripted.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
 const DIVERS := ["e_frost", "de_earth"]

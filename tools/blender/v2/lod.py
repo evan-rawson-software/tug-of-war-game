@@ -72,8 +72,8 @@ def select_boxes(o, boxes):
 def building_target(slug):
     if slug[:2] in ('b_', 'a_'): return NEW_TILES.get(slug, 4500)      # the Beastkin and Automata: more thin parts on each
     # a building's light copy by how many tiles it covers: long shapes need more to keep their outline
-    m = re.search(r"id: '" + slug + r"',.*?shape: \[(.*?)\]", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'src', 'data.js'), encoding='utf-8').read())
-    n = m.group(1).count('#') if m else 1
+    data = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'godot', 'data', 'game_data.json'), encoding='utf-8'))
+    n = next((''.join(b['shape']).count('#') for b in data['BUILDINGS'] if b['id'] == slug), 1)
     return 1800 if n <= 4 else 2200 if n == 5 else 2600
 
 

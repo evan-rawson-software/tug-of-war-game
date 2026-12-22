@@ -1,0 +1,212 @@
+# Beastkin and Automata (Evan, 2026-12-22): both faction bonuses and all twelve abilities do what their cards say.
+extends "res://godot/tests/test.gd"
+
+var C: Dictionary
+var st: Dictionary
+var s: Sim.SideState
+var bs: Array   # the buildings battle() placed
+
+func run() -> bool:
+	C = GD.CFG
+	_bonuses()
+	_beastkin()
+	_automata()
+	return true
+
+# a battle with an empty enemy base and all tiles open; put: [[id, x, y, level, path], ...], a repeated id being one more copy of it
+func battle(put: Array, player := {}) -> void:
+	var ids := Run.battleDefs(put.map(func(p): return {"id": p[0], "faction": GD.DEF[p[0]].faction, "element": GD.DEF[p[0]].element})).map(func(d): return d.id)
+	st = Sim.newBattle(ids, Sim.rollEnemy(3), {"player": player})
+	s = st.sides[0]
+	s.gold = 1e7
+	open_all(s)
+	var foe: Sim.SideState = st.sides[1]
+	foe.placed = []; foe.cells = {}; foe.loadout = []; foe.gold = 0; foe.counts = {}; foe.levels = {}
+	bs = []
+	for i in put.size():
+		var p: Array = put[i]
+		var b = Sim.place(st, 0, ids[i], p[1], p[2])
+		if b == null: b = Sim.place(st, 0, ids[i], p[1], p[2], 1)
+		ok(b != null, "room for %s at %d,%d" % [ids[i], p[1], p[2]])
+		if p.size() > 3: b.level = p[3]
+		if p.size() > 4: b.path = p[4]
+		bs.append(b)
+
+# one unit put straight on the lane, which stands still, takes 100,000 damage and deals none unless told otherwise
+func unit(side: int, o: Dictionary) -> Sim.Unit:
+	var u := Sim.makeUnit(st, side, {"name": "Dummy", "kind": o.get("kind", "melee"), "hp": o.get("hp", 1e5), "dmg": o.get("dmg", 0.0), "ivl": o.get("ivl", 1.0), "rng": o.get("rng", 2.5),
+		"spd": 0.0, "dt": "Slashing", "at": o.get("at", "Medium"), "rad": 0.8, "traits": {}}, o.pos, null, null, null, false, 0.0)
+	u.cd = 0
+	return u
+
+# starts the round and keeps only the first k units of the first building, placed at pos
+func field(k: int, pos: float) -> Array:
+	Sim.startRound(st)
+	st.units = st.units.filter(func(u): return u.src == bs[0].uid).slice(0, k)
+	Sim.indexUnits(st)
+	for i in st.units.size():
+		var u: Sim.Unit = st.units[i]
+		u.pos = pos
+		u.lat = i * 1.7 - (k - 1) * 0.85
+		u.cd = 0
+	return st.units.duplicate()
+
+# plays on for some seconds, or until something happens (true when it did)
+func play(secs: float, until := Callable(), each := Callable()) -> bool:
+	var t := 0.0
+	while t < secs and st.phase == "combat":
+		t += C.dt
+		Sim.tick(st, float(C.dt))
+		if each.is_valid(): each.call()
+		if until.is_valid() and until.call(): return true
+	return not until.is_valid()
+func tick() -> void:
+	Sim.tick(st, float(C.dt))
+func saw(what: String) -> bool:
+	return st.fx.any(func(f): return f.k == "ab" and f.a == what)
+# every loss of health of a unit while the battle plays on
+func blows(e: Sim.Unit, secs: float) -> Array:
+	var d := []
+	var h := [e.hp]
+	play(secs, Callable(), func():
+		if e.hp < h[0]:
+			d.append(h[0] - e.hp)
+			h[0] = e.hp)
+	return d
+
+func _bonuses() -> void:
+	battle([["b_shadow", 2, 2], ["b_fire", 5, 5]])
+	var b: Sim.Building = bs[0]
+	var free := Sim.openAround(s, b)
+	var base: float = b.def.unit.dmg
+	ok(s.levels.get("Beastkin") == 2 and free > 0, "two Beastkin turn Open Range on")
+	ok(near(Sim.effectiveSpec(s, b).dmg, base * (1 + minf(C.openCap, C.openStep * free))), "Open Range: %d empty tiles" % free)
+	for k in s.unlocked.keys():
+		if not s.cells.has(k): s.unlocked.erase(k)
+	ok(Sim.openAround(s, b) == 0 and near(Sim.effectiveSpec(s, b).dmg, base), "Open Range: closed tiles do not count")
+	battle([["b_shadow", 0, 0], ["h_earth", 4, 5]])
+	ok(near(Sim.effectiveSpec(s, bs[0]).dmg, base), "no Open Range with one Beastkin")
+	var far := func(lv):
+		battle([["b_shadow", 2, 2]], {"tagBonus": {"Beastkin": lv}})
+		st.round = 3
+		var u: Sim.Unit = field(1, 10)[0]
+		play(2)
+		return u.pos - 10
+	ok(near(far.call(5) / far.call(4), C.stampedeMult), "Stampede: twice as fast in round 3")
+	battle([["a_earth", 0, 0], ["a_earth", 0, 2], ["a_earth", 0, 4], ["a_frost", 4, 4]])
+	var q = Sim.effectiveSpec(s, bs[0])
+	var u: Dictionary = bs[0].def.unit
+	ok(near(q.hp, u.hp * (1 + 3 * C.assembly)) and near(q.dmg, u.dmg * (1 + 3 * C.assembly)), "Assembly Line: three copies")
+	ok(near(Sim.effectiveSpec(s, bs[3]).hp, bs[3].def.unit.hp * (1 + C.assembly)), "Assembly Line: one copy")
+	battle([["a_earth", 0, 0, 5, "A"], ["a_earth", 0, 2], ["a_earth", 0, 4]], {"tagBonus": {"Automata": 5}})
+	ok(bs[1].level == 5 and bs[2].level == 1, "Overclock: only the first copy arrives at level 5, got " + str(bs.map(func(x): return x.level)))
+	battle([["a_earth", 0, 0, 5, "A"], ["a_earth", 0, 2]], {"tagBonus": {"Automata": 4}})
+	ok(bs[1].level == 1, "no Overclock with five Automata")
+
+func _beastkin() -> void:
+	battle([["b_fire", 2, 2]])
+	field(1, 40)
+	var ember := func(): return st.zones.any(func(z): return z.get("ember", false))
+	var e := unit(1, {"pos": 52.0})
+	ok(play(3, ember) and e.pos == 52, "Ember trail: burning ground near an enemy")
+	play(2)
+	ok(e.hp < 1e5, "and it hurts")
+	battle([["b_fire", 2, 2]])
+	field(1, 10)
+	play(2)
+	ok(st.zones.is_empty(), "no trail with nobody near")
+	battle([["b_fire", 2, 2, 4, "B"]])
+	var u: Sim.Unit = field(1, 40)[0]
+	unit(1, {"pos": 41.0, "dmg": 1e6})
+	play(2, func(): return u.dead)
+	ok(st.zones.any(func(z): return z.get("ember", false) and z.t > 2.5), "Last spark")
+
+	battle([["b_frost", 1, 2]])
+	u = field(1, 40)[0]
+	e = unit(1, {"pos": 46.0, "hp": 100.0, "at": "Heavy"})
+	var big := unit(1, {"pos": 60.0, "hp": 5000.0})
+	ok(play(8, func(): return e.slowT > 0 or e.dead) and saw("trample"), "Trample slows a small enemy")
+	play(9)
+	ok(u.pos > 50 and u.pos < big.pos, "Rimehorn walks past it and stops at a big one, at %.1f" % u.pos)
+
+	var each := func(k):
+		battle([["b_storm", 2, 2]])
+		field(k, 50)
+		var t := unit(1, {"pos": 52.0, "at": "Heavy"})
+		play(2)
+		return (1e5 - t.hp) / k
+	ok(each.call(4) > each.call(1) * 1.2, "Mob: four crows on one target hit harder each")
+
+	battle([["b_earth", 2, 2]])
+	u = field(1, 45)[0]
+	e = unit(1, {"pos": 48.0, "dmg": 5.0})
+	var back := unit(1, {"pos": 62.0, "kind": "ranged", "rng": 15.0, "dmg": 5.0, "ivl": 0.3})
+	ok(play(4, func(): return u.dugT > 0) and saw("dig"), "Tunnel: digs in")
+	var hp := u.hp
+	play(1)
+	ok(u.hp == hp, "nothing hurts it underground")
+	ok(play(2, func(): return not (u.dugT > 0)) and u.pos > e.pos + 2 and saw("surface"), "comes up behind the front line")
+	play(6)
+	ok(back.hp < 1e5 and not (u.dugT > 0), "and goes for the back line, once")
+
+	battle([["b_shadow", 2, 2]])
+	field(1, 49)
+	var d := blows(unit(1, {"pos": 50.0}), 3)
+	ok(d.size() > 1 and near(d[0], d[1] * 2), "Pounce: the first hit is double: " + str(d.slice(0, 2)))
+	battle([["b_shadow", 2, 2, 4, "A"]])
+	u = field(1, 44)[0]
+	unit(1, {"pos": 50.0})
+	tick(); tick()
+	ok(u.pos > 48, "Long leap")
+
+	battle([["b_light", 3, 2], ["h_earth", 0, 2], ["e_shadow", 4, 2], ["e_shadow", 2, 4]])
+	ok(near(Sim.effectiveSpec(s, bs[1]).hp, bs[1].def.unit.hp * (1 + 2 * bs[0].def.aura.pride)), "Pride counts two different spawners, copies once")
+
+func _automata() -> void:
+	battle([["a_fire", 2, 2]])
+	var u: Sim.Unit = field(1, 50)[0]
+	unit(1, {"pos": 52.0})
+	play(1)
+	ok(not u.melt, "no Meltdown at full health")
+	u.hp = u.maxHp * 0.29
+	tick()
+	var h := u.hp
+	play(1)
+	ok(u.melt and u.hp < h, "Meltdown burns it")
+
+	battle([["a_frost", 2, 2]])
+	field(1, 40)
+	var d := blows(unit(1, {"pos": 50.0}), 18)
+	ok(d.size() > 13 and near(d[1] / d[0], 1.1) and near(d[12] / d[0], 2) and near(d[13] / d[0], 2), "Lock on: 10% a shot, up to 100%")
+
+	for k in [2, 1]:
+		battle([["a_storm", 2, 2]])
+		field(k, 48)
+		unit(1, {"pos": 52.0})
+		var b := unit(1, {"pos": 56.0})
+		play(1)
+		ok((b.hp < 1e5) == (k == 2), "Relay: two drones, the hit jumps" if k == 2 else "one drone alone does not")
+
+	battle([["a_earth", 2, 2]])
+	var two := field(2, 50)
+	for x in two: x.hp = 1.0
+	unit(1, {"pos": 51.0, "dmg": 1000.0, "ivl": 0.2})
+	ok(play(5, func(): return st.units.any(func(x): return x.reborn)), "Reassemble: one rises")
+	var again: Array = st.units.filter(func(x): return x.reborn)
+	ok(again.size() == 1 and again[0].maxHp == two[0].maxHp, "at full health")
+	play(6, func(): return again[0].dead)
+	play(1)
+	ok(not st.units.any(func(x): return x.name == "Cobblekin") and st.rubble.is_empty(), "and only once")
+
+	battle([["a_shadow", 1, 2], ["h_earth", 1, 5]])
+	u = field(1, 44)[0]
+	u.spd = 0
+	var w := unit(0, {"pos": 48.0})
+	unit(1, {"pos": 58.0, "kind": "ranged", "rng": 16.0, "dmg": 5.0})
+	play(1)
+	ok(w.hp == 1e5 and u.hp < u.maxHp, "Lure: the archer shoots the Decoy behind")
+
+	battle([["a_light", 3, 3], ["h_earth", 0, 3]])
+	Sim.startRound(st)
+	var us: Array = st.units.filter(func(x): return x.src == bs[1].uid)
+	ok(near(us[0].shield, us[0].maxHp * GD.DEF.a_light.aura.traits.charged) and us[1].shield == 0, "Charged shells: only the first unit")

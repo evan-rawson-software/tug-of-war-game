@@ -1,6 +1,5 @@
 # The battle view's modelling kit: simple shapes (boxes, cylinders, cones, balls, rings, lumpy rocks and leaf clumps),
-# each with its paint (a colour and a surface kind, as in src/lane3d.js), placed through a stack of transforms like the
-# demo's nested groups. bake() merges everything into one mesh with one surface per paint, so a whole field of scenery
+# each with its paint (a colour and a surface kind), placed through a stack of transforms. bake() merges everything into one mesh with one surface per paint, so a whole field of scenery
 # costs a few dozen draw calls.
 extends RefCounted
 
@@ -20,7 +19,7 @@ var r: Callable              # the kit's random numbers (0..1)
 func _init(seed_value: int = 1) -> void:
 	r = rng(seed_value)
 
-# mulberry32, the demo's small seeded random numbers
+# mulberry32, small seeded random numbers
 static func rng(seed_value: int) -> Callable:
 	var s := [seed_value & 0xFFFFFFFF]
 	return func() -> float:

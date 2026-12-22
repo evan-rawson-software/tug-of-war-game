@@ -1,8 +1,7 @@
 # The Steam layer without Steam: SteamService in offline mode (saves, achievements, stats, rich presence,
 # leaderboards and shared files fall back to local stores) and EchoStore (record, save, load, check, replay as the
-# foe, training Echoes, matching). Exits with 1 on any failure.
-# Run: godot --headless --path . -s godot/tests/steam_offline_test.gd [-- --quick]
-# (--quick replays every fourth training Echo instead of all of them; the full run takes about three minutes)
+# foe, matching; echoes_test.gd has the rest). Exits with 1 on any failure.
+# Run: godot --headless --path . -s godot/tests/steam_offline_test.gd
 extends SceneTree
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -38,8 +37,7 @@ func _run() -> void:
 	await test_service(svc)
 	await test_leaderboards(svc)
 	await test_echo_roundtrip(svc)
-	test_tampering()
-	test_training()
+	ok(EchoStore.unpack(PackedByteArray([1, 2, 3])) == null, "junk file refused")
 	await test_matching(svc)
 	_wipe(tmp)
 	print("steam offline test: %d checks, %d failed, %d ms" % [checks, fails, Time.get_ticks_msec() - t0])
@@ -111,7 +109,7 @@ class Lcg:
 		a = (a * 1664525 + 1013904223) & 0xFFFFFFFF
 		return float(a) / 4294967296.0
 
-# a simple build bot, as the parity test's: places, upgrades, picks paths, now and then the mine and tower
+# a simple build bot: places, upgrades, picks paths, now and then the mine and tower
 static func bot(st: Dictionary, r: Lcg, pool: Array) -> void:
 	var side = st.sides[0]
 	if st.round > 1 and r.next() < 0.5: Sim.upgradeMine(st, 0)
@@ -183,11 +181,6 @@ func test_echo_roundtrip(svc) -> void:
 	ok(made >= 5, "enough finished battles recorded: %d" % made)
 	if recorded.is_empty():
 		return
-	# TOW_ECHO_DUMP=<file>: write one recorded Echo there, so the demo's src/echo.js can check it too
-	if OS.get_environment("TOW_ECHO_DUMP") != "":
-		var f := FileAccess.open(OS.get_environment("TOW_ECHO_DUMP"), FileAccess.WRITE)
-		f.store_string(JSON.stringify(recorded, "", false, true))
-		f.close()
 	# replay it as the foe: its base each round is its recorded base, no gold, and the battle is repeatable
 	var ids := []
 	for i in 6: ids.append(GD.BUILDINGS[(i * 7) % GD.BUILDINGS.size()].id)
@@ -205,51 +198,6 @@ func test_echo_roundtrip(svc) -> void:
 		ok(matched[0] >= 3, "Echo side matched its record in %d rounds" % matched[0])
 		results.append([EchoStore.fingerprint(st), st.winner])
 	ok(results[0] == results[1], "Echo battle plays the same twice")
-
-func test_tampering() -> void:
-	if recorded.is_empty():
-		return
-	var base: Dictionary = recorded
-	var tamper := {
-		"higher level": func(e): e.rounds[e.rounds.size() - 1].b[0][4] += 3,
-		"extra building": func(e): e.rounds[e.rounds.size() - 1].b.append(e.rounds[e.rounds.size() - 1].b[0].duplicate()),
-		"other result": func(e): e.result.won = not e.result.won,
-		"unpaid upgrade": func(e): e.acts.append([e.rounds.size(), "upgrade", 1]),
-		"unknown building": func(e): e.playerIds[0] = "nope",
-		"old rules": func(e): e.v = "r0-old",
-		"no rounds": func(e): e.rounds = [],
-		"garbage act": func(e): e.acts.insert(0, [1, "launch"]),
-	}
-	for what in tamper:
-		var e: Dictionary = base.duplicate(true)
-		if e.rounds[e.rounds.size() - 1].b.is_empty() and what in ["higher level", "extra building"]:
-			continue
-		tamper[what].call(e)
-		ok(not EchoStore.check(e).ok, "check refuses a changed Echo: " + what)
-	ok(EchoStore.unpack(PackedByteArray([1, 2, 3])) == null, "junk file refused")
-
-func test_training() -> void:
-	var t0 := Time.get_ticks_msec()
-	var tr := EchoStore.training()
-	var quick := "--quick" in OS.get_cmdline_user_args()
-	ok(EchoStore.rules_version() == EchoStore.data().get("rules"), "Godot game uses the demo's rules version (%s)" % EchoStore.rules_version())
-	ok(tr.size() >= 40, "training Echoes loaded: %d" % tr.size())
-	var bad := []
-	for k in tr.size():
-		if quick and k % 4 != 0: continue
-		var e: Dictionary = tr[k]
-		var c := EchoStore.check(e)
-		if not c.ok: bad.append("%s %s" % [e.id, c.why])
-	ok(bad.is_empty(), "training Echoes replay in Godot; refused: %s" % ", ".join(bad.slice(0, 5)))
-	print("training Echoes: %d of %d checked, %d refused, %d ms" % [tr.size() if not quick else (tr.size() + 3) / 4, tr.size(), bad.size(), Time.get_ticks_msec() - t0])
-	# a training Echo as the foe of a battle
-	var ec: Dictionary = tr[tr.size() - 1]
-	var ids := []
-	for i in 6: ids.append(GD.BUILDINGS[i].id)
-	var fs := EchoStore.foe_setup(ec, 9)
-	var st := Sim.newBattle(ids, fs.enemy, fs.opts)
-	play(st, Lcg.new(3), ids)
-	ok(st.phase == "over" or st.round >= 60, "battle against a training Echo plays out")
 
 func test_matching(svc) -> void:
 	var store = EchoStore.new(svc)

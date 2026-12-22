@@ -1,17 +1,16 @@
-# Tug of War battle rules and enemy AI: a line-by-line port of src/sim.js. No nodes or drawing in this file.
+# Tug of War battle rules and enemy AI: no nodes or drawing in this file.
 #
-# Keep it in step with src/sim.js: functions have the same names and the same order of operations, so a battle with the
-# same seed and the same actions plays out bit for bit the same (tests/parity checks it). Things that differ on purpose:
-# - JavaScript's Array.sort is stable and Godot's sort_custom is not, so every sort goes through ssort() (or, where
-#   speed matters, a built-in sort on keys that end with the place in st.units, which gives the same order).
-# - Object.keys on numbers comes back in ascending order, so neighbors() sorts its uids.
-# - Math.round is floor(x + 0.5) (GDScript's round() goes away from zero).
+# The same seed and the same actions must always play out the same, bit for bit: Echoes replay recorded battles, and co-op runs the
+# same battle on every player's machine. So:
+# - Godot's sort_custom doesn't keep equals in order, so every sort goes through ssort() (or, where speed matters, a built-in
+#   sort on keys that end with the place in st.units, which gives the same order).
 # - Godot's == on two Dictionaries compares contents, so building definitions are compared with is_same().
-# - For speed (GDScript is far slower than JavaScript here), with the same results: per-team unit lists (st.bySide),
+# - For speed, with the same results: per-team unit lists (st.bySide),
 #   a position index for target search in big fights (PosIndex), trait flags and countdowns on the Unit (setTraits(),
-#   Unit.countDown()), and packed arrays when units push apart. Each is explained where it is defined; any change to
-#   iteration order or to the order of float operations breaks parity, so check tests/parity after touching them, and
-#   godot/tests/sim_bench.gd for the speed.
+#   Unit.countDown()), and packed arrays when units push apart. Each is explained where it is defined; a change to
+#   iteration order or to the order of float operations changes battles, so run godot/tests/echoes_test.gd after touching them
+#   (the training Echoes must still replay), and godot/tests/sim_bench.gd for the speed.
+# A change to the rules themselves: raise SIM_VERSION in godot/steam/echo_store.gd and make the training Echoes again.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -111,7 +110,7 @@ class Unit:
 	var stepped: bool = false
 	var towerHit: bool = false
 	var dived: bool = false
-	# Beastkin and Automata (see src/sim.js makeUnit): patches of fire, tunnelling, enemies already pounced on or trampled,
+	# Beastkin and Automata: patches of fire, tunnelling, enemies already pounced on or trampled,
 	# Trample's and Lure's timers, Lock on's target and count, Meltdown, risen from two (Reassemble)
 	var trailD: float = 0.0
 	var dugT: float = 0.0
@@ -142,6 +141,8 @@ class Unit:
 	var trSkyScreen: bool = false
 	var trGuard: bool = false
 	var trAir: bool = false          # reach or flak
+	var trSlow: bool = false         # a trait that quick() doesn't cover: this unit always takes tick()'s full path
+	var trExt: bool = false          # may look further than its range for a target (see pickTarget)
 	var trLure: bool = false
 	var trTrample: bool = false
 	var trBeast: bool = false        # tunnel, trail, trample, leap or meltdown: the tick's extra steps for Beastkin and Automata
@@ -182,6 +183,49 @@ class Unit:
 			spearT -= dt
 			if spearT <= 0: spearOn = true
 
+	# For speed only: a unit's turn in steps, as methods for the same reason as countDown(). Together they are tick()'s full path
+	# with the parts that can't apply to this unit now left out, in the same order and arithmetic. lo and hi are the ends of
+	# the enemy team on the lane (PosIndex), so a unit with no enemy anywhere near skips its abilities and the target search.
+	# They return what tick() has to do: 0 the full path (only the countdowns are done), 1 nothing, 2 attack tg, 3 attack the
+	# tower, 4 pick a target and then call act(), 5 call abilities() and then aim().
+	func quick(dt: float, near: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
+		countDown(dt)
+		if trSlow or burnT > 0 or dotT > 0 or frozenT > 0 or stunT > 0 or (trRegen and hp < maxHp):
+			return 0
+		if trAbility and pos + (rng + near) >= lo and pos - (rng + near) <= hi:
+			return 5
+		return aim(dt, elves, swift, lo, hi, L)
+
+	func aim(dt: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
+		tt = tt - dt
+		if tg == null or tg.dead or tg.cloaked or tt <= 0:
+			var acq := maxf(rng + 10 if trExt else rng, 9)
+			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0:
+				return 4
+			tg = null
+			tt = 0.15
+		return act(dt, elves, swift, L)
+
+	func act(dt: float, elves: int, swift: float, L: float) -> int:
+		var f := (1 - slowP if slowT > 0 else 1.0) * (swift if elves >= 4 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
+		cd -= dt * f
+		if tg != null:
+			var dx: float = tg.pos - pos
+			var dy: float = tg.lat - lat
+			var d := sqrt(dx * dx + dy * dy)
+			if d <= rng:
+				return 2 if cd <= 0 else 1
+			var k := spd * f * dt / d
+			pos += dx * k
+			lat += dy * k
+		elif absf((L if side == 0 else 0.0) - pos) <= rng:
+			return 3 if cd <= 0 else 1
+		else:
+			pos += (1 if side == 0 else -1) * spd * f * dt
+		if pos < 0: pos = 0
+		if pos > L: pos = L
+		return 1
+
 class Building:
 	var uid: int
 	var def: Dictionary
@@ -213,16 +257,46 @@ class Building:
 class PosIndex:
 	const BW := 4.0
 	const EPS := 1e-6
-	var active := false
+	var active := false      # whether the buckets are in use this tick
 	var drift := 0.0
+	# the ends of each team on the lane: no living unit of team s is below lo[s] or above hi[s]. Set at the start of a
+	# tick with room for one tick's walk (step), so only a unit moved some other way has to call moved()
+	var lo: Array[float] = [1e9, 1e9]
+	var hi: Array[float] = [-1e9, -1e9]
+	var top := 0.0           # the fastest unit's speed so far
+	# each team's front unit on the ground (+-1e9: none). known: how many units lo, hi and front were worked out for at
+	# the end of the last tick, or -1 when they have to be worked out again
+	var front: Array[float] = [-1e9, 1e9]
+	var known := -1
+	var holy := false        # some unit has Consecrate: only then st.pal needs working out every tick
+	# the numbers tick() reads, so it doesn't look them up every time; read again at the start of every round
+	var laneLen := 0.0
+	var meetGap := 0.0
+	var towerRng := 0.0
+	var towerIvl := 0.0
+	var roundTime := 0.0
+	var swift := 1.0
+	var abReach := 0.0       # how near an enemy has to be, past a unit's range, for its abilities
+	var splashCap := 0
+	var elves: Array[int] = []    # each side's level of Elves, and of Storm (they can't change mid-round)
+	var storm: Array[int] = []
+
+	func load(st: Dictionary) -> void:
+		var G: Dictionary = GD.CFG
+		laneLen = G.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime
+		swift = G.swiftness; splashCap = int(G.splashCap)
+		abReach = maxf(G.abNear, maxf(G.stompR, G.challengeR))
+		elves.clear(); storm.clear()
+		for s: SideState in st.sides:
+			elves.append(s.lv("Elves")); storm.append(s.lv("Storm"))
 	var nb := 0
 	var flat: Array = [[], []]
 	var start: Array = [PackedInt32Array(), PackedInt32Array()]
 	var n0: Array[int] = [0, 0]
 
-	func build(by: Array, lane: float) -> void:
+	func build(by: Array, lane: float, step: float) -> void:
 		nb = int(lane / BW) + 1
-		drift = 0.0
+		drift = step
 		for s in 2:
 			var list: Array = by[s]
 			var n := list.size()
@@ -269,7 +343,24 @@ class PosIndex:
 		return out
 
 	func moved(u) -> void:
-		drift = maxf(drift, absf(u.pos - u.p0))
+		var p: float = u.pos
+		if active: drift = maxf(drift, absf(p - u.p0))
+		widen(u.side, p)
+
+	# a unit joins the battle: room for its walk this tick too (step in tick())
+	func join(u) -> void:
+		widen(u.side, u.pos - u.spd * 0.2)
+		widen(u.side, u.pos + u.spd * 0.2)
+		if u.spd > top: top = u.spd
+		if u.trConsecrate: holy = true
+
+	func widen(s: int, p: float) -> void:
+		if p < lo[s]: lo[s] = p
+		if p > hi[s]: hi[s] = p
+
+	# whether a unit of team s, or a point, at p can have an enemy within r of it
+	func inReach(s: int, p: float, r: float) -> bool:
+		return p + r >= lo[1 - s] and p - r <= hi[1 - s]
 
 class SideState:
 	var idx: int
@@ -314,12 +405,12 @@ class SideState:
 	func lv(tag: String) -> int:
 		return levels.get(tag, 0)
 
-# ---------- helpers for JavaScript's behaviour ----------
+# ---------- helpers ----------
 static func jround(x: float) -> float:
 	return floorf(x + 0.5)
 
 static func truthy(v) -> bool:
-	# JavaScript truthiness for the values the rules use (an empty object or list is truthy there)
+	# whether a value from the data counts as set: not null, false, 0 or an empty text (an empty list or Dictionary does count)
 	if v == null:
 		return false
 	match typeof(v):
@@ -338,10 +429,10 @@ static func num(v, dflt: float = 0.0) -> float:
 	return float(v)
 
 static func orf(v, dflt: float) -> float:
-	# JavaScript's (v || dflt) for numbers
+	# the number, or dflt when there is none or it is 0
 	return float(v) if truthy(v) else dflt
 
-# a stable sort, as JavaScript's Array.sort is (cmp returns a number: below 0 keeps a first)
+# a sort that keeps equals in order (cmp returns a number: below 0 keeps a first)
 static func ssort(arr: Array, cmp: Callable) -> Array:
 	var n = arr.size()
 	if n < 2:
@@ -390,7 +481,7 @@ static func zeroTypes() -> Dictionary:
 static func base_id(def: Dictionary) -> String:
 	return def.get("base") if truthy(def.get("base")) else def.id
 
-# one placement for each copy you own (src/sim.js usedUp): every entry a side brings is one copy; selling it hands it back
+# one placement for each copy you own : every entry a side brings is one copy; selling it hands it back
 static func usedUp(side: SideState, def: Dictionary) -> bool:
 	for b in side.placed:
 		if is_same(b.def, def):
@@ -465,7 +556,7 @@ static func rollEnemy(seed_value) -> Dictionary:
 			elements.append(e)
 	return {"seed": seed_value, "factions": f, "pool": pool, "elements": elements, "opening": [melee, second]}
 
-# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners (enemyTwins of them, none now; src/sim.js enemyDeck)
+# an enemy's deck: its pool, and for an Automata enemy a second copy of its cheapest Automata spawners (CFG.enemyTwins of them; none now)
 static func enemyDeck(pool: Array) -> Array:
 	var own := []
 	for id in pool:
@@ -1189,6 +1280,8 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.ix = st.units.size() - 1
 	u.p0 = u.pos
 	st.bySide[u.side].append(u)
+	var px = st.get("posIndex")
+	if px != null: px.join(u)
 	if side.spawnTally != null:
 		tally(side.spawnTally, u)
 	if not side.spawnLog.has(u.name):
@@ -1213,6 +1306,8 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trLure = truthy(t.get("lure"))
 	u.trTrample = truthy(t.get("trample"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
+	u.trSlow = u.trUnstoppable or u.trShadowStep or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
+	u.trExt = u.trBackline or u.trRideThrough or u.trWings
 
 static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
 	if st.units.size() > SAFETY_MAX_UNITS:
@@ -1308,6 +1403,7 @@ static func startRound(st: Dictionary) -> bool:
 	st.phase = "combat"
 	st.t = 0.0
 	indexUnits(st)
+	st.posIndex.load(st)
 	for side in st.sides:
 		var si: int = side.idx
 		var tm: int = side.team
@@ -1391,6 +1487,13 @@ static func indexUnits(st: Dictionary) -> void:
 		by[u.side].append(u)
 	st["bySide"] = by
 	st["indexed"] = st.units
+	var px = st.get("posIndex")
+	if px == null:
+		px = PosIndex.new()
+		px.load(st)
+		st["posIndex"] = px
+		for u in st.units: px.join(u)
+	px.known = -1
 	indexTerror(st)
 
 static func indexStale(st: Dictionary) -> bool:
@@ -1424,6 +1527,8 @@ static func pt(e) -> Dictionary:
 static func foeNear(st: Dictionary, u: Unit, r: float) -> bool:
 	# any one will do, so in a big fight the position index's nearby enemies are enough (see PosIndex)
 	var px = st.get("posIndex")
+	if px != null and not px.inReach(u.side, u.pos, r):
+		return false
 	var foes: Array = px.near(st.bySide, 1 - u.side, u.pos, r) if px != null and px.active else st.bySide[1 - u.side]
 	for e in foes:
 		if not e.dead and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= r:
@@ -1466,8 +1571,8 @@ static func hyp(x: float, y: float) -> float:
 static func dist(a, b) -> float:
 	return hyp(a.pos - b.pos, a.lat - b.lat)
 
-# The n nearest units of side si within r of c. JavaScript sorts them all by distance (a stable sort) and keeps the first n;
-# keeping a short sorted list while scanning gives the same units in the same order (on a tie the earlier unit wins).
+# The n nearest units of side si within r of c. On a tie the earlier unit wins.
+# Keeps a short sorted list while scanning, which is quicker than sorting them all.
 static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Array:
 	var out: Array = []
 	if n <= 0:
@@ -1492,7 +1597,7 @@ static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Arra
 				out.resize(n)
 	return out
 
-# like JavaScript's for...of over st.units: units added during the loop are visited too
+# units added during the loop are visited too
 static func near(st: Dictionary, si: int, c, r: float, fn: Callable) -> void:
 	var list: Array = st.bySide[si]
 	var i = 0
@@ -1807,7 +1912,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		if not tgt.dead and not tgt.flying:
 			tgt.pos = maxf(0, minf(C("laneLen"), tgt.pos + (1 if u.side == 0 else -1) * C("spearsKnock")))
 			var px = st.get("posIndex")
-			if px != null and px.active: px.moved(tgt)
+			if px != null: px.moved(tgt)
 		ab(st, "spears", u, u, 0.35, {"b": pt(tgt)})
 	if truthy(T.get("mark")):
 		tgt.markT = 3
@@ -1855,8 +1960,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		tgt.blindP = maxf(tgt.blindP, float(T.peck))
 	if truthy(T.get("frostRound")) and u.lockN % 5 == 4: freeze(tgt, float(T.frostRound))
 	if truthy(T.get("shortCircuit")) and u.nh % 4 == 0: stun(tgt, float(T.shortCircuit))
-	# the k nearest other living units on the target's side, from where the target stood: JavaScript sorts them all by
-	# that distance (stably) and takes the first k, which nearestN gives without the sort
+	# the k nearest other living units on the target's side, from where the target stood
 	var others = func(k: int) -> Array:
 		return nearestN(st, tside, tp, INF, k, tgt)
 	if truthy(T.get("splash")):
@@ -2004,6 +2108,9 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var air = canHitAir(u)
 	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or (wings and u.first) or past)) else 0.0
 	var acq: float = maxf(u.rng + ext, 9)
+	var px = st.get("posIndex")
+	if px != null and not px.inReach(u.side, u.pos, acq):
+		return null   # no enemy anywhere near
 	var urng: float = u.rng
 	var reach: float = u.rng + ext
 	var upos: float = u.pos
@@ -2017,7 +2124,6 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var fly = null; var fd := 1e9
 	# the enemies to look at: all of them in st.units order, or in a big fight only those the position index says may be
 	# in reach (in another order, so a tie on distance goes to the unit earlier in st.units, as the full scan gives)
-	var px = st.get("posIndex")
 	var foes: Array = px.near(st.bySide, 1 - u.side, upos, acq) if px != null and px.active else st.bySide[1 - u.side]
 	# the hottest loop in the sim: cheapest test first, aimable() and dist() written out.
 	# (The loop variable is left untyped on purpose: a typed one is checked on every step, which costs more here.)
@@ -2153,22 +2259,38 @@ static func tick(st: Dictionary, dt: float) -> void:
 	st.time += dt
 	if indexStale(st):
 		indexUnits(st)
-	else:
-		indexTerror(st)
-	var L = C("laneLen")
+	var px: PosIndex = st.posIndex
+	var L: float = px.laneLen
+	# each team's front unit on the ground, and (for target search) where the team begins and ends
 	var front = [null, null]
-	for u in st.units:
-		if u.dead or u.flying or u.dugT > 0:
-			continue
-		if u.side == 0:
-			if front[0] == null or u.pos > front[0]: front[0] = u.pos
-		elif front[1] == null or u.pos < front[1]:
-			front[1] = u.pos
-	var met: bool = front[0] != null and front[1] != null and front[1] - front[0] <= C("meetGap")
-	var atTower = [front[0] != null and L - front[0] <= C("towerRng"), front[1] != null and front[1] <= C("towerRng")]
-	palRefresh(st)
+	var step: float = px.top * maxf(1, px.swift) * dt + 1e-6   # the furthest a unit can walk this tick
+	if px.known != st.units.size():   # else the last tick worked them out when it put the units back in their places
+		for s in 2:
+			var lo := 1e9
+			var hi := -1e9
+			var fr := -1e9 if s == 0 else 1e9
+			for u in st.bySide[s]:
+				if u.dead: continue
+				var p: float = u.pos
+				if p < lo: lo = p
+				if p > hi: hi = p
+				if u.flying or u.dugT > 0: continue
+				if s == 0:
+					if p > fr: fr = p
+				elif p < fr: fr = p
+			px.lo[s] = lo
+			px.hi[s] = hi
+			px.front[s] = fr
+	px.known = -1
+	for s in 2:
+		px.lo[s] -= step
+		px.hi[s] += step
+		if absf(px.front[s]) < 1e8: front[s] = px.front[s]
+	var met: bool = front[0] != null and front[1] != null and front[1] - front[0] <= px.meetGap
+	var atTower = [front[0] != null and L - front[0] <= px.towerRng, front[1] != null and front[1] <= px.towerRng]
+	if px.holy: palRefresh(st)
 	st.tickN += 1
-	var splashCap = int(C("splashCap"))
+	var splashCap: int = px.splashCap
 	var i: int = st.zones.size() - 1
 	while i >= 0:
 		var z = st.zones[i]
@@ -2183,6 +2305,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if z.t <= 0:
 			st.zones.remove_at(i)
 		i -= 1
+	var elvesLv: Array[int] = px.elves
+	var swift: float = px.swift
 	i = st.rubble.size() - 1
 	while i >= 0:
 		st.rubble[i].t -= dt
@@ -2193,27 +2317,37 @@ static func tick(st: Dictionary, dt: float) -> void:
 	var drums: bool = st.round % int(C("stampedeEvery")) == 0 and st.t < C("stampedeTime")
 	for s: SideState in st.sides:
 		stampede.append(drums and s.lv("Beastkin") >= 6)
-	# side levels can't change mid-round: look up Elves (swiftness) once per tick instead of once per unit
-	var elvesLv: Array[int] = []
-	for s: SideState in st.sides:
-		elvesLv.append(s.lv("Elves"))
-	var swift: float = C("swiftness")
 	var units: Array = st.units   # the same array all tick (summons are appended to it): visited as they come
 	# the position index for target search, in big fights only (below that a full scan is as quick)
-	var px: PosIndex = null
 	if units.size() >= POS_INDEX_MIN:
-		px = st.get("posIndex")
-		if px == null:
-			px = PosIndex.new()
-			st["posIndex"] = px
-		px.build(st.bySide, L)
+		px.build(st.bySide, L, step)
+	var abReach: float = px.abReach
 	var ui = 0
 	while ui < units.size():
 		var u: Unit = units[ui]
 		ui += 1
 		if u.dead:
 			continue
-		u.countDown(dt)
+		var foe: int = 1 - u.side
+		var elf: int = elvesLv[u.owner]
+		var q := 0
+		if stampede[u.owner]: u.countDown(dt)   # quick() doesn't know about a Stampede
+		else: q = u.quick(dt, abReach, elf, swift, px.lo[foe], px.hi[foe], L)
+		if q == 5:
+			abilities(st, u)
+			q = u.aim(dt, elf, swift, px.lo[foe], px.hi[foe], L)
+		if q == 4:
+			u.tg = pickTarget(st, u, met)
+			u.tt = 0.15
+			q = u.act(dt, elf, swift, L)
+		if q > 0:
+			if q > 1:
+				attack(st, u, u.tg if q == 2 else null)
+				u.cd = u.ivl
+			if u.pos < 0 or u.pos > L:   # flung or summoned past the end of the lane: back in, also when it only stands there
+				u.pos = clampf(u.pos, 0, L)
+				px.moved(u)
+			continue
 		if u.burnT > 0:
 			u.burnT -= dt
 			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {})
@@ -2247,12 +2381,12 @@ static func tick(st: Dictionary, dt: float) -> void:
 			if ef != null:
 				# never back: an Imp already past the enemy front line stays
 				u.pos = maxf(u.pos, minf(L, ef + 3)) if u.side == 0 else minf(u.pos, maxf(0, ef - 3))
-				if px != null: px.moved(u)
+				px.moved(u)
 			u.tg = null
 			u.tt = 0
 		if u.trBeast and truthy(u.traits.get("tunnel")):
 			var under = tunnel(st, u, front, met, dt)
-			if px != null: px.moved(u)
+			px.moved(u)
 			if under: continue
 		var elv: int = elvesLv[u.owner]   # has(side, "Elves", u), written out
 		var f = (1 - u.slowP if u.slowT > 0 else 1.0) * (swift if elv >= 4 or (elv >= 2 and (u.sf == "Elves" or u.se == "Elves")) else 1.0)
@@ -2331,19 +2465,29 @@ static func tick(st: Dictionary, dt: float) -> void:
 			elif u.side == 1 and u.pos < holdAt:
 				if pos0 < holdAt: u.lat = lat0
 				u.pos = minf(holdAt, pos0 + s)
-		if px != null: px.moved(u)
-	if px != null: px.active = false
+		px.moved(u)
+	px.active = false
 	# units take up space: bodies on the same layer push each other apart
 	var W: float = st.laneHalf
-	# The living units sorted by position, ties in st.units order as JavaScript's stable sort leaves them. For speed the
+	# The living units sorted by position, ties in st.units order. For speed the
 	# built-in sort orders [pos, place in st.units] pairs (no GDScript comparator), and the pushing below works on
 	# packed copies of pos, lat, rad, flying and id, written back to the units at the end: the same arithmetic in the
 	# same order, without a property lookup per read.
+	# With no two units in exactly the same spot the positions alone are sorted, and each one leads back to its unit.
+	var at := {}
+	var ps := PackedFloat64Array()
+	for u in units:
+		if not u.dead:
+			ps.append(u.pos)
+			at[u.pos] = u
+	var n := ps.size()
 	var keys: Array = []
-	for u in st.units:
-		if not u.dead: keys.append([u.pos, u.ix])
-	keys.sort()
-	var n := keys.size()
+	if at.size() == n:
+		ps.sort()
+	else:
+		for u in units:
+			if not u.dead: keys.append([u.pos, u.ix])
+		keys.sort()
 	var arr: Array = []
 	arr.resize(n)
 	var P := PackedFloat64Array()
@@ -2354,7 +2498,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 	P.resize(n); Q.resize(n); R.resize(n); F.resize(n); I.resize(n)
 	var odd := false   # a tunnelling or trampling unit is about: check who may pass through whom
 	for k in n:
-		var u: Unit = units[keys[k][1]]
+		var u: Unit = at[ps[k]] if keys.is_empty() else units[keys[k][1]]
 		arr[k] = u
 		P[k] = u.pos; Q[k] = u.lat; R[k] = u.rad; F[k] = 1 if u.flying else 0; I[k] = u.id
 		if u.trTrample or u.dugT > 0: odd = true
@@ -2386,6 +2530,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 			ap -= ux * push; aq -= uy * push; P[bj] = bp + ux * push; Q[bj] += uy * push
 		P[ai] = ap
 		Q[ai] = aq
+	var lo0 := 1e9; var hi0 := -1e9; var fr0 := -1e9   # for the next tick: see front above
+	var lo1 := 1e9; var hi1 := -1e9; var fr1 := 1e9
 	for k in n:
 		var u: Unit = arr[k]
 		var lat: float = Q[k]
@@ -2396,24 +2542,34 @@ static func tick(st: Dictionary, dt: float) -> void:
 		elif pos > L: pos = L
 		u.lat = lat
 		u.pos = pos
+		if u.side == 0:
+			if pos < lo0: lo0 = pos
+			if pos > hi0: hi0 = pos
+			if pos > fr0 and not F[k] and not (u.dugT > 0): fr0 = pos
+		else:
+			if pos < lo1: lo1 = pos
+			if pos > hi1: hi1 = pos
+			if pos < fr1 and not F[k] and not (u.dugT > 0): fr1 = pos
+	px.lo[0] = lo0; px.hi[0] = hi0; px.front[0] = fr0
+	px.lo[1] = lo1; px.hi[1] = hi1; px.front[1] = fr1
 	# towers
-	for side in st.sides:
+	for side: SideState in st.sides:
 		side.towerCd -= dt
-		if side.idx < 2 and side.towerCd <= 0:
+		var trng: float = px.towerRng
+		if side.idx < 2 and side.towerCd <= 0 and (px.lo[1] <= trng if side.idx == 0 else L - px.hi[0] <= trng):
 			var tpp = 0.0 if side.idx == 0 else L
 			var best = null
 			var bd = 1e9
-			var trng: float = C("towerRng")
 			for e in st.bySide[1 - side.idx]:
 				if e.dead or e.cloaked or e.vanishT > 0 or e.dugT > 0: continue
 				var d = absf(e.pos - tpp)
 				if d <= trng and d < bd:
 					bd = d; best = e
 			if best != null:
-				side.towerCd = C("towerIvl")
+				side.towerCd = px.towerIvl
 				st.fx.append({"k": "tshot", "s": side.idx, "b": {"pos": best.pos, "lat": best.lat}, "t": 0.15, "fly": best.flying})
 				side.dealt.Other += dealDamage(st, null, best, C("towerDmg") + side.towerDmgBonus, null, {})
-		if side.lv("Storm") >= 6:
+		if px.storm[side.idx] >= 6:
 			side.thunderT += dt
 			if side.thunderT >= C("thunderEvery"):
 				side.thunderT = 0
@@ -2438,6 +2594,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 	if anyDead:
 		st.units = st.units.filter(func(u): return not u.dead)
 		indexUnits(st)
+	else:
+		px.known = n
 	var p: SideState = st.sides[0]
 	var e: SideState = st.sides[1]
 	if p.towerHp <= 0 or e.towerHp <= 0:
@@ -2448,7 +2606,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		p.towerHp = maxf(0, p.towerHp)
 		e.towerHp = maxf(0, e.towerHp)
 		return
-	if st.t >= C("roundTime"):
+	if st.t >= px.roundTime:
 		endRound(st)
 
 # whether two units on the same layer walk through each other: one is underground, or a Rimehorn tramples a small enemy

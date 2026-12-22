@@ -56,7 +56,7 @@ func _run() -> void:
 		var k := key_of(def)
 		if _cache.has(k): continue
 		for c in _holder.get_children(): c.queue_free()
-		# as the demo's card pictures (tools/export-buildings.html): without the unit at the door
+		# as the card pictures: without the unit at the door
 		var m := BM.model(def, {"lv": 1, "no_guard": true})
 		_holder.add_child(m)
 		# frame it: the shape and its height, seen from 34° down and 38° around

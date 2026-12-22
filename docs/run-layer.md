@@ -1,6 +1,6 @@
 # The run layer
 
-How a whole run works (`godot/run/run.gd`, and line for line `src/run.js`, which the test runs use until they move to Godot): its rules, the placeholder numbers, the co-op defaults and the names Claude made up. Nothing here is a design decision: the decisions, and the changes picked but not built yet, are in `docs/design-decisions.md`.
+How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, the co-op defaults and the names Claude made up. Nothing here is a design decision: the decisions, and the changes picked but not built yet, are in `docs/design-decisions.md`.
 
 ## What the run does (from `docs/design-decisions.md`)
 
@@ -16,7 +16,7 @@ How a whole run works (`godot/run/run.gd`, and line for line `src/run.js`, which
 - Boss win ends the run (account experience; no in-run reward).
 - Shops: run currency. Sell buildings, relics and tower upgrades (permanent tower starting stats), not building upgrades. Buy buildings from your pool for run currency (buildings can be sold any time between battles).
 - Head starts (Evan, 2026-12-19, "Head start"; they replaced the run's versions A and B): upgrade picks on reward screens, upgrade events and the dedicated upgrade node (the Tempering Anvil, one per visit) make a pool building arrive one level higher in every battle for the rest of the run, as enemy buildings arrive upgraded. They stack on one building up to 2 levels (Evan: "Cap at 2 levels"), so it arrives at level 3 at most. With the Dwarves' Masterwork on top it can arrive at level 4, and then asks for its upgrade path when placed.
-- Upgrade paths (Evan, 2026-12-19, "Pick in battle"): a building's 4th level in a battle picks path A or B for that battle; later levels also grow the path. The enemy picks the path that best fits its base. The paths are in `src/data.js` (`PATHS`) and `docs/building-roster.md`.
+- Upgrade paths (Evan, 2026-12-19, "Pick in battle"): a building's 4th level in a battle picks path A or B for that battle; later levels also grow the path. The enemy picks the path that best fits its base. The paths are with each building in `godot/data/game_data.json`, and in `docs/building-roster.md`.
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
@@ -34,10 +34,10 @@ How a whole run works (`godot/run/run.gd`, and line for line `src/run.js`, which
 
 ## Code
 
-- `src/run.js`: the run's rules, for node (global `Run`): map, offers, rewards, shops, events, the Tempering Anvil, rest sites, lives, crowns, the enemy for each stop, battle setup. Godot: `godot/run/run.gd`.
-- `src/sim.js`: battles, reached through `newBattle(playerIds, enemy, opts)` (relic tag counts, tower starting stats, enemy advantages). Godot: `godot/sim/sim.gd`.
+- `godot/run/run.gd`: the run's rules (`Run`): map, offers, rewards, shops, events, the Tempering Anvil, rest sites, lives, crowns, the enemy for each stop, battle setup.
+- `godot/sim/sim.gd`: battles, reached through `newBattle(playerIds, enemy, opts)` (relic tag counts, tower starting stats, enemy advantages).
 - The screens: `godot/ui/screens/` for the run, `godot/battle_ui/` for battles.
-- `tests/run.js`: headless bot runs through whole runs. `tests/parity/run-compare.sh`: the same runs in both versions, step by step.
+- `godot/tests/run_test.gd` and `coop_test.gd`: bots play whole runs, alone and in co-op. `godot/bots/`: the bots that measure win rates (README, "Checks").
 
 ### `Run` API (between the run's rules and the screens)
 
@@ -65,13 +65,13 @@ offer = { kind: 'win'|'elite'|'midboss'|'loss',
           rerollCost: { buildings, upgrades }, skipValue, canSkip }
 ```
 
-Functions (global `Run` in the browser, `module.exports` in node):
+Functions:
 - `Run.newRun(seed)` -> run in phase `start-shop`, with `startCrowns` crowns and `run.shop = { start: true, rerolls, items }` (`startStock` buildings).
 - The starting shop: `Run.shopBuy(run, i)`; `Run.shopReroll(run)` redraws the unsold wares while `run.shop.rerolls` is above 0; `Run.buyBlock(run, i)` -> why a ware can't be bought (`'sold'`, `'crowns'`, `'spawner'`) or `null`; `Run.canStart(run)`; `Run.leave(run)` begins the run (refused without a spawner) and sets crowns to 0; `Run.upgradeSave(run)` turns a save from the old draft into a fresh starting shop.
 - `Run.pick(run, 'building', i)`; `Run.pick(run, 'upgrade', i)` (a head start for that pool building).
 - `Run.skip(run)`; `Run.reroll(run, 'buildings'|'upgrades')`.
 - `Run.reachable(run)` -> [nodeId]; `Run.node(run, id)` -> node; `Run.travel(run, nodeId)` (battle nodes go to `loadout`).
-- `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Game.newBattle(playerIds, enemy, opts)` (up to 6 keys).
+- `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
 - `Run.shopBuy(run, i)`, `Run.shopSell(run, poolKey)`, `Run.sellValue(run, poolKey)`.
 - `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start).
@@ -79,11 +79,10 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - `Run.campChoose(run, 'life'|'head'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'head'` a head start for `poolKey` (refused past `headMax`), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, head, shop }`, which can be chosen now.
 - `Run.leave(run)`: leave a shop, event, upgrade node or the camp back to `map`.
 - `Run.isFight(node)`: battle, elite, mid-run boss or boss.
-- `Run.defFor(poolEntry)` -> the building definition used in battle (variants for tag changes are registered in `Game.DEF`).
+- `Run.defFor(poolEntry)` -> the building definition used in battle (variants for tag changes are registered in `Sim.DEF`).
 - `Run.RELICS`, `Run.describeRelic(id)`, `Run.describeHeadStart(poolEntry, extra)` -> short text for cards; `Run.headOf(poolEntry)` -> its head start in levels.
 
 **More detail:**
-- Load order in the page: `data.js`, `sim.js`, then `run.js`.
 - Node ids are numbers. `Run.reachable` gives floor 0 before the first move and `[]` once the run is over.
 - Extra run fields: `nextKey` (key counter), `stats.crownsEarned`.
 - `node.enemy` also holds `ai` (`{ delay, mistake }`) and `adv` (`{ towerHp, towerDmg, startLevel, peak }`; `peak` is the strongest spawner's `{ id, level }`, or `null`). Scouting shows only the name, the factions, the tower's life and a boss's rule; the rest is for the battle, not the screen.
@@ -96,17 +95,17 @@ Functions (global `Run` in the browser, `module.exports` in node):
 - `Run.battleSetup` returns `null` for a bad list of buildings (empty, a duplicate or unknown key, or not in phase `loadout`). It registers any variants it needs, so it works after a reload.
 - `Run.finishBattle` sets phase `over` and `result` on a boss fight or the last life; otherwise phase `reward` with the offer.
 - Variant definitions (tag changes): id `base#-#Faction#Element` (e.g. `h_fire#-#Orcs#Fire`), `base` = original id. Ids from before head starts (`base#A#...`, `base#B#...`) still resolve, to the same building with no upgrade; an old save's pool entry with `up` loads and the `up` is ignored.
-- `Run.battleSetup` passes `opts.player.head = { battle id: levels }` and `Game.place` adds it to the arrival level.
+- `Run.battleSetup` passes `opts.player.head = { battle id: levels }` and `Sim.place` adds it to the arrival level.
 - Extra exports: `Run.RUN_CFG`, `Run.NAMES` (shown names), `Run.upgradable(run)` -> pool keys that can take a head start (those still under `headMax`), `Run.entry(run, key)`, `Run.tagBonus(run)`.
 
-**sim.js hooks** (defaults leave the single battle exactly as before):
-- `Game.newBattle(playerIds, enemy, { ai, player, enemy })`: `player` and `enemy` each take optional `{ tagBonus: { Humans: 1, ... }, gold, income, towerHp, towerDmg }` (extra starting gold, extra income every round shown as "Bonus income", extra tower life and damage).
+**`sim.gd` hooks** (defaults leave the single battle exactly as before):
+- `Sim.newBattle(playerIds, enemy, { ai, player, enemy })`: `player` and `enemy` each take optional `{ tagBonus: { Humans: 1, ... }, gold, income, towerHp, towerDmg }` (extra starting gold, extra income every round shown as "Bonus income", extra tower life and damage).
 - `recount` adds `tagBonus` to the faction/element counts. The enemy opening check uses `def.base || def.id`.
-- Upgrade paths: `Game.upgrade(st, side, uid, path)` needs `'A'` or `'B'` for the level that reaches `CFG.pathLevel` (4); `Game.choosePath(st, side, uid, path)` picks for a building that arrived that high; `Game.needsPath(b, level)`, `Game.pathVal(b)`, `Game.bestPath(st, side, b)` (the enemy's best fit, also used by the bots). Both actions are logged (`['upgrade', uid, path]`, `['path', uid, path]`) so Echoes and co-op replay them; Echo snapshots carry the path as the 7th field of a building.
+- Upgrade paths: `Sim.upgrade(st, side, uid, path)` needs `'A'` or `'B'` for the level that reaches `CFG.pathLevel` (4); `Sim.choosePath(st, side, uid, path)` picks for a building that arrived that high; `Sim.needsPath(b, level)`, `Sim.pathVal(b)`, `Sim.bestPath(st, side, b)` (the enemy's best fit, also used by the bots). Both actions are logged (`['upgrade', uid, path]`, `['path', uid, path]`) so Echoes and co-op replay them; Echo snapshots carry the path as the 7th field of a building.
 
 ## Placeholders (not decisions)
 
-All in `RUN_CFG` at the top of `src/run.js`.
+All in `RUN_CFG` in `godot/data/game_data.json`; `docs/numbers.md` lists every one.
 
 Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% of whole runs. The last measurement is 47.8% of 1,000 runs (balance pass 4, 2026-12-22, with everything in: single copies, rolled stats, the inventory and the two new factions). The dials come from balance pass 3 (2026-12-19, after Evan's "Ease the ramp"), "Level 1 start" and balance pass 4 (`docs/balance-pass-4.md`, which also has every building's own strength); `docs/design-decisions.md` has each step and what it measured. The first floors stay harder than the middle ones for the bot whatever the early dials, so the early tier is set as loose as it goes.
 
@@ -133,11 +132,11 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `stages[].startLevel`, `boss.startLevel` | 1 everywhere | Level each enemy building arrives at (Evan, 2026-12-19: "Level 1 start"; late enemies and the boss were at 2) |
 | `peakFrom` | 13 (was 14, the boss's own floor, and 10 before that) | First floor (camp floors not counted) where the enemy's strongest spawner gains its first extra level (owner's decision: +1 level every 2 floors, `peakEvery` 2; the start floor is a placeholder). Since balance pass 3 (Evan, 2026-12-19: "Ease the ramp": it starts levelling later) only the end of the run has it: one level up in the last battle floor before the boss (balance pass 4) and in the boss fight |
 | `firstShopCheap` | 20 | Price of each cheap Bronze building in the first market of a run (owner's decision after the ninth playtest) |
-| `CFG.loneN`, `CFG.loneEvery` (data.js) | 1, 3 | Rule relics: Lone Banner extra units and how often (every 3rd round) (owner's decision; the numbers are placeholders) |
-| `CFG.pennantStep` (data.js) | 0.04 | Mixed Ranks Pennant: extra damage per kind of spawner placed (owner's decision: "Mixed Ranks Pennant"; placeholder) |
-| `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` (data.js) | 1, 0.5, 0.4, 1.9 (first 1, 0.6, 0.5, 2; balance pass 3, "Ease the ramp", softened both to 0.45 and 1.8, and balance pass 4 put a little back) | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
-| `CFG.gridW`, `CFG.gridH`, `CFG.gridStart`, `CFG.unlockPerRound` (data.js) | 7, 7, 5, 3 | Build board size, the centred square open at the start, and tiles opened each round, ring by ring, so the board is full by round 9 (Evan: "Make the bases bigger", then "Have more of the grid open from the start"; the sizes are placeholders) |
-| `CFG.stakesTiles`, `CFG.latticeReach` (data.js) | 6, 2 | Rule relics: Surveyor's Stakes' extra opening tiles (placeholder), and how many tiles away Lattice Compass lets an aura reach (Evan: "Reach 2 tiles") |
+| `CFG.loneN`, `CFG.loneEvery` | 1, 3 | Rule relics: Lone Banner extra units and how often (every 3rd round) (owner's decision; the numbers are placeholders) |
+| `CFG.pennantStep` | 0.04 | Mixed Ranks Pennant: extra damage per kind of spawner placed (owner's decision: "Mixed Ranks Pennant"; placeholder) |
+| `CFG.swarmN`, `CFG.swarmHp`, `CFG.lastStandAt`, `CFG.lastStandDmg` | 1, 0.5, 0.4, 1.9 (first 1, 0.6, 0.5, 2; balance pass 3, "Ease the ramp", softened both to 0.45 and 1.8, and balance pass 4 put a little back) | Boss rules: Swarm Lord's extra units and their health, Last Stand's tower-life line and damage (owner's decision: Swarm Lord and Last Stand, one rolled per run; the numbers are placeholders) |
+| `CFG.gridW`, `CFG.gridH`, `CFG.gridStart`, `CFG.unlockPerRound` | 7, 7, 5, 3 | Build board size, the centred square open at the start, and tiles opened each round, ring by ring, so the board is full by round 9 (Evan: "Make the bases bigger", then "Have more of the grid open from the start"; the sizes are placeholders) |
+| `CFG.stakesTiles`, `CFG.latticeReach` | 6, 2 | Rule relics: Surveyor's Stakes' extra opening tiles (placeholder), and how many tiles away Lattice Compass lets an aura reach (Evan: "Reach 2 tiles") |
 | `firstShopDeals`, `firstShopRelic` | 2, 40 | Number of cheap buildings and the cheap relic's price in the first market |
 | `firstShopOneDeal` | false | Owner's decision: all three deals can be bought. `true` would make taking one return the others to full price |
 | `elite.maxElements` | 4 | Most elements an elite's buildings use (owner's decision: few elements; the number is a placeholder) |
@@ -168,7 +167,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 
 | Placeholder or default | Value | What it does |
 |---|---|---|
-| `COOP_CFG.laneWiden` (`src/data.js`) | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
+| `COOP_CFG.laneWiden` | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
 | A player who leaves | Plays on by itself | Their base keeps its buildings and units; at run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring their first six buildings |
@@ -201,7 +200,7 @@ Owner's standing rule: Claude names things and tells him.
 - Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons), Greatmane's Hunt (Beastkin), The Overseer's Guard (Automata).
 - Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Online Co-op**; codes are 4 letters with no I, L or O.
 - Two acts (2026-12-19): the mid-run boss is **The Iron Regent**; the camp before the boss is **Vigil Fire** (its three choices read Rest, Upgrade and Market).
-- Run screens: the start marker on the map was **Your camp** in the browser demo; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage). Everything else on the run screens reuses the names above from `run.js`.
+- Run screens: the start marker on the map was **Your camp** at first; the two tower shop upgrades are **Tower walls** (starting life) and **Tower arrows** (starting damage). Everything else on the run screens reuses the names above.
 
 ## Answered questions
 

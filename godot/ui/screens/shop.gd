@@ -1,4 +1,4 @@
-# The Wayfarer's Market (src/run-ui.js renderShop): one shelf of wares (buildings, relics, tower walls and arrows),
+# The Wayfarer's Market: one shelf of wares (buildings, relics, tower walls and arrows),
 # more room for your inventory, the first market's deals, and your inventory under it, where buildings are sold. The stalls in 3D
 # hold the wares that are still for sale.
 extends "res://godot/ui/core/screen.gd"

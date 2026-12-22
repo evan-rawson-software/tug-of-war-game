@@ -1,0 +1,113 @@
+# The game's numbers
+
+Every number, building, card text, relic and name is in `godot/data/game_data.json`. Edit it by hand. This page says what each number means and which ones Evan decided; a number not marked as his is a placeholder. `docs/design-decisions.md` has the whole list of decisions.
+
+After a change to a number:
+
+1. `godot --headless --path . -s godot/bots/make_echoes.gd`: training Echoes again (about ten minutes on 4 cores), or battles quietly fall back to the enemy AI. A change to words alone doesn't need it.
+2. `godot --headless --path . -s godot/bots/make_roster.gd`: `docs/building-roster.md`.
+3. `godot --headless --path . -s godot/tests/all.gd`: every test. The card test fails when a card's text no longer says the rules' number.
+
+To see what a change does to win rates, without changing the file: `godot --headless --path . -s godot/bots/sims.gd -- runs=400 'patch={"h_fire": {"cost": 60}}'`.
+
+## A building (`BUILDINGS`)
+
+| Field | What it is |
+|---|---|
+| `id` | Never changes, even when the name does: saves, Echoes and models use it. |
+| `faction`, `element`, `rarity`, `cost` | Two of a faction or element turn its bonus on (`BONUS_INFO`); rarity sets how often it is offered and its price in markets. |
+| `kind` | `spawner` (has a `unit`) or `aura` (has an `aura`, which works on the spawners it touches). |
+| `shape` | The tiles it covers, one text for each row, back row first, `#` for a tile. |
+| `unit` | `n` units each round, `hp` health, `dmg` damage every `ivl` seconds, `rng` range and `spd` speed in metres, `kind` (melee, ranged, caster, siege, flying), `dt` damage type, `at` armor, `rad` body size when it is a big one, `traits` its ability. |
+| `card` | The ability's name and the one line on the card. |
+| `text` | The ability in full, on the detail sheet. |
+| `paths` | The two upgrade paths, `A` and `B`. `v` is the path's number; `grow` says whether each level after the pick adds to it, `growTo` until which level; `fit` is what the enemy AI likes it against (`base` always, the rest by what it has seen). |
+
+`SUMMONS` are the units that rise in battle, `TYPE_TABLE` is damage type against armor (Siege has no bonus against Heavy: Evan, sixth playtest).
+
+## Battles (`CFG`)
+
+| Numbers | What they do |
+|---|---|
+| `laneLen`, `laneHalf` | The lane's length, and half its width. |
+| `roundTime`, `dt` | A round's seconds, and the length of one step of the battle. |
+| `startGold`, `baseIncome`, `incomeGrowth` | Gold at the start, the first round's income, and how much it grows each round. |
+| `copyStep` | Each copy already in the base makes the next this much dearer. |
+| `mineIncome`, `mineBaseCost`, `mineStepCost`, `mineMax` | The gold mine: income for each level, the first upgrade's price, what each later one adds, the top level. |
+| `towerHp`, `towerDmg`, `towerIvl`, `towerRng` | The tower's life, damage, seconds between shots and range. |
+| `rangeGap` | The tower outranges every unit (Evan, first playtest): whatever raises a unit's range, it stops this far short of the tower's. |
+| `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |
+| `structSiege`, `structOther` | Damage to towers from Siege, and from everything else. |
+| `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (Evan: "Make the bases bigger", then "Have more of the grid open from the start"). |
+| `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that (Evan: "Yes, twice as fast"), and the health and damage a level gives. |
+| `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
+| `milestoneEvery`, `loadout` | Not used any more. |
+| `sellLater` | The share of gold back for a building placed in an earlier round. |
+| `discipline`, `veteran` | Humans: damage taken; what survivors gain each round. |
+| `swiftness` | Elves: speed. |
+| `masterCraft` | Dwarves: what upgrades cost. |
+| `warDrumsEvery` | Orcs: every how many rounds spawners trigger twice. |
+| `reanimChance`, `colossusDeaths` | Undead: the chance to rise as a skeleton; deaths for a Bone Colossus. |
+| `terror`, `terrorRange`, `hellgateEvery` | Demons: damage enemies near them deal, and how near; every how many rounds a Greater Demon comes. |
+| `openStep`, `openCap`, `stampedeEvery`, `stampedeTime`, `stampedeMult` | Beastkin: damage for each empty tile next to the spawner, and the most it gives; Stampede's rounds, seconds and speed. |
+| `assembly`, `enemyTwins` | Automata: health and damage for each copy in the base; an Automata enemy brings a second copy of this many of its cheapest Automata spawners. |
+| `wildfirePct`, `wildfireR` | Fire: the splash's share of the damage, and its reach. |
+| `chillSlow`, `chillTime`, `shatterStacks`, `shatterTime` | Frost: speed left, for how long; chills to freeze, and the freeze's seconds. |
+| `chainChance`, `chainPct`, `thunderEvery`, `thunderDmg` | Storm: the chance to arc and the arc's damage; Thunderhead's seconds and damage. |
+| `stoneskin` | Earth: the shield's share of health. |
+| `evasion` | Shadow: the chance to dodge. |
+| `divineTime`, `radiant` | Light: seconds safe after the killing blow; what Radiant Burst heals and hurts. |
+| `splashCap` | A splash hits at most this many, the main target included (Evan, fourth playtest: 3). |
+| `meetGap` | The front lines count as met when they are this close. |
+| `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
+| `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
+| `stakesTiles`, `latticeReach`, `loneN`, `loneEvery`, `pennantStep` | The rule relics: Surveyor's Stakes' extra tiles, Lattice Compass's reach (Evan: 2), Lone Banner's extra units and how often, Mixed Ranks Pennant's damage for each kind. |
+| `swarmN`, `swarmHp`, `lastStandAt`, `lastStandDmg` | The boss rules: Swarm Lord's extra units and their health, Last Stand's share of tower life and its damage. Both eased by Evan's "Ease the ramp" (2026-12-19). |
+| `pathLevel`, `pathGrow`, `pathR` | The level an upgrade path is picked at, what each level after it adds to the path's number, and how near "nearby" is for path effects. |
+| `abNear` | How near an enemy must be before Consecrate, Howl and Bristle fire. |
+| `devotionR`, `consEvery`, `consTime` | Consecrate's reach, wait and length. |
+| `packR`, `howlEvery`, `howlTime` | Howl's reach, wait and length. |
+| `bristleEvery`, `bristleTime` | Bristle's wait and length. |
+| `challengeEvery`, `challengeTime`, `challengeR` | Challenge's wait and length, and the reach it adds to the Knight's. |
+| `hexTime`, `quakeR`, `spearsKnock` | Hex's length, Quake's reach, how far Set spears knocks back. |
+| `zoneDps`, `zoneR` | Burning and poisoned ground: damage a second as a share of the unit's, and its reach. |
+| `harpoonEvery`, `breachEvery` | Every how many javelins at a flyer, and shells at the tower, is a special one. |
+| `feastR`, `stompR`, `stompEvery` | The Bone Colossus's feast and the Greater Demon's stomp: reach, and the stomp's wait. |
+| `trailGap`, `trailR`, `trailTime`, `trailDps` | Ember trail: metres between patches, their reach, seconds and damage a second. |
+| `digNear`, `digTime`, `digPast` | Tunnel: how near the enemy front it digs in, seconds underground, how far behind it comes up. |
+| `mobCap`, `lockStep`, `lockMax` | Mob counts at most this many other crows; Lock on's damage for each shot in a row, and the most shots that count. |
+| `trampleSmall`, `trampleSpd`, `trampleSlow` | Trample: the share of the Rimehorn's health below which an enemy is small, its speed meanwhile, seconds slowed. |
+| `rubbleR`, `rubbleTime` | Reassemble: how close two Cobblekin must fall, and how long the first one's rubble waits. |
+| `relayR` | Relay: how near the other drones must be. |
+| `meltAt`, `meltDmg`, `meltBurn` | Meltdown: the share of health it starts below, its damage, the health it burns each second. |
+
+`COOP_CFG.laneWiden`: each extra player widens the lane by this share.
+
+## Runs (`RUN.RUN_CFG`)
+
+| Numbers | What they do |
+|---|---|
+| `lives`, `offerSize` | Lives in a run and buildings in a reward, both Evan's: 3. |
+| `floorPlan`, `sideCamps` | What each floor holds, bottom to top: battles, `other` stops (market, event, anvil), `mixed`, the rest sites (`camp`), the mid-run boss and the boss. 10 to 12 battles on every path (Evan: two acts, a rest site below each boss, a path with three). `sideCamps`: floors of act two where one stop is a rest site. |
+| `widthMin`, `widthMax`, `mixedBattleChance`, `otherWeights` | Stops on a floor, the chance of a battle on a mixed floor, how often each other stop comes up. |
+| `eliteFrom`, `eliteChance` | The first floor with elites, and the chance of one. |
+| `stages` | Normal enemies by floor: buildings in their pool, how many rounds late the AI reacts (`delay`), how often it errs (`mistake`), and the level its buildings arrive at (Evan, 2026-12-19: "Level 1 start"). |
+| `elite`, `midboss`, `boss` | The same for the big fights; `extraSteps` adds floors' worth of tower strength, `maxElements` keeps their elements few, `goldChoices` is the mid-run boss's prize. |
+| `peakEvery`, `peakFrom` | The enemy's strongest spawner gains a level every so many floors, from this floor on (Evan, ninth playtest). |
+| `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
+| `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll; "Spend it or lose it" (Evan). |
+| `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
+| `rerollBase`, `rerollStep` | A reroll's price, and what each later one adds. It resets after each battle (Evan: "Keep resetting"). |
+| `weights`, `eliteWeights` | How often each rarity is offered. |
+| `rollMax`, `rollStep`, `rollRanks` | Stat rolls: up to 40% either way (Evan), in steps of 5; how good a roll must be for each colour, worst to best. |
+| `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |
+| `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's cheap buildings and relic (Evan, eighth and ninth playtests). |
+| `eliteRelicChoices` | Relics to pick from after an elite (Evan: "Pick of three"). |
+| `towerPrice`, `towerPriceStep`, `towerHp`, `towerDmg` | Tower upgrades in markets: price, what each one adds to it, and what they give. |
+| `eventUpgradeChance` | The share of events that temper a building instead of changing a tag. |
+| `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
+| `campLife` | Lives back at a rest site. |
+
+`RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.BAG` is the inventory: `w` by `h` tiles, `start` open at first, `tiles` more for each buy at `price` plus `priceStep` for each one before, `perShop` times a market (Evan: "Limited space", "Buy it at markets").
+
+`RUN.NAMES`, `RELICS` and `BOSS_RULES` hold the names and texts. Claude made up the names.

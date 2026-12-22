@@ -1,4 +1,4 @@
-# The run map (src/run-ui.js renderMap and renderSheet) as the War Map (core/war_map.gd): the whole run on one still sheet.
+# The run map as the War Map (core/war_map.gd): the whole run on one still sheet.
 # A button sits over every stop, so mouse, touch, keyboard and controller all pick stops the same way. Picking one opens a
 # short pop-up beside it (core/stop_card.gd) where it hides the least of the road ahead; a click elsewhere, Escape or B
 # closes it. A boss's rule shows when you pick the boss. Its button moves your banner there.
@@ -53,7 +53,7 @@ func enter(_d := {}) -> void:
 	if main.sel_node != null:
 		_scout(main.sel_node)
 
-# co-op: each player's vote as their colour ring under the stop (src/run-ui.js: "Votes: names")
+# co-op: each player's vote as their colour ring under the stop
 func refresh_votes() -> void:
 	if main.coop == null or main.run.get("coop") == null: return
 	var c: Dictionary = main.run.coop

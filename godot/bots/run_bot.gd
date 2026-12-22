@@ -1,0 +1,413 @@
+# Plays whole runs without a screen, with real battles, in one of two ways:
+# - "random": random choices on the way and the simple bot (value_bot.gd) in battle. It records the training Echoes and feeds the tests.
+# - "smart": picks by rating and plays battles with the careful bot (smart_bot.gd). Balance is measured with it (sims.gd).
+# The same seed always plays the same run.
+extends RefCounted
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const Run := preload("res://godot/run/run.gd")
+const Bag := preload("res://godot/run/bag.gd")
+const Echo := preload("res://godot/steam/echo_store.gd")
+const Value := preload("res://godot/bots/value_bot.gd")
+const Smart := preload("res://godot/bots/smart_bot.gd")
+
+# what the smart player may be told to do; sims.gd can change any of them
+const DEFAULTS := {
+	"roll": 0.25,       # what a stat roll is worth next to a building's rating
+	"aim": 9,           # with this many buildings it takes a head start over another building
+	"per": 0.15,        # the starting shop: what one more building is worth
+	"spare": 8,         # it buys room at a market while fewer free tiles than this are left
+	"room": true,       # buys room at markets at all
+	"force": "",        # a building it starts with, never sells and builds around
+	"ban": "",          # a building it never takes
+	"head_to": "",      # a building that gets every head start
+	"stack": false,     # every head start goes to one spawner
+	"relics": [],       # relics it starts with
+	"random_picks": false,  # takes buildings at random (for fitting ratings)
+	"trace": false,     # both towers' life after every round
+}
+
+# ---------- the random player ----------
+# o: training, name (Callable(run, node) -> String), at (ms), on_echo (Callable(rec, run)), pool (Echoes to meet at battle stops),
+# each_step (Callable(run) -> run), which tests use to save and load the run between steps.
+# Returns {run, battles: [{type, floor, echo, training, won, rounds, over, st}]}
+static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
+	var battles := []
+	var steps := 0
+	while run.phase != "over":
+		steps += 1
+		assert(steps < 500, "run stuck in " + run.phase)
+		if o.has("each_step"): run = o.each_step.call(run)
+		var off = run.get("offer")
+		match run.phase:
+			"reward":
+				if off.get("relics") != null and off.relics.size(): Run.pick(run, "relic", r.pick(off.relics.size()))
+				elif off.canSkip and off.buildings.is_empty() and off.upgrades.is_empty(): Run.skip(run)
+				elif off.upgrades.size() and r.next() < 0.4: Run.pick(run, "upgrade", r.pick(off.upgrades.size()))
+				elif not (off.buildings.size() and Run.pick(run, "building", r.pick(off.buildings.size()))): Run.skip(run) # no room for it
+			"map":
+				if o.has("pool"): assign(run, o.pool)
+				var to := Run.reachable(run)
+				Run.travel(run, to[r.pick(to.size())])
+			"start-shop": # buys at random until nothing more can be bought
+				var can := range(run.shop.items.size()).filter(func(i): return Run.buyBlock(run, i) == "")
+				if can.size(): Run.shopBuy(run, can[r.pick(can.size())])
+				else: Run.leave(run)
+			"shop":
+				for i in run.shop.items.size():
+					var it: Dictionary = run.shop.items[i]
+					if not it.sold and it.price <= run.crowns and r.next() < 0.5: Run.shopBuy(run, i)
+				Run.leave(run)
+			"event":
+				var ev: Dictionary = run.event
+				var key = ev.keys[r.pick(ev.keys.size())]
+				if ev.kind == "retag":
+					var e: Dictionary = Run.entry(run, key)
+					var tags: Array = ev.tags.filter(func(t): return t != e.faction and t != e.element)
+					Run.eventChoose(run, {"key": key, "tag": tags[r.pick(tags.size())]})
+				else: Run.eventChoose(run, {"key": key})
+			"camp": # a life back if one is missing, else a head start, else the market
+				var op := Run.campOptions(run)
+				if op.life: Run.campChoose(run, "life")
+				elif op.head: Run.campChoose(run, "head", Run.upgradable(run)[0])
+				else: Run.campChoose(run, "shop")
+			"upgrade":
+				var ups := Run.upgradable(run)
+				if ups.size(): Run.upgradeNode(run, ups[r.pick(ups.size())])
+				else: Run.leave(run)
+			"loadout":
+				var setup: Dictionary = Run.battleSetup(run, spawners_first(run))
+				var n: Dictionary = Run.node(run, run.at)
+				var rec := Echo.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type, "tier": setup.enemy.get("tier"),
+					"strength": Echo.strength(run), "training": o.get("training", false), "name": o.name.call(run, n) if o.has("name") else "", "at": o.get("at", 0)}, setup)
+				var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
+				var won := Value.fight(st, r, setup.playerIds)
+				var foe = n.get("echo")
+				battles.append({"type": n.type, "floor": int(n.floor), "echo": foe.id if foe != null else null, "training": foe != null and foe.training,
+					"won": won, "rounds": st.round, "over": st.phase == "over", "st": st})
+				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo"): o.on_echo.call(rec, run)
+				Run.finishBattle(run, won, st.sides[1])
+			_: assert(false, "unknown phase " + run.phase)
+	return {"run": run, "battles": battles}
+
+static func spawners_first(run: Dictionary) -> Array:
+	var is_sp := func(e): return Run.isSpawner(e.id)
+	return (run.pool.filter(is_sp) + run.pool.filter(func(e): return not is_sp.call(e))).map(func(e): return e.key)
+
+# the battle stops you can reach next each get an Echo when one matches, once (main.gd assign_echoes without Steam)
+static func assign(run: Dictionary, list: Array) -> void:
+	var taken: Array = (run.echoesMet if run.get("echoesMet") != null else []).duplicate()
+	for row in run.map.floors:
+		for n in row:
+			if n.get("echo") != null: taken.append(n.echo.id)
+	for id in Run.reachable(run):
+		var n = Run.node(run, id)
+		if n == null or n.type != "battle" or int(n.floor) < 1 or n.get("echoTried", false): continue
+		n.echoTried = true
+		var ec = Echo.match_echo({"floor": int(n.floor), "strength": Echo.strength(run), "run_seed": int(run.seed), "taken": taken, "seed": hash([int(run.seed), int(n.id)])}, list)
+		if ec != null:
+			n.echo = Echo.for_node(ec)
+			taken.append(ec.id)
+
+# ---------- the smart player ----------
+var o: Dictionary
+var bot: Smart
+var r: Value.Rand
+var run: Dictionary
+var forced := ""       # the key of the building "force" gave it
+var _packed := {}   # building ids and open tiles -> where they go, or null
+
+func _init(options := {}) -> void:
+	GD.ensure()
+	o = DEFAULTS.merged(options, true)
+	bot = Smart.new(options)
+
+func rate(id: String) -> float:
+	return bot.rate(GD.DEF[id]) - (9.0 if id == o.ban else 0.0)
+func worth(roll) -> float:
+	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) if roll != null else 0.0
+
+# ----- the inventory: it packs everything again when a building has no free place as things lie, as a player would -----
+func packed(ids: Array, open: int) -> Variant:
+	var tiles := 0
+	for id in ids: tiles += Bag.shape(GD.DEF[id]).size()
+	if tiles > open: return null
+	var k := ",".join(ids) + "|" + str(open)
+	if not _packed.has(k): _packed[k] = Bag.pack(ids.map(func(id): return GD.DEF[id]), open, 12)
+	return _packed[k]
+func pool_ids(but = null) -> Array:
+	return run.pool.filter(func(e): return e.key != but).map(func(e): return e.id)
+# the layout that makes room for a building, or null when none is needed or none is found
+func layout_for(id: String) -> Variant:
+	if Bag.spot(run, id) != null: return null
+	var at = packed(pool_ids() + [id], int(run.bag.open))
+	if at == null: return null
+	var l := {"new": at[run.pool.size()]}
+	for i in run.pool.size(): l[run.pool[i].key] = at[i]
+	return l
+func fits(id: String, but = null) -> bool:
+	return (but == null and Bag.spot(run, id) != null) or packed(pool_ids(but) + [id], int(run.bag.open)) != null
+func free_tiles() -> int:
+	var n := int(run.bag.open)
+	for e in run.pool: n -= Bag.shape(GD.DEF[e.id]).size()
+	return n
+# can it take this building, maybe by selling a worse one? null: no; "": it fits; else the key to sell first
+func room_for(id: String, roll) -> Variant:
+	if fits(id): return ""
+	var v := rate(id) + worth(roll) - 0.02
+	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
+	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + 0.06 * int(e.head) + (0.02 if Run.isSpawner(e.id) else 0.0)
+	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)) and fits(id, e.key))
+	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
+
+# ----- choices -----
+static func hits_air(id: String) -> bool:
+	var u = GD.DEF[id].get("unit")
+	return u != null and (u.kind in ["ranged", "caster", "flying"] or Sim.truthy(u.traits.get("reach")))
+
+# the best of these buildings for the run: [score, its place in the list]
+func best_building(ids: Array, rolls: Array) -> Array:
+	if o.random_picks: return [1.0, r.pick(ids.size())]
+	var pool := pool_ids()
+	var sp := pool.filter(Run.isSpawner)
+	var auras := pool.size() - sp.size()
+	var rules := Run.relicRules(run)
+	var best := [-1e9, 0]
+	for i in ids.size():
+		var d: Dictionary = GD.DEF[ids[i]]
+		var aura: bool = d.kind == "aura"
+		var s := rate(ids[i]) + worth(rolls[i])
+		if aura:
+			if pool.has(ids[i]): s -= 0.3
+			if rules.get("lattice"): s += 0.12   # it reaches more spawners
+		else:
+			if rules.get("lone"): s += 0.08      # every kind of spawner carries its own banner
+			if rules.get("pennant") and not sp.any(func(x): return GD.DEF[x].unit.kind == d.unit.kind): s += 0.12
+		if sp.size() < 2: s += -0.3 if aura else 0.3
+		if aura and auras >= (3 if rules.get("lattice") else 2): s -= 0.15
+		if hits_air(ids[i]) and not sp.any(hits_air): s += 0.1
+		if s > best[0]: best = [s, i]
+	return best
+
+func take(what: Callable, id: String, roll) -> void:
+	var k = room_for(id, roll)
+	if k != "": Run.shopSell(run, k)
+	var ok: bool = what.call(layout_for(id))
+	assert(ok, "the bot could not take " + id)
+
+# which of these pool entries gets a head start
+func head_for(keys: Array) -> Variant:
+	var es := keys.map(func(k): return Run.entry(run, k))
+	if es.is_empty(): return null
+	for e in es:
+		if e.id == o.head_to or (o.stack and e.key == stack_target()): return e.key
+	return Sim.ssort(es, by_worth)[0].key
+func by_worth(a, b) -> float:
+	var s := int(Run.isSpawner(b.id)) - int(Run.isSpawner(a.id))
+	return s if s != 0 else rate(b.id) - rate(a.id)
+# the spawner with the most head starts, else the best carry
+func stack_target() -> Variant:
+	var sp: Array = Sim.ssort(run.pool.filter(func(e): return Run.isSpawner(e.id)), func(a, b):
+		var h := int(b.head) - int(a.head)
+		return h if h != 0 else bot.carry_val(GD.DEF[b.id]) - bot.carry_val(GD.DEF[a.id]))
+	return sp[0].key if sp.size() else null
+
+func reward(rec: Dictionary) -> void:
+	var off: Dictionary = run.offer
+	if off.get("relics") != null and off.relics.size():
+		Run.pick(run, "relic", 0)
+		return
+	var rolls: Array = range(off.buildings.size()).map(func(i): return off.rolls[i] if off.get("rolls") != null else null)
+	var can: Array = range(off.buildings.size()).filter(func(i): return room_for(off.buildings[i], rolls[i]) != null)
+	if can.is_empty() and off.canSkip:
+		if off.upgrades.size():
+			var es: Array = run.pool.filter(func(e): return off.upgrades.has(e.key))
+			Run.pick(run, "upgrade", off.upgrades.find(Sim.ssort(es, by_worth)[0].key))
+		else: Run.skip(run)
+		rec.full += 1
+		return
+	if can.is_empty():
+		Run.pick(run, "building", 0)
+		return
+	var b := best_building(can.map(func(i): return off.buildings[i]), can.map(func(i): return rolls[i]))
+	var i: int = can[b[1]]
+	if off.kind != "midboss": # its prize is always worth taking
+		# a head start for one of the two best spawners once it owns enough, or when nothing good is on offer
+		var want := []
+		if o.head_to != "": want = run.pool.filter(func(e): return e.id == o.head_to).slice(0, 1).map(func(e): return e.key)
+		elif o.stack: want = [stack_target()]
+		if want.is_empty(): want = Sim.ssort(run.pool.filter(func(e): return Run.isSpawner(e.id)), func(x, y): return rate(y.id) - rate(x.id)).slice(0, 2).map(func(e): return e.key)
+		var ups: Array = off.upgrades.filter(func(k): return want.has(k))
+		if ups.size() and (run.pool.size() >= int(o.aim) or b[0] < 0.02):
+			Run.pick(run, "upgrade", off.upgrades.find(ups[0]))
+			return
+	take(func(l): return Run.pick(run, "building", i, l), off.buildings[i], rolls[i])
+
+# the best set of buildings the starting crowns buy, with at least one spawner, and room for all of it
+func start_shop() -> void:
+	var it: Array = run.shop.items
+	var best := [-1e9, []]
+	var own := pool_ids()
+	for m in range(1, 1 << it.size()):
+		var price := 0.0
+		var ix := []
+		for i in it.size():
+			if m >> i & 1:
+				price += it[i].price
+				ix.append(i)
+		if price > run.crowns: continue
+		var v := 0.0
+		var sp := 0
+		var carry := -9.0
+		var air := false
+		for i in ix:
+			var d: Dictionary = GD.DEF[it[i].id]
+			if d.kind == "spawner":
+				sp += 1
+				carry = maxf(carry, bot.carry_val(d))
+				air = air or hits_air(d.id)
+			v += rate(d.id) + worth(it[i].get("roll"))
+		if sp == 0: continue
+		if sp < 2: v -= 0.3
+		v -= 0.15 * maxi(0, ix.size() - sp - 2)
+		if air: v += 0.1
+		v += carry + o.per * ix.size()
+		if v > best[0] and packed(own + ix.map(func(i): return it[i].id), int(run.bag.open)) != null: best = [v, ix]
+	for i in Sim.ssort(best[1], func(x, y): return int(Run.isSpawner(it[y].id)) - int(Run.isSpawner(it[x].id))):
+		var ok := Run.shopBuy(run, i, layout_for(it[i].id))
+		assert(ok or forced != "", "the bot could not buy " + it[i].id)
+
+func market(rec: Dictionary) -> void:
+	var it: Array = run.shop.items
+	if o.room:
+		for q in int(Bag.cfg().perShop):
+			var i := _find(it, func(x): return x.kind == "room" and not x.sold)
+			if free_tiles() < o.spare and i >= 0 and Run.shopBuy(run, i): rec.room += 1
+	# the best building it can pay for, when it is good enough; then a relic that completes a bonus, else more tower life
+	var can := range(it.size()).filter(func(i): return it[i].kind == "building" and not it[i].sold and it[i].price <= run.crowns and room_for(it[i].id, it[i].get("roll")) != null)
+	if can.size():
+		var b := best_building(can.map(func(i): return it[i].id), can.map(func(i): return it[i].get("roll")))
+		if b[0] > (-0.1 if run.pool.size() < int(o.aim) + 3 else 0.03):
+			var i: int = can[b[1]]
+			take(func(l): return Run.shopBuy(run, i, l), it[i].id, it[i].get("roll"))
+	for k in 3:
+		var tags := {}
+		for e in run.pool:
+			for t in [e.faction, e.element]: tags[t] = tags.get(t, 0) + 1
+		var i := _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns and tags.get(Run.RELIC(x.id).get("tag"), 0) in [1, 3, 5])
+		if i < 0: i = _find(it, func(x): return x.kind == "tower" and x.id == "hp" and not x.sold and x.price <= run.crowns)
+		if i >= 0: Run.shopBuy(run, i)
+	Run.leave(run)
+static func _find(list: Array, ok: Callable) -> int:
+	for i in list.size():
+		if ok.call(list[i]): return i
+	return -1
+
+# where next: an anvil, then a market with crowns to spend, an event, a battle; elites only with every life left
+func way() -> Variant:
+	var score := func(id):
+		match Run.node(run, id).type:
+			"upgrade": return 3.0
+			"shop": return 2.5 if run.crowns >= 50 else 1.0
+			"event": return 2.0
+			"battle": return 1.0
+			"elite": return 0.8 if run.lives >= 3 else 0.0
+		return 0.0
+	var best := [-1.0, null]
+	for id in Run.reachable(run):
+		var v: float = score.call(id) + 0.01 * r.next()   # any of the equals
+		if v > best[0]: best = [v, id]
+	return best[1]
+
+# plays one run and returns its record: seed, result, battles, pool and so on (sims.gd sums them up)
+func play(seed_value: int) -> Dictionary:
+	r = Value.Rand.new(seed_value)
+	bot.path_rand = Value.Rand.new(seed_value + 77777)
+	run = Run.newRun(seed_value * 31337)
+	_packed.clear()
+	run.relics.append_array(o.relics)
+	if o.force != "":
+		var e = Run.addToPool(run, o.force)
+		if e == null: push_error("no such building: " + o.force)
+		else: forced = e.key
+	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "died": null}
+	for step in 500:
+		match run.phase:
+			"over": break
+			"reward": reward(rec)
+			"start-shop":
+				start_shop()
+				rec.start = pool_ids()
+				Run.leave(run)
+			"map": Run.travel(run, way())
+			"shop": market(rec)
+			"event":
+				var ev: Dictionary = run.event
+				if ev.kind == "upgrade": Run.eventChoose(run, {"key": head_for(ev.keys)})
+				else: # one more building joins the faction it has most of
+					var n := {}
+					for e in run.pool: n[e.faction] = n.get(e.faction, 0) + 1
+					var top = Sim.ssort(n.keys(), func(x, y): return n[y] - n[x])[0]
+					var i := _find(run.pool, func(e): return e.faction != top)
+					if i < 0 or not Run.eventChoose(run, {"key": run.pool[i].key, "tag": top}): Run.leave(run)
+			"camp":
+				var op := Run.campOptions(run)
+				if op.life: Run.campChoose(run, "life")
+				elif op.head: Run.campChoose(run, "head", head_for(Run.upgradable(run)))
+				else: Run.campChoose(run, "shop")
+			"upgrade":
+				var k = head_for(Run.upgradable(run))
+				if k == null or not Run.upgradeNode(run, k): Run.leave(run)
+			"loadout": battle(rec)
+	rec.result = run.result
+	rec.pool = pool_ids()
+	rec.relics = run.relics.duplicate()
+	rec.open = int(run.bag.open)
+	return rec
+
+func battle(rec: Dictionary) -> void:
+	var setup: Dictionary = Run.battleSetup(run, run.pool.filter(func(e): return e.id != o.ban).map(func(e): return e.key))
+	var node: Dictionary = Run.node(run, run.at)
+	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
+	var want := ""
+	if o.force != "" and Run.isSpawner(o.force):
+		for id in setup.playerIds:
+			if want == "" and Sim.base_id(GD.DEF[id]) == o.force: want = id
+	var hp := []
+	var won := false
+	if o.trace:
+		while st.phase != "over" and st.round < 60:
+			won = bot.fight(st, setup.playerIds, want, st.round + 1)
+			hp.append([roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)])
+	else: won = bot.fight(st, setup.playerIds, want)
+	rec.battles.append(sum_up(st, node, won, hp, bot.carry_def(setup.playerIds, want)))
+	Run.finishBattle(run, won, st.sides[1])
+	if not won and run.phase == "over": rec.died = {"floor": int(node.floor), "type": node.type}
+
+# what a battle's numbers come to, for sims.gd
+func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Dictionary:
+	var p: Sim.SideState = st.sides[0]
+	var e: Sim.SideState = st.sides[1]
+	var by := {}   # building id -> {n, dmg, sup, spent, level, A, B}
+	var total := 0.0
+	var top := 0.0
+	for b: Sim.Building in p.placed:
+		var id := Sim.base_id(b.def)
+		var x: Dictionary = by.get_or_add(id, {"n": 0, "dmg": 0.0, "sup": 0.0, "spent": 0.0, "level": 0})
+		x.n += 1
+		x.dmg += b.dmgDone
+		x.sup += b.supDone
+		x.spent += b.spent
+		x.level = maxi(x.level, b.level)
+		if b.path != null: x[b.path] = x.get(b.path, 0) + 1
+		total += b.dmgDone
+		top = maxf(top, b.dmgDone)
+	var brought := []   # each building in the battle, once
+	for x in run.pool:
+		if x.id != o.ban and not brought.has(x.id): brought.append(x.id)
+	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
+	return {"floor": int(node.floor), "type": node.type, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
+		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine],
+		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
+		"brought": brought, "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp}
