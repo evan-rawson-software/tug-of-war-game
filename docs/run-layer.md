@@ -21,6 +21,13 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
+- Bargains (drafted 2026-12-22 for critic pass 12's "two or three events that change a rule and not a level"; Evan has not picked yet): events with one gain and one cost, to accept or leave. Each has a weight in `RUN_CFG.eventWeights`; 0 takes it out. A run meets each once. Names by Claude.
+  - The Twin Vow: your two biggest bonuses count one building more, and your other bonuses stop working (for the run).
+  - The Moneylender's Key: unspent gold earns 25% each round, up to 50, and your gold mine closes (for the run).
+  - The Grim Recruiter: wins never offer a Bronze building, and offer one building fewer (for the run; a loss's reward and the mid-run boss's prize stay as they are).
+  - The Bone Toll: take one of three relics for a life (never your last one; not in co-op, where lives are the team's).
+  - The Thrown Gauntlet: your next battle is an elite, on every way from here, and winning it gives 2 of its 3 relics (never right before a boss; not in co-op, where the map is the team's).
+- Relic offers lean (drafted with the bargains): 2 of the 3 relics after an elite or the mid-run boss, and 1 of a market's 2, are drawn by how many different buildings you own of the relic's faction or element (a rule relic counts as 1 when your buildings can use it: an aura for Lattice Compass, a melee spawner for Skyhook Charm, two kinds of spawner for Mixed Ranks Pennant). The last place is open to every relic, and nothing looks at whether a relic would complete a bonus. The first market's cheap rule relic is one your buildings can use.
 - Scouting: every battle node shows the enemy's name, factions and tower life (not its elements or buildings).
 - Enemies: preset themed pool per encounter; pool of 3 buildings early, 4 for the mid-run boss, 6 later, 8 for elites and the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
 - Tower between battles: life and in-battle upgrades reset; shop upgrades raise its starting stats.
@@ -77,7 +84,8 @@ run = {
   map: { floors: [[node]] }, at, visited: [nodeId],
   offer,                              // see below, or null
   shop,                               // { items: [{ kind: 'building'|'relic'|'tower', id?, price, sold }] } or null
-  event,                              // { kind: 'retag'|'upgrade', title, text, ... } or null
+  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'bargain', id, title, relics? } or null
+  pacts?, eventsMet?,                 // ids of RUN.EVENTS: the bargains that last for the run, and those already met
   battles: { won, lost }, result,     // result: null | 'won' | 'lost'
   log: [string]                       // short lines the screens can show ("Lost a life to ...")
 }
@@ -97,7 +105,7 @@ Functions:
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
 - `Run.shopBuy(run, i)`, `Run.shopSell(run, poolKey)`, `Run.sellValue(run, poolKey)`.
-- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start).
+- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; bargain: `{ key: 'yes' }`, at the Bone Toll `{ key: relicId }`).
 - `Run.upgradeNode(run, poolKey)` (a head start).
 - `Run.campChoose(run, 'life'|'head'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'head'` a head start for `poolKey` (refused past `headMax`), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, head, shop }`, which can be chosen now.
 - `Run.leave(run)`: leave a shop, event, upgrade node or the camp back to `map`.
