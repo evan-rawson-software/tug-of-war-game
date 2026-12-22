@@ -52,7 +52,11 @@ one script, `buildings/<id>.py`, built with the same kit as the units. Read the 
 - **Budget:** about 3,000 to 7,000 triangles (Gold up to 9,000). A static model: one deform bone `body` for almost
   everything; extra bones only for parts that sway in an `idle` loop (flags, banners, fires), which only the model
   viewer plays. Actions: just `idle` (loop, 2 s).
-- **Light copy:** `KIT_OUT=../../../assets/buildings/v2 LOD_TARGET=1800 BL_THREADS=1 BLEND_WORK=/tmp/bw/<you> timeout 2400 /home/claude/bl/bin/python lod.py <id> --sheet`.
+- **Light copy:** `KIT_OUT=../../../assets/buildings/v2 BL_THREADS=1 BLEND_WORK=/tmp/bw/<you> timeout 2400 /home/claude/bl/bin/python lod.py <id> --sheet`
+  (1,800 triangles up to 4 tiles, 2,200 for 5, 2,600 for more). Look at the sheet: thin posts and arms vanish first. Make them
+  thicker, or give them their own bone and list it in `KEEP`.
+- **Work without the bake:** `BLEND_WORK=/tmp/bw/<you> /home/claude/bl/bin/python quick.py <id>` shows the model in 20 seconds; the full build
+  takes minutes.
 
 ## The tower (Warband)
 `buildings/tower.py`: each side's great tower on the lane, in place of the Classic stone keep (src/lane3d.js `tower`).

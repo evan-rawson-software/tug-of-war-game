@@ -3,7 +3,7 @@
 # texture halved to 512 square; the skeleton, the skin, the three materials and the four actions stay as they are.
 # Run: cd tools/blender && timeout 1800 /home/claude/bl/bin/python lod.py [slug ...]
 # With --sheet it also renders a contact sheet, full model above the light one, to /tmp/blendwork/lod_sheet_*.png.
-import bpy, os, sys, json, math
+import bpy, os, re, sys, json, math
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -27,6 +27,13 @@ KEEP_SHARE = 0.3
 KEEP.update({'u_earth': ('arm', 'fore'), 'u_light': ('priest',), 'de_shadow': ('cres', 'lantern', 'imp1', 'imp4')})
 
 
+def building_target(slug):
+    # a building's light copy by how many tiles it covers: long shapes need more to keep their outline
+    m = re.search(r"id: '" + slug + r"',.*?shape: \[(.*?)\]", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'src', 'data.js'), encoding='utf-8').read())
+    n = m.group(1).count('#') if m else 1
+    return 1800 if n <= 4 else 2200 if n == 5 else 2600
+
+
 def tris_of(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
@@ -42,7 +49,7 @@ def lod(slug):
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
-    want = TARGET_BIG if slug in BIG else TARGET
+    want = building_target(slug) if 'LOD_TARGET' not in os.environ and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buildings', slug + '.py')) else TARGET_BIG if slug in BIG else TARGET
     def decimate(o, ratio):
         bpy.context.view_layer.objects.active = o
         for ob in bpy.data.objects: ob.select_set(ob == o)
