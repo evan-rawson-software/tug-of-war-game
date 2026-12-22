@@ -11,7 +11,7 @@ func enter(d := {}) -> void:
 	guide_screen = "startShop"
 	var run: Dictionary = main.run
 	var items: Array = run.shop.items
-	var col := make_column(10)
+	var col := make_column(5)
 	col.add_child(Kit.ribbon(Run.NAMES().get("startShop", "The Quartermaster"), "", "teal"))
 	col.add_child(_purse(run))
 	col.add_child(Kit.spacer(0, 0, true))
@@ -90,9 +90,15 @@ func _deck(run: Dictionary) -> Control:
 		var nm := Kit.label(d.name, "Small")
 		nm.clip_text = true
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.custom_minimum_size.x = 178   # four at most (160 crowns, 40 the cheapest) fit the row
-		row.add_child(Kit.hbox(6, [Kit.icon(main.pictures.picture(d), 48), nm]))
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var chip := Kit.hbox(6, [Kit.icon(main.pictures.picture(d), 48), nm])
+		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(chip)
 		for k in ["f" + d.faction, "e" + d.element]: n[k] = int(n.get(k, 0)) + 1
+	for i in range(run.pool.size(), 4):   # four columns: 160 crowns buy four buildings at most
+		var gap := Kit.hbox(0)
+		gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(gap)
 	v.add_child(row)
 	var keys := n.keys()
 	keys.sort_custom(func(a, b): return (a[0] > b[0]) if a[0] != b[0] else n[a] > n[b])
