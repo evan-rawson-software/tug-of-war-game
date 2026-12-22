@@ -10,6 +10,8 @@ markets", 2026-12-22). Everything in it comes to every battle ("No limit").
   after ring around that block.
 - A building joins the deck only when it has a place. It goes to the snuggest free one by itself. With none, it waits until
   the player has moved, turned or sold something; then Take or Buy takes it, where the player put it.
+- On difficulty tier 2 and up, rubble covers 4 tiles of the first block (`run.bag.rubble`). It never moves or clears, and `open` still
+  counts those tiles.
 - Selling pays half the price, any time between battles (not in the starting shop, nor while a battle is set up). Never the
   last building, and never the last one that sends units.
 - The Wayfarer's Market sells Extra room: tiles open at once, the price rises with every purchase.

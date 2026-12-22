@@ -106,7 +106,7 @@ func _fill() -> void:
 		h.add_child(_build_icons(r))
 		h.add_child(Kit.label("Floor %d" % int(r.floor_reached), ""))
 		var tier := clampi(int(r.get("tier", 0)), 0, Run.TIERS().size())
-		if tier: h.add_child(Kit.label(Icons.ROMAN[tier], "Subhead"))
+		if tier: h.add_child(Kit.icon(Icons.tier(Run.TIERS()[tier - 1].id, 80), 40, "Tier %s" % Icons.ROMAN[tier]))
 		h.add_child(Kit.spacer(0, 0, true))
 		h.add_child(Kit.label(_day(str(r.started_at)), "Sub"))
 		for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER

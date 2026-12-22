@@ -13,9 +13,9 @@ func music() -> String: return "title"
 func enter(_d := {}) -> void:
 	main.stage.show_scene("title", {}, "title")
 	_sel = main.progress.last
-	var col := Kit.vbox(56)
+	var col := Kit.vbox(48)
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.offset_top = 70; col.offset_bottom = -132
+	col.offset_top = 40; col.offset_bottom = -132
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	col.add_child(Kit.ribbon("Difficulty"))
@@ -35,7 +35,7 @@ func _card(row: Control, i: int) -> void:
 	var locked: bool = i > main.progress.open
 	var b := Kit.btn("", "clear", choose.bind(i), "", "deny" if locked else "page")
 	b.name = "Tier%d" % i
-	b.custom_minimum_size = CARD
+	b.custom_minimum_size = Vector2(CARD.x, CARD.y + 420 * (GameSettings.text_scale() - 1.0))   # room for larger text
 	if locked: b.tooltip_text = "Beat the last boss on %s" % ("Normal" if i == 1 else "tier %s" % Icons.ROMAN[i - 1])
 	var back := Panel.new()
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE

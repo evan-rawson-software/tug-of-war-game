@@ -1146,7 +1146,7 @@
    {"id": "spoils", "name": "Spoils of War", "text": "Elites and the mid-run boss carry a relic you can win.", "relics": ["r_lone", "r_pennant", "r_skyhook"]},
    {"id": "rubble", "name": "Dead Weight", "text": "Rubble fills 4 tiles of your inventory.", "shapes": [["###", "#.."], ["###", "..#"], ["###", ".#."], ["##.", ".##"], [".##", "##."]]},
    {"id": "sight", "name": "Watchful Foes", "text": "Enemies see your base and build against it.", "dig": 0.8},
-   {"id": "weary", "name": "Weary Champions", "text": "From the mid-run boss on, the building that dealt the most damage sits out your next battle."},
+   {"id": "weary", "name": "Weary Champions", "text": "From the mid-run boss on, your top damage dealer sits out the next battle."},
    {"id": "twin", "name": "Twin Crowns", "text": "The last boss has both boss rules."}
   ],
   "NAMES": {
