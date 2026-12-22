@@ -264,16 +264,16 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
     const top = Object.entries(r.buildings || {}).sort((a, b) => b[1].brought - a[1].brought || b[1].damage - a[1].damage).slice(0, 3).map(([id]) => esc(nameOf(id)));
     const battles = (r.battles || []).map(b => `<tr><td>${b.floor}</td><td>${TYPE[b.type] || esc(b.type)}: ${esc(b.enemy)}</td><td>${b.won ? 'Won' : b.quit ? 'Quit' : b.reloaded ? 'Reloaded' : 'Lost'}</td><td class="n">${b.rounds || '–'}</td><td class="n">${num(b.kills)}</td></tr>`).join('');
     return `<details class="row chRun"><summary><span class="chRes ${cls}">${label}</span><div class="grow"><div><b>Floor ${r.floor_reached} of ${r.floors_total}</b> · ${build}</div>` +
-      `<div class="meta">${day(r.started_at)} · ${dur(r.play_seconds)} · ${r.battles_won} won, ${r.battles_lost} lost · seed ${r.seed}</div></div></summary>` +
-      `<div class="chMore"><div><b>Most brought:</b> ${top.length ? top.join(', ') : 'none brought yet'}${r.pool && r.pool.length ? ` <span class="mute">(${r.pool.length} in the pool)</span>` : ''}</div>` +
+      `<div class="meta">${day(r.started_at)} · ${dur(r.play_seconds)} · ${r.battles_won} won, ${r.battles_lost} lost</div></div></summary>` +
+      `<div class="chMore"><div><b>Most brought:</b> ${top.length ? top.join(', ') : 'none brought yet'}</div>` +
       `<div class="mute">Kills ${num(r.kills)} · damage ${num(r.damage)} · crowns earned ${num(r.crowns_earned)} · relics ${(r.relics || []).length} · lives left ${r.lives_left}</div>` +
       (battles ? `<table><tr><th>Floor</th><th>Enemy</th><th>Result</th><th class="n">Rounds</th><th class="n">Kills</th></tr>${battles}</table>` : '<div class="mute">No battles fought.</div>') +
-      (r.partial ? '<div class="mute small">Started before Run history was added, so the start of this run is missing.</div>' : '') + '</div></details>';
+      (r.partial ? '<div class="mute small">The start of this run is missing.</div>' : '') + '</div></details>';
   }
   function renderRuns(body) {
     const list = (store.active ? [store.active] : []).concat(store.runs);
-    if (!list.length) { body.insertAdjacentHTML('beforeend', '<div class="stone chEmpty"><b>No runs yet.</b><div class="mute">Start a run and it shows up here, battle by battle.</div></div>'); return; }
-    body.insertAdjacentHTML('beforeend', `<div class="mute small" style="margin:0 0 6px">${list.length === 1 ? 'Your run so far. Tap it to see its battles.' : 'Your last ' + list.length + ' runs, newest first. Tap a run to see its battles.'}</div>` + list.map(runRow).join(''));
+    if (!list.length) { body.insertAdjacentHTML('beforeend', '<div class="stone chEmpty"><b>No runs yet.</b></div>'); return; }
+    body.insertAdjacentHTML('beforeend', list.map(runRow).join(''));
   }
   function topList(title, rows, empty) {
     return `<div class="secH"><span>${title}</span></div><div class="stone chTop">` + (rows.length ? rows.join('') : `<div class="mute">${empty}</div>`) + '</div>';
@@ -298,25 +298,25 @@ details.row.chRun{display:block;padding:0;margin-bottom:8px}
     const B5 = Object.entries(t.buildings || {});
     const fav = B5.filter(e => e[1].brought).sort((a, b) => b[1].brought - a[1].brought || b[1].wins_with - a[1].wins_with).slice(0, 5)
       .map(([id, r]) => `<div class="r"><div class="grow">${dot(FCOL[(DEF[id] || {}).faction])}${esc(nameOf(id))}<div class="mute small">${num(r.wins_with)} ${r.wins_with === 1 ? 'win' : 'wins'} in ${num(r.brought)} ${r.brought === 1 ? 'battle' : 'battles'}</div></div><b>${num(r.brought)}</b></div>`);
-    body.insertAdjacentHTML('beforeend', topList('Favourite buildings', fav, 'Bring buildings to battles and your favourites show up here.'));
+    body.insertAdjacentHTML('beforeend', topList('Favourite buildings', fav, 'None yet.'));
     const dead = B5.filter(e => e[1].kills).sort((a, b) => b[1].kills - a[1].kills).slice(0, 5)
       .map(([id, r]) => `<div class="r"><div class="grow">${esc(unitOf(id) ? unitOf(id) + 's' : nameOf(id))}<div class="mute small">from ${esc(nameOf(id))} · ${num(r.damage)} damage</div></div><b>${num(r.kills)}</b></div>`);
-    body.insertAdjacentHTML('beforeend', topList('Deadliest units (kills)', dead, 'No kills yet.'));
+    body.insertAdjacentHTML('beforeend', topList('Deadliest units (kills)', dead, 'None yet.'));
     const wins = Object.entries(t.wins_by_faction || {}).sort((a, b) => b[1] - a[1]);
-    body.insertAdjacentHTML('beforeend', topList('Runs won by faction', wins.map(([f, n]) => `<div class="r"><div class="grow">${dot(FCOL[f])}${esc(f)}</div><b>${num(n)}</b></div>`), 'Win a run and the faction your pool leaned on shows up here.'));
+    body.insertAdjacentHTML('beforeend', topList('Runs won by faction', wins.map(([f, n]) => `<div class="r"><div class="grow">${dot(FCOL[f])}${esc(f)}</div><b>${num(n)}</b></div>`), 'None yet.'));
     const wrap = doc.createElement('div'); wrap.style.cssText = 'margin-top:16px;text-align:center';
     const clr = doc.createElement('button'); clr.className = 'btn'; clr.id = 'btnChClear'; clr.textContent = 'Clear run history';
     clr.onclick = () => {
       const n = now();
       if (n - clearArmed < 6000) { clearArmed = 0; store = newStore(); if (root.__run && root.__run.phase !== 'over') startRun(store, root.__run, n); save(); render(); return; }
-      clearArmed = n; clr.textContent = 'Tap again: deletes every record on this device';
+      clearArmed = n; clr.textContent = 'Tap again to delete it all';
       setTimeout(() => { if (clearArmed === n) { clearArmed = 0; clr.textContent = 'Clear run history'; } }, 6000);
     };
     wrap.appendChild(clr); body.appendChild(wrap);
   }
   function render() {
     const body = $('chBody'); body.innerHTML = '';
-    body.insertAdjacentHTML('beforeend', '<div class="banner"><h2>Run history</h2><div class="sub">Every run you play, and your lifetime totals. Kept on this device.</div></div>');
+    body.insertAdjacentHTML('beforeend', '<div class="banner"><h2>Run history</h2></div>');
     const tabs = doc.createElement('div'); tabs.id = 'chTabs'; tabs.className = 'picks'; tabs.setAttribute('role', 'tablist');
     [['runs', 'Runs'], ['totals', 'Totals']].forEach(([k, label]) => {
       const b = doc.createElement('button'); b.className = 'btn'; b.id = 'chTab-' + k; b.textContent = label;

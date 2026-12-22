@@ -310,7 +310,7 @@
   // ---------- the Settings menu ----------
   const GEAR = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#D9A441" d="M10.3 2h3.4l.5 2.6c.7.2 1.4.5 2 .8l2.2-1.5 2.4 2.4-1.5 2.2c.3.6.6 1.3.8 2l2.6.5v3.4l-2.6.5c-.2.7-.5 1.4-.8 2l1.5 2.2-2.4 2.4-2.2-1.5c-.6.3-1.3.6-2 .8l-.5 2.6h-3.4l-.5-2.6c-.7-.2-1.4-.5-2-.8l-2.2 1.5-2.4-2.4 1.5-2.2c-.3-.6-.6-1.3-.8-2L2 13.7v-3.4l2.6-.5c.2-.7.5-1.4.8-2L3.9 5.6l2.4-2.4 2.2 1.5c.6-.3 1.3-.6 2-.8z"/><circle cx="12" cy="12" r="3.3" fill="#1C1A21"/></svg>';
   const CSS = `
-#gaSettings{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,5,9,.72)}
+#gaSettings{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(6,5,9,.2)}
 #gaSettings .gaBox{width:100%;max-width:420px;padding:16px 16px 14px;display:flex;flex-direction:column;gap:12px;color:#EDE6D6;background:linear-gradient(180deg,#2A2630,#1A1820);border:2px solid #8A6A2E;border-radius:10px;box-shadow:inset 0 1px 0 rgba(255,220,150,.12),inset 0 0 0 1px rgba(0,0,0,.6),0 0 0 1px #000,0 10px 30px rgba(0,0,0,.7)}
 #gaSettings .gaBox:focus{outline:none}
 #startBarSettings{margin-right:auto}
@@ -343,7 +343,6 @@
         <label class="gaRow"><b>Music</b><output id="gaMusicV"></output><input type="range" id="gaMusic" min="0" max="100" step="1"></label>
         <label class="gaRow"><b>Battle sounds</b><output id="gaSfxV"></output><input type="range" id="gaSfx" min="0" max="100" step="1"></label>
         <button type="button" class="gaBtn" id="gaMute" aria-pressed="false"></button>
-        <p class="gaNote">Let go of the Master or Battle sounds slider to hear a sample.</p>
         <button type="button" class="gaBtn" id="gaCredits">Music credits</button>
         <div id="gaCreditList" hidden></div>
         <button type="button" class="gaBtn gaDone" id="gaDone">Done</button>
