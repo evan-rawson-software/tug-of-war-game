@@ -237,8 +237,7 @@ func _choose(v: Dictionary) -> Array:
 	var me: int = c.me
 	if c.phase == "loadout":
 		if c.ready[me]: return []
-		var keys: Array = v.pool.map(func(e): return e.key)
-		return ["ready", [keys.slice(0, int(Run.CFG().loadout))]]
+		return ["ready", [v.pool.map(func(e): return e.key)]]
 	if c.phase == "battle": return []
 	if c.phase != "prep" and c.phase != "vote": return []
 	var o = v.get("offer")

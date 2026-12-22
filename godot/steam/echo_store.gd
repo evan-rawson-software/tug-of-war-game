@@ -12,6 +12,7 @@ extends RefCounted
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Run := preload("res://godot/run/run.gd")
 
 const TRAINING_PATH := "res://godot/data/training_echoes.json"
 const FORMAT := 1                 # bump when the meaning of the detail ints or the file packing changes
@@ -75,34 +76,10 @@ static func rules_version() -> String:
 static func board_name(floor_n: int) -> String:
 	return "echo-v%s-floor%02d" % [rules_version().trim_prefix("r"), floor_n]
 
-# ---------- building ids (run variants like "o_earth#-#Orcs#Light", as run.js defForId) ----------
+# ---------- building ids (run variants like "o_earth#-#Orcs#Light", rolled copies and second copies): run.gd reads them ----------
 static func def_for_id(id: String):
 	GD.ensure()
-	if GD.DEF.has(id):
-		return GD.DEF[id]
-	var p := id.split("#")
-	if p.size() != 4 or not GD.DEF.has(p[0]) or not p[2] in GD.FACTIONS or not p[3] in GD.ELEMENTS or not p[1] in ["-", "A", "B"]:
-		return null
-	var base: Dictionary = GD.DEF[p[0]]
-	if base.get("base") != null:
-		return null
-	var d: Dictionary
-	if base.faction == p[2] and base.element == p[3]:
-		d = base
-	else:
-		var vid := "%s#-#%s#%s" % [base.id, p[2], p[3]]
-		if GD.DEF.has(vid):
-			d = GD.DEF[vid]
-		else:
-			d = base.duplicate()
-			d.id = vid
-			d.base = base.id
-			d.faction = p[2]
-			d.element = p[3]
-			GD.DEF[vid] = d
-	if d.id != id:
-		GD.DEF[id] = d
-	return d
+	return Run.defForId(id)
 
 # ---------- strength score (the demo's placeholder formula) ----------
 # run: {pool = [{id, head}], relics = [], tower = {bought}, lives}, the same fields as the demo's run state
