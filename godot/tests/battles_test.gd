@@ -10,6 +10,7 @@ func run() -> bool:
 	_paths()
 	_path_rules()
 	_lane_end()
+	_long_fights()
 	return true
 
 # a unit summoned past the end of the lane is back on it after its turn, also when it only stands there: after a tick the
@@ -29,6 +30,24 @@ func _lane_end() -> void:
 		Sim.tick(st, float(GD.CFG.dt))
 		after.append([a.pos, a.lat, b.pos, b.lat])
 	ok(after[0] == after[1], "a unit summoned past the lane's end is put back at once: %s" % [after])
+
+# longer rounds (CFG.longStep, 0: off): from round longFrom on each round lasts that many seconds more than the last
+func _long_fights() -> void:
+	var was: float = GD.CFG.longStep
+	for step in [0, 2]:
+		GD.CFG.longStep = step
+		for x in [[1, 0], [19, 0], [20, 1], [24, 5], [40, 21]]:
+			var st := Sim.newBattle(["h_fire"], Sim.rollEnemy(1))
+			st.round = x[0]
+			var secs: float = GD.CFG.roundTime + step * x[1]
+			ok(near(Sim.roundTime(st), secs), "round %d lasts %s s" % [x[0], Sim.roundTime(st)])
+			Sim.startRound(st)
+			var ticks := 0
+			while st.phase == "combat" and ticks < 3000:
+				Sim.tick(st, float(GD.CFG.dt))
+				ticks += 1
+			ok(absf(ticks * GD.CFG.dt - secs) < 0.2, "round %d took %.1f s" % [x[0], ticks * GD.CFG.dt])
+	GD.CFG.longStep = was
 
 func buy(st: Dictionary, r: Value.Rand, ids: Array) -> void:
 	var side: Sim.SideState = st.sides[0]
@@ -55,7 +74,7 @@ func _random(n: int) -> void:
 			while st.phase == "combat" and ticks < 2000:
 				Sim.tick(st, float(GD.CFG.dt))
 				ticks += 1
-			ok(ticks <= roundi(GD.CFG.roundTime / GD.CFG.dt) + 1, "a round ends in time")
+			ok(ticks <= roundi(Sim.roundTime(st) / GD.CFG.dt) + 1, "a round ends in time")
 			ok(st.units.all(func(u): return is_finite(u.hp) and is_finite(u.pos) and is_finite(u.lat) and u.pos >= 0 and u.pos <= GD.CFG.laneLen and absf(u.lat) <= GD.CFG.laneHalf), "every unit is on the lane")
 			ok(st.sides.all(func(x): return is_finite(x.gold) and x.gold >= 0 and is_finite(x.towerHp)), "gold and towers are numbers")
 		if st.phase == "over":

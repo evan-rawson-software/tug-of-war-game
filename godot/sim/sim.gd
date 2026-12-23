@@ -304,7 +304,7 @@ class PosIndex:
 
 	func load(st: Dictionary) -> void:
 		var G: Dictionary = GD.CFG
-		laneLen = G.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime
+		laneLen = G.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime + G.longStep * maxi(0, st.round - int(G.longFrom) + 1)   # roundTime(st)
 		splashCap = int(G.splashCap)
 		abReach = maxf(G.abNear, maxf(G.stompR, G.challengeR))
 		elves.clear(); storm.clear(); swift.clear()
@@ -1709,6 +1709,11 @@ static func fightsAir(u: Unit) -> bool:
 
 static func aimable(e: Unit, air: bool) -> bool:
 	return not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and (not e.flying or air or e.pinT > 0)
+
+# how long this round's fighting lasts: from round longFrom on, each round gets longStep seconds more than the last (0: never).
+# In long battles one army wipes out the other nearly every round, and the clock stops the winners just short of the tower
+static func roundTime(st: Dictionary) -> float:
+	return C("roundTime") + C("longStep") * maxi(0, st.round - int(C("longFrom")) + 1)
 
 static func heal(u: Unit, x: float) -> void:
 	if u.dead or u.witherT > 0 or not (x > 0):

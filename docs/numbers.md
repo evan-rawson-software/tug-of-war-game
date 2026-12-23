@@ -69,6 +69,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `meetGap` | The front lines count as met when they are this close. |
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
+| `longFrom`, `longStep` | Longer rounds: from this round on, each round lasts this many seconds more than the last (0: off). A test for battles of 30 rounds and more; +2 ended all of them by round 28 in 200 test runs. |
 | `stakesTiles`, `latticeReach`, `loneN`, `loneEvery`, `pennantStep` | The rule relics: Surveyor's Stakes' extra tiles, Lattice Compass's reach (Evan: 2), Lone Banner's extra units and how often, Mixed Ranks Pennant's damage for each kind. |
 | `swarmN`, `swarmHp`, `lastStandAt`, `lastStandDmg` | The boss rules: Swarm Lord's extra units and their health, Last Stand's share of tower life and its damage. Both eased by Evan's "Ease the ramp" (2026-12-19), then partly put back by balance pass 4. |
 | `gateAt` | The last boss's second phase begins when his tower is down to this share of its life. What is left is then the Ashen Warlord's own life; the rest of him is in `SUMMONS.warlord` (its `hp` is not used). |

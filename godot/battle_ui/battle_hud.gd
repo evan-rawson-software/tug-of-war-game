@@ -960,10 +960,10 @@ func _round_refresh() -> void:
 		round_sub.text = "Build phase"
 		timer_bar.f = 0.0; timer_bar.visible = false
 	elif st.phase == "combat":
-		var left := maxf(0.0, Sim.C("roundTime") - st.t)
+		var left := maxf(0.0, Sim.roundTime(st) - st.t)
 		round_sub.text = "Combat · 0:%02d" % ceili(left)
 		timer_bar.visible = true
-		timer_bar.f = clampf(st.t / Sim.C("roundTime"), 0, 1)
+		timer_bar.f = clampf(st.t / Sim.roundTime(st), 0, 1)
 		timer_bar.queue_redraw()
 	else:
 		round_title.text = "Victory" if st.winner == 0 else "Defeat"
