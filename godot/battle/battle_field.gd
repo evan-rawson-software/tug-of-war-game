@@ -391,7 +391,8 @@ func boulder(K) -> void:
 	var r: Callable = K.r
 	var s: float = 0.9 + r.call() * 0.6
 	K.add(K.lumpy(s, 0.16), P.rock, "stone", Vector3(0, s * 0.45, 0), Vector3(0, r.call() * 6, 0), Vector3(1.2, 0.8, 1))
-	K.add(K.lumpy(s * 0.75, 0.14, 1, true), P.moss, "leaf", Vector3(0.1, s * 0.92, 0), Vector3.ZERO, Vector3(1.25, 0.28, 1.05))
+	# a cap of moss over its top: any lower and only the rim shows, and the rock looks hollow
+	K.add(K.lumpy(s * 0.75, 0.14, 1, true), P.moss, "leaf", Vector3(0.1, s * 1.1, 0), Vector3.ZERO, Vector3(1.1, 0.36, 0.95))
 	for i in 4:
 		var a: float = r.call() * TAU
 		K.add(K.lumpy(0.12 + r.call() * 0.12, 0.3, 0), P.stoneD, "stone", Vector3(sin(a) * s * 1.3, 0.06, cos(a) * s * 1.1))

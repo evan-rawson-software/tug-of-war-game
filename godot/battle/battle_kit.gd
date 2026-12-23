@@ -180,6 +180,14 @@ static func material(hex: String, k: String, rep := Vector2.ONE) -> Material:
 	return m
 
 # ---------- baking: one surface per paint ----------
+# a mesh as bake() needs it: SurfaceTool.append_from drops the shapes with no index when one of the same paint has one
+static func indexed(m: Mesh) -> Mesh:
+	if m.surface_get_arrays(0)[Mesh.ARRAY_INDEX] != null: return m
+	var st := SurfaceTool.new()
+	st.create_from(m, 0)
+	st.index()
+	return st.commit()
+
 func bake() -> ArrayMesh:
 	var by := {}
 	for p in parts:
@@ -190,7 +198,7 @@ func bake() -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for p in by[key]:
-			st.append_from(p[0], 0, p[1])
+			st.append_from(indexed(p[0]), 0, p[1])
 		var arrays := st.commit_to_arrays()
 		if arrays[Mesh.ARRAY_VERTEX] == null or (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			continue
