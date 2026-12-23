@@ -251,6 +251,21 @@ Bugs found and fixed: the battle report and the armor tips said "Unarmored armor
 
 Fixed after it (Evan, "Do all of them simultaneously", on five ideas for better critic scores): "What beat you" now says when flyers won because none or few of your units could hit them, which passes 13 to 15 all reported. It also says when enemy armor halved nearly all your damage. In 185 lost test battles, that was so in 25; without the resistance 14 of those 25 would have been won, against 1 of 25 when only the luck changed. Wording: `docs/ui-wording.md`. Balance is untouched: the same test runs come out identical.
 
+## Sixteenth playtest (critic pass 16, 2026-12-23): 4 live runs, 300 test runs plus 405 fights under each twist
+
+Played 2954466, which holds the nine battle twists, the Ashen Warlord, the five difficulty tiers, tougher second-half enemies and counts on relic cards. Verdict "Would try a few runs" again, the closest yet. Challenge went up (3 to 4), the rest held. Live runs: two won on Normal (10 to 1 and 8 to 2), one lost on tier I (6 to 4), one lost at the last boss on tier V (6 to 4). Report: `docs/critic-pass-16-report.md`.
+
+Problems:
+1. The run still gets easier as it goes. Second-half battles won live: 15 of 20 (16 of 16 in pass 15), 9 of 10 on Normal. 42% of the test runs that reach the last boss lost nothing in the second half (40% in pass 15).
+2. The Warlord comes out when there's nothing to answer him with: a climax in one of three live boss fights. In test runs 43% of the fights are over within a round of him, and in two thirds of the wins the tower loses nothing after he comes out.
+3. Inventory shape turns down more buildings than the player does, and "Make room" doesn't say which sale would help.
+
+Measured: a twist flips who wins in 18% of second-half fights (Rust Moon 31%, Empty Veins 22%, Masons' Strike 13%, Thick Fog 11%); fights with one are won 76% of the time, the same fights without 78%. The last boss is won 62% with the Warlord, 65% without.
+
+Tried in test runs, not in the game (68 last boss fights, same seeds): when the gate bursts, the building with the most damage burns on each side and its gold comes back ("Ashfall"). 67% won against 60% today, within chance; 252 gold instead of 122 for that build phase and 1.6 buildings placed instead of 1.2. Paying both sides 200 to 450 gold and burning nothing changed almost nothing (52 fights). Not decided yet.
+
+Bugs found and fixed: the battle report left out the Ashen Warlord; the resting building's moon came off when turned; Weary Champions could leave you without units; the counter after a loss under Rust Moon aimed at armor nobody had; the unlocked tier's board covered the deck at larger text sizes; the enemy's mine under Empty Veins read "Not upgraded yet"; the chosen card in the hand hid its level and number; the crowns won covered a prize.
+
 ## Lost weapon parts in battle (2026-12-23)
 
 Found while taking pictures of the Paladin: its hammer had no handle in battle, so the head floated. The script that makes the light copies cut the models without joining their texture seams, so thin parts shrank to slivers. 19 of 44 Warband units and 14 of 34 Classic ones had lost part of what they hold: bowstrings and arrows, spear, lance and staff shafts, sword and hammer grips, flag poles. All 78 light copies are made again with those parts kept (`tools/blender/lod_cut.py`), and `unit_models_test.gd` now checks it. Numbers and fights are untouched.
