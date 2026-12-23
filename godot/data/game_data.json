@@ -1194,6 +1194,7 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "+1 unit every 3 rounds", "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at half life, fire takes both armies and he comes out to fight. Kill him to win."},
+  "PROVING": {"on": true},
   "ASHFALL": {"on": true, "name": "Ashfall", "text": "the fire also burns the best building of each base and pays back its gold."},
   "EVENTS": [
    {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle and take 2 relics", "cost": "That battle is an elite", "text": "Win and take 2 relics."},
@@ -1255,7 +1256,7 @@
    "currency": "Crowns",
    "startShop": "The Quartermaster",
    "shop": "Wayfarer's Market",
-   "upgradeNode": "Tempering Anvil",
+   "upgradeNode": "Tempering Anvil", "proving": "Proving Ground",
    "boss": "The Ashen Warlord",
    "midboss": "The Iron Regent",
    "mirror": "Your Reflection",

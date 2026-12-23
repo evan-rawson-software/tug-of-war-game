@@ -29,10 +29,10 @@ static func title(n: Dictionary) -> String:
 	if n.get("echo") != null: return n.echo.name
 	if n.get("enemy") != null: return n.enemy.name
 	var N: Dictionary = Run.NAMES()
-	return {"shop": N.shop, "event": "Event", "upgrade": N.upgradeNode, "camp": N.camp}.get(n.type, str(n.type))
+	return {"shop": N.shop, "event": N.proving if n.has("dare") else "Event", "upgrade": N.upgradeNode, "camp": N.camp}.get(n.type, str(n.type))
 
 static func act_word(n: Dictionary) -> String:
-	return "Fight" if Run.isFight(n) else ACT.get(n.type, "Go")
+	return "Fight" if Run.isFight(n) else "Enter" if n.has("dare") else ACT.get(n.type, "Go")
 
 static func tower_life(n: Dictionary) -> int:
 	var extra = n.echo.tower.get("hp", 0) if n.get("echo") != null else (n.enemy.get("adv", {}) if n.enemy.get("adv") != null else {}).get("towerHp", 0)
@@ -95,6 +95,12 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				if GD.RUN.ASHFALL.on: _rule(v, GD.RUN.ASHFALL.name, GD.RUN.ASHFALL.text)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
+	elif n.has("dare"):   # the Proving Ground says what it dares you to
+		var e: Dictionary = Run.EVENT(n.dare)
+		var h := Kit.hbox(12, [Kit.icon(Icons.dare(n.dare, 96), 44)])
+		h.name = "Dare"
+		v.add_child(h)
+		_rule(h, e.name, "%s.\n%s." % [e.gain, e.cost])   # "your next battle": the fight isn't here
 	else:
 		_line(v, GIVES.get(n.type, ""))
 	if not reachable: return P

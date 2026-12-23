@@ -457,7 +457,55 @@ static func makeMap(run: Dictionary) -> Dictionary:
 		if n.type == "midboss" and others.size():
 			n.enemy.rule = others[int(n.enemy.seed) % others.size()].id
 	Sim.Twists.deal(run, floors)
+	provingGround(run, floors)
 	return {"floors": floors}
+
+# the Proving Ground (Evan, 2026-12-23: "Yes, build it"): one event stop between the two bosses is a dare the map names from the
+# start, on n.dare. There is a stop before it from which another road leaves, so it can be passed by. When a map has no such
+# event, a market or an anvil makes room for one. The picks have their own numbers, so the rest of the run stays what its seed
+# makes it. Co-op calls it again for the team, which only meets the dares about your own deck.
+static func provingGround(run: Dictionary, floors: Array) -> void:
+	if not GD.RUN.PROVING.on: return
+	var plan: Array = CFG().floorPlan
+	var can := []
+	for f in range(plan.find("midboss") + 1, plan.size() - 1):
+		for n in floors[f]:
+			n.erase("dare")
+			if floors[f - 1].any(func(p): return p.next.size() > 1 and _has_num(p.next, n.id)): can.append(n)
+	var spots := can.filter(func(n): return n.type == "event")
+	if spots.is_empty(): spots = can.filter(func(n): return n.type == "shop" or n.type == "upgrade")
+	if spots.is_empty(): return
+	var rng = run.rng
+	run.rng = to_i32(int(run.seed) ^ 0x3c6ef372)
+	var n: Dictionary = spots[ri(run, spots.size())]
+	var w: Dictionary = CFG().eventWeights
+	var elites := _nextFights(floors, n).all(func(x): return x.type == "elite")
+	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id):
+		return float(w.get(id, 0)) > 0 and not (id == "gauntlet" and elites) and (id in TEAM_DARES or not run.get("team", false)))
+	if ids.size():
+		n.type = "event"
+		n.dare = pickWeighted(run, ids, func(k): return w[k])
+	run.rng = rng
+
+# the stops of the next battle on every way from this one
+static func _nextFights(floors: Array, n: Dictionary) -> Array:
+	var byId := _byId(floors)
+	var at: Array = n.next.map(func(id): return byId[int(id)])
+	var out := []
+	while at.size():
+		var next := []
+		for x in at:
+			if isFight(x): out.append(x)
+			else: next.append_array(x.next.map(func(id): return byId[int(id)]))
+		at = next
+	return out
+
+# the dare the Proving Ground holds: no other event of the run offers it
+static func provingDare(run: Dictionary) -> String:
+	for row in run.map.floors:
+		for n in row:
+			if n.has("dare"): return n.dare
+	return ""
 
 # a third rest site (Evan, 2026-12-21): one stop on a non-battle floor of act two is a rest site too, so the paths through it
 # have three (the two below the bosses are on every path)
@@ -1280,13 +1328,14 @@ static func headStart(run: Dictionary, e, where = null) -> bool:
 # The dares (RUN.EVENTS): a harder next battle for a bigger prize, to take or to leave. eventWeights says how often each comes up
 # beside the "old" events below (an upgrade or a new tag); 0 takes one out of the game. A run meets each of them once, and has one
 # dare at a time. run.dare is the one taken: its id, the stops where that battle can be, and what it needs until then.
+const TEAM_DARES := ["oath", "duel"]
 static func eventOpen(run: Dictionary, id: String) -> bool:
 	if run.get("eventsMet") != null and run.eventsMet.has(id) or run.get("dare") != null:
 		return false
 	var to := dareStops(run)
 	if to.is_empty(): return false
 	# co-op: the battle and the tower are the team's, so only a dare about your own deck
-	if run.get("team", false) and not (id in ["oath", "duel"]): return false
+	if run.get("team", false) and not (id in TEAM_DARES): return false
 	match id:
 		"gauntlet": return to.any(func(n): return n.type != "elite")
 		"oath":
@@ -1340,9 +1389,12 @@ static func _endDare(run: Dictionary, at = null) -> void:
 
 static func makeEvent(run: Dictionary) -> Dictionary:
 	var w: Dictionary = CFG().eventWeights
-	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and eventOpen(run, id))
+	var here = node(run, run.at)
+	var held: String = here.dare if here != null and here.has("dare") else ""   # the Proving Ground: a dare, the one the map shows unless your deck can't take it
+	var kept := provingDare(run) if held == "" else ""
+	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and eventOpen(run, id))
 	if ids.size():
-		var id: String = pickWeighted(run, ["old"] + ids, func(k): return w[k])
+		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return w[k])
 		if id != "old":
 			if run.get("eventsMet") == null:
 				run.eventsMet = []
