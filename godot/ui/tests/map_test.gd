@@ -167,6 +167,7 @@ func picking() -> void:
 			ok(Rect2(Vector2(0, 96), s.size - Vector2(0, 96)).encloses(r), "the pop-up is on screen (%s)" % r)
 			ok(not s._map.card.intersects(s._map.stop_rect(id)), "the pop-up doesn't cover its stop")
 			for k in Run.reachable(main.run): ok(not s._map.card.intersects(s._map.stop_rect(int(k))), "nor a stop you can go to")
+	await proving()
 	main.instant = false
 	# the controller walks from stop to stop to the far end, and the map comes along
 	await open(a_run(3, 0))
@@ -184,6 +185,24 @@ func picking() -> void:
 	# the map drawn again in place keeps its place
 	s._set_view(700); main.show_screen("map", {}, true); await frames(2); s = main.screen
 	ok(s._view == 700, "the same map drawn again stays where it was")
+
+# the Proving Ground's pop-up leaves the ways to it and on from it clear (it stood on two of the three stops that led there)
+func proving() -> void:
+	var covered := 0
+	var road := 0
+	var n := 0
+	for sd in 10:
+		await open(a_run(200 + sd, 0))
+		var m = s._map
+		for id in m.stop_ids():
+			if not m._node[id].has("dare"): continue
+			n += 1
+			s._scout(id); await frames(1)
+			for r in m._roads:
+				if r.x != id and r.y != id: continue
+				if m.card.intersects(m.stop_rect(r.y if r.x == id else r.x)): covered += 1
+				for p in m._roads[r]: if m.card.has_point(m._xf * p): road += 1
+	ok(n >= 8 and covered <= 2 and road <= 16, "over %d Proving Grounds the pop-ups hide %d stops joined to them and %d steps of road" % [n, covered, road])
 
 func other_runs() -> void:
 	# a run saved before the camp stood in front of the mid-run boss: that floor taken out

@@ -173,27 +173,32 @@ func stop_rect(id: int) -> Rect2:
 	return r.grow_side(SIDE_TOP, 58 if _node[id].type == "boss" else 24) if _node[id].type in ["boss", "midboss"] else r
 
 # ---------- where a pop-up of this size hides the least ----------
-# It must leave the stop itself and the stops you can go to clear, then the road ahead of that stop, then the rest of the
-# way to the boss; stops you have passed don't count. Near the stop beats far from it.
+# It must leave the stop itself and the stops you can go to clear, then the stops and roads that lead to it and on from it, the
+# nearest most, then the rest of the way to the boss; what you have passed doesn't count. Near the stop beats far from it.
 # room: the part of the map that shows on the screen, under the top bar
 func place_card(id: int, z: Vector2, room: Rect2, keep_off := Rect2()) -> Vector2:
-	var after := {}
-	var todo := [id]
-	while not todo.is_empty():
-		var x: int = todo.pop_back()
-		for m in _node[x].next:
-			if not after.has(int(m)):
-				after[int(m)] = true
-				todo.append(int(m))
+	var on_way := {}           # every stop on a way through this one
+	for ends in [[0, 1], [1, 0]]:
+		var todo := [id]
+		while not todo.is_empty():
+			var x: int = todo.pop_back()
+			for r in _roads:
+				if r[ends[0]] == x and not on_way.has(r[ends[1]]):
+					on_way[r[ends[1]]] = true
+					todo.append(r[ends[1]])
 	var weights := [[keep_off, 100.0]]   # the co-op team's strip under the top bar
 	for k in _pos:
 		if not room.intersects(stop_rect(k)): continue
 		var w := 0.0
 		if k == id: w = 100.0
 		elif _state[k] in ["next", "here"]: w = 40.0
-		elif _state[k] == "ahead": w = (4.0 + 6.0 / maxf(1.0, absf(_node[k].floor - _node[id].floor))) if after.has(k) else 5.0
+		elif _state[k] == "ahead": w = (4.0 + 6.0 / maxf(1.0, absf(_node[k].floor - _node[id].floor))) if on_way.has(k) else 5.0
 		else: w = 0.15
 		weights.append([stop_rect(k), w])
+	var by_it := PackedVector2Array()   # its own roads, a point every few steps
+	for r in _roads:
+		if (r.x == id or r.y == id) and _road_state(r) in ["ahead", "next"]:
+			for i in range(1, 25, 2): by_it.append(_xf * _roads[r][i])
 	var me := stop_pos(id)
 	var best := room.position
 	var least := INF
@@ -208,6 +213,9 @@ func place_card(id: int, z: Vector2, room: Rect2, keep_off := Rect2()) -> Vector
 				if cost >= least: break
 				if r.intersects(q[0]): cost += q[1]
 				elif q[1] < 100.0 and Geometry2D.get_closest_point_to_segment(q[0].get_center(), me, near).distance_to(q[0].get_center()) < q[0].size.x / 2: cost += 6.0   # its line would cross this stop
+			for p in by_it:
+				if cost >= least: break
+				if r.has_point(p): cost += 0.3
 			if cost < least:
 				least = cost
 				best = Vector2(x, y)
