@@ -367,7 +367,7 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 		if names[nm]: Looks.hull(_mesh_of(k.pool[0]).mesh)
 	# what a building or a fallen unit may call up: read now, not in the middle of the fight
 	# (the last boss only where he comes)
-	for q in GD.SUMMONS: if q != "warlord" or st.get("lord") != null or st.sides[1].rules.get("warlord"): kind(slug_of(GD.SUMMONS[q]))
+	for q in GD.SUMMONS: if q != "warlord" or st.get("lord") != null or (st.sides.size() > 1 and st.sides[1].rules.get("warlord")): kind(slug_of(GD.SUMMONS[q]))
 
 func _make(k: Kind) -> Node3D:
 	var n: Node3D = k.scene.instantiate()
