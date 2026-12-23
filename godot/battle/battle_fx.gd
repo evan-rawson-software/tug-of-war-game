@@ -80,6 +80,7 @@ var _shots: Array = []
 var _seen: Array = []
 var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
+signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, zap, bolt or tower_hit
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
 var abilities         # battle_abilities.gd: the units' ability effects and status markers
@@ -301,6 +302,7 @@ func _shooter(units, f: Dictionary):
 	return best
 
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
+	if f.k in ["zap", "bolt"]: heard.emit(f.k, Vector3(L.wx(f.pos if f.has("pos") else f.b.pos), 1.0, L.wz(f.lat if f.has("lat") else f.b.lat)))
 	match f.k:
 		"ab":
 			abilities.start(f, units)
@@ -321,6 +323,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			var col := Color(tw.T.glow)
 			_orb(tw.top, Vector3(L.wx(f.b.pos), 2.4 if f.fly else 1.0, L.wz(f.b.lat)), col, 0.4, true)
 			flash(tw.top, col, 1.6, 0.18)
+			heard.emit("tshot", tw.top)
 		"zap":
 			var p := Vector3(L.wx(f.b.pos), 1, L.wz(f.b.lat))
 			sparks(p, Color("#cfe8ff"), 6, 4, 0.3, 0.09); flash(p, Color("#9fd0ff"), 0.9, 0.15)

@@ -109,6 +109,9 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `eventUpgradeChance` | The share of events that temper a building instead of changing a tag. |
 | `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
 | `campLife` | Lives back at a rest site. |
+| `eventWeights` | How often each bargain comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every bargain at 0 events are as they were. A run meets each bargain once. |
+| `gauntletRelics` | The Thrown Gauntlet: relics you take from the elite. |
+| `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |
 
 `RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.BAG` is the inventory: `w` by `h` tiles, `start` open at first, `tiles` more for each buy at `price` plus `priceStep` for each one before, `perShop` times a market (Evan: "Limited space", "Buy it at markets").
 
@@ -116,4 +119,4 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 `RUN.TIERS` are the difficulty tiers in order; tier 3 has the rules of the first three. `id` ties a tier to its rule in the code, `name` and `text` are what the player reads, and the rest is that rule's own: `relics` (Spoils of War: what an enemy may carry besides its factions' relics), `shapes` (Dead Weight: the lumps of rubble, `#` for a tile), `dig` (Watchful Foes: the enemy digs its mine while its army is worth at least this share of yours; without sight it is 1). They sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To measure a tier: `sims.gd -- runs=400 tier=3`.
 
-`RUN.NAMES`, `RELICS`, `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.
+`RUN.NAMES`, `RELICS`, `EVENTS` (the bargains), `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.

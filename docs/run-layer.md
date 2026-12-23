@@ -21,6 +21,8 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
+- The Thrown Gauntlet (Evan, 2026-12-23: "I like the thrown gauntlet but not the others"; name by Claude): an event to accept or leave. Your next battle is an elite, on every way from here, and winning it gives 2 of its 3 relics. A run meets it at most once, never right before a boss, and not in co-op, where the map is the team's. `RUN_CFG.eventWeights` says how often it comes; 0 takes it out. Four more were drafted and turned down: The Twin Vow, The Moneylender's Key, The Grim Recruiter and The Bone Toll.
+- Relic offers lean (in since 2026-12-23): 2 of the 3 relics after an elite or the mid-run boss, and 1 of a market's 2, are drawn by how many different buildings you own of the relic's faction or element (a rule relic counts as 1 when your buildings can use it: an aura for Lattice Compass, a melee spawner for Skyhook Charm, two kinds of spawner for Mixed Ranks Pennant). The last place is open to every relic, and nothing looks at whether a relic would complete a bonus. The first market's cheap rule relic is one your buildings can use.
 - Scouting: every battle node shows the enemy's name, factions and tower life (not its elements or buildings).
 - Enemies: preset themed pool per encounter; pool of 3 buildings early, 4 for the mid-run boss, 6 later, 8 for elites and the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
 - Tower between battles: life and in-battle upgrades reset; shop upgrades raise its starting stats.
@@ -79,7 +81,8 @@ run = {
   map: { floors: [[node]] }, at, visited: [nodeId],
   offer,                              // see below, or null
   shop,                               // { items: [{ kind: 'building'|'relic'|'tower', id?, price, sold }] } or null
-  event,                              // { kind: 'retag'|'upgrade', title, text, ... } or null
+  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'bargain', id, title } or null
+  eventsMet?,                         // ids of RUN.EVENTS: the bargains this run has met
   battles: { won, lost }, result,     // result: null | 'won' | 'lost'
   log: [string]                       // short lines the screens can show ("Lost a life to ...")
 }
@@ -99,7 +102,7 @@ Functions:
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
 - `Run.shopBuy(run, i)`, `Run.shopSell(run, poolKey)`, `Run.sellValue(run, poolKey)`.
-- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start).
+- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; bargain: `{ key: 'yes' }`).
 - `Run.upgradeNode(run, poolKey)` (a head start).
 - `Run.campChoose(run, 'life'|'head'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'head'` a head start for `poolKey` (refused past `headMax`), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, head, shop }`, which can be chosen now.
 - `Run.leave(run)`: leave a shop, event, upgrade node or the camp back to `map`.

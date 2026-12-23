@@ -1092,6 +1092,9 @@
    "towerHp": 400,
    "towerDmg": 5,
    "eventUpgradeChance": 0.5,
+   "eventWeights": {"old": 2, "gauntlet": 1},
+   "gauntletRelics": 2,
+   "relicLean": {"win": 2, "shop": 1, "first": 1},
    "headStep": 1,
    "headStack": true,
    "headMax": 2,
@@ -1126,6 +1129,9 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "+1 unit every 3 rounds", "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at half life, fire takes both armies and he comes out to fight. Kill him to win."},
+  "EVENTS": [
+   {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle and take 2 relics", "cost": "That battle is an elite"}
+  ],
   "BOSS_RULES": [
    {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 50% health."},
    {"id": "laststand", "name": "Last Stand", "text": "once its tower drops below 40% life, its units deal 1.9x damage."}

@@ -6,6 +6,7 @@ extends "res://godot/ui/core/screen.gd"
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Bag := preload("res://godot/run/bag.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 
 var shelf: Shelf
@@ -45,11 +46,11 @@ func enter(_d := {}) -> void:
 			var r = Run.RELIC(id)
 			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
-		col.add_child(section("Take one relic"))
+		col.add_child(section("Take two relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take one relic"))
 		shelf = Shelf.new()
 		shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200})
 		col.add_child(centered(shelf))
-		main.stage.show_scene("spoils", {"defs": [], "relics": o.relics}, "relics%d@%s" % [int(run.seed), str(run.at)])
+		main.stage.show_scene("spoils", {"defs": [], "relics": o.relics}, "relics%d@%s/%d" % [int(run.seed), str(run.at), o.relics.size()])
 		_wire()
 		return
 	var rc: Dictionary = o.get("rerollCost", {})

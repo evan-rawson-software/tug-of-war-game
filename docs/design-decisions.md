@@ -252,6 +252,8 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 - Start: a starting shop (see Starting shop below).
 - Normal battle win: choose ONE of a 1 of 3 building or a 1 of 3 upgrade (a head start) for buildings you own. Relics are not offered on normal wins, so relics keep a cost.
 - Relics come only from elites, shops and the mid-run boss. There is no limit on how many you can hold.
+- Relic offers lean toward your deck (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas of which this is part; in the game since 2026-12-23): part of each offer is drawn by how many buildings you own of the relic's faction or element, and one place stays open to every relic. How it works: `docs/run-layer.md`.
+- The Thrown Gauntlet, an event to accept or leave: your next battle becomes an elite, and winning it gives 2 relics (Evan, 2026-12-23: "I like the thrown gauntlet but not the others", to five events drafted by Claude). Turned down: The Twin Vow, The Moneylender's Key, The Grim Recruiter and The Bone Toll.
 - Boss win: account experience, and it unlocks the next difficulty tier when beaten on your current highest tier. No in-run reward, since the run ends there. (Account experience waits for the Steam release. The tiers are built: see "Difficulty tiers" below.)
 - A 1 of 3 reward can be skipped for run currency.
 - A 1 of 3 offer can be rerolled for run currency; each reroll of the same offer costs more than the last.
@@ -420,6 +422,12 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 - Building details: a filled red heart, a plain sword, an archery target and a gust of wind for the four stats; no icons for spawners or unit types; the unit's name before its ability; the unit itself in 3D, attacking; the footprint drawn instead of "2x2"; the two upgrade paths side by side with "or" between them.
 - Rerolling, buying or taking refreshes the screen in place; it never goes dark.
 - Buildings that shared their unit's name are renamed: Boneyard (makes Bonehurlers) and Dawnfire Battery (makes the Dawn Cannon).
+
+## Sound effects (2026-12-22)
+Evan: "Consider what each sound effect is trying to represent", study similar recordings, "then reproduce the audio yourself so we can use it without copyright issues". No sound-generating AI ("No, just yours"). All of them are made by `tools/sound`.
+- He chose each one by ear on a listening page. In the game: 31 new sounds, among them Claws for bites, Hiss for bows, Burst for fire, Zap for tower shots, Mallet for placing and Two coins for buying (names are Claude's).
+- What a unit holds decides its sound, not what kind of unit it is. Falling fighters and struck towers are heard now.
+- Thirteen are being made again (catapult, tower falling, storm, light, lightning, howl, charge, holy ground, winning, losing, confirm, back, not allowed). The game plays the old one, or nothing, until he picks.
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m

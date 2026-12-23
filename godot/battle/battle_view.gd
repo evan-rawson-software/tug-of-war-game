@@ -220,6 +220,7 @@ func _towers(st: Dictionary, rdt: float) -> void:
 			if tw.get("shake", 0.0) < 0.12:
 				var a := randf() * TAU
 				fx.puffs(Vector3(L.TOWER_X[i] + cos(a) * 1.4, 0.8 + randf() * 3, sin(a) * 1.4), Color("#cbbca0"), 2, 0.5, 0.6, 0.4, 0.5, 0.5)
+				fx.heard.emit("tower_hit", Vector3(L.TOWER_X[i], 2.0, 0))
 			tw.shake = 0.22; tw.chip_t = 0.35
 		if hp < 0 or f > hp + 1e-6: tw.chip = f
 		tw.hp = f
