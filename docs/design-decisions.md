@@ -307,6 +307,7 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
     3. Watchful Foes: enemies build against what stands in your base, not against what they saw some rounds ago, and rush you while your gold mine is ahead of theirs (Evan's own rule for higher tiers, see Enemy AI rules).
     4. Weary Champions: from the mid-run boss on, the unit building that dealt the most damage sits out your next battle, the last boss's included. Never your only unit building.
     5. Twin Crowns: the last boss has both boss rules, in both phases of the fight.
+  - Runs won by the test bot, the same 152 seeds each, on dd13433 (twists, the Ashen Warlord and the Thrown Gauntlet in): Normal 44%, then 43, 44, 27, 18 and 13% on tiers 1 to 5. Shares this size move about 4 points either way by chance, so tiers 1 and 2 are as hard as Normal for the bot.
   - Demo defaults, not decisions: New run goes straight to the starting shop until the first win; after it, a Difficulty screen asks, with the tier you chose last already picked. A locked tier shows its rule. Someone who won a run before the tiers came starts with tier 1 open. Co-op runs have no tiers yet and open none.
   - Tier progress is saved with the run save, in the Steam cloud when there is one.
 
