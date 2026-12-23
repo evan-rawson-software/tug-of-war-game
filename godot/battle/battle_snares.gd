@@ -94,7 +94,7 @@ func update(st: Dictionary, units, rings, sdt: float, rdt: float) -> void:
 		if r != null and r.dying < 0:
 			var to := Vector3(r.x, 0, r.z)
 			s.at = (s.from as Vector3).lerp(to, clampf(s.t / SHUT, 0.0, 1.0))
-			s.size = lerpf(s.size, SIZE * clampf(r.size, 0.9, 1.7), clampf(dt * 10.0, 0.0, 1.0))
+			s.size = lerpf(s.size, SIZE * clampf(maxf(r.size, units.top_of(r) / 2.1), 0.9, 1.8), clampf(dt * 10.0, 0.0, 1.0))
 		var out := clampf((s.t - s.hold) / DROP, 0.0, 1.0)
 		_draw(s.at, s.side, units.team_col(s.side), s.size * (1.0 - out), lerpf(OPEN, UP, clampf(s.t / SHUT, 0.0, 1.0)), rings, 1.0 - out)
 	_jaws.end(); _plates.end(); _crosses.end()
