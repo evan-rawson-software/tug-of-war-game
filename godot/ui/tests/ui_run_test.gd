@@ -429,6 +429,7 @@ func commander_checks() -> void:
 				var sc: ScrollContainer = main.screen.find_child("Inspector", true, false).find_children("*", "ScrollContainer", true, false)[-1]
 				ok(sc.get_child(0).size.y <= sc.size.y + 1, "%s's sheet needs no scrolling at %s, %s text (%d in %d)" % [c.id, sz, size_, sc.get_child(0).size.y, sc.size.y])
 	root.size = was; gs.access.text = "normal"; main.apply_theme()
+	ok(main.guide._present("commanders"), "the Guide finds the four")
 	main.screen.find_child("Brings", true, false).pressed.emit(); await frames(3)
 	ok(main.overlays.get_child_count() == 1, "their building's whole sheet opens")
 	main.overlays_close_all()
