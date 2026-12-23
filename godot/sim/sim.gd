@@ -90,6 +90,7 @@ class Unit:
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
 	var tt: float = 0.0
+	var struck := Vector3.ZERO   # where its last attack went, for what draws the battle: (pos, lat, 0 on the ground, 1 a flyer or 2 the tower)
 	# unit abilities: statuses (Challenge taunt, Howl, Bristle spikes, consecrated ground) and each ability's timers and counts
 	var tauntT: float = 0.0
 	var tauntBy = null
@@ -228,6 +229,19 @@ class Unit:
 		if pos < 0: pos = 0
 		if pos > L: pos = L
 		return 1
+
+# a shot in the air (see loose())
+class Shot:
+	var by: Unit = null        # who shot it, or null for a tower
+	var owner: int             # whose it is
+	var tgt: Unit = null       # what it flies at, or null for the enemy tower
+	var dur: float             # seconds in the air, and those left
+	var t: float
+	var blows: Array = []      # what it strikes with: a blow() or towerBlow(); two for an Elf's double shot, none when its shooter missed
+	var dmg: float = 0.0       # an Opening volley's
+	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
+	var landed: bool = false
+	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
 
 class Building:
 	var uid: int
@@ -620,7 +634,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	ai.merge(opts.get("ai", {}), true)
 	var st = {
 		"round": 1, "phase": "build", "t": 0.0, "units": [], "sides": sides,
-		"winner": null, "fx": [], "zones": [], "rubble": [], "history": {}, "history1": {},
+		"winner": null, "fx": [], "shots": [], "zones": [], "rubble": [], "history": {}, "history1": {},
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
@@ -1550,8 +1564,8 @@ static func openingVolley(st: Dictionary) -> void:
 		var sorted = ssort(hit, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap")))
 		for x in sorted:
 			var e: Unit = x[1]
-			dealDamage(st, u, e, u.dmg * float(u.traits.volley), u.dt, {})
-			st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": e.pos, "lat": e.lat}, "s": u.side, "t": 0.12, "fly": false})
+			var shot := loose(st, u, u.owner, e, u.kind)
+			shot.dmg = u.dmg * float(u.traits.volley)
 
 # ---------- combat ----------
 static func canHitAir(u: Unit) -> bool:
@@ -1862,6 +1876,10 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				var c = summon(st, s.idx, "colossus", 3.0 if s.team == 0 else C("laneLen") - 3, null)
 				if c != null:
 					c.sf = "Undead"
+	if att != null and att.dead and fl.get("direct", false):
+		# a shot that outlived its shooter: the building still gets the kill
+		var from = byUid(st.sides[att.owner], att.src) if att.src else null
+		if from != null: from.kills += 1
 	if att != null and not att.dead:
 		var as_: SideState = st.sides[att.owner]
 		att.kills += 1
@@ -1991,7 +2009,9 @@ static func setDot(tgt: Unit, u: Unit, dps: float) -> void:
 		tgt.dotBy = u
 	tgt.dotT = 3
 
-static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
+# what one blow of u's at tgt carries, settled as it is struck or shot: {m: what u's damage is multiplied by, first: whether it is
+# u's first attack, lock: Lock on's count}. What depends on how the target is when it lands is in hitUnit()
+static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
 	var m = 1 + u.growth
@@ -2002,15 +2022,12 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if u.ambush:
 		m *= 2
 		u.ambush = false
-	if truthy(T.get("execute")) and tgt.hp < tgt.maxHp * 0.3:
-		m *= 2
-		ab(st, "execute", u, tgt, 0.3)
 	# Harpoon: every harpoonEvery-th javelin at a flyer deals T.harpoon times the damage
 	if truthy(T.get("harpoon")) and tgt.flying:
 		u.harpN += 1
 		if u.harpN % int(C("harpoonEvery")) == 0:
 			m *= float(T.harpoon)
-			ab(st, "harpoon", u, u, 0.25, {"b": pt(tgt), "fly": true})
+			ab(st, "harpoon", u, u, 0.25, {"b": pt(tgt), "fly": true, "air": shotTime(u.kind)})
 	if truthy(T.get("ramp")): m *= 1 + 0.1 * u.ramp
 	if truthy(T.get("pounce")) and not u.met.has(tgt.id):
 		u.met[tgt.id] = true
@@ -2045,6 +2062,17 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if u.howlT > 0: m *= 1 + u.howlP
 	m *= 1 + overtimePush(st.round)
 	m *= lastStand(st, as_)
+	return {"m": m, "first": u.first, "lock": u.lockN, "spear": spear}
+
+# a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
+static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:
+	if b.is_empty(): b = blow(st, u, tgt)
+	var as_: SideState = st.sides[u.owner]
+	var T: Dictionary = u.traits
+	var m = b.m
+	if truthy(T.get("execute")) and tgt.hp < tgt.maxHp * 0.3:
+		m *= 2
+		ab(st, "execute", u, tgt, 0.3)
 	var melee = u.rng <= 4
 	if melee and tgt.markT > 0: m *= 1.3
 	var base = u.dmg * m
@@ -2056,7 +2084,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		return
 	u.nh += 1
 	var splashCap = int(C("splashCap"))
-	if spear:
+	if b.spear:
 		# Set spears landed: knock the target back (flyers stay put), then wait for Bristling line if it has it
 		u.spearOn = false
 		if truthy(T.get("spearsRe")): u.spearT = float(T.spearsRe)
@@ -2085,12 +2113,12 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("wildfire")) and truthy(T.get("burn")):
 		var o = nearestN(st, tside, tp, C("wildfireR"), 1, tgt)
 		if o.size(): setBurn(o[0], u, 3, u.dmg * 0.15 * float(T.wildfire))
-	if u.first and truthy(T.get("charge")):
+	if b.first and truthy(T.get("charge")):
 		stun(tgt, float(T.charge))
 		ab(st, "charge", u, u, 0.3, {"b": tp})
 		if truthy(T.get("clap")):
 			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
-	if u.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
+	if b.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
 	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
 	if truthy(T.get("hex")):
 		tgt.hexT = C("hexTime")
@@ -2109,16 +2137,12 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 	if truthy(T.get("peck")):
 		tgt.blindT = 3
 		tgt.blindP = maxf(tgt.blindP, float(T.peck))
-	if truthy(T.get("frostRound")) and u.lockN % 5 == 4: freeze(tgt, float(T.frostRound))
+	if truthy(T.get("frostRound")) and b.lock % 5 == 4: freeze(tgt, float(T.frostRound))
 	if truthy(T.get("shortCircuit")) and u.nh % 4 == 0: stun(tgt, float(T.shortCircuit))
 	# the k nearest other living units on the target's side, from where the target stood
 	var others = func(k: int) -> Array:
 		return nearestN(st, tside, tp, INF, k, tgt)
-	if truthy(T.get("splash")):
-		for e in nearestN(st, tside, tp, float(T.splash.r), splashCap - 1, tgt):
-			dealDamage(st, u, e, base * float(T.splash.pct), u.dt, {})
-	if truthy(T.get("splash")) and (truthy(T.get("pitch")) or truthy(T.get("plague"))):
-		zoneAt(st, u, tp, float(T.pitch) if truthy(T.get("pitch")) else float(T.plague), not truthy(T.get("pitch")))
+	if truthy(T.get("splash")): splash(st, u, tside, tp, base, splashCap - 1, tgt)
 	if truthy(T.get("spray")):
 		var dir = 1 if u.side == 0 else -1
 		var c = []
@@ -2165,50 +2189,134 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 			ab(st, "pierce", u, tp, 0.2, {"b": pt(x[1])})
 			dealDamage(st, u, x[1], base * orf(T.get("piercePct"), 0.6), u.dt, {})
 
+# a blow or shot with splash strikes the ground at tp: the enemies nearest to it, and what it leaves burning or poisoned there
+static func splash(st: Dictionary, u: Unit, tside: int, tp: Dictionary, base: float, n: int, skip) -> void:
+	var T: Dictionary = u.traits
+	for e in nearestN(st, tside, tp, float(T.splash.r), n, skip):
+		dealDamage(st, u, e, base * float(T.splash.pct), u.dt, {})
+	if truthy(T.get("pitch")) or truthy(T.get("plague")):
+		zoneAt(st, u, tp, float(T.pitch) if truthy(T.get("pitch")) else float(T.plague), not truthy(T.get("pitch")))
+
+# one blow of u's at the enemy tower, settled as it is struck or shot: {d: its damage, breach: a Breach shot}
+static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
+	var T: Dictionary = u.traits
+	var at := {"pos": enemyTowerPos(u.side), "lat": u.lat * 0.4}
+	var out := {"d": u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther")), "breach": false}
+	# Breach shot: every breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
+	if truthy(T.get("breach")):
+		u.breachN += 1
+		if u.breachN % int(orf(T.get("breachEvery"), C("breachEvery"))) == 0:
+			out.d *= float(T.breach)
+			out.breach = true
+			ab(st, "breach", u, u, 0.45, {"b": at, "air": shotTime(u.kind)})
+	if (u.first or u.recharged) and truthy(T.get("firstMult")):
+		out.d *= float(T.firstMult)
+		ab(st, "lance", u, u, 0.35, {"b": at})
+	if truthy(T.get("crushDive")) and not u.towerHit: out.d *= 1 + float(T.crushDive)
+	u.towerHit = true
+	if truthy(T.get("ramp")): out.d *= 1 + 0.1 * u.ramp
+	if u.weakT > 0: out.d *= 0.75
+	if u.melt: out.d *= C("meltDmg")
+	if truthy(T.get("liveShell")) and u.shield > 0: out.d *= 1 + float(T.liveShell)
+	out.d *= 1 + overtimePush(st.round)
+	out.d *= lastStand(st, st.sides[u.owner])
+	return out
+
+static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
+	var as_: SideState = st.sides[u.owner]
+	var es: SideState = st.sides[1 - u.side]
+	es.towerHp -= d
+	as_.towerDmgRound += d
+	as_.towerDmgTotal += d
+	as_.dealt[u.dt] += d
+	es.taken[u.dt] += d
+	credit(as_, u, d)
+
+# ---------- shots ----------
+# A shot does nothing until it strikes (Evan, 2026-12-23: "it should happen only when the projectile actually strikes the target"):
+# not its damage, nor what comes with it. It is in the air for CFG.shotTime and follows its target. If the target falls first, the
+# shot comes down where it fell and hurts nobody, but one with splash still strikes who stands there. A shot flies on when its shooter
+# falls. Those still in the air as the round's time runs out strike then (tick()). Blows from up close (range 4 or less), a
+# Firebrand's breath, lightning and the abilities without a shot act at once, as before.
+static func shotTime(kind: String) -> float:
+	return float(GD.CFG.shotTime.get(kind, GD.CFG.shotTime.ranged))
+
+# by: the Unit that shoots, or null for side owner's tower; tgt: a Unit, or null for the enemy tower
+static func loose(st: Dictionary, by, owner: int, tgt, kind: String) -> Shot:
+	var s := Shot.new()
+	s.by = by; s.owner = owner; s.tgt = tgt
+	s.dur = shotTime(kind)
+	s.t = s.dur
+	st.shots.append(s)
+	var b: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(by.side), "lat": by.lat * 0.4}
+	if by != null: st.fx.append({"k": "shot", "id": by.id, "a": pt(by), "b": b, "s": by.side, "t": 0.12, "fly": by.flying, "shot": s})
+	else: st.fx.append({"k": "tshot", "s": owner, "b": b, "t": 0.15, "fly": tgt.flying, "shot": s})
+	return s
+
+# the shots in the air fly on; those that arrive strike, in the order they were shot. all: every one of them arrives now
+static func flyShots(st: Dictionary, dt: float, all := false) -> void:
+	var up := []
+	for s: Shot in st.shots:
+		s.t -= dt
+		if all or s.t <= 1e-6:
+			s.t = 0.0
+			s.landed = true
+			land(st, s)
+		else: up.append(s)
+	st.shots = up
+
+static func land(st: Dictionary, s: Shot) -> void:
+	var u := s.by
+	var tgt := s.tgt
+	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(enemyTowerPos(u.side), u.lat * 0.4)
+	if u == null:
+		var side: SideState = st.sides[s.owner]
+		if not tgt.dead: side.dealt.Other += towerShot(st, side, tgt)
+		return
+	if tgt == null:
+		for i in s.blows.size(): hitTower(st, u, s.blows[i].d)
+	elif s.dmg > 0: dealDamage(st, u, tgt, s.dmg, u.dt, {})
+	elif not tgt.dead:
+		for b in s.blows:
+			if not tgt.dead: hitUnit(st, u, tgt, b)
+	elif s.blows.size() and truthy(u.traits.get("splash")):
+		splash(st, u, tgt.side, pt(tgt), u.dmg * s.blows[0].m, int(C("splashCap")), null)
+	if s.goblin:
+		var at: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(u.side), "lat": u.lat * 0.4}
+		fling(st, u, at)
+
+static func fling(st: Dictionary, u: Unit, at: Dictionary) -> void:
+	var g = summon(st, u.owner, "gobling", at.pos + (-1 if u.side == 0 else 1), u, at.lat)
+	if g == null: return
+	ab(st, "fling", u, g, 0.5)
+	if truthy(u.traits.get("bigGob")):
+		var k = 1 + float(u.traits.bigGob)
+		g.maxHp *= k
+		g.hp = g.maxHp
+		g.dmg *= k
+
 # tgt is a Unit, or null for the enemy tower
 static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var as_: SideState = st.sides[u.owner]
 	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % 3 == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
-	var tpos: float = enemyTowerPos(u.side) if tower else tgt.pos
-	var tlat: float = u.lat * 0.4 if tower else tgt.lat
 	var T: Dictionary = u.traits
+	u.struck = Vector3(enemyTowerPos(u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
+	var shot: Shot = loose(st, u, u.owner, tgt, u.kind) if u.rng > 4 and (tower or not truthy(T.get("spray"))) else null
 	for i in hits:
 		if u.blindT > 0 and st.rng.next() < u.blindP:
 			continue
 		if tower:
-			var es: SideState = st.sides[1 - u.side]
-			var d = u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther"))
-			# Breach shot: every breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
-			if truthy(T.get("breach")):
-				u.breachN += 1
-				if u.breachN % int(orf(T.get("breachEvery"), C("breachEvery"))) == 0:
-					d *= float(T.breach)
-					ab(st, "breach", u, u, 0.45, {"b": {"pos": tpos, "lat": tlat}})
-			if (u.first or u.recharged) and truthy(T.get("firstMult")):
-				d *= float(T.firstMult)
-				ab(st, "lance", u, u, 0.35, {"b": {"pos": tpos, "lat": tlat}})
-			if truthy(T.get("crushDive")) and not u.towerHit: d *= 1 + float(T.crushDive)
-			u.towerHit = true
-			if truthy(T.get("ramp")): d *= 1 + 0.1 * u.ramp
-			if u.weakT > 0: d *= 0.75
-			if u.melt: d *= C("meltDmg")
-			if truthy(T.get("liveShell")) and u.shield > 0: d *= 1 + float(T.liveShell)
-			d *= 1 + overtimePush(st.round)
-			d *= lastStand(st, as_)
-			es.towerHp -= d
-			as_.towerDmgRound += d
-			as_.towerDmgTotal += d
-			as_.dealt[u.dt] += d
-			es.taken[u.dt] += d
-			credit(as_, u, d)
+			var b := towerBlow(st, u)
+			if shot != null: shot.blows.append(b)
+			else: hitTower(st, u, b.d)
 		elif not tgt.dead:
 			# Snipe: a back-line marksman shooting a ranged unit, caster or siege
 			if truthy(T.get("backline")) and u.kind == "ranged" and tgt.kind != "melee" and not tgt.flying:
 				ab(st, "snipe", u, u, 0.25, {"b": pt(tgt)})
-			hitUnit(st, u, tgt)
-	if u.rng > 4:
-		st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": tpos, "lat": tlat}, "s": u.side, "t": 0.12, "fly": u.flying})
+			var b := blow(st, u, tgt)
+			if shot != null: shot.blows.append(b)
+			else: hitUnit(st, u, tgt, b)
 	if truthy(T.get("heal")):
 		var hurt = []
 		for a in st.bySide[u.side]:
@@ -2225,15 +2333,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 			if truthy(T.get("darkRite")):
 				a.riteT = 2
 				a.riteP = float(T.darkRite)
-	if truthy(T.get("launch")) and u.atk % 2 == 1:
-		var g = summon(st, u.owner, "gobling", tpos + (-1 if u.side == 0 else 1), u, tlat)
-		if g != null:
-			ab(st, "fling", u, g, 0.5)
-		if g != null and truthy(T.get("bigGob")):
-			var k = 1 + float(T.bigGob)
-			g.maxHp *= k
-			g.hp = g.maxHp
-			g.dmg *= k
+	if shot != null and truthy(T.get("launch")) and u.atk % 2 == 1: shot.goblin = true
 	if truthy(T.get("recharge")) and (u.first or u.recharged):
 		u.recharged = false
 		u.rechargeT = float(T.recharge)
@@ -2456,6 +2556,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if z.t <= 0:
 			st.zones.remove_at(i)
 		i -= 1
+	if st.shots.size(): flyShots(st, dt)
 	# Scorched Ground: twice a second, whoever walks on the middle of the lane burns
 	if st.twists.has("scorch"):
 		var burn: Dictionary = st.twists.scorch
@@ -2731,8 +2832,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 					bd = d; best = e
 			if best != null:
 				side.towerCd = px.towerIvl
-				st.fx.append({"k": "tshot", "s": side.idx, "b": {"pos": best.pos, "lat": best.lat}, "t": 0.15, "fly": best.flying})
-				side.dealt.Other += towerShot(st, side, best)
+				loose(st, null, side.idx, best, "tower")
 		if px.storm[side.idx] >= 6:
 			side.thunderT += dt
 			if side.thunderT >= C("thunderEvery"):
@@ -2744,6 +2844,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
 					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {})
 					side.thunderDmg += C("thunderDmg")
+	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
 	var fx: Array = st.fx
 	var fi: int = fx.size() - 1
 	while fi >= 0:
@@ -2768,6 +2869,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		return
 	if p.towerHp <= 0 or e.towerHp <= 0:
 		st.phase = "over"
+		st.shots.clear()
 		if e.towerHp <= 0 and p.towerHp > 0: st.winner = 0
 		elif p.towerHp <= 0 and e.towerHp > 0: st.winner = 1
 		else: st.winner = 0 if p.towerHp >= e.towerHp else 1
@@ -2829,6 +2931,7 @@ static func gateBreaks(st: Dictionary) -> void:
 	var e: SideState = st.sides[1]
 	e.towerHp = e.towerMaxHp * C("gateAt")
 	st.units = []
+	st.shots.clear()
 	st.rubble.clear()
 	indexUnits(st)
 	var spec: Dictionary = GD.SUMMONS.warlord.duplicate()

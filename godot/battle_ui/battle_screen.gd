@@ -72,7 +72,6 @@ var _seed := 7
 var _frame_wait := -1.0   # the build view frames your base in the free part of the screen once its glide ends
 var shell = null          # the run screens' router, when the battle is part of a run
 var _music := "battle"
-var _pending_sounds: Array = []   # [battle clock due, name, pan, vol]: arrows and stones landing
 
 func _ready() -> void:
 	ctl = Ctl.new()
@@ -89,6 +88,7 @@ func _ready() -> void:
 	board.position = Board.world_pos()
 	view.set_base_box(Board.world_box())
 	view.units.attacked.connect(_on_attack)
+	view.fx.landed.connect(_on_landed)
 	view.units.fell.connect(func(at): _sound_at("fall", at))
 	view.fx.heard.connect(_on_heard)
 	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
@@ -132,7 +132,6 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	opts = opts.duplicate()
 	_music = str(opts.get("music", "battle"))
 	opts.erase("music")
-	_pending_sounds.clear()
 	if report: report.queue_free(); report = null
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
@@ -211,9 +210,6 @@ func _place(p: Vector3) -> Vector2:
 	var off := absf(nx) > 1.05 or absf(ny) > 1.05
 	return Vector2(nx * 0.75, 0.35 if off else 1.0)
 
-func _clock() -> float:
-	return float(ctl.st.round) * 1000.0 + float(ctl.st.t)
-
 func _sound_at(name: String, at: Vector3, vol := 1.0) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat": return
 	var pv := _place(at)
@@ -227,21 +223,10 @@ func _on_heard(kind: String, at: Vector3) -> void:
 func _on_attack(type: String, element, from: Vector3, to: Vector3, name: String) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat": return
 	_sound_at(Sounds.attack(type, element, name), from)
-	if Sounds.LANDING.has(type):
-		var land: Array = Sounds.LANDING[type]
-		var pt := _place(to)
-		_pending_sounds.append([_clock() + land[1], land[0], pt.x, pt.y])
-		if _pending_sounds.size() > 64: _pending_sounds = _pending_sounds.slice(_pending_sounds.size() - 64)
 
-func _land_sounds() -> void:
-	if _pending_sounds.is_empty() or ctl.st.is_empty(): return
-	var c := _clock()
-	var keep := []
-	for s in _pending_sounds:
-		if s[0] <= c:
-			if c - s[0] < 0.3: _audio("play", s[1], s[2], s[3])
-		else: keep.append(s)
-	_pending_sounds = keep
+func _on_landed(type: String, at: Vector3) -> void:
+	if ctl.st.is_empty() or ctl.st.phase != "combat" or not Sounds.LANDING.has(type): return
+	_sound_at(Sounds.LANDING[type][0], at, Sounds.LANDING[type][1])
 
 # the numbers Run history keeps for this battle (godot/ui/core/chronicle.gd battle_summary): rounds, kills, damage, tower life left, tower upgrades, overtime, best building, per building
 func summary() -> Dictionary:
@@ -284,7 +269,6 @@ func _process(dt: float) -> void:
 	if ctl.st.is_empty(): return
 	if report == null and hud.dialog == null and not _held():
 		ctl.advance(dt)
-		_land_sounds()
 	elif ctl.st.phase == "combat":
 		ctl.alpha = clampf(ctl.acc / Sim.C("dt"), 0, 1)
 	view.alpha = ctl.alpha
@@ -380,7 +364,6 @@ func _on_phase(from: String, to: String) -> void:
 		if got > 0: hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "+%d" % roundi(got), Color("#ffe08a"))
 	elif to == "over":
 		_over_t = 0.0
-		_pending_sounds.clear()
 		_audio("ending", ctl.won())
 		hud.set_phase_visuals(false)
 		hud.speed_btn.visible = false
