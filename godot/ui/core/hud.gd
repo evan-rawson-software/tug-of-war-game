@@ -8,9 +8,14 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const RELIC := 48                # a relic icon's side
+const FACE := 82                 # the commander's portrait, a little taller than the bar
 
 var main: Node
+var _lead: Button                # who leads the run, at the bar's left end; what they change on hover, focus or tap
+var _lead_id := ""
+var _lead_room: Control
 var _hearts: HBoxContainer
 var _crowns: Label
 var _deck: Button
@@ -35,6 +40,8 @@ func build() -> void:
 	add_child(bar)
 	var h := Kit.hbox(26)
 	bar.add_child(h)
+	_lead_room = Kit.spacer(FACE - 26 - 14)
+	h.add_child(_lead_room)
 	_hearts = Kit.hbox(2)
 	_hearts.set_meta("tut", "lives")
 	_hearts.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -64,6 +71,15 @@ func build() -> void:
 	var menu := Kit.btn("Menu", "icon", func(): if main: main.open_pause())
 	menu.icon = Icons.glyph("menu", Color("#f4e4c1"), 48)
 	h.add_child(menu)
+	_lead = Kit.btn("", "clear")
+	_lead.name = "Commander"
+	_lead.position = Vector2(19, 9)
+	_lead.custom_minimum_size = Vector2(FACE, FACE)
+	_lead.size = Vector2(FACE, FACE)
+	for sg in [_lead.mouse_entered, _lead.focus_entered, _lead.pressed]: sg.connect(_show_lead)
+	_lead.mouse_exited.connect(func(): if not _lead.has_focus(): _hide_tip())
+	_lead.focus_exited.connect(_hide_tip)
+	add_child(_lead)
 	_row = Kit.hbox(6)
 	_row.name = "Relics"
 	_row.position = Vector2(36, 99)
@@ -80,6 +96,13 @@ func _sep() -> Control:
 func refresh(run: Dictionary, inventory := _deck.visible) -> void:
 	if run.is_empty(): return
 	_deck.visible = inventory
+	var c = Run.commander(run)
+	_lead.visible = c != null
+	_lead_room.visible = c != null
+	if c != null and _lead_id != c.id:
+		_lead_id = c.id
+		for ch in _lead.get_children(): ch.queue_free()
+		_lead.add_child(Kit.full(CUI.portrait(c, Vector2(FACE, FACE), true)))
 	for ch in _hearts.get_children(): ch.queue_free()
 	var mx := int(Run.CFG().lives)
 	for i in mx:
@@ -179,6 +202,12 @@ func _show_tip(id: String, at: Control) -> void:
 	_tip.z_index = 20
 	add_child(_tip)
 	_tip.position = Vector2(at.global_position.x - global_position.x, _row.position.y + RELIC + 8)
+
+func _show_lead() -> void:
+	_hide_tip()
+	_tip = CUI.slip(Run.commander(_run), _run.get("coop") != null)
+	add_child(_tip)
+	_tip.position = Vector2(24, 100)
 
 func _hide_tip() -> void:
 	if _tip != null and is_instance_valid(_tip): _tip.queue_free()

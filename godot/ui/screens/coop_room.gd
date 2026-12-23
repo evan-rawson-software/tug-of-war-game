@@ -11,6 +11,8 @@ const Room := preload("res://godot/net/net_room.gd")
 const Enet := preload("res://godot/net/enet_transport.gd")
 const SteamT := preload("res://godot/net/steam_transport.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
+const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 
 var _first: Control
@@ -47,6 +49,8 @@ func _player_name() -> String:
 	return Room.clean_name(n)
 
 func _build() -> void:
+	var held := get_viewport().gui_get_focus_owner() if is_inside_tree() else null   # someone else's news must not take a controller's focus
+	var was: String = held.name if held != null and _box != null and is_ancestor_of(held) else ""
 	for old in [_box, _bar]:
 		if old != null and is_instance_valid(old):
 			remove_child(old)
@@ -70,6 +74,10 @@ func _build() -> void:
 		_menu(col)
 	else:
 		_room(col, s)
+	if was != "" and (GameSettings.pad_mode or main.kbd_mode):
+		var f := find_child(was, true, false) as Control
+		if f == null or f.focus_mode == Control.FOCUS_NONE or (f is BaseButton and f.disabled): f = _first
+		if f: f.grab_focus()
 
 # ---------- not in a room: host or join ----------
 func _menu(col: VBoxContainer) -> void:
@@ -228,6 +236,11 @@ func _room(col: VBoxContainer, s) -> void:
 			if i == 0: tags.append("host")
 			if not tags.is_empty(): row.add_child(Kit.label("(" + ", ".join(tags) + ")", "InkSmall"))
 			row.add_child(Kit.spacer(0, 0, true))
+			var led: Dictionary = GD.commander(s.leader_id(s.lobby_leaders[i] if i < s.lobby_leaders.size() else ""))
+			row.add_child(CUI.face(led, 44))
+			var ln := Kit.label(CUI.short(led), "Ink")
+			ln.custom_minimum_size.x = 150
+			row.add_child(ln)
 			var ready: bool = i == 0 or (i < s.lobby_ready.size() and bool(s.lobby_ready[i]))
 			var rl := Kit.label("Ready" if ready else "Not ready", "InkBold")
 			rl.add_theme_color_override("font_color", Color("#2f6b2a") if ready else Pal.INK_RED)
@@ -242,6 +255,7 @@ func _room(col: VBoxContainer, s) -> void:
 	pp.custom_minimum_size = Vector2(1100, 0)
 	pp.name = "Players"
 	col.add_child(centered(pp))
+	if not opening: col.add_child(centered(_leaders(s)))
 	if _error != "":
 		col.add_child(_error_line(_error))
 	var buttons := []
@@ -271,6 +285,39 @@ func _room(col: VBoxContainer, s) -> void:
 		else:
 			_first = leave
 		_bar = action_bar(buttons)
+
+# your own commander: four faces, and what the chosen one changes (the shared tower stays the usual one)
+func _leaders(s) -> Control:
+	if s.my_leader == "": s.lead.call_deferred(main.progress.leader)
+	var mine: String = s.leader_id(s.my_leader if s.my_leader != "" else main.progress.leader)
+	var row := Kit.hbox(12)
+	for c in Run.COMMANDERS():
+		var b := Kit.btn("", "clear", s.lead.bind(c.id), "", "page")
+		b.name = "Lead" + c.id.capitalize()
+		b.custom_minimum_size = Vector2(104, 104)
+		b.tooltip_text = c.name
+		if c.id == mine:
+			var glow := NinePatchRect.new()
+			glow.texture = Theme_.tex("select.png")
+			for m in ["left", "right", "top", "bottom"]: glow.set("patch_margin_" + m, 30)
+			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(Kit.full(glow))
+			glow.offset_left = -14; glow.offset_top = -14; glow.offset_right = 14; glow.offset_bottom = 14
+		var pic := CUI.portrait(c, Vector2(104, 104), true)
+		if c.id != mine: pic.modulate = Color(0.66, 0.64, 0.68)
+		b.add_child(Kit.full(pic))
+		row.add_child(b)
+	var c: Dictionary = GD.commander(mine)
+	var v := Kit.vbox(4, [Kit.label(c.name, "InkHeading", true), Kit.label(c.text, "Ink", true),
+		Kit.hbox(10, [Kit.icon(main.pictures.picture(CUI.building(c)), 44), Kit.label(CUI.building(c).name, "InkBold")])])
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.custom_minimum_size.y = 132 * GameSettings.text_scale()
+	var p := Kit.panel("Parchment", Kit.hbox(28, [row, v]))
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.custom_minimum_size = Vector2(1100, 0)
+	p.name = "Leaders"
+	return p
 
 func _invite() -> void:
 	var s = _session()

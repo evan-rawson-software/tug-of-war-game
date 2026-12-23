@@ -13,6 +13,7 @@ var _cards := {}            # commander id -> [button, its glow, its picture, it
 var _marks: Array = []      # [button, its icon, its number, its lock, its ring]
 var _sheet: VBoxContainer
 var _said: VBoxContainer
+var _go: Button
 
 func music() -> String: return "title"
 
@@ -33,10 +34,10 @@ func enter(_d := {}) -> void:
 	for c in Run.COMMANDERS(): _card(row, c)
 	col.add_child(_tiers())
 	_sheet = make_inspector()
-	var go := Kit.btn("New run", "gold", func(): main.begin(id, tier), "main")
-	go.name = "Begin"
-	go.custom_minimum_size = Vector2(320, 76)
-	action_bar([Kit.btn("Back", "", main.to_title, "back"), go])
+	_go = Kit.btn("New run", "gold", func(): main.begin(id, tier), "main")
+	_go.name = "Begin"
+	_go.custom_minimum_size = Vector2(320, 76)
+	action_bar([Kit.btn("Back", "", main.to_title, "back"), _go])
 	lead(main.progress.leader)
 
 # ---------- the four ----------
@@ -57,7 +58,7 @@ func _card(row: Control, c: Dictionary) -> void:
 	var foot := TextureRect.new()
 	var g := Gradient.new()
 	g.set_color(0, Color(0.05, 0.03, 0.04, 0.0)); g.set_color(1, Color(0.05, 0.03, 0.04, 0.96))
-	g.add_point(0.42, Color(0.05, 0.03, 0.04, 0.86))
+	g.add_point(0.4, Color(0.05, 0.03, 0.04, 0.9))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g; gt.fill_to = Vector2(0, 1); gt.width = 4; gt.height = 128
 	foot.texture = gt
@@ -105,19 +106,38 @@ func lead(who: String) -> void:
 		_cards[k][2].modulate = Color.WHITE if k == id else Color(0.66, 0.64, 0.68)
 	_light()
 	_fill()
+	_wire()
+
+# where the stick goes: along the four and on to the building of the chosen one, down to the chosen difficulty and back up
+func _wire() -> void:
+	var row: Array = _cards.values().map(func(x): return x[0])
+	var here: Control = _cards[id][0]
+	var own: Control = _sheet.find_child("Brings", true, false)
+	for i in row.size():
+		row[i].focus_neighbor_left = row[maxi(0, i - 1)].get_path()
+		row[i].focus_neighbor_right = (row[i + 1] if i + 1 < row.size() else own).get_path()
+		row[i].focus_neighbor_bottom = _marks[tier][0].get_path()
+	for m in _marks: m[0].focus_neighbor_top = here.get_path()
+	own.focus_neighbor_left = here.get_path()
+	own.focus_neighbor_bottom = _go.get_path()
+	_marks[-1][0].focus_neighbor_right = _go.get_path()
+	_go.focus_neighbor_top = own.get_path()
 
 # ---------- the chosen one: what they change, their base and the building they bring ----------
 func _fill() -> void:
-	for c in _sheet.get_children(): c.queue_free()
+	for c in _sheet.get_children():
+		_sheet.remove_child(c)
+		c.queue_free()
 	var c: Dictionary = GD.commander(id)
 	var d: Dictionary = CUI.building(c)
-	var v := Kit.vbox(20)
+	var ts: float = GameSettings.text_scale()
+	var v := Kit.vbox(int(20 / ts / ts))
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nm := Kit.label(c.name, "InkHeading", true)
-	nm.add_theme_font_size_override("font_size", int(36 * GameSettings.text_scale()))
+	nm.add_theme_font_size_override("font_size", int(36 * ts))
 	v.add_child(nm)
 	for ln in CUI.lines(c): v.add_child(CUI.row(ln, 48))
-	var plan: Control = CUI.Plan.new().setup(c, 196)
+	var plan: Control = CUI.Plan.new().setup(c, 196 / ts / ts)
 	var base := Kit.label(c.baseText, "Ink", true)
 	base.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	base.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -161,6 +181,7 @@ func _tiers() -> Control:
 	_said.alignment = BoxContainer.ALIGNMENT_CENTER
 	_said.custom_minimum_size.y = 136 * GameSettings.text_scale()     # its text changes, its size doesn't
 	var p := Kit.panel("", Kit.hbox(26, [row, _said]))
+	p.name = "Tiers"
 	p.add_theme_stylebox_override("panel", Theme_.sbt("panel_stone.png", 34, Vector4(28, 18, 30, 18)))
 	return p
 
@@ -202,6 +223,7 @@ func choose(i: int) -> void:
 		return
 	tier = i
 	_light()
+	_wire()
 
 func _light() -> void:
 	var open: int = main.progress.open_for(id)

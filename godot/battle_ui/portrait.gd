@@ -80,7 +80,7 @@ func _free_model() -> void:
 
 # path: the upgrade path picked ("" for none); calm: Calm effects, the level trim stands still
 func show_building(def: Dictionary, level: int, path := "", calm := false) -> void:
-	var k := "b|%s|%d|%d|%d|%s|%s|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art(), path, calm] + str(def.get("roll"))
+	var k := "b|%s|%d|%d|%d|%s|%s|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art(), path, calm] + str(def.get("roll")) + str(def.element)
 	if k == _key: return
 	_key = k
 	placeholder.text = str(def.name).substr(0, 1) if _holder == null else ""

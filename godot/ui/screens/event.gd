@@ -7,6 +7,7 @@ extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 
 var pick := {"key": null, "axis": null, "tag": null}
 var _shelf: Shelf
@@ -15,6 +16,7 @@ var _side: VBoxContainer
 var _ok: Button
 var _sworn: Array = []   # the Oath of Three: the buildings chosen so far
 var _count: Label
+var axes := ["faction", "element"]   # what can be changed here
 
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
@@ -83,8 +85,8 @@ func _oath(col: VBoxContainer, ev: Dictionary, terms: Control) -> void:
 	var items := []
 	for k in _keys:
 		var p: Dictionary = Run.entry(run, k)
-		var lv := 1 + Run.headOf(p)
-		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [lv, lv + 1] if Run.headOf(p) < int(Run.CFG().headMax) else "Lv %d" % lv, "detail": func(): return main.upgrade_sheet(p) if Run.headOf(p) < int(Run.CFG().headMax) else Kit.sheet(Run.defFor(p), {"picture": main.pictures.picture(Run.defFor(p))})})
+		var lv: int = main.starts_at(p)
+		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [lv, lv + 1] if Run.headOf(p) < int(Run.CFG().headMax) else "Lv %d" % lv, "detail": func(): return main.upgrade_sheet(p) if Run.headOf(p) < int(Run.CFG().headMax) else Kit.sheet(Run.defFor(p), {"picture": main.pictures.picture(Run.defFor(p)), "title": main.pool_title(p), "level": main.starts_at(p)})})
 	_count = Kit.label("", "Subhead")
 	col.add_child(section("Choose %d buildings" % int(Run.CFG().oathKeep), [_count]))
 	_shelf = Shelf.new()
@@ -136,7 +138,7 @@ func _fill() -> void:
 	var two := Kit.hbox(18)
 	two.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_side.add_child(two)
-	for axis in ["faction", "element"]:
+	for axis in axes:
 		var v := Kit.vbox(8)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(axis.capitalize(), "InkHeading"))
@@ -147,11 +149,13 @@ func _fill() -> void:
 			b.icon = Icons.faction(t, 64) if axis == "faction" else Icons.element(t, 64)
 			b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			b.custom_minimum_size = Vector2(0, 58)
-			b.disabled = t == p[axis]     # what it already is
+			var fixed: bool = axis == "element" and Sim.sings(d)
+			b.disabled = t == p[axis] or fixed     # what it already is
 			b.name = "Tag_" + t
-			if axis == "element": Kit.ElementTip.put(b, t)
+			if fixed: b.tooltip_text = "The Spire always has your tower's element."
+			elif axis == "element": Kit.ElementTip.put(b, t)
 			# what the change brings its count to, as on a card; the one it has now falls once you choose another
-			_count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if b.disabled else t))
+			_count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if t == p[axis] else t))
 			v.add_child(b)
 		two.add_child(v)
 	main.stage.show_scene("event", {"def": d}, "event%s%s%s" % [str(pick.key), str(pick.axis), str(pick.tag)])

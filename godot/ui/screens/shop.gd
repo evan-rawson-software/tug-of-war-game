@@ -26,7 +26,7 @@ func enter(_d := {}) -> void:
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
 	var tight := items.size() > 7
-	_stock(items, {"inspector": box, "columns": mini(8, items.size()), "width": 138 if tight else 152, "gap": 12 if tight else 14})
+	_stock(items, {"inspector": box, "columns": items.size(), "width": mini(138 if tight else 152, (1196 - 10 * (items.size() - 1)) / items.size()), "gap": 10 if items.size() > 8 else (12 if tight else 14)})
 	_shelf.set_meta("tut", "shopWares")
 	col.add_child(centered(_shelf))
 	col.add_child(Kit.spacer(0, 0, true))
@@ -72,7 +72,7 @@ func _waiting() -> int:
 # the shelf of wares, buildings first; it opens on o.sel, else on the first ware you can buy
 func _stock(items: Array, o: Dictionary) -> void:
 	_order = []
-	for k in ["building", "relic", "room", "tower"]:
+	for k in ["building", "relic", "retune", "room", "tower"]:
 		for i in items.size():
 			if items[i].kind == k: _order.append(i)
 	var first_buy := -1
@@ -94,12 +94,16 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		var d: Dictionary = Run.offerDef(it.id, it.get("roll"))
 		w.def = d
 		w.brings = TagCounts.brings(main.run, d) if not it.sold else {}
-		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it), "brings": w.brings, "gold": true})
+		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it), "brings": w.brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
 		w.brings = TagCounts.relic_brings(main.run, it.id) if not it.sold else {}
 		w.detail = func(): return _relic_detail(it)
+	elif it.kind == "retune":
+		w.name = "New element"
+		w.icon = Icons.elements_ring(160); w.rarity_col = Pal.BRASS
+		w.detail = func(): return Kit.vbox(12, [Kit.hbox(14, [Kit.icon(Icons.elements_ring(160), 100), Kit.label("New element", "InkHeading")])] + ([] if it.sold else [Kit.rich("Changes one building's element.", "InkRich")]))
 	elif it.kind == "room":
 		w.name = "Extra room"
 		w.icon = Icons.glyph("grid", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
@@ -150,6 +154,11 @@ func _tower_detail(it: Dictionary) -> Control:
 
 func _buy_btn(i: int) -> Button:
 	var it: Dictionary = main.run.shop.items[i]
+	if it.kind == "retune" and not it.sold:   # Ilvane's: which building and which element comes next, the crowns are paid there
+		var b := Kit.btn("Choose: %d crowns" % int(it.price), "gold", _buy.bind(i), "alt", "page")
+		b.disabled = not main.run.pool.any(func(e): return Run.canRetune(main.run, i, e.key))
+		b.custom_minimum_size = Vector2(360, 70)
+		return b
 	return _buy_as(i, "Sold" if it.sold else "Buy: %d crowns" % int(it.price), it.sold or float(main.run.crowns) < float(it.price), "alt")
 
 # a Buy button: it says Make room while the building has no place, and waits (greyed out) until one is made
@@ -167,6 +176,9 @@ func _fits(id: String) -> bool:
 
 func _buy(i: int) -> void:
 	var it: Dictionary = main.run.shop.items[i]
+	if it.kind == "retune":
+		if main.run.pool.any(func(e): return Run.canRetune(main.run, i, e.key)): main.show_screen("retune", {"ware": i})
+		return
 	if it.kind != "building" or it.sold or float(main.run.crowns) < float(it.price):
 		main.run_act("shopBuy", [i])
 	elif bag.new_id == it.id:

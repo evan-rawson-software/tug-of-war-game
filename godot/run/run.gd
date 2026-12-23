@@ -1347,7 +1347,7 @@ static func headStart(run: Dictionary, e, where = null) -> bool:
 	if e == null or not upgradable(run).has(e.key):
 		return false
 	e.head = headOf(e) + int(CFG().headStep)
-	log_(run, BASE(e.id).name + " gets a head start" + (" at the " + where if where != null else "") + ": it arrives at level " + str(1 + int(e.head)) + " in every battle.")
+	log_(run, BASE(e.id).name + " gets a head start" + (" at the " + where if where != null else "") + ": it arrives at level " + str(1 + int(e.head) + arriveUp(run)) + " in every battle.")
 	return true
 
 # ---- events and the upgrade node ----

@@ -920,9 +920,13 @@ static func mostElement(defs: Array, bonus = null) -> String:
 	var n := tagCounts(defs.filter(func(d): return not sings(d)), bonus)
 	return GD.ELEMENTS.reduce(func(best, el): return el if n.get(el, 0) > n.get(best, 0) else best)
 
+# whether the tower counts as one more building of its element (Ilvane's has one before level 5, which doesn't count yet)
+static func towerCounts(side: SideState) -> bool:
+	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.towerLvl >= int(C("towerElementAt")))
+
 static func recount(side: SideState) -> void:
 	var counts = tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), side.tagBonus)
-	if side.towerEl != "" and (side.cmd == null or not cmdV(side, "towerEl") or side.towerLvl >= int(C("towerElementAt"))): counts[side.towerEl] = counts.get(side.towerEl, 0) + 1   # the tower counts like one more building
+	if towerCounts(side): counts[side.towerEl] = counts.get(side.towerEl, 0) + 1   # the tower counts like one more building
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
 	side.counts = counts

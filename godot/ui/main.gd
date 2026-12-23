@@ -39,6 +39,7 @@ const SCREENS := {
 	"shop": preload("res://godot/ui/screens/shop.gd"),
 	"start_shop": preload("res://godot/ui/screens/start_shop.gd"),
 	"event": preload("res://godot/ui/screens/event.gd"),
+	"retune": preload("res://godot/ui/screens/retune.gd"),
 	"anvil": preload("res://godot/ui/screens/anvil.gd"),
 	"camp": preload("res://godot/ui/screens/camp.gd"),
 	"end": preload("res://godot/ui/screens/end.gd"),
@@ -402,7 +403,7 @@ func relic_sheet(id: String, px := 110, brings := {}) -> Control:
 # a deck building that can be upgraded for the run: its sheet, with the level it will start battles at
 func upgrade_sheet(p: Dictionary) -> Control:
 	var d = Run.defFor(p)
-	var now := 1 + int(p.get("head", 0))
+	var now := starts_at(p)
 	return Kit.sheet(d, {"picture": pictures.picture(d), "title": "[color=#8a5a14][b]Starts every battle at level %d[/b][/color]" % (now + 1), "level": now + 1})
 
 func tower_line() -> String:
@@ -411,8 +412,12 @@ func tower_line() -> String:
 		return "Tower: +%d health, +%d damage" % [int(t.hp), int(t.dmg)]
 	return ""
 
-func pool_title(p: Dictionary) -> String:
-	return "[color=#8a5a14][b]Starts at level %d[/b][/color]" % (1 + int(p.head)) if int(p.get("head", 0)) > 0 else ""
+# the level one of your buildings, or one on offer (null), arrives at in battle: its upgrades, and what your commander adds
+func starts_at(p = null) -> int:
+	return 1 + Run.headOf(p) + Run.arriveUp(run)
+
+func pool_title(p = null) -> String:
+	return "[color=#8a5a14][b]Starts at level %d[/b][/color]" % starts_at(p) if starts_at(p) > 1 else ""
 
 # ---------- the run: saving ----------
 func save_run() -> void:

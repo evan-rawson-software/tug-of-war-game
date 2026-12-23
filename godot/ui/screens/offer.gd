@@ -66,14 +66,14 @@ func enter(_d := {}) -> void:
 		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "gold": true}),
+		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
 	for i in ups.size():
 		var p = Run.entry(run, ups[i])
 		if p == null: continue
 		var d = Run.defFor(p)
 		defs.append(d)
-		_items.append({"def": d, "foot": "Lv %d → %d" % [1 + int(p.get("head", 0)), 2 + int(p.get("head", 0))], "badge": "" if split else "Upgrade",
+		_items.append({"def": d, "foot": "Lv %d → %d" % [main.starts_at(p), main.starts_at(p) + 1], "badge": "" if split else "Upgrade",
 			"detail": func(): return _head_detail(p),
 			"actions": func(): return [_take_btn("Take", func(): _pick("upgrade", i))]})
 	var rr: Button = null
@@ -120,8 +120,8 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		var d: Dictionary = Run.defFor(p)
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % (1 + int(p.head)) if int(p.head) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "level": 1 + int(p.head), "gold": true}),
+		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % main.starts_at(p) if int(p.head) else "",
+			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, p.id) != null else "Make room", func(): _take_prize(i))]})
 	col.add_child(section("Copy one of your buildings" if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()
@@ -180,7 +180,7 @@ func _gained(o: Dictionary) -> Control:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
 	for k in g.get("heads", []):
 		var e = Run.entry(main.run, k)
-		if e != null: h.add_child(Kit.chip(main.pictures.picture(Run.defFor(e)), "Lv %d" % (1 + Run.headOf(e)), "Subhead", 52, Run.defFor(e).name))
+		if e != null: h.add_child(Kit.chip(main.pictures.picture(Run.defFor(e)), "Lv %d" % main.starts_at(e), "Subhead", 52, Run.defFor(e).name))
 	if g.get("relic") != null:
 		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic)))
 	return Kit.panel("Shade", h) if h.get_child_count() else null

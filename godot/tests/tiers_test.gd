@@ -171,32 +171,54 @@ func _progress() -> bool:
 		return p
 	var f := Files.new()
 	var p: Progress = load_.call(f)
-	ok(p.open == 0 and p.last == 0, "a new player has the normal game")
-	ok(p.beat({"result": "lost"}) == 0 and p.open == 0, "a loss opens nothing")
-	ok(p.beat({"result": "won"}) == 1 and p.last == 1, "a win opens tier 1, also for a run from an old save")
-	ok(p.beat({"result": "won"}) == 0 and p.open == 1, "a win below your highest tier opens nothing")
-	p.choose(9)
-	ok(p.last == 1, "a locked tier can't be chosen")
-	p.choose(0)
-	ok(load_.call(f).open == 1 and load_.call(f).last == 0, "kept")
-	for t in range(1, top): ok(p.beat({"result": "won", "tier": t}) == t + 1, "tier %d opens the next" % t)
-	ok(p.beat({"result": "won", "tier": top}) == 0 and p.open == top, "the top tier opens nothing")
-	f.cloud = "{\"open\": 1.0}"
-	ok(load_.call(f).open == top, "played offline: this computer's copy counts")
-	f.cloud = "{\"open\": 99}"; f.disk = ""
-	ok(load_.call(f).open == top, "never past the last tier")
-	for bad in ["", "nonsense", "[1]", "{\"open\": \"x\", \"last\": null}", "{\"open\": -4}"]:
+	var ids: Array = Run.COMMANDERS().map(func(c): return c.id)
+	ok(p.leader == ids[0] and ids.all(func(id): return p.open_for(id) == 0 and p.last_for(id) == 0), "a new player has the normal game with all four, the first of them chosen")
+	var win := func(id, t := 0): return {"result": "won", "tier": t, "commander": id}
+	ok(p.beat({"result": "lost", "commander": "magra"}) == 0 and p.open_for("magra") == 0, "a loss opens nothing")
+	ok(p.beat({"result": "won"}) == 0 and p.beat({"result": "won", "commander": null}) == 0 and p.beat({"result": "won", "commander": "nobody"}) == 0 and ids.all(func(id): return p.open_for(id) == 0), "a run without a commander opens nothing")
+	ok(p.beat(win.call("magra")) == 1 and p.last_for("magra") == 1, "a win opens tier 1")
+	ok(ids.slice(1).all(func(id): return p.open_for(id) == 0), "for that commander alone")
+	ok(p.beat(win.call("magra")) == 0 and p.open_for("magra") == 1, "a win below your highest tier opens nothing")
+	p.choose("magra", 9)
+	ok(p.last_for("magra") == 1, "a locked tier can't be chosen")
+	p.choose("hadrum", 1)
+	ok(p.leader == "hadrum" and p.last_for("hadrum") == 0, "nor one another commander opened")
+	p.choose("magra", 0); p.choose("ilvane", 0)
+	var q: Progress = load_.call(f)
+	ok(q.open_for("magra") == 1 and q.last_for("magra") == 0 and q.leader == "ilvane", "kept")
+	for t in range(1, top): ok(p.beat(win.call("magra", t)) == t + 1, "tier %d opens the next" % t)
+	ok(p.beat(win.call("magra", top)) == 0 and p.open_for("magra") == top, "the top tier opens nothing")
+	f.cloud = "{\"commanders\": {\"magra\": {\"open\": 1.0, \"last\": 1.0}, \"odrane\": {\"open\": 2.0}}}"
+	q = load_.call(f)
+	ok(q.open_for("magra") == top and q.last_for("magra") == 1 and q.open_for("odrane") == 2, "played offline: this computer's copy counts too")
+	f.cloud = "{\"commanders\": {\"magra\": {\"open\": 99}}}"; f.disk = ""
+	ok(load_.call(f).open_for("magra") == top, "never past the last tier")
+	# a file from before there were commanders: it opens nothing for them, and its numbers stay in it
+	f.cloud = "{\"format\": \"tugofwar.progress\", \"v\": 1, \"open\": 3, \"last\": 2}"; f.disk = "{\"open\": 4.0, \"last\": 1.0}"
+	q = load_.call(f, {"totals": {"runs_won": 2.0, "top_tier_won": 3.0}})
+	ok(q.leader == ids[0] and ids.all(func(id): return q.open_for(id) == 0), "the shared tiers of an old file open none")
+	ok(q.beat(win.call("odrane")) == 1, "the climb starts at the bottom")
+	var kept: Dictionary = JSON.parse_string(f.cloud)
+	ok(kept.v == 2 and kept.open == 4 and kept.last == 2 and kept.commanders.odrane.open == 1, "and the old numbers are still in the file: " + f.cloud)
+	ok(load_.call(f).open_for("odrane") == 1, "read back")
+	for bad in ["", "nonsense", "[1]", "{\"commanders\": [3], \"leader\": 7}", "{\"commanders\": {\"magra\": 4, \"odrane\": {\"open\": \"x\", \"last\": null}}, \"leader\": \"nobody\"}", "{\"commanders\": {\"magra\": {\"open\": -4}}}"]:
 		f.cloud = bad; f.disk = bad
-		ok(load_.call(f).open == 0, "a broken file is a new start: " + bad)
-		ok(load_.call(f, {"totals": {"runs_won": 2.0}}).open == 1, "but wins in Run history count")
-		ok(load_.call(f, {"totals": {"runs_won": 2.0, "top_tier_won": 3.0}}).open == 4, "with the tier they were on")
+		q = load_.call(f)
+		ok(q.leader == ids[0] and ids.all(func(id): return q.open_for(id) == 0 and q.last_for(id) == 0), "a broken file is a new start: " + bad)
+		ok(load_.call(f, {"totals": {"commanders": {"magra": {"won": 2.0, "top_tier": 0.0}}}}).open_for("magra") == 1, "but wins in Run history count")
+		ok(load_.call(f, {"totals": {"commanders": {"magra": {"won": 2.0, "top_tier": 3.0}, "nobody": 3}}}).open_for("magra") == 4, "with the tier they were on")
+		ok(load_.call(f, {"totals": {"commanders": 5}}).open_for("magra") == 0, "a broken history doesn't")
 	var c := Chronicle.new()
 	c.path = "user://tiers_test/chronicle.json"
 	c.clear_all()
-	var r := Run.newRun(5, 2)
-	c.start_run(r)
-	r.result = "won"; r.phase = "over"
-	c.end_run(r)
-	ok(int(c.store.runs[0].tier) == 2 and int(c.store.totals.top_tier_won) == 2 and load_.call(f, c.store).open == 3, "Run history knows the tier")
+	for lead in ["ilvane", null]:
+		var r := Run.newRun(5, 2, lead)
+		c.start_run(r)
+		r.result = "won"; r.phase = "over"
+		c.end_run(r)
+	ok(c.store.runs[1].commander == "ilvane" and c.store.runs[0].commander == "" and int(c.store.runs[0].tier) == 2 and int(c.store.totals.top_tier_won) == 2, "Run history knows the commander and the tier")
+	ok(load_.call(f, c.store).open_for("ilvane") == 3 and load_.call(f, c.store).open_for("magra") == 0, "and opens that one's next")
+	c.load_store()
+	ok(int(c.store.totals.commanders.ilvane.won) == 1, "saved")
 	f.free()
 	return true

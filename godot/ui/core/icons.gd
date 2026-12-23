@@ -195,6 +195,16 @@ static func tier(id: String, px := 40) -> Texture2D:
 	var t: Array = TIER.get(id, TIER.normal)
 	return _disc("t/" + id, t[0], true, t[1], "#fff6dc", px)
 
+# the six elements in a ring, for changing one into another
+static func elements_ring(px := 40) -> Texture2D:
+	var svg := "<svg viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"21\" fill=\"none\" stroke=\"#8a5a14\" stroke-width=\"2.5\" stroke-dasharray=\"5 4\"/>"
+	var i := 0
+	for e in Pal.ECOL:
+		var at := Vector2(32, 32) + Vector2.UP.rotated(i * TAU / 6.0) * 21.0
+		svg += "<circle cx=\"%.2f\" cy=\"%.2f\" r=\"9.5\" fill=\"#231c26\" stroke=\"#d9a441\" stroke-width=\"1.6\"/><g transform=\"translate(%.2f %.2f) scale(.5)\" fill=\"none\" stroke=\"%s\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\"/></g>" % [at.x, at.y, at.x - 6, at.y - 6, _hex(Pal.ECOL[e]), GLY[e]]
+		i += 1
+	return from_svg("ering", svg + "</svg>", px)
+
 static func rarity(r: String, px := 32) -> Texture2D:
 	var c := _hex(Pal.RCOL.get(r, Pal.RCOL.Bronze))
 	return from_svg("r/" + r, "<svg viewBox=\"0 0 24 24\"><path d=\"M12 3l8 7-8 11-8-11z\" fill=\"%s\" stroke=\"#2a1806\" stroke-width=\"1.5\" stroke-linejoin=\"round\"/><path d=\"M4 10h16M12 3l-3 7 3 11 3-11z\" fill=\"none\" stroke=\"#ffffff\" stroke-opacity=\".55\" stroke-width=\"1\"/></svg>" % c, px)

@@ -21,7 +21,7 @@ const COLOURS := [
 	{"name": "Violet", "hex": "#C08CFF", "safeName": "Pink", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safeName": "White", "safe": "#FFFFFF"},
 ]
 # actions a player may take on their own part of the run (the camp before the boss is one of them)
-const OWN := ["pick", "skip", "reroll", "shopBuy", "shopSell", "shopReroll", "eventChoose", "upgradeNode", "campChoose", "leave"]
+const OWN := ["pick", "skip", "reroll", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "campChoose", "leave"]
 
 # the Colourblind-safe team colours swap in Okabe-Ito colours; each device uses its own setting
 static func _safe() -> bool:
@@ -62,7 +62,8 @@ static func _clean_name(s, i: int) -> String:
 	var t = str(s if s != null else "").strip_edges().substr(0, 16)
 	return t if t != "" else "Player " + str(i + 1)
 
-static func newCoop(seed_value, names: Array) -> Dictionary:
+# leaders: the commander each player picked (an id of RUN.COMMANDERS; none for a run without one)
+static func newCoop(seed_value, names: Array, leaders := []) -> Dictionary:
 	GD.ensure()
 	var s: int = (randi() % 1000000000) if seed_value == null else Sim.Rng.to_u32(seed_value)
 	var n: int = maxi(1, mini(MAX, names.size()))
@@ -88,7 +89,7 @@ static func newCoop(seed_value, names: Array) -> Dictionary:
 		"runs": [],
 	}
 	for p in n:
-		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF))
+		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF, 0, leaders[p] if p < leaders.size() else null))
 		coop.runs[p].team = true   # a dare may only be about your own deck
 	link(coop)
 	return coop
@@ -332,6 +333,8 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 			return typeof(a0) == TYPE_STRING and Run.shopSell(r, a0)
 		"shopReroll":
 			return Run.shopReroll(r)
+		"shopRetune":
+			return _isint(a0) and typeof(a1) == TYPE_STRING and typeof(_arg(args, 2)) == TYPE_STRING and Run.shopRetune(r, int(a0), a1, args[2])
 		"arrange":
 			return Run.arrange(r, a0)
 		"eventChoose":
@@ -445,6 +448,6 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 		"me": p, "n": coop.n, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
 		"phase": coop.phase, "votes": coop.votes.duplicate(), "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done,
 		"battle": coop.battle, "battles": coop.battles.duplicate(), "result": coop.result, "log": coop.log.slice(-8),
-		"extra": extra,
+		"extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")),
 	}
 	return v

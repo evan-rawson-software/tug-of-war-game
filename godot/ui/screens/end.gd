@@ -3,6 +3,7 @@
 # Main menu or New run.
 extends "res://godot/ui/core/screen.gd"
 
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 
@@ -37,6 +38,14 @@ func enter(o := {}) -> void:
 	# the numbers, on a board at the left as tall as what is on it
 	var v := Kit.vbox(18)
 	_board(v, 60, 480, true)
+	var led = Run.commander(run)
+	if led != null:
+		var who := Kit.label(led.name, "InkHeading", true)
+		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		who.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var row := Kit.hbox(18, [CUI.portrait(led, Vector2(104, 104), true), who])
+		row.name = "Led"
+		v.add_child(row)
 	var g := GridContainer.new(); g.columns = 2
 	g.add_theme_constant_override("h_separation", 50); g.add_theme_constant_override("v_separation", 12)
 	for s in [["Battles won", str(int(bt.won))], ["Battles lost", str(int(bt.lost))], ["Floors climbed", str(run.visited.size())], ["Crowns earned", str(int(run.get("stats", {}).get("crownsEarned", 0)))]]:
@@ -78,7 +87,7 @@ func enter(o := {}) -> void:
 	sc.add_child(pg)
 	for p in run.pool:
 		var d = Run.defFor(p)
-		var head := int(p.get("head", 0))
+		var head: int = main.starts_at(p) - 1
 		var c := Kit.vbox(0)
 		c.tooltip_text = "%s, %s, %s" % [p.faction, p.element, d.rarity] + (", level %d" % (1 + head) if head else "")
 		c.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -94,6 +103,7 @@ func enter(o := {}) -> void:
 		team.alignment = BoxContainer.ALIGNMENT_CENTER
 		for i in c.names.size():
 			var who := Kit.hbox(8, [TeamStrip.Ring.new(Coop.color(i), 30), Kit.label(str(c.names[i]), "Subhead")])
+			if GD.commander(c.leaders[i]) != null: who.add_child(CUI.face(GD.commander(c.leaders[i]), 44))
 			if c.away[i]: who.modulate.a = 0.55
 			team.add_child(who)
 		top.add_child(team)
@@ -110,7 +120,7 @@ func enter(o := {}) -> void:
 func _opened(tier: int, deck_w: int) -> void:
 	var t: Dictionary = Run.TIERS()[tier - 1]
 	var v := Kit.vbox(12)
-	v.add_child(Kit.label("Unlocked", "Sub", false, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(Kit.label("Unlocked for %s" % CUI.short(Run.commander(main.run)), "Sub", false, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(Kit.icon(Icons.tier(t.id, 256), 120))
 	v.add_child(Kit.label("%s  %s" % [Icons.ROMAN[tier], t.name], "Subhead", true, HORIZONTAL_ALIGNMENT_CENTER))
 	v.add_child(Kit.label(t.text, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))

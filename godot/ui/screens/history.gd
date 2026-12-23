@@ -4,6 +4,7 @@
 # LB/RB switch the tabs; B or Menu goes back to the title.
 extends "res://godot/ui/core/screen.gd"
 
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
 const RES := {"won": ["Won", "#7fc98a"], "lost": ["Lost", "#e0705a"], "abandoned": ["Abandoned", "#a9a294"], "in_progress": ["In progress", "#f0cf85"]}
 
@@ -103,6 +104,8 @@ func _fill() -> void:
 		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var rl := Kit.label(res[0], "Subhead"); rl.add_theme_color_override("font_color", Color(res[1])); rl.custom_minimum_size.x = 200
 		h.add_child(rl)
+		var who = GD.commander(r.get("commander"))
+		h.add_child(CUI.face(who, 58) if who != null else Kit.spacer(58))
 		h.add_child(_build_icons(r))
 		h.add_child(Kit.label("Floor %d" % int(r.floor_reached), ""))
 		var tier := clampi(int(r.get("tier", 0)), 0, Run.TIERS().size())
@@ -151,7 +154,15 @@ func _show_run(r: Dictionary) -> void:
 	var top := Kit.label(res[0], "InkHeading")
 	top.tooltip_text = "Seed %d" % int(r.seed)
 	top.mouse_filter = Control.MOUSE_FILTER_PASS
-	_detail.add_child(top)
+	var who = GD.commander(r.get("commander"))
+	if who == null: _detail.add_child(top)
+	else:
+		var full := Kit.label(who.name, "Ink", true)
+		full.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var said := Kit.vbox(0, [top, full])
+		said.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		said.alignment = BoxContainer.ALIGNMENT_CENTER
+		_detail.add_child(Kit.hbox(18, [CUI.portrait(who, Vector2(88, 88), true), said]))
 	_detail.add_child(_numbers([["Floor", int(r.floor_reached)], ["Lives left", int(r.lives_left)], ["Kills", _num(r.get("kills", 0))], ["Time", _dur(int(r.play_seconds))]], 4))
 	if not r.battles.is_empty():
 		_detail.add_child(Kit.label("Battles", "InkHeading"))
@@ -183,7 +194,7 @@ func _show_run(r: Dictionary) -> void:
 		for p in r.pool:
 			var d = GD.DEF.get(p.building)
 			if d == null: continue
-			pics.add_child(_picture(d, int(p.get("head_start", 0))))
+			pics.add_child(_picture(d, int(p.get("head_start", 0)) + (int(who.v.get("levels", 0)) if who != null else 0)))
 		_detail.add_child(pics)
 
 # a building's picture over its name
@@ -214,6 +225,12 @@ func _totals(st: Dictionary) -> void:
 			var c := Kit.chip(Icons.faction(k, 80) if pair[1] else Icons.element(k, 80), str(int(pair[0][k])), "InkBold", 40, "%s: %d" % [k, int(pair[0][k])])
 			if not pair[1]: Kit.ElementTip.put(c, k, c.tooltip_text)
 			h.add_child(c)
+		wins.add_child(h)
+	if not t.get("commanders", {}).is_empty():
+		var h := Kit.hbox(18)
+		for id in t.commanders:
+			var c = GD.commander(id)
+			if c != null: h.add_child(Kit.hbox(8, [CUI.face(c, 52), Kit.label(str(int(t.commanders[id].won)), "InkBold")]))
 		wins.add_child(h)
 	if wins.get_child_count():
 		_detail.add_child(Kit.label("Wins with", "InkHeading"))

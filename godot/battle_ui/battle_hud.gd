@@ -515,10 +515,10 @@ func _commands() -> Array:
 			var picks: Array = ctl.element_choices()
 			for k in picks.size():
 				var x: Dictionary = picks[k]
-				out[k] = {"btn": _named_cmd("Element" + x.el), "key": str(k + 1), "pic": "e_" + x.el, "cap": "%d → %d" % [x.from, x.to], "enabled": true,
+				out[k] = {"btn": _named_cmd("Element" + x.el), "key": str(k + 1), "pic": "e_" + x.el, "cap": "%d → %d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, "enabled": true,
 					"kind": "gold" if x.on else "cmd", "tip": x.tip, "act": func(): ctl.choose_element(x.el)}
-			out[7] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Later", "enabled": true,
-				"tip": "[b][color=#f0cf85]Pick later[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
+			out[7] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Keep" if ctl.can_retune() else "Later", "enabled": true,
+				"tip": "[b][color=#f0cf85]" + ("Keep it" if ctl.can_retune() else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
 		elif sp.mode == "building" and b != null:
 			var def: Dictionary = b.def
 			if sp.pending or sp.at_pick:
@@ -558,13 +558,16 @@ func _commands() -> Array:
 					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
-				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(def.element, 15, true)
+				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true)
 				if def.get("unit") != null: # what its damage and armor are good and bad against
 					var u: Dictionary = ctl.card_unit(def)
 					tipt += "\n%s %s\n%s %s" % [UI.img("k_" + str(u.dt), 17), CT.dmg_tip(u.dt), UI.img("k_" + str(u.at), 17), CT.arm_tip(u.at)]
+				var less: bool = Sim.dealOpen(s)   # Magra's first of the round
+				if less: tipt += "\n[color=#9fe0a0]%d%% less: your first this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
+				if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Wakes in round %d[/color]" % ctl.wakes(def)
 				if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
 				if hs > 0: tipt += "\n[color=#9fe0a0]Head start: arrives at level %d[/color]" % (1 + hs)
-				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else "%s") % UI.coin(pr, 12), "enabled": true,
+				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 12), "enabled": true,
 					"sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}
 				n += 1
 			if ctl.pages() > 1:
@@ -591,9 +594,17 @@ func _commands() -> Array:
 		var el: String = ctl.tower_side().towerEl
 		var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
 		if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
+		var part := 1.0
+		if s.cmd != null and ctl.players() == 1:   # what the commander's tower deals now
+			part = Sim.cmdV(s, "towerPart", 1.0)
+			head += "%s [b]%s[/b] damage a shot%s\n" % [UI.img("s_dmg", 16), ctl._r1(Sim.towerPower(st, s)), ", two at once" if Sim.cmdV(s, "towerShots") > 1 else ""]
 		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
-			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(tg.dmg), UI.coin(tc, 14)])}
-		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]Takes an element at level %d.[/color]" % int(Sim.C("towerElementAt"))
+			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
+		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]%s at level %d.[/color]" % ["Takes an element" if el == "" else "Counts as %s" % el, int(Sim.C("towerElementAt"))]
+		if ctl.can_retune() and out[10] == null:
+			out[10] = {"btn": _named_cmd("TowerElement"), "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "enabled": true, "sel": ctl.picking_element(),
+				"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
+				"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower()}
 		if ctl.needs_element(): out[9].merge({"cap": "Element", "enabled": true, "kind": "gold", "sel": ctl.picking_element(), "tip": head + "Pick its element."}, true)
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
@@ -804,14 +815,14 @@ func _tower_refresh() -> void:
 			b.add_child(t); tower_pick.add_child(b)
 	for i in picks.size():
 		var x: Dictionary = picks[i]
-		(tower_pick.get_child(i).get_node("Text") as RichTextLabel).text = "%s [b]%s[/b]  [b][color=%s]%d\u00a0→\u00a0%d[/color][/b]\n%s" % [UI.img("e_" + x.el, 20), x.el,
-			"#ffd76a" if x.on else "#b8ad99", x.from, x.to, x.text]
+		(tower_pick.get_child(i).get_node("Text") as RichTextLabel).text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img("e_" + x.el, 20), x.el,
+			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.text]
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
 	if def == null: return
 	var b = ctl.building(ctl.sel_uid)
-	portrait.show_building(def, b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
+	portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.px(20 * UI.text_k), def.name]
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
@@ -822,12 +833,13 @@ func _details_refresh() -> void:
 	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
 	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
 	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
-	if pad_mode: x.chips.append(_element_chip(def.element))
+	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element))
 	_fill_chips(details_chips, [] if x.picking else x.chips)
 	details_chips.visible = not x.picking and not x.chips.is_empty()
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
+	def = ctl.as_here(def)
 	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)

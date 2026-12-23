@@ -62,9 +62,17 @@ static func portrait(c: Dictionary, px: Vector2, face := false) -> Control:
 		inner.add_child(m)
 	var b := _picture(bust(c, face), TextureRect.STRETCH_KEEP_ASPECT_COVERED if art else TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
 	b.name = "Bust"
-	if not art and not face: b.offset_left = 24; b.offset_right = -24; b.offset_bottom = -px.y * 0.22
-	elif not art: b.offset_left = 2; b.offset_top = 2; b.offset_right = -2; b.offset_bottom = -2
+	if not art and face: b.offset_left = 2; b.offset_top = 2; b.offset_right = -2; b.offset_bottom = -2
 	inner.add_child(b)
+	if not face:   # on a card of any height the face keeps its size, and the bust ends under the card's dark foot (screens/commander.gd)
+		var lay := func():
+			var w: float = inner.size.x
+			var under: float = inner.size.y - 100.0
+			var h: float = minf(under - 6.0, w * 1.9) if art else w
+			b.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			b.position = Vector2(0, under - h if art else (under - 80.0 - h) / 2.0)
+			b.size = Vector2(w, h)
+		inner.resized.connect(lay)
 	var f := NinePatchRect.new()
 	f.texture = Theme_.tex("portrait.png")
 	f.draw_center = false
@@ -108,18 +116,37 @@ static func _glow(col: Color) -> GradientTexture2D:
 	return t
 
 # ---------- what they change, in the data's own words: [icon, text] ----------
-static func lines(c: Dictionary) -> Array:
-	return [["banner", c.text], ["tower", c.towerText]]
+# team: a co-op run, whose shared tower is the usual one
+static func lines(c: Dictionary, team := false) -> Array:
+	return [["banner", c.text]] + ([] if team else [["tower", c.towerText]])
+
+# the close-up as a small picture with the name as its tooltip, for rows and lists
+static func face(c: Dictionary, px: int) -> Control:
+	var p := portrait(c, Vector2(px, px), true)
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.tooltip_text = c.name
+	p.mouse_filter = Control.MOUSE_FILTER_PASS
+	return p
 
 # a parchment slip with all of it, for a portrait somewhere on a screen
-static func slip(c: Dictionary, w := 460) -> PanelContainer:
+static func slip(c: Dictionary, team := false, w := 460) -> PanelContainer:
 	var v := Kit.vbox(8, [Kit.label(c.name, "InkHeading", true)])
-	for ln in lines(c): v.add_child(row(ln))
+	for ln in lines(c, team):
+		var h := row(ln)
+		h.get_child(1).custom_minimum_size.x = w - 52
+		h.get_child(1).size.x = w - 52
+		v.add_child(h)
 	v.custom_minimum_size.x = w
 	var p := Kit.panel("Parchment", v)
 	p.name = "CommanderTip"
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	p.z_index = 20
+	# a label only knows its height once it is as wide as it will be: until then the slip is too tall
+	p.modulate.a = 0.0
+	p.ready.connect(func():
+		await p.get_tree().process_frame
+		p.reset_size()
+		p.modulate.a = 1.0)
 	return p
 
 static func row(ln: Array, px := 38) -> HBoxContainer:

@@ -37,7 +37,7 @@ func load_from(svc: Node, history: Dictionary) -> void:
 			if typeof(e) != TYPE_DICTIONARY: continue
 			by[id].open = maxi(by[id].open, _num(e.get("open")))
 			if not chose.has(id):
-				by[id].last = _num(e.last); chose[id] = true
+				by[id].last = _num(e.get("last")); chose[id] = true
 	var won = history.get("totals", {}).get("commanders")
 	for id in by:
 		var t = won.get(id) if typeof(won) == TYPE_DICTIONARY else null

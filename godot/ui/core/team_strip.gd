@@ -6,6 +6,7 @@ extends PanelContainer
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const CUI := preload("res://godot/ui/core/commander_ui.gd")
 
 var _rows: GridContainer
 var _line: Label
@@ -76,10 +77,12 @@ func show_for(main: Node) -> void:
 	for i in c.names.size():
 		var h := Kit.hbox(8)
 		h.add_child(Ring.new(Coop.color(i), 26, bool(c.done[i]) and not c.away[i]))
+		var led = CUI.GD.commander(c.get("leaders", [])[i]) if i < c.get("leaders", []).size() else null
+		if led != null: h.add_child(CUI.face(led, 32))
 		var nm := Kit.label(str(c.names[i]) + (" (you)" if i == c.me else ""), "Sub")
 		nm.clip_text = true
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		nm.custom_minimum_size.x = 150
+		nm.custom_minimum_size.x = 150 if led == null else 112
 		h.add_child(nm)
 		var st := Kit.label(state_of(c, i), "Small")
 		st.add_theme_color_override("font_color", Pal.GOOD if c.done[i] and not c.away[i] else Pal.MUTE)

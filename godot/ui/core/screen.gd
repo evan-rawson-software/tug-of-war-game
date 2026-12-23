@@ -210,7 +210,7 @@ func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridConta
 	var items := []
 	for k in keys:
 		var p = Run.entry(main.run, k)
-		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [1 + int(p.get("head", 0)), 2 + int(p.get("head", 0))],
+		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [main.starts_at(p), main.starts_at(p) + 1],
 			"detail": func(): return main.upgrade_sheet(p),
 			"actions": func():
 				var b := Kit.btn("Upgrade", "gold", func(): take.call(k), "main")

@@ -130,7 +130,7 @@ func refresh() -> void:
 func _add_piece(k: String) -> void:
 	var p := Piece.new()
 	var e = Run.entry(main.run, k)
-	p.setup(def_of(k), cell, int(layout[k][2]) if layout[k] != null else 0, 1 + int(e.get("head", 0)) if e != null else 1)
+	p.setup(def_of(k), cell, int(layout[k][2]) if layout[k] != null else 0, main.starts_at(e))
 	_pieces[k] = p
 	add_child(p)
 	move_child(_over, -1)
@@ -189,7 +189,7 @@ func fill_sheet(box: Container, k: String) -> void:
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var body := Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e) if e != null else "", "level": 1 + int(e.get("head", 0)) if e != null else 1,
+	var body := Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e), "level": main.starts_at(e),
 		"brings": TagCounts.brings(main.run, d) if k == Bag.NEW else {}, "gold": k == Bag.NEW})
 	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sc.add_child(body)

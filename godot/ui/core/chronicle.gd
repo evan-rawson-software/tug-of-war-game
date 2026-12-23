@@ -19,7 +19,7 @@ static func blank_totals() -> Dictionary:
 		"kills": 0, "damage": 0, "crowns_earned": 0, "relics_found": 0, "tower_upgrades": 0, "play_seconds": 0,
 		"best_floor": 0, "fastest_win_seconds": 0, "win_streak": 0, "best_win_streak": 0,
 		"flawless_wins": 0, "top_tier_won": 0, "overtime_wins": 0, "comeback_wins": 0, "max_building_level": 0,
-		"wins_by_faction": {}, "wins_by_element": {}, "buildings": {}}
+		"wins_by_faction": {}, "wins_by_element": {}, "commanders": {}, "buildings": {}}
 
 static func new_store() -> Dictionary:
 	return {"format": "tugofwar.chronicle", "version": VERSION, "runs": [], "active": null, "totals": blank_totals()}
@@ -72,7 +72,7 @@ static func _most_of(pool: Array, field: String) -> String:
 	return best
 
 static func new_record(run: Dictionary, now: int, partial: bool) -> Dictionary:
-	return {"id": "run-%d-%d" % [int(run.seed), now], "seed": int(run.seed), "mode": "solo", "players": 1, "tier": int(run.get("tier", 0)), "partial": partial,
+	return {"id": "run-%d-%d" % [int(run.seed), now], "seed": int(run.seed), "mode": "solo", "players": 1, "tier": int(run.get("tier", 0)), "commander": str(run.get("commander", "")), "partial": partial,
 		"started_at": iso(now), "ended_at": "", "play_seconds": 0, "result": "in_progress", "end_reason": "",
 		"floor_reached": 0, "floors_total": run.map.floors.size(),
 		"battles_won": 0, "battles_lost": 0, "elites_won": 0, "elites_fought": 0, "boss_fought": false,
@@ -178,6 +178,9 @@ func _close(rec: Dictionary, result: String, reason: String, now: int) -> void:
 		t.runs_won += 1; t.win_streak += 1; t.best_win_streak = maxi(int(t.best_win_streak), int(t.win_streak)); t.bosses_beaten += 1
 		if int(rec.lives_left) >= 3: t.flawless_wins += 1
 		t.top_tier_won = maxi(int(t.top_tier_won), int(rec.get("tier", 0)))
+		if str(rec.get("commander", "")) != "":   # progress.gd reads these back when its own file is lost
+			var led: Dictionary = t.commanders.get(rec.commander, {"won": 0, "top_tier": 0})
+			t.commanders[rec.commander] = {"won": int(led.won) + 1, "top_tier": maxi(int(led.top_tier), int(rec.get("tier", 0)))}
 		if int(rec.play_seconds) > 0 and (int(t.fastest_win_seconds) == 0 or int(rec.play_seconds) < int(t.fastest_win_seconds)):
 			t.fastest_win_seconds = int(rec.play_seconds)
 		if rec.build.faction != "": t.wins_by_faction[rec.build.faction] = int(t.wins_by_faction.get(rec.build.faction, 0)) + 1

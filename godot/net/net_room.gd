@@ -2,14 +2,15 @@
 # on top of a transport that only moves packets: enet_transport.gd (Direct IP, LAN, the tests) or
 # steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
 # host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
-#   hello {name}, welcome {p}, lobby {names, code, ready}, refused {why}, closed, ping, pong, bye, lready {on}
+#   hello {name}, welcome {p}, lobby {names, code, ready, leaders}, refused {why}, closed, ping, pong, bye, lready {on},
+#   llead {who}: the commander this player leads with ("" until one is picked)
 # and everything else is passed on through `message` for coop_session.gd.
 # A player silent for SILENT seconds counts as gone (the guests answer every ping).
 extends Node
 
 const Codec := preload("res://godot/net/net_codec.gd")
 
-signal lobby(names: Array, code: String, ready: Array)   # the players in the room (before the run starts)
+signal lobby(names: Array, code: String, ready: Array, leaders: Array)   # the players in the room (before the run starts)
 signal message(p: int, msg: Dictionary)                  # host: from player p; guest: from the host (p 0)
 signal gone(p: int)                                      # host, after the start: player p left or went silent
 signal me(p: int)                                        # guest: this copy's player number
@@ -27,7 +28,7 @@ var my_p := -1
 var code := ""
 var started := false
 var shut := false
-var players: Array = []   # host: [{name, peer, seen, gone, ready}]; index = player number, 0 is the host
+var players: Array = []   # host: [{name, peer, seen, gone, ready, leader}]; index = player number, 0 is the host
 var names: Array = []     # guest: the names the host last sent
 var ready_flags: Array = []
 var _ping_t := 0.0
@@ -65,7 +66,7 @@ func host_room(name: String, t) -> void:
 	transport = t
 	is_host = true
 	my_p = 0
-	players = [{"name": clean_name(name), "peer": -1, "seen": _now(), "gone": false, "ready": true}]
+	players = [{"name": clean_name(name), "peer": -1, "seen": _now(), "gone": false, "ready": true, "leader": ""}]
 	t.opened.connect(_on_opened)
 	t.peer_joined.connect(_on_join)
 	t.peer_left.connect(_on_left)
@@ -105,7 +106,7 @@ func _on_join(peer: int) -> void:
 		_send(peer, {"t": "refused", "why": "started" if started else "full"})
 		get_tree().create_timer(0.5).timeout.connect(_drop_peer.bind(peer))
 		return
-	var pl := {"name": "Player %d" % (players.size() + 1), "peer": peer, "seen": _now(), "gone": false, "ready": false}
+	var pl := {"name": "Player %d" % (players.size() + 1), "peer": peer, "seen": _now(), "gone": false, "ready": false, "leader": ""}
 	players.append(pl)
 	_send(peer, {"t": "welcome", "p": players.find(pl)})
 	_lobby()
@@ -141,6 +142,9 @@ func _host_packet(peer: int, b: PackedByteArray) -> void:
 		"lready":
 			pl.ready = bool(m.get("on", false))
 			_lobby()
+		"llead":
+			pl.leader = str(m.get("who", "")).substr(0, 24)
+			_lobby()
 		_:
 			message.emit(players.find(pl), m)
 
@@ -157,9 +161,10 @@ func _lobby() -> void:
 		_send(players[i].peer, {"t": "welcome", "p": i})
 	var n := players.map(func(x): return x.name)
 	var r := players.map(func(x): return x.ready)
+	var led := players.map(func(x): return x.leader)
 	for i in range(1, players.size()):
-		_send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r})
-	lobby.emit(n, code, r)
+		_send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r, "leaders": led})
+	lobby.emit(n, code, r, led)
 
 func _drop(pl: Dictionary) -> void:
 	_dbg("drop " + str(pl.name))
@@ -202,6 +207,9 @@ func all(msg: Dictionary) -> void:
 func is_gone(p: int) -> bool:
 	return p < players.size() and p > 0 and players[p].gone
 
+func leaders() -> Array:
+	return players.map(func(x): return x.leader)
+
 func player_names() -> Array:
 	return players.map(func(x): return x.name) if is_host else names.duplicate()
 
@@ -238,7 +246,7 @@ func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 			my_p = int(m.p); me.emit(my_p)
 		"lobby":
 			names = m.names; ready_flags = m.get("ready", []); code = str(m.get("code", code))
-			lobby.emit(names, code, ready_flags)
+			lobby.emit(names, code, ready_flags, m.get("leaders", []))
 		"refused":
 			shut = true
 			error.emit("That room is full (4 players)." if m.get("why") == "full" else "That room's run has already started.")
@@ -264,6 +272,11 @@ func send(msg: Dictionary) -> void:
 
 func set_ready(on: bool) -> void:
 	send({"t": "lready", "on": on})
+
+func set_leader(who: String) -> void:
+	if is_host:
+		players[0].leader = who; _lobby()
+	else: send({"t": "llead", "who": who})
 
 # ---------- both ----------
 func _send(peer: int, msg: Dictionary) -> void:

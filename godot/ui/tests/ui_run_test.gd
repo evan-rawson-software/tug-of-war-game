@@ -71,15 +71,16 @@ func _go() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path("user://ui_test/echoes/own.json"))
 	await frames(4)
 	ok(main.screen_name == "title", "starts on the title screen (got %s)" % main.screen_name)
-	var runs := 1 if real else 3
+	var runs := 1 if real else 4   # one for each commander
 	var args := OS.get_cmdline_user_args()
 	if "--runs" in args: runs = int(args[args.find("--runs") + 1])
 	var echoes := EchoStore.on
 	if not real and not echoes: await start_shop_checks()
 	if not real and not echoes: await bag_checks()
 	if not real and not echoes: await tier_checks()
+	if not real and not echoes: await commander_checks()
 	if "--tier" in args:   # every run on that difficulty tier
-		main.progress.open = int(args[args.find("--tier") + 1]); main.progress.last = main.progress.open
+		for id in main.progress.by: main.progress.by[id] = {"open": int(args[args.find("--tier") + 1]), "last": int(args[args.find("--tier") + 1])}
 	for r in runs:
 		rng.seed = 1000 + r
 		await play_run(1 if echoes else r)   # run 1 wins most of its battles, so it goes far enough to meet some
@@ -100,7 +101,7 @@ func _go() -> void:
 	var store: Dictionary = main.chronicle.store
 	ok(int(store.totals.runs_started) >= runs, "Run history counted the runs (%d)" % int(store.totals.runs_started))
 	ok(store.runs.size() >= runs, "Run history kept the finished runs (%d)" % store.runs.size())
-	if real and "--tier" in args and int(main.progress.last) >= 4: await weary_check()
+	if real and "--tier" in args and main.progress.last_for("magra") >= 4: await weary_check()
 	if real:
 		ok(battles > 0, "battles went through the battle screen (%d)" % battles)
 		ok(int(store.totals.kills) > 0 and int(store.totals.damage) > 0, "Run history has the battles' kills and damage (%d, %d)" % [int(store.totals.kills), int(store.totals.damage)])
@@ -137,10 +138,13 @@ func play_run(r: int) -> void:
 	else:
 		nb.pressed.emit(); nb.pressed.emit()
 	await frames(3)
-	if main.progress.open > 0:   # an earlier run won: the difficulty comes first
-		ok(main.screen_name == "difficulty", "New run asks for the difficulty (%s)" % main.screen_name)
-		find_button(main.screen, "New run").pressed.emit(); await frames(3)
-		ok(Run.tierOf(main.run) == main.progress.last, "the run is on the chosen tier")
+	ok(main.screen_name == "commander", "New run asks who leads (%s)" % main.screen_name)
+	var a := OS.get_cmdline_user_args()   # --commander odrane: that one leads every run
+	var who: String = a[a.find("--commander") + 1] if "--commander" in a else str(Run.COMMANDERS()[r % 4].id)
+	main.screen.find_child(who.capitalize(), true, false).pressed.emit(); await frames(1)
+	find_button(main.screen, "New run").pressed.emit(); await frames(3)
+	ok(main.run.commander == who and Run.tierOf(main.run) == main.progress.last_for(who), "the chosen one leads the run, on their own tier")
+	ok(main.run.pool.size() == 1 and main.run.pool[0].id == Run.commander(main.run).building, "and brings a building")
 	var guard := 0
 	var did_continue := false
 	var did_reload := false
@@ -326,17 +330,22 @@ func play_run(r: int) -> void:
 
 # the difficulty tiers: none to choose before a win, the unlock on the end screen, the choice, and the run it begins
 func tier_checks() -> void:
-	ok(main.progress.open == 0, "no tier is open at first")
+	ok(main.progress.leader == "magra" and main.progress.by.values().all(func(x): return x.open == 0), "no tier is open at first")
 	main.show_screen("title"); await frames(2)
 	var nb := find_button(main.screen, "New run")
 	nb.pressed.emit()
 	if not main.saved_summary().is_empty(): nb.pressed.emit()
 	await frames(3)
-	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 0, "before a win New run goes straight to the starting shop (%s)" % main.screen_name)
+	ok(main.screen_name == "commander" and main.screen.id == "magra" and main.screen.tier == 0, "the first time Magra is chosen, on Normal")
+	main.screen.find_child("Tier1", true, false).pressed.emit()
+	ok(main.screen.tier == 0, "and nothing else is open")
+	find_button(main.screen, "New run").pressed.emit(); await frames(3)
+	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 0 and main.run.commander == "magra", "then the starting shop opens (%s)" % main.screen_name)
+	ok(int(main.run.crowns) == 120 and main.run.pool.size() == 1, "with her building in the inventory and 120 crowns")
 	ok(main.hud._tier.get_child_count() == 0, "a normal run shows no tier")
 	main.run.result = "won"; main.run.phase = "over"
 	main.go(); await frames(3)
-	ok(main.screen.find_child("Unlocked", true, false) != null and main.progress.open == 1, "the win opens tier I and says so")
+	ok(main.screen.find_child("Unlocked", true, false) != null and main.progress.open_for("magra") == 1, "the win opens tier I and says so")
 	var gs: Node = root.get_node("GameSettings")
 	gs.access.text = "xlarge"; main.apply_theme()
 	main.show_screen("end", {"opened": 1}); await frames(4)
@@ -345,13 +354,18 @@ func tier_checks() -> void:
 		if c is PanelContainer: ok(not c.get_global_rect().intersects(box), "with the largest text it still stands between the two boards")
 	gs.access.text = "normal"; main.apply_theme()
 	find_button(main.screen, "New run").pressed.emit(); await frames(3)
-	ok(main.screen_name == "difficulty" and main.screen._sel == 1, "New run now asks, with the new tier chosen")
+	ok(main.screen_name == "commander" and main.screen.id == "magra" and main.screen.tier == 1, "New run comes back to her, with the new tier chosen")
 	main.screen.find_child("Tier3", true, false).pressed.emit()
-	ok(main.screen._sel == 1, "a locked tier can't be chosen")
+	ok(main.screen.tier == 1, "a locked tier can't be chosen")
+	main.screen.find_child("Odrane", true, false).pressed.emit()
+	main.screen.find_child("Tier1", true, false).pressed.emit()
+	ok(main.screen.id == "odrane" and main.screen.tier == 0, "it is open for her alone")
+	main.screen.find_child("Magra", true, false).pressed.emit()
+	ok(main.screen.tier == 1, "back to her, and her tier")
 	main.screen.find_child("Tier0", true, false).pressed.emit()
-	ok(main.screen._sel == 0, "the normal game can")
-	main.progress.open = Run.TIERS().size()
-	main.show_screen("difficulty"); await frames(2)
+	ok(main.screen.tier == 0, "the normal game can be chosen")
+	main.progress.by.magra.open = Run.TIERS().size()
+	main.show_screen("title"); main.start_new(); await frames(2)
 	main.screen.find_child("Tier5", true, false).pressed.emit()
 	await press("tow_main"); await frames(2)
 	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 5 and main.hud._tier.get_child_count() == 5, "the top tier begins with its five rules in the top bar")
@@ -380,8 +394,83 @@ func tier_checks() -> void:
 			main.screen._close_sheet(); await frames(1)
 	main.to_title(); await frames(2)
 	root.get_node("SteamService").delete_file("run")
-	main.progress.open = 0; main.progress.last = 0; main.progress.save()
+	forget()
+
+# as if nobody had ever played
+func forget() -> void:
 	main.chronicle.clear_all()
+	for id in main.progress.by: main.progress.by[id] = {"open": 0, "last": 0}
+	main.progress.leader = "magra"
+	main.progress.save()
+
+# the four commanders: the choice fits every window and text size, they show in the top bar, their buildings and levels show
+# wherever buildings do, and Ilvane's market
+func commander_checks() -> void:
+	var gs: Node = root.get_node("GameSettings")
+	var was: Vector2i = root.size
+	for size_ in ["normal", "xlarge"]:
+		gs.access.text = size_; main.apply_theme()
+		for sz in [Vector2i(1920, 1080), Vector2i(1600, 900), Vector2i(1280, 800)]:
+			root.size = sz
+			main.show_screen("title"); main.start_new()
+			await create_timer(0.5).timeout   # the sheet has slid in
+			for c in Run.COMMANDERS():
+				main.screen.lead(c.id); await frames(4)
+				var view := Rect2(Vector2.ZERO, main.screen.size)
+				for n in ["Inspector", "Tiers", "Begin", c.id.capitalize()]:
+					var box: Rect2 = main.screen.find_child(n, true, false).get_global_rect()
+					ok(view.encloses(box), "%s stays on the screen at %s, %s text (%s in %s)" % [n, sz, size_, box, view])
+				var sc: ScrollContainer = main.screen.find_child("Inspector", true, false).find_children("*", "ScrollContainer", true, false)[-1]
+				ok(sc.get_child(0).size.y <= sc.size.y + 1, "%s's sheet needs no scrolling at %s, %s text (%d in %d)" % [c.id, sz, size_, sc.get_child(0).size.y, sc.size.y])
+	root.size = was; gs.access.text = "normal"; main.apply_theme()
+	main.screen.find_child("Brings", true, false).pressed.emit(); await frames(3)
+	ok(main.overlays.get_child_count() == 1, "their building's whole sheet opens")
+	main.overlays_close_all()
+	# Odrane: everything arrives a level higher, and says so
+	main.begin("odrane", 0); await frames(3)
+	ok(main.hud._lead.visible and main.hud._lead_id == "odrane", "his portrait is in the top bar")
+	main.hud._show_lead(); await frames(1)
+	ok(main.hud.find_child("CommanderTip", true, false) != null, "and says what he changes")
+	main.hud._hide_tip()
+	ok(main.starts_at() == 2 and main.starts_at(main.run.pool[0]) == 2 and main.pool_title(main.run.pool[0]).contains("level 2"), "his buildings start at level 2")
+	# Ilvane: one building of another element at a market
+	main.begin("ilvane", 0); await frames(3)
+	await begin_or_buy()
+	main.run.bag.open = Bag.total()
+	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
+	main.run.crowns = 100.0
+	main.run.phase = "shop"; main.run.shop = Run.makeShop(main.run)
+	main.go(); await frames(2)
+	var w: int = range(main.run.shop.items.size()).filter(func(i): return main.run.shop.items[i].kind == "retune")[0]
+	main.screen._shelf.select(main.screen._order.find(w), true); await frames(2)
+	find_button(main.screen, "Choose").pressed.emit(); await frames(2)
+	ok(main.screen_name == "retune" and find_button(main.screen, "Change").disabled, "the ware asks which building and which element")
+	ok(main.screen._keys.all(func(k): return Run.entry(main.run, k).id != "c_spire"), "the Spire isn't among them")
+	ok(main.screen.find_child("Tag_Humans", true, false) == null, "and no factions")
+	main.screen.on_back(); await frames(2)
+	ok(main.screen_name == "shop" and int(main.run.crowns) == 100, "Back keeps the crowns")
+	main.screen._buy(w); await frames(2)
+	var k: String = main.run.pool.filter(func(e): return e.id == "h_fire")[0].key
+	main.screen._set_pick({"key": k, "axis": "element", "tag": "Frost"}); await frames(1)
+	find_button(main.screen, "Change").pressed.emit(); await frames(2)
+	ok(main.screen_name == "shop" and int(main.run.crowns) == 60 and Run.entry(main.run, k).element == "Frost" and main.run.shop.items[w].sold, "one building changes, once")
+	# at the change-a-tag event the Spire keeps its element and may change its faction
+	var spire: String = main.run.pool[0].key
+	main.run.shop = null; main.run.phase = "event"; main.run.event = {"id": "banner", "kind": "tag", "title": "Banner", "text": ""}
+	main.go(); await frames(2)
+	main.screen._set_pick({"key": spire, "axis": null, "tag": null}); await frames(2)
+	ok(GD.ELEMENTS.all(func(t): return main.screen.find_child("Tag_" + t, true, false).disabled) and not main.screen.find_child("Tag_Orcs", true, false).disabled, "an event changes the Spire's faction, never its element")
+	main.run.phase = "map"; main.run.event = null
+	# a run from before there were commanders: nobody in the top bar, 160 crowns, and winning it opens nothing
+	main.new_run(); await frames(2)
+	ok(not main.hud._lead.visible and int(main.run.crowns) == 160 and main.starts_at() == 1, "a run without a commander shows none")
+	main.run.result = "won"; main.run.phase = "over"
+	main.go(); await frames(2)
+	ok(main.screen.find_child("Unlocked", true, false) == null and main.screen.find_child("Led", true, false) == null, "nor does its end")
+	main.show_screen("history"); await frames(2)
+	main.to_title(); await frames(2)
+	root.get_node("SteamService").delete_file("run")
+	forget()
 
 func begin_or_buy() -> void:
 	for i in main.run.shop.items.size():
@@ -670,15 +759,24 @@ func pad_smoke() -> void:
 	if main.saved_summary().is_empty(): nb.pressed.emit()
 	else: nb.pressed.emit(); nb.pressed.emit()
 	await frames(4)
-	if main.progress.open > 0:   # the difficulty first: the stick moves over the cards, A chooses, Menu begins
-		var d = main.screen
-		ok(root.gui_get_focus_owner() == d._cards[d._sel][0], "pad: the chosen difficulty has the focus")
-		d._cards[0][0].grab_focus()
-		await press("ui_accept")
-		ok(d._sel == 0, "pad: A chooses the normal game")
-		await press("ui_right")
-		ok(root.gui_get_focus_owner() == d._cards[1][0] and d._sel == 0, "pad: the stick moves on")
-		await press("tow_main"); await frames(2)
+	# who leads: the stick moves over the four and each shows as it is reached, down to the difficulty, Menu begins
+	var d = main.screen
+	ok(main.screen_name == "commander" and root.gui_get_focus_owner() == d._cards[d.id][0], "pad: the chosen commander has the focus")
+	d._cards.magra[0].grab_focus(); await frames(1)
+	await press("ui_right")
+	ok(d.id == "odrane" and root.gui_get_focus_owner() == d._cards.odrane[0], "pad: the stick moves to the next one (%s, %s)" % [d.id, root.gui_get_focus_owner()])
+	await press("tow_tab_next")
+	ok(d.id == "ilvane", "pad: RB too")
+	await press("ui_down")
+	ok(d._marks.any(func(m): return m[0] == root.gui_get_focus_owner()), "pad: down goes to the difficulty")
+	await press("ui_accept")
+	await press("ui_up")
+	ok(d._cards.values().any(func(x): return x[0] == root.gui_get_focus_owner()), "pad: and up again")
+	d._cards.hadrum[0].grab_focus(); await frames(1)
+	await press("ui_right")
+	ok(root.gui_get_focus_owner().name == "Brings", "pad: right of the last is their building")
+	await press("tow_main"); await frames(2)
+	ok(main.run.commander == "hadrum", "pad: Menu begins the run")
 	# the starting shop with a controller alone: A buys the focused card, the stick moves, Y rerolls, Menu begins
 	ok(main.screen_name == "start_shop", "pad: the starting shop shows (%s)" % main.screen_name)
 	var s = main.screen
@@ -689,7 +787,7 @@ func pad_smoke() -> void:
 		var it: Dictionary = main.run.shop.items[at]
 		if Run.isSpawner(it.id) and Run.buyBlock(main.run, at) == "":
 			await press("ui_accept"); s = main.screen
-			ok(it.sold and main.run.pool.size() == 1, "pad: A on the focused card buys it")
+			ok(it.sold and main.run.pool.size() == 2, "pad: A on the focused card buys it")
 			ok(s._shelf.sel == at and root.gui_get_focus_owner() == s._shelf.tile(at), "pad: the focus stays on the card bought")
 		else:
 			guard += 1
@@ -817,7 +915,7 @@ func play_battle(r: int) -> void:
 
 # Weary Champions through the real battle screen: after the mid-run boss a building sits out, and the next battle comes without it
 func weary_check() -> void:
-	main.new_run(main.progress.last); await frames(2)
+	main.new_run(main.progress.last_for("magra")); await frames(2)
 	for i in main.run.shop.items.size():
 		if Run.buyBlock(main.run, i) == "": Run.shopBuy(main.run, i)
 	Run.leave(main.run)

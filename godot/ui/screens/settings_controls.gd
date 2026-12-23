@@ -25,6 +25,7 @@ const GROUPS := [
 		["Path A, path B", "{PathA}, {PathB}", ""],
 		["Sell", "{Sell}", ""],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],
+		["Tower's element (Ilvane)", "{TowerElement}", ""],
 		["Start round", "{StartRound}", "Menu ☰"],
 	]],
 	["Fight", [

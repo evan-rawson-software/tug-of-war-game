@@ -36,6 +36,8 @@ var is_host := false
 var me := -1
 var names: Array = []
 var lobby_ready: Array = []
+var lobby_leaders: Array = []      # the commander each player leads with, by player number
+var my_leader := ""                # the one picked on this copy; sent as soon as the room is open
 var code := ""
 var kind := ""                     # "enet" or "steam"
 var coop: Dictionary = {}          # host only: the co-op state
@@ -122,8 +124,10 @@ func _open_room(name: String, t, host: bool) -> void:
 	else:
 		room.join_room(name, t)
 
-func _on_lobby(n: Array, c: String, r: Array) -> void:
+func _on_lobby(n: Array, c: String, r: Array, led: Array) -> void:
 	if started: return
+	lobby_leaders = led.map(leader_id)
+	if my_leader != "" and me >= 0 and me < led.size() and led[me] != my_leader: room.set_leader(my_leader)
 	names = n.duplicate()
 	lobby_ready = r.duplicate()
 	code = c
@@ -132,6 +136,14 @@ func _on_lobby(n: Array, c: String, r: Array) -> void:
 func set_lobby_ready(on: bool) -> void:
 	if room != null and not is_host:
 		room.set_ready(on)
+
+# until someone picks, and for a name this version doesn't know: the first of them
+static func leader_id(who) -> String:
+	return str(who) if Run.GD.commander(who) != null else str(Run.COMMANDERS()[0].id)
+
+func lead(who: String) -> void:
+	my_leader = who
+	if room != null and not started: room.set_leader(who)
 
 func can_start() -> bool:
 	if not is_host or started or names.size() < 2:
@@ -146,7 +158,7 @@ func start_run() -> bool:
 	names = room.start()
 	if kind == "steam": transport.lock()
 	started = true
-	coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names)
+	coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id))
 	pv = names.map(func(_x): return 0)
 	_changed()
 	return true

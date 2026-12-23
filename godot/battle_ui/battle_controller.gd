@@ -272,8 +272,9 @@ func price(def: Dictionary) -> float:
 func owned(def: Dictionary) -> int:
 	return owned_in(side(), def)
 
+# the levels a card's building arrives higher by: its upgrades in the run, and what your commander adds
 func head_start(id: String) -> int:
-	return int(side().head.get(id, 0)) if side().head is Dictionary else 0
+	return (int(side().head.get(id, 0)) if side().head is Dictionary else 0) + int(Sim.cmdV(side(), "levels"))
 
 # the tiles the selected card can go on now (every tile of every footprint that fits and is affordable)
 func ok_cells() -> Dictionary:
@@ -465,7 +466,11 @@ func needs_element() -> bool:
 	return is_build() and Sim.needsElement(tower_side())
 
 func picking_element() -> bool:
-	return _tower_open and sel_card == "" and sel_uid == 0 and needs_element()
+	return _tower_open and sel_card == "" and sel_uid == 0 and (needs_element() or can_retune())
+
+# Ilvane's tower comes with an element, and in round 1 a button of its own changes it
+func can_retune() -> bool:
+	return Sim.canRetune(st, tower_side())
 
 func open_tower() -> void:
 	sel_card = ""; sel_uid = 0; rot = 0; hint = ""
@@ -483,9 +488,16 @@ func choose_element(el: String) -> bool:
 	return ok
 
 # the six picks: [{el, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, tip}]
+# before round 1 nothing stands yet, so for Ilvane: [{el, brought: how many different ones you bring, on: it is the one now, text, tip}]
 func element_choices() -> Array:
 	var s = side()
 	var out := []
+	if can_retune():
+		var has := Sim.tagCounts(s.loadout.filter(func(d): return not Sim.sings(d)), s.tagBonus)
+		for el in GD.ELEMENTS:
+			out.append({"el": el, "brought": int(has.get(el, 0)), "on": tower_side().towerEl == el, "text": CT.tower_shot(el),
+				"tip": "[b][color=%s]%s[/color][/b]\nYou bring %d. %s\n%s" % [GOLD_T, el, int(has.get(el, 0)), CT.tower_shot(el), ElementTip.bb(el)]})
+		return out
 	for el in GD.ELEMENTS:
 		var n: int = s.counts.get(el, 0)
 		var to: int = n + 1 + (int(s.twists.banners.n) if n == 0 and s.twists.has("banners") else 0)
@@ -597,7 +609,9 @@ func strip() -> Dictionary:
 		var t := ""
 		if fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
-		else: t = "[b]No room for %s.[/b] %d more tiles open next round." % [d.name, int(Sim.C("unlockPerRound"))]
+		else:
+			var n: int = Sim.openedBy(s, st.round + 1) - Sim.openedBy(s, st.round)
+			t = "[b]No room for %s.[/b]" % d.name + (" %d more tile%s next round." % [n, " opens" if n == 1 else "s open"] if n else "")
 		return {"mode": "placing", "text": t.strip_edges(), "turnable": turnable, "foot": foot(d)}
 	return {"mode": "idle", "text": ""}
 
@@ -613,7 +627,7 @@ func hint_line() -> String:
 	if st.round > 1:
 		var any := false
 		for b in s.placed:
-			if b.def.kind == "spawner": any = true
+			if b.def.kind == "spawner" and not Sim.sleeps(st, b): any = true
 		for u in st.units:
 			if u.side == 0 and u.owner == me: any = true
 		if not any: return "Nothing defends your tower."
@@ -684,9 +698,15 @@ func info() -> Dictionary:
 	var out := {"stats": "", "ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": [], "picking": false}
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
+	if wakes(def): chip.call("[b]Wakes in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = Sim.effectiveSpec(s, b) if b != null else card_unit(def)
-		out.stats = "[b]%d× %s[/b]   " % [int(spec.get("n", def.unit.n)), def.unit.name] + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
+		var n := int(spec.get("n", def.unit.n))
+		var who: String = "%d× %s" % [n, def.unit.name]
+		if b != null and Sim.champions(s).has(b):   # one for the whole group
+			who = "Champion " + def.unit.name
+			spec = spec.merged({"hp": spec.hp * n, "dmg": spec.dmg * n}, true)
+		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
 		if L > 1: out.stats += "   [hint=Health for every spawner it touches]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
@@ -721,6 +741,15 @@ func info() -> Dictionary:
 		for x in CT.path_lines(def): tip.append("[b][color=%s]%s: %s[/color][/b]\n%s" % [GOLD_T, x[0], x[1], x[2]])
 		chip.call("Paths at level %d" % int(Sim.C("pathLevel")), "\n".join(tip))
 	return out
+
+# the round a sleeping building wakes in (the Titan's Cradle), 0 for one that sends its units now
+func wakes(def: Dictionary) -> int:
+	if def.get("unit") == null or not Sim.truthy(def.unit.traits.get("titan")) or st.round % Sim.TITAN_EVERY == 0: return 0
+	return (int(st.round) / Sim.TITAN_EVERY + 1) * Sim.TITAN_EVERY
+
+# a building as it is in this battle: the Singing Spire is of its tower's element
+func as_here(def: Dictionary) -> Dictionary:
+	return def.merged({"element": Sim.elementIn(side(), def)}, true) if Sim.sings(def) else def
 
 # the unit a card's building would send out now, the battle's twists included
 func card_unit(def: Dictionary) -> Dictionary:
@@ -836,7 +865,7 @@ func bonus_lines(s) -> Array:
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d\n%s" % [GOLD_T, i[0], tag, c, cap(str(i[1]))]
 		for x in [[2, tag + " only"], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
-		if s.towerEl == tag: tip += "\nThe tower counts as one."
+		if s.towerEl == tag and Sim.towerCounts(s): tip += "\nThe tower counts as one."
 		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag)
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 else (4 if c < 4 else 6), "tip": tip})
 	return out
@@ -972,7 +1001,7 @@ func _sell(si: int, uid: int) -> bool:
 
 # the building that sends out this kind of unit ({} for a summoned one)
 func def_of_unit(unit_name: String) -> Dictionary:
-	for d in GD.BUILDINGS:
+	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if d.get("unit") != null and d.unit.name == unit_name: return d
 	return {}
 

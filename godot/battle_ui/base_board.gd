@@ -229,12 +229,13 @@ func sync() -> void:
 	for b in s.placed: if b.level >= 9: prizes += 1
 	for b in s.placed:
 		seen[b.uid] = true
-		var key := "%s|%d|%s|%d|%s" % [b.def.id, b.level, b.path, b.rot, art]
+		var def: Dictionary = b.def if not Sim.sings(b.def) else b.def.merged({"element": Sim.elementIn(s, b.def)}, true)
+		var key := "%s|%d|%s|%d|%s|%s" % [def.id, b.level, b.path, b.rot, art, def.element]
 		var r = models.get(b.uid)
 		if r == null or r.key != key:
 			var fresh_b: bool = r == null
 			if r != null: r.node.queue_free()
-			var n := BM.model(b.def, {"lv": b.level, "team": team, "rot": b.rot, "path": b.path if b.path != null else "", "roll": 2.6})
+			var n := BM.model(def, {"lv": b.level, "team": team, "rot": b.rot, "path": b.path if b.path != null else "", "roll": 2.6})
 			n.name = "B%d" % b.uid
 			n.position = Vector3(tx(b.x) + (b.w - 1) / 2.0, TOP - 0.02, tz(b.y) + (b.h - 1) / 2.0)
 			add_child(n)
@@ -249,8 +250,12 @@ func sync() -> void:
 		BM.Trim.set_crowd(models[b.uid].node, prizes)
 		# the path pick waiting: a bobbing gold mark over it
 		var waits: bool = Sim.needsPath(b, b.level) and ctl.is_build() and view_side == null
+		var sleeps: bool = not waits and ctl.is_build() and view_side == null and Sim.sleeps(ctl.st, b)   # a Titan's Cradle, quiet this round
+		var says := "Zzz" if sleeps else "!"
+		waits = waits or sleeps
+		if waits and _waits.has(b.uid) and _waits[b.uid].text != says: _waits[b.uid].queue_free(); _waits.erase(b.uid)
 		if waits and not _waits.has(b.uid):
-			var l := _label3d("!", 0.9); l.modulate = Color("#ffd86a")
+			var l := _label3d(says, 0.6 if sleeps else 0.9); l.modulate = Color("#cfe0ff") if sleeps else Color("#ffd86a")
 			add_child(l); _waits[b.uid] = l
 		if _waits.has(b.uid):
 			if not waits: _waits[b.uid].queue_free(); _waits.erase(b.uid)
@@ -323,7 +328,7 @@ func _classic_tiles(s) -> void:
 func _soon(s) -> Dictionary:
 	var out := {}
 	if view_side != null: return out
-	var per := int(Sim.C("unlockPerRound"))
+	var per := Sim.perRound(s)
 	var order: Array = Sim.gridOf(s)[1]
 	var n0: int = Sim.openedBy(s, ctl.st.round)
 	for i in range(n0, mini(order.size(), n0 + per)): out[order[i]] = true
@@ -446,7 +451,7 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 		if _ghost: _ghost.queue_free(); _ghost = null
 		_ghost_key = gkey
 		if gkey != "":
-			_ghost = BM.model(def, {"lv": 1 + ctl.head_start(ctl.sel_card), "team": -1, "rot": ctl.rot, "no_guard": true})
+			_ghost = BM.model(ctl.as_here(def), {"lv": 1 + ctl.head_start(ctl.sel_card), "team": -1, "rot": ctl.rot, "no_guard": true})
 			_ghost.name = "Ghost"
 			for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 				var m := mi as MeshInstance3D
