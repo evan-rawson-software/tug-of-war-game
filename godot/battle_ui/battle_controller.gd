@@ -1015,19 +1015,20 @@ func report() -> Dictionary:
 	if st.get("lord") != null:   # the last boss himself: no building sent him
 		erows.append({"name": st.lord.name, "level": 0, "path": null, "path_name": "", "dmg": st.lord.dmgDone, "kills": st.lord.kills, "aura": false, "sup": 0.0, "def": {}})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
-	var beat := _what_beat(erows) if not w and not st.get("quit", false) and erows.size() else ""
+	# the reason you lost, and the same in a few words for the end of the run
+	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() else ["", ""]
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"enemy_title": ("Echo base revealed: " + st.echo.name) if st.echo != null else ("The enemy base you faced" if players() > 1 else "Enemy base revealed"),
-		"enemy_bonus": bonus_lines(e), "beat": beat}
+		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
-# that hurt most and what resists it (docs/ui-wording.md)
+# that hurt most and what resists it (docs/ui-wording.md). [the report's line, the end screen's few words]
 const FEW_AIR := 0.15    # at most this share of your units could fight flyers
 const HALVED := 0.75    # at least this share of your damage hit armor that resists it
-func _what_beat(erows: Array) -> String:
-	if st.burned: return "Your tower burned down before you won."
+func _what_beat(erows: Array) -> Array:
+	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
 	var by := {}   # copies of a building count as one
 	var flies := {}
 	var all := 0.0
@@ -1050,19 +1051,22 @@ func _what_beat(erows: Array) -> String:
 	var fly: Array = top.filter(func(n): return flies.has(n) and by[n] > 0)
 	var fly_dmg: float = fly.reduce(func(x, n): return x + by[n], 0.0)
 	if fly.size() and (fly[0] == top[0] or fly_dmg >= all / (2 if air else 3)) and air <= sent * FEW_AIR:
-		return "%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"]
+		return ["%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"],
+			"Beaten by flyers that %s of your units could hit" % ("few" if air else "none")]
 	top = top.slice(0, 2).filter(func(n): return by[n] > 0) if by[top[0]] > 0 else top.slice(0, 1)
 	var text := "Most of the damage came from " + " and ".join(top)
 	for t in res:
 		if res[t] >= raw * HALVED:
 			var arm := _resists(t)
-			return text + (". Unarmored enemies halved your %s damage." % t if arm == "Unarmored" else ". Enemy %s armor halved your %s damage." % [arm, t])
+			if arm == "Unarmored": return [text + ". Unarmored enemies halved your %s damage." % t, "Beaten by unarmored enemies that halved your %s damage" % t]
+			return [text + ". Enemy %s armor halved your %s damage." % [arm, t], "Beaten by %s armor that halved your %s damage" % [arm, t]]
+	var short := "Beaten by " + " and ".join(top)
 	var worst := ""; var wv := -1.0
 	for t in DMG:
 		if float(side().taken.get(t, 0.0)) > wv: wv = float(side().taken.get(t, 0.0)); worst = t
-	if st.twists.has("rust"): return text + ", mostly %s damage." % worst   # nobody has armor
+	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor
 	var ah := _resists(worst)
-	return text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah)
+	return [text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah), short]
 
 static func _resists(dt: String) -> String:
 	for a in ARM:

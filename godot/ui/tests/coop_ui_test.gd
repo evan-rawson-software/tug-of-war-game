@@ -238,6 +238,7 @@ func _play() -> void:
 				else: await frames(4)
 				var lb := find_button(main.screen, "Leave the room")
 				_ok(lb != null, "the end screen offers Leave the room")
+				_ok((main.screen.find_child("Line", true, false) != null) == (run.result != "won" and main.beaten != ""), "after a loss the end screen says what beat this player")
 				_finish()
 				if lb: lb.pressed.emit()
 				return
