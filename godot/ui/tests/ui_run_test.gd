@@ -192,7 +192,7 @@ func play_run(r: int) -> void:
 					s._buy(can[rng.randi_range(0, can.size() - 1)])
 				else:
 					await begin_run()
-					ok(main.screen_name == "map" and float(main.run.crowns) == 0.0, "the run begins with no crowns left")
+					ok(main.screen_name == "map", "the run begins on the map")
 			"offer":
 				var o = run.offer
 				if o.kind == "midboss" and (o.get("relics") == null or o.relics.is_empty()):
@@ -521,7 +521,7 @@ func bag_checks() -> void:
 		else: GD.DEF[id].cells = had[id]
 	main.to_title(); await frames(3)
 
-# the starting shop's own rules on screen (docs/run-layer.md): the block, buying, the reroll, the two presses, an old save
+# the starting shop's own rules on screen (docs/run-layer.md): the block, buying, the reroll, the crowns kept, an old save
 func start_shop_checks() -> void:
 	main.new_run(); await frames(3)
 	var s = main.screen
@@ -570,15 +570,7 @@ func start_shop_checks() -> void:
 	ok(s._shelf.sel == k, "the shelf keeps its place after the reroll")
 	main.instant = true
 	await begin_run()
-	ok(main.screen_name == "map" and int(main.run.crowns) == 0 and main.run.get("shop") == null, "the second press begins the run and the crowns are gone")
-	# nothing left to buy with: one press
-	main.new_run(); await frames(3)
-	main.run.crowns = 100.0
-	main.run.shop.items[0] = {"kind": "building", "id": spawner, "price": 90.0, "sold": false}
-	main.screen._buy(0); await frames(2)
-	ok(int(main.run.crowns) == 10, "ten crowns left")
-	find_button(main.screen, "Begin run").pressed.emit(); await frames(3)
-	ok(main.screen_name == "map" and int(main.run.crowns) == 0, "with too little to buy anything, one press begins")
+	ok(main.screen_name == "map" and int(main.run.crowns) == 160 - price and main.run.get("shop") == null and int(main.load_saved().crowns) == 160 - price, "the run begins with the crowns not spent, in the save too")
 	# four different buildings: the deck panel stays inside its column and above the bottom of the screen
 	main.new_run(); await frames(3)
 	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]   # these four fit the first 20 tiles
@@ -668,8 +660,7 @@ func pad_smoke() -> void:
 		await press("ui_right")
 		ok(root.gui_get_focus_owner() == d._cards[1][0] and d._sel == 0, "pad: the stick moves on")
 		await press("tow_main"); await frames(2)
-	# the starting shop with a controller alone: A buys the focused card, the stick moves, Y rerolls, Menu begins (twice
-	# with crowns left)
+	# the starting shop with a controller alone: A buys the focused card, the stick moves, Y rerolls, Menu begins
 	ok(main.screen_name == "start_shop", "pad: the starting shop shows (%s)" % main.screen_name)
 	var s = main.screen
 	var guard := 0
@@ -690,10 +681,8 @@ func pad_smoke() -> void:
 	ok(int(main.run.shop.rerolls) == 0 and find_button(main.screen, "Free reroll") == null, "pad: Y uses the free reroll")
 	ok(root.gui_get_focus_owner() == s._shelf.tile(s._shelf.sel), "pad: the focus goes back to the shelf after the reroll")
 	await press("tow_main")
-	ok(main.screen_name == "start_shop", "pad: Menu asks first while crowns are left")
-	await press("tow_main")
 	await frames(2)
-	ok(main.screen_name == "map", "pad: Menu again begins the run")
+	ok(main.screen_name == "map", "pad: Menu begins the run")
 	main.focus_default(); await frames(1)
 	await press("ui_accept")
 	ok(main.screen._sheet != null, "pad: A on a camp scouts it")
