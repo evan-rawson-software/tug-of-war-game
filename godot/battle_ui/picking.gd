@@ -49,7 +49,7 @@ static func _first(near: Array, o: Vector3, d: Vector3) -> int:
 static func _parts(node: Node3D) -> Array:
 	if node.has_meta("pick"): return node.get_meta("pick")
 	var out := []
-	for m in node.find_children("*", "MeshInstance3D", true, false): if m.mesh: out.append(m)
+	for m in node.find_children("*", "MeshInstance3D", true, false): if m.mesh and not m.is_in_group("light"): out.append(m)   # not the light in its trim (building_trim.gd)
 	node.set_meta("pick", out)
 	return out
 

@@ -679,7 +679,9 @@ func burn() -> bool:
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.albedo_color = Color(0.09, 0.05, 0.04, 0.0)
 	_ash.dark = m
-	for x in _ash.node.find_children("*", "GeometryInstance3D", true, false): x.material_overlay = m
+	# its lights go out first: over a sheet of light or a top roll's gems the char would be a black board
+	BM.douse(_ash.node)
+	for x in _ash.node.find_children("*", "MeshInstance3D", true, false): x.material_overlay = m
 	return true
 
 func ash_screen(cam: Camera3D) -> Vector2:

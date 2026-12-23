@@ -63,7 +63,11 @@ static func node(sh: Dictionary, rot: int, lv: int, path: String, team: String, 
 	rot = posmod(rot, 4)
 	var key := "%d|%d|%d|%s|%s|%s" % [body.get_instance_id(), rot, mini(lv, 9), path, team, element]
 	if not _cache.has(key): _cache[key] = _build(sh, rot, mini(lv, 9), path, team, TRIM_GLOW.get(element, "#ffffff"), top, crest, body)
-	var mi := MeshInstance3D.new(); mi.name = "Trim"; mi.mesh = _cache[key]
+	var mi := MeshInstance3D.new(); mi.name = "Trim"; mi.mesh = _cache[key][0]
+	if _cache[key][1] != null:   # its light on its own: it is no part of the building to click, to rim or to burn
+		var li := MeshInstance3D.new(); li.name = "Light"; li.mesh = _cache[key][1]
+		li.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		li.add_to_group("light"); mi.add_child(li)
 	return mi
 
 static func set_calm(root: Node3D, calm: bool) -> void:
@@ -74,7 +78,7 @@ static func set_crowd(root: Node3D, prizes: int) -> void:
 	_param(root, "strength", clampf(1.0 - 0.07 * (prizes - 2), 0.5, 1.0), 1.0)
 
 static func _param(root: Node3D, what: StringName, to: float, was: float) -> void:
-	var mi := root.get_node_or_null("Trim") as MeshInstance3D
+	var mi := root.get_node_or_null("Trim/Light") as MeshInstance3D
 	if mi == null or mi.get_meta(what, was) == to: return
 	mi.set_meta(what, to)
 	mi.set_instance_shader_parameter(what, to)
@@ -106,7 +110,7 @@ static func _far(s: Dictionary, all: Array, d: Vector2i) -> Vector2i:
 		if k > bk: bk = k; best = c[0]
 	return best
 
-static func _build(sh: Dictionary, rot: int, lv: int, path: String, team: String, glow: String, top: float, crest: Vector3, body: Mesh) -> ArrayMesh:
+static func _build(sh: Dictionary, rot: int, lv: int, path: String, team: String, glow: String, top: float, crest: Vector3, body: Mesh) -> Array:   # [its solid pieces' mesh, its light's or null]
 	var s := turned(sh, rot)
 	var all := corners(s)
 	var P := Parts.new()
@@ -156,9 +160,10 @@ static func _build(sh: Dictionary, rot: int, lv: int, path: String, team: String
 		_solid = ShaderMaterial.new(); _solid.shader = SOLID
 		_light = ShaderMaterial.new(); _light.shader = LIGHT; _light.render_priority = 2
 	P.into(out, _solid)
-	L.into(out, _light)
-	if not L.v.is_empty(): out.custom_aabb = out.get_aabb().grow(0.9)   # the sunburst reaches past its own corners
-	return out
+	if L.v.is_empty(): return [out, null]
+	var lit := ArrayMesh.new(); L.into(lit, _light)
+	lit.custom_aabb = lit.get_aabb().grow(0.9)   # the sunburst reaches past its own corners
+	return [out, lit]
 
 # a team banner on a crossbar, gold at the top and hem, with the path's sign on it: small, so a full base stays readable
 # (Evan, 2026-12-23: "Shrink banners first")
