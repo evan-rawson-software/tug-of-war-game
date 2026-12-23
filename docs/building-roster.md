@@ -30,7 +30,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Storm, Chain Lightning: 25% chance attacks arc to 2 more enemies. Level 4, the whole army: 45%. Level 6: Thunderhead: lightning strikes the healthiest enemy every 3 seconds.
 - Earth, Stoneskin: units spawn with a shield worth 25% of their health. Level 4, the whole army: 45%. Level 6: Living Stone: shields regrow every round.
 - Shadow, Evasion: units dodge 20% of attacks. Level 4, the whole army: 35%. Level 6: Ambush: after a dodge the next attack deals double damage.
-- Light, Divine Shield: the first killing blow on each unit is survived. Level 4, the whole army: and unhurt for 3 seconds after. Level 6: Radiant Burst: that moment heals allies and hurts enemies nearby.
+- Light, Divine Shield: the first killing blow on each unit is survived. Level 4, the whole army: and unhurt for 3 seconds after. Level 6: Radiant Burst: surviving a killing blow heals allies and hurts enemies nearby.
 
 ## Humans
 

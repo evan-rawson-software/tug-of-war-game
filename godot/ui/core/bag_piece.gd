@@ -1,7 +1,8 @@
 # One building in the inventory (bag_view.gd): its real shape as painted tiles in its faction's colour, rimmed in its
 # rarity's metal and lined inside that in its roll's colour (roll_mark.gd, its pips at the top left), with the building
 # standing on it, its element in a corner and its level when it has one.
-# Turning it turns the tiles; the building stays upright. It takes no input: bag_view.gd finds pieces by their tiles.
+# Over an Aether building's tiles drift clouds of night sky with stars, and a thin sea-green light runs round them (aether_sky.gd);
+# its faction's colour still shows. Turning it turns the tiles; the building stays upright. It takes no input: bag_view.gd finds pieces by their tiles.
 extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
@@ -10,17 +11,33 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const Bag := preload("res://godot/run/bag.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 
 const GRAIN := "shader_type canvas_item;
 uniform sampler2D grain : repeat_enable, filter_linear_mipmap;
 uniform vec2 reach;
 uniform float lift = 0.0;
+uniform float aether = 0.0;
+uniform float flow = 1.0;
+uniform vec2 span = vec2(1.0);
+uniform vec2 stand = vec2(0.5);
+" + AetherSky.NIGHT + "
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	float g = texture(grain, abs(fract(UV * reach * 0.5) * 2.0 - 1.0)).r;
 	c.rgb *= mix(1.0, 0.62 + g * 0.76, 0.8);
 	c.rgb += lift * vec3(0.16, 0.13, 0.07);
 	COLOR = c * COLOR;
+	if (aether > 0.0) {
+		// clouds of night sky drift over the faction's colour, thickest where the building stands; the stars show on both
+		vec2 q = UV * span * 52.0;
+		float t = TIME * flow;
+		float cloud = noise(q * 0.034 + vec2(t * 0.02, 0.0)) * 0.72 + noise(q * 0.09 + 9.0) * 0.28;
+		float m = smoothstep(0.36, 0.78, cloud + 0.14 * smoothstep(1.2, 0.2, length(UV * span - stand)));
+		vec3 sky = mix(vec3(0.09, 0.07, 0.30), vec3(0.05, 0.31, 0.42), smoothstep(0.3, 0.95, cloud));
+		COLOR.rgb = mix(COLOR.rgb, sky, m * 0.85);
+		COLOR.rgb = mix(COLOR.rgb, vec3(0.88, 1.0, 0.96), min(starlight(q, t) * (0.7 + 0.6 * m), 1.0));
+	}
 }"
 static var _shader: Shader
 
@@ -45,6 +62,7 @@ func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 		_shader = Shader.new(); _shader.code = GRAIN
 	_mat = ShaderMaterial.new(); _mat.shader = _shader
 	_mat.set_shader_parameter("grain", Theme_.tex("bag_grain.png"))
+	_mat.set_shader_parameter("aether", 1.0 if _aether() else 0.0)
 	_face = Kit.icon(null, 0); _face.stretch_mode = TextureRect.STRETCH_SCALE; _face.material = _mat
 	add_child(_face)
 	_roll = RollMark.new()
@@ -66,6 +84,16 @@ func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 		add_child(l)
 	set_turn(r)
 	return self
+
+func _aether() -> bool: return def.element == Kit.GD.AETHER
+
+func _ready() -> void:
+	if _aether(): AetherSky.drift(_face)
+
+func _draw() -> void:
+	if not _aether(): return
+	for ring in rings(tiles, cell, 0.0, cell * 0.1):
+		for w in [[0.15, 0.16], [0.1, 0.25], [0.055, 0.8]]: draw_polyline(ring, Color(Pal.ECOL.Aether, w[1]), cell * w[0], true)
 
 func on_element(global_at: Vector2) -> bool:
 	return _el.get_global_rect().has_point(global_at)
@@ -124,6 +152,8 @@ func _lay() -> void:
 	_face.size = size
 	_mat.set_shader_parameter("reach", Vector2(sp) * 0.42)
 	var spot := _stand()
+	_mat.set_shader_parameter("span", Vector2(sp)); _mat.set_shader_parameter("stand", spot)
+	queue_redraw()
 	var w := cell * (1.0 if tiles.size() == 1 else (1.35 if tiles.size() <= 3 else 1.75))
 	_pic.size = Vector2(w, w * 224.0 / 256.0)
 	# its foot rests on the tiles it stands on

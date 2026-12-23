@@ -179,6 +179,10 @@ func _sound(r: Dictionary) -> void:
 static func _unique(a: Array) -> bool:
 	return range(a.size()).all(func(i): return a.find(a[i]) == i)
 
+# offered: a third number, 1, marks an Aether building (a kept roll has two)
+static func _offered_roll(roll) -> bool:
+	return roll is Array and (roll.size() == 2 or Run.isAether(roll) and roll.size() == 3) and _good_roll(roll.slice(0, 2))
+
 static func _good_roll(roll) -> bool:
 	return roll is Array and roll.size() == 2 and roll.all(func(x): return absf(x) <= Run.CFG().rollMax and int(x) % int(Run.CFG().rollStep) == 0)
 
@@ -246,7 +250,7 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		var left := GD.BUILDINGS.filter(func(b): return b.rarity == "Gold").size()
 		ok(o.buildings.all(gold) and o.buildings.size() == mini(int(C.midboss.goldChoices), left), "the mid-run boss's prize is Gold buildings")
 	ok(_unique(o.buildings), "no building twice in one offer")
-	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_good_roll), "every building on offer has its roll")
+	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_offered_roll), "every building on offer has its roll")
 	if o.canSkip and g.next() < 0.12:
 		ok(Run.skip(r), "skip")
 		did("skips")
@@ -328,7 +332,7 @@ func _market_reroll(r: Dictionary) -> void:
 		if stays.call(was[i]): ok(JSON.stringify(it[i]) == JSON.stringify(was[i]), "what is not a building for sale stays")
 		else:
 			var deal: bool = was[i].get("cheap", false)
-			ok(not was.any(func(x): return x.id == it[i].id) and _good_roll(it[i].roll) and not it[i].sold and it[i].get("cheap", false) == deal, "a new building")
+			ok(not was.any(func(x): return x.id == it[i].id) and _offered_roll(it[i].roll) and not it[i].sold and it[i].get("cheap", false) == deal, "a new building")
 			ok(it[i].price == (C.firstShopCheap if deal else C.price[GD.DEF[it[i].id].rarity]) and (not deal or GD.DEF[it[i].id].rarity == "Bronze"), "at its own price, and a deal stays a deal")
 
 func _event(r: Dictionary, g: Value.Rand) -> void:

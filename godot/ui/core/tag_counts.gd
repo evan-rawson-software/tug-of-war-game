@@ -24,20 +24,30 @@ static func count(run: Dictionary, extra = null) -> Dictionary:
 	for tag in c: n[("f" if tag in GD.FACTIONS else "e") + tag] = int(c[tag])
 	return n
 
-# what an offered building brings its faction and element to: {tag: [now, with it]} (Kit.badges shows it)
+# what an offered building brings its faction and element to: {tag: [now, with it]} (Kit.badges shows it). An Aether building brings
+# the elements it counts for; and when you own one, a count that moves because the highest element changed is told too
 static func brings(run: Dictionary, def: Dictionary) -> Dictionary:
 	var now := _tags(run)
 	var then := _tags(run, def)
+	return _moved(now, then, [def.faction] + (Sim.topElements(then) if def.element == GD.AETHER else [def.element]))
+
+static func _moved(now: Dictionary, then: Dictionary, always: Array) -> Dictionary:
 	var n := {}
-	for tag in [def.faction, def.element]: n[tag] = [int(now.get(tag, 0)), int(then[tag])]
+	for tag in always + GD.ELEMENTS.filter(func(el): return int(now.get(el, 0)) != int(then.get(el, 0))):
+		n[tag] = [int(now.get(tag, 0)), int(then.get(tag, 0))]
 	return n
+
+# the elements this run's Aether buildings count for now
+static func aether_as(run: Dictionary) -> Array:
+	return Sim.topElements(_tags(run))
 
 # what a relic brings its faction or element to, the same way; nothing for one with a rule of its own
 static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	var r = Run.RELIC(id)
 	if r == null or not r.get("tag"): return {}
-	var n := int(_tags(run).get(r.tag, 0))
-	return {r.tag: [n, n + 1]}
+	var more := Run.tagBonus(run)
+	more[r.tag] = more.get(r.tag, 0) + 1
+	return _moved(_tags(run), Sim.tagCounts(_defs(run), more), [r.tag])
 
 # what giving the building with this key a new faction or element (axis) brings that tag to: [now, then]. For the tag it has now: what it
 # falls to once it becomes `to` instead
@@ -68,7 +78,8 @@ static func bonus_name(tag: String, step: int) -> String:
 # n: the count [now, then]. The step it reaches, by name; else, `next`, the one still ahead; "" when there is none.
 static func bonus_line(tag: String, n: Array) -> String:
 	var to := int(n[1])
-	if to in [2, 4, 6] and int(n[0]) < to: return _line(tag, to, "")
+	for step in [6, 4, 2]:   # a count can jump by more than one, when your Aether buildings move to it
+		if int(n[0]) < step and to >= step: return _line(tag, step, "")
 	for step in [2, 4, 6]:
 		if to < step: return _line(tag, step, "At %d: " % step)
 	return ""

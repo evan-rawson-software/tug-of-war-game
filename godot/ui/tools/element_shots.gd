@@ -66,8 +66,8 @@ func _go() -> void:
 func menus(gs: Node) -> void:
 	var run: Dictionary = main.run
 	run.phase = "reward"
-	run.offer = {"kind": "win", "buildings": ["d_fire", "u_frost", "h_light"], "rolls": [[5, 10], [-10, 0], [20, 15]], "upgrades": [], "rerolls": {"buildings": 0, "upgrades": 0},
-		"rerollCost": {"buildings": 10.0, "upgrades": null}, "canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
+	run.offer = {"kind": "win", "buildings": ["d_fire", "u_frost", "h_light"], "rolls": [[5, 10], [-10, 0], [20, 15]],
+		"canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
 	main.go(); await settle(1.0)
 	main.screen.shelf.select(0, false); await settle()
 	await hover(icon(main.screen.shelf.tile(1)))

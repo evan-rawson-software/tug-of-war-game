@@ -113,7 +113,7 @@ func run() -> bool:
 	var total := 0
 	for s in range(1, 401):
 		for it in Run.newRun(s).shop.items:
-			for x in it.roll:
+			for x in it.roll.slice(0, 2):   # a third number marks Aether
 				seen[int(x)] = seen.get(int(x), 0) + 1
 				total += 1
 	var steps := 2 * M / K + 1

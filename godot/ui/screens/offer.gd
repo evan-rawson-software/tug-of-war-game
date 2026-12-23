@@ -102,7 +102,8 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 func _take_prize(i: int) -> void:
 	var p: Dictionary = main.run.offer.prize[i]
 	if Bag.spot(main.run, p.id) != null: _pick("prize", i)
-	else: main.show_pool({"id": p.id, "label": "Take", "act": "pick", "args": ["prize", i], "roll": p.get("roll")})
+	else: main.show_pool({"id": p.id, "label": "Take", "act": "pick", "args": ["prize", i],
+		"roll": p.roll.slice(0, 2) + [1] if p.element == GD.AETHER and Run.hasRoll(p.get("roll")) else p.get("roll")})
 
 func _back_to_map() -> void:
 	main.run.phase = "map"

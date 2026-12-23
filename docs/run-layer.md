@@ -189,6 +189,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `headStep`, `headStack`, `headMax` | 1 level, on, 2 | A head start adds 1 level and stacks on one building up to 2 (Evan, 2026-12-19: "Cap at 2 levels") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
 | `rollMax`, `rollStep`, `rollRanks` | 40%, 5%, seven ranks | How far a building on offer rolls, in what steps, and the ranks a roll earns |
+| `aetherChance` | 1% | How often a building on offer comes as Aether. The offer's roll then holds a third number, 1; once owned, the copy's `element` is `Aether`. It is drawn from the run's own random state without moving it, so a seed's offers are otherwise the same |
 
 Run screens (Claude's choices):
 

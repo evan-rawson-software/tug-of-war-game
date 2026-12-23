@@ -391,6 +391,7 @@ func relic_sheet(id: String, px := 110, brings := {}) -> Control:
 	top.add_child(tv)
 	var v := Kit.vbox(12, [top])
 	for tag in brings:
+		if brings[tag][1] < brings[tag][0]: continue   # Aether moved away from it: the count says so
 		var line := TagCounts.bonus_line(tag, brings[tag])
 		if line == "": continue
 		var l := Kit.rich(line, "InkRich")

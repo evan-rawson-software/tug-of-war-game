@@ -39,7 +39,7 @@ func _ready() -> void:
 	_holder = Node3D.new(); _vp.add_child(_holder)
 
 func key_of(def: Dictionary) -> String:
-	return "%s|%d|%d|%s" % [def.get("base", def.id), int(def.w), int(def.h), BM.art()]
+	return "%s|%s|%d|%d|%s" % [def.get("base", def.id), def.element, int(def.w), int(def.h), BM.art()]
 
 func get_tex(def: Dictionary) -> Texture2D:
 	var k := key_of(def)
