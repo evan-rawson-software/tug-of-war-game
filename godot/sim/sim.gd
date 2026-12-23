@@ -397,6 +397,7 @@ class SideState:
 	var loadout: Array = []  # of definitions
 	var counts = {}
 	var levels = {}
+	var top: Array = []      # the element it has most of, or all of them at a tie: what its Aether buildings and units count as
 	var dealt: Dictionary
 	var taken: Dictionary
 	var towerDmgRound: float = 0.0
@@ -858,21 +859,32 @@ static func placeCost(side: SideState, def: Dictionary) -> float:
 
 # how many of each faction and element these buildings count for (the inventory's numbers come from here too). Copies of
 # a building count once for each tag, whatever they rolled (a retagged copy still counts for its own new tag); bonus: what
-# relics add
+# relics add. An Aether building isn't counted under its own name: each different one adds 1 to the element you have most of
+# without them, or to every element tied for most. With no other element there is nothing for it to add to
 static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 	var seen = {}
 	var counts = {}
+	var aether = 0
 	for d in defs:
 		for tag in [d.faction, d.element]:
 			var k = base_id(d) + "#" + tag
 			if seen.has(k):
 				continue
 			seen[k] = true
-			counts[tag] = counts.get(tag, 0) + 1
+			if tag == GD.AETHER: aether += 1
+			else: counts[tag] = counts.get(tag, 0) + 1
 	if bonus != null:
 		for k in bonus:
 			counts[k] = counts.get(k, 0) + int(bonus[k])
+	if aether:
+		for el in topElements(counts): counts[el] += aether
 	return counts
+
+# the element with the highest count, or every one tied for it (in the order of ELEMENTS)
+static func topElements(counts: Dictionary) -> Array:
+	var most := 0
+	for el in GD.ELEMENTS: most = maxi(most, counts.get(el, 0))
+	return GD.ELEMENTS.filter(func(el): return counts.get(el, 0) == most) if most else []
 
 static func recount(side: SideState) -> void:
 	var counts = tagCounts(side.placed.map(func(b): return b.def), side.tagBonus)
@@ -880,6 +892,7 @@ static func recount(side: SideState) -> void:
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
 	side.counts = counts
+	side.top = topElements(counts)
 	side.levels = {}
 	for k in counts:
 		var c: int = counts[k]
@@ -1348,7 +1361,7 @@ static func pennantKinds(side: SideState) -> int:
 static func has(side: SideState, tag: String, u: Unit) -> bool:
 	if u.lord: return false   # the boss himself is of no faction or element
 	var lv = side.lv(tag)
-	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag))
+	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag or (u.se == GD.AETHER and side.top.has(tag))))
 
 static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src, sf, se, is_summon: bool, lat = null) -> Unit:
 	var side: SideState = st.sides[si]
@@ -1754,9 +1767,10 @@ static func credit(as_: SideState, u: Unit, d: float) -> void:
 # ---------- elements ----------
 # Elements beat each other in a ring (Evan, 2026-12-22: "Elements should have a rock paper scissors effect but only maybe plus or
 # minus 20 percent"; the ring is GD.ELEMENT_RING): what damage of element a is multiplied by when it hits a unit of element b.
-# null or "" is no element.
+# null or "" is no element. Aether stands outside the ring.
 static func matchup(a, b) -> float:
 	if a == null or b == null: return 1.0
+	if a == GD.AETHER: return C("aetherDmg") if GD.ELEMENTS.has(b) else 1.0   # strong against all six, and none of them against it
 	if GD.BEATS.get(a) == b: return 1 + C("elementEdge")
 	if GD.BEATS.get(b) == a: return 1 - C("elementEdge")
 	return 1.0

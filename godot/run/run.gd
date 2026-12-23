@@ -119,16 +119,20 @@ static func addToPool(run: Dictionary, id, roll = null, layout = null):
 	var at = Bag.make_place(run, id, layout)
 	if at == null:
 		return null
-	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": b.element, "at": at}
+	var e = {"key": "k" + jstr(run.nextKey), "id": id, "head": 0, "faction": b.faction, "element": GD.AETHER if isAether(roll) else b.element, "at": at}
 	if hasRoll(roll):
-		e.roll = roll.duplicate()
+		e.roll = roll.slice(0, 2)
 	run.nextKey += 1
 	run.pool.append(e)
 	return e
 
-# ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged ----
+# ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged. On an offer a third
+# number, 1, marks the rare building that comes as Aether; once yours, that is its element and the roll is two numbers ----
 static func hasRoll(roll) -> bool:
-	return typeof(roll) == TYPE_ARRAY and roll.any(func(x): return int(x) != 0)
+	return typeof(roll) == TYPE_ARRAY and roll.slice(0, 2).any(func(x): return int(x) != 0)
+
+static func isAether(roll) -> bool:
+	return typeof(roll) == TYPE_ARRAY and roll.size() > 2 and int(roll[2]) == 1
 
 # a copy's place between the worst roll (0) and the best (1), and the rank it earns (0 red to 6 holographic); no roll is an average one
 static func rollScore(roll) -> float:
@@ -153,16 +157,17 @@ static func statRank(x) -> int:
 # a building on offer, as it would be with the roll it is offered with
 static func offerDef(id: String, roll = null):
 	var b = BASE(id)
-	return defFor({"id": id, "faction": b.faction, "element": b.element, "roll": roll})
+	return defFor({"id": id, "faction": b.faction, "element": GD.AETHER if isAether(roll) else b.element, "roll": roll})
 
 static func rollFor(run: Dictionary):
 	var C = CFG()
 	var n := int(floorf(float(C.rollMax) / float(C.rollStep))) if float(C.rollMax) > 0 else 0
-	if not n:
-		return null
 	var out = []
 	for k in 2:
 		out.append((ri(run, 2 * n + 1) - n) * int(C.rollStep))
+	# drawn from where the run's own numbers stand without moving them on, so a seed's run is otherwise the one it was before Aether
+	if Sim.Rng.new(to_i32(int(run.rng)) ^ 0x41E7).next() < float(C.aetherChance):
+		out.append(1)
 	return out
 
 static func rollAll(run: Dictionary, ids: Array) -> Array:
@@ -201,7 +206,7 @@ static func defFor(e, copy: int = 0):
 		return base
 	var parts = [base.id, "-", e.faction, e.element]
 	if rolled or nth:
-		parts.append("_".join(roll.map(func(x): return str(int(x)))) if rolled else "")
+		parts.append("_".join(roll.slice(0, 2).map(func(x): return str(int(x)))) if rolled else "")
 	if nth:
 		parts.append(str(nth))
 	var id = "#".join(parts)
@@ -213,7 +218,7 @@ static func defFor(e, copy: int = 0):
 	d.faction = e.faction
 	d.element = e.element
 	if rolled:
-		applyRoll(d, roll)
+		applyRoll(d, roll.slice(0, 2))
 	GD.DEF[id] = d
 	return d
 
@@ -237,7 +242,7 @@ static func defForId(id):
 	var up = parts[1]
 	var faction = parts[2]
 	var element = parts[3]
-	if BASE(base) == null or not GD.FACTIONS.has(faction) or not GD.ELEMENTS.has(element) or (up != "-" and up != "A" and up != "B"):
+	if BASE(base) == null or not GD.FACTIONS.has(faction) or not (GD.ELEMENTS.has(element) or element == GD.AETHER) or (up != "-" and up != "A" and up != "B"):
 		return null
 	var roll = null
 	if parts.size() > 4 and parts[4] != "":
