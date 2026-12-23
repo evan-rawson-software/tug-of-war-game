@@ -8,6 +8,7 @@
 extends RefCounted
 
 const L := preload("res://godot/battle/battle_lane.gd")
+const Sim := preload("res://godot/sim/sim.gd")
 const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth": "#C9A66B", "shadow": "#B9A4E6", "light": "#F2E3A0",
 	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a"}
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
@@ -422,8 +423,13 @@ func _step_flying(sdt: float) -> void:
 				_beam(t0, h, 0.07, Color("#fff0d0"), 0.9)
 	_flying = keep
 
+# somewhere on the side of unit r's body that faces the camera, from lo to hi of its middle's height
+func _on(r, mid: float, size: float, near: Vector3, lo: float, hi: float) -> Vector3:
+	return Vector3(r.x + (randf() - 0.5) * 0.9 * size, mid * randf_range(lo, hi), r.z) + near * size
+
 # ---------- status markers: what abilities left on each unit, every frame ----------
 func marks(st: Dictionary, units, sdt: float, t: float) -> void:
+	var cam: Camera3D = units.get_viewport().get_camera_3d()
 	for r in units.recs.values():
 		if r.dying >= 0: continue
 		var u = r.u
@@ -432,6 +438,7 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 		var size: float = r.size
 		var ph := float(r.id % 97) * 0.37
 		var p := Vector3(r.x, mid, r.z)
+		var near := (cam.global_position - p).normalized() * 1.4 if cam and (u.burnT > 0 or u.dotT > 0) else Vector3.ZERO
 		var rr: float = ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * size
 		if u.dugT > 0:  # Tunnel: no body, only the earth moving over it (battle_units.gd hides the unit)
 			_glow_ground(r.x, r.z, 1.1, 0.9, Color("#7a5a38"), 0.8)
@@ -451,8 +458,8 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 			var a := minf(1.0, u.slowT * 4)
 			_glow_ground(r.x, r.z, rr * 1.2, rr * 1.2, Color("#bfe6ff"), 0.55 * a); _glow(Vector3(r.x, mid * 0.7, r.z), size * 1.8, _c("frost"), 0.3 * a)
 		if u.traits is Dictionary and u.traits.get("harvest") and st.has("sides"):
-			var sd = st.sides[u.owner] if u.owner < st.sides.size() else null
-			var hv := float(sd.harvest) if sd != null and sd.get("harvest") != null else 0.0
+			var b = Sim.byUid(st.sides[u.owner], u.src) if u.owner < st.sides.size() and u.src else null
+			var hv := float(b.harvest) if b != null else 0.0
 			if hv > 0: _glow(p, size * 2, _c("shadow"), minf(0.5, 0.1 + hv * 0.02))
 		if u.bristleT > 0:
 			var a := minf(1.0, u.bristleT * 4)
@@ -465,21 +472,25 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 			for i in n:
 				var a := t * 3.2 + float(i) / n * TAU + ph
 				_glow(Vector3(r.x + cos(a) * R, mid + sin(t * 5 + i * 1.7) * 0.3 * size, r.z + sin(a) * R), 0.32 + 0.03 * n, _c("storm"), 0.95)
-		if u.burnT > 0:
+		if u.burnT > 0:   # its glow and flames are on the camera's side of the body, or the body hides them
 			var a := minf(1.0, u.burnT * 4); var fl := 0.85 + 0.15 * sin(t * 17 + ph)
-			_glow(Vector3(r.x, mid * 0.8, r.z), size * 1.6, Color("#ff7a2a"), 0.3 * a)
-			_glow(Vector3(r.x - 0.2 * size, mid * 0.75, r.z), 0.62 * size * fl, Color("#ffb04a"), 0.8 * a)
-			if sdt > 0 and randf() < sdt * 5: _emit(Vector3(r.x + (randf() - 0.5) * 0.5, mid, r.z + (randf() - 0.5) * 0.5), Vector3(0, 1.4, 0), 0.5, 0.07, 0.02, Color("#ffb04a"), 1, 0, 0.5)
+			_glow(Vector3(r.x, mid * 0.8, r.z) + near * size, size * 1.7, Color("#ff7a2a"), 0.42 * a * fl)
+			if sdt > 0 and randf() < sdt * 18: _emit(_on(r, mid, size, near, 0.35, 1.25), Vector3(0, 1.7, 0), 0.5, 0.46 * size, 0.05, Color("#ff8a2e") if randf() < 0.6 else Color("#ffd05a"), 0.95 * a, 0, 0.5)
+		if u.dotT > 0:   # bleeding or poisoned: it drips
+			var col := Color("#8fe03a") if u.dotBy != null and u.dotBy.traits is Dictionary and u.dotBy.traits.get("poison") else Color("#e0263a")
+			_glow(Vector3(r.x, mid * 0.8, r.z) + near * size, size * 1.4, col, 0.3 * minf(1.0, u.dotT * 4))
+			if sdt > 0 and randf() < sdt * 12: _puff(_on(r, mid, size, near, 0.7, 1.4), Vector3(0, -2.4, 0), 0.6, 0.26 * size, 0.12, col, 0.95)
 		if u.vulnT > 0: _glow(p, 0.95 * size, Color("#9fe4ff"), 0.5 * minf(1.0, u.vulnT * 4))
 		if u.stunT > 0:
 			for i in 3:
 				var a := t * (2.0 if fx.calm else 5.0) + i / 3.0 * TAU
 				_glow(Vector3(r.x + cos(a) * 0.5 * size, top + 0.15 + sin(a * 2) * 0.05, r.z + sin(a) * 0.35 * size), 0.42, Color("#fff1a0"), 1.0)
-		# head markers side by side: challenged, marked, weakened, hexed
+		# head markers side by side: challenged, marked, weakened, blinded, hexed
 		var heads := []
 		if u.tauntT > 0: heads.append([Color("#9FD8F5"), u.tauntT])
 		if u.markT > 0: heads.append([Color("#ffb04a"), u.markT])
 		if u.weakT > 0: heads.append([Color("#b07cff"), u.weakT])
+		if u.blindT > 0: heads.append([Color("#8d8a9c"), u.blindT])
 		if u.hexT > 0: heads.append([Color("#d99cff"), u.hexT])
 		if heads.size():
 			var y := top + (0.95 if u.stunT > 0 else 0.75) + sin(t * 3 + ph) * 0.05

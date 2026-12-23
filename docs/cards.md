@@ -91,11 +91,18 @@ your unit going left to right. The camera only stands closer than a battle's can
 - **Moving, then striking** (Evan, 2026-12-23: "a second or 2 of the unit moving toward the enemy so you can get a sense of its
   movement speed"). The unit walks or flies in for 1 to 1.7 seconds at its real speed while the camera stands still, then the picture
   moves up to the fight and it strikes a few times. A path that changes its speed changes it here too.
+- **Then its abilities, one by one** (Evan, 2026-12-23: "a looping animation of it moving, attacking and using its abilities one by
+  one"). A short scene of 2 to 4.5 seconds for the unit's own ability, then one for its path once it has one, with the ability's name
+  at the foot of the picture, and it starts over. While the player points at a path's box on the sheet, the stage shows that path,
+  starting with its scene. The scenes are in `stage_plays/`, one file for each faction, and `stage_scenes.gd` says how to write one.
+  A scene may set a unit up (its health, when an ability is ready), but the rules do the rest. **A new spawner or path needs a
+  scene:** `godot/tests/stage_test.gd` fails without one, and plays each to see that its ability really happens.
 - **One thing isn't true to size:** units that shoot stand 6 to 9 m from the dummy, not at their full range (up to 24 m), or they
   would be too small to see. The range on the sheet is the true one.
 - **Cheap.** One stage moves at a time, in one small SubViewport drawn at the size it shows at; it stops while hidden and frees
   itself 30 seconds after the last one goes. The ground and the models load off the main thread. It uses the full models, since the
   light copies lose shafts, poles and chains up close.
+- **Auras** send no unit, so their sheet has no stage.
 - **Stills.** In a list (`sheet(def, {"still": true})`, the deck list) every unit is a still picture of its first blow, and only the
   sheet under the pointer or with the controller's focus moves. With Calm effects on, everything holds that moment. Headless:
   nothing is drawn.

@@ -339,7 +339,7 @@ func _frame() -> void:
 		var k := units.kind(units.slug_of(u))
 		var x: float = L.wx(_mid + float(scene.cast[0].x)) if u == me and walk > 0.0 else L.wx(u.pos)
 		var box := AABB(Vector3.ZERO, Vector3(1.6, 2.1, 1.6)) if u.name == Dummy.NAME else _box(k)
-		var top := maxf(k.top * k.scale, box.end.y * 0.9) + (0.5 if u.flying else 0.0)
+		var top := maxf(k.top * k.scale, box.end.y * (1.12 if u.rad > 1.3 else 0.9)) + (0.9 if u.flying else 0.0)   # giants raise their arms, wings go up
 		var wide := clampf(maxf(box.size.x, box.size.z) * 0.44, 0.7 if u.name == Dummy.NAME else 1.15, 2.1)
 		for q in [Vector3(-wide, 0, 0), Vector3(wide, 0, 0), Vector3(0, 0, -wide), Vector3(0, 0, wide), Vector3(0, top + 0.2, 0)]: pts.append(Vector3(x, 0, L.wz(u.lat)) + q)
 	if not scene.has("walk"): _add_view(pts)

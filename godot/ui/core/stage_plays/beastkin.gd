@@ -29,7 +29,7 @@ const PLAYS := {
 		{"who": "dummy", "x": 0.8, "z": 1.6, "life": 7.6}]},
 	# blindP: the archer's first shot hits; pecked, it misses every one here, not one in five, or nobody would see it
 	"b_stormB": {"secs": 3.4, "shows": [[1, "blindT"]], "cast": [{"who": "me", "x": -2.4, "z": -0.6, "set": {"cd": 0.8}},
-		{"who": "archer", "foe": true, "still": true, "x": 1.2, "z": 0.6, "life": 10, "dmg": 0.35, "spec": {"ivl": 0.8}, "set": {"cd": 0.3, "blindP": 1.0}}]},
+		{"who": "archer", "foe": true, "still": true, "x": 1.2, "z": 0.6, "life": 10, "dmg": 0.35, "spec": {"ivl": 0.8}, "set": {"cd": 0.3, "blindP": 0.5}}]},
 	"b_earth": {"secs": 4.0, "shows": ["dig", "surface"], "cast": [{"who": "me", "x": -4.4, "z": 0.2},
 		{"who": "dummy", "x": -0.2, "z": -1.4}, {"who": "dummy", "x": -0.2, "z": 1.6}, {"who": "archer", "foe": true, "still": true, "x": 5.2, "z": 0.2, "life": 3}]},
 	"b_earthA": {"secs": 3.8, "shows": ["surface", [2, "stunT"]], "cast": [{"who": "me", "x": -4.2, "z": 0.2},
