@@ -31,7 +31,7 @@ func dare(r: Dictionary, id: String, f := 7, keys = null) -> Dictionary:
 	return Run.battleSetup(r, r.pool.map(func(e): return e.key))
 
 func run() -> bool:
-	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _hourglass() and _together() and _saved() and _texts()
+	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _hourglass() and _together() and _saved() and _texts()
 
 func _offers() -> bool:
 	var C := Run.CFG()
@@ -243,6 +243,34 @@ func _headsman() -> bool:
 	ok(Run.finishBattle(r, true) and r.offer.prize.size() == 3 and r.offer.prize.all(func(p): return GD.DEF[p.id].rarity == "Gold"), "Gold buildings")
 	if r.offer.get("relics") != null: Run.pick(r, "relic", 0)
 	ok(Run.pick(r, "prize", 0) and GD.DEF[r.pool[-1].id].rarity == "Gold" and r.phase == "reward", "one is yours")
+	return true
+
+# the rare seventh element in the dares
+func _aether() -> bool:
+	for all in [false, true]:   # one of the deck, or every building
+		var r := fresh(12)
+		for i in r.pool.size(): if all or i == 1: r.pool[i].element = GD.AETHER
+		var x := dare(r, "duel")
+		ok(x.enemy.elements.is_empty() == all and not x.enemy.elements.has(GD.AETHER) and x.enemy.pool == x.playerIds, "the duel's enemy brings your Aether: %s" % [x.enemy.elements])
+		var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
+		var seen := {}
+		var guard := 0
+		while st.phase != "over" and guard < 4000:
+			guard += 1
+			if st.phase == "build": Sim.startRound(st)
+			else: Sim.tick(st, 0.1)
+			for u in st.units: if u.side == 1: seen[u.se] = true
+		ok(st.phase == "over" and seen.has(GD.AETHER), "it fights with them: %s" % [seen.keys()])
+		ok(Run.finishBattle(r, true) and r.offer.prize[1].element == GD.AETHER, "a copy keeps it")
+		if r.offer.get("relics") != null: Run.pick(r, "relic", 0)
+		ok(Run.pick(r, "prize", 1) and r.pool[-1].element == GD.AETHER, "taken")
+	var h := fresh(13)
+	dare(h, "headsman")
+	Run.CFG().aetherChance = 1.0
+	Run.finishBattle(h, true)
+	Run.CFG().aetherChance = 0.01
+	if h.offer.get("relics") != null: Run.pick(h, "relic", 0)
+	ok(h.offer.prize.all(func(p): return p.element == GD.AETHER) and Run.pick(h, "prize", 0) and h.pool[-1].element == GD.AETHER and h.pool[-1].roll.size() == 2, "a Gold building that comes as Aether stays Aether")
 	return true
 
 func _hourglass() -> bool:

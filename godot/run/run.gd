@@ -1094,7 +1094,7 @@ static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -
 			"headsman":
 				var gold := drawBuildings(run, "midboss")
 				var rolls := rollAll(run, gold)
-				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": BASE(gold[i]).element, "head": 0})
+				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": GD.AETHER if isAether(rolls[i]) else BASE(gold[i]).element, "head": 0})
 		if dare != "": run.offer.dare = dare
 		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
 	else:
