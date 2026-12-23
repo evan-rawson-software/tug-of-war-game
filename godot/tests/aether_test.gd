@@ -13,6 +13,7 @@ func run() -> bool:
 	_battle()
 	_events()
 	_looks()
+	_tower()
 	_everywhere()
 	return true
 
@@ -171,6 +172,18 @@ func _looks() -> void:
 	ok(preload("res://godot/ui/core/sound_map.gd").ELEMENT.has(A), "an Aether caster is heard")
 
 # ---------- the tower, co-op, whole runs ----------
+func _tower() -> void:
+	var ids := [Run.defFor(own("h_fire")).id, Run.defFor(own("d_frost")).id, Run.defFor(own("o_earth", A)).id]
+	var st := Sim.newBattle(ids, Sim.rollEnemy(5), {})
+	var you: Sim.SideState = st.sides[0]
+	you.gold = 1e6
+	for id in ids: ok(_put(st, id), "%s is placed" % id)
+	ok(you.counts.Fire == 2 and you.counts.Frost == 2 and you.top == ["Fire", "Frost"], "a tie before the tower picks")
+	while you.towerLvl < int(GD.CFG.towerElementAt): Sim.upgradeTower(st, 0)
+	ok(not Sim.chooseElement(st, 0, A) and Sim.needsElement(you), "the tower can't be Aether")
+	ok(Sim.sideCounts(you, "Fire") == {"Humans": 1, "Fire": 3, "Dwarves": 1, "Frost": 1, "Orcs": 1}, "what a pick would do: %s" % Sim.sideCounts(you, "Fire"))
+	ok(Sim.chooseElement(st, 0, "Fire") and you.counts.Fire == 3 and you.counts.Frost == 1 and you.top == ["Fire"], "the tower's element breaks the tie, and Aether goes with it")
+
 func _everywhere() -> void:
 	# whole runs where every building offered is Aether, and where a few are
 	for c in [1.0, 0.3]:

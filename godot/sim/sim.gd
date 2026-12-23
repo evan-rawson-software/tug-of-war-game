@@ -886,11 +886,17 @@ static func topElements(counts: Dictionary) -> Array:
 	for el in GD.ELEMENTS: most = maxi(most, counts.get(el, 0))
 	return GD.ELEMENTS.filter(func(el): return counts.get(el, 0) == most) if most else []
 
-static func recount(side: SideState) -> void:
-	var counts = tagCounts(side.placed.map(func(b): return b.def), side.tagBonus)
-	if side.towerEl != "": counts[side.towerEl] = counts.get(side.towerEl, 0) + 1   # the tower counts like one more building
+# a side's counts, with its tower as this element ("": none), which counts like one more building
+static func sideCounts(side: SideState, towerEl: String) -> Dictionary:
+	var more: Dictionary = side.tagBonus.duplicate() if side.tagBonus != null else {}
+	if towerEl != "": more[towerEl] = more.get(towerEl, 0) + 1
+	var counts := tagCounts(side.placed.map(func(b): return b.def), more)
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
+	return counts
+
+static func recount(side: SideState) -> void:
+	var counts := sideCounts(side, side.towerEl)
 	side.counts = counts
 	side.top = topElements(counts)
 	side.levels = {}

@@ -488,7 +488,8 @@ func element_choices() -> Array:
 	var out := []
 	for el in GD.ELEMENTS:
 		var n: int = s.counts.get(el, 0)
-		var to: int = n + 1 + (int(s.twists.banners.n) if n == 0 and s.twists.has("banners") else 0)
+		var then := Sim.sideCounts(s, el)
+		var to: int = then[el]
 		var i: Array = GD.BONUS_INFO[el]
 		var tip := "[b][color=%s]%s  %d → %d[/color][/b]\n%s" % [GOLD_T, el, n, to, CT.tower_shot(el)]
 		var on := false
@@ -497,6 +498,8 @@ func element_choices() -> Array:
 				on = true
 				tip += "\n[color=%s][b]%s %d:[/b][/color] %s" % [GOLD_T, i[0], x[0], x[1]]
 		tip += "\n" + ElementTip.bb(el)
+		for other in GD.ELEMENTS:   # your Aether buildings move on to this one
+			if then.get(other, 0) < s.counts.get(other, 0): tip += "\n%s %d → %d" % [other, s.counts[other], then.get(other, 0)]
 		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip})
 	return out
 
