@@ -13,7 +13,8 @@ extends Node3D
 
 # a unit's blow lands now, or its arrow or stone leaves now (the moment its attack sound plays):
 # type (soldier, brute, archer, flyer, siege, caster), its building's element (casters sound like it), where, at what
-signal attacked(type: String, element, from: Vector3, to: Vector3)
+signal attacked(type: String, element, from: Vector3, to: Vector3, name: String)
+signal fell(at: Vector3)   # a unit has just died
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const GD := preload("res://godot/sim/game_data.gd")
@@ -438,6 +439,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 			r.anim = "die"
 			r.fx = Vector4(-1, -1, -1, -1)
 			if power: power.drop(r); power.fall(r, top_of(r))
+			fell.emit(Vector3(r.x, 0.5, r.z))
 		r.dying += fall
 		if r.dying > DEATH[r.type]:
 			recs.erase(r.id); _release(r)
@@ -492,7 +494,7 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 		_shoot(r, u)
 		r.swings += 1
 		if power and not (r.type in ["archer", "siege", "caster"]): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
-		attacked.emit(r.type, u.get("se"), Vector3(r.x, 1.2, r.z), r.tg_pos)
+		attacked.emit(r.type, u.get("se"), Vector3(r.x, 1.2, r.z), r.tg_pos, str(u.name))
 	else:
 		r.atk_t += dt
 	r.cd = u.cd

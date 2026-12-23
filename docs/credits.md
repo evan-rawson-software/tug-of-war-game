@@ -27,7 +27,7 @@ The same credits are shown in the game: Settings, then Credits.
 
 ## Sound effects
 
-The battle and interface sounds are made in code (`godot/ui/core/game_audio.gd`) and need no credit.
+The battle and interface sounds are made from scratch by our own tool (`tools/sound`) into `godot/ui/sfx`. No recording is in them, so they need no licence or credit.
 
 ## Software
 

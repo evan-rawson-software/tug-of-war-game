@@ -180,7 +180,7 @@ func _sound() -> void:
 		_fill())
 
 func _sample() -> void:
-	var n := ["sword", "club", "twang", "claw", "fire", "launch"]
+	var n := ["sword", "heavy", "bow", "bite", "fire", "spear"]
 	GameAudio.play(n[randi() % n.size()])
 
 func _access() -> void:

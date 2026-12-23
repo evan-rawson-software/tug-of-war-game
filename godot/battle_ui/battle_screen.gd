@@ -11,9 +11,9 @@
 #   shell               the run screens' router (godot/ui/main.gd), set before start: then Quit and Escape open its
 #                       pause menu (one pause and quit flow), its Guide points at this screen's anchors (guide_screen
 #                       says which chapter: build, combat, report), and the battle waits while its menus are open.
-# Sounds (GameAudio): presses, placing, upgrades, the gold mine and tower, Start round, and each unit's attack
-# (soldier sword, brute club, archer twang then arrow hit, flyer claw, siege launch then crash, a caster
-# its building's element). Steam rich presence: "Battle" with the round.
+# Sounds (GameAudio): presses, placing, upgrades, the gold mine and tower, the horn that starts a round, each unit's
+# attack by what it holds, abilities, deaths and the towers (sound_map.gd says which sound is whose), and the horns at
+# the end. Steam rich presence: "Battle" with the round.
 #
 # Run it on its own and it plays a sample battle (battle_controller.gd sample_setup), with Rematch and New battle on
 # the report:   godot --path . res://godot/battle_ui/battle_screen.tscn
@@ -47,10 +47,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
 const SAME_SPOT := 8.0            # clicks this close together (pixels at 1080p) are on the same spot
-# which sound each kind of unit makes, casters by element, and how long arrows and stones fly
-const ATTACK_SOUND := {"soldier": "sword", "brute": "club", "archer": "twang", "flyer": "claw", "siege": "launch"}
-const ELEMENT_SOUND := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "earth", "Shadow": "shadow", "Light": "light"}
-const FLIGHT := {"archer": 0.22, "siege": 0.5}
+const Sounds := preload("res://godot/ui/core/sound_map.gd")
 
 var ctl
 var view
@@ -90,6 +87,8 @@ func _ready() -> void:
 	board.position = Board.world_pos()
 	view.set_base_box(Board.world_box())
 	view.units.attacked.connect(_on_attack)
+	view.units.fell.connect(func(at): _sound_at("fall", at))
+	view.fx.heard.connect(_on_heard)
 	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
 	shots = Shots.new(); shots.name = "ModelShots"; add_child(shots)
 	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view
@@ -197,6 +196,7 @@ func _audio(what: String, arg = "", pan := 0.0, vol := 1.0) -> void:
 		"music": a.music(arg)
 		"ui": a.ui(arg)
 		"play": a.play(arg, pan, vol)
+		"ending": a.ending(arg, ctl.st.get("quit", false))
 
 # where a point of the field sits on screen decides its sound's pan and how loud it is
 func _place(p: Vector3) -> Vector2:
@@ -212,14 +212,23 @@ func _place(p: Vector3) -> Vector2:
 func _clock() -> float:
 	return float(ctl.st.round) * 1000.0 + float(ctl.st.t)
 
-func _on_attack(type: String, element, from: Vector3, to: Vector3) -> void:
+func _sound_at(name: String, at: Vector3, vol := 1.0) -> void:
 	if ctl.st.is_empty() or ctl.st.phase != "combat": return
-	var name: String = ELEMENT_SOUND.get(str(element), "arcane") if type == "caster" else ATTACK_SOUND.get(type, "sword")
-	var pv := _place(from)
-	_audio("play", name, pv.x, pv.y)
-	if FLIGHT.has(type):
+	var pv := _place(at)
+	_audio("play", name, pv.x, pv.y * vol)
+
+func _on_heard(kind: String, at: Vector3) -> void:
+	var s = Sounds.ABILITY.get(kind, Sounds.EFFECT.get(kind))
+	if s != null: _sound_at(s[0], at, s[1])
+	elif kind == "tower_hit": _sound_at(kind, at)
+
+func _on_attack(type: String, element, from: Vector3, to: Vector3, name: String) -> void:
+	if ctl.st.is_empty() or ctl.st.phase != "combat": return
+	_sound_at(Sounds.attack(type, element, name), from)
+	if Sounds.LANDING.has(type):
+		var land: Array = Sounds.LANDING[type]
 		var pt := _place(to)
-		_pending_sounds.append([_clock() + FLIGHT[type], "arrowHit" if type == "archer" else "crash", pt.x, pt.y])
+		_pending_sounds.append([_clock() + land[1], land[0], pt.x, pt.y])
 		if _pending_sounds.size() > 64: _pending_sounds = _pending_sounds.slice(_pending_sounds.size() - 64)
 
 func _land_sounds() -> void:
@@ -338,7 +347,7 @@ func _on_phase(from: String, to: String) -> void:
 	board.sync()
 	if to in ["build", "combat"]: _status()
 	if to == "combat":
-		_audio("ui", "whoosh")
+		_audio("play", "horn")
 		_guide("combat")
 		view.camera.set_build_view(false)
 		view.camera.reset_view()
@@ -364,8 +373,7 @@ func _on_phase(from: String, to: String) -> void:
 	elif to == "over":
 		_over_t = 0.0
 		_pending_sounds.clear()
-		_audio("music", "victory" if ctl.won() else "defeat")
-		_audio("ui", "chime" if ctl.won() else "deny")
+		_audio("ending", ctl.won())
 		hud.set_phase_visuals(false)
 		hud.speed_btn.visible = false
 		hud.unit_card.visible = false
@@ -377,7 +385,7 @@ func _on_phase(from: String, to: String) -> void:
 var _gate_shown := false
 func _show_gate() -> void:
 	_gate_shown = true
-	_audio("ui", "whoosh"); _audio("play", "crash")
+	_audio("play", "quake"); _audio("play", "crash")
 	hud.show_banner(ctl.st.enemy.name, "Kill him to win", Color("#ffb27a"), 2)
 	if hud.calm: return
 	view.camera.set_build_view(false)
@@ -407,7 +415,7 @@ func _exit_tree() -> void:
 
 func _on_acted(what: String, uid: int) -> void:
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "confirm", "sell": "coin", "upgrade": "coin", "path": "chime", "mine": "coin", "tower": "coin", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "refused": "deny"}.get(what, "click"))
 	match what:
 		"upgrade", "path":
 			var b = ctl.building(uid)

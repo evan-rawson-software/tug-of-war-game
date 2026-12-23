@@ -1,0 +1,34 @@
+# Which sound each unit, ability and moment of a battle makes (the files are in godot/ui/sfx, made by tools/sound).
+extends RefCounted
+
+# by the unit's name: what it holds, not what kind of unit it is
+const UNIT := {
+	"Winterguard Knight": "sword", "Paladin": "sword", "Wight": "sword", "Ironhide": "sword", "Decoy": "sword", "Nightblade": "sword",
+	"Grunt": "sword", "Skeleton": "sword", "Flung Goblin": "sword",
+	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear",
+	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite",
+	"The Ashen Warlord": "heavy", "Frostbreaker": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Greater Demon": "heavy",
+	"Cobblekin": "rock", "Gargoyle": "rock",
+	"Wraith": "shadow", "Spark Drone": "storm",
+	"Coldsteel Sentry": "crossbow", "Rimefiend": "frost", "Dawn Cannon": "cannon",
+}
+# a unit this list doesn't know yet, by its kind; a caster by its building's element
+const KIND := {"soldier": "sword", "brute": "heavy", "archer": "bow", "flyer": "talon", "siege": "launch", "caster": "shadow"}
+const ELEMENT := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "rock", "Shadow": "shadow", "Light": "light"}
+# what lands after a shot, by the kind of unit, and how long the shot flies
+const LANDING := {"archer": ["arrowhit", 0.22], "siege": ["crash", 0.5]}
+
+# abilities that are heard over the attack itself: [sound, loudness]. The rest have their attack's sound
+const ABILITY := {
+	"howl": ["howl", 1.0], "quake": ["quake", 0.7], "trample": ["quake", 0.7], "stomp": ["quake", 1.0], "dig": ["quake", 0.5], "surface": ["quake", 0.8],
+	"challenge": ["shield", 1.0], "bristle": ["shield", 0.6], "lure": ["shield", 0.8], "consecrate": ["bless", 1.0], "charged": ["bless", 0.6],
+	"charge": ["charge", 1.0], "lance": ["charge", 1.0], "cinder": ["blast", 0.9], "meltdown": ["blast", 1.0],
+	"grave": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "gdive": ["dive", 1.0],
+}
+# the battle's other effects: a tower's shot, lightning jumping between units, lightning from the sky
+const EFFECT := {"tshot": ["bolt", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0]}
+
+static func attack(type: String, element, name: String) -> String:
+	if UNIT.has(name): return UNIT[name]
+	if type == "caster": return ELEMENT.get(str(element), KIND.caster)
+	return KIND.get(type, "sword")

@@ -1,0 +1,178 @@
+{
+ "arrowhit": {
+  "takes": 5,
+  "db": -0.0
+ },
+ "bite": {
+  "takes": 6,
+  "db": -0.8
+ },
+ "blast": {
+  "takes": 3,
+  "db": -0.5
+ },
+ "bless": {
+  "takes": 2,
+  "db": -10.5
+ },
+ "bolt": {
+  "takes": 4,
+  "db": -9.6
+ },
+ "bones": {
+  "takes": 3,
+  "db": -0.6
+ },
+ "bow": {
+  "takes": 5,
+  "db": -1.8
+ },
+ "cannon": {
+  "takes": 3,
+  "db": -1.9
+ },
+ "charge": {
+  "takes": 3,
+  "db": -0.1
+ },
+ "crash": {
+  "takes": 4,
+  "db": -1.4
+ },
+ "crossbow": {
+  "takes": 5,
+  "db": -0.8
+ },
+ "dive": {
+  "takes": 3,
+  "db": -9.6
+ },
+ "fall": {
+  "takes": 5,
+  "db": -3.0
+ },
+ "fire": {
+  "takes": 5,
+  "db": -5.1
+ },
+ "frost": {
+  "takes": 4,
+  "db": -3.3
+ },
+ "heavy": {
+  "takes": 5,
+  "db": 0.4
+ },
+ "horn": {
+  "takes": 2,
+  "db": -7.0
+ },
+ "howl": {
+  "takes": 3,
+  "db": -11.4
+ },
+ "launch": {
+  "takes": 3,
+  "db": -1.6
+ },
+ "light": {
+  "takes": 4,
+  "db": -9.7
+ },
+ "loss": {
+  "takes": 1,
+  "db": 1.5
+ },
+ "quake": {
+  "takes": 3,
+  "db": -3.1
+ },
+ "rock": {
+  "takes": 5,
+  "db": -1.7
+ },
+ "shadow": {
+  "takes": 4,
+  "db": -5.9
+ },
+ "shield": {
+  "takes": 3,
+  "db": 0.2
+ },
+ "spear": {
+  "takes": 5,
+  "db": 1.8
+ },
+ "storm": {
+  "takes": 5,
+  "db": -1.8
+ },
+ "sword": {
+  "takes": 6,
+  "db": -2.4
+ },
+ "talon": {
+  "takes": 5,
+  "db": -4.7
+ },
+ "thunder": {
+  "takes": 3,
+  "db": -1.4
+ },
+ "tower_fall": {
+  "takes": 1,
+  "db": 1.9
+ },
+ "tower_hit": {
+  "takes": 4,
+  "db": -1.2
+ },
+ "ui_back": {
+  "takes": 2,
+  "db": -0.0
+ },
+ "ui_chime": {
+  "takes": 1,
+  "db": -6.3
+ },
+ "ui_click": {
+  "takes": 3,
+  "db": 1.2
+ },
+ "ui_coin": {
+  "takes": 3,
+  "db": -3.0
+ },
+ "ui_confirm": {
+  "takes": 2,
+  "db": -0.5
+ },
+ "ui_deny": {
+  "takes": 2,
+  "db": 2.3
+ },
+ "ui_hover": {
+  "takes": 3,
+  "db": -6.9
+ },
+ "ui_page": {
+  "takes": 3,
+  "db": -9.8
+ },
+ "ui_place": {
+  "takes": 3,
+  "db": -1.3
+ },
+ "ui_upgrade": {
+  "takes": 3,
+  "db": -6.0
+ },
+ "ui_whoosh": {
+  "takes": 2,
+  "db": -9.9
+ },
+ "win": {
+  "takes": 1,
+  "db": -4.3
+ }
+}
