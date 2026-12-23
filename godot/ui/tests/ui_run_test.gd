@@ -1186,6 +1186,20 @@ func pad_battle() -> void:
 		ok(focus() != null and main.top_overlay().is_ancestor_of(focus()), "pad: the pause menu keeps the focus in a battle (%s)" % focus())
 	await pad(JOY_BUTTON_B); await pad(JOY_BUTTON_DPAD_RIGHT)
 	ok(focus() == null and scr.board.cursor == Vector2i(3, 2), "pad: then the D-pad moves on the board again (%s, %s)" % [focus(), scr.board.cursor])
+	# held on the board the D-pad goes on over the tiles; one pull of the trigger, many events, is one speed further
+	scr.board.set_cursor(Vector2i(0, 2))
+	var hold := InputEventJoypadButton.new(); hold.button_index = JOY_BUTTON_DPAD_RIGHT; hold.pressed = true
+	Input.parse_input_event(hold)
+	var t0 := Time.get_ticks_msec()
+	while scr.board.cursor.x < 4 and Time.get_ticks_msec() - t0 < 8000: await frames(1)
+	ok(scr.board.cursor.x == 4, "pad: holding right goes on over the board (%s)" % scr.board.cursor)
+	hold = hold.duplicate(); hold.pressed = false; Input.parse_input_event(hold); await frames(1)
+	ctl.start_round(); await frames(1); ctl.set_speed(1)
+	for v in [0.3, 0.6, 0.8, 0.95, 1.0, 0.7, 0.0]:
+		var pull := InputEventJoypadMotion.new(); pull.axis = JOY_AXIS_TRIGGER_RIGHT; pull.axis_value = v
+		Input.parse_input_event(pull); await frames(1)
+	ok(ctl.speed == 2, "pad: a pull of RT is one speed (%d)" % ctl.speed)
+	ctl.set_speed(1)
 	# Menu closes the report, as its badge says
 	ctl.quit_battle()
 	for i in 400:
