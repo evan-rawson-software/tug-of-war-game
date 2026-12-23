@@ -1277,7 +1277,9 @@ static func _strike(run: Dictionary, ev: Dictionary, key) -> bool:
 			if n.type != "elite":
 				n.type = "elite"
 				n.erase("echo")
+				var mod = n.enemy.get("modifier")   # what the map says of this stop stays true
 				n.enemy = makeEnemy(run, n)
+				n.enemy.modifier = mod
 			n.gauntlet = true
 		log_(run, ev.title + ": your next battle is an elite.")
 		return true
