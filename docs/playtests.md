@@ -254,3 +254,5 @@ Fixed after it (Evan, "Do all of them simultaneously", on five ideas for better 
 ## Lost weapon parts in battle (2026-12-23)
 
 Found while taking pictures of the Paladin: its hammer had no handle in battle, so the head floated. The script that makes the light copies cut the models without joining their texture seams, so thin parts shrank to slivers. 19 of 44 Warband units and 14 of 34 Classic ones had lost part of what they hold: bowstrings and arrows, spear, lance and staff shafts, sword and hammer grips, flag poles. All 78 light copies are made again with those parts kept (`tools/blender/lod_cut.py`), and `unit_models_test.gd` now checks it. Numbers and fights are untouched.
+
+The buildings had the same fault: palisades, tower legs, flag poles, chains, bones and Frostbreaker Hall's hammer had shrunk or were gone, on 27 of 48 buildings by the new `building_models_test.gd`. All 48 and the tower are made again, with about 3,900 triangles each on average (from 2,500).

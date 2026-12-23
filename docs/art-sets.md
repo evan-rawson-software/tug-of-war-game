@@ -83,7 +83,7 @@ building reads as the unit it makes. Classic art shows the buildings as before. 
 and the card pictures leave it out.
 
 ## Warband buildings and tower
-- Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 1,800 triangles; the tower about 6,000),
+- Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 2,600 to 6,400 triangles; the tower 6,000; `godot/tests/building_models_test.gd` checks that their posts, poles and spikes are whole),
   `meta/<id>.json` (`top`: height above the plinth top; `crest`: [x, up, toward the camera] of the highest point, where
   the level crown goes), `index.json`, previews. Built by `tools/blender/v2/buildings/` (brief: `tools/blender/v2/BUILDINGS.md`).
 - A building model's origin is the middle of the plinth's top; 1 unit = 1 tile; front toward +z, with the origin in the

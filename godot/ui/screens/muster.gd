@@ -1,7 +1,7 @@
 # The Muster screen (docs/splash-and-loading.md): the key art of the two armies meeting under their towers, the logo,
 # then an oak panel with a brass progress bar, the step being loaded and a tip on parchment. When it's done the bar gives
 # way to the "Enter the battlefield" button; any key, click, tap or controller button works as well. The bar follows real
-# work: the sound bank being built, the title scene's 3D world and the building pictures for the first cards.
+# work: the sound bank being built, the battle behind the main menu (menu_battle.gd) and the building pictures for the first cards.
 # The panel never changes size: the tip box holds the longest tip, and the button stands where the bar was.
 # Calm effects: no fades, no drift, no embers.
 extends "res://godot/ui/core/screen.gd"
@@ -122,7 +122,7 @@ func enter(_d := {}) -> void:
 		tw.tween_property(_art, "modulate", Color.WHITE, 0.9)
 		tw.tween_property(_logo, "modulate:a", 1.0, 0.45).set_delay(0.25)
 		tw.tween_property(_logo, "scale", Vector2.ONE, 0.55).set_delay(0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	main.stage.show_scene("title", {}, "title")
+	main.stage.show_scene("title", {"in_steps": true}, "title")
 	main.stage.visible = false
 	for k in STEPS: _parts[k] = 0.0
 	_parts[STEPS[0]] = 1.0  # fonts and data are in the pack: loaded with the engine
@@ -201,7 +201,7 @@ func _process(dt: float) -> void:
 			if GD.DEF.has(id): main.pictures.picture(GD.DEF[id])
 	var pend: int = main.pictures.pending()
 	_parts[STEPS[3]] = 1.0 if (main.pictures.headless or pend == 0) and _warm else clampf(1.0 - pend / 6.0, 0, 1)
-	_parts[STEPS[4]] = 1.0 if _t > 0.6 else _t / 0.6
+	_parts[STEPS[4]] = minf(_t / 0.6, main.stage.title_loaded())
 	var target := progress()
 	if _t > MAX_S: target = 1.0
 	_shown = target if Kit.calm() else _shown + (target - _shown) * (1.0 - exp(-dt / 0.16))
