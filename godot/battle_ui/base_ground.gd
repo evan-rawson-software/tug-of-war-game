@@ -49,6 +49,10 @@ func build(w: int, h: int, y: float, team_hex: String) -> void:
 	_border.mesh = Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)
 	_wild = MeshInstance3D.new(); _wild.name = "Wild"; add_child(_wild)
 
+# the battlefield it lies on (battle/lands/land.gd) may tone its floor
+func on_land(field) -> void:
+	if field.has_method("court"): field.court(_mat)
+
 # unlocked, cells: the side's own (tile -> anything); soon: the tiles that open next round
 func sync(unlocked: Dictionary, cells: Dictionary, soon: Dictionary, team_hex: String) -> void:
 	_border.mesh = Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)

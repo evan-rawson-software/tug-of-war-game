@@ -6,6 +6,7 @@ extends RefCounted
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Bag := preload("res://godot/run/bag.gd")
+const Lands := preload("res://godot/run/lands.gd")
 const M32 := 0xFFFFFFFF
 
 static func CFG() -> Dictionary:
@@ -999,6 +1000,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 		s.opts.twists = []   # an Echo fights with the base it had, built under the usual rules
 		s.opts.echo = {"id": ec.id, "name": ec.name, "playerIds": ec.playerIds.duplicate(), "tagBonus": ec.tagBonus.duplicate(),
 			"tower": ec.tower.duplicate(), "rounds": ec.rounds}
+	s.enemy.land = Lands.at(run.map.floors, n)   # the battlefield it is drawn on
 	return s
 
 # an enemy with this deck, for the Glass Duel

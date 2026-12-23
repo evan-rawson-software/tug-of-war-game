@@ -1,5 +1,5 @@
 # The 3D battle view: draws a battle from godot/sim/sim.gd and never changes it. It reads st.units, st.fx, st.zones,
-# st.sides, st.phase, st.round, st.t (and st.laneHalf, st.laneLen, st.enemy.seed for the field).
+# st.sides, st.phase, st.round, st.t (and st.laneHalf, st.laneLen, st.enemy.seed and st.enemy.land for the field).
 #
 # Use: add battle_view.tscn (or this script on a Node3D), call show_battle(st) once per battle, then each frame set
 # `alpha` (how far the drawing is into the next battle tick, 0..1; the driver knows, see battle_demo.gd) before the
@@ -9,6 +9,7 @@ extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
+const LANDS := "res://godot/battle/lands/%s/field.gd"      # the five battlefields; godot/run/lands.gd picks one for each stop
 const Units := preload("res://godot/battle/battle_units.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
@@ -24,6 +25,7 @@ var show_banner := true       # the overlay's Victory / Defeat banner (a screen 
 var real_dt := 0.0
 var cpu_usec := 0             # time spent in this view's scripts last frame (microseconds)
 var field
+var land := ""                # which battlefield it is, "" for the first one, the meadow (battle_field.gd)
 var units
 var fx
 var camera: Camera3D
@@ -98,16 +100,40 @@ static func world(home: Node) -> Array:
 	sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
 	return [env, sun]
 
+# another battlefield, and its light: a new field in the old one's place. A name nobody knows is the meadow's
+func set_land(id: String) -> void:
+	if id != "" and not ResourceLoader.exists(LANDS % id): id = ""
+	if id == land: return
+	land = id
+	var was = field
+	field = (load(LANDS % id) if id != "" else Field).new(); field.name = "Field"
+	field.teams = was.teams
+	for n in get_children(): if n is WorldEnvironment or n == sun: remove_child(n); n.queue_free()
+	remove_child(was); was.queue_free()
+	var w := world(self); env = w[0]; sun = w[1]
+	if id != "": field.view = self
+	add_child(field); move_child(field, 0)
+	if id != "":
+		field.set_calm(fx.calm)
+		field.style_world(env, sun)
+	_sun_reach = sun.directional_shadow_max_distance
+	if _base.has_area(): field.place_base(_base)
+
+var _base := Rect2()
+var _sun_reach := 110.0       # how far the shadows go on solo's lane
+
 # where the player's base stands (x, z on the ground): the scenery keeps clear of it, the build view frames it.
 # Rect2() for none (then your camp stands there).
 func set_base_box(r: Rect2) -> void:
-	field.set_base_box(r)
+	_base = r
+	field.place_base(r)
 	if r.has_area(): camera.set_base_box(r)
 	if state != null: field.build_scenery(int(state.enemy.get("seed", 1)) if state.get("enemy") != null else 1)
 
 # the Accessibility options that change the picture: calm effects, and the colourblind-safe team colours
 func set_access(calm: bool, safe: bool) -> void:
 	fx.calm = calm; power.set_calm(calm)
+	if land != "": field.set_calm(calm)
 	BM.TEAM = ["#2f7fd8", "#e39400"] if safe else ["#3d6fd6", "#cc4538"]
 	units.set_safe(safe)
 	field.set_teams(BM.TEAM)
@@ -117,21 +143,7 @@ func show_battle(st: Dictionary) -> void:
 	state = st
 	units.clear(); fx.clear(); power.clear()
 	_clock = -1.0; _vclock = -1.0
-	var lh: float = st.get("laneHalf", L.LANE_HALF)
-	var x1 := L.foe_x(st.get("laneLen", L.LEN))
-	field.set_lane(lh, x1); camera.set_lane(lh, x1)
-	units.foe_x = x1; fx.scars.foe_x = x1
-	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
-	sun.directional_shadow_max_distance = 110.0 * far
-	var rules: Dictionary = st.get("twists", {})
-	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
-	# Thick Fog: a pale haze closes in on the lane
-	env.fog_light_color = Color("#b9c2c4") if rules.has("fog") else Color("#cdbf98")
-	env.fog_depth_begin = (28.0 if rules.has("fog") else 70.0) * far
-	env.fog_depth_end = (165.0 if rules.has("fog") else 150.0) * far
-	var seed_v := 1
-	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
-	field.build_scenery(seed_v if seed_v else 1)
+	_lay(st)
 	units.player_cols = int(st.get("players", 1)) > 1
 	units.refresh_art()
 	field.refresh_art()
@@ -141,6 +153,28 @@ func show_battle(st: Dictionary) -> void:
 	for tw in field.towers: tw.reset()
 	_gate_t = -1.0
 	if st.get("lord") != null: _gate_t = GATE_TIME; field.towers[1].burst()   # a battle loaded with him already out: no second burst
+
+# the battlefield of this battle: which one, its lane's size, its twists and its scenery
+func _lay(st: Dictionary) -> void:
+	set_land(str(st.enemy.get("land", "")) if st.get("enemy") != null else "")
+	var lh: float = st.get("laneHalf", L.LANE_HALF)
+	var x1 := L.foe_x(st.get("laneLen", L.LEN))
+	field.set_lane(lh, x1); camera.set_lane(lh, x1)
+	units.foe_x = x1; fx.scars.foe_x = x1
+	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
+	sun.directional_shadow_max_distance = _sun_reach * far
+	var rules: Dictionary = st.get("twists", {})
+	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
+	# Thick Fog: a pale haze closes in on the lane
+	if land == "":
+		env.fog_light_color = Color("#b9c2c4") if rules.has("fog") else Color("#cdbf98")
+		env.fog_depth_begin = 28.0 if rules.has("fog") else 70.0
+		env.fog_depth_end = 165.0 if rules.has("fog") else 150.0
+	else: field.style_fog(env, rules.has("fog"))
+	env.fog_depth_begin *= far; env.fog_depth_end *= far
+	var seed_v := 1
+	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
+	field.build_scenery(seed_v if seed_v else 1)
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:
@@ -155,6 +189,7 @@ func draw(rdt: float) -> void:
 	_t += rdt
 	var st = state
 	_animate_scenery(rdt)
+	if land != "": field.tick(rdt)
 	fx.begin_frame()
 	if st != null:
 		var clock: float = st.round * 1000.0 + st.t

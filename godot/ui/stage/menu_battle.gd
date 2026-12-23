@@ -37,6 +37,7 @@ var _steps: Array = []     # what is still to do before the battle shows, or bef
 var _todo := 1
 var _next := {}           # the next battle
 var _ground := 0           # the seed the scenery grew from: the same field for every battle of this sitting
+var _land := ""            # and which battlefield it is
 var _over := 0.0
 var _shade: ColorRect
 
@@ -103,8 +104,9 @@ func _process(dt: float) -> void:
 func _plan() -> void:
 	if BM._cache.size() > 250: BM._cache.clear()       # left on for hours, it would keep a mesh for every level and path
 	_next = _pick()
-	if _ground == 0: _ground = _next.enemy.seed
-	_next.enemy.seed = _ground
+	if _ground == 0:
+		_ground = _next.enemy.seed; _land = _next.enemy.land
+	_next.enemy.seed = _ground; _next.enemy.land = _land
 	var load_all: Array = _next.playerIds.map(func(id): return _load.bind(id, true)) + _next.enemy.pool.map(func(id): return _load.bind(id, false))
 	_todo += load_all.size()
 	_steps = load_all + _steps
@@ -119,6 +121,7 @@ func _begin() -> void:
 	ctl.start(_next)
 	ctl.st.sides[0].foe = {"opening": []}
 	view.show_battle(ctl.st)
+	board.on_land(view.field)
 	board.clear_models()
 	_fight_on()
 	for i in int(HEAD_S / L.DT):
