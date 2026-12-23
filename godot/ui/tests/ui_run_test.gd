@@ -98,6 +98,7 @@ func _go() -> void:
 		await pad_picks()
 		await pad_back()
 		await pad_held()
+		await pad_shop_y()
 		await pad_battle()
 		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
 		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
@@ -1091,6 +1092,32 @@ func pad_held() -> void:
 	ok(sl.value > 22 and sl.value < 45, "pad: holding right moves a slider on (%d)" % sl.value)
 	sl.value = vol
 	main.overlays_close_all()
+	root.get_node("GameSettings").pad_mode = false
+	main.to_title(); await frames(3)
+
+# in a shop Y rerolls, or turns the piece the inventory's ring is on: one badge, on the one it does
+func pad_shop_y() -> void:
+	var badges := func() -> Array:
+		return main.screen.find_children("PadGlyph", "", true, false).filter(func(g): return g.is_visible_in_tree() and g.get_parent().get_meta("pad") == "alt").map(func(g): return str(g.get_parent().name))
+	for name in ["shop", "start_shop"]:
+		var s := await pad_screen(name)
+		ok(badges.call() == ["Reroll"], "pad: %s opens with Y on the reroll (%s)" % [name, badges.call()])
+		main.run.pool = main.run.pool.slice(0, 1)   # with room to turn
+		main.go(); await frames(3); s = main.screen
+		var e: Dictionary = main.run.pool[0]
+		s.bag._cur = Vector2i(e.at[0], e.at[1]) + s.bag._pieces[e.key].tiles[0]
+		s.bag.grab_focus(); await frames(3)
+		ok(badges.call() == ["Turn"], "pad: on a piece Y is Turn alone in %s (%s)" % [name, badges.call()])
+		var n: int = int(main.run.shop.get("rerolls", 0))
+		var was: Array = e.at.duplicate()
+		await pad(JOY_BUTTON_Y); await frames(2)
+		ok(int(main.run.shop.get("rerolls", 0)) == n and e.at != was, "pad: and that is what Y does (%s, %s)" % [was, e.at])
+		s = main.screen
+		s.default_focus().grab_focus(); await frames(3)
+		ok(badges.call() == ["Reroll"], "pad: back on the wares it is the reroll (%s)" % [badges.call()])
+		s.bag.grab_focus(); await frames(1)
+		s.find_children("*", "Button", true, false).filter(func(b): return b.get_meta("pad", "") == "main")[0].grab_focus(); await frames(3)
+		ok(badges.call() == ["Reroll"], "pad: and beside the piece's sheet too (%s)" % [badges.call()])
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 

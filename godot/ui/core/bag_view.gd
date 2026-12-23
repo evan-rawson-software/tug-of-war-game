@@ -214,6 +214,7 @@ func fill_sheet(box: Container, k: String) -> void:
 	if Bag.turns(Bag.shape(d)).size() > 1:
 		var t := Kit.btn("Turn", "", func(): turn_piece(k), "alt")
 		t.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
+		t.name = "Turn"
 		t.custom_minimum_size = Vector2(200, 64)
 		h.add_child(t)
 	if e != null and has_stall() and Run.canSell(main.run, k):
@@ -549,10 +550,14 @@ func _input(e: InputEvent) -> void:
 
 # the screens' Turn shortcut: the held piece, the one under the controller's tile, or the chosen one
 func turn_now() -> bool:
-	var k: String = _held.key if not _held.is_empty() else (_cursor_key() if has_focus() and _keyed() and _cursor_key() != "" else sel)
-	if k == "": return false
-	turn_piece(k)
+	if not turns_now(): return false
+	turn_piece(_to_turn())
 	return true
+
+func turns_now() -> bool: return _to_turn() != ""
+
+func _to_turn() -> String:
+	return _held.key if not _held.is_empty() else (_cursor_key() if has_focus() and _keyed() and _cursor_key() != "" else sel)
 
 func _keyed() -> bool:
 	return GameSettings.pad_mode or (main.get("kbd_mode") == true)

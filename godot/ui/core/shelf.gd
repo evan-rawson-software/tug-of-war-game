@@ -8,6 +8,7 @@ const Kit := preload("res://godot/ui/core/kit.gd")
 const Tile := preload("res://godot/ui/core/tile.gd")
 
 signal chosen(i: int)
+signal shown(i: int)       # the inspector was filled again
 signal activated(i: int)   # pressed again while chosen, with a controller or keyboard: take it
 
 var items: Array = []
@@ -62,6 +63,7 @@ func _show(i: int) -> void:
 		return
 	for c in inspector.get_children():
 		c.queue_free()
+	shown.emit(i)
 	if i < 0 or i >= items.size():
 		if other.is_valid(): other.call(inspector)
 		elif empty_text != "":

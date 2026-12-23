@@ -49,6 +49,26 @@ func _reroll_btn() -> Button:
 	b.disabled = float(run.crowns) < cost
 	return b
 
+# what Y does now: on the inventory it turns the piece under the ring, anywhere else it rerolls. Only that button wears its badge
+func _alt() -> Button:
+	var all := find_children("*", "Button", true, false).filter(func(b): return b.get_meta("pad", "") == "alt" and b.is_visible_in_tree() and not b.is_queued_for_deletion())
+	var roll := all.filter(func(b): return b.name == "Reroll" and not b.disabled)
+	var turn := all.filter(func(b): return b.name == "Turn")
+	if bag.has_focus() and bag.turns_now() or roll.is_empty(): return turn[0] if turn.size() else null
+	return roll[0]
+
+func on_alt() -> bool:
+	var b := _alt()
+	if b == null: return false
+	b.pressed.emit()
+	return true
+
+func _mark_alt() -> void:
+	if not is_inside_tree(): return
+	var now := _alt()
+	for g in find_children("PadGlyph", "TextureRect", true, false):
+		if g.get_parent().get_meta("pad") == "alt": g.visible = GameSettings.pad_mode and g.get_parent() == now
+
 # above the buildings, which come first on the shelf
 func _reroll_row(anchor: String) -> Control:
 	var h := Kit.hbox(0)
@@ -80,6 +100,7 @@ func _bag_row(sell: bool, cell: int) -> Control:
 		if bag.new_id != "" and _waiting() != _order[j]: bag.hold(""))
 	bag.ready_changed.connect(func(_ok): if bag.new_id != "": _shelf.select(_order.find(_waiting()), false))
 	bag.sold.connect(func(k): main.run_act("shopSell", [k]))
+	for sig in [get_viewport().gui_focus_changed, GameSettings.input_mode_changed, bag.chosen, _shelf.shown]: sig.connect(func(_x): _mark_alt.call_deferred())
 	if bag.new_id != "" and _waiting() < 0: bag.hold("")
 	if bag.new_id != "": _shelf.select(_order.find(_waiting()), false)
 	return bag
