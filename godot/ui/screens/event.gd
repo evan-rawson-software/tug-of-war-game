@@ -116,9 +116,32 @@ func _set_pick(np: Dictionary) -> void:
 	_shelf.select(_keys.find(pick.key), false)
 	_fill()
 
+# drawn again in place (a co-op view came in): what was picked stays picked
+func place() -> Dictionary:
+	var p := super()
+	p.pick = pick
+	p.sworn = _sworn
+	return p
+
+func put_back(p: Dictionary) -> void:
+	if _side != null and p.pick.key in _keys: _set_pick(p.pick)
+	if _count != null:
+		_sworn = p.sworn.filter(func(k): return k in _keys)
+		_mark()
+	super(p)
+
 # the right side: the building as it would be, and the factions and elements it could take, side by side
 func _fill() -> void:
-	for c in _side.get_children(): c.queue_free()
+	var had := get_viewport().gui_get_focus_owner()
+	var at := str(had.name) if had != null and _side.is_ancestor_of(had) else ""   # the pressed button is made again: the focus stays on it
+	_fill_side()
+	var to := _side.find_child(at, true, false) as Control if at != "" else null
+	if to != null: to.grab_focus()
+
+func _fill_side() -> void:
+	for c in _side.get_children():
+		_side.remove_child(c)
+		c.queue_free()
 	_ok.disabled = pick.key == null or pick.tag == null
 	var p = Run.entry(main.run, pick.key) if pick.key != null else null
 	if p == null: return

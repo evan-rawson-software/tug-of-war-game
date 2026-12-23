@@ -83,7 +83,9 @@ func setup(m: Node, o := {}) -> Control:
 		add_child(_counts)
 	if can_sell: _make_stall()
 	mouse_exited.connect(func(): if _held.is_empty(): mouse_default_cursor_shape = Control.CURSOR_ARROW)
-	focus_entered.connect(_over.queue_redraw)
+	focus_entered.connect(func():
+		if _keyed() and _cursor_key() != "": choose(_cursor_key())   # the sheet shows the piece under the cursor, not the ware left behind
+		_over.queue_redraw())
 	focus_exited.connect(func(): _put_back(); _over.queue_redraw())
 	refresh()
 	return self

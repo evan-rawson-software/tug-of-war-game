@@ -95,6 +95,7 @@ func _go() -> void:
 	if not real and not echoes:
 		await pad_smoke()
 		await pad_overlays()
+		await pad_picks()
 		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
 		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
 	# the screens that only open from menus
@@ -896,6 +897,7 @@ func focused() -> bool:
 # opens a run screen with a deck of six and crowns to spend, a controller in hand
 func pad_screen(name: String) -> Control:
 	root.get_node("GameSettings").pad_mode = true
+	root.size = Vector2i(1920, 1080)
 	if name in ["title", "commander"]:
 		main.show_screen("title"); await frames(3)
 		if name == "commander": main.show_screen("commander"); await frames(3)
@@ -986,6 +988,47 @@ func pad_overlays() -> void:
 	ok(focused() and main.screen.is_ancestor_of(focus()), "pad: and after the Guide the map has it")
 	main.instant = true; gs.guide.done = true
 	gs.pad_mode = false
+	main.to_title(); await frames(3)
+
+# changing one building's faction or element: A picks the building and the change is made to that one, and the focus stays on
+# the faction or element picked
+func pad_picks() -> void:
+	for name in ["tag", "retune"]:
+		var s := await pad_screen("tag" if name == "tag" else "shop")
+		if name == "retune":
+			s._buy(range(main.run.shop.items.size()).filter(func(i): return main.run.shop.items[i].kind == "retune")[0]); await frames(3)
+			s = main.screen
+		ok(focus() == s._shelf.tile(0), "pad: %s starts on the first card" % name)
+		for i in 2: await pad(JOY_BUTTON_DPAD_RIGHT)
+		ok(focus() == s._shelf.tile(2), "pad: the D-pad moves along the cards")
+		ok(s.pick.key == s._keys[s._shelf.sel], "pad: %s shows card %d chosen and would change %s" % [name, s._shelf.sel, s.pick.key])
+		await pad(JOY_BUTTON_A)
+		ok(s._shelf.sel == 2 and s.pick.key == s._keys[2], "pad: A chooses the card (%d, %s)" % [s._shelf.sel, s.pick.key])
+		for i in 12:
+			if s._side.is_ancestor_of(focus()): break
+			await pad(JOY_BUTTON_DPAD_RIGHT)
+		ok(s._side.is_ancestor_of(focus()) and s.pick.key == s._keys[2] and s._shelf.sel == 2, "pad: on the way to the elements the choice stays (%s)" % s.pick.key)
+		s._side.find_child("Tag_Frost", true, false).grab_focus()
+		await pad(JOY_BUTTON_A); await frames(2)
+		ok(s.pick.tag == "Frost" and focused() and focus().name == "Tag_Frost", "pad: the focus stays on the element picked (%s)" % focus())
+		var k: String = s.pick.key
+		if name == "tag":   # as when a co-op view comes in: the pick is still there, and still the card that shows
+			main.show_screen("event"); await frames(3); s = main.screen
+			ok(s.pick.key == k and s.pick.tag == "Frost" and s._keys[s._shelf.sel] == k, "drawn again in place it keeps the pick (%s, card %d)" % [s.pick, s._shelf.sel])
+		var but_spire := func(e): return e.id != "c_spire"   # it follows the elements you have most of
+		var before: Array = main.run.pool.filter(but_spire).map(func(e): return "Frost" if e.key == k else e.element)
+		await pad(JOY_BUTTON_START); await frames(2)
+		ok(main.run.pool.filter(but_spire).map(func(e): return e.element) == before, "pad: Menu changes the one chosen, and no other")
+	# a ware, then down onto the inventory: the sheet is about the piece under the cursor again
+	var s := await pad_screen("shop")
+	var at: Array = main.run.pool[1].at
+	s.bag._cur = Vector2i(at[0], at[1]) + s.bag._pieces[main.run.pool[1].key].tiles[0]
+	s.bag.grab_focus(); await frames(1)
+	s._shelf.tile(2).grab_focus(); await frames(1)
+	ok(s._shelf.sel == 2, "pad: a ware shows as it is reached")
+	s.bag.grab_focus(); await frames(1)
+	ok(s._shelf.sel == -1 and s.bag.sel == main.run.pool[1].key, "pad: and the piece when the focus comes back to it")
+	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 
 func find_button(n: Node, prefix: String) -> Button:

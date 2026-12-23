@@ -43,7 +43,9 @@ func setup(list: Array, o := {}) -> GridContainer:
 				select(i, true))
 		t.mouse_entered.connect(func(): _show(i))
 		t.mouse_exited.connect(func(): _show(sel))
-		t.focus_entered.connect(func(): if Engine.get_main_loop().root.get_node("GameSettings").pad_mode: select(i, false))
+		# with a controller each card shows as it is reached, where the shelf shows them; where the screen itself acts on the chosen
+		# card (`chosen`), only A chooses one
+		if inspector != null: t.focus_entered.connect(func(): if Engine.get_main_loop().root.get_node("GameSettings").pad_mode: select(i, false))
 	select(int(o.get("sel", -1)), false)
 	return self
 
