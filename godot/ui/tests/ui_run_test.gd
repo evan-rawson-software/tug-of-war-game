@@ -154,6 +154,7 @@ func play_run(r: int) -> void:
 		if name == "end":
 			ok(run.phase == "over", "end screen only when the run is over")
 			ok(main.saved_summary().is_empty(), "a finished run leaves no save")
+			ok(end_line().size() == (1 if run.result == "won" or main.beaten == "" else 2), "the end says the difficulty, and after a loss what beat you: %s" % [end_line()])
 			var echoes := 0
 			for row in run.map.floors:
 				for nd in row:
@@ -324,6 +325,11 @@ func play_run(r: int) -> void:
 				return
 	ok(false, "run %d did not end (at %s, prize %s, inventory %s)" % [r, main.screen_name, main.run.offer != null and main.run.offer.get("prize") != null, main.inventory() != null])
 
+# the words of the end screen's one line
+func end_line() -> Array:
+	var l: Node = main.screen.find_child("Line", true, false)
+	return l.find_children("*", "Label", true, false).map(func(x): return x.text) if l != null else []
+
 # the difficulty tiers: none to choose before a win, the unlock on the end screen, the choice, and the run it begins
 func tier_checks() -> void:
 	ok(main.progress.open == 0, "no tier is open at first")
@@ -337,8 +343,16 @@ func tier_checks() -> void:
 	main.run.result = "won"; main.run.phase = "over"
 	main.go(); await frames(3)
 	ok(main.screen.find_child("Unlocked", true, false) != null and main.progress.open == 1, "the win opens tier I and says so")
+	ok(end_line() == ["Normal"], "a win names only the difficulty: %s" % [end_line()])
 	var gs: Node = root.get_node("GameSettings")
 	gs.access.text = "xlarge"; main.apply_theme()
+	main.beaten = "Beaten by unarmored enemies that halved your Magic damage"
+	main.run.result = "lost"; main.run.tier = 3
+	main.show_screen("end"); await frames(4)
+	ok(end_line() == ["Watchful Foes", main.beaten], "a loss on a tier names both: %s" % [end_line()])
+	for c in main.screen.get_children():
+		if c is PanelContainer: ok(not c.get_global_rect().intersects(main.screen.find_child("Line", true, false).get_global_rect()), "with the largest text the line stands above the boards")
+	main.run.result = "won"; main.run.tier = 0
 	main.show_screen("end", {"opened": 1}); await frames(4)
 	var box: Rect2 = main.screen.find_child("Unlocked", true, false).get_global_rect()
 	for c in main.screen.get_children():
@@ -765,6 +779,7 @@ func play_battle(r: int) -> void:
 				ok(cq != null, "Quit battle asks again")
 				if cq: cq.pressed.emit(); await frames(2)
 			ok(ctl.st.phase == "over" and not ctl.won() and ctl.st.get("quit", false), "Quit battle ends the battle as a quit")
+			ok(ctl.report().beat_short == "You left the battle", "a quit says so in the few words for the end of a run")
 			ok(main.overlays.get_child_count() == 0, "the pause menu closes")
 			did_quit = true
 			break
@@ -805,6 +820,7 @@ func play_battle(r: int) -> void:
 	cb.pressed.emit()
 	await frames(3)
 	ok(main.battle_node == null, "leaving the report closes the battle screen")
+	ok((main.beaten == "") == won, "a lost battle is remembered for the end of a run, a won one isn't: " + main.beaten)
 	ok(main.ui.layer == 5 and main.holder.visible, "the run screens come back")
 	ok(int(main.run.battles.won) == won0 + (1 if won else 0) and int(main.run.battles.lost) == lost0 + (0 if won else 1), "the run counts the battle")
 	var act = main.chronicle.store.active
