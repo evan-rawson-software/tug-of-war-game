@@ -1,7 +1,7 @@
 # Screenshots of the dares met at events, on the map, in battle and in rewards (not a test).
 # Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes or battle]
+#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics or oath]
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -87,6 +87,17 @@ func _go() -> void:
 		Run.finishBattle(run, true)
 		if id != "gauntlet": run.offer.relics = null
 		main.go(); await settle(); await shot("prize_" + id)
+	# what a relic does for your bonuses: a reward, a market, the row under the bar, and a building's new faction or element
+	if part in ["", "relics", "oath"]:
+		main.run = clean.duplicate(true)
+		run = main.run
+		run.relics = ["r_lone", "r_fire"]
+		if part != "oath": await relics(run)
+		run.phase = "event"
+		run.event = {"kind": "retag", "title": "The Turncoat's Oath", "keys": run.pool.map(func(p): return p.key), "tags": Run.GD.FACTIONS + Run.GD.ELEMENTS}
+		main.go(); await settle()
+		main.screen._set_pick({"key": run.pool[5].key, "axis": "element", "tag": "Shadow"}); await settle(0.4); await shot("relic_oath")
+		main.screen._set_pick({"key": run.pool[5].key, "axis": "faction", "tag": "Beastkin"}); await settle(0.4); await shot("relic_oath_longest")   # the longest line still fits
 	# in battle: the Headsman on the lane, your own deck across it
 	for id in ["headsman", "duel", "hourglass"] if part in ["", "battle"] else []:
 		main.run = clean.duplicate(true)
@@ -122,3 +133,26 @@ func fight() -> void:
 			await process_frame
 	await settle(1.0)
 	scr.hud.hide_banner()
+
+func relics(run: Dictionary) -> void:
+	run.phase = "reward"
+	run.offer = Run.makeOffer(run, "elite")
+	run.offer.gained = {"crowns": 55, "relic": null}
+	run.offer.relics = ["r_shadow", "r_storm", "r_pennant"]
+	main.go(); await settle(); await shot("relic_reward")
+	main.screen.shelf.select(1, true); await settle(0.3); await shot("relic_reward_no_step")
+	run.offer = null
+	run.phase = "shop"
+	run.crowns = 500.0
+	run.shop = Run.makeShop(run)
+	for it in run.shop.items:
+		if it.kind == "relic": it.id = "r_shadow"; it.sold = false
+	main.go(); await settle()
+	for i in run.shop.items.size():
+		if run.shop.items[i].kind == "relic": main.screen._shelf.select(i, true); break
+	await settle(0.3); await shot("relic_market")
+	run.shop = null
+	run.phase = "map"
+	main.go(); await settle()
+	main.hud._show_tip("r_fire", main.hud._row.get_child(1)); await settle(0.2); await shot("relic_row")
+	main.hud._hide_tip()

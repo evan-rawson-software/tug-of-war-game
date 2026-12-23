@@ -277,7 +277,7 @@ static func describeRelic(id) -> String:
 		return ""
 	if r.get("rule"):
 		return r.name + ": " + r.text
-	return r.name + ": counts as one more " + r.tag + " building for the " + GD.BONUS_INFO[r.tag][0] + " bonus."
+	return r.name + ": counts as one more " + r.tag + " building."
 
 static func priceOf(id) -> float:
 	return float(CFG().price[BASE(id).rarity])
@@ -509,9 +509,11 @@ static func rulesAt(run: Dictionary, n: Dictionary) -> Array:
 	if n.type == "boss" and tierRule(run, "twin") != null: return GD.RUN.BOSS_RULES.map(func(r): return r.id)
 	return [n.enemy.rule]
 
-# Weary Champions: the building that sits out the next battle (its pool key), or null
+# Weary Champions: the building that sits out the next battle (its pool key), or null. Once the others that send units are sold it
+# fights after all
 static func resting(run: Dictionary):
-	return run.get("resting") if entry(run, run.get("resting")) != null else null
+	var key = run.get("resting")
+	return key if entry(run, key) != null and run.pool.any(func(e): return e.key != key and isSpawner(e.id)) else null
 # mine: your side when the battle ended. Your last other spawner never leaves you without one
 static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
 	if tierRule(run, "weary") == null: return
@@ -1103,7 +1105,8 @@ static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -
 			return true
 		run.offer = makeOffer(run, "loss")
 		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
-		run.offer.counterArmor = beatArmor(side)
+		var tw = twist(n)
+		run.offer.counterArmor = "Unarmored" if tw != null and tw.id == "rust" else beatArmor(side)   # under Rust Moon nobody has armor
 		if run.offer.counterArmor == null:
 			run.offer.counterArmor = mainArmor(n.enemy)
 		ensureCounter(run, run.offer)

@@ -1008,9 +1008,10 @@ func report() -> Dictionary:
 	mine_b.sort_custom(func(a, b): return a.dmgDone > b.dmgDone)
 	for b in mine_b: rows.append(_credit_row(b))
 	var erows := []
-	var foe_b: Array = e.placed.duplicate()
-	foe_b.sort_custom(func(a, b): return a.dmgDone > b.dmgDone)
-	for b in foe_b: erows.append(_credit_row(b))
+	for b in e.placed: erows.append(_credit_row(b))
+	if st.get("lord") != null:   # the last boss himself: no building sent him
+		erows.append({"name": st.lord.name, "level": 0, "path": null, "path_name": "", "dmg": st.lord.dmgDone, "kills": st.lord.kills, "aura": false, "sup": 0.0, "def": {}})
+	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	var beat := _what_beat(erows) if not w and not st.get("quit", false) and erows.size() else ""
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
@@ -1036,9 +1037,6 @@ func _what_beat(erows: Array) -> String:
 		if u.name == GD.SUMMONS.headsman.name and u.dmgDone > 0 and truthy_rule(foe(), "headsman"):
 			by[u.name] = u.dmgDone
 			all += u.dmgDone
-	if st.get("lord") != null:   # the last boss himself: no building sent him
-		by[st.lord.name] = st.lord.dmgDone
-		all += st.lord.dmgDone
 	var top: Array = by.keys()
 	top.sort_custom(func(a, b): return by[a] > by[b])
 	var sent := 0; var air := 0; var raw := 0.0; var res := {}   # your army's, with your partners' in co-op

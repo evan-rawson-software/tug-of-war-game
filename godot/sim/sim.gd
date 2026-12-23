@@ -1761,7 +1761,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		tgt.hit = -0.25
 		return 0.0
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
-	m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
+	if not st.has("evenRing"): m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")

@@ -177,7 +177,7 @@
   "Storm": ["Chain Lightning", "25% chance attacks arc to 2 more enemies", "45%", "Thunderhead: lightning strikes the healthiest enemy every 3 seconds"],
   "Earth": ["Stoneskin", "units spawn with a shield worth 25% of their health", "45%", "Living Stone: shields regrow every round"],
   "Shadow": ["Evasion", "units dodge 20% of attacks", "35%", "Ambush: after a dodge the next attack deals double damage"],
-  "Light": ["Divine Shield", "the first killing blow on each unit is survived", "and unhurt for 3 seconds after", "Radiant Burst: that moment heals allies and hurts enemies nearby"]
+  "Light": ["Divine Shield", "the first killing blow on each unit is survived", "and unhurt for 3 seconds after", "Radiant Burst: surviving a killing blow heals allies and hurts enemies nearby"]
  },
  "BUILDINGS": [
   {
