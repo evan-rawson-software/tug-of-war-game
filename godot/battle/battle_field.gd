@@ -43,12 +43,14 @@ var _flame_mats: Array = []
 var _flame_mesh: Mesh
 
 func _ready() -> void:
+	if bare:
+		_build_ground()
+		return
 	_flame_mesh = Kit.cone(0.28, 0.9, 6)
 	for c in ["#ff9a3c", "#ffe07a"]:
 		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(c)
 		_flame_mats.append(m)
 	_build_ground()
-	if bare: return
 	for i in 2: towers.append(_build_tower(i))
 	refresh_art()
 	var gs := get_node_or_null("/root/GameSettings")
@@ -226,6 +228,16 @@ func set_lane_half(lh: float) -> void:
 	_build_road()
 	_seed = -1
 
+# the enemy's tower alone, on a bare field (the unit stage's sieges)
+func add_enemy_tower() -> void:
+	if towers.size(): return
+	_flame_mesh = Kit.cone(0.28, 0.9, 6)
+	for c in ["#ff9a3c", "#ffe07a"]:
+		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(c)
+		_flame_mats.append(m)
+	towers = [null, _build_tower(1)]
+	_retower(false)
+
 # ---------- the towers ----------
 func _build_tower(i: int) -> Dictionary:
 	var T: Dictionary = L.TEAMS[i].duplicate()
@@ -302,6 +314,7 @@ func set_teams(cols: Array) -> void:
 
 func _retower(all: bool) -> void:
 	for tw in towers:
+		if tw == null: continue
 		var W := BM.tower_mesh(tw.T.main, tw.xf)
 		var art := "warband" if not W.is_empty() else "classic"
 		if art == tw.art and not all: continue

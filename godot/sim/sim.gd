@@ -1519,6 +1519,11 @@ static func startRound(st: Dictionary) -> bool:
 				h.maxHp = float(side.rules.headsman)
 				h.hp = h.maxHp
 	palRefresh(st)
+	openingVolley(st)
+	return true
+
+# Opening volley: archers with it loose once at every enemy in range as a round starts
+static func openingVolley(st: Dictionary) -> void:
 	for u in st.units.duplicate():
 		if u.dead or not truthy(u.traits.get("volley")):
 			continue
@@ -1531,7 +1536,6 @@ static func startRound(st: Dictionary) -> bool:
 			var e: Unit = x[1]
 			dealDamage(st, u, e, u.dmg * float(u.traits.volley), u.dt, {})
 			st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": e.pos, "lat": e.lat}, "s": u.side, "t": 0.12, "fly": false})
-	return true
 
 # ---------- combat ----------
 static func canHitAir(u: Unit) -> bool:

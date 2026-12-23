@@ -58,7 +58,10 @@ var me = null                   # my unit (the first one)
 var _acc := 0.0
 var _clock := 0.0               # real seconds (for crackle)
 var _new := true                # nothing of this scene has been drawn yet
-var _late: Array = []           # cast that comes in later
+var cast: Array = []            # the scene's units, in its order (null: not in yet)
+var _late: Array = []           # places in the cast of those who come in later
+var _todo: Array = []           # what is still to be done to them (stage_scenes.gd `do`)
+var _mid := MID                 # where the middle of this scene is on the lane
 var _def := {}
 var _level := 1
 var _path = null
@@ -113,9 +116,14 @@ func follow() -> void:
 		vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		_idle = 0.0
 		return
-	show_unit(want.def, want.level, want.path)
+	restage()
 	vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS   # drawn this very frame, so the last unit never shows
 	want.show_live(vp.get_texture())
+
+# the stage's building, with the path the player points at if there is one (at the level that brings it, at least)
+func restage() -> void:
+	if stage.trying == null: show_unit(stage.def, stage.level, stage.path)
+	else: show_unit(stage.def, maxi(stage.level, int(GD.CFG.pathLevel)), stage.trying)
 
 # starts a building's scenes, as soon as its model is in memory
 func show_unit(def: Dictionary, level: int, path) -> void:
@@ -130,16 +138,34 @@ func ready_for(def: Dictionary) -> bool:
 			if ResourceLoader.load_threaded_get_status(Field.FLOOR_DIR + n + ".png") == ResourceLoader.THREAD_LOAD_IN_PROGRESS: return false
 		_lay_ground()
 	units.refresh_art()
-	var slug := units.slug_of({"name": def.unit.name, "kind": def.unit.kind})
+	if _loaded(units.slug_of({"name": def.unit.name, "kind": def.unit.kind})): return true
+	_strike()
+	return false
+
+# one model: true when it is in memory, else it starts loading on another thread
+func _loaded(slug: String) -> bool:
 	if units.kinds.has(slug): return true
 	var path := units._path(slug)
 	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE: ResourceLoader.load_threaded_request(path)
 	match ResourceLoader.load_threaded_get_status(path):
-		ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			_strike()
-			return false
+		ResourceLoader.THREAD_LOAD_IN_PROGRESS: return false
 		ResourceLoader.THREAD_LOAD_LOADED: _hold = ResourceLoader.load_threaded_get(path)
+	units.kind(slug)
 	return true
+
+# are the models of a scene's other units in memory? Until they are, the scenes before it play again
+func _cast_loaded(s: Dictionary) -> bool:
+	var all := true
+	for c in s.cast:
+		if c.who == "me" or c.who == "dummy": continue
+		if not _loaded(units.slug_of(_spec_of(c.who)[0])): all = false
+	return all
+
+# a unit that isn't mine, as [its numbers, its element, its faction]
+static func _spec_of(who: String) -> Array:
+	if GD.SUMMONS.has(who): return [GD.SUMMONS[who], null, null]
+	var d: Dictionary = GD.DEF[Scenes.EXTRAS.get(who, who)]
+	return [d.unit, d.element, d.faction]
 
 func _lay_ground() -> void:
 	field = Field.new(); field.bare = true; vp.add_child(field)
@@ -209,8 +235,9 @@ func open(def: Dictionary, level: int, path, sz: Vector2) -> void:
 	_look = Cam.lane_look(screen.x / maxf(1.0, screen.y))
 	cam.fov = _look.fov; _gauge.fov = _look.fov
 	_def = def; _level = level; _path = path
-	plan = Scenes.plan(def, level, path)
-	begin(0)
+	plan = Scenes.plan(def, path)
+	# pointing at a path shows what it brings at once
+	begin(plan.size() - 1 if stage != null and is_instance_valid(stage) and stage.trying != null else 0)
 
 static func _calm() -> bool:
 	var gs := (Engine.get_main_loop() as SceneTree).root.get_node_or_null("GameSettings")
@@ -220,59 +247,87 @@ static func _calm() -> bool:
 func begin(i: int, from_blow := false) -> void:
 	units.clear(); fx.clear(); power.clear()
 	_held = from_blow
-	at = i % plan.size(); scene = plan[at]
+	at = i % plan.size()
+	while at > 0 and not _cast_loaded(plan[at]): at = (at + 1) % plan.size()
+	scene = plan[at]
 	t = 0.0; _acc = 0.0; _new = true
 	var st := Sim.newBattle([], {"pool": [], "opening": [], "seed": 5}, {"echo": {"rounds": []}})
 	st.phase = "combat"
 	Sim.indexUnits(st)
 	st.posIndex.load(st)
+	for sd in st.sides: sd.towerCd = 1e9     # the towers hold their fire
 	# my building, so its level, path and rolls count, and the unit wears them (unit_looks.gd)
 	var b := Sim.Building.new()
 	b.uid = 1; b.def = _def; b.level = _level; b.path = _path
 	st.sides[0].placed.append(b)
 	state = st; me = null
+	_mid = float(GD.CFG.laneLen) - Scenes.TOWER_X if scene.get("siege", false) else MID
+	if scene.get("siege", false): field.add_enemy_tower()
+	if field.towers.size(): field.towers[1].node.visible = scene.get("siege", false)
+	cast.clear()
+	cast.resize(scene.cast.size())
 	_late = []
-	for c in scene.cast:
-		if float(c.get("at", 0.0)) > 0.0: _late.append(c)
-		else: _enter(c)
+	for j in scene.cast.size():
+		if float(scene.cast[j].get("at", 0.0)) > 0.0: _late.append(j)
+		else: _enter(j)
+	_todo = scene.get("do", []).duplicate()
 	_frame()
 	if stage != null and is_instance_valid(stage) and not from_blow: stage.caption(str(scene.get("name", "")))
 
-func _enter(c: Dictionary) -> void:
+func _enter(j: int) -> void:
+	var c: Dictionary = scene.cast[j]
 	var mine: bool = c.who == "me"
 	var side := 1 if c.get("foe", c.who == "dummy") else 0
 	var spec: Dictionary
-	var se = null; var sf = null; var src := 0
+	var se = null; var sf = null
 	if mine:
 		spec = Sim.effectiveSpec(state.sides[0], state.sides[0].placed[0])
-		if scene.get("plain", false):
-			var keep := {}
-			for k in ["splash", "reach"]: if spec.traits.has(k): keep[k] = spec.traits[k]
-			spec.traits = keep
-		spec.rng = Scenes.reach(float(_def.unit.rng))
-		se = _def.element; sf = _def.faction; src = 1
-	elif c.who == "dummy": spec = Dummy.spec(1.0)
-	elif GD.SUMMONS.has(c.who): spec = GD.SUMMONS[c.who].duplicate(true)
-	else:
-		var d: Dictionary = GD.DEF[c.who]
-		spec = d.unit.duplicate(true)
+		if scene.get("plain", false): spec.traits = _basic(spec.traits)
 		spec.rng = Scenes.reach(float(spec.rng))
-		se = d.element; sf = d.faction
+		se = _def.element; sf = _def.faction
+	elif c.who == "dummy": spec = Dummy.spec(1.0)
+	else:
+		var d := _spec_of(c.who)
+		spec = d[0].duplicate(true); se = d[1]; sf = d[2]
+		spec.traits = _basic(spec.traits)
+		spec.rng = Scenes.reach(float(spec.rng))
+	if c.get("still", false): spec.spd = 0.0
+	if not mine or c.has("dmg"): spec.dmg = float(c.get("dmg", 0.0)) * (me.maxHp if me != null else float(spec.hp))
+	if c.has("life") or c.who == "dummy": spec.hp = float(c.get("life", 8.0)) * (me.dmg if me != null else float(spec.dmg))
 	for k in c.get("spec", {}):
 		if spec.has(k): spec[k] = c.spec[k]
 		else: spec.traits[k] = c.spec[k]
-	var x := float(c.x)
 	var walk := float(scene.get("walk", 0.0)) if mine and not _held else 0.0
-	var u = Sim.makeUnit(state, side, spec, MID + x - walk * float(spec.spd) * (1 if side == 0 else -1), src, sf, se, false, float(c.get("z", 0.0)))
-	if c.who == "dummy":
-		u.maxHp = float(c.get("hp", 8.0)) * (float(me.dmg) if me != null else 20.0)
-		u.hp = u.maxHp
-	elif c.has("hp"): u.hp = u.maxHp * float(c.hp) if float(c.hp) <= 1.0 else float(c.hp)
+	var u = Sim.makeUnit(state, side, spec, _mid + float(c.x) - walk * float(spec.spd) * (1 if side == 0 else -1), 1 if mine else 0, sf, se, false, float(c.get("z", 0.0)))
+	cast[j] = u
+	if c.has("hp"): u.hp = u.maxHp * float(c.hp)
 	if me == null and mine:
 		me = u
 		# the first blow lands once it has arrived and drawn back its arm
 		u.cd = walk + units.kind(units.slug_of(u)).hit + 0.05
 	for k in c.get("set", {}): u.set(k, c.set[k])
+
+# what a unit needs to strike at all, without its ability
+static func _basic(traits: Dictionary) -> Dictionary:
+	var keep := {}
+	for k in ["splash", "reach"]: if traits.has(k): keep[k] = traits[k]
+	return keep
+
+# what the scene does to its cast at this moment
+func _direct() -> void:
+	for j in _late.duplicate():
+		if t >= float(scene.cast[j].at): _late.erase(j); _enter(j)
+	for d in _todo.duplicate():
+		if t < float(d.at): continue
+		_todo.erase(d)
+		if d.get("volley", false): Sim.openingVolley(state); continue
+		var u = cast[int(d.who)]
+		if u == null or u.dead: continue
+		for k in d.get("set", {}): u.set(k, d.set[k])
+		if d.has("hp"):
+			if u.maxHp * float(d.hp) < u.hp: u.hit = 0.15
+			u.hp = u.maxHp * float(d.hp)
+		if d.get("kill", false): Sim.dealDamage(state, cast[int(d.by)] if d.has("by") else null, u, 1e9, null, {})
 
 # the picture: the battle camera's angle, as close as the cast at its places allows. While my unit walks in it stands still
 # over the stretch the unit crosses, so the ground shows the speed; then it moves up to the fight
@@ -282,7 +337,7 @@ func _frame() -> void:
 	var walk := float(scene.get("walk", 0.0)) if not _held else 0.0
 	for u in state.units:
 		var k := units.kind(units.slug_of(u))
-		var x: float = L.wx(MID + float(scene.cast[0].x)) if u == me and walk > 0.0 else L.wx(u.pos)
+		var x: float = L.wx(_mid + float(scene.cast[0].x)) if u == me and walk > 0.0 else L.wx(u.pos)
 		var box := AABB(Vector3.ZERO, Vector3(1.6, 2.1, 1.6)) if u.name == Dummy.NAME else _box(k)
 		var top := maxf(k.top * k.scale, box.end.y * 0.9) + (0.5 if u.flying else 0.0)
 		var wide := clampf(maxf(box.size.x, box.size.z) * 0.44, 0.7 if u.name == Dummy.NAME else 1.15, 2.1)
@@ -297,7 +352,8 @@ func _frame() -> void:
 	_aim_cam()
 
 func _add_view(pts: Array) -> void:
-	for v in scene.get("view", []): pts.append(Vector3(L.wx(MID + float(v.x)), float(v.get("y", 0.0)), L.wz(float(v.get("z", 0.0)))))
+	if scene.get("siege", false): pts.append_array([Vector3(L.TOWER_X[1] + 1.0, 0, 1.6), Vector3(L.TOWER_X[1], 4.6, 0)])
+	for v in scene.get("view", []): pts.append(Vector3(L.wx(_mid + float(v.x)), float(v.get("y", 0.0)), L.wz(float(v.get("z", 0.0)))))
 
 func _shot(pts: Array) -> Dictionary:
 	_gauge.inset = Vector2(0.0, 0.12 if str(scene.get("name", "")) != "" else 0.0)
@@ -339,8 +395,7 @@ func step(dt: float) -> void:
 	var ticked := _new
 	while _acc >= L.DT:
 		_acc -= L.DT
-		for c in _late.duplicate():
-			if t >= float(c.at): _late.erase(c); _enter(c)
+		_direct()
 		Sim.tick(state, L.DT)
 		ticked = true
 	_aim_cam()
@@ -351,7 +406,7 @@ func step(dt: float) -> void:
 		for r in units.recs.values(): r.age = 9.0
 		units.update(state, 0.0, a, false, 0.0)
 		_new = false
-	fx.update(state, dt, dt, _clock, units, [])
+	fx.update(state, dt, dt, _clock, units, field.towers)
 	fx.end_frame()
 	bars.queue_redraw()
 	veil.modulate.a = 0.0 if plan.is_empty() else clampf(maxf(1.0 - t / DIP, 1.0 - (secs - t) / DIP), 0.0, 1.0)
