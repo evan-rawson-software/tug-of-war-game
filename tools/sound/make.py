@@ -322,7 +322,7 @@ ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow'
 # how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
 BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-6,'launch':1,'cannon':4,'crash':4,
- 'fall':-4,'howl':-5,'quake':1,'shield':0,'bless':-5,'charge':3,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
+ 'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5}
 TUNED={}
 try:
@@ -332,10 +332,8 @@ except OSError: pass
 # the ones Evan had made again, and the version he picked for each (alt.py)
 import alt
 PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'a','fall':'b','ui_place':'b','ui_coin':'a','ui_click':'a',
- 'launch':'b','tower_fall':'c','storm':'a','light':'b','thunder':'c','charge':'a','bless':'c','win':'b','ui_confirm':'b','ui_back':'c','ui_deny':'e'}
+ 'launch':'b','tower_fall':'c','storm':'a','light':'b','thunder':'c','charge':'a','bless':'c','win':'b','ui_confirm':'b','ui_back':'c','ui_deny':'e','howl':'i','loss':'i'}
 for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
-# two he wants made again: until he picks, the game keeps what it played before (HELD, from the old sound code) or stays silent
-HELD=['loss']; SILENT=['howl']
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,name))]),**({'p':TUNED[name]} if name in TUNED else {})))
 def loud(x):
     y=signal.sosfilt(signal.butter(2,90,'high',fs=SR,output='sos'),x); y=y+.6*signal.sosfilt(signal.butter(1,1800,'high',fs=SR,output='sos'),y); k=n_(.1); return np.sqrt(np.convolve(y**2,np.ones(k)/k).max())
@@ -343,8 +341,8 @@ if __name__=='__main__':
     import sys
     if sys.argv[1]=='--game':                                                # the game's own files: godot/ui/sfx/*.ogg and bank.json
         import json,os,subprocess
-        out=sys.argv[2]; bank=json.load(open(out+'/bank.json')); bank=bank if sys.argv[3:] else {k:bank[k] for k in HELD if k in bank}
-        for n in sys.argv[3:] or [k for k in ALL if k not in HELD+SILENT]:
+        out=sys.argv[2]; bank=json.load(open(out+'/bank.json')); bank=bank if sys.argv[3:] else {}
+        for n in sys.argv[3:] or ALL:
             L=[take(n,v) for v in range(ALL[n][1])]; ref=np.mean([loud(x) for x in L]); bank[n]={'takes':len(L),'db':round(float(LEVEL[n]+20*np.log10(BASE/ref)),1)}
             for v,x in enumerate(L):
                 x=np.r_[x,np.zeros(max(0,n_(.06)-len(x)))]; x=x*min(1.25,max(.8,ref/loud(x))); x=x/max(1,np.abs(x).max()/.95)

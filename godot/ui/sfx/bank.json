@@ -67,6 +67,10 @@
   "takes": 2,
   "db": -11.7
  },
+ "howl": {
+  "takes": 3,
+  "db": -13.1
+ },
  "launch": {
   "takes": 3,
   "db": -5.9
@@ -76,8 +80,8 @@
   "db": -12.4
  },
  "loss": {
-  "takes": 3,
-  "db": -6.0
+  "takes": 1,
+  "db": -9.7
  },
  "quake": {
   "takes": 3,

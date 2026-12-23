@@ -28,9 +28,6 @@ const ABILITY := {
 # the battle's other effects: a tower's shot, lightning jumping between units, lightning from the sky
 const EFFECT := {"tshot": ["bolt", 1.0], "zap": ["storm", 0.35], "bolt": ["thunder", 1.0]}
 
-# made, but Evan is still choosing between versions: silent until he has, as they were before (tools/sound, SILENT)
-const WAITING := ["howl"]
-
 static func attack(type: String, element, name: String) -> String:
 	if UNIT.has(name): return UNIT[name]
 	if type == "caster": return ELEMENT.get(str(element), KIND.caster)
