@@ -214,11 +214,18 @@ func best_building(ids: Array, rolls: Array) -> Array:
 		if s > best[0]: best = [s, i]
 	return best
 
-func take(what: Callable, id: String, roll) -> void:
+func take(rec: Dictionary, what: Callable, id: String, roll) -> void:
 	var k = room_for(id, roll)
-	if k != "": Run.shopSell(run, k)
+	if k != "":
+		Run.shopSell(run, k)
+		rec.sold += 1
 	var ok: bool = what.call(layout_for(id))
 	assert(ok, "the bot could not take " + id)
+
+# kept for sims.gd: buildings seen in rewards and markets, and how many of them no way of packing the inventory holds
+func note_cards(rec: Dictionary, ids: Array) -> void:
+	rec.cards[0] += ids.size()
+	rec.cards[1] += ids.filter(func(id): return not fits(id)).size()
 
 # which of these pool entries gets a head start
 func head_for(keys: Array) -> Variant:
@@ -246,14 +253,18 @@ func reward(rec: Dictionary) -> void:
 		Run.pick(run, "relic", best_relic(off.relics))
 		return
 	if off.get("prize") != null:
+		note_cards(rec, off.prize.map(func(x): return x.id))
 		var can_take: Array = range(off.prize.size()).filter(func(k): return room_for(off.prize[k].id, off.prize[k].get("roll")) != null)
 		if can_take.is_empty():
 			Run.pick(run, "prize", -1)
 			return
 		var g := best_building(can_take.map(func(k): return off.prize[k].id), can_take.map(func(k): return off.prize[k].get("roll")))
 		var j: int = can_take[g[1]]
-		take(func(l): return Run.pick(run, "prize", j, l), off.prize[j].id, off.prize[j].get("roll"))
+		take(rec, func(l): return Run.pick(run, "prize", j, l), off.prize[j].id, off.prize[j].get("roll"))
 		return
+	if not off.has("counted"):   # once for each offer, as it first shows
+		off.counted = true
+		note_cards(rec, off.buildings)
 	var rolls: Array = range(off.buildings.size()).map(func(i): return off.rolls[i] if off.get("rolls") != null else null)
 	var can: Array = range(off.buildings.size()).filter(func(i): return room_for(off.buildings[i], rolls[i]) != null)
 	if can.is_empty() and off.canSkip:
@@ -278,7 +289,7 @@ func reward(rec: Dictionary) -> void:
 		if ups.size() and (run.pool.size() >= int(o.aim) or b[0] < 0.02):
 			Run.pick(run, "upgrade", off.upgrades.find(ups[0]))
 			return
-	take(func(l): return Run.pick(run, "building", i, l), off.buildings[i], rolls[i])
+	take(rec, func(l): return Run.pick(run, "building", i, l), off.buildings[i], rolls[i])
 
 # the best set of buildings the starting crowns buy, with at least one spawner, and room for all of it
 func start_shop() -> void:
@@ -359,13 +370,14 @@ func market(rec: Dictionary) -> void:
 		for q in int(Bag.cfg().perShop):
 			var i := _find(it, func(x): return x.kind == "room" and not x.sold)
 			if free_tiles() < o.spare and i >= 0 and Run.shopBuy(run, i): rec.room += 1
+	note_cards(rec, it.filter(func(x): return x.kind == "building").map(func(x): return x.id))
 	# the best building it can pay for, when it is good enough; then a relic that completes a bonus, else more tower life
 	var can := range(it.size()).filter(func(i): return it[i].kind == "building" and not it[i].sold and it[i].price <= run.crowns and room_for(it[i].id, it[i].get("roll")) != null)
 	if can.size():
 		var b := best_building(can.map(func(i): return it[i].id), can.map(func(i): return it[i].get("roll")))
 		if b[0] > (-0.1 if run.pool.size() < int(o.aim) + 3 else 0.03):
 			var i: int = can[b[1]]
-			take(func(l): return Run.shopBuy(run, i, l), it[i].id, it[i].get("roll"))
+			take(rec, func(l): return Run.shopBuy(run, i, l), it[i].id, it[i].get("roll"))
 	for k in 3:
 		var tags := {}
 		for e in run.pool:
@@ -406,7 +418,7 @@ func play(seed_value: int) -> Dictionary:
 		var e = Run.addToPool(run, o.force)
 		if e == null: push_error("no such building: " + o.force)
 		else: forced = e.key
-	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "died": null, "offers": [], "events": []}
+	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": []}
 	for step in 500:
 		match run.phase:
 			"over": break

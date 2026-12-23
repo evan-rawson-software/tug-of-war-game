@@ -22,6 +22,7 @@ func run() -> bool:
 	_selling()
 	_room()
 	_never_stuck()
+	_smaller_grid()
 	return true
 
 func ware(b: Dictionary) -> Dictionary:
@@ -54,7 +55,7 @@ func _taking(n: int) -> void:
 		var rn := Run.newRun(s)
 		rn.phase = "shop"
 		rn.crowns = 1e6
-		rn.bag.open = Bag.start_open() + r.pick(29)
+		rn.bag.open = Bag.start_open() + r.pick(Bag.total() - Bag.start_open() + 1)
 		var wares := GD.BUILDINGS.map(ware)
 		for i in range(wares.size() - 1, 0, -1):
 			var j := r.pick(i + 1)
@@ -227,3 +228,32 @@ func _never_stuck() -> void:
 				ok(Run.canSell(rn), "can sell")
 			ok(Run.skip(rn) and rn.phase == "map", "can always skip: " + kind)
 	ok(stuck > 20, "full inventories met: %d" % stuck)
+
+# ---- a save from the grid of 8 by 6 with 20 tiles open (until 2026-12-23): nothing moves, and it gets the bigger start on top of
+# what it bought ----
+func _smaller_grid() -> void:
+	var now := C.duplicate()
+	C.merge({"w": 8.0, "h": 6.0, "start": [5.0, 4.0]}, true)
+	Bag._order = []
+	var runs := []
+	for bought in 5:
+		var rn := Run.newRun(20 + bought, bought % 3)
+		rn.bag.merge({"open": 20 + 6 * bought, "bought": bought}, true)
+		rn.bag.erase("first")
+		rn.phase = "shop"
+		rn.crowns = 1e6
+		rn.shop = {"items": GD.BUILDINGS.map(ware)}
+		for i in rn.shop.items.size(): Run.shopBuy(rn, i)
+		runs.append(rn)
+	C.merge(now, true)
+	Bag._order = []
+	for bought in 5:
+		var rn := saved(runs[bought])
+		var places := func(): return rn.pool.map(func(e): return e.at.map(func(v): return int(v)))
+		var were: Array = places.call()
+		Run.upgradeSave(rn)
+		ok(rn.pool.size() > 3 and int(rn.bag.open) == mini(Bag.total(), Bag.start_open() + 6 * bought) and int(rn.bag.bought) == bought, "an older save gets the bigger start")
+		ok(Bag.valid(rn, Bag.layout_of(rn)) and places.call() == were, "and nothing moved")
+		var had := JSON.stringify(rn)
+		Run.upgradeSave(rn)
+		ok(JSON.stringify(rn) == had, "it gets it once")
