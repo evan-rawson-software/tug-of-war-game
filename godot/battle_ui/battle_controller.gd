@@ -1050,19 +1050,23 @@ func report() -> Dictionary:
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
 	var rows := []
 	var mine_b: Array = p.placed + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
-	mine_b.sort_custom(func(a, b): return a.dmgDone > b.dmgDone)
 	for b in mine_b: rows.append(_credit_row(b))
+	rows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	var erows := []
 	for b in e.placed + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b))
 	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
 		var u = st.get(who)
-		if u != null: erows.append({"name": u.name, "level": 0, "path": null, "path_name": "", "dmg": u.dmgDone, "kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "who": who})
+		if u != null:
+			var c = e.champCount
+			erows.append({"name": u.name, "level": 0, "path": null, "path_name": "", "dmg": maxf(0.0, u.dmgDone - c.over), "taken": c.taken, "healed": c.healed,
+				"kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "dt": u.dt, "who": who})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	# the reason you lost, and the same in a few words for the end of the run
 	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() else ["", ""]
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
+		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)],
 		"enemy_title": ("Echo base revealed: " + st.echo.name) if st.echo != null else ("The enemy base you faced" if players() > 1 else "Enemy base revealed"),
 		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
@@ -1121,9 +1125,31 @@ static func _resists(dt: String) -> String:
 		if float(GD.TYPE_TABLE[dt][a]) < 1: return a
 	return ""
 
+# one building in the report: what struck home (Building.counts(): no blow counts past what its target had left). An aura has no
+# damage of its own: sup is what it added to the spawners round it, which their rows count too
 func _credit_row(b) -> Dictionary:
+	var c: Array = b.counts()
+	var aura: bool = b.def.kind == "aura"
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": b.def.paths[b.path].name if b.path != null else "",
-		"dmg": b.dmgDone, "kills": b.kills, "aura": b.def.kind == "aura", "sup": b.supDone, "def": b.def, "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
+		"dmg": 0.0 if aura else c[0], "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
+		"dt": b.def.unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
+
+# a team's tower: its shots, and what the other team's units took off it. Partners share one
+func _tower_row(team: int) -> Dictionary:
+	var row := {"dmg": 0.0, "taken": 0.0, "healed": 0.0, "kills": 0}
+	var life := 0.0
+	for s in st.sides:
+		if s.team != team: row.taken += s.towerDmgTotal; continue
+		life = maxf(life, s.towerMaxHp)
+		var c: Array = s.towerCount.counts()
+		row.dmg += c[0]; row.healed += c[2]; row.kills += c[3]
+	row.taken = minf(row.taken, life)   # the last blow counts no more than it had left
+	return row
+
+# what no building did: storm bolts, units that a bonus or a twist raised, units whose building was sold
+func _rest_row(s) -> Dictionary:
+	var c: Array = s.restCount.counts()
+	return {"dmg": c[0], "taken": c[1], "healed": c[2], "kills": c[3]}
 
 # ---------- small words ----------
 static func cap(s: String) -> String:

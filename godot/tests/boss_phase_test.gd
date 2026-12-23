@@ -202,7 +202,7 @@ func _the_report() -> void:
 	st.phase = "over"; st.winner = 1
 	var rows: Array = c.report().erows
 	ok(rows.size() == foe.placed.size() + 1 + int(foe.burnt != null) and rows[0].name == st.lord.name, "the last boss heads the list")
-	ok(rows[0].dmg > 40.0 and near(rows[0].dmg, st.lord.dmgDone) and rows[0].kills == 1, "with his own damage and kills")
+	ok(rows[0].dmg > 40.0 and near(rows[0].dmg, foe.champCount.counts()[0]) and rows[0].kills == 1, "with his own damage and kills")
 	ok(range(1, rows.size()).all(func(i): return rows[i].dmg <= rows[i - 1].dmg), "by damage")
 	ok(c.report().beat.begins_with(st.lord.name + " did the most damage") and c.report().beat.count(st.lord.name) == 1, "what beat you counts him once: " + c.report().beat)
 	# what Ashfall took keeps its row, with a flame

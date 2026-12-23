@@ -7,7 +7,7 @@
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
-# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
+# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text.
 extends Node
 
@@ -86,6 +86,11 @@ func run(s, out_dir: String, args: Array) -> void:
 		return
 	if "--damage" in args:
 		await _damage_shots(pre, args)
+		return
+	if "--report" in args:
+		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
+		if "--safe" in args: scr.set_access({"colorblind": true}); pre += "safe_"
+		await _report_shots(pre, args)
 		return
 	if "--rolls" in args:
 		await _roll_shots(pre)
@@ -379,6 +384,42 @@ func _map_shots(pre: String, args: Array) -> void:
 		if "--lord" in args and ctl.st.get("lord") == null: ctl.st.sides[1].towerHp = ctl.st.sides[1].towerMaxHp * float(GD.CFG.gateAt) - 1.0
 		await _map_shot(pre + "map_2_fight_%ss" % t)
 	print("units ", ctl.st.units.size())
+
+# --report: a few rounds fought for real, then the report as won and as lost; then a base of many kinds, with copies
+const MANY := ["h_fire", "o_earth", "d_frost", "e_light", "u_storm", "de_storm", "e_earth", "h_light", "d_fire", "o_shadow", "de_light", "u_earth", "h_shadow", "e_frost"]
+func _report_shots(pre: String, args: Array) -> void:
+	for how in ["won", "lost", "many"]:
+		var setup: Dictionary = ctl.setup.duplicate(true)
+		if how == "many": setup.playerIds = MANY.filter(func(id): return GD.DEF.has(id))
+		if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]; how = "coop_" + how
+		scr.start(setup, {"record": {}})
+		await _wait(1.0)
+		for s in ctl.st.sides:
+			s.towerHp *= 5.0; s.towerMaxHp *= 5.0
+			s.gold = 3000.0
+			for at in GD.UNLOCK_ORDER: s.unlocked[at] = true
+			var ids: Array = s.loadout.map(func(d): return d.id)
+			for id in ids:
+				for at in s.unlocked.keys():
+					if Sim.place(ctl.st, s.idx, id, at.x, at.y) != null: break
+			for b in s.placed: b.level = 3
+		while ctl.st.phase != "over" and ctl.st.round <= 4:
+			Sim.startRound(ctl.st)
+			while ctl.st.phase == "combat": Sim.tick(ctl.st, Sim.C("dt"))
+		if how.ends_with("many"):   # copies, and one that Ashfall took
+			var s = ctl.side()
+			var b = s.placed[0]
+			for i in 2:
+				var c := Sim.Building.new(); c.def = b.def; c.level = 4 + i; c.path = "AB"[i]; c.dmgDone = 700.0 * (i + 1); c.kills = 3; s.placed.append(c)
+			s.burnt = s.placed[1]; s.placed.remove_at(1)
+			for id in MANY:   # more kinds than fit: the lists scroll
+				if s.placed.any(func(x): return x.def.id == id): continue
+				var c := Sim.Building.new(); c.def = GD.DEF[id]; c.dmgDone = 90.0 * c.def.cost / 10.0; c.taken = 800.0; c.kills = 2; s.placed.append(c)
+		ctl.st.phase = "over"; ctl.st.winner = 1 if how.ends_with("lost") else 0
+		var loser = ctl.st.sides[1 - ctl.st.winner]; loser.towerHp = 0.0
+		scr.board.sync(); scr.hud.refresh()
+		await _wait(4.5)
+		await _shot(pre + "report_" + how)
 
 # --rolls: a base whose buildings rolled badly, fairly, masterfully and flawlessly, then their units on the lane
 func _roll_shots(pre: String) -> void:
