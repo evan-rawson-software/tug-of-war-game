@@ -25,6 +25,7 @@ func _grab(name: String) -> void:   # as it is, mid camera move
 func _ashfall_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
 	setup.opts.enemy = {"rules": {"warlord": true}}
+	setup.enemy.name = GD.SUMMONS.warlord.name
 	scr.start(setup, {"record": {}})
 	await _wait(1.0)
 	var me = ctl.st.sides[0]
@@ -32,7 +33,7 @@ func _ashfall_shots(pre: String) -> void:
 	for e in [["h_fire", 1, 2], ["o_earth", 3, 3], ["e_earth", 2, 1], ["d_frost", 4, 2]]:
 		for at in [Vector2i(e[1], e[2])] + me.unlocked.keys():
 			if ctl.loadout_ids().has(e[0]) and Sim.canPlace(me, GD.DEF[e[0]], at.x, at.y): ctl.pick_card(e[0]); ctl.place_at(at); break
-	for i in 3: Sim.upgrade(ctl.st, 0, me.placed[0].uid, "A")
+	for i in 2: Sim.upgrade(ctl.st, 0, me.placed[0].uid, "A")
 	me.gold = 120.0
 	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
 	await _wait(1.0)
