@@ -15,7 +15,7 @@ func _initialize() -> void:
 	GD.ensure()
 	var Audio = load("res://godot/ui/core/game_audio.gd")
 	var list: Dictionary = Audio.sounds()
-	ok(list.size() > 40, "bank.json lists the sounds")
+	ok(list.size() > 35, "bank.json lists the sounds")
 	for name in list:
 		for i in int(list[name].takes):
 			var x = load(Audio.path_of(name, i))
@@ -25,7 +25,7 @@ func _initialize() -> void:
 	for d in [Sounds.ABILITY, Sounds.EFFECT, Sounds.LANDING]:
 		for k in d: asked.append(d[k][0])
 	asked.append_array(Audio.CAP.keys() + Audio.GAPS.keys() + Audio.BIG)
-	for name in asked: ok(list.has(name), "a file for " + name)
+	for name in asked: ok(list.has(name) or name in Sounds.WAITING, "a file for " + name)
 	# the interface: every sfx("..."), ui("...") and _audio("ui", "...") in the code
 	var re := RegEx.create_from_string("(?:sfx|GameAudio\\.ui)\\(\"(\\w+)\"\\)|_audio\\(\"ui\", \"(\\w+)\"")
 	for f in _scripts("res://godot"):

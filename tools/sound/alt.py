@@ -168,9 +168,211 @@ ALT={'bite':[('Crunch','Jaws through bone, no animal voice'),('Snarl','A short b
 'ui_place':[('Stone block','One deep, solid thud'),('Mallet','Three blows, the last drives it home'),('Clack','Short, like a board game piece')],
 'ui_coin':[('Two coins','A bright ting-ting'),('Purse','A thick, muffled chink'),('Counting','Coins laid on a table')],
 'ui_click':[('Tick','Tiny and dry'),('Latch','Iron, click-clack'),('Tok','Low and round')]}
+
+# ===== the 13 sent back on 22 December. What he picked before was short, dry and plain: one hard front, real materials,
+# no voices or choirs and no creaks. These follow that.
+def clang(r,sec,f0,ring,top=9000.,n=12): return metal(r,sec,f0,n,ring,.72,top)
+def beat(r,g=1.,f=92.,d=.30,skin=900):                                       # a big drum: the skin's own uneven pitches, the stick, the room in the shell
+    y=np.zeros(n_(d+.35)); t=T(d+.3); q=f*np.array([1,1.59,2.14,2.3,2.65,2.92,3.5,3.6]); b=1+.35*np.exp(-t/.022)
+    for k,h in enumerate(q): y[:len(t)]+=[1,.75,.5,.4,.32,.25,.2,.15][k]*np.sin(2*np.pi*np.cumsum(h*b)/SR+r.u(0,6))*np.exp(-6.91*t/(d*[1.3,.9,.7,.6,.5,.45,.4,.35][k]))*np.clip(t/.0015,0,1)
+    y=nz(y); add(y,burst(r,.16,140,skin*3,.0008,.10),0,.6); add(y,click(r,2.2,700,6000),0,.3); return y*g
+def bell(r,f,d,sec):                                                          # cast bronze, struck once
+    F=f*np.array([.5,1,1.2,1.5,2,2.61,3.01,4.12,5.4]); A=np.array([.5,.7,.6,.4,1.,.5,.45,.32,.2])*r.u(.8,1.1,9); D=d*np.array([1.5,1.2,1.,.85,.9,.6,.5,.35,.22])
+    return nz(modes(r,sec,np.r_[F,F*1.0018],np.r_[A,A*.5],np.r_[D,D],hard=.9))
+# catapult
+def launch_a(r):
+    # the arm slams its stop: one hard wooden blow
+    s=.5; y=np.zeros(n_(s)); add(y,thump(r,.3,165,58,.025,.2,320,.9),0,1.); add(y,wood(r,.22,r.u(175,205),.09,10,.75),0,.8); add(y,wood(r,.1,r.u(520,600),.03,8,.85),.002,.4); add(y,click(r,1.6,900,8000),0,.6); add(y,burst(r,.1,300,2200,.001,.05),0,.45); return air(sat(y,1.5),.1)
+def launch_b(r):
+    # an iron pin pulled, then a big sweep of air
+    s=.75; y=np.zeros(n_(s)); add(y,clang(r,.14,r.u(900,1100),.05),0,.45); add(y,click(r,.9,2000,12000),0,.5); a=.045; add(y,rush(r,.5,[(0,260),(.1,1100),(.5,320)],.9,[(0,0),(.07,1),(.17,.6),(.5,0)]),a,1.); add(y,thump(r,.25,120,55,.03,.16,200,.7),a+.06,.7); return air(y,.1)
+def launch_c(r):
+    # a rope sling: a snap like a whip and the stone humming off
+    s=.7; t=T(.5); y=np.zeros(n_(s)); add(y,click(r,2.4,900,10000),.0,.9); add(y,burst(r,.06,700,5000,.0006,.03),0,.8); add(y,thump(r,.2,150,65,.02,.12,260,.8),0,.7)
+    q=r.u(20,24)*np.exp(-t*1.2); hum=rush(r,.5,[(0,620),(.5,260)],.5,[(0,0),(.03,1),(.5,0)])*(.35+.65*np.sin(np.pi*np.cumsum(q)/SR)**2); add(y,nz(hum),.02,.6); return air(y,.1)
+# tower falls
+def _crumble(r,sec,lo=350.,hi=2600.,rate=13):                                  # a mass of stone sliding: noise in uneven lumps, duller as it settles
+    k=noise(r,sec,lambda t,f: (hump(f,hi-(hi-lo)*np.clip(t/sec,0,1),1.5)+.6*hump(f,lo,1.3))*np.clip(t/.01,0,1)*np.clip(1-t/sec,0,1)**1.3); return nz(k*slow(r,sec,rate,.7))
+def _rubble(r,sec,count,start,end,lo=140,hi=900): return nz(grit(r,sec,count,start,end,lo,hi,'stone',.035,1.3))
+def tower_fall_a(r):
+    # the wall cracks once and comes down in one great blow
+    s=1.9; y=np.zeros(n_(s)); add(y,click(r,3,600,8000),0,.6); add(y,burst(r,.12,300,4500,.0008,.06),0,.75); add(y,stone(r,.2,300,.06,10),0,.5); b=.34
+    add(y,thump(r,.9,130,34,.05,.6,200,1.),b,1.3); add(y,burst(r,.5,120,3000,.003,.3),b,1.); add(y,_crumble(r,1.2),b,1.); add(y,_crumble(r,.32,900,3400,22),.02,.4); add(y,_rubble(r,.9,30,0,.7,200,1500),b+.02,.6); return air(sat(y,1.9),.16,.6,2800)
+def tower_fall_b(r):
+    # it bursts: a blast, then stones raining down
+    s=1.9; y=np.zeros(n_(s)); add(y,thump(r,.8,160,36,.04,.5,220,1.),0,1.2); add(y,burst(r,.6,120,4200,.001,.32),0,1.2); add(y,_crumble(r,1.4,300,3000),.03,.7)
+    for k in range(20): a=.18+1.25*r.random()**1.2; add(y,stone(r,.12,np.exp(r.u(np.log(260),np.log(1300))),.03,8),a,r.u(.12,.5)*(1-a/2.1)); add(y,thump(r,.12,r.u(120,200),70,.02,.07,320,1.),a,r.u(.1,.45)*(1-a/2.1))
+    return air(sat(y,1.8),.16,.6,3000)
+def tower_fall_c(r):
+    # three floors go, each heavier: boom, boom, BOOM
+    s=1.9; y=np.zeros(n_(s))
+    for a,g,f in((0,.5,150),(.21,.7,130),(.5,1.25,112)):
+        a+=r.u(0,.01); add(y,thump(r,.6 if g>1 else .3,f,38,.04,.5 if g>1 else .2,220,1.),a,g); add(y,burst(r,.35,120,1900,.0015,.2 if g>1 else .09),a,.9*g); add(y,_crumble(r,.25 if g<1 else 1.1,400,3000,16),a,.75*g); add(y,stone(r,.18,r.u(230,330),.06,10),a,.4*g)
+    add(y,_rubble(r,1.,14,0,.6),.56,.4); return air(sat(y,1.7),.15,.55,2800)
+# storm
+def _arc(r,sec,rate,lo,hi):                                                    # a spark: hard ticks at an uneven rate
+    y=np.zeros(n_(sec+.04)); a=0.
+    while a<sec: add(y,burst(r,.02,lo,hi,.0002,r.u(.004,.012)),a,r.u(.4,1.)*(1-a/sec)**.7); a+=r.exponential(1/rate)*.6+.4/rate
+    return nz(y)
+def storm_a(r):
+    # a hard electric zap: bright, then gone
+    s=.36; t=T(.28); y=np.zeros(n_(s)); f=r.j(420,.06)+r.j(3600,.08)*np.exp(-t/.022); m=np.sin(2*np.pi*np.cumsum(f*.5)/SR)*4*np.exp(-t/.09); x=np.sin(2*np.pi*np.cumsum(f)/SR+m)*np.exp(-6.91*t/.2); x[:30]*=np.linspace(0,1,30)
+    add(y,lp(x,9000,1),0,.55); add(y,_arc(r,.13,130,1500,9000),0,.55); add(y,click(r,1.5,1500,13000),0,.6); add(y,thump(r,.14,190,80,.015,.09,260,.7),0,.45); return air(y,.1,.35,6500)
+def storm_b(r):
+    # one snap, like a whip
+    s=.28; y=np.zeros(n_(s)); add(y,click(r,1.,2000,15000),0,1.); add(y,burst(r,.05,1200,9000,.0003,.022),0,.9); add(y,burst(r,.08,1800,7000,.0005,.03),.017,.35); add(y,_arc(r,.05,200,2500,12000),.004,.5); add(y,burst(r,.09,350,2400,.0008,.045),0,.7); return air(y,.13,.4,6000)
+def storm_c(r):
+    # a crackling arc: a quick run of sparks
+    s=.45; y=np.zeros(n_(s)); add(y,_arc(r,.34,62,900,9000),0,.9); t=T(.34); b=np.sign(np.sin(2*np.pi*np.cumsum(118*slow(r,.34,40,.15))/SR)); add(y,lp(bp(b,300,3800,1),5000,1)*np.exp(-t/.12),0,.13); add(y,click(r,1.2,1500,12000),0,.5); return air(y,.08,.3,6000)
+# light
+def light_a(r):
+    # a bright glint: two clean high notes
+    s=.6; y=np.zeros(n_(s)); f=r.choice([1568.,1661.,1760.])
+    for a,q,g in((0,f,.7),(.055,f*1.4983,1.)): add(y,modes(r,.5,[q,q*1.003,q*2.76,q*5.4],[1,.6,.3,.12],[.34,.34,.16,.07],hard=1.2),a,.45*g); add(y,click(r,.5,3500,15000),a,.22*g)
+    return air(y,.14,.45,8000)
+def light_b(r):
+    # a flash: a hard bright front and a rush of clean air
+    s=.55; y=np.zeros(n_(s)); add(y,click(r,1.2,2500,15000),0,.6); add(y,rush(r,.45,[(0,2200),(.05,6200),(.45,3000)],.7,[(0,0),(.012,1),(.09,.45),(.45,0)]),0,.8); add(y,flesh(r,.12,1.),0,.4); q=r.u(2350,2600); add(y,modes(r,.4,[q,q*1.52,q*2.33],[1,.6,.4],[.3,.22,.14]),0,.14); return air(y,.14,.45,8000)
+def light_c(r):
+    # a holy blow: a small hammer on a bell, dry
+    s=.6; y=np.zeros(n_(s)); add(y,bell(r,r.u(620,680),.38,.55),0,.75); add(y,click(r,.9,1800,12000),0,.5); add(y,thump(r,.14,200,90,.015,.09,350,.9),0,.6); add(y,wood(r,.08,760,.02,7,.8),0,.3); return air(y,.1,.35,6000)
+# lightning strike
+def thunder_a(r):
+    # right on top of you: one enormous crack
+    s=.9; y=np.zeros(n_(s)); add(y,click(r,3.,700,14000),0,1.); add(y,burst(r,.16,500,9000,.0004,.07),0,1.); add(y,burst(r,.12,900,7000,.0006,.05),.032,.55); add(y,thump(r,.6,170,38,.04,.42,220,1.),.004,1.2); add(y,burst(r,.6,80,700,.004,.38),.01,.8); return air(sat(y,2.2),.16,.6,3500)
+def thunder_b(r):
+    # it tears down the sky, then hits
+    s=1.1; y=np.zeros(n_(s)); L=.17; a=0.
+    while a<L: add(y,burst(r,.03,900,10000,.0003,r.u(.006,.016)),a,.25+.6*(a/L)); a+=r.u(.006,.018)
+    add(y,rush(r,L,[(0,6000),(L,1800)],.8,[(0,.2),(L*.9,1),(L,0)]),0,.45); add(y,click(r,3.,600,12000),L,.9); add(y,burst(r,.2,300,6000,.0006,.09),L,1.); add(y,thump(r,.7,150,36,.045,.5,210,1.),L,1.25); add(y,burst(r,.6,70,600,.004,.4),L,.7); return air(sat(y,2.),.15,.6,3200)
+def thunder_c(r):
+    # a zap from above with a boom under it
+    s=.95; t=T(.3); y=np.zeros(n_(s)); f=180+r.j(4200,.05)*np.exp(-t/.04); x=np.sin(2*np.pi*np.cumsum(f)/SR+3*np.sin(2*np.pi*np.cumsum(f*1.5)/SR)*np.exp(-t/.1))*np.exp(-6.91*t/.26); x[:30]*=np.linspace(0,1,30)
+    add(y,lp(x,9000,1),0,.6); add(y,_arc(r,.16,140,1500,10000),0,.6); add(y,click(r,2.,900,12000),0,.7); add(y,thump(r,.7,170,40,.05,.48,200,.9),.035,1.25); add(y,burst(r,.5,80,900,.003,.3),.035,.7); return air(sat(y,1.7),.15,.6,3600)
+# howl
+def howl_a(r,p=dict(k=1.,n=.1,ro=.83,su=.46,fm=1.164,h1=.418,h2=.317,top=194.,sat=1.2,br=.032,L=.503)):
+    # a growl that ends in a snap of teeth
+    s=.85; t=T(s); d=p['L']*r.u(.92,1.08); q=p['top']*r.u(.93,1.07); f0=curve(s,[(0,q*.8),(d*.35,q),(d*.8,q*.92),(d,q*1.15),(s,q*.8)],True); o=np.interp(t,[0,d*.6,d*.95,d+.03,s],[.1,.35,.8,.1,.1]); m=p['fm']
+    v=voice(r,s,f0,[((380+430*o)*m,170,1.),((1050+650*o)*m,240,.8),((2450+300*o)*m,380,p['h1']),(3700*m,900,p['h2'])],p['n'],p['ro'],np.interp(t,[0,.05,d*.6,d*.95,d,s],[0,.5,.75,1,0,0]),p['su'])
+    v=v+p['br']*nz(noise(r,s,lambda a,f: hump(f,2600*m,1.)*np.clip(a/.05,0,1)*np.clip((d-a)/.03,0,1)))*(.3+.7*np.abs(np.sin(np.pi*np.cumsum(f0)/SR)))
+    y=np.zeros(n_(s)); add(y,sat(nz(v),p['sat']),0,.85)
+    for k,w in((0,1050),(.011,1700)): add(y,wood(r,.07,w*r.u(.92,1.08),.02,8,.95),d+k,.7)
+    add(y,click(r,1.,2000,11000),d,.45); add(y,flesh(r,.1,.8),d,.4); return air(y,.1)
+def howl_b(r):
+    # the pack far off: three wolves, more night than wolf
+    s=2.1; y=np.zeros(n_(s+1.6))
+    for a,k,g in((0,1.,1.),(.22+r.u(0,.05),1.19,.7),(.45+r.u(0,.06),.86,.6)):
+        q=1.35; t=T(q); f0=curve(q,[(0,300*k),(.22,470*k),(.75,455*k),(q,300*k)],True); add(y,voice(r,q,f0,[(700*k**.3,190,1.),(1250,230,.6),(2600,380,.18)],.10,.1,np.interp(t,[0,.12,.3,.8,q],[0,.5,1,.7,0]),.3),a,g)
+    return air(lp(nz(y),2300,1)[:n_(s)],.75,1.1,1900)
+def howl_c(r):
+    # no wolf at all: two quick notes on a hunting horn
+    s=1.; y=np.zeros(n_(s)); f=r.u(290,300)
+    for a,d,q in((0,.13,f),(.16,.42,f*1.4983)):
+        t=T(d+.08); e=np.interp(t,[0,.018,.07,d,d+.08],[0,1,.75,.7,0]); p=2*np.pi*np.cumsum(q*(1-.03*np.exp(-t/.015))*slow(r,d+.08,30,.004))/SR; b=e*3.2
+        x=sum(np.sin(h*p)*np.exp(-(h-1)/np.maximum(.6,b))/h**.3 for h in range(1,15)); add(y,nz(x*e)+.05*burst(r,d+.08,800,3000,.01,.1),a,.8)
+    return air(sat(y,1.3),.22,.7,3000)
+# charge
+def charge_a(r):
+    # the lance hits: one armoured crash
+    s=.6; y=np.zeros(n_(s)); add(y,thump(r,.3,170,52,.025,.2,280,1.),0,.8); add(y,clang(r,.35,r.u(420,520),.16,8500,18),0,1.); add(y,burst(r,.14,500,6000,.0006,.07),0,.7); add(y,clang(r,.2,r.u(900,1200),.07),.006,.35); add(y,click(r,1.8,1200,12000),0,.7); add(y,nz(cracks(r,.12,[(.0,12,.02,1.)],700,2600,.012)),.008,.45); add(y,flesh(r,.14,.8),0,.5); return air(sat(y,1.6),.1)
+def charge_b(r):
+    # hooves: four quick dry beats and a slam
+    s=.75; y=np.zeros(n_(s)); a=0.
+    for k,(dt,g) in enumerate(((0,.45),(.075,.55),(.06,.6),(.11,.7))): a+=dt+r.u(0,.006); add(y,wood(r,.07,r.u(330,430),.025,7,.7),a,.55*g); add(y,thump(r,.1,190,85,.014,.06,420,1.2),a,g); add(y,burst(r,.05,500,2600,.001,.02),a,.25*g)
+    a+=.085; add(y,thump(r,.3,160,50,.026,.2,280,1.),a,1.); add(y,clang(r,.3,r.u(480,600),.12,8000,16),a,.75); add(y,burst(r,.14,400,5000,.0008,.07),a,.6); add(y,flesh(r,.15,.8),a,.6); add(y,click(r,1.6,1200,9000),a,.5); return air(sat(y,1.4),.09)
+def charge_c(r):
+    # a rush of wind with a punch at the end
+    s=.6; L=.17; y=np.zeros(n_(s)); add(y,rush(r,L,[(0,420),(L,2600)],.8,[(0,0),(L*.92,1),(L,0)]),0,.7); add(y,thump(r,.3,185,50,.024,.2,300,1.),L,1.25); add(y,burst(r,.14,200,2400,.0008,.07),L,.8); add(y,click(r,1.8,1000,9000),L,.5); return air(sat(y,1.7),.09)
+# holy ground
+def bless_a(r):
+    # one clear bell
+    s=2.; y=np.zeros(n_(s)); add(y,bell(r,r.choice([523.25,587.33]),1.7,1.9),0,.8); add(y,click(r,.8,1800,10000),0,.25); return air(y,.16,.6,6000)
+def bless_b(r):
+    # four quick glints climbing
+    s=.85; y=np.zeros(n_(s)); f=r.choice([1046.5,1174.7])
+    for k,q in enumerate((1,1.2599,1.4983,2.)): a=.06*k; add(y,modes(r,.5,[f*q,f*q*1.003,f*q*2.76],[1,.6,.22],[.3+.1*(k==3),.3,.12],hard=1.2),a,.34+.06*k); add(y,click(r,.5,3500,14000),a,.14)
+    return air(y,.16,.5,8000)
+def bless_c(r):
+    # the ground lights up: a soft low thump and a wash of bright air
+    s=.95; y=np.zeros(n_(s)); add(y,thump(r,.4,120,55,.04,.28,170,.6),0,.9); add(y,rush(r,.8,[(0,1500),(.25,5200),(.8,6500)],.7,[(0,0),(.05,1),(.2,.55),(.8,0)]),.01,.5); q=r.u(780,830); add(y,modes(r,.7,[q,q*1.5,q*2.003],[1,.6,.4],[.6,.5,.35],hard=.2),.02,.14); return air(y,.15,.55,7000)
+# winning and losing
+def win_a(r):
+    # war drums and a clash of shields
+    s=1.7; y=np.zeros(n_(s))
+    for a,g in((0,.7),(.16,.7),(.32,.8),(.56,1.2)): add(y,beat(r,g,96),a)
+    add(y,clang(r,.5,480,.2,8000,16),.56,.5); add(y,clang(r,.4,760,.16,9000,14),.565,.35); add(y,click(r,1.5,1500,12000),.56,.5); return air(sat(y,1.4),.16,.6,3800)
+def win_b(r):
+    # bright bronze: four struck notes up, the last one rings
+    s=1.8; y=np.zeros(n_(s))
+    for a,q,g in((0,392.,.6),(.12,523.25,.65),(.24,659.26,.7),(.38,783.99,1.)): add(y,bell(r,q,.5 if g<1 else 1.25,1.4),a,.55*g); add(y,click(r,.8,2000,11000),a,.22*g)
+    add(y,bell(r,523.25,1.1,1.3),.38,.35); add(y,beat(r,.8,90),.38); return air(y,.14,.5,6000)
+def _horn(r,f,d,push=3.2):
+    t=T(d+.12); e=np.interp(t,[0,.03,.12,d,d+.12],[0,1,.8,.78,0]); x=0
+    for det in(-.004,.0035): p=2*np.pi*np.cumsum(f*(1+det)*(1-.03*np.exp(-t/.02))*slow(r,d+.12,25,.003))/SR; x=x+sum(np.sin(h*p+r.u(0,6))*np.exp(-(h-1)/np.maximum(.7,e*push))/h**.3 for h in range(1,17))
+    return nz(x*e)
+def win_c(r):
+    # the war horn again, two short calls and one long, over one drum
+    s=1.9; y=np.zeros(n_(s)); f=146.8
+    for a,d,q,g in((0,.12,f,.7),(.17,.12,f,.7),(.36,.85,f*1.4983,1.)): add(y,_horn(r,q,d,3.8),a,.7*g)
+    add(y,beat(r,1.1,88),.36); return air(sat(y,1.3),.2,.7,3200)
+def loss_a(r):
+    # two slow drums
+    s=1.6; y=np.zeros(n_(s)); add(y,beat(r,1.,74,.45,600),0); add(y,beat(r,.8,66,.6,450),.62); return air(sat(y,1.3),.2,.7,2400)
+def loss_b(r):
+    # a cracked bell, once
+    s=1.8; y=np.zeros(n_(s)); b=bell(r,196.,1.9,1.75); b+=.35*bell(r,207.6,.8,1.75); add(y,nz(b),0,.8); add(y,burst(r,.1,900,4000,.001,.05),0,.2); add(y,thump(r,.3,110,60,.03,.2,220,.8),0,.5); return air(y,.18,.7,3000)
+def loss_c(r):
+    # a sword dropped on stone
+    s=1.2; y=np.zeros(n_(s)); f=r.u(900,980)
+    for a,g,q in((0,1.,.22),(.19,.6,.16),(.31,.4,.12),(.385,.25,.1),(.43,.16,.08)): add(y,clang(r,.4,f*r.u(.97,1.03),q,9500,14),a,.7*g); add(y,click(r,.9,2000,12000),a,.4*g); add(y,stone(r,.08,r.u(700,900),.02,7),a,.35*g)
+    return air(y,.16,.55,4500)
+# menus: relatives of the Tick he picked
+def _tick(r,f,d=.02): y=np.zeros(n_(.08)); add(y,wood(r,.06,f,d,7,.9),0,.8); add(y,click(r,.5,2500,12000),0,.4); add(y,burst(r,.02,500,1500,.0005,.010),0,.35); return y
+def ui_confirm_a(r):
+    # two ticks, the second higher
+    y=np.zeros(n_(.18)); add(y,_tick(r,r.j(1050,.02)),0,.7); add(y,_tick(r,r.j(1570,.02),.03),.055,1.); return y
+def ui_confirm_b(r):
+    # a tick with weight: a seal stamped
+    y=np.zeros(n_(.22)); add(y,_tick(r,1200),0,.7); add(y,thump(r,.16,210,95,.014,.09,380,.9),0,.9); add(y,burst(r,.04,300,1800,.0008,.02),0,.4); return y
+def ui_confirm_c(r):
+    # a small bright clink
+    y=np.zeros(n_(.3)); add(y,_coin(r,r.j(2100,.03),.16,.28),0,.6); add(y,_tick(r,1300),0,.6); return air(y,.05,.2,8000)
+def ui_back_a(r):
+    # one tick, lower
+    return _tick(r,r.j(760,.03),.022)
+def ui_back_b(r):
+    # two ticks, the second lower
+    y=np.zeros(n_(.18)); add(y,_tick(r,r.j(1250,.02)),0,.9); add(y,_tick(r,r.j(830,.02)),.055,.8); return y
+def ui_back_c(r):
+    # a flick of paper
+    y=np.zeros(n_(.14)); add(y,rush(r,.09,[(0,4800),(.09,2200)],.7,[(0,0),(.012,1),(.04,.5),(.09,0)]),0,.8); add(y,click(r,.6,2500,11000),.008,.35); return y
+def ui_deny_a(r):
+    # two quick low ticks
+    y=np.zeros(n_(.2)); [add(y,_tick(r,r.j(430,.03),.028),a,g) for a,g in((0,1.),(.075,.9))]; return y
+def ui_deny_b(r):
+    # a locked latch: iron rattles and holds
+    y=np.zeros(n_(.3)); 
+    for a,g in((0,1.),(.05,.55),(.092,.7)): add(y,clang(r,.09,r.u(700,860),.028,7000,8),a,.55*g); add(y,wood(r,.07,340,.022,7,.7),a,.5*g); add(y,click(r,.7,1800,9000),a,.3*g)
+    return y
+def ui_deny_c(r):
+    # one dull thump
+    y=np.zeros(n_(.2)); add(y,thump(r,.16,165,82,.02,.1,300,1.1),0,1.); add(y,burst(r,.05,200,900,.001,.025),0,.5); return y
+ALT2={'launch':[('Slam','One hard wooden blow'),('Sweep','An iron pin, then a rush of air'),('Sling','A whip snap, the stone humming off')],
+'tower_fall':[('One blow','A crack, then it all lands at once'),('Blast','It bursts and stones rain down'),('Three floors','Boom, boom, BOOM')],
+'storm':[('Jolt','A bright zap, then gone'),('Whip','One snap'),('Sparks','A quick crackling run')],
+'light':[('Glint','Two clean high notes'),('Flash','A bright front and a rush of air'),('Hammer and bell','One dry holy blow')],
+'thunder':[('Crack','Huge and right on top of you'),('Tear','It rips down, then hits'),('Zap and boom','Like the tower shot, much bigger')],
+'howl':[('Growl','Low, ending in a snap of teeth'),('Far pack','Three wolves a long way off'),('Hunting horn','No wolf, two quick notes')],
+'charge':[('Lance','One armoured crash'),('Hooves','Four quick beats and a slam'),('Rush','Wind, then a punch')],
+'bless':[('Bell','One clear bell'),('Climb','Four quick bright notes'),('Glow','A soft thump and bright air')],
+'win':[('War drums','Four beats and a clash of shields'),('Bronze','Four struck notes going up'),('War horn','Two short calls and a long one')],
+'loss':[('Slow drums','Two, far apart'),('Cracked bell','One low toll'),('Dropped sword','Steel falling on stone')],
+'ui_confirm':[('Tick up','Two ticks, the second higher'),('Stamp','A tick with weight'),('Clink','Small and bright')],
+'ui_back':[('Low tick','One, deeper than the button'),('Tick down','Two ticks, the second lower'),('Flick','A flick of paper')],
+'ui_deny':[('Double tick','Two quick low ticks'),('Locked latch','Iron rattles and holds'),('Thump','One dull thump')]}
 def atake(n,l,v): return fin(globals()[n+'_'+l](Rng([v+1,sum(map(ord,n+l))])))
 if __name__=='__main__':
     import soundfile as sf,sys,os; os.makedirs('../alt',exist_ok=True)
-    for n in sys.argv[1:] or ALT:
+    for n in sys.argv[1:] or ALT2:
         for l in 'abc':
             for v in range(3): sf.write(f'../alt/{n}_{l}_{v}.wav',atake(n,l,v),SR,subtype='PCM_16')

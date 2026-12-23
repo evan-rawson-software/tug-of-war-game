@@ -172,6 +172,9 @@ func ui(name: String) -> void:
 
 # the end of a battle: the tower comes down (not after a quit), then the horns, then the music under their last note
 func ending(won: bool, quit := false) -> void:
+	if not bank.has("tower_fall"):   # still being chosen: the music starts at once, with a bell or a knock over it
+		music("victory" if won else "defeat"); play("win" if won else "loss")
+		return
 	music("")
 	if not quit:
 		play("tower_fall")
