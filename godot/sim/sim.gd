@@ -1519,6 +1519,11 @@ static func startRound(st: Dictionary) -> bool:
 				h.maxHp = float(side.rules.headsman)
 				h.hp = h.maxHp
 	palRefresh(st)
+	openingVolley(st)
+	return true
+
+# Opening volley: archers with it loose once at every enemy in range as a round starts
+static func openingVolley(st: Dictionary) -> void:
 	for u in st.units.duplicate():
 		if u.dead or not truthy(u.traits.get("volley")):
 			continue
@@ -1531,7 +1536,6 @@ static func startRound(st: Dictionary) -> bool:
 			var e: Unit = x[1]
 			dealDamage(st, u, e, u.dmg * float(u.traits.volley), u.dt, {})
 			st.fx.append({"k": "shot", "a": {"pos": u.pos, "lat": u.lat}, "b": {"pos": e.pos, "lat": e.lat}, "s": u.side, "t": 0.12, "fly": false})
-	return true
 
 # ---------- combat ----------
 static func canHitAir(u: Unit) -> bool:
@@ -1754,7 +1758,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		tgt.shield -= a
 		dmg -= a
 	tgt.hp -= dmg
-	tgt.hit = 0.15
+	if not fl.get("tick", false): tgt.hit = 0.15   # burning and bleeding take a little every step: they don't strike
 	var key: String = dtype if truthy(dtype) else "Other"
 	ts.taken[key] += total
 	if att != null:
@@ -2401,7 +2405,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		z.t -= dt
 		var src = z.by if z.by != null and not z.by.dead else null
 		for e in nearestN(st, z.foe, z, z.r, splashCap, null):
-			dealDamage(st, src, e, z.dps * dt, null, {})
+			dealDamage(st, src, e, z.dps * dt, null, {"tick": true})
 		z.fxT -= dt
 		if z.fxT <= 0:
 			z.fxT = 0.6
@@ -2464,11 +2468,11 @@ static func tick(st: Dictionary, dt: float) -> void:
 			continue
 		if u.burnT > 0:
 			u.burnT -= dt
-			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {})
+			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {"tick": true})
 			if u.dead: continue
 		if u.dotT > 0:
 			u.dotT -= dt
-			dealDamage(st, u.dotBy if u.dotBy != null and not u.dotBy.dead else null, u, u.dotDps * dt, null, {})
+			dealDamage(st, u.dotBy if u.dotBy != null and not u.dotBy.dead else null, u, u.dotDps * dt, null, {"tick": true})
 			if u.dead: continue
 		if u.trBeast and truthy(u.traits.get("meltdown")):
 			# Meltdown: below its mark it hits harder and burns itself down
@@ -2476,7 +2480,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 				u.melt = true
 				ab(st, "meltdown", u, u, 0.6)
 			if u.melt:
-				dealDamage(st, null, u, u.maxHp * C("meltBurn") * dt, null, {})
+				dealDamage(st, null, u, u.maxHp * C("meltBurn") * dt, null, {"tick": true})
 				if u.dead: continue
 		if u.trRegen and u.hp < u.maxHp: heal(u, u.maxHp * orf(u.traits.get("regenRate"), 0.02) * dt)
 		if u.trUnstoppable:

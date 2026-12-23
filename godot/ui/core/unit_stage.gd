@@ -1,6 +1,7 @@
 # The unit a building sends out, alive on the building's sheet (Evan, 2026-12-22: "display a little animated 3d model of
 # the unit and show it attacking so players can tell what the unit will be"): a small framed stage where it moves in at its
-# own speed and strikes a practice dummy, over and over, seen from the battle's own camera angle (Evan, 2026-12-23).
+# own speed, strikes a practice dummy and uses its abilities one by one, over and over, seen from the battle's own camera
+# angle (Evan, 2026-12-23).
 # stage_scenes.gd says what it plays, unit_stage_rig.gd plays it.
 #
 # One stage moves at a time, in one small SubViewport that every stage shares: the last one asked for has it and the
@@ -25,7 +26,9 @@ var def: Dictionary = {}
 var level := 1                          # its building's level and path: the unit wears what they give it
 var path = null
 var zone: Control = null                # a list's sheet: move only while it is pointed at or focused
+var trying = null               # the path the player points at
 var _pic: TextureRect
+var _name: Label
 
 func setup(d: Dictionary, only_on: Control = null, lv := 1, way = null) -> Control:
 	def = d; level = lv; path = way
@@ -48,11 +51,29 @@ func setup(d: Dictionary, only_on: Control = null, lv := 1, way = null) -> Contr
 	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
+	_name = Label.new()
+	_name.name = "Caption"
+	_name.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
+	_name.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_name.add_theme_font_size_override("font_size", 19)
+	_name.add_theme_color_override("font_color", Color("#fff3d2"))
+	_name.add_theme_color_override("font_outline_color", Color("#2a1a0c"))
+	_name.add_theme_constant_override("outline_size", 7)
+	_name.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_name)
 	return self
 
 # an ability's name at the foot of the picture while it shows, "" for none
 func caption(txt: String) -> void:
-	pass
+	_name.text = txt
+
+# the player points at one of the two upgrade paths on the sheet: the stage shows the unit with it, that path's ability
+# first; null when they leave it
+func show_path(p) -> void:
+	if _headless() or _calm() or trying == p: return
+	trying = p
+	if _rig != null and is_instance_valid(_rig) and _rig.stage == self: _rig.restage()
 
 func _inside(t: Control) -> void:
 	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7)
@@ -110,6 +131,7 @@ func _look() -> String:
 
 # the still picture: at once when it was drawn before, else as soon as its turn comes
 func _still() -> void:
+	caption("")
 	var k := _look()
 	if Rig.stills.has(k):
 		_pic.texture = Rig.stills[k]; return

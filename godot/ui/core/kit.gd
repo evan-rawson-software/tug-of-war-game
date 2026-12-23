@@ -283,11 +283,13 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	top.add_child(tv)
 	v.add_child(top)
 	var bb := CT.ability_bb(def)
+	var stage: UnitStage = null
 	if def.get("unit") != null:
 		var u: Dictionary = Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.add_child(UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path")))
+		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
+		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -327,7 +329,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		v.add_child(g)
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
-		v.add_child(paths_row(paths))
+		v.add_child(paths_row(paths, stage))
 	if str(o.get("extra", "")) != "":
 		v.add_child(rich(o.extra, "InkRich"))
 	if o.get("still", false):   # in a list a controller steps from sheet to sheet, and the one it is on moves
@@ -339,7 +341,8 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	return v
 
 # the two upgrade paths side by side with "or" between them: only one can be picked
-static func paths_row(paths: Array) -> Control:
+# (stage: the sheet's unit stage, which shows the path the mouse is over)
+static func paths_row(paths: Array, stage: UnitStage = null) -> Control:
 	var v := vbox(6)
 	v.name = "Paths"
 	var both: bool = paths.all(func(p): return p[3])
@@ -362,6 +365,10 @@ static func paths_row(paths: Array) -> Control:
 		box.mouse_filter = Control.MOUSE_FILTER_PASS
 		box.add_child(b)
 		h.add_child(box)
+		if stage != null:
+			box.mouse_entered.connect(stage.show_path.bind(p[0]))
+			box.mouse_exited.connect(func():
+				if stage.trying == p[0]: stage.show_path(null))
 	v.add_child(h)
 	return v
 
