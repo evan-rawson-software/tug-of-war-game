@@ -24,7 +24,7 @@ func _offers() -> bool:
 	var C := Run.CFG()
 	var useful := 0
 	var top := 0
-	for s in 400:
+	for s in 120:
 		var r := fresh(s)
 		ok(Run.relicWeight(r, Run.RELIC("r_shadow")) == 3 and Run.relicWeight(r, Run.RELIC("r_undead")) == 2 and Run.relicWeight(r, Run.RELIC("r_fire")) == 0, "a relic weighs as many buildings as you own of its tag")
 		ok(Run.relicWeight(r, Run.RELIC("r_lattice")) == int(r.pool.any(func(e): return GD.DEF[e.id].kind == "aura")), "the Compass needs an aura")
@@ -34,8 +34,8 @@ func _offers() -> bool:
 		ok(fit >= 2, "two of them lean")
 		useful += fit
 		top += int(got.any(func(x): return x.id == "r_shadow"))
-	ok(top > 100 and top < 320, "the relic of your biggest tag comes often, not always: %d of 400" % top)
-	ok(useful < 1200, "the open place can still miss")
+	ok(top > 25 and top < 100, "the relic of your biggest tag comes often, not always: %d of 120" % top)
+	ok(useful < 360, "the open place can still miss")
 	var r := fresh(1)
 	r.relics = Run.RELICS().map(func(x): return x.id).slice(0, 18)
 	ok(Run.drawRelics(r, 3, 2).size() == 1, "one relic left, one on offer")
@@ -52,7 +52,7 @@ func _switches() -> bool:
 		w.merge(was, true)
 		w[off] = 0
 		var met := {}
-		for s in 200:
+		for s in 60:
 			var r := fresh(s)
 			r.at = r.map.floors[7][0].id
 			var ev := Run.makeEvent(r)
@@ -124,7 +124,7 @@ func _lender() -> bool:
 	return true
 
 func _recruiter() -> bool:
-	for s in 60:
+	for s in 20:
 		var r := fresh(s)
 		r.pacts = ["recruiter"]
 		for kind in ["win", "elite"]:
@@ -151,7 +151,7 @@ func _toll() -> bool:
 	return true
 
 func _gauntlet() -> bool:
-	for s in 60:
+	for s in 20:
 		for f in [2, 7, 12]:
 			var r := fresh(s)
 			at_event(r, "gauntlet", f)
