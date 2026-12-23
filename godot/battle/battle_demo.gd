@@ -10,6 +10,8 @@
 #         --shot start:t=1 --shot mid:t=55 --shot close:t=55,zoom=0.3,panx=0,panz=0 [--seed 3] [--coop] [--size 1600x900]
 #   Each --shot is name:key=value,...  t = battle seconds (combat time), zoom (1 = whole lane), panx / panz (world units
 #   from the framing's centre), build=1 (the build view), units=N (top the lane up to N units first).
+#   you=3/0.55 and foe=4/0.3 in a --shot (or --tower you=3/0.55,foe=4/0.3 for the whole battle) give that side's tower
+#   so many upgrades and that share of its life; watch=1 looks at your tower, 2 at the enemy's; lord=1 breaks the last boss's gate.
 # Benchmark (frame time and the view's own CPU time with N units on the lane):
 #   godot --path . --rendering-driver opengl3 res://godot/battle/battle_demo.tscn -- --bench 150,300 [--frames 120]
 extends Node
@@ -34,6 +36,7 @@ var show_stats := true
 var _fps := 0.0
 var _view_ms := 0.0
 var _sim_ms := 0.0
+var towers := {}       # "you" / "foe" -> "upgrades/share of its life"
 
 func _ready() -> void:
 	GD.ensure()
@@ -58,6 +61,11 @@ func _ready() -> void:
 				i += 1
 			"--frames": frames = int(args[i + 1]); i += 1
 			"--speed": speed = float(args[i + 1]); i += 1
+			"--tower":
+				for kv in args[i + 1].split(","): towers[kv.get_slice("=", 0)] = kv.get_slice("=", 1)
+				i += 1
+			"--calm": view.fx.calm = true; view.power.set_calm(true)
+			"--safe": view.units.set_safe(true); view.field.set_teams(["#2f7fd8", "#e39400"])
 			"--full": view.units.full_models = true
 		i += 1
 	_make_hud()
@@ -84,6 +92,7 @@ func new_battle() -> void:
 		sc["pool2"] = ids.slice(0, 6)
 		sc["r2"] = r2
 	st = Sim.newBattle(sc.pool, Sim.rollEnemy(seed_value), opts)
+	_set_towers(towers)
 	_build_phase()
 	Sim.startRound(st)
 	view.show_battle(st)
@@ -91,6 +100,13 @@ func new_battle() -> void:
 	view.camera.reset_view()
 	view.camera.snap()
 	acc = 0.0
+
+func _set_towers(d: Dictionary) -> void:
+	for k in d:
+		var sd = st.sides[0 if k == "you" else 1]
+		var v: PackedStringArray = str(d[k]).split("/")
+		while sd.towerLvl < int(v[0]): sd.towerMaxHp += Sim.towerGain(sd).hp; sd.towerLvl += 1
+		sd.towerHp = sd.towerMaxHp * float(v[1])
 
 # the bot builds (both players in co-op), then the round starts
 func _build_phase() -> void:
@@ -199,10 +215,10 @@ func _update_hud() -> void:
 # ---------- pictures ----------
 func _parse_shot(s: String) -> Dictionary:
 	var name := s.get_slice(":", 0)
-	var o := {"name": name, "t": 5.0, "zoom": 1.0, "panx": 0.0, "panz": 0.0, "build": false, "units": 0, "focus": 0.0}
+	var o := {"name": name, "t": 5.0, "zoom": 1.0, "panx": 0.0, "panz": 0.0, "build": false, "units": 0, "focus": 0.0, "watch": 0.0, "lord": 0.0, "run": 0.0}
 	for kv in s.get_slice(":", 1).split(",", false):
 		var k := kv.get_slice("=", 0); var v := kv.get_slice("=", 1)
-		o[k] = (v == "1") if k == "build" else float(v)
+		o[k] = (v == "1") if k == "build" else (v if k in ["you", "foe"] else float(v))
 	return o
 
 # runs the battle on (no drawing) to just before time t, then drawing every tick for the last stretch so the
@@ -232,6 +248,12 @@ func _shots(dir: String, shots: Array) -> void:
 		if o.t < st.time:
 			new_battle(); view.auto_draw = false
 		_run_to(o.t, 6.0 if o.units else 3.0, int(o.units))
+		var tw := {}
+		for k in ["you", "foe"]: if o.has(k): tw[k] = o[k]
+		if tw.size() or o.lord > 0 or o.run > 0:
+			_set_towers(tw)
+			if o.lord > 0 and st.get("lord") == null: Sim.gateBreaks(st)
+			for k in int(o.run if o.run > 0 else 40.0): view.draw(0.05)
 		view.camera.set_build_view(o.build, true)
 		view.camera.zoom = o.zoom
 		view.camera.pan = Vector3(o.panx, 0, o.panz)
@@ -245,6 +267,7 @@ func _shots(dir: String, shots: Array) -> void:
 			for r in view.units.recs.values():
 				if absf(r.x - mx) < 6.0: c += Vector3(r.x, 0, r.z); n += 1
 			view.camera.centre_on(c / maxi(1, n) + Vector3(o.panx, 0, o.panz))
+		if o.watch > 0: view.camera.centre_on(Vector3(L.TOWER_X[int(o.watch) - 1] + o.panx, 0, o.panz))
 		view.camera.snap()
 		_update_hud()
 		for k in 3:

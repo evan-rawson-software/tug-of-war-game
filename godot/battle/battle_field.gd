@@ -13,6 +13,7 @@ const FLOOR_DIR := "res://godot/battle/textures/floor/"   # painted by tools/pai
 const PLAZA_SIZE := 9.6       # world units across plaza.png
 const BLOB := preload("res://godot/battle/textures/blob.png")
 const BM := preload("res://godot/battle_ui/building_models.gd")
+const Tower := preload("res://godot/battle/battle_tower.gd")
 
 # the art style page's palette
 const P := {
@@ -25,8 +26,9 @@ const P := {
 const FLAGS := ["#e0c35a", "#c95f9b", "#4fa3a0"]
 const FLOWERS := ["#f3dd6f", "#f6f1e4", "#e58fb1", "#9fb7ef"]
 
-var towers: Array = []        # per side: {node, body, rubble, crystal, halo, top, torches, studs}
-var flames: Array = []        # [Node3D] campfire and torch flames (animated by the view)
+var towers: Array = []        # one battle_tower.gd a side
+var _tower_art := ""
+var flames: Array = []        # [Node3D] campfire flames (animated by the view)
 var smokers: Array = []       # [{pos, t}] campfires that smoke
 var lane_half := L.LANE_HALF
 var road: MeshInstance3D
@@ -236,98 +238,32 @@ func add_enemy_tower() -> void:
 		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(c)
 		_flame_mats.append(m)
 	towers = [null, _build_tower(1)]
-	_retower(false)
 
 # ---------- the towers ----------
-func _build_tower(i: int) -> Dictionary:
+func _build_tower(i: int) -> Node3D:
 	var T: Dictionary = L.TEAMS[i].duplicate()
 	T.main = teams[i]
-	var K := Kit.new(17 + i * 31)
-	var rot := Vector3(0, PI / 2 if i == 0 else -PI / 2, 0)
-	K.push(Vector3.ZERO, rot, Vector3.ONE * 0.8)
-	var torches := tower(K, T)
-	K.pop()
-	var node := Node3D.new(); node.name = "Tower%d" % i
-	node.position = Vector3(L.TOWER_X[i], 0, 0)
-	add_child(node)
-	var body := MeshInstance3D.new(); body.name = "Keep"; body.mesh = K.bake(); node.add_child(body)
-	var R := Kit.new(5 + i)
-	rubble(R)
-	var rub := MeshInstance3D.new(); rub.mesh = R.bake(); rub.visible = false; node.add_child(rub)
-	# torch flames
-	var tb := Transform3D(Basis.from_euler(rot).scaled(Vector3.ONE * 0.8), Vector3.ZERO)
-	for p in torches:
-		var f := Node3D.new(); f.position = tb * p; node.add_child(f)
-		for j in 2:
-			var c := MeshInstance3D.new(); c.mesh = _flame_mesh; c.material_override = _flame_mats[j]
-			c.scale = Vector3.ONE * (0.32 if j else 0.45); c.position.y = 0.1
-			c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			f.add_child(c)
-		f.set_meta("torch", true)
-		flames.append(f)
-	# the crystal over the roof, and a soft halo around it
-	var cy := 9.75 * 0.8
-	var crystal := MeshInstance3D.new()
-	var oct := SphereMesh.new(); oct.radius = 0.34; oct.height = 0.68; oct.radial_segments = 4; oct.rings = 1
-	crystal.mesh = oct; crystal.scale = Vector3(1, 1.55, 1); crystal.position = Vector3(0, cy, 0)
-	var cm := StandardMaterial3D.new(); cm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; cm.albedo_color = Color(T.glow)
-	crystal.material_override = cm
-	node.add_child(crystal)
-	var halo := MeshInstance3D.new()
-	var hm := SphereMesh.new(); hm.radius = 0.75; hm.height = 1.5; hm.radial_segments = 12; hm.rings = 6
-	halo.mesh = hm; halo.scale = Vector3(1, 1 / 1.55, 1)
-	var hmat := StandardMaterial3D.new(); hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	hmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; hmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	hmat.albedo_color = Color(T.glow, 0.28); hmat.no_depth_test = false
-	halo.material_override = hmat; halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	crystal.add_child(halo)
-	# the tower's level: a gold stud on the roof's skirt for each upgrade, on the side that faces the lane
-	var studs: Array = []
-	var sm := Kit.material(P.gold, "metal")
-	for k in 6:
-		var s := MeshInstance3D.new(); s.mesh = Kit.ball(0.13, 8, 6); s.material_override = sm
-		var a := (k - 2.5) * 0.36 + (0.0 if i == 0 else PI)
-		s.position = Vector3(cos(a) * 1.3, 4.75, sin(a) * 1.3)
-		s.visible = false
-		node.add_child(s); studs.append(s)
-	return {"node": node, "body": body, "rubble": rub, "crystal": crystal, "halo": halo, "hmat": hmat,
-		"top": Vector3(L.TOWER_X[i], cy, 0), "studs": studs, "T": T, "i": i, "classic": body.mesh, "xf": tb,
-		"classic_torches": torches.map(func(p): return tb * p), "flames": flames.slice(flames.size() - torches.size()), "art": "classic"}
+	var tw := Tower.new(i, T, _flame_mesh, _flame_mats)
+	add_child(tw)
+	return tw
 
-# the art set (Settings > Debug, or --art=): with Warband the Blender tower (assets/buildings/v2/lod/tower.glb, the
-# demo's warbandTower) stands in for the drawn keep at the same size and place, its torches lit at its torch_L and
-# torch_R points and the crystal over its cradle (9.75, as the keep's); the level studs move out onto its parapet.
-# If the file fails, the Classic keep stays. Cheap to call again: it only swaps meshes and moves the flames.
+# the art set (Settings > Debug, or --art=). Cheap to call again
 func refresh_art() -> void:
-	_retower(false)
+	if BM.art() == _tower_art: return
+	_tower_art = BM.art()
+	for tw in towers:
+		if tw: tw.refresh()
 
 # the two sides' cloth (standard or colourblind-safe) on the towers, the camps and the banners
 func set_teams(cols: Array) -> void:
 	if cols == teams: return
 	teams = cols.duplicate()
-	for i in towers.size(): towers[i].T.main = teams[i]
-	_retower(true)
+	for tw in towers:
+		if tw: tw.T.main = teams[tw.i]; tw.refresh()
 	if _seed >= 0:
 		var s := _seed
 		_seed = -1
 		build_scenery(s)
-
-func _retower(all: bool) -> void:
-	for tw in towers:
-		if tw == null: continue
-		var W := BM.tower_mesh(tw.T.main, tw.xf)
-		var art := "warband" if not W.is_empty() else "classic"
-		if art == tw.art and not all: continue
-		tw.art = art
-		tw.body.mesh = W.mesh if not W.is_empty() else tw.classic
-		var ps: Array = W.torches if not W.is_empty() else tw.classic_torches
-		for j in tw.flames.size():
-			if j < ps.size(): tw.flames[j].position = ps[j]
-		var r := 1.55 if art == "warband" else 1.3
-		var y := 5.0 if art == "warband" else 4.75
-		for k in tw.studs.size():
-			var a: float = (k - 2.5) * 0.36 + (0.0 if tw.i == 0 else PI)
-			tw.studs[k].position = Vector3(cos(a) * r, y, sin(a) * r)
 
 # the keep: a tapering stone keep on a plinth, buttresses, a gatehouse with torches, glowing arrow
 # slits, a corbelled parapet with merlons, a shingled roof in the team colour, team banners and a cradle for the crystal.
@@ -736,8 +672,7 @@ func build_scenery(seed_value: int) -> void:
 	if _scenery: _scenery.queue_free()
 	if _lights: _lights.queue_free()
 	if _prop_shadows: _prop_shadows.queue_free()
-	for f in flames.duplicate():
-		if not f.has_meta("torch"): flames.erase(f)
+	flames.clear()
 	smokers.clear()
 	var K := Kit.new((seed_value * 2654435761) & 0xFFFFFFFF if seed_value else 7)
 	var r: Callable = K.r

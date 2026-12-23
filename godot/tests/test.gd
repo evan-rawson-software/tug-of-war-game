@@ -37,6 +37,10 @@ func _initialize() -> void:
 	var errors := Errors.new()
 	OS.add_logger(errors)
 	if not await run(): ok(false, "the test stopped before its end")
+	_done(t, errors)
+
+# in a function of its own: after a test that waited for a frame, _initialize no longer finds its own variables' types right (4.7.2)
+func _done(t: int, errors: Errors) -> void:
 	ok(errors.n == 0, "%d script errors" % errors.n)
 	print("%s: %d checks, %d failed, %.1f s" % [get_script().resource_path.get_file().trim_suffix(".gd"), checks, fails, (Time.get_ticks_msec() - t) / 1000.0])
 	quit(1 if fails else 0)
