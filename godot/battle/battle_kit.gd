@@ -180,13 +180,27 @@ static func material(hex: String, k: String, rep := Vector2.ONE) -> Material:
 	return m
 
 # ---------- baking: one surface per paint ----------
-# a mesh as bake() needs it: SurfaceTool.append_from drops the shapes with no index when one of the same paint has one
-static func indexed(m: Mesh) -> Mesh:
-	if m.surface_get_arrays(0)[Mesh.ARRAY_INDEX] != null: return m
+# a mesh as bake() needs it, to be put down with `at`: SurfaceTool.append_from drops the shapes with no index when one of the same paint
+# has one, and turns normals like points, which lights a squashed shape wrong (a flat cap of moss looked like the inside of a bowl).
+# A squashed one gets its normals bent beforehand, so that they come out square to its surface
+static func ready_for(m: Mesh, at: Transform3D) -> Mesh:
+	var b := at.basis
+	var even := b.is_conformal()
+	if even and m.surface_get_arrays(0)[Mesh.ARRAY_INDEX] != null: return m
 	var st := SurfaceTool.new()
 	st.create_from(m, 0)
-	st.index()
-	return st.commit()
+	if m.surface_get_arrays(0)[Mesh.ARRAY_INDEX] == null: st.index()
+	if even or is_zero_approx(b.determinant()): return st.commit()
+	var a := st.commit_to_arrays()
+	if a[Mesh.ARRAY_NORMAL] == null: return st.commit()
+	var inv := b.inverse()
+	var bend := inv * inv.transposed()
+	var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	for i in ns.size(): ns[i] = (bend * ns[i]).normalized()
+	a[Mesh.ARRAY_NORMAL] = ns
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return out
 
 func bake() -> ArrayMesh:
 	var by := {}
@@ -198,7 +212,7 @@ func bake() -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for p in by[key]:
-			st.append_from(indexed(p[0]), 0, p[1])
+			st.append_from(ready_for(p[0], p[1]), 0, p[1])
 		var arrays := st.commit_to_arrays()
 		if arrays[Mesh.ARRAY_VERTEX] == null or (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty():
 			continue

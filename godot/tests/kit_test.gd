@@ -14,6 +14,17 @@ func run() -> bool:
 				var B := Kit.new(3)
 				for m in order: B.add(m, "#bfbfbf", "stone")
 				ok(_tris(B.bake()) == _tris(order[0]) + _tris(order[1]), "bake() keeps both shapes (detail %d, smooth %s)" % [d, smooth])
+	# a squashed shape is lit by its own surface: its normals stand square on it, not leaning out (moss on a boulder looked like a bowl)
+	for by in [Vector3(1, 1, 1), Vector3(1, 0.36, 1), Vector3(0.5, 1.4, 0.8), Vector3(-1, 0.4, 1)]:
+		var B := Kit.new(3)
+		B.parts.append([K.lumpy(1.0, 0.0, 3, true), Transform3D(Basis(Vector3.UP, 0.7) * Basis.from_scale(by), Vector3(2, 0, 0)), "#bfbfbf|stone|1|1"])
+		var a := B.bake().surface_get_arrays(0)
+		var worst := 1.0
+		for i in a[Mesh.ARRAY_VERTEX].size():
+			var at: Vector3 = Basis(Vector3.UP, -0.7) * (a[Mesh.ARRAY_VERTEX][i] - Vector3(2, 0, 0))
+			var n: Vector3 = Basis(Vector3.UP, 0.7) * (at / (by * by)).normalized()
+			worst = minf(worst, n.dot(a[Mesh.ARRAY_NORMAL][i]))
+		ok(worst > 0.99, "a ball squashed by %s has the normals of its surface (%.3f)" % [by, worst])
 	# the scenery's own pieces, each with the ones it stands beside
 	var f := Field.new()
 	var all := Kit.new(7)
