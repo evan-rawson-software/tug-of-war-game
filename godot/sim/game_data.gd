@@ -10,12 +10,15 @@ static var CFG: Dictionary
 static var COOP_CFG: Dictionary
 static var FACTIONS: Array
 static var ELEMENTS: Array
+static var ELEMENT_RING: Array     # each element beats the next one, the last beats the first (Sim.matchup)
 static var BONUS_INFO: Dictionary
 static var SUMMONS: Dictionary
 static var BUILDINGS: Array
 static var DEF: Dictionary         # building id -> definition
 static var RUN: Dictionary         # the run layer's data: RUN_CFG, BAG (the inventory), RELICS, BOSS_RULES, TWISTS, NAMES, MAP_STRAIGHT
 # worked out from the above
+static var BEATS: Dictionary       # element -> the element it beats
+static var BEATEN_BY: Dictionary   # element -> the element that beats it
 static var START_CELLS: Array      # of Vector2i: the tiles open when a battle starts
 static var UNLOCK_ORDER: Array     # of Vector2i: the order the others open in
 
@@ -28,6 +31,11 @@ static func ensure() -> void:
 	COOP_CFG = d.COOP_CFG
 	FACTIONS = d.FACTIONS
 	ELEMENTS = d.ELEMENTS
+	ELEMENT_RING = d.ELEMENT_RING
+	for i in ELEMENT_RING.size():
+		var next = ELEMENT_RING[(i + 1) % ELEMENT_RING.size()]
+		BEATS[ELEMENT_RING[i]] = next
+		BEATEN_BY[next] = ELEMENT_RING[i]
 	BONUS_INFO = d.BONUS_INFO
 	SUMMONS = d.SUMMONS
 	BUILDINGS = d.BUILDINGS
@@ -103,4 +111,4 @@ static func fingerprint() -> String:
 		for k in v:
 			if k not in words: out[k] = me.call(v[k], me)
 		return out
-	return JSON.stringify(bare.call([d.CFG, d.TYPE_TABLE, d.SUMMONS, d.BUILDINGS, d.RUN.RUN_CFG], bare), "", true, true).sha256_text().substr(0, 10)
+	return JSON.stringify(bare.call([d.CFG, d.TYPE_TABLE, d.ELEMENT_RING, d.SUMMONS, d.BUILDINGS, d.RUN.RUN_CFG], bare), "", true, true).sha256_text().substr(0, 10)

@@ -63,6 +63,7 @@ func refresh(run: Dictionary, extra = null) -> void:
 	for k in keys:
 		var tex: Texture2D = Icons.faction(k.substr(1), 64) if k[0] == "f" else Icons.element(k.substr(1), 64)
 		var ch := Kit.chip(tex, str(n[k]), "Subhead", 30, "%s: %d" % [k.substr(1), n[k]])
+		if k[0] == "e": Kit.ElementTip.put(ch, k.substr(1), "%s: %d" % [k.substr(1), n[k]])
 		var pips := Kit.rich("", "")
 		pips.fit_content = true; pips.autowrap_mode = TextServer.AUTOWRAP_OFF; pips.custom_minimum_size.x = 80
 		pips.add_theme_font_size_override("normal_font_size", 20); pips.add_theme_font_size_override("bold_font_size", 20)

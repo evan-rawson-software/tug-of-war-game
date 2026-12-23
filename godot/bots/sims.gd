@@ -118,6 +118,27 @@ func show_all(from: Array) -> void:
 		print("ratings saved in " + a.fit)
 	quit()
 
+# the element ring: how often battles are won with an army mostly of one element, and whether the enemy builds what beats yours.
+# "beats yours" goes by the element you sent the most of, in battles where the enemy's pool holds one that beats it
+static func elements(all: Array) -> Array:
+	var l := all.filter(func(b): return b.has("el") and b.el[0].size())
+	if l.is_empty(): return []
+	GD.ensure()
+	var most := func(b): return b.el[0].keys().reduce(func(m, k): return k if m == null or b.el[0][k] > b.el[0][m] else m)
+	var out := ["battles won by the element you sent the most of: " + ", ".join(GD.ELEMENTS.map(func(e):
+		var x := l.filter(func(b): return most.call(b) == e)
+		return "%s %.0f%% of %d" % [e, share(x, func(b): return b.won), x.size()]))]
+	for part in [["early", l.filter(func(b): return b.floor < 5)], ["late", l.filter(func(b): return b.floor > 9)]]:
+		var can: Array = part[1].filter(func(b): return b.el[2].has(GD.BEATEN_BY[most.call(b)]))
+		var gold := func(b, e): return 100.0 * b.el[1].get(e, 0.0) / maxf(1.0, b.el[1].values().reduce(func(s, v): return s + v, 0.0))
+		var pool := func(b, e): return 100.0 * b.el[2].count(e) / b.el[2].size()
+		out.append("the enemy's pool has what beats your main element in %.0f%% of battles, %s; there it is %.0f%% of its pool and gets %.0f%% of its gold" % [
+			100.0 * can.size() / maxi(1, part[1].size()), part[0], avg(can, func(b): return pool.call(b, GD.BEATEN_BY[most.call(b)])), avg(can, func(b): return gold.call(b, GD.BEATEN_BY[most.call(b)]))])
+		var bad: Array = part[1].filter(func(b): return b.el[2].has(GD.BEATS[most.call(b)]))
+		out.append("  what your main element beats is %.0f%% of its pool where it has it, and gets %.0f%% of its gold" % [
+			avg(bad, func(b): return pool.call(b, GD.BEATS[most.call(b)])), avg(bad, func(b): return gold.call(b, GD.BEATS[most.call(b)]))])
+	return out
+
 # how relic offers suit the buildings owned when they come, and which events were met and taken
 static func offers(runs: Array) -> Array:
 	var out := []
@@ -175,6 +196,7 @@ static func summary(runs: Array) -> Array:
 		var five := all.filter(func(b): return b.tower_lvl >= int(GD.CFG.towerElementAt))
 		out.append("tower upgraded in %.0f%% of battles, to level %d in %.0f%%, of which %.0f%% won: %s" % [100.0 * up.size() / all.size(), int(GD.CFG.towerElementAt), 100.0 * five.size() / all.size(), share(five, won),
 			", ".join(GD.ELEMENTS.map(func(el): return "%s %d" % [el, five.filter(func(b): return b.tower_el == el).size()]))])
+	out.append_array(elements(all))
 	for t in [4, 6]: out.append("a bonus of %d in %.0f%% of battles" % [t, share(all, func(b): return b.tags.values().any(func(v): return v >= t))])
 	# which building does the most damage in the battles won: few names there means every run plays the same
 	var top := {}
