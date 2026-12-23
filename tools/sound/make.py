@@ -117,15 +117,233 @@ def horn(r,p=dict(f0=146.8,cut=520.,open=2600.,roll=.35,lip=620.,lipg=1.1,vib=.0
         br=bp(r.standard_normal(len(t)),350,2400,1); return g*e*(o/6+p['br']*br*(1+2*np.exp(-t/.08)))
     y=one(1,0,1.,1.)+one(1.0045,.03,1.,.7)+one(.998,.06,1.5,.42)
     return air(sat(y/np.abs(y).max(),p['drive']),p['wet'],1.1,2600,.03)
-ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow':(bow,5),'arrowhit':(arrowhit,5),'heavy':(heavy,5),'fire':(fire,5),'fall':(fall,5),'bolt':(bolt,4),'ui_click':(ui_click,3),'ui_coin':(ui_coin,3),'ui_place':(ui_place,3),'horn':(horn,1)}
+# ---------- the rest: siege, spells, abilities, towers, menus ----------
+def launch(r):
+    # a catapult letting go: the catch, the arm slamming its crossbeam, ropes creaking back
+    s=.8; y=np.zeros(n_(s)); add(y,wood(r,.1,r.u(520,640),.04,8,.8),0,.35); add(y,click(r,1.,1500,8000),0,.2); a=r.u(.05,.065)
+    add(y,swish(r,.2,260,r.j(900,.15),.35,1.1),0,.45); add(y,thump(r,.3,r.j(110,.1),66,.03,.18,380,1.8),a,.7); add(y,burst(r,.18,120,700,.0015,.11),a,.55); add(y,wood(r,.3,r.u(150,190),.17,10,.7),a,.95); add(y,wood(r,.2,r.u(290,350),.09,8,.7),a+.018,.45)
+    t=T(.32); ph=np.cumsum(curve(.32,[(0,r.u(60,75)),(.16,r.u(95,115)),(.32,r.u(50,65))])*slow(r,.32,40,.12))/SR
+    cr=bp((np.exp(-(ph%1)*6)+.15)*r.standard_normal(len(t)),600,2600,1)*np.sin(np.pi*t/.32)**1.5; add(y,cr/np.abs(cr).max(),a+.10,.16)
+    return air(sat(y,1.3),.11,.4,3600)
+def crash(r):
+    # a boulder landing: the ground takes it, it splits, pieces and dust scatter
+    s=1.6; y=np.zeros(n_(s)); add(y,thump(r,.7,r.j(100,.08),36,.05,.5,190,1.6),0,.9); add(y,burst(r,.6,60,420,.006,.45),0,.9); add(y,click(r,3.,400,2600),0,.16)
+    for k in range(5): add(y,stone(r,.1,r.u(180,380),.03),r.u(0,.07),.3)
+    add(y,grit(r,1.1,60,.03,.95,150,700,'stone',.012,1.2),.01,.16)
+    d=noise(r,1.5,lambda t,f: np.clip(t/.10,0,1)*np.exp(-t/.36)*(hump(f,130,1.2)+.5*hump(f,420,1.5)+.10*hump(f,2200,1.)))*slow(r,1.5,9,.25)*slow(r,1.5,45,.2); add(y,d/np.abs(d).max(),.01,1.5)
+    return air(sat(y,1.8),.14,.55,3000)
+def cannon(r):
+    # the dawn cannon: a deep boom with a bright edge, and a ringing barrel
+    s=1.1; y=np.zeros(n_(s)); add(y,thump(r,.6,r.j(125,.06),38,.05,.45,260,1.9),0,.8); add(y,burst(r,.4,80,1600,.0015,.24),0,1.); add(y,click(r,3.,900,9000),0,.6)
+    add(y,modes(r,.7,r.u(300,340)*np.array([1,1.51,2.4,3.3,4.6]),[1,.7,.5,.35,.2],[.5,.42,.3,.22,.15],hard=.5)/2.4,0.004,.10)
+    d=noise(r,1.,lambda t,f: np.clip(t/.02,0,1)*np.exp(-t/.26)*(hump(f,140,1.2)+.7*hump(f,480,1.5)))*slow(r,1.,14,.35); add(y,d/np.abs(d).max(),.01,1.)
+    add(y,modes(r,.6,[1320,1980,2645],[1,.7,.5],[.45,.4,.3],hard=.05)/2,.03,.05)
+    return air(sat(y,2.),.2,.8,2800)
+def crossbow(r):
+    # a machine's bolt: a steel catch, the arms cracking forward, the bolt away
+    s=.4; y=np.zeros(n_(s)); add(y,metal(r,.12,r.u(1700,2200),8,.06,.9,9000),0,.32); add(y,click(r,.8,2000,12000),0,.45); a=.014
+    add(y,wood(r,.16,r.u(330,400),.06,9,.85),a,.85); add(y,burst(r,.08,250,1200,.001,.05),a,.5); add(y,metal(r,.2,r.u(620,760),7,.10,.7,4500),a,.22)
+    f=noise(r,.2,lambda q,f: np.clip(q/.015,0,1)*np.exp(-q/.045)*hump(f,3400-2200*q/.2,.7)); add(y,f/np.abs(f).max(),a+.006,.30)
+    return air(y,.08)
+def rock(r):
+    # a small stone fist: rock on armour, a few chips
+    s=.4; y=np.zeros(n_(s)); add(y,swish(r,.08,300,900,.7,1.),0,.18); a=.035
+    add(y,stone(r,.14,r.u(330,460),.05,10),a,.8); add(y,stone(r,.1,r.u(700,900),.03,9),a+.002,.4); add(y,thump(r,.16,r.j(150,.1),80,.02,.10,300,1.3),a,.6); add(y,flesh(r,.12,.8),a,.4); add(y,click(r,1.4,1200,8000),a,.3)
+    add(y,grit(r,.2,7,0,.15,500,1900,'stone',.018),a+.015,.28)
+    return air(sat(y,1.4),.09)
+def frost(r):
+    # ice forming and biting: a crisp crack, splinters, cold breath
+    s=.8; y=np.zeros(n_(s))
+    for k,a in enumerate([0,r.u(.018,.03),r.u(.04,.06),r.u(.08,.13),r.u(.15,.22)]): add(y,click(r,1.2,1800,14000),a,.75-.12*k); add(y,stone(r,.08,r.u(1100,2200),.016,12),a,.7-.12*k)
+    F=np.exp(r.u(np.log(2800),np.log(9500),18)); 
+    for f in F: add(y,modes(r,.3,[f,f*1.007],[1,.6],[r.u(.02,.09)]*2,hard=2.),r.random()**1.8*.34,.10*(3000/f)**.4)
+    b=noise(r,.7,lambda t,f: np.clip(t/.04,0,1)*np.exp(-t/.16)*(hump(f,5200-2500*t,.9)+.5*hump(f,900,1.1))); add(y,b/np.abs(b).max(),0,.42); add(y,thump(r,.14,170,90,.03,.09,400,1.3),0,.35)
+    return air(y,.18,.6,8000)
+def storm(r):
+    # lightning jumping: a hard snap, a ragged buzz that tears off
+    s=.55; y=np.zeros(n_(s)); add(y,click(r,2.,1200,14000),0,.9); t=T(.34); z=np.zeros(len(t)); k=0
+    while k<len(t):                                                       # the arc strikes again and again at uneven moments
+        L=int(r.exponential(.0045)*SR)+30; m=min(len(t)-k,int(.004*SR)); z[k:k+m]+=r.standard_normal(m)*np.exp(-np.arange(m)/(.0011*SR))*r.u(.3,1.); k+=L
+    z=bp(z,700,9000,1)*np.exp(-t/.085)*slow(r,.34,55,.5); add(y,z/np.abs(z).max(),.002,.75)
+    add(y,burst(r,.12,180,900,.001,.07),0,.4); add(y,thump(r,.14,150,70,.03,.1,250,1.2),0,.35)
+    return air(sat(y,1.5),.16,.6,5000)
+def shadow(r):
+    # a curse: breath drawn in, a dark swell, whispers falling away
+    s=.95; y=np.zeros(n_(s)); t=T(.8); f=r.u(66,78)
+    d=sum(np.sin(2*np.pi*np.cumsum(f*h*(1-.12*t/.8))/SR+r.u(0,6))*h**-1.1 for h in (1,1.498,2.02,2.53)); d=bp(d,60,900,1)*np.clip(t/.09,0,1)*np.exp(-t/.2)*slow(r,.8,18,.25); add(y,d/np.abs(d).max(),0,.30)
+    w=noise(r,.85,lambda q,f: np.clip(q/.05,0,1)*np.exp(-q/.2)*(hump(f,760*np.exp(-q*1.3),.6)+.55*hump(f,1900*np.exp(-q*.9),.45)+.3*hump(f,3300,.5)))*slow(r,.85,24,.55); add(y,w/np.abs(w).max(),0,.9)
+    add(y,thump(r,.25,105,55,.05,.2,180,1.2),.03,.5)
+    return air(y,.3,.9,2600)
+def light(r):
+    # a small blessing or a holy strike: warm bells swelling in, a clean breath of air
+    s=1.1; y=np.zeros(n_(s)); f=r.choice([587.3,659.3])*r.u(.996,1.004)
+    for k,(m,g) in enumerate([(1,1.),(1.5,.7),(2,.55),(3,.28)]):
+        q=modes(r,.9,[f*m,f*m*1.004,f*m*2.01],[1,.6,.25],[.75/(1+.3*k)]*3,hard=.12); q*=np.clip(T(.9)/.006,0,1); add(y,q/np.abs(q).max(),.012*k,.42*g)
+    b=noise(r,.6,lambda t,f: np.clip(t/.06,0,1)*np.exp(-t/.13)*(hump(f,1500,1.2)+.5*hump(f,5500,.8))); add(y,b/np.abs(b).max(),0,.20); add(y,click(r,1.,2500,12000),0,.10)
+    return air(y,.28,.9,5500)
+def howl(r,p=dict(f0=380.,lo=.68,hi=1.14,roll=1.5,form=700.,fw=.5,f2=1600.,br=.25,jit=.014,rough=.15,wet=.36)):
+    # a wolf calling the pack: up, held, sinking, breath in the throat all the way
+    s=1.45; t=T(s); f0=p['f0']*r.u(.93,1.07); q=f0*curve(s,[(0,p['lo']),(.1,.8),(.22,1.02),(.42,p['hi']),(.8,p['hi']*.97),(1.1,.92),(1.32,.7),(s,.6)])*slow(r,s,28,p['jit'])*slow(r,s,6,.012); ph=2*np.pi*np.cumsum(q)/SR
+    e=curve(s,[(0,0),(.06,.35),(.3,1),(.8,.9),(1.1,.45),(1.36,0),(s,0)])*slow(r,s,30,p['rough']); y=np.zeros(len(t))
+    for h in range(1,16): fr=q*h; y+=np.sin(h*ph+r.u(0,6))*h**-p['roll']*(.12+hump(fr,p['form'],p['fw'])+.5*hump(fr,p['f2'],.4)+.15*hump(fr,3000,.4))*e**(1+.12*h)
+    b=r.standard_normal(len(t))*(1+.8*np.sin(ph)); b=(bp(b,p['form']*.7,p['form']*1.5,1)+.6*bp(b,p['f2']*.8,p['f2']*1.3,1))*e
+    return air(y/np.abs(y).max()+p['br']*b/np.abs(b).max(),p['wet'],1.2,2600,.03)
+def quake(r):
+    # the ground heaving: a deep blow, then a rolling rumble with stones shifting
+    s=1.15; y=np.zeros(n_(s)); add(y,thump(r,.55,r.j(92,.08),36,.06,.45,130,1.),.02,1.)
+    b=noise(r,1.1,lambda t,f: np.clip(t/.05,0,1)*np.exp(-t/.26)*(hump(f,95,1.1)+.55*hump(f,320,1.3)))*slow(r,1.1,17,.5); add(y,b/np.abs(b).max(),0,.9); add(y,burst(r,.2,150,800,.002,.12),.02,.5)
+    add(y,grit(r,.75,26,.0,.62,220,1100,'stone',.024),.03,.45)
+    return air(sat(y,1.7),.13,.5,2400)
+def shield(r):
+    # a fist on a shield: wood and iron together, a challenge
+    s=.8; y=np.zeros(n_(s))
+    for a,g in [(0,1.),(r.u(.15,.17),.8)]:
+        add(y,wood(r,.25,r.u(190,230),.12,10,.8),a,.8*g); add(y,metal(r,.4,r.u(520,640),12,.32,.75,6000),a,.42*g); add(y,click(r,1.6,1200,9000),a,.35*g); add(y,thump(r,.18,150,85,.02,.12,320,1.2),a,.55*g)
+    return air(sat(y,1.3),.14,.5,4200)
+def bless(r):
+    # light spreading over the ground: soft bells opening upward over a held, distant choir
+    s=1.9; y=np.zeros(n_(s)); f=293.7; t=T(1.7); e=np.clip(t/.22,0,1)**1.3*np.exp(-t/.42); v=np.zeros(len(t))
+    for m in (1,1.5,2):
+        for k in range(5):                                                  # each voice wanders on its own
+            p=f*m*(1+r.u(-.006,.006))*(1+.006*np.sin(2*np.pi*r.u(4.4,5.8)*t+r.u(0,6)))*slow(r,1.7,5,.003); ph=np.cumsum(p)/SR+r.random()
+            v+=sum(np.sin(2*np.pi*h*ph)*h**-1.1*(hump(f*m*h,620,.55)+.7*hump(f*m*h,1150,.4)+.25*hump(f*m*h,2700,.4)) for h in range(1,10))/m**.5
+    v=v*e; add(y,v/np.abs(v).max(),0,.55)
+    for k,m in enumerate([2,2.5,3,4]): q=modes(r,1.2,f*m*np.array([1,1.004,2.76]),[1,.7,.18],[.9,.8,.3],hard=.15); add(y,q/np.abs(q).max(),.06*k,.20)
+    sh=noise(r,1.2,lambda t,f: np.clip(t/.18,0,1)*np.exp(-t/.3)*hump(f,6000,.8))*slow(r,1.2,22,.4); add(y,sh/np.abs(sh).max(),0,.08); return air(y,.38,1.3,4200)
+def charge(r):
+    # a charge striking home: two hoofbeats of rush, then horse, lance and armour at once
+    s=.95; y=np.zeros(n_(s)); a=r.u(.055,.07); add(y,swish(r,a+.09,280,1300,.7,1.2),0,.45); add(y,thump(r,.12,140,80,.02,.08,380,1.4),0,.4)
+    add(y,thump(r,.45,r.j(125,.06),44,.04,.34,200,1.),a,1.); add(y,flesh(r,.2,.8),a,.65); add(y,wood(r,.3,r.u(260,330),.11,10,.8),a,.6); add(y,metal(r,.45,r.u(800,1100),13,.3,.85,8000),a+.003,.34); add(y,click(r,2.,1200,9000),a,.55)
+    add(y,wood(r,.12,r.u(700,900),.04,9,.9),a+r.u(.03,.05),.4); add(y,grit(r,.3,7,0,.22,700,2600,'wood',.02),a+.03,.25)
+    return air(sat(y,1.7),.14,.5,3800)
+def blast(r):
+    # something bursting into flame: a hard bang, a ball of fire rolling up, embers
+    s=1.35; y=np.zeros(n_(s)); add(y,thump(r,.6,r.j(120,.08),36,.05,.48,180,1.),0,1.); add(y,burst(r,.3,140,1800,.002,.18),0,.8); add(y,click(r,3.,700,7000),0,.4)
+    b=noise(r,1.3,lambda t,f: np.clip(t/.05,0,1)*np.exp(-t/.25)*(hump(f,240-90*t,1.3)+.6*hump(f,900*np.exp(-t),1.3)+.12*hump(f,3500,1.)))*slow(r,1.3,15,.4)*slow(r,1.3,42,.22); add(y,b/np.abs(b).max(),0,1.)
+    add(y,crackle(r,1.2,70,lambda t: min(1,t/.1)*np.exp(-t/.4),700,6000),.05,.18)
+    return air(sat(y,1.9),.18,.8,2600)
+def bones(r):
+    # bones clattering together as something stands up
+    s=.9; y=np.zeros(n_(s)); at=0.
+    for k in range(r.integers(11,15)):
+        f=np.exp(r.u(np.log(620),np.log(1900))); add(y,wood(r,.14,f,r.u(.035,.07),9,1.1),at,r.u(.35,1.)*(1-.035*k)); add(y,click(r,.6,2500,10000),at,.12); at+=r.u(.012,.075)
+    d=noise(r,.6,lambda t,f: np.sin(np.pi*np.clip(t/.6,0,1))*hump(f,600,1.4))*slow(r,.6,50,.5); add(y,d/np.abs(d).max(),0,.22); add(y,thump(r,.2,110,65,.03,.15,260,1.2),.02,.35)
+    return air(y,.15,.5,4000)
+def dive(r):
+    # a flyer folding its wings and dropping
+    s=.8; y=np.zeros(n_(s)); add(y,swish(r,.62,300,r.j(1900,.12),.62,.85),0,1.); add(y,swish(r,.62,140,520,.55,1.),0,.55)
+    for k in range(2):
+        w=noise(r,.11,lambda t,f: np.sin(np.pi*np.clip(t/.11,0,1))**1.4*hump(f,320,1.1)); add(y,w/np.abs(w).max(),.09*k,.5-.15*k)
+    return air(y,.12)
+def thunder(r,p=dict(ck=.5,cr=.6,n=9.,lo=95.,mid=330.,mg=.6,dec=.55,s1=.5,s2=.3,th=.5,rum=1.6)):
+    # lightning from above: the crack tearing, then the sky rolling away
+    s=2.5; y=np.zeros(n_(s)); add(y,click(r,3.,500,9000),0,p['ck'])
+    for k in range(int(p['n'])): add(y,burst(r,.12,r.u(200,600),r.u(1800,5000),.002,r.u(.04,.10)),r.random()**1.4*.22,p['cr']*r.u(.4,1.))
+    add(y,thump(r,.8,80,34,.08,.6,150,2.),.02,p['th'])
+    b=noise(r,2.5,lambda t,f: np.clip(t/.05,0,1)*np.exp(-t/p['dec'])*(hump(f,p['lo'],1.2)+p['mg']*hump(f,p['mid']*np.exp(-t*.8),1.4)+.12*np.exp(-t/.2)*hump(f,1500,1.3)))*slow(r,2.5,5,p['s1'])*slow(r,2.5,17,p['s2']); add(y,b/np.abs(b).max(),0,p['rum'])
+    return air(sat(y,1.8),.25,1.4,1900)
+def tower_hit(r):
+    # a blow on the tower's wall: heavy stone, mortar falling
+    s=.75; y=np.zeros(n_(s)); add(y,thump(r,.35,r.j(105,.1),52,.035,.26,210,1.2),0,.9)
+    for k in range(3): add(y,stone(r,.16,r.u(170,330),.075,9),k*r.u(.004,.012),.5)
+    add(y,burst(r,.15,200,1100,.001,.09),0,.5); add(y,click(r,1.8,900,6000),0,.3); add(y,grit(r,.45,14,.02,.38,300,1500,'stone',.02),.02,.36)
+    return air(sat(y,1.5),.16,.6,2800)
+def tower_fall(r):
+    # the tower coming down: a crack through the stone, then floor after floor, dust rolling out
+    s=3.3; y=np.zeros(n_(s)); add(y,click(r,3.,400,3000),0,.3); add(y,stone(r,.3,150,.08,10),0,.5)
+    for k,a in enumerate([.0,.32,.62,.86,1.12,1.45]): g=[.6,.7,.9,1.,.85,.6][k]; add(y,thump(r,.8,r.j(82,.15),r.u(32,42),.08,.6,150,1.6),a,1.*g); add(y,burst(r,.7,80,1100,.012,.42),a,.9*g); [add(y,stone(r,.2,r.u(120,340),.035),a+r.u(0,.12),.22*g) for _ in range(5)]
+    b=noise(r,3.2,lambda t,f: np.clip(t/.5,0,1)*np.exp(-np.clip(t-1.1,0,9)/.55)*(hump(f,130,1.3)+.6*hump(f,520,1.4)+.05*hump(f,2400,1.1)))*slow(r,3.2,6,.25)*slow(r,3.2,30,.2); add(y,b/np.abs(b).max(),0,1.25)
+    add(y,grit(r,2.6,170,.05,2.5,150,650,'stone',.012,1.1),.05,.14)
+    return air(sat(y,1.9),.2,1.2,2400)
+def brass(r,sec,f0,pts,bright=1.,scoop=.06):
+    # one horn note: every overtone in step, brighter the harder it is blown
+    t=T(sec); e=curve(sec,pts)*slow(r,sec,9,.035); q=f0*(1-scoop*np.exp(-t/.05))*(1+.005*np.sin(2*np.pi*5.1*t)*np.clip((t-.3)/.3,0,1)); ph=2*np.pi*np.cumsum(q)/SR; o=np.zeros(len(t))
+    for h in range(1,30):
+        fr=f0*h; o+=np.sin(h*ph)*h**-.5*np.exp(-fr/(433+2223*bright*e**1.4))*(1+1.4*hump(fr,731,.6)+.5*hump(fr,1600,.5))
+    return e*(o/6+.05*bp(r.standard_normal(len(t)),350,2400,1)*(1+2*np.exp(-t/.08)))
+def drum(r,f=62,d=.6):
+    y=thump(r,d+.15,f*1.7,f,.03,d,220,.7); add(y,wood(r,.12,240,.05,7,.6),0,.16); return y
+def win(r):
+    # victory: drum and horns, three steps up and a held open chord
+    s=3.; y=np.zeros(n_(s)); B=146.8
+    for a,L,m,g in [(0,.26,1,.8),(.24,.26,1.25,.85),(.48,2.1,1.5,1.),(.48,2.1,1,.7),(.48,2.1,2,.55)]:
+        for det in (1,1.004): add(y,brass(r,L,B*m*det,[(0,0),(.035,.85),(L*.35,1),(L*.72,.7),(L,0)],1.1),a+r.u(0,.012),g*.5)
+    for a,g in [(0,.6),(.24,.6),(.48,1.)]: add(y,drum(r,58),a,.9*g)
+    return air(sat(y/np.abs(y).max(),1.6),.30,1.4,2800,.03)
+def loss(r):
+    # defeat: one low horn sinking, a slow drum under it
+    s=3.; y=np.zeros(n_(s)); B=146.8
+    for a,L,m,g in [(0,.75,1,.9),(.62,.8,.891,.85),(1.28,1.5,.749,.9),(1.28,1.5,.5,.6)]:
+        for det in (1,.9955): add(y,brass(r,L,B*m*det,[(0,0),(.09,.7),(L*.4,.75),(L*.7,.45),(L,0)],.65,.04),a,g*.5)
+    for a,g in [(0,.8),(1.28,1.)]: add(y,drum(r,48,.9),a,g)
+    return air(sat(y/np.abs(y).max(),1.4),.34,1.6,2000,.03)
+def ui_hover(r):
+    # a fingertip on wood
+    y=np.zeros(n_(.09)); add(y,wood(r,.06,r.u(1000,1120),.018,7,.6),0,.8); add(y,burst(r,.03,900,3200,.001,.015),0,.3); return air(y,.04,.15)
+def ui_confirm(r):
+    # a seal pressed home: the wooden catch, then a warm bronze note
+    y=np.zeros(n_(.9)); add(y,wood(r,.12,r.u(400,430),.05,8,.7),0,.7); add(y,click(r,.8,1500,8000),0,.18); add(y,thump(r,.1,170,105,.02,.07,380,1.),0,.45)
+    f=392*r.u(.998,1.002); q=modes(r,.8,f*np.array([1,1.003,2.0,2.76,4.07]),[1,.7,.4,.25,.1],[.55,.5,.36,.24,.14],hard=.3); add(y,q/np.abs(q).max(),.012,.36); return air(y,.14,.5,5000)
+def ui_back(r):
+    # the same catch, letting go
+    y=np.zeros(n_(.25)); add(y,wood(r,.12,r.u(330,360),.05,8,.6),0,.85); add(y,thump(r,.09,150,95,.02,.07,350,1.),0,.35); add(y,wood(r,.08,r.u(480,520),.03,8,.6),r.u(.036,.044),.4); return air(y,.05,.2)
+def ui_page(r):
+    # heavy parchment turned over
+    s=.42; y=np.zeros(n_(s)); fl=np.interp(np.arange(n_(s)),np.linspace(0,n_(s),26),np.abs(r.standard_normal(26))**.6); 
+    q=noise(r,s,lambda t,f: np.sin(np.pi*np.clip(t/s,0,1))**1.2*(hump(f,900+1500*t/s,1.1)+.22*hump(f,4800,.8)+.5*hump(f,380,1.)))*(.35+fl); add(y,q/np.abs(q).max(),0,.8)
+    add(y,burst(r,.09,250,1400,.012,.06),.29,.35); return air(y,.05,.2)
+def ui_whoosh(r):
+    # a banner drawn across the screen
+    s=.6; y=np.zeros(n_(s)); add(y,swish(r,s,240,r.j(950,.1),.45,1.1),0,1.); add(y,swish(r,s,900,2600,.5,.8),0,.22)
+    for k in range(4): w=noise(r,.05,lambda t,f: np.sin(np.pi*np.clip(t/.05,0,1))*hump(f,500,1.2)); add(y,w/np.abs(w).max(),.12+.085*k+r.u(-.01,.01),.22)
+    return air(y,.12)
+def ui_deny(r):
+    # a bolt that will not slide: two dull knocks
+    y=np.zeros(n_(.36)); 
+    for a,g in [(0,1.),(r.u(.10,.112),.85)]: add(y,wood(r,.12,r.u(175,195),.05,8,.45),a,.8*g); add(y,thump(r,.12,120,82,.025,.09,260,1.4),a,.7*g); add(y,metal(r,.08,r.u(700,800),6,.035,.5,2600),a,.16*g)
+    return air(y,.05,.2)
+def ui_chime(r):
+    # something won: three bronze notes climbing, a glint on top
+    s=1.7; y=np.zeros(n_(s))
+    for k,m in enumerate([1,1.25,1.5]):
+        f=392*m; q=modes(r,1.3,f*np.array([1,1.003,2.,2.76,4.07,5.4]),[1,.7,.45,.3,.13,.07],[1.,.95,.6,.4,.24,.15],hard=.35); add(y,q/np.abs(q).max(),.095*k,.42); add(y,wood(r,.05,900,.02,6,.5),.095*k,.07)
+    sh=noise(r,.8,lambda t,f: np.clip(t/.1,0,1)*np.exp(-t/.2)*hump(f,6200,.7))*slow(r,.8,26,.5); add(y,sh/np.abs(sh).max(),.19,.10); return air(y,.24,1.,5500)
+def ui_upgrade(r):
+    # a hammer on the anvil, twice, and the work set down
+    s=1.15; y=np.zeros(n_(s))
+    for a,g in [(0,.85),(r.u(.165,.18),1.)]:
+        f=r.u(1950,2080); q=modes(r,.8,f*np.array([.52,1,1.004,1.71,1.716,2.63,3.42,4.3,5.6]),[.22,1,.7,.8,.5,.65,.45,.35,.2],[.3,.75,.7,.55,.5,.38,.28,.2,.12],hard=1.6); add(y,q/np.abs(q).max(),a,.85*g); add(y,click(r,1.2,2000,11000),a,.45*g); add(y,thump(r,.14,170,95,.02,.1,330,1.3),a,.38*g); add(y,burst(r,.06,1500,7000,.001,.03),a,.2*g)
+    add(y,wood(r,.16,r.u(260,300),.07,8,.6),.36,.35); add(y,thump(r,.14,110,70,.03,.1,260,1.1),.36,.4)
+    return air(sat(y,1.2),.13,.5,5000)
+ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow':(bow,5),'arrowhit':(arrowhit,5),'heavy':(heavy,5),'fire':(fire,5),'fall':(fall,5),'bolt':(bolt,4),'ui_click':(ui_click,3),'ui_coin':(ui_coin,3),'ui_place':(ui_place,3),'horn':(horn,2),
+ 'launch':(launch,3),'crash':(crash,4),'cannon':(cannon,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
+ 'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
+ 'win':(win,1),'loss':(loss,1),'ui_hover':(ui_hover,3),'ui_confirm':(ui_confirm,2),'ui_back':(ui_back,2),'ui_page':(ui_page,3),'ui_whoosh':(ui_whoosh,2),'ui_deny':(ui_deny,2),'ui_chime':(ui_chime,1),'ui_upgrade':(ui_upgrade,3)}
+# how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
+BASE=.19
+LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-6,'launch':1,'cannon':4,'crash':4,
+ 'fall':-4,'howl':-5,'quake':1,'shield':0,'bless':-5,'charge':3,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
+ 'ui_hover':-14,'ui_click':-3,'ui_confirm':-1,'ui_back':-4,'ui_coin':-2,'ui_page':-6,'ui_whoosh':-6,'ui_deny':-2,'ui_chime':-1,'ui_upgrade':0,'ui_place':2}
 TUNED={}
 try:
     import json,os
     TUNED=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'tuned.json')))
 except OSError: pass
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,name))]),**({'p':TUNED[name]} if name in TUNED else {})))
+def loud(x):
+    y=signal.sosfilt(signal.butter(2,90,'high',fs=SR,output='sos'),x); y=y+.6*signal.sosfilt(signal.butter(1,1800,'high',fs=SR,output='sos'),y); k=n_(.1); return np.sqrt(np.convolve(y**2,np.ones(k)/k).max())
 if __name__=='__main__':
-    import sys,soundfile as sf
+    import sys
+    if sys.argv[1]=='--game':                                                # the game's own files: godot/ui/sfx/*.ogg and bank.json
+        import json,os,subprocess
+        out=sys.argv[2]; bank=json.load(open(out+'/bank.json')) if sys.argv[3:] else {}
+        for n in sys.argv[3:] or ALL:
+            L=[take(n,v) for v in range(ALL[n][1])]; ref=np.mean([loud(x) for x in L]); bank[n]={'takes':len(L),'db':round(float(LEVEL[n]+20*np.log10(BASE/ref)),1)}
+            for v,x in enumerate(L):
+                x=x*min(1.25,max(.8,ref/loud(x))); x=x/max(1,np.abs(x).max()/.95)
+                subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a','5','-fflags','+bitexact','-flags:a','+bitexact','-map_metadata','-1',f'{out}/{n}_{v}.ogg'],input=x.astype(np.float32).tobytes(),check=True)
+        json.dump(dict(sorted(bank.items())),open(out+'/bank.json','w'),indent=1); sys.exit()
+    import soundfile as sf
     out=sys.argv[1]
     for n in sys.argv[2:] or ALL:
         for v in range(ALL[n][1]): sf.write(f'{out}/{n}_{v}.wav',take(n,v),SR,subtype='PCM_16')

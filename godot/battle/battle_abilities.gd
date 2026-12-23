@@ -109,6 +109,7 @@ func start(f: Dictionary, units) -> void:
 	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown"]:
 		units.play_ability(int(f.id))
 	if f.get("id") != null: fx.ability_used.emit(int(f.id))
+	fx.heard.emit(name, s.a)
 	_burst(name, f, s, units)
 
 func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
