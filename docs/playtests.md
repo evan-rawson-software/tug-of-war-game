@@ -250,3 +250,7 @@ Measured: putting every head start on one spawner wins 49% of runs against 45% s
 Bugs found and fixed: the battle report and the armor tips said "Unarmored armor"; the battle report's scroll bar touched the Kills column.
 
 Fixed after it (Evan, "Do all of them simultaneously", on five ideas for better critic scores): "What beat you" now says when flyers won because none or few of your units could hit them, which passes 13 to 15 all reported. It also says when enemy armor halved nearly all your damage. In 185 lost test battles, that was so in 25; without the resistance 14 of those 25 would have been won, against 1 of 25 when only the luck changed. Wording: `docs/ui-wording.md`. Balance is untouched: the same test runs come out identical.
+
+## Lost weapon parts in battle (2026-12-23)
+
+Found while taking pictures of the Paladin: its hammer had no handle in battle, so the head floated. The script that makes the light copies cut the models without joining their texture seams, so thin parts shrank to slivers. 19 of 44 Warband units and 14 of 34 Classic ones had lost part of what they hold: bowstrings and arrows, spear, lance and staff shafts, sword and hammer grips, flag poles. All 78 light copies are made again with those parts kept (`tools/blender/lod_cut.py`), and `unit_models_test.gd` now checks it. Numbers and fights are untouched.

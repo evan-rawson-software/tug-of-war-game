@@ -29,7 +29,7 @@ glowing eyes, long hair, leaf-cut armour), undead (`skull_head`, `ribcage`, `bon
 `hoof_leg`, `tail`), dwarves (`dwarf_head`: big beard, nose, horned helm) and orcs (`orc_head`: heavy jaw, tusks).
 Siege engines carry a crew of their race: `crew_bones` / `build_crew` add a small humanoid on prefixed bones (never
 `foot_L`/`foot_R` or `head`, which the battle reads), and `crew_walk` / `crew_idle` / `crew_fall` pose it. `lod.py`
-keeps crews and riders (its `KEEP` list) from being cut away in the light copies.
+keeps crews and riders (its `KEEP` list) from being cut away in the light copies, and `lod_cut.py` every thin part.
 
 ## Conventions (kit.py has the details)
 - Blender Z is up, the unit faces -Y (glTF +Z, like the game). The unit's own right side is -X.

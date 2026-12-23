@@ -11,7 +11,9 @@ in the same battles; nothing about the rules changes with the art.
 
 `<slug>` is the unit's name in lower case with spaces as underscores (`Winterguard Knight` is `winterguard_knight`).
 `assets/units/index.json` lists the units (both sets use it). The battles draw the light copies (about 2,400 to 3,000
-triangles, a 512 texture) and the full models on wide screens with small crowds.
+triangles, up to 4,500 for the siege engines and giants, a 512 texture); a unit's little stage on its building's sheet draws the
+full model. `tools/blender/lod_cut.py` cuts the light copies and keeps their thin parts (hammer shafts, bowstrings, spears, arms),
+which used to shrink to slivers; `godot/tests/unit_models_test.gd` fails when something a unit holds is lost again.
 
 ## Falling back, unit by unit
 

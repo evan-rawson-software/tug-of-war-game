@@ -1,6 +1,6 @@
 # Checks the Blender unit models the battles draw, read straight from the GLB files (battle_units.gd draws them): every unit and
 # summon has a model, full and light; each one reads, is rigidly bound, has its four actions, stands on the ground facing +Z, and
-# its light copy moves exactly like the full one; and the attack clip's hit frame lands on the tick the battle deals the damage, for
+# its light copy moves exactly like the full one and has kept what the unit holds whole (shafts, strings, blades, guards); and the attack clip's hit frame lands on the tick the battle deals the damage, for
 # every unit at its own attack speed. The seven Classic units whose abilities have a body move have a fifth clip, 'ability', short,
 # with finite poses and no foot through the ground. The same checks run on every Warband model in assets/units/v2/ (the second art
 # set; see docs/art-sets.md), with its meta json, its optional fifth action (ability) and its own hit frame.
@@ -11,6 +11,9 @@ extends "res://godot/tests/test.gd"
 const BU := preload("res://godot/battle/battle_units.gd")
 const FPS := 24.0
 const ACTIONS := ["idle", "walk", "attack", "die"]
+# the bones of what a unit holds or carries, by how their names begin; and the units whose many parts need a bigger light copy
+const HELD := ["weapon", "cleaver", "sword", "lance", "hammer", "axe", "pike", "staff", "club", "blade", "spear", "dagger", "bow", "str", "arrow", "gun", "censer", "shield", "hand", "g_hand", "l_hand", "pole"]
+const HEAVY := ["bone_colossus", "bonehurler", "dawn_cannon", "doomflinger", "earthshaker", "furnace_golem", "greater_demon", "ironhide"]
 # the units with an ability move (the 'ability' clip, played when the battle signals the ability) and how long each may run
 const ABILITY := {"pikeman": 0.6, "winterguard_knight": 0.7, "paladin": 0.9, "frost_wolf": 0.9, "ironhide": 0.5, "wyvern_rider": 0.7, "dawn_cannon": 0.7}
 
@@ -97,9 +100,10 @@ func _classic(slug: String) -> void:
 		for f in [0, A.n - 1]:
 			var d := _apart(A.origin[f], m.clips.idle.origin[0], range(m.bones.size()))
 			ok(d <= 0.25, "%s: ability clip frame %d is %.2f m from the idle stance" % [who, f, d])
-	ok(L.tris <= 3200, "%s: light model has %d triangles" % [slug, L.tris])
-	ok(L.bytes <= 600 * 1024, "%s: light model is %d bytes" % [slug, L.bytes])
+	ok(L.tris <= (4600 if slug in HEAVY else 3200), "%s: light model has %d triangles" % [slug, L.tris])
+	ok(L.bytes <= (650 if slug in HEAVY else 600) * 1024, "%s: light model is %d bytes" % [slug, L.bytes])
 	_same_moves(slug, F, L)
+	_whole(slug, F, L)
 	_timing(slug, slug, L, hit)
 	_list(slug, F, L, hit)
 
@@ -138,9 +142,11 @@ func _warband(slug: String) -> bool:
 	var L: Model = got.get("light")
 	if F == null: print("note: ", who, " has a light copy but no full model" if L else " did not read")
 	if L:
-		ok(L.tris <= 3200, "%s: light model has %d triangles" % [who, L.tris])
-		ok(L.bytes <= 700 * 1024, "%s: light model is %d bytes" % [who, L.bytes])
-		if F: _same_moves(who, F, L)
+		ok(L.tris <= (4600 if slug in HEAVY else 3200), "%s: light model has %d triangles" % [who, L.tris])
+		ok(L.bytes <= (850 if slug in HEAVY else 700) * 1024, "%s: light model is %d bytes" % [who, L.bytes])
+		if F:
+			_same_moves(who, F, L)
+			_whole(who, F, L)
 	elif F: print("note: ", who, " has no light copy yet (the battles draw its Classic model)")
 	if L == null and F == null: return false
 	_timing(who, slug, L if L else F, hit)
@@ -190,6 +196,54 @@ func _same_moves(who: String, F: Model, L: Model) -> void:
 	ok(worst <= 0.02, "%s: light model moves differently from the full one by %.3f m" % [who, worst])
 
 # timing and facing, on the model the battles draw
+# points spread evenly over a bone's triangles, about 700 to the square metre: [points, the area each stands for]
+static func _spread(V: PackedVector3Array) -> Array:
+	var pts := PackedVector3Array(); var part := PackedFloat32Array()
+	for i in range(0, V.size(), 3):
+		var a := (V[i + 1] - V[i]).cross(V[i + 2] - V[i]).length() / 2.0
+		var n := ceili(a * 700.0 + 0.001)
+		for k in n:
+			var x := fposmod(0.5 + k * 0.7548777, 1.0); var y := fposmod(0.5 + k * 0.5698403, 1.0)
+			if x + y > 1.0: x = 1.0 - x; y = 1.0 - y
+			pts.append(V[i] + (V[i + 1] - V[i]) * x * 0.98 + (V[i + 2] - V[i]) * y * 0.98); part.append(a / n)
+	return [pts, part]
+
+# every separate piece of what the unit holds, 25 cm and longer, is still there in the light copy: the light surface lying on it
+# (within 4 cm) adds up to a good part of its own. A shaft cut down to a sliver has a tenth or so (tools/blender/lod_cut.py)
+func _whole(who: String, F: Model, L: Model) -> void:
+	for b in F.bones.size():
+		var bone: String = F.bones[b]
+		if not HELD.any(func(h): return bone.begins_with(h)): continue
+		var V: PackedVector3Array = F.faces[b]
+		var up := {}
+		var root := func(k):
+			while up[k] != k: k = up[k]
+			return k
+		var key := func(v: Vector3) -> Vector3i: return Vector3i((v * 5000.0).round())
+		for i in V.size():
+			var k: Vector3i = key.call(V[i])
+			if not up.has(k): up[k] = k
+			if i % 3: up[root.call(k)] = root.call(key.call(V[i - 1]))
+		var tris := {}; var box := {}
+		for i in range(0, V.size(), 3):
+			var p = root.call(key.call(V[i]))
+			if not tris.has(p): tris[p] = PackedVector3Array(); box[p] = AABB(V[i], Vector3.ZERO)
+			for j in 3: tris[p].append(V[i + j]); box[p] = box[p].expand(V[i + j])
+		var l := _spread(L.faces[L.bones.find(bone)])
+		for p in tris:
+			var long: float = box[p].size.length()
+			if long < 0.25: continue
+			var f := _spread(tris[p]); var fp: PackedVector3Array = f[0]
+			var near_it: AABB = box[p].grow(0.03)
+			var full := 0.0; var got := 0.0
+			for x in f[1]: full += x
+			for i in l[0].size():
+				var m: Vector3 = l[0][i]
+				if not near_it.has_point(m): continue
+				for q in fp:
+					if m.distance_squared_to(q) < 0.0016: got += l[1][i]; break
+			ok(got >= 0.4 * full, "%s: a %.2f m part of its %s is all but gone from the light model (%d%% left)" % [who, long, bone, roundi(100 * got / full)])
+
 func _timing(who: String, slug: String, m: Model, hit: int) -> void:
 	# faces +Z: a two-legged unit's feet point forward from the ankle (the toes are further along +Z than the bone)
 	# (a flyer's head is ahead of its body instead)
@@ -200,9 +254,11 @@ func _timing(who: String, slug: String, m: Model, hit: int) -> void:
 	if u.kind == "flying":
 		ok(head < 0 or at[head].z > at[0].z, who + " does not face +Z (its head is behind its body)")
 	elif foot >= 0:
+		var corners := {}     # each place once: a corner is saved again for every hard edge and texture seam it lies on
+		for p in m.verts[foot]: corners[Vector3i((p * 5000.0).round())] = p
 		var z := 0.0
-		for p in m.clips.idle.skin[0][foot] * m.verts[foot]: z += p.z
-		ok(m.verts[foot].size() > 0 and z / m.verts[foot].size() > at[foot].z, who + " does not face +Z (its feet point back)")
+		for p in m.clips.idle.skin[0][foot] * PackedVector3Array(corners.values()): z += p.z
+		ok(corners.size() > 0 and z / corners.size() > at[foot].z, who + " does not face +Z (its feet point back)")
 	# timing: a unit in reach attacking at its own speed, ticked like the battle's drawing (60 a second): on the tick its
 	# cooldown runs out and the damage is dealt, the attack clip must be on its hit frame
 	var k := BU.Kind.new()
@@ -240,6 +296,7 @@ class Model:
 	var tris := 0
 	var bones: Array = []       # names
 	var verts: Array = []       # for each bone, a PackedVector3Array: the vertices that follow it
+	var faces: Array = []   # for each bone, a PackedVector3Array: the corners of its triangles, three by three
 	var clips := {}             # action -> {n (frames), dur (seconds), origin: [the bones' places] by frame, skin: [the bones' transforms] by frame, for the first idle frame and the ability}
 	var mixed := 0
 	var missing_bone := false
@@ -312,7 +369,7 @@ class Model:
 		return PackedFloat32Array(Array(out).map(func(x): return x / (pow(256, size) - 1))) if a.get("normalized", false) else out
 
 	func _geometry(prims: Array) -> void:
-		for b in bones: verts.append(PackedVector3Array())
+		for b in bones: verts.append(PackedVector3Array()); faces.append(PackedVector3Array())
 		for p in prims:
 			if p.get("mode", 4) != 4: return _no("only triangle meshes are supported")
 			var A: Dictionary = p.attributes
@@ -335,6 +392,7 @@ class Model:
 				var img: Dictionary = J.images[J.textures[tex.index].source]
 				if img.has("bufferView"): mime = img.get("mimeType", "image/jpeg")
 			# rigid binding: each vertex follows its heaviest bone, and nothing else
+			var bone_of := PackedInt32Array(); bone_of.resize(cnt)
 			for v in cnt:
 				var best := v * 4
 				for c in range(best + 1, best + 4) if we[best] < 0.99 else []:
@@ -342,6 +400,10 @@ class Model:
 				if we[best] < 0.99: mixed += 1
 				if jo[best] >= bones.size(): missing_bone = true
 				else: verts[jo[best]].append(Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]))
+				bone_of[v] = jo[best]
+			for i in idx.size():
+				if past_end or missing_bone: break
+				faces[bone_of[idx[i - i % 3]]].append(Vector3(pos[idx[i] * 3], pos[idx[i] * 3 + 1], pos[idx[i] * 3 + 2]))
 
 	# every action's bones on every frame, 24 a second
 	func _bake(nodes: Array, skin: Dictionary, wanted: Array) -> void:

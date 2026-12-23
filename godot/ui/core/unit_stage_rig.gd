@@ -66,7 +66,7 @@ func _ready() -> void:
 	vp.add_child(sun); sun.look_at_from_position(Vector3(-4, 9, 7), Vector3.ZERO)
 	cam = Camera3D.new(); cam.fov = 26; vp.add_child(cam); cam.current = true
 	units = Units.new(); vp.add_child(units)
-	units.full_models = true   # one unit alone, seen close: the light copies lose their thin parts (shafts, poles, chains)
+	units.full_models = true   # one unit alone, seen close: the light copies are coarser
 	holder = Node3D.new(); vp.add_child(holder)
 	power = Power.new(); vp.add_child(power)
 	units.power = power
