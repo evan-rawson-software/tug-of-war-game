@@ -208,7 +208,7 @@ func play_run(r: int) -> void:
 						continue
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
-				elif o.get("canSkip", false) and rng.randf() < 0.15:
+				elif o.get("canSkip", false) and o.get("prize") == null and rng.randf() < 0.15:
 					find_button(s, "Skip").pressed.emit()
 				else:
 					var n: int = s.shelf.items.size()
