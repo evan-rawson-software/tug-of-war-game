@@ -208,7 +208,7 @@ func play_run(r: int) -> void:
 						continue
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
-				elif o.get("canSkip", false) and rng.randf() < 0.15:
+				elif o.get("canSkip", false) and o.get("prize") == null and rng.randf() < 0.15:
 					find_button(s, "Skip").pressed.emit()
 				else:
 					var n: int = s.shelf.items.size()
@@ -272,6 +272,10 @@ func play_run(r: int) -> void:
 			"event":
 				var ev: Dictionary = run.event
 				if ev.kind == "bargain":
+					if ev.id == "oath":
+						for k in Run.oathCan(run).size():
+							if main.screen._ok.disabled: main.screen._shelf.select(k, true); await frames(1)
+							if main.screen._ok.disabled and main.screen._sworn.size() == 3: main.screen._shelf.select(k, true)   # three without a spawner: another one
 					var deal := find_button(s, "Accept")
 					ok(deal != null, "a bargain can be struck")
 					deal.pressed.emit(); await frames(2)

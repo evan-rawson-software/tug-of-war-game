@@ -1,7 +1,7 @@
-# Screenshots of the bargains met at events, and of what they change on the map and in rewards (not a test).
+# Screenshots of the dares met at events, on the map, in battle and in rewards (not a test).
 # Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name]
+#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes or battle]
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -60,17 +60,65 @@ func _go() -> void:
 	run.visited = [run.at]
 	run.phase = "map"
 	main.go(); await settle()
-	for e in Run.GD.RUN.EVENTS:
+	var part: String = args[args.find("--part") + 1] if "--part" in args else ""
+	for e in Run.GD.RUN.EVENTS if part in ["", "events"] else []:
 		await bargain(e.id)
+		if e.id == "oath":
+			for k in 3: main.screen._shelf.select(k, true)
+			await settle(0.3)
 		await shot("event_" + e.id)
-	main.run_act("eventChoose", [{"key": "yes"}]); await settle(); await shot("map_after_gauntlet")
-	# the elite's relics after the gauntlet
-	run = main.run
-	run.offer = Run.makeOffer(run, "elite")
-	run.offer.gained = {"crowns": 55, "relic": null}
-	run.offer.relics = Run.drawRelics(run, 3, 2).map(func(r): return r.id)
-	run.offer.relicPicks = 2
-	run.phase = "reward"
-	main.go(); await settle(); await shot("reward_gauntlet")
-	Run.pick(run, "relic", 0); main.go(); await settle(); await shot("reward_gauntlet_second")
+	# the dare on the map, and its stop's pop-up
+	var clean: Dictionary = main.run.duplicate(true)
+	for id in ["duel", "hourglass"] if part in ["", "map"] else []:
+		main.run = clean.duplicate(true)
+		await bargain(id)
+		main.run_act("eventChoose", [{"key": "yes"}]); await settle()
+		main.screen._scout(main.run.dare.stops[0]); await settle(0.4)
+		await shot("map_" + id)
+	# the prizes
+	for id in ["gauntlet", "oath", "duel", "headsman"] if part in ["", "prizes"] else []:
+		main.run = clean.duplicate(true)
+		run = main.run
+		run.phase = "event"
+		run.event = {"kind": "bargain", "id": id, "title": Run.EVENT(id).name}
+		Run.eventChoose(run, {"key": "yes", "keys": run.pool.slice(0, 3).map(func(p): return p.key)})
+		Run.travel(run, run.dare.stops[0])
+		Run.battleSetup(run, run.pool.map(func(p): return p.key))
+		Run.finishBattle(run, true)
+		if id != "gauntlet": run.offer.relics = null
+		main.go(); await settle(); await shot("prize_" + id)
+	# in battle: the Headsman on the lane, your own deck across it
+	for id in ["headsman", "duel", "hourglass"] if part in ["", "battle"] else []:
+		main.run = clean.duplicate(true)
+		run = main.run
+		run.phase = "event"
+		run.event = {"kind": "bargain", "id": id, "title": Run.EVENT(id).name}
+		Run.eventChoose(run, {"key": "yes"})
+		Run.travel(run, run.dare.stops[0])
+		await fight()
+		await shot("battle_" + id)
+		main.battle_node.queue_free(); main.battle_node = null; main._battle_layers(false)
+		await settle(0.2)
 	quit()
+
+# plays the battle into its third round, with the Headsman well up the lane
+func fight() -> void:
+	main.go()
+	await create_timer(2.5).timeout
+	var scr = main.battle_node
+	scr.hud.hide_banner()
+	for k in 3:
+		for i in 2:
+			if scr.ctl.loadout_ids().is_empty(): break
+			scr.ctl.pick_card(scr.ctl.loadout_ids()[0])
+			var cells: Array = scr.ctl.ok_cells().keys()
+			if cells.size(): scr.ctl.cell_tap(cells[0].x, cells[0].y)
+			scr.ctl.deselect()
+		scr.ctl.start_round()
+		var guard := 0
+		while not scr.ctl.is_build() and scr.ctl.st.phase != "over" and guard < (200 if k < 2 else 3):
+			guard += 1
+			scr.ctl.advance(2.0 if k < 2 else 1.0)
+			await process_frame
+	await settle(1.0)
+	scr.hud.hide_banner()

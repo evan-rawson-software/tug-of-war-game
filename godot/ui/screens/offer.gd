@@ -53,6 +53,9 @@ func enter(_d := {}) -> void:
 		main.stage.show_scene("spoils", {"defs": [], "relics": o.relics}, "relics%d@%s/%d" % [int(run.seed), str(run.at), o.relics.size()])
 		_wire()
 		return
+	if o.get("prize") != null:
+		_prize(col, o)
+		return
 	var rc: Dictionary = o.get("rerollCost", {})
 	var bl: Array = o.get("buildings", [])
 	var ups: Array = o.get("upgrades", []) if o.get("upgrades") != null else []
@@ -109,6 +112,33 @@ func enter(_d := {}) -> void:
 	action_bar(bar)
 	_wire()
 
+# a dare's building, before the usual reward: a copy of one of yours, or a Gold one
+func _prize(col: VBoxContainer, o: Dictionary) -> void:
+	var run: Dictionary = main.run
+	var n: int = o.prize.size()
+	var defs := []
+	for i in n:
+		var p: Dictionary = o.prize[i]
+		var d: Dictionary = Run.defFor(p)
+		defs.append(d)
+		var brings := TagCounts.brings(run, d)
+		_items.append({"def": d, "gold": int(d.cost), "brings": brings, "foot": "Lv %d" % (1 + int(p.head)) if int(p.head) else "",
+			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "level": 1 + int(p.head)}),
+			"actions": func(): return [_take_btn("Take" if Bag.spot(run, p.id) != null else "Make room", func(): _take_prize(i))]})
+	col.add_child(section("Copy one of your buildings" if o.dare == "duel" else "Take a Gold building"))
+	shelf = Shelf.new()
+	var w := 196 if n <= 5 else 150
+	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": w, "columns": mini(n, 5 if n <= 5 else 7), "gap": 22 if n <= 5 else 18})
+	col.add_child(deck_scroll(shelf, n, 7, w, 18) if n > 5 else centered(shelf))
+	main.stage.show_scene("spoils", {"defs": defs.slice(0, 6)}, "prize%s%d@%s" % [o.dare, int(run.seed), str(run.at)])
+	action_bar([Kit.btn("Leave it", "", func(): _pick("prize", -1), "back")])
+	_wire()
+
+func _take_prize(i: int) -> void:
+	var p: Dictionary = main.run.offer.prize[i]
+	if Bag.spot(main.run, p.id) != null: _pick("prize", i)
+	else: main.show_pool({"id": p.id, "label": "Take", "act": "pick", "args": ["prize", i], "roll": p.get("roll")})
+
 func _back_to_map() -> void:
 	main.run.phase = "map"
 	main.go()
@@ -150,6 +180,9 @@ func _gained(o: Dictionary) -> Control:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	if g.get("crowns") != null and float(g.crowns) > 0:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
+	for k in g.get("heads", []):
+		var e = Run.entry(main.run, k)
+		if e != null: h.add_child(Kit.chip(main.pictures.picture(Run.defFor(e)), "Lv %d" % (1 + Run.headOf(e)), "Subhead", 52, Run.defFor(e).name))
 	if g.get("relic") != null:
 		var r = Run.RELIC(g.relic)
 		h.add_child(Kit.chip(Icons.relic(g.relic, 96), str(r.name) if r else "", "Subhead", 40, Run.describeRelic(g.relic)))

@@ -53,10 +53,12 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	var v := Kit.vbox(6)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_child(v)
-	v.add_child(Kit.label(title(n), "Subhead"))
+	var dare = Run.dareAt(main.run, n)
+	var mirror = Run.mirror(main.run, Run.battleDefs(Run.oathCan(main.run))) if dare != null and dare.id == "duel" else null
+	v.add_child(Kit.label(mirror.name if mirror != null else title(n), "Subhead"))
 	if n.get("enemy") != null:
 		var f := Kit.hbox(20)
-		for t in (n.echo if n.get("echo") != null else n.enemy).factions:
+		for t in (mirror if mirror != null else n.echo if n.get("echo") != null else n.enemy).factions:
 			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
 		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower life"))
 		v.add_child(f)
@@ -76,6 +78,11 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				th.name = "Twist"
 				v.add_child(th)
 				_rule(th, tw.name, tw.text)
+			if dare != null:
+				var dh := Kit.hbox(12, [Kit.icon(Icons.dare(dare.id, 96), 44)])
+				dh.name = "Dare"
+				v.add_child(dh)
+				_rule(dh, dare.name, dare.text)
 			if n.type == "boss":
 				var ph: Dictionary = GD.RUN.BOSS_PHASE
 				_rule(v, ph.name, ph.text)

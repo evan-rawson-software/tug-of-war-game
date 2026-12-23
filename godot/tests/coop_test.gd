@@ -5,8 +5,9 @@ extends "res://godot/tests/test.gd"
 
 const Coop := preload("res://godot/run/coop.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
+const RunBot := preload("res://godot/bots/run_bot.gd")
 
-var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0}
+var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0}
 
 func run() -> bool:
 	var arg := func(i, def): return int(args[i]) if args.size() > i else def
@@ -71,6 +72,8 @@ func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 		ok(([s.opts.enemy] + s.opts.coop.map(func(x): return x.foe)).all(func(e): return e.get("rules", {}).has(node.enemy.rule)), "the mid-run boss's rule is on every base")
 	for q in n:
 		var es: Array = coop.ready[q].map(func(k): return Run.entry(coop.runs[q], k))
+		var dared = Run.dareAt(coop.runs[q], node)
+		if dared != null and dared.id == "oath": es = es.filter(func(e): return coop.runs[q].dare.keys.has(e.key))
 		var ids := Run.battleDefs(es).map(func(d): return d.id)
 		var head: Dictionary = s.opts.coop[q - 1].player.head if q else s.opts.player.head
 		for i in es.size():
@@ -104,6 +107,7 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 			"reward":
 				var o: Dictionary = r.offer
 				if o.get("relics") != null and o.relics.size(): return act.call("pick", ["relic", g.pick(o.relics.size())])
+				if o.get("prize") != null: return act.call("pick", ["prize", g.pick(o.prize.size())]) or act.call("pick", ["prize", -1])
 				if g.next() < 0.1 and o.canSkip: return act.call("skip")
 				if g.next() < 0.1 and act.call("reroll", ["buildings"]): return true
 				if o.upgrades.size() and g.next() < 0.5: return act.call("pick", ["upgrade", 0])   # a head start
@@ -114,7 +118,10 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				return act.call("leave")
 			"event":
 				var ev: Dictionary = r.event
-				ok(ev.kind != "bargain", "no event changes the team's map")
+				if ev.kind == "bargain":
+					ok(ev.id in ["oath", "duel"], "no dare changes the team's battle")
+					counts.dares += 1
+					return act.call("eventChoose", [{"key": "yes", "keys": RunBot.any_three(r, g)}])
 				if ev.kind == "upgrade" and ev.keys.size(): return act.call("eventChoose", [{"key": ev.keys[0]}])
 				var e: Dictionary = r.pool[0]
 				return act.call("eventChoose", [{"key": e.key, "tag": ev.tags.filter(func(t): return t != e.faction and t != e.element)[0]}])
@@ -177,6 +184,7 @@ func _build(st: Dictionary, si: int, g: Value.Rand) -> void:
 	var side: Sim.SideState = st.sides[si]
 	if st.round > 1 and g.next() < 0.5: Sim.upgradeMine(st, si)
 	if g.next() < 0.1: Sim.upgradeTower(st, si)
+	if g.next() < 0.5: Sim.chooseElement(st, si, GD.ELEMENTS[g.pick(6)])
 	for k in 20:
 		var def: Dictionary = side.loadout[g.pick(side.loadout.size())]
 		if side.gold < Sim.cost(side, def): continue

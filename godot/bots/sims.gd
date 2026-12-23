@@ -136,6 +136,10 @@ static func offers(runs: Array) -> Array:
 		for z in l: each.append_array(z.fit)
 		out.append("relics offered, %s: %.0f%% have to do with your buildings, %.0f%% help at once; %.0f%% of %d offers have nothing that helps at once, %.0f%% hold your top tag" % [where,
 			share(each, func(f): return f[0]), share(each, func(f): return f[1]), share(l, func(z): return not z.fit.any(func(f): return f[1])), l.size(), share(l, func(z): return z.top)])
+	for e in GD.RUN.EVENTS:
+		var l := []
+		for x in runs: l.append_array(x.battles.filter(func(b): return b.get("dare", "") == e.id))
+		if l.size(): out.append("%s: %.0f%% of %d won" % [e.name, share(l, func(b): return b.won), l.size()])
 	if met.size(): out.append("events met (taken): " + ", ".join(met.keys().map(func(k): return "%s %d (%d)" % [k, met[k][0], met[k][1]])))
 	return out
 
@@ -166,6 +170,11 @@ static func summary(runs: Array) -> Array:
 	out.append("overtime in %.0f%% of battles; gold left over %.0f; buildings owned at the end %.1f, room for %.0f tiles" % [share(all, func(b): return b.overtime), avg(all, func(b): return b.gold_left),
 		avg(runs, func(x): return x.pool.size()), avg(runs, func(x): return x.open)])
 	out.append_array(offers(runs))
+	var up := all.filter(func(b): return b.get("tower_lvl", 0) > 0)
+	if up.size():
+		var five := all.filter(func(b): return b.tower_lvl >= int(GD.CFG.towerElementAt))
+		out.append("tower upgraded in %.0f%% of battles, to level %d in %.0f%%, of which %.0f%% won: %s" % [100.0 * up.size() / all.size(), int(GD.CFG.towerElementAt), 100.0 * five.size() / all.size(), share(five, won),
+			", ".join(GD.ELEMENTS.map(func(el): return "%s %d" % [el, five.filter(func(b): return b.tower_el == el).size()]))])
 	for t in [4, 6]: out.append("a bonus of %d in %.0f%% of battles" % [t, share(all, func(b): return b.tags.values().any(func(v): return v >= t))])
 	# which building does the most damage in the battles won: few names there means every run plays the same
 	var top := {}

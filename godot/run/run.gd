@@ -775,6 +775,8 @@ static func _offered(run: Dictionary) -> Array:
 		return []
 	if run.offer.get("relics") != null and run.offer.relics.size():
 		return []
+	if run.offer.get("prize") != null:
+		return run.offer.prize.map(func(p): return p.id)
 	return run.offer.buildings if run.offer.get("buildings") != null else []
 static func needsRoom(run: Dictionary) -> bool:
 	return _offered(run).any(func(id): return Bag.spot(run, id) == null)
@@ -801,6 +803,18 @@ static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 		return true
 	if o.get("relics") != null and o.relics.size():
 		return false
+	if what == "prize":   # a dare's building, before the usual reward; -1 leaves it
+		if o.get("prize") == null or i < -1 or i >= o.prize.size(): return false
+		if i >= 0:
+			var p: Dictionary = o.prize[i]
+			var e = addToPool(run, p.id, p.get("roll"), layout if layout is Dictionary else null)
+			if e == null: return false
+			e.faction = p.faction; e.element = p.element; e.head = int(p.head)
+			log_(run, "Won " + BASE(p.id).name + " with a dare.")
+		o.prize = null
+		return true
+	if o.get("prize") != null:
+		return false
 	if what == "building":
 		var id = o.buildings[i] if i >= 0 and i < o.buildings.size() else null
 		if id == null:
@@ -823,7 +837,7 @@ static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 
 static func skip(run: Dictionary) -> bool:
 	var o = run.offer
-	if o == null or not o.canSkip or run.phase != "reward" or (o.get("relics") != null and o.relics.size()):
+	if o == null or not o.canSkip or run.phase != "reward" or (o.get("relics") != null and o.relics.size()) or o.get("prize") != null:
 		return false
 	gain(run, o.skipValue)
 	log_(run, "Skipped the reward for " + jstr(o.skipValue) + " " + NAMES().currency + ".")
@@ -832,7 +846,7 @@ static func skip(run: Dictionary) -> bool:
 
 static func reroll(run: Dictionary, which: String) -> bool:
 	var o = run.offer
-	if o == null or run.phase != "reward":
+	if o == null or run.phase != "reward" or o.get("prize") != null:
 		return false
 	if which != "buildings" and which != "upgrades":
 		return false
@@ -931,6 +945,13 @@ static func battleSetup(run: Dictionary, keys: Array):
 		return null
 	if resting(run) != null and entries.size() > 1:
 		entries = entries.filter(func(e): return e.key != run.resting)
+	var dare = dareAt(run, n)
+	if dare != null and dare.id == "oath":
+		var sworn := entries.filter(func(e): return run.dare.keys.has(e.key))
+		if sworn.any(func(e): return isSpawner(e.id)): entries = sworn
+		else:   # they were sold on the way
+			_endDare(run)
+			dare = null
 	var en: Dictionary = n.enemy
 	run.inBattle = n.id
 	var enemyOpts: Dictionary = en.adv.duplicate()
@@ -958,6 +979,19 @@ static func battleSetup(run: Dictionary, keys: Array):
 			"twists": [en.modifier] if en.get("modifier") != null else [],
 		},
 	}
+	if dare != null:
+		s.opts.player.dare = dare.id
+		match dare.id:
+			"duel":   # your deck as you bring it: copies, rolls, head starts and relics, against the same tower and wits
+				s.enemy.merge(mirror(run, defs), true)
+				for k in ["startLevel", "peak"]: enemyOpts.erase(k)
+				enemyOpts.head = headStarts(entries, defs)
+				var tags := tagBonus(run)
+				for t in enemyOpts.get("tagBonus", {}): tags[t] = tags.get(t, 0) + enemyOpts.tagBonus[t]
+				enemyOpts.tagBonus = tags
+				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
+			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": float(CFG().headsmanHp) + float(CFG().headsmanGrow) * int(n.floor)})
+			"hourglass": s.opts.player.rules.hourglass = float(CFG().hourglassBurn)
 	var ec = n.get("echo")
 	if ec != null and ec.playerIds.all(func(id): return defForId(id) != null):
 		s.enemy = {"name": ec.name, "factions": ec.factions.duplicate(), "elements": ec.elements.duplicate(), "pool": ec.playerIds.duplicate(),
@@ -968,6 +1002,17 @@ static func battleSetup(run: Dictionary, keys: Array):
 		s.opts.echo = {"id": ec.id, "name": ec.name, "playerIds": ec.playerIds.duplicate(), "tagBonus": ec.tagBonus.duplicate(),
 			"tower": ec.tower.duplicate(), "rounds": ec.rounds}
 	return s
+
+# an enemy with this deck, for the Glass Duel
+static func mirror(run: Dictionary, defs: Array) -> Dictionary:
+	var c := Sim.tagCounts(defs)
+	var most := func(tags: Array): return Sim.ssort(tags.filter(func(t): return c.get(t, 0) > 0), func(a, b): return c[b] - c[a])
+	var sp := Sim.ssort(defs.filter(func(d): return d.kind == "spawner"), func(a, b): return spawnerPower(b) - spawnerPower(a))
+	var front := sp.filter(func(d): return d.unit.kind == "melee")
+	var first: Dictionary = front[0] if front.size() else sp[0]
+	var rest := sp.filter(func(d): return not is_same(d, first))
+	return {"mirror": true, "name": NAMES().mirror, "factions": most.call(GD.FACTIONS).slice(0, 2), "elements": most.call(GD.ELEMENTS),
+		"pool": defs.map(func(d): return d.id), "opening": [first.id, rest[0].id if rest.size() else first.id]}
 
 static func headStarts(entries: Array, defs: Array) -> Dictionary:
 	var h = {}
@@ -994,6 +1039,10 @@ static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -
 	var C = CFG()
 	run.inBattle = null
 	_tire(run, n, mine)
+	var dare = dareAt(run, n)
+	var sworn: Array = run.dare.keys if dare != null and dare.id == "oath" else []
+	if run.get("dare") != null: _endDare(run, n.id)
+	dare = dare.id if dare != null else ""
 	if won:
 		run.battles.won += 1
 	else:
@@ -1015,7 +1064,7 @@ static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -
 	if won:
 		var elite: bool = n.type == "elite"
 		var mid: bool = n.type == "midboss"
-		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0))
+		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
 		gain(run, c)
 		var relics = []
 		if elite or mid:
@@ -1027,8 +1076,19 @@ static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
-			if n.get("gauntlet", false):
+			if dare == "gauntlet":
 				run.offer.relicPicks = int(C.gauntletRelics)
+		match dare:
+			"oath":
+				var up: Array = run.pool.filter(func(e): return sworn.has(e.key) and headOf(e) < int(C.headMax))
+				for e in up: headStart(run, e)
+				run.offer.gained.heads = up.map(func(e): return e.key)
+			"duel": run.offer.prize = run.pool.map(func(e): return e.duplicate(true))
+			"headsman":
+				var gold := drawBuildings(run, "midboss")
+				var rolls := rollAll(run, gold)
+				run.offer.prize = range(gold.size()).map(func(i): return {"id": gold[i], "roll": rolls[i], "faction": BASE(gold[i]).faction, "element": BASE(gold[i]).element, "head": 0})
+		if dare != "": run.offer.dare = dare
 		log_(run, "Beat " + foe + (", the mid-run boss" if mid else "") + " (+" + jstr(c) + " " + NAMES().currency + ").")
 	else:
 		run.lives = maxi(0, int(run.lives) - 1)
@@ -1239,28 +1299,66 @@ static func headStart(run: Dictionary, e, where = null) -> bool:
 	return true
 
 # ---- events and the upgrade node ----
-# The events that change a rule (RUN.EVENTS), each with a gain and a cost, to take or to leave. eventWeights says how often each
-# comes up beside the "old" ones below (an upgrade or a new tag); 0 takes one out of the game. A run meets each of them once.
+# The dares (RUN.EVENTS): a harder next battle for a bigger prize, to take or to leave. eventWeights says how often each comes up
+# beside the "old" events below (an upgrade or a new tag); 0 takes one out of the game. A run meets each of them once, and has one
+# dare at a time. run.dare is the one taken: its id, the stops where that battle can be, and what it needs until then.
 static func eventOpen(run: Dictionary, id: String) -> bool:
-	if run.get("eventsMet") != null and run.eventsMet.has(id):
+	if run.get("eventsMet") != null and run.eventsMet.has(id) or run.get("dare") != null:
 		return false
+	var to := dareStops(run)
+	if to.is_empty(): return false
+	# co-op: the battle and the tower are the team's, so only a dare about your own deck
+	if run.get("team", false) and not (id in ["oath", "duel"]): return false
 	match id:
-		"gauntlet": return not run.get("team", false) and gauntletStops(run).size() > 0
+		"gauntlet": return to.any(func(n): return n.type != "elite")
+		"oath":
+			var can := oathCan(run)
+			return can.size() > int(CFG().oathKeep) and can.any(func(e): return isSpawner(e.id)) and can.filter(func(e): return headOf(e) < int(CFG().headMax)).size() >= int(CFG().oathKeep)
+		"duel": return run.pool.any(func(e): return isSpawner(e.id))
+		"headsman": return prizeCands(run).size() > 0
 	return true
 
-# the stops of the next battle on every way from here, when none of them is a boss: the floors in between hold no battle
-static func gauntletStops(run: Dictionary) -> Array:
+# the stops of the next battle on every way from here, or none when one of them is a boss
+static func dareStops(run: Dictionary) -> Array:
 	var at: Array = reachable(run)
+	var out := []
 	while at.size():
-		var here: Array = at.map(func(id): return node(run, id))
-		var fights: Array = here.filter(isFight)
-		if fights.size():
-			return [] if fights.any(func(n): return n.type in ["midboss", "boss"]) else fights
-		at = []
-		for n in here:
-			for id in n.next:
-				if not _has_num(at, id): at.append(id)
-	return []
+		var next := []
+		for id in at:
+			var n: Dictionary = node(run, id)
+			if isFight(n):
+				if n.type in ["midboss", "boss"]: return []
+				out.append(n)
+			else:
+				for to in n.next:
+					if not _has_num(next, to): next.append(to)
+		at = next
+	return out
+
+# the dare on this stop, if you go there next: its entry of RUN.EVENTS, else null
+static func dareAt(run: Dictionary, n):
+	if n == null or run.get("dare") == null or not _has_num(run.dare.stops, n.id): return null
+	return EVENT(run.dare.id)
+
+# the buildings that can swear the Oath of Three: all but one that sits out the next battle
+static func oathCan(run: Dictionary) -> Array:
+	return run.pool.filter(func(e): return e.key != resting(run))
+static func oathOk(run: Dictionary, keys) -> bool:
+	if typeof(keys) != TYPE_ARRAY or keys.size() != int(CFG().oathKeep): return false
+	var can := oathCan(run)
+	var got := can.filter(func(e): return keys.has(e.key))
+	return got.size() == keys.size() and got.any(func(e): return isSpawner(e.id))
+
+# the Headsman's Purse: Gold buildings, as the mid-run boss gives them
+static func prizeCands(run: Dictionary) -> Array:
+	return buildingCands(run, "midboss")
+
+# the battle is over, or the dare is void: a stop you didn't take is what it was before
+static func _endDare(run: Dictionary, at = null) -> void:
+	for id in run.dare.get("was", {}):
+		var n = node(run, int(id))
+		if n != null and (at == null or int(id) != int(at)): n.merge(run.dare.was[id], true)
+	run.dare = null
 
 static func makeEvent(run: Dictionary) -> Dictionary:
 	var w: Dictionary = CFG().eventWeights
@@ -1286,7 +1384,7 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 	if run.phase != "event" or ev == null or choice == null:
 		return false
 	if ev.kind == "bargain":
-		if not _strike(run, ev, choice.get("key")):
+		if not _strike(run, ev, choice):
 			return false
 		run.event = null
 		run.phase = "map"
@@ -1317,25 +1415,30 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 	run.phase = "map"
 	return true
 
-# takes a bargain: key is "yes"
-static func _strike(run: Dictionary, ev: Dictionary, key) -> bool:
-	if key != "yes":
+# takes a dare: key is "yes", and for the Oath of Three keys are the buildings sworn in
+static func _strike(run: Dictionary, ev: Dictionary, choice: Dictionary) -> bool:
+	if choice.get("key") != "yes" or ev.id == "oath" and not oathOk(run, choice.get("keys")):
 		return false
-	match ev.id:
-		"gauntlet":
-			for n in gauntletStops(run):
-				if n.type != "elite":
-					n.type = "elite"
-					n.erase("echo")
-					var mod = n.enemy.get("modifier")   # what the map says of this stop stays true
-					n.enemy = makeEnemy(run, n)
-					n.enemy.modifier = mod
-					var sp = tierRule(run, "spoils")
-					if sp != null: n.enemy.relic = _spoils(sp, n.enemy)
-				n.gauntlet = true
-			log_(run, ev.title + ": your next battle is an elite.")
-			return true
-	return false
+	var to := dareStops(run)
+	if to.is_empty(): return false
+	var dare := {"id": ev.id, "stops": to.map(func(n): return int(n.id))}
+	if ev.id == "oath": dare.keys = choice.keys.duplicate()
+	if not run.get("team", false):
+		for n in to: n.erase("echo")
+	if ev.id == "gauntlet":
+		dare.was = {}
+		for n in to:
+			if n.type == "elite": continue
+			dare.was[str(int(n.id))] = {"type": n.type, "enemy": n.enemy}
+			n.type = "elite"
+			var mod = n.enemy.get("modifier")   # what the map says of this stop stays true
+			n.enemy = makeEnemy(run, n)
+			n.enemy.modifier = mod
+			var sp = tierRule(run, "spoils")
+			if sp != null: n.enemy.relic = _spoils(sp, n.enemy)
+	run.dare = dare
+	log_(run, "Took a dare: " + ev.title + ".")
+	return true
 
 static func upgradeNode(run: Dictionary, key) -> bool:
 	if run.phase != "upgrade":
@@ -1390,6 +1493,12 @@ static func leave(run: Dictionary) -> bool:
 	run.phase = "map"
 	return true
 
+static func _wholeEnemy(en: Dictionary) -> void:
+	en.seed = int(en.seed); en.poolSize = int(en.poolSize)
+	if en.get("adv") != null:
+		en.adv.startLevel = int(en.adv.startLevel)
+		if en.adv.get("peak") != null: en.adv.peak.level = int(en.adv.peak.level)
+
 # JSON gives every number back as a float: the run's ids and counters go back to whole numbers
 static func fromSave(r: Dictionary) -> Dictionary:
 	for k in ["seed", "rng", "lives", "nextKey", "at", "inBattle", "shopsSeen", "tier"]:
@@ -1401,15 +1510,14 @@ static func fromSave(r: Dictionary) -> Dictionary:
 		if r.bag.has("bought"): r.bag.bought = int(r.bag.bought)
 	if r.get("battles") != null:
 		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
+	if r.get("dare") != null:
+		r.dare.stops = r.dare.stops.map(func(x): return int(x))
+		for was in r.dare.get("was", {}).values(): _wholeEnemy(was.enemy)
 	for row in r.map.floors:
 		for n in row:
 			n.id = int(n.id); n.floor = int(n.floor); n.col = int(n.col)
 			n.next = n.next.map(func(x): return int(x))
-			if n.get("enemy") != null:
-				n.enemy.seed = int(n.enemy.seed); n.enemy.poolSize = int(n.enemy.poolSize)
-				if n.enemy.get("adv") != null:
-					n.enemy.adv.startLevel = int(n.enemy.adv.startLevel)
-					if n.enemy.adv.get("peak") != null: n.enemy.adv.peak.level = int(n.enemy.adv.peak.level)
+			if n.get("enemy") != null: _wholeEnemy(n.enemy)
 	for e in r.pool:
 		e.head = int(e.get("head", 0))
 	if r.get("offer") != null:

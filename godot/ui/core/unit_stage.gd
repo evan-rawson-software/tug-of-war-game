@@ -1,7 +1,7 @@
 # The unit a building sends out, alive on the building's sheet (Evan, 2026-12-22: "display a little animated 3d model of
-# the unit and show it attacking so players can tell what the unit will be"): a small framed stage where the battle's
-# own model (battle_units.gd, the art set in use) stands on a patch of grass and strikes a practice dummy
-# over and over; archers, siege engines and casters send their shot at it.
+# the unit and show it attacking so players can tell what the unit will be"): a small framed stage where it moves in at its
+# own speed and strikes a practice dummy, over and over, seen from the battle's own camera angle (Evan, 2026-12-23).
+# stage_scenes.gd says what it plays, unit_stage_rig.gd plays it.
 #
 # One stage moves at a time, in one small SubViewport that every stage shares: the last one asked for has it and the
 # others show a still picture. It stops drawing while its stage is hidden and frees itself soon after the last one goes.
@@ -35,7 +35,7 @@ func setup(d: Dictionary, only_on: Control = null, lv := 1, way = null) -> Contr
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var back := ColorRect.new()       # until the first picture is drawn
-	back.color = Rig.HAZE.darkened(0.15)
+	back.color = Rig.GROUND
 	_inside(back)
 	_pic = TextureRect.new()
 	_pic.name = "Picture"
@@ -49,6 +49,10 @@ func setup(d: Dictionary, only_on: Control = null, lv := 1, way = null) -> Contr
 	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(frame)
 	return self
+
+# an ability's name at the foot of the picture while it shows, "" for none
+func caption(txt: String) -> void:
+	pass
 
 func _inside(t: Control) -> void:
 	t.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 7)

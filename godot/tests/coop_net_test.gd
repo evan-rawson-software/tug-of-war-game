@@ -123,6 +123,8 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		if sc.mode == "real":
 			var hb: Array = host.get("battle_hashes", [])
 			var gb: Array = g.get("battle_hashes", [])
+			if int(g.elements) < 1 or int(host.elements) != int(g.elements):
+				print("  the tower took an element in %d of player %d's battles, %d of the host's" % [int(g.elements), p, int(host.elements)]); f += 1
 			if gb.is_empty() or gb != hb.slice(0, gb.size()) or gb.size() < hb.size():
 				print("  player %d's battle fingerprints differ (%d vs %d rounds)" % [p, gb.size(), hb.size()]); f += 1
 	print("  %s: %s %s, %d battles, %d steps, %d battle rounds checked, %d KB sent by the host" % [sc.name, host.get("result"),
@@ -152,6 +154,7 @@ var pending_decide := false
 var errors := []
 var catch := Catch.new()
 var battles_fought := 0
+var elements := 0                   # battles whose tower took an element
 
 class Catch extends Logger:
 	var errors := []
@@ -244,6 +247,7 @@ func _choose(v: Dictionary) -> Array:
 	match str(v.phase):
 		"reward":
 			if o.get("relics") != null and o.relics.size(): return ["pick", ["relic", rng.randi_range(0, o.relics.size() - 1)]]
+			if o.get("prize") != null: return ["pick", ["prize", rng.randi_range(0, o.prize.size() - 1) if rng.randf() < 0.5 else -1]]
 			var x := rng.randf()
 			if x < 0.15 and o.canSkip: return ["skip", []]
 			if x < 0.4 and o.upgrades.size(): return ["pick", ["upgrade", rng.randi_range(0, o.upgrades.size() - 1)]]
@@ -264,6 +268,7 @@ func _choose(v: Dictionary) -> Array:
 			return ["leave", []]
 		"event":
 			var ev = v.event
+			if ev.kind == "bargain": return ["eventChoose", [{"key": "yes", "keys": v.pool.slice(0, 3).map(func(e): return e.key)}]] if rng.randf() < 0.6 and v.pool.slice(0, 3).any(func(e): return Run.isSpawner(e.id)) else ["leave", []]
 			var key = ev.keys[rng.randi_range(0, ev.keys.size() - 1)]
 			if ev.kind == "retag":
 				var e = Run.entry(v, key)
@@ -293,6 +298,8 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 		else:
 			session.battle_closed.call_deferred()   # no battle on the guests' side: the host's result comes as a view
 		return
+	if battles_fought == 1:   # gold enough in the first battle to bring the tower to its element
+		for o in [setup.opts.player] + setup.opts.coop.map(func(c): return c.player): o.gold = 1500
 	ctl = Ctl.new()
 	ctl.start(setup, {})
 	ctl.me = 2 * int(info.p)
@@ -304,6 +311,7 @@ func _process_battle() -> void:
 	ctl.advance(2.0)   # 40 ticks a frame: as fast as the frames come
 	var st: Dictionary = ctl.st
 	if st.phase == "over":
+		if ctl.tower_side().towerEl != "" and ctl.side().counts.get(ctl.tower_side().towerEl, 0) > 0: elements += 1
 		session.battle_closed()
 		ctl = null
 		_decide_soon()
@@ -319,6 +327,10 @@ func _process_battle() -> void:
 		ctl.start_round(); return
 	var s = ctl.side()
 	var x := rng.randf()
+	if ctl.needs_element():   # several players may ask at once: the first pick stands, the others are refused
+		ctl.choose_element(GD.ELEMENTS[rng.randi_range(0, 5)]); return
+	if battles_fought == 1 and ctl.tower_side().towerLvl < 5 and x < 0.6:
+		ctl.upgrade_tower(); return
 	if x < 0.1 and st.round > 1:
 		ctl.upgrade_mine(); return
 	if x < 0.15:
@@ -360,7 +372,7 @@ func _finish(why: String) -> void:
 		"p": p, "me": session.me, "why": why, "steps": steps, "errors": errors + catch.errors,
 		"phase": v.get("coop", {}).get("phase", ""), "result": v.get("coop", {}).get("result"),
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
-		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought,
+		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements,
 		"desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}
 	if p == 0:
