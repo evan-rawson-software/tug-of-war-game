@@ -65,6 +65,14 @@ func _glow_ground(x: float, z: float, rx: float, rz: float, c: Color, a: float) 
 	if a <= 0.01: return
 	fx.patches.add_xf(Transform3D(Basis.from_scale(Vector3(rx * 2.2, 1, rz * 2.2)), Vector3(x, 0.05, z)), Color(c, minf(1.0, a)))
 
+# stones thrown up round a point (from y up, out to R), falling back as k goes to 1
+func _rubble(at: Vector3, k: float, n: int, R: float, y: float) -> void:
+	for i in n:
+		var a := i * 2.399; var far := R * (0.55 + 0.45 * fmod(i * 0.618, 1.0)); var high := 1.4 + 1.8 * fmod(i * 0.377, 1.0)
+		var q := minf(1.0, k * (1.25 + 0.3 * fmod(i * 0.21, 1.0))); var s := (0.11 + 0.13 * fmod(i * 0.733, 1.0)) * minf(1.0, (1.0 - k) * 6.0)
+		var p := Vector3(at.x + cos(a) * (0.7 + far * q), maxf(0.08, y * (1.0 - q) + 4.0 * high * q * (1.0 - q)), at.z + sin(a) * (0.7 + far * q) * 0.9)
+		fx.stones.add_xf(Transform3D(Basis(Vector3(cos(a), 0.4, sin(a)).normalized(), k * 9.0 + i).scaled(Vector3(s, s * 0.75, s * 1.2)), p), Color("#6a6257") if i % 3 else Color("#4a443c"))
+
 func _glow(p: Vector3, s: float, c: Color, a: float) -> void:
 	if a <= 0.01: return
 	fx.glow.add(p, s, Color(c, minf(1.0, a)))
@@ -236,16 +244,16 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A + Vector3(0, 0.9, 0), s.col, 1.7, 0.22); fx.sparks(A + Vector3(0, 0.9, 0), s.col, 7, 2.2, 0.6, 0.09, 2.0, 1.4)
 		"wake":  # Slumber's end: the ground bursts round the Titan, more with each one
 			var n := minf(5.0, float(f.get("n", 1))); var R := 1.5 + 0.22 * n
-			fx.flash(Vector3(A.x, 0.6, A.z), Color("#e8d3a6"), 3.0 + 0.3 * n, 0.3); fx.sparks(Vector3(A.x, 0.3, A.z), Color("#8a7d68"), 16 + int(n) * 3, 6, 0.8, 0.2, -15, 1.9); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#c8f07a"), 10, 4, 0.7, 0.1, 1.5, 1.4)
+			fx.flash(Vector3(A.x, 0.6, A.z), Color("#e8d3a6"), 3.0 + 0.3 * n, 0.3); fx.sparks(Vector3(A.x, 0.6, A.z), Color("#c8f07a"), 18, 6, 0.8, 0.2, 1.5, 1.4)
 			for i in 14:
 				var a := i / 14.0 * TAU
-				_puff(Vector3(A.x + cos(a) * R, 0.2, A.z + sin(a) * R * 0.9), Vector3(cos(a) * 1.6, 0.8, sin(a) * 1.4), 1.0 + randf() * 0.4, 0.5, 1.3 + 0.1 * n, _c("dust"), 0.6)
+				_puff(Vector3(A.x + cos(a) * R, 0.2, A.z + sin(a) * R * 0.9), Vector3(cos(a) * 1.6, 0.8, sin(a) * 1.4), 1.1 + randf() * 0.4, 0.9, 1.9 + 0.12 * n, Color("#e9dcc0"), 0.9)
 			fx.shake(0.22 + 0.05 * n)
 		"tremor":  # Last tremor: the mountain comes down
-			fx.flash(Vector3(A.x, 0.7, A.z), Color("#e8d3a6"), 3.6, 0.28); fx.sparks(Vector3(A.x, 1.4, A.z), Color("#8a7d68"), 22, 7, 0.9, 0.22, -16, 1.6); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#fff1a0"), 10, 5, 0.5, 0.1, -3, 0.9)
+			fx.flash(Vector3(A.x, 0.7, A.z), Color("#e8d3a6"), 3.6, 0.28); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#fff1a0"), 10, 5, 0.5, 0.1, -3, 0.9)
 			for i in 12:
 				var a := i / 12.0 * TAU
-				_puff(Vector3(A.x + cos(a) * 0.8, 0.2, A.z + sin(a) * 0.8), Vector3(cos(a) * 3.2, 0.6, sin(a) * 3.0), 0.9 + randf() * 0.3, 0.5, 1.4, _c("dust"), 0.6)
+				_puff(Vector3(A.x + cos(a) * 0.8, 0.2, A.z + sin(a) * 0.8), Vector3(cos(a) * 3.2, 0.6, sin(a) * 3.0), 1.1 + randf() * 0.3, 0.9, 2.0, Color("#e9dcc0"), 0.9)
 			fx.shake(0.3)
 		_:
 			var u = _live(units, f.get("id"))
@@ -419,11 +427,13 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 		"wake":
 			var R := (2.6 + 0.3 * minf(5.0, float(f.get("n", 1)))) * _ease(k)
 			_ring(A.x, A.z, R, R * 0.9, _c("earth"), (1 - k) * 0.95); _glow_ground(A.x, A.z, R, R * 0.9, Color("#c8f07a"), (1 - k) * 0.4)
+			_rubble(A, k, 12 + int(minf(5.0, float(f.get("n", 1)))), 2.6, 0.0)
 			var k2 := maxf(0.0, (k - 0.3) / 0.7)
 			if k2 > 0: _ring(A.x, A.z, R * 0.7 * _ease(k2), R * 0.63 * _ease(k2), Color("#e0c48c"), (1 - k2) * 0.7)
 		"tremor":
 			var R := maxf(2.0, s.r)
 			_ring(A.x, A.z, R * L.SX * 1.15 * _ease(k), R * L.SZ * _ease(k), Color("#fff1a0"), (1 - k) * 0.95); _glow_ground(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#a88a5a"), (1 - k) * 0.5)
+			_rubble(A, k, 18, 3.4, 1.6)
 			var k2 := maxf(0.0, (k - 0.22) / 0.78)
 			if k2 > 0: _ring(A.x, A.z, R * L.SX * 0.8 * _ease(k2), R * L.SZ * 0.75 * _ease(k2), _c("earth"), (1 - k2) * 0.8)
 

@@ -16,7 +16,8 @@ PAINT = dict(PAINT)
 CX, CY = 0.0, 0.38            # the spire's foot, on the back tile and leaning into the front one
 CZ = 1.98                     # the middle of the crystal
 BONES = {'root': (None, (0, 0, 0)), 'body': ('root', (0, 0, 0)), 'crystal': ('body', (CX, CY, CZ)), 'posts': ('body', (0, 0, 0.3)),
-         'ch_L': ('body', (-1.0, -0.42, 1.0)), 'ch_R': ('body', (1.0, -0.42, 1.0)), 'ban': ('body', (0, 0.05, 1.08))}
+         'ch_L': ('body', (-1.0, -0.42, 1.0)), 'ch_R': ('body', (1.0, -0.42, 1.0)), 'ban': ('body', (0, 0.05, 1.08)),
+         'rings': ('body', (0, -0.48, 0.13))}   # lod.py keeps posts, chimes, crystal and rings whole
 
 
 def crystal(u, bone, c, r, h, n=6, mat='glow', core='glowW'):
@@ -25,6 +26,12 @@ def crystal(u, bone, c, r, h, n=6, mat='glow', core='glowW'):
     prof = [(0.0, -h * 0.5), (r * 0.8, -h * 0.22), (r, h * 0.02), (r * 0.72, h * 0.24), (0.0, h * 0.5)]
     u.lathe(mat, bone, prof, c, n=n, smooth=False)
     if core: u.lathe(core, bone, [(p * 0.55, q * 0.8) for p, q in prof], (x, y - r * 0.55, z), n=4, smooth=False)
+
+
+def ripple(u, r, w, c, n=16):
+    """A flat ring of light lying on a floor or a pool."""
+    P = [(c[0] + math.cos(2 * math.pi * i / n) * q, c[1] + math.sin(2 * math.pi * i / n) * q, c[2]) for q in (r - w, r + w) for i in range(n)]
+    u.poly('glow', 'rings', P, [(i, n + i, n + (i + 1) % n, (i + 1) % n) for i in range(n)])
 
 
 def harp(u, sx):
@@ -54,7 +61,7 @@ def harp(u, sx):
     px, py = sx * 0.92, -0.47
     u.cyl('stone', 'body', 0.31, 0.29, 0.09, (px, py, 0.06), n=14, bevel=0.012); u.torus('moon', 'body', 0.275, 0.032, (px, py, 0.11), seg=16, rseg=5)
     u.cyl('ice', 'body', 0.26, 0.26, 0.02, (px, py, 0.11), n=14)
-    for r_ in (0.1, 0.19): u.torus('glow', 'body', r_, 0.014, (px, py, 0.122), seg=14, rseg=3)
+    for r_ in (0.09, 0.185): ripple(u, r_, 0.017, (px, py, 0.126))
     leaf_cluster(u, 'body', (sx * 1.24, -0.2, 0.12), 0.12, seed=4 + sx, seg=7, n=2)
     for k in range(3): u.ball('glowW', 'body', 0.03, (sx * (1.16 + 0.07 * k), -0.16 - 0.05 * (k % 2), 0.22), seg=5, rings=3)
     crystal(u, 'body', (sx * 0.62, -0.12, 0.2), 0.055, 0.42, core=None); crystal(u, 'body', (sx * 0.71, -0.17, 0.13), 0.04, 0.28, core=None)
@@ -93,7 +100,7 @@ def build(u):
     u.limb('bark', 'body', (CX, CY - 0.14, 1.09), (CX, CY - 0.36, 1.09), 0.022, n=5); banner(u, 'ban', (CX, CY - 0.35, 1.08), 0.26, 0.44)
     # --- the singers' stage in front: a round step, rings of light like a struck note, two lantern flowers ---
     u.cyl('stone', 'body', 0.36, 0.34, 0.08, (0, -0.48, 0.05), n=16, bevel=0.012); u.cyl('moon', 'body', 0.31, 0.3, 0.05, (0, -0.48, 0.11), n=16, bevel=0.008)
-    for r_, w in ((0.09, 0.02), (0.17, 0.016), (0.25, 0.012)): u.torus('glow', 'body', r_, w, (0, -0.48, 0.137), seg=18, rseg=3)
+    for r_, w in ((0.08, 0.024), (0.165, 0.019), (0.25, 0.014)): ripple(u, r_, w, (0, -0.48, 0.142))
     for i, y in enumerate((-0.12, -0.03)): u.box('stoneD' if i else 'stone', 'body', (0.34 - 0.04 * i, 0.1, 0.09 + 0.05 * i), (0, y, 0.06 + 0.02 * i), bevel=0.012, seg=1)
     for sx in (-1, 1):
         x = sx * 0.4; curve(u, 'leaf', 'posts', bez((x, -0.78, 0.03), (x * 1.12, -0.74, 0.34), (x * 0.82, -0.7, 0.44), 4), 0.024, 0.016, n=5)

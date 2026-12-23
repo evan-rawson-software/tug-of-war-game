@@ -22,7 +22,7 @@ const Looks := preload("res://godot/battle/unit_looks.gd")
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
-const SIZE := {"ironhide": 0.82, "the_ashen_warlord": 2.1, "the_headsman": 1.9}
+const SIZE := {"ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 2.1, "the_headsman": 1.9}
 const MODEL := {"the_ashen_warlord": "wight", "the_headsman": "grunt"}    # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands

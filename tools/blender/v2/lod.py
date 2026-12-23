@@ -42,8 +42,8 @@ KEEP_BOX = {'a_frost': [(0.72, 1.28, 0.42, 0.58, 1.02, 9)], 'a_earth': [(-1.45, 
             'b_fire': [(-0.1, 0.32, -0.2, 0.0, 0.05, 9)], 'b_earth': [(0.4, 0.8, 0.22, 0.4, 0.48, 9), (-0.42, 0.46, -0.8, -0.3, 0.3, 0.86)], 'b_shadow': [(-0.3, 0.1, 0.6, 0.8, 0.15, 9)],
             'b_storm': [(0.12, 0.5, 0.28, 0.48, -0.1, 9), (-1.1, -0.9, 0.9, 1.1, 1.4, 9)], 'b_frost': [(-1.85, -1.38, 0.4, 0.6, 0.7, 9)], 'b_light': [(0.05, 0.42, 0.64, 0.84, 0.25, 9)]}
 NEW_TILES = {'a_light': 2600, 'b_light': 3400, 'a_earth': 5400, 'a_storm': 5400, 'b_fire': 4000, 'a_fire': 6200, 'b_frost': 6400, 'b_storm': 5000}
-KEEP.update({'c_spire': ('ch_', 'posts', 'crystal'), 'c_cradle': ('head', 'posts', 'hook'), 'spiresinger': ('chimes', 'gem', 'staff'), 'stone_titan': ('head', 'beard')})
-KEEP_SHARES.update({'c_spire': 0.42, 'c_cradle': 0.35, 'spiresinger': 0.3})
+KEEP.update({'c_spire': ('ch_', 'posts', 'crystal', 'rings'), 'c_cradle': ('head', 'posts', 'hook'), 'spiresinger': ('chimes', 'gem', 'staff'), 'stone_titan': ('head', 'beard')})
+KEEP_SHARES.update({'c_spire': 0.46, 'c_cradle': 0.35, 'spiresinger': 0.3})
 KEEP_SHARES.update({'b_earth': 0.45, 'b_storm': 0.42, 'b_shadow': 0.4, 'b_fire': 0.35, 'decoy': 0.42, 'burrowback': 0.4})
 BIG |= {'stone_titan', 'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 # units with their own budget: the Beastkin and the Automata have more parts than the older foot units, the siege engines many
