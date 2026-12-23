@@ -43,6 +43,7 @@ func _map(all: Array) -> void:
 				var tw = Run.twist(n)
 				ok((tw != null) == (act == 2 and n.type in ["battle", "elite"]), "seed %d floor %d: a twist on every fight of act two and nowhere else" % [s, n.floor])
 				if tw == null: continue
+				ok(tw.on, "only twists that are on are dealt")
 				ok(not here.has(tw.id), "two stops of one floor have different twists")
 				here[tw.id] = true
 				fights += 1
@@ -54,6 +55,7 @@ func _map(all: Array) -> void:
 	ok(repeats == 0, "%d of %d fights are followed by the same twist" % [repeats, fights])
 	# an off switch each, and all of them off leaves the rest of the map as it is
 	var with := Run.newRun(77)
+	var was := all.map(func(t): return t.on)
 	all[0].on = false
 	var less := Run.newRun(77)
 	ok(less.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null or Run.twist(n).id != all[0].id)), "a twist that is off is not dealt")
@@ -61,7 +63,7 @@ func _map(all: Array) -> void:
 	var none := Run.newRun(77)
 	ok(none.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null)), "all off: no twists")
 	ok(strip(with.map) == strip(none.map) and with.rng == none.rng and JSON.stringify(with.shop) == JSON.stringify(none.shop), "twists change nothing else in a run")
-	for t in all: t.on = true
+	for i in all.size(): all[i].on = was[i]
 	# the battle gets the stop's twist, in co-op too; an Echo's battle doesn't
 	var stop = null
 	for row in with.map.floors: for n in row: if stop == null and Run.twist(n) != null: stop = n

@@ -33,7 +33,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 
 ## Battle twists
 
-Every battle and elite between the mid-run boss and the last boss is fought under one rule, the same for both sides. Its badge is on the stop from the start of the run, its text in the stop's pop-up, and in battle a chip under the round (hover it for the text). They are `RUN.TWISTS` in `game_data.json`; `"on": false` leaves one out of new runs. Names and numbers are Claude's.
+Every battle and elite between the mid-run boss and the last boss is fought under one rule, the same for both sides. Its badge is on the stop from the start of the run, its text in the stop's pop-up, and in battle a chip under the round (hover it for the text). They are `RUN.TWISTS` in `game_data.json`; `"on": false` leaves one out of new runs. The nine below are on. Names and numbers are Claude's.
 
 | Twist | The rule | What it asks of a build |
 |---|---|---|
@@ -46,7 +46,8 @@ Every battle and elite between the mid-run boss and the last boss is fought unde
 | Rust Moon | Every unit counts as Unarmored | Slashing; Magic is at its worst |
 | Restless Dead | Every unit that falls rises as a skeleton (110 health, 11 damage) for the other side | Few strong units, not swarms |
 | Gathered Banners | Every faction and element in a base counts 1 higher | Placing the building that reaches 2, 4 or 6 |
-| Crumbling Walls | Both towers start with 50% of their life | Speed over saving |
+
+A tenth, Crumbling Walls (both towers start with 50% of their life), is built but off: it changed fights the least, and Evan left it out (2026-12-22).
 
 - `godot/sim/twists.gd` deals them: never two alike on one floor or one after the other on a road, and with random numbers of its own, so the rest of a seed's run is the same with or without them. A stop's twist is `node.enemy.modifier`; `Run.twist(node)` gives its name and text.
 - Any battle can have any of them, several at once: `Sim.newBattle(ids, enemy, {"twists": ["fog", "rust"]})`. What each does is in `sim.gd` (`st.twists`, `side.twists`).

@@ -9,8 +9,6 @@ Standing rule from the owner (2026-12-17): names for buildings, units and anythi
 ## Decided, not built yet
 Evan's picks of 2026-12-21 and 22 (Toronto time) for features that are being built on their own branches. None of this is in the game on `main`. Each branch merges only on his yes, and then moves its lines into the sections below.
 
-**Battle twists**: one rule for each second-half fight, shown on the map (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas for the critic's score). Ten are drafted and built on the branch `battle-twists`; names and numbers are Claude's. Which ones stay is his pick, not made yet. See `docs/run-layer.md`, "Battle twists".
-
 **Two more factions**: Beastkin and Automata, 12 buildings in all (Evan, 2026-12-22: "Both now"; names by Claude). This replaces the 2026-12-18 study's advice to hold off on new factions.
 
 ## Concept
@@ -298,6 +296,7 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 - Losing a battle (not the boss) pays a little run currency, so a run going badly can still shop. The amount is undecided (the demo uses 10 as a placeholder, against 25 for a normal win). Evan's words, 2026-12-17: "Losses pay a little".
 - Leaving a battle partway through a run counts as a loss (a life lost and the loss pick; the run ends if it was the boss or the last life). Evan's words, 2026-12-17: "Counts as a loss". Reloading or closing the page during a battle counts as a loss the same way (Evan, 2026-12-17: "Counts as a loss").
 - Meta progression: unlock new buildings and difficulty tiers only (no permanent power). New buildings unlock through account level (experience from every run). Difficulty tiers add stacking modifiers, one new rule per tier, ascension style.
+- Battle twists (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas for the critic's score, then "Put the nine in"): every battle and elite between the mid-run boss and the last boss is fought under one rule, the same for both sides, shown on the map from the start of the run. Nine are in the game: Tight Quarters, Ley Line, Thick Fog, Scorched Ground, Masons' Strike, Empty Veins, Rust Moon, Restless Dead and Gathered Banners. Crumbling Walls was left out, because it changed fights the least. What each does: `docs/run-layer.md`, "Battle twists".
 
 ## Platform and presentation
 - Unit looks (Evan, 2026-12-22): "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that". Built: metal for rarity, element power for level, on every unit (`docs/unit-looks.md`). He said "Looks good" to the strength.
