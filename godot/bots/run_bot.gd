@@ -15,6 +15,8 @@ const Smart := preload("res://godot/bots/smart_bot.gd")
 # what the smart player may be told to do; sims.gd can change any of them
 const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
+	"aether": 0.05,     # what it is worth that a building comes as Aether
+	"aether_first": false,  # the first spawner it buys comes as Aether, to measure a run with one
 	"aim": 9,           # with this many buildings it takes a head start over another building
 	"per": 0.15,        # the starting shop: what one more building is worth
 	"keep": 0.0,        # the starting shop: what 100 crowns kept for the run are worth
@@ -150,7 +152,7 @@ func _init(options := {}) -> void:
 func rate(id: String) -> float:
 	return bot.rate(GD.DEF[id]) - (9.0 if id == o.ban else 0.0)
 func worth(roll) -> float:
-	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) if roll != null else 0.0
+	return o.roll * (sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0)) - 1) + (float(o.aether) if Run.isAether(roll) else 0.0) if roll != null else 0.0
 
 # ----- the inventory: it packs everything again when a building has no free place as things lie, as a player would -----
 func packed(ids: Array, open: int) -> Variant:
@@ -181,7 +183,7 @@ func room_for(id: String, roll) -> Variant:
 	if fits(id): return ""
 	var v := rate(id) + worth(roll) - 0.02
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
-	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + 0.06 * int(e.head) + (0.02 if Run.isSpawner(e.id) else 0.0)
+	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + 0.06 * int(e.head) + (0.02 if Run.isSpawner(e.id) else 0.0)
 	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)) and fits(id, e.key))
 	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
 
@@ -255,6 +257,7 @@ func reward(rec: Dictionary) -> void:
 		take(func(l): return Run.pick(run, "prize", j, l), off.prize[j].id, off.prize[j].get("roll"))
 		return
 	var rolls: Array = range(off.buildings.size()).map(func(i): return off.rolls[i] if off.get("rolls") != null else null)
+	rec.aether[0] += rolls.filter(Run.isAether).size()
 	var can: Array = range(off.buildings.size()).filter(func(i): return room_for(off.buildings[i], rolls[i]) != null)
 	if can.is_empty() and off.canSkip:
 		if off.upgrades.size():
@@ -354,6 +357,7 @@ func bargain(rec: Dictionary) -> void:
 
 func market(rec: Dictionary) -> void:
 	var it: Array = run.shop.items
+	rec.aether[0] += it.filter(func(x): return Run.isAether(x.get("roll"))).size()
 	note_relics(rec, "first market" if run.shopsSeen == 1 else "market", it.filter(func(x): return x.kind == "relic").map(func(x): return x.id))
 	if o.room:
 		for q in int(Bag.cfg().perShop):
@@ -406,13 +410,15 @@ func play(seed_value: int) -> Dictionary:
 		var e = Run.addToPool(run, o.force)
 		if e == null: push_error("no such building: " + o.force)
 		else: forced = e.key
-	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "died": null, "offers": [], "events": []}
+	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "died": null, "offers": [], "events": [], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
 	for step in 500:
 		match run.phase:
 			"over": break
 			"reward": reward(rec)
 			"start-shop":
+				rec.aether[0] += run.shop.items.filter(func(x): return Run.isAether(x.roll)).size()
 				start_shop()
+				if o.aether_first: run.pool[_find(run.pool, func(e): return Run.isSpawner(e.id))].element = GD.AETHER
 				rec.start = pool_ids()
 				Run.leave(run)
 			"map":
@@ -443,6 +449,7 @@ func play(seed_value: int) -> Dictionary:
 			"loadout": battle(rec)
 	rec.result = run.result
 	rec.pool = pool_ids()
+	rec.aether[1] = run.pool.filter(func(e): return e.element == GD.AETHER).size()
 	rec.relics = run.relics.duplicate()
 	rec.lives = int(run.lives)
 	rec.open = int(run.bag.open)
