@@ -212,6 +212,12 @@ class Unit:
 			tt = 0.15
 		return act(dt, elves, swift, L)
 
+	# How near it has to be to strike this one. Range is measured between middles, and bodies are pushed apart till they only touch: two
+	# big ones (a Titan and the Warlord) would stand chest to chest out of each other's reach, so whoever touches its target can hit it
+	func reachOf(e: Unit) -> float:
+		var touch := rad + e.rad + 0.1
+		return rng if rng > touch else touch
+
 	func act(dt: float, elves: int, swift: float, L: float) -> int:
 		var f := (1 - slowP if slowT > 0 else 1.0) * (swift if elves >= 4 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
 		cd -= dt * f
@@ -219,7 +225,7 @@ class Unit:
 			var dx: float = tg.pos - pos
 			var dy: float = tg.lat - lat
 			var d := sqrt(dx * dx + dy * dy)
-			if d <= rng:
+			if d <= rng or d <= reachOf(tg):
 				return 2 if cd <= 0 else 1
 			var k := spd * f * dt / d
 			pos += dx * k
@@ -2882,7 +2888,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var lat0: float = u.lat
 		if u.trTrample and tgt != null and small(u, tgt):
 			# Trample: a small enemy doesn't stop it; it hits what it passes and walks on, to the tower's edge
-			if dist(tgt, u) <= u.rng and u.cd <= 0:
+			if dist(tgt, u) <= u.reachOf(tgt) and u.cd <= 0:
 				attack(st, u, tgt)
 				u.cd = u.ivl
 			if absf(tp - u.pos) > u.rng: u.pos += dir * u.spd * f * C("trampleSpd") * dt
@@ -2894,7 +2900,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 				u.pos += (tgt.pos - u.pos) * lk
 				u.lat += (tgt.lat - u.lat) * lk
 				d = 1.5
-			if d <= u.rng:
+			if d <= u.reachOf(tgt):
 				if u.cd <= 0:
 					attack(st, u, tgt)
 					u.cd = u.ivl
