@@ -29,7 +29,7 @@ const DEFAULTS := {
 	"stack": false,     # every head start goes to one spawner
 	"relics": [],       # relics it starts with
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
-	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them; else only with every life left
+	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
 	"dare": "",         # this dare (RUN.EVENTS) lies on the battles of the floors in dare_on, met or not
 	"dare_on": [3, 8],
 	"dare_gift": false, # and it only gets the prize: the battle is the usual one
@@ -348,9 +348,33 @@ func best_three() -> Array:
 func worth_of(e: Dictionary) -> float:
 	return rate(e.id) + worth(e.get("roll")) + 0.1 * int(e.head)
 
-# takes a dare with every life left
+# what taking this dare is worth: its prize for this deck, against how much likelier it makes a loss (measured, and for the
+# Oath how much of the deck stays home) times what a life is worth now
+const DARE_RISK := {"gauntlet": 0.1, "headsman": 0.1, "duel": 0.25, "oath": 0.4, "hourglass": 0.4}
+func dare_worth(id: String) -> float:
+	if o.deals != "": return 1.0 if o.deals == "all" or o.deals == "lives" and run.lives >= 3 else -1.0
+	var risk: float = DARE_RISK.get(id, 0.3)
+	var prize := 1.0
+	match id:
+		"hourglass": prize = 0.9 if run.crowns < 60 else 0.6
+		"headsman": prize = 1.0 if free_tiles() >= 6 else 0.7   # else it has to sell for the room
+		"duel": prize = 1.0 if free_tiles() >= 5 else 0.4
+		"oath":
+			var can := Run.oathCan(run)
+			if can.size() < int(Run.CFG().oathKeep): return -1.0
+			var three := best_three()
+			var all := 0.0
+			var kept := 0.0
+			for e in can:
+				var v := maxf(0.1, 1.0 + worth_of(e))
+				all += v
+				if e.key in three: kept += v
+			risk = 0.7 * (1.0 - kept / all)
+			prize = 0.45 * can.filter(func(e): return e.key in three and Run.headOf(e) < int(Run.CFG().headMax)).size()
+	return prize - 2.0 * risk * [5.0, 5.0, 2.0, 1.0][clampi(int(run.lives), 0, 3)]
+
 func bargain(rec: Dictionary) -> void:
-	var yes: bool = o.deals == "all" if o.deals != "" else run.lives >= 3
+	var yes := dare_worth(run.event.id) > 0
 	rec.events.append([run.event.id, yes])
 	if yes: Run.eventChoose(run, {"key": "yes", "keys": best_three()})
 	else: Run.leave(run)
@@ -395,19 +419,26 @@ static func _find(list: Array, ok: Callable) -> int:
 		if ok.call(list[i]): return i
 	return -1
 
-# where next: an anvil, then a market with crowns to spend, an event, a battle; elites only with every life left
+# where next: an anvil, then a market with crowns to spend, an event, a battle; elites only with every life left. A dare at the
+# Proving Ground that is worth it draws it from two stops away, and one that isn't is passed by
 func way() -> Variant:
+	var held := Run.provingDare(run)
+	var drawn := held != "" and dare_worth(held) > 0
+	var near := func(id): return drawn and Run.node(run, id).next.any(func(a): return Run.node(run, a).has("dare") or Run.node(run, a).next.any(func(b): return Run.node(run, b).has("dare")))
 	var score := func(id):
 		match Run.node(run, id).type:
 			"upgrade": return 3.0
 			"shop": return 2.5 if run.crowns >= 50 else 1.0
-			"event": return 2.0
+			"event":
+				var n: Dictionary = Run.node(run, id)
+				if n.has("dare"): return 3.1 if dare_worth(n.dare) > 0 else 0.5   # the Proving Ground: to it, or around it
+				return 2.0
 			"battle": return 1.0
 			"elite": return 0.8 if run.lives >= 3 else 0.0
 		return 0.0
 	var best := [-1.0, null]
 	for id in Run.reachable(run):
-		var v: float = score.call(id) + 0.01 * r.next()   # any of the equals
+		var v: float = score.call(id) + (0.6 if near.call(id) else 0.0) + 0.01 * r.next()   # any of the equals
 		if v > best[0]: best = [v, id]
 	return best[1]
 

@@ -1,7 +1,7 @@
 # Screenshots of the dares met at events, on the map, in battle and in rewards (not a test).
 # Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics or oath]
+#     -s godot/ui/tools/event_shots.gd -- --instant --out /some/dir [--only name] [--part events, map, prizes, battle, relics, oath or proving]
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -67,7 +67,24 @@ func _go() -> void:
 			for k in 3: main.screen._shelf.select(k, true)
 			await settle(0.3)
 		await shot("event_" + e.id)
+	# the Proving Ground on a fresh map, its pop-up from afar and from next to it
+	if part in ["", "proving"]:
+		for sd in [3, 11]:
+			main.run = Run.newRun(sd)
+			for id in ["u_shadow", "e_shadow", "o_shadow", "u_storm"]: Run.addToPool(main.run, id)
+			Run.leave(main.run)
+			main.go(); await settle()
+			var at: Dictionary
+			for row in main.run.map.floors:
+				for n in row:
+					if n.has("dare"): at = n
+			main.screen._scout(at.id); await settle(1.2); await shot("proving_%d" % sd)
+			var from: Dictionary = main.run.map.floors[at.floor - 1].filter(func(p): return p.next.has(at.id) and p.next.size() > 1)[0]
+			main.run.at = from.id; main.run.visited = [from.id]
+			main.go(); await settle(); await shot("proving_near_%d" % sd)
+			main.screen._scout(at.id); await settle(1.0); await shot("proving_near_pop_%d" % sd)
 	# the dare on the map, and its stop's pop-up
+	main.run = run
 	var clean: Dictionary = main.run.duplicate(true)
 	for id in ["duel", "hourglass"] if part in ["", "map"] else []:
 		main.run = clean.duplicate(true)

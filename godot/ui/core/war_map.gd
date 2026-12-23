@@ -277,7 +277,8 @@ func _road(k: Vector2i, st: String) -> void:
 
 func _stop(id: int) -> void:
 	var p := stop_pos(id)
-	var t: String = "echo" if _node[id].get("echo") != null else str(_node[id].type)
+	var proving: bool = _node[id].has("dare")   # the Proving Ground: its own mark, and its dare's badge like a stop a dare lies on
+	var t: String = "echo" if _node[id].get("echo") != null else "proving" if proving else str(_node[id].type)
 	var s: String = _state[id]
 	var sel: bool = _d.get("sel") != null and int(_d.sel) == id
 	var lit: bool = s == "next" or sel or hover == id
@@ -299,7 +300,7 @@ func _stop(id: int) -> void:
 		if sel: draw_arc(p, r + 11, 0, TAU, 64, Color("#fffbe8"), 6, true)   # the one the pop-up is about
 	draw_circle(p + Vector2(0, 3), r + 1, Color(0.1, 0.05, 0.02, 0.35 * a), true, -1, true)
 	draw_circle(p, r, Color(INK, a), true, -1, true)
-	draw_circle(p, r - 3, Color(PAPER, a), true, -1, true)
+	draw_circle(p, r - 3, Color(GOLD if proving else PAPER, a), true, -1, true)
 	draw_circle(p, r - 6, Color(face.lerp(Color("#8d7a5c"), 0.45) if s == "done" else face, a), true, -1, true)
 	var z := Vector2.ONE * r * 1.22
 	draw_texture_rect(Icons.map_glyph(t), Rect2(p - z / 2, z), false, Color(1, 1, 1, a))
@@ -308,6 +309,7 @@ func _stop(id: int) -> void:
 		var w := Vector2.ONE * (54.0 if r > 40 else 47.0)
 		draw_texture_rect(Icons.twist(tw.id, 96), Rect2(p + Vector2(r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
 	var dare = Run.dareAt(_d.run, _node[id]) if _d.get("run") != null else null   # and a dare's, on the other one
+	if proving: dare = Run.EVENT(_node[id].dare)
 	if dare != null and s != "done":
 		var w := Vector2.ONE * (56.0 if r > 40 else 48.0)
 		draw_texture_rect(Icons.dare(dare.id, 96), Rect2(p + Vector2(-r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))

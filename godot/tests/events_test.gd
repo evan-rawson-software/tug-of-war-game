@@ -5,6 +5,7 @@ extends "res://godot/tests/test.gd"
 const Icons := preload("res://godot/ui/core/icons.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
+const Coop := preload("res://godot/run/coop.gd")
 const FROM := [2, 7, 10, 12]   # the event floors that lead to battles
 
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
@@ -31,7 +32,7 @@ func dare(r: Dictionary, id: String, f := 7, keys = null) -> Dictionary:
 	return Run.battleSetup(r, r.pool.map(func(e): return e.key))
 
 func run() -> bool:
-	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _hourglass() and _together() and _saved() and _texts()
+	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _hourglass() and _together() and _saved() and _proving() and _texts()
 
 func _offers() -> bool:
 	var C := Run.CFG()
@@ -76,8 +77,14 @@ func _switches() -> bool:
 	w.merge(was, true)
 	return true
 
+# takes the Proving Ground off a map, for tests about the other events
+func plain(r: Dictionary) -> Dictionary:
+	for row in r.map.floors:
+		for n in row: n.erase("dare")
+	return r
+
 func _once() -> bool:
-	var r := fresh(3)
+	var r := plain(fresh(3))
 	r.at = r.map.floors[7][0].id
 	var seen := []
 	for k in 200:
@@ -86,7 +93,7 @@ func _once() -> bool:
 			ok(not seen.has(ev.id), "each dare once a run")
 			seen.append(ev.id)
 	ok(seen.size() == GD.RUN.EVENTS.size(), "every dare comes up")
-	var t := fresh(4)
+	var t := plain(fresh(4))
 	t.team = true
 	t.at = t.map.floors[7][0].id
 	seen = []
@@ -95,7 +102,7 @@ func _once() -> bool:
 		if ev.kind == "bargain": seen.append(ev.id)
 	seen.sort()
 	ok(seen == ["duel", "oath"], "a team meets only the dares about your own deck: %s" % [seen])
-	var p := fresh(5)
+	var p := plain(fresh(5))
 	dare(p, "hourglass")
 	p.phase = "map"
 	ok(not GD.RUN.EVENTS.any(func(e): return Run.eventOpen(p, e.id)), "one dare at a time")
@@ -329,6 +336,70 @@ func _saved() -> bool:
 	return true
 
 # the numbers a dare's words say are the rules'
+# the Proving Ground: one dare between the two bosses that the map names from the start, with a road to it and one around it
+func _proving() -> bool:
+	var plan: Array = Run.CFG().floorPlan
+	var seen := {}
+	var made := 0
+	for s in 300:
+		var r := Run.newRun(s)
+		var spots := []
+		for row in r.map.floors:
+			for n in row:
+				if n.has("dare"): spots.append(n)
+		ok(spots.size() == 1, "one on map %d" % s)
+		var n: Dictionary = spots[0]
+		seen[n.dare] = seen.get(n.dare, 0) + 1
+		ok(n.type == "event" and n.floor > plan.find("midboss") and n.floor < plan.rfind("camp"), "an event between the bosses")
+		var before: Array = r.map.floors[n.floor - 1].filter(func(p): return p.next.has(n.id))
+		ok(before.any(func(p): return p.next.size() > 1), "a stop before it has another road")
+		ok(Run.provingDare(r) == n.dare, "the run knows its dare")
+		# without it the same seed makes the same map, but for that one stop
+		GD.RUN.PROVING.on = false
+		var q := Run.newRun(s)
+		GD.RUN.PROVING.on = true
+		var was: Dictionary = Run.node(q, n.id)
+		made += int(was.type != "event")
+		ok(Run.provingDare(q) == "" and q.rng == r.rng and was.next == n.next, "nothing else moves")
+		was.type = "event"; was.dare = n.dare
+		ok(str(q.map) == str(r.map), "the rest of the map is the same")
+		# you get what the map says
+		var g := fresh(s)
+		var m: Dictionary = Run.node(g, n.id)
+		g.at = before[0].id; g.phase = "map"
+		ok(Run.travel(g, m.id) and g.event.kind == "bargain" and g.event.id == m.dare, "the stop holds the dare on the map")
+		if s < 30:
+			var back := Run.fromSave(JSON.parse_string(JSON.stringify(g)))
+			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
+	ok(seen.size() == Run.GD.RUN.EVENTS.size() and seen.values().min() > 30, "every dare comes: %s" % seen)
+	ok(made < 60, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
+	# no other event of the run offers the same dare
+	var r := fresh(7)
+	var kept := Run.provingDare(r)
+	for i in 200:
+		r.at = r.map.floors[2][0].id
+		r.eventsMet = []
+		var ev := Run.makeEvent(r)
+		ok(ev.get("id", "") != kept, "that one waits at the Proving Ground")
+	# a deck that can't take it gets another dare
+	r = fresh(11, ["u_shadow", "e_shadow"])
+	var at: Dictionary
+	for row in r.map.floors:
+		for n in row:
+			if n.has("dare"): at = n
+	at.dare = "oath"; r.at = at.id
+	var ev := Run.makeEvent(r)
+	ok(ev.kind == "bargain" and ev.id != "oath", "two buildings can't swear the Oath: " + str(ev.get("id")))
+	# co-op: a dare the team can take, on the map they share
+	for s in 40:
+		var c: Dictionary = Coop.newCoop(s, ["A", "B"])
+		var d := []
+		for row in c.map.floors:
+			for n in row:
+				if n.has("dare"): d.append(n.dare)
+		ok(d.size() == 1 and d[0] in Run.TEAM_DARES, "one for the team")
+	return true
+
 func _texts() -> bool:
 	var C := Run.CFG()
 	for x in [["gauntlet", "take %d relics" % int(C.gauntletRelics)], ["oath", "%d buildings" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)]]:

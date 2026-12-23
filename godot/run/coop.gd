@@ -69,6 +69,8 @@ static func newCoop(seed_value, names: Array, leaders := []) -> Dictionary:
 	var n: int = maxi(1, mini(MAX, names.size()))
 	# the shared map comes from a run made only for it; its enemies get one more base for every extra player
 	var holder = Run.newRun(s)
+	holder.team = true
+	Run.provingGround(holder, holder.map.floors)   # a dare a team can take
 	for row in holder.map.floors:
 		for node in row:
 			if node.get("enemy") != null:
