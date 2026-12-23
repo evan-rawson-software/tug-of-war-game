@@ -90,6 +90,20 @@ def air(x,wet=.12,size=.35,dark=4500,pre=.012,seed=5):
         w=noise(r,size,lambda t,f: np.exp(-6.91*t/size*(1+(f/dark)**1.1))*np.clip(t/.02,0,1)/(1+(f/dark)**2)**.5*np.clip(f/180,0,1)); w/=np.abs(w).max()
         q[n_(pre):n_(pre)+n]+=w*.8; _IR[key]=q/np.sqrt((q**2).sum())
     h=_IR[key]; y=wet*signal.fftconvolve(x,h); y[:len(x)]+=x; return y
+def nz(x): return x/np.abs(x).max()
+def voice(r,sec,f0,form,noisy,rough,amp,sub=.6):
+    # a throat: pulses of air through a mouth that opens and shuts. f0, form (list of (f(t),width,level)) and amp are curves
+    n=n_(sec); f=f0*slow(r,sec,55,.07); ph=np.cumsum(f)/SR; k=np.floor(ph).astype(int); jit=r.u(1-rough,1.,k.max()+2); jit[1::2]*=1-sub*rough
+    x=ph%1; src=np.where(x<.6,np.sin(np.pi*x/.6)**2,0); src=np.diff(src*jit[k],prepend=0)*SR/2500
+    br=r.standard_normal(n)*(.25+np.clip(np.sin(np.pi*x),0,1))*jit[k]; g=src*(1-noisy)+br*noisy*.6
+    y=np.zeros(n); H=240; w=np.hanning(2*H)
+    for c,bw,a in form:                                                     # each resonance glides: filtered in short overlapping pieces
+        cc=np.broadcast_to(c,n); o=np.zeros(n+4*H)
+        F=np.fft.rfftfreq(2048,1/SR)
+        for i in range(0,n-2*H,H):
+            c0=cc[i+H]; G=1/(1+((F-c0)/(bw/2))**2)**.75; q=np.fft.irfft(np.fft.rfft(g[i:i+2*H]*w,2048)*G)[:2*H]; o[i:i+2*H]+=q
+        y+=a*o[:n]
+    return nz(y*amp)
 def fin(x,peak=.89,floor=-60):
     x=signal.sosfilt(signal.butter(2,28,'high',fs=SR,output='sos'),x); x=x/np.abs(x).max()
     i=np.where(np.abs(x)>10**(floor/20))[0]; x=x[max(0,i[0]-24):i[-1]+1]; k=min(len(x)//4,n_(.02)); x[-k:]*=.5+.5*np.cos(np.pi*np.arange(k)/k); x[:12]*=np.linspace(0,1,12); return x*peak

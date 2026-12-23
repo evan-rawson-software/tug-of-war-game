@@ -100,9 +100,10 @@ func _buses() -> void:
 		var pn := AudioEffectPanner.new(); pn.pan = PANS[i]
 		AudioServer.add_bus_effect(b, pn)
 	if AudioServer.get_bus_effect_count(0) == 0:
-		var c := AudioEffectCompressor.new()
-		c.threshold = -14; c.ratio = 12; c.attack_us = 3000; c.release_ms = 250
-		AudioServer.add_bus_effect(0, c)
+		# only stops the loudest moments from clipping: a compressor here ducked the whole battle under every hit
+		var lim := AudioEffectHardLimiter.new()
+		lim.ceiling_db = -1.0; lim.release = 0.12
+		AudioServer.add_bus_effect(0, lim)
 
 static func level(v) -> float:
 	return pow(clampf(float(v), 0, 100) / 100.0, 1.7)
@@ -158,7 +159,7 @@ func play(name: String, pan := 0.0, vol := 1.0) -> bool:
 	var tune := name.begins_with("ui_") or name in ["horn", "win", "loss", "bless"]   # these have notes: keep them in tune
 	free.stream = list[k]
 	free.pitch_scale = 1.0 if tune else 0.93 + r.randf() * 0.14
-	free.volume_db = float(mix.get(name, -6.0)) + _db(vol) - (0.0 if first else r.randf() * 3.0) - (0.0 if first else 8.7 * log(1 + 0.07 * busy))
+	free.volume_db = float(mix.get(name, -6.0)) + _db(vol) - (0.0 if first else r.randf() * 2.0) - (0.0 if first else 8.7 * log(1 + 0.03 * busy))
 	free.bus = "SFX%d" % clampi(roundi(pan / 0.3) + 2, 0, PANS.size() - 1)
 	free.set_meta("n", name)
 	free.play()
