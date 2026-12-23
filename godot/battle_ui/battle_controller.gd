@@ -631,14 +631,15 @@ func strip() -> Dictionary:
 	return {"mode": "idle", "text": ""}
 
 # the status line's second line: the last action's trouble, a path pick waiting, no army, who co-op waits for
-func hint_line() -> String:
+# keys: name the key as well (nobody with a controller has it)
+func hint_line(keys := true) -> String:
 	if hint != "": return hint
 	var s = side()
 	var waiting := []
 	for b in s.placed:
 		if b.uid != sel_uid and Sim.needsPath(b, b.level): waiting.append(b.def.name)
 	if waiting.size(): return "Pick a path for " + ", ".join(waiting) + "."
-	if needs_element() and not picking_element(): return "Pick an element for the tower (%s)." % Keys.label("TowerUpgrade")
+	if needs_element() and not picking_element(): return "Pick an element for the tower%s." % (" (%s)" % Keys.label("TowerUpgrade") if keys else "")
 	if st.round > 1:
 		var any := false
 		for b in s.placed:

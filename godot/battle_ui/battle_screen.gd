@@ -95,13 +95,16 @@ func _ready() -> void:
 	shots = Shots.new(); shots.name = "ModelShots"; add_child(shots)
 	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view
 	if shell != null: hud.quit_label = "Menu"
+	var gs := get_node_or_null("/root/GameSettings")
+	if gs:   # which prompts to show, from the first frame on
+		hud.pad_mode = gs.pad_mode
+		gs.input_mode_changed.connect(func(p): hud.pad_mode = p; if not ctl.st.is_empty(): hud.refresh())
 	add_child(hud)
 	hud.quit_confirmed.connect(_on_quit)
 	get_viewport().size_changed.connect(func(): _fit_build_view.call_deferred(); _frame_wait = 0.0)
 	hud.start_round_pressed.connect(func(): ctl.start_round())
 	hud.place_pressed.connect(func(): _place_ghost(false))
 	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
-	var gs := get_node_or_null("/root/GameSettings")
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": hud.refresh_pictures())
 	hud.quit_router = _ask_quit
 	# a controller's A on a card goes straight onto the board's tiles (docs/controls.md)
@@ -440,11 +443,7 @@ func _on_acted(what: String, uid: int) -> void:
 
 # ---------- input ----------
 func _input(e: InputEvent) -> void:
-	# the controller: from a shelf card, up goes onto the board's tiles
-	if e is InputEventJoypadButton or e is InputEventJoypadMotion:
-		if not hud.pad_mode: hud.pad_mode = true; hud.refresh()
-	elif e is InputEventMouseMotion or e is InputEventMouseButton or e is InputEventScreenTouch:
-		if hud.pad_mode: hud.pad_mode = false; hud.refresh()
+	if e is InputEventMouseMotion or e is InputEventMouseButton or e is InputEventScreenTouch:
 		var touch: bool = e is InputEventScreenTouch or e.device == InputEvent.DEVICE_ID_EMULATION
 		if e is InputEventMouseMotion and not touch and e.relative.length() < 2.0: touch = _touch
 		if touch != _touch:

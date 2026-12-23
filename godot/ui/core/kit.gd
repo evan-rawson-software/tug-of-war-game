@@ -64,8 +64,7 @@ static func pad_badge(b: Button, pad: String) -> void:
 	g.name = "PadGlyph"
 	var gs := _gs()
 	g.visible = gs != null and gs.pad_mode
-	if gs:
-		gs.input_mode_changed.connect(func(p): if is_instance_valid(g): g.visible = p)
+	if gs: gs.input_mode_changed.connect(g.set_visible)   # a method of its own, so the link goes when it does
 	b.add_child(g)
 
 # a little lift and glow on hover and focus, a squash on press (none with Calm effects)

@@ -1104,6 +1104,23 @@ func pad_battle() -> void:
 	main.go(); await frames(4)
 	var scr = main.battle_node
 	var ctl = scr.ctl
+	# the prompts are the controller's from the start, the tooltips' too
+	var keyed := func() -> Array:
+		var out := []
+		for x in scr.hud._cmds:
+			if x != null and (x.btn.get_node("Key").text != "" or "color=#ffe08a](" in x.btn.get_meta("tip")): out.append(str(x.btn.name))
+		return out
+	ok(scr.hud.prompt_lbl.text.contains("D-pad") and keyed.call().is_empty(), "pad: a battle opens with the controller's prompts (%s)" % [keyed.call()])
+	ctl.pick_card(ctl.loadout_ids()[1]); await frames(1)
+	ok(keyed.call().is_empty(), "pad: no keys while placing (%s)" % [keyed.call()])
+	var at: Vector2i = ctl.ok_cells().keys()[0]
+	ctl.cell_tap(at.x, at.y); ctl.select_building(ctl.side().placed[0].uid); await frames(1)
+	ok(scr.hud.command("Upgrade") != null and keyed.call().is_empty(), "pad: nor on a building (%s)" % [keyed.call()])
+	var move := InputEventMouseMotion.new(); move.relative = Vector2(30, 0)
+	Input.parse_input_event(move); await frames(2)
+	ok("Upgrade" in keyed.call() and scr.hud.prompt_lbl.text == "", "the mouse brings the keys back")
+	await pad(JOY_BUTTON_X); ok(keyed.call().is_empty(), "pad: and the controller takes them away")
+	ctl.sell(); await frames(1)
 	# the pause menu keeps the focus to itself, and the board has the D-pad again after it
 	scr.board.set_cursor(Vector2i(2, 2))
 	main.open_pause(); await frames(3)

@@ -666,6 +666,9 @@ func _named_cmd(id: String) -> Button:
 	_named[id] = b
 	return b
 
+# the hotkey behind a command's name in its tooltip: "Upgrade to level 2  (U)". With a controller in use it is left out
+static var _key_in_tip := RegEx.create_from_string("  \\[color=#ffe08a\\]\\([^)]*\\)\\[/color\\]")
+
 func _cmd_refresh() -> void:
 	var cmds := _commands()
 	_cmds = cmds
@@ -707,7 +710,7 @@ func _cmd_refresh() -> void:
 		(b.get_node("Key") as Label).text = "" if pad_mode else str(e.get("key", ""))
 		(b.get_node("Key") as Label).add_theme_color_override("font_color", Color("#5a2a08") if kind == "gold" else Color("#ffe08a"))
 		(b.get_node("Badge") as Label).text = str(e.get("badge", ""))
-		b.set_meta("tip", e.get("tip", ""))
+		b.set_meta("tip", _key_in_tip.sub(e.get("tip", ""), "", true) if pad_mode else e.get("tip", ""))
 		b.tooltip_text = ""
 	# buttons no longer on the card leave it (kept for later)
 	for id in cards:
@@ -924,7 +927,7 @@ func refresh(_force := false) -> void:
 	if build:
 		strip_txt.text = ctl.strip().text
 		strip_txt.visible = strip_txt.text != ""
-		var h: String = ctl.hint_line()
+		var h: String = ctl.hint_line(not pad_mode)
 		hint_txt.text = h
 		hint_txt.visible = h != ""
 	strip_panel.visible = build and (strip_txt.visible or hint_txt.visible)
