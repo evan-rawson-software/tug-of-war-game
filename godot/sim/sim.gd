@@ -3340,13 +3340,15 @@ static func aiBuild(st: Dictionary) -> void:
 		if s.team == 1:
 			aiBuildOne(st, s.idx)
 
+# ei may also be the side of a co-op player who left (battle_controller.gd _stand_in): it goes by what the enemy sent last round
 static func aiBuildOne(st: Dictionary, ei: int) -> void:
 	var side: SideState = st.sides[ei]
+	var team := ei & 1
 	var pool: Array = side.loadout
 	var r = st.rng
 	var foe = side.foe if side.foe != null else st.enemy
-	var sight: bool = truthy(st.ai.get("sight"))
-	var info = seenBase(st) if sight else st.history.get(st.round - 1 - int(st.ai.delay))
+	var sight: bool = team == 1 and truthy(st.ai.get("sight"))
+	var info = st.history1.get(st.round - 1) if team == 0 else seenBase(st) if sight else st.history.get(st.round - 1 - int(st.ai.delay))
 	var pickPaths = func():
 		for b in side.placed.duplicate():
 			if needsPath(b, b.level):
@@ -3371,8 +3373,8 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 			tryPlace.call(id)
 	if st.round == 1 and not side.twists.has("veins"):   # with a full war chest it spends the rest at once
 		return
-	var mine = armyValue(st, 1)
-	var theirs = armyValue(st, 0)
+	var mine = armyValue(st, team)
+	var theirs = armyValue(st, 1 - team)
 	var ratio: float = mine / theirs if theirs > 0 else (2.0 if mine > 0 else 1.0)
 	var mc = mineCost(side)
 	var saving = false

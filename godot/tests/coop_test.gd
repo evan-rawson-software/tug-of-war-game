@@ -6,6 +6,8 @@ extends "res://godot/tests/test.gd"
 const Coop := preload("res://godot/run/coop.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
+const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
+const Session := preload("res://godot/net/coop_session.gd")
 
 var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0, "new elements": 0}
 
@@ -22,6 +24,7 @@ func run() -> bool:
 	print("reached: ", counts)
 	if quick >= 6:
 		for k in counts: ok(counts[k] > 0, "never reached: " + k)
+	for s in 4: _stand_in(first + s)
 	# the vote: most votes wins, a tie goes to the host
 	var c := Coop.newCoop(5, ["A", "B", "C"])
 	c.votes = [1, 2, 2]
@@ -154,6 +157,41 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 	if coop.phase == "loadout" and coop.ready[p] == null:
 		return act.call("ready", [Sim.ssort(r.pool, func(_a, _b): return g.next() - 0.5).map(func(e): return e.key).slice(0, 6)])
 	return false
+
+# ---- a player who left: their base goes on being built, the same on every copy ----
+func _stand_in(s: int) -> void:
+	var coop := Coop.newCoop(s * 77, ["Evan", "Sam"], ["magra", Run.COMMANDERS()[s % 4].id])
+	for r in coop.runs:
+		for id in ["h_fire", "o_earth", "e_light", "d_frost", "u_storm"]: Run.addToPool(r, id)
+		Run.leave(r)
+	Coop.sync(coop)
+	var early: bool = s % 2 == 0   # gone before the battle, or in its third round
+	if early: Coop.setAway(coop, 1, true)
+	for p in 2: Coop.act(coop, p, "vote", [coop.map.floors[0][0].id])
+	for p in 2: Coop.act(coop, p, "ready", [coop.runs[p].pool.map(func(e): return e.key)])
+	var setup = Coop.battleSetup(coop)
+	var copies := []
+	for me in [0, 2]:
+		var c := Ctl.new()
+		c.me = me
+		c.start(setup)
+		copies.append([c, Value.Rand.new(s)])
+	var st: Dictionary = copies[0][0].st
+	var side: Sim.SideState = st.sides[2]
+	while st.phase != "over" and st.round < 12:
+		var away := [false, early or st.round >= 3]
+		var had := side.placed.size()
+		for c in copies:
+			Value.build(c[0].st, c[1], setup.playerIds)
+			c[0].apply_round(away)
+			ok(c[0].st.phase == "combat", "the round starts")
+			while c[0].st.phase == "combat": Sim.tick(c[0].st, float(GD.CFG.dt))
+		ok(Session.battle_hash(st) == Session.battle_hash(copies[1][0].st), "the copies differ after round %d" % st.round)
+		if away[1]:
+			ok(side.placed.size() > 0, "nobody builds the base of the player who left")
+		else: ok(had == 0 and side.placed.is_empty(), "a player who is there builds for themselves")
+	ok(side.placed.size() >= 3 and side.placed.any(func(b): return b.level > 1), "it grows (%d buildings)" % side.placed.size())
+	ok(side.placed.all(func(b): return b.level < GD.CFG.pathLevel or b.path != null), "with its paths picked")
 
 # ---- a separate battle: random buildings for everyone ----
 func _battle(n: int, s: int) -> void:

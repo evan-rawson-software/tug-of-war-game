@@ -229,7 +229,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | The shared tower's element at level 5 | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
-| A player who leaves | Plays on by itself | Their base keeps its buildings and units; at run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring their first six buildings |
+| A player who leaves | Plays on by itself | The enemy's own brain (`Sim.aiBuildOne`) builds their base as each round starts, with their buildings and their gold; the shared tower stays the others' to upgrade. At run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring every building they own |
 | Rejoining | Not possible | A player who leaves can't come back into that run |
 | Commanders | One for each player | Picked in the room (the one you led with last, or Magra, until you do); two players may pick the same. Passive, building and base are each player's own, the shared tower stays the usual one. The room passes the picks with its lobby messages (`llead`) |
 | Saving | None | A co-op run lives on the host's copy: closing it ends the run for everyone; nothing is saved |

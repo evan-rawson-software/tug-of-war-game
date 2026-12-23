@@ -572,10 +572,20 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 	changed.emit()
 	return ok
 
-# the host's word that the round starts (everyone was ready)
-func apply_round() -> bool:
+# the host's word that the round starts (everyone was ready). away: who has left, by player number
+func apply_round(away := []) -> bool:
 	if not is_build(): return false
+	for p in away.size():
+		if away[p]: _stand_in(2 * p)
 	return _start_round_now()
+
+# a player who left: the enemy's own brain builds their base with their buildings and their gold. Every copy does it at the
+# same point, right before the round, so the battles stay in step
+func _stand_in(si: int) -> void:
+	var s = st.sides[si]
+	if s.foe == null:
+		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
+	Sim.aiBuildOne(st, si)
 
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:

@@ -104,6 +104,10 @@ func _together(host: bool, port: int) -> int:
 		await create_timer(1.0).timeout   # every fade is over
 		check.call(main.screen == null and main.holder.get_child_count() == 0 and not main.hud.visible and not main.stage.visible and main.curtain.color.a == 0.0 and not main.busy,
 			"something lies over the battle (%s, bar %s, stage %s, curtain %.2f)" % [main.screen_name, main.hud.visible, main.stage.visible, main.curtain.color.a])
+		if host:
+			var ctl = main.battle_node.ctl
+			ctl.start_round()
+			check.call(ctl.st.phase == "combat" and ctl.st.sides[2].placed.size() > 0, "the base of the player who left is built as the round starts")
 	for x in bad: print("  ", x)
 	main.coop_leave()
 	if not host: other.leave()

@@ -2,10 +2,11 @@
 # over ENet on localhost, play whole co-op runs with scripted choices, and checks every copy ends with the same state.
 #   godot --headless --path . -s godot/tests/coop_net_test.gd                  (all scenarios)
 #   godot --headless --path . -s godot/tests/coop_net_test.gd -- --quick       (two scenarios)
+#   godot --headless --path . -s godot/tests/coop_net_test.gd -- --only leaves (the ones with this in their name)
 # Scenarios: 2, 3 and 4 players with instant battles (the host settles each battle with a seeded coin); a guest who
 # leaves half way and one whose process is killed (the room's silence check); and lockstep battles fought by the real
 # battle rules on every copy (godot/battle_ui/battle_controller.gd, no screen), where each copy's fingerprint of every
-# round must match. Each player process writes its result to a JSON file; this conductor compares them.
+# round must match; in two of them a guest leaves, between battles or in the middle of one, and their base goes on being built. Each player process writes its result to a JSON file; this conductor compares them.
 # A player process is this same script with -- --role host|guest (see _player()).
 extends SceneTree
 
@@ -37,13 +38,14 @@ func _conduct() -> void:
 	DirAccess.make_dir_recursive_absolute(dir)
 	var all := [
 		{"name": "2 players, instant battles", "n": 2, "seed": 101, "mode": "instant"},
-		{"name": "4 players, lockstep battles", "n": 4, "seed": 404, "mode": "real"},
+		{"name": "4 players, lockstep battles, one leaves in a battle", "n": 4, "seed": 404, "mode": "real", "drop": 3},
 		{"name": "3 players, instant, one leaves", "n": 3, "seed": 303, "mode": "instant", "leave": 2},
 		{"name": "4 players, instant, one killed", "n": 4, "seed": 202, "mode": "instant", "kill": 3},
 		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
-		{"name": "3 players, lockstep battles", "n": 3, "seed": 606, "mode": "real", "leave": 1},
+		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
 	]
 	var scen: Array = all.slice(0, 2) if "--quick" in args else all
+	if "--only" in args: scen = all.filter(func(x): return arg("--only", "") in x.name)
 	var k := 0
 	for sc in scen:
 		k += 1
@@ -58,6 +60,7 @@ func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int
 	var a := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://godot/tests/coop_net_test.gd", "--",
 		"--role", role, "--p", str(p), "--n", str(sc.n), "--seed", str(sc.seed), "--port", str(port), "--out", out, "--mode", sc.mode]
 	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
+	if sc.get("drop", -1) == p: a.append("--drop")
 	if sc.get("kill", -1) == p: a.append_array(["--hang-after", "18"])
 	return OS.create_process(OS.get_executable_path(), a)
 
@@ -105,7 +108,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 	# the host numbers the guests in the order they connected: each guest reports its number (me)
 	for i in range(1, sc.n):
 		var g = res[i]
-		var left: bool = sc.get("leave", -1) == i or sc.get("kill", -1) == i
+		var left: bool = [sc.get("leave", -1), sc.get("kill", -1), sc.get("drop", -1)].has(i)
 		if left:
 			var lp := int(g.get("me", -1)) if g != null else int(FileAccess.get_file_as_string(outs[i] + ".hang"))
 			if (g == null and not FileAccess.file_exists(outs[i] + ".hang")) or (g != null and g.get("why") != "left"):
@@ -154,6 +157,7 @@ var pending_decide := false
 var errors := []
 var catch := Catch.new()
 var battles_fought := 0
+var gone := {}                      # host: the players who had left before an earlier battle ended
 var elements := 0                   # battles whose tower took an element
 
 class Catch extends Logger:
@@ -318,6 +322,10 @@ func _process_battle() -> void:
 	ctl.advance(2.0)   # 40 ticks a frame: as fast as the frames come
 	var st: Dictionary = ctl.st
 	if st.phase == "over":
+		if p == 0:   # whoever left before this battle's last round: their base was built all the same
+			for q in range(1, n):
+				if session.battle.away[q] and gone.has(q) and st.sides[2 * q].placed.is_empty(): errors.append("nobody built player %d's base after they left" % q)
+				if session.battle.away[q]: gone[q] = true
 		if ctl.tower_side().towerEl != "" and ctl.side().counts.get(ctl.tower_side().towerEl, 0) > 0: elements += 1
 		session.battle_closed()
 		ctl = null
@@ -326,6 +334,8 @@ func _process_battle() -> void:
 	if st.phase != "build": return
 	if bot_round != int(st.round):
 		bot_round = int(st.round); bot_moves = 0; bot_wait = 0
+	if "--drop" in args and battles_fought == 2 and st.round == 3:   # gone with a base half built
+		_finish("left"); session.leave(); return
 	if session.battle_is_ready(): return
 	bot_wait += 1
 	if bot_wait % 3 != 0: return   # one move every few frames, so the host's answers come back in between

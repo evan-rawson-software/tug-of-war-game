@@ -6,13 +6,14 @@
 # Battles are lockstep, not mirrored (the host streams no unit positions): every copy runs the same battle
 # on its own battle screen from the same setup, and every building action and round start goes through the host,
 # which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
-# order between the same rounds. Nobody acts during combat, so nothing else needs sending. After every round each
+# order between the same rounds. Nobody acts during combat, so nothing else needs sending. The base of a player who left is
+# built on every copy as the round starts, from the same battle and by the same rules. After every round each
 # guest sends a fingerprint of its battle (round, towers, gold, buildings, units); the host counts any that differ
 # (`desyncs`). The host's battle result is the one the run uses.
 #
 # Messages (besides the room's own, see net_room.gd):
 #   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}
-#   host -> guest: view {v, pv}, bstart {b, setup, names, away}, bdo {b, seq, r, p, a, args}, bround {b, seq, r},
+#   host -> guest: view {v, pv}, bstart {b, setup, names, away}, bdo {b, seq, r, p, a, args}, bround {b, seq, r, away},
 #                  bno {b, a}, bteam {b, r, ready, away}
 extends Node
 
@@ -373,8 +374,8 @@ func _host_check_ready() -> void:
 	var c: Array = battle_ready_count()
 	if c[1] == 0 or c[0] < c[1]: return
 	battle.seq += 1
-	room.all({"t": "bround", "b": battle.b, "seq": battle.seq, "r": r})
-	battle.ctl.apply_round()
+	room.all({"t": "bround", "b": battle.b, "seq": battle.seq, "r": r, "away": battle.away})
+	battle.ctl.apply_round(battle.away)
 	battle_team_changed.emit()
 
 func _guest_op(m: Dictionary) -> void:
@@ -414,7 +415,7 @@ func _pump() -> void:
 		battle.ops.pop_front()
 		if op.t == "bround":
 			_ready_list(r).fill(false)
-			ctl.apply_round()
+			ctl.apply_round(op.away)
 		else:
 			ctl.apply_net(2 * int(op.p), str(op.a), op.args)
 
