@@ -268,7 +268,7 @@ class Building:
 	var dmgDone: float = 0.0
 	var supDone: float = 0.0
 	var kills: int = 0
-	# Only for what the player is shown (the live damage list, the battle report): no rule reads these. over: how much of dmgDone and
+	# For what the player is shown (the live damage list, the battle report) and for who rests under Weary Champions. over: how much of dmgDone and
 	# supDone went past what its targets had left. taken: damage its units took, their shields' share too. healed: life its units gave back
 	var over: float = 0.0
 	var taken: float = 0.0
