@@ -80,6 +80,7 @@ var busy := false                  # a transition or travel is running: input wa
 var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
 var _play_acc := 0.0
 var _battle_info := {}             # what the running battle needs when it ends
+var beaten := ""                    # what beat you in the last battle, in a few words, for the end of a run
 var _look := Vector2.ZERO
 var coop: CoopSession = null       # the co-op room this copy is in; null in a solo run
 var team_strip: TeamStrip
@@ -477,6 +478,7 @@ func continue_run() -> void:
 	var loadout: Array = []
 	if Run.settleReload(run):
 		chronicle.record_battle(run, node, false, "reload", loadout)
+		beaten = "You left the battle"
 		save_run()
 	go()
 
@@ -609,8 +611,12 @@ func battle_access() -> Dictionary:
 func holds_battle() -> bool:
 	return coop == null and overlays.get_child_count() > 0   # a co-op battle goes on for everyone
 
+func _note_beaten() -> void:
+	beaten = battle_node.ctl.report().beat_short if battle_node != null and battle_node.ctl != null and not battle_node.ctl.st.is_empty() else ""
+
 # the battle screen (or the stand-in) is done: the rules settle it, the Echo is kept, Run history notes it
 func _on_battle_finished(won: bool, record = null) -> void:
+	_note_beaten()
 	if coop != null:
 		_coop_battle_done(); return
 	var how := ""
@@ -779,6 +785,7 @@ func _coop_go() -> void:
 # the host says the battle starts: everyone fights it on their own battle screen, kept in step by the session
 func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 	_coop_battle_info = info
+	beaten = ""
 	var n = Run.node(run, run.at) if not run.is_empty() else null
 	var tune := "boss" if n != null and n.type == "boss" else "battle"
 	if not ResourceLoader.exists(BATTLE_SCENE) or force_standin:
