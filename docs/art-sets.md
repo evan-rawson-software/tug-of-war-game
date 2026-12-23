@@ -30,8 +30,8 @@ Champion's Dais and the Mustering Field; the Spiresinger, the Stone Titan, the S
 - **Settings > Debug > Unit art: Warband | Classic** (`debug.art_set`). It takes effect at once, and remakes the board, towers,
   stage scene and pictures too.
 - **Command line**: `--art=classic` or `--art=warband` overrides it.
-- The Windows and Linux builds leave out the full Classic models (`export_presets.cfg`, 99 MB): there, Classic units use their light
-  copies up close too.
+- The Windows and Linux builds leave out the Classic unit models, light copies too (`export_presets.cfg`, 128 MB, so that a zipped build
+  stays under 500 MB): there, Classic draws the Warband units.
 - In code: `battle_units.gd` `wanted_art()`.
 - The viewer pages: `tools/model-viewer.html?unit=<slug>&art=warband|classic` (a picker beside the unit picker; a unit with no
   Warband model shows its Classic one and says so; an Ability button when the model has that action) and
