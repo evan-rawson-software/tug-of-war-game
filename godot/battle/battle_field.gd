@@ -112,13 +112,17 @@ func edge(x: float, side: int) -> float:
 	var out := 3.0 * smoothstep(0.18, 0.85, slow) + 1.1 * (fast - 0.35)
 	var e := lane_half * L.SZ + 0.75 + maxf(0.0, out)
 	# past the towers, where nobody walks, the road narrows to an uneven end
-	var past := smoothstep(0.8, 6.0, maxf(L.TOWER_X[0] - x, x - foe_x))
+	var past := smoothstep(0.8, 6.0, _beyond(x))
 	return e * (1.0 - past * (0.30 + 0.35 * fast))
+
+func _beyond(x: float) -> float: return maxf(L.TOWER_X[0] - x, x - foe_x)     # how far past the nearer tower
 
 # a flat strip under the lane. Its shader (road.gdshader) lays the painting by world position and fades it raggedly into
 # the grass, so it only needs to know how far each point is from the strip's sides (UV.x) and ends (UV.y). It runs on a
 # little past both towers, to meet the base's plot. Beside it lie a few worn patches where the road has spread.
 const SKIRT := 1.1
+# the same at a place in the world: lands/land.gd has a frame of its own
+func reach(x: float, side: int) -> float: return edge(x, side)
 const PAINTINGS := ["flagstone", "dirt", "tufts", "mask"]     # what the road's shader reads, in FLOOR_DIR
 func _build_road() -> void:
 	if bare:       # a plain piece of it, nowhere near its edges
@@ -216,6 +220,7 @@ func map_parts() -> Array:
 # where the player's base will stand (the build grid comes from the base screen): a patch of trodden earth with a
 # soft edge, so the build view frames something even before the base is drawn
 var _plot: MeshInstance3D
+func place_base(r: Rect2) -> void: set_base_box(r)      # r is in the world
 func set_base_box(r: Rect2) -> void:
 	base_box = r
 	_seed = -1

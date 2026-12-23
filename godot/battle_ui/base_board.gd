@@ -132,6 +132,11 @@ func _dress() -> void:
 	if _slab: _slab.visible = classic
 	if _ground: _ground.visible = not classic; _mine.visible = not classic
 
+# after the view has its battlefield: the base's floor is toned to it
+func on_land(field) -> void:
+	_dress()
+	if _ground: _ground.on_land(field)
+
 # what the minimap's picture from above shows of the base (map_pictures.gd): the ground, the mine and the buildings
 func map_parts() -> Array:
 	return [_slab, _ground, _mine].filter(func(n): return n != null) + models.values().map(func(r): return r.node)

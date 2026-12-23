@@ -40,12 +40,7 @@ func _ready() -> void:
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	_cam.near = 1.0; _cam.far = 90.0
 	_cam.cull_mask = LAYER
-	var env := Environment.new()      # the battle's light (battle_view.gd world()) without its fog and glow
-	env.background_mode = Environment.BG_COLOR; env.background_color = Color("#4d7a22")
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("#f2d6ac"); env.ambient_light_energy = 0.55
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_white = 1.6; env.tonemap_exposure = 1.25 if _flat else 0.92
-	_cam.environment = env
+	_cam.environment = _light()
 	ground.add_child(_cam)
 	paint.set_shader_parameter("photo", ground.get_texture())
 	painted = SubViewport.new(); painted.name = "Painted"
@@ -54,6 +49,15 @@ func _ready() -> void:
 	add_child(painted)
 	_sheet = ColorRect.new(); _sheet.material = paint; painted.add_child(_sheet)
 	for i in 2: _tower_world(i)
+
+# the battle's light (battle_view.gd world()) without its fog and glow; a battlefield can change it (battle/lands/land.gd map_light)
+func _light() -> Environment:
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR; env.background_color = Color("#4d7a22")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("#f2d6ac"); env.ambient_light_energy = 0.55
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC; env.tonemap_white = 1.6; env.tonemap_exposure = 1.25 if _flat else 0.92
+	return env
 
 # how the ground lies under a map of this size (px): back turns a place on the map into one on the ground (x, z)
 func lay(size: Vector2, back: Transform2D) -> void:
@@ -105,6 +109,8 @@ func take_ground(k: float) -> void:
 	var board = view.get_node_or_null("Base")
 	if board: parts.append_array(board.map_parts())
 	for p in parts: _mark(p)
+	_cam.environment = _light()
+	if view.field.has_method("map_light"): view.field.map_light(_cam.environment)
 	_cam.make_current()
 	ground.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_wet = 2

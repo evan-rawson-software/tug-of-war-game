@@ -38,7 +38,7 @@ func _run() -> void:
 			var foe: Vector3 = s.view.field.towers[1].position
 			ok(is_equal_approx(foe.x, L.wx(ln + 3.5)) and s.view.field.towers[0].position.x == L.TOWER_X[0], what + "the enemy's tower stands at its end of the lane (%s)" % foe)
 			ok((ln > 100.0) == (players > 1), what + "the lane is %s long" % ln)
-			for at in [-20.0, L.wx(50.0), foe.x - 5.0]: ok(minf(s.view.field.edge(at, -1), s.view.field.edge(at, 1)) >= L.wz(lh), what + "the road reaches there")
+			for at in [-20.0, L.wx(50.0), foe.x - 5.0]: ok(minf(s.view.field.reach(at, -1), s.view.field.reach(at, 1)) >= L.wz(lh), what + "the road reaches there")
 			s.view.camera.set_build_view(false, true); s.view.camera.snap()
 			for p in [Vector3(L.TOWER_X[0], 3, 0), foe + Vector3(0, 3, 0), Vector3(foe.x, 0, L.wz(lh)), Vector3(foe.x, 0, L.wz(-lh)), Vector3(L.TOWER_X[0], 0, L.wz(lh))]:
 				ok(Rect2(0, 0, 1, 1).has_point(s.view.camera.battle_point(p)), what + "the camera shows the whole lane (%s)" % p)
