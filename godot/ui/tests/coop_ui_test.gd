@@ -5,7 +5,7 @@
 # screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
 # kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
 # fingerprint after every round, and that no script error happened anywhere. Before that, in one process and with the screens'
-# fades on: votes that come almost together.
+# fades on: votes that come almost together, and what stands in the battle's way when it opens.
 #   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd            (stand-in 3 players, then real battles 2 players)
 #   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd -- --quick (stand-in, 2 players)
 extends SceneTree
@@ -100,6 +100,10 @@ func _together(host: bool, port: int) -> int:
 	await create_timer(0.3).timeout
 	main.travel(to)
 	check.call(await until.call(func(): return main.battle_node != null, 10.0), "the battle never opened (on %s, %s)" % [main.screen_name, h.coop.phase])
+	if main.battle_node != null:
+		await create_timer(1.0).timeout   # every fade is over
+		check.call(main.screen == null and main.holder.get_child_count() == 0 and not main.hud.visible and not main.stage.visible and main.curtain.color.a == 0.0 and not main.busy,
+			"something lies over the battle (%s, bar %s, stage %s, curtain %.2f)" % [main.screen_name, main.hud.visible, main.stage.visible, main.curtain.color.a])
 	for x in bad: print("  ", x)
 	main.coop_leave()
 	if not host: other.leave()

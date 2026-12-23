@@ -168,6 +168,10 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		var tw := create_tween()
 		tw.tween_property(curtain, "color:a", 0.85, 0.14)
 		await tw.finished
+		if battle_node != null:   # a co-op battle opened during the fade: it has the window
+			busy = false
+			create_tween().tween_property(curtain, "color:a", 0.0, 0.22)
+			return
 	if screen:
 		screen.leave()
 		screen.queue_free()
@@ -560,10 +564,10 @@ func assign_echoes() -> void:
 
 # every battle brings every copy you own, so a fight opens straight on its build phase (Evan, 2026-12-21: "No limit")
 func to_battle() -> void:
-	if coop != null and run.coop.ready[run.coop.me]:
-		show_screen("coop_wait"); return
+	if coop != null:
+		show_screen("coop_wait")   # before the ready goes out: the last player's opens the battle at once
+		if run.coop.ready[run.coop.me]: return
 	start_battle(run.pool.map(func(p): return p.key))
-	if coop != null: show_screen("coop_wait")
 
 func start_battle(keys: Array) -> void:
 	if coop != null:   # co-op: this player is ready; the host starts the battle when everyone is ready
