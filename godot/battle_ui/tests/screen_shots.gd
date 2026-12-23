@@ -6,7 +6,8 @@
 # doesn't, the same turned, and the enemy's base in the report); --base the build area in round 5 (a ghost that fits, one that
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
-# --write-movie x.avi --fixed-fps 24); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
+# --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
+# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop, --film 10 the fight as it runs, for --write-movie; --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text.
 extends Node
 
@@ -79,6 +80,9 @@ func run(s, out_dir: String, args: Array) -> void:
 		return
 	if "--ashfall" in args:
 		await _ashfall_shots(pre)
+		return
+	if "--map" in args:
+		await _map_shots(pre, args)
 		return
 	if "--rolls" in args:
 		await _roll_shots(pre)
@@ -261,6 +265,69 @@ func _type_shots(pre: String) -> void:
 
 # the build area: a base in round 5, some tiles still closed, the next ones staked out, the gold mine at level 3
 const MIDGAME := [["h_storm", 1, 1, 0, 2, 0], ["de_light", 4, 1, 1, 3, 0], ["d_frost", 1, 3, 2, 1, 0], ["o_shadow", 2, 4, 0, 2, 0]]
+func _arg(args: Array, k: String, d: String) -> String:
+	return str(args[args.find(k) + 1]) if k in args else d
+
+# --map: the whole screen, and the minimap cut out of it at three times its size
+const MAP_BASE := [["h_storm", 1, 1, 0, 3, 0], ["de_light", 4, 1, 1, 4, 0], ["e_frost", 1, 4, 0, 3, 0], ["b_storm", 3, 4, 0, 3, 0], ["h_fire", 5, 4, 0, 4, 0], ["e_fire", 3, 0, 0, 4, 0], ["o_storm", 0, 5, 0, 4, 0], ["o_earth", 3, 5, 0, 4, 0]]
+func _map_shot(n: String) -> void:
+	await _shot(n)
+	var img := Image.load_from_file(dir.path_join(n + ".png"))
+	var r: Rect2 = scr.hud.map_panel.get_global_rect()
+	var on := Vector2(img.get_size()) / get_viewport().get_visible_rect().size
+	var cut := img.get_region(Rect2i(r.position * on, r.size * on))
+	cut.save_png(dir.path_join(n + "_map1x.png"))
+	cut.resize(cut.get_width() * 3, cut.get_height() * 3, Image.INTERPOLATE_NEAREST)
+	cut.save_png(dir.path_join(n + "_map.png"))
+
+func _map_shots(pre: String, args: Array) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	setup.enemy.seed = int(_arg(args, "--field", "31"))
+	if "--lord" in args: setup.opts.enemy = {"rules": {"warlord": true}}
+	if "--twist" in args: setup.opts["twists"] = [_arg(args, "--twist", "scorch")]
+	if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	scr.start(setup, {"record": {}})
+	if "--safe" in args: scr.set_access({"colorblind": true})
+	await _wait(1.5)
+	scr.hud.hide_banner()
+	await _map_shot(pre + "map_0_start")
+	ctl.st.round = int(_arg(args, "--round", "5"))
+	for side in [0, 1]:
+		var s = ctl.st.sides[side]
+		for i in GD.UNLOCK_ORDER.size(): if i < 34: s.unlocked[GD.UNLOCK_ORDER[i]] = true
+		var base := []
+		for e in MAP_BASE:
+			if Sim.canPlace(s, GD.DEF[e[0]], e[1], e[2], e[3]): base.append(e); Sim.setBase(ctl.st, side, {"b": base})
+		s.mine = 3
+		for b in s.placed: b.level = int(_arg(args, "--level", "6"))
+	ctl.st.sides[0].towerHp *= 0.7
+	ctl.st.sides[1].towerHp *= 0.35
+	ctl.deselect()
+	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	await _wait(1.6)
+	await _map_shot(pre + "map_1_build")
+	if "--headsman" in args: ctl.st.sides[1].rules["headsman"] = 1500.0; ctl.st.round = int(Sim.C("headsmanRound"))
+	ctl.start_round()
+	for i in int(_arg(args, "--crowd", "0")):      # a big fight: more of everything, spread along the lane
+		for side in [0, 1]:
+			for b in ctl.st.sides[side].placed:
+				var had: int = ctl.st.units.size()
+				Sim.spawnBuilding(ctl.st, side, b)
+				for k in range(had, ctl.st.units.size()):
+					var u = ctl.st.units[k]
+					u.pos = (8.0 + 34.0 * fposmod(k * 0.618, 1.0)) if side == 0 else (92.0 - 34.0 * fposmod(k * 0.618, 1.0))
+	if "--film" in args:      # nothing but the fight, for Godot's --write-movie
+		scr.hud.hide_banner()
+		await _wait(float(_arg(args, "--film", "10")))
+		return
+	for t in _arg(args, "--secs", "6,9").split(","):
+		await _run_to(float(t))
+		scr.hud.hide_banner()
+		if t == "9": ctl.next_unit()
+		if "--lord" in args and ctl.st.get("lord") == null: ctl.st.sides[1].towerHp = ctl.st.sides[1].towerMaxHp * float(GD.CFG.gateAt) - 1.0
+		await _map_shot(pre + "map_2_fight_%ss" % t)
+	print("units ", ctl.st.units.size())
+
 # --rolls: a base whose buildings rolled badly, fairly, masterfully and flawlessly, then their units on the lane
 func _roll_shots(pre: String) -> void:
 	var Run := load("res://godot/run/run.gd")

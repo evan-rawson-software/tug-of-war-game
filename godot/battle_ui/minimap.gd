@@ -1,53 +1,145 @@
-# The console's map of the lane (the RTS minimap): a painted top-down picture of the field with the road, your base,
-# both towers with their life, every unit as a dot in its side's colour (the selected one ringed), and the camera's view
-# as a box on the ground. Click or drag on it to move the camera there. Reads the battle and the camera; changes
-# neither but the camera's pan.
+# The console's map of the lane (the RTS minimap): the battlefield seen from above, filling its frame, with your base and its
+# buildings, both great towers as they stand (their upgrades, their damage, their life), every unit in its side's colour, a glow where the two
+# armies meet, and the camera's view as a box on the ground. Click or drag on it to move the camera there. Reads the
+# battle and the camera; changes neither but the camera's pan.
+#
+# Reading it: yours are round shields, theirs are spearheads, so the side never hangs on colour alone; wings mean it
+# flies; the bigger the body, the bigger the mark; a crown marks a champion and the last boss himself.
+#
+# Its cost: the ground and the towers are pictures, taken again only when what they show changes (map_pictures.gd). The
+# units are drawn again on each battle tick, not each frame, all out of one picture (textures/map/marks.svg).
 extends Control
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Board := preload("res://godot/battle_ui/base_board.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
+const Pictures := preload("res://godot/battle_ui/map_pictures.gd")
+const ICON := preload("res://godot/battle_ui/shaders/map_icon.gdshader")
+const MARKS := preload("res://godot/battle_ui/textures/map/marks.svg")
+const CELL := 64.0
+const AS_BIG := [1.0, 1.16]     # the two sides' marks look the same size: a spearhead fills less of its box than a shield
+const MARK := {"foot": 0, "wing": 2, "crown": 4, "shadow": 5, "glow": 6, "ring": 7}   # foot and wing: + the side
+const WIDE := 1.3             # the map shows the ground this much wider across the lane than along it: room for the armies
+const STILL := 0.6            # seconds the base must stay as it is before its picture is taken again (a building lands first)
+const HURT := 0.45            # seconds a tower's hit shows
 
 var ctl
-var view                      # battle_view.gd
-var base_box := Rect2()       # the base on the ground (x, z)
-# the ground the map shows (x, z): the lane, both towers and your base, with a little grass round them
-var world := Rect2(-41.0, -11.0, 72.0, 22.0)
+var view:                     # battle_view.gd
+	set(v):
+		view = v
+		if pictures: pictures.view = v
+var calm := false             # Accessibility: Calm effects
+var pictures: Node
+var _ground: TextureRect
+var _base: Control            # your buildings
+var _marks: Control           # towers, front, units
+var _box: Control             # the camera's view
+var _towers: Array = []       # a TextureRect a side
 var _drag := false
 var _t := 0.0
+var _xf := Transform2D()
+var _k := 1.0                 # pixels to a metre along the lane
+var _fit_key := []
+var _seen := ""               # what the ground's picture shows, and
+var _due := -1.0              # how long until it is taken again (-1: it is up to date)
+var _due_check := 0.0
+var _clock := -1.0
+var _cam_seen := []
+var _hp := [-1.0, -1.0]
+var _hurt := [0.0, 0.0]
+var _front := PackedFloat32Array()   # where the armies meet in each strip of the lane, eased
+var _front_a := 0.0
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	clip_contents = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	pictures = Pictures.new(); pictures.name = "Pictures"; add_child(pictures); pictures.view = view
+	_ground = TextureRect.new(); _ground.name = "Ground"; _ground.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; _lay(_ground)
+	if pictures.painted: _ground.texture = pictures.painted.get_texture()
+	_base = Control.new(); _base.name = "Base"; _lay(_base); _base.draw.connect(_draw_base)
+	for i in 2:
+		var t := TextureRect.new(); t.name = "Tower%d" % i; t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		var tm := ShaderMaterial.new(); tm.shader = ICON; t.material = tm
+		if pictures.tower_vp.size(): t.texture = pictures.tower_vp[i].get_texture()
+		add_child(t); _towers.append(t)
+	_marks = Control.new(); _marks.name = "Marks"; _lay(_marks); _marks.draw.connect(_draw_marks)
+	_box = Control.new(); _box.name = "View"; _lay(_box); _box.draw.connect(_draw_view)
+
+func _lay(c: Control) -> void:
+	c.set_anchors_preset(Control.PRESET_FULL_RECT)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
 
 func _process(dt: float) -> void:
+	if not is_visible_in_tree() or ctl == null or ctl.st.is_empty(): return
 	_t += dt
-	if is_visible_in_tree(): queue_redraw()
+	_fit()
+	_watch_ground(dt)
+	var st: Dictionary = ctl.st
+	var lively := false
+	for i in 2:
+		var sd = st.sides[i]
+		if view: pictures.take_tower(i, view.field.towers[i])
+		if _hp[i] >= 0.0 and sd.towerHp < _hp[i] - 0.5: _hurt[i] = HURT
+		_hp[i] = float(sd.towerHp)
+		if _hurt[i] > 0.0:
+			_hurt[i] = maxf(0.0, _hurt[i] - dt); lively = true
+			(_towers[i].material as ShaderMaterial).set_shader_parameter("flash", 0.0 if calm else _hurt[i] / HURT)
+	# the marks: on each tick of the battle, and each frame only while something on the map itself moves
+	var clock: float = st.round * 1000.0 + st.t + (0.5 if st.phase == "combat" else 0.0)
+	if clock != _clock or lively or ctl.sel_unit >= 0 or _front_a > 0.0 and st.phase != "combat":
+		_clock = clock
+		_find_front(st, dt)
+		_marks.queue_redraw()
+	if view and view.camera:
+		var seen := [view.camera.global_transform, view.camera.inset, get_viewport_rect().size]
+		if seen != _cam_seen: _cam_seen = seen; _box.queue_redraw()
 
-# the map is turned so the lane runs from the bottom left up to the top right, as the camera shows it; the ground
-# rect `world` is fitted into the control turned by ANGLE
-const ANGLE := deg_to_rad(-24.0)
-func _xf() -> Transform2D:
-	var rot := Transform2D(ANGLE, Vector2.ZERO)
-	var lo := Vector2(INF, INF); var hi := Vector2(-INF, -INF)
-	for c in [world.position, Vector2(world.end.x, world.position.y), world.end, Vector2(world.position.x, world.end.y)]:
-		var q: Vector2 = rot * c
-		lo = lo.min(q); hi = hi.max(q)
-	var k := minf(size.x / (hi.x - lo.x), size.y / (hi.y - lo.y))
-	var off := size / 2.0 - (lo + hi) / 2.0 * k
-	return Transform2D(ANGLE, Vector2(k, k), 0.0, off)
+# ---------- where things are ----------
+# the ground the map has to show: your base, the road from tower to tower
+func _ground_points() -> Array:
+	var b: Rect2 = Board.world_box()
+	var lh: float = (view.field.lane_half if view else L.LANE_HALF) * L.SZ + 0.8
+	return [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y),
+		Vector2(L.TOWER_X[0], -lh), Vector2(L.TOWER_X[0], lh), Vector2(L.TOWER_X[1] + 1.6, -lh), Vector2(L.TOWER_X[1] + 1.6, lh)]
+
+# the lane runs from the bottom left up to the top right, as the camera shows it, turned by whatever fits the frame best
+func _fit() -> void:
+	var pts := _ground_points()
+	var key := [size, pts]
+	if key == _fit_key: return
+	_fit_key = key
+	var pad := Vector4(5, 13, 5, 5) * size.y / 172.0       # left, top (the enemy's tower stands up), right, bottom
+	var room := size - Vector2(pad.x + pad.z, pad.y + pad.w)
+	_k = 0.0
+	for a in range(16, 40, 2):
+		var turn := Transform2D(deg_to_rad(-a), Vector2.ZERO) * Transform2D(0.0, Vector2(1, WIDE), 0.0, Vector2.ZERO)
+		var lo := Vector2(INF, INF); var hi := -lo
+		for p in pts: var q: Vector2 = turn * p; lo = lo.min(q); hi = hi.max(q)
+		var k := minf(room.x / (hi.x - lo.x), room.y / (hi.y - lo.y))
+		if k <= _k: continue
+		_k = k
+		_xf = Transform2D(0.0, Vector2(k, k), 0.0, Vector2(pad.x, pad.y) + room / 2.0 - (lo + hi) / 2.0 * k) * turn
+	pictures.lay(size, _xf.affine_inverse())
+	var h := size.y * 0.235
+	for i in 2:
+		var t: TextureRect = _towers[i]
+		t.size = Vector2(h * Pictures.TOWER_PX.x / Pictures.TOWER_PX.y, h)
+		t.position = to_map(L.TOWER_X[i], 0) - Vector2(t.size.x / 2, h * 0.88)
+		(t.material as ShaderMaterial).set_shader_parameter("line", size.y / 172.0 * 1.4)
+	_seen = ""
+	_clock = -1.0; _cam_seen = []
 
 func to_map(x: float, z: float) -> Vector2:
-	return _xf() * Vector2(x, z)
+	return _xf * Vector2(x, z)
 
 func to_world(p: Vector2) -> Vector3:
-	var q := _xf().affine_inverse() * p
+	var q := _xf.affine_inverse() * p
 	return Vector3(q.x, 0, q.y)
-
-func _quad(x0: float, z0: float, x1: float, z1: float) -> PackedVector2Array:
-	return PackedVector2Array([to_map(x0, z0), to_map(x1, z0), to_map(x1, z1), to_map(x0, z1)])
 
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
@@ -65,78 +157,183 @@ func _move_camera(p: Vector2) -> void:
 	if view == null or view.camera == null: return
 	view.camera.centre_on(to_world(p))
 
-func _draw() -> void:
-	# the field: grass shaded darker toward the edges, the road along the lane
-	draw_rect(Rect2(Vector2.ZERO, size), Color("#1f2c17"))
-	draw_colored_polygon(_quad(world.position.x, world.position.y, world.end.x, world.end.y), Color("#3f6a2c"))
-	for i in range(1, 5):
-		var g := world.grow(-i * 2.2)
-		draw_colored_polygon(_quad(g.position.x, g.position.y, g.end.x, g.end.y), Color(0.36, 0.56, 0.24, 0.16))
-	var lh: float = (ctl.st.get("laneHalf", L.LANE_HALF) if ctl and not ctl.st.is_empty() else L.LANE_HALF) * L.SZ
-	# pale flagstones at your end, earth in the middle, burnt stone at the enemy's (battle_field.gd's road)
-	var road := [Color("#a59d86"), Color("#8c7455"), Color("#4d443d")]
-	draw_polygon(_quad(L.TOWER_X[0] - 2.0, -lh, 0.0, lh), PackedColorArray([road[0], road[1], road[1], road[0]]))
-	draw_polygon(_quad(0.0, -lh, L.TOWER_X[1] + 2.0, lh), PackedColorArray([road[1], road[2], road[2], road[1]]))
-	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, -lh), to_map(L.TOWER_X[1] + 2.0, -lh)]), Color("#b5a88c"), 1.5)
-	draw_polyline(PackedVector2Array([to_map(L.TOWER_X[0] - 2.0, lh), to_map(L.TOWER_X[1] + 2.0, lh)]), Color("#5e4428"), 1.5)
-	if ctl and not ctl.st.is_empty() and ctl.st.get("twists", {}).has("scorch"):
-		var half: float = float(ctl.st.twists.scorch.half) * L.SX
-		draw_colored_polygon(_quad(-half, -lh, half, lh), Color(0.85, 0.25, 0.08, 0.45))
-	# your base: a stone square
-	if base_box.has_area():
-		var q := _quad(base_box.position.x, base_box.position.y, base_box.end.x, base_box.end.y)
-		draw_colored_polygon(q, Color("#6b6058"))
-		var o := PackedVector2Array(q); o.append(q[0])
-		draw_polyline(o, Color("#d9a441"), 1.5)
+# ---------- the ground's picture ----------
+func _watch_ground(dt: float) -> void:
+	if view == null: return
+	_due_check -= dt
+	if _due_check <= 0.0: _due_check = 0.1; _look_at_base()
+	if _due < 0.0: return
+	_due -= dt
+	if _due < 0.0: pictures.take_ground(_k * 2.0)
+
+func _look_at_base() -> void:
+	var s = ctl.side()
+	var now := "%d|%d|%d|%s|%s|%s" % [view.field.get_instance_id(), view.field._seed, s.unlocked.size(), s.mine, s.burnt != null, view.field.teams]
+	for b in s.placed: now += "|%d.%d.%s" % [b.uid, b.level, b.path]
+	if now != _seen:
+		_due = STILL if _seen != "" else 0.1
+		_seen = now
+		_base.queue_redraw()
+
+# ---------- where the armies meet ----------
+# the lane in STRIPS strips along it, each cut in BINS: the front in a strip is the cut with the fewest units on the wrong side
+# of it, the middle of the gap when there is one. A strip hears its neighbours, so the line bends without tearing
+const STRIPS := 5
+const BINS := 34
+var _count := PackedFloat32Array()
+func _find_front(st: Dictionary, dt: float) -> void:
+	var goal := PackedFloat32Array(); goal.resize(STRIPS)
+	var both := [0, 0]
+	if st.phase == "combat":
+		_count.resize(STRIPS * BINS * 2); _count.fill(0.0)
+		var lh: float = st.get("laneHalf", L.LANE_HALF)
+		for u in st.units:
+			if u.dead: continue
+			var y := clampi(int((u.lat / lh * 0.5 + 0.5) * STRIPS), 0, STRIPS - 1)
+			var x := clampi(int(u.pos * BINS / 100.0), 0, BINS - 1)
+			_count[(int(u.side) * STRIPS + y) * BINS + x] += 1.0
+			both[int(u.side)] += 1
+	var on: bool = both[0] > 0 and both[1] > 0
+	_front_a = move_toward(_front_a, 1.0 if on else 0.0, dt * 3.0)
+	if not on: return
+	var row := PackedFloat32Array(); row.resize(BINS)      # theirs less yours, bin by bin
+	for y in STRIPS:
+		var wrong := 0.0
+		for x in BINS:
+			var mine := 0.0; var foe := 0.0
+			for o in STRIPS:
+				var w: float = [1.0, 0.5, 0.2, 0.1, 0.05][absi(o - y)]
+				mine += _count[o * BINS + x] * w; foe += _count[(STRIPS + o) * BINS + x] * w
+			row[x] = foe - mine; wrong += mine
+		var best := wrong; var a := 0; var b := 0
+		for x in BINS:
+			wrong += row[x]
+			if wrong < best - 1e-4: best = wrong; a = x + 1; b = x + 1
+			elif wrong < best + 1e-4 and b == x: b = x + 1
+		goal[y] = clampf((a + b) * 50.0 / BINS, 0.0, 100.0)
+	if _front.size() != STRIPS or _front_a < 0.05: _front = goal
+	var ease := 1.0 - exp(-dt * 4.0)
+	for y in STRIPS: _front[y] = lerpf(_front[y], goal[y], ease)
+
+# ---------- drawing ----------
+func _put(cell: int, at: Vector2, s: float, col := Color.WHITE) -> void:
+	_marks.draw_texture_rect_region(MARKS, Rect2(at - Vector2(s, s) / 2.0, Vector2(s, s)), Rect2(cell * CELL, 0, CELL, CELL), col)
+
+func _draw_marks() -> void:
 	if ctl == null or ctl.st.is_empty(): return
 	var st: Dictionary = ctl.st
-	# your buildings on the base: the tiles they stand on
-	if base_box.has_area():
-		var c0 := Board.world_pos()
-		for c in st.sides[0].cells:
-			var x: float = c0.x + (c.x - (Sim.C("gridW") - 1) / 2.0) * Board.BASE_S
-			var z: float = c0.z + (c.y - (Sim.C("gridH") - 1) / 2.0) * Board.BASE_S
-			draw_colored_polygon(_quad(x - 0.5, z - 0.5, x + 0.5, z + 0.5), UI.side_col(0).lightened(0.3))
-	# towers: a block in the side's colour with its life under it
+	var e := size.y / 172.0
+	var cols := [UI.side_col(0).lightened(0.12), UI.side_col(1).lightened(0.12)]
+	if _front_a > 0.0: _draw_front(st, cols, e)
+	# the towers' life, under their feet
 	for i in 2:
 		var sd = st.sides[i]
-		var c := to_map(L.TOWER_X[i], 0)
-		var col := UI.side_col(i)
-		var r := maxf(5.0, size.y * 0.045)
-		draw_rect(Rect2(c - Vector2(r, r), Vector2(r, r) * 2), Color("#1a1210"))
-		draw_rect(Rect2(c - Vector2(r, r) * 0.75, Vector2(r, r) * 1.5), col)
 		var f: float = clampf(float(sd.towerHp) / maxf(1.0, float(sd.towerMaxHp)), 0, 1)
-		draw_rect(Rect2(c + Vector2(-r * 1.3, r * 1.3), Vector2(r * 2.6, 3)), Color(0, 0, 0, 0.7))
-		draw_rect(Rect2(c + Vector2(-r * 1.3, r * 1.3), Vector2(r * 2.6 * f, 3)), UI.hp_grad(i)[1])
-	# units: dots, flyers ringed
-	var dot := maxf(2.5, size.y * 0.022)
+		var r := Rect2(to_map(L.TOWER_X[i], 0) + Vector2(-13, 6) * e, Vector2(26, 4) * e)
+		_marks.draw_rect(r.grow(1.2 * e), Color("#140c10"))
+		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), UI.hp_grad(i)[1])
+		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y * 0.4)), UI.hp_grad(i)[0])
+		if _hurt[i] > 0.0: _put(MARK.ring, to_map(L.TOWER_X[i], 0), (34 + 14 * (1.0 - _hurt[i] / HURT)) * e, Color(cols[1 - i].lightened(0.4), _hurt[i] / HURT))
+	# units: those on foot, then those in the air over their shadows, then whoever wears a crown
+	var air := []
+	var crowned := []
+	var dot := 8.6 * e
+	var headsman = st.get("headsman")
 	for u in st.units:
 		if u.dead: continue
+		if u.lord or u.champion or is_same(u, headsman): crowned.append(u); continue
+		if u.flying: air.append(u); continue
+		_put(int(u.side), _xf * Vector2((u.pos - 50.0) * L.SX, u.lat * L.SZ), dot * _bulk(u) * AS_BIG[int(u.side)], cols[int(u.side)])
+	for u in air:
 		var p := to_map(L.wx(u.pos), L.wz(u.lat))
-		var col := UI.side_col(int(u.side)).lightened(0.2)
-		if u.flying: draw_arc(p, dot * 1.6, 0, TAU, 10, Color(col, 0.8), 1.0)
-		var ds := dot * (2.4 if u.lord else 1.0)
-		if u.lord: draw_rect(Rect2(p - Vector2(ds, ds) * 0.65, Vector2(ds, ds) * 1.3), Color("#ffb04a"))   # the last boss himself
-		draw_rect(Rect2(p - Vector2(ds, ds) / 2.0, Vector2(ds, ds)), col)
-		if int(u.id) == ctl.sel_unit:
-			draw_arc(p, dot * 2.4 + sin(_t * 6) * 1.0, 0, TAU, 14, Color("#ffe08a"), 1.5)
+		_put(MARK.shadow, p + Vector2(0, 2) * e, dot * 1.1)
+		_put(MARK.wing + int(u.side), p - Vector2(0, 3) * e, dot * 1.62 * _bulk(u), cols[int(u.side)])
+	for u in crowned:
+		var p := to_map(L.wx(u.pos), L.wz(u.lat))
+		var s := dot * (2.5 if u.lord else (1.5 if u.champion else 1.9))
+		var body := (MARK.wing if u.flying else MARK.foot) + int(u.side)
+		if u.lord: _put(MARK.glow, p, s * 2.2, Color(1.0, 0.45, 0.12, 0.8))
+		_put(body, p, s * (1.4 if u.flying else 1.0), cols[int(u.side)])
+		_put(MARK.crown, p - Vector2(0, s * 0.55), s * 0.8)
+	# the unit you picked
+	if ctl.sel_unit >= 0:
+		for u in st.units:
+			if int(u.id) != ctl.sel_unit or u.dead: continue
+			_put(MARK.ring, to_map(L.wx(u.pos), L.wz(u.lat)), dot * 2.6 * maxf(1.0, _bulk(u)) + (0.0 if calm else sin(_t * 6) * 1.2 * e), Color("#ffe89a"))
 	# ability flashes: a ring where one fires
 	for f in st.fx:
 		if f.get("k") == "ab" and f.get("pos") != null:
-			var p := to_map(L.wx(float(f.pos)), L.wz(float(f.lat)))
-			draw_arc(p, dot * 3.0, 0, TAU, 12, Color(1, 0.9, 0.5, clampf(float(f.t) * 3.0, 0, 0.8)), 1.0)
-	# the camera's view: where the screen's corners (above the console) meet the ground
-	if view and view.camera:
-		var cam = view.camera
-		var vs := get_viewport().get_visible_rect().size
-		var top: float = vs.y * cam.inset.x
-		var bot: float = vs.y * (1.0 - cam.inset.y)
-		var pts := PackedVector2Array()
-		for sp in [Vector2(0, top), Vector2(vs.x, top), Vector2(vs.x, bot), Vector2(0, bot)]:
-			var g: Vector3 = cam._ground_at(sp)
-			if g == Vector3.INF: g = cam._ground_at(Vector2(sp.x, lerpf(top, bot, 0.5)))
-			if g == Vector3.INF: return
-			pts.append(to_map(g.x, g.z))
-		pts.append(pts[0])
-		draw_polyline(pts, Color(0, 0, 0, 0.5), 3.0)
-		draw_polyline(pts, Color("#fff4d0"), 1.4)
+			var a := clampf(float(f.t) * 3.0, 0, 0.9)
+			_put(MARK.glow, to_map(L.wx(float(f.pos)), L.wz(float(f.lat))), dot * 2.6, Color(1, 0.9, 0.55, a * 0.7))
+
+# your buildings: each a block in your colour, in its own shape, with an ink line round it
+func _draw_base() -> void:
+	if ctl == null or ctl.st.is_empty(): return
+	var c0 := Board.world_pos()
+	var mid := Vector2(Sim.C("gridW") - 1, Sim.C("gridH") - 1) / 2.0
+	var col := UI.side_col(0).lightened(0.18)
+	var e := size.y / 172.0
+	var quad := func(tile: Vector2, x0: float, y0: float, x1: float, y1: float) -> PackedVector2Array:
+		var out := PackedVector2Array()
+		for q in [Vector2(x0, y0), Vector2(x1, y0), Vector2(x1, y1), Vector2(x0, y1)]:
+			var w: Vector2 = (tile - mid + q) * Board.BASE_S
+			out.append(to_map(c0.x + w.x, c0.z + w.y))
+		return out
+	var block := func(q: PackedVector2Array, c: Color):
+		_base.draw_colored_polygon(q, c)
+		q.append(q[0]); _base.draw_polyline(q, c, 0.8, true)      # smooths its edges
+	for step in 2:
+		for b in ctl.side().placed:
+			var tiles: Array = Sim.tilesOf(b)
+			for t in tiles:
+				if step == 0:
+					var ink: float = 0.5 + 0.9 * e / _k / Board.BASE_S
+					block.call(quad.call(Vector2(t), -ink, -ink, ink, ink), Color("#140c12"))
+					continue
+				# a hair inside its tile where the building ends, flush with its next tile where it goes on
+				var g := 0.44
+				var x0 := -0.51 if tiles.has(t + Vector2i.LEFT) else -g; var x1 := 0.51 if tiles.has(t + Vector2i.RIGHT) else g
+				var y0 := -0.51 if tiles.has(t + Vector2i.UP) else -g; var y1 := 0.51 if tiles.has(t + Vector2i.DOWN) else g
+				block.call(quad.call(Vector2(t), x0, y0, x1, y1), col)
+
+static func _bulk(u) -> float:
+	return 1.7 if u.nth > 0 else clampf(u.rad, 0.8, 1.7)      # (nth: a Stone Titan)
+
+# the ground each army holds, in its colour, up to a bright line where they meet
+func _draw_front(st: Dictionary, cols: Array, e: float) -> void:
+	var lh: float = st.get("laneHalf", L.LANE_HALF) * L.SZ + 0.6
+	var line := PackedVector2Array(); var backs := [PackedVector2Array(), PackedVector2Array()]
+	for i in STRIPS + 1:
+		var f := _front[0] if i == 0 else (_front[STRIPS - 1] if i == STRIPS else (_front[i - 1] + _front[i]) / 2.0)
+		var z := (float(i) / STRIPS * 2.0 - 1.0) * lh
+		line.append(to_map(L.wx(f), z))
+		backs[0].append(to_map(L.wx(maxf(0.0, f - 26.0)), z)); backs[1].append(to_map(L.wx(minf(100.0, f + 26.0)), z))
+	for sd in 2:
+		var near := Color(cols[sd], 0.42 * _front_a); var far := Color(cols[sd], 0.0)
+		for i in STRIPS:
+			_marks.draw_polygon(PackedVector2Array([line[i], line[i + 1], backs[sd][i + 1], backs[sd][i]]), PackedColorArray([near, near, far, far]))
+	_marks.draw_polyline(line, Color(0.08, 0.04, 0.05, 0.5 * _front_a), 4.0 * e, true)
+	_marks.draw_polyline(line, Color(1.0, 0.95, 0.78, 0.9 * _front_a), 1.6 * e, true)
+
+# the camera's view: where the screen's corners (above the console) meet the ground, its corners drawn heavier
+func _draw_view() -> void:
+	if view == null or view.camera == null: return
+	var cam = view.camera
+	var vs := get_viewport().get_visible_rect().size
+	var top: float = vs.y * cam.inset.x
+	var bot: float = vs.y * (1.0 - cam.inset.y)
+	var pts := PackedVector2Array()
+	for sp in [Vector2(0, top), Vector2(vs.x, top), Vector2(vs.x, bot), Vector2(0, bot)]:
+		var g: Vector3 = cam._ground_at(sp)
+		if g == Vector3.INF: g = cam._ground_at(Vector2(sp.x, lerpf(top, bot, 0.5)))
+		if g == Vector3.INF: return
+		pts.append(to_map(g.x, g.z))
+	var e := size.y / 172.0
+	_box.draw_colored_polygon(pts, Color(1, 0.97, 0.85, 0.07))
+	var o := pts.duplicate(); o.append(pts[0])
+	_box.draw_polyline(o, Color(0.06, 0.03, 0.04, 0.45), 3.0 * e, true)
+	_box.draw_polyline(o, Color(1, 0.95, 0.8, 0.55), 1.0 * e, true)
+	for i in 4:
+		var a := pts[i].move_toward(pts[(i + 3) % 4], 9.0 * e); var b := pts[i].move_toward(pts[(i + 1) % 4], 9.0 * e)
+		_box.draw_polyline(PackedVector2Array([a, pts[i], b]), Color(0.06, 0.03, 0.04, 0.7), 4.4 * e, true)
+		_box.draw_polyline(PackedVector2Array([a, pts[i], b]), Color("#ffe9b0"), 2.2 * e, true)

@@ -38,7 +38,7 @@ colour blind players can't tell apart.
 | Unit health bars | #6FD08C / #E8B84A | #56B4E9 / #F0A500 |
 | 3D unit cloth (main / trim) | #3d6fd6, #263f7d / #cc4538, #7c2a22 | #2f7fd8, #18467e / #e39400, #7d5200 |
 
-Colour is never the only cue: in 2D your units are circles and the enemy's are triangles, and in 3D the two armies
+Colour is never the only cue: on the minimap your units are round shields and the enemy's are spearheads, and in 3D the two armies
 come from opposite towers. Element and faction colours are not changed by this option.
 
 In co-op, the player colour rings stay as they are; this option only changes the two sides.

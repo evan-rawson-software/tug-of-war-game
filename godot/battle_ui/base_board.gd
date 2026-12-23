@@ -131,6 +131,10 @@ func _dress() -> void:
 	if _slab: _slab.visible = classic
 	if _ground: _ground.visible = not classic; _mine.visible = not classic
 
+# what the minimap's picture from above shows of the base (map_pictures.gd): the ground, the mine and the buildings
+func map_parts() -> Array:
+	return [_slab, _ground, _mine].filter(func(n): return n != null) + models.values().map(func(r): return r.node)
+
 # where the board sits in the battle: behind your tower, centred on the lane's line
 static func world_pos() -> Vector3:
 	GD.ensure()

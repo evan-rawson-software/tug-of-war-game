@@ -193,6 +193,10 @@ func set_scorch(half: float) -> void:
 	_scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_scorch)
 
+# what the minimap's picture from above shows of the field (battle_ui/map_pictures.gd): all of it but the towers and the flames
+func map_parts() -> Array:
+	return get_children().filter(func(n): return not n in towers and n != _lights and not n.is_queued_for_deletion())
+
 # where the player's base will stand (the build grid comes from the base screen): a patch of trodden earth with a
 # soft edge, so the build view frames something even before the base is drawn
 var _plot: MeshInstance3D

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="64" viewBox="0 0 512 64">
+<!-- the minimap's marks, 64 px each (minimap.gd MARK): white and grey parts take the side's colour, ink stays dark -->
+<!-- 0 yours, on foot: a round shield -->
+<circle cx="32" cy="32" r="28" fill="#120b10"/><circle cx="32" cy="32" r="20.5" fill="#fff"/><path d="M11.5 33a20.5 20.5 0 0 0 41 0a30 22 0 0 1-41 0z" fill="#a4a4b2"/>
+<!-- 1 theirs, on foot: a spearhead -->
+<g transform="translate(64 0)"><path d="M32 63 L1.500 12 Q-1.500 2 8 2 H56 Q65.500 2 62.500 12 Z" fill="#120b10"/><path d="M32 49 L10.500 11 Q10 9.500 12 9.500 H52 Q54 9.500 53.500 11 Z" fill="#fff"/><path d="M32 49 L18 24 Q32 33 46 24 Z" fill="#a4a4b2"/></g>
+<!-- 2 yours, in the air: the shield between spread wings -->
+<g transform="translate(128 0)"><path d="M0 12 Q16 8 27 22 H37 Q48 8 64 12 Q64 34 47 40 Q42 52 32 52 Q22 52 17 40 Q0 34 0 12 Z" fill="#120b10"/><path d="M6 17 Q17 16 24 30 L20 35 Q8 31 6 17 Z M58 17 Q47 16 40 30 L44 35 Q56 31 58 17 Z" fill="#dcdce8"/><circle cx="32" cy="35" r="11" fill="#fff"/></g>
+<!-- 3 theirs, in the air: the spearhead between spread wings -->
+<g transform="translate(192 0)"><path d="M0 12 Q16 8 24 17 H40 Q48 8 64 12 Q64 32 48 37 L32 60 L16 37 Q0 32 0 12 Z" fill="#120b10"/><path d="M6 17 Q16 15 20 24 L18 31 Q8 29 6 17 Z M58 17 Q48 15 44 24 L46 31 Q56 29 58 17 Z" fill="#dcdce8"/><path d="M32 48 L20 23 H44 Z" fill="#fff"/></g>
+<!-- 4 a crown, for champions and the last boss (its own gold) -->
+<g transform="translate(256 0)"><path d="M4 58 L0 12 L12 10 L20 22 L26 4 H38 L44 22 L52 10 L64 12 L60 58 Z" fill="#120b10"/><path d="M10 50 L7 20 L21 34 L32 11 L43 34 L57 20 L54 50 Z" fill="#ffd35a"/><path d="M10 50 L9 40 H55 L54 50 Z" fill="#c98a24"/></g>
+<!-- 5 a soft shadow -->
+<defs><radialGradient id="s"><stop offset="0" stop-color="#000" stop-opacity=".6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+<radialGradient id="g"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<circle cx="352" cy="32" r="31" fill="url(#s)"/>
+<!-- 6 a glow --><circle cx="416" cy="32" r="31" fill="url(#g)"/>
+<!-- 7 a ring --><circle cx="480" cy="32" r="26" fill="none" stroke="#fff" stroke-width="7"/>
+</svg>

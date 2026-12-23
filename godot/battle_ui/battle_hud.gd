@@ -880,8 +880,7 @@ func _unit_refresh() -> void:
 
 # ---------- refreshing ----------
 func start_battle() -> void:
-	minimap.ctl = ctl; minimap.view = view
-	if view: minimap.base_box = view.camera.base_box
+	minimap.ctl = ctl; minimap.view = view; minimap.calm = calm
 	_build_shelf()
 	var tn = tower_you.find_child("Name", true, false)
 	if tn: tn.text = "Your team" if ctl.players() > 1 else "You"
@@ -1080,8 +1079,7 @@ func gold_pos() -> Vector2:
 func rebuild() -> void:
 	_build()
 	if ctl and not ctl.st.is_empty():
-		minimap.ctl = ctl; minimap.view = view
-		if view: minimap.base_box = view.camera.base_box
+		minimap.ctl = ctl; minimap.view = view; minimap.calm = calm
 		_build_shelf()
 		set_phase_visuals(ctl.is_build())
 		refresh(true)
