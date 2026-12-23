@@ -12,8 +12,6 @@ const GLY := {
 	"Fire": "M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6c1 2 1 3 3 4c0-3-1-6 0-9", "Frost": "M12 3v18M4 7.5l16 9M4 16.5l16-9", "Storm": "M14 2L6 13h6l-2 9 8-12h-6z",
 	"Earth": "M3 20L10 8l4 6 2-3 5 9z", "Shadow": "M15 3a9 9 0 1 0 6 13A7 7 0 0 1 15 3", "Light": "M12 8a4 4 0 1 1 0 8a4 4 0 1 1 0-8M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2",
 	"aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
-	"Slashing": "M5 19L19 5M15 5h4v4", "Piercing": "M4 20L20 4M20 4h-6M20 4v6M7 17l-3-1M7 17l1 3", "Magic": "M12 3l2 6 6 .5-4.6 3.8L17 20l-5-3.4L7 20l1.6-6.7L4 9.5 10 9z", "Siege": "M12 4a6 6 0 1 1 0 12a6 6 0 1 1 0-12M4 21h16",
-	"Unarmored": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z", "ArmorLight": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 10h8", "Medium": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 9h8M8 13h8", "Heavy": "M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6zM8 8h8M8 12h8M9 16h6",
 	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
 	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
 	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
@@ -183,10 +181,13 @@ static func twist(id: String, px := 40) -> Texture2D:
 static func dare(id: String, px := 40) -> Texture2D:
 	return from_svg("dare/" + id, "<svg viewBox=\"0 0 20 20\"><circle cx=\"10\" cy=\"10\" r=\"9.4\" fill=\"#d9a441\"/><circle cx=\"10\" cy=\"10\" r=\"8\" fill=\"#6e1c1c\" stroke=\"#1a0e04\" stroke-width=\".5\"/><g transform=\"translate(3.9 3.9) scale(.61)\">" + RULE_ICON.get(id, "") + "</g></svg>", px)
 
-# kinds, roles, damage types and armour: brass discs with a dark glyph
+# the aura mark: a brass disc with a dark glyph
 static func brass(g: String, px := 40) -> Texture2D:
-	var key := "ArmorLight" if g == "Light_armor" else g
-	return _disc("k/" + g, "#e3b24f", false, GLY.get(key, ""), "#3a2508", px)
+	return _disc("k/" + g, "#e3b24f", false, GLY.get(g, ""), "#3a2508", px)
+
+# a damage type (a square) or an armor type (a shield), the battle's own pictures: godot/battle_ui/tools/type_icons.py
+static func type(t: String) -> Texture2D:
+	return load("res://godot/battle_ui/icons/k_%s.svg" % t)
 
 # a difficulty tier's mark by its rule's id ("normal" for none)
 static func tier(id: String, px := 40) -> Texture2D:

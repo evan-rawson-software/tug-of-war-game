@@ -23,7 +23,7 @@ func enter(_d := {}) -> void:
 	var items: Array = run.shop.items if run.get("shop") != null else []
 	var col := make_column(12)
 	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "", "red"))
-	col.add_child(_reroll_row())
+	col.add_child(_reroll_row("shopReroll"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
 	var tight := items.size() > 7
@@ -50,12 +50,12 @@ func _reroll_btn() -> Button:
 	return b
 
 # above the buildings, which come first on the shelf
-func _reroll_row() -> Control:
+func _reroll_row(anchor: String) -> Control:
 	var h := Kit.hbox(0)
 	h.custom_minimum_size.y = 64
 	var b := _reroll_btn()
 	if b:
-		b.set_meta("tut", "shopReroll")
+		b.set_meta("tut", anchor)
 		h.add_child(b)
 	return h
 
@@ -116,7 +116,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		var d: Dictionary = Run.offerDef(it.id, it.get("roll"))
 		w.def = d
 		w.brings = TagCounts.brings(main.run, d) if not it.sold else {}
-		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it), "brings": w.brings})
+		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it), "brings": w.brings, "gold": true})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")

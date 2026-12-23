@@ -61,9 +61,8 @@ func enter(_d := {}) -> void:
 		var rolls: Array = o.get("rolls") if o.get("rolls") != null else []
 		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
 		defs.append(d)
-		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "gold": int(d.cost), "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings}),
+		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
 	col.add_child(section("Take one building"))
 	shelf = Shelf.new()
@@ -89,8 +88,8 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		var d: Dictionary = Run.defFor(p)
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "gold": int(d.cost), "brings": brings, "foot": "Lv %d" % (1 + int(p.head)) if int(p.head) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "level": 1 + int(p.head)}),
+		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % (1 + int(p.head)) if int(p.head) else "",
+			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "level": 1 + int(p.head), "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, p.id) != null else "Make room", func(): _take_prize(i))]})
 	col.add_child(section("Copy one of your buildings" if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()

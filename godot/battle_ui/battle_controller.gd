@@ -683,7 +683,7 @@ func info() -> Dictionary:
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
 	if def.get("unit") != null:
-		var spec = Sim.effectiveSpec(s, b) if b != null else Sim.twisted(s, Sim.arrivalUnit(def.unit, L))
+		var spec = Sim.effectiveSpec(s, b) if b != null else card_unit(def)
 		out.stats = "[b]%d× %s[/b]   " % [int(spec.get("n", def.unit.n)), def.unit.name] + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
 		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
@@ -720,7 +720,10 @@ func info() -> Dictionary:
 		chip.call("Paths at level %d" % int(Sim.C("pathLevel")), "\n".join(tip))
 	return out
 
-# a unit's numbers behind their icons; hovering one says what it is
+# the unit a card's building would send out now, the battle's twists included
+func card_unit(def: Dictionary) -> Dictionary:
+	return Sim.twisted(side(), Sim.arrivalUnit(def.unit, 1 + head_start(def.id)))
+
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average
 func _roll_num(t: String, def: Dictionary, k: int) -> String:
 	var rl = def.get("roll")
@@ -728,13 +731,16 @@ func _roll_num(t: String, def: Dictionary, k: int) -> String:
 	var r: int = mini(5, Run.rollRank(rl)) if k == 2 else Run.statRank(rl[k])
 	return t if r == 2 else "[color=#%s]%s[/color]" % [Color(RollMark.COLS[r]).lightened(0.18).to_html(false), t]
 
+# a unit's numbers behind their icons, its armor type after its health and its damage type after its damage; hovering one
+# says what it is
 func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
-	var t := ""
-	for x in [["Health", "s_hp", hp], ["Damage, and seconds between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
+	var out := []
+	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],
+			["Damage, and seconds between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
+			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
 			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
-		t += "[hint=%s]%s [b]%s[/b][/hint]   " % [x[0], Look.img(x[1], 20), x[2]]
-	if u.get("dt") != null: t += "[hint=%s]%s[/hint] " % [CT.dmg_tip(str(u.dt)), Look.img("k_" + str(u.dt), 20)]
-	return t + "[hint=%s]%s[/hint]" % [CT.arm_tip(str(u.at)), Look.img("k_" + str(u.at), 20)]
+		if x.size(): out.append("[hint=%s]%s [b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
+	return "   ".join(out)
 
 # what the next level changes, for the Upgrade button
 func next_level() -> String:

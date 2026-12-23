@@ -18,6 +18,7 @@ const DEFAULTS := {
 	"aim": 12,          # with this many buildings it only buys good ones at markets
 	"reroll": true,     # swaps a market's buildings when none is worth buying
 	"per": 0.15,        # the starting shop: what one more building is worth
+	"keep": 0.0,        # the starting shop: what 100 crowns kept for the run are worth
 	"spare": 8,         # it buys room at a market while fewer free tiles than this are left
 	"room": true,       # buys room at markets at all
 	"force": "",        # a building it starts with, never sells and builds around
@@ -293,7 +294,7 @@ func start_shop() -> void:
 		if sp < 2: v -= 0.3
 		v -= 0.15 * maxi(0, ix.size() - sp - 2)
 		if air: v += 0.1
-		v += carry + o.per * ix.size()
+		v += carry + o.per * ix.size() + o.keep * (run.crowns - price) / 100.0
 		if v > best[0] and packed(own + ix.map(func(i): return it[i].id), int(run.bag.open)) != null: best = [v, ix]
 	for i in Sim.ssort(best[1], func(x, y): return int(Run.isSpawner(it[y].id)) - int(Run.isSpawner(it[x].id))):
 		var ok := Run.shopBuy(run, i, layout_for(it[i].id))
