@@ -229,12 +229,6 @@ static func _stars(s: Dictionary) -> Array:
 			parts.append([_octa(1.0), at * Transform3D(Basis.from_scale(b * k), Vector3.ZERO), _g("#a8ffe2")])
 	return ["drift", Transform3D(Basis(), Vector3(c[0], float(c[1]) - 0.05, c[2])), parts]
 
-static func _pennant(out: Array, x: float, y: float, z: float, col: String, h: float, flip: float) -> void:
-	out.append([Kit.cyl(0.012, 0.015, h, 5), Kit.xf(Vector3(x, y + h / 2, z)), _p(WOOD_D, "wood")])
-	out.append([Kit.ball(0.025, 6, 4), Kit.xf(Vector3(x, y + h + 0.02, z)), _p(GOLD, "metal")])
-	var pts := [[0, 0], [0.26, -0.05], [0.18, -0.09], [0.26, -0.14], [0, -0.17]]
-	out.append([_extrude(pts, 0.008), Kit.xf(Vector3(x + 0.012 * flip, y + h - 0.02, z - 0.004), Vector3.ZERO, Vector3(flip, 1, 1)), _p(col, "cloth")])
-
 # ---------- Warband models ----------
 # a building's Warband model: its light copy (or full model), else the other one; {} with Classic's drawing to fall back on
 static func _warband(id: String, full: bool) -> Dictionary:
