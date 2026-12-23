@@ -117,7 +117,7 @@ func _odrane() -> bool:
 	battle("odrane", ["h_fire"])
 	var b := put("h_fire")
 	ok(b.level == 2, "buildings arrive a level higher")
-	ok(near(Sim.towerPower(st, you), Sim.C("towerDmg") * 0.65), "his shots are a third weaker")
+	ok(near(Sim.towerPower(st, you), Sim.C("towerDmg") * 0.75), "his shots are a quarter weaker")
 	var usual := 0
 	for who in [null, "odrane"]:
 		battle(who, ["h_fire"])

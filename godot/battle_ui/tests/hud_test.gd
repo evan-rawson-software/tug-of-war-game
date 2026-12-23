@@ -195,7 +195,7 @@ func _run() -> void:
 	ok(tip_of.call("TowerUpgrade").contains("[b]22[/b] damage a shot"), "and her tower has grown")
 	led.call("odrane", ["c_dais", "h_fire"]); await frames()
 	ok(tip_of.call("Card_h_fire").contains("level 2") and tip_of.call("TowerUpgrade").contains("two at once"), "Odrane: cards arrive at level 2, the tower shoots two")
-	ok(s.board._soon(ctl.side()).size() == 1, "one tile opens next round")
+	ok(s.board._soon(ctl.side()).size() == 2, "two tiles open next round")
 	Sim.place(ctl.st, 0, "c_dais", 1, 2, 0); Sim.place(ctl.st, 0, "h_fire", 1, 3, 3)
 	ctl.deselect(); ctl.select_building(ctl.side().placed[-1].uid)
 	ok(Sim.champions(ctl.side()).size() == 1 and ctl.info().stats.contains("Champion " + GD.DEF.h_fire.unit.name), "the spawner beside his Dais shows its champion (%s)" % ctl.info().stats)
