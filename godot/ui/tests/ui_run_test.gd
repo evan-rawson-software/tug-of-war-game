@@ -208,8 +208,8 @@ func play_run(r: int) -> void:
 						continue
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
-				elif o.get("canSkip", false) and o.get("prize") == null and rng.randf() < 0.15:
-					find_button(s, "Skip").pressed.emit()
+				elif (o.get("canSkip", false) or o.get("prize") != null) and rng.randf() < 0.15:   # also the way on when the inventory is full
+					find_button(s, "Leave it" if o.get("prize") != null else "Skip").pressed.emit()
 				else:
 					var n: int = s.shelf.items.size()
 					var i := rng.randi_range(0, n - 1)
@@ -322,7 +322,7 @@ func play_run(r: int) -> void:
 			_:
 				ok(false, "unknown screen " + name)
 				return
-	ok(false, "run %d did not end" % r)
+	ok(false, "run %d did not end (at %s, prize %s, inventory %s)" % [r, main.screen_name, main.run.offer != null and main.run.offer.get("prize") != null, main.inventory() != null])
 
 # the difficulty tiers: none to choose before a win, the unlock on the end screen, the choice, and the run it begins
 func tier_checks() -> void:

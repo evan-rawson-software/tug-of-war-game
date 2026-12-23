@@ -128,6 +128,31 @@ func _run() -> void:
 	ok(mk.rank == Run.rollRank(pool[0].roll), "a card wears its roll's colour")
 	ok(Mark.title([40, 40]) == "Flawless roll" and Mark.title(null) == "Fair roll", "roll names")
 
+	# a unit's info shows its building's roll, also after the building is sold; nothing where no building rolled
+	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 9999.0; ctl.cell_tap(at0.x, at0.y); await frames(1)
+	var home = ctl.side().placed[0]
+	var first = home.def.get("roll")
+	ctl.st.phase = "combat"
+	var spec: Dictionary = GD.DEF.h_fire.unit
+	var send := func(si: int, src, summon := false): return Sim.makeUnit(ctl.st, si, spec, 40.0 + 20.0 * si, src, "Humans", "Fire", summon)
+	var pips := func(u) -> int:
+		ctl.select_unit(u.id); hud.refresh(true)
+		return hud.unit_roll.rank if hud.unit_roll.visible else -1
+	var one = send.call(0, home.uid)
+	ok(first != null and pips.call(one) == Run.rollRank(first), "a unit's info shows its building's roll")
+	home.def = Run.offerDef("h_fire", [40, 40]); ok(pips.call(one) == 6, "a flawless one too")
+	home.def = GD.DEF.h_fire; ok(pips.call(one) == 2, "an average roll shows as on its card")
+	ok(pips.call(send.call(0, home.uid, true)) == -1 and pips.call(send.call(0, null)) == -1, "a summoned unit shows none")
+	var theirs = Sim.Building.new(); theirs.uid = 900; theirs.def = GD.DEF.h_fire; ctl.st.sides[1].placed.append(theirs)
+	var foe = send.call(1, 900)
+	ok(pips.call(foe) == -1, "an enemy whose buildings don't roll shows none")
+	theirs.def = Run.offerDef("h_fire", [-40, -40]); ok(pips.call(foe) == 0, "an enemy's roll shows")
+	ctl.st.sides[1].placed.erase(theirs)
+	home.def = Run.offerDef("h_fire", [35, 35]); ctl.st.phase = "build"
+	ctl.select_building(home.uid); ctl.sell(); ctl.st.phase = "combat"
+	ok(pips.call(one) == 5, "and it stays once the building is sold")
+	ctl.st.phase = "build"; ctl.st.units.clear(); ctl.deselect()
+
 	# a building with a head start shows in the hand the numbers it has once it stands
 	var hs: Dictionary = Ctl.sample_setup(7)
 	hs.playerIds = ["h_fire", "e_earth"]; hs.opts.player.head = {"h_fire": 2, "e_earth": 2}; hs.opts.player.rules = {}
