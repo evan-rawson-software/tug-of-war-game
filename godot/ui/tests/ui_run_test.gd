@@ -386,6 +386,7 @@ func tier_checks() -> void:
 		if row[0].type in ["midboss", "boss"]:
 			main.screen._scout(row[0].id); await frames(2)
 			ok((main.screen.find_child("Carries", true, false) != null) == (row[0].type == "midboss"), "the relic shows on the mid-run boss only")
+			ok((main.screen.find_child("Types", true, false) != null) == (row[0].type == "boss"), "damage and armor types only for the last boss himself")
 			main.screen._close_sheet(); await frames(1)
 	main.to_title(); await frames(2)
 	root.get_node("SteamService").delete_file("run")
