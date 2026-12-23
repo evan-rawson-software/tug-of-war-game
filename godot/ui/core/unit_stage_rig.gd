@@ -127,7 +127,8 @@ func restage() -> void:
 
 # starts a building's scenes, as soon as its model is in memory
 func show_unit(def: Dictionary, level: int, path) -> void:
-	if ready_for(def): open(def, level, path, stage.size if stage != null else SIZE)
+	_coming = null
+	if ready_for(def) and _path_loaded(def, path): open(def, level, path, stage.size if stage != null else SIZE)
 	else: _coming = [def, level, path]
 
 # are the ground and a unit's model in memory? If not, they load on another thread (they would drop a few frames), and the
@@ -161,6 +162,10 @@ func _cast_loaded(s: Dictionary) -> bool:
 		if not _loaded(units.slug_of(_spec_of(c.who)[0])): all = false
 	return all
 
+# a path pointed at starts with its own scene, so everyone in that is loaded first. What was playing goes on until then
+func _path_loaded(def: Dictionary, path) -> bool:
+	return stage == null or stage.trying == null or _cast_loaded(Scenes.plan(def, path).back())
+
 # a unit that isn't mine, as [its numbers, its element, its faction]
 static func _spec_of(who: String) -> Array:
 	if GD.SUMMONS.has(who): return [GD.SUMMONS[who], null, null]
@@ -186,8 +191,9 @@ func _process(dt: float) -> void:
 			if _fit(stage.size): _frame()
 			if _coming != null:
 				if not ready_for(_coming[0]): return
-				open(_coming[0], _coming[1], _coming[2], stage.size)
-				_coming = null
+				if _path_loaded(_coming[0], _coming[2]):
+					open(_coming[0], _coming[1], _coming[2], stage.size)
+					_coming = null
 			step(minf(dt, 0.1))
 		else:
 			vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
