@@ -408,7 +408,7 @@ func _acquire(u) -> Rec:
 	r.ap.seek(fmod(r.t, r.kind.walk_len * 2.0), true)
 	r.anim = "idle"
 	r.abil_t = -1.0
-	r.boss = Warlord.new(r, r.kind.tip, fx_node, power) if r.kind.own else null
+	r.boss = Warlord.new(r, r.kind.tip, power.fx if power else null, power) if r.kind.own else null
 	return r
 
 func _release(r: Rec) -> void:
