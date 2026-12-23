@@ -7,6 +7,7 @@
 #   show=FILE    only sums up records made earlier
 #   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "BAG": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
 #                "COOP": {"laneWiden": 0.4} changes co-op's numbers, "TWISTS": {"fog": {"on": false}} leaves a battle twist out, and "v" changes its numbers
+#                "COMMANDERS": {"magra": {"crowns": 140, "v": {"upgrades": 1.3}}} changes a commander's
 #   twist=ID     only this battle twist, on every battle that has one; "none" for no twists
 #   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
 #   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
@@ -52,6 +53,10 @@ static func patch(p: Dictionary) -> String:
 		if GD.DEF.has(k) and GD.DEF[k].get("unit") != null: old_units[k] = GD.DEF[k].unit.duplicate()
 		if k == "TWISTS":   # {"fog": {"on": false}}
 			for id in p[k]: _merge(preload("res://godot/sim/twists.gd").info(id), p[k][id])
+			continue
+		if k == "COMMANDERS":   # {"magra": {"crowns": 140, "v": {"upgrades": 1.3}}}
+			for c in GD.RUN.COMMANDERS:
+				if p[k].has(c.id): _merge(c, p[k][c.id])
 			continue
 		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.RUN.BAG if k == "BAG" else GD.COOP_CFG if k == "COOP" else GD.DEF.get(k)
 		if to == null: return "no building " + k
