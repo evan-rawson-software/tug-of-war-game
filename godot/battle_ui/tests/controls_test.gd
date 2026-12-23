@@ -207,18 +207,17 @@ func _run() -> void:
 	var p0: Vector3 = cam.pan
 	stick(1.0); await frames(10); stick(0.0)
 	ok(cam.pan.distance_to(p0) > 0.5, "the right stick pans")
-	# the tower's element: level 5 brings the pick up with the focus on it, B leaves it for later, A picks, the focus stays on the card
+	# the tower's element: the first upgrade brings the pick up with the focus on it, B leaves it for later, A picks, the focus stays on the card
 	var tw = ctl.tower_side()
 	ctl.side().gold = 5000.0; hud.refresh()
-	while tw.towerLvl < 4: ctl.upgrade_tower()
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
-	ok(tw.towerLvl == 5 and ctl.picking_element() and root.gui_get_focus_owner() == hud.command("ElementFire"), "A on the tower: level 5, the focus on the six elements")
+	ok(tw.towerLvl == 1 and ctl.picking_element() and root.gui_get_focus_owner() == hud.command("ElementFire"), "A on the tower: its first upgrade, the focus on the six elements")
 	pad(JOY_BUTTON_B); await frames(4)
 	ok(not ctl.picking_element() and tw.towerEl == "", "B leaves the pick for later")
 	hud.tower_btn.grab_focus(); await frames(1)
 	pad(JOY_BUTTON_A); await frames(4)
-	ok(ctl.picking_element() and tw.towerLvl == 5 and root.gui_get_focus_owner() == hud.command("ElementFire"), "the tower button brings it back")
+	ok(ctl.picking_element() and tw.towerLvl == 1 and root.gui_get_focus_owner() == hud.command("ElementFire"), "the tower button brings it back")
 	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1)
 	ok(root.gui_get_focus_owner() == hud.command("ElementFrost"), "D-pad right: the next element")
 	pad(JOY_BUTTON_A); await frames(4)

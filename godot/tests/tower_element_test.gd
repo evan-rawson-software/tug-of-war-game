@@ -24,15 +24,16 @@ func battle(ids := ["h_fire", "d_frost"], opts := {}) -> void:
 	you = st.sides[0]
 	you.gold = 1e6
 
-func to_five() -> void:
+# up to the level that takes an element, the first
+func to_element() -> void:
 	while you.towerLvl < int(GD.CFG.towerElementAt): Sim.upgradeTower(st, 0)
 
 func _the_pick() -> void:
 	battle()
 	while you.towerLvl < int(GD.CFG.towerElementAt) - 1: Sim.upgradeTower(st, 0)
-	ok(not Sim.needsElement(you) and not Sim.chooseElement(st, 0, "Fire") and you.towerEl == "", "no element below level 5")
+	ok(not Sim.needsElement(you) and not Sim.chooseElement(st, 0, "Fire") and you.towerEl == "", "no element before the first upgrade")
 	Sim.upgradeTower(st, 0)
-	ok(Sim.needsElement(you), "level 5 wants an element")
+	ok(Sim.needsElement(you), "the first upgrade wants an element")
 	for no in ["Water", "", "Humans", null]: ok(not Sim.chooseElement(st, 0, no), "not an element: %s" % no)
 	var gold := you.gold
 	ok(Sim.startRound(st) and not Sim.chooseElement(st, 0, "Fire"), "a round can start without one, and none is picked in combat")
@@ -40,7 +41,8 @@ func _the_pick() -> void:
 	you.gold = gold
 	ok(Sim.chooseElement(st, 0, "Fire") and you.towerEl == "Fire" and you.gold == gold, "picked the round after, for free")
 	ok(not Sim.needsElement(you) and not Sim.chooseElement(st, 0, "Frost") and you.towerEl == "Fire", "picked for good")
-	ok(Sim.upgradeTower(st, 0) and you.towerEl == "Fire" and Sim.towerCost(you) == null, "level 6 keeps it")
+	while Sim.upgradeTower(st, 0): pass
+	ok(you.towerLvl == int(GD.CFG.towerMax) and you.towerEl == "Fire" and Sim.towerCost(you) == null, "every level after it keeps it")
 	ok(st.sides[1].towerEl == "", "the enemy's tower has none")
 	battle()
 	ok(you.towerEl == "", "the next battle starts without one")
@@ -49,7 +51,7 @@ func _the_count() -> void:
 	battle(["h_fire", "d_fire", "d_frost"])
 	var at = spot(you, GD.DEF.h_fire)
 	Sim.place(st, 0, "h_fire", at[0], at[1], at[2])
-	to_five()
+	to_element()
 	ok(you.counts.get("Fire") == 1 and you.lv("Fire") == 0, "one Fire building")
 	Sim.chooseElement(st, 0, "Fire")
 	ok(you.counts.get("Fire") == 2 and you.lv("Fire") == 2, "with the tower that makes two")
@@ -60,7 +62,7 @@ func _the_count() -> void:
 	ok(you.counts.get("Fire") == 2, "and after selling")
 	# with Gathered Banners a tag you have counts for more; the tower makes it one you have
 	battle(["h_fire"], {"twists": ["banners"]})
-	to_five()
+	to_element()
 	var said: Dictionary = {}
 	for x in _choices(): said[x.el] = x.to
 	Sim.chooseElement(st, 0, "Storm")
@@ -79,7 +81,7 @@ func unit(side: int, pos: float, o := {}) -> Sim.Unit:
 # one shot at an enemy at 10 m with two beside it, one 6 m off, two of yours near and one far away
 func shot(el: String) -> Dictionary:
 	battle(["h_fire"])
-	to_five()
+	to_element()
 	if el != "": Sim.chooseElement(st, 0, el)
 	Sim.startRound(st)
 	st.units = []
@@ -118,7 +120,7 @@ func _the_shots() -> void:
 	var arcs := 0
 	for i in 400:
 		battle(["h_fire"]) if i == 0 else null
-		if i == 0: to_five(); Sim.chooseElement(st, 0, "Storm"); Sim.startRound(st); st.units = []; Sim.indexUnits(st); unit(1, 10, {"hp": 1e9}); unit(1, 14, {"hp": 1e9})
+		if i == 0: to_element(); Sim.chooseElement(st, 0, "Storm"); Sim.startRound(st); st.units = []; Sim.indexUnits(st); unit(1, 10, {"hp": 1e9}); unit(1, 14, {"hp": 1e9})
 		var o: Sim.Unit = st.units[1]
 		var was := o.hp
 		Sim.towerShot(st, you, st.units[0])
@@ -126,7 +128,7 @@ func _the_shots() -> void:
 	ok(absf(arcs / 400.0 - float(C.chainChance)) < 0.08, "Storm arcs %d of 400 times" % arcs)
 	# alone, with nobody to look after
 	for el in ["Earth", "Light"]:
-		battle(["h_fire"]); to_five(); Sim.chooseElement(st, 0, el); Sim.startRound(st)
+		battle(["h_fire"]); to_element(); Sim.chooseElement(st, 0, el); Sim.startRound(st)
 		st.units = []; Sim.indexUnits(st)
 		ok(Sim.towerShot(st, you, unit(1, 10)) > 0, "%s with no unit of yours near" % el)
 
@@ -137,7 +139,7 @@ func _replay() -> void:
 	var rec := Echo.begin({"run_seed": 1, "node_id": 1}, setup)
 	st = Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 	you = st.sides[0]
-	to_five()
+	to_element()
 	while st.phase != "over" and st.round < 60:
 		if st.round == 2: ok(Sim.chooseElement(st, 0, "Shadow"), "picked in round 2")
 		for id in setup.playerIds:
@@ -156,7 +158,7 @@ func _replay() -> void:
 	var foe := Echo.foe_setup(rec, 3)
 	st = Sim.newBattle(["h_fire"], foe.enemy, foe.opts)
 	Sim.startRound(st)
-	ok(st.sides[1].towerEl == "" and st.sides[1].towerLvl == 5, "the Echo's tower in round 1")
+	ok(st.sides[1].towerEl == "" and st.sides[1].towerLvl == 1, "the Echo's tower in round 1")
 	while st.phase == "combat": Sim.tick(st, 0.05)
 	Sim.startRound(st)
 	ok(st.sides[1].towerEl == "Shadow" and st.sides[1].counts.get("Shadow", 0) >= 1, "and from round 2 on")
@@ -165,7 +167,7 @@ func _replay() -> void:
 func _coop() -> void:
 	battle(["h_fire"], {"coop": [{"ids": ["d_frost"], "enemy": Sim.rollEnemy(6)}]})
 	st.sides[2].gold = 1e6
-	to_five()
+	to_element()
 	var was := Coop.battle_hash(st)
 	ok(Sim.chooseElement(st, 2, "Frost"), "the other player picks")
 	ok(st.sides[0].towerEl == "Frost" and st.sides[2].towerEl == "Frost" and st.sides[0].counts.get("Frost") == 1 and st.sides[2].counts.get("Frost") == 1, "it counts for both")
@@ -175,24 +177,23 @@ func _coop() -> void:
 	for a in [["Fire"], ["Light"]]: ok(Ctl.net_args_ok("chooseElement", a), "a pick over the network")
 	for a in [[], ["Water"], [1], ["Fire", "Fire"], [null], ["Humans"]]: ok(not Ctl.net_args_ok("chooseElement", a), "refused over the network: %s" % [a])
 
-# the controller: the pick opens with level 5, can wait, and says what each count comes to
+# the controller: the pick opens with the first upgrade, can wait, and says what each count comes to
 func _screen() -> void:
 	var ctl := Ctl.new()
 	ctl.start({"playerIds": ["h_fire", "d_fire", "e_earth"], "enemy": Sim.rollEnemy(5), "opts": {}})
 	ctl.side().gold = 1e6
-	for i in 4: ctl.upgrade_tower()
-	ok(ctl.tower_side().towerLvl == 4 and not ctl.picking_element() and not ctl.needs_element(), "nothing to pick at level 4")
+	ok(not ctl.picking_element() and not ctl.needs_element(), "nothing to pick before it")
 	ctl.pick_card("h_fire"); ctl.cell_tap(3, 3)
 	ctl.upgrade_tower()
-	ok(ctl.tower_side().towerLvl == 5 and ctl.picking_element() and ctl.has_selection() and ctl.hint_line() == "", "level 5 opens the pick")
+	ok(ctl.tower_side().towerLvl == 1 and ctl.picking_element() and ctl.has_selection() and ctl.hint_line() == "", "the first upgrade opens the pick")
 	var x: Dictionary = ctl.element_choices()[0]
-	ok(x.el == "Fire" and x.from == 1 and x.to == 2 and x.on and "Wildfire 2" in x.tip, "Fire 1 to 2 switches Wildfire on")
+	ok(x.el == "Fire" and x.from == 1 and x.to == 2 and x.on and "Wildfire 2" in x.tip and "You bring 2." in x.tip, "Fire 1 to 2 switches Wildfire on")
 	x = ctl.element_choices()[1]
 	ok(x.from == 0 and x.to == 1 and not x.on, "Frost 0 to 1 doesn't")
 	ctl.deselect()
 	ok(not ctl.picking_element() and "element" in ctl.hint_line(), "Later: a reminder stays")
 	ctl.upgrade_tower()
-	ok(ctl.picking_element() and ctl.tower_side().towerLvl == 5, "the Tower button opens it again and buys nothing")
+	ok(ctl.picking_element() and ctl.tower_side().towerLvl == 1, "the Tower button opens it again and buys nothing")
 	ctl.pick_card("d_fire")
 	ok(not ctl.picking_element(), "a card puts it away")
 	ctl.deselect(); ctl.upgrade_tower(); ctl.start_round()
@@ -204,4 +205,4 @@ func _screen() -> void:
 	var line: Dictionary = ctl.bonus_lines(ctl.side()).filter(func(l): return l.tag == "Fire")[0]
 	ok(line.count == 2 and "The tower counts as one" in line.tip, "the bonus list counts it")
 	ctl.upgrade_tower()
-	ok(ctl.tower_side().towerLvl == 6, "then the button upgrades again")
+	ok(ctl.tower_side().towerLvl == 2, "then the button upgrades again")
