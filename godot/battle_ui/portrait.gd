@@ -118,10 +118,11 @@ func show_unit(u, units) -> void:
 	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	if mi.has_meta("ink"): mi.set_meta("team", Looks.Ink.team_no(int(u.side), units.safe_teams))
 	var r = units.recs.get(int(u.id))
 	if r != null:
 		Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
-		if r.look.made >= Looks.MASTER:
+		if r.look.made >= Looks.MASTER and kd.ink == null:
 			var cr := Looks.crown(r.look.made, 0.55, 0.0); cr.position.y = kd.crown + 0.05
 			n.add_child(cr)
 	_ap = n.find_child("AnimationPlayer", true, false)

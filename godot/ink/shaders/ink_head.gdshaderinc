@@ -2,7 +2,6 @@
 // tower. A vertex says what it is made of: UV.x its palette slot (strokes.py PAL), UV.y its line weight, COLOR (ambient occlusion, edge, a number of its
 // part, and a value of its own: how far down a cloth, how near the heart of a flame). CUSTOM0 is its place at rest, TANGENT its smoothed normal.
 // All colours here are sRGB as picked; ink_out() hands the renderer what comes out as that colour after its tone curve and grading.
-global uniform vec4 ink_tone; // the picture's exposure, white, saturation and contrast (ink.gd tone())
 uniform vec3 team; uniform vec3 teamD; uniform vec3 teamK;
 uniform vec3 met; uniform vec3 metD; uniform vec3 metH;
 uniform vec3 el; uniform vec3 elD; uniform vec3 elH; uniform vec3 elI;
@@ -16,9 +15,7 @@ instance uniform vec4 fx = vec4(0.0);   // x: struck flash, y: frozen, z: cloake
 instance uniform vec4 look = vec4(0.0); // x: burning away
 varying vec3 vP; varying vec3 vN; varying vec4 vC; varying float vPl; varying vec3 vW;
 
-#include "res://godot/battle/shaders/colour.gdshaderinc"
-#define INK vec3(0.078, 0.067, 0.114)
-#define CREAM vec3(0.957, 0.918, 0.835)
+#include "res://godot/ink/shaders/ink_tone.gdshaderinc"
 bool isE(float n) { return abs(eid - n) < 0.5; }
 bool isP(float p, float n) { return abs(p - n) < 0.5; }
 float ink_time(float t) { return floor(t * motion * 8.0) / 8.0; } // drawn eight times a second
@@ -32,18 +29,6 @@ float vnoise(vec3 p) {
 vec3 foil(float h) { h = fract(h) * 6.0; return h < 1.0 ? vec3(1.0, 0.62, 0.74) : h < 2.0 ? vec3(1.0, 0.86, 0.5) : h < 3.0 ? vec3(0.62, 0.97, 0.72) : h < 4.0 ? vec3(0.52, 0.88, 1.0) : h < 5.0 ? vec3(0.72, 0.66, 1.0) : vec3(1.0); }
 vec3 prism(float h) { h = fract(h) * 5.0; return h < 1.0 ? vec3(0.27, 0.94, 0.70) : h < 2.0 ? vec3(1.0) : h < 3.0 ? vec3(1.0, 0.50, 0.78) : h < 4.0 ? vec3(0.40, 0.62, 1.0) : vec3(0.74, 1.0, 0.86); }
 
-// what to hand the renderer so that c comes out as c: undoes the grading, then the filmic curve
-vec3 ink_out(vec3 c, bool srgb_target) {
-	if (srgb_target) return c;
-	c = (c - 0.5) / ink_tone.w + 0.5;
-	c = mix(vec3(dot(c, vec3(1.0 / 3.0))), c, 1.0 / ink_tone.z);
-	c = to_linear(clamp(c, 0.0, 1.0));
-	const float fA = 0.88; const float fB = 0.6; const float fC = 0.1; const float fD = 0.2; const float fE = 0.01; const float fF = 0.3;
-	float w = ink_tone.y; float wt = (w * (fA * w + fC * fB) + fD * fE) / (w * (fA * w + fB) + fD * fF) - fE / fF;
-	vec3 y = c * wt + fE / fF;
-	vec3 b = fB * (y - fC);
-	return (b + sqrt(b * b + 4.0 * fA * (1.0 - y) * fD * max(y * fF - fE, vec3(0.0)))) / (2.0 * fA * (1.0 - y)) / ink_tone.x;
-}
 // where things move: cloth sways by its hem, flames lick, loose pieces bob
 vec3 ink_move(vec3 pos, vec3 rest, float pl, vec4 c, float time, float amp) {
 	float rb = c.b * 6.28318;

@@ -14,6 +14,7 @@ const Fx := preload("res://godot/battle/battle_fx.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 
 var state = null              # the battle (a Dictionary from Sim.newBattle)
@@ -96,6 +97,7 @@ static func world(home: Node) -> Array:
 	sun.directional_shadow_max_distance = 110.0
 	home.add_child(sun)
 	sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
+	Ink.tone(env)
 	return [env, sun]
 
 # where the player's base stands (x, z on the ground): the scenery keeps clear of it, the build view frames it.

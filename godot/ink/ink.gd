@@ -112,12 +112,33 @@ static func mesh(S: Source, el: String, tier: int, lev: int, roll: int) -> Array
 	if ix.size():
 		a[Mesh.ARRAY_CUSTOM0] = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).to_byte_array().to_float32_array()
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
-		m.custom_aabb = m.get_aabb().grow(0.6)
+		m.custom_aabb = m.get_aabb().grow(1.2)
 	S.meshes[key] = m
 	return m
 
 # ---------- materials ----------
 static func _v(h: String) -> Vector3: var c := Color(h); return Vector3(c.r, c.g, c.b)
+# a unit's scene with only its body left in it, for the skeleton and the clips, and the parts its looks are made of: [PackedScene, Source]
+static var _scenes := {}
+static func unit_scene(path: String) -> Array:
+	if _scenes.has(path): return _scenes[path]
+	var n: Node = (load(path) as PackedScene).instantiate()
+	var S := source(path, n)
+	for mi in n.find_children("*", "MeshInstance3D", true, false): if mi.name != "base": mi.free()
+	var ps := PackedScene.new(); ps.pack(n); n.free()
+	_scenes[path] = [ps, S]
+	return _scenes[path]
+# makes a unit's mesh instance one that show() dresses. team: TEAMS
+static func dress(mi: MeshInstance3D, S: Source, team: int) -> void:
+	mi.set_meta("ink", S); mi.set_meta("team", team)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wear(mi, S, team, S.meta.get("element", "Light"), int(S.meta.get("tier", 0)), 0, 1.0)
+# a unit's look (unit_looks.gd): el "" keeps the element it was made for; gone 0..1: how far it has burned away
+static func show(mi: MeshInstance3D, el: String, tier: int, stage: int, made: int, gone := 0.0) -> void:
+	var S: Source = mi.get_meta("ink")
+	wear(mi, S, int(mi.get_meta("team")), el if el != "" else str(S.meta.get("element", "Light")), tier, lev_of(stage), finish_of(made))
+	mi.set_instance_shader_parameter("look", Vector4(gone, 0, 0, 0))
+
 # which of TEAMS a side's colour is
 static func team_no(side: int, safe: bool) -> int: return 0 if side <= 0 else (2 if safe else 1)
 # finish: 0 worn, 1 good, 1.5 a top roll, 2 flawless. sun: a building's shadow picture and its box, else null
@@ -140,6 +161,13 @@ static func material(S: Source, team: int, el: String, tier: int, lev: int, fini
 		last = m
 	_mats[key] = top
 	return top
+
+# the streak behind a blow
+static func trail_mat() -> ShaderMaterial:
+	if not _mats.has("trail"):
+		var m := ShaderMaterial.new(); m.shader = load("res://godot/ink/shaders/ink_trail.gdshader"); m.render_priority = 2
+		_mats["trail"] = m
+	return _mats["trail"]
 
 # Calm effects: nothing sways, licks or sweeps
 static func set_calm(on: bool) -> void:

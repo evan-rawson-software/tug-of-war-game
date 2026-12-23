@@ -1,7 +1,7 @@
 # Autoload GameSettings: the player's settings, kept between sessions through SteamService's cloud save ("settings"
 # slot, with a local copy). Sound levels, the five Accessibility options (docs/accessibility.md), the Guide's progress, and which
 # kind of input the player used last (controller prompts, docs/controls.md), the battle camera's Controls, and the Debug options (debug.art_set: the
-# unit art, "classic" or "warband"; the command line's --art=warband wins over it, see art_set()).
+# unit art, "ink", "warband" or "classic"; the command line's --art=ink wins over it, see art_set()).
 # Other code reads it and listens to `changed(section)`; nothing here touches the rules.
 extends Node
 
@@ -19,9 +19,9 @@ var access := {"colors": "standard", "text": "normal", "bars": "normal", "speed"
 var guide := {"v": 1, "done": false, "seen": []}
 var display := {"fullscreen": true}
 var controls := {"edge_pan": true, "camera_speed": 100}   # the battle camera: the mouse at the screen's edge moves it; percent
-var debug := {"art_set": "warband"}
+var debug := {"art_set": "ink", "art_v": 2}
 var coop := {"name": "", "address": ""}   # the co-op screen: the name you play under and the last address you joined
-const ART_SETS := ["classic", "warband"]
+const ART_SETS := ["classic", "warband", "ink"]
 var pad_mode := false       # true while the last input came from a controller
 var loaded := false
 
@@ -36,6 +36,8 @@ func load_all() -> void:
 	if svc:
 		txt = svc.load_file("settings")
 	var d = JSON.parse_string(txt) if txt != "" else null
+	var had_debug: bool = typeof(d) == TYPE_DICTIONARY and typeof(d.get("debug")) == TYPE_DICTIONARY
+	var old_v = d.debug.get("art_v", 1) if had_debug else 2
 	if typeof(d) == TYPE_DICTIONARY:
 		for k in ["audio", "access", "guide", "display", "controls", "debug", "coop"]:
 			if typeof(d.get(k)) == TYPE_DICTIONARY:
@@ -48,7 +50,9 @@ func load_all() -> void:
 	if not BARS.has(access.bars): access.bars = "normal"
 	if not SPEED.has(access.speed): access.speed = "normal"
 	if access.colors != "safe": access.colors = "standard"
-	if not str(debug.get("art_set")) in ART_SETS: debug.art_set = "warband"
+	# settings saved before Ink Legend came (2026-12-24) had Warband as the art set nobody chose
+	if not str(debug.get("art_set")) in ART_SETS or (had_debug and int(old_v) < 2 and debug.art_set == "warband"): debug.art_set = "ink"
+	debug.art_v = 2
 	loaded = true
 
 func save() -> void:
@@ -73,7 +77,7 @@ func calm() -> bool: return bool(access.calm)
 func motion() -> float: return 0.0 if access.calm else 1.0
 func team() -> Dictionary: return Pal.TEAM_SAFE if access.colors == "safe" else Pal.TEAM_STANDARD
 
-# the unit art set drawn: --art=classic|warband on the command line, else the Debug setting
+# the unit art set drawn: --art=classic|warband|ink on the command line, else the Debug setting
 func art_override() -> String:
 	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if a.begins_with("--art=") and a.substr(6).to_lower() in ART_SETS: return a.substr(6).to_lower()

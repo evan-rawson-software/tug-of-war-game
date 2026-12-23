@@ -204,7 +204,7 @@ static func _apply_window() -> void:
 	if DisplayServer.get_name() == "headless": return
 	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if GameSettings.display.fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
 
-const ART_CHOICES := [["classic", "Classic"], ["warband", "Warband"]]
+const ART_CHOICES := [["ink", "Ink Legend"], ["warband", "Warband"], ["classic", "Classic"]]
 
 func _debug() -> void:
 	var over: String = GameSettings.art_override()
