@@ -47,23 +47,26 @@ static func btn(text: String, kind := "", cb = null, pad := "", sound := "") -> 
 	if cb != null:
 		b.pressed.connect(cb)
 	juice(b)
-	if pad != "":
-		b.set_meta("pad", pad)
-		var g := TextureRect.new()
-		g.texture = Icons.pad_glyph(pad, 40)
-		g.custom_minimum_size = Vector2(34, 34)
-		g.size = Vector2(34, 34)
-		g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		g.position = Vector2(-12, -12)
-		g.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		g.name = "PadGlyph"
-		var gs := _gs()
-		g.visible = gs != null and gs.pad_mode
-		if gs:
-			gs.input_mode_changed.connect(func(p): if is_instance_valid(g): g.visible = p)
-		b.add_child(g)
+	if pad != "": pad_badge(b, pad)
 	return b
+
+# the controller button that presses it, as a badge on its corner while a controller is in use
+static func pad_badge(b: Button, pad: String) -> void:
+	b.set_meta("pad", pad)
+	var g := TextureRect.new()
+	g.texture = Icons.pad_glyph(pad, 40)
+	g.custom_minimum_size = Vector2(34, 34)
+	g.size = Vector2(34, 34)
+	g.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	g.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	g.position = Vector2(-12, -12)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	g.name = "PadGlyph"
+	var gs := _gs()
+	g.visible = gs != null and gs.pad_mode
+	if gs:
+		gs.input_mode_changed.connect(func(p): if is_instance_valid(g): g.visible = p)
+	b.add_child(g)
 
 # a little lift and glow on hover and focus, a squash on press (none with Calm effects)
 static func juice(c: Control, lift := 1.04) -> void:

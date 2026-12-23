@@ -10,6 +10,7 @@ const P := preload("res://godot/ui/theme/palette.gd")
 const Board := preload("res://godot/battle_ui/base_board.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
+const Kit := preload("res://godot/ui/core/kit.gd")
 
 signal left(action: String)
 
@@ -18,6 +19,7 @@ const INK := Color("#2e1d10")
 
 var ctl
 var standalone := false
+var main_btn: Button      # Continue, or Rematch: a controller's Menu presses it (battle_screen.gd)
 var _sub: SubViewport
 var _board
 
@@ -93,12 +95,14 @@ func open(c, is_standalone: bool) -> void:
 		again.pressed.connect(func(): left.emit("rematch"))
 		fresh.pressed.connect(func(): left.emit("new"))
 		acts.add_child(again); acts.add_child(fresh)
-		again.call_deferred("grab_focus")
+		main_btn = again
 	else:
 		var go := UI.button("Continue", "gold", 24, Vector4(40, 12, 40, 14)); go.name = "Continue"
 		go.pressed.connect(func(): left.emit("continue"))
 		acts.add_child(go)
-		go.call_deferred("grab_focus")
+		main_btn = go
+	Kit.pad_badge(main_btn, "main")
+	main_btn.grab_focus.call_deferred()
 	# the columns scroll when the screen is short (the Steam Deck), rather than shrinking the text
 	var body_h := cols.get_combined_minimum_size().y
 	scroll.custom_minimum_size.y = body_h

@@ -98,6 +98,7 @@ func _go() -> void:
 		await pad_picks()
 		await pad_back()
 		await pad_held()
+		await pad_battle()
 		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
 		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
 	# the screens that only open from menus
@@ -1090,6 +1091,40 @@ func pad_held() -> void:
 	ok(sl.value > 22 and sl.value < 45, "pad: holding right moves a slider on (%d)" % sl.value)
 	sl.value = vol
 	main.overlays_close_all()
+	root.get_node("GameSettings").pad_mode = false
+	main.to_title(); await frames(3)
+
+# a battle on the real battle screen, fought with the controller alone
+func pad_battle() -> void:
+	await pad_screen("map")
+	main.force_standin = false
+	for row in main.run.map.floors:
+		for n in row:
+			if n.type == "battle" and main.run.phase == "map": main.run.at = n.id; main.run.phase = "loadout"
+	main.go(); await frames(4)
+	var scr = main.battle_node
+	var ctl = scr.ctl
+	# the pause menu keeps the focus to itself, and the board has the D-pad again after it
+	scr.board.set_cursor(Vector2i(2, 2))
+	main.open_pause(); await frames(3)
+	for i in 8:
+		await pad(DPAD[i % 2])
+		ok(focus() != null and main.top_overlay().is_ancestor_of(focus()), "pad: the pause menu keeps the focus in a battle (%s)" % focus())
+	await pad(JOY_BUTTON_B); await pad(JOY_BUTTON_DPAD_RIGHT)
+	ok(focus() == null and scr.board.cursor == Vector2i(3, 2), "pad: then the D-pad moves on the board again (%s, %s)" % [focus(), scr.board.cursor])
+	# Menu closes the report, as its badge says
+	ctl.quit_battle()
+	for i in 400:
+		if scr.report != null: break
+		await frames(1); scr._process(0.1)
+	await frames(2)
+	var go: Control = scr.report.find_child("Continue", true, false)
+	ok(focus() == go and go.has_node("PadGlyph") and go.get_node("PadGlyph").visible, "pad: the report starts on Continue, with Menu's badge")
+	main.open_settings(); await frames(2); await pad(JOY_BUTTON_START)
+	ok(main.battle_node != null, "pad: not from under Settings")
+	await pad(JOY_BUTTON_B); await pad(JOY_BUTTON_START); await frames(3)
+	ok(main.battle_node == null and main.screen != null, "pad: Menu continues from the report")
+	main.force_standin = not real
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 

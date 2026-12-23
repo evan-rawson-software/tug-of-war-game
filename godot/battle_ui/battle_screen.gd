@@ -534,9 +534,11 @@ func _to_shelf() -> void:
 		if b: b.grab_focus()
 
 func _unhandled_input(e: InputEvent) -> void:
-	if ctl.st.is_empty() or report != null: return
-	if _menu_open(): return
+	if ctl.st.is_empty() or _menu_open(): return
 	if shell != null and is_instance_valid(shell) and shell.guide.would_handle(e): return
+	if report != null:
+		if e.is_action_pressed("tow_main"): get_viewport().set_input_as_handled(); report.main_btn.pressed.emit()
+		return
 	if hud.dialog != null:
 		if e.is_action_pressed("ui_cancel"): hud.close_quit(); get_viewport().set_input_as_handled()
 		return
