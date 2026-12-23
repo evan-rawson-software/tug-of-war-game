@@ -1,6 +1,5 @@
-# Offers: a win's reward (a building or a head start for one you own, rerolls for crowns,
-# skip for crowns), an elite's relic pick of three then its rarer buildings, and a loss's Bronze building with the
-# counter to the armour that beat you. The 3D scene puts what is offered on stone pedestals.
+# Offers: one of five buildings after a battle (rarer ones from an elite, Bronze after a loss), or crowns for skipping them.
+# An elite's relic, or a dare's building, is picked first. The 3D scene puts what is offered on stone pedestals.
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")
@@ -31,7 +30,7 @@ func enter(_d := {}) -> void:
 		"win": ["Victory", ""],
 		"elite": ["Elite defeated", ""],
 		"midboss": ["Mid-run boss defeated", ""],
-		"loss": ["Defeat", _counter_line(o)],
+		"loss": ["Defeat", ""],
 	}.get(o.kind, ["Reward", ""])
 	var col := make_column(10)
 	# what you won sits beside the ribbon: under it, it would cover the prizes on the pedestals
@@ -55,12 +54,8 @@ func enter(_d := {}) -> void:
 	if o.get("prize") != null:
 		_prize(col, o)
 		return
-	var rc: Dictionary = o.get("rerollCost", {})
 	var bl: Array = o.get("buildings", [])
-	var ups: Array = o.get("upgrades", []) if o.get("upgrades") != null else []
 	var defs := []
-	# buildings on the left and upgrades on the right, each under its own heading with its own reroll
-	var split: bool = bl.size() >= 2 and ups.size() >= 2 and bl.size() + ups.size() <= 6
 	for i in bl.size():
 		var rolls: Array = o.get("rolls") if o.get("rolls") != null else []
 		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
@@ -68,37 +63,9 @@ func enter(_d := {}) -> void:
 		var brings := TagCounts.brings(run, d)
 		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
-	for i in ups.size():
-		var p = Run.entry(run, ups[i])
-		if p == null: continue
-		var d = Run.defFor(p)
-		defs.append(d)
-		_items.append({"def": d, "foot": "Lv %d → %d" % [1 + int(p.get("head", 0)), 2 + int(p.get("head", 0))], "badge": "" if split else "Upgrade",
-			"detail": func(): return _head_detail(p),
-			"actions": func(): return [_take_btn("Take", func(): _pick("upgrade", i))]})
-	var rr: Button = null
-	var rr2: Button = null
-	if rc.get("buildings") != null and bl.size():
-		rr = _reroll_btn("buildings", int(rc.buildings), "Reroll", "alt")
-	if rc.get("upgrades") != null and ups.size():
-		rr2 = _reroll_btn("upgrades", int(rc.upgrades), "Reroll", "")
-	var n := _items.size()
-	var w := 180 if n > 5 else 196
-	if split:
-		var two := Kit.hbox(22)
-		two.alignment = BoxContainer.ALIGNMENT_CENTER
-		for g in [["Building", rr, bl.size()], ["Upgrade", rr2, ups.size()]]:
-			var sec := section(g[0], [g[1]] if g[1] else [])
-			sec.custom_minimum_size.x = g[2] * w + (g[2] - 1) * 22
-			(sec.find_children("", "Label", true, false)[0] as Label).add_theme_font_size_override("font_size", 20)   # "Upgrade" fits beside its reroll
-			two.add_child(sec)
-		col.add_child(two)
-	else:
-		var btns := []
-		for b in [rr, rr2]: if b: btns.append(b)
-		if n: col.add_child(section("Take one", btns))
+	col.add_child(section("Take one building"))
 	shelf = Shelf.new()
-	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": w, "columns": mini(n, 6)})
+	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200, "columns": mini(_items.size(), 5)})
 	shelf.set_meta("tut", "rewardCards")
 	col.add_child(centered(shelf))
 	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), o.kind])
@@ -191,23 +158,8 @@ func _crown(b: Button) -> Button:
 	b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	return b
 
-func _reroll_btn(what: String, cost: int, text: String, pad: String) -> Button:
-	var b := Kit.btn(text if cost == 0 else "%s  %d" % [text, cost], "", func(): main.run_act("reroll", [what]), pad)
-	if cost > 0: _crown(b)
-	b.disabled = float(main.run.crowns) < cost
-	return b
-
-func _counter_line(o: Dictionary) -> String:
-	var cid = o.get("counterId")
-	if cid == null or not GD.DEF.has(cid): return ""
-	var armor := str(o.get("counterArmor", ""))
-	return "%s is strong against the %s that beat you." % [GD.DEF[cid].name, "unarmored units" if armor == "Unarmored" else armor + " armor"]
-
 func _relic_detail(id: String) -> Control:
 	return main.relic_sheet(id, 110, TagCounts.relic_brings(main.run, id))
-
-func _head_detail(p: Dictionary) -> Control:
-	return main.upgrade_sheet(p)
 
 func default_focus() -> Control:
 	return shelf.tile(maxi(0, shelf.sel)) if shelf else null

@@ -262,7 +262,7 @@ Problems:
 
 Measured: a twist flips who wins in 18% of second-half fights (Rust Moon 31%, Empty Veins 22%, Masons' Strike 13%, Thick Fog 11%); fights with one are won 76% of the time, the same fights without 78%. The last boss is won 62% with the Warlord, 65% without.
 
-Tried in test runs, not in the game (68 last boss fights, same seeds): when the gate bursts, the building with the most damage burns on each side and its gold comes back ("Ashfall"). 67% won against 60% today, within chance; 252 gold instead of 122 for that build phase and 1.6 buildings placed instead of 1.2. Paying both sides 200 to 450 gold and burning nothing changed almost nothing (52 fights). Not decided yet.
+Tried in test runs, not in the game (68 last boss fights, same seeds): when the gate bursts, the building with the most damage burns on each side and its gold comes back ("Ashfall"). 67% won against 60% today, within chance; 252 gold instead of 122 for that build phase and 1.6 buildings placed instead of 1.2. Paying both sides 200 to 450 gold and burning nothing changed almost nothing (52 fights). Evan: "Build it"; it is in the game, to try (`docs/run-layer.md`).
 
 Bugs found and fixed: the battle report left out the Ashen Warlord; the resting building's moon came off when turned; Weary Champions could leave you without units; the counter after a loss under Rust Moon aimed at armor nobody had; the unlocked tier's board covered the deck at larger text sizes; the enemy's mine under Empty Veins read "Not upgraded yet"; the chosen card in the hand hid its level and number; the crowns won covered a prize.
 

@@ -676,12 +676,6 @@ static func drawBuildings(run: Dictionary, kind: String, avoid = null, count: in
 		c = c.filter(func(b): return not avoid.has(b.id))
 	return drawWeighted(run, c, n, func(b): return w[b.rarity]).map(func(b): return b.id)
 
-static func drawUpgrades(run: Dictionary, avoid = null) -> Array:
-	var c = upgradable(run)
-	if avoid != null and c.size() - avoid.size() >= int(CFG().offerSize):
-		c = c.filter(func(k): return not avoid.has(k))
-	return shuffle(run, c).slice(0, int(CFG().offerSize))
-
 # ---- relic offers: some places in an offer lean toward what you own, the others are open to every relic ----
 # How much a relic has to do with your buildings: for a faction or element, how many different ones you own (0 once its last
 # bonus is on); for a rule, 1 when your buildings can use it. It never looks at whether the relic would complete a bonus
@@ -709,72 +703,9 @@ static func drawRelics(run: Dictionary, n: int, lean: int, but = null) -> Array:
 	out.append_array(shuffle(run, free.filter(func(r): return _index_same(out, r) < 0)).slice(0, n - out.size()))
 	return shuffle(run, out)
 
-static func mainArmor(enemy):
-	var w = {}
-	var pool: Array = enemy.pool if enemy != null and enemy.get("pool") != null else []
-	for id in pool:
-		var b = BASE(id)
-		var u = b.get("unit") if b != null else null
-		if u != null:
-			w[u.at] = w.get(u.at, 0.0) + float(u.n)
-	var best = null
-	for a in w:
-		if best == null or w[a] > w[best]:
-			best = a
-	return best
-
-# the armor of the units from the enemy building that dealt the most damage, as the battle report names it (copies count
-# as one); null when no unit building dealt any. side: the enemy's side of the battle that was lost
-static func beatArmor(side):
-	var by = {}
-	var at = {}
-	for b in (side.placed if side != null else []):
-		if b.def.get("unit") != null:
-			by[b.def.name] = by.get(b.def.name, 0.0) + float(b.dmgDone)
-			at[b.def.name] = b.def.unit.at
-	var best = null
-	for k in by:
-		if by[k] > 0 and (best == null or by[k] > by[best]):
-			best = k
-	return at[best] if best != null else null
-
-static func _counterOk(armor: String, b) -> bool:
-	var m = -1e9
-	for t in GD.TYPE_TABLE:
-		m = maxf(m, float(GD.TYPE_TABLE[t][armor]))
-	return b.get("unit") != null and float(GD.TYPE_TABLE[b.unit.dt][armor]) == m
-
-static func ensureCounter(run: Dictionary, o: Dictionary) -> void:
-	if not Sim.truthy(o.get("counterArmor")):
-		return
-	var armor: String = o.counterArmor
-	for id in o.buildings:
-		if _counterOk(armor, BASE(id)):
-			o.counterId = id
-			return
-	var c = buildingCands(run, o.kind).filter(func(b): return _counterOk(armor, b) and not o.buildings.has(b.id))
-	if not c.size():
-		o.counterId = null
-		return
-	var pick_id = c[int(floorf(rnd(run) * c.size()))].id
-	if o.buildings.size():
-		var at := int(floorf(rnd(run) * o.buildings.size()))
-		o.buildings[at] = pick_id
-		o.rolls[at] = rollFor(run)
-	else:
-		o.buildings.append(pick_id)
-		o.rolls.append(rollFor(run))
-	o.counterId = pick_id
-
 static func makeOffer(run: Dictionary, kind: String) -> Dictionary:
-	var C = CFG()
 	var buildings := drawBuildings(run, kind)
-	return {
-		"kind": kind, "buildings": buildings, "rolls": rollAll(run, buildings),
-		"upgrades": drawUpgrades(run) if kind == "win" else [],
-		"rerolls": {"buildings": 0, "upgrades": 0}, "rerollCost": {"buildings": float(C.rerollBase), "upgrades": float(C.rerollBase)},
-		"skipValue": float(C.skipValue), "canSkip": true,
-	}
+	return {"kind": kind, "buildings": buildings, "rolls": rollAll(run, buildings), "skipValue": float(CFG().skipValue), "canSkip": true}
 
 # a building on offer that has no free place in the inventory as it lies now: moving things about, or selling, may make one
 static func _offered(run: Dictionary) -> Array:
@@ -822,23 +753,12 @@ static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 		return true
 	if o.get("prize") != null:
 		return false
-	if what == "building":
-		var id = o.buildings[i] if i >= 0 and i < o.buildings.size() else null
-		if id == null:
-			return false
-		var rolls = o.get("rolls")
-		var e = addToPool(run, id, rolls[i] if rolls != null and i < rolls.size() else null, layout if layout is Dictionary else null)
-		if e == null:
-			return false
-		log_(run, "Added " + BASE(id).name + " to your deck.")
-	elif what == "upgrade":
-		if o.kind != "win":
-			return false
-		var e = entry(run, o.upgrades[i]) if i >= 0 and i < o.upgrades.size() else null
-		if e == null or not headStart(run, e):
-			return false
-	else:
+	if what != "building" or i < 0 or i >= o.buildings.size():
 		return false
+	var rolls = o.get("rolls")
+	if addToPool(run, o.buildings[i], rolls[i] if rolls != null and i < rolls.size() else null, layout if layout is Dictionary else null) == null:
+		return false
+	log_(run, "Added " + BASE(o.buildings[i]).name + " to your deck.")
 	afterOffer(run)
 	return true
 
@@ -849,30 +769,6 @@ static func skip(run: Dictionary) -> bool:
 	gain(run, o.skipValue)
 	log_(run, "Skipped the reward for " + jstr(o.skipValue) + " " + NAMES().currency + ".")
 	afterOffer(run)
-	return true
-
-static func reroll(run: Dictionary, which: String) -> bool:
-	var o = run.offer
-	if o == null or run.phase != "reward" or o.get("prize") != null:
-		return false
-	if which != "buildings" and which != "upgrades":
-		return false
-	if which == "upgrades" and (o.kind != "win" or upgradable(run).size() <= o.upgrades.size()):
-		return false
-	if which == "buildings" and buildingCands(run, o.kind).size() <= o.buildings.size():
-		return false
-	var c = o.rerollCost[which]
-	if c == null or run.crowns < c:
-		return false
-	run.crowns -= c
-	if which == "buildings":
-		o.buildings = drawBuildings(run, o.kind, o.buildings, o.buildings.size())
-		o.rolls = rollAll(run, o.buildings)
-		ensureCounter(run, o)
-	else:
-		o.upgrades = drawUpgrades(run, o.upgrades)
-	o.rerolls[which] += 1
-	o.rerollCost[which] = float(CFG().rerollBase) + float(CFG().rerollStep) * o.rerolls[which]
 	return true
 
 static func gain(run: Dictionary, n) -> void:
@@ -1035,9 +931,8 @@ static func settleReload(run: Dictionary) -> bool:
 	log_(run, "The page was reloaded during a battle, so it counts as a loss.")
 	return finishBattle(run, false)
 
-# side: the enemy's side when the battle ended (st.sides[1]), for the loss reward, and mine: yours (st.sides[0]), for the tier
-# Weary Champions; null when there was no battle to read
-static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -> bool:
+# mine: your side when the battle ended (st.sides[0]), for the tier Weary Champions; null when there was no battle to read
+static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 	if run.phase != "loadout":
 		return false
 	var n = node(run, run.at)
@@ -1110,11 +1005,6 @@ static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -
 			return true
 		run.offer = makeOffer(run, "loss")
 		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
-		var tw = twist(n)
-		run.offer.counterArmor = "Unarmored" if tw != null and tw.id == "rust" else beatArmor(side)   # under Rust Moon nobody has armor
-		if run.offer.counterArmor == null:
-			run.offer.counterArmor = mainArmor(n.enemy)
-		ensureCounter(run, run.offer)
 	run.phase = "reward"
 	return true
 
@@ -1212,20 +1102,53 @@ static func buyBlock(run: Dictionary, i: int) -> String:
 static func canStart(run: Dictionary) -> bool:
 	return run.phase == "start-shop" and hasSpawner(run)
 
+# the starting shop's reroll is free, once; a market's costs crowns, more each time, and starts over at the next one
+# (Evan, 2026-12-23: "the market should have rerolls but the enemy rewards shouldnt")
+static func shopRerollCost(run: Dictionary) -> float:
+	return 0.0 if run.shop.get("start", false) else float(run.shop.get("rerollCost", CFG().rerollBase))
+# has it a reroll left, and buildings to swap?
+static func hasReroll(run: Dictionary) -> bool:
+	return (run.phase == "shop" or run.phase == "start-shop" and int(run.shop.rerolls) > 0) and run.shop.items.any(func(it): return it.kind == "building" and not it.sold)
+
 static func shopReroll(run: Dictionary) -> bool:
-	if run.phase != "start-shop" or not int(run.shop.rerolls) or run.shop.items.all(func(it): return it.sold):
+	if not hasReroll(run) or run.crowns < shopRerollCost(run):
 		return false
-	run.shop.rerolls = int(run.shop.rerolls) - 1
-	stockStart(run)
+	if run.phase == "start-shop":
+		run.shop.rerolls = int(run.shop.rerolls) - 1
+		stockStart(run)
+		return true
+	run.crowns -= shopRerollCost(run)
+	run.shop.rerollCost = shopRerollCost(run) + float(CFG().rerollStep)
+	var stock: Array = run.shop.items.filter(func(it): return it.kind == "building")
+	var seen := stock.map(func(it): return it.id)
+	for deal in [false, true]: # a cheap Bronze building makes place for another cheap one
+		var left := stock.filter(func(it): return not it.sold and it.get("cheap", false) == deal)
+		if left.is_empty(): continue
+		var ids := drawBuildings(run, "loss" if deal else "shop", seen, left.size())
+		seen += ids
+		for i in left.size():
+			left[i].id = ids[i]
+			left[i].roll = rollFor(run)
+			if not deal: left[i].price = priceOf(ids[i])
 	return true
 
 # a save made during the old starting draft opens the starting shop instead
-# (and one made before the grid inventory gets a place for every building)
+# (one made before the grid inventory gets a place for every building, and one at a reward that still had head starts and
+# rerolls gets more buildings to pick from instead)
 static func upgradeSave(run: Dictionary) -> bool:
 	var old: bool = run.phase == "start-pick"
 	if old:
 		run.pool = []
 		openStartShop(run)
+	elif run.get("offer") != null and run.offer.has("rerollCost"):
+		var o: Dictionary = run.offer
+		var more: int = int(CFG().offerSize) - o.buildings.size() if o.kind != "midboss" else 0
+		if more > 0:
+			if o.get("rolls") == null: o.rolls = o.buildings.map(func(_id): return null)
+			var ids := drawBuildings(run, o.kind, o.buildings, more)
+			o.buildings.append_array(ids)
+			o.rolls.append_array(rollAll(run, ids))
+		for k in ["upgrades", "rerolls", "rerollCost", "counterArmor", "counterId"]: o.erase(k)
 	Bag.settle(run)
 	return old
 
@@ -1291,8 +1214,6 @@ static func shopSell(run: Dictionary, key) -> bool:
 	var v = sellValue(run, key)
 	gain(run, v)
 	run.pool = run.pool.filter(func(x): return not is_same(x, e))
-	if run.get("offer") != null: # it can't get the head start any more
-		run.offer.upgrades = run.offer.upgrades.filter(func(k): return k != key)
 	if run.get("event") != null and run.event.get("keys") != null:
 		run.event.keys = run.event.keys.filter(func(k): return k != key)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
@@ -1526,10 +1447,6 @@ static func fromSave(r: Dictionary) -> Dictionary:
 			if n.get("enemy") != null: _wholeEnemy(n.enemy)
 	for e in r.pool:
 		e.head = int(e.get("head", 0))
-	if r.get("offer") != null:
-		var o: Dictionary = r.offer
-		if o.get("rerolls") != null:
-			for k in o.rerolls: o.rerolls[k] = int(o.rerolls[k])
 	return r
 
 # ---- new run ----

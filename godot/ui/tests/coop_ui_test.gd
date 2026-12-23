@@ -282,12 +282,27 @@ func _play() -> void:
 				await _battle()
 			"shop":
 				var items: Array = run.shop.items
-				var bought := false
+				var bought := -1
+				var rb: Button = main.screen.find_child("Reroll", true, false)
+				if rb != null and not rb.disabled and rng.randf() < 0.3:   # each player's own reroll, out of their own crowns
+					var cost := Run.shopRerollCost(run)
+					rb.pressed.emit()
+					await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
+					if Run.shopRerollCost(main.run) == cost:   # a tap that crossed with another answer is refused on purpose; tap again
+						rb = main.screen.find_child("Reroll", true, false)
+						if rb != null: rb.pressed.emit()
+						await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
+					_ok(main.screen_name == "shop" and Run.shopRerollCost(main.run) > cost and int(main.run.crowns) == int(run.crowns - cost), "a co-op market reroll (%s, %d crowns)" % [main.screen_name, int(main.run.crowns)])
+					continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
-						main.screen._buy(i); bought = true; break
-				if not bought: find_button(main.screen, "Leave market").pressed.emit()
-				await _settle()
+						main.screen._buy(i); bought = i; break
+				if bought >= 0:   # nothing goes out when the building has no room; a guest's buy waits for its own answer, not for any new view (another player's can come first)
+					if main.coop._pend: await _wait_for(func(): return main.screen_name != "shop" or main.run.shop.items[bought].sold)
+					else: await frames(3)
+				else:
+					find_button(main.screen, "Leave market").pressed.emit()
+					await _wait_for(func(): return main.run.get("phase") != "shop")
 			"event":
 				var s = main.screen
 				if run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
@@ -345,10 +360,8 @@ func _start_shop() -> void:
 
 # the host's answer to my own action: a view can also come because someone else did something
 func _wait_for(cond: Callable) -> void:
-	var t := 0
-	while t < 600 and not cond.call():
-		t += 1
-		await frames(1)
+	var to := Time.get_ticks_msec() + 4000   # the host can be slow to answer while other tests run beside this one
+	while Time.get_ticks_msec() < to and not cond.call(): await frames(1)
 	await frames(3)
 
 # after an action: wait for the host's answer (a new view) before looking again

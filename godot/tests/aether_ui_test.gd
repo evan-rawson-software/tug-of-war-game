@@ -122,8 +122,8 @@ func _screens() -> void:
 	ok(Tip.line(A).ends_with("counts as Fire"), "the run says what it counts for now: " + Tip.line(A))
 	# a reward: what it would count for once it is yours. A second Frost makes a tie, so the Aether building joins it: 3 at once
 	r.phase = "reward"
-	r.offer = {"kind": "win", "buildings": ["e_frost", "de_light"], "rolls": [[0, 0], [5, 5, 1]], "upgrades": [], "rerolls": {"buildings": 0, "upgrades": 0},
-		"rerollCost": {"buildings": 10.0, "upgrades": null}, "canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
+	r.offer = {"kind": "win", "buildings": ["e_frost", "de_light"], "rolls": [[0, 0], [5, 5, 1]],
+		"canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
 	main.go()
 	await process_frame
 	ok(said(main.screen.shelf.tile(0)) == ["1 → 3"] and said(main.screen.shelf.tile(1)) == ["3 → 4"], "the reward's cards: %s, %s" % [said(main.screen.shelf.tile(0)), said(main.screen.shelf.tile(1))])

@@ -123,7 +123,7 @@ func _weary() -> bool:
 			var b := Sim.Building.new()
 			b.def = GD.DEF[setup.playerIds[i]]; b.dmgDone = dmg[i]
 			side.placed.append(b)
-		Run.finishBattle(r, true, st.sides[1], side)
+		Run.finishBattle(r, true, side)
 		return setup.playerIds
 	at_stop(r, fights(r, "battle")[0], ["h_fire", "h_fire", "h_earth"])
 	play.call(fights(r, "battle")[0], [50.0, 10.0, 5.0])

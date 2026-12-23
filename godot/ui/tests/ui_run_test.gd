@@ -246,6 +246,16 @@ func play_run(r: int) -> void:
 			"shop":
 				var items: Array = run.shop.items
 				var bought := false
+				if Run.hasReroll(run) and rng.randf() < 0.4:
+					var rb: Button = s.find_child("Reroll", true, false)
+					var cost := int(Run.shopRerollCost(run))
+					ok(rb != null and rb.disabled == (int(run.crowns) < cost) and str(cost) in rb.text, "the market's reroll shows its price")
+					if not rb.disabled:
+						var c0 := int(run.crowns)
+						var was := items.map(func(x): return x.id)
+						rb.pressed.emit(); await frames(2)
+						ok(int(main.run.crowns) == c0 - cost and main.run.shop.items.map(func(x): return x.id) != was and main.screen_name == "shop", "a market reroll")
+						continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.6:
 						var c0 := float(run.crowns)
@@ -488,7 +498,7 @@ func bag_checks() -> void:
 	main.run.pool[0].at = [0, 0, 0]; main.run.pool[1].at = [3, 0, 1]; main.run.pool[2].at = [0, 1, 0]
 	main.run.pool[1].at = Run.Bag._snug(Run.Bag.open_tiles(main.run), {Vector2i(0, 0): 1, Vector2i(1, 0): 1, Vector2i(2, 0): 1, Vector2i(0, 1): 1}, Run.Bag.shape(GD.DEF.e_shadow))
 	if main.run.pool[1].at == null: main.run.pool.remove_at(1)
-	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.buildings = ["de_frost"]; main.run.offer.upgrades = []; main.run.phase = "reward"
+	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.buildings = ["de_frost"]; main.run.phase = "reward"
 	main.go(); await frames(3)
 	var mk := find_button(main.screen, "Make room")
 	ok(mk != null, "a building with no place offers to make room")
@@ -628,6 +638,22 @@ func start_shop_checks() -> void:
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "start_shop" and int(main.run.crowns) == 160 and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
 	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
+	# a save at a reward from before 2026-12-23 (three buildings, head starts, a counter, rerolls) opens on five buildings
+	old = Run.newRun(78)
+	old.phase = "reward"; old.shop = null; old.at = old.map.floors[0][0].id; old.visited = [old.at]
+	Run.addToPool(old, "h_fire")
+	old.offer = {"kind": "win", "buildings": ["e_storm", "d_frost", "h_fire"], "rolls": [[5, 5], [0, 0], [-5, 10]], "upgrades": [old.pool[0].key], "rerolls": {"buildings": 0, "upgrades": 0},
+		"rerollCost": {"buildings": 10, "upgrades": 10}, "skipValue": 15, "canSkip": true, "gained": {"crowns": 25, "relic": null}}
+	root.get_node("SteamService").save_file("run", JSON.stringify(old))
+	main.run = {}
+	main.show_screen("title"); await frames(3)
+	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
+	ok(main.screen_name == "offer" and main.screen.shelf.items.size() == 5 and main.run.offer.buildings.slice(0, 3) == ["e_storm", "d_frost", "h_fire"], "an old save's reward opens on five buildings (%s)" % main.screen_name)
+	ok(find_button(main.screen, "Reroll") == null, "a reward has no reroll")
+	main.screen._take_index(4); await frames(3)
+	ok(main.screen_name == "map" and main.run.pool.size() == 2, "and one is taken")
+	main.show_screen("title"); await frames(3)
+	main.run = Run.newRun(77); main.go(); await frames(3)
 	# the Guide: the shop's chapter finds its places, and someone who saw the old draft chapter still gets the map's
 	var gs: Node = root.get_node("GameSettings")
 	for a in ["startWares", "startReroll", "startBegin"]: ok(main.guide._present(a), "the Guide finds %s" % a)

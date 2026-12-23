@@ -43,11 +43,11 @@ func own(list: Array) -> void:
 	main.run.pool.clear()
 	for x in list: Run.addToPool(main.run, x[0], x[1] if x.size() > 1 else null)
 
-func reward(ids: Array, rolls: Array, ups := [], relics = null) -> void:
+func reward(ids: Array, rolls: Array, relics = null) -> void:
 	main.run.shop = null
 	main.run.phase = "reward"
-	main.run.offer = {"kind": "win" if relics == null else "elite", "buildings": ids, "rolls": rolls, "upgrades": ups, "rerolls": {"buildings": 0, "upgrades": 0},
-		"rerollCost": {"buildings": 10.0, "upgrades": 10.0 if ups.size() else null}, "canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
+	main.run.offer = {"kind": "win" if relics == null else "elite", "buildings": ids, "rolls": rolls,
+		"canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
 	if relics != null: main.run.offer.relics = relics
 	main.go()
 
@@ -81,7 +81,7 @@ func _go() -> void:
 	run.at = run.map.floors[0][0].id
 	own([["h_fire"], ["d_fire", [10, 5]], ["u_frost"], ["h_storm"]])
 	if want("reward") or want("tooltip"):
-		reward(["d_storm", "o_earth", "e_frost"], [[-20, 5], [15, 10, 1], [5, 0]], [run.pool[0].key, run.pool[1].key])
+		reward(["d_storm", "o_earth", "e_frost"], [[-20, 5], [15, 10, 1], [5, 0]])
 		await settle(0.8)
 		await point(main.screen.shelf.tile(1).get_global_rect().position + Vector2(60, 200)); await settle(0.8)   # hovered, not chosen: its own light shows
 		await shot("reward")
@@ -103,7 +103,7 @@ func _go() -> void:
 		await shot("perfect")
 	if want("relics"):
 		own([["h_fire"], ["d_fire"], ["u_frost"], ["e_frost"], ["o_earth", [0, 0, 1]]])
-		reward([], [], [], ["r_fire", "r_storm", "r_undead"])
+		reward([], [], ["r_fire", "r_storm", "r_undead"])
 		await settle(0.8)
 		await shot("relics")
 	if want("market"):

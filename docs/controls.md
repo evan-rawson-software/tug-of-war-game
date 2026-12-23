@@ -24,8 +24,8 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | A | ✕ | `ui_accept` | Press the focused thing: a button, card, grid tile, map node, a building in a shop. |
 | B | ○ | `ui_cancel` | Back: close a dialog or sheet, cancel placing, deselect, Done in Settings. Never quits a battle or run. |
 | X | □ | `tow_inspect` | Battle: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
-| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), Reroll in the starting shop or on a reward. |
-| LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters, reward tabs, market tabs. Battle build phase: pick the previous or next building card to place. |
+| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), Reroll in the starting shop or at a market. |
+| LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters. Battle build phase: pick the previous or next building card to place. |
 | RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4). Not in co-op. |
 | Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
@@ -84,12 +84,12 @@ and the buttons show the letter printed there.
 | Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
 | Run map | D-pad moves between the stops (a gold ring marks the one in focus) and the map follows; right stick scrolls the map; A opens a stop's pop-up; Menu presses its button (Fight, Trade and so on); B closes it, and with nothing open opens the menu. |
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run, and crowns left over come along. |
-| Rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
+| Rewards | D-pad over the offered cards, A takes one, B skips. |
 | Inventory (and under the wares in both shops) | D-pad moves over the tiles, A lifts a building and puts it down, Y turns it, B puts it back. Moving past the grid's edge reaches the tray and then the rest of the screen. Keyboard: arrows, Enter, R, Escape. X, twice, sells the one under the ring. |
 | Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. When the tower reaches level 5 the focus goes to the six elements; B leaves the pick for later. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
 | Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed. |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. |
-| Market, events, anvil | D-pad over the items, A shows or picks one; in the market Y buys the one shown; Menu leaves. |
+| Market, events, anvil | D-pad over the items, A shows or picks one; in the market A on its Buy button buys the one shown and Y rerolls the buildings; Menu leaves. |
 | Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB switch tabs; B or View closes it. |
 | Run history | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |
 | Tutorial | Its box holds the focus: A for Next, B to skip. |

@@ -143,7 +143,7 @@ can't take two. The curtain is only for moving to another screen.
 
 ## One card per building
 
-Screens that keep one card per building (the upgrade pick in rewards, the Forge and the upgrade event) show the
+Screens that keep one card per building (the Forge, the rest site and the upgrade event) show the
 full sheet. The battle's details panel leads with the unit and its ability, then the stat icons, the next level
 and the two path boxes.
 

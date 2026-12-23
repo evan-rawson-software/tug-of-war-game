@@ -98,7 +98,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 | Numbers | What they do |
 |---|---|
-| `lives`, `offerSize` | Lives in a run and buildings in a reward, both Evan's: 3. |
+| `lives`, `offerSize` | Lives in a run (3) and buildings in a battle reward (5), both Evan's. |
 | `floorPlan`, `sideCamps` | What each floor holds, bottom to top: battles, `other` stops (market, event, anvil), `mixed`, the rest sites (`camp`), the mid-run boss and the boss. 10 to 12 battles on every path (Evan: two acts, a rest site below each boss, a path with three). `sideCamps`: floors of act two where one stop is a rest site. |
 | `widthMin`, `widthMax`, `mixedBattleChance`, `otherWeights` | Stops on a floor, the chance of a battle on a mixed floor, how often each other stop comes up. |
 | `eliteFrom`, `eliteChance` | The first floor with elites, and the chance of one. |
@@ -108,7 +108,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
 | `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
-| `rerollBase`, `rerollStep` | A reroll's price, and what each later one adds. It resets after each battle (Evan: "Keep resetting"). |
+| `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |
 | `rollMax`, `rollStep`, `rollRanks` | Stat rolls: up to 40% either way (Evan), in steps of 5; how good a roll must be for each colour, worst to best. |
 | `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
