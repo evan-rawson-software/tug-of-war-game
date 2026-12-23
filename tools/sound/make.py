@@ -181,13 +181,13 @@ def light(r):
         q=modes(r,.9,[f*m,f*m*1.004,f*m*2.01],[1,.6,.25],[.75/(1+.3*k)]*3,hard=.12); q*=np.clip(T(.9)/.006,0,1); add(y,q/np.abs(q).max(),.012*k,.42*g)
     b=noise(r,.6,lambda t,f: np.clip(t/.06,0,1)*np.exp(-t/.13)*(hump(f,1500,1.2)+.5*hump(f,5500,.8))); add(y,b/np.abs(b).max(),0,.20); add(y,click(r,1.,2500,12000),0,.10)
     return air(y,.28,.9,5500)
-def howl(r,p=dict(f0=380.,lo=.68,hi=1.14,roll=1.5,form=700.,fw=.5,f2=1600.,br=.25,jit=.014,rough=.15,wet=.36)):
-    # a wolf calling the pack: up, held, sinking, breath in the throat all the way
-    s=1.45; t=T(s); f0=p['f0']*r.u(.93,1.07); q=f0*curve(s,[(0,p['lo']),(.1,.8),(.22,1.02),(.42,p['hi']),(.8,p['hi']*.97),(1.1,.92),(1.32,.7),(s,.6)])*slow(r,s,28,p['jit'])*slow(r,s,6,.012); ph=2*np.pi*np.cumsum(q)/SR
-    e=curve(s,[(0,0),(.06,.35),(.3,1),(.8,.9),(1.1,.45),(1.36,0),(s,0)])*slow(r,s,30,p['rough']); y=np.zeros(len(t))
-    for h in range(1,16): fr=q*h; y+=np.sin(h*ph+r.u(0,6))*h**-p['roll']*(.12+hump(fr,p['form'],p['fw'])+.5*hump(fr,p['f2'],.4)+.15*hump(fr,3000,.4))*e**(1+.12*h)
-    b=r.standard_normal(len(t))*(1+.8*np.sin(ph)); b=(bp(b,p['form']*.7,p['form']*1.5,1)+.6*bp(b,p['f2']*.8,p['f2']*1.3,1))*e
-    return air(y/np.abs(y).max()+p['br']*b/np.abs(b).max(),p['wet'],1.2,2600,.03)
+def howl(r,p=dict(top=408.,n=.073,ro=.014,su=.5,fm=1.737,h1=.474,h2=0.,br=0.,rise=.518,vib=0.,wet=.177)):
+    # a wolf calling the pack: up, held, sinking, mouth rounding at the end
+    s=1.9; t=T(s); q=p['top']*r.u(.92,1.1); L=s*r.u(.78,.86); f0=curve(s,[(0,q*.62),(p['rise'],q),(L*.55,q*.97),(L,q*.68),(s,q*.6)],True)*(1+p['vib']*np.sin(2*np.pi*5.2*t+r.u(0,6))*np.clip(t/.5,0,1))
+    o=np.interp(t,[0,p['rise'],L*.6,L,s],[.1,1,.8,.2,0]); m=p['fm']*r.u(.96,1.04)
+    v=voice(r,s,f0,[((420+300*o)*m,190,1.),((820+420*o)*m,240,.7),(2500*m,400,p['h1']),(3600*m,800,p['h2'])],p['n'],p['ro'],np.interp(t,[0,.12,p['rise'],L*.6,L,s],[0,.5,1,.8,0,0]),p['su'])
+    v=v+p['br']*nz(noise(r,s,lambda a,f: hump(f,1800*m,1.1)*np.clip(a/.2,0,1)*np.clip((L-a)/.5,0,1)))
+    return air(v,p['wet'],.8,2600)
 def quake(r):
     # the ground heaving: a deep blow, then a rolling rumble with stones shifting
     s=1.15; y=np.zeros(n_(s)); add(y,thump(r,.55,r.j(92,.08),36,.06,.45,130,1.),.02,1.)
@@ -320,7 +320,7 @@ ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow'
  'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
  'win':(win,1),'loss':(loss,1),'ui_hover':(ui_hover,3),'ui_confirm':(ui_confirm,2),'ui_back':(ui_back,2),'ui_page':(ui_page,3),'ui_whoosh':(ui_whoosh,2),'ui_deny':(ui_deny,2),'ui_chime':(ui_chime,1),'ui_upgrade':(ui_upgrade,3)}
 # how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
-BASE=.19
+BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-6,'launch':1,'cannon':4,'crash':4,
  'fall':-4,'howl':-5,'quake':1,'shield':0,'bless':-5,'charge':3,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
  'ui_hover':-14,'ui_click':-3,'ui_confirm':-1,'ui_back':-4,'ui_coin':-2,'ui_page':-6,'ui_whoosh':-6,'ui_deny':-2,'ui_chime':-1,'ui_upgrade':0,'ui_place':2}
@@ -329,6 +329,10 @@ try:
     import json,os
     TUNED=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'tuned.json')))
 except OSError: pass
+# the nine Evan wanted made again: which idea from alt.py stands in until he picks
+import alt
+PICK={'bite':'b','bow':'b','arrowhit':'a','fire':'a','bolt':'c','fall':'b','ui_place':'a','ui_coin':'c','ui_click':'c'}
+for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,name))]),**({'p':TUNED[name]} if name in TUNED else {})))
 def loud(x):
     y=signal.sosfilt(signal.butter(2,90,'high',fs=SR,output='sos'),x); y=y+.6*signal.sosfilt(signal.butter(1,1800,'high',fs=SR,output='sos'),y); k=n_(.1); return np.sqrt(np.convolve(y**2,np.ones(k)/k).max())
