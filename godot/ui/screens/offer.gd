@@ -121,8 +121,8 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		var d: Dictionary = Run.defFor(p)
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "gold": int(d.cost), "brings": brings, "foot": "Lv %d" % (1 + int(p.head)) if int(p.head) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "level": 1 + int(p.head)}),
+		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % (1 + int(p.head)) if int(p.head) else "",
+			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "level": 1 + int(p.head), "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, p.id) != null else "Make room", func(): _take_prize(i))]})
 	col.add_child(section("Copy one of your buildings" if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()
