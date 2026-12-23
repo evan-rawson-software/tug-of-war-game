@@ -16,7 +16,7 @@
 # copy, 0.85 tall). Every model is drawn still (each vertex follows one bone, made in its rest pose),
 # its mesh copied once without the skin and merged into the look's one mesh. Materials named Team... take the team
 # colour, Glow... the element's glow (shaders/warband_paint.gdshader). A building whose file is missing or fails to load
-# is drawn the Classic way; one with no meta takes its height from the model. tower_mesh() gives the Warband tower.
+# is drawn the Classic way; one with no meta takes its height from the model. The towers are battle_tower.gd's.
 extends RefCounted
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
@@ -30,7 +30,6 @@ const Looks := preload("res://godot/battle/unit_looks.gd")
 const WB_DIR := "res://assets/buildings/v2/"
 const Y0 := 0.165            # the plinth's top, where a Warband model's origin goes
 const GUARD_H := 0.85        # the unit at the door: most of a tile tall
-const TOWER_CRYSTAL := 9.75  # the Warband tower's crystal cradle (tower.glb, 10.1 tall)
 
 const EGLOW := {"Fire": "#ffa040", "Frost": "#bdf0ff", "Storm": "#e4d6ff", "Earth": "#c8f07a", "Shadow": "#c79cff", "Light": "#fff3b0"}
 static var TEAM := ["#3d6fd6", "#cc4538"]   # the plinth edge and pennants; Colourblind-safe: ["#2f7fd8", "#e39400"]
@@ -42,7 +41,7 @@ static var _cache := {}       # look key -> {mesh, moving: [[anim, Transform3D, 
 static var _mats := {}
 static var _tall := {}        # building, model and guard -> _tops()
 static var _haze: Material
-static var _wb := {}          # glb path -> {path, parts: [{mesh, kind, tex}], aabb, h, nodes} or {} when it failed
+static var _wb := {}          # glb path -> {path, parts: [{mesh, kind, tex}], aabb, h} or {} when it failed
 static var _wb_tex := {}      # texture key -> the model's painted texture
 static var _wb_meta := {}     # building id -> its meta json ({} when missing)
 static var failed := {}       # glb path -> why it didn't load (a Warband building drawn the Classic way)
@@ -252,7 +251,7 @@ static func _wb_parts(out: Array, M: Dictionary, xf: Transform3D, tcol: String, 
 		out.append([p.mesh, xf, ["w", p.tex, str(p.kind), ["", tcol, gcol][p.kind]]])
 
 # loads a glb once and keeps its meshes as still geometry: each surface copied in the file's rest pose without its
-# skin (no skeleton needed), the named nodes and bones at rest (a tower's torch_L), the bounds. {} if it fails.
+# skin (no skeleton needed), and the bounds. {} if it fails.
 static func _static_model(path: String) -> Dictionary:
 	if _wb.has(path): return _wb[path]
 	var t0 := Time.get_ticks_usec()
@@ -261,12 +260,8 @@ static func _static_model(path: String) -> Dictionary:
 	if ps is PackedScene:
 		var n: Node = (ps as PackedScene).instantiate()
 		var parts := []
-		var nodes := {}
 		var box := AABB()
 		var first := true
-		for sk in n.find_children("*", "Skeleton3D", true, false):
-			var sx := _rel(sk, n)
-			for b in (sk as Skeleton3D).get_bone_count(): nodes[(sk as Skeleton3D).get_bone_name(b)] = sx * (sk as Skeleton3D).get_bone_global_rest(b).origin
 		for mi in n.find_children("*", "MeshInstance3D", true, false):
 			var mesh: Mesh = (mi as MeshInstance3D).mesh
 			if mesh == null: continue
@@ -302,7 +297,7 @@ static func _static_model(path: String) -> Dictionary:
 				first = false
 		n.free()
 		if parts.size():
-			out = {"path": path, "parts": parts, "aabb": box, "nodes": nodes, "h": maxf(0.5, box.end.y - minf(0.0, box.position.y))}
+			out = {"path": path, "parts": parts, "aabb": box, "h": maxf(0.5, box.end.y - minf(0.0, box.position.y))}
 		else: failed[path] = "no meshes"
 	else: failed[path] = "missing" if not ResourceLoader.exists(path) else "did not load"
 	_wb[path] = out
@@ -344,28 +339,9 @@ static func _white() -> Texture2D:
 		_white_tex = ImageTexture.create_from_image(img)
 	return _white_tex
 
-# the Warband tower (tools/blender/v2/buildings/tower.py) in a side's colour, set by xf (its foot at the origin, front
-# +z, 10.1 tall): {mesh, torches (the torch_L / torch_R points through xf), crystal (its cradle's height, 9.75, before
-# xf)}, or {} with Classic art or if tower.glb fails (then the Classic keep). The glow is Light's.
-static var _towers := {}
-static func tower_mesh(team_hex: String, xf := Transform3D.IDENTITY, full := false) -> Dictionary:
-	if art() != "warband": return {}
-	var M := _warband("tower", full)
-	if M.is_empty(): return {}
-	var key := "%s|%s|%s" % [M.path, team_hex, xf]
-	if not _towers.has(key):
-		var parts := []
-		_wb_parts(parts, M, xf, team_hex, EGLOW.Light)
-		var torches := []
-		for nm in ["torch_L", "torch_R"]:
-			if M.nodes.has(nm): torches.append(xf * (M.nodes[nm] as Vector3))
-		_towers[key] = {"mesh": _bake(parts), "torches": torches, "crystal": TOWER_CRYSTAL}
-	return _towers[key]
-
 # loads the Warband files a board will draw (the buildings and the units at their doors) ahead of time: at a battle's
 # start rather than at its first placement
 static func prefetch(defs: Array) -> void:
-	if art() == "warband": _warband("tower", false)
 	_load()
 	for d in defs:
 		if not d is Dictionary or not _painted(str(d.get("base", d.id))): continue

@@ -351,14 +351,16 @@ func _ability_shots(pre: String) -> void:
 	cam.reset_view()
 
 func _deck_rest(pre: String) -> void:
-	ctl.pick_card("e_earth"); ctl.cell_tap(2, 3)
-	ctl.pick_card("h_fire"); ctl.cell_tap(1, 2)
+	_bot()
+	await _round(true)
+	await _round(true)
 	var ember = null
 	for b in ctl.side().placed:
 		if b.def.id == "h_fire": ember = b
-	ctl.select_building(ember.uid)
-	await _shot(pre + "02_path_choice")
-	ctl.deselect()
+	if ember != null:
+		ctl.select_building(ember.uid)
+		await _shot(pre + "02_path_choice")
+		ctl.deselect()
 	ctl.start_round()
 	await _run_to(10.0)
 	ctl.next_unit()

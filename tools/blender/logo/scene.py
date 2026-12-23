@@ -25,11 +25,11 @@ def tint(o,col,glow):
             if s:
                 mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1; mx.inputs[7].default_value=hexc(glow); nt.links.new(s,mx.inputs[6]); nt.links.new(mx.outputs[2],b.inputs['Emission Color']); nt.links.remove(inp.links[0]); inp.default_value=(.02,.02,.02,1)
             else: b.inputs['Emission Color'].default_value=hexc(glow)
-def model(path,act,frame,col,glow):
+def model(path,act,frame,col,glow,only=None,paint=None):   # only: that mesh of the file; paint: its painting, when it lies beside it
     k=(path,act,frame,col)
     if k in SRC: return SRC[k]
     have=set(bpy.data.objects); acts=set(bpy.data.actions); bpy.ops.import_scene.gltf(filepath=R+path); new=[o for o in bpy.data.objects if o not in have]
-    arm=next((o for o in new if o.type=='ARMATURE'),None); me=[o for o in new if o.type=='MESH' and not o.name.startswith('Icosphere')]
+    arm=next((o for o in new if o.type=='ARMATURE'),None); me=[o for o in new if o.type=='MESH' and not o.name.startswith('Icosphere') and (only is None or o.name.split('.')[0]==only)]
     if arm and act:
         a=next((a for a in bpy.data.actions if a not in acts and a.name.split('.')[0].endswith(act)),None)
         if a:
@@ -44,6 +44,9 @@ def model(path,act,frame,col,glow):
         ev=o.evaluated_get(dg); m=bpy.data.meshes.new_from_object(ev,preserve_all_data_layers=True,depsgraph=dg); m.transform(o.matrix_world); res.append(m)
     for o in new: bpy.data.objects.remove(o,do_unlink=True)
     t=bpy.data.objects.new('t',res[0]); mats=[]
+    if paint:
+        for m in res[0].materials:
+            nt=m.node_tree; b=next(n for n in nt.nodes if n.type=='BSDF_PRINCIPLED'); im=nt.nodes.new('ShaderNodeTexImage'); im.image=bpy.data.images.load(R+paint,check_existing=True); nt.links.new(im.outputs[0],b.inputs['Base Color'])
     for i,s in enumerate(res[0].materials): c=s.copy(); c.name=s.name.split('.')[0]+'_c'; res[0].materials[i]=c
     class H: pass
     h=H(); h.material_slots=[type('s',(),{'material':m})() for m in res[0].materials]; tint(h,col,glow); bpy.data.objects.remove(t)
@@ -110,8 +113,8 @@ for k,(yy,hh,sd) in enumerate([(56,8.5,1),(74,14,5)]):
     for i in range(m-1): F.append((2*i,2*i+2,2*i+3,2*i+1))
     mesh('ridge%d'%k,V,F,rd,False)
 # ---- towers
-tw=model('buildings/v2/tower.glb',None,0,B,'#8fd0ff'); put(tw,-10.2,7,math.radians(35),1.02)
-tw=model('buildings/v2/tower.glb',None,0,Rd,'#ffb27a'); put(tw,10.2,7,math.radians(-35),1.02)
+tw=model('buildings/v2/tower_3.glb',None,0,B,'#8fd0ff','d0','buildings/v2/tower_3.jpg'); put(tw,-10.2,7,math.radians(35),1.02)
+tw=model('buildings/v2/tower_3.glb',None,0,Rd,'#ffb27a','d0','buildings/v2/tower_3.jpg'); put(tw,10.2,7,math.radians(-35),1.02)
 # ---- armies: [model, action, frame, x, y, size, extra turn]
 U='units/v2/%s.glb'
 blue=[('paladin','attack',11,-1.45,-3.4,1.2,0),('winterguard_knight','attack',9,-4.55,-4.7,1.15,-.15),('pikeman','walk',6,-3.6,-1.2,1.12,0),('pikeman','walk',14,-5.4,-.4,1.12,.1),('frostbreaker','attack',8,-1.7,.4,1.12,0),
