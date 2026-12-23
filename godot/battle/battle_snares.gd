@@ -16,7 +16,7 @@ const GRIP := 0.55        # and shut they stand this far apart (of its radius), 
 
 var _jaws; var _plates; var _crosses     # Batch (battle_fx.gd), one draw call each
 var _lying: Array = []     # [the snare, how long it has been there]
-var _going: Array = []     # snares that went without catching anything: [their place, side, size, seconds]
+var _going: Array = []     # snares that went without catching anything: [their place, side, size, seconds, owner]
 var _shut: Array = []      # sprung ones, each a Dictionary: see snap()
 
 func setup(batch) -> void:
@@ -73,20 +73,18 @@ func update(st: Dictionary, units, rings, sdt: float, rdt: float) -> void:
 	for q in _lying:
 		if on.any(func(s): return is_same(s, q[0])): keep.append([q[0], q[1] + dt]); continue
 		if not st.fx.any(func(f): return f.k == "ab" and f.a == "snap" and f.b.pos == q[0].pos and f.b.lat == q[0].lat):
-			_going.append([_place(q[0]), 1 - int(q[0].foe), _size(q[0].wide), 0.0])
+			_going.append([_place(q[0]), 1 - int(q[0].foe), _size(q[0].wide), 0.0, int(q[0].owner)])
 	for s in on:
 		if not keep.any(func(q): return is_same(s, q[0])): keep.append([s, 0.0])
 	_lying = keep
 	_jaws.begin(); _plates.begin(); _crosses.begin()
-	var many: bool = units.player_cols
 	for q in _lying:
 		var k := clampf(q[1] / LAY, 0.0, 1.0); k = 1.0 - (1.0 - k) * (1.0 - k)
 		var side := 1 - int(q[0].foe)
-		var own: Color = Color(L.player_col(int(q[0].owner) >> 1)) if many and side == 0 else units.team_col(side)
-		_draw(_place(q[0]), side, own, _size(q[0].wide) * (0.5 + 0.5 * k), lerpf(UP, OPEN, k), rings, k)
+		_draw(_place(q[0]), side, _col(units, side, int(q[0].owner)), _size(q[0].wide) * (0.5 + 0.5 * k), lerpf(UP, OPEN, k), rings, k)
 	for q in _going: q[3] += dt
 	_going = _going.filter(func(q): return q[3] < DROP)
-	for q in _going: _draw(q[0], q[1], units.team_col(q[1]), q[2] * (1.0 - q[3] / DROP), OPEN, rings, 1.0 - q[3] / DROP)
+	for q in _going: _draw(q[0], q[1], _col(units, q[1], q[4]), q[2] * (1.0 - q[3] / DROP), OPEN, rings, 1.0 - q[3] / DROP)
 	_shut = _shut.filter(func(s): return s.t < s.hold + DROP)
 	for s in _shut:
 		s.t += dt
@@ -96,13 +94,20 @@ func update(st: Dictionary, units, rings, sdt: float, rdt: float) -> void:
 			s.at = (s.from as Vector3).lerp(to, clampf(s.t / SHUT, 0.0, 1.0))
 			s.size = lerpf(s.size, SIZE * clampf(maxf(r.size, units.top_of(r) / 2.1), 0.9, 1.8), clampf(dt * 10.0, 0.0, 1.0))
 		var out := clampf((s.t - s.hold) / DROP, 0.0, 1.0)
-		_draw(s.at, s.side, units.team_col(s.side), s.size * (1.0 - out), lerpf(OPEN, UP, clampf(s.t / SHUT, 0.0, 1.0)), rings, 1.0 - out)
+		_draw(s.at, s.side, _col(units, s.side, s.owner), s.size * (1.0 - out), lerpf(OPEN, UP, clampf(s.t / SHUT, 0.0, 1.0)), rings, 1.0 - out)
 	_jaws.end(); _plates.end(); _crosses.end()
 
 # a snare shut on a unit: from where it lay, for as long as it holds
 func snap(f: Dictionary) -> void:
 	var p := Vector3(L.wx(f.b.pos), 0, L.wz(f.b.lat))
-	_shut.append({"on": int(f.on), "side": int(f.s), "from": p, "at": p, "size": SIZE, "hold": float(f.t), "t": 0.0})
+	var owner_of := int(f.s)
+	for q in _lying:
+		if q[0].pos == f.b.pos and q[0].lat == f.b.lat: owner_of = int(q[0].owner)
+	_shut.append({"owner": owner_of, "on": int(f.on), "side": int(f.s), "from": p, "at": p, "size": SIZE, "hold": float(f.t), "t": 0.0})
+
+# in co-op each player's own colour on your side, as the units' rings have it
+static func _col(units, side: int, owner_of: int) -> Color:
+	return Color(L.player_col(owner_of >> 1)) if units.player_cols and side == 0 else units.team_col(side)
 
 static func _place(s: Dictionary) -> Vector3:
 	return Vector3(L.wx(s.pos), 0, L.wz(s.lat))
