@@ -21,11 +21,11 @@ const INK := Color("#2e1d10")
 const AURA_COL := "#c9a24a"
 # the numbers, in order: [key, what its picture says on hover]
 const COLS := [["dmg", "Damage dealt"], ["taken", "Damage taken"], ["healed", "Healed"], ["kills", "Kills"]]
-const SHIELD := "<svg viewBox=\"0 0 24 24\"><path d=\"M12 2.200 20 5v6.200c0 5-3.400 8.700-8 10.600-4.600-1.900-8-5.600-8-10.600V5z\" fill=\"#8d99ad\" stroke=\"#2e1d10\" stroke-width=\"1.600\" stroke-linejoin=\"round\"/><path d=\"M12 4.500v15c-3.500-1.700-5.900-4.600-5.900-8.300V6.500z\" fill=\"#c3ccda\"/></svg>"
 const SKULL := "<svg viewBox=\"0 0 24 24\"><path d=\"M12 2.500c-5.200 0-8.500 3.500-8.500 8 0 3 1.300 5 3.500 6.200V20.500h10v-3.800c2.200-1.200 3.500-3.200 3.500-6.200 0-4.500-3.300-8-8.500-8z\" fill=\"#f1e8d3\" stroke=\"#2e1d10\" stroke-width=\"1.600\" stroke-linejoin=\"round\"/><path d=\"M10.300 20.300v-2.600M13.700 20.300v-2.600\" stroke=\"#2e1d10\" stroke-width=\"1.400\"/><circle cx=\"8.500\" cy=\"11.300\" r=\"2\" fill=\"#2e1d10\"/><circle cx=\"15.500\" cy=\"11.300\" r=\"2\" fill=\"#2e1d10\"/><path d=\"M12 13.500l-1.100 2h2.200z\" fill=\"#2e1d10\"/></svg>"
 
 var ctl
 var standalone := false
+var _tip: PanelContainer   # a controller's: what the row with the focus is
 var main_btn: Button      # Continue, or Rematch: a controller's Menu presses it (battle_screen.gd)
 var _sub: SubViewport
 var _board
@@ -66,7 +66,7 @@ func open(c, is_standalone: bool) -> void:
 	var theirs := _rows(r.erows, r.towers[1], r.rest[1], 1)
 	var top := 1.0
 	for x in mine + theirs: top = maxf(top, x.dmg + x.sup)
-	var scroll := ScrollContainer.new(); scroll.name = "Body"; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var scroll := ScrollContainer.new(); scroll.name = "Body"; scroll.follow_focus = true; scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	v.add_child(scroll)
 	var cols := HBoxContainer.new(); cols.add_theme_constant_override("separation", UI.px(30)); cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pad := MarginContainer.new(); pad.name = "Pad"; pad.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -157,7 +157,7 @@ func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, side: int) -> 
 	if side == 0 or ctl.st.get("lord") == null or tower.dmg >= 0.5:   # the last boss's empty tower is himself by then
 		out.append({"name": "Tower", "icon": Icons.glyph("tower", UI.side_col(side).darkened(0.25), 96, 2.4), "col": UI.side_col(side)}.merged(tower))
 	if rest.dmg >= 0.5 or rest.taken >= 0.5:
-		out.append({"name": "The rest: storm bolts, units a bonus raised, sold buildings", "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
+		out.append({"name": "Bonuses, and buildings you sold" if side == 0 else "Bonuses", "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
 	for r in out: r.merge({"def": {}, "n": 1, "sup": 0.0, "aura": false, "dt": "", "tip": [], "burnt": false})
 	out.sort_custom(func(a, b): return a.dmg + a.sup > b.dmg + b.sup)
 	return out
@@ -180,7 +180,7 @@ func _table(rows: Array, top: float) -> Control:
 	g.add_theme_constant_override("h_separation", UI.px(12)); g.add_theme_constant_override("v_separation", UI.px(3))
 	for i in 3: g.add_child(Control.new())
 	for c in cols:
-		var ic := _icon({"dmg": Icons.sword(), "healed": Icons.heart(), "taken": Icons.from_svg("report/shield", SHIELD, 64), "kills": Icons.from_svg("report/skull", SKULL, 64)}[c[0]], 26)
+		var ic := _icon({"dmg": Icons.sword(), "healed": Icons.heart(), "taken": UI.icon_tex("s_guard"), "kills": Icons.from_svg("report/skull", SKULL, 64)}[c[0]], 26)
 		ic.size_flags_horizontal = Control.SIZE_SHRINK_END
 		ic.tooltip_text = c[1]; ic.mouse_filter = Control.MOUSE_FILTER_PASS
 		g.add_child(ic)
@@ -225,6 +225,33 @@ func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> void:
 	for c in cells:
 		c.tooltip_text = tip; c.mouse_filter = Control.MOUSE_FILTER_PASS
 		g.add_child(c)
+	pic.add_child(_spot(tip))
+
+# With a controller or the arrow keys a row can hold the focus, on its picture, and says what the mouse reads on hover. A click never
+# lands on it, so the focus stays on the button that goes on.
+func _spot(text: String) -> Control:
+	var s := Control.new(); s.name = "Spot"
+	s.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	s.focus_mode = Control.FOCUS_ALL
+	s.set_meta("text", text)
+	s.draw.connect(func(): if s.has_focus(): s.draw_rect(Rect2(Vector2.ZERO, s.size), Color("#b8431a"), false, UI.px(2.5)))
+	s.focus_entered.connect(func(): s.queue_redraw(); _say(s, text))
+	s.focus_exited.connect(func(): s.queue_redraw(); _tip.visible = false)
+	return s
+
+func _say(by: Control, text: String) -> void:
+	if _tip == null:
+		_tip = UI.panel("slab", Vector4(16, 8, 16, 10)); _tip.name = "Tip"; _tip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_tip.add_child(UI.label("", 16, Color(P.TEXT), "body", 2))
+		add_child(_tip)
+	(_tip.get_child(0) as Label).text = text
+	_tip.visible = true
+	await get_tree().process_frame   # the list may have scrolled to it
+	if not is_instance_valid(by) or not by.has_focus(): return
+	_tip.reset_size()
+	var at := by.get_global_rect()
+	_tip.global_position = Vector2(at.end.x + UI.px(6), clampf(at.get_center().y - _tip.size.y / 2.0, 0.0, get_viewport_rect().size.y - _tip.size.y))
 
 # the enemy's base, revealed: its own little 3D board in a frame
 func _enemy_board() -> Control:

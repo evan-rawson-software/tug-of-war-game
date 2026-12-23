@@ -86,7 +86,7 @@ func _row(l: Dictionary) -> Control:
 	h.add_child(coin)
 	var g := UI.label(str(l.gold), 18, Color(P.GOLD_LIGHT), "bold", 3)
 	g.name = "Gold"
-	g.custom_minimum_size.x = UI.px(42 * UI.text_k)   # four digits: the houses don't move as the gold changes
+	g.custom_minimum_size.x = roundi(2.35 * UI.fs(18, "bold"))   # four digits: the houses don't move as the gold changes
 	h.add_child(g)
 	var left := HBoxContainer.new()
 	left.name = "ToPlace"

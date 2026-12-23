@@ -74,7 +74,7 @@ func _foes() -> Array:
 	return _box.get_children().filter(func(r): return r.has_meta("foe") and not r.is_queued_for_deletion()) if _box != null else []
 
 func _type_size() -> int:
-	return UI.px(15 * UI.text_k * UI.boost)
+	return UI.fs(15)
 
 # how much room the box takes to the left of the list, 0 while there is none
 func beside() -> float:

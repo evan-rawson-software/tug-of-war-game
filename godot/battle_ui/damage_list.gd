@@ -226,7 +226,7 @@ func _draw() -> void:
 	for i in 2:
 		for r in rows[i]: most = maxf(most, r.vals[m])   # both sides on one scale
 	var f := UI.font("bold")
-	var fs := UI.px((14.0 if last else 15.0) * UI.text_k * UI.boost)
+	var fs := UI.fs(14.0 if last else 15.0, "bold")
 	var num := maxf(UI.px(46), f.get_string_size("+99,999" if most >= 10000.0 else "+9,999", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	if not last:
 		var x := _half(1).position.x - UI.px(13)

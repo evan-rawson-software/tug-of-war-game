@@ -70,6 +70,27 @@ func run() -> bool:
 				ok(rep.main_btn.get_global_rect().end.y <= sz.y, at + "Continue shows")
 				rep.get_parent().free()
 	UI.text_k = 1.0
+	# a controller reaches the rows from the button: each says its name, and the list follows
+	var cc = fought()
+	var rp := open(cc, Vector2i(1728, 1080))
+	for i in 3: await process_frame
+	ok(rp.main_btn.has_focus(), "the focus starts on the button that goes on")
+	var up: Control = rp.main_btn.find_valid_focus_neighbor(SIDE_TOP)
+	ok(up != null and up.has_meta("text"), "up from the button is a row")
+	if up != null and up.has_meta("text"):
+		up.grab_focus()
+		for i in 3: await process_frame
+		var tp: Control = rp.find_child("Tip", false, false)
+		ok(tp != null and tp.visible and tp.get_child(0).text == up.get_meta("text") and tp.get_child(0).text != "", "which says its name")
+		ok(rp.find_child("Body", true, false).get_global_rect().grow(2).encloses(up.get_global_rect()), "and is in view")
+		var seen := {}
+		var at_row: Control = up
+		while at_row != null and at_row.has_meta("text") and not seen.has(at_row): seen[at_row] = true; at_row = at_row.find_valid_focus_neighbor(SIDE_TOP)
+		ok(seen.size() >= 3, "the rows above it follow")
+		rp.main_btn.grab_focus()
+		await process_frame
+		ok(not tp.visible, "and it goes when the focus does")
+	rp.get_parent().free()
 	# a column that is nothing for everyone isn't there, and a building sold leaves its units' work in the row for the rest
 	var c = fought()
 	for s in c.st.sides:
@@ -78,7 +99,7 @@ func run() -> bool:
 	var rep := open(c, Vector2i(1920, 1080))
 	await process_frame
 	ok(not tips(rep).has("Healed") and not tips(rep).has("Kills") and tips(rep).has("Damage dealt"), "no column nobody has a number in")
-	ok(tips(rep.find_child("ReportDamage", true, false)).any(func(t): return t.begins_with("The rest")), "a row for what no building did")
+	ok(tips(rep.find_child("ReportDamage", true, false)).any(func(t): return t.begins_with("Bonuses")), "a row for what no building did")
 	rep.get_parent().free()
 	# a battle left at once: nothing to list, nothing breaks
 	var q = Ctl.new(); q.start(q.sample_setup(3), {}); q.quit_battle()

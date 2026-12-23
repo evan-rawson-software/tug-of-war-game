@@ -295,8 +295,6 @@ func _damage_shots(pre: String, args: Array) -> void:
 		await _wait(0.6)
 		await _shot(pre + "damage_last%d" % i)
 
-# every damage and armor type among the cards; the longest unit names; a placed building; a unit in combat
-const TYPED := ["u_storm", "h_earth", "e_fire", "de_storm", "d_fire", "o_light", "h_light", "e_earth"]
 func _match_shots(pre: String, args: Array) -> void:
 	scr.set_access({"text": float(_arg(args, "--text", "1.0")), "colorblind": "--safe" in args})
 	if "--text" in args: pre += "text_"
@@ -338,6 +336,8 @@ func _match_shots(pre: String, args: Array) -> void:
 	await _wait(0.4)
 	await _shot(pre + "match_4_combat")
 
+# every damage and armor type among the cards; the longest unit names; a placed building; a unit in combat
+const TYPED := ["u_storm", "h_earth", "e_fire", "de_storm", "d_fire", "o_light", "h_light", "e_earth"]
 func _type_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate()
 	setup.playerIds = TYPED.filter(func(id): return GD.DEF.has(id))
@@ -465,6 +465,11 @@ func _report_shots(pre: String, args: Array) -> void:
 		scr.board.sync(); scr.hud.refresh()
 		await _wait(4.5)
 		await _shot(pre + "report_" + how)
+		if how == "lost":   # a controller on a row
+			scr.report.find_children("Spot", "Control", true, false)[1].grab_focus()
+			await _wait(0.3)
+			await _shot(pre + "report_row")
+			scr.report.main_btn.grab_focus()
 
 # --rolls: a base whose buildings rolled badly, fairly, masterfully and flawlessly, then their units on the lane
 func _roll_shots(pre: String) -> void:
