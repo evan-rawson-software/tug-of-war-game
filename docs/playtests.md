@@ -281,6 +281,19 @@ Tried in test runs, not in the game: a dare on every map right after the mid-run
 
 Bugs found and fixed: "What beat you" gave the advice against another building's damage; an error when a screen was replaced while fading in; "No room" promised more tiles when all were open; the Oath's raised levels ran under the panel; the battle report left out the Headsman; the test player stopped building after Ashfall (runs won measured with Ashfall between 3b1b3fb and 793e8c3 are too low).
 
+## Eighteenth playtest (critic pass 18, 2026-12-23): 6 live solo runs, the first live co-op run, 400 test runs
+
+Played 5aa39d6, 6b9c942, d8a9b64 and 8a676f0 as the main version moved on. Verdict "Would finish and recommend, just" (first time). Choice depth 4, synergy 5 (was 4), readability 4, run shape 3, challenge 3 (was 4), replay 4, co-op 2 (first score). Solo runs all won: tier I 10 to 1, tier II 8 to 2, Ilvane 9 to 1, Magra 11 to 0 (controller), Ser Odrane 10 to 1, Hadrum on tier V 11 to 0. Two-player co-op lost to the last boss, 7 to 3. Report: `docs/critic-pass-18-report.md`.
+
+Problems:
+1. After the mid-run boss nothing beats a good deck: 30 of 31 fights between the bosses won live, 9 of them in three rounds or less. The hardest tier fell on the first try.
+2. Co-op is two solo games on one lane: no way to send gold or swap cards, and a partner's base, gold and damage can't be seen.
+3. The tower's cheaper levels are still rarely a real choice: level 5 in 7 of 64 solo fights, and buildings did better in five of six replays. Nothing heals a tower, so the life a level adds is only a longer bar.
+
+Tried in test runs, not in the game: Ashfall in elite fights after the mid-run boss, when half their tower is gone. 49.5% of the same 200 runs won against 48.5%; late elites 62% against 67% won (within chance), 15.2 rounds against 12.6; it came in 121 of 171 of them.
+
+Bugs found and fixed: 11 with a controller (the D-pad went dead after closing any menu, the focus slipped behind an open one, Turncoat's Oath and New element changed the first building), 5 in co-op (two votes at once left a player waiting for good, the waiting screen lay over the battle, a player who left had their base stand still), and a tower level that sped up the Burning Hourglass, a Titan's Cradle that never rested under Weary Champions, an elite carrying a relic you own, its pop-up not saying the relic is a prize, and a map pop-up over the roads to its stop.
+
 ## Lost weapon parts in battle (2026-12-23)
 
 Found while taking pictures of the Paladin: its hammer had no handle in battle, so the head floated. The script that makes the light copies cut the models without joining their texture seams, so thin parts shrank to slivers. 19 of 44 Warband units and 14 of 34 Classic ones had lost part of what they hold: bowstrings and arrows, spear, lance and staff shafts, sword and hammer grips, flag poles. All 78 light copies are made again with those parts kept (`tools/blender/lod_cut.py`), and `unit_models_test.gd` now checks it. Numbers and fights are untouched.
