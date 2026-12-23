@@ -221,7 +221,7 @@ static func summary(runs: Array) -> Array:
 	out.append("")
 	out.append("%-22s %8s %6s %7s %6s" % ["building", "battles", "won", "damage", "level"])
 	var rows := []
-	for d in GD.BUILDINGS:
+	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		var l := all.filter(func(b): return b.by.has(d.id))
 		if l.is_empty(): continue
 		rows.append([share(l, won), "%-22s %8d %5.0f%% %6.0f%% %6.1f" % [d.name, l.size(), share(l, won), 100 * avg(l, func(b): return b.by[d.id].dmg / maxf(1.0, b.by.values().reduce(func(s, v): return s + v.dmg, 0.0))),
@@ -231,7 +231,7 @@ static func summary(runs: Array) -> Array:
 
 # each building's rating: a ridge fit of battle won against the floor, the kind of battle and which buildings were brought
 static func fit(runs: Array) -> Dictionary:
-	var ids := GD.BUILDINGS.map(func(b): return b.id)
+	var ids := (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).map(func(b): return b.id)
 	var kinds := ["battle", "elite", "midboss", "boss"]
 	const FLOORS := 20
 	var first := FLOORS + kinds.size()

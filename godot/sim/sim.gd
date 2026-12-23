@@ -508,11 +508,11 @@ static func has_same(arr: Array, x) -> bool:
 static func C(key: String) -> float:
 	return GD.CFG[key]
 
-# a count bonus's number: four different buildings of the tag make it stronger ("evasion4" beside "evasion")
 # one of the numbers of the side's commander (his or her `v` in game_data.json), or what it is without one
 static func cmdV(side: SideState, key: String, dflt: float = 0.0) -> float:
 	return dflt if side.cmd == null else num(side.cmd.v.get(key), dflt)
 
+# a count bonus's number: four different buildings of the tag make it stronger ("evasion4" beside "evasion")
 static func bonusC(side: SideState, tag: String, key: String) -> float:
 	return GD.CFG[key + "4"] if side.lv(tag) >= 4 else GD.CFG[key]
 
@@ -3029,8 +3029,6 @@ static func tick(st: Dictionary, dt: float) -> void:
 	if st.t >= px.roundTime:
 		endRound(st)
 
-# One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do what their bonus does to an attack at 2
-# buildings; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
 # what a tower's shot deals now
 static func towerPower(st: Dictionary, side: SideState) -> float:
 	var dmg: float = C("towerDmg") + side.towerDmgBonus
@@ -3040,6 +3038,8 @@ static func towerPower(st: Dictionary, side: SideState) -> float:
 static func towerGone(st: Dictionary, team: int) -> bool:
 	return team == 1 and st.get("lord") != null
 
+# One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do what their bonus does to an attack at 2
+# buildings; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
 static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 	var dmg := towerPower(st, side)
 	var at := {"pos": tgt.pos, "lat": tgt.lat}

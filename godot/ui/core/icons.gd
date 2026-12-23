@@ -207,7 +207,7 @@ static func tier(id: String, px := 40) -> Texture2D:
 static func elements_ring(px := 40) -> Texture2D:
 	var svg := "<svg viewBox=\"0 0 64 64\"><circle cx=\"32\" cy=\"32\" r=\"21\" fill=\"none\" stroke=\"#8a5a14\" stroke-width=\"2.5\" stroke-dasharray=\"5 4\"/>"
 	var i := 0
-	for e in Pal.ECOL:
+	for e in GD.ELEMENTS:
 		var at := Vector2(32, 32) + Vector2.UP.rotated(i * TAU / 6.0) * 21.0
 		svg += "<circle cx=\"%.2f\" cy=\"%.2f\" r=\"9.5\" fill=\"#231c26\" stroke=\"#d9a441\" stroke-width=\"1.6\"/><g transform=\"translate(%.2f %.2f) scale(.5)\" fill=\"none\" stroke=\"%s\" stroke-width=\"2.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\"/></g>" % [at.x, at.y, at.x - 6, at.y - 6, _hex(Pal.ECOL[e]), GLY[e]]
 		i += 1
