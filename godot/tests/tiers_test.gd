@@ -146,6 +146,7 @@ func _twin() -> bool:
 		var r := Run.newRun(4, t)
 		at_stop(r, fights(r, "boss")[0], ["h_fire"])
 		ok(GD.RUN.BOSS_RULES.filter(func(b): return Run.battleSetup(r, [r.pool[0].key]).opts.enemy.rules.has(b.id)).size() == (GD.RUN.BOSS_RULES.size() if t == 5 else 1), "the last boss's rules on tier %d" % t)
+		ok(Run.battleSetup(r, [r.pool[0].key]).opts.enemy.rules.has(GD.RUN.BOSS_PHASE.id), "and his second phase stays")
 		ok(Run.rulesAt(r, fights(r, "midboss")[0]).size() == 1, "the mid-run boss keeps its one")
 	return true
 

@@ -299,12 +299,12 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 - Meta progression: unlock new buildings and difficulty tiers only (no permanent power). New buildings unlock through account level (experience from every run). Difficulty tiers add stacking modifiers, one new rule per tier, ascension style.
 - Battle twists (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas for the critic's score, then "Put the nine in"): every battle and elite between the mid-run boss and the last boss is fought under one rule, the same for both sides, shown on the map from the start of the run. Nine are in the game: Tight Quarters, Ley Line, Thick Fog, Scorched Ground, Masons' Strike, Empty Veins, Rust Moon, Restless Dead and Gathered Banners. Crumbling Walls was left out, because it changed fights the least. What each does: `docs/run-layer.md`, "Battle twists".
 - Difficulty tiers no longer wait for Steam (Evan, 2026-12-22, 6:10 PM: "Do all of them simultaneously", said to a list of five ways to a better critic score that named the tiers and that he had set them aside until Steam). This replaces "Wait for Steam" of 2026-12-18 for the tiers only.
-  - **How many tiers and which rules is Claude's draft, not a decision, until Evan picks.** Five, in this order; each keeps the ones before it. Names and rules made up by Claude, with rules that change how you play before plain enemy strength:
+  - Five, in this order; each keeps the ones before it (Evan, 2026-12-22, 11:22 PM: "Add all 5", to Claude's draft of these names and rules):
     1. Spoils of War: every elite and the mid-run boss carry a relic that works for them, shown when you click them on the map. Beat them and it is one of the three you pick from.
     2. Dead Weight: a lump of rubble covers 4 tiles of the inventory's first block, in another place each run, for the whole run.
     3. Watchful Foes: enemies build against what stands in your base, not against what they saw some rounds ago, and rush you while your gold mine is ahead of theirs (Evan's own rule for higher tiers, see Enemy AI rules).
     4. Weary Champions: from the mid-run boss on, the unit building that dealt the most damage sits out your next battle, the last boss's included. Never your only unit building.
-    5. Twin Crowns: the last boss has both boss rules.
+    5. Twin Crowns: the last boss has both boss rules, in both phases of the fight.
   - Demo defaults, not decisions: New run goes straight to the starting shop until the first win; after it, a Difficulty screen asks, with the tier you chose last already picked. A locked tier shows its rule. Someone who won a run before the tiers came starts with tier 1 open. Co-op runs have no tiers yet and open none.
   - Tier progress is saved with the run save, in the Steam cloud when there is one.
 
@@ -332,7 +332,7 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 - Launch platforms: Windows, Linux and Steam Deck. Mac and phones come after launch (Evan, 2026-12-18: "Windows Linux steam deck").
 - Steamworks sign-up (Evan's own step: $100 fee, tax form, identity check): starts once the Godot version matches the browser demo, not before (Evan, 2026-12-18: "Wait for the port"). The tax check can take up to 30 days, so Steam features may wait on it. The versions have matched since 2026-12-19, so it can start whenever he likes.
 - Daily run (the same seed for everyone, with a shared score): waits for the Steam version and Steam leaderboards (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam").
-- Difficulty tiers waited for the Steam version too, so tier progress lives with the Steam account (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). **Replaced on 2026-12-22**, when he asked for them now (see Meta progression). How they work is already decided (see Meta progression); how many tiers and which rules are not.
+- Difficulty tiers waited for the Steam version too, so tier progress lives with the Steam account (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). **Replaced on 2026-12-22**, when he asked for them now (see Meta progression). How they work, and the five of them, are decided (see Meta progression).
 - Building unlocks (new buildings open up as your account levels up from every run) wait for the Steam version too, with the tiers, so all account progress lives in one place (Evan, 2026-12-18, after the ninth playtest: "Wait for Steam"). Steam-era features so far: the daily run and building unlocks.
 
 ## Steam version: art

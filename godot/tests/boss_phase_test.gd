@@ -1,5 +1,5 @@
 # The last boss's second phase (Sim.gateBreaks): when it begins, what it does to the lane, and that the boss himself carries the
-# rest of the tower's life, under both boss rules. And only the last boss has it.
+# rest of the tower's life, under each boss rule and under both at once (Twin Crowns). And only the last boss has it.
 extends "res://godot/tests/test.gd"
 
 var st: Dictionary
@@ -8,17 +8,17 @@ var foe: Sim.SideState
 
 func run() -> bool:
 	_only_the_last_boss()
-	for rule in ["", "swarm", "laststand"]:
+	for rule in ["", "swarm", "laststand", "swarm laststand"]:
 		_the_gate(rule)
 		_he_falls(rule)
 	_empty_tower()
-	_last_stand()
+	for rule in ["laststand", "swarm laststand"]: _last_stand(rule)
 	return true
 
 func battle(phase: String, rule := "") -> void:
 	var rules := {}
 	if phase != "": rules[phase] = true
-	if rule != "": rules[rule] = true
+	for id in rule.split(" ", false): rules[id] = true
 	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), {"enemy": {"rules": rules, "towerHp": 1700}})
 	you = st.sides[0]; foe = st.sides[1]
 
@@ -98,8 +98,8 @@ func _empty_tower() -> void:
 	ok(near(st.lord.hp, v) and st.lord.shield == 0.0, "his army's bonuses are not his")
 
 # Last Stand counts his life as the tower's
-func _last_stand() -> void:
-	battle("warlord", "laststand")
+func _last_stand(rule: String) -> void:
+	battle("warlord", rule)
 	break_gate()
 	ok(Sim.lastStand(st, foe) == 1.0, "Last Stand waits for its own mark")
 	st.lord.hp = foe.towerMaxHp * GD.CFG.lastStandAt - 1
