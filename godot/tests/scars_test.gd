@@ -26,10 +26,10 @@ func run() -> bool:
 func _marks() -> void:
 	var s := Scars.new(); root.add_child(s)
 	var none := Nobody.new()
-	for q in [["stomp", "scorch"], ["cinder", "scorch"], ["quake", "crater"], ["breach", "crater"], ["trample", "ice"], ["charge", "bolt"], ["lance", "gash"]]:
+	for q in [["stomp", "scorch"], ["cinder", "scorch"], ["quake", "crater"], ["wake", "crater"], ["tremor", "crater"], ["breach", "crater"], ["trample", "ice"], ["charge", "bolt"], ["lance", "gash"]]:
 		s.clear(); s.ability(ev(q[0]))
 		ok(s.list.size() == 1 and s.list[0].kind == q[1], "%s leaves a %s" % q)
-	for a in ["spears", "howl", "consecrate", "mend", "snipe", "embertrail", "bristle", "drain", "execute", "pierce", "mob"]:
+	for a in ["spears", "howl", "consecrate", "mend", "snipe", "embertrail", "bristle", "drain", "execute", "pierce", "mob", "song"]:
 		s.clear(); s.ability(ev(a)); ok(s.list.is_empty(), a + " leaves no mark")
 	s.clear(); s.ability(ev("breach", {"b": {"pos": 103.5, "lat": 0.0}}))
 	ok(s.list[0].x < L.TOWER_X[1] - 2.0, "a blow at the tower marks the ground before it")

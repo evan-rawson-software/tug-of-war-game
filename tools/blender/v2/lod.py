@@ -52,6 +52,10 @@ BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'clansman': 2900, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
 # buildings of many thin parts: the Elves' roofs and arches, the catapult pit's frame, the hanging chains and ribs
 OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm': 4200, 'd_earth': 4200, 'd_fire': 4200, 'h_frost': 4600, 'h_storm': 3900, 'h_fire': 3800, 'de_shadow': 4200, 'u_light': 4000, 'o_fire': 5200})
+# Ilvane's and Hadrum's own: the chimes, the horns, the crystal and the rings of light; the sleeper's face, the scaffold and the crane
+KEEP.update({'c_spire': ('ch_', 'posts', 'crystal', 'rings'), 'c_cradle': ('head', 'posts', 'hook'), 'spiresinger': ('chimes', 'gem', 'staff'), 'stone_titan': ('head', 'beard')})
+KEEP_SHARES.update({'c_spire': 0.46, 'c_cradle': 0.35, 'spiresinger': 0.3})
+OWN_TARGET.update({'c_spire': 4600, 'c_cradle': 4600, 'stone_titan': 4200, 'spiresinger': 3200})
 
 
 def select_boxes(o, boxes):

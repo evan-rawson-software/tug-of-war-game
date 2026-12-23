@@ -22,7 +22,7 @@ const Looks := preload("res://godot/battle/unit_looks.gd")
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
-const SIZE := {"ironhide": 0.82, "the_ashen_warlord": 2.1, "the_headsman": 1.9}
+const SIZE := {"ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 2.1, "the_headsman": 1.9}
 const MODEL := {"the_ashen_warlord": "wight", "the_headsman": "grunt"}    # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands
@@ -45,7 +45,7 @@ const SLIDE := 14.0          # how fast a jump slides off (per battle second: mo
 const HASTE := 1.25          # the most a unit's own speed is raised (CFG.swiftness)
 const BLINK := 1.5           # a slide longer than this (world units) is a blink
 const LAUNCH := ["arrow", "load", "flash", "barrel", "tip"]
-const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem"]
+const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker", "Greater Demon", "Bone Colossus", "Rimehorn", "Furnace Golem", "Stone Titan"]
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}

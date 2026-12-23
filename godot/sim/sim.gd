@@ -88,6 +88,7 @@ class Unit:
 	var recharged: bool = false
 	# set later in the battle
 	var champion: bool = false   # one for a whole group (Champion's Dais): drawn bigger
+	var nth: int = 0             # which of the Cradle's Titans it is, from 1: each is drawn a little bigger
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
 	var tt: float = 0.0
@@ -1550,6 +1551,9 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (C("laneLen") - 2 - st.rng.next() * 4)
 		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, elementIn(side, b.def), false)
+		if truthy(spec.traits.get("titan")):
+			u.nth = st.round / TITAN_EVERY
+			ab(st, "wake", u, u, 0.9, {"n": u.nth})
 		if giant:
 			u.champion = true
 			u.shield += u.maxHp * champ[b]
@@ -2034,6 +2038,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		near(st, tgt.side, tgt, C("pathR"), func(a): if a != tgt: a.vanishT = maxf(a.vanishT, float(TT.smoke)))
 	if truthy(TT.get("reassemble")) and not tgt.reborn: reassemble(st, tgt)
 	if truthy(TT.get("deathStun")):
+		ab(st, "tremor", tgt, tgt, 0.7, {"r": 4.0})
 		for e in nearestN(st, 1 - tgt.side, tgt, 4, int(C("splashCap")), null): stun(e, float(TT.deathStun))
 	if truthy(TT.get("deathFreeze")):
 		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
@@ -2194,6 +2199,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	var splashCap = int(C("splashCap"))
 	# Tower song: every so many hits the tower shoots at the same enemy, however far it is. Echoing note: and at more near it
 	if truthy(T.get("song")) and u.nh % int(T.song) == 0 and not towerGone(st, u.side):
+		ab(st, "song", u, u, 0.7, {"b": pt(tp)})
 		if not tgt.dead: loose(st, null, as_.team, tgt, "tower")
 		for e in nearestN(st, tside, tp, 8, int(num(T.get("echoNote"))), tgt): loose(st, null, as_.team, e, "tower")
 	if b.spear:

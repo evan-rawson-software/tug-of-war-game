@@ -333,6 +333,7 @@ func _direct() -> void:
 		var u = cast[int(d.who)]
 		if u == null or u.dead: continue
 		for k in d.get("set", {}): u.set(k, d.set[k])
+		if d.has("wake"): Sim.ab(state, "wake", u, u, 0.9, {"n": d.wake})
 		if d.has("hp"):
 			if u.maxHp * float(d.hp) < u.hp: u.hit = 0.15
 			u.hp = u.maxHp * float(d.hp)

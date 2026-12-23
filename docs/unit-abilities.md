@@ -45,6 +45,12 @@ Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their 
 - 'lure'*      a Decoy drawing a ranged enemy's fire (at most every 3 s each). pos/lat = it. t 0.5
 - 'meltdown'*  a Furnace Golem going below 30% health. pos/lat = it. t 0.6
 - 'charged'    a unit leaving with a Beacon Relay's shield. pos/lat = it. t 0.5
+The commanders' own (Evan, 2026-12-23: "Build all 4"; bodies marked * play their `ability` move):
+- 'song'*     a Spiresinger's every 6th hit (Chorus: 4th) calls the tower. pos/lat = the singer, b = the enemy. t 0.7. The tower's shot
+  itself is a 'tshot' like any other; one that flies more than FAR_SHOT (battle_fx.gd) goes in an arc with a long streak of its element
+- 'wake'*     a Stone Titan steps out of the Cradle. pos/lat = it, n = which Titan this is, from 1 (u.nth too: each is drawn 5% bigger, up
+  to 20%). Dust, flying stone, a crater, and the picture shakes a little (never with Calm effects). t 0.9
+- 'tremor'    Last tremor: a Titan fell and stuns the enemies round it. pos/lat = it, r. t 0.7
 'harpoon' and 'breach' also have air = how long that shot flies.
 The other fx kinds: 'shot', 'tshot', 'zap', 'bolt', 'burst'.
 

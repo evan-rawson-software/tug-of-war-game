@@ -164,6 +164,7 @@ func draw(rdt: float) -> void:
 		if st.get("lord") != null: _gate(st, rdt)
 		for i in 2: field.towers[i].update(st.sides[i], rdt, _t, fx)
 		fx.update(st, sdt, rdt, _t, units, field.towers)
+		camera.h_offset = fx.jolt * 0.7 * sin(_t * 47.0); camera.v_offset = fx.jolt * sin(_t * 39.0 + 1.0)
 	fx.end_frame()
 	cpu_usec = Time.get_ticks_usec() - t0
 	overlay.queue_redraw()

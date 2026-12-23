@@ -81,12 +81,14 @@ var _shots: Array = []
 var _seen: Array = []
 var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
+var jolt := 0.0       # how far the ground shakes now, in world units (battle_view.gd moves the camera by it); never with Calm effects
 signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, zap, bolt or tower_hit
 var scars             # battle_scars.gd: the marks big attacks leave on the ground
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
 var abilities         # battle_abilities.gd: the units' ability effects and status markers
 const GLOW_CAP := 900
+const FAR_SHOT := 16.0   # a tower's shot that flies farther than this (Tower song) goes in an arc, with a long streak behind it
 const PUFF_CAP := 420
 
 func _ready() -> void:
@@ -142,9 +144,13 @@ func _arrow_mesh() -> Mesh:
 	return st.commit()
 
 func clear() -> void:
-	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear()
+	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear(); jolt = 0.0
 	if abilities: abilities.clear()
 	if scars: scars.clear()
+
+# something enormous sets its foot down, or falls: the picture shakes a little and settles
+func shake(k: float) -> void:
+	if not calm: jolt = maxf(jolt, k)
 
 # ---------- particles ----------
 func _emit(list: Array, cap: int, p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, a0: float, g: float, drag: float, real := false) -> void:
@@ -203,8 +209,16 @@ func _launch(f: Dictionary, units, towers: Array) -> void:
 	var s := {"shot": f.shot, "kind": "orb", "r": null, "look": null, "t": 0.0, "dur": f.shot.dur, "tower": false, "hh": 0.0, "type": ""}
 	s.to = units.spot(Vector3(f.b.pos, f.b.lat, 2 if f.shot.tgt == null else 1 if f.shot.tgt.flying else 0), f.s)
 	if f.k == "tshot":
-		s.from = towers[f.s].top; s.tower = true; s.s = 0.4
-		s.col = Color(towers[f.s].T.glow if towers[f.s].element_col == null else str(towers[f.s].element_col))   # its element's, once it has one
+		s.tower = true; s.s = 0.4
+		if f.s < towers.size() and towers[f.s] != null and towers[f.s].visible:
+			s.from = towers[f.s].top
+			s.col = Color(towers[f.s].T.glow if towers[f.s].element_col == null else str(towers[f.s].element_col))   # its element's, once it has one
+		else:   # the unit stage has no tower of its own: the shot comes from over its shoulder, in the colour of the singer who called it
+			s.from = s.to + Vector3(-15.0 if f.s == 0 else 15.0, 8.0, -3.0)
+			s.col = Color(L.ECOL.get(abilities.last_song, L.TEAMS[f.s].glow))
+		var gone: float = s.from.distance_to(s.to)
+		if gone > FAR_SHOT:
+			s.far = true; s.s = 0.55; s.hh = minf(5.0, gone * 0.1)
 		flash(s.from, s.col, 1.6, 0.18)
 		heard.emit("tshot", s.from)
 		_shots.append(s)
@@ -237,6 +251,9 @@ func _land(s: Dictionary) -> void:
 			if s.shot.landed: scars.shell(Vector3(L.wx(s.shot.at.x), 0, L.wz(s.shot.at.y)))
 		_:
 			sparks(b, s.col, 10 if s.tower else 7, 4.0 if s.tower else 3.0, 0.35, 0.1 if s.tower else 0.08); flash(b, s.col, 1.3 if s.tower else 0.9, 0.16)
+	if s.has("far"):
+		flash(b, Color.WHITE, 1.2, 0.12); flash(b, s.col, 2.6, 0.26); sparks(b, s.col, 14, 6, 0.45, 0.12, -7, 1.2)
+		for i in 3: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.8, b.y + 0.3, b.z), Vector3((randf() - 0.5) * 0.6, 1.8, 0), 0.7, 0.2, 0.05, s.col, 0.9, 0, 0.6)
 	if s.has("mark"): scars.ability(s.mark)
 	if s.r != null:
 		if power and (s.look.stage >= 2 or s.look.made >= 3): power.blow(s.r, b, s.grand)
@@ -273,13 +290,26 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
 				if s.look.stage >= 2: _tail(s, p, sdt)
 			"orb":
-				var p := A.lerp(B, k); p.y += sin(k * PI) * (0.6 if s.tower else 0.4)
+				var p := A.lerp(B, k); p.y += sin(k * PI) * (s.hh if s.has("far") else 0.6 if s.tower else 0.4)
+				if s.has("far"): _comet(s, k)
 				glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
 				if sdt > 0:
 					_emit(_glows, GLOW_CAP, p, Vector3(randf() - 0.5, randf() - 0.2, randf() - 0.5), 0.25, s.s * 0.5, 0.02, s.col, 0.8, 0, 1)
 				if s.look != null and s.look.stage >= 2: _tail(s, p, sdt)
 		_shots[n] = s; n += 1
 	_shots.resize(n)
+
+# a tower's shot that crosses the lane: the way it has come still shines behind it, so the eye can follow it back to the tower
+func _comet(s: Dictionary, k: float) -> void:
+	var a: Vector3 = s.from; var b: Vector3 = s.to; var n := 10
+	var from := maxf(0.0, k - 0.6); var last := Vector3.ZERO
+	for i in n + 1:
+		var q := lerpf(from, k, float(i) / n); var p := a.lerp(b, q); p.y += sin(q * PI) * s.hh
+		if i > 0:
+			var w := float(i) / n
+			_beam(last, p, 0.34 * w, Color(s.col, (0.28 if calm else 0.5) * w)); _beam(last, p, 0.1 * w, Color(1, 1, 1, 0.75 * w))
+		last = p
+	glow.add(last, 2.4, Color(s.col, 0.4 if calm else 0.7))
 
 # the streak of its element a powerful unit's shot leaves
 func _tail(s: Dictionary, p: Vector3, sdt: float) -> void:
@@ -367,6 +397,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 			j += 1
 		if not old: _on_fx(f, units, towers)
 	_seen = fxl.duplicate()
+	jolt = maxf(0.0, jolt - rdt * 0.6)
 	_step_shots(st, sdt, rdt, units)
 	scars.calm = calm
 	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)

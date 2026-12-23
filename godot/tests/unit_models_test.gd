@@ -13,7 +13,7 @@ const FPS := 24.0
 const ACTIONS := ["idle", "walk", "attack", "die"]
 # the bones of what a unit holds or carries, by how their names begin; and the units whose many parts need a bigger light copy
 const HELD := ["weapon", "cleaver", "sword", "lance", "hammer", "axe", "pike", "staff", "club", "blade", "spear", "dagger", "bow", "str", "arrow", "gun", "censer", "shield", "hand", "g_hand", "l_hand", "pole"]
-const HEAVY := ["bone_colossus", "bonehurler", "dawn_cannon", "doomflinger", "earthshaker", "furnace_golem", "greater_demon", "ironhide"]
+const HEAVY := ["bone_colossus", "bonehurler", "dawn_cannon", "doomflinger", "earthshaker", "furnace_golem", "greater_demon", "ironhide", "stone_titan"]
 # the units with an ability move (the 'ability' clip, played when the battle signals the ability) and how long each may run
 const ABILITY := {"pikeman": 0.6, "winterguard_knight": 0.7, "paladin": 0.9, "frost_wolf": 0.9, "ironhide": 0.5, "wyvern_rider": 0.7, "dawn_cannon": 0.7}
 

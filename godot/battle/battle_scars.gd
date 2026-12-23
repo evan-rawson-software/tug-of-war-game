@@ -104,6 +104,8 @@ func ability(f: Dictionary) -> void:
 		"stomp": hit("scorch", x, z, _wide(float(f.r)) * 1.35)
 		"cinder": hit("scorch", x, z, _wide(float(f.r)) * 0.95)
 		"quake": hit("crater", x, z, _wide(float(f.r)) * 1.3)
+		"wake": hit("crater", x, z, 2.7)
+		"tremor": hit("crater", x, z, _wide(float(f.r)) * 1.15)
 		"trample": hit("ice", x, z, _wide(float(f.r)) * 1.2)
 		"charge": hit("bolt", L.wx(float(f.b.pos)), L.wz(float(f.b.lat)), 2.2)
 		"lance":
@@ -141,7 +143,7 @@ func gate(a: float, b: float, wide: float) -> void:
 func tower(side: int) -> void:
 	hit("crater", L.TOWER_X[side] + (2.0 if side == 0 else -2.0), 0.0, 5.0)
 
-# what no event tells: units freezing solid, and the blows of the Ashen Warlord and the Bone Colossus
+# what no event tells: units freezing solid, and the blows of the Ashen Warlord, the Bone Colossus and the Stone Titans
 func _watch(units) -> void:
 	for r in units.recs.values():
 		if r.dying >= 0: continue
@@ -150,7 +152,7 @@ func _watch(units) -> void:
 			if not _frozen.has(r.id) and not u.flying: hit("ice", L.wx(u.pos), L.wz(u.lat), 1.5)
 			_frozen[r.id] = true
 		elif _frozen.has(r.id): _frozen.erase(r.id)
-		if u.lord or u.name == "Bone Colossus":
+		if u.lord or u.name == "Bone Colossus" or u.nth > 0:
 			var was: int = _swings.get(r.id, 0)
 			_swings[r.id] = r.swings
 			if r.swings <= was: continue
