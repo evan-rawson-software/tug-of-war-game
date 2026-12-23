@@ -127,7 +127,7 @@ func _fill() -> void:
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_child(Kit.label(d.name, "InkHeading", true))
-	tv.add_child(Kit.hbox(8, [Kit.icon(Icons.faction(d.faction, 96), 48, d.faction), Kit.icon(Icons.element(d.element, 96), 48, d.element)]))
+	tv.add_child(Kit.hbox(8, [Kit.icon(Icons.faction(d.faction, 96), 48, d.faction), Kit.element(d.element, 48)]))
 	if pick.tag != null:   # what the new faction or element does for you, as on a relic
 		var line := TagCounts.bonus_line(pick.tag, TagCounts.retag_brings(main.run, pick.key, pick.axis, pick.tag, pick.tag))
 		if line != "": tv.add_child(Kit.rich(line, "InkRich"))
@@ -149,6 +149,7 @@ func _fill() -> void:
 			b.custom_minimum_size = Vector2(0, 58)
 			b.disabled = t == p[axis]     # what it already is
 			b.name = "Tag_" + t
+			if axis == "element": Kit.ElementTip.put(b, t)
 			# what the change brings its count to, as on a card; the one it has now falls once you choose another
 			_count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if b.disabled else t))
 			v.add_child(b)

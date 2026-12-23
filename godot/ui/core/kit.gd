@@ -12,6 +12,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const UnitStage := preload("res://godot/ui/core/unit_stage.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
 # behind a pop-up: just enough to set it apart, never dark (docs/screen-rules.md, rule 13)
 const VEIL := Color(0.02, 0.01, 0.01, 0.2)
@@ -221,13 +222,29 @@ static func badges(def: Dictionary, px := 34, foot := false, brings := {}) -> HB
 	h.mouse_filter = Control.MOUSE_FILTER_PASS
 	h.add_child(icon(Icons.faction(def.faction, px * 2), px, def.faction + " faction"))
 	if brings.has(def.faction): _brought(h, def.faction, brings[def.faction], px)
-	h.add_child(icon(Icons.element(def.element, px * 2), px, def.element + " element"))
+	h.add_child(element(def.element, px))
 	if brings.has(def.element): _brought(h, def.element, brings[def.element], px)
 	if def.kind == "aura" and not (brings.size() and brings.values().all(func(n): return n[0] > 0)): h.add_child(icon(Icons.brass("aura", px * 2), px, CT.AURA_TIP))
 	if brings.is_empty(): h.add_child(icon(Icons.rarity(def.rarity, px * 2), px, def.rarity + " rarity"))
 	if foot:
 		h.add_child(spacer(8))
 		h.add_child(footprint(def))
+	return h
+
+# an element's icon, with what it is strong and weak against as its tooltip. before: what else the tooltip should say
+static func element(e: String, px := 36, before := "") -> TextureRect:
+	var t := ElementTip.put(icon(Icons.element(e, px * 2), px), e, before) as TextureRect
+	t.name = "Element"
+	return t
+
+# the same for players on a controller, who can't hover: a line that shows only while one is in use
+static func ring_line(e: String) -> Control:
+	GD.ensure()
+	var h := hbox(6, [label("Strong against", "InkSmall"), element(GD.BEATS[e], 28), label("weak to", "InkSmall"), element(GD.BEATEN_BY[e], 28)])
+	h.name = "Ring"
+	var gs := _gs()
+	h.visible = gs != null and gs.pad_mode
+	if gs: gs.input_mode_changed.connect(h.set_visible)
 	return h
 
 # "3 → 4" beside a badge ("Shadow 3 → 4" under them on the sheet), on gold when it switches a bonus on; just "3" for a copy that adds
@@ -285,6 +302,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	for tag in o.get("brings", {}): _brought(br, tag, o.brings[tag], 36, true)
 	if br.get_child_count(): tv.add_child(br)
 	else: br.free()
+	tv.add_child(ring_line(def.element))
 	top.add_child(tv)
 	v.add_child(top)
 	var bb := CT.ability_bb(def)

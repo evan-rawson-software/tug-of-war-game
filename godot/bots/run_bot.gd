@@ -498,8 +498,17 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	var brought := []   # each building in the battle, once
 	for x in run.pool:
 		if x.id != o.ban and not brought.has(x.id): brought.append(x.id)
+	# elements: the share of each in what you sent (el[0]), the gold the enemy put in spawners of each (el[1]) and its pool's spawners (el[2])
+	var el := [{}, {}, e.loadout.filter(func(d): return d.kind == "spawner").map(func(d): return d.element)]
+	var sent := 0.0
+	for t in st.history.values():
+		sent += t.n
+		for k in t.el: el[0][k] = el[0].get(k, 0.0) + t.el[k]
+	for k in el[0]: el[0][k] = snappedf(el[0][k] / maxf(1.0, sent), 0.001)
+	for b: Sim.Building in e.placed:
+		if b.def.kind == "spawner": el[1][b.def.element] = el[1].get(b.def.element, 0.0) + b.spent
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
 	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": p.towerLvl, "tower_el": p.towerEl,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
-		"brought": brought, "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp}
+		"brought": brought, "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el}

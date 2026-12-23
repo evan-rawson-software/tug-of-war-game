@@ -267,6 +267,7 @@ func begin(i: int, from_blow := false) -> void:
 	b.uid = 1; b.def = _def; b.level = _level; b.path = _path
 	st.sides[0].placed.append(b)
 	state = st; me = null
+	st.evenRing = true   # the scenes are staged by numbers: which element meets which must not change them
 	_mid = float(GD.CFG.laneLen) - Scenes.TOWER_X if scene.get("siege", false) else MID
 	if scene.get("siege", false): field.add_enemy_tower()
 	if field.towers.size(): field.towers[1].node.visible = scene.get("siege", false)

@@ -96,6 +96,8 @@
   "lastStandDmg": 1.9,
   "gateAt": 0.5,
   "headsmanRound": 3,
+  "elementEdge": 0.2,
+  "aiElements": 1,
   "pathLevel": 4,
   "pathGrow": 0.25,
   "pathR": 5,
@@ -160,6 +162,7 @@
  },
  "FACTIONS": ["Humans", "Dwarves", "Elves", "Orcs", "Undead", "Demons", "Beastkin", "Automata"],
  "ELEMENTS": ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light"],
+ "ELEMENT_RING": ["Fire", "Frost", "Earth", "Storm", "Light", "Shadow"],
  "BONUS_INFO": {
   "Humans": ["Discipline", "units take 20% less damage", "35%", "Veterans: survivors gain +6% health and damage every round"],
   "Elves": ["Swiftness", "units move and attack 25% faster", "45%", "Double Strike: every third attack hits twice"],
