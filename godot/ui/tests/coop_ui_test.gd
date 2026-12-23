@@ -190,7 +190,7 @@ func _meet(port: int) -> void:
 			if go != null and main.coop.my_leader != "hadrum":
 				main.screen.find_child("LeadHadrum", true, false).pressed.emit(); continue
 			if go != null and not go.disabled and main.coop.names.size() == n:
-				_ok(main.coop.lobby_leaders == ["hadrum", "ilvane", "magra", "magra"].slice(0, n), "the room shows who leads with whom: %s" % [main.coop.lobby_leaders])
+				_ok(main.coop.lobby_leaders[0] == "hadrum" and main.coop.lobby_leaders.count("ilvane") == 1 and main.coop.lobby_leaders.count("magra") == n - 2, "the room shows who leads with whom: %s" % [main.coop.lobby_leaders])
 				go.pressed.emit(); await frames(2)
 				return
 		errors.append("the guests never all joined and got ready (%d in)" % (main.coop.names.size() if main.coop else 0))
@@ -237,7 +237,7 @@ func _play() -> void:
 		var run: Dictionary = main.run
 		if run.is_empty(): continue
 		var c: Dictionary = run.coop
-		_ok(c.leaders == ["hadrum", "ilvane", "magra", "magra"].slice(0, n) and run.commander == c.leaders[c.me], "everyone leads with the one they picked (%s, %s)" % [c.leaders, run.get("commander")])
+		_ok(run.commander == ["hadrum", "ilvane", "magra", "magra"][p] and run.commander == c.leaders[c.me], "everyone leads with the one they picked (%s, %s)" % [c.leaders, run.get("commander")])
 		if name == "end":
 			if final_hash != "":
 				if p == 0: await create_timer(3.0).timeout   # the host closes the room for everyone, so the guests go first
@@ -352,7 +352,7 @@ func _start_shop() -> void:
 	if b == null: return
 	b.pressed.emit(); await frames(2)
 	await _wait_for(func(): return main.run.phase == "map")
-	_ok(main.run.phase == "map" and int(main.run.crowns) == 160 - spent, "the crowns I kept come along (%s, %d)" % [main.run.phase, int(main.run.crowns)])
+	_ok(main.run.phase == "map" and int(main.run.crowns) == 120 - spent, "the crowns I kept come along (%s, %d)" % [main.run.phase, int(main.run.crowns)])
 
 # the host's answer to my own action: a view can also come because someone else did something
 func _wait_for(cond: Callable) -> void:

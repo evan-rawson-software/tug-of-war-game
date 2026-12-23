@@ -183,8 +183,9 @@ func _player() -> void:
 	session.failed.connect(func(text): errors.append("failed: " + text); _finish("failed"))
 	var port := int(arg("--port", "24700"))
 	var leads: Array = Run.COMMANDERS().map(func(c): return c.id)
-	if p < 2: session.lead(leads[(p + 2) % 4])   # the others pick nobody
-	session.view_changed.connect(func(v): for i in n: if v.coop.leaders[i] != (leads[i + 2] if i < 2 else leads[0]): errors.append("player %d leads with %s" % [i, v.coop.leaders[i]]))
+	var mine: String = leads[p + 2] if p < 2 else leads[0]
+	if p < 2: session.lead(mine)   # the others pick nobody
+	session.view_changed.connect(func(v): if v.coop.leaders[v.coop.me] != mine or v.commander != mine or v.pool.size() and v.phase == "start-shop" and v.pool[0].id != Run.commander(v).building: errors.append("I lead with %s instead of %s" % [v.coop.leaders, mine]))
 	if p == 0:
 		session.seed_override = seed_v * 1000003
 		session.lobby_changed.connect(_host_lobby)

@@ -26,12 +26,25 @@ static func has_art(id: String) -> bool:
 
 static func bust(c: Dictionary, face := false) -> Texture2D:
 	if not has_art(c.id): return crest(c)
-	var t: Texture2D = load(ART % c.id)
+	var t := _art(c.id)
 	if not face: return t
 	var a := AtlasTexture.new()
 	a.atlas = t
 	a.region = HEAD
 	return a
+
+# with mipmaps, whatever the picture was imported with: it shows from 32 pixels wide to 500
+static var _arts := {}
+static func _art(id: String) -> Texture2D:
+	if _arts.has(id): return _arts[id]
+	var t: Texture2D = load(ART % id)
+	var img := t.get_image()
+	if img != null and not img.has_mipmaps():
+		if img.is_compressed(): img.decompress()
+		img.generate_mipmaps()
+		t = ImageTexture.create_from_image(img)
+	_arts[id] = t
+	return t
 
 static func crest(c: Dictionary, px := 320) -> Texture2D:
 	var col := colour(c)

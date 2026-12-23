@@ -103,7 +103,7 @@ func lead(who: String) -> void:
 	tier = main.progress.last_for(id)
 	for k in _cards:
 		_cards[k][1].visible = k == id
-		_cards[k][2].modulate = Color.WHITE if k == id else Color(0.66, 0.64, 0.68)
+		_cards[k][2].modulate = Color.WHITE if k == id else Color(0.76, 0.74, 0.78)
 	_light()
 	_fill()
 	_wire()
