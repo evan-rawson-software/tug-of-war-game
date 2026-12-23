@@ -122,7 +122,7 @@ func _build_icons(r: Dictionary) -> Control:
 	h.custom_minimum_size.x = 96
 	if str(r.build.faction) != "":
 		h.add_child(Kit.icon(Icons.faction(r.build.faction, 80), 40, "Mostly " + r.build.faction))
-		h.add_child(Kit.element(r.build.element, 40, "Mostly " + r.build.element))
+		if str(r.build.element) != "": h.add_child(Kit.element(r.build.element, 40, "Mostly " + r.build.element))
 	return h
 
 # "2026-12-19T..." -> "Dec 19"
@@ -183,6 +183,7 @@ func _show_run(r: Dictionary) -> void:
 		for p in r.pool:
 			var d = GD.DEF.get(p.building)
 			if d == null: continue
+			if p.get("element") == GD.AETHER: d = Run.defFor({"id": p.building, "faction": p.faction, "element": p.element})
 			pics.add_child(_picture(d, int(p.get("head_start", 0))))
 		_detail.add_child(pics)
 
@@ -191,9 +192,14 @@ func _picture(d: Dictionary, head: int) -> Control:
 	var v := Kit.vbox(0)
 	var w := int(122 * GameSettings.text_scale())
 	v.custom_minimum_size.x = w
-	v.tooltip_text = d.name + (", level %d" % (1 + head) if head else "")
+	v.tooltip_text = d.name + (", " + GD.AETHER if d.element == GD.AETHER else "") + (", level %d" % (1 + head) if head else "")
 	v.mouse_filter = Control.MOUSE_FILTER_PASS
-	v.add_child(Kit.icon(main.pictures.picture(d), 78))
+	var pic := Kit.icon(main.pictures.picture(d), 78)
+	if d.element == GD.AETHER:
+		pic.custom_minimum_size.x = 90
+		pic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		Kit.AetherSky.behind(pic, {"zoom": 0.6})
+	v.add_child(pic)
 	var nm := Kit.label(d.name + (" Lv %d" % (1 + head) if head else ""), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size.x = w
 	v.add_child(nm)

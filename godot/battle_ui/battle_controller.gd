@@ -949,7 +949,7 @@ func unit_info() -> Dictionary:
 	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
 	for w in trait_words(u.traits):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
-	return {"name": u.name, "element": Sim.elementOf(u), "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
+	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty(), "roll": from.get("roll")}
 

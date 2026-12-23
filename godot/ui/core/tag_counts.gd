@@ -78,7 +78,8 @@ static func bonus_name(tag: String, step: int) -> String:
 # n: the count [now, then]. The step it reaches, by name; else, `next`, the one still ahead; "" when there is none.
 static func bonus_line(tag: String, n: Array) -> String:
 	var to := int(n[1])
-	if to in [2, 4, 6] and int(n[0]) < to: return _line(tag, to, "")
+	for step in [6, 4, 2]:   # a count can jump by more than one, when your Aether buildings move to it
+		if int(n[0]) < step and to >= step: return _line(tag, step, "")
 	for step in [2, 4, 6]:
 		if to < step: return _line(tag, step, "At %d: " % step)
 	return ""

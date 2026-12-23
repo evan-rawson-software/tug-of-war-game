@@ -179,6 +179,10 @@ func _sound(r: Dictionary) -> void:
 static func _unique(a: Array) -> bool:
 	return range(a.size()).all(func(i): return a.find(a[i]) == i)
 
+# offered: a third number, 1, marks an Aether building (a kept roll has two)
+static func _offered_roll(roll) -> bool:
+	return roll is Array and (roll.size() == 2 or Run.isAether(roll) and roll.size() == 3) and _good_roll(roll.slice(0, 2))
+
 static func _good_roll(roll) -> bool:
 	return roll is Array and roll.size() == 2 and roll.all(func(x): return absf(x) <= Run.CFG().rollMax and int(x) % int(Run.CFG().rollStep) == 0)
 
@@ -252,7 +256,7 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		ok(not left or (o.get("counterId") in o.buildings and good.call(o.counterId)), "a loss offers a counter")
 		did("counters")
 	ok(_unique(o.buildings), "no building twice in one offer")
-	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_good_roll), "every building on offer has its roll")
+	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_offered_roll), "every building on offer has its roll")
 	if g.next() < 0.25:
 		var which := "upgrades" if o.upgrades.size() and g.next() < 0.5 else "buildings"
 		var c0: float = r.crowns
