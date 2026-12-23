@@ -20,6 +20,7 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const Picking := preload("res://godot/battle_ui/picking.gd")
+const Match := preload("res://godot/battle_ui/matchups.gd")
 const Ground := preload("res://godot/battle_ui/base_ground.gd")
 const GoldMine := preload("res://godot/battle_ui/gold_mine.gd")
 const TILE_SHADER := preload("res://godot/battle_ui/shaders/tile_glow.gdshader")
@@ -650,6 +651,26 @@ func set_lit(uid: int) -> void:
 	if is_instance_valid(_lit): Picking.light(_lit, false)
 	_lit = n
 	if n != null: Picking.light(n, true)
+
+# good or bad against (matchups.gd): while an enemy is pointed at, the buildings whose units beat it get a rim and those it beats
+# go dark. foe: that enemy, {} for none
+var _answers := {}          # the model's node -> how it is marked
+var _answers_key := ""
+func show_answers(foe: Dictionary) -> void:
+	if foe.is_empty() and _answers.is_empty(): return
+	var placed: Array = ctl.side().placed.filter(func(b): return models.has(b.uid)) if not foe.is_empty() and view_side == null else []
+	var key := str(foe) + str(Match.UI.colorblind) + str(placed.map(func(b): return [b.level, b.path, models[b.uid].node.get_instance_id()]))
+	if key == _answers_key: return
+	_answers_key = key
+	for n in _answers:
+		if is_instance_valid(n): Picking.overlay(n, null)
+	_answers.clear()
+	for b in placed:
+		var how: int = Match.beats(Match.of_def(ctl, b.def, b), foe, Match.ring_on(ctl))
+		if how == 0: continue
+		var n: Node3D = models[b.uid].node
+		_answers[n] = how
+		Picking.overlay(n, Match.model_overlay(how))
 
 func is_over_board(cam: Camera3D, p: Vector2) -> bool:
 	return cell_at(cam, p).x >= 0 or building_at(cam, p) != 0

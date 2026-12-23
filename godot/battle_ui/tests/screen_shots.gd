@@ -8,7 +8,8 @@
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
-# placed building, a unit in combat; --text 1.3 the same with the Extra large text.
+# placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
+# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop).
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -77,6 +78,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	if "--types" in args:
 		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
 		await _type_shots(pre)
+		return
+	if "--match" in args:
+		await _match_shots(pre, args)
 		return
 	if "--ashfall" in args:
 		await _ashfall_shots(pre)
@@ -293,6 +297,47 @@ func _damage_shots(pre: String, args: Array) -> void:
 
 # every damage and armor type among the cards; the longest unit names; a placed building; a unit in combat
 const TYPED := ["u_storm", "h_earth", "e_fire", "de_storm", "d_fire", "o_light", "h_light", "e_earth"]
+func _match_shots(pre: String, args: Array) -> void:
+	scr.set_access({"text": float(_arg(args, "--text", "1.0")), "colorblind": "--safe" in args})
+	if "--text" in args: pre += "text_"
+	if "--safe" in args: pre += "safe_"
+	if "--coop" in args:
+		pre += "coop_"
+		var setup: Dictionary = ctl.setup.duplicate(true)
+		setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+		scr.start(setup, {"record": {}})
+	await _wait(1.5)
+	for i in 4:
+		_bot(); await _round(true)
+	ctl.deselect(); scr.hud.hide_banner()
+	ctl.side().gold = 900.0; scr.hud.refresh()
+	await _wait(0.5)
+	await _shot(pre + "match_0_nothing")
+	var spawner = null
+	for b in ctl.side().placed: if b.def.kind == "spawner": spawner = b
+	ctl.select_building(spawner.uid)
+	await _wait(0.4)
+	await _shot(pre + "match_1_building")
+	ctl.deselect()
+	var id := ""
+	for d in ctl.side().loadout: if d.get("unit") != null and scr.hud.cards[d.id].button.is_inside_tree(): id = d.id
+	scr.hud._show_tip(scr.hud.cards[id].button)
+	await _wait(0.3)
+	await _shot(pre + "match_2_card")
+	scr.hud._hide_tip(scr.hud.cards[id].button)
+	for k in scr.hud.scouting._foes().size():
+		var row: Control = scr.hud.scouting._foes()[k]
+		row.mouse_entered.emit()
+		await _wait(0.3)
+		await _shot(pre + "match_3_enemy%d" % k)
+		row.mouse_exited.emit()
+	ctl.start_round()
+	await _run_to(8.0)
+	scr.hud.hide_banner()
+	for u in ctl.st.units: if u.side == 1 and not u.dead: ctl.select_unit(u.id); break
+	await _wait(0.4)
+	await _shot(pre + "match_4_combat")
+
 func _type_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate()
 	setup.playerIds = TYPED.filter(func(id): return GD.DEF.has(id))

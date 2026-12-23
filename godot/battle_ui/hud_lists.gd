@@ -6,6 +6,9 @@
 #   Scouting  the enemy's gold mine level, the units it sent last round, the buildings a relic or event scouted
 # Only a row takes the mouse (hovering it opens the HUD's tooltip) and a click on one still reaches the field behind it.
 # With a controller the rows can hold the focus, which shows the same tooltip.
+# While a card or a building of yours is pointed at or picked, a box to the left of the scouting rows says how its units fare
+# against each enemy (matchups.gd): a sword for what they do to it, a heart for what it does to them, nothing for no
+# difference. It is only drawn, outside the list's own box, so the list never moves for it.
 extends PanelContainer
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
@@ -13,6 +16,7 @@ const P := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
+const Match := preload("res://godot/battle_ui/matchups.gd")
 const MUTE := "#b8ad99"
 const MAX_ROWS := 9
 
@@ -25,6 +29,10 @@ var glyph: Callable        # makes a command glyph (battle_hud.gd Glyph): the go
 var pad := false
 var _box: VBoxContainer
 var _sig := ""
+var me := {}               # your building the enemies are compared with (matchups.gd), {} for none
+var pointed := {}          # the enemy whose row is pointed at, {} for none
+var _by: Control           # and that row
+var _ring := true
 
 static func make(k: String, glyph_fn := Callable()) -> PanelContainer:
 	var p = load("res://godot/battle_ui/hud_lists.gd").new()
@@ -40,11 +48,13 @@ func _ready() -> void:
 	_box.add_theme_constant_override("separation", UI.px(3))
 	_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_box)
+	_box.sort_children.connect(queue_redraw)
 	minimum_size_changed.connect(func(): resized_list.emit())
 
 func refresh(ctl, pad_mode: bool) -> void:
 	var rows: Array = _bonus_rows(ctl) if kind == "bonuses" else _scout_rows(ctl)
 	visible = not rows.is_empty()
+	_ring = Match.ring_on(ctl)
 	var sig := str(rows) + str(pad_mode) + str(UI.text_k)
 	if sig == _sig: return
 	_sig = sig
@@ -52,6 +62,53 @@ func refresh(ctl, pad_mode: bool) -> void:
 	for c in _box.get_children():
 		_box.remove_child(c); c.queue_free()
 	for r in rows: _box.add_child(_row(r))
+	queue_redraw()
+
+# ---------- good or bad against ----------
+func compare(unit: Dictionary) -> void:
+	if unit == me: return
+	me = unit
+	queue_redraw()
+
+func _foes() -> Array:
+	return _box.get_children().filter(func(r): return r.has_meta("foe") and not r.is_queued_for_deletion()) if _box != null else []
+
+func _type_size() -> int:
+	return UI.px(15 * UI.text_k * UI.boost)
+
+# how much room the box takes to the left of the list, 0 while there is none
+func beside() -> float:
+	return 0.0 if me.is_empty() or _foes().is_empty() else _col() * 2.0 + UI.px(12)
+
+func _col() -> float:
+	return UI.font("bold").get_string_size("+140%", HORIZONTAL_ALIGNMENT_LEFT, -1, _type_size()).x + UI.px(8)
+
+# [{text, good}] of an enemy: what your units do to it, and what it does to them
+func fares(foe: Dictionary) -> Array:
+	var d := Match.deals(me, foe, _ring); var t := Match.deals(foe, me, _ring)
+	return [{"text": Match.words(d), "good": d > 1}, {"text": Match.words(t), "good": t < 1}]
+
+func _draw() -> void:
+	if beside() <= 0: return
+	var rows := _foes()
+	var w := beside(); var col := _col(); var fs := _type_size()
+	var font := UI.font("bold")
+	var last: Control = rows.back()
+	var pad_y := _box.position.y
+	var box := Rect2(-w - UI.px(4), 0, w, minf(size.y, pad_y + last.position.y + last.size.y + UI.px(9)))
+	draw_style_box(UI.box("glass", "", Vector4(10, 8, 12, 9)), box)
+	var top: Control = _box.get_child(0)   # the mine's row: the sword and the heart sit beside it
+	for i in 2:
+		var cx := box.position.x + UI.px(6) + col * (i + 0.5)
+		var px := UI.px(20)
+		draw_texture_rect(UI.icon_tex(["s_dmg", "s_hp"][i]), Rect2(cx - px / 2.0, pad_y + top.position.y + (top.size.y - px) / 2.0, px, px), false)
+		for r in rows:
+			var x: Dictionary = fares(r.get_meta("foe"))[i]
+			if x.text == "": continue
+			var sz := font.get_string_size(x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs)
+			var at := Vector2(cx - sz.x / 2.0, pad_y + r.position.y + (r.size.y - sz.y) / 2.0 + font.get_ascent(fs))
+			draw_string_outline(font, at, x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.px(3), Color(0.07, 0.05, 0.06, 0.95))
+			draw_string(font, at, x.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Match.colour(x.good))
 
 # ---------- what the rows say ----------
 func _bonus_rows(ctl) -> Array:
@@ -79,7 +136,7 @@ func _scout_rows(ctl) -> Array:
 		if s.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(s.dt), 16), CT.dmg_tip(str(s.dt))]
 		tip += "\n%s %s" % [UI.img("k_" + str(s.at), 16), CT.arm_tip(str(s.at))]
 		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16.0, true, ctl.foe().top)
-		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "icon3": "e_" + str(s.el) if s.el != null else "", "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip})
+		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "icon3": "e_" + str(s.el) if s.el != null else "", "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip, "foe": Match.of_seen(ctl, s)})
 	for b in ctl.scouted():
 		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true,
 			"tip": "[b][color=#f0cf85]%s[/color][/b]%s" % [b.def.name, ("\n%s: %s" % [b.path, b.def.paths[b.path].name]) if b.path != null else ""]})
@@ -113,6 +170,10 @@ func _row(r: Dictionary) -> Control:
 	e.custom_minimum_size.x = UI.px(34)
 	h.add_child(e)
 	_tipped(h, r.tip)
+	if r.has("foe"):
+		h.set_meta("foe", r.foe)
+		for on in [h.mouse_entered, h.focus_entered]: on.connect(func(): _by = h; pointed = r.foe)
+		for off in [h.mouse_exited, h.focus_exited, h.tree_exiting]: off.connect(func(): if _by == h: _by = null; pointed = {})
 	return h
 
 static func _icon(t: Texture2D, px: float) -> TextureRect:

@@ -1,0 +1,130 @@
+# Good or bad against (godot/battle_ui/matchups.gd; Evan, 2026-12-23): the percentages beside the scouting list are what the
+# battle's own sums come to, the list doesn't move for them, enemies not met yet and auras say nothing, and pointing at an enemy
+# marks the cards and buildings that beat it and dims those it beats.
+# Run: godot --headless --path . -s res://godot/battle_ui/tests/matchup_test.gd
+extends SceneTree
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
+const Match := preload("res://godot/battle_ui/matchups.gd")
+
+var fails := 0
+func ok(c: bool, what: String) -> void:
+	if c: return
+	fails += 1; print("FAIL ", what)
+
+func _init() -> void:
+	_run.call_deferred()
+
+func frames(n := 3) -> void:
+	for i in n: await process_frame
+
+# what a hit of 100 comes to in the battle itself
+func hit(st: Dictionary, a: Dictionary, b: Dictionary) -> float:
+	var us := []
+	for i in 2:
+		var x: Dictionary = [a, b][i]
+		var u = Sim.summon(st, i, "skeleton", 30.0 + i)
+		u.dt = x.dt; u.at = x.at; u.se = x.el; u.sf = null; Sim.setTraits(u, {}); u.maxHp = 1e6; u.hp = 1e6
+		us.append(u)
+	return Sim.dealDamage(st, us[0], us[1], 100.0, a.dt, {}) / 100.0
+
+func sums() -> void:
+	var st := Sim.newBattle(["h_frost", "o_fire"], Sim.rollEnemy(1))
+	for dt in GD.TYPE_TABLE:
+		for at in GD.TYPE_TABLE[dt]:
+			for els in [["Fire", "Frost"], ["Frost", "Fire"], ["Fire", "Earth"], [null, "Fire"], ["Aether", "Fire"]]:
+				var a := {"dt": dt, "at": "Light", "el": els[0]}; var b := {"dt": "Magic", "at": at, "el": els[1]}
+				var want := hit(st, a, b)
+				ok(absf(Match.deals(a, b) - want) < 0.001, "%s on %s, %s on %s: %.2f, the battle says %.2f" % [dt, at, els[0], els[1], Match.deals(a, b), want])
+	ok(Match.words(1.0) == "" and Match.words(1.6) == "+60%" and Match.words(0.6) == "−40%", "the signs")
+	var wolf := {"dt": "Slashing", "at": "Light", "el": "Frost"}; var pike := {"dt": "Piercing", "at": "Heavy", "el": "Earth"}
+	ok(Match.words(Match.deals(wolf, pike)) == "−40%" and Match.words(Match.deals(pike, wolf)) == "+60%", "wolves against pikemen")
+	var crow := {"dt": "Piercing", "at": "Unarmored", "el": null, "fly": true, "air": true}
+	ok(Match.words(Match.deals(wolf.merged({"air": false}), crow)) == "−100%" and Match.beats(wolf.merged({"air": false}), crow) == -1 and Match.deals(wolf.merged({"air": true}), crow) == 2.0, "what can't hit flyers does a flyer no harm")
+	for d in GD.BUILDINGS:   # the same as the battle's own word on who can hit flyers
+		if d.get("unit") == null: continue
+		var spec: Dictionary = d.unit.duplicate(true); spec.sup = []
+		var u = Sim.makeUnit(st, 0, spec, 5.0, 0, null, d.element, true)
+		var m := Match._unit(u.dt, u.at, u.se, str(u.kind), u.traits)
+		ok(m.air == Sim.canHitAir(u) or Sim.truthy(d.unit.traits.get("wings")), "%s: %s" % [u.name, m])
+	ok(Match.beats(wolf, pike) == -1 and Match.beats(pike, wolf) == 1 and Match.beats(wolf, wolf) == 0 and Match.beats({}, pike) == 0, "who beats whom")
+
+func _run() -> void:
+	GD.ensure()
+	sums()
+	root.size = Vector2i(1920, 1080)
+	var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
+	var ctl = s.ctl; var hud = s.hud
+	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
+	var list = hud.scouting
+	# nothing met yet: nothing to say
+	ctl.pick_card(ctl.side().loadout[0].id); await frames()
+	ok(list.beside() == 0.0, "no enemy met yet: no percentages")
+	# two enemies met last round
+	ctl.foe().spawnLog = {"Pikeman": {"n": 2, "kind": "melee", "dt": "Piercing", "at": "Heavy", "el": "Earth"}, "Paladin": {"n": 1, "kind": "melee", "dt": "Slashing", "at": "Heavy", "el": "Light"}}
+	var spawner := ""; var aura := ""
+	for d in ctl.side().loadout:
+		if d.get("unit") != null: spawner = d.id
+		else: aura = d.id
+	ctl.deselect(); hud.refresh(); await frames()
+	var was: Rect2 = list.get_global_rect()
+	ok(list.beside() == 0.0 and list._foes().size() == 2, "nothing picked: no percentages")
+	ctl.pick_card(spawner); await frames()
+	ok(list.beside() > 0 and list.me == Match.of_def(ctl, GD.DEF[spawner]), "a card picked is compared")
+	ok(list.get_global_rect() == was, "and the list stays where it was")
+	for r in list._foes(): ok(list.fares(r.get_meta("foe")).map(func(x): return x.text) == [Match.words(Match.deals(list.me, r.get_meta("foe"))), Match.words(Match.deals(r.get_meta("foe"), list.me))], "both numbers of a row")
+	ok(was.position.x - list.beside() > 0 and list.beside() < was.size.x, "the numbers stay narrower than the list")
+	if aura != "":
+		ctl.pick_card(aura); await frames()
+		ok(list.beside() == 0.0, "an aura has nothing to compare")
+	# pointing at a card in the hand, without picking it
+	ctl.deselect(); await frames()
+	var btn: Button = hud.cards[spawner].button
+	btn.mouse_entered.emit(); await frames()
+	ok(list.beside() > 0, "pointing at a card is enough")
+	var tip: String = hud.tip_txt.text
+	ok(not tip.contains("strong vs") and not tip.contains("weak to " + "Piercing") and tip.contains(str(GD.DEF[spawner].unit.dt)), "its tooltip names its types and leaves the rest to the numbers")
+	btn.mouse_exited.emit(); await frames()
+	ok(list.beside() == 0.0, "and they go again")
+	# the other way round
+	var placed = null
+	ctl.side().gold = 9999.0
+	ctl.pick_card(spawner); var cells: Array = ctl.ok_cells().keys(); ctl.cell_tap(cells[0].x, cells[0].y)
+	for b in ctl.side().placed: placed = b
+	ctl.deselect(); await frames()
+	for r in list._foes().size():
+		var foe: Dictionary = list._foes()[r].get_meta("foe")
+		list._foes()[r].mouse_entered.emit(); await frames()
+		for id in hud.cards:
+			var b: Button = hud.cards[id].button
+			if not b.is_inside_tree(): continue
+			var how := Match.beats(Match.of_def(ctl, GD.DEF[id]), foe)
+			var edge := b.get_node_or_null("Answer")
+			ok((edge != null and edge.visible) == (how > 0), "%s: an edge only when it beats %s" % [id, foe])
+			ok((b.modulate.r < 0.45) == (how < 0), "%s: dark only when %s beats it" % [id, foe])
+		var h := Match.beats(Match.of_def(ctl, placed.def, placed), foe)
+		ok(s.board._answers.get(s.board.models[placed.uid].node, 0) == h, "the building in the base is marked the same")
+		list._foes()[r].mouse_exited.emit(); await frames()
+	ok(s.board._answers.is_empty() and hud.cards.values().all(func(c): return c.button.get_node_or_null("Answer") == null or not c.button.get_node("Answer").visible), "the marks go when the pointer leaves")
+	# with a controller: the card LB and RB pick, the building under the board's cursor, and a row that holds the focus
+	hud.pad_mode = true; hud.refresh(); await frames()
+	ctl.deselect(); s.board.set_cursor(Sim.tilesOf(placed)[0]); s._hover_building(); await frames(1)
+	ok(list.me == Match.of_def(ctl, placed.def, placed), "the building under a controller's cursor is compared")
+	s.board.set_cursor(Vector2i(-1, -1))
+	list._foes()[0].grab_focus(); await frames()
+	ok(list.pointed == list._foes()[0].get_meta("foe") and hud._foe == list.pointed, "a row with the focus counts as pointed at")
+	list._foes()[0].release_focus(); await frames()
+	ok(list.pointed.is_empty(), "and no longer after it")
+	hud.pad_mode = false; hud.refresh(); await frames()
+	# an enemy unit picked in a fight does the same
+	ctl.start_round()
+	var u = Sim.summon(ctl.st, 1, "skeleton", 40.0)
+	u.dt = "Slashing"; u.at = "Heavy"; u.se = null
+	ctl.select_unit(u.id); await frames()
+	ok(hud._foe.get("at", "") == "Heavy" and hud._foe.has("fly") and list.beside() == 0.0, "an enemy unit picked is the one compared with, and a fight shows no columns")
+	ctl.select_unit(-1); await frames()
+	ok(hud._foe.is_empty(), "and none after it")
+	print("matchup test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
+	quit(1 if fails else 0)

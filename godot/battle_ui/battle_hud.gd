@@ -28,6 +28,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
 const Minimap := preload("res://godot/battle_ui/minimap.gd")
 const Portrait := preload("res://godot/battle_ui/portrait.gd")
+const Match := preload("res://godot/battle_ui/matchups.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
@@ -467,7 +468,7 @@ func _place_tip(vs: Vector2, m: float) -> void:
 	var r := _tip_from.get_global_rect()
 	var at := Vector2(r.position.x, mid_panel.position.y - tip.size.y - UI.px(4))
 	if bonuses.is_ancestor_of(_tip_from): at = Vector2(bonuses.position.x + bonuses.size.x + UI.px(6), r.position.y - UI.px(12))
-	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - tip.size.x - UI.px(6), r.position.y - UI.px(12))
+	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - scouting.beside() - tip.size.x - UI.px(6), r.position.y - UI.px(12))
 	tip.position = at.clamp(Vector2(m, m), (vs - tip.size - Vector2(m, m)).max(Vector2(m, m)))
 
 # ---------- the command card ----------
@@ -571,9 +572,9 @@ func _commands() -> Array:
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
 				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
-				if def.get("unit") != null: # what its damage and armor are good and bad against
+				if def.get("unit") != null: # its damage and armor by name; what they are good and bad against shows beside the enemies met
 					var u: Dictionary = ctl.card_unit(def)
-					tipt += "\n%s %s\n%s %s" % [UI.img("k_" + str(u.dt), 17), CT.dmg_tip(u.dt), UI.img("k_" + str(u.at), 17), CT.arm_tip(u.at)]
+					tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
 				var less: bool = Sim.dealOpen(s)   # Magra's first of the round
 				if less: tipt += "\n[color=#9fe0a0]%d%% less: your first this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
 				if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Wakes in round %d[/color]" % ctl.wakes(def)
@@ -729,6 +730,31 @@ func _cmd_refresh() -> void:
 		var hb = _find_cmd(_tip_id)
 		if hb == null: tip.visible = false
 		else: _show_tip(hb)
+	_mark_cards()
+
+# ---------- good or bad against (matchups.gd) ----------
+var _foe := {}   # the enemy pointed at or picked
+# every frame: your building pointed at or picked is compared with the enemies met. pointed: the uid of the one under the pointer
+# in the base, 0 for none. Returns the enemy pointed at, for the base's own marks
+func match_up(uid: int) -> Dictionary:
+	var c = cards.get(_tip_id.trim_prefix("Card_")) if tip.visible and _tip_id.begins_with("Card_") else null
+	var b = ctl.building(uid if uid else ctl.sel_uid) if c == null else null
+	var def = null
+	if ctl.is_build(): def = c.def if c != null else (b.def if b != null else GD.DEF.get(ctl.sel_card))
+	scouting.compare(Match.of_def(ctl, def, b) if def != null else {})
+	var foe: Dictionary = scouting.pointed if scouting.is_visible_in_tree() else {}
+	if foe.is_empty() and ctl.sel_unit >= 0:
+		var u = ctl._unit(ctl.sel_unit)
+		if u != null and u.side == 1: foe = Match.of_unit(u)
+	if foe != _foe:
+		_foe = foe
+		_cmd_refresh()
+	return foe
+
+func _mark_cards() -> void:
+	for id in cards:
+		var c: Dictionary = cards[id]
+		if c.button.get_parent(): Match.mark(c.button, 0 if _foe.is_empty() else Match.beats(Match.of_def(ctl, c.def), _foe, Match.ring_on(ctl)))
 
 func _find_cmd(id: String):
 	for e in _cmds:
