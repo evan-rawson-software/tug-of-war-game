@@ -6,6 +6,7 @@ render_mode cull_back, diffuse_lambert, specular_disabled;
 
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
 uniform int kind = 0; // 0 painted body, 1 team cloth, 2 glow
+uniform vec3 tint = vec3(1.0); // the practice dummy's plain paint (stage_dummy.gd)
 uniform float lit = 0.62;
 uniform float emis = 0.42;
 uniform float rim = 0.22;
@@ -62,7 +63,7 @@ void vertex() { mp = VERTEX; }
 
 void fragment() {
 	if (fx.z > 0.5 && mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard;
-	vec3 base = texture(tex, UV).rgb;
+	vec3 base = texture(tex, UV).rgb * lin(tint);
 	if (kind == 1) base *= lin(team_col);
 	vec3 shine = vec3(0.0);
 	if (abs(look.w) > 0.45) {

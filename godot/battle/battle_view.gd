@@ -37,7 +37,7 @@ var _vclock := -1.0           # the clock the drawing was at
 var _t := 0.0                 # real seconds (flames, crystals, smoke)
 
 func _ready() -> void:
-	_build_world()
+	var w := world(self); env = w[0]; sun = w[1]
 	field = Field.new(); field.name = "Field"; add_child(field)
 	fx = Fx.new(); fx.name = "Fx"; add_child(fx)
 	units = Units.new(); units.name = "Units"; add_child(units)
@@ -57,8 +57,9 @@ func _ready() -> void:
 	cl.add_child(vg)
 	overlay = Overlay.new(); overlay.view = self; cl.add_child(overlay)
 
-func _build_world() -> void:
-	env = Environment.new()
+# the battle's light, sky and colours, in any node: the unit stage has them too (godot/ui/core/unit_stage_rig.gd). Returns [Environment, sun]
+static func world(home: Node) -> Array:
+	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("#cdbf98")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
@@ -84,8 +85,8 @@ func _build_world() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.16   # painted, warm and saturated (Warcraft 3 vibes, Evan 2026-12-19)
 	env.adjustment_contrast = 1.1
-	var we := WorldEnvironment.new(); we.environment = env; add_child(we)
-	sun = DirectionalLight3D.new(); sun.name = "Sun"
+	var we := WorldEnvironment.new(); we.environment = env; home.add_child(we)
+	var sun := DirectionalLight3D.new(); sun.name = "Sun"
 	sun.light_color = Color("#ffe0b0")
 	sun.light_energy = 1.6
 	sun.shadow_enabled = true
@@ -93,8 +94,9 @@ func _build_world() -> void:
 	sun.shadow_blur = 1.5
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 110.0
-	add_child(sun)
+	home.add_child(sun)
 	sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
+	return [env, sun]
 
 # where the player's base stands (x, z on the ground): the scenery keeps clear of it, the build view frames it.
 # Rect2() for none (then your camp stands there).

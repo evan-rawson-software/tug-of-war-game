@@ -11,6 +11,8 @@ extends Camera3D
 const L := preload("res://godot/battle/battle_lane.gd")
 const EL := deg_to_rad(50.0)       # how far the camera looks down (the framing)
 const EL_CLOSE := deg_to_rad(36.0) # zoomed right in it looks along the lane more, like a game camera
+const FOV := 32.0
+const HUD := Vector2(70.0, 240.0) / 1080.0   # the battle HUD's share of the screen at the top and the bottom (battle_hud.gd sets inset to it)
 const ZOOM_MIN := 0.22
 const ZOOM_MAX := 1.3
 const DRAG_PX := 12.0              # how far a press may move (pixels at 1080p) and still be a click; a finger half as far again
@@ -54,7 +56,7 @@ func set_inset(v: Vector2) -> void:
 	refit()
 
 func _ready() -> void:
-	fov = 32.0
+	fov = FOV
 	near = 0.5
 	far = 400.0
 	refit()
@@ -97,9 +99,27 @@ func _fit_az(az: float, margin: Vector2, pts: Array, aspect: float, centre: bool
 		d *= s
 	return {"az": az, "d": d, "tgt": tgt}
 
+# which way it looks at a battle on a screen this wide, with this much HUD over it: {az, el, fov}. The unit stage on the
+# building sheets looks the same way (unit_stage_rig.gd), so a unit shows there as it does on the lane
+static var _looks := {}
+static func lane_look(aspect: float, hud := HUD) -> Dictionary:
+	var key := [snappedf(aspect, 0.01), hud]
+	if _looks.has(key): return _looks[key]
+	var c := new()
+	c.fov = FOV
+	c.inset = hud
+	c._fit(aspect)
+	var out := {"az": c._fit_battle.az, "el": EL, "fov": FOV}
+	c.free()
+	_looks[key] = out
+	return out
+
 func refit() -> void:
 	var sz := get_viewport().get_visible_rect().size if is_inside_tree() else Vector2(16, 9)
-	_aspect = sz.x / maxf(1.0, sz.y)
+	_fit(sz.x / maxf(1.0, sz.y))
+
+func _fit(aspect: float) -> void:
+	_aspect = aspect
 	var lw := 2 * (lane_half * L.SZ) + 1.2
 	var pts := []
 	for x in [L.TOWER_X[0] - 1.4, L.TOWER_X[1] + 1.4]:
