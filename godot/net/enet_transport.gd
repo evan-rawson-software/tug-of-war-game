@@ -94,6 +94,9 @@ func poll(dt: float) -> void:
 func send(to: int, bytes: PackedByteArray) -> void:
 	if peer == null or not _up:
 		return
+	if is_host:   # a guest who just dropped out may be gone for ENet before it says so
+		var who := peer.get_peer(to)
+		if who == null or who.get_state() != ENetPacketPeer.STATE_CONNECTED: return
 	peer.set_transfer_mode(MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 	peer.set_target_peer(to)
 	peer.put_packet(bytes)
