@@ -19,7 +19,7 @@ All 34 units have a Warband model. If one's file is ever missing or broken, that
 quietly. The fallback goes by the model file alone; it doesn't read the meta json.
 
 The Beastkin and the Automata (10 units, 12 buildings) were made only in Warband, so Classic art draws their Warband models.
-`assets/units/v2/index.json` lists these units.
+`assets/units/v2/index.json` lists these units. So is the Ashen Warlord, the last boss's second phase; before 2026-12-23 he borrowed the Wight's.
 
 ## The switch
 
@@ -73,6 +73,12 @@ at 24 a second: Cinderfox spins and sweeps its burning tail (14), Burrowback sur
 caws and flares its wings (13), Rimehorn rears and stamps (13), Coldsteel Sentry kneels for a heavy shot (17), Cobblekin
 puts itself back together from a pile (10), Spark Drone throws a bigger spark (14), Decoy raises and flashes its mirrors (9),
 Furnace Golem opens its grate and boils over (18).
+
+The Ashen Warlord (`the_ashen_warlord`) has a sixth clip, `emerge`: he strides out of the burst gate, starting about 1.9 m behind his place
+(the root moves inside the clip), brings his blade down and roars. The battle plays it once, on real time, as the gate bursts
+(`godot/battle/warlord.gd`). His meta json gives two more frames of it, `slam` and `roar`. His `ability` clip is his second blow, an
+overhead slam that takes turns with the sweep of his `attack`, so its `abilityHit` is where that blow lands. His light copy may have
+12,000 triangles and a texture of 1024: there is one of him, and he is drawn big.
 
 ## Buildings with Warband art
 With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the

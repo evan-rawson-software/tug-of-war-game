@@ -105,9 +105,9 @@ func frame(dt: float, was: float) -> void:
 		if _passed("roar", 52, was): _burst(at(_crown) , 18, 3.0)
 	_ember_t -= dt; _drag_t -= dt
 	if _ember_t <= 0 and not (coming() and r.abil_t < GROW_IN):
-		_ember_t = 0.35 if _calm() else 0.07
+		_ember_t = 0.35 if _calm() else 0.05
 		var p := at(_crown) + Vector3(randf() - 0.5, 0.25, randf() - 0.5) * 0.7
-		_glow(p, PALE if randf() < 0.35 else FIRE, Vector3((randf() - 0.5) * 0.7, 1.3 + randf() * 1.2, (randf() - 0.5) * 0.7), 0.8 + randf() * 0.7, 0.1 + randf() * 0.06)
+		_glow(p, PALE if randf() < 0.35 else FIRE, Vector3((randf() - 0.5) * 0.7, 1.3 + randf() * 1.2, (randf() - 0.5) * 0.7), 0.8 + randf() * 0.8, 0.13 + randf() * 0.09)
 	if _drag_t <= 0 and (r.anim == "walk" or coming()) and _weapon >= 0:
 		var p := at(_weapon, tip)
 		if p.y < 0.75:

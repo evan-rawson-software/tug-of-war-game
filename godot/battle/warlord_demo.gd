@@ -1,6 +1,6 @@
 # Pictures and clips of the Ashen Warlord (warlord.gd) in the battle's own view, played by the battle's own rules.
 #   godot --path . --rendering-driver opengl3 res://godot/battle/warlord_demo.tscn -- --art=warband --out <dir> --mode <mode>
-#         [--cam battle|gate|close|front] [--clip 4] [--every 6] [--size 1600x900] [--calm] [--players 2] [--speed 1] [--n 40]
+#         [--cam battle|gate|close|front] [--clip 4] [--every 6] [--size 1600x900] [--calm] [--players 2] [--speed 1] [--n 40] [--zoom 0.5]
 # Modes: emerge (his gate bursts and he walks out), walk (down an empty lane), blows (his two blows on sturdy dummies),
 # stagger (the same, a quarter of his life gone every 1.5 s), die, crowd (n units of both sides round him), poses (a sheet
 # of each of his clips, close up).
@@ -62,7 +62,8 @@ func _fight(at := -1.0) -> void:
 	for s in st.bySide: s.clear()
 	Sim.indexUnits(st)
 	if at >= 0: st.lord.pos = at
-	view._gate_t = view.GATE_TIME; view.fx.clear()   # the fire is out
+	view._gate_t = view.GATE_TIME; view.fx.clear(); view.units.clear()   # the fire is out
+	view.draw(0.0)
 
 func _dummy(side: int, pos: float, lat: float, hp := 1e6):
 	var b: Dictionary = GD.DEF["h_earth"]
@@ -132,7 +133,8 @@ func _poses() -> void:
 func _film(secs: float, each := Callable()) -> void:
 	var clip := float(a["--clip"])
 	var dt := 1.0 / 24.0; var acc := 0.0
-	if a["--cam"] == "battle": view.camera.snap()
+	if a.has("--zoom"): view.camera.zoom = float(a["--zoom"]); view.camera.centre_on(Vector3(L.wx(st.lord.pos) if st.get("lord") != null else 18.0, 0, 0))
+	view.camera.snap()
 	for f in int((clip if clip > 0 else secs) * 24):
 		if each.is_valid(): each.call(dt)
 		acc += dt * float(a["--speed"])
