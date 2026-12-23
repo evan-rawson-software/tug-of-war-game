@@ -110,7 +110,10 @@ func take_ground(k: float) -> void:
 	_wet = 2
 	set_process(true)
 
+# a top roll's gems and light (unit_looks.gd) stay off the map: they turn to the battle's camera, and seen from straight above
+# the light would smear across the whole field
 static func _mark(n: Node) -> void:
+	if n.is_in_group("off_map"): return
 	if n is VisualInstance3D: n.layers |= LAYER
 	for c in n.get_children(): _mark(c)
 
