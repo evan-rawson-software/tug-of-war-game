@@ -1,0 +1,181 @@
+# The co-op partner rows (godot/battle_ui/partner_rows.gd): one for each other player under the gold, with their gold, the
+# buildings they still have to place and a tick once ready; the same width all round and clear of the lists around them; only
+# faces in a fight; and a player who left.
+# Run: godot --headless --path . -s res://godot/battle_ui/tests/partners_test.gd
+# Pictures instead (needs a display): --windowed --resolution 1920x1080 ... -- --shots DIR [--size 1280x800] [--text 1.3] [--safe]
+extends SceneTree
+
+const LEADERS := ["magra", "odrane", "ilvane", "hadrum"]
+const IDS := [["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], ["d_fire", "e_storm", "u_frost"], ["de_fire", "h_light", "o_earth", "e_frost"]]
+
+# what the battle asks the room (godot/net/coop_session.gd)
+class Net:
+	var ready: Array
+	var away: Array
+	var me := 0
+	func _init(n: int) -> void:
+		for i in n: ready.append(false); away.append(false)
+	func battle_team() -> Dictionary: return {"ready": ready, "away": away}
+	func battle_is_ready() -> bool: return ready[me]
+	func battle_ready_count() -> Array: return [ready.count(true), away.count(false)]
+	func battle_request(_a: String, _args: Array) -> void: pass
+
+var fails := 0
+func ok(c: bool, what: String) -> void:
+	if c: return
+	fails += 1; print("FAIL ", what)
+
+func _init() -> void:
+	_run.call_deferred()
+
+func frames(n := 3) -> void:
+	for i in n: await process_frame
+
+var Ctl; var Sim; var Coop
+var s; var ctl; var hud
+
+func start(n: int, me := 0) -> Net:
+	var set_: Dictionary = Ctl.sample_setup(7).duplicate(true)
+	set_.opts.player.rules["commander"] = LEADERS[0]
+	set_.opts["coop"] = range(n - 1).map(func(i): return {"ids": IDS[i].duplicate(), "enemy": Sim.rollEnemy(31 + i), "player": {"rules": {"commander": LEADERS[i + 1]}}, "foe": {}})
+	ctl.st = {}
+	ctl.me = 2 * me
+	ctl.coop_names = ["Evan", "Sam", "Robin the Unusually Long Name", "Kit"].slice(0, n)
+	var net := Net.new(n)
+	net.me = me
+	ctl.net = net
+	s.start(set_, {"record": {}})
+	return net
+
+func row(p: int) -> Control: return hud.partners.find_child("Partner%d" % p, true, false)
+func shown(c: Node, what: String) -> Control: return c.find_child(what, true, false)
+
+func apart(list: Array, at: String) -> void:
+	var screen := Rect2(Vector2.ZERO, hud.root.get_viewport_rect().size).grow(8)   # the console leans a little over the edge
+	for i in list.size():
+		var a: Rect2 = list[i].get_global_rect()
+		ok(screen.encloses(a), "%s: %s is on the screen (%s in %s)" % [at, list[i].name, a, screen])
+		for j in i: ok(not a.grow(-1).intersects(list[j].get_global_rect().grow(-1)), "%s: %s and %s stay apart" % [at, list[i].name, list[j].name])
+
+func _run() -> void:
+	Ctl = load("res://godot/battle_ui/battle_controller.gd"); Sim = load("res://godot/sim/sim.gd"); Coop = load("res://godot/run/coop.gd")
+	load("res://godot/sim/game_data.gd").ensure()
+	var args := OS.get_cmdline_user_args()
+	s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
+	ctl = s.ctl; hud = s.hud
+	if "--shots" in args: await _shots(args); quit(); return
+	for size in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
+		root.size = size
+		for text in [1.0, 1.3]:
+			s.set_access({"text": text})
+			for n in [2, 3, 4]:
+				await _team(n, "%s, text %s, %d players" % [size, text, n])
+	s.set_access({})
+	# alone there is nobody to show
+	ctl.net = null; ctl.me = 0
+	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
+	ok(not hud.partners.visible, "no rows in a battle of your own")
+	# somebody else's seat: the others, never yourself
+	start(3, 1); await frames()
+	ok(row(0) != null and row(1) == null and row(2) != null, "player 2 sees players 1 and 3")
+	# the room's word reaches the battle's screen at once: who is ready, who left
+	var ses = load("res://godot/net/coop_session.gd").new()
+	var told := [0]
+	ses.battle = {"b": 1, "ctl": null, "ready": {}, "away": [false, false], "reqs": [], "ops": [], "seq": 0}
+	ses.view = {"coop": {"names": ["A", "B"]}}
+	ses.attach(ctl)
+	ctl.changed.connect(func(): told[0] += 1)
+	ses.battle_team_changed.emit()
+	ok(told[0] == 1, "the screen hears who is ready")
+	ok(ses.battle_team().ready.size() == 2 and ses.battle_team().away.size() == 2, "and can ask")
+	if ses is Node: ses.free()
+	print("partners test: %s" % ("OK" if fails == 0 else "%d failures" % fails))
+	quit(1 if fails else 0)
+
+func _team(n: int, at: String) -> void:
+	var net := start(n); await frames()
+	hud.hide_banner()
+	var P = hud.partners
+	ok(P.visible and range(1, n).all(func(p): return row(p) != null) and row(0) == null, at + ": a row for each other player")
+	for p in range(1, n):
+		var side = ctl.st.sides[2 * p]
+		var r := row(p)
+		ok(shown(r, "Gold").text == str(roundi(side.gold)), at + ": their gold")
+		ok(shown(r, "Ready").modulate.a == 0.0, at + ": no tick yet")
+		var many: int = side.loadout.size()
+		ok(P.to_place(side) == many, at + ": everything is still to place")
+		ok(shown(r, "ToPlace").get_child_count() == (many if many <= P.HOUSES else 2), at + ": a house for each, or one and the number")
+	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe], at + ", building")
+	ok(is_equal_approx(P.get_global_rect().end.x, hud.gold_panel.get_global_rect().end.x), at + ": in line with the gold")
+	# a partner builds, spends and gets ready
+	var was: Rect2 = P.get_global_rect()
+	var one = ctl.st.sides[2]
+	var id: String = one.loadout[0].id
+	for c in one.unlocked:
+		if Sim.canPlace(one, one.loadout[0], c.x, c.y): ok(ctl.apply_net(2, "place", [id, c.x, c.y, 0]), at + ": a partner places"); break
+	net.ready[1] = true; ctl.changed.emit(); await frames()
+	ok(P.to_place(one) == one.loadout.size() - 1 and shown(row(1), "Gold").text == str(roundi(one.gold)), at + ": it leaves their hand and costs them")
+	ok(shown(row(1), "Ready").modulate.a == 1.0, at + ": the tick is up")
+	one.gold = 9999.0; ctl.changed.emit(); await frames()
+	ok(P.get_global_rect().is_equal_approx(was), at + ": the rows keep their size and place (%s, %s)" % [was, P.get_global_rect()])
+	# pointing at one says who it is
+	row(1).mouse_entered.emit(); await frames()
+	ok(hud.tip.visible and hud.tip_txt.text.contains("Sam"), at + ": the tooltip has the name")
+	ok(not hud.tip.get_global_rect().intersects(P.get_global_rect()), at + ": beside the rows")
+	row(1).mouse_exited.emit(); await frames()
+	# one leaves
+	net.away[n - 1] = true; ctl.changed.emit(); await frames()
+	ok(shown(row(n - 1), "Gold") == null and shown(row(n - 1), "Ready") == null, at + ": of a player who left only the face stays")
+	ok(P.get_global_rect().size.is_equal_approx(was.size), at + ": and the row's place")
+	# the fight: faces side by side
+	ctl.apply_round(net.away); await frames(4)
+	ok(P.visible and range(1, n).all(func(p): return row(p) != null and shown(row(p), "Gold") == null), at + ": only faces in a fight")
+	ok(P.size.y < was.size.y or n == 2, at + ": in one line")
+	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe], at + ", fighting")
+	# a controller can stand on them
+	hud.pad_mode = true; hud.refresh(); await frames()
+	row(1).grab_focus()
+	ctl.changed.emit(); await frames()
+	ok(row(1).has_focus(), at + ": a controller stays on a row")
+	hud.pad_mode = false; hud.refresh(); await frames()
+
+func _shots(args: PackedStringArray) -> void:
+	var out: String = args[args.find("--shots") + 1]
+	DirAccess.make_dir_recursive_absolute(out)
+	var gs := root.get_node_or_null("GameSettings")
+	if "--safe" in args and gs != null: gs.access["colors"] = "safe"
+	s.set_access({"text": float(args[args.find("--text") + 1]) if "--text" in args else 1.0, "colorblind": "--safe" in args})
+	if "--size" in args:
+		var z: PackedStringArray = args[args.find("--size") + 1].split("x")
+		DisplayServer.window_set_size(Vector2i(int(z[0]), int(z[1]))); root.size = Vector2i(int(z[0]), int(z[1]))
+		await create_timer(0.5).timeout
+	var pre := "%d%s%s_" % [root.size.x, "_text" + args[args.find("--text") + 1] if "--text" in args else "", "_safe" if "--safe" in args else ""]
+	for n in [2, 3, 4]:
+		var net := start(n)
+		for k in [2, 4]:
+			var side = ctl.st.sides[k] if k < ctl.st.sides.size() else null
+			if side == null: continue
+			for d in side.loadout.slice(0, 2):
+				for c in side.unlocked:
+					if Sim.canPlace(side, d, c.x, c.y): ctl.apply_net(k, "place", [d.id, c.x, c.y, 0]); break
+		net.ready[1] = true
+		ctl.foe().gold = 9999.0; Sim.upgradeMine(ctl.st, 1)
+		if n == 4: net.away[3] = true
+		for id in ["h_fire", "o_earth"]:
+			ctl.pick_card(id)
+			var cells: Array = ctl.ok_cells().keys()
+			if cells.size(): ctl.apply_net(0, "place", [id, cells[0].x, cells[0].y, 0])
+		ctl.deselect()
+		await create_timer(3.5).timeout
+		hud.hide_banner(); await frames()
+		await _grab(out.path_join(pre + "%dp_build.png" % n))
+		if n == 3: row(1).mouse_entered.emit(); await frames(); await _grab(out.path_join(pre + "3p_tip.png")); row(1).mouse_exited.emit()
+		ctl.apply_round(net.away)
+		await create_timer(7.0).timeout
+		hud.hide_banner(); await frames()
+		await _grab(out.path_join(pre + "%dp_fight.png" % n))
+
+func _grab(path: String) -> void:
+	await RenderingServer.frame_post_draw
+	root.get_texture().get_image().save_png(path)
+	print("shot ", path)

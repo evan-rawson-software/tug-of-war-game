@@ -31,6 +31,7 @@ const Portrait := preload("res://godot/battle_ui/portrait.gd")
 const Match := preload("res://godot/battle_ui/matchups.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
+const Partners := preload("res://godot/battle_ui/partner_rows.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
@@ -125,6 +126,7 @@ var tip: PanelContainer
 var tip_txt: RichTextLabel
 var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
+var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
 var tower_pick: HBoxContainer   # the tower's six elements, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
@@ -218,10 +220,11 @@ func _build() -> void:
 	scouting = Lists.make("scouting", func(k: String) -> Control:
 		var g := Glyph.new(); g.kind = k; return g)
 	root.add_child(scouting)
-	for l in [bonuses, scouting]:
+	partners = Partners.new(); root.add_child(partners)
+	for l in [bonuses, scouting, partners]:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 		l.tip_over.connect(func(row): _hide_tip_for(row))
-		l.resized_list.connect(_relayout)
+		if l != partners: l.resized_list.connect(_relayout)
 	# --- the console: the middle first, the taller wings over its ends ---
 	console = Control.new(); console.name = "Console"; console.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(console)
@@ -426,6 +429,9 @@ func _layout() -> void:
 		gold_panel.position.y = tower_foe.position.y + tower_foe.size.y + UI.px(6)
 	bonuses.reset_size()
 	bonuses.position = Vector2(m, quit_btn.position.y + quit_btn.size.y + UI.px(8))
+	partners.width = gold_panel.size.x
+	partners.reset_size()
+	partners.position = Vector2(vs.x - partners.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(5))
 	scouting.custom_minimum_size.x = UI.px(190)
 	scouting.reset_size()
 	overtime_chip.reset_size()
@@ -446,11 +452,12 @@ func _layout() -> void:
 	_place_scouting(vs, m)
 	_place_tip(vs, m)
 
-# under the gold; in a fight, where that would cover the enemy's tower and its life, on the grass below the lane. It goes by
+# under the gold and the partners; in a fight, where that would cover the enemy's tower and its life, on the grass below the lane. It goes by
 # a list of a few rows, so that it doesn't move as rows come in
 func _place_scouting(vs: Vector2, m: float) -> void:
 	var x := vs.x - scouting.size.x - m
-	var y := gold_panel.position.y + gold_panel.size.y + UI.px(6)
+	var over: Control = partners if partners.visible else gold_panel
+	var y := over.position.y + over.size.y + UI.px(6)
 	if view and view.camera and ctl.st.get("phase") in ["combat", "over"]:
 		var tw: Rect2 = view.camera.tower_box(1)
 		if tw.end.x * vs.x > x and tw.position.y * vs.y < y + UI.px(120):
@@ -468,6 +475,7 @@ func _place_tip(vs: Vector2, m: float) -> void:
 	var r := _tip_from.get_global_rect()
 	var at := Vector2(r.position.x, mid_panel.position.y - tip.size.y - UI.px(4))
 	if bonuses.is_ancestor_of(_tip_from): at = Vector2(bonuses.position.x + bonuses.size.x + UI.px(6), r.position.y - UI.px(12))
+	elif partners.is_ancestor_of(_tip_from): at = Vector2(minf(partners.position.x, r.position.x) - tip.size.x - UI.px(6), r.position.y - UI.px(6))
 	elif scouting.is_ancestor_of(_tip_from): at = Vector2(scouting.position.x - scouting.beside() - tip.size.x - UI.px(6), r.position.y - UI.px(12))
 	tip.position = at.clamp(Vector2(m, m), (vs - tip.size - Vector2(m, m)).max(Vector2(m, m)))
 
@@ -627,7 +635,7 @@ func _commands() -> Array:
 			out[11].cap = ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]]
 			out[11].kind = "cmd" if mine else "gold"
 			out[11].tip = ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) + \
-				("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready.%s" % [st.round, ctl.net.battle_waiting_line()]
+				("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready." % st.round
 	elif phase == "combat" and ctl.net != null:
 		# co-op runs at one speed for everyone
 		var nx0 := _named_cmd("NextUnit")
@@ -967,6 +975,8 @@ func refresh(_force := false) -> void:
 	income_label.text = "Income [b][color=#f0cf85]+%d[/color][/b]" % roundi(ctl.income())
 	gold_panel.tooltip_text = ctl.income_line()
 	bonuses.refresh(ctl, pad_mode)
+	partners.width = gold_panel.size.x
+	partners.refresh(ctl, pad_mode)
 	scouting.refresh(ctl, pad_mode)
 	if build:
 		strip_txt.text = ctl.strip().text

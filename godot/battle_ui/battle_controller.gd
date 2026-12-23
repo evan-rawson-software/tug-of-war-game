@@ -66,6 +66,7 @@ var _last_phase := ""
 #   net.battle_request(name, args) -> void   a building action of this player (or "ready" for the round)
 #   net.battle_ready_count() -> Array        [ready players, players still in]
 #   net.battle_is_ready() -> bool            this player is ready for the round
+#   net.battle_team() -> Dictionary          {ready, away}, both by player number
 var net = null
 var coop_names: Array = []           # co-op: the players' names, by player number (side = 2 × number)
 
@@ -630,7 +631,7 @@ func strip() -> Dictionary:
 		return {"mode": "placing", "text": t.strip_edges(), "turnable": turnable, "foot": foot(d)}
 	return {"mode": "idle", "text": ""}
 
-# the status line's second line: the last action's trouble, a path pick waiting, no army, who co-op waits for
+# the status line's second line: the last action's trouble, a path pick waiting, no army
 # keys: name the key as well (nobody with a controller has it)
 func hint_line(keys := true) -> String:
 	if hint != "": return hint
@@ -647,7 +648,6 @@ func hint_line(keys := true) -> String:
 		for u in st.units:
 			if u.side == 0 and u.owner == me: any = true
 		if not any: return "Nothing defends your tower."
-	if net != null and is_build() and net.battle_is_ready(): return net.battle_waiting_line().strip_edges()
 	return ""
 
 # a warning to leave room for the biggest building still to place
