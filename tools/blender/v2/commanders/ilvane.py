@@ -200,14 +200,14 @@ def hair(HM, hf):
         return d * (1 - low) + fall * low
     G = grow(W0, flow, inside, steps=60, step=0.075 + 0.012 * drift, lift=0.015 + 0.075 * lay); G = smooth_guides(G, 6)
     hm = m_hair('silver_hair', '#8f8cae', '#f3f1fb', 0.30, 0.6, 0.35)
-    per = 14 if QUICK else 60
-    S = lock_strands(G, per, 0.075 + 0.05 * rs.uniform(size=len(G)), 0.12, 2, wave_=0.10, wave_n=1.6, frizz=0.012); strands('hair', hm, S, 0.0085 if QUICK else 0.0052)
+    per = 30 if QUICK else 60
+    S = lock_strands(G, per, 0.075 + 0.05 * rs.uniform(size=len(G)), 0.12, 2, wave_=0.10, wave_n=1.6, frizz=0.030, shorten=0.45, shape=lambda t: np.interp(t, [0, 0.3, 0.7, 1], [0.55, 1.0, 0.95, 0.60])); strands('hair', hm, S, 0.007 if QUICK else 0.0050, 0.10)
     # face-framing locks, before the ears, and a few caught by the song's breath, lifting toward the hand
     fr = []
     for s, pts in ((-1, [(-0.42, -0.46, 0.66), (-0.62, -0.38, 0.30), (-0.66, -0.36, -0.20), (-0.60, -0.40, -0.75), (-0.66, -0.52, -1.25), (-0.52, -0.62, -1.80)]), (1, [(0.42, -0.46, 0.66), (0.61, -0.36, 0.30), (0.63, -0.30, -0.25), (0.57, -0.36, -0.80), (0.62, -0.46, -1.30), (0.50, -0.52, -1.9)]),
                    (-1, [(-0.36, -0.50, 0.68), (-0.64, -0.40, 0.42), (-0.78, -0.34, 0.0), (-0.86, -0.42, -0.45), (-1.02, -0.60, -0.80), (-1.02, -0.80, -1.12)]), (1, [(0.38, -0.50, 0.68), (0.64, -0.34, 0.42), (0.74, -0.24, 0.0), (0.78, -0.24, -0.5), (0.92, -0.30, -0.95), (0.86, -0.36, -1.4)])):
         for j in range(5): fr.append(toW(spline(np.array(pts) + rs.normal(size=3) * 0.02 + np.linspace(0, 1, 6)[:, None] * rs.normal(size=3) * 0.10, 60)))
-    S = lock_strands(np.array(fr), per * 2, 0.055, 0.08, 5, wave_=0.05, wave_n=1.3, frizz=0.015); strands('locks', hm, S, 0.0085 if QUICK else 0.0052)
+    S = lock_strands(np.array(fr), per * 2, 0.055, 0.08, 5, wave_=0.06, wave_n=1.3, frizz=0.045, shorten=0.55, shape=lambda t: np.interp(t, [0, 0.2, 0.6, 1], [0.45, 1.0, 0.85, 0.5])); strands('locks', hm, S, 0.007 if QUICK else 0.0048, 0.08)
 
 
 # ---------- the raised hand and the note it holds ----------
