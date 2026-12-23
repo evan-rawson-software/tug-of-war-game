@@ -68,6 +68,7 @@ func run() -> bool:
 # a champion (the Champion's Dais) is its unit's own model made bigger: clearly so, on the ground, and its blow on the same frame
 func _champions() -> void:
 	GD.ensure()
+	bu.art_set = "warband"
 	for name in ["Pikeman", "Grunt", "Thunder Rider", "Frostwing", "Ironhide", "Dawn Cannon"]:
 		var b: Dictionary = GD.BUILDINGS.filter(func(x): return x.get("unit") != null and x.unit.name == name)[0]
 		var k: BU.Kind = bu.kind(bu.slug_of(b.unit))

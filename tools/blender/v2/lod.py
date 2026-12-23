@@ -49,7 +49,7 @@ KEEP_SHARES.update({'c_dais': 0.6, 'c_muster': 0.4})
 BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 # units with their own budget: the Beastkin and the Automata have more parts than the older foot units, the siege engines many
 # small ones, and big round bodies show the texture's black edges when they are cut too far
-OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
+OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'clansman': 2900, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
 # buildings of many thin parts: the Elves' roofs and arches, the catapult pit's frame, the hanging chains and ribs
 OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm': 4200, 'd_earth': 4200, 'd_fire': 4200, 'h_frost': 4600, 'h_storm': 3900, 'h_fire': 3800, 'de_shadow': 4200, 'u_light': 4000, 'o_fire': 5200})
 
