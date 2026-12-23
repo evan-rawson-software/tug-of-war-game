@@ -87,7 +87,7 @@ func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 		_fight(st, n, g)
 		won = st.winner == 0
 	var lives: int = coop.lives
-	Coop.finishBattle(coop, won, st)
+	Coop.finishBattle(coop, won)
 	if coop.phase != "over": ok(coop.lives == (lives if won else lives - 1), "a lost battle takes one shared life")   # a lost boss ends the run without taking one
 
 # one player's next choice, at random; true when it changed something

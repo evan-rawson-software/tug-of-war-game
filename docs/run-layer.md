@@ -9,14 +9,14 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Mid-run boss: its own boss rule, rolled from the boss rules and never the final boss's. Beating it pays a relic plus a Gold building; losing it costs a life and gives the normal loss pick, like any battle before the boss.
 - Rest sites (the last stop before each boss, plus one stop on an act two floor, `sideCamps`, so a path has 3): choose one of a life back (up to 3), a free head start (as at the Tempering Anvil, within the head-start cap), or a market.
 - Inventory: every building copy takes up its real shape in a small grid; more room is bought at markets (`docs/inventory.md`). The whole deck comes to every battle (Evan, 2026-12-21: "No limit"). Base resets every battle; only the pool carries over.
-- Normal battle win: ONE pick, from either a 1 of 3 building offer or a 1 of 3 head-start offer for buildings you own. No relics.
-- Elite win: a relic, a 1 of 3 building offer with rarer buildings, extra run currency.
-- Any 1 of 3 reward can be skipped for run currency; any offer can be rerolled for run currency, each reroll of the same offer costing more than the last (the price starts over with the next offer). The starting shop has one free reroll per run.
-- Lives: 3. A rest site can give one back (up to 3); nothing else does. Losing a normal, elite or mid-run boss battle costs a life and gives a 1 of 3 pick limited to Bronze buildings, one of them always a counter to the armour that beat you. Losing the boss ends the run whatever the lives.
+- Normal battle win: one of 5 random buildings, copies of ones you own included. Battles give no head starts (Evan, 2026-12-23: "let's have them only offer new buildings") and no relics.
+- Elite win: a relic, one of 5 buildings from rarer odds, extra run currency.
+- Any reward can be skipped for run currency, and none can be rerolled. Markets have the reroll (Evan, 2026-12-23: "the market should have rerolls but the enemy rewards shouldnt"): crowns swap the buildings still for sale, each reroll at the same market costing more than the last; relics, tower items and Extra Room stay, and a first market's cheap building becomes another cheap Bronze one. The starting shop has one free reroll per run.
+- Lives: 3. A rest site can give one back (up to 3); nothing else does. Losing a normal, elite or mid-run boss battle costs a life and gives a pick of 5 random Bronze buildings; none is picked to counter what beat you (Evan, 2026-12-23). Losing the boss ends the run whatever the lives.
 - The last boss has a second phase (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas of which this is one; then "The Ashen Warlord", over a second base of other factions). When his tower is down to half its life (`CFG.gateAt`, a flame on its bar) the gate bursts: fire takes every unit on the lane, both sides', the round ends there and both sides build again. "Out of the Ashes" (`RUN.BOSS_PHASE`, `Sim.gateBreaks`): The Ashen Warlord comes out himself. What was left of the tower's life is his, the empty tower neither shoots nor can be hurt, and killing him wins. His army's bonuses are not his; Last Stand and Swarm Lord work as before. He uses the Wight's model for now, bigger and in fire and gold.
 - Boss win ends the run (account experience; no in-run reward).
 - Shops: run currency. Sell buildings, relics and tower upgrades (permanent tower starting stats), not building upgrades. Buy buildings from your pool for run currency (buildings can be sold any time between battles).
-- Head starts (Evan, 2026-12-19, "Head start"; they replaced the run's versions A and B): upgrade picks on reward screens, upgrade events and the dedicated upgrade node (the Tempering Anvil, one per visit) make a pool building arrive one level higher in every battle for the rest of the run, as enemy buildings arrive upgraded. They stack on one building up to 2 levels (Evan: "Cap at 2 levels"), so it arrives at level 3 at most. With the Dwarves' Masterwork on top it can arrive at level 4, and then asks for its upgrade path when placed.
+- Head starts (Evan, 2026-12-19, "Head start"; they replaced the run's versions A and B): upgrade events, rest sites and the dedicated upgrade node (the Tempering Anvil, one per visit) make a pool building arrive one level higher in every battle for the rest of the run, as enemy buildings arrive upgraded. They stack on one building up to 2 levels (Evan: "Cap at 2 levels"), so it arrives at level 3 at most. With the Dwarves' Masterwork on top it can arrive at level 4, and then asks for its upgrade path when placed.
 - Upgrade paths (Evan, 2026-12-19, "Pick in battle"): a building's 4th level in a battle picks path A or B for that battle; later levels also grow the path. The enemy picks the path that best fits its base. The paths are with each building in `godot/data/game_data.json`, and in `docs/building-roster.md`.
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
@@ -27,7 +27,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
   - The Glass Duel: the enemy has your own deck as you bring it, with your copies, rolls, head starts and relics, behind its usual tower and with its usual wits; win and take a true copy of one of your buildings.
   - The Headsman's Purse: a giant champion joins the enemy in round 3; win and take one of three Gold buildings.
   - The Burning Hourglass: your tower loses a tenth of its full life at the end of every round, so the tenth is the last; win and earn 120 crowns.
-  - A dare's prize comes on top of the battle's usual reward (after an elite's relic, before the building or upgrade). It can lie on an elite or under a battle twist; both count. A run has one dare at a time and meets each at most once, never when the next battle is a boss. A loss costs what any loss does, and the dare is over.
+  - A dare's prize comes on top of the battle's usual reward (after an elite's relic, before the building). It can lie on an elite or under a battle twist; both count. A run has one dare at a time and meets each at most once, never when the next battle is a boss. A loss costs what any loss does, and the dare is over.
   - `run.dare` is the one taken: `id`, `stops` (where that battle can be: the next one on every way from here), `keys` (the Oath) and `was` (what the Gauntlet's stops were, so the ones you don't take go back). Its red badge is on those stops and in their pop-up, and its chip stands under the round in battle.
   - Co-op: only the Oath and the Duel, each for the player who took it, because the others change the whole team's battle.
   - `RUN_CFG.eventWeights` says how often each comes; about half of the events are dares.
@@ -98,15 +98,14 @@ run = {
 node  = { id, floor, col, type: 'battle'|'elite'|'midboss'|'shop'|'event'|'upgrade'|'camp'|'boss', next: [nodeId],
           enemy?: { name, factions, elements, pool, opening, seed, poolSize, modifier: null, tier, rule? } }  // rule: a boss's rule
 offer = { kind: 'win'|'elite'|'midboss'|'loss',
-          buildings: [id], upgrades: [poolKey] (win only),
-          rerollCost: { buildings, upgrades }, skipValue, canSkip }
+          buildings: [id], rolls: [[health %, damage %]], skipValue, canSkip }
 ```
 
 Functions:
 - `Run.newRun(seed)` -> run in phase `start-shop`, with `startCrowns` crowns and `run.shop = { start: true, rerolls, items }` (`startStock` buildings).
 - The starting shop: `Run.shopBuy(run, i)`; `Run.shopReroll(run)` redraws the unsold wares while `run.shop.rerolls` is above 0; `Run.buyBlock(run, i)` -> why a ware can't be bought (`'sold'`, `'crowns'`, `'spawner'`) or `null`; `Run.canStart(run)`; `Run.leave(run)` begins the run (refused without a spawner) and sets crowns to 0; `Run.upgradeSave(run)` turns a save from the old draft into a fresh starting shop.
-- `Run.pick(run, 'building', i)`; `Run.pick(run, 'upgrade', i)` (a head start for that pool building).
-- `Run.skip(run)`; `Run.reroll(run, 'buildings'|'upgrades')`.
+- `Run.pick(run, 'building', i)`; `Run.skip(run)`.
+- A market's reroll: `Run.shopReroll(run)`, for `Run.shopRerollCost(run)` crowns; `Run.hasReroll(run)` says whether the shop you are in has one left and buildings to swap.
 - `Run.reachable(run)` -> [nodeId]; `Run.node(run, id)` -> node; `Run.travel(run, nodeId)` (battle nodes go to `loadout`).
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
@@ -124,8 +123,8 @@ Functions:
 - Extra run fields: `nextKey` (key counter), `stats.crownsEarned`.
 - `node.enemy` also holds `ai` (`{ delay, mistake }`) and `adv` (`{ towerHp, towerDmg, startLevel, peak }`; `peak` is the strongest spawner's `{ id, level }`, or `null`). Scouting shows only the name, the factions, the tower's life and a boss's rule; the rest is for the battle, not the screen.
 - A won mid-run boss gives an offer of kind `midboss`: `relics` (pick 1 first, as for an elite), then `buildings` holds up to `RUN_CFG.midboss.goldChoices` Gold buildings you don't own (fewer if fewer are left, none if you own them all: skip for crowns). `run.stats.midbossWon` counts the win. Its rule is `node.enemy.rule`, set in `makeMap` from its own enemy seed (no new random draw).
-- `offer.upgrades` is always present (`[]` unless `kind` is `win`). `offer.rerolls = { buildings, upgrades }` counts rerolls. Win, elite and loss offers carry `gained: { crowns, relic }` (what the battle just gave). A loss offer also carries `counterArmor` and `counterId` (the armour that beat you, and the building in the offer that beats it). An elite offer also carries `relics` (up to `RUN_CFG.eliteRelicChoices` ids, a placeholder 3): `pick(run, 'relic', i)` takes one and clears it, and until then the offer's buildings can't be taken or skipped.
-- `Run.reroll` returns `false` when no different choice exists. `Run.skip` works only in phase `reward`.
+- Win, elite and loss offers carry `gained: { crowns, relic }` (what the battle just gave). An elite offer also carries `relics` (up to `RUN_CFG.eliteRelicChoices` ids, a placeholder 3): `pick(run, 'relic', i)` takes one and clears it, and until then the offer's buildings can't be taken or skipped.
+- A save from before 2026-12-23 can hold an offer with head starts, a counter and rerolls: `Run.upgradeSave` drops them and fills the offer up to `offerSize` buildings. `Run.skip` works only in phase `reward`.
 - `Run.eventChoose` and `Run.upgradeNode` finish the node and go straight back to `map`. `Run.leave` is for leaving them without choosing, and for leaving a shop.
 - Event fields: `keys` (pool keys that may be chosen) and, for `retag`, `tags` (the 12 tags). A retag tag must differ from the building's current one.
 - Shop tower items: `{ kind: 'tower', id: 'hp'|'dmg', amount, price, sold }`; buying one raises the price of the other.
@@ -164,8 +163,8 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | enemy factions | 1 or 2 for pool 3 and 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
 | `startCrowns`, `startStock`, `startRerolls` | 160, 8, 1 | The starting shop: crowns to spend (leftovers are lost when the run begins), buildings in stock, free rerolls |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
-| `skipValue` | 15 | Crowns for skipping a 1 of 3 |
-| `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it; the next offer starts at 10 again |
+| `skipValue` | 15 | Crowns for skipping a reward |
+| `rerollBase`, `rerollStep` | 10, +5 | First reroll at a market, and the rise for each later one there; the next market starts at 10 again |
 | `stages[].startLevel`, `boss.startLevel` | 1 everywhere | Level each enemy building arrives at (Evan, 2026-12-19: "Level 1 start"; late enemies and the boss were at 2) |
 | `peakFrom`, `peakEvery` | 6, 9 (were 13, 2) | First floor (counted from 0, camp floors not counted) where the enemy's strongest spawner gains an extra level, and how many floors until the next (owner's decision). 6 is the first floor after the mid-run boss, and 9 is past the end of a run, so every enemy from there on, the last boss included, has it at level 2 (Evan, 2026-12-22, after critic pass 15: "Yes, make them tougher"). Before that only the last battle floor and the boss had it ("Ease the ramp", 2026-12-19) |
 | `firstShopCheap` | 20 | Price of each cheap Bronze building in the first market of a run (owner's decision after the ninth playtest) |

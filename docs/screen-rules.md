@@ -29,7 +29,7 @@ screen fix: ask him.
 
 ## What each screen became (2026-12-22)
 
-- **Rewards:** no instructions; crowns won as an icon; buildings and upgrades side by side, each with its own reroll; "Take" and "Skip".
+- **Rewards:** no instructions; crowns won as an icon; one row of buildings, no reroll; "Take" and "Skip". The market's reroll sits above its buildings with its price.
 - **Events:** the building and every faction and element on one screen, nothing cut off. The smith is the same "Upgrade one building" screen as the anvil.
 - **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
 - **Inventory (was Deck):** a grid of the buildings' real shapes with the chosen one's sheet beside it; empty trays don't show.
