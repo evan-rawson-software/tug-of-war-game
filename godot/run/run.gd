@@ -1105,7 +1105,8 @@ static func finishBattle(run: Dictionary, won: bool, side = null, mine = null) -
 			return true
 		run.offer = makeOffer(run, "loss")
 		run.offer.gained = {"crowns": C.lossCrowns, "relic": null}
-		run.offer.counterArmor = beatArmor(side)
+		var tw = twist(n)
+		run.offer.counterArmor = "Unarmored" if tw != null and tw.id == "rust" else beatArmor(side)   # under Rust Moon nobody has armor
 		if run.offer.counterArmor == null:
 			run.offer.counterArmor = mainArmor(n.enemy)
 		ensureCounter(run, run.offer)
