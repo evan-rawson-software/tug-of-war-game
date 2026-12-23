@@ -293,7 +293,7 @@ func _play() -> void:
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
 						main.screen._buy(i); bought = i; break
 				if bought >= 0:   # nothing goes out when the building has no room; a guest's buy waits for its own answer, not for any new view
-					if main.coop._pend: await _wait_for(func(): return main.run.crowns != run.crowns)
+					if main.coop._pend: await _wait_for(func(): return main.run.crowns != run.crowns or main.coop._pend == 0)
 					else: await frames(3)
 				else:
 					find_button(main.screen, "Leave market").pressed.emit()
@@ -355,7 +355,7 @@ func _start_shop() -> void:
 
 # the host's answer to my own action: a view can also come because someone else did something
 func _wait_for(cond: Callable) -> void:
-	var to := Time.get_ticks_msec() + 15000   # the host can be slow to answer while other tests run beside this one
+	var to := Time.get_ticks_msec() + 4000   # the host can be slow to answer while other tests run beside this one
 	while Time.get_ticks_msec() < to and not cond.call(): await frames(1)
 	await frames(3)
 
