@@ -7,6 +7,7 @@ extends Node3D
 const L := preload("res://godot/battle/battle_lane.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
+const Snares := preload("res://godot/battle/battle_snares.gd")
 const SPRITE := 0
 const SPRITE_ADD := 1
 
@@ -84,6 +85,7 @@ var calm := false     # Calm effects: softer flashes
 var jolt := 0.0       # how far the ground shakes now, in world units (battle_view.gd moves the camera by it); never with Calm effects
 signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, zap, bolt or tower_hit
 var scars             # battle_scars.gd: the marks big attacks leave on the ground
+var snares            # battle_snares.gd: the Shade Imps' snares on the road
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
 var abilities         # battle_abilities.gd: the units' ability effects and status markers
@@ -113,6 +115,7 @@ func _ready() -> void:
 	rings.mmi.material_override.render_priority = -3
 	abilities = Abilities.new(self)
 	scars = Scars.new(); scars.name = "Scars"; add_child(scars)
+	snares = Snares.new(); snares.name = "Snares"; add_child(snares); snares.setup(Batch)
 
 func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
@@ -147,6 +150,7 @@ func clear() -> void:
 	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear(); jolt = 0.0
 	if abilities: abilities.clear()
 	if scars: scars.clear()
+	if snares: snares.clear()
 
 # something enormous sets its foot down, or falls: the picture shakes a little and settles
 func shake(k: float) -> void:
@@ -405,6 +409,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	_step_shots(st, sdt, rdt, units)
 	scars.calm = calm
 	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)
+	snares.update(st, units, rings, sdt, rdt)
 	abilities.frame(fxl, units, sdt, t)
 	abilities.marks(st, units, sdt, t)
 	_step_parts(_glows, sdt, rdt)

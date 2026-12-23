@@ -216,6 +216,14 @@ def charge(r):
     add(y,thump(r,.45,r.j(125,.06),44,.04,.34,200,1.),a,1.); add(y,flesh(r,.2,.8),a,.65); add(y,wood(r,.3,r.u(260,330),.11,10,.8),a,.6); add(y,metal(r,.45,r.u(800,1100),13,.3,.85,8000),a+.003,.34); add(y,click(r,2.,1200,9000),a,.55)
     add(y,wood(r,.12,r.u(700,900),.04,9,.9),a+r.u(.03,.05),.4); add(y,grit(r,.3,7,0,.22,700,2600,'wood',.02),a+.03,.25)
     return air(sat(y,1.7),.14,.5,3800)
+def snap(r):
+    # a snare: the spring lets go and two iron jaws bang shut, then the chain settles
+    s=.62; y=np.zeros(n_(s)); a=r.u(.026,.034); add(y,swish(r,a+.05,900,3600,.75,.8),0,.28); add(y,click(r,1.,2500,11000),0,.3)
+    add(y,metal(r,.3,r.u(880,1050),12,.13,.85,8500),a,.8); add(y,metal(r,.22,r.u(1500,1750),9,.08,.9,9000),a+.004,.45); add(y,click(r,2.,1400,10000),a,.8); add(y,wood(r,.1,r.u(420,500),.035,8,.8),a,.55); add(y,thump(r,.16,170,80,.018,.1,320,1.3),a,.7)
+    add(y,metal(r,.16,r.u(1000,1200),9,.06,.8,7000),a+r.u(.055,.07),.22)
+    at=a+.15
+    for k in range(r.integers(3,5)): add(y,metal(r,.07,r.u(2100,3300),6,.03,.9,9000),at,.1*(1-.18*k)); at+=r.u(.03,.06)
+    return air(sat(y,1.5),.08,.35,4500)
 def blast(r):
     # something bursting into flame: a hard bang, a ball of fire rolling up, embers
     s=1.35; y=np.zeros(n_(s)); add(y,thump(r,.6,r.j(120,.08),36,.05,.48,180,1.),0,1.); add(y,burst(r,.3,140,1800,.002,.18),0,.8); add(y,click(r,3.,700,7000),0,.4)
@@ -317,12 +325,12 @@ def ui_upgrade(r):
     return air(sat(y,1.2),.13,.5,5000)
 ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow':(bow,5),'arrowhit':(arrowhit,5),'heavy':(heavy,5),'fire':(fire,5),'fall':(fall,5),'bolt':(bolt,4),'ui_click':(ui_click,3),'ui_coin':(ui_coin,3),'ui_place':(ui_place,3),'horn':(horn,2),
  'launch':(launch,3),'crash':(crash,4),'cannon':(cannon,3),'crossbow':(crossbow,5),'rock':(rock,5),'frost':(frost,4),'storm':(storm,5),'shadow':(shadow,4),'light':(light,4),
- 'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
+ 'howl':(howl,3),'quake':(quake,3),'shield':(shield,3),'bless':(bless,2),'charge':(charge,3),'snap':(snap,4),'blast':(blast,3),'bones':(bones,3),'dive':(dive,3),'thunder':(thunder,3),'tower_hit':(tower_hit,4),'tower_fall':(tower_fall,1),
  'win':(win,1),'loss':(loss,1),'ui_hover':(ui_hover,3),'ui_confirm':(ui_confirm,2),'ui_back':(ui_back,2),'ui_page':(ui_page,3),'ui_whoosh':(ui_whoosh,2),'ui_deny':(ui_deny,2),'ui_chime':(ui_chime,1),'ui_upgrade':(ui_upgrade,3)}
 # how loud each sits beside the others, in decibels (a sword hit is 0), by the loudest tenth of a second as the ear weighs it
 BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-6,'launch':1,'cannon':4,'crash':4,
- 'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
+ 'fall':-4,'howl':-3,'quake':1,'shield':0,'bless':-5,'charge':3,'snap':1,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
  'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5}
 TUNED={}
 try:

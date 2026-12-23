@@ -70,8 +70,6 @@ class Unit:
 	var ramp: int = 0
 	var dead: bool = false
 	var hit: float = 0.0
-	var hexT: float = 0.0
-	var hexP: float = 0.0
 	var blindT: float = 0.0
 	var blindP: float = 0.0
 	var witherT: float = 0.0
@@ -111,7 +109,7 @@ class Unit:
 	var harpN: int = 0
 	var breachN: int = 0
 	var holding: bool = false
-	var stepped: bool = false
+	var snared: int = 0          # the round it last laid a snare in
 	var towerHit: bool = false
 	var dived: bool = false
 	# Beastkin and Automata: patches of fire, tunnelling, enemies already pounced on or trampled,
@@ -139,7 +137,6 @@ class Unit:
 	var trUnstoppable: bool = false
 	var trAbility: bool = false      # challenge, consecrate, howl or bristle
 	var trConsecrate: bool = false
-	var trShadowStep: bool = false
 	var trBackline: bool = false
 	var trTowerDive: bool = false
 	var trRideThrough: bool = false
@@ -163,7 +160,6 @@ class Unit:
 		if weakT > 0: weakT -= dt
 		if invT > 0: invT -= dt
 		if slowT > 0: slowT -= dt
-		if hexT > 0: hexT -= dt
 		if blindT > 0: blindT -= dt
 		if witherT > 0: witherT -= dt
 		if riteT > 0: riteT -= dt
@@ -271,7 +267,7 @@ class Building:
 # Built at the start of tick()'s unit loop: each team's living units grouped by lane position into buckets BW wide
 # (flat[team], bucket b being flat[team][start[team][b] .. start[team][b + 1]]), with every unit's position then in
 # u.p0. Units move during the loop, so drift tracks the furthest any unit has moved from its p0 since (each unit's
-# own move at the end of its turn, Set spears' knockback, Shadow step's jump); a unit within acq of the searcher now
+# own move at the end of its turn, Set spears' knockback); a unit within acq of the searcher now
 # was within acq + drift then, so the buckets covering that wider span hold every candidate. Units added during the
 # loop (n0 on in st.bySide) are checked one by one. The candidates come in a different order than st.units, so
 # pickTarget breaks distance ties by place in st.units (u.ix): the same unit the one-by-one scan picks.
@@ -646,7 +642,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	ai.merge(opts.get("ai", {}), true)
 	var st = {
 		"round": 1, "phase": "build", "t": 0.0, "units": [], "sides": sides,
-		"winner": null, "fx": [], "shots": [], "zones": [], "rubble": [], "history": {}, "history1": {},
+		"winner": null, "fx": [], "shots": [], "zones": [], "rubble": [], "snares": [], "history": {}, "history1": {},
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
@@ -1413,7 +1409,7 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"de_stormB": t.staticShield = minf(0.75, v)
 		"de_earthA": t.stoneForm = minf(0.8, v)
 		"de_earthB": t.crushDive = v
-		"de_shadowA": t.shadowStep = true
+		"de_shadowA": t.wide = true
 		"de_shadowB": t.soulFeast = v
 		"de_lightA":
 			var p = pathDef(b)
@@ -1514,8 +1510,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trRegen = truthy(t.get("regen"))
 	u.trUnstoppable = truthy(t.get("unstoppable"))
 	u.trConsecrate = truthy(t.get("consecrate"))
-	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle")) or truthy(t.get("stomp"))
-	u.trShadowStep = truthy(t.get("shadowStep"))
+	u.trAbility = truthy(t.get("challenge")) or u.trConsecrate or truthy(t.get("howl")) or truthy(t.get("bristle")) or truthy(t.get("stomp")) or truthy(t.get("snare"))
 	u.trBackline = truthy(t.get("backline"))
 	u.trTowerDive = truthy(t.get("towerDive"))
 	u.trRideThrough = truthy(t.get("rideThrough"))
@@ -1526,7 +1521,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trLure = truthy(t.get("lure"))
 	u.trTrample = truthy(t.get("trample"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
-	u.trSlow = u.trUnstoppable or u.trShadowStep or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
+	u.trSlow = u.trUnstoppable or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
 	u.trExt = u.trBackline or u.trRideThrough or u.trWings
 
 static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
@@ -1946,7 +1941,6 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if tgt.lord: m *= 1 + overtimePush(st.round)   # his life is the tower's, so overtime counts
 	if att != null:
 		if att.weakT > 0: m *= 0.75
-		if att.hexT > 0: m *= 1 - att.hexP
 		m *= terror(st, att)
 		if truthy(T.get("shieldWall")) and (att.kind == "ranged" or att.kind == "caster"): m *= 1 - float(T.shieldWall)
 		if truthy(T.get("blastShield")) and (att.pos - tgt.pos) * (1 if tgt.side == 0 else -1) >= 0: m *= 1 - float(T.blastShield)
@@ -2270,9 +2264,6 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 			for e in nearestN(st, tside, tp, 2, splashCap - 1, tgt): stun(e, float(T.clap))
 	if b.first and truthy(T.get("frostbite")): freeze(tgt, float(T.frostbite))
 	if truthy(T.get("frozenSolid")) and u.nh % 4 == 0: freeze(tgt, float(T.frozenSolid))
-	if truthy(T.get("hex")):
-		tgt.hexT = C("hexTime")
-		tgt.hexP = maxf(orf(tgt.hexP, 0.0), float(T.hex))
 	if truthy(T.get("wither")): tgt.witherT = maxf(tgt.witherT, float(T.wither))
 	if truthy(T.get("bleed")): setDot(tgt, u, done * float(T.bleed) / 3)
 	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)
@@ -2611,6 +2602,58 @@ static func abilities(st: Dictionary, u: Unit) -> void:
 		u.bristleT = C("bristleTime")
 		u.bristleCd = C("bristleEvery")
 		ab(st, "bristle", u, u, C("bristleTime"))
+	if truthy(T.get("snare")) and u.snared != st.round and foeNear(st, u, C("snareNear")): laySnare(st, u)
+
+# Snare: once a round, as the enemy comes near, a Shade Imp lays a snare where it walks. It stays there, round after round, until an
+# enemy on the ground steps in (springSnares). Not where its team has one already: the Imp walks on and tries again. A player has
+# at most snareMax of them: with one more, the oldest goes
+static func laySnare(st: Dictionary, u: Unit) -> void:
+	var mine := 0
+	for s in st.snares:
+		if s.foe == u.side: continue
+		if hyp(s.pos - u.pos, s.lat - u.lat) < C("snareGap"): return
+		if s.owner == u.owner: mine += 1
+	if mine >= int(C("snareMax")):
+		for i in st.snares.size():
+			if st.snares[i].owner == u.owner:
+				st.snares.remove_at(i)
+				break
+	u.snared = st.round
+	st.snares.append({"by": u, "owner": u.owner, "foe": 1 - u.side, "pos": u.pos, "lat": u.lat, "dmg": u.dmg * float(u.traits.snare), "wide": truthy(u.traits.get("wide"))})
+	ab(st, "snare", u, u, 0.35)
+
+# a snare lets a unit in the air or under the ground pass, and one that can't move already
+static func snaggable(e: Unit) -> bool:
+	return not e.dead and not e.flying and not (e.dugT > 0) and not (e.stunT > 0) and not (e.frozenT > 0)
+
+# the enemies on the ground that stepped in a snare: it hurts the nearest one and holds it (Wide snares: up to 3 around it), and is
+# gone. The last boss, a Titan and whoever is immune to stuns are hurt, not held. lo and hi: each team's ends on the lane
+static func springSnares(st: Dictionary, lo: Array, hi: Array) -> void:
+	var r: float = C("snareR")
+	var i := 0
+	while i < st.snares.size():
+		var s: Dictionary = st.snares[i]
+		i += 1
+		if hi[s.foe] < s.pos - r or lo[s.foe] > s.pos + r: continue
+		var best = null
+		var bd := r
+		for e in st.bySide[s.foe]:
+			if absf(e.pos - s.pos) > r or not snaggable(e): continue
+			var d := hyp(e.pos - s.pos, e.lat - s.lat)
+			if d < bd or (d == bd and best == null):
+				bd = d; best = e
+		if best == null: continue
+		i -= 1
+		st.snares.remove_at(i)
+		var hit := [best]
+		if s.wide:
+			for e in nearestN(st, s.foe, s, C("snareWideR"), 1000, best):
+				if hit.size() < int(C("splashCap")) and snaggable(e): hit.append(e)
+		for e in hit:
+			var held: bool = not e.lord and not e.trUnstoppable and not truthy(e.traits.get("titan"))
+			if held: stun(e, C("snareHold"))
+			ab(st, "snap", s.by, e, C("snareHold") if held else 0.35, {"on": e.id, "b": pt(s)})
+			dealDamage(st, s.by, e, s.dmg, s.by.dt, {})
 
 # Tunnel: near the enemy front line, once the lines have met, a Burrowback digs in and comes up behind it. True while it is underground.
 static func tunnel(st: Dictionary, u: Unit, front: Array, met: bool, dt: float) -> bool:
@@ -2787,15 +2830,6 @@ static func tick(st: Dictionary, dt: float) -> void:
 			continue
 		if u.trAbility:
 			abilities(st, u)
-		if u.trShadowStep and not u.stepped and met:
-			u.stepped = true
-			var ef = front[1 - u.side]
-			if ef != null:
-				# never back: an Imp already past the enemy front line stays
-				u.pos = maxf(u.pos, minf(L, ef + 3)) if u.side == 0 else minf(u.pos, maxf(0, ef - 3))
-				px.moved(u)
-			u.tg = null
-			u.tt = 0
 		if u.trBeast and truthy(u.traits.get("tunnel")):
 			var under = tunnel(st, u, front, met, dt)
 			px.moved(u)
@@ -2967,6 +3001,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			if pos < fr1 and not F[k] and not (u.dugT > 0): fr1 = pos
 	px.lo[0] = lo0; px.hi[0] = hi0; px.front[0] = fr0
 	px.lo[1] = lo1; px.hi[1] = hi1; px.front[1] = fr1
+	if st.snares.size(): springSnares(st, px.lo, px.hi)
 	# towers
 	for side: SideState in st.sides:
 		side.towerCd -= dt

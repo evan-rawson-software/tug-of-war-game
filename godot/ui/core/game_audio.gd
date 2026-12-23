@@ -38,8 +38,8 @@ const SCENES := {
 const MUSIC_DIR := "res://godot/ui/music/"
 # how many of one sound may play at once (3 if it isn't here), and how long before it may start again, in seconds
 const CAP := {"sword": 4, "bite": 4, "fire": 2, "heavy": 2, "fall": 2, "launch": 2, "crash": 2, "cannon": 2, "storm": 2, "shadow": 2, "light": 2,
-	"howl": 1, "quake": 1, "bless": 1, "shield": 1, "blast": 2, "charge": 1, "bones": 1, "dive": 1, "thunder": 2, "tower_hit": 2, "ui_hover": 2}
-const GAPS := {"fall": 0.12, "fire": 0.12, "storm": 0.12, "shadow": 0.1, "tower_hit": 0.18, "quake": 0.9, "howl": 1.2, "bless": 1.0, "shield": 0.5, "bones": 0.3, "dive": 0.6, "charge": 0.3, "thunder": 0.4}
+	"howl": 1, "quake": 1, "bless": 1, "shield": 1, "blast": 2, "charge": 1, "snap": 2, "bones": 1, "dive": 1, "thunder": 2, "tower_hit": 2, "ui_hover": 2}
+const GAPS := {"fall": 0.12, "fire": 0.12, "storm": 0.12, "shadow": 0.1, "tower_hit": 0.18, "quake": 0.9, "howl": 1.2, "bless": 1.0, "shield": 0.5, "bones": 0.3, "dive": 0.6, "charge": 0.3, "snap": 0.12, "thunder": 0.4}
 const BIG := ["horn", "win", "loss", "tower_fall", "thunder", "cannon", "crash", "blast", "charge"]
 
 var bank := {}          # name -> [AudioStream], its takes

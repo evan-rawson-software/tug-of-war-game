@@ -59,7 +59,6 @@ const STATUS := [
 	["markT", "Marked", "#ffb04a", "Marked by an Ember Archer: melee hits it harder."],
 	["vulnT", "Sundered", "#9fe4ff", "Armour cracked: takes more damage."],
 	["weakT", "Weakened", "#b07cff", "Rune of Weakness: deals less damage."],
-	["hexT", "Hexed", "#d99cff", "Hexed by a Shade Imp."],
 	["burnT", "Burning", "#ff7a2a", "Takes fire damage over time."],
 	["slowT", "Slowed", "#bfe6ff", "Moves and attacks slower."],
 	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],

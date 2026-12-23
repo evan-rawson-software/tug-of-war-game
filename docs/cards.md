@@ -184,7 +184,7 @@ and 38° around, cached by its look.
 Ability names the rules didn't have yet, made up for the cards: Cloak (Spymaster's Lodge), Arc (Lightning Rod),
 Dive, Regrowth (Heartwood Grove), Moonrise (Moonwell), Snipe, Undying (Bone Chill
 Obelisk). The six spawners that replaced the economy buildings (2026-12-19) use their ability names from the approved
-draft: Thunder charge, Flame spray, Quake, Hex. Since the unit abilities (approved 2026-12-19) seven units carry the
+draft: Thunder charge, Flame spray, Quake, Hex (replaced by Snare, 2026-12-23). Since the unit abilities (approved 2026-12-19) seven units carry the
 reworked abilities from that draft: Set spears (Pikeman), Challenge (Winterguard Knight), Consecrate (Paladin), Howl
 (Frost Wolf), Bristle (Ironhide), Harpoon (Wyvern Rider) and Breach shot (Dawn Cannon). The screen pieces are called the shelf, tiles, and the
 inspector.
