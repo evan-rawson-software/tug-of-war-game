@@ -1,7 +1,8 @@
 # Pictures and clips of the marks big attacks leave on the lane (battle_scars.gd), from the battle's own view and camera.
-#   godot --path . --rendering-driver opengl3 res://godot/battle/scars_demo.tscn -- --out <dir> [--mode sheet|fight|boss|strip|bench]
+#   godot --path . --rendering-driver opengl3 res://godot/battle/scars_demo.tscn -- --out <dir> [--mode sheet|fight|duels|boss|strip|bench]
 #         [--clip 8] [--at 3,8] [--zoom 0.5] [--x 0] [--calm] [--safe] [--none] [--size 1600x900]
-# sheet: every mark, fresh, cooled, and fading. fight: two armies of the attackers that leave marks. boss: the Ashen
+# sheet: every mark, fresh, cooled, and fading. fight: two armies of the attackers that leave marks. duels: the same
+# in small groups, easier to see. boss: the Ashen
 # Warlord's gate and his blows. strip: marks beside and on the Scorched Ground twist. bench: what they cost in a crowd.
 # --clip: seconds of frames, 24 a second; without it, a still at each time in --at. --none: the same without the marks.
 extends Node
@@ -87,12 +88,20 @@ func _film(from := 0) -> int:
 		view.alpha = acc / L.DT
 		view.draw(1.0 / 24.0)
 		if a.has("--follow"): view.camera.centre_on(Vector3(lerpf(float(a["--x"]), float(a["--follow"]), smoothstep(0.0, 1.0, float(f) / n)), 0, 0)); view.camera.snap()
+		var part: PackedStringArray = a.get("--part", "0/1").split("/")    # --part 1/3: this process saves every third frame
+		if secs > 0 and f % int(part[1]) != int(part[0]): continue
 		if secs > 0: await _shot("f%04d" % (from + f))
 		elif f in at: await _shot("%s_%d" % [a["--mode"], roundi(f / 2.4)])
 	return n
 
 func _fight() -> void:
 	_armies()
+	await _film()
+
+# small groups along the lane, the victims frail, so the big ones walk on and leave their marks in the open
+func _duels() -> void:
+	for q in [["Earthshaker", 41, -4.6, 3], ["Rimehorn", 35, 4.6, 3], ["Thunder Rider", 27, -1.0, 2], ["Doomflinger", 20, 1.5, 2], ["Fallen Lancer", 25, 2.0, 2], ["Grunt", 42, 0.2, 0.5], ["Grunt", 40, 1.2, 0.5], ["Pikeman", 36, 0.6, 0.6], ["Cinder Ghoul", 38, 0.0, 0.4]]: put(q[0], 0, q[1], q[2], q[3])
+	for q in [["Greater Demon", 53, 0.4, 1.2], ["Grunt", 47, -4.8, 0.6], ["Grunt", 56, -4.2, 0.6], ["Pikeman", 63, -4.4, 0.6], ["Grunt", 48, 4.4, 0.35], ["Grunt", 53, 5.0, 0.35], ["Grunt", 58, 4.2, 0.35], ["Pikeman", 64, 4.8, 0.35], ["Cinder Ghoul", 60, 0.6, 0.4], ["Cinder Ghoul", 66, -1.5, 0.4], ["Grunt", 69, 1.0, 0.6], ["Doomflinger", 80, -2.0, 1.5]]: put(q[0], 1, q[1], q[2], q[3])
 	await _film()
 
 func _armies() -> void:
@@ -126,11 +135,11 @@ func _boss() -> void:
 func _bench() -> void:
 	var names := GD.BUILDINGS.filter(func(b): return b.get("unit") != null).map(func(b): return b.unit.name)
 	for k in a["--n"].split(","):
-		for marks in [false, true, false, true]:
+		for marks in [false, true]:
 			seed(5); _empty(); view.units.clear(); view.fx.clear(); view.power.clear()
 			view.fx.scars.visible = marks
 			var us := 0; var t0 := 0; var su := 0; var worst := 0
-			for f in 80:
+			for f in 50:
 				while st.units.size() < int(k):
 					var s: int = st.units.size() % 2
 					put(names[randi() % names.size()], s, randf_range(30, 48) if s == 0 else randf_range(52, 70), randf_range(-6, 6))
@@ -138,10 +147,11 @@ func _bench() -> void:
 					while view.fx.scars.list.size() < 26: view.fx.scars.hit(["scorch", "crater", "ice", "bolt", "cleave"][randi() % 5], randf_range(-14, 14), randf_range(-5, 5), 2.4)
 				if f % 3 == 0: Sim.tick(st, L.DT)
 				view.alpha = (f % 3) / 3.0
-				if f == 30: t0 = Time.get_ticks_usec()
+				if f == 20: t0 = Time.get_ticks_usec()
 				view.draw(1.0 / 60.0)
-				if f >= 30: us += view.cpu_usec; su += view.fx.scars.usec; worst = maxi(worst, view.fx.scars.usec)
+				if f >= 20: us += view.cpu_usec; su += view.fx.scars.usec; worst = maxi(worst, view.fx.scars.usec)
 				await get_tree().process_frame
+			if marks: await _shot("crowd_" + k)
 			print("%s units, %s: marks %d, view scripts %.2f ms, marks' own %.3f ms (worst %.3f), frame %.1f ms, draw calls %d" % [k, "with marks" if marks else "no marks  ", view.fx.scars.list.size(),
-				us / 50000.0, su / 50000.0, worst / 1000.0, (Time.get_ticks_usec() - t0) / 50000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
+				us / 30000.0, su / 30000.0, worst / 1000.0, (Time.get_ticks_usec() - t0) / 30000.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)])
 	print("on ", RenderingServer.get_video_adapter_name(), " ", RenderingServer.get_current_rendering_method())
