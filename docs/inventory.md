@@ -34,6 +34,13 @@ Until 2026-12-23 the grid was 8 by 6 with 5 by 4 open. Evan: "Make the inventory
 | 10 by 6, 30 tiles | 43.0% | 9.0 | 1.7 a run | 12.6 of 30.4 | 1.3 |
 | 10 by 6, 35 tiles | 46.7% | 9.4 | 1.2 a run | 10.2 of 29.7 | 1.0 |
 
+Again at c5a851e, with battles that offer only buildings and market rerolls, 200 of the same runs each:
+
+| Grid, open at first | Runs won | Buildings owned at the end | Rewards left for lack of room | Buildings seen that no packing holds | Sold to make room | Lots of room bought |
+|---|---|---|---|---|---|---|
+| 8 by 6, 20 tiles | 40.5% | 8.2 | 2.1 a run | 29.6 of 48.2 | 3.2 | 1.8 |
+| 10 by 6, 30 tiles | 42.5% | 9.4 | 1.4 a run | 21.8 of 49.1 | 2.8 | 1.5 |
+
 - The runs won differ by less than chance does (5.6 points either way over 300 runs).
 - It is wide instead of tall: a seventh row would have needed smaller tiles in both shops, and this way its tiles are as large as before on every screen.
 - 7 by 5 open lets little more in and leaves less reason to buy room.
