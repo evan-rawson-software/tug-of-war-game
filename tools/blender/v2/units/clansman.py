@@ -14,7 +14,7 @@ from race_orcs import (PAL, rivet, band, wraps, skull, tusk_necklace, drape, fis
 from races import curve, bez
 
 V = Vector
-PAINT = dict(PAL, chalk=('#e4ddcc', 'fabric'), woad=('#3b6f8f', 'fabric'), pelt=('#8d8274', 'fur'), peltD=('#5b5148', 'fur'), peltL=('#c9bda6', 'fur'), hide=('#9a6a42', 'leather'),
+PAINT = dict(PAL, chalk=('#f3eee2', 'fabric'), woad=('#3b6f8f', 'fabric'), pelt=('#a0907a', 'fur'), peltD=('#6a5d50', 'fur'), peltL=('#ddd0b6', 'fur'), hide=('#9a6a42', 'leather'),
              skin=('#6b8440', 'skin'), skinD=('#46592a', 'skin'))
 GRIP = V((0, -0.02, -0.09))
 BONES = {
@@ -81,15 +81,15 @@ def build(u):
     # the head: chalked face under the wolf's head
     orc_head_v2(u, 'head', HC, HR, jaw='jaw', style=None, tusk_len=0.95, paint='woad', ring='brass', scars=False)
     r = HR; W = lambda x, y, z: HC + V((x, y, z)) * r
-    u.box('chalk', 'head', (1.5 * r, 0.12 * r, 0.3 * r), W(0, -0.83, -0.17), rot=(0.1, 0, 0), bevel=0.02, seg=1); u.box('chalk', 'jaw', (0.5 * r, 0.1 * r, 0.5 * r), W(0, -1.0, -0.8), bevel=0.02, seg=1)
+    u.box('chalk', 'head', (1.55 * r, 0.14 * r, 0.42 * r), W(0, -0.85, -0.12), rot=(0.1, 0, 0), bevel=0.02, seg=1); u.box('chalk', 'jaw', (0.5 * r, 0.1 * r, 0.5 * r), W(0, -1.0, -0.8), bevel=0.02, seg=1)
     hood = 'head'
     u.ball('pelt', hood, 1.22 * r, W(0, 0.2, 0.42), scale=(1.02, 1.08, 0.95), seg=11, rings=7); u.ball('peltD', hood, 1.0 * r, W(0, 0.75, 0.2), scale=(1.15, 0.8, 1.3), seg=9, rings=6)
-    u.box('pelt', hood, (0.95 * r, 1.25 * r, 0.55 * r), W(0, -0.95, 1.05), rot=(0.22, 0, 0), taper=(0.7, 0.85), bevel=0.2 * r, seg=1)        # the wolf's muzzle over his brow
-    u.box('peltL', hood, (0.5 * r, 1.0 * r, 0.16 * r), W(0, -0.95, 1.36), rot=(0.22, 0, 0), bevel=0.05 * r, seg=1); u.ball('black', hood, 0.17 * r, W(0, -1.6, 0.98), scale=(1.2, 0.8, 0.8), seg=6, rings=4)
+    u.box('pelt', hood, (0.92 * r, 1.0 * r, 0.5 * r), W(0, -0.72, 1.14), rot=(0.22, 0, 0), taper=(0.7, 0.85), bevel=0.2 * r, seg=1)        # the wolf's muzzle over his brow
+    u.box('peltL', hood, (0.5 * r, 0.85 * r, 0.16 * r), W(0, -0.72, 1.42), rot=(0.22, 0, 0), bevel=0.05 * r, seg=1); u.ball('black', hood, 0.17 * r, W(0, -1.24, 1.06), scale=(1.2, 0.8, 0.8), seg=6, rings=4)
     for sx in (-1, 1):
         u.spike('pelt', hood, W(0.62 * sx, 0.15, 1.3), W(0.92 * sx, 0.28, 2.3), 0.36 * r, n=5); u.spike('peltD', hood, W(0.62 * sx, 0.02, 1.35), W(0.88 * sx, 0.14, 2.1), 0.2 * r, n=4)      # ears
-        u.ball('glow', hood, 0.12 * r, W(0.4 * sx, -0.62, 1.32), scale=(1.3, 0.8, 0.7), seg=6, rings=4)
-        for k in range(3): u.spike('tusk', hood, W((0.34 - 0.02 * k) * sx, -0.75 - 0.32 * k, 0.86 - 0.05 * k), W((0.36 - 0.02 * k) * sx, -0.78 - 0.33 * k, 0.5 + 0.02 * k), 0.085 * r, n=4)
+        u.ball('glow', hood, 0.12 * r, W(0.42 * sx, -0.5, 1.4), scale=(1.3, 0.8, 0.7), seg=6, rings=4)
+        for k in range(3): u.spike('tusk', hood, W((0.34 - 0.02 * k) * sx, -0.66 - 0.23 * k, 0.94 - 0.04 * k), W((0.36 - 0.02 * k) * sx, -0.7 - 0.24 * k, 0.62 + 0.03 * k), 0.085 * r, n=4)
         # a plait in front of each shoulder, tied with beads
         a = W(0.85 * sx, -0.2, -0.3); c = a + V((0.05 * sx, -0.06, -0.33)); m = a.lerp(c, 0.5) + V((0.03 * sx, -0.03, 0))
         curve(u, 'hair', 'hair', bez(a, m + V((0.03 * sx, 0, 0)), c, 3), 0.045, 0.028, n=6); u.cyl('brass', 'hair', 0.045, 0.045, 0.04, m, n=7); u.cyl('woad', 'hair', 0.042, 0.042, 0.045, c + V((0, 0, 0.04)), n=7); u.spike('hair', 'hair', c, c + V((0, 0, -0.08)), 0.03, n=5)
@@ -104,7 +104,7 @@ def build(u):
     C = H['cloak']; hem = [(-0.36, 0.0), (0.36, 0.0), (0.42, -0.45), (0.37, -0.74), (0.27, -0.62), (0.2, -0.86), (0.09, -0.72), (0.0, -0.98), (-0.1, -0.74), (-0.21, -0.88), (-0.28, -0.63), (-0.38, -0.76), (-0.42, -0.45)]
     u.plate('pelt', 'cloak', [(x, z) for x, z in hem], C + V((0, 0.05, 0.05)), rot=(-0.14, 0, math.pi), thick=0.07, bevel=0.012)
     u.plate('peltD', 'cloak', [(x * 0.5, z * 0.8) for x, z in hem], C + V((0, 0.1, 0.04)), rot=(-0.14, 0, math.pi), thick=0.05, bevel=0.0)
-    tufts(u, 'pelt', 'cloak', [C + V((dx, 0.1 + 0.14 * k, 0.0 - 0.26 * k)) for k in range(3) for dx in ((-0.3, -0.1, 0.1, 0.3) if k % 2 == 0 else (-0.22, 0.0, 0.22))], lambda p: (p.x * 0.4, 0.42, -1), 0.24, 0.085)
+    tufts(u, 'pelt', 'cloak', [C + V((dx, 0.075 + 0.045 * k, 0.0 - 0.25 * k)) for k in range(3) for dx in ((-0.3, -0.1, 0.1, 0.3) if k % 2 == 0 else (-0.22, 0.0, 0.22))], lambda p: (p.x * 0.4, 0.2, -1), 0.25, 0.085)
     curve(u, 'peltD', 'cloak', bez(C + V((0, 0.2, -0.85)), C + V((0, 0.36, -1.0)), C + V((0.05, 0.42, -1.18)), 3), 0.06, 0.075, n=6)            # the tail
     # arms: bare, hide wraps, painted bands
     for sx in (-1, 1):

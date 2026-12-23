@@ -90,7 +90,7 @@ func _ready() -> void:
 	units.full_models = true   # seen close: the light copies lose their thin parts (shafts, poles, chains)
 	power = Power.new(); vp.add_child(power)
 	power.fx = fx; fx.power = power; units.power = power
-	units.shadows = fx.shadows; units.rings = fx.rings
+	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
 	cam = Camera3D.new(); vp.add_child(cam); cam.current = true
 	camera = cam
 	var cl := CanvasLayer.new(); vp.add_child(cl)

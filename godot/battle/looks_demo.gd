@@ -45,7 +45,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 func _def(slug: String) -> Dictionary:
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug: return b
 	return {}
 

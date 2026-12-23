@@ -34,7 +34,7 @@ func _initialize() -> void:
 			ok(list.has("ui_" + name), "a file for ui_%s (%s)" % [name, f.get_file()])
 	for name in ["click", "confirm", "back", "hover", "coin", "page", "place", "upgrade", "chime"]: ok(list.has("ui_" + name), "a file for ui_" + name)
 	# units: every melee unit and every summon is on the list, so no new wolf clangs like a sword
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if b.get("unit") != null and b.unit.kind == "melee": ok(Sounds.UNIT.has(b.unit.name), b.unit.name + " has a sound")
 	for k in GD.SUMMONS: ok(Sounds.UNIT.has(GD.SUMMONS[k].name), GD.SUMMONS[k].name + " has a sound")
 	print("sound test: %d checks, %d failed" % [n, bad])

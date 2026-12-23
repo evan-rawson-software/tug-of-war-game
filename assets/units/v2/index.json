@@ -58,5 +58,11 @@
   "name": "Furnace Golem",
   "group": "Automata",
   "kind": "melee"
+ },
+ {
+  "slug": "clansman",
+  "name": "Clansman",
+  "group": "Orcs",
+  "kind": "melee"
  }
 ]
