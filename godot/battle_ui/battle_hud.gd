@@ -47,6 +47,7 @@ const LEFT_W := 330.0
 const RIGHT_W := 338.0
 const CELL := 66.0
 const GAP := 6.0
+const CORNER_Y := 8.0      # a command's key and level badge sit this far down, just under a card's roll pips
 # the unit statuses the console lists: field on the unit, name, colour, what it means (docs/unit-abilities.md)
 const STATUS := [
 	["tauntT", "Challenged", "#9FD8F5", "Must fight the Winterguard Knight that challenged it."],
@@ -342,11 +343,11 @@ func _cmd_button(id: String, kind := "cmd") -> Button:
 	cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); cap.offset_top = -UI.px(19); cap.offset_bottom = -UI.px(2)
 	b.add_child(cap)
 	var key := UI.label("", 12, Color("#ffe08a"), "display", 3); key.name = "Key"
-	key.set_anchors_preset(Control.PRESET_TOP_LEFT); key.position = Vector2(UI.px(11), UI.px(8))
+	key.set_anchors_preset(Control.PRESET_TOP_LEFT); key.position = Vector2(UI.px(11), UI.px(CORNER_Y))
 	b.add_child(key)
 	var badge := UI.label("", 11, Color("#fff4d0"), "bold", 3); badge.name = "Badge"
 	badge.set_anchors_preset(Control.PRESET_TOP_RIGHT); badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	badge.offset_left = -UI.px(44); badge.offset_right = -UI.px(10); badge.offset_top = UI.px(8)
+	badge.offset_left = -UI.px(44); badge.offset_right = -UI.px(10); badge.offset_top = UI.px(CORNER_Y)
 	b.add_child(badge)
 	b.mouse_entered.connect(func(): _show_tip(b))
 	b.mouse_exited.connect(func(): _hide_tip(b))
@@ -663,7 +664,10 @@ func _cmd_refresh() -> void:
 		b.disabled = not e.enabled
 		b.modulate = Color(0.68, 0.64, 0.62) if e.get("poor", false) and not sel else Color.WHITE
 		var mark = b.get_node_or_null("RollMark")   # moves in a little, so the gold frame of the chosen card shows round it
-		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, UI.px(4) if sel else 0)
+		var inset := UI.px(4) if sel and mark else 0
+		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, inset)
+		for corner in ["Key", "Badge"]: (b.get_node(corner) as Label).position.y = UI.px(CORNER_Y) + inset   # and stay clear of its pips
+		(b.get_node("Cap") as Control).offset_top = -UI.px(19) - inset; (b.get_node("Cap") as Control).offset_bottom = -UI.px(2) - inset   # and the price of its lower edge
 		var g: Glyph = b.get_node("Glyph")
 		if e.has("pic"): (b.get_node("Pic") as TextureRect).texture = UI.icon_tex(e.pic)
 		g.kind = e.get("glyph", ""); g.dark = kind == "gold"; g.dim = not e.enabled; g.queue_redraw()
