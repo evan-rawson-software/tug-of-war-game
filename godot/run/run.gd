@@ -1374,12 +1374,9 @@ static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
 	return true
 
 static func leave(run: Dictionary) -> bool:
-	if run.phase == "start-shop": # the run begins: crowns you didn't spend are lost (Evan: "Spend it or lose it")
+	if run.phase == "start-shop": # the run begins, with the crowns you didn't spend (Evan, 2026-12-23)
 		if not canStart(run):
 			return false
-		if run.crowns:
-			log_(run, "Lost " + jstr(run.crowns) + " unspent " + NAMES().currency + ".")
-		run.crowns = 0.0
 		run.shop = null
 		run.phase = "map"
 		return true

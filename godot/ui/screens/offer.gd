@@ -63,9 +63,8 @@ func enter(_d := {}) -> void:
 		var rolls: Array = o.get("rolls") if o.get("rolls") != null else []
 		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
 		defs.append(d)
-		# its gold cost in battle on the card (Evan, 2026-12-19, after critic pass 11: "Add all three")
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "gold": int(d.cost), "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings}),
+		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
 	for i in ups.size():
 		var p = Run.entry(run, ups[i])

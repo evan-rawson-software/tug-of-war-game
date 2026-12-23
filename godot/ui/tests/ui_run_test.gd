@@ -370,16 +370,14 @@ func begin_or_buy() -> void:
 	Run.leave(main.run)
 	main.go(); await frames(3)
 
-# Begin run, and again when it asks about the crowns left
+# Begin run, with whatever crowns are left
 func begin_run() -> void:
 	var b := find_button(main.screen, "Begin run")
 	ok(b != null and not b.disabled, "the starting shop can begin the run")
 	if b == null: return
-	var asks: bool = range(main.run.shop.items.size()).any(func(i): return Run.buyBlock(main.run, i) in ["", "room"])
+	var left: float = main.run.crowns
 	b.pressed.emit(); await frames(2)
-	if asks:
-		ok(main.run.phase == "start-shop" and b.text == "Lose %d crowns?" % int(main.run.crowns), "crowns that could still buy something: the first press asks (%s)" % b.text)
-		b.pressed.emit(); await frames(2)
+	ok(main.run.phase == "map" and main.run.crowns == left, "one press begins the run, and the %d crowns left come along" % int(left))
 
 # the inventory (docs/inventory.md): moved with a mouse and with a controller, turned, set aside, saved, a building with no
 # room, selling to make some, and leaving it half done

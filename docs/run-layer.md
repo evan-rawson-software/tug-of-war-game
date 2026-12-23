@@ -4,7 +4,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 
 ## What the run does (from `docs/design-decisions.md`)
 
-- Start: a shop, The Quartermaster (Evan, 2026-12-21, in place of the starting draft): 160 crowns, 8 buildings in stock, one free reroll. You need at least one spawner to begin, and crowns you don't spend are lost ("Spend it or lose it"). The first market has two cheap Bronze buildings and one cheap relic (owner's decision after the eighth playtest); you can buy all three deals (owner's decision: "All three").
+- Start: a shop, The Quartermaster (Evan, 2026-12-21, in place of the starting draft): 160 crowns, 8 buildings in stock, one free reroll. You need at least one spawner to begin, and crowns you don't spend come along into the run (Evan, 2026-12-23: "The first shop should not be spend it or lose it", in place of 2026-12-21's "Spend it or lose it"). The first market has two cheap Bronze buildings and one cheap relic (owner's decision after the eighth playtest); you can buy all three deals (owner's decision: "All three").
 - Branching node map in two acts (Evan, 2026-12-19: "Both"): a mid-run boss stands alone on floor 7, so every path meets it, and the last stop before each boss is a rest site (17 floors). 10 to 12 battles per run, elites, the mid-run boss and the boss included (Evan, 2026-12-19: "2 more" battle floors in act two).
 - Mid-run boss: its own boss rule, rolled from the boss rules and never the final boss's. Beating it pays a relic plus a Gold building; losing it costs a life and gives the normal loss pick, like any battle before the boss.
 - Rest sites (the last stop before each boss, plus one stop on an act two floor, `sideCamps`, so a path has 3): choose one of a life back (up to 3), a free head start (as at the Tempering Anvil, within the head-start cap), or a market.
@@ -153,7 +153,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `boss` | pool 8, delay 1, mistake 0%, advantage +3 floors | The boss |
 | `advTowerHp`, `advTowerDmg` | 100, 0.5 per floor (were 150, 1; balance pass 3, "Ease the ramp") | Tougher enemy tower: extra tower life and tower damage, times the floor number. The extra gold and income were removed by the owner after the seventh playtest. |
 | enemy factions | 1 or 2 for pool 3 and 4, 2 for pool 6 and 8; at most 1 aura | How an enemy pool is rolled (spirit of `Game.rollEnemy`) |
-| `startCrowns`, `startStock`, `startRerolls` | 160, 8, 1 | The starting shop: crowns to spend (leftovers are lost when the run begins), buildings in stock, free rerolls |
+| `startCrowns`, `startStock`, `startRerolls` | 160, 8, 1 | The starting shop: crowns to spend (leftovers come along into the run), buildings in stock, free rerolls |
 | `winCrowns`, `eliteCrowns`, `lossCrowns` | 25, +30, 10 | Crowns for a normal win, extra for an elite win, for a loss |
 | `skipValue` | 15 | Crowns for skipping a 1 of 3 |
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll of an offer, and the rise for each later reroll of it; the next offer starts at 10 again |

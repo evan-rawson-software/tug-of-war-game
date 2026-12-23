@@ -258,7 +258,7 @@ static func armor_glyph(at: String) -> String:
 	return "ArmorLight" if at == "Light" else at
 
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), picture (Texture2D), still (true: the unit
+# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
@@ -319,6 +319,11 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			bb += "\n[color=#6b5638]Touching spawners also deal [b][color=#%s]+%s[/color][/b] damage (+%s per level).[/color]" % [
 				RollMark.INK[mini(5, Run.rollRank(def.get("roll")))].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k), CT.pct1(GD.CFG.supportStep * k)]
 		v.add_child(rich(bb, "InkRich"))
+	# never on the card itself, where it read as the price in crowns (Evan, 2026-12-23)
+	if o.get("gold", false):
+		var g := hbox(6, [icon(load("res://godot/battle_ui/icons/coin.svg"), 22), label("Costs %d gold in battle" % int(def.cost), "InkSmall")])
+		g.name = "GoldCost"
+		v.add_child(g)
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
 		v.add_child(paths_row(paths))

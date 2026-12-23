@@ -26,7 +26,7 @@ func run() -> bool:
 	print("reached: ", counts)
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
-		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsLost", "picks", "upgradesPicked", "skips",
+		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "upgradesPicked", "skips",
 				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "roomBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "counters", "noRoom", "soldForRoom"]:
 			ok(counts.has(k), "never exercised: " + k)
@@ -213,8 +213,8 @@ func _start_shop(r: Dictionary, g: Value.Rand) -> void:
 		ok(Run.shopBuy(r, i) and r.crowns == c0 - it[i].price and not Run.shopBuy(r, i), "a starting buy")
 		did("startBuys")
 		return
-	if r.crowns: did("crownsLost")
-	ok(Run.leave(r) and r.phase == "map" and r.crowns == 0 and r.shop == null and Run.hasSpawner(r) and r.stats.crownsEarned == 0, "the run begins with a spawner in hand and the unspent crowns gone")
+	if r.crowns: did("crownsKept")
+	ok(Run.leave(r) and r.phase == "map" and r.crowns == c0 and r.shop == null and Run.hasSpawner(r) and r.stats.crownsEarned == 0, "the run begins with a spawner in hand and the unspent crowns")
 
 func _reward(r: Dictionary, g: Value.Rand) -> void:
 	var C := Run.CFG()

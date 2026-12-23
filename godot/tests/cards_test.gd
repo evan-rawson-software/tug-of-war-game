@@ -333,11 +333,15 @@ func _counts() -> void:
 	var said := func(c: Control) -> Array: return _nodes(c).filter(func(n): return n is Label and n.name.begins_with("Brings")).map(func(n): return n.text)
 	for b in GD.BUILDINGS:
 		var brings := {b.faction: [3, 4], b.element: [1, 1]}
-		var sheet: Control = Kit.sheet(b, {"brings": brings})
+		var sheet: Control = Kit.sheet(b, {"brings": brings, "gold": true})
 		ok(said.call(sheet) == [b.faction + " 3 → 4", b.element + " 1"], "%s: the sheet says %s" % [b.id, said.call(sheet)])
+		# what it costs in battle is in the sheet and never on the card, where it read as the price in crowns (Evan, 2026-12-23)
+		var costs := func(c: Control) -> bool: return _nodes(c).any(func(n): return n is Label and str(int(b.cost)) in n.text)
+		ok("Costs %d gold in battle" % int(b.cost) in _nodes(sheet).filter(func(n): return n is Label).map(func(n): return n.text), b.id + ": its sheet says what it costs in battle")
 		sheet.free()
 		var card: Control = Tile.new().setup({"def": b, "width": 138, "brings": brings})
 		ok(said.call(card) == ["3 → 4", "1"], "%s: the card says %s" % [b.id, said.call(card)])
+		ok(not costs.call(card), b.id + ": its card shows a gold cost")
 		card.free()
 		card = Tile.new().setup({"def": b, "width": 138, "brings": {b.faction: [0, 1], b.element: [0, 1]}})
 		ok(said.call(card).is_empty(), b.id + ": a count for a tag you own none of")
