@@ -79,7 +79,7 @@ This pass also found the biggest bug so far. **Large melee units couldn't hit ea
 Range is measured from middle to middle, and bodies push each other apart until they touch. Two wide units touched while still out of each other's range, so they stood nose to nose and did nothing. (picture 1)
 
 - **Who it hit:** a Stone Titan against a Furnace Golem or a Rimehorn, and most melee units past 200 health against the last boss, a Titan or the Headsman. I had every melee unit fight every large one, alone: in 292 of 420 duels one side never landed a blow. In a crowd others push them into range, so in real fights it was partial.
-- **Since when:** it's in both builds you got today.
+- **Since when:** it's in this morning's and this afternoon's builds. The pair from this evening has the fix.
 - **What fixing it did** to runs won by the test player, 200 runs each:
 
 | | Before | With the fix |
