@@ -27,11 +27,14 @@ static func theme() -> Theme:
 		_theme_k = text_k
 	return _theme
 
-static func set_screen(sz: Vector2) -> bool:
+# sz: the screen in the layout's own units (1080 high or more, project.godot's stretch); px_high: the window in real pixels,
+# which says how small the text ends up. True when the HUD has to be built again
+static func set_screen(sz: Vector2, px_high: float) -> bool:
 	var nk := clampf(minf(sz.x / 1600.0, sz.y / 900.0), 0.9, 2.0)
-	boost = 1.14 if sz.y < 880.0 else 1.0
-	if absf(nk - k) < 0.01: return false
+	var nb := clampf(1.2 / text_k, 1.0, 1.14) if px_high < 880.0 else 1.0   # no more than the console holds: a larger Text size has it already
+	if absf(nk - k) < 0.01 and nb == boost: return false
 	k = nk
+	boost = nb
 	_boxes.clear()
 	return true
 

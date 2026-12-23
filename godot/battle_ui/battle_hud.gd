@@ -157,7 +157,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_resize)
 
 func _on_resize() -> void:
-	if UI.set_screen(get_viewport().get_visible_rect().size):
+	if UI.set_screen(get_viewport().get_visible_rect().size, get_window().size.y):
 		_build()
 		if ctl and not ctl.st.is_empty(): _build_shelf(); refresh(true)
 	else:
@@ -165,7 +165,7 @@ func _on_resize() -> void:
 
 # ---------- building the HUD ----------
 func _build() -> void:
-	UI.set_screen(get_viewport().get_visible_rect().size)
+	UI.set_screen(get_viewport().get_visible_rect().size, get_window().size.y)
 	if root: root.queue_free()
 	for b in _loose(): b.queue_free()
 	cards.clear(); _named.clear(); slots.clear(); _cmds.clear()

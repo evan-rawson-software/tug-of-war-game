@@ -102,8 +102,31 @@ func _run() -> void:
 		ok(ctl.info().picking and hud.details_paths.visible and hud.details_paths.text.contains(def.paths.A.name) and hud.details_paths.text.contains(def.paths.B.name), id + ": both paths show when it's time to pick")
 		await frames(2)
 		var used: float = hud.details.get_combined_minimum_size().y
-		ok(used <= hud.details.size.y + 1.0, "%s: the path pick fits the console (%d of %d)" % [id, used, hud.details.size.y])
+		var room: float = hud.details.get_parent().size.y
+		ok(used <= room + 1.0, "%s: the path pick fits the console (%d of %d)" % [id, used, room])
 	print("most words in the console: ", worst)
+
+	# a window as small as the Steam Deck's shows its text a little larger, and it still fits; so does Large text there
+	var UI = load("res://godot/battle_ui/ui_skin.gd")
+	var small: int = hud.income_label.get_theme_font_size("normal_font_size")
+	root.size = Vector2i(1280, 800); await frames()
+	ok(hud.income_label.get_theme_font_size("normal_font_size") > small * 1.1, "text grows in a small window (%d, %d)" % [small, hud.income_label.get_theme_font_size("normal_font_size")])
+	for tx in [1.0, 1.15]:
+		s.set_access({"text": tx}); await frames()
+		for id in GD.DEF:
+			if GD.DEF[id].get("base") != null and GD.DEF[id].base != id: continue
+			var st: Dictionary = Ctl.sample_setup(7); st.playerIds = [id]; st.opts.player.head = {}; st.opts.player.rules = {}
+			ctl.start(st); hud.start_battle()
+			ctl.side().gold = 9999.0; ctl.pick_card(id)
+			var spot: Vector2i = ctl.ok_cells().keys()[0]
+			ctl.cell_tap(spot.x, spot.y); ctl.select_building(ctl.side().placed[0].uid)
+			var b = ctl.side().placed[0]
+			while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
+			await frames()
+			ok(hud.details.get_combined_minimum_size().y <= hud.details.get_parent().size.y + 1.0, "%s: the path pick fits a small window too, text %s" % [id, tx])
+			for e in hud._cmds: ok(e == null or e.btn.get_node("Cap").get_content_width() <= e.btn.size.x, "%s: a price or caption fits its button, text %s" % [id, tx])
+	s.set_access({}); root.size = Vector2i(1920, 1080); await frames()
+	ok(UI.boost == 1.0 and hud.income_label.get_theme_font_size("normal_font_size") == small, "and is as it was in a big one")
 
 	# every copy you own is its own card, placed once: more than fit the command card come in pages
 	var Run = load("res://godot/run/run.gd"); var Mark = load("res://godot/ui/core/roll_mark.gd")
