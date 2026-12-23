@@ -121,5 +121,5 @@ func handle(e: InputEvent) -> bool:
 
 func close() -> void:
 	bag.let_go()
-	queue_free()
-	if main: main.call_deferred("focus_default")
+	if main: main.close_overlay(self)
+	else: queue_free()

@@ -9,6 +9,7 @@
 # history, the shell's pause menu holds the battle and its Quit battle counts as a loss, the Guide's battle chapter
 # runs on the battle screen's anchors, and that no script error happens anywhere.
 # Saves go to user://ui_test/ so the player's own saves are untouched.
+# One check alone, by its function's name:  ... ui_run_test.gd -- --instant --only pad_overlays
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
@@ -74,6 +75,12 @@ func _go() -> void:
 	var runs := 1 if real else 4   # one for each commander
 	var args := OS.get_cmdline_user_args()
 	if "--runs" in args: runs = int(args[args.find("--runs") + 1])
+	if "--only" in args:
+		await call(args[args.find("--only") + 1])
+		if catch.errors.size(): fails += catch.errors.size(); printerr("ERROR ", "\nERROR ".join(catch.errors.slice(0, 12)))
+		print("UI RUN TEST: only ", args[args.find("--only") + 1], ", %d failures" % fails)
+		quit(1 if fails else 0)
+		return
 	var echoes := EchoStore.on
 	if not real and not echoes: await start_shop_checks()
 	if not real and not echoes: await bag_checks()
@@ -87,6 +94,7 @@ func _go() -> void:
 	ok(echoes or not FileAccess.file_exists("user://ui_test/echoes/own.json"), "a battle was kept as an Echo while they are off")
 	if not real and not echoes:
 		await pad_smoke()
+		await pad_overlays()
 		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
 		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
 	# the screens that only open from menus
@@ -868,6 +876,115 @@ func pad_smoke() -> void:
 	ok(main.overlays.get_child_count() == 1 or main.screen_name == "standin", "pad: B on a run screen opens the pause menu")
 	if main.overlays.get_child_count():
 		await press("ui_cancel")
+	gs.pad_mode = false
+	main.to_title(); await frames(3)
+
+# ---------- the controller's focus on every screen (critic pass 18) ----------
+# a real button press, as a pad sends it
+func pad(b: JoyButton) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b; e.pressed = down
+		Input.parse_input_event(e); await frames(2)
+
+func focus() -> Control: return root.gui_get_focus_owner()
+
+# the focus is on something that is there to be pressed
+func focused() -> bool:
+	return focus() != null and focus().is_visible_in_tree() and not focus().is_queued_for_deletion()
+
+# opens a run screen with a deck of six and crowns to spend, a controller in hand
+func pad_screen(name: String) -> Control:
+	root.get_node("GameSettings").pad_mode = true
+	if name in ["title", "commander"]:
+		main.show_screen("title"); await frames(3)
+		if name == "commander": main.show_screen("commander"); await frames(3)
+		return main.screen
+	main.new_run(0, "ilvane"); await frames(2)
+	var run: Dictionary = main.run
+	if name != "start_shop":
+		run.bag.open = Bag.total()
+		for id in ["h_fire", "h_storm", "o_earth", "e_storm", "d_frost"]: Run.addToPool(run, id)
+		run.crowns = 300.0; run.shop = null
+		run.at = run.map.floors[1][0].id; run.visited = [run.at]
+		run.lives = 2
+		match name:
+			"map": run.phase = "map"
+			"offer":
+				run.phase = "reward"
+				run.offer = {"kind": "win", "buildings": ["e_storm", "d_frost", "h_fire", "u_fire", "u_storm"], "rolls": [[5, 5], [0, 0], [-5, 10], [0, 0], [0, 0]], "skipValue": 15, "canSkip": true, "gained": {"crowns": 25, "relic": null}}
+			"prize":
+				run.phase = "reward"
+				run.offer = {"kind": "win", "dare": "duel", "prize": [run.pool[1].duplicate(), run.pool[2].duplicate()], "buildings": [], "rolls": [], "skipValue": 15, "canSkip": true, "gained": {"crowns": 25, "relic": null}}
+			"shop": run.phase = "shop"; run.shop = Run.makeShop(run)
+			"camp", "camp_upgrade": run.phase = "camp"
+			"anvil": run.phase = "upgrade"
+			"smith": run.phase = "event"; run.event = {"kind": "upgrade", "title": "Smith", "text": "", "keys": Run.upgradable(run)}
+			"tag": run.phase = "event"; run.event = {"id": "banner", "kind": "retag", "title": "Banner", "text": ""}
+			"oath": run.phase = "event"; run.event = {"kind": "bargain", "id": "oath", "title": "Oath"}
+		main.go(); await frames(3)
+		if name == "camp_upgrade": main.show_screen("camp", {"upgrade": true}, true); await frames(3)
+	return main.screen
+
+const DPAD := [JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT]
+
+# an overlay keeps the focus to itself, and closing it gives the focus back to what had it
+func pad_overlays() -> void:
+	var gs: Node = root.get_node("GameSettings")
+	for name in ["title", "commander", "start_shop", "map", "offer", "shop", "camp"]:
+		await pad_screen(name)
+		await pad(JOY_BUTTON_DPAD_RIGHT)
+		var kinds := ["settings", "sheet"] if main.run.is_empty() else ["settings", "sheet", "pause", "pool"]
+		for k in kinds:
+			var was := focus()
+			ok(focused(), "pad: %s has a focus before %s opens" % [name, k])
+			match k:
+				"settings": main.open_settings()
+				"sheet": main.modal("", Control.new())
+				"pause": main.open_pause()
+				"pool": main.show_pool()
+			await frames(3)
+			var top: Control = main.top_overlay()
+			ok(focused() and top.is_ancestor_of(focus()), "pad: %s over %s has the focus" % [k, name])
+			var out := {}
+			for i in 28:
+				await pad(DPAD[(i / 7) % 4])
+				if focus() == null or not top.is_ancestor_of(focus()): out[str(focus())] = i
+			ok(out.is_empty(), "pad: the D-pad leaves %s for what is behind it on %s: %s" % [k, name, out])
+			top.default_focus().grab_focus(); await frames(1)
+			await pad(JOY_BUTTON_B)
+			ok(main.overlays.get_child_count() == 0, "pad: B closes %s on %s" % [k, name])
+			ok(focus() == was, "pad: closing %s on %s gives the focus back to %s (%s)" % [k, name, was, focus()])
+			await pad(JOY_BUTTON_DPAD_DOWN); await pad(JOY_BUTTON_DPAD_UP)
+			ok(focused(), "pad: the D-pad goes on after %s on %s" % [k, name])
+	# Settings from the pause menu, then closed: still back where it was; and a focus that is lost comes back with the D-pad
+	await pad_screen("map")
+	var node := focus()
+	await pad(JOY_BUTTON_B)
+	ok(main.top_overlay() is Control and main.top_overlay().has_method("in_battle"), "pad: B on the map opens the pause menu")
+	find_button(main.overlays, "Settings").grab_focus()
+	await pad(JOY_BUTTON_A); await frames(2)
+	ok(main.top_overlay() != null and main.top_overlay().has_method("handle"), "pad: its Settings button opens Settings")
+	await pad(JOY_BUTTON_BACK); await frames(1)
+	ok(focus() == node, "pad: and closing them comes back to the stop (%s)" % focus())
+	focus().release_focus(); await pad(JOY_BUTTON_DPAD_RIGHT)
+	ok(focused(), "pad: the D-pad brings a lost focus back")
+	# the Guide's note holds the focus too, but for what it asks you to press
+	gs.guide.done = false; gs.guide.seen = ["welcome", "startShop"]; main.instant = false
+	main.guide.on_screen("map"); await frames(4)
+	var strays := 0
+	for i in 12:
+		await pad(DPAD[i % 4])
+		if focus() == null or not main.guide.is_ancestor_of(focus()): strays += 1
+	ok(strays == 0, "pad: the D-pad stays in the Guide's note (%d)" % strays)
+	for i in 12:
+		if main.guide.chapter.steps[main.guide.step].has("until"): break
+		main.guide._next.grab_focus()
+		await pad(JOY_BUTTON_A); await frames(2)
+	ok(focus() == main.guide._target and focus() in main.screen._buttons.values(), "pad: the glowing stop it asks for takes the focus (%s)" % focus())
+	main.guide.skip_all(); await frames(2)
+	ok(focused() and main.screen.is_ancestor_of(focus()), "pad: and after the Guide the map has it")
+	main.instant = true; gs.guide.done = true
 	gs.pad_mode = false
 	main.to_title(); await frames(3)
 

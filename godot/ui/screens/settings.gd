@@ -105,8 +105,8 @@ func handle(e: InputEvent) -> bool:
 	return false
 
 func close() -> void:
-	queue_free()
-	if main: main.call_deferred("focus_default")
+	if main: main.close_overlay(self)
+	else: queue_free()
 
 func _switch(k: String) -> void:
 	if k == tab: return

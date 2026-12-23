@@ -118,7 +118,10 @@ func _ready() -> void:
 	# the inventory's pieces and the HUD's tips use z, which would draw them over whatever opens on top of them: each
 	# overlay sits above the screens and above the overlays under it, then the toasts, the Guide and the curtain
 	overlays.z_index = 30
-	overlays.child_entered_tree.connect(func(c: Node): if c is Control: c.z_index = 10 * c.get_index())
+	overlays.child_entered_tree.connect(func(c: Node):
+		if c is Control: c.z_index = 10 * c.get_index()
+		c.set_meta("focus_was", get_viewport().gui_get_focus_owner()))
+	overlays.child_exiting_tree.connect(func(_c): hold_focus.call_deferred())
 	toast_box = Kit.vbox(8)
 	toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	toast_box.offset_top = 110; toast_box.offset_left = -500; toast_box.offset_right = 500
@@ -153,7 +156,7 @@ func apply_theme() -> void:
 func _on_settings(section: String) -> void:
 	if section == "access":
 		apply_theme()
-		if battle_node != null: battle_node.set_access(battle_access())
+		if battle_node != null: battle_node.set_access(battle_access()); hold_focus()   # its HUD is built again
 
 # ---------- screens ----------
 # Asking for the screen that already shows (a reroll, a pick, a buy, a new co-op view of the same step) refreshes it in
@@ -218,10 +221,14 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		guide.on_screen(s.guide_screen)
 
 func focus_default() -> void:
+	hold_focus()
 	if not (GameSettings.pad_mode or kbd_mode):
 		return
-	if overlays.get_child_count() > 0:
-		var top := overlays.get_child(overlays.get_child_count() - 1)
+	if guide.holds_focus():
+		guide.take_focus()
+		return
+	var top := top_overlay()
+	if top != null:
 		if top.has_method("default_focus"):
 			var f = top.default_focus()
 			if f: f.grab_focus()
@@ -233,6 +240,33 @@ func focus_default() -> void:
 		else:
 			var first := _first_focusable(screen)
 			if first: first.grab_focus()
+
+# the overlay that lies on top; one that is closing no longer counts
+func top_overlay() -> Control:
+	for i in range(overlays.get_child_count() - 1, -1, -1):
+		if not overlays.get_child(i).is_queued_for_deletion(): return overlays.get_child(i)
+	return null
+
+# the focus stays on what lies on top: under the Guide's note or an open overlay nothing takes it
+func hold_focus() -> void:
+	var top := top_overlay()
+	var under: Array = [holder, hud, team_strip] + overlays.get_children()
+	if battle_node != null and battle_node.hud != null: under.append(battle_node.hud.root)
+	for c in under:
+		var free: bool = not guide.holds_focus() and (top == null or c == top)
+		c.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_INHERITED if free else Control.FOCUS_BEHAVIOR_DISABLED
+
+# an overlay closes itself with this: the focus goes back to where it was before it opened
+func close_overlay(o: Control) -> void:
+	if o.is_queued_for_deletion(): return
+	var was = o.get_meta("focus_was", null)
+	var on_top := o == top_overlay()
+	o.queue_free()
+	if not on_top: return
+	hold_focus()
+	if not (GameSettings.pad_mode or kbd_mode): return
+	if is_instance_valid(was) and was.is_visible_in_tree() and not (was is BaseButton and was.disabled): was.grab_focus()
+	else: focus_default()
 
 func _first_focusable(n: Node) -> Control:
 	for c in n.get_children():
@@ -268,11 +302,17 @@ func _input(e: InputEvent) -> void:
 func _unhandled_input(e: InputEvent) -> void:
 	if busy:
 		return
+	var top := top_overlay()
+	# whatever took the focus away (the button that had it is gone), the D-pad brings it back
+	if GameSettings.pad_mode and (battle_node == null or top != null) and get_viewport().gui_get_focus_owner() == null \
+			and ["ui_up", "ui_down", "ui_left", "ui_right"].any(func(a): return e.is_action_pressed(a)):
+		focus_default()
+		get_viewport().set_input_as_handled()
+		return
 	if guide.active():
 		if guide.handle(e):
 			get_viewport().set_input_as_handled()
 		return
-	var top: Node = overlays.get_child(overlays.get_child_count() - 1) if overlays.get_child_count() else null
 	if e.is_action_pressed("tow_settings"):
 		if top is Settings: top.close()
 		else: open_settings()

@@ -55,5 +55,5 @@ func default_focus() -> Control:
 	return _close_btn
 
 func close() -> void:
-	queue_free()
-	if main: main.call_deferred("focus_default")
+	if main: main.close_overlay(self)
+	else: queue_free()

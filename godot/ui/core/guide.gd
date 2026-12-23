@@ -81,16 +81,17 @@ func _end_chapter() -> void:
 		GameSettings.save()
 	chapter = null
 	step = -1
+	_open_target(false)
 	_target = null
 	_target_name = ""
 	_waiting_tap = false
 	visible = false
 	if _card: _card.queue_free(); _card = null
+	if main: main.focus_default()
 
 func skip_all() -> void:
 	GameSettings.guide.done = true
 	_end_chapter()
-	if main: main.focus_default()
 
 func _advance() -> void:
 	if chapter == null: return
@@ -105,7 +106,6 @@ func _advance() -> void:
 		break
 	if step >= steps.size():
 		_end_chapter()
-		if main: main.focus_default()
 		return
 	_show(steps[step])
 
@@ -158,6 +158,7 @@ func _words(t: String) -> String:
 
 func _show(s: Dictionary) -> void:
 	visible = true
+	_open_target(false)
 	_target = _find(s.target) if s.has("target") else null
 	if _target and main.screen and main.screen.has_method("bring_into_view"): main.screen.bring_into_view(_target)   # a stop far along the map
 	_target_name = s.get("target", "")
@@ -200,11 +201,25 @@ func _show(s: Dictionary) -> void:
 		_card.modulate.a = 0
 		create_tween().tween_property(_card, "modulate:a", 1.0, 0.2)
 	Kit.sfx("page")
-	if GameSettings.pad_mode or (main and main.kbd_mode):
-		if tap or s.has("until"):
-			if _target: _target.grab_focus()
-		else:
-			_next.grab_focus()
+	if _target_pressed(): _open_target(true)
+	if main: main.focus_default()
+
+# what has the controller's focus while a note is up: the note, and what it asks you to press. A step that waits for something
+# on the battlefield leaves the focus to the battle
+func holds_focus() -> bool:
+	return active() and (_target_pressed() or _next.visible)
+
+func _target_pressed() -> bool:
+	return not _next.visible and _target != null and is_instance_valid(_target)
+
+# the thing to press takes the focus although the screen round it doesn't (main.gd hold_focus)
+func _open_target(on: bool) -> void:
+	if _target != null and is_instance_valid(_target):
+		_target.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_ENABLED if on else Control.FOCUS_BEHAVIOR_INHERITED
+
+func take_focus() -> void:
+	if _target_pressed(): _target.grab_focus()
+	else: _next.grab_focus()
 
 func _layout() -> void:
 	var vp := get_viewport_rect().size
