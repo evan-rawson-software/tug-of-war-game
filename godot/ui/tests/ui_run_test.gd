@@ -337,6 +337,13 @@ func tier_checks() -> void:
 	main.run.result = "won"; main.run.phase = "over"
 	main.go(); await frames(3)
 	ok(main.screen.find_child("Unlocked", true, false) != null and main.progress.open == 1, "the win opens tier I and says so")
+	var gs: Node = root.get_node("GameSettings")
+	gs.access.text = "xlarge"; main.apply_theme()
+	main.show_screen("end", {"opened": 1}); await frames(4)
+	var box: Rect2 = main.screen.find_child("Unlocked", true, false).get_global_rect()
+	for c in main.screen.get_children():
+		if c is PanelContainer: ok(not c.get_global_rect().intersects(box), "with the largest text it still stands between the two boards")
+	gs.access.text = "normal"; main.apply_theme()
 	find_button(main.screen, "New run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "difficulty" and main.screen._sel == 1, "New run now asks, with the new tier chosen")
 	main.screen.find_child("Tier3", true, false).pressed.emit()
@@ -352,11 +359,18 @@ func tier_checks() -> void:
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(Run.tierOf(main.run) == 5 and Bag.rubble(main.run).size() == 4, "Continue keeps the tier")
 	await begin_or_buy()
-	main.run.resting = main.run.pool[0].key
+	main.run.bag.open = Bag.total()
+	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
+	main.run.resting = main.run.pool[-1].key
 	main.go(); await frames(3)
 	ok(main.hud.find_child("Resting", true, false) != null, "the top bar shows who sits out")
 	main.show_pool(); await frames(2)
-	ok(main.inventory().find_child("Resting", true, false) != null, "and so does the inventory")
+	var moon: Control = main.inventory().find_child("Resting", true, false)
+	ok(moon != null, "and so does the inventory")
+	var piece = moon.get_parent()
+	for r in 4:
+		piece.set_turn(r)
+		ok(Vector2i((moon.position + moon.size / 2.0) / piece.cell) in piece.tiles, "its moon stays on it when it is turned (%d)" % r)
 	main.overlays_close_all()
 	for row in main.run.map.floors:
 		if row[0].type in ["midboss", "boss"]:

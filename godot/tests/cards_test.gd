@@ -21,6 +21,7 @@ func run() -> bool:
 		ok(CT.short(b) == [c.name, c.text], b.id + ": the card does not show its own short text")
 	_numbers()
 	_sheets()
+	_bonus_lines()
 	_counts()
 	_footprints()
 	# the training Echoes were made under these numbers, or the game would drop them
@@ -354,6 +355,20 @@ func _counts() -> void:
 	var falls: Label = Kit.brought("Storm", [4, 3], 22)
 	ok(falls.text == "4 → 3" and not falls.has_theme_stylebox_override("normal"), "a count that falls is not on gold")
 	falls.free()
+
+# the line that says what a bonus does, on a relic and at the Turncoat's Oath: the step it brings you to, else the next one
+func _bonus_lines() -> void:
+	var T = load("res://godot/ui/core/tag_counts.gd")
+	var pct := RegEx.create_from_string("\\d+%")
+	for tag in GD.BONUS_INFO:
+		var i: Array = GD.BONUS_INFO[tag]
+		ok(T.bonus_line(tag, [1, 2]) == "[b]%s[/b], %s only: %s." % [i[0], tag, i[1]], tag + " at 2: " + T.bonus_line(tag, [1, 2]))
+		var four: String = T.bonus_line(tag, [3, 4])
+		ok(four.begins_with("[b]%s[/b], whole army: " % i[0]) and pct.search_all(i[2]).all(func(m): return m.get_string() in four) and (pct.search(i[1]) == null or not (pct.search(i[1]).get_string() in four)), "%s at 4: %s" % [tag, four])
+		ok(T.bonus_line(tag, [5, 6]) == "[b]%s[/b]: %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + T.bonus_line(tag, [5, 6]))
+		ok(T.bonus_line(tag, [2, 3]) == four.replace("[b]", "[b]At 4: ") and T.bonus_line(tag, [0, 1]).begins_with("[b]At 2: ") and T.bonus_line(tag, [6, 7]) == "" and T.bonus_now(tag, 5) == four, tag + ": the step ahead, and none after 6")
+	for r in GD.RUN.RELICS:
+		if r.get("tag"): ok(not ("bonus" in load("res://godot/run/run.gd").describeRelic(r.id)), r.name + " leaves the bonus to that line")
 
 func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads

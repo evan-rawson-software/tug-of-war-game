@@ -624,7 +624,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
-		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", [])), "scorchT": 0.0,
+		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
 	}
 	sides[1].foe = enemy
@@ -753,6 +753,17 @@ static func openedBy(side: SideState, round_n: int) -> int:
 # Ley Line: whether a building (or a ghost of one) stands on the glowing row
 static func onLey(side: SideState, b) -> bool:
 	return side.twists.has("ley") and tilesOf(b).any(func(c): return c.y == int(side.twists.ley.row))
+
+# how much the Ley Line speaks for a spot: a spawner wants the row, and as few of its tiles as it can so that more fit; auras leave it free
+static func leyPull(side: SideState, b) -> float:
+	if not side.twists.has("ley"): return 0.0
+	var on: int = tilesOf(b).filter(func(c): return c.y == int(side.twists.ley.row)).size()
+	if b.def.kind != "spawner": return -0.4 * on
+	return 2.4 - 0.4 * on if on else 0.0
+
+# how much more a building on the row is worth its gold: strength goes with the root of the damage
+static func leyWorth(side: SideState, b) -> float:
+	return sqrt(1 + float(side.twists.ley.dmg)) if onLey(side, b) else 1.0
 
 # ---------- base building ----------
 # a Turn button turns a building a quarter clockwise while placing; with shapes there are up to four ways round.
@@ -2953,8 +2964,8 @@ static func aiSpot(st: Dictionary, def: Dictionary, ei: int = 1):
 					var k: Vector2i = c + o
 					if (side.cells.has(k) or not side.unlocked.has(k)) and not cs.has(k):
 						snug += 1
+			v += leyPull(side, fake)
 			# Open Range: these want room around them, not a snug fit
-			if def.kind == "spawner" and onLey(side, fake): v += 2.0
 			if beasts: v += 0.2 * openAround(side, fake)
 			else: v += 0.05 * snug
 			v -= 0.05 * far / cs.size()
@@ -3082,15 +3093,17 @@ static func aiBuildOne(st: Dictionary, ei: int) -> void:
 					ups.append(x)
 		var opts = []
 		for d in pool:
-			if not usedUp(side, d) and cost(side, d) <= side.gold and aiSpot(st, d, ei) != null:
+			var at = aiSpot(st, d, ei) if not usedUp(side, d) and cost(side, d) <= side.gold else null
+			if at != null:
 				var sc = aiScore(st, d, info, ei)
+				if d.kind == "spawner" and side.twists.has("ley"): sc *= leyWorth(side, {"def": d, "x": at.x, "y": at.y, "rot": at.z})
 				if sc > 0:
 					opts.append([sc, d])
 		opts = ssort(opts, func(a, b): return b[0] - a[0])
 		var pick = opts[0] if opts.size() else null
 		if pick != null and opts.size() > 1 and r.next() < float(st.ai.mistake):
 			pick = opts[mini(opts.size() - 1, 1 + int(floorf(r.next() * 2)))]
-		var upv = ssort(ups.map(func(x): return [x[1] * upGain.call(x[2]) / x[0], x[2]]), func(a, b): return b[0] - a[0])
+		var upv = ssort(ups.map(func(x): return [x[1] * upGain.call(x[2]) * leyWorth(side, x[2]) / x[0], x[2]]), func(a, b): return b[0] - a[0])
 		var bestUp = upv[0] if upv.size() else null
 		var newVal: float = pick[0] / cost(side, pick[1]) if pick != null else -1.0
 		if bestUp != null and bestUp[0] > newVal:

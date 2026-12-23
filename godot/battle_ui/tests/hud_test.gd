@@ -164,6 +164,12 @@ func _run() -> void:
 	s.start(hs, {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 4, 3]]:
 		ctl.side().gold = 900.0; ctl.pick_card(x[0])
+		# the chosen card's roll frame moves in, and its key and level badge keep their place under the pips
+		await frames(1)
+		var sel_b: Button = hud.cards[x[0]].button; var other_b: Button = hud.cards["e_earth" if x[0] == "h_fire" else "h_fire"].button
+		for nm in ["Key", "Badge"]:
+			var below := func(b: Button) -> float: return b.get_node(nm).position.y - b.get_node("RollMark").position.y
+			ok(sel_b.get_node("RollMark").position.y > 0.0 and is_equal_approx(below.call(sel_b), below.call(other_b)), "%s: the %s stays clear of the pips when chosen" % [x[0], nm])
 		var before: String = ctl.info().stats
 		ctl.cell_tap(x[1], x[2]); ctl.select_building(ctl.side().placed[-1].uid)
 		ok(ctl.side().placed.size() > 0 and ctl.side().placed[-1].level == 3 and ctl.info().stats == before, x[0] + ": the hand shows its numbers at level 3 (%s, then %s)" % [before, ctl.info().stats])

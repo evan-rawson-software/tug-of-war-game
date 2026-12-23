@@ -7,6 +7,7 @@ const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
+const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 const RELIC := 48                # a relic icon's side
 
 var main: Node
@@ -16,6 +17,7 @@ var _deck: Button
 var _row: HBoxContainer          # the relic icons
 var _tier: HBoxContainer         # the difficulty tier's rules, on a run that has one
 var _rests: HBoxContainer        # the building that sits out the next battle (tier Weary Champions)
+var _run := {}
 var _shown: Array = []           # the relics the row shows
 var _known := false              # false until the first refresh, so a loaded run's relics don't all flash as new
 var _tip: PanelContainer
@@ -105,6 +107,7 @@ func refresh(run: Dictionary, inventory := _deck.visible) -> void:
 		moon.position = Vector2(36, 24); moon.size = Vector2(28, 28)
 		pic.add_child(moon)
 		_rests.add_child(pic)
+	_run = run
 	_show_relics(run.relics)
 
 # how much room the relic row takes under the bar: the screens' left column starts that much lower (screen.gd)
@@ -165,7 +168,9 @@ func _show_tip(id: String, at: Control) -> void:
 	_hide_tip()
 	var r = Run.RELIC(id)
 	var nm: String = r.name if r else id
-	var t := Kit.rich("[b]%s[/b]\n%s" % [nm, _cap(Run.describeRelic(id).trim_prefix(nm + ": "))], "InkRich")
+	var said := "[b]%s[/b]\n%s" % [nm, _cap(Run.describeRelic(id).trim_prefix(nm + ": "))]
+	if r and r.get("tag"): said += "\n" + TagCounts.bonus_now(r.tag, TagCounts.relic_brings(_run, id)[r.tag][0])
+	var t := Kit.rich(said, "InkRich")
 	t.custom_minimum_size.x = 400
 	_tip = Kit.panel("Parchment", t)
 	_tip.name = "RelicTip"

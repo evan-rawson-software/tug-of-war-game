@@ -169,8 +169,8 @@ static func chip(tex: Texture2D, text: String, variation := "", px := 30, tip :=
 	h.mouse_filter = Control.MOUSE_FILTER_PASS if tip != "" else Control.MOUSE_FILTER_IGNORE
 	return h
 
-# a screen's title on a cloth ribbon, with a line under it
-static func ribbon(title: String, sub := "", colour := "red") -> Control:
+# a screen's title on a cloth ribbon, with a line under it and, if given, something small beside its right end
+static func ribbon(title: String, sub := "", colour := "red", beside: Control = null) -> Control:
 	var v := vbox(2)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var holder := CenterContainer.new()
@@ -184,6 +184,11 @@ static func ribbon(title: String, sub := "", colour := "red") -> Control:
 	full(t)
 	t.offset_top = -4
 	r.add_child(t)
+	if beside:
+		beside.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+		beside.offset_left = 10; beside.offset_right = 10
+		beside.grow_horizontal = Control.GROW_DIRECTION_END; beside.grow_vertical = Control.GROW_DIRECTION_BOTH
+		r.add_child(beside)
 	holder.add_child(r)
 	v.add_child(holder)
 	if sub != "":

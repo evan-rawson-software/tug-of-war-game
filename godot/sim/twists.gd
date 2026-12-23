@@ -15,12 +15,17 @@ static func info(id) -> Variant:
 		if t.id == id: return t
 	return null
 
-# {id: its numbers} for a battle; an id that has left the game is dropped
-static func rules(ids: Array) -> Dictionary:
+# {id: its numbers} for a battle; an id that has left the game is dropped. The Ley Line's row comes from the enemy's seed, with random
+# numbers of its own: a run, its save and every player of a co-op battle get the same one
+static func rules(ids: Array, seed_value = 0) -> Dictionary:
 	var out := {}
 	for id in ids:
 		var t = info(id)
-		if t != null: out[id] = t.get("v", {})
+		if t == null: continue
+		out[id] = t.get("v", {})
+		if id == "ley" and not out.ley.has("row"):
+			var rows: Array = out.ley.rows
+			out.ley = out.ley.merged({"row": int(rows[int(Rng.new(int(seed_value) ^ 0x1E711E).next() * rows.size())])})
 	return out
 
 # gives the stops of act two their twists. Its own random numbers, so the rest of a seed's run stays as it was. A stop gets the twist

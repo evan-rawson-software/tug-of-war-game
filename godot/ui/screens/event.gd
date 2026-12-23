@@ -128,6 +128,9 @@ func _fill() -> void:
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_child(Kit.label(d.name, "InkHeading", true))
 	tv.add_child(Kit.hbox(8, [Kit.icon(Icons.faction(d.faction, 96), 48, d.faction), Kit.icon(Icons.element(d.element, 96), 48, d.element)]))
+	if pick.tag != null:   # what the new faction or element does for you, as on a relic
+		var line := TagCounts.bonus_line(pick.tag, TagCounts.retag_brings(main.run, pick.key, pick.axis, pick.tag, pick.tag))
+		if line != "": tv.add_child(Kit.rich(line, "InkRich"))
 	top.add_child(tv)
 	_side.add_child(top)
 	var two := Kit.hbox(18)
