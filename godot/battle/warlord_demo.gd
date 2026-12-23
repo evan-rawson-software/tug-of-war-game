@@ -122,6 +122,7 @@ func _poses() -> void:
 	view.overlay.visible = false
 	for i in 8: view.draw(0.05)
 	var r = view.units.recs[st.lord.id]
+	r.age = 9.0
 	for c in r.kind.clips:
 		for i in 7:
 			r.boss.emerged = false

@@ -161,7 +161,7 @@ func trail(r, at: float, mesh: ArrayMesh = null) -> void:
 		r.trail.set_instance_shader_parameter("elem_col", Vector3(r.look.col.r, r.look.col.g, r.look.col.b))
 		r.trail.visible = true
 	r.trail.transform = r.node.transform
-	r.trail.set_instance_shader_parameter("look", Vector4(at, maxf([0, 0, 0.6, 0.8, 1.0][r.look.stage], 0.85 if r.look.made == Looks.FLAWLESS else 0.0) * (0.5 if calm else 1.0), 1.0 if r.look.made == Looks.FLAWLESS else 0.0, 0))
+	r.trail.set_instance_shader_parameter("look", Vector4(at, (0.6 if r.kind.own else 1.0) * maxf([0, 0, 0.6, 0.8, 1.0][r.look.stage], 0.85 if r.look.made == Looks.FLAWLESS else 0.0) * (0.5 if calm else 1.0), 1.0 if r.look.made == Looks.FLAWLESS else 0.0, 0))
 
 func drop(r) -> void:
 	if r.trail == null: return

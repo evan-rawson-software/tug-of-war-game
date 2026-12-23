@@ -18,11 +18,11 @@ from race_undead import rag, chain
 from mathutils import Matrix, Euler
 
 PAINT = {
-    'iron': ('#544c52', 'metal'), 'ironD': ('#35303a', 'metal'), 'ironL': ('#766b6c', 'metal'), 'rust': ('#7a4128', 'metal'),
+    'iron': ('#474049', 'metal'), 'ironD': ('#2c2831', 'metal'), 'ironL': ('#7a6e6c', 'metal'), 'trim': ('#a3703c', 'gold'),
     'stone': ('#5a4d4d', 'stone'), 'stoneD': ('#3e3539', 'stone'), 'stoneL': ('#80706a', 'stone'),
     'mail': ('#2c2830', 'metal'), 'leather': ('#4a3026', 'leather'), 'soot': ('#1b171c', 'fabric'), 'burnt': ('#3a2226', 'fabric'),
     'ash': ('#d8d0c4', 'fur'), 'ashD': ('#a89d92', 'fur'), 'team': ('#e9e5df', 'cloth'), 'teamD': ('#c4bdb5', 'cloth'),
-    'glow': ('#ffd9a0', 'glow'), 'hot': ('#fff1cc', 'glow'),
+    'glow': ('#ff9448', 'glow'), 'hot': ('#ffe2a4', 'glow'),
 }
 BONES = biped(hip=1.4, hipx=0.33, knee=0.8, ankle=0.2, shoulder=(0.74, 0.04, 2.4), elbow=(1.0, 0.04, 1.88), hand=(1.04, -0.14, 1.36),
               chest=(0, 0.02, 1.82), body=(0, 0, 1.48), head=(0, -0.16, 2.62))
@@ -59,6 +59,14 @@ def battlement(u, mat, bone, c, r, d, k, w, h, t, gone=(), up=(0, 0, 1), lean=0.
         u.box(matB if matB and q < 1 else mat, bone, (w, t, h * q), c + o * r + ax * h * q * 0.5, rot=tuple(M.to_euler('XYZ')), bevel=0.018, seg=1, taper=(0.9, 0.9) if q >= 1 else (0.6, 0.7))
 
 
+def ember_lines(u, bone, lines, sx, w, on):
+    """Cracks with the fire showing through, on his outer side: lines of (y, z) shot inward onto the plates `on`."""
+    for ln in lines:
+        q = []
+        for a, b in zip(ln, ln[1:]): q += [(2.5 * sx, a[0] + (b[0] - a[0]) * k / 4, a[1] + (b[1] - a[1]) * k / 4) for k in range(4)]
+        decal(u, 'glow', bone, q + [(2.5 * sx, *ln[-1])], (-sx, 0, 0), w=w, on=on, lift=0.004, max_d=3)
+
+
 def crackle(u, bone, pts, dirv, w, on=None): decal(u, 'glow', bone, pts, dirv, w=w, on=on, lift=0.004)
 
 
@@ -80,14 +88,15 @@ def build(u):
     for sx, sd in ((-1, '_R'), (1, '_L')):
         lg, sh, ft = 'leg' + sd, 'shin' + sd, 'foot' + sd; L, K, F = H[lg], H[sh], H[ft]
         u.limb('mail', lg, L + V((0, 0, 0.05)), K, 0.22, 0.165, n=10)
-        shell(u, 'iron', lg, L + V((0.04 * sx, -0.02, -0.16)), 0.29, V((0.75 * sx, -0.75, 0.15)), cover=0.46, sq=(1, 1.2, 0.9), n=12)
+        cuisse = shell(u, 'iron', lg, L + V((0.04 * sx, -0.02, -0.16)), 0.29, V((0.75 * sx, -0.75, 0.15)), cover=0.46, sq=(1, 1.2, 0.9), n=12)
         shell(u, 'ironD', lg, L + V((0.04 * sx, -0.03, -0.36)), 0.255, V((0.6 * sx, -0.85, 0.0)), cover=0.42, sq=(1, 1.1, 0.9), n=12)
         u.ball('ironD', sh, 0.17, K, seg=10, rings=7)
         u.box('stone', sh, (0.26, 0.16, 0.26), K + V((0.01 * sx, -0.16, 0.06)), rot=(-0.12, 0, 0), bevel=0.03, taper=(0.8, 0.8))
         for q in (-1, 1): u.box('stoneL', sh, (0.085, 0.13, 0.1), K + V((0.01 * sx + 0.075 * q, -0.15, 0.22)), rot=(-0.12, 0, 0), bevel=0.015, seg=1)
-        loft(u, 'iron', sh, [(K + V((0, 0, -0.08)), 0.15, 0.16), (K + V((0, -0.01, -0.22)), 0.2, 0.21), (F + V((0, 0, 0.1)), 0.235, 0.25), (F + V((0, 0, 0.0)), 0.25, 0.265)], n=14, power=2.7)
-        loft(u, 'ironL', sh, [(F + V((0, 0, 0.02)), 0.262, 0.277), (F + V((0, 0, 0.08)), 0.255, 0.27)], n=14, power=2.7)
+        greave = loft(u, 'iron', sh, [(K + V((0, 0, -0.08)), 0.15, 0.16), (K + V((0, -0.01, -0.22)), 0.2, 0.21), (F + V((0, 0, 0.1)), 0.235, 0.25), (F + V((0, 0, 0.0)), 0.25, 0.265)], n=14, power=2.7)
+        loft(u, 'trim', sh, [(F + V((0, 0, 0.02)), 0.262, 0.277), (F + V((0, 0, 0.08)), 0.255, 0.27)], n=14, power=2.7)
         u.box('ironD', sh, (0.07, 0.07, 0.4), K.lerp(F, 0.55) + V((0, -0.215, 0)), rot=(0.05, 0, 0), bevel=0.02, seg=1)
+        ember_lines(u, sh, [[(-0.12, 0.66), (-0.03, 0.56), (-0.1, 0.46), (0.02, 0.36), (-0.02, 0.27)], [(-0.1, 0.46), (0.08, 0.5)]], sx, 0.04, [greave])
         fx = F.x
         loft(u, 'ironD', ft, [((fx, 0.3, 0.1), 0.16, 0.08, 0.1), ((fx, 0.08, 0.12), 0.23, 0.15, 0.12), ((fx, -0.24, 0.12), 0.25, 0.12, 0.12), ((fx, -0.46, 0.09), 0.2, 0.05, 0.09)], n=14, power=3.2)
         for i, (y, z, w) in enumerate(((-0.1, 0.235, 0.42), (-0.25, 0.2, 0.44), (-0.39, 0.155, 0.4))): u.box('iron', ft, (w, 0.16, 0.05), (fx, y, z), rot=(0.25 + 0.1 * i, 0, 0), bevel=0.018, seg=1)
@@ -153,21 +162,21 @@ def build(u):
     C = H['crown']
     u.lathe('stoneD', 'crown', [(0.27, -0.12), (0.37, -0.02), (0.39, 0.06), (0.33, 0.06), (0.2, -0.02)], C, n=14, smooth=False)
     battlement(u, 'stoneL', 'crown', C + V((0, 0, 0.05)), 0.35, (0, 0, 1), 7, 0.185, 0.25, 0.1, gone={1: 0.45, 5: 0.7}, matB='stone')
-    disc(u, 'soot', 'crown', C + V((0, 0, 0.035)), 0.33, 0.02, (0, 0, 1), n=14); disc(u, 'glow', 'flame', C + V((0, 0, 0.05)), 0.32, 0.02, (0, 0, 1), n=14)
+    disc(u, 'soot', 'crown', C + V((0, 0, 0.035)), 0.33, 0.02, (0, 0, 1), n=14); disc(u, 'glow', 'flame', C + V((0, 0, 0.05)), 0.235, 0.02, (0, 0, 1), n=14)
     tongue(u, 'flame', H['flame'] + V((0, 0, 0.03)), 0.98, k=8)
     # ---- arms: turrets on the shoulders, mail, spiked elbows, bracers like tower footings, great iron fists
     for sx, sd in ((-1, '_R'), (1, '_L')):
         a, fo, hd = 'arm' + sd, 'fore' + sd, 'hand' + sd; A, E, W = H[a], H[fo], H[hd]
         d = V((0.34 * sx, 0, 1)).normalized(); O = A + V((0.13 * sx, 0, -0.02))
         shell(u, 'ironD', a, A + V((0.1 * sx, 0, -0.17)), 0.375, V((sx, 0, 0.3)), cover=0.5, sq=(1, 1, 0.95), n=16)
-        shell(u, 'iron', a, A + V((0.1 * sx, 0, 0.0)), 0.42, V((sx, 0, 0.6)), cover=0.46, sq=(1.02, 1.02, 0.92), n=16)
+        pa = len(u.parts); shell(u, 'iron', a, A + V((0.1 * sx, 0, 0.0)), 0.42, V((sx, 0, 0.6)), cover=0.46, sq=(1.02, 1.02, 0.92), n=16)
         drum = [(0.34, 0.06), (0.325, 0.2), (0.33, 0.27), (0.42, 0.34), (0.425, 0.42), (0.34, 0.42), (0.32, 0.34)]
         u.lathe('stone', a, drum, O, rot=rot_to(d), n=14, smooth=False)
         top = O + d * 0.42
         gone = {2: 0.6} if sx < 0 else {0: 0.0, 1: 0.35, 7: 0.5}
         battlement(u, 'stoneL', a, top, 0.375, d, 8, 0.17, 0.2, 0.1, gone=gone, up=(0, -1, 0), lean=0.05, matB='stone')
         disc(u, 'soot', a, O + d * 0.35, 0.33, 0.02, d, n=14)
-        if sx < 0: disc(u, 'glow', 'blaze', O + d * 0.37, 0.32, 0.02, d, n=14)
+        if sx < 0: disc(u, 'glow', 'blaze', O + d * 0.37, 0.225, 0.02, d, n=14)
         # arrow slits lit from inside
         X, Y, D = frame3(d, (0, -1, 0))
         for k in range(5):
@@ -178,12 +187,17 @@ def build(u):
         if sx < 0: tongue(u, 'blaze', O + d * 0.4, 0.72, k=6, seed=1)
         else:      # the breach: rubble and a crack running down the drum
             for q, (x, y, z, r) in enumerate(((0.1, -0.1, 0.38, 0.09), (-0.06, 0.08, 0.38, 0.11), (0.14, 0.14, 0.4, 0.08), (-0.14, -0.08, 0.37, 0.08))): u.ball('stoneD' if q % 2 else 'stone', a, r, O + X * x + Y * y + d * z, seg=5, rings=4, smooth=False)
+        outer = u.parts[pa]; lower = u.parts[pa - 1]
+        Xo, Yo, Do = frame3(V((sx, 0, 0.6)))
+        ring(u, 'trim', a, A + V((0.1 * sx, 0, 0.0)) + Do * 0.42 * 0.92 * math.cos(0.46 * PI), 0.42 * math.sin(0.46 * PI) * 1.02, 0.026, V((sx, 0, 0.6)), seg=24, rseg=5)
+        ember_lines(u, a, [[(-0.3, 2.42), (-0.16, 2.36), (-0.2, 2.26), (-0.05, 2.2), (-0.08, 2.08), (0.05, 2.0)], [(-0.05, 2.2), (0.1, 2.26), (0.18, 2.38)], [(-0.2, 2.26), (-0.3, 2.18)]], sx, 0.045, [outer, lower])
         u.limb('mail', a, A, E, 0.175, 0.145, n=10)
         u.ball('iron', fo, 0.165, E, seg=10, rings=7); u.spike('ironL', fo, E + V((0.05 * sx, 0.08, 0.02)), E + V((0.16 * sx, 0.36, 0.1)), 0.08, n=6)
         t = (W - E).normalized()
-        loft(u, 'iron', fo, [(E + t * 0.08, 0.13, 0.13), (E + t * 0.18, 0.175, 0.175), (W - t * 0.06, 0.215, 0.215), (W - t * 0.02, 0.2, 0.2)], n=12, power=2.6)
+        brace = loft(u, 'iron', fo, [(E + t * 0.08, 0.13, 0.13), (E + t * 0.18, 0.175, 0.175), (W - t * 0.06, 0.215, 0.215), (W - t * 0.02, 0.2, 0.2)], n=12, power=2.6)
         loft(u, 'stone', fo, [(E.lerp(W, 0.72), 0.222, 0.222), (E.lerp(W, 0.92), 0.24, 0.24)], n=12, power=2.8, smooth=False)
         for k in range(3): u.box('ironL', fo, (0.05, 0.12, 0.05), E.lerp(W, 0.38 + 0.14 * k) + V((0.18 * sx, 0, 0)), bevel=0.01, seg=1)
+        ember_lines(u, fo, [[(-0.1, 1.78), (-0.02, 1.7), (-0.08, 1.62), (0.02, 1.55)]], sx, 0.035, [brace])
         # the fist: closed round a grip that points forward
         G = W + t * 0.13
         u.box('ironD', hd, (0.24, 0.3, 0.27), G, bevel=0.07); u.box('iron', hd, (0.13, 0.32, 0.17), G + V((0.1 * sx, 0, 0.04)), bevel=0.04)
@@ -269,8 +283,29 @@ def aimed(p):
     return p
 
 
+def other(b): return b[:-1] + {'R': 'L', 'L': 'R'}[b[-1]] if b[-2:] in ('_R', '_L') else b
+
+
+def flip(u):
+    """He is built and posed right-handed and then turned into his own mirror image, blade and burning turret on his left:
+    the last boss always comes from the right of the screen, so that is the side the camera sees."""
+    for o in u.parts:
+        for v in o.data.vertices: v.co.x = -v.co.x
+        o.data.flip_normals()
+        g = o.vertex_groups[0]; g.name = other(g.name)
+    B = {other(b): (other(p) if p else None, (-h[0], h[1], h[2])) for b, (p, h) in u.BONES.items()}
+    u.BONES = B; u.H = {b: V(h) for b, (p, h) in B.items()}
+
+
+def flipped(P):
+    def one(d): return {c: (v if c == 's' else (v[0], -v[1], -v[2]) if c == 'r' else (-v[0], v[1], v[2])) for c, v in d.items()}
+    out = {other(b): one(d) for b, d in P.items() if b != 'aims'}
+    out['aims'] = {other(b): (v[0], -v[1], -v[2]) for b, v in P.get('aims', {}).items()}
+    return out
+
+
 # how far the hanging things may swing: (into the body, away from it). Without this a lunge sends the cape through his legs
-HANG = {'cape': (-0.04, 0.5), 'cape2': (-0.1, 0.32), 'cape3': (-0.12, 0.36), 'tab': (-0.6, 0.06), 'tab2': (-0.6, 0.18), 'mane': (-0.12, 0.5), 'mane2': (-0.3, 0.5)}
+HANG = {'cape': (-0.04, 0.3), 'cape2': (-0.08, 0.2), 'cape3': (-0.1, 0.26), 'tab': (-0.6, 0.06), 'tab2': (-0.6, 0.18), 'mane': (-0.12, 0.5), 'mane2': (-0.3, 0.5)}
 
 
 def run(u, pose, n, loop=False):
@@ -280,7 +315,11 @@ def run(u, pose, n, loop=False):
             for b, (lo, hi) in HANG.items():
                 d = P.get(b)
                 if d and 'r' in d: d['r'] = (max(lo, min(hi, d['r'][0])),) + tuple(d['r'][1:])
-            u.key0(f, P)
+            # bent over, the cape lies along his back and falls straight from there
+            lean = max(0.0, P.get('body', {}).get('r', (0,))[0] + P.get('chest', {}).get('r', (0,))[0])
+            for b, k in (('cape', 0.16), ('cape2', 0.4), ('cape3', 0.36)):
+                d = P.setdefault(b, {}); q = d.get('r', (0, 0, 0)); d['r'] = (q[0] - k * lean, q[1], q[2])
+            u.key0(f, flipped(P))
         u.key = key
     play(u, RIG, lambda f: aimed(pose(f)), n, loop=loop, sec=SEC)
 
@@ -400,7 +439,7 @@ def act_die(u):
 
 if __name__ == '__main__':
     u = Unit('the_ashen_warlord', BONES, PAINT, tex=int(os.environ.get('TEX', '2048')))
-    build(u)
+    build(u); flip(u)
     print('HEIGHT', round(max(v.co.z for o in u.parts for v in o.data.vertices), 3), 'TRIS', u.tris())
     if os.environ.get('LOOK'): import look; look.shoot(u, os.environ['LOOK']); sys.exit()
     u.finish([('idle', act_idle, True), ('walk', act_walk, True), ('attack', act_attack, False), ('ability', act_ability, False), ('emerge', act_emerge, False), ('die', act_die, False)],

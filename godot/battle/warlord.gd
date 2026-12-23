@@ -4,7 +4,7 @@
 #   - he walks out of the burst gate once (the `emerge` clip, on real time: the battle's clock stands still then) and
 #     stands breathing until the next round starts. A battle loaded with him already out doesn't play it again.
 #   - his blows alternate: the wide sweep (`attack`) and the overhead slam (`ability`), each landing when the rules say.
-#   - he doesn't tip over at every scratch: small knocks run through his spine, and at each quarter of his life lost he
+#   - he doesn't tip over at every scratch: small knocks run through his chest and head, and at each quarter of his life lost he
 #     staggers and embers burst from him. Both fade out as a blow lands, so the blade is where it should be.
 #   - embers rise from his crown, and the dragged blade throws sparks and ash as he walks.
 # Looks only: it reads the battle and never changes it.
@@ -19,7 +19,7 @@ const ASH := Color("#6b615c")
 const GROW_IN := 0.33             # seconds of `emerge` in which he comes up to his full size, inside the smoke
 const STAGGER := 0.8              # seconds
 # how much of a knock or a stagger each bone takes: [knock, stagger] in radians, backward
-const BEND := {"spine": [0.3, 0.2], "chest": [0.45, 0.26], "head": [0.35, 0.34]}
+const BEND := {"chest": [0.7, 0.44], "head": [0.4, 0.36]}
 
 var r                             # his Rec in battle_units.gd
 var fx                            # battle_fx.gd, null in a portrait
@@ -80,7 +80,7 @@ func size() -> float:
 
 # where he is on the way, for his shadow; and whether his blade has come down where he takes his stand
 func ground() -> Vector3:
-	var p := at(r.skel.find_bone("hips"))
+	var p := at(r.skel.find_bone("body"))
 	return Vector3(p.x, 0.035, p.z)
 func stands() -> bool: return r.abil_t * FPS >= float(r.kind.marks.get("slam", 40))
 

@@ -284,6 +284,7 @@ func kind(slug: String) -> Kind:
 	var aabb := mi.get_aabb()
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
+	if k.own and sk.find_bone("crown") >= 0: k.top = sk.get_bone_global_rest(sk.find_bone("crown")).origin.y + 0.55   # his bar clears the fire
 	var rider := sk.find_bone("rhead")
 	k.crown = maxf(k.top, sk.get_bone_global_rest(rider).origin.y + 0.4 if rider >= 0 else 0.0)
 	# how far one walk cycle carries a two-legged unit: a planted foot slides back one step while the other swings
