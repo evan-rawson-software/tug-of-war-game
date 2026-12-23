@@ -91,6 +91,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	for k in opts: o[k] = opts[k]
 	record = o.get("record")
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
+	_sold.clear()
 	battle_n += 1
 	sel_card = s.playerIds[0] if s.playerIds.size() else ""
 	sel_uid = 0; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
@@ -423,7 +424,7 @@ func sell() -> bool:
 	if net != null:
 		net.battle_request("sell", [uid])
 		return false
-	var ok := Sim.sell(st, me, uid)
+	var ok := _sell(me, uid)
 	if ok: acted.emit("sell", uid)
 	sel_uid = 0; hint = ""
 	changed.emit()
@@ -477,7 +478,7 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 				if def != null: _after_place(nb, def)
 				return ok
 		"sell":
-			ok = Sim.sell(st, si, args[0])
+			ok = _sell(si, args[0])
 			if mine and ok:
 				acted.emit("sell", args[0])
 				if sel_uid == args[0]: sel_uid = 0
@@ -866,6 +867,7 @@ func unit_info() -> Dictionary:
 	if u.side == 0 and u.src and u.owner < st.sides.size(): src = Sim.byUid(st.sides[u.owner], u.src)
 	var whose := "Ally" if u.side == 0 else "Enemy"
 	if players() > 1 and u.side == 0: whose = "Yours" if u.owner == me else "Ally"
+	var from := _maker(u)
 	var hp := "%d/%d" % [clampi(ceili(u.hp), 0, roundi(u.maxHp)), roundi(u.maxHp)]
 	var def := def_of_unit(u.name)
 	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
@@ -876,7 +878,24 @@ func unit_info() -> Dictionary:
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
 	return {"name": u.name, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
-		"ref": u, "statuses": statuses(u)}
+		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty(), "roll": from.get("roll")}
+
+# the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a
+# boss, and an enemy whose buildings don't roll
+func _maker(u) -> Dictionary:
+	if u.summon or u.lord or not u.src or u.owner >= st.sides.size(): return {}
+	var s = st.sides[u.owner]
+	if u.side != 0 and not s.placed.any(func(x): return x.def.get("roll") != null): return {}
+	var b = Sim.byUid(s, u.src)
+	return b.def if b != null else _sold.get(Vector2i(u.owner, u.src), {})
+
+# sells, and remembers what it was: its units may still be on the lane
+var _sold := {}                   # (owner, uid) -> its definition
+func _sell(si: int, uid: int) -> bool:
+	var b = Sim.byUid(st.sides[si], uid)
+	var ok := Sim.sell(st, si, uid)
+	if ok: _sold[Vector2i(si, uid)] = b.def
+	return ok
 
 # the building that sends out this kind of unit ({} for a summoned one)
 func def_of_unit(unit_name: String) -> Dictionary:

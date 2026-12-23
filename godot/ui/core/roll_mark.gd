@@ -4,6 +4,7 @@
 # a card, an inventory tile or a battle button; it takes no mouse. Used only for buildings that are, or could be, yours.
 #   RollMark.new().setup(def.get("roll"))                    a frame and pips along the bottom edge
 #   RollMark.new().setup(roll, {"pip": 5, "line": 2})        smaller, for tiles and buttons
+#   RollMark.new().setup(roll, {"line": 0})               the pips alone (pips_size() is the room they need)
 #   o: pip (size of one pip), line (frame width, 0: none), radius, pips_top (pips along the top edge instead),
 #      loops (closed outlines to frame in place of the rectangle, for the inventory's shapes), pips_in (the part the pips sit in)
 extends Control
@@ -35,6 +36,18 @@ func setup(roll, o := {}) -> Control:
 	set_process(rank == HOLO)
 	if not resized.is_connected(queue_redraw): resized.connect(queue_redraw)
 	return self
+
+# the same mark for another roll
+func show_roll(roll) -> void:
+	var r := Run.rollRank(roll)
+	if r == rank: return
+	rank = r
+	set_process(rank == HOLO)
+	queue_redraw()
+
+# the room the pips need when they stand alone (line 0)
+func pips_size() -> Vector2:
+	return Vector2(pip * (1.35 * (COLS.size() - 1) + 2.4), pip * 1.9)
 
 # the rank's name (RUN_CFG.rollRanks), for tooltips
 static func title(roll) -> String:

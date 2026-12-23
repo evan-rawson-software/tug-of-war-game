@@ -123,6 +123,8 @@ var unit_card: Control
 var unit_stats: RichTextLabel
 var unit_does: RichTextLabel
 var unit_title: RichTextLabel
+var unit_roll: RollMark             # how well its building rolled: the pips of the building's card
+var unit_whose: RichTextLabel
 var status_row: HFlowContainer
 var banner: Control
 var banner_lbl: Label
@@ -237,7 +239,11 @@ func _build() -> void:
 	unit_card.set_anchors_preset(Control.PRESET_FULL_RECT); unit_card.mouse_filter = Control.MOUSE_FILTER_IGNORE; unit_card.visible = false
 	unit_card.alignment = BoxContainer.ALIGNMENT_CENTER
 	mstack.add_child(unit_card)
-	unit_title = UI.rich(19, P.TEXT, 3); unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF; unit_card.add_child(unit_title)
+	var top := HBoxContainer.new(); top.name = "Top"; top.add_theme_constant_override("separation", UI.px(12)); top.mouse_filter = Control.MOUSE_FILTER_IGNORE; unit_card.add_child(top)
+	unit_title = UI.rich(19, P.TEXT, 3); unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF; top.add_child(unit_title)
+	unit_roll = RollMark.new(); unit_roll.setup(null, {"pip": UI.px(8), "line": 0.0}); top.add_child(unit_roll)
+	unit_roll.custom_minimum_size = unit_roll.pips_size(); unit_roll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	unit_whose = UI.rich(19, P.TEXT, 3); unit_whose.autowrap_mode = TextServer.AUTOWRAP_OFF; top.add_child(unit_whose)
 	unit_stats = _stats_line(); unit_card.add_child(unit_stats)
 	unit_does = UI.rich(16, Color("#e6dcc6"), 2); unit_card.add_child(unit_does)
 	status_row = _chip_row(); status_row.name = "Statuses"; unit_card.add_child(status_row)
@@ -750,12 +756,15 @@ func _unit_refresh() -> void:
 	if u.is_empty(): return
 	if u.get("dead", false):
 		unit_title.text = "[color=#b8ad99]Unit killed.[/color]"
-		unit_stats.text = ""; unit_does.text = ""
+		unit_stats.text = ""; unit_does.text = ""; unit_whose.text = ""; unit_roll.visible = false
 		_fill_chips(status_row, [])
 		return
 	if u.has("ref") and view: portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
-	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]  [color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [UI.px(20 * UI.text_k), u.name, tag_col, u.whose, u.kills]
+	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.px(20 * UI.text_k), u.name]
+	unit_whose.text = "[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [tag_col, u.whose, u.kills]
+	unit_roll.visible = u.rolled
+	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
 	unit_does.text = u.ability
 	unit_does.visible = u.ability != ""
