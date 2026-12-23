@@ -120,6 +120,10 @@ func mark(r, rr: float, top: float, fade: float) -> void:
 	if many >= 1.0 and not r.kind.own:   # (the last boss throws his own embers)
 		motes.add(Vector3(r.x, 0.05 + (0.8 if r.type == "flyer" else 0.0), r.z), rr * 1.25, top * 1.05, k.col, 1.0, float(r.id % 101) / 101.0, k.el, floorf(many), fade * (0.55 if calm else 0.9))
 
+# a shock ring on the ground
+func ring(p: Vector3, size: float, c: Color) -> void:
+	if not calm: _shocks.append([Vector3(p.x, 0.07, p.z), 0.0, size, c])
+
 # how many units are about a place, weighted by how much of each patch is close by
 func _around(x: float, z: float) -> float:
 	var fx_ := x / CELL - 0.5; var fz := z / CELL - 0.5
@@ -180,10 +184,6 @@ func fall(r, top: float) -> void:
 		var a := randf() * TAU
 		fx._emit(fx._glows, fx.GLOW_CAP, Vector3(r.x + cos(a) * 0.35, top * (0.15 + 0.6 * randf()), r.z + sin(a) * 0.35), Vector3(cos(a) * 0.5, 1.0 + randf() * 0.9, sin(a) * 0.5), 0.9 + randf() * 0.7, 0.1 + 0.015 * s, 0.02, r.look.col, 0.95, 0.4, 0.6)
 	if s >= 3 and not calm: _shocks.append([Vector3(r.x, 0.07, r.z), 0.0, 0.8 + 0.5 * (s - 2), r.look.col])
-
-# a shock ring on the ground
-func ring(p: Vector3, size: float, c: Color) -> void:
-	if not calm: _shocks.append([Vector3(p.x, 0.07, p.z), 0.0, size, c])
 
 var _shocks: Array = []                    # [place, age, size, colour]
 var _pillars: Array = []                   # [place, age, colour]
