@@ -14,6 +14,11 @@ const ACTIONS := ["idle", "walk", "attack", "die"]
 # the units with an ability move (the 'ability' clip, played when the battle signals the ability) and how long each may run
 const ABILITY := {"pikeman": 0.6, "winterguard_knight": 0.7, "paladin": 0.9, "frost_wolf": 0.9, "ironhide": 0.5, "wyvern_rider": 0.7, "dawn_cannon": 0.7}
 
+# the last boss, one of him and seen big, has more triangles and a finer texture in his light copy than a unit of a crowd, and
+# a sixth action, 'emerge': he comes out of his gate (godot/battle/warlord.gd)
+const BOSS := "the_ashen_warlord"
+const BOSS_LIGHT := [12000, 2400 * 1024]
+
 var dir := "res://assets/units"
 var units := {}   # slug -> its numbers in game_data.json
 var bu: Node3D    # the drawing code, for its attack timing
@@ -138,12 +143,14 @@ func _warband(slug: String) -> bool:
 	var L: Model = got.get("light")
 	if F == null: print("note: ", who, " has a light copy but no full model" if L else " did not read")
 	if L:
-		ok(L.tris <= 3200, "%s: light model has %d triangles" % [who, L.tris])
-		ok(L.bytes <= 700 * 1024, "%s: light model is %d bytes" % [who, L.bytes])
+		var most: Array = BOSS_LIGHT if slug == BOSS else [3200, 700 * 1024]
+		ok(L.tris <= most[0], "%s: light model has %d triangles" % [who, L.tris])
+		ok(L.bytes <= most[1], "%s: light model is %d bytes" % [who, L.bytes])
 		if F: _same_moves(who, F, L)
 	elif F: print("note: ", who, " has no light copy yet (the battles draw its Classic model)")
 	if L == null and F == null: return false
 	_timing(who, slug, L if L else F, hit)
+	if slug == BOSS: _boss(who, L if L else F, meta)
 	_list(who, F, L, hit)
 	# about as tall as its Classic model (the battle is laid out around those heights)
 	var old := Model.new()
@@ -151,6 +158,19 @@ func _warband(slug: String) -> bool:
 	var top: float = (L if L else F).top
 	if old.err == "" and absf(top / old.top - 1) > 0.15: print("note: %s stands %.2f m, Classic %.2f m" % [who, top, old.top])
 	return L != null
+
+# the last boss's way out of his gate: it starts behind his place, at the gate, ends in his stance, and its great moments lie in it;
+# and his other blow is as long as his interval allows, with the blade in his `weapon` bone
+func _boss(who: String, m: Model, meta: Dictionary) -> void:
+	ok(m.clips.has("emerge") and m.clips.has("ability"), who + " lacks his emerge or his second blow")
+	ok("weapon" in m.bones, who + " has no weapon bone")
+	if not m.clips.has("emerge"): return
+	var E: Dictionary = m.clips.emerge
+	var hips := m.bones.find("hips")
+	ok(E.origin[0][hips].z < -1.2, "%s comes out %.2f m behind his place, not from the gate" % [who, -E.origin[0][hips].z])
+	var d := _apart(E.origin[E.n - 1], m.clips.idle.origin[0], range(m.bones.size()))
+	ok(d <= 0.25, "%s: emerge ends %.2f m from the idle stance" % [who, d])
+	for k in ["slam", "roar"]: ok(meta.get(k, 0) > 0 and meta[k] < E.n, "%s: the meta's %s is not in emerge" % [who, k])
 
 # one model (full or light) on its own: rigid, painted, team cloth, sane bones and poses, on the ground, a sane height,
 # and (archers and siege engines) a bone for its shots to leave from
@@ -179,7 +199,7 @@ func _same_moves(who: String, F: Model, L: Model) -> void:
 	var to := F.bones.map(func(b): return L.bones.find(b))
 	for i in to.size(): ok(to[i] >= 0, "%s: light model lacks bone %s" % [who, F.bones[i]])
 	var worst := 0.0
-	for a in ACTIONS + ["ability"]:
+	for a in ACTIONS + ["ability", "emerge"]:
 		var f = F.clips.get(a)
 		var l = L.clips.get(a)
 		ok((f != null) == (l != null), "%s: %s is in the %s model but not the %s one" % ([who, a] + (["full", "light"] if f != null else ["light", "full"])))
@@ -278,7 +298,7 @@ class Model:
 		for i in BU.LAUNCH:
 			if launch == "" and i in bones: launch = i
 		_geometry(J.meshes[nodes[mi].mesh].primitives)
-		if err == "": _bake(nodes, skin, ["idle"] if rest else ACTIONS + ["ability"])
+		if err == "": _bake(nodes, skin, ["idle"] if rest else ACTIONS + ["ability", "emerge"])
 		if err != "": return
 		var stand: Array = clips.idle.skin[0]
 		var s := span(stand)
@@ -408,7 +428,7 @@ class Model:
 				clip.origin.append(PackedVector3Array(skin.joints.map(func(j): return world[j].origin)))
 				if a.name == "ability" or a.name == "idle" and f == 0: clip.skin.append(range(bones.size()).map(func(b): return world[skin.joints[b]] * bind[b]))
 		for a in wanted:
-			if not clips.has(a) and a != "ability": return _no("the model has no \"%s\" action" % a)
+			if not clips.has(a) and not a in ["ability", "emerge"]: return _no("the model has no \"%s\" action" % a)
 
 	static func _local(p: Dictionary) -> Transform3D:
 		return Transform3D(Basis(p.rotation.normalized()) * Basis.from_scale(p.scale), p.translation)

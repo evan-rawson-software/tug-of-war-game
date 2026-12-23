@@ -117,7 +117,7 @@ func mark(r, rr: float, top: float, fade: float) -> void:
 	var grow := minf(1.0, r.age / 0.35)
 	rings.add(Vector3(r.x, 0.045, r.z), rr * 3.1 * grow, 1.0, k.col, float(r.side), k.stage, 1.0 if k.path == "A" else (2.0 if k.path == "B" else 0.0), fade * lerpf(0.7, 1.0, thin), float(r.id % 63) * 0.1)
 	var many: float = COUNT[k.stage] * (0.4 if calm else thin * (1.0 - 0.7 * r.crowd))
-	if many >= 1.0:
+	if many >= 1.0 and not r.kind.own:   # (the last boss throws his own embers)
 		motes.add(Vector3(r.x, 0.05 + (0.8 if r.type == "flyer" else 0.0), r.z), rr * 1.25, top * 1.05, k.col, 1.0, float(r.id % 101) / 101.0, k.el, floorf(many), fade * (0.55 if calm else 0.9))
 
 # how many units are about a place, weighted by how much of each patch is close by
@@ -131,13 +131,15 @@ func end() -> void:
 
 # ---------- trails ----------
 # the ribbon of unit r's blow: at 0..1 through its sweep (outside that: let go)
-func trail(r, at: float) -> void:
+# (mesh: another blow's than its attack's)
+func trail(r, at: float, mesh: ArrayMesh = null) -> void:
 	if at < 0.0 or at > 1.6:
 		drop(r); return
 	if r.trail == null:
-		if _trails.is_empty() or r.kind.fit == null or r.kind.fit.trail == null: return
+		if mesh == null and r.kind.fit != null: mesh = r.kind.fit.trail
+		if _trails.is_empty() or mesh == null: return
 		r.trail = _trails.pop_back()
-		r.trail.mesh = r.kind.fit.trail
+		r.trail.mesh = mesh
 		r.trail.set_instance_shader_parameter("elem_col", Vector3(r.look.col.r, r.look.col.g, r.look.col.b))
 		r.trail.visible = true
 	r.trail.transform = r.node.transform
@@ -178,6 +180,10 @@ func fall(r, top: float) -> void:
 		var a := randf() * TAU
 		fx._emit(fx._glows, fx.GLOW_CAP, Vector3(r.x + cos(a) * 0.35, top * (0.15 + 0.6 * randf()), r.z + sin(a) * 0.35), Vector3(cos(a) * 0.5, 1.0 + randf() * 0.9, sin(a) * 0.5), 0.9 + randf() * 0.7, 0.1 + 0.015 * s, 0.02, r.look.col, 0.95, 0.4, 0.6)
 	if s >= 3 and not calm: _shocks.append([Vector3(r.x, 0.07, r.z), 0.0, 0.8 + 0.5 * (s - 2), r.look.col])
+
+# a shock ring on the ground
+func ring(p: Vector3, size: float, c: Color) -> void:
+	if not calm: _shocks.append([Vector3(p.x, 0.07, p.z), 0.0, size, c])
 
 var _shocks: Array = []                    # [place, age, size, colour]
 var _pillars: Array = []                   # [place, age, colour]

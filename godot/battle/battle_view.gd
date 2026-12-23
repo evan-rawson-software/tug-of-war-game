@@ -123,8 +123,8 @@ func show_battle(st: Dictionary) -> void:
 	field.refresh_art()
 	units.prefetch(st)
 	for tw in field.towers: tw.erase("hp"); tw.erase("chip")
-	_gate_t = -1.0
-	field.towers[1].crystal.visible = true
+	_gate_t = -1.0 if st.get("lord") == null else GATE_TIME   # a battle loaded with him already out: no second burst
+	field.towers[1].crystal.visible = st.get("lord") == null
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:
