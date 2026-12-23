@@ -272,22 +272,25 @@ func sync() -> void:
 	else: (_slab_mine.get_node("Lamp") as OmniLight3D).light_energy = 0.0 if s.mine == 0 else 0.6 + 0.15 * s.mine
 	_refresh_marks()
 
-# the Ley Line twist: a strip of light over the open tiles of its row
+# the Ley Line twist: a strip of light over its whole row, fainter where the tiles aren't open yet, so you can plan for it
 func _sync_ley(s) -> void:
-	if _ley: _ley.queue_free(); _ley = null
-	if not s.twists.has("ley"): return
+	if not s.twists.has("ley"):
+		if _ley: _ley.queue_free(); _ley = null
+		return
 	var y := int(s.twists.ley.row)
-	var xs := []
-	for x in gw: if s.unlocked.has(Vector2i(x, y)): xs.append(x)
-	if xs.is_empty(): return
-	_ley = MeshInstance3D.new(); _ley.name = "LeyLine"
-	var pm := PlaneMesh.new(); pm.size = Vector2(xs[-1] - xs[0] + 1, 1.0)
-	_ley.mesh = pm
-	var m := ShaderMaterial.new(); m.shader = LEY_SHADER
-	_ley.material_override = m
-	_ley.position = Vector3((tx(xs[0]) + tx(xs[-1])) / 2.0, TOP + 0.03, tz(y))
-	_ley.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(_ley)
+	if _ley == null:
+		_ley = MeshInstance3D.new(); _ley.name = "LeyLine"
+		var pm := PlaneMesh.new(); pm.size = Vector2(gw, 1.0)
+		_ley.mesh = pm
+		var m := ShaderMaterial.new(); m.shader = LEY_SHADER
+		_ley.material_override = m
+		_ley.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(_ley)
+	_ley.position = Vector3(0, TOP + 0.03, tz(y))
+	var open := 0
+	for x in gw: if s.unlocked.has(Vector2i(x, y)): open |= 1 << x
+	_ley.material_override.set_shader_parameter("tiles", gw)
+	_ley.material_override.set_shader_parameter("open", open)
 
 # every building's model gone, to be made again by the next sync() (a new battle, other team colours)
 func clear_models() -> void:

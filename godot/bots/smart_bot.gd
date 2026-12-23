@@ -85,7 +85,7 @@ static func spot(side: Sim.SideState, def: Dictionary, carry) -> Variant:
 					if aura and n.def.kind == "spawner": v += 2.0 + (6.0 if carry != null and is_same(n, carry) else 0.0)
 					elif not aura and n.def.kind == "aura" and not Sim.has_same(real, n): v += 2.0
 				if carry != null and not aura and Sim.has_same(real, carry): v -= 1.5
-				if Sim.onLey(side, g): v += -1.0 if aura else 2.5
+				v += 1.2 * Sim.leyPull(side, g)
 				v -= 0.05 * (absf(x + (g.w - 1) / 2.0 - mx) + absf(y + (g.h - 1) / 2.0 - my))
 				if v > bs:
 					bs = v; best = [x, y, rot]
@@ -165,7 +165,7 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 			if b.def.kind != "spawner": continue
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold: continue
-			var gain: float = (power(b.def, b.level + 1) - power(b.def, b.level)) * o.up
+			var gain: float = (power(b.def, b.level + 1) - power(b.def, b.level)) * o.up * Sim.leyWorth(side, b)
 			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / c * ring.call(b.def), up.call(b)])
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "aura": continue
