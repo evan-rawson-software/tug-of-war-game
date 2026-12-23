@@ -294,8 +294,10 @@ func _play() -> void:
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
 						main.screen._buy(i); bought = true; break
-				if not bought: find_button(main.screen, "Leave market").pressed.emit()
-				await _settle()
+				if bought: await _settle()
+				else: # (another player's step can bring a new view before the host has this one)
+					find_button(main.screen, "Leave market").pressed.emit()
+					await _wait_for(func(): return main.run.get("phase") != "shop")
 			"event":
 				var s = main.screen
 				if run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
