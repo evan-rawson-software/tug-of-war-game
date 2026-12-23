@@ -58,7 +58,8 @@ static func plan(def: Dictionary, path = null) -> Array:
 
 static func play(def: Dictionary, path := "") -> Dictionary:
 	var id: String = Sim.base_id(def)
-	return PLAYS[id.get_slice("_", 0)].PLAYS.get(id + path, {})
+	var by: Variant = PLAYS.get(id.get_slice("_", 0))
+	return by.PLAYS.get(id + path, {}) if by != null else {}
 
 # where my unit stops to strike: its own range for those who fight close, nearer than in battle for those who shoot
 static func reach(rng: float) -> float:

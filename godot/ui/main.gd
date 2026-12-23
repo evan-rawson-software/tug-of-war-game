@@ -33,7 +33,7 @@ const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
 const SCREENS := {
 	"muster": preload("res://godot/ui/screens/muster.gd"),
 	"title": preload("res://godot/ui/screens/title.gd"),
-	"difficulty": preload("res://godot/ui/screens/difficulty.gd"),
+	"commander": preload("res://godot/ui/screens/commander.gd"),
 	"offer": preload("res://godot/ui/screens/offer.gd"),
 	"map": preload("res://godot/ui/screens/map.gd"),
 	"shop": preload("res://godot/ui/screens/shop.gd"),
@@ -70,7 +70,7 @@ var screen: Control = null
 var screen_name := ""
 var sel_node = null                # the map stop being scouted
 var chronicle := Chronicle.new()
-var progress := Progress.new()     # the difficulty tiers this player has opened
+var progress := Progress.new()     # the difficulty tiers this player has opened with each commander
 var echo_store: EchoStore
 var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
@@ -189,7 +189,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	var m: String = s.music()
 	if m != "": GameAudio.music(m)
 	# Steam rich presence (README: #Status_Menu, #Status_Map; the battle screen sets #Status_Battle)
-	SteamService.show_status("Menu" if run.is_empty() or name in ["title", "history", "muster", "difficulty"] else ("Battle" if name == "standin" else "Map"))
+	SteamService.show_status("Menu" if run.is_empty() or name in ["title", "history", "muster", "commander"] else ("Battle" if name == "standin" else "Map"))
 	if fade:
 		var tw2 := create_tween()
 		tw2.tween_property(curtain, "color:a", 0.0, 0.22)
@@ -447,18 +447,17 @@ func saved_summary() -> Dictionary:
 	return s
 
 # ---------- the run: starting, continuing, routing ----------
-# the New run buttons: the difficulty is asked once there is one to choose
+# the New run buttons: first who leads it and how hard it is
 func start_new() -> void:
-	if progress.open == 0: new_run()
-	else: show_screen("difficulty")
+	show_screen("commander")
 
-func begin_tier(tier: int) -> void:
-	progress.choose(tier)
-	new_run(tier)
+func begin(leader: String, tier: int) -> void:
+	progress.choose(leader, tier)
+	new_run(tier, leader)
 
-func new_run(tier := 0) -> void:
+func new_run(tier := 0, leader = null) -> void:
 	var seed_v := randi() % 1000000000
-	run = Run.newRun(seed_v, tier)
+	run = Run.newRun(seed_v, tier, leader)
 	sel_node = null
 	BattleCtl.new_game()
 	chronicle.start_run(run)

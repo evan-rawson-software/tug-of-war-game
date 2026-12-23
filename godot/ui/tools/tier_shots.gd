@@ -1,4 +1,4 @@
-# Screenshots of the difficulty tiers: the choice, the unlock, and each rule where it shows (not a test). Needs a display:
+# Screenshots of the difficulty tiers: the unlock, and each rule where it shows (not a test; the choice is in commander_shots.gd). Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/tier_shots.gd -- --instant --out /some/dir [--only name] [--size 1280x800] [--text 1.3]
 extends SceneTree
@@ -46,13 +46,6 @@ func _go() -> void:
 	root.add_child(main)
 	main.chronicle.clear_all()
 	await create_timer(0.4).timeout
-	main.progress.open = 3; main.progress.last = 2
-	if want("choice"):
-		main.show_screen("difficulty", {}, true); await shot("tier_choice")
-	if want("first"):
-		main.progress.open = 1; main.progress.last = 1
-		main.show_screen("difficulty", {}, true); await shot("tier_choice_first")
-	main.progress.open = 5
 	main.run = Run.newRun(424242, 5)
 	main.chronicle.start_run(main.run)
 	if want("start"):
@@ -73,7 +66,7 @@ func _go() -> void:
 		main.go(); main.show_pool(); await shot("tier_inventory")
 		main.overlays_close_all()
 	if want("end"):
-		main.progress.open = 0
+		main.run.commander = "magra"
 		main.run.tier = 0
 		main.run.battles = {"won": 10, "lost": 1}
 		main.run.result = "won"; main.run.phase = "over"

@@ -14,7 +14,8 @@ const GLY := {
 	"aura": "M12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4",
 	"relic": "M12 2L20 9 12 22 4 9z M4 9h16M12 2L9 9l3 13 3-13z", "walls": "M3 21V8h4v3h3V8h4v3h3V8h4v13z", "arrows": "M4 20L20 4M20 4h-6M20 4v6M4 14l3 3M8 18l-2 2",
 	"back": "M15 5l-7 7 7 7", "next": "M9 5l7 7-7 7", "close": "M6 6l12 12M18 6L6 18", "reroll": "M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7",
-	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "menu": "M4 7h16M4 12h16M4 17h16", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
+	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "menu": "M4 7h16M4 12h16M4 17h16", "banner": "M6 21V3M6 4h13l-4 4.500 4 4.500H6",
+	"tower": "M7.500 21V10.500L5.500 9V4h2.800v2.200h2.300V4h2.800v2.200h2.300V4h2.800v5l-2 1.500V21zM10.500 21v-4a1.500 1.500 0 0 1 3 0v4", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
 }
 
 # the difficulty tiers' numbers and marks (RUN.TIERS by id), viewBox 0 0 24 24

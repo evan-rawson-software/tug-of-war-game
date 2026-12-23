@@ -1,0 +1,157 @@
+# How a commander (RUN.COMMANDERS) looks, the same everywhere: the portrait, a plan of the base, and what he or she changes.
+# The portraits are godot/ui/commanders/<id>.webp (512 by 640, a bust on nothing); without one, a crest in the commander's colour.
+extends RefCounted
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Pal := preload("res://godot/ui/theme/palette.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const Kit := preload("res://godot/ui/core/kit.gd")
+const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
+const ART := "res://godot/ui/commanders/%s.webp"
+const HEAD := Rect2(76, 20, 360, 360)      # the face in a portrait, for small ones
+
+static func building(c: Dictionary) -> Dictionary:
+	return GD.DEF[c.building]
+
+# the colour of the people they lead
+static func colour(c: Dictionary) -> Color:
+	return Pal.FCOL[building(c).faction]
+
+# "Magra" for Magra Thousand-Tents, but Ser Odrane whole
+static func short(c: Dictionary) -> String:
+	return c.name if c.name.begins_with("Ser ") else c.name.get_slice(" ", 0)
+
+static func has_art(id: String) -> bool:
+	return ResourceLoader.exists(ART % id)
+
+static func bust(c: Dictionary, face := false) -> Texture2D:
+	if not has_art(c.id): return crest(c)
+	var t: Texture2D = load(ART % c.id)
+	if not face: return t
+	var a := AtlasTexture.new()
+	a.atlas = t
+	a.region = HEAD
+	return a
+
+static func crest(c: Dictionary, px := 320) -> Texture2D:
+	var col := colour(c)
+	var svg := "<svg viewBox=\"0 0 64 64\"><defs><linearGradient id=\"g\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#%s\"/><stop offset=\"1\" stop-color=\"#%s\"/></linearGradient></defs>" % [col.lightened(0.2).to_html(false), col.darkened(0.45).to_html(false)]
+	svg += "<path d=\"M32 5c7 4 14 5.500 21 5.500v19c0 14-9 23-21 29.500C20 52.500 11 43.500 11 29.500v-19C18 10.500 25 9 32 5z\" fill=\"#1a0e04\" stroke=\"#1a0e04\" stroke-width=\"5\" stroke-linejoin=\"round\"/>"
+	svg += "<path d=\"M32 5c7 4 14 5.500 21 5.500v19c0 14-9 23-21 29.500C20 52.500 11 43.500 11 29.500v-19C18 10.500 25 9 32 5z\" fill=\"url(#g)\" stroke=\"#e3b24f\" stroke-width=\"3\" stroke-linejoin=\"round\"/>"
+	svg += "<g transform=\"translate(17 15) scale(1.250)\" fill=\"none\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"%s\" stroke=\"#1a0e04\" stroke-opacity=\".5\" stroke-width=\"3.400\"/><path d=\"%s\" stroke=\"#fff0c8\" stroke-width=\"2\"/></g></svg>" % [Icons.GLY[building(c).faction], Icons.GLY[building(c).faction]]
+	return Icons.from_svg("crest/" + c.id, svg, px)
+
+# the portrait in its gold frame. face: close up, for small ones
+static func portrait(c: Dictionary, px: Vector2, face := false) -> Control:
+	var p := Control.new()
+	p.custom_minimum_size = px
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.name = "Portrait"
+	var inner := Control.new()
+	inner.clip_contents = true
+	inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.add_child(Kit.full(inner))
+	var rim := clampf(px.x / 26.0, 3.0, 10.0)
+	inner.offset_left = rim; inner.offset_top = rim; inner.offset_right = -rim; inner.offset_bottom = -rim
+	inner.add_child(_picture(_glow(colour(c)), TextureRect.STRETCH_SCALE))
+	var art := has_art(c.id)
+	if not face:   # the people's mark, large and faint on the wall behind
+		var m := _picture(Icons.glyph(building(c).faction, colour(c).lightened(0.35), 256, 1.4), TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+		m.modulate.a = 0.22 if art else 0.0
+		m.offset_bottom = -px.y * 0.25
+		inner.add_child(m)
+	var b := _picture(bust(c, face), TextureRect.STRETCH_KEEP_ASPECT_COVERED if art else TextureRect.STRETCH_KEEP_ASPECT_CENTERED)
+	b.name = "Bust"
+	if not art and not face: b.offset_left = 24; b.offset_right = -24; b.offset_bottom = -px.y * 0.22
+	elif not art: b.offset_left = 2; b.offset_top = 2; b.offset_right = -2; b.offset_bottom = -2
+	inner.add_child(b)
+	var f := NinePatchRect.new()
+	f.texture = Theme_.tex("portrait.png")
+	f.draw_center = false
+	var k := 20
+	f.patch_margin_left = k; f.patch_margin_right = k; f.patch_margin_top = k; f.patch_margin_bottom = k
+	f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if px.x < 120:   # a nine-patch can't get thinner than its texture, so a small one is drawn small
+		f.queue_free()
+		var s := Panel.new()
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.border_color = Color("#d9a441"); sb.set_border_width_all(3); sb.set_corner_radius_all(7)
+		sb.shadow_color = Color(0, 0, 0, 0.5); sb.shadow_size = 3
+		s.add_theme_stylebox_override("panel", sb)
+		s.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(Kit.full(s))
+	else:
+		p.add_child(Kit.full(f))
+	return p
+
+static func _picture(t: Texture2D, how: int) -> TextureRect:
+	var r := TextureRect.new()
+	r.texture = t
+	r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	r.stretch_mode = how
+	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Kit.full(r)
+	return r
+
+static func _glow(col: Color) -> GradientTexture2D:
+	var g := Gradient.new()
+	g.set_color(0, col.lerp(Color("#f0d8a0"), 0.3).darkened(0.15))
+	g.set_color(1, Color("#120d12"))
+	g.add_point(0.5, col.darkened(0.45))
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.36); t.fill_to = Vector2(1.12, 1.0)
+	t.width = 128; t.height = 160
+	return t
+
+# ---------- what they change, in the data's own words: [icon, text] ----------
+static func lines(c: Dictionary) -> Array:
+	return [["banner", c.text], ["tower", c.towerText]]
+
+# a parchment slip with all of it, for a portrait somewhere on a screen
+static func slip(c: Dictionary, w := 460) -> PanelContainer:
+	var v := Kit.vbox(8, [Kit.label(c.name, "InkHeading", true)])
+	for ln in lines(c): v.add_child(row(ln))
+	v.custom_minimum_size.x = w
+	var p := Kit.panel("Parchment", v)
+	p.name = "CommanderTip"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.z_index = 20
+	return p
+
+static func row(ln: Array, px := 38) -> HBoxContainer:
+	var ic := Kit.icon(Icons.brass(ln[0], px * 2), px)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var l := Kit.label(ln[1], "Ink", true)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return Kit.hbox(14, [ic, l])
+
+# ---------- the base from above, back row first: gold tiles are open in round 1, the paler a tile the later it opens ----------
+class Plan extends Control:
+	var first: Array
+	var later: Array
+	var cell := 20.0
+	func setup(c: Dictionary, px: float) -> Control:
+		var g := GD.base_of(c)
+		first = g[0]; later = g[1]
+		cell = px / float(GD.CFG.gridW)
+		custom_minimum_size = Vector2(px, cell * float(GD.CFG.gridH))
+		name = "BasePlan"
+		tooltip_text = "Your base. Gold tiles are open from the start, the paler ones open later."
+		return self
+	func _draw() -> void:
+		var r := func(c: Vector2i, grow: float) -> Rect2: return Rect2(Vector2(c) * cell, Vector2(cell, cell)).grow(grow)
+		for y in int(GD.CFG.gridH):
+			for x in int(GD.CFG.gridW):
+				draw_rect(r.call(Vector2i(x, y), -1.5), Color(0.23, 0.14, 0.05, 0.1))
+		for i in later.size():
+			var k := 1.0 - float(i) / later.size()
+			draw_rect(r.call(later[i], -1.5), Color(0.55, 0.36, 0.13, 0.16 + 0.54 * k))
+		for c in first: draw_rect(r.call(c, 1.0), Color("#2a1806"))
+		for c in first:
+			draw_rect(r.call(c, -1.5), Color("#dcab4d"))
+			draw_rect(Rect2(Vector2(c) * cell + Vector2(1.5, 1.5), Vector2(cell - 3, 2)), Color("#fff0c0"))
