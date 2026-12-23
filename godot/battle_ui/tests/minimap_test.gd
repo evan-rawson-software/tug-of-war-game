@@ -63,6 +63,11 @@ func _run() -> void:
 	ok(s.board.models[ctl.side().placed[0].uid].node in parts and s.view.field.road in parts, "the road and your buildings are in the picture")
 	ok(not s.view.field.towers.any(func(t): return t in parts) and not s.board._ghost in parts, "the towers and the placing ghost aren't")
 	ctl.deselect()
+	var Looks = load("res://godot/battle/unit_looks.gd"); var Pics = load("res://godot/battle_ui/map_pictures.gd")
+	var b := Node3D.new(); var body := MeshInstance3D.new(); b.add_child(body); var top: Node3D = Looks.crown(Looks.FLAWLESS, 0.42, 3.2); b.add_child(top)
+	Pics._mark(b)
+	ok(body.layers & Pics.LAYER and top.get_children().size() == 2 and top.get_children().all(func(n): return not n.layers & Pics.LAYER), "a top roll's building is in the picture, its gems and light aren't")
+	b.free()
 
 	# the front: between the armies, and it follows them
 	ctl.start_round(); ctl.st.units.clear(); mm = s.hud.minimap

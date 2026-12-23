@@ -125,6 +125,12 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 		root.add_child(cr)
 	return root
 
+# puts out a model's lights for good: a top roll's gems and beam, and the light in its level trim
+static func douse(root: Node3D) -> void:
+	for path in ["Crown", "Trim/Light"]:
+		var n := root.get_node_or_null(path) as Node3D
+		if n != null: n.visible = false
+
 # moves a model's flames, orbs and halos; calm: still
 static func animate(root: Node3D, t: float, calm := false) -> void:
 	Trim.set_calm(root, calm)

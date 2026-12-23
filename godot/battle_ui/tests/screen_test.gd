@@ -199,6 +199,16 @@ func _ashfall(Ctl, Sim, GD, how: String) -> int:
 		await process_frame
 	var bad := 0
 	if s.burnt == null or s.burnt.uid != top.uid or scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should stand, about to burn" % how); bad += 1
+	if how == "calm":   # a top roll at level 9: its light is no part of the building to rim, and none of it is left when it burns
+		var BM = scr.board.BM; var d: Dictionary = GD.DEF.h_fire.duplicate(); d.roll = [40, 40]
+		var n: Node3D = BM.model(d, {"lv": 9, "path": "A", "rot": 0, "team": 0, "roll": 1.6})
+		var li = n.get_node_or_null("Trim/Light"); var cr = n.get_node_or_null("Crown")
+		if li == null or cr == null: print("FAIL: Ashfall: no light to put out"); bad += 1
+		else:
+			if li in load("res://godot/battle_ui/picking.gd")._parts(n): print("FAIL: the light in the trim counts as the building"); bad += 1
+			BM.douse(n)
+			if li.visible or cr.visible: print("FAIL: Ashfall: lights left on what burns"); bad += 1
+		n.free()
 	if how == "build on it":
 		var other: String = ctl.loadout_ids()[0] if ctl.loadout_ids().size() else ""
 		if other == "":

@@ -598,7 +598,7 @@ static func beam_mesh() -> ArrayMesh:
 # a top roll's gems and light on their own, for something that stands still (a building, a portrait): put it at their
 # height. wide: how far out the gems circle; tall: of the light (0: none)
 static func crown(made: int, wide: float, tall: float, seed_v := 0.0) -> Node3D:
-	var n := Node3D.new(); n.name = "Crown"
+	var n := Node3D.new(); n.name = "Crown"; n.add_to_group("off_map")   # (map_pictures.gd)
 	for q in [[gem_mesh(), gem_mat(), Color(seed_v, 0, wide, GEM_COUNT[made]), 1.0], [beam_mesh(), beam_mat(), Color(seed_v, 0, tall, 0.42), 0.75]]:
 		if q[0] == _beam and tall <= 0.0: continue
 		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true
