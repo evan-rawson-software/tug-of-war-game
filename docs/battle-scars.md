@@ -8,7 +8,7 @@ number or battle result knows about it. Which attacks count, the looks and the t
 | Mark | Left by | Lasts |
 |---|---|---|
 | Scorch | the Greater Demon's stomp, a Cinder Ghoul (or anything else) bursting as it dies, the fire when the last boss's gate bursts | 20 s |
-| Crater, paving smashed round a hole | the Earthshaker's quake, the Bone Colossus, the Dawnfire Battery's breach shot at a tower, a tower falling | 20 s |
+| Crater, paving smashed round a hole | the Earthshaker's quake, the Bone Colossus, a Stone Titan as it wakes, strikes and falls with Last tremor, the Dawnfire Battery's breach shot at a tower, a tower falling | 20 s |
 | Shell hole | a siege engine's shot | 12 s |
 | Ice | the Rimehorn trampling, a ground unit freezing solid | 20 s |
 | Lightning burn | the Thunder Rider's first hit, the Storm bonus's thunderbolt | 20 s |

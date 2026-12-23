@@ -14,11 +14,12 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"lance": 0.35, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5}
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "wake": 0.9, "tremor": 0.7}
 const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail"]
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
+var last_song := ""         # the element of the last Spiresinger who called the tower
 var _flying: Array = []    # harpoons, breach shells and snipe streaks in the air
 
 func _init(f) -> void:
@@ -104,10 +105,11 @@ func start(f: Dictionary, units) -> void:
 			s.reach = Vector2(s.b.x - s.a.x, s.b.z - s.a.z).length() * k
 	else:
 		s.b = s.a
+	if name == "song" and actor != null: last_song = str(actor.u.se); s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown"]:
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "wake"]:
 		units.play_ability(int(f.id))
 	if f.get("id") != null: fx.ability_used.emit(int(f.id))
 	fx.heard.emit(name, s.a)
@@ -229,6 +231,22 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, Color("#ff8a3a"), 3, 0.3); fx.sparks(A, Color("#ffd27a"), 16, 6, 0.6, 0.12, -8, 1.2); fx.puffs(A + Vector3(0, 0.6, 0), Color("#e2ddd3"), 8, 0.8, 1.0, 1.0, 1.6, 0.55)
 		"charged":
 			fx.flash(A, Color("#fff3b0"), 1.8, 0.2); fx.sparks(A, Color("#8fe0e4"), 8, 3, 0.4, 0.08, 1, 0.8)
+		# the commanders' own units (Evan, 2026-12-23: "Build all 4")
+		"song":  # Tower song: the note leaves her; the rings and the falling light are drawn as it lives
+			fx.flash(A + Vector3(0, 0.9, 0), s.col, 1.7, 0.22); fx.sparks(A + Vector3(0, 0.9, 0), s.col, 7, 2.2, 0.6, 0.09, 2.0, 1.4)
+		"wake":  # Slumber's end: the ground bursts round the Titan, more with each one
+			var n := minf(5.0, float(f.get("n", 1))); var R := 1.5 + 0.22 * n
+			fx.flash(Vector3(A.x, 0.6, A.z), Color("#e8d3a6"), 3.0 + 0.3 * n, 0.3); fx.sparks(Vector3(A.x, 0.3, A.z), Color("#8a7d68"), 16 + int(n) * 3, 6, 0.8, 0.2, -15, 1.9); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#c8f07a"), 10, 4, 0.7, 0.1, 1.5, 1.4)
+			for i in 14:
+				var a := i / 14.0 * TAU
+				_puff(Vector3(A.x + cos(a) * R, 0.2, A.z + sin(a) * R * 0.9), Vector3(cos(a) * 1.6, 0.8, sin(a) * 1.4), 1.0 + randf() * 0.4, 0.5, 1.3 + 0.1 * n, _c("dust"), 0.6)
+			fx.shake(0.22 + 0.05 * n)
+		"tremor":  # Last tremor: the mountain comes down
+			fx.flash(Vector3(A.x, 0.7, A.z), Color("#e8d3a6"), 3.6, 0.28); fx.sparks(Vector3(A.x, 1.4, A.z), Color("#8a7d68"), 22, 7, 0.9, 0.22, -16, 1.6); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#fff1a0"), 10, 5, 0.5, 0.1, -3, 0.9)
+			for i in 12:
+				var a := i / 12.0 * TAU
+				_puff(Vector3(A.x + cos(a) * 0.8, 0.2, A.z + sin(a) * 0.8), Vector3(cos(a) * 3.2, 0.6, sin(a) * 3.0), 0.9 + randf() * 0.3, 0.5, 1.4, _c("dust"), 0.6)
+			fx.shake(0.3)
 		_:
 			var u = _live(units, f.get("id"))
 			var c := Color("#ffffff")
@@ -386,6 +404,28 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 		"charged":
 			var R := 0.6 + 0.8 * _ease(k)
 			_ring(A.x, A.z, R, R, Color("#fff3b0"), 1 - k)
+		"song":  # rings of sound roll off her, two notes rise swaying, and a ring closes on the enemy the tower is to strike
+			var r = _live(units, f.get("id")); var x: float = r.x if r != null else A.x; var z: float = r.z if r != null else A.z
+			for i in 3:
+				var q := k * 1.5 - i * 0.22
+				if q > 0.0 and q < 1.0: _ring(x, z, 0.4 + 1.5 * _ease(q), (0.4 + 1.5 * _ease(q)) * 0.9, s.col, (1 - q) * 0.9)
+			for i in 2:
+				var q := clampf(k * 1.25 - i * 0.2, 0.0, 1.0)
+				if q > 0.0 and q < 1.0:
+					var p := Vector3(x + (i * 2 - 1) * 0.35 + sin(q * 8.0 + i * 2.0) * 0.18, A.y + 0.9 + 1.9 * q, z); var na := sin(q * PI)
+					_glow(p, 0.62, s.col, na); _glow(p, 0.26, Color.WHITE, na); _beam(p + Vector3(0.09, 0, 0), p + Vector3(0.09, 0.42, 0), 0.045, s.col.lightened(0.4), na); _beam(p + Vector3(0.09, 0.42, 0), p + Vector3(0.26, 0.3, 0), 0.05, s.col.lightened(0.4), na)
+			var c := minf(1.0, k * 2.6)
+			if k < 0.55: _ring(B.x, B.z, 1.5 - 0.9 * _ease(c), 1.5 - 0.9 * _ease(c), s.col, 0.9 * c, 0.08); _glow_ground(B.x, B.z, 0.9, 0.9, s.col, 0.5 * c)
+		"wake":
+			var R := (2.6 + 0.3 * minf(5.0, float(f.get("n", 1)))) * _ease(k)
+			_ring(A.x, A.z, R, R * 0.9, _c("earth"), (1 - k) * 0.95); _glow_ground(A.x, A.z, R, R * 0.9, Color("#c8f07a"), (1 - k) * 0.4)
+			var k2 := maxf(0.0, (k - 0.3) / 0.7)
+			if k2 > 0: _ring(A.x, A.z, R * 0.7 * _ease(k2), R * 0.63 * _ease(k2), Color("#e0c48c"), (1 - k2) * 0.7)
+		"tremor":
+			var R := maxf(2.0, s.r)
+			_ring(A.x, A.z, R * L.SX * 1.15 * _ease(k), R * L.SZ * _ease(k), Color("#fff1a0"), (1 - k) * 0.95); _glow_ground(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), Color("#a88a5a"), (1 - k) * 0.5)
+			var k2 := maxf(0.0, (k - 0.22) / 0.78)
+			if k2 > 0: _ring(A.x, A.z, R * L.SX * 0.8 * _ease(k2), R * L.SZ * 0.75 * _ease(k2), _c("earth"), (1 - k2) * 0.8)
 
 # the flying parts of harpoon, breach and snipe
 func _step_flying(sdt: float) -> void:

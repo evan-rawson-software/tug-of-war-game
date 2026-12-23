@@ -74,6 +74,8 @@ buildings have only a Warband model, which Classic art shows too, and so have th
 | Mirrorworks | Automata Shadow | spawner | 6: `#### / .##.` | 4 | a little theatre with a winking mask, two standing mirrors and a stage where a Decoy turns |
 | Champion's Dais (Ser Odrane's) | Humans Light | aura | 4: `.#. / ###` | 4 | a great stone knight, lance raised, in a ring of light on three round steps; a slate-capped arch with long banners behind him, a rack of lances and a row of shields on the landings either side |
 | Mustering Field (Magra's) | Orcs Storm | spawner | 5: `#### / #...` | 4 | four war tents, no two alike (a painted tipi, a ridge tent on tusks, a yurt under a lightning totem, a small tipi), clan banners, a war drum, the muster fire in front |
+| Singing Spire (Ilvane's) | Elves, the tower's element | spawner | 4: `.#. / ###` | 4 | a slender moonstone spire with a tall crystal floating between silver horns (glow paint all through, so it takes any element), two harp boughs hung with chimes over sounding pools, a round stage |
+| Titan's Cradle (Hadrum's) | Dwarves Earth | spawner | 8: `### / ### / #.#` | 4 | a colossus asleep with its back in the mountain, half carved, its arms along a rune-cut rim and its feet on the two front tiles, with a scaffold, a ladder, a crane and a lamp |
 | Furnace Works | Automata Fire | spawner | 8: `#.# / ### / ###` | 4 | the Furnace Golem's face as a factory, two burning stacks, a casting bed and a press |
 
 ## The plinth and the shape
