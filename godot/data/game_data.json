@@ -1119,7 +1119,7 @@
    "headMax": 2,
    "campLife": 1
   },
-  "BAG": {"w": 8, "h": 6, "start": [5, 4], "tiles": 6, "price": 40, "priceStep": 15, "perShop": 2},
+  "BAG": {"w": 10, "h": 6, "start": [6, 5], "tiles": 6, "price": 40, "priceStep": 15, "perShop": 2},
   "RELICS": [
    {"id": "r_humans", "tag": "Humans", "name": "Lion Banner"},
    {"id": "r_dwarves", "tag": "Dwarves", "name": "Anvil Sigil"},

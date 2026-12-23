@@ -75,7 +75,7 @@ func _go() -> void:
 	main.run.crowns = 140.0
 	main.run.shop = null
 	main.run.phase = "map"
-	main.run.bag.open = 32
+	main.run.bag.open = Bag.start_open() + 6
 	own(["h_storm", "d_frost", "e_shadow", "u_fire", "d_storm", "h_earth", "o_frost"], {"u_fire": 1})
 	main.go(); await settle()
 	main.show_pool(); await settle()
@@ -96,7 +96,7 @@ func _go() -> void:
 	inv.close(); await settle()
 	# a big deck: the whole grid open and as many buildings as fit
 	var kept: Array = main.run.pool.duplicate(true)
-	main.run.bag.open = 48
+	main.run.bag.open = Bag.total()
 	own(["h_storm", "d_frost", "e_shadow", "u_fire", "d_storm", "h_earth", "o_frost", "u_earth", "de_light", "e_light", "o_fire", "h_light", "e_frost", "o_shadow"], {"u_fire": 1, "h_storm": 2})
 	main.go(); await settle()
 	main.show_pool(); await settle()
@@ -104,7 +104,7 @@ func _go() -> void:
 	main.inventory().close(); await settle()
 	main.run.pool = kept
 	# a reward with no room for it: the inventory opens with the building waiting
-	main.run.bag.open = 28
+	main.run.bag.open = 28     # as few as this deck fits in
 	Bag.settle(main.run)
 	main.run.offer = Run.makeOffer(main.run, "win")
 	main.run.offer.buildings = ["u_earth", "de_light", "e_light"]
@@ -126,9 +126,15 @@ func _go() -> void:
 	await shot("8_market_piece")
 	var o: Array = main.run.pool[1].at
 	var fr := at(int(o[0]) + int(b._pieces[main.run.pool[1].key].tiles[0].x), int(o[1]), b)
-	await mouse(fr); await mouse(fr, true); await mouse(fr + Vector2(20, 10)); await mouse(fr + Vector2(420, 0)); await settle()
+	await mouse(fr); await mouse(fr, true); await mouse(fr + Vector2(20, 10)); await mouse(fr + Vector2(560, 0)); await settle()
 	await shot("8b_market_carry")
 	await mouse(fr, false)
+	# a ware that waits for its place beside the counts
+	for i in main.run.shop.items.size():
+		var it: Dictionary = main.run.shop.items[i]
+		if it.kind == "building" and main.screen.bag.new_id == "" and Bag.spot(main.run, it.id) == null: main.screen._buy(i)
+	await settle()
+	await shot("8c_market_room")
 	# the starting shop
 	main.run = Run.newRun(424242)
 	main.go(); await settle()

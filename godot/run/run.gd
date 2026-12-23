@@ -1433,7 +1433,8 @@ static func fromSave(r: Dictionary) -> Dictionary:
 	if r.get("tower") != null: r.tower.bought = int(r.tower.get("bought", 0))
 	if r.get("bag") != null:
 		r.bag.open = int(r.bag.open)
-		if r.bag.has("bought"): r.bag.bought = int(r.bag.bought)
+		for k in ["bought", "first"]:
+			if r.bag.has(k): r.bag[k] = int(r.bag[k])
 	if r.get("battles") != null:
 		r.battles.won = int(r.battles.won); r.battles.lost = int(r.battles.lost)
 	if r.get("dare") != null:
@@ -1459,7 +1460,7 @@ static func newRun(seed_value = null, tier := 0) -> Dictionary:
 	var C = CFG()
 	var run = {
 		"v": 1, "seed": s, "rng": to_i32(s ^ 0x5bd1e995), "phase": "start-shop", "lives": int(C.lives), "crowns": float(C.startCrowns),
-		"pool": [], "bag": {"open": Bag.start_open()}, "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
+		"pool": [], "bag": Bag.new_bag(), "nextKey": 1, "relics": [], "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
 		"map": null, "at": null, "visited": [], "offer": null, "shop": null, "event": null,
 		"battles": {"won": 0, "lost": 0}, "result": null, "log": [], "stats": {"crownsEarned": 0.0}, "inBattle": null,
 	}

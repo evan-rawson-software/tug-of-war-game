@@ -78,7 +78,7 @@ func _rubble() -> bool:
 		var t := Bag.rubble(r)
 		places[str(t)] = true
 		var o := Bag.open_tiles(r)
-		ok(t.size() == 4 and o.size() == Bag.start_open() - 4 and t.all(func(c): return not o.has(c) and c.x >= 0 and c.y >= 0 and c.x < 5 and c.y < 4), "four tiles of the start block")
+		ok(t.size() == 4 and o.size() == Bag.start_open() - 4 and t.all(func(c): return not o.has(c) and c.x >= 0 and c.y >= 0 and c.x < int(Bag.cfg().start[0]) and c.y < int(Bag.cfg().start[1])), "four tiles of the start block")
 		ok(range(r.shop.items.size()).any(func(i): return Run.isSpawner(r.shop.items[i].id) and Run.buyBlock(r, i) == ""), "a spawner to buy that fits (seed %d)" % s)
 		ok(Bag.rubble(saved(r)) == t, "saved")
 	ok(places.size() > 60, "it lies in many places (%d)" % places.size())

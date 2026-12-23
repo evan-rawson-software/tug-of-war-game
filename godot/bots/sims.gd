@@ -5,7 +5,7 @@
 #   jobs=4       processes at a time
 #   out=FILE     where every run's record is kept, as JSON (default: user://sims/last.json); more than one FILE,FILE with
 #   show=FILE    only sums up records made earlier
-#   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
+#   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "BAG": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
 #                "TWISTS": {"fog": {"on": false}} leaves a battle twist out, and "v" changes its numbers
 #   twist=ID     only this battle twist, on every battle that has one; "none" for no twists
 #   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
@@ -51,7 +51,7 @@ static func patch(p: Dictionary) -> String:
 		if k == "TWISTS":   # {"fog": {"on": false}}
 			for id in p[k]: _merge(preload("res://godot/sim/twists.gd").info(id), p[k][id])
 			continue
-		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.DEF.get(k)
+		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.RUN.BAG if k == "BAG" else GD.DEF.get(k)
 		if to == null: return "no building " + k
 		_merge(to, p[k])
 	return ""
@@ -191,6 +191,9 @@ static func summary(runs: Array) -> Array:
 	both.call("tiles built on", func(b): return b.tiles[0])
 	out.append("overtime in %.0f%% of battles; gold left over %.0f; buildings owned at the end %.1f, room for %.0f tiles" % [share(all, func(b): return b.overtime), avg(all, func(b): return b.gold_left),
 		avg(runs, func(x): return x.pool.size()), avg(runs, func(x): return x.open)])
+	var bags := runs.filter(func(x): return x.has("cards"))
+	if bags.size(): out.append("inventory, for each run: %.1f of %.1f buildings seen had no room, %.1f rewards left for lack of it, %.1f buildings sold to make some, %.1f lots of room bought" % [
+		avg(bags, func(x): return x.cards[1]), avg(bags, func(x): return x.cards[0]), avg(bags, func(x): return x.full), avg(bags, func(x): return x.sold), avg(bags, func(x): return x.room)])
 	out.append_array(offers(runs))
 	var up := all.filter(func(b): return b.get("tower_lvl", 0) > 0)
 	if up.size():

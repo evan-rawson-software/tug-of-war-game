@@ -36,7 +36,7 @@ var new_roll = null                 # and its stat roll
 var can_sell := false
 var _side := false                  # the shelf stands right of the grid, not under it
 var _shelf_px := 170.0
-var _top := COUNTS + 4              # where a side shelf begins
+var _top := COUNTS + 4              # where a side shelf begins (under the counts)
 var _always := false                # the shelf and the stall show the whole time (a building waits for room); else only when used
 var _tray := false
 var _carry := true                   # the shelf also shows while a piece is carried
@@ -79,6 +79,7 @@ func setup(m: Node, o := {}) -> Control:
 		_counts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_counts.position = Vector2(g.x + 22, -8)
 		_counts.size = Vector2(_shelf_px - 8, COUNTS)
+		_counts.minimum_size_changed.connect(_fit_counts, CONNECT_DEFERRED)
 		add_child(_counts)
 	if can_sell: _make_stall()
 	mouse_exited.connect(func(): if _held.is_empty(): mouse_default_cursor_shape = Control.CURSOR_ARROW)
@@ -86,6 +87,19 @@ func setup(m: Node, o := {}) -> Control:
 	focus_exited.connect(func(): _put_back(); _over.queue_redraw())
 	refresh()
 	return self
+
+# a side shelf begins under the counts, which take a row more with every few factions and elements
+func _fit_counts() -> void:
+	_counts.size = Vector2(_shelf_px - 8, COUNTS)   # grows to what it holds
+	var top := _counts.size.y + 4
+	if is_equal_approx(top, _top): return
+	_top = top
+	if _stall:
+		_stall.position = _stall_rect().position
+		_stall.size = _stall_rect().size
+	_lay_shelf()
+	queue_redraw()
+	_over.queue_redraw()
 
 func grid_px() -> Vector2:
 	var C := Bag.cfg()

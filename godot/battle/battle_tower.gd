@@ -149,6 +149,7 @@ static func _paint(lv: int) -> String: return DIR + "tower_%d.jpg" % lv
 
 # reads a level's file ahead, on another thread, so that the upgrade itself doesn't wait for it
 static func prefetch(lv: int) -> void:
+	if DisplayServer.get_name() == "headless": return   # the tests' stand-in renderer can lose a material made on another thread
 	if lv < 0 or lv >= LEVELS or _models.has(lv) or _asked.has(lv) or BM.art() != "warband" or not ResourceLoader.exists(_path(lv)): return
 	if ResourceLoader.load_threaded_request(_path(lv)) == OK: _asked[lv] = ResourceLoader.load_threaded_request(_paint(lv)) == OK
 
