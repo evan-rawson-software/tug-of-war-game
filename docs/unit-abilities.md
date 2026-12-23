@@ -45,7 +45,14 @@ Beastkin and Automata (Evan, 2026-12-22: "Both now"; bodies marked * play their 
 - 'lure'*      a Decoy drawing a ranged enemy's fire (at most every 3 s each). pos/lat = it. t 0.5
 - 'meltdown'*  a Furnace Golem going below 30% health. pos/lat = it. t 0.6
 - 'charged'    a unit leaving with a Beacon Relay's shield. pos/lat = it. t 0.5
-Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
+'harpoon' and 'breach' also have air = how long that shot flies.
+The other fx kinds: 'shot', 'tshot', 'zap', 'bolt', 'burst'.
+
+## Shots
+Since 2026-12-23 a shot does nothing until it strikes, and events that come with the hit ('pierce', 'grave', 'zap', 'fling' and so on) come then.
+- 'shot' (a unit's) and 'tshot' (a tower's) start one: a = where from, b = where the target is, id = who shoots, shot = the Shot itself.
+- A Shot (st.shots, `Sim.Shot`): tgt = the unit it flies at (null: the enemy tower), dur and t = seconds in the air and those left, landed, and then at = where. It follows its target; when that falls first it comes down where it fell.
+- u.struck = where a unit's last attack went: (pos, lat, 0 on the ground, 1 a flyer, 2 the tower). Use it for the moment of an attack: u.tg may already be dead or the next target.
 
 ## Status on units (read from the unit object; seconds left unless noted)
 - u.markT > 0     Ember Archer Mark: ember sigil over the unit

@@ -90,7 +90,7 @@ func _ready() -> void:
 	units.full_models = true   # seen close: the light copies lose their thin parts (shafts, poles, chains)
 	power = Power.new(); vp.add_child(power)
 	power.fx = fx; fx.power = power; units.power = power
-	units.fx_node = fx; units.shadows = fx.shadows; units.rings = fx.rings
+	units.shadows = fx.shadows; units.rings = fx.rings
 	cam = Camera3D.new(); vp.add_child(cam); cam.current = true
 	camera = cam
 	var cl := CanvasLayer.new(); vp.add_child(cl)
@@ -270,7 +270,9 @@ func begin(i: int, from_blow := false) -> void:
 	st.evenRing = true   # the scenes are staged by numbers: which element meets which must not change them
 	_mid = float(GD.CFG.laneLen) - Scenes.TOWER_X if scene.get("siege", false) else MID
 	if scene.get("siege", false): field.add_enemy_tower()
-	if field.towers.size(): field.towers[1].node.visible = scene.get("siege", false)
+	if field.towers.size():
+		field.towers[1].visible = scene.get("siege", false)
+		field.towers[1].reset()
 	cast.clear()
 	cast.resize(scene.cast.size())
 	_late = []
@@ -413,6 +415,7 @@ func step(dt: float) -> void:
 		for r in units.recs.values(): r.age = 9.0
 		units.update(state, 0.0, a, false, 0.0)
 		_new = false
+	if scene.get("siege", false): field.towers[1].update(state.sides[1], dt, _clock, fx)
 	fx.update(state, dt, dt, _clock, units, field.towers)
 	fx.end_frame()
 	bars.queue_redraw()

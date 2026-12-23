@@ -1,0 +1,50 @@
+# The towers' looks
+
+Looks only: nothing here changes a tower's life, damage, range or footprint. `godot/battle/battle_tower.gd` draws both towers.
+
+## Upgrades
+
+Evan, 2026-12-22: "I want the tower to look better as it's upgraded". Seven looks:
+
+| Look | What it adds |
+| --- | --- |
+| Start | a rough brown watchtower with a cloth roof on posts and a wooden door |
+| 1 | dressed stone, a gatehouse, buttresses, a full roof, bronze |
+| 2 | taller, four corner turrets, a lantern and a spire, gold trim |
+| 3 | four round towers up the corners |
+| 4 | a second storey with its own battlement, more banners; a gold ring turns round the crystal |
+| 5 | gold caps and flags |
+| 6 | white stone, a crown of gold blades, long banners; shards circle the crystal |
+
+- The look is the tower's level in this battle plus one for every 400 life it began with above the plain 4000 (`CFG.towerHp`; 400 is what a
+  market's tower upgrade gives, `RUN_CFG.towerHp`). So life bought in a market shows from the first round, and enemy towers, which never
+  buy upgrades but grow tougher by 100 life a floor, grow grander through the run: the last boss's is look 4.
+- The crystal, its halo and its shots take the colour of the element the tower took at level 5.
+- A gold stud on the footing still counts the upgrades bought in this battle.
+
+## Damage
+
+Evan, 2026-12-22: "I want the tower to look more visible damaged at 20% breakpoints in its health". Every look has them all:
+
+| Life | What shows |
+| --- | --- |
+| 80% | holes in the roof, a bent corner roof, cracks, lost battlements, first stones at the foot |
+| 60% | the corners broken off, the wall breached, light smoke |
+| 40% | the spire leans, a corner tower is down, the gate is smashed, first fires, dark smoke |
+| 20% | the roof burnt to its rafters, the walls torn open, fire, the crystal flickers |
+| 0 | the walls go down in dust; a stump in its own rubble |
+
+- Each step throws off a short burst of stone and dust.
+- An upgrade raises the most life a tower can have without healing it, so its bar drops. That alone never breaks anything: the look gets worse only
+  when the tower loses life. If its life ever goes up, the look follows quietly.
+- The Ashen Warlord: when his gate bursts his tower shows at least the 40% look, stands empty while he fights, and falls with him.
+- Calm effects: no shake, no pop, fewer stones and embers.
+
+## The files
+
+- Warband: `assets/buildings/v2/tower_0.glb` to `tower_6.glb`, a mesh for each state (`d0` to `d5`), their painting beside them (`tower_N.jpg`, compressed on import),
+  and `meta/tower_N.json` with where the torches, fires, smoke and crystal go. Built by `tools/blender/v2/buildings/tower.py` (about 4 minutes a level; `--quick N` for a flat
+  picture in under a minute). The big breaks are made on the two corners the lane's camera sees.
+- Classic: `godot/battle/classic_tower.gd` draws the same looks from simple shapes.
+- Pictures and clips: `godot/battle/tools/tower_shots.tscn` (its header has the commands). In the battle demo, `--tower you=3/0.55,foe=4/0.3` sets levels and life.
+- Test: `godot/tests/tower_looks_test.gd`.

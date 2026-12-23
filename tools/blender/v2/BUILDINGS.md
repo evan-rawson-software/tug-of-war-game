@@ -60,13 +60,11 @@ building shows in `docs/building-models.md`, and its footprint and unit in `godo
   takes minutes.
 
 ## The tower (Warband)
-`buildings/tower.py`: each side's great tower on the lane, in place of the Classic stone keep.
-A fortress keep about 9.3 m tall from the ground to the top of its crown (the game scales it), base radius about 2.3 m,
-front -Y, gatehouse at the front, two team banners on the front, a roof in team cloth, and an empty cradle on top
-whose centre is at 9.75 m (the game puts its glowing crystal there). Two torch brackets either side of the gate:
-add bones named `torch_L` and `torch_R` at the flame points (the game puts its flames there). Warband look: heavier,
-taller, more flared, gold and stone, big buttresses, layered roofs. Not tied to a faction (both sides use it). Up to
-14,000 triangles; light copy with LOD_TARGET=6000.
+`buildings/tower.py`: each side's great tower on the lane, seven levels (0 to 6) in six states of repair each, a file a level. Not tied to a
+faction (both sides use it). The foot is the same 2.3 m in radius at every level, so units and the lane never notice a change; the tower
+grows from about 7.7 m to 12.4 m. The game floats its crystal in the empty cradle and lights the torches, fires and smoke from the meta file.
+`python tower.py --quick 3` shows a level's six states in flat colours in under a minute; `python tower.py 3` bakes it (about 3 minutes; `KIT_OUT` as above,
+`TOWER_TEX=512` for a rough one). Breaks are cut out of the whole keep with rough stones (`bite`), and `tidy` drops whatever is left hanging in the air.
 
 ## Beastkin and Automata
 Built from `cell_parts.py`, `bk_parts.py` and `ba_parts.py`: 5,000 to 17,000 triangles, light copies of 2,600 to 6,400 (`NEW_TILES` in `lod.py`).

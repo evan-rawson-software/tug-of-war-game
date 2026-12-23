@@ -187,6 +187,24 @@ func _looking_at() -> Vector3:
 	var d := t.basis * Vector3(0, y, -1)
 	return t.origin + d * (-t.origin.y / d.y)
 
+# where a point shows in the battle view, before the player moves it, in shares of the screen
+func battle_point(p: Vector3) -> Vector2:
+	return _ndc(_place(_fit_battle.az, _fit_battle.d, _fit_battle.tgt), p, _aspect) * Vector2(0.5, -0.5) + Vector2(0.5, 0.5)
+
+# the box a side's tower fills there, from its foot to its life bar
+func tower_box(i: int) -> Rect2:
+	var out := Rect2(battle_point(Vector3(L.TOWER_X[i], 4.0, 0)), Vector2.ZERO)
+	for x in [-1.6, 1.6]:
+		for z in [-1.6, 1.6]:
+			for y in [0.0, 9.0]: out = out.expand(battle_point(Vector3(L.TOWER_X[i] + x, y, z)))
+	return out
+
+# how far down the lane's near edge is there, at a share of the screen's width
+func lane_edge(x: float) -> float:
+	var z := lane_half * L.SZ + 0.6
+	var a := battle_point(Vector3(L.TOWER_X[0], 0, z)); var b := battle_point(Vector3(L.TOWER_X[1], 0, z))
+	return lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
+
 # skip the smoothing (for screenshots)
 func snap() -> void:
 	_zoom = zoom; _pan = pan; build_k = build_goal

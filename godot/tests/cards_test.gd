@@ -302,7 +302,9 @@ func _measure() -> Dictionary:
 	field()
 	a = unit(0, {"launch": true})
 	foe = unit(1)
+	a.rng = 22.0
 	for i in 12: Sim.attack(st, a, foe)
+	Sim.flyShots(st, 0.0, true)
 	S.fling = 12.0 / (st.bySide[0].size() - 1)
 	# Mend: how many more a Mass mend reaches, and how long Dark rite lasts
 	field()

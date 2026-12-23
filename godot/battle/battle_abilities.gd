@@ -138,10 +138,10 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 		"bristle":
 			fx.flash(A, Color("#f0f4ff"), 2.0, 0.15); fx.sparks(A, Color("#dfe6ee"), 14, 5, 0.3, 0.08, -10, 0.25)
 		"harpoon":
-			_flying.append({"kind": "harpoon", "from": A, "to": B, "t": 0.0, "dur": 0.16})
+			_flying.append({"kind": "harpoon", "from": A, "to": B, "t": 0.0, "dur": f.get("air", 0.16)})
 		"breach":
 			fx.flash(A, Color("#fff0c0"), 1.6, 0.12); fx.puffs(A, Color("#d8d0c0"), 3, 0.5, 0.5, 0.3, 0.6, 0.5)
-			_flying.append({"kind": "breach", "from": A, "to": B, "t": 0.0, "dur": 0.38, "arc": 1.6})
+			_flying.append({"kind": "breach", "from": A, "to": B, "t": 0.0, "dur": f.get("air", 0.38), "arc": 1.6})
 		"charge":
 			fx.flash(B, Color("#efe6ff"), 2.2, 0.2); fx.sparks(B, Color("#e6f3ff"), 12, 6, 0.35, 0.09, -8, 1); fx.puffs(Vector3(A.x, 0.2, A.z), _c("dust"), 3, 0.5, 0.5, 0.5, 0.4, 0.45)
 		"lance":

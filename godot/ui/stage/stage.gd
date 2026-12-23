@@ -10,6 +10,7 @@ const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
+const Tower := preload("res://godot/battle/battle_tower.gd")
 const MenuBattle := preload("res://godot/ui/stage/menu_battle.gd")
 
 const P := Field.P
@@ -215,18 +216,15 @@ func _flames(at: Vector3, s := 1.0, light := true) -> void:
 	var l := OmniLight3D.new(); l.light_color = Color("#ffb05a"); l.light_energy = 1.4 * s; l.omni_range = 6.0 * s
 	l.position = at + Vector3(0, 0.6, 0); _root.add_child(l)
 
-# a keep at the kit's current place: with Warband art the Warband tower (building_models.gd tower_mesh)
-# with its torches lit and the side's crystal bobbing over its cradle; else the drawn keep, into the kit
+# a keep at the kit's current place: the battle's tower halfway up its upgrades (battle_tower.gd look), its torches lit and the
+# side's crystal bobbing over its cradle
 func _keep(K, T: Dictionary) -> void:
 	var xf: Transform3D = K.top()
-	var W := BM.tower_mesh(T.main, xf)
-	if W.is_empty():
-		_bf.tower(K, T)
-		return
-	var m := MeshInstance3D.new(); m.name = "Keep"; m.mesh = W.mesh; _root.add_child(m)
+	var W := Tower.look(3, 0, T)
+	var m := MeshInstance3D.new(); m.name = "Keep"; Tower.dress(m, W); m.transform = xf; _root.add_child(m)
 	var sc := xf.basis.get_scale().x
-	for p in W.torches: _flames(p, sc / 0.8, false)
-	_gem(xf * Vector3(0, W.crystal, 0), T.glow, 1.4 * sc)
+	for p in W.torches: _flames(xf * p, sc / 0.8, false)
+	_gem(xf * W.gem, T.glow, 1.4 * sc)
 
 # a prop from the battle field's builders, placed at pos with a turn
 func _prop(fn: String, pos: Vector3, rot := 0.0, s := 1.0, args := [], seed_v := 1) -> void:

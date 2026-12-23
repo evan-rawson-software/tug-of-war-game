@@ -19,6 +19,7 @@
   "towerIvl": 0.7,
   "towerRng": 28,
   "rangeGap": 1,
+  "shotTime": {"ranged": 0.2, "caster": 0.2, "flying": 0.2, "siege": 0.5, "tower": 0.2},
   "towerUpCost": 80,
   "towerUpStep": 40,
   "towerUpHp": 600,

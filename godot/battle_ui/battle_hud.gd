@@ -12,7 +12,7 @@
 #           unit (X); keys.gd has them all. Hovering a button shows a tooltip over the card, as RTS command cards do.
 # Along the top: Menu at the left, both towers' life either side of the round and its timer (overtime under it), and
 # gold with income at the right like an RTS's resources. Under Menu float the bonuses, under the gold the scouting
-# (hud_lists.gd). A status line over the console shows only when something needs saying.
+# (hud_lists.gd; in a fight below the lane's far end, clear of the enemy's tower). A status line over the console shows only when something needs saying.
 # Everything the old HUD showed is still here; the look is the painted kit's (paint_rts.py: carved wood in bronze and
 # gold with riveted iron corners, stone-and-gold slabs).
 #
@@ -419,8 +419,6 @@ func _layout() -> void:
 	bonuses.position = Vector2(m, quit_btn.position.y + quit_btn.size.y + UI.px(8))
 	scouting.custom_minimum_size.x = UI.px(190)
 	scouting.reset_size()
-	scouting.position = Vector2(vs.x - scouting.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(6))
-	_place_tip(vs, m)
 	overtime_chip.reset_size()
 	twist_chips.reset_size()
 	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
@@ -436,6 +434,20 @@ func _layout() -> void:
 	banner_sub.position = Vector2(vs.x / 2.0 - banner_sub.size.x / 2.0, by + UI.px(16))
 	if view and view.camera:
 		view.camera.set_inset(Vector2(UI.px(70) / vs.y, (UI.px(SIDE_H) - UI.px(10)) / vs.y))
+	_place_scouting(vs, m)
+	_place_tip(vs, m)
+
+# under the gold; in a fight, where that would cover the enemy's tower and its life, on the grass below the lane. It goes by
+# a list of a few rows, so that it doesn't move as rows come in
+func _place_scouting(vs: Vector2, m: float) -> void:
+	var x := vs.x - scouting.size.x - m
+	var y := gold_panel.position.y + gold_panel.size.y + UI.px(6)
+	if view and view.camera and ctl.st.get("phase") in ["combat", "over"]:
+		var tw: Rect2 = view.camera.tower_box(1)
+		if tw.end.x * vs.x > x and tw.position.y * vs.y < y + UI.px(120):
+			var lowest := cmd_panel.position.y - scouting.size.y - UI.px(8)
+			y = maxf(y, minf(view.camera.lane_edge(x / vs.x) * vs.y + UI.px(14), lowest))
+	scouting.position = Vector2(x, y)
 
 # the tooltip: over the command card for a command, over the console for a chip, beside a floating list for its rows
 func _place_tip(vs: Vector2, m: float) -> void:

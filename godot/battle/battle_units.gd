@@ -11,7 +11,7 @@
 # model's optional `ability` clip plays once through play_ability(unit id), then blends back to walk or idle.
 extends Node3D
 
-# a unit's blow lands now, or its arrow or stone leaves now (the moment its attack sound plays):
+# a unit's blow lands now, or its shot leaves now (the moment its attack sound plays):
 # type (soldier, brute, archer, flyer, siege, caster), its building's element (casters sound like it), where, at what
 signal attacked(type: String, element, from: Vector3, to: Vector3, name: String)
 signal fell(at: Vector3)   # a unit has just died
@@ -125,7 +125,6 @@ var full_models := false          # true: the full models instead of the light c
 var recs := {}                    # unit id -> Rec
 var kinds := {}                   # slug -> Kind
 static var _fits := {}             # model path -> its pieces (unit_looks.gd), kept between battles
-var fx_node                       # battle_fx.gd: arrows and stones fly there
 var shadows                       # sprite batches (battle_fx.gd)
 var rings
 var selected := -1
@@ -477,14 +476,21 @@ func _aim(r: Rec, u) -> void:
 		var dx: float = L.wx(tg.pos) - r.x; var dz: float = L.wz(tg.lat) - r.z
 		if dx * dx + dz * dz > 0.01: want = atan2(dx, dz)
 		r.in_r = Vector2(tg.pos - u.pos, tg.lat - u.lat).length() <= u.rng + 0.05
-		r.tg_pos = Vector3(L.wx(tg.pos), 2.4 if tg.flying else 1.1, L.wz(tg.lat))
+		r.tg_pos = spot(Vector3(tg.pos, tg.lat, 1 if tg.flying else 0), u.side)
 	else:
 		var tp := 100.0 if u.side == 0 else 0.0
 		r.in_r = absf(tp - u.pos) <= u.rng + 0.05
-		var tw: float = L.TOWER_X[1 - u.side]
-		r.tg_pos = Vector3(tw - (1.2 if u.side == 0 else -1.2), 2.8, L.wz(u.lat) * 0.3)
+		r.tg_pos = spot(Vector3(tp, u.lat, 2), u.side)
 	var dy := wrapf(want - r.yaw, -PI, PI)
 	r.yaw += dy * clampf(_sdt * 8.0 + (1.0 if r.age < 0.05 else 0.0), 0.0, 1.0)
+
+# where on the screen's lane an attack goes; at: as the rules keep it in Unit.struck
+static func spot(at: Vector3, side: int) -> Vector3:
+	if at.z == 2: return Vector3(L.TOWER_X[1 - side] - (1.2 if side == 0 else -1.2), 2.8, L.wz(at.y) * 0.3)
+	return Vector3(L.wx(at.x), 2.4 if at.z == 1 else 1.1, L.wz(at.y))
+
+# how far into the next tick the drawing is (0 to 1)
+func part() -> float: return _last_alpha
 
 var _sdt := 0.0
 var _last_t := 0.0
@@ -500,7 +506,7 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 	if not frozen: r.walk = lerpf(r.walk, 1.0 if r.spd > 0.35 * r.size else 0.0, minf(1.0, sdt * 9.0))
 	if u.cd > r.cd + 0.05:
 		r.atk_t = 0.0
-		_shoot(r, u)
+		r.tg_pos = spot(u.struck, u.side)   # not its target now: the blow may have killed that one, and it looks for the next
 		r.swings += 1
 		if power and not (r.type in ["archer", "siege", "caster"]): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
 		attacked.emit(r.type, u.get("se"), Vector3(r.x, 1.2, r.z), r.tg_pos, str(u.name))
@@ -646,17 +652,10 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		r.fx = f
 		r.mi.set_instance_shader_parameter("fx", f)
 
-# an archer's arrow or a siege engine's shot leaves from the model's launch bone as the blow starts
-func _shoot(r: Rec, u) -> void:
-	if fx_node == null or not (r.type == "archer" or r.type == "siege"): return
-	var from := Vector3(r.x, 1.4, r.z)
-	if r.kind.launch >= 0:
-		from = r.node.global_transform * r.skel.get_bone_global_pose(r.kind.launch).origin
-	if r.type == "archer":
-		fx_node.arrow(from, r.tg_pos, 0.22, r.kind.scale * (1.0 + 0.08 * r.look.stage), r.look)
-	else:
-		var hh := from.distance_to(r.tg_pos) * 0.1 if r.kind.slug == "dawn_cannon" else maxf(2.0, from.distance_to(r.tg_pos) * 0.3)
-		fx_node.stone(from, r.tg_pos, 0.5, (0.2 if r.kind.slug == "dawn_cannon" else 0.3) * r.kind.scale, Color(BALL.get(r.kind.slug, "#8a8178")), hh, r.look)
+# where unit r's shot leaves from: its model's launch bone, or its middle
+func muzzle(r: Rec) -> Vector3:
+	if r.kind.launch < 0: return Vector3(r.x, 1.4, r.z)
+	return r.node.global_transform * r.skel.get_bone_global_pose(r.kind.launch).origin
 
 # blob shadows under every unit, and the rings: shields, invulnerable, the selected unit, co-op players
 func _marks() -> void:
