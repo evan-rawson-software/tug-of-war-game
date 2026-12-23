@@ -254,9 +254,6 @@ static func footprint(def, cell := 17, turned := false) -> TextureRect:
 	t.name = "Footprint"
 	return t
 
-static func armor_glyph(at: String) -> String:
-	return "ArmorLight" if at == "Light" else at
-
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
 # o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), picture (Texture2D), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
@@ -307,11 +304,12 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_theme_constant_override("h_separation", 18); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
-		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
-		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(hbox(12, [rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)),
+			chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at))]))
+		st.add_child(hbox(12, [rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)),
+			chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt))]))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
-		st.add_child(hbox(6, [icon(Icons.brass(u.dt, 64), 32, CT.dmg_tip(u.dt)), icon(Icons.brass(armor_glyph(u.at), 64), 32, CT.arm_tip(u.at))]))
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
