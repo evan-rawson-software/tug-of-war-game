@@ -306,7 +306,7 @@ func _play() -> void:
 				errors.append("fell back to the title mid-run"); _finish(); return
 
 # this player's own starting shop: their own stock and 160 crowns, whatever the others buy; everyone rerolls or not, buys
-# something and begins (twice when it asks about the crowns left)
+# something and begins
 func _start_shop() -> void:
 	var s = main.screen
 	var run: Dictionary = main.run
