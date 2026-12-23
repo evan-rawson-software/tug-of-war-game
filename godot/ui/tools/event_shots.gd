@@ -97,6 +97,8 @@ func _go() -> void:
 		Run.travel(run, run.dare.stops[0])
 		await fight()
 		await shot("battle_" + id)
+		main.battle_node.queue_free(); main.battle_node = null; main._battle_layers(false)
+		await settle(0.2)
 	quit()
 
 # plays the battle into its third round, with the Headsman well up the lane
@@ -114,9 +116,9 @@ func fight() -> void:
 			scr.ctl.deselect()
 		scr.ctl.start_round()
 		var guard := 0
-		while not scr.ctl.is_build() and scr.ctl.st.phase != "over" and guard < (200 if k < 2 else 5):
+		while not scr.ctl.is_build() and scr.ctl.st.phase != "over" and guard < (200 if k < 2 else 3):
 			guard += 1
-			scr.ctl.advance(2.0)
+			scr.ctl.advance(2.0 if k < 2 else 1.0)
 			await process_frame
 	await settle(1.0)
 	scr.hud.hide_banner()
