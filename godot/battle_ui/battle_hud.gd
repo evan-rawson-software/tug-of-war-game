@@ -59,6 +59,7 @@ const STATUS := [
 	["hexT", "Hexed", "#d99cff", "Hexed by a Shade Imp."],
 	["burnT", "Burning", "#ff7a2a", "Takes fire damage over time."],
 	["slowT", "Slowed", "#bfe6ff", "Moves and attacks slower."],
+	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],
 	["frozenT", "Frozen", "#cfeeff", "Frozen solid: can't act."],
 	["stunT", "Stunned", "#fff1a0", "Stunned: can't act."],
 	["dugT", "Tunneling", "#c9a66b", "Underground: can't be hit."],
@@ -119,6 +120,7 @@ var tip: PanelContainer
 var tip_txt: RichTextLabel
 var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
+var tower_pick: HBoxContainer   # the tower's six elements, while one is picked
 var unit_card: Control
 var unit_stats: RichTextLabel
 var unit_does: RichTextLabel
@@ -241,6 +243,10 @@ func _build() -> void:
 	unit_stats = _stats_line(); unit_card.add_child(unit_stats)
 	unit_does = UI.rich(16, Color("#e6dcc6"), 2); unit_card.add_child(unit_does)
 	status_row = _chip_row(); status_row.name = "Statuses"; unit_card.add_child(status_row)
+	# the tower's element
+	tower_pick = HBoxContainer.new(); tower_pick.name = "TowerElement"; tower_pick.add_theme_constant_override("separation", UI.px(8))
+	tower_pick.set_anchors_preset(Control.PRESET_FULL_RECT); tower_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE; tower_pick.visible = false
+	mstack.add_child(tower_pick)
 	# the map wing
 	map_panel = UI.panel("console", Vector4(24, 24, 24, 22)); map_panel.name = "MapPanel"
 	console.add_child(map_panel)
@@ -353,7 +359,13 @@ func _tower_plaque(side: int) -> Control:
 	var bar := Bar.new(); bar.side = side; bar.custom_minimum_size = Vector2(UI.px(200), UI.px(19))
 	var num := UI.label("4000 / 4000", 13, Color.WHITE, "bold", 4); num.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; num.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	num.set_anchors_preset(Control.PRESET_FULL_RECT); bar.add_child(num)
-	v.add_child(name_l); v.add_child(bar)
+	# the tower's element beside the name
+	var nh := HBoxContainer.new(); nh.add_theme_constant_override("separation", UI.px(6)); nh.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var el := TextureRect.new(); el.name = "Element"; el.visible = false; el.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; el.custom_minimum_size = Vector2.ONE * UI.px(20)
+	el.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; el.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	nh.add_child(name_l); nh.add_child(el)
+	if side == 1: nh.alignment = BoxContainer.ALIGNMENT_END; nh.move_child(el, 0)
+	v.add_child(nh); v.add_child(bar)
 	if side == 0:
 		h.add_child(crest); h.add_child(v); bar_you = bar; hp_you = num
 	else:
@@ -471,7 +483,15 @@ func _commands() -> Array:
 	if phase == "build":
 		var sp: Dictionary = ctl.strip()
 		var b = ctl.building(ctl.sel_uid)
-		if sp.mode == "building" and b != null:
+		if ctl.picking_element():
+			var picks: Array = ctl.element_choices()
+			for k in picks.size():
+				var x: Dictionary = picks[k]
+				out[k] = {"btn": _named_cmd("Element" + x.el), "key": str(k + 1), "pic": "e_" + x.el, "cap": "%d → %d" % [x.from, x.to], "enabled": true,
+					"kind": "gold" if x.on else "cmd", "tip": x.tip, "act": func(): ctl.choose_element(x.el)}
+			out[7] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Later", "enabled": true,
+				"tip": "[b][color=#f0cf85]Pick later[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
+		elif sp.mode == "building" and b != null:
 			var def: Dictionary = b.def
 			if sp.pending or sp.at_pick:
 				for k in 2:
@@ -537,8 +557,13 @@ func _commands() -> Array:
 		var tc = ctl.tower_cost()
 		var tg: Dictionary = ctl.tower_gain()
 		var tl: int = ctl.tower_side().towerLvl
+		var el: String = ctl.tower_side().towerEl
+		var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
+		if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
 		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
-			"tip": "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl] + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(tg.dmg), UI.coin(tc, 14)])}
+			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(tg.dmg), UI.coin(tc, 14)])}
+		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]Takes an element at level %d.[/color]" % int(Sim.C("towerElementAt"))
+		if ctl.needs_element(): out[9].merge({"cap": "Element", "enabled": true, "kind": "gold", "sel": ctl.picking_element(), "tip": head + "Pick its element."}, true)
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
 		if ctl.net != null: # co-op: everyone taps Ready, the host starts the round
@@ -623,6 +648,7 @@ func _cmd_refresh() -> void:
 		var mark = b.get_node_or_null("RollMark")   # moves in a little, so the gold frame of the chosen card shows round it
 		if mark: mark.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, UI.px(4) if sel else 0)
 		var g: Glyph = b.get_node("Glyph")
+		if e.has("pic"): (b.get_node("Pic") as TextureRect).texture = UI.icon_tex(e.pic)
 		g.kind = e.get("glyph", ""); g.dark = kind == "gold"; g.dim = not e.enabled; g.queue_redraw()
 		var cap: RichTextLabel = b.get_node("Cap")
 		cap.text = e.get("cap", "")
@@ -714,14 +740,38 @@ func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" else null
 	var u: Dictionary = ctl.unit_info() if st.phase == "combat" else {}
-	var mode := "details" if def != null else ("unit" if not u.is_empty() else "none")
+	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else "none"))
 	_shown = mode
 	details.visible = mode == "details"
+	tower_pick.visible = mode == "tower"
+	portrait.visible = mode != "tower"
 	unit_card.visible = mode == "unit"
 	mid_panel.visible = mode != "none"
 	if mode == "details": _details_refresh()
 	elif mode == "unit": _unit_refresh()
-	else: portrait.clear()
+	else:
+		portrait.clear()
+		if mode == "tower": _tower_refresh()
+
+# the tower's six elements side by side, as boxes that can be pressed too; the card's buttons say what their counts come to
+func _tower_refresh() -> void:
+	var picks: Array = ctl.element_choices()
+	if tower_pick.get_child_count() == 0:
+		for x in picks:
+			var b := Button.new(); b.name = "Box" + x.el
+			UI.style_button(b, "chip", 14, Vector4(8, 8, 8, 8))
+			b.focus_mode = Control.FOCUS_NONE       # the keyboard and the controller use the card's buttons
+			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			b.pressed.connect(func(): ctl.choose_element(x.el))
+			var t := UI.rich(14.5, Color("#e6dcc6"), 2); t.name = "Text"
+			t.set_anchors_preset(Control.PRESET_FULL_RECT)
+			t.offset_left = UI.px(10); t.offset_right = -UI.px(10); t.offset_top = UI.px(8); t.offset_bottom = -UI.px(6)
+			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.add_child(t); tower_pick.add_child(b)
+	for i in picks.size():
+		var x: Dictionary = picks[i]
+		(tower_pick.get_child(i).get_node("Text") as RichTextLabel).text = "%s [b]%s[/b]  [b][color=%s]%d\u00a0→\u00a0%d[/color][/b]\n%s" % [UI.img("e_" + x.el, 20), x.el,
+			"#ffd76a" if x.on else "#b8ad99", x.from, x.to, x.text]
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -818,6 +868,12 @@ func refresh(_force := false) -> void:
 	strip_panel.visible = build and (strip_txt.visible or hint_txt.visible)
 	_cmd_refresh()
 	_mid_refresh()
+	for i in 2:
+		var te := (tower_you if i == 0 else tower_foe).find_child("Element", true, false) as TextureRect
+		te.visible = st.sides[i].towerEl != ""
+		if te.visible:
+			te.texture = UI.icon_tex("e_" + st.sides[i].towerEl)
+			te.tooltip_text = CT.tower_shot(st.sides[i].towerEl)
 	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()
 	_speed_refresh()

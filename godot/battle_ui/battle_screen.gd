@@ -44,6 +44,7 @@ const BM := preload("res://godot/battle_ui/building_models.gd")
 const ViewScene := preload("res://godot/battle/battle_view.tscn")
 const L := preload("res://godot/battle/battle_lane.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const GD := preload("res://godot/sim/game_data.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
 const SAME_SPOT := 8.0            # clicks this close together (pixels at 1080p) are on the same spot
@@ -337,6 +338,12 @@ func _on_changed() -> void:
 	set_cursor(ctl.is_build() and ctl.sel_card != "")
 	board.sync()
 	hud.refresh()
+	# the tower's six elements came up: a controller's focus goes to them
+	var picking: bool = ctl.picking_element()
+	if picking and not _was_picking and hud.pad_mode: _focus_details()
+	_was_picking = picking
+
+var _was_picking := false
 
 # the round's banner lies over the middle of your base: clicks go through it
 func _banner_lets_clicks() -> void:
@@ -415,7 +422,7 @@ func _exit_tree() -> void:
 
 func _on_acted(what: String, uid: int) -> void:
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "refused": "deny"}.get(what, "click"))
 	match what:
 		"upgrade", "path":
 			var b = ctl.building(uid)
@@ -427,6 +434,9 @@ func _on_acted(what: String, uid: int) -> void:
 			hud.float_text(board.mine_screen(cam), "+%d income" % roundi(Sim.C("mineIncome")), Color("#ffe08a"))
 		"tower":
 			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), "Tower Lv %d" % ctl.tower_side().towerLvl, Color("#ffe08a"))
+		"element":
+			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerEl, Color(L.ECOL[ctl.tower_side().towerEl]))
+			if hud.pad_mode: _refocus_card.call_deferred()
 
 # ---------- input ----------
 func _input(e: InputEvent) -> void:
@@ -446,7 +456,7 @@ func _input(e: InputEvent) -> void:
 	if e is InputEventKey and _field_key(e): get_viewport().set_input_as_handled(); return
 	if not ctl.is_build(): return
 	var fo := get_viewport().gui_get_focus_owner()
-	if fo and hud.shelf.is_ancestor_of(fo) and e.is_action_pressed("ui_cancel") and (ctl.sel_uid or ctl.sel_card != ""):
+	if fo and hud.shelf.is_ancestor_of(fo) and e.is_action_pressed("ui_cancel") and ctl.has_selection():
 		ctl.deselect(); _to_board(); get_viewport().set_input_as_handled()
 
 # the arrow keys belong to the camera here, not to the focus: with Shift they move the board's tile cursor, and Tab goes
@@ -580,7 +590,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel"):
 		if not build and ctl.sel_unit >= 0: ctl.select_unit(-1)
-		elif build and (ctl.sel_card != "" or ctl.sel_uid): ctl.deselect()
+		elif build and ctl.has_selection(): ctl.deselect()
 		elif build and board.cursor.x >= 0: _to_shelf()
 		elif ctl.st.phase != "over": _ask_quit()
 		get_viewport().set_input_as_handled()
@@ -621,10 +631,13 @@ func _key(k: int, build: bool) -> bool:
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	var n := k - KEY_1
+	if ctl.picking_element() and n >= 0 and n < 8:
+		if n < GD.ELEMENTS.size(): _press_cmd("Element" + GD.ELEMENTS[n])
+		return true
 	if n == 7 and ctl.pages() > 1: ctl.next_page(); return true
 	var ids: Array = ctl.page_ids()
 	if n >= 0 and n < 8 and n < ids.size(): ctl.pick_card(ids[n]); return true
-	if k == KEY_B and (ctl.sel_card != "" or ctl.sel_uid): ctl.deselect(); return true
+	if k == KEY_B and ctl.has_selection(): ctl.deselect(); return true
 	return _hotkey(k)
 
 # the build phase's command-card keys: each presses its button
@@ -641,9 +654,14 @@ func _press_cmd(id: String) -> bool:
 func _focus_details() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for n in ["PathA", "Upgrade", "Sell"]:
+	for n in ["ElementFire", "PathA", "Upgrade", "Sell"]:
 		var b := hud.shelf.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
+
+# the focused button left the card (an element was picked): the focus stays on the card
+func _refocus_card() -> void:
+	await get_tree().process_frame
+	if get_viewport().gui_get_focus_owner() == null and board.cursor.x < 0: _to_shelf()
 
 # places the selected card where its ghost stands; placing ends unless keep (Shift held)
 func _place_ghost(keep: bool) -> void:

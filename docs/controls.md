@@ -59,6 +59,7 @@ and the buttons show the letter printed there.
 | 1 to 8, Q, E | Pick a building; previous, next | |
 | R, U, Z, C, Delete or Backspace | Turn, upgrade, path A, path B, sell | Delete: Age of Empires IV |
 | G, T, F | Gold mine, tower, start the round | |
+| 1 to 6 (tower at level 5) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
 | 1, 2, 4, T, X (fight) | Speed, next speed, next unit | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
@@ -85,7 +86,7 @@ and the buttons show the letter printed there.
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run; with crowns left to spend it asks for a second press. |
 | Rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
 | Inventory (and under the wares in both shops) | D-pad moves over the tiles, A lifts a building and puts it down, Y turns it, B puts it back. Moving past the grid's edge reaches the tray and then the rest of the screen. Keyboard: arrows, Enter, R, Escape. X, twice, sells the one under the ring. |
-| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
+| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. When the tower reaches level 5 the focus goes to the six elements; B leaves the pick for later. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
 | Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed. |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. |
 | Market, events, anvil | D-pad over the items, A shows or picks one; in the market Y buys the one shown; Menu leaves. |

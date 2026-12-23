@@ -11,6 +11,7 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
+const Looks := preload("res://godot/battle/unit_looks.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
@@ -209,6 +210,10 @@ func _gate(st: Dictionary, rdt: float) -> void:
 		fx.ember(p, Color("#ffb04a"), Vector3(-1.5, 2.0 + randf() * 2.0, 0), 1.0 + randf() * 0.6, 0.1)
 		if i % 3 == 0: fx.puffs(p, Color("#4a3d38"), 1, 1.0, 1.6, 0.4, 1.2, 0.5)
 
+# the light of a side's tower: its element's (st.sides[side].towerEl, "" until one is picked), else its team's
+func tower_col(side: int) -> Color:
+	return Color(Looks.ECOL.get(state.sides[side].towerEl, field.towers[side].T.glow))
+
 # the towers: a shake and dust when hit, rubble around the foot below half life, smoke (and embers) when low, a gold
 # stud on the roof for each level
 func _towers(st: Dictionary, rdt: float) -> void:
@@ -233,6 +238,12 @@ func _towers(st: Dictionary, rdt: float) -> void:
 		tw.body.position = Vector3((randf() - 0.5) * j, 0, (randf() - 0.5) * j)
 		tw.rubble.visible = f < 0.5
 		for k in 6: tw.studs[k].visible = k < int(sd.towerLvl)
+		# the crystal, its halo and the shots (battle_fx.gd) take the tower's element's colour
+		var col := tower_col(i)
+		if tw.get("col") != col:
+			tw.col = col
+			tw.crystal.material_override.albedo_color = col
+			tw.hmat.albedo_color = Color(col, tw.hmat.albedo_color.a)
 		if f < 0.35 and f > 0:
 			tw.smoke_t = tw.get("smoke_t", 0.0) - rdt
 			if tw.smoke_t <= 0:

@@ -15,10 +15,11 @@ const Look := preload("res://godot/battle_ui/ui_skin.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const Keys := preload("res://godot/battle_ui/keys.gd")
 
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
-signal acted(what: String, uid: int) # place, upgrade, path, sell, mine, tower, refused: for the screen's sounds and sparkle
+signal acted(what: String, uid: int) # place, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
 
 const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
@@ -46,6 +47,7 @@ var record = null
 var me := 0                          # this player's side (0 solo; co-op players are 0, 2, 4, 6)
 var sel_card := ""                   # the loadout card being placed
 var sel_uid := 0                     # the placed building selected
+var _tower_open := false             # the tower's element pick is asked for (picking_element says whether it shows)
 var rot := 0                         # the card's quarter turns clockwise
 var hint := ""
 var just_placed := 0
@@ -93,7 +95,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
 	battle_n += 1
 	sel_card = s.playerIds[0] if s.playerIds.size() else ""
-	sel_uid = 0; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
+	sel_uid = 0; _tower_open = false; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	_last_phase = st.phase
 	changed.emit()
 
@@ -183,7 +185,7 @@ func start_round() -> bool:
 	return _start_round_now()
 
 func _start_round_now() -> bool:
-	sel_uid = 0; sel_card = ""; rot = 0; hint = ""
+	sel_uid = 0; sel_card = ""; _tower_open = false; rot = 0; hint = ""
 	var ok := Sim.startRound(st)
 	acc = 0.0
 	_check_phase()
@@ -191,12 +193,12 @@ func _start_round_now() -> bool:
 
 # picks a card to place (never unpicks it, unlike a tap on the card)
 func pick_card(id: String) -> void:
-	sel_card = id; rot = 0; sel_uid = 0; hint = ""
+	sel_card = id; rot = 0; sel_uid = 0; _tower_open = false; hint = ""
 	changed.emit()
 
 func select_card(id: String) -> void:
 	sel_card = "" if sel_card == id else id
-	rot = 0; sel_uid = 0; hint = ""
+	rot = 0; sel_uid = 0; _tower_open = false; hint = ""
 	changed.emit()
 
 # steps the selected card through the copies still in hand (the bumpers)
@@ -205,7 +207,7 @@ func step_card(d: int) -> void:
 	if ids.is_empty(): return
 	var i := ids.find(sel_card)
 	i = (i + d + ids.size()) % ids.size() if i >= 0 else (mini(card_page * PAGE, ids.size() - 1) if d > 0 else ids.size() - 1)
-	sel_card = ids[i]; rot = 0; sel_uid = 0; hint = ""
+	sel_card = ids[i]; rot = 0; sel_uid = 0; _tower_open = false; hint = ""
 	changed.emit()
 
 # the copies still in hand: each one you own goes down once (Evan, 2026-12-21), and comes back when it's sold
@@ -241,8 +243,12 @@ func pick_twin(id: String) -> void:
 	for x in loadout_ids():
 		if x != id and Sim.base_id(GD.DEF[x]) == Sim.base_id(GD.DEF[id]): pick_card(x); return
 
+# whether something is up that Escape, B or a right click closes
+func has_selection() -> bool:
+	return sel_card != "" or sel_uid != 0 or picking_element()
+
 func deselect() -> void:
-	sel_card = ""; sel_uid = 0; rot = 0; hint = ""
+	sel_card = ""; sel_uid = 0; _tower_open = false; rot = 0; hint = ""
 	changed.emit()
 
 func turn() -> void:
@@ -318,7 +324,7 @@ func fits_turned(def: Dictionary, r: int) -> bool:
 func cell_tap(x: int, y: int) -> void:
 	if not is_build(): return
 	var s = side()
-	hint = ""
+	hint = ""; _tower_open = false
 	var uid = s.cells.get(Vector2i(x, y))
 	if uid != null:
 		var b = Sim.byUid(s, uid)
@@ -438,17 +444,61 @@ func upgrade_mine() -> bool:
 	changed.emit()
 	return ok
 
+# the Tower button: while a level 5 tower has no element yet it opens the pick
 func upgrade_tower() -> bool:
+	if needs_element():
+		open_tower()
+		return false
 	if net != null:
 		net.battle_request("upgradeTower", [])
 		return false
 	var ok := Sim.upgradeTower(st, me)
 	if ok: acted.emit("tower", 0)
+	if needs_element(): open_tower()
+	else: changed.emit()
+	return ok
+
+# ---------- the tower's element (Evan, 2026-12-22: "After upgrading to level 5 for the tower, you can choose and element and the tower counts as that element") ----------
+func needs_element() -> bool:
+	return is_build() and Sim.needsElement(tower_side())
+
+func picking_element() -> bool:
+	return _tower_open and sel_card == "" and sel_uid == 0 and needs_element()
+
+func open_tower() -> void:
+	sel_card = ""; sel_uid = 0; rot = 0; hint = ""
+	_tower_open = true
+	changed.emit()
+
+func choose_element(el: String) -> bool:
+	if net != null:
+		net.battle_request("chooseElement", [el])
+		return false
+	var ok := Sim.chooseElement(st, me, el)
+	if ok: acted.emit("element", 0)
+	_tower_open = false
 	changed.emit()
 	return ok
 
+# the six picks: [{el, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, tip}]
+func element_choices() -> Array:
+	var s = side()
+	var out := []
+	for el in GD.ELEMENTS:
+		var n: int = s.counts.get(el, 0)
+		var to: int = n + 1 + (int(s.twists.banners.n) if n == 0 and s.twists.has("banners") else 0)
+		var i: Array = GD.BONUS_INFO[el]
+		var tip := "[b][color=%s]%s  %d → %d[/color][/b]\n%s" % [GOLD_T, el, n, to, CT.tower_shot(el)]
+		var on := false
+		for x in [[2, cap(str(i[1])) + " (%s only)" % el], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
+			if n < x[0] and to >= x[0]:
+				on = true
+				tip += "\n[color=%s][b]%s %d:[/b][/color] %s" % [GOLD_T, i[0], x[0], x[1]]
+		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip})
+	return out
+
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
-const NET_ACTIONS := ["place", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower"]
+const NET_ACTIONS := ["place", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement"]
 
 # true when args have the right shape for the action (they may come from another copy of the game)
 static func net_args_ok(a: String, args) -> bool:
@@ -460,6 +510,7 @@ static func net_args_ok(a: String, args) -> bool:
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
 		"upgradeMine", "upgradeTower": return args.is_empty()
+		"chooseElement": return args.size() == 1 and typeof(args[0]) == TYPE_STRING and args[0] in GD.ELEMENTS
 	return false
 
 # applies action a of the player on side si; with this player's own side the screen reacts as to a local press
@@ -492,7 +543,12 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 			if mine and ok: acted.emit("mine", 0)
 		"upgradeTower":
 			ok = Sim.upgradeTower(st, si)
-			if mine and ok: acted.emit("tower", 0)
+			if mine and ok:
+				acted.emit("tower", 0)
+				if needs_element(): open_tower()
+		"chooseElement":
+			ok = Sim.chooseElement(st, si, args[0])
+			if ok: acted.emit("element", 0)   # it's everyone's tower
 	if mine and not ok: acted.emit("refused", 0)
 	changed.emit()
 	return ok
@@ -550,6 +606,7 @@ func hint_line() -> String:
 	for b in s.placed:
 		if b.uid != sel_uid and Sim.needsPath(b, b.level): waiting.append(b.def.name)
 	if waiting.size(): return "Pick a path for " + ", ".join(waiting) + "."
+	if needs_element() and not picking_element(): return "Pick an element for the tower (%s)." % Keys.label("TowerUpgrade")
 	if st.round > 1:
 		var any := false
 		for b in s.placed:
@@ -770,6 +827,7 @@ func bonus_lines(s) -> Array:
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d\n%s" % [GOLD_T, i[0], tag, c, cap(str(i[1]))]
 		for x in [[2, tag + " only"], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
+		if s.towerEl == tag: tip += "\nThe tower counts as one."
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 else (4 if c < 4 else 6), "tip": tip})
 	return out
 
