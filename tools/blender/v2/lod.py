@@ -42,15 +42,20 @@ KEEP_BOX = {'a_frost': [(0.72, 1.28, 0.42, 0.58, 1.02, 9)], 'a_earth': [(-1.45, 
             'b_fire': [(-0.1, 0.32, -0.2, 0.0, 0.05, 9)], 'b_earth': [(0.4, 0.8, 0.22, 0.4, 0.48, 9), (-0.42, 0.46, -0.8, -0.3, 0.3, 0.86)], 'b_shadow': [(-0.3, 0.1, 0.6, 0.8, 0.15, 9)],
             'b_storm': [(0.12, 0.5, 0.28, 0.48, -0.1, 9), (-1.1, -0.9, 0.9, 1.1, 1.4, 9)], 'b_frost': [(-1.85, -1.38, 0.4, 0.6, 0.7, 9)], 'b_light': [(0.05, 0.42, 0.64, 0.84, 0.25, 9)]}
 NEW_TILES = {'a_light': 2600, 'b_light': 3400, 'a_earth': 5400, 'a_storm': 5400, 'b_fire': 4000, 'a_fire': 6200, 'b_frost': 6400, 'b_storm': 5000}
-KEEP.update({'c_spire': ('ch_', 'posts', 'crystal', 'rings'), 'c_cradle': ('head', 'posts', 'hook'), 'spiresinger': ('chimes', 'gem', 'staff'), 'stone_titan': ('head', 'beard')})
-KEEP_SHARES.update({'c_spire': 0.46, 'c_cradle': 0.35, 'spiresinger': 0.3})
 KEEP_SHARES.update({'b_earth': 0.45, 'b_storm': 0.42, 'b_shadow': 0.4, 'b_fire': 0.35, 'decoy': 0.42, 'burrowback': 0.4})
-BIG |= {'stone_titan', 'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
+# Magra's and Ser Odrane's own: the banner poles, the totem and the tents' marks; the great knight, his lance and the arch
+KEEP.update({'c_muster': ('pole', 'bolt', 'marks'), 'c_dais': ('knight', 'lance', 'posts', 'trim')})
+KEEP_SHARES.update({'c_dais': 0.6, 'c_muster': 0.4})
+BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 # units with their own budget: the Beastkin and the Automata have more parts than the older foot units, the siege engines many
 # small ones, and big round bodies show the texture's black edges when they are cut too far
-OWN_TARGET = {'stone_titan': 4200, 'spiresinger': 3200, 'bonehurler': 3600, 'burrowback': 3150, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
+OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'clansman': 2900, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
 # buildings of many thin parts: the Elves' roofs and arches, the catapult pit's frame, the hanging chains and ribs
-OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm': 4200, 'd_earth': 4200, 'd_fire': 4200, 'h_frost': 4600, 'h_storm': 3900, 'h_fire': 3800, 'de_shadow': 4200, 'u_light': 4000, 'o_fire': 5200, 'c_spire': 4600, 'c_cradle': 4600})
+OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm': 4200, 'd_earth': 4200, 'd_fire': 4200, 'h_frost': 4600, 'h_storm': 3900, 'h_fire': 3800, 'de_shadow': 4200, 'u_light': 4000, 'o_fire': 5200})
+# Ilvane's and Hadrum's own: the chimes, the horns, the crystal and the rings of light; the sleeper's face, the scaffold and the crane
+KEEP.update({'c_spire': ('ch_', 'posts', 'crystal', 'rings'), 'c_cradle': ('head', 'posts', 'hook'), 'spiresinger': ('chimes', 'gem', 'staff'), 'stone_titan': ('head', 'beard')})
+KEEP_SHARES.update({'c_spire': 0.46, 'c_cradle': 0.35, 'spiresinger': 0.3})
+OWN_TARGET.update({'c_spire': 4600, 'c_cradle': 4600, 'stone_titan': 4200, 'spiresinger': 3200})
 
 
 def select_boxes(o, boxes):
