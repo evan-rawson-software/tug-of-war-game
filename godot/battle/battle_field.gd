@@ -165,9 +165,9 @@ func set_scorch(half: float) -> void:
 	_scorch.mesh = pm
 	var m := ShaderMaterial.new(); m.shader = SCORCH_SHADER
 	m.set_shader_parameter("noise", _noise_tex())
-	m.render_priority = -9
+	m.render_priority = -7      # over the marks attacks leave (battle_scars.gd), so its edges always show
 	_scorch.material_override = m
-	_scorch.position.y = 0.02
+	_scorch.position.y = 0.03
 	_scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_scorch)
 
