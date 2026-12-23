@@ -476,6 +476,13 @@ func _put_back() -> void:
 		_aside.erase(k)
 	_settle(false)
 
+# what the element icon on a piece means (element_tip.gd). The pieces leave the mouse to the grid, so the grid answers for them
+func _get_tooltip(at: Vector2) -> String:
+	var k := _key_at(at) if _held.is_empty() else ""
+	return Kit.ElementTip.line(_pieces[k].def.element) if k != "" and _pieces[k].on_element(get_global_transform() * at) else ""
+func _make_custom_tooltip(text: String) -> Object:
+	return Kit.ElementTip.view(text)
+
 # ---------- input ----------
 func _gui_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion:

@@ -14,6 +14,7 @@ const DEFAULTS := {
 	"carry_up": 1.6,    # an upgrade of the carry counts this much against any other
 	"up": 1.0,          # an upgrade's strength counts this much against a new building's
 	"copy": 0.9,        # a second copy of a building counts this much
+	"elements": true,   # weighs a spawner by how its element does against the units the enemy had last round
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
@@ -104,6 +105,10 @@ func carry_def(ids: Array, want := "") -> Variant:
 func build(st: Dictionary, ids: Array, want := "") -> void:
 	var side: Sim.SideState = st.sides[0]
 	var defs := ids.map(func(id): return GD.DEF[id])
+	var seen = Sim.seenArmy(st, 0) if o.elements else null
+	var ring := func(d: Dictionary) -> float:
+		var f := Sim.elementFit(d.element, seen)
+		return f.x * f.y
 	var spawners := Sim.ssort(defs.filter(func(d): return d.kind == "spawner"), func(a, b): return carry_val(b) - carry_val(a))
 	var cd = carry_def(ids, want)
 	if cd == null: return
@@ -135,14 +140,14 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 			var c := Sim.cost(side, d)
 			if c > side.gold or Sim.usedUp(side, d): continue
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
-			opts.append([power(d, 1) * (1.0 + rate(d)) / c * k, func(): return put(st, d, placed_of(side, cd))])
+			opts.append([power(d, 1) * (1.0 + rate(d)) / c * k * ring.call(d), func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, 0, b.uid, path_for(st, 0, b))
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "spawner": continue
 			var c := Sim.upgradeCost(side, b)
 			if c > side.gold: continue
 			var gain: float = (power(b.def, b.level + 1) - power(b.def, b.level)) * o.up
-			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / c, up.call(b)])
+			opts.append([gain * (o.carry_up if is_same(b, carry) else 1.0) * (1.0 + rate(b.def)) / c * ring.call(b.def), up.call(b)])
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "aura": continue
 			var touch := Sim.auraTouch(side, b)
