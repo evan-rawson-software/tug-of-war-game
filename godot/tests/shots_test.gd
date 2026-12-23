@@ -24,6 +24,7 @@ func run() -> bool:
 	_shooter_falls()
 	_goblin()
 	_volley()
+	_misses()
 	_ends()
 	for speed in [1, 2, 4]: _drawn(shooters, speed)
 	return true
@@ -166,6 +167,27 @@ func _volley() -> void:
 			ok(v.fx._shots.size() == cap and v.fx._shots.all(func(s): return s.kind == "arrow"), "its arrows are drawn: %d" % v.fx._shots.size())
 			ok(foes.all(func(e): return e.hp == e.maxHp), "nobody is hurt before they strike")
 	ok(foes.filter(func(e): return e.hp < e.maxHp).size() == cap and v.fx._shots.is_empty(), "then they do")
+	v.queue_free()
+
+# a blinded unit's shot hurts nobody, and is drawn coming down beside its target
+func _misses() -> void:
+	var v = View.instantiate(); root.add_child(v); v.auto_draw = false; v.overlay.visible = false
+	for id in ["h_fire", "e_fire", "u_earth"]:
+		var st := lane()
+		v.show_battle(st)
+		var u := put(st, GD.DEF[id], 0, 45.0)
+		u.blindT = 9.0; u.blindP = 1.0
+		var e := put(st, grunt(), 1, 100.0 - 45.0 - u.rng * 0.6, 2.0, true)
+		v.alpha = 0.0; v.draw(0.0)
+		var seen := 0
+		for i in flight(u.kind) + 1:
+			tick(st); v.draw(DT)
+			u.cd = 1e9
+			for s in v.fx._shots:
+				seen += 1
+				var off := Vector2(s.to.x - L.wx(e.pos), s.to.z - L.wz(e.lat)).length()
+				ok(off > 1.0 and off < 2.0, u.name + "'s missed shot goes beside its target: %.2f" % off)
+		ok(seen > 0 and e.hp == e.maxHp, u.name + "'s missed shot is drawn and hurts nobody")
 	v.queue_free()
 
 func _ends() -> void:

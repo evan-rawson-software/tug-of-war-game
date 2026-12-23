@@ -241,6 +241,7 @@ class Shot:
 	var dmg: float = 0.0       # an Opening volley's
 	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
 	var landed: bool = false
+	func missed() -> bool: return by != null and blows.is_empty() and dmg == 0   # its shooter was blinded
 	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
 
 class Building:
