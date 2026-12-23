@@ -229,6 +229,8 @@ Each grows at 2, 4 and 6 different buildings of the element; numbers undecided.
   - A tower that has picked an element at level 5 fires shots of that element, so they follow the ring. What hits a tower does its usual damage.
   - No element: a tower that hasn't picked one, the Ashen Warlord, the Bone Colossus, the Greater Demon, the skeletons of Restless Dead and Thunderhead's bolt.
   - Shown as a tooltip on every element icon, saying what the element is strong and weak against (Evan, 2026-12-22: "Have some sort of tooltip indicating what each element is good at or bad at when you hover over the element icons"). In battle the enemy units you have met show their element too; on the map the enemy's elements stay hidden. There is no mark on the hits themselves.
+  - Measured on Normal (2026-12-23, the same 600 seeds): 46.2% of runs won without the ring, 48.7% with it, which is within the noise. Battles won by the element that did most of the damage moved by 4 points at most (Light 59 to 63, Storm 71 to 69), so no element became clearly better or worse.
+  - The staged ability scenes on the building sheets ignore the ring, so a scene shows the same thing whoever stands in it.
 
 ## Enemy
 - AI plays by the same rules with a hidden base; you learn its buildings from the units that appear.
