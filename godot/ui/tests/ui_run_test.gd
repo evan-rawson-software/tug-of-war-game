@@ -1120,6 +1120,19 @@ func pad_battle() -> void:
 	Input.parse_input_event(move); await frames(2)
 	ok("Upgrade" in keyed.call() and scr.hud.prompt_lbl.text == "", "the mouse brings the keys back")
 	await pad(JOY_BUTTON_X); ok(keyed.call().is_empty(), "pad: and the controller takes them away")
+	# upgrading it with A: the paths take the button's place at level 3 and the focus goes to them, rich or poor
+	for poor in [false, true]:
+		var b = ctl.building(ctl.sel_uid)
+		b.level = 1; b.path = null; ctl.side().gold = 9999.0; ctl.changed.emit()
+		scr.hud.command("Upgrade").grab_focus()
+		await pad(JOY_BUTTON_A)
+		ok(b.level == 2 and focus() == scr.hud.command("Upgrade"), "pad: A upgrades and stays on Upgrade (%s)" % focus())
+		if poor: ctl.side().gold = load("res://godot/sim/sim.gd").upgradeCost(ctl.side(), b)
+		await pad(JOY_BUTTON_A); await frames(2)
+		ok(b.level == 3 and focused() and focus() == scr.hud.command("PathA"), "pad: at level 3 the focus goes to the paths (%s)" % focus())
+		if not poor:
+			await pad(JOY_BUTTON_A); await frames(2)
+			ok(b.path == "A" and focus() == scr.hud.command("Upgrade"), "pad: and from the path back to Upgrade (%s)" % focus())
 	ctl.sell(); await frames(1)
 	# the pause menu keeps the focus to itself, and the board has the D-pad again after it
 	scr.board.set_cursor(Vector2i(2, 2))

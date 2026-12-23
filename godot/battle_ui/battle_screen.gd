@@ -424,6 +424,7 @@ func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _on_acted(what: String, uid: int) -> void:
+	if what in ["upgrade", "path", "element"] and hud.pad_mode: _refocus_card.call_deferred()
 	var cam: Camera3D = view.camera
 	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "refused": "deny"}.get(what, "click"))
 	match what:
@@ -439,7 +440,6 @@ func _on_acted(what: String, uid: int) -> void:
 			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), "Tower Lv %d" % ctl.tower_side().towerLvl, Color("#ffe08a"))
 		"element":
 			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerEl, Color(L.ECOL[ctl.tower_side().towerEl]))
-			if hud.pad_mode: _refocus_card.call_deferred()
 
 # ---------- input ----------
 func _input(e: InputEvent) -> void:
@@ -659,10 +659,14 @@ func _focus_details() -> void:
 		var b := hud.shelf.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
 
-# the focused button left the card (an element was picked): the focus stays on the card
+# the focused button left the card (an element or a path was picked, or the paths took the Upgrade button's place): the focus stays
+# on the card. The next step may still cost too much, but its button has the focus all the same: never Sell under the same thumb
 func _refocus_card() -> void:
 	await get_tree().process_frame
-	if get_viewport().gui_get_focus_owner() == null and board.cursor.x < 0: _to_shelf()
+	if get_viewport().gui_get_focus_owner() != null: return
+	for n in ["PathA", "Upgrade"]:
+		if ctl.sel_uid and hud.command(n) != null: hud.command(n).grab_focus(); return
+	if board.cursor.x < 0: _to_shelf()
 
 # places the selected card where its ghost stands; placing ends unless keep (Shift held)
 func _place_ghost(keep: bool) -> void:
