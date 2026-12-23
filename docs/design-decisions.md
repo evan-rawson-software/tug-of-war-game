@@ -450,6 +450,7 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 - Relic cards for a faction or element, and the screens where you change a building's faction or element (The Turncoat's Oath and the Banner of Many Colours), show the same count (Evan, 2026-12-22, after critic pass 15: "Yes, show it there too"). That the tag a building gives up shows its fall, like "4 → 3", once you choose another is Claude's choice.
 - Building details: a filled red heart, a plain sword, an archery target and a gust of wind for the four stats; no icons for spawners or unit types; the unit's name before its ability; the unit itself in 3D, attacking; the footprint drawn instead of "2x2"; the two upgrade paths side by side with "or" between them.
 - Rerolling, buying or taking refreshes the screen in place; it never goes dark.
+- The minimap (Evan, 2026-12-23: "Spruce up the minimap"): a painted picture of the real battlefield fills its frame, with your base's buildings in their shapes and both towers as they stand, level and damage included. Claude's choices: round shields are yours and spearheads the enemy's, wings mean flyers, a crown marks champions, the Headsman and the last boss, and a pale line with each side's colour behind it shows where the armies meet. It shows nothing it didn't show before that the player shouldn't know (`godot/battle_ui/minimap.gd`).
 - Buildings that shared their unit's name are renamed: Boneyard (makes Bonehurlers) and Dawnfire Battery (makes the Dawn Cannon).
 
 ## Sound effects (2026-12-22)
