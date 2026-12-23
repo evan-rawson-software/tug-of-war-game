@@ -251,6 +251,19 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | The vote | "on the map" | A player who hasn't voted yet reads as on the map during the vote |
 | Player colours in battle | The decided ones | Gold, Teal, Violet, Rose (Colourblind-safe: Yellow, Green, Pink, White) under each player's units |
 
+Co-op battles last about as long as solo ones (2026-12-23). Test runs without a commander (`sims.gd` with `players=N`; the first row alone under co-op's rules); before: the lane half as wide again per extra player and no longer, the tower at 4000 life for any team:
+
+| Players | Rounds in a battle, before | now | Battles over in 5 rounds or less, before | now | Runs won, before | now | Runs played, before and now |
+|---|---|---|---|---|---|---|---|
+| 1 | 12.3 | the same | 8% | the same | 47% | the same | 100 |
+| 2 | 10.4 | 12.7 | 15% | 8% | 55% | 53% | 100, 60 |
+| 3 | 9.6 | 12.8 | 19% | 6% | 56% | 67% | 48, 48 |
+| 4 | 8.5 | 12.5 | 26% | 8% | 56% | 81% | 48, 48 |
+
+- The team's tower alone (the old lane) only drew out the lost battles: 10.4 rounds with two, 9.3 with four. Most of the length comes from the longer lane: units meet after about 7 seconds instead of 5.
+- With four players a lane 75% longer was too much: 15 rounds, every fifth battle 20 or more.
+- The enemy's one tower still has solo's life, so bigger teams win more. Raising it with the team too (`foeTowerGrow` 1) was tried and is not in the game: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
+
 ## Names Claude made up
 
 Owner's standing rule: Claude names things and tells him.
