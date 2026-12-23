@@ -142,8 +142,8 @@ static func show(mi: MeshInstance3D, el: String, tier: int, stage: int, made: in
 # which of TEAMS a side's colour is
 static func team_no(side: int, safe: bool) -> int: return 0 if side <= 0 else (2 if safe else 1)
 # finish: 0 worn, 1 good, 1.5 a top roll, 2 flawless. sun: a building's shadow picture and its box, else null
-static func material(S: Source, team: int, el: String, tier: int, lev: int, finish: float, sun = null) -> ShaderMaterial:
-	var key := "%s %d %s %d %d %.1f" % [S.path if not S.meta.get("palette", {}).is_empty() or sun != null else "", team, el, tier, lev, finish]
+static func material(S: Source, team: int, el: String, tier: int, lev: int, finish: float, sun = null, turn := 0) -> ShaderMaterial:
+	var key := "%d %s %d %s %d %d %.1f" % [turn, S.path if not S.meta.get("palette", {}).is_empty() or sun != null else "", team, el, tier, lev, finish]
 	if _mats.has(key): return _mats[key]
 	var b := sun != null
 	var top: ShaderMaterial = null; var last: ShaderMaterial = null
@@ -153,7 +153,7 @@ static func material(S: Source, team: int, el: String, tier: int, lev: int, fini
 		for q in [["team", t[0]], ["teamD", t[1]], ["teamK", t[2]], ["met", METAL[tier][0]], ["metD", METAL[tier][1]], ["metH", METAL[tier][2]], ["el", ECOL[e]], ["elD", EDEEP[e]], ["elH", EHOT[e]], ["elI", EINK[e]]]: m.set_shader_parameter(q[0], _v(q[1]))
 		m.set_shader_parameter("pal", S.pal); m.set_shader_parameter("eid", float(ELEMENTS.find(e))); m.set_shader_parameter("rar", float(tier)); m.set_shader_parameter("lev", float(lev)); m.set_shader_parameter("rol", finish)
 		m.set_shader_parameter("motion", 0.0 if _calm else 1.0)
-		if b and sh == FILL_B: m.set_shader_parameter("shd", sun[0]); m.set_shader_parameter("sun_box", sun[1])
+		if b and sh == FILL_B: m.set_shader_parameter("shd", sun[0]); m.set_shader_parameter("sun_box", sun[1]); m.set_shader_parameter("turn", turn)
 		if b and sh == FOIL:
 			for q in [["px", 9.0], ["mx", 0.085], ["back", 3.4], ["flat_out", 1.0]]: m.set_shader_parameter(q[0], q[1])
 		if last != null: last.next_pass = m
@@ -186,7 +186,7 @@ static func wear(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int
 	if mi.mesh != m: mi.mesh = m
 	mi.material_override = material(S, team, el, tier, lev, finish)
 
-# a building has a shadow picture beside its model (meta json: sun = [x, up, z, width] of the box it holds)
+# a building has a shadow picture beside its model (meta json: sun = [x, up, z, width] of the box it holds). turn: quarter turns clockwise
 static func sun_of(S: Source) -> Array:
 	if S.has_meta("sun"): return S.get_meta("sun")
 	var p := S.path.get_base_dir().trim_suffix("/lod") + "/sun/%s.png" % S.path.get_file().get_basename(); var tex: Texture2D = null
@@ -199,5 +199,5 @@ static var _none: Texture2D
 static func _dark() -> Texture2D:
 	if _none == null: var i := Image.create(4, 4, false, Image.FORMAT_L8); _none = ImageTexture.create_from_image(i)
 	return _none
-static func wear_building(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float) -> void:
-	mi.mesh = mesh(S, el, tier, lev, roll_of(finish)); mi.material_override = material(S, team, el, tier, lev, finish, sun_of(S))
+static func wear_building(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float, turn := 0) -> void:
+	mi.mesh = mesh(S, el, tier, lev, roll_of(finish)); mi.material_override = material(S, team, el, tier, lev, finish, sun_of(S), turn)

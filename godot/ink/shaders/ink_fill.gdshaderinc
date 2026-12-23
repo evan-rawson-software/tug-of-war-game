@@ -1,13 +1,15 @@
 #include "res://godot/ink/shaders/ink_head.gdshaderinc"
 #ifdef BUILDING
 uniform sampler2D shd : filter_nearest, repeat_disable; // its depth as the sun sees it (strokes: tools/blender/ink/ink_build.py), for flat black shadow shapes
+uniform int turn = 0;                                   // how many quarter turns clockwise it stands in: the sun stays where it is (the picture's channel for that turn)
 uniform vec4 sun_box = vec4(0.0, 0.95, 0.0, 4.7);        // the middle of that picture in the build's space, and its width
 #define KSA vec3(-0.69311, 0.72083, 0.0)
 #define KSB vec3(0.50198, 0.48267, 0.71767)
 #define KSL vec3(-0.51732, -0.49742, 0.69639)
-float sh1(vec2 g, float d) { return step(d, texture(shd, (g + 0.5) / 512.0).r * 1.2 * sun_box.w - 0.6 * sun_box.w); }
+vec2 turned(vec2 p) { return turn == 1 ? vec2(p.y, -p.x) : turn == 2 ? -p : turn == 3 ? vec2(-p.y, p.x) : p; }
+float sh1(vec2 g, float d) { float z = texture(shd, (g + 0.5) / 512.0)[turn]; return step(d, ((z * 255.0 - 1.0) / 254.0 - 0.5) * 1.2 * sun_box.w) * step(0.002, z); }
 float shade(vec3 p, vec3 n) {
-	vec3 b = vec3(p.x, -p.z, p.y) + vec3(n.x, -n.z, n.y) * 0.022 - vec3(sun_box.x, -sun_box.z, sun_box.y);
+	vec3 b = vec3(p.x, -p.z, p.y) + vec3(n.x, -n.z, n.y) * 0.022 - vec3(sun_box.x, -sun_box.z, sun_box.y); b.xy = turned(b.xy);
 	vec2 g = (vec2(dot(b, KSA), dot(b, KSB)) / sun_box.w + 0.5) * 512.0 - 0.5; vec2 i = floor(g); vec2 f = g - i; float d = dot(b, KSL) + 0.030;
 	return mix(mix(sh1(i, d), sh1(i + vec2(1.0, 0.0), d), f.x), mix(sh1(i + vec2(0.0, 1.0), d), sh1(i + vec2(1.0, 1.0), d), f.x), f.y);
 }
@@ -35,7 +37,7 @@ void fragment() {
 	vec3 L = normalize(vec3(-0.52, 0.70, 0.50)); vec3 B = normalize(vec3(0.80, 0.10, -0.42)); vec3 R = reflect(-Vd, N);
 #ifdef BUILDING
 	vec3 No = normalize(vO); if (!FRONT_FACING) No = -No;
-	float cs = stp(0.5, shade(vP, No)); float dl = dot(No, L); float k = dl * 0.5 + 0.5 + (ao - 0.66) * 0.12;
+	float cs = stp(0.5, shade(vP, No)); vec2 nt = turned(vec2(No.x, -No.z)); float dl = dot(vec3(nt.x, No.y, -nt.y), L); float k = dl * 0.5 + 0.5 + (ao - 0.66) * 0.12;
 #else
 	float dl = dot(N, L); float k = dl * 0.5 + 0.5 + (ao - 0.80) * 0.34;
 #endif
