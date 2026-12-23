@@ -30,7 +30,7 @@ func _ready() -> void:
 	DirAccess.make_dir_recursive_absolute(a["--out"])
 	seed(5)
 	view = View.instantiate(); add_child(view)
-	view.auto_draw = false
+	view.auto_draw = false; view.show_paused = false; view.show_banner = false
 	view.power.set_calm(a.has("--calm")); view.fx.calm = a.has("--calm")
 	cam = Camera3D.new(); cam.fov = 30; add_child(cam)
 	_battle()

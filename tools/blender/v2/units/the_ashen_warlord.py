@@ -324,19 +324,39 @@ def run(u, pose, n, loop=False):
     play(u, RIG, lambda f: aimed(pose(f)), n, loop=loop, sec=SEC)
 
 
+TIP = [V((0, y, z)) for y, z in ((-2.525, -0.17), (-2.26, -0.36), (-1.7, -0.3), (-2.47, 0.14), (-2.2, 0.33))]      # the far end of the blade, from the fist
+
+
+def on_ground(P, z=0.01):
+    """The pose with the blade's pitch set so that its point is at height z, whatever the arm does."""
+    y, _, r = P['blade']['l']
+    q = {k: v for k, v in P.items() if k != 'blade'}
+    h = (RIG.fk(RIG.resolve(q), 'hand_R') @ Matrix.Translation(RIG.H['weapon'] - RIG.H['hand_R'])).to_translation().z
+    def low(t):
+        M = Matrix.Rotation(y, 3, 'Z') @ Matrix.Rotation(-t, 3, 'X') @ Matrix.Rotation(r, 3, 'Y')
+        return h + min((M @ p).z for p in TIP)
+    a, b = -1.4, 0.4
+    for _ in range(24):
+        m = (a + b) / 2
+        if low(m) < z: a = m
+        else: b = m
+    return {**P, 'blade': {'l': (y, (a + b) / 2, r)}}
+
+
 # the stance: weight back on the right leg, the left foot forward, bent over the blade, whose point rests on the ground
 STAND = merge({'body': {'l': (0, 0.03, -0.13), 'r': (0.1, 0, -0.12)}, 'chest': R(0.16, 0, -0.1), 'head': R(-0.2, 0, 0.2), 'cape': R(-0.16), 'cape2': R(-0.05), 'mane': R(-0.1)},
               limbs(fR=(-0.1, 0.26, 0, 0, 0, -0.35), fL=(0.1, -0.24, 0, 0, 0, 0.15), aR=(0.0, -0.3, 0.02), aL=(0.02, -0.12, 0.05, -0.5, 0, 0.1)), blade(-0.42, -0.43, 0.0))
+STAND = on_ground(STAND)
 
 
 def act_idle(u):
     n = 72
     def pose(f):
         t = 2 * PI * f / n; b = math.sin(t); g = math.exp(-((f - 44) / 7.0) ** 2)
-        return merge(STAND, burn(f, 1 + 0.25 * g, n), {
+        return on_ground(merge(STAND, burn(f, 1 + 0.25 * g, n), {
             'body': {'l': (0.02 * math.sin(t), 0, 0.022 * b), 'r': (0, 0, 0)}, 'chest': R(-0.055 * b, 0, 0.03 * math.sin(t + 0.6)),
             'head': R(0.04 * math.sin(t + 0.8) - 0.12 * g, 0, 0.14 * math.sin(t + 2.2)), 'cape2': R(0.03 * math.sin(t + 1)), 'cape3': R(0.05 * math.sin(t + 2), 0.05 * math.sin(t))},
-            limbs(aR=(0, 0, -0.012 * b), aL=(0.0, 0.02 * b, 0.03 * b, -0.25 * g)), blade(0, 0.006 * b))
+            limbs(aR=(0, 0, -0.012 * b), aL=(0.0, 0.02 * b, 0.03 * b, -0.25 * g))))
     run(u, pose, n, True)
 
 
@@ -354,7 +374,7 @@ def act_walk(u):
         # the blade's point stays on the ground behind him, bouncing at each step
         P.update(blade(-2.62 + 0.09 * c, -0.44 + 0.02 * math.sin(2 * t + 0.6) + 0.5 * jolt, 0.35))
         P['ik:fR'] = gait(p + 0.0, 0.98, 0.26, duty=0.6, pitch=0.5); P['ik:fL'] = gait(p + 0.5, 0.98, 0.26, duty=0.6, pitch=0.5)
-        return P
+        return on_ground(P, 0.01 + 1.1 * jolt)
     run(u, pose, n, True)
 
 
@@ -421,11 +441,12 @@ def act_die(u):
     # gutter; then the strength goes, he falls forward on his side and the crown breaks away and rolls
     hit = merge(STAND, {'body': {'l': (0.03, 0.16, 0.06), 'r': (-0.26, 0.04, 0.16)}, 'chest': R(-0.34, 0.06, 0.2), 'head': R(-0.35, 0, -0.2)}, limbs(aR=(-0.2, 0.0, 0.3), aL=(0.25, 0.0, 0.5, -0.5, -0.5), fR=(0, 0.16, 0), fL=(0, 0.1, 0)), blade(-0.5, 0.35))
     prop = merge({'body': {'l': (0, 0.02, -0.62), 'r': (0.34, 0, -0.1)}, 'chest': R(0.3, 0, -0.1), 'head': R(0.12, 0, 0.1)},
-                 limbs(fR=(-0.08, 0.5, 0.08, 1.2, 0, -0.2), fL=(0.12, -0.34, 0), aR=(0.62, -0.7, 0.55, -0.6), aL=(-0.62, -0.6, 0.62, -0.6)), blade(-0.1, -1.42, 0))
-    gasp = merge(prop, {'body': Lo(0, 0.02, 0.05), 'chest': R(-0.3), 'head': R(-0.55)})
-    sag = merge(prop, {'body': Lo(0, 0, -0.06), 'chest': R(0.16), 'head': R(0.35)}, blade(0.0, -0.02))
+                 limbs(fR=(-0.08, 0.5, 0.36, 1.2, 0, -0.2), fL=(0.12, -0.34, 0), aR=(0.62, -0.6, 0.62, -0.6), aL=(-0.62, -0.5, 0.68, -0.6)), blade(-0.1, -0.7, 0))
+    prop = on_ground(prop, -0.22)
+    gasp = on_ground(merge(prop, {'body': Lo(0, 0.02, 0.05), 'chest': R(-0.3), 'head': R(-0.55)}), -0.22)
+    sag = on_ground(merge(prop, {'body': Lo(0, 0, -0.06), 'chest': R(0.16), 'head': R(0.35)}), -0.22)
     down = merge({'body': {'l': (0.1, -0.5, -1.0), 'r': (1.3, 0.25, 0.1)}, 'chest': R(0.12, 0.05, 0.1), 'head': R(0.15, 0.2, 0.5)},
-                 limbs(fR=(-0.08, 0.72, 0.1, 1.3, 0, -0.2), fL=(0.16, 0.45, 0.08, 1.2, 0, 0.2), aR=(-0.1, -0.35, 0.55, -1.0, 0.4), aL=(0.25, -0.2, 0.5, -1.2, -0.5)), blade(-0.9, -0.03, -1.45))
+                 limbs(fR=(-0.08, 0.72, 0.38, 1.3, 0, -0.2), fL=(0.16, 0.45, 0.36, 1.2, 0, 0.2), aR=(-0.1, -0.35, 0.55, -1.0, 0.4), aL=(0.25, -0.2, 0.5, -1.2, -0.5)), blade(-0.9, -0.03, -1.45))
     down['cape'] = R(0.1)
     bounce = merge(down, {'body': {'l': (0, 0, 0.05), 'r': (-0.07, 0, 0)}})
     at = timeline([(0, STAND), (4, hit), (9, merge(hit, {'body': R(0.04, 0, 0)})), (16, prop), (21, gasp), (26, gasp), (31, sag), (39, down), (42, bounce), (45, down), (58, down)], linear=(9, 31))
