@@ -1,0 +1,175 @@
+# The Ink Legend art set (docs/ink-legend.md): reads its models (assets/ink), puts together the mesh for a look, and makes its materials.
+#
+# A model's file holds a mesh for each group of parts: base (always), R_0..R_2 (one rarity), W_0..W_2 (one finish), blade_good and blade_worn, and
+# E_<element>_0, _1, _2, _blade (its element's growths, by level). wear() joins those a look shows into one mesh, kept for every unit or
+# building with that look, so each costs one mesh and two passes (its colour and its pen line; a top roll's border is a third).
+extends RefCounted
+
+const DIR := "res://assets/ink/"
+const FILL := preload("res://godot/ink/shaders/ink_unit.gdshader")
+const FILL_B := preload("res://godot/ink/shaders/ink_building.gdshader")
+const LINE := preload("res://godot/ink/shaders/ink_line.gdshader")
+const LINE_B := preload("res://godot/ink/shaders/ink_line_building.gdshader")
+const FOIL := preload("res://godot/ink/shaders/ink_foil.gdshader")
+const ELEMENTS := ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"]
+const ECOL := {"Fire": "#ff7a1e", "Frost": "#4fe0f2", "Storm": "#7c74ff", "Earth": "#c98a3c", "Shadow": "#b52ce6", "Light": "#f6e8b6", "Aether": "#45f0b4"}
+const EDEEP := {"Fire": "#c9240c", "Frost": "#1c86b4", "Storm": "#4b35d6", "Earth": "#7a4a24", "Shadow": "#5a1488", "Light": "#e2a52a", "Aether": "#2a62d8"}
+const EHOT := {"Fire": "#fff0a0", "Frost": "#f2feff", "Storm": "#fffcd2", "Earth": "#e9b468", "Shadow": "#e79bff", "Light": "#fffdf0", "Aether": "#ffffff"}
+const EINK := {"Fire": "#4d0b0a", "Frost": "#0d3557", "Storm": "#241257", "Earth": "#1d120d", "Shadow": "#c23cf0", "Light": "#7a4a08", "Aether": "#1b2560"}
+const METAL := [["#c07238", "#6d3320", "#f2b583"], ["#aebfd2", "#566479", "#ffffff"], ["#ffc22a", "#a8590f", "#fff3b4"]]   # flat, shade, highlight
+# each side's cloth, and its shade and shadow: blue, red, and the enemy's orange with colourblind-safe colours
+const TEAMS := [["#2f72ea", "#1d3f9f", "#101d50"], ["#e03a2c", "#94182a", "#4a0c20"], ["#f39a12", "#a95a0c", "#4c260c"]]
+# palette slots 16 to 31 (strokes.py PAL): light, middle, dark. A model's meta json may give its own under "palette"
+const PAL := {"skin": ["#e9b48c", "#a8644e", "#4a2430"], "skinD": ["#b97a56", "#74402f", "#331a22"], "hide": ["#b98a5a", "#7a5136", "#33201f"], "bone": ["#f3e8c9", "#b9a68c", "#594a55"],
+	"wood": ["#a86f42", "#6d4129", "#2a1920"], "stone": ["#b9b2bd", "#7d7689", "#3a3447"], "iron": ["#6f7488", "#444659", "#1f1d2c"], "cloth": ["#8a6a9c", "#553d6d", "#251a38"], "clothD": ["#4c4260", "#2f2743", "#17131f"],
+	"leaf": ["#7fae46", "#477a3c", "#1e3a2c"], "hair": ["#d8a24a", "#96602a", "#40231f"], "brass": ["#e0a94e", "#93602c", "#3d2220"], "flesh": ["#d9574a", "#8e2a35", "#3f1020"], "dirt": ["#8d6b4c", "#5c4034", "#291b20"],
+	"own": ["#f4ead5", "#b0a7bb", "#14111d"], "ownD": ["#807899", "#4f4769", "#14111d"]}
+const SLOTS := ["skin", "skinD", "hide", "bone", "wood", "stone", "iron", "cloth", "clothD", "leaf", "hair", "brass", "flesh", "dirt", "own", "ownD"]
+
+class Source:                     # one file, read once
+	var path := ""
+	var groups := {}              # name -> its surface arrays
+	var meta := {}
+	var pal := PackedVector3Array()
+	var meshes := {}              # look -> ArrayMesh
+	var box := AABB()             # of its body
+
+static var _src := {}
+static var _mats := {}
+static var _calm := false
+
+# the picture's tone curve and grading, which the flat colours must come out of unchanged: call it when a battle's environment changes
+static func tone(env: Environment) -> void:
+	var f := env.tonemap_mode == Environment.TONE_MAPPER_FILMIC
+	_tone = Vector4(env.tonemap_exposure, env.tonemap_white if f else 1.6, env.adjustment_saturation if env.adjustment_enabled else 1.0, env.adjustment_contrast if env.adjustment_enabled else 1.0)
+	RenderingServer.global_shader_parameter_set("ink_tone", _tone)
+# gives another picture (a portrait, a card) the same curve and grading as the battle's, so that the same colours come out of it
+static func grade(env: Environment) -> void:
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var t := _tone
+	env.tonemap_exposure = t.x; env.tonemap_white = t.y
+	env.adjustment_enabled = true; env.adjustment_saturation = t.z; env.adjustment_contrast = t.w
+static var _tone := Vector4(0.95, 1.6, 1.16, 1.1)
+
+static func has_unit(slug: String) -> bool: return ResourceLoader.exists(DIR + "units/lod/%s.glb" % slug)
+static func has_building(id: String) -> bool: return ResourceLoader.exists(DIR + "buildings/lod/%s.glb" % id)
+static func unit_path(slug: String, full: bool) -> String: return DIR + ("units/%s.glb" if full else "units/lod/%s.glb") % slug
+static func building_path(id: String, full: bool) -> String: return DIR + ("buildings/%s.glb" if full else "buildings/lod/%s.glb") % id
+
+# reads a model's groups from its scene (n: the scene already made, else it is loaded here)
+static func source(path: String, n: Node = null) -> Source:
+	if _src.has(path): return _src[path]
+	var s := Source.new(); s.path = path
+	var own := n == null
+	if own:
+		var ps = load(path) if ResourceLoader.exists(path) else null
+		if ps is PackedScene: n = ps.instantiate()
+	if n != null:
+		for mi in n.find_children("*", "MeshInstance3D", true, false):
+			if mi.mesh == null or mi.mesh.get_surface_count() == 0: continue
+			s.groups[String(mi.name)] = mi.mesh.surface_get_arrays(0)
+			if mi.name == "base": s.box = mi.mesh.get_aabb()
+		if own: n.free()
+	var mp := path.get_base_dir().trim_suffix("/lod") + "/meta/%s.json" % path.get_file().get_basename()
+	if FileAccess.file_exists(mp):
+		var j = JSON.parse_string(FileAccess.get_file_as_string(mp))
+		if j is Dictionary: s.meta = j
+	var P: Dictionary = s.meta.get("palette", {})
+	for i in 3:
+		for k in SLOTS: var c := Color((P.get(k, PAL[k]) as Array)[i]); s.pal.append(Vector3(c.r, c.g, c.b))
+	_src[path] = s
+	return s
+
+# does a look show a group? el: the element's name; tier 0..2; lev 0..2; roll 0 worn, 1 good, 2 flawless
+static func shows(g: String, S: Source, el: String, tier: int, lev: int, roll: int) -> bool:
+	var s := g.split("_")
+	match s[0]:
+		"R": return int(s[1]) == tier
+		"W": return int(s[1].left(1)) == roll
+		"blade": return not (lev > 1 and S.groups.has("E_%s_blade" % el)) and (s[1] == "worn") == (roll == 0)
+		"E": return s[1] == el and (lev > 1 if s[2] == "blade" else int(s[2]) <= lev)
+	return true
+
+# the mesh of one look: its groups in one surface, with each corner's place at rest in CUSTOM0
+static func mesh(S: Source, el: String, tier: int, lev: int, roll: int) -> ArrayMesh:
+	var key := "%s %d %d %d" % [el, tier, lev, roll]
+	if S.meshes.has(key): return S.meshes[key]
+	var a := []; a.resize(Mesh.ARRAY_MAX)
+	for i in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL]: a[i] = PackedVector3Array()
+	for i in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_WEIGHTS]: a[i] = PackedFloat32Array()
+	a[Mesh.ARRAY_COLOR] = PackedColorArray(); a[Mesh.ARRAY_TEX_UV] = PackedVector2Array(); a[Mesh.ARRAY_BONES] = PackedInt32Array()
+	var ix := PackedInt32Array()
+	for g in S.groups:
+		if not shows(g, S, el, tier, lev, roll): continue
+		var q: Array = S.groups[g]; var at: int = a[Mesh.ARRAY_VERTEX].size()
+		for i in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_BONES, Mesh.ARRAY_WEIGHTS]: if q[i] != null: a[i].append_array(q[i])
+		var qi: PackedInt32Array = q[Mesh.ARRAY_INDEX]; var o := ix.size()
+		ix.append_array(qi)
+		if at > 0: for i in range(o, ix.size()): ix[i] += at
+	a[Mesh.ARRAY_INDEX] = ix
+	if a[Mesh.ARRAY_BONES].is_empty(): a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null
+	var m := ArrayMesh.new()
+	if ix.size():
+		a[Mesh.ARRAY_CUSTOM0] = (a[Mesh.ARRAY_VERTEX] as PackedVector3Array).to_byte_array().to_float32_array()
+		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		m.custom_aabb = m.get_aabb().grow(0.6)
+	S.meshes[key] = m
+	return m
+
+# ---------- materials ----------
+static func _v(h: String) -> Vector3: var c := Color(h); return Vector3(c.r, c.g, c.b)
+# which of TEAMS a side's colour is
+static func team_no(side: int, safe: bool) -> int: return 0 if side <= 0 else (2 if safe else 1)
+# finish: 0 worn, 1 good, 1.5 a top roll, 2 flawless. sun: a building's shadow picture and its box, else null
+static func material(S: Source, team: int, el: String, tier: int, lev: int, finish: float, sun = null) -> ShaderMaterial:
+	var key := "%s %d %s %d %d %.1f" % [S.path if not S.meta.get("palette", {}).is_empty() or sun != null else "", team, el, tier, lev, finish]
+	if _mats.has(key): return _mats[key]
+	var b := sun != null
+	var top: ShaderMaterial = null; var last: ShaderMaterial = null
+	for sh in [FILL_B if b else FILL, LINE_B if b else LINE] + ([FOIL] if finish > 1.2 else []):
+		var m := ShaderMaterial.new(); m.shader = sh
+		var t: Array = TEAMS[team]; var e := el if ECOL.has(el) else "Light"
+		for q in [["team", t[0]], ["teamD", t[1]], ["teamK", t[2]], ["met", METAL[tier][0]], ["metD", METAL[tier][1]], ["metH", METAL[tier][2]], ["el", ECOL[e]], ["elD", EDEEP[e]], ["elH", EHOT[e]], ["elI", EINK[e]]]: m.set_shader_parameter(q[0], _v(q[1]))
+		m.set_shader_parameter("pal", S.pal); m.set_shader_parameter("eid", float(ELEMENTS.find(e))); m.set_shader_parameter("rar", float(tier)); m.set_shader_parameter("lev", float(lev)); m.set_shader_parameter("rol", finish)
+		m.set_shader_parameter("motion", 0.0 if _calm else 1.0)
+		if b and sh == FILL_B: m.set_shader_parameter("shd", sun[0]); m.set_shader_parameter("sun_box", sun[1])
+		if b and sh == FOIL:
+			for q in [["px", 9.0], ["mx", 0.085], ["back", 3.4], ["flat_out", 1.0]]: m.set_shader_parameter(q[0], q[1])
+		if last != null: last.next_pass = m
+		else: top = m
+		last = m
+	_mats[key] = top
+	return top
+
+# Calm effects: nothing sways, licks or sweeps
+static func set_calm(on: bool) -> void:
+	_calm = on
+	for m in _mats.values():
+		var q: ShaderMaterial = m
+		while q != null: q.set_shader_parameter("motion", 0.0 if on else 1.0); q = q.next_pass
+
+# ---------- a look ----------
+static func lev_of(stage: int) -> int: return [0, 0, 1, 1, 2][clampi(stage, 0, 4)]
+static func finish_of(made: int) -> float: return 0.0 if made < 0 else (1.0 if made < 3 else (1.5 if made == 3 else 2.0))
+static func roll_of(finish: float) -> int: return 0 if finish < 0.5 else (1 if finish < 1.2 else 2)
+# dresses a mesh instance: its mesh and its material
+static func wear(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float) -> void:
+	var m := mesh(S, el, tier, lev, roll_of(finish))
+	if mi.mesh != m: mi.mesh = m
+	mi.material_override = material(S, team, el, tier, lev, finish)
+
+# a building has a shadow picture beside its model (meta json: sun = [x, up, z, width] of the box it holds)
+static func sun_of(S: Source) -> Array:
+	if S.has_meta("sun"): return S.get_meta("sun")
+	var p := S.path.get_base_dir().trim_suffix("/lod") + "/sun/%s.png" % S.path.get_file().get_basename(); var tex: Texture2D = null
+	if ResourceLoader.exists(p): tex = load(p)
+	elif FileAccess.file_exists(p): tex = ImageTexture.create_from_image(Image.load_from_file(ProjectSettings.globalize_path(p)))
+	if tex == null: tex = _dark()
+	var b: Array = S.meta.get("sun", [0, 0.95, 0, 4.7]); var out := [tex, Vector4(b[0], b[1], b[2], b[3])]
+	S.set_meta("sun", out); return out
+static var _none: Texture2D
+static func _dark() -> Texture2D:
+	if _none == null: var i := Image.create(4, 4, false, Image.FORMAT_L8); _none = ImageTexture.create_from_image(i)
+	return _none
+static func wear_building(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float) -> void:
+	mi.mesh = mesh(S, el, tier, lev, roll_of(finish)); mi.material_override = material(S, team, el, tier, lev, finish, sun_of(S))
