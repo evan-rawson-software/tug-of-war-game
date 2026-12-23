@@ -1,7 +1,11 @@
-# The bargains met at events (RUN.EVENTS) and the relic offers that lean toward what you own (run.gd drawRelics).
+# The dares met at events (RUN.EVENTS: a harder next battle for a bigger prize) and the relic offers that lean toward what you
+# own (run.gd drawRelics).
 extends "res://godot/tests/test.gd"
 
 const Icons := preload("res://godot/ui/core/icons.gd")
+const RunBot := preload("res://godot/bots/run_bot.gd")
+const Value := preload("res://godot/bots/value_bot.gd")
+const FROM := [2, 7, 10, 12]   # the event floors that lead to battles
 
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
 	var r := Run.newRun(seed_value)
@@ -17,8 +21,17 @@ func at_event(r: Dictionary, id: String, f := 7) -> void:
 	r.phase = "event"
 	r.event = {"kind": "bargain", "id": id, "title": Run.EVENT(id).name}
 
+# takes the dare, goes to its battle and returns the setup
+func dare(r: Dictionary, id: String, f := 7, keys = null) -> Dictionary:
+	at_event(r, id, f)
+	var c := {"key": "yes"}
+	if id == "oath": c.keys = keys if keys != null else r.pool.slice(0, 3).map(func(e): return e.key)
+	ok(Run.eventChoose(r, c) and r.phase == "map" and r.dare.id == id, "%s is taken" % id)
+	Run.travel(r, r.dare.stops[0])
+	return Run.battleSetup(r, r.pool.map(func(e): return e.key))
+
 func run() -> bool:
-	return _offers() and _switches() and _once() and _gauntlet() and _texts()
+	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _hourglass() and _together() and _saved() and _texts()
 
 func _offers() -> bool:
 	var C := Run.CFG()
@@ -44,20 +57,20 @@ func _offers() -> bool:
 	ok(int(C.relicLean.win) == 2, "how many places lean")
 	return true
 
-# each event can be taken out alone, and with all of them out an event is one of the two old kinds
+# each dare can be taken out alone, and with all of them out an event is one of the two old kinds
 func _switches() -> bool:
 	var w: Dictionary = Run.CFG().eventWeights
 	var was := w.duplicate()
-	for off in ["gauntlet"]:
+	for e in GD.RUN.EVENTS:
 		w.merge(was, true)
-		w[off] = 0
+		w[e.id] = 0
 		var met := {}
-		for s in 60:
+		for s in 150:
 			var r := fresh(s)
 			r.at = r.map.floors[7][0].id
 			var ev := Run.makeEvent(r)
 			met[ev.get("id", ev.kind)] = true
-		ok(not met.has(off) and met.size() == 2, "without %s: %s" % [off, met.keys()])
+		ok(not met.has(e.id) and met.size() == GD.RUN.EVENTS.size() + 1, "without %s: %s" % [e.id, met.keys()])
 	for k in w: w[k] = 0 if k != "old" else 2
 	for s in 50: ok(Run.makeEvent(fresh(s)).kind in ["upgrade", "retag"], "the old events alone")
 	w.merge(was, true)
@@ -67,45 +80,223 @@ func _once() -> bool:
 	var r := fresh(3)
 	r.at = r.map.floors[7][0].id
 	var seen := []
-	for k in 60:
+	for k in 200:
 		var ev := Run.makeEvent(r)
 		if ev.kind == "bargain":
-			ok(not seen.has(ev.id), "each bargain once a run")
+			ok(not seen.has(ev.id), "each dare once a run")
 			seen.append(ev.id)
-	ok(seen.size() == GD.RUN.EVENTS.size(), "every bargain comes up")
+	ok(seen.size() == GD.RUN.EVENTS.size(), "every dare comes up")
 	var t := fresh(4)
 	t.team = true
 	t.at = t.map.floors[7][0].id
-	for k in 60: ok(Run.makeEvent(t).kind != "bargain", "not in a team")
+	seen = []
+	for k in 100:
+		var ev := Run.makeEvent(t)
+		if ev.kind == "bargain": seen.append(ev.id)
+	seen.sort()
+	ok(seen == ["duel", "oath"], "a team meets only the dares about your own deck: %s" % [seen])
+	var p := fresh(5)
+	dare(p, "hourglass")
+	p.phase = "map"
+	ok(not GD.RUN.EVENTS.any(func(e): return Run.eventOpen(p, e.id)), "one dare at a time")
+	return true
+
+func _stops() -> bool:
+	for s in 30:
+		for f in FROM:
+			var r := fresh(s)
+			for n in r.map.floors[f]:
+				r.at = n.id
+				var to: Array = Run.dareStops(r)
+				ok(to.size() > 0 and to.all(func(x): return Run.isFight(x) and not (x.type in ["midboss", "boss"])), "floor %d leads to battles" % (f + 1))
+		var b := fresh(s)
+		b.at = b.map.floors[4][0].id
+		ok(Run.dareStops(b).is_empty() and not GD.RUN.EVENTS.any(func(e): return Run.eventOpen(b, e.id)), "no dare right before a boss")
+		# a stop on the way without a battle: the dare waits for the battle after it, and only that one
+		var w := fresh(s)
+		w.at = w.map.floors[7][0].id
+		var via: Dictionary = Run.node(w, w.map.floors[7][0].next[0])
+		via.type = "shop"; via.enemy = null
+		var far: Array = Run.dareStops(w)
+		ok(via.next.all(func(id): return far.any(func(n): return n.id == id)), "past a market it is the battle after")
 	return true
 
 func _gauntlet() -> bool:
 	for s in 20:
-		for f in [2, 7, 12]:
+		for f in FROM:
 			var r := fresh(s)
 			at_event(r, "gauntlet", f)
-			var to: Array = Run.gauntletStops(r).map(func(n): return n.id)
-			ok(to.size() > 0 and Run.eventChoose(r, {"key": "yes"}), "thrown on floor %d" % (f + 1))
-			ok(to.all(func(id): return Run.node(r, id).type == "elite" and Run.node(r, id).enemy.tier == "elite" and int(Run.node(r, id).floor) == f + 1), "every next battle is an elite")
+			var to: Array = Run.dareStops(r).map(func(n): return n.id)
+			var were: Array = to.map(func(id): return [Run.node(r, id).type, Run.node(r, id).enemy])
+			ok(Run.eventChoose(r, {"key": "yes"}), "thrown on floor %d" % (f + 1))
+			ok(to.all(func(id): return Run.node(r, id).type == "elite" and Run.node(r, id).enemy.tier == "elite" and int(Run.node(r, id).floor) == f + 1 and Run.dareAt(r, Run.node(r, id)).id == "gauntlet"), "every next battle is an elite")
 			Run.travel(r, to[0])
 			ok(Run.finishBattle(r, true) and r.offer.relics.size() == 3 and r.offer.relicPicks == 2, "a win offers two picks")
+			ok(range(1, to.size()).all(func(i): return [Run.node(r, to[i]).type, Run.node(r, to[i]).enemy] == were[i]) and r.dare == null, "the stops you didn't take are what they were")
 			ok(Run.pick(r, "relic", 0) and r.offer.relics.size() == 2 and not Run.pick(r, "building", 0), "the first")
 			ok(Run.pick(r, "relic", 1) and r.offer.relics == null and r.relics.size() == 2, "the second")
 			ok(Run.skip(r) and r.phase == "map", "then the building")
 		var t := fresh(s)   # with Spoils of War the new elite carries a relic too, and it is one of the three
 		Run.setTier(t, 1)
-		at_event(t, "gauntlet")
-		Run.eventChoose(t, {"key": "yes"})
-		Run.travel(t, Run.gauntletStops(t)[0].id)
+		dare(t, "gauntlet")
 		var worn = Run.node(t, t.at).enemy.get("relic")
 		ok(worn != null and Run.finishBattle(t, true) and t.offer.relics.size() == 3 and worn in t.offer.relics, "the challenged elite carries a relic")
-		var b := fresh(s)
-		b.at = b.map.floors[4][0].id
-		ok(Run.gauntletStops(b).is_empty() and not Run.eventOpen(b, "gauntlet"), "not right before the mid-run boss")
 	return true
 
-# the numbers a bargain's words say are the rules'
+func _oath() -> bool:
+	var r := fresh(6, ["u_shadow", "e_shadow", "h_storm", "d_light", "u_fire"])
+	at_event(r, "oath")
+	var k: Array = r.pool.map(func(e): return e.key)
+	var aura: Array = r.pool.filter(func(e): return not Run.isSpawner(e.id)).map(func(e): return e.key)
+	for bad in [null, [], k.slice(0, 2), k.slice(0, 4), [k[0], k[0], k[1]], [k[0], k[1], "k99"], "k1"]:
+		ok(not Run.eventChoose(r, {"key": "yes", "keys": bad}) and r.phase == "event", "not sworn: %s" % [bad])
+	if aura.size() >= 3: ok(not Run.oathOk(r, aura.slice(0, 3)), "one must send units")
+	r.pool[0].head = 2
+	r.pool[1].head = 1
+	var s := dare(r, "oath", 7, [k[0], k[1], k[2]])
+	ok(s.playerIds == Run.battleDefs(r.pool.slice(0, 3)).map(func(d): return d.id) and s.opts.player.head.size() == 2 and s.opts.player.dare == "oath", "only the three fight")
+	ok(Run.finishBattle(r, true) and r.pool.map(func(e): return int(e.head)) == [2, 2, 1, 0, 0] and r.offer.gained.heads == [k[1], k[2]], "a win lifts them, up to the most a head start gives")
+	var l := fresh(6)
+	dare(l, "oath")
+	ok(Run.finishBattle(l, false) and l.pool.all(func(e): return int(e.head) == 0) and l.dare == null, "a loss gives nothing, and the dare is over")
+	# sold on the way: the ones left fight, and with no spawner among them all do
+	var m := fresh(6)
+	at_event(m, "oath")
+	Run.eventChoose(m, {"key": "yes", "keys": m.pool.slice(0, 3).map(func(e): return e.key)})
+	Run.travel(m, m.dare.stops[0])
+	m.pool.remove_at(0)
+	ok(Run.battleSetup(m, m.pool.map(func(e): return e.key)).playerIds.size() == 2, "the two left fight")
+	m.inBattle = null
+	m.pool = m.pool.slice(2)
+	ok(Run.battleSetup(m, m.pool.map(func(e): return e.key)).playerIds.size() == m.pool.size() and m.dare == null, "none left: the oath is void")
+	# who can swear it
+	for x in [[["u_shadow", "e_shadow", "o_shadow"], false], [["u_shadow", "e_shadow", "o_shadow", "u_storm"], true]]:
+		var few := fresh(7, x[0])
+		few.at = few.map.floors[7][0].id
+		ok(Run.eventOpen(few, "oath") == x[1], "with %d buildings" % x[0].size())
+	var full := fresh(7)
+	full.at = full.map.floors[7][0].id
+	for i in 3: full.pool[i].head = 2
+	ok(not Run.eventOpen(full, "oath"), "not when fewer than three can rise")
+	# Weary Champions: the one that sits out can't swear, and never joins the three
+	var t := fresh(8)
+	Run.setTier(t, 4)
+	t.resting = t.pool[0].key
+	ok(not Run.oathOk(t, t.pool.slice(0, 3).map(func(e): return e.key)) and Run.oathOk(t, t.pool.slice(1, 4).map(func(e): return e.key)), "a resting building can't swear")
+	return true
+
+func _duel() -> bool:
+	for s in 12:
+		var r := fresh(s, ["u_shadow", "u_shadow", "e_shadow", "c_fire" if GD.DEF.has("c_fire") else "o_shadow", "h_storm"])
+		r.pool[0].roll = [20, -10]
+		r.pool[2].head = 2
+		r.pool[3].faction = "Elves"
+		r.relics = ["r_shadow", "r_lone"]
+		var x := dare(r, "duel", FROM[s % 4])
+		var tower: float = Run.node(r, r.at).enemy.adv.get("towerHp", 0)
+		ok(x.enemy.pool == x.playerIds and x.enemy.name == Run.NAMES().mirror and x.opts.enemy.head == x.opts.player.head and x.opts.enemy.tagBonus.get("Shadow") == 1 and x.opts.enemy.rules.get("lone") == 1 and x.opts.enemy.towerHp == tower, "it brings your copies, rolls, head starts and relics to its own tower")
+		var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
+		ok(st.sides[1].loadout == st.sides[0].loadout, "no more than you have")
+		var guard := 0
+		while st.phase != "over" and guard < 4000:
+			guard += 1
+			if st.phase == "build": Sim.startRound(st)
+			else: Sim.tick(st, 0.1)
+			if guard == 1: ok(st.sides[1].placed.size() > 0, "it builds")
+		ok(st.phase == "over" and st.winner == 1, "it fights")
+		var had: Dictionary = r.pool[2].duplicate(true)
+		ok(Run.finishBattle(r, true) and r.offer.prize.size() == 5, "a win offers a copy of each")
+		if r.offer.get("relics") != null: Run.pick(r, "relic", 0)
+		ok(not Run.pick(r, "building", 0) and not Run.skip(r) and not Run.reroll(r, "buildings"), "the copy comes first")
+		ok(not Run.pick(r, "prize", 5) and not Run.pick(r, "prize", -2), "one of yours")
+		ok(Run.pick(r, "prize", 2) and r.pool.size() == 6, "taken")
+		var c: Dictionary = r.pool[5]
+		ok(c.key != had.key and c.id == had.id and c.head == had.head and c.faction == had.faction and c.element == had.element and c.get("roll") == had.get("roll") and c.at != had.at, "a true copy with a place of its own")
+		ok(r.phase == "reward" and Run.skip(r), "then the usual reward")
+	# a full inventory: it can be left
+	var f := fresh(3)
+	dare(f, "duel")
+	Run.finishBattle(f, true)
+	if f.offer.get("relics") != null: Run.pick(f, "relic", 0)
+	f.bag.open = 0
+	ok(Run.needsRoom(f) and not Run.pick(f, "prize", 0) and Run.pick(f, "prize", -1) and f.pool.size() == 5 and f.offer.prize == null, "no room: leave it")
+	return true
+
+func _headsman() -> bool:
+	var r := fresh(9)
+	var x := dare(r, "headsman")
+	var hp: float = x.opts.enemy.rules.headsman
+	ok(hp == Run.CFG().headsmanHp + Run.CFG().headsmanGrow * int(Run.node(r, r.at).floor), "stronger on later floors")
+	x.opts.enemy.towerHp = 100000.0
+	x.opts.player.towerHp = 100000.0
+	var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
+	var seen := {}
+	var guard := 0
+	while st.round < 6 and guard < 4000:
+		guard += 1
+		if st.phase == "build":
+			Sim.startRound(st)
+			for u in st.units:
+				if u.name == "The Headsman": seen.get_or_add(u.id, [st.round, u.maxHp, u.side])
+		else: Sim.tick(st, 0.1)
+	ok(seen.size() == 1 and seen.values()[0][0] == int(GD.CFG.headsmanRound) and seen.values()[0][2] == 1 and seen.values()[0][1] >= hp, "he comes once, in round 3, for the enemy: %s" % [seen])
+	ok(Run.finishBattle(r, true) and r.offer.prize.size() == 3 and r.offer.prize.all(func(p): return GD.DEF[p.id].rarity == "Gold"), "Gold buildings")
+	if r.offer.get("relics") != null: Run.pick(r, "relic", 0)
+	ok(Run.pick(r, "prize", 0) and GD.DEF[r.pool[-1].id].rarity == "Gold" and r.phase == "reward", "one is yours")
+	return true
+
+func _hourglass() -> bool:
+	var r := fresh(10)
+	var x := dare(r, "hourglass")
+	x.opts.enemy.towerHp = 100000.0
+	var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
+	var p: Sim.SideState = st.sides[0]
+	var life := p.towerHp
+	for k in range(1, 11):
+		ok(st.phase == "build", "round %d begins" % k)
+		st.phase = "combat"
+		Sim.endRound(st)
+		ok(absf(p.towerHp - life * (10 - k) / 10.0) < 0.01, "a tenth burns away")
+	ok(st.phase == "over" and st.winner == 1 and st.burned and st.round == 10, "the tenth round is the last, overtime or not")
+	var had: float = r.crowns
+	ok(Run.finishBattle(r, true) and r.crowns == had + r.offer.gained.crowns and r.offer.gained.crowns >= Run.CFG().hourglassCrowns + Run.CFG().winCrowns, "the crowns")
+	return true
+
+# a dare on an elite and under a twist: both count
+func _together() -> bool:
+	for s in 10:
+		for e in GD.RUN.EVENTS:
+			var r := fresh(s)
+			var n: Dictionary = Run.node(r, r.map.floors[7][0].next[0])
+			if n.type != "elite":
+				n.type = "elite"
+				n.enemy = Run.makeEnemy(r, n)
+			n.enemy.modifier = "fog"
+			var x := dare(r, e.id)
+			if Run.node(r, r.at).id != n.id: continue
+			ok(x.opts.twists == ["fog"] and Run.twist(n).id == "fog" and Run.dareAt(r, n).id == e.id, "the twist stays")
+			ok(Run.finishBattle(r, true) and r.offer.kind == "elite" and r.offer.relics.size() == 3, "the elite's relic too")
+	return true
+
+func _saved() -> bool:
+	for e in GD.RUN.EVENTS:
+		var r := fresh(11)
+		at_event(r, e.id)
+		Run.eventChoose(r, {"key": "yes", "keys": r.pool.slice(0, 3).map(func(p): return p.key)})
+		var back: Dictionary = Run.fromSave(JSON.parse_string(JSON.stringify(r)))
+		for x in [r, back]:
+			Run.travel(x, x.dare.stops[0])
+			Run.battleSetup(x, x.pool.map(func(p): return p.key))
+			Run.finishBattle(x, true)
+		ok(JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(r)))) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(back)))), "%s is the same after a save" % e.id)
+	return true
+
+# the numbers a dare's words say are the rules'
 func _texts() -> bool:
-	ok(("take %d relics" % int(Run.CFG().gauntletRelics)) in Run.EVENT("gauntlet").gain, "how many relics")
-	for e in GD.RUN.EVENTS: ok(Run.CFG().eventWeights.has(e.id) and Icons.RULE_ICON.has(e.id), "a weight and an icon for " + e.name)
+	var C := Run.CFG()
+	for x in [["gauntlet", "take %d relics" % int(C.gauntletRelics)], ["oath", "%d buildings" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)]]:
+		var e: Dictionary = Run.EVENT(x[0])
+		ok(x[1] in e.gain + e.cost, "%s says %s" % x)
+	ok(is_equal_approx(C.hourglassBurn, 0.1) and int(C.headStep) == 1, "a tenth, a level")
+	for e in GD.RUN.EVENTS: ok(C.eventWeights.has(e.id) and Icons.RULE_ICON.has(e.id) and e.text != "", "a weight, a mark and a line for " + e.name)
 	return true

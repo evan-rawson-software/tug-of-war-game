@@ -272,6 +272,10 @@ func play_run(r: int) -> void:
 			"event":
 				var ev: Dictionary = run.event
 				if ev.kind == "bargain":
+					if ev.id == "oath":
+						for k in Run.oathCan(run).size():
+							if main.screen._ok.disabled: main.screen._shelf.select(k, true); await frames(1)
+							if main.screen._ok.disabled and main.screen._sworn.size() == 3: main.screen._shelf.select(k, true)   # three without a spawner: another one
 					var deal := find_button(s, "Accept")
 					ok(deal != null, "a bargain can be struck")
 					deal.pressed.emit(); await frames(2)

@@ -780,10 +780,11 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
-	for t in ctl.twists():
+	var dare = ctl.dare()
+	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(7)); h.mouse_filter = Control.MOUSE_FILTER_IGNORE; p.add_child(h)
-		var ic := TextureRect.new(); ic.texture = Icons.twist(t.id, 64); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ic := TextureRect.new(); ic.texture = Icons.dare(t.id, 64) if t == dare else Icons.twist(t.id, 64); ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ic.custom_minimum_size = Vector2(UI.px(24), UI.px(24)); h.add_child(ic)
 		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
 		p.tooltip_text = ctl.cap(t.text)

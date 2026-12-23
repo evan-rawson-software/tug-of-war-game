@@ -740,6 +740,12 @@ func relic_marks(s) -> Dictionary:
 func twists() -> Array:
 	return st.get("twists", {}).keys().map(func(id): return Sim.Twists.info(id))
 
+# the dare you took on this battle, as the data has it, or null
+func dare():
+	for e in GD.RUN.EVENTS:
+		if e.id == side().dare: return e
+	return null
+
 func owned_in(s, def: Dictionary) -> int:
 	var n := 0
 	for b in s.placed:
@@ -899,6 +905,9 @@ func statuses(u) -> Array:
 	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Its next hit knocks the target back."})
 	return out
 
+static func truthy_rule(s, k: String) -> bool:
+	return Sim.truthy(s.rules.get(k))
+
 static func truthy_trait(u, k: String) -> bool:
 	return u.traits is Dictionary and Sim.truthy(u.traits.get(k))
 
@@ -928,6 +937,7 @@ func report() -> Dictionary:
 const FEW_AIR := 0.15    # at most this share of your units could fight flyers
 const HALVED := 0.75    # at least this share of your damage hit armor that resists it
 func _what_beat(erows: Array) -> String:
+	if st.burned: return "Your tower burned down before you won."
 	var by := {}   # copies of a building count as one
 	var flies := {}
 	var all := 0.0
@@ -936,6 +946,10 @@ func _what_beat(erows: Array) -> String:
 		all += float(r.dmg)
 		var u = r.def.get("unit")
 		if u != null and u.kind == "flying": flies[r.name] = true
+	for u in st.units:   # a champion no building sent
+		if u.name == GD.SUMMONS.headsman.name and u.dmgDone > 0 and truthy_rule(foe(), "headsman"):
+			by[u.name] = u.dmgDone
+			all += u.dmgDone
 	if st.get("lord") != null:   # the last boss himself: no building sent him
 		by[st.lord.name] = st.lord.dmgDone
 		all += st.lord.dmgDone
