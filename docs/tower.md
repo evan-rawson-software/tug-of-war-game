@@ -16,7 +16,7 @@ Evan, 2026-12-22: "I want the tower to look better as it's upgraded". Seven look
 | 5 | gold caps and flags |
 | 6 | white stone, a crown of gold blades, long banners; shards circle the crystal |
 
-- The look is the tower's level in this battle plus one for every 400 life it began with above the plain 4000 (`CFG.towerHp`; 400 is what a
+- The look is the tower's level in this battle plus one for every 400 life it began with above the plain 4000 (`CFG.towerHp`, times the players for a co-op team; 400 is what a
   market's tower upgrade gives, `RUN_CFG.towerHp`). So life bought in a market shows from the first round, and enemy towers, which never
   buy upgrades but grow tougher by 100 life a floor, grow grander through the run: the last boss's is look 4.
 - The crystal, its halo and its shots take the colour of the element the tower took at level 5.

@@ -1,7 +1,7 @@
 # One side's great tower on the lane, and how it looks (Evan, 2026-12-22: "I want the tower to look better as it's
 # upgraded", "I want the tower to look more visible damaged at 20% breakpoints in its health"). Looks only.
 #
-#   level 0..6   the upgrades bought in this battle, plus one for every 400 life it began with above the plain 4000 (a tower
+#   level 0..6   the upgrades bought in this battle, plus one for every 400 life it began with above the plain one's, 4000 or a co-op team's more (a tower
 #                bought life for in markets, a tougher enemy's): see level_of(). What each level looks like: docs/tower.md.
 #   stage 0..5   whole; its life down to 80, 60, 40 and 20%; fallen. An upgrade raises the most it can have without healing it, so
 #                by itself it never breaks anything: the stage gets worse only when the tower loses life (stage_of()).
@@ -120,7 +120,7 @@ static func began(sd) -> float:
 	return float(sd.towerMaxHp) - gained(int(sd.towerLvl))
 
 static func level_of(sd) -> int:
-	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(GD.CFG.towerHp)) / float(GD.RUN.RUN_CFG.towerHp) + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
+	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(sd.towerBase)) / float(GD.RUN.RUN_CFG.towerHp) + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
 
 # the stage a share of its life means by itself
 static func stage_at(f: float) -> int:

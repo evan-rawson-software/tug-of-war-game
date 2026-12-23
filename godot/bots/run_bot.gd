@@ -453,43 +453,21 @@ func play(seed_value: int) -> Dictionary:
 		var e = Run.addToPool(run, o.force)
 		if e == null: push_error("no such building: " + o.force)
 		else: forced = e.key
-	var rec := {"seed": seed_value, "battles": [], "full": 0, "room": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
+	var rec := new_record(seed_value)
 	for step in 500:
+		if run.phase == "over": break
+		if at_stop(rec): continue
 		match run.phase:
-			"over": break
-			"reward": reward(rec)
-			"start-shop":
-				rec.aether[0] += run.shop.items.filter(func(x): return Run.isAether(x.roll)).size()
-				start_shop()
-				if o.aether_first: run.pool[_find(run.pool, func(e): return Run.isSpawner(e.id))].element = GD.AETHER
-				rec.start = pool_ids()
-				Run.leave(run)
 			"map":
 				if o.echoes: assign(run, Echo.training())
 				Run.travel(run, way())
-			"shop": market(rec)
-			"event":
-				var ev: Dictionary = run.event
-				if ev.kind == "bargain":
-					bargain(rec)
-					continue
-				rec.events.append([ev.kind, true])
-				if ev.kind == "upgrade": Run.eventChoose(run, {"key": head_for(ev.keys)})
-				else: # one more building joins the faction it has most of
-					var n := {}
-					for e in run.pool: n[e.faction] = n.get(e.faction, 0) + 1
-					var top = Sim.ssort(n.keys(), func(x, y): return n[y] - n[x])[0]
-					var i := _find(run.pool, func(e): return e.faction != top)
-					if i < 0 or not Run.eventChoose(run, {"key": run.pool[i].key, "tag": top}): Run.leave(run)
-			"camp":
-				var op := Run.campOptions(run)
-				if op.life: Run.campChoose(run, "life")
-				elif op.head: Run.campChoose(run, "head", head_for(Run.upgradable(run)))
-				else: Run.campChoose(run, "shop")
-			"upgrade":
-				var k = head_for(Run.upgradable(run))
-				if k == null or not Run.upgradeNode(run, k): Run.leave(run)
 			"loadout": battle(rec)
+	return close_record(rec)
+
+static func new_record(seed_value: int) -> Dictionary:
+	return {"seed": seed_value, "battles": [], "full": 0, "room": 0, "rerolls": 0, "cards": [0, 0], "sold": 0, "died": null, "offers": [], "events": [], "aether": [0, 0]}   # Aether buildings offered, and owned at the end
+
+func close_record(rec: Dictionary) -> Dictionary:
 	rec.result = run.result
 	rec.pool = pool_ids()
 	rec.aether[1] = run.pool.filter(func(e): return e.element == GD.AETHER).size()
@@ -497,6 +475,41 @@ func play(seed_value: int) -> Dictionary:
 	rec.lives = int(run.lives)
 	rec.open = int(run.bag.open)
 	return rec
+
+# one choice at a reward, a market, an event or a rest site; false when the run waits for something else
+func at_stop(rec: Dictionary) -> bool:
+	match run.phase:
+		"reward": reward(rec)
+		"start-shop":
+			rec.aether[0] += run.shop.items.filter(func(x): return Run.isAether(x.roll)).size()
+			start_shop()
+			if o.aether_first: run.pool[_find(run.pool, func(e): return Run.isSpawner(e.id))].element = GD.AETHER
+			rec.start = pool_ids()
+			Run.leave(run)
+		"shop": market(rec)
+		"event":
+			var ev: Dictionary = run.event
+			if ev.kind == "bargain":
+				bargain(rec)
+				return true
+			rec.events.append([ev.kind, true])
+			if ev.kind == "upgrade": Run.eventChoose(run, {"key": head_for(ev.keys)})
+			else: # one more building joins the faction it has most of
+				var n := {}
+				for e in run.pool: n[e.faction] = n.get(e.faction, 0) + 1
+				var top = Sim.ssort(n.keys(), func(x, y): return n[y] - n[x])[0]
+				var i := _find(run.pool, func(e): return e.faction != top)
+				if i < 0 or not Run.eventChoose(run, {"key": run.pool[i].key, "tag": top}): Run.leave(run)
+		"camp":
+			var op := Run.campOptions(run)
+			if op.life: Run.campChoose(run, "life")
+			elif op.head: Run.campChoose(run, "head", head_for(Run.upgradable(run)))
+			else: Run.campChoose(run, "shop")
+		"upgrade":
+			var k = head_for(Run.upgradable(run))
+			if k == null or not Run.upgradeNode(run, k): Run.leave(run)
+		_: return false
+	return true
 
 func battle(rec: Dictionary) -> void:
 	var node: Dictionary = Run.node(run, run.at)
@@ -529,8 +542,8 @@ func battle(rec: Dictionary) -> void:
 
 # what a battle's numbers come to, for sims.gd
 func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Dictionary:
-	var p: Sim.SideState = st.sides[0]
-	var e: Sim.SideState = st.sides[1]
+	var p: Sim.SideState = st.sides[bot.me]
+	var e: Sim.SideState = st.sides[bot.me + 1]
 	var by := {}   # building id -> {n, dmg, sup, spent, level, A, B}
 	var total := 0.0
 	var top := 0.0
@@ -559,6 +572,6 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 		if b.def.kind == "spawner": el[1][b.def.element] = el[1].get(b.def.element, 0.0) + b.spent
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
 	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
-		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": p.towerLvl, "tower_el": p.towerEl,
+		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "heads": run.pool.map(func(x): return int(x.head)), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el}

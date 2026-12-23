@@ -383,7 +383,7 @@ func _show_gate() -> void:
 	hud.show_banner(ctl.st.enemy.name, "Kill him to win", Color("#ffb27a"), 2)
 	if hud.calm: _ashfall(); return
 	view.camera.set_build_view(false)
-	view.camera.look_at_point(Vector3(L.TOWER_X[1] - 4.0, 0, -7.0), 0.55)   # he stands below the banner, and the fire runs at you
+	view.camera.look_at_point(Vector3(view.field.foe_x - 4.0, 0, -7.0), 0.55)   # he stands below the banner, and the fire runs at you
 	_frame_wait = -1.0
 	await get_tree().create_timer(3.2).timeout   # till he has taken his stand and roared (warlord.gd)
 	if ctl.is_build() and ctl.st.get("lord") != null:
@@ -828,6 +828,6 @@ func tutorial_anchor(target: String) -> Rect2:
 			if ctl.side().placed.is_empty(): return Rect2()
 			return Rect2(board.building_screen(cam, ctl.side().placed[0].uid), Vector2.ZERO).grow(UI.px(36))
 		"lane":
-			var a := cam.unproject_position(Vector3(L.TOWER_X[0], 0, 0)); var b := cam.unproject_position(Vector3(L.TOWER_X[1], 3, 0))
+			var a := cam.unproject_position(Vector3(L.TOWER_X[0], 0, 0)); var b := cam.unproject_position(Vector3(view.field.foe_x, 3, 0))
 			return Rect2(a, Vector2.ZERO).expand(b).grow(UI.px(40))
 	return Rect2()

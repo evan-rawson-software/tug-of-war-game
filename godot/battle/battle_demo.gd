@@ -1,13 +1,13 @@
 # A scripted battle to watch the 3D battle view with: the same scenario and bot as godot/tests/scripted.gd, the
 # battle ticking in real time (20 ticks a second), the camera gliding to your base between rounds.
 #
-# Run:   godot --path . res://godot/battle/battle_demo.tscn [-- --seed 3 --coop]
+# Run:   godot --path . res://godot/battle/battle_demo.tscn [-- --seed 3 --players 2]
 # Keys:  1 / 2 / 4 speed, Space pause, B build view, R restart, N next battle, Home reset the camera, F3 frame stats.
 #        Mouse: drag to pan, wheel to zoom. Controller: right stick pans, RT fast-forward.
 #
 # Pictures without a display (under xvfb, software GL):
 #   godot --path . --rendering-driver opengl3 res://godot/battle/battle_demo.tscn -- --shots <dir> \
-#         --shot start:t=1 --shot mid:t=55 --shot close:t=55,zoom=0.3,panx=0,panz=0 [--seed 3] [--coop] [--size 1600x900]
+#         --shot start:t=1 --shot mid:t=55 --shot close:t=55,zoom=0.3,panx=0,panz=0 [--seed 3] [--players 2] [--size 1600x900]
 #   Each --shot is name:key=value,...  t = battle seconds (combat time), zoom (1 = whole lane), panx / panz (world units
 #   from the framing's centre), build=1 (the build view), units=N (top the lane up to N units first).
 #   you=3/0.55 and foe=4/0.3 in a --shot (or --tower you=3/0.55,foe=4/0.3 for the whole battle) give that side's tower
@@ -25,7 +25,7 @@ const L := preload("res://godot/battle/battle_lane.gd")
 var st: Dictionary
 var sc: Dictionary
 var seed_value := 3
-var coop := false
+var players := 1       # 2 to 4: co-op
 var speed := 1.0
 var paused := false
 var acc := 0.0
@@ -50,7 +50,10 @@ func _ready() -> void:
 		var a: String = args[i]
 		match a:
 			"--seed": seed_value = int(args[i + 1]); i += 1
-			"--coop": coop = true
+			"--coop": players = 2
+			"--players": players = int(args[i + 1]); i += 1
+			"--lane":   # other co-op numbers for the lane: how much wider each extra player makes it / how much longer it is
+				GD.COOP_CFG.laneWiden = float(args[i + 1].get_slice("/", 0)); GD.COOP_CFG.laneLengthen = [0, 1, 1, 1].map(func(k): return k * float(args[i + 1].get_slice("/", 1))); i += 1
 			"--shots": shot_dir = args[i + 1]; i += 1
 			"--shot": shots.append(args[i + 1]); i += 1
 			"--size":
@@ -83,14 +86,13 @@ func _ready() -> void:
 func new_battle() -> void:
 	sc = Trace.scenario(seed_value)
 	var opts: Dictionary = sc.opts.duplicate(true)
-	if coop:
-		var r2 = Trace.Lcg.new(seed_value + 500)
-		var ids := []
-		for b in GD.BUILDINGS: ids.append(b.id)
-		ids.shuffle()
-		opts["coop"] = [{"ids": ids.slice(0, 6), "enemy": Sim.rollEnemy(seed_value + 101), "player": {}, "foe": {}}]
-		sc["pool2"] = ids.slice(0, 6)
-		sc["r2"] = r2
+	if players > 1:
+		sc["r2"] = Trace.Lcg.new(seed_value + 500)
+		sc["pools"] = []
+		var ids: Array = GD.BUILDINGS.filter(func(b): return b.kind == "spawner").map(func(b): return b.id)
+		seed(seed_value); ids.shuffle()
+		for k in players - 1: sc.pools.append(ids.slice(k * 6, k * 6 + 6))
+		opts["coop"] = range(players - 1).map(func(k): return {"ids": sc.pools[k], "enemy": Sim.rollEnemy(seed_value + 101 + k), "player": {}, "foe": {}})
 	st = Sim.newBattle(sc.pool, Sim.rollEnemy(seed_value), opts)
 	_set_towers(towers)
 	_build_phase()
@@ -108,17 +110,17 @@ func _set_towers(d: Dictionary) -> void:
 		while sd.towerLvl < int(v[0]): sd.towerMaxHp += Sim.towerGain(sd).hp; sd.towerLvl += 1
 		sd.towerHp = sd.towerMaxHp * float(v[1])
 
-# the bot builds (both players in co-op), then the round starts
+# the bot builds (every player in co-op), then the round starts
 func _build_phase() -> void:
 	Trace.bot(st, sc.r, sc.pool)
-	if coop: _coop_bot(2)
+	for k in players - 1: _coop_bot(2 + 2 * k, sc.pools[k])
 
-# the co-op partner: places what it can afford from its own pool, upgrades now and then
-func _coop_bot(si: int) -> void:
+# a co-op partner: places what it can afford from its own pool, upgrades now and then
+func _coop_bot(si: int, pool: Array) -> void:
 	var side = st.sides[si]
 	var r = sc.r2
 	for k in 20:
-		var id: String = sc.pool2[int(floorf(r.next() * sc.pool2.size()))]
+		var id: String = pool[int(floorf(r.next() * pool.size()))]
 		var def: Dictionary = GD.DEF[id]
 		if side.gold < float(def.cost): continue
 		var done := false
@@ -267,7 +269,7 @@ func _shots(dir: String, shots: Array) -> void:
 			for r in view.units.recs.values():
 				if absf(r.x - mx) < 6.0: c += Vector3(r.x, 0, r.z); n += 1
 			view.camera.centre_on(c / maxi(1, n) + Vector3(o.panx, 0, o.panz))
-		if o.watch > 0: view.camera.centre_on(Vector3(L.TOWER_X[int(o.watch) - 1] + o.panx, 0, o.panz))
+		if o.watch > 0: view.camera.centre_on(Vector3((L.TOWER_X[0] if o.watch < 2 else view.field.foe_x) + o.panx, 0, o.panz))
 		view.camera.snap()
 		_update_hud()
 		for k in 3:
@@ -295,7 +297,7 @@ func _top_up(n: int) -> void:
 		var b: Dictionary = specs[randi() % specs.size()]
 		var si := 0 if count[0] <= count[1] else 1
 		# they come out at their own tower, like the real spawns, and march in
-		var pos := randf_range(2.0, 34.0) if si == 0 else randf_range(66.0, 98.0)
+		var pos: float = randf_range(2.0, 34.0) if si == 0 else st.laneLen - randf_range(2.0, 34.0)
 		Sim.makeUnit(st, si, b.unit, pos, null, b.faction, b.element, false)
 		count[si] += 1
 

@@ -7,7 +7,7 @@
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
-# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop, --film 10 the fight as it runs, for --write-movie; --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
+# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text.
 extends Node
 
@@ -285,7 +285,7 @@ func _map_shots(pre: String, args: Array) -> void:
 	setup.enemy.seed = int(_arg(args, "--field", "31"))
 	if "--lord" in args: setup.opts.enemy = {"rules": {"warlord": true}}
 	if "--twist" in args: setup.opts["twists"] = [_arg(args, "--twist", "scorch")]
-	if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	if "--coop" in args: setup.opts["coop"] = range(int(_arg(args, "--players", "2")) - 1).map(func(k): return {"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31 + k), "player": {}, "foe": {}})
 	scr.start(setup, {"record": {}})
 	if "--safe" in args: scr.set_access({"colorblind": true})
 	await _wait(1.5)

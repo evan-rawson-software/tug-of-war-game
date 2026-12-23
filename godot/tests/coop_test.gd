@@ -1,5 +1,6 @@
 # Co-op, 2 to 4 players: whole runs through coop.gd (the team stays together: one map stop, shared lives and tower, every player's own
 # pool, votes and ready-ups) and battles on one lane, with one tower against one enemy base each.
+# Then the size of the team's lane and the life of its tower, and a room that turns another version of the game away.
 # Arguments: first seed, runs with real battles, runs with coin-flip battles, separate battles; each for every team size.
 extends "res://godot/tests/test.gd"
 
@@ -7,6 +8,8 @@ const Coop := preload("res://godot/run/coop.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
+const Room := preload("res://godot/net/net_room.gd")
+const Tower := preload("res://godot/battle/battle_tower.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 
 var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0, "new elements": 0}
@@ -25,6 +28,9 @@ func run() -> bool:
 	if quick >= 6:
 		for k in counts: ok(counts[k] > 0, "never reached: " + k)
 	for s in 4: _stand_in(first + s)
+	_sizes()
+	await process_frame   # nodes come into the tree now
+	_versions()
 	# the vote: most votes wins, a tie goes to the host
 	var c := Coop.newCoop(5, ["A", "B", "C"])
 	c.votes = [1, 2, 2]
@@ -193,6 +199,68 @@ func _stand_in(s: int) -> void:
 	ok(side.placed.size() >= 3 and side.placed.any(func(b): return b.level > 1), "it grows (%d buildings)" % side.placed.size())
 	ok(side.placed.all(func(b): return b.level < GD.CFG.pathLevel or b.path != null), "with its paths picked")
 
+# ---- the lane grows with the team, and its one tower starts with a tower's life for every player ----
+func _sizes() -> void:
+	var base: float = GD.CFG.towerHp
+	var solo := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"player": {"towerHp": 400}})
+	ok(solo.laneHalf == GD.CFG.laneHalf and solo.laneLen == GD.CFG.laneLen and solo.sides[0].towerMaxHp == base + 400 and solo.sides[0].towerBase == base, "solo's lane and tower stay as they are")
+	var was: Dictionary = solo
+	for n in [2, 3, 4]:
+		# a market's life, a commander's and an upgrade's come on top once, not once a player
+		var extra := range(1, n).map(func(k): return {"ids": ["o_fire"], "enemy": Sim.rollEnemy(1 + k), "player": {"towerHp": 400, "rules": {"commander": "ilvane"}}, "foe": {"towerHp": 300}})
+		var st := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra, "player": {"towerHp": 400, "rules": {"commander": "ilvane"}}, "enemy": {"towerHp": 300}})
+		ok(st.laneHalf > was.laneHalf and st.laneLen > was.laneLen, "%d players: a wider and longer lane than for one less" % n)
+		var t: Sim.SideState = st.sides[0]
+		ok(t.towerBase == base * n and t.towerHp == base * n + 400 and t.towerMaxHp == t.towerHp, "%d players: the tower begins with %s life" % [n, t.towerHp])
+		ok(st.sides[1].towerMaxHp == st.sides[1].towerBase + 300, "%d players: the enemy's tower with %s" % [n, st.sides[1].towerMaxHp])
+		t.gold = 1000.0
+		ok(Sim.upgradeTower(st, 0) and t.towerMaxHp == base * n + 400 + GD.CFG.towerUpHp, "%d players: an upgrade adds what it adds in solo" % n)
+		ok(Tower.level_of(t) == 2, "%d players: only what was bought shows on the tower" % n)
+		# both armies start at their own ends, and the enemy's tower is hit at the far one
+		Sim.place(st, 0, "h_fire", 2, 2, 0)
+		Sim.startRound(st)
+		ok(st.units.all(func(u): return u.pos <= 6.0 if u.side == 0 else u.pos >= st.laneLen - 6.0), "%d players: units come out at their own end" % n)
+		var u = Sim.makeUnit(st, 0, {"name": "Test", "kind": "melee", "hp": 1e6, "dmg": 50.0, "ivl": 0.5, "rng": 2.0, "spd": 8.0, "dt": "Slashing", "at": "Heavy", "traits": {}}, GD.CFG.laneLen, 0, null, null, false, 0.0)
+		for x in st.units: if x != u: x.dead = true
+		var hp: float = st.sides[1].towerHp
+		for i in 10: Sim.tick(st, 0.05)
+		ok(st.sides[1].towerHp == hp and u.pos > GD.CFG.laneLen, "%d players: nothing to hit where solo's lane ends" % n)
+		for i in 380: Sim.tick(st, 0.05)
+		ok(st.sides[1].towerHp < hp and u.pos > st.laneLen - 3.0, "%d players: the tower is hit at the end of the lane" % n)
+		was = st
+
+# ---- a guest with other rules or numbers can't join: the two copies would fight different battles ----
+class Wire:
+	signal opened(code: String)
+	signal connected
+	signal peer_joined(peer: int)
+	signal peer_left(peer: int)
+	signal packet(peer: int, bytes: PackedByteArray)
+	signal failed(text: String)
+	var other: Wire
+	var hung_up := false
+	func send(_to: int, b: PackedByteArray) -> void: other.packet.emit(1, b)
+	func drop(_who: int) -> void: hung_up = true
+	func host_peer() -> int: return 1
+	func poll(_dt: float) -> void: pass
+	func flush() -> void: pass
+	func close() -> void: pass
+
+func _versions() -> void:
+	for same in [true, false]:
+		var host := Room.new(); var guest := Room.new()
+		var a := Wire.new(); var b := Wire.new()
+		a.other = b; b.other = a
+		for x in [host, guest]: root.add_child(x)
+		var said := []
+		guest.error.connect(func(t): said.append(t))
+		host.host_room("Evan", a); guest.join_room("Sam", b)
+		a.opened.emit("ABCD"); a.peer_joined.emit(1)
+		if same: b.connected.emit()   # its room says hello
+		else: a.packet.emit(1, Room.Codec.encode({"t": "hello", "name": "Sam", "v": "older"}))
+		ok(host._live_count() == (2 if same else 1) and said.size() == (0 if same else 1), "a guest with %s version: %s" % ["the same" if same else "another", said])
+		for x in [host, guest]: x.queue_free()
+
 # ---- a separate battle: random buildings for everyone ----
 func _battle(n: int, s: int) -> void:
 	var g := Value.Rand.new(s * 31 + n)
@@ -204,7 +272,7 @@ func _battle(n: int, s: int) -> void:
 
 # plays a co-op battle to its end with random builders, and checks what holds in every one
 func _fight(st: Dictionary, n: int, g: Value.Rand) -> void:
-	ok(st.sides.size() == 2 * n and st.laneHalf > GD.CFG.laneHalf, "a co-op battle has two sides per player and a wider lane")
+	ok(st.sides.size() == 2 * n and st.laneHalf > GD.CFG.laneHalf and st.laneLen > GD.CFG.laneLen, "a co-op battle has two sides per player and a wider, longer lane")
 	var ticks := 0
 	var out := 0
 	while st.phase != "over" and st.round < 60:
@@ -217,9 +285,9 @@ func _fight(st: Dictionary, n: int, g: Value.Rand) -> void:
 				ok(false, "a co-op battle is stuck")
 				return
 			for u: Sim.Unit in st.units:
-				if absf(u.lat) > st.laneHalf + 1e-6 or st.sides[u.owner].team != u.side: out += 1
+				if absf(u.lat) > st.laneHalf + 1e-6 or u.pos < 0.0 or u.pos > st.laneLen or st.sides[u.owner].team != u.side: out += 1
 		for sd: Sim.SideState in st.sides:
-			ok(sd.idx < 2 or (sd.towerLvl == 0 and sd.towerHp == GD.CFG.towerHp), "only the first two sides hold towers")
+			ok(sd.idx < 2 or (sd.towerLvl == 0 and sd.towerMaxHp == GD.CFG.towerHp), "only the first two sides hold towers")
 			ok(is_finite(sd.gold) and is_finite(sd.towerHp), "gold and tower life are numbers")
 	ok(out == 0, "units outside the lane or with the wrong owner: %d" % out)
 	for k in n:

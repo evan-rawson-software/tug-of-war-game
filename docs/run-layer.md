@@ -57,7 +57,8 @@ Four, chosen before a run beside the difficulty (`godot/ui/screens/commander.gd`
 | Ilvane Towersong | At each market one building's element can be changed, for 40 crowns | Singing Spire: every 8th hit calls a tower shot onto the same enemy; always of the tower's element | Has the element she brings most of from round 1 (another can be picked until that round starts), counts as a building of it from level 5; 1,500 less life | A star of 25 tiles, 3 more a round |
 | Hadrum the Patient | Income starts 15 lower and grows by 10 a round instead of 5 | Titan's Cradle: a Stone Titan every 3rd round, each 30% stronger | 1,000 more life, a third less damage | Two halls of 12 tiles with rock between, dug out 3 a round |
 
-- `run.commander` is the id; runs from before there were any, and training runs, have none and play as they did. The starting shop has 120 crowns instead of 160, because the building is already in the inventory (140 for Odrane, whose Dais sends no units). It may be sold, and is never offered again.
+- `run.commander` is the id; runs from before there were any, and training runs, have none and play as they did. The starting shop has 120 crowns instead of 160, because the building is already in the inventory (140 for Magra, who loses half her first fights, and the full 160 for Odrane, whose Dais sends no units). It may be sold, and is never offered again.
+- Second balance pass (2026-12-23), 200 runs each on the same seeds: Magra with 20 more starting crowns 47.5% (was 42%), Ser Odrane with 20 more 46% (was 43.5%), Ilvane 48%, Hadrum 49%; together 47.6% of 800, within 3.5 either way. Also tried: Magra's upgrades 30% dearer instead of 35% (48.5%, but her first fight stayed at 46% won), Odrane's shots each 10% weaker instead of 25% (41%).
 - With the weaker first-half enemies (2026-12-23), 150 runs each on Normal: Magra 41%, Ser Odrane 43%, Ilvane 49%, Hadrum 53%, together 46.3% (`docs/design-decisions.md`, Unit abilities).
 - Measured on 23eefec, the same 100 seeds each, on Normal: 41% of test runs won without a commander, Magra 42%, Odrane 40%, Ilvane 44%, Hadrum 44% (each within 10 either way). Tried on the way: Ilvane's Spire at 60 gold, calling every 6th hit, with 1,000 less tower life won 61%; Magra's upgrades 25% dearer 56%, 40% dearer 35%; Odrane with 120 crowns, 1 tile a round and shots 35% weaker 33%. Magra varies most: 35% on another 100 seeds. Ilvane upgrading her tower to level 5 from round 10 wins the same 44%. Measure one with `sims.gd -- commander=magra`. The test player doesn't change elements at markets and doesn't play for Hadrum's every third round.
 - Rules: `Run.arriveUp`, `Run.startCrowns`, `Run.shopRetune`; in battle `side.cmd`, `Sim.cost`, `upgradeCost`, `baseIncome`, `towerPower`, `champions`, `sleeps`, `elementIn`, `canRetune`. `GD.base_of` gives a base's tiles in the order they open. Tight Quarters opens the usual nine first; a Ley Line opens the tiles on its side first.
@@ -225,7 +226,9 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 
 | Placeholder or default | Value | What it does |
 |---|---|---|
-| `COOP_CFG.laneWiden` | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
+| `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
+| `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
+| `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
 | The shared tower's element at level 5 | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
@@ -240,12 +243,26 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | The mid-run boss | A battle like any other | One enemy base per player; its rule is on every base, as the boss's is |
 | The camp | Each player's own choice | Like a shop or the Tempering Anvil. A life back is the team's shared life: each player may take one while the team is below 3. A player who left takes nothing (leaves the camp) |
 | Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
+| Another version of the game | Can't join | The guest's copy says which rules and numbers it has (`net_room.gd version()`), and the host turns a different one away: the two would fight different battles |
 | Connection | Steam lobby with a room code, or the local network | Steam friends join by invite, the friends list or the 4-letter code; "Local network" on the room screen (Direct IP in the code, UDP port 24642) is for LAN and when Steam is off |
 | Lobby | Guests tap I'm ready | The host's Start the run needs 2 to 4 players and every guest ready |
 | Battles | Lockstep | Every copy fights the same battle on its own battle screen; the host orders every building action and round start. Each guest sends a fingerprint of every round; the host's result is the one the run uses |
 | Battle speed | One speed | No ×2/×4 and the Battle speed setting is ignored in co-op; the pause menu doesn't hold a co-op battle |
 | The vote | "on the map" | A player who hasn't voted yet reads as on the map during the vote |
 | Player colours in battle | The decided ones | Gold, Teal, Violet, Rose (Colourblind-safe: Yellow, Green, Pink, White) under each player's units |
+
+Co-op battles last about as long as solo ones (2026-12-23). Test runs without a commander (`sims.gd` with `players=N`; the first row alone under co-op's rules); before: the lane half as wide again per extra player and no longer, the tower at 4000 life for any team:
+
+| Players | Rounds in a battle, before | now | Battles over in 5 rounds or less, before | now | Runs won, before | now | Runs played, before and now |
+|---|---|---|---|---|---|---|---|
+| 1 | 12.3 | the same | 8% | the same | 47% | the same | 100 |
+| 2 | 10.4 | 12.7 | 15% | 8% | 55% | 53% | 100, 60 |
+| 3 | 9.6 | 12.8 | 19% | 6% | 56% | 67% | 48, 48 |
+| 4 | 8.5 | 12.5 | 26% | 8% | 56% | 81% | 48, 48 |
+
+- The team's tower alone (the old lane) only drew out the lost battles: 10.4 rounds with two, 9.3 with four. Most of the length comes from the longer lane: units meet after about 7 seconds instead of 5.
+- With four players a lane 75% longer was too much: 15 rounds, every fifth battle 20 or more.
+- The enemy's one tower still has solo's life, so bigger teams win more. Raising it with the team too (`foeTowerGrow` 1) was tried and is not in the game: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
 
 ## Names Claude made up
 

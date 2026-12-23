@@ -300,7 +300,7 @@ class PosIndex:
 
 	func load(st: Dictionary) -> void:
 		var G: Dictionary = GD.CFG
-		laneLen = G.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime
+		laneLen = st.laneLen; meetGap = G.meetGap; towerRng = G.towerRng; towerIvl = G.towerIvl; roundTime = G.roundTime
 		splashCap = int(G.splashCap)
 		abReach = maxf(G.abNear, maxf(G.stompR, G.challengeR))
 		elves.clear(); storm.clear(); swift.clear()
@@ -389,6 +389,7 @@ class SideState:
 	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet); every side of the team has it
 	var towerHp: float
 	var towerMaxHp: float
+	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
 	var towerCd: float = 0.0
 	var cells = {}       # Vector2i -> uid
 	var unlocked = {}    # Vector2i -> true
@@ -622,6 +623,7 @@ static func newSide(idx: int, loadoutIds: Array) -> SideState:
 	s.gold = C("startGold")
 	s.towerHp = C("towerHp")
 	s.towerMaxHp = C("towerHp")
+	s.towerBase = C("towerHp")
 	for id in loadoutIds:
 		s.loadout.append(GD.DEF[id])
 	s.dealt = zeroTypes()
@@ -645,11 +647,16 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"winner": null, "fx": [], "shots": [], "zones": [], "rubble": [], "snares": [], "history": {}, "history1": {},
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
-		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
+		# co-op's lane: wider and longer with every extra player
+		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
 		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
 	}
 	sides[1].foe = enemy
+	# the team's one tower starts with a tower's life for every player (Evan, 2026-12-23), before anything a market, a level or a rule does to it
+	for i in 2:
+		var more: float = C("towerHp") * float(GD.COOP_CFG.towerGrow if i == 0 else GD.COOP_CFG.foeTowerGrow) * (n - 1)
+		sides[i].towerBase += more; sides[i].towerHp += more; sides[i].towerMaxHp += more
 	for k in extra.size():
 		sides[3 + 2 * k].foe = extra[k].enemy
 	var runOpts = [opts.get("player"), opts.get("enemy")]
@@ -1574,7 +1581,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 		spec.rad = maxf(1.6, num(spec.rad))
 	var i = 0
 	while i < spec.n:
-		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (C("laneLen") - 2 - st.rng.next() * 4)
+		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
 		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, elementIn(side, b.def), false)
 		if truthy(spec.traits.get("titan")):
 			u.nth = st.round / TITAN_EVERY
@@ -1670,7 +1677,7 @@ static func startRound(st: Dictionary) -> bool:
 		if side.lv("Orcs") >= 6 and st.round % int(C("warDrumsEvery")) == 0:
 			triggerSide(st, si)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
-			var front: float = 2.0 if tm == 0 else C("laneLen") - 2
+			var front: float = 2.0 if tm == 0 else st.laneLen - 2
 			for u in st.bySide[tm]:
 				if not u.dead:
 					front = maxf(front, u.pos) if tm == 0 else minf(front, u.pos)
@@ -1679,7 +1686,7 @@ static func startRound(st: Dictionary) -> bool:
 				g.sf = "Demons"
 		# the event The Headsman's Purse: he comes once, with the health the run gave him
 		if truthy(side.rules.get("headsman")) and st.round == int(C("headsmanRound")):
-			var h = summon(st, si, "headsman", 4.0 if tm == 0 else C("laneLen") - 4, null, 0.0)
+			var h = summon(st, si, "headsman", 4.0 if tm == 0 else st.laneLen - 4, null, 0.0)
 			if h != null:
 				h.maxHp = float(side.rules.headsman)
 				h.hp = h.maxHp
@@ -1823,8 +1830,8 @@ static func emberAt(st: Dictionary, u: Unit, at, secs: float, r: float) -> void:
 static func small(u: Unit, e: Unit) -> bool:
 	return not e.flying and e.maxHp < u.maxHp * C("trampleSmall")
 
-static func enemyTowerPos(si: int) -> float:
-	return C("laneLen") if si == 0 else 0.0
+static func enemyTowerPos(st: Dictionary, si: int) -> float:
+	return st.laneLen if si == 0 else 0.0
 
 static func hyp(x: float, y: float) -> float:
 	return sqrt(x * x + y * y)
@@ -2009,7 +2016,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 			s.colossus += 1
 			if s.colossus >= int(C("colossusDeaths")):
 				s.colossus -= int(C("colossusDeaths"))
-				var c = summon(st, s.idx, "colossus", 3.0 if s.team == 0 else C("laneLen") - 3, null)
+				var c = summon(st, s.idx, "colossus", 3.0 if s.team == 0 else st.laneLen - 3, null)
 				if c != null:
 					c.sf = "Undead"
 	if att != null and att.dead and fl.get("direct", false):
@@ -2233,7 +2240,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		u.spearOn = false
 		if truthy(T.get("spearsRe")): u.spearT = float(T.spearsRe)
 		if not tgt.dead and not tgt.flying:
-			tgt.pos = maxf(0, minf(C("laneLen"), tgt.pos + (1 if u.side == 0 else -1) * C("spearsKnock")))
+			tgt.pos = maxf(0, minf(st.laneLen, tgt.pos + (1 if u.side == 0 else -1) * C("spearsKnock")))
 			var px = st.get("posIndex")
 			if px != null: px.moved(tgt)
 		ab(st, "spears", u, u, 0.35, {"b": pt(tgt)})
@@ -2341,7 +2348,7 @@ static func splash(st: Dictionary, u: Unit, tside: int, tp: Dictionary, base: fl
 # one blow of u's at the enemy tower, settled as it is struck or shot: {d: its damage, breach: a Breach shot}
 static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 	var T: Dictionary = u.traits
-	var at := {"pos": enemyTowerPos(u.side), "lat": u.lat * 0.4}
+	var at := {"pos": enemyTowerPos(st, u.side), "lat": u.lat * 0.4}
 	var out := {"d": u.dmg * (1 + u.growth) * (C("structSiege") if u.dt == "Siege" else C("structOther")), "breach": false}
 	# Breach shot: every breachEvery-th shell at the tower (Siege shells: every 2nd) deals T.breach times the damage
 	if truthy(T.get("breach")):
@@ -2389,7 +2396,7 @@ static func loose(st: Dictionary, by, owner: int, tgt, kind: String) -> Shot:
 	s.dur = shotTime(kind)
 	s.t = s.dur
 	st.shots.append(s)
-	var b: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(by.side), "lat": by.lat * 0.4}
+	var b: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(st, by.side), "lat": by.lat * 0.4}
 	if by != null: st.fx.append({"k": "shot", "id": by.id, "a": pt(by), "b": b, "s": by.side, "t": 0.12, "fly": by.flying, "shot": s})
 	else: st.fx.append({"k": "tshot", "s": owner, "b": b, "t": 0.15, "fly": tgt.flying, "shot": s})
 	return s
@@ -2409,7 +2416,7 @@ static func flyShots(st: Dictionary, dt: float, all := false) -> void:
 static func land(st: Dictionary, s: Shot) -> void:
 	var u := s.by
 	var tgt := s.tgt
-	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(enemyTowerPos(u.side), u.lat * 0.4)
+	s.at = Vector2(tgt.pos, tgt.lat) if tgt != null else Vector2(enemyTowerPos(st, u.side), u.lat * 0.4)
 	if u == null:
 		var side: SideState = st.sides[s.owner]
 		if not tgt.dead: side.dealt.Other += towerShot(st, side, tgt)
@@ -2423,7 +2430,7 @@ static func land(st: Dictionary, s: Shot) -> void:
 	elif s.blows.size() and truthy(u.traits.get("splash")):
 		splash(st, u, tgt.side, pt(tgt), u.dmg * s.blows[0].m, int(C("splashCap")), null)
 	if s.goblin:
-		var at: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(u.side), "lat": u.lat * 0.4}
+		var at: Dictionary = pt(tgt) if tgt != null else {"pos": enemyTowerPos(st, u.side), "lat": u.lat * 0.4}
 		fling(st, u, at)
 
 static func fling(st: Dictionary, u: Unit, at: Dictionary) -> void:
@@ -2442,7 +2449,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	var hits = 2 if (as_.lv("Elves") >= 6 and (u.atk + 1) % 3 == 0 and not u.lord) else 1
 	var tower: bool = tgt == null
 	var T: Dictionary = u.traits
-	u.struck = Vector3(enemyTowerPos(u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
+	u.struck = Vector3(enemyTowerPos(st, u.side), u.lat, 2) if tower else Vector3(tgt.pos, tgt.lat, 1 if tgt.flying else 0)
 	var shot: Shot = loose(st, u, u.owner, tgt, u.kind) if u.rng > 4 and (tower or not truthy(T.get("spray"))) else null
 	for i in hits:
 		if u.blindT > 0 and st.rng.next() < u.blindP:
@@ -2674,7 +2681,7 @@ static func tunnel(st: Dictionary, u: Unit, front: Array, met: bool, dt: float) 
 	u.dug = true
 	u.dugT = C("digTime")
 	u.digA = u.pos
-	u.digB = maxf(0, minf(C("laneLen"), ef + C("digPast") * dir))
+	u.digB = maxf(0, minf(st.laneLen, ef + C("digPast") * dir))
 	ab(st, "dig", u, u, 0.4)
 	return true
 
@@ -3113,7 +3120,7 @@ static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 
 # the unit an Earth or Light tower looks after: of its team's units in the tower's range, the nearest to the enemy it shot, or the most hurt
 static func towerWard(st: Dictionary, side: SideState, at: Dictionary):
-	var home: float = 0.0 if side.team == 0 else C("laneLen")
+	var home: float = 0.0 if side.team == 0 else st.laneLen
 	var best = null
 	var bs := 1e9
 	for u in st.bySide[side.team]:
@@ -3139,7 +3146,7 @@ static func gateBreaks(st: Dictionary) -> void:
 	indexUnits(st)
 	var spec: Dictionary = GD.SUMMONS.warlord.duplicate()
 	spec.hp = e.towerHp
-	var u = makeUnit(st, 1, spec, C("laneLen") - 6, 0, null, "Fire", true, 0.0)
+	var u = makeUnit(st, 1, spec, st.laneLen - 6, 0, null, "Fire", true, 0.0)
 	u.lord = true
 	u.shield = 0.0
 	st["lord"] = u

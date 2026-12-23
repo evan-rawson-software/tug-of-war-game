@@ -89,7 +89,7 @@ func _wall(r0: float, r1: float, y0: float, y1: float, hex: String, kind := "sto
 	K.add(_done(out), hex, kind, Vector3.ZERO, Vector3.ZERO, Vector3.ONE, rep)
 	if d >= 2: K.add(_done(ins), CHAR, "stone")
 
-# indexed, as the kit's other shapes are: bake() drops the ones that aren't when it merges them
+# indexed, as the kit's other shapes are
 static func _done(s: SurfaceTool) -> Mesh:
 	s.index()
 	return s.commit()

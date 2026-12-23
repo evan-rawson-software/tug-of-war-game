@@ -117,9 +117,10 @@ func ability(f: Dictionary) -> void:
 			var b := _ground(f.b)
 			hit("crater", b.x, b.z, 2.8)
 
+var foe_x: float = L.TOWER_X[1]   # where the enemy's tower stands
 # where a blow at the tower meets the ground: at its foot
 func _ground(p: Dictionary) -> Vector3:
-	var x := clampf(L.wx(float(p.pos)), L.TOWER_X[0] + 2.9, L.TOWER_X[1] - 2.9)
+	var x := clampf(L.wx(float(p.pos)), L.TOWER_X[0] + 2.9, foe_x - 2.9)
 	return Vector3(x, 0, L.wz(float(p.lat)))
 
 # the Storm bonus's thunderbolt
@@ -128,20 +129,20 @@ func thunder(x: float, z: float) -> void:
 
 # a siege engine's shot comes down
 func shell(to: Vector3) -> void:
-	if absf(to.x) < L.TOWER_X[1] - 1.8: hit("pit", to.x, to.z, 1.4)
+	if to.x > L.TOWER_X[0] + 1.8 and to.x < foe_x - 1.8: hit("pit", to.x, to.z, 1.4)
 
 # the last boss's gate bursts: his doorstep is wrecked and the fire leaves burns all the way down the lane as it
 # passes. The fire has just run from x = a to x = b; wide: half the lane's width in the world
 func gate(a: float, b: float, wide: float) -> void:
-	if a >= L.TOWER_X[1]:
-		hit("crater", L.TOWER_X[1] - 2.2, 0.0, 4.2); hit("scorch", L.TOWER_X[1] - 4.0, 0.0, 4.4)
+	if a >= foe_x:
+		hit("crater", foe_x - 2.2, 0.0, 4.2); hit("scorch", foe_x - 4.0, 0.0, 4.4)
 	for i in 7:
-		var x := lerpf(L.TOWER_X[1] - 9.0, L.TOWER_X[0] + 7.0, i / 6.0)
+		var x := lerpf(foe_x - 9.0, L.TOWER_X[0] + 7.0, i / 6.0)
 		if x < a and x >= b: hit("scorch", x, (_any(x, i) - 0.5) * wide * 1.3, 2.6 + _any(i, x))
 
 # a tower falls
 func tower(side: int) -> void:
-	hit("crater", L.TOWER_X[side] + (2.0 if side == 0 else -2.0), 0.0, 5.0)
+	hit("crater", L.TOWER_X[0] + 2.0 if side == 0 else foe_x - 2.0, 0.0, 5.0)
 
 # what no event tells: units freezing solid, and the blows of the Ashen Warlord, the Bone Colossus and the Stone Titans
 func _watch(units) -> void:

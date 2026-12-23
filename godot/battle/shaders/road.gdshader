@@ -31,7 +31,7 @@ void fragment() {
 	float sk = smoothstep(line - 0.06, line + 0.06, s.a);
 	// the shade each stone throws on the earth beside it, away from the painted light
 	const vec2 OFF = vec2(-0.05, -0.10);
-	float shade = smoothstep(0.0, 0.30, texture(stone, (wxz + OFF) * STONE_REP, 1.5).a) * smoothstep(0.40, 0.95, texture(mask, (wxz + OFF - mask_box.xy) / mask_box.zw).r);
+	float shade = smoothstep(0.0, 0.30, texture(stone, (wxz + OFF) * STONE_REP, 1.5).a) * smoothstep(0.40, 0.95, mask_wide(wxz + OFF).r);
 
 	vec3 earth = mix(d.rgb, vec3(dot(d.rgb, vec3(0.3, 0.59, 0.11))) * vec3(1.10, 1.04, 0.94), mix(0.30, 0.55, side));
 	earth *= mix(vec3(1.12), vec3(0.86, 0.80, 0.80), side) * (0.76 + 0.48 * big);
@@ -55,7 +55,7 @@ void fragment() {
 	float inside = 3.0 - length(q);
 	float rag = (small - 0.5) * 1.5 + (d.a - 0.45) * 0.55 + (big - 0.5) * 0.8;
 	float g = inside - 0.85 + rag + sk * 0.22;
-	g = max(g, min(walk.y - abs(wxz.y), walk.x - abs(wxz.x)) + (small - 0.5) * 0.5);
+	g = max(g, min(walk.y - abs(wxz.y), walk.x - abs(wxz.x - foe_x + walk.x)) + (small - 0.5) * 0.5);
 	float moss = max(0.0, m.a * 2.0 - 1.0);
 	c = mix(c, c * vec3(0.66, 0.84, 0.46), max(smoothstep(0.8, 0.1, g), smoothstep(0.25, 0.75, moss + (small - 0.5) * 0.6)) * mix(0.35, 0.7, sk));
 	c *= mix(0.55, 1.0, smoothstep(0.0, 0.30, g));       // the grass's own shade on it
@@ -69,7 +69,7 @@ void fragment() {
 	ALPHA = max(a, tk);
 
 	// embers left in the joints and cracks at the enemy's end
-	float hot = smoothstep(0.35, 0.8, m.b) * smoothstep(4.0, 16.0, wxz.x) * smoothstep(0.50, 0.68, small);
+	float hot = smoothstep(0.35, 0.8, m.b) * smoothstep(foe_x - 22.75, foe_x - 10.75, wxz.x) * smoothstep(0.50, 0.68, small);
 	float seam = max(shade * (1.0 - sk), smoothstep(0.34, 0.15, m.g));
 	ALBEDO = c * lit;
 	EMISSION = c * emis + vec3(0.95, 0.40, 0.10) * hot * seam * 0.36;

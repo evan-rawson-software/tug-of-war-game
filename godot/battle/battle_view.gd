@@ -1,5 +1,5 @@
 # The 3D battle view: draws a battle from godot/sim/sim.gd and never changes it. It reads st.units, st.fx, st.zones,
-# st.sides, st.phase, st.round, st.t (and st.laneHalf, st.enemy.seed for the field).
+# st.sides, st.phase, st.round, st.t (and st.laneHalf, st.laneLen, st.enemy.seed for the field).
 #
 # Use: add battle_view.tscn (or this script on a Node3D), call show_battle(st) once per battle, then each frame set
 # `alpha` (how far the drawing is into the next battle tick, 0..1; the driver knows, see battle_demo.gd) before the
@@ -118,13 +118,17 @@ func show_battle(st: Dictionary) -> void:
 	units.clear(); fx.clear(); power.clear()
 	_clock = -1.0; _vclock = -1.0
 	var lh: float = st.get("laneHalf", L.LANE_HALF)
-	field.set_lane_half(lh); camera.set_lane_half(lh)
+	var x1 := L.foe_x(st.get("laneLen", L.LEN))
+	field.set_lane(lh, x1); camera.set_lane(lh, x1)
+	units.foe_x = x1; fx.scars.foe_x = x1
+	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
+	sun.directional_shadow_max_distance = 110.0 * far
 	var rules: Dictionary = st.get("twists", {})
 	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
 	# Thick Fog: a pale haze closes in on the lane
 	env.fog_light_color = Color("#b9c2c4") if rules.has("fog") else Color("#cdbf98")
-	env.fog_depth_begin = 28.0 if rules.has("fog") else 70.0
-	env.fog_depth_end = 165.0 if rules.has("fog") else 150.0
+	env.fog_depth_begin = (28.0 if rules.has("fog") else 70.0) * far
+	env.fog_depth_end = (165.0 if rules.has("fog") else 150.0) * far
 	var seed_v := 1
 	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
 	field.build_scenery(seed_v if seed_v else 1)
@@ -195,7 +199,7 @@ func _animate_scenery(rdt: float) -> void:
 const GATE_TIME := 1.1
 var _gate_t := -1.0
 func _gate(st: Dictionary, rdt: float) -> void:
-	var x1: float = L.TOWER_X[1]
+	var x1: float = field.foe_x
 	if _gate_t < 0:
 		_gate_t = 0.0
 		field.towers[1].burst()   # his tower stands empty
