@@ -97,7 +97,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
 	_sold.clear()
 	battle_n += 1
-	sel_card = s.playerIds[0] if s.playerIds.size() else ""
+	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
 	sel_uid = 0; _tower_open = false; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	_last_phase = st.phase
 	changed.emit()

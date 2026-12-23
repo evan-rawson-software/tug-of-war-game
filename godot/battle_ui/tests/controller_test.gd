@@ -12,10 +12,25 @@ func _init() -> void:
 		print("controller test: FAIL (script doesn't compile)"); quit(1); return
 	fails += shapes()
 	fails += beaten_line()
+	fails += own_hand()
 	for seed_v in [3, 7, 11]:
 		fails += play(seed_v)
 	print("controller test: ", "OK" if fails == 0 else "%d failures" % fails)
 	quit(1 if fails else 0)
+
+# a co-op battle opens with a building of your own in hand, whichever player you are
+func own_hand() -> int:
+	var fails := 0
+	var s: Dictionary = Ctl.sample_setup(5)
+	s.opts.coop = [{"ids": ["o_fire", "u_earth"], "enemy": load("res://godot/sim/sim.gd").rollEnemy(31), "player": {}, "foe": {}}]
+	for me in [0, 2]:
+		var c = Ctl.new()
+		c.me = me
+		c.start(s)
+		if c.sel_card != ["h_fire", "", "o_fire"][me]: print("FAIL: player %d opens the battle holding %s" % [me / 2 + 1, c.sel_card]); fails += 1
+		c.cell_tap(3, 3)
+		if c.side().placed.size() != 1: print("FAIL: player %d can't place it" % [me / 2 + 1]); fails += 1
+	return fails
 
 func play(seed_v: int) -> int:
 	var c = Ctl.new()

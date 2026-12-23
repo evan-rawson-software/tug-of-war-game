@@ -308,8 +308,8 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 	if battles_fought == 1:   # gold enough in the first battle to bring the tower to its element
 		for o in [setup.opts.player] + setup.opts.coop.map(func(c): return c.player): o.gold = 1500
 	ctl = Ctl.new()
-	ctl.start(setup, {})
 	ctl.me = 2 * int(info.p)
+	ctl.start(setup, {})
 	session.attach(ctl)
 	bot_round = -1
 
