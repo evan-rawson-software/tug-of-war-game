@@ -156,9 +156,7 @@ func fmt(n) -> String:
 func make_inspector(title := "") -> VBoxContainer:
 	var p := Kit.panel("Parchment")
 	p.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	p.offset_left = -640; p.offset_right = -36; p.offset_top = 112; p.offset_bottom = -150
-	if main != null and main.get("coop") != null and main.run.get("coop") != null:   # co-op: below the team strip
-		p.offset_top = 104 + preload("res://godot/ui/core/team_strip.gd").height_for(main.run.coop.names.size())
+	p.offset_left = -640; p.offset_right = -36; p.offset_top = maxi(112, under_strip()); p.offset_bottom = -150
 	p.name = "Inspector"
 	add_child(p)
 	var v := Kit.vbox(10)
@@ -175,6 +173,11 @@ func make_inspector(title := "") -> VBoxContainer:
 		tw.tween_property(p, "modulate:a", 1.0, 0.25).set_delay(0.1)
 		tw.tween_property(p, "position:x", p.position.x - 40, 0.3).set_delay(0.1).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	return box
+
+# co-op: where the space below the team strip begins, for what reaches the right side of the screen (0 without a strip)
+func under_strip() -> int:
+	if main == null or main.get("coop") == null or main.run.get("coop") == null: return 0
+	return 104 + preload("res://godot/ui/core/team_strip.gd").height_for(main.run.coop.names.size())
 
 # room for the relic icons under the top bar's left end (hud.gd)
 func relic_room() -> int:

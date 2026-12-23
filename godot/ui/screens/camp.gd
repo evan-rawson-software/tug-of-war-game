@@ -25,7 +25,7 @@ func enter(d := {}) -> void:
 		return
 	var col := Kit.vbox(48)
 	col.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	col.offset_top = 96; col.offset_bottom = -132
+	col.offset_top = maxi(96, under_strip()); col.offset_bottom = -132
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(col)
 	col.add_child(Kit.ribbon(Run.NAMES().get("camp", "Camp"), "", "teal"))

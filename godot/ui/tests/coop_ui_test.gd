@@ -89,6 +89,18 @@ func _together(host: bool, port: int) -> int:
 		Run.leave(r)
 	Coop.sync(h.coop); h._changed()
 	check.call(await until.call(func(): return main.screen_name == "map" and not main.busy), "the map shows")
+	if host:   # the headings in the middle of the screen stay clear of the team strip (drawn from copies of this view)
+		var real: Dictionary = main.run
+		for what in [{"phase": "camp"}, {"phase": "event", "event": {"kind": "bargain", "id": "duel", "title": "The Glass Duel"}}]:
+			main.run = real.merged(what, true)
+			main.show_screen(what.phase, {}, true); await frames(3)
+			var over: Array = main.screen.find_children("*", "TextureRect", true, false).filter(func(x): return x.is_visible_in_tree() and x.get_global_rect().intersects(main.team_strip.get_global_rect()))
+			check.call(main.team_strip.visible and over.is_empty(), "the %s screen runs under the team strip (%s, %s)" % [what.phase, main.team_strip.get_global_rect(), over.map(func(x): return x.get_global_rect())])
+			if "--shots" in args:
+				await create_timer(1.5).timeout; await RenderingServer.frame_post_draw
+				root.get_texture().get_image().save_png(arg("--shots", "").path_join(what.phase + ".png"))
+		main.run = real
+		main.show_screen("map", {}, true); await frames(2)
 	var to: int = h.coop.map.floors[0][0].id
 	if host:
 		g.leave()
