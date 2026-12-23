@@ -418,9 +418,49 @@ def ui_deny_f(r):
 ALT3={'howl':[('Gust','A cold wind that rises and drops'),('Heartbeat','Their blood is up, two quick beats'),('Jaws','Teeth snapping all round you')],
 'loss':[('Fire goes out','A flame sucked away, then an ember'),('Shatter',"The tower's crystal breaks and falls"),('Banner falls','The pole snaps, the cloth drops')],
 'ui_deny':[('Stone','A block that will not budge'),('Fizzle','A spark that dies'),('Leather','A flat, soft pat')]}
+
+# ===== his own words: "Howl should sound like a single short yell", "Battle lost should be a sad 3 note whomp whomp sound"
+def yell(r,p):
+    # one shout: the throat hits hard, the mouth is wide open, the pitch jumps up and drops away
+    L=p['L']*r.u(.92,1.08); s=L+.12; t=T(s); q=p['top']*r.u(.94,1.06); f0=curve(s,[(0,q*p['st']),(L*p['pk'],q),(L*.7,q*.93),(L,q*p['en']),(s,q*p['en']*.9)],True)
+    o=np.interp(t,[0,L*.22,L*.75,L,s],[.35,1,1,.45,.3]); m=p['fm']*r.u(.97,1.03)
+    v=voice(r,s,f0,[((360+430*o)*m,130,1.),((900+330*o)*m,150,p['a2']),(2550*m,220,p['a3']),(3450*m,300,p['a4']),(4500*m,600,p['a4']*.4)],p['n'],p['ro'],np.interp(t,[0,.012,L*.3,L*.75,L,s],[0,.75,1,.8,.12,0]),p['su'])
+    if p['br']: v=v+p['br']*nz(noise(r,s,lambda a,f:(hump(f,1500*m,.9)+.5*hump(f,3200*m,.8))*np.clip(a/.01,0,1)*np.clip((L+.05-a)/.12,0,1)))
+    return air(sat(nz(v),p['sat']),.10,.4,4200)
+def howl_g(r,p=dict(L=0.52,top=320.0,st=0.633,pk=0.108,en=0.777,fm=1.0,a2=0.401,a3=0.349,a4=0.2,n=0.281,ro=0.387,su=0.126,br=0.103,sat=3.0)): return yell(r,p)                                    # a warrior, from the chest
+def howl_h(r,p=dict(L=0.402,top=530.7,st=0.571,pk=0.247,en=0.619,fm=1.05,a2=0.65,a3=0.457,a4=0.307,n=0.318,ro=0.372,su=0.235,br=0.125,sat=2.896)): return yell(r,p)                   # high and fierce
+def howl_i(r,p=dict(L=0.459,top=123.0,st=0.671,pk=0.381,en=0.555,fm=0.863,a2=0.878,a3=0.995,a4=0.574,n=0.009,ro=0.812,su=0.388,br=0.027,sat=1.829)): return yell(r,p)        # half beast: the same yell from a bigger, rougher throat
+def _wah(r,f,d,hs,depth,fall=0.,vib=0.):
+    # one brass note with a hand over the bell: shut, open, shut
+    s=d+.1; t=T(s); e=np.interp(t,[0,.035,d*.25,d*.8,d,s],[0,.9,1,.7,.35,0]); w=np.clip(np.sin(np.pi*np.clip(t/d,0,1)**.62),0,1)**.8 if not vib else np.clip(np.sin(np.pi*np.clip(t/d,0,1)**.62),0,1)*(.72+.28*np.sin(2*np.pi*vib*t-1.3))
+    q=f*(1-.05*np.exp(-t/.03))*(1-fall*np.clip((t-d*.45)/(d*.55),0,1)**1.5)*(1+(.012 if vib else .003)*np.sin(2*np.pi*(vib or 5)*t)*np.clip(t/.2,0,1)); ph=2*np.pi*np.cumsum(q)/SR
+    c=330+depth*w; y=0                                                          # the bell opens: a hill of loud harmonics slides up and back
+    for h in range(1,26):
+        fh=h*q; y=y+np.sin(h*ph)*(h**-hs)*(np.exp(-(np.log2(fh/c)/.75)**2)+.12*np.exp(-fh/500))*(fh<9000)
+    return nz(y*e)+.012*nz(lp(r.standard_normal(len(t)),2500))*e
+def _whomp(r,N,**k):
+    y=np.zeros(n_(sum(d for _,d,_ in N)+.5)); a=0.
+    for i,(f,d,g) in enumerate(N): last=i==len(N)-1; add(y,_wah(r,f,d*.94,k['hs'],k['depth'],k['fall'] if last else 0.,k['vib'] if last else 0.),a,g); a+=d
+    return y
+def loss_g(r):
+    # a muted trombone: whomp, whomp, whoooomp
+    return air(_whomp(r,[(233.1,.34,.9),(220.,.34,.9),(207.7,.95,1.)],hs=.35,depth=1150,fall=.06,vib=5.2),.12,.5,3500)
+def loss_h(r):
+    # a tuba: lower and slower, very sorry for itself
+    y=_whomp(r,[(116.5,.42,1.),(103.8,.42,1.),(87.3,1.05,1.)],hs=.3,depth=820,fall=.05,vib=4.); y*=1+.05*np.interp(np.arange(len(y)),np.arange(0,len(y)+400,400),r.standard_normal(len(y)//400+2)[:len(np.arange(0,len(y)+400,400))]); return air(sat(y,1.9),.13,.55,2600)
+def loss_i(r):
+    # the war horn that starts each round, running out of breath
+    y=np.zeros(n_(2.1)); a=0.
+    for f,d,g,z in((174.6,.34,.9,0),(155.6,.36,.85,0),(130.8,.95,.9,.09)):
+        t=T(d+.12); x=0; e=np.interp(t,[0,.04,d*.3,d*.85,d+.12],[0,1,.85,.4,0])
+        for det in(-.004,.0035): p=2*np.pi*np.cumsum(f*(1+det)*(1-.04*np.exp(-t/.03))*(1-z*np.clip((t-d*.4)/(d*.6),0,1)**1.4)*slow(r,d+.12,18,.004))/SR; x=x+sum(np.sin(h*p+r.u(0,6))*np.exp(-(h-1)/np.maximum(.7,e*3.4))/h**.3 for h in range(1,17))
+        add(y,nz(x*e),a,g*.8); a+=d+.03
+    return air(sat(y,1.3),.2,.7,3000)
+ALT4={'howl':[('Warrior','A shout from the chest'),('Raider','High and fierce'),('Beast','Rougher, from a bigger throat')],
+'loss':[('Trombone','With a hand over the bell'),('Tuba','Lower and slower'),('War horn','The round horn, out of breath')]}
 def atake(n,l,v): return fin(globals()[n+'_'+l](Rng([v+1,sum(map(ord,n+l))])))
 if __name__=='__main__':
     import soundfile as sf,sys,os; os.makedirs('../alt',exist_ok=True)
-    for n in sys.argv[1:] or ALT3:
-        for l in 'def' if n in ALT3 else 'abc':
+    for n in sys.argv[1:] or ALT4:
+        for l in 'ghi' if n in ALT4 else 'def':
             for v in range(3): sf.write(f'../alt/{n}_{l}_{v}.wav',atake(n,l,v),SR,subtype='PCM_16')
