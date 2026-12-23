@@ -1,6 +1,7 @@
 # Events on the road: a free upgrade for one deck building (The Wandering Smith, Shrine of
 # Tempering), or a new faction or element for one (Banner of Many Colours, The Turncoat's Oath): choose the building on
-# the left, then one of the factions or elements beside each other on the right. The 3D scene is a ring of standing
+# the left, then one of the factions or elements beside each other on the right. The bargains (RUN.EVENTS) show a gain and
+# a cost to accept or leave. The 3D scene is a ring of standing
 # stones with the building in the middle.
 extends "res://godot/ui/core/screen.gd"
 
@@ -27,6 +28,12 @@ func enter(d := {}) -> void:
 	col.add_child(Kit.ribbon(str(ev.get("title", "Event")), "", "teal"))
 	col.add_child(Kit.spacer(0, 0, true))
 	var leave_btn := Kit.btn("Leave", "", func(): main.run_act("leave"), "back")
+	if ev.get("kind") == "bargain":
+		_bargain(col, ev)
+		var ok := Kit.btn("Accept", "gold", func(): main.run_act("eventChoose", [{"key": "yes"}]), "main")
+		ok.custom_minimum_size = Vector2(300, 76)
+		action_bar([leave_btn, ok])
+		return
 	if ev.get("kind") == "upgrade":
 		_keys = (ev.get("keys", []) as Array).filter(func(k): return Run.entry(run, k) != null)
 		_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("eventChoose", [{"key": k}]))
@@ -49,6 +56,21 @@ func enter(d := {}) -> void:
 	_ok.custom_minimum_size = Vector2(300, 76)
 	action_bar([leave_btn, _ok])
 	_fill()
+
+# ---------- a bargain (RUN.EVENTS): what you gain, what it costs, and Accept or Leave ----------
+func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
+	var e: Dictionary = Run.EVENT(ev.id)
+	var v := Kit.vbox(12)
+	for x in [["+", e.gain, Pal.GOOD], ["−", e.cost, Pal.BAD]]:
+		var sign := Kit.label(x[0], "Heading")
+		sign.add_theme_font_size_override("font_size", 44)
+		sign.add_theme_color_override("font_color", x[2])
+		sign.custom_minimum_size.x = 34
+		v.add_child(Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")]))
+	col.offset_right = -40   # no inspector here: the terms stand in the middle
+	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(ev.id, 256), 130), v]))))
+	col.add_child(Kit.spacer(0, 0, true))
+	main.stage.show_scene("event", {}, "deal%s%d@%s" % [ev.id, int(main.run.seed), str(main.run.at)])
 
 func _set_pick(np: Dictionary) -> void:
 	pick = np

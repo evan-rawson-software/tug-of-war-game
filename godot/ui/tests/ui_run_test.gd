@@ -271,7 +271,12 @@ func play_run(r: int) -> void:
 					find_button(main.screen, "Leave market").pressed.emit()
 			"event":
 				var ev: Dictionary = run.event
-				if ev.kind == "upgrade":
+				if ev.kind == "bargain":
+					var deal := find_button(s, "Accept")
+					ok(deal != null, "a bargain can be struck")
+					deal.pressed.emit(); await frames(2)
+					ok(main.run.phase == "map", "a bargain goes back to the map")
+				elif ev.kind == "upgrade":
 					if s._shelf: s._shelf.activated.emit(0)
 					else: find_button(s, "Leave").pressed.emit()
 				else:

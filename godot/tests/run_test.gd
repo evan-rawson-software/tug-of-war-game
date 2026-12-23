@@ -27,7 +27,7 @@ func run() -> bool:
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsLost", "picks", "upgradesPicked", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "roomBuys", "retags", "eventUps", "upgradeNodes", "eliteRelics", "variantBattles",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "roomBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "counters", "noRoom", "soldForRoom"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
@@ -226,7 +226,7 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		var i := g.pick(o.relics.size())
 		var id: String = o.relics[i]
 		var n: int = r.relics.size()
-		ok(Run.pick(r, "relic", i) and r.relics.size() == n + 1 and id in r.relics and o.relics == null and r.phase == "reward", "pick a relic")
+		ok(Run.pick(r, "relic", i) and r.relics.size() == n + 1 and id in r.relics and (o.relics == null or o.relicPicks > 0 and o.relics.size() == 2) and r.phase == "reward", "pick a relic")
 		did("eliteRelics")
 		return
 	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze") and o.upgrades.is_empty(), "a loss offers only Bronze")
@@ -315,6 +315,12 @@ func _market(r: Dictionary, g: Value.Rand) -> void:
 
 func _event(r: Dictionary, g: Value.Rand) -> void:
 	var ev: Dictionary = r.event
+	if ev.kind == "bargain":
+		if g.next() < 0.3: ok(Run.leave(r) and r.phase == "map", "leave a bargain")
+		else:
+			ok(Run.eventChoose(r, {"key": "yes"}) and r.phase == "map", "strike a bargain: " + ev.id)
+			did("bargains")
+		return
 	var key: String = ev.keys[g.pick(ev.keys.size())]
 	if ev.kind != "retag":
 		_head_start(r, key, func(k): return Run.eventChoose(r, {"key": k}), "eventUps")

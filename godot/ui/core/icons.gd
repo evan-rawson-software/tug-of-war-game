@@ -47,6 +47,8 @@ const RULE_ICON := {
 	"r_pennant": "<path d=\"M4 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M5 3l12 3.5L5 10z\" fill=\"#3E6FB0\" stroke=\"#F0E3C0\" stroke-width=\".8\"/><path d=\"M5 5.3l7.6 1.2L5 7.7z\" fill=\"#C8463A\"/><path d=\"M5 6.5l3.8 0 -3.8 1.2z\" fill=\"#E8C14A\"/>",
 	"r_stakes": "<path d=\"M3 17 8 5l1.6.7L4.6 17.7z\" fill=\"#C89B5E\" stroke=\"#5a3a1a\" stroke-width=\".7\"/><path d=\"M17 17 12 5l-1.6.7L15.4 17.7z\" fill=\"#C89B5E\" stroke=\"#5a3a1a\" stroke-width=\".7\"/><path d=\"M5.5 9.5h9\" stroke=\"#F3D98E\" stroke-width=\"1.3\"/><path d=\"M10 9.5v4.5l3-1.5-3-1.5\" fill=\"#d6483c\" stroke=\"#7a1e16\" stroke-width=\".5\"/>",
 	"r_skyhook": "<path d=\"M10 2v7\" stroke=\"#C9D3DC\" stroke-width=\"1.8\"/><path d=\"M10 9c-4 0-5 3-5 5a4 4 0 0 0 8 0\" fill=\"none\" stroke=\"#E8EEF3\" stroke-width=\"2\"/><path d=\"M13 14l2-2.5M13 14l-2.5-1\" stroke=\"#E8EEF3\" stroke-width=\"1.6\"/><path d=\"M3 4l3 1.5L3 7M17 4l-3 1.5L17 7\" fill=\"none\" stroke=\"#8FB8D6\" stroke-width=\"1.3\"/>",
+	# the bargains met at events
+	"gauntlet": "<path d=\"M5 17.500v-5L3.500 8.500 5.500 7.500 7 10V3.800a1.200 1.200 0 0 1 2.400 0V8 3a1.200 1.200 0 0 1 2.400 0v5-4.200a1.200 1.200 0 0 1 2.400 0V9l.3-2.200a1.100 1.100 0 0 1 2.200.3L16 12.500l-1.500 2v3z\" fill=\"#8b929c\" stroke=\"#20242a\" stroke-width=\".8\"/><path d=\"M5 14.500h9.500\" stroke=\"#D9A441\" stroke-width=\"1.500\"/>",
 	"r_lone": "<path d=\"M6 2v16\" stroke=\"#C9B58A\" stroke-width=\"1.8\"/><path d=\"M7 3h10l-3 3.5 3 3.5H7z\" fill=\"#B23A2E\" stroke=\"#F3A79C\" stroke-width=\".8\"/>",
 }
 

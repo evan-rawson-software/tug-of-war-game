@@ -118,6 +118,27 @@ func show_all(from: Array) -> void:
 		print("ratings saved in " + a.fit)
 	quit()
 
+# how relic offers suit the buildings owned when they come, and which events were met and taken
+static func offers(runs: Array) -> Array:
+	var out := []
+	var all := []
+	var met := {}
+	for x in runs:
+		all.append_array(x.get("offers", []))
+		for e in x.get("events", []):
+			var m: Array = met.get_or_add(e[0], [0, 0])
+			m[0] += 1
+			m[1] += int(e[1])
+	for where in ["elite", "midboss", "first market", "market"]:
+		var l := all.filter(func(z): return z.where == where and z.ids.size())
+		if l.is_empty(): continue
+		var each := []
+		for z in l: each.append_array(z.fit)
+		out.append("relics offered, %s: %.0f%% have to do with your buildings, %.0f%% help at once; %.0f%% of %d offers have nothing that helps at once, %.0f%% hold your top tag" % [where,
+			share(each, func(f): return f[0]), share(each, func(f): return f[1]), share(l, func(z): return not z.fit.any(func(f): return f[1])), l.size(), share(l, func(z): return z.top)])
+	if met.size(): out.append("events met (taken): " + ", ".join(met.keys().map(func(k): return "%s %d (%d)" % [k, met[k][0], met[k][1]])))
+	return out
+
 static func summary(runs: Array) -> Array:
 	var all := []
 	for x in runs: all.append_array(x.battles)
@@ -144,6 +165,7 @@ static func summary(runs: Array) -> Array:
 	both.call("tiles built on", func(b): return b.tiles[0])
 	out.append("overtime in %.0f%% of battles; gold left over %.0f; buildings owned at the end %.1f, room for %.0f tiles" % [share(all, func(b): return b.overtime), avg(all, func(b): return b.gold_left),
 		avg(runs, func(x): return x.pool.size()), avg(runs, func(x): return x.open)])
+	out.append_array(offers(runs))
 	for t in [4, 6]: out.append("a bonus of %d in %.0f%% of battles" % [t, share(all, func(b): return b.tags.values().any(func(v): return v >= t))])
 	# which building does the most damage in the battles won: few names there means every run plays the same
 	var top := {}
