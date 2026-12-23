@@ -62,6 +62,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `stoneskin`, `stoneskin4` | Earth: the shield's share of health. |
 | `evasion`, `evasion4` | Shadow: the chance to dodge. |
 | `divineTime`, `divineTime4`, `radiant` | Light: seconds safe after the killing blow; what Radiant Burst heals and hurts. |
+| `elementEdge`, `aiElements` | Elements: how much more damage a unit deals to the element it beats, and less to the one that beats it (Evan: "plus or minus 20 percent"); how much the enemy AI cares about that beside armor (1 is as much as it matters, 0 not at all). |
 | `splashCap` | A splash hits at most this many, the main target included (Evan, fourth playtest: 3). |
 | `meetGap` | The front lines count as met when they are this close. |
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
@@ -86,6 +87,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `rubbleR`, `rubbleTime` | Reassemble: how close two Cobblekin must fall, and how long the first one's rubble waits. |
 | `relayR` | Relay: how near the other drones must be. |
 | `meltAt`, `meltDmg`, `meltBurn` | Meltdown: the share of health it starts below, its damage, the health it burns each second. |
+
+`ELEMENT_RING` is who beats whom: each element beats the next in the list, and the last beats the first. Swapping two in that one line changes the rule, the AI and every tooltip.
 
 `COOP_CFG.laneWiden`: each extra player widens the lane by this share.
 

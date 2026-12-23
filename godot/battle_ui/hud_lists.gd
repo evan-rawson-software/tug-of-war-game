@@ -12,6 +12,7 @@ const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
+const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 const MUTE := "#b8ad99"
 const MAX_ROWS := 9
 
@@ -77,7 +78,8 @@ func _scout_rows(ctl) -> Array:
 		var tip := "[b][color=#f0cf85]%s[/color][/b]   %s\n%d last round · %d on the lane" % [s.name, s.kind, s.last, s.lane]
 		if s.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(s.dt), 16), CT.dmg_tip(str(s.dt))]
 		tip += "\n%s %s" % [UI.img("k_" + str(s.at), 16), CT.arm_tip(str(s.at))]
-		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip})
+		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16, true)
+		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "icon3": "e_" + str(s.el) if s.el != null else "", "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip})
 	for b in ctl.scouted():
 		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true,
 			"tip": "[b][color=#f0cf85]%s[/color][/b]%s" % [b.def.name, ("\n%s: %s" % [b.path, b.def.paths[b.path].name]) if b.path != null else ""]})
@@ -102,6 +104,7 @@ func _row(r: Dictionary) -> Control:
 		h.add_child(g)
 	elif r.has("icon"): h.add_child(_icon(UI.icon_tex(r.icon), 22))
 	if r.has("icon2"): h.add_child(_icon(UI.icon_tex(r.icon2), 22))
+	if r.get("icon3", "") != "": h.add_child(_icon(UI.icon_tex(r.icon3), 22))
 	var n := UI.label(str(r.name), 15, P.TEXT if r.on else Color(MUTE), "bold", 3)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(n)

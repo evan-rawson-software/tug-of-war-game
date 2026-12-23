@@ -78,7 +78,7 @@ func setup(o: Dictionary) -> Button:
 		var b := Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)), false, o.get("brings", {}))
 		b.add_theme_constant_override("separation", 2)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for c in b.get_children(): c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for c in b.get_children(): c.mouse_filter = Control.MOUSE_FILTER_PASS if c.name == "Element" else Control.MOUSE_FILTER_IGNORE
 		bc.custom_minimum_size.y = b.get_combined_minimum_size().y
 		bc.add_child(b)
 		b.set_anchors_preset(Control.PRESET_CENTER)

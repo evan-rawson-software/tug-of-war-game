@@ -67,6 +67,9 @@ func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 	set_turn(r)
 	return self
 
+func on_element(global_at: Vector2) -> bool:
+	return _el.get_global_rect().has_point(global_at)
+
 # what it sells for, on its bottom edge; 0 takes it off
 func set_tag(n: int) -> void:
 	if _tag: _tag.queue_free(); _tag = null
