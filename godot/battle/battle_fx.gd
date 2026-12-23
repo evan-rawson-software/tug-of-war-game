@@ -326,7 +326,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			_orb(Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat)), b, col, 0.28 * (1.0 + (0.12 * r.look.stage if r != null else 0.0)), false, r.look if r != null else null)
 		"tshot":
 			var tw: Dictionary = towers[f.s]
-			var col := Color(tw.T.glow)
+			var col := Color(tw.get("col", tw.T.glow))   # its element's, once it has one (battle_view.gd)
 			_orb(tw.top, Vector3(L.wx(f.b.pos), 2.4 if f.fly else 1.0, L.wz(f.b.lat)), col, 0.4, true)
 			flash(tw.top, col, 1.6, 0.18)
 			heard.emit("tshot", tw.top)

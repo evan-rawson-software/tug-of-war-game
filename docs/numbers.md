@@ -37,6 +37,10 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerHp`, `towerDmg`, `towerIvl`, `towerRng` | The tower's life, damage, seconds between shots and range. |
 | `rangeGap` | The tower outranges every unit (Evan, first playtest): whatever raises a unit's range, it stops this far short of the tower's. |
 | `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |
+| `towerElementAt` | The tower level that takes an element (Evan, 2026-12-22: 5). |
+| `towerShield`, `towerShieldCap` | An Earth tower's shot gives your unit nearest the target a shield worth this share of the shot, up to this share of the unit's health. |
+| `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
+| `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
 | `structSiege`, `structOther` | Damage to towers from Siege, and from everything else. |
 | `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (Evan: "Make the bases bigger", then "Have more of the grid open from the start"). |
 | `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that (Evan: "Yes, twice as fast"), and the health and damage a level gives. |
@@ -109,8 +113,9 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `eventUpgradeChance` | The share of events that temper a building instead of changing a tag. |
 | `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
 | `campLife` | Lives back at a rest site. |
-| `eventWeights` | How often each bargain comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every bargain at 0 events are as they were. A run meets each bargain once. |
-| `gauntletRelics` | The Thrown Gauntlet: relics you take from the elite. |
+| `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. |
+| `gauntletRelics`, `oathKeep`, `hourglassBurn`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the share of its life your tower loses each round, and the crowns. |
+| `headsmanHp`, `headsmanGrow` | The Headsman's health: at the first floor, and more for each floor after it. The rest of him is `SUMMONS.headsman` (its `hp` is not used); `CFG.headsmanRound` is the round he comes in. |
 | `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |
 
 `RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.BAG` is the inventory: `w` by `h` tiles, `start` open at first, `tiles` more for each buy at `price` plus `priceStep` for each one before, `perShop` times a market (Evan: "Limited space", "Buy it at markets").
@@ -119,4 +124,4 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 `RUN.TIERS` are the difficulty tiers in order; tier 3 has the rules of the first three. `id` ties a tier to its rule in the code, `name` and `text` are what the player reads, and the rest is that rule's own: `relics` (Spoils of War: what an enemy may carry besides its factions' relics), `shapes` (Dead Weight: the lumps of rubble, `#` for a tile), `dig` (Watchful Foes: the enemy digs its mine while its army is worth at least this share of yours; without sight it is 1). They sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To measure a tier: `sims.gd -- runs=400 tier=3`.
 
-`RUN.NAMES`, `RELICS`, `EVENTS` (the bargains), `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.
+`RUN.NAMES`, `RELICS`, `EVENTS` (the dares), `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.

@@ -78,14 +78,24 @@ as `[Vector2i]` from (0, 0): the cell list it carries (`cells` or `shape`, a lis
 `h`. `icons.gd` draws them: `footprint(cells)` a texture, `footprint_bb(cells)` the same picture for a rich text line.
 Everything that shows a size uses these, so any shape (L, T, S) shows as it is.
 
-**The unit stage** (`unit_stage.gd`, its world in `unit_stage_rig.gd`). The unit's battle model, in the art set in use,
-stands on grass and strikes a practice dummy over and over: the blow lands on the clip's hit frame and the dummy rocks;
-archers' arrows, siege shots and casters' orbs fly to it. One stage moves at a time, in one small SubViewport drawn at
-the size it shows at, with no shadows; it stops while hidden and frees itself 30 seconds after the last one goes. Models
-load off the main thread. It uses the full models, since the light copies lose shafts, poles and chains up close. In
-a list (`sheet(def, {"still": true})`, the deck list) every unit is a still picture, and only the sheet under the pointer
-or with the controller's focus moves. With Calm effects on, everything holds the moment of the blow. Headless: nothing
-is drawn.
+**The unit stage** (`unit_stage.gd`, its world in `unit_stage_rig.gd`, what it plays in `stage_scenes.gd`). The unit as you see it
+in battle (Evan, 2026-12-23: "from the same perspective as the game"): a close cut of the lane from the battle camera's own angle
+(`battle_camera.gd` `lane_look`, so the two stay the same), in the battle's light (`battle_view.gd` `world`) and on its road, with
+your unit going left to right. The camera only stands closer than a battle's can.
+
+- **A real battle.** Every scene is a tiny battle fought by the game's rules (`sim.gd`) and drawn by the battle's own code: units,
+  shots, hits and health bars. The target is a practice dummy (`stage_dummy.gd`), drawn as one more kind of unit.
+- **Moving, then striking** (Evan, 2026-12-23: "a second or 2 of the unit moving toward the enemy so you can get a sense of its
+  movement speed"). The unit walks or flies in for 1 to 1.7 seconds at its real speed while the camera stands still, then the picture
+  moves up to the fight and it strikes a few times. A path that changes its speed changes it here too.
+- **One thing isn't true to size:** units that shoot stand 6 to 9 m from the dummy, not at their full range (up to 24 m), or they
+  would be too small to see. The range on the sheet is the true one.
+- **Cheap.** One stage moves at a time, in one small SubViewport drawn at the size it shows at; it stops while hidden and frees
+  itself 30 seconds after the last one goes. The ground and the models load off the main thread. It uses the full models, since the
+  light copies lose shafts, poles and chains up close.
+- **Stills.** In a list (`sheet(def, {"still": true})`, the deck list) every unit is a still picture of its first blow, and only the
+  sheet under the pointer or with the controller's focus moves. With Calm effects on, everything holds that moment. Headless:
+  nothing is drawn.
 
 ## Refreshing in place
 
