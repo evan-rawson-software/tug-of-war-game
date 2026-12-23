@@ -89,7 +89,7 @@ static func newCoop(seed_value, names: Array) -> Dictionary:
 	}
 	for p in n:
 		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF))
-		coop.runs[p].team = true   # no event may change the team's map
+		coop.runs[p].team = true   # a dare may only be about your own deck
 	link(coop)
 	return coop
 
@@ -191,9 +191,13 @@ static func battleSetup(coop: Dictionary):
 		var s = sets[k]
 		var en = node.extra[k - 1] if node.get("extra") != null and k - 1 < node.extra.size() and node.extra[k - 1] != null else node.enemy
 		var foe: Dictionary = en.adv.duplicate()
+		var them := _enemyOf(en)
+		if s.enemy.get("mirror", false):   # this player's Glass Duel
+			foe = s.opts.enemy
+			them = s.enemy
 		if node.enemy.get("rule") != null:
 			foe.rules = {node.enemy.rule: true} # the boss rule is the run's one rule, for every base
-		extra.append({"ids": s.playerIds, "enemy": _enemyOf(en), "player": s.opts.player, "foe": foe})
+		extra.append({"ids": s.playerIds, "enemy": them, "player": s.opts.player, "foe": foe})
 	s0.opts.coop = extra
 	s0.battle = coop.battle
 	return s0
@@ -238,6 +242,8 @@ static func autoStep(coop: Dictionary, p: int) -> bool:
 			if r.offer != null and r.offer.get("relics") != null and r.offer.relics.size():
 				Run.pick(r, "relic", 0)
 				return true
+			if r.offer != null and r.offer.get("prize") != null:
+				return Run.pick(r, "prize", 0) or Run.pick(r, "prize", -1)
 			if not Run.pick(r, "building", 0):
 				if not Run.skip(r):
 					r.offer = null
@@ -329,7 +335,7 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 		"arrange":
 			return Run.arrange(r, a0)
 		"eventChoose":
-			if typeof(a0) != TYPE_DICTIONARY or typeof(a0.get("key")) != TYPE_STRING or not _str_or_null(a0.get("tag")):
+			if typeof(a0) != TYPE_DICTIONARY or typeof(a0.get("key")) != TYPE_STRING or not _str_or_null(a0.get("tag")) or a0.has("keys") and not (typeof(a0.keys) == TYPE_ARRAY and a0.keys.all(func(k): return typeof(k) == TYPE_STRING)):
 				return false
 			return Run.eventChoose(r, a0)
 		"upgradeNode":

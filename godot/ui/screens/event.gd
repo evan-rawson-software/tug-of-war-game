@@ -1,6 +1,6 @@
 # Events on the road: a free upgrade for one deck building (The Wandering Smith, Shrine of
 # Tempering), or a new faction or element for one (Banner of Many Colours, The Turncoat's Oath): choose the building on
-# the left, then one of the factions or elements beside each other on the right. The bargains (RUN.EVENTS) show a gain and
+# the left, then one of the factions or elements beside each other on the right. The dares (RUN.EVENTS) show a gain and
 # a cost to accept or leave. The 3D scene is a ring of standing
 # stones with the building in the middle.
 extends "res://godot/ui/core/screen.gd"
@@ -13,6 +13,8 @@ var _shelf: Shelf
 var _keys: Array = []
 var _side: VBoxContainer
 var _ok: Button
+var _sworn: Array = []   # the Oath of Three: the buildings chosen so far
+var _count: Label
 
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
@@ -29,10 +31,10 @@ func enter(d := {}) -> void:
 	col.add_child(Kit.spacer(0, 0, true))
 	var leave_btn := Kit.btn("Leave", "", func(): main.run_act("leave"), "back")
 	if ev.get("kind") == "bargain":
+		_ok = Kit.btn("Accept", "gold", func(): main.run_act("eventChoose", [{"key": "yes", "keys": _sworn} if ev.id == "oath" else {"key": "yes"}]), "main")
+		_ok.custom_minimum_size = Vector2(300, 76)
 		_bargain(col, ev)
-		var ok := Kit.btn("Accept", "gold", func(): main.run_act("eventChoose", [{"key": "yes"}]), "main")
-		ok.custom_minimum_size = Vector2(300, 76)
-		action_bar([leave_btn, ok])
+		action_bar([leave_btn, _ok])
 		return
 	if ev.get("kind") == "upgrade":
 		_keys = (ev.get("keys", []) as Array).filter(func(k): return Run.entry(run, k) != null)
@@ -67,10 +69,44 @@ func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 		sign.add_theme_color_override("font_color", x[2])
 		sign.custom_minimum_size.x = 34
 		v.add_child(Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")]))
+	if ev.id == "oath": return _oath(col, ev, v)
 	col.offset_right = -40   # no inspector here: the terms stand in the middle
 	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(ev.id, 256), 130), v]))))
 	col.add_child(Kit.spacer(0, 0, true))
 	main.stage.show_scene("event", {}, "deal%s%d@%s" % [ev.id, int(main.run.seed), str(main.run.at)])
+
+# the Oath of Three: the terms over your deck, where you press the three that fight
+func _oath(col: VBoxContainer, ev: Dictionary, terms: Control) -> void:
+	var run: Dictionary = main.run
+	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(ev.id, 256), 100), terms]))))
+	_keys = Run.oathCan(run).map(func(p): return p.key)
+	var items := []
+	for k in _keys:
+		var p: Dictionary = Run.entry(run, k)
+		var lv := 1 + Run.headOf(p)
+		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [lv, lv + 1] if Run.headOf(p) < int(Run.CFG().headMax) else "Lv %d" % lv, "detail": func(): return main.upgrade_sheet(p) if Run.headOf(p) < int(Run.CFG().headMax) else Kit.sheet(Run.defFor(p), {"picture": main.pictures.picture(Run.defFor(p))})})
+	_count = Kit.label("", "Subhead")
+	col.add_child(section("Choose %d buildings" % int(Run.CFG().oathKeep), [_count]))
+	_shelf = Shelf.new()
+	_shelf.setup(items, {"inspector": make_inspector(), "sel": -1, "columns": mini(7, items.size()), "width": 150, "gap": 18, "empty": ""})
+	_shelf.chosen.connect(_swear)
+	_shelf.activated.connect(_swear)
+	col.add_child(deck_scroll(_shelf, items.size(), 7, 150, 18))
+	main.stage.show_scene("event", {}, "deal%s%d@%s" % [ev.id, int(run.seed), str(run.at)])
+	_mark()
+
+func _swear(i: int) -> void:
+	var k: String = _keys[i]
+	if _sworn.has(k): _sworn.erase(k)
+	elif _sworn.size() < int(Run.CFG().oathKeep): _sworn.append(k)
+	else: return Kit.sfx("deny")
+	_mark()
+
+func _mark() -> void:
+	for i in _keys.size(): _shelf.tile(i).set_added(_sworn.has(_keys[i]))
+	_count.text = "%d / %d" % [_sworn.size(), int(Run.CFG().oathKeep)]
+	_ok.disabled = not Run.oathOk(main.run, _sworn)
+	_ok.tooltip_text = "One of them must send units." if _ok.disabled and _sworn.size() == int(Run.CFG().oathKeep) else ""
 
 func _set_pick(np: Dictionary) -> void:
 	pick = np

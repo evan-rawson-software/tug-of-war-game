@@ -37,6 +37,8 @@ var _seed := -1
 var teams := [L.TEAMS[0].main, L.TEAMS[1].main]
 var base_box := Rect2()       # the player's base (x, z), kept clear of scenery; empty: none
 
+var bare := false             # only the ground: no towers, camps or scenery (the unit stage)
+
 var _flame_mats: Array = []
 var _flame_mesh: Mesh
 
@@ -46,6 +48,7 @@ func _ready() -> void:
 		var m := StandardMaterial3D.new(); m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.albedo_color = Color(c)
 		_flame_mats.append(m)
 	_build_ground()
+	if bare: return
 	for i in 2: towers.append(_build_tower(i))
 	refresh_art()
 	var gs := get_node_or_null("/root/GameSettings")
@@ -53,6 +56,11 @@ func _ready() -> void:
 
 # ---------- the ground, the road and the yards ----------
 func _build_ground() -> void:
+	if bare:
+		road = MeshInstance3D.new(); road.name = "Road"; add_child(road)
+		road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_build_road()
+		return
 	var g := MeshInstance3D.new(); g.name = "Grass"
 	var pm := PlaneMesh.new(); pm.size = Vector2(260, 200); pm.subdivide_width = 4; pm.subdivide_depth = 4
 	g.mesh = pm
@@ -103,7 +111,14 @@ func edge(x: float, side: int) -> float:
 # the grass, so it only needs to know how far each point is from the strip's sides (UV.x) and ends (UV.y). It runs on a
 # little past both towers, to meet the base's plot. Beside it lie a few worn patches where the road has spread.
 const SKIRT := 1.1
+const PAINTINGS := ["flagstone", "dirt", "tufts", "mask"]     # what the road's shader reads, in FLOOR_DIR
 func _build_road() -> void:
+	if bare:       # a plain piece of it, nowhere near its edges
+		var up := PackedVector3Array([Vector3.UP, Vector3.UP, Vector3.UP, Vector3.UP])
+		var far := Vector2(9, 9)
+		road.mesh = _floor_mesh(PackedVector3Array([Vector3(-30, 0, -20), Vector3(30, 0, -20), Vector3(-30, 0, 20), Vector3(30, 0, 20)]), up, PackedVector2Array([far, far, far, far]), PackedInt32Array([0, 1, 2, 1, 3, 2]))
+		_paint_road()
+		return
 	var hx: float = L.TOWER_X[1] + 6.2
 	var verts := PackedVector3Array(); var nors := PackedVector3Array(); var uvs := PackedVector2Array(); var ind := PackedInt32Array()
 	var cols := 132
@@ -129,6 +144,9 @@ func _build_road() -> void:
 			verts.append(Vector3(q.x, 0, q.y)); nors.append(Vector3.UP); uvs.append(Vector2(0, 9))
 			ind.append_array([o, o + 1 + k, o + 1 + (k + 1) % 14])
 	road.mesh = _floor_mesh(verts, nors, uvs, ind)
+	_paint_road()
+
+func _paint_road() -> void:
 	if road.material_override == null:
 		var rm := ShaderMaterial.new(); rm.shader = ROAD_SHADER
 		rm.set_shader_parameter("stone", load(FLOOR_DIR + "flagstone.png"))
@@ -147,7 +165,7 @@ static func _floor_mesh(verts: PackedVector3Array, nors: PackedVector3Array, uvs
 	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 	return m
 
-var _noise: Texture2D
+static var _noise: Texture2D
 func _noise_tex() -> Texture2D:
 	if _noise == null:
 		var fn := FastNoiseLite.new(); fn.frequency = 0.012; fn.fractal_octaves = 3; fn.seed = 11

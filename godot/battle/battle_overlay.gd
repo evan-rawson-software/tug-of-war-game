@@ -104,7 +104,7 @@ func _draw() -> void:
 			if p.x < -40 or p.x > sz.x + 40 or p.y < -40 or p.y > sz.y + 40: continue
 			bar(p.x, p.y, 15.0 * k * bar_scale, maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
 	# each tower's life, over its crystal
-	for i in 2:
+	for i in view.field.towers.size():
 		var tw: Dictionary = view.field.towers[i]
 		var p3: Vector3 = tw.top + Vector3(0, 1.35, 0)
 		if i == 1 and st.get("lord") != null:   # the last boss is out: the tower's life is his, and its bar goes with him

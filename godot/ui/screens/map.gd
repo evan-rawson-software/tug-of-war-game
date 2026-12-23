@@ -31,6 +31,7 @@ func enter(_d := {}) -> void:
 			var b := Kit.btn("", "clear", null, "", "page")
 			b.tooltip_text = StopCard.kind_name(n)
 			if Run.twist(n) != null: b.tooltip_text += ": " + Run.twist(n).name
+			if Run.dareAt(run, n) != null: b.tooltip_text += ", " + Run.dareAt(run, n).name
 			var id := int(n.id)
 			b.pressed.connect(func(): _close_sheet() if main.sel_node != null and int(main.sel_node) == id and not GameSettings.pad_mode else _scout(id))
 			for sg in [["mouse_entered", id], ["mouse_exited", null]]: b.connect(sg[0], func(): _map.hover = sg[1]; _map.queue_redraw())
@@ -71,7 +72,7 @@ func refresh_votes() -> void:
 
 func _map_data() -> Dictionary:
 	var run: Dictionary = main.run
-	return {"floors": run.map.floors, "at": run.at, "reach": Run.reachable(run), "visited": run.visited, "sel": main.sel_node}
+	return {"run": run, "floors": run.map.floors, "at": run.at, "reach": Run.reachable(run), "visited": run.visited, "sel": main.sel_node}
 
 func _lay_out() -> void:
 	for id in _buttons:

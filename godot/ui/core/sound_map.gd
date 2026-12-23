@@ -7,7 +7,7 @@ const UNIT := {
 	"Grunt": "sword", "Skeleton": "sword", "Flung Goblin": "sword",
 	"Pikeman": "spear", "Thunder Rider": "spear", "Fallen Lancer": "spear", "Wyvern Rider": "spear", "Rimehorn": "spear",
 	"Frost Wolf": "bite", "Cinderfox": "bite", "Duskpanther": "bite", "Burrowback": "bite", "Cinder Ghoul": "bite", "Shade Imp": "bite",
-	"The Ashen Warlord": "heavy", "Frostbreaker": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Greater Demon": "heavy",
+	"The Ashen Warlord": "heavy", "The Headsman": "heavy", "Frostbreaker": "heavy", "Earthshaker": "heavy", "Furnace Golem": "heavy", "Bone Colossus": "heavy", "Greater Demon": "heavy",
 	"Cobblekin": "rock", "Gargoyle": "rock",
 	"Wraith": "shadow", "Spark Drone": "storm",
 	"Coldsteel Sentry": "crossbow", "Rimefiend": "frost", "Dawn Cannon": "cannon",

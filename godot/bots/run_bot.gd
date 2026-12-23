@@ -26,7 +26,10 @@ const DEFAULTS := {
 	"stack": false,     # every head start goes to one spawner
 	"relics": [],       # relics it starts with
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
-	"deals": "",        # "all": it takes every bargain it meets, "none": it leaves them; else it weighs them
+	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them; else only with every life left
+	"dare": "",         # this dare (RUN.EVENTS) lies on the battles of the floors in dare_on, met or not
+	"dare_on": [3, 8],
+	"dare_gift": false, # and it only gets the prize: the battle is the usual one
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
 	"tier": 0,          # the difficulty tier it plays on
@@ -48,6 +51,8 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 		match run.phase:
 			"reward":
 				if off.get("relics") != null and off.relics.size(): Run.pick(run, "relic", r.pick(off.relics.size()))
+				elif off.get("prize") != null: # no room for it: leave it
+					if not (off.prize.size() and Run.pick(run, "prize", r.pick(off.prize.size()))): Run.pick(run, "prize", -1)
 				elif off.canSkip and off.buildings.is_empty() and off.upgrades.is_empty(): Run.skip(run)
 				elif off.upgrades.size() and r.next() < 0.4: Run.pick(run, "upgrade", r.pick(off.upgrades.size()))
 				elif not (off.buildings.size() and Run.pick(run, "building", r.pick(off.buildings.size()))): Run.skip(run) # no room for it
@@ -67,8 +72,7 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 			"event":
 				var ev: Dictionary = run.event
 				if ev.kind == "bargain":
-					if r.next() < 0.3: Run.leave(run)
-					else: Run.eventChoose(run, {"key": "yes"})
+					if r.next() < 0.3 or not Run.eventChoose(run, {"key": "yes", "keys": any_three(run, r)}): Run.leave(run)
 					continue
 				var key = ev.keys[r.pick(ev.keys.size())]
 				if ev.kind == "retag":
@@ -95,10 +99,21 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				var foe = n.get("echo")
 				battles.append({"type": n.type, "floor": int(n.floor), "echo": foe.id if foe != null else null, "training": foe != null and foe.training,
 					"won": won, "rounds": st.round, "over": st.phase == "over", "st": st})
-				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo") and Run.twist(n) == null: o.on_echo.call(rec, run)
+				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo") and Run.twist(n) == null and Run.dareAt(run, n) == null: o.on_echo.call(rec, run)
 				Run.finishBattle(run, won, st.sides[1], st.sides[0])
 			_: assert(false, "unknown phase " + run.phase)
 	return {"run": run, "battles": battles}
+
+# three buildings for the Oath of Three, a spawner among them
+static func any_three(run: Dictionary, r: Value.Rand) -> Array:
+	var can := Run.oathCan(run)
+	var sp := can.filter(func(e): return Run.isSpawner(e.id))
+	if sp.is_empty(): return []
+	var out := [sp[r.pick(sp.size())].key]
+	while out.size() < mini(int(Run.CFG().oathKeep), can.size()):
+		var k: String = can[r.pick(can.size())].key
+		if not out.has(k): out.append(k)
+	return out
 
 static func spawners_first(run: Dictionary) -> Array:
 	var is_sp := func(e): return Run.isSpawner(e.id)
@@ -230,6 +245,15 @@ func reward(rec: Dictionary) -> void:
 			note_relics(rec, off.kind, off.relics)
 		Run.pick(run, "relic", best_relic(off.relics))
 		return
+	if off.get("prize") != null:
+		var can_take: Array = range(off.prize.size()).filter(func(k): return room_for(off.prize[k].id, off.prize[k].get("roll")) != null)
+		if can_take.is_empty():
+			Run.pick(run, "prize", -1)
+			return
+		var g := best_building(can_take.map(func(k): return off.prize[k].id), can_take.map(func(k): return off.prize[k].get("roll")))
+		var j: int = can_take[g[1]]
+		take(func(l): return Run.pick(run, "prize", j, l), off.prize[j].id, off.prize[j].get("roll"))
+		return
 	var rolls: Array = range(off.buildings.size()).map(func(i): return off.rolls[i] if off.get("rolls") != null else null)
 	var can: Array = range(off.buildings.size()).filter(func(i): return room_for(off.buildings[i], rolls[i]) != null)
 	if can.is_empty() and off.canSkip:
@@ -312,11 +336,20 @@ func note_relics(rec: Dictionary, where: String, ids: Array) -> void:
 		return [w > 0, (int(own.get(x.tag, 0)) in [1, 3, 5]) if x.get("tag") else w > 0]),
 		"top": ids.any(func(id): return Run.RELIC(id).get("tag") != null and own.get(Run.RELIC(id).tag, 0) == own.values().max())})
 
-# takes a bargain with every life left
+# the three buildings it would swear in: its two best spawners, and the best of the rest that touches them
+func best_three() -> Array:
+	var can := Run.oathCan(run)
+	var sp := Sim.ssort(can.filter(func(e): return Run.isSpawner(e.id)), func(a, b): return worth_of(b) - worth_of(a))
+	var rest := Sim.ssort(can.filter(func(e): return not sp.slice(0, 2).has(e)), func(a, b): return worth_of(b) - worth_of(a))
+	return (sp.slice(0, 2) + rest).slice(0, int(Run.CFG().oathKeep)).map(func(e): return e.key)
+func worth_of(e: Dictionary) -> float:
+	return rate(e.id) + worth(e.get("roll")) + 0.1 * int(e.head)
+
+# takes a dare with every life left
 func bargain(rec: Dictionary) -> void:
 	var yes: bool = o.deals == "all" if o.deals != "" else run.lives >= 3
 	rec.events.append([run.event.id, yes])
-	if yes: Run.eventChoose(run, {"key": "yes"})
+	if yes: Run.eventChoose(run, {"key": "yes", "keys": best_three()})
 	else: Run.leave(run)
 
 func market(rec: Dictionary) -> void:
@@ -416,8 +449,17 @@ func play(seed_value: int) -> Dictionary:
 	return rec
 
 func battle(rec: Dictionary) -> void:
-	var setup: Dictionary = Run.battleSetup(run, run.pool.filter(func(e): return e.id != o.ban).map(func(e): return e.key))
 	var node: Dictionary = Run.node(run, run.at)
+	if o.dare != "" and int(node.floor) in o.dare_on.map(func(f): return int(f)):
+		run.dare = {"id": o.dare, "stops": [int(node.id)], "keys": best_three()}
+		if o.dare == "gauntlet" and node.type != "elite" and not o.dare_gift:
+			node.type = "elite"
+			node.enemy = Run.makeEnemy(run, node).merged({"modifier": node.enemy.get("modifier")}, true)
+	var dare = Run.dareAt(run, node)
+	var kept = run.get("dare")
+	if o.dare_gift: run.dare = null
+	var setup: Dictionary = Run.battleSetup(run, run.pool.filter(func(e): return e.id != o.ban).map(func(e): return e.key))
+	run.dare = kept
 	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 	var want := ""
 	if o.force != "" and Run.isSpawner(o.force):
@@ -431,6 +473,7 @@ func battle(rec: Dictionary) -> void:
 			hp.append([roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)])
 	else: won = bot.fight(st, setup.playerIds, want)
 	rec.battles.append(sum_up(st, node, won, hp, bot.carry_def(setup.playerIds, want)))
+	rec.battles[-1].dare = dare.id if dare != null else ""
 	Run.finishBattle(run, won, st.sides[1], st.sides[0])
 	if not won and run.phase == "over": rec.died = {"floor": int(node.floor), "type": node.type}
 
@@ -457,6 +500,6 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 		if x.id != o.ban and not brought.has(x.id): brought.append(x.id)
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
 	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
-		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine],
+		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": p.towerLvl, "tower_el": p.towerEl,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp}

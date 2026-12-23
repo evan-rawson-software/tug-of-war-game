@@ -19,6 +19,6 @@ const CHAPTERS := [
 	{"id": "report", "title": "Battle report", "screen": "report", "steps": [{"target": "reportDamage", "text": "See which buildings did the damage and what hit you."}]},
 	{"id": "reward", "title": "Rewards", "screen": "reward", "steps": [{"target": "rewardCards", "text": "Take one: a new building for your inventory..."}, {"target": "rewardUps", "when": "rewardUps", "text": "...or an upgrade: a building you own starts every battle a level higher."}, {"target": "rewardSkip", "when": "rewardSkip", "text": "Or skip it for crowns."}]},
 	{"id": "shop", "title": "Market", "screen": "shop", "steps": [{"text": "Spend crowns on buildings, relics and tower upgrades."}, {"target": "shopDeal", "when": "shopDeal", "title": "First market deals", "text": "Only your first market has these."}, {"target": "shopSell", "when": "shopSell", "title": "Inventory", "text": "Every building needs room here. When it is full, sell one or buy more room."}]},
-	{"id": "event", "title": "Event", "screen": "event", "steps": [{"text": "Events change a building, or make your next battle harder for a bigger prize."}]},
+	{"id": "event", "title": "Event", "screen": "event", "steps": [{"text": "Events change a building, or dare you to a harder battle for a bigger prize."}]},
 	{"id": "upgradeNode", "title": "Upgrade", "screen": "upgradeNode", "steps": [{"text": "The building you pick starts every battle a level higher."}]},
 ]

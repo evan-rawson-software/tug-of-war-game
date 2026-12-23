@@ -25,6 +25,12 @@
   "towerUpDmg": 10,
   "towerUpDecay": 0.7,
   "towerMax": 6,
+  "towerElementAt": 5,
+  "towerShield": 0.35,
+  "towerShieldCap": 0.5,
+  "towerBlind": 0.5,
+  "towerBlindTime": 2,
+  "towerMend": 0.35,
   "structSiege": 1.5,
   "structOther": 1,
   "gridW": 7,
@@ -89,6 +95,7 @@
   "lastStandAt": 0.4,
   "lastStandDmg": 1.9,
   "gateAt": 0.5,
+  "headsmanRound": 3,
   "pathLevel": 4,
   "pathGrow": 0.25,
   "pathR": 5,
@@ -1000,6 +1007,7 @@
   }
  ],
  "SUMMONS": {
+  "headsman": {"name": "The Headsman", "rad": 1.6, "hp": 700, "dmg": 55, "ivl": 1.6, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"splash": {"r": 2.5, "pct": 0.6}, "unstoppable": true}},
   "warlord": {
    "name": "The Ashen Warlord",
    "rad": 1.7,
@@ -1092,8 +1100,13 @@
    "towerHp": 400,
    "towerDmg": 5,
    "eventUpgradeChance": 0.5,
-   "eventWeights": {"old": 2, "gauntlet": 1},
+   "eventWeights": {"old": 5, "gauntlet": 1, "oath": 1, "duel": 1, "headsman": 1, "hourglass": 1},
    "gauntletRelics": 2,
+   "oathKeep": 3,
+   "headsmanHp": 700,
+   "headsmanGrow": 90,
+   "hourglassBurn": 0.1,
+   "hourglassCrowns": 120,
    "relicLean": {"win": 2, "shop": 1, "first": 1},
    "headStep": 1,
    "headStack": true,
@@ -1130,7 +1143,11 @@
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at half life, fire takes both armies and he comes out to fight. Kill him to win."},
   "EVENTS": [
-   {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle and take 2 relics", "cost": "That battle is an elite"}
+   {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle and take 2 relics", "cost": "That battle is an elite", "text": "Win and take 2 relics."},
+   {"id": "oath", "name": "The Oath of Three", "gain": "Win your next battle and those 3 start a level higher", "cost": "Only 3 buildings of yours fight it", "text": "Only your 3 chosen buildings fight. Win and they start every battle a level higher."},
+   {"id": "duel", "name": "The Glass Duel", "gain": "Win your next battle and copy one of your buildings", "cost": "The enemy fights with your own deck", "text": "The enemy fights with your own deck. Win and copy one of your buildings."},
+   {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win your next battle and take a Gold building", "cost": "A giant champion joins the enemy in round 3", "text": "A giant champion joins the enemy in round 3. Win and take a Gold building."},
+   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win your next battle and earn 120 crowns", "cost": "Your tower loses a tenth of its life each round", "text": "Your tower loses a tenth of its life each round. Win and earn 120 crowns."}
   ],
   "BOSS_RULES": [
    {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 50% health."},
@@ -1162,6 +1179,7 @@
    "upgradeNode": "Tempering Anvil",
    "boss": "The Ashen Warlord",
    "midboss": "The Iron Regent",
+   "mirror": "Your Reflection",
    "camp": "Vigil Fire",
    "retagEvents": ["Banner of Many Colours", "The Turncoat's Oath"],
    "upgradeEvents": ["The Wandering Smith", "Shrine of Tempering"],
