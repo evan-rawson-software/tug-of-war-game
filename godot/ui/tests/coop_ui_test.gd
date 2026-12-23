@@ -281,21 +281,20 @@ func _play() -> void:
 				await _battle()
 			"shop":
 				var items: Array = run.shop.items
-				var bought := false
+				var bought := -1
 				var rb: Button = main.screen.find_child("Reroll", true, false)
 				if rb != null and not rb.disabled and rng.randf() < 0.3:   # each player's own reroll, out of their own crowns
 					var cost := Run.shopRerollCost(run)
 					rb.pressed.emit()
-					# (a buy still on its way to the host can leave too few crowns for it)
-					var done_it := func(): return main.run.get("shop") != null and (Run.shopRerollCost(main.run) > cost or main.run.crowns < cost)
-					await _wait_for(done_it)
-					_ok(main.screen_name == "shop" and done_it.call(), "a co-op market reroll (%s, %d crowns)" % [main.screen_name, int(main.run.crowns)])
+					await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
+					_ok(main.screen_name == "shop" and Run.shopRerollCost(main.run) > cost and int(main.run.crowns) == int(run.crowns - cost), "a co-op market reroll (%s, %d crowns)" % [main.screen_name, int(main.run.crowns)])
 					continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
-						main.screen._buy(i); bought = true; break
-				if bought: await _settle()
-				else: # (another player's step can bring a new view before the host has this one)
+						main.screen._buy(i); bought = i; break
+				# (another player's step can bring a new view before the host has this one)
+				if bought >= 0: await _wait_for(func(): return main.run.shop.items[bought].sold or main.run.crowns != run.crowns or main.screen.bag.new_id != "")   # a building with no room waits
+				else:
 					find_button(main.screen, "Leave market").pressed.emit()
 					await _wait_for(func(): return main.run.get("phase") != "shop")
 			"event":
