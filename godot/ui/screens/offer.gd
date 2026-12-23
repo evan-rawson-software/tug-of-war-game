@@ -44,7 +44,7 @@ func enter(_d := {}) -> void:
 			var r = Run.RELIC(id)
 			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
-		col.add_child(section("Take two relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take one relic"))
+		col.add_child(section("Take two relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take one relic", _raised(o)))
 		shelf = Shelf.new()
 		shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200})
 		col.add_child(centered(shelf))
@@ -63,7 +63,7 @@ func enter(_d := {}) -> void:
 		var brings := TagCounts.brings(run, d)
 		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "gold": true}),
 			"actions": func(): return [_take_btn("Take" if Bag.spot(run, bl[i]) != null else "Make room", func(): _take_building(i))]})
-	col.add_child(section("Take one building"))
+	col.add_child(section("Take one building", _raised(o)))
 	shelf = Shelf.new()
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200, "columns": mini(_items.size(), 5)})
 	shelf.set_meta("tut", "rewardCards")
@@ -146,12 +146,17 @@ func _gained(o: Dictionary) -> Control:
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	if g.get("crowns") != null and float(g.crowns) > 0:
 		h.add_child(Kit.chip(Icons.run_icon("crown", 96), "+%d" % int(g.crowns), "Value", 40, "Crowns"))
-	for k in g.get("heads", []):
-		var e = Run.entry(main.run, k)
-		if e != null: h.add_child(Kit.chip(main.pictures.picture(Run.defFor(e)), "Lv %d" % (1 + Run.headOf(e)), "Subhead", 52, Run.defFor(e).name))
 	if g.get("relic") != null:
 		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic)))
 	return Kit.panel("Shade", h) if h.get_child_count() else null
+
+# the buildings the Oath of Three raised, on the heading's bar: beside the ribbon they would run under the inspector
+func _raised(o: Dictionary) -> Array:
+	var out := []
+	for k in (o.get("gained") if o.get("gained") != null else {}).get("heads", []):
+		var e = Run.entry(main.run, k)
+		if e != null: out.append(Kit.chip(main.pictures.picture(Run.defFor(e)), "Lv %d" % (1 + Run.headOf(e)), "Subhead", 52, Run.defFor(e).name))
+	return out
 
 func _crown(b: Button) -> Button:
 	b.icon = Icons.run_icon("crown", 64)

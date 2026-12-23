@@ -600,7 +600,10 @@ func strip() -> Dictionary:
 		var t := ""
 		if fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
-		else: t = "[b]No room for %s.[/b] %d more tiles open next round." % [d.name, int(Sim.C("unlockPerRound"))]
+		else:
+			t = "[b]No room for %s.[/b]" % d.name
+			var more := Sim.openedBy(s, st.round + 1) - Sim.openedBy(s, st.round)
+			if more > 0: t += " %d more tile%s next round." % [more, "s open" if more > 1 else " opens"]
 		return {"mode": "placing", "text": t.strip_edges(), "turnable": turnable, "foot": foot(d)}
 	return {"mode": "idle", "text": ""}
 

@@ -119,6 +119,20 @@ func beaten_line() -> int:
 		var c = lost(["o_earth"], {}, "e_frost")
 		c.side().sentAir = x[0]
 		if not c.report().beat.ends_with(x[1]): print("FAIL: what beat you, ", x[0], " of ", c.side().sent, " fight flyers: ", c.report().beat); bad += 1
+	# the line for a building without room counts the tiles that really open next round, and there are none once all are open
+	var h = Ctl.new()
+	h.start(Ctl.sample_setup(3), {})
+	var GDs = load("res://godot/sim/game_data.gd")
+	h.side().gold = 1000.0
+	var full: int = ceili(GDs.UNLOCK_ORDER.size() / float(GDs.CFG.unlockPerRound)) + 1
+	for x in [[1, " 3 more tiles open next round."], [full, ""]]:
+		h.st.round = x[0]
+		h.side().cells = {}
+		for y in int(GDs.CFG.gridH): for z in int(GDs.CFG.gridW): h.side().cells[Vector2i(z, y)] = 99
+		h.deselect()
+		h.select_card(h.loadout_ids()[0])
+		var said: String = h.strip().text
+		if not said.begins_with("[b]No room for ") or not said.ends_with(".[/b]" + x[1]): print("FAIL: no room in round ", x[0], ": ", said); bad += 1
 	if Ctl.new().arm_hint("Unarmored").begins_with("Unarmored armor"): print("FAIL: Unarmored armor"); bad += 1
 	return bad
 
