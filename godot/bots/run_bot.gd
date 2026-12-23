@@ -16,7 +16,7 @@ const Smart := preload("res://godot/bots/smart_bot.gd")
 const DEFAULTS := {
 	"roll": 0.25,       # what a stat roll is worth next to a building's rating
 	"aim": 12,          # with this many buildings it only buys good ones at markets
-	"reroll": true,     # swaps a market's buildings when none is worth buying
+	"reroll": 0.08,     # swaps a market's buildings while the best one is worth less than this (-1: never)
 	"per": 0.15,        # the starting shop: what one more building is worth
 	"keep": 0.0,        # the starting shop: what 100 crowns kept for the run are worth
 	"spare": 8,         # it buys room at a market while fewer free tiles than this are left
@@ -346,17 +346,17 @@ func market(rec: Dictionary) -> void:
 			var i := _find(it, func(x): return x.kind == "room" and not x.sold)
 			if free_tiles() < o.spare and i >= 0 and Run.shopBuy(run, i): rec.room += 1
 	# the best building it can pay for, when it is good enough; then a relic that completes a bonus, else more tower life
-	# (with none good enough it rerolls, while it could still pay for one)
+	# (it rerolls while the best is no better than another draw would bring, and it could still pay for one)
 	while true:
 		var can := range(it.size()).filter(func(i): return it[i].kind == "building" and not it[i].sold and it[i].price <= run.crowns and room_for(it[i].id, it[i].get("roll")) != null)
-		if can.size():
-			var b := best_building(can.map(func(i): return it[i].id), can.map(func(i): return it[i].get("roll")))
-			if b[0] > (-0.1 if run.pool.size() < int(o.aim) else 0.03):
-				var i: int = can[b[1]]
-				take(func(l): return Run.shopBuy(run, i, l), it[i].id, it[i].get("roll"))
-				break
-		if not o.reroll or run.crowns < Run.shopRerollCost(run) + float(Run.CFG().price.Bronze) or not Run.shopReroll(run): break
-		rec.rerolls += 1
+		var b := best_building(can.map(func(i): return it[i].id), can.map(func(i): return it[i].get("roll")))
+		if b[0] < o.reroll and run.crowns >= Run.shopRerollCost(run) + float(Run.CFG().price.Silver) and Run.shopReroll(run):
+			rec.rerolls += 1
+			continue
+		if can.size() and b[0] > (-0.1 if run.pool.size() < int(o.aim) else 0.03):
+			var i: int = can[b[1]]
+			take(func(l): return Run.shopBuy(run, i, l), it[i].id, it[i].get("roll"))
+		break
 	for k in 3:
 		var tags := {}
 		for e in run.pool:
