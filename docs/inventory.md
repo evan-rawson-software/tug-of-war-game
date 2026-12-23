@@ -10,7 +10,7 @@ markets", 2026-12-22). Everything in it comes to every battle ("No limit").
   after ring around that block.
 - A building joins the deck only when it has a place. It goes to the snuggest free one by itself. With none, it waits until
   the player has moved, turned or sold something; then Take or Buy takes it, where the player put it.
-- On difficulty tier 2 and up, rubble covers 4 tiles of the first block (`run.bag.rubble`). It never moves or clears, and `open` still
+- On difficulty tier 2 and up, rubble covers 8 tiles of the first block (4 before 2026-12-23) (`run.bag.rubble`). It never moves or clears, and `open` still
   counts those tiles.
 - Selling pays half the price, any time between battles (not in the starting shop, nor while a battle is set up). Never the
   last building, and never the last one that sends units.
@@ -44,7 +44,7 @@ Again at c5a851e, with battles that offer only buildings and market rerolls, 200
 - The runs won differ by less than chance does (5.6 points either way over 300 runs).
 - It is wide instead of tall: a seventh row would have needed smaller tiles in both shops, and this way its tiles are as large as before on every screen.
 - 7 by 5 open lets little more in and leaves less reason to buy room.
-- Rubble (Dead Weight) still covers 4 tiles, now of 30.
+- Rubble (Dead Weight) covers 8 tiles, of 30 (it was 4 of 20, then 4 of 30, which hardly mattered).
 - The numbers sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To try others:
   `sims.gd -- 'patch={"BAG": {"w": 9, "h": 7}}'`.
 - A run saved with the smaller grid gets the bigger start on top of the room it bought (`run.bag.first` says how many tiles were open

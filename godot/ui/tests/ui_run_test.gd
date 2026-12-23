@@ -401,7 +401,7 @@ func tier_checks() -> void:
 	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 5 and main.hud._tier.get_child_count() == 5, "the top tier begins with its five rules in the top bar")
 	main.to_title(); await frames(2)
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
-	ok(Run.tierOf(main.run) == 5 and Bag.rubble(main.run).size() == 4, "Continue keeps the tier")
+	ok(Run.tierOf(main.run) == 5 and Bag.rubble(main.run).size() == 8, "Continue keeps the tier")
 	await begin_or_buy()
 	main.run.bag.open = Bag.total()
 	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
