@@ -83,7 +83,7 @@ func _magra() -> bool:
 	b = put("d_frost")
 	battle(null, ["d_frost"])
 	var usual := put("d_frost")
-	ok(Sim.upgradeCost(you, usual) * 1.25 == Sim.upgradeCost(_side("magra"), usual) or absf(Sim.upgradeCost(you, usual) * 1.25 - Sim.upgradeCost(_side("magra"), usual)) <= 1, "upgrades cost a quarter more")
+	ok(absf(Sim.upgradeCost(you, usual) * float(GD.commander("magra").v.upgrades) - Sim.upgradeCost(_side("magra"), usual)) <= 1, "upgrades cost her more")
 	battle("magra", ["h_fire", "d_frost"])
 	ok(Sim.towerPower(st, you) == Sim.C("towerDmg") - 10, "her tower starts weak")
 	put("h_fire"); put("d_frost")

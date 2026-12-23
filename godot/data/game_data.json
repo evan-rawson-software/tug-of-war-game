@@ -1227,10 +1227,10 @@
   ],
   "COMMANDERS": [
    {"id": "magra", "name": "Magra Thousand-Tents", "motto": "A new building every round", "building": "c_muster", "crowns": 120,
-    "text": "Your first building each round costs 25% less. Upgrades cost 25% more.",
+    "text": "Your first building each round costs 25% less. Upgrades cost 40% more.",
     "towerText": "Shots start weak and gain 2 damage for each building in your base.",
     "baseText": "Wide, and quick to grow.",
-    "v": {"first": 0.75, "upgrades": 1.25, "towerDmg": -10, "towerEach": 2}, "per": 4,
+    "v": {"first": 0.75, "upgrades": 1.4, "towerDmg": -10, "towerEach": 2}, "per": 4,
     "base": ["8877788", "5443445", "0000000", "0000000", "0000000", "3222233", "6655667"]},
    {"id": "odrane", "name": "Ser Odrane", "motto": "Few, but mighty", "building": "c_dais", "crowns": 120,
     "text": "Your buildings arrive one level higher.",
