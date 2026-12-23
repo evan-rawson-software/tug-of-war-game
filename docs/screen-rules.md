@@ -37,3 +37,4 @@ screen fix: ask him.
 - **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
 - "Head start" is now "starts at level 2" on screen (the rules code keeps the old word).
 - **End of a run (2026-12-23):** one line under the title with the difficulty and, after a loss, what beat you ("Yes, one short line").
+- **A fight's console (2026-12-23):** what each building is doing, as pictures, bars and numbers with no names (rules 1, 7); rows change places at most once a second and the box keeps its size (rule 14); enemy buildings only once met (rule 12).

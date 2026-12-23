@@ -89,7 +89,7 @@ func _run() -> void:
 			var card: Button = hud.cards[id].button
 			for ty in [["DamageType", def.unit.dt], ["ArmorType", def.unit.at]]:
 				ok(card.get_node(ty[0]).texture == load("res://godot/battle_ui/icons/k_%s.svg" % ty[1]), "%s: %s on its card" % [id, ty[1]])
-				ok("k_%s.svg[/img] [b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
+				ok("k_%s.svg[/img]\u00a0[b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
 		worst = maxi(worst, n)
 		ok(n <= 40, "%s: %d words in the console" % [id, n])
 		ctl.side().gold = 9999.0

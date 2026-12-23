@@ -84,6 +84,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	if "--map" in args:
 		await _map_shots(pre, args)
 		return
+	if "--damage" in args:
+		await _damage_shots(pre, args)
+		return
 	if "--rolls" in args:
 		await _roll_shots(pre)
 		return
@@ -233,6 +236,55 @@ func _shape_shots(pre: String, levels: bool) -> void:
 	ctl.quit_battle()
 	await _wait(3.4)
 	await _shot(pre + "shapes_05_report")
+
+# --damage: the live damage list through a round and beside a selected building after it (--safe, --text 1.3, --coop, --many)
+func _damage_shots(pre: String, args: Array) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	scr.start(setup, {"record": {}})
+	scr.set_access({"colorblind": "--safe" in args, "text": float(_arg(args, "--text", "1"))})
+	await _wait(1.0)
+	scr.hud.hide_banner()
+	ctl.st.round = 5
+	for s in ctl.st.sides: s.gold = 1e6
+	for side in [0, 1]:   # five buildings each, or as many as there is room for
+		var s = ctl.st.sides[side]
+		for at in GD.START_CELLS + GD.UNLOCK_ORDER: s.unlocked[at] = true
+		var base := []
+		for id in (["h_fire", "o_earth", "e_fire", "u_earth", "h_storm", "o_fire", "de_storm", "e_light", "o_light", "b_storm", "u_storm"] if side == 0 else ["o_storm", "de_shadow", "u_earth", "d_frost", "h_earth", "o_frost", "e_earth", "de_fire", "u_frost"]):
+			if base.size() == 5 and not "--many" in args: break
+			if not s.loadout.has(GD.DEF[id]): s.loadout.append(GD.DEF[id])
+			for at in GD.START_CELLS + GD.UNLOCK_ORDER:
+				if GD.DEF.has(id) and Sim.canPlace(s, GD.DEF[id], at.x, at.y): base.append([id, at.x, at.y, 0, 2 + base.size() % 2, 0]); Sim.setBase(ctl.st, side, {"b": base}); break
+	for s in ctl.st.sides: s.towerHp = s.towerMaxHp; s.gold = 60.0
+	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	await _wait(2.0)
+	ctl.start_round()
+	scr.hud.hide_banner()
+	for t in [6.0, 9.0]:
+		await _run_to(t)
+		await _wait(1.2)
+		scr.hud.hide_banner()
+		await _shot(pre + "damage_%d" % int(t))
+	for m in [1, 2]:
+		scr.hud.damage.set_mode(m)
+		await _wait(0.2)
+		await _shot(pre + "damage_%s" % ["", "taken", "healed"][m])
+	scr.hud.damage.set_mode(0)
+	scr.hud.damage._hits[1].mouse_entered.emit()
+	await _wait(0.2)
+	await _shot(pre + "damage_tip")
+	scr.hud.damage._hits[1].mouse_exited.emit()
+	for k in 2: ctl.st.sides[k].towerCount.dmgDone += 240.0   # the towers' rows: seven of yours are two columns
+	await _wait(1.3)
+	await _shot(pre + "damage_towers")
+	while ctl.st.phase == "combat": ctl.advance(0.5); await get_tree().process_frame
+	await _wait(1.0)
+	scr.hud.hide_banner()
+	for i in [0, 2]:
+		ctl.select_building(ctl.side().placed[i].uid)
+		await _wait(0.6)
+		await _shot(pre + "damage_last%d" % i)
 
 # every damage and armor type among the cards; the longest unit names; a placed building; a unit in combat
 const TYPED := ["u_storm", "h_earth", "e_fire", "de_storm", "d_fire", "o_light", "h_light", "e_earth"]

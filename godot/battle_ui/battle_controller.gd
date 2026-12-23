@@ -779,14 +779,14 @@ func _roll_num(t: String, def: Dictionary, k: int) -> String:
 	return t if r == 2 else "[color=#%s]%s[/color]" % [Color(RollMark.COLS[r]).lightened(0.18).to_html(false), t]
 
 # a unit's numbers behind their icons, its armor type after its health and its damage type after its damage; hovering one
-# says what it is
+# says what it is (the space after an icon doesn't break: a number never starts a line without it)
 func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	var out := []
 	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],
 			["Damage, and seconds between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
 			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
 			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
-		if x.size(): out.append("[hint=%s]%s [b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
+		if x.size(): out.append("[hint=%s]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
 	return "   ".join(out)
 
 # what the next level changes, for the Upgrade button

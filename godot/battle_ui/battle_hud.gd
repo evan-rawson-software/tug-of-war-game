@@ -5,7 +5,7 @@
 #   middle  what is selected: a live 3D portrait of its model (portrait.gd), its name and level, one row of stats, one
 #           short ability line, and small chips that say more on hover; the two upgrade paths when it's time to pick
 #           (Evan, 2026-12-21: "way too much information presented in a wall of text"). With nothing selected it's gone
-#           and the field shows there
+#           and the field shows there, but in a fight it holds what each building is doing (damage_list.gd)
 #   right   the command card: a 4×3 grid of square buttons, each with its hotkey: the copies still to place (1 to 8, or 1 to 7 and More),
 #           Gold mine (G), Tower (T), Start round (F); for a selected building Upgrade (U), Path A (Z), Path B (C),
 #           Sell (Del), Cancel (Esc); while placing Turn (R) and Cancel; in combat the speeds (1, 2, 4), Speed (T), Next
@@ -29,6 +29,7 @@ const Overlay := preload("res://godot/battle/battle_overlay.gd")
 const Minimap := preload("res://godot/battle_ui/minimap.gd")
 const Portrait := preload("res://godot/battle_ui/portrait.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
+const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
@@ -125,6 +126,8 @@ var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var tower_pick: HBoxContainer   # the tower's six elements, while one is picked
 var unit_card: Control
+var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
+var damage: Control       # damage_list.gd: what each building is doing in a fight, and the last round beside a selected building
 var unit_stats: RichTextLabel
 var unit_does: RichTextLabel
 var unit_title: RichTextLabel
@@ -256,6 +259,10 @@ func _build() -> void:
 	tower_pick = HBoxContainer.new(); tower_pick.name = "TowerElement"; tower_pick.add_theme_constant_override("separation", UI.px(8))
 	tower_pick.set_anchors_preset(Control.PRESET_FULL_RECT); tower_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE; tower_pick.visible = false
 	mstack.add_child(tower_pick)
+	mid_text = mstack
+	damage = DamageList.make(); mh.add_child(damage)
+	damage.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
+	damage.tip_over.connect(func(row): _hide_tip_for(row))
 	# the map wing
 	map_panel = UI.panel("console", Vector4(24, 24, 24, 22)); map_panel.name = "MapPanel"
 	console.add_child(map_panel)
@@ -793,11 +800,13 @@ func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" else null
 	var u: Dictionary = ctl.unit_info() if st.phase == "combat" else {}
-	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else "none"))
+	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
+	mid_text.visible = mode != "damage"
+	_damage_refresh()
 	details.visible = mode == "details"
 	tower_pick.visible = mode == "tower"
-	portrait.visible = mode != "tower"
+	portrait.visible = not mode in ["tower", "damage"]
 	unit_card.visible = mode == "unit"
 	mid_panel.visible = mode != "none"
 	if mode == "details": _details_refresh()
@@ -805,6 +814,15 @@ func _mid_refresh() -> void:
 	else:
 		portrait.clear()
 		if mode == "tower": _tower_refresh()
+
+# what each building is doing: the whole of the middle in a fight, or the last round at the right of a selected building's page
+func _damage_refresh() -> void:
+	var fight := _shown == "damage"
+	damage.visible = fight or (_shown == "details" and damage.fits_beside(ctl))
+	if not damage.visible: return
+	damage.size_flags_horizontal = Control.SIZE_EXPAND_FILL if fight else Control.SIZE_FILL
+	damage.custom_minimum_size.x = 0.0 if fight else UI.px(DamageList.LAST_W)
+	damage.refresh(ctl, shots, pad_mode, not fight)
 
 # the tower's six elements side by side, as boxes that can be pressed too; the card's buttons say what their counts come to
 func _tower_refresh() -> void:
@@ -950,6 +968,7 @@ func set_phase_visuals(build: bool) -> void:
 	quit_btn.visible = not over
 	if not build: strip_panel.visible = false
 	console.visible = not over
+	damage.prepare(ctl, shots)
 	if ctl and not ctl.st.is_empty(): refresh()
 
 func _round_refresh() -> void:
@@ -984,7 +1003,7 @@ func _prompts_refresh() -> void:
 	if st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] move   [b]A[/b] place or select   [b]Y[/b] turn   [b]B[/b] cancel   [b]☰[/b] start round"
 	elif st.phase == "combat":
-		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]RT[/b] speed   [b]Right stick[/b] look"
+		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   [b]RT[/b] speed   [b]Right stick[/b] look"
 	else:
 		prompt_lbl.text = ""
 
@@ -1019,8 +1038,9 @@ func frame(dt: float) -> void:
 		if _unit_t <= 0:
 			_unit_t = 0.25
 			var was := _shown
-			var want := "unit" if not ctl.unit_info().is_empty() else "none"
+			var want := "unit" if not ctl.unit_info().is_empty() else "damage"
 			if want != was or want == "unit": _mid_refresh()
+			else: _damage_refresh()
 			_cmd_refresh()
 			scouting.refresh(ctl, pad_mode)
 			_layout()
