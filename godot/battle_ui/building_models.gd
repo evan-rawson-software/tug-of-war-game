@@ -1,6 +1,5 @@
-# The building models: the Classic ones' shapes come from data/building_parts.json, and this file adds what a
-# placed building shows on top: one gold stud per level, the team pennants, gold trim and a finial or crown, the glowing
-# edge from level 9, the upgrade path's standard (spearhead A, shield B) and the team-coloured plinth edge. The plinth is
+# The building models: the Classic ones' shapes come from data/building_parts.json, and this file adds the team-coloured
+# plinth edge and, from building_trim.gd, what shows a building's level and upgrade path (the node "Trim"). The plinth is
 # cut to the building's shape (building_shape.gd); a model made for a plain box before there were shapes is fitted on it.
 #
 # model(def, o) returns a new Node3D: the building on its plinth, the middle of its shape's box at the origin, one tile =
@@ -10,10 +9,10 @@
 # Meshes are cached per look, so many copies cost one mesh each. animate(node, t) moves the flames, orbs and halos.
 #
 # Warband art (docs/art-sets.md "Warband buildings and tower"; the art set is battle_units.gd's wanted_art()): the
-# plinth, team edge and level pieces stay, and the building itself is its Blender model, assets/buildings/v2/lod/<id>.glb
+# plinth, team edge and level trim stay, and the building itself is its Blender model, assets/buildings/v2/lod/<id>.glb
 # (the full one with o.full), set on the plinth's top (0.165). Its meta json's shape says which shape it was made for: the
 # building's own, and it is used as it is, or none, and it is fitted like the Classic ones. The meta also gives the top (labels, the level crown's height) and the crest (where
-# the crown goes). A spawner also shows one of its own units at the front left of the plinth (the unit's Warband light
+# the crown floats). A spawner also shows one of its own units at the front left of the plinth (the unit's Warband light
 # copy, 0.85 tall). Every model is drawn still (each vertex follows one bone, made in its rest pose),
 # its mesh copied once without the skin and merged into the look's one mesh. Materials named Team... take the team
 # colour, Glow... the element's glow (shaders/warband_paint.gdshader). A building whose file is missing or fails to load
@@ -25,6 +24,7 @@ const PARTS_PATH := "res://godot/battle_ui/data/building_parts.json"
 const SHADER := preload("res://godot/battle_ui/shaders/building_paint.gdshader")
 const WB_SHADER := preload("res://godot/battle_ui/shaders/warband_paint.gdshader")
 const Shape := preload("res://godot/battle_ui/building_shape.gd")
+const Trim := preload("res://godot/battle_ui/building_trim.gd")
 const BU := preload("res://godot/battle/battle_units.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const WB_DIR := "res://assets/buildings/v2/"
@@ -96,8 +96,8 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	if _painted(wid) and not (o.get("classic", false) and _parts.has(wid)):
 		wb = _warband(wid, bool(o.get("full", false)))
 		if def.get("unit") != null and not o.get("no_guard", false): guard = _slug(str(def.unit.name))
-	var key := "%s|%d|%d|%s|%s|%s|%s|%s" % [id, lv, team, path, def.element, TEAM[0], wb.get("path", ""), guard]
-	if not _cache.has(key): _cache[key] = _build(id, def, lv, team, path, wb if wb.is_empty() else {"M": wb, "id": wid}, guard)
+	var key := "%s|%d|%s|%s|%s|%s" % [id, team, def.element, TEAM[0], wb.get("path", ""), guard]
+	if not _cache.has(key): _cache[key] = _build(id, def, team, wb if wb.is_empty() else {"M": wb, "id": wid}, guard)
 	var c: Dictionary = _cache[key]
 	var root := Node3D.new(); root.name = "Building"
 	root.set_meta("art", "warband" if not wb.is_empty() else "classic")
@@ -110,6 +110,10 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	g.rotation.y = -int(o.get("rot", 0)) * PI / 2
 	root.set_meta("top", c.top)
 	root.set_meta("tops", c.tops)
+	root.set_meta("crest", c.crest)               # where the level crown floats over, unturned
+	root.set_meta("trim_h", Trim.height(lv))      # how much the crown stands over "top"
+	var trim := Trim.node(Shape.shape_of(def), int(o.get("rot", 0)), lv, path, TEAM[maxi(team, 0)], str(def.element), float(c.top), c.crest, c.mesh)
+	if trim != null: root.add_child(trim)
 	var made := Looks.made_of(def.get("roll")) if o.has("roll") else 0
 	if made >= Looks.MASTER:
 		if not c.has("hull"): c.hull = Looks.hull_of(c.mesh, false)
@@ -123,6 +127,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 
 # moves a model's flames, orbs and halos; calm: still
 static func animate(root: Node3D, t: float, calm := false) -> void:
+	Trim.set_calm(root, calm)
 	var g := root.get_node_or_null("Model")
 	if g == null: return
 	for n in g.get_children():
@@ -135,10 +140,9 @@ static func animate(root: Node3D, t: float, calm := false) -> void:
 			"spinBob": n.rotation.y = t; n.position.y = n.get_meta("y0") + sin(t * 2 + s) * 0.15
 			"spin": n.rotation.y = t * 1.2
 			"pulse": n.scale = Vector3.ONE * (1 + 0.14 * sin(t * 5 + s))
-			"edge": n.scale = Vector3(1 + 0.008 * sin(t * 5 + s), 1 + 0.5 * sin(t * 5 + s), 1 + 0.008 * sin(t * 5 + s))
 
 # ---------- building one look ----------
-static func _build(id: String, def: Dictionary, lv: int, team: int, path: String, wb := {}, guard := "") -> Dictionary:
+static func _build(id: String, def: Dictionary, team: int, wb := {}, guard := "") -> Dictionary:
 	var P: Dictionary = _parts[id]
 	var sh := Shape.shape_of(def)
 	var still := []          # [Mesh, Transform3D, paint]
@@ -185,16 +189,13 @@ static func _build(id: String, def: Dictionary, lv: int, team: int, path: String
 			# right; it turns with the building
 			var at := Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * (GUARD_H / float(U.h))), Shape.at(sh, sh.front, Y0) + Vector3(-0.25, 0, 0.28))
 			_wb_parts(still, U, at, tcol, gcol)
-	# without the level pieces: a flagpole would make its whole tile tall
 	var tk := "%s|%s|%s" % [id, wb.M.path if not wb.is_empty() else "", guard]
 	if not _tall.has(tk): _tall[tk] = _tops(sh, _bake(still))
-	var extra := _level_parts(def, sh, lv, team, s, path)
-	still.append_array(extra.still)
-	for m in extra.moving: groups.append(m)
+	if team >= 0: still.append([Shape.slab(sh, 0.025, 0.0, 0.05), Transform3D(), _p(TEAM[team], "cloth")])
 	var moving := []
 	for gr in groups:
 		if gr[2].size(): moving.append([gr[0], gr[1], _bake(gr[2])])
-	return {"mesh": _bake(still), "moving": moving, "top": float(s.top), "tops": _tall[tk]}
+	return {"mesh": _bake(still), "moving": moving, "top": float(s.top), "tops": _tall[tk], "crest": Vector3(s.crest[0], s.crest[1], s.crest[2])}
 
 # how high the model stands on each tile: {tile: height} (a pointer is tested against these, so a notch or a hole is open)
 static func _tops(sh: Dictionary, mesh: ArrayMesh) -> Dictionary:
@@ -211,58 +212,6 @@ static func _xf(a: Array) -> Transform3D:
 
 static func _p(hex: String, k: String) -> Array: return ["p", hex, k]
 static func _g(hex: String) -> Array: return ["g", hex]
-
-# the level pieces, the path standard and the team edge
-static func _level_parts(def: Dictionary, sh: Dictionary, lv: int, team: int, s: Dictionary, path: String) -> Dictionary:
-	var out := []
-	var moving := []
-	var add := func(mesh: Mesh, paint: Array, pos: Vector3, rot := Vector3.ZERO, scl := Vector3.ONE) -> void:
-		out.append([mesh, Kit.xf(pos, rot, scl), paint])
-	if team >= 0:
-		out.append([Shape.slab(sh, 0.025, 0.0, 0.05), Transform3D(), _p(TEAM[team], "cloth")])
-	var G := Shape.at(sh, sh.front); var bl := Shape.at(sh, sh.back_l); var br := Shape.at(sh, sh.back_r)
-	var n := mini(lv, 6)
-	var sp := 0.13
-	for i in n:
-		add.call(Kit.ball(0.045, 7, 5), _p(GOLD, "metal"), G + Vector3(-0.33 + i * sp, 0.15, 0.43))
-	var top: float = float(s.top)
-	var ph := clampf(top * 0.85, 0.55, 1.35)
-	var tcol: String = TEAM[maxi(team, 0)]
-	if lv >= 2: _pennant(out, bl.x - 0.37, 0.14, bl.z - 0.37, tcol, ph, 1.0)
-	if lv >= 4: _pennant(out, br.x + 0.37, 0.14, br.z - 0.37, tcol, ph, -1.0)
-	if lv >= 3:
-		for e in Shape.bars(sh, 0.045, 0.135, 0.03, 0.03): out.append([e[0], e[1], _p(GOLD, "metal")])
-		var c: Array = s.get("crest", [0, top, 0])
-		var cx: float = c[0]; var cy: float = c[1]; var cz: float = c[2]
-		if lv < 6:
-			add.call(Kit.cyl(0.012, 0.02, 0.1, 5), _p(GOLD, "metal"), Vector3(cx, cy + 0.04, cz))
-			add.call(Kit.ball(0.035, 7, 5), _p(GOLD, "metal"), Vector3(cx, cy + 0.1, cz))
-		else:
-			add.call(Kit.cyl(0.09, 0.08, 0.06, 10), _p(GOLD, "metal"), Vector3(cx, cy + 0.02 + 0.03, cz))
-			for i in 5:
-				var a := i / 5.0 * TAU
-				add.call(Kit.cone(0.022, 0.08, 4), _p(GOLD, "metal"), Vector3(cx + sin(a) * 0.08, cy + 0.02 + 0.1, cz + cos(a) * 0.08))
-			add.call(_octa(0.03), _g(EGLOW.get(def.element, "#ffffff")), Vector3(cx, cy + 0.02 + 0.09, cz))
-	if lv >= 9:
-		var rim := []
-		for e in Shape.bars(sh, 0.015, 0.0, 0.036, 0.05): rim.append([e[0], e[1], _g(EGLOW.get(def.element, "#ffffff"))])
-		moving.append(["edge", Transform3D(Basis(), Vector3(0, 0.03, 0)), rim])
-	if path == "A" or path == "B":
-		var x := G.x - 0.39; var z := G.z
-		add.call(Kit.cyl(0.014, 0.018, 0.42, 5), _p(WOOD_D, "wood"), Vector3(x, 0.35, z))
-		if path == "A":
-			add.call(Kit.cone(0.06, 0.16, 4), _p(GOLD, "metal"), Vector3(x, 0.64, z))
-			add.call(Kit.box(0.14, 0.02, 0.02), _p(GOLD, "metal"), Vector3(x, 0.56, z))
-		else:
-			add.call(Kit.cyl(0.09, 0.09, 0.025, 12), _p(GOLD, "metal"), Vector3(x, 0.58, z + 0.02), Vector3(PI / 2, 0, 0))
-			add.call(Kit.cyl(0.05, 0.05, 0.03, 10), _p("#8a5a1a", "metal"), Vector3(x, 0.58, z + 0.03), Vector3(PI / 2, 0, 0))
-	return {"still": out, "moving": moving}
-
-static func _pennant(out: Array, x: float, y: float, z: float, col: String, h: float, flip: float) -> void:
-	out.append([Kit.cyl(0.012, 0.015, h, 5), Kit.xf(Vector3(x, y + h / 2, z)), _p(WOOD_D, "wood")])
-	out.append([Kit.ball(0.025, 6, 4), Kit.xf(Vector3(x, y + h + 0.02, z)), _p(GOLD, "metal")])
-	var pts := [[0, 0], [0.26, -0.05], [0.18, -0.09], [0.26, -0.14], [0, -0.17]]
-	out.append([_extrude(pts, 0.008), Kit.xf(Vector3(x + 0.012 * flip, y + h - 0.02, z - 0.004), Vector3.ZERO, Vector3(flip, 1, 1)), _p(col, "cloth")])
 
 # ---------- Warband models ----------
 # a building's Warband model: its light copy (or full model), else the other one; {} with Classic's drawing to fall back on

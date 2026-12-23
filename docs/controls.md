@@ -82,7 +82,7 @@ and the buttons show the letter printed there.
 |---|---|
 | Splash and loading (Muster) | It reads the pad itself: any face button or Start skips the splash or starts the game. The press that closes it isn't passed on to the title screen. |
 | Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
-| Run map | D-pad moves between the stops (a gold ring marks the one in focus); A opens a stop's pop-up; Menu presses its button (Fight, Trade and so on); B closes it, and with nothing open opens the menu. |
+| Run map | D-pad moves between the stops (a gold ring marks the one in focus) and the map follows; right stick scrolls the map; A opens a stop's pop-up; Menu presses its button (Fight, Trade and so on); B closes it, and with nothing open opens the menu. |
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run; with crowns left to spend it asks for a second press. |
 | Rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
 | Inventory (and under the wares in both shops) | D-pad moves over the tiles, A lifts a building and puts it down, Y turns it, B puts it back. Moving past the grid's edge reaches the tray and then the rest of the screen. Keyboard: arrows, Enter, R, Escape. X, twice, sells the one under the ring. |

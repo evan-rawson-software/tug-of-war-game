@@ -68,7 +68,10 @@ or until you scroll). Screen readers read the same words from each icon's label.
    plan (`Kit.footprint(def)`), never as `2×2`. The tooltip says how many tiles.
 2. Spawners: the **unit stage** (below) beside `2× Pikeman` in bold, then the ability on its own line
    (`Reach: Pikemen hit flyers.`). The tooltip on the unit's name says what its kind does (flying, siege and so on).
-3. Spawners: health, damage per attack and interval, range, speed, damage type and armor, as icons with numbers.
+3. Spawners, in two rows of three: health, armor and range over damage per attack and interval, damage type and speed. Armor and damage
+   type are an icon with its name (Evan, 2026-12-23: "it is hard to tell what the damage and armor types of the units spawned by the
+   building are"). In battle the details panel names them the same way, the build cards wear both icons in their lower corners, and a
+   card's tooltip says what each is good and bad against.
 4. Auras: the ability and what touching spawners gain, with no stage and no stats.
 5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at level 4". When both
    grow with later levels that line says so; when one does, its box says so.
@@ -124,8 +127,8 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 | Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut) |
 | Element | Dark disc, glyph in the element colour | Fire, Frost, Storm, Earth, Shadow, Light |
 | Aura | Brass disc, a radiating ring; only on buildings that send no units | |
-| Damage type | Brass disc, tooltip says strong and weak against | Slashing, Piercing, Magic, Siege |
-| Armor | Brass disc, tooltip says weak to and resists | Unarmored, Light, Medium, Heavy |
+| Damage type | A colored **square** (the colors of the battle report), tooltip says strong and weak against | Slashing: three cuts on steel. Piercing: an arrow on green. Magic: a spark on purple. Siege: a boulder over a wall on orange |
+| Armor | A **shield** with a bar for each step, so it reads without color, tooltip says weak to and resists | Unarmored: hollow, struck through. Light: one bar, tan. Medium: two, teal. Heavy: three, blue with a gold rim |
 | Rarity | A gem in the rarity colour | Bronze, Silver, Gold |
 | Footprint | Gold tiles in one dark outline, in the building's real shape | |
 | Stats | Painted pictures with a dark edge, the same on parchment and dark panels: `Icons.heart()`, `sword()`, `target()`, `gust()` | Health: a filled red heart. Damage: one sword. Range: an archery target with an arrow. Speed: a gust of wind |
@@ -133,6 +136,9 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 
 The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `s_range.svg` and `s_speed.svg`; the
 battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
+
+The damage and armor icons are the files `godot/battle_ui/icons/k_*.svg`, drawn by `godot/battle_ui/tools/type_icons.py`, on every screen
+(`Icons.type("Heavy")`, `UI.img("k_Heavy")`). Factions, elements and the aura mark are the round ones.
 
 Tooltips are written like this: `Fire element`, `Aura: boosts the spawners it touches`,
 `Piercing damage: strong vs Light, weak vs Heavy`, `Takes 3 tiles`.

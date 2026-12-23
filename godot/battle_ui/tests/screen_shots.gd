@@ -5,7 +5,8 @@
 # shaped, partly turned buildings with one in the Moonwell's hole (alone, one selected, a ghost that fits, one that
 # doesn't, the same turned, and the enemy's base in the report); --base the build area in round 5 (a ghost that fits, one that
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
-# --rolls a base and its units with rolls from bad to flawless.
+# --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
+# placed building, a unit in combat; --text 1.3 the same with the Extra large text.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -32,6 +33,10 @@ func run(s, out_dir: String, args: Array) -> void:
 	scr.hud.hide_banner()
 	if "--ghost" in args:
 		await _ghost_shots(pre)
+		return
+	if "--types" in args:
+		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
+		await _type_shots(pre)
 		return
 	if "--rolls" in args:
 		await _roll_shots(pre)
@@ -182,6 +187,35 @@ func _shape_shots(pre: String, levels: bool) -> void:
 	ctl.quit_battle()
 	await _wait(3.4)
 	await _shot(pre + "shapes_05_report")
+
+# every damage and armor type among the cards; the longest unit names; a placed building; a unit in combat
+const TYPED := ["u_storm", "h_earth", "e_fire", "de_storm", "d_fire", "o_light", "h_light", "e_earth"]
+func _type_shots(pre: String) -> void:
+	var setup: Dictionary = ctl.setup.duplicate()
+	setup.playerIds = TYPED.filter(func(id): return GD.DEF.has(id))
+	scr.start(setup, {"record": {}})
+	var s = ctl.side()
+	s.gold = 900.0
+	await _wait(2.0)
+	scr.hud.hide_banner()
+	await _shot(pre + "types_0_cards")
+	for id in setup.playerIds:
+		ctl.pick_card(id)
+		if id == setup.playerIds[1]: scr.hud._show_tip(scr.hud.cards[id].button)
+		await _wait(0.2)
+		await _shot(pre + "types_1_card_" + id)
+		scr.hud._hide_tip(scr.hud.cards[id].button)
+	Sim.setBase(ctl.st, 0, {"b": MIDGAME})
+	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	ctl.select_building(s.placed[0].uid)
+	await _wait(0.4)
+	await _shot(pre + "types_2_placed")
+	ctl.deselect()
+	ctl.start_round()
+	await _run_to(9.0)
+	ctl.next_unit()
+	scr.hud.hide_banner()
+	await _shot(pre + "types_3_unit")
 
 # the build area: a base in round 5, some tiles still closed, the next ones staked out, the gold mine at level 3
 const MIDGAME := [["h_storm", 1, 1, 0, 2, 0], ["de_light", 4, 1, 1, 3, 0], ["d_frost", 1, 3, 2, 1, 0], ["o_shadow", 2, 4, 0, 2, 0]]

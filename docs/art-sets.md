@@ -89,7 +89,7 @@ and the card pictures leave it out.
 - A building model's origin is the middle of the plinth's top; 1 unit = 1 tile; front toward +z, with the origin in the
   middle of the box around the building's shape. Nothing is scaled: a model whose meta has a `shape` (the shape's rows joined with `/`)
   equal to the building's stands as it is, and an older one is fitted onto the shape until it is rebuilt (docs/building-models.md, "A
-  model on a shape it wasn't made for"). The game still draws the plinth, team edge, level studs, pennants, crown and path standard.
+  model on a shape it wasn't made for"). The game still draws the plinth, team edge and level trim.
 - The tower (`tower.glb`): a 10.1-tall keep, crystal cradle at 9.75, torch points at the nodes `torch_L` and `torch_R`.
 - `godot/battle_ui/building_models.gd` draws a building from its Warband light copy (the full model
   in the selection portrait) on the Classic plinth, team edge and level pieces, with the meta's top and crest, and the
