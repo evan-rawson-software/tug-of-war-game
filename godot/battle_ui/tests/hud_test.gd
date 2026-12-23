@@ -85,6 +85,11 @@ func _run() -> void:
 		var x: Dictionary = ctl.info()
 		var n := words(hud.details_head.text) + words(hud.details_ability.text) + words(hud.details_stats.text)
 		for c in x.chips: n += words(c.t)
+		if def.get("unit") != null: # its units' damage and armor types: pictures on the card, and pictures with names in the console
+			var card: Button = hud.cards[id].button
+			for ty in [["DamageType", def.unit.dt], ["ArmorType", def.unit.at]]:
+				ok(card.get_node(ty[0]).texture == load("res://godot/battle_ui/icons/k_%s.svg" % ty[1]), "%s: %s on its card" % [id, ty[1]])
+				ok("k_%s.svg[/img] [b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
 		worst = maxi(worst, n)
 		ok(n <= 40, "%s: %d words in the console" % [id, n])
 		ctl.side().gold = 9999.0
@@ -127,6 +132,31 @@ func _run() -> void:
 	var mk = hud.cards[many.playerIds[0]].button.get_node("RollMark")
 	ok(mk.rank == Run.rollRank(pool[0].roll), "a card wears its roll's colour")
 	ok(Mark.title([40, 40]) == "Flawless roll" and Mark.title(null) == "Fair roll", "roll names")
+
+	# a unit's info shows its building's roll, also after the building is sold; nothing where no building rolled
+	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 9999.0; ctl.cell_tap(at0.x, at0.y); await frames(1)
+	var home = ctl.side().placed[0]
+	var first = home.def.get("roll")
+	ctl.st.phase = "combat"
+	var spec: Dictionary = GD.DEF.h_fire.unit
+	var send := func(si: int, src, summon := false): return Sim.makeUnit(ctl.st, si, spec, 40.0 + 20.0 * si, src, "Humans", "Fire", summon)
+	var pips := func(u) -> int:
+		ctl.select_unit(u.id); hud.refresh(true)
+		return hud.unit_roll.rank if hud.unit_roll.visible else -1
+	var one = send.call(0, home.uid)
+	ok(first != null and pips.call(one) == Run.rollRank(first), "a unit's info shows its building's roll")
+	home.def = Run.offerDef("h_fire", [40, 40]); ok(pips.call(one) == 6, "a flawless one too")
+	home.def = GD.DEF.h_fire; ok(pips.call(one) == 2, "an average roll shows as on its card")
+	ok(pips.call(send.call(0, home.uid, true)) == -1 and pips.call(send.call(0, null)) == -1, "a summoned unit shows none")
+	var theirs = Sim.Building.new(); theirs.uid = 900; theirs.def = GD.DEF.h_fire; ctl.st.sides[1].placed.append(theirs)
+	var foe = send.call(1, 900)
+	ok(pips.call(foe) == -1, "an enemy whose buildings don't roll shows none")
+	theirs.def = Run.offerDef("h_fire", [-40, -40]); ok(pips.call(foe) == 0, "an enemy's roll shows")
+	ctl.st.sides[1].placed.erase(theirs)
+	home.def = Run.offerDef("h_fire", [35, 35]); ctl.st.phase = "build"
+	ctl.select_building(home.uid); ctl.sell(); ctl.st.phase = "combat"
+	ok(pips.call(one) == 5, "and it stays once the building is sold")
+	ctl.st.phase = "build"; ctl.st.units.clear(); ctl.deselect()
 
 	# a building with a head start shows in the hand the numbers it has once it stands
 	var hs: Dictionary = Ctl.sample_setup(7)

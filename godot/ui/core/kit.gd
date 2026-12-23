@@ -254,11 +254,8 @@ static func footprint(def, cell := 17, turned := false) -> TextureRect:
 	t.name = "Footprint"
 	return t
 
-static func armor_glyph(at: String) -> String:
-	return "ArmorLight" if at == "Light" else at
-
 # ---------- the stat sheet (inspector, hover, deck list): docs/cards.md ----------
-# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), picture (Texture2D), still (true: the unit
+# o: {level and path (the numbers and the unit are shown as they are at them; level 1 if left out), title (extra line under the name), extra (BBCode added at the end), brings (what it takes your faction and element counts to), gold (true: what it costs in battle, for one on offer), picture (Texture2D), still (true: the unit
 # only moves while the pointer or the controller is on this sheet, for lists of many)}
 static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	GD.ensure()
@@ -286,11 +283,13 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	top.add_child(tv)
 	v.add_child(top)
 	var bb := CT.ability_bb(def)
+	var stage: UnitStage = null
 	if def.get("unit") != null:
 		var u: Dictionary = Sim.arrivalUnit(def.unit, int(o.get("level", 1)))
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
-		row.add_child(UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path")))
+		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
+		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		who.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -303,15 +302,19 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		who.add_child(rich(bb, "InkRich"))
 		row.add_child(who)
 		v.add_child(row)
-		var st := HFlowContainer.new()
-		st.add_theme_constant_override("h_separation", 18); st.add_theme_constant_override("v_separation", 6)
+		# health, its armor and range over damage, its type and speed
+		var st := GridContainer.new()
+		st.name = "Stats"
+		st.columns = 3
+		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
 		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
-		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
+		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
-		st.add_child(hbox(6, [icon(Icons.brass(u.dt, 64), 32, CT.dmg_tip(u.dt)), icon(Icons.brass(armor_glyph(u.at), 64), 32, CT.arm_tip(u.at))]))
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
@@ -319,9 +322,14 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 			bb += "\n[color=#6b5638]Touching spawners also deal [b][color=#%s]+%s[/color][/b] damage (+%s per level).[/color]" % [
 				RollMark.INK[mini(5, Run.rollRank(def.get("roll")))].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k), CT.pct1(GD.CFG.supportStep * k)]
 		v.add_child(rich(bb, "InkRich"))
+	# never on the card itself, where it read as the price in crowns (Evan, 2026-12-23)
+	if o.get("gold", false):
+		var g := hbox(6, [icon(load("res://godot/battle_ui/icons/coin.svg"), 22), label("Costs %d gold in battle" % int(def.cost), "InkSmall")])
+		g.name = "GoldCost"
+		v.add_child(g)
 	var paths := CT.path_lines(def)
 	if not paths.is_empty():
-		v.add_child(paths_row(paths))
+		v.add_child(paths_row(paths, stage))
 	if str(o.get("extra", "")) != "":
 		v.add_child(rich(o.extra, "InkRich"))
 	if o.get("still", false):   # in a list a controller steps from sheet to sheet, and the one it is on moves
@@ -333,7 +341,8 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	return v
 
 # the two upgrade paths side by side with "or" between them: only one can be picked
-static func paths_row(paths: Array) -> Control:
+# (stage: the sheet's unit stage, which shows the path the mouse is over)
+static func paths_row(paths: Array, stage: UnitStage = null) -> Control:
 	var v := vbox(6)
 	v.name = "Paths"
 	var both: bool = paths.all(func(p): return p[3])
@@ -356,6 +365,10 @@ static func paths_row(paths: Array) -> Control:
 		box.mouse_filter = Control.MOUSE_FILTER_PASS
 		box.add_child(b)
 		h.add_child(box)
+		if stage != null:
+			box.mouse_entered.connect(stage.show_path.bind(p[0]))
+			box.mouse_exited.connect(func():
+				if stage.trying == p[0]: stage.show_path(null))
 	v.add_child(h)
 	return v
 

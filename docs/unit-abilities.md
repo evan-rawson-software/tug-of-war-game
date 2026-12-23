@@ -66,4 +66,7 @@ Existing fx kinds stay as they are ('shot', 'tshot', 'zap', 'bolt', 'burst').
 - u.consT > 0     standing on consecrated ground (protected): faint gold rim
 - u.growth        Grunt Bloodlust, 0 .. 1.5 (or 3): red glow growing, and up to ~12% bigger at max
 - u.ramp          Storm Tyrant Tempest build-up count (attacks so far): sparks around it growing with ramp (cap the look at ~10)
-- Wraith harvest: side.harvest stacks (look at st.sides[u.owner]); optional brighter glow
+- u.burnT > 0     burning: flames rise from it (damage over time never makes a unit flash white)
+- u.dotT > 0      Bleed (red) or Poison darts (green, u.dotBy.traits.poison): it drips
+- u.blindT > 0    misses some attacks: a grey mark over its head
+- Wraith harvest: the building's own count (Building.harvest, by u.src): a brighter glow

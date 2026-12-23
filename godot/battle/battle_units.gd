@@ -57,6 +57,7 @@ class Kind:
 	var stride := 0.0
 	var walk_len := 1.0
 	var top := 2.0
+	var mid := 1.0                # how high its body is, for a flyer that rolls
 	var launch := -1
 	var scale := METRE
 	var art := "classic"          # the set its file came from (a Warband unit may fall back to Classic)
@@ -285,6 +286,9 @@ func kind(slug: String) -> Kind:
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
 	if k.own and sk.find_bone("crown") >= 0: k.top = sk.get_bone_global_rest(sk.find_bone("crown")).origin.y + 0.55   # his bar clears the fire
+	k.mid = k.top * 0.6
+	for b in ["chest", "body"]:
+		if sk.find_bone(b) >= 0: k.mid = sk.get_bone_global_rest(sk.find_bone(b)).origin.y; break
 	var rider := sk.find_bone("rhead")
 	k.crown = maxf(k.top, sk.get_bone_global_rest(rider).origin.y + 0.4 if rider >= 0 else 0.0)
 	# how far one walk cycle carries a two-legged unit: a planted foot slides back one step while the other swings
@@ -668,6 +672,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	r.node.visible = dying or not (u.dugT > 0) # Tunnel: nothing to see but the earth it moves (battle_abilities.gd)
 	r.node.position = Vector3(r.x - fxx * back - fzz * side, y, r.z - fzz * back + fxx * side)
 	r.node.basis = Basis.from_euler(Vector3(-0.16 * h + fl.z, r.yaw + fl.y, 0.22 * d2 + fl.w), EULER_ORDER_YXZ).scaled(Vector3.ONE * s)
+	if fl.w: r.node.position += Vector3(0, k.mid * s, 0) - r.node.basis.orthonormalized() * Vector3(0, k.mid * s, 0)   # a flyer rolls about its body, not the ground
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
 	var f := Vector4.ZERO
 	if not dying:

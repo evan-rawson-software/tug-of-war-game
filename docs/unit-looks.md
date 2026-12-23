@@ -37,6 +37,9 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 
 - What counts as a top roll is one number, `TOP` in `unit_looks.gd`. 0.9 is about 1 building in 30; the best 1 in 10 would be 0.81.
 - The building in your base wears the edge, gems and light too, and so do the unit on the card and the battle portraits.
+- A unit's info in battle shows its building's roll with the same pips as the card (Evan, 2026-12-23: "Units roll indicator
+  should display in its info when you click on a unit in battle"). Summoned units, bosses and enemies whose buildings don't
+  roll show none.
 - The body grows by 3, 7 and 12% at the last three steps.
 - **Flourish:** soldiers leap and spin, brutes and beasts leap, flyers roll; shooters, casters and siege engines use their model's
   `ability` clip, with its shot on the same moment as the normal one.

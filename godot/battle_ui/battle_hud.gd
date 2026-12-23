@@ -125,6 +125,8 @@ var unit_card: Control
 var unit_stats: RichTextLabel
 var unit_does: RichTextLabel
 var unit_title: RichTextLabel
+var unit_roll: RollMark             # how well its building rolled: the pips of the building's card
+var unit_whose: RichTextLabel
 var status_row: HFlowContainer
 var banner: Control
 var banner_lbl: Label
@@ -239,7 +241,11 @@ func _build() -> void:
 	unit_card.set_anchors_preset(Control.PRESET_FULL_RECT); unit_card.mouse_filter = Control.MOUSE_FILTER_IGNORE; unit_card.visible = false
 	unit_card.alignment = BoxContainer.ALIGNMENT_CENTER
 	mstack.add_child(unit_card)
-	unit_title = UI.rich(19, P.TEXT, 3); unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF; unit_card.add_child(unit_title)
+	var top := HBoxContainer.new(); top.name = "Top"; top.add_theme_constant_override("separation", UI.px(12)); top.mouse_filter = Control.MOUSE_FILTER_IGNORE; unit_card.add_child(top)
+	unit_title = UI.rich(19, P.TEXT, 3); unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF; top.add_child(unit_title)
+	unit_roll = RollMark.new(); unit_roll.setup(null, {"pip": UI.px(8), "line": 0.0}); top.add_child(unit_roll)
+	unit_roll.custom_minimum_size = unit_roll.pips_size(); unit_roll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	unit_whose = UI.rich(19, P.TEXT, 3); unit_whose.autowrap_mode = TextServer.AUTOWRAP_OFF; top.add_child(unit_whose)
 	unit_stats = _stats_line(); unit_card.add_child(unit_stats)
 	unit_does = UI.rich(16, Color("#e6dcc6"), 2); unit_card.add_child(unit_does)
 	status_row = _chip_row(); status_row.name = "Statuses"; unit_card.add_child(status_row)
@@ -458,6 +464,14 @@ func _build_shelf() -> void:
 		var strip := ColorRect.new(); strip.color = Color(RCOL.get(def.get("rarity", "Bronze"), "#D29A63")); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); strip.offset_top = -UI.px(4); strip.offset_bottom = -UI.px(1); strip.offset_left = UI.px(10); strip.offset_right = -UI.px(10)
 		b.add_child(strip)
+		if def.get("unit") != null: # its units' damage type in the left corner over the price, their armor in the right
+			var u: Dictionary = ctl.card_unit(def)
+			for k in 2:
+				var ty: Control = Lists._icon(UI.icon_tex("k_" + str([u.dt, u.at][k])), 17)
+				ty.name = ["DamageType", "ArmorType"][k]
+				ty.set_anchors_preset([Control.PRESET_BOTTOM_LEFT, Control.PRESET_BOTTOM_RIGHT][k])
+				ty.offset_left = UI.px([5, -22][k]); ty.offset_right = UI.px([22, -5][k]); ty.offset_top = -UI.px(35); ty.offset_bottom = -UI.px(18)
+				b.add_child(ty)
 		b.pressed.connect(func(): ctl.select_card(id); card_pressed.emit(id))
 		cards[id] = {"button": b, "price": b.get_node("Cap"), "owned": b.get_node("Badge"), "pic": pic, "def": def}
 	if shots and not shots.ready_one.is_connected(_on_shot): shots.ready_one.connect(_on_shot)
@@ -531,6 +545,9 @@ func _commands() -> Array:
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
 				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d)
+				if def.get("unit") != null: # what its damage and armor are good and bad against
+					var u: Dictionary = ctl.card_unit(def)
+					tipt += "\n%s %s\n%s %s" % [UI.img("k_" + str(u.dt), 17), CT.dmg_tip(u.dt), UI.img("k_" + str(u.at), 17), CT.arm_tip(u.at)]
 				if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
 				if hs > 0: tipt += "\n[color=#9fe0a0]Head start: arrives at level %d[/color]" % (1 + hs)
 				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else "%s") % UI.coin(pr, 12), "enabled": true,
@@ -777,7 +794,7 @@ func _details_refresh() -> void:
 	var def = ctl.info_def()
 	if def == null: return
 	var b = ctl.building(ctl.sel_uid)
-	portrait.show_building(def, b.level if b != null else 1 + ctl.head_start(def.id))
+	portrait.show_building(def, b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.px(20 * UI.text_k), def.name]
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
@@ -800,12 +817,15 @@ func _unit_refresh() -> void:
 	if u.is_empty(): return
 	if u.get("dead", false):
 		unit_title.text = "[color=#b8ad99]Unit killed.[/color]"
-		unit_stats.text = ""; unit_does.text = ""
+		unit_stats.text = ""; unit_does.text = ""; unit_whose.text = ""; unit_roll.visible = false
 		_fill_chips(status_row, [])
 		return
 	if u.has("ref") and view: portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
-	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]  [color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [UI.px(20 * UI.text_k), u.name, tag_col, u.whose, u.kills]
+	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.px(20 * UI.text_k), u.name]
+	unit_whose.text = "[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [tag_col, u.whose, u.kills]
+	unit_roll.visible = u.rolled
+	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
 	unit_does.text = u.ability
 	unit_does.visible = u.ability != ""

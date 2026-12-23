@@ -15,6 +15,7 @@ const Looks := preload("res://godot/battle/unit_looks.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
+const BM := preload("res://godot/battle_ui/building_models.gd")
 
 var state = null              # the battle (a Dictionary from Sim.newBattle)
 var alpha := 1.0              # how far into the next tick to draw (set by the driver every frame)
@@ -104,6 +105,13 @@ func set_base_box(r: Rect2) -> void:
 	field.set_base_box(r)
 	if r.has_area(): camera.set_base_box(r)
 	if state != null: field.build_scenery(int(state.enemy.get("seed", 1)) if state.get("enemy") != null else 1)
+
+# the Accessibility options that change the picture: calm effects, and the colourblind-safe team colours
+func set_access(calm: bool, safe: bool) -> void:
+	fx.calm = calm; power.set_calm(calm)
+	BM.TEAM = ["#2f7fd8", "#e39400"] if safe else ["#3d6fd6", "#cc4538"]
+	units.set_safe(safe)
+	field.set_teams(BM.TEAM)
 
 # a new battle (or the same one again after a reload): forget everything drawn for the old one
 func show_battle(st: Dictionary) -> void:
