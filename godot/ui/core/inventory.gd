@@ -1,5 +1,6 @@
 # The inventory (the top bar's button, and a reward that has no room yet): the grid on the left, the chosen building's
-# sheet on the right. Pieces set aside wait under the sheet, which is only as tall as the space they leave. With `take`, a
+# sheet on the right, tall enough for the whole sheet of any building, with the faction and element counts under the grid.
+# Pieces set aside wait under the sheet, which is then only as tall as the space they leave. With `take`, a
 # building waits there to be placed: once everything fits, the gold button takes it, and Skip and the Sell stall stand beside
 # it the whole time. Closing the inventory leaves the building where it was offered.
 extends Control
@@ -17,6 +18,7 @@ var take := {}             # {id, roll, label, act, args, skip}: main.run_act(ac
 const CELL := 102
 const SIDE := 640          # the right column
 const TRAY := 196          # how much of it the pieces set aside take
+const UNDER := 98          # what the counts take under the grid; it is also what the tallest sheet needs beyond it
 var _parch: PanelContainer
 var _side: VBoxContainer
 var _take_btn: Button
@@ -43,11 +45,13 @@ func build(o := {}) -> void:
 	var t := Kit.label("Inventory", "Heading")
 	top.add_child(t)
 	_counts = TagCounts.new().setup(main.run)
-	_counts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_counts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	_counts.custom_minimum_size.y = 84
 	_counts.alignment = FlowContainer.ALIGNMENT_CENTER
-	top.add_child(_counts)
+	if take.is_empty(): top.add_child(Kit.spacer(0, 0, true))
+	else:   # the bar with Take stands under the grid
+		_counts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_counts.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_counts.custom_minimum_size.y = 84
+		top.add_child(_counts)
 	_close_btn = Kit.btn("Close", "", close, "back")
 	_close_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	top.add_child(_close_btn)
@@ -58,6 +62,13 @@ func build(o := {}) -> void:
 	_side = Kit.vbox(10)
 	_parch.add_child(_side)
 	bag.add_child(_parch)
+	if take.is_empty():
+		var g := bag.grid_px()
+		_counts.position = Vector2(0, g.y + 20)
+		_counts.size = Vector2(g.x, 0)
+		_counts.minimum_size_changed.connect(_fit_counts, CONNECT_DEFERRED)
+		bag.add_child(_counts)
+		_fit_counts()
 	v.add_child(Kit.margin(bag, 8, 8, 0, 8))
 	bag.tray_changed.connect(func(_on): _fit_sheet())
 	if not take.is_empty():
@@ -93,11 +104,17 @@ func _show() -> void:
 	bag.fill_sheet(_side, bag.sel)
 	if _take_btn: _take_btn.disabled = not bag.all_placed()
 
+# the window is as tall as the tallest sheet at this text size, and never shorter than the counts need
+func _fit_counts() -> void:
+	_counts.size = Vector2(bag.grid_px().x, 0)
+	bag.stretch(maxf(UNDER + (GameSettings.text_scale() - 1.0) * 480.0, _counts.size.y + 20))
+	_fit_sheet()
+
 # the sheet fills the right column, down to the pieces that wait under it
 func _fit_sheet() -> void:
 	var g := bag.grid_px()
 	_parch.position = Vector2(g.x + 22, -8)
-	_parch.size = Vector2(SIDE - 8, g.y + 16 - (TRAY + 4 if not take.is_empty() or bag.waiting() else 0))
+	_parch.size = Vector2(SIDE - 8, bag.size.y + 16 - (TRAY + 4 if not take.is_empty() or bag.waiting() else 0))
 	_parch.set_deferred("size", _parch.size)
 
 func _take() -> void:

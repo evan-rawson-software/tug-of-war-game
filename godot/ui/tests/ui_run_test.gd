@@ -84,6 +84,7 @@ func _go() -> void:
 	var echoes := EchoStore.on
 	if not real and not echoes: await start_shop_checks()
 	if not real and not echoes: await bag_checks()
+	if not real and not echoes: await sheet_checks()
 	if not real and not echoes: await tier_checks()
 	if not real and not echoes: await commander_checks()
 	if "--tier" in args:   # every run on that difficulty tier
@@ -672,6 +673,32 @@ func bag_checks() -> void:
 	for id in had:
 		if had[id] == null: GD.DEF[id].erase("cells")
 		else: GD.DEF[id].cells = had[id]
+	main.to_title(); await frames(3)
+
+# the whole sheet of every building shows in the inventory, both level 4 paths included, with nothing to scroll and the
+# window inside the screen, at every text size
+func sheet_checks() -> void:
+	var gs: Node = root.get_node("GameSettings")
+	var was: String = gs.access.text
+	main.new_run(); await frames(2)
+	main.run.shop = null; main.run.phase = "map"
+	main.go(); await frames(2)
+	for size in ["normal", "large", "xlarge"]:
+		gs.access.text = size; main.apply_theme()
+		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+			main.run.pool = []; Run.addToPool(main.run, d.id, [40, 40])
+			main.run.pool[0].head = 1   # its sheet has a line more
+			main.show_pool(); await frames(4)
+			var inv = main.inventory()
+			var sc: ScrollContainer = inv._side.get_child(0)
+			var need: float = sc.get_child(0).get_combined_minimum_size().y
+			ok(need <= sc.size.y + 0.5, "%s text: all of %s's sheet shows (%d of %d)" % [size, d.name, sc.size.y, need])
+			if d == GD.BUILDINGS[0]:
+				var w: Rect2 = inv.get_child(1).get_child(0).get_global_rect()
+				ok(root.get_visible_rect().encloses(w), "%s text: the inventory fits the screen (%s)" % [size, w])
+				ok(inv._counts.get_global_rect().end.x <= inv._parch.global_position.x and w.encloses(inv._counts.get_global_rect()), "%s text: the counts stand under the grid" % size)
+			inv.close(); await frames(1)
+	gs.access.text = was; main.apply_theme()
 	main.to_title(); await frames(3)
 
 # the starting shop's own rules on screen (docs/run-layer.md): the block, buying, the reroll, the crowns kept, an old save

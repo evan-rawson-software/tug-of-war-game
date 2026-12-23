@@ -36,6 +36,7 @@ var new_roll = null                 # and its stat roll
 var can_sell := false
 var _side := false                  # the shelf stands right of the grid, not under it
 var _shelf_px := 170.0
+var _more := 0.0                    # how far a side column runs on under the grid (stretch)
 var _top := COUNTS + 4              # where a side shelf begins (under the counts)
 var _always := false                # the shelf and the stall show the whole time (a building waits for room); else only when used
 var _tray := false
@@ -103,13 +104,28 @@ func _fit_counts() -> void:
 	queue_redraw()
 	_over.queue_redraw()
 
+# lets the side column run on past the grid, for a screen that puts something of its own under the grid
+func stretch(more: float) -> void:
+	if is_equal_approx(more, _more): return
+	_top += more - _more
+	_more = more
+	custom_minimum_size.y = grid_px().y + more
+	size = custom_minimum_size
+	_over.size = size
+	if _stall:
+		_stall.position = _stall_rect().position
+		_stall.size = _stall_rect().size
+	_lay_shelf()
+	queue_redraw()
+	_over.queue_redraw()
+
 func grid_px() -> Vector2:
 	var C := Bag.cfg()
 	return Vector2(int(C.w), int(C.h)) * cell + Vector2(RIM, RIM) * 2
 func _org() -> Vector2: return Vector2(RIM, RIM)
 func shelf_rect() -> Rect2:
 	var g := grid_px()
-	return Rect2(g.x + 22, _top, _shelf_px - 8, g.y - _top + 8) if _side else Rect2(0, g.y + 14, g.x, _shelf_px)
+	return Rect2(g.x + 22, _top, _shelf_px - 8, g.y + _more - _top + 8) if _side else Rect2(0, g.y + 14, g.x, _shelf_px)
 
 # reads the run again (a building bought, sold, or the first look); pieces that were moved about but not settled stay moved
 func refresh() -> void:

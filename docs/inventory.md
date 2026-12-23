@@ -62,6 +62,9 @@ Again at c5a851e, with battles that offer only buildings and market rerolls, 200
 ## On screen (`godot/ui/core/bag_view.gd`, `bag_piece.gd`, `inventory.gd`)
 
 - The top bar's Inventory button opens it. Both shops show it under their wares, so the button is not there.
+- The faction and element counts stand under the grid, and the chosen building's sheet runs down beside both, so all of it
+  shows with nothing to scroll, the two level 4 paths included, at every text size (`sheet_checks`). It scrolls only while a
+  tray under it holds pieces set aside or a building with no room.
 - A piece is the building's tiles in its faction's colour, rimmed in its rarity's metal and, inside that, lined in its roll's
   colour, with the building on it. Its roll's pips are at the top left, its level at the top right, its element at the bottom
   left and what it sells for at the bottom right. The colours and pips are the shared roll mark (`docs/cards.md`).
@@ -73,4 +76,4 @@ Again at c5a851e, with battles that offer only buildings and market rerolls, 200
 - A building with no room: Make room opens the inventory with it on the tray. Skip, the Sell stall and Take stay in view.
 - Selling asks once (Sell?), by button or by clicking the stall; dropping a piece on the stall sells it at once.
 
-Tests: `godot/tests/bag_test.gd` (rules), `run_test.gd` and `coop_test.gd` beside it, `bag_checks` in `godot/ui/tests/ui_run_test.gd`. Pictures: `godot/ui/tools/bag_shots.gd`.
+Tests: `godot/tests/bag_test.gd` (rules), `run_test.gd` and `coop_test.gd` beside it, `bag_checks` and `sheet_checks` in `godot/ui/tests/ui_run_test.gd`. Pictures: `godot/ui/tools/bag_shots.gd`.
