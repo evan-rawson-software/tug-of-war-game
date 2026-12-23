@@ -747,7 +747,7 @@ func play_battle(r: int) -> void:
 	var rr := RandomNumberGenerator.new(); rr.seed = 50 + battles
 	var rounds := 0
 	var quit_now := not did_quit and battles == 2
-	while ctl.st.phase != "over" and rounds < 40:
+	while ctl.st.phase != "over" and rounds < 60:   # as the test runs do: with few buildings a battle can last past round 40
 		rounds += 1
 		if not did_guide and rounds == 1:
 			await guide_check(scr, ctl)
@@ -788,6 +788,7 @@ func play_battle(r: int) -> void:
 			t += 1
 			if t % 20 == 0: await frames(1)
 		await frames(1)
+	ok(ctl.st.phase == "over", "the battle ends within 60 rounds (round %d, %s)" % [ctl.st.round, ctl.st.phase])
 	var t2 := 0
 	while scr.report == null and t2 < 400:
 		t2 += 1
