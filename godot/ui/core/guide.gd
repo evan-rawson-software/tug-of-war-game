@@ -159,6 +159,7 @@ func _words(t: String) -> String:
 func _show(s: Dictionary) -> void:
 	visible = true
 	_target = _find(s.target) if s.has("target") else null
+	if _target and main.screen and main.screen.has_method("bring_into_view"): main.screen.bring_into_view(_target)   # a stop far along the map
 	_target_name = s.get("target", "")
 	if _card: _card.queue_free()
 	_card = Kit.panel("Parchment")

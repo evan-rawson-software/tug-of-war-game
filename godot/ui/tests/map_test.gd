@@ -1,0 +1,212 @@
+# The wide run map scrolls and picks stops the same way by mouse, touch, keyboard and controller (core/war_map.gd,
+# screens/map.gd), at the Steam Deck's, an ordinary and an ultrawide window's shape:
+#   godot --headless --path . -s godot/ui/tests/map_test.gd
+# Checks: it opens on the stops you can go to, all of them on screen; a drag, a flick, the wheel, the bar and the right
+# stick scroll it, and none of them picks a stop or runs past its ends; picking or moving to a stop brings it into view;
+# the pop-up is on screen and covers no stop you can go to; runs of other lengths and the Guide's boss note still fit.
+# Saves go to user://map_test/.
+extends SceneTree
+
+const Run := preload("res://godot/run/run.gd")
+
+var main: Node
+var s: Control
+var fails := 0
+var checks := 0
+var where := ""
+
+func ok(cond: bool, what: String) -> void:
+	checks += 1
+	if not cond:
+		fails += 1
+		printerr("FAIL (%s): %s" % [where, what])
+
+func frames(n := 2) -> void:
+	for i in n: await process_frame
+
+func _init() -> void:
+	Engine.max_fps = 0
+	_go.call_deferred()
+
+func _button(p: Vector2, down: bool, which := MOUSE_BUTTON_LEFT) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = which; e.pressed = down; e.position = p; e.global_position = p
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if down and which == MOUSE_BUTTON_LEFT else 0
+	root.push_input(e, true)
+
+func _move(p: Vector2, down := false) -> void:
+	var e := InputEventMouseMotion.new()
+	e.position = p; e.global_position = p
+	e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	root.push_input(e, true)
+
+func click(p: Vector2) -> void:
+	_move(p); await frames(1); _button(p, true); await frames(1); _button(p, false); await frames(1)
+
+func drag(from: Vector2, to: Vector2, hold := 0.0) -> void:
+	_move(from); await frames(2)   # a tooltip that was up goes away first
+	_button(from, true); await frames(1)
+	for i in 6: _move(from.lerp(to, (i + 1) / 6.0), true); await frames(1)
+	if hold > 0: await create_timer(hold).timeout   # held still before letting go
+	_button(to, false); await frames(1)
+
+func finger(from: Vector2, to: Vector2) -> void:
+	var scale: Vector2 = root.get_final_transform().get_scale()
+	for i in 8:
+		if i in [0, 7]:
+			var t := InputEventScreenTouch.new()
+			t.pressed = i == 0; t.position = (from if i == 0 else to) * scale
+			Input.parse_input_event(t)
+		else:
+			var d := InputEventScreenDrag.new()
+			d.position = from.lerp(to, i / 6.0) * scale
+			Input.parse_input_event(d)
+		await frames(2)
+
+func pad(b: JoyButton) -> void:
+	for down in [true, false]:
+		var e := InputEventJoypadButton.new()
+		e.button_index = b; e.pressed = down
+		Input.parse_input_event(e); await frames(2)
+
+func at(id) -> Vector2: return s._map.stop_pos(int(id)) - Vector2(s._view, 0)    # on the screen
+func shows(id) -> bool: return Rect2(Vector2.ZERO, s.size).grow(-40).has_point(at(id))
+func still() -> void:
+	for i in 400:
+		if is_nan(s._goal) and s._speed == 0: return
+		await process_frame
+
+func open(run: Dictionary) -> void:
+	main.run = run; main.sel_node = null
+	main.show_screen("title", {}, true); await frames(1)
+	main.show_screen("map", {}, true); await frames(3)
+	s = main.screen
+
+func a_run(seed_: int, hops: int) -> Dictionary:
+	var run := Run.newRun(seed_)
+	run.phase = "map"
+	for i in hops:
+		var r := Run.reachable(run)
+		if r.is_empty(): break
+		Run.travel(run, r[(i * 7 + seed_) % r.size()]); run.phase = "map"
+	return run
+
+func _go() -> void:
+	var steam: Node = root.get_node("SteamService")
+	steam.save_dir = "user://map_test/save"; steam.local_dir = "user://map_test/steam"
+	steam.delete_file("run")
+	root.get_node("GameSettings").guide.done = true
+	main = load("res://godot/ui/main.tscn").instantiate()
+	main.chronicle.path = "user://map_test/chronicle.json"
+	root.add_child(main)
+	await frames(4)
+	for z in [Vector2i(1280, 800), Vector2i(1920, 1080), Vector2i(2560, 1080)]:
+		where = "%dx%d" % [z.x, z.y]
+		root.size = z; await frames(3)
+		await opening()
+		await scrolling()
+		await picking()
+	where = "other runs"
+	await other_runs()
+	await guide()
+	print("MAP TEST: %d checks, %d failures" % [checks, fails])
+	quit(1 if fails else 0)
+
+func opening() -> void:
+	for hops in [0, 3, 6, 9, 13, 15]:
+		await open(a_run(100 + hops, hops))
+		for id in Run.reachable(main.run): ok(shows(id), "after %d stops every next stop is on screen" % hops)
+		ok(main.run.at == null or shows(main.run.at), "after %d stops your own stop is on screen" % hops)
+	var gaps := []
+	for id in s._map._pos:
+		for m in s._map._node[id].next: gaps.append(s._map.stop_pos(int(m)).x - s._map.stop_pos(id).x)
+	ok(gaps.min() > 110, "stops stand well apart (%d)" % gaps.min())
+
+func scrolling() -> void:
+	await open(a_run(7, 0))
+	var w: float = s._map.size.x - s.size.x
+	ok(w > 500, "the map is wider than the screen")
+	ok(s._view == 0, "a new run opens at the map's left end")
+	var y := 130.0
+	await drag(Vector2(s.size.x * 0.8, y), Vector2(s.size.x * 0.8 - 400, y), 0.6); await still()
+	ok(absf(s._view - 400) < 8, "a drag moves the map with the pointer (%d)" % s._view)
+	await drag(Vector2(400, y), Vector2(300, y))
+	var v: float = s._view
+	await still(); ok(s._view > v, "a flick runs on a little")
+	var held: float = s._view
+	await frames(20); ok(s._view == held, "and then it stands still")
+	# from on top of a stop: the map moves and the stop isn't picked
+	var id: int = s._buttons.keys().filter(func(k): return shows(k) and at(k).x > 500)[0]
+	await drag(at(id), at(id) - Vector2(200, 0), 0.6)
+	ok(s._sheet == null and main.sel_node == null, "a drag that starts on a stop doesn't pick it")
+	await click(at(id)); ok(s._sheet != null, "a click after it does"); await still()
+	await drag(Vector2(s.size.x - 60, s.size.y - 60), Vector2(s.size.x - 160, s.size.y - 60), 0.6)
+	ok(s._sheet != null, "the pop-up stays while the map is dragged")
+	await click(Vector2(s.size.x - 60, s.size.y - 60)); ok(s._sheet == null, "a click elsewhere closes it")
+	await finger(Vector2(700, y), Vector2(1000, y)); await still()
+	ok(s._view < held + 300, "a finger drags it back (%d)" % s._view)
+	v = s._view
+	_button(Vector2(900, y), true, MOUSE_BUTTON_WHEEL_DOWN); _button(Vector2(900, y), false, MOUSE_BUTTON_WHEEL_DOWN); await frames(1); await still()
+	ok(s._view > v + 100, "the wheel scrolls it"); v = s._view
+	_button(at(s._buttons.keys().filter(shows)[0]), true, MOUSE_BUTTON_WHEEL_UP); _button(at(s._buttons.keys().filter(shows)[0]), false, MOUSE_BUTTON_WHEEL_UP); await frames(1); await still()
+	ok(s._view < v, "the wheel over a stop too")
+	await click(at(s._buttons.keys().filter(shows)[0])); ok(s._sheet != null, "and a click still picks a stop after the wheel"); s._close_sheet(); await still()
+	for i in 40: s.on_look(Vector2(1, 0), 0.1)
+	ok(s._view == w and shows(main.run.map.floors[-1][0].id), "the right stick reaches the boss and stops there")
+	s._bar.value = 0; ok(s._view == 0, "the bar scrolls it"); s._bar.value = 200; ok(s._view == 200, "the bar follows")
+	await drag(Vector2(300, y), Vector2(1200, y)); await still(); ok(s._view == 0, "it never runs past its end")
+
+func picking() -> void:
+	main.instant = true   # no glides, for speed
+	for hops in [0, 7, 14]:
+		await open(a_run(40 + hops, hops))
+		for id in s._map.stop_ids():
+			s._scout(id); await still(); await frames(1)
+			ok(shows(id), "a picked stop is brought into view")
+			var r: Rect2 = s._sheet.get_global_rect()
+			ok(Rect2(Vector2(0, 96), s.size - Vector2(0, 96)).encloses(r), "the pop-up is on screen (%s)" % r)
+			ok(not s._map.card.intersects(s._map.stop_rect(id)), "the pop-up doesn't cover its stop")
+			for k in Run.reachable(main.run): ok(not s._map.card.intersects(s._map.stop_rect(int(k))), "nor a stop you can go to")
+	main.instant = false
+	# the controller walks from stop to stop to the far end, and the map comes along
+	await open(a_run(3, 0))
+	await pad(JOY_BUTTON_DPAD_RIGHT); main.focus_default(); await frames(1)
+	for i in 30:
+		await pad(JOY_BUTTON_DPAD_RIGHT)
+		var f := root.gui_get_focus_owner()
+		if f in s._buttons.values():
+			await still(); ok(shows(s._buttons.find_key(f)), "the stop with the controller's focus is in view")
+		if f == s._buttons[int(main.run.map.floors[-1][0].id)]: break
+	ok(s._view > 600, "the controller scrolls by moving (%d)" % s._view)
+	await pad(JOY_BUTTON_A); ok(s._sheet != null, "A opens a stop")
+	await pad(JOY_BUTTON_B); ok(s._sheet == null and main.screen == s, "B closes it")
+	root.get_node("GameSettings").pad_mode = false
+	# the map drawn again in place keeps its place
+	s._set_view(700); main.show_screen("map", {}, true); await frames(2); s = main.screen
+	ok(s._view == 700, "the same map drawn again stays where it was")
+
+func other_runs() -> void:
+	# a run saved before the camp stood in front of the mid-run boss: that floor taken out
+	for drop in [[5], [5, 9, 10]]:
+		var run := a_run(9, 0)
+		for f in drop: _drop_floor(run, f)
+		await open(run)
+		var mid := -1.0; var last := -1.0
+		for row in run.map.floors:
+			ok(s._map.stop_pos(row[0].id).x > last, "floors go left to right"); last = s._map.stop_pos(row[0].id).x
+			if row[0].type == "midboss": mid = last
+		ok(absf(mid - s._map.PASS) < 2, "the mid-run boss stands in the pass")
+
+func _drop_floor(run: Dictionary, f: int) -> void:
+	var rows: Array = run.map.floors
+	f = mini(f, rows.size() - 2)
+	for n in rows[f - 1]: n.next = [rows[f + 1][0].id]
+	rows.remove_at(f)
+	for i in rows.size():
+		for n in rows[i]: n.floor = i
+
+func guide() -> void:
+	where = "guide"
+	await open(a_run(5, 0))
+	s.bring_into_view(s._buttons[int(main.run.map.floors[-1][0].id)])
+	await still(); ok(shows(main.run.map.floors[-1][0].id), "the Guide's boss is brought into view")
