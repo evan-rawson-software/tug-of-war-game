@@ -213,6 +213,9 @@ func play_run(r: int) -> void:
 				else:
 					var n: int = s.shelf.items.size()
 					var i := rng.randi_range(0, n - 1)
+					if o.get("prize") != null and Run.Bag.spot(run, o.prize[i].id) == null:   # no room for it, however often it's picked
+						find_button(s, "Leave it").pressed.emit()
+						continue
 					s.shelf.select(i, true)
 					await frames(1)
 					s._take_index(i)
