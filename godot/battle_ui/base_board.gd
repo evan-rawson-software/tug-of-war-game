@@ -225,6 +225,8 @@ func sync() -> void:
 	_unlocked = s.unlocked.duplicate()
 	# buildings: a model per building, made again when its level or path changes
 	var seen := {}
+	var prizes := 0
+	for b in s.placed: if b.level >= 9: prizes += 1
 	for b in s.placed:
 		seen[b.uid] = true
 		var key := "%s|%d|%s|%d|%s" % [b.def.id, b.level, b.path, b.rot, art]
@@ -244,6 +246,7 @@ func sync() -> void:
 			elif not fresh_b:
 				_pops[b.uid] = 0.0
 				burst(n.position + Vector3(0, 0.6, 0), "upgrade")
+		BM.Trim.set_crowd(models[b.uid].node, prizes)
 		# the path pick waiting: a bobbing gold mark over it
 		var waits: bool = Sim.needsPath(b, b.level) and ctl.is_build() and view_side == null
 		if waits and not _waits.has(b.uid):
@@ -251,7 +254,7 @@ func sync() -> void:
 			add_child(l); _waits[b.uid] = l
 		if _waits.has(b.uid):
 			if not waits: _waits[b.uid].queue_free(); _waits.erase(b.uid)
-			else: _waits[b.uid].position = heart(b.def, b.rot, b.x, b.y, TOP + BM.top_of(b.def) + 0.55)
+			else: _waits[b.uid].position = heart(b.def, b.rot, b.x, b.y, TOP + BM.top_of(b.def) + BM.Trim.height(b.level) + 0.55)
 	for uid in models.keys():
 		if not seen.has(uid):
 			var n: Node3D = models[uid].node
@@ -331,7 +334,7 @@ func _sync_marks(s) -> void:
 	var rm: Dictionary = ctl.relic_marks(s)
 	for b in s.placed:
 		var mk: Array = rm.by.get(b.uid, [])
-		var top: float = TOP + clampf(BM.top_of(b.def), 1.0, 2.4) + 0.25
+		var top: float = TOP + maxf(clampf(BM.top_of(b.def), 1.0, 2.4), 2.05 if b.level >= 2 else 0.0) + 0.25   # over the banners
 		var corner: Vector2i = Sim.tilesOf(b)[0]   # the back row's rightmost tile
 		for c in Sim.tilesOf(b):
 			if c.y == corner.y: corner = c

@@ -783,7 +783,7 @@ func _details_refresh() -> void:
 	var def = ctl.info_def()
 	if def == null: return
 	var b = ctl.building(ctl.sel_uid)
-	portrait.show_building(def, b.level if b != null else 1 + ctl.head_start(def.id))
+	portrait.show_building(def, b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.px(20 * UI.text_k), def.name]
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
