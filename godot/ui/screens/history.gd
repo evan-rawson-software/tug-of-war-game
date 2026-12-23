@@ -122,7 +122,7 @@ func _build_icons(r: Dictionary) -> Control:
 	h.custom_minimum_size.x = 96
 	if str(r.build.faction) != "":
 		h.add_child(Kit.icon(Icons.faction(r.build.faction, 80), 40, "Mostly " + r.build.faction))
-		h.add_child(Kit.icon(Icons.element(r.build.element, 80), 40, "Mostly " + r.build.element))
+		h.add_child(Kit.element(r.build.element, 40, "Mostly " + r.build.element))
 	return h
 
 # "2026-12-19T..." -> "Dec 19"
@@ -211,7 +211,9 @@ func _totals(st: Dictionary) -> void:
 		if (pair[0] as Dictionary).is_empty(): continue
 		var h := Kit.hbox(18)
 		for k in pair[0]:
-			h.add_child(Kit.chip(Icons.faction(k, 80) if pair[1] else Icons.element(k, 80), str(int(pair[0][k])), "InkBold", 40, "%s: %d" % [k, int(pair[0][k])]))
+			var c := Kit.chip(Icons.faction(k, 80) if pair[1] else Icons.element(k, 80), str(int(pair[0][k])), "InkBold", 40, "%s: %d" % [k, int(pair[0][k])])
+			if not pair[1]: Kit.ElementTip.put(c, k, c.tooltip_text)
+			h.add_child(c)
 		wins.add_child(h)
 	if wins.get_child_count():
 		_detail.add_child(Kit.label("Wins with", "InkHeading"))

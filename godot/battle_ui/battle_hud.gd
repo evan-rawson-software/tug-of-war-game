@@ -33,6 +33,7 @@ const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
 signal quit_confirmed
 signal start_round_pressed
@@ -227,7 +228,7 @@ func _build() -> void:
 	details.set_anchors_preset(Control.PRESET_FULL_RECT); details.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	details.alignment = BoxContainer.ALIGNMENT_CENTER
 	mstack.add_child(details)
-	details_head = UI.rich(15, P.TEXT, 3); details_head.name = "Head"; details.add_child(details_head)
+	details_head = UI.rich(15, P.TEXT, 3); details_head.name = "Head"; ElementTip.dress(details_head); details.add_child(details_head)
 	details_stats = _stats_line(); details_stats.name = "Stats"; details.add_child(details_stats)
 	details_ability = UI.rich(16, Color("#e6dcc6"), 2); details_ability.name = "Ability"; details.add_child(details_ability)
 	details_paths = UI.rich(14.5, Color("#e6dcc6"), 2); details_paths.name = "Paths"; details.add_child(details_paths)
@@ -237,7 +238,7 @@ func _build() -> void:
 	unit_card.set_anchors_preset(Control.PRESET_FULL_RECT); unit_card.mouse_filter = Control.MOUSE_FILTER_IGNORE; unit_card.visible = false
 	unit_card.alignment = BoxContainer.ALIGNMENT_CENTER
 	mstack.add_child(unit_card)
-	unit_title = UI.rich(19, P.TEXT, 3); unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF; unit_card.add_child(unit_title)
+	unit_title = UI.rich(19, P.TEXT, 3); unit_title.autowrap_mode = TextServer.AUTOWRAP_OFF; ElementTip.dress(unit_title); unit_card.add_child(unit_title)
 	unit_stats = _stats_line(); unit_card.add_child(unit_stats)
 	unit_does = UI.rich(16, Color("#e6dcc6"), 2); unit_card.add_child(unit_does)
 	status_row = _chip_row(); status_row.name = "Statuses"; unit_card.add_child(status_row)
@@ -510,7 +511,7 @@ func _commands() -> Array:
 					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
-				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d)
+				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(def.element, 15)
 				if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
 				if hs > 0: tipt += "\n[color=#9fe0a0]Head start: arrives at level %d[/color]" % (1 + hs)
 				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else "%s") % UI.coin(pr, 12), "enabled": true,
@@ -738,12 +739,20 @@ func _details_refresh() -> void:
 	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
 	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
 	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
+	if pad_mode: x.chips.append(_element_chip(def.element))
 	_fill_chips(details_chips, [] if x.picking else x.chips)
 	details_chips.visible = not x.picking and not x.chips.is_empty()
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
-	return UI.img("f_" + def.faction, px) + " " + UI.img("e_" + def.element, px) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
+	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
+
+# an element's icon in a line of text, with its tooltip (element_tip.gd)
+func _element(e: String, px: float) -> String:
+	return "[hint=%s]%s[/hint]" % [ElementTip.line(e), UI.img("e_" + e, px)]
+# a controller can't hover the icon: its chip can hold the focus instead
+func _element_chip(e: String) -> Dictionary:
+	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e)]}
 
 func _unit_refresh() -> void:
 	var u: Dictionary = ctl.unit_info()
@@ -755,12 +764,14 @@ func _unit_refresh() -> void:
 		return
 	if u.has("ref") and view: portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
-	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]  [color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [UI.px(20 * UI.text_k), u.name, tag_col, u.whose, u.kills]
+	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]%s  [color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [UI.px(20 * UI.text_k), u.name,
+		"  " + _element(u.element, 19) if u.element != null else "", tag_col, u.whose, u.kills]
 	unit_stats.text = u.stats
 	unit_does.text = u.ability
 	unit_does.visible = u.ability != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()
+	if pad_mode and u.element != null: chips.append(_element_chip(u.element))
 	for x in u.get("statuses", []):
 		chips.append({"t": "[b]%s[/b]%s" % [x.name, (" [color=#d8cbb0]%ds[/color]" % ceili(x.t)) if x.t > 0 else ""], "tip": x.text, "col": x.col})
 	_fill_chips(status_row, chips)

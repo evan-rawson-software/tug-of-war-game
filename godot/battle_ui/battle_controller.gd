@@ -15,6 +15,7 @@ const Look := preload("res://godot/battle_ui/ui_skin.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
@@ -764,6 +765,7 @@ func bonus_lines(s) -> Array:
 		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d\n%s" % [GOLD_T, i[0], tag, c, cap(str(i[1]))]
 		for x in [[2, tag + " only"], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
+		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag)
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 else (4 if c < 4 else 6), "tip": tip})
 	return out
 
@@ -773,7 +775,7 @@ func seen_lines() -> Array:
 	var alive := {}
 	for u in st.units:
 		if u.side == 1 and (players() == 1 or u.owner == me + 1):
-			if not alive.has(u.name): alive[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at}
+			if not alive.has(u.name): alive[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at, "el": Sim.elementOf(u)}
 			alive[u.name].n += 1
 	var names := []
 	for k in log: if not names.has(k): names.append(k)
@@ -783,7 +785,7 @@ func seen_lines() -> Array:
 		var i = log.get(k, alive.get(k))
 		var boss: bool = st.get("lord") != null and st.lord.name == k   # he came once and stays
 		out.append({"name": k, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[k].n) if log.has(k) else 0), "lane": int(alive[k].n) if alive.has(k) else 0,
-			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at})
+			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el})
 	return out
 
 func scouted() -> Array:
@@ -874,7 +876,7 @@ func unit_info() -> Dictionary:
 	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
 	for w in trait_words(u.traits):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
-	return {"name": u.name, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
+	return {"name": u.name, "element": Sim.elementOf(u), "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u)}
 

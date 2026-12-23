@@ -1341,7 +1341,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	if side.spawnTally != null:
 		tally(side.spawnTally, u)
 	if not side.spawnLog.has(u.name):
-		side.spawnLog[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at}
+		side.spawnLog[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at, "el": u.se}
 	side.spawnLog[u.name].n += 1
 	side.sent += 1
 	if fightsAir(u): side.sentAir += 1
@@ -1687,6 +1687,32 @@ static func credit(as_: SideState, u: Unit, d: float) -> void:
 		if a != null:
 			a.supDone += d * (B / (1 + B)) * (x[1] / raw)
 
+# ---------- elements ----------
+# Elements beat each other in a ring (Evan, 2026-12-22: "Elements should have a rock paper scissors effect but only maybe plus or
+# minus 20 percent"; the ring is GD.ELEMENT_RING): what damage of element a is multiplied by when it hits a unit of element b.
+# null or "" is no element.
+static func matchup(a, b) -> float:
+	if a == null or b == null: return 1.0
+	if GD.BEATS.get(a) == b: return 1 + C("elementEdge")
+	if GD.BEATS.get(b) == a: return 1 - C("elementEdge")
+	return 1.0
+
+# a unit's element in the ring. The last boss himself has none: his se is only his look
+static func elementOf(u: Unit):
+	return null if u.lord else u.se
+
+# how units of an element do against an army (a tally): (what their damage is multiplied by, how much longer they last), on average
+static func elementFit(el, t) -> Vector2:
+	var f := Vector2.ONE
+	if t == null or not (t.n > 0): return f
+	for e in t.el:
+		var w: float = t.el[e] / t.n
+		f.x += w * (matchup(el, e) - 1)
+		f.y += w * (1 / matchup(e, el) - 1)
+	return f
+
+# fl: {direct: a blow that can be dodged, wildfire: Fire's splash, el: the damage's element when it isn't att's ("" for none:
+# damage that is a share of a blow the ring already counted for)}
 static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl: Dictionary) -> float:
 	if tgt.dead or tgt.invT > 0 or tgt.dugT > 0 or amount <= 0:
 		return 0.0
@@ -1702,6 +1728,7 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 		tgt.hit = -0.25
 		return 0.0
 	var m: float = float(GD.TYPE_TABLE[dtype][tgt.at]) if truthy(dtype) else 1.0
+	m *= matchup(fl.el if fl.has("el") else (elementOf(att) if att != null else null), elementOf(tgt))
 	if tgt.vulnT > 0: m *= 1.25
 	if tgt.frozenT > 0: m *= 2
 	if has(ts, "Humans", tgt): m *= bonusC(ts, "Humans", "discipline")
@@ -2027,9 +2054,9 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit) -> void:
 		heal(u, done * float(T.lifesteal))
 		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
 	if melee and truthy(tgt.traits.get("bristle")) and tgt.bristleT > 0 and not u.dead:
-		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {})
+		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {"el": ""})
 	if not melee and truthy(tgt.traits.get("mirror")) and not u.dead:
-		dealDamage(st, tgt, u, done * float(tgt.traits.mirror), null, {})
+		dealDamage(st, tgt, u, done * float(tgt.traits.mirror), null, {"el": ""})
 	if truthy(T.get("peck")):
 		tgt.blindT = 3
 		tgt.blindP = maxf(tgt.blindP, float(T.peck))
@@ -2372,7 +2399,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		z.t -= dt
 		var src = z.by if z.by != null and not z.by.dead else null
 		for e in nearestN(st, z.foe, z, z.r, splashCap, null):
-			dealDamage(st, src, e, z.dps * dt, null, {})
+			dealDamage(st, src, e, z.dps * dt, null, {"el": elementOf(z.by)})
 		z.fxT -= dt
 		if z.fxT <= 0:
 			z.fxT = 0.6
@@ -2435,11 +2462,11 @@ static func tick(st: Dictionary, dt: float) -> void:
 			continue
 		if u.burnT > 0:
 			u.burnT -= dt
-			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {})
+			dealDamage(st, u.burnBy if u.burnBy != null and not u.burnBy.dead else null, u, u.burnDps * dt, null, {"el": elementOf(u.burnBy)})   # still its element once whoever lit it has fallen
 			if u.dead: continue
 		if u.dotT > 0:
 			u.dotT -= dt
-			dealDamage(st, u.dotBy if u.dotBy != null and not u.dotBy.dead else null, u, u.dotDps * dt, null, {})
+			dealDamage(st, u.dotBy if u.dotBy != null and not u.dotBy.dead else null, u, u.dotDps * dt, null, {"el": ""})   # a share of the blow
 			if u.dead: continue
 		if u.trBeast and truthy(u.traits.get("meltdown")):
 			# Meltdown: below its mark it hits harder and burns itself down
@@ -2727,13 +2754,15 @@ static func passes(a: Unit, b: Unit) -> bool:
 # ---------- round end, income ----------
 static func newTally() -> Dictionary:
 	return {"dmg": zeroTypes(), "armor": {"Unarmored": 0.0, "Light": 0.0, "Medium": 0.0, "Heavy": 0.0},
-		"kind": {"melee": 0.0, "ranged": 0.0, "caster": 0.0, "siege": 0.0, "flying": 0.0}, "fly": 0.0, "n": 0.0}
+		"kind": {"melee": 0.0, "ranged": 0.0, "caster": 0.0, "siege": 0.0, "flying": 0.0}, "el": {}, "fly": 0.0, "n": 0.0}
 
 static func tally(t: Dictionary, u: Unit) -> void:
 	var w = u.maxHp * (u.dmg / u.ivl)
 	t.dmg[u.dt] += w
 	t.armor[u.at] += w
 	t.kind[u.kind] = t.kind.get(u.kind, 0.0) + w
+	var el = elementOf(u)
+	if el != null: t.el[el] = t.el.get(el, 0.0) + w
 	if u.flying: t.fly += w
 	t.n += w
 
@@ -2745,7 +2774,7 @@ static func armyValue(st: Dictionary, si: int) -> float:
 	return v
 
 static func _addTally(t: Dictionary, x: Dictionary) -> void:
-	for k in ["dmg", "armor", "kind"]:
+	for k in ["dmg", "armor", "kind", "el"]:
 		for j in x[k]:
 			t[k][j] = t[k].get(j, 0.0) + x[k][j]
 	t.fly += x.fly
@@ -2819,7 +2848,8 @@ static func aiScore(st: Dictionary, def: Dictionary, info, ei: int = 1) -> float
 				off += (info.armor[a] / info.n) * float(GD.TYPE_TABLE[def.unit.dt][a])
 			for d in DTYPES:
 				de += (info.dmg[d] / info.n) / float(GD.TYPE_TABLE[d]["Unarmored" if side.twists.has("rust") else def.unit.at])
-			s += 10 * (off + de - 2)
+			var ring := Vector2.ONE + C("aiElements") * (elementFit(def.element, info) - Vector2.ONE)   # Evan, 2026-12-22: "Make sure the ai gets updated to choose elements by counters"
+			s += 10 * (off * ring.x + de * ring.y - 2)
 			var fly: float = info.fly / info.n
 			var air: bool = def.unit.kind == "ranged" or def.unit.kind == "caster" or def.unit.kind == "flying" or truthy(def.unit.traits.get("reach"))
 			if fly > 0.25:
@@ -2890,6 +2920,7 @@ static func seenBase(st: Dictionary):
 			t.dmg[u.dt] += w
 			t.armor[u.at] += w
 			t.kind[u.kind] = t.kind.get(u.kind, 0.0) + w
+			t.el[b.def.element] = t.el.get(b.def.element, 0.0) + w
 			if u.kind == "flying": t.fly += w
 			t.n += w
 	return t if t.n > 0 else null
