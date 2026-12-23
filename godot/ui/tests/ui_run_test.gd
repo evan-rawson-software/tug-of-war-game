@@ -97,6 +97,7 @@ func _go() -> void:
 		await pad_overlays()
 		await pad_picks()
 		await pad_back()
+		await pad_held()
 		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
 		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
 	# the screens that only open from menus
@@ -1052,6 +1053,43 @@ func pad_back() -> void:
 		elif badge.is_empty(): ok(is_instance_valid(s) and paused == s.can_pause(), "pad: B on %s, without a badge, opens the menu or does nothing" % name)
 		else: ok(not paused and not is_instance_valid(s), "pad: B on %s does what its badge says (%s)" % [name, badge[0]])
 		main.overlays_close_all()
+	root.get_node("GameSettings").pad_mode = false
+	main.to_title(); await frames(3)
+
+# held, the D-pad and the left stick repeat; a stick that trembles while it is held doesn't step by itself, and a slider keeps
+# its own pace
+func pad_held() -> void:
+	var s := await pad_screen("start_shop")
+	for how in ["D-pad", "stick"]:
+		s._shelf.tile(0).grab_focus(); await frames(1)
+		var seen := [0]
+		var count := func(_c): seen[0] += 1
+		root.gui_focus_changed.connect(count)
+		var ev := func(v: float) -> void:
+			var e: InputEvent
+			if how == "D-pad": e = InputEventJoypadButton.new(); e.button_index = JOY_BUTTON_DPAD_RIGHT; e.pressed = v > 0
+			else: e = InputEventJoypadMotion.new(); e.axis = JOY_AXIS_LEFT_X; e.axis_value = v
+			Input.parse_input_event(e)
+		ev.call(0.9); await frames(1)
+		if how == "stick": for i in 12: ev.call(0.9 - 0.05 * (i % 9)); await frames(1)
+		ok(seen[0] == 1, "pad: pushing the %s is one step (%d)" % [how, seen[0]])
+		await create_timer(1.0).timeout
+		ok(seen[0] >= 4 and seen[0] <= 9, "pad: holding the %s repeats (%d steps in a second)" % [how, seen[0]])
+		ev.call(0.0); await frames(2)
+		var n: int = seen[0]
+		await create_timer(0.7).timeout
+		ok(seen[0] == n, "pad: letting the %s go stops it" % how)
+		root.gui_focus_changed.disconnect(count)
+	main.open_settings(); await frames(3)
+	var sl: HSlider = main.top_overlay().find_children("*", "HSlider", true, false)[1]
+	var vol := sl.value
+	sl.value = 20; sl.grab_focus()
+	var e := InputEventJoypadButton.new(); e.button_index = JOY_BUTTON_DPAD_RIGHT; e.pressed = true
+	Input.parse_input_event(e); await create_timer(1.0).timeout
+	e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); await frames(2)
+	ok(sl.value > 22 and sl.value < 45, "pad: holding right moves a slider on (%d)" % sl.value)
+	sl.value = vol
+	main.overlays_close_all()
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 

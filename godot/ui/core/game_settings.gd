@@ -27,6 +27,7 @@ var loaded := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(preload("res://godot/ui/core/pad_repeat.gd").new())
 	load_all()
 
 func load_all() -> void:
