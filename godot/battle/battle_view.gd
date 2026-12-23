@@ -196,7 +196,7 @@ func _gate(st: Dictionary, rdt: float) -> void:
 	var x0: float = L.TOWER_X[0] + 3.0
 	var wide: float = st.get("laneHalf", L.LANE_HALF) * L.SZ
 	var a := lerpf(x1, x0, was / GATE_TIME); var b := lerpf(x1, x0, _gate_t / GATE_TIME)
-	for i in (3 if fx.calm else 9):
+	for i in ceili((_gate_t - was) * (90.0 if fx.calm else 420.0)):
 		var p := Vector3(lerpf(a, b, randf()), 0.3 + randf() * 0.6, (randf() * 2.0 - 1.0) * wide)
 		fx.flash(p, Color("#ff8a2e") if randf() < 0.7 else Color("#ffd27a"), 1.6 + randf() * 1.6, 0.45)
 		fx.ember(p, Color("#ffb04a"), Vector3(-1.5, 2.0 + randf() * 2.0, 0), 1.0 + randf() * 0.6, 0.1)

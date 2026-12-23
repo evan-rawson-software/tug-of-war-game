@@ -31,6 +31,9 @@ func run() -> bool:
 	for e in JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/index.json")): only_v2[e.slug] = true
 	for u in GD.BUILDINGS.filter(func(b): return b.get("unit") != null).map(func(b): return b.unit) + GD.SUMMONS.values():
 		var s: String = u.name.to_lower().replace(" ", "_")
+		if BU.MODEL.has(s):   # drawn with another unit's model
+			ok(BU.MODEL[s] in index and bu.slug_of(u) == s, u.name + " borrows a model that isn't there")
+			continue
 		units[s] = u
 		if only_v2.has(s):
 			ok(FileAccess.file_exists(dir + "/v2/lod/%s.glb" % s), u.name + " has no Warband model, and no Classic one to fall back on")

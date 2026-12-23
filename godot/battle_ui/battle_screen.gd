@@ -380,7 +380,7 @@ func _show_gate() -> void:
 	else: hud.show_banner("A second warband", "Its factions are new", Color("#ffb27a"), 2)
 	if hud.calm: return
 	view.camera.set_build_view(false)
-	view.camera.look_at_point(Vector3(L.TOWER_X[1] - 5.0, 3.5, 0), 0.62)   # he stands below the banner, and the fire runs at you
+	view.camera.look_at_point(Vector3(L.TOWER_X[1] - 4.0, 0, -7.0), 0.55)   # he stands below the banner, and the fire runs at you
 	_frame_wait = -1.0
 	await get_tree().create_timer(2.4).timeout
 	if ctl.is_build() and ctl.st.get("broke", false):

@@ -263,7 +263,7 @@ func kind(slug: String) -> Kind:
 		ap.get_animation("ability").loop_mode = Animation.LOOP_NONE
 		k.ability_len = ap.get_animation("ability").length
 	var meta := _meta(slug) if k.art == "warband" else {}
-	k.hit = minf(k.attack_len, (float(meta.hit) if meta.get("hit") != null else float(HIT.get(slug, roundi(k.attack_len * FPS * 0.4)))) / FPS)
+	k.hit = minf(k.attack_len, (float(meta.hit) if meta.get("hit") != null else float(HIT.get(MODEL.get(slug, slug), roundi(k.attack_len * FPS * 0.4)))) / FPS)
 	k.ability_hit = minf(k.ability_len, float(meta.abilityHit) / FPS) if meta.get("abilityHit") != null else k.ability_len * 0.4
 	var sk: Skeleton3D = n.find_child("Skeleton3D", true, false)
 	for b in LAUNCH:
