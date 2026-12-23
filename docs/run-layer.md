@@ -13,6 +13,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Elite win: a relic, a 1 of 3 building offer with rarer buildings, extra run currency.
 - Any 1 of 3 reward can be skipped for run currency; any offer can be rerolled for run currency, each reroll of the same offer costing more than the last (the price starts over with the next offer). The starting shop has one free reroll per run.
 - Lives: 3. A rest site can give one back (up to 3); nothing else does. Losing a normal, elite or mid-run boss battle costs a life and gives a 1 of 3 pick limited to Bronze buildings, one of them always a counter to the armour that beat you. Losing the boss ends the run whatever the lives.
+- The last boss has a second phase (Evan, 2026-12-22: "Do all of them simultaneously", to five ideas of which this is one; then "The Ashen Warlord", over a second base of other factions). When his tower is down to half its life (`CFG.gateAt`, a flame on its bar) the gate bursts: fire takes every unit on the lane, both sides', the round ends there and both sides build again. "Out of the Ashes" (`RUN.BOSS_PHASE`, `Sim.gateBreaks`): The Ashen Warlord comes out himself. What was left of the tower's life is his, the empty tower neither shoots nor can be hurt, and killing him wins. His army's bonuses are not his; Last Stand and Swarm Lord work as before. He uses the Wight's model for now, bigger and in fire and gold.
 - Boss win ends the run (account experience; no in-run reward).
 - Shops: run currency. Sell buildings, relics and tower upgrades (permanent tower starting stats), not building upgrades. Buy buildings from your pool for run currency (buildings can be sold any time between battles).
 - Head starts (Evan, 2026-12-19, "Head start"; they replaced the run's versions A and B): upgrade picks on reward screens, upgrade events and the dedicated upgrade node (the Tempering Anvil, one per visit) make a pool building arrive one level higher in every battle for the rest of the run, as enemy buildings arrive upgraded. They stack on one building up to 2 levels (Evan: "Cap at 2 levels"), so it arrives at level 3 at most. With the Dwarves' Masterwork on top it can arrive at level 4, and then asks for its upgrade path when placed.
@@ -28,7 +29,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 
 - Commanders (passive, unique building, tower change) and choosing one before a run.
 - Difficulty tiers and their modifiers; account experience and unlocks.
-- Boss mechanics beyond the two boss rules, Swarm Lord and Last Stand.
+- Boss mechanics beyond the two boss rules, Swarm Lord and Last Stand, and the last boss's second phase.
 - Everything under "Decided, not built yet" in `docs/design-decisions.md`: the grid inventory and the two new factions.
 
 ## Battle twists

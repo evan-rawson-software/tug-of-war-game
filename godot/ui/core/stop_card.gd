@@ -71,6 +71,9 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				h.name = "Twist"
 				v.add_child(h)
 				_line(h, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [tw.name, tw.text.substr(0, 1).to_upper() + tw.text.substr(1)])
+			if n.type == "boss":
+				var ph: Dictionary = GD.RUN.BOSS_PHASE
+				_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [ph.name, ph.text.substr(0, 1).to_upper() + ph.text.substr(1)])
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
 	else:

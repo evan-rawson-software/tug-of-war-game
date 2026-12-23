@@ -64,6 +64,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
 | `stakesTiles`, `latticeReach`, `loneN`, `loneEvery`, `pennantStep` | The rule relics: Surveyor's Stakes' extra tiles, Lattice Compass's reach (Evan: 2), Lone Banner's extra units and how often, Mixed Ranks Pennant's damage for each kind. |
 | `swarmN`, `swarmHp`, `lastStandAt`, `lastStandDmg` | The boss rules: Swarm Lord's extra units and their health, Last Stand's share of tower life and its damage. Both eased by Evan's "Ease the ramp" (2026-12-19), then partly put back by balance pass 4. |
+| `gateAt` | The last boss's second phase begins when his tower is down to this share of its life. What is left is then the Ashen Warlord's own life; the rest of him is in `SUMMONS.warlord` (its `hp` is not used). |
 | `pathLevel`, `pathGrow`, `pathR` | The level an upgrade path is picked at, what each level after it adds to the path's number, and how near "nearby" is for path effects. |
 | `abNear` | How near an enemy must be before Consecrate, Howl and Bristle fire. |
 | `devotionR`, `consEvery`, `consTime` | Consecrate's reach, wait and length. |
@@ -113,4 +114,4 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 `RUN.TWISTS`: the battle twists of act two (`docs/run-layer.md`). `on` says whether new runs get one, `v` holds its numbers: `tight.start` the open square's side, `ley.row` and `ley.dmg` the row (0 at the back) and the extra damage, `fog.range` the longest range, `scorch.half` and `scorch.hp` the strip's half width and the share of health lost a second, `strike.cost` the upgrade price's factor, `veins.gold` the extra gold, `restless.hp` and `restless.dmg` the skeleton, `banners.n` what each count gains, `crumble.life` the towers' share of life. They don't change the Echoes' rules version, so the training Echoes needn't be made again.
 
-`RUN.NAMES`, `RELICS` and `BOSS_RULES` hold the names and texts. Claude made up the names.
+`RUN.NAMES`, `RELICS`, `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.

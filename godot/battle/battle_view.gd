@@ -123,6 +123,8 @@ func show_battle(st: Dictionary) -> void:
 	field.refresh_art()
 	units.prefetch(st)
 	for tw in field.towers: tw.erase("hp"); tw.erase("chip")
+	_gate_t = -1.0
+	field.towers[1].crystal.visible = true
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:
@@ -147,8 +149,9 @@ func draw(rdt: float) -> void:
 		var sdt := 0.0 if _vclock < 0 else clampf(vclock - _vclock, 0.0, 0.5)
 		if st.phase != "combat": sdt = 0.0 if not ticked else sdt
 		_vclock = vclock
-		units.update(st, sdt, a, ticked)
+		units.update(st, sdt, a, ticked, rdt)
 		_towers(st, rdt)
+		if st.get("lord") != null: _gate(st, rdt)
 		fx.update(st, sdt, rdt, _t, units, field.towers)
 	fx.end_frame()
 	cpu_usec = Time.get_ticks_usec() - t0
@@ -180,6 +183,30 @@ func _animate_scenery(rdt: float) -> void:
 		tw.crystal.position.y = 9.75 * 0.8 + sin(t * 2 + i) * 0.1
 		tw.hmat.albedo_color.a = 0.22 + 0.08 * sin(t * 3 + i)
 		i += 1
+
+# the last boss's gate bursts (Sim.gateBreaks): his tower blows open, and the fire runs down the lane to your end
+const GATE_TIME := 1.1
+var _gate_t := -1.0
+func _gate(st: Dictionary, rdt: float) -> void:
+	var tw: Dictionary = field.towers[1]
+	var x1: float = L.TOWER_X[1]
+	if _gate_t < 0:
+		_gate_t = 0.0
+		tw.crystal.visible = false   # his tower stands empty
+		fx.flash(Vector3(x1 - 1.0, 2.5, 0), Color("#ffb45a"), 6.0 if fx.calm else 15.0, 0.6)
+		fx.sparks(Vector3(x1 - 1.0, 2.0, 0), Color("#ff9a3c"), 40, 9.0, 1.2, 0.2)
+		fx.puffs(Vector3(x1 - 1.0, 1.0, 0), Color("#5a4a44"), 14, 1.6, 1.8, 2.0, 2.0, 0.6)
+	if _gate_t >= GATE_TIME: return
+	var was := _gate_t
+	_gate_t = minf(GATE_TIME, _gate_t + minf(rdt, 0.05))
+	var x0: float = L.TOWER_X[0] + 3.0
+	var wide: float = st.get("laneHalf", L.LANE_HALF) * L.SZ
+	var a := lerpf(x1, x0, was / GATE_TIME); var b := lerpf(x1, x0, _gate_t / GATE_TIME)
+	for i in ceili((_gate_t - was) * (90.0 if fx.calm else 420.0)):
+		var p := Vector3(lerpf(a, b, randf()), 0.3 + randf() * 0.6, (randf() * 2.0 - 1.0) * wide)
+		fx.flash(p, Color("#ff8a2e") if randf() < 0.7 else Color("#ffd27a"), 1.6 + randf() * 1.6, 0.45)
+		fx.ember(p, Color("#ffb04a"), Vector3(-1.5, 2.0 + randf() * 2.0, 0), 1.0 + randf() * 0.6, 0.1)
+		if i % 3 == 0: fx.puffs(p, Color("#4a3d38"), 1, 1.0, 1.6, 0.4, 1.2, 0.5)
 
 # the towers: a shake and dust when hit, rubble around the foot below half life, smoke (and embers) when low, a gold
 # stud on the roof for each level

@@ -45,7 +45,7 @@ func open(c, is_standalone: bool) -> void:
 	var towers := HBoxContainer.new(); towers.alignment = BoxContainer.ALIGNMENT_CENTER; towers.add_theme_constant_override("separation", UI.px(40)); v.add_child(towers)
 	towers.add_child(_tower_box("Your team's tower" if ctl.players() > 1 else "Your tower", r.you, 0))
 	var rl := UI.label("Round %d" % r.round, 22, INK, "display"); rl.size_flags_vertical = Control.SIZE_SHRINK_CENTER; towers.add_child(rl)
-	towers.add_child(_tower_box("Enemy tower", r.enemy, 1))
+	towers.add_child(_tower_box(r.boss if r.boss != "" else "Enemy tower", r.enemy, 1))
 	if r.beat != "":
 		var b := UI.rich(18, Color("#7a2318")); b.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER; b.custom_minimum_size.x = w - UI.px(80)
 		b.text = "[b]What beat you:[/b] " + r.beat

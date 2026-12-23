@@ -8,6 +8,7 @@ const INK := Color(0.137, 0.11, 0.149, 0.9)
 const TRACK := Color("#4a3f4e")
 const CREAM := Color("#f1e6cf")
 const GOLD := Color("#d9a441")
+const GD := preload("res://godot/sim/game_data.gd")
 
 var view          # battle_view.gd
 var bar_scale := 1.0
@@ -36,7 +37,8 @@ func _grad(pts: PackedVector2Array, y0: float, h: float, c: Array) -> PackedColo
 		out.append(c[0].lerp(c[1], k / 0.45) if k < 0.45 else c[1].lerp(c[2], (k - 0.45) / 0.55))
 	return out
 
-func bar(cx: float, by: float, w: float, h: float, f: float, chip: float, side: int, big: bool) -> void:
+# notch: where the last boss's gate bursts, on his tower's bar
+func bar(cx: float, by: float, w: float, h: float, f: float, chip: float, side: int, big: bool, notch := 0.0) -> void:
 	var x0 := roundf(cx - w / 2); var y0 := roundf(by - h); var o := 2.0 if big else 1.0
 	draw_colored_polygon(pill(x0 - o, y0 - o, w + 2 * o, h + 2 * o), INK)
 	draw_colored_polygon(pill(x0, y0, w, h), TRACK)
@@ -52,6 +54,23 @@ func bar(cx: float, by: float, w: float, h: float, f: float, chip: float, side: 
 		var rim := pill(x0 - o - 0.5, y0 - o - 0.5, w + 2 * o + 1, h + 2 * o + 1)
 		rim.append(rim[0])
 		draw_polyline(rim, GOLD, 1.5, true)
+	if notch > 0: flame(self, Vector2(x0 + w * notch, y0 + h * 0.5), h * 1.5)
+
+# a small flame on a dark stud: the mark on the last boss's life where his second phase begins
+static func flame(on: CanvasItem, at: Vector2, h: float) -> void:
+	on.draw_circle(at, h * 0.5, INK)
+	on.draw_circle(at, h * 0.43, Color("#5a1e12"))
+	var pts := PackedVector2Array()
+	for q in [[0.05, -0.62], [0.2, -0.22], [0.3, -0.3], [0.32, 0.08], [0.2, 0.32], [0.0, 0.38], [-0.2, 0.32], [-0.32, 0.08], [-0.2, -0.12], [-0.08, -0.2]]: pts.append(at + Vector2(q[0], q[1]) * h)
+	on.draw_colored_polygon(pts, Color("#ff9a2e"))
+	var low := PackedVector2Array()
+	for q in [[0.02, -0.16], [0.14, 0.1], [0.08, 0.28], [-0.08, 0.28], [-0.14, 0.1]]: low.append(at + Vector2(q[0], q[1]) * h)
+	on.draw_colored_polygon(low, Color("#ffe39a"))
+
+# where on the enemy tower's life the gate bursts: 0 when this fight has no second phase, or it has begun
+static func gate_at(st: Dictionary) -> float:
+	var r = st.sides[1].rules
+	return float(GD.CFG.gateAt) if st.get("lord") == null and r is Dictionary and GD.RUN.has("BOSS_PHASE") and r.get(GD.RUN.BOSS_PHASE.id) else 0.0
 
 func _draw() -> void:
 	if view == null or view.state == null: return
@@ -76,6 +95,7 @@ func _draw() -> void:
 			r.hp_f = fr
 			if r.chip_t > 0: r.chip_t -= rdt
 			else: r.chip = maxf(fr, r.chip - rdt * 0.9)
+			if u.lord: continue   # his bar is the tower's, drawn below
 			if fr >= 1.0 and r.chip <= fr: continue
 			var top: float = units.top_of(r) + 0.25
 			var p3 := Vector3(r.x, top, r.z)
@@ -87,13 +107,17 @@ func _draw() -> void:
 	for i in 2:
 		var tw: Dictionary = view.field.towers[i]
 		var p3: Vector3 = tw.top + Vector3(0, 1.35, 0)
+		if i == 1 and st.get("lord") != null:   # the last boss is out: the tower's life is his, and its bar goes with him
+			var r = units.recs.get(st.lord.id)
+			if r == null: continue
+			p3 = Vector3(r.x, units.top_of(r) + 0.6, r.z)
 		if cam.is_position_behind(p3): continue
 		var p := cam.unproject_position(p3)
 		var bw := 54.0 * k
 		if p.x < -40 or p.x > sz.x + 40 or p.y > sz.y + 40: continue
 		var sd = st.sides[i]
 		var f: float = clampf(sd.towerHp / sd.towerMaxHp, 0.0, 1.0)
-		bar(clampf(p.x, bw / 2 + 6, sz.x - bw / 2 - 6), maxf(14.0, p.y), bw, roundf(6 * minf(1.4, k)), f, maxf(f, tw.get("chip", f)), i, true)
+		bar(clampf(p.x, bw / 2 + 6, sz.x - bw / 2 - 6), maxf(14.0, p.y), bw, roundf(6 * minf(1.4, k)), f, maxf(f, tw.get("chip", f)), i, true, gate_at(st) if i == 1 else 0.0)
 	# the banner: Victory or Defeat at the end, Paused between rounds
 	var banner := ""
 	if st.phase == "over" and view.show_banner: banner = "Victory" if st.winner == 0 else "Defeat"

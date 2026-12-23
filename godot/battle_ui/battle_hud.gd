@@ -817,6 +817,7 @@ func refresh(_force := false) -> void:
 	strip_panel.visible = build and (strip_txt.visible or hint_txt.visible)
 	_cmd_refresh()
 	_mid_refresh()
+	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()
 	_speed_refresh()
 	_prompts_refresh()
@@ -846,7 +847,7 @@ func _round_refresh() -> void:
 		timer_bar.queue_redraw()
 	else:
 		round_title.text = "Victory" if st.winner == 0 else "Defeat"
-		round_sub.text = "Enemy tower destroyed" if st.winner == 0 else ("You quit" if st.get("quit", false) else ("Your team's tower destroyed" if ctl.players() > 1 else "Your tower destroyed"))
+		round_sub.text = ("%s has fallen" % st.enemy.name if st.get("lord") != null else "Enemy tower destroyed") if st.winner == 0 else ("You quit" if st.get("quit", false) else ("Your team's tower destroyed" if ctl.players() > 1 else "Your tower destroyed"))
 		timer_bar.visible = false
 
 func _speed_refresh() -> void:
@@ -878,6 +879,7 @@ func frame(dt: float) -> void:
 		var sd = st.sides[i]
 		var f: float = clampf(sd.towerHp / sd.towerMaxHp, 0, 1)
 		var bar = bar_you if i == 0 else bar_foe
+		if i == 1: bar.notch = Overlay.gate_at(st)
 		bar.set_value(f, dt)
 		var lbl: Label = hp_you if i == 0 else hp_foe
 		lbl.text = "%s / %s" % [ctl.fmt(maxf(0, ceilf(sd.towerHp))), ctl.fmt(sd.towerMaxHp)]
@@ -1007,6 +1009,7 @@ class Bar extends Control:
 	var f := 1.0
 	var chip := 1.0
 	var _chip_t := 0.0
+	var notch := 0.0   # where the last boss's gate bursts
 	func set_value(v: float, dt: float) -> void:
 		if v < f - 1e-4: _chip_t = 0.35
 		if v > chip: chip = v
@@ -1034,6 +1037,7 @@ class Bar extends Control:
 			for q in range(1, 4): draw_rect(Rect2(roundf(w * q / 4.0), 0, 1, h), Color(0.137, 0.11, 0.149, 0.45))
 		var rim := Overlay.pill(-2.5, -2.5, w + 5, h + 5); rim.append(rim[0])
 		draw_polyline(rim, Color("#d9a441"), 1.5, true)
+		if notch > 0: Overlay.flame(self, Vector2(w * notch, h * 1.1), h * 1.1)   # under the numbers
 
 # a tower's crest: a shield in the side's colour with a tower glyph
 class Crest extends Control:
