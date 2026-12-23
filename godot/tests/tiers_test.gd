@@ -136,6 +136,13 @@ func _weary() -> bool:
 	ok(play.call(late, [10.0, 0.0]).size() == 2 and Run.resting(r) == r.pool[0].key, "then it is back")
 	Run.shopSell(r, r.pool[0].key)
 	ok(Run.resting(r) == null, "a sold building doesn't rest")
+	at_stop(r, late, ["h_fire", "h_earth", "e_earth"])
+	play.call(late, [50.0, 10.0, 0.0])
+	ok(Run.resting(r) == r.pool[0].key, "it sits out while another sends units")
+	r.phase = "map"
+	ok(Run.shopSell(r, r.pool[1].key) and Run.resting(r) == null, "with the other sold it doesn't")
+	r.phase = "loadout"
+	ok(Run.battleSetup(r, r.pool.map(func(e): return e.key)).playerIds.size() == 2, "and comes to the battle")
 	at_stop(r, late, ["h_fire"])
 	play.call(late, [50.0])
 	ok(Run.resting(r) == null, "your only spawner never rests")

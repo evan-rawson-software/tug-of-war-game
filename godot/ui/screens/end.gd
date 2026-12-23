@@ -65,7 +65,8 @@ func enter(o := {}) -> void:
 	var cols := 4 if n <= 16 else 5
 	var pw := int((142 if cols == 4 else 116) * ts)   # wider with larger text, so no name breaks inside a word
 	var rv := Kit.vbox(10)
-	_board(rv, 60, cols * (pw + 8) + 74, false)
+	var deck_w := cols * (pw + 8) + 74
+	_board(rv, 60, deck_w, false)
 	rv.add_child(Kit.label("Inventory", "InkHeading"))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -100,13 +101,13 @@ func enter(o := {}) -> void:
 		_new.custom_minimum_size = Vector2(360, 76)
 		action_bar([_new])
 		return
-	if int(o.get("opened", 0)) > 0: _opened(int(o.opened))
+	if int(o.get("opened", 0)) > 0: _opened(int(o.opened), deck_w)
 	_new = Kit.btn("New run", "gold", main.start_new, "main")
 	_new.custom_minimum_size = Vector2(300, 76)
 	action_bar([Kit.btn("Main menu", "", main.to_title, "back"), _new])
 
-# beating the last boss on your highest tier: the next one, between the two boards
-func _opened(tier: int) -> void:
+# beating the last boss on your highest tier: the next one, between the two boards (the deck's, deck_w wide, grows with the text)
+func _opened(tier: int, deck_w: int) -> void:
 	var t: Dictionary = Run.TIERS()[tier - 1]
 	var v := Kit.vbox(12)
 	v.add_child(Kit.label("Unlocked", "Sub", false, HORIZONTAL_ALIGNMENT_CENTER))
@@ -116,9 +117,13 @@ func _opened(tier: int) -> void:
 	v.add_child(Kit.spacer(0, 8))
 	var p := Kit.panel("DarkFrame", v)
 	p.name = "Unlocked"
-	p.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
-	p.offset_left = 610; p.offset_right = 1090; p.offset_top = 330
-	add_child(p)
+	p.custom_minimum_size.x = mini(480, 1920 - 60 - deck_w - 540 - 40)
+	var mid := Kit.vbox(0, [p])
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	mid.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mid.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	mid.offset_left = 540; mid.offset_right = -60 - deck_w; mid.offset_top = 330
+	add_child(mid)
 	if not Kit.calm():
 		p.modulate.a = 0
 		create_tween().tween_property(p, "modulate:a", 1.0, 0.5).set_delay(0.6)

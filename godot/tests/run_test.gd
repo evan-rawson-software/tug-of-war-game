@@ -411,7 +411,7 @@ func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
 	var st := Sim.newBattle(ids, setup.enemy, setup.opts)
 	ok(st.sides[0].towerMaxHp == GD.CFG.towerHp + r.tower.hp, "the tower's starting life")
 	for k in me.tagBonus: ok(st.sides[0].counts.get(k, 0) >= me.tagBonus[k], "a tag relic counts")
-	ok(Run.finishBattle(r, g.next() < 0.8 if forced else _fight(st, g, ids, me.head), st.sides[1]), "finish the battle")
+	ok(Run.finishBattle(r, g.next() < 0.8 if forced else _fight(st, g, ids, me.head)), "finish the battle")
 
 # a real battle; true when it was won
 func _fight(st: Dictionary, g: Value.Rand, ids: Array, head: Dictionary) -> bool:

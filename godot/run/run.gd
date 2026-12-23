@@ -509,9 +509,11 @@ static func rulesAt(run: Dictionary, n: Dictionary) -> Array:
 	if n.type == "boss" and tierRule(run, "twin") != null: return GD.RUN.BOSS_RULES.map(func(r): return r.id)
 	return [n.enemy.rule]
 
-# Weary Champions: the building that sits out the next battle (its pool key), or null
+# Weary Champions: the building that sits out the next battle (its pool key), or null. Once the others that send units are sold it
+# fights after all
 static func resting(run: Dictionary):
-	return run.get("resting") if entry(run, run.get("resting")) != null else null
+	var key = run.get("resting")
+	return key if entry(run, key) != null and run.pool.any(func(e): return e.key != key and isSpawner(e.id)) else null
 # mine: your side when the battle ended. Your last other spawner never leaves you without one
 static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
 	if tierRule(run, "weary") == null: return

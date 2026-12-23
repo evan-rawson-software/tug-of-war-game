@@ -33,9 +33,8 @@ func enter(_d := {}) -> void:
 		"loss": ["Defeat", ""],
 	}.get(o.kind, ["Reward", ""])
 	var col := make_column(10)
-	col.add_child(Kit.ribbon(head[0], head[1], {"loss": "blue"}.get(o.kind, "red")))
-	var got := _gained(o)
-	if got: col.add_child(centered(got))
+	# what you won sits beside the ribbon: under it, it would cover the prizes on the pedestals
+	col.add_child(Kit.ribbon(head[0], head[1], {"loss": "blue"}.get(o.kind, "red"), _gained(o)))
 	col.add_child(Kit.spacer(0, 0, true))
 	_box = make_inspector()
 	# an elite win: pick one of the relics first (owner's decision after the tenth playtest, "Pick of three")
@@ -150,8 +149,7 @@ func _gained(o: Dictionary) -> Control:
 		var e = Run.entry(main.run, k)
 		if e != null: h.add_child(Kit.chip(main.pictures.picture(Run.defFor(e)), "Lv %d" % (1 + Run.headOf(e)), "Subhead", 52, Run.defFor(e).name))
 	if g.get("relic") != null:
-		var r = Run.RELIC(g.relic)
-		h.add_child(Kit.chip(Icons.relic(g.relic, 96), str(r.name) if r else "", "Subhead", 40, Run.describeRelic(g.relic)))
+		h.add_child(Kit.icon(Icons.relic(g.relic, 96), 40, Run.describeRelic(g.relic)))
 	return Kit.panel("Shade", h) if h.get_child_count() else null
 
 func _crown(b: Button) -> Button:

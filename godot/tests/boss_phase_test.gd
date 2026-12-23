@@ -13,6 +13,7 @@ func run() -> bool:
 		_he_falls(rule)
 	_empty_tower()
 	for rule in ["laststand", "swarm laststand"]: _last_stand(rule)
+	_the_report()
 	return true
 
 func battle(phase: String, rule := "") -> void:
@@ -106,3 +107,24 @@ func _last_stand(rule: String) -> void:
 	empty_lane()
 	Sim.tick(st, GD.CFG.dt)
 	ok(Sim.lastStand(st, foe) == GD.CFG.lastStandDmg, "and comes when he is down to it")
+
+# the battle report lists him among his buildings, by damage
+func _the_report() -> void:
+	var c = load("res://godot/battle_ui/battle_controller.gd").new()
+	var setup: Dictionary = c.sample_setup(3)
+	setup.opts.enemy = {"rules": {"warlord": true}}
+	c.start(setup, {})
+	st = c.st; you = st.sides[0]; foe = st.sides[1]
+	ok(c.report().erows.size() == foe.placed.size(), "no row for him while his gate stands")
+	break_gate()
+	empty_lane()
+	foe.placed[0].dmgDone = 40.0; foe.placed[0].kills = 1
+	unit(0, st.lord.pos - 2.0, {"hp": 50.0})
+	unit(0, st.lord.pos - 3.0)
+	for i in 100: if st.phase == "combat": Sim.tick(st, GD.CFG.dt)
+	st.phase = "over"; st.winner = 1
+	var rows: Array = c.report().erows
+	ok(rows.size() == foe.placed.size() + 1 and rows[0].name == st.lord.name, "the last boss heads the list")
+	ok(rows[0].dmg > 40.0 and near(rows[0].dmg, st.lord.dmgDone) and rows[0].kills == 1, "with his own damage and kills")
+	ok(range(1, rows.size()).all(func(i): return rows[i].dmg <= rows[i - 1].dmg), "by damage")
+	ok(c.report().beat.begins_with("Most of the damage came from %s and " % st.lord.name), "what beat you counts him once: " + c.report().beat)

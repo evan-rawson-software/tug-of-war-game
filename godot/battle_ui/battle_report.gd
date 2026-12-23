@@ -8,6 +8,7 @@ extends Control
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const Board := preload("res://godot/battle_ui/base_board.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
 
 signal left(action: String)
 
@@ -144,7 +145,7 @@ func _grouped(rows: Array) -> Array:
 		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "tip": []}
 		var g: Dictionary = by[r.name]
 		g.n += 1; g.dmg += float(r.dmg); g.kills += int(r.kills); g.sup += float(r.sup)
-		g.tip.append("Level %d" % r.level + (", %s" % r.path_name if r.path != null else ""))
+		if r.level: g.tip.append("Level %d" % r.level + (", %s" % r.path_name if r.path != null else ""))
 	var out := by.values()
 	out.sort_custom(func(a, b): return a.dmg > b.dmg)
 	return out
@@ -164,7 +165,8 @@ func _table(rows: Array) -> Control:
 	for r in rows:
 		var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(8)); h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.tooltip_text = "\n".join(r.tip); h.mouse_filter = Control.MOUSE_FILTER_PASS
-		if pics: h.add_child(_icon(pics.picture(r.def), 38))
+		if r.def.is_empty(): h.add_child(_icon(Icons.badge("boss", 96), 38))   # the last boss himself: his mark on the map
+		elif pics: h.add_child(_icon(pics.picture(r.def), 38))
 		var nm := UI.label(r.name + (" ×%d" % r.n if r.n > 1 else ""), 17, INK, "bold")
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		nm.clip_text = true; nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
