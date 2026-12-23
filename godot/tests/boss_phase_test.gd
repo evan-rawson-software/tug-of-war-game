@@ -41,7 +41,7 @@ func empty_lane() -> void:
 func break_gate() -> int:
 	empty_lane()
 	foe.towerHp = foe.towerMaxHp * GD.CFG.gateAt + 10
-	unit(0, 98.0, {"dmg": 5000.0})
+	unit(0, st.laneLen - 2.0, {"dmg": 5000.0})
 	unit(1, 50.0)
 	var r: int = st.round
 	Sim.tick(st, GD.CFG.dt)

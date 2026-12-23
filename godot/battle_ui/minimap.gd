@@ -105,7 +105,10 @@ func _ground_points() -> Array:
 	var b: Rect2 = Board.world_box()
 	var lh: float = (view.field.lane_half if view else L.LANE_HALF) * L.SZ + 0.8
 	return [b.position, Vector2(b.end.x, b.position.y), b.end, Vector2(b.position.x, b.end.y),
-		Vector2(L.TOWER_X[0], -lh), Vector2(L.TOWER_X[0], lh), Vector2(L.TOWER_X[1] + 1.6, -lh), Vector2(L.TOWER_X[1] + 1.6, lh)]
+		Vector2(L.TOWER_X[0], -lh), Vector2(L.TOWER_X[0], lh), Vector2(_tower_x(1) + 1.6, -lh), Vector2(_tower_x(1) + 1.6, lh)]
+
+func _tower_x(i: int) -> float: return L.TOWER_X[0] if i == 0 else (view.field.foe_x if view else L.TOWER_X[1])
+func _len() -> float: return ctl.st.get("laneLen", L.LEN)
 
 # the lane runs from the bottom left up to the top right, as the camera shows it, turned by whatever fits the frame best
 func _fit() -> void:
@@ -129,7 +132,7 @@ func _fit() -> void:
 	for i in 2:
 		var t: TextureRect = _towers[i]
 		t.size = Vector2(h * Pictures.TOWER_PX.x / Pictures.TOWER_PX.y, h)
-		t.position = to_map(L.TOWER_X[i], 0) - Vector2(t.size.x / 2, h * 0.88)
+		t.position = to_map(_tower_x(i), 0) - Vector2(t.size.x / 2, h * 0.88)
 		(t.material as ShaderMaterial).set_shader_parameter("line", size.y / 172.0 * 1.4)
 	_seen = ""
 	_clock = -1.0; _cam_seen = []
@@ -190,7 +193,7 @@ func _find_front(st: Dictionary, dt: float) -> void:
 		for u in st.units:
 			if u.dead: continue
 			var y := clampi(int((u.lat / lh * 0.5 + 0.5) * STRIPS), 0, STRIPS - 1)
-			var x := clampi(int(u.pos * BINS / 100.0), 0, BINS - 1)
+			var x := clampi(int(u.pos * BINS / _len()), 0, BINS - 1)
 			_count[(int(u.side) * STRIPS + y) * BINS + x] += 1.0
 			both[int(u.side)] += 1
 	var on: bool = both[0] > 0 and both[1] > 0
@@ -210,7 +213,7 @@ func _find_front(st: Dictionary, dt: float) -> void:
 			wrong += row[x]
 			if wrong < best - 1e-4: best = wrong; a = x + 1; b = x + 1
 			elif wrong < best + 1e-4 and b == x: b = x + 1
-		goal[y] = clampf((a + b) * 50.0 / BINS, 0.0, 100.0)
+		goal[y] = clampf((a + b) * _len() / 2.0 / BINS, 0.0, _len())
 	if _front.size() != STRIPS or _front_a < 0.05: _front = goal
 	var ease := 1.0 - exp(-dt * 4.0)
 	for y in STRIPS: _front[y] = lerpf(_front[y], goal[y], ease)
@@ -229,11 +232,11 @@ func _draw_marks() -> void:
 	for i in 2:
 		var sd = st.sides[i]
 		var f: float = clampf(float(sd.towerHp) / maxf(1.0, float(sd.towerMaxHp)), 0, 1)
-		var r := Rect2(to_map(L.TOWER_X[i], 0) + Vector2(-13, 6) * e, Vector2(26, 4) * e)
+		var r := Rect2(to_map(_tower_x(i), 0) + Vector2(-13, 6) * e, Vector2(26, 4) * e)
 		_marks.draw_rect(r.grow(1.2 * e), Color("#140c10"))
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y)), UI.hp_grad(i)[1])
 		_marks.draw_rect(Rect2(r.position, Vector2(r.size.x * f, r.size.y * 0.4)), UI.hp_grad(i)[0])
-		if _hurt[i] > 0.0: _put(MARK.ring, to_map(L.TOWER_X[i], 0), (34 + 14 * (1.0 - _hurt[i] / HURT)) * e, Color(cols[1 - i].lightened(0.4), _hurt[i] / HURT))
+		if _hurt[i] > 0.0: _put(MARK.ring, to_map(_tower_x(i), 0), (34 + 14 * (1.0 - _hurt[i] / HURT)) * e, Color(cols[1 - i].lightened(0.4), _hurt[i] / HURT))
 	# units: those on foot, then those in the air over their shadows, then whoever wears a crown
 	var air := []
 	var crowned := []
@@ -243,7 +246,7 @@ func _draw_marks() -> void:
 		if u.dead: continue
 		if u.lord or u.champion or is_same(u, headsman): crowned.append(u); continue
 		if u.flying: air.append(u); continue
-		_put(int(u.side), _xf * Vector2((u.pos - 50.0) * L.SX, u.lat * L.SZ), dot * _bulk(u) * AS_BIG[int(u.side)], cols[int(u.side)])
+		_put(int(u.side), to_map(L.wx(u.pos), L.wz(u.lat)), dot * _bulk(u) * AS_BIG[int(u.side)], cols[int(u.side)])
 	for u in air:
 		var p := to_map(L.wx(u.pos), L.wz(u.lat))
 		_put(MARK.shadow, p + Vector2(0, 2) * e, dot * 1.1)
@@ -307,7 +310,7 @@ func _draw_front(st: Dictionary, cols: Array, e: float) -> void:
 		var f := _front[0] if i == 0 else (_front[STRIPS - 1] if i == STRIPS else (_front[i - 1] + _front[i]) / 2.0)
 		var z := (float(i) / STRIPS * 2.0 - 1.0) * lh
 		line.append(to_map(L.wx(f), z))
-		backs[0].append(to_map(L.wx(maxf(0.0, f - 26.0)), z)); backs[1].append(to_map(L.wx(minf(100.0, f + 26.0)), z))
+		backs[0].append(to_map(L.wx(maxf(0.0, f - 26.0)), z)); backs[1].append(to_map(L.wx(minf(_len(), f + 26.0)), z))
 	for sd in 2:
 		var near := Color(cols[sd], 0.42 * _front_a); var far := Color(cols[sd], 0.0)
 		for i in STRIPS:

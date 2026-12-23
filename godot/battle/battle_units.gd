@@ -520,7 +520,7 @@ func _aim(r: Rec, u) -> void:
 		r.in_r = Vector2(tg.pos - u.pos, tg.lat - u.lat).length() <= u.rng + 0.05
 		r.tg_pos = spot(Vector3(tg.pos, tg.lat, 1 if tg.flying else 0), u.side)
 	else:
-		var tp := 100.0 if u.side == 0 else 0.0
+		var tp := L.LEN + (foe_x - L.TOWER_X[1]) / L.SX if u.side == 0 else 0.0
 		r.in_r = absf(tp - u.pos) <= u.rng + 0.05
 		r.tg_pos = spot(Vector3(tp, u.lat, 2), u.side)
 	var dy := wrapf(want - r.yaw, -PI, PI)
@@ -532,8 +532,9 @@ func death_of(r: Rec) -> float: return LORD_DEATH if r.boss else float(DEATH[r.t
 
 var _lordless := false          # the last frame drew this battle, and the last boss wasn't out yet
 # where on the screen's lane an attack goes; at: as the rules keep it in Unit.struck
-static func spot(at: Vector3, side: int) -> Vector3:
-	if at.z == 2: return Vector3(L.TOWER_X[1 - side] - (1.2 if side == 0 else -1.2), 2.8, L.wz(at.y) * 0.3)
+var foe_x: float = L.TOWER_X[1]   # where the enemy's tower stands
+func spot(at: Vector3, side: int) -> Vector3:
+	if at.z == 2: return Vector3((foe_x if side == 0 else L.TOWER_X[0]) - (1.2 if side == 0 else -1.2), 2.8, L.wz(at.y) * 0.3)
 	return Vector3(L.wx(at.x), 2.4 if at.z == 1 else 1.1, L.wz(at.y))
 
 # how far into the next tick the drawing is (0 to 1)

@@ -1,4 +1,5 @@
-# The battle's minimap: everything it has to show is inside its frame, at every size and lane width; a click and a drag look at
+# The battle's minimap: everything it has to show is inside its frame, at every size and every size of lane (co-op's is wider and
+# longer; the enemy's tower, the road and the camera go with it); a click and a drag look at
 # the right spot; its picture of the ground leaves out units, towers and ghosts; the line between the armies lies between
 # them; and it draws through a fight without errors.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/minimap_test.gd
@@ -23,7 +24,7 @@ func _run() -> void:
 	var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
 	var ctl = s.ctl
 	for size in [Vector2i(1920, 1080), Vector2i(1280, 800), Vector2i(3840, 2160)]:
-		for players in [1, 2, 4]:
+		for players in [1, 2, 4, 1]:
 			root.size = size
 			var x: Dictionary = Ctl.sample_setup(7)
 			if players > 1: x.opts["coop"] = range(players - 1).map(func(i): return {"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31 + i), "player": {}, "foe": {}})
@@ -33,7 +34,15 @@ func _run() -> void:
 			var inside := Rect2(Vector2.ZERO, mm.size)
 			ok(mm.size.x > 100 and mm.size.y > 80, what + "it has a size (%s)" % mm.size)
 			var lh: float = ctl.st.get("laneHalf", L.LANE_HALF)
-			for at in [[-3.5, 0.0], [103.5, 0.0], [0.0, lh], [0.0, -lh], [100.0, lh], [100.0, -lh]]:
+			var ln: float = ctl.st.laneLen
+			var foe: Vector3 = s.view.field.towers[1].position
+			ok(is_equal_approx(foe.x, L.wx(ln + 3.5)) and s.view.field.towers[0].position.x == L.TOWER_X[0], what + "the enemy's tower stands at its end of the lane (%s)" % foe)
+			ok((ln > 100.0) == (players > 1), what + "the lane is %s long" % ln)
+			for at in [-20.0, L.wx(50.0), foe.x - 5.0]: ok(minf(s.view.field.edge(at, -1), s.view.field.edge(at, 1)) >= L.wz(lh), what + "the road reaches there")
+			s.view.camera.set_build_view(false, true); s.view.camera.snap()
+			for p in [Vector3(L.TOWER_X[0], 3, 0), foe + Vector3(0, 3, 0), Vector3(foe.x, 0, L.wz(lh)), Vector3(foe.x, 0, L.wz(-lh)), Vector3(L.TOWER_X[0], 0, L.wz(lh))]:
+				ok(Rect2(0, 0, 1, 1).has_point(s.view.camera.battle_point(p)), what + "the camera shows the whole lane (%s)" % p)
+			for at in [[-3.5, 0.0], [ln + 3.5, 0.0], [0.0, lh], [0.0, -lh], [ln, lh], [ln, -lh]]:
 				ok(inside.has_point(mm.to_map(L.wx(at[0]), L.wz(at[1]))), what + "the lane at %s is on it" % str(at))
 			var box: Rect2 = Board.world_box()
 			for q in [box.position, box.end, Vector2(box.position.x, box.end.y), Vector2(box.end.x, box.position.y)]: ok(inside.has_point(mm.to_map(q.x, q.y)), what + "your base is on it")

@@ -31,7 +31,10 @@ var _tower_art := ""
 var flames: Array = []        # [Node3D] campfire flames (animated by the view)
 var smokers: Array = []       # [{pos, t}] campfires that smoke
 var lane_half := L.LANE_HALF
+var foe_x: float = L.TOWER_X[1]   # where the enemy's tower stands: further off on co-op's longer lane
+var _yard: MeshInstance3D         # the ring of stones round it
 var road: MeshInstance3D
+var _grass: MeshInstance3D
 var _scenery: MeshInstance3D
 var _lights: Node3D
 var _prop_shadows: MultiMeshInstance3D
@@ -65,7 +68,7 @@ func _build_ground() -> void:
 		road.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_build_road()
 		return
-	var g := MeshInstance3D.new(); g.name = "Grass"
+	var g := MeshInstance3D.new(); g.name = "Grass"; _grass = g
 	var pm := PlaneMesh.new(); pm.size = Vector2(260, 200); pm.subdivide_width = 4; pm.subdivide_depth = 4
 	g.mesh = pm
 	var gm := ShaderMaterial.new(); gm.shader = GROUND_SHADER
@@ -91,6 +94,7 @@ func _build_ground() -> void:
 		y.position = Vector3(x, 0.018, 0)
 		y.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(y)
+		_yard = y
 
 # The lane's edge wanders (Evan, 2026-12-21: "make the edges of the lane look a little less straight"): only ever outward,
 # so the ground units walk on (lat up to lane_half) is always road. edge(x, side): how far from the lane's middle the
@@ -108,7 +112,7 @@ func edge(x: float, side: int) -> float:
 	var out := 3.0 * smoothstep(0.18, 0.85, slow) + 1.1 * (fast - 0.35)
 	var e := lane_half * L.SZ + 0.75 + maxf(0.0, out)
 	# past the towers, where nobody walks, the road narrows to an uneven end
-	var past := smoothstep(L.TOWER_X[1] + 0.8, L.TOWER_X[1] + 6.0, absf(x))
+	var past := smoothstep(0.8, 6.0, maxf(L.TOWER_X[0] - x, x - foe_x))
 	return e * (1.0 - past * (0.30 + 0.35 * fast))
 
 # a flat strip under the lane. Its shader (road.gdshader) lays the painting by world position and fades it raggedly into
@@ -123,21 +127,22 @@ func _build_road() -> void:
 		road.mesh = _floor_mesh(PackedVector3Array([Vector3(-30, 0, -20), Vector3(30, 0, -20), Vector3(-30, 0, 20), Vector3(30, 0, 20)]), up, PackedVector2Array([far, far, far, far]), PackedInt32Array([0, 1, 2, 1, 3, 2]))
 		_paint_road()
 		return
-	var hx: float = L.TOWER_X[1] + 6.2
+	var a0: float = L.TOWER_X[0] - 6.2; var a1: float = foe_x + 6.2
 	var verts := PackedVector3Array(); var nors := PackedVector3Array(); var uvs := PackedVector2Array(); var ind := PackedInt32Array()
-	var cols := 132
+	var cols := roundi(132 * _longer())
 	for i in cols + 1:
-		var x := lerpf(-hx, hx, float(i) / cols)
+		var x := lerpf(a0, a1, float(i) / cols)
 		var a := edge(x, -1) + SKIRT; var b := edge(x, 1) + SKIRT
 		for v in [[-a, 0.0], [-a + 3.0, 3.0], [b - 3.0, 3.0], [b, 0.0]]:
-			verts.append(Vector3(x, 0, v[0])); nors.append(Vector3.UP); uvs.append(Vector2(v[1], hx - absf(x)))
+			verts.append(Vector3(x, 0, v[0])); nors.append(Vector3.UP); uvs.append(Vector2(v[1], minf(x - a0, a1 - x)))
 	for i in cols:
 		for j in 3:
 			var a := i * 4 + j; var b := a + 4
 			ind.append_array([a, b, a + 1, b, b + 1, a + 1])   # clockwise from above: Godot's front
 	var r := Kit.rng(29)
-	for i in 14:
-		var x: float = lerpf(-25.0, 25.0, (i + r.call() * 0.8) / 14.0)
+	var worn := roundi(14 * _longer())
+	for i in worn:
+		var x: float = lerpf(-25.0, foe_x - 1.75, (i + r.call() * 0.8) / worn)
 		var sd := -1 if r.call() < 0.5 else 1
 		var c := Vector2(x, sd * (edge(x, sd) + lerpf(0.9, 2.6, r.call())))
 		var rx: float = lerpf(1.5, 2.8, r.call()); var rz: float = rx * lerpf(0.55, 0.8, r.call())
@@ -160,8 +165,19 @@ func _paint_road() -> void:
 		rm.set_shader_parameter("noise", _noise_tex())
 		rm.render_priority = -10
 		road.material_override = rm
-	(road.material_override as ShaderMaterial).set_shader_parameter("walk", Vector2(L.TOWER_X[1], lane_half * L.SZ + 0.45))
+	(road.material_override as ShaderMaterial).set_shader_parameter("walk", Vector2((foe_x - L.TOWER_X[0]) / 2.0, lane_half * L.SZ + 0.45))
+	_place_floor(road.material_override)
 	road.position.y = 0.012
+
+# the floor's painting (floor.gdshaderinc) is as long as solo's lane: on a longer one its middle comes again, in whole repeats of
+# the paving's pattern, so the enemy's burnt end is still at the enemy's tower
+const PAVING := 20.48
+func _place_floor(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("foe_x", foe_x)
+	m.set_shader_parameter("again", ceilf((foe_x - L.TOWER_X[1] - 3.0) / PAVING) if foe_x > L.TOWER_X[1] + 3.0 else 0.0)
+
+# how much longer this lane is than solo's
+func _longer() -> float: return (foe_x - L.TOWER_X[0]) / (L.TOWER_X[1] - L.TOWER_X[0])
 
 static func _floor_mesh(verts: PackedVector3Array, nors: PackedVector3Array, uvs: PackedVector2Array, ind: PackedInt32Array) -> ArrayMesh:
 	var arr := []; arr.resize(Mesh.ARRAY_MAX)
@@ -189,7 +205,7 @@ func set_scorch(half: float) -> void:
 	m.set_shader_parameter("noise", _noise_tex())
 	m.render_priority = -7      # over the marks attacks leave (battle_scars.gd), so its edges always show
 	_scorch.material_override = m
-	_scorch.position.y = 0.03
+	_scorch.position = Vector3((L.TOWER_X[0] + foe_x) / 2.0, 0.03, 0)
 	_scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_scorch)
 
@@ -227,11 +243,15 @@ func set_base_box(r: Rect2) -> void:
 	_plot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_plot)
 
-# co-op widens the lane: a wider road, and the scenery laid out again
-func set_lane_half(lh: float) -> void:
-	if is_equal_approx(lh, lane_half): return
-	lane_half = lh
+# co-op's lane is wider and longer: a bigger road, the enemy's tower further off, and the scenery laid out again
+func set_lane(lh: float, x1: float) -> void:
+	if is_equal_approx(lh, lane_half) and is_equal_approx(x1, foe_x): return
+	lane_half = lh; foe_x = x1
 	_build_road()
+	_grass.position.x = (x1 - L.TOWER_X[1]) / 2.0
+	_yard.position.x = x1
+	_place_floor(_yard.material_override)
+	towers[1].position.x = x1
 	_seed = -1
 
 # the enemy's tower alone, on a bare field (the unit stage's sieges)
@@ -680,7 +700,9 @@ func build_scenery(seed_value: int) -> void:
 	smokers.clear()
 	var K := Kit.new((seed_value * 2654435761) & 0xFFFFFFFF if seed_value else 7)
 	var r: Callable = K.r
-	var lane_len: float = L.TOWER_X[1] - L.TOWER_X[0] + 6
+	var lane_len: float = foe_x - L.TOWER_X[0] + 6
+	var mid: float = (foe_x + L.TOWER_X[0]) / 2.0
+	var more := _longer()   # as thick with things on a longer lane
 	var used: Array = []
 	var shadows: Array = []   # [x, z, size]
 	var fires: Array = []
@@ -719,7 +741,7 @@ func build_scenery(seed_value: int) -> void:
 	for i in 2:
 		var T := {"main": teams[i]}
 		var sx := -1 if i == 0 else 1
-		var bx: float = L.TOWER_X[i]
+		var bx: float = L.TOWER_X[0] if i == 0 else foe_x
 		for sz in [-1, 1]:
 			put.call(func(): banner(K, T.main), bx - sx * 2.5, sz * (edge(bx - sx * 2.5, sz) + 0.6), 0.5, 0.0 if sz < 0 else PI, 0.0)
 		if i == 0 and base_box.has_area(): continue
@@ -736,22 +758,22 @@ func build_scenery(seed_value: int) -> void:
 	var marks := ["pillar", "pillar", "wall", "stones", "pond", "well", "cart", "hay", "battlefield", "boulder"]
 	for i in range(marks.size() - 1, 0, -1):
 		var j := int(r.call() * (i + 1)); var t = marks[i]; marks[i] = marks[j]; marks[j] = t
-	marks = marks.slice(0, 6)
+	marks = marks.slice(0, roundi(6 * more))
 	var RAD := {"pond": 3.6, "stones": 2.4, "wall": 2.6, "well": 1.3, "cart": 1.6, "hay": 1.0, "pillar": 1.6, "battlefield": 1.2, "boulder": 1.4}
 	for j in marks.size():
 		var m: String = marks[j]
 		var rad: float = RAD[m]
 		var tall := m in ["pillar", "stones", "well", "wall"]   # tall things go on the far side, never hiding units
 		var mk: Callable = Callable(self, m).bind(K)
-		var at: Vector3 = place.call(mk, rad, -span + 6 + j * (2 * span - 12) / 6, -span + 6 + (j + 1) * (2 * span - 12) / 6, rad + 0.6, rad + 6, -1 if tall else 0, rad * 1.4)
+		var at: Vector3 = place.call(mk, rad, mid - span + 6 + j * (2 * span - 12) / marks.size(), mid - span + 6 + (j + 1) * (2 * span - 12) / marks.size(), rad + 0.6, rad + 6, -1 if tall else 0, rad * 1.4)
 		if at == Vector3.INF: continue
 		if m == "hay":
 			for k in 2: place.call(func(): hay(K), 1.0, at.x - 4, at.x + 4, 1, 6, signi(int(signf(at.z))), 1.4)
 		if m == "well" or m == "cart":
 			place.call(func(): fence(K, 5.5), 3.0, at.x - 5, at.x + 5, 4, 9, signi(int(signf(at.z))), 0.0)
 	# a ragged edge on the road: grass tufts and pebbles right on its border
-	for i in 150:
-		var x := lerpf(-span + 3, span - 3, r.call())
+	for i in roundi(150 * more):
+		var x := mid + lerpf(-span + 3, span - 3, r.call())
 		var sd := -1 if r.call() < 0.5 else 1
 		# never in on the ground units walk on
 		var z: float = sd * maxf(lane_half * L.SZ + 0.6, edge(x, sd) + lerpf(-0.7, 0.9, r.call()))
@@ -761,16 +783,16 @@ func build_scenery(seed_value: int) -> void:
 		K.pop()
 	# the lane's edges: rocks, bushes, flowers, mushrooms, stumps
 	var small := ["rocks", "rocks", "bush", "bush", "flowers", "flowers", "mushrooms", "stump"]
-	for i in 40:
+	for i in roundi(40 * more):
 		var m: String = small[int(r.call() * small.size())]
-		place.call(Callable(self, m).bind(K), 0.9, -span, span, 0.5, 5.0, 0, 0.0 if m == "flowers" else 1.2)
+		place.call(Callable(self, m).bind(K), 0.9, mid - span, mid + span, 0.5, 5.0, 0, 0.0 if m == "flowers" else 1.2)
 	# woods further out; on the near side they stay low and far, so the lane stays clear
-	for i in 60:
+	for i in roundi(60 * more):
 		var pick: float = r.call()
 		var mk: Callable = Callable(self, "pine").bind(K) if pick < 0.5 else (Callable(self, "round_tree").bind(K) if r.call() < 0.6 else Callable(self, "birch").bind(K))
 		var near: bool = r.call() < 0.35
-		place.call(mk, 1.3, -span - 6, span + 6, 9.0 if near else 4.0, 20.0 if near else 18.0, 1 if near else -1, 1.8)
-	for i in 8: place.call(Callable(self, "boulder").bind(K), 1.3, -span, span, 5, 15, 0, 1.6)
+		place.call(mk, 1.3, mid - span - 6, mid + span + 6, 9.0 if near else 4.0, 20.0 if near else 18.0, 1 if near else -1, 1.8)
+	for i in roundi(8 * more): place.call(Callable(self, "boulder").bind(K), 1.3, mid - span, mid + span, 5, 15, 0, 1.6)
 	_scenery = MeshInstance3D.new(); _scenery.name = "Scenery"
 	_scenery.mesh = K.bake()
 	add_child(_scenery)

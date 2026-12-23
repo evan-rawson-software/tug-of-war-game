@@ -19,6 +19,7 @@ const DRAG_PX := 12.0              # how far a press may move (pixels at 1080p) 
 const GLIDE := 0.9                 # seconds from one framing to the other
 
 var lane_half := L.LANE_HALF
+var foe_x: float = L.TOWER_X[1]    # where the enemy's tower stands
 var base_box := Rect2(-39.35, -4.35, 8.7, 8.7)   # (x, z) of the player's base; the build view frames it
 var build_k := 0.0                 # 0 battle view, 1 build view
 var build_goal := 0.0
@@ -122,9 +123,9 @@ func _fit(aspect: float) -> void:
 	_aspect = aspect
 	var lw := 2 * (lane_half * L.SZ) + 1.2
 	var pts := []
-	for x in [L.TOWER_X[0] - 1.4, L.TOWER_X[1] + 1.4]:
+	for x in [L.TOWER_X[0] - 1.4, foe_x + 1.4]:
 		for z in [-lw / 2, lw / 2]: pts.append(Vector3(x, 0, z))
-	for x in L.TOWER_X: pts.append(Vector3(x, 6.2, 0))
+	for x in [L.TOWER_X[0], foe_x]: pts.append(Vector3(x, 6.2, 0))
 	_fit_battle = {}
 	var a := 12
 	while a <= 78:
@@ -143,10 +144,23 @@ func _fit(aspect: float) -> void:
 		if _fit_build.is_empty() or f.d < _fit_build.d: _fit_build = f
 		a += 6
 
-func set_lane_half(h: float) -> void:
-	if is_equal_approx(h, lane_half): return
-	lane_half = h
+func set_lane(h: float, x1: float) -> void:
+	if is_equal_approx(h, lane_half) and is_equal_approx(x1, foe_x): return
+	lane_half = h; foe_x = x1
 	refit()
+	far_out = _far_off()
+
+# how much further off it stands to show this whole lane than it would for solo's
+var far_out := 1.0
+func _far_off() -> float:
+	if _fit_battle.is_empty(): refit()
+	if is_equal_approx(lane_half, L.LANE_HALF) and is_equal_approx(foe_x, L.TOWER_X[1]): return 1.0
+	var c := new()
+	c.fov = fov; c.inset = inset; c.base_box = base_box
+	c._fit(_aspect)
+	var out: float = _fit_battle.d / c._fit_battle.d
+	c.free()
+	return out
 
 func set_base_box(r: Rect2) -> void:
 	base_box = r
@@ -177,7 +191,7 @@ func look_at_base() -> void:
 
 func look_at_lane() -> void:
 	zoom = _fit_battle.d / _frame().d
-	centre_on(Vector3((L.TOWER_X[0] + L.TOWER_X[1]) / 2.0, 0, 0))
+	centre_on(Vector3((L.TOWER_X[0] + foe_x) / 2.0, 0, 0))
 
 # the ground the middle of the free part of the screen shows once the view has caught up
 func _looking_at() -> Vector3:
@@ -193,16 +207,17 @@ func battle_point(p: Vector3) -> Vector2:
 
 # the box a side's tower fills there, from its foot to its life bar
 func tower_box(i: int) -> Rect2:
-	var out := Rect2(battle_point(Vector3(L.TOWER_X[i], 4.0, 0)), Vector2.ZERO)
+	var x0: float = L.TOWER_X[0] if i == 0 else foe_x
+	var out := Rect2(battle_point(Vector3(x0, 4.0, 0)), Vector2.ZERO)
 	for x in [-1.6, 1.6]:
 		for z in [-1.6, 1.6]:
-			for y in [0.0, 9.0]: out = out.expand(battle_point(Vector3(L.TOWER_X[i] + x, y, z)))
+			for y in [0.0, 9.0]: out = out.expand(battle_point(Vector3(x0 + x, y, z)))
 	return out
 
 # how far down the lane's near edge is there, at a share of the screen's width
 func lane_edge(x: float) -> float:
 	var z := lane_half * L.SZ + 0.6
-	var a := battle_point(Vector3(L.TOWER_X[0], 0, z)); var b := battle_point(Vector3(L.TOWER_X[1], 0, z))
+	var a := battle_point(Vector3(L.TOWER_X[0], 0, z)); var b := battle_point(Vector3(foe_x, 0, z))
 	return lerpf(a.y, b.y, (x - a.x) / (b.x - a.x))
 
 # skip the smoothing (for screenshots)
@@ -299,13 +314,17 @@ func _el(z: float) -> float:
 func _zoom_max() -> float:
 	return maxf(ZOOM_MAX, 1.1 * _fit_battle.d / _frame().d)
 
+# how far in: as near to the ground on a bigger lane as on solo's
+func _zoom_min() -> float:
+	return ZOOM_MIN / lerpf(far_out, 1.0, build_k)
+
 # the view's centre stays over the lane (a little more room around the ends and the base)
 func _clamp() -> void:
-	zoom = clampf(zoom, ZOOM_MIN, _zoom_max())
+	zoom = clampf(zoom, _zoom_min(), _zoom_max())
 	var at := _looking_at()
 	var hw := lane_half * L.SZ + 3.0
 	var x0: float = minf(L.TOWER_X[0] - 4.0, base_box.position.x)
-	pan.x += clampf(at.x, x0, L.TOWER_X[1] + 4.0) - at.x
+	pan.x += clampf(at.x, x0, foe_x + 4.0) - at.x
 	pan.z += clampf(at.z, -hw, hw) - at.z
 	pan.y = 0
 
@@ -320,7 +339,7 @@ func _ground_at(screen: Vector2) -> Vector3:
 func _zoom_at(screen: Vector2, factor: float) -> void:
 	moved = true
 	var before := _ground_at(screen)
-	zoom = clampf(zoom * factor, ZOOM_MIN, _zoom_max())
+	zoom = clampf(zoom * factor, _zoom_min(), _zoom_max())
 	_zoom = zoom; _pan = pan
 	_apply()
 	var after := _ground_at(screen)

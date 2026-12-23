@@ -155,7 +155,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.5, "laneLengthen": 0, "towerGrow": 0, "foeTowerGrow": 0},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": 0.15, "towerGrow": 1, "foeTowerGrow": 0},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},

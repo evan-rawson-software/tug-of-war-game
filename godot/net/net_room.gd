@@ -2,7 +2,7 @@
 # on top of a transport that only moves packets: enet_transport.gd (Direct IP, LAN, the tests) or
 # steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
 # host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
-#   hello {name}, welcome {p}, lobby {names, code, ready, leaders}, refused {why}, closed, ping, pong, bye, lready {on},
+#   hello {name, v}, welcome {p}, lobby {names, code, ready, leaders}, refused {why}, closed, ping, pong, bye, lready {on},
 #   llead {who}: the commander this player leads with ("" until one is picked)
 # and everything else is passed on through `message` for coop_session.gd.
 # A player silent for SILENT seconds counts as gone (the guests answer every ping).
@@ -18,6 +18,12 @@ signal closed(text: String)                              # guest: the room is go
 signal error(text: String)                               # couldn't open or join
 
 const MAX := 4
+# Every copy fights the same battle by itself, so players need the same rules and numbers: the guest says which it has, and the host
+# turns another version away. Raise the first part when the messages change; the rest follows the game's data and rules
+static var _version := ""
+static func version() -> String:
+	if _version == "": _version = "2.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	return _version
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"
 var PING := 2.0           # seconds between pings
 var SILENT := 15.0        # seconds of silence before a player counts as gone (tests make it shorter)
@@ -132,6 +138,11 @@ func _host_packet(peer: int, b: PackedByteArray) -> void:
 	if debug and m.get("t") != "pong": _dbg("from %s: %s" % [pl.name, str(m.get("t"))])
 	match str(m.get("t", "")):
 		"hello":
+			if str(m.get("v", "")) != version():
+				_send(peer, {"t": "refused", "why": "version"})
+				pl.gone = true   # not _drop: that would hang up before the answer is out
+				get_tree().create_timer(0.5).timeout.connect(_drop_peer.bind(peer))
+				_lobby(); return
 			pl.name = clean_name(str(m.get("name", "")))
 			if pl.name == "Player": pl.name = "Player %d" % (players.find(pl) + 1)
 			_lobby()
@@ -228,7 +239,7 @@ var _my_name := ""
 func _on_connected() -> void:
 	_opened = true
 	_seen = _now()
-	send({"t": "hello", "name": _my_name})
+	send({"t": "hello", "name": _my_name, "v": version()})
 
 func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 	if shut:
@@ -249,7 +260,7 @@ func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 			lobby.emit(names, code, ready_flags, m.get("leaders", []))
 		"refused":
 			shut = true
-			error.emit("That room is full (4 players)." if m.get("why") == "full" else "That room's run has already started.")
+			error.emit({"full": "That room is full (4 players).", "version": "That room runs a different version of the game."}.get(m.get("why"), "That room's run has already started."))
 		"closed":
 			_end("The host closed the room.")
 		_:

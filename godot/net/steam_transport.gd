@@ -8,6 +8,8 @@
 # Not tested against a running Steam client (there is none where it was written); see the report in the commit log.
 extends RefCounted
 
+const Room := preload("res://godot/net/net_room.gd")
+
 signal opened(code: String)
 signal connected
 signal peer_joined(peer: int)
@@ -28,7 +30,6 @@ const MEMBER_GONE := 2 | 4 | 8 | 16   # left, disconnected, kicked, banned
 const KEY_GAME := "tow"               # lobby data: marks our lobbies (app 480 is shared by every developer testing on it)
 const KEY_CODE := "tow_code"          # lobby data: the room code
 const KEY_VERSION := "tow_v"
-const PROTOCOL := "1"
 const JOIN_TIMEOUT := 15.0
 
 var kind := "steam"
@@ -104,7 +105,7 @@ func _on_created(result: int, id: int) -> void:
 	lobby_id = id
 	_steam.setLobbyData(id, KEY_GAME, "1")
 	_steam.setLobbyData(id, KEY_CODE, code)
-	_steam.setLobbyData(id, KEY_VERSION, PROTOCOL)
+	_steam.setLobbyData(id, KEY_VERSION, Room.version())
 	_steam.setLobbyJoinable(id, true)
 	# friends see "Join game" in their Steam friends list
 	_steam.setRichPresence("connect", "+connect_lobby %d" % id)
@@ -164,7 +165,7 @@ func _on_joined(id: int, _permissions: int, _locked: bool, response: int) -> voi
 		var why := {2: "That room is gone.", 4: "That room is full (4 players).", 6: "You can't join that room."}
 		failed.emit(why.get(response, "Couldn't join that room (Steam answer %d)." % response))
 		return
-	if str(_steam.getLobbyData(id, KEY_VERSION)) not in ["", PROTOCOL]:
+	if str(_steam.getLobbyData(id, KEY_VERSION)) not in ["", Room.version()]:
 		_steam.leaveLobby(id)
 		failed.emit("That room runs a different version of the game.")
 		return
