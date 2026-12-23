@@ -164,10 +164,14 @@ func _ley_line() -> void:
 			ok(near(Sim.effectiveSpec(side, on).dmg, dmg * (1 + nums("ley").dmg)), "Ley Line: more damage on row %d" % row)
 			Sim.sell(st, si, on.uid)
 			ok(near(Sim.effectiveSpec(side, put(st, "h_earth", [1, 4 if row < 3 else 0, 0], si)).dmg, dmg), "Ley Line: not away from row %d" % row)
+		Sim.setUnlocked(st.sides[0], 3)
+		ok(range(1, 6).all(func(x): return st.sides[0].unlocked.has(Vector2i(x, row))), "Ley Line: row %d is open by round 3" % row)
+		ok(st.sides[0].unlocked.size() == GD.START_CELLS.size() + 2 * int(GD.CFG.unlockPerRound), "Ley Line: no more tiles than usual")
 		st.sides[1].placed = []; st.sides[1].cells = {}
 		var at = Sim.aiSpot(st, GD.DEF.h_earth)
 		ok(Sim.onLey(st.sides[1], Smart.ghost(GD.DEF.h_earth, [at.x, at.y, at.z])), "Ley Line: the enemy builds on row %d" % row)
-	ok(seen.size() == nums("ley").rows.size(), "Ley Line: every row comes up")
+	ok(seen.size() == nums("ley").rows.size(), "Ley Line: every one of its rows comes up")
+	ok(nums("ley").rows.all(func(y): return absi(int(y) - 3) >= 2), "Ley Line: never the middle three, where the bonus comes for free")
 	ok(not nums("ley").has("row"), "Ley Line: a battle leaves the game's numbers alone")
 
 func _whole(all: Array) -> void:
