@@ -1043,15 +1043,15 @@ func set_top_visible(on: bool) -> void:
 func hide_banner() -> void:
 	banner.visible = false; _banner_t = -1.0
 
-func float_text(at: Vector2, text: String, col: Color) -> void:
-	var l := UI.label(text, 24, col, "display", 5)
+func float_text(at: Vector2, text: String, col: Color, px := 24, life := 1.1) -> void:
+	var l := UI.label(text, px, col, "display", maxf(5, px / 5.0))
 	root.add_child(l)
 	l.reset_size()
 	l.position = at - l.size / 2
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y - UI.px(0 if calm else 60), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 1.1).set_delay(0.4)
+	tw.tween_property(l, "position:y", l.position.y - UI.px(0 if calm else 60), life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, life).set_delay(life - 0.7)
 	tw.chain().tween_callback(l.queue_free)
 
 # the part of the screen the HUD leaves free for the battlefield (the camera frames your base in it)

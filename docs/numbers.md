@@ -130,4 +130,4 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 `RUN.TIERS` are the difficulty tiers in order; tier 3 has the rules of the first three. `id` ties a tier to its rule in the code, `name` and `text` are what the player reads, and the rest is that rule's own: `relics` (Spoils of War: what an enemy may carry besides its factions' relics), `shapes` (Dead Weight: the lumps of rubble, `#` for a tile), `dig` (Watchful Foes: the enemy digs its mine while its army is worth at least this share of yours; without sight it is 1). They sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To measure a tier: `sims.gd -- runs=400 tier=3`.
 
-`RUN.NAMES`, `RELICS`, `EVENTS` (the dares), `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.
+`RUN.NAMES`, `RELICS`, `EVENTS` (the dares), `BOSS_RULES`, `BOSS_PHASE` and `ASHFALL` hold the names and texts. `ASHFALL.on` switches Ashfall on or off for the whole game. Claude made up the names.

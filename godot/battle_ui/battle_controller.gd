@@ -1007,11 +1007,11 @@ func report() -> Dictionary:
 	var w := won()
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
 	var rows := []
-	var mine_b: Array = p.placed.duplicate()
+	var mine_b: Array = p.placed + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
 	mine_b.sort_custom(func(a, b): return a.dmgDone > b.dmgDone)
 	for b in mine_b: rows.append(_credit_row(b))
 	var erows := []
-	for b in e.placed: erows.append(_credit_row(b))
+	for b in e.placed + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b))
 	if st.get("lord") != null:   # the last boss himself: no building sent him
 		erows.append({"name": st.lord.name, "level": 0, "path": null, "path_name": "", "dmg": st.lord.dmgDone, "kills": st.lord.kills, "aura": false, "sup": 0.0, "def": {}})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
@@ -1075,7 +1075,7 @@ static func _resists(dt: String) -> String:
 
 func _credit_row(b) -> Dictionary:
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": b.def.paths[b.path].name if b.path != null else "",
-		"dmg": b.dmgDone, "kills": b.kills, "aura": b.def.kind == "aura", "sup": b.supDone, "def": b.def}
+		"dmg": b.dmgDone, "kills": b.kills, "aura": b.def.kind == "aura", "sup": b.supDone, "def": b.def, "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
 
 # ---------- small words ----------
 static func cap(s: String) -> String:
