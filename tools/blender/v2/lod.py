@@ -56,6 +56,9 @@ OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm':
 KEEP.update({'c_spire': ('ch_', 'posts', 'crystal', 'rings'), 'c_cradle': ('head', 'posts', 'hook'), 'spiresinger': ('chimes', 'gem', 'staff'), 'stone_titan': ('head', 'beard')})
 KEEP_SHARES.update({'c_spire': 0.46, 'c_cradle': 0.35, 'spiresinger': 0.3})
 OWN_TARGET.update({'c_spire': 4600, 'c_cradle': 4600, 'stone_titan': 4200, 'spiresinger': 3200})
+# the last boss: one of him on the lane, drawn three times as big as anyone
+OWN_TARGET['the_ashen_warlord'] = 9500
+OWN_TEX = {'the_ashen_warlord': 1024}
 
 
 def select_boxes(o, boxes):
@@ -119,7 +122,8 @@ def lod(slug):
         if 'lodkeep' in o.vertex_groups: o.vertex_groups.remove(o.vertex_groups['lodkeep'])
     after = sum(tris_of(o) for o in meshes)
     for img in bpy.data.images:
-        if img.size[0] > TEX: img.scale(TEX, TEX)
+        tex = OWN_TEX.get(slug, TEX)
+        if img.size[0] > tex: img.scale(tex, tex)
     os.makedirs(OUT, exist_ok=True)
     out = os.path.join(OUT, slug + '.glb')
     for ob in bpy.data.objects: ob.select_set(ob in meshes or ob == rig)

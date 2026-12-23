@@ -43,6 +43,7 @@
   "upgradeStat": 0.4,
   "sellLater": 0.5,
   "loadout": 6,
+  "aetherDmg": 1.1,
   "discipline": 0.8,
   "discipline4": 0.65,
   "swiftness": 1.25,
@@ -1091,7 +1092,7 @@
  "RUN": {
   "RUN_CFG": {
    "lives": 3,
-   "offerSize": 3,
+   "offerSize": 5,
    "floorPlan": ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"],
    "sideCamps": 1,
    "widthMin": 3,
@@ -1125,6 +1126,7 @@
    "eliteWeights": {"Bronze": 1, "Silver": 3, "Gold": 3},
    "rollMax": 40,
    "rollStep": 5,
+   "aetherChance": 0.01,
    "rollRanks": [
     {"name": "Cracked", "at": 0},
     {"name": "Dull", "at": 0.25},
@@ -1163,7 +1165,7 @@
    "headMax": 2,
    "campLife": 1
   },
-  "BAG": {"w": 8, "h": 6, "start": [5, 4], "tiles": 6, "price": 40, "priceStep": 15, "perShop": 2},
+  "BAG": {"w": 10, "h": 6, "start": [6, 5], "tiles": 6, "price": 40, "priceStep": 15, "perShop": 2},
   "RELICS": [
    {"id": "r_humans", "tag": "Humans", "name": "Lion Banner"},
    {"id": "r_dwarves", "tag": "Dwarves", "name": "Anvil Sigil"},
@@ -1192,6 +1194,7 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "+1 unit every 3 rounds", "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at half life, fire takes both armies and he comes out to fight. Kill him to win."},
+  "ASHFALL": {"on": true, "name": "Ashfall", "text": "the fire also burns the best building of each base and pays back its gold."},
   "EVENTS": [
    {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle and take 2 relics", "cost": "That battle is an elite", "text": "Win and take 2 relics."},
    {"id": "oath", "name": "The Oath of Three", "gain": "Win your next battle and those 3 start a level higher", "cost": "Only 3 buildings of yours fight it", "text": "Only your 3 chosen buildings fight. Win and they start every battle a level higher."},

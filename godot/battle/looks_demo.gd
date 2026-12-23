@@ -1,11 +1,15 @@
 # Pictures and clips of how rarity and level show on the units (unit_looks.gd), from the battle's own view and camera.
 #   godot --path . --rendering-driver opengl3 res://godot/battle/looks_demo.tscn -- --out <dir> [--mode sheet|fight|crowd|bench]
-#         [--units pikeman,paladin,winterguard_knight] [--calm] [--clip 6] [--size 1600x900] [--safe]
+#         [--units pikeman,paladin,winterguard_knight] [--calm] [--clip 6] [--size 1600x900] [--safe] [--full] [--aether <n>]
+#         [--at 40,75]: which frames of a fight to keep
 # sheet: each unit at levels 1, 3, 5, 7 and 10, standing and mid-blow, close up. fight: blue against red, those units at
 # low, middle and high level in the normal battle framing (--clip: that many seconds of frames at 24 a second).
 # rolls: each unit at one --level, a column for each roll from the worst to a flawless one (ROLLS). crowd, fight: --rolls
 # gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in three is a top roll).
-# champion: each unit beside itself as a champion, at one --level. crowd: 60 units, all high level. bench: frame times with N units, plain against powerful.
+# champion: each unit beside itself as a champion, at one --level.
+# pair: each unit at --level (and --roll 0 to 6, worst to flawless), as it is and as Aether beside it, close up. --aether: every n-th unit is an Aether one (1: all).
+# buildings: each of --buildings, as it is and as Aether beside it, at --level. cardpics: their card pictures.
+# crowd: 60 units, all high level. bench: frame times with N units, plain against powerful.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -17,6 +21,7 @@ const View := preload("res://godot/battle/battle_view.tscn")
 var view
 var st: Dictionary
 var a := {"--out": "user://looks", "--mode": "sheet", "--units": "ironhide,wyvern_rider,winterguard_knight", "--clip": "0", "--size": "1600x900", "--n": "60,120,200", "--level": "10"}
+var _n := 0
 var lv := {}                   # unit id -> [level, path, roll]
 # one roll of each rank, worst to best
 const ROLLS := [[-40, -40], [-20, -10], [0, 0], [10, 10], [25, 20], [35, 35], [40, 40]]
@@ -34,6 +39,7 @@ func _ready() -> void:
 	view.auto_draw = false
 	view.power.set_calm(a.has("--calm")); view.fx.calm = a.has("--calm")
 	view.units.look_of = _look
+	view.units.full_models = a.has("--full")
 	if a.has("--safe"):
 		view.units.set_safe(true); view.field.set_teams(["#2f7fd8", "#e39400"])
 	st = Sim.newBattle(GD.BUILDINGS.slice(0, 6).map(func(b): return b.id), Sim.rollEnemy(3), {})
@@ -49,16 +55,24 @@ func _def(slug: String) -> Dictionary:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug: return b
 	return {}
 
+func _aether(b: Dictionary) -> Dictionary:
+	return load("res://godot/run/run.gd").defFor({"id": b.id, "faction": b.faction, "element": GD.AETHER})
+
+func _stage_def(slug: String) -> Dictionary:
+	return _aether(_def(slug)) if a.has("--aether") else _def(slug)
+
 func _look(u) -> Looks.Look:
 	var q: Array = lv.get(u.id, [1, null])
 	var b := _def(String(u.name).to_lower().replace(" ", "_"))
 	return Looks.make(b.get("rarity", "Bronze"), q[0], q[1], u.se, str(u.sf), q[2] if q.size() > 2 else null)
 
-func _put(slug: String, side: int, pos: float, lat: float, level: int, path, roll = null) -> Object:
+func _put(slug: String, side: int, pos: float, lat: float, level: int, path, roll = null, aether = null) -> Object:
 	var b := _def(slug)
+	_n += 1
+	if aether == null: aether = a.has("--aether") and _n % int(a["--aether"]) == 0
 	var spec: Dictionary = b.unit.duplicate(true)
 	spec.hp = float(spec.hp) * 1.6
-	var u = Sim.makeUnit(st, side, spec, pos, null, b.faction, b.element, false, lat)
+	var u = Sim.makeUnit(st, side, spec, pos, null, b.faction, GD.AETHER if aether else b.element, false, lat)
 	if roll == null and side == 0 and a.has("--rolls"):
 		roll = [(randi() % 17 - 8) * 5, (randi() % 17 - 8) * 5]
 		if a["--rolls"] == "top" and lv.size() % 6 == 2: roll = ROLLS[6 if lv.size() % 12 == 2 else 5]
@@ -141,6 +155,61 @@ func _champion() -> void:
 		view.fx.clear(); view.draw(0.0)
 		await _shot("champion_" + pose)
 
+func _pair() -> void:
+	view.overlay.visible = false
+	var cam := Camera3D.new(); cam.fov = 24; add_child(cam); cam.current = true
+	for s in a["--units"].split(","):
+		st.units.clear(); view.units.clear(); view.fx.clear(); view.power.clear()
+		var b := _def(s); var level := int(a["--level"]); var big: bool = b.unit.kind in ["siege", "flying"] or float(b.unit.get("rad", 0) if b.unit.get("rad") else 0) >= 1.4
+		var gap := 4.4 if big else 3.0
+		for i in 2:
+			var u = _put(s, int(a.get("--side", "0")), 50.0 + (i - 0.5) * gap / L.SX, 0.0, level, null if level < 4 else "A", ROLLS[int(a["--roll"])] if a.has("--roll") else null, i == 1)
+			u.cd = 5.0
+		cam.position = Vector3(0, 1.2, 0) + Vector3(0, sin(0.45), cos(0.45)) * gap * 3.4
+		cam.look_at(Vector3(0, 1.25 if not big else 1.8, 0))
+		for r in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
+		for r in view.units.recs.values(): r.yaw = deg_to_rad(28)
+		view.fx.clear(); view.power.clear()
+		view.draw(0.0)
+		await _shot("pair_%s_%d" % [s, level])
+
+func _buildings() -> void:
+	view.overlay.visible = false; view.set_base_box(Rect2(-14, -14, 28, 28))
+	for n in view.field.get_children(): if n.name.begins_with("Road"): n.visible = false
+	var BM := load("res://godot/battle_ui/building_models.gd"); var S: float = load("res://godot/battle_ui/base_board.gd").BASE_S
+	var stage := Node3D.new(); view.add_child(stage); stage.position = Vector3(0, 0, 60)      # clear grass
+	var cam := Camera3D.new(); cam.fov = 24; add_child(cam); cam.current = true
+	var level := int(a["--level"])
+	for id in a.get("--buildings", "h_light,o_fire,u_shadow,b_fire").split(","):
+		for c in stage.get_children(): c.free()
+		var top := 1.0; var w := float(GD.DEF[id].w)
+		for i in 2:
+			var def: Dictionary = GD.DEF[id] if i == 0 else _aether(GD.DEF[id])
+			var m: Node3D = BM.model(def, {"lv": level, "team": int(a.get("--side", "0")), "path": null if level < 4 else "A", "full": a.has("--full")})
+			m.scale = Vector3.ONE * S; m.position.x = (i - 0.5) * (w + 0.7) * S; stage.add_child(m)
+			top = float(m.get_meta("top")) * S
+			BM.animate(m, 0.6)
+		var t := stage.position + Vector3(0, top * 0.42, 0)
+		cam.position = t + Vector3(0, sin(0.62), cos(0.62)) * maxf((w * 2 + 1.6) * S * 0.7, (top + 2.5) * 1.1) / (2 * tan(deg_to_rad(12)))
+		cam.look_at(t)
+		view.draw(0.0)
+		for i in 3: await get_tree().process_frame
+		await _shot("building_%s_%d" % [id, level])
+
+func _cardpics() -> void:
+	view.visible = false; view.overlay.visible = false
+	var cl := CanvasLayer.new(); cl.layer = 9; add_child(cl)
+	var bg := ColorRect.new(); bg.color = Color("#efe2c4"); bg.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(bg)
+	var P: Node = load("res://godot/ui/core/pictures.gd").new(); add_child(P)
+	var x := 10.0
+	for id in a.get("--buildings", "h_light,o_fire,u_shadow,b_fire").split(","):
+		for i in 2:
+			var r := TextureRect.new(); r.position = Vector2(x, 10 + i * 230); bg.add_child(r)
+			r.texture = P.picture(GD.DEF[id] if i == 0 else _aether(GD.DEF[id]))
+		x += 262
+	while P.pending(): await get_tree().process_frame
+	await _shot("cardpics")
+
 func _draw(dt: float) -> void:
 	st.t += dt
 	view.draw(maxf(dt, 0.0))
@@ -183,10 +252,10 @@ func _cards() -> void:
 	for s in a["--units"].split(","):
 		var y := 20.0
 		for lv_ in [1, 5, 10]:
-			var c: Control = Stage.new().setup(_def(s), off, lv_, null if lv_ < 4 else "A")
+			var c: Control = Stage.new().setup(_stage_def(s), off, lv_, null if lv_ < 4 else "A")
 			c.position = Vector2(x, y); c.size = Vector2(236, 184); bg.add_child(c); y += 200
 		x += 250
-	var m: Control = Stage.new().setup(_def(a["--units"].get_slice(",", 0)), null, 10, "B")
+	var m: Control = Stage.new().setup(_stage_def(a["--units"].get_slice(",", 0)), null, 10, "B")
 	m.position = Vector2(20, 640); m.size = Vector2(236, 184); bg.add_child(m)
 	var k := get_window().size.x / 1920.0
 	var im := Image.create(236 * 6, 184, false, Image.FORMAT_RGBA8)
@@ -218,6 +287,7 @@ func _film() -> void:
 	var dt := 1.0 / 24.0
 	var n := int((secs if secs > 0 else 6.0) * 24)
 	var acc := 0.0
+	var stills: PackedStringArray = a.get("--at", "40,75,110,140").split(",")
 	if a.has("--zoom"): view.camera.zoom = float(a["--zoom"])
 	view.camera.centre_on(Vector3.ZERO); view.camera.snap()
 	for f in n:
@@ -227,7 +297,7 @@ func _film() -> void:
 		view.alpha = acc / L.DT
 		view.draw(dt)
 		if secs > 0: await _shot("f%04d" % f)
-		elif f in [40, 75, 110, 140]: await _shot("%s_%d" % [a["--mode"], f])
+		elif str(f) in stills: await _shot("%s_%d" % [a["--mode"], f])
 
 func _bench() -> void:
 	view.auto_draw = false

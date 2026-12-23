@@ -91,7 +91,7 @@ func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 		_fight(st, n, g)
 		won = st.winner == 0
 	var lives: int = coop.lives
-	Coop.finishBattle(coop, won, st)
+	Coop.finishBattle(coop, won)
 	if coop.phase != "over": ok(coop.lives == (lives if won else lives - 1), "a lost battle takes one shared life")   # a lost boss ends the run without taking one
 
 # one player's next choice, at random; true when it changed something
@@ -113,10 +113,9 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				if o.get("relics") != null and o.relics.size(): return act.call("pick", ["relic", g.pick(o.relics.size())])
 				if o.get("prize") != null: return act.call("pick", ["prize", g.pick(o.prize.size())]) or act.call("pick", ["prize", -1])
 				if g.next() < 0.1 and o.canSkip: return act.call("skip")
-				if g.next() < 0.1 and act.call("reroll", ["buildings"]): return true
-				if o.upgrades.size() and g.next() < 0.5: return act.call("pick", ["upgrade", 0])   # a head start
 				return act.call("pick", ["building", g.pick(o.buildings.size())]) or act.call("skip")   # no room for it: skip
 			"shop":
+				if g.next() < 0.3: act.call("shopReroll")
 				for i in r.shop.items.size():
 					if r.shop.items[i].kind == "retune":   # Ilvane's
 						for e in r.pool:

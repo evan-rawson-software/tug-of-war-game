@@ -21,7 +21,8 @@ All 34 units have a Warband model. If one's file is ever missing or broken, that
 quietly. The fallback goes by the model file alone; it doesn't read the meta json.
 
 The Beastkin and the Automata (10 units, 12 buildings) were made only in Warband, so Classic art draws their Warband models.
-`assets/units/v2/index.json` lists these units. So are the commanders' own units and buildings (`GD.COMMANDER_BUILDINGS`): the Clansman, the
+`assets/units/v2/index.json` lists these units. So is the Ashen Warlord, the last boss's second phase; before 2026-12-23 he borrowed the Wight's.
+So are the commanders' own units and buildings (`GD.COMMANDER_BUILDINGS`): the Clansman, the
 Champion's Dais and the Mustering Field; the Spiresinger, the Stone Titan, the Singing Spire and the Titan's Cradle.
 
 ## The switch
@@ -86,6 +87,12 @@ rings of light climb off her (12), as she calls the tower; the Stone Titan heave
 (sculpted from soft shapes, rendered in Cycles, then painted over). `--quick` is a rough draft in half a minute, `--mid` a fine one in about a minute;
 the real thing takes 5 to 10 minutes. Ilvane and Hadrum have a kit of their own, `portrait_kit_b.py` (faces from distance fields,
 hair as strands; only `--quick`). The key light comes from the top left, and everyone faces a little to the right.
+
+The Ashen Warlord (`the_ashen_warlord`) has a sixth clip, `emerge`: he strides out of the burst gate, starting about 1.9 m behind his place
+(the root moves inside the clip), brings his blade down and roars. The battle plays it once, on real time, as the gate bursts
+(`godot/battle/warlord.gd`). His meta json gives two more frames of it, `slam` and `roar`. His `ability` clip is his second blow, an
+overhead slam that takes turns with the sweep of his `attack`, so its `abilityHit` is where that blow lands. His light copy may have
+12,000 triangles and a texture of 1024: there is one of him, and he is drawn big.
 
 ## Buildings with Warband art
 With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the

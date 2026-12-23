@@ -46,6 +46,11 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 - A powerful unit arrives with sparks and burns away into its element when it falls.
 - Summons come from no building, so their look is set in `SUMMONS` in `unit_looks.gd`: Bone Colossus and Greater Demon are
   Gold at the second step, the rest plain.
+- **The Ashen Warlord** (the last boss himself) wears none of these pieces: his model carries his own fire, crown and
+  shoulders. He keeps the rune ring, the trail behind the blow, the size and the burning away of the highest step, and
+  `godot/battle/warlord.gd` adds what only he has: he comes out of the burst gate once, his sweep and his slam take turns,
+  he staggers at each quarter of his life lost instead of tipping at every scratch, embers rise from his crown and his
+  dragged blade throws sparks.
 - The unit on a building's card and sheet, and the portrait in battle, wear the look for that level and path.
 
 ## Champions
@@ -58,6 +63,17 @@ ring, its life bar is half again as wide, and its steps slow down to its size. I
 
 Each Stone Titan the Cradle wakes is stronger than the last, and is drawn 5% bigger, up to 20% (`Unit.nth`; `TITAN_STEP`, `TITAN_MOST` in
 `battle_units.gd`).
+
+## Aether units
+
+Evan, 2026-12-22: "Have aether units look different". Any unit of the rare seventh element shows it with its whole body, at every
+level and rarity: its paint turns to night sky, from inky violet to deep sea green, with a few soft stars and a pale sea-green rim. The team's
+cloth keeps its colour, a little brighter, and rarity's metal stays as it is. Its motes are small stars that circle slowly.
+
+- The body has no plain blue, because that is a team's colour: an earlier, bluer sky made red's Aether units look like blue's.
+- Dark body and bright rim also tell it apart in grey and with red-green colour blindness.
+- The stars hold still in the view, so the body looks like a window. With Calm effects they don't twinkle and the motes don't move.
+- The shards keep the cut of the building's first element, as when an event changes a building's element; only their colour is Aether's.
 
 ## Keeping a fight readable
 
@@ -78,8 +94,10 @@ Each Stone Titan the Cradle wakes is stronger than the last, and is drawn 5% big
 | `godot/battle/unit_looks.gd` | reads a model, makes its pieces, the shared materials, which look a unit has |
 | `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
 | `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
+| `godot/battle/warlord.gd` | what only the last boss does |
 | `godot/battle/shaders/unit.gdshader` | the finish on the paint |
 | `godot/battle/shaders/look_*.gdshader` | metal, light, trail, ring, motes, edge, gems and the shaft of light |
+| `godot/battle/shaders/night.gdshaderinc` | the night sky of Aether units and buildings. `aether` = 1 (`unit_looks.gd` `show()`) turns it on for a unit |
 | `godot/battle/shaders/colour.gdshaderinc` | turns a plain colour number into what the renderer needs. Any shader that takes a colour without `source_color`, or from a MultiMesh or a vertex, must use it, or the colour comes out pale in Forward+, the renderer the game ships with |
 
 ## Cost
@@ -115,5 +133,11 @@ The model itself should look like the Bronze version: no big gold or silver halo
 
 ## Looking at it
 
+The last boss: `godot --path . res://godot/battle/warlord_demo.tscn -- --art=warband --mode blows --cam close --out <dir>` (modes `emerge`,
+`walk`, `blows`, `stagger`, `die`, `crowd` and `poses`; `--clip <seconds>` for every frame, `--players 3` for a co-op lane), and on the whole
+battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shots.tscn -- --art=warband --out <dir>`.
+
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
-units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls` and `--clip <seconds>`.
+units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
+`--aether <n>` makes every n-th unit an Aether one. `pair` shows each unit as it is and as Aether side by side; `buildings` and `cardpics`
+do the same for `--buildings h_light,o_fire`.

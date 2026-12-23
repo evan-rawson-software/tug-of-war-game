@@ -21,7 +21,7 @@ const COLOURS := [
 	{"name": "Violet", "hex": "#C08CFF", "safeName": "Pink", "safe": "#CC79A7"}, {"name": "Rose", "hex": "#FF8FC0", "safeName": "White", "safe": "#FFFFFF"},
 ]
 # actions a player may take on their own part of the run (the camp before the boss is one of them)
-const OWN := ["pick", "skip", "reroll", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "campChoose", "leave"]
+const OWN := ["pick", "skip", "shopBuy", "shopSell", "shopReroll", "shopRetune", "eventChoose", "upgradeNode", "campChoose", "leave"]
 
 # the Colourblind-safe team colours swap in Okabe-Ito colours; each device uses its own setting
 static func _safe() -> bool:
@@ -204,8 +204,7 @@ static func battleSetup(coop: Dictionary):
 	return s0
 
 # after the battle: shared lives, then each player's own reward (or the end of the run)
-# st: the battle, for each player's loss reward (player k's enemy base is 2k+1)
-static func finishBattle(coop: Dictionary, won, st = null) -> bool:
+static func finishBattle(coop: Dictionary, won) -> bool:
 	if coop.phase != "battle":
 		return false
 	won = Sim.truthy(won)
@@ -213,7 +212,7 @@ static func finishBattle(coop: Dictionary, won, st = null) -> bool:
 		var r = coop.runs[k]
 		r.lives = coop.lives
 		r.phase = "loadout"
-		Run.finishBattle(r, won, st.sides[2 * k + 1] if st != null else null)
+		Run.finishBattle(r, won)
 	coop.lives = coop.runs[0].lives
 	if won:
 		coop.battles.won += 1
@@ -325,8 +324,6 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 			return Run.pick(r, a0, int(a1), _arg(args, 2))
 		"skip":
 			return Run.skip(r)
-		"reroll":
-			return typeof(a0) == TYPE_STRING and Run.reroll(r, a0)
 		"shopBuy":
 			return _isint(a0) and Run.shopBuy(r, int(a0), a1)
 		"shopSell":

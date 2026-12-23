@@ -76,5 +76,11 @@
   "name": "Spiresinger",
   "group": "Elves",
   "kind": "caster"
+ },
+ {
+  "slug": "the_ashen_warlord",
+  "name": "The Ashen Warlord",
+  "group": "Last boss",
+  "kind": "melee"
  }
 ]

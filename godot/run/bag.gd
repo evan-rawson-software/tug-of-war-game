@@ -1,6 +1,7 @@
 # The inventory: a grid that holds every building copy you own, each in its real shape (Evan, 2026-12-21: "a new
 # inventory that is a grid itself", then "Limited space"). Rules only, no nodes.
-# run.bag = {open, bought, rubble}: how many of the grid's tiles are open, and how often room was bought. They open in one fixed order, starting from the
+# run.bag = {open, bought, rubble, first}: how many of the grid's tiles are open, how often room was bought, and how many were
+# open when the run began (older saves lack it: 20). They open in one fixed order, starting from the
 # CFG.start corner block and growing out from it. Every pool entry has at = [x, y, r]: the top-left tile of its
 # shape turned r quarter turns clockwise. A building only joins the pool when it has a place.
 # "layout" below is {pool key: [x, y, r]} for the whole pool, plus "new" for a building being taken.
@@ -33,6 +34,9 @@ static func total() -> int:
 	return int(cfg().w) * int(cfg().h)
 static func start_open() -> int:
 	return int(cfg().start[0]) * int(cfg().start[1])
+
+static func new_bag() -> Dictionary:
+	return {"open": start_open(), "first": start_open()}
 
 # {Vector2i: true} for the open tiles
 static func open_tiles(run: Dictionary) -> Dictionary:
@@ -239,8 +243,11 @@ static func pack(defs: Array, open_n: int, tries := 40, but := []) -> Variant:
 
 # a save from before the grid: everything gets a place, with as many tiles open as that takes
 static func settle(run: Dictionary) -> void:
-	if run.get("bag") == null: run.bag = {"open": start_open()}
+	if run.get("bag") == null: run.bag = new_bag()
 	run.bag.open = int(run.bag.open)
+	# a save from when the grid began smaller gets the tiles a run begins with now, on top of what it bought
+	grow(run, maxi(0, start_open() - int(run.bag.get("first", 20))))
+	run.bag.first = start_open()
 	if valid(run, layout_of(run)):
 		apply(run, layout_of(run))
 		return

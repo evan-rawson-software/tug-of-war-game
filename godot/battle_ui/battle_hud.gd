@@ -33,6 +33,7 @@ const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
 signal quit_confirmed
@@ -474,6 +475,10 @@ func _build_shelf() -> void:
 		var b := _cmd_button("Card_" + id, "cmd")
 		var pic: TextureRect = b.get_node("Pic")
 		pic.texture = shots.get_tex(def) if shots else null
+		if def.element == GD.AETHER:   # in the button's dark middle, under the picture
+			var sky := AetherSky.behind(b, {"radius": UI.px(4), "zoom": 0.6 * UI.k, "strength": 0.8, "inset": UI.px(7.5)})
+			sky.show_behind_parent = false
+			b.move_child(sky, 0)
 		b.add_child(RollMark.new().setup(def.get("roll"), {"pip": UI.px(4.6), "line": UI.px(2.2), "radius": UI.px(6), "pips_top": true}))
 		var strip := ColorRect.new(); strip.color = Color(RCOL.get(def.get("rarity", "Bronze"), "#D29A63")); strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		strip.set_anchors_preset(Control.PRESET_BOTTOM_WIDE); strip.offset_top = -UI.px(4); strip.offset_bottom = -UI.px(1); strip.offset_left = UI.px(10); strip.offset_right = -UI.px(10)
@@ -558,7 +563,7 @@ func _commands() -> Array:
 					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
-				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true)
+				tipt += ("[b]%s:[/b] " % ct.a if ct.a != "" else "") + str(ct.d) + "\n" + ElementTip.bb(ctl.as_here(def).element, 15, true, s.top)
 				if def.get("unit") != null: # what its damage and armor are good and bad against
 					var u: Dictionary = ctl.card_unit(def)
 					tipt += "\n%s %s\n%s %s" % [UI.img("k_" + str(u.dt), 17), CT.dmg_tip(u.dt), UI.img("k_" + str(u.at), 17), CT.arm_tip(u.at)]
@@ -833,21 +838,21 @@ func _details_refresh() -> void:
 	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
 	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
 	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
-	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element))
+	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.side().top))
 	_fill_chips(details_chips, [] if x.picking else x.chips)
 	details_chips.visible = not x.picking and not x.chips.is_empty()
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
 	def = ctl.as_here(def)
-	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
+	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px, ctl.side().top) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)
-func _element(e: String, px: float) -> String:
-	return "[hint=%s]%s[/hint]" % [ElementTip.line(e), UI.img("e_" + e, px)]
+func _element(e: String, px: float, top: Array) -> String:
+	return "[hint=%s]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
 # a controller can't hover the icon: its chip can hold the focus instead
-func _element_chip(e: String) -> Dictionary:
-	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e)]}
+func _element_chip(e: String, top: Array) -> Dictionary:
+	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, top)]}
 
 func _unit_refresh() -> void:
 	var u: Dictionary = ctl.unit_info()
@@ -860,7 +865,7 @@ func _unit_refresh() -> void:
 	if u.has("ref") and view: portrait.show_unit(u.ref, view.units)
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.px(20 * UI.text_k), u.name]
-	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19) + "  " if u.element != null else "", tag_col, u.whose, u.kills]
+	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills]
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
@@ -868,7 +873,7 @@ func _unit_refresh() -> void:
 	unit_does.visible = u.ability != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()
-	if pad_mode and u.element != null: chips.append(_element_chip(u.element))
+	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.top))
 	for x in u.get("statuses", []):
 		chips.append({"t": "[b]%s[/b]%s" % [x.name, (" [color=#d8cbb0]%ds[/color]" % ceili(x.t)) if x.t > 0 else ""], "tip": x.text, "col": x.col})
 	_fill_chips(status_row, chips)
@@ -1050,15 +1055,15 @@ func set_top_visible(on: bool) -> void:
 func hide_banner() -> void:
 	banner.visible = false; _banner_t = -1.0
 
-func float_text(at: Vector2, text: String, col: Color) -> void:
-	var l := UI.label(text, 24, col, "display", 5)
+func float_text(at: Vector2, text: String, col: Color, px := 24, life := 1.1) -> void:
+	var l := UI.label(text, px, col, "display", maxf(5, px / 5.0))
 	root.add_child(l)
 	l.reset_size()
 	l.position = at - l.size / 2
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(l, "position:y", l.position.y - UI.px(0 if calm else 60), 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	tw.tween_property(l, "modulate:a", 0.0, 1.1).set_delay(0.4)
+	tw.tween_property(l, "position:y", l.position.y - UI.px(0 if calm else 60), life).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(l, "modulate:a", 0.0, life).set_delay(life - 0.7)
 	tw.chain().tween_callback(l.queue_free)
 
 # the part of the screen the HUD leaves free for the battlefield (the camera frames your base in it)

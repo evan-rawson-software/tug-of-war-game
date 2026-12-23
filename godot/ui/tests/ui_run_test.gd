@@ -158,6 +158,7 @@ func play_run(r: int) -> void:
 		if name == "end":
 			ok(run.phase == "over", "end screen only when the run is over")
 			ok(main.saved_summary().is_empty(), "a finished run leaves no save")
+			ok(end_line().size() == (1 if run.result == "won" or main.beaten == "" else 2), "the end says the difficulty, and after a loss what beat you: %s" % [end_line()])
 			var echoes := 0
 			for row in run.map.floors:
 				for nd in row:
@@ -249,6 +250,16 @@ func play_run(r: int) -> void:
 			"shop":
 				var items: Array = run.shop.items
 				var bought := false
+				if Run.hasReroll(run) and rng.randf() < 0.4:
+					var rb: Button = s.find_child("Reroll", true, false)
+					var cost := int(Run.shopRerollCost(run))
+					ok(rb != null and rb.disabled == (int(run.crowns) < cost) and str(cost) in rb.text, "the market's reroll shows its price")
+					if not rb.disabled:
+						var c0 := int(run.crowns)
+						var was := items.map(func(x): return x.id)
+						rb.pressed.emit(); await frames(2)
+						ok(int(main.run.crowns) == c0 - cost and main.run.shop.items.map(func(x): return x.id) != was and main.screen_name == "shop", "a market reroll")
+						continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.6:
 						var c0 := float(run.crowns)
@@ -334,6 +345,11 @@ func play_run(r: int) -> void:
 				return
 	ok(false, "run %d did not end (at %s, prize %s, inventory %s)" % [r, main.screen_name, main.run.offer != null and main.run.offer.get("prize") != null, main.inventory() != null])
 
+# the words of the end screen's one line
+func end_line() -> Array:
+	var l: Node = main.screen.find_child("Line", true, false)
+	return l.find_children("*", "Label", true, false).map(func(x): return x.text) if l != null else []
+
 # the difficulty tiers: none to choose before a win, the unlock on the end screen, the choice, and the run it begins
 func tier_checks() -> void:
 	ok(main.progress.leader == "magra" and main.progress.by.values().all(func(x): return x.open == 0), "no tier is open at first")
@@ -352,8 +368,16 @@ func tier_checks() -> void:
 	main.run.result = "won"; main.run.phase = "over"
 	main.go(); await frames(3)
 	ok(main.screen.find_child("Unlocked", true, false) != null and main.progress.open_for("magra") == 1, "the win opens tier I and says so")
+	ok(end_line() == ["Normal"], "a win names only the difficulty: %s" % [end_line()])
 	var gs: Node = root.get_node("GameSettings")
 	gs.access.text = "xlarge"; main.apply_theme()
+	main.beaten = "Beaten by unarmored enemies that halved your Magic damage"
+	main.run.result = "lost"; main.run.tier = 3
+	main.show_screen("end"); await frames(4)
+	ok(end_line() == ["Watchful Foes", main.beaten], "a loss on a tier names both: %s" % [end_line()])
+	for c in main.screen.get_children():
+		if c is PanelContainer: ok(not c.get_global_rect().intersects(main.screen.find_child("Line", true, false).get_global_rect()), "with the largest text the line stands above the boards")
+	main.run.result = "won"; main.run.tier = 0
 	main.show_screen("end", {"opened": 1}); await frames(4)
 	var box: Rect2 = main.screen.find_child("Unlocked", true, false).get_global_rect()
 	for c in main.screen.get_children():
@@ -566,11 +590,11 @@ func bag_checks() -> void:
 	ok(main.inventory() == null, "pad: B again closes it")
 	gs.pad_mode = false
 	# a reward with no room: Make room, sell one, place it, take it
-	main.run.bag.open = 8     # the first row and three tiles of the second
+	main.run.bag.open = int(Run.Bag.cfg().start[0]) + 3   # the first row and three tiles of the second
 	main.run.pool[0].at = [0, 0, 0]; main.run.pool[1].at = [3, 0, 1]; main.run.pool[2].at = [0, 1, 0]
 	main.run.pool[1].at = Run.Bag._snug(Run.Bag.open_tiles(main.run), {Vector2i(0, 0): 1, Vector2i(1, 0): 1, Vector2i(2, 0): 1, Vector2i(0, 1): 1}, Run.Bag.shape(GD.DEF.e_shadow))
 	if main.run.pool[1].at == null: main.run.pool.remove_at(1)
-	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.buildings = ["de_frost"]; main.run.offer.upgrades = []; main.run.phase = "reward"
+	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.buildings = ["de_frost"]; main.run.phase = "reward"
 	main.go(); await frames(3)
 	var mk := find_button(main.screen, "Make room")
 	ok(mk != null, "a building with no place offers to make room")
@@ -621,7 +645,7 @@ func bag_checks() -> void:
 	ok(int(main.run.bag.open) == n_open + 6 and int(main.run.crowns) == cr - 40 and main.screen.bag._open.size() == n_open + 6, "market: room opens tiles")
 	ok(find_button(main.screen, "Buy: 55") != null, "market: the next room costs more")
 	# Skip from the inventory of a building with no room
-	main.run.bag.open = 5; main.run.shop = null; main.run.phase = "reward"
+	main.run.bag.open = int(Run.Bag.cfg().start[0]); main.run.shop = null; main.run.phase = "reward"
 	main.run.offer = Run.makeOffer(main.run, "loss"); main.run.offer.buildings = ["de_frost"]
 	main.go(); await frames(3)
 	mk = find_button(main.screen, "Make room")
@@ -688,7 +712,7 @@ func start_shop_checks() -> void:
 	ok(main.screen_name == "map" and int(main.run.crowns) == 160 - price and main.run.get("shop") == null and int(main.load_saved().crowns) == 160 - price, "the run begins with the crowns not spent, in the save too")
 	# four different buildings: the deck panel stays inside its column and above the bottom of the screen
 	main.new_run(); await frames(3)
-	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]   # these four fit the first 20 tiles
+	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]   # these four fit the tiles a run begins with
 	for i in 4: main.run.shop.items[i] = {"kind": "building", "id": four[i], "price": 40.0, "sold": false}
 	for i in 4: main.screen._buy(i); await frames(2)
 	ok(main.run.pool.size() == 4 and int(main.run.crowns) == 0, "160 crowns buy four Bronze buildings")
@@ -710,6 +734,22 @@ func start_shop_checks() -> void:
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "start_shop" and int(main.run.crowns) == 160 and main.run.pool.is_empty() and main.run.shop.items.size() == 8, "a save from the starting draft opens the starting shop (%s)" % main.screen_name)
 	ok(int(main.run.seed) == 77 and JSON.stringify(main.run.map) == JSON.stringify(Run.fromSave(JSON.parse_string(JSON.stringify(old))).map), "with the same map")
+	# a save at a reward from before 2026-12-23 (three buildings, head starts, a counter, rerolls) opens on five buildings
+	old = Run.newRun(78)
+	old.phase = "reward"; old.shop = null; old.at = old.map.floors[0][0].id; old.visited = [old.at]
+	Run.addToPool(old, "h_fire")
+	old.offer = {"kind": "win", "buildings": ["e_storm", "d_frost", "h_fire"], "rolls": [[5, 5], [0, 0], [-5, 10]], "upgrades": [old.pool[0].key], "rerolls": {"buildings": 0, "upgrades": 0},
+		"rerollCost": {"buildings": 10, "upgrades": 10}, "skipValue": 15, "canSkip": true, "gained": {"crowns": 25, "relic": null}}
+	root.get_node("SteamService").save_file("run", JSON.stringify(old))
+	main.run = {}
+	main.show_screen("title"); await frames(3)
+	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
+	ok(main.screen_name == "offer" and main.screen.shelf.items.size() == 5 and main.run.offer.buildings.slice(0, 3) == ["e_storm", "d_frost", "h_fire"], "an old save's reward opens on five buildings (%s)" % main.screen_name)
+	ok(find_button(main.screen, "Reroll") == null, "a reward has no reroll")
+	main.screen._take_index(4); await frames(3)
+	ok(main.screen_name == "map" and main.run.pool.size() == 2, "and one is taken")
+	main.show_screen("title"); await frames(3)
+	main.run = Run.newRun(77); main.go(); await frames(3)
 	# the Guide: the shop's chapter finds its places, and someone who saw the old draft chapter still gets the map's
 	var gs: Node = root.get_node("GameSettings")
 	for a in ["startWares", "startReroll", "startBegin"]: ok(main.guide._present(a), "the Guide finds %s" % a)
@@ -852,7 +892,7 @@ func play_battle(r: int) -> void:
 	var rr := RandomNumberGenerator.new(); rr.seed = 50 + battles
 	var rounds := 0
 	var quit_now := not did_quit and battles == 2
-	while ctl.st.phase != "over" and rounds < 40:
+	while ctl.st.phase != "over" and rounds < 60:   # as the test runs do: with few buildings a battle can last past round 40
 		rounds += 1
 		if not did_guide and rounds == 1:
 			await guide_check(scr, ctl)
@@ -870,6 +910,7 @@ func play_battle(r: int) -> void:
 				ok(cq != null, "Quit battle asks again")
 				if cq: cq.pressed.emit(); await frames(2)
 			ok(ctl.st.phase == "over" and not ctl.won() and ctl.st.get("quit", false), "Quit battle ends the battle as a quit")
+			ok(ctl.report().beat_short == "You left the battle", "a quit says so in the few words for the end of a run")
 			ok(main.overlays.get_child_count() == 0, "the pause menu closes")
 			did_quit = true
 			break
@@ -893,6 +934,7 @@ func play_battle(r: int) -> void:
 			t += 1
 			if t % 20 == 0: await frames(1)
 		await frames(1)
+	ok(ctl.st.phase == "over", "the battle ends within 60 rounds (round %d, %s)" % [ctl.st.round, ctl.st.phase])
 	var t2 := 0
 	while scr.report == null and t2 < 400:
 		t2 += 1
@@ -909,6 +951,7 @@ func play_battle(r: int) -> void:
 	cb.pressed.emit()
 	await frames(3)
 	ok(main.battle_node == null, "leaving the report closes the battle screen")
+	ok((main.beaten == "") == won, "a lost battle is remembered for the end of a run, a won one isn't: " + main.beaten)
 	ok(main.ui.layer == 5 and main.holder.visible, "the run screens come back")
 	ok(int(main.run.battles.won) == won0 + (1 if won else 0) and int(main.run.battles.lost) == lost0 + (0 if won else 1), "the run counts the battle")
 	var act = main.chronicle.store.active

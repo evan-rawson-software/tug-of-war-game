@@ -6,6 +6,7 @@ extends RefCounted
 const Pal := preload("res://godot/ui/theme/palette.gd")
 
 const GLY := {
+	"flame": "M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-2.500 1.200-4.200 3-6 .5 1.800 1.200 2.500 2.500 3C12.500 8.500 11 6.500 12 3",
 	"Humans": "M12 3v18M6 9h12M8 20h8", "Dwarves": "M5 5h11v5H5zM10.5 10v11", "Elves": "M12 3C5 9 6 16 12 21C18 16 19 9 12 3M12 7v13", "Orcs": "M7 4c-3 6-1 12 4 15M17 4c3 6 1 12-4 15",
 	"Undead": "M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1", "Demons": "M5 3c0 6 3 8 7 8s7-2 7-8M7 21l5-8 5 8",
 	"Beastkin": "M12 12.5c3 0 4.8 2.6 4.8 4.8S15 20 12 20s-4.8-.5-4.8-2.7S9 12.5 12 12.5M5 9.5V11M9.3 5v1.8M14.7 5v1.8M19 9.5V11", "Automata": "M8 4h8l4.5 8L16 20H8L3.5 12zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6",
@@ -17,6 +18,11 @@ const GLY := {
 	"grid": "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z", "menu": "M4 7h16M4 12h16M4 17h16", "banner": "M6 21V3M6 4h13l-4 4.500 4 4.500H6",
 	"tower": "M7.500 21V10.500L5.500 9V4h2.800v2.200h2.300V4h2.800v2.200h2.300V4h2.800v5l-2 1.500V21zM10.500 21v-4a1.500 1.500 0 0 1 3 0v4", "lock": "M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z",
 }
+
+# Aether, the rare seventh element: a four-point star with a thin orbit round it, on a night sky, so its shape can't be taken for
+# Light's sun or Magic's five-point star. The same drawing is in godot/battle_ui/icons/e_Aether.svg
+const AETHER_SKY := "<linearGradient id=\"n\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#1c1048\"/><stop offset=\".5\" stop-color=\"#1b2458\"/><stop offset=\"1\" stop-color=\"#0d5560\"/></linearGradient>"
+const AETHER_STAR := "<g fill=\"#ffffff\"><circle cx=\"5.2\" cy=\"5.4\" r=\".8\"/><circle cx=\"19\" cy=\"19\" r=\".8\"/><circle cx=\"5.600\" cy=\"19.200\" r=\".55\" fill-opacity=\".8\"/></g><g transform=\"rotate(-32 12 12)\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M2 12C2 9.800 6.500 8 12 8S22 9.800 22 12\" stroke=\"#eafff8\" stroke-width=\"1.2\"/></g><path d=\"M12 .8C12.900 7.900 16.100 11.100 23.200 12C16.100 12.900 12.900 16.100 12 23.200C11.100 16.100 7.900 12.900 .8 12C7.900 11.100 11.100 7.900 12 .8z\" fill=\"#8DF5D0\" stroke=\"#8DF5D0\" stroke-width=\".5\" stroke-linejoin=\"round\"/><g transform=\"rotate(-32 12 12)\" fill=\"none\" stroke-linecap=\"round\"><path d=\"M2 12C2 14.200 6.500 16 12 16S22 14.200 22 12\" stroke=\"#141036\" stroke-width=\"2.500\"/><path d=\"M2 12C2 14.200 6.500 16 12 16S22 14.200 22 12\" stroke=\"#eafff8\" stroke-width=\"1.2\"/></g>"
 
 # the difficulty tiers' numbers and marks (RUN.TIERS by id), viewBox 0 0 24 24
 const ROMAN := ["", "I", "II", "III", "IV", "V", "VI", "VII", "VIII"]
@@ -160,11 +166,12 @@ static func footprint_bb(cells: Array, cell := 8) -> String:
 	var sz := footprint_size(cells, cell)
 	return "[img=%dx%d]%s[/img]" % [roundi(sz.x), roundi(sz.y), t.resource_path]
 
-# a round badge: a brass rim, a face colour, and a glyph
-static func _disc(key: String, face: String, rim: bool, glyph_d: String, gcol: String, px: int) -> Texture2D:
-	var svg := "<svg viewBox=\"0 0 32 32\"><defs><linearGradient id=\"m\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff0b8\"/><stop offset=\".5\" stop-color=\"#d9a441\"/><stop offset=\"1\" stop-color=\"#6b4a16\"/></linearGradient></defs>"
+# a round badge: a brass rim, a face colour, and a glyph (or drawn: a picture on the glyph's 24 grid)
+static func _disc(key: String, face: String, rim: bool, glyph_d: String, gcol: String, px: int, drawn := "") -> Texture2D:
+	var svg := "<svg viewBox=\"0 0 32 32\"><defs><linearGradient id=\"m\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\"><stop offset=\"0\" stop-color=\"#fff0b8\"/><stop offset=\".5\" stop-color=\"#d9a441\"/><stop offset=\"1\" stop-color=\"#6b4a16\"/></linearGradient>" + (AETHER_SKY if drawn != "" else "") + "</defs>"
 	svg += "<circle cx=\"16\" cy=\"16.6\" r=\"15\" fill=\"#000\" opacity=\".35\"/><circle cx=\"16\" cy=\"16\" r=\"15\" fill=\"%s\"/>" % ("url(#m)" if rim else "#2a1806")
 	svg += "<circle cx=\"16\" cy=\"16\" r=\"12.4\" fill=\"%s\" stroke=\"#1a0e04\" stroke-width=\".8\"/>" % face
+	if drawn != "": return from_svg(key, svg + "<g transform=\"translate(4.6 4.6) scale(.95)\">" + drawn + "</g></svg>", px)
 	svg += "<g transform=\"translate(4.6 4.6) scale(.95)\"><path d=\"%s\" fill=\"none\" stroke=\"%s\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></g></svg>" % [glyph_d, gcol]
 	return from_svg(key, svg, px)
 
@@ -172,6 +179,7 @@ static func faction(f: String, px := 40) -> Texture2D:
 	return _disc("f/" + f, _hex(Pal.FCOL.get(f, Color.GRAY)), true, GLY.get(f, ""), "#ffffff", px)
 
 static func element(e: String, px := 40) -> Texture2D:
+	if e == "Aether": return _disc("e/" + e, "url(#n)", true, "", "", px, AETHER_STAR)
 	return _disc("e/" + e, "#231c26", true, GLY.get(e, ""), _hex(Pal.ECOL.get(e, Color.WHITE)), px)
 
 # a battle twist's round badge: gold rim, violet face

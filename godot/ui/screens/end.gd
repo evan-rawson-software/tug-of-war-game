@@ -1,4 +1,4 @@
-# The end of a run: Run won or Run lost over the fallen tower, the battles won and lost,
+# The end of a run: Run won or Run lost over the fallen tower, one line with the difficulty and what beat you, the battles won and lost,
 # the floors climbed and crowns earned, the tower's upgrades and relics if there are any, and the Deck in pictures.
 # Main menu or New run.
 extends "res://godot/ui/core/screen.gd"
@@ -8,6 +8,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 
 var _new: Button
+var _down := 0   # how much lower the boards stand, when co-op's names need a row under the line
 
 func music() -> String: return "victory" if main.run.get("result") == "won" else "defeat"
 
@@ -21,13 +22,16 @@ func enter(o := {}) -> void:
 			if n.type == "boss" and n.get("enemy") != null: foe = n.enemy.factions[0]
 	main.stage.show_scene("end", {"won": won, "foe": foe}, "end%d%s" % [int(run.seed), won])
 	main.save_run()   # a finished run removes the save
-	var top := Kit.vbox(4)
+	var top := Kit.vbox(-8)
 	top.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
-	top.offset_top = 30; top.offset_bottom = 240
+	top.offset_top = 12; top.offset_bottom = 240
 	var t := Kit.label("Run won" if won else "Run lost", "Title", false, HORIZONTAL_ALIGNMENT_CENTER)
 	t.add_theme_font_size_override("font_size", 110)
 	if not won: t.add_theme_color_override("font_color", Color("#e8a090"))
 	top.add_child(t)
+	var line := _line(run, won)
+	if line != null: top.add_child(line)
+	if line != null and main.coop != null: _down = 60
 	add_child(top)
 	if not Kit.calm():
 		t.pivot_offset = Vector2(960, 60)
@@ -79,7 +83,7 @@ func enter(o := {}) -> void:
 	rv.add_child(Kit.label("Inventory", "InkHeading"))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	sc.custom_minimum_size.y = minf(ceilf(n / float(cols)) * (pw * 0.62 + 50 * ts + 8) - 8, 560)
+	sc.custom_minimum_size.y = minf(ceilf(n / float(cols)) * (pw * 0.62 + 50 * ts + 8) - 8, 560 - _down)
 	rv.add_child(sc)
 	var pg := GridContainer.new(); pg.columns = cols
 	pg.add_theme_constant_override("h_separation", 8); pg.add_theme_constant_override("v_separation", 8)
@@ -100,7 +104,7 @@ func enter(o := {}) -> void:
 	if main.coop != null:   # co-op: the team's run, then out of the room
 		var c: Dictionary = run.coop
 		var team := Kit.hbox(28)
-		team.alignment = BoxContainer.ALIGNMENT_CENTER
+		team.name = "Team"; team.alignment = BoxContainer.ALIGNMENT_CENTER
 		for i in c.names.size():
 			var who := Kit.hbox(8, [TeamStrip.Ring.new(Coop.color(i), 30), Kit.label(str(c.names[i]), "Subhead")])
 			if GD.commander(c.leaders[i]) != null: who.add_child(CUI.face(GD.commander(c.leaders[i]), 44))
@@ -115,6 +119,27 @@ func enter(o := {}) -> void:
 	_new = Kit.btn("New run", "gold", main.start_new, "main")
 	_new.custom_minimum_size = Vector2(300, 76)
 	action_bar([Kit.btn("Main menu", "", main.to_title, "back"), _new])
+
+# the difficulty (co-op has only the one) and, after a loss, what beat you in the last battle
+func _line(run: Dictionary, won: bool) -> Control:
+	var h := Kit.hbox(18)
+	if main.coop == null:
+		var tier: int = Run.tierOf(run)
+		var t: Dictionary = Run.TIERS()[tier - 1] if tier else {"id": "normal", "name": "Normal"}
+		h.add_child(Kit.chip(Icons.tier(t.id, 96), t.name, "Sub", 36, "Difficulty"))
+	if not won and main.beaten != "":
+		if h.get_child_count():
+			var bar := ColorRect.new()
+			bar.color = Color(Pal.GOLD_LIGHT, 0.5); bar.custom_minimum_size.x = 2
+			h.add_child(bar)
+		h.add_child(Kit.label(main.beaten, "Sub"))
+	if h.get_child_count() == 0:
+		h.free()
+		return null
+	var p := Kit.panel("Shade", h)
+	p.name = "Line"
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	return p
 
 # beating the last boss on your highest tier: the next one, between the two boards (the deck's, deck_w wide, grows with the text)
 func _opened(tier: int, deck_w: int) -> void:
@@ -142,7 +167,7 @@ func _opened(tier: int, deck_w: int) -> void:
 func _board(content: Control, edge: int, w: int, left: bool) -> void:
 	var b := Kit.panel("Parchment", content)
 	b.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT if left else Control.PRESET_TOP_RIGHT)
-	b.offset_top = 250
+	b.offset_top = 250 + _down
 	if left:
 		b.offset_left = edge; b.offset_right = edge + w
 	else:

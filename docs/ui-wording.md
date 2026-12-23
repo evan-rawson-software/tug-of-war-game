@@ -124,7 +124,23 @@ The battle report's line gives one reason, the first of these that fits (`_what_
 |---|---|
 | Flyers did the most damage, or a big part of it, and none or few (at most 15%) of your units could fight flyers | Frostwing Aerie sends flyers. None of your units could hit them. (or "Few of") |
 | At least three quarters of your units' damage hit armor that resists it | Most of the damage came from X and Y. Enemy Heavy armor halved your Slashing damage. (or "Unarmored enemies halved your Magic damage.") |
-| Any other loss, as before | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
+| Any other loss, when X and Y deal the same type | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
+| Any other loss, when their types differ (critic pass 17: the advice could be against Y's type, or a third one's) | X did the most damage, mostly Piercing damage. Medium armor resists it. |
 
 A Gargoyle doesn't count as able to fight flyers, since it only attacks the tower. "A big part" is half the damage, or a third
 when none of your units could hit them. In co-op your partners' units count too. The words are Claude's.
+
+### The end of a run (Evan, 2026-12-23, after critic pass 16: "Yes, one short line")
+
+One line under "Run won" or "Run lost": the difficulty's mark and name and, after a loss, the last battle's reason in a few words.
+
+| The report says | The end screen says |
+|---|---|
+| ... sends flyers. None (or Few) of your units could hit them. | Beaten by flyers that none (or few) of your units could hit |
+| Enemy Heavy armor halved your Slashing damage. | Beaten by Heavy armor that halved your Slashing damage |
+| Unarmored enemies halved your Magic damage. | Beaten by unarmored enemies that halved your Magic damage |
+| Most of the damage came from X and Y, mostly ... | Beaten by X and Y |
+| Your tower burned down before you won. | Your tower burned down |
+| (you quit, or closed the game in the last battle) | You left the battle |
+
+Co-op has no difficulty to choose, so its line only shows after a loss, with what beat this player.

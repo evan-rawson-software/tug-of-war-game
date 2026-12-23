@@ -22,6 +22,7 @@ func run() -> bool:
 	_selling()
 	_room()
 	_never_stuck()
+	_smaller_grid()
 	return true
 
 func ware(b: Dictionary) -> Dictionary:
@@ -54,7 +55,7 @@ func _taking(n: int) -> void:
 		var rn := Run.newRun(s)
 		rn.phase = "shop"
 		rn.crowns = 1e6
-		rn.bag.open = Bag.start_open() + r.pick(29)
+		rn.bag.open = Bag.start_open() + r.pick(Bag.total() - Bag.start_open() + 1)
 		var wares := GD.BUILDINGS.map(ware)
 		for i in range(wares.size() - 1, 0, -1):
 			var j := r.pick(i + 1)
@@ -145,9 +146,8 @@ func _selling() -> void:
 	var out := GD.BUILDINGS.map(func(b): return b.id).filter(func(id): return not rn.pool.any(func(e): return e.id == id))
 	rn.shop = null
 	rn.phase = "reward"
-	rn.offer = {"kind": "win", "buildings": out.slice(0, 3), "upgrades": [], "canSkip": true, "skipValue": 15.0}
+	rn.offer = {"kind": "win", "buildings": out.slice(0, 3), "canSkip": true, "skipValue": 15.0}
 	ok(Run.needsRoom(rn) and Run.canSell(rn), "can sell to make room")
-	rn.offer.upgrades = rn.pool.map(func(e): return e.key)
 	for phase in ["map", "shop", "event", "upgrade", "camp", "reward"]:
 		rn.phase = phase
 		ok(Run.canSell(rn), "can sell on " + phase)
@@ -156,7 +156,7 @@ func _selling() -> void:
 		ok(not Run.canSell(rn) and not Run.shopSell(rn, rn.pool[0].key), "no selling on " + phase)
 	rn.phase = "reward"
 	var units: Array = rn.pool.filter(func(e): return Run.isSpawner(e.id))
-	for e in units.slice(1): ok(Run.shopSell(rn, e.key) and not e.key in rn.offer.upgrades, "sold, and out of the head starts on offer")
+	for e in units.slice(1): ok(Run.shopSell(rn, e.key), "sold")
 	ok(rn.pool.size() > 1 and not Run.shopSell(rn, units[0].key), "the last unit building stays")
 	for e in rn.pool.filter(func(x): return not Run.isSpawner(x.id)): ok(Run.shopSell(rn, e.key), "the others sell")
 	ok(rn.pool.size() == 1 and not Run.canSell(rn), "never the last building")
@@ -227,3 +227,32 @@ func _never_stuck() -> void:
 				ok(Run.canSell(rn), "can sell")
 			ok(Run.skip(rn) and rn.phase == "map", "can always skip: " + kind)
 	ok(stuck > 20, "full inventories met: %d" % stuck)
+
+# ---- a save from the grid of 8 by 6 with 20 tiles open (until 2026-12-23): nothing moves, and it gets the bigger start on top of
+# what it bought ----
+func _smaller_grid() -> void:
+	var now := C.duplicate()
+	C.merge({"w": 8.0, "h": 6.0, "start": [5.0, 4.0]}, true)
+	Bag._order = []
+	var runs := []
+	for bought in 5:
+		var rn := Run.newRun(20 + bought, bought % 3)
+		rn.bag.merge({"open": 20 + 6 * bought, "bought": bought}, true)
+		rn.bag.erase("first")
+		rn.phase = "shop"
+		rn.crowns = 1e6
+		rn.shop = {"items": GD.BUILDINGS.map(ware)}
+		for i in rn.shop.items.size(): Run.shopBuy(rn, i)
+		runs.append(rn)
+	C.merge(now, true)
+	Bag._order = []
+	for bought in 5:
+		var rn := saved(runs[bought])
+		var places := func(): return rn.pool.map(func(e): return e.at.map(func(v): return int(v)))
+		var were: Array = places.call()
+		Run.upgradeSave(rn)
+		ok(rn.pool.size() > 3 and int(rn.bag.open) == mini(Bag.total(), Bag.start_open() + 6 * bought) and int(rn.bag.bought) == bought, "an older save gets the bigger start")
+		ok(Bag.valid(rn, Bag.layout_of(rn)) and places.call() == were, "and nothing moved")
+		var had := JSON.stringify(rn)
+		Run.upgradeSave(rn)
+		ok(JSON.stringify(rn) == had, "it gets it once")

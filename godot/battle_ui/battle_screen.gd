@@ -47,6 +47,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const REPORT_DELAY := 1.8
+const LORD_DELAY := 3.4           # the last boss takes longer to fall
 const SAME_SPOT := 8.0            # clicks this close together (pixels at 1080p) are on the same spot
 const Sounds := preload("res://godot/ui/core/sound_map.gd")
 
@@ -281,7 +282,7 @@ func _process(dt: float) -> void:
 	_hover_building()
 	if ctl.st.phase == "over" and report == null:
 		_over_t += dt
-		if _over_t >= REPORT_DELAY: _open_report()
+		if _over_t >= (LORD_DELAY if ctl.won() and ctl.st.get("lord") != null else REPORT_DELAY): _open_report()
 
 # the build framing: the camera frames a box round your base as much bigger as the HUD leaves the screen smaller,
 # then slides so the base sits in the middle of the free part (the player can still pan and zoom after)
@@ -377,15 +378,31 @@ func _show_gate() -> void:
 	_gate_shown = true
 	_audio("play", "quake"); _audio("play", "crash")
 	hud.show_banner(ctl.st.enemy.name, "Kill him to win", Color("#ffb27a"), 2)
-	if hud.calm: return
+	if hud.calm: _ashfall(); return
 	view.camera.set_build_view(false)
 	view.camera.look_at_point(Vector3(L.TOWER_X[1] - 4.0, 0, -7.0), 0.55)   # he stands below the banner, and the fire runs at you
 	_frame_wait = -1.0
-	await get_tree().create_timer(2.4).timeout
+	await get_tree().create_timer(3.2).timeout   # till he has taken his stand and roared (warlord.gd)
 	if ctl.is_build() and ctl.st.get("lord") != null:
 		view.camera.set_build_view(true)
 		view.camera.reset_view()
 		_frame_wait = 0.0
+		await get_tree().create_timer(0.5).timeout
+		_ashfall()
+
+# Ashfall (Sim.ashfall): your best building goes up in flames, and the gold spent on it comes back out of them
+func _ashfall() -> void:
+	if not ctl.is_build() or not board.burn(): return
+	var b = ctl.side().burnt
+	hud.hide_banner()
+	_audio("play", "fire"); _audio("play", "crash")
+	ctl.hint = "%s burned. Its gold is yours again." % b.def.name
+	hud.refresh()
+	await get_tree().create_timer(board.BURN_TIME - 0.2).timeout
+	var at: Vector2 = board.ash_screen(view.camera)
+	if at == Vector2.INF: return   # you built there already
+	_audio("ui", "coin")
+	hud.float_text(at, "+%d" % roundi(b.spent), Color("#ffc83a"), 52, 2.2)
 
 static func P_GOLD() -> String: return "#f0cf85"
 

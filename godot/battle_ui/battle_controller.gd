@@ -501,7 +501,8 @@ func element_choices() -> Array:
 		return out
 	for el in GD.ELEMENTS:
 		var n: int = s.counts.get(el, 0)
-		var to: int = n + 1 + (int(s.twists.banners.n) if n == 0 and s.twists.has("banners") else 0)
+		var then := Sim.sideCounts(s, el)
+		var to: int = then[el]
 		var i: Array = GD.BONUS_INFO[el]
 		var tip := "[b][color=%s]%s  %d → %d[/color][/b]\n%s" % [GOLD_T, el, n, to, CT.tower_shot(el)]
 		var on := false
@@ -510,6 +511,8 @@ func element_choices() -> Array:
 				on = true
 				tip += "\n[color=%s][b]%s %d:[/b][/color] %s" % [GOLD_T, i[0], x[0], x[1]]
 		tip += "\n" + ElementTip.bb(el)
+		for other in GD.ELEMENTS:   # your Aether buildings move on to this one
+			if then.get(other, 0) < s.counts.get(other, 0): tip += "\n%s %d → %d" % [other, s.counts[other], then.get(other, 0)]
 		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip})
 	return out
 
@@ -611,8 +614,9 @@ func strip() -> Dictionary:
 		if fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
 		else:
-			var n: int = Sim.openedBy(s, st.round + 1) - Sim.openedBy(s, st.round)
-			t = "[b]No room for %s.[/b]" % d.name + (" %d more tile%s next round." % [n, " opens" if n == 1 else "s open"] if n else "")
+			t = "[b]No room for %s.[/b]" % d.name
+			var more := Sim.openedBy(s, st.round + 1) - Sim.openedBy(s, st.round)
+			if more > 0: t += " %d more tile%s next round." % [more, "s open" if more > 1 else " opens"]
 		return {"mode": "placing", "text": t.strip_edges(), "turnable": turnable, "foot": foot(d)}
 	return {"mode": "idle", "text": ""}
 
@@ -979,7 +983,7 @@ func unit_info() -> Dictionary:
 	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
 	for w in trait_words(u.traits):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
-	return {"name": u.name, "element": Sim.elementOf(u), "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
+	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
 		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty(), "roll": from.get("roll")}
 
@@ -1034,39 +1038,42 @@ func report() -> Dictionary:
 	var w := won()
 	var title := "Victory" if w else ("You quit: counts as a loss" if st.get("quit", false) else "Defeat")
 	var rows := []
-	var mine_b: Array = p.placed.duplicate()
+	var mine_b: Array = p.placed + ([p.burnt] if p.burnt != null else [])   # what Ashfall took fought too
 	mine_b.sort_custom(func(a, b): return a.dmgDone > b.dmgDone)
 	for b in mine_b: rows.append(_credit_row(b))
 	var erows := []
-	for b in e.placed: erows.append(_credit_row(b))
-	if st.get("lord") != null:   # the last boss himself: no building sent him
-		erows.append({"name": st.lord.name, "level": 0, "path": null, "path_name": "", "dmg": st.lord.dmgDone, "kills": st.lord.kills, "aura": false, "sup": 0.0, "def": {}})
+	for b in e.placed + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b))
+	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
+		var u = st.get(who)
+		if u != null: erows.append({"name": u.name, "level": 0, "path": null, "path_name": "", "dmg": u.dmgDone, "kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "who": who})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
-	var beat := _what_beat(erows) if not w and not st.get("quit", false) and erows.size() else ""
+	# the reason you lost, and the same in a few words for the end of the run
+	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() else ["", ""]
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"enemy_title": ("Echo base revealed: " + st.echo.name) if st.echo != null else ("The enemy base you faced" if players() > 1 else "Enemy base revealed"),
-		"enemy_bonus": bonus_lines(e), "beat": beat}
+		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
-# that hurt most and what resists it (docs/ui-wording.md)
+# that hurt most and what resists it (docs/ui-wording.md). [the report's line, the end screen's few words]
 const FEW_AIR := 0.15    # at most this share of your units could fight flyers
 const HALVED := 0.75    # at least this share of your damage hit armor that resists it
-func _what_beat(erows: Array) -> String:
-	if st.burned: return "Your tower burned down before you won."
+func _what_beat(erows: Array) -> Array:
+	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
 	var by := {}   # copies of a building count as one
+	var deals := {}   # the damage type of each one's units
 	var flies := {}
 	var all := 0.0
 	for r in erows:
 		by[r.name] = float(by.get(r.name, 0.0)) + float(r.dmg)
 		all += float(r.dmg)
 		var u = r.def.get("unit")
-		if u != null and u.kind == "flying": flies[r.name] = true
-	for u in st.units:   # a champion no building sent
-		if u.name == GD.SUMMONS.headsman.name and u.dmgDone > 0 and truthy_rule(foe(), "headsman"):
-			by[u.name] = u.dmgDone
-			all += u.dmgDone
+		if u != null:
+			deals[r.name] = u.dt
+			if u.kind == "flying": flies[r.name] = true
+	for who in ["lord", "headsman"]:
+		if st.get(who) != null: deals[st[who].name] = st[who].dt
 	var top: Array = by.keys()
 	top.sort_custom(func(a, b): return by[a] > by[b])
 	var sent := 0; var air := 0; var raw := 0.0; var res := {}   # your army's, with your partners' in co-op
@@ -1077,19 +1084,26 @@ func _what_beat(erows: Array) -> String:
 	var fly: Array = top.filter(func(n): return flies.has(n) and by[n] > 0)
 	var fly_dmg: float = fly.reduce(func(x, n): return x + by[n], 0.0)
 	if fly.size() and (fly[0] == top[0] or fly_dmg >= all / (2 if air else 3)) and air <= sent * FEW_AIR:
-		return "%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"]
+		return ["%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"],
+			"Beaten by flyers that %s of your units could hit" % ("few" if air else "none")]
 	top = top.slice(0, 2).filter(func(n): return by[n] > 0) if by[top[0]] > 0 else top.slice(0, 1)
 	var text := "Most of the damage came from " + " and ".join(top)
 	for t in res:
 		if res[t] >= raw * HALVED:
 			var arm := _resists(t)
-			return text + (". Unarmored enemies halved your %s damage." % t if arm == "Unarmored" else ". Enemy %s armor halved your %s damage." % [arm, t])
+			if arm == "Unarmored": return [text + ". Unarmored enemies halved your %s damage." % t, "Beaten by unarmored enemies that halved your %s damage" % t]
+			return [text + ". Enemy %s armor halved your %s damage." % [arm, t], "Beaten by %s armor that halved your %s damage" % [arm, t]]
+	var short := "Beaten by " + " and ".join(top)
 	var worst := ""; var wv := -1.0
 	for t in DMG:
 		if float(side().taken.get(t, 0.0)) > wv: wv = float(side().taken.get(t, 0.0)); worst = t
-	if st.twists.has("rust"): return text + ", mostly %s damage." % worst   # nobody has armor
+	# the advice is about the one named first: with two of different types, only that one is named, with its own type
+	if by[top[0]] > 0 and deals.has(top[0]):
+		worst = deals[top[0]]
+		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + " did the most damage"
+	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor
 	var ah := _resists(worst)
-	return text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah)
+	return [text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah), short]
 
 static func _resists(dt: String) -> String:
 	for a in ARM:
@@ -1098,7 +1112,7 @@ static func _resists(dt: String) -> String:
 
 func _credit_row(b) -> Dictionary:
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": b.def.paths[b.path].name if b.path != null else "",
-		"dmg": b.dmgDone, "kills": b.kills, "aura": b.def.kind == "aura", "sup": b.supDone, "def": b.def}
+		"dmg": b.dmgDone, "kills": b.kills, "aura": b.def.kind == "aura", "sup": b.supDone, "def": b.def, "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
 
 # ---------- small words ----------
 static func cap(s: String) -> String:

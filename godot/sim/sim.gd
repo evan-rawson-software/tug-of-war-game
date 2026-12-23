@@ -243,6 +243,7 @@ class Shot:
 	var dmg: float = 0.0       # an Opening volley's
 	var goblin: bool = false   # a Doomflinger's stone with a goblin on it
 	var landed: bool = false
+	func missed() -> bool: return by != null and blows.is_empty() and dmg == 0   # its shooter was blinded
 	var at := Vector2.ZERO     # where it landed (pos, lat), for what draws the battle
 
 class Building:
@@ -397,10 +398,12 @@ class SideState:
 	var unlocked = {}    # Vector2i -> true
 	var placed: Array = []   # of Building
 	var loadout: Array = []  # of definitions
+	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
 	var counts = {}
 	var levels = {}
 	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
 	var dealUsed: bool = false   # Magra: this round's first building is placed
+	var top: Array = []      # the element it has most of, or all of them at a tie: what its Aether buildings and units count as
 	var dealt: Dictionary
 	var taken: Dictionary
 	var towerDmgRound: float = 0.0
@@ -727,7 +730,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		var harvest = e[5] if e.size() > 5 else 0
 		var path = e[6] if e.size() > 6 else null
 		var def = GD.DEF.get(id)
-		if def == null:
+		if def == null or (side.burnt != null and is_same(side.burnt.def, def)):
 			continue
 		var wh = foot(def, rot)
 		var rt = turnOf(def, rot)
@@ -893,20 +896,40 @@ static func placeCost(side: SideState, def: Dictionary) -> float:
 
 # how many of each faction and element these buildings count for (the inventory's numbers come from here too). Copies of
 # a building count once for each tag, whatever they rolled (a retagged copy still counts for its own new tag); bonus: what
-# relics add
+# relics add. An Aether building isn't counted under its own name: each different one adds 1 to the element you have most of
+# without them, or to every element tied for most. With no other element there is nothing for it to add to
 static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 	var seen = {}
 	var counts = {}
+	var aether = 0
 	for d in defs:
 		for tag in [d.faction, d.element]:
 			var k = base_id(d) + "#" + tag
 			if seen.has(k):
 				continue
 			seen[k] = true
-			counts[tag] = counts.get(tag, 0) + 1
+			if tag == GD.AETHER: aether += 1
+			else: counts[tag] = counts.get(tag, 0) + 1
 	if bonus != null:
 		for k in bonus:
 			counts[k] = counts.get(k, 0) + int(bonus[k])
+	if aether:
+		for el in topElements(counts): counts[el] += aether
+	return counts
+
+# the element with the highest count, or every one tied for it (in the order of ELEMENTS)
+static func topElements(counts: Dictionary) -> Array:
+	var most := 0
+	for el in GD.ELEMENTS: most = maxi(most, counts.get(el, 0))
+	return GD.ELEMENTS.filter(func(el): return counts.get(el, 0) == most) if most else []
+
+# a side's counts, with its tower as this element ("": none), which counts like one more building
+static func sideCounts(side: SideState, towerEl: String) -> Dictionary:
+	var more: Dictionary = side.tagBonus.duplicate() if side.tagBonus != null else {}
+	if towerEl != "": more[towerEl] = more.get(towerEl, 0) + 1
+	var counts := tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), more)
+	if side.twists.has("banners"):
+		for k in counts: counts[k] += int(side.twists.banners.n)
 	return counts
 
 # the element a building is of in this battle: the Singing Spire's is the tower's, once that has one
@@ -926,11 +949,9 @@ static func towerCounts(side: SideState) -> bool:
 	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.towerLvl >= int(C("towerElementAt")))
 
 static func recount(side: SideState) -> void:
-	var counts = tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), side.tagBonus)
-	if towerCounts(side): counts[side.towerEl] = counts.get(side.towerEl, 0) + 1   # the tower counts like one more building
-	if side.twists.has("banners"):
-		for k in counts: counts[k] += int(side.twists.banners.n)
+	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "")
 	side.counts = counts
+	side.top = topElements(counts)
 	side.levels = {}
 	for k in counts:
 		var c: int = counts[k]
@@ -1426,7 +1447,7 @@ static func pennantKinds(side: SideState) -> int:
 static func has(side: SideState, tag: String, u: Unit) -> bool:
 	if u.lord: return false   # the boss himself is of no faction or element
 	var lv = side.lv(tag)
-	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag))
+	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag or (u.se == GD.AETHER and side.top.has(tag))))
 
 static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src, sf, se, is_summon: bool, lat = null) -> Unit:
 	var side: SideState = st.sides[si]
@@ -1658,6 +1679,7 @@ static func startRound(st: Dictionary) -> bool:
 			if h != null:
 				h.maxHp = float(side.rules.headsman)
 				h.hp = h.maxHp
+				st["headsman"] = h   # for the battle report: no building sent him
 	palRefresh(st)
 	openingVolley(st)
 	return true
@@ -1863,9 +1885,10 @@ static func credit(as_: SideState, u: Unit, d: float) -> void:
 # ---------- elements ----------
 # Elements beat each other in a ring (Evan, 2026-12-22: "Elements should have a rock paper scissors effect but only maybe plus or
 # minus 20 percent"; the ring is GD.ELEMENT_RING): what damage of element a is multiplied by when it hits a unit of element b.
-# null or "" is no element.
+# null or "" is no element. Aether stands outside the ring.
 static func matchup(a, b) -> float:
 	if a == null or b == null: return 1.0
+	if a == GD.AETHER: return C("aetherDmg") if GD.ELEMENTS.has(b) else 1.0   # strong against all six, and none of them against it
 	if GD.BEATS.get(a) == b: return 1 + C("elementEdge")
 	if GD.BEATS.get(b) == a: return 1 - C("elementEdge")
 	return 1.0
@@ -3060,7 +3083,7 @@ static func towerWard(st: Dictionary, side: SideState, at: Dictionary):
 	return best
 
 # The last boss's second phase (GD.RUN.BOSS_PHASE), once a fight: when his tower is down to gateAt of its life the gate bursts,
-# the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane.
+# the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane (ashfall()).
 # He stands before the gate himself from then on (st.lord), and what was left of the tower's life is his: the empty tower
 # neither shoots nor can be hurt.
 static func gateBreaks(st: Dictionary) -> void:
@@ -3076,7 +3099,26 @@ static func gateBreaks(st: Dictionary) -> void:
 	u.lord = true
 	u.shield = 0.0
 	st["lord"] = u
+	if GD.RUN.ASHFALL.on: ashfall(st)
 	endRound(st)
+
+# Ashfall (GD.RUN.ASHFALL): as the last boss's gate bursts, the fire also burns the building of each base that has dealt the
+# most damage, and all the gold spent on it comes back. It is gone for the rest of the battle, so the build phase that
+# follows is a second opening. A base's only spawner is spared: nobody faces him without units.
+static func ashfall(st: Dictionary) -> void:
+	for side in st.sides:
+		if side.loadout.filter(func(d): return d.kind == "spawner").size() < 2: continue
+		var top: Building = null
+		for b in side.placed:
+			if b.def.kind == "spawner" and b.dmgDone > (top.dmgDone if top != null else 0.0): top = b
+		if top == null: continue
+		side.gold += top.spent
+		for k in side.cells.keys():
+			if side.cells[k] == top.uid: side.cells.erase(k)
+		side.placed = side.placed.filter(func(b): return not is_same(b, top))
+		side.loadout = side.loadout.filter(func(d): return not is_same(d, top.def))
+		side.burnt = top
+		recount(side)
 
 # whether two units on the same layer walk through each other: one is underground, or a Rimehorn tramples a small enemy
 static func passes(a: Unit, b: Unit) -> bool:

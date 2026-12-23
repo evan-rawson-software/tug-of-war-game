@@ -14,7 +14,7 @@ const UNIT := {
 }
 # a unit this list doesn't know yet, by its kind; a caster by its building's element
 const KIND := {"soldier": "sword", "brute": "heavy", "archer": "bow", "flyer": "talon", "siege": "launch", "caster": "shadow"}
-const ELEMENT := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "rock", "Shadow": "shadow", "Light": "light"}
+const ELEMENT := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "rock", "Shadow": "shadow", "Light": "light", "Aether": "frost"}   # aether: the glassy one
 # what is heard as a shot strikes, by the kind of unit: [sound, loudness]
 const LANDING := {"archer": ["arrowhit", 1.0], "siege": ["crash", 1.0]}
 

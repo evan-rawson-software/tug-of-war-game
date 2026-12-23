@@ -27,9 +27,9 @@ func run() -> bool:
 	print("reached: ", counts)
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
-		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "upgradesPicked", "skips",
+		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
 				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "roomBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
-				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "counters", "noRoom", "soldForRoom"]:
+				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "noRoom", "soldForRoom"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
 
@@ -179,6 +179,10 @@ func _sound(r: Dictionary) -> void:
 static func _unique(a: Array) -> bool:
 	return range(a.size()).all(func(i): return a.find(a[i]) == i)
 
+# offered: a third number, 1, marks an Aether building (a kept roll has two)
+static func _offered_roll(roll) -> bool:
+	return roll is Array and (roll.size() == 2 or Run.isAether(roll) and roll.size() == 3) and _good_roll(roll.slice(0, 2))
+
 static func _good_roll(roll) -> bool:
 	return roll is Array and roll.size() == 2 and roll.all(func(x): return absf(x) <= Run.CFG().rollMax and int(x) % int(Run.CFG().rollStep) == 0)
 
@@ -239,34 +243,17 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		else: ok(Run.Bag.spot(r, id) == null and Run.pick(r, "prize", -1) and r.pool.size() == n and r.phase == "reward", "no room for it: leave it")
 		did("dareBuildings")
 		return
-	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze") and o.upgrades.is_empty(), "a loss offers only Bronze")
+	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze"), "a loss offers only Bronze")
 	if o.kind == "midboss" and not o.has("counted"):   # the mid-run boss's prize: a relic (taken above), then a Gold building
 		o.counted = true
 		did("midbossPrizes")
 		var left := GD.BUILDINGS.filter(func(b): return b.rarity == "Gold").size()
-		ok(o.buildings.all(gold) and o.buildings.size() == mini(int(C.midboss.goldChoices), left) and o.upgrades.is_empty(), "the mid-run boss's prize is Gold buildings")
-	if o.kind == "loss" and o.get("counterArmor"):   # a counter to the armour that beat you, whenever one is left to offer (Evan: "Keep it blind")
-		var best: float = GD.TYPE_TABLE.values().map(func(t): return t[o.counterArmor]).max()
-		var good := func(id): return Run.isSpawner(id) and GD.TYPE_TABLE[GD.DEF[id].unit.dt][o.counterArmor] == best
-		var left := GD.BUILDINGS.any(func(b): return b.rarity == "Bronze" and good.call(b.id))
-		ok(not left or (o.get("counterId") in o.buildings and good.call(o.counterId)), "a loss offers a counter")
-		did("counters")
+		ok(o.buildings.all(gold) and o.buildings.size() == mini(int(C.midboss.goldChoices), left), "the mid-run boss's prize is Gold buildings")
 	ok(_unique(o.buildings), "no building twice in one offer")
-	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_good_roll), "every building on offer has its roll")
-	if g.next() < 0.25:
-		var which := "upgrades" if o.upgrades.size() and g.next() < 0.5 else "buildings"
-		var c0: float = r.crowns
-		var cost: float = o.rerollCost[which]
-		if Run.reroll(r, which):
-			did("rerolls")
-			ok(r.crowns == c0 - cost and r.crowns >= 0 and o.rerollCost[which] > cost, "a reroll is paid for, and the next one costs more")
-			return
+	ok(o.rolls.size() == o.buildings.size() and o.rolls.all(_offered_roll), "every building on offer has its roll")
 	if o.canSkip and g.next() < 0.12:
 		ok(Run.skip(r), "skip")
 		did("skips")
-		return
-	if o.upgrades.size() and g.next() < 0.4:   # a head start for one building (it stacks)
-		_head_start(r, o.upgrades[g.pick(o.upgrades.size())], func(key): return Run.pick(r, "upgrade", o.upgrades.find(key)), "upgradesPicked")
 		return
 	if o.buildings.size():
 		var i := g.pick(o.buildings.size())
@@ -310,6 +297,7 @@ func _market(r: Dictionary, g: Value.Rand) -> void:
 			and relics.size() == 1 and relics[0].price == C.firstShopRelic, "the first market's deals")
 		ok(relics.all(func(x): return x.id in rules) or rules.all(func(id): return id in r.relics), "the first market's cheap relic changes a rule")
 	elif r.shopsSeen > 1: ok(cheap.is_empty(), "deals only in the first market")
+	if g.next() < 0.4: _market_reroll(r)
 	for i in it.size():
 		var x: Dictionary = it[i]
 		if x.sold or x.price > r.crowns or g.next() < 0.35: continue
@@ -322,6 +310,30 @@ func _market(r: Dictionary, g: Value.Rand) -> void:
 			if C.firstShopOneDeal: ok(not it.any(func(y): return y.get("cheap", false) and not y.sold), "one deal only: the others go back to full price")
 			else: ok(not it.any(func(y): return y.get("dealGone", false)), "all deals stay open")
 	ok(Run.leave(r), "leave the market")
+
+# crowns swap the buildings still for sale, each for one of its kind, and nothing else changes (Evan, 2026-12-23)
+func _market_reroll(r: Dictionary) -> void:
+	var C := Run.CFG()
+	var it: Array = r.shop.items
+	var stays := func(x): return x.kind != "building" or x.sold
+	var was: Array = it.duplicate(true)
+	var c0: float = r.crowns
+	var cost := Run.shopRerollCost(r)
+	var can: bool = c0 >= cost and not it.all(stays)
+	ok(Run.shopReroll(r) == can, "a market reroll when you can pay and a building is left")
+	if not can:
+		ok(r.crowns == c0 and JSON.stringify(it) == JSON.stringify(was), "a refused reroll changes nothing")
+		return
+	did("rerolls")
+	ok(r.crowns == c0 - cost and Run.shopRerollCost(r) == cost + C.rerollStep, "it is paid for, and the next one costs more")
+	var ids := it.filter(func(x): return x.kind == "building").map(func(x): return x.id)
+	ok(_unique(ids), "no building twice in one market")
+	for i in it.size():
+		if stays.call(was[i]): ok(JSON.stringify(it[i]) == JSON.stringify(was[i]), "what is not a building for sale stays")
+		else:
+			var deal: bool = was[i].get("cheap", false)
+			ok(not was.any(func(x): return x.id == it[i].id) and _offered_roll(it[i].roll) and not it[i].sold and it[i].get("cheap", false) == deal, "a new building")
+			ok(it[i].price == (C.firstShopCheap if deal else C.price[GD.DEF[it[i].id].rarity]) and (not deal or GD.DEF[it[i].id].rarity == "Bronze"), "at its own price, and a deal stays a deal")
 
 func _event(r: Dictionary, g: Value.Rand) -> void:
 	var ev: Dictionary = r.event
@@ -358,20 +370,28 @@ func _camp(r: Dictionary, g: Value.Rand) -> void:
 		ok(Run.campChoose(r, "shop") and r.phase == "shop" and r.shop != null, "the rest site's market")
 		did("campShop")
 
-# the loss reward answers the enemy building that dealt the most damage (copies count as one), not the biggest crowd on its list
-func _beaten_by() -> void:
-	var at := func(id: String) -> String: return GD.DEF[id].unit.at
-	var b := func(id: String, dmg: float) -> Dictionary: return {"def": GD.DEF[id], "dmgDone": dmg}
-	var ids: Array = GD.BUILDINGS.filter(func(x): return x.get("unit") != null).map(func(x): return x.id)
-	var heavy: String = ids.filter(func(id): return at.call(id) == "Heavy")[0]
-	var light: String = ids.filter(func(id): return at.call(id) != "Heavy" and at.call(id) != at.call("u_fire"))[0]
-	var aura: String = GD.BUILDINGS.filter(func(x): return x.kind == "aura")[0].id
-	var side := {"placed": [b.call("u_fire", 90.0), b.call(heavy, 60.0), b.call(light, 100.0), b.call(heavy, 60.0), b.call(aura, 0.0)]}
-	ok(Run.beatArmor(side) == "Heavy" and Run.beatArmor({"placed": [b.call("u_fire", 0.0)]}) == null and Run.beatArmor(null) == null, "the armor that beat you")
-	var r := _fresh(13)
-	_go_to(r, "midboss")
-	Run.finishBattle(r, false, side)
-	ok(r.offer.counterArmor == "Heavy" and r.offer.buildings.has(r.offer.counterId), "the loss reward counters what beat you")
+# a battle's reward: buildings and nothing else (Evan, 2026-12-23), five of them after a win, an elite and a loss; and an old save
+# at a reward that still had head starts, a counter to what beat you and rerolls
+func _rewards() -> void:
+	var C := Run.CFG()
+	for kind in ["win", "elite", "loss"]:
+		var r := _fresh(15)
+		var o := Run.makeOffer(r, kind)
+		ok(o.buildings.size() == C.offerSize and o.keys().all(func(k): return k in ["kind", "buildings", "rolls", "skipValue", "canSkip"]), "a reward is buildings: " + kind)
+	for kind in ["win", "elite", "midboss", "loss"]:
+		var r := _fresh(16)
+		r.phase = "reward"
+		r.offer = Run.makeOffer(r, kind)
+		var was: Array = r.offer.buildings.slice(0, 3)
+		r.offer.merge({"buildings": was.duplicate(), "rolls": r.offer.rolls.slice(0, 3), "upgrades": [r.pool[0].key], "rerolls": {"buildings": 1, "upgrades": 0},
+			"rerollCost": {"buildings": 15.0, "upgrades": 10.0}, "counterArmor": "Heavy", "counterId": was[0]}, true)
+		r = saved(r)
+		Run.upgradeSave(r)
+		var o: Dictionary = r.offer
+		ok(o.buildings.slice(0, 3) == was and _unique(o.buildings) and o.buildings.size() == (C.midboss.goldChoices if kind == "midboss" else C.offerSize) and o.rolls.size() == o.buildings.size()
+			and not o.has("upgrades") and not o.has("rerollCost") and not o.has("counterId"), "an old save's reward: " + kind)
+		Bag.grow(r, 99)
+		ok(not Run.pick(r, "upgrade", 0) and Run.pick(r, "building", o.buildings.size() - 1) and r.phase == "map", "and it can be taken")
 
 func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
 	# the whole deck comes, spawners first
@@ -395,7 +415,7 @@ func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
 	var st := Sim.newBattle(ids, setup.enemy, setup.opts)
 	ok(st.sides[0].towerMaxHp == GD.CFG.towerHp + r.tower.hp, "the tower's starting life")
 	for k in me.tagBonus: ok(st.sides[0].counts.get(k, 0) >= me.tagBonus[k], "a tag relic counts")
-	ok(Run.finishBattle(r, g.next() < 0.8 if forced else _fight(st, g, ids, me.head), st.sides[1]), "finish the battle")
+	ok(Run.finishBattle(r, g.next() < 0.8 if forced else _fight(st, g, ids, me.head)), "finish the battle")
 
 # a real battle; true when it was won
 func _fight(st: Dictionary, g: Value.Rand, ids: Array, head: Dictionary) -> bool:
@@ -469,7 +489,7 @@ func _acts() -> bool:
 	r = _fresh(13)
 	_go_to(r, "midboss")
 	ok(Run.finishBattle(r, false) and r.lives == C.lives - 1 and r.phase == "reward" and r.offer.kind == "loss" and not r.stats.has("midbossWon"), "the mid-run boss is lost")
-	_beaten_by()
+	_rewards()
 	# the rest site: a life back (never past the most), a head start (never past headMax), or a market; then the boss
 	r = _fresh(14)
 	var boss: Dictionary = Run.node(r, _go_to(r, "camp").next[0])

@@ -129,7 +129,12 @@ func _fill() -> void:
 	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_child(Kit.label(d.name, "InkHeading", true))
-	tv.add_child(Kit.hbox(8, [Kit.icon(Icons.faction(d.faction, 96), 48, d.faction), Kit.element(d.element, 48)]))
+	var tags := Kit.hbox(8, [Kit.icon(Icons.faction(d.faction, 96), 48, d.faction), Kit.element(d.element, 48)])
+	if pick.axis != null and pick.tag != null and p.element == GD.AETHER and pick.axis == "element":   # what it gives up for good
+		var to: Control = tags.get_child(1)
+		tags.add_child(Kit.element(p.element, 48)); tags.add_child(Kit.label("→", "InkHeading"))
+		tags.move_child(to, -1)
+	tv.add_child(tags)
 	if pick.tag != null:   # what the new faction or element does for you, as on a relic
 		var line := TagCounts.bonus_line(pick.tag, TagCounts.retag_brings(main.run, pick.key, pick.axis, pick.tag, pick.tag))
 		if line != "": tv.add_child(Kit.rich(line, "InkRich"))
@@ -142,7 +147,8 @@ func _fill() -> void:
 		var v := Kit.vbox(8)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(axis.capitalize(), "InkHeading"))
-		for t in (GD.FACTIONS if axis == "faction" else GD.ELEMENTS):
+		# Aether is nothing an event can make, so it only stands in the list as what the building is now
+		for t in (GD.FACTIONS if axis == "faction" else (GD.ELEMENTS + [GD.AETHER] if p.element == GD.AETHER else GD.ELEMENTS)):
 			var b := Kit.btn(t, "choice", func(): _set_pick({"key": pick.key, "axis": axis, "tag": t}))
 			b.toggle_mode = true
 			b.button_pressed = pick.axis == axis and pick.tag == t
@@ -155,7 +161,8 @@ func _fill() -> void:
 			if fixed: b.tooltip_text = "The Spire always has your tower's element."
 			elif axis == "element": Kit.ElementTip.put(b, t)
 			# what the change brings its count to, as on a card; the one it has now falls once you choose another
-			_count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if t == p[axis] else t))
+			if t == GD.AETHER: _count_aether(b, (pick.tag if pick.axis == "element" else null))
+			else: _count_on(b, t, TagCounts.retag_brings(main.run, pick.key, axis, t, (pick.tag if pick.axis == axis else null) if t == p[axis] else t))
 			v.add_child(b)
 		two.add_child(v)
 	main.stage.show_scene("event", {"def": d}, "event%s%s%s" % [str(pick.key), str(pick.axis), str(pick.tag)])
@@ -170,6 +177,24 @@ func _count_on(b: Button, tag: String, n: Array) -> void:
 	l.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN; l.grow_vertical = Control.GROW_DIRECTION_BOTH
 	l.offset_left = -14; l.offset_right = -14
+
+# an Aether building's row shows the elements it counts for and their count, then what that falls to once you choose another
+func _count_aether(b: Button, to) -> void:
+	var as_ := TagCounts.aether_as(main.run)
+	if as_.is_empty(): return
+	var h := Kit.hbox(3)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if as_.size() < 3:
+		for e in as_: h.add_child(Kit.icon(Icons.element(e, 64), 26))
+	var n: Array = as_.map(func(e): return TagCounts.retag_brings(main.run, pick.key, "element", e, to))
+	n.sort_custom(func(x, y): return x[1] < y[1])
+	var l := Kit.brought(as_[0], n[0], 22)
+	l.add_theme_color_override("font_color", b.get_theme_color("font_color"))
+	h.add_child(l)
+	b.add_child(h)
+	h.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	h.grow_horizontal = Control.GROW_DIRECTION_BEGIN; h.grow_vertical = Control.GROW_DIRECTION_BOTH
+	h.offset_left = -14; h.offset_right = -14
 
 func default_focus() -> Control:
 	return _shelf.tile(maxi(0, _shelf.sel)) if _shelf else null

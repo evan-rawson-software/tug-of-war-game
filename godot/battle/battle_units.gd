@@ -19,11 +19,12 @@ signal fell(at: Vector3)   # a unit has just died
 const L := preload("res://godot/battle/battle_lane.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Warlord := preload("res://godot/battle/warlord.gd")   # what only the last boss does
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
-const SIZE := {"ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 2.1, "the_headsman": 1.9}
-const MODEL := {"the_ashen_warlord": "wight", "the_headsman": "grunt"}    # units drawn with another's model, in their own size and look
+const SIZE := {"ironhide": 0.82, "stone_titan": 0.9, "the_ashen_warlord": 1.36, "the_headsman": 1.9}
+const MODEL := {"the_headsman": "grunt"}         # units drawn with another's model, in their own size and look
 const FPS := 24.0
 # the attack frame (24 a second) on which the blow lands
 # (Classic's; a Warband model's own meta json gives its frames)
@@ -74,6 +75,10 @@ class Kind:
 	var biped := false
 	var crown := 1.6              # the top of its head, a rider's where it has one: a top roll's gems circle there
 	var fit: Looks.Fit = null     # its rarity and level pieces, made for this model (unit_looks.gd)
+	var own := false              # his model brings its own fire and armour, so none of those pieces go on it (warlord.gd)
+	var own_fit: Looks.Fit = null # the trail of his other blow
+	var tip := Vector3.ZERO       # his blade's far end
+	var marks := {}               # its meta json: the frames things happen on
 	var pool: Array = []
 
 class Rec:
@@ -130,6 +135,7 @@ class Rec:
 	var faint := 0
 	var grand := false            # this swing is a flourish
 	var ca_prev := -1.0
+	var boss: Warlord = null      # the last boss himself: what only he does
 
 var full_models := false          # true: the full models instead of the light copies
 var recs := {}                    # unit id -> Rec
@@ -265,6 +271,7 @@ func kind(slug: String) -> Kind:
 		var nm := sm.resource_name.to_lower() if sm else ""
 		m.set_shader_parameter("kind", 1 if nm.begins_with("team") else (2 if nm.begins_with("glow") else 0))
 		if sm is BaseMaterial3D: m.set_shader_parameter("tex", sm.albedo_texture)
+		Looks.body(m)
 		k.mats.append(m)
 	var ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
 	for a in ["idle", "walk"]:
@@ -277,6 +284,8 @@ func kind(slug: String) -> Kind:
 		ap.get_animation("ability").loop_mode = Animation.LOOP_NONE
 		k.ability_len = ap.get_animation("ability").length
 	var meta := _meta(slug) if k.art == "warband" else {}
+	k.marks = meta
+	k.own = slug == Warlord.SLUG
 	k.hit = minf(k.attack_len, (float(meta.hit) if meta.get("hit") != null else float(HIT.get(MODEL.get(slug, slug), roundi(k.attack_len * FPS * 0.4)))) / FPS)
 	k.ability_hit = minf(k.ability_len, float(meta.abilityHit) / FPS) if meta.get("abilityHit") != null else k.ability_len * 0.4
 	var sk: Skeleton3D = n.find_child("Skeleton3D", true, false)
@@ -287,6 +296,7 @@ func kind(slug: String) -> Kind:
 	var aabb := mi.get_aabb()
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
+	if k.own and sk.find_bone("crown") >= 0: k.top = sk.get_bone_global_rest(sk.find_bone("crown")).origin.y + 0.55   # his bar clears the fire
 	k.mid = k.top * 0.6
 	for b in ["chest", "body"]:
 		if sk.find_bone(b) >= 0: k.mid = sk.get_bone_global_rest(sk.find_bone(b)).origin.y; break
@@ -309,12 +319,22 @@ func kind(slug: String) -> Kind:
 	var key := path + slug if MODEL.has(slug) else path
 	k.fit = _fits.get(key)
 	if k.fit == null:
-		k.fit = Looks.fit(mi, sk, rare[0], rare[1], k.top)
+		k.fit = Looks.Fit.new() if k.own else Looks.fit(mi, sk, rare[0], rare[1], k.top)
 		if not (type_of(rare[2]) in ["archer", "siege", "caster"]):
 			add_child(n)
 			Looks.sweep(k.fit, n, mi, sk, ap, k.hit)
 			remove_child(n)
 		_fits[key] = k.fit
+	if k.own:
+		k.tip = Warlord.far_end(mi, sk)
+		k.own_fit = _fits.get(key + " ability")
+		if k.own_fit == null:
+			k.own_fit = Looks.Fit.new()
+			if k.ability_len > 0:
+				add_child(n)
+				Looks.sweep(k.own_fit, n, mi, sk, ap, k.ability_hit, "ability")
+				remove_child(n)
+			_fits[key + " ability"] = k.own_fit
 	n.free()
 	kinds[slug] = k
 	return k
@@ -333,7 +353,7 @@ static func _rarity(slug: String) -> Array:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug:
 			return [Looks.TIERS.get(b.rarity, 0), maxi(0, Looks.ELEMENTS.find(b.element)), b.unit]
 	for q in GD.SUMMONS.values():
-		if String(q.name).to_lower().replace(" ", "_") == slug: return [Looks.SUMMONS.get(q.name, [0, 0])[0], 0 if MODEL.has(slug) else 4, q]
+		if String(q.name).to_lower().replace(" ", "_") == slug: return [Looks.SUMMONS.get(q.name, [0, 0])[0], 0 if slug == Warlord.SLUG else 4, q]
 	return [0, 5, {"name": slug, "kind": "melee"}]
 
 static func _mesh_of(n: Node) -> MeshInstance3D:
@@ -357,7 +377,8 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 		while k.pool.size() < per_kind: k.pool.append(_make(k))
 		if names[nm]: Looks.hull(_mesh_of(k.pool[0]).mesh)
 	# what a building or a fallen unit may call up: read now, not in the middle of the fight
-	for q in GD.SUMMONS.values(): kind(slug_of(q))
+	# (the last boss only where he comes)
+	for q in GD.SUMMONS: if q != "warlord" or st.get("lord") != null or (st.sides.size() > 1 and st.sides[1].rules.get("warlord")): kind(slug_of(GD.SUMMONS[q]))
 
 func _make(k: Kind) -> Node3D:
 	var n: Node3D = k.scene.instantiate()
@@ -403,6 +424,7 @@ func _acquire(u) -> Rec:
 	r.ap.seek(fmod(r.t, r.kind.walk_len * 2.0), true)
 	r.anim = "idle"
 	r.abil_t = -1.0
+	r.boss = Warlord.new(r, r.kind.tip, power.fx if power else null, power) if r.kind.own else null
 	return r
 
 func _release(r: Rec) -> void:
@@ -415,14 +437,15 @@ func clear() -> void:
 	for r in recs.values(): _release(r)
 	recs.clear()
 	_last_t = 0.0; _last_alpha = 1.0
+	_lordless = false
 
 # ---------- every frame ----------
 # st: the battle; sdt: battle seconds since the last frame (0 while paused); alpha: how far into the next tick the
 # drawing is (units are drawn between their last two places); ticked: the battle moved on since the last frame
 # rdt: real seconds since the last frame. A unit that fell as the round ended goes on falling in the build phase
 func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) -> void:
-	var fall := rdt if st.phase == "build" else sdt
-	_sdt = sdt; _st = st
+	var fall := rdt if st.phase != "combat" else sdt   # and one that falls as the battle ends, the last boss above all
+	_sdt = sdt; _rdt = rdt; _st = st
 	anim_usec = 0
 	if power: power.begin(recs)
 	# ticks since the last frame (2x and 4x speed run several); between ticks the drawing never goes back (a pause draws
@@ -442,7 +465,8 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 		var r: Rec = recs.get(u.id)
 		if r == null:
 			r = _acquire(u); recs[u.id] = r
-			if power and sdt > 0: power.arrive(r)
+			if r.boss and _lordless: r.boss.emerge()   # the gate has just burst before our eyes
+			elif power and sdt > 0: power.arrive(r)
 		r.seen = true; r.u = u
 		if ticked:
 			_moved(r, u, n)
@@ -450,10 +474,11 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 		var nx := lerpf(r.px, r.cx, alpha) + r.ox; var nz := lerpf(r.pz, r.cz, alpha) + r.oz
 		var mv := Vector2(nx - r.x, nz - r.z).length()
 		r.x = nx; r.z = nz
-		r.age += sdt
+		var own := r.boss.clock(st, sdt, rdt) if r.boss else sdt
+		r.age += own
 		_aim(r, u)
 		_step(r, u, sdt, mv)
-		_pose(r, u, sdt)
+		_pose(r, u, own)
 	for r in recs.values():
 		if r.seen: continue
 		if r.dying < 0:
@@ -462,12 +487,14 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 			r.anim = "die"
 			r.fx = Vector4(-1, -1, -1, -1)
 			if power: power.drop(r); power.fall(r, top_of(r))
+			if r.boss: r.boss.fall()
 			fell.emit(Vector3(r.x, 0.5, r.z))
 		r.dying += fall
-		if r.dying > DEATH[r.type]:
+		if r.dying > death_of(r):
 			recs.erase(r.id); _release(r)
 			continue
 		_pose(r, r.u, fall)
+	_lordless = st.get("lord") == null
 	_marks()
 
 # the battle moved unit u on by n ticks: its last two places. What its own speed can't explain (Set spears' knockback,
@@ -499,6 +526,11 @@ func _aim(r: Rec, u) -> void:
 	var dy := wrapf(want - r.yaw, -PI, PI)
 	r.yaw += dy * clampf(_sdt * 8.0 + (1.0 if r.age < 0.05 else 0.0), 0.0, 1.0)
 
+# how long its death lasts on the lane. The last boss takes his time
+const LORD_DEATH := 3.2
+func death_of(r: Rec) -> float: return LORD_DEATH if r.boss else float(DEATH[r.type])
+
+var _lordless := false          # the last frame drew this battle, and the last boss wasn't out yet
 # where on the screen's lane an attack goes; at: as the rules keep it in Unit.struck
 static func spot(at: Vector3, side: int) -> Vector3:
 	if at.z == 2: return Vector3(L.TOWER_X[1 - side] - (1.2 if side == 0 else -1.2), 2.8, L.wz(at.y) * 0.3)
@@ -508,6 +540,7 @@ static func spot(at: Vector3, side: int) -> Vector3:
 func part() -> float: return _last_alpha
 
 var _sdt := 0.0
+var _rdt := 0.0
 var _last_t := 0.0
 var _last_alpha := 1.0
 var anim_usec := 0              # of the last update, the time spent in the animation players (engine side)
@@ -524,11 +557,14 @@ func _step(r: Rec, u, sdt: float, mv: float) -> void:
 		r.tg_pos = spot(u.struck, u.side)   # not its target now: the blow may have killed that one, and it looks for the next
 		r.swings += 1
 		if power and not (r.type in ["archer", "siege", "caster"]): power.blow(r, r.tg_pos.lerp(Vector3(r.x, r.tg_pos.y, r.z), 0.25), r.grand)
+		if r.boss: r.boss.landed(r.tg_pos, r.grand)
 		attacked.emit(r.type, u.get("se"), Vector3(r.x, 1.2, r.z), r.tg_pos, str(u.name))
 	else:
 		r.atk_t += dt
 	r.cd = u.cd
-	if u.hit > r.hit_prev + 0.02: r.hit_t = 0.0
+	if u.hit > r.hit_prev + 0.02:
+		r.hit_t = 0.0
+		if r.boss: r.boss.struck(u.hp / u.maxHp)
 	else: r.hit_t += sdt
 	if u.hit < 0 and r.hit_prev >= 0: r.dodge_t = 0.0
 	else: r.dodge_t += sdt
@@ -549,7 +585,7 @@ func _swing(r: Rec, u) -> float:
 	var ca := _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _own_clip(r))
 	if ca < 0.0 or ca < r.ca_prev - 1e-4:
 		var n: int = EVERY[r.look.stage]
-		var g: bool = power != null and n > 0 and (r.swings + r.id) % n == n - 1
+		var g: bool = (power != null or r.kind.own) and n > 0 and (r.swings + r.id) % n == n - 1
 		if g != r.grand:
 			r.grand = g
 			ca = _attack_time(r.kind, u.cd, r.atk_t, u.ivl, r.in_r, _own_clip(r))
@@ -558,11 +594,11 @@ func _swing(r: Rec, u) -> float:
 
 # those who shoot or cast make their flourish with their own ability move; the rest leap and spin (_flourish)
 func _own_clip(r: Rec) -> bool:
-	return r.grand and r.kind.ability_len > 0 and r.type in ["archer", "siege", "caster"]
+	return r.grand and r.kind.ability_len > 0 and (r.kind.own or r.type in ["archer", "siege", "caster"])
 
 # what a flourish adds to the body: (lift, turn, pitch, roll). It is over when the blow lands
 func _flourish(r: Rec) -> Vector4:
-	if r.ca_prev < 0 or power.calm: return Vector4.ZERO
+	if r.ca_prev < 0 or r.kind.own or power.calm: return Vector4.ZERO   # (the last boss's other blow is all in its clip)
 	var k := r.kind
 	var own := _own_clip(r); var hit := k.ability_hit if own else k.hit
 	var p := r.ca_prev / maxf(0.05, hit)
@@ -581,16 +617,18 @@ func _flourish(r: Rec) -> Vector4:
 func _pose(r: Rec, u, sdt: float) -> void:
 	var k := r.kind
 	var s := k.scale
-	if r.age < 0.3:
+	if r.boss and r.boss.coming(): s *= r.boss.size()
+	elif r.age < 0.3:
 		var q := r.age / 0.3 - 1.0
 		s *= maxf(0.05, 1.0 + 2.2 * q * q * q + 1.2 * q * q)
 	var dying := r.dying >= 0
 	var ap := r.ap
 	var a0 := Time.get_ticks_usec()
+	var abil_was := r.abil_t
 	var abil_len := float(k.clips.get(r.abil_clip, k.attack_len)) if r.abil_t >= 0 else 0.0
 	if r.abil_t >= abil_len: r.abil_t = -1.0
 	if dying:
-		var D: float = DEATH[r.type]
+		var D := death_of(r)
 		ap.advance(sdt * maxf(1.0, k.die_len / maxf(0.8, D - 0.5)))
 	else:
 		var frozen: bool = u.frozenT > 0 or u.stunT > 0
@@ -629,16 +667,18 @@ func _pose(r: Rec, u, sdt: float) -> void:
 				rate = clampf(r.spd / (k.scale * r.big * r.tall) / k.stride * k.walk_len, 0.45 if r.big > 1.0 else 0.65, 1.8)
 			if not frozen: ap.advance(sdt * rate)
 		if power and r.look.trails():
-			if ca >= 0 and not abil and k.fit != null and k.fit.trail != null: power.trail(r, (ca - k.fit.trail_a) / (k.fit.trail_b - k.fit.trail_a))
+			var tf := k.own_fit if k.own and clip == "ability" else k.fit
+			if ca >= 0 and not abil and tf != null and tf.trail != null: power.trail(r, (ca - tf.trail_a) / (tf.trail_b - tf.trail_a), tf.trail)
 			elif r.trail != null: power.drop(r)
+		if r.boss and sdt > 0: r.boss.bend(sdt, clampf(absf(ca - hit) / 0.2, 0.0, 1.0) if ca >= 0 else 1.0)
 	anim_usec += Time.get_ticks_usec() - a0
 	# the root: place, facing, size; a jolt back when struck, a lean aside on a dodge; sinking at the end of a death
 	var h := 0.0; var d2 := 0.0; var y := 0.0
 	if not dying:
-		if r.hit_t < 0.5: h = r.hit_t / 0.05 if r.hit_t < 0.05 else exp(-9.0 * (r.hit_t - 0.05)) * cos(18.0 * (r.hit_t - 0.05))
+		if r.hit_t < 0.5 and r.boss == null: h = r.hit_t / 0.05 if r.hit_t < 0.05 else exp(-9.0 * (r.hit_t - 0.05)) * cos(18.0 * (r.hit_t - 0.05))
 		if r.dodge_t < 0.45: d2 = sin(minf(1.0, r.dodge_t / 0.45) * PI)
 	else:
-		var D: float = DEATH[r.type]
+		var D := death_of(r)
 		var kk := clampf((r.dying - (D - 0.6)) / 0.6, 0.0, 1.0)
 		y = -kk * kk * maxf(0.8, 0.45 * k.top) * s
 		if r.look.stage >= 2 and power:
@@ -658,7 +698,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	# struck flash, frozen tint, cloak, and a pulse on glowing parts as a blow lands
 	var f := Vector4.ZERO
 	if not dying:
-		f.x = clampf(u.hit / 0.15, 0.0, 1.0)
+		f.x = clampf(u.hit / 0.15, 0.0, 1.0) * (0.45 if r.boss else 1.0)   # he is always being struck
 		f.y = 1.0 if u.frozenT > 0 else 0.0
 		f.z = 1.0 if u.cloaked or absf(r.ox) > BLINK else 0.0   # a blink across the lane is a shadow while it slides
 		if r.aw > 0 and (r.anim == "attack" or r.anim == "grand"):
@@ -666,6 +706,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 	if not f.is_equal_approx(r.fx):
 		r.fx = f
 		r.mi.set_instance_shader_parameter("fx", f)
+	if r.boss and not dying: r.boss.frame(sdt, abil_was)
 
 # where unit r's shot leaves from: its model's launch bone, or its middle
 func muzzle(r: Rec) -> Vector3:
@@ -676,12 +717,14 @@ func muzzle(r: Rec) -> Vector3:
 func _marks() -> void:
 	if shadows == null: return
 	for r in recs.values():
-		var D: float = DEATH[r.type]
+		var D := death_of(r)
 		var fade := 1.0 - clampf((r.dying - (D - 0.8)) / 0.8, 0.0, 1.0) if r.dying >= 0 else 1.0
 		var base := {"brute": 1.9, "siege": 2.1, "flyer": 1.3}.get(r.type, 1.5) as float
 		var ss: float = base * r.size * fade
-		shadows.add(Vector3(r.x, 0.035, r.z), ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
-		if power: power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
+		var here := Vector3(r.x, 0.035, r.z)
+		if r.boss and r.boss.coming(): here = r.boss.ground(); ss *= r.boss.size()
+		shadows.add(here, ss, Color(1, 1, 1, 0.9 if r.type != "flyer" else 0.6))
+		if power and not (r.boss and r.boss.coming() and not r.boss.stands()): power.mark(r, ({"brute": 0.95, "siege": 1.05}.get(r.type, 0.75) as float) * r.size, top_of(r), fade if r.dying < 0 else clampf(1.0 - r.dying, 0.0, 1.0))
 		if r.dying >= 0: continue
 		var u = r.u
 		if u.dugT > 0: continue
@@ -697,7 +740,7 @@ func _marks() -> void:
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
 	if power:
 		power.end()
-		power.moments(_sdt)
+		power.moments(_sdt if _st.phase == "combat" else _rdt)
 
 func top_of(r: Rec) -> float:
 	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall

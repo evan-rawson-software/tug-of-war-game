@@ -110,7 +110,7 @@ func carry_def(ids: Array, want := "") -> Variant:
 # the element whose bonus one more building takes furthest: one that switches a step on, the higher the better, else the one it has most of
 static func tower_element(side: Sim.SideState) -> String:
 	var worth := func(el: String) -> float:
-		var c: int = side.counts.get(el, 0) + 1
+		var c: int = Sim.sideCounts(side, el)[el]
 		return c + (10.0 if c in [2, 4, 6] else 0.0)
 	return Sim.ssort(GD.ELEMENTS, func(a, b): return worth.call(b) - worth.call(a))[0]
 
@@ -123,6 +123,7 @@ func tower(st: Dictionary) -> void:
 # one build phase for side 0
 func build(st: Dictionary, ids: Array, want := "") -> void:
 	var side: Sim.SideState = st.sides[0]
+	if side.burnt != null: ids = ids.filter(func(id): return Sim.has_same(side.loadout, GD.DEF[id]))   # Ashfall took one: another leads now
 	var defs := ids.map(func(id): return GD.DEF[id])
 	var seen = Sim.seenArmy(st, 0) if o.elements else null
 	var ring := func(d: Dictionary) -> float:

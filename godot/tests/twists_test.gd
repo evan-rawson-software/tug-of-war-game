@@ -78,14 +78,6 @@ func _map(all: Array) -> void:
 	ok(Run.twist(old) == null, "a run saved before there were twists has none")
 	old.enemy.modifier = "gone"
 	ok(Run.twist(old) == null and Sim.newBattle(["h_fire"], Sim.rollEnemy(3), {"twists": ["gone"]}).twists.is_empty(), "a twist that has left the game is dropped")
-	# lost under Rust Moon: the reward's counter answers the unarmored units that beat you, whatever armor their buildings give
-	var seen := {}
-	for id in ["rust", "fog"]:
-		var r: Dictionary = JSON.parse_string(JSON.stringify(with))
-		Run.node(r, r.at).enemy.modifier = id
-		Run.finishBattle(r, false, {"placed": [{"def": GD.DEF.o_light, "dmgDone": 50.0}]})
-		seen[id] = r.offer.counterArmor
-	ok(seen == {"rust": "Unarmored", "fog": "Heavy"}, "the loss reward's counter under a twist: %s" % seen)
 	stop.echo = {"name": "Someone"}
 	ok(Run.twist(stop) == null, "no twist where an Echo stands")
 	var c := Coop.newCoop(5, ["A", "B"])

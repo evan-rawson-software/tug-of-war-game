@@ -81,6 +81,7 @@ var busy := false                  # a transition or travel is running: input wa
 var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
 var _play_acc := 0.0
 var _battle_info := {}             # what the running battle needs when it ends
+var beaten := ""                    # what beat you in the last battle, in a few words, for the end of a run
 var _look := Vector2.ZERO
 var coop: CoopSession = null       # the co-op room this copy is in; null in a solo run
 var team_strip: TeamStrip
@@ -209,7 +210,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		s.put_back(place)
 	else:
 		focus_default()
-	if s.guide_screen != "" and is_instance_valid(s):
+	if is_instance_valid(s) and s.guide_screen != "":   # another screen may have come during the fade
 		guide.on_screen(s.guide_screen)
 
 func focus_default() -> void:
@@ -392,6 +393,7 @@ func relic_sheet(id: String, px := 110, brings := {}) -> Control:
 	top.add_child(tv)
 	var v := Kit.vbox(12, [top])
 	for tag in brings:
+		if brings[tag][1] < brings[tag][0]: continue   # Aether moved away from it: the count says so
 		var line := TagCounts.bonus_line(tag, brings[tag])
 		if line == "": continue
 		var l := Kit.rich(line, "InkRich")
@@ -480,6 +482,7 @@ func continue_run() -> void:
 	var loadout: Array = []
 	if Run.settleReload(run):
 		chronicle.record_battle(run, node, false, "reload", loadout)
+		beaten = "You left the battle"
 		save_run()
 	go()
 
@@ -612,17 +615,19 @@ func battle_access() -> Dictionary:
 func holds_battle() -> bool:
 	return coop == null and overlays.get_child_count() > 0   # a co-op battle goes on for everyone
 
+func _note_beaten() -> void:
+	beaten = battle_node.ctl.report().beat_short if battle_node != null and battle_node.ctl != null and not battle_node.ctl.st.is_empty() else ""
+
 # the battle screen (or the stand-in) is done: the rules settle it, the Echo is kept, Run history notes it
 func _on_battle_finished(won: bool, record = null) -> void:
+	_note_beaten()
 	if coop != null:
 		_coop_battle_done(); return
 	var how := ""
-	var foe = null   # the enemy's side, for a loss reward that answers what beat you
-	var mine = null  # yours, for the difficulty tier Weary Champions
+	var mine = null  # your side, for the difficulty tier Weary Champions
 	if battle_node != null:
 		if battle_node.ctl != null and battle_node.ctl.st.get("quit", false): how = "quit"
 		if battle_node.ctl != null and not battle_node.ctl.st.is_empty(): 
-			foe = battle_node.ctl.foe()
 			mine = battle_node.ctl.side()
 		battle_node.queue_free()
 		battle_node = null
@@ -638,7 +643,7 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if typeof(rec) == TYPE_DICTIONARY and rec.has("summary"):
 		summary = rec.summary
 		rec.erase("summary")
-	if not Run.finishBattle(run, won, foe, mine):
+	if not Run.finishBattle(run, won, mine):
 		go(); return
 	var done = EchoStore.finish(rec, won)
 	if done != null and EchoStore.on and Run.twist(info.get("node", {})) == null and not info.get("dare", false):   # a base built under a battle twist or a dare is no Echo
@@ -782,6 +787,7 @@ func _coop_go() -> void:
 # the host says the battle starts: everyone fights it on their own battle screen, kept in step by the session
 func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 	_coop_battle_info = info
+	beaten = ""
 	var n = Run.node(run, run.at) if not run.is_empty() else null
 	var tune := "boss" if n != null and n.type == "boss" else "battle"
 	if not ResourceLoader.exists(BATTLE_SCENE) or force_standin:

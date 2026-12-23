@@ -130,7 +130,7 @@ For a Warband model the other tiles stay plain paving. For a Classic one every t
 
 ## Element effects
 
-The glow colours: Fire `#ffa040`, Frost `#bdf0ff`, Storm `#e4d6ff`, Earth `#c8f07a`, Shadow `#c79cff`, Light `#fff3b0`.
+The glow colours: Fire `#ffa040`, Frost `#bdf0ff`, Storm `#e4d6ff`, Earth `#c8f07a`, Shadow `#c79cff`, Light `#fff3b0`, Aether `#8df5d0`.
 
 - **Fire:** an iron brazier with a flickering flame at a front corner.
 - **Frost:** icicles along the front eave, ice shards and a pale crystal at a front corner.
@@ -138,6 +138,9 @@ The glow colours: Fire `#ffa040`, Frost `#bdf0ff`, Storm `#e4d6ff`, Earth `#c8f0
 - **Earth:** a mossy boulder with a green crystal and sprouts.
 - **Shadow:** a dark orb with a violet ring, floating at a front corner.
 - **Light:** a pulsing halo over the building.
+- **Aether** (the rare seventh, docs/unit-looks.md): four small stars slowly circle the top at any level. With a Warband model its paint also turns
+  most of the way to night sky with a sea-green rim (`NIGHT` in `building_models.gd`), and the unit at its door wholly. The plinth and
+  the team's cloth stay as they are.
 
 ## Level-ups
 

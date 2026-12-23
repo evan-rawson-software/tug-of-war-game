@@ -18,7 +18,7 @@ const SOLID := preload("res://godot/battle_ui/shaders/building_trim.gdshader")
 const LIGHT := preload("res://godot/battle_ui/shaders/building_trim_light.gdshader")
 
 # the elements' light, deeper than the models' own glow (building_models.gd EGLOW) so it shows over pale stone in daylight
-const TRIM_GLOW := {"Fire": "#ff6a10", "Frost": "#38c4ff", "Storm": "#8f7bff", "Earth": "#74d817", "Shadow": "#b03cff", "Light": "#ffe75e"}
+const TRIM_GLOW := {"Fire": "#ff6a10", "Frost": "#38c4ff", "Storm": "#8f7bff", "Earth": "#74d817", "Shadow": "#b03cff", "Light": "#ffe75e", "Aether": "#3df0b8"}
 const GOLD := "#f7a71c"
 const GOLD_D := "#c9780f"
 const WOOD := "#5a3418"

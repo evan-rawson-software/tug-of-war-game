@@ -29,10 +29,11 @@ screen fix: ask him.
 
 ## What each screen became (2026-12-22)
 
-- **Rewards:** no instructions; crowns won as an icon; buildings and upgrades side by side, each with its own reroll; "Take" and "Skip".
+- **Rewards:** no instructions; crowns won as an icon; one row of buildings, no reroll; "Take" and "Skip". The market's reroll sits above its buildings with its price.
 - **Events:** the building and every faction and element on one screen, nothing cut off. The smith is the same "Upgrade one building" screen as the anvil.
 - **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
 - **Inventory (was Deck):** a grid of the buildings' real shapes with the chosen one's sheet beside it; empty trays don't show.
 - **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
 - **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
 - "Head start" is now "starts at level 2" on screen (the rules code keeps the old word).
+- **End of a run (2026-12-23):** one line under the title with the difficulty and, after a loss, what beat you ("Yes, one short line").

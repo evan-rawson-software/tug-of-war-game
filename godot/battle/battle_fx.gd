@@ -208,6 +208,10 @@ signal landed(type: String, at: Vector3)   # a unit's shot has struck; type: as 
 func _launch(f: Dictionary, units, towers: Array) -> void:
 	var s := {"shot": f.shot, "kind": "orb", "r": null, "look": null, "t": 0.0, "dur": f.shot.dur, "tower": false, "hh": 0.0, "type": ""}
 	s.to = units.spot(Vector3(f.b.pos, f.b.lat, 2 if f.shot.tgt == null else 1 if f.shot.tgt.flying else 0), f.s)
+	s.off = Vector3.ZERO
+	if f.shot.missed():   # a blinded unit's shot goes into the ground beside its target
+		s.off = Vector3(0.0, -s.to.y + 0.1, 1.3 if s.to.z < 0.0 else -1.3)
+		s.to += s.off
 	if f.k == "tshot":
 		s.tower = true; s.s = 0.4
 		if f.s < towers.size() and towers[f.s] != null and towers[f.s].visible:
@@ -248,7 +252,7 @@ func _land(s: Dictionary) -> void:
 		"stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
 			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
-			if s.shot.landed: scars.shell(Vector3(L.wx(s.shot.at.x), 0, L.wz(s.shot.at.y)))
+			if s.shot.landed and not s.shot.missed(): scars.shell(Vector3(L.wx(s.shot.at.x), 0, L.wz(s.shot.at.y)))
 		_:
 			sparks(b, s.col, 10 if s.tower else 7, 4.0 if s.tower else 3.0, 0.35, 0.1 if s.tower else 0.08); flash(b, s.col, 1.3 if s.tower else 0.9, 0.16)
 	if s.has("far"):
@@ -256,8 +260,8 @@ func _land(s: Dictionary) -> void:
 		for i in 3: _emit(_glows, GLOW_CAP, Vector3(b.x + (randf() - 0.5) * 0.8, b.y + 0.3, b.z), Vector3((randf() - 0.5) * 0.6, 1.8, 0), 0.7, 0.2, 0.05, s.col, 0.9, 0, 0.6)
 	if s.has("mark"): scars.ability(s.mark)
 	if s.r != null:
-		if power and (s.look.stage >= 2 or s.look.made >= 3): power.blow(s.r, b, s.grand)
-		landed.emit(s.type, b)
+		if power and not s.shot.missed() and (s.look.stage >= 2 or s.look.made >= 3): power.blow(s.r, b, s.grand)
+		if s.type != "archer" or not s.shot.missed(): landed.emit(s.type, b)   # an arrow in the ground has no thud
 
 func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 	var fighting: bool = st.phase == "combat"
@@ -271,7 +275,7 @@ func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
 		else: s.t += rdt
 		if shot.tgt != null:
 			var r = units.recs.get(shot.tgt.id)
-			if r != null and r.dying < 0: s.to = Vector3(r.x, s.to.y, r.z)
+			if r != null and r.dying < 0: s.to = Vector3(r.x + s.off.x, s.to.y, r.z + s.off.z)
 		var k: float = minf(1.0, s.t / s.dur)
 		if k >= 1.0:
 			_land(s); continue

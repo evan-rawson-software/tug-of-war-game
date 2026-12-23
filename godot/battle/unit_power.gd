@@ -131,8 +131,12 @@ func mark(r, rr: float, top: float, fade: float) -> void:
 	var grow := minf(1.0, r.age / 0.35)
 	rings.add(Vector3(r.x, 0.045, r.z), rr * 3.1 * grow, 1.0, k.col, float(r.side), k.stage, 1.0 if k.path == "A" else (2.0 if k.path == "B" else 0.0), fade * lerpf(0.7, 1.0, thin), float(r.id % 63) * 0.1)
 	var many: float = COUNT[k.stage] * (0.4 if calm else thin * (1.0 - 0.7 * r.crowd))
-	if many >= 1.0:
+	if many >= 1.0 and not r.kind.own:   # (the last boss throws his own embers)
 		motes.add(Vector3(r.x, 0.05 + (0.8 if r.type == "flyer" else 0.0), r.z), rr * 1.25, top * 1.05, k.col, 1.0, float(r.id % 101) / 101.0, k.el, floorf(many), fade * (0.55 if calm else 0.9))
+
+# a shock ring on the ground
+func ring(p: Vector3, size: float, c: Color) -> void:
+	if not calm: _shocks.append([Vector3(p.x, 0.07, p.z), 0.0, size, c])
 
 # how many units are about a place, weighted by how much of each patch is close by
 func _around(x: float, z: float) -> float:
@@ -145,17 +149,19 @@ func end() -> void:
 
 # ---------- trails ----------
 # the ribbon of unit r's blow: at 0..1 through its sweep (outside that: let go)
-func trail(r, at: float) -> void:
+# (mesh: another blow's than its attack's)
+func trail(r, at: float, mesh: ArrayMesh = null) -> void:
 	if at < 0.0 or at > 1.6:
 		drop(r); return
 	if r.trail == null:
-		if _trails.is_empty() or r.kind.fit == null or r.kind.fit.trail == null: return
+		if mesh == null and r.kind.fit != null: mesh = r.kind.fit.trail
+		if _trails.is_empty() or mesh == null: return
 		r.trail = _trails.pop_back()
-		r.trail.mesh = r.kind.fit.trail
+		r.trail.mesh = mesh
 		r.trail.set_instance_shader_parameter("elem_col", Vector3(r.look.col.r, r.look.col.g, r.look.col.b))
 		r.trail.visible = true
 	r.trail.transform = r.node.transform
-	r.trail.set_instance_shader_parameter("look", Vector4(at, maxf([0, 0, 0.6, 0.8, 1.0][r.look.stage], 0.85 if r.look.made == Looks.FLAWLESS else 0.0) * (0.5 if calm else 1.0), 1.0 if r.look.made == Looks.FLAWLESS else 0.0, 0))
+	r.trail.set_instance_shader_parameter("look", Vector4(at, (0.6 if r.kind.own else 1.0) * maxf([0, 0, 0.6, 0.8, 1.0][r.look.stage], 0.85 if r.look.made == Looks.FLAWLESS else 0.0) * (0.5 if calm else 1.0), 1.0 if r.look.made == Looks.FLAWLESS else 0.0, 0))
 
 func drop(r) -> void:
 	if r.trail == null: return

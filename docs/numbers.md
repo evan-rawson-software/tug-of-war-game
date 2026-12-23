@@ -43,6 +43,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
 | `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
 | `structSiege`, `structOther` | Damage to towers from Siege, and from everything else. |
+| `elementEdge`, `aetherDmg`, `aiElements` | An element's edge against the one it beats, and its loss against the one that beats it (20%, Evan); Aether's damage against each of the six (Evan: +10%); how much the enemy AI weighs elements when it picks a building. |
 | `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (Evan: "Make the bases bigger", then "Have more of the grid open from the start"). |
 | `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that (Evan: "Yes, twice as fast"), and the health and damage a level gives. |
 | `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
@@ -97,7 +98,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 | Numbers | What they do |
 |---|---|
-| `lives`, `offerSize` | Lives in a run and buildings in a reward, both Evan's: 3. |
+| `lives`, `offerSize` | Lives in a run (3) and buildings in a battle reward (5), both Evan's. |
 | `floorPlan`, `sideCamps` | What each floor holds, bottom to top: battles, `other` stops (market, event, anvil), `mixed`, the rest sites (`camp`), the mid-run boss and the boss. 10 to 12 battles on every path (Evan: two acts, a rest site below each boss, a path with three). `sideCamps`: floors of act two where one stop is a rest site. |
 | `widthMin`, `widthMax`, `mixedBattleChance`, `otherWeights` | Stops on a floor, the chance of a battle on a mixed floor, how often each other stop comes up. |
 | `eliteFrom`, `eliteChance` | The first floor with elites, and the chance of one. |
@@ -107,9 +108,10 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
 | `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
-| `rerollBase`, `rerollStep` | A reroll's price, and what each later one adds. It resets after each battle (Evan: "Keep resetting"). |
+| `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |
 | `rollMax`, `rollStep`, `rollRanks` | Stat rolls: up to 40% either way (Evan), in steps of 5; how good a roll must be for each colour, worst to best. |
+| `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |
 | `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's cheap buildings and relic (Evan, eighth and ninth playtests). |
 | `eliteRelicChoices` | Relics to pick from after an elite (Evan: "Pick of three"). |
@@ -130,4 +132,4 @@ To see what a change does to win rates, without changing the file: `godot --head
 
 `RUN.COMMANDERS` are the four commanders, in the order they show. `building` is the one they bring (in `COMMANDER_BUILDINGS`), `crowns` the starting shop's, `per` the tiles that open each round, `base` a text for each row, back row first (0 open at the start, 2 to 9 and a, b the round a tile opens in, `.` never), and `v` their own numbers: `first`, `upgrades` (price factors), `levels`, `income`, `growth`, `retune` (crowns), `towerDmg`, `towerEach`, `towerShots`, `towerPart`, `towerHp`, `towerEl`. The rest is what the player reads.
 
-`RUN.NAMES`, `RELICS`, `EVENTS` (the dares), `BOSS_RULES` and `BOSS_PHASE` hold the names and texts. Claude made up the names.
+`RUN.NAMES`, `RELICS`, `EVENTS` (the dares), `BOSS_RULES`, `BOSS_PHASE` and `ASHFALL` hold the names and texts. `ASHFALL.on` switches Ashfall on or off for the whole game. Claude made up the names.

@@ -15,11 +15,15 @@ instance uniform vec3 elem_col = vec3(1.0);
 instance uniform vec4 fx = vec4(0.0); // x: struck flash, y: frozen, z: cloaked, w: blow pulse
 instance uniform vec4 look = vec4(0.0); // unit_looks.gd: x: dissolve (a powerful unit's death), y: rarity 0..2, z: power stage 0..4, w: its roll, -2..4 (0 average), and 0.4 more with Calm effects on
 varying vec3 mp;
+instance uniform float aether = 0.0; // 1: an Aether unit
 
 #include "res://godot/battle/shaders/colour.gdshaderinc"
 #define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
 // washes a colour toward another as paint would: done in linear light the same amount turns a unit nearly white
 #define wash(c, to, k) (OUTPUT_IS_SRGB ? mix(c, to, k) : to_linear(mix(to_srgb(c), to, k)))
+#include "res://godot/battle/shaders/night.gdshaderinc"
+uniform float motion = 1.0; // 0 with Calm effects: an Aether unit's stars hold still
+varying vec3 sky; // from the middle of the unit, along the view: where its stars are
 
 float h21(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); }
 float vn(vec2 p) {
@@ -59,12 +63,12 @@ vec3 finish(vec3 c, vec3 n, vec3 v, vec2 uv, float time, float roll, float move,
 	return c;
 }
 
-void vertex() { mp = VERTEX; }
+void vertex() { mp = VERTEX; sky = (MODELVIEW_MATRIX * vec4(VERTEX, 1.0)).xyz - MODELVIEW_MATRIX[3].xyz; }
 
 void fragment() {
 	if (fx.z > 0.5 && mod(floor(FRAGCOORD.x) + floor(FRAGCOORD.y), 2.0) < 1.0) discard;
 	vec3 base = texture(tex, UV).rgb * lin(tint);
-	if (kind == 1) base *= lin(team_col);
+	if (kind == 1) base *= lin(team_col) * (1.0 + 0.2 * aether); // the cloth stands out from an Aether unit's dark body
 	vec3 shine = vec3(0.0);
 	if (abs(look.w) > 0.45) {
 		float roll = floor(look.w + 0.1);
@@ -76,11 +80,16 @@ void fragment() {
 		ALBEDO = vec3(0.0);
 		e = base * (1.2 + 0.9 * fx.w + 0.18 * look.z) + lin(vec3(0.1 + 0.4 * fx.w));
 	} else {
-		ALBEDO = base * lit;
 		float fr = 1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0);
+		vec3 star = vec3(0.0);
+		if (aether > 0.5 && kind == 0) { // Aether: its paint turns to night sky
+			base = night(base, sky.xy);
+			star = stars(sky.xy, TIME * motion) + night_rim(fr, -VERTEX.z);
+		}
+		ALBEDO = base * lit;
 		// the rim light: warm for every unit, whiter on a Silver one, golden on a Gold one
 		vec3 rc = look.y < 0.5 ? vec3(1.0, 0.84, 0.6) : (look.y < 1.5 ? vec3(1.1, 1.2, 1.35) : vec3(1.7, 1.15, 0.35));
-		e = base * emis + rc * pow(fr, 2.6) * rim * (OUTPUT_IS_SRGB ? 1.0 : 0.45) * (look.w < -0.8 ? 0.5 : 1.0);
+		e = base * emis + rc * pow(fr, 2.6) * rim * (OUTPUT_IS_SRGB ? 1.0 : 0.45) * (look.w < -0.8 ? 0.5 : 1.0) * (1.0 - step(0.5, aether) * float(kind == 0)) + star;
 	}
 	e += lin(shine);
 	ALBEDO = wash(ALBEDO, vec3(0.5, 0.75, 0.95), fx.y * 0.55);

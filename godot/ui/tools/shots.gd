@@ -163,8 +163,6 @@ func _go() -> void:
 	# a loss
 	main.run.offer = Run.makeOffer(main.run, "loss")
 	main.run.offer.gained = {"crowns": 10, "relic": null}
-	main.run.offer.counterArmor = "Heavy"
-	Run.ensureCounter(main.run, main.run.offer)
 	main.run.lives = 2
 	main.go(); await settle()
 	await shot("13_reward_loss")
