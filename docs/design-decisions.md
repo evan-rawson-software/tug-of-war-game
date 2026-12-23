@@ -226,7 +226,8 @@ Each grows at 2, 4 and 6 different buildings of the element; numbers undecided.
 - Elements beat each other (Evan, 2026-12-22: "Elements should have a rock paper scissors effect but only maybe plus or minus 20 percent"). A unit deals 20% more damage to units of the element it beats and 20% less to units of the element that beats it, on top of damage against armor. The ring is Claude's choice, told to him the same day, and he may swap pairs: Fire beats Frost, Frost beats Earth, Earth beats Storm, Storm beats Light, Light beats Shadow, Shadow beats Fire. Claude's rules for the rest:
   - Damage follows the element of the unit that deals it, and each unit it hits counts its own: splash, chains, abilities, burns (also once whoever lit it has fallen) and burning ground. A summoned unit has the element of the unit or building it came from. An aura has no damage of its own, so it changes nothing here. A building an event moved to another element sends units of the new one.
   - It counts once a hit. Bleeding, poison and reflected damage are shares of a blow it counted for already.
-  - No element: towers (what hits a tower does its usual damage), the Ashen Warlord, the Bone Colossus, the Greater Demon, the skeletons of Restless Dead and Thunderhead's bolt.
+  - A tower that has picked an element at level 5 fires shots of that element, so they follow the ring. What hits a tower does its usual damage.
+  - No element: a tower that hasn't picked one, the Ashen Warlord, the Bone Colossus, the Greater Demon, the skeletons of Restless Dead and Thunderhead's bolt.
   - Shown as a tooltip on every element icon, saying what the element is strong and weak against (Evan, 2026-12-22: "Have some sort of tooltip indicating what each element is good at or bad at when you hover over the element icons"). In battle the enemy units you have met show their element too; on the map the enemy's elements stay hidden. There is no mark on the hits themselves.
 
 ## Enemy
