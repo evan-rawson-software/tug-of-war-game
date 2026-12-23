@@ -32,12 +32,13 @@ const GEM_COUNT := [0, 0, 0, 3, 7]
 static var safe := false
 
 # how each element's shards are cut: [width, thickness, bend, zigzag]. Fire licks, frost is cut ice, storm is a bolt,
-# earth is rough stone, shadow hooks, light is a thin ray
-const SHARD := [[1.0, 0.4, -0.16, 0.0], [0.95, 0.75, 0.0, 0.0], [0.75, 0.4, 0.0, 0.13], [1.35, 1.0, 0.04, 0.0], [0.85, 0.4, 0.26, 0.0], [0.5, 0.5, 0.0, 0.0]]
+# earth is rough stone, shadow hooks, light is a thin ray, aether a slim crystal
+const SHARD := [[1.0, 0.4, -0.16, 0.0], [0.95, 0.75, 0.0, 0.0], [0.75, 0.4, 0.0, 0.13], [1.35, 1.0, 0.04, 0.0], [0.85, 0.4, 0.26, 0.0], [0.5, 0.5, 0.0, 0.0], [0.8, 0.8, 0.0, 0.0]]
 const TIERS := {"Bronze": 0, "Silver": 1, "Gold": 2}
-const ELEMENTS := ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light"]
+const ELEMENTS := ["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"]
+const AETHER := 6
 # the elements as light: a step more saturated than battle_lane.gd's ECOL, which are made for tinting pale paint
-const ECOL := {"Fire": "#ff7a1e", "Frost": "#4fe0f2", "Storm": "#7c74ff", "Earth": "#c98a3c", "Shadow": "#b52ce6", "Light": "#f6e8b6"}
+const ECOL := {"Fire": "#ff7a1e", "Frost": "#4fe0f2", "Storm": "#7c74ff", "Earth": "#c98a3c", "Shadow": "#b52ce6", "Light": "#f6e8b6", "Aether": "#45f0b4"}
 # the summons come from no building: the two giants are always grand, the rest plain
 # the last boss himself wears it all
 const SUMMONS := {"Bone Colossus": [2, 2], "Greater Demon": [2, 2], "The Ashen Warlord": [2, 4], "The Headsman": [2, 4]}
@@ -127,7 +128,7 @@ static func energy(l: Look, gone := 0, faint := 0) -> ShaderMaterial:
 	var k := "e%d %d %d %d" % [l.col.to_rgba32(), l.stage, gone, faint]
 	if not _mats.has(k):
 		var m := ShaderMaterial.new(); m.shader = ENERGY
-		m.set_shader_parameter("flow", [1.5, 0.35, 1.1, 0.3, 0.7, 0.6][l.el])
+		m.set_shader_parameter("flow", [1.5, 0.35, 1.1, 0.3, 0.7, 0.6, 0.45][l.el])
 		m.render_priority = 1
 		_tune(m, l.col, l.stage, 0, gone)
 		m.set_shader_parameter("faint", float(faint) / FAINT)
@@ -168,6 +169,14 @@ static func _plain(k: String, sh: Shader, first: int) -> ShaderMaterial:
 static func set_calm(on: bool) -> void:
 	_calm = on
 	for m in _mats.values(): m.set_shader_parameter("motion", 0.0 if on else 1.0)
+	_bodies = _bodies.filter(func(w): return w.get_ref() != null)
+	for w in _bodies: w.get_ref().set_shader_parameter("motion", 0.0 if on else 1.0)
+
+# a model's own paint (battle_units.gd kind()), so that Calm effects reach the stars on an Aether unit
+static var _bodies: Array = []
+static func body(m: ShaderMaterial) -> void:
+	m.set_shader_parameter("motion", 0.0 if _calm else 1.0)
+	_bodies.append(weakref(m))
 
 # ---------- geometry ----------
 class Geo:
@@ -617,6 +626,7 @@ static func dress(mi: MeshInstance3D, F: Fit) -> MeshInstance3D:
 static func show(mi: MeshInstance3D, o: MeshInstance3D, k: Look, gone := 0.0, faint := 0) -> void:
 	mi.set_instance_shader_parameter("look", Vector4(gone, k.tier, k.stage, k.made + (0.4 if _calm else 0.0)))
 	_outline(mi, k.made, gone)
+	mi.set_instance_shader_parameter("aether", 1.0 if k.el == AETHER else 0.0)
 	if o == null: return
 	var step := clampi(ceili(gone * GONE), 0, GONE)
 	o.visible = (k.tier > 0 or k.stage > 0) and step < GONE

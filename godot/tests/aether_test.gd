@@ -12,6 +12,7 @@ func run() -> bool:
 	_counting()
 	_battle()
 	_events()
+	_looks()
 	_everywhere()
 	return true
 
@@ -157,6 +158,17 @@ func _events() -> void:
 	ok(TagCounts.relic_brings(r, "r_frost") == {"Frost": [3, 4], "Fire": [3, 2]}, "a relic that breaks the tie")
 	r.pool = [own("h_fire"), own("o_earth", A)]
 	ok(TagCounts.relic_brings(r, "r_frost") == {"Frost": [0, 2]}, "a relic that makes a tie brings Aether along: %s" % TagCounts.relic_brings(r, "r_frost"))
+
+# ---------- how it looks and sounds ----------
+func _looks() -> void:
+	var Looks := preload("res://godot/battle/unit_looks.gd"); var BM := preload("res://godot/battle_ui/building_models.gd")
+	var k := Looks.make("Bronze", 1, null, A)
+	ok(k.el == Looks.AETHER and Looks.ELEMENTS[Looks.AETHER] == A and Looks.SHARD.size() == Looks.ELEMENTS.size(), "a unit's look knows Aether")
+	for lv in [1, 10]: Looks.energy(Looks.make("Gold", lv, "A", A))
+	BM._load()
+	var anims := func(d: Dictionary) -> Array: return BM._build("h_earth", d, 0).moving.map(func(m): return m[0])
+	ok("drift" in anims.call(def("h_earth", A)) and not "drift" in anims.call(GD.DEF.h_earth), "stars circle an Aether building at level 1, and no other")
+	ok(preload("res://godot/ui/core/sound_map.gd").ELEMENT.has(A), "an Aether caster is heard")
 
 # ---------- the tower, co-op, whole runs ----------
 func _everywhere() -> void:

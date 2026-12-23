@@ -31,7 +31,8 @@ const WB_DIR := "res://assets/buildings/v2/"
 const Y0 := 0.165            # the plinth's top, where a Warband model's origin goes
 const GUARD_H := 0.85        # the unit at the door: most of a tile tall
 
-const EGLOW := {"Fire": "#ffa040", "Frost": "#bdf0ff", "Storm": "#e4d6ff", "Earth": "#c8f07a", "Shadow": "#c79cff", "Light": "#fff3b0"}
+const EGLOW := {"Fire": "#ffa040", "Frost": "#bdf0ff", "Storm": "#e4d6ff", "Earth": "#c8f07a", "Shadow": "#c79cff", "Light": "#fff3b0", "Aether": "#8df5d0"}
+const NIGHT := 0.78           # how far an Aether building's own paint is turned to night sky; the unit at its door is all night
 static var TEAM := ["#3d6fd6", "#cc4538"]   # the plinth edge and pennants; Colourblind-safe: ["#2f7fd8", "#e39400"]
 const GOLD := "#e3b24f"
 const WOOD_D := "#6a4428"
@@ -137,6 +138,7 @@ static func animate(root: Node3D, t: float, calm := false) -> void:
 			"flame": n.scale = Vector3(1, 1 + sin(t * 13 + s) * 0.15, 1)
 			"bob": n.position.y = n.get_meta("y0") + sin(t * 2 + s * 0.7) * 0.06; n.rotation.y = t * 0.8
 			"spinBob": n.rotation.y = t; n.position.y = n.get_meta("y0") + sin(t * 2 + s) * 0.15
+			"drift": n.rotation.y = t * 0.45 + s; n.position.y = n.get_meta("y0") + sin(t * 1.1 + s) * 0.05
 			"spin": n.rotation.y = t * 1.2
 			"pulse": n.scale = Vector3.ONE * (1 + 0.14 * sin(t * 5 + s))
 
@@ -147,6 +149,7 @@ static func _build(id: String, def: Dictionary, team: int, wb := {}, guard := ""
 	var still := []          # [Mesh, Transform3D, paint]
 	var groups := []         # per moving group: [anim, Transform3D, parts]
 	var s: Dictionary = P.s
+	var aether: bool = def.element == "Aether"
 	still.append([Shape.slab(sh, 0.05, 0.0, 0.14), Transform3D(), _p("#8f8372", "stone")])
 	still.append([Shape.slab(sh, 0.1, 0.13, Y0), Transform3D(), _p("#b3a48c", "stone")])
 	if wb.is_empty():
@@ -180,17 +183,18 @@ static func _build(id: String, def: Dictionary, team: int, wb := {}, guard := ""
 		var wx: Transform3D = Transform3D(Basis(), Vector3(0, Y0, 0)) if own else Shape.fit(wb.id, def).xf
 		var c1: Vector3 = wx * (Vector3(float(c[0]), float(c[1]), float(c[2])) if c is Array and c.size() == 3 else Vector3(0, top, 0))
 		s = {"top": (wx * Vector3(0, top, 0)).y, "crest": [c1.x, c1.y, c1.z]}
-		_wb_parts(still, M, wx, tcol, gcol)
+		_wb_parts(still, M, wx, tcol, gcol, NIGHT if aether else 0.0)
 	if guard != "":
 		var U := _unit_model(guard)
 		if not U.is_empty():
 			# the unit at the door: at the front left corner of the front row's leftmost tile, facing out a little to the
 			# right; it turns with the building
 			var at := Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * (GUARD_H / float(U.h))), Shape.at(sh, sh.front, Y0) + Vector3(-0.25, 0, 0.28))
-			_wb_parts(still, U, at, tcol, gcol)
+			_wb_parts(still, U, at, tcol, gcol, 1.0 if aether else 0.0)
 	var tk := "%s|%s|%s" % [id, wb.M.path if not wb.is_empty() else "", guard]
 	if not _tall.has(tk): _tall[tk] = _tops(sh, _bake(still))
 	if team >= 0: still.append([Shape.slab(sh, 0.025, 0.0, 0.05), Transform3D(), _p(TEAM[team], "cloth")])
+	if aether: groups.append(_stars(s))
 	var moving := []
 	for gr in groups:
 		if gr[2].size(): moving.append([gr[0], gr[1], _bake(gr[2])])
@@ -211,6 +215,25 @@ static func _xf(a: Array) -> Transform3D:
 
 static func _p(hex: String, k: String) -> Array: return ["p", hex, k]
 static func _g(hex: String) -> Array: return ["g", hex]
+
+# an Aether building's mark at any level: small stars that slowly circle its top
+static func _stars(s: Dictionary) -> Array:
+	var parts := []
+	var c: Array = s.get("crest", [0, s.top, 0])
+	var n := 4
+	for i in n:
+		var a := TAU * i / n; var r := 0.44 + 0.08 * (i % 2)
+		var at := Transform3D(Basis(Vector3.UP, a), Vector3(sin(a) * r, 0.1 * (i % 2) - 0.05, cos(a) * r))
+		var k := 0.16 if i % 2 == 0 else 0.11
+		for b in [Vector3(0.22, 1.0, 0.22), Vector3(1.0, 0.22, 0.22), Vector3(0.22, 0.22, 1.0)]:
+			parts.append([_octa(1.0), at * Transform3D(Basis.from_scale(b * k), Vector3.ZERO), _g("#a8ffe2")])
+	return ["drift", Transform3D(Basis(), Vector3(c[0], float(c[1]) - 0.05, c[2])), parts]
+
+static func _pennant(out: Array, x: float, y: float, z: float, col: String, h: float, flip: float) -> void:
+	out.append([Kit.cyl(0.012, 0.015, h, 5), Kit.xf(Vector3(x, y + h / 2, z)), _p(WOOD_D, "wood")])
+	out.append([Kit.ball(0.025, 6, 4), Kit.xf(Vector3(x, y + h + 0.02, z)), _p(GOLD, "metal")])
+	var pts := [[0, 0], [0.26, -0.05], [0.18, -0.09], [0.26, -0.14], [0, -0.17]]
+	out.append([_extrude(pts, 0.008), Kit.xf(Vector3(x + 0.012 * flip, y + h - 0.02, z - 0.004), Vector3.ZERO, Vector3(flip, 1, 1)), _p(col, "cloth")])
 
 # ---------- Warband models ----------
 # a building's Warband model: its light copy (or full model), else the other one; {} with Classic's drawing to fall back on
@@ -245,10 +268,11 @@ static func _unit_model(slug: String) -> Dictionary:
 		if not M.is_empty(): return M
 	return {}
 
-# adds a loaded model's surfaces to a look: body paint, team cloth in tcol, glow in gcol
-static func _wb_parts(out: Array, M: Dictionary, xf: Transform3D, tcol: String, gcol: String) -> void:
+# adds a loaded model's surfaces to a look: body paint, team cloth in tcol, glow in gcol; night: how far the body turns
+# to an Aether building's night sky
+static func _wb_parts(out: Array, M: Dictionary, xf: Transform3D, tcol: String, gcol: String, night := 0.0) -> void:
 	for p in M.parts:
-		out.append([p.mesh, xf, ["w", p.tex, str(p.kind), ["", tcol, gcol][p.kind]]])
+		out.append([p.mesh, xf, ["w", p.tex, str(p.kind), ["", tcol, gcol][p.kind]] + ([str(night)] if night > 0.0 and p.kind == 0 else [])])
 
 # loads a glb once and keeps its meshes as still geometry: each surface copied in the file's rest pose without its
 # skin (no skeleton needed), and the bounds. {} if it fails.
@@ -357,6 +381,7 @@ static func _mat(paint: Array) -> Material:
 		var wm := ShaderMaterial.new(); wm.shader = WB_SHADER
 		wm.set_shader_parameter("tex", _wb_tex.get(paint[1]))
 		wm.set_shader_parameter("kind", int(paint[2]))
+		if paint.size() > 4: wm.set_shader_parameter("aether", float(paint[4]))
 		if paint[3] != "":
 			var wc := Color(paint[3])
 			wm.set_shader_parameter("col", Vector3(wc.r, wc.g, wc.b))
