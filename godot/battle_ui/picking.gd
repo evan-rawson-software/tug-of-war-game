@@ -87,4 +87,7 @@ static func light(node: Node3D, on: bool) -> void:
 		glow.albedo_color = Color(1.0, 0.86, 0.55, 0.22)
 		glow.next_pass = rim
 		_lit = glow
-	for m: MeshInstance3D in _parts(node): m.material_overlay = _lit if on else null
+	overlay(node, _lit if on else null)
+
+static func overlay(node: Node3D, mat: Material) -> void:
+	for m: MeshInstance3D in _parts(node): m.material_overlay = mat

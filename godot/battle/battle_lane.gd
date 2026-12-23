@@ -1,12 +1,14 @@
 # Where the lane is in the world, shared by every part of the battle view.
 # The lane runs along x (pos 0 at the player's tower, 100 at the enemy's),
-# lat across it along z.
+# lat across it along z. Co-op's is wider and longer (st.laneHalf, st.laneLen): your end stays where it is, and the enemy's
+# tower stands further off (foe_x).
 extends RefCounted
 
 const SX := 0.5          # world units per lane unit along the lane
 const SZ := 0.85         # across the lane (visual only: the rules keep their lane)
 const LANE_HALF := 7.0
-const TOWER_X := [-26.75, 26.75]   # wx(-3.5), wx(103.5)
+const LEN := 100.0
+const TOWER_X := [-26.75, 26.75]   # wx(-3.5), wx(103.5); the enemy's on a lane as long as solo's, else foe_x()
 const DT := 0.05         # the battle's tick
 
 # team colours: main cloth, trim, glow
@@ -29,6 +31,10 @@ static func player_col(i: int) -> String:
 
 static func wx(pos: float) -> float:
 	return (pos - 50.0) * SX
+
+# where the enemy's tower stands on a lane this long
+static func foe_x(lane_len: float) -> float:
+	return TOWER_X[1] + (lane_len - LEN) * SX
 
 static func wz(lat: float) -> float:
 	return lat * SZ

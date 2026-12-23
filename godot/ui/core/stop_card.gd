@@ -36,7 +36,7 @@ static func act_word(n: Dictionary) -> String:
 
 static func tower_life(n: Dictionary) -> int:
 	var extra = n.echo.tower.get("hp", 0) if n.get("echo") != null else (n.enemy.get("adv", {}) if n.enemy.get("adv") != null else {}).get("towerHp", 0)
-	var life := int(GD.CFG.towerHp) + int(extra)
+	var life := int(GD.CFG.towerHp * (1 + float(GD.COOP_CFG.foeTowerGrow) * (n.get("extra") as Array).size() if n.get("extra") != null else 1.0)) + int(extra)   # extra: the other players' enemies in co-op
 	var tw = Run.twist(n)
 	return life if tw == null or tw.id != "crumble" else int(Sim.jround(life * float(tw.v.life)))
 

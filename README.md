@@ -14,7 +14,7 @@ A run: spend 160 crowns in the starting shop, travel the run map, build your bas
 
 ### Co-op
 
-2 to 4 players share one wider lane, the map, the lives and the tower. The next stop is a team vote, and each round starts when everyone taps Ready.
+2 to 4 players share one wider, longer lane, the map, the lives and the tower. The next stop is a team vote, and each round starts when everyone taps Ready.
 
 Pick **Online Co-op** on the title screen, then a Steam lobby (friends list, invite or 4-letter code), or the local network when Steam is off.
 

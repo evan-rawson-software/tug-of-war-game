@@ -13,8 +13,39 @@ const TEX := "res://godot/ui/theme/textures/"
 
 static var _fonts := {}
 
+# ---- small windows, the Steam Deck's 1280x800 first ----
+# There every capital and figure is at least LEAST window pixels tall, as Valve asks (Evan, 2026-12-23: "Yes, make them
+# bigger"): sizes have a floor (least()) and the figures are the full-height ones, since Alegreya's own 0, 1 and 2 are
+# only as tall as an x. In a window SMALL pixels high or more nothing changes.
+const LEAST := 9.0
+const SMALL := 880.0
+static var shrink := 0.0   # window pixels to a unit of the layout, in a small window; 0 in any other
+
+# sz_high: the screen's height in the layout's units; px_high: in the window's pixels. True when it changes the writing
+static func set_window(sz_high: float, px_high: float) -> bool:
+	var n := maxf(px_high / sz_high, 0.66) if px_high < SMALL and sz_high > 0 else 0.0   # a still smaller window keeps the Deck's sizes: larger ones wouldn't fit
+	if is_equal_approx(n, shrink): return false
+	shrink = n
+	return true
+
+# a font size, or the smallest that can be read in this window. The parts of a size its shortest figure takes: Cinzel 0.699, Alegreya Sans 0.594
+static func least(size: int, kind := "body") -> int:
+	if shrink == 0.0: return size
+	return maxi(size, ceili(LEAST / shrink / (0.699 if kind.begins_with("display") else 0.594)))
+
 # kind: display (Cinzel bold), display_black, body, body_bold, body_medium
 static func font(kind: String) -> Font:
+	if shrink > 0.0 and not kind.begins_with("display"):
+		var key := kind + "|tall"
+		if not _fonts.has(key):
+			var v := FontVariation.new()
+			v.base_font = _font(kind)
+			v.opentype_features = {TextServerManager.get_primary_interface().name_to_tag("lnum"): 1}
+			_fonts[key] = v
+		return _fonts[key]
+	return _font(kind)
+
+static func _font(kind: String) -> Font:
 	if _fonts.has(kind):
 		return _fonts[kind]
 	var path: String = {"display": Pal.FONT_DISPLAY_PATH, "display_black": Pal.FONT_DISPLAY_PATH, "body": Pal.FONT_BODY_PATH,
@@ -68,7 +99,7 @@ static func _button(t: Theme, type: String, kind: String, fcol: Color, size: int
 	t.set_stylebox("disabled", type, sbt("btn_stone_normal.png", 16, pad))
 	t.set_stylebox("focus", type, sbt("focus.png", 30, Vector4.ZERO, 9.0))
 	t.set_font("font", type, font(fkind))
-	t.set_font_size("font_size", type, size)
+	t.set_font_size("font_size", type, least(size, fkind))
 	t.set_color("font_color", type, fcol)
 	t.set_color("font_hover_color", type, fcol.lightened(0.12))
 	t.set_color("font_pressed_color", type, fcol.darkened(0.1))
@@ -84,7 +115,7 @@ static func _button(t: Theme, type: String, kind: String, fcol: Color, size: int
 static func _label(t: Theme, type: String, fkind: String, size: int, col: Color, outline := 0, ocol := Color(0, 0, 0, 0.8), shadow := false) -> void:
 	t.set_type_variation(type, "Label")
 	t.set_font("font", type, font(fkind))
-	t.set_font_size("font_size", type, size)
+	t.set_font_size("font_size", type, least(size, fkind))
 	t.set_color("font_color", type, col)
 	t.set_constant("outline_size", type, outline)
 	t.set_color("font_outline_color", type, ocol)
@@ -99,7 +130,7 @@ static func build(s := 1.0) -> Theme:
 	var t := Theme.new()
 	var z := func(n: float) -> int: return int(round(n * s))
 	t.default_font = font("body")
-	t.default_font_size = z.call(26)
+	t.default_font_size = least(z.call(26))
 
 	# ---- buttons ----
 	_button(t, "Button", "wood", Color("#f4e4c1"), z.call(26), Vector4(26, 12, 26, 14))
@@ -160,20 +191,20 @@ static func build(s := 1.0) -> Theme:
 	t.set_color("default_color", "InkRich", Pal.INK)
 	t.set_font("bold_font", "InkRich", font("body_bold"))
 	t.set_font("normal_font", "InkRich", font("body"))
-	t.set_font_size("normal_font_size", "InkRich", z.call(23))
-	t.set_font_size("bold_font_size", "InkRich", z.call(23))
+	t.set_font_size("normal_font_size", "InkRich", least(z.call(23)))
+	t.set_font_size("bold_font_size", "InkRich", least(z.call(23)))
 	t.set_color("default_color", "RichTextLabel", Pal.TEXT)
 	t.set_font("normal_font", "RichTextLabel", font("body"))
 	t.set_font("bold_font", "RichTextLabel", font("body_bold"))
-	t.set_font_size("normal_font_size", "RichTextLabel", z.call(24))
-	t.set_font_size("bold_font_size", "RichTextLabel", z.call(24))
+	t.set_font_size("normal_font_size", "RichTextLabel", least(z.call(24)))
+	t.set_font_size("bold_font_size", "RichTextLabel", least(z.call(24)))
 	t.set_color("font_outline_color", "RichTextLabel", Color(0.05, 0.03, 0.02, 0.85))
 
 	# ---- tooltips: parchment slips ----
 	t.set_stylebox("panel", "TooltipPanel", sbt("parchment.png", 20, Vector4(16, 10, 16, 12)))
 	t.set_color("font_color", "TooltipLabel", Pal.INK)
 	t.set_font("font", "TooltipLabel", font("body_medium"))
-	t.set_font_size("font_size", "TooltipLabel", z.call(22))
+	t.set_font_size("font_size", "TooltipLabel", least(z.call(22)))
 
 	# ---- sliders and scroll bars ----
 	var track := sbt("slider_track.png", 10, Vector4(0, 12, 0, 12))
@@ -196,7 +227,7 @@ static func build(s := 1.0) -> Theme:
 	t.set_stylebox("read_only", "LineEdit", sbt("parchment.png", 20, Vector4(20, 10, 20, 10)))
 	t.set_stylebox("focus", "LineEdit", sbt("focus.png", 30, Vector4.ZERO, 8.0))
 	t.set_font("font", "LineEdit", font("body_bold"))
-	t.set_font_size("font_size", "LineEdit", z.call(28))
+	t.set_font_size("font_size", "LineEdit", least(z.call(28)))
 	t.set_color("font_color", "LineEdit", Pal.INK)
 	t.set_color("font_placeholder_color", "LineEdit", Color(Pal.INK_MUTE, 0.7))
 	t.set_color("caret_color", "LineEdit", Pal.INK_RED)

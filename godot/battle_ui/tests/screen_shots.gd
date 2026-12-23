@@ -7,8 +7,9 @@
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
 # --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
-# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop, --film 10 the fight as it runs, for --write-movie; --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
-# placed building, a unit in combat; --text 1.3 the same with the Extra large text.
+# colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
+# placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
+# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop).
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -78,11 +79,22 @@ func run(s, out_dir: String, args: Array) -> void:
 		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
 		await _type_shots(pre)
 		return
+	if "--match" in args:
+		await _match_shots(pre, args)
+		return
 	if "--ashfall" in args:
 		await _ashfall_shots(pre)
 		return
 	if "--map" in args:
 		await _map_shots(pre, args)
+		return
+	if "--damage" in args:
+		await _damage_shots(pre, args)
+		return
+	if "--report" in args:
+		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
+		if "--safe" in args: scr.set_access({"colorblind": true}); pre += "safe_"
+		await _report_shots(pre, args)
 		return
 	if "--rolls" in args:
 		await _roll_shots(pre)
@@ -234,6 +246,96 @@ func _shape_shots(pre: String, levels: bool) -> void:
 	await _wait(3.4)
 	await _shot(pre + "shapes_05_report")
 
+# --damage: the live damage list through a round and beside a selected building after it (--safe, --text 1.3, --coop, --many)
+func _damage_shots(pre: String, args: Array) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	scr.start(setup, {"record": {}})
+	scr.set_access({"colorblind": "--safe" in args, "text": float(_arg(args, "--text", "1"))})
+	await _wait(1.0)
+	scr.hud.hide_banner()
+	ctl.st.round = 5
+	for s in ctl.st.sides: s.gold = 1e6
+	for side in [0, 1]:   # five buildings each, or as many as there is room for
+		var s = ctl.st.sides[side]
+		for at in GD.START_CELLS + GD.UNLOCK_ORDER: s.unlocked[at] = true
+		var base := []
+		for id in (["h_fire", "o_earth", "e_fire", "u_earth", "h_storm", "o_fire", "de_storm", "e_light", "o_light", "b_storm", "u_storm"] if side == 0 else ["o_storm", "de_shadow", "u_earth", "d_frost", "h_earth", "o_frost", "e_earth", "de_fire", "u_frost"]):
+			if base.size() == 5 and not "--many" in args: break
+			if not s.loadout.has(GD.DEF[id]): s.loadout.append(GD.DEF[id])
+			for at in GD.START_CELLS + GD.UNLOCK_ORDER:
+				if GD.DEF.has(id) and Sim.canPlace(s, GD.DEF[id], at.x, at.y): base.append([id, at.x, at.y, 0, 2 + base.size() % 2, 0]); Sim.setBase(ctl.st, side, {"b": base}); break
+	for s in ctl.st.sides: s.towerHp = s.towerMaxHp; s.gold = 60.0
+	scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	await _wait(2.0)
+	ctl.start_round()
+	scr.hud.hide_banner()
+	for t in [6.0, 9.0]:
+		await _run_to(t)
+		await _wait(1.2)
+		scr.hud.hide_banner()
+		await _shot(pre + "damage_%d" % int(t))
+	for m in [1, 2]:
+		scr.hud.damage.set_mode(m)
+		await _wait(0.2)
+		await _shot(pre + "damage_%s" % ["", "taken", "healed"][m])
+	scr.hud.damage.set_mode(0)
+	scr.hud.damage._hits[1].mouse_entered.emit()
+	await _wait(0.2)
+	await _shot(pre + "damage_tip")
+	scr.hud.damage._hits[1].mouse_exited.emit()
+	for k in 2: ctl.st.sides[k].towerCount.dmgDone += 240.0   # the towers' rows: seven of yours are two columns
+	await _wait(1.3)
+	await _shot(pre + "damage_towers")
+	while ctl.st.phase == "combat": ctl.advance(0.5); await get_tree().process_frame
+	await _wait(1.0)
+	scr.hud.hide_banner()
+	for i in [0, 2]:
+		ctl.select_building(ctl.side().placed[i].uid)
+		await _wait(0.6)
+		await _shot(pre + "damage_last%d" % i)
+
+func _match_shots(pre: String, args: Array) -> void:
+	scr.set_access({"text": float(_arg(args, "--text", "1.0")), "colorblind": "--safe" in args})
+	if "--text" in args: pre += "text_"
+	if "--safe" in args: pre += "safe_"
+	if "--coop" in args:
+		pre += "coop_"
+		var setup: Dictionary = ctl.setup.duplicate(true)
+		setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+		scr.start(setup, {"record": {}})
+	await _wait(1.5)
+	for i in 4:
+		_bot(); await _round(true)
+	ctl.deselect(); scr.hud.hide_banner()
+	ctl.side().gold = 900.0; scr.hud.refresh()
+	await _wait(0.5)
+	await _shot(pre + "match_0_nothing")
+	var spawner = null
+	for b in ctl.side().placed: if b.def.kind == "spawner": spawner = b
+	ctl.select_building(spawner.uid)
+	await _wait(0.4)
+	await _shot(pre + "match_1_building")
+	ctl.deselect()
+	var id := ""
+	for d in ctl.side().loadout: if d.get("unit") != null and scr.hud.cards[d.id].button.is_inside_tree(): id = d.id
+	scr.hud._show_tip(scr.hud.cards[id].button)
+	await _wait(0.3)
+	await _shot(pre + "match_2_card")
+	scr.hud._hide_tip(scr.hud.cards[id].button)
+	for k in scr.hud.scouting._foes().size():
+		var row: Control = scr.hud.scouting._foes()[k]
+		row.mouse_entered.emit()
+		await _wait(0.3)
+		await _shot(pre + "match_3_enemy%d" % k)
+		row.mouse_exited.emit()
+	ctl.start_round()
+	await _run_to(8.0)
+	scr.hud.hide_banner()
+	for u in ctl.st.units: if u.side == 1 and not u.dead: ctl.select_unit(u.id); break
+	await _wait(0.4)
+	await _shot(pre + "match_4_combat")
+
 # every damage and armor type among the cards; the longest unit names; a placed building; a unit in combat
 const TYPED := ["u_storm", "h_earth", "e_fire", "de_storm", "d_fire", "o_light", "h_light", "e_earth"]
 func _type_shots(pre: String) -> void:
@@ -285,7 +387,7 @@ func _map_shots(pre: String, args: Array) -> void:
 	setup.enemy.seed = int(_arg(args, "--field", "31"))
 	if "--lord" in args: setup.opts.enemy = {"rules": {"warlord": true}}
 	if "--twist" in args: setup.opts["twists"] = [_arg(args, "--twist", "scorch")]
-	if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
+	if "--coop" in args: setup.opts["coop"] = range(int(_arg(args, "--players", "2")) - 1).map(func(k): return {"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31 + k), "player": {}, "foe": {}})
 	scr.start(setup, {"record": {}})
 	if "--safe" in args: scr.set_access({"colorblind": true})
 	await _wait(1.5)
@@ -327,6 +429,47 @@ func _map_shots(pre: String, args: Array) -> void:
 		if "--lord" in args and ctl.st.get("lord") == null: ctl.st.sides[1].towerHp = ctl.st.sides[1].towerMaxHp * float(GD.CFG.gateAt) - 1.0
 		await _map_shot(pre + "map_2_fight_%ss" % t)
 	print("units ", ctl.st.units.size())
+
+# --report: a few rounds fought for real, then the report as won and as lost; then a base of many kinds, with copies
+const MANY := ["h_fire", "o_earth", "d_frost", "e_light", "u_storm", "de_storm", "e_earth", "h_light", "d_fire", "o_shadow", "de_light", "u_earth", "h_shadow", "e_frost"]
+func _report_shots(pre: String, args: Array) -> void:
+	for how in ["won", "lost", "many"]:
+		var setup: Dictionary = ctl.setup.duplicate(true)
+		if how == "many": setup.playerIds = MANY.filter(func(id): return GD.DEF.has(id))
+		if "--coop" in args: setup.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]; how = "coop_" + how
+		scr.start(setup, {"record": {}})
+		await _wait(1.0)
+		for s in ctl.st.sides:
+			s.towerHp *= 5.0; s.towerMaxHp *= 5.0
+			s.gold = 3000.0
+			for at in GD.UNLOCK_ORDER: s.unlocked[at] = true
+			var ids: Array = s.loadout.map(func(d): return d.id)
+			for id in ids:
+				for at in s.unlocked.keys():
+					if Sim.place(ctl.st, s.idx, id, at.x, at.y) != null: break
+			for b in s.placed: b.level = 3
+		while ctl.st.phase != "over" and ctl.st.round <= 4:
+			Sim.startRound(ctl.st)
+			while ctl.st.phase == "combat": Sim.tick(ctl.st, Sim.C("dt"))
+		if how.ends_with("many"):   # copies, and one that Ashfall took
+			var s = ctl.side()
+			var b = s.placed[0]
+			for i in 2:
+				var c := Sim.Building.new(); c.def = b.def; c.level = 4 + i; c.path = "AB"[i]; c.dmgDone = 700.0 * (i + 1); c.kills = 3; s.placed.append(c)
+			s.burnt = s.placed[1]; s.placed.remove_at(1)
+			for id in MANY:   # more kinds than fit: the lists scroll
+				if s.placed.any(func(x): return x.def.id == id): continue
+				var c := Sim.Building.new(); c.def = GD.DEF[id]; c.dmgDone = 90.0 * c.def.cost / 10.0; c.taken = 800.0; c.kills = 2; s.placed.append(c)
+		ctl.st.phase = "over"; ctl.st.winner = 1 if how.ends_with("lost") else 0
+		var loser = ctl.st.sides[1 - ctl.st.winner]; loser.towerHp = 0.0
+		scr.board.sync(); scr.hud.refresh()
+		await _wait(4.5)
+		await _shot(pre + "report_" + how)
+		if how == "lost":   # a controller on a row
+			scr.report.find_children("Spot", "Control", true, false)[1].grab_focus()
+			await _wait(0.3)
+			await _shot(pre + "report_row")
+			scr.report.main_btn.grab_focus()
 
 # --rolls: a base whose buildings rolled badly, fairly, masterfully and flawlessly, then their units on the lane
 func _roll_shots(pre: String) -> void:

@@ -107,7 +107,7 @@ func refresh(run: Dictionary, extra = null) -> void:
 		if k[0] == "e": Kit.ElementTip.put(ch, k.substr(1), "%s: %d" % [k.substr(1), n[k]])
 		var pips := Kit.rich("", "")
 		pips.fit_content = true; pips.autowrap_mode = TextServer.AUTOWRAP_OFF; pips.custom_minimum_size.x = 80
-		pips.add_theme_font_size_override("normal_font_size", 20); pips.add_theme_font_size_override("bold_font_size", 20)
+		for f in ["normal_font_size", "bold_font_size"]: pips.add_theme_font_size_override(f, Kit.Theme_.least(20))
 		var pt := ""
 		for m in [2, 4, 6]:
 			pt += ("[bgcolor=#c9932f][color=#2a1a08][b] %d [/b][/color][/bgcolor] " % m) if int(n[k]) >= m else ("[bgcolor=#2e2833][color=#8d8592] %d [/color][/bgcolor] " % m)

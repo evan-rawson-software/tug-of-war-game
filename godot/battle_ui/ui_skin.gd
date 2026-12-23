@@ -15,6 +15,7 @@ static var k := 1.0
 static var text_k := 1.0      # Accessibility: Text size (1, 1.15, 1.3)
 static var colorblind := false # Accessibility: Team colours, Colourblind-safe (blue against orange)
 static var boost := 1.0       # small screens (the Steam Deck): text a little larger than the layout's scale
+static var _shrink := 0.0
 static var _boxes := {}
 static var _fonts := {}
 static var _theme: Theme
@@ -32,14 +33,25 @@ static func theme() -> Theme:
 static func set_screen(sz: Vector2, px_high: float) -> bool:
 	var nk := clampf(minf(sz.x / 1600.0, sz.y / 900.0), 0.9, 2.0)
 	var nb := clampf(1.2 / text_k, 1.0, 1.14) if px_high < 880.0 else 1.0   # no more than the console holds: a larger Text size has it already
-	if absf(nk - k) < 0.01 and nb == boost: return false
+	UITheme.set_window(sz.y, px_high)   # and what is the least that can be read there
+	if absf(nk - k) < 0.01 and nb == boost and _shrink == UITheme.shrink: return false
 	k = nk
+	_shrink = UITheme.shrink
+	_fonts.clear(); _theme = null
 	boost = nb
 	_boxes.clear()
 	return true
 
 static func px(v: float) -> int:
 	return roundi(v * k)
+
+# the size of text of a design size: with the text size picked, and never less than can be read (ui_theme.gd least())
+static func fs(size: float, kind := "body") -> int:
+	return UITheme.least(px(size * text_k * boost), kind)
+
+# whether the writing has its least size here (a small window, the Steam Deck's): the tightest places set theirs another way
+static func small() -> bool:
+	return UITheme.shrink > 0.0
 
 # ---------- fonts: the game's own (godot/ui/theme/ui_theme.gd), so both halves set type the same way ----------
 # kind: display (Cinzel bold, titles and the main buttons), bold (Alegreya Sans Bold), body (Alegreya Sans)
@@ -58,7 +70,7 @@ static func label(text: String, size := 18.0, col: Color = P.TEXT, kind := "body
 
 static func style_label(l: Control, size := 18.0, col: Color = P.TEXT, kind := "body", outline := 0.0) -> void:
 	l.add_theme_font_override("font", font(kind))
-	l.add_theme_font_size_override("font_size", px(size * text_k * boost))
+	l.add_theme_font_size_override("font_size", fs(size, kind))
 	l.add_theme_color_override("font_color", col)
 	if outline > 0:
 		l.add_theme_color_override("font_outline_color", Color(0.07, 0.05, 0.06, 0.95))
@@ -75,8 +87,8 @@ static func rich(size := 17.0, col: Color = P.TEXT, outline := 0.0) -> RichTextL
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS   # the stat icons are 96 px, shown at 16 to 30
 	r.add_theme_font_override("normal_font", font("body"))
 	r.add_theme_font_override("bold_font", font("bold"))
-	r.add_theme_font_size_override("normal_font_size", px(size * text_k * boost))
-	r.add_theme_font_size_override("bold_font_size", px(size * text_k * boost))
+	r.add_theme_font_size_override("normal_font_size", fs(size))
+	r.add_theme_font_size_override("bold_font_size", fs(size))
 	r.add_theme_color_override("default_color", col)
 	if outline > 0:
 		r.add_theme_color_override("font_outline_color", Color(0.07, 0.05, 0.06, 0.95))
@@ -200,7 +212,7 @@ static func style_button(b: Button, kind := "btn", size := 18.0, pad := Vector4(
 	b.add_theme_stylebox_override("disabled", box(kind, "disabled", pad))
 	b.add_theme_stylebox_override("focus", focus_box())
 	b.add_theme_font_override("font", font("display" if kind in ["gold", "btn", "red"] else "bold"))
-	b.add_theme_font_size_override("font_size", px(size * text_k))
+	b.add_theme_font_size_override("font_size", UITheme.least(px(size * text_k), "display" if kind in ["gold", "btn", "red"] else "body"))
 	var dark := kind == "gold" or kind == "card" or kind == "parch"
 	if kind == "cmd": b.add_theme_font_override("font", font("bold"))
 	var fc := Color("#2a1a08") if dark else Color("#f5ead0")

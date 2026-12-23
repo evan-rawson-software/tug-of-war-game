@@ -95,7 +95,7 @@ func _ready() -> void:
 	camera = cam
 	var cl := CanvasLayer.new(); vp.add_child(cl)
 	bars = Overlay.new(); bars.view = self; cl.add_child(bars)
-	veil = ColorRect.new(); veil.color = Color(0.13, 0.1, 0.08, 1.0); veil.modulate.a = 0.0
+	veil = ColorRect.new(); veil.color = Color(0.13, 0.1, 0.08, 1.0)   # drawn until the ground is in: without it the stage is a white box
 	veil.set_anchors_preset(Control.PRESET_FULL_RECT); cl.add_child(veil)
 	_gauge = Cam.new(); _gauge.fov = Cam.FOV
 

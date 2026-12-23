@@ -248,7 +248,7 @@ func _boss_row(Ctl, Sim) -> int:
 	rep.open(ctl, true)
 	await process_frame
 	var bad := 0
-	if not rep.find_children("*", "Label", true, false).any(func(l): return l.text == ctl.st.lord.name and l.get_parent() is HBoxContainer): print("FAIL: the report has no row for the last boss"); bad = 1
+	if not rep.find_child("EnemyDamage", true, false).find_children("*", "Control", true, false).any(func(l): return l.tooltip_text == ctl.st.lord.name): print("FAIL: the report has no row for the last boss"); bad = 1
 	rep.free()
 	return bad
 

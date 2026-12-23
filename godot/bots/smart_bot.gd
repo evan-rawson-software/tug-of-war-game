@@ -1,6 +1,6 @@
 # The careful battle bot, for measuring balance: it builds around one strong spawner (its carry), puts auras where they touch it,
 # and buys whatever adds the most strength for its gold, weighed by how well each building did in earlier test runs (ratings.json).
-# It plays side 0. run_bot.gd plays whole runs with it and sims.gd plays many at once.
+# It plays side 0 (or `me`). run_bot.gd plays whole runs with it and sims.gd plays many at once.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
@@ -30,6 +30,7 @@ const STRONG := {"carry_up": 1.0, "up": 0.45}
 var o: Dictionary
 var rating: Dictionary
 var path_rand: Value.Rand   # for random_paths
+var me := 0                 # the side it builds for: 0, or 2, 4 and 6 for the other players of a co-op battle
 
 func _init(options := {}) -> void:
 	GD.ensure()
@@ -93,8 +94,8 @@ static func spot(side: Sim.SideState, def: Dictionary, carry) -> Variant:
 	return best
 
 func put(st: Dictionary, def: Dictionary, carry) -> bool:
-	var at = spot(st.sides[0], def, carry)
-	return at != null and Value.put(st, def.id, at, path_for) != null
+	var at = spot(st.sides[me], def, carry)
+	return at != null and Value.put(st, def.id, at, path_for, me) != null
 
 static func placed_of(side: Sim.SideState, def: Dictionary) -> Variant:
 	for b: Sim.Building in side.placed:
@@ -115,24 +116,25 @@ static func tower_element(side: Sim.SideState) -> String:
 	return Sim.ssort(GD.ELEMENTS, func(a, b): return worth.call(b) - worth.call(a))[0]
 
 func tower(st: Dictionary) -> void:
-	var side: Sim.SideState = st.sides[0]
+	var side: Sim.SideState = st.sides[me]
+	var t: Sim.SideState = st.sides[side.team]   # a co-op team's one tower
 	for i in int(o.tower_per):
-		if side.towerLvl >= int(o.tower) or st.round < int(o.tower_from) or side.towerHp > side.towerMaxHp * float(o.tower_hurt) or not Sim.upgradeTower(st, 0): break
-	if Sim.needsElement(side) and o.tower_el != "none": Sim.chooseElement(st, 0, o.tower_el if o.tower_el != "" else tower_element(side))
+		if t.towerLvl >= int(o.tower) or st.round < int(o.tower_from) or t.towerHp > t.towerMaxHp * float(o.tower_hurt) or not Sim.upgradeTower(st, me): break
+	if Sim.needsElement(side) and o.tower_el != "none": Sim.chooseElement(st, me, o.tower_el if o.tower_el != "" else tower_element(side))
 
-# one build phase for side 0
+# one build phase
 func build(st: Dictionary, ids: Array, want := "") -> void:
-	var side: Sim.SideState = st.sides[0]
+	var side: Sim.SideState = st.sides[me]
 	if side.burnt != null: ids = ids.filter(func(id): return Sim.has_same(side.loadout, GD.DEF[id]))   # Ashfall took one: another leads now
 	var defs := ids.map(func(id): return GD.DEF[id])
-	var seen = Sim.seenArmy(st, 0) if o.elements else null
+	var seen = Sim.seenArmy(st, me) if o.elements else null
 	var ring := func(d: Dictionary) -> float:
 		var f := Sim.elementFit(d.element, seen)
 		return f.x * f.y
 	var spawners := Sim.ssort(defs.filter(func(d): return d.kind == "spawner"), func(a, b): return carry_val(b) - carry_val(a))
 	var cd = carry_def(ids, want)
 	if cd == null: return
-	if st.round >= 2 and st.round <= o.mine_to and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, 0)
+	if st.round >= 2 and st.round <= o.mine_to and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, me)
 	if side.placed.size(): tower(st)
 	for g in 40:
 		var carry = placed_of(side, cd)
@@ -165,7 +167,7 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
 			if d.has("commander"): k *= o.own
 			opts.append([power(d, 1) * (1.0 + rate(d)) / c * k * ring.call(d), func(): return put(st, d, placed_of(side, cd))])
-		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, 0, b.uid, path_for(st, 0, b))
+		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, me, b.uid, path_for(st, me, b))
 		for b: Sim.Building in side.placed:
 			if b.def.kind != "spawner": continue
 			var c := Sim.upgradeCost(side, b)

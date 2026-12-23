@@ -6,22 +6,25 @@
 #   out=FILE     where every run's record is kept, as JSON (default: user://sims/last.json); more than one FILE,FILE with
 #   show=FILE    only sums up records made earlier
 #   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "BAG": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
-#                "TWISTS": {"fog": {"on": false}} leaves a battle twist out, and "v" changes its numbers
+#                "COOP": {"laneWiden": 0.4} changes co-op's numbers, "TWISTS": {"fog": {"on": false}} leaves a battle twist out, and "v" changes its numbers
+#                "COMMANDERS": {"magra": {"crowns": 140, "v": {"upgrades": 1.3}}} changes a commander's
 #   twist=ID     only this battle twist, on every battle that has one; "none" for no twists
 #   seen=true    the bot buys by the patched units' new strength too; without it, by their old one (it overspends on a buff it sees)
 #   fit=FILE     also works out each building's rating from these runs and saves it (use with random_picks=true, 400 runs or more);
 #                copy it into ratings.json under "ordinary" or "strong"
+#   players=N    co-op runs of 2 to 4 players (coop_bot.gd), summed up as the host saw them; 1: alone under co-op's rules, to compare
 #   echoes=true  puts training Echoes on the battle stops (left out: as the game has it, ON in echo_store.gd)
 # and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, head_to=h_fire, relics=["r_lone"].
 extends SceneTree
 
 const GD := preload("res://godot/sim/game_data.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
+const CoopBot := preload("res://godot/bots/coop_bot.gd")
 const Jobs := preload("res://godot/bots/jobs.gd")
 const SmartBot := preload("res://godot/bots/smart_bot.gd")
 const PIECE := 5   # runs a process plays before the next one starts, so all of them end at about the same time
 
-var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "twist": "", "seen": false, "fit": ""}
+var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "twist": "", "seen": false, "fit": "", "players": 0}
 var bot := {}
 var jobs: Jobs
 var files := []
@@ -51,7 +54,11 @@ static func patch(p: Dictionary) -> String:
 		if k == "TWISTS":   # {"fog": {"on": false}}
 			for id in p[k]: _merge(preload("res://godot/sim/twists.gd").info(id), p[k][id])
 			continue
-		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.RUN.BAG if k == "BAG" else GD.DEF.get(k)
+		if k == "COMMANDERS":   # {"magra": {"crowns": 140, "v": {"upgrades": 1.3}}}
+			for c in GD.RUN.COMMANDERS:
+				if p[k].has(c.id): _merge(c, p[k][c.id])
+			continue
+		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.RUN.BAG if k == "BAG" else GD.COOP_CFG if k == "COOP" else GD.DEF.get(k)
 		if to == null: return "no building " + k
 		_merge(to, p[k])
 	return ""
@@ -70,7 +77,7 @@ func _initialize() -> void:
 	if a.piece != "": # one of the processes
 		var recs := []
 		if not a.seen: bot.old_units = old_units
-		for s in range(int(a.from), int(a.from + a.runs)): recs.append(RunBot.new(bot).play(s))
+		for s in range(int(a.from), int(a.from + a.runs)): recs.append(CoopBot.new().play(s, int(a.players), bot) if a.players else RunBot.new(bot).play(s))
 		FileAccess.open(a.piece, FileAccess.WRITE).store_string(JSON.stringify(recs))
 		quit()
 	elif a.show != "":

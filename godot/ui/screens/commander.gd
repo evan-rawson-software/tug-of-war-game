@@ -79,7 +79,7 @@ func _card(row: Control, c: Dictionary) -> void:
 	v.add_child(nm)
 	var mt := Kit.label(c.motto, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 	mt.add_theme_constant_override("line_spacing", -2)
-	mt.add_theme_font_size_override("font_size", int(22 * ts))
+	mt.add_theme_font_size_override("font_size", Theme_.least(int(22 * ts)))
 	v.add_child(mt)
 	pic.add_child(v)
 	var far := Control.new()

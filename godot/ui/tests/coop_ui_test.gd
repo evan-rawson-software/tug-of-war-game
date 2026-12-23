@@ -414,14 +414,14 @@ func _play() -> void:
 			"title":
 				errors.append("fell back to the title mid-run"); _finish(); return
 
-# this player's own starting shop: their own stock and 120 crowns, whatever the others buy; everyone rerolls or not, buys
+# this player's own starting shop: their own stock and their commander's crowns, whatever the others buy; everyone rerolls or not, buys
 # something and begins
 func _start_shop() -> void:
 	var s = main.screen
 	var run: Dictionary = main.run
 	if shop_new:
 		shop_new = false
-		_ok(int(run.crowns) == 120 and run.pool.size() == 1 and s._shelf.items.size() == 8, "my own shop opens with 120 crowns, my commander's building and 8 buildings (%d, %d)" % [int(run.crowns), run.pool.size()])
+		_ok(int(run.crowns) == int(Run.commander(run).crowns) and run.pool.size() == 1 and s._shelf.items.size() == 8, "my own shop opens with my commander's crowns, their building and 8 buildings (%d, %d)" % [int(run.crowns), run.pool.size()])
 		if p == 0:
 			var stocks := {}
 			for r in main.coop.coop.runs: if r.get("shop") != null: stocks[str(r.shop.items.map(func(x): return x.id))] = true
@@ -442,14 +442,14 @@ func _start_shop() -> void:
 		spent += price
 		s = main.screen
 		_ok(main.screen_name == "start_shop" and s._shelf.sel == i, "a co-op buy keeps my shop and its place")
-		_ok(int(main.run.crowns) == 120 - spent and main.run.shop.items[i].sold, "only my own buys cost me crowns (%d left, %d spent)" % [int(main.run.crowns), spent])
+		_ok(int(main.run.crowns) == int(Run.commander(main.run).crowns) - spent and main.run.shop.items[i].sold, "only my own buys cost me crowns (%d left, %d spent)" % [int(main.run.crowns), spent])
 		return
 	var b := find_button(s, "Begin run")
 	_ok(b != null and not b.disabled, "the co-op shop can begin")
 	if b == null: return
 	b.pressed.emit(); await frames(2)
 	await _wait_for(func(): return main.run.phase == "map")
-	_ok(main.run.phase == "map" and int(main.run.crowns) == 120 - spent, "the crowns I kept come along (%s, %d)" % [main.run.phase, int(main.run.crowns)])
+	_ok(main.run.phase == "map" and int(main.run.crowns) == int(Run.commander(main.run).crowns) - spent, "the crowns I kept come along (%s, %d)" % [main.run.phase, int(main.run.crowns)])
 
 # the host's answer to my own action: a view can also come because someone else did something
 func _wait_for(cond: Callable) -> void:

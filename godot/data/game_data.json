@@ -160,7 +160,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.5},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -1233,13 +1233,13 @@
    {"id": "twin", "name": "Twin Crowns", "text": "The last boss has both boss rules."}
   ],
   "COMMANDERS": [
-   {"id": "magra", "name": "Magra Thousand-Tents", "motto": "A new building every round", "building": "c_muster", "crowns": 120,
+   {"id": "magra", "name": "Magra Thousand-Tents", "motto": "A new building every round", "building": "c_muster", "crowns": 140,
     "text": "Your first building each round costs 25% less. Upgrades cost 35% more.",
     "towerText": "Shots start weak and gain 2 damage for each building in your base.",
     "baseText": "Wide, and quick to grow.",
     "v": {"first": 0.75, "upgrades": 1.35, "towerDmg": -10, "towerEach": 2}, "per": 4,
     "base": ["8877788", "5443445", "0000000", "0000000", "0000000", "3222233", "6655667"]},
-   {"id": "odrane", "name": "Ser Odrane", "motto": "Few, but mighty", "building": "c_dais", "crowns": 140,
+   {"id": "odrane", "name": "Ser Odrane", "motto": "Few, but mighty", "building": "c_dais", "crowns": 160,
     "text": "Your buildings arrive one level higher.",
     "towerText": "Shoots two enemies at once, each for 25% less damage.",
     "baseText": "Small, and it stays small.",

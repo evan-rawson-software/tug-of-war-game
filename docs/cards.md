@@ -76,7 +76,7 @@ a line under the badges ("Strong against, weak to") and the battle console a chi
 3. Spawners, in two rows of three: health, armor and range over damage per attack and interval, damage type and speed. Armor and damage
    type are an icon with its name (Evan, 2026-12-23: "it is hard to tell what the damage and armor types of the units spawned by the
    building are"). In battle the details panel names them the same way, the build cards wear both icons in their lower corners, and a
-   card's tooltip says what each is good and bad against.
+   card's tooltip names them. What they are good and bad against shows beside the enemies met (`godot/battle_ui/matchups.gd`).
 4. Auras: the ability and what touching spawners gain, with no stage and no stats.
 5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at level 4". When both
    grow with later levels that line says so; when one does, its box says so.

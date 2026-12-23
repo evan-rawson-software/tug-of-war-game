@@ -77,7 +77,7 @@ func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 	if level > 1:
 		var l := Kit.label("Lv %d" % level, "Glyph")
 		l.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
-		l.add_theme_font_size_override("font_size", maxi(12, int(px * 0.2)))
+		l.add_theme_font_size_override("font_size", Theme_.least(maxi(12, int(px * 0.2)), "display"))
 		l.add_theme_constant_override("outline_size", 6)
 		_chip = l
 		l.z_index = 1
@@ -170,7 +170,7 @@ func _lay() -> void:
 		"loops": rings(tiles, cell, cell * 0.135, cell * 0.075)})
 	_roll.queue_redraw()
 	if _tag:
-		var px := maxi(16, int(cell * 0.21))
+		var px := Theme_.least(maxi(16, int(cell * 0.21)))
 		var l: Label = _tag.get_child(0)
 		var coin: Control = _tag.get_child(1)
 		l.add_theme_font_size_override("font_size", px)
