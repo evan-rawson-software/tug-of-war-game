@@ -13,7 +13,7 @@ INSET = 0.09   # the model stays this far inside the open edges of its tiles (th
 
 class Shape:
     def __init__(self, bid):
-        self.id, self.rows = bid, next(b['shape'] for b in json.load(open(DATA, encoding='utf-8'))['BUILDINGS'] if b['id'] == bid)
+        self.id, self.rows = bid, next(b['shape'] for d in (json.load(open(DATA, encoding='utf-8')),) for b in d['BUILDINGS'] + d.get('COMMANDER_BUILDINGS', []) if b['id'] == bid)
         self.w, self.h = len(self.rows[0]), len(self.rows)
         self.W, self.D = float(self.w), float(self.h)
         self.cells = [(c, r) for r, row in enumerate(self.rows) for c, ch in enumerate(row) if ch == '#']
