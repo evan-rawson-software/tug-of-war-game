@@ -1030,16 +1030,21 @@ const HALVED := 0.75    # at least this share of your damage hit armor that resi
 func _what_beat(erows: Array) -> Array:
 	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
 	var by := {}   # copies of a building count as one
+	var deals := {}   # the damage type of each one's units
 	var flies := {}
 	var all := 0.0
 	for r in erows:
 		by[r.name] = float(by.get(r.name, 0.0)) + float(r.dmg)
 		all += float(r.dmg)
 		var u = r.def.get("unit")
-		if u != null and u.kind == "flying": flies[r.name] = true
+		if u != null:
+			deals[r.name] = u.dt
+			if u.kind == "flying": flies[r.name] = true
+	if st.get("lord") != null: deals[st.lord.name] = st.lord.dt
 	for u in st.units:   # a champion no building sent
 		if u.name == GD.SUMMONS.headsman.name and u.dmgDone > 0 and truthy_rule(foe(), "headsman"):
 			by[u.name] = u.dmgDone
+			deals[u.name] = u.dt
 			all += u.dmgDone
 	var top: Array = by.keys()
 	top.sort_custom(func(a, b): return by[a] > by[b])
@@ -1064,6 +1069,10 @@ func _what_beat(erows: Array) -> Array:
 	var worst := ""; var wv := -1.0
 	for t in DMG:
 		if float(side().taken.get(t, 0.0)) > wv: wv = float(side().taken.get(t, 0.0)); worst = t
+	# the advice is about the one named first: with two of different types, only that one is named, with its own type
+	if by[top[0]] > 0 and deals.has(top[0]):
+		worst = deals[top[0]]
+		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + " did the most damage"
 	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor
 	var ah := _resists(worst)
 	return [text + ", mostly %s damage. " % worst + ("Unarmored units resist it." if ah == "Unarmored" else "%s armor resists it." % ah), short]
