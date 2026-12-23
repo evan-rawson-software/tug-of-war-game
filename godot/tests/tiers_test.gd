@@ -152,7 +152,7 @@ func _sight() -> bool:
 func _weary() -> bool:
 	var r := Run.newRun(4, 4)
 	var mid: Dictionary = fights(r, "midboss")[0]
-	var play := func(n: Dictionary, dmg: Array):
+	var play := func(n: Dictionary, dmg: Array, over := [0.0, 0.0, 0.0]):
 		r.at = n.id
 		r.phase = "loadout"
 		var setup: Dictionary = Run.battleSetup(r, r.pool.map(func(e): return e.key))
@@ -160,7 +160,7 @@ func _weary() -> bool:
 		var side: Sim.SideState = st.sides[0]
 		for i in setup.playerIds.size():
 			var b := Sim.Building.new()
-			b.def = GD.DEF[setup.playerIds[i]]; b.dmgDone = dmg[i]
+			b.def = GD.DEF[setup.playerIds[i]]; b.dmgDone = dmg[i]; b.over = over[i]
 			side.placed.append(b)
 		Run.finishBattle(r, true, side)
 		return setup.playerIds
@@ -175,6 +175,9 @@ func _weary() -> bool:
 	ok(play.call(late, [10.0, 0.0]).size() == 2 and Run.resting(r) == r.pool[0].key, "then it is back")
 	Run.shopSell(r, r.pool[0].key)
 	ok(Run.resting(r) == null, "a sold building doesn't rest")
+	at_stop(r, late, ["h_fire", "h_earth", "e_earth"])
+	play.call(late, [50.0, 45.0, 0.0], [20.0, 5.0, 0.0])
+	ok(Run.resting(r) == r.pool[1].key, "the top row of the battle report sits out: blows past what a target had left don't count")
 	at_stop(r, late, ["h_fire", "h_earth", "e_earth"])
 	play.call(late, [50.0, 10.0, 0.0])
 	ok(Run.resting(r) == r.pool[0].key, "it sits out while another sends units")

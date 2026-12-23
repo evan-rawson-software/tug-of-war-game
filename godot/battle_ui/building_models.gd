@@ -429,7 +429,7 @@ static func _bake(parts: Array) -> ArrayMesh:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for p in by[k][1]:
-			st.append_from(Kit.indexed(p[0]), 0, p[1])
+			st.append_from(Kit.ready_for(p[0], p[1]), 0, p[1])
 		var arrays := st.commit_to_arrays()
 		if arrays[Mesh.ARRAY_VERTEX] == null or (arrays[Mesh.ARRAY_VERTEX] as PackedVector3Array).is_empty(): continue
 		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
