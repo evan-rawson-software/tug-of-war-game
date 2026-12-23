@@ -1067,7 +1067,6 @@ func report() -> Dictionary:
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
 		"towers": [_tower_row(p.team), _tower_row(e.team)], "rest": [_rest_row(p), _rest_row(e)],
-		"enemy_title": ("Echo base revealed: " + st.echo.name) if st.echo != null else ("The enemy base you faced" if players() > 1 else "Enemy base revealed"),
 		"enemy_bonus": bonus_lines(e), "beat": why[0], "beat_short": why[1]}
 
 # what beat you, with one reason: flyers your army couldn't fight, armor that halved your damage, or else the damage type
