@@ -10,8 +10,8 @@ and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/ar
 - **Faction:** the walls, roof and trim colours and materials (table below). An event that changes a building's faction
   repaints it in the new faction's colours but keeps its form.
 - **Element:** one small effect beside the building and a glowing gem on it (list below).
-- **Level:** gold studs on the front edge of the plinth's gate tile (one per level, up to six) plus pieces on the model (list below).
-- **Team:** the plinth's edge and the pennants are in the team colour from Settings > Accessibility, so the
+- **Level:** banners, gold, a crown and light on and round the model (list below).
+- **Team:** the plinth's edge and the banners are in the team colour from Settings > Accessibility, so the
   colourblind-safe colours (blue against orange) apply here too.
 - **Calm effects** (Settings) stills the moving parts (flames, pulsing glows, floating orbs), the same as the system's
   reduced-motion setting.
@@ -85,8 +85,7 @@ middle of the box around its shape, unturned: column c, row r of the shape stand
   edge (0.1 for the paving) on the open sides only, and right up to the next tile inside the shape, so it is one L, T, U or ring with
   the notches open to the grass.
 - **Team colour edge:** the same outline, 0.025 wider, 0.05 high.
-- **The gate tile** is the leftmost tile of the front row. The unit at the door (Warband) stands at its front left corner, the level
-  studs run along its front edge and the upgrade path's standard stands at the middle of its left edge.
+- **The gate tile** is the leftmost tile of the front row. The unit at the door (Warband) stands at its front left corner.
 - **Shadow:** a soft round one per tile, so notches stay clear. Taps go through it.
 
 ### A model on a shape it wasn't made for
@@ -138,20 +137,42 @@ The glow colours: Fire `#ffa040`, Frost `#bdf0ff`, Storm `#e4d6ff`, Earth `#c8f0
 
 ## Level-ups
 
-- **Every level:** a gold stud on the front edge of the gate tile, up to six.
-- **Level 2:** a pennant in the team colour at the back left corner of the back row's leftmost tile.
-- **Level 3**: a thin gold bar along every open edge of the plinth and a gold finial on the top.
-- **Level 4:** a second pennant at the back right corner of the back row's rightmost tile.
-- **Upgrade path (picked in battle):** a small standard at the middle of the gate tile's left edge, a gold spearhead for path A and a round gold shield for path B.
-- **Level 6:** the finial becomes a gold crown with the element's gem.
-- **Level 9 and up:** a pulsing strip of the element's light along every open edge of the plinth.
+Evan, 2026-12-22: "trim is enough", then "Make the trim more noticeable. Much more." So a building's own model never changes, and its
+trim (`godot/battle_ui/building_trim.gd`) is big enough to read from the battle camera. Each step puts something new in a new place:
+
+| Level | New |
+|---|---|
+| 1 | nothing: plain stone |
+| 2 | a tall team banner at the back left |
+| 3 | a broad gold kerb round the whole base |
+| 4 | a second banner at the back right |
+| 5 | the element's gems on the kerb's corners |
+| 6 | a big gold crown floating over the roof, with the element's gem in it |
+| 7 | the kerb's gems become lamps |
+| 8 | the crown grows, with a gem on every point |
+| 9 and up | a curtain of the element's light round the base, and a sunburst behind the crown |
+
+- **Upgrade path (picked in battle):** a standard at the front right corner, a big gold spearhead for path A and a round shield for path B. Both
+  banners carry the same sign. Turned three quarters it stands at the front left, since the unit at the door is on the right then.
+- **Turned buildings:** banners stay at the back, the standard at the front, and both face the front of the board.
+- **Room:** everything stays over the building's own tiles. Banners reach just over the roof beside them, so they hide little of what is behind.
+- **A crowded base:** from the third level 9 building on, the light gets fainter with each, down to half.
+- **Calm effects:** banners, crown, gleam and light stand still.
+- **Colourblind-safe colours:** the signs on the enemy's orange cloth are pale instead of gold.
+- **Who uses what:** level trim has the base's rim, the back corners, a front corner and the crown. A top roll's edge, circling gems and shaft of
+  light (`docs/unit-looks.md`) go round and over that; the trim is a node of its own ("Trim"), so an outline of the building leaves it out.
 
 ## Drawing cost
 
 Every painted part of every building shares one painted texture (a 2048 × 2048 atlas of 128-pixel cells, each painted
 once by the game's own painter) and one material, so a building costs about five draw calls: its painted parts, its
-glowing parts, its pennants, its shadow and one or two moving parts. Measured in 2026-12-18's 5 × 5 board, before the
+glowing parts, its shadow and one or two moving parts. Measured in 2026-12-18's 5 × 5 board, before the
 shapes and the Warband models: 12 buildings took 60 draw calls and about 20,000 triangles.
+
+The level trim is one mesh of two surfaces at most, one for everything solid and one for the light. Measured 2026-12-23 with 13 buildings and
+shadows: 408 draw calls at level 1, 460 at levels 4 and 6 and 473 at level 9 (460, 512, 564 and 577 with the smaller trim before it), and about 2 ms
+to make a building's look the first time it shows. Without a graphics card, a frame of nothing but those 13 at level 9 took 80 ms instead of 65, for the see-through
+light and gold. It hasn't been measured on a real graphics card.
 
 ## The Classic models
 
@@ -165,7 +186,7 @@ are the game's own code, by the rules above.
   turns, `spin` turns, `spinBob` does both.
 - `S`: how much bigger than recorded the old box was. `s`: what the model reports for its element and level pieces (top, crest, halo and so on).
 
-The game adds the team edge, the pennants, the gold trim, finial, crown and level glow itself from the lists above,
+The game adds the team edge and the level trim itself from the lists above,
 since those change during a battle. Turn off the moving parts' animation when Calm effects is on.
 
 ## The ground and the gold mine

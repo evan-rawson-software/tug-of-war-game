@@ -1,7 +1,7 @@
 # The console's portrait (the RTS "who is selected" window): a live 3D picture of the selected building's model or
 # the selected unit's model in a gold ring. A building turns slowly on its plinth; a unit stands in its idle loop and
 # plays its ability move when the battle says it used it. One small SubViewport with its own world; nothing renders
-# headless. show_building(def, level, side) / show_unit(u, units) / clear(); ability() replays the unit's move.
+# headless. show_building(def, level, path, calm) / show_unit(u, units) / clear(); ability() replays the unit's move.
 extends Control
 
 const BM := preload("res://godot/battle_ui/building_models.gd")
@@ -78,23 +78,26 @@ func _free_model() -> void:
 		for c in _holder.get_children(): c.queue_free()
 	_model = null; _ap = null; _abil = -1.0
 
-func show_building(def: Dictionary, level: int, side := 0) -> void:
-	var k := "b|%s|%d|%d|%d|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art()]
+# path: the upgrade path picked ("" for none); calm: Calm effects, the level trim stands still
+func show_building(def: Dictionary, level: int, path := "", calm := false) -> void:
+	var k := "b|%s|%d|%d|%d|%s|%s|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art(), path, calm]
 	if k == _key: return
 	_key = k
 	placeholder.text = str(def.name).substr(0, 1) if _holder == null else ""
 	if _holder == null: return
 	_free_model()
 	# a close-up: the full Warband model rather than its light copy
-	var m := BM.model(def, {"lv": level, "full": true})
+	var m := BM.model(def, {"lv": level, "full": true, "path": path})
+	BM.Trim.set_calm(m, calm)
 	_holder.add_child(m)
 	_model = m
 	_turns = true
 	# it turns slowly, so the picture holds the whole circle its tiles sweep
 	var w: float = Vector2(float(def.w), float(def.h)).length() * 0.8
-	var top: float = m.get_meta("top", 1.0)
-	var tgt := Vector3(0, top * 0.45, 0)
-	var d := maxf(w * 1.6, top * 1.9) + 0.8
+	var top: float = m.get_meta("top", 1.0) + m.get_meta("trim_h", 0.0)
+	var crowned: bool = m.get_meta("trim_h", 0.0) > 0.0
+	var tgt := Vector3(0, top * (0.51 if crowned else 0.45), 0)
+	var d := maxf(w * 1.6, top * (2.15 if crowned else 1.9)) + 0.8
 	_frame(tgt, d, deg_to_rad(26.0))
 
 func show_unit(u, units) -> void:
