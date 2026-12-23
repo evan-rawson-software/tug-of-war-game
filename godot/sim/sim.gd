@@ -258,6 +258,21 @@ class Building:
 	var dmgDone: float = 0.0
 	var supDone: float = 0.0
 	var kills: int = 0
+	# Only for what the player is shown (the live damage list, the battle report): no rule reads these. over: how much of dmgDone and
+	# supDone went past what its targets had left. taken: damage its units took, their shields' share too. healed: life its units gave back
+	var over: float = 0.0
+	var taken: float = 0.0
+	var healed: float = 0.0
+	var was: Array = [0.0, 0.0, 0.0, 0]   # its counts() as this round began
+	# what it has done in the whole battle: [damage that struck home, damage taken, life healed, kills]. An aura's damage is what
+	# the units it helps dealt more
+	func counts() -> Array:
+		return [maxf(0.0, dmgDone + supDone - over), taken, healed, kills]
+	# the same in this round of combat, or in the last one while building
+	func round_counts() -> Array:
+		var c := counts()
+		for i in 4: c[i] -= was[i]
+		return c
 	var path = null    # null, "A" or "B"
 	var loneRound: int = -1
 	var phoenixRound: int = -1
@@ -395,6 +410,9 @@ class SideState:
 	var unlocked = {}    # Vector2i -> true
 	var placed: Array = []   # of Building
 	var loadout: Array = []  # of definitions
+	var towerCount := Building.new()   # what its tower has done, counted as a building's is (its def is empty)
+	var restCount := Building.new()    # what no building of its has done: storm bolts, a Bone Colossus, units whose building was sold
+	var champCount := Building.new()   # what the last boss himself, or the Headsman, has done
 	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
 	var counts = {}
 	var levels = {}
@@ -1665,6 +1683,7 @@ static func startRound(st: Dictionary) -> bool:
 		side.spawnTally = newTally()
 		side.soldThisPhase = false
 		side.spawnLog = {}
+		for b in side.placed + [side.towerCount, side.restCount, side.champCount]: b.was = b.counts()
 		for u in st.units:
 			if u.owner == si:
 				if not truthy(u.traits.get("eye")):
@@ -1725,6 +1744,18 @@ static func heal(u: Unit, x: float) -> void:
 	if u.dead or u.witherT > 0 or not (x > 0):
 		return
 	u.hp = minf(u.maxHp, u.hp + x)
+
+# heal, by a unit: its building is credited with the life given back
+static func healBy(st: Dictionary, by: Unit, u: Unit, x: float) -> void:
+	var had := u.hp
+	heal(u, x)
+	if u.hp > had: countOf(st.sides[by.owner], by).healed += u.hp - had
+
+# where what a unit does is counted: its building, or the side's champCount or restCount
+static func countOf(side: SideState, u: Unit) -> Building:
+	var b = byUid(side, u.src) if u.src else null
+	if b != null: return b
+	return side.champCount if u.lord or (not u.src and u.name == GD.SUMMONS.headsman.name) else side.restCount
 
 static func applySlow(tgt: Unit, time: float, pct: float) -> void:
 	if tgt.trUnstoppable:
@@ -1875,11 +1906,12 @@ static func near(st: Dictionary, si: int, c, r: float, fn: Callable) -> void:
 		if not e.dead and hyp(e.pos - c.pos, e.lat - c.lat) <= r:
 			fn.call(e)
 
-static func credit(as_: SideState, u: Unit, d: float) -> void:
-	var b = byUid(as_, u.src) if u.src else null
-	if b != null:
-		b.dmgDone += d
-	elif u.lord or not u.src: u.dmgDone += d
+# over: how much of d went past what the target had left
+static func credit(as_: SideState, u: Unit, d: float, over := 0.0) -> void:
+	var b := countOf(as_, u)
+	b.dmgDone += d
+	b.over += over
+	if u.lord or not u.src: u.dmgDone += d
 	if u.sup == null or not u.sup.size():
 		return
 	var raw = 0.0
@@ -1891,7 +1923,9 @@ static func credit(as_: SideState, u: Unit, d: float) -> void:
 	for x in u.sup:
 		var a = byUid(as_, x[0])
 		if a != null:
-			a.supDone += d * (B / (1 + B)) * (x[1] / raw)
+			var part: float = (B / (1 + B)) * (x[1] / raw)
+			a.supDone += d * part
+			a.over += over * part
 
 # ---------- elements ----------
 # Elements beat each other in a ring (Evan, 2026-12-22: "Elements should have a rock paper scissors effect but only maybe plus or
@@ -1919,7 +1953,7 @@ static func elementFit(el, t) -> Vector2:
 	return f
 
 # fl: {direct: a blow that can be dodged, wildfire: Fire's splash, el: the damage's element when it isn't att's ("" for none:
-# damage that is a share of a blow the ring already counted for)}
+# damage that is a share of a blow the ring already counted for), count: the Building credited where there is no att}
 static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl: Dictionary) -> float:
 	if tgt.dead or tgt.invT > 0 or tgt.dugT > 0 or amount <= 0:
 		return 0.0
@@ -1961,12 +1995,17 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 	if not fl.get("tick", false): tgt.hit = 0.15   # burning and bleeding take a little every step: they don't strike
 	var key: String = dtype if truthy(dtype) else "Other"
 	ts.taken[key] += total
+	var over := maxf(0.0, -tgt.hp)
+	countOf(ts, tgt).taken += total - over
 	if att != null:
 		var as_: SideState = st.sides[att.owner]
 		as_.dealt[key] += total
 		as_.raw += amount
 		if truthy(dtype) and float(GD.TYPE_TABLE[dtype][tgt.at]) < 1: as_.resisted[dtype] = as_.resisted.get(dtype, 0.0) + amount
-		credit(as_, att, total)
+		credit(as_, att, total, over)
+	elif fl.has("count"):
+		fl.count.dmgDone += total
+		fl.count.over += over
 	if tgt.hp <= 0:
 		if has(ts, "Light", tgt) and not tgt.divine:
 			tgt.divine = true
@@ -1975,7 +2014,10 @@ static func dealDamage(st: Dictionary, att, tgt: Unit, amount: float, dtype, fl:
 			st.fx.append({"k": "burst", "pos": tgt.pos, "lat": tgt.lat, "t": 0.4, "c": "#F2E3A0"})
 			if ts.lv("Light") >= 6 and st.depth < 5:
 				st.depth += 1
-				near(st, tgt.side, tgt, 6, func(a): a.hp = minf(a.maxHp, a.hp + C("radiant")))
+				near(st, tgt.side, tgt, 6, func(a):
+					var had: float = a.hp
+					a.hp = minf(a.maxHp, a.hp + C("radiant"))
+					countOf(ts, tgt).healed += a.hp - had)
 				near(st, 1 - tgt.side, tgt, 6, func(e): dealDamage(st, tgt, e, C("radiant"), "Magic", {}))
 				st.depth -= 1
 		else:
@@ -2019,16 +2061,15 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 				var c = summon(st, s.idx, "colossus", 3.0 if s.team == 0 else st.laneLen - 3, null)
 				if c != null:
 					c.sf = "Undead"
+	if att == null and fl != null and fl.has("count"): fl.count.kills += 1
 	if att != null and att.dead and fl.get("direct", false):
 		# a shot that outlived its shooter: the building still gets the kill
-		var from = byUid(st.sides[att.owner], att.src) if att.src else null
-		if from != null: from.kills += 1
+		countOf(st.sides[att.owner], att).kills += 1
 	if att != null and not att.dead:
 		var as_: SideState = st.sides[att.owner]
 		att.kills += 1
 		var b = byUid(as_, att.src) if att.src else null
-		if b != null:
-			b.kills += 1
+		countOf(as_, att).kills += 1
 		var T: Dictionary = att.traits
 		if truthy(T.get("growOnKill")):
 			att.growth = minf(orf(T.get("growCap"), 1.5), att.growth + 0.15)
@@ -2040,7 +2081,7 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		if truthy(T.get("vanish")):
 			att.vanishT = float(T.vanish)
 		if truthy(T.get("warCry")):
-			near(st, att.side, att, C("pathR"), func(a): if a.name == att.name: heal(a, a.maxHp * float(T.warCry)))
+			near(st, att.side, att, C("pathR"), func(a): if a.name == att.name: healBy(st, att, a, a.maxHp * float(T.warCry)))
 		if truthy(T.get("summonOnKill")):
 			var sk = summon(st, att.owner, "skeleton", tgt.pos, att, tgt.lat)
 			if sk != null:
@@ -2085,11 +2126,11 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	# Bone feast: a Bone Colossus near any unit that dies (either side) draws its bones in and heals
 	for c in st.units:
 		if c != tgt and not c.dead and truthy(c.traits.get("feast")) and dist(c, tgt) <= C("feastR") and c.hp < c.maxHp:
-			heal(c, c.maxHp * float(c.traits.feast))
+			healBy(st, c, c, c.maxHp * float(c.traits.feast))
 			ab(st, "feast", c, tgt, 0.5, {"b": {"pos": c.pos, "lat": c.lat}})
 	for e in st.bySide[1 - tgt.side]:
 		if not e.dead and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
-			heal(e, e.maxHp * float(e.traits.soulFeast))
+			healBy(st, e, e, e.maxHp * float(e.traits.soulFeast))
 	if not tgt.summon:
 		var sk = null
 		if truthy(TT.get("summonOnDeath")):
@@ -2276,7 +2317,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 	if truthy(T.get("poison")): setDot(tgt, u, done * float(T.poison) / 3)
 	if truthy(T.get("net")) and tgt.flying: tgt.pinT = maxf(tgt.pinT, float(T.net))
 	if truthy(T.get("lifesteal")):
-		heal(u, done * float(T.lifesteal))
+		healBy(st, u, u, done * float(T.lifesteal))
 		ab(st, "drain", u, tp, 0.4, {"b": pt(u)})
 	if melee and truthy(tgt.traits.get("bristle")) and tgt.bristleT > 0 and not u.dead:
 		dealDamage(st, tgt, u, done * float(tgt.traits.bristle), null, {"el": ""})
@@ -2373,12 +2414,13 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 	var as_: SideState = st.sides[u.owner]
 	var es: SideState = st.sides[1 - u.side]
+	var over := clampf(d - es.towerHp, 0.0, d)
 	es.towerHp -= d
 	as_.towerDmgRound += d
 	as_.towerDmgTotal += d
 	as_.dealt[u.dt] += d
 	es.taken[u.dt] += d
-	credit(as_, u, d)
+	credit(as_, u, d, over)
 
 # ---------- shots ----------
 # A shot does nothing until it strikes (Evan, 2026-12-23: "it should happen only when the projectile actually strikes the target"):
@@ -2476,7 +2518,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 		var lim = 3 if truthy(T.get("massMend")) else 1
 		for i in mini(lim, hurt.size()):
 			var a: Unit = hurt[i]
-			heal(a, u.dmg * 0.8 * (float(T.massMend) if i else 1.0))
+			healBy(st, u, a, u.dmg * 0.8 * (float(T.massMend) if i else 1.0))
 			ab(st, "mend", u, u, 0.35, {"b": pt(a)})
 			if truthy(T.get("darkRite")):
 				a.riteT = 2
@@ -2585,7 +2627,7 @@ static func abilities(st: Dictionary, u: Unit) -> void:
 		near(st, u.side, u, C("devotionR"), func(a):
 			a.consP = maxf(a.consP if a.consT > 0 else 0.0, cv)
 			a.consT = C("consTime")
-			if holy: heal(a, a.maxHp * holy))
+			if holy: healBy(st, u, a, a.maxHp * holy))
 		u.consCd = C("consEvery")
 		ab(st, "consecrate", u, u, C("consTime"), {"r": C("devotionR")})
 	if truthy(T.get("howl")) and u.howlCd <= 0 and foeNear(st, u, C("abNear")):
@@ -2826,7 +2868,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			if u.melt:
 				dealDamage(st, null, u, u.maxHp * C("meltBurn") * dt, null, {"tick": true})
 				if u.dead: continue
-		if u.trRegen and u.hp < u.maxHp: heal(u, u.maxHp * orf(u.traits.get("regenRate"), 0.02) * dt)
+		if u.trRegen and u.hp < u.maxHp: healBy(st, u, u, u.maxHp * orf(u.traits.get("regenRate"), 0.02) * dt)
 		if u.trUnstoppable:
 			u.frozenT = 0; u.stunT = 0; u.slowT = 0
 		if u.frozenT > 0:
@@ -3043,7 +3085,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 					if not e.dead and (top == null or e.hp > top.hp): top = e
 				if top != null:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
-					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {})
+					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {"count": side.restCount})
 					side.thunderDmg += C("thunderDmg")
 	if st.t >= px.roundTime and st.shots.size(): flyShots(st, dt, true)
 	var fx: Array = st.fx
@@ -3095,7 +3137,7 @@ static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 	var dmg := towerPower(st, side)
 	var at := {"pos": tgt.pos, "lat": tgt.lat}
 	var foe: int = tgt.side
-	var fl := {"el": side.towerEl}   # its shots are of its element
+	var fl := {"el": side.towerEl, "count": side.towerCount}   # its shots are of its element
 	var done := dealDamage(st, null, tgt, dmg, null, fl)
 	match side.towerEl:
 		"Fire":
@@ -3114,7 +3156,10 @@ static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
 			var u = towerWard(st, side, at)
 			if u != null:
 				if side.towerEl == "Earth": u.shield = maxf(u.shield, minf(u.maxHp * C("towerShieldCap"), u.shield + dmg * C("towerShield")))
-				else: heal(u, dmg * C("towerMend"))
+				else:
+					var had: float = u.hp
+					heal(u, dmg * C("towerMend"))
+					side.towerCount.healed += u.hp - had
 				st.fx.append({"k": "burst", "pos": u.pos, "lat": u.lat, "t": 0.3, "c": "#C9A66B" if side.towerEl == "Earth" else "#F2E3A0"})
 	return done
 

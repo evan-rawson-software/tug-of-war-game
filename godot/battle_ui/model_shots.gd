@@ -72,5 +72,6 @@ func _run() -> void:
 		if img and not img.is_empty():
 			img.generate_mipmaps()
 			_cache[k] = ImageTexture.create_from_image(img)
+			_cache[k].set_meta("used", img.get_used_rect())   # the building without the empty room round it (damage_list.gd)
 			ready_one.emit(def.id)
 	_busy = false

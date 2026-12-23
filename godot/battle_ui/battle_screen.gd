@@ -597,6 +597,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.cycle_speed(); hud.refresh(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and ctl.st.phase == "combat":
 		ctl.next_unit(); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_alt") and hud.damage.is_visible_in_tree() and not build:
+		hud.damage.next(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and build:
 		ctl.turn(); get_viewport().set_input_as_handled()
 	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and build:
@@ -644,6 +646,7 @@ func _key(k: int, build: bool) -> bool:
 			if build and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
 			_look_at_fight(); return true
 	if not build:
+		if k == Keys.KEY.DamageList and hud.damage.is_visible_in_tree(): hud.damage.next(); return true
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
 	var n := k - KEY_1
@@ -727,6 +730,8 @@ func _hover_building() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if uid else Input.CURSOR_ARROW)
 	if uid and _same_spot(_mouse): uid = 0
 	board.set_lit(uid)
+	if hud.pad_mode and ctl.sel_card == "": uid = ctl.side().cells.get(board.cursor, 0)
+	board.show_answers(hud.match_up(uid))
 
 # a tap on the battlefield: the base in the build phase, a unit in combat. Placing: a click places where the ghost
 # stands (keep: Shift, go on placing); a touch first puts the ghost down, then a tap on the same spot builds it

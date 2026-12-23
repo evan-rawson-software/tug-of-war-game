@@ -56,7 +56,7 @@ func setup(d: Dictionary, only_on: Control = null, lv := 1, way = null) -> Contr
 	_name.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 12)
 	_name.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_name.add_theme_font_size_override("font_size", 19)
+	_name.add_theme_font_size_override("font_size", Theme_.least(19))
 	_name.add_theme_color_override("font_color", Color("#fff3d2"))
 	_name.add_theme_color_override("font_outline_color", Color("#2a1a0c"))
 	_name.add_theme_constant_override("outline_size", 7)

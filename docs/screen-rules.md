@@ -1,6 +1,6 @@
 # Screen rules (2026-12-22)
 
-One page of rules for every screen, taken only from Evan's notes of 2026-12-21 (his items 1 to 7). His words are beside
+One page of rules for every screen, taken from Evan's notes of 2026-12-21 (his items 1 to 7) and what he has said since. His words are beside
 each rule. When you touch any screen, check it against this list. A rule that would change how the game plays is not a
 screen fix: ask him.
 
@@ -26,6 +26,26 @@ screen fix: ask him.
 | 18 | **Art behind every screen, in the game's style.** No plain dark backgrounds. | "the current plain dark background is not good enough" |
 | 19 | **Controls work the way the genre does.** | "research standard RTS controls and implement them" |
 | 20 | **Everything on screen can be clicked, first time.** | "sometimes it is almost impossible to click on a building that is placed right behind another" |
+| 21 | **On a small window, the Steam Deck's 1280x800, every capital and figure is at least 9 of its pixels tall.** Larger windows keep their sizes. See below. | "Yes, make them bigger" (2026-12-23) |
+
+## The least size of writing (rule 21)
+
+Valve asks that no character be under 9 pixels tall at 1280x800 for a game to be Deck Verified. Prices were 5 to 7 there. In a
+window less than 880 pixels high:
+
+- `least()` in `godot/ui/theme/ui_theme.gd` gives every font size a floor: 23 units for Alegreya Sans and 20 for Cinzel at 1280x800.
+  The Theme and the battle's own labels (`UI.fs()`) go through it. **A font size set by hand on a new control goes through it too**
+  (`Theme_.least(20)`).
+- Figures are the full-height ones there. Alegreya Sans's own 0, 1 and 2 are only as tall as an x, so a price would need a
+  third more size, and room, to reach 9 pixels.
+- What is measured is the height of the shortest capital or figure, as is usual for that rule. The body of a small letter, an x, is
+  then 7 pixels tall.
+- The tightest places set theirs another way there: a battle command drops the coin of a long price or takes a shorter word ("Next",
+  "Fight"), the mine and the tower show their level as a bare number, and the narrow cards of the shops have their names in the
+  narrower type, a long word a little condensed rather than broken.
+
+`godot/ui/tests/small_screen_test.gd` walks every screen at 1280x800, with normal and extra large text, and fails on anything
+smaller, and on a command or a card its writing doesn't fit. `godot/ui/tools/shots.gd -- --sizes` writes down every text of each picture with its place and height.
 
 ## What each screen became (2026-12-22)
 
@@ -34,6 +54,8 @@ screen fix: ask him.
 - **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
 - **Inventory (was Deck):** a grid of the buildings' real shapes with the chosen one's sheet beside it; empty trays don't show.
 - **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
+- **Battle report:** one list a side, no tables by type. Buildings are pictures, the columns are a sword (dealt), a shield (taken), a heart (healed) and a skull (kills); names, levels and paths are on hover, and shown for the row a controller is on.
 - **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
 - "Head start" is now "starts at level 2" on screen (the rules code keeps the old word).
 - **End of a run (2026-12-23):** one line under the title with the difficulty and, after a loss, what beat you ("Yes, one short line").
+- **A fight's console (2026-12-23):** what each building is doing, as pictures, bars and numbers with no names (rules 1, 7); rows change places at most once a second and the box keeps its size (rule 14); enemy buildings only once met (rule 12).

@@ -1,0 +1,216 @@
+# The Steam Deck's screen, 1280x800 (docs/screen-rules.md, rule 21): every capital and figure on every screen is at least 9 of
+# the window's pixels tall, and the larger writing still fits its place. A window of 1600x900 keeps its sizes.
+# Run: godot --headless --path . -s godot/ui/tests/small_screen_test.gd -- --instant
+extends SceneTree
+
+const Run := preload("res://godot/run/run.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+const Small := preload("res://godot/ui/tools/small_text.gd")
+const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
+const Tile := preload("res://godot/ui/core/tile.gd")
+
+var main: Node
+var fails := 0
+var seen := 0
+var least := INF
+var said := {}
+var size := "normal"
+var catch := Catch.new()
+
+class Catch extends Logger:
+	var errors := []
+	func _log_error(_f: String, file: String, line: int, code: String, why: String, _n: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_SCRIPT: errors.append("%s:%d %s %s" % [file, line, code, why])
+
+func ok(cond: bool, what: String) -> void:
+	if cond or said.has(what): return
+	said[what] = true; fails += 1; print("FAIL ", what)
+
+func frames(n := 4) -> void:
+	for i in n: await process_frame
+
+func _init() -> void:
+	OS.add_logger(catch)
+	_go.call_deferred()
+
+# every text that shows now
+func look(where: String) -> void:
+	where = "%s, %s text" % [where, size]
+	await frames()
+	for t in Small.walk(root):
+		seen += 1
+		least = minf(least, t.caps)
+		ok(t.caps >= UITheme.LEAST - 0.01, "%s: \"%s\" is %.1f pixels tall (%s)" % [where, t.text, t.caps, t.path.get_file()])
+	for t in root.find_children("*", "Button", true, false):
+		if not t.is_visible_in_tree(): continue
+		if t is Tile:   # a card holds its writing, and its name keeps its words whole
+			ok(t._face.size.y <= t.size.y + 1.0, "%s: %s's card holds all its writing (%d of %d)" % [where, _name(t).text, t._face.size.y, t.size.y])
+			var nm := _name(t)
+			for w in nm.text.split(" "):
+				var wide: float = nm.get_theme_font("font").get_string_size(w, HORIZONTAL_ALIGNMENT_LEFT, -1, nm.get_theme_font_size("font_size")).x
+				ok(wide <= nm.size.x + 0.5, "%s: \"%s\" fits its card (%d of %d)" % [where, w, wide, nm.size.x])
+		elif t.has_node("Cap"):   # a battle command: its caption between its edges
+			var cap: RichTextLabel = t.get_node("Cap")
+			ok(cap.get_content_width() <= t.size.x - 4.0, "%s: \"%s\" fits its command (%d of %d)" % [where, cap.get_parsed_text(), cap.get_content_width(), t.size.x])
+			ok(cap.get_content_height() <= cap.size.y + 1.0, "%s: \"%s\" is not cut off below (%d of %d)" % [where, cap.get_parsed_text(), cap.get_content_height(), cap.size.y])
+	if main.battle_node != null:   # the console holds what is selected
+		for part in [main.battle_node.hud.details, main.battle_node.hud.unit_card]:
+			if part.is_visible_in_tree(): ok(part.get_combined_minimum_size().y <= part.get_parent().size.y + 1.0, "%s: the console holds it (%d of %d)" % [where, part.get_combined_minimum_size().y, part.get_parent().size.y])
+	var cam := root.get_camera_3d()   # writing that stands on the base: the price over a building being placed
+	if cam and main.battle_node != null:
+		for l in root.find_children("*", "Label3D", true, false):
+			if not l.is_visible_in_tree() or l.text == "" or cam.is_position_behind(l.global_position): continue
+			var h: float = Small.heights(l.text, l.font, l.font_size).x * l.pixel_size
+			var up: Vector3 = cam.global_basis.y * h
+			var px: float = (cam.unproject_position(l.global_position) - cam.unproject_position(l.global_position + up)).length() * root.get_final_transform().get_scale().y
+			seen += 1; least = minf(least, px)
+			ok(px >= UITheme.LEAST - 0.01, "%s: \"%s\" on the base is %.1f pixels tall" % [where, l.text, px])
+
+func _name(t: Control) -> Label:
+	return t.find_children("*", "Label", true, false).filter(func(l): return l.theme_type_variation == "CardName")[0]
+
+func overlay() -> Node:
+	return main.overlays.get_child(main.overlays.get_child_count() - 1)
+
+func _go() -> void:
+	root.size = Vector2i(1280, 800)
+	var steam: Node = root.get_node("SteamService")
+	steam.save_dir = "user://small_test/save"; steam.local_dir = "user://small_test/steam"
+	steam.delete_file("run")
+	var gs: Node = root.get_node("GameSettings")
+	gs.guide.done = true
+	main = load("res://godot/ui/main.tscn").instantiate()
+	main.chronicle.path = "user://small_test/chronicle.json"
+	root.add_child(main)
+	await frames()
+	ok(UITheme.shrink > 0.0, "1280x800 counts as a small window")
+	for s in ["normal", "xlarge"]:
+		size = s
+		gs.access.text = s; main.apply_theme()
+		await run_screens()
+		await battle()
+		await menus()
+	gs.access.text = "normal"; main.apply_theme()
+	# larger windows: the sizes and the fonts are the ones the screens ask for
+	var t := UITheme.build()
+	ok(t.get_font_size("font_size", "Small") > 20, "the least size holds here")
+	root.size = Vector2i(1600, 900); await frames()
+	ok(UITheme.shrink == 0.0 and UITheme.least(7) == 7 and UITheme.font("body") is FontFile, "and not at 1600x900")
+	ok(main.root.theme.get_font_size("font_size", "Small") == 20, "where the screens' sizes are as they were (%d)" % main.root.theme.get_font_size("font_size", "Small"))
+	fails += catch.errors.size()
+	for e in catch.errors.slice(0, 10): print("ERROR ", e)
+	print("small_screen_test: %d texts, the smallest %.2f pixels, %d failures" % [seen, least, fails])
+	quit(1 if fails else 0)
+
+func run_screens() -> void:
+	main.show_screen("title", {}, true); await look("the title")
+	main.new_run(); await look("the commanders")
+	main.run = Run.newRun(424242); main.chronicle.start_run(main.run)
+	main.go(); await look("the starting shop")
+	for i in main.run.shop.items.size():
+		if main.run.pool.size() < 2 and Run.isSpawner(main.run.shop.items[i].id): Run.shopBuy(main.run, i)
+	main.go(); await look("the starting shop with two bought")
+	# every building's name on the shop's cards, its narrowest
+	var stock: Array = main.run.shop.items
+	var all: Array = GD.BUILDINGS + GD.COMMANDER_BUILDINGS
+	for i in range(0, all.size(), 8):
+		main.run.shop.items = all.slice(i, i + 8).map(func(d): return {"kind": "building", "id": d.id, "price": 160.0, "sold": false})
+		main.go(); await look("the starting shop")
+	main.run.shop.items = stock
+	Run.leave(main.run)
+	main.go(); await look("the map")
+	main.screen._scout(Run.reachable(main.run)[0]); await look("a stop on the map")
+	main.screen._close_sheet()
+	for row in main.run.map.floors:
+		if row[0].type in ["midboss", "boss"]:
+			main.screen._scout(row[0].id); await look("a boss on the map"); main.screen._close_sheet()
+	for id in ["h_fire", "d_frost", "e_storm", "o_earth", "u_shadow", "de_light", "h_storm"]: Run.addToPool(main.run, id)
+	for kind in ["battle", "elite", "loss"]:
+		main.run.offer = Run.makeOffer(main.run, kind)
+		main.run.offer.gained = {"crowns": 55, "relic": null}
+		if kind == "elite":
+			main.run.offer.relics = ["r_humans", "r_lattice", "r_lone"]
+			main.run.phase = "reward"; main.go(); await look("an elite's relics")
+			main.run.offer.relics = null
+		main.run.phase = "reward"; main.go(); await look("the reward (%s)" % kind)
+	main.run.crowns = 140.0
+	main.run.shop = Run.makeShop(main.run)
+	main.run.phase = "shop"; main.go(); await look("the market")
+	main.run.event = {"kind": "retag", "title": "Banner of Many Colours", "text": "Choose one building in your pool and change either its faction or its element to a tag you choose.", "keys": main.run.pool.map(func(e): return e.key)}
+	main.run.phase = "event"; main.go(); await look("an event")
+	main.screen._set_pick({"key": main.run.pool[1].key, "axis": "element", "tag": "Storm"}); await look("an event's pick")
+	main.run.phase = "upgrade"; main.go(); await look("the anvil")
+	main.run.phase = "camp"; main.go(); await look("the camp")
+	main.run.pool[0].head = 2
+	main.show_pool(); await look("the inventory")
+	main.overlays_close_modals(); await frames()
+
+func battle() -> void:
+	main.run.at = main.run.at if main.run.at != null else Run.reachable(main.run)[0]
+	main.run.phase = "loadout"
+	main.go(); await frames(12)
+	var scr = main.battle_node
+	if scr == null: ok(false, "the battle opens"); return
+	var ctl = scr.ctl; var hud = scr.hud
+	await look("the battle, building")
+	ctl.side().gold = 9999.0
+	for id in ctl.loadout_ids().slice(0, 3):
+		ctl.pick_card(id); await look("placing")
+		var cells: Array = ctl.ok_cells().keys()
+		if cells.size(): scr.board.set_cursor(cells[0]); await frames(8)
+		await look("placing, over the base")
+		ok(scr.board.get_node("GhostCost").is_visible_in_tree(), "the price shows over the base")
+		scr.board.set_cursor(Vector2i(-1, -1))
+		if cells.size() and ctl.side().placed.is_empty(): ctl.cell_tap(cells[0].x, cells[0].y)
+		await look("placed")
+	ctl.deselect()
+	for e in hud._cmds:   # every command's tooltip
+		if e == null: continue
+		hud._show_tip(e.btn); await look("a command's tooltip")
+	hud.tip.visible = false
+	if ctl.side().placed.size():
+		var b = ctl.side().placed[0]
+		ctl.select_building(b.uid); await look("a building")
+		for i in 9:
+			ctl.side().gold = 99999.0
+			ctl.upgrade()
+			if b.path == null and ctl.info().get("picking", false):
+				await look("a path pick"); ctl.path_button("A")
+		await look("a building at level %d" % b.level)
+	ctl.deselect()
+	for i in 5: ctl.side().gold = 9999.0; ctl.upgrade_tower(); ctl.upgrade_mine()
+	hud.refresh(); await look("the mine and tower at level 5")
+	if ctl.has_method("open_tower"): ctl.open_tower(); await look("the tower's element"); ctl.deselect()
+	hud.pad_mode = true; hud.refresh(true); await look("the battle with a controller"); hud.pad_mode = false
+	ctl.start_round(); await frames()
+	ctl.advance(3.0); await look("combat")
+	ctl.next_unit(); await look("a unit"); ctl.select_unit(-1)
+	var guard := 0
+	while ctl.st.phase != "over" and guard < 400:
+		guard += 1
+		if ctl.is_build():
+			ctl.side().towerHp = 1.0; ctl.start_round()
+		ctl.advance(2.0)
+		if guard == 40: ctl.st.sides[0].towerHp = 0.0
+		if guard % 20 == 0: await process_frame
+	for i in 900:
+		if scr.report != null: break
+		await process_frame
+	ok(scr.report != null, "the report opens")
+	await look("the report")
+	if scr.report: scr.report.find_child("Continue", true, false).pressed.emit()
+	await frames(8)
+
+func menus() -> void:
+	main.run.phase = "map"; main.go(); await frames()
+	main.open_pause(); await look("the pause menu"); overlay().close(); await frames()
+	main.open_settings(); await frames()
+	var st := overlay()
+	for t in ["sound", "access", "controls", "display", "credits", "debug"]:
+		st._switch(t); await look("settings, " + t)
+	st.close(); await frames()
+	main.run.result = "won"; main.run.phase = "over"; main.go(); await look("the end of a run")
+	main.run = {}
+	main.show_screen("history", {}, true); await look("run history")
+	main.screen.on_tab(1); await look("run history's totals")
+	main.show_screen("coop", {}, true); await look("co-op")

@@ -285,7 +285,12 @@ func attach(ctl) -> void:
 	ctl.net = self
 	ctl.coop_names = battle_names()
 	ctl.phase_changed.connect(_on_phase)
+	if not battle_team_changed.is_connected(_tell_battle): battle_team_changed.connect(_tell_battle)
 	_pump()
+
+# the battle screen shows who is ready and who left
+func _tell_battle() -> void:
+	if not battle.is_empty() and battle.ctl != null and not battle.ctl.st.is_empty(): battle.ctl.changed.emit()
 
 func battle_names() -> Array:
 	return coop.names.duplicate() if is_host else view.get("coop", {}).get("names", names).duplicate()
@@ -339,14 +344,10 @@ func battle_ready_count() -> Array:
 		if l[i]: n += 1
 	return [n, live]
 
-func battle_waiting_line() -> String:
-	if battle.is_empty(): return ""
-	var l: Array = _ready_list(_round())
-	var nm := battle_names()
-	var wait := []
-	for i in l.size():
-		if not l[i] and not battle.away[i] and i != me and i < nm.size(): wait.append(nm[i])
-	return "" if wait.is_empty() else "\nWaiting for " + ", ".join(wait) + "."
+# who is ready for this round and who has left, by player number (the battle's partner rows show it)
+func battle_team() -> Dictionary:
+	if battle.is_empty(): return {"ready": [], "away": []}
+	return {"ready": _ready_list(_round()), "away": battle.away}
 
 func _host_bact(p: int, m: Dictionary) -> void:
 	if battle.is_empty() or m.get("b") != battle.b or typeof(m.get("r")) != TYPE_INT: return

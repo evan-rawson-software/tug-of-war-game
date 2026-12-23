@@ -1,11 +1,12 @@
 # Screenshots of every screen, for looking them over (not a test). Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
-#     -s godot/ui/tools/shots.gd -- --instant --out /some/dir [--only name] [--deck]
+#     -s godot/ui/tools/shots.gd -- --instant --out /some/dir [--only name] [--deck] [--sizes]
 # Saves go to user://shots/ so the player's own saves are untouched.
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Small := preload("res://godot/ui/tools/small_text.gd")
 
 var main: Node
 var out := "user://shots_out"
@@ -32,6 +33,8 @@ func shot(name: String) -> void:
 	var path := out.path_join(name + (".deck" if deck else "") + ".png")
 	img.save_png(path)
 	print("shot ", path, " ", img.get_size())
+	if "--sizes" in OS.get_cmdline_user_args():   # every text on it, where it is and how tall (small_text.gd)
+		FileAccess.open(path.get_basename() + ".json", FileAccess.WRITE).store_string(JSON.stringify(Small.walk(root).map(func(t): t.rect = str(t.rect); return t), "", false))
 
 func _go() -> void:
 	var args := OS.get_cmdline_user_args()

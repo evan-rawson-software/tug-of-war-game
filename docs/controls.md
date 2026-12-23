@@ -24,7 +24,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | A | ✕ | `ui_accept` | Press the focused thing: a button, card, grid tile, map node, a building in a shop. |
 | B | ○ | `ui_cancel` | Back: close a dialog or sheet, cancel placing, deselect, Done in Settings. Never quits a battle or run. |
 | X | □ | `tow_inspect` | Battle: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
-| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), Reroll in the starting shop or at a market. |
+| Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), Reroll in the starting shop or at a market. In a fight: the damage list's next count (dealt, taken, healed). |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters. Battle build phase: pick the previous or next building card to place. |
 | RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4). Not in co-op. |
 | Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
@@ -62,6 +62,7 @@ and the buttons show the letter printed there.
 | 1 to 6 (tower at level 5) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
 | 1, 2, 4, T, X (fight) | Speed, next speed, next unit | |
+| V (fight) | The damage list's next count: dealt, taken, healed | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
 
@@ -88,9 +89,9 @@ and the buttons show the letter printed there.
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run, and crowns left over come along. |
 | Rewards | D-pad over the offered cards, A takes one; Skip is a button like any other, never on B. |
 | Inventory (and under the wares in both shops) | D-pad moves over the tiles, A lifts a building and puts it down, Y turns it, B puts it back. Moving past the grid's edge reaches the tray and then the rest of the screen. Keyboard: arrows, Enter, R, Escape. X, twice, sells the one under the ring. |
-| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back, its ghost on the nearest tiles where it fits); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. When the tower reaches level 5 the focus goes to the six elements; B leaves the pick for later. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
-| Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed. |
-| Battle report, run end | Focus starts on the main button; A or Menu continues. |
+| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back, its ghost on the nearest tiles where it fits); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. When the tower reaches level 5 the focus goes to the six elements; B leaves the pick for later. The picked card, or the building under the cursor, is compared with the enemies met, beside the scouting list; a row of that list with the focus marks your cards and buildings that beat it. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
+| Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed. Y changes what the damage list counts; the D-pad goes to its rows, and each says its name and what it did in the battle. |
+| Battle report, run end | Focus starts on the main button; A or Menu continues. On the battle report the D-pad also goes up to the rows of both lists, and each says its name. |
 | Market, events, anvil, camp | D-pad over the items, A shows or picks one; in the market A on its Buy button buys the one shown and Y rerolls the buildings (Ilvane's New element opens a pick of a building, then an element); Menu leaves the market. Leaving the others, which gives the prize up, is a button without a shortcut; after Upgrade at a camp, B goes back to the three choices. |
 | Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB switch tabs; B or View closes it. |
 | Run history | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |

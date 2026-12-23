@@ -89,7 +89,7 @@ func _run() -> void:
 			var card: Button = hud.cards[id].button
 			for ty in [["DamageType", def.unit.dt], ["ArmorType", def.unit.at]]:
 				ok(card.get_node(ty[0]).texture == load("res://godot/battle_ui/icons/k_%s.svg" % ty[1]), "%s: %s on its card" % [id, ty[1]])
-				ok("k_%s.svg[/img] [b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
+				ok("k_%s.svg[/img]\u00a0[b]%s[/b]" % [ty[1], ty[1]] in hud.details_stats.text, "%s: %s named in the console" % [id, ty[1]])
 		worst = maxi(worst, n)
 		ok(n <= 40, "%s: %d words in the console" % [id, n])
 		ctl.side().gold = 9999.0
@@ -123,7 +123,7 @@ func _run() -> void:
 			var b = ctl.side().placed[0]
 			while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
 			await frames()
-			ok(hud.details.get_combined_minimum_size().y <= hud.details.get_parent().size.y + 1.0, "%s: the path pick fits a small window too, text %s" % [id, tx])
+			ok(hud.details.get_combined_minimum_size().y <= hud.details.get_parent().size.y + 1.0, "%s: the path pick fits a small window too, text %s (%d of %d)" % [id, tx, hud.details.get_combined_minimum_size().y, hud.details.get_parent().size.y])
 			for e in hud._cmds: ok(e == null or e.btn.get_node("Cap").get_content_width() <= e.btn.size.x, "%s: a price or caption fits its button, text %s" % [id, tx])
 	s.set_access({}); root.size = Vector2i(1920, 1080); await frames()
 	ok(UI.boost == 1.0 and hud.income_label.get_theme_font_size("normal_font_size") == small, "and is as it was in a big one")
