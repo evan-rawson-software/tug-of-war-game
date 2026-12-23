@@ -337,6 +337,13 @@ func tier_checks() -> void:
 	main.run.result = "won"; main.run.phase = "over"
 	main.go(); await frames(3)
 	ok(main.screen.find_child("Unlocked", true, false) != null and main.progress.open == 1, "the win opens tier I and says so")
+	var gs: Node = root.get_node("GameSettings")
+	gs.access.text = "xlarge"; main.apply_theme()
+	main.show_screen("end", {"opened": 1}); await frames(4)
+	var box: Rect2 = main.screen.find_child("Unlocked", true, false).get_global_rect()
+	for c in main.screen.get_children():
+		if c is PanelContainer: ok(not c.get_global_rect().intersects(box), "with the largest text it still stands between the two boards")
+	gs.access.text = "normal"; main.apply_theme()
 	find_button(main.screen, "New run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "difficulty" and main.screen._sel == 1, "New run now asks, with the new tier chosen")
 	main.screen.find_child("Tier3", true, false).pressed.emit()
