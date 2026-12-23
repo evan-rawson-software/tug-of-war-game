@@ -11,6 +11,7 @@ const DEFS := [
 	["a_frost", "Frost", ["###", ".#."], "Coldsteel Sentry"], ["a_earth", "Earth", ["###"], "Cobblekin"], ["a_light", "Light", ["#"], ""],
 	["a_storm", "Storm", [".#.", "###", "#.#"], "Spark Drone"], ["a_shadow", "Shadow", ["####", ".##."], "Decoy"], ["a_fire", "Fire", ["#.#", "###", "###"], "Furnace Golem"],
 	["c_dais", "Light", [".#.", "###"], ""], ["c_muster", "Storm", ["####", "#..."], "Clansman"],
+	["c_spire", "Light", [".#.", "###"], "Spiresinger"], ["c_cradle", "Earth", ["###", "###", "#.#"], "Stone Titan"],
 ]
 const POSES := [["idle", 0.0, 0.62], ["walk", 0.3, 0.62], ["attack", -1.0, 0.62], ["ability", -2.0, 0.62]]
 var view

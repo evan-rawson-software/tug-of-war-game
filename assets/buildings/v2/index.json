@@ -304,5 +304,17 @@
   "name": "Mustering Field",
   "faction": "Orcs",
   "unit": "Clansman"
+ },
+ {
+  "id": "c_spire",
+  "name": "Singing Spire",
+  "faction": "Elves",
+  "unit": "Spiresinger"
+ },
+ {
+  "id": "c_cradle",
+  "name": "Titan's Cradle",
+  "faction": "Dwarves",
+  "unit": "Stone Titan"
  }
 ]

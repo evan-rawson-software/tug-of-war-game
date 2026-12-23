@@ -39,6 +39,9 @@ const HIT := {
 const CHAMPION := 1.55
 const CHAMP_COL := Color("#ffd36a")
 const TALL := 4.6
+# the Cradle's Titans: each is drawn this much bigger than the one before, up to TITAN_MOST
+const TITAN_STEP := 0.05
+const TITAN_MOST := 1.2
 const EVERY := [0, 0, 4, 3, 2]                   # by power stage: one blow in this many is a flourish
 const GROW := [0.0, 0.0, 0.03, 0.07, 0.12]       # and how much bigger the body is drawn
 const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)
@@ -116,6 +119,7 @@ class Rec:
 	var chip_t := 0.0
 	var size := 1.0               # how wide it stands: its shadow and rings
 	var big := 1.0                # a champion's body, against its own kind's
+	var tall := 1.0               # a later Titan's, against the first one's
 	var abil_t := -1.0            # seconds into a play_ability, -1 when none
 	var abil_clip := ""
 	var look := Looks.Look.new()  # its rarity, level and path (unit_looks.gd)
@@ -383,6 +387,8 @@ func _acquire(u) -> Rec:
 	r.yaw = PI / 2 if u.side == 0 else -PI / 2
 	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8) * (1.15 if u.reborn else 1.0)
 	r.big = grown(r.kind) if u.champion else 1.0
+	r.tall = clampf(1.0 + TITAN_STEP * (u.nth - 1), 1.0, TITAN_MOST)
+	r.size *= r.tall
 	if r.big > 1.0: r.size = r.big * 1.1
 	add_child(r.node)
 	r.node.visible = true
@@ -620,7 +626,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 				r.anim = want
 			var rate := 1.0
 			if want == "walk" and k.stride > 0.15:
-				rate = clampf(r.spd / (k.scale * r.big) / k.stride * k.walk_len, 0.45 if r.big > 1.0 else 0.65, 1.8)
+				rate = clampf(r.spd / (k.scale * r.big * r.tall) / k.stride * k.walk_len, 0.45 if r.big > 1.0 else 0.65, 1.8)
 			if not frozen: ap.advance(sdt * rate)
 		if power and r.look.trails():
 			if ca >= 0 and not abil and k.fit != null and k.fit.trail != null: power.trail(r, (ca - k.fit.trail_a) / (k.fit.trail_b - k.fit.trail_a))
@@ -640,7 +646,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			y = 0.0
 			var gone := clampf((r.dying - (D - 1.15)) / 1.0, 0.0, 1.0)
 			Looks.show(r.mi, r.dress, r.look, gone, r.faint)
-	s *= (1.0 + GROW[r.look.stage]) * r.big
+	s *= (1.0 + GROW[r.look.stage]) * r.big * r.tall
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 else _flourish(r)
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
@@ -694,7 +700,7 @@ func _marks() -> void:
 		power.moments(_sdt)
 
 func top_of(r: Rec) -> float:
-	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big
+	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big * r.tall
 
 # how much bigger a champion of this kind is drawn
 static func grown(k: Kind) -> float:

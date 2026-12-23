@@ -64,5 +64,17 @@
   "name": "Clansman",
   "group": "Orcs",
   "kind": "melee"
+ },
+ {
+  "slug": "stone_titan",
+  "name": "Stone Titan",
+  "group": "Dwarves",
+  "kind": "melee"
+ },
+ {
+  "slug": "spiresinger",
+  "name": "Spiresinger",
+  "group": "Elves",
+  "kind": "caster"
  }
 ]

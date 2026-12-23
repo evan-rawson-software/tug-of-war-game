@@ -22,7 +22,7 @@ quietly. The fallback goes by the model file alone; it doesn't read the meta jso
 
 The Beastkin and the Automata (10 units, 12 buildings) were made only in Warband, so Classic art draws their Warband models.
 `assets/units/v2/index.json` lists these units. So are the commanders' own units and buildings (`GD.COMMANDER_BUILDINGS`): the Clansman, the
-Champion's Dais and the Mustering Field.
+Champion's Dais and the Mustering Field; the Spiresinger, the Stone Titan, the Singing Spire and the Titan's Cradle.
 
 ## The switch
 
@@ -77,11 +77,15 @@ caws and flares its wings (13), Rimehorn rears and stamps (13), Coldsteel Sentry
 puts itself back together from a pile (10), Spark Drone throws a bigger spark (14), Decoy raises and flashes its mirrors (9),
 Furnace Golem opens its grate and boils over (18). The Clansman beats his axe on his shield twice and howls (20); nothing plays it yet.
 
+The Spiresinger lifts her staff in one long note while three
+rings of light climb off her (12), as she calls the tower; the Stone Titan heaves itself up from its knees and throws its arms wide (12), as it wakes.
+
 ## Commander portraits
 
 `godot/ui/commanders/<id>.webp`, 512 x 640 with a clear background, made in Blender by `tools/blender/v2/commanders/<id>.py` with `portrait_kit.py`
 (sculpted from soft shapes, rendered in Cycles, then painted over). `--quick` is a rough draft in half a minute, `--mid` a fine one in about a minute;
-the real thing takes 5 to 10 minutes. The key light comes from the top left, and everyone faces a little to the right.
+the real thing takes 5 to 10 minutes. Ilvane and Hadrum have a kit of their own, `portrait_kit_b.py` (faces from distance fields,
+hair as strands; only `--quick`). The key light comes from the top left, and everyone faces a little to the right.
 
 ## Buildings with Warband art
 With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the
