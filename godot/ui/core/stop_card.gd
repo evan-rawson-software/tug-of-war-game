@@ -72,7 +72,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				var h := Kit.hbox(12, [Kit.icon(Icons.relic(n.enemy.relic, 96), 44)])
 				h.name = "Carries"
 				v.add_child(h)
-				_rule(h, nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
+				_rule(h, "Prize: " + nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
 			var tw = Run.twist(n)
 			if tw != null:
 				var th := Kit.hbox(12, [Kit.icon(Icons.twist(tw.id, 96), 44)])
