@@ -137,7 +137,7 @@ func _fill() -> void:
 	nm.add_theme_font_size_override("font_size", int(36 * ts))
 	v.add_child(nm)
 	for ln in CUI.lines(c): v.add_child(CUI.row(ln, 48))
-	var plan: Control = CUI.Plan.new().setup(c, 196 / ts / ts)
+	var plan: Control = CUI.Plan.new().setup(c, 196 / ts / (ts if size.y < 1150 else 1.0))
 	var base := Kit.label(c.baseText, "Ink", true)
 	base.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	base.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -156,7 +156,12 @@ func _brings(d: Dictionary) -> Control:
 	tv.alignment = BoxContainer.ALIGNMENT_CENTER
 	tv.add_child(Kit.label("Starts with", "InkSmall"))
 	tv.add_child(Kit.label(d.name, "InkHeading", true))
-	tv.add_child(Kit.badges(d, 34, true))
+	var marks := Kit.badges(d, 34, true)
+	if Kit.Sim.sings(d):   # the Singing Spire is of whatever element the tower is
+		var el: TextureRect = marks.get_node("Element")
+		el.texture = Icons.elements_ring(96)
+		el.custom_minimum_size = Vector2(44, 44)
+	tv.add_child(marks)
 	var pic := Kit.icon(main.pictures.picture(d), 150)
 	pic.custom_minimum_size = Vector2(170, 148)
 	var body := Kit.vbox(8, [Kit.hbox(14, [pic, tv]), Kit.rich(Kit.CT.ability_bb(d), "InkRich")])
