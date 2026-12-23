@@ -188,6 +188,11 @@ static func summary(runs: Array) -> Array:
 		avg(runs, func(x): return x.pool.size()), avg(runs, func(x): return x.open)])
 	out.append_array(offers(runs))
 	out.append_array(elements(all))
+	var up := all.filter(func(b): return b.get("tower_lvl", 0) > 0)
+	if up.size():
+		var five := all.filter(func(b): return b.tower_lvl >= int(GD.CFG.towerElementAt))
+		out.append("tower upgraded in %.0f%% of battles, to level %d in %.0f%%, of which %.0f%% won: %s" % [100.0 * up.size() / all.size(), int(GD.CFG.towerElementAt), 100.0 * five.size() / all.size(), share(five, won),
+			", ".join(GD.ELEMENTS.map(func(el): return "%s %d" % [el, five.filter(func(b): return b.tower_el == el).size()]))])
 	for t in [4, 6]: out.append("a bonus of %d in %.0f%% of battles" % [t, share(all, func(b): return b.tags.values().any(func(v): return v >= t))])
 	# which building does the most damage in the battles won: few names there means every run plays the same
 	var top := {}

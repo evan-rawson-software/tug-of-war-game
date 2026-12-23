@@ -372,6 +372,7 @@ class SideState:
 	var gold: float
 	var mine: int = 0
 	var towerLvl: int = 0
+	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet); every side of the team has it
 	var towerHp: float
 	var towerMaxHp: float
 	var towerCd: float = 0.0
@@ -677,7 +678,9 @@ static func snapshot(side: SideState) -> Dictionary:
 		if b.path != null:
 			e.append(b.path)
 		bl.append(e)
-	return {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
+	var out := {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
+	if side.towerEl != "": out.towerEl = side.towerEl
+	return out
 
 static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 	var side: SideState = st.sides[si]
@@ -713,6 +716,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		for c in tiles(def, rt):
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed = next
+	side.towerEl = str(snap.get("towerEl", ""))
 	recount(side)
 	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)):
 		var g = towerGain(side)
@@ -839,6 +843,7 @@ static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 
 static func recount(side: SideState) -> void:
 	var counts = tagCounts(side.placed.map(func(b): return b.def), side.tagBonus)
+	if side.towerEl != "": counts[side.towerEl] = counts.get(side.towerEl, 0) + 1   # the tower counts like one more building
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
 	side.counts = counts
@@ -1075,6 +1080,22 @@ static func upgradeTower(st: Dictionary, si: int) -> bool:
 	T.towerMaxHp += g.hp
 	T.towerDmgBonus += g.dmg
 	logAct(st, si, ["tower"])
+	return true
+
+# From level towerElementAt on the tower takes an element (Evan, 2026-12-22): it counts toward that element's bonus and its shots
+# carry the element's effect (towerShot). Picked once a battle, for good. In co-op any player may pick, and it counts for everyone.
+static func needsElement(tower: SideState) -> bool:
+	return tower.towerEl == "" and tower.towerLvl >= int(C("towerElementAt"))
+
+static func chooseElement(st: Dictionary, si: int, el) -> bool:
+	var team: int = st.sides[si].team
+	if st.phase != "build" or not needsElement(st.sides[team]) or not GD.ELEMENTS.has(el):
+		return false
+	for s in st.sides:
+		if s.team == team:
+			s.towerEl = el
+			recount(s)
+	logAct(st, si, ["element", el])
 	return true
 
 static func towerGain(side: SideState) -> Dictionary:
@@ -2683,7 +2704,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 			if best != null:
 				side.towerCd = px.towerIvl
 				st.fx.append({"k": "tshot", "s": side.idx, "b": {"pos": best.pos, "lat": best.lat}, "t": 0.15, "fly": best.flying})
-				side.dealt.Other += dealDamage(st, null, best, C("towerDmg") + side.towerDmgBonus, null, {})
+				side.dealt.Other += towerShot(st, side, best)
 		if px.storm[side.idx] >= 6:
 			side.thunderT += dt
 			if side.thunderT >= C("thunderEvery"):
@@ -2727,6 +2748,50 @@ static func tick(st: Dictionary, dt: float) -> void:
 		return
 	if st.t >= px.roundTime:
 		endRound(st)
+
+# One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do what their bonus does to an attack at 2
+# buildings; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
+static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
+	var dmg: float = C("towerDmg") + side.towerDmgBonus
+	var at := {"pos": tgt.pos, "lat": tgt.lat}
+	var foe: int = tgt.side
+	var fl := {"el": side.towerEl}   # its shots are of its element
+	var done := dealDamage(st, null, tgt, dmg, null, fl)
+	match side.towerEl:
+		"Fire":
+			for e in nearestN(st, foe, at, C("wildfireR"), int(C("splashCap")) - 1, tgt): done += dealDamage(st, null, e, dmg * C("wildfirePct"), null, fl)
+		"Frost":
+			applySlow(tgt, C("chillTime"), 1 - C("chillSlow"))
+		"Storm":
+			if st.rng.next() < C("chainChance"):
+				for e in nearestN(st, foe, at, 10, 2, tgt):
+					done += dealDamage(st, null, e, dmg * C("chainPct"), null, fl)
+					st.fx.append({"k": "zap", "a": at, "b": pt(e), "t": 0.2})
+		"Shadow":
+			tgt.blindP = maxf(tgt.blindP if tgt.blindT > 0 else 0.0, C("towerBlind"))
+			tgt.blindT = maxf(tgt.blindT, C("towerBlindTime"))
+		"Earth", "Light":
+			var u = towerWard(st, side, at)
+			if u != null:
+				if side.towerEl == "Earth": u.shield = maxf(u.shield, minf(u.maxHp * C("towerShieldCap"), u.shield + dmg * C("towerShield")))
+				else: heal(u, dmg * C("towerMend"))
+				st.fx.append({"k": "burst", "pos": u.pos, "lat": u.lat, "t": 0.3, "c": "#C9A66B" if side.towerEl == "Earth" else "#F2E3A0"})
+	return done
+
+# the unit an Earth or Light tower looks after: of its team's units in the tower's range, the nearest to the enemy it shot, or the most hurt
+static func towerWard(st: Dictionary, side: SideState, at: Dictionary):
+	var home: float = 0.0 if side.team == 0 else C("laneLen")
+	var best = null
+	var bs := 1e9
+	for u in st.bySide[side.team]:
+		if u.dead or u.dugT > 0 or absf(u.pos - home) > C("towerRng"): continue
+		var s: float = hyp(u.pos - at.pos, u.lat - at.lat)
+		if side.towerEl == "Light":
+			if u.hp >= u.maxHp or u.witherT > 0: continue
+			s = u.hp / u.maxHp
+		if s < bs:
+			bs = s; best = u
+	return best
 
 # The last boss's second phase (GD.RUN.BOSS_PHASE), once a fight: when his tower is down to gateAt of its life the gate bursts,
 # the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane.

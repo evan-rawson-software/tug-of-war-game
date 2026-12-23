@@ -177,6 +177,7 @@ func _build(st: Dictionary, si: int, g: Value.Rand) -> void:
 	var side: Sim.SideState = st.sides[si]
 	if st.round > 1 and g.next() < 0.5: Sim.upgradeMine(st, si)
 	if g.next() < 0.1: Sim.upgradeTower(st, si)
+	if g.next() < 0.5: Sim.chooseElement(st, si, GD.ELEMENTS[g.pick(6)])
 	for k in 20:
 		var def: Dictionary = side.loadout[g.pick(side.loadout.size())]
 		if side.gold < Sim.cost(side, def): continue

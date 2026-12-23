@@ -18,6 +18,11 @@ const DEFAULTS := {
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
+	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
+	"tower_from": 1,    # from this round on
+	"tower_per": 1,     # at most this many levels a round
+	"tower_hurt": 1.0,  # only while the tower's life is at or below this share
+	"tower_el": "",     # the element it picks at level 5: a name, "none" to leave it unpicked, else the one that helps its bonuses most
 }
 const STRONG := {"carry_up": 1.0, "up": 0.45}
 
@@ -101,6 +106,19 @@ func carry_def(ids: Array, want := "") -> Variant:
 	if want != "" and ids.has(want): return GD.DEF[want]
 	return list[0] if list.size() else null
 
+# the element whose bonus one more building takes furthest: one that switches a step on, the higher the better, else the one it has most of
+static func tower_element(side: Sim.SideState) -> String:
+	var worth := func(el: String) -> float:
+		var c: int = side.counts.get(el, 0) + 1
+		return c + (10.0 if c in [2, 4, 6] else 0.0)
+	return Sim.ssort(GD.ELEMENTS, func(a, b): return worth.call(b) - worth.call(a))[0]
+
+func tower(st: Dictionary) -> void:
+	var side: Sim.SideState = st.sides[0]
+	for i in int(o.tower_per):
+		if side.towerLvl >= int(o.tower) or st.round < int(o.tower_from) or side.towerHp > side.towerMaxHp * float(o.tower_hurt) or not Sim.upgradeTower(st, 0): break
+	if Sim.needsElement(side) and o.tower_el != "none": Sim.chooseElement(st, 0, o.tower_el if o.tower_el != "" else tower_element(side))
+
 # one build phase for side 0
 func build(st: Dictionary, ids: Array, want := "") -> void:
 	var side: Sim.SideState = st.sides[0]
@@ -113,6 +131,7 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 	var cd = carry_def(ids, want)
 	if cd == null: return
 	if st.round >= 2 and st.round <= o.mine_to and side.mine < mini(4, st.round - 1): Sim.upgradeMine(st, 0)
+	if side.placed.size(): tower(st)
 	for g in 40:
 		var carry = placed_of(side, cd)
 		if carry == null:
