@@ -185,6 +185,9 @@ func _weary() -> bool:
 	at_stop(r, late, ["h_fire"])
 	play.call(late, [50.0])
 	ok(Run.resting(r) == null, "your only spawner never rests")
+	at_stop(r, late, ["c_cradle", "h_fire", "h_earth"])
+	play.call(late, [50.0, 10.0, 5.0])
+	ok(Run.resting(r) == r.pool[0].key, "a Titan's Cradle rests like any other")
 	return true
 
 func _twin() -> bool:

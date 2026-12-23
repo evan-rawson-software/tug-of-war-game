@@ -619,7 +619,7 @@ static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
 	var top := 0.0
 	var key = null
 	for i in brought.size():
-		if not isSpawner(brought[i].id): continue
+		if BASE(brought[i].id).kind != "spawner": continue   # a Titan's Cradle rests like any other
 		var d := 0.0
 		for b in mine.placed:
 			if b.def.id == defs[i].id: d += float(b.dmgDone)
