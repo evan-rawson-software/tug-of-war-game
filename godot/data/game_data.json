@@ -36,6 +36,7 @@
   "upgradeStat": 0.4,
   "sellLater": 0.5,
   "loadout": 6,
+  "aetherDmg": 1.1,
   "discipline": 0.8,
   "discipline4": 0.65,
   "swiftness": 1.25,
@@ -1070,6 +1071,7 @@
    "eliteWeights": {"Bronze": 1, "Silver": 3, "Gold": 3},
    "rollMax": 40,
    "rollStep": 5,
+   "aetherChance": 0.01,
    "rollRanks": [
     {"name": "Cracked", "at": 0},
     {"name": "Dull", "at": 0.25},
