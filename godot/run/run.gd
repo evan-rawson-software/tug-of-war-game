@@ -579,19 +579,24 @@ static func tierRule(run: Dictionary, id: String):
 static func setTier(run: Dictionary, tier: int) -> void:
 	run.tier = tier
 	run.tier = tierOf(run)
-	var sp = tierRule(run, "spoils")
-	if sp != null:
-		for row in run.map.floors:
-			for n in row:
-				if n.type != "elite" and n.type != "midboss": continue
-				n.enemy.relic = _spoils(sp, n.enemy)
+	_spoils(run)
 	var ru = tierRule(run, "rubble")
 	if ru != null: Bag.drop_rubble(run, ru.shapes)
 
-# Spoils of War: the relic an elite or the mid-run boss carries
-static func _spoils(sp: Dictionary, enemy: Dictionary) -> String:
-	var can: Array = RELICS().filter(func(r): return enemy.factions.has(r.get("tag"))).map(func(r): return r.id) + sp.relics
-	return can[int(enemy.seed) % can.size()]
+# Spoils of War: the relic each elite and the mid-run boss still ahead carries. One you got elsewhere meanwhile is no prize, so its
+# carrier takes up another that suits it, or none when you have them all; the rest stay as they are
+static func _spoils(run: Dictionary) -> void:
+	var sp = tierRule(run, "spoils")
+	if sp == null: return
+	var here = node(run, run.at)
+	for row in run.map.floors:
+		for n in row:
+			if n.type != "elite" and n.type != "midboss" or here != null and int(n.floor) <= int(here.floor): continue
+			var has = n.enemy.get("relic")
+			if RELIC(has) != null and not run.relics.has(has): continue
+			var can: Array = (RELICS().filter(func(r): return n.enemy.factions.has(r.get("tag"))).map(func(r): return r.id) + sp.relics).filter(func(id): return not run.relics.has(id))
+			if can.is_empty(): n.enemy.erase("relic")
+			else: n.enemy.relic = can[int(n.enemy.seed) % can.size()]
 
 # the boss rules a fight has: its own, and with Twin Crowns every one at the last boss
 static func rulesAt(run: Dictionary, n: Dictionary) -> Array:
@@ -819,6 +824,7 @@ static func pick(run: Dictionary, what: String, i: int, layout = null) -> bool:
 		if id == null or run.relics.has(id):
 			return false
 		run.relics.append(id)
+		_spoils(run)
 		var g: Dictionary = (o.get("gained") if o.get("gained") != null else {}).duplicate()
 		g.relic = id
 		o.gained = g
@@ -1248,6 +1254,7 @@ static func upgradeSave(run: Dictionary) -> bool:
 			o.rolls.append_array(rollAll(run, ids))
 		for k in ["upgrades", "rerolls", "rerollCost", "counterArmor", "counterId"]: o.erase(k)
 	Bag.settle(run)
+	_spoils(run)   # a save from when a carried relic could be one you own
 	return old
 
 static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
@@ -1265,6 +1272,7 @@ static func shopBuy(run: Dictionary, i: int, layout = null) -> bool:
 		if run.relics.has(it.id):
 			return false
 		run.relics.append(it.id)
+		_spoils(run)
 		log_(run, "Bought the relic " + RELIC(it.id).name + ".")
 	elif it.kind == "tower":
 		run.tower[it.id] += it.amount
@@ -1467,8 +1475,7 @@ static func _strike(run: Dictionary, ev: Dictionary, choice: Dictionary) -> bool
 			var mod = n.enemy.get("modifier")   # what the map says of this stop stays true
 			n.enemy = makeEnemy(run, n)
 			n.enemy.modifier = mod
-			var sp = tierRule(run, "spoils")
-			if sp != null: n.enemy.relic = _spoils(sp, n.enemy)
+		_spoils(run)
 	run.dare = dare
 	log_(run, "Took a dare: " + ev.title + ".")
 	return true

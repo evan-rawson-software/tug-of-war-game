@@ -69,6 +69,45 @@ func _spoils() -> bool:
 			ok(Run.finishBattle(r, true) and not r.offer.relics.has(n.enemy.relic), "one you own is not offered again")
 			r.relics = []
 	ok(seen.size() > 8, "many different relics (%d)" % seen.size())
+	# a relic you get on the way is no prize any more: whoever ahead carried it carries another, the others keep theirs
+	for s in 40:
+		var r := Run.newRun(s, 1)
+		var all: Array = fights(r, "elite") + fights(r, "midboss")
+		var was: Dictionary = all[s % all.size()].enemy
+		var before: Array = all.map(func(n): return n.enemy.relic)
+		var got: String = was.relic
+		r.phase = "reward"
+		r.offer = {"kind": "elite", "buildings": [], "relics": [got], "canSkip": true}
+		ok(Run.pick(r, "relic", 0), "picked")
+		for i in all.size():
+			var now = all[i].enemy.get("relic")
+			ok(now == before[i] if before[i] != got else now != got and (now == null or not r.relics.has(now)), "only the carriers of the one you took change")
+		var b := saved(r)
+		ok(JSON.stringify(b.map) == JSON.stringify(r.map), "saved")
+		# the last one still owned in an old save; the market's relics count too
+		was.relic = got
+		Run.upgradeSave(r)
+		ok(was.get("relic") != got, "an old save's too")
+		var next = was.get("relic")
+		if next != null:
+			r.phase = "shop"; r.crowns = 999.0; r.offer = null
+			r.shop = {"items": [{"kind": "relic", "id": next, "price": 1.0, "sold": false}]}
+			ok(Run.shopBuy(r, 0) and was.get("relic") != next, "bought at a market")
+		r.relics = Run.RELICS().map(func(x): return x.id).filter(func(x): return x != got)
+		was.relic = Run.RELICS()[0].id if Run.RELICS()[0].id != got else Run.RELICS()[1].id
+		Run.upgradeSave(r)
+		ok(was.relic == got, "the only one left")
+		r.relics.append(got)
+		Run.upgradeSave(r)
+		ok(all.all(func(n): return not n.enemy.has("relic")), "none left: nobody promises one")
+		at_stop(r, all[0], ["h_fire"])
+		ok(not Run.battleSetup(r, [r.pool[0].key]).opts.enemy.has("tagBonus") and Run.finishBattle(r, true), "and the fight goes on without")
+	# behind you nothing changes
+	var p := Run.newRun(3, 1)
+	var mid: Dictionary = fights(p, "midboss")[0]
+	p.at = mid.id; p.relics = [mid.enemy.relic]
+	Run.upgradeSave(p)
+	ok(mid.enemy.relic == p.relics[0], "a stop you have reached keeps what it carried")
 	return true
 
 func _rubble() -> bool:
@@ -158,8 +197,12 @@ func _twin() -> bool:
 	return true
 
 func _whole_runs() -> bool:
+	var step := func(r: Dictionary) -> Dictionary:
+		var at: int = Run.node(r, r.at).floor if r.at != null else -1
+		ok((fights(r, "elite") + fights(r, "midboss")).all(func(n): return n.floor <= at or not r.relics.has(n.enemy.get("relic"))), "nobody ahead carries a relic you own")
+		return saved(r)
 	for s in 3:
-		var x := RunBot.play_random(Run.newRun(700 + s, 5), Value.Rand.new(700 + s), {"each_step": saved})
+		var x := RunBot.play_random(Run.newRun(700 + s, 5), Value.Rand.new(700 + s), {"each_step": step})
 		ok(x.run.phase == "over" and Run.tierOf(x.run) == 5, "a whole run on the top tier")
 	return true
 
