@@ -395,6 +395,7 @@ class SideState:
 	var unlocked = {}    # Vector2i -> true
 	var placed: Array = []   # of Building
 	var loadout: Array = []  # of definitions
+	var burnt = null         # the Building Ashfall took (see ashfall()), and with it its damage and kills for the report
 	var counts = {}
 	var levels = {}
 	var top: Array = []      # the element it has most of, or all of them at a tie: what its Aether buildings and units count as
@@ -714,7 +715,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		var harvest = e[5] if e.size() > 5 else 0
 		var path = e[6] if e.size() > 6 else null
 		var def = GD.DEF.get(id)
-		if def == null:
+		if def == null or (side.burnt != null and is_same(side.burnt.def, def)):
 			continue
 		var wh = foot(def, rot)
 		var rt = turnOf(def, rot)
@@ -2945,7 +2946,7 @@ static func towerWard(st: Dictionary, side: SideState, at: Dictionary):
 	return best
 
 # The last boss's second phase (GD.RUN.BOSS_PHASE), once a fight: when his tower is down to gateAt of its life the gate bursts,
-# the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane.
+# the fire takes every unit on the lane, both sides', and the round ends there, so both sides build again on an empty lane (ashfall()).
 # He stands before the gate himself from then on (st.lord), and what was left of the tower's life is his: the empty tower
 # neither shoots nor can be hurt.
 static func gateBreaks(st: Dictionary) -> void:
@@ -2961,7 +2962,26 @@ static func gateBreaks(st: Dictionary) -> void:
 	u.lord = true
 	u.shield = 0.0
 	st["lord"] = u
+	if GD.RUN.ASHFALL.on: ashfall(st)
 	endRound(st)
+
+# Ashfall (GD.RUN.ASHFALL): as the last boss's gate bursts, the fire also burns the building of each base that has dealt the
+# most damage, and all the gold spent on it comes back. It is gone for the rest of the battle, so the build phase that
+# follows is a second opening. A base's only spawner is spared: nobody faces him without units.
+static func ashfall(st: Dictionary) -> void:
+	for side in st.sides:
+		if side.loadout.filter(func(d): return d.kind == "spawner").size() < 2: continue
+		var top: Building = null
+		for b in side.placed:
+			if b.def.kind == "spawner" and b.dmgDone > (top.dmgDone if top != null else 0.0): top = b
+		if top == null: continue
+		side.gold += top.spent
+		for k in side.cells.keys():
+			if side.cells[k] == top.uid: side.cells.erase(k)
+		side.placed = side.placed.filter(func(b): return not is_same(b, top))
+		side.loadout = side.loadout.filter(func(d): return not is_same(d, top.def))
+		side.burnt = top
+		recount(side)
 
 # whether two units on the same layer walk through each other: one is underground, or a Rimehorn tramples a small enemy
 static func passes(a: Unit, b: Unit) -> bool:

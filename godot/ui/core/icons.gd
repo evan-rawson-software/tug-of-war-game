@@ -6,6 +6,7 @@ extends RefCounted
 const Pal := preload("res://godot/ui/theme/palette.gd")
 
 const GLY := {
+	"flame": "M12 3c3 4 6 7 6 11a6 6 0 0 1-12 0c0-2.500 1.200-4.200 3-6 .5 1.800 1.200 2.500 2.500 3C12.500 8.500 11 6.500 12 3",
 	"Humans": "M12 3v18M6 9h12M8 20h8", "Dwarves": "M5 5h11v5H5zM10.5 10v11", "Elves": "M12 3C5 9 6 16 12 21C18 16 19 9 12 3M12 7v13", "Orcs": "M7 4c-3 6-1 12 4 15M17 4c3 6 1 12-4 15",
 	"Undead": "M6 11a6 6 0 1 1 12 0v4H6zM9 15v4M12 15v4M15 15v4M9.5 10h.1M14.5 10h.1", "Demons": "M5 3c0 6 3 8 7 8s7-2 7-8M7 21l5-8 5 8",
 	"Beastkin": "M12 12.5c3 0 4.8 2.6 4.8 4.8S15 20 12 20s-4.8-.5-4.8-2.7S9 12.5 12 12.5M5 9.5V11M9.3 5v1.8M14.7 5v1.8M19 9.5V11", "Automata": "M8 4h8l4.5 8L16 20H8L3.5 12zM12 9a3 3 0 1 1 0 6a3 3 0 1 1 0-6",

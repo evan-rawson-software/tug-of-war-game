@@ -144,10 +144,11 @@ func _icon(tex: Texture2D, size: float) -> TextureRect:
 func _grouped(rows: Array) -> Array:
 	var by := {}
 	for r in rows:
-		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "tip": []}
+		if not by.has(r.name): by[r.name] = {"name": r.name, "def": r.def, "n": 0, "dmg": 0.0, "kills": 0, "sup": 0.0, "aura": r.aura, "tip": [], "burnt": false}
 		var g: Dictionary = by[r.name]
 		g.n += 1; g.dmg += float(r.dmg); g.kills += int(r.kills); g.sup += float(r.sup)
 		if r.level: g.tip.append("Level %d" % r.level + (", %s" % r.path_name if r.path != null else ""))
+		if r.get("burnt", false): g.burnt = true; g.tip.append("Burned by Ashfall")
 	var out := by.values()
 	out.sort_custom(func(a, b): return a.dmg > b.dmg)
 	return out
@@ -173,6 +174,7 @@ func _table(rows: Array) -> Control:
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL; nm.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		nm.clip_text = true; nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		h.add_child(nm)
+		if r.burnt: h.add_child(_icon(Icons.glyph("flame", Color("#b8431a"), 48), 24))
 		g.add_child(h)
 		# an aura's damage is what it added to the spawners round it
 		var d := UI.label(("+" if r.aura else "") + ctl.fmt(r.sup if r.aura else r.dmg), 17, INK, "bold"); d.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT

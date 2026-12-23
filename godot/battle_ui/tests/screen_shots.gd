@@ -5,7 +5,8 @@
 # shaped, partly turned buildings with one in the Moonwell's hole (alone, one selected, a ghost that fits, one that
 # doesn't, the same turned, and the enemy's base in the report); --base the build area in round 5 (a ghost that fits, one that
 # doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
-# --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
+# --ashfall the last boss's gate bursting, your best building burning and the report after it (film it with Godot's
+# --write-movie x.avi --fixed-fps 24); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text.
 extends Node
 
@@ -16,6 +17,43 @@ const L := preload("res://godot/battle/battle_lane.gd")
 var scr
 var ctl
 var dir := ""
+
+func _grab(name: String) -> void:   # as it is, mid camera move
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png(dir.path_join(name + ".png"))
+
+func _ashfall_shots(pre: String) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	setup.opts.enemy = {"rules": {"warlord": true}}
+	scr.start(setup, {"record": {}})
+	await _wait(1.0)
+	var me = ctl.st.sides[0]
+	me.gold = 2000.0
+	for e in [["h_fire", 1, 2], ["o_earth", 3, 3], ["e_earth", 2, 1], ["d_frost", 4, 2]]:
+		for at in [Vector2i(e[1], e[2])] + me.unlocked.keys():
+			if ctl.loadout_ids().has(e[0]) and Sim.canPlace(me, GD.DEF[e[0]], at.x, at.y): ctl.pick_card(e[0]); ctl.place_at(at); break
+	for i in 3: Sim.upgrade(ctl.st, 0, me.placed[0].uid, "A")
+	me.gold = 120.0
+	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
+	await _wait(1.0)
+	ctl.start_round()
+	await _wait(5.0)
+	me.placed[0].dmgDone += 5000.0; me.placed[0].kills += 21
+	var foe = ctl.st.sides[1]
+	foe.placed[0].dmgDone += 3000.0
+	foe.towerHp = foe.towerMaxHp * float(GD.CFG.gateAt) - 1.0
+	await _wait(1.6)
+	await _grab(pre + "ash1_gate")
+	await _wait(1.9)
+	await _grab(pre + "ash2_burning")
+	await _wait(0.6)
+	await _grab(pre + "ash3_gold")
+	await _wait(2.5)
+	await _grab(pre + "ash4_after")
+	ctl.st.lord.dmgDone = 1800.0
+	ctl.st.phase = "over"; ctl.st.winner = 0
+	await _wait(5.0)
+	await _grab(pre + "ash5_report")
 
 func run(s, out_dir: String, args: Array) -> void:
 	scr = s; ctl = s.ctl; dir = out_dir
@@ -37,6 +75,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	if "--types" in args:
 		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
 		await _type_shots(pre)
+		return
+	if "--ashfall" in args:
+		await _ashfall_shots(pre)
 		return
 	if "--rolls" in args:
 		await _roll_shots(pre)
