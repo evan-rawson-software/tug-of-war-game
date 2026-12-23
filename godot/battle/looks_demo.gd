@@ -107,7 +107,7 @@ func _rolls() -> void:
 		for i in picks.size():
 			var u = _put(s, 0, 50.0 + (i - (picks.size() - 1) / 2.0) * gap / L.SX, 0.0, lvl, null if lvl < 4 else "A", ROLLS[picks[i]])
 			u.cd = 5.0
-		cam.position = Vector3(0, 1.5, 0) + Vector3(0, sin(0.36), cos(0.36)) * gap * picks.size() * 1.0
+		cam.position = Vector3(0, 1.5, 0) + Vector3(0, sin(0.36), cos(0.36)) * gap * picks.size() * 1.22
 		cam.look_at(Vector3(0, 1.4 if gap < 4.0 else 2.0, 0))
 		for r in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
 		for r in view.units.recs.values(): r.yaw = deg_to_rad(28)
