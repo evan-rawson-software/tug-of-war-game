@@ -142,6 +142,15 @@ func shapes() -> int:
 			var box: AABB = m.get_node("Model/Still").mesh.get_aabb()
 			ok.call(absf(box.position.x) <= def.w / 2.0 + 0.35 and box.end.x <= def.w / 2.0 + 0.35 and absf(box.position.z) <= def.h / 2.0 + 0.35 and box.end.z <= def.h / 2.0 + 0.35, "%s: its model keeps to its box (%s)" % [def.id, box])
 			m.free()
+			ok.call(BM.model(def, {"lv": 1, "team": 0, "classic": art}).get_node_or_null("Trim") == null, "%s: level 1 is plain" % def.id)
+			# the level trim: over the building's own tiles whichever way it is turned, something new at every step, two draws at most
+			for lv in range(2, 10):
+				var t: MeshInstance3D = BM.model(def, {"lv": lv, "team": 0, "rot": lv % 4, "path": "" if lv < 4 else ["A", "B"][lv % 2], "classic": art}).get_node("Trim")
+				var solid: PackedVector3Array = t.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				var hw: float = (def.w if lv % 2 == 0 else def.h) / 2.0 + 0.03; var hh: float = (def.h if lv % 2 == 0 else def.w) / 2.0 + 0.03
+				var over := false
+				for v in solid: if absf(v.x) > hw or absf(v.z) > hh or v.y < 0.0: over = true
+				ok.call(not over and t.mesh.get_surface_count() <= 2, "%s: its level %d trim keeps to its tiles" % [def.id, lv])
 	var setup: Dictionary = Ctl.sample_setup(3).duplicate(true)
 	setup.playerIds = ["e_light", "de_earth", "h_storm", "d_storm", "de_frost", "o_storm"]
 	var c = Ctl.new()

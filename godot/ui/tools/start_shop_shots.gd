@@ -1,4 +1,4 @@
-# Screenshots of the starting shop only, for looking it over (not a test): opened, two bought, "Lose N crowns?", rerolled
+# Screenshots of the starting shop only, for looking it over (not a test): opened, two bought, rerolled
 # with a controller, and a three-player co-op run's shop with the team strip. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/start_shop_shots.gd -- --instant --out /some/dir [--deck] [--guide] [--text large|xlarge]
@@ -64,10 +64,6 @@ func _go() -> void:
 	for i in [0, 3]: main.screen._buy(i); await settle(0.4)
 	await settle()
 	await shot("start-shop-two-bought")
-	var bg: Button = main.screen.find_child("BeginRun", true, false)
-	bg.pressed.emit()
-	await settle(0.2)
-	await shot("start-shop-begin-confirm")
 	gs.pad_mode = true
 	gs.input_mode_changed.emit(true)
 	main.screen.on_alt()

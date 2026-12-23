@@ -306,7 +306,7 @@ func _play() -> void:
 				errors.append("fell back to the title mid-run"); _finish(); return
 
 # this player's own starting shop: their own stock and 160 crowns, whatever the others buy; everyone rerolls or not, buys
-# something and begins (twice when it asks about the crowns left)
+# something and begins
 func _start_shop() -> void:
 	var s = main.screen
 	var run: Dictionary = main.run
@@ -339,9 +339,8 @@ func _start_shop() -> void:
 	_ok(b != null and not b.disabled, "the co-op shop can begin")
 	if b == null: return
 	b.pressed.emit(); await frames(2)
-	if b != null and is_instance_valid(b) and b.text.begins_with("Lose "): b.pressed.emit()
 	await _wait_for(func(): return main.run.phase == "map")
-	_ok(main.run.phase == "map" and int(main.run.crowns) == 0, "my crowns are gone once I begin (%s, %d)" % [main.run.phase, int(main.run.crowns)])
+	_ok(main.run.phase == "map" and int(main.run.crowns) == 160 - spent, "the crowns I kept come along (%s, %d)" % [main.run.phase, int(main.run.crowns)])
 
 # the host's answer to my own action: a view can also come because someone else did something
 func _wait_for(cond: Callable) -> void:

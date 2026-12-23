@@ -1,6 +1,7 @@
 # The War Map (Evan, 2026-12-21, picked from three prototypes to replace the 3D run map): the whole run on one inked
-# parchment sheet, left to right, with nothing that scrolls or moves by itself. The sheet is painted by
-# godot/ui/tools/paint_map.py: meadows up to the mountain pass where the mid-run boss sits, autumn woods, then the final
+# parchment sheet, left to right. The sheet is wider than the screen, so stops have room between them, and the map screen
+# scrolls it (Evan, 2026-12-23: "The map looks too squished horizontally, make it wider and have it scroll from left to
+# right"); nothing on it moves by itself. It is painted by godot/ui/tools/paint_map.py: meadows up to the mountain pass where the mid-run boss sits, autumn woods, then the final
 # boss's burnt land. Everything that depends on the run is drawn here: the roads (red where you walked, gold where you can
 # go, dashed ink ahead, faint where you can't get any more), a badge for every stop, the two bosses' keeps, your banner, and
 # trees and rocks wherever no road or stop is. It is drawn once and again only when something changes.
@@ -11,10 +12,14 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const DIR := "res://godot/ui/map/"
 const ART := 0.5              # the pictures are painted at twice their size on a 1080p screen
-const CY := 580.0             # the middle row, in the sheet's own 1920 x 1080
-const LEFT := 172.0
-const RIGHT := 1726.0
-# where each floor stands, in steps: the two bosses take more room, the mid-run boss's is the pass in the sheet's mountains
+const SHEET := Vector2(3400, 1080)   # the sheet, in the units everything here is placed in (paint_map.py WIDE)
+const TOP := 104.0            # the sheet's top edge, under the top bar
+const CY := 580.0             # the middle row
+const LEFT := 190.0           # the first floor
+const PASS := 1320.0          # the mid-run boss, in the pass through the sheet's mountains (paint_map.py PASS)
+const RIGHT := 3206.0         # the last boss
+const ASH := 2400.0           # where the woods end and the burnt land starts
+# how far apart the floors stand, in steps: the two bosses take more room
 const STEP := {"midboss": 1.5, "boss": 1.5}
 const INK := Color("#3a2414")
 const PAPER := Color("#f3e3b8")
@@ -34,10 +39,12 @@ var _walk = null              # your banner on its way: [road, how far]
 var _xf := Transform2D.IDENTITY
 
 func _init() -> void:
-	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(_fit)
+
+# how wide the whole map is on a screen this size (the map screen makes it that wide and scrolls it)
+static func wide(view: Vector2) -> float: return maxf(SHEET.x, view.x)
 
 # ---------- laying the map out ----------
 func setup(d: Dictionary) -> void:
@@ -49,7 +56,7 @@ func setup(d: Dictionary) -> void:
 			var k: int = row.size()
 			var id := int(n.id)
 			var p := Vector2(xs[int(n.floor)], CY + (int(n.col) - (k - 1) / 2.0) * (212.0 if k <= 3 else 178.0))
-			if k > 1: p += Vector2((_rnd(id, 1) - 0.5) * 22, (_rnd(id, 2) - 0.5) * 52)   # hand-placed, not on a grid
+			if k > 1: p += Vector2((_rnd(id, 1) - 0.5) * 44, (_rnd(id, 2) - 0.5) * 52)   # hand-placed, not on a grid
 			_node[id] = n
 			_pos[id] = p
 	for id in _node:
@@ -71,7 +78,11 @@ static func _floor_xs(floors: Array) -> Array:
 		var a: float = STEP.get(floors[f][0].type, 1.0) if floors[f].size() == 1 else 1.0
 		var b: float = STEP.get(floors[f - 1][0].type, 1.0) if floors[f - 1].size() == 1 else 1.0
 		at.append(at[-1] + maxf(maxf(a, b), 1.15 if f == 1 else 1.0))   # the first floor's stops start out big
-	return at.map(func(v): return LEFT + v * (RIGHT - LEFT) / at[-1])
+	var mid := -1.0            # the mid-run boss stands in the pass, whatever the run's length
+	for f in floors.size():
+		if floors[f].size() == 1 and floors[f][0].type == "midboss": mid = at[f]
+	if mid <= 0: return at.map(func(v): return LEFT + v * (RIGHT - LEFT) / at[-1])
+	return at.map(func(v): return LEFT + v * (PASS - LEFT) / mid if v <= mid else PASS + (v - mid) * (RIGHT - PASS) / (at[-1] - mid))
 
 # the same number every time for the same stop, so the map never changes between visits
 static func _rnd(a: int, salt: int) -> float:
@@ -96,38 +107,56 @@ func refresh(d: Dictionary) -> void:
 		_state[id] = "here" if id == here else ("done" if id in visited else ("next" if id in reach else ("ahead" if open.has(id) else "lost")))
 	queue_redraw()
 
-# trees and rocks, by land, where no road or stop is
+# hills, trees and rocks, by land, where no road or stop is
 func _scatter() -> void:
 	_props.clear()
-	var mid := RIGHT
-	for id in _node:
-		if _node[id].type == "midboss": mid = _pos[id].x
-	var r := RandomNumberGenerator.new()
-	r.seed = 11 + int(_node.size())
-	for i in 1100:
-		var p := Vector2(r.randf_range(120, 1600), r.randf_range(215, 985))
-		if absf(p.x - mid) < 125 or (p.x > 1540 and absf(p.y - CY) > 130) or not _free(p): continue
-		var kinds := ["pine0", "pine0", "oak0", "oak1"] if p.x < mid else (["autumn0", "autumn1", "autumn2", "pine0"] if p.x < 1340 else ["dead0", "dead1", "dead0", "rocks1"])
-		_props.append([p, kinds[r.randi() % 4] if r.randf() > 0.06 else "rocks0", r.randf_range(0.8, 1.05)])
-		if _props.size() >= 170: break
-	_props.sort_custom(func(a, b): return a[0].y < b[0].y)
-
-func _free(p: Vector2) -> bool:
-	for id in _pos:
-		if _pos[id].distance_to(p + Vector2(0, -16)) < 62: return false
-	for o in _props:
-		if o[0].distance_to(p) < 24: return false
+	var taken := {}            # squares (12 wide) a tree's foot can't stand on, because it would cover a road
 	for k in _roads:
 		for q in _roads[k]:
-			if absf(q.x - p.x) < 26 and q.y - p.y < 16 and p.y - q.y < 52: return false
-	return true
+			for x in range(-2, 3):
+				for y in range(-1, 5): taken[Vector2i(int(q.x / 12) + x, int(q.y / 12) + y)] = true
+	var r := RandomNumberGenerator.new()
+	r.seed = 11 + int(_node.size())
+	var hills := []
+	for i in 260:
+		var p := Vector2(r.randf_range(150, SHEET.x - 480), r.randf_range(250, 975))
+		if not _open(p) or hills.any(func(o): return absf(o.x - p.x) < 210 and absf(o.y - p.y) < 90): continue
+		if _pos.values().any(func(o): return absf(o.x - p.x) < 112 and o.y - p.y < 52 and p.y - o.y < 100): continue
+		var clear := true
+		for x in range(-5, 6):
+			for y in range(-2, 1):
+				if taken.has(Vector2i(int(p.x / 12) + x, int(p.y / 12) + y)): clear = false
+		if not clear: continue
+		hills.append(p)
+		_props.append([p, ("hill%d" if p.x < PASS else ("dune%d" if p.x < ASH else "crag%d")) % (r.randi() % 2), 1.0])
+		if hills.size() >= 22: break
+	var feet := {}             # squares (24 wide) with a tree in them
+	for i in 3400:
+		var p := Vector2(r.randf_range(120, SHEET.x - 330), r.randf_range(215, 985))
+		if not _open(p) or taken.has(Vector2i(int(p.x / 12), int(p.y / 12))): continue
+		var sq := Vector2i(int(p.x / 24), int(p.y / 24))
+		var crowded := false
+		for x in range(-1, 2):
+			for y in range(-1, 2):
+				if feet.has(sq + Vector2i(x, y)) and feet[sq + Vector2i(x, y)].distance_to(p) < 24: crowded = true
+		if crowded or hills.any(func(o): return absf(o.x - p.x) < 66 and p.y > o.y - 62 and p.y < o.y + 8): continue
+		if _pos.values().any(func(o): return o.distance_to(p + Vector2(0, -16)) < 68): continue
+		feet[sq] = p
+		var kinds := ["pine0", "pine0", "oak0", "oak1"] if p.x < PASS else (["autumn0", "autumn1", "autumn2", "pine0"] if p.x < ASH else ["dead0", "dead1", "dead0", "rocks1"])
+		_props.append([p, kinds[r.randi() % 4] if r.randf() > 0.06 else "rocks0", r.randf_range(0.85, 1.12)])
+		if _props.size() >= 330: break
+	_props.sort_custom(func(a, b): return a[0].y < b[0].y)
 
-# the sheet fills the window under the top bar; on a much wider or taller window it is centred on the dark table
+# clear of the sheet's painted mountains
+func _open(p: Vector2) -> bool:
+	if absf(p.y - CY) < 130: return absf(p.x - PASS) > 130
+	return p.x < SHEET.x - 510 and (p.x < PASS - 225 or p.x > PASS + 125)
+
+# the sheet is as tall as the window under the top bar; on a much taller or wider window it is centred on the dark table
 func _fit() -> void:
-	var top := 104.0
-	var s := Vector2(clampf(size.x / 1920.0, 0.5, 1.15), clampf((size.y - top) / (1080.0 - top), 0.5, 1.15))
-	var spare := Vector2(size.x - 1920.0 * s.x, size.y - top - (1080.0 - top) * s.y) / 2
-	_xf = Transform2D(Vector2(s.x, 0), Vector2(0, s.y), Vector2(spare.x, top + spare.y - top * s.y))
+	var s := Vector2(clampf(size.x / SHEET.x, 1, 1.15), clampf((size.y - TOP) / (SHEET.y - TOP), 0.5, 1.15))
+	var spare := Vector2(size.x - SHEET.x * s.x, size.y - TOP - (SHEET.y - TOP) * s.y) / 2
+	_xf = Transform2D(Vector2(s.x, 0), Vector2(0, s.y), Vector2(spare.x, TOP + spare.y - TOP * s.y))
 	queue_redraw()
 
 func stop_pos(id: int) -> Vector2: return _xf * _pos[id]
@@ -136,7 +165,7 @@ func stop_radius(id: int) -> float:
 	match str(_node[id].type):
 		"boss": return 84.0
 		"midboss": return 74.0
-	return 42.0 if _state[id] in ["next", "here"] else 32.0
+	return 47.0 if _state[id] in ["next", "here"] else 37.0
 
 # what a stop takes up on the screen; a boss's keep stands taller than its button
 func stop_rect(id: int) -> Rect2:
@@ -146,7 +175,8 @@ func stop_rect(id: int) -> Rect2:
 # ---------- where a pop-up of this size hides the least ----------
 # It must leave the stop itself and the stops you can go to clear, then the road ahead of that stop, then the rest of the
 # way to the boss; stops you have passed don't count. Near the stop beats far from it.
-func place_card(id: int, z: Vector2, top := 116.0, keep_off := Rect2()) -> Vector2:
+# room: the part of the map that shows on the screen, under the top bar
+func place_card(id: int, z: Vector2, room: Rect2, keep_off := Rect2()) -> Vector2:
 	var after := {}
 	var todo := [id]
 	while not todo.is_empty():
@@ -157,6 +187,7 @@ func place_card(id: int, z: Vector2, top := 116.0, keep_off := Rect2()) -> Vecto
 				todo.append(int(m))
 	var weights := [[keep_off, 100.0]]   # the co-op team's strip under the top bar
 	for k in _pos:
+		if not room.intersects(stop_rect(k)): continue
 		var w := 0.0
 		if k == id: w = 100.0
 		elif _state[k] in ["next", "here"]: w = 40.0
@@ -164,12 +195,12 @@ func place_card(id: int, z: Vector2, top := 116.0, keep_off := Rect2()) -> Vecto
 		else: w = 0.15
 		weights.append([stop_rect(k), w])
 	var me := stop_pos(id)
-	var best := Vector2.ZERO
+	var best := room.position
 	var least := INF
-	var y := top
-	while y <= size.y - z.y - 16:
-		var x := 24.0
-		while x <= size.x - z.x - 24:
+	var y := room.position.y
+	while y <= room.end.y - z.y - 16:
+		var x := room.position.x + 24.0
+		while x <= room.end.x - z.x - 24:
 			var r := Rect2(x, y, z.x, z.y)
 			var near := Vector2(clampf(me.x, x, x + z.x), clampf(me.y, y, y + z.y))
 			var cost := maxf(0.0, me.distance_to(near) - stop_radius(id) - 14.0) / 30.0
@@ -202,7 +233,7 @@ func _tex(n: String) -> Texture2D:
 
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), Color("#1b1310"))
-	draw_texture_rect(_tex("sheet.webp"), _xf * Rect2(0, 0, 1920, 1080), false)
+	draw_texture_rect(_tex("sheet.webp"), _xf * Rect2(Vector2.ZERO, SHEET), false)
 	for o in _props:
 		_sprite(o[1] + ".png", _xf * (o[0] as Vector2), float(o[2]), Color(1, 1, 1, 0.92))
 	for pass_ in ["lost", "ahead", "walked", "next"]:
@@ -274,7 +305,7 @@ func _stop(id: int) -> void:
 	draw_texture_rect(Icons.map_glyph(t), Rect2(p - z / 2, z), false, Color(1, 1, 1, a))
 	var tw = Run.twist(_node[id])   # the battle twist's badge on its shoulder
 	if tw != null and s != "done":
-		var w := Vector2.ONE * (50.0 if r > 40 else 43.0)
+		var w := Vector2.ONE * (54.0 if r > 40 else 47.0)
 		draw_texture_rect(Icons.twist(tw.id, 96), Rect2(p + Vector2(r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
 	var dare = Run.dareAt(_d.run, _node[id]) if _d.get("run") != null else null   # and a dare's, on the other one
 	if dare != null and s != "done":

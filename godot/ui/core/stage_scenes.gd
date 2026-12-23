@@ -1,26 +1,64 @@
-# What the unit stage plays for each building (unit_stage_rig.gd puts it on): a list of short scenes, shown one after
-# another on repeat (Evan, 2026-12-23: "a looping animation of it moving, attacking and using its abilities one by one").
+# What the unit stage plays for each building (unit_stage_rig.gd puts it on): short scenes, one after another on repeat (Evan,
+# 2026-12-23: "a looping animation of it moving, attacking and using its abilities one by one"). First the unit moves in and
+# strikes; then its ability; then its path's, once it has one (or while the player points at that path on the sheet).
 # Every scene is a tiny battle fought by the game's own rules (godot/sim/sim.gd), so what shows is what happens on the lane.
+# The abilities' scenes are in stage_plays/, a file for each faction, under the building's id ("h_fire") and the id with the
+# path's letter ("h_fireA"). godot/tests/stage_test.gd plays them all and checks that each ability really happens (`shows`).
 #
 # A scene:
-#   name    shown at the foot of the picture while it plays ("" none)
-#   secs    how long it plays
-#   cast    [{who, x, z, ...}]: who is "me" (the building's unit), "dummy" (stage_dummy.gd), another building's id or a
-#           summon's key; x and z are metres of lane from the middle of the stage, your side to the left (below 0)
-#           foe    true: on the enemy's side (dummies always are)
-#           hp     its health: above 0 to 1 a share of its own, more a number (a dummy's: how many of my blows it stands, 8)
-#           set    {property: value} put on the unit after it is made (cd, howlCd, shield ...)
-#           spec   {number or trait: value} changed before it is made
+#   secs    how long it plays (keep it short: 2 to 4 seconds)
+#   cast    who is in it, a list. The first one is always my unit:
+#           who    "me"      my unit, as the building sends it. More of them are its comrades
+#                  "dummy"   the practice dummy: it stands still and does nothing (stage_dummy.gd)
+#                  "brute", "archer", "caster", "flyer", "siege"  a plain unit of that kind (EXTRAS), without an ability
+#                  or another building's id or a summon's key, without an ability
+#           x, z   where, in metres of lane from the middle of the stage: x to the right, toward the enemy; z toward the camera
+#           foe    true: on the enemy's side. Dummies always are; the others are mine unless it says so
+#           still  true: it doesn't walk (dummies never do)
+#           dmg    what one of its blows takes, as a share of my unit's health (0 for all but "me")
+#           life   its full health, counted in my unit's blows (a dummy's is 8; others have their own)
+#           hp     the share of its health it starts with, 0 to 1
+#           spec   {number or trait: value} changed before it is made (rng, spd, ivl; anything else is a trait)
+#           set    {property: value} set on the Unit after it is made (cd, howlCd, shield ...)
 #           at     the second it comes in (0)
-#   view    [{x, z, y}] more points the picture must hold (the cast at the start is always in it)
-#   plain   true: my unit without its abilities (the first scene: only how it moves and strikes)
+#   do      what happens to them: [{at: second, who: place in the cast, ...}] with one or more of
+#           hp: its health drops or rises to this share; kill: true, it falls; by: place in the cast of who gets the kill;
+#           set: {property: value}. Or {at, volley: true}: Opening volley, which the rules shoot as a round starts
+#   view    [{x, z, y}] more points the picture must hold (the cast that starts in it is always in the picture)
+#   siege   true: it plays before the enemy's tower, which stands TOWER_X to the right of the middle
+#   shows   what must happen: ability events by name (docs/unit-abilities.md) or fx kinds ("zap", "burst"), or
+#           [place in the cast, "property"]: that property of that unit goes above 0 (or true). A list; all of them
+#   name    given by plan(): the ability's name, shown at the foot of the picture
 extends RefCounted
 
+const Sim := preload("res://godot/sim/sim.gd")
+const TOWER_X := 9.0       # where the enemy's tower stands in a siege
 const FAR := Vector2(6.0, 9.0)   # units that shoot stand this far off (metres of lane): the picture is too small for their true range
 const TURN := 1.5          # the dummy stands this much nearer the camera than my unit, so neither hides the other
+const EXTRAS := {"brute": "o_earth", "archer": "h_fire", "caster": "u_light", "flyer": "b_storm", "siege": "o_fire"}
+# by the start of a building's id. An event can change the faction it counts as, not what its unit does
+const PLAYS := {
+	"h": preload("res://godot/ui/core/stage_plays/humans.gd"),
+	"d": preload("res://godot/ui/core/stage_plays/dwarves.gd"),
+	"e": preload("res://godot/ui/core/stage_plays/elves.gd"),
+	"o": preload("res://godot/ui/core/stage_plays/orcs.gd"),
+	"u": preload("res://godot/ui/core/stage_plays/undead.gd"),
+	"de": preload("res://godot/ui/core/stage_plays/demons.gd"),
+	"b": preload("res://godot/ui/core/stage_plays/beastkin.gd"),
+	"a": preload("res://godot/ui/core/stage_plays/automata.gd"),
+}
 
-static func plan(def: Dictionary, _level := 1, _path = null) -> Array:
-	return [walk_and_strike(def.unit)]
+static func plan(def: Dictionary, path = null) -> Array:
+	var out := [walk_and_strike(def.unit)]
+	var own := play(def)
+	if not own.is_empty(): out.append(own.merged({"name": str(def.card.name)}))
+	var more := play(def, str(path)) if path != null else {}
+	if not more.is_empty(): out.append(more.merged({"name": str(def.paths[path].name)}))
+	return out
+
+static func play(def: Dictionary, path := "") -> Dictionary:
+	var id: String = Sim.base_id(def)
+	return PLAYS[id.get_slice("_", 0)].PLAYS.get(id + path, {})
 
 # where my unit stops to strike: its own range for those who fight close, nearer than in battle for those who shoot
 static func reach(rng: float) -> float:
