@@ -7,6 +7,7 @@ extends RefCounted
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
+const CT := preload("res://godot/ui/core/card_text.gd")
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
@@ -86,6 +87,11 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 			if n.type == "boss":
 				var ph: Dictionary = GD.RUN.BOSS_PHASE
 				_rule(v, ph.name, ph.text)
+				# what he hits with and wears, as on the unit cards, so a deck can be built for him (Evan, 2026-12-23: "Yes, show them")
+				var he: Dictionary = GD.SUMMONS[ph.id]
+				var th := Kit.hbox(20, [Kit.chip(Icons.type(he.dt), he.dt, "Sub", 30, CT.dmg_tip(he.dt)), Kit.chip(Icons.type(he.at), he.at, "Sub", 30, CT.arm_tip(he.at))])
+				th.name = "Types"
+				v.add_child(th)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
 	else:
