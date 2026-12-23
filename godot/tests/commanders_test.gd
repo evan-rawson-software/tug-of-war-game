@@ -157,7 +157,7 @@ func _dais() -> bool:
 
 func _ilvane() -> bool:
 	battle("ilvane", ["d_frost", "h_fire", "o_fire"])
-	ok(you.towerEl == "Fire" and you.towerMaxHp == Sim.C("towerHp") - 1000 and you.towerHp == you.towerMaxHp, "her tower is of the element she brings most of, with less life")
+	ok(you.towerEl == "Fire" and you.towerMaxHp == Sim.C("towerHp") - 1500 and you.towerHp == you.towerMaxHp, "her tower is of the element she brings most of, with less life")
 	ok(Sim.canRetune(st, you) and Sim.chooseElement(st, 0, "Frost") and you.towerEl == "Frost" and Sim.chooseElement(st, 0, "Fire"), "until round 1 starts another can be picked")
 	ok(not Sim.chooseElement(st, 0, GD.AETHER), "but never Aether")
 	put("h_fire")
@@ -185,7 +185,7 @@ func _spire() -> bool:
 		var a := dummy(1, 50.0); var c := dummy(1, 51.0)
 		Sim.indexUnits(st)
 		st.shots.clear()
-		var every := 4 if path == "A" else 6
+		var every := 5 if path == "A" else 8
 		for i in every - 1: Sim.hitUnit(st, u, a)
 		ok(_tower_shots() == 0, "%d hits, no call yet" % (every - 1))
 		Sim.hitUnit(st, u, a)
