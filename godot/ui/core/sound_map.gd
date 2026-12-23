@@ -15,8 +15,8 @@ const UNIT := {
 # a unit this list doesn't know yet, by its kind; a caster by its building's element
 const KIND := {"soldier": "sword", "brute": "heavy", "archer": "bow", "flyer": "talon", "siege": "launch", "caster": "shadow"}
 const ELEMENT := {"Fire": "fire", "Frost": "frost", "Storm": "storm", "Earth": "rock", "Shadow": "shadow", "Light": "light"}
-# what lands after a shot, by the kind of unit, and how long the shot flies
-const LANDING := {"archer": ["arrowhit", 0.22], "siege": ["crash", 0.5]}
+# what is heard as a shot strikes, by the kind of unit: [sound, loudness]
+const LANDING := {"archer": ["arrowhit", 1.0], "siege": ["crash", 1.0]}
 
 # abilities that are heard over the attack itself: [sound, loudness]. The rest have their attack's sound
 const ABILITY := {

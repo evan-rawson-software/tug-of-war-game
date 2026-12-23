@@ -142,7 +142,7 @@ func _arrow_mesh() -> Mesh:
 	return st.commit()
 
 func clear() -> void:
-	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear(); _blows.clear()
+	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear()
 	if abilities: abilities.clear()
 	if scars: scars.clear()
 
@@ -194,38 +194,67 @@ func _draw_parts(list: Array, b: Batch) -> void:
 		b.add(q.p, s * 2.0, Color(q.c, a))
 
 # ---------- shots ----------
-# look: the shooter's rarity and level (unit_looks.gd): from level 4 its shots leave a trail of its element
-func arrow(from: Vector3, to: Vector3, dur: float, s: float, look = null) -> void:
-	_shots.append({"look": look, "kind": "arrow", "from": from, "to": to, "t": 0.0, "dur": dur, "s": s * 0.85, "hh": from.distance_to(to) * 0.12})
+# One entry per shot in the air (sim.gd's Shot, in `shot`), drawn where the rules have it: it follows its target, comes down where
+# that fell, and lands as the rules strike. kind: arrow, stone or orb; r: who shot it (null for a tower), look: its rarity and level
+# (unit_looks.gd): from level 4 its shots leave a trail of its element
+signal landed(type: String, at: Vector3)   # a unit's shot has struck; type: as in battle_units.gd's `attacked`
 
-func stone(from: Vector3, to: Vector3, dur: float, rad: float, col: Color, hh: float, look = null) -> void:
-	_shots.append({"look": look, "kind": "stone", "from": from, "to": to, "t": 0.0, "dur": dur, "s": rad, "col": col, "hh": hh})
-
-func _orb(from: Vector3, to: Vector3, col: Color, size: float, tower: bool, look = null) -> void:
-	_shots.append({"look": look, "kind": "orb", "from": from, "to": to, "t": 0.0, "dur": 0.2, "col": col, "s": size, "tower": tower})
+func _launch(f: Dictionary, units, towers: Array) -> void:
+	var s := {"shot": f.shot, "kind": "orb", "r": null, "look": null, "t": 0.0, "dur": f.shot.dur, "tower": false, "hh": 0.0, "type": ""}
+	s.to = units.spot(Vector3(f.b.pos, f.b.lat, 2 if f.shot.tgt == null else 1 if f.shot.tgt.flying else 0), f.s)
+	if f.k == "tshot":
+		s.from = towers[f.s].top; s.tower = true; s.s = 0.4
+		s.col = Color(towers[f.s].T.glow if towers[f.s].element_col == null else str(towers[f.s].element_col))   # its element's, once it has one
+		flash(s.from, s.col, 1.6, 0.18)
+		heard.emit("tshot", s.from)
+		_shots.append(s)
+		return
+	s.from = Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat))
+	s.col = Color(L.TEAMS[f.s].glow); s.s = 0.28
+	var r = units.recs.get(f.id)
+	if r != null:
+		s.r = r; s.look = r.look; s.type = r.type; s.grand = r.grand
+		s.col = Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, L.TEAMS[f.s].glow)))
+		s.s = 0.28 * (1.0 + 0.12 * r.look.stage)
+		if r.type == "archer" or r.type == "siege":
+			var ball: bool = r.kind.slug == "dawn_cannon"
+			s.from = units.muzzle(r)
+			var far: float = s.from.distance_to(s.to)
+			s.kind = "arrow" if r.type == "archer" else "stone"
+			s.s = r.kind.scale * (1.0 + 0.08 * r.look.stage) * 0.85 if r.type == "archer" else (0.2 if ball else 0.3) * r.kind.scale
+			s.hh = far * 0.12 if r.type == "archer" else far * 0.1 if ball else maxf(2.0, far * 0.3)
+			if r.type == "siege": s.col = Color(units.BALL.get(r.kind.slug, "#8a8178"))
+	_shots.append(s)
 
 func _land(s: Dictionary) -> void:
 	var b: Vector3 = s.to
 	match s.kind:
-		"arrow", "hidden_arrow":
+		"arrow":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5); sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
-		"stone", "hidden_stone":
+		"stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
-			if s.kind == "hidden_stone": scars.shell(b)
+			# by the rules' own place, so that every screen of a co-op battle has the hole in the same spot
+			if s.shot.landed: scars.shell(Vector3(L.wx(s.shot.at.x), 0, L.wz(s.shot.at.y)))
 		_:
-			var tw: bool = s.get("tower", false)
-			sparks(b, s.col, 10 if tw else 7, 4.0 if tw else 3.0, 0.35, 0.1 if tw else 0.08); flash(b, s.col, 1.3 if tw else 0.9, 0.16)
+			sparks(b, s.col, 10 if s.tower else 7, 4.0 if s.tower else 3.0, 0.35, 0.1 if s.tower else 0.08); flash(b, s.col, 1.3 if s.tower else 0.9, 0.16)
+	if s.has("mark"): scars.ability(s.mark)
+	if s.r != null:
+		if power and (s.look.stage >= 2 or s.look.made >= 3): power.blow(s.r, b, s.grand)
+		landed.emit(s.type, b)
 
-var _blows: Array = []    # powerful units' shots in the air: [seconds left, unit, where, a flourish]
-func _step_shots(sdt: float) -> void:
-	for q in _blows:
-		q[0] -= sdt
-		if q[0] <= 0.0: power.blow(q[1], q[2], q[3])
-	_blows = _blows.filter(func(q): return q[0] > 0.0)
+func _step_shots(st: Dictionary, sdt: float, rdt: float, units) -> void:
+	var fighting: bool = st.phase == "combat"
 	var n := 0
 	for i in _shots.size():
 		var s: Dictionary = _shots[i]
-		s.t += sdt
+		var shot = s.shot
+		# as far as the rules have it, plus the part of a tick the drawing is on. A battle or round that ends lets it finish its way
+		if shot.landed: s.t = s.dur
+		elif fighting: s.t = maxf(s.t, minf(s.dur * 0.999, s.dur - shot.t + units.part() * L.DT))
+		else: s.t += rdt
+		if shot.tgt != null:
+			var r = units.recs.get(shot.tgt.id)
+			if r != null and r.dying < 0: s.to = Vector3(r.x, s.to.y, r.z)
 		var k: float = minf(1.0, s.t / s.dur)
 		if k >= 1.0:
 			_land(s); continue
@@ -242,7 +271,7 @@ func _step_shots(sdt: float) -> void:
 					arrows.add_xf(Transform3D(basis, p), Color.WHITE)
 				else:
 					stones.add_xf(Transform3D(Basis(Vector3.UP, s.t * 10.0).scaled(Vector3.ONE * s.s), p), s.col)
-				if s.look != null and s.look.stage >= 2: _tail(s, p, sdt)
+				if s.look.stage >= 2: _tail(s, p, sdt)
 			"orb":
 				var p := A.lerp(B, k); p.y += sin(k * PI) * (0.6 if s.tower else 0.4)
 				glow.add(p, s.s * 2, Color(s.col, 1.0)); glow.add(p, s.s * 0.8, Color("#fff6e0", 0.6))
@@ -297,39 +326,16 @@ func _beam(a: Vector3, b: Vector3, thick: float, c: Color) -> void:
 	beam.add_xf(Transform3D(basis, (a + b) / 2), c)
 
 # ---------- reading the battle's effects ----------
-func _shooter(units, f: Dictionary):
-	var best = null; var bd := 9.0
-	var x := L.wx(f.a.pos); var z := L.wz(f.a.lat)
-	for r in units.recs.values():
-		if r.dying >= 0 or r.side != f.s: continue
-		var d: float = (r.x - x) * (r.x - x) + (r.z - z) * (r.z - z)
-		if d < bd: bd = d; best = r
-	return best
-
 func _on_fx(f: Dictionary, units, towers: Array) -> void:
 	if f.k in ["zap", "bolt"]: heard.emit(f.k, Vector3(L.wx(f.pos if f.has("pos") else f.b.pos), 1.0, L.wz(f.lat if f.has("lat") else f.b.lat)))
 	match f.k:
 		"ab":
 			abilities.start(f, units)
-			scars.ability(f)
-		"shot":
-			var r = _shooter(units, f)
-			var b := Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat))
-			if r != null and (r.look.stage >= 2 or r.look.made >= 3) and power: _blows.append([0.22 if r.type == "archer" else (0.5 if r.type == "siege" else 0.2), r, Vector3(b.x, 2.4 if f.fly else 1.0, b.z), r.grand])
-			if r != null and (r.type == "archer" or r.type == "siege"):
-				# the arrow or stone itself flies from the model (battle_units.gd); only the landing comes from here
-				_shots.append({"kind": "hidden_" + ("arrow" if r.type == "archer" else "stone"), "from": b, "to": b, "t": 0.0, "dur": 0.22 if r.type == "archer" else 0.5, "look": null})
-				return
-			var col := Color(L.TEAMS[f.s].glow)
-			if r != null:
-				col = Color(L.ECOL.get(r.u.se, L.FCOL.get(r.u.sf, L.TEAMS[f.s].glow)))
-			_orb(Vector3(L.wx(f.a.pos), 2.6 if f.fly else 1.6, L.wz(f.a.lat)), b, col, 0.28 * (1.0 + (0.12 * r.look.stage if r != null else 0.0)), false, r.look if r != null else null)
-		"tshot":
-			var tw = towers[f.s]
-			var col := Color(tw.T.glow if tw.element_col == null else str(tw.element_col))
-			_orb(tw.top, Vector3(L.wx(f.b.pos), 2.4 if f.fly else 1.0, L.wz(f.b.lat)), col, 0.4, true)
-			flash(tw.top, col, 1.6, 0.18)
-			heard.emit("tshot", tw.top)
+			# a Breach shot wrecks the ground when it strikes; its shot was sent off just before
+			var shot = _shots.back() if f.has("air") and f.a == "breach" and _shots.size() else null
+			if shot != null and shot.r != null and shot.r.id == f.id: shot.mark = f
+			else: scars.ability(f)
+		"shot", "tshot": _launch(f, units, towers)
 		"zap":
 			var p := Vector3(L.wx(f.b.pos), 1, L.wz(f.b.lat))
 			sparks(p, Color("#cfe8ff"), 6, 4, 0.3, 0.09); flash(p, Color("#9fd0ff"), 0.9, 0.15)
@@ -361,7 +367,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 			j += 1
 		if not old: _on_fx(f, units, towers)
 	_seen = fxl.duplicate()
-	_step_shots(sdt)
+	_step_shots(st, sdt, rdt, units)
 	scars.calm = calm
 	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)
 	abilities.frame(fxl, units, sdt, t)
