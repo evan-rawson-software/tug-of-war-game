@@ -1223,6 +1223,15 @@ static func towerGain(side: SideState) -> Dictionary:
 		k *= C("towerUpDecay")
 	return {"hp": jround(C("towerUpHp") * k), "dmg": jround(C("towerUpDmg") * k * 10) / 10}
 
+# the life its levels added in this battle
+static func towerGained(side: SideState) -> float:
+	var t := 0.0
+	var k = 1.0
+	for i in side.towerLvl:
+		t += jround(C("towerUpHp") * k)
+		k *= C("towerUpDecay")
+	return t
+
 static func baseIncome(round_n: int, side: SideState = null) -> float:
 	var own := cmdV(side, "income") + cmdV(side, "growth") * (round_n - 1) if side != null else 0.0
 	return C("baseIncome") + C("incomeGrowth") * (round_n - 1) + own
@@ -3158,7 +3167,7 @@ static func endRound(st: Dictionary) -> void:
 	# the event The Burning Hourglass: your tower burns down, and can fall to it
 	var hot: SideState = st.sides[0]
 	if truthy(hot.rules.get("hourglass")):
-		hot.towerHp = maxf(0.0, hot.towerHp - hot.towerMaxHp * float(hot.rules.hourglass))
+		hot.towerHp = maxf(0.0, hot.towerHp - (hot.towerMaxHp - towerGained(hot)) * float(hot.rules.hourglass))   # of the life it began with: a level bought later never makes it burn faster
 		if hot.towerHp < 1.0:   # the last share, whatever the sums before it rounded to
 			hot.towerHp = 0.0
 			st.burned = true

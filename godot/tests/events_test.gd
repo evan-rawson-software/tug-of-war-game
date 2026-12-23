@@ -297,11 +297,13 @@ func _hourglass() -> bool:
 	var p: Sim.SideState = st.sides[0]
 	var life := p.towerHp
 	var n := int(Run.CFG().hourglassRounds)
+	p.gold = 9999
+	ok(Sim.upgradeTower(st, 0) and Sim.upgradeTower(st, 0) and p.towerHp == life and p.towerMaxHp > life, "two tower levels")
 	for k in range(1, n + 1):
 		ok(st.phase == "build", "round %d begins" % k)
 		st.phase = "combat"
 		Sim.endRound(st)
-		ok(absf(p.towerHp - life * (n - k) / float(n)) < 0.01, "a twelfth burns away")
+		ok(absf(p.towerHp - life * (n - k) / float(n)) < 0.01, "a twelfth of what it began with burns away, tower levels or not")
 	ok(st.phase == "over" and st.winner == 1 and st.burned and st.round == n, "the twelfth round is the last, overtime or not")
 	var had: float = r.crowns
 	ok(Run.finishBattle(r, true) and r.crowns == had + r.offer.gained.crowns and r.offer.gained.crowns >= Run.CFG().hourglassCrowns + Run.CFG().winCrowns, "the crowns")
