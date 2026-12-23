@@ -144,8 +144,8 @@
   "db": -0.1
  },
  "ui_deny": {
-  "takes": 3,
-  "db": -5.0
+  "takes": 2,
+  "db": -3.4
  },
  "ui_hover": {
   "takes": 3,

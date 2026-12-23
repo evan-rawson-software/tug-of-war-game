@@ -425,9 +425,9 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 
 ## Sound effects (2026-12-22)
 Evan: "Consider what each sound effect is trying to represent", study similar recordings, "then reproduce the audio yourself so we can use it without copyright issues". No sound-generating AI ("No, just yours"). All of them are made by `tools/sound`.
-- He chose each one by ear on a listening page. 41 new sounds are in the game, among them Claws for bites, Hiss for bows, Zap for tower shots, Three floors for a falling tower, Jolt for storm, Lance for charges and Bronze for a win (names are Claude's). He leans to short, dry sounds with one hard front, and turned down voices, choirs and creaks.
+- He chose each one by ear on a listening page. 42 new sounds are in the game, among them Claws for bites, Hiss for bows, Zap for tower shots, Three floors for a falling tower, Jolt for storm, Lance for charges and Bronze for a win (names are Claude's). He leans to short, dry sounds with one hard front, and turned down voices, choirs and creaks.
 - What a unit holds decides its sound, not what kind of unit it is. Falling fighters and struck towers are heard now.
-- Three are being made again: the howl (silent until he picks), losing and not allowed (both keep the old sound).
+- Two are being made again to his words: "Howl should sound like a single short yell" (silent until he picks) and "Battle lost should be a sad 3 note whomp whomp sound" (keeps the old sound).
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m
