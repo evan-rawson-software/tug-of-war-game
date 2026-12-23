@@ -81,6 +81,20 @@ static func cells_of(x, turned = 0) -> Array:
 static func cells_tip(cells: Array) -> String:
 	return "Takes %d tile%s" % [cells.size(), "" if cells.size() == 1 else "s"]
 
+# ---------- the tower's element ----------
+# what the tower's shots do with an element (sim.gd towerShot)
+static func tower_shot(el: String) -> String:
+	GD.ensure()
+	var C: Dictionary = GD.CFG
+	match el:
+		"Fire": return "Shots splash %s damage to up to %d enemies beside the target." % [pct(C.wildfirePct), int(C.splashCap) - 1]
+		"Frost": return "Shots slow the target by %s." % pct(1 - C.chillSlow)
+		"Storm": return "Shots have a %s chance to arc to 2 more enemies." % pct(C.chainChance)
+		"Earth": return "Shots shield your unit nearest the target."
+		"Shadow": return "Shots make the target miss %s of its attacks." % pct(C.towerBlind)
+		"Light": return "Shots heal your most hurt unit near the tower."
+	return ""
+
 # ---------- lines ----------
 # "2× Pikeman": what a spawner sends out each round, or "" for an aura
 static func unit_lead(def: Dictionary) -> String:

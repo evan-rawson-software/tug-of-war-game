@@ -37,6 +37,10 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerHp`, `towerDmg`, `towerIvl`, `towerRng` | The tower's life, damage, seconds between shots and range. |
 | `rangeGap` | The tower outranges every unit (Evan, first playtest): whatever raises a unit's range, it stops this far short of the tower's. |
 | `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |
+| `towerElementAt` | The tower level that takes an element (Evan, 2026-12-22: 5). |
+| `towerShield`, `towerShieldCap` | An Earth tower's shot gives your unit nearest the target a shield worth this share of the shot, up to this share of the unit's health. |
+| `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
+| `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
 | `structSiege`, `structOther` | Damage to towers from Siege, and from everything else. |
 | `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (Evan: "Make the bases bigger", then "Have more of the grid open from the start"). |
 | `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that (Evan: "Yes, twice as fast"), and the health and damage a level gives. |

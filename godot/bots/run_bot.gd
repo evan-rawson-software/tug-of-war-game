@@ -499,6 +499,6 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 		if x.id != o.ban and not brought.has(x.id): brought.append(x.id)
 	var level := func(s: Sim.SideState): return s.placed.reduce(func(m, b): return maxi(m, b.level), 0)
 	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
-		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine],
+		"towers": [roundi(p.towerHp), roundi(e.towerHp)], "tower_max": [p.towerMaxHp, e.towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": p.towerLvl, "tower_el": p.towerEl,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
 		"brought": brought, "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp}

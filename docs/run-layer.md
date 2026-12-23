@@ -205,6 +205,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | Placeholder or default | Value | What it does |
 |---|---|---|
 | `COOP_CFG.laneWiden` | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
+| The shared tower's element at level 5 | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
 | A player who leaves | Plays on by itself | Their base keeps its buildings and units; at run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring their first six buildings |

@@ -52,6 +52,7 @@ static func bot(st: Dictionary, r: Lcg, pool: Array) -> void:
 	var side = st.sides[0]
 	if st.round > 1 and r.next() < 0.5: Sim.upgradeMine(st, 0)
 	if r.next() < 0.15: Sim.upgradeTower(st, 0)
+	if Sim.needsElement(side): Sim.chooseElement(st, 0, GD.ELEMENTS[int(floorf(r.next() * 6))])
 	for k in 20:
 		var id: String = pool[int(floorf(r.next() * pool.size()))]
 		var def: Dictionary = GD.DEF[id]

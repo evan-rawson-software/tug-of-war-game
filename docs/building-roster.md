@@ -6,6 +6,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Round length 20 seconds. Starting gold 150. Base income 40 in round 1, growing by 5 every round.
 - Gold mine: +15 gold a round per level, up to level 8; upgrade costs 60 then +30 per level.
 - Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 80 then +40 per level, up to level 6.
+- The tower's element, picked at level 5: it counts as one building of that element, and its shots carry the effect. Fire: Shots splash 30% damage to up to 2 enemies beside the target. Frost: Shots slow the target by 30%. Storm: Shots have a 25% chance to arc to 2 more enemies. Earth: Shots shield your unit nearest the target. Shadow: Shots make the target miss 50% of its attacks. Light: Shots heal your most hurt unit near the tower.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
 - Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
