@@ -307,7 +307,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 		"shot":
 			var r = _shooter(units, f)
 			var b := Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat))
-			if r != null and r.look.stage >= 2 and power: _blows.append([0.22 if r.type == "archer" else (0.5 if r.type == "siege" else 0.2), r, Vector3(b.x, 2.4 if f.fly else 1.0, b.z), r.grand])
+			if r != null and (r.look.stage >= 2 or r.look.made >= 3) and power: _blows.append([0.22 if r.type == "archer" else (0.5 if r.type == "siege" else 0.2), r, Vector3(b.x, 2.4 if f.fly else 1.0, b.z), r.grand])
 			if r != null and (r.type == "archer" or r.type == "siege"):
 				# the arrow or stone itself flies from the model (battle_units.gd); only the landing comes from here
 				_shots.append({"kind": "hidden_" + ("arrow" if r.type == "archer" else "stone"), "from": b, "to": b, "t": 0.0, "dur": 0.22 if r.type == "archer" else 0.5, "look": null})

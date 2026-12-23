@@ -62,6 +62,7 @@ class Kind:
 	var clips := {}               # every clip's length, by name
 	var ability_hit := 0.0        # its key frame, in seconds
 	var biped := false
+	var crown := 1.6              # the top of its head, a rider's where it has one: a top roll's gems circle there
 	var fit: Looks.Fit = null     # its rarity and level pieces, made for this model (unit_looks.gd)
 	var pool: Array = []
 
@@ -144,10 +145,11 @@ static func team_col(side: int) -> Color:
 
 # the setting changed: the units on the lane change their cloth
 func set_safe(on: bool) -> void:
-	safe_teams = on
+	safe_teams = on; Looks.safe = on
 	for r in recs.values():
 		var tc := team_col(r.side)
 		r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
+		if r.dying < 0: Looks.show(r.mi, r.dress, r.look, 0.0, r.faint)      # its roll's colours, and Calm effects
 	if power: power.set_teams(team_col(0), team_col(1))
 
 func slug_of(u) -> String:
@@ -273,6 +275,8 @@ func kind(slug: String) -> Kind:
 	var aabb := mi.get_aabb()
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
+	var rider := sk.find_bone("rhead")
+	k.crown = maxf(k.top, sk.get_bone_global_rest(rider).origin.y + 0.4 if rider >= 0 else 0.0)
 	# how far one walk cycle carries a two-legged unit: a planted foot slides back one step while the other swings
 	var fl := sk.find_bone("foot_L"); var fr := sk.find_bone("foot_R")
 	if fl >= 0 and fr >= 0:
@@ -596,7 +600,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			if want == "walk" and k.stride > 0.15:
 				rate = clampf(r.spd / k.scale / k.stride * k.walk_len, 0.65, 1.8)
 			if not frozen: ap.advance(sdt * rate)
-		if power and r.look.stage >= 2:
+		if power and r.look.trails():
 			if ca >= 0 and not abil and k.fit != null and k.fit.trail != null: power.trail(r, (ca - k.fit.trail_a) / (k.fit.trail_b - k.fit.trail_a))
 			elif r.trail != null: power.drop(r)
 	anim_usec += Time.get_ticks_usec() - a0

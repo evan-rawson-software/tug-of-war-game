@@ -3,6 +3,8 @@
 #         [--units pikeman,paladin,winterguard_knight] [--calm] [--clip 6] [--size 1600x900] [--safe]
 # sheet: each unit at levels 1, 3, 5, 7 and 10, standing and mid-blow, close up. fight: blue against red, those units at
 # low, middle and high level in the normal battle framing (--clip: that many seconds of frames at 24 a second).
+# rolls: each unit at one --level, a column for each roll from the worst to a flawless one (ROLLS). crowd, fight: --rolls
+# gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in six is a top roll).
 # crowd: 60 units, all high level. bench: frame times with N units, plain against powerful.
 extends Node
 
@@ -15,7 +17,9 @@ const View := preload("res://godot/battle/battle_view.tscn")
 var view
 var st: Dictionary
 var a := {"--out": "user://looks", "--mode": "sheet", "--units": "ironhide,wyvern_rider,winterguard_knight", "--clip": "0", "--size": "1600x900", "--n": "60,120,200", "--level": "10"}
-var lv := {}                   # unit id -> [level, path]
+var lv := {}                   # unit id -> [level, path, roll]
+# one roll of each rank, worst to best
+const ROLLS := [[-40, -40], [-20, -10], [0, 0], [10, 10], [25, 20], [35, 35], [40, 40]]
 
 func _ready() -> void:
 	GD.ensure()
@@ -48,14 +52,17 @@ func _def(slug: String) -> Dictionary:
 func _look(u) -> Looks.Look:
 	var q: Array = lv.get(u.id, [1, null])
 	var b := _def(String(u.name).to_lower().replace(" ", "_"))
-	return Looks.make(b.get("rarity", "Bronze"), q[0], q[1], u.se, str(u.sf))
+	return Looks.make(b.get("rarity", "Bronze"), q[0], q[1], u.se, str(u.sf), q[2] if q.size() > 2 else null)
 
-func _put(slug: String, side: int, pos: float, lat: float, level: int, path) -> Object:
+func _put(slug: String, side: int, pos: float, lat: float, level: int, path, roll = null) -> Object:
 	var b := _def(slug)
 	var spec: Dictionary = b.unit.duplicate(true)
 	spec.hp = float(spec.hp) * 1.6
 	var u = Sim.makeUnit(st, side, spec, pos, null, b.faction, b.element, false, lat)
-	lv[u.id] = [level, path]
+	if roll == null and side == 0 and a.has("--rolls"):
+		roll = [(randi() % 17 - 8) * 5, (randi() % 17 - 8) * 5]
+		if a["--rolls"] == "top" and randi() % 6 == 0: roll = ROLLS[5 + randi() % 2]
+	lv[u.id] = [level, path, roll]
 	return u
 
 func _shot(name: String) -> void:
@@ -87,6 +94,28 @@ func _sheet() -> void:
 			for r in view.units.recs.values(): r.yaw = deg_to_rad(200)
 			view.draw(0.0)
 			await _shot("back_%s" % s)
+
+func _rolls() -> void:
+	view.overlay.visible = false
+	var lvl := int(a["--level"])
+	var cam := Camera3D.new(); cam.fov = 24; add_child(cam); cam.current = true
+	var picks: Array = Array(a.get("--only", "0,1,2,3,4,5,6").split(",")).map(func(x): return int(x))
+	for s in a["--units"].split(","):
+		st.units.clear(); view.units.clear(); view.fx.clear(); view.power.clear()
+		var b := _def(s)
+		var gap := 2.7 if b.unit.kind in ["melee", "caster", "ranged"] and float(b.unit.get("rad", 0) if b.unit.get("rad") else 0) < 1.4 else 4.2
+		for i in picks.size():
+			var u = _put(s, 0, 50.0 + (i - (picks.size() - 1) / 2.0) * gap / L.SX, 0.0, lvl, null if lvl < 4 else "A", ROLLS[picks[i]])
+			u.cd = 5.0
+		cam.position = Vector3(0, 1.5, 0) + Vector3(0, sin(0.36), cos(0.36)) * gap * picks.size() * 1.0
+		cam.look_at(Vector3(0, 1.4 if gap < 4.0 else 2.0, 0))
+		for r in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
+		for r in view.units.recs.values(): r.yaw = deg_to_rad(28)
+		view.fx.clear(); view.power.clear()
+		view.draw(0.0)
+		if float(a["--clip"]) > 0:
+			for f in int(float(a["--clip"]) * 24): view.draw(0.0); await _shot("f%04d" % f)
+		else: await _shot("rolls_%s_%d" % [s, lvl])
 
 func _draw(dt: float) -> void:
 	st.t += dt
