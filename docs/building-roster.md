@@ -199,7 +199,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Grave chill: When a touching spawner's unit dies, enemies around it (up to 3) are slowed for 2 seconds. Grows 25% of 2 per level after 4.
 
 **Barrow of Wights** (Storm, spawner, Bronze, 4 tiles, 50 gold)
-- Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 160, damage 15 every 1.1s, range 2.5, speed 5.5.
+- Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 160, damage 19 every 1.1s, range 2.5, speed 5.5.
 - Ability: Life drain: heals for 30% of the damage it deals.
 - Path A, Soul siphon: Life drain rises from 30% to 60%. Grows 25% of 0.6 per level after 4.
 - Path B, Withering touch: Hits stop the target healing or regenerating for 3 seconds. Grows 25% of 3 per level after 4.

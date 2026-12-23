@@ -633,7 +633,7 @@
    "rarity": "Bronze",
    "cost": 50,
    "shape": ["####"],
-   "unit": {"name": "Wight", "n": 2, "hp": 160, "dmg": 15, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
+   "unit": {"name": "Wight", "n": 2, "hp": 160, "dmg": 19, "ivl": 1.1, "rng": 2.5, "spd": 5.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"lifesteal": 0.3}},
    "card": {"name": "Life drain", "text": "Heals 30% of the damage it deals."},
    "text": "Life drain: heals for 30% of the damage it deals.",
    "paths": {
