@@ -521,7 +521,22 @@ func _to_board() -> void:
 	if board.cursor.x < 0:
 		var ok: Dictionary = ctl.ok_cells()
 		board.set_cursor(ok.keys()[0] if ok.size() else Vector2i(board.gw / 2, board.gh / 2))
-	else: board.set_cursor(board.cursor)
+	else: board.set_cursor(_where_it_fits(board.cursor) if hud.pad_mode else board.cursor)
+
+# a controller's ghost starts where its building fits: on the tile the cursor is on, else on the nearest one that will do. Going
+# through the cards, each is measured from the tile you left, not from where the last one had to go
+var _moved := [Vector2i(-1, -1), Vector2i(-1, -1)]   # that tile, and where the cursor went instead
+func _where_it_fits(at: Vector2i) -> Vector2i:
+	if ctl.sel_card == "": return at
+	if at == _moved[1]: at = _moved[0]
+	var best := at
+	var least := INF
+	for y in board.gh:
+		for x in board.gw:
+			var far := Vector2(x, y).distance_squared_to(at)
+			if far < least and ctl.anchor_for(x, y).x > -99: least = far; best = Vector2i(x, y)
+	_moved = [at, best]
+	return best
 
 func _to_shelf() -> void:
 	board.set_cursor(Vector2i(-1, -1))
@@ -673,6 +688,7 @@ func _place_ghost(keep: bool) -> void:
 	if not ctl.is_build() or ctl.sel_card == "" or board.ghost_at.x <= -99: return
 	var id: String = ctl.sel_card
 	if ctl.place_at(board.ghost_at):
+		_moved[1] = Vector2i(-1, -1)
 		_touch_ghost = false
 		if keep: ctl.pick_twin(id)
 		else: ctl.stop_placing()

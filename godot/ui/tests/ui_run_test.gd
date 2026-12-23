@@ -1134,6 +1134,20 @@ func pad_battle() -> void:
 			await pad(JOY_BUTTON_A); await frames(2)
 			ok(b.path == "A" and focus() == scr.hud.command("Upgrade"), "pad: and from the path back to Upgrade (%s)" % focus())
 	ctl.sell(); await frames(1)
+	# after one is placed the next ghost starts beside it where it fits, not in the red on top of it; one that fits stays put
+	ctl.side().gold = 9999.0
+	scr.board.set_cursor(Vector2i(2, 2))
+	for i in 2:
+		await pad(JOY_BUTTON_RIGHT_SHOULDER)
+		ok(scr.board.ghost_fits, "pad: the ghost starts where building %d fits (%s)" % [i + 1, scr.board.cursor])
+		var c0: Vector2i = scr.board.cursor
+		await pad(JOY_BUTTON_RIGHT_SHOULDER); await pad(JOY_BUTTON_LEFT_SHOULDER)
+		ok(scr.board.cursor == c0, "pad: and going through the cards and back it is where it was (%s, %s)" % [c0, scr.board.cursor])
+		await pad(JOY_BUTTON_A)
+		ok(ctl.side().placed.size() == i + 1, "pad: A places it")
+		ok(scr.board.cursor == c0, "pad: the cursor stays on the building placed")
+	for b in ctl.side().placed.duplicate(): ctl.select_building(b.uid); ctl.sell()
+	ctl.deselect(); await frames(1)
 	# the pause menu keeps the focus to itself, and the board has the D-pad again after it
 	scr.board.set_cursor(Vector2i(2, 2))
 	main.open_pause(); await frames(3)
