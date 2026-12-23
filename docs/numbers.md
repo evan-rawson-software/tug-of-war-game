@@ -103,9 +103,10 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `widthMin`, `widthMax`, `mixedBattleChance`, `otherWeights` | Stops on a floor, the chance of a battle on a mixed floor, how often each other stop comes up. |
 | `eliteFrom`, `eliteChance` | The first floor with elites, and the chance of one. |
 | `stages` | Normal enemies by floor: buildings in their pool, how many rounds late the AI reacts (`delay`), how often it errs (`mistake`), and the level its buildings arrive at (Evan, 2026-12-19: "Level 1 start"). |
-| `elite`, `midboss`, `boss` | The same for the big fights; `extraSteps` adds floors' worth of tower strength, `maxElements` keeps their elements few, `goldChoices` is the mid-run boss's prize. |
+| `elite`, `midboss`, `boss` | The same for the big fights; `extraSteps` adds floors' worth of tower strength, `maxElements` keeps their elements few, `early` holds what differs for elites before the mid-run boss, `goldChoices` is the mid-run boss's prize. |
 | `peakEvery`, `peakFrom` | The enemy's strongest spawner gains a level every so many floors, from this floor on (Evan, ninth playtest). Now one level, from the first floor after the mid-run boss to the end of the run (Evan, 2026-12-22: "Yes, make them tougher"); `peakFrom` counts from 0 and leaves out rest site floors. |
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
+| `firstHalfIncome` | Gold a round every enemy up to and with the mid-run boss earns more or, below 0, less (Evan, 2026-12-23: "Weaken enemies"). |
 | `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll. Crowns left over stay with you (Evan). |
 | `winCrowns`, `eliteCrowns`, `lossCrowns`, `skipValue` | Crowns for a win, extra for an elite, for a loss, and for skipping a reward. |
 | `rerollBase`, `rerollStep` | A market reroll's price, and what each later one adds. It resets at each market (Evan: "Keep resetting"). |
@@ -120,7 +121,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
 | `campLife` | Lives back at a rest site. |
 | `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. |
-| `gauntletRelics`, `oathKeep`, `hourglassBurn`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the share of its life your tower loses each round, and the crowns. |
+| `gauntletRelics`, `oathKeep`, `hourglassRounds`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the rounds your tower lasts, losing an equal share of its life after each, and the crowns. |
 | `headsmanHp`, `headsmanGrow` | The Headsman's health: at the first floor, and more for each floor after it. The rest of him is `SUMMONS.headsman` (its `hp` is not used); `CFG.headsmanRound` is the round he comes in. |
 | `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |
 

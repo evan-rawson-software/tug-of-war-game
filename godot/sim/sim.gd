@@ -3159,7 +3159,8 @@ static func endRound(st: Dictionary) -> void:
 	var hot: SideState = st.sides[0]
 	if truthy(hot.rules.get("hourglass")):
 		hot.towerHp = maxf(0.0, hot.towerHp - hot.towerMaxHp * float(hot.rules.hourglass))
-		if hot.towerHp <= 0.0:
+		if hot.towerHp < 1.0:   # the last share, whatever the sums before it rounded to
+			hot.towerHp = 0.0
 			st.burned = true
 			st.phase = "over"
 			st.winner = 1

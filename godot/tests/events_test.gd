@@ -296,12 +296,13 @@ func _hourglass() -> bool:
 	var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
 	var p: Sim.SideState = st.sides[0]
 	var life := p.towerHp
-	for k in range(1, 11):
+	var n := int(Run.CFG().hourglassRounds)
+	for k in range(1, n + 1):
 		ok(st.phase == "build", "round %d begins" % k)
 		st.phase = "combat"
 		Sim.endRound(st)
-		ok(absf(p.towerHp - life * (10 - k) / 10.0) < 0.01, "a tenth burns away")
-	ok(st.phase == "over" and st.winner == 1 and st.burned and st.round == 10, "the tenth round is the last, overtime or not")
+		ok(absf(p.towerHp - life * (n - k) / float(n)) < 0.01, "a twelfth burns away")
+	ok(st.phase == "over" and st.winner == 1 and st.burned and st.round == n, "the twelfth round is the last, overtime or not")
 	var had: float = r.crowns
 	ok(Run.finishBattle(r, true) and r.crowns == had + r.offer.gained.crowns and r.offer.gained.crowns >= Run.CFG().hourglassCrowns + Run.CFG().winCrowns, "the crowns")
 	return true
@@ -405,6 +406,6 @@ func _texts() -> bool:
 	for x in [["gauntlet", "take %d relics" % int(C.gauntletRelics)], ["oath", "%d buildings" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)]]:
 		var e: Dictionary = Run.EVENT(x[0])
 		ok(x[1] in e.gain + e.cost, "%s says %s" % x)
-	ok(is_equal_approx(C.hourglassBurn, 0.1) and int(C.headStep) == 1, "a tenth, a level")
+	ok(int(C.hourglassRounds) == 12 and int(C.headStep) == 1, "a twelfth, a level")
 	for e in GD.RUN.EVENTS: ok(C.eventWeights.has(e.id) and Icons.RULE_ICON.has(e.id) and e.text != "", "a weight, a mark and a line for " + e.name)
 	return true

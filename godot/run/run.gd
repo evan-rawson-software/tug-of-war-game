@@ -644,8 +644,9 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var f: int = climb(int(node.floor))
 	var C = CFG()
 	var st: Dictionary = C.boss if node.type == "boss" else (C.midboss if node.type == "midboss" else (C.elite if node.type == "elite" else _stage_for(f)))
+	if st.has("early") and int(node.floor) < C.floorPlan.find("midboss"): st = st.merged(st.early, true)   # gentler elites before the mid-run boss
 	var size: int = int(st.poolSize)
-	var nf: int = 2 if size >= 6 else (1 if rnd(run) < 0.5 else 2)
+	var nf: int = 2 if size >= 5 else (1 if rnd(run) < 0.5 else 2)
 	var factions: Array = shuffle(run, GD.FACTIONS).slice(0, nf)
 	var cs = []
 	for b in GD.BUILDINGS:
@@ -718,6 +719,7 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 			if BASE(id).element == el:
 				elements.append(el); break
 	var adv = {"towerHp": float(C.advTowerHp) * steps, "towerDmg": float(C.advTowerDmg) * steps, "startLevel": startLevel,
+		"income": float(C.firstHalfIncome) if int(node.floor) <= C.floorPlan.find("midboss") else 0.0,
 		"peak": {"id": peakId, "level": startLevel + peakLv} if (peakLv and peakId != null) else null}
 	var rules: Array = GD.RUN.BOSS_RULES
 	return {
@@ -981,7 +983,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
 			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": float(CFG().headsmanHp) + float(CFG().headsmanGrow) * int(n.floor)})
-			"hourglass": s.opts.player.rules.hourglass = float(CFG().hourglassBurn)
+			"hourglass": s.opts.player.rules.hourglass = 1.0 / float(CFG().hourglassRounds)
 	var ec = n.get("echo")
 	if ec != null and ec.playerIds.all(func(id): return defForId(id) != null):
 		s.enemy = {"name": ec.name, "factions": ec.factions.duplicate(), "elements": ec.elements.duplicate(), "pool": ec.playerIds.duplicate(),

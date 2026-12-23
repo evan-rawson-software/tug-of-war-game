@@ -99,8 +99,10 @@ func _maps(first: int, n: int) -> bool:
 				var e: Dictionary = x.enemy
 				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher")
 				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (2 if x.floor > mid.floor else 1), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
+				# a little less gold up to the mid-run boss (Evan, 2026-12-23: "Weaken enemies")
+				ok(e.adv.income == (C.firstHalfIncome if x.floor <= mid.floor else 0.0), "the gold it earns a round, floor %d%s" % [x.floor + 1, at])
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])
-				ok(e.poolSize in (C.stages.map(func(t): return int(t.poolSize)) if x.type == "battle" else [int((C.midboss if x.type == "midboss" else C.boss if x.type == "boss" else C.elite).poolSize)]), "pool size of a stop of type " + x.type + at)
+				ok(e.poolSize in (C.stages.map(func(t): return int(t.poolSize)) if x.type == "battle" else [int((C.midboss if x.type == "midboss" else C.boss if x.type == "boss" else C.elite.early if x.floor < mid.floor else C.elite).poolSize)]), "pool size of a stop of type " + x.type + at)
 				ok(e.pool.filter(Run.isSpawner).size() >= 2, "an enemy has at least 2 spawners" + at)
 				ok(e.factions.size() in [1, 2] and e.elements.size() >= 1, "scouting info" + at)
 		# more forks (Evan: "More forks"): no two roads in a row without a choice, except into the single stops (bosses and the rest sites below them)
