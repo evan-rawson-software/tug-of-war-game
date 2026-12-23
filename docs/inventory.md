@@ -58,6 +58,7 @@ Until 2026-12-23 the grid was 8 by 6 with 5 by 4 open. Evan: "Make the inventory
 - A piece is the building's tiles in its faction's colour, rimmed in its rarity's metal and, inside that, lined in its roll's
   colour, with the building on it. Its roll's pips are at the top left, its level at the top right, its element at the bottom
   left and what it sells for at the bottom right. The colours and pips are the shared roll mark (`docs/cards.md`).
+  An Aether building has a starry sky over its tiles and a sea-green line round them.
 - Mouse: drag; the right button, the wheel or R turns. Touch: drag; a second finger's tap turns. Controller: see
   `docs/controls.md`.
 - Dropping a piece on others sets those aside on a tray. The tray only shows while something waits on it or is carried. Nothing

@@ -121,10 +121,11 @@ func show_all(from: Array) -> void:
 # the element ring: how often battles are won with an army mostly of one element, and whether the enemy builds what beats yours.
 # "beats yours" goes by the element you sent the most of, in battles where the enemy's pool holds one that beats it
 static func elements(all: Array) -> Array:
-	var l := all.filter(func(b): return b.has("el") and b.el[0].size())
-	if l.is_empty(): return []
 	GD.ensure()
-	var most := func(b): return b.el[0].keys().reduce(func(m, k): return k if m == null or b.el[0][k] > b.el[0][m] else m)
+	var six := func(b): return b.el[0].keys().filter(func(k): return GD.ELEMENTS.has(k))   # Aether has no place in the ring
+	var l := all.filter(func(b): return b.has("el") and six.call(b).size())
+	if l.is_empty(): return []
+	var most := func(b): return six.call(b).reduce(func(m, k): return k if m == null or b.el[0][k] > b.el[0][m] else m)
 	var out := ["battles won by the element you sent the most of: " + ", ".join(GD.ELEMENTS.map(func(e):
 		var x := l.filter(func(b): return most.call(b) == e)
 		return "%s %.0f%% of %d" % [e, share(x, func(b): return b.won), x.size()]))]
@@ -200,6 +201,9 @@ static func summary(runs: Array) -> Array:
 		out.append("tower upgraded in %.0f%% of battles, to level %d in %.0f%%, of which %.0f%% won: %s" % [100.0 * up.size() / all.size(), int(GD.CFG.towerElementAt), 100.0 * five.size() / all.size(), share(five, won),
 			", ".join(GD.ELEMENTS.map(func(el): return "%s %d" % [el, five.filter(func(b): return b.tower_el == el).size()]))])
 	out.append_array(elements(all))
+	var saw := runs.filter(func(x): return x.get("aether", [0])[0] > 0)
+	out.append("runs offered an Aether building: %.0f%% (%.0f%% of them won); owning one at the end: %.0f%% (%.0f%% won)" % [share(runs, func(x): return x in saw), share(saw, func(x): return x.result == "won"),
+		share(runs, func(x): return x.get("aether", [0, 0])[1] > 0), share(runs.filter(func(x): return x.get("aether", [0, 0])[1] > 0), func(x): return x.result == "won")])
 	for t in [4, 6]: out.append("a bonus of %d in %.0f%% of battles" % [t, share(all, func(b): return b.tags.values().any(func(v): return v >= t))])
 	# which building does the most damage in the battles won: few names there means every run plays the same
 	var top := {}

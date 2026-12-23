@@ -43,6 +43,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
 | `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
 | `structSiege`, `structOther` | Damage to towers from Siege, and from everything else. |
+| `elementEdge`, `aetherDmg`, `aiElements` | An element's edge against the one it beats, and its loss against the one that beats it (20%, Evan); Aether's damage against each of the six (Evan: +10%); how much the enemy AI weighs elements when it picks a building. |
 | `gridW`, `gridH`, `gridStart`, `unlockPerRound` | The base: its size, the open square in the middle at the start, the tiles that open each round (Evan: "Make the bases bigger", then "Have more of the grid open from the start"). |
 | `upBase`, `upStep`, `upgradeStat` | A level's price as a share of the building's, what each level adds to that (Evan: "Yes, twice as fast"), and the health and damage a level gives. |
 | `levelUnitWorth` | Levels add no units (Evan, 2026-12-18), so each one also gives this share of one unit's worth of strength, spread over the spawner's units. |
@@ -110,6 +111,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `rerollBase`, `rerollStep` | A reroll's price, and what each later one adds. It resets after each battle (Evan: "Keep resetting"). |
 | `weights`, `eliteWeights` | How often each rarity is offered. |
 | `rollMax`, `rollStep`, `rollRanks` | Stat rolls: up to 40% either way (Evan), in steps of 5; how good a roll must be for each colour, worst to best. |
+| `aetherChance` | How often a building on offer comes as Aether in place of its own element (Evan: 1%). |
 | `shopBuildings`, `shopRelics`, `price`, `relicPrice`, `sellPct`, `minPool` | Markets: what is for sale and for how much, what a sale pays back, and the last building you can't sell. |
 | `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's cheap buildings and relic (Evan, eighth and ninth playtests). |
 | `eliteRelicChoices` | Relics to pick from after an elite (Evan: "Pick of three"). |

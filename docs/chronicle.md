@@ -45,7 +45,7 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser 
 | `kills`, `damage` | int | Your units' kills and all damage dealt (tower shots included) over the run's battles. |
 | `tower_upgrades` | int | In-battle tower upgrades bought, summed over battles. |
 | `overtime_battles` | int | Battles that reached overtime (`CFG.overtimeFrom`). |
-| `build` | `{faction, element}` | The faction and element with the most buildings in the pool. "Build used". |
+| `build` | `{faction, element}` | The faction and element with the most buildings in the pool. "Build used". Aether buildings count for the most common of the six, so `element` is never Aether; it is `""` when the pool has nothing else. |
 | `pool` | [`{building, head_start, faction, element}`] | The pool at the last battle or the end (`head_start`: how many levels higher it arrives in battle, 0 for none; tags after tag changes). Records made before 2026-12-19 have `version` (`""`, `A` or `B`, the removed run upgrades) instead. |
 | `buildings` | `{id: {brought, kills, damage, best_level}}` | Per building over the run. |
 | `battles` | [BattleRecord] | In order. |

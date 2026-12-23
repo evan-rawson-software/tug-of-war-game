@@ -254,6 +254,7 @@ func kind(slug: String) -> Kind:
 		var nm := sm.resource_name.to_lower() if sm else ""
 		m.set_shader_parameter("kind", 1 if nm.begins_with("team") else (2 if nm.begins_with("glow") else 0))
 		if sm is BaseMaterial3D: m.set_shader_parameter("tex", sm.albedo_texture)
+		Looks.body(m)
 		k.mats.append(m)
 	var ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
 	for a in ["idle", "walk"]:
