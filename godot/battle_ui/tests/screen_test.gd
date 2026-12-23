@@ -36,6 +36,7 @@ func _run() -> void:
 	co.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
 	fails += await _battle(co, 13, true)
 	fails += await _boss_row(Ctl, Sim)
+	for how in ["watch", "build on it", "fight on", "calm"]: fails += await _ashfall(Ctl, Sim, GD, how)
 	if catch.errors.size():
 		for e in catch.errors.slice(0, 12): print("ERROR ", e)
 		fails += catch.errors.size()
@@ -169,6 +170,59 @@ func _short_report(ctl) -> int:
 	if not bar.visible: print("FAIL: the short report doesn't scroll"); bad = 1
 	elif bar.get_global_rect().position.x - cols.get_global_rect().end.x < 8: print("FAIL: the report's scroll bar touches its last column"); bad = 1
 	vp.free()
+	return bad
+
+# Ashfall on the screen: the burnt building stands until the camera is home, then burns down; building on its tiles or
+# starting the round takes it away at once, and calm effects need no camera trip
+func _ashfall(Ctl, Sim, GD, how: String) -> int:
+	var setup: Dictionary = Ctl.sample_setup(5)
+	setup.opts.enemy = {"rules": {"warlord": true}}
+	var scr = load(SCREEN).instantiate()
+	root.add_child(scr)
+	await process_frame
+	scr.start(setup, {})
+	scr.set_access({"calm": how == "calm"})
+	var ctl = scr.ctl
+	var s = ctl.side()
+	s.gold = 3000.0
+	for id in ctl.loadout_ids():
+		for at in s.unlocked.keys():
+			if Sim.place(ctl.st, 0, id, at.x, at.y) != null: break
+	scr.board.sync()
+	var top = s.placed.filter(func(b): return b.def.kind == "spawner")[0]
+	top.dmgDone = 9000.0
+	ctl.start_round()
+	await process_frame
+	ctl.st.sides[1].towerHp = ctl.st.sides[1].towerMaxHp * GD.CFG.gateAt - 1.0
+	for i in 600:
+		if ctl.is_build(): break
+		await process_frame
+	var bad := 0
+	if s.burnt == null or s.burnt.uid != top.uid or scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should stand, about to burn" % how); bad += 1
+	if how == "build on it":
+		var other: String = ctl.loadout_ids()[0] if ctl.loadout_ids().size() else ""
+		if other == "":
+			Sim.sell(ctl.st, 0, s.placed[0].uid); other = ctl.loadout_ids()[0]
+		s.gold = 3000.0
+		for r in 4:
+			for c in Sim.tilesOf(top):
+				ctl.pick_card(other); ctl.rot = r
+				if Sim.canPlace(s, GD.DEF[other], c.x, c.y, r) and scr.board._ash.size(): ctl.place_at(c)
+		scr.board.sync()
+	elif how == "fight on":
+		ctl.start_round(); await process_frame
+	if how in ["build on it", "fight on"]:
+		if not scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should be gone at once" % how); bad += 1
+	var burned := false
+	var was := Time.get_ticks_msec()
+	while Time.get_ticks_msec() - was < 9000 and not scr.board._ash.is_empty():
+		if scr.board._ash.t >= 0.0: burned = true
+		await process_frame
+	if how in ["watch", "calm"] and not burned: print("FAIL: Ashfall (%s): it should burn" % how); bad += 1
+	if not scr.board._ash.is_empty(): print("FAIL: Ashfall (%s): it should have burned down" % how); bad += 1
+	await create_timer(0.5).timeout
+	scr.queue_free()
+	await process_frame
 	return bad
 
 # once he has come out of his gate, the last boss has a row of his own beside his buildings
