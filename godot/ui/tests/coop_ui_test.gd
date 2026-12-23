@@ -4,12 +4,14 @@
 # screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the camp, the waiting
 # screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
 # kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
-# fingerprint after every round, and that no script error happened anywhere.
+# fingerprint after every round, and that no script error happened anywhere. Before that, in one process and with the screens'
+# fades on: votes that come almost together.
 #   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd            (stand-in 3 players, then real battles 2 players)
 #   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd -- --quick (stand-in, 2 players)
 extends SceneTree
 
 const Coop := preload("res://godot/run/coop.gd")
+const CoopSession := preload("res://godot/net/coop_session.gd")
 const Run := preload("res://godot/run/run.gd")
 const RT := preload("res://godot/tests/scripted.gd")
 const Sim := preload("res://godot/sim/sim.gd")
@@ -36,7 +38,11 @@ func _conduct() -> void:
 		{"name": "4 players, stand-in battles", "n": 4, "seed": 13, "mode": "standin"},
 	]
 	var scen: Array = [{"name": "2 players, stand-in battles", "n": 2, "seed": 14, "mode": "standin"}] if "--quick" in args else all
-	if "--only" in args: scen = all.filter(func(x): return x.mode == arg("--only", ""))
+	if "--only" in args: scen = all.filter(func(x): return x.mode == arg("--only", ""))   # "fades": only the first part
+	for host in [false, true]:
+		var bad := await _together(host, 25900 + OS.get_process_id() % 100 + 100 * int(host))
+		print("%s votes almost together, %s" % ["OK  " if bad == 0 else "FAIL", "alone with a player who left" if host else "as a guest"])
+		fails += bad
 	var k := 0
 	for sc in scen:
 		k += 1
@@ -46,6 +52,61 @@ func _conduct() -> void:
 		fails += f
 	print("co-op UI test: %d scenarios, %s" % [scen.size(), "all match" if fails == 0 else "%d failures" % fails])
 	quit(1 if fails else 0)
+
+# The game with its fades on and one other player, a bare session. As a guest: the other's vote comes right after this
+# player's own, and the battle opens while the waiting screen fades in. As the host: the guest has left, so this player's vote
+# opens the battle at once
+func _together(host: bool, port: int) -> int:
+	var bad := []
+	var check := func(cond: bool, what: String): if not cond: bad.append(what)
+	var steam: Node = root.get_node("SteamService")
+	steam.save_dir = "user://coop_ui_test_0/save"; steam.local_dir = "user://coop_ui_test_0/steam"
+	root.get_node("GameSettings").guide.done = true
+	main = load("res://godot/ui/main.tscn").instantiate()
+	main.chronicle.path = "user://coop_ui_test_0/chronicle.json"
+	root.add_child(main)
+	main.show_screen("title", {}, true)
+	var other := CoopSession.new()
+	root.add_child(other)
+	var ours = main.coop_open()
+	var h = ours if host else other
+	var g = other if host else ours
+	h.seed_override = 5
+	h.host_enet("Ash", port); g.join_enet("Bryn", "127.0.0.1:%d" % port)
+	var until := func(cond: Callable, sec := 20.0) -> bool:
+		var to := Time.get_ticks_msec() + int(sec * 1000)
+		while not cond.call():
+			if Time.get_ticks_msec() > to: return false
+			await process_frame
+		return true
+	check.call(await until.call(func(): return h.names.size() == 2), "the guest gets in")
+	g.set_lobby_ready(true)
+	check.call(await until.call(h.can_start), "the guest gets ready")
+	h.start_run()
+	check.call(await until.call(func(): return main.screen_name == "start_shop" and not main.busy), "the starting shop shows")
+	for r in h.coop.runs:   # past the starting shops
+		Run.addToPool(r, "h_fire"); Run.addToPool(r, "o_earth")
+		Run.leave(r)
+	Coop.sync(h.coop); h._changed()
+	check.call(await until.call(func(): return main.screen_name == "map" and not main.busy), "the map shows")
+	var to: int = h.coop.map.floors[0][0].id
+	if host:
+		g.leave()
+		check.call(await until.call(func(): return h.coop.away[1]), "the guest is away")
+	else:   # the other player answers every step at once
+		h.view_changed.connect(func(v):
+			if v.coop.phase == "vote" and v.coop.votes[1] != null and v.coop.votes[0] == null: h.act.call_deferred("vote", [to])
+			elif v.coop.phase == "loadout" and not v.coop.ready[0]: h.act.call_deferred("ready", [v.pool.map(func(e): return e.key)]))
+	await create_timer(0.3).timeout
+	main.travel(to)
+	check.call(await until.call(func(): return main.battle_node != null, 10.0), "the battle never opened (on %s, %s)" % [main.screen_name, h.coop.phase])
+	for x in bad: print("  ", x)
+	main.coop_leave()
+	if not host: other.leave()
+	await create_timer(1.0).timeout
+	other.queue_free(); main.queue_free()
+	await frames(3)
+	return bad.size()
 
 func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 	var outs := []

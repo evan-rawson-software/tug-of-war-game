@@ -508,6 +508,9 @@ func act(ok: bool) -> void:
 func run_act(name: String, args: Array = []) -> void:
 	# the same button is back under the pointer at once after a refresh in place: a double click must not take two
 	if not instant and Time.get_ticks_msec() - _refreshed_at < 250: return
+	_send(name, args)
+
+func _send(name: String, args: Array) -> void:
 	if coop != null:
 		if not coop.act(name, args): GameAudio.ui("deny")
 		return
@@ -564,7 +567,7 @@ func to_battle() -> void:
 
 func start_battle(keys: Array) -> void:
 	if coop != null:   # co-op: this player is ready; the host starts the battle when everyone is ready
-		run_act("ready", [keys])
+		_send("ready", [keys])   # the game's own step, not a tap: never taken for a double click
 		return
 	var s = Run.battleSetup(run, keys)
 	if s == null:
