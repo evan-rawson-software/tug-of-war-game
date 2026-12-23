@@ -7,7 +7,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 
-var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0}
+var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0, "new elements": 0}
 
 func run() -> bool:
 	var arg := func(i, def): return int(args[i]) if args.size() > i else def
@@ -35,7 +35,11 @@ func run() -> bool:
 # ---- one whole run; true when it was won ----
 func _play(n: int, s: int, quick: bool) -> bool:
 	var g := Value.Rand.new(s * 7 + n)
-	var coop := Coop.newCoop(s * 1000 + n, ["Evan", "Sam", "Ana", "Lee"].slice(0, n))
+	# every player a commander, two of them now and then the same; none in every fifth run
+	var leads := range(n).map(func(p): return null if s % 5 == 0 else Run.COMMANDERS()[(s + p * (s % 3)) % 4].id)
+	var coop := Coop.newCoop(s * 1000 + n, ["Evan", "Sam", "Ana", "Lee"].slice(0, n), leads)
+	ok(range(n).all(func(p): return coop.runs[p].get("commander") == leads[p] and coop.runs[p].crowns == (160 if leads[p] == null else 120)), "each player leads with their own commander")
+	ok(Coop.view(coop, 1).coop.leaders == leads, "and everyone sees who leads")
 	if s % 2 == 0: Coop.setAway(coop, n - 1, true)   # one player leaves at the start: the team still finishes
 	var steps := 0
 	while coop.phase != "over":
@@ -114,6 +118,10 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				return act.call("pick", ["building", g.pick(o.buildings.size())]) or act.call("skip")   # no room for it: skip
 			"shop":
 				for i in r.shop.items.size():
+					if r.shop.items[i].kind == "retune":   # Ilvane's
+						for e in r.pool:
+							if Run.canRetune(r, i, e.key, "Earth"): counts["new elements"] += int(act.call("shopRetune", [i, e.key, "Earth"]))
+						ok(not act.call("shopRetune", [i, 3, "Earth"]) and not act.call("shopRetune", ["x"]) and not act.call("shopRetune", [i, r.pool[0].key, "Humans"]), "a malformed change is refused")
 					if g.next() < 0.3: act.call("shopBuy", [i])
 				return act.call("leave")
 			"event":
@@ -123,7 +131,7 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 					counts.dares += 1
 					return act.call("eventChoose", [{"key": "yes", "keys": RunBot.any_three(r, g)}])
 				if ev.kind == "upgrade" and ev.keys.size(): return act.call("eventChoose", [{"key": ev.keys[0]}])
-				var e: Dictionary = r.pool[0]
+				var e: Dictionary = r.pool.filter(func(x): return x.id != "c_spire" or r.pool.size() == 1)[0]
 				return act.call("eventChoose", [{"key": e.key, "tag": ev.tags.filter(func(t): return t != e.faction and t != e.element)[0]}])
 			"upgrade":
 				var ups := Run.upgradable(r)

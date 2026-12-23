@@ -60,6 +60,7 @@ and the buttons show the letter printed there.
 | R, U, Z, C, Delete or Backspace | Turn, upgrade, path A, path B, sell | Delete: Age of Empires IV |
 | G, T, F | Gold mine, tower, start the round | |
 | 1 to 6 (tower at level 5) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
+| V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
 | 1, 2, 4, T, X (fight) | Speed, next speed, next unit | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
@@ -82,6 +83,7 @@ and the buttons show the letter printed there.
 |---|---|
 | Splash and loading (Muster) | It reads the pad itself: any face button or Start skips the splash or starts the game. The press that closes it isn't passed on to the title screen. |
 | Title | Focus starts on Continue run or New run. A to choose. View opens Settings. |
+| Commander (before every new run) | The stick moves over the four, and each shows as it is reached; LB/RB step through them too. Down is the difficulty: the stick shows a tier's rule, A chooses it. Right of the last portrait, or X, is their building (A opens its whole sheet). Menu begins the run, B goes back. |
 | Run map | D-pad moves between the stops (a gold ring marks the one in focus) and the map follows; right stick scrolls the map; A opens a stop's pop-up; Menu presses its button (Fight, Trade and so on); B closes it, and with nothing open opens the menu. |
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run, and crowns left over come along. |
 | Rewards | D-pad over the offered cards, A takes one. Y rerolls. LB/RB switch reward tabs. |
@@ -89,7 +91,7 @@ and the buttons show the letter printed there.
 | Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade and Sell buttons are next to it. When the tower reaches level 5 the focus goes to the six elements; B leaves the pick for later. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
 | Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed. |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. |
-| Market, events, anvil | D-pad over the items, A shows or picks one; in the market Y buys the one shown; Menu leaves. |
+| Market, events, anvil | D-pad over the items, A shows or picks one; in the market Y buys the one shown (Ilvane's New element opens a pick of a building, then an element); Menu leaves. |
 | Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB switch tabs; B or View closes it. |
 | Run history | LB/RB switch Runs and Totals; A opens a run's details; B or Menu goes back to the title. |
 | Tutorial | Its box holds the focus: A for Next, B to skip. |

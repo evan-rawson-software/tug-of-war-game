@@ -187,7 +187,10 @@ func _meet(port: int) -> void:
 			await frames(1)
 			var go: Button = main.screen.find_child("StartRun", true, false) if main.screen_name == "coop" else null
 			if t % 300 == 0 and OS.get_environment("TOW_NET_DEBUG") == "1": print("host wait: ", main.screen_name, " ", go != null, " ", go.disabled if go else null, " ", main.coop.names, main.coop.lobby_ready)
+			if go != null and main.coop.my_leader != "hadrum":
+				main.screen.find_child("LeadHadrum", true, false).pressed.emit(); continue
 			if go != null and not go.disabled and main.coop.names.size() == n:
+				_ok(main.coop.lobby_leaders == ["hadrum", "ilvane", "magra", "magra"].slice(0, n), "the room shows who leads with whom: %s" % [main.coop.lobby_leaders])
 				go.pressed.emit(); await frames(2)
 				return
 		errors.append("the guests never all joined and got ready (%d in)" % (main.coop.names.size() if main.coop else 0))
@@ -206,6 +209,8 @@ func _meet(port: int) -> void:
 			if main.coop == null:
 				errors.append("the room went away while joining (%s)" % main.screen_name); _finish(); return
 			var rb: Button = main.screen.find_child("ReadyButton", true, false) if main.screen_name == "coop" else null
+			if rb != null and p == 1 and main.coop.my_leader != "ilvane":
+				main.screen.find_child("LeadIlvane", true, false).pressed.emit(); continue
 			if rb != null and rb.text == "I'm ready":
 				rb.pressed.emit(); await frames(2)
 				return
@@ -232,6 +237,7 @@ func _play() -> void:
 		var run: Dictionary = main.run
 		if run.is_empty(): continue
 		var c: Dictionary = run.coop
+		_ok(c.leaders == ["hadrum", "ilvane", "magra", "magra"].slice(0, n) and run.commander == c.leaders[c.me], "everyone leads with the one they picked (%s, %s)" % [c.leaders, run.get("commander")])
 		if name == "end":
 			if final_hash != "":
 				if p == 0: await create_timer(3.0).timeout   # the host closes the room for everyone, so the guests go first
@@ -287,6 +293,12 @@ func _play() -> void:
 						main.screen._buy(i); bought = true; break
 				if not bought: find_button(main.screen, "Leave market").pressed.emit()
 				await _settle()
+			"retune":   # Ilvane's ware at the market
+				var s = main.screen
+				var e: Dictionary = Run.entry(run, s._keys[0])
+				s._set_pick({"key": e.key, "axis": "element", "tag": "Fire" if e.element != "Fire" else "Frost"}); await frames(1)
+				find_button(s, "Change").pressed.emit()
+				await _settle()
 			"event":
 				var s = main.screen
 				if run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
@@ -305,14 +317,14 @@ func _play() -> void:
 			"title":
 				errors.append("fell back to the title mid-run"); _finish(); return
 
-# this player's own starting shop: their own stock and 160 crowns, whatever the others buy; everyone rerolls or not, buys
+# this player's own starting shop: their own stock and 120 crowns, whatever the others buy; everyone rerolls or not, buys
 # something and begins
 func _start_shop() -> void:
 	var s = main.screen
 	var run: Dictionary = main.run
 	if shop_new:
 		shop_new = false
-		_ok(int(run.crowns) == 160 and run.pool.is_empty() and s._shelf.items.size() == 8, "my own shop opens with 160 crowns and 8 buildings (%d, %d)" % [int(run.crowns), run.pool.size()])
+		_ok(int(run.crowns) == 120 and run.pool.size() == 1 and s._shelf.items.size() == 8, "my own shop opens with 120 crowns, my commander's building and 8 buildings (%d, %d)" % [int(run.crowns), run.pool.size()])
 		if p == 0:
 			var stocks := {}
 			for r in main.coop.coop.runs: if r.get("shop") != null: stocks[str(r.shop.items.map(func(x): return x.id))] = true
@@ -333,7 +345,7 @@ func _start_shop() -> void:
 		spent += price
 		s = main.screen
 		_ok(main.screen_name == "start_shop" and s._shelf.sel == i, "a co-op buy keeps my shop and its place")
-		_ok(int(main.run.crowns) == 160 - spent and main.run.shop.items[i].sold, "only my own buys cost me crowns (%d left, %d spent)" % [int(main.run.crowns), spent])
+		_ok(int(main.run.crowns) == 120 - spent and main.run.shop.items[i].sold, "only my own buys cost me crowns (%d left, %d spent)" % [int(main.run.crowns), spent])
 		return
 	var b := find_button(s, "Begin run")
 	_ok(b != null and not b.disabled, "the co-op shop can begin")

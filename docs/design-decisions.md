@@ -261,7 +261,10 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 
 ## Run structure
 - Before a run: choose a commander and a difficulty tier.
-- Commander gives a passive bonus, a unique building, and changes the tower. First playable version has 1 to 2 commanders.
+- Commander gives a passive bonus, a unique building, and changes the tower and the shape of the base. Four of them (Evan, 2026-12-23: "Yes, draft four", then "Build all 4" to Claude's drafts of Magra Thousand-Tents, Ser Odrane, Ilvane Towersong and Hadrum the Patient). What each does, and how it is built: `docs/run-layer.md`, "Commanders".
+  - All four can be chosen from a player's first run (Evan, 2026-12-23: "All 4 open first run").
+  - Each climbs the five difficulty tiers separately (Evan, 2026-12-23: "Separate climbs"): all four start at Normal, and a win opens the next tier for the one who led.
+  - Demo defaults, not decisions: the names and numbers; Magra is chosen the first time, then the one who led last; tiers opened before there were commanders open none for them (the old numbers stay in the file); in co-op each player picks one in the room, two may pick the same, and the shared tower stays the usual one.
 - Start: a starting shop (see Starting shop below).
 - Normal battle win: choose ONE of a 1 of 3 building or a 1 of 3 upgrade (a head start) for buildings you own. Relics are not offered on normal wins, so relics keep a cost.
 - Relics come only from elites, shops and the mid-run boss. There is no limit on how many you can hold.
@@ -323,7 +326,7 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
     4. Weary Champions: from the mid-run boss on, the unit building that dealt the most damage sits out your next battle, the last boss's included. Never your only unit building.
     5. Twin Crowns: the last boss has both boss rules, in both phases of the fight.
   - Runs won by the test bot, the same 152 seeds each, on dd13433 (twists, the Ashen Warlord and the Thrown Gauntlet in): Normal 44%, then 43, 44, 27, 18 and 13% on tiers 1 to 5. Shares this size move about 4 points either way by chance, so tiers 1 and 2 are as hard as Normal for the bot.
-  - Demo defaults, not decisions: New run goes straight to the starting shop until the first win; after it, a Difficulty screen asks, with the tier you chose last already picked. A locked tier shows its rule. Someone who won a run before the tiers came starts with tier 1 open. Co-op runs have no tiers yet and open none.
+  - Demo defaults, not decisions: New run opens one screen for the commander and the tier, with the ones you chose last already picked (until 2026-12-23 it went straight to the starting shop before the first win). A locked tier shows its rule. Co-op runs have no tiers yet and open none.
   - Tier progress is saved with the run save, in the Steam cloud when there is one.
 
 ## Platform and presentation

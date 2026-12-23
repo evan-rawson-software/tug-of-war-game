@@ -175,6 +175,54 @@ func _run() -> void:
 		ok(ctl.side().placed.size() > 0 and ctl.side().placed[-1].level == 3 and ctl.info().stats == before, x[0] + ": the hand shows its numbers at level 3 (%s, then %s)" % [before, ctl.info().stats])
 		ctl.sell()
 
+	# the commanders: each battle shows what theirs changes, where the player reads it
+	var led := func(id: String, ids: Array) -> void:
+		var x: Dictionary = Ctl.sample_setup(7)
+		x.playerIds = ids; x.opts.player = {"tagBonus": {}, "rules": {"commander": id}, "towerHp": 0, "towerDmg": 0, "head": {}}
+		s.start(x, {"record": {}}); ctl.side().gold = 900.0; ctl.deselect()
+	var tip_of := func(n: String) -> String: return str(hud.command(n).get_meta("tip", ""))
+	var put := func(id: String) -> Object:
+		ctl.pick_card(id)
+		ctl.place_at(ctl.ok_cells().keys().map(func(c): return ctl.anchor_for(c.x, c.y)).filter(func(a): return Sim.canPlace(ctl.side(), GD.DEF[id], a.x, a.y, 0))[0])
+		ctl.deselect(); hud.refresh()
+		return ctl.side().placed[-1]
+	led.call("magra", ["c_muster", "h_fire", "e_earth"]); await frames()
+	var full: float = GD.DEF.h_fire.cost
+	ok(ctl.price(GD.DEF.h_fire) == roundf(full * 0.75) and tip_of.call("Card_h_fire").contains("25% less"), "Magra: the first building's price is the lower one, and says so (%s)" % ctl.price(GD.DEF.h_fire))
+	ok(tip_of.call("TowerUpgrade").contains("[b]20[/b] damage a shot"), "her tower starts weak (%s)" % tip_of.call("TowerUpgrade"))
+	put.call("c_muster")
+	ok(ctl.price(GD.DEF.h_fire) == full and not tip_of.call("Card_h_fire").contains("less"), "the second costs the full price")
+	ok(tip_of.call("TowerUpgrade").contains("[b]22[/b] damage a shot"), "and her tower has grown")
+	led.call("odrane", ["c_dais", "h_fire"]); await frames()
+	ok(tip_of.call("Card_h_fire").contains("level 2") and tip_of.call("TowerUpgrade").contains("two at once"), "Odrane: cards arrive at level 2, the tower shoots two")
+	ok(s.board._soon(ctl.side()).size() == 1, "one tile opens next round")
+	Sim.place(ctl.st, 0, "c_dais", 1, 2, 0); Sim.place(ctl.st, 0, "h_fire", 1, 3, 3)
+	ctl.deselect(); ctl.select_building(ctl.side().placed[-1].uid)
+	ok(Sim.champions(ctl.side()).size() == 1 and ctl.info().stats.contains("Champion " + GD.DEF.h_fire.unit.name), "the spawner beside his Dais shows its champion (%s)" % ctl.info().stats)
+	led.call("hadrum", ["c_cradle", "h_fire"]); await frames()
+	ctl.pick_card("c_cradle")
+	ok(ctl.info().chips[0].t.contains("Wakes in round 3") and tip_of.call("Card_c_cradle").contains("Wakes in round 3"), "Hadrum: the Cradle says when it wakes")
+	var cradle = put.call("c_cradle")
+	ok(s.board._waits.has(cradle.uid) and s.board._waits[cradle.uid].text == "Zzz", "and sleeps on the board")
+	ctl.st.round = 2; ok(ctl.wakes(cradle.def) == 3 and ctl.hint_line().contains("Nothing defends"), "a sleeping Cradle defends nothing")
+	ctl.st.round = 3; s.board.sync()
+	ok(ctl.wakes(cradle.def) == 0 and not s.board._waits.has(cradle.uid) and ctl.hint_line() == "", "in round 3 it is awake")
+	ctl.st.round = 4; ok(ctl.wakes(cradle.def) == 6, "then it sleeps until round 6")
+	led.call("ilvane", ["c_spire", "h_fire", "o_fire", "e_earth"]); await frames()
+	ok(ctl.tower_side().towerEl == "Fire" and not ctl.picking_element() and ctl.hint_line() == "", "Ilvane: the tower has the element she brings most of, and nothing asks for one")
+	var spire = put.call("c_spire")
+	ok(ctl.as_here(spire.def).element == "Fire" and s.board.models[spire.uid].key.ends_with("Fire"), "her Spire is of it too")
+	hud.command("TowerElement").pressed.emit(); await frames()
+	ok(ctl.picking_element() and hud.tower_pick.visible and all_text(hud.tower_pick).contains("×2"), "a button of its own opens the pick, with how many she brings of each")
+	hud.command("ElementStorm").pressed.emit(); await frames()
+	ok(ctl.tower_side().towerEl == "Storm" and not ctl.picking_element() and s.board.models[spire.uid].key.ends_with("Storm"), "the tower and the Spire change together")
+	ok(ctl.side().counts.get("Storm", 0) == 1, "the tower doesn't count before level 5")
+	ok(tip_of.call("TowerUpgrade").contains("Counts as Storm at level 5"), "and its button says so")
+	hud.command("TowerElement").pressed.emit(); await frames(1); hud.command("Deselect").pressed.emit(); await frames(1)
+	ok(ctl.tower_side().towerEl == "Storm" and not ctl.picking_element(), "Keep keeps it")
+	ctl.st.round = 2; hud.refresh()
+	ok(hud.command("TowerElement") == null, "from round 2 it stays")
+
 	# f) where the lists float; i) the enemy's gold mine
 	s.start(Ctl.sample_setup(7), {"record": {}}); await frames()
 	for x in [["h_fire", 1, 1], ["e_earth", 2, 3], ["o_earth", 4, 3]]:

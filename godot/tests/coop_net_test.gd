@@ -182,6 +182,9 @@ func _player() -> void:
 	session.ended.connect(func(text): _finish("ended: " + text))
 	session.failed.connect(func(text): errors.append("failed: " + text); _finish("failed"))
 	var port := int(arg("--port", "24700"))
+	var leads: Array = Run.COMMANDERS().map(func(c): return c.id)
+	if p < 2: session.lead(leads[(p + 2) % 4])   # the others pick nobody
+	session.view_changed.connect(func(v): for i in n: if v.coop.leaders[i] != (leads[i + 2] if i < 2 else leads[0]): errors.append("player %d leads with %s" % [i, v.coop.leaders[i]]))
 	if p == 0:
 		session.seed_override = seed_v * 1000003
 		session.lobby_changed.connect(_host_lobby)
@@ -264,6 +267,9 @@ func _choose(v: Dictionary) -> Array:
 			if rng.randf() < 0.5:
 				for i in v.shop.items.size():
 					var it = v.shop.items[i]
+					if it.kind == "retune":
+						for e in v.pool: if Run.canRetune(v, i, e.key, "Storm"): return ["shopRetune", [i, e.key, "Storm"]]
+						continue
 					if not it.sold and float(v.crowns) >= float(it.price): return ["shopBuy", [i]]
 			return ["leave", []]
 		"event":

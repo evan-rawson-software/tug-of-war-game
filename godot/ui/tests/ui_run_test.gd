@@ -116,7 +116,7 @@ func _go() -> void:
 func no_echo_words(where: String) -> void:
 	for n in root.find_children("*", "Control", true, false):
 		for t in [n.get("text"), n.tooltip_text]:
-			ok(t == null or not str(t).to_lower().contains("echo"), "%s speaks of Echoes: %s" % [where, t])
+			ok(t == null or not str(t).to_lower().replace("echoing note", "").contains("echo"), "%s speaks of Echoes: %s" % [where, t])
 
 # the save as it was while Echoes were on: one on every normal stop. Continue must bring back the map without them
 func old_save_with_echoes() -> void:
@@ -259,6 +259,12 @@ func play_run(r: int) -> void:
 						if not room:
 							ok(float(main.run.crowns) == c0 and main.screen.bag.new_id == items[i].id, "with no room nothing is paid and the building waits")
 							break
+						if items[i].kind == "retune" and main.screen_name == "retune":   # Ilvane: which building, which element
+							var e: Dictionary = Run.entry(main.run, main.screen._keys[0])
+							var to: String = GD.ELEMENTS.filter(func(t): return t != e.element)[0]
+							main.screen._set_pick({"key": e.key, "axis": "element", "tag": to})
+							find_button(main.screen, "Change").pressed.emit(); await frames(2)
+							ok(e.element == to and main.screen_name == "shop", "the building changes its element")
 						ok(float(main.run.crowns) == c0 - price, "buying takes the price")
 						bought = true
 						break
@@ -288,7 +294,7 @@ func play_run(r: int) -> void:
 					if s._shelf: s._shelf.activated.emit(0)
 					else: find_button(s, "Leave").pressed.emit()
 				else:
-					var p = run.pool[0]
+					var p = run.pool.filter(func(e): return e.id != "c_spire")[0]   # its element is the tower's
 					s._set_pick({"key": p.key, "axis": "element", "tag": null}); await frames(2)
 					var tag := "Fire" if p.element != "Fire" else "Frost"
 					main.screen._set_pick({"key": p.key, "axis": "element", "tag": tag}); await frames(2)

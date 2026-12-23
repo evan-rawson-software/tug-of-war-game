@@ -36,14 +36,29 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Enemies: preset themed pool per encounter; pool of 3 buildings early, 4 for the mid-run boss, 6 later, 8 for elites and the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
 - Tower between battles: life and in-battle upgrades reset; shop upgrades raise its starting stats.
 
-- Difficulty tiers (`RUN.TIERS`): `Run.newRun(seed, tier)` begins a run on one, `run.tier` keeps it, and `Run.tierRule(run, id)` gives a rule when the run has it. The map and the first shop stay what the seed makes them. The rules are in `docs/design-decisions.md`, under Meta progression. `run.resting` is the key of the building that sits out the next battle, `run.bag.rubble` the tiles under rubble, `node.enemy.relic` what an elite carries. What a player has opened is kept by `godot/ui/core/progress.gd`.
+- Difficulty tiers (`RUN.TIERS`): `Run.newRun(seed, tier, commander)` begins a run on one, `run.tier` keeps it, and `Run.tierRule(run, id)` gives a rule when the run has it. The map and the first shop stay what the seed makes them. The rules are in `docs/design-decisions.md`, under Meta progression. `run.resting` is the key of the building that sits out the next battle, `run.bag.rubble` the tiles under rubble, `node.enemy.relic` what an elite carries. What a player has opened with each commander is kept by `godot/ui/core/progress.gd`.
 
 ## Not built (undecided in detail; questions for the owner)
 
-- Commanders (passive, unique building, tower change) and choosing one before a run.
 - Account experience and building unlocks.
 - Boss mechanics beyond the two boss rules, Swarm Lord and Last Stand, and the last boss's second phase.
 - Everything under "Decided, not built yet" in `docs/design-decisions.md`: the grid inventory and the two new factions.
+
+## Commanders
+
+Four, chosen before a run beside the difficulty (`godot/ui/screens/commander.gd`). `RUN.COMMANDERS` holds their numbers and words, `COMMANDER_BUILDINGS` the building each one brings. Names and numbers are Claude's; the decisions are in `docs/design-decisions.md`, under Run structure.
+
+| | Passive | Building | Tower | Base |
+|---|---|---|---|---|
+| Magra Thousand-Tents | The first building placed each round costs 25% less, upgrades 25% more | Mustering Field: a Clansman for every 2 buildings in the base, up to 5 | 10 less damage, 2 more for each building in the base | 21 tiles across the whole width, 4 more a round |
+| Ser Odrane | Buildings arrive a level higher | Champion's Dais (aura): the strongest spawner it touches sends one champion with the health and damage of its whole group | Shoots two enemies, each for 35% less | 15 tiles, 1 more a round, 25 at most |
+| Ilvane Towersong | At each market one building's element can be changed, for 40 crowns | Singing Spire: every 6th hit calls a tower shot onto the same enemy; always of the tower's element | Has the element she brings most of from round 1 (another can be picked until that round starts), counts as a building of it from level 5; 1,000 less life | A star of 25 tiles, 3 more a round |
+| Hadrum the Patient | Income starts 15 lower and grows by 10 a round instead of 5 | Titan's Cradle: a Stone Titan every 3rd round, each 30% stronger | 1,000 more life, a third less damage | Two halls of 12 tiles with rock between, dug out 3 a round |
+
+- `run.commander` is the id; runs from before there were any, and training runs, have none and play as they did. The starting shop has 120 crowns instead of 160, because the building is already in the inventory. It may be sold, and is never offered again.
+- Rules: `Run.arriveUp`, `Run.startCrowns`, `Run.shopRetune`; in battle `side.cmd`, `Sim.cost`, `upgradeCost`, `baseIncome`, `towerPower`, `champions`, `sleeps`, `elementIn`, `canRetune`. `GD.base_of` gives a base's tiles in the order they open. Tight Quarters opens the usual nine first; a Ley Line opens the tiles on its side first.
+- Where one shows: the portrait at the left end of the top bar (what they change on hover, focus or tap), the end of a run, Run history, and in battle only where a rule changes something you read (Magra's first price in green, the tower's tooltip, Ilvane's Element button in round 1, Zzz over a sleeping Cradle). `godot/ui/core/commander_ui.gd` draws them all; portraits are `godot/ui/commanders/<id>.webp`, and a crest stands in for a missing one.
+- Changing what a commander says: `text`, `towerText` and `baseText` in the data. Pictures: `godot/ui/tools/commander_shots.gd`.
 
 ## Battle twists
 
@@ -211,6 +226,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
 | A player who leaves | Plays on by itself | Their base keeps its buildings and units; at run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring their first six buildings |
 | Rejoining | Not possible | A player who leaves can't come back into that run |
+| Commanders | One for each player | Picked in the room (the one you led with last, or Magra, until you do); two players may pick the same. Passive, building and base are each player's own, the shared tower stays the usual one. The room passes the picks with its lobby messages (`llead`) |
 | Saving | None | A co-op run lives on the host's copy: closing it ends the run for everyone; nothing is saved |
 | Quitting a co-op battle | Leaves the room | There is no "counts as a loss" quit in co-op |
 | Fast speed | Off | The speed button is hidden in co-op battles |

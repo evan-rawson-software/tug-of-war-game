@@ -45,6 +45,7 @@ func _go() -> void:
 	main.chronicle.path = "user://commander_shots/chronicle.json"
 	root.add_child(main)
 	main.chronicle.clear_all()
+	main.progress.load_from(steam, main.chronicle.store)
 	await create_timer(0.4).timeout
 	var P = main.progress
 	if want("first"):
