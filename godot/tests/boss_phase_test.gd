@@ -16,6 +16,7 @@ func run() -> bool:
 	_the_report()
 	_ashfall()
 	_ashfall_co_op()
+	_test_player_builds_on()
 	return true
 
 func battle(phase: String, rule := "") -> void:
@@ -158,6 +159,20 @@ func _ashfall() -> void:
 	break_gate()
 	ok(you.burnt == null and you.placed.size() == 1, "nobody faces him without units")
 	ok(foe.burnt == null, "a base that did no damage loses nothing")
+
+# the test player builds around another building once Ashfall took the one it led with (it used to stop building, and lost)
+func _test_player_builds_on() -> void:
+	var bot = load("res://godot/bots/smart_bot.gd").new()
+	var ids := ["h_fire", "o_earth", "e_storm"]
+	st = Sim.newBattle(ids, Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}})
+	you = st.sides[0]; foe = st.sides[1]
+	put(0, ids)
+	var lead: Sim.Building = you.placed.filter(func(b): return is_same(b.def, bot.carry_def(ids)))[0]
+	lead.dmgDone = 900.0
+	break_gate()
+	you.gold = 500.0
+	bot.build(st, ids)
+	ok(is_same(you.burnt, lead) and you.gold < 300.0, "the test player builds on without the building that burned (%d of 500 gold left)" % you.gold)
 
 # in co-op every player's base has its own fire
 func _ashfall_co_op() -> void:
