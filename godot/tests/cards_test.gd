@@ -372,6 +372,9 @@ func _sheets() -> void:
 		if b.get("unit") != null:
 			var name_: int = at.call(CT.unit_lead(b))
 			ok(CT.unit_lead(b).ends_with(b.unit.name) and name_ >= 0 and name_ < ability, b.id + ": the unit's name does not come before its ability")
+			# Evan, 2026-12-23: "it is hard to tell what the damage and armor types of the units spawned by the building are"
+			for t in [[b.unit.dt, CT.dmg_tip(b.unit.dt)], [b.unit.at, CT.arm_tip(b.unit.at)]]:
+				ok(all.any(func(n): return n is HBoxContainer and n.tooltip_text == t[1] and n.get_child(0).texture != null and n.get_child(1).text == t[0]), "%s: the sheet does not name %s beside its icon" % [b.id, t[0]])
 		# the two paths in one row, "or" between them (upgrade paths: Evan, 2026-12-19, at level 4 in battle you pick path A or B)
 		var row: Array = sheet.find_child("Paths", true, false).get_children().filter(func(n): return n is HBoxContainer)
 		var parts: Array = row[0].get_children() if row.size() == 1 else []

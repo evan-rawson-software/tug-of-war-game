@@ -724,8 +724,6 @@ func info() -> Dictionary:
 func card_unit(def: Dictionary) -> Dictionary:
 	return Sim.twisted(side(), Sim.arrivalUnit(def.unit, 1 + head_start(def.id)))
 
-# a unit's numbers behind their icons, its armor type after its health and its damage type after its damage; hovering one
-# says what it is
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average
 func _roll_num(t: String, def: Dictionary, k: int) -> String:
 	var rl = def.get("roll")
@@ -733,6 +731,8 @@ func _roll_num(t: String, def: Dictionary, k: int) -> String:
 	var r: int = mini(5, Run.rollRank(rl)) if k == 2 else Run.statRank(rl[k])
 	return t if r == 2 else "[color=#%s]%s[/color]" % [Color(RollMark.COLS[r]).lightened(0.18).to_html(false), t]
 
+# a unit's numbers behind their icons, its armor type after its health and its damage type after its damage; hovering one
+# says what it is
 func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	var out := []
 	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],

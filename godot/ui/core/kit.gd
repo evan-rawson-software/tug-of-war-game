@@ -300,15 +300,18 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		who.add_child(rich(bb, "InkRich"))
 		row.add_child(who)
 		v.add_child(row)
-		var st := HFlowContainer.new()
-		st.add_theme_constant_override("h_separation", 18); st.add_theme_constant_override("v_separation", 6)
+		# health, its armor and range over damage, its type and speed
+		var st := GridContainer.new()
+		st.name = "Stats"
+		st.columns = 3
+		st.add_theme_constant_override("h_separation", 20); st.add_theme_constant_override("v_separation", 6)
 		st.mouse_filter = Control.MOUSE_FILTER_PASS
 		var rl = def.get("roll")
-		st.add_child(hbox(12, [rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)),
-			chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at))]))
-		st.add_child(hbox(12, [rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)),
-			chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt))]))
+		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
+		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
+		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
 		v.add_child(st)
 	else:
