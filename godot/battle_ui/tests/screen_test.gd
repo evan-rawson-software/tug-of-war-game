@@ -35,6 +35,7 @@ func _run() -> void:
 	var co: Dictionary = Ctl.sample_setup(13)
 	co.opts["coop"] = [{"ids": ["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]
 	fails += await _battle(co, 13, true)
+	fails += await _boss_row(Ctl, Sim)
 	if catch.errors.size():
 		for e in catch.errors.slice(0, 12): print("ERROR ", e)
 		fails += catch.errors.size()
@@ -168,6 +169,23 @@ func _short_report(ctl) -> int:
 	if not bar.visible: print("FAIL: the short report doesn't scroll"); bad = 1
 	elif bar.get_global_rect().position.x - cols.get_global_rect().end.x < 8: print("FAIL: the report's scroll bar touches its last column"); bad = 1
 	vp.free()
+	return bad
+
+# once he has come out of his gate, the last boss has a row of his own beside his buildings
+func _boss_row(Ctl, Sim) -> int:
+	var setup: Dictionary = Ctl.sample_setup(5)
+	setup.opts.enemy = {"rules": {"warlord": true}}
+	var ctl = Ctl.new()
+	ctl.start(setup, {})
+	Sim.gateBreaks(ctl.st)
+	ctl.st.phase = "over"; ctl.st.winner = 1
+	var rep = load("res://godot/battle_ui/battle_report.gd").new()
+	root.add_child(rep)
+	rep.open(ctl, true)
+	await process_frame
+	var bad := 0
+	if not rep.find_children("*", "Label", true, false).any(func(l): return l.text == ctl.st.lord.name and l.get_parent() is HBoxContainer): print("FAIL: the report has no row for the last boss"); bad = 1
+	rep.free()
 	return bad
 
 func _key(scr, code: int) -> void:
