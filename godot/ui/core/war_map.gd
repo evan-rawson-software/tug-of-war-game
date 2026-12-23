@@ -276,6 +276,10 @@ func _stop(id: int) -> void:
 	if tw != null and s != "done":
 		var w := Vector2.ONE * (50.0 if r > 40 else 43.0)
 		draw_texture_rect(Icons.twist(tw.id, 96), Rect2(p + Vector2(r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
+	var dare = Run.dareAt(_d.run, _node[id]) if _d.get("run") != null else null   # and a dare's, on the other one
+	if dare != null and s != "done":
+		var w := Vector2.ONE * (56.0 if r > 40 else 48.0)
+		draw_texture_rect(Icons.dare(dare.id, 96), Rect2(p + Vector2(-r, -r) * 0.72 - w / 2, w), false, Color(1, 1, 1, a))
 	if s == "done": _tick(p + Vector2(r * 0.72, r * 0.68), 12)
 
 func _tick(p: Vector2, r: float) -> void:

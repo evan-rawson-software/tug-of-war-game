@@ -558,7 +558,7 @@ func start_battle(keys: Array) -> void:
 	var rec := EchoStore.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type,
 		"tier": s.enemy.get("tier"), "strength": EchoStore.strength(run), "training": false}, s)
 	save_run()   # inBattle is set: leaving now counts as a loss on Continue
-	_battle_info = {"node": n, "loadout": s.playerIds.duplicate(), "rec": rec}
+	_battle_info = {"node": n, "dare": Run.dareAt(run, n) != null, "loadout": s.playerIds.duplicate(), "rec": rec}
 	var tune := "boss" if n.type == "boss" else "battle"
 	if ResourceLoader.exists(BATTLE_SCENE) and not force_standin:
 		var ps: PackedScene = load(BATTLE_SCENE)
@@ -628,7 +628,7 @@ func _on_battle_finished(won: bool, record = null) -> void:
 	if not Run.finishBattle(run, won, foe, mine):
 		go(); return
 	var done = EchoStore.finish(rec, won)
-	if done != null and EchoStore.on and Run.twist(info.get("node", {})) == null:   # a base built under a battle twist is no Echo
+	if done != null and EchoStore.on and Run.twist(info.get("node", {})) == null and not info.get("dare", false):   # a base built under a battle twist or a dare is no Echo
 		echo_store.upload(done)
 	var crec = rec
 	if summary != null:

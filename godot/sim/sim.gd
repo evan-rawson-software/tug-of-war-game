@@ -402,6 +402,7 @@ class SideState:
 	var rules = {}
 	var twists = {}      # the battle's twists (twists.gd): id -> its numbers
 	var head = {}
+	var dare = null       # the dare this player took on this battle (GD.RUN.EVENTS)
 	var scout: Array = []
 	var trophies: int = 0
 	var overclocked: bool = false
@@ -609,11 +610,11 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 	GD.ensure()
 	var extra: Array = opts.get("coop", [])
 	var n = 1 + extra.size()
-	var sides = [newSide(0, playerIds), newSide(1, enemy.pool if truthy(opts.get("echo")) else enemyDeck(enemy.pool))]
+	var sides = [newSide(0, playerIds), newSide(1, enemy.pool if truthy(opts.get("echo")) or truthy(enemy.get("mirror")) else enemyDeck(enemy.pool))]
 	for k in extra.size():
 		var c = extra[k]
 		sides.append(newSide(2 + 2 * k, c.ids))
-		sides.append(newSide(3 + 2 * k, enemyDeck(c.enemy.pool)))
+		sides.append(newSide(3 + 2 * k, c.enemy.pool if truthy(c.enemy.get("mirror")) else enemyDeck(c.enemy.pool)))
 	var ai = {"delay": 1, "mistake": 0.15}
 	ai.merge(opts.get("ai", {}), true)
 	var st = {
@@ -622,7 +623,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)),
-		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "twists": Twists.rules(opts.get("twists", [])), "scorchT": 0.0,
+		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", [])), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
 	}
 	sides[1].foe = enemy
@@ -648,6 +649,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		s.peak = x.get("peak")
 		s.head = (x.get("head") if x.get("head") != null else {}).duplicate()
 		s.rules = (x.get("rules") if x.get("rules") != null else {}).duplicate()
+		s.dare = x.get("dare")
 	for s in sides:
 		s.twists = st.twists
 		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
@@ -1489,6 +1491,12 @@ static func startRound(st: Dictionary) -> bool:
 			var g = summon(st, si, "greaterDemon", front, null)
 			if g != null:
 				g.sf = "Demons"
+		# the event The Headsman's Purse: he comes once, with the health the run gave him
+		if truthy(side.rules.get("headsman")) and st.round == int(C("headsmanRound")):
+			var h = summon(st, si, "headsman", 4.0 if tm == 0 else C("laneLen") - 4, null, 0.0)
+			if h != null:
+				h.maxHp = float(side.rules.headsman)
+				h.hp = h.maxHp
 	palRefresh(st)
 	for u in st.units.duplicate():
 		if u.dead or not truthy(u.traits.get("volley")):
@@ -1673,7 +1681,7 @@ static func credit(as_: SideState, u: Unit, d: float) -> void:
 	var b = byUid(as_, u.src) if u.src else null
 	if b != null:
 		b.dmgDone += d
-	elif u.lord: u.dmgDone += d
+	elif u.lord or not u.src: u.dmgDone += d
 	if u.sup == null or not u.sup.size():
 		return
 	var raw = 0.0
@@ -2752,6 +2760,15 @@ static func _addTally(t: Dictionary, x: Dictionary) -> void:
 	t.n += x.n
 
 static func endRound(st: Dictionary) -> void:
+	# the event The Burning Hourglass: your tower burns down, and can fall to it
+	var hot: SideState = st.sides[0]
+	if truthy(hot.rules.get("hourglass")):
+		hot.towerHp = maxf(0.0, hot.towerHp - hot.towerMaxHp * float(hot.rules.hourglass))
+		if hot.towerHp <= 0.0:
+			st.burned = true
+			st.phase = "over"
+			st.winner = 1
+			return
 	for side in st.sides:
 		var si: int = side.idx
 		var lines = [["Base income", baseIncome(st.round)]]

@@ -21,7 +21,16 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
-- The Thrown Gauntlet (Evan, 2026-12-23: "I like the thrown gauntlet but not the others"; name by Claude): an event to accept or leave. Your next battle is an elite, on every way from here, and winning it gives 2 of its 3 relics. A run meets it at most once, never right before a boss, and not in co-op, where the map is the team's. `RUN_CFG.eventWeights` says how often it comes; 0 takes it out. Four more were drafted and turned down: The Twin Vow, The Moneylender's Key, The Grim Recruiter and The Bone Toll.
+- Dares (`RUN.EVENTS`): events with a harder next battle for a bigger prize, to accept or leave. The Thrown Gauntlet came first (Evan, 2026-12-23: "I like the thrown gauntlet but not the others"), then four more like it ("Yes, draft a few", then "All four"). Names by Claude; the prizes are first guesses.
+  - The Thrown Gauntlet: that battle is an elite; win and take 2 of its 3 relics.
+  - The Oath of Three: you choose three of your buildings, one of them a spawner, and only they fight; win and each starts every battle a level higher (up to `headMax`). If they were all sold on the way, or no spawner is left, the oath is void.
+  - The Glass Duel: the enemy has your own deck as you bring it, with your copies, rolls, head starts and relics, behind its usual tower and with its usual wits; win and take a true copy of one of your buildings.
+  - The Headsman's Purse: a giant champion joins the enemy in round 3; win and take one of three Gold buildings.
+  - The Burning Hourglass: your tower loses a tenth of its full life at the end of every round, so the tenth is the last; win and earn 120 crowns.
+  - A dare's prize comes on top of the battle's usual reward (after an elite's relic, before the building or upgrade). It can lie on an elite or under a battle twist; both count. A run has one dare at a time and meets each at most once, never when the next battle is a boss. A loss costs what any loss does, and the dare is over.
+  - `run.dare` is the one taken: `id`, `stops` (where that battle can be: the next one on every way from here), `keys` (the Oath) and `was` (what the Gauntlet's stops were, so the ones you don't take go back). Its red badge is on those stops and in their pop-up, and its chip stands under the round in battle.
+  - Co-op: only the Oath and the Duel, each for the player who took it, because the others change the whole team's battle.
+  - `RUN_CFG.eventWeights` says how often each comes; about half of the events are dares.
 - Relic offers lean (in since 2026-12-23): 2 of the 3 relics after an elite or the mid-run boss, and 1 of a market's 2, are drawn by how many different buildings you own of the relic's faction or element (a rule relic counts as 1 when your buildings can use it: an aura for Lattice Compass, a melee spawner for Skyhook Charm, two kinds of spawner for Mixed Ranks Pennant). The last place is open to every relic, and nothing looks at whether a relic would complete a bonus. The first market's cheap rule relic is one your buildings can use.
 - Scouting: every battle node shows the enemy's name, factions and tower life (not its elements or buildings).
 - Enemies: preset themed pool per encounter; pool of 3 buildings early, 4 for the mid-run boss, 6 later, 8 for elites and the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest). Elites and the boss use the sharpest dials.
@@ -81,8 +90,8 @@ run = {
   map: { floors: [[node]] }, at, visited: [nodeId],
   offer,                              // see below, or null
   shop,                               // { items: [{ kind: 'building'|'relic'|'tower', id?, price, sold }] } or null
-  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'bargain', id, title } or null
-  eventsMet?,                         // ids of RUN.EVENTS: the bargains this run has met
+  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'bargain', id, title } (a dare) or null
+  eventsMet?,                         // ids of RUN.EVENTS: the dares this run has met; `dare?` is the one taken
   battles: { won, lost }, result,     // result: null | 'won' | 'lost'
   log: [string]                       // short lines the screens can show ("Lost a life to ...")
 }
@@ -102,7 +111,7 @@ Functions:
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
 - `Run.shopBuy(run, i)`, `Run.shopSell(run, poolKey)`, `Run.sellValue(run, poolKey)`.
-- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; bargain: `{ key: 'yes' }`).
+- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
 - `Run.upgradeNode(run, poolKey)` (a head start).
 - `Run.campChoose(run, 'life'|'head'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'head'` a head start for `poolKey` (refused past `headMax`), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, head, shop }`, which can be chosen now.
 - `Run.leave(run)`: leave a shop, event, upgrade node or the camp back to `map`.

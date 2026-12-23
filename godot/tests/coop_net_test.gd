@@ -244,6 +244,7 @@ func _choose(v: Dictionary) -> Array:
 	match str(v.phase):
 		"reward":
 			if o.get("relics") != null and o.relics.size(): return ["pick", ["relic", rng.randi_range(0, o.relics.size() - 1)]]
+			if o.get("prize") != null: return ["pick", ["prize", rng.randi_range(0, o.prize.size() - 1) if rng.randf() < 0.5 else -1]]
 			var x := rng.randf()
 			if x < 0.15 and o.canSkip: return ["skip", []]
 			if x < 0.4 and o.upgrades.size(): return ["pick", ["upgrade", rng.randi_range(0, o.upgrades.size() - 1)]]
@@ -264,6 +265,7 @@ func _choose(v: Dictionary) -> Array:
 			return ["leave", []]
 		"event":
 			var ev = v.event
+			if ev.kind == "bargain": return ["eventChoose", [{"key": "yes", "keys": v.pool.slice(0, 3).map(func(e): return e.key)}]] if rng.randf() < 0.6 and v.pool.slice(0, 3).any(func(e): return Run.isSpawner(e.id)) else ["leave", []]
 			var key = ev.keys[rng.randi_range(0, ev.keys.size() - 1)]
 			if ev.kind == "retag":
 				var e = Run.entry(v, key)

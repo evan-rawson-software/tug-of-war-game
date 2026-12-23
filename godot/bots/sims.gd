@@ -136,6 +136,10 @@ static func offers(runs: Array) -> Array:
 		for z in l: each.append_array(z.fit)
 		out.append("relics offered, %s: %.0f%% have to do with your buildings, %.0f%% help at once; %.0f%% of %d offers have nothing that helps at once, %.0f%% hold your top tag" % [where,
 			share(each, func(f): return f[0]), share(each, func(f): return f[1]), share(l, func(z): return not z.fit.any(func(f): return f[1])), l.size(), share(l, func(z): return z.top)])
+	for e in GD.RUN.EVENTS:
+		var l := []
+		for x in runs: l.append_array(x.battles.filter(func(b): return b.get("dare", "") == e.id))
+		if l.size(): out.append("%s: %.0f%% of %d won" % [e.name, share(l, func(b): return b.won), l.size()])
 	if met.size(): out.append("events met (taken): " + ", ".join(met.keys().map(func(k): return "%s %d (%d)" % [k, met[k][0], met[k][1]])))
 	return out
 

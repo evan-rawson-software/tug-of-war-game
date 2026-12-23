@@ -4,6 +4,7 @@ extends "res://godot/tests/test.gd"
 
 const Bag := preload("res://godot/run/bag.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
+const RunBot := preload("res://godot/bots/run_bot.gd")
 
 var counts := {}   # how often each choice came up
 var ends := {}
@@ -229,6 +230,15 @@ func _reward(r: Dictionary, g: Value.Rand) -> void:
 		ok(Run.pick(r, "relic", i) and r.relics.size() == n + 1 and id in r.relics and (o.relics == null or o.relicPicks > 0 and o.relics.size() == 2) and r.phase == "reward", "pick a relic")
 		did("eliteRelics")
 		return
+	if o.get("prize") != null:   # a dare's building comes before the usual reward
+		ok(not Run.skip(r) and not (o.buildings.size() and Run.pick(r, "building", 0)), "the prize comes first")
+		var n: int = r.pool.size()
+		var i := g.pick(o.prize.size())
+		var id: String = o.prize[i].id
+		if Run.pick(r, "prize", i): ok(r.pool.size() == n + 1 and r.pool[-1].id == id and o.prize == null and r.phase == "reward", "take the prize")
+		else: ok(Run.Bag.spot(r, id) == null and Run.pick(r, "prize", -1) and r.pool.size() == n and r.phase == "reward", "no room for it: leave it")
+		did("dareBuildings")
+		return
 	if o.kind == "loss": ok(o.buildings.all(func(id): return GD.DEF[id].rarity == "Bronze") and o.upgrades.is_empty(), "a loss offers only Bronze")
 	if o.kind == "midboss" and not o.has("counted"):   # the mid-run boss's prize: a relic (taken above), then a Gold building
 		o.counted = true
@@ -318,8 +328,9 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 	if ev.kind == "bargain":
 		if g.next() < 0.3: ok(Run.leave(r) and r.phase == "map", "leave a bargain")
 		else:
-			ok(Run.eventChoose(r, {"key": "yes"}) and r.phase == "map", "strike a bargain: " + ev.id)
+			ok(Run.eventChoose(r, {"key": "yes", "keys": RunBot.any_three(r, g)}) and r.phase == "map", "strike a bargain: " + ev.id)
 			did("bargains")
+			did(ev.id)
 		return
 	var key: String = ev.keys[g.pick(ev.keys.size())]
 	if ev.kind != "retag":
@@ -373,7 +384,9 @@ func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
 	ok(setup != null, "battle setup")
 	var ids: Array = setup.playerIds
 	var me: Dictionary = setup.opts.player
-	ok(_unique(ids) and ids.size() == keys.size(), "every copy is its own in battle")
+	var dared = Run.dareAt(r, Run.node(r, r.at))
+	if dared != null and dared.id == "oath": es = es.filter(func(e): return r.dare.keys.has(e.key))   # only the three sworn in
+	ok(_unique(ids) and ids.size() == es.size(), "every copy is its own in battle")
 	for i in es.size(): ok(me.head.get(ids[i], 0) == Run.headOf(es[i]), "head starts come into battle")
 	if ids.any(func(id): return "#" in id): did("variantBattles")
 	if me.head.size(): did("headBattles")
