@@ -76,6 +76,7 @@ var _unlocked := {}
 var _t := 0.0
 var _drops := {}                  # uid -> time since it landed (the drop and bounce)
 var _pops := {}                   # uid -> time since it levelled up
+var _ash := {}                    # the building Ashfall took: {node, b, dark: its char, t: since it caught fire, below 0 until burn()}
 var _hops := {}                   # uid -> time since it sent units out
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
 var _marks: Node3D                # the rule relics' markers (gold gems over the buildings they affect, the pennant)
@@ -258,9 +259,15 @@ func sync() -> void:
 	for uid in models.keys():
 		if not seen.has(uid):
 			var n: Node3D = models[uid].node
-			burst(n.position + Vector3(0, 0.3, 0), "sell")
-			n.queue_free(); models.erase(uid)
+			if view_side == null and s.burnt != null and uid == s.burnt.uid and ctl.is_build() and not quiet:
+				_ash = {"node": n, "b": s.burnt, "t": -1.0}   # it stands until burn(), when the camera is back at your base
+			else:
+				burst(n.position + Vector3(0, 0.3, 0), "sell")
+				n.queue_free()
+			models.erase(uid)
 			if _waits.has(uid): _waits[uid].queue_free(); _waits.erase(uid)
+	# someone builds where it burns, or the round begins: it is gone at once
+	if not _ash.is_empty() and (not ctl.is_build() or Sim.tilesOf(_ash.b).any(func(c): return s.cells.has(c))): _ash_gone()
 	_sync_marks(s)
 	_sync_ley(s)
 	# the mine
@@ -296,6 +303,7 @@ func _sync_ley(s) -> void:
 func clear_models() -> void:
 	for uid in models: models[uid].node.queue_free()
 	models.clear()
+	if not _ash.is_empty(): _ash.node.queue_free(); _ash = {}
 	_lit = null
 
 # Classic's tiles: rebuilt each time (tiles unlock between rounds, buildings pave theirs)
@@ -652,6 +660,39 @@ func mine_screen(cam: Camera3D) -> Vector2:
 func _mine_node() -> Node3D:
 	return _slab_mine if BM.art() == "classic" else _mine
 
+# ---------- Ashfall (Sim.ashfall) ----------
+const BURN_TIME := 1.9
+# sets your burnt building alight; false when there is none to show. It blackens, sinks into its own fire and leaves smoke
+func burn() -> bool:
+	if _ash.is_empty() or _ash.t >= 0.0: return false
+	_ash.t = 0.0
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(0.09, 0.05, 0.04, 0.0)
+	_ash.dark = m
+	for x in _ash.node.find_children("*", "GeometryInstance3D", true, false): x.material_overlay = m
+	return true
+
+func ash_screen(cam: Camera3D) -> Vector2:
+	return cam.unproject_position(global_transform * heart(_ash.b.def, _ash.b.rot, _ash.b.x, _ash.b.y, TOP + 0.6)) if not _ash.is_empty() else Vector2.INF
+
+func _ash_gone() -> void:
+	for c in Sim.tilesOf(_ash.b): burst(Vector3(tx(c.x), TOP + 0.1, tz(c.y)), "ash")
+	burst(heart(_ash.b.def, _ash.b.rot, _ash.b.x, _ash.b.y, TOP + 0.3), "coins")
+	_ash.node.queue_free()
+	_ash = {}
+
+func _burning(dt: float) -> void:
+	if _ash.is_empty() or _ash.t < 0.0: return
+	var was: float = _ash.t
+	_ash.t += dt
+	var k: float = _ash.t / BURN_TIME
+	if k >= 1.0: _ash_gone(); return
+	(_ash.dark as StandardMaterial3D).albedo_color.a = clampf(k * 1.5, 0.0, 0.92)
+	if not calm: _ash.node.scale = Vector3(1, lerpf(1.0, 0.3, smoothstep(0.45, 1.0, k)), 1)
+	if int(was / 0.16) == int(_ash.t / 0.16) and was > 0.0: return
+	for c in Sim.tilesOf(_ash.b): burst(Vector3(tx(c.x), TOP + 0.15 + randf() * 0.5 * (1.0 - k), tz(c.y) + 0.15), "fire")
+
 # ---------- life ----------
 func hop_spawners() -> void:
 	if ctl == null: return
@@ -686,6 +727,7 @@ func _process(dt: float) -> void:
 		BM.animate(_ghost, _t, calm)
 		var top := _ghost.position + Vector3(0, _ghost_h + 0.42, 0)
 		_cost.position = top; _coin.position = top
+	_burning(dt)
 	for uid in _waits: _waits[uid].position.y += sin(_t * 4.0) * 0.004
 	if not calm:
 		for g in _marks.get_children():
@@ -739,7 +781,19 @@ func burst(p: Vector3, kind: String) -> void:
 	cp.mesh = qm
 	cp.position = p
 	match kind:
-		"place", "sell", "unlock":
+		"fire":   # one lick of flame, a few of them a second while a building burns
+			cp.amount = 9; cp.explosiveness = 0.2
+			cp.lifetime = 0.6
+			cp.material_override = _spark_mat
+			cp.direction = Vector3(0, 1, 0); cp.spread = 12.0
+			cp.initial_velocity_min = 1.2; cp.initial_velocity_max = 2.8
+			cp.gravity = Vector3(0, 1.2, 0)
+			cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; cp.emission_sphere_radius = 0.3
+			cp.scale_amount_min = 1.4; cp.scale_amount_max = 2.8
+			cp.color = Color("#ff8a2e")
+			var g3 := Gradient.new(); g3.set_color(0, Color(1, 0.9, 0.6, 0.9)); g3.set_color(1, Color(0.8, 0.2, 0.05, 0)); cp.color_ramp = g3
+			var sc3 := Curve.new(); sc3.add_point(Vector2(0, 1.0)); sc3.add_point(Vector2(1, 0.25)); cp.scale_amount_curve = sc3
+		"place", "sell", "unlock", "ash":
 			cp.amount = 14 if kind != "unlock" else 6
 			cp.lifetime = 0.9
 			cp.material_override = _puff_mat
@@ -749,7 +803,7 @@ func burst(p: Vector3, kind: String) -> void:
 			cp.damping_min = 1.5; cp.damping_max = 2.5
 			cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE; cp.emission_sphere_radius = 0.35
 			cp.scale_amount_min = 0.6; cp.scale_amount_max = 1.3
-			cp.color = Color("#d9cbb0") if kind != "sell" else Color("#a89f95")
+			cp.color = {"sell": Color("#a89f95"), "ash": Color("#4a413c")}.get(kind, Color("#d9cbb0"))
 			var g := Gradient.new(); g.set_color(0, Color(1, 1, 1, 0.75)); g.set_color(1, Color(1, 1, 1, 0.0)); cp.color_ramp = g
 			var sc := Curve.new(); sc.add_point(Vector2(0, 0.5)); sc.add_point(Vector2(1, 1.6)); cp.scale_amount_curve = sc
 		"upgrade", "coins":
