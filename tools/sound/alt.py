@@ -370,9 +370,57 @@ ALT2={'launch':[('Slam','One hard wooden blow'),('Sweep','An iron pin, then a ru
 'ui_confirm':[('Tick up','Two ticks, the second higher'),('Stamp','A tick with weight'),('Clink','Small and bright')],
 'ui_back':[('Low tick','One, deeper than the button'),('Tick down','Two ticks, the second lower'),('Flick','A flick of paper')],
 'ui_deny':[('Double tick','Two quick low ticks'),('Locked latch','Iron rattles and holds'),('Thump','One dull thump')]}
+
+# ===== three he turned down twice: other ideas altogether of what the moment is
+def howl_d(r):
+    # the wind that comes with them: it rises and falls like a howl, with no throat in it
+    s=1.15; t=T(s); f=curve(s,[(0,520),(.3,1080),(.6,1020),(s,480)],True)*slow(r,s,9,.05); x=r.standard_normal(n_(s)); y=np.zeros(n_(s)); H=240; w=np.hanning(2*H); F=np.fft.rfftfreq(2048,1/SR)
+    for i in range(0,n_(s)-2*H,H):                                              # air through a gap: noise squeezed around a gliding pitch
+        c=f[i+H]; G=1/(1+((F-c)/(c*.15))**2)+.35/(1+((F-c*2.02)/(c*.25))**2)+.10/(1+((F-c*.5)/(c*.4))**2); y[i:i+2*H]+=np.fft.irfft(np.fft.rfft(x[i:i+2*H]*w,2048)*G)[:2*H]
+    y=nz(y)*np.interp(t,[0,.22,.55,s],[0,1,.75,0])*slow(r,s,7,.2); add(y,rush(r,s,[(0,300),(.3,700),(s,260)],1.,[(0,0),(.25,1),(.6,.5),(s,0)]),0,.35); return air(y,.14,.5,3500)
+def howl_e(r):
+    # their blood is up: a heartbeat, twice, quick and deep
+    s=.95; y=np.zeros(n_(s))
+    for a,g,f in((0,1.,74),(.15,.7,92),(.42,1.1,76),(.56,.75,94)):
+        a+=r.u(0,.006); add(y,thump(r,.2,f*1.5,f*.72,.03,.13,230,1.1),a,g); add(y,burst(r,.16,110,420,.018,.09,2),a,.7*g)
+    return lp(sat(y,2.2),520,2)
+def howl_f(r):
+    # hackles up: jaws snapping all round you, no voice
+    s=.85; y=np.zeros(n_(s)); a=.0
+    for k,g in enumerate((.55,.7,.6,.85,1.)):
+        for d,q in((0,r.u(820,1250)),(r.u(.008,.013),r.u(1500,2100))): add(y,wood(r,.06,q,.018,8,.95),a+d,.75*g)
+        add(y,click(r,.7,2500,11000),a,.22*g); add(y,rush(r,.05,[(0,1400),(.05,3200)],.7,[(0,0),(.045,1),(.05,0)]),max(0,a-.045),.22*g); a+=r.u(.085,.17)
+    return air(sat(y,1.3),.10)
+def loss_d(r):
+    # the fire goes out: a flame sucked away to nothing, then one last ember
+    s=1.5; L=.62; t=T(L); y=np.zeros(n_(s)); x=rush(r,L,[(0,420),(L*.8,1500),(L,3800)],1.,[(0,.1),(L*.9,1),(L,0)]); x*=.6+.4*np.abs(np.sin(np.pi*np.cumsum(np.interp(t,[0,L],[11,34])*slow(r,L,9,.4))/SR)); add(y,x,0,.9)
+    add(y,thump(r,.35,130,44,.03,.26,180,.7),L,.8); add(y,burst(r,.09,300,2600,.001,.04),L,.4); add(y,rush(r,.5,[(0,1500),(.5,500)],.8,[(0,0),(.03,1),(.5,0)]),L+.02,.28); add(y,crackle(r,.5,14,lambda k:np.exp(-k/.25),1200,6000),L+.18,.3); return air(y,.12,.5,3200)
+def loss_e(r):
+    # the tower's crystal breaks: one hard crack and the pieces fall
+    s=1.5; y=np.zeros(n_(s)); add(y,click(r,2.,1500,14000),0,.8); add(y,burst(r,.1,1500,10000,.0004,.045),0,.7); add(y,burst(r,.12,250,1600,.001,.05),0,.5); add(y,metal(r,.3,2600,16,.10,.95,13000),0,.7)
+    for k in range(34):
+        a=(0 if k<9 else .06)+.95*r.random()**2.1*(k>=9); f=np.exp(r.u(np.log(1900),np.log(7200))); g=r.u(.12,.5)*(1-a/1.25); add(y,modes(r,.25,f*np.array([1,1.47,2.09,2.8]),[1,.7,.5,.3],np.array([.12,.09,.07,.05])*r.u(.6,1.5),hard=2.),a,.42*g); add(y,click(r,.5,3500,15000),a,.4*g)
+    return air(y,.13,.5,7000)
+def loss_f(r):
+    # the banner comes down: the pole snaps, the cloth falls in a heap
+    s=1.35; y=np.zeros(n_(s)); add(y,nz(cracks(r,.12,[(0,16,.010,1.),(.035,10,.012,.7)],600,3200,.010,.7)),0,.9); add(y,wood(r,.16,r.u(300,350),.06,10,.85),0,.8); add(y,click(r,1.6,1200,10000),0,.6); add(y,thump(r,.14,190,90,.018,.09,350,.8),0,.5)
+    L=.5; t=T(L); fl=rush(r,L,[(0,1900),(L,650)],1.,[(0,0),(.06,.8),(L*.8,1),(L,0)])*(.35+.65*np.clip(np.sin(2*np.pi*np.cumsum(np.interp(t,[0,L],[15,9])*slow(r,L,8,.3))/SR),0,1)); add(y,nz(fl),.12,.55)
+    a=.12+L; add(y,thump(r,.3,115,48,.035,.2,200,1.),a,.95); add(y,burst(r,.2,180,1500,.006,.13),a,.55); add(y,wood(r,.12,r.u(230,260),.05,8,.7),a+.13,.45); add(y,thump(r,.1,170,95,.02,.06,350,1.),a+.13,.3); return air(y,.11,.4,3200)
+def ui_deny_d(r):
+    # stone dragged a finger's width: it won't move
+    L=.13; y=np.zeros(n_(.18)); x=noise(r,L,lambda t,f:(hump(f,900,.9)+.5*hump(f,2300,.7))*np.clip(t/.006,0,1)*np.clip((L-t)/.03,0,1))*slow(r,L,150,.9); add(y,nz(x),0,.9); add(y,stone(r,.05,r.u(420,500),.018,8),L-.022,.7); add(y,click(r,.8,1200,7000),L-.022,.25); return y
+def ui_deny_e(r):
+    # a spark that dies: fzzt
+    L=.14; t=T(L); y=np.zeros(n_(.18)); add(y,click(r,.7,2500,13000),0,.5); x=rush(r,L,[(0,4200),(L,1100)],.8,[(0,1),(.03,.8),(L,0)])*(.25+.75*(np.sin(2*np.pi*np.cumsum(np.interp(t,[0,L],[95,52])*slow(r,L,40,.2))/SR)>0)); add(y,lp(nz(x),6500,1),0,.85); return y
+def ui_deny_f(r):
+    # a palm on leather: flat and soft
+    y=np.zeros(n_(.16)); add(y,burst(r,.09,220,1500,.0015,.04),0,1.); add(y,burst(r,.04,1500,4500,.0008,.012),0,.35); add(y,thump(r,.09,150,105,.02,.05,500,2.),0,.4); return y
+ALT3={'howl':[('Gust','A cold wind that rises and drops'),('Heartbeat','Their blood is up, two quick beats'),('Jaws','Teeth snapping all round you')],
+'loss':[('Fire goes out','A flame sucked away, then an ember'),('Shatter',"The tower's crystal breaks and falls"),('Banner falls','The pole snaps, the cloth drops')],
+'ui_deny':[('Stone','A block that will not budge'),('Fizzle','A spark that dies'),('Leather','A flat, soft pat')]}
 def atake(n,l,v): return fin(globals()[n+'_'+l](Rng([v+1,sum(map(ord,n+l))])))
 if __name__=='__main__':
     import soundfile as sf,sys,os; os.makedirs('../alt',exist_ok=True)
-    for n in sys.argv[1:] or ALT2:
-        for l in 'abc':
+    for n in sys.argv[1:] or ALT3:
+        for l in 'def' if n in ALT3 else 'abc':
             for v in range(3): sf.write(f'../alt/{n}_{l}_{v}.wav',atake(n,l,v),SR,subtype='PCM_16')

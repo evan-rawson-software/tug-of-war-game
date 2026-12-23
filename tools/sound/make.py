@@ -329,12 +329,13 @@ try:
     import json,os
     TUNED=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'tuned.json')))
 except OSError: pass
-# the nine Evan had made again, and the version he picked for each (alt.py)
+# the ones Evan had made again, and the version he picked for each (alt.py)
 import alt
-PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'a','fall':'b','ui_place':'b','ui_coin':'a','ui_click':'a'}
+PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'a','fall':'b','ui_place':'b','ui_coin':'a','ui_click':'a',
+ 'launch':'b','tower_fall':'c','storm':'a','light':'b','thunder':'c','charge':'a','bless':'c','win':'b','ui_confirm':'b','ui_back':'c'}
 for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
-# the 13 he wants made again: until he picks, the game keeps what it played before (HELD, from the old sound code) or stays silent
-HELD=['launch','storm','light','ui_confirm','ui_back','ui_deny','win','loss']; SILENT=['tower_fall','thunder','howl','charge','bless']
+# three he wants made again: until he picks, the game keeps what it played before (HELD, from the old sound code) or stays silent
+HELD=['loss','ui_deny']; SILENT=['howl']
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,name))]),**({'p':TUNED[name]} if name in TUNED else {})))
 def loud(x):
     y=signal.sosfilt(signal.butter(2,90,'high',fs=SR,output='sos'),x); y=y+.6*signal.sosfilt(signal.butter(1,1800,'high',fs=SR,output='sos'),y); k=n_(.1); return np.sqrt(np.convolve(y**2,np.ones(k)/k).max())
