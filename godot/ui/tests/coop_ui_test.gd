@@ -282,6 +282,13 @@ func _play() -> void:
 			"shop":
 				var items: Array = run.shop.items
 				var bought := false
+				var rb: Button = main.screen.find_child("Reroll", true, false)
+				if rb != null and not rb.disabled and rng.randf() < 0.3:   # each player's own reroll, out of their own crowns
+					var left := int(run.crowns) - int(Run.shopRerollCost(run))
+					rb.pressed.emit()
+					await _wait_for(func(): return main.run.shop == null or int(main.run.crowns) == left)
+					_ok(main.screen_name == "shop" and int(main.run.crowns) == left, "a co-op market reroll")
+					continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
 						main.screen._buy(i); bought = true; break

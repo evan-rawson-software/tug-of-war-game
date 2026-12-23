@@ -4,7 +4,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 
 ## What the run does (from `docs/design-decisions.md`)
 
-- Start: a shop, The Quartermaster (Evan, 2026-12-21, in place of the starting draft): 160 crowns, 8 buildings in stock, one free reroll. You need at least one spawner to begin, and crowns you don't spend come along into the run (Evan, 2026-12-23: "The first shop should not be spend it or lose it", in place of 2026-12-21's "Spend it or lose it"). The first market has two cheap Bronze buildings and one cheap relic (owner's decision after the eighth playtest); you can buy all three deals (owner's decision: "All three").
+- Start: a shop, The Quartermaster (Evan, 2026-12-21, in place of the starting draft): 160 crowns, 8 buildings in stock, one free reroll. You need at least one spawner to begin, and crowns you don't spend come along into the run (Evan, 2026-12-23: "The first shop should not be spend it or lose it", in place of 2026-12-21's "Spend it or lose it"). The first market has two cheap Bronze buildings and one cheap relic (owner's decision after the eighth playtest); you can buy all three deals (owner's decision: "All three"). Measured on 400 test runs with the same seeds: 45.0% won when leftovers were lost, 44.5% when they come along (within 4.9 either way), because the test player spends nearly everything. Told to save about 55 crowns (`keep=0.5` in `sims.gd`), it won 37.5%, so buying early is still the stronger start for it.
 - Branching node map in two acts (Evan, 2026-12-19: "Both"): a mid-run boss stands alone on floor 7, so every path meets it, and the last stop before each boss is a rest site (17 floors). 10 to 12 battles per run, elites, the mid-run boss and the boss included (Evan, 2026-12-19: "2 more" battle floors in act two).
 - Mid-run boss: its own boss rule, rolled from the boss rules and never the final boss's. Beating it pays a relic plus a Gold building; losing it costs a life and gives the normal loss pick, like any battle before the boss.
 - Rest sites (the last stop before each boss, plus one stop on an act two floor, `sideCamps`, so a path has 3): choose one of a life back (up to 3), a free head start (as at the Tempering Anvil, within the head-start cap), or a market.
@@ -52,7 +52,7 @@ Every battle and elite between the mid-run boss and the last boss is fought unde
 | Twist | The rule | What it asks of a build |
 |---|---|---|
 | Tight Quarters | Both bases start with 9 open tiles (3 by 3), then grow by 3 a round as always | Small shapes first |
-| Ley Line | Buildings on the glowing row (the middle one) send units with 40% more damage | Turning shapes so that many touch one row |
+| Ley Line | Buildings on the glowing row send units with 40% more damage. Each battle lights a random row, the same for both sides | Building toward the row, or staying put |
 | Thick Fog | No unit has a range above 7 | Melee and tough casters; ranged units lose their distance |
 | Scorched Ground | Units walking the middle 20 m of the lane lose 4% of their health a second | Flyers and long range |
 | Masons' Strike | Building upgrades cost twice as much | A wide deck and head starts, not one carry |
@@ -65,6 +65,7 @@ A tenth, Crumbling Walls (both towers start with 50% of their life), is built bu
 
 - `godot/sim/twists.gd` deals them: never two alike on one floor or one after the other on a road, and with random numbers of its own, so the rest of a seed's run is the same with or without them. A stop's twist is `node.enemy.modifier`; `Run.twist(node)` gives its name and text.
 - Any battle can have any of them, several at once: `Sim.newBattle(ids, enemy, {"twists": ["fog", "rust"]})`. What each does is in `sim.gd` (`st.twists`, `side.twists`).
+- The Ley Line's row comes from the enemy's seed (`Twists.rules`), so saves and co-op agree on it. Every row can be lit (Evan, 2026-12-23: "Yes, random row"; it was always the middle one). Rows 1 to 5 are open from the first round, row 0 (the back) by round 3, row 6 (the front) only in rounds 5 and 6. The whole row glows, fainter on tiles that are not open yet, so you can plan for it. The enemy and the test player build toward the row and favour upgrades there. Measured in the same 182 second-half battles, share of the test player's damage that comes from the row: 46, 89, 96, 96, 93, 81 and 25% for rows 0 to 6 (19, 30, 57, 63, 31, 13 and 4% when it takes no notice). It won 83% of them, as without a twist; with the middle row always lit, 87%.
 - A stop with an Echo has no twist, because an Echo's base was built under the usual rules, and a battle under a twist is not kept as an Echo. When Echoes come back, decide which of the two a stop gets.
 - `sims.gd twist=fog` plays runs with only that one, `twist=none` with none.
 

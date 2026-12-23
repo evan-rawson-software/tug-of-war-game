@@ -4,6 +4,7 @@ extends "res://godot/tests/test.gd"
 
 const Twists := preload("res://godot/sim/twists.gd")
 const Bot := preload("res://godot/bots/value_bot.gd")
+const Smart := preload("res://godot/bots/smart_bot.gd")
 const Coop := preload("res://godot/run/coop.gd")
 
 func battle(ids: Array, mine := ["h_fire", "h_earth", "o_earth"]) -> Dictionary:
@@ -91,15 +92,7 @@ func _battles() -> void:
 	ok(st.sides[0].unlocked.size() == 9 + 2 * int(GD.CFG.unlockPerRound), "Tight Quarters: the base still grows")
 	Sim.setUnlocked(st.sides[0], 40)
 	ok(st.sides[0].unlocked.size() == int(GD.CFG.gridW * GD.CFG.gridH) and GD.START_CELLS.size() == 25, "Tight Quarters: to the whole base")
-	# Ley Line
-	for si in 2:
-		st = battle(["ley"])
-		st.sides[1].loadout = st.sides[0].loadout; st.sides[1].placed = []; st.sides[1].cells = {}
-		var on := put(st, "h_earth", [1, 3, 0], si)
-		var dmg: float = Sim.effectiveSpec(st.sides[si], on).dmg
-		ok(near(dmg, GD.DEF.h_earth.unit.dmg * (1 + nums("ley").dmg)), "Ley Line: more damage on the row")
-		Sim.sell(st, si, on.uid)
-		ok(near(Sim.effectiveSpec(st.sides[si], put(st, "h_earth", [1, 1, 0], si)).dmg, GD.DEF.h_earth.unit.dmg), "Ley Line: not beside it")
+	_ley_line()
 	# Thick Fog and Rust Moon, on both sides' units
 	st = battle(["fog", "rust"], ["h_fire", "e_storm"])
 	put(st, "h_fire"); put(st, "e_storm")
@@ -147,6 +140,36 @@ func _battles() -> void:
 	for i in 2: ok(st.sides[i].towerHp == plain.sides[i].towerHp * nums("crumble").life and st.sides[i].towerMaxHp == plain.sides[i].towerMaxHp, "Crumbling Walls: both towers start hurt")
 
 # whole battles under each twist end, and come out the same twice (co-op needs that)
+# the Ley Line: its row comes from the enemy's seed, is the same for every side, and both the enemy and the test player build toward it
+func _ley_line() -> void:
+	var dmg: float = GD.DEF.h_earth.unit.dmg
+	var seen := {}
+	for i in 60:
+		var enemy: Dictionary = Sim.rollEnemy(5)
+		enemy.seed = 5000 + i * 77
+		var st := Sim.newBattle(["h_earth"], enemy, {"twists": ["ley"]})
+		var row: int = st.twists.ley.row
+		seen[row] = seen.get(row, 0) + 1
+		var sent: Dictionary = JSON.parse_string(JSON.stringify(enemy))   # as a save or a co-op player gets it
+		ok(Sim.newBattle(["h_fire"], sent, {"twists": ["rust", "ley"]}).twists.ley.row == row, "Ley Line: the same seed lights the same row")
+		if seen[row] > 1: continue
+		for si in 2:
+			var side: Sim.SideState = st.sides[si]
+			ok(side.twists.ley.row == row, "Ley Line: one row for both sides")
+			side.loadout = st.sides[0].loadout; side.placed = []; side.cells = {}
+			Sim.setUnlocked(side, 40)
+			var mine = Smart.spot(side, GD.DEF.h_earth, null)
+			ok(Sim.onLey(side, Smart.ghost(GD.DEF.h_earth, mine)), "Ley Line: the test player builds on row %d" % row)
+			var on := put(st, "h_earth", mine, si)
+			ok(near(Sim.effectiveSpec(side, on).dmg, dmg * (1 + nums("ley").dmg)), "Ley Line: more damage on row %d" % row)
+			Sim.sell(st, si, on.uid)
+			ok(near(Sim.effectiveSpec(side, put(st, "h_earth", [1, 4 if row < 3 else 0, 0], si)).dmg, dmg), "Ley Line: not away from row %d" % row)
+		st.sides[1].placed = []; st.sides[1].cells = {}
+		var at = Sim.aiSpot(st, GD.DEF.h_earth)
+		ok(Sim.onLey(st.sides[1], Smart.ghost(GD.DEF.h_earth, [at.x, at.y, at.z])), "Ley Line: the enemy builds on row %d" % row)
+	ok(seen.size() == nums("ley").rows.size(), "Ley Line: every row comes up")
+	ok(not nums("ley").has("row"), "Ley Line: a battle leaves the game's numbers alone")
+
 func _whole(all: Array) -> void:
 	for t in all:
 		var ends := []
