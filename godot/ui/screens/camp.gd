@@ -38,7 +38,7 @@ func enter(d := {}) -> void:
 		func(): main.show_screen("camp", {"upgrade": true}, true))
 	_trade = _option(row, "Trade", "Market", Icons.badge("shop", 192), "Buy and sell", op.shop, "",
 		func(): main.run_act("campChoose", ["shop"]))
-	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "back")])
+	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "", "back")])
 
 # one of the three choices: the whole box is the button
 func _option(row: Control, node_name: String, title: String, tex: Texture2D, text: String, ok: bool, why: String, fn: Callable) -> Button:

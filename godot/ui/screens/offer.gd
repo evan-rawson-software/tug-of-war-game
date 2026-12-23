@@ -71,7 +71,7 @@ func enter(_d := {}) -> void:
 	main.stage.show_scene("spoils", {"defs": defs}, "offer%d@%s%s" % [int(run.seed), str(run.at), o.kind])
 	var bar := []
 	if o.get("canSkip", false):
-		var sk := _crown(Kit.btn("Skip  +%d" % int(o.skipValue), "", func(): main.run_act("skip"), "back"))
+		var sk := _crown(Kit.btn("Skip  +%d" % int(o.skipValue), "", func(): main.run_act("skip"), "", "back"))
 		sk.set_meta("tut", "rewardSkip")
 		bar.append(sk)
 	action_bar(bar)
@@ -96,7 +96,7 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": w, "columns": mini(n, 5 if n <= 5 else 7), "gap": 22 if n <= 5 else 18})
 	col.add_child(deck_scroll(shelf, n, 7, w, 18) if n > 5 else centered(shelf))
 	main.stage.show_scene("spoils", {"defs": defs.slice(0, 6)}, "prize%s%d@%s" % [o.dare, int(run.seed), str(run.at)])
-	action_bar([Kit.btn("Leave it", "", func(): _pick("prize", -1), "back")])
+	action_bar([Kit.btn("Leave it", "", func(): _pick("prize", -1), "", "back")])
 	_wire()
 
 func _take_prize(i: int) -> void:

@@ -21,7 +21,7 @@ func enter(_d := {}) -> void:
 	_keys = Run.upgradable(run).filter(func(k): return Run.entry(run, k) != null)
 	_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("upgradeNode", [k]))
 	main.stage.show_scene("anvil", {"defs": _keys.map(func(k): return Run.defFor(Run.entry(run, k)))}, "forge%d@%s" % [int(run.seed), str(run.at)])
-	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "back")])
+	action_bar([Kit.btn("Leave", "", func(): main.run_act("leave"), "", "back")])
 
 func default_focus() -> Control:
 	return _shelf.tile(0) if _shelf else null

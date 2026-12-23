@@ -96,6 +96,7 @@ func _go() -> void:
 		await pad_smoke()
 		await pad_overlays()
 		await pad_picks()
+		await pad_back()
 		# the second run wins most of its stand-in battles, so it reaches the mid-run boss and the camp
 		ok(did_mid > 0 and did_camp > 0, "a run played through the mid-run boss and the camp (%d, %d)" % [did_mid, did_camp])
 	# the screens that only open from menus
@@ -1028,6 +1029,29 @@ func pad_picks() -> void:
 	ok(s._shelf.sel == 2, "pad: a ware shows as it is reached")
 	s.bag.grab_focus(); await frames(1)
 	ok(s._shelf.sel == -1 and s.bag.sel == main.run.pool[1].key, "pad: and the piece when the focus comes back to it")
+	root.get_node("GameSettings").pad_mode = false
+	main.to_title(); await frames(3)
+
+# B goes back where a button wears its badge, and nowhere gives up what a stop offers
+func pad_back() -> void:
+	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "camp", "camp_upgrade", "anvil", "smith", "tag", "oath", "history", "retune"]:
+		var s: Control
+		if name in ["history", "retune"]:
+			s = await pad_screen("title" if name == "history" else "shop")
+			if name == "history": main.show_screen("history")
+			else: s._buy(range(main.run.shop.items.size()).filter(func(i): return main.run.shop.items[i].kind == "retune")[0])
+			await frames(3)
+			s = main.screen
+		else: s = await pad_screen(name)
+		var badge := s.find_children("PadGlyph", "", true, false).filter(func(g): return g.is_visible_in_tree() and g.get_parent().get_meta("pad") == "back").map(func(g): return g.get_parent().text)
+		var phase = main.run.get("phase")
+		await pad(JOY_BUTTON_B); await frames(2)
+		var paused: bool = main.top_overlay() != null
+		ok(main.run.get("phase") == phase, "pad: B on %s gives something up" % name)
+		if name == "history": ok(main.screen_name == "title", "pad: B on Run history goes back to the title")
+		elif badge.is_empty(): ok(is_instance_valid(s) and paused == s.can_pause(), "pad: B on %s, without a badge, opens the menu or does nothing" % name)
+		else: ok(not paused and not is_instance_valid(s), "pad: B on %s does what its badge says (%s)" % [name, badge[0]])
+		main.overlays_close_all()
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 

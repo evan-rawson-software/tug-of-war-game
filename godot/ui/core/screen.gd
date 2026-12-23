@@ -91,7 +91,7 @@ func _scrolls(n: Node) -> Array:
 		out.append_array(_scrolls(c))
 	return out
 
-func on_back() -> bool: return false
+func on_back() -> bool: return _press_meta("back")   # only a button that really goes back wears B: never one that gives something up
 func on_main() -> bool: return _press_meta("main")
 func on_alt() -> bool: return _press_meta("alt")
 func on_info() -> bool: return _press_meta("info")

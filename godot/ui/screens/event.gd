@@ -31,7 +31,7 @@ func enter(d := {}) -> void:
 	var col := make_column(10)
 	col.add_child(Kit.ribbon(str(ev.get("title", "Event")), "", "teal"))
 	col.add_child(Kit.spacer(0, 0, true))
-	var leave_btn := Kit.btn("Leave", "", func(): main.run_act("leave"), "back")
+	var leave_btn := Kit.btn("Leave", "", func(): main.run_act("leave"), "", "back")
 	if ev.get("kind") == "bargain":
 		_ok = Kit.btn("Accept", "gold", func(): main.run_act("eventChoose", [{"key": "yes", "keys": _sworn} if ev.id == "oath" else {"key": "yes"}]), "main")
 		_ok.custom_minimum_size = Vector2(300, 76)
