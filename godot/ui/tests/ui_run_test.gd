@@ -470,7 +470,7 @@ func bag_checks() -> void:
 	ok(main.inventory() == null, "pad: B again closes it")
 	gs.pad_mode = false
 	# a reward with no room: Make room, sell one, place it, take it
-	main.run.bag.open = 8     # the first row and three tiles of the second
+	main.run.bag.open = int(Run.Bag.cfg().start[0]) + 3   # the first row and three tiles of the second
 	main.run.pool[0].at = [0, 0, 0]; main.run.pool[1].at = [3, 0, 1]; main.run.pool[2].at = [0, 1, 0]
 	main.run.pool[1].at = Run.Bag._snug(Run.Bag.open_tiles(main.run), {Vector2i(0, 0): 1, Vector2i(1, 0): 1, Vector2i(2, 0): 1, Vector2i(0, 1): 1}, Run.Bag.shape(GD.DEF.e_shadow))
 	if main.run.pool[1].at == null: main.run.pool.remove_at(1)
@@ -525,7 +525,7 @@ func bag_checks() -> void:
 	ok(int(main.run.bag.open) == n_open + 6 and int(main.run.crowns) == cr - 40 and main.screen.bag._open.size() == n_open + 6, "market: room opens tiles")
 	ok(find_button(main.screen, "Buy: 55") != null, "market: the next room costs more")
 	# Skip from the inventory of a building with no room
-	main.run.bag.open = 5; main.run.shop = null; main.run.phase = "reward"
+	main.run.bag.open = int(Run.Bag.cfg().start[0]); main.run.shop = null; main.run.phase = "reward"
 	main.run.offer = Run.makeOffer(main.run, "loss"); main.run.offer.buildings = ["de_frost"]
 	main.go(); await frames(3)
 	mk = find_button(main.screen, "Make room")
@@ -592,7 +592,7 @@ func start_shop_checks() -> void:
 	ok(main.screen_name == "map" and int(main.run.crowns) == 160 - price and main.run.get("shop") == null and int(main.load_saved().crowns) == 160 - price, "the run begins with the crowns not spent, in the save too")
 	# four different buildings: the deck panel stays inside its column and above the bottom of the screen
 	main.new_run(); await frames(3)
-	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]   # these four fit the first 20 tiles
+	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]   # these four fit the tiles a run begins with
 	for i in 4: main.run.shop.items[i] = {"kind": "building", "id": four[i], "price": 40.0, "sold": false}
 	for i in 4: main.screen._buy(i); await frames(2)
 	ok(main.run.pool.size() == 4 and int(main.run.crowns) == 0, "160 crowns buy four Bronze buildings")

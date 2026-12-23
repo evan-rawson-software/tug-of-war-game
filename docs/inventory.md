@@ -6,7 +6,7 @@ markets", 2026-12-22). Everything in it comes to every battle ("No limit").
 
 ## Rules (`godot/run/bag.gd`)
 
-- The grid is 8 by 6. A 5 by 4 block is open when a run begins; the rest is boarded up. Tiles open in one fixed order, ring
+- The grid is 10 by 6. A 6 by 5 block is open when a run begins; the rest is boarded up. Tiles open in one fixed order, ring
   after ring around that block.
 - A building joins the deck only when it has a place. It goes to the snuggest free one by itself. With none, it waits until
   the player has moved, turned or sold something; then Take or Buy takes it, where the player put it.
@@ -20,17 +20,32 @@ markets", 2026-12-22). Everything in it comes to every battle ("No limit").
 
 | Setting (`RUN.BAG` in `godot/data/game_data.json`) | Value | |
 |---|---|---|
-| `w`, `h`, `start` | 8, 6, [5, 4] | the grid and the block that is open first |
+| `w`, `h`, `start` | 10, 6, [6, 5] | the grid and the block that is open first |
 | `tiles` | 6 | tiles one purchase opens |
 | `price`, `priceStep` | 40, 15 | crowns for the first purchase, and how much more each later one costs |
 | `perShop` | 2 | purchases at one market |
 
-The numbers come from the randomness task's sims of 2026-12-22 (200 runs a setting): a run ends with about 30 tiles open and
-8 buildings, and sells about 2 to make room. They sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes.
+Until 2026-12-23 the grid was 8 by 6 with 5 by 4 open. Evan: "Make the inventory bigger". The sizes were tried with
+`godot/bots/sims.gd` on the same runs (300 for the first two, 150 for the last), before shots began to strike on arrival:
+
+| Grid, open at first | Runs won | Buildings owned at the end | Rewards left for lack of room | Buildings seen that no packing holds | Lots of room bought |
+|---|---|---|---|---|---|
+| 8 by 6, 20 tiles (before) | 45.0% | 7.4 | 5.9 a run | 17.4 of 29.0 | 1.5 |
+| 10 by 6, 30 tiles | 43.0% | 9.0 | 1.7 a run | 12.6 of 30.4 | 1.3 |
+| 10 by 6, 35 tiles | 46.7% | 9.4 | 1.2 a run | 10.2 of 29.7 | 1.0 |
+
+- The runs won differ by less than chance does (5.6 points either way over 300 runs).
+- It is wide instead of tall: a seventh row would have needed smaller tiles in both shops, and this way its tiles are as large as before on every screen.
+- 7 by 5 open lets little more in and leaves less reason to buy room.
+- Rubble (Dead Weight) still covers 4 tiles, now of 30.
+- The numbers sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To try others:
+  `sims.gd -- 'patch={"BAG": {"w": 9, "h": 7}}'`.
+- A run saved with the smaller grid gets the bigger start on top of the room it bought (`run.bag.first` says how many tiles were open
+  when it began). Every building keeps its place, since the old order of opening tiles is the start of the new one.
 
 ## Data
 
-- `run.bag = { open, bought }`; every pool entry has `at: [x, y, r]`, the top-left tile of its shape turned `r` quarter turns
+- `run.bag = { open, bought, first }`; every pool entry has `at: [x, y, r]`, the top-left tile of its shape turned `r` quarter turns
   clockwise.
 - A *layout* is `{ pool key: [x, y, r] }` for the whole pool, plus `new` for a building being taken. The rules only ever take a
   whole, legal layout: `Run.arrange(run, layout)`, `Run.pick(run, 'building', i, layout)`, `Run.shopBuy(run, i, layout)`.
