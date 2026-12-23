@@ -14,8 +14,9 @@ varying flat vec4 col;
 void vertex() {
 	cu = INSTANCE_CUSTOM; col = COLOR;
 	vec3 o = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-	vec4 v = VIEW_MATRIX * vec4(o + vec3(0.0, UV.y * cu.z, 0.0), 1.0);
-	float px = 2.0 * -v.z / (abs(PROJECTION_MATRIX[1][1]) * 1080.0);
+	// about 200 pixels tall and 40 wide on a screen 1080 tall, or more close up, so a far camera still finds it
+	float px = 2.0 * -(VIEW_MATRIX * vec4(o, 1.0)).z / (abs(PROJECTION_MATRIX[1][1]) * 1080.0);
+	vec4 v = VIEW_MATRIX * vec4(o + vec3(0.0, UV.y * max(cu.z, px * 200.0 * step(3.0, cu.z)), 0.0), 1.0);
 	vec2 up = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xy);
 	v.xy += vec2(up.y, -up.x) * (UV.x - 0.5) * max(cu.w, px * 40.0);
 	VERTEX = v.xyz; NORMAL = vec3(0.0, 0.0, 1.0);

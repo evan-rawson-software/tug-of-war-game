@@ -4,7 +4,7 @@
 # sheet: each unit at levels 1, 3, 5, 7 and 10, standing and mid-blow, close up. fight: blue against red, those units at
 # low, middle and high level in the normal battle framing (--clip: that many seconds of frames at 24 a second).
 # rolls: each unit at one --level, a column for each roll from the worst to a flawless one (ROLLS). crowd, fight: --rolls
-# gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in six is a top roll).
+# gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in three is a top roll).
 # crowd: 60 units, all high level. bench: frame times with N units, plain against powerful.
 extends Node
 
@@ -61,7 +61,7 @@ func _put(slug: String, side: int, pos: float, lat: float, level: int, path, rol
 	var u = Sim.makeUnit(st, side, spec, pos, null, b.faction, b.element, false, lat)
 	if roll == null and side == 0 and a.has("--rolls"):
 		roll = [(randi() % 17 - 8) * 5, (randi() % 17 - 8) * 5]
-		if a["--rolls"] == "top" and randi() % 6 == 0: roll = ROLLS[5 + randi() % 2]
+		if a["--rolls"] == "top" and lv.size() % 6 == 2: roll = ROLLS[6 if lv.size() % 12 == 2 else 5]
 	lv[u.id] = [level, path, roll]
 	return u
 
@@ -133,14 +133,16 @@ func _fight() -> void:
 				_put(slugs[(i + j) % slugs.size()], side, x, (i - (slugs.size() - 1) / 2.0) * 4.2, levels[(i + (j if side == 0 else 2 - j)) % 3], ["A", "B"][(i + j + side) % 2])
 	await _film()
 
-# one unit at levels 2, 5 and 10 (far to near), each striking its own plain, very sturdy opponent
+# one unit at levels 2, 5 and 10 (far to near), each striking its own plain, very sturdy opponent; with --rolls, at one
+# --level with its worst, an average, a top and a flawless roll
 func _duel() -> void:
 	seed(4)
 	var s: String = a["--units"].get_slice(",", 0)
 	var far: bool = float(_def(s).unit.rng) > 5
-	for i in 3:
-		var lat := (i - 1) * 4.4
-		var u = _put(s, 0, 47.5 if not far else 41.0, lat, [2, 5, 10][i], [null, "A", "B"][i])
+	var rolls: bool = a.has("--rolls")
+	for i in 4 if rolls else 3:
+		var lat := (i - 1.5) * 3.6 if rolls else (i - 1) * 4.4
+		var u = _put(s, 0, 47.5 if not far else 41.0, lat, int(a["--level"]), "A" if int(a["--level"]) >= 4 else null, ROLLS[[0, 2, 5, 6][i]]) if rolls else _put(s, 0, 47.5 if not far else 41.0, lat, [2, 5, 10][i], [null, "A", "B"][i])
 		var e = _put("pikeman", 1, 52.0, lat, 1, null)
 		u.hp = 1e6; u.maxHp = 1e6; e.hp = 1e6; e.maxHp = 1e6; e.dmg = 0.0; e.spd = 0.0; e.traits = {}; u.lat = lat; e.lat = lat
 	a["--zoom"] = a.get("--zoom", "0.34")
