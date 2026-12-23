@@ -34,6 +34,11 @@ const HIT := {
 	"storm_tyrant": 10, "frostwing": 10, "wyvern_rider": 10, "wraith": 10, "gargoyle": 10, "dawn_cannon": 9, "doomflinger": 11,
 	"bonehurler": 11, "thunder_rider": 10, "paladin": 10, "firebrand": 10, "earthshaker": 13, "frost_wolf": 10, "shade_imp": 10,
 }
+# a champion (one unit that stands for a whole group: the Champion's Dais): its own model this much bigger, but no taller than TALL
+# world units, so one that is big already grows less. A gold ring and a pool of light lie under its feet
+const CHAMPION := 1.55
+const CHAMP_COL := Color("#ffd36a")
+const TALL := 4.6
 const EVERY := [0, 0, 4, 3, 2]                   # by power stage: one blow in this many is a flourish
 const GROW := [0.0, 0.0, 0.03, 0.07, 0.12]       # and how much bigger the body is drawn
 const SLIDE := 14.0          # how fast a jump slides off (per battle second: most of it gone in 0.15 s)
@@ -109,7 +114,8 @@ class Rec:
 	var hp_f := -1.0
 	var chip := 1.0
 	var chip_t := 0.0
-	var size := 1.0
+	var size := 1.0               # how wide it stands: its shadow and rings
+	var big := 1.0                # a champion's body, against its own kind's
 	var abil_t := -1.0            # seconds into a play_ability, -1 when none
 	var abil_clip := ""
 	var look := Looks.Look.new()  # its rarity, level and path (unit_looks.gd)
@@ -127,6 +133,7 @@ var kinds := {}                   # slug -> Kind
 static var _fits := {}             # model path -> its pieces (unit_looks.gd), kept between battles
 var shadows                       # sprite batches (battle_fx.gd)
 var rings
+var light                         # soft light on the ground (battle_fx.gd): under a champion's feet
 var selected := -1
 var player_cols := false          # co-op: a ring in each player's colour
 var power                         # unit_power.gd: the rings, motes, trails and bursts of high-level units
@@ -318,7 +325,7 @@ static func _meta(slug: String) -> Dictionary:
 # which rarity and element a model's pieces are made for: [tier, element, {name, kind}], from the building that sends it
 static func _rarity(slug: String) -> Array:
 	GD.ensure()
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug:
 			return [Looks.TIERS.get(b.rarity, 0), maxi(0, Looks.ELEMENTS.find(b.element)), b.unit]
 	for q in GD.SUMMONS.values():
@@ -375,6 +382,8 @@ func _acquire(u) -> Rec:
 	r.pos = u.pos; r.lat = u.lat
 	r.yaw = PI / 2 if u.side == 0 else -PI / 2
 	r.size = pow(maxf(0.8, u.rad) / 0.8, 0.8) * (1.15 if u.reborn else 1.0)
+	r.big = grown(r.kind) if u.champion else 1.0
+	if r.big > 1.0: r.size = r.big * 1.1
 	add_child(r.node)
 	r.node.visible = true
 	var tc := team_col(u.side)
@@ -611,7 +620,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 				r.anim = want
 			var rate := 1.0
 			if want == "walk" and k.stride > 0.15:
-				rate = clampf(r.spd / k.scale / k.stride * k.walk_len, 0.65, 1.8)
+				rate = clampf(r.spd / (k.scale * r.big) / k.stride * k.walk_len, 0.45 if r.big > 1.0 else 0.65, 1.8)
 			if not frozen: ap.advance(sdt * rate)
 		if power and r.look.trails():
 			if ca >= 0 and not abil and k.fit != null and k.fit.trail != null: power.trail(r, (ca - k.fit.trail_a) / (k.fit.trail_b - k.fit.trail_a))
@@ -631,7 +640,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 			y = 0.0
 			var gone := clampf((r.dying - (D - 1.15)) / 1.0, 0.0, 1.0)
 			Looks.show(r.mi, r.dress, r.look, gone, r.faint)
-	s *= 1.0 + GROW[r.look.stage]
+	s *= (1.0 + GROW[r.look.stage]) * r.big
 	var fl := Vector4.ZERO if dying or not r.grand or r.abil_t >= 0 else _flourish(r)
 	y += fl.x * s
 	var fxx := sin(r.yaw); var fzz := cos(r.yaw)
@@ -675,10 +684,18 @@ func _marks() -> void:
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.12 * 2, Color(L.player_col(u.owner >> 1)))
 		if u.shield > 0: rings.add(Vector3(r.x, 0.052, r.z), rr * 0.9 * 2, Color("#C9C2B0"))
 		if u.invT > 0: rings.add(Vector3(r.x, 0.054, r.z), rr * 1.05 * 2, Color("#F2E3A0"))
+		if r.big > 1.0:   # a champion stands in a pool of light, inside a double gold ring
+			var up := clampf(r.age / 0.4, 0.0, 1.0)
+			if light: light.add(Vector3(r.x, 0.047, r.z), rr * 3.6 * up, Color(CHAMP_COL, 0.34))
+			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.08 * 2 * up, Color(CHAMP_COL, 0.95)); rings.add(Vector3(r.x, 0.051, r.z), rr * 0.93 * 2 * up, Color(CHAMP_COL, 0.5))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
 	if power:
 		power.end()
 		power.moments(_sdt)
 
 func top_of(r: Rec) -> float:
-	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage])
+	return r.kind.top * r.kind.scale * (1.0 + GROW[r.look.stage]) * r.big
+
+# how much bigger a champion of this kind is drawn
+static func grown(k: Kind) -> float:
+	return clampf(TALL / (k.crown * k.scale), 1.25, CHAMPION)

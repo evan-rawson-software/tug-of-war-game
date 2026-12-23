@@ -14,7 +14,7 @@ const CELL := 0.25
 func run() -> bool:
 	dir = "res://assets/buildings/v2"
 	if OS.get_environment("TOW_BUILDINGS_DIR") != "": dir = OS.get_environment("TOW_BUILDINGS_DIR")
-	for id in GD.BUILDINGS.map(func(b): return b.id):
+	for id in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).map(func(b): return b.id):
 		var got := []
 		for path in [dir + "/%s.glb" % id, dir + "/lod/%s.glb" % id]:
 			ok(FileAccess.file_exists(path), "%s: no %s" % [id, path])

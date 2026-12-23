@@ -292,5 +292,17 @@
   "name": "Furnace Works",
   "faction": "Automata",
   "unit": "Furnace Golem"
+ },
+ {
+  "id": "c_dais",
+  "name": "Champion's Dais",
+  "faction": "Humans",
+  "unit": null
+ },
+ {
+  "id": "c_muster",
+  "name": "Mustering Field",
+  "faction": "Orcs",
+  "unit": "Clansman"
  }
 ]

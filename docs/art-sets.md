@@ -21,7 +21,8 @@ All 34 units have a Warband model. If one's file is ever missing or broken, that
 quietly. The fallback goes by the model file alone; it doesn't read the meta json.
 
 The Beastkin and the Automata (10 units, 12 buildings) were made only in Warband, so Classic art draws their Warband models.
-`assets/units/v2/index.json` lists these units.
+`assets/units/v2/index.json` lists these units. So are the commanders' own units and buildings (`GD.COMMANDER_BUILDINGS`): the Clansman, the
+Champion's Dais and the Mustering Field.
 
 ## The switch
 
@@ -74,7 +75,13 @@ its `ability` (it bursts out of the ground). What the ten Beastkin and Automata 
 at 24 a second: Cinderfox spins and sweeps its burning tail (14), Burrowback surfaces (5), Duskpanther pounces (14), Stormcrow
 caws and flares its wings (13), Rimehorn rears and stamps (13), Coldsteel Sentry kneels for a heavy shot (17), Cobblekin
 puts itself back together from a pile (10), Spark Drone throws a bigger spark (14), Decoy raises and flashes its mirrors (9),
-Furnace Golem opens its grate and boils over (18).
+Furnace Golem opens its grate and boils over (18). The Clansman beats his axe on his shield twice and howls (20); nothing plays it yet.
+
+## Commander portraits
+
+`godot/ui/commanders/<id>.webp`, 512 x 640 with a clear background, made in Blender by `tools/blender/v2/commanders/<id>.py` with `portrait_kit.py`
+(sculpted from soft shapes, rendered in Cycles, then painted over). `--quick` is a rough draft in half a minute, `--mid` a fine one in about a minute;
+the real thing takes 5 to 10 minutes. The key light comes from the top left, and everyone faces a little to the right.
 
 ## Buildings with Warband art
 With Warband art, every spawner building shows one of its own units standing at the front left of its plinth's gate tile, the leftmost of the front row (the

@@ -102,7 +102,7 @@ func _draw() -> void:
 			if cam.is_position_behind(p3): continue
 			var p := cam.unproject_position(p3)
 			if p.x < -40 or p.x > sz.x + 40 or p.y < -40 or p.y > sz.y + 40: continue
-			bar(p.x, p.y, 15.0 * k * bar_scale, maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
+			bar(p.x, p.y, 15.0 * k * bar_scale * (1.5 if r.big > 1.0 else 1.0), maxf(3.0, roundf(3.2 * minf(1.5, k) * bar_scale)), fr, r.chip, u.side, false)
 	# each tower's life, over its crystal
 	for i in view.field.towers.size():
 		var tw = view.field.towers[i]

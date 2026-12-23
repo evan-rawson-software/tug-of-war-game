@@ -29,7 +29,7 @@ func fail(what: String, name: String, where: String, by: float) -> void:
 
 func battle(seed_value: int) -> Array:
 	var sc = PT.scenario(seed_value)
-	var spawners = GD.BUILDINGS.filter(func(b): return b.kind == "spawner")
+	var spawners = (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).filter(func(b): return b.kind == "spawner")
 	var pool: Array = []
 	for id in [DIVERS[seed_value % 2], spawners[seed_value % spawners.size()].id] + Array(sc.pool):
 		if not id in pool and pool.size() < 6: pool.append(id)

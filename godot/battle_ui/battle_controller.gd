@@ -972,7 +972,7 @@ func _sell(si: int, uid: int) -> bool:
 
 # the building that sends out this kind of unit ({} for a summoned one)
 func def_of_unit(unit_name: String) -> Dictionary:
-	for d in GD.BUILDINGS:
+	for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if d.get("unit") != null and d.unit.name == unit_name: return d
 	return {}
 

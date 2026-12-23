@@ -48,6 +48,12 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
   Gold at the second step, the rest plain.
 - The unit on a building's card and sheet, and the portrait in battle, wear the look for that level and path.
 
+## Champions
+
+One unit that stands for a whole group (the Champion's Dais, `Unit.champion`) is its own model drawn 1.55 times as big; one that is big already grows
+less, down to 1.25 times, so it stays under 4.6 world units (`CHAMPION`, `TALL` in `battle_units.gd`). It stands in a pool of light inside a double gold
+ring, its life bar is half again as wide, and its steps slow down to its size. Its blow lands on the same frame.
+
 ## Keeping a fight readable
 
 - The team colour stays the strongest colour on a unit. Rings carry a team-coloured disc.

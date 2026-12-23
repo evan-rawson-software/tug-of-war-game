@@ -10,6 +10,7 @@ const DEFS := [
 	["b_storm", "Storm", ["#..", "###", "#.#"], "Stormcrow"], ["b_frost", "Frost", ["####", "####"], "Rimehorn"], ["b_light", "Light", ["#", "#"], ""],
 	["a_frost", "Frost", ["###", ".#."], "Coldsteel Sentry"], ["a_earth", "Earth", ["###"], "Cobblekin"], ["a_light", "Light", ["#"], ""],
 	["a_storm", "Storm", [".#.", "###", "#.#"], "Spark Drone"], ["a_shadow", "Shadow", ["####", ".##."], "Decoy"], ["a_fire", "Fire", ["#.#", "###", "###"], "Furnace Golem"],
+	["c_dais", "Light", [".#.", "###"], ""], ["c_muster", "Storm", ["####", "#..."], "Clansman"],
 ]
 const POSES := [["idle", 0.0, 0.62], ["walk", 0.3, 0.62], ["attack", -1.0, 0.62], ["ability", -2.0, 0.62]]
 var view
@@ -50,7 +51,7 @@ func _go() -> void:
 		# the new buildings in two rows, with a row of the current ones in front
 		var GD = load("res://godot/sim/game_data.gd"); GD.ensure()
 		var rows := [[], [], []]
-		for d in DEFS: rows[0 if d[0].begins_with("b_") else 1].append({"faction": "Beastkin" if d[0].begins_with("b_") else "Automata", "id": d[0], "name": d[0], "element": d[1], "shape": d[2], "kind": "spawner" if d[3] != "" else "aura", "w": d[2][0].length(), "h": d[2].size(), "rarity": "Bronze", "unit": {"name": d[3]} if d[3] != "" else null})
+		for d in DEFS.filter(func(x): return not x[0].begins_with("c_")): rows[0 if d[0].begins_with("b_") else 1].append({"faction": "Beastkin" if d[0].begins_with("b_") else "Automata", "id": d[0], "name": d[0], "element": d[1], "shape": d[2], "kind": "spawner" if d[3] != "" else "aura", "w": d[2][0].length(), "h": d[2].size(), "rarity": "Bronze", "unit": {"name": d[3]} if d[3] != "" else null})
 		for id in ["h_storm", "d_fire", "e_frost", "o_storm", "de_storm"]: rows[2].append(GD.DEF[id])
 		for r in 3:
 			var x := -11.5
