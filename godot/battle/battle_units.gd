@@ -101,6 +101,7 @@ class Rec:
 	var lat := 0.0
 	var ox := 0.0                 # what is left of a jump (knockback, blink, a shove) to slide off
 	var oz := 0.0
+	var hauled := false           # on a Chain hook at the last tick drawn
 	var yaw := 0.0
 	var age := 0.0
 	var dying := -1.0
@@ -503,7 +504,9 @@ func _moved(r: Rec, u, n: int) -> void:
 	var dp: float = u.pos - r.pos; var dl: float = u.lat - r.lat
 	r.pos = u.pos; r.lat = u.lat
 	var far := sqrt(dp * dp + dl * dl); var own: float = u.spd * HASTE * L.DT * n
-	if far > own + 1e-6:
+	var hauled := r.hauled   # a chain drags it along evenly, tick by tick, the last one too
+	r.hauled = u.dragOn
+	if far > own + 1e-6 and not (u.dragOn or hauled):
 		var k := 1.0 - own / far
 		r.ox -= dp * k * L.SX; r.oz -= dl * k * L.SZ
 		dp -= dp * k; dl -= dl * k
@@ -547,7 +550,7 @@ var anim_usec := 0              # of the last update, the time spent in the anim
 
 # the animation clock
 func _step(r: Rec, u, sdt: float, mv: float) -> void:
-	var frozen: bool = u.frozenT > 0 or u.stunT > 0
+	var frozen: bool = u.frozenT > 0 or u.stunT > 0 or u.dragOn   # on a hook its feet don't walk
 	var dt := 0.0 if frozen else sdt
 	r.t += dt
 	if sdt > 0: r.spd = lerpf(r.spd, mv / sdt, minf(1.0, sdt * 10.0))
@@ -631,7 +634,7 @@ func _pose(r: Rec, u, sdt: float) -> void:
 		var D := death_of(r)
 		ap.advance(sdt * maxf(1.0, k.die_len / maxf(0.8, D - 0.5)))
 	else:
-		var frozen: bool = u.frozenT > 0 or u.stunT > 0
+		var frozen: bool = u.frozenT > 0 or u.stunT > 0 or u.dragOn   # on a hook its feet don't walk
 		var ca := _swing(r, u)
 		var clip := "ability" if _own_clip(r) else "attack"
 		var hit := k.ability_hit if clip == "ability" else k.hit

@@ -83,6 +83,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `harpoonEvery`, `breachEvery` | Every how many javelins at a flyer, and shells at the tower, is a special one. |
 | `feastR`, `stompR`, `stompEvery` | The Bone Colossus's feast and the Greater Demon's stomp: reach, and the stomp's wait. |
 | `trailGap`, `trailR`, `trailTime`, `trailDps` | Ember trail: metres between patches, their reach, seconds and damage a second. |
+| `hookR`, `hookMin`, `hookAir`, `hookTime`, `hookHold` | Chain hook: how far the Fallen Lancer throws it and how near is too near, seconds until it bites, seconds to drag its catch in, and how long he goes for that one whoever is nearer. |
 | `digNear`, `digTime`, `digPast` | Tunnel: how near the enemy front it digs in, seconds underground, how far behind it comes up. |
 | `mobCap`, `lockStep`, `lockMax` | Mob counts at most this many other crows; Lock on's damage for each shot in a row, and the most shots that count. |
 | `trampleSmall`, `trampleSpd`, `trampleSlow` | Trample: the share of the Rimehorn's health below which an enemy is small, its speed meanwhile, seconds slowed. |

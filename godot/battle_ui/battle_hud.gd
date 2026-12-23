@@ -65,6 +65,7 @@ const STATUS := [
 	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],
 	["frozenT", "Frozen", "#cfeeff", "Frozen solid: can't act."],
 	["stunT", "Stunned", "#fff1a0", "Stunned: can't act."],
+	["dragT", "Hooked", "#e9eef2", "On a Fallen Lancer's chain: can't act."],
 	["dugT", "Tunneling", "#c9a66b", "Underground: can't be hit."],
 	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
 ]

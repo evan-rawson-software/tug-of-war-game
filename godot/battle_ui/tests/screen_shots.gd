@@ -416,7 +416,7 @@ func _base_shots(pre: String, args: Array) -> void:
 
 # an ability going off on the lane (its burst and ring, the unit's move), close up with the unit picked; then a unit
 # with statuses on it, picked, so the console lists them
-const SHOWY := ["consecrate", "challenge", "howl", "quake", "spray", "cinder", "charge", "lance", "breach", "harpoon", "spears", "bristle", "mend", "drain"]
+const SHOWY := ["consecrate", "challenge", "howl", "quake", "spray", "cinder", "charge", "hook", "breach", "harpoon", "spears", "bristle", "mend", "drain"]
 func _ability_shots(pre: String) -> void:
 	var cam = scr.view.camera
 	var found = null

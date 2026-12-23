@@ -139,6 +139,11 @@
   "trailR": 1.8,
   "trailTime": 2.5,
   "trailDps": 0.6,
+  "hookR": 16,
+  "hookMin": 4,
+  "hookAir": 0.2,
+  "hookTime": 0.5,
+  "hookHold": 1.5,
   "digNear": 7,
   "digTime": 1.2,
   "digPast": 4,
@@ -798,12 +803,12 @@
    "rarity": "Bronze",
    "cost": 60,
    "shape": ["#..", "#..", "###"],
-   "unit": {"name": "Fallen Lancer", "n": 1, "hp": 210, "dmg": 24, "ivl": 1.4, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"firstMult": 1.5}},
-   "card": {"name": "Lance charge", "text": "Its first attack deals +50% damage."},
-   "text": "Lance charge: its first attack deals 50% more damage.",
+   "unit": {"name": "Fallen Lancer", "n": 1, "hp": 210, "dmg": 24, "ivl": 1.4, "rng": 2.5, "spd": 6.5, "kind": "melee", "dt": "Piercing", "at": "Heavy", "traits": {"hook": true}},
+   "card": {"name": "Chain hook", "text": "Once a round, drags in the strongest back-line enemy."},
+   "text": "Chain hook: once a round, when the front lines have met, drags the strongest ranged unit, caster or siege within 16 m to its feet. Bosses can't be dragged.",
    "paths": {
-    "A": {"name": "Second charge", "text": "The lance charge comes back every 6 seconds.", "v": 6, "fit": {"base": 1.2}, "grow": true},
-    "B": {"name": "Fallen wings", "text": "The Lancer flies over the front line to charge the back line.", "v": null, "fit": {"base": 0.6, "ranged": 2}, "grow": false}
+    "A": {"name": "Second throw", "text": "The hook comes back every 8 seconds.", "v": 8, "fit": {"base": 0.8, "ranged": 1.2}, "grow": true},
+    "B": {"name": "Hard landing", "text": "Whoever it drags in is stunned for 1.5 seconds.", "v": 1.5, "fit": {"base": 1, "ranged": 0.8}, "grow": true}
    }
   },
   {

@@ -33,7 +33,7 @@ const TRAIT := {
 	"towerDive": "Tower dive", "launch": "Flings goblins", "summonOnKill": "Kills rise as Skeletons", "harvest": "Soul harvest", "ramp": "Ramping damage",
 	"charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray",
 	"quake": "Quake", "howl": "Howl", "hex": "Hex", "spears": "Set spears", "challenge": "Challenge", "feast": "Bone feast", "stomp": "Brimstone stomp",
-	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Lure", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
+	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Lure", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
 }
 const GOLD_T := "#f0cf85"
@@ -820,8 +820,7 @@ func trait_words(t) -> Array:
 	var out := []
 	if t == null: return out
 	for k in t:
-		if k == "firstMult": out.append("First attack ×%s damage" % _n(t[k]))
-		elif TRAIT.has(k): out.append(TRAIT[k])
+		if TRAIT.has(k): out.append(TRAIT[k])
 	return out
 
 # ---------- rule relics' markers ----------

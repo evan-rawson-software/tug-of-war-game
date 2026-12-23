@@ -16,7 +16,10 @@ Reworked abilities (these seven also get a body move in Blender; play it on unit
 - 'breach'     Dawn Cannon breach shot at the tower. pos/lat = cannon, b = point at the enemy tower. t 0.45
 Kept abilities (effect only, the unit plays its normal attack):
 - 'charge'   Thunder Rider first hit (stun). pos/lat = rider, b = target. t 0.3
-- 'lance'    Fallen Lancer charge hit (first hit, or Second charge). pos/lat = lancer, b = target. t 0.35
+- 'hook'     Fallen Lancer throws his chain (Chain hook). pos/lat = lancer, b = target, to = the target's id, air = seconds until the hook
+  bites. t = the throw and the pull (CFG.hookAir + hookTime) and a moment more. The chain is drawn from him to the target as they are now
+  (battle_abilities.gd `_chain`): pale steel links with a dark edge, no team's colour, in both colour sets
+- 'hooked'   the one he dragged in lands in front of him. pos/lat = it, b = where the chain caught it. t 0.4
 - 'spray'    Firebrand flame burst. pos/lat = Firebrand, b = main target, r = its range. t 0.3
 - 'quake'    Earthshaker hit. pos/lat = target, r = quake radius. t 0.5
 - 'pierce'   Stormbow/any piercing shot passing through. pos/lat = first target, b = enemy behind. t 0.2
@@ -66,6 +69,7 @@ Since 2026-12-23 a shot does nothing until it strikes, and events that come with
 - u.weakT > 0     Runecaster Rune of Weakness: purple rune glyph over it
 - u.burnT > 0     Burn: small flames on it
 - u.slowT > 0     slowed (Rimefiend Ice spikes, Quake, etc.): frost crust / pale blue tint
+- u.dragT > 0    a Fallen Lancer's chain (u.dragBy) is after it; u.dragOn: it is on the hook and being dragged, and can do nothing
 - u.dugT > 0      a Burrowback underground: no body, only moving earth; nothing can hit or aim at it
 - u.melt          a Furnace Golem in Meltdown: glowing and smoking until it dies
 - u.lockN         a Coldsteel Sentry's lock, 0 .. 10: teal glow growing

@@ -20,7 +20,7 @@ const DIVERS := ["e_frost", "de_earth"]
 const POP := 0.25
 
 var bad := {}
-var count := {"dives": 0, "back": 0, "blinks": 0, "knocks": 0, "ticks": 0, "frames": 0}
+var count := {"drags": 0, "dives": 0, "back": 0, "blinks": 0, "knocks": 0, "ticks": 0, "frames": 0}
 var worst := 0.0
 
 func fail(what: String, name: String, where: String, by: float) -> void:
@@ -47,7 +47,7 @@ func rules(seed_value: int) -> void:
 			var was := {}
 			for u in st.units:
 				u.rad = 1e-9   # bodies almost without width don't push, so what is left is the unit's own move
-				was[u.id] = [u.pos, u.lat, u.stepped, u.holding, u.dugT > 0]
+				was[u.id] = [u.pos, u.lat, u.stepped, u.holding, u.dugT > 0, u.dragT > 0]
 			var old: Array = st.fx.duplicate()
 			Sim.tick(st, dt)
 			count.ticks += 1
@@ -71,6 +71,10 @@ func rules(seed_value: int) -> void:
 				var d := sqrt(dp * dp + dl * dl)
 				if d <= own: continue
 				if w[4] and dp > 0: continue   # Tunnel: carried forward under the ground, unseen
+				if w[5] and u.dragged == st.round:   # Chain hook: dragged along, in even steps
+					if d > (float(GD.CFG.hookR) + 8.0) / float(GD.CFG.hookTime) * dt: fail("dragged too fast", u.name, where, d)
+					count.drags += 1
+					continue
 				if u.stepped and not w[2] and dp > 0:
 					count.blinks += 1
 					continue
@@ -95,6 +99,7 @@ func drawing(seed_value: int, view) -> void:
 		PT.bot(st, b[1].r, b[2]); Sim.startRound(st)
 		var acc := 0.0
 		var pause := 0
+		var hauled := {}   # when each unit was last on a Chain hook
 		while st.phase == "combat":
 			var alpha := 1.0
 			if pause > 0: pause -= 1
@@ -124,6 +129,8 @@ func drawing(seed_value: int, view) -> void:
 				var dz: float = (r.z - w[1]) / L.SZ
 				var d: float = sqrt(dx * dx + dz * dz) - r.u.spd * float(GD.CFG.swiftness) * maxf(frame * speed, dt)
 				if (r.u.stepped or r.u.dugT > 0 or w[4]) and dx > -0.05: continue
+				if r.u.dragOn: hauled[r.id] = st.t
+				if st.t - hauled.get(r.id, -9.0) < dt * 2.1 + frame * speed: continue   # Chain hook: it goes a metre and a half a tick, evenly
 				worst = maxf(worst, d)
 				if d > POP * speed: fail("drawn popping back" if dx < 0 else "drawn popping forward", r.u.name, where, d)
 				if not ticked and dx < -0.02 and r.u.pos == w[2] and absf(r.x - L.wx(r.u.pos)) > absf(w[0] - L.wx(r.u.pos)) + 0.02:

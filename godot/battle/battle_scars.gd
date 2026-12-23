@@ -108,11 +108,11 @@ func ability(f: Dictionary) -> void:
 		"tremor": hit("crater", x, z, _wide(float(f.r)) * 1.15)
 		"trample": hit("ice", x, z, _wide(float(f.r)) * 1.2)
 		"charge": hit("bolt", L.wx(float(f.b.pos)), L.wz(float(f.b.lat)), 2.2)
-		"lance":
-			var b := _ground(f.b); var d := Vector2(b.x - x, b.z - z)
+		"hooked":   # the furrow of what a Chain hook dragged in, up to where it lies
+			var b := _ground(f.b); var d := Vector2(x - b.x, z - b.z)
 			if d.length() < 0.2: d = Vector2(1.0 if int(f.s) == 0 else -1.0, 0)
 			d = d.normalized()
-			hit("gash", b.x - d.x * 0.9, b.z - d.y * 0.9, 2.6, -d.angle())
+			hit("gash", x - d.x * 0.9, z - d.y * 0.9, 2.6, -d.angle())
 		"breach":
 			var b := _ground(f.b)
 			hit("crater", b.x, b.z, 2.8)

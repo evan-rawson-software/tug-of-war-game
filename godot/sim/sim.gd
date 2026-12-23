@@ -84,8 +84,6 @@ class Unit:
 	var dotDps: float = 0.0
 	var dotBy = null
 	var nh: int = 0
-	var rechargeT: float = 0.0
-	var recharged: bool = false
 	# set later in the battle
 	var champion: bool = false   # one for a whole group (Champion's Dais): drawn bigger
 	var nth: int = 0             # which of the Cradle's Titans it is, from 1: each is drawn a little bigger
@@ -128,6 +126,17 @@ class Unit:
 	var lockN: int = 0
 	var melt: bool = false
 	var reborn: bool = false
+	# Chain hook. The Lancer: whether he has it in hand, seconds until it is back (Second throw), and whom he is pulling. Who is
+	# pulled: by whom, seconds until it stands before him, whether the chain has reached it, from where, and the round it last was
+	var hookOn: bool = true
+	var hookCd: float = 0.0
+	var pull: Unit = null
+	var dragBy: Unit = null
+	var dragT: float = 0.0
+	var dragOn: bool = false
+	var dragA: float = 0.0
+	var dragB: float = 0.0
+	var dragged: int = 0
 	var lord: bool = false     # the last boss himself, out of his tower (see gateBreaks), and the damage he has dealt
 	var dmgDone: float = 0.0
 	# for speed only: the unit's place in st.units this tick (see indexUnits()), and its position when the tick's
@@ -143,7 +152,7 @@ class Unit:
 	var trBackline: bool = false
 	var trTowerDive: bool = false
 	var trRideThrough: bool = false
-	var trWings: bool = false
+	var trHook: bool = false
 	var trSkyScreen: bool = false
 	var trGuard: bool = false
 	var trAir: bool = false          # reach or flak
@@ -170,9 +179,6 @@ class Unit:
 		if avengeT > 0: avengeT -= dt
 		if vanishT > 0: vanishT -= dt
 		if pinT > 0: pinT -= dt
-		if rechargeT > 0:
-			rechargeT -= dt
-			if rechargeT <= 0: recharged = true
 		# unit abilities: statuses run out, cooldowns count down, Set spears comes back (Bristling line)
 		if tauntT > 0: tauntT -= dt
 		if howlT > 0: howlT -= dt
@@ -188,6 +194,9 @@ class Unit:
 		if spearT > 0:
 			spearT -= dt
 			if spearT <= 0: spearOn = true
+		if hookCd > 0:
+			hookCd -= dt
+			if hookCd <= 0: hookOn = true
 
 	# For speed only: a unit's turn in steps, as methods for the same reason as countDown(). Together they are tick()'s full path
 	# with the parts that can't apply to this unit now left out, in the same order and arithmetic. lo and hi are the ends of
@@ -196,7 +205,7 @@ class Unit:
 	# tower, 4 pick a target and then call act(), 5 call abilities() and then aim().
 	func quick(dt: float, near: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
 		countDown(dt)
-		if trSlow or burnT > 0 or dotT > 0 or frozenT > 0 or stunT > 0 or (trRegen and hp < maxHp):
+		if trSlow or dragT > 0 or (trHook and (hookOn or pull != null)) or burnT > 0 or dotT > 0 or frozenT > 0 or stunT > 0 or (trRegen and hp < maxHp):
 			return 0
 		if trAbility and pos + (rng + near) >= lo and pos - (rng + near) <= hi:
 			return 5
@@ -271,7 +280,7 @@ class Building:
 # Built at the start of tick()'s unit loop: each team's living units grouped by lane position into buckets BW wide
 # (flat[team], bucket b being flat[team][start[team][b] .. start[team][b + 1]]), with every unit's position then in
 # u.p0. Units move during the loop, so drift tracks the furthest any unit has moved from its p0 since (each unit's
-# own move at the end of its turn, Set spears' knockback, Shadow step's jump); a unit within acq of the searcher now
+# own move at the end of its turn, Set spears' knockback, Shadow step's jump, a Chain hook's pull); a unit within acq of the searcher now
 # was within acq + drift then, so the buckets covering that wider span hold every candidate. Units added during the
 # loop (n0 on in st.bySide) are checked one by one. The candidates come in a different order than st.units, so
 # pickTarget breaks distance ties by place in st.units (u.ix): the same unit the one-by-one scan picks.
@@ -1415,10 +1424,8 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"de_earthB": t.crushDive = v
 		"de_shadowA": t.shadowStep = true
 		"de_shadowB": t.soulFeast = v
-		"de_lightA":
-			var p = pathDef(b)
-			t.recharge = float(p.v) / pathK(L if L else b.level)
-		"de_lightB": t.wings = true
+		"de_lightA": t.rehook = float(pathDef(b).v) / pathK(L if L else b.level)
+		"de_lightB": t.hardLanding = v
 		"b_fireA": t.embers = v
 		"b_fireB": t.lastSpark = v
 		"b_frostA": t.frostHoof = v
@@ -1488,8 +1495,6 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.cd = st.rng.next() * 0.4
 	u.cloaked = spec.get("traits") != null and truthy(spec.traits.get("cloak"))
 	u.summon = is_summon
-	if truthy(u.traits.get("wings")):
-		u.flying = true
 	if has(side, "Earth", u):
 		u.shield = u.maxHp * bonusC(side, "Earth", "stoneskin")
 	if truthy(u.traits.get("livingStone")):
@@ -1519,7 +1524,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trBackline = truthy(t.get("backline"))
 	u.trTowerDive = truthy(t.get("towerDive"))
 	u.trRideThrough = truthy(t.get("rideThrough"))
-	u.trWings = truthy(t.get("wings"))
+	u.trHook = truthy(t.get("hook"))
 	u.trSkyScreen = truthy(t.get("skyScreen"))
 	u.trGuard = truthy(t.get("guard"))
 	u.trAir = truthy(t.get("reach")) or truthy(t.get("flak"))
@@ -1527,7 +1532,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trTrample = truthy(t.get("trample"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
 	u.trSlow = u.trUnstoppable or u.trShadowStep or u.trTowerDive or (u.trBackline and u.kind == "flying") or u.trBeast
-	u.trExt = u.trBackline or u.trRideThrough or u.trWings
+	u.trExt = u.trBackline or u.trRideThrough
 
 static func summon(st: Dictionary, si: int, key: String, pos: float, parent = null, lat = null):
 	if st.units.size() > SAFETY_MAX_UNITS:
@@ -1665,6 +1670,8 @@ static func startRound(st: Dictionary) -> bool:
 		side.spawnLog = {}
 		for u in st.units:
 			if u.owner == si:
+				unhook(u)
+				u.hookOn = true; u.hookCd = 0.0; u.pull = null
 				if not truthy(u.traits.get("eye")):
 					u.ramp = 0
 				if side.lv("Earth") >= 6 and not u.lord:
@@ -1712,9 +1719,9 @@ static func openingVolley(st: Dictionary) -> void:
 static func canHitAir(u: Unit) -> bool:
 	return u.kind == "ranged" or u.kind == "caster" or u.kind == "flying" or u.flying or u.trAir
 
-# whether it goes on fighting flyers all battle: a Gargoyle only ever attacks the tower, and Fallen wings end at the first hit
+# whether it fights flyers: a Gargoyle only ever attacks the tower
 static func fightsAir(u: Unit) -> bool:
-	return u.trAir or (canHitAir(u) and not u.trTowerDive and not u.trWings)
+	return u.trAir or (canHitAir(u) and not u.trTowerDive)
 
 static func aimable(e: Unit, air: bool) -> bool:
 	return not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and (not e.flying or air or e.pinT > 0)
@@ -2160,9 +2167,6 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
 	var m = 1 + u.growth
-	if (u.first or u.recharged) and truthy(T.get("firstMult")):
-		m *= float(T.firstMult)
-		ab(st, "lance", u, u, 0.35, {"b": pt(tgt)})
 	if u.first and truthy(T.get("diveBomb")): m *= 1 + float(T.diveBomb)
 	if u.ambush:
 		m *= 2
@@ -2359,9 +2363,6 @@ static func towerBlow(st: Dictionary, u: Unit) -> Dictionary:
 			out.d *= float(T.breach)
 			out.breach = true
 			ab(st, "breach", u, u, 0.45, {"b": at, "air": shotTime(u.kind)})
-	if (u.first or u.recharged) and truthy(T.get("firstMult")):
-		out.d *= float(T.firstMult)
-		ab(st, "lance", u, u, 0.35, {"b": at})
 	if truthy(T.get("crushDive")) and not u.towerHit: out.d *= 1 + float(T.crushDive)
 	u.towerHit = true
 	if truthy(T.get("ramp")): out.d *= 1 + 0.1 * u.ramp
@@ -2484,11 +2485,6 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 				a.riteT = 2
 				a.riteP = float(T.darkRite)
 	if shot != null and truthy(T.get("launch")) and u.atk % 2 == 1: shot.goblin = true
-	if truthy(T.get("recharge")) and (u.first or u.recharged):
-		u.recharged = false
-		u.rechargeT = float(T.recharge)
-	if truthy(T.get("wings")) and u.first:
-		u.flying = false
 	u.first = false
 	u.cloaked = false
 	u.atk += 1
@@ -2502,12 +2498,11 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		return u.tauntBy
 	var backline: bool = u.trBackline
 	var rideThrough: bool = u.trRideThrough
-	var wings: bool = u.trWings
 	var skyScreen: bool = u.trSkyScreen
 	var past: bool = u.dug   # a Burrowback behind the enemy front line
-	var backPref = backline or (rideThrough and not u.first) or (wings and u.first) or past
+	var backPref = backline or (rideThrough and not u.first) or past
 	var air = canHitAir(u)
-	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or (wings and u.first) or past)) else 0.0
+	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or past)) else 0.0
 	var acq: float = maxf(u.rng + ext, 9)
 	var px = st.get("posIndex")
 	if px != null and not px.inReach(u.side, u.pos, acq):
@@ -2635,6 +2630,63 @@ static func tunnel(st: Dictionary, u: Unit, front: Array, met: bool, dt: float) 
 	ab(st, "dig", u, u, 0.4)
 	return true
 
+# Chain hook: once the lines have met, a Fallen Lancer throws his chain at the strongest enemy in reach that fights from behind (ranged,
+# caster or siege) and drags it to stand before him. He keeps the hook until there is one, and gets it back each round.
+# Never bosses, whoever can't be stunned, flyers or anyone he couldn't aim at; no one twice at once, nor twice in a round.
+static func hookable(st: Dictionary, u: Unit, e: Unit) -> bool:
+	return not e.dead and e.kind != "melee" and e.kind != "flying" and not e.flying and not e.lord and not e.trUnstoppable and not (e.dragT > 0) and e.dragged != st.round and aimable(e, false)
+
+static func hook(st: Dictionary, u: Unit) -> void:
+	var dir := 1 if u.side == 0 else -1
+	var r := C("hookR")
+	var best: Unit = null
+	var bs := 0.0
+	for e in st.bySide[1 - u.side]:
+		var d: float = (e.pos - u.pos) * dir
+		if d < C("hookMin") or d > r or not hookable(st, u, e) or dist(e, u) > r: continue
+		var s: float = e.hp * e.dmg / e.ivl   # the strongest: its health times its damage a second
+		if s > bs:   # a tie: the one that came first
+			bs = s; best = e
+	if best == null: return
+	u.hookOn = false
+	u.cloaked = false
+	if truthy(u.traits.get("rehook")): u.hookCd = float(u.traits.rehook)
+	u.pull = best
+	best.dragBy = u
+	best.dragT = C("hookAir") + C("hookTime")
+	best.dragOn = false
+	best.dragged = st.round
+	ab(st, "hook", u, u, C("hookAir") + C("hookTime") + 0.15, {"b": pt(best), "to": best.id, "air": C("hookAir")})
+
+static func unhook(e: Unit) -> void:
+	e.dragT = 0.0; e.dragBy = null; e.dragOn = false
+
+# one step of whoever a chain is after. True while it is dragged: then it can do nothing else. It gets free when the Lancer falls
+static func drag(st: Dictionary, e: Unit, dt: float) -> bool:
+	var u: Unit = e.dragBy
+	if u == null or u.dead:
+		unhook(e)
+		return false
+	e.dragT -= dt
+	var T := C("hookTime")
+	if e.dragT > T: return false   # the chain is still on its way
+	if not e.dragOn:
+		e.dragOn = true
+		e.dragA = e.pos; e.dragB = e.lat
+	var k := clampf(1 - e.dragT / T, 0, 1)
+	var to: float = u.pos + (1 if u.side == 0 else -1) * (u.rng - 0.1)   # just within his reach
+	e.pos = clampf(e.dragA + (to - e.dragA) * k, 0, C("laneLen"))
+	e.lat = e.dragB + (u.lat - e.dragB) * k
+	if e.dragT > 1e-6: return true
+	var from := {"pos": e.dragA, "lat": e.dragB}
+	unhook(e)
+	e.tg = null; e.tt = 0
+	u.pull = null
+	u.tg = e; u.tt = C("hookHold")   # he goes for it, whoever stands nearer
+	if truthy(u.traits.get("hardLanding")): stun(e, float(u.traits.hardLanding))
+	ab(st, "hooked", u, e, 0.4, {"b": from})
+	return true
+
 # Trample: small enemies under its feet (up to the splash cap) are slowed; the first time it tramples each one, Frozen hooves and Crushing hooves act
 static func trample(st: Dictionary, u: Unit) -> void:
 	var hit = []
@@ -2675,7 +2727,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 				var p: float = u.pos
 				if p < lo: lo = p
 				if p > hi: hi = p
-				if u.flying or u.dugT > 0: continue
+				if u.flying or u.dugT > 0 or u.dragOn: continue
 				if s == 0:
 					if p > fr: fr = p
 				elif p < fr: fr = p
@@ -2779,12 +2831,23 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.trRegen and u.hp < u.maxHp: heal(u, u.maxHp * orf(u.traits.get("regenRate"), 0.02) * dt)
 		if u.trUnstoppable:
 			u.frozenT = 0; u.stunT = 0; u.slowT = 0
+		if u.dragT > 0:
+			var hauled := drag(st, u, dt)
+			px.moved(u)
+			if hauled: continue
 		if u.frozenT > 0:
 			u.frozenT -= dt
 			continue
 		if u.stunT > 0:
 			u.stunT -= dt
 			continue
+		if u.trHook:
+			if u.pull != null and (u.pull.dead or u.pull.dragBy != u):
+				if not u.pull.dragOn and u.pull.dead:   # it fell before the chain got there: he pulls the chain back in
+					u.hookOn = true; u.hookCd = 0.0
+				u.pull = null
+			if u.hookOn and u.pull == null and met: hook(st, u)
+			if u.pull != null: continue   # he stands and pulls
 		if u.trAbility:
 			abilities(st, u)
 		if u.trShadowStep and not u.stepped and met:
@@ -2911,12 +2974,12 @@ static func tick(st: Dictionary, dt: float) -> void:
 	var F := PackedByteArray()
 	var I := PackedInt64Array()
 	P.resize(n); Q.resize(n); R.resize(n); F.resize(n); I.resize(n)
-	var odd := false   # a tunnelling or trampling unit is about: check who may pass through whom
+	var odd := false   # a tunnelling, trampling or dragged unit is about: check who may pass through whom
 	for k in n:
 		var u: Unit = at[ps[k]] if keys.is_empty() else units[keys[k][1]]
 		arr[k] = u
 		P[k] = u.pos; Q[k] = u.lat; R[k] = u.rad; F[k] = 1 if u.flying else 0; I[k] = u.id
-		if u.trTrample or u.dugT > 0: odd = true
+		if u.trTrample or u.dugT > 0 or u.dragOn: odd = true
 	for ai in n:
 		# unit a's values in locals while it is compared with the units after it (only this loop changes them)
 		var ap: float = P[ai]
@@ -2960,11 +3023,11 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if u.side == 0:
 			if pos < lo0: lo0 = pos
 			if pos > hi0: hi0 = pos
-			if pos > fr0 and not F[k] and not (u.dugT > 0): fr0 = pos
+			if pos > fr0 and not F[k] and not (u.dugT > 0) and not u.dragOn: fr0 = pos
 		else:
 			if pos < lo1: lo1 = pos
 			if pos > hi1: hi1 = pos
-			if pos < fr1 and not F[k] and not (u.dugT > 0): fr1 = pos
+			if pos < fr1 and not F[k] and not (u.dugT > 0) and not u.dragOn: fr1 = pos
 	px.lo[0] = lo0; px.hi[0] = hi0; px.front[0] = fr0
 	px.lo[1] = lo1; px.hi[1] = hi1; px.front[1] = fr1
 	# towers
@@ -3129,9 +3192,9 @@ static func ashfall(st: Dictionary) -> void:
 		side.burnt = top
 		recount(side)
 
-# whether two units on the same layer walk through each other: one is underground, or a Rimehorn tramples a small enemy
+# whether two units on the same layer walk through each other: one is underground or dragged along by a chain, or a Rimehorn tramples a small enemy
 static func passes(a: Unit, b: Unit) -> bool:
-	if a.dugT > 0 or b.dugT > 0: return true
+	if a.dugT > 0 or b.dugT > 0 or a.dragOn or b.dragOn: return true
 	return a.side != b.side and ((a.trTrample and small(a, b)) or (b.trTrample and small(b, a)))
 
 # ---------- round end, income ----------

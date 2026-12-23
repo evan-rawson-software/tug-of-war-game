@@ -256,9 +256,9 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 60 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
-- Ability: Lance charge: its first attack deals 50% more damage.
-- Path A, Second charge: The lance charge comes back every 6 seconds. Grows 25% of 6 per level after 4.
-- Path B, Fallen wings: The Lancer flies over the front line to charge the back line. Does not grow.
+- Ability: Chain hook: once a round, when the front lines have met, drags the strongest ranged unit, caster or siege within 16 m to its feet. Bosses can't be dragged.
+- Path A, Second throw: The hook comes back every 8 seconds. Grows 25% of 8 per level after 4.
+- Path B, Hard landing: Whoever it drags in is stunned for 1.5 seconds. Grows 25% of 1.5 per level after 4.
 
 ## Beastkin
 

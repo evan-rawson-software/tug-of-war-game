@@ -31,6 +31,10 @@
   "takes": 3,
   "db": -6.7
  },
+ "chain": {
+  "takes": 3,
+  "db": -6.3
+ },
  "charge": {
   "takes": 3,
   "db": -3.9
