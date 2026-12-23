@@ -49,7 +49,7 @@ Repo: https://github.com/evan-rawson-software/tug-of-war-game. The README lists 
 - `docs/playtests.md`: the critic playtests, the scores, and what was done after each.
 - **The game** is the Godot 4.7 project (`godot/`, main scene `godot/ui/main.tscn`). It is the only version.
 - **The browser demo and its code are gone** (Evan, 2026-12-22: "Get rid of the browser demo and it's code"). The rules, the numbers, the tests and the practice battles are all Godot's. Don't write game code in JavaScript.
-- **Models:** Blender scripts in `tools/blender/v2/` make the Warband set the game uses; Classic, the first set, stays for comparing (`docs/art-sets.md`). After rebuilding a unit, run its `lod.py` and `godot/tests/unit_models_test.gd`.
+- **Models:** Blender scripts in `tools/blender/v2/` make the Warband set the game uses; Classic, the first set, stays for comparing (`docs/art-sets.md`). After rebuilding a unit, run its `lod.py` and `godot/tests/unit_models_test.gd` (for a building, `building_models_test.gd`).
 - Plans, undecided unless listed in the decisions: [Godot port and Steam](https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s), [Echoes](https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH).
 - The Claude Project "Tug Of War Game" holds older copies of the docs and the first four playtest reports. Trust the repo.
 
