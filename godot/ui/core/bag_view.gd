@@ -116,6 +116,7 @@ func refresh() -> void:
 			_pieces[k].queue_free(); _pieces.erase(k)
 	for k in layout:
 		if not _pieces.has(k): _add_piece(k)
+		_pieces[k].rest(k != Bag.NEW and Run.resting(run) == k)
 	_aside = _aside.filter(func(k): return layout.has(k) and layout[k] == null)
 	for k in layout:
 		if layout[k] == null and not (k in _aside): _aside.append(k)
@@ -131,7 +132,6 @@ func _add_piece(k: String) -> void:
 	var e = Run.entry(main.run, k)
 	p.setup(def_of(k), cell, int(layout[k][2]) if layout[k] != null else 0, 1 + int(e.get("head", 0)) if e != null else 1)
 	_pieces[k] = p
-	if k != Bag.NEW and Run.resting(main.run) == k: p.rest()
 	add_child(p)
 	move_child(_over, -1)
 

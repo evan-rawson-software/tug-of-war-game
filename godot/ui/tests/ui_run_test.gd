@@ -352,11 +352,18 @@ func tier_checks() -> void:
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
 	ok(Run.tierOf(main.run) == 5 and Bag.rubble(main.run).size() == 4, "Continue keeps the tier")
 	await begin_or_buy()
-	main.run.resting = main.run.pool[0].key
+	main.run.bag.open = Bag.total()
+	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
+	main.run.resting = main.run.pool[-1].key
 	main.go(); await frames(3)
 	ok(main.hud.find_child("Resting", true, false) != null, "the top bar shows who sits out")
 	main.show_pool(); await frames(2)
-	ok(main.inventory().find_child("Resting", true, false) != null, "and so does the inventory")
+	var moon: Control = main.inventory().find_child("Resting", true, false)
+	ok(moon != null, "and so does the inventory")
+	var piece = moon.get_parent()
+	for r in 4:
+		piece.set_turn(r)
+		ok(Vector2i((moon.position + moon.size / 2.0) / piece.cell) in piece.tiles, "its moon stays on it when it is turned (%d)" % r)
 	main.overlays_close_all()
 	for row in main.run.map.floors:
 		if row[0].type in ["midboss", "boss"]:

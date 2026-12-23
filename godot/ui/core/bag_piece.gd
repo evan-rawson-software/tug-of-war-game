@@ -35,6 +35,7 @@ var _roll: Control           # how good its stat roll is
 var _chip: Control
 var _mat: ShaderMaterial
 var _tag: Control      # what it sells for
+var _moon: Control     # while it sits out the next battle
 
 func setup(d: Dictionary, px: float, r := 0, level := 1) -> Control:
 	def = d
@@ -81,14 +82,17 @@ func set_tag(n: int) -> void:
 	_lay()
 
 # it sits out the next battle (difficulty tier Weary Champions): dimmed, with the tier's moon on it
-func rest() -> void:
-	_pic.modulate = Color(0.5, 0.52, 0.68)
-	var m := Kit.icon(Icons.tier("weary", 96), 0)
-	m.size = Vector2(cell, cell) * 0.5
-	m.position = Vector2(cell, cell) * 0.25 + Vector2(tiles[0]) * cell
-	m.z_index = 1
-	m.name = "Resting"
-	add_child(m)
+func rest(on: bool) -> void:
+	if on == (_moon != null): return
+	_pic.modulate = Color(0.5, 0.52, 0.68) if on else Color.WHITE
+	if on:
+		_moon = Kit.icon(Icons.tier("weary", 96), 0)
+		_moon.z_index = 1
+		_moon.name = "Resting"
+		add_child(_moon)
+		_lay()
+	else:
+		_moon.queue_free(); _moon = null
 
 func set_turn(r: int) -> void:
 	turn = posmod(r, 4)
@@ -146,6 +150,9 @@ func _lay() -> void:
 		var m := Vector2(text.x - 2 + px, text.y)
 		_tag.size = m
 		_tag.position = Vector2((far.x + 1) * cell - m.x - cell * 0.09, (low.y + 1) * cell - m.y - cell * 0.05)
+	if _moon:
+		_moon.size = Vector2(cell, cell) * 0.5
+		_moon.position = Vector2(cell, cell) * 0.25 + Vector2(tiles[0]) * cell
 	if _chip:
 		var top: Vector2i = tiles[0]
 		for c in tiles: if c.y == top.y and c.x > top.x: top = c
