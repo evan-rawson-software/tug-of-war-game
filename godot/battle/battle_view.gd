@@ -136,6 +136,7 @@ func show_battle(st: Dictionary) -> void:
 	field.Tower.trim(lv + lv.map(func(n): return n + 1))
 	for tw in field.towers: tw.reset()
 	_gate_t = -1.0
+	if st.get("lord") != null: _gate_t = GATE_TIME; field.towers[1].burst()   # a battle loaded with him already out: no second burst
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:

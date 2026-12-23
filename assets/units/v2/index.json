@@ -58,5 +58,11 @@
   "name": "Furnace Golem",
   "group": "Automata",
   "kind": "melee"
+ },
+ {
+  "slug": "the_ashen_warlord",
+  "name": "The Ashen Warlord",
+  "group": "Last boss",
+  "kind": "melee"
  }
 ]

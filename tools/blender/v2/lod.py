@@ -49,6 +49,9 @@ BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
 # buildings of many thin parts: the Elves' roofs and arches, the catapult pit's frame, the hanging chains and ribs
 OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm': 4200, 'd_earth': 4200, 'd_fire': 4200, 'h_frost': 4600, 'h_storm': 3900, 'h_fire': 3800, 'de_shadow': 4200, 'u_light': 4000, 'o_fire': 5200})
+# the last boss: one of him on the lane, drawn three times as big as anyone
+OWN_TARGET['the_ashen_warlord'] = 9500
+OWN_TEX = {'the_ashen_warlord': 1024}
 
 
 def select_boxes(o, boxes):
@@ -112,7 +115,8 @@ def lod(slug):
         if 'lodkeep' in o.vertex_groups: o.vertex_groups.remove(o.vertex_groups['lodkeep'])
     after = sum(tris_of(o) for o in meshes)
     for img in bpy.data.images:
-        if img.size[0] > TEX: img.scale(TEX, TEX)
+        tex = OWN_TEX.get(slug, TEX)
+        if img.size[0] > tex: img.scale(tex, tex)
     os.makedirs(OUT, exist_ok=True)
     out = os.path.join(OUT, slug + '.glb')
     for ob in bpy.data.objects: ob.select_set(ob in meshes or ob == rig)

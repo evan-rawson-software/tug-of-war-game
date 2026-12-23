@@ -46,6 +46,11 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 - A powerful unit arrives with sparks and burns away into its element when it falls.
 - Summons come from no building, so their look is set in `SUMMONS` in `unit_looks.gd`: Bone Colossus and Greater Demon are
   Gold at the second step, the rest plain.
+- **The Ashen Warlord** (the last boss himself) wears none of these pieces: his model carries his own fire, crown and
+  shoulders. He keeps the rune ring, the trail behind the blow, the size and the burning away of the highest step, and
+  `godot/battle/warlord.gd` adds what only he has: he comes out of the burst gate once, his sweep and his slam take turns,
+  he staggers at each quarter of his life lost instead of tipping at every scratch, embers rise from his crown and his
+  dragged blade throws sparks.
 - The unit on a building's card and sheet, and the portrait in battle, wear the look for that level and path.
 
 ## Aether units
@@ -78,6 +83,7 @@ cloth keeps its colour, a little brighter, and rarity's metal stays as it is. It
 | `godot/battle/unit_looks.gd` | reads a model, makes its pieces, the shared materials, which look a unit has |
 | `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
 | `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
+| `godot/battle/warlord.gd` | what only the last boss does |
 | `godot/battle/shaders/unit.gdshader` | the finish on the paint |
 | `godot/battle/shaders/look_*.gdshader` | metal, light, trail, ring, motes, edge, gems and the shaft of light |
 | `godot/battle/shaders/night.gdshaderinc` | the night sky of Aether units and buildings. `aether` = 1 (`unit_looks.gd` `show()`) turns it on for a unit |
@@ -115,6 +121,10 @@ The model itself should look like the Bronze version: no big gold or silver halo
   wings and banners a little.
 
 ## Looking at it
+
+The last boss: `godot --path . res://godot/battle/warlord_demo.tscn -- --art=warband --mode blows --cam close --out <dir>` (modes `emerge`,
+`walk`, `blows`, `stagger`, `die`, `crowd` and `poses`; `--clip <seconds>` for every frame, `--players 3` for a co-op lane), and on the whole
+battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shots.tscn -- --art=warband --out <dir>`.
 
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
 units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
