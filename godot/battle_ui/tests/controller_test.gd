@@ -92,6 +92,9 @@ func beaten_line() -> int:
 			[["h_fire"], {}, "o_light", "Slashing damage. Heavy armor resists it."]]:
 		var c = lost(x[0], x[1], x[2])
 		if c.st.winner != 1 or not c.report().beat.ends_with(x[3]): print("FAIL: what beat ", x, ": ", c.st.winner, " ", c.report().beat); bad += 1
+		var short: String = "Beaten by flyers that none of your units could hit" if "None of" in x[3] else "Beaten by Heavy armor that halved your Slashing damage" if "armor halved" in x[3] \
+			else "Beaten by unarmored enemies that halved your Magic damage" if "Unarmored enemies" in x[3] else "Beaten by " + c.foe().placed[0].def.name
+		if c.report().beat_short != short: print("FAIL: in few words ", x, ": ", c.report().beat_short); bad += 1
 	for x in [[1, "Few of your units could hit them."], [3, "Heavy armor resists it."]]:   # of about eight units
 		var c = lost(["o_earth"], {}, "e_frost")
 		c.side().sentAir = x[0]
