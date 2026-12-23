@@ -11,6 +11,10 @@
   "takes": 3,
   "db": -5.3
  },
+ "bless": {
+  "takes": 2,
+  "db": -12.5
+ },
  "bolt": {
   "takes": 4,
   "db": -11.2
@@ -26,6 +30,10 @@
  "cannon": {
   "takes": 3,
   "db": -6.7
+ },
+ "charge": {
+  "takes": 3,
+  "db": -3.9
  },
  "crash": {
   "takes": 4,
@@ -59,17 +67,21 @@
   "takes": 2,
   "db": -11.7
  },
+ "howl": {
+  "takes": 3,
+  "db": -13.1
+ },
  "launch": {
   "takes": 3,
-  "db": -4.3
+  "db": -5.9
  },
  "light": {
-  "takes": 3,
-  "db": -8.8
+  "takes": 4,
+  "db": -12.4
  },
  "loss": {
-  "takes": 3,
-  "db": -6.0
+  "takes": 1,
+  "db": -9.7
  },
  "quake": {
   "takes": 3,
@@ -92,8 +104,8 @@
   "db": -2.9
  },
  "storm": {
-  "takes": 3,
-  "db": -12.6
+  "takes": 5,
+  "db": -7.6
  },
  "sword": {
   "takes": 6,
@@ -103,13 +115,21 @@
   "takes": 5,
   "db": -9.4
  },
+ "thunder": {
+  "takes": 3,
+  "db": -6.9
+ },
+ "tower_fall": {
+  "takes": 1,
+  "db": -3.2
+ },
  "tower_hit": {
   "takes": 4,
   "db": -6.0
  },
  "ui_back": {
-  "takes": 3,
-  "db": -5.0
+  "takes": 2,
+  "db": -5.5
  },
  "ui_chime": {
   "takes": 1,
@@ -124,12 +144,12 @@
   "db": -8.1
  },
  "ui_confirm": {
-  "takes": 3,
-  "db": -5.7
+  "takes": 2,
+  "db": -0.1
  },
  "ui_deny": {
-  "takes": 3,
-  "db": -5.0
+  "takes": 2,
+  "db": -3.4
  },
  "ui_hover": {
   "takes": 3,
@@ -152,7 +172,7 @@
   "db": -11.6
  },
  "win": {
-  "takes": 3,
-  "db": -6.7
+  "takes": 1,
+  "db": -4.8
  }
 }

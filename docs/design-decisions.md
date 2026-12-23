@@ -307,12 +307,15 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
     3. Watchful Foes: enemies build against what stands in your base, not against what they saw some rounds ago, and rush you while your gold mine is ahead of theirs (Evan's own rule for higher tiers, see Enemy AI rules).
     4. Weary Champions: from the mid-run boss on, the unit building that dealt the most damage sits out your next battle, the last boss's included. Never your only unit building.
     5. Twin Crowns: the last boss has both boss rules, in both phases of the fight.
+  - Runs won by the test bot, the same 152 seeds each, on dd13433 (twists, the Ashen Warlord and the Thrown Gauntlet in): Normal 44%, then 43, 44, 27, 18 and 13% on tiers 1 to 5. Shares this size move about 4 points either way by chance, so tiers 1 and 2 are as hard as Normal for the bot.
   - Demo defaults, not decisions: New run goes straight to the starting shop until the first win; after it, a Difficulty screen asks, with the tier you chose last already picked. A locked tier shows its rule. Someone who won a run before the tiers came starts with tier 1 open. Co-op runs have no tiers yet and open none.
   - Tier progress is saved with the run save, in the Steam cloud when there is one.
 
 ## Platform and presentation
 - Unit looks (Evan, 2026-12-22): "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that". Built: metal for rarity, element power for level, on every unit (`docs/unit-looks.md`). He said "Looks good" to the strength.
 - Building levels (Evan, 2026-12-22): asked whether buildings should change shape as they level, "No, trim is enough", then "Make the trim more noticeable. Much more." Built as banners, a gold kerb, gems, a crown and a curtain of light, each step in a new place (`docs/building-models.md`, "Level-ups").
+- Rolls show on units too (Evan, 2026-12-22): "I want how cool a unit looks to be a function of its rarity, level and roll. Units that roll in the top 10% should look special." Built as the finish on the paint, with an edge, gems and a light for rolls at 90% and up (`docs/unit-looks.md`).
+- Marks on the lane (Evan, 2026-12-22): "I want some big attacks to leave temporary scars on the battlefield". He saw a clip and said "Put in the battle scars" (2026-12-23). Looks only. Which attacks leave one, the seven marks and how long they last (a round at most) are Claude's choices; see `docs/battle-scars.md`.
 - PC (Steam). 3D battle view with a player-controlled camera (pan and zoom along the lane).
 - Battle perspective: the lane runs roughly top to bottom on screen as a slight diagonal (bottom-left to top-right, isometric style). Your tower is at the bottom, the enemy tower at the top.
 - Battle screen, Godot version (Evan's notes of 2026-12-21, item 7):
@@ -425,9 +428,9 @@ Evan went through the Godot version screen by screen. His rule for all of it: "t
 
 ## Sound effects (2026-12-22)
 Evan: "Consider what each sound effect is trying to represent", study similar recordings, "then reproduce the audio yourself so we can use it without copyright issues". No sound-generating AI ("No, just yours"). All of them are made by `tools/sound`.
-- He chose each one by ear on a listening page. In the game: 31 new sounds, among them Claws for bites, Hiss for bows, Burst for fire, Zap for tower shots, Mallet for placing and Two coins for buying (names are Claude's).
+- He chose each one by ear on a listening page. All 44 are in the game, among them Claws for bites, Hiss for bows, Zap for tower shots, Three floors for a falling tower, Jolt for storm, Lance for charges and Bronze for a win (names are Claude's). He leans to short, dry sounds with one hard front, and turned down voices, choirs and creaks.
 - What a unit holds decides its sound, not what kind of unit it is. Falling fighters and struck towers are heard now.
-- Thirteen are being made again (catapult, tower falling, storm, light, lightning, howl, charge, holy ground, winning, losing, confirm, back, not allowed). The game plays the old one, or nothing, until he picks.
+- Two are to his words: "Howl should sound like a single short yell" (he picked Beast) and "Battle lost should be a sad 3 note whomp whomp sound" (he picked War horn).
 
 ## Wireframes
 Four game-style screen mockups (build phase, combat phase, reward draft, run map): https://claude.ai/artifact/8KdQe5ftf54eGQiqMVgq3m

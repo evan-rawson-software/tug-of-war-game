@@ -66,7 +66,7 @@ func _ready() -> void:
 	vp.add_child(sun); sun.look_at_from_position(Vector3(-4, 9, 7), Vector3.ZERO)
 	cam = Camera3D.new(); cam.fov = 26; vp.add_child(cam); cam.current = true
 	units = Units.new(); vp.add_child(units)
-	units.full_models = true   # one unit alone, seen close: the light copies lose their thin parts (shafts, poles, chains)
+	units.full_models = true   # one unit alone, seen close: the light copies are coarser
 	holder = Node3D.new(); vp.add_child(holder)
 	power = Power.new(); vp.add_child(power)
 	units.power = power
@@ -203,7 +203,7 @@ func put(def: Dictionary, sz: Vector2, who: Control) -> void:
 	rec = Units.Rec.new()
 	rec.kind = kd; rec.node = body; rec.mi = mi; rec.type = Units.type_of({"kind": u.kind, "name": u.name}); rec.id = 7; rec.age = 9.0
 	rec.dress = mi.get_parent().get_node_or_null("Look")
-	rec.look = Looks.make(str(def.rarity), int(who.level), who.path, def.element, str(def.faction))
+	rec.look = Looks.make(str(def.rarity), int(who.level), who.path, def.element, str(def.faction), def.get("roll"))
 	Looks.show(mi, rec.dress, rec.look)
 	body.scale *= 1.0 + Units.GROW[rec.look.stage]
 	ap = body.find_child("AnimationPlayer", true, false)
@@ -287,7 +287,7 @@ func step(dt: float) -> void:
 	if f != Vector4.ZERO:
 		body.position.y += f.x * kd.scale
 		body.basis = Basis.from_euler(Vector3(f.z, home.basis.get_euler().y + f.y, f.w), EULER_ORDER_YXZ).scaled(home.basis.get_scale())
-	if rec.look.stage >= 2 and kd.fit != null and kd.fit.trail != null: power.trail(rec, (t - kd.fit.trail_a) / (kd.fit.trail_b - kd.fit.trail_a) if t >= 0.0 else -1.0)
+	if rec.look.trails() and kd.fit != null and kd.fit.trail != null: power.trail(rec, (t - kd.fit.trail_a) / (kd.fit.trail_b - kd.fit.trail_a) if t >= 0.0 else -1.0)
 	mi.set_instance_shader_parameter("fx", Vector4(0, 0, 0, maxf(0.0, 1.0 - absf(t - hit) / 0.3) if t >= 0.0 else 0.0))
 	if t >= long: t = -GAP
 	if fly >= 0.0:

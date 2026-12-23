@@ -7,7 +7,9 @@ import bpy, os, sys, json, math
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ASSETS = os.path.join(HERE, '..', '..', 'assets', 'units')
+sys.path.insert(0, HERE)
+from lod_cut import cut
+ASSETS = os.environ.get('KIT_OUT') or os.path.join(HERE, '..', '..', 'assets', 'units')
 OUT = os.path.join(ASSETS, 'lod')
 TARGET = 2400          # triangles for foot units
 TARGET_BIG = 3000      # brutes, flyers and siege engines: bigger on screen, more parts
@@ -34,38 +36,12 @@ def tris_of_mesh(me):
 def lod(slug):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     src = os.path.join(ASSETS, slug + '.glb')
-    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE')
+    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=True)
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
     want = TARGET_BIG if slug in BIG else TARGET
-    def decimate(o, ratio):
-        bpy.context.view_layer.objects.active = o
-        for ob in bpy.data.objects: ob.select_set(ob == o)
-        m = o.modifiers.new('lod', 'DECIMATE')
-        m.decimate_type = 'COLLAPSE'; m.ratio = min(1.0, ratio); m.use_collapse_triangulate = True
-        while o.modifiers[0] != m: bpy.ops.object.modifier_move_up(modifier=m.name)
-        bpy.ops.object.modifier_apply(modifier=m.name)
-    keep_pre = KEEP.get(slug)
-    if keep_pre and len(meshes) == 1:
-        o = meshes[0]
-        keep = {vg.index for vg in o.vertex_groups if vg.name.startswith(keep_pre)}
-        bpy.context.view_layer.objects.active = o
-        for ob in bpy.data.objects: ob.select_set(ob == o)
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
-        for v in o.data.vertices: v.select = any(e.group in keep and e.weight > 0.5 for e in v.groups)
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
-        part = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob != o][0]
-        kt, rt = tris_of(part), tris_of(o)
-        k_want = min(kt, want * KEEP_SHARE)
-        decimate(part, k_want / max(1, kt))
-        decimate(o, (want - tris_of(part)) / max(1, rt))
-        for ob in bpy.data.objects: ob.select_set(ob in (o, part))
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.join()
-        meshes = [o]
-    else:
-        for o in meshes: decimate(o, want / max(1, before))
+    cut_info = cut(meshes[0], want, KEEP.get(slug, ()), KEEP_SHARE)      # lod_cut.py keeps the thin parts
     for o in meshes:
         if 'lodkeep' in o.vertex_groups: o.vertex_groups.remove(o.vertex_groups['lodkeep'])
     after = sum(tris_of(o) for o in meshes)
@@ -77,7 +53,7 @@ def lod(slug):
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True,
         export_animation_mode='ACTIONS', export_skins=True, export_def_bones=True, export_image_format='JPEG',
         export_jpeg_quality=85, export_force_sampling=True, export_optimize_animation_size=True, export_apply=False)
-    info = {'slug': slug, 'tris_full': before, 'tris_lod': after, 'bytes': os.path.getsize(out)}
+    info = {'slug': slug, 'tris_full': before, 'tris_lod': after, 'bytes': os.path.getsize(out), **cut_info}
     print('LOD', json.dumps(info), flush=True)
     return info
 

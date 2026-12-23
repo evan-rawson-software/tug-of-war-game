@@ -7,6 +7,8 @@ import bpy, os, re, sys, json, math
 from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..'))
+from lod_cut import cut
 ASSETS = os.environ.get('KIT_OUT') or os.path.join(HERE, '..', '..', '..', 'assets', 'units', 'v2')
 OUT = os.path.join(ASSETS, 'lod')
 TARGET = int(os.environ.get('LOD_TARGET', '2400'))          # triangles for foot units (LOD_TARGET overrides, e.g. buildings)
@@ -44,6 +46,9 @@ KEEP_BOX = {'a_frost': [(0.72, 1.28, 0.42, 0.58, 1.02, 9)], 'a_earth': [(-1.45, 
 NEW_TILES = {'a_light': 2600, 'b_light': 3200, 'a_earth': 3800, 'b_fire': 3800, 'a_fire': 5000, 'b_frost': 5200}
 KEEP_SHARES.update({'b_earth': 0.45, 'b_storm': 0.42, 'b_shadow': 0.4, 'b_fire': 0.35, 'decoy': 0.42, 'burrowback': 0.4})
 BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
+# units with their own budget: the Beastkin and the Automata have more parts than the older foot units, the siege engines many
+# small ones, and big round bodies show the texture's black edges when they are cut too far
+OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
 
 
 def select_boxes(o, boxes):
@@ -88,11 +93,12 @@ def tris_of_mesh(me):
 def lod(slug):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     src = os.path.join(ASSETS, slug + '.glb')
-    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=slug in WELD)
+    building = os.path.exists(os.path.join(HERE, 'buildings', slug + '.py'))
+    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=slug in WELD or not building)
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
-    want = building_target(slug) if 'LOD_TARGET' not in os.environ and os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'buildings', slug + '.py')) else TARGET_BIG if slug in BIG else TARGET
+    want = building_target(slug) if 'LOD_TARGET' not in os.environ and building else OWN_TARGET.get(slug, TARGET_BIG if slug in BIG else TARGET)
     def decimate(o, ratio):
         bpy.context.view_layer.objects.active = o
         for ob in bpy.data.objects: ob.select_set(ob == o)
@@ -101,7 +107,10 @@ def lod(slug):
         while o.modifiers[0] != m: bpy.ops.object.modifier_move_up(modifier=m.name)
         bpy.ops.object.modifier_apply(modifier=m.name)
     keep_pre = KEEP.get(slug)
-    if (keep_pre or slug in KEEP_BOX) and len(meshes) == 1:
+    cut_info = {}
+    if not building and len(meshes) == 1:
+        cut_info = cut(meshes[0], want, keep_pre or (), KEEP_SHARES.get(slug, KEEP_SHARE))      # units: lod_cut.py keeps their thin parts
+    elif (keep_pre or slug in KEEP_BOX) and len(meshes) == 1:
         keep_pre = keep_pre or ('-',)
         o = meshes[0]
         keep = {vg.index for vg in o.vertex_groups if vg.name.startswith(keep_pre)}
@@ -133,7 +142,7 @@ def lod(slug):
     bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_animations=True,
         export_animation_mode='ACTIONS', export_skins=True, export_def_bones=True, export_image_format='JPEG',
         export_jpeg_quality=int(os.environ.get('LOD_JPEG', '85')), export_force_sampling=True, export_optimize_animation_size=True, export_apply=False)
-    info = {'slug': slug, 'tris_full': before, 'tris_lod': after, 'bytes': os.path.getsize(out)}
+    info = {'slug': slug, 'tris_full': before, 'tris_lod': after, 'bytes': os.path.getsize(out), **cut_info}
     print('LOD', json.dumps(info), flush=True)
     return info
 

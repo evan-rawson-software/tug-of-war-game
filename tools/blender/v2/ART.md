@@ -159,7 +159,7 @@ are direction, not a spec; push the look further, but keep the unit the same uni
    then **look** at `/tmp/bw/<you>/<slug>/review.png` with the Read tool (turnaround, battle-camera view, then walk,
    attack, ability and die rows). Iterate until it passes the checklist; most units need 2 to 4 builds.
 4. Light copy: `cd tools/blender/v2 && BL_THREADS=1 timeout 1500 /home/claude/bl/bin/python lod.py <slug> --sheet`
-   and look at the sheet (it prints its path). If a key part vanishes, thicken it.
+   and look at the sheet (it prints its path). `left` in its LOD line counts the parts it could not keep (`../lod_cut.py`).
 5. Don't commit or push; the lead does.
 
 ## Checklist before a unit is done

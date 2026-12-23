@@ -6,6 +6,7 @@ extends Node3D
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
+const Scars := preload("res://godot/battle/battle_scars.gd")
 const SPRITE := 0
 const SPRITE_ADD := 1
 
@@ -81,6 +82,7 @@ var _seen: Array = []
 var power             # unit_power.gd: the bigger blows of high-level units
 var calm := false     # Calm effects: softer flashes
 signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, zap, bolt or tower_hit
+var scars             # battle_scars.gd: the marks big attacks leave on the ground
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
 var abilities         # battle_abilities.gd: the units' ability effects and status markers
@@ -108,6 +110,7 @@ func _ready() -> void:
 	patches.mmi.material_override.render_priority = -4
 	rings.mmi.material_override.render_priority = -3
 	abilities = Abilities.new(self)
+	scars = Scars.new(); scars.name = "Scars"; add_child(scars)
 
 func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
@@ -141,6 +144,7 @@ func _arrow_mesh() -> Mesh:
 func clear() -> void:
 	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear(); _blows.clear()
 	if abilities: abilities.clear()
+	if scars: scars.clear()
 
 # ---------- particles ----------
 func _emit(list: Array, cap: int, p: Vector3, v: Vector3, life: float, s0: float, s1: float, c: Color, a0: float, g: float, drag: float, real := false) -> void:
@@ -207,6 +211,7 @@ func _land(s: Dictionary) -> void:
 			puffs(Vector3(b.x, 0.3, b.z), Color("#c9b08a"), 2, 0.25, 0.4, 0.2, 0.4, 0.5); sparks(b, Color("#fff1c8"), 3, 2, 0.18, 0.05)
 		"stone", "hidden_stone":
 			puffs(Vector3(b.x, 0.3, b.z), Color("#b49d7c"), 7, 0.6, 0.8, 0.9, 0.7, 0.6); sparks(Vector3(b.x, 0.4, b.z), Color("#d8c7a6"), 8, 4, 0.5, 0.08, -12, 1.2)
+			if s.kind == "hidden_stone": scars.shell(b)
 		_:
 			var tw: bool = s.get("tower", false)
 			sparks(b, s.col, 10 if tw else 7, 4.0 if tw else 3.0, 0.35, 0.1 if tw else 0.08); flash(b, s.col, 1.3 if tw else 0.9, 0.16)
@@ -306,10 +311,11 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 	match f.k:
 		"ab":
 			abilities.start(f, units)
+			scars.ability(f)
 		"shot":
 			var r = _shooter(units, f)
 			var b := Vector3(L.wx(f.b.pos), 1.0, L.wz(f.b.lat))
-			if r != null and r.look.stage >= 2 and power: _blows.append([0.22 if r.type == "archer" else (0.5 if r.type == "siege" else 0.2), r, Vector3(b.x, 2.4 if f.fly else 1.0, b.z), r.grand])
+			if r != null and (r.look.stage >= 2 or r.look.made >= 3) and power: _blows.append([0.22 if r.type == "archer" else (0.5 if r.type == "siege" else 0.2), r, Vector3(b.x, 2.4 if f.fly else 1.0, b.z), r.grand])
 			if r != null and (r.type == "archer" or r.type == "siege"):
 				# the arrow or stone itself flies from the model (battle_units.gd); only the landing comes from here
 				_shots.append({"kind": "hidden_" + ("arrow" if r.type == "archer" else "stone"), "from": b, "to": b, "t": 0.0, "dur": 0.22 if r.type == "archer" else 0.5, "look": null})
@@ -331,6 +337,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			var x := L.wx(f.pos); var z := L.wz(f.lat)
 			flash(Vector3(x, 0.6, z), Color("#cfe8ff"), 3.2, 0.3); sparks(Vector3(x, 0.3, z), Color("#e6f3ff"), 18, 7, 0.45, 0.11, -9, 1)
 			puffs(Vector3(x, 0.2, z), Color("#b9ad98"), 6, 0.7, 0.8, 1.2, 0.6, 0.5)
+			scars.thunder(x, z)
 		"burst":
 			var x := L.wx(f.pos); var z := L.wz(f.lat); var c := Color(f.c); var fire: bool = f.c == "#F28A3C"
 			flash(Vector3(x, 0.9, z), c, 1.8, 0.25); sparks(Vector3(x, 0.6, z), c, 16 if fire else 12, 5.0 if fire else 3.0, 0.5 if fire else 0.8, 0.1, -3.0 if fire else 1.5, 1.4)
@@ -355,6 +362,8 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 		if not old: _on_fx(f, units, towers)
 	_seen = fxl.duplicate()
 	_step_shots(sdt)
+	scars.calm = calm
+	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)
 	abilities.frame(fxl, units, sdt, t)
 	abilities.marks(st, units, sdt, t)
 	_step_parts(_glows, sdt, rdt)

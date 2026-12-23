@@ -4,7 +4,8 @@
 #
 # model(def, o) returns a new Node3D: the building on its plinth, the middle of its shape's box at the origin, one tile =
 # one unit, the front facing +z. o: {lv, team (0, 1 or -1 for none), rot (quarter turns clockwise), path, full (the
-# full Warband model instead of its light copy, for close-ups), no_guard (leave out the unit at the door), classic}.
+# full Warband model instead of its light copy, for close-ups), no_guard (leave out the unit at the door), classic,
+# roll (show a top roll as its units do, with a bright edge, gems and a light over it: unit_looks.gd; the light's height)}.
 # Meshes are cached per look, so many copies cost one mesh each. animate(node, t) moves the flames, orbs and halos.
 #
 # Warband art (docs/art-sets.md "Warband buildings and tower"; the art set is battle_units.gd's wanted_art()): the
@@ -25,6 +26,7 @@ const WB_SHADER := preload("res://godot/battle_ui/shaders/warband_paint.gdshader
 const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const Trim := preload("res://godot/battle_ui/building_trim.gd")
 const BU := preload("res://godot/battle/battle_units.gd")
+const Looks := preload("res://godot/battle/unit_looks.gd")
 const WB_DIR := "res://assets/buildings/v2/"
 const Y0 := 0.165            # the plinth's top, where a Warband model's origin goes
 const GUARD_H := 0.85        # the unit at the door: most of a tile tall
@@ -112,6 +114,15 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	root.set_meta("trim_h", Trim.height(lv))      # how much the crown stands over "top"
 	var trim := Trim.node(Shape.shape_of(def), int(o.get("rot", 0)), lv, path, TEAM[maxi(team, 0)], str(def.element), float(c.top), c.crest, c.tops)
 	if trim != null: root.add_child(trim)
+	var made := Looks.made_of(def.get("roll")) if o.has("roll") else 0
+	if made >= Looks.MASTER:
+		if not c.has("hull"): c.hull = Looks.hull_of(c.mesh, false)
+		var e := MeshInstance3D.new(); e.name = "Edge"; e.mesh = c.hull; e.material_override = Looks.edge(made, 0, 1.4)
+		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.add_child(e)
+		var cr := Looks.crown(made, 0.42, float(o.roll), randf())
+		cr.position.y = c.top + 0.2
+		root.add_child(cr)
 	return root
 
 # moves a model's flames, orbs and halos; calm: still

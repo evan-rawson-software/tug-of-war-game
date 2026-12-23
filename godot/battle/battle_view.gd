@@ -202,6 +202,7 @@ func _gate(st: Dictionary, rdt: float) -> void:
 	var x0: float = L.TOWER_X[0] + 3.0
 	var wide: float = st.get("laneHalf", L.LANE_HALF) * L.SZ
 	var a := lerpf(x1, x0, was / GATE_TIME); var b := lerpf(x1, x0, _gate_t / GATE_TIME)
+	fx.scars.gate(a, b, wide)
 	for i in ceili((_gate_t - was) * (90.0 if fx.calm else 420.0)):
 		var p := Vector3(lerpf(a, b, randf()), 0.3 + randf() * 0.6, (randf() * 2.0 - 1.0) * wide)
 		fx.flash(p, Color("#ff8a2e") if randf() < 0.7 else Color("#ffd27a"), 1.6 + randf() * 1.6, 0.45)
@@ -223,6 +224,7 @@ func _towers(st: Dictionary, rdt: float) -> void:
 				fx.heard.emit("tower_hit", Vector3(L.TOWER_X[i], 2.0, 0))
 			tw.shake = 0.22; tw.chip_t = 0.35
 		if hp < 0 or f > hp + 1e-6: tw.chip = f
+		if f <= 0.0 and hp > 0.0: fx.scars.tower(i)
 		tw.hp = f
 		tw.shake = maxf(0.0, tw.get("shake", 0.0) - rdt)
 		if tw.get("chip_t", 0.0) > 0: tw.chip_t -= rdt

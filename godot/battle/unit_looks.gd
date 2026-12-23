@@ -1,10 +1,13 @@
-# How a unit's rarity and level show on its model (docs/unit-looks.md): one system for every unit, with nothing made by
-# hand per unit. Two languages that never mix:
+# How a unit's rarity, level and roll show on its model (docs/unit-looks.md): one system for every unit, with nothing
+# made by hand per unit. Three languages that never mix:
 #   Rarity is METAL. Bronze is the plain model; Silver adds silver shoulder guards and a crest; Gold adds bigger gold
 #   ones, a sunburst behind the head and a slow glint.
 #   Level is POWER in the unit's element. 1 nothing; 2-3 the weapon kindles; 4-5 (the path) a rune ring at its feet, with
 #   spear points for path A or round bosses for path B, motes and a weapon trail; 6-8 shards on the shoulders and more
 #   of everything; 9 and up a mantle of shards behind the back. The steps are the buildings' own (building_models.gd).
+#   Its building's ROLL is the FINISH. Below average the paint is worn and grimy, above it clean and polished with a
+#   gleam now and then. A top roll (TOP) gets a bright edge round its whole shape, cut gems circling its head and a thin
+#   shaft of light over it, at any level and rarity; a flawless one turns all of it to rainbow foil. Enemies and summons don't roll: plain paint.
 # The pieces are built once per model, in the model's bind pose, and hang on the unit's own skeleton, so they cost no
 # script time per frame. Where they go is read from the model: the vertices of the named bones (HEADS, ARMS, WEAPONS).
 extends RefCounted
@@ -13,6 +16,20 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const METAL := preload("res://godot/battle/shaders/look_metal.gdshader")
 const ENERGY := preload("res://godot/battle/shaders/look_energy.gdshader")
 const TRAIL := preload("res://godot/battle/shaders/look_trail.gdshader")
+const EDGE := preload("res://godot/battle/shaders/look_edge.gdshader")
+const GEMS := preload("res://godot/battle/shaders/look_gems.gdshader")
+const BEAM := preload("res://godot/battle/shaders/look_beam.gdshader")
+const Run := preload("res://godot/run/run.gd")
+
+# how good a roll must be to look special, from 0 (the worst) to 1 (the best): 0.9 is the orange and holographic frames,
+# about 1 building in 30. The best 1 in 10 would be 0.81
+const TOP := 0.9
+const MASTER := 3                 # Look.made for a top roll, and for a flawless one
+const FLAWLESS := 4
+const AMBER := "#ff9a24"          # a top roll's colour
+const PEARL := "#fff0cf"          # the same with Colourblind-safe team colours, where orange is the enemy
+const GEM_COUNT := [0, 0, 0, 3, 7]
+static var safe := false
 
 # how each element's shards are cut: [width, thickness, bend, zigzag]. Fire licks, frost is cut ice, storm is a bolt,
 # earth is rough stone, shadow hooks, light is a thin ray
@@ -37,8 +54,11 @@ class Look:
 	var stage := 0
 	var path := ""
 	var level := 1
+	var made := 0                 # its roll: -2 worst, -1, 0 average (and no roll), 1, 2, MASTER, FLAWLESS
 	var el := 5
 	var col := Color.WHITE
+	# does its weapon leave a trail: with power, or with a flawless roll
+	func trails() -> bool: return stage >= 2 or made >= 4
 
 class Fit:                        # what was read from one model, and the pieces made for it (battle_units.gd Kind.fit)
 	var mesh: ArrayMesh           # metal and energy surfaces, on the model's skin
@@ -49,8 +69,18 @@ class Fit:                        # what was read from one model, and the pieces
 static func stage_of(level: int) -> int:
 	return 0 if level < 2 else (1 if level < 4 else (2 if level < 6 else (3 if level < 9 else 4)))
 
-static func make(rarity: String, level: int, path, element, fallback := "") -> Look:
+# what a roll looks like: -2..2 for the ranks below TOP, then MASTER and FLAWLESS (the last rank)
+static func made_of(roll) -> int:
+	var rank := Run.rollRank(roll)
+	if rank >= Run.CFG().rollRanks.size() - 1: return FLAWLESS
+	return MASTER if Run.rollScore(roll) >= TOP else mini(rank - 2, 2)
+
+static func special() -> Color:
+	return Color(PEARL if safe else AMBER)
+
+static func make(rarity: String, level: int, path, element, fallback := "", roll = null) -> Look:
 	var k := Look.new()
+	k.made = made_of(roll)
 	k.tier = TIERS.get(rarity, 0); k.level = level; k.stage = stage_of(level)
 	k.path = str(path) if path != null else ""
 	k.el = maxi(0, ELEMENTS.find(str(element))) if element != null else 5
@@ -67,7 +97,7 @@ static func of(st: Dictionary, u) -> Look:
 	var sides: Array = st.get("sides", [])
 	if u.owner < sides.size():
 		for b in sides[u.owner].placed:
-			if b.uid == u.src: return make(str(b.def.rarity), int(b.level), b.path, u.se, str(u.sf))
+			if b.uid == u.src: return make(str(b.def.rarity), int(b.level), b.path, u.se, str(u.sf), b.def.get("roll"))
 	return make("Bronze", 1, null, u.se, str(u.sf))
 
 # ---------- materials (shared by every unit) ----------
@@ -110,6 +140,29 @@ static func trail_mat() -> ShaderMaterial:
 		var m := ShaderMaterial.new(); m.shader = TRAIL; m.render_priority = 2
 		_mats.t = m
 	return _mats.t
+
+# the edge round a top roll
+static func edge(made: int, gone := 0, back := 0.35) -> ShaderMaterial:
+	var k := "h%d %d %.2f %s" % [made, gone, back, safe]
+	if not _mats.has(k):
+		var m := ShaderMaterial.new(); m.shader = EDGE
+		var c := special()
+		m.set_shader_parameter("col", Vector3(c.r, c.g, c.b))
+		m.set_shader_parameter("prism", 1.0 if made == FLAWLESS else 0.0)
+		m.set_shader_parameter("gone", float(gone) / GONE)
+		m.set_shader_parameter("back", back)
+		m.set_shader_parameter("motion", 0.0 if _calm else 1.0)
+		_mats[k] = m
+	return _mats[k]
+
+static func gem_mat() -> ShaderMaterial: return _plain("g", GEMS, 0)
+static func beam_mat() -> ShaderMaterial: return _plain("b", BEAM, 4)
+static func _plain(k: String, sh: Shader, first: int) -> ShaderMaterial:
+	if not _mats.has(k):
+		var m := ShaderMaterial.new(); m.shader = sh; m.render_priority = first
+		m.set_shader_parameter("motion", 0.0 if _calm else 1.0)
+		_mats[k] = m
+	return _mats[k]
 
 # Calm effects: nothing scrolls or glints
 static func set_calm(on: bool) -> void:
@@ -472,6 +525,84 @@ static func sweep(F: Fit, n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, ap: Ani
 	F.trail = ArrayMesh.new(); F.trail.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	F.trail.surface_set_material(0, trail_mat())
 
+# a mesh in one piece with its corners smoothed, so that grown a little along them it stays closed. skin: keep its bones
+static func hull_of(mesh: Mesh, skin := true) -> ArrayMesh:
+	var v := PackedVector3Array(); var nn := PackedVector3Array(); var b := PackedInt32Array(); var w := PackedFloat32Array()
+	var ix := PackedInt32Array()
+	var at := {}      # place -> its vertex here
+	for s in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES: continue
+		var a: Array = mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var ns: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var per := 0
+		if skin: per = (a[Mesh.ARRAY_BONES] as PackedInt32Array).size() / vs.size()
+		var to := PackedInt32Array(); to.resize(vs.size())
+		for i in vs.size():
+			var q: Vector3 = vs[i].snappedf(0.002)
+			var k = at.get(q)
+			if k == null:
+				k = v.size(); at[q] = k
+				v.append(vs[i]); nn.append(Vector3.ZERO)
+				if skin:
+					for j in 4:
+						b.append(a[Mesh.ARRAY_BONES][i * per + j]); w.append(a[Mesh.ARRAY_WEIGHTS][i * per + j])
+			nn[k] += ns[i]
+			to[i] = k
+		var si = a[Mesh.ARRAY_INDEX]
+		if si == null or si.is_empty(): ix.append_array(to)
+		else: for i in si: ix.append(to[i])
+	for i in nn.size(): nn[i] = nn[i].normalized() if nn[i].length_squared() > 1e-8 else Vector3.UP
+	var o := []; o.resize(Mesh.ARRAY_MAX)
+	o[Mesh.ARRAY_VERTEX] = v; o[Mesh.ARRAY_NORMAL] = nn; o[Mesh.ARRAY_INDEX] = ix
+	if skin: o[Mesh.ARRAY_BONES] = b; o[Mesh.ARRAY_WEIGHTS] = w
+	var m := ArrayMesh.new()
+	if v.size(): m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, o)
+	return m
+
+# the gems' mesh: as many as a flawless roll has, each a long cut stone, UV2.x its number
+static var _gems: ArrayMesh
+static func gem_mesh() -> ArrayMesh:
+	if _gems: return _gems
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var u := PackedVector2Array()
+	for g in GEM_COUNT[FLAWLESS]:
+		for i in 4:
+			var a := Vector3(cos(i * PI / 2), 0, sin(i * PI / 2)) * 0.62; var c := Vector3(cos((i + 1) * PI / 2), 0, sin((i + 1) * PI / 2)) * 0.62
+			for t in [Vector3(0, 1.0, 0), Vector3(0, -1.0, 0)]:
+				var p := [a, t, c] if t.y > 0 else [a, c, t]
+				var nn: Vector3 = (a + c + t * 0.5).normalized()
+				for q in p: v.append(q); n.append(nn); u.append(Vector2(g, 0))
+	var a := []; a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TEX_UV2] = u
+	_gems = ArrayMesh.new(); _gems.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return _gems
+
+static var _beam: ArrayMesh
+static func beam_mesh() -> ArrayMesh:
+	if _beam: return _beam
+	var a := []; a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array([Vector3(-0.5, 0, 0), Vector3(0.5, 0, 0), Vector3(0.5, 1, 0), Vector3(-0.5, 1, 0)])
+	a[Mesh.ARRAY_TEX_UV] = PackedVector2Array([Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)])
+	a[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 1, 2, 0, 2, 3])
+	_beam = ArrayMesh.new(); _beam.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	return _beam
+
+# a top roll's gems and light on their own, for something that stands still (a building, a portrait): put it at their
+# height. wide: how far out the gems circle; tall: of the light (0: none)
+static func crown(made: int, wide: float, tall: float, seed_v := 0.0) -> Node3D:
+	var n := Node3D.new(); n.name = "Crown"
+	for q in [[gem_mesh(), gem_mat(), Color(seed_v, 0, wide, GEM_COUNT[made]), 1.0], [beam_mesh(), beam_mat(), Color(seed_v, 0, tall, 0.42), 0.75]]:
+		if q[0] == _beam and tall <= 0.0: continue
+		var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_colors = true; mm.use_custom_data = true
+		mm.mesh = q[0]; mm.instance_count = 1
+		mm.set_instance_transform(0, Transform3D.IDENTITY)
+		var c: Color = q[2]; c.g = 1.0 if made == FLAWLESS else 0.0
+		mm.set_instance_color(0, Color(special(), q[3])); mm.set_instance_custom_data(0, c)
+		var o := MultiMeshInstance3D.new(); o.multimesh = mm; o.material_override = q[1]
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		o.custom_aabb = AABB(Vector3(-wide - 0.5, -0.5, -wide - 0.5), Vector3(wide * 2 + 1, 1 + tall, wide * 2 + 1))
+		n.add_child(o)
+	return n
+
 # hangs the pieces on one model (its own copy of the scene): a second mesh on the same skeleton
 static func dress(mi: MeshInstance3D, F: Fit) -> MeshInstance3D:
 	if F == null or F.mesh == null or F.mesh.get_surface_count() == 0: return null
@@ -484,7 +615,8 @@ static func dress(mi: MeshInstance3D, F: Fit) -> MeshInstance3D:
 
 # sets a dressed model to a look. gone 0..1: how far it has burned away; faint 0..FAINT: how far its shards have faded
 static func show(mi: MeshInstance3D, o: MeshInstance3D, k: Look, gone := 0.0, faint := 0) -> void:
-	mi.set_instance_shader_parameter("look", Vector4(gone, k.tier, k.stage, 0.0))
+	mi.set_instance_shader_parameter("look", Vector4(gone, k.tier, k.stage, k.made + (0.4 if _calm else 0.0)))
+	_outline(mi, k.made, gone)
 	if o == null: return
 	var step := clampi(ceili(gone * GONE), 0, GONE)
 	o.visible = (k.tier > 0 or k.stage > 0) and step < GONE
@@ -492,3 +624,25 @@ static func show(mi: MeshInstance3D, o: MeshInstance3D, k: Look, gone := 0.0, fa
 	for i in o.mesh.get_surface_count():
 		var m := metal(k.tier, step) if o.mesh.surface_get_name(i) == "metal" else energy(k, step, faint)
 		if o.get_surface_override_material(i) != m: o.set_surface_override_material(i, m)
+
+# the edge of a top roll: one more mesh on the unit's skeleton, only for those that have it
+static func _outline(mi: MeshInstance3D, made: int, gone: float) -> void:
+	var o: MeshInstance3D = mi.get_parent().get_node_or_null("Edge")
+	if made < MASTER:
+		if o: o.visible = false
+		return
+	if o == null:
+		o = MeshInstance3D.new(); o.name = "Edge"
+		o.mesh = hull(mi.mesh); o.skin = mi.skin; o.transform = mi.transform
+		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.get_parent().add_child(o)
+		o.skeleton = mi.skeleton
+	var step := clampi(ceili(gone * GONE), 0, GONE)
+	o.visible = step < GONE
+	o.material_override = edge(made, step)
+# a unit model's hull, made once (about 5 ms), when a top roll first needs it
+static var _hulls := {}           # the mesh's path -> its hull
+static func hull(m: Mesh) -> ArrayMesh:
+	var k := m.resource_path if m.resource_path != "" else str(m.get_instance_id())
+	if not _hulls.has(k): _hulls[k] = hull_of(m)
+	return _hulls[k]

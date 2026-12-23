@@ -9,3 +9,8 @@ vec3 to_srgb(vec3 c) {
 	c = max(c, vec3(0.0));
 	return mix(1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, c * 12.92, lessThan(c, vec3(0.0031308)));
 }
+
+// round the colour wheel once for every whole number, s: how strong the colours are
+vec3 rainbow(float h, float s) {
+	return mix(vec3(1.0), clamp(abs(mod(h * 6.0 + vec3(0.0, 4.0, 2.0), 6.0) - 3.0) - 1.0, 0.0, 1.0), s);
+}

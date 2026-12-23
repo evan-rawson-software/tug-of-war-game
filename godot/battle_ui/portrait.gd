@@ -80,14 +80,14 @@ func _free_model() -> void:
 
 # path: the upgrade path picked ("" for none); calm: Calm effects, the level trim stands still
 func show_building(def: Dictionary, level: int, path := "", calm := false) -> void:
-	var k := "b|%s|%d|%d|%d|%s|%s|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art(), path, calm]
+	var k := "b|%s|%d|%d|%d|%s|%s|%s" % [def.get("base", def.id), int(def.w), int(def.h), level, BM.art(), path, calm] + str(def.get("roll"))
 	if k == _key: return
 	_key = k
 	placeholder.text = str(def.name).substr(0, 1) if _holder == null else ""
 	if _holder == null: return
 	_free_model()
 	# a close-up: the full Warband model rather than its light copy
-	var m := BM.model(def, {"lv": level, "full": true, "path": path})
+	var m := BM.model(def, {"lv": level, "full": true, "path": path, "roll": 0.0})
 	BM.Trim.set_calm(m, calm)
 	_holder.add_child(m)
 	_model = m
@@ -119,7 +119,11 @@ func show_unit(u, units) -> void:
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
 	var r = units.recs.get(int(u.id))
-	if r != null: Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
+	if r != null:
+		Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
+		if r.look.made >= Looks.MASTER:
+			var cr := Looks.crown(r.look.made, 0.55, 0.0); cr.position.y = kd.crown + 0.05
+			n.add_child(cr)
 	_ap = n.find_child("AnimationPlayer", true, false)
 	if _ap:
 		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE

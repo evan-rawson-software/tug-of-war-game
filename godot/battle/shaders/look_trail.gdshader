@@ -3,7 +3,7 @@
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, shadows_disabled;
 instance uniform vec3 elem_col = vec3(1.0);
-instance uniform vec4 look = vec4(0.0); // x: where the tip is, y: strength
+instance uniform vec4 look = vec4(0.0); // x: where the tip is, y: strength, z: 1 a flawless roll's rainbow
 
 #include "res://godot/battle/shaders/colour.gdshaderinc"
 #define lin(c) (OUTPUT_IS_SRGB ? (c) : to_linear(c))
@@ -12,7 +12,7 @@ instance uniform vec4 look = vec4(0.0); // x: where the tip is, y: strength
 void fragment() {
 	float d = look.x - UV.x;
 	float a = smoothstep(0.0, 0.05, d) * smoothstep(0.62, 0.08, d) * smoothstep(0.0, 0.75, UV.y) * look.y; a = see(a);
-	vec3 c = lin(mix(elem_col, vec3(1.0), smoothstep(0.6, 1.0, UV.y) * 0.75));
+	vec3 c = lin(mix(look.z > 0.5 ? rainbow(UV.x * 1.4 + UV.y * 0.25, 0.8) : elem_col, vec3(1.0), smoothstep(0.6, 1.0, UV.y) * 0.75));
 	ALBEDO = c * a;
 	ALPHA = a * 0.6;
 }
