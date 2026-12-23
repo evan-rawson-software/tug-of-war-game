@@ -240,6 +240,15 @@ func _headsman() -> bool:
 				if u.name == "The Headsman": seen.get_or_add(u.id, [st.round, u.maxHp, u.side])
 		else: Sim.tick(st, 0.1)
 	ok(seen.size() == 1 and seen.values()[0][0] == int(GD.CFG.headsmanRound) and seen.values()[0][2] == 1 and seen.values()[0][1] >= hp, "he comes once, in round 3, for the enemy: %s" % [seen])
+	var c = load("res://godot/battle_ui/battle_controller.gd").new()
+	c.start({"playerIds": x.playerIds, "enemy": x.enemy, "opts": x.opts}, {})
+	ok(c.report().erows.all(func(e): return e.name != "The Headsman"), "no row for him before he comes")
+	c.st = st
+	st.headsman.dmgDone = 1e6; st.headsman.kills = 4
+	st.units = st.units.filter(func(u): return not is_same(u, st.headsman))   # he fell
+	st.phase = "over"; st.winner = 1
+	var top: Dictionary = c.report().erows[0]
+	ok(top.name == "The Headsman" and top.dmg == 1e6 and top.kills == 4 and c.report().beat.begins_with("The Headsman"), "the battle report lists what he did, also when he fell: " + c.report().beat)
 	ok(Run.finishBattle(r, true) and r.offer.prize.size() == 3 and r.offer.prize.all(func(p): return GD.DEF[p.id].rarity == "Gold"), "Gold buildings")
 	if r.offer.get("relics") != null: Run.pick(r, "relic", 0)
 	ok(Run.pick(r, "prize", 0) and GD.DEF[r.pool[-1].id].rarity == "Gold" and r.phase == "reward", "one is yours")

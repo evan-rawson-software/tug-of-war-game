@@ -1015,8 +1015,9 @@ func report() -> Dictionary:
 	for b in mine_b: rows.append(_credit_row(b))
 	var erows := []
 	for b in e.placed + ([e.burnt] if e.burnt != null else []): erows.append(_credit_row(b))
-	if st.get("lord") != null:   # the last boss himself: no building sent him
-		erows.append({"name": st.lord.name, "level": 0, "path": null, "path_name": "", "dmg": st.lord.dmgDone, "kills": st.lord.kills, "aura": false, "sup": 0.0, "def": {}})
+	for who in ["lord", "headsman"]:   # the last boss himself, and the Headsman's Purse's champion: no building sent them
+		var u = st.get(who)
+		if u != null: erows.append({"name": u.name, "level": 0, "path": null, "path_name": "", "dmg": u.dmgDone, "kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "who": who})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	# the reason you lost, and the same in a few words for the end of the run
 	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() else ["", ""]
@@ -1043,12 +1044,8 @@ func _what_beat(erows: Array) -> Array:
 		if u != null:
 			deals[r.name] = u.dt
 			if u.kind == "flying": flies[r.name] = true
-	if st.get("lord") != null: deals[st.lord.name] = st.lord.dt
-	for u in st.units:   # a champion no building sent
-		if u.name == GD.SUMMONS.headsman.name and u.dmgDone > 0 and truthy_rule(foe(), "headsman"):
-			by[u.name] = u.dmgDone
-			deals[u.name] = u.dt
-			all += u.dmgDone
+	for who in ["lord", "headsman"]:
+		if st.get(who) != null: deals[st[who].name] = st[who].dt
 	var top: Array = by.keys()
 	top.sort_custom(func(a, b): return by[a] > by[b])
 	var sent := 0; var air := 0; var raw := 0.0; var res := {}   # your army's, with your partners' in co-op

@@ -1569,6 +1569,7 @@ static func startRound(st: Dictionary) -> bool:
 			if h != null:
 				h.maxHp = float(side.rules.headsman)
 				h.hp = h.maxHp
+				st["headsman"] = h   # for the battle report: no building sent him
 	palRefresh(st)
 	openingVolley(st)
 	return true
