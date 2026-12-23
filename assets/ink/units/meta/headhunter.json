@@ -1,0 +1,70 @@
+{
+ "slug": "headhunter",
+ "hit": 12,
+ "abilityHit": 28,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 28,
+  "ability": 38,
+  "die": 48
+ },
+ "tier": 1,
+ "element": "Shadow",
+ "groups": {
+  "base": 9154,
+  "blade_good": 116,
+  "blade_worn": 108,
+  "W_0": 224,
+  "E_Fire_0": 568,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Frost_0": 444,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Storm_0": 544,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 588,
+  "E_Earth_0": 320,
+  "E_Earth_1": 792,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 488,
+  "E_Shadow_1": 776,
+  "E_Shadow_2": 920,
+  "E_Light_0": 596,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Aether_0": 147,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254
+ },
+ "top": 2.222,
+ "mounts": {},
+ "tris": [
+  9758,
+  10534,
+  11454
+ ],
+ "light": [
+  3386,
+  3666,
+  3978
+ ],
+ "palette": {
+  "skin": [
+   "#86994d",
+   "#4e6031",
+   "#232c1f"
+  ],
+  "skinD": [
+   "#66783a",
+   "#3f4f29",
+   "#1d251a"
+  ],
+  "hair": [
+   "#4a4152",
+   "#2a2433",
+   "#14111d"
+  ]
+ }
+}

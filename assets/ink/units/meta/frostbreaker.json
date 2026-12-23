@@ -1,0 +1,83 @@
+{
+ "slug": "frostbreaker",
+ "hit": 10,
+ "abilityHit": 20,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 26,
+  "ability": 34,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Frost",
+ "groups": {
+  "base": 11196,
+  "E_Frost_0": 808,
+  "E_Frost_2": 480,
+  "W_0": 208,
+  "E_Fire_0": 608,
+  "E_Fire_1": 1196,
+  "E_Fire_2": 940,
+  "E_Frost_1": 560,
+  "E_Storm_0": 416,
+  "E_Storm_1": 2464,
+  "E_Storm_2": 588,
+  "E_Earth_0": 316,
+  "E_Earth_1": 1012,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 596,
+  "E_Shadow_1": 1160,
+  "E_Shadow_2": 920,
+  "E_Light_0": 812,
+  "E_Light_1": 1056,
+  "E_Light_2": 920,
+  "E_Aether_0": 136,
+  "E_Aether_1": 267,
+  "E_Aether_2": 254
+ },
+ "top": 1.91,
+ "mounts": {},
+ "tris": [
+  12004,
+  12564,
+  13044
+ ],
+ "light": [
+  3346,
+  3514,
+  3658
+ ],
+ "palette": {
+  "hair": [
+   "#f1efe8",
+   "#aab2c8",
+   "#4c506c"
+  ],
+  "skin": [
+   "#e8a884",
+   "#ab6250",
+   "#46222c"
+  ],
+  "hide": [
+   "#c39668",
+   "#7f5641",
+   "#33202a"
+  ],
+  "iron": [
+   "#7b8096",
+   "#474a60",
+   "#1b1928"
+  ],
+  "ownD": [
+   "#6a7088",
+   "#40435a",
+   "#1a1828"
+  ],
+  "own": [
+   "#8d5f49",
+   "#583a34",
+   "#241820"
+  ]
+ }
+}

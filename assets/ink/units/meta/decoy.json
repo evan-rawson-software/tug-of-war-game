@@ -1,0 +1,68 @@
+{
+ "slug": "decoy",
+ "hit": 11,
+ "abilityHit": 9,
+ "actions": {
+  "idle": 72,
+  "walk": 28,
+  "attack": 28,
+  "ability": 28,
+  "die": 54
+ },
+ "tier": 1,
+ "element": "Shadow",
+ "groups": {
+  "base": 10910,
+  "W_0": 188,
+  "E_Fire_0": 732,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Frost_0": 708,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Storm_0": 628,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 588,
+  "E_Earth_0": 380,
+  "E_Earth_1": 792,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 668,
+  "E_Shadow_1": 880,
+  "E_Shadow_2": 1264,
+  "E_Light_0": 872,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Aether_0": 178,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254
+ },
+ "top": 2.423,
+ "mounts": {},
+ "tris": [
+  11578,
+  12458,
+  13722
+ ],
+ "light": [
+  3562,
+  3798,
+  4102
+ ],
+ "palette": {
+  "own": [
+   "#6f5a9a",
+   "#43336b",
+   "#1c1430"
+  ],
+  "ownD": [
+   "#c6ccda",
+   "#8b90a8",
+   "#454360"
+  ],
+  "iron": [
+   "#62667e",
+   "#393a50",
+   "#17151f"
+  ]
+ }
+}

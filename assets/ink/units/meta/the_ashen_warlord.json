@@ -1,0 +1,81 @@
+{
+ "slug": "the_ashen_warlord",
+ "hit": 12,
+ "abilityHit": 13,
+ "actions": {
+  "idle": 72,
+  "walk": 32,
+  "attack": 27,
+  "ability": 27,
+  "emerge": 66,
+  "die": 58
+ },
+ "tier": 2,
+ "element": "Fire",
+ "groups": {
+  "base": 18100,
+  "W_0": 248,
+  "E_Fire_0": 1216,
+  "E_Fire_1": 1040,
+  "E_Fire_2": 2732,
+  "E_Frost_0": 384,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 256,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 416,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 536,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 105,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 3.87,
+ "mounts": {},
+ "tris": [
+  19316,
+  20356,
+  23088
+ ],
+ "light": [
+  9344,
+  9944,
+  11326
+ ],
+ "palette": {
+  "own": [
+   "#584e5e",
+   "#302937",
+   "#141019"
+  ],
+  "ownD": [
+   "#3d3545",
+   "#241e2d",
+   "#110e17"
+  ],
+  "hair": [
+   "#f3ecdf",
+   "#b9adb8",
+   "#51475a"
+  ],
+  "bone": [
+   "#b9adb8",
+   "#877c90",
+   "#453c50"
+  ]
+ },
+ "crest": [
+  0.0,
+  3.87,
+  0.461
+ ],
+ "slam": 40,
+ "roar": 52
+}

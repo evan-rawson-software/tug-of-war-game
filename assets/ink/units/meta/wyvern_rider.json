@@ -1,0 +1,92 @@
+{
+ "slug": "wyvern_rider",
+ "hit": 10,
+ "abilityHit": 15,
+ "actions": {
+  "idle": 48,
+  "walk": 20,
+  "attack": 24,
+  "ability": 34,
+  "die": 50
+ },
+ "tier": 1,
+ "element": "Storm",
+ "groups": {
+  "base": 12836,
+  "blade_good": 68,
+  "blade_worn": 56,
+  "W_0": 168,
+  "E_Fire_0": 712,
+  "E_Fire_1": 1508,
+  "E_Fire_2": 544,
+  "E_Fire_blade": 408,
+  "E_Frost_0": 688,
+  "E_Frost_1": 660,
+  "E_Frost_2": 200,
+  "E_Frost_blade": 108,
+  "E_Storm_0": 608,
+  "E_Storm_1": 2160,
+  "E_Storm_2": 336,
+  "E_Storm_blade": 152,
+  "E_Earth_0": 360,
+  "E_Earth_1": 1276,
+  "E_Earth_2": 440,
+  "E_Earth_blade": 188,
+  "E_Shadow_0": 648,
+  "E_Shadow_1": 1448,
+  "E_Shadow_2": 440,
+  "E_Shadow_blade": 248,
+  "E_Light_0": 852,
+  "E_Light_1": 1156,
+  "E_Light_2": 600,
+  "E_Light_blade": 140,
+  "E_Aether_0": 158,
+  "E_Aether_1": 332,
+  "E_Aether_2": 126,
+  "E_Aether_blade": 69
+ },
+ "top": 3.81,
+ "mounts": {},
+ "tris": [
+  13512,
+  15672,
+  16092
+ ],
+ "light": [
+  3980,
+  4772,
+  4920
+ ],
+ "palette": {
+  "skin": [
+   "#8fa04c",
+   "#55672f",
+   "#262f1f"
+  ],
+  "skinD": [
+   "#66783a",
+   "#3f4f29",
+   "#1d251a"
+  ],
+  "hair": [
+   "#4a4152",
+   "#2a2433",
+   "#14111d"
+  ],
+  "own": [
+   "#6f5f66",
+   "#453a48",
+   "#1a1522"
+  ],
+  "ownD": [
+   "#4a3f4d",
+   "#2f2735",
+   "#13101a"
+  ],
+  "hide": [
+   "#e8d8b0",
+   "#b3977a",
+   "#54404a"
+  ]
+ }
+}

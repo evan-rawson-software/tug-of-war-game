@@ -1,0 +1,73 @@
+{
+ "slug": "ironhide",
+ "hit": 13,
+ "abilityHit": 11,
+ "actions": {
+  "idle": 60,
+  "walk": 28,
+  "attack": 32,
+  "ability": 32,
+  "die": 54
+ },
+ "tier": 0,
+ "element": "Light",
+ "groups": {
+  "base": 12062,
+  "W_0": 372,
+  "E_Fire_0": 548,
+  "E_Fire_1": 728,
+  "E_Fire_2": 940,
+  "E_Frost_0": 424,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 300,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 576,
+  "E_Light_1": 976,
+  "E_Light_2": 1200,
+  "E_Aether_0": 127,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 3.614,
+ "mounts": {},
+ "tris": [
+  12638,
+  13614,
+  14814
+ ],
+ "light": [
+  4004,
+  4294,
+  4654
+ ],
+ "palette": {
+  "skin": [
+   "#84964a",
+   "#4d602f",
+   "#242e1f"
+  ],
+  "skinD": [
+   "#66783a",
+   "#3f4f29",
+   "#1d251a"
+  ],
+  "hair": [
+   "#4a4152",
+   "#2a2433",
+   "#14111d"
+  ],
+  "ownD": [
+   "#686d82",
+   "#434659",
+   "#1f1d2c"
+  ]
+ }
+}

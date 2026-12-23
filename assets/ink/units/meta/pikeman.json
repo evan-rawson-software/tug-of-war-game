@@ -1,0 +1,82 @@
+{
+ "slug": "pikeman",
+ "hit": 10,
+ "abilityHit": 18,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 26,
+  "ability": 38,
+  "die": 50
+ },
+ "tier": 0,
+ "element": "Earth",
+ "groups": {
+  "base": 9700,
+  "blade_good": 44,
+  "blade_worn": 84,
+  "W_0": 208,
+  "E_Fire_0": 444,
+  "E_Fire_1": 728,
+  "E_Fire_2": 940,
+  "E_Fire_blade": 408,
+  "E_Frost_0": 384,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Frost_blade": 108,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Storm_blade": 152,
+  "E_Earth_0": 256,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Earth_blade": 188,
+  "E_Shadow_0": 416,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Shadow_blade": 248,
+  "E_Light_0": 536,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Light_blade": 140,
+  "E_Aether_0": 105,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254,
+  "E_Aether_blade": 69
+ },
+ "top": 3.425,
+ "mounts": {},
+ "tris": [
+  10000,
+  10616,
+  11552
+ ],
+ "light": [
+  3306,
+  3530,
+  3860
+ ],
+ "palette": {
+  "iron": [
+   "#8a90a8",
+   "#4f536b",
+   "#1f1d2c"
+  ],
+  "hair": [
+   "#e2dcd6",
+   "#938a99",
+   "#3b3546"
+  ],
+  "wood": [
+   "#b07a48",
+   "#6d4129",
+   "#2a1920"
+  ],
+  "cloth": [
+   "#f2e6cc",
+   "#b8a596",
+   "#4b3b48"
+  ]
+ }
+}

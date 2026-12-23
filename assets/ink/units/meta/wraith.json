@@ -1,0 +1,63 @@
+{
+ "slug": "wraith",
+ "hit": 10,
+ "abilityHit": 18,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 24,
+  "ability": 32,
+  "die": 48
+ },
+ "tier": 2,
+ "element": "Shadow",
+ "groups": {
+  "base": 9124,
+  "W_0": 84,
+  "E_Shadow_0": 608,
+  "E_Shadow_1": 956,
+  "E_Shadow_2": 856,
+  "E_Fire_0": 568,
+  "E_Fire_1": 884,
+  "E_Fire_2": 544,
+  "E_Frost_0": 444,
+  "E_Frost_1": 420,
+  "E_Frost_2": 200,
+  "E_Storm_0": 544,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 336,
+  "E_Earth_0": 320,
+  "E_Earth_1": 792,
+  "E_Earth_2": 440,
+  "E_Light_0": 596,
+  "E_Light_1": 916,
+  "E_Light_2": 600,
+  "E_Aether_0": 147,
+  "E_Aether_1": 212,
+  "E_Aether_2": 126
+ },
+ "top": 2.706,
+ "mounts": {},
+ "tris": [
+  9732,
+  10688,
+  11544
+ ],
+ "light": [
+  3670,
+  3976,
+  4272
+ ],
+ "palette": {
+  "clothD": [
+   "#4f3d60",
+   "#2e2140",
+   "#120d1b"
+  ],
+  "cloth": [
+   "#2f2440",
+   "#1a1328",
+   "#0d0a14"
+  ]
+ }
+}

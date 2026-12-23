@@ -1,0 +1,68 @@
+{
+ "slug": "rimefiend",
+ "hit": 12,
+ "abilityHit": 17,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 28,
+  "ability": 34,
+  "die": 54
+ },
+ "tier": 1,
+ "element": "Frost",
+ "groups": {
+  "base": 10950,
+  "W_0": 262,
+  "E_Fire_0": 568,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Frost_0": 444,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Storm_0": 544,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 588,
+  "E_Earth_0": 320,
+  "E_Earth_1": 792,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 488,
+  "E_Shadow_1": 776,
+  "E_Shadow_2": 920,
+  "E_Light_0": 596,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Aether_0": 147,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254
+ },
+ "top": 2.047,
+ "mounts": {},
+ "tris": [
+  11394,
+  11814,
+  12214
+ ],
+ "light": [
+  3302,
+  3428,
+  3548
+ ],
+ "palette": {
+  "skin": [
+   "#80586f",
+   "#4e304c",
+   "#201227"
+  ],
+  "skinD": [
+   "#4b4259",
+   "#2b2438",
+   "#120e1a"
+  ],
+  "own": [
+   "#5c5470",
+   "#37304a",
+   "#15111f"
+  ]
+ }
+}

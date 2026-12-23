@@ -1,0 +1,88 @@
+{
+ "slug": "stormbow",
+ "hit": 12,
+ "abilityHit": 23,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 28,
+  "ability": 33,
+  "die": 48
+ },
+ "tier": 1,
+ "element": "Storm",
+ "groups": {
+  "base": 10396,
+  "E_Storm_0": 480,
+  "E_Storm_1": 1824,
+  "E_Storm_2": 764,
+  "W_0": 216,
+  "E_Fire_0": 464,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Frost_0": 404,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Earth_0": 276,
+  "E_Earth_1": 792,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 436,
+  "E_Shadow_1": 776,
+  "E_Shadow_2": 920,
+  "E_Light_0": 556,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Aether_0": 125,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254
+ },
+ "top": 2.134,
+ "mounts": {},
+ "tris": [
+  10876,
+  12700,
+  13464
+ ],
+ "light": [
+  3446,
+  3956,
+  4208
+ ],
+ "palette": {
+  "own": [
+   "#eceaf4",
+   "#a49bc4",
+   "#3a2f5c"
+  ],
+  "cloth": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "clothD": [
+   "#4b3a6e",
+   "#2d2149",
+   "#150f28"
+  ],
+  "hide": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "skin": [
+   "#f7e3da",
+   "#c391a8",
+   "#54335f"
+  ],
+  "skinD": [
+   "#d79fae",
+   "#94607f",
+   "#3f2348"
+  ],
+  "hair": [
+   "#6f57a8",
+   "#42307a",
+   "#1a1136"
+  ]
+ }
+}

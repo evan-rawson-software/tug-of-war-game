@@ -1,0 +1,71 @@
+{
+ "slug": "skeleton",
+ "hit": 10,
+ "abilityHit": null,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 26,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Shadow",
+ "groups": {
+  "base": 8428,
+  "blade_good": 82,
+  "blade_worn": 110,
+  "W_0": 168,
+  "E_Fire_0": 444,
+  "E_Fire_1": 988,
+  "E_Fire_2": 940,
+  "E_Fire_blade": 408,
+  "E_Frost_0": 384,
+  "E_Frost_1": 440,
+  "E_Frost_2": 400,
+  "E_Frost_blade": 108,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1408,
+  "E_Storm_2": 588,
+  "E_Storm_blade": 152,
+  "E_Earth_0": 256,
+  "E_Earth_1": 836,
+  "E_Earth_2": 792,
+  "E_Earth_blade": 188,
+  "E_Shadow_0": 416,
+  "E_Shadow_1": 904,
+  "E_Shadow_2": 920,
+  "E_Shadow_blade": 248,
+  "E_Light_0": 536,
+  "E_Light_1": 936,
+  "E_Light_2": 920,
+  "E_Light_blade": 140,
+  "E_Aether_0": 105,
+  "E_Aether_1": 222,
+  "E_Aether_2": 254,
+  "E_Aether_blade": 69
+ },
+ "top": 1.831,
+ "mounts": {},
+ "tris": [
+  8926,
+  9830,
+  10916
+ ],
+ "light": [
+  3344,
+  3680,
+  4056
+ ],
+ "palette": {
+  "own": [
+   "#b06a45",
+   "#6e3a2b",
+   "#2a1418"
+  ],
+  "clothD": [
+   "#4c3c58",
+   "#2f2440",
+   "#140f1c"
+  ]
+ }
+}

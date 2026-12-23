@@ -1,0 +1,63 @@
+{
+ "slug": "paladin",
+ "hit": 10,
+ "abilityHit": 21,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 26,
+  "ability": 38,
+  "die": 50
+ },
+ "tier": 1,
+ "element": "Light",
+ "groups": {
+  "base": 11582,
+  "W_0": 256,
+  "E_Light_0": 1192,
+  "E_Light_1": 1196,
+  "E_Fire_0": 732,
+  "E_Fire_1": 1144,
+  "E_Fire_2": 940,
+  "E_Frost_0": 708,
+  "E_Frost_1": 520,
+  "E_Frost_2": 400,
+  "E_Storm_0": 628,
+  "E_Storm_1": 1492,
+  "E_Storm_2": 588,
+  "E_Earth_0": 380,
+  "E_Earth_1": 1012,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 668,
+  "E_Shadow_1": 1036,
+  "E_Shadow_2": 920,
+  "E_Light_2": 920,
+  "E_Aether_0": 178,
+  "E_Aether_1": 265,
+  "E_Aether_2": 254
+ },
+ "top": 2.545,
+ "mounts": {},
+ "tris": [
+  12774,
+  13970,
+  14890
+ ],
+ "light": [
+  3182,
+  3540,
+  3816
+ ],
+ "palette": {
+  "hair": [
+   "#eab850",
+   "#a8692c",
+   "#46261f"
+  ],
+  "iron": [
+   "#7c829c",
+   "#474b63",
+   "#1f1d2c"
+  ]
+ }
+}

@@ -1,0 +1,68 @@
+{
+ "slug": "gargoyle",
+ "hit": 10,
+ "abilityHit": 18,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 26,
+  "ability": 40,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Earth",
+ "groups": {
+  "base": 8744,
+  "W_0": 140,
+  "E_Fire_0": 568,
+  "E_Fire_1": 884,
+  "E_Fire_2": 544,
+  "E_Frost_0": 444,
+  "E_Frost_1": 420,
+  "E_Frost_2": 200,
+  "E_Storm_0": 544,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 336,
+  "E_Earth_0": 320,
+  "E_Earth_1": 792,
+  "E_Earth_2": 440,
+  "E_Shadow_0": 488,
+  "E_Shadow_1": 776,
+  "E_Shadow_2": 440,
+  "E_Light_0": 596,
+  "E_Light_1": 916,
+  "E_Light_2": 600,
+  "E_Aether_0": 147,
+  "E_Aether_1": 212,
+  "E_Aether_2": 126
+ },
+ "top": 2.823,
+ "mounts": {},
+ "tris": [
+  9064,
+  9856,
+  10296
+ ],
+ "light": [
+  3482,
+  3878,
+  4098
+ ],
+ "palette": {
+  "stone": [
+   "#c9c0c4",
+   "#857b90",
+   "#3b3348"
+  ],
+  "own": [
+   "#837a8c",
+   "#544c62",
+   "#241e30"
+  ],
+  "skinD": [
+   "#473e52",
+   "#2a2333",
+   "#120e18"
+  ]
+ }
+}

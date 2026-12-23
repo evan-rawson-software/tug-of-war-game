@@ -1,0 +1,87 @@
+{
+ "slug": "fallen_lancer",
+ "hit": 11,
+ "abilityHit": 16,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 27,
+  "ability": 32,
+  "die": 56
+ },
+ "tier": 0,
+ "element": "Light",
+ "groups": {
+  "base": 13076,
+  "blade_good": 28,
+  "blade_worn": 68,
+  "W_0": 168,
+  "E_Fire_0": 548,
+  "E_Fire_1": 936,
+  "E_Fire_2": 940,
+  "E_Fire_blade": 408,
+  "E_Frost_0": 424,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Frost_blade": 108,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1380,
+  "E_Storm_2": 588,
+  "E_Storm_blade": 152,
+  "E_Earth_0": 300,
+  "E_Earth_1": 792,
+  "E_Earth_2": 792,
+  "E_Earth_blade": 188,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 852,
+  "E_Shadow_2": 920,
+  "E_Shadow_blade": 248,
+  "E_Light_0": 576,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Light_blade": 140,
+  "E_Aether_0": 127,
+  "E_Aether_1": 210,
+  "E_Aether_2": 254,
+  "E_Aether_blade": 69
+ },
+ "top": 2.74,
+ "mounts": {},
+ "tris": [
+  13680,
+  14596,
+  15628
+ ],
+ "light": [
+  3428,
+  3692,
+  3994
+ ],
+ "palette": {
+  "own": [
+   "#6d6580",
+   "#403a52",
+   "#17131f"
+  ],
+  "ownD": [
+   "#4b4360",
+   "#2a2338",
+   "#0f0c16"
+  ],
+  "skin": [
+   "#7d5468",
+   "#4c2d47",
+   "#1f1127"
+  ],
+  "skinD": [
+   "#443b50",
+   "#272032",
+   "#100c17"
+  ],
+  "hair": [
+   "#f1ece6",
+   "#b3a9ba",
+   "#544a60"
+  ]
+ }
+}

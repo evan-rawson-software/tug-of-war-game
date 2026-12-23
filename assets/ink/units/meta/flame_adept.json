@@ -1,0 +1,88 @@
+{
+ "slug": "flame_adept",
+ "hit": 10,
+ "abilityHit": 21,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 24,
+  "ability": 33,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Fire",
+ "groups": {
+  "base": 11056,
+  "E_Fire_0": 600,
+  "E_Fire_1": 1248,
+  "E_Fire_2": 1252,
+  "W_0": 188,
+  "E_Frost_0": 384,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 256,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 416,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 536,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 105,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 2.44,
+ "mounts": {},
+ "tris": [
+  11656,
+  12904,
+  14156
+ ],
+ "light": [
+  3082,
+  3466,
+  3816
+ ],
+ "palette": {
+  "own": [
+   "#eceaf4",
+   "#a49bc4",
+   "#3a2f5c"
+  ],
+  "cloth": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "clothD": [
+   "#4b3a6e",
+   "#2d2149",
+   "#150f28"
+  ],
+  "hide": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "skin": [
+   "#f7e3da",
+   "#c391a8",
+   "#54335f"
+  ],
+  "skinD": [
+   "#d79fae",
+   "#94607f",
+   "#3f2348"
+  ],
+  "hair": [
+   "#f6f3ff",
+   "#b3a6d6",
+   "#4a3b74"
+  ]
+ }
+}
