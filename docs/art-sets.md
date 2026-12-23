@@ -83,20 +83,23 @@ building reads as the unit it makes. Classic art shows the buildings as before. 
 and the card pictures leave it out.
 
 ## Warband buildings and tower
-- Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 2,600 to 6,400 triangles; the tower 6,000; `godot/tests/building_models_test.gd` checks that their posts, poles and spikes are whole),
+- Models: `assets/buildings/v2/<id>.glb` (full), `lod/<id>.glb` (light, about 2,600 to 6,400 triangles; `godot/tests/building_models_test.gd` checks that their posts, poles and spikes are whole),
   `meta/<id>.json` (`top`: height above the plinth top; `crest`: [x, up, toward the camera] of the highest point, where
   the level crown goes), `index.json`, previews. Built by `tools/blender/v2/buildings/` (brief: `tools/blender/v2/BUILDINGS.md`).
 - A building model's origin is the middle of the plinth's top; 1 unit = 1 tile; front toward +z, with the origin in the
   middle of the box around the building's shape. Nothing is scaled: a model whose meta has a `shape` (the shape's rows joined with `/`)
   equal to the building's stands as it is, and an older one is fitted onto the shape until it is rebuilt (docs/building-models.md, "A
   model on a shape it wasn't made for"). The game still draws the plinth, team edge, level studs, pennants, crown and path standard.
-- The tower (`tower.glb`): a 10.1-tall keep, crystal cradle at 9.75, torch points at the nodes `torch_L` and `torch_R`.
+- The tower: seven looks, `tower_0.glb` (as it starts) to `tower_6.glb` (every upgrade), built by `tools/blender/v2/buildings/tower.py`, and
+  in each file the keep in six states: meshes `d0` (whole), `d1` to `d4` (life down to 80, 60, 40 and 20%) and `d5` (fallen).
+  There are no light copies (3,800 to 12,700 triangles a state, one 2048 painting a level, `tower_N.jpg`, compressed on import). `meta/tower_N.json` holds `gem` (how high the whole
+  tower's crystal floats), `wall` (the wall's top) and `states`: for each, `torches`, `fires` ([x, up, toward the front, size]), `smokes`, `gem` (where the
+  crystal floats now) and `tris`, in the model's metres (the lane draws it at 0.8).
 - `godot/battle_ui/building_models.gd` draws a building from its Warband light copy (the full model
   in the selection portrait) on the Classic plinth, team edge and level pieces, with the meta's top and crest, and the
   unit at the door from `assets/units/v2/lod/` (left out of the placing ghost and the card pictures);
   each glb is loaded once, its meshes copied without the skin and merged into the look's one mesh
-  (`shaders/warband_paint.gdshader` colours Team and Glow). `tower_mesh()` gives the Warband tower to the lane
-  (`godot/battle/battle_field.gd`, torches at `torch_L` / `torch_R`, the crystal at 9.75, the level studs on its
-  parapet) and to the menu stage (title and market). A missing or broken file falls back to the Classic drawing. The
+  (`shaders/warband_paint.gdshader` colours Team and Glow). `godot/battle/battle_tower.gd` draws the towers on the lane (`docs/tower.md`) and gives look 3 to the
+  menu stage (title and market). A missing or broken file falls back to the Classic drawing. The
   art set is `battle_units.gd`'s `wanted_art()` (`--art=warband`, else Settings > Debug), and switching it remakes the
   board, towers, stage scene and pictures at once.

@@ -1,0 +1,166 @@
+# How the great towers look (godot/battle/battle_tower.gd): the level a tower is drawn at, the stage of damage at each fifth of its
+# life, that an upgrade alone never breaks it, the last boss's empty tower and the fall; and that every model file holds its six
+# stages. The drawing runs with no screen here: this checks what is shown, not how it looks.
+extends "res://godot/tests/test.gd"
+
+const Tower := preload("res://godot/battle/battle_tower.gd")
+const Field := preload("res://godot/battle/battle_field.gd")
+const Fx := preload("res://godot/battle/battle_fx.gd")
+const BM := preload("res://godot/battle_ui/building_models.gd")
+const L := preload("res://godot/battle/battle_lane.gd")
+
+var st: Dictionary
+var field
+var fx
+var t := 0.0
+
+func run() -> bool:
+	_files()
+	_levels()
+	_stages()
+	field = Field.new(); fx = Fx.new()
+	root.add_child(field); root.add_child(fx)
+	await process_frame
+	for side in 2:
+		_a_battle(side)
+		_a_loaded_battle(side)
+	_the_last_boss()
+	_colours()
+	field.free(); fx.free()
+	return true
+
+func battle(o := {}) -> void:
+	st = Sim.newBattle(["h_fire"], Sim.rollEnemy(5), o)
+	if field: for tw in field.towers: tw.reset()
+
+func draw(secs := 0.05) -> void:
+	while secs > 0.0:
+		t += 0.05; secs -= 0.05
+		fx.begin_frame()
+		for i in 2: field.towers[i].update(st.sides[i], 0.05, t, fx)
+		fx.end_frame()
+
+func _files() -> void:
+	for lv in Tower.LEVELS:
+		var M := Tower.model(lv)
+		if M.is_empty(): ok(false, "tower_%d.glb or its meta json doesn't load" % lv); continue
+		ok(M.mesh.size() == 6 and M.states.size() == 6, "level %d has its six stages" % lv)
+		for d in 6:
+			var at := " (level %d, stage %d)" % [lv, d]
+			var box: AABB = M.mesh[d].get_aabb()
+			ok(box.position.y > -0.6 and box.position.y < 0.3 and box.size.x < 7.0 and box.size.z < 7.5, "it stands on its own ground" + at)
+			ok(M.paint[d].any(func(k): return k[1] == 1), "it shows its side's cloth" + at)
+			var s: Dictionary = M.states[d]
+			ok(s.gem.size() == 3 and s.fires.all(func(f): return f.size() == 4) and s.torches.size() == (2 if d < 4 else 0), "its points" + at)
+			ok((d < 2) == s.smokes.is_empty() and (d < 3) == s.fires.is_empty(), "it smokes from stage 2 and burns from 3" + at)
+			if lv > 0 and d < 5: ok(box.end.y > Tower.model(lv - 1).mesh[d].get_aabb().end.y, "it stands taller than the level before" + at)
+			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump" + at)
+	ok(BM.failed.is_empty() or not BM.failed.keys().any(func(k): return "tower" in k), "no tower file failed")
+
+func _levels() -> void:
+	battle()
+	var s = st.sides[0]
+	ok(Tower.level_of(s) == 0, "a plain tower is level 0")
+	for n in int(GD.CFG.towerMax):
+		s.gold = 1e6
+		ok(Sim.upgradeTower(st, 0) and Tower.level_of(s) == n + 1, "upgrade %d shows" % (n + 1))
+		ok(is_equal_approx(Tower.began(s), float(GD.CFG.towerHp)), "what it began with is still known")
+	battle({"player": {"towerHp": 800.0}, "enemy": {"towerHp": 1900.0}})
+	ok(Tower.level_of(st.sides[0]) == 2 and Tower.level_of(st.sides[1]) == 4, "life from markets, and the last boss's, show")
+	st.sides[0].gold = 1e6; Sim.upgradeTower(st, 0)
+	ok(Tower.level_of(st.sides[0]) == 3, "an upgrade on top of it")
+	battle({"enemy": {"towerHp": 100000.0}})
+	ok(Tower.level_of(st.sides[1]) == 6, "never past the last look")
+
+func _stages() -> void:
+	for p in [[1.0, 0], [0.801, 0], [0.8, 1], [0.601, 1], [0.6, 2], [0.4, 3], [0.2, 4], [0.001, 4], [0.0, 5]]:
+		ok(Tower.stage_at(p[0]) == p[1], "stage at %s of its life" % p[0])
+
+# one tower through a battle: upgraded, hurt step by step, healed, felled
+func _a_battle(side: int) -> void:
+	battle()
+	var s = st.sides[side]; var tw = field.towers[side]
+	var who := " (side %d)" % side
+	draw()
+	ok(tw.level == 0 and tw.stage == 0 and tw.crystal.visible and not tw._studs.visible, "whole and plain at the start" + who)
+	var bar0: Vector3 = tw.bar
+	for n in 6:
+		st.sides[side].gold = 1e6
+		Sim.upgradeTower(st, side); draw()
+	ok(tw.level == 6 and s.towerHp < s.towerMaxHp * 0.7, "six upgrades" + who)
+	ok(tw.stage == 0 and tw._stones.is_empty(), "upgrades alone break nothing" + who)
+	ok(tw._studs.visible and tw._studs.multimesh.visible_instance_count == 6 and tw.bar.y > bar0.y, "six studs, and the life bar above the taller tower" + who)
+	s.towerHp -= 1.0; draw()
+	ok(tw.stage == Tower.stage_at(s.towerHp / s.towerMaxHp), "the first blow shows what its bar says" + who)
+	var bar1: Vector3 = tw.bar
+	for f in [0.6, 0.4, 0.2]:
+		s.towerHp = s.towerMaxHp * f + 1.0; draw(3.0)
+		var was: int = tw.stage
+		ok(tw._stones.is_empty(), "the stones are gone after a while" + who)
+		s.towerHp = s.towerMaxHp * f; draw()
+		ok(tw.stage == was + 1 and tw._stones.size() > 5, "a step at %s, and stone falls" % f + who)
+	ok(tw.bar == bar1, "the life bar stays where it was" + who)
+	ok(tw.crystal.visible and tw._studs.visible and tw.top.y < bar1.y, "nearly down: the crystal and the studs still show" + who)
+	s.towerHp = s.towerMaxHp * 0.5; draw(3.0)
+	ok(tw.stage == 2, "life back, walls back" + who)
+	fx.calm = true
+	s.towerHp = s.towerMaxHp * 0.1; draw()
+	ok(tw.stage == 4 and tw._stones.size() > 0 and tw._stones.size() < 10 and tw.keep.position == Vector3.ZERO, "Calm effects: fewer stones and no shake" + who)
+	fx.calm = false
+	s.towerHp = 0.0; draw()
+	ok(tw.stage == 5 and tw._old.visible and not tw.crystal.visible and not tw._studs.visible, "it falls" + who)
+	draw(4.0)
+	ok(not tw._old.visible and tw.body.basis == Basis() and tw._stones.is_empty(), "and lies there" + who)
+	battle(); draw()
+	ok(tw.level == 0 and tw.stage == 0 and tw._stones.is_empty() and tw.crystal.visible, "the next battle finds it whole" + who)
+
+# a battle shown for the first time in the middle of it
+func _a_loaded_battle(side: int) -> void:
+	battle()
+	var s = st.sides[side]; var tw = field.towers[side]
+	s.towerHp = s.towerMaxHp * 0.35; draw()
+	ok(tw.stage == 3 and tw._stones.is_empty(), "a hurt tower is shown hurt, quietly (side %d)" % side)
+	battle({"enemy" if side else "player": {"towerHp": 400.0}})
+	s = st.sides[side]; s.gold = 1e6
+	for n in 5: Sim.upgradeTower(st, side)
+	draw()
+	ok(tw.level == 6 and tw.stage == 0, "an untouched one whole, whatever its bar says (side %d)" % side)
+
+func _the_last_boss() -> void:
+	battle({"enemy": {"rules": {"warlord": true}, "towerHp": 1900.0}})
+	var s = st.sides[1]; var tw = field.towers[1]
+	draw()
+	s.towerHp = s.towerMaxHp * GD.CFG.gateAt; draw()
+	ok(tw.level == 4 and tw.stage == 2 and tw.crystal.visible, "the last boss's tower at half its life")
+	Sim.gateBreaks(st)
+	tw.burst(); draw()
+	ok(tw.stage == 3 and not tw.crystal.visible, "he leaves it broken, its crystal gone")
+	s.towerHp = s.towerMaxHp * 0.05; draw()
+	ok(tw.stage == 3, "his wounds aren't its")
+	s.towerHp = 0.0; draw()
+	ok(tw.stage == 5, "it comes down when he does")
+	ok(field.towers[0].stage == 0, "yours stands")
+
+func _colours() -> void:
+	battle(); draw()
+	var tw = field.towers[0]
+	var cloth := func() -> Color:
+		for k in tw.body.mesh.get_surface_count():
+			var m = tw.body.get_surface_override_material(k)
+			if m is ShaderMaterial and m.get_shader_parameter("kind") == 1: var c: Vector3 = m.get_shader_parameter("col"); return Color(c.x, c.y, c.z)
+		return Color.BLACK
+	ok(cloth.call().is_equal_approx(Color(L.TEAMS[0].main)), "its side's cloth")
+	field.set_teams(["#2f7fd8", "#e39400"])
+	ok(cloth.call().is_equal_approx(Color("#2f7fd8")), "the colourblind-safe cloth at once")
+	field.set_teams([L.TEAMS[0].main, L.TEAMS[1].main])
+	st.sides[0].towerEl = "Fire"; draw()
+	ok(tw._gem_mat.albedo_color.is_equal_approx(Color("#ff7a1e")), "the element it took colours the crystal")
+	st.sides[0].towerEl = ""; draw()
+	ok(tw._gem_mat.albedo_color.is_equal_approx(Color(L.TEAMS[0].glow)), "and with none it has its side's colour")
+	var gs = root.get_node_or_null("GameSettings")
+	if gs == null: return
+	var art = gs.debug.art_set
+	for a in ["classic", "warband"]:
+		gs.debug.art_set = a; field.refresh_art()
+		if BM.art() == a: ok(tw._art == a and tw.body.mesh != null, "the %s art at once" % a)
+	gs.debug.art_set = art; field.refresh_art()

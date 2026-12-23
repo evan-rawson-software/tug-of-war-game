@@ -11,7 +11,6 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
-const Looks := preload("res://godot/battle/unit_looks.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Cam := preload("res://godot/battle/battle_camera.gd")
 const Overlay := preload("res://godot/battle/battle_overlay.gd")
@@ -133,9 +132,10 @@ func show_battle(st: Dictionary) -> void:
 	units.refresh_art()
 	field.refresh_art()
 	units.prefetch(st)
-	for tw in field.towers: tw.erase("hp"); tw.erase("chip")
+	var lv: Array = st.sides.slice(0, 2).map(field.Tower.level_of)
+	field.Tower.trim(lv + lv.map(func(n): return n + 1))
+	for tw in field.towers: tw.reset()
 	_gate_t = -1.0
-	field.towers[1].crystal.visible = true
 
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:
@@ -161,8 +161,8 @@ func draw(rdt: float) -> void:
 		if st.phase != "combat": sdt = 0.0 if not ticked else sdt
 		_vclock = vclock
 		units.update(st, sdt, a, ticked, rdt)
-		_towers(st, rdt)
 		if st.get("lord") != null: _gate(st, rdt)
+		for i in 2: field.towers[i].update(st.sides[i], rdt, _t, fx)
 		fx.update(st, sdt, rdt, _t, units, field.towers)
 	fx.end_frame()
 	cpu_usec = Time.get_ticks_usec() - t0
@@ -176,7 +176,7 @@ func _animate_scenery(rdt: float) -> void:
 		for c in f.get_children():
 			if c is MeshInstance3D:
 				var k := 0.8 + 0.25 * sin(t * (9 + j * 3) + i * 2 + j) + 0.1 * sin(t * 23 + j)
-				var base := 0.45 if f.has_meta("torch") and j == 0 else (0.32 if f.has_meta("torch") else (1.0 if j == 1 else 0.7))
+				var base := 1.0 if j == 1 else 0.7
 				c.scale = Vector3(k * base, k * base * 1.1, k * base)
 				c.rotation.y = t * 2 + j
 			elif c is OmniLight3D:
@@ -188,22 +188,15 @@ func _animate_scenery(rdt: float) -> void:
 		if sm.t <= 0:
 			sm.t = 0.3 + randf() * 0.2
 			fx.smoke(sm.pos + Vector3((randf() - 0.5) * 0.2, 0, (randf() - 0.5) * 0.2), Color("#8d8580"), 2.4, 0.18, 0.75, 0.32, Vector3(0.25, 0.9, -0.1))
-	i = 0
-	for tw in field.towers:
-		tw.crystal.rotation.y = t * 1.3
-		tw.crystal.position.y = 9.75 * 0.8 + sin(t * 2 + i) * 0.1
-		tw.hmat.albedo_color.a = 0.22 + 0.08 * sin(t * 3 + i)
-		i += 1
 
 # the last boss's gate bursts (Sim.gateBreaks): his tower blows open, and the fire runs down the lane to your end
 const GATE_TIME := 1.1
 var _gate_t := -1.0
 func _gate(st: Dictionary, rdt: float) -> void:
-	var tw: Dictionary = field.towers[1]
 	var x1: float = L.TOWER_X[1]
 	if _gate_t < 0:
 		_gate_t = 0.0
-		tw.crystal.visible = false   # his tower stands empty
+		field.towers[1].burst()   # his tower stands empty
 		fx.flash(Vector3(x1 - 1.0, 2.5, 0), Color("#ffb45a"), 6.0 if fx.calm else 15.0, 0.6)
 		fx.sparks(Vector3(x1 - 1.0, 2.0, 0), Color("#ff9a3c"), 40, 9.0, 1.2, 0.2)
 		fx.puffs(Vector3(x1 - 1.0, 1.0, 0), Color("#5a4a44"), 14, 1.6, 1.8, 2.0, 2.0, 0.6)
@@ -219,47 +212,6 @@ func _gate(st: Dictionary, rdt: float) -> void:
 		fx.flash(p, Color("#ff8a2e") if randf() < 0.7 else Color("#ffd27a"), 1.6 + randf() * 1.6, 0.45)
 		fx.ember(p, Color("#ffb04a"), Vector3(-1.5, 2.0 + randf() * 2.0, 0), 1.0 + randf() * 0.6, 0.1)
 		if i % 3 == 0: fx.puffs(p, Color("#4a3d38"), 1, 1.0, 1.6, 0.4, 1.2, 0.5)
-
-# the light of a side's tower: its element's (st.sides[side].towerEl, "" until one is picked), else its team's
-func tower_col(side: int) -> Color:
-	return Color(Looks.ECOL.get(state.sides[side].towerEl, field.towers[side].T.glow))
-
-# the towers: a shake and dust when hit, rubble around the foot below half life, smoke (and embers) when low, a gold
-# stud on the roof for each level
-func _towers(st: Dictionary, rdt: float) -> void:
-	for i in 2:
-		var tw: Dictionary = field.towers[i]
-		var sd = st.sides[i]
-		var f: float = maxf(0.0, sd.towerHp / sd.towerMaxHp)
-		var hp: float = tw.get("hp", -1.0)
-		if hp >= 0 and f < hp - 1e-6:
-			if tw.get("shake", 0.0) < 0.12:
-				var a := randf() * TAU
-				fx.puffs(Vector3(L.TOWER_X[i] + cos(a) * 1.4, 0.8 + randf() * 3, sin(a) * 1.4), Color("#cbbca0"), 2, 0.5, 0.6, 0.4, 0.5, 0.5)
-				fx.heard.emit("tower_hit", Vector3(L.TOWER_X[i], 2.0, 0))
-			tw.shake = 0.22; tw.chip_t = 0.35
-		if hp < 0 or f > hp + 1e-6: tw.chip = f
-		if f <= 0.0 and hp > 0.0: fx.scars.tower(i)
-		tw.hp = f
-		tw.shake = maxf(0.0, tw.get("shake", 0.0) - rdt)
-		if tw.get("chip_t", 0.0) > 0: tw.chip_t -= rdt
-		else: tw.chip = maxf(f, tw.get("chip", f) - rdt * 0.5)
-		var j: float = 0.0 if fx.calm else tw.shake * 0.3
-		tw.body.position = Vector3((randf() - 0.5) * j, 0, (randf() - 0.5) * j)
-		tw.rubble.visible = f < 0.5
-		for k in 6: tw.studs[k].visible = k < int(sd.towerLvl)
-		# the crystal, its halo and the shots (battle_fx.gd) take the tower's element's colour
-		var col := tower_col(i)
-		if tw.get("col") != col:
-			tw.col = col
-			tw.crystal.material_override.albedo_color = col
-			tw.hmat.albedo_color = Color(col, tw.hmat.albedo_color.a)
-		if f < 0.35 and f > 0:
-			tw.smoke_t = tw.get("smoke_t", 0.0) - rdt
-			if tw.smoke_t <= 0:
-				tw.smoke_t = 0.1 if f < 0.15 else 0.2
-				fx.smoke(Vector3(L.TOWER_X[i] + (randf() - 0.5) * 1.4, 4.4, (randf() - 0.5) * 1.4), Color("#3d3438") if f < 0.15 else Color("#6a5f5c"), 2.6, 0.35, 1.2, 0.5, Vector3(0.3, 1.3, -0.1))
-				if f < 0.15: fx.ember(Vector3(L.TOWER_X[i] + (randf() - 0.5) * 1.2, 4.6, (randf() - 0.5) * 1.2), Color("#ffb04a"), Vector3(0.2, 1.6, 0), 1.0, 0.07)
 
 # a unit's place on screen (for taps and the controller's inspect), or Vector2.INF
 func screen_pos(id: int) -> Vector2:
