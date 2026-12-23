@@ -3,6 +3,7 @@
 # painted map-stop badges.
 extends RefCounted
 
+const GD := preload("res://godot/sim/game_data.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 
 const GLY := {
