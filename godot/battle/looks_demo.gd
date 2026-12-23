@@ -5,7 +5,7 @@
 # low, middle and high level in the normal battle framing (--clip: that many seconds of frames at 24 a second).
 # rolls: each unit at one --level, a column for each roll from the worst to a flawless one (ROLLS). crowd, fight: --rolls
 # gives the blue side's units rolls too, as likely as in a run (or --rolls top: one in three is a top roll).
-# crowd: 60 units, all high level. bench: frame times with N units, plain against powerful.
+# champion: each unit beside itself as a champion, at one --level. crowd: 60 units, all high level. bench: frame times with N units, plain against powerful.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -45,7 +45,7 @@ func _ready() -> void:
 	get_tree().quit()
 
 func _def(slug: String) -> Dictionary:
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if b.get("unit") != null and String(b.unit.name).to_lower().replace(" ", "_") == slug: return b
 	return {}
 
@@ -116,6 +116,30 @@ func _rolls() -> void:
 		if float(a["--clip"]) > 0:
 			for f in int(float(a["--clip"]) * 24): view.draw(0.0); await _shot("f%04d" % f)
 		else: await _shot("rolls_%s_%d" % [s, lvl])
+
+# each unit beside itself as a champion (the Champion's Dais), first standing, then as the blow lands
+func _champion() -> void:
+	view.overlay.visible = false
+	var cam := Camera3D.new(); cam.fov = 24; add_child(cam); cam.current = true
+	var slugs: PackedStringArray = a["--units"].split(",")
+	var lvl := int(a["--level"])
+	st.units.clear(); view.units.clear()
+	for i in slugs.size():
+		for j in 2:
+			var u = _put(slugs[i], 0, 50.0 + ((i - (slugs.size() - 1) / 2.0) * 6.6 + [-1.7, 1.2][j]) / L.SX, 0.0, lvl, "A" if lvl >= 4 else null)
+			u.cd = 5.0
+			if j: u.champion = true; u.rad = 1.6
+	cam.position = Vector3(0, 1.8, 0) + Vector3(0, sin(0.42), cos(0.42)) * maxf(13.0, 11.0 * slugs.size())
+	cam.look_at(Vector3(0, 1.7, 0))
+	for r in 30: view.units.update(st, 0.05, 1.0, false); view.draw(0.05)
+	for pose in ["stand", "blow"]:
+		for r in view.units.recs.values():
+			r.yaw = deg_to_rad(38)
+			if pose == "blow": r.cd = 0.0; r.u.cd = r.u.ivl     # its cooldown jumps back up: the blow lands now
+		if pose == "blow":
+			for i in 3: view.units.update(st, 0.015, 1.0, false)     # and the clip blends in
+		view.fx.clear(); view.draw(0.0)
+		await _shot("champion_" + pose)
 
 func _draw(dt: float) -> void:
 	st.t += dt

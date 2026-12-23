@@ -46,6 +46,7 @@ const PLAYS := {
 	"de": preload("res://godot/ui/core/stage_plays/demons.gd"),
 	"b": preload("res://godot/ui/core/stage_plays/beastkin.gd"),
 	"a": preload("res://godot/ui/core/stage_plays/automata.gd"),
+	"c": preload("res://godot/ui/core/stage_plays/commanders.gd"),
 }
 
 static func plan(def: Dictionary, path = null) -> Array:

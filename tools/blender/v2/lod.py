@@ -43,10 +43,13 @@ KEEP_BOX = {'a_frost': [(0.72, 1.28, 0.42, 0.58, 1.02, 9)], 'a_earth': [(-1.45, 
             'b_storm': [(0.12, 0.5, 0.28, 0.48, -0.1, 9), (-1.1, -0.9, 0.9, 1.1, 1.4, 9)], 'b_frost': [(-1.85, -1.38, 0.4, 0.6, 0.7, 9)], 'b_light': [(0.05, 0.42, 0.64, 0.84, 0.25, 9)]}
 NEW_TILES = {'a_light': 2600, 'b_light': 3400, 'a_earth': 5400, 'a_storm': 5400, 'b_fire': 4000, 'a_fire': 6200, 'b_frost': 6400, 'b_storm': 5000}
 KEEP_SHARES.update({'b_earth': 0.45, 'b_storm': 0.42, 'b_shadow': 0.4, 'b_fire': 0.35, 'decoy': 0.42, 'burrowback': 0.4})
+# Magra's and Ser Odrane's own: the banner poles, the totem and the tents' marks; the great knight, his lance and the arch
+KEEP.update({'c_muster': ('pole', 'bolt', 'marks'), 'c_dais': ('knight', 'lance', 'posts', 'trim')})
+KEEP_SHARES.update({'c_dais': 0.6, 'c_muster': 0.4})
 BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 # units with their own budget: the Beastkin and the Automata have more parts than the older foot units, the siege engines many
 # small ones, and big round bodies show the texture's black edges when they are cut too far
-OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
+OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'clansman': 2900, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
 # buildings of many thin parts: the Elves' roofs and arches, the catapult pit's frame, the hanging chains and ribs
 OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm': 4200, 'd_earth': 4200, 'd_fire': 4200, 'h_frost': 4600, 'h_storm': 3900, 'h_fire': 3800, 'de_shadow': 4200, 'u_light': 4000, 'o_fire': 5200})
 
@@ -79,7 +82,7 @@ def building_target(slug):
     if slug in OWN_TARGET: return OWN_TARGET[slug]
     # a building's light copy by how many tiles it covers: long shapes need more to keep their outline
     data = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'godot', 'data', 'game_data.json'), encoding='utf-8'))
-    n = next((''.join(b['shape']).count('#') for b in data['BUILDINGS'] if b['id'] == slug), 1)
+    n = next((''.join(b['shape']).count('#') for b in data['BUILDINGS'] + data.get('COMMANDER_BUILDINGS', []) if b['id'] == slug), 1)
     return 3000 if n <= 4 else 3400 if n == 5 else 3800
 
 

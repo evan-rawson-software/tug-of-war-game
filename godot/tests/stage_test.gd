@@ -14,7 +14,7 @@ func run() -> bool:
 	var rig := Rig.new()
 	root.add_child(rig)
 	rig.set_process(false)
-	for def in GD.BUILDINGS:
+	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if def.get("unit") == null: continue
 		if args.size() and not Array(args).any(func(w): return w in str(def.id) or w in str(def.name)): continue
 		var said := []

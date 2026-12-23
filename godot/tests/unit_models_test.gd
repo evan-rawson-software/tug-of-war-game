@@ -29,10 +29,10 @@ func run() -> bool:
 	bu = BU.new()
 	# every unit name in the data maps to a model
 	var index: Array = JSON.parse_string(FileAccess.get_file_as_string(dir + "/index.json")).map(func(e): return e.slug)
-	# units made only in Warband (the Beastkin and the Automata)
+	# units made only in Warband (the Beastkin, the Automata and the commanders' own)
 	var only_v2 := {}
 	for e in JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/index.json")): only_v2[e.slug] = true
-	for u in GD.BUILDINGS.filter(func(b): return b.get("unit") != null).map(func(b): return b.unit) + GD.SUMMONS.values():
+	for u in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).filter(func(b): return b.get("unit") != null).map(func(b): return b.unit) + GD.SUMMONS.values():
 		var s: String = u.name.to_lower().replace(" ", "_")
 		if BU.MODEL.has(s):   # drawn with another unit's model
 			ok(BU.MODEL[s] in index and bu.slug_of(u) == s, u.name + " borrows a model that isn't there")
@@ -46,6 +46,7 @@ func run() -> bool:
 		ok(FileAccess.file_exists(dir + "/lod/%s.glb" % s), u.name + " has no light model")
 		ok(BU.HIT.has(s), u.name + " has no hit frame in battle_units.gd HIT")
 		ok(bu.slug_of(u) == s, "%s is drawn as %s, not with its own model" % [u.name, bu.slug_of(u)])
+	_champions()
 	for s in BU.HIT: ok(s in index or only_v2.has(s), "hit frame for an unknown model " + s)
 	for s in index:
 		if not units.has(s): print("note: model ", s, " is not used by any unit")
@@ -63,6 +64,17 @@ func run() -> bool:
 	print("Warband models: %d of %d units ready (the rest draw their Classic model)" % [ready, units.size()])
 	bu.free()
 	return true
+
+# a champion (the Champion's Dais) is its unit's own model made bigger: clearly so, on the ground, and its blow on the same frame
+func _champions() -> void:
+	GD.ensure()
+	bu.art_set = "warband"
+	for name in ["Pikeman", "Grunt", "Thunder Rider", "Frostwing", "Ironhide", "Dawn Cannon"]:
+		var b: Dictionary = GD.BUILDINGS.filter(func(x): return x.get("unit") != null and x.unit.name == name)[0]
+		var k: BU.Kind = bu.kind(bu.slug_of(b.unit))
+		var by := BU.grown(k)
+		ok(by >= 1.25 and by <= BU.CHAMPION, "%s as a champion is %.2f times as big" % [name, by])
+		ok(by * k.crown * k.scale <= maxf(BU.TALL, 1.25 * k.crown * k.scale) + 0.01, name + " is too tall as a champion")
 
 # reads one file; says what is wrong with it if it can't
 func _read(who: String, path: String) -> Model:

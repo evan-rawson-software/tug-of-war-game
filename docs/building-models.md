@@ -21,7 +21,7 @@ and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/ar
 Tiles are the board tiles a building covers, drawn row by row from the back row to the front (`#` a tile, `.` open ground), as in
 `godot/data/game_data.json`. Ways is how many ways round it can be placed (1, 2 or 4). The front of every model faces the camera (+z). The last
 column is what the Classic model shows; the Warband models follow `tools/blender/v2/BUILDINGS.md`. The Beastkin and Automata
-buildings have only a Warband model, which Classic art shows too.
+buildings have only a Warband model, which Classic art shows too, and so have the commanders' own.
 
 | Building | Faction, element | Kind | Tiles | Ways | What stands on them |
 |---|---|---|---|---|---|
@@ -72,6 +72,8 @@ buildings have only a Warband model, which Classic art shows too.
 | Beacon Relay | Automata Light | aura | 1: `#` | 1 | a lamp tower with one huge lens in a collar of petals and two signal arms |
 | Sparkwright Shop | Automata Storm | spawner | 6: `.#. / ### / #.#` | 4 | a workshop shaped as a giant drone with a turning rotor, a coil tower and two landing pads |
 | Mirrorworks | Automata Shadow | spawner | 6: `#### / .##.` | 4 | a little theatre with a winking mask, two standing mirrors and a stage where a Decoy turns |
+| Champion's Dais (Ser Odrane's) | Humans Light | aura | 4: `.#. / ###` | 4 | a great stone knight, lance raised, in a ring of light on three round steps; a slate-capped arch with long banners behind him, a rack of lances and a row of shields on the landings either side |
+| Mustering Field (Magra's) | Orcs Storm | spawner | 5: `#### / #...` | 4 | four war tents, no two alike (a painted tipi, a ridge tent on tusks, a yurt under a lightning totem, a small tipi), clan banners, a war drum, the muster fire in front |
 | Furnace Works | Automata Fire | spawner | 8: `#.# / ### / ###` | 4 | the Furnace Golem's face as a factory, two burning stacks, a casting bed and a press |
 
 ## The plinth and the shape
