@@ -67,7 +67,7 @@ def _tree(P):
 
 class Full:
     """The full mesh, sampled once, to check the cut ones against."""
-    def __init__(self, o):
+    def __init__(self, o, least=LONG):
         rng = np.random.default_rng(1)
         self.of_vert = pieces(o.data)
         T, first = _tris(o.data); self.pc = self.of_vert[first]; bone = _bones(o, first)
@@ -77,7 +77,7 @@ class Full:
         for p in np.unique(self.pc):
             m = self.pc == p; self.area[p] = a[m].sum(); q = T[m].reshape(-1, 3); q = q - q.mean(0)
             self.long[p] = np.ptp(q @ np.linalg.svd(q, full_matrices=False)[2][0])
-            self.least[p] = HELD_LONG if bone[m][0] in held else LONG
+            self.least[p] = HELD_LONG if bone[m][0] in held else least
         self.trees = {b: (_tree(self.P[self.bone == b]), self.own[self.bone == b]) for b in np.unique(self.bone)}
 
     def shrunken(self, o):
@@ -125,9 +125,10 @@ def _normals(o):
     o.data.shade_smooth(); o.data.set_sharp_from_angle(angle=math.radians(40)); o.data.update()
 
 
-def cut(o, want, keep=(), share=0.3):
-    """Cuts o to about `want` triangles. keep: bone name prefixes whose parts get `share` of the budget to themselves."""
-    full = Full(o); whole_mesh = o.data.copy()
+def cut(o, want, keep=(), share=0.3, least=LONG):
+    """Cuts o to about `want` triangles. keep: bone name prefixes whose parts get `share` of the budget to themselves. least: the
+    shortest piece checked, in metres."""
+    full = Full(o, least); whole_mesh = o.data.copy()
     group = {vg.index for vg in o.vertex_groups if keep and vg.name.startswith(tuple(keep))}
     crew = np.array([any(g.group in group and g.weight > 0.5 for g in v.groups) for v in o.data.vertices])
     more, whole = set(), set()       # pieces with a larger share; pieces kept as they are

@@ -27,6 +27,7 @@ func near(a: float, b: float) -> bool:
 	return absf(a - b) < 1e-9
 
 func run() -> bool:
+	await process_frame      # so that _initialize really waits for a run() that does
 	return false
 
 func _initialize() -> void:
