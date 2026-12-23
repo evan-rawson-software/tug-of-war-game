@@ -48,7 +48,7 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
 - No live line showing what is hurting your tower (like "Your tower took 340 from Headhunter Camp this round"). Offered after the ninth playtest and skipped (Evan, 2026-12-18: "Skip it").
 - Copy cost: every building costs 25% more for each copy of it already in your base. This replaces "copy cost varies per building".
 - Siege has no bonus against Heavy armor (decided after the sixth playtest, where enemy siege did 91% of the damage an all-melee Humans army took): Siege still deals extra damage to towers and less to Light armor. Heavy armor still resists Slashing.
-- Counters are learned from hints in words on every unit and card (what its damage type is strong and weak against, what its armor is weak to and resists). The damage-versus-armor table itself is deliberately not shown.
+- Counters are learned from hints in words (and elements from their icons' tooltips, see Combat rules) on every unit and card (what its damage type is strong and weak against, what its armor is weak to and resists). The damage-versus-armor table itself is deliberately not shown.
 - The player can tap or click any unit on the lane to see its stats. Building cards show unit stats, and upgrade buttons state exactly what they give.
 - Tower between battles: life resets to full and in-battle upgrades reset; permanent improvements to its starting stats are bought in shops.
 - Army size: no limit on units per side.
@@ -223,6 +223,11 @@ Each grows at 2, 4 and 6 different buildings of the element; numbers undecided.
 
 - Towers have a special structure armor of their own: non-Siege 100%, Siege 150% (see Battle).
 - Unit kinds: melee and ranged, flying, casters and support, siege.
+- Elements beat each other (Evan, 2026-12-22: "Elements should have a rock paper scissors effect but only maybe plus or minus 20 percent"). A unit deals 20% more damage to units of the element it beats and 20% less to units of the element that beats it, on top of damage against armor. The ring is Claude's choice, told to him the same day, and he may swap pairs: Fire beats Frost, Frost beats Earth, Earth beats Storm, Storm beats Light, Light beats Shadow, Shadow beats Fire. Claude's rules for the rest:
+  - Damage follows the element of the unit that deals it, and each unit it hits counts its own: splash, chains, abilities, burns (also once whoever lit it has fallen) and burning ground. A summoned unit has the element of the unit or building it came from. An aura has no damage of its own, so it changes nothing here. A building an event moved to another element sends units of the new one.
+  - It counts once a hit. Bleeding, poison and reflected damage are shares of a blow it counted for already.
+  - No element: towers (what hits a tower does its usual damage), the Ashen Warlord, the Bone Colossus, the Greater Demon, the skeletons of Restless Dead and Thunderhead's bolt.
+  - Shown as a tooltip on every element icon, saying what the element is strong and weak against (Evan, 2026-12-22: "Have some sort of tooltip indicating what each element is good at or bad at when you hover over the element icons"). In battle the enemy units you have met show their element too; on the map the enemy's elements stay hidden. There is no mark on the hits themselves.
 
 ## Enemy
 - AI plays by the same rules with a hidden base; you learn its buildings from the units that appear.
@@ -238,7 +243,8 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 - Timing: the AI commits its builds at the start of each build phase, using only what happened up to the end of the last round. It never reacts to what you place in the current phase.
 - What it reads (fair tiers): your whole army seen on the lane: how much of each damage type and each armor type, and how many flyers.
 - Opening: each encounter has a short authored themed opening (its first two or three placements); scoring takes over once it has seen your army.
-- Choosing a building: it scores every building in its pool (damage that beats your armor mix, armor that resists your damage mix, progress toward its own count bonuses) and buys the best score it can afford.
+- Choosing a building: it scores every building in its pool (damage that beats your armor mix, armor that resists your damage mix, an element that beats yours, progress toward its own count bonuses) and buys the best score it can afford.
+- Elements (Evan, 2026-12-22: "Make sure the ai gets updated to choose elements by counters"): the same score counts how much more damage a building's element deals to the army it has seen, and how much less it takes, with the same reaction delay and mistakes. Measured on 767 choices with a pool as it is: where the pool holds what beats your main element, that building ranks first 68% of the time (44% without this rule), and what your main element beats 23% (41% without). The rest is damage against armor, which weighs up to five times as much. The pool holds a counter to your main element in about a third of choices, because pools are drawn without looking at your deck. The first enemies of a run own three buildings and react five rounds late, so they have placed all three before they could choose.
 - Placement: it tries every open position and every way round, and takes the one with the most aura coverage, breaking ties toward packing snugly so big shapes still find room.
 - Spending: one adaptive rule for every enemy. It grows the mine while safe and switches to buildings when losing. It never buys tower upgrades (decided after the sixth playtest): all its gold goes to buildings and the mine. "Safe" is judged by army strength: the total value of its surviving units compared with yours.
 - Re-countering: the AI can sell under the same refund rules as the player (full in the phase placed, partial later) and rebuild into counters.

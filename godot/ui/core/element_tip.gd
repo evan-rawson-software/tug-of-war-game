@@ -17,10 +17,11 @@ static func line(e: String) -> String:
 	GD.ensure()
 	return "%s: strong against %s (+%d%% damage), weak to %s (−%d%% damage)" % [e, GD.BEATS[e], edge(), GD.BEATEN_BY[e], edge()]
 
-# the same in the battle HUD's own tooltips: two lines with the other elements' icons
-static func bb(e: String, px := 16.0) -> String:
+# the same in the battle HUD's own tooltips: two lines with the other elements' icons, or one that starts with its own
+static func bb(e: String, px := 16.0, one := false) -> String:
 	GD.ensure()
-	return "Strong against %s %s [color=#9fe0a0]+%d%%[/color]\nWeak to %s %s [color=#ff9a7a]−%d%%[/color]" % [
+	return ((Look.img("e_" + e, px) + " Strong vs %s %s [color=#9fe0a0]+%d%%[/color], weak to %s %s [color=#ff9a7a]−%d%%[/color]") if one
+		else "Strong against %s %s [color=#9fe0a0]+%d%%[/color]\nWeak to %s %s [color=#ff9a7a]−%d%%[/color]") % [
 		Look.img("e_" + GD.BEATS[e], px), GD.BEATS[e], edge(), Look.img("e_" + GD.BEATEN_BY[e], px), GD.BEATEN_BY[e], edge()]
 
 # gives any plain control (an icon, a chip, a button, a RichTextLabel with [hint]s) the tooltip. before: what its tooltip said already

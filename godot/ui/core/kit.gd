@@ -239,7 +239,7 @@ static func ring_line(e: String) -> Control:
 	h.name = "Ring"
 	var gs := _gs()
 	h.visible = gs != null and gs.pad_mode
-	if gs: gs.input_mode_changed.connect(func(p): if is_instance_valid(h): h.visible = p)
+	if gs: gs.input_mode_changed.connect(h.set_visible)
 	return h
 
 # "3 → 4" beside a badge ("Shadow 3 → 4" under them on the sheet), on gold when it switches a bonus on; just "3" for a copy that adds

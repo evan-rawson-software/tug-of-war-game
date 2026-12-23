@@ -58,6 +58,11 @@ one back. Controllers have no hover.
 **Icon tooltips.** Every icon has a tooltip: on hover with a mouse, on a tap on a phone (it stays about 2.5 seconds,
 or until you scroll). Screen readers read the same words from each icon's label.
 
+**Element icons** say what the element is strong and weak against, with the other two elements' icons (Evan, 2026-12-22). The text
+and the drawing are in one place, `element_tip.gd`: `Kit.element(e, px)` for an icon in a screen, `ElementTip.put(control, e)` for
+any control, `ElementTip.bb(e)` in the battle HUD's own tooltips. A controller can't hover, so while one is in use the sheet has
+a line under the badges ("Strong against, weak to") and the battle console a chip that takes the focus.
+
 ## The stat sheet (inspector and deck list)
 
 1. The building's picture beside its name, its badges, and its **footprint**: the tiles it covers drawn as a little
@@ -118,7 +123,7 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 | Badge | Look | Glyphs |
 |---|---|---|
 | Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut) |
-| Element | Dark disc, glyph in the element colour | Fire, Frost, Storm, Earth, Shadow, Light |
+| Element | Dark disc, glyph in the element colour; the tooltip says what it is strong against and weak to (`godot/ui/core/element_tip.gd`) | Fire, Frost, Storm, Earth, Shadow, Light |
 | Aura | Brass disc, a radiating ring; only on buildings that send no units | |
 | Damage type | Brass disc, tooltip says strong and weak against | Slashing, Piercing, Magic, Siege |
 | Armor | Brass disc, tooltip says weak to and resists | Unarmored, Light, Medium, Heavy |
@@ -130,7 +135,7 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 The stat pictures are the files `godot/battle_ui/icons/s_hp.svg`, `s_dmg.svg`, `s_range.svg` and `s_speed.svg`; the
 battle's rich text names the same files (`ui_skin.gd` `img("s_hp")`).
 
-Tooltips are written like this: `Fire element`, `Aura: boosts the spawners it touches`,
+Tooltips are written like this: `Humans faction`, `Aura: boosts the spawners it touches`,
 `Piercing damage: strong vs Light, weak vs Heavy`, `Takes 3 tiles`.
 
 ## Pictures
