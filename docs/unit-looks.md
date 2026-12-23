@@ -53,6 +53,17 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
   dragged blade throws sparks.
 - The unit on a building's card and sheet, and the portrait in battle, wear the look for that level and path.
 
+## Aether units
+
+Evan, 2026-12-22: "Have aether units look different". Any unit of the rare seventh element shows it with its whole body, at every
+level and rarity: its paint turns to night sky, from inky violet to deep sea green, with a few soft stars and a pale sea-green rim. The team's
+cloth keeps its colour, a little brighter, and rarity's metal stays as it is. Its motes are small stars that circle slowly.
+
+- The body has no plain blue, because that is a team's colour: an earlier, bluer sky made red's Aether units look like blue's.
+- Dark body and bright rim also tell it apart in grey and with red-green colour blindness.
+- The stars hold still in the view, so the body looks like a window. With Calm effects they don't twinkle and the motes don't move.
+- The shards keep the cut of the building's first element, as when an event changes a building's element; only their colour is Aether's.
+
 ## Keeping a fight readable
 
 - The team colour stays the strongest colour on a unit. Rings carry a team-coloured disc.
@@ -75,6 +86,7 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 | `godot/battle/warlord.gd` | what only the last boss does |
 | `godot/battle/shaders/unit.gdshader` | the finish on the paint |
 | `godot/battle/shaders/look_*.gdshader` | metal, light, trail, ring, motes, edge, gems and the shaft of light |
+| `godot/battle/shaders/night.gdshaderinc` | the night sky of Aether units and buildings. `aether` = 1 (`unit_looks.gd` `show()`) turns it on for a unit |
 | `godot/battle/shaders/colour.gdshaderinc` | turns a plain colour number into what the renderer needs. Any shader that takes a colour without `source_color`, or from a MultiMesh or a vertex, must use it, or the colour comes out pale in Forward+, the renderer the game ships with |
 
 ## Cost
@@ -115,4 +127,6 @@ The last boss: `godot --path . res://godot/battle/warlord_demo.tscn -- --art=war
 battle screen with the HUD and the report `res://godot/battle_ui/tools/lord_shots.tscn -- --art=warband --out <dir>`.
 
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
-units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls` and `--clip <seconds>`.
+units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls`, `--full` (the full models) and `--clip <seconds>`.
+`--aether <n>` makes every n-th unit an Aether one. `pair` shows each unit as it is and as Aether side by side; `buildings` and `cardpics`
+do the same for `--buildings h_light,o_fire`.

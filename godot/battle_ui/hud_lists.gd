@@ -78,7 +78,7 @@ func _scout_rows(ctl) -> Array:
 		var tip := "[b][color=#f0cf85]%s[/color][/b]   %s\n%d last round · %d on the lane" % [s.name, s.kind, s.last, s.lane]
 		if s.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(s.dt), 16), CT.dmg_tip(str(s.dt))]
 		tip += "\n%s %s" % [UI.img("k_" + str(s.at), 16), CT.arm_tip(str(s.at))]
-		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16, true)
+		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16.0, true, ctl.foe().top)
 		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "icon3": "e_" + str(s.el) if s.el != null else "", "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip})
 	for b in ctl.scouted():
 		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true,

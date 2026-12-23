@@ -109,7 +109,7 @@ func carry_def(ids: Array, want := "") -> Variant:
 # the element whose bonus one more building takes furthest: one that switches a step on, the higher the better, else the one it has most of
 static func tower_element(side: Sim.SideState) -> String:
 	var worth := func(el: String) -> float:
-		var c: int = side.counts.get(el, 0) + 1
+		var c: int = Sim.sideCounts(side, el)[el]
 		return c + (10.0 if c in [2, 4, 6] else 0.0)
 	return Sim.ssort(GD.ELEMENTS, func(a, b): return worth.call(b) - worth.call(a))[0]
 

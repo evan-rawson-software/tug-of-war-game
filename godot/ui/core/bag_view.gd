@@ -137,8 +137,7 @@ func _add_piece(k: String) -> void:
 
 func def_of(k: String) -> Dictionary:
 	if k != Bag.NEW: return Run.defFor(Run.entry(main.run, k))
-	var b: Dictionary = GD.DEF[new_id]
-	return Run.defFor({"id": new_id, "faction": b.faction, "element": b.element, "roll": new_roll})
+	return Run.offerDef(new_id, new_roll)
 
 # the building that isn't yours until it has a place, or null
 func waiting_def(): return def_of(Bag.NEW) if new_id != "" else null
@@ -479,7 +478,8 @@ func _put_back() -> void:
 # what the element icon on a piece means (element_tip.gd). The pieces leave the mouse to the grid, so the grid answers for them
 func _get_tooltip(at: Vector2) -> String:
 	var k := _key_at(at) if _held.is_empty() else ""
-	return Kit.ElementTip.line(_pieces[k].def.element) if k != "" and _pieces[k].on_element(get_global_transform() * at) else ""
+	if k == "" or not _pieces[k].on_element(get_global_transform() * at): return ""
+	return Kit.ElementTip.line(_pieces[k].def.element, Kit.counted(TagCounts.brings(main.run, _pieces[k].def)) if k == Bag.NEW else null)
 func _make_custom_tooltip(text: String) -> Object:
 	return Kit.ElementTip.view(text)
 

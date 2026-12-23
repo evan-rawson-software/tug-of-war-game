@@ -5,6 +5,7 @@
 # returns holds a "summary" with the BattleRecord fields, they are used; otherwise only rounds and the loadout are known.
 extends RefCounted
 
+const GD := preload("res://godot/sim/game_data.gd")
 const PATH := "user://chronicle.json"
 const VERSION := 1
 const KEEP_RUNS := 100
@@ -61,11 +62,13 @@ static func _floor_of(run: Dictionary, id) -> int:
 			if int(n.id) == int(id): return int(n.floor)
 	return -1
 
+# an Aether building counts for the element the others are most of, so it leaves which one that is to them
 static func _most_of(pool: Array, field: String) -> String:
 	var c := {}
 	var best := ""
 	var n := 0
 	for p in pool:
+		if p[field] == GD.AETHER: continue
 		c[p[field]] = int(c.get(p[field], 0)) + 1
 		if c[p[field]] > n:
 			n = c[p[field]]; best = p[field]

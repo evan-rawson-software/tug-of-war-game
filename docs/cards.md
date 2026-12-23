@@ -24,7 +24,7 @@ much prevalence is confusing to the player who may think that is the crown cost"
 
 **What it brings.** A building you are offered (rewards, the market, the starting shop) shows what it takes your faction and element
 counts to: `3 → 4` beside the badge on the tile, `Shadow 3 → 4` under the badges on the sheet (Evan, 2026-12-22: "Yes, show the count").
-It is on gold when it reaches 2, 4 or 6. A copy that adds nothing shows just `3`, and a tag you own none of shows no number. To make
+It is on gold when it reaches or passes 2, 4 or 6. A copy that adds nothing shows just `3`, and a tag you own none of shows no number (unless your Aether buildings jump to it: `0 → 2`). To make
 room the tile leaves rarity to its top edge, and the aura mark to the sheet when both counts show. `TagCounts.brings(run, def)` counts as
 the battle does, relics and copies included. The inventory's counts include a building that waits there for its place.
 
@@ -116,6 +116,24 @@ your unit going left to right. The camera only stands closer than a battle's can
   sheet under the pointer or with the controller's focus moves. With Calm effects on, everything holds that moment. Headless:
   nothing is drawn.
 
+## Aether
+
+The rare seventh element (1% of the buildings you are offered; the rules are in `sim.gd` `matchup` and `tagCounts`). Pictures:
+`godot/ui/tools/aether_shots.gd`; tests: `godot/tests/aether_ui_test.gd`.
+
+- **The find** (`godot/ui/core/aether_sky.gd`). A night sky with slow stars behind the building's picture and a soft sea-green light round
+  the card. The roll's frame stays over it, holographic too. In the inventory, clouds of the same sky drift over the faction's colour with a
+  sea-green line round the tiles; in the battle's build menu the sky fills the button. Nothing flashes, and with Calm effects it stands still.
+- **What it counts for.** The tooltip (`element_tip.gd`, the one place) says `Strong against every element +10% damage` and `Counts as Fire`,
+  or `Fire and Frost` at a tie: the run as it is now, as it would be with a building on offer, or the side's `top` in battle.
+  The sheet says the same in one line under the badges.
+- **Its count.** A card shows the Aether badge, the small icons of what it counts for, and their one count: `2 → 3`. The icons are left out when
+  three or more are tied, or when a small card shows a faction count too. The sheet names each: `Fire 2 → 3`, `Frost 2 → 3`.
+- **Counts it moves.** With an Aether building of your own, another building or a relic can change your highest element. The sheet names every
+  count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
+- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. No event makes it.
+- **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
+
 ## Refreshing in place
 
 A reroll, a pick, a buy, a sale or a new co-op view of the step already on screen redraws the same screen at once: no
@@ -138,6 +156,7 @@ Round badges, 22 px (18 px in the build menu). The glyphs are simple line drawin
 |---|---|---|
 | Faction | Filled in the faction colour, white glyph | Humans, Dwarves, Elves, Orcs, Undead, Demons, Beastkin (a paw), Automata (a hex nut) |
 | Element | Dark disc, glyph in the element colour; the tooltip says what it is strong against and weak to (`godot/ui/core/element_tip.gd`) | Fire, Frost, Storm, Earth, Shadow, Light |
+| Aether | Night-sky disc, a filled star | A four-point star with an orbit ring |
 | Aura | Brass disc, a radiating ring; only on buildings that send no units | |
 | Damage type | A colored **square** (the colors of the battle report), tooltip says strong and weak against | Slashing: three cuts on steel. Piercing: an arrow on green. Magic: a spark on purple. Siege: a boulder over a wall on orange |
 | Armor | A **shield** with a bar for each step, so it reads without color, tooltip says weak to and resists | Unarmored: hollow, struck through. Light: one bar, tan. Medium: two, teal. Heavy: three, blue with a gold rim |

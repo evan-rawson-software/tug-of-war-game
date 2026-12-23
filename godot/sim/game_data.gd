@@ -3,13 +3,17 @@
 extends RefCounted
 
 const PATH := "res://godot/data/game_data.json"
+# Aether (Evan, 2026-12-22: "Add a special element that is rare and does +10% to all elements"): an offered building comes as Aether
+# in place of its own element with a chance of RUN_CFG.aetherChance (run.gd rollFor). It has no bonus of its own: it counts for the
+# element you have most of, or for every one tied for most (sim.gd topElements).
+const AETHER := "Aether"
 
 static var loaded := false
 static var TYPE_TABLE: Dictionary
 static var CFG: Dictionary
 static var COOP_CFG: Dictionary
 static var FACTIONS: Array
-static var ELEMENTS: Array
+static var ELEMENTS: Array         # the six; the rare seventh is AETHER, which nothing that goes through this list can roll, pick or become
 static var ELEMENT_RING: Array     # each element beats the next one, the last beats the first (Sim.matchup)
 static var BONUS_INFO: Dictionary
 static var SUMMONS: Dictionary

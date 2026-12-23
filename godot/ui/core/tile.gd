@@ -8,6 +8,7 @@ const Pal := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
+const AetherSky := preload("res://godot/ui/core/aether_sky.gd")
 
 var def = null             # building definition, or null for a relic or tower card
 var selected := false: set = set_selected
@@ -28,6 +29,8 @@ func setup(o: Dictionary) -> Button:
 	custom_minimum_size = Vector2(w, h)
 	clip_contents = false
 	def = o.get("def")
+	var aether: bool = def != null and def.element == Kit.GD.AETHER
+	if aether and not o.get("sold", false): AetherSky.around(self, clampf(w * 0.1, 12, 20), 10)
 	_glow = NinePatchRect.new()
 	_glow.texture = Theme_.tex("select.png")
 	_glow.patch_margin_left = 30; _glow.patch_margin_right = 30; _glow.patch_margin_top = 30; _glow.patch_margin_bottom = 30
@@ -58,6 +61,7 @@ func setup(o: Dictionary) -> Button:
 	if def:
 		var pics: Node = (Engine.get_main_loop() as SceneTree).root.get_node_or_null("Main/Pictures")
 		if pics: _pic.texture = pics.picture(def)
+		if aether: AetherSky.behind(_pic, {"zoom": w / 170.0})
 		_pic.add_child(RollMark.new().setup(def.get("roll"), {"pip": clampf(w / 22.0, 6.0, 10.0)}))
 	else:
 		_pic.texture = o.get("icon")
@@ -75,21 +79,30 @@ func setup(o: Dictionary) -> Button:
 	if def:
 		var bc := Control.new()   # the row may run into the card's margins, so it never makes the card wider
 		bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var b := Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)), false, o.get("brings", {}))
+		var b: BoxContainer = Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)), false, o.get("brings", {}))
 		b.add_theme_constant_override("separation", 2)
+		if aether and b.get_children().filter(func(c): return c.name.begins_with("Brings")).size() == 2: b = _roomier(b, w)
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		for c in b.get_children(): c.mouse_filter = Control.MOUSE_FILTER_PASS if c.name == "Element" else Control.MOUSE_FILTER_IGNORE
+		for c in b.find_children("*", "Control", true, false): c.mouse_filter = Control.MOUSE_FILTER_PASS if c.name == "Element" else Control.MOUSE_FILTER_IGNORE
 		bc.custom_minimum_size.y = b.get_combined_minimum_size().y
 		bc.add_child(b)
 		b.set_anchors_preset(Control.PRESET_CENTER)
 		b.grow_horizontal = Control.GROW_DIRECTION_BOTH; b.grow_vertical = Control.GROW_DIRECTION_BOTH
 		v.add_child(bc)
 	else:
-		for tag in o.get("brings", {}):   # a relic: its picture is the badge already
-			var n := Kit.brought(tag, o.brings[tag], int(clampf(w / 8.5, 17, 24)))
-			if n:
-				n.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-				v.add_child(n)
+		# a relic: its picture is the badge already. When it moves what your Aether buildings count for, the other element's count
+		# stands beside it, each with its icon; more than one other is left to the sheet
+		var brings: Dictionary = o.get("brings", {})
+		var row := Kit.hbox(5)
+		row.alignment = BoxContainer.ALIGNMENT_CENTER
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for tag in brings if brings.size() == 2 else brings.keys().slice(0, 1):
+			var n := Kit.brought(tag, brings[tag], int(clampf(w / 8.5, 17, 24)))
+			if n == null: continue
+			if brings.size() == 2: row.add_child(Kit.icon(Icons.element(tag, 48), int(clampf(w / 8.0, 18, 24))))
+			row.add_child(n)
+		if row.get_child_count(): v.add_child(row)
+		else: row.free()
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_foot.add_theme_font_size_override("font_size", int(clampf(w / 8.5, 17, 24)))
 	v.add_child(_foot)
@@ -114,6 +127,19 @@ func setup(o: Dictionary) -> Button:
 	Kit.juice(self, 1.05)
 	pressed.connect(func(): Kit.sfx("page"))
 	return self
+
+# an Aether building whose faction and element both show a count: with what it counts for that is too much for one row, so it takes two;
+# a small card has no room for two and leaves what it counts for to the sheet and the tooltip
+func _roomier(b: BoxContainer, w: float) -> BoxContainer:
+	if w < 180:
+		for c in b.get_children(): if c.name.begins_with("As"): b.remove_child(c); c.free()
+		return b
+	var low := Kit.hbox(2)
+	var at := b.get_node("Element").get_index()
+	for c in b.get_children().slice(at):
+		b.remove_child(c); low.add_child(c)
+	for r in [b, low]: r.alignment = BoxContainer.ALIGNMENT_CENTER
+	return Kit.vbox(1, [b, low])
 
 func set_foot(text: String, poor := false) -> void:
 	_foot.text = text
