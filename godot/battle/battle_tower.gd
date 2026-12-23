@@ -120,7 +120,7 @@ static func began(sd) -> float:
 	return float(sd.towerMaxHp) - gained(int(sd.towerLvl))
 
 static func level_of(sd) -> int:
-	return clampi(int(sd.towerLvl) + floori((began(sd) - float(GD.CFG.towerHp)) / float(GD.RUN.RUN_CFG.towerHp) + 1e-6), 0, LEVELS - 1)
+	return mini(int(sd.towerLvl) + maxi(0, floori((began(sd) - float(GD.CFG.towerHp)) / float(GD.RUN.RUN_CFG.towerHp) + 1e-6)), LEVELS - 1)   # Ilvane's begins with less, which takes no step away
 
 # the stage a share of its life means by itself
 static func stage_at(f: float) -> int:

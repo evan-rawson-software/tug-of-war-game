@@ -2,6 +2,7 @@
 # twists, the dares, markets, co-op and the enemy, and that a run saved without one still plays.
 extends "res://godot/tests/test.gd"
 
+const Tower := preload("res://godot/battle/battle_tower.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 
 var st: Dictionary
@@ -165,6 +166,7 @@ func _ilvane() -> bool:
 	to_round(2)
 	ok(not Sim.canRetune(st, you) and not Sim.chooseElement(st, 0, "Frost"), "from round 2 on it stays")
 	while you.towerLvl < int(Sim.C("towerElementAt")): Sim.upgradeTower(st, 0)
+	ok(Tower.level_of(you) == int(Sim.C("towerElementAt")), "and it looks its level, for all its thin walls")
 	ok(you.counts.get("Fire") == 2 and not Sim.needsElement(you), "at level 5 it counts like everyone's, and nothing is left to pick")
 	return true
 
