@@ -1,5 +1,5 @@
 # The 3D stage behind every menu and run screen: one world, one camera, one scene at a time.
-# show(name, data) builds a scene: title (the lane, both towers, armies marching), war (the war table for the loadout), spoils (rewards on pedestals), market (Wayfarer's Market stalls),
+# show(name, data) builds a scene: title (a real battle, fought behind the menu: menu_battle.gd), war (the war table for the loadout), spoils (rewards on pedestals), market (Wayfarer's Market stalls),
 # event (a stone circle), anvil (the Tempering Anvil's forge), end (a fallen tower and the winner's banners).
 # Scenes reuse the battle view's painted kit and props (godot/battle/), so menus and battles share one look.
 extends Node3D
@@ -10,6 +10,7 @@ const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
+const MenuBattle := preload("res://godot/ui/stage/menu_battle.gd")
 
 const P := Field.P
 const TEAM := [{"main": "#3d6fd6", "trim": "#263f7d", "glow": "#8fd0ff"}, {"main": "#cc4538", "trim": "#7c2a22", "glow": "#ffb27a"}]
@@ -28,6 +29,7 @@ var _user_az := 0.0
 var _flame_mats: Array = []
 var _art := ""                     # the art set the scene was built in (a switch builds it again)
 var _last := []                    # the scene shown: [name, data, key]
+var _menu: MenuBattle              # the menu's battle; it waits out of sight while Run history and the like show, until a run's map or battle
 var _we: WorldEnvironment          # leaves the tree while a battle shows: one world, one environment (the battle's)
 
 func _ready() -> void:
@@ -79,6 +81,7 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	if is_instance_valid(_bf): _bf.free()
+	_drop_menu()
 	if is_instance_valid(_we) and _we.get_parent() == null: _we.free()
 
 func calm() -> bool:
@@ -89,11 +92,12 @@ func calm() -> bool:
 # key: when the same name and key show again the scene stays (only its data is refreshed where it can be)
 func show_scene(name: String, data := {}, key := "") -> void:
 	visible = true
-	if _we and _we.get_parent() == null: add_child(_we)
 	camera.current = true
 	if name == scene_name and key != "" and key == scene_key and _art == BM.art():
 		return
+	if _art != BM.art(): _drop_menu()
 	clear()
+	_own_light(true)
 	scene_name = name
 	scene_key = key
 	_art = BM.art()
@@ -112,7 +116,8 @@ func show_scene(name: String, data := {}, key := "") -> void:
 
 func clear() -> void:
 	for c in _root.get_children():
-		c.queue_free()
+		_root.remove_child(c)      # at once: the menu's battle brings its own environment and sun
+		if c != _menu: c.queue_free()
 	_anim.clear()
 	scene_name = ""
 	scene_key = ""
@@ -120,9 +125,16 @@ func clear() -> void:
 # while a battle runs, the stage steps aside: hidden, its camera off and its environment out of the shared world
 func hide_stage() -> void:
 	clear()
+	_drop_menu()
 	visible = false
 	camera.current = false
-	if _we and _we.get_parent() == self: remove_child(_we)
+	_own_light(false)
+
+# the stage's own environment and sun, or room for a battle's
+func _own_light(on: bool) -> void:
+	sun.visible = on
+	if on and _we.get_parent() == null: add_child(_we)
+	elif not on and _we.get_parent() == self: remove_child(_we)
 
 func _process(dt: float) -> void:
 	_t += dt
@@ -138,8 +150,6 @@ func _process(dt: float) -> void:
 				if not still: n.rotation.y = _t * a[2]
 			"flame":
 				n.scale.y = 1.0 + (0.0 if still else sin(_t * 13.0 + a[2]) * 0.15)
-			"march":
-				_march(n, a[2])
 			"model":
 				Minis.animate(n, _t, still)
 			"orbit":
@@ -256,31 +266,6 @@ func _mini(def: Dictionary, pos: Vector3, rot := 0.0, s := 1.0, o := {}) -> Node
 		_anim.append([m, "model", 0])
 	return m
 
-func _soldier(team: int, pos: Vector3, rot: float, data: Dictionary) -> Node3D:
-	var T: Dictionary = TEAM[team]
-	var K := Kit.new(3 + team)
-	K.add(Kit.capsule(0.2, 0.32, 7), T.main, "cloth", Vector3(0, 0.45, 0))
-	K.add(Kit.ball(0.18, 8, 6), "#e9b48f", "cloth", Vector3(0, 0.92, 0))
-	K.add(Kit.cone(0.2, 0.22, 8), P.steel, "metal", Vector3(0, 1.1, 0))
-	K.add(Kit.box(0.08, 0.42, 0.32), T.trim, "wood", Vector3(0.22, 0.52, 0))
-	K.add(Kit.box(0.04, 0.9, 0.04), P.woodD, "wood", Vector3(-0.22, 0.75, 0.05))
-	K.add(Kit.cone(0.05, 0.16, 4), P.steel, "metal", Vector3(-0.22, 1.25, 0.05))
-	var holder := Node3D.new()
-	var m := MeshInstance3D.new(); m.mesh = K.bake(); holder.add_child(m)
-	holder.position = pos; holder.rotation.y = rot
-	_root.add_child(holder)
-	if not data.is_empty():
-		_anim.append([holder, "march", data])
-	return holder
-
-func _march(n: Node3D, d: Dictionary) -> void:
-	var k: float = fmod(d.k + _t * 0.035, 1.0)
-	var a: Vector3 = d.a
-	var b: Vector3 = d.b
-	var pos := a.lerp(b, k * 0.5) if d.s == 0 else b.lerp(a, k * 0.5)
-	n.position = pos + d.side
-	n.position.y = absf(sin(_t * 8.0 + d.j)) * 0.08
-
 func _banner(pos: Vector3, hex: String, rot := 0.0, s := 1.0) -> void:
 	_prop("banner", pos, rot, s, [hex], 5)
 
@@ -335,40 +320,25 @@ func _stall(pos: Vector3, rot: float, awning: String) -> void:
 	_mesh(K)
 
 # ---------- scenes ----------
-# TITLE: the two towers and the lane, little armies marching between them
-func _title(_d: Dictionary) -> void:
-	_sky("#c9b98f", 30, 75)
-	_ground(Vector2(140, 140), P.grass, "grass", Vector2(28, 28))
-	var ang := 0.62
-	var dir := Vector3(cos(ang), 0, -sin(ang))
-	var lane := _ground(Vector2(36, 4.2), P.dirt, "dirt", Vector2(9, 1), 0.012)
-	lane.rotation.y = ang
-	var A := dir * -14.0
-	var B := dir * 14.0
-	for i in 2:
-		var K := Kit.new(17 + i * 31)
-		K.push(A if i == 0 else B, Vector3(0, ang + (PI / 2 if i == 0 else -PI / 2), 0), Vector3.ONE * 0.62)
-		_keep(K, TEAM[i])
-		K.pop()
-		_mesh(K)
-	var ids := [["u_storm", "e_earth", "o_frost"], ["h_frost", "d_light", "h_shadow"]]
-	GD.ensure()
-	var perp := Vector3(dir.z, 0, -dir.x)
-	for s in 2:
-		for i in 3:
-			var def = GD.DEF.get(ids[s][i], GD.BUILDINGS[0])
-			var base := (B if s else A) + dir * ((-1 if s else 1) * (3.4 + i * 1.7))
-			_mini(def, base + perp * (3.6 if i % 2 else -3.6), ang, 1.35, {"team": s})
-	for s in 2:
-		for j in 7:
-			_soldier(s, Vector3.ZERO, ang + (-1 if s else 1) * PI / 2, {"k": j / 7.0, "s": s, "a": A, "b": B, "j": j, "side": perp * ((j % 5) - 2) * 0.35})
-	var lane_ok := func(x: float, z: float) -> bool: return absf(z * cos(ang) + x * sin(ang)) > 5.0 and x * x + z * z < 900
-	_trees(70, Rect2(-30, -30, 60, 60), lane_ok, 3)
-	_prop("fire", A + perp * 5 + dir * 2, 0.0, 1.0, [], 7)
-	_flames(A + perp * 5 + dir * 2 + Vector3(0, 0.15, 0))
-	_prop("tent", A + perp * 7 + dir * -1, 0.5, 0.9, [TEAM[0].main], 8)
-	_prop("tent", B - perp * 7 + dir * 1, -2.0, 0.9, [TEAM[1].main], 9)
-	set_view({"t": Vector3(-6.5, 1.5, -3.0), "dist": 30.0, "el": 30.0, "az": -24.0, "sway": 6.0, "fitw": 1.3})
+# TITLE: a battle of the game itself. in_steps: the splash is up, so it loads a piece a frame
+func _title(d: Dictionary) -> void:
+	_own_light(false)
+	if _menu == null:
+		_menu = MenuBattle.new()
+		_menu.in_steps = d.get("in_steps", false)
+	_root.add_child(_menu)
+	camera.current = true
+	set_view(MenuBattle.VIEW)
+
+# how far the title's battle is loaded, 0 to 1
+func title_loaded() -> float:
+	return _menu.loaded() if _menu != null else 1.0
+
+func _drop_menu() -> void:
+	if _menu == null: return
+	if _menu.get_parent(): _menu.get_parent().remove_child(_menu)
+	_menu.queue_free()
+	_menu = null
 
 # WAR TABLE (loadout): your picks stand on the table as models, the enemy's banners face them
 func _war(d: Dictionary) -> void:
