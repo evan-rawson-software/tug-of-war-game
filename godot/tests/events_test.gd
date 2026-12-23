@@ -114,7 +114,7 @@ func _lender() -> bool:
 	var st := Sim.newBattle(ids, Sim.rollEnemy(3), {"player": {"rules": Run.relicRules(r)}})
 	var side: Sim.SideState = st.sides[0]
 	ok(Sim.mineCost(side) == null and not Sim.upgradeMine(st, 0) and Sim.mineCost(st.sides[1]) != null, "your mine is shut, not theirs")
-	for x in [[90.0, 22.0], [200.0, 50.0], [900.0, 50.0], [0.0, 0.0]]:
+	for x in [[52.0, 10.0], [100.0, 20.0], [900.0, 20.0], [0.0, 0.0]]:
 		side.gold = x[0]
 		ok(Sim.interest(side) == x[1] and Sim.incomePreview(side, 1) == Sim.baseIncome(1) + x[1] and Sim.interest(st.sides[1]) == 0, "%s gold earns %s" % x)
 		var before: float = side.gold

@@ -23,7 +23,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
 - Bargains (drafted 2026-12-22 for critic pass 12's "two or three events that change a rule and not a level"; Evan has not picked yet): events with one gain and one cost, to accept or leave. Each has a weight in `RUN_CFG.eventWeights`; 0 takes it out. A run meets each once. Names by Claude.
   - The Twin Vow: your two biggest bonuses count one building more, and your other bonuses stop working (for the run).
-  - The Moneylender's Key: unspent gold earns 25% each round, up to 50, and your gold mine closes (for the run).
+  - The Moneylender's Key: unspent gold earns 20% each round, up to 20 (25% up to 50 won 61% of test runs from the start of a run, and 25% up to 30 60%, against 45% without; this wins 51%), and your gold mine closes (for the run).
   - The Grim Recruiter: wins never offer a Bronze building, and offer one building fewer (for the run; a loss's reward and the mid-run boss's prize stay as they are).
   - The Bone Toll: take one of three relics for a life (never your last one; not in co-op, where lives are the team's).
   - The Thrown Gauntlet: your next battle is an elite, on every way from here, and winning it gives 2 of its 3 relics (never right before a boss; not in co-op, where the map is the team's).

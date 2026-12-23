@@ -91,8 +91,8 @@
   "gateAt": 0.5,
   "vowTags": 2,
   "vowMore": 1,
-  "lenderPct": 0.25,
-  "lenderCap": 50,
+  "lenderPct": 0.2,
+  "lenderCap": 20,
   "pathLevel": 4,
   "pathGrow": 0.25,
   "pathR": 5,
@@ -1137,7 +1137,7 @@
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at half life, fire takes both armies and he comes out to fight. Kill him to win."},
   "EVENTS": [
    {"id": "vow", "rule": "vow", "name": "The Twin Vow", "gain": "Your two biggest bonuses count one building more", "cost": "Your other bonuses stop working"},
-   {"id": "lender", "rule": "lender", "name": "The Moneylender's Key", "gain": "Unspent gold earns 25% each round, up to 50", "cost": "Your gold mine closes"},
+   {"id": "lender", "rule": "lender", "name": "The Moneylender's Key", "gain": "Unspent gold earns 20% each round, up to 20", "cost": "Your gold mine closes"},
    {"id": "recruiter", "name": "The Grim Recruiter", "gain": "Wins never offer you a Bronze building", "cost": "Wins offer one building fewer"},
    {"id": "toll", "name": "The Bone Toll", "gain": "Take one relic", "cost": "Lose a life"},
    {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle and take 2 relics", "cost": "That battle is an elite"}
