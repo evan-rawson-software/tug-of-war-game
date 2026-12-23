@@ -291,7 +291,7 @@ static func brought(tag: String, n: Array, size: int, named := false) -> Label:
 	var l := label(("%s " % tag if named else "") + ("%d → %d" % n if n[1] != n[0] else str(n[0])), "InkBold")
 	l.name = "Brings" + tag
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", Theme_.least(size))
 	if [2, 4, 6].any(func(m): return n[0] < m and n[1] >= m):
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color("#e0ac45")

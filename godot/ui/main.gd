@@ -121,7 +121,9 @@ func _ready() -> void:
 	overlays.child_entered_tree.connect(func(c: Node):
 		if c is Control: c.z_index = 10 * c.get_index()
 		c.set_meta("focus_was", get_viewport().gui_get_focus_owner()))
-	get_viewport().size_changed.connect(func(): hold_focus.call_deferred())   # the battle may build its HUD again
+	get_viewport().size_changed.connect(func():
+		if _fit_window(): apply_theme()
+		hold_focus.call_deferred())   # the battle may build its HUD again
 	overlays.child_exiting_tree.connect(func(_c): hold_focus.call_deferred())
 	toast_box = Kit.vbox(8)
 	toast_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -152,7 +154,12 @@ func _ready() -> void:
 	_watch_steam_invites()
 
 func apply_theme() -> void:
+	_fit_window()
 	root.theme = UITheme.build(GameSettings.text_scale())
+
+# a small window's writing has a least size (ui_theme.gd): true when the window became small, stopped being it, or changed its size as one
+func _fit_window() -> bool:
+	return UITheme.set_window(get_viewport().get_visible_rect().size.y, get_window().size.y)
 
 func _on_settings(section: String) -> void:
 	if section == "access":

@@ -123,7 +123,7 @@ func _run() -> void:
 			var b = ctl.side().placed[0]
 			while not Sim.needsPath(b, b.level + 1) and b.level < 9: ctl.side().gold = 9999.0; ctl.upgrade()
 			await frames()
-			ok(hud.details.get_combined_minimum_size().y <= hud.details.get_parent().size.y + 1.0, "%s: the path pick fits a small window too, text %s" % [id, tx])
+			ok(hud.details.get_combined_minimum_size().y <= hud.details.get_parent().size.y + 1.0, "%s: the path pick fits a small window too, text %s (%d of %d)" % [id, tx, hud.details.get_combined_minimum_size().y, hud.details.get_parent().size.y])
 			for e in hud._cmds: ok(e == null or e.btn.get_node("Cap").get_content_width() <= e.btn.size.x, "%s: a price or caption fits its button, text %s" % [id, tx])
 	s.set_access({}); root.size = Vector2i(1920, 1080); await frames()
 	ok(UI.boost == 1.0 and hud.income_label.get_theme_font_size("normal_font_size") == small, "and is as it was in a big one")

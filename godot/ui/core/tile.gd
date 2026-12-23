@@ -19,6 +19,23 @@ var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
 
+# a small card's name in a small window (ui_theme.gd least()): in the narrower type of the text, nearer the card's edges,
+# and a longest word that is still too wide is set a little narrower rather than broken
+func _small_name(nm: Label, w: float) -> void:
+	var f: Font = Theme_.font("body_bold")
+	var px := Theme_.least(int(clampf(w / 8.5, 17, 24)))
+	_face.add_theme_stylebox_override("panel", Theme_.sbt("card.png", 20, Vector4(6, 12, 6, 12)))
+	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * 0.5)
+	nm.custom_minimum_size.x = w - 14
+	var longest := 0.0
+	for word in nm.text.split(" "): longest = maxf(longest, f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	if longest > w - 14:
+		var v: FontVariation = f.duplicate()
+		v.variation_transform = Transform2D(Vector2((w - 16) / longest, 0), Vector2(0, 1), Vector2.ZERO)
+		f = v
+	nm.add_theme_font_override("font", f)
+	nm.add_theme_font_size_override("font_size", px)
+
 # o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
@@ -71,7 +88,8 @@ func setup(o: Dictionary) -> Button:
 	var nm := Kit.label(def.name if def else str(o.get("name", "")), "CardName", true, HORIZONTAL_ALIGNMENT_CENTER)
 	nm.custom_minimum_size = Vector2(w - 28, 0)
 	nm.max_lines_visible = 2
-	nm.add_theme_font_size_override("font_size", int(clampf(w / 9.2, 14, 22)))
+	if Theme_.shrink > 0.0 and w < 180.0: _small_name(nm, w)
+	else: nm.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 9.2, 14, 22)), "display"))
 	nm.add_theme_constant_override("line_spacing", -4)
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -104,7 +122,7 @@ func setup(o: Dictionary) -> Button:
 		if row.get_child_count(): v.add_child(row)
 		else: row.free()
 	_foot = Kit.label("", "InkBold", false, HORIZONTAL_ALIGNMENT_CENTER)
-	_foot.add_theme_font_size_override("font_size", int(clampf(w / 8.5, 17, 24)))
+	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	_stamp = Kit.label("", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
