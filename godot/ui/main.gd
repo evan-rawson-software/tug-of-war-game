@@ -26,6 +26,7 @@ const Guide := preload("res://godot/ui/core/guide.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CoopSession := preload("res://godot/net/coop_session.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
+const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 const BattleCtl := preload("res://godot/battle_ui/battle_controller.gd")
 const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
 
@@ -388,7 +389,15 @@ func relic_sheet(id: String, px := 110, brings := {}) -> Control:
 			n.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 			tv.add_child(n)
 	top.add_child(tv)
-	return top
+	var v := Kit.vbox(12, [top])
+	for tag in brings:
+		var line := TagCounts.bonus_line(tag, brings[tag])
+		if line == "": continue
+		var l := Kit.rich(line, "InkRich")
+		l.name = "Bonus" + tag
+		l.add_theme_font_size_override("normal_font_size", 28); l.add_theme_font_size_override("bold_font_size", 28)
+		v.add_child(l)
+	return v
 
 # a deck building that can be upgraded for the run: its sheet, with the level it will start battles at
 func upgrade_sheet(p: Dictionary) -> Control:

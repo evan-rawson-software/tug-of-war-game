@@ -49,6 +49,36 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 			if to != null: defs[i][axis] = to
 	return [int(_tags(run).get(tag, 0)), int(Sim.tagCounts(defs, Run.tagBonus(run)).get(tag, 0))]
 
+# ---------- what a bonus does, in one line (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does") ----------
+# All of it comes from GD.BONUS_INFO: [name, what it does at 2, its number at 4 (or what it adds), what 6 adds]
+static func bonus_at(tag: String, step: int) -> String:
+	var i: Array = GD.BONUS_INFO[tag]
+	var does: String = i[1]
+	if step == 6: does = i[3].get_slice(": ", 1)
+	elif step == 4:
+		var pct := RegEx.create_from_string("\\d+%")
+		var more: Array = pct.search_all(i[2]).map(func(m): return m.get_string())
+		if more.size() and pct.search_all(does).size() == more.size():   # the same words with the numbers of 4
+			for m in pct.search_all(does): does = does.erase(m.get_start(), m.get_string().length()).insert(m.get_start(), more.pop_front())
+		else: does += ", " + i[2]
+	return does
+static func bonus_name(tag: String, step: int) -> String:
+	return GD.BONUS_INFO[tag][3].get_slice(":", 0) if step == 6 else GD.BONUS_INFO[tag][0]
+
+# n: the count [now, then]. The step it reaches, by name; else, `next`, the one still ahead; "" when there is none.
+static func bonus_line(tag: String, n: Array) -> String:
+	var to := int(n[1])
+	if to in [2, 4, 6] and int(n[0]) < to: return _line(tag, to, "")
+	for step in [2, 4, 6]:
+		if to < step: return _line(tag, step, "At %d: " % step)
+	return ""
+# what a count gives now, or what the first step would
+static func bonus_now(tag: String, n: int) -> String:
+	return _line(tag, 6 if n >= 6 else 4 if n >= 4 else 2, "") if n >= 2 else bonus_line(tag, [n, n])
+static func _line(tag: String, step: int, ahead: String) -> String:
+	var who := "" if step == 6 else ", %s only" % tag if step == 2 else ", whole army"
+	return "[b]%s%s[/b]%s: %s." % [ahead, bonus_name(tag, step), who, bonus_at(tag, step)]
+
 func setup(run: Dictionary) -> Control:
 	add_theme_constant_override("h_separation", 14); add_theme_constant_override("v_separation", 8)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
