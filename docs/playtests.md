@@ -266,6 +266,21 @@ Tried in test runs, not in the game (68 last boss fights, same seeds): when the 
 
 Bugs found and fixed: the battle report left out the Ashen Warlord; the resting building's moon came off when turned; Weary Champions could leave you without units; the counter after a loss under Rust Moon aimed at armor nobody had; the unlocked tier's board covered the deck at larger text sizes; the enemy's mine under Empty Veins read "Not upgraded yet"; the chosen card in the hand hid its level and number; the crowns won covered a prize.
 
+## Seventeenth playtest (critic pass 17, 2026-12-23): 6 live runs, 500 test runs plus 200 with a dare added
+
+Played 51934fe, dba6d1a, 793e8c3 and d6efefc as the main version moved on. Verdict "Would try a few runs" again; every score as in pass 16 (4, 4, 4, 3, 4, 4). Live runs: five won (Normal 10 to 2, 11 to 1 and 10 to 0, tier III 9 to 2, tier IV 10 to 0), the last one lost 5 to 4 after two dares, on its last life from floor 8. Report: `docs/critic-pass-17-report.md`.
+
+Problems:
+1. Nothing threatens a good deck unless the player asks for it. Second-half fights won live: 26 of 28 in the five runs won. Only 19 of 200 test runs fight a dare. 38% of the test runs that reach the last boss lost nothing in the second half (42% in pass 16).
+2. The element ring decided 2 of 32 choices in the run that played for it and none in the others: the map shows only factions, and each has all six elements.
+3. An even fight can last very long: 42 rounds live. 13% of the test fights take 20 rounds or more, 2% take 30 or more.
+
+Measured on d6efefc: 42.5% of 200 runs won. The same 138 last bosses: 62% won with Ashfall, 63% without, 62% when it pays back the whole worth of the burned building's level, 59% when small units can't push the Warlord.
+
+Tried in test runs, not in the game: a dare on every map right after the mid-run boss, always taken. 45.5% of the same 200 runs won against 42.5%, within chance; 50% of the dare fights won (Headsman 30 of 44, Gauntlet 25 of 37, Glass Duel 21 of 41, Oath 15 of 43, Hourglass 13 of 41), 80% of the other second-half fights.
+
+Bugs found and fixed: "What beat you" gave the advice against another building's damage; an error when a screen was replaced while fading in; "No room" promised more tiles when all were open; the Oath's raised levels ran under the panel; the battle report left out the Headsman; the test player stopped building after Ashfall (runs won measured with Ashfall between 3b1b3fb and 793e8c3 are too low).
+
 ## Lost weapon parts in battle (2026-12-23)
 
 Found while taking pictures of the Paladin: its hammer had no handle in battle, so the head floated. The script that makes the light copies cut the models without joining their texture seams, so thin parts shrank to slivers. 19 of 44 Warband units and 14 of 34 Classic ones had lost part of what they hold: bowstrings and arrows, spear, lance and staff shafts, sword and hammer grips, flag poles. All 78 light copies are made again with those parts kept (`tools/blender/lod_cut.py`), and `unit_models_test.gd` now checks it. Numbers and fights are untouched.
