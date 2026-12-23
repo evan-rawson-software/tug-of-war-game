@@ -122,6 +122,7 @@ func tower(st: Dictionary) -> void:
 # one build phase for side 0
 func build(st: Dictionary, ids: Array, want := "") -> void:
 	var side: Sim.SideState = st.sides[0]
+	if side.burnt != null: ids = ids.filter(func(id): return Sim.has_same(side.loadout, GD.DEF[id]))   # Ashfall took one: another leads now
 	var defs := ids.map(func(id): return GD.DEF[id])
 	var seen = Sim.seenArmy(st, 0) if o.elements else null
 	var ring := func(d: Dictionary) -> float:

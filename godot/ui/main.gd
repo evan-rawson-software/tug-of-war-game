@@ -209,7 +209,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		s.put_back(place)
 	else:
 		focus_default()
-	if s.guide_screen != "" and is_instance_valid(s):
+	if is_instance_valid(s) and s.guide_screen != "":   # another screen may have come during the fade
 		guide.on_screen(s.guide_screen)
 
 func focus_default() -> void:

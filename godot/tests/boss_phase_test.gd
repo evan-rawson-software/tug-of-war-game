@@ -16,6 +16,7 @@ func run() -> bool:
 	_the_report()
 	_ashfall()
 	_ashfall_co_op()
+	_test_player_builds_on()
 	return true
 
 func battle(phase: String, rule := "") -> void:
@@ -159,6 +160,20 @@ func _ashfall() -> void:
 	ok(you.burnt == null and you.placed.size() == 1, "nobody faces him without units")
 	ok(foe.burnt == null, "a base that did no damage loses nothing")
 
+# the test player builds around another building once Ashfall took the one it led with (it used to stop building, and lost)
+func _test_player_builds_on() -> void:
+	var bot = load("res://godot/bots/smart_bot.gd").new()
+	var ids := ["h_fire", "o_earth", "e_storm"]
+	st = Sim.newBattle(ids, Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}})
+	you = st.sides[0]; foe = st.sides[1]
+	put(0, ids)
+	var lead: Sim.Building = you.placed.filter(func(b): return is_same(b.def, bot.carry_def(ids)))[0]
+	lead.dmgDone = 900.0
+	break_gate()
+	you.gold = 500.0
+	bot.build(st, ids)
+	ok(is_same(you.burnt, lead) and you.gold < 300.0, "the test player builds on without the building that burned (%d of 500 gold left)" % you.gold)
+
 # in co-op every player's base has its own fire
 func _ashfall_co_op() -> void:
 	st = Sim.newBattle(["h_fire", "o_earth"], Sim.rollEnemy(5), {"enemy": {"rules": {"warlord": true}}, "coop": [{"ids": ["d_frost", "e_storm"], "enemy": Sim.rollEnemy(6), "player": {}, "foe": {}}]})
@@ -189,7 +204,7 @@ func _the_report() -> void:
 	ok(rows.size() == foe.placed.size() + 1 + int(foe.burnt != null) and rows[0].name == st.lord.name, "the last boss heads the list")
 	ok(rows[0].dmg > 40.0 and near(rows[0].dmg, st.lord.dmgDone) and rows[0].kills == 1, "with his own damage and kills")
 	ok(range(1, rows.size()).all(func(i): return rows[i].dmg <= rows[i - 1].dmg), "by damage")
-	ok(c.report().beat.begins_with("Most of the damage came from %s and " % st.lord.name), "what beat you counts him once: " + c.report().beat)
+	ok(c.report().beat.begins_with(st.lord.name + " did the most damage") and c.report().beat.count(st.lord.name) == 1, "what beat you counts him once: " + c.report().beat)
 	# what Ashfall took keeps its row, with a flame
 	st.phase = "build"
 	put(0, [st.sides[0].loadout.filter(func(d): return d.kind == "spawner")[0].id])[0].dmgDone = 77.0

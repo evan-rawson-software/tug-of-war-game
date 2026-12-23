@@ -124,7 +124,8 @@ The battle report's line gives one reason, the first of these that fits (`_what_
 |---|---|
 | Flyers did the most damage, or a big part of it, and none or few (at most 15%) of your units could fight flyers | Frostwing Aerie sends flyers. None of your units could hit them. (or "Few of") |
 | At least three quarters of your units' damage hit armor that resists it | Most of the damage came from X and Y. Enemy Heavy armor halved your Slashing damage. (or "Unarmored enemies halved your Magic damage.") |
-| Any other loss, as before | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
+| Any other loss, when X and Y deal the same type | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
+| Any other loss, when their types differ (critic pass 17: the advice could be against Y's type, or a third one's) | X did the most damage, mostly Piercing damage. Medium armor resists it. |
 
 A Gargoyle doesn't count as able to fight flyers, since it only attacks the tower. "A big part" is half the damage, or a third
 when none of your units could hit them. In co-op your partners' units count too. The words are Claude's.

@@ -95,6 +95,26 @@ func beaten_line() -> int:
 		var short: String = "Beaten by flyers that none of your units could hit" if "None of" in x[3] else "Beaten by Heavy armor that halved your Slashing damage" if "armor halved" in x[3] \
 			else "Beaten by unarmored enemies that halved your Magic damage" if "Unarmored enemies" in x[3] else "Beaten by " + c.foe().placed[0].def.name
 		if c.report().beat_short != short: print("FAIL: in few words ", x, ": ", c.report().beat_short); bad += 1
+	# two buildings of different types: the advice fits the one that hurt most, also when all the others together did more of another
+	# type (critic pass 17: it named Coldsteel Press, which is Piercing, and gave the advice against Siege)
+	for x in [[[900.0, 800.0], "Coldsteel Press did the most damage, mostly Piercing damage. Medium armor resists it."],
+			[[800.0, 900.0], "Frostbreaker Hall did the most damage, mostly Siege damage. Light armor resists it."]]:
+		var c = lost(["h_fire"], {}, "a_frost")
+		for b in c.foe().placed: b.dmgDone = 0.0
+		c.foe().placed[0].dmgDone = x[0][0]
+		c.foe().gold = 1000.0
+		c.foe().loadout.append(load("res://godot/sim/game_data.gd").DEF.d_frost)
+		c.st.phase = "build"
+		var other = null
+		for cell in c.foe().unlocked:
+			if other == null: other = load("res://godot/sim/sim.gd").place(c.st, 1, "d_frost", cell.x, cell.y)
+		if other == null: print("FAIL: no place for the second building"); bad += 1; continue
+		other.dmgDone = x[0][1]
+		c.st.phase = "over"
+		c.side().resisted = {}
+		c.side().taken = {"Siege": 5000.0, "Piercing": 900.0}
+		if x[0][0] < x[0][1]: c.side().taken = {"Siege": 900.0, "Piercing": 5000.0}
+		if c.report().beat != x[1]: print("FAIL: what beat you, two types: ", c.report().beat); bad += 1
 	for x in [[1, "Few of your units could hit them."], [3, "Heavy armor resists it."]]:   # of about eight units
 		var c = lost(["o_earth"], {}, "e_frost")
 		c.side().sentAir = x[0]
