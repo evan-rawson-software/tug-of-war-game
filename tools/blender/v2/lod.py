@@ -8,7 +8,7 @@ from mathutils import Vector
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..'))
-from lod_cut import cut
+from lod_cut import cut, LONG
 ASSETS = os.environ.get('KIT_OUT') or os.path.join(HERE, '..', '..', '..', 'assets', 'units', 'v2')
 OUT = os.path.join(ASSETS, 'lod')
 TARGET = int(os.environ.get('LOD_TARGET', '2400'))          # triangles for foot units (LOD_TARGET overrides, e.g. buildings)
@@ -32,8 +32,6 @@ KEEP.update({'h_earth': ('pikes',), 'h_fire': ('bow',), 'e_storm': ('bow', 'stri
 # the foundry's carved face, the vault's runes and staff, the kennels' wolves, the warrens' grunt, the camp's skull poles and archer
 KEEP.update({'d_fire': ('face',), 'd_shadow': ('marks',), 'o_frost': ('wolf', 'whead', 'pup', 'pole'), 'o_earth': ('grunt', 'pole', 'marks'), 'o_shadow': ('hunter', 'skulls', 'pole')})
 KEEP_SHARES = {'e_fire': 0.4, 'e_storm': 0.35, 'o_frost': 0.52, 'o_shadow': 0.48, 'o_earth': 0.38, 'd_shadow': 0.4}     # their own share of the budget, where the kept parts are the point of the building
-# models cut with their seams welded: one big curved skin (the warrens' hides) would crack open along its texture seams otherwise
-WELD = {'o_earth'}
 # buildings, second half: the ghoul, the wight and the rimefiend that stand on their buildings
 KEEP.update({'u_fire': ('ghoul', 'garg'), 'u_storm': ('wight',), 'de_frost': ('fiend', 'arm', 'skull')})
 
@@ -43,12 +41,14 @@ KEEP.update({'a_fire': ('face',), 'b_fire': ('ears',), 'b_earth': ('claws',), 'b
 KEEP_BOX = {'a_frost': [(0.72, 1.28, 0.42, 0.58, 1.02, 9)], 'a_earth': [(-1.45, -0.98, 0.28, 0.4, 0.8, 9)], 'a_storm': [(0.86, 1.36, 0.14, 0.26, 0.55, 9)], 'a_shadow': [(0.44, 0.96, 0.54, 0.66, 1.15, 9)], 'a_fire': [(-0.32, 0.32, -0.04, 0.1, 1.42, 9)],
             'b_fire': [(-0.1, 0.32, -0.2, 0.0, 0.05, 9)], 'b_earth': [(0.4, 0.8, 0.22, 0.4, 0.48, 9), (-0.42, 0.46, -0.8, -0.3, 0.3, 0.86)], 'b_shadow': [(-0.3, 0.1, 0.6, 0.8, 0.15, 9)],
             'b_storm': [(0.12, 0.5, 0.28, 0.48, -0.1, 9), (-1.1, -0.9, 0.9, 1.1, 1.4, 9)], 'b_frost': [(-1.85, -1.38, 0.4, 0.6, 0.7, 9)], 'b_light': [(0.05, 0.42, 0.64, 0.84, 0.25, 9)]}
-NEW_TILES = {'a_light': 2600, 'b_light': 3200, 'a_earth': 3800, 'b_fire': 3800, 'a_fire': 5000, 'b_frost': 5200}
+NEW_TILES = {'a_light': 2600, 'b_light': 3400, 'a_earth': 5400, 'a_storm': 5400, 'b_fire': 4000, 'a_fire': 6200, 'b_frost': 6400, 'b_storm': 5000}
 KEEP_SHARES.update({'b_earth': 0.45, 'b_storm': 0.42, 'b_shadow': 0.4, 'b_fire': 0.35, 'decoy': 0.42, 'burrowback': 0.4})
 BIG |= {'furnace_golem', 'rimehorn', 'burrowback', 'stormcrow'}
 # units with their own budget: the Beastkin and the Automata have more parts than the older foot units, the siege engines many
 # small ones, and big round bodies show the texture's black edges when they are cut too far
 OWN_TARGET = {'bonehurler': 3600, 'burrowback': 3150, 'cobblekin': 2800, 'coldsteel_sentry': 3000, 'dawn_cannon': 3700, 'decoy': 3150, 'earthshaker': 3400, 'furnace_golem': 4400, 'rimehorn': 3150, 'spark_drone': 2700}
+# buildings of many thin parts: the Elves' roofs and arches, the catapult pit's frame, the hanging chains and ribs
+OWN_TARGET.update({'e_fire': 4000, 'e_frost': 4600, 'e_shadow': 3600, 'e_storm': 4200, 'd_earth': 4200, 'd_fire': 4200, 'h_frost': 4600, 'h_storm': 3900, 'h_fire': 3800, 'de_shadow': 4200, 'u_light': 4000, 'o_fire': 5200})
 
 
 def select_boxes(o, boxes):
@@ -76,10 +76,11 @@ def select_boxes(o, boxes):
 
 def building_target(slug):
     if slug[:2] in ('b_', 'a_'): return NEW_TILES.get(slug, 4500)      # the Beastkin and Automata: more thin parts on each
+    if slug in OWN_TARGET: return OWN_TARGET[slug]
     # a building's light copy by how many tiles it covers: long shapes need more to keep their outline
     data = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'godot', 'data', 'game_data.json'), encoding='utf-8'))
     n = next((''.join(b['shape']).count('#') for b in data['BUILDINGS'] if b['id'] == slug), 1)
-    return 1800 if n <= 4 else 2200 if n == 5 else 2600
+    return 3000 if n <= 4 else 3400 if n == 5 else 3800
 
 
 def tris_of(o):
@@ -94,43 +95,19 @@ def lod(slug):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     src = os.path.join(ASSETS, slug + '.glb')
     building = os.path.exists(os.path.join(HERE, 'buildings', slug + '.py'))
-    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=slug in WELD or not building)
+    bpy.ops.import_scene.gltf(filepath=src, bone_heuristic='TEMPERANCE', merge_vertices=True)
     meshes = [o for o in bpy.data.objects if o.type == 'MESH']
     rig = [o for o in bpy.data.objects if o.type == 'ARMATURE'][0]
     before = sum(tris_of(o) for o in meshes)
     want = building_target(slug) if 'LOD_TARGET' not in os.environ and building else OWN_TARGET.get(slug, TARGET_BIG if slug in BIG else TARGET)
-    def decimate(o, ratio):
-        bpy.context.view_layer.objects.active = o
-        for ob in bpy.data.objects: ob.select_set(ob == o)
-        m = o.modifiers.new('lod', 'DECIMATE')
-        m.decimate_type = 'COLLAPSE'; m.ratio = min(1.0, ratio); m.use_collapse_triangulate = True
-        while o.modifiers[0] != m: bpy.ops.object.modifier_move_up(modifier=m.name)
-        bpy.ops.object.modifier_apply(modifier=m.name)
-    keep_pre = KEEP.get(slug)
-    cut_info = {}
-    if not building and len(meshes) == 1:
-        cut_info = cut(meshes[0], want, keep_pre or (), KEEP_SHARES.get(slug, KEEP_SHARE))      # units: lod_cut.py keeps their thin parts
-    elif (keep_pre or slug in KEEP_BOX) and len(meshes) == 1:
-        keep_pre = keep_pre or ('-',)
-        o = meshes[0]
-        keep = {vg.index for vg in o.vertex_groups if vg.name.startswith(keep_pre)}
-        bpy.context.view_layer.objects.active = o
-        for ob in bpy.data.objects: ob.select_set(ob == o)
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='DESELECT'); bpy.ops.object.mode_set(mode='OBJECT')
-        for v in o.data.vertices: v.select = any(e.group in keep and e.weight > 0.5 for e in v.groups)
-        if slug in KEEP_BOX: select_boxes(o, KEEP_BOX[slug])
-        bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.separate(type='SELECTED'); bpy.ops.object.mode_set(mode='OBJECT')
-        part = [ob for ob in bpy.data.objects if ob.type == 'MESH' and ob != o][0]
-        kt, rt = tris_of(part), tris_of(o)
-        k_want = min(kt, want * KEEP_SHARES.get(slug, KEEP_SHARE))
-        decimate(part, k_want / max(1, kt))
-        decimate(o, (want - tris_of(part)) / max(1, rt))
-        for ob in bpy.data.objects: ob.select_set(ob in (o, part))
-        bpy.context.view_layer.objects.active = o
-        bpy.ops.object.join()
-        meshes = [o]
-    else:
-        for o in meshes: decimate(o, want / max(1, before))
+    o = meshes[0]
+    keep = KEEP.get(slug, ())
+    if slug in KEEP_BOX:      # what lies in the boxes goes with the kept parts
+        for v in o.data.vertices: v.select = False
+        select_boxes(o, KEEP_BOX[slug])
+        o.vertex_groups.new(name='lodkeep').add([v.index for v in o.data.vertices if v.select], 0.9, 'REPLACE')
+        keep = (*keep, 'lodkeep')
+    cut_info = cut(o, want, keep, KEEP_SHARES.get(slug, KEEP_SHARE), 0.14 if building else LONG)      # lod_cut.py keeps the thin parts
     for o in meshes:
         if 'lodkeep' in o.vertex_groups: o.vertex_groups.remove(o.vertex_groups['lodkeep'])
     after = sum(tris_of(o) for o in meshes)

@@ -53,8 +53,9 @@ building shows in `docs/building-models.md`, and its footprint and unit in `godo
   everything; extra bones only for parts that sway in an `idle` loop (flags, banners, fires), which only the model
   viewer plays. Actions: just `idle` (loop, 2 s).
 - **Light copy:** `KIT_OUT=../../../assets/buildings/v2 BL_THREADS=1 BLEND_WORK=/tmp/bw/<you> timeout 2400 /home/claude/bl/bin/python lod.py <id> --sheet`
-  (1,800 triangles up to 4 tiles, 2,200 for 5, 2,600 for more). Look at the sheet: thin posts and arms vanish first. Make them
-  thicker, or give them their own bone and list it in `KEEP`.
+  (3,000 triangles up to 4 tiles, 3,400 for 5, 3,800 for more, or its own number in `OWN_TARGET`). `../lod_cut.py` keeps the thin posts and
+  arms; `left` in the LOD line counts the parts it could not keep: give the building more triangles until it is 0 or 1. Look at the sheet, then
+  run `godot/tests/building_models_test.gd`. Parts that must stay finer get their own bone, listed in `KEEP`.
 - **Work without the bake:** `BLEND_WORK=/tmp/bw/<you> /home/claude/bl/bin/python quick.py <id>` shows the model in 20 seconds; the full build
   takes minutes.
 
@@ -68,4 +69,4 @@ taller, more flared, gold and stone, big buttresses, layered roofs. Not tied to 
 14,000 triangles; light copy with LOD_TARGET=6000.
 
 ## Beastkin and Automata
-Built from `cell_parts.py`, `bk_parts.py` and `ba_parts.py`: 5,000 to 17,000 triangles, light copies of 2,600 to 5,200 (`NEW_TILES` in `lod.py`).
+Built from `cell_parts.py`, `bk_parts.py` and `ba_parts.py`: 5,000 to 17,000 triangles, light copies of 2,600 to 6,400 (`NEW_TILES` in `lod.py`).
