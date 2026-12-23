@@ -49,10 +49,10 @@ func _reroll_btn() -> Button:
 	b.disabled = float(run.crowns) < cost
 	return b
 
+# above the buildings, which come first on the shelf
 func _reroll_row() -> Control:
 	var h := Kit.hbox(0)
 	h.custom_minimum_size.y = 64
-	h.alignment = BoxContainer.ALIGNMENT_END
 	var b := _reroll_btn()
 	if b:
 		b.set_meta("tut", "shopReroll")
