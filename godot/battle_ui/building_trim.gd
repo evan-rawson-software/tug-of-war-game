@@ -1,6 +1,6 @@
 # The level trim: what a building wears for its level and upgrade path, big enough to read from the battle camera. The
 # building's own model never changes (Evan, 2026-12-22). Each step puts something new in a new place:
-#   2  a tall team banner at the back left       6  a big gold crown floating over the roof, with the element's gem
+#   2  a small team banner at the back left      6  a gold crown floating over the roof, with the element's gem
 #   3  a broad gold kerb round the base          7  the kerb's gems become lamps
 #   4  a second banner at the back right         8  the crown grows, a gem on every point
 #   5  element gems on the kerb's corners        9  a curtain of the element's light round the base, a sunburst behind the crown
@@ -26,7 +26,10 @@ const PALE := "#fff1cc"      # the signs on an orange cloth (the enemy's, with c
 const KERB_IN := 0.03        # the kerb's outer face, in from the tile's edge
 const KERB_W := 0.12
 const KERB_Y := 0.25
-const CROWN_R := 0.24
+const CROWN_R := 0.2
+const BAN_W := 0.115         # half a banner's width, and its length
+const BAN_H := 0.34
+const SIGHT := 1.19           # how fast the battle camera's line of sight drops: the tangent of its pitch
 
 static var _cache := {}
 static var _solid: ShaderMaterial
@@ -34,19 +37,32 @@ static var _light: ShaderMaterial
 
 # how much the trim adds over the building's own top at a level
 static func height(lv: int) -> float:
-	return 0.0 if lv < 6 else (0.55 if lv < 8 else 0.62)
+	return 0.0 if lv < 6 else (0.45 if lv < 8 else 0.52)
 
-# how high a banner's pole reaches beside a tile this tall: just clear of the roof, so it hides little of what is behind
-static func pole(tile_top: float) -> float:
-	return clampf(tile_top * 0.5 + 0.55, 1.05, 1.6)
+# how high a banner's pole reaches at `at`: only as high as the banner needs to show over what stands in front of it, seen
+# from the battle camera, so it hides little of what is behind. body: the building's model, unturned
+static var _poles := {}
+static func pole(at: Vector3, body: Mesh, rot: int) -> float:
+	var key := "%d|%d|%s" % [body.get_instance_id(), rot, at]
+	if _poles.has(key): return _poles[key]
+	var back := Basis(Vector3.UP, rot * PI / 2) * at             # the pole's foot in the unturned model
+	var front := Basis(Vector3.UP, rot * PI / 2) * Vector3.BACK
+	var side := Vector3(front.z, 0, -front.x)
+	var over := 0.0
+	for i in body.get_surface_count():
+		for v in (body.surface_get_arrays(i)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var ahead: float = (v - back).dot(front)
+			if ahead > 0.0 and absf((v - back).dot(side)) < 0.14: over = maxf(over, v.y - ahead * SIGHT)
+	_poles[key] = clampf(over + BAN_H * 0.8, 0.85, 1.9)
+	return _poles[key]
 
 # sh: the building's shape (building_shape.gd shape_of); rot: quarter turns clockwise; top, crest: its model's, unturned;
-# tops: how high the model stands on each of its tiles, unturned; team: the team colour. null when the level shows nothing yet.
-static func node(sh: Dictionary, rot: int, lv: int, path: String, team: String, element: String, top: float, crest: Vector3, tops: Dictionary) -> MeshInstance3D:
+# body: the building's own mesh, unturned; team: the team colour. null when the level shows nothing yet.
+static func node(sh: Dictionary, rot: int, lv: int, path: String, team: String, element: String, top: float, crest: Vector3, body: Mesh) -> MeshInstance3D:
 	if lv < 2 and path == "": return null
 	rot = posmod(rot, 4)
-	var key := "%s|%d|%d|%s|%s|%s|%.3f|%s" % [sh.key, rot, mini(lv, 9), path, team, element, top, crest]
-	if not _cache.has(key): _cache[key] = _build(sh, rot, mini(lv, 9), path, team, TRIM_GLOW.get(element, "#ffffff"), top, crest, tops)
+	var key := "%d|%d|%d|%s|%s|%s" % [body.get_instance_id(), rot, mini(lv, 9), path, team, element]
+	if not _cache.has(key): _cache[key] = _build(sh, rot, mini(lv, 9), path, team, TRIM_GLOW.get(element, "#ffffff"), top, crest, body)
 	var mi := MeshInstance3D.new(); mi.name = "Trim"; mi.mesh = _cache[key]
 	return mi
 
@@ -90,18 +106,19 @@ static func _far(s: Dictionary, all: Array, d: Vector2i) -> Vector2i:
 		if k > bk: bk = k; best = c[0]
 	return best
 
-static func _build(sh: Dictionary, rot: int, lv: int, path: String, team: String, glow: String, top: float, crest: Vector3, tops: Dictionary) -> ArrayMesh:
+static func _build(sh: Dictionary, rot: int, lv: int, path: String, team: String, glow: String, top: float, crest: Vector3, body: Mesh) -> ArrayMesh:
 	var s := turned(sh, rot)
 	var all := corners(s)
 	var P := Parts.new()
 	var L := Parts.new()
-	var back := {}   # turned tile -> the same tile unturned
-	for i in s.cells.size(): back[s.cells[i]] = sh.cells[i]
 	# the banners
-	for side in [-1, 1]:
-		if lv < (2 if side < 0 else 4): continue
-		var c := _far(s, all, Vector2i(side, -1))
-		_banner(P, Shape.at(s, c) + Vector3(0.3 * side, 0, -0.33), pole(float(tops.get(back[c], top))), team, path)
+	if lv >= 2:
+		var tl := _far(s, all, Vector2i(-1, -1)); var tr := _far(s, all, Vector2i(1, -1))
+		var l := Shape.at(s, tl) + Vector3(-0.3, 0, -0.33); var r := Shape.at(s, tr) + Vector3(0.3, 0, -0.33)
+		var hl := pole(l, body, rot); var hr := pole(r, body, rot)
+		if tl == tr: hl = maxf(hl, hr); hr = hl   # side by side: a pair of the same height
+		_banner(P, l, hl, team, path)
+		if lv >= 4: _banner(P, r, hr, team, path)
 	# the kerb
 	if lv >= 3:
 		for e in Shape.bars(s, KERB_IN + KERB_W / 2, KERB_Y - 0.05, KERB_W - 0.03, 0.1): P.add(e[0], e[1], GOLD, 1.0)
@@ -117,15 +134,15 @@ static func _build(sh: Dictionary, rot: int, lv: int, path: String, team: String
 	# the crown, over the crest but never past its own tile
 	if lv >= 6:
 		var c0 := Basis(Vector3.UP, -rot * PI / 2) * crest
-		var r := CROWN_R if lv < 8 else CROWN_R * 1.2
+		var r := CROWN_R if lv < 8 else CROWN_R * 1.18
 		var best := Shape.at(s, s.cells[0]); 
 		for c in s.cells:
 			var m := Shape.at(s, c)
 			if Vector2(m.x - c0.x, m.z - c0.z).length() < Vector2(best.x - c0.x, best.z - c0.z).length(): best = m
-		var room := maxf(0.0, 0.5 - (r * 0.93 + 0.13))   # its points lean out
-		var cp := Vector3(clampf(c0.x, best.x - room, best.x + room), top + 0.12, clampf(c0.z, best.z - room, best.z + room))
+		var room := maxf(0.0, 0.5 - (r * 1.5))   # its points lean out
+		var cp := Vector3(clampf(c0.x, best.x - room, best.x + room), top + 0.07, clampf(c0.z, best.z - room, best.z + room))
 		_crown(P, cp, r, glow, lv >= 8)
-		if lv >= 9: L.card(cp + Vector3(0, 0.16, 0), 0.85, glow, 2.0)
+		if lv >= 9: L.card(cp + Vector3(0, 0.16, 0), 0.75, glow, 2.0)
 	if lv >= 9:
 		var run := 0.0
 		for e in Shape.sides(s, KERB_IN + 0.02):
@@ -143,23 +160,24 @@ static func _build(sh: Dictionary, rot: int, lv: int, path: String, team: String
 	if not L.v.is_empty(): out.custom_aabb = out.get_aabb().grow(0.9)   # the sunburst reaches past its own corners
 	return out
 
-# a long team banner on a crossbar, gold at the top and hem, with the path's sign on it
+# a team banner on a crossbar, gold at the top and hem, with the path's sign on it: small, so a full base stays readable
+# (Evan, 2026-12-23: "Shrink banners first")
 static func _banner(P: Parts, at: Vector3, h: float, team: String, path: String) -> void:
-	P.add(Kit.cyl(0.022, 0.028, h, 6), Transform3D(Basis(), at + Vector3(0, h / 2, 0)), WOOD, 0.0)
-	P.add(Kit.box(0.37, 0.045, 0.045), Transform3D(Basis(), at + Vector3(0, h - 0.04, 0.03)), GOLD, 1.0)
-	P.add(_octa(), Transform3D(Basis.from_scale(Vector3(0.06, 0.1, 0.06)), at + Vector3(0, h + 0.07, 0)), GOLD, 1.0)
-	var top := at + Vector3(0, h - 0.06, 0.05)
-	var w := 0.16; var ln := 0.52; var lean := 0.16
+	P.add(Kit.cyl(0.018, 0.024, h, 6), Transform3D(Basis(), at + Vector3(0, h / 2, 0)), WOOD, 0.0)
+	P.add(Kit.box(BAN_W * 2 + 0.04, 0.036, 0.036), Transform3D(Basis(), at + Vector3(0, h - 0.03, 0.025)), GOLD, 1.0)
+	P.add(_octa(), Transform3D(Basis.from_scale(Vector3(0.045, 0.07, 0.045)), at + Vector3(0, h + 0.05, 0)), GOLD, 1.0)
+	var top := at + Vector3(0, h - 0.045, 0.04)
+	var w := BAN_W; var ln := BAN_H; var lean := BAN_H * 0.3
 	var p := func(x: float, y: float, z := 0.0) -> Vector3: return top + Vector3(x * w, -y * ln, lean * y + z)
 	P.cloth([p.call(-1, 0), p.call(1, 0), p.call(1, 0.4), p.call(-1, 0.4)], [0, 0, 0.4, 0.4], team, 0.0)
 	P.cloth([p.call(-1, 0.4), p.call(1, 0.4), p.call(1, 0.8), p.call(-1, 0.8)], [0.4, 0.4, 0.8, 0.8], team, 0.0)
 	# the hem: a gold band and a swallowtail
-	P.cloth([p.call(-1, 0.72, 0.006), p.call(1, 0.72, 0.006), p.call(1, 0.84, 0.006), p.call(-1, 0.84, 0.006)], [0.72, 0.72, 0.84, 0.84], GOLD, 1.0)
+	P.cloth([p.call(-1, 0.70, 0.006), p.call(1, 0.70, 0.006), p.call(1, 0.84, 0.006), p.call(-1, 0.84, 0.006)], [0.72, 0.72, 0.84, 0.84], GOLD, 1.0)
 	P.cloth([p.call(-1, 0.8), p.call(0, 0.8), p.call(-0.5, 0.9), p.call(-1, 1.08)], [0.8, 0.8, 0.9, 1.0], team, 0.0)
 	P.cloth([p.call(0, 0.8), p.call(1, 0.8), p.call(1, 1.08), p.call(0.5, 0.9)], [0.8, 0.8, 1.0, 0.9], team, 0.0)
 	var c := p.call(0, 0.4, 0.02) as Vector3
 	var tilt := Basis(Vector3.RIGHT, -atan2(lean, ln))
-	_sign(P, Transform3D(tilt.scaled(Vector3.ONE * 0.54), c), path, team, _ink(team), 0.4)
+	_sign(P, Transform3D(tilt.scaled(Vector3.ONE * BAN_H * 1.15), c), path, team, _ink(team), 0.4)
 
 # what a sign on a team cloth is made of: gold, or pale cloth where gold wouldn't show
 static func _ink(team: String) -> Array:
@@ -205,19 +223,19 @@ static func _standard(P: Parts, s: Dictionary, all: Array, rot: int, path: Strin
 
 # a crown standing on `at`: a flared band, six tall points, dark inside, the element's gem standing in it
 static func _crown(P: Parts, at: Vector3, r: float, glow: String, jewels: bool) -> void:
-	P.add(Kit.cyl(r * 0.98, r * 0.84, 0.13, 12), Transform3D(Basis(), at + Vector3(0, 0.065, 0)), GOLD, 1.0, 0.0, 1.0)
-	P.add(Kit.torus(r * 0.88, 0.03, 12), Transform3D(Basis(), at + Vector3(0, 0.015, 0)), GOLD_D, 1.0, 0.0, 1.0)
-	P.add(Kit.cyl(r * 0.88, r * 0.88, 0.01, 12), Transform3D(Basis(), at + Vector3(0, 0.133, 0)), "#a85a12", 0.0, 0.0, 1.0)
+	P.add(Kit.cyl(r * 0.98, r * 0.84, r * 0.54, 12), Transform3D(Basis(), at + Vector3(0, r * 0.27, 0)), GOLD, 1.0, 0.0, 1.0)
+	P.add(Kit.torus(r * 0.88, r * 0.12, 12), Transform3D(Basis(), at + Vector3(0, r * 0.06, 0)), GOLD_D, 1.0, 0.0, 1.0)
+	P.add(Kit.cyl(r * 0.88, r * 0.88, 0.01, 12), Transform3D(Basis(), at + Vector3(0, r * 0.55, 0)), "#a85a12", 0.0, 0.0, 1.0)
 	for i in 6:
 		var a := TAU * i / 6
 		var b := Basis(Vector3.UP, a) * Basis(Vector3.RIGHT, 0.25)
-		var foot := at + Basis(Vector3.UP, a) * Vector3(0, 0.1, r * 0.93)
-		P.gemflat([Vector2(0, 0.27), Vector2(r * 0.5, 0), Vector2(0, -0.02), Vector2(-r * 0.5, 0)], 0.035, Transform3D(b, foot), GOLD, 1.0, 1.0)
-		var tip := foot + b * Vector3(0, 0.28, 0)
-		if jewels: P.add(_octa(), Transform3D(Basis.from_scale(Vector3(0.055, 0.08, 0.055)), tip), glow, 0.5, 0.0, 1.0)
-		else: P.add(Kit.ball(0.042, 6, 4), Transform3D(Basis(), tip), GOLD, 1.0, 0.0, 1.0)
+		var foot := at + Basis(Vector3.UP, a) * Vector3(0, r * 0.42, r * 0.93)
+		P.gemflat([Vector2(0, r * 1.1), Vector2(r * 0.5, 0), Vector2(0, -r * 0.08), Vector2(-r * 0.5, 0)], r * 0.15, Transform3D(b, foot), GOLD, 1.0, 1.0)
+		var tip := foot + b * Vector3(0, r * 1.15, 0)
+		if jewels: P.add(_octa(), Transform3D(Basis.from_scale(Vector3(0.23, 0.33, 0.23) * r), tip), glow, 0.5, 0.0, 1.0)
+		else: P.add(Kit.ball(r * 0.18, 6, 4), Transform3D(Basis(), tip), GOLD, 1.0, 0.0, 1.0)
 	var k := r * 0.52
-	P.add(_octa(), Transform3D(Basis.from_scale(Vector3(k, k * 1.5, k)), at + Vector3(0, 0.12 + k * 1.15, 0)), glow, 0.5, 0.0, 1.0)
+	P.add(_octa(), Transform3D(Basis.from_scale(Vector3(k, k * 1.5, k)), at + Vector3(0, r * 0.5 + k * 1.15, 0)), glow, 0.5, 0.0, 1.0)
 
 static var _oct: Mesh
 static func _octa() -> Mesh:

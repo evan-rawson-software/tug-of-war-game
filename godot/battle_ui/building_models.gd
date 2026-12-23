@@ -112,7 +112,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	root.set_meta("tops", c.tops)
 	root.set_meta("crest", c.crest)               # where the level crown floats over, unturned
 	root.set_meta("trim_h", Trim.height(lv))      # how much the crown stands over "top"
-	var trim := Trim.node(Shape.shape_of(def), int(o.get("rot", 0)), lv, path, TEAM[maxi(team, 0)], str(def.element), float(c.top), c.crest, c.tops)
+	var trim := Trim.node(Shape.shape_of(def), int(o.get("rot", 0)), lv, path, TEAM[maxi(team, 0)], str(def.element), float(c.top), c.crest, c.mesh)
 	if trim != null: root.add_child(trim)
 	var made := Looks.made_of(def.get("roll")) if o.has("roll") else 0
 	if made >= Looks.MASTER:

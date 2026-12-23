@@ -143,11 +143,11 @@ trim (`godot/battle_ui/building_trim.gd`) is big enough to read from the battle 
 | Level | New |
 |---|---|
 | 1 | nothing: plain stone |
-| 2 | a tall team banner at the back left |
+| 2 | a small team banner at the back left |
 | 3 | a broad gold kerb round the whole base |
 | 4 | a second banner at the back right |
 | 5 | the element's gems on the kerb's corners |
-| 6 | a big gold crown floating over the roof, with the element's gem in it |
+| 6 | a gold crown floating over the roof, with the element's gem in it |
 | 7 | the kerb's gems become lamps |
 | 8 | the crown grows, with a gem on every point |
 | 9 and up | a curtain of the element's light round the base, and a sunburst behind the crown |
@@ -155,7 +155,8 @@ trim (`godot/battle_ui/building_trim.gd`) is big enough to read from the battle 
 - **Upgrade path (picked in battle):** a standard at the front right corner, a big gold spearhead for path A and a round shield for path B. Both
   banners carry the same sign. Turned three quarters it stands at the front left, since the unit at the door is on the right then.
 - **Turned buildings:** banners stay at the back, the standard at the front, and both face the front of the board.
-- **Room:** everything stays over the building's own tiles. Banners reach just over the roof beside them, so they hide little of what is behind.
+- **Room:** everything stays over the building's own tiles. Banners are small (Evan, 2026-12-23: "Shrink banners first") and each pole is only as high as its
+  banner needs to show over what stands in front of it from the battle camera, so they hide little of what is behind.
 - **A crowded base:** from the third level 9 building on, the light gets fainter with each, down to half.
 - **Calm effects:** banners, crown, gleam and light stand still.
 - **Colourblind-safe colours:** the signs on the enemy's orange cloth are pale instead of gold.

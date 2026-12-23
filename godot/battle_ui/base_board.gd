@@ -334,7 +334,7 @@ func _sync_marks(s) -> void:
 	var rm: Dictionary = ctl.relic_marks(s)
 	for b in s.placed:
 		var mk: Array = rm.by.get(b.uid, [])
-		var top: float = TOP + maxf(clampf(BM.top_of(b.def), 1.0, 2.4), 1.75 if b.level >= 2 else 0.0) + 0.25   # over the banners
+		var top: float = TOP + maxf(clampf(BM.top_of(b.def), 1.0, 2.4), 2.05 if b.level >= 2 else 0.0) + 0.25   # over the banners
 		var corner: Vector2i = Sim.tilesOf(b)[0]   # the back row's rightmost tile
 		for c in Sim.tilesOf(b):
 			if c.y == corner.y: corner = c
