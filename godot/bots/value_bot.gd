@@ -32,10 +32,10 @@ static func power(def: Dictionary, level: int) -> float:
 	return u.n * Sim.levelMult(u, level) * sqrt(u.hp * u.dmg / u.ivl)
 
 # places a building and, when a head start brings it in that high, picks its upgrade path
-static func put(st: Dictionary, id: String, at: Array, path := Callable()) -> Variant:
-	var b = Sim.place(st, 0, id, at[0], at[1], at[2])
+static func put(st: Dictionary, id: String, at: Array, path := Callable(), si := 0) -> Variant:
+	var b = Sim.place(st, si, id, at[0], at[1], at[2])
 	if b != null and Sim.needsPath(b, b.level):
-		Sim.choosePath(st, 0, b.uid, path.call(st, 0, b) if path.is_valid() else Sim.bestPath(st, 0, b))
+		Sim.choosePath(st, si, b.uid, path.call(st, si, b) if path.is_valid() else Sim.bestPath(st, si, b))
 	return b
 
 # one build phase for side 0

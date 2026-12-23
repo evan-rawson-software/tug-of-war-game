@@ -1,0 +1,70 @@
+# Plays whole co-op runs without a screen, to measure co-op's balance: a careful player (run_bot.gd) for each of the team, on the shared
+# map of coop.gd, with real battles on the shared lane. sims.gd plays many of them with players=N. The same seed always plays the same run.
+extends RefCounted
+
+const GD := preload("res://godot/sim/game_data.gd")
+const Sim := preload("res://godot/sim/sim.gd")
+const Run := preload("res://godot/run/run.gd")
+const Coop := preload("res://godot/run/coop.gd")
+const Value := preload("res://godot/bots/value_bot.gd")
+const RunBot := preload("res://godot/bots/run_bot.gd")
+
+var coop: Dictionary
+var team: Array = []     # a RunBot for each player
+var recs: Array = []
+
+# one run; returns the host's record, as RunBot.play does. n = 1 plays alone under co-op's rules (no dare that changes the
+# team's battle), to compare with
+func play(seed_value: int, n: int, options := {}) -> Dictionary:
+	coop = Coop.newCoop(seed_value * 31337, range(n).map(func(i): return "P%d" % i), range(n).map(func(_i): return options.get("commander")))
+	for p in n:
+		var b := RunBot.new(options)
+		b.bot.me = 2 * p
+		b.r = Value.Rand.new(seed_value + 1000003 * p)
+		b.bot.path_rand = Value.Rand.new(seed_value + 77777 + 1000003 * p)
+		b.run = coop.runs[p]
+		team.append(b)
+		recs.append(RunBot.new_record(seed_value))
+	for step in 5000:
+		if coop.phase == "over": break
+		if coop.phase == "battle":
+			_battle()
+			continue
+		for p in n: _step(p)
+		Coop.sync(coop)
+	assert(coop.phase == "over", "a co-op run never ended")
+	return team[0].close_record(recs[0])
+
+func _step(p: int) -> void:
+	var b: RunBot = team[p]
+	if coop.phase == "prep" and b.at_stop(recs[p]):
+		if int(b.run.lives) != int(coop.lives):   # a life won back at the camp is the team's
+			coop.lives = mini(int(Run.CFG().lives), int(b.run.lives))
+			Coop.link(coop)
+	elif coop.phase in ["prep", "vote"] and b.run.phase == "map":
+		if coop.votes[p] == null: Coop.act(coop, p, "vote", [b.way()])
+	elif coop.phase == "loadout" and coop.ready[p] == null:
+		var ok := Coop.act(coop, p, "ready", [b.run.pool.map(func(e): return e.key)])
+		assert(ok, "a player could not ready up")
+
+func _battle() -> void:
+	var setup: Dictionary = Coop.battleSetup(coop)
+	var node: Dictionary = Run.node(coop.runs[0], coop.at)
+	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
+	var ids: Array = [setup.playerIds] + setup.opts.coop.map(func(x): return x.ids)
+	var dt := float(GD.CFG.dt)
+	var met := -1.0        # when the armies first met, in seconds of fighting
+	while st.phase != "over" and st.round < 60:
+		for p in team.size(): team[p].bot.build(st, ids[p])
+		Sim.startRound(st)
+		while st.phase == "combat":
+			Sim.tick(st, dt)
+			if met < 0:
+				var px: Sim.PosIndex = st.posIndex
+				if px.front[1] - px.front[0] <= px.meetGap and px.front[0] > -1e8 and px.front[1] < 1e8: met = st.time
+	var won := Value.won(st)
+	for p in team.size():
+		recs[p].battles.append(team[p].sum_up(st, node, won, [], team[p].bot.carry_def(ids[p])))
+	recs[0].battles[-1].merge({"met": met, "time": st.time})
+	Coop.finishBattle(coop, won)
+	if not won and coop.phase == "over": recs[0].died = {"floor": int(node.floor), "type": node.type}
