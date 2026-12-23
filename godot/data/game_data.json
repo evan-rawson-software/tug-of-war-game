@@ -1010,6 +1010,52 @@
    }
   }
  ],
+ "COMMANDER_BUILDINGS": [
+  {
+   "id": "c_dais", "name": "Champion's Dais", "faction": "Humans", "element": "Light", "kind": "aura", "rarity": "Silver", "cost": 60, "commander": "odrane",
+   "shape": [".#.", "###"],
+   "aura": {"champion": 1},
+   "card": {"name": "Champion", "text": "The strongest touching spawner sends one giant instead of a group."},
+   "text": "The strongest spawner touching the Dais sends one champion with the health and damage of all its units.",
+   "paths": {
+    "A": {"name": "Second champion", "text": "The second-strongest touching spawner sends one too.", "v": null, "fit": {"base": 1.2}, "grow": false},
+    "B": {"name": "Unbroken", "text": "Champions start each round's march with a shield worth 30% of their health.", "v": 0.3, "fit": {"base": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "c_muster", "name": "Mustering Field", "faction": "Orcs", "element": "Storm", "kind": "spawner", "rarity": "Bronze", "cost": 50, "commander": "magra",
+   "shape": ["####", "#..."],
+   "unit": {"name": "Clansman", "n": 1, "like": 3, "hp": 95, "dmg": 12, "ivl": 1, "rng": 2.5, "spd": 7.5, "kind": "melee", "dt": "Slashing", "at": "Light", "traits": {"muster": 5}},
+   "card": {"name": "Muster", "text": "1 more Clansman for every 2 buildings in your base (max 5)."},
+   "text": "Muster: sends 1 Clansman for every 2 buildings in your base, itself included, up to 5.",
+   "paths": {
+    "A": {"name": "War songs", "text": "Clansmen deal 3% more damage for each different building in your base.", "v": 0.03, "fit": {"base": 1.1}, "grow": true},
+    "B": {"name": "Thick hides", "text": "Clansmen take 25% less damage from ranged units and casters.", "v": 0.25, "fit": {"base": 0.7, "ranged": 1}, "grow": true}
+   }
+  },
+  {
+   "id": "c_spire", "name": "Singing Spire", "faction": "Elves", "element": "Light", "kind": "spawner", "rarity": "Bronze", "cost": 60, "commander": "ilvane",
+   "shape": [".#.", "###"],
+   "unit": {"name": "Spiresinger", "n": 2, "hp": 40, "dmg": 9, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"song": 6}},
+   "card": {"name": "Tower song", "text": "Every 6th hit calls a shot from your tower, at any distance."},
+   "text": "Tower song: every 6th hit calls a shot from your tower onto the same enemy, anywhere on the lane. The Spire is always of your tower's element.",
+   "paths": {
+    "A": {"name": "Chorus", "text": "Every 4th hit calls the tower instead of every 6th.", "v": 4, "fit": {"base": 1.1}, "grow": false},
+    "B": {"name": "Echoing note", "text": "The called shot also flies at 1 more enemy near the first.", "v": 1, "fit": {"base": 1}, "grow": false}
+   }
+  },
+  {
+   "id": "c_cradle", "name": "Titan's Cradle", "faction": "Dwarves", "element": "Earth", "kind": "spawner", "rarity": "Silver", "cost": 90, "commander": "hadrum",
+   "shape": ["###", "###", "#.#"],
+   "unit": {"name": "Stone Titan", "n": 1, "hp": 1000, "dmg": 50, "ivl": 1.8, "rng": 3, "spd": 4.5, "kind": "melee", "dt": "Siege", "at": "Heavy", "rad": 1.8, "traits": {"titan": 0.3}},
+   "card": {"name": "Slumber", "text": "Wakes a Titan every 3rd round, each 30% stronger."},
+   "text": "Slumber: sends a Stone Titan every 3rd round only. Each one is 30% stronger than the first for every Titan before it.",
+   "paths": {
+    "A": {"name": "Last tremor", "text": "A Titan that falls stuns the enemies around it (up to 3) for 2 seconds.", "v": 2, "fit": {"base": 1}, "grow": true},
+    "B": {"name": "Deep sleep", "text": "Each Titan grows by 50% instead of 30%.", "v": 0.5, "fit": {"base": 1.2}, "grow": true}
+   }
+  }
+ ],
  "SUMMONS": {
   "headsman": {"name": "The Headsman", "rad": 1.6, "hp": 700, "dmg": 55, "ivl": 1.6, "rng": 3, "spd": 5, "kind": "melee", "dt": "Slashing", "at": "Heavy", "traits": {"splash": {"r": 2.5, "pct": 0.6}, "unstoppable": true}},
   "warlord": {
@@ -1175,6 +1221,32 @@
    {"id": "sight", "name": "Watchful Foes", "text": "Enemies see your base and build against it.", "dig": 0.8},
    {"id": "weary", "name": "Weary Champions", "text": "From the mid-run boss on, your top damage dealer sits out the next battle."},
    {"id": "twin", "name": "Twin Crowns", "text": "The last boss has both boss rules."}
+  ],
+  "COMMANDERS": [
+   {"id": "magra", "name": "Magra Thousand-Tents", "motto": "A new building every round", "building": "c_muster", "crowns": 120,
+    "text": "Your first building each round costs 25% less. Upgrades cost 25% more.",
+    "towerText": "Shots start weak and gain 2 damage for each building in your base.",
+    "baseText": "Wide, and quick to grow.",
+    "v": {"first": 0.75, "upgrades": 1.25, "towerDmg": -10, "towerEach": 2}, "per": 4,
+    "base": ["8877788", "5443445", "0000000", "0000000", "0000000", "3222233", "6655667"]},
+   {"id": "odrane", "name": "Ser Odrane", "motto": "Few, but mighty", "building": "c_dais", "crowns": 120,
+    "text": "Your buildings arrive one level higher.",
+    "towerText": "Shoots two enemies at once, each for 35% less damage.",
+    "baseText": "Small, and it stays small.",
+    "v": {"levels": 1, "towerShots": 2, "towerPart": 0.65}, "per": 1,
+    "base": [".......", ".a879b.", ".00000.", ".00000.", ".00000.", ".53246.", "......."]},
+   {"id": "ilvane", "name": "Ilvane Towersong", "motto": "One element, all the way", "building": "c_spire", "crowns": 120,
+    "text": "At each market you can change one building's element.",
+    "towerText": "Has its element from the first round, but 1,000 less life.",
+    "baseText": "A star with narrow corners.",
+    "v": {"retune": 40, "towerHp": -1000, "towerEl": 1}, "per": 3,
+    "base": ["8620269", "6200037", "3000003", "0000000", "4000004", "7400057", "9850589"]},
+   {"id": "hadrum", "name": "Hadrum the Patient", "motto": "Poor early, rich late", "building": "c_cradle", "crowns": 120,
+    "text": "Income starts 15 lower, but grows twice as fast.",
+    "towerText": "1,000 more life, but a third less damage.",
+    "baseText": "Two halls with rock between.",
+    "v": {"income": -15, "growth": 5, "towerHp": 1000, "towerDmg": -10}, "per": 3,
+    "base": ["0000899", "0000677", "0000455", "3322234", "6540000", "8760000", "a980000"]}
   ],
   "NAMES": {
    "currency": "Crowns",

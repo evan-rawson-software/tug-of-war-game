@@ -87,6 +87,7 @@ class Unit:
 	var rechargeT: float = 0.0
 	var recharged: bool = false
 	# set later in the battle
+	var champion: bool = false   # one for a whole group (Champion's Dais): drawn bigger
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
 	var tt: float = 0.0
@@ -252,6 +253,7 @@ class Building:
 	var h: int
 	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
 	var level: int = 1
+	var deal: bool = false   # Magra: bought as its round's first, for less
 	var placedRound: int = 1
 	var spent: float = 0.0
 	var harvest: int = 0
@@ -396,6 +398,8 @@ class SideState:
 	var loadout: Array = []  # of definitions
 	var counts = {}
 	var levels = {}
+	var cmd = null       # the commander who leads this side (GD.RUN.COMMANDERS), or null
+	var dealUsed: bool = false   # Magra: this round's first building is placed
 	var dealt: Dictionary
 	var taken: Dictionary
 	var towerDmgRound: float = 0.0
@@ -501,6 +505,10 @@ static func C(key: String) -> float:
 	return GD.CFG[key]
 
 # a count bonus's number: four different buildings of the tag make it stronger ("evasion4" beside "evasion")
+# one of the numbers of the side's commander (his or her `v` in game_data.json), or what it is without one
+static func cmdV(side: SideState, key: String, dflt: float = 0.0) -> float:
+	return dflt if side.cmd == null else num(side.cmd.v.get(key), dflt)
+
 static func bonusC(side: SideState, tag: String, key: String) -> float:
 	return GD.CFG[key + "4"] if side.lv(tag) >= 4 else GD.CFG[key]
 
@@ -665,6 +673,12 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		s.head = (x.get("head") if x.get("head") != null else {}).duplicate()
 		s.rules = (x.get("rules") if x.get("rules") != null else {}).duplicate()
 		s.dare = x.get("dare")
+		s.cmd = GD.commander(s.rules.get("commander"))
+		if s.cmd != null and n == 1:   # a team's shared tower stays the usual one
+			s.towerHp += cmdV(s, "towerHp")
+			s.towerMaxHp += cmdV(s, "towerHp")
+			s.towerDmgBonus += cmdV(s, "towerDmg")
+			if cmdV(s, "towerEl"): s.towerEl = mostElement(s.loadout, s.tagBonus)
 	for s in sides:
 		s.twists = st.twists
 		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
@@ -758,6 +772,7 @@ static func setUnlocked(side: SideState, round_n: int) -> void:
 
 # [the tiles open at the start, the others in the order they open]
 static func gridOf(side: SideState) -> Array:
+	if side.cmd != null: return _cmdGrid(side)
 	var grid: Array = GD.grid_for(int(side.twists.tight.start)) if side.twists.has("tight") else [GD.START_CELLS, GD.UNLOCK_ORDER]
 	# Ley Line: the base grows on the glowing side first, or the front row would open too late to matter
 	var last := int(C("gridH")) - 1
@@ -765,9 +780,29 @@ static func gridOf(side: SideState) -> Array:
 		return [grid[0], grid[1].map(func(c): return Vector2i(c.x, last - c.y))]
 	return grid
 
+# a commander's base. Tight Quarters opens the usual few tiles, then the rest of it in its own order. Ley Line: the tiles on the
+# glowing side open first, and a base that never reaches the glowing row (Odrane's) moves a row toward it
+static func _cmdGrid(side: SideState) -> Array:
+	var g: Array = GD.base_of(side.cmd)
+	if side.twists.has("tight"):
+		var first: Array = GD.grid_for(int(side.twists.tight.start))[0]
+		return [first, (g[0] + g[1]).filter(func(c): return not first.has(c))]
+	if side.twists.has("ley"):
+		var row := int(side.twists.ley.row)
+		var up := -1 if row * 2 < int(C("gridH")) - 1 else 1
+		if not (g[0] + g[1]).any(func(c): return c.y == row):
+			g = [g[0].map(func(c): return c + Vector2i(0, up)), g[1].map(func(c): return c + Vector2i(0, up))]
+		var near_row := func(c): return (c.y - int(C("gridH")) / 2) * up > 0
+		return [g[0], g[1].filter(near_row) + g[1].filter(func(c): return not near_row.call(c))]
+	return g
+
+# how many tiles open each round
+static func perRound(side: SideState) -> int:
+	return int(C("unlockPerRound")) if side.cmd == null else int(side.cmd.per)
+
 # how many of the others are open in this round
 static func openedBy(side: SideState, round_n: int) -> int:
-	return mini(gridOf(side)[1].size(), (round_n - 1) * int(C("unlockPerRound")) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
+	return mini(gridOf(side)[1].size(), (round_n - 1) * perRound(side) + (int(C("stakesTiles")) if truthy(side.rules.get("stakes")) else 0))
 
 # Ley Line: whether a building (or a ghost of one) stands on the glowing row
 static func onLey(side: SideState, b) -> bool:
@@ -873,9 +908,21 @@ static func tagCounts(defs: Array, bonus = null) -> Dictionary:
 			counts[k] = counts.get(k, 0) + int(bonus[k])
 	return counts
 
+# the element a building is of in this battle: the Singing Spire's is the tower's, once that has one
+static func elementIn(side: SideState, def: Dictionary) -> String:
+	return side.towerEl if sings(def) and side.towerEl != "" else def.element
+
+static func sings(def: Dictionary) -> bool:
+	return def.get("unit") != null and truthy(def.unit.traits.get("song"))
+
+# the element most of these buildings are of, copies once and the Singing Spire aside; of equals, the first in the list
+static func mostElement(defs: Array, bonus = null) -> String:
+	var n := tagCounts(defs.filter(func(d): return not sings(d)), bonus)
+	return GD.ELEMENTS.reduce(func(best, el): return el if n.get(el, 0) > n.get(best, 0) else best)
+
 static func recount(side: SideState) -> void:
-	var counts = tagCounts(side.placed.map(func(b): return b.def), side.tagBonus)
-	if side.towerEl != "": counts[side.towerEl] = counts.get(side.towerEl, 0) + 1   # the tower counts like one more building
+	var counts = tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), side.tagBonus)
+	if side.towerEl != "" and (side.cmd == null or not cmdV(side, "towerEl") or side.towerLvl >= int(C("towerElementAt"))): counts[side.towerEl] = counts.get(side.towerEl, 0) + 1   # the tower counts like one more building
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
 	side.counts = counts
@@ -897,6 +944,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	var wh = foot(def, rot)
 	var rt = turnOf(def, rot)
 	side.gold -= price
+	var deal := dealOpen(side)
 	var b = Building.new()
 	b.uid = side.nextUid; side.nextUid += 1
 	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
@@ -904,6 +952,8 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	for c in tiles(def, rt):
 		side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed.append(b)
+	b.deal = deal
+	side.dealUsed = true
 	recount(side)
 	if side.lv("Dwarves") >= 6:
 		b.level = 2
@@ -914,6 +964,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 		b.level = int(side.peak.level)
 	if truthy(side.head.get(def.id)):
 		b.level += int(side.head[def.id])
+	b.level += int(cmdV(side, "levels"))
 	logAct(st, si, ["place", defId, x, y, rt])
 	return b
 
@@ -945,7 +996,11 @@ static func openAround(side: SideState, b: Building) -> int:
 
 static func cost(side: SideState, def: Dictionary) -> float:
 	var n = copiesPlaced(side, def)
-	return jround(float(def.cost) * (1 + C("copyStep") * n))
+	return jround(float(def.cost) * (1 + C("copyStep") * n) * (cmdV(side, "first", 1.0) if dealOpen(side) else 1.0))
+
+# Magra: whether the next building is the round's first, which costs less
+static func dealOpen(side: SideState) -> bool:
+	return cmdV(side, "first") > 0 and not side.dealUsed
 
 static func byUid(side: SideState, uid) -> Building:
 	for b in side.placed:
@@ -962,6 +1017,7 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 	if st.phase != "build" or b == null:
 		return false
 	side.gold += sellValue(st, b, side)
+	if b.deal and b.placedRound == st.round: side.dealUsed = false   # taken back: the next one is the first again
 	for k in side.cells.keys():
 		if side.cells[k] == uid:
 			side.cells.erase(k)
@@ -1036,7 +1092,7 @@ static func upgradeCost(side: SideState, b: Building) -> float:
 	if lv >= 4 or (lv >= 2 and b.def.faction == "Dwarves"):
 		c *= bonusC(side, "Dwarves", "masterCraft")
 	if side.twists.has("strike"): c *= float(side.twists.strike.cost)
-	return jround(c)
+	return jround(c * cmdV(side, "upgrades", 1.0))
 
 static func needsPath(b: Building, L: int) -> bool:
 	return L >= int(C("pathLevel")) and b.path == null
@@ -1111,6 +1167,7 @@ static func upgradeTower(st: Dictionary, si: int) -> bool:
 	T.towerLvl += 1
 	T.towerMaxHp += g.hp
 	T.towerDmgBonus += g.dmg
+	if T.towerEl != "": recount(T)   # Ilvane's counts for its element from level towerElementAt on
 	logAct(st, si, ["tower"])
 	return true
 
@@ -1119,9 +1176,13 @@ static func upgradeTower(st: Dictionary, si: int) -> bool:
 static func needsElement(tower: SideState) -> bool:
 	return tower.towerEl == "" and tower.towerLvl >= int(C("towerElementAt"))
 
+# Ilvane's tower comes with the element you bring most of, and until the first round starts you may pick another
+static func canRetune(st: Dictionary, tower: SideState) -> bool:
+	return cmdV(tower, "towerEl") > 0 and st.players == 1 and st.phase == "build" and st.round == 1
+
 static func chooseElement(st: Dictionary, si: int, el) -> bool:
 	var team: int = st.sides[si].team
-	if st.phase != "build" or not needsElement(st.sides[team]) or not GD.ELEMENTS.has(el):
+	if st.phase != "build" or not (needsElement(st.sides[team]) or canRetune(st, st.sides[team])) or not GD.ELEMENTS.has(el):
 		return false
 	for s in st.sides:
 		if s.team == team:
@@ -1136,15 +1197,16 @@ static func towerGain(side: SideState) -> Dictionary:
 		k *= C("towerUpDecay")
 	return {"hp": jround(C("towerUpHp") * k), "dmg": jround(C("towerUpDmg") * k * 10) / 10}
 
-static func baseIncome(round_n: int) -> float:
-	return C("baseIncome") + C("incomeGrowth") * (round_n - 1)
+static func baseIncome(round_n: int, side: SideState = null) -> float:
+	var own := cmdV(side, "income") + cmdV(side, "growth") * (round_n - 1) if side != null else 0.0
+	return C("baseIncome") + C("incomeGrowth") * (round_n - 1) + own
 
 static func incomePreview(side: SideState, round_n: int = 1) -> float:
-	return baseIncome(round_n if round_n else 1) + C("mineIncome") * side.mine + side.bonusIncome
+	return baseIncome(round_n if round_n else 1, side) + C("mineIncome") * side.mine + side.bonusIncome
 
 # ---------- spawning ----------
 static func levelMult(u: Dictionary, L: int) -> float:
-	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1) / float(u.n))
+	return (1 + C("upgradeStat") * (L - 1)) * (1 + C("levelUnitWorth") * (L - 1) / float(u.get("like", u.n)))
 
 # a unit's numbers as its building arrives at level L, before anything in the base changes them (for cards)
 static func arrivalUnit(u: Dictionary, L: int) -> Dictionary:
@@ -1208,6 +1270,12 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
 		s.hp *= k
 		s.dmg *= k
+	# Muster: one unit for every 2 buildings in the base. War songs: stronger for each different one
+	if truthy(s.traits.get("muster")): s.n += clampi(ceili(side.placed.size() / 2.0), 1, int(s.traits.muster)) - 1
+	if truthy(s.traits.get("warSong")):
+		var other = {}
+		for x in side.placed: other[base_id(x.def)] = true
+		s.dmg *= 1 + float(s.traits.warSong) * other.size()
 	if truthy(side.rules.get("skyhook")) and s.kind == "melee":
 		s.traits.reach = true
 	if truthy(side.rules.get("pennant")):
@@ -1336,6 +1404,12 @@ static func selfPath(s: Dictionary, b: Building, L: int) -> void:
 		"a_earthB": t.looseStones = v
 		"a_shadowA": t.mirror = minf(0.9, v)
 		"a_shadowB": t.smoke = v
+		"c_musterA": t.warSong = v
+		"c_musterB": t.shieldWall = minf(0.75, v)
+		"c_spireA": t.song = v
+		"c_spireB": t.echoNote = v
+		"c_cradleA": t.deathStun = v
+		"c_cradleB": t.titan = v
 
 static func pennantKinds(side: SideState) -> int:
 	var k = {}
@@ -1427,11 +1501,29 @@ static func summon(st: Dictionary, si: int, key: String, pos: float, parent = nu
 	spec.traits = GD.SUMMONS[key].traits.duplicate()
 	return makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat)
 
+# Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with
+static func champions(side: SideState) -> Dictionary:
+	var out = {}
+	for a in side.placed:
+		if a.def.get("aura") == null or not truthy(a.def.aura.get("champion")): continue
+		var sp = ssort(auraTouch(side, a).filter(func(n): return n.def.kind == "spawner"), func(p, q): return float(q.def.cost) * q.level - float(p.def.cost) * p.level)
+		for b in sp.slice(0, 2 if a.path == "A" else 1): out[b] = maxf(out.get(b, 0.0), pathVal(a) if a.path == "B" else 0.0)
+	return out
+
+# Slumber: a Titan wakes only every titanEvery-th round, and each is stronger than the one before
+const TITAN_EVERY := 3
+static func sleeps(st: Dictionary, b: Building) -> bool:
+	return b.def.get("unit") != null and truthy(b.def.unit.traits.get("titan")) and st.round % TITAN_EVERY != 0
+
 static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 0.0) -> void:
 	var side: SideState = st.sides[si]
 	var spec = effectiveSpec(side, b)
-	if spec == null:
+	if spec == null or sleeps(st, b):
 		return
+	if truthy(spec.traits.get("titan")):
+		var grown = 1 + float(spec.traits.titan) * (st.round / TITAN_EVERY - 1)
+		spec.hp *= grown
+		spec.dmg *= grown
 	if hpMult:
 		spec.hp *= hpMult
 	if lonely(st, side, b) and b.loneRound != st.round:
@@ -1443,10 +1535,20 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	# Charged shells: the first unit it sends each round (Spare shells: the first 2) gets a shield
 	var shells = orf(spec.traits.get("chargedN"), 1.0) if truthy(spec.traits.get("charged")) and b.shellRound != st.round else 0.0
 	if shells: b.shellRound = st.round
+	var champ = champions(side)
+	var giant: bool = champ.has(b)
+	if giant:
+		spec.hp *= spec.n
+		spec.dmg *= spec.n
+		spec.n = 1.0
+		spec.rad = maxf(1.6, num(spec.rad))
 	var i = 0
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (C("laneLen") - 2 - st.rng.next() * 4)
-		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, b.def.element, false)
+		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, elementIn(side, b.def), false)
+		if giant:
+			u.champion = true
+			u.shield += u.maxHp * champ[b]
 		if i < shells:
 			u.shield += u.maxHp * float(spec.traits.charged)
 			ab(st, "charged", u, u, 0.5)
@@ -1927,6 +2029,8 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 	if truthy(TT.get("smoke")):
 		near(st, tgt.side, tgt, C("pathR"), func(a): if a != tgt: a.vanishT = maxf(a.vanishT, float(TT.smoke)))
 	if truthy(TT.get("reassemble")) and not tgt.reborn: reassemble(st, tgt)
+	if truthy(TT.get("deathStun")):
+		for e in nearestN(st, 1 - tgt.side, tgt, 4, int(C("splashCap")), null): stun(e, float(TT.deathStun))
 	if truthy(TT.get("deathFreeze")):
 		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
 			freeze(e, float(TT.deathFreeze))
@@ -2084,6 +2188,10 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		return
 	u.nh += 1
 	var splashCap = int(C("splashCap"))
+	# Tower song: every so many hits the tower shoots at the same enemy, however far it is. Echoing note: and at more near it
+	if truthy(T.get("song")) and u.nh % int(T.song) == 0 and not towerGone(st, u.side):
+		if not tgt.dead: loose(st, null, as_.team, tgt, "tower")
+		for e in nearestN(st, tside, tp, 8, int(num(T.get("echoNote"))), tgt): loose(st, null, as_.team, e, "tower")
 	if b.spear:
 		# Set spears landed: knock the target back (flyers stay put), then wait for Bristling line if it has it
 		u.spearOn = false
@@ -2833,6 +2941,15 @@ static func tick(st: Dictionary, dt: float) -> void:
 			if best != null:
 				side.towerCd = px.towerIvl
 				loose(st, null, side.idx, best, "tower")
+				if st.players == 1 and cmdV(side, "towerShots") > 1:   # Odrane: at the next nearest too
+					var also = null
+					var ad = 1e9
+					for e in st.bySide[1 - side.idx]:
+						if e == best or e.dead or e.cloaked or e.vanishT > 0 or e.dugT > 0: continue
+						var d = absf(e.pos - tpp)
+						if d <= trng and d < ad:
+							ad = d; also = e
+					if also != null: loose(st, null, side.idx, also, "tower")
 		if px.storm[side.idx] >= 6:
 			side.thunderT += dt
 			if side.thunderT >= C("thunderEvery"):
@@ -2881,8 +2998,17 @@ static func tick(st: Dictionary, dt: float) -> void:
 
 # One shot of a tower at a unit, with what its element adds: Fire, Frost and Storm do what their bonus does to an attack at 2
 # buildings; Earth, Shadow and Light, whose bonuses protect units, protect the ones near the tower. Returns the damage done.
-static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
+# what a tower's shot deals now
+static func towerPower(st: Dictionary, side: SideState) -> float:
 	var dmg: float = C("towerDmg") + side.towerDmgBonus
+	return dmg if st.players > 1 else (dmg + cmdV(side, "towerEach") * side.placed.size()) * cmdV(side, "towerPart", 1.0)
+
+# the last boss's tower is empty once he has come out (st.lord)
+static func towerGone(st: Dictionary, team: int) -> bool:
+	return team == 1 and st.get("lord") != null
+
+static func towerShot(st: Dictionary, side: SideState, tgt: Unit) -> float:
+	var dmg := towerPower(st, side)
 	var at := {"pos": tgt.pos, "lat": tgt.lat}
 	var foe: int = tgt.side
 	var fl := {"el": side.towerEl}   # its shots are of its element
@@ -2988,7 +3114,7 @@ static func endRound(st: Dictionary) -> void:
 			return
 	for side in st.sides:
 		var si: int = side.idx
-		var lines = [["Base income", baseIncome(st.round)]]
+		var lines = [["Base income", baseIncome(st.round, side)]]
 		if side.mine: lines.append(["Gold mine", C("mineIncome") * side.mine])
 		if side.bonusIncome: lines.append(["Bonus income", side.bonusIncome])
 		side.lastIncome = lines
@@ -3017,6 +3143,7 @@ static func endRound(st: Dictionary) -> void:
 	st.fx.clear()
 	st.zones.clear()
 	for s in st.sides:
+		s.dealUsed = false
 		setUnlocked(s, st.round)
 	for s in st.sides:
 		var n = 0

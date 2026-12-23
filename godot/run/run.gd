@@ -23,7 +23,7 @@ static func RELIC(id):
 static func BASE(id):
 	return GD.DEF.get(id) if GD.DEF.has(id) and not GD.DEF[id].has("base") else _base_lookup(id)
 static func _base_lookup(id):
-	for b in GD.BUILDINGS:
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
 		if b.id == id:
 			return b
 	return null
@@ -124,6 +124,7 @@ static func addToPool(run: Dictionary, id, roll = null, layout = null):
 		e.roll = roll.duplicate()
 	run.nextKey += 1
 	run.pool.append(e)
+	tune(run)
 	return e
 
 # ---- stat rolls: percent, whole steps of rollStep; [health, damage] for a spawner; an aura's two are averaged ----
@@ -216,6 +217,42 @@ static func defFor(e, copy: int = 0):
 		applyRoll(d, roll)
 	GD.DEF[id] = d
 	return d
+
+# ---- commanders (RUN.COMMANDERS) ----
+# run.commander is the id of the one who leads the run; runs from before there were any, and training runs, have none.
+static func COMMANDERS() -> Array:
+	return GD.RUN.COMMANDERS
+
+static func commander(run: Dictionary):
+	return GD.commander(run.get("commander"))
+
+# levels every building arrives higher by, on top of its own head start
+static func arriveUp(run: Dictionary) -> int:
+	var c = commander(run)
+	return int(c.v.get("levels", 0)) if c != null else 0
+
+# the Singing Spire is of the element you own most of, as Ilvane's tower will be when a battle begins
+static func tune(run: Dictionary) -> void:
+	for e in run.pool:
+		if Sim.sings(BASE(e.id)): e.element = Sim.mostElement(run.pool.map(func(x): return defFor(x)), tagBonus(run))
+
+# Ilvane at a market: one building there becomes of another element
+static func canRetune(run: Dictionary, i: int, key = null, element = null) -> bool:
+	var it = run.shop.items[i] if run.phase == "shop" and run.get("shop") != null and i >= 0 and i < run.shop.items.size() else null
+	if it == null or it.kind != "retune" or it.sold or run.crowns < it.price: return false
+	if key == null: return true
+	var e = entry(run, key)
+	return e != null and not Sim.sings(BASE(e.id)) and (element == null or GD.ELEMENTS.has(element) and element != e.element)
+
+static func shopRetune(run: Dictionary, i: int, key, element) -> bool:
+	if key == null or element == null or not canRetune(run, i, key, element): return false
+	var e = entry(run, key)
+	log_(run, BASE(e.id).name + " is now " + element + " instead of " + e.element + ".")
+	e.element = element
+	run.crowns -= run.shop.items[i].price
+	run.shop.items[i].sold = true
+	tune(run)
+	return true
 
 # the battle definitions of the copies brought, each one its own
 static func battleDefs(entries: Array) -> Array:
@@ -969,6 +1006,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 	var ai: Dictionary = en.ai.duplicate()
 	var sight = tierRule(run, "sight")
 	if sight != null: ai.merge({"sight": true, "dig": sight.dig})
+	tune(run)
 	var defs = battleDefs(entries)
 	var s = {
 		"playerIds": defs.map(func(d): return d.id),
@@ -981,6 +1019,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 			"twists": [en.modifier] if en.get("modifier") != null else [],
 		},
 	}
+	if commander(run) != null: s.opts.player.rules.commander = run.commander
 	if dare != null:
 		s.opts.player.dare = dare.id
 		match dare.id:
@@ -1149,12 +1188,16 @@ static func makeShop(run: Dictionary) -> Dictionary:
 	items.append({"kind": "tower", "id": "dmg", "amount": float(C.towerDmg), "price": towerPrice(run), "sold": false})
 	if Bag.room_left(run) > 0:
 		items.append({"kind": "room", "id": "room", "amount": float(Bag.room_left(run)), "price": Bag.room_price(run), "left": int(Bag.cfg().perShop), "sold": false})
+	var c = commander(run)
+	if c != null and c.v.get("retune"):
+		items.append({"kind": "retune", "id": "retune", "price": float(c.v.retune), "sold": false})
 	return {"items": items}
 
 # ---- the starting shop: buildings only, at the usual prices. You need at least one spawner to fight, so a buy
 # that would leave you without one and unable to afford one is refused, and a reroll always leaves one you can afford. ----
+# (a Titan's Cradle sends its first Titan in round 3: it can't hold a lane by itself, so it doesn't count)
 static func isSpawner(id) -> bool:
-	return BASE(id).kind == "spawner"
+	return BASE(id).kind == "spawner" and not Sim.truthy(BASE(id).unit.traits.get("titan"))
 
 static func hasSpawner(run: Dictionary) -> bool:
 	return run.pool.any(func(e): return isSpawner(e.id))
@@ -1179,11 +1222,16 @@ static func stockStart(run: Dictionary) -> void:
 			var it = free[ri(run, free.size())]
 			_putWare(run, it, c[ri(run, c.size())].id)
 
+# a commander brings a building of his or her own, so fewer crowns
+static func startCrowns(run: Dictionary) -> float:
+	var c = commander(run)
+	return float(CFG().startCrowns if c == null else c.crowns)
+
 static func openStartShop(run: Dictionary) -> void:
 	var C = CFG()
 	run.phase = "start-shop"
 	run.offer = null
-	run.crowns = float(C.startCrowns)
+	run.crowns = startCrowns(run)
 	run.shop = {"start": true, "rerolls": int(C.startRerolls), "items": []}
 	for k in int(C.startStock):
 		run.shop.items.append({"kind": "building", "id": null, "price": 0.0, "sold": false})
@@ -1290,6 +1338,7 @@ static func shopSell(run: Dictionary, key) -> bool:
 		run.offer.upgrades = run.offer.upgrades.filter(func(k): return k != key)
 	if run.get("event") != null and run.event.get("keys") != null:
 		run.event.keys = run.event.keys.filter(func(k): return k != key)
+	tune(run)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 	return true
 
@@ -1401,13 +1450,14 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 		var isE: bool = GD.ELEMENTS.has(tag)
 		if not isF and not isE:
 			return false
-		if (isF and e.faction == tag) or (isE and e.element == tag):
+		if (isF and e.faction == tag) or (isE and e.element == tag) or (isE and Sim.sings(BASE(e.id))):
 			return false
 		var was: String = e.faction if isF else e.element
 		if isF:
 			e.faction = tag
 		else:
 			e.element = tag
+		tune(run)
 		log_(run, BASE(e.id).name + " is now " + tag + " instead of " + was + ".")
 	elif ev.kind == "upgrade":
 		if not ev.keys.has(e.key) or not headStart(run, e):
@@ -1527,7 +1577,7 @@ static func fromSave(r: Dictionary) -> Dictionary:
 	return r
 
 # ---- new run ----
-static func newRun(seed_value = null, tier := 0) -> Dictionary:
+static func newRun(seed_value = null, tier := 0, leader = null) -> Dictionary:
 	GD.ensure()
 	var s: int
 	if seed_value == null:
@@ -1543,5 +1593,8 @@ static func newRun(seed_value = null, tier := 0) -> Dictionary:
 	}
 	run.map = makeMap(run)
 	if tier > 0: setTier(run, tier)
+	if GD.commander(leader) != null:
+		run.commander = leader
+		addToPool(run, commander(run).building)
 	openStartShop(run)
 	return run

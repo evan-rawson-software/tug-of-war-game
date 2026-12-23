@@ -14,6 +14,7 @@ const DEFAULTS := {
 	"carry_up": 1.6,    # an upgrade of the carry counts this much against any other
 	"up": 1.0,          # an upgrade's strength counts this much against a new building's
 	"copy": 0.9,        # a second copy of a building counts this much
+	"own": 1.5,         # the commander's own building counts this much, so that it is played
 	"elements": true,   # weighs a spawner by how its element does against the units the enemy had last round
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
@@ -153,12 +154,15 @@ func build(st: Dictionary, ids: Array, want := "") -> void:
 			var touch := Sim.auraTouch(side, ghost(d, at))
 			if not Sim.has_same(touch, carry): continue
 			var more := 0.6 * (_spawners(touch) - 1) if Sim.truthy(side.rules.get("lattice")) else 0.0
+			if d.aura.get("champion") and int(carry.def.unit.n) > 1: more += 2.0
+			if d.has("commander"): more += 1.0
 			opts.append([(3.0 + more) / Sim.cost(side, d) * 100.0, func(): return put(st, d, placed_of(side, cd))])
 		var lone: bool = Sim.truthy(side.rules.get("lone"))
 		for d in spawners:
 			var c := Sim.cost(side, d)
 			if c > side.gold or Sim.usedUp(side, d): continue
 			var k: float = (0.25 if lone else float(o.copy)) if here.has(Sim.base_id(d)) else (1.15 if lone else 1.0)
+			if d.has("commander"): k *= o.own
 			opts.append([power(d, 1) * (1.0 + rate(d)) / c * k * ring.call(d), func(): return put(st, d, placed_of(side, cd))])
 		var up := func(b: Sim.Building): return func(): return Sim.upgrade(st, 0, b.uid, path_for(st, 0, b))
 		for b: Sim.Building in side.placed:

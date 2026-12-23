@@ -14,6 +14,7 @@ static var ELEMENT_RING: Array     # each element beats the next one, the last b
 static var BONUS_INFO: Dictionary
 static var SUMMONS: Dictionary
 static var BUILDINGS: Array
+static var COMMANDER_BUILDINGS: Array   # each commander's own building (RUN.COMMANDERS): never on offer, never an enemy's, so not in BUILDINGS
 static var DEF: Dictionary         # building id -> definition
 static var RUN: Dictionary         # the run layer's data: RUN_CFG, BAG (the inventory), RELICS, BOSS_RULES, TWISTS, NAMES, MAP_STRAIGHT
 # worked out from the above
@@ -40,7 +41,8 @@ static func ensure() -> void:
 	SUMMONS = d.SUMMONS
 	BUILDINGS = d.BUILDINGS
 	DEF = {}
-	for b in BUILDINGS:
+	COMMANDER_BUILDINGS = d.COMMANDER_BUILDINGS
+	for b in BUILDINGS + COMMANDER_BUILDINGS:
 		_measure(b)
 		DEF[b.id] = b
 	RUN = d.RUN
@@ -98,6 +100,28 @@ static func grid_for(s: int) -> Array:
 			if p.x >= 0 and p.y >= 0 and p.x < W and p.y < H: order.append(p)
 	_grids[s] = [first, order]
 	return _grids[s]
+
+# The base of a commander (RUN.COMMANDERS), as grid_for gives one: `base` holds a text for each row, back row first. 0 is a tile open at
+# the start, 2 to 9, then a, b and so on the round a tile opens in, and . one that never does. `per` tiles open each round, so with
+# Surveyor's Stakes they come sooner, in the same order.
+static var _bases := {}
+static func base_of(c: Dictionary) -> Array:
+	if _bases.has(c.id): return _bases[c.id]
+	var first := []
+	var later := []
+	for y in c.base.size():
+		for x in str(c.base[y]).length():
+			var t: String = c.base[y][x]
+			if t == "0": first.append(Vector2i(x, y))
+			elif t != ".": later.append([t.hex_to_int() * 100 + later.size(), Vector2i(x, y)])
+	later.sort()
+	_bases[c.id] = [first, later.map(func(p): return p[1])]
+	return _bases[c.id]
+
+static func commander(id) -> Variant:
+	for c in RUN.COMMANDERS:
+		if c.id == id: return c
+	return null
 
 # A short text that changes when a number that decides battles or runs does, but not when only words do. Echoes carry it, so one
 # recorded under other numbers is never fought. Always read from the file, so a test's own numbers don't count.

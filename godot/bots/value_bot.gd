@@ -27,6 +27,8 @@ static func spot(side: Sim.SideState, def: Dictionary) -> Variant:
 # a spawner's strength at a level
 static func power(def: Dictionary, level: int) -> float:
 	var u: Dictionary = def.unit
+	if u.traits.has("titan"): return 0.45 * Sim.levelMult(u, level) * sqrt(u.hp * u.dmg / u.ivl)   # it comes every third round
+	if u.traits.has("muster"): return 2.5 * Sim.levelMult(u, level) * sqrt(u.hp * u.dmg / u.ivl)   # as many as a middling base sends
 	return u.n * Sim.levelMult(u, level) * sqrt(u.hp * u.dmg / u.ivl)
 
 # places a building and, when a head start brings it in that high, picks its upgrade path

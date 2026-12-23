@@ -32,6 +32,8 @@ const DEFAULTS := {
 	"dare_gift": false, # and it only gets the prize: the battle is the usual one
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
+	"commander": "",    # who leads the run: an id of RUN.COMMANDERS, or nobody
+	"lean": 0.08,       # Ilvane: what a building of her main element is worth more
 	"tier": 0,          # the difficulty tier it plays on
 	"trace": false,     # both towers' life after every round
 }
@@ -211,6 +213,7 @@ func best_building(ids: Array, rolls: Array) -> Array:
 		if sp.size() < 2: s += -0.3 if aura else 0.3
 		if aura and auras >= (3 if rules.get("lattice") else 2): s -= 0.15
 		if hits_air(ids[i]) and not sp.any(hits_air): s += 0.1
+		if o.commander == "ilvane" and d.element == Sim.mostElement(run.pool.map(func(e): return Run.defFor(e))): s += o.lean
 		if s > best[0]: best = [s, i]
 	return best
 
@@ -359,6 +362,12 @@ func market(rec: Dictionary) -> void:
 		for q in int(Bag.cfg().perShop):
 			var i := _find(it, func(x): return x.kind == "room" and not x.sold)
 			if free_tiles() < o.spare and i >= 0 and Run.shopBuy(run, i): rec.room += 1
+	# Ilvane turns a building of another element to her main one
+	var tune := _find(it, func(x): return x.kind == "retune")
+	if tune >= 0 and Run.canRetune(run, tune):
+		var el := Sim.mostElement(run.pool.map(func(e): return Run.defFor(e)))
+		var j := _find(run.pool, func(e): return Run.canRetune(run, tune, e.key, el) and not run.pool.any(func(x): return x.id == e.id and x.element == el))
+		if j >= 0: Run.shopRetune(run, tune, run.pool[j].key, el)
 	# the best building it can pay for, when it is good enough; then a relic that completes a bonus, else more tower life
 	var can := range(it.size()).filter(func(i): return it[i].kind == "building" and not it[i].sold and it[i].price <= run.crowns and room_for(it[i].id, it[i].get("roll")) != null)
 	if can.size():
@@ -399,7 +408,7 @@ func way() -> Variant:
 func play(seed_value: int) -> Dictionary:
 	r = Value.Rand.new(seed_value)
 	bot.path_rand = Value.Rand.new(seed_value + 77777)
-	run = Run.newRun(seed_value * 31337, int(o.tier))
+	run = Run.newRun(seed_value * 31337, int(o.tier), o.commander)
 	_packed.clear()
 	run.relics.append_array(o.relics)
 	if o.force != "":
