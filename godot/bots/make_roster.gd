@@ -20,7 +20,7 @@ func _initialize() -> void:
 		"## Placeholders for every battle",
 		"- Round length %s seconds. Starting gold %s. Base income %s in round 1, growing by %s every round." % [n(C.roundTime), n(C.startGold), n(C.baseIncome), n(C.incomeGrowth)],
 		"- Gold mine: +%s gold a round per level, up to level %s; upgrade costs %s then +%s per level." % [n(C.mineIncome), n(C.mineMax), n(C.mineBaseCost), n(C.mineStepCost)],
-		"- Tower: %s life, %s damage every %s seconds, range %s. Upgrade: +%s life and +%s damage for the first level, each later level giving %s of the one before; costs %s then +%s per level, up to level %s." % [n(C.towerHp), n(C.towerDmg), n(C.towerIvl), n(C.towerRng), n(C.towerUpHp), n(C.towerUpDmg), pct(C.towerUpDecay), n(C.towerUpCost), n(C.towerUpStep), n(C.towerMax)],
+		"- Tower: %s life, %s damage every %s seconds, range %s. Upgrade: +%s life and +%s damage for the first level, each later level giving %s of the one before; costs %s%s, up to level %s." % [n(C.towerHp), n(C.towerDmg), n(C.towerIvl), n(C.towerRng), n(C.towerUpHp), n(C.towerUpDmg), pct(C.towerUpDecay), n(C.towerUpCost), " then +%s per level" % n(C.towerUpStep) if C.towerUpStep else " a level", n(C.towerMax)],
 		"- The tower's element, picked at level %s: it counts as one building of that element, and its shots carry the effect. %s" % [n(C.towerElementAt), " ".join(GD.ELEMENTS.map(func(e): return e + ": " + CT.tower_shot(e)))],
 		"- Structure armor: Siege deals %s to towers, everything else %s." % [pct(C.structSiege), pct(C.structOther)],
 		"- Lane: %s long and %s wide. Units have body size and cannot overlap on the same layer (ground or air)." % [n(C.laneLen), n(C.laneHalf * 2)],

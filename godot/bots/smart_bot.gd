@@ -23,7 +23,7 @@ const DEFAULTS := {
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round
 	"tower_hurt": 1.0,  # only while the tower's life is at or below this share
-	"tower_el": "",     # the element it picks at level 5: a name, "none" to leave it unpicked, else the one that helps its bonuses most
+	"tower_el": "",     # the element it picks with the first level: a name, "none" to leave it unpicked, else the one that helps its bonuses most
 }
 const STRONG := {"carry_up": 1.0, "up": 0.45}
 
