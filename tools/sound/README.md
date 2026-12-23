@@ -10,7 +10,8 @@ The game picks a sound in `godot/ui/core/sound_map.gd` (by unit, ability or effe
 
 - `syn.py`: the building blocks.
 - `make.py`: one maker per sound (44), and how many takes each gets. The same take always comes out the same.
-- `alt.py`: three ideas each for the nine sounds Evan wanted made again. `PICK` in `make.py` says which one is in the game; until he picks, they are stand-ins.
+- `alt.py`: three ideas each for nine sounds Evan had made again. `PICK` in `make.py` is what he picked.
+- `HELD` and `SILENT` in `make.py`: 13 sounds he wants made again. Until he picks, the game keeps the old sound (HELD, `.ogg` files from the old code, not made here) or stays silent as before (SILENT, also `WAITING` in `sound_map.gd`).
 - `tuned.json`: settings for the makers that were tuned.
 
 Sounds from other games were studied for length, attack, pitch and tone only. They are not in this repository and are not read by this kit.

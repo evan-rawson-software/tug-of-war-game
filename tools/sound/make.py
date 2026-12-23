@@ -323,16 +323,18 @@ ALL={'sword':(sword,6),'bite':(bite,6),'spear':(spear,5),'talon':(talon,5),'bow'
 BASE=.11
 LEVEL={'sword':0,'bite':-1,'spear':0,'rock':-2,'heavy':3,'talon':-2,'bow':-3,'crossbow':-3,'arrowhit':-5,'fire':0,'frost':-3,'storm':-2,'shadow':-2,'light':-4,'bolt':-6,'launch':1,'cannon':4,'crash':4,
  'fall':-4,'howl':-5,'quake':1,'shield':0,'bless':-5,'charge':3,'blast':4,'bones':-2,'dive':-5,'thunder':3,'tower_hit':0,'tower_fall':6,'horn':-2,'win':1,'loss':1,
- 'ui_hover':-14,'ui_click':-3,'ui_confirm':-1,'ui_back':-4,'ui_coin':-2,'ui_page':-6,'ui_whoosh':-6,'ui_deny':-2,'ui_chime':-1,'ui_upgrade':0,'ui_place':2}
+ 'ui_hover':-12,'ui_click':0,'ui_confirm':2,'ui_back':-1,'ui_coin':1,'ui_page':-3,'ui_whoosh':-3,'ui_deny':1,'ui_chime':2,'ui_upgrade':3,'ui_place':5}
 TUNED={}
 try:
     import json,os
     TUNED=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'tuned.json')))
 except OSError: pass
-# the nine Evan wanted made again: which idea from alt.py stands in until he picks
+# the nine Evan had made again, and the version he picked for each (alt.py)
 import alt
-PICK={'bite':'b','bow':'b','arrowhit':'a','fire':'a','bolt':'c','fall':'b','ui_place':'a','ui_coin':'c','ui_click':'c'}
+PICK={'bite':'c','bow':'c','arrowhit':'a','fire':'b','bolt':'a','fall':'b','ui_place':'b','ui_coin':'a','ui_click':'a'}
 for _n,_l in PICK.items(): ALL[_n]=(getattr(alt,_n+'_'+_l),ALL[_n][1]); TUNED.pop(_n,None)
+# the 13 he wants made again: until he picks, the game keeps what it played before (HELD, from the old sound code) or stays silent
+HELD=['launch','storm','light','ui_confirm','ui_back','ui_deny','win','loss']; SILENT=['tower_fall','thunder','howl','charge','bless']
 def take(name,v): return fin(ALL[name][0](Rng([v+1,sum(map(ord,name))]),**({'p':TUNED[name]} if name in TUNED else {})))
 def loud(x):
     y=signal.sosfilt(signal.butter(2,90,'high',fs=SR,output='sos'),x); y=y+.6*signal.sosfilt(signal.butter(1,1800,'high',fs=SR,output='sos'),y); k=n_(.1); return np.sqrt(np.convolve(y**2,np.ones(k)/k).max())
@@ -340,11 +342,11 @@ if __name__=='__main__':
     import sys
     if sys.argv[1]=='--game':                                                # the game's own files: godot/ui/sfx/*.ogg and bank.json
         import json,os,subprocess
-        out=sys.argv[2]; bank=json.load(open(out+'/bank.json')) if sys.argv[3:] else {}
-        for n in sys.argv[3:] or ALL:
+        out=sys.argv[2]; bank=json.load(open(out+'/bank.json')); bank=bank if sys.argv[3:] else {k:bank[k] for k in HELD if k in bank}
+        for n in sys.argv[3:] or [k for k in ALL if k not in HELD+SILENT]:
             L=[take(n,v) for v in range(ALL[n][1])]; ref=np.mean([loud(x) for x in L]); bank[n]={'takes':len(L),'db':round(float(LEVEL[n]+20*np.log10(BASE/ref)),1)}
             for v,x in enumerate(L):
-                x=x*min(1.25,max(.8,ref/loud(x))); x=x/max(1,np.abs(x).max()/.95)
+                x=np.r_[x,np.zeros(max(0,n_(.06)-len(x)))]; x=x*min(1.25,max(.8,ref/loud(x))); x=x/max(1,np.abs(x).max()/.95)
                 subprocess.run(['ffmpeg','-y','-v','error','-f','f32le','-ar',str(SR),'-ac','1','-i','-','-c:a','libvorbis','-q:a','5','-fflags','+bitexact','-flags:a','+bitexact','-map_metadata','-1',f'{out}/{n}_{v}.ogg'],input=x.astype(np.float32).tobytes(),check=True)
         json.dump(dict(sorted(bank.items())),open(out+'/bank.json','w'),indent=1); sys.exit()
     import soundfile as sf
