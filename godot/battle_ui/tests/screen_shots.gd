@@ -4,11 +4,13 @@
 # pictures instead (fits, blocked, turned, touch with its Place button, too dear); --shapes a full base of differently
 # shaped, partly turned buildings with one in the Moonwell's hole (alone, one selected, a ghost that fits, one that
 # doesn't, the same turned, and the enemy's base in the report); --base the build area in round 5 (a ghost that fits, one that
-# doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards.
+# doesn't, nothing picked, the first round, the mine close up at levels 0 to 8 with --mine) and --levels the same base with level 3, 6 and 9 pieces and both path standards;
+# --rolls a base and its units with rolls from bad to flawless.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const L := preload("res://godot/battle/battle_lane.gd")
 
 var scr
 var ctl
@@ -30,6 +32,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	scr.hud.hide_banner()
 	if "--ghost" in args:
 		await _ghost_shots(pre)
+		return
+	if "--rolls" in args:
+		await _roll_shots(pre)
 		return
 	if "--base" in args:
 		await _base_shots(pre, args)
@@ -180,6 +185,36 @@ func _shape_shots(pre: String, levels: bool) -> void:
 
 # the build area: a base in round 5, some tiles still closed, the next ones staked out, the gold mine at level 3
 const MIDGAME := [["h_storm", 1, 1, 0, 2, 0], ["de_light", 4, 1, 1, 3, 0], ["d_frost", 1, 3, 2, 1, 0], ["o_shadow", 2, 4, 0, 2, 0]]
+# --rolls: a base whose buildings rolled badly, fairly, masterfully and flawlessly, then their units on the lane
+func _roll_shots(pre: String) -> void:
+	var Run := load("res://godot/run/run.gd")
+	var s = ctl.side(); var cam = scr.view.camera
+	ctl.st.round = 5
+	for i in 4 * int(Sim.C("unlockPerRound")): s.unlocked[GD.UNLOCK_ORDER[i]] = true
+	Sim.setBase(ctl.st, 0, {"b": MIDGAME})
+	for b in s.placed:
+		b.def = Run.offerDef(b.def.id, {"h_storm": [40, 40], "de_light": [35, 40], "d_frost": [-40, -35], "o_shadow": [40, 35]}[b.def.id])
+	s.gold = 400.0
+	scr.board.clear_models(); scr.board.quiet = true; scr.board.sync(); scr.board.quiet = false
+	ctl.deselect()
+	await _wait(0.6)
+	await _shot(pre + "rolls_1_base")
+	ctl.select_building(s.placed[0].uid)
+	await _wait(0.6)
+	await _shot(pre + "rolls_2_picked")
+	ctl.deselect()
+	ctl.start_round()
+	await _wait(5.0)
+	scr.hud.hide_banner()
+	await _shot(pre + "rolls_3_combat")
+	for u in ctl.st.units:
+		if u.side == 0 and not u.dead and u.src == s.placed[0].uid:
+			ctl.select_unit(u.id)
+			cam.zoom = 0.45; cam.centre_on(Vector3(L.wx(u.pos), 0, L.wz(u.lat)))
+			break
+	await _wait(0.6)
+	await _shot(pre + "rolls_4_unit")
+
 func _base_shots(pre: String, args: Array) -> void:
 	var s = ctl.side()
 	var cam = scr.view.camera

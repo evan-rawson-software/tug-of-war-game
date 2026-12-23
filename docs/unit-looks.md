@@ -1,8 +1,11 @@
-# Unit looks by rarity and level
+# Unit looks by rarity, level and roll
 
 Evan, 2026-12-22: "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level
 and rarity units should get fancier animations. Lets do some particle effects or something cool like that". He saw the
 first pictures and a clip, and said "Looks good" to that strength.
+
+Evan, 2026-12-22 (evening): "I want how cool a unit looks to be a function of its rarity, level and roll. Units that roll in
+the top 10% should look special."
 
 The game makes all of this itself, on each model's own skeleton, for every unit in both art sets. A new unit gets it
 with no extra model. It only changes how a unit looks: the rules, the attack timing and the target sizes stay the same.
@@ -21,6 +24,19 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 | 6 | shards on the shoulders, one blow in 3 |
 | 9 | a mantle of shards behind the back, one blow in 2 |
 
+- **Roll is the finish.** It works at any rarity and level, and only on units whose building rolled: enemies and summons are
+  the plain, average look.
+
+| Roll | Look |
+|---|---|
+| Cracked, Dull | worn, greyer paint with grime on it |
+| Fair | the plain model |
+| Fine, Choice | cleaner, richer paint, with a gleam passing over it now and then |
+| Top: 90% of the way to the best and up (Masterful) | an amber edge round the whole shape, a warm sheen, 3 cut gems circling its head (the lit pips of its card's frame) and a thin shaft of light over it |
+| Flawless | the same in every colour: pearl paint, a rainbow edge, 7 gems, a taller light, and a rainbow behind every blow |
+
+- What counts as a top roll is one number, `TOP` in `unit_looks.gd`. 0.9 is about 1 building in 30; the best 1 in 10 would be 0.81.
+- The building in your base wears the edge, gems and light too, and so do the unit on the card and the battle portraits.
 - The body grows by 3, 7 and 12% at the last three steps.
 - **Flourish:** soldiers leap and spin, brutes and beasts leap, flyers roll; shooters, casters and siege engines use their model's
   `ability` clip, with its shot on the same moment as the normal one.
@@ -34,9 +50,12 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 - The team colour stays the strongest colour on a unit. Rings carry a team-coloured disc.
 - In a crowd, shards, rings, trails and motes fade by how many powerful units stand close together, and motes and
   sparks thin out further above 22 powerful units on the field.
-- **Calm effects:** no leaps, spins, glints, turning rings or shock rings, fainter trails, and fewer, slower motes. Nothing
-  here flashes on and off at any setting.
-- **Colourblind-safe team colours** now reach the units, towers and camps in the Godot battle (they had been left out).
+- A top roll's edge, gems and light don't fade in a crowd: they are how you find it there. With more than 7 top rolls on the
+  lane, each one's light gets fainter.
+- **Calm effects:** no leaps, spins, glints, turning rings or shock rings, fainter trails, and fewer, slower motes. Gems,
+  gleams and rainbows stand still, and the lights are fainter. Nothing here flashes on and off at any setting.
+- **Colourblind-safe team colours** now reach the units, towers and camps in the Godot battle (they had been left out). Where the enemy is orange,
+  a top roll's amber turns to a pale gold.
 
 ## Code
 
@@ -45,7 +64,8 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 | `godot/battle/unit_looks.gd` | reads a model, makes its pieces, the shared materials, which look a unit has |
 | `godot/battle/unit_power.gd` | rings, motes, trails, arrivals and deaths |
 | `godot/battle/battle_units.gd` | flourishes, size, crowd fading |
-| `godot/battle/shaders/look_*.gdshader` | metal, light, trail, ring and motes |
+| `godot/battle/shaders/unit.gdshader` | the finish on the paint |
+| `godot/battle/shaders/look_*.gdshader` | metal, light, trail, ring, motes, edge, gems and the shaft of light |
 | `godot/battle/shaders/colour.gdshaderinc` | turns a plain colour number into what the renderer needs. Any shader that takes a colour without `source_color`, or from a MultiMesh or a vertex, must use it, or the colour comes out pale in Forward+, the renderer the game ships with |
 
 ## Cost
@@ -53,7 +73,8 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 The pieces are two more surfaces on the model, with materials shared by all units that look the same. Rings and motes are one draw
 call each. Measured 2026-12-22 on a computer without a graphics card: with every unit at level 10 instead of level 1,
 scripts take about 1.2 ms more a frame with 60 units and 2.5 ms with 120, and draw calls go up by about a tenth.
-Making the pieces takes about 12 ms for each kind of unit, once, before the first battle that has it. It hasn't been
+Making the pieces takes about 12 ms for each kind of unit, once, before the first battle that has it. A top roll's edge draws its model once more,
+and takes about 5 ms to make for each kind of unit, once. It hasn't been
 measured on a real graphics card.
 
 ## What a model needs
@@ -81,4 +102,4 @@ The model itself should look like the Bronze version: no big gold or silver halo
 ## Looking at it
 
 `godot --path . res://godot/battle/looks_demo.tscn -- --art=warband --mode sheet --units paladin,nightblade --out <dir>` draws
-units at levels 1, 3, 5, 7 and 10. Other modes: `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe` and `--clip <seconds>`.
+units at levels 1, 3, 5, 7 and 10. Other modes: `rolls` (one level, worst roll to best), `duel`, `fight`, `crowd`, `cards` and `bench`, with `--calm`, `--safe`, `--rolls` and `--clip <seconds>`.

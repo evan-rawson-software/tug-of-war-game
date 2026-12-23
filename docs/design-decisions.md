@@ -313,6 +313,7 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 
 ## Platform and presentation
 - Unit looks (Evan, 2026-12-22): "The rarer and more upgraded a unit is should be indicated somehow in its visual 3d model. Higher level and rarity units should get fancier animations. Lets do some particle effects or something cool like that". Built: metal for rarity, element power for level, on every unit (`docs/unit-looks.md`). He said "Looks good" to the strength.
+- Rolls show on units too (Evan, 2026-12-22): "I want how cool a unit looks to be a function of its rarity, level and roll. Units that roll in the top 10% should look special." Built as the finish on the paint, with an edge, gems and a light for rolls at 90% and up (`docs/unit-looks.md`).
 - PC (Steam). 3D battle view with a player-controlled camera (pan and zoom along the lane).
 - Battle perspective: the lane runs roughly top to bottom on screen as a slight diagonal (bottom-left to top-right, isometric style). Your tower is at the bottom, the enemy tower at the top.
 - Battle screen, Godot version (Evan's notes of 2026-12-21, item 7):

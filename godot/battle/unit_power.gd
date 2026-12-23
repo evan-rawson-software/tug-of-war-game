@@ -45,6 +45,10 @@ class Cloud:                               # a MultiMesh with a custom vec4 for 
 
 var rings: Cloud
 var motes: Cloud
+var gems: Cloud                            # what circles over the top rolls, and the light that stands over them
+var beams: Cloud
+var _tops := 0                             # how many of them stand on the lane
+const MANY := 7.0                          # more than this many, and each one's light is fainter
 var fx                                     # battle_fx.gd
 var calm := false
 var thin := 1.0                            # how much of it shows: 1 on an open lane, down to 0.35 on a packed one
@@ -62,6 +66,8 @@ func _ready() -> void:
 	var q := QuadMesh.new(); q.size = Vector2.ONE; q.orientation = PlaneMesh.FACE_Y
 	rings = Cloud.new(self, q, _ring_mat, 32)
 	motes = Cloud.new(self, _mote_mesh(), _mote_mat, 32)
+	gems = Cloud.new(self, Looks.gem_mesh(), Looks.gem_mat(), 8)
+	beams = Cloud.new(self, Looks.beam_mesh(), Looks.beam_mat(), 8)
 	for i in TRAILS:
 		var m := MeshInstance3D.new(); m.visible = false; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(m); _trails.append(m)
@@ -92,19 +98,27 @@ func set_teams(a: Color, b: Color) -> void:
 func begin(recs: Dictionary) -> void:
 	var t0 := Time.get_ticks_usec()
 	var n := 0
-	_near.clear()
+	_near.clear(); _tops = 0
 	for r in recs.values():
 		if r.dying >= 0: continue
 		if r.look.stage >= 2: n += 1
+		if r.look.made >= Looks.MASTER: _tops += 1
 		var c := Vector2i(floori(r.x / CELL), floori(r.z / CELL))
 		_near[c] = _near.get(c, 0) + 1
 	thin = lerpf(thin, clampf(BUSY / maxf(1.0, n), 0.35, 1.0), 0.1)
-	rings.n = 0; motes.n = 0; _bursts = 0
+	rings.n = 0; motes.n = 0; gems.n = 0; beams.n = 0; _bursts = 0
 	usec = Time.get_ticks_usec() - t0
 
 # one unit's ring and motes. fade: 0..1 as it dies; rr: its foot circle's radius; top: its height
 func mark(r, rr: float, top: float, fade: float) -> void:
 	var k: Looks.Look = r.look
+	# a top roll's gems don't thin out in a crowd: they are how you find it there
+	if k.made >= Looks.MASTER and fade > 0.0:
+		var out := clampf((r.age - 0.15) / 0.5, 0.0, 1.0); out = 1.0 - pow(1.0 - out, 3.0)
+		var best := 1.0 if k.made == Looks.FLAWLESS else 0.0; var sd := float(r.id % 97) / 97.0
+		var high: float = top * r.kind.crown / r.kind.top
+		gems.add(Vector3(r.x, high * (0.5 + 0.5 * out) + 0.12 + r.node.position.y, r.z), 1.0, 1.0, Looks.special(), fade * out, sd, best, lerpf(0.2, rr * 0.5 + 0.35, out), Looks.GEM_COUNT[k.made])
+		beams.add(Vector3(r.x, high * 0.8, r.z), 1.0, 1.0, Looks.special(), fade * out * clampf(MANY / maxf(1.0, _tops), 0.5, 1.0) * (0.6 if calm else 1.0), sd, best, 5.0 + 1.6 * best, 0.42)
 	if k.stage < 2 or fade <= 0.0: return
 	# among a crowd the ring, the motes and the shards fade, so single units stay easy to pick out
 	var want := clampf((_around(r.x, r.z) - 4.0) / 5.0, 0.0, 1.0)
@@ -127,7 +141,7 @@ func _around(x: float, z: float) -> float:
 	return 2.0 * (_near.get(Vector2i(i, j), 0) * (1 - u) * (1 - v) + _near.get(Vector2i(i + 1, j), 0) * u * (1 - v) + _near.get(Vector2i(i, j + 1), 0) * (1 - u) * v + _near.get(Vector2i(i + 1, j + 1), 0) * u * v)
 
 func end() -> void:
-	rings.end(); motes.end()
+	rings.end(); motes.end(); gems.end(); beams.end()
 
 # ---------- trails ----------
 # the ribbon of unit r's blow: at 0..1 through its sweep (outside that: let go)
@@ -141,7 +155,7 @@ func trail(r, at: float) -> void:
 		r.trail.set_instance_shader_parameter("elem_col", Vector3(r.look.col.r, r.look.col.g, r.look.col.b))
 		r.trail.visible = true
 	r.trail.transform = r.node.transform
-	r.trail.set_instance_shader_parameter("look", Vector4(at, [0, 0, 0.6, 0.8, 1.0][r.look.stage] * (0.5 if calm else 1.0), 0, 0))
+	r.trail.set_instance_shader_parameter("look", Vector4(at, maxf([0, 0, 0.6, 0.8, 1.0][r.look.stage], 0.85 if r.look.made == Looks.FLAWLESS else 0.0) * (0.5 if calm else 1.0), 1.0 if r.look.made == Looks.FLAWLESS else 0.0, 0))
 
 func drop(r) -> void:
 	if r.trail == null: return
@@ -152,7 +166,9 @@ func drop(r) -> void:
 # a blow (or a shot) of a powerful unit lands: sparks of its element, a shock ring for the strongest; big: its flourish
 func blow(r, at: Vector3, big: bool) -> void:
 	var s: int = r.look.stage
-	if s < 2 or fx == null or _bursts >= BURSTS: return
+	if fx == null or _bursts >= BURSTS: return
+	if r.look.made >= Looks.MASTER: fx.sparks(at, _own(r), roundi((7 if r.look.made == Looks.FLAWLESS else 4) * (0.5 if calm else 1.0)), 2.8, 0.4, 0.09, -5.0, 1.0)
+	if s < 2: return
 	if not big and randf() > thin: return
 	_bursts += 1
 	var c: Color = r.look.col
@@ -163,8 +179,12 @@ func blow(r, at: Vector3, big: bool) -> void:
 # it steps onto the lane
 func arrive(r) -> void:
 	var s: int = r.look.stage
-	if s < 2 or fx == null or calm: return
+	if fx == null or calm: return
 	var p := Vector3(r.x, 0.15, r.z)
+	if r.look.made >= Looks.MASTER:
+		fx.sparks(p + Vector3(0, 0.8, 0), _own(r), 14, 2.6, 0.7, 0.1, 1.0, 1.6)
+		_shocks.append([Vector3(r.x, 0.075, r.z), 0.0, 1.5, _own(r)])
+	if s < 2: return
 	fx.sparks(p, r.look.col, roundi((4 + 3 * s) * thin), 2.4, 0.6, 0.09, 2.5, 1.8)
 	if s >= 3: _shocks.append([Vector3(r.x, 0.07, r.z), 0.0, 1.0 + 0.4 * (s - 2), r.look.col])
 	if s >= 4: _pillars.append([Vector3(r.x, 0, r.z), 0.0, r.look.col])
@@ -172,12 +192,18 @@ func arrive(r) -> void:
 # it falls: its element leaves it
 func fall(r, top: float) -> void:
 	var s: int = r.look.stage
-	if s < 2 or fx == null: return
+	if fx == null: return
+	if r.look.made >= Looks.MASTER: fx.sparks(Vector3(r.x, top, r.z), _own(r), 6 if calm else 12, 2.2, 0.8, 0.1, -4.0, 1.5)
+	if s < 2: return
 	var n := roundi((3 + 3 * s) * (0.4 if calm else thin))
 	for i in n:
 		var a := randf() * TAU
 		fx._emit(fx._glows, fx.GLOW_CAP, Vector3(r.x + cos(a) * 0.35, top * (0.15 + 0.6 * randf()), r.z + sin(a) * 0.35), Vector3(cos(a) * 0.5, 1.0 + randf() * 0.9, sin(a) * 0.5), 0.9 + randf() * 0.7, 0.1 + 0.015 * s, 0.02, r.look.col, 0.95, 0.4, 0.6)
 	if s >= 3 and not calm: _shocks.append([Vector3(r.x, 0.07, r.z), 0.0, 0.8 + 0.5 * (s - 2), r.look.col])
+
+# a top roll's own colour; a flawless one's is another each time
+func _own(r) -> Color:
+	return Color.from_hsv(randf(), 0.5, 1.0) if r.look.made == Looks.FLAWLESS else Looks.special()
 
 var _shocks: Array = []                    # [place, age, size, colour]
 var _pillars: Array = []                   # [place, age, colour]
