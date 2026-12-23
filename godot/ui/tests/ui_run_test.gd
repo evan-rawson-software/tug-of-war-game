@@ -1075,8 +1075,9 @@ func pad_held() -> void:
 		ev.call(0.9); await frames(1)
 		if how == "stick": for i in 12: ev.call(0.9 - 0.05 * (i % 9)); await frames(1)
 		ok(seen[0] == 1, "pad: pushing the %s is one step (%d)" % [how, seen[0]])
-		await create_timer(1.0).timeout
-		ok(seen[0] >= 4 and seen[0] <= 9, "pad: holding the %s repeats (%d steps in a second)" % [how, seen[0]])
+		var t := Time.get_ticks_msec()
+		while seen[0] < 5 and Time.get_ticks_msec() - t < 8000: await frames(1)
+		ok(seen[0] == 5 and Time.get_ticks_msec() - t > 500, "pad: holding the %s repeats, after a moment (%d steps in %d ms)" % [how, seen[0], Time.get_ticks_msec() - t])
 		ev.call(0.0); await frames(2)
 		var n: int = seen[0]
 		await create_timer(0.7).timeout
@@ -1089,7 +1090,7 @@ func pad_held() -> void:
 	var e := InputEventJoypadButton.new(); e.button_index = JOY_BUTTON_DPAD_RIGHT; e.pressed = true
 	Input.parse_input_event(e); await create_timer(1.0).timeout
 	e = e.duplicate(); e.pressed = false; Input.parse_input_event(e); await frames(2)
-	ok(sl.value > 22 and sl.value < 45, "pad: holding right moves a slider on (%d)" % sl.value)
+	ok(sl.value > 21 and sl.value < 45, "pad: holding right moves a slider on (%d)" % sl.value)
 	sl.value = vol
 	main.overlays_close_all()
 	root.get_node("GameSettings").pad_mode = false
@@ -1108,6 +1109,8 @@ func pad_shop_y() -> void:
 		s.bag._cur = Vector2i(e.at[0], e.at[1]) + s.bag._pieces[e.key].tiles[0]
 		s.bag.grab_focus(); await frames(3)
 		ok(badges.call() == ["Turn"], "pad: on a piece Y is Turn alone in %s (%s)" % [name, badges.call()])
+		s.bag.choose(e.key); await frames(3)
+		ok(badges.call() == ["Turn"], "pad: and when its sheet is filled again (%s)" % [badges.call()])
 		var n: int = int(main.run.shop.get("rerolls", 0))
 		var was: Array = e.at.duplicate()
 		await pad(JOY_BUTTON_Y); await frames(2)

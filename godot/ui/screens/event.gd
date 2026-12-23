@@ -129,6 +129,7 @@ func put_back(p: Dictionary) -> void:
 		_sworn = p.sworn.filter(func(k): return k in _keys)
 		_mark()
 	super(p)
+	if _side != null: _shelf.select(_keys.find(pick.key), false)
 
 # the right side: the building as it would be, and the factions and elements it could take, side by side
 func _fill() -> void:

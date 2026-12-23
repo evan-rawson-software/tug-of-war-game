@@ -54,8 +54,8 @@ func _alt() -> Button:
 	var all := find_children("*", "Button", true, false).filter(func(b): return b.get_meta("pad", "") == "alt" and b.is_visible_in_tree() and not b.is_queued_for_deletion())
 	var roll := all.filter(func(b): return b.name == "Reroll" and not b.disabled)
 	var turn := all.filter(func(b): return b.name == "Turn")
-	if bag.has_focus() and bag.turns_now() or roll.is_empty(): return turn[0] if turn.size() else null
-	return roll[0]
+	if bag.has_focus() and bag.turns_now() or roll.is_empty(): return turn[-1] if turn.size() else null   # the newest: the sheet's old buttons go at the end of the frame
+	return roll[-1]
 
 func on_alt() -> bool:
 	var b := _alt()
