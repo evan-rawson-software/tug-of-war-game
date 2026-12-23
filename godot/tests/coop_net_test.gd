@@ -250,7 +250,6 @@ func _choose(v: Dictionary) -> Array:
 			if o.get("prize") != null: return ["pick", ["prize", rng.randi_range(0, o.prize.size() - 1) if rng.randf() < 0.5 else -1]]
 			var x := rng.randf()
 			if x < 0.15 and o.canSkip: return ["skip", []]
-			if x < 0.4 and o.upgrades.size(): return ["pick", ["upgrade", rng.randi_range(0, o.upgrades.size() - 1)]]
 			if o.buildings.size(): return ["pick", ["building", rng.randi_range(0, o.buildings.size() - 1)]]
 			return ["skip", []] if o.canSkip else []
 		"map":
@@ -261,6 +260,7 @@ func _choose(v: Dictionary) -> Array:
 			var can: Array = range(v.shop.items.size()).filter(func(i): return Run.buyBlock(v, i) == "")
 			return ["shopBuy", [can[rng.randi_range(0, can.size() - 1)]]] if can.size() else ["leave", []]
 		"shop":
+			if rng.randf() < 0.3 and Run.hasReroll(v) and v.crowns >= Run.shopRerollCost(v): return ["shopReroll", []]
 			if rng.randf() < 0.5:
 				for i in v.shop.items.size():
 					var it = v.shop.items[i]

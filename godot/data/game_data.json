@@ -1041,7 +1041,7 @@
  "RUN": {
   "RUN_CFG": {
    "lives": 3,
-   "offerSize": 3,
+   "offerSize": 5,
    "floorPlan": ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"],
    "sideCamps": 1,
    "widthMin": 3,

@@ -23,6 +23,7 @@ func enter(_d := {}) -> void:
 	var items: Array = run.shop.items if run.get("shop") != null else []
 	var col := make_column(12)
 	col.add_child(Kit.ribbon(Run.NAMES().get("shop", "Market"), "", "red"))
+	col.add_child(_reroll_row())
 	col.add_child(Kit.spacer(0, 0, true))
 	var box := make_inspector()
 	var tight := items.size() > 7
@@ -36,6 +37,27 @@ func enter(_d := {}) -> void:
 	lv.set_meta("tut", "shopLeave")
 	lv.custom_minimum_size = Vector2(320, 76)
 	action_bar([lv])
+
+# swaps the buildings still for sale: for crowns here, once for free in the starting shop; null when there is nothing to swap
+func _reroll_btn() -> Button:
+	var run: Dictionary = main.run
+	if not Run.hasReroll(run): return null
+	var cost := int(Run.shopRerollCost(run))
+	var b := Kit.btn("Free reroll" if cost == 0 else "Reroll buildings: %d crowns" % cost, "", func(): main.run_act("shopReroll"), "alt")
+	b.name = "Reroll"
+	b.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
+	b.disabled = float(run.crowns) < cost
+	return b
+
+func _reroll_row() -> Control:
+	var h := Kit.hbox(0)
+	h.custom_minimum_size.y = 64
+	h.alignment = BoxContainer.ALIGNMENT_END
+	var b := _reroll_btn()
+	if b:
+		b.set_meta("tut", "shopReroll")
+		h.add_child(b)
+	return h
 
 # the inventory under the wares: buildings you buy land in it, and it is where you turn, move and sell them. A ware
 # that doesn't fit yet waits on its shelf until you have made room.
@@ -150,7 +172,7 @@ func _tower_detail(it: Dictionary) -> Control:
 
 func _buy_btn(i: int) -> Button:
 	var it: Dictionary = main.run.shop.items[i]
-	return _buy_as(i, "Sold" if it.sold else "Buy: %d crowns" % int(it.price), it.sold or float(main.run.crowns) < float(it.price), "alt")
+	return _buy_as(i, "Sold" if it.sold else "Buy: %d crowns" % int(it.price), it.sold or float(main.run.crowns) < float(it.price), "accept")
 
 # a Buy button: it says Make room while the building has no place, and waits (greyed out) until one is made
 func _buy_as(i: int, text: String, off: bool, pad: String) -> Button:

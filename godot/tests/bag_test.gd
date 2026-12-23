@@ -145,9 +145,8 @@ func _selling() -> void:
 	var out := GD.BUILDINGS.map(func(b): return b.id).filter(func(id): return not rn.pool.any(func(e): return e.id == id))
 	rn.shop = null
 	rn.phase = "reward"
-	rn.offer = {"kind": "win", "buildings": out.slice(0, 3), "upgrades": [], "canSkip": true, "skipValue": 15.0}
+	rn.offer = {"kind": "win", "buildings": out.slice(0, 3), "canSkip": true, "skipValue": 15.0}
 	ok(Run.needsRoom(rn) and Run.canSell(rn), "can sell to make room")
-	rn.offer.upgrades = rn.pool.map(func(e): return e.key)
 	for phase in ["map", "shop", "event", "upgrade", "camp", "reward"]:
 		rn.phase = phase
 		ok(Run.canSell(rn), "can sell on " + phase)
@@ -156,7 +155,7 @@ func _selling() -> void:
 		ok(not Run.canSell(rn) and not Run.shopSell(rn, rn.pool[0].key), "no selling on " + phase)
 	rn.phase = "reward"
 	var units: Array = rn.pool.filter(func(e): return Run.isSpawner(e.id))
-	for e in units.slice(1): ok(Run.shopSell(rn, e.key) and not e.key in rn.offer.upgrades, "sold, and out of the head starts on offer")
+	for e in units.slice(1): ok(Run.shopSell(rn, e.key), "sold")
 	ok(rn.pool.size() > 1 and not Run.shopSell(rn, units[0].key), "the last unit building stays")
 	for e in rn.pool.filter(func(x): return not Run.isSpawner(x.id)): ok(Run.shopSell(rn, e.key), "the others sell")
 	ok(rn.pool.size() == 1 and not Run.canSell(rn), "never the last building")

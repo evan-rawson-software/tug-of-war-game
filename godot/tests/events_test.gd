@@ -207,7 +207,7 @@ func _duel() -> bool:
 		var had: Dictionary = r.pool[2].duplicate(true)
 		ok(Run.finishBattle(r, true) and r.offer.prize.size() == 5, "a win offers a copy of each")
 		if r.offer.get("relics") != null: Run.pick(r, "relic", 0)
-		ok(not Run.pick(r, "building", 0) and not Run.skip(r) and not Run.reroll(r, "buildings"), "the copy comes first")
+		ok(not Run.pick(r, "building", 0) and not Run.skip(r), "the copy comes first")
 		ok(not Run.pick(r, "prize", 5) and not Run.pick(r, "prize", -2), "one of yours")
 		ok(Run.pick(r, "prize", 2) and r.pool.size() == 6, "taken")
 		var c: Dictionary = r.pool[5]

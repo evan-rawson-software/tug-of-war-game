@@ -45,10 +45,8 @@ func _purse(run: Dictionary) -> Control:
 	h.add_child(centered(Kit.panel("Shade", line)))
 	var right := _third()
 	right.alignment = BoxContainer.ALIGNMENT_END
-	if int(run.shop.rerolls) > 0 and run.shop.items.any(func(it): return not it.sold):
-		var b := Kit.btn("Free reroll", "", func(): main.run_act("shopReroll"), "alt")
-		b.name = "FreeReroll"
-		b.icon = Icons.glyph("reroll", Color("#f4e4c1"), 40)
+	var b := _reroll_btn()
+	if b:
 		b.set_meta("tut", "startReroll")
 		right.add_child(b)
 	h.add_child(right)

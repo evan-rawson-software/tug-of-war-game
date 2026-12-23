@@ -47,8 +47,8 @@ func _go() -> void:
 	run.at = run.map.floors[0][0].id
 	run.shop = null
 	run.phase = "reward"
-	run.offer = {"kind": "win", "buildings": IDS.duplicate(), "rolls": ROLLS.duplicate(true), "upgrades": [], "rerolls": {"buildings": 0, "upgrades": 0},
-		"rerollCost": {"buildings": 10.0, "upgrades": null}, "canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
+	run.offer = {"kind": "win", "buildings": IDS.duplicate(), "rolls": ROLLS.duplicate(true),
+		"canSkip": true, "skipValue": 20, "gained": {"crowns": 20, "relic": null}}
 	main.go(); await settle(1.0)
 	main.screen.shelf.select(6, false); await settle(0.4)
 	await shot("seven-ranks")
