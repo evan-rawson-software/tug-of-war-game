@@ -225,7 +225,9 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 
 | Placeholder or default | Value | What it does |
 |---|---|---|
-| `COOP_CFG.laneWiden` | 0.5 | Each extra player widens the lane by half its solo width (2 players 1.5×, 4 players 2.5×) |
+| `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
+| `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
+| `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
 | The shared tower's element at level 5 | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
@@ -240,6 +242,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | The mid-run boss | A battle like any other | One enemy base per player; its rule is on every base, as the boss's is |
 | The camp | Each player's own choice | Like a shop or the Tempering Anvil. A life back is the team's shared life: each player may take one while the team is below 3. A player who left takes nothing (leaves the camp) |
 | Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
+| Another version of the game | Can't join | The guest's copy says which rules and numbers it has (`net_room.gd version()`), and the host turns a different one away: the two would fight different battles |
 | Connection | Steam lobby with a room code, or the local network | Steam friends join by invite, the friends list or the 4-letter code; "Local network" on the room screen (Direct IP in the code, UDP port 24642) is for LAN and when Steam is off |
 | Lobby | Guests tap I'm ready | The host's Start the run needs 2 to 4 players and every guest ready |
 | Battles | Lockstep | Every copy fights the same battle on its own battle screen; the host orders every building action and round start. Each guest sends a fingerprint of every round; the host's result is the one the run uses |

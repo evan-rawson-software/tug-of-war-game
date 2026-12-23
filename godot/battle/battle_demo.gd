@@ -52,8 +52,8 @@ func _ready() -> void:
 			"--seed": seed_value = int(args[i + 1]); i += 1
 			"--coop": players = 2
 			"--players": players = int(args[i + 1]); i += 1
-			"--lane":   # other co-op numbers for the lane: each extra player's share of its width / of its length
-				GD.COOP_CFG.laneWiden = float(args[i + 1].get_slice("/", 0)); GD.COOP_CFG.laneLengthen = float(args[i + 1].get_slice("/", 1)); i += 1
+			"--lane":   # other co-op numbers for the lane: how much wider each extra player makes it / how much longer it is
+				GD.COOP_CFG.laneWiden = float(args[i + 1].get_slice("/", 0)); GD.COOP_CFG.laneLengthen = [0, 1, 1, 1].map(func(k): return k * float(args[i + 1].get_slice("/", 1))); i += 1
 			"--shots": shot_dir = args[i + 1]; i += 1
 			"--shot": shots.append(args[i + 1]); i += 1
 			"--size":
