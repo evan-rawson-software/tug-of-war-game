@@ -123,6 +123,8 @@ func run() -> bool:
 	for a in range(-M, M + 1, K):
 		for b in range(-M, M + 1, K): odds[Run.rollRank([a, b])] += 1
 	ok(odds == [36, 69, 79, 60, 35, 9, 1], "rank odds " + str(odds))
+	var Looks = load("res://godot/battle/unit_looks.gd")
+	ok(Looks.made_of(null) == 0 and Looks.made_of([M, M]) == Looks.FLAWLESS and Looks.made_of([M, M - K]) == Looks.MASTER and Looks.made_of([-M, -M]) == -2, "a roll's look: plain, special only at the top")
 	ok(Run.rollRank(null) == 2 and Run.rollRank([M, M]) == 6 and Run.rollRank([-M, -M]) == 0 and Run.statRank(M) == 5 and Run.statRank(0) == 2 and Run.statRank(-M) == 0, "ranks")
 	ok(near(Run.offerDef(S, [40, 0]).unit.hp, u.hp * 1.4) and Run.offerDef(S, [0, 0]).id == S, "a card on offer shows its rolled numbers")
 	return true

@@ -330,16 +330,17 @@ static func _mesh_of(n: Node) -> MeshInstance3D:
 
 # makes a few of each unit the bases will send out ahead of the fight (no hitch when the first ones appear)
 func prefetch(st: Dictionary, per_kind := 4) -> void:
-	var names := {}
+	var names := {}               # -> whether a top roll sends it, so its edge is made now too
 	for sd in st.sides:
 		for b in sd.placed:
-			if b.def.get("unit") != null: names[b.def.unit.name] = true
+			if b.def.get("unit") != null: names[b.def.unit.name] = names.get(b.def.unit.name, false) or Looks.made_of(b.def.get("roll")) >= Looks.MASTER
 		for d in sd.loadout:
-			if d is Dictionary and d.get("unit") != null: names[d.unit.name] = true
+			if d is Dictionary and d.get("unit") != null: names[d.unit.name] = names.get(d.unit.name, false) or Looks.made_of(d.get("roll")) >= Looks.MASTER
 	for nm in names:
 		var slug := slug_of({"name": nm, "kind": ""})
 		var k := kind(slug)
 		while k.pool.size() < per_kind: k.pool.append(_make(k))
+		if names[nm]: Looks.hull(_mesh_of(k.pool[0]).mesh)
 	# what a building or a fallen unit may call up: read now, not in the middle of the fight
 	for q in GD.SUMMONS.values(): kind(slug_of(q))
 

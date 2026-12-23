@@ -41,7 +41,7 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | `docs/unit-abilities.md` | Each unit's ability as the battle code shows it to whatever draws it. |
 | `docs/building-models.md` | The building models: forms, shapes, plinths and level pieces. |
 | `docs/art-sets.md` | The two sets of models, Warband (used) and Classic (kept for comparing). |
-| `docs/unit-looks.md` | How a unit's rarity and level show on its model. |
+| `docs/unit-looks.md` | How a unit's rarity, level and roll show on its model. |
 | `docs/credits.md` | Music, font and sound credits. The music credits are required by its licence. |
 | `docs/ui-wording.md` | The first UI and wording pass (2026-12-17), before and after. A dated record. |
 | `HANDOFF.md` | A prompt for starting a new session on this project. |

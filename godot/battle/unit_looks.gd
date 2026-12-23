@@ -633,13 +633,16 @@ static func _outline(mi: MeshInstance3D, made: int, gone: float) -> void:
 		return
 	if o == null:
 		o = MeshInstance3D.new(); o.name = "Edge"
-		var k := mi.mesh.resource_path if mi.mesh.resource_path != "" else str(mi.mesh.get_instance_id())
-		if not _hulls.has(k): _hulls[k] = hull_of(mi.mesh)
-		o.mesh = _hulls[k]; o.skin = mi.skin; o.transform = mi.transform
+		o.mesh = hull(mi.mesh); o.skin = mi.skin; o.transform = mi.transform
 		o.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.get_parent().add_child(o)
 		o.skeleton = mi.skeleton
 	var step := clampi(ceili(gone * GONE), 0, GONE)
 	o.visible = step < GONE
 	o.material_override = edge(made, step)
-static var _hulls := {}           # model mesh (its path) -> hull_of() it, made when a top roll first turns up
+# a unit model's hull, made once (about 5 ms), when a top roll first needs it
+static var _hulls := {}           # the mesh's path -> its hull
+static func hull(m: Mesh) -> ArrayMesh:
+	var k := m.resource_path if m.resource_path != "" else str(m.get_instance_id())
+	if not _hulls.has(k): _hulls[k] = hull_of(m)
+	return _hulls[k]
