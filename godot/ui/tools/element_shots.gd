@@ -119,7 +119,7 @@ func battle(gs: Node) -> void:
 		ctl.next_unit()
 		if ctl.unit_info().get("side") == 1: break
 	hud.refresh(); await settle(0.5)
-	await hover(icon_in(hud.unit_title)); await shot("battle-unit")
+	await hover(icon_in(hud.unit_whose)); await shot("battle-unit")
 	for row in hud.scouting._box.get_children().slice(1, 2):
 		row.mouse_entered.emit(); await settle(0.3)
 		await shot("battle-scouting")

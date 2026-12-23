@@ -1158,7 +1158,7 @@
   ],
   "TWISTS": [
    {"id": "tight", "name": "Tight Quarters", "text": "both bases start with only 9 open tiles.", "on": true, "v": {"start": 3}},
-   {"id": "ley", "name": "Ley Line", "text": "buildings on the glowing row send units with 40% more damage.", "on": true, "v": {"rows": [0, 1, 2, 3, 4, 5, 6], "dmg": 0.4}},
+   {"id": "ley", "name": "Ley Line", "text": "buildings on the glowing row send units with 40% more damage.", "on": true, "v": {"rows": [0, 1, 5, 6], "dmg": 0.4}},
    {"id": "fog", "name": "Thick Fog", "text": "no unit has a range above 7.", "on": true, "v": {"range": 7}},
    {"id": "scorch", "name": "Scorched Ground", "text": "units walking the middle of the lane lose 4% of their health a second.", "on": true, "v": {"half": 10, "hp": 0.04}},
    {"id": "strike", "name": "Masons' Strike", "text": "building upgrades cost twice as much.", "on": true, "v": {"cost": 2}},

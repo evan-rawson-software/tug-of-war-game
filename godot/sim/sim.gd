@@ -744,7 +744,12 @@ static func setUnlocked(side: SideState, round_n: int) -> void:
 
 # [the tiles open at the start, the others in the order they open]
 static func gridOf(side: SideState) -> Array:
-	return GD.grid_for(int(side.twists.tight.start)) if side.twists.has("tight") else [GD.START_CELLS, GD.UNLOCK_ORDER]
+	var grid: Array = GD.grid_for(int(side.twists.tight.start)) if side.twists.has("tight") else [GD.START_CELLS, GD.UNLOCK_ORDER]
+	# Ley Line: the base grows on the glowing side first, or the front row would open too late to matter
+	var last := int(C("gridH")) - 1
+	if side.twists.has("ley") and int(side.twists.ley.row) * 2 > last:
+		return [grid[0], grid[1].map(func(c): return Vector2i(c.x, last - c.y))]
+	return grid
 
 # how many of the others are open in this round
 static func openedBy(side: SideState, round_n: int) -> int:
