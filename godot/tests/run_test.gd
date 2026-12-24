@@ -27,7 +27,7 @@ func run() -> bool:
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
@@ -356,6 +356,12 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 			did(ev.id)
 		return
 	var key: String = ev.keys[g.pick(ev.keys.size())]
+	if ev.kind == "star":
+		var c0: float = r.crowns
+		var was: String = Run.entry(r, key).element
+		ok(Run.eventChoose(r, {"key": key}) and Run.entry(r, key).element == GD.AETHER and was != GD.AETHER and r.crowns == c0 - ev.price and r.crowns >= 0, "a building turns to Aether, for its price")
+		did("stars")
+		return
 	if ev.kind != "retag":
 		_head_start(r, key, func(k): return Run.eventChoose(r, {"key": k}), "eventUps")
 		return
