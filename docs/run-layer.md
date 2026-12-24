@@ -246,7 +246,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | The camp | Each player's own choice | Like a shop or the Tempering Anvil. A life back is the team's shared life: each player may take one while the team is below 3. A player who left takes nothing (leaves the camp) |
 | Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
 | Another version of the game | Can't join | The guest's copy says which rules and numbers it has (`net_room.gd version()`), and the host turns a different one away: the two would fight different battles |
-| Connection | Steam lobby with a room code, or the local network | Steam friends join by invite, the friends list or the 4-letter code; "Local network" on the room screen (Direct IP in the code, UDP port 24642) is for LAN and when Steam is off |
+| Connection | Steam lobby with a room code, or the local network | Steam friends join by an invite that shows in their game, from the list of friends' rooms on the co-op screen, or by the 4-letter code, none of which needs Steam's overlay; "Local network" on the room screen (Direct IP in the code, UDP port 24642) is for LAN and when Steam is off |
 | Lobby | Guests tap I'm ready | The host's Start the run needs 2 to 4 players and every guest ready |
 | Battles | Lockstep | Every copy fights the same battle on its own battle screen; the host orders every building action and round start. Each guest sends a fingerprint of every round; the host's result is the one the run uses |
 | Battle speed | One speed | No ×2/×4 and the Battle speed setting is ignored in co-op; the pause menu doesn't hold a co-op battle |
