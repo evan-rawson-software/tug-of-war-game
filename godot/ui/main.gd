@@ -222,6 +222,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	curtain.color.a = 0.0
 	busy = false
 	if inv != null and is_instance_valid(inv) and not inv.is_queued_for_deletion(): inv.refresh()
+	_show_invite.call_deferred()
 	if again:
 		_refreshed_at = Time.get_ticks_msec()
 		s.put_back(place)
@@ -914,21 +915,65 @@ func _coop_battle_done() -> void:
 		coop.battle_closed()
 	go()
 
-# Steam: a friend's invite accepted in the overlay, or the game started from one ("+connect_lobby <id>")
+# ---------- Steam invites ----------
+# A friend's invite shows in the game (Steam's own notice needs its overlay); one accepted in Steam's window, or "Join
+# game" in its friends list, joins at once; so does starting the game from an invite ("+connect_lobby <id>")
+var _invite := {}                  # the newest invite not answered yet: {lobby, name, at}
+var _invite_card: Control = null
+
 func _watch_steam_invites() -> void:
 	var api = SteamService.api()
 	if api == null:
 		return
-	if api.has_signal("join_requested"):
-		api.join_requested.connect(func(lobby_id, _friend): steam_join(int(lobby_id)))
+	api.lobby_invite.connect(func(friend, lobby, game):
+		if int(game) & 0xFFFFFF == SteamService.APP_ID: _invited(int(lobby), str(api.getFriendPersonaName(friend))))
+	api.join_requested.connect(func(lobby, friend): steam_join(int(lobby), str(api.getFriendPersonaName(friend))))
+	api.join_game_requested.connect(func(friend, line):
+		var lobby: int = SteamService.lobby_in(line)
+		if lobby != 0: steam_join(lobby, str(api.getFriendPersonaName(friend))))
 	var at_start: int = SteamService.launch_lobby()
 	if at_start != 0:
 		steam_join.call_deferred(at_start)
 
-func steam_join(lobby_id: int) -> void:
-	if coop != null or battle_node != null:
-		toast("Leave this co-op room first to join another.", "bad"); return
+func _invited(lobby: int, who: String) -> void:
+	if coop != null and (coop.started or coop.steam_lobby() == lobby): return
+	_invite = {"lobby": lobby, "name": who, "at": Time.get_ticks_msec()}
+	if battle_node != null: toast("%s invites you to co-op. You can join after this battle." % who)
+	if is_instance_valid(_invite_card): _invite_card.queue_free()
+	_show_invite()
+
+# shows the waiting invite where it can be answered: not over a battle or the opening, which end in another screen
+func _show_invite() -> void:
+	if _invite.is_empty() or battle_node != null or screen_name in ["muster", "standin"]: return
+	if is_instance_valid(_invite_card) and not _invite_card.is_queued_for_deletion(): return
+	if coop != null and coop.started or Time.get_ticks_msec() - int(_invite.at) > 600000:
+		_invite = {}; return
+	var lobby: int = _invite.lobby
+	var body := Kit.vbox(16)
+	if not run.is_empty(): body.add_child(Kit.label("Your run is saved.", "Ink", false, HORIZONTAL_ALIGNMENT_CENTER))
+	var b := Kit.btn("Join", "gold", func(): steam_join(lobby))
+	b.name = "JoinInvite"
+	b.custom_minimum_size = Vector2(360, 76)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	body.add_child(b)
+	_invite_card = modal("%s invites you to co-op" % _invite.name, body, 900, 150)
+	_invite_card.closed.connect(func(): _invite = {})
+	if GameSettings.pad_mode or kbd_mode: b.grab_focus()
+
+func steam_join(lobby: int, who := "A friend") -> void:
+	if coop != null and coop.started:
+		toast("Leave this co-op run first to join another.", "bad"); return
+	if battle_node != null:
+		_invited(lobby, who); return
+	_invite = {}
+	if coop != null:   # waiting in a room of your own: out of it, then into theirs
+		if coop.steam_lobby() == lobby: return
+		coop.ended.disconnect(_coop_ended)
+		coop.leave()
+		_coop_drop()
+		await get_tree().create_timer(0.5).timeout   # the room says goodbye first (net_room.gd close)
+		if coop != null: return
 	if not run.is_empty():
 		save_run()
 		run = {}
-	show_screen("coop", {"steam_lobby": lobby_id})
+	show_screen("coop", {"steam_lobby": lobby})

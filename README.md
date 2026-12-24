@@ -16,9 +16,9 @@ A run: spend 160 crowns in the starting shop, travel the run map, build your bas
 
 2 to 4 players share one wider, longer lane, the map, the lives and the tower. A roll picks the next stop, with every player's vote as one chance, and each round starts when everyone taps Ready.
 
-Pick **Online Co-op** on the title screen, then a Steam lobby (friends list, invite or 4-letter code), or the local network when Steam is off.
+Pick **Online Co-op** on the title screen, then a Steam room (invite a friend who has the game open, join a friend's room from the list, or type its 4-letter code), or the local network when Steam is off.
 
-It hasn't been tried between two real devices yet, or against a running Steam client.
+Evan played a run with a friend on two computers over Steam, joined by code (2026-12-24). The invites didn't work there, since they needed Steam's overlay; the invites inside the game that replaced them have only been tested with a stand-in for Steam.
 
 ## What is here
 
