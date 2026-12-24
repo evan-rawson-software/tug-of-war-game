@@ -39,6 +39,8 @@ commander and a fifth with each of the four:
 - 8 and 10 are the same within chance (5 points either way over 400 runs). 8 is in because the limit is felt: nearly twice as many offers mean
   a choice between selling and skipping. At 8 the four commanders and no commander all won 48 to 52% of 80 runs.
 - 6 is too few: a run can't both answer the enemy and reach its faction and element bonuses.
+- At 8 with no commander: tier 1 won 41% of 100 runs, and tier 2, where Dead Weight takes a place, 35% of the same 100.
+- Teams of two at 8 won 65% of 100 runs (63% of 84 with the grid).
 
 ## Data
 
