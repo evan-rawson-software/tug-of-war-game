@@ -256,7 +256,7 @@ static func arriveUp(run: Dictionary) -> int:
 	var c = commander(run)
 	return int(c.v.get("levels", 0)) if c != null else 0
 
-# the Singing Spire is of the element you own most of, as Ilvane's tower will be when a battle begins
+# the Singing Spire is of the element you own most of, as Ilvane's tower will be when a battle begins; a relic's one more counts too
 static func tune(run: Dictionary) -> void:
 	for e in run.pool:
 		if Sim.sings(BASE(e.id)): e.element = Sim.mostElement(run.pool.map(func(x): return defFor(x)), tagBonus(run))
@@ -865,6 +865,7 @@ static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 		if id == null or run.relics.has(id):
 			return false
 		run.relics.append(id)
+		tune(run)
 		_spoils(run)
 		var g: Dictionary = (o.get("gained") if o.get("gained") != null else {}).duplicate()
 		g.relic = id
@@ -1335,6 +1336,7 @@ static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 		if run.relics.has(it.id):
 			return false
 		run.relics.append(it.id)
+		tune(run)
 		_spoils(run)
 		log_(run, "Bought the relic " + RELIC(it.id).name + ".")
 	elif it.kind == "tower":

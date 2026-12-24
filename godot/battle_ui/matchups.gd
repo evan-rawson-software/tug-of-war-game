@@ -21,9 +21,8 @@ static func of_unit(u) -> Dictionary:
 	return _unit(u.dt, u.at, Sim.elementOf(u), str(u.kind), u.traits)
 
 # a line of battle_controller.gd seen_lines()
-static func of_seen(ctl, s: Dictionary) -> Dictionary:
-	var def: Dictionary = ctl.def_of_unit(s.name)
-	return _unit(s.dt, s.at, s.el, str(s.kind).to_lower(), def.unit.get("traits", {}) if not def.is_empty() else {})
+static func of_seen(s: Dictionary) -> Dictionary:
+	return _unit(s.dt, s.at, s.el, str(s.kind).to_lower(), {"reach": s.air})
 
 static func _unit(dt, at, el, kind: String, traits: Dictionary) -> Dictionary:
 	return {"dt": dt, "at": at, "el": el, "fly": kind == "flying",

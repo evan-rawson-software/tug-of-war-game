@@ -1238,8 +1238,9 @@ func seen_lines() -> Array:
 	var alive := {}
 	for u in st.units:
 		if u.side == 1 and (players() == 1 or u.owner == me + 1):
-			if not alive.has(u.name): alive[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at, "el": Sim.elementOf(u)}
+			if not alive.has(u.name): alive[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at, "el": Sim.elementOf(u), "air": false}
 			alive[u.name].n += 1
+			if Sim.canHitAir(u): alive[u.name].air = true
 	var names := []
 	for k in log: if not names.has(k): names.append(k)
 	for k in alive: if not names.has(k): names.append(k)
@@ -1248,7 +1249,8 @@ func seen_lines() -> Array:
 		var i = log.get(k, alive.get(k))
 		var boss: bool = st.get("lord") != null and st.lord.name == k   # he came once and stays
 		out.append({"name": k, "kind": cap(str(i.kind)), "last": 1 if boss else (int(log[k].n) if log.has(k) else 0), "lane": int(alive[k].n) if alive.has(k) else 0,
-			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el})
+			"hint": counter_hint(i.dt, i.at), "dt": i.dt, "at": i.at, "el": null if boss else i.el,
+			"air": [log, alive].any(func(x): return x.has(k) and x[k].get("air", false))})   # whether those you have seen can hit flyers
 	return out
 
 func scouted() -> Array:
@@ -1430,9 +1432,13 @@ const FEW_AIR := 0.15    # at most this share of your units could fight flyers
 const HALVED := 0.75    # at least this share of your damage hit armor that resists it
 func _what_beat(erows: Array) -> Array:
 	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
-	if st.timeUp:
-		var t := shares()
-		return ["After %d rounds the enemy tower had %s of its health left, yours %s." % [st.round, t[1], t[0]], "Lost on tower health after %d rounds" % st.round]
+	var why := _reason(erows)
+	if not st.timeUp: return why
+	if why[0] == "": return ["Time ran out. The enemy tower had the higher health %.", "Time ran out"]
+	return ["Time ran out. " + why[0], why[1].replace("Beaten by", "Out of time against")]
+
+# out of time there may be none (["", ""]): no enemy building did damage
+func _reason(erows: Array) -> Array:
 	var by := {}   # copies of a building count as one
 	var gate := {}   # what each took off your tower
 	var deals := {}   # the damage type of each one's units
@@ -1465,19 +1471,22 @@ func _what_beat(erows: Array) -> Array:
 	if fly.size() and (fly[0] == top[0] or fly_dmg >= all / (2 if air else 3)) and air <= sent * FEW_AIR:
 		return ["%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"],
 			"Beaten by flyers that %s of your units could hit" % ("few" if air else "none")]
-	top = top.slice(0, 2).filter(func(n): return by[n] > 0) if by[top[0]] > 0 else top.slice(0, 1)
+	var hurt: bool = top.size() > 0 and by[top[0]] > 0
+	top = top.slice(0, 2).filter(func(n): return by[n] > 0) if hurt else top.slice(0, 1)
 	var text := "Most of the damage came from " + " and ".join(top)
+	var first := "" if st.timeUp else text + ". "   # after "Time ran out." the armor alone is the reason
 	for t in res:
 		if res[t] >= raw * HALVED:
 			var arm := _resists(t)
-			if arm == "Unarmored": return [text + ". Unarmored enemies halved your %s damage." % t, "Beaten by unarmored enemies that halved your %s damage" % t]
-			return [text + ". Enemy %s armor halved your %s damage." % [arm, t], "Beaten by %s armor that halved your %s damage" % [arm, t]]
+			if arm == "Unarmored": return [first + "Unarmored enemies halved your %s damage." % t, "Beaten by unarmored enemies that halved your %s damage" % t]
+			return [first + "Enemy %s armor halved your %s damage." % [arm, t], "Beaten by %s armor that halved your %s damage" % [arm, t]]
+	if st.timeUp and not hurt: return ["", ""]
 	var short := "Beaten by " + " and ".join(top)
 	var worst := ""; var wv := -1.0
 	for t in DMG:
 		if float(side().taken.get(t, 0.0)) > wv: wv = float(side().taken.get(t, 0.0)); worst = t
 	# the advice is about the one named first: with two of different types, only that one is named, with its own type
-	if by[top[0]] > 0 and deals.has(top[0]):
+	if hurt and deals.has(top[0]):
 		worst = deals[top[0]]
 		if top.size() > 1 and deals.get(top[1]) != worst: text = top[0] + " did the most damage"
 	if st.twists.has("rust"): return [text + ", mostly %s damage." % worst, short]   # nobody has armor

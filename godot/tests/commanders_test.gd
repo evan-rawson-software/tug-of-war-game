@@ -2,6 +2,8 @@
 # twists, the dares, markets, co-op and the enemy, and that a run saved without one still plays.
 extends "res://godot/tests/test.gd"
 
+const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 
@@ -9,7 +11,7 @@ var st: Dictionary
 var you: Sim.SideState
 
 func run() -> bool:
-	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _team() and _runs() and _markets()
+	return _data() and _bases() and _magra() and _muster() and _odrane() and _dais() and _ilvane() and _spire() and _hadrum() and _cradle() and _team() and _runs() and _markets() and _counts()
 
 func battle(who, ids: Array, opts := {}) -> void:
 	st = Sim.newBattle(ids, Sim.rollEnemy(5), opts.merged({"player": {"rules": {"commander": who} if who != null else {}}}))
@@ -283,4 +285,50 @@ func _markets() -> bool:
 		ok(not Run.shopRetune(r, at, e.key, "Fire"), "once a market")
 		var before: int = r.shop.items.size()
 		if Run.shopReroll(r): ok(r.shop.items.size() == before and r.shop.items[at].kind == "retune" and r.shop.items[at].sold, "a reroll leaves it as it is")
+	return true
+
+# the counts on a card, a relic and an event are those you get once the Spire has retuned itself (critic pass 22)
+func _counts() -> bool:
+	var fresh := func(ids: Array) -> Dictionary:
+		var r := Run.newRun(11, 0, "ilvane")
+		r.slots = 20
+		for id in ids: Run.addToPool(r, id)
+		return r
+	# what moved between two runs, as the cards say it: {tag: [now, then]}
+	var truth := func(was: Dictionary, now: Dictionary, always: Array) -> Dictionary:
+		var out := {}
+		var a := TagCounts.count(was); var b := TagCounts.count(now)
+		for t in GD.FACTIONS + GD.ELEMENTS:
+			var k: String = ("f" if t in GD.FACTIONS else "e") + t
+			if t in always or a.get(k, 0) != b.get(k, 0): out[t] = [a.get(k, 0), b.get(k, 0)]
+		return out
+	var r: Dictionary = fresh.call(["h_fire", "e_fire", "u_shadow", "b_shadow"])
+	ok(r.pool[0].element == "Fire" and TagCounts.count(r).eFire == 3, "the Spire counts as Fire")
+	var said := TagCounts.brings(r, GD.DEF.h_shadow)
+	ok(said == {"Humans": [1, 2], "Shadow": [2, 4], "Fire": [3, 2]}, "a Shadow building takes the Spire with it: %s" % said)
+	for b in GD.BUILDINGS:   # whatever is offered
+		var x: Dictionary = r.duplicate(true)
+		Run.addToPool(x, b.id)
+		said = TagCounts.brings(r, b)
+		ok(said == truth.call(r, x, [b.faction, b.element]), "%s brings %s, really %s" % [b.id, said, truth.call(r, x, [b.faction, b.element])])
+	for id in ["r_shadow", "r_fire", "r_storm"]:
+		var x: Dictionary = r.duplicate(true)
+		x.phase = "reward"; x.offer = {"kind": "elite", "relics": [id], "buildings": []}
+		ok(Run.pick(x, "relic", 0), "took " + id)
+		said = TagCounts.relic_brings(r, id)
+		ok(said == truth.call(r, x, [Run.RELIC(id).tag]), "%s brings %s, really %s" % [id, said, truth.call(r, x, [Run.RELIC(id).tag])])
+		ok(x.pool[0].element == ("Shadow" if id == "r_shadow" else "Fire"), "and the Spire has turned with it")
+	var key = r.pool[1].key   # h_fire
+	for to in ["Shadow", "Storm"]:   # the event and Ilvane's own ware
+		var x: Dictionary = r.duplicate(true)
+		x.phase = "event"; x.event = {"kind": "retag", "keys": [key]}
+		ok(Run.eventChoose(x, {"key": key, "tag": to}), "becomes " + to)
+		for t in [to, "Fire"]:
+			said = {t: TagCounts.retag_brings(r, key, "element", t, to)}
+			ok(said[t] == [TagCounts.count(r).get("e" + t, 0), TagCounts.count(x).get("e" + t, 0)], "to %s: %s" % [to, said])
+	var y: Dictionary = r.duplicate(true)
+	y.pool[1].merge(Run.starTurned(y.pool[1]), true)
+	Run.tune(y)
+	said = TagCounts.star_brings(r, key)
+	ok(said == truth.call(r, y, Sim.topElements(Sim.tagCounts(y.pool.map(func(p): return Run.defFor(p)), {}))), "the Hollow Star: %s" % said)
 	return true

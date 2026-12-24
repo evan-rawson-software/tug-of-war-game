@@ -127,6 +127,9 @@ The battle report's line gives one reason, the first of these that fits (`_what_
 | Any other loss, when X and Y deal the same type | Most of the damage came from X and Y, mostly Slashing damage. Heavy armor resists it. |
 | Any other loss, when their types differ (critic pass 17: the advice could be against Y's type, or a third one's) | X did the most damage, mostly Piercing damage. Medium armor resists it. |
 
+After the last round (critic pass 22) the line begins with "Time ran out." and gives the same reason, the armor one without its first sentence:
+"Time ran out. Enemy Heavy armor halved your Slashing damage." When no enemy building did damage: "Time ran out. The enemy tower had the higher health %."
+
 A Gargoyle doesn't count as able to fight flyers, since it only attacks the tower. "A big part" is half the damage, or a third
 when none of your units could hit them. In co-op your partners' units count too. The words are Claude's.
 
@@ -141,6 +144,8 @@ One line under "Run won" or "Run lost": the difficulty's mark and name and, afte
 | Unarmored enemies halved your Magic damage. | Beaten by unarmored enemies that halved your Magic damage |
 | Most of the damage came from X and Y, mostly ... | Beaten by X and Y |
 | Your tower burned down before you won. | Your tower burned down |
+| Time ran out. (and any reason above) | "Out of time against" in place of "Beaten by": Out of time against Heavy armor that halved your Slashing damage |
+| Time ran out. The enemy tower had the higher health %. | Time ran out |
 | (you quit, or closed the game in the last battle) | You left the battle |
 
 Co-op has no difficulty to choose, so its line only shows after a loss, with what beat this player.
