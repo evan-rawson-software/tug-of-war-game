@@ -206,7 +206,7 @@ func _audio(what: String, arg = "", pan := 0.0, vol := 1.0) -> void:
 		"music": a.music(arg)
 		"ui": a.ui(arg)
 		"play": a.play(arg, pan, vol)
-		"ending": a.ending(arg, ctl.st.get("quit", false))
+		"ending": a.ending(arg, ctl.st.get("quit", false) or ctl.st.timeUp)
 
 # where a point of the field sits on screen decides its sound's pan and how loud it is
 func _place(p: Vector3) -> Vector2:
@@ -411,7 +411,7 @@ func _on_phase(from: String, to: String) -> void:
 		board.set_cursor(Vector2i(-1, -1)); board.set_hover(Vector2i(-1, -1))
 		get_viewport().gui_release_focus()
 		var ot: float = ctl.overtime()
-		hud.show_banner("Round %d" % ctl.st.round, ("Overtime: all units deal +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
+		hud.show_banner("Last round" if Sim.roundsLeft(ctl.st) == 1 else "Round %d" % ctl.st.round, ("Overtime: all units deal +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
 		board.hop_spawners()
 	elif to == "build":
 		_audio("ui", "page")
@@ -423,6 +423,7 @@ func _on_phase(from: String, to: String) -> void:
 		var got := 0.0
 		for l in ctl.side().lastIncome: got += l[1]
 		if ctl.st.get("lord") != null and not _gate_shown: _show_gate()
+		elif ctl.warns(): _warn()
 		else: hud.show_banner("Round %d" % ctl.st.round, "Build phase")
 		if got > 0: hud.float_text(hud.gold_pos() + Vector2(UI.px(60), 0), "+%d" % roundi(got), Color("#ffe08a"))
 	elif to == "over":
@@ -432,8 +433,14 @@ func _on_phase(from: String, to: String) -> void:
 		hud.speed_btn.visible = false
 		hud.unit_card.visible = false
 		var w: bool = ctl.won()
-		hud.show_banner("Victory" if w else "Defeat", ("%s has fallen" % ctl.st.enemy.name if ctl.st.get("lord") != null else "Enemy tower destroyed") if w else ("You quit" if ctl.st.get("quit", false) else "Your tower destroyed"), Color(P_GOLD()) if w else Color("#ffb4a0"), 1 if w else 2)
+		hud.show_banner("Victory" if w else "Defeat", ctl.ending(), Color(P_GOLD()) if w else Color("#ffb4a0"), 1 if w else 2)
 	hud.refresh()
+
+# few rounds are left: the first and the last warning say what decides the battle then, the others who is ahead
+func _warn() -> void:
+	var n := Sim.roundsLeft(ctl.st)
+	_audio("ui", "chime")
+	hud.show_banner(ctl.rounds_left(), "%she tower with the higher health %% wins" % ("Then t" if n > 1 else "T") if n in [ctl.WARN_AT[0], 1] else ctl.lead(), Color("#ffb27a"), 2, 3.5)
 
 # the last boss's gate has burst (Sim.gateBreaks): the camera stays on it a moment before it comes home to your base
 var _gate_shown := false

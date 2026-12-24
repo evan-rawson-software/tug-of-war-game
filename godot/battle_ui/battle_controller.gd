@@ -995,6 +995,40 @@ func overtime_next() -> bool:
 func overtime() -> float:
 	return Sim.overtimePush(st.round)
 
+# ---------- the last round (Sim.timeIsUp) ----------
+# Evan, 2026-12-24: "ensure players are informed at 10 rounds left, 5 rounds left, and then 3, 2, 1 rounds left"
+const WARN_AT := [10, 5, 3, 2, 1]
+
+func warns() -> bool:
+	return st.phase != "over" and Sim.roundsLeft(st) in WARN_AT
+
+func rounds_left() -> String:
+	var n := Sim.roundsLeft(st)
+	return "Last round" if n == 1 else "%d rounds left" % n
+
+# both towers' health in %, yours first; with a decimal where they would read the same and aren't
+func shares() -> Array:
+	var x := [Sim.towerShare(st.sides[0]) * 100, Sim.towerShare(st.sides[1]) * 100]
+	for d in 3:
+		var t := x.map(func(v): return "%.*f%%" % [d, v])
+		if t[0] != t[1] or x[0] == x[1] or d == 2: return t
+	return []
+
+func lead() -> String:
+	var t := shares()
+	var a := Sim.towerShare(st.sides[0]); var b := Sim.towerShare(st.sides[1])
+	if a == b: return "Tied at %s: you win ties" % t[0]
+	return "%s lead%s, %s to %s" % [("Your team" if players() > 1 else "You") if a > b else "Enemy", "" if a > b and players() == 1 else "s", t[0 if a > b else 1], t[1 if a > b else 0]]
+
+# why the battle is over, under Victory or Defeat
+func ending() -> String:
+	if st.get("quit", false): return "You quit"
+	if st.timeUp:
+		var t := shares()
+		return "Tower health: %s %s, enemy %s" % ["your team" if players() > 1 else "you", t[0], t[1]]
+	if won(): return "%s has fallen" % st.enemy.name if st.get("lord") != null else "Enemy tower destroyed"
+	return "Your team's tower destroyed" if players() > 1 else "Your tower destroyed"
+
 func mine_cost():
 	return Sim.mineCost(side())
 
@@ -1383,7 +1417,7 @@ func report() -> Dictionary:
 				"kills": u.kills, "aura": false, "sup": 0.0, "def": {}, "dt": u.dt, "who": who})
 	erows.sort_custom(func(a, b): return a.dmg > b.dmg)
 	# the reason you lost, and the same in a few words for the end of the run
-	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() else ["", ""]
+	var why := ["", ""] if w else ["", "You left the battle"] if st.get("quit", false) else _what_beat(erows) if erows.size() or st.timeUp else ["", ""]
 	return {"won": w, "title": title, "quit": st.get("quit", false), "round": st.round,
 		"boss": st.enemy.name if st.get("lord") != null else "", "you": [maxf(0, T0.towerHp), T0.towerMaxHp], "enemy": [maxf(0, T1.towerHp), T1.towerMaxHp],
 		"rows": rows, "erows": erows, "dealt": p.dealt, "taken": p.taken,
@@ -1396,6 +1430,9 @@ const FEW_AIR := 0.15    # at most this share of your units could fight flyers
 const HALVED := 0.75    # at least this share of your damage hit armor that resists it
 func _what_beat(erows: Array) -> Array:
 	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
+	if st.timeUp:
+		var t := shares()
+		return ["After %d rounds the enemy tower had %s of its health left, yours %s." % [st.round, t[1], t[0]], "Lost on tower health after %d rounds" % st.round]
 	var by := {}   # copies of a building count as one
 	var gate := {}   # what each took off your tower
 	var deals := {}   # the damage type of each one's units

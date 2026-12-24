@@ -714,7 +714,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		# co-op's lane: wider and longer with every extra player
 		"strips": n if n > 1 and truthy(opts.get("sunder")) else (int(Twists.info("riven").v.lanes) if opts.get("twists", []).has("riven") else int(orf(opts.get("strips"), 0.0))),   # a split lane (see stripAt)
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
-		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
+		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "timeUp": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
 	}
 	sides[1].foe = enemy
@@ -1812,6 +1812,23 @@ static func supportTotal(sup) -> float:
 		for x in sup:
 			a += x[1]
 	return minf(C("supportCap"), a)
+
+# The last round (Evan, 2026-12-24): a battle still going when it ends goes to the tower with the larger share of its health left,
+# counted against what it began the battle with: a level raises the most a tower can have without healing it, so an unhurt tower is at 100%
+# whatever its level. A tie is yours, as when both towers fall at once
+static func roundsLeft(st: Dictionary) -> int:   # the round under way counts
+	return maxi(0, int(C("lastRound")) - st.round + 1)
+
+static func towerShare(side: SideState) -> float:
+	return clampf(side.towerHp / (side.towerMaxHp - towerGained(side)), 0.0, 1.0)
+
+static func timeIsUp(st: Dictionary) -> bool:
+	if st.round < int(C("lastRound")): return false
+	st.timeUp = true
+	st.phase = "over"
+	st.shots.clear()
+	st.winner = 0 if towerShare(st.sides[0]) >= towerShare(st.sides[1]) else 1
+	return true
 
 static func overtimePush(round_n: int) -> float:
 	return 0.0 if round_n < int(C("overtimeFrom")) else C("overtimePush") * (round_n - int(C("overtimeFrom")) + 1)
@@ -3472,6 +3489,7 @@ static func towerWard(st: Dictionary, side: SideState, at: Dictionary):
 static func gateBreaks(st: Dictionary) -> void:
 	var e: SideState = st.sides[1]
 	e.towerHp = e.towerMaxHp * C("gateAt")
+	if timeIsUp(st): return   # no round is left for him to fight in
 	st.units = []
 	st.shots.clear()
 	st.rubble.clear()
@@ -3548,6 +3566,7 @@ static func endRound(st: Dictionary) -> void:
 			st.phase = "over"
 			st.winner = 1
 			return
+	if timeIsUp(st): return
 	for side in st.sides:
 		var si: int = side.idx
 		var lines = [["Base income", baseIncome(st.round, side)]]

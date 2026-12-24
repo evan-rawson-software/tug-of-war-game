@@ -14,6 +14,7 @@ const TIPS := [
 	"At Lv 4, you pick 1 of 2 paths for a building. The path gets stronger every level.",
 	"Upgrades from camps and forges last for the whole run.",
 	"From round {ot}, all units deal more damage every round.",
+	"After round {last}, the tower with the higher health % wins.",
 	"Upgrading your tower doesn't heal it.",
 	"Your tower's first upgrade lets you pick its element. It counts as 1 building of that element.",
 	"At Lv 3 your tower also gives +1 to a faction you pick.",
@@ -161,7 +162,7 @@ func _embers() -> void:
 	fit.call_deferred()
 
 func _tip_text(i: int) -> String:
-	return TIPS[i % TIPS.size()].replace("{ot}", str(int(GD.CFG.get("overtimeFrom", 8))))
+	return TIPS[i % TIPS.size()].replace("{ot}", str(int(GD.CFG.get("overtimeFrom", 8)))).replace("{last}", str(int(GD.CFG.get("lastRound", 30))))
 
 # the height the longest tip needs at this width and text size, so the box is the same for all of them
 func _tallest_tip(w: int) -> float:

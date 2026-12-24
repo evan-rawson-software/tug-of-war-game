@@ -96,6 +96,8 @@ var round_sub: Label
 var timer_bar
 var overtime_chip: Control
 var overtime_label: Label
+var last_chip: Control
+var last_label: Label
 var twist_chips: VBoxContainer    # the battle's twists, under the round: what each does shows on hover
 var gold_panel: Control
 var gold_label: Label
@@ -202,6 +204,10 @@ func _build() -> void:
 	overtime_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	overtime_chip.tooltip_text = "All units on both sides deal more damage each round"
 	root.add_child(overtime_chip)
+	last_chip = UI.panel("red", Vector4(16, 4, 16, 5)); last_chip.name = "RoundsLeft"; last_chip.visible = false
+	last_label = UI.label("", 17, Color(P.GOLD_LIGHT), "bold", 4); last_chip.add_child(last_label)
+	last_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(last_chip)
 	twist_chips = VBoxContainer.new(); twist_chips.name = "Twists"; twist_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	twist_chips.add_theme_constant_override("separation", UI.px(3)); root.add_child(twist_chips)
 	if ctl and not ctl.st.is_empty(): _fill_twists()
@@ -466,7 +472,11 @@ func _layout() -> void:
 	overtime_chip.reset_size()
 	twist_chips.reset_size()
 	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
-	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, twist_chips.position.y + (twist_chips.size.y + UI.px(3) if twist_chips.get_child_count() else 0.0))
+	var cy := twist_chips.position.y + (twist_chips.size.y + UI.px(3) if twist_chips.get_child_count() else 0.0)
+	last_chip.reset_size()
+	last_chip.position = Vector2(vs.x / 2.0 - last_chip.size.x / 2.0, cy)
+	if last_chip.visible: cy += last_chip.size.y + UI.px(3)
+	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, cy)
 	prompt_lbl.reset_size()
 	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (whose.position.y if whose.visible else strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
 	var rib: Control = banner.get_node("Ribbon")
@@ -1240,7 +1250,11 @@ func set_phase_visuals(build: bool) -> void:
 
 func _round_refresh() -> void:
 	var st: Dictionary = ctl.st
-	round_title.text = "Round %d" % st.round
+	round_title.text = "Round %d" % st.round if Sim.roundsLeft(st) > ctl.WARN_AT[0] else "Round %d / %d" % [st.round, int(Sim.C("lastRound"))]
+	last_chip.visible = ctl.warns()
+	if last_chip.visible:
+		var said := "%s   ·   %s" % [ctl.rounds_left(), ctl.lead()]
+		if last_label.text != said: last_label.text = said
 	var ot: float = ctl.overtime()
 	overtime_chip.visible = (ot > 0 or (st.phase == "build" and ctl.overtime_next())) and st.phase != "over"
 	overtime_label.text = ("Overtime  +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Overtime next round"
@@ -1255,7 +1269,7 @@ func _round_refresh() -> void:
 		timer_bar.queue_redraw()
 	else:
 		round_title.text = "Victory" if st.winner == 0 else "Defeat"
-		round_sub.text = ("%s has fallen" % st.enemy.name if st.get("lord") != null else "Enemy tower destroyed") if st.winner == 0 else ("You quit" if st.get("quit", false) else ("Your team's tower destroyed" if ctl.players() > 1 else "Your tower destroyed"))
+		round_sub.text = ctl.ending()
 		timer_bar.visible = false
 
 func _speed_refresh() -> void:
@@ -1349,9 +1363,9 @@ func show_banner(title: String, sub := "", col: Color = Color(P.GOLD_LIGHT), rib
 	banner.get_node("Ribbon").queue_redraw()
 
 func set_top_visible(on: bool) -> void:
-	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "Twists", "Quit", "Gold", "Bonuses", "Scouting"]:
+	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "RoundsLeft", "Twists", "Quit", "Gold", "Bonuses", "Scouting"]:
 		var c := root.get_node_or_null(n) as Control
-		if c: c.visible = on and (n != "Overtime" or (ctl and not ctl.st.is_empty() and ctl.overtime() > 0))
+		if c: c.visible = on and (n != "RoundsLeft" or (ctl and not ctl.st.is_empty() and ctl.warns())) and (n != "Overtime" or (ctl and not ctl.st.is_empty() and ctl.overtime() > 0))
 	if on and ctl and not ctl.st.is_empty(): refresh()
 
 func hide_banner() -> void:

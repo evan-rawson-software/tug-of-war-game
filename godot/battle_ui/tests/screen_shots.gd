@@ -9,7 +9,8 @@
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
-# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads.
+# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads;
+# --last the warnings before the last round, and a battle it decides (with --coop, --players 4, --twist fog, --lose).
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -62,6 +63,58 @@ func _riven_shots(pre: String) -> void:
 	ctl.deselect(); ctl.start_round()
 	await _wait(9.0)
 	await _shot(pre + "riven5_fight")
+
+# the build phase of the rounds with a warning, a fight in one of them, and the end
+func _last_shots(pre: String, args: Array) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	if "--coop" in args:
+		setup.opts["coop"] = []
+		for k in int(args[args.find("--players") + 1] if "--players" in args else "2") - 1:
+			setup.opts.coop.append({"ids": ["o_fire", "u_earth", "de_shadow", "e_light"], "enemy": Sim.rollEnemy(31 + k), "player": {}, "foe": {}})
+	if "--twist" in args: setup.opts["twists"] = [args[args.find("--twist") + 1]]
+	scr.start(setup, {"record": {}})
+	await _wait(1.0)
+	var s = ctl.st.sides
+	for i in 2: s[i].towerDmgBonus = -1000.0
+	for r in 4:
+		for x in s: if x.team == 0: x.gold = 700.0; Sim.aiBuildOne(ctl.st, x.idx)
+		for i in 2: s[i].towerHp = 1e9
+		await _finish_round_from_build()
+	for x in s: if x.team == 0: Sim.aiBuildOne(ctl.st, x.idx)
+	var life := [0.75, 0.6] if not "--lose" in args else [0.41, 0.6]
+	var hold := func(): for i in 2: s[i].towerHp = s[i].towerMaxHp * life[i]
+	var play_out := func():
+		if ctl.st.phase == "build": ctl.start_round()
+		while ctl.st.phase == "combat":   # a volley in overtime would fell a tower
+			for i in 2: s[i].towerHp = 1e9
+			if ctl.st.t > Sim.C("roundTime") - 0.1:
+				hold.call(); ctl.st.shots.clear()
+				for u in ctl.st.units: u.cd = 1.0
+			Sim.tick(ctl.st, Sim.C("dt"))
+		ctl._check_phase()
+	for r in [21, 26, 28, 29, 30]:
+		if ctl.st.round != r: ctl.st.round = r - 1; play_out.call()
+		hold.call()
+		ctl.deselect(); scr.board.sync(); scr.hud.refresh()
+		await _wait(0.8)
+		await _shot(pre + "last_%d_build" % r)
+		if not r in [28, 30]: continue
+		ctl.start_round()
+		for u in ctl.st.units: u.dmg = 1.0
+		await _wait(0.6)
+		await _shot(pre + "last_%d_banner" % r)
+		while ctl.st.phase == "combat" and ctl.st.t < 9.0:
+			for i in 2: s[i].towerHp = 1e9
+			Sim.tick(ctl.st, Sim.C("dt"))
+		hold.call()
+		await _wait(0.5)
+		scr.hud.hide_banner()
+		await _shot(pre + "last_%d_fight" % r)
+		play_out.call()
+	await _wait(0.4)
+	await _shot(pre + "last_over")
+	await _wait(3.4)
+	await _shot(pre + "last_report")
 
 func _finish_round_from_build() -> void:
 	ctl.start_round()
@@ -118,6 +171,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	scr.hud.hide_banner()
 	if "--ghost" in args:
 		await _ghost_shots(pre)
+		return
+	if "--last" in args:
+		await _last_shots(pre, args)
 		return
 	if "--riven" in args:
 		await _riven_shots(pre)

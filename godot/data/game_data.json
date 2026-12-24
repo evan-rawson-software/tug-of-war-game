@@ -90,6 +90,7 @@
   "supportCap": 0.5,
   "overtimeFrom": 8,
   "overtimePush": 0.1,
+  "lastRound": 30,
   "stakesTiles": 6,
   "latticeReach": 2,
   "loneN": 1,
