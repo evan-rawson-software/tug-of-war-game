@@ -282,7 +282,7 @@ func _process(dt: float) -> void:
 	view.alpha = ctl.alpha
 	view.units.selected = ctl.sel_unit
 	if view.camera.moved: _frame_wait = -1.0
-	if _frame_wait >= 0.0 and (ctl.is_build() or ctl.looking()) and is_equal_approx(view.camera.build_k, 1.0):
+	if _frame_wait >= 0.0 and (ctl.is_build() or ctl.looking()) and is_equal_approx(view.camera.build_k, 1.0) and absf(view.camera._zoom / view.camera.zoom - 1.0) < 0.02:   # and its zoom, after Home
 		_frame_base()
 	hud.frame(dt)
 	_camera_keys()

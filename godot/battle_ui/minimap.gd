@@ -45,6 +45,7 @@ var _seen := ""               # what the ground's picture shows, and
 var _due := -1.0              # how long until it is taken again (-1: it is up to date)
 var _due_check := 0.0
 var _clock := -1.0
+var _picked := -1                  # the unit ringed on the map as it was last drawn
 var _cam_seen := []
 var _hp := [-1.0, -1.0]
 var _hurt := [0.0, 0.0]
@@ -91,8 +92,8 @@ func _process(dt: float) -> void:
 			(_towers[i].material as ShaderMaterial).set_shader_parameter("flash", 0.0 if calm else _hurt[i] / HURT)
 	# the marks: on each tick of the battle, and each frame only while something on the map itself moves
 	var clock: float = st.round * 1000.0 + st.t + (0.5 if st.phase == "combat" else 0.0)
-	if clock != _clock or lively or ctl.sel_unit >= 0 or _front_a > 0.0 and st.phase != "combat":
-		_clock = clock
+	if clock != _clock or lively or ctl.sel_unit >= 0 or _picked >= 0 or _front_a > 0.0 and st.phase != "combat":
+		_clock = clock; _picked = ctl.sel_unit
 		_find_front(st, dt)
 		_marks.queue_redraw()
 	if view and view.camera:
