@@ -150,8 +150,8 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			var gb: Array = g.get("battle_hashes", [])
 			if int(g.elements) < 1 or int(host.elements) != int(g.elements):
 				print("  the tower took an element in %d of player %d's battles, %d of the host's" % [int(g.elements), p, int(host.elements)]); f += 1
-			if int(g.speeds) < 2 or int(host.speeds) < 2 or int(g.speed) != int(host.speed):
-				print("  player %d saw %d speeds and ended on x%d, the host %d and x%d" % [p, int(g.speeds), int(g.speed), int(host.speeds), int(host.speed)]); f += 1
+			if int(g.speeds) < 2 or int(host.speeds) < 2 or int(g.vote) != int(host.votes[p]):   # the votes: the speed itself changes as the players go home
+				print("  player %d saw %d speeds and voted x%d last, the host saw %d and has x%d" % [p, int(g.speeds), int(g.vote), int(host.speeds), int(host.votes[p])]); f += 1
 			if int(g.moves) < 5: print("  player %d moved only %d buildings" % [p, int(g.moves)]); f += 1
 			if gb.is_empty() or gb != hb.slice(0, gb.size()) or gb.size() < hb.size():
 				print("  player %d's battle fingerprints differ (%d vs %d rounds)" % [p, gb.size(), hb.size()]); f += 1
@@ -482,7 +482,7 @@ func _finish(why: String) -> void:
 		"phase": v.get("coop", {}).get("phase", ""), "result": v.get("coop", {}).get("result"),
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
 		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves,
-		"speed": session.team_speed, "speeds": speeds.size(), "ahead": ahead, "waited": waited, "rate": ran[0] / maxf(ran[1], 0.001),
+		"speed": session.team_speed, "vote": session.my_speed(), "votes": session.speed_votes, "speeds": speeds.size(), "ahead": ahead, "waited": waited, "rate": ran[0] / maxf(ran[1], 0.001),
 		"desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}
 	if p == 0:
