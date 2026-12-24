@@ -21,6 +21,7 @@ var code := ""
 var _connecting := false
 var _t := 0.0
 var _up := false
+var _there := {}                     # host: the guests ENet still knows; it complains when asked about another
 
 func host(port: int = DEFAULT_PORT, max_guests: int = 3) -> void:
 	is_host = true
@@ -30,8 +31,8 @@ func host(port: int = DEFAULT_PORT, max_guests: int = 3) -> void:
 		peer = null
 		_fail.call_deferred("Couldn't open port %d for the room (%s). Another copy of the game may be using it." % [port, error_string(err)])
 		return
-	peer.peer_connected.connect(func(id): peer_joined.emit(id))
-	peer.peer_disconnected.connect(func(id): peer_left.emit(id))
+	peer.peer_connected.connect(func(id): _there[id] = true; peer_joined.emit(id))
+	peer.peer_disconnected.connect(func(id): _there.erase(id); peer_left.emit(id))
 	code = "%s:%d" % [local_address(), port]
 	_up = true
 	(func(): opened.emit(code)).call_deferred()
@@ -95,14 +96,14 @@ func send(to: int, bytes: PackedByteArray) -> void:
 	if peer == null or not _up:
 		return
 	if is_host:   # a guest who just dropped out may be gone for ENet before it says so
-		var who := peer.get_peer(to)
+		var who: ENetPacketPeer = peer.get_peer(to) if _there.has(to) else null
 		if who == null or who.get_state() != ENetPacketPeer.STATE_CONNECTED: return
 	peer.set_transfer_mode(MultiplayerPeer.TRANSFER_MODE_RELIABLE)
 	peer.set_target_peer(to)
 	peer.put_packet(bytes)
 
 func drop(who: int) -> void:
-	if peer != null and is_host and peer.get_peer(who) != null and peer.get_peer(who).is_active(): # ENet may have given up on it a moment earlier
+	if peer != null and is_host and _there.has(who) and peer.get_peer(who) != null and peer.get_peer(who).is_active(): # ENet may have given up on it a moment earlier
 		peer.disconnect_peer(who)
 
 func flush() -> void:

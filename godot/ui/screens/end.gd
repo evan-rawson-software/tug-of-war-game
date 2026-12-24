@@ -107,7 +107,9 @@ func enter(o := {}) -> void:
 	if run.get("coop") != null:   # co-op: the team's run, then another one together
 		_team = Kit.hbox(28)
 		_team.name = "Team"; _team.alignment = BoxContainer.ALIGNMENT_CENTER
-		top.add_child(_team)
+		var plate := Kit.panel("Shade", _team)   # the names stay readable over any sky
+		plate.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		top.add_child(plate)
 		if main.coop != null: main.coop.lobby_changed.connect(refresh_team)
 		refresh_team()
 		return

@@ -97,6 +97,7 @@ var coop_port := 24642            # Direct IP rooms listen here (-- --coop-port 
 func _ready() -> void:
 	GD.ensure()
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false   # _notification
 	var args := OS.get_cmdline_user_args()
 	instant = "--instant" in args
 	force_standin = force_standin or "--standin" in args
@@ -175,7 +176,10 @@ func _on_settings(section: String) -> void:
 # Asking for the screen that already shows (a reroll, a pick, a buy, a new co-op view of the same step) refreshes it in
 # place (Evan, 2026-12-22: "the whole screen goes dark. don't do that"): no curtain and no slide-in, and the scroll,
 # the chosen card and the controller's focus stay where they were (screen.gd place and put_back).
+var _asked := 0   # how many screens were asked for: of two within a fade, the later one stays
 func show_screen(name: String, data := {}, now := false) -> void:
+	_asked += 1
+	var mine := _asked
 	var again: bool = screen != null and name == screen_name
 	var fade := not (now or again or instant or GameSettings.calm()) and screen != null
 	var place: Dictionary = screen.place() if again else {}
@@ -184,6 +188,9 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		var tw := create_tween()
 		tw.tween_property(curtain, "color:a", 0.85, 0.14)
 		await tw.finished
+		if mine != _asked:
+			if not busy: curtain.color.a = 0.0
+			return
 		if battle_node != null:   # a co-op battle opened during the fade: it has the window
 			busy = false
 			create_tween().tween_property(curtain, "color:a", 0.0, 0.22)
@@ -221,6 +228,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 			tw3.tween_property(s, "modulate:a", 1.0, 0.25)
 			tw3.tween_property(s, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		await tw2.finished
+		if mine != _asked: return
 	curtain.color.a = 0.0
 	busy = false
 	if dw != null and is_instance_valid(dw) and not dw.is_queued_for_deletion(): dw.refresh()
@@ -769,8 +777,17 @@ func travel(id) -> void:
 
 func quit_game() -> void:
 	save_run()
-	if coop != null: coop.leave()
+	_close()
+
+# closing the window in a co-op room says goodbye first, or the others would wait 15 seconds to hear of it
+func _close() -> void:
+	if coop != null:
+		coop.leave()
+		await get_tree().create_timer(0.4).timeout
 	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: _close()
 
 # ---------- co-op ----------
 # a new room for this copy (the co-op screen hosts or joins with it)
@@ -795,8 +812,8 @@ func coop_leave() -> void:
 # Play again on the end screen: back to the room with the same team, to pick commanders for a new run
 func coop_again() -> void:
 	if coop == null or not coop.run_over(): return
-	coop.play_again()
 	_coop_clear()
+	coop.play_again()
 	show_screen("coop")
 
 func _coop_failed(text: String) -> void:
@@ -878,7 +895,7 @@ func _coop_view(v: Dictionary) -> void:
 	get_tree().call_group(TeamCounts.GROUP, "refresh", run)   # a partner bought or sold: their counts change where they stand
 	if battle_node != null or not _coop_battle_info.is_empty():
 		return   # a battle or its report is up: the next screen comes after Continue
-	if screen_name == "end" and is_instance_valid(screen): screen.refresh_team()
+	if screen_name == "end" and not first and is_instance_valid(screen): screen.refresh_team()
 	elif first or old != sig or screen_name in ["coop_wait", "coop"]:
 		go()
 	elif screen_name == "map" and screen.has_method("refresh_votes"):

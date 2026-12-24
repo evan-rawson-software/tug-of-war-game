@@ -93,7 +93,7 @@ func _on_left(peer: int) -> void:
 		_end("Lost the connection to the host." if _opened else "Couldn't reach that room.")
 		return
 	var pl = _player_of(peer)
-	if pl != null:
+	if pl != null and not shut:   # closing the room parts with everyone
 		_drop(pl)
 
 func _on_failed(text: String) -> void:
@@ -155,7 +155,7 @@ func _host_packet(peer: int, b: PackedByteArray) -> void:
 		"bye":
 			_drop(pl)
 		"lready":
-			pl.ready = bool(m.get("on", false))
+			pl.ready = bool(m.get("on", false)) and pl.back   # not from someone still on the last run's end screen
 			_lobby()
 		"llead":
 			pl.leader = str(m.get("who", "")).substr(0, 24)
