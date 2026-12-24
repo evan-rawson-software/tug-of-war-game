@@ -55,7 +55,7 @@ func style_fog(env: Environment, thick: bool) -> void:
 func tick(_dt: float) -> void:
 	if view and view.camera and view.sun:
 		var d: float = view.camera.position.y / sin(deg_to_rad(38.0)) * 1.55
-		view.sun.directional_shadow_max_distance = clampf(d, 34.0, 130.0 * maxf(1.0, view.camera.far_out))
+		view.sun.directional_shadow_max_distance = clampf(d, 34.0, 130.0 * maxf(1.0, view.camera.far_out) * view.camera.further())
 
 func set_calm(on: bool) -> void:
 	calm = on

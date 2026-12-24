@@ -43,6 +43,7 @@ signal quit_confirmed
 signal start_round_pressed
 signal card_pressed(id: String)
 signal place_pressed
+signal usual_view_pressed
 
 const RCOL := {"Bronze": "#D29A63", "Silver": "#C9CDD6", "Gold": "#E8B84F"}
 # the console's sizes (design pixels, scaled by UI.k): the side wings stand taller than the middle, as RTS consoles do
@@ -284,6 +285,7 @@ func _build() -> void:
 	ring.patch_margin_left = 22; ring.patch_margin_right = 22; ring.patch_margin_top = 22; ring.patch_margin_bottom = 22
 	ring.mouse_filter = Control.MOUSE_FILTER_IGNORE; ring.draw_center = false
 	mframe.add_child(ring)
+	minimap.usual_pressed.connect(func(): usual_view_pressed.emit())
 	# the command card
 	cmd_panel = UI.panel("console", Vector4(22, 24, 22, 22)); cmd_panel.name = "CommandCard"
 	console.add_child(cmd_panel)

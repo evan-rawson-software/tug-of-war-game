@@ -24,8 +24,8 @@
 # Y or the Turn button turns it. Touch: a tap puts the ghost there, a second tap on the same spot or the Place button
 # under it builds. Controller: the board's tile cursor moves the ghost and A places (LB/RB brings the last card back).
 # Mouse and touch otherwise: tap a building to select it (it lights up under the mouse; again on the same spot takes the
-# one behind it); drag to pan, wheel or pinch to zoom. The keys are in keys.gd, the camera's in battle_camera.gd: WASD,
-# the arrow keys and the screen's edge pan, H looks at your base, Space at the fight, Home resets the view. By keyboard
+# one behind it); drag to pan, right drag or two fingers twisting to turn the view, wheel or pinch to zoom. The keys are in keys.gd, the camera's in battle_camera.gd: WASD,
+# the arrow keys and the screen's edge pan, [ and ] turn the view, H looks at your base, Space at the fight, Home resets the view. By keyboard
 # alone: Shift+arrows move the board's tile cursor, Enter places, Tab goes to the HUD. Controller: docs/controls.md.
 # Units: a click or a tap takes the unit seen there, in a fight and in the build phase, where whatever is in front goes first,
 # unit or building; X (Y on a controller while building) steps through them and the view goes to one that is out of it.
@@ -107,6 +107,7 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(func(): _fit_build_view.call_deferred(); _frame_wait = 0.0)
 	hud.start_round_pressed.connect(func(): ctl.start_round())
 	hud.place_pressed.connect(func(): _place_ghost(false))
+	hud.usual_view_pressed.connect(_usual_view)
 	# Settings > Debug switched the art set: the board and the towers remake themselves; the cards' pictures here
 	if gs and gs.has_signal("changed"): gs.changed.connect(func(sec): if sec == "debug": hud.refresh_pictures())
 	hud.quit_router = _ask_quit
@@ -309,10 +310,8 @@ func _frame_base() -> void:
 	var c3 := Board.world_box().get_center()
 	var centre := Vector3(c3.x, 0.0, c3.y)
 	var want: Vector2 = hud.free_rect().get_center()
-	var g: Vector3 = cam._ground_at(want)
+	var g: Vector3 = cam.ground_ahead(want)
 	if g == Vector3.INF: return
-	# where that point of the screen will be on the ground once the camera has caught up with its goal
-	g += cam.pan - cam._pan
 	var err := centre - g
 	cam.pan += Vector3(err.x, 0, err.z)
 
@@ -350,9 +349,9 @@ func _show_look() -> void:
 	var from := _looked
 	_looked = ctl.look
 	if from < 0:
-		_look_from = {"pan": cam.pan, "zoom": cam.zoom, "moved": cam.moved}
+		_look_from = cam.place()
 		cam.set_build_view(true)
-		if cam.moved or not ctl.is_build(): cam.reset_view(); _frame_wait = 0.0
+		if cam.moved or not ctl.is_build(): cam.settle_view(); _frame_wait = 0.0
 	board.show_side(ctl.shown_side() if ctl.looking() else null)
 	_picked_at = Vector2.INF
 	if hud.pad_mode:   # its tile cursor goes over the base on show
@@ -361,9 +360,9 @@ func _show_look() -> void:
 		elif ctl.is_build(): _to_board()
 	if not ctl.looking():
 		cam.set_build_view(ctl.is_build())
-		cam.reset_view()
+		cam.settle_view()
 		_frame_wait = -1.0
-		for k in _look_from: cam.set(k, _look_from[k])
+		if not _look_from.is_empty(): cam.come_back(_look_from)
 		_look_from = {}
 
 # Next unit in the build phase, where the view is on your base: the camera goes to a unit it doesn't show, and comes back once
@@ -375,7 +374,7 @@ func _on_stepped(id: int) -> void:
 	var cam = view.camera
 	var at := Vector3(r.x, view.units.top_of(r) * 0.55, r.z)
 	if hud.free_rect().grow(-UI.px(30)).has_point(cam.goal_point(at)): return
-	if _unit_from.is_empty(): _unit_from = {"pan": cam.pan, "zoom": cam.zoom, "moved": cam.moved}
+	if _unit_from.is_empty(): _unit_from = cam.place()
 	cam.centre_on(Vector3(r.x, 0, r.z))
 	_unit_from["at"] = [cam.pan, cam.zoom]
 
@@ -384,7 +383,7 @@ func _unit_back(stay := false) -> void:
 	if _unit_from.is_empty(): return
 	var cam = view.camera
 	if hud.pad_mode or not stay and [cam.pan, cam.zoom] == _unit_from.at:
-		for k in ["pan", "zoom", "moved"]: cam.set(k, _unit_from[k])
+		cam.come_back(_unit_from)
 	_unit_from = {}
 
 # Esc, B or a right click while looking: first what is selected, then the way back
@@ -406,7 +405,7 @@ func _on_phase(from: String, to: String) -> void:
 		_audio("play", "horn")
 		_guide("combat")
 		view.camera.set_build_view(false)
-		view.camera.reset_view()
+		view.camera.settle_view()
 		_frame_wait = -1.0
 		hud.set_phase_visuals(false)
 		board.set_cursor(Vector2i(-1, -1)); board.set_hover(Vector2i(-1, -1))
@@ -418,7 +417,7 @@ func _on_phase(from: String, to: String) -> void:
 		_audio("ui", "page")
 		_guide("build")
 		view.camera.set_build_view(true)
-		view.camera.reset_view()
+		view.camera.settle_view()
 		_frame_wait = 0.0
 		hud.set_phase_visuals(true)
 		var got := 0.0
@@ -443,13 +442,17 @@ func _show_gate() -> void:
 	_audio("play", "quake"); _audio("play", "crash")
 	hud.show_banner(ctl.st.enemy.name, "Kill him to win", Color("#ffb27a"), 2)
 	if hud.calm: _ashfall(); return
+	# the shot is made for the usual angle; yours comes back after it, unless you turned the view meanwhile
+	var turned: float = view.camera.turn
+	view.camera.reset_view()
 	view.camera.set_build_view(false)
 	view.camera.look_at_point(Vector3(view.field.foe_x - 4.0, 0, -7.0), 0.55)   # he stands below the banner, and the fire runs at you
 	_frame_wait = -1.0
 	await get_tree().create_timer(3.2).timeout   # till he has taken his stand and roared (warlord.gd)
 	if ctl.is_build() and ctl.st.get("lord") != null:
 		view.camera.set_build_view(true)
-		view.camera.reset_view()
+		if view.camera.turn == 0.0: view.camera.turn = turned
+		view.camera.settle_view()
 		_frame_wait = 0.0
 		await get_tree().create_timer(0.5).timeout
 		_ashfall()
@@ -539,7 +542,7 @@ func _field_key(e: InputEventKey) -> bool:
 			get_viewport().gui_release_focus()
 			_unit_back()
 			if board.cursor.x < 0: _to_board()
-			else: board.move_cursor(Keys.ARROWS[k])
+			else: board.move_cursor(_seen_step(Keys.ARROWS[k]))
 		return true
 	if k == KEY_TAB and e.pressed and get_viewport().gui_get_focus_owner() == null:
 		_to_shelf(); return true
@@ -586,7 +589,8 @@ func _look_at_fight() -> void:
 		else: theirs = minf(theirs, u.pos)
 	if mine == -INF and theirs == INF: view.camera.look_at_lane(); return
 	var at := (mine + theirs) / 2.0 if mine > -INF and theirs < INF else (mine if mine > -INF else theirs)
-	view.camera.look_at_point(Vector3(L.wx(at), 0, 0), 0.65)
+	# seen along the lane, armies still far apart fit only from further off
+	view.camera.look_at_point(Vector3(L.wx(at), 0, 0), 0.65 * (view.camera.whole_lane() if theirs - mine > 30.0 else 1.0))
 
 func _to_board() -> void:
 	_unit_back()
@@ -682,6 +686,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_partner") and ctl.players() > 1 and ctl.st.phase != "over":
 		ctl.look_next(); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_view_reset"):
+		if ctl.looking(): ctl.look_at(-1)
+		_usual_view(); get_viewport().set_input_as_handled()
 	elif ctl.looking() and (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")):
 		ctl.look_next(1 if e.is_action_pressed("tow_tab_next") else -1, false); get_viewport().set_input_as_handled()
 	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and build:
@@ -706,7 +713,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		if d != Vector2i.ZERO:
 			_unit_back()
 			if board.cursor.x < 0: _to_board()
-			elif not board.move_cursor(d) and d.y > 0: _to_shelf()
+			elif not board.move_cursor(_seen_step(d)) and d.y > 0: _to_shelf()
 			get_viewport().set_input_as_handled()
 		elif e.is_action_pressed("ui_accept") and board.cursor.x >= 0:
 			var c: Vector2i = board.cursor
@@ -726,7 +733,7 @@ func _key(k: int, build: bool) -> bool:
 	if ctl.looking() and k in [KEY_H, KEY_HOME, KEY_SPACE] and not (k == KEY_SPACE and board.cursor.x >= 0): ctl.look_at(-1)
 	match k:
 		KEY_H: view.camera.look_at_base(); return true
-		KEY_HOME: view.camera.reset_view(); _frame_wait = 0.0 if build else -1.0; return true
+		KEY_HOME: _usual_view(); return true
 		KEY_F10: _ask_quit(); return true
 		KEY_SPACE:
 			if (build or ctl.looking()) and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
@@ -747,6 +754,17 @@ func _key(k: int, build: bool) -> bool:
 	if n >= 0 and n < 8 and n < ids.size(): ctl.pick_card(ids[n]); return true
 	if k == KEY_B and ctl.has_selection(): ctl.deselect(); return true
 	return _hotkey(k)
+
+# Home, a press of the left stick, or the map's compass: no pan, zoom or turn
+func _usual_view() -> void:
+	_unit_from = {}
+	view.camera.reset_view()
+	_frame_wait = 0.0 if ctl.is_build() or ctl.looking() else -1.0
+
+# the tile step that goes this way on the screen, however the view is turned
+func _seen_step(d: Vector2i) -> Vector2i:
+	for i in posmod(roundi(view.camera.turn / (PI / 2.0)), 4): d = Vector2i(d.y, -d.x)
+	return d
 
 # the build phase's command-card keys: each presses its button
 func _hotkey(k: int) -> bool:
@@ -852,7 +870,7 @@ func _same_spot(p: Vector2) -> bool:
 # clicked: the next click there takes the one behind, and lighting that one at once would read as a wrong pick.
 func _hover_building() -> void:
 	var what := NOTHING
-	if (ctl.is_build() or ctl.looking()) and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.dragging \
+	if (ctl.is_build() or ctl.looking()) and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.held() \
 			and report == null and hud.dialog == null and not _held() and get_viewport().gui_get_hovered_control() == null:
 		what = _pick_for(_mouse)
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if what != NOTHING else Input.CURSOR_ARROW)
@@ -906,7 +924,7 @@ func _tap(p: Vector2, keep := false) -> void:
 func set_access(o: Dictionary) -> void:
 	var calm: bool = o.get("calm", false)
 	if ctl == null: return
-	board.calm = calm; hud.calm = calm
+	board.calm = calm; hud.calm = calm; view.camera.calm = calm
 	ctl.access_speed = float(o.get("battle_speed", 1.0))
 	view.overlay.bar_scale = float(o.get("bars", 1.0))
 	UI.text_k = float(o.get("text", 1.0))
