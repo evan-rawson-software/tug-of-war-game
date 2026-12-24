@@ -25,6 +25,8 @@ const DEFAULTS := {
 	"force": "",        # a building it starts with, never sells and builds around
 	"ban": "",          # a building it never takes
 	"upgrade_to": "",   # a building that gets every upgrade it can
+	"anvil": 3.0,       # how much it wants an anvil on its road (way: a market it has crowns for is 2.5, an event 2, a battle 1)
+	"camp_shop": 0,     # with this many crowns it trades at a rest site rather than upgrade (0: never)
 	"relics": [],       # relics it starts with
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
 	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
@@ -406,7 +408,7 @@ func way() -> Variant:
 	var near := func(id): return drawn and Run.node(run, id).next.any(func(a): return Run.node(run, a).has("dare") or Run.node(run, a).next.any(func(b): return Run.node(run, b).has("dare")))
 	var score := func(id):
 		match Run.node(run, id).type:
-			"upgrade": return 3.0
+			"upgrade": return o.anvil
 			"shop": return 2.5 if run.crowns >= 50 else 1.0
 			"event":
 				var n: Dictionary = Run.node(run, id)
@@ -481,7 +483,7 @@ func at_stop(rec: Dictionary) -> bool:
 		"camp":
 			var op := Run.campOptions(run)
 			if op.life: Run.campChoose(run, "life")
-			elif op.upgrade: Run.campChoose(run, "upgrade", upgrade_for(Run.upgradable(run)))
+			elif op.upgrade and not (o.camp_shop and run.crowns >= o.camp_shop): Run.campChoose(run, "upgrade", upgrade_for(Run.upgradable(run)))
 			else: Run.campChoose(run, "shop")
 		"upgrade":
 			var k = upgrade_for(Run.upgradable(run))
