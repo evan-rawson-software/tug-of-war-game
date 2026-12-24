@@ -2,6 +2,7 @@
 #   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant [--runs 3]           (battle stand-in)
 #   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --real [--runs 1]    (the real battle screen)
 #   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --runs 1 --echoes     (with Echoes switched on; with --real too, each is proved)
+#     with Echoes on, the run is always the same one, picked so that Echoes can be made and met; --from 500 picks another
 # Checks: every screen opens, every step the screen offers goes through Run's rules, the run saves after each step,
 # Continue brings back the same run, a battle left half way counts as a loss on Continue, Run history adds up.
 # With --real, battles go through the real battle screen (godot/battle_ui), driven by its controller: place, upgrade,
@@ -18,6 +19,7 @@ const EchoStore := preload("res://godot/steam/echo_store.gd")
 
 var main: Node
 var fails := 0
+var fair_from := 1          # --from 500: the Echoes run looks for its map from here on, for another one
 var real := false
 var catch := Catch.new()
 var battles := 0
@@ -81,6 +83,7 @@ func _go() -> void:
 		quit(1 if fails else 0)
 		return
 	var echoes := EchoStore.on
+	if "--from" in args: fair_from = int(args[args.find("--from") + 1])
 	if not real and not echoes: await start_shop_checks()
 	if not real and not echoes: await deck_checks()
 	if not real and not echoes: await sheet_checks()
@@ -137,6 +140,28 @@ func prove_echoes() -> void:
 		var p = load("res://godot/steam/echo_proof.gd").prove(EchoStore.unpack(EchoStore.pack(e.file)), {"strength": int(e.strength), "floor": int(e.floor)})
 		ok(p.echo != null and EchoStore.same(p.echo.rounds, e.rounds), "an Echo from floor %d isn't proved: %s" % [int(e.floor), p.why])
 
+# the first map with a road through three fights that may become Echoes (EchoStore.shares), one of them where an Echo can stand: the test
+# leaves its second battle half way, and two losses more end the run, so with three there are always two to prove
+# {dice: what to give seed(), seed: the run's, stops: the road's node ids}
+func fair_road(who: String, tier: int) -> Dictionary:
+	for dice in range(fair_from, fair_from + 500):
+		seed(dice)
+		var seed_v := randi() % 1000000000
+		var stops := _fair(Run.newRun(seed_v, tier, who), 0, null, [])
+		if stops.size(): return {"dice": dice, "seed": seed_v, "stops": stops}
+	return {}
+
+func _fair(run: Dictionary, f: int, from, stops: Array) -> Array:
+	if f >= run.map.floors.size() or run.map.floors[f][0].type == "midboss":
+		var fights := stops.map(func(id): return Run.node(run, id)).filter(func(n): return n.type in ["battle", "elite"] and EchoStore.shares(run, n))
+		return stops if fights.size() >= 3 and fights.any(func(n): return EchoStore.can_meet(run, n)) else []
+	for n in run.map.floors[f]:
+		if from != null and not from.next.any(func(id): return int(id) == int(n.id)): continue
+		if n.type == "event": continue   # a challenge taken there lies on the next fight, which then makes and meets none
+		var got := _fair(run, f + 1, n, stops + [int(n.id)])
+		if got.size(): return got
+	return []
+
 # while Echoes are off no screen speaks of them
 func no_echo_words(where: String) -> void:
 	for n in root.find_children("*", "Control", true, false):
@@ -167,7 +192,13 @@ func play_run(r: int) -> void:
 	var a := OS.get_cmdline_user_args()   # --commander odrane: that one leads every run
 	var who: String = a[a.find("--commander") + 1] if "--commander" in a else str(Run.COMMANDERS()[r % 4].id)
 	main.screen.find_child(who.capitalize(), true, false).pressed.emit(); await frames(1)
+	var road := {}
+	if EchoStore.on:   # a run that can make and meet Echoes, whatever the clock says: random maps often had one such fight
+		road = fair_road(who, main.progress.last_for(who))
+		ok(not road.is_empty(), "a map with enough fair fights")
+		seed(int(road.dice))   # the run's own seed is the next one drawn
 	find_button(main.screen, "New run").pressed.emit(); await frames(3)
+	ok(road.is_empty() or int(main.run.seed) == int(road.seed), "the run is the one with fair fights")
 	ok(main.run.commander == who and Run.tierOf(main.run) == main.progress.last_for(who), "the chosen one leads the run, on their own tier")
 	ok(main.run.pool.size() == 1 and main.run.pool[0].id == Run.commander(main.run).building, "and brings a building")
 	shown_ups = 0
@@ -259,6 +290,7 @@ func play_run(r: int) -> void:
 				var reach: Array = Run.reachable(run)
 				ok(not reach.is_empty(), "the map has somewhere to go")
 				var id = reach[rng.randi_range(0, reach.size() - 1)]
+				for k in reach: if int(k) in road.get("stops", []): id = k
 				s._scout(id); await frames(1)
 				var word: String = {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}.get(Run.node(run, id).type, "Fight") if not Run.node(run, id).has("dare") else "Enter"
 				var tb := find_button(s._sheet, word)
