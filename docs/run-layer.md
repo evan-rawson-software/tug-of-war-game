@@ -30,7 +30,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
   - The Burning Hourglass: your tower loses a twelfth of its full life at the end of every round, so the twelfth is the last; win and earn 120 crowns.
   - A dare's prize comes on top of the battle's usual reward (after an elite's relic, before the building). It can lie on an elite or under a battle twist; both count. A run has one dare at a time and meets each at most once, never when the next battle is a boss. A loss costs what any loss does, and the dare is over.
   - `run.dare` is the one taken: `id`, `stops` (where that battle can be: the next one on every way from here), `keys` (the Oath) and `was` (what the Gauntlet's stops were, so the ones you don't take go back). Its red badge is on those stops and in their pop-up, and its chip stands under the round in battle.
-  - Co-op: only the Oath and the Duel, each for the player who took it, because the others change the whole team's battle.
+  - Co-op: only the Oath and the Duel, because the others change the whole team's battle. Everyone is offered the same one and answers for themselves ("Events" under Co-op).
   - `RUN_CFG.eventWeights` says how often each comes; about half of the events are dares.
   - The Proving Ground (Evan, 2026-12-23, after critic pass 17: "Yes, build it"; Claude's name): on every map one event stop between the two bosses holds a dare that the map names from the start. It has its own mark, the dare's badge on its shoulder, and a pop-up with the prize and the cost. `Run.provingGround` picks it (`n.dare` on the stop): an event with a stop before it from which another road leaves, so there is a road to it and one around it; when a map has none, a market or an anvil makes room (about 1 map in 10). Every dare is as likely as `eventWeights` says. No other event of the run offers the same one, and a deck that can't take it gets another dare there. The picks don't touch `run.rng`, so a seed's run is otherwise unchanged. A co-op team gets the Oath or the Duel. Off with `RUN.PROVING.on`.
 - Relic offers lean (in since 2026-12-23): 2 of the 3 relics after an elite or the mid-run boss, and 1 of a market's 2, are drawn by how many different buildings you own of the relic's faction or element (a rule relic counts as 1 when your buildings can use it: an aura for Lattice Compass, a melee spawner for Skyhook Charm, two kinds of spawner for Mixed Ranks Pennant). The last place is open to every relic, and nothing looks at whether a relic would complete a bonus. The first market's cheap rule relic is one your buildings can use.
@@ -230,11 +230,13 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
 | `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
+| `COOP_CFG.foeStats` | 0, 10%, 13% | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
 | The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready and has no building picked up to be moved (picking one up takes your Ready back); each partner's row under the gold shows a tick |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
 | A player who leaves | Plays on by itself | The enemy's own brain (`Sim.aiBuildOne`) builds their base as each round starts, with their buildings and their gold; the shared tower stays the others' to upgrade. At run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring every building they own |
 | Rejoining | Not possible | A player who leaves can't come back into that run |
+| Events | The same one for everyone, each choosing for their own deck | Evan, 2026-12-24: "In coop, all players should be given the same event when an event happens". The rest is Claude's choice. The event is one that every deck can take, else another is drawn: no Oath when someone has too few buildings, no free upgrade when someone has nothing left to raise, no dare while someone still has one. Changing a faction or element fits any deck. That goes for the Proving Ground's dare too, as it does alone. A player who left holds none back. A dare counts only for those who accept it: they fight with three buildings, or against their own deck, and they alone win its prize, while the others fight as always. `Run.drawEvent` draws it with the host's numbers, `Run.eventFor` makes each player's own copy, `Coop._dealEvent` hands them out |
 | Commanders | One for each player | Picked in the room (the one you led with last, or Magra, until you do); two players may pick the same. Passive, building and base are each player's own, the shared tower stays the usual one. The room passes the picks with its lobby messages (`llead`) |
 | Saving | None | A co-op run lives on the host's copy: closing it ends the run for everyone; nothing is saved |
 | Quitting a co-op battle | Leaves the room | There is no "counts as a loss" quit in co-op |
@@ -264,6 +266,17 @@ Co-op battles last about as long as solo ones (2026-12-23). Test runs without a 
 - The team's tower alone (the old lane) only drew out the lost battles: 10.4 rounds with two, 9.3 with four. Most of the length comes from the longer lane: units meet after about 7 seconds instead of 5.
 - With four players a lane 75% longer was too much: 15 rounds, every fifth battle 20 or more.
 - The enemy's one tower still has solo's life, so bigger teams win more. Raising it with the team too (`foeTowerGrow` 1) was tried and is not in the game: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
+
+Stronger enemies for teams of three and four (2026-12-24), measured again on the version with the reach fix, tougher enemies after the mid-run boss, the Hook, the snares and towers at 40 gold a level:
+
+| Players | More health and damage for enemy units (`foeStats`) | Runs won | Rounds in a battle | Runs played |
+|---|---|---|---|---|
+| 2 | none | 63% (±11) | 12.4 | 78 |
+| 3 | 10% | 48% (±14) | 13.0 | 48 |
+| 4 | 13% | 47% (±12) | 13.7 | 72 |
+
+- With four, 10% left 58% of 48 won and 15% gave 41% of 66.
+- More gold for the enemy instead (10 a round for each base) hardly lowered the wins, 71% of 24 with three and with four, and made battles about 1.5 rounds longer (measured before those changes).
 
 ## Names Claude made up
 

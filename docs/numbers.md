@@ -102,6 +102,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `laneLengthen` | How much longer the lane is, as a share of its solo length, for 1, 2, 3 and 4 players. |
 | `towerGrow` | For each extra player the team's tower begins with this many more plain towers' life (`towerHp`). Evan: "multiplied by the number of players", so 1. |
 | `foeTowerGrow` | The same for the enemy's one tower (0: it stays as in solo). |
+| `foeStats` | How much more health and damage the enemy's units have, as a share, for 1, 2, 3 and 4 players. |
 
 ## Runs (`RUN.RUN_CFG`)
 

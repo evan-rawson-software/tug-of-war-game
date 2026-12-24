@@ -12,7 +12,7 @@ const Room := preload("res://godot/net/net_room.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 
-var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0, "new elements": 0}
+var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0, "new elements": 0, "shared events": 0}
 
 func run() -> bool:
 	var arg := func(i, def): return int(args[i]) if args.size() > i else def
@@ -28,6 +28,7 @@ func run() -> bool:
 	if quick >= 6:
 		for k in counts: ok(counts[k] > 0, "never reached: " + k)
 	for s in 4: _stand_in(first + s)
+	_events()
 	_sizes()
 	await process_frame   # nodes come into the tree now
 	_versions()
@@ -51,6 +52,7 @@ func _play(n: int, s: int, quick: bool) -> bool:
 	ok(Coop.view(coop, 1).coop.leaders == leads, "and everyone sees who leads")
 	if s % 2 == 0: Coop.setAway(coop, n - 1, true)   # one player leaves at the start: the team still finishes
 	var steps := 0
+	var at = null
 	while coop.phase != "over":
 		steps += 1
 		var phases := str(coop.phase, " ", coop.runs.map(func(x): return x.phase))
@@ -66,6 +68,10 @@ func _play(n: int, s: int, quick: bool) -> bool:
 		if not moved:
 			ok(false, "nobody can move in " + phases)
 			return false
+		if at != coop.at and Run.node(coop.runs[0], coop.at).type == "event":
+			at = coop.at
+			_same_event(coop)
+			counts["shared events"] += 1
 		# everyone is on the same stop, with the same lives and tower, and each has a pool of their own
 		for x in coop.runs:
 			ok(is_same(x.map, coop.map) and is_same(x.tower, coop.tower) and x.at == coop.at and x.lives == coop.lives, "shared state split in " + phases)
@@ -164,6 +170,73 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 		return act.call("ready", [Sim.ssort(r.pool, func(_a, _b): return g.next() - 0.5).map(func(e): return e.key).slice(0, 6)])
 	return false
 
+# ---- the same event for the whole team, whatever each deck can take ----
+func _same_event(coop: Dictionary) -> Dictionary:
+	var here := range(coop.n).filter(func(p): return not coop.away[p])
+	var first: Dictionary = coop.runs[0].event
+	for p in here:
+		var r: Dictionary = coop.runs[p]
+		var ev: Dictionary = r.event
+		ok(r.phase == "event" and [ev.kind, ev.title, ev.get("id")] == [first.kind, first.title, first.get("id")], "player %d got %s, the host %s" % [p + 1, ev, first])
+		match ev.kind:
+			"upgrade": ok(ev.keys.size() > 0 and ev.keys == Run.upgradable(r), "an upgrade for each one's own deck")
+			"retag": ok(ev.keys == r.pool.map(func(e): return e.key), "a new faction or element for each one's own deck")
+			"bargain": ok(r.eventsMet.count(ev.id) == 1 and (ev.id != "oath" or Run.oathCan(r).size() > int(Run.CFG().oathKeep)), "a dare each deck can take")
+	return first
+
+# a team of n on its way to an event stop, everyone with a deck that can take anything
+func _at_event(n: int, s: int, f := 7) -> Array:
+	var coop := Coop.newCoop(s, ["Evan", "Sam", "Ana", "Lee"].slice(0, n))
+	for r in coop.runs:
+		r.bag.open = 48
+		for id in ["h_fire", "o_earth", "d_frost", "u_storm", "u_shadow"]: Run.addToPool(r, id)
+		Run.leave(r)
+	var to: Dictionary = coop.map.floors[f][0]
+	to.type = "event"; to.enemy = null
+	coop.at = coop.map.floors[f - 1].filter(func(x): return x.next.any(func(id): return int(id) == int(to.id)))[0].id
+	Coop.link(coop)
+	coop.phase = "vote"
+	return [coop, to]
+
+func _events() -> void:
+	var met := {}
+	for n in [2, 3, 4]:
+		for s in 240:
+			var how: String = ["", "small", "full", "dared", "left"][s % 5]
+			var x := _at_event(n, 100 * n + s)
+			var coop: Dictionary = x[0]
+			var odd: Dictionary = coop.runs[1 + s % (n - 1)]
+			match how:   # one of the team can't take everything
+				"small": odd.pool = odd.pool.slice(0, 2)
+				"full", "left": for e in odd.pool: e.head = int(Run.CFG().headMax)
+				"dared": odd.dare = {"id": "duel", "stops": [], "keys": []}
+			if how == "left": coop.away[1 + s % (n - 1)] = true
+			var held = x[1].get("dare")
+			ok(Coop.travel(coop, x[1].id), "to the event")
+			var ev := _same_event(coop)
+			var id: String = ev.get("id", ev.kind)
+			met.get_or_add(how, {})[id] = true
+			if held != null and how in ["", "left"]: ok(id == held, "the dare the map shows")
+			# everyone chooses alone: the first takes it, the others leave
+			if ev.kind != "bargain" or n == 2 and how == "left": continue   # nobody else to choose
+			ok(Coop.act(coop, 0, "eventChoose", [{"key": "yes", "keys": coop.runs[0].pool.slice(0, 3).map(func(e): return e.key)}]), "the host takes it")
+			ok(coop.phase == "prep" and range(1, n).all(func(p): return coop.away[p] or coop.runs[p].phase == "event"), "the others still choose")
+			for p in range(1, n): Coop.act(coop, p, "leave")
+			ok(coop.phase == "vote" and coop.runs[0].dare.id == id and range(1, n).all(func(p): return coop.runs[p].get("dare") == null or how == "dared"), "only who took it has it")
+			if how != "": continue
+			for p in n: Coop.act(coop, p, "vote", [coop.runs[0].dare.stops[0]])
+			if coop.phase != "loadout": continue   # a stop on the way there
+			for p in n: Coop.act(coop, p, "ready", [coop.runs[p].pool.map(func(e): return e.key)])
+			var b = Coop.battleSetup(coop)
+			ok(b.playerIds.size() == (3 if id == "oath" else 5) and b.opts.coop.all(func(o): return o.ids.size() == 5 and not o.player.has("dare")), "the others fight as always")
+			Coop.finishBattle(coop, true)
+			ok(coop.runs[0].offer.get("dare") == id and range(1, n).all(func(p): return coop.runs[p].offer.get("dare") == null), "only who took it is paid")
+	print("events met: ", met)
+	ok(met[""].size() == 4 and met["left"].size() == 4, "every event for a team whose decks can take it, and someone who left holds none back")
+	ok(not met["small"].has("oath") and met["small"].has("duel"), "no Oath when one has two buildings")
+	ok(not met["full"].has("oath") and not met["full"].has("upgrade") and met["full"].has("retag"), "no upgrade when one has nothing to raise")
+	ok(not met["dared"].has("oath") and not met["dared"].has("duel"), "no second dare")
+
 # ---- a player who left: their base goes on being built, the same on every copy ----
 func _stand_in(s: int) -> void:
 	var coop := Coop.newCoop(s * 77, ["Evan", "Sam"], ["magra", Run.COMMANDERS()[s % 4].id])
@@ -204,6 +277,7 @@ func _sizes() -> void:
 	var base: float = GD.CFG.towerHp
 	var solo := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"player": {"towerHp": 400}})
 	ok(solo.laneHalf == GD.CFG.laneHalf and solo.laneLen == GD.CFG.laneLen and solo.sides[0].towerMaxHp == base + 400 and solo.sides[0].towerBase == base, "solo's lane and tower stay as they are")
+	ok(solo.sides[1].edge == 1.0, "solo's enemy is as strong as ever")
 	var was: Dictionary = solo
 	for n in [2, 3, 4]:
 		# a market's life, a commander's and an upgrade's come on top once, not once a player
@@ -213,6 +287,13 @@ func _sizes() -> void:
 		var t: Sim.SideState = st.sides[0]
 		ok(t.towerBase == base * n and t.towerHp == base * n + 400 and t.towerMaxHp == t.towerHp, "%d players: the tower begins with %s life" % [n, t.towerHp])
 		ok(st.sides[1].towerMaxHp == st.sides[1].towerBase + 300, "%d players: the enemy's tower with %s" % [n, st.sides[1].towerMaxHp])
+		var more: float = 1 + float(GD.COOP_CFG.foeStats[n - 1])
+		ok(range(st.sides.size()).all(func(i): return st.sides[i].edge == (more if i % 2 else 1.0)), "%d players: only the enemy's units are %s times as strong" % [n, more])
+		var other := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra})   # its own battle: these units would be in the way below
+		for i in 2:
+			var one = Sim.summon(solo, i, "skeleton", 50.0)
+			var two = Sim.summon(other, i, "skeleton", 50.0)
+			ok(is_equal_approx(two.maxHp, one.maxHp * other.sides[i].edge) and is_equal_approx(two.dmg, one.dmg * other.sides[i].edge), "%d players: a summoned unit too, side %d" % [n, i])
 		t.gold = 1000.0
 		ok(Sim.upgradeTower(st, 0) and t.towerMaxHp == base * n + 400 + GD.CFG.towerUpHp, "%d players: an upgrade adds what it adds in solo" % n)
 		ok(Tower.level_of(t) == 2, "%d players: only what was bought shows on the tower" % n)
