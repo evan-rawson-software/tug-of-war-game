@@ -1,6 +1,6 @@
 # The 3D stage behind every menu and run screen: one world, one camera, one scene at a time.
 # show(name, data) builds a scene: title (a real battle, fought behind the menu: menu_battle.gd), war (the war table for the loadout), spoils (rewards on pedestals), market (Wayfarer's Market stalls),
-# event (a stone circle), anvil (the Tempering Anvil's forge), end (a fallen tower and the winner's banners).
+# event (a stone circle), anvil (the forge), end (a fallen tower and the winner's banners).
 # Scenes reuse the battle view's painted kit and props (godot/battle/), so menus and battles share one look.
 extends Node3D
 
@@ -459,7 +459,7 @@ func _event(d: Dictionary) -> void:
 	_trees(50, Rect2(-26, -26, 52, 44), func(x, z): return x * x + z * z > 80, 13, ["pine", "birch"])
 	set_view({"t": Vector3(4.2, -0.2, 0.0), "dist": 15.5, "el": 20.0, "az": 0.0, "sway": 0.0, "fitw": 1.6})
 
-# ANVIL: the forge of the Tempering Anvil (and the smith's events)
+# ANVIL: the Forge (and the smith's events)
 func _anvil(d: Dictionary) -> void:
 	_sky("#4a3326", 16, 40, 0.32, 0.9)
 	_ground(Vector2(80, 80), "#8f8372", "cobble", Vector2(30, 30))

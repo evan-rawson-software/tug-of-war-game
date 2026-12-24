@@ -435,7 +435,7 @@ static func _find(list: Array, ok: Callable) -> int:
 	return -1
 
 # where next: an anvil, then a market with crowns to spend, an event, a battle; elites only with every life left. A dare at the
-# Proving Ground that is worth it draws it from two stops away, and one that isn't is passed by
+# Challenge that is worth it draws it from two stops away, and one that isn't is passed by
 func way() -> Variant:
 	var held := Run.provingDare(run)
 	var drawn := held != "" and dare_worth(held) > 0
@@ -446,7 +446,7 @@ func way() -> Variant:
 			"shop": return 2.5 if run.crowns >= 50 else 1.0
 			"event":
 				var n: Dictionary = Run.node(run, id)
-				if n.has("dare"): return 3.1 if dare_worth(n.dare) > 0 else 0.5   # the Proving Ground: to it, or around it
+				if n.has("dare"): return 3.1 if dare_worth(n.dare) > 0 else 0.5   # the Challenge: to it, or around it
 				return 2.0
 			"battle": return 1.0
 			"elite": return 0.8 if run.lives >= 3 else 0.0

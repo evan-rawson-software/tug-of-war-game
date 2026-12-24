@@ -269,6 +269,21 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Out of the Ashes | at half life, fire takes both armies and he comes out to fight. Kill him to win. | at 50% tower health, all units die and the boss comes out to fight. Kill him to win. |
 | Ashfall | the fire also burns the best building of each base and pays back its gold. | when he comes out, each side loses the building that did the most damage and gets its gold back. |
 
+## Names
+
+| Where | Before | After |
+|---|---|---|
+| Upgrade stop | Tempering Anvil | Forge |
+| Rest stop | Vigil Fire | Camp |
+| Challenge stop | Proving Ground | Challenge |
+| Roll, 1 of 7 | Cracked | Bad |
+| Roll, 2 of 7 | Dull | Poor |
+| Roll, 3 of 7 | Fair | Average |
+| Roll, 4 of 7 | Fine | Good |
+| Roll, 5 of 7 | Choice | Great |
+| Roll, 6 of 7 | Masterful | Superb |
+| Roll, 7 of 7 | Flawless | Perfect |
+
 ## Statuses on a unit
 
 | Where | Before | After |

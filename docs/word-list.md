@@ -36,6 +36,8 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button) |
 | deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
+| Forge, Camp, Challenge | the map's upgrade stop, rest stop and named challenge | Tempering Anvil, Vigil Fire, Proving Ground |
+| Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | bonus | what 2, 4 or 6 different buildings of a faction or element give | trait, tag |
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |

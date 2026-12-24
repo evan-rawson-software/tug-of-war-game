@@ -194,7 +194,7 @@ func picking() -> void:
 	s._set_view(minf(700, w)); main.show_screen("map", {}, true); await frames(2); s = main.screen
 	ok(s._view == minf(700, w), "the same map drawn again stays where it was")
 
-# the Proving Ground's pop-up leaves the ways to it and on from it clear (it once stood on two of the three stops that led there)
+# the Challenge's pop-up leaves the ways to it and on from it clear (it once stood on two of the three stops that led there)
 func proving() -> void:
 	var covered := 0
 	var road := 0
@@ -210,7 +210,7 @@ func proving() -> void:
 				if r.x != id and r.y != id: continue
 				if m.card.intersects(m.stop_rect(r.y if r.x == id else r.x)): covered += 1
 				for p in m._roads[r]: if m.card.has_point(m._xf * p): road += 1
-	ok(n >= 8 and covered <= 2 and road <= 16, "over %d Proving Grounds the pop-ups hide %d stops joined to them and %d steps of road" % [n, covered, road])
+	ok(n >= 8 and covered <= 2 and road <= 16, "over %d Challenges the pop-ups hide %d stops joined to them and %d steps of road" % [n, covered, road])
 
 func other_runs() -> void:
 	# a run saved before the camp stood in front of the mid-run boss: that floor taken out

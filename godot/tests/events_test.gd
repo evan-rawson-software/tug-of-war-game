@@ -83,7 +83,7 @@ func _switches() -> bool:
 	w.merge(was, true)
 	return true
 
-# takes the Proving Ground off a map, for tests about the other events
+# takes the Challenge off a map, for tests about the other events
 func plain(r: Dictionary) -> Dictionary:
 	for row in r.map.floors:
 		for n in row: n.erase("dare")
@@ -327,7 +327,7 @@ func _star() -> bool:
 	ok(not Run.starOpen(r), "a deck of nothing but Aether has none")
 	Run.addToPool(r, "c_spire")
 	ok(Sim.sings(GD.DEF.c_spire) and not Run.starOpen(r), "the Singing Spire has your tower's element")
-	# how often: once a run, before a boss and beside a dare too, never at the Proving Ground, and not at all with weight 0
+	# how often: once a run, before a boss and beside a dare too, never at the Challenge, and not at all with weight 0
 	for f in [4, 7]:
 		r = star_deck(22)
 		r.at = r.map.floors[f][0].id
@@ -350,7 +350,7 @@ func _star() -> bool:
 		for row in r.map.floors:
 			for n in row:
 				if n.has("dare"): r.at = n.id
-		ok(Run.makeEvent(r).kind == "bargain", "the Proving Ground keeps its dare")
+		ok(Run.makeEvent(r).kind == "bargain", "the Challenge keeps its dare")
 	S.weight = was.weight
 	# taking it
 	r = star_deck(24)
@@ -502,7 +502,7 @@ func _saved() -> bool:
 	return true
 
 # the numbers a dare's words say are the rules'
-# the Proving Ground: one dare between the two bosses that the map names from the start, with a road to it and one around it
+# the Challenge: one dare between the two bosses that the map names from the start, with a road to it and one around it
 func _proving() -> bool:
 	var plan: Array = Run.CFG().floorPlan
 	var seen := {}
@@ -546,7 +546,7 @@ func _proving() -> bool:
 		r.at = r.map.floors[1][0].id
 		r.eventsMet = []
 		var ev := Run.makeEvent(r)
-		ok(ev.get("id", "") != kept, "that one waits at the Proving Ground")
+		ok(ev.get("id", "") != kept, "that one waits at the Challenge")
 	# a deck that can't take it gets another dare
 	r = fresh(11, ["u_shadow", "e_shadow"])
 	var at: Dictionary

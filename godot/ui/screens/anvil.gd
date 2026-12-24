@@ -1,4 +1,4 @@
-# The Tempering Anvil: one free upgrade; the chosen deck building's health and damage roll again, at a better colour
+# The Forge: one free upgrade; the chosen deck building's health and damage roll again, at a better colour
 # (reroll_window.gd shows how it came out). The forge in 3D with your buildings round it.
 extends "res://godot/ui/core/screen.gd"
 
