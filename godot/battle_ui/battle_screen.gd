@@ -147,6 +147,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 		for b in sd.placed: defs.append(b.def)
 	BM.prefetch(defs)
 	view.show_battle(ctl.st)
+	board.on_land(view.field)
 	view.units.selected = -1
 	board.clear_models()
 	board.sync()
