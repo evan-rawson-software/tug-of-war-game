@@ -108,6 +108,6 @@ func _end(n: int, you: float, foe: float, said: String) -> void:
 	for l in [hud.banner_sub, hud.round_sub]: ok(l.text == "Tower health: " + said, l.text)
 	ok(not hud.last_chip.visible, "no warning once it's over")
 	var r: Dictionary = ctl.report()
-	ok(r.beat == ("" if won else "Time ran out. The enemy tower had the higher health %.") and r.beat_short == ("" if won else "Time ran out"), "the report: " + r.beat)
+	ok(r.beat == ("" if won else "Time ran out. The enemy tower had more health left.") and r.beat_short == ("" if won else "Time ran out"), "the report: " + r.beat)
 	if not won: _reasons()
 	await frames(2)

@@ -24,6 +24,7 @@ func run() -> bool:
 	if part != "cases":
 		for n in [2, 3, 4]: await _day_after_day(n, 40 + n)
 	if part != "teams":
+		_where()
 		await _who_may_come()
 		await _friend_goes_first()
 		await _host_drops()
@@ -229,6 +230,19 @@ func _who_may_come() -> void:
 	await _play(h, func(): return h.saved_at.size() > 0)
 	ok(_saved().size() == 2 and _saved().any(func(x): return x.id == id), "a new run is a second save: %s" % [_saved().size()])
 	h.leave()
+
+# ---- what the question before leaving says ----
+func _where() -> void:
+	var s := Session.new()
+	for x in [[[2, "vote"], 2, "vote", "here"], [[2, "vote"], 3, "battle", "battle"], [[2, "vote"], 3, "loadout", "battle"], [[2, "vote"], 3, "prep", "stop"],
+			[[2, "prep"], 2, "vote", "rewards"], [[2, "prep"], 3, "battle", "rewards"],
+			[[2, "vote"], 3, "vote", "earlier"], [[2, "vote"], 4, "battle", "earlier"], [[2, "vote"], 4, "prep", "earlier"],   # somebody left at stop 3, so it wasn't saved
+			[[], 3, "battle", ""], [[2, "prep"], 2, "over", ""]]:
+		s.saved_at = x[0]
+		s.view = {"visited": range(x[1]), "coop": {"phase": x[2]}}
+		ok(s.would_resume() == x[3], "saved at %s, now %s in %s: %s" % [x[0], x[1], x[2], s.would_resume()])
+		ok(x[3] in ["", "here"] or load("res://godot/ui/screens/pause.gd").WHERE.has(x[3]), "and it has words")
+	s.free()
 
 # ---- a friend who says goodbye before the others ----
 func _friend_goes_first() -> void:

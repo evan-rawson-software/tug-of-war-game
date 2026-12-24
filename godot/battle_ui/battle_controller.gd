@@ -1434,7 +1434,7 @@ func _what_beat(erows: Array) -> Array:
 	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
 	var why := _reason(erows)
 	if not st.timeUp: return why
-	if why[0] == "": return ["Time ran out. The enemy tower had the higher health %.", "Time ran out"]
+	if why[0] == "": return ["Time ran out. The enemy tower had more health left.", "Time ran out"]
 	return ["Time ran out. " + why[0], why[1].replace("Beaten by", "Out of time against")]
 
 # out of time there may be none (["", ""]): no enemy building did damage
