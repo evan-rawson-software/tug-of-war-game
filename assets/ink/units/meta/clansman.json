@@ -1,0 +1,78 @@
+{
+ "slug": "clansman",
+ "hit": 9,
+ "abilityHit": 20,
+ "actions": {
+  "idle": 48,
+  "walk": 20,
+  "attack": 22,
+  "ability": 32,
+  "die": 46
+ },
+ "tier": 0,
+ "element": "Storm",
+ "groups": {
+  "base": 10774,
+  "W_0": 260,
+  "E_Fire_0": 548,
+  "E_Fire_1": 988,
+  "E_Fire_2": 940,
+  "E_Frost_0": 424,
+  "E_Frost_1": 440,
+  "E_Frost_2": 400,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1464,
+  "E_Storm_2": 680,
+  "E_Earth_0": 300,
+  "E_Earth_1": 836,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 904,
+  "E_Shadow_2": 920,
+  "E_Light_0": 576,
+  "E_Light_1": 936,
+  "E_Light_2": 920,
+  "E_Aether_0": 127,
+  "E_Aether_1": 223,
+  "E_Aether_2": 254
+ },
+ "top": 2.203,
+ "mounts": {},
+ "tris": [
+  11298,
+  12762,
+  13442
+ ],
+ "light": [
+  3264,
+  3734,
+  3966
+ ],
+ "palette": {
+  "skin": [
+   "#93a552",
+   "#5a6c33",
+   "#29331f"
+  ],
+  "skinD": [
+   "#66783a",
+   "#3f4f29",
+   "#1d251a"
+  ],
+  "hair": [
+   "#4a4152",
+   "#2a2433",
+   "#14111d"
+  ],
+  "own": [
+   "#c4b8a8",
+   "#7f7268",
+   "#33292c"
+  ],
+  "ownD": [
+   "#6a5f5c",
+   "#443b3e",
+   "#1f1a1f"
+  ]
+ }
+}

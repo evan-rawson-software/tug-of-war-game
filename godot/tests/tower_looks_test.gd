@@ -1,6 +1,6 @@
 # How the great towers look (godot/battle/battle_tower.gd): the level a tower is drawn at, the stage of damage at each fifth of its
 # life, that an upgrade alone never breaks it, the last boss's empty tower and the fall; and that every model file holds its six
-# stages. The drawing runs with no screen here: this checks what is shown, not how it looks.
+# stages, Warband's and Ink Legend's (with its crystal, ring, studs, flame and each element's growths). The drawing runs with no screen here: this checks what is shown, not how it looks.
 extends "res://godot/tests/test.gd"
 
 const Tower := preload("res://godot/battle/battle_tower.gd")
@@ -8,6 +8,7 @@ const Field := preload("res://godot/battle/battle_field.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 
 var st: Dictionary
 var field
@@ -16,6 +17,7 @@ var t := 0.0
 
 func run() -> bool:
 	_files()
+	_ink_files()
 	_levels()
 	_stages()
 	field = Field.new(); fx = Fx.new()
@@ -56,6 +58,34 @@ func _files() -> void:
 			if lv > 0 and d < 5: ok(box.end.y > Tower.model(lv - 1).mesh[d].get_aabb().end.y, "it stands taller than the level before" + at)
 			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump" + at)
 	ok(BM.failed.is_empty() or not BM.failed.keys().any(func(k): return "tower" in k), "no tower file failed")
+
+func _ink_files() -> void:
+	var sun := {}
+	for lv in Tower.LEVELS:
+		var M := Tower.ink_model(lv)
+		if M.is_empty(): ok(false, "ink tower_%d.glb, its meta json or bits.glb doesn't load" % lv); continue
+		ok(M.mesh.size() == 6 and M.states.size() == 6 and M.sun.size() == 6, "ink level %d has its six stages" % lv)
+		for d in 6:
+			var at := " (ink level %d, stage %d)" % [lv, d]
+			var box: AABB = M.mesh[d].get_aabb(); var old: AABB = Tower.model(lv).mesh[d].get_aabb() if not Tower.model(lv).is_empty() else box
+			ok(box.position.y > -0.6 and box.position.y < 0.3 and box.size.x < 7.1 and box.size.z < 7.5, "it stands on its own ground, %s" % box + at)
+			ok(M.mesh[d].get_surface_count() == 1, "one mesh of one surface" + at)
+			var a: Array = M.mesh[d].surface_get_arrays(0)
+			for q in [Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV]: ok(a[q] != null, "what its colours and lines are made from (array %d)" % q + at)
+			var team := false
+			for uv in a[Mesh.ARRAY_TEX_UV]: if int(uv.x * 32) in [3, 13]: team = true; break
+			ok(team, "it shows its side's cloth" + at)
+			var s: Dictionary = M.states[d]
+			ok(s.gem.size() == 3 and s.fires.all(func(f): return f.size() == 4) and s.torches.size() == (2 if d < 4 else 0), "its points" + at)
+			ok((d < 2) == s.smokes.is_empty() and (d < 3) == s.fires.is_empty(), "it smokes from stage 2 and burns from 3" + at)
+			ok(M.sun[d][0] != Ink._dark() and not sun.has(M.sun[d][0]), "a picture of its own shadow" + at)
+			sun[M.sun[d][0]] = true
+			if lv > 0 and d < 5: ok(box.end.y > Tower.ink_model(lv - 1).mesh[d].get_aabb().end.y, "it stands taller than the level before" + at)
+			if d == 5: ok(box.end.y < M.gem * 0.6, "fallen, it is a stump" + at)
+			else: ok(absf(box.end.y / old.end.y - 1.0) < 0.25, "about as tall as the Warband one (%.1f m, %.1f)" % [box.end.y, old.end.y] + at)
+	var B := Tower.ink_bits()
+	for p in ["crystal", "ring", "shard", "stud", "stone", "flame"]: ok(B.get(p) is Mesh, "the ink towers' " + p)
+	for e in Ink.ELEMENTS: for lv in [5, 6]: ok(B.get("E_%s_%d" % [e, lv]) is Mesh, "what %s grows round an ink tower at level %d" % [e, lv])
 
 func _levels() -> void:
 	battle()
@@ -144,23 +174,44 @@ func _the_last_boss() -> void:
 func _colours() -> void:
 	battle(); draw()
 	var tw = field.towers[0]
-	var cloth := func() -> Color:
-		for k in tw.body.mesh.get_surface_count():
-			var m = tw.body.get_surface_override_material(k)
-			if m is ShaderMaterial and m.get_shader_parameter("kind") == 1: var c: Vector3 = m.get_shader_parameter("col"); return Color(c.x, c.y, c.z)
-		return Color.BLACK
-	ok(cloth.call().is_equal_approx(Color(L.TEAMS[0].main)), "its side's cloth")
-	field.set_teams(["#2f7fd8", "#e39400"])
-	ok(cloth.call().is_equal_approx(Color("#2f7fd8")), "the colourblind-safe cloth at once")
-	field.set_teams([L.TEAMS[0].main, L.TEAMS[1].main])
-	st.sides[0].towerEl = "Fire"; draw()
-	ok(tw._gem_mat.albedo_color.is_equal_approx(Color("#ff7a1e")), "the element it took colours the crystal")
-	st.sides[0].towerEl = ""; draw()
-	ok(tw._gem_mat.albedo_color.is_equal_approx(Color(L.TEAMS[0].glow)), "and with none it has its side's colour")
 	var gs = root.get_node_or_null("GameSettings")
+	ok(gs != null, "the settings, which name the art set")
 	if gs == null: return
 	var art = gs.debug.art_set
-	for a in ["classic", "warband"]:
-		gs.debug.art_set = a; field.refresh_art()
-		if BM.art() == a: ok(tw._art == a and tw.body.mesh != null, "the %s art at once" % a)
+	for a in ["classic", "warband", "ink"]:
+		gs.debug.art_set = a; field.refresh_art(); draw()
+		ok(BM.art() == a and tw._art == a and tw.body.mesh != null, "the %s art at once" % a)
+		if a != "classic": _painted(tw, a)
 	gs.debug.art_set = art; field.refresh_art()
+
+# the colour of the cloth on a tower's walls: of the part painted as cloth (Warband), of the one material's team colour (Ink Legend)
+func _cloth(tw) -> Color:
+	for k in tw.body.mesh.get_surface_count():
+		var m = tw.body.get_surface_override_material(k)
+		if not m is ShaderMaterial: continue
+		var c = m.get_shader_parameter("team") if tw._art == "ink" else (m.get_shader_parameter("col") if m.get_shader_parameter("kind") == 1 else null)
+		if c != null: return Color(c.x, c.y, c.z)
+	return Color.BLACK
+
+func _gem(tw) -> Color:
+	if tw._art != "ink": return tw._gem_mat.albedo_color
+	var c: Vector3 = tw.crystal.material_override.get_shader_parameter("md"); return Color(c.x, c.y, c.z)
+
+func _painted(tw, art: String) -> void:
+	var ink := art == "ink"; var foe = field.towers[1]
+	ok(_cloth(tw).is_equal_approx(Color(Ink.TEAMS[0][0] if ink else L.TEAMS[0].main)), "%s: its side's cloth" % art)
+	ok(_cloth(foe).is_equal_approx(Color(Ink.TEAMS[1][0] if ink else L.TEAMS[1].main)), "%s: the enemy's cloth" % art)
+	field.set_teams(["#2f7fd8", "#e39400"])
+	ok(_cloth(tw).is_equal_approx(Color(Ink.TEAMS[0][0] if ink else "#2f7fd8")), "%s: the colourblind-safe cloth at once" % art)
+	ok(_cloth(foe).is_equal_approx(Color(Ink.TEAMS[2][0] if ink else "#e39400")), "%s: and the enemy's" % art)
+	field.set_teams([L.TEAMS[0].main, L.TEAMS[1].main])
+	ok(_cloth(foe).is_equal_approx(Color(Ink.TEAMS[1][0] if ink else L.TEAMS[1].main)), "%s: and back" % art)
+	st.sides[0].towerEl = "Fire"; draw()
+	ok(_gem(tw).is_equal_approx(Color("#ff7a1e")), "%s: the element it took colours the crystal" % art)
+	if ink:
+		ok(tw.body.get_surface_override_material(0).get_shader_parameter("el") == Ink._v(Ink.ECOL.Fire), "ink: and its windows")
+		for n in 6: st.sides[0].gold = 1e6; Sim.upgradeTower(st, 0)
+		draw(); ok(tw.level == 6 and tw._growth.visible and tw._growth.mesh == Tower.ink_bits().E_Fire_6, "ink: and grows round the spire of a great tower")
+	st.sides[0].towerEl = ""; draw()
+	ok(_gem(tw).is_equal_approx(Color(Tower.INK_GEM[0][1] if ink else L.TEAMS[0].glow)), "%s: and with none it has its side's colour" % art)
+	ok(not tw._growth.visible, "%s: nothing grows on a tower without an element" % art)

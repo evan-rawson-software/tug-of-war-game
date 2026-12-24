@@ -21,6 +21,8 @@ GameAudio="*res://godot/ui/core/game_audio.gd"
 
 [rendering]
 
+anti_aliasing/quality/msaa_3d=2
+
 textures/canvas_textures/default_texture_filter=1
 
 [display]
@@ -99,4 +101,15 @@ tow_look_y={
 tow_speed={
 "deadzone": 0.5,
 "events": [Object(InputEventJoypadMotion,"resource_local_to_scene":false,"resource_name":"","device":-1,"axis":5,"axis_value":1.0,"script":null), Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":0,"physical_keycode":84,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)]
+}
+
+[shader_globals]
+
+ink_tone={
+"type": "vec4",
+"value": Vector4(0.95, 1.6, 1.16, 1.1)
+}
+ink_tone_map={
+"type": "vec4",
+"value": Vector4(0.92, 1.6, 1, 1)
 }

@@ -271,6 +271,7 @@ func _enemy_board() -> Control:
 	var cam := Camera3D.new(); cam.fov = 30; _sub.add_child(cam)
 	cam.look_at_from_position(Vector3(-2.0, 11.5, 12.5), Vector3(-0.8, 0.3, 0.7))
 	cam.current = true
+	Board.BM.Ink.grade(env, cam, Board.BM.art() == "ink")
 	frame.add_child(svc)
 	return frame
 

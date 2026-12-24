@@ -1,0 +1,83 @@
+{
+ "slug": "earthshaker",
+ "hit": 13,
+ "abilityHit": 22,
+ "actions": {
+  "idle": 64,
+  "walk": 28,
+  "attack": 32,
+  "ability": 40,
+  "die": 52
+ },
+ "tier": 2,
+ "element": "Earth",
+ "groups": {
+  "base": 12812,
+  "W_0": 168,
+  "E_Fire_0": 692,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Frost_0": 668,
+  "E_Frost_1": 380,
+  "E_Frost_2": 400,
+  "E_Storm_0": 588,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 588,
+  "E_Earth_0": 428,
+  "E_Earth_1": 836,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 628,
+  "E_Shadow_1": 824,
+  "E_Shadow_2": 920,
+  "E_Light_0": 832,
+  "E_Light_1": 876,
+  "E_Light_2": 920,
+  "E_Aether_0": 138,
+  "E_Aether_1": 190,
+  "E_Aether_2": 254
+ },
+ "top": 3.17,
+ "mounts": {},
+ "tris": [
+  13240,
+  14076,
+  14868
+ ],
+ "light": [
+  3904,
+  4170,
+  4422
+ ],
+ "palette": {
+  "hair": [
+   "#a96b4c",
+   "#6c3e36",
+   "#2a181f"
+  ],
+  "skin": [
+   "#d99a78",
+   "#94533f",
+   "#3c1f28"
+  ],
+  "stone": [
+   "#a29a9f",
+   "#68606f",
+   "#2b2534"
+  ],
+  "ownD": [
+   "#565870",
+   "#34344a",
+   "#171522"
+  ],
+  "own": [
+   "#7d5a4a",
+   "#4d3533",
+   "#21171e"
+  ],
+  "bone": [
+   "#f3e8c9",
+   "#b9a68c",
+   "#594a55"
+  ]
+ }
+}

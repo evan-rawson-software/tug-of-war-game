@@ -1,11 +1,12 @@
 # Pictures of the towers: how they grow with each upgrade and break as their life falls, in the battle's own light and
 # seen from the lane's camera angle.
+# With --art=ink the sheets show the battle's own tower with all it moves: --element Fire (or all: the seven in turn), --studs.
 #   xvfb-run -a -s "-screen 0 2400x1400x24" godot --path . --rendering-driver opengl3 res://godot/battle/tools/tower_shots.tscn -- --out <dir> --mode <mode>
-#         [--art=warband|classic] [--side 0 (yours) | 1 (the enemy's)] [--size 2000x700] [--el 40] [--safe]
+#         [--art=warband|classic|ink] [--side 0 (yours) | 1 (the enemy's)] [--size 2000x700] [--el 40] [--safe]
 # stages: one level's six states in a row (--level 3).   levels: the seven levels, whole (--state 0).
 # grid:   levels 0, 2, 4 and 6 (--levels 0,2,4,6) against the six states.
 # battle: the real battle from the battle camera, for each of --stages 5,1 0.8,0.6,...: --you and --foe are level,life
-#         (--foe 3,0.35), --t battle seconds first, --zoom, --at you|foe (centre on that tower); --name the file's.
+#         (--foe 3,0.35), --t battle seconds first, --zoom, --at you|foe (centre on that tower), --land <a battlefield of godot/battle/lands>; --name the file's.
 # clip:   frames of a real battle (--fps 30) while the --at tower's life steps down: --life 0.9,0.75,0.55,0.35,0.15,0 with
 #         --hold seconds on each; --level its level. Then:  ffmpeg -framerate 30 -i <dir>/f_%04d.png -pix_fmt yuv420p clip.mp4
 extends Node
@@ -19,6 +20,7 @@ const BM := preload("res://godot/battle_ui/building_models.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const Classic := preload("res://godot/battle/classic_tower.gd")
 const View := preload("res://godot/battle/battle_view.tscn")
+const Looks := preload("res://godot/battle/unit_looks.gd")
 const STATES := ["Whole", "80%", "60%", "40%", "20%", "Fallen"]
 const STAND := Vector3(0, 0, 60)       # open grass, away from the lane
 
@@ -140,6 +142,7 @@ func _label(text: String, at: Vector2, size: int, centre: bool) -> void:
 # one tower as the lane draws it: its mesh, torches and fires, smoke as it hangs, and the crystal
 func _tower(pos: Vector3, side: int, lv: int, d: int) -> void:
 	var T: Dictionary = L.TEAMS[side].duplicate(); T.main = view.field.teams[side]
+	if a["--art"] == "ink": _whole(pos, side, lv, d, T); return
 	var n := Node3D.new(); n.position = pos
 	n.transform = Transform3D(Basis.from_euler(Vector3(0, PI / 2 if side == 0 else -PI / 2, 0)).scaled(Vector3.ONE * 0.8), pos)
 	add_child(n)
@@ -152,6 +155,18 @@ func _tower(pos: Vector3, side: int, lv: int, d: int) -> void:
 		var s: float = [0.85, 1.0, 1.1, 1.3, 1.45, 1.6, 1.9][lv]
 		c.mesh = oct; c.scale = Vector3(1, 1.55, 1) * s; c.position = o.gem; c.material_override = _plain(Color(T.glow))
 		n.add_child(c)
+
+# Ink Legend: the tower of the battle itself, with all it moves. --element Fire: the one it has taken
+var _n := 0
+func _whole(pos: Vector3, side: int, lv: int, d: int, T: Dictionary) -> void:
+	var tw = Tower.new(side, T, view.field._flame_mesh, view.field._flame_mats); add_child(tw); tw.position = pos
+	if a.has("--element"): tw.element_col = Looks.ECOL[["Fire", "Frost", "Storm", "Earth", "Shadow", "Light", "Aether"][_n % 7] if a["--element"] == "all" else a["--element"]]
+	_n += 1
+	tw._wear(lv, d); tw._gem_at = tw._gem; tw._smoke_t = 1e9
+	var up := maxi(0, lv) if a.has("--studs") else 0
+	tw._studs.visible = d < 5 and up > 0; tw._studs.multimesh.visible_instance_count = up
+	tw._gem_moves(0.0, 1.3, view.fx); tw._burn(0.0, 1.3, view.fx)
+	print("tower %d stage %d: %.2f ms" % [lv, d, tw.swap_usec / 1000.0])
 
 func _flame(n: Node3D, p: Vector3, s: float) -> void:
 	for j in 2:
@@ -167,6 +182,7 @@ func _plain(c: Color) -> Material:
 func _start(t: float) -> void:
 	sc = Trace.scenario(int(a.get("--seed", "3")))
 	st = Sim.newBattle(sc.pool, Sim.rollEnemy(int(a.get("--seed", "3"))), sc.opts.duplicate(true))
+	if a.has("--land"): st.enemy.land = a["--land"]
 	Trace.bot(st, sc.r, sc.pool); Sim.startRound(st)
 	view.set_base_box(view.camera.base_box)
 	view.show_battle(st)
@@ -184,6 +200,7 @@ func _hurt(i: int, lv: int, life: float) -> void:
 	s.towerHp = s.towerMaxHp * life
 
 func _look() -> void:
+	if a.has("--element"): for i in 2: st.sides[i].towerEl = a["--element"]
 	view.camera.zoom = float(a["--zoom"])
 	if float(a["--zoom"]) < 1.0: view.camera.centre_on(Vector3(L.TOWER_X[0 if a["--at"] == "you" else 1], 0, 0) + Vector3(1.6, 0, -1.2) * float(a.get("--lift", "2.6")))
 	view.camera.snap()

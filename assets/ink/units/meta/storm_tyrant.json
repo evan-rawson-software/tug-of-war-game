@@ -1,0 +1,73 @@
+{
+ "slug": "storm_tyrant",
+ "hit": 10,
+ "abilityHit": 16,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 26,
+  "ability": 38,
+  "die": 56
+ },
+ "tier": 2,
+ "element": "Storm",
+ "groups": {
+  "base": 14296,
+  "W_0": 140,
+  "E_Fire_0": 548,
+  "E_Fire_1": 728,
+  "E_Fire_2": 940,
+  "E_Frost_0": 424,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Storm_0": 524,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Earth_0": 300,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 468,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Light_0": 576,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Aether_0": 127,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254
+ },
+ "top": 2.83,
+ "mounts": {},
+ "tris": [
+  14820,
+  16088,
+  16676
+ ],
+ "light": [
+  5498,
+  6632,
+  7130
+ ],
+ "palette": {
+  "skin": [
+   "#a2708c",
+   "#653f62",
+   "#28142f"
+  ],
+  "skinD": [
+   "#4a4060",
+   "#2a233d",
+   "#110d1b"
+  ],
+  "own": [
+   "#4d466e",
+   "#2d2748",
+   "#120f20"
+  ],
+  "hide": [
+   "#5d3b60",
+   "#382040",
+   "#180d20"
+  ]
+ }
+}

@@ -1,0 +1,97 @@
+{
+ "slug": "nightblade",
+ "hit": 9,
+ "abilityHit": 20,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 26,
+  "ability": 31,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Shadow",
+ "groups": {
+  "base": 10472,
+  "blade_good": 240,
+  "blade_worn": 168,
+  "E_Shadow_0": 540,
+  "E_Shadow_1": 956,
+  "E_Shadow_2": 1056,
+  "W_0": 216,
+  "E_Fire_0": 464,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Fire_blade": 816,
+  "E_Frost_0": 404,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Frost_blade": 216,
+  "E_Storm_0": 352,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 588,
+  "E_Storm_blade": 304,
+  "E_Earth_0": 276,
+  "E_Earth_1": 792,
+  "E_Earth_2": 792,
+  "E_Earth_blade": 376,
+  "E_Shadow_blade": 496,
+  "E_Light_0": 556,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Light_blade": 280,
+  "E_Aether_0": 125,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254,
+  "E_Aether_blade": 138
+ },
+ "top": 2.005,
+ "mounts": {},
+ "tris": [
+  11252,
+  12208,
+  13520
+ ],
+ "light": [
+  4500,
+  5120,
+  6104
+ ],
+ "palette": {
+  "own": [
+   "#eceaf4",
+   "#a49bc4",
+   "#3a2f5c"
+  ],
+  "cloth": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "clothD": [
+   "#4b3a6e",
+   "#2d2149",
+   "#150f28"
+  ],
+  "hide": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "skin": [
+   "#cbb9ee",
+   "#8d74c6",
+   "#3b2a66"
+  ],
+  "skinD": [
+   "#9a7fcf",
+   "#66499c",
+   "#2c1d50"
+  ],
+  "hair": [
+   "#f6f3ff",
+   "#b3a6d6",
+   "#4a3b74"
+  ]
+ }
+}

@@ -1,0 +1,73 @@
+{
+ "slug": "cobblekin",
+ "hit": 9,
+ "abilityHit": 10,
+ "actions": {
+  "idle": 60,
+  "walk": 16,
+  "attack": 24,
+  "ability": 18,
+  "die": 42
+ },
+ "tier": 0,
+ "element": "Earth",
+ "groups": {
+  "base": 6924,
+  "W_0": 188,
+  "E_Fire_0": 732,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Frost_0": 708,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Storm_0": 628,
+  "E_Storm_1": 1352,
+  "E_Storm_2": 588,
+  "E_Earth_0": 380,
+  "E_Earth_1": 968,
+  "E_Earth_2": 1144,
+  "E_Shadow_0": 668,
+  "E_Shadow_1": 776,
+  "E_Shadow_2": 920,
+  "E_Light_0": 872,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Aether_0": 178,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254
+ },
+ "top": 1.47,
+ "mounts": {},
+ "tris": [
+  7304,
+  8272,
+  9416
+ ],
+ "light": [
+  3382,
+  3866,
+  4438
+ ],
+ "palette": {
+  "stone": [
+   "#cfcad3",
+   "#8b8599",
+   "#332d40"
+  ],
+  "own": [
+   "#7d7489",
+   "#4b4459",
+   "#1c1826"
+  ],
+  "leaf": [
+   "#8db83e",
+   "#4c7a34",
+   "#1f3a2a"
+  ],
+  "iron": [
+   "#62667e",
+   "#393a50",
+   "#17151f"
+  ]
+ }
+}

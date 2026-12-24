@@ -1,0 +1,68 @@
+{
+ "slug": "stormcrow",
+ "hit": 8,
+ "abilityHit": 13,
+ "actions": {
+  "idle": 40,
+  "walk": 16,
+  "attack": 22,
+  "ability": 28,
+  "die": 44
+ },
+ "tier": 1,
+ "element": "Storm",
+ "groups": {
+  "base": 7492,
+  "W_0": 112,
+  "E_Fire_0": 568,
+  "E_Fire_1": 884,
+  "E_Fire_2": 544,
+  "E_Frost_0": 444,
+  "E_Frost_1": 420,
+  "E_Frost_2": 200,
+  "E_Storm_0": 616,
+  "E_Storm_1": 1496,
+  "E_Storm_2": 336,
+  "E_Earth_0": 320,
+  "E_Earth_1": 792,
+  "E_Earth_2": 440,
+  "E_Shadow_0": 488,
+  "E_Shadow_1": 776,
+  "E_Shadow_2": 440,
+  "E_Light_0": 596,
+  "E_Light_1": 916,
+  "E_Light_2": 600,
+  "E_Aether_0": 147,
+  "E_Aether_1": 212,
+  "E_Aether_2": 126
+ },
+ "top": 2.715,
+ "mounts": {},
+ "tris": [
+  8108,
+  9604,
+  9940
+ ],
+ "light": [
+  4122,
+  5140,
+  5408
+ ],
+ "palette": {
+  "own": [
+   "#544d6e",
+   "#322c48",
+   "#14101f"
+  ],
+  "ownD": [
+   "#8b83a6",
+   "#5a5275",
+   "#241f36"
+  ],
+  "hair": [
+   "#e2b45c",
+   "#96602c",
+   "#3c2024"
+  ]
+ }
+}

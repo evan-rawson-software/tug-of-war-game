@@ -4,11 +4,16 @@
 # every unit at its own attack speed. The seven Classic units whose abilities have a body move have a fifth clip, 'ability', short,
 # with finite poses and no foot through the ground. The same checks run on every Warband model in assets/units/v2/ (the second art
 # set; see docs/art-sets.md), with its meta json, its optional fifth action (ability) and its own hit frame.
+# Ink Legend (docs/ink-legend.md): every unit has its full and its light model there too, with the clips, their lengths and the key frames of
+# its Warband one, a body, and what each element grows on it at each level; a look is one mesh for all who wear it; and each thing a look
+# shows (element, level, finish, rarity, side) changes something in it.
 # Arguments: -- list     prints a line for each model
 # TOW_UNITS_DIR in the environment: check another copy of assets/units (a scratch tree, while models are being made)
 extends "res://godot/tests/test.gd"
 
 const BU := preload("res://godot/battle/battle_units.gd")
+const Ink := preload("res://godot/ink/ink.gd")
+const BM := preload("res://godot/battle_ui/building_models.gd")
 const FPS := 24.0
 const ACTIONS := ["idle", "walk", "attack", "die"]
 # the bones of what a unit holds or carries, by how their names begin; and the units whose many parts need a bigger light copy
@@ -68,12 +73,13 @@ func run() -> bool:
 		elif _warband(s): ready += 1
 	print("Warband models: %d of %d units ready (the rest draw their Classic model)" % [ready, units.size()])
 	bu.free()
+	if dir == "res://assets/units": _ink()
 	return true
 
 # a champion (the Champion's Dais) is its unit's own model made bigger: clearly so, on the ground, and its blow on the same frame
-func _champions() -> void:
+func _champions(art := "warband") -> void:
 	GD.ensure()
-	bu.art_set = "warband"
+	bu.art_set = art
 	for name in ["Pikeman", "Grunt", "Thunder Rider", "Frostwing", "Ironhide", "Dawn Cannon"]:
 		var b: Dictionary = GD.BUILDINGS.filter(func(x): return x.get("unit") != null and x.unit.name == name)[0]
 		var k: BU.Kind = bu.kind(bu.slug_of(b.unit))
@@ -291,11 +297,14 @@ func _timing(who: String, slug: String, m: Model, hit: int) -> void:
 		var z := 0.0
 		for p in m.clips.idle.skin[0][foot] * PackedVector3Array(corners.values()): z += p.z
 		ok(corners.size() > 0 and z / corners.size() > at[foot].z, who + " does not face +Z (its feet point back)")
-	# timing: a unit in reach attacking at its own speed, ticked like the battle's drawing (60 a second): on the tick its
-	# cooldown runs out and the damage is dealt, the attack clip must be on its hit frame
 	var k := BU.Kind.new()
 	k.attack_len = m.clips.attack.dur
 	k.hit = minf(k.attack_len, hit / BU.FPS)
+	_beats(who, u, k)
+
+# timing: a unit in reach attacking at its own speed, ticked like the battle's drawing (60 a second): on the tick its
+# cooldown runs out and the damage is dealt, the attack clip must be on its hit frame
+func _beats(who: String, u: Dictionary, k: BU.Kind) -> void:
 	for ivl in [u.ivl, u.ivl / BU.HASTE, u.ivl * 1.5]:
 		var dt := 1.0 / 60
 		var play := dt * maxf(1, k.attack_len / (ivl * 0.8))   # how much of the clip goes by in a tick
@@ -320,6 +329,111 @@ func _timing(who: String, slug: String, m: Model, hit: int) -> void:
 		ok(jump == "", "%s: attack clip jumps at one attack every %.2f s, from %s" % [who, ivl, jump])
 		ok(off <= 1e-6, "%s: hit frame is %.3f s off the damage at one attack every %.2f s" % [who, off, ivl])
 		ok(k.attack_len / maxf(1, k.attack_len / (ivl * 0.8)) <= ivl, "%s: attack clip does not fit its interval, %.2f s" % [who, ivl])
+
+# ---------- Ink Legend ----------
+const INK_LIGHT := [5600, 7200]      # the light copy's triangles in its own element, at level 1 and level 10
+
+func _ink() -> void:
+	bu = BU.new()
+	_champions("ink")
+	for s in units:
+		var who: String = "Ink Legend " + s
+		var there := true
+		for p in [Ink.unit_path(s, true), Ink.unit_path(s, false), Ink.DIR + "units/meta/%s.json" % s]:
+			ok(FileAccess.file_exists(p), "%s: no %s" % [who, p])
+			if not FileAccess.file_exists(p): there = false
+		if not there: continue
+		var k: BU.Kind = bu.kind(s)
+		ok(k.art == "ink" and k.ink != null, who + " is not what the game draws")
+		if k.ink != null: _ink_unit(who, s, k)
+	bu.free()
+
+func _ink_unit(who: String, slug: String, k: BU.Kind) -> void:
+	var F := Ink.source(Ink.unit_path(slug, true)); var L: Ink.Source = k.ink
+	var J: Dictionary = L.meta; var own: String = J.get("element", ""); var tier := int(J.get("tier", -1))
+	ok(J.get("slug") == slug and own in Ink.ELEMENTS and tier in [0, 1, 2], who + ": its meta json is not its own")
+	for S in [F, L]: ink_groups(who + (" full" if S == F else " light"), S)
+	if not L.groups.has("base") or not F.groups.has("base"): return
+	# its triangles, in its own element
+	for i in 2:
+		var n: int = Ink.mesh(L, own, tier, i * 2, 1).surface_get_array_index_len(0) / 3
+		ok(n <= (BOSS_LIGHT[0] if slug == BOSS else INK_LIGHT[i]), "%s: light model has %d triangles at level %d" % [who, n, i * 9 + 1])
+	# it moves as its Warband model does: the same clips, as long, its blows on the same frames; the full and the light copy alike
+	var old: Node = (load(dir + "/v2/lod/%s.glb" % slug) as PackedScene).instantiate(); var o: AnimationPlayer = old.find_child("AnimationPlayer", true, false)
+	var was = JSON.parse_string(FileAccess.get_file_as_string(dir + "/v2/meta/%s.json" % slug))
+	for q in ["hit", "abilityHit", "slam", "roar"]: ok(J.get(q) == was.get(q), "%s: %s is on frame %s, not %s" % [who, q, J.get(q), was.get(q)])
+	var fn: Node = Ink.unit_scene(Ink.unit_path(slug, true))[0].instantiate(); var ln: Node = k.scene.instantiate()
+	var fa: AnimationPlayer = fn.find_child("AnimationPlayer", true, false); var la: AnimationPlayer = ln.find_child("AnimationPlayer", true, false)
+	for a in o.get_animation_list():
+		for ap in [fa, la]:
+			ok(ap.has_animation(a), "%s: no %s clip" % [who, a])
+			if ap.has_animation(a): ok(absf(ap.get_animation(a).length - o.get_animation(a).length) < 0.02, "%s: its %s clip runs %.2f s, not %.2f" % [who, a, ap.get_animation(a).length, o.get_animation(a).length])
+		if fa.has_animation(a) and la.has_animation(a): ok(_same_clip(fa.get_animation(a), la.get_animation(a)), "%s: the light copy's %s clip is not the full one's" % [who, a])
+	var fs: Skeleton3D = fn.find_child("Skeleton3D", true, false); var ls: Skeleton3D = ln.find_child("Skeleton3D", true, false)
+	ok(range(fs.get_bone_count()).all(func(b): return ls.find_bone(fs.get_bone_name(b)) >= 0), who + ": the light copy lacks a bone")
+	_beats(who, units[slug], k)
+	ok(not units[slug].kind in ["ranged", "siege"] or k.launch >= 0, who + " has no bone for its shots to leave from")
+	# it stands on the ground: all but what it holds (a great club leans into it), and what waits far under it for a clip (a cracked floor)
+	var m := Ink.mesh(L, own, tier, 0, 1); var low := INF
+	var at: PackedVector3Array = BM._posed(k.scene, m).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	var skin: Skin = (ln.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).skin
+	var bones: PackedInt32Array = m.surface_get_arrays(0)[Mesh.ARRAY_BONES]; var per := bones.size() / at.size()
+	var held := range(skin.get_bind_count()).map(func(b): return HELD.any(func(h): return String(skin.get_bind_name(b)).begins_with(h)))
+	for i in at.size(): if at[i].y > -3.0 and not held[bones[i * per]]: low = minf(low, at[i].y)
+	ok(units[slug].kind == "flying" or absf(low) <= 0.15, "%s does not stand on the ground (%.2f m)" % [who, low])
+	for n in [old, fn, ln]: n.free()
+	ink_looks(who, L, func(mi, team, el, t, lev, finish): Ink.wear(mi, L, team, el, t, lev, finish))
+
+static func _same_clip(a: Animation, b: Animation) -> bool:
+	if a.get_track_count() != b.get_track_count(): return false
+	for i in a.get_track_count():
+		var ty := a.track_get_type(i); var j := b.find_track(a.track_get_path(i), ty)
+		if j < 0: return false
+		for k in 7:
+			var t := a.length * k / 6.0
+			match ty:
+				Animation.TYPE_POSITION_3D: if a.position_track_interpolate(i, t).distance_to(b.position_track_interpolate(j, t)) > 0.01: return false
+				Animation.TYPE_ROTATION_3D: if a.rotation_track_interpolate(i, t).angle_to(b.rotation_track_interpolate(j, t)) > 0.02: return false
+	return true
+
+# (building_models_test.gd checks its models with these two as well)
+# a model has a body and what each element grows on it, each with all the shaders read
+func ink_groups(who: String, S: Ink.Source) -> void:
+	var need := ["base"]
+	for e in Ink.ELEMENTS: for l in 3: need.append("E_%s_%d" % [e, l])
+	for g in need: ok(S.groups.has(g), "%s: no %s" % [who, g])
+	for g in S.groups:
+		var a: Array = S.groups[g]
+		for q in [Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_INDEX]: ok(a[q] != null and a[q].size() > 0, "%s: its %s lacks what its colours or lines are made from (array %d)" % [who, g, q])
+		if a[Mesh.ARRAY_TEX_UV] != null: ok((a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[0].x >= 0.0 and (a[Mesh.ARRAY_TEX_UV] as PackedVector2Array)[0].x <= 1.0, "%s: %s has a colour the palette lacks" % [who, g])
+
+# one mesh and one material for all who share a look, and another of what should differ. wear(mesh instance, side, element, rarity, level, finish)
+func ink_looks(who: String, S: Ink.Source, wear: Callable) -> void:
+	var on := func(team: int, el: String, t: int, lev: int, finish: float) -> Array:
+		var mi := MeshInstance3D.new(); wear.call(mi, team, el, t, lev, finish)
+		var out := [mi.mesh, mi.material_override]; mi.free(); return out
+	var el: String = S.meta.element; var t := int(S.meta.tier); var other: String = "Fire" if el != "Fire" else "Frost"
+	var a: Array = on.call(0, el, t, 0, 1.0); var twin: Array = on.call(0, el, t, 0, 1.0)
+	ok(a[0] == twin[0] and a[1] == twin[1], who + ": two with one look don't share its mesh and material")
+	var red: Array = on.call(1, el, t, 0, 1.0); var safe: Array = on.call(2, el, t, 0, 1.0)
+	ok(red[0] == a[0] and safe[0] == a[0], who + ": the two sides don't share a mesh")
+	for q in [[a, 0], [red, 1], [safe, 2]]: ok(q[0][1].get_shader_parameter("team") == Ink._v(Ink.TEAMS[q[1]][0]), "%s: not in the colour of side %d" % [who, q[1]])
+	var e: Array = on.call(0, other, t, 0, 1.0)
+	ok(e[0] != a[0] and e[1].get_shader_parameter("el") == Ink._v(Ink.ECOL[other]) and e[1].get_shader_parameter("eid") == float(Ink.ELEMENTS.find(other)), who + ": another element doesn't show")
+	var n := []
+	for lev in 3:
+		var x: Array = on.call(0, el, t, lev, 1.0)
+		n.append((x[0] as ArrayMesh).surface_get_array_index_len(0)); ok(x[1].get_shader_parameter("lev") == float(lev), "%s: level step %d doesn't show" % [who, lev])
+	ok(n[0] < n[1] and n[1] < n[2], "%s: it doesn't grow with its level (%s)" % [who, n])
+	var passes := []
+	for f in [0.0, 1.0, 1.5, 2.0]:
+		var x: Array = on.call(0, el, t, 0, f); var m: ShaderMaterial = x[1]; var p := 0
+		ok(m.get_shader_parameter("rol") == f, "%s: a finish of %s doesn't show" % [who, f])
+		while m != null: p += 1; m = m.next_pass
+		passes.append(p)
+	ok(passes == [2, 2, 3, 3], "%s: colour and pen line, and a border for a top roll (%s)" % [who, passes])
+	if S.groups.has("W_0"): ok(on.call(0, el, t, 0, 0.0)[0] != a[0], who + ": a worn one has the mesh of a good one")
+	ok(on.call(0, el, (t + 1) % 3, 0, 1.0)[1].get_shader_parameter("met") == Ink._v(Ink.METAL[(t + 1) % 3][0]), who + ": its rarity's metal doesn't show")
 
 # ---------- a GLB file: its geometry by bone, and where every bone is on every frame of its actions ----------
 class Model:

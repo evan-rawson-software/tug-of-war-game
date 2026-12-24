@@ -1,0 +1,107 @@
+{
+ "slug": "frostwing",
+ "hit": 10,
+ "abilityHit": 14,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 24,
+  "ability": 32,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Frost",
+ "groups": {
+  "base": 17370,
+  "blade_good": 108,
+  "blade_worn": 84,
+  "E_Frost_0": 868,
+  "E_Frost_1": 1020,
+  "E_Frost_2": 480,
+  "W_0": 140,
+  "E_Fire_0": 868,
+  "E_Fire_1": 1404,
+  "E_Fire_2": 544,
+  "E_Fire_blade": 408,
+  "E_Frost_blade": 108,
+  "E_Storm_0": 644,
+  "E_Storm_1": 1564,
+  "E_Storm_2": 336,
+  "E_Storm_blade": 152,
+  "E_Earth_0": 492,
+  "E_Earth_1": 1144,
+  "E_Earth_2": 440,
+  "E_Earth_blade": 188,
+  "E_Shadow_0": 812,
+  "E_Shadow_1": 1212,
+  "E_Shadow_2": 440,
+  "E_Shadow_blade": 248,
+  "E_Light_0": 1052,
+  "E_Light_1": 1592,
+  "E_Light_2": 600,
+  "E_Light_blade": 140,
+  "E_Aether_0": 190,
+  "E_Aether_1": 308,
+  "E_Aether_2": 126,
+  "E_Aether_blade": 69
+ },
+ "top": 3.469,
+ "mounts": {},
+ "tris": [
+  18346,
+  19366,
+  19846
+ ],
+ "light": [
+  5420,
+  6078,
+  6460
+ ],
+ "palette": {
+  "own": [
+   "#eceaf4",
+   "#a49bc4",
+   "#3a2f5c"
+  ],
+  "cloth": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "clothD": [
+   "#4b3a6e",
+   "#2d2149",
+   "#150f28"
+  ],
+  "hide": [
+   "#7d5cab",
+   "#4a3179",
+   "#1f1440"
+  ],
+  "skin": [
+   "#f7e3da",
+   "#c391a8",
+   "#54335f"
+  ],
+  "skinD": [
+   "#d79fae",
+   "#94607f",
+   "#3f2348"
+  ],
+  "hair": [
+   "#6f57a8",
+   "#42307a",
+   "#1a1136"
+  ],
+  "bone": [
+   "#cdc6e8",
+   "#8b80b6",
+   "#332953"
+  ],
+  "brass": [
+   "#f0b63c",
+   "#a8641f",
+   "#43210f"
+  ]
+ }
+}

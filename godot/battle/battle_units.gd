@@ -20,6 +20,7 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const Warlord := preload("res://godot/battle/warlord.gd")   # what only the last boss does
+const Ink := preload("res://godot/ink/ink.gd")               # the Ink Legend art set
 const UNIT_SHADER := preload("res://godot/battle/shaders/unit.gdshader")
 
 const METRE := 1.2                               # world units per metre of the models
@@ -53,7 +54,7 @@ const BRUTES := ["The Ashen Warlord", "The Headsman", "Ironhide", "Earthshaker",
 const DEATH := {"soldier": 2.1, "brute": 2.3, "archer": 2.1, "caster": 2.1, "flyer": 2.3, "siege": 2.3}
 const FALLBACK := {"flying": "frostwing", "siege": "doomflinger", "caster": "flame_adept", "ranged": "ember_archer"}
 const BALL := {"dawn_cannon": "#34343a", "doomflinger": "#7fae4a", "bonehurler": "#e6dcc4"}
-const ART_DIRS := {"classic": "res://assets/units/", "warband": "res://assets/units/v2/"}
+const ART_DIRS := {"classic": "res://assets/units/", "warband": "res://assets/units/v2/", "ink": "res://assets/ink/units/"}
 
 class Kind:
 	var slug: String
@@ -79,6 +80,7 @@ class Kind:
 	var own_fit: Looks.Fit = null # the trail of his other blow
 	var tip := Vector3.ZERO       # his blade's far end
 	var marks := {}               # its meta json: the frames things happen on
+	var ink: Ink.Source = null    # an Ink Legend model: what its looks are put together from
 	var pool: Array = []
 
 class Rec:
@@ -168,18 +170,19 @@ func set_safe(on: bool) -> void:
 	for r in recs.values():
 		var tc := team_col(r.side)
 		r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
+		if r.kind.ink: r.mi.set_meta("team", Ink.team_no(r.side, on))
 		if r.dying < 0: Looks.show(r.mi, r.dress, r.look, 0.0, r.faint)      # its roll's colours, and Calm effects
 	if power: power.set_teams(team_col(0), team_col(1))
 
 func slug_of(u) -> String:
 	if _slug_of.has(u.name): return _slug_of[u.name]
 	var s: String = String(u.name).to_lower().strip_edges().replace(" ", "_")
-	if not MODEL.has(s) and not ResourceLoader.exists(_file(s, "classic")) and not ResourceLoader.exists(_file(s, "warband")):
+	if not MODEL.has(s) and not ART_DIRS.keys().any(func(a): return ResourceLoader.exists(_file(s, a))):
 		s = FALLBACK.get(u.kind, "grunt")
 	_slug_of[u.name] = s
 	return s
 
-# the art set to draw: the command line's --art=classic|warband, else Settings > Debug, else Classic
+# the art set to draw: the command line's --art=classic|warband|ink, else Settings > Debug, else Classic
 static func wanted_art() -> String:
 	for a in OS.get_cmdline_user_args() + OS.get_cmdline_args():
 		if a.begins_with("--art="):
@@ -199,9 +202,10 @@ func _file(slug: String, art: String) -> String:
 # Beastkin and Automata were never made in Classic
 func _path(slug: String) -> String:
 	if art_set == "": art_set = wanted_art()
-	for p in [_file(slug, art_set), _light(slug, art_set)]:
-		if ResourceLoader.exists(p): return p
-	return _file(slug, "warband" if art_set == "classic" else "classic")
+	for a in [art_set, "warband", "classic"]:
+		for p in [_file(slug, a), _light(slug, a)]:
+			if ResourceLoader.exists(p): return p
+	return _file(slug, art_set)
 
 # the light copy: the builds leave the full Classic models out (export_presets.cfg), 99 MB that only a close look at a
 # Classic unit would show
@@ -261,12 +265,14 @@ func kind(slug: String) -> Kind:
 	var k := Kind.new()
 	k.slug = slug
 	var path := _path(slug)
-	k.art = "warband" if path.begins_with(ART_DIRS.warband) else "classic"
+	k.art = "ink" if path.begins_with(ART_DIRS.ink) else ("warband" if path.begins_with(ART_DIRS.warband) else "classic")
 	k.scene = load(path)
+	if k.art == "ink": var q := Ink.unit_scene(path); k.scene = q[0]; k.ink = q[1]
 	k.scale = METRE * SIZE.get(slug, 1.0)
 	var n: Node3D = k.scene.instantiate()
 	var mi: MeshInstance3D = _mesh_of(n)
-	for s in mi.mesh.get_surface_count():
+	if k.ink: Ink.dress(mi, k.ink, 0)
+	for s in mi.mesh.get_surface_count() if k.ink == null else 0:
 		var sm: Material = mi.mesh.surface_get_material(s)
 		var m := ShaderMaterial.new(); m.shader = UNIT_SHADER
 		var nm := sm.resource_name.to_lower() if sm else ""
@@ -284,7 +290,7 @@ func kind(slug: String) -> Kind:
 	if ap.has_animation("ability"):
 		ap.get_animation("ability").loop_mode = Animation.LOOP_NONE
 		k.ability_len = ap.get_animation("ability").length
-	var meta := _meta(slug) if k.art == "warband" else {}
+	var meta: Dictionary = k.ink.meta if k.ink else (_meta(slug) if k.art == "warband" else {})
 	k.marks = meta
 	k.own = slug == Warlord.SLUG
 	k.hit = minf(k.attack_len, (float(meta.hit) if meta.get("hit") != null else float(HIT.get(MODEL.get(slug, slug), roundi(k.attack_len * FPS * 0.4)))) / FPS)
@@ -294,7 +300,7 @@ func kind(slug: String) -> Kind:
 		var i := sk.find_bone(b)
 		if i >= 0: k.launch = i; break
 	k.biped = sk.find_bone("thigh_L") >= 0 or (sk.find_bone("leg_L") >= 0 and sk.find_bone("arm_L") >= 0)
-	var aabb := mi.get_aabb()
+	var aabb := k.ink.box if k.ink else mi.get_aabb()
 	var head := sk.find_bone("head")
 	k.top = minf(aabb.end.y, sk.get_bone_global_rest(head).origin.y + 0.45) if head >= 0 else aabb.end.y
 	if k.own and sk.find_bone("crown") >= 0: k.top = sk.get_bone_global_rest(sk.find_bone("crown")).origin.y + 0.55   # his bar clears the fire
@@ -320,10 +326,10 @@ func kind(slug: String) -> Kind:
 	var key := path + slug if MODEL.has(slug) else path
 	k.fit = _fits.get(key)
 	if k.fit == null:
-		k.fit = Looks.Fit.new() if k.own else Looks.fit(mi, sk, rare[0], rare[1], k.top)
+		k.fit = Looks.Fit.new() if k.own or k.ink else Looks.fit(mi, sk, rare[0], rare[1], k.top)
 		if not (type_of(rare[2]) in ["archer", "siege", "caster"]):
 			add_child(n)
-			Looks.sweep(k.fit, n, mi, sk, ap, k.hit)
+			Looks.sweep(k.fit, n, mi, sk, ap, k.hit, "attack", k.ink != null)
 			remove_child(n)
 		_fits[key] = k.fit
 	if k.own:
@@ -333,7 +339,7 @@ func kind(slug: String) -> Kind:
 			k.own_fit = Looks.Fit.new()
 			if k.ability_len > 0:
 				add_child(n)
-				Looks.sweep(k.own_fit, n, mi, sk, ap, k.ability_hit, "ability")
+				Looks.sweep(k.own_fit, n, mi, sk, ap, k.ability_hit, "ability", k.ink != null)
 				remove_child(n)
 			_fits[key + " ability"] = k.own_fit
 	n.free()
@@ -376,7 +382,7 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 		var slug := slug_of({"name": nm, "kind": ""})
 		var k := kind(slug)
 		while k.pool.size() < per_kind: k.pool.append(_make(k))
-		if names[nm]: Looks.hull(_mesh_of(k.pool[0]).mesh)
+		if names[nm] and k.ink == null: Looks.hull(_mesh_of(k.pool[0]).mesh)
 	# what a building or a fallen unit may call up: read now, not in the middle of the fight
 	# (the last boss only where he comes)
 	for q in GD.SUMMONS: if q != "warlord" or st.get("lord") != null or (st.sides.size() > 1 and st.sides[1].rules.get("warlord")): kind(slug_of(GD.SUMMONS[q]))
@@ -384,6 +390,7 @@ func prefetch(st: Dictionary, per_kind := 4) -> void:
 func _make(k: Kind) -> Node3D:
 	var n: Node3D = k.scene.instantiate()
 	var mi := _mesh_of(n)
+	if k.ink: Ink.dress(mi, k.ink, 0)
 	for s in k.mats.size(): mi.set_surface_override_material(s, k.mats[s])
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var ap: AnimationPlayer = n.find_child("AnimationPlayer", true, false)
@@ -418,6 +425,7 @@ func _acquire(u) -> Rec:
 	r.mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	r.mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	if r.kind.ink: r.mi.set_meta("team", Ink.team_no(u.side, safe_teams))
 	r.dress = r.mi.get_parent().get_node_or_null("Look")
 	r.look = look_of.call(u) if look_of.is_valid() else Looks.of(_st, u)
 	Looks.show(r.mi, r.dress, r.look)
@@ -448,6 +456,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 	var fall := rdt if st.phase != "combat" else sdt   # and one that falls as the battle ends, the last boss above all
 	_sdt = sdt; _rdt = rdt; _st = st
 	anim_usec = 0
+	if (art_set == "ink") != _inked: _ink_marks(art_set == "ink")
 	if power: power.begin(recs)
 	# ticks since the last frame (2x and 4x speed run several); between ticks the drawing never goes back (a pause draws
 	# the tick's end, then play picks up part-way through it)
@@ -532,6 +541,22 @@ func _aim(r: Rec, u) -> void:
 # how long its death lasts on the lane. The last boss takes his time
 const LORD_DEATH := 3.2
 func death_of(r: Rec) -> float: return LORD_DEATH if r.boss else float(DEATH[r.type])
+
+# with Ink Legend the marks round the units are cut from paper too: hard shadows, drawn rings and motes
+var _inked := false
+var _soft: Texture2D
+static var _hard: GradientTexture2D
+func _ink_marks(on: bool) -> void:
+	_inked = on
+	if power: power.set_ink(on)
+	if shadows == null: return
+	var m: StandardMaterial3D = shadows.mmi.material_override
+	if _soft == null: _soft = m.albedo_texture
+	if _hard == null:
+		var g := Gradient.new(); g.set_color(0, Color(0.078, 0.067, 0.114, 0.52)); g.set_color(1, Color(0.078, 0.067, 0.114, 0.0))
+		g.set_offset(0, 0.70); g.set_offset(1, 0.74)
+		_hard = GradientTexture2D.new(); _hard.gradient = g; _hard.fill = GradientTexture2D.FILL_RADIAL; _hard.fill_from = Vector2(0.5, 0.5); _hard.fill_to = Vector2(1.0, 0.5); _hard.width = 128; _hard.height = 128
+	m.albedo_texture = _hard if on else _soft
 
 var _lordless := false          # the last frame drew this battle, and the last boss wasn't out yet
 # where on the screen's lane an attack goes; at: as the rules keep it in Unit.struck

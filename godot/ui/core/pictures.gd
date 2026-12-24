@@ -10,6 +10,7 @@ const SIZE := Vector2i(256, 224)
 
 var _vp: SubViewport
 var _cam: Camera3D
+var _env: Environment
 var _holder: Node3D
 var _cache := {}       # look key -> ImageTexture
 var _queue: Array = [] # [key, def]
@@ -25,7 +26,7 @@ func _ready() -> void:
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_vp.msaa_3d = Viewport.MSAA_4X
 	add_child(_vp)
-	var env := Environment.new()
+	var env := Environment.new(); _env = env
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#f6e4c4")
@@ -67,6 +68,7 @@ func _run() -> void:
 			c.queue_free()
 		var m := Minis.model(job[1], {"no_guard": true})   # the cards leave out the unit at the door
 		_holder.add_child(m)
+		Minis.BM.Ink.grade(_env, _cam, Minis.BM.art() == "ink")
 		var w := float(job[1].get("w", 1)); var h := float(job[1].get("h", 1))
 		var top := float(m.get_meta("height", 2.0))
 		var size := maxf(maxf(w, h) * 1.15, top * 0.9)
@@ -74,7 +76,7 @@ func _run() -> void:
 		var d := size * 1.62 + 0.5
 		var target := Vector3(0, top * 0.4, 0)
 		if m.has_meta("tops"):
-			var f := Shape.frame(job[1], m.get_meta("tops"), az, el, _cam.fov, float(SIZE.x) / SIZE.y)
+			var f := Shape.frame(job[1], Minis.BM.tops_seen(m, job[1]), az, el, _cam.fov, float(SIZE.x) / SIZE.y)
 			target = f[0]; d = f[1] * 1.13
 		_cam.position = target + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 		_cam.look_at(target)

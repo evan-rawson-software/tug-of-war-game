@@ -1,0 +1,73 @@
+{
+ "slug": "cinderfox",
+ "hit": 9,
+ "abilityHit": 14,
+ "actions": {
+  "idle": 60,
+  "walk": 14,
+  "attack": 22,
+  "ability": 32,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Fire",
+ "groups": {
+  "base": 6096,
+  "W_0": 84,
+  "E_Fire_0": 952,
+  "E_Fire_1": 1300,
+  "E_Fire_2": 940,
+  "E_Frost_0": 728,
+  "E_Frost_1": 520,
+  "E_Frost_2": 400,
+  "E_Storm_0": 624,
+  "E_Storm_1": 2368,
+  "E_Storm_2": 588,
+  "E_Earth_0": 472,
+  "E_Earth_1": 880,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 792,
+  "E_Shadow_1": 1024,
+  "E_Shadow_2": 920,
+  "E_Light_0": 1032,
+  "E_Light_1": 1512,
+  "E_Light_2": 920,
+  "E_Aether_0": 170,
+  "E_Aether_1": 248,
+  "E_Aether_2": 254
+ },
+ "top": 1.61,
+ "mounts": {},
+ "tris": [
+  7048,
+  8348,
+  9288
+ ],
+ "light": [
+  3240,
+  3790,
+  4144
+ ],
+ "palette": {
+  "hide": [
+   "#cf9555",
+   "#8f5838",
+   "#3a2028"
+  ],
+  "own": [
+   "#f6ead0",
+   "#b9a7b0",
+   "#4a3a4c"
+  ],
+  "ownD": [
+   "#54404c",
+   "#30222e",
+   "#140e16"
+  ],
+  "cloth": [
+   "#f6ead0",
+   "#c3a9a0",
+   "#5a3a4c"
+  ]
+ }
+}

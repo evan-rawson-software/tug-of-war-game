@@ -14,6 +14,7 @@ var _vp: SubViewport
 var _tex: TextureRect
 var _ring: NinePatchRect
 var _cam: Camera3D
+var _env: Environment
 var _holder: Node3D
 var _key := ""
 var _spin := 0.0
@@ -46,7 +47,7 @@ func _ready() -> void:
 		_vp.msaa_3d = Viewport.MSAA_4X
 		_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 		add_child(_vp)
-		var env := Environment.new()
+		var env := Environment.new(); _env = env
 		env.background_mode = Environment.BG_CLEAR_COLOR
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color("#ffe2b8"); env.ambient_light_energy = 0.6
@@ -95,6 +96,7 @@ func show_building(def: Dictionary, level: int, path := "", calm := false) -> vo
 	# it turns slowly, so the picture holds the whole circle its tiles sweep
 	var w: float = Vector2(float(def.w), float(def.h)).length() * 0.8
 	var top: float = m.get_meta("top", 1.0) + m.get_meta("trim_h", 0.0)
+	if m.get_meta("art") == "ink": top = maxf(top, BM.tops_seen(m, def).values().max())      # (its fire stands over its roofs)
 	var crowned: bool = m.get_meta("trim_h", 0.0) > 0.0
 	var tgt := Vector3(0, top * (0.51 if crowned else 0.45), 0)
 	var d := maxf(w * 1.6, top * (2.15 if crowned else 1.9)) + 0.8
@@ -118,10 +120,11 @@ func show_unit(u, units) -> void:
 	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	if kd.ink: Looks.Ink.dress(mi, kd.ink, Looks.Ink.team_no(int(u.side), units.safe_teams))
 	var r = units.recs.get(int(u.id))
 	if r != null:
 		Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
-		if r.look.made >= Looks.MASTER:
+		if r.look.made >= Looks.MASTER and kd.ink == null:
 			var cr := Looks.crown(r.look.made, 0.55, 0.0); cr.position.y = kd.crown + 0.05
 			n.add_child(cr)
 	_ap = n.find_child("AnimationPlayer", true, false)
@@ -132,10 +135,17 @@ func show_unit(u, units) -> void:
 	var top: float = kd.top
 	n.rotation.y = deg_to_rad(28.0)
 	# a head-and-shoulders framing, as RTS portraits do; flyers and brutes a little wider
-	var tgt := Vector3(0, top * 0.68, 0)
-	_frame(tgt, top * 1.2 + 0.5, deg_to_rad(8.0))
+	var tgt := Vector3(0, top * 0.68, 0); var d := top * 1.2 + 0.5
+	if kd.ink and u.kind != "flying":
+		# a beast's head is far in front of its feet: the camera goes to it, and back as far as it is nearer
+		var sk: Skeleton3D = n.find_child("Skeleton3D", true, false); var h := sk.find_bone("head")
+		if h >= 0:
+			var ahead := sk.get_bone_global_rest(h).origin.z
+			if ahead > 0.45: tgt += n.basis * Vector3(0, 0, ahead * 0.75); d += ahead * 0.5
+	_frame(tgt, d, deg_to_rad(8.0))
 
 func _frame(tgt: Vector3, d: float, el: float) -> void:
+	Looks.Ink.grade(_env, _cam, BM.art() == "ink")
 	var az := deg_to_rad(20.0)
 	_cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 	_cam.look_at(tgt, Vector3.UP)

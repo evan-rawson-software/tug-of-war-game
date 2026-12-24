@@ -1,0 +1,58 @@
+{
+ "slug": "spark_drone",
+ "hit": 9,
+ "abilityHit": 14,
+ "actions": {
+  "idle": 60,
+  "walk": 28,
+  "attack": 24,
+  "ability": 32,
+  "die": 46
+ },
+ "tier": 1,
+ "element": "Storm",
+ "groups": {
+  "base": 5712,
+  "W_0": 140,
+  "E_Fire_0": 732,
+  "E_Fire_1": 884,
+  "E_Fire_2": 544,
+  "E_Frost_0": 708,
+  "E_Frost_1": 420,
+  "E_Frost_2": 200,
+  "E_Storm_0": 628,
+  "E_Storm_1": 1508,
+  "E_Storm_2": 480,
+  "E_Earth_0": 380,
+  "E_Earth_1": 792,
+  "E_Earth_2": 440,
+  "E_Shadow_0": 668,
+  "E_Shadow_1": 776,
+  "E_Shadow_2": 440,
+  "E_Light_0": 872,
+  "E_Light_1": 916,
+  "E_Light_2": 600,
+  "E_Aether_0": 178,
+  "E_Aether_1": 212,
+  "E_Aether_2": 126
+ },
+ "top": 2.68,
+ "mounts": {},
+ "tris": [
+  6340,
+  7848,
+  8328
+ ],
+ "light": [
+  4202,
+  5306,
+  5682
+ ],
+ "palette": {
+  "iron": [
+   "#62667e",
+   "#393a50",
+   "#17151f"
+  ]
+ }
+}

@@ -1,0 +1,88 @@
+{
+ "slug": "doomflinger",
+ "hit": 11,
+ "abilityHit": 16,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 28,
+  "ability": 32,
+  "die": 48
+ },
+ "tier": 2,
+ "element": "Fire",
+ "groups": {
+  "base": 15656,
+  "W_0": 212,
+  "E_Fire_0": 1248,
+  "E_Fire_1": 1248,
+  "E_Fire_2": 940,
+  "E_Frost_0": 1216,
+  "E_Frost_1": 580,
+  "E_Frost_2": 400,
+  "E_Storm_0": 776,
+  "E_Storm_1": 2492,
+  "E_Storm_2": 588,
+  "E_Earth_0": 480,
+  "E_Earth_1": 1056,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 1008,
+  "E_Shadow_1": 1212,
+  "E_Shadow_2": 920,
+  "E_Light_0": 1404,
+  "E_Light_1": 1076,
+  "E_Light_2": 920,
+  "E_Aether_0": 220,
+  "E_Aether_1": 276,
+  "E_Aether_2": 254
+ },
+ "top": 3.63,
+ "mounts": {},
+ "tris": [
+  16904,
+  18152,
+  19092
+ ],
+ "light": [
+  4028,
+  4556,
+  4910
+ ],
+ "palette": {
+  "skin": [
+   "#8fa04c",
+   "#55672f",
+   "#262f1f"
+  ],
+  "skinD": [
+   "#66783a",
+   "#3f4f29",
+   "#1d251a"
+  ],
+  "hair": [
+   "#4a4152",
+   "#2a2433",
+   "#14111d"
+  ],
+  "leaf": [
+   "#a9b545",
+   "#66762c",
+   "#2c3319"
+  ],
+  "wood": [
+   "#96643c",
+   "#5c3728",
+   "#25171c"
+  ],
+  "own": [
+   "#c9a878",
+   "#8a6a50",
+   "#35232a"
+  ],
+  "ownD": [
+   "#5c4a50",
+   "#3b2f3a",
+   "#191420"
+  ]
+ }
+}

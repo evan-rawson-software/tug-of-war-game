@@ -1,0 +1,83 @@
+{
+ "slug": "runecaster",
+ "hit": 10,
+ "abilityHit": 21,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 26,
+  "ability": 34,
+  "die": 48
+ },
+ "tier": 0,
+ "element": "Shadow",
+ "groups": {
+  "base": 9862,
+  "E_Shadow_0": 656,
+  "E_Shadow_1": 1124,
+  "W_0": 112,
+  "E_Fire_0": 444,
+  "E_Fire_1": 884,
+  "E_Fire_2": 940,
+  "E_Frost_0": 384,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1824,
+  "E_Storm_2": 588,
+  "E_Earth_0": 256,
+  "E_Earth_1": 748,
+  "E_Earth_2": 792,
+  "E_Shadow_2": 920,
+  "E_Light_0": 536,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Aether_0": 105,
+  "E_Aether_1": 202,
+  "E_Aether_2": 254
+ },
+ "top": 1.909,
+ "mounts": {},
+ "tris": [
+  10518,
+  11642,
+  12562
+ ],
+ "light": [
+  4500,
+  5190,
+  5898
+ ],
+ "palette": {
+  "hair": [
+   "#ecd59a",
+   "#ab8558",
+   "#46312f"
+  ],
+  "skin": [
+   "#dba07c",
+   "#93523f",
+   "#3b1f29"
+  ],
+  "clothD": [
+   "#5d4d7a",
+   "#392d52",
+   "#17121f"
+  ],
+  "iron": [
+   "#7b8096",
+   "#474a60",
+   "#1b1928"
+  ],
+  "cloth": [
+   "#7c639a",
+   "#4d3b6c",
+   "#221a36"
+  ],
+  "wood": [
+   "#8a5a44",
+   "#583729",
+   "#23161b"
+  ]
+ }
+}

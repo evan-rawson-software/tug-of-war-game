@@ -1,0 +1,87 @@
+{
+ "slug": "greater_demon",
+ "hit": 11,
+ "abilityHit": 12,
+ "actions": {
+  "idle": 60,
+  "walk": 28,
+  "attack": 30,
+  "ability": 20,
+  "die": 58
+ },
+ "tier": 2,
+ "element": "Fire",
+ "groups": {
+  "base": 12234,
+  "blade_good": 238,
+  "blade_worn": 284,
+  "W_0": 132,
+  "E_Fire_0": 652,
+  "E_Fire_1": 1040,
+  "E_Fire_2": 940,
+  "E_Fire_blade": 408,
+  "E_Frost_0": 384,
+  "E_Frost_1": 340,
+  "E_Frost_2": 400,
+  "E_Frost_blade": 108,
+  "E_Storm_0": 332,
+  "E_Storm_1": 1268,
+  "E_Storm_2": 588,
+  "E_Storm_blade": 152,
+  "E_Earth_0": 256,
+  "E_Earth_1": 616,
+  "E_Earth_2": 792,
+  "E_Earth_blade": 188,
+  "E_Shadow_0": 416,
+  "E_Shadow_1": 644,
+  "E_Shadow_2": 920,
+  "E_Shadow_blade": 248,
+  "E_Light_0": 536,
+  "E_Light_1": 836,
+  "E_Light_2": 920,
+  "E_Light_blade": 140,
+  "E_Aether_0": 105,
+  "E_Aether_1": 168,
+  "E_Aether_2": 254,
+  "E_Aether_blade": 69
+ },
+ "top": 4.3,
+ "mounts": {},
+ "tris": [
+  13124,
+  14164,
+  15274
+ ],
+ "light": [
+  5500,
+  5986,
+  6700
+ ],
+ "palette": {
+  "skin": [
+   "#8d4a62",
+   "#562a45",
+   "#240f24"
+  ],
+  "skinD": [
+   "#4a3a50",
+   "#2b2036",
+   "#120c1a"
+  ],
+  "own": [
+   "#584c62",
+   "#322a40",
+   "#15101e"
+  ],
+  "ownD": [
+   "#3a3046",
+   "#221b2d",
+   "#0f0b16"
+  ],
+  "bone": [
+   "#f6e8c6",
+   "#c0a284",
+   "#5a3f4a"
+  ]
+ }
+}

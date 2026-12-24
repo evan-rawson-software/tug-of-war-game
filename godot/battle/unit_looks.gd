@@ -20,6 +20,7 @@ const EDGE := preload("res://godot/battle/shaders/look_edge.gdshader")
 const GEMS := preload("res://godot/battle/shaders/look_gems.gdshader")
 const BEAM := preload("res://godot/battle/shaders/look_beam.gdshader")
 const Run := preload("res://godot/run/run.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 
 # how good a roll must be to look special, from 0 (the worst) to 1 (the best): 0.9 is the orange and holographic frames,
 # about 1 building in 30. The best 1 in 10 would be 0.81
@@ -57,6 +58,7 @@ class Look:
 	var level := 1
 	var made := 0                 # its roll: -2 worst, -1, 0 average (and no roll), 1, 2, MASTER, FLAWLESS
 	var el := 5
+	var own_el := false          # it was given no element: an Ink Legend model keeps the one it was made for
 	var col := Color.WHITE
 	# does its weapon leave a trail: with power, or with a flawless roll
 	func trails() -> bool: return stage >= 2 or made >= 4
@@ -85,6 +87,7 @@ static func make(rarity: String, level: int, path, element, fallback := "", roll
 	k.tier = TIERS.get(rarity, 0); k.level = level; k.stage = stage_of(level)
 	k.path = str(path) if path != null else ""
 	k.el = maxi(0, ELEMENTS.find(str(element))) if element != null else 5
+	k.own_el = element == null
 	k.col = Color(ECOL[element]) if ECOL.has(element) else Color(L.FCOL.get(fallback, "#b8b2a8"))
 	return k
 
@@ -168,6 +171,7 @@ static func _plain(k: String, sh: Shader, first: int) -> ShaderMaterial:
 # Calm effects: nothing scrolls or glints
 static func set_calm(on: bool) -> void:
 	_calm = on
+	Ink.set_calm(on)
 	for m in _mats.values(): m.set_shader_parameter("motion", 0.0 if on else 1.0)
 	_bodies = _bodies.filter(func(w): return w.get_ref() != null)
 	for w in _bodies: w.get_ref().set_shader_parameter("motion", 0.0 if on else 1.0)
@@ -494,7 +498,7 @@ static func _sheath(E: Geo, B: Dictionary, pale: bool) -> void:
 				E.vert(p + nn * grow, nn, Vector2(k, p[ot] * 2.0), 0.0, smoothstep(0.15, 0.6, k) * 0.8 * coat)
 
 # the ribbon the weapon's tip sweeps round the blow, read from the attack clip itself. `n` must be in the tree
-static func sweep(F: Fit, n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, ap: AnimationPlayer, hit: float, clip := "attack") -> void:
+static func sweep(F: Fit, n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, ap: AnimationPlayer, hit: float, clip := "attack", ink := false) -> void:
 	var B := _bones(mi, sk)
 	var names := []
 	for nm in WEAPONS: if B.has(nm) and B[nm].box != null: names.append(nm)
@@ -532,7 +536,7 @@ static func sweep(F: Fit, n: Node3D, mi: MeshInstance3D, sk: Skeleton3D, ap: Ani
 	var a := []; a.resize(Mesh.ARRAY_MAX)
 	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_INDEX] = ix
 	F.trail = ArrayMesh.new(); F.trail.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	F.trail.surface_set_material(0, trail_mat())
+	F.trail.surface_set_material(0, Ink.trail_mat() if ink else trail_mat())
 
 # a mesh in one piece with its corners smoothed, so that grown a little along them it stays closed. skin: keep its bones
 static func hull_of(mesh: Mesh, skin := true) -> ArrayMesh:
@@ -624,6 +628,9 @@ static func dress(mi: MeshInstance3D, F: Fit) -> MeshInstance3D:
 
 # sets a dressed model to a look. gone 0..1: how far it has burned away; faint 0..FAINT: how far its shards have faded
 static func show(mi: MeshInstance3D, o: MeshInstance3D, k: Look, gone := 0.0, faint := 0) -> void:
+	if mi.has_meta("ink"):
+		Ink.show(mi, "" if k.own_el else ELEMENTS[k.el], k.tier, k.stage, k.made, gone)
+		return
 	mi.set_instance_shader_parameter("look", Vector4(gone, k.tier, k.stage, k.made + (0.4 if _calm else 0.0)))
 	_outline(mi, k.made, gone)
 	mi.set_instance_shader_parameter("aether", 1.0 if k.el == AETHER else 0.0)
