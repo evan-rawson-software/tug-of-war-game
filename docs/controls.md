@@ -69,7 +69,7 @@ and the buttons show the letter printed there.
 | X | The next unit on the lane, in a fight and in the build phase | |
 | 1, 2, 4, T (fight) | Speed, next speed; in co-op, your vote for it | |
 | V (fight) | The damage list's next count: dealt, taken, healed | |
-| P (co-op) | The next partner's base, then your own again; so does a click on a partner's row or face. Esc, right-click, H, Space or Home go back | |
+| P (co-op) | The next partner's base, then your own again; so does a click on a teammate's button under your gold, which shows the key. Esc, right-click, H, Space or Home go back | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
 
