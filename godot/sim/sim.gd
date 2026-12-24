@@ -733,6 +733,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		if n > 1 and truthy(opts.get("sunder")):
 			s.strip = s.idx >> 1
 			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
+		if s.idx % 2 and s.twists.has("riven"): s.bonusIncome += float(s.twists.riven.income)   # he has two roads to fill
 		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
 		if s.twists.has("crumble") and s.idx < 2: s.towerHp = jround(s.towerHp * float(s.twists.crumble.life))
 		setUnlocked(s, 1)
