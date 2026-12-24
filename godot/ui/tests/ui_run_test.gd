@@ -378,7 +378,7 @@ func reroll_checks() -> void:
 	var s := await pad_screen("anvil")
 	var e: Dictionary = Run.entry(main.run, s._keys[0])
 	ok(s._shelf.tile(0).find_child("To", true, false) != null, "a card says the colour it can count on")
-	ok(find_text(s, "Rerolls to ") and not find_text(s, "level higher") and not find_text(s, "Lv "), "and its sheet, with no word of levels")
+	ok(find_text(s, "Rerolls to ") and not find_text(s, "level higher") and not find_text(s, "Starts at"), "and its sheet, with no word of starting levels")
 	var was: Array = e.roll.duplicate() if e.get("roll") != null else [0, 0]
 	await pad(JOY_BUTTON_A); await frames(3)
 	var w := reroll_window()
