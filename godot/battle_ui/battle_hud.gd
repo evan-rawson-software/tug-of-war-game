@@ -1031,8 +1031,8 @@ func _tags(def: Dictionary, px: float) -> String:
 func _element(e: String, px: float, top: Array) -> String:
 	return "[hint=%s]%s[/hint]" % [ElementTip.line(e, top), UI.img("e_" + e, px)]
 # a controller can't hover the icon: its chip can hold the focus instead
-func _element_chip(e: String, top: Array) -> Dictionary:
-	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, top)]}
+func _element_chip(e: String, top: Array, foes := false) -> Dictionary:
+	return {"t": "%s %s" % [UI.img("e_" + e, 15), e], "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [e, ElementTip.bb(e, 16.0, false, top, foes)]}
 
 func _unit_refresh() -> void:
 	var u: Dictionary = ctl.unit_info()
@@ -1046,6 +1046,7 @@ func _unit_refresh() -> void:
 	var tag_col := "#8fb3ff" if u.side == 0 else "#ff9a7a"
 	unit_title.text = "[font_size=%d][b]%s[/b][/font_size]" % [UI.fs(20 / UI.boost), u.name]
 	unit_whose.text = "%s[color=%s][b]%s[/b][/color]   [color=#f0cf85]Kills [b]%d[/b][/color]" % [_element(u.element, 19, u.top) + "  " if u.element != null else "", tag_col, u.whose, u.kills]
+	unit_whose.set_meta("foes", u.side == 1)
 	unit_roll.visible = u.rolled
 	if u.rolled: unit_roll.show_roll(u.roll)
 	unit_stats.text = u.stats
@@ -1053,7 +1054,7 @@ func _unit_refresh() -> void:
 	unit_does.visible = u.ability != ""
 	# its level and what it gained, then the statuses abilities left on it, with seconds left
 	var chips: Array = u.chips.duplicate()
-	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.top))
+	if pad_mode and u.element != null: chips.append(_element_chip(u.element, u.top, u.side == 1))
 	for x in u.get("statuses", []):
 		chips.append({"t": "[b]%s[/b]%s" % [x.name, (" [color=#d8cbb0]%ds[/color]" % ceili(x.t)) if x.t > 0 else ""], "tip": x.text, "col": x.col})
 	_fill_chips(status_row, chips)
@@ -1118,7 +1119,7 @@ func refresh(_force := false) -> void:
 		te.visible = st.sides[i].towerEl != ""
 		if te.visible:
 			te.texture = UI.icon_tex("e_" + st.sides[i].towerEl)
-			ElementTip.put(te, st.sides[i].towerEl, CT.tower_shot(st.sides[i].towerEl))
+			ElementTip.put(te, st.sides[i].towerEl, CT.tower_shot(st.sides[i].towerEl)); te.set_meta("foes", i == 1)
 	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()
 	_speed_refresh()
