@@ -332,12 +332,12 @@ func _on_changed() -> void:
 	_show_look()
 	board.sync()
 	hud.refresh()
-	# the tower's six elements came up: a controller's focus goes to them
-	var picking: bool = ctl.picking_element()
-	if picking and not _was_picking and hud.pad_mode: _focus_details()
+	# the tower's elements or factions came up: a controller's focus goes to them
+	var picking := "element" if ctl.picking_element() else ("faction" if ctl.picking_faction() else "")
+	if picking != "" and picking != _was_picking and hud.pad_mode: _focus_details()
 	_was_picking = picking
 
-var _was_picking := false
+var _was_picking := ""
 
 # co-op: the base on show follows ctl.look. A partner's stands in the place of yours, so the camera goes there, and comes back to
 # where it was with your own
@@ -488,9 +488,9 @@ func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _on_acted(what: String, uid: int) -> void:
-	if what in ["upgrade", "path", "element"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
+	if what in ["upgrade", "path", "element", "faction"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "refused": "deny"}.get(what, "click"))
 	if ctl.looking(): return   # it happened at your own base
 	match what:
 		"lift":
@@ -514,6 +514,8 @@ func _on_acted(what: String, uid: int) -> void:
 			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), "Tower Lv %d" % ctl.tower_side().towerLvl, Color("#ffe08a"))
 		"element":
 			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerEl, Color(L.ECOL[ctl.tower_side().towerEl]))
+		"faction":
+			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerFa, Color("#ffe08a"))
 
 # ---------- input ----------
 func _input(e: InputEvent) -> void:
@@ -746,8 +748,9 @@ func _key(k: int, build: bool) -> bool:
 		if k == KEY_B: _look_cancel()
 		return k == KEY_B
 	var n := k - KEY_1
-	if ctl.picking_element() and n >= 0 and n < 8:
-		if n < GD.ELEMENTS.size(): _press_cmd("Element" + GD.ELEMENTS[n])
+	if (ctl.picking_element() or ctl.picking_faction()) and n >= 0 and n < 8:
+		var picks: Array = hud.tower_picks()
+		if n < picks.size(): _press_cmd(picks[n].cmd)
 		return true
 	if n == 7 and ctl.pages() > 1: ctl.next_page(); return true
 	var ids: Array = ctl.page_ids()
@@ -780,7 +783,8 @@ func _press_cmd(id: String) -> bool:
 func _focus_details() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for n in ["ElementFire", "PathA", "Upgrade", "Move"]:
+	var picks: Array = hud.tower_picks().map(func(x): return x.cmd) if ctl.picking_element() or ctl.picking_faction() else []
+	for n in picks + ["PathA", "Upgrade", "Move"]:
 		var b := hud.shelf.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
 
