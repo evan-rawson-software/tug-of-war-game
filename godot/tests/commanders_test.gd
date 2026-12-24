@@ -162,12 +162,12 @@ func _ilvane() -> bool:
 	ok(Sim.canRetune(st, you) and Sim.chooseElement(st, 0, "Frost") and you.towerEl == "Frost" and Sim.chooseElement(st, 0, "Fire"), "until round 1 starts another can be picked")
 	ok(not Sim.chooseElement(st, 0, GD.AETHER), "but never Aether")
 	put("h_fire")
-	ok(you.counts.get("Fire") == 1, "below level 5 the tower doesn't count")
+	ok(you.counts.get("Fire") == 1, "before its first upgrade the tower doesn't count")
 	to_round(2)
 	ok(not Sim.canRetune(st, you) and not Sim.chooseElement(st, 0, "Frost"), "from round 2 on it stays")
 	while you.towerLvl < int(Sim.C("towerElementAt")): Sim.upgradeTower(st, 0)
 	ok(Tower.level_of(you) == int(Sim.C("towerElementAt")), "and it looks its level, for all its thin walls")
-	ok(you.counts.get("Fire") == 2 and not Sim.needsElement(you), "at level 5 it counts like everyone's, and nothing is left to pick")
+	ok(you.counts.get("Fire") == 2 and not Sim.needsElement(you), "with that upgrade it counts like everyone's, and nothing is left to pick")
 	return true
 
 func _spire() -> bool:
