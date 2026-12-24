@@ -93,7 +93,8 @@ call for a game to report a leaderboard entry. We can take an entry away ourselv
 [web calls](https://partner.steamgames.com/doc/webapi/ISteamLeaderboards)). Game bans and `ReportPlayerCheating` are for servers too, and
 bans only do something in multiplayer sessions ([Valve](https://partner.steamgames.com/doc/features/anticheat/vac_integration)).
 
-Tests: `godot/tests/echo_proof_test.gd` (honest runs, one hacked file per way of cheating, random changes, boards), and
+Tests: `godot/tests/echo_proof_test.gd` (honest runs, one hacked file per way of cheating, random changes, boards),
+`godot/ui/tests/echo_report_test.gd` (the button), and
 `ui_run_test.gd -- --instant --real --runs 1 --echoes`, whose Echoes come from the real screens.
 
 Training Echoes: `godot --headless --path . -s godot/bots/make_echoes.gd` plays runs with bots and writes

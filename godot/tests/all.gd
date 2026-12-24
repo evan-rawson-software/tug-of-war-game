@@ -13,6 +13,7 @@ const PARTS := {
 	"team_counts_test": [["--instant"]],
 	"coop_test": [["runs"], ["votes"]],
 	"coop_resume_test": [["teams"], ["cases"]],
+	"echo_report_test": [["--instant"]],
 	"echo_proof_test": [["honest", "0", "4"], ["honest", "1", "4"], ["honest", "2", "4"], ["honest", "3", "4"], ["hacks"], ["junk"], ["steam"]],
 	"echoes_test": [[], ["replay", "0", "4"], ["replay", "1", "4"], ["replay", "2", "4"], ["replay", "3", "4"]],
 	"ui_run_test": [["--instant", "--runs", "4"], ["--instant", "--real", "--runs", "1"], ["--instant", "--real", "--runs", "1", "--commander", "ilvane"], ["--instant", "--real", "--runs", "1", "--tier", "5", "--commander", "odrane"], ["--instant", "--runs", "1", "--echoes"], ["--instant", "--real", "--runs", "1", "--echoes"]],

@@ -62,7 +62,7 @@ func _battle(run: Dictionary, to: Dictionary) -> void:
 	main.go()
 	await wait(2.0)
 	var ctl = main.battle_node.ctl
-	for r in 6:
+	for r in 3:
 		for id in ctl.loadout_ids():
 			for y in 7:
 				for x in 7: Sim.place(ctl.st, 0, id, x, y)
