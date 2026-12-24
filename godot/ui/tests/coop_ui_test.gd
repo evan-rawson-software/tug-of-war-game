@@ -441,8 +441,8 @@ func _play() -> void:
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
 						main.screen._buy(i); bought = i
 						await _swap(); break
-				if bought >= 0:   # a guest's buy waits for its own answer, not for any new view (another player's can come first)
-					if main.coop._pend: await _wait_for(func(): return main.screen_name != "shop" or main.run.shop.items[bought].sold)
+				if bought >= 0:   # a guest's buy waits for its own answer, not for any new view (another player's can come first, and clears _pend)
+					if p > 0: await _wait_for(func(): return main.screen_name != "shop" or main.run.shop.items[bought].sold)
 					else: await frames(3)
 				else:
 					find_button(main.screen, "Leave market").pressed.emit()
