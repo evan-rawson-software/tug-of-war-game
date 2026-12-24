@@ -462,6 +462,7 @@ class SideState:
 	var overclocked: bool = false
 	var tagBonus = null
 	var bonusIncome: float = 0.0
+	var edge: float = 1.0   # co-op: its units' health and damage, against the usual
 	var startLevel: int = 1
 	var peak = null
 	var foe = null
@@ -722,6 +723,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			if cmdV(s, "towerEl"): s.towerEl = mostElement(s.loadout, s.tagBonus)
 	for s in sides:
 		s.twists = st.twists
+		if s.idx % 2: s.edge = 1 + float(GD.COOP_CFG.foeStats[n - 1])   # stronger enemies for bigger teams (Evan, 2026-12-23)
 		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
 		if s.twists.has("crumble") and s.idx < 2: s.towerHp = jround(s.towerHp * float(s.twists.crumble.life))
 		setUnlocked(s, 1)
@@ -1389,6 +1391,8 @@ static func effectiveSpec(side: SideState, b: Building, levelOverride: int = 0):
 		var k = 1 + minf(1.0, orf(s.traits.get("hungerStep"), 0.02) * b.harvest)
 		s.hp *= k
 		s.dmg *= k
+	s.hp *= side.edge
+	s.dmg *= side.edge
 	# Muster: one unit for every 2 buildings in the base. War songs: stronger for each different one
 	if truthy(s.traits.get("muster")): s.n += clampi(ceili(side.placed.size() / 2.0), 1, int(s.traits.muster)) - 1
 	if truthy(s.traits.get("warSong")):
@@ -1613,6 +1617,8 @@ static func summon(st: Dictionary, si: int, key: String, pos: float, parent = nu
 		return null
 	var spec: Dictionary = GD.SUMMONS[key].duplicate()
 	spec.traits = GD.SUMMONS[key].traits.duplicate()
+	spec.hp *= st.sides[si].edge
+	spec.dmg *= st.sides[si].edge
 	return makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat)
 
 # Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with

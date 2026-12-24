@@ -230,6 +230,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
 | `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
+| `COOP_CFG.foeStats` | 0, 10%, 13% | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
 | The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready and has no building picked up to be moved (picking one up takes your Ready back); each partner's row under the gold shows a tick |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
@@ -265,6 +266,17 @@ Co-op battles last about as long as solo ones (2026-12-23). Test runs without a 
 - The team's tower alone (the old lane) only drew out the lost battles: 10.4 rounds with two, 9.3 with four. Most of the length comes from the longer lane: units meet after about 7 seconds instead of 5.
 - With four players a lane 75% longer was too much: 15 rounds, every fifth battle 20 or more.
 - The enemy's one tower still has solo's life, so bigger teams win more. Raising it with the team too (`foeTowerGrow` 1) was tried and is not in the game: with four 69% of 48 runs won and 15.6 rounds, with two 50% of 54 and 13.9; half as much with four (0.5), 75% of 36 and 14.0.
+
+Stronger enemies for teams of three and four (2026-12-24), measured again on the version with the reach fix, tougher enemies after the mid-run boss, the Hook, the snares and towers at 40 gold a level:
+
+| Players | More health and damage for enemy units (`foeStats`) | Runs won | Rounds in a battle | Runs played |
+|---|---|---|---|---|
+| 2 | none | 63% (±11) | 12.4 | 78 |
+| 3 | 10% | 48% (±14) | 13.0 | 48 |
+| 4 | 13% | 47% (±12) | 13.7 | 72 |
+
+- With four, 10% left 58% of 48 won and 15% gave 41% of 66.
+- More gold for the enemy instead (10 a round for each base) hardly lowered the wins, 71% of 24 with three and with four, and made battles about 1.5 rounds longer (measured before those changes).
 
 ## Names Claude made up
 
