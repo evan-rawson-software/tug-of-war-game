@@ -11,7 +11,7 @@ const STEPS := ["Unrolling the map", "Reading the rules", "Tuning the drums", "C
 const TIPS := [
 	"Tap any unit in battle to see its stats.",
 	"Splash hits up to 2 extra enemies.",
-	"At Lv 4, a building picks 1 of 2 upgrade paths.",
+	"At Lv 4, a building picks 1 of 2 paths. The path gets stronger every level.",
 	"Upgrades from camps and anvils last for the whole run.",
 	"From round {ot}, all units deal more damage every round.",
 	"Upgrading your tower doesn't heal it.",

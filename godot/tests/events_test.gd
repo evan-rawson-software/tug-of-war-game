@@ -416,7 +416,7 @@ func _proving() -> bool:
 
 func _texts() -> bool:
 	var C := Run.CFG()
-	for x in [["gauntlet", "%d relics" % int(C.gauntletRelics)], ["oath", "the %d you pick" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)], ["hourglass", "%d rounds" % int(C.hourglassRounds)]]:
+	for x in [["gauntlet", "%d relics" % int(C.gauntletRelics)], ["oath", "those %d" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)], ["hourglass", "%d rounds" % int(C.hourglassRounds)]]:
 		var e: Dictionary = Run.EVENT(x[0])
 		ok(x[1] in e.gain + e.cost, "%s says %s" % x)
 	ok(int(C.headStep) == 1, "1 level higher")

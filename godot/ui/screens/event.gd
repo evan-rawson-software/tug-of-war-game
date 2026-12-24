@@ -68,7 +68,8 @@ func enter(d := {}) -> void:
 func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 	var e: Dictionary = Run.EVENT(ev.id)
 	var v := Kit.vbox(12)
-	for x in [["+", e.gain, Pal.GOOD], ["−", e.cost, Pal.BAD]]:
+	v.add_child(Kit.label("Your next battle", "Sub"))
+	for x in [["−", e.cost, Pal.BAD], ["+", e.gain, Pal.GOOD]]:
 		var sign := Kit.label(x[0], "Heading")
 		sign.add_theme_font_size_override("font_size", 44)
 		sign.add_theme_color_override("font_color", x[2])

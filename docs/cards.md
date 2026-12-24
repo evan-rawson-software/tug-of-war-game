@@ -79,8 +79,8 @@ a line under the badges ("Strong against, weak to") and the battle console a chi
    building are"). In battle the details panel names them the same way, the build cards wear both icons in their lower corners, and a
    card's tooltip names them. What they are good and bad against shows beside the enemies met (`godot/battle_ui/matchups.gd`).
 4. Auras: the ability and what units from adjacent buildings gain, with no stage and no stats.
-5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "At Lv 4, pick one". When both
-   grow with later levels that line says so; when one does, its box says so.
+5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at Lv 4". A path
+   gets stronger with every later level (a loading tip says so); only one that stops doing so says when.
 
 There is no icon for the building's kind or the unit's type. The ability line (`card`) and the two paths' lines are written once, beside
 the building's numbers in `godot/data/game_data.json`, in the words of `docs/word-list.md`. `godot/tests/cards_test.gd` checks every

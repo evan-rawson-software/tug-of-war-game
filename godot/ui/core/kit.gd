@@ -404,8 +404,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 static func paths_row(paths: Array, stage: UnitStage = null) -> Control:
 	var v := vbox(6)
 	v.name = "Paths"
-	var both: bool = paths.all(func(p): return p[3])
-	v.add_child(label("At Lv %d, pick one.%s" % [int(GD.CFG.pathLevel), " It gets stronger every level." if both else ""], "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(label("Pick one at Lv %d" % int(GD.CFG.pathLevel), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var h := hbox(8)
 	for p in paths:
 		if h.get_child_count():
@@ -416,7 +415,7 @@ static func paths_row(paths: Array, stage: UnitStage = null) -> Control:
 		var t := label(p[1], "InkBold", true, HORIZONTAL_ALIGNMENT_CENTER)
 		t.add_theme_color_override("font_color", Color("#7a4a0e"))
 		b.add_child(t)
-		var grows := "Gets stronger until Lv %d." % p[4] if p[4] else ("Gets stronger every level." if p[3] and not both else "")
+		var grows := "Gets stronger until Lv %d." % p[4] if p[4] else ""
 		b.add_child(rich(p[2] + (" [color=#6b5638]%s[/color]" % grows if grows else ""), "InkRich"))
 		var box := PanelContainer.new()
 		box.add_theme_stylebox_override("panel", path_box())

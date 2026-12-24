@@ -101,7 +101,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		var h := Kit.hbox(12, [Kit.icon(Icons.dare(n.dare, 96), 44)])
 		h.name = "Dare"
 		v.add_child(h)
-		_rule(h, e.name, "%s.\n%s." % [e.gain, e.cost])   # "your next battle": the fight isn't here
+		_rule(h, e.name, "Your next battle: %s.\n%s." % [e.cost.left(1).to_lower() + e.cost.substr(1), e.gain])   # the fight isn't here
 	else:
 		_line(v, GIVES.get(n.type, ""))
 	if not reachable: return P

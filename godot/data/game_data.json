@@ -1157,12 +1157,12 @@
   "PROVING": {"on": true},
   "ASHFALL": {"on": true, "name": "Ashfall", "text": "when he comes out, each side loses the building that did the most damage and gets its gold back."},
   "EVENTS": [
-   {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle: 2 relics", "cost": "The enemy is an elite", "text": "Win: 2 relics."},
-   {"id": "oath", "name": "The Oath of Three", "gain": "Win your next battle: the 3 you pick start every battle 1 level higher", "cost": "Only the 3 you pick can fight", "text": "Only the 3 you picked can fight. Win: they start every battle 1 level higher."},
-   {"id": "duel", "name": "The Glass Duel", "gain": "Win your next battle: copy a building you choose", "cost": "The enemy has the same deck as you", "text": "The enemy has the same deck as you. Win: copy a building you choose."},
-   {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win your next battle: a Gold-rarity building", "cost": "A giant joins the enemy in round 3", "text": "A giant joins the enemy in round 3. Win: a Gold-rarity building."},
-   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win your next battle: 120 crowns", "cost": "Your tower burns down in 12 rounds", "text": "Your tower burns down in 12 rounds. Win: 120 crowns."},
-   {"id": "sundered", "name": "The Sundered Field", "gain": "Win your next battle: a relic for each player", "cost": "The lane is split. Each player fights alone, against enemies with +8% health and damage", "text": "The lane is split and each player fights alone. Win: a relic for each player.", "team": true}
+   {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win: 2 relics", "cost": "The enemy is an elite", "text": "Win: 2 relics."},
+   {"id": "oath", "name": "The Oath of Three", "gain": "Win: those 3 get +1 level for the run", "cost": "Only 3 of your buildings can fight", "text": "Only the 3 you picked can fight. Win: +1 level for those 3 for the run."},
+   {"id": "duel", "name": "The Glass Duel", "gain": "Win: copy a building you choose", "cost": "The enemy has the same deck as you", "text": "The enemy has the same deck as you. Win: copy a building you choose."},
+   {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win: a Gold-rarity building", "cost": "A giant joins the enemy in round 3", "text": "A giant joins the enemy in round 3. Win: a Gold-rarity building."},
+   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win: 120 crowns", "cost": "Your tower burns down in 12 rounds", "text": "Your tower burns down in 12 rounds. Win: 120 crowns."},
+   {"id": "sundered", "name": "The Sundered Field", "gain": "Win: a relic for each player", "cost": "Each player fights alone, vs enemies with +8% health and damage", "text": "Each player fights alone. Win: a relic for each player.", "team": true}
   ],
   "BOSS_RULES": [
    {"id": "swarm", "name": "Swarm Lord", "text": "its buildings spawn 1 more unit, but all its units have 50% less health."},
