@@ -96,6 +96,7 @@ A tenth, Crumbling Walls (both towers start with 50% of their life), is built bu
 - The Iron Regent spawns two thirds of his army in the lane you guard least and looks again every second round (`v.share`, `v.hold`). He picks as the round ends, before you do, and the counts beside the twist's name show both sides' buildings in each lane. He earns 5 more gold a round there (`v.income`), because without it the split made him easier: 87% won against 79%.
 - In co-op there are two lanes for any team size, both open to everyone.
 - Measured on 399 mid-run bosses saved from runs on the 13-stop map: 71% won without the split; with it 72% for a test player who shares his buildings out as the boss does, 73% for one who splits them evenly, 42% for one who uses one lane only. Battles last 12 rounds, not 14, and your tower comes through almost untouched in 37% of them, not 58%.
+- On the merged game (2026-12-24): solo runs 48.0% of 400 won, him beaten in 80%; teams of two 50.9% of 108, him in 89%.
 - In code: `Sim.riven`, `setLane`, `pickRoads` ("road" there means one of the two lanes); the split itself is `st.strips` (`stripAt`). `sims.gd road=one` (or `even`) makes the test player choose otherwise.
 
 - `godot/sim/twists.gd` deals them: never two alike on one floor or one after the other on a road, and with random numbers of its own, so the rest of a seed's run is the same with or without them. A stop's twist is `node.enemy.modifier`; `Run.twist(node)` gives its name and text.
