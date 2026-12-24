@@ -23,6 +23,8 @@ var _votes := {}                   # co-op: stop id -> the row of voters' colour
 const StopCard := preload("res://godot/ui/core/stop_card.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const VoteRoll := preload("res://godot/ui/core/vote_roll.gd")
+var _rolling := false              # the roll for the next stop is on: nothing can be picked
 
 func shows_hud() -> bool: return true
 func can_pause() -> bool: return true
@@ -80,17 +82,53 @@ func enter(_d := {}) -> void:
 # co-op: each player's vote as their colour ring under the stop
 func refresh_votes() -> void:
 	if main.coop == null or main.run.get("coop") == null: return
-	var c: Dictionary = main.run.coop
+	_show_votes(main.run.coop, main.run.coop.votes)
+	if _sheet != null and main.sel_node != null:
+		_open_sheet()
+
+func _show_votes(c: Dictionary, votes: Array) -> Array:
+	var rings := []   # every vote's ring by player, null for no vote
+	rings.resize(votes.size())
 	for id in _votes:
 		var vr: HBoxContainer = _votes[id]
 		for ch in vr.get_children(): ch.queue_free()
-		for i in c.votes.size():
-			if c.votes[i] != null and int(c.votes[i]) == int(id):
+		for i in votes.size():
+			if votes[i] != null and int(votes[i]) == int(id):
 				var r := TeamStrip.Ring.new(Coop.color(i), 40, true)
 				r.tooltip_text = "%s's vote" % c.names[i]
 				vr.add_child(r)
-	if _sheet != null and main.sel_node != null:
-		_open_sheet()
+				rings[i] = r
+	return rings
+
+# co-op: the team has voted. A split vote shows its roll (core/vote_roll.gd), then the banner goes to the stop, as in a solo
+# run. Returns how many seconds it all takes
+func show_roll(c: Dictionary) -> float:
+	var roll: Dictionary = c.roll
+	var to := int(roll.to)
+	_rolling = true
+	if _sheet: _sheet.queue_free(); _sheet = null
+	_map.card = Rect2()
+	_map.refresh(_map._d.merged({"sel": null}, true))   # still as it was before the move: main.run is past it already
+	_bring(to)
+	var rings := _show_votes(c, roll.votes)
+	var on := rings.filter(func(r): return r != null)
+	var split: bool = roll.votes.any(func(v): return v != null and int(v) != to)
+	var sec := 0.0
+	if split:
+		var at := func(r): return _map.stop_pos(int(roll.votes[rings.find(r)]))
+		on.sort_custom(func(a, b): return at.call(a).y < at.call(b).y if at.call(a).y != at.call(b).y else rings.find(a) < rings.find(b))
+		var light := VoteRoll.new()
+		light.name = "VoteRoll"
+		light.setup(on, rings[int(roll.by)], func(r): return [at.call(r), _map.stop_radius(int(roll.votes[rings.find(r)]))], Kit.calm())
+		_world.add_child(light)
+		sec = light.seconds()
+	if Kit.calm(): return sec
+	var go := func():
+		GameAudio.ui("whoosh")
+		_map.walk(to, func(): pass)
+	if sec > 0: create_tween().tween_callback(go).set_delay(sec)
+	else: go.call()
+	return sec + 0.65
 
 func _map_data() -> Dictionary:
 	var run: Dictionary = main.run
@@ -124,6 +162,7 @@ func _lay_out() -> void:
 	if _sheet: _place_sheet()
 
 func _pick(id: int) -> void:
+	if _rolling: return
 	if _dragged: return   # the press was a drag that started on this stop
 	if main.sel_node != null and int(main.sel_node) == id and not GameSettings.pad_mode: _close_sheet()
 	else: _scout(id)

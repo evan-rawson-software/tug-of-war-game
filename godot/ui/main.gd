@@ -86,6 +86,8 @@ var _look := Vector2.ZERO
 var coop: CoopSession = null       # the co-op room this copy is in; null in a solo run
 var team_strip: TeamStrip
 var _coop_sig := 0
+var _rolled := 0                  # co-op: the step of the last roll for the next stop seen (coop.gd roll)
+var _rolling := 0                 # the one playing on the map now: newer views wait until it is over
 var _coop_battle_info := {}
 var coop_port := 24642            # Direct IP rooms listen here (-- --coop-port N changes it, for tests on one machine)
 
@@ -729,7 +731,7 @@ func quit_battle() -> void:
 
 func travel(id) -> void:
 	if busy: return
-	if coop != null:   # co-op: a vote, not a move (owner's decision: "Team vote"); voting again for it takes the vote back
+	if coop != null:   # co-op: a vote, not a move (Evan: "a random roll weighted by number of votes"); voting again for it takes the vote back
 		var c: Dictionary = run.coop
 		run_act("unvote" if c.votes[c.me] != null and int(c.votes[c.me]) == int(id) else "vote", [int(id)])
 		return
@@ -796,6 +798,8 @@ func _coop_drop() -> void:
 		_battle_layers(false)
 		overlays_close_all()
 	run = {}
+	_rolled = 0
+	_rolling = 0
 	hud.visible = false
 	team_strip.visible = false
 
@@ -811,6 +815,12 @@ func _coop_view(v: Dictionary) -> void:
 	var sig := hash([own, c.phase, c.ready[c.me], c.votes[c.me]])
 	var old := _coop_sig
 	_coop_sig = sig
+	var roll = c.get("roll")
+	var news: bool = roll != null and int(roll.step) != _rolled
+	if news: _rolled = int(roll.step)
+	if _rolling: return
+	if news and screen_name == "map" and is_instance_valid(screen) and not instant and battle_node == null:
+		_play_roll(c); return
 	team_strip.show_for(self)
 	if battle_node != null or not _coop_battle_info.is_empty():
 		return   # a battle or its report is up: the next screen comes after Continue
@@ -821,6 +831,23 @@ func _coop_view(v: Dictionary) -> void:
 		hud.refresh(run)
 	elif hud.visible:
 		hud.refresh(run)
+
+# the vote is in: the map shows which stop the roll picked before the team is there
+func _play_roll(c: Dictionary) -> void:
+	_rolling = int(c.roll.step)
+	var mine := _rolling
+	var now := run
+	run = run.merged({"coop": c.merged({"phase": "vote", "votes": c.roll.votes, "done": c.votes.map(func(_v): return true)}, true)}, true)
+	team_strip.show_for(self)   # everyone has voted
+	run = now
+	var sec: float = screen.show_roll(c)
+	sel_node = null
+	busy = true
+	if sec > 0: await get_tree().create_timer(sec).timeout
+	if _rolling != mine: return   # the room closed meanwhile
+	_rolling = 0
+	busy = false
+	go()
 
 func _coop_go() -> void:
 	var c: Dictionary = run.coop
