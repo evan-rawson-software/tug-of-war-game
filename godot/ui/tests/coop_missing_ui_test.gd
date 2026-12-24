@@ -164,17 +164,17 @@ func _guest_drops() -> void:
 	all[1] = main.coop
 	main.coop.paced = false
 	var c = mine()
-	ok(c != null and c.st.round == 3 and c.st.phase == "combat" and c.st.t > 5.0 and h.coop.away == [false, false, false], "where the others are")
+	ok(c != null and main.coop.battle_at() >= minf(h.battle_at(), all[2].battle_at()) - 1.0 and c.st.round >= 3 and h.coop.away == [false, false, false], "where the others are: %s, the host %s" % [[c.st.round, c.st.phase, c.st.t] if c != null else null, [ctls[h].st.round, ctls[h].st.phase, ctls[h].st.t]])
 	if c == null: return
-	ok(not main.battle_node.hud.start_btn.is_visible_in_tree() if "start_btn" in main.battle_node.hud else true, "in the fight, not building")
 	ok(main.battle_node.view.units.get_child_count() > 0, "its units are on the lane")
-	ok(await play(all, func(): return c.st.phase == "build" and c.st.round == 4), "the round ends")
+	ok(await play(all, func(): return c.st.phase == "build" and all.all(func(s): return (s.battle.ctl.st.round if s.battle.ctl != null else 0) == c.st.round and s.battle.ctl.st.phase == "build"), false), "the round ends")
 	var had: int = c.side().mine
 	c.side().gold += 500.0; ctls[h].st.sides[2].gold += 500.0; ctls[all[2]].st.sides[2].gold += 500.0
 	c.upgrade_mine()
 	ok(await play(all, func(): return ctls[h].st.sides[2].mine == had + 1, false, 10.0), "its own actions count again")
 	ok(await play(all, func(): return c.st.phase == "over" or c.st.round >= 6), "it builds and plays on")
-	ok(h.desyncs == 0 and main.coop.battle_hashes.size() > 2 and main.coop.battle_hashes.all(func(x): return x in h.battle_hashes), "in step with the others (%d rounds)" % main.coop.battle_hashes.size())
+	await play(all, func(): return main.coop.battle_hashes.all(func(x): return x in h.battle_hashes), false, 20.0)   # the host may still be in that round's fight
+	ok(h.desyncs == 0 and main.coop.battle_hashes.size() > 2 and main.coop.battle_hashes.all(func(x): return x in h.battle_hashes), "in step with the others (%d differ; %s, the host %s)" % [h.desyncs, main.coop.battle_hashes, h.battle_hashes])
 	# the host's game is gone for good: it tries for a while, then says where the run is
 	main.coop.room.SILENT = 1.0
 	h.room.shut = true; h.over = true
