@@ -711,7 +711,7 @@ func _vote_cmds(out: Array) -> void:
 		var by := range(sp.votes.size()).filter(func(p): return sp.votes[p] == v)
 		var who := ", ".join(by.map(func(p): return "[color=%s]%s[/color]" % [Coop.hex(p), ctl.partner_name(p).replace("[", "[lb]")]))
 		out[k] = {"btn": _named_cmd("Speed%d" % v), "key": str(v), "glyph": "" if by.size() else "speed%d" % v, "cap": "×%d" % v, "enabled": true, "sel": sp.on == v, "votes": by,
-			"tip": "[b][color=#f0cf85]Vote for ×%d[/color][/b]  [color=#ffe08a](%d)[/color]\n%sMost votes win. A tie goes to the slower speed." % [v, v, who + "\n" if by.size() else ""],
+			"tip": "[b][color=#f0cf85]Vote for ×%d[/color][/b]  [color=#ffe08a](%d)[/color]\n%sMost votes win. A tie means the slower one." % [v, v, who + "\n" if by.size() else ""],
 			"act": func(): ctl.set_speed(v); refresh()}
 
 # the voters' faces on a speed's button. One that has just come over from another speed pops once

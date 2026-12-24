@@ -306,8 +306,7 @@ func _process(dt: float) -> void:
 	_ping_t = 0.0
 	var now := _now()
 	if is_host and not shut:
-		for i in range(1, players.size()):
-			var pl = players[i]
+		for pl in players.slice(1):   # a copy: in the lobby, one who has gone silent leaves the list at once
 			if pl.gone: continue
 			_send(pl.peer, {"t": "ping"})
 			if now - int(pl.seen) > SILENT * 1000.0:
