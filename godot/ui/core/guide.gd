@@ -246,6 +246,7 @@ func _layout() -> void:
 			# beside the target: below it if there is room, else above, kept on screen
 			p.x = clampf(r.get_center().x - cs.x / 2, 24, vp.x - cs.x - 24)
 			p.y = r.end.y + 26 if r.end.y + 26 + cs.y < vp.y - 20 else r.position.y - cs.y - 26
+			if chapter.steps[step].get("inside", false): p.y = r.end.y - cs.y - 24   # over the target's empty foot, not over the screen's title
 			p.y = clampf(p.y, 100, vp.y - cs.y - 20)
 		_card.position = p
 

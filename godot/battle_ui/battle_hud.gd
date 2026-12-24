@@ -1375,6 +1375,11 @@ func free_rect() -> Rect2:
 	var y1 := console_top() - UI.px(40)
 	return Rect2(UI.px(10), y0, vs.x - UI.px(20), maxf(UI.px(150), y1 - y0))
 
+# where words about your tower start: they rise 60 and end just under its bar, so its health stays readable
+func under_tower() -> Vector2:
+	var r := tower_you.get_global_rect()
+	return Vector2(r.get_center().x, r.end.y + UI.px(0 if calm else 60) + UI.px(22))
+
 func gold_pos() -> Vector2:
 	return gold_label.get_global_rect().get_center()
 

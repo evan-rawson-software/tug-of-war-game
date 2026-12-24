@@ -284,6 +284,21 @@ func _rounds() -> void:
 	await frames()
 	ok(ctl.st.phase == "build", "the next build phase")
 	ok(ctl.sel_unit == last if ctl._unit(last) != null else ctl.sel_unit < 0, "and it still is as the round ends, if it lives")
+	# a path that changes its card's numbers is on its page too, for the units that came out with it
+	while b.level < 4 and Sim.byUid(ctl.side(), b.uid) != null:
+		ctl.side().gold = 5000.0
+		if not Sim.upgrade(ctl.st, 0, b.uid, "B"): break
+	ok(b.level >= 4 and b.path == "B", "its building took a path (Lv %d, %s)" % [b.level, b.path])
+	var was: Array = alive(0).filter(func(x): return x.src == b.uid and not x.summon).map(func(x): return x.id)
+	ctl.start_round(); await frames(); ctl.advance(0.5)
+	var words: String = b.def.paths.B.text
+	for x in alive(0):
+		if x.src != b.uid or x.summon or x.name != b.def.unit.name: continue
+		ctl.select_unit(x.id)
+		ok(ctl.unit_info().ability.contains(words) == not (x.id in was), "%s path's words only for units that came out with it" % ("the" if x.id in was else "with the"))
+	for i in 400:
+		if ctl.st.phase != "combat": break
+		ctl.advance(0.25)
 	ctl.deselect(); await frames()
 
 # a partner's base on show: units can be read, nothing is sent

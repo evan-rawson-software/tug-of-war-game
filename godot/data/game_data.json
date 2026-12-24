@@ -168,7 +168,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.02, 0.04, 0.06], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.02, 0.04, 0.04], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -1001,7 +1001,7 @@
    "id": "c_spire", "name": "Singing Spire", "faction": "Elves", "element": "Light", "kind": "spawner", "rarity": "Bronze", "cost": 70, "commander": "ilvane",
    "shape": [".#.", "###"],
    "unit": {"name": "Spiresinger", "n": 2, "hp": 40, "dmg": 9, "ivl": 1.2, "rng": 14, "spd": 7, "kind": "caster", "dt": "Magic", "at": "Unarmored", "traits": {"song": 8}},
-   "card": {"name": "Tower song", "text": "Every 8th hit, your tower also shoots the target, at any range."},
+   "card": {"name": "Tower song", "text": "Every 8th hit, your tower also shoots the target, at any range. Has your tower's element."},
    "paths": {
     "A": {"name": "Chorus", "text": "Every 5th hit.", "v": 5, "fit": {"base": 1.1}, "grow": false},
     "B": {"name": "Echoing note", "text": "The tower also shoots 1 more enemy near the target.", "v": 1, "fit": {"base": 1}, "grow": false}
@@ -1168,7 +1168,7 @@
   ],
   "BOSS_RULES": [
    {"id": "swarm", "name": "Swarm Lord", "text": "its buildings spawn 1 more unit, but all its units have 50% less health."},
-   {"id": "laststand", "name": "Last Stand", "text": "when the boss is below 40% health, its units deal ×1.9 damage."}
+   {"id": "laststand", "name": "Last Stand", "text": "when its tower is below 40% health, its units deal ×1.9 damage."}
   ],
   "TWISTS": [
    {"id": "tight", "name": "Tight Quarters", "text": "both sides start with 9 tiles.", "on": true, "v": {"start": 3}},

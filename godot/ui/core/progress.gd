@@ -63,7 +63,7 @@ func choose(id: String, tier: int) -> void:
 func beat(run: Dictionary) -> int:
 	var id = run.get("commander")
 	if run.get("result") != "won" or not by.has(id) or Run.tierOf(run) < by[id].open or by[id].open >= Run.TIERS().size(): return 0
-	by[id].open = Run.tierOf(run) + 1
+	by[id].open = mini(Run.tierOf(run) + 1, Run.TIERS().size())
 	by[id].last = by[id].open
 	save()
 	return by[id].open
