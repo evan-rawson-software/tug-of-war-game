@@ -78,13 +78,13 @@ a line under the badges ("Strong against, weak to") and the battle console a chi
    type are an icon with its name (Evan, 2026-12-23: "it is hard to tell what the damage and armor types of the units spawned by the
    building are"). In battle the details panel names them the same way, the build cards wear both icons in their lower corners, and a
    card's tooltip names them. What they are good and bad against shows beside the enemies met (`godot/battle_ui/matchups.gd`).
-4. Auras: the ability and what touching spawners gain, with no stage and no stats.
-5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at level 4". When both
-   grow with later levels that line says so; when one does, its box says so.
+4. Auras: the ability and what units from adjacent buildings gain, with no stage and no stats.
+5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at Lv 4". A path
+   gets stronger with every later level (a loading tip says so); only one that stops doing so says when.
 
-There is no icon for the building's kind or the unit's type. The long
-ability text (`text`) and the card's short line (`card`) are written once each, beside the building's numbers in
-`godot/data/game_data.json`. `godot/tests/cards_test.gd` checks every number on a card against the rules.
+There is no icon for the building's kind or the unit's type. The ability line (`card`) and the two paths' lines are written once, beside
+the building's numbers in `godot/data/game_data.json`, in the words of `docs/word-list.md`. `godot/tests/cards_test.gd` checks every
+number on a card against the rules, and that no old word comes back.
 
 **The footprint.** `card_text.gd` `cells_of(x, turned)` gives the tiles of a building definition or a placed building
 as `[Vector2i]` from (0, 0): the cell list it carries (`cells` or `shape`, a list of `[x, y]`), else its whole `w` by

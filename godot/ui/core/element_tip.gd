@@ -2,7 +2,8 @@
 # indicating what each element is good at or bad at when you hover over the element icons"). The one place for it: any screen that
 # shows an element icon calls put(), or uses bb() where the tooltip is written as text (the battle HUD). The ring itself is
 # ELEMENT_RING in game_data.json. Aether stands outside the ring and counts for the element you have most of: as_ is the list of
-# those it counts for (in battle its side's `top`); left out (null), the run's as it is now.
+# those it counts for (in battle its side's `top`); left out (null), the run's as it is now. An enemy's element is told without
+# colours (bb's foes, or the control's meta "foes"): its +20% is no good news, and a red plus would confuse.
 extends Control
 
 const Self := "res://godot/ui/core/element_tip.gd"
@@ -10,6 +11,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Look := preload("res://godot/battle_ui/ui_skin.gd")
 const GOOD := Color("#2c6b2f")
+static var _plain := RegEx.create_from_string("\\[/?color[^\\]]*\\]")
 
 static func edge() -> int:
 	return roundi(float(GD.CFG.elementEdge) * 100)
@@ -21,7 +23,7 @@ static func line(e: String, as_ = null) -> String:
 	return "%s: strong against %s (+%d%% damage), weak to %s (−%d%% damage)" % [e, GD.BEATS[e], edge(), GD.BEATEN_BY[e], edge()]
 
 static func _aether() -> String:
-	return "%s: strong against every element (+%d%% damage), counts as " % [GD.AETHER, roundi((float(GD.CFG.aetherDmg) - 1) * 100)]
+	return "%s: strong against all elements (+%d%% damage), counts as " % [GD.AETHER, roundi((float(GD.CFG.aetherDmg) - 1) * 100)]
 
 # "Fire and Frost"; name: how each is written
 static func _and(as_: Array, name := func(e): return e) -> String:
@@ -35,12 +37,13 @@ static func counted() -> Array:
 	return load("res://godot/ui/core/tag_counts.gd").aether_as(main.run) if main != null and main.run.has("pool") else []
 
 # the same in the battle HUD's own tooltips: two lines with the other elements' icons, or one that starts with its own
-static func bb(e: String, px := 16.0, one := false, as_ = null) -> String:
+static func bb(e: String, px := 16.0, one := false, as_ = null, foes := false) -> String:
 	GD.ensure()
+	if foes: return _plain.sub(bb(e, px, one, as_), "", true)
 	if e == GD.AETHER:
 		var n := _and(as_ if as_ != null else counted(), func(x): return Look.img("e_" + x, px) + " " + x)
 		var up := roundi((float(GD.CFG.aetherDmg) - 1) * 100)
-		return Look.img("e_" + e, px) + " Strong vs all [color=#9fe0a0]+%d%%[/color], counts as %s" % [up, n] if one else "Strong against every element [color=#9fe0a0]+%d%%[/color]\nCounts as %s" % [up, n]
+		return Look.img("e_" + e, px) + " Strong vs all [color=#9fe0a0]+%d%%[/color], counts as %s" % [up, n] if one else "Strong against all elements [color=#9fe0a0]+%d%%[/color]\nCounts as %s" % [up, n]
 	return ((Look.img("e_" + e, px) + " Strong vs %s %s [color=#9fe0a0]+%d%%[/color], weak to %s %s [color=#ff9a7a]−%d%%[/color]") if one
 		else "Strong against %s %s [color=#9fe0a0]+%d%%[/color]\nWeak to %s %s [color=#ff9a7a]−%d%%[/color]") % [
 		Look.img("e_" + GD.BEATS[e], px), GD.BEATS[e], edge(), Look.img("e_" + GD.BEATEN_BY[e], px), GD.BEATEN_BY[e], edge()]
@@ -58,20 +61,20 @@ static func dress(c: Control) -> Control:
 	return c
 
 func _make_custom_tooltip(text: String) -> Object:
-	return view(text)
+	return view(text, get_meta("foes", false))
 
 # the drawn tooltip for a text that holds an element's line; null (the ordinary tooltip) for any other
-static func view(text: String) -> Control:
+static func view(text: String, foes := false) -> Control:
 	GD.ensure()
 	var at := text.find(_aether())
 	if at >= 0:
 		var said := text.substr(at).get_slice("\n", 0)
-		return _drawn(GD.AETHER, text.replace(said, ""), [_row("Strong against every element", [], "+%d%% damage" % roundi((float(GD.CFG.aetherDmg) - 1) * 100), GOOD),
+		return _drawn(GD.AETHER, text.replace(said, ""), [_row("Strong against all elements", [], "+%d%% damage" % roundi((float(GD.CFG.aetherDmg) - 1) * 100), null if foes else GOOD),
 			_row("Counts as", GD.ELEMENTS.filter(func(e): return e in said), "" if not said.ends_with(_and([])) else "your highest element")])
 	for e in GD.ELEMENTS:
 		if not line(e) in text: continue
-		return _drawn(e, text.replace(line(e), ""), [_row("Strong against", [GD.BEATS[e]], "+%d%% damage" % edge(), GOOD),
-			_row("Weak to", [GD.BEATEN_BY[e]], "−%d%% damage" % edge(), Color("#9a2f1f"))])
+		return _drawn(e, text.replace(line(e), ""), [_row("Strong against", [GD.BEATS[e]], "+%d%% damage" % edge(), null if foes else GOOD),
+			_row("Weak to", [GD.BEATEN_BY[e]], "−%d%% damage" % edge(), null if foes else Color("#9a2f1f"))])
 	return null
 
 static func _drawn(e: String, before: String, rows: Array) -> Control:

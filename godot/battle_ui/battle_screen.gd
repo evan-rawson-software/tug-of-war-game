@@ -411,7 +411,7 @@ func _on_phase(from: String, to: String) -> void:
 		board.set_cursor(Vector2i(-1, -1)); board.set_hover(Vector2i(-1, -1))
 		get_viewport().gui_release_focus()
 		var ot: float = ctl.overtime()
-		hud.show_banner("Round %d" % ctl.st.round, ("Overtime: every unit deals +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
+		hud.show_banner("Round %d" % ctl.st.round, ("Overtime: all units deal +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
 		board.hop_spawners()
 	elif to == "build":
 		_audio("ui", "page")
@@ -463,7 +463,7 @@ func _ashfall() -> void:
 	var b = ctl.side().burnt
 	hud.hide_banner()
 	_audio("play", "fire"); _audio("play", "crash")
-	ctl.hint = "%s burned. Its gold is yours again." % b.def.name
+	ctl.hint = "%s burned down. You got its gold back." % b.def.name
 	hud.refresh()
 	await get_tree().create_timer(board.BURN_TIME - 0.2).timeout
 	var at: Vector2 = board.ash_screen(view.camera)
