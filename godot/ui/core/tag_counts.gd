@@ -59,6 +59,11 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 			if to != null: defs[i][axis] = to
 	return [int(_tags(run).get(tag, 0)), int(Sim.tagCounts(defs, Run.tagBonus(run)).get(tag, 0))]
 
+# what your element counts move to once the building with this key is Aether (the Hollow Star): what it will count for, and every other that moves
+static func star_brings(run: Dictionary, key) -> Dictionary:
+	var then := Sim.tagCounts(run.pool.map(func(p): return Run.defFor(p if p.key != key else Run.starTurned(p))), Run.tagBonus(run))
+	return _moved(_tags(run), then, Sim.topElements(then))
+
 # ---------- what a bonus does, in one line (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does") ----------
 # All of it comes from GD.BONUS_INFO: [name, what it does at 2, at 4, and "its name at 6: what it does"]; each line says itself who gets it
 static func bonus_at(tag: String, step: int) -> String:

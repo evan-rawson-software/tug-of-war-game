@@ -1,6 +1,7 @@
 # Events on the road: a free upgrade for one deck building (The Wandering Smith, Shrine of
 # Tempering), or a new faction or element for one (Banner of Many Colours, The Turncoat's Oath): choose the building on
-# the left, then one of the factions or elements beside each other on the right. The dares (RUN.EVENTS) show a gain and
+# the left, then one of the factions or elements beside each other on the right. The Hollow Star turns one to Aether and
+# takes some of its health: the sheet shows it before and after. The dares (RUN.EVENTS) show a gain and
 # a cost to accept or leave. The 3D scene is a ring of standing
 # stones with the building in the middle.
 extends "res://godot/ui/core/screen.gd"
@@ -47,6 +48,7 @@ func enter(d := {}) -> void:
 		main.stage.show_scene("anvil", {"defs": _keys.map(func(k): return Run.defFor(Run.entry(run, k)))}, "evup%d@%s" % [int(run.seed), str(run.at)])
 		action_bar([leave_btn])
 		return
+	if ev.get("kind") == "star": return _star(col, leave_btn)
 	# a new faction or element
 	_keys = (ev.get("keys", run.pool.map(func(p): return p.key)) as Array).filter(func(k): return Run.entry(run, k) != null)
 	if not (pick.key in _keys): pick = {"key": _keys[0] if not _keys.is_empty() else null, "axis": null, "tag": null}
@@ -63,6 +65,50 @@ func enter(d := {}) -> void:
 	_ok.custom_minimum_size = Vector2(300, 76)
 	action_bar([leave_btn, _ok])
 	_fill()
+
+# ---------- the Hollow Star: one building becomes Aether ----------
+func _star(col: VBoxContainer, leave_btn: Button) -> void:
+	var run: Dictionary = main.run
+	_keys = Run.starCan(run).map(func(p): return p.key)
+	var items := []
+	for k in _keys: items.append({"def": Run.defFor(Run.entry(run, k)), "detail": func(): return _turned_sheet(k)})
+	col.add_child(section("Transform a building into %s" % GD.AETHER))
+	_ok = Kit.btn("Transform", "gold", func(): main.run_act("eventChoose", [{"key": _keys[_shelf.sel]}]), "main")
+	_ok.custom_minimum_size = Vector2(300, 76)
+	_ok.disabled = _keys.is_empty()
+	_shelf = Shelf.new()
+	_shelf.shown.connect(func(i): if i >= 0: _star_scene(i))
+	_shelf.setup(items, {"inspector": make_inspector(), "sel": maxi(0, _keys.find(pick.key)), "columns": mini(7, maxi(1, items.size())), "width": 150, "gap": 18})
+	_shelf.activated.connect(func(_i): _ok.grab_focus())   # it is for good: a second press only goes to the button
+	col.add_child(deck_scroll(_shelf, items.size(), 7, 150, 18))
+	action_bar([leave_btn, _ok])
+
+func _turned(k: String) -> Dictionary:
+	return Run.defFor(Run.starTurned(Run.entry(main.run, k)))
+
+func _star_scene(i: int) -> void:
+	main.stage.show_scene("event", {"def": _turned(_keys[i])}, "star%s" % _keys[i])
+
+# the building as it is, an arrow, and as it will be; under them the sheet of what it becomes
+func _turned_sheet(k: String) -> Control:
+	var p: Dictionary = Run.entry(main.run, k)
+	var now: Dictionary = Run.defFor(p)
+	var then := _turned(k)
+	var brings := TagCounts.star_brings(main.run, k)
+	var both := Kit.hbox(10)
+	both.name = "BeforeAfter"
+	both.alignment = BoxContainer.ALIGNMENT_CENTER
+	for d in [now, then]:
+		if d == then: both.add_child(Kit.label("→", "InkHeading"))
+		both.add_child(Kit.deck_pic(d, main.pictures.picture(d), 150))
+		both.add_child(Kit.element(d.element, 44, "", Kit.counted(brings) if d == then else null))
+	var cost := ""
+	if Run.starCost() > 0:
+		var aura := func(d): return Kit.CT.pct1((Sim.supportMult(main.starts_at(p)) - 1) * float(d.get("supRoll", 1.0)))   # as on its sheet
+		cost = "Health %d → %d" % [roundi(now.unit.hp), roundi(then.unit.hp)] if now.get("unit") != null else "Damage +%s → +%s" % [aura.call(now), aura.call(then)]
+		cost = "[color=#b3261e][b]%s[/b][/color]" % cost
+	var title: Array = [cost, main.pool_title(p)] + brings.keys().filter(func(t): return [2, 4, 6].any(func(m): return brings[t][0] < m and brings[t][1] >= m)).map(func(t): return TagCounts.bonus_line(t, brings[t]))   # the bonuses it switches on
+	return Kit.vbox(10, [both, Kit.sheet(then, {"title": "\n".join(title.filter(func(x): return x != "")), "level": main.starts_at(p), "brings": brings})])
 
 # ---------- a bargain (RUN.EVENTS): what you gain, what it costs, and Accept or Leave ----------
 func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
@@ -179,7 +225,7 @@ func _fill_side() -> void:
 		var v := Kit.vbox(8)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(axis.capitalize(), "InkHeading"))
-		# Aether is nothing an event can make, so it only stands in the list as what the building is now
+		# Aether is nothing this event can make (the Hollow Star does), so it only stands in the list as what the building is now
 		for t in (GD.FACTIONS if axis == "faction" else (GD.ELEMENTS + [GD.AETHER] if p.element == GD.AETHER else GD.ELEMENTS)):
 			var b := Kit.btn(t, "choice", func(): _set_pick({"key": pick.key, "axis": axis, "tag": t}))
 			b.toggle_mode = true

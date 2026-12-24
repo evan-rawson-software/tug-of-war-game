@@ -22,6 +22,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
+- The Hollow Star (`RUN.STAR`; Evan, 2026-12-24: "Add an event to turn a buildings element into aether"): one of your buildings becomes Aether for the rest of the run, and gives up 45 points of its health roll for good (+10% becomes −35%; an aura loses half as much of its effect). It keeps its shape, faction, levels and damage roll. Claude's name, price and rules: a run meets it at most once, and only while you own a building that isn't Aether yet (the Singing Spire can't turn: it has your tower's element). It is no dare, so it can come right before a boss or while a dare is pending, and never stands at the Challenge. In co-op it comes only when everyone in the room could take it, and each player chooses for their own deck. What was measured: `docs/design-decisions.md`.
 - Dares (`RUN.EVENTS`): events with a harder next battle for a bigger prize, to accept or leave. The Thrown Gauntlet came first (Evan, 2026-12-23: "I like the thrown gauntlet but not the others"), then four more like it ("Yes, draft a few", then "All four"). Names by Claude; the prizes are first guesses.
   - The Thrown Gauntlet: that battle is an elite; win and take 2 of its 3 relics.
   - The Oath of Three: you choose three of your buildings, one of them a spawner, and only they fight; win and each starts every battle a level higher (up to `headMax`). If they were all sold on the way, or no spawner is left, the oath is void.
@@ -112,8 +113,8 @@ run = {
   map: { floors: [[node]] }, at, visited: [nodeId],
   offer,                              // see below, or null
   shop,                               // { items: [{ kind: 'building'|'relic'|'tower', id?, price, sold }] } or null
-  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'bargain', id, title } (a dare) or null
-  eventsMet?,                         // ids of RUN.EVENTS: the dares this run has met; `dare?` is the one taken
+  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'star', title, keys } (the Hollow Star), { kind: 'bargain', id, title } (a dare) or null
+  eventsMet?,                         // ids of RUN.EVENTS: the dares this run has met, and 'star' for the Hollow Star; `dare?` is the one taken
   battles: { won, lost }, result,     // result: null | 'won' | 'lost'
   log: [string]                       // short lines the screens can show ("Lost a life to ...")
 }
@@ -132,7 +133,7 @@ Functions:
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
 - `Run.shopBuy(run, i)`, `Run.shopSell(run, poolKey)`, `Run.sellValue(run, poolKey)`.
-- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
+- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; the Hollow Star: `{ key }`; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
 - `Run.upgradeNode(run, poolKey)` (a head start).
 - `Run.campChoose(run, 'life'|'head'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'head'` a head start for `poolKey` (refused past `headMax`), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, head, shop }`, which can be chosen now.
 - `Run.leave(run)`: leave a shop, event, upgrade node or the camp back to `map`.
@@ -305,7 +306,7 @@ Owner's standing rule: Claude names things and tells him.
 - Boss encounter: **The Ashen Warlord**.
 - The co-op dare with the split lane: **The Sundered Field**.
 - Starting shop: **The Quartermaster**. Shop: **Wayfarer's Market**. Upgrade node: **Forge**.
-- Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering".
+- Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering"; Aether "The Hollow Star".
 - Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons); Thornhide Pack, Moonrun Herd (Beastkin); Rustwake Column, Brasswork Legion (Automata).
 - Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons), Greatmane's Hunt (Beastkin), The Overseer's Guard (Automata).
 - Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Online Co-op**; codes are 4 letters with no I, L or O.

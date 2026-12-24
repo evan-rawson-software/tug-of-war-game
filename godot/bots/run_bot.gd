@@ -29,6 +29,8 @@ const DEFAULTS := {
 	"relics": [],       # relics it starts with
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
 	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
+	"star": "",         # "all": it takes the Hollow Star, "none": it leaves it; else it weighs it (star_worth)
+	"star_at": [],      # it meets the Hollow Star after one of these floors, whichever its seed says, on top of the events of the map
 	"dare": "",         # this dare (RUN.EVENTS) lies on the battles of the floors in dare_on, met or not
 	"dare_on": [2, 8],
 	"dare_gift": false, # and it only gets the prize: the battle is the usual one
@@ -350,6 +352,38 @@ func dare_worth(id: String) -> float:
 			prize = 0.45 * can.filter(func(e): return e.key in three and Run.headOf(e) < int(Run.CFG().headMax)).size()
 	return prize - 2.0 * risk * [5.0, 5.0, 2.0, 1.0][clampi(int(run.lives), 0, 3)]
 
+# ----- the Hollow Star -----
+# which building it turns to Aether, and what that is worth: a tenth more damage on one that deals a lot, and what the bonuses gain or lose
+func star_pick() -> Array:
+	var best := [-1e9, null]
+	var bonus := Run.tagBonus(run)
+	var defs: Array = run.pool.map(func(e): return Run.defFor(e))
+	var steps := func(d: Array): return Sim.tagCounts(d, bonus).values().reduce(func(t, c): return t + [2, 4, 6].filter(func(x): return c >= x).size(), 0)
+	var now: int = steps.call(defs)
+	for i in defs.size():
+		var e: Dictionary = run.pool[i]
+		if not e in Run.starCan(run): continue
+		var turned := defs.duplicate()
+		var to := Run.starTurned(e)
+		turned[i] = Run.defFor(to)
+		var v := 0.5 * (int(steps.call(turned)) - now) + (maxf(0.1, 0.5 + worth_of(e) + 0.5 * bot.carry_val(GD.DEF[e.id])) if Run.isSpawner(e.id) else 0.0)
+		v -= 8.0 * (worth(e.get("roll")) - worth(to.roll))   # the health it gives up
+		if v > best[0]: best = [v, e.key]
+	return best
+# a yes and a no win about as often (docs/design-decisions.md), so only for a building it does much for
+func star_worth(v: float) -> bool:
+	return o.star == "all" or o.star != "none" and v >= 0.4
+
+func star(rec: Dictionary) -> void:
+	var p := star_pick()
+	var yes: bool = p[1] != null and star_worth(p[0])
+	rec.star = {"floor": int(Run.node(run, run.at).floor), "crowns": run.crowns, "lives": int(run.lives), "worth": snappedf(p[0], 0.01), "taken": yes, "pool": run.pool.size()}
+	rec.events.append(["star", yes])
+	if not yes:
+		Run.leave(run)
+		return
+	Run.eventChoose(run, {"key": p[1]})
+
 func bargain(rec: Dictionary) -> void:
 	var yes := dare_worth(run.event.id) > 0
 	rec.events.append([run.event.id, yes])
@@ -433,6 +467,10 @@ func play(seed_value: int) -> Dictionary:
 		if at_stop(rec): continue
 		match run.phase:
 			"map":
+				if o.star_at.size() and not rec.has("star") and run.at != null and int(Run.node(run, run.at).floor) >= int(o.star_at[seed_value % o.star_at.size()]):
+					run.phase = "event"
+					run.event = Run.eventFor(run, {"kind": "star", "title": GD.RUN.STAR.name})
+					continue
 				if o.echoes: assign(run, Echo.training())
 				Run.travel(run, way())
 			"loadout": battle(rec)
@@ -465,6 +503,9 @@ func at_stop(rec: Dictionary) -> bool:
 			var ev: Dictionary = run.event
 			if ev.kind == "bargain":
 				bargain(rec)
+				return true
+			if ev.kind == "star":
+				star(rec)
 				return true
 			rec.events.append([ev.kind, true])
 			if ev.kind == "upgrade": Run.eventChoose(run, {"key": head_for(ev.keys)})
