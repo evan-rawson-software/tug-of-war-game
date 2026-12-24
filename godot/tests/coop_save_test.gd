@@ -11,6 +11,10 @@ const DIR := "user://coop_save_test"
 var saves := Saves.new(DIR)
 var seen := {}          # [players, kind of stop] -> how often the run was saved there and opened again
 
+static func _put(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text); f.close()
+
 func run() -> bool:
 	_clear()
 	var first := int(args[0]) if args.size() else 1
@@ -122,14 +126,14 @@ func _files() -> void:
 		"lives": good.replace("\"lives\":3", "\"lives\":9"), "state": good.replace(good.substr(good.find("\"state\"") + 60, 12), "AAAAAAAAAAAA"), "no state": "{\"format\":1,\"head\":{},\"sum\":\"\"}"}
 	for k in bad:
 		ok(bad[k] != good, "%s: a change was made" % k)
-		FileAccess.open(DIR + "/x.json", FileAccess.WRITE).store_string(bad[k])
+		_put(DIR + "/x.json", bad[k])
 		var l := saves.list().filter(func(x): return x.id == "x")
 		ok(l.size() == 1 and l[0].why == Saves.DAMAGED and l[0].when > 0 and saves.open("x").why == Saves.DAMAGED and not saves.open("x").has("coop"), "a damaged file (%s): %s" % [k, l])
-	FileAccess.open(DIR + "/x.json", FileAccess.WRITE).store_string(good.replace("\"format\":1", "\"format\":2"))
+	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":2"))
 	ok(saves.open("x").why == Saves.NEWER, "a later version's file")
-	FileAccess.open(DIR + "/x.json", FileAccess.WRITE).store_string(good.replace("\"format\":1", "\"format\":0"))
+	_put(DIR + "/x.json", good.replace("\"format\":1", "\"format\":0"))
 	ok(saves.open("x").why == Saves.OLDER, "an older one's")
-	FileAccess.open(DIR + "/a.json.tmp", FileAccess.WRITE).store_string("half")   # the game stopped while it wrote
+	_put(DIR + "/a.json.tmp", "half")   # the game stopped while it wrote
 	ok(saves.list().size() == 3 and saves.open("a").why == Saves.OK, "a half-written copy doesn't count")
 	saves.remove("x"); saves.remove("a")
 	ok(saves.list().map(func(x): return x.id) == ["b"] and not FileAccess.file_exists(DIR + "/a.json.tmp"), "only what is removed goes")
