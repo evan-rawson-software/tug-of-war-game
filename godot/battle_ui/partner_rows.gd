@@ -129,6 +129,10 @@ static func name_plate(p: PanelContainer, ctl) -> void:
 
 const PAD := Vector4(6, 4, 8, 5)
 
+# the room a label's words take: it doesn't know itself before it is on the screen
+static func _text(l: Label) -> Vector2:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).ceil() + Vector2(1, 0)
+
 func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> PanelContainer:
 	var box := PanelContainer.new()
 	box.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", PAD))
@@ -156,7 +160,6 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	nm.name = "Name"
 	nm.clip_text = true
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	var whole := ceilf(nm.get_theme_font("font").get_string_size(l.name, HORIZONTAL_ALIGNMENT_LEFT, -1, nm.get_theme_font_size("font_size")).x) + 1.0
 	top.add_child(nm)
 	var of := UI.label("'s base", 17, P.TEXT, "bold", 4)
 	of.name = "Of"
@@ -169,14 +172,14 @@ func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> 
 	var tag: Control = UI.label(key, 14, Color("#ffe08a"), "bold", 3) if key != "" else Control.new()
 	tag.name = "Key"
 	top.add_child(tag)
-	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - of.get_combined_minimum_size().x - (tag.get_combined_minimum_size().x + UI.px(7) if key != "" else 0.0)
-	nm.custom_minimum_size.x = minf(whole, room)
+	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0)
+	nm.custom_minimum_size.x = minf(_text(nm).x, floorf(room))
 	if not build: return box
 	var low := HBoxContainer.new()
 	low.add_theme_constant_override("separation", UI.px(5))
 	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var g := UI.label(str(l.gold), 17, Color(P.GOLD_LIGHT), "bold", 3)
-	low.custom_minimum_size.y = maxf(UI.px(22), g.get_combined_minimum_size().y)
+	low.custom_minimum_size.y = maxf(UI.px(22), _text(g).y)
 	v.add_child(low)
 	if l.away: g.free(); return box
 	var coin := TextureRect.new()
