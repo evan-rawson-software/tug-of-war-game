@@ -42,7 +42,7 @@ func _map(all: Array) -> void:
 			var here := {}
 			for n in row:
 				var tw = Run.twist(n)
-				if n.type == "midboss":   # The Riven Road is his, and only his
+				if n.type == "midboss":   # Split Lane is his, and only his
 					ok(tw != null and tw.id == "riven", "the mid-run boss splits the lane")
 					continue
 				ok((tw != null) == (act == 2 and n.type in ["battle", "elite"]), "seed %d floor %d: a twist on every fight of act two and nowhere else" % [s, n.floor])

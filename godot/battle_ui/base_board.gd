@@ -82,7 +82,7 @@ var _pops := {}                   # uid -> time since it levelled up
 var _ash := {}                    # the building Ashfall took: {node, b, dark: its char, t: since it caught fire, below 0 until burn()}
 var _hops := {}                   # uid -> time since it sent units out
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
-var _roads := {}                  # uid -> Sprite3D: The Riven Road's marker, which road its units take (0: the ghost's)
+var _roads := {}                  # uid -> Sprite3D: Split Lane's marker, which road its units take (0: the ghost's)
 var _marks: Node3D                # the rule relics' markers (gold gems over the buildings they affect, the pennant)
 var _art := ""                    # the art set the models were made in (building_models.gd art())
 
@@ -336,7 +336,7 @@ func _sync_ley(s) -> void:
 	_ley.material_override.set_shader_parameter("tiles", gw)
 	_ley.material_override.set_shader_parameter("open", open)
 
-# The Riven Road: a marker on the front corner of each building that sends units, pointing at its road (_process turns it with the view)
+# Split Lane: a marker on the front corner of each building that sends units, pointing at its road (_process turns it with the view)
 func _sync_roads(s) -> void:
 	var seen := {0: true}
 	if ctl.riven():
@@ -371,9 +371,22 @@ func _turn_roads() -> void:
 	var cam := get_viewport().get_camera_3d()
 	if cam == null: return
 	var b := cam.global_basis.orthonormalized()
-	var up := b.inverse() * Vector3(0, 0, -1)   # where the High Road lies, seen from the camera
+	var up := b.inverse() * Vector3(0, 0, -1)   # where the top lane lies, seen from the camera
 	var turned := b * Basis(Vector3(0, 0, 1), -atan2(up.x, up.y))
 	for uid in _roads: _roads[uid].global_basis = turned.scaled(Vector3.ONE * BASE_S)
+
+# the building whose lane marker is at p on the screen, at least `reach` pixels around it: a press there switches its lane
+func road_near(cam: Camera3D, p: Vector2, reach: float) -> int:
+	var best := 0
+	var bd := INF
+	for uid in _roads:
+		if uid == 0: continue
+		var at: Vector3 = _roads[uid].global_position
+		var c := cam.unproject_position(at)
+		var r := maxf(reach, c.distance_to(cam.unproject_position(at + cam.global_basis.x.normalized() * 0.27 * BASE_S)))
+		var d := c.distance_to(p)
+		if d <= r and d < bd: bd = d; best = uid
+	return best
 
 # every building's model gone, to be made again by the next sync() (a new battle, other team colours)
 func clear_models() -> void:

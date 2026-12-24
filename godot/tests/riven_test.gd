@@ -1,4 +1,4 @@
-# The Riven Road, the mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from
+# Split Lane, the mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from
 # each building to spawn"): who may pick what and when, that units keep to their building's road, that the enemy uses both, that
 # co-op copies stay in step and that a recorded battle plays again the same. The screen's side is in battle_ui/tests/riven_test.gd,
 # the split itself in strips_test.gd.
@@ -34,7 +34,7 @@ func _run_map() -> void:
 			for n in row:
 				if n.get("enemy") == null: continue
 				ok((n.enemy.get("modifier") == "riven") == (n.type == "midboss"), "%s on floor %d" % [n.type, n.floor + 1])
-				if n.type == "midboss": ok(Run.twist(n) != null and Run.twist(n).name == "The Riven Road", "the map says so")
+				if n.type == "midboss": ok(Run.twist(n) != null and Run.twist(n).name == "Split Lane", "the map says so")
 
 func _pick() -> void:
 	var st := battle()

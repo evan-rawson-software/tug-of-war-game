@@ -418,7 +418,7 @@ class SideState:
 	var idx: int
 	var team: int
 	var strip: int = -1      # the strip of a split lane its units go to, where their building has none of its own (-1: any, by chance)
-	var lean: int = 0        # The Riven Road: the road the enemy leans on now (pickRoads)
+	var lean: int = 0        # Split Lane: the road the enemy leans on now (pickRoads)
 	var gold: float
 	var mine: int = 0
 	var towerLvl: int = 0
@@ -1007,7 +1007,7 @@ static func recount(side: SideState) -> void:
 		var c: int = counts[k]
 		side.levels[k] = 6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0))
 
-# lane: on The Riven Road, 0 or 1 (-1: the emptier one, laneFor)
+# lane: on Split Lane, 0 or 1 (-1: the emptier one, laneFor)
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0, lane := -1):
 	var side: SideState = st.sides[si]
 	var def = GD.DEF.get(defId)
@@ -1047,7 +1047,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	return b
 
 # Overclock (6 Automata): the first copy placed each battle arrives at the level of the best one already in the base
-# ---------- The Riven Road ----------
+# ---------- Split Lane ----------
 # The mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from each building
 # to spawn"). A twist of the battle like the others, but only his: RUN_CFG.midboss.modifier
 static func riven(st: Dictionary) -> bool:
@@ -1801,7 +1801,7 @@ static func startRound(st: Dictionary) -> bool:
 			triggerSide(st, si)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
-			var lead = null   # The Riven Road: it comes on the road of whoever is furthest ahead
+			var lead = null   # Split Lane: it comes on the road of whoever is furthest ahead
 			for u in st.bySide[tm]:
 				if not u.dead and (side.strip < 0 or u.strip == side.strip) and (u.pos > front if tm == 0 else u.pos < front):
 					front = u.pos; lead = u
@@ -3642,7 +3642,7 @@ static func aiBuild(st: Dictionary) -> void:
 			aiBuildOne(st, s.idx)
 			if riven(st): pickRoads(st, s.idx, "press")
 
-# ---------- The Riven Road: who goes where ----------
+# ---------- Split Lane: who goes where ----------
 # how much a building sends next, for weighing one road against the other
 static func roadWorth(side: SideState, b: Building) -> float:
 	var u = effectiveSpec(side, b) if b.def.kind == "spawner" else null
@@ -3670,7 +3670,7 @@ static func pickRoads(st: Dictionary, si: int, plan: String) -> void:
 	var side: SideState = st.sides[si]
 	var foe := roadPower(st, 1 - side.team)
 	var all: float = foe[0] + foe[1]
-	var share := 0.5   # the High Road's
+	var share := 0.5   # the top lane's
 	match plan:
 		"press":
 			if (st.round - 1) % int(st.twists.riven.hold) == 0:

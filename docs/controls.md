@@ -26,7 +26,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | X | □ | `tow_inspect` | Battle build phase: move the building under the cursor, or the one selected. In a fight: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
 | Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), the next unit on the lane in the build phase with no card picked, Reroll in the starting shop or at a market. In a fight: the damage list's next count (dealt, taken, healed). |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters. Battle build phase: pick the previous or next building card to place. |
-| RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4); in co-op, your vote for it. On The Riven Road, in the build phase: the other road for the card in hand or the building selected. |
+| RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4); in co-op, your vote for it. In a Split Lane battle, in the build phase: the other lane for the card in hand or the building selected. |
 | Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; in a battle, pan the camera. |
@@ -65,7 +65,7 @@ and the buttons show the letter printed there.
 | R, U, Z, C, M, Delete or Backspace | Turn, upgrade, path A, path B, move, sell | Delete: Age of Empires IV |
 | G, T, F | Gold mine, tower, start the round | |
 | 1 to 6 (tower with no element yet) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
-| L (The Riven Road) | The other road for the card in hand or the building selected; so does a press on a road under the round | |
+| L (Split Lane battles) | The other lane for the card in hand or the building selected. So does a press on a building's lane arrow, or on a lane under the round | |
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
 | X | The next unit on the lane, in a fight and in the build phase | |
 | 1, 2, 4, T (fight) | Speed, next speed; in co-op, your vote for it | |

@@ -1,4 +1,4 @@
-# The Riven Road, the mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from
+# Split Lane, the mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from
 # each building to spawn"): choosing the road of a card in hand, a placed building and one being moved, by mouse, key and controller;
 # what the console, the base and the lists show of it; that no other battle shows any of it; and co-op copies kept in step.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/riven_test.gd
@@ -79,12 +79,12 @@ func _panel() -> void:
 	await _open(["h_fire", "o_earth", "h_shadow", "d_frost"])
 	ok(road_btn() == null, "nothing in hand: no road to pick")
 	ctl.pick_card("h_fire"); await frames()
-	ok(ctl.road() == 0 and road_btn() != null and cap(road_btn()) == "High Road", "a card in hand starts on the High Road")
+	ok(ctl.road() == 0 and road_btn() != null and cap(road_btn()) == "Lane", "a card in hand starts on the top lane")
 	ok(hud.command("CancelPlacing") != null and hud.command("Turn") != null, "beside Turn and Cancel")
 	await key(KEY_L)
-	ok(ctl.road() == 1 and cap(road_btn()) == "Low Road", "L: the Low Road")
+	ok(ctl.road() == 1, "L: the bottom lane")
 	await click(road_btn().get_global_rect().get_center())
-	ok(ctl.road() == 0, "a click on the button: the High Road again")
+	ok(ctl.road() == 0, "a click on the button: the top lane again")
 	await trigger()
 	ok(ctl.road() == 1, "a pull of RT flips it once")
 	ok(ctl.place_at(Vector2i(0, 0)), "placed")
@@ -96,14 +96,18 @@ func _panel() -> void:
 	ok(b.strip == 0, "and goes there when nobody says")
 	# a placed one
 	ctl.select_building(a.uid); await frames()
-	ok(cap(road_btn()) == "Low Road" and road_btn().get_parent() == hud.slots[6], "a selected building shows its road")
+	ok(road_btn().get_parent() == hud.slots[6], "a selected building shows its road")
 	await key(KEY_L); ok(a.strip == 0, "L changes a placed one")
 	await trigger(); ok(a.strip == 1, "so does RT")
 	await click(road_btn().get_global_rect().get_center()); ok(a.strip == 0, "and the button")
 	await click(hud.roads.get_node("Road1").get_global_rect().get_center()); ok(a.strip == 1, "and a press on that road under the round")
 	ok(ctl.building(ctl.sel_uid) == a, "it stays selected")
+	var mark := func(x) -> Vector2: return scr.view.camera.unproject_position(scr.board._roads[x.uid].global_position)
+	await click(mark.call(a)); ok(a.strip == 0 and ctl.sel_uid == a.uid, "a press on its marker switches it")
+	await click(mark.call(b)); ok(b.strip == 1 and ctl.sel_uid == b.uid, "another's: that one is picked and switched")
+	await click(mark.call(b)); await click(mark.call(a)); ok(a.strip == 1 and b.strip == 0, "and back")
 	var acts: Array = ctl.record.acts.filter(func(x): return x[1] == "lane")
-	ok(acts.size() == 4 and acts[0] == [1, "lane", a.uid, 0], "an Echo's record keeps it: " + str(acts))
+	ok(acts.size() == 8 and acts[0] == [1, "lane", a.uid, 0], "an Echo's record keeps it: " + str(acts))
 	# being moved
 	ctl.move(); await frames()
 	ok(ctl.road() == 1 and road_btn() != null, "one being moved keeps its road, and can change it")
@@ -118,7 +122,7 @@ func _panel() -> void:
 	ctl.foe().placed.map(func(x): x.strip = 1)
 	hud.refresh(); await frames()
 	var theirs: int = ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size()
-	ok(ctl.road_counts() == [[1, 0], [1, theirs]] and theirs > 0, "one each of yours, theirs on the Low Road")
+	ok(ctl.road_counts() == [[1, 0], [1, theirs]] and theirs > 0, "one each of yours, theirs on the bottom lane")
 	ok(hud.roads.get_node("Road0").visible and hud.roads.get_node("Road1/Row/N1").text == str(theirs) and hud.roads.get_node("Road0/Row/N0").text == "1", "and the numbers show")
 	ok(hud.roads.get_node("Road0").disabled, "nothing selected: nothing to press")
 	# in a fight there is nothing to choose
@@ -138,13 +142,13 @@ func _marks() -> void:
 	ok(r[a.uid].texture != r[b.uid].texture, "each road has its own")
 	var cam: Camera3D = scr.view.camera
 	var at := func(p: Vector3) -> Vector2: return cam.unproject_position(p)
-	# the High Road is up the screen, and the arrow turns with the view
+	# the top lane is up the screen, and the arrow turns with the view
 	for turn in [0.0, PI / 2, PI]:
 		cam.turn = turn; cam.snap(); await frames(2)
 		var m: Sprite3D = r[a.uid]
 		var road: Vector2 = (at.call(m.global_position - Vector3(0, 0, 1)) - at.call(m.global_position + Vector3(0, 0, 1))).normalized()
 		var arrow: Vector2 = (at.call(m.global_position + m.global_basis.y * 0.5) - at.call(m.global_position)).normalized()
-		ok(road.dot(arrow) > 0.9, "turned %d degrees: the High Road's arrow points to it (%s, %s)" % [rad_to_deg(turn), road, arrow])
+		ok(road.dot(arrow) > 0.9, "turned %d degrees: the top lane's arrow points to it (%s, %s)" % [rad_to_deg(turn), road, arrow])
 		var icon: Control = hud.roads.get_node("Road0/Row/Icon")
 		ok(Vector2.UP.rotated(icon.rotation).dot(arrow) > 0.95, "and so does the one under the round")
 		if turn == 0.0: ok(arrow.y < -0.95, "up, in the usual view")
@@ -229,7 +233,7 @@ func _coop() -> void:
 	for p in 2:
 		var c = l[p].battle.ctl
 		c.pick_card(c.loadout_ids()[0]); c.set_road(1); c.place_at(Vector2i(0, 0)); _deliver(l)
-		ok(c.side().placed.size() == 1 and c.side().placed[0].strip == 1, "player %d places on the Low Road" % (p + 1))
+		ok(c.side().placed.size() == 1 and c.side().placed[0].strip == 1, "player %d places on the bottom lane" % (p + 1))
 		c.start_round(); _deliver(l) if p == 0 else null
 		c.select_building(c.side().placed[0].uid); c.flip_road(); _deliver(l)
 		ok(c.side().placed[0].strip == 0 or c.st.phase == "combat", "player %d changes it" % (p + 1))

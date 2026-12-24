@@ -411,10 +411,10 @@ func turn() -> void:
 	rot = (rot + 1) % Sim.turns(d); hint = ""
 	changed.emit()
 
-# ---------- The Riven Road (Evan, 2026-12-24: "you pick which lane you want your units from each building to spawn") ----------
+# ---------- Split Lane (Evan, 2026-12-24: "you pick which lane you want your units from each building to spawn") ----------
 # Only in that battle (Sim.riven). Each spawner sends its units down one of the two roads: a card in hand starts on the emptier one,
 # and the choice changes freely in the build phase, for a card, a placed building and one being moved
-const ROADS := ["High Road", "Low Road"]    # 0 along the top of the usual view (lat < 0), 1 along the bottom
+# road 0 runs along the top of the usual view (lat < 0), 1 along the bottom
 var lane := 0                               # where the card in hand will send its units
 
 func riven() -> bool:
@@ -449,7 +449,7 @@ func set_road(l: int) -> bool:
 func flip_road() -> bool:
 	return set_road(1 - road()) if can_road() else false
 
-# how many spawners each team sends down each road: [[yours, theirs] on the High Road, the same on the Low Road]
+# how many spawners each team sends down each road: [[yours, theirs] on the top lane, the same on the bottom lane]
 func road_counts() -> Array:
 	var out := [[0, 0], [0, 0]]
 	for s in st.sides:

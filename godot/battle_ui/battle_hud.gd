@@ -779,11 +779,11 @@ func _turn_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Turn"), "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
 		"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
 
-# The Riven Road: which road its units take; a press sends them down the other one
+# Split Lane: which road its units take; a press sends them down the other one
 func _road_cmd() -> Dictionary:
 	var r: int = ctl.road()
-	return {"btn": _named_cmd("Road"), "key": Keys.label("Road"), "pic": "road_%d" % r, "cap": ctl.ROADS[r], "short": ["High", "Low"][r], "enabled": true,
-		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\nPress for the %s." % [ctl.ROADS[r], Keys.label("Road"), ctl.ROADS[1 - r]], "act": func(): ctl.flip_road()}
+	return {"btn": _named_cmd("Road"), "key": Keys.label("Road"), "pic": "road_%d" % r, "cap": "Lane", "enabled": true,
+		"tip": "[b][color=#f0cf85]Switch lane[/color][/b]  [color=#ffe08a](%s)[/color]" % Keys.label("Road"), "act": func(): ctl.flip_road()}
 
 func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
 	return {"btn": _named_cmd("Sell"), "key": Keys.label("Sell"), "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
@@ -1091,7 +1091,7 @@ func _fill_twists() -> void:
 		if t.id == "riven": _make_roads(p)
 		else: twist_chips.add_child(p)
 
-# The Riven Road, in the build phase: how many spawners each team sends down each road, either side of the twist's name. A press picks
+# Split Lane, in the build phase: how many spawners each team sends down each road, either side of the twist's name. A press picks
 # that road for the card in hand or the building selected
 var roads: HBoxContainer
 func _make_roads(name_chip: Control) -> void:
@@ -1138,7 +1138,7 @@ func _roads_refresh() -> void:
 		var kind := "gold" if on == l else "chip"
 		for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(kind, "" if s == "normal" else s, pad))
 		b.add_theme_stylebox_override("disabled", UI.box("chip", "", pad))
-		b.tooltip_text = "%s: %d of %s spawners, %d of the enemy's" % [ctl.ROADS[l], n[l][0], "your team's" if ctl.players() > 1 else "your", n[l][1]]
+		b.tooltip_text = "%s: %d\nEnemy: %d" % ["Your team" if ctl.players() > 1 else "You", n[l][0], n[l][1]]
 
 func refresh(_force := false) -> void:
 	if ctl == null or ctl.st.is_empty(): return

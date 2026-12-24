@@ -24,7 +24,7 @@ func _grab(name: String) -> void:   # as it is, mid camera move
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(name + ".png"))
 
-# The Riven Road: a card in hand, a building selected, the base with both roads, and the view turned
+# Split Lane: a card in hand, a building selected, the base with both roads, and the view turned
 func _riven_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
 	setup.opts.twists = ["riven"]

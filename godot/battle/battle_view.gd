@@ -168,7 +168,7 @@ func _lay(st: Dictionary) -> void:
 	var rules: Dictionary = st.get("twists", {})
 	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
 	var strips: int = st.get("strips", 0)
-	field.set_chasm(strips, range(strips).map(func(p): return Color(L.player_col(p))) if st.sides[0].strip >= 0 else [])   # nobody's own: The Riven Road
+	field.set_chasm(strips, range(strips).map(func(p): return Color(L.player_col(p))) if st.sides[0].strip >= 0 else [])   # nobody's own: Split Lane
 	# Thick Fog: a pale haze closes in on the lane
 	if land == "":
 		env.fog_light_color = Color("#b9c2c4") if rules.has("fog") else Color("#cdbf98")

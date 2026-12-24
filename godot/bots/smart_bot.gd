@@ -19,7 +19,7 @@ const DEFAULTS := {
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
-	"road": "match",    # The Riven Road: how it shares its buildings out over the two roads (Sim.pickRoads)
+	"road": "match",    # Split Lane: how it shares its buildings out over the two roads (Sim.pickRoads)
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round

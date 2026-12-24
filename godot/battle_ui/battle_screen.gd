@@ -905,6 +905,11 @@ func _tap(p: Vector2, keep := false) -> void:
 		if _double and ctl.carried() != null: return   # a double click doesn't swap two buildings and swap them back
 		_place_ghost(keep)
 		return
+	if ctl.is_build() and not ctl.looking() and ctl.riven():   # a press on a building's lane marker switches it
+		var uid: int = board.road_near(cam, p, UI.px(24 if _touch else 14))
+		if uid:
+			if ctl.sel_uid != uid: ctl.select_building(uid)
+			ctl.flip_road(); return
 	if ctl.is_build() or ctl.looking():
 		var what := _pick_for(p, true)
 		if what != NOTHING:
