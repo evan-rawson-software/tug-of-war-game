@@ -2,7 +2,7 @@
 # screens/map.gd), at the Steam Deck's, an ordinary and an ultrawide window's shape:
 #   godot --headless --path . -s godot/ui/tests/map_test.gd
 # Checks: it opens on the stops you can go to, all of them on screen; a drag, a flick, the wheel, the bar and the right
-# stick scroll it, and none of them picks a stop or runs past its ends; picking or moving to a stop brings it into view;
+# stick scroll it, and none of them picks a stop or runs past its ends (a window nearly as wide as the map shows all of it); picking or moving to a stop brings it into view;
 # the pop-up is on screen and covers no stop you can go to; runs of other lengths and the Guide's boss note still fit.
 # Saves go to user://map_test/.
 extends SceneTree
@@ -113,7 +113,7 @@ func _go() -> void:
 	quit(1 if fails else 0)
 
 func opening() -> void:
-	for hops in [0, 3, 6, 9, 13, 15]:
+	for hops in [0, 3, 5, 8, 10, 11]:
 		await open(a_run(100 + hops, hops))
 		for id in Run.reachable(main.run): ok(shows(id), "after %d stops every next stop is on screen" % hops)
 		ok(main.run.at == null or shows(main.run.at), "after %d stops your own stop is on screen" % hops)
@@ -125,9 +125,16 @@ func opening() -> void:
 func scrolling() -> void:
 	await open(a_run(7, 0))
 	var w: float = s._map.size.x - s.size.x
-	ok(w > 500, "the map is wider than the screen")
 	ok(s._view == 0, "a new run opens at the map's left end")
 	var y := 130.0
+	if w == 0:   # it all fits: nothing scrolls, and picking works as anywhere
+		ok(s.size.x > 2400 and s._map.stop_ids().all(shows) and not s._bar.visible, "the whole map is on screen")
+		await drag(Vector2(s.size.x * 0.8, y), Vector2(s.size.x * 0.8 - 400, y)); await still(); ok(s._view == 0, "a drag leaves it where it is")
+		var one: int = s._buttons.keys()[-1]
+		await click(at(one)); ok(s._sheet != null and int(main.sel_node) == one, "a click picks a stop")
+		await click(Vector2(s.size.x - 60, s.size.y - 60)); ok(s._sheet == null, "a click elsewhere closes it")
+		return
+	ok(w > 500, "the map is wider than the screen")
 	await drag(Vector2(s.size.x * 0.8, y), Vector2(s.size.x * 0.8 - 400, y), 0.6); await still()
 	ok(absf(s._view - 400) < 8, "a drag moves the map with the pointer (%d)" % s._view)
 	await drag(Vector2(400, y), Vector2(300, y))
@@ -158,7 +165,7 @@ func scrolling() -> void:
 
 func picking() -> void:
 	main.instant = true   # no glides, for speed
-	for hops in [0, 7, 14]:
+	for hops in [0, 5, 11]:
 		await open(a_run(40 + hops, hops))
 		for id in s._map.stop_ids():
 			s._scout(id); await still(); await frames(1)
@@ -178,15 +185,16 @@ func picking() -> void:
 		if f in s._buttons.values():
 			await still(); ok(shows(s._buttons.find_key(f)), "the stop with the controller's focus is in view")
 		if f == s._buttons[int(main.run.map.floors[-1][0].id)]: break
-	ok(s._view > 600, "the controller scrolls by moving (%d)" % s._view)
+	var w: float = s._map.size.x - s.size.x
+	ok(s._view > w * 0.75 or w == 0, "the controller scrolls by moving (%d)" % s._view)
 	await pad(JOY_BUTTON_A); ok(s._sheet != null, "A opens a stop")
 	await pad(JOY_BUTTON_B); ok(s._sheet == null and main.screen == s, "B closes it")
 	root.get_node("GameSettings").pad_mode = false
 	# the map drawn again in place keeps its place
-	s._set_view(700); main.show_screen("map", {}, true); await frames(2); s = main.screen
-	ok(s._view == 700, "the same map drawn again stays where it was")
+	s._set_view(minf(700, w)); main.show_screen("map", {}, true); await frames(2); s = main.screen
+	ok(s._view == minf(700, w), "the same map drawn again stays where it was")
 
-# the Proving Ground's pop-up leaves the ways to it and on from it clear (it stood on two of the three stops that led there)
+# the Proving Ground's pop-up leaves the ways to it and on from it clear (it once stood on two of the three stops that led there)
 func proving() -> void:
 	var covered := 0
 	var road := 0
@@ -206,7 +214,7 @@ func proving() -> void:
 
 func other_runs() -> void:
 	# a run saved before the camp stood in front of the mid-run boss: that floor taken out
-	for drop in [[5], [5, 9, 10]]:
+	for drop in [[4], [4, 7, 8]]:
 		var run := a_run(9, 0)
 		for f in drop: _drop_floor(run, f)
 		await open(run)
@@ -214,7 +222,22 @@ func other_runs() -> void:
 		for row in run.map.floors:
 			ok(s._map.stop_pos(row[0].id).x > last, "floors go left to right"); last = s._map.stop_pos(row[0].id).x
 			if row[0].type == "midboss": mid = last
-		ok(absf(mid - s._map.PASS) < 2, "the mid-run boss stands in the pass")
+		ok(absf(mid - pass_x()) < 2, "the mid-run boss stands in the pass")
+
+	# a run saved when it had 17 floors (Evan cut four on 2026-12-24)
+	var plan: Array = Run.CFG().floorPlan
+	Run.CFG().floorPlan = ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"]
+	var olds := range(30, 36).map(func(sd): return a_run(sd, 0))
+	Run.CFG().floorPlan = plan
+	for run in olds:
+		await open(run)
+		var ids: Array = s._map.stop_ids()
+		ok(run.map.floors.size() == 17 and absf(s._map.stop_pos(run.map.floors[6][0].id).x - pass_x()) < 2, "a 17-floor run has the mid-run boss in the pass")
+		for i in ids.size():
+			for k in i:
+				ok(s._map.stop_pos(ids[i]).distance_to(s._map.stop_pos(ids[k])) > s._map.stop_radius(ids[i]) + s._map.stop_radius(ids[k]) + 6, "its stops don't touch")
+
+func pass_x() -> float: return (s._map._xf * Vector2(s._map.PASS, 0)).x   # on the sheet as it is drawn on this window
 
 func _drop_floor(run: Dictionary, f: int) -> void:
 	var rows: Array = run.map.floors

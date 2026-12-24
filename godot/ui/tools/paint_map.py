@@ -14,7 +14,7 @@ from scipy import ndimage as ndi
 SP = os.path.join(sys.argv[1], '')
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'map', '')
 K = 2
-WIDE, PASS = 3400, 1320   # how wide the sheet is, and where the mountain pass with the mid-run boss stands
+WIDE, PASS = 2720, 1150   # how wide the sheet is, and where the mountain pass with the mid-run boss stands
 def hexc(h): h=h.lstrip('#'); return np.array([int(h[i:i+2],16) for i in (0,2,4)],np.float32)/255
 def noise(w,h,scale,seed,octv=5,stretch=(1,1)):
     scale*=K; r=np.random.default_rng(seed); out=np.zeros((h,w),np.float32); amp=1; tot=0
@@ -104,11 +104,12 @@ P*= (0.93+.14*noise(W,H,5,2,2,(3,1)))[...,None]; P*=(.95+.1*noise(W,H,40,8,4))[.
 u=(xx-60)/(W1-120)+(noise(W,H,300,21,4)-.5)*.08
 def wash(P,col,m,seed,k=.6):
     m=m*(.62+.55*noise(W,H,150,seed,5)); return P*(1-m[...,None]*k)+P*hexc(col)*1.25*m[...,None]*k
-g=1-ss(.36,.43,u); au=ss(.38,.45,u)*(1-ss(.70,.80,u)); ash=ss(.70,.80,u); lm=ss(2,-10,dist)
+pas=(PASS+35-60)/(W1-120) # the meadows end just past the mountains
+g=1-ss(pas-.035,pas+.035,u); au=ss(pas-.015,pas+.055,u)*(1-ss(.70,.80,u)); ash=ss(.70,.80,u); lm=ss(2,-10,dist)
 P=wash(P,'#96ab68',g*lm,31,.66); P=wash(P,'#cf9a58',au*lm,32,.6); P=wash(P,'#8c6f66',ash*lm,33,.85)
 P=wash(P,'#a8503a',ss(.86,1.0,u)*lm,34,.5)
 # watercolour rims where one land meets the next
-for b in (.395,.75): P*= (1-.10*np.exp(-((u-b)/.006)**2)*lm)[...,None]
+for b in (pas,.75): P*= (1-.10*np.exp(-((u-b)/.006)**2)*lm)[...,None]
 # sea
 sea=ss(-1,3,dist); P=mix(P,P*hexc('#7fa6a8')*1.15,sea*.85)
 P*= (1-.30*np.exp(-np.maximum(dist,0)/16)*sea)[...,None]
