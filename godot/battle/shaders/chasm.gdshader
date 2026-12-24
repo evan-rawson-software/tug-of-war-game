@@ -92,6 +92,7 @@ void fragment() {
 		a = max(a, l);
 		a *= smoothstep(0.0, 1.2, size.x - abs(at.x));
 	}
+	if (flat_) { c = mix(dark, c, step(0.0, out_) * 0.5); a = step(out_, 0.25); }      // on the minimap a plain dark cut
 	ALBEDO = c;
 	ALPHA = a;
 }
