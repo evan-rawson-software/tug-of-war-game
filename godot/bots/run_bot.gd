@@ -369,8 +369,9 @@ func star_pick() -> Array:
 		var v := 0.5 * (int(steps.call(turned)) - now) + (maxf(0.1, 0.5 + worth_of(e) + 0.5 * bot.carry_val(GD.DEF[e.id])) if Run.isSpawner(e.id) else 0.0)
 		if v > best[0]: best = [v, e.key]
 	return best
+# against what its crowns would buy: at 100 crowns a yes and a no win about as often (docs/design-decisions.md), so only a building it does much for
 func star_worth(v: float) -> bool:
-	return o.star != "none" and v > 0
+	return o.star == "all" or o.star != "none" and v >= 1.2 * run.event.price / 100.0
 
 func star(rec: Dictionary) -> void:
 	var p := star_pick()

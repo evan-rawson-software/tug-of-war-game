@@ -304,7 +304,7 @@ Written on paper on 2026-12-16 and built (`aiBuild` in `godot/sim/sim.gd`); all 
 - Tag-change events: some events let you pick one building and change either its faction or its element to a tag you choose.
 - Shops use a separate run currency; battle gold stays inside each battle.
 - Shops sell buildings, relics and tower upgrades (not building upgrades), and buy buildings: you can sell a building from your pool for run currency, in shops only. There are no other removals.
-- The Hollow Star: an event that turns one of your buildings to Aether for the rest of the run (Evan, 2026-12-24: "Add an event to turn a buildings element into aether"), for @@PRICE@@ crowns. Claude's name, price and rules: `docs/run-layer.md`.
+- The Hollow Star: an event that turns one of your buildings to Aether for the rest of the run (Evan, 2026-12-24: "Add an event to turn a buildings element into aether"), for 100 crowns. Claude's name, price and rules: `docs/run-layer.md`.
 @@NUMBERS@@
 - Permanent building upgrades come from random events, rest sites and the dedicated map node (one free upgrade per visit), never from battle rewards.
 - The whole map is visible from the start of a run, boss included. Evan's words, 2026-12-17: "All of it". Since 2026-12-23 it takes scrolling to see all of it (see the War Map below).
