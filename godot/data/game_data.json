@@ -1179,7 +1179,7 @@
    {"id": "restless", "name": "Restless Dead", "text": "units that die come back as Skeletons for the other side.", "on": true, "v": {"hp": 110, "dmg": 11}},
    {"id": "banners", "name": "Gathered Banners", "text": "every faction and element bonus counts 1 more building.", "on": true, "v": {"n": 1}},
    {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start at 50% health.", "on": false, "v": {"life": 0.5}},
-   {"id": "riven", "name": "Split Lane", "text": "2 separate lanes. Pick one for each building.", "on": false, "v": {"share": 0.67, "hold": 2, "income": 5}}
+   {"id": "riven", "name": "Split Lane", "text": "2 separate lanes. Pick one for each building.", "on": false, "v": {"lanes": 2, "share": 0.67, "hold": 2, "income": 5}}
   ],
   "TIERS": [
    {"id": "spoils", "name": "Spoils of War", "text": "Elites and the mid-run boss use a relic. Beat them to take it.", "relics": ["r_lone", "r_pennant", "r_skyhook"]},

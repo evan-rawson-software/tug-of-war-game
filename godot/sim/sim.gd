@@ -688,7 +688,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		# co-op's lane: wider and longer with every extra player
-		"strips": n if n > 1 and truthy(opts.get("sunder")) else (2 if opts.get("twists", []).has("riven") else int(orf(opts.get("strips"), 0.0))),   # a split lane (see stripAt)
+		"strips": n if n > 1 and truthy(opts.get("sunder")) else (int(Twists.info("riven").v.lanes) if opts.get("twists", []).has("riven") else int(orf(opts.get("strips"), 0.0))),   # a split lane (see stripAt)
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
 		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
