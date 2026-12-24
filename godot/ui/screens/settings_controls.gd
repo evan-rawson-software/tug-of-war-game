@@ -37,7 +37,7 @@ const GROUPS := [
 		["Damage, taken, healed", "{DamageList}", "Y"],
 	]],
 	["Co-op", [
-		["A partner's base", "{Partner}", "R3"],
+		["A teammate's base", "{Partner}", "R3"],
 	]],
 	["Menus", [
 		["Back, menu", "{Cancel}", "B"],
