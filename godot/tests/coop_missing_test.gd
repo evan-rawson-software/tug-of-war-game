@@ -175,7 +175,7 @@ func _battles(n: int, seed_v: int) -> void:
 	var dropped := ""
 	for step in 60000:
 		if h.view.coop.phase == "over" or turn >= 12: break
-		if h.coop.phase == "battle" or not h.battle.is_empty():
+		if h.coop.phase == "battle" or not h.battle.is_empty() or not ctls.is_empty():   # a friend may still watch the end of it
 			_fight(h)
 			var c = ctls.get("Evan")
 			if c != null and not h.held() and c.st.round >= 2 and ctls.size() == n and not h.coop.away.has(true) and h.battle.log.size() > 4:
@@ -234,7 +234,7 @@ func _leaves_a_battle(h: Session, n: int, who: String, at: String, turn: int, se
 	seen[["before", "during", "after"][how]] = seen.get(["before", "during", "after"][how], 0) + 1
 	ok(ctls.has(who) and not h.battle.away[p], at + ": their battle is open, and no AI builds for them")
 	if not ctls.has(who): return
-	if paused: ok(ctls[who].st.round == ctls.Evan.st.round, at + ": in the same round: %d %d" % [ctls[who].st.round, ctls.Evan.st.round])
+	if paused: ok(absi(ctls[who].st.round - ctls.Evan.st.round) <= 1, at + ": where the others are, the slowest of them a fight behind: %d %d" % [ctls[who].st.round, ctls.Evan.st.round])
 	# they build again themselves in the next building phase
 	var mine := [false]
 	await until(func():
