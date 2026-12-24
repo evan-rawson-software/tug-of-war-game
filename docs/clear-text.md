@@ -220,23 +220,23 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Lone Banner | a spawner with no copies in your base spawns 1 extra unit every 3 rounds. | buildings you have only one of spawn 1 more unit every 3 rounds. |
 | Lone Banner, short | +1 unit every 3 rounds | Only copy: +1 unit every 3 rounds |
 | The Thrown Gauntlet | Win and take 2 relics. | Win: 2 relics. |
-| The Thrown Gauntlet, + | Win your next battle and take 2 relics | Win your next battle: 2 relics |
+| The Thrown Gauntlet, + | Win your next battle and take 2 relics | Win: 2 relics |
 | The Thrown Gauntlet, − | That battle is an elite | The enemy is an elite |
-| The Oath of Three | Only your 3 chosen buildings fight. Win and they start every battle a level higher. | Only the 3 you picked can fight. Win: they start every battle 1 level higher. |
-| The Oath of Three, + | Win your next battle and those 3 start a level higher | Win your next battle: the 3 you pick start every battle 1 level higher |
-| The Oath of Three, − | Only 3 buildings of yours fight it | Only the 3 you pick can fight |
+| The Oath of Three | Only your 3 chosen buildings fight. Win and they start every battle a level higher. | Only the 3 you picked can fight. Win: +1 level for those 3 for the run. |
+| The Oath of Three, + | Win your next battle and those 3 start a level higher | Win: those 3 get +1 level for the run |
+| The Oath of Three, − | Only 3 buildings of yours fight it | Only 3 of your buildings can fight |
 | The Glass Duel | The enemy fights with your own deck. Win and copy one of your buildings. | The enemy has the same deck as you. Win: copy a building you choose. |
-| The Glass Duel, + | Win your next battle and copy one of your buildings | Win your next battle: copy a building you choose |
+| The Glass Duel, + | Win your next battle and copy one of your buildings | Win: copy a building you choose |
 | The Glass Duel, − | The enemy fights with your own deck | The enemy has the same deck as you |
 | The Headsman's Purse | A giant champion joins the enemy in round 3. Win and take a Gold building. | A giant joins the enemy in round 3. Win: a Gold-rarity building. |
-| The Headsman's Purse, + | Win your next battle and take a Gold building | Win your next battle: a Gold-rarity building |
+| The Headsman's Purse, + | Win your next battle and take a Gold building | Win: a Gold-rarity building |
 | The Headsman's Purse, − | A giant champion joins the enemy in round 3 | A giant joins the enemy in round 3 |
 | The Burning Hourglass | Your tower loses a twelfth of its life each round. Win and earn 120 crowns. | Your tower burns down in 12 rounds. Win: 120 crowns. |
-| The Burning Hourglass, + | Win your next battle and earn 120 crowns | Win your next battle: 120 crowns |
+| The Burning Hourglass, + | Win your next battle and earn 120 crowns | Win: 120 crowns |
 | The Burning Hourglass, − | Your tower loses a twelfth of its life each round | Your tower burns down in 12 rounds |
-| The Sundered Field | A chasm splits the lane between you. Win and each of you takes a relic. | The lane is split and each player fights alone. Win: a relic for each player. |
-| The Sundered Field, + | Win your next battle and each of you takes a relic | Win your next battle: a relic for each player |
-| The Sundered Field, − | A chasm splits the lane: each of you holds one strip alone, against enemies 8% stronger | The lane is split. Each player fights alone, against enemies with +8% health and damage |
+| The Sundered Field | A chasm splits the lane between you. Win and each of you takes a relic. | Each player fights alone. Win: a relic for each player. |
+| The Sundered Field, + | Win your next battle and each of you takes a relic | Win: a relic for each player |
+| The Sundered Field, − | A chasm splits the lane: each of you holds one strip alone, against enemies 8% stronger | Each player fights alone, vs enemies with +8% health and damage |
 | Swarm Lord | its spawners send 1 extra unit, each with 50% health. | its buildings spawn 1 more unit, but all its units have 50% less health. |
 | Last Stand | once its tower drops below 40% life, its units deal 1.9x damage. | when the boss is below 40% health, its units deal ×1.9 damage. |
 | Tight Quarters | both bases start with only 9 open tiles. | both sides start with 9 tiles. |
@@ -291,7 +291,7 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Where | Before | After |
 |---|---|---|
 | 2 | A splash hits at most three enemies, the main target included. | Splash hits up to 2 extra enemies. |
-| 3 | Each level makes a building's units stronger. At level 4 you pick one of two upgrade paths. | At Lv 4, a building picks 1 of 2 upgrade paths. |
+| 3 | Each level makes a building's units stronger. At level 4 you pick one of two upgrade paths. | At Lv 4, a building picks 1 of 2 paths. The path gets stronger every level. |
 | 4 | A camp or anvil upgrade makes a building start every battle a level higher. | Upgrades from camps and anvils last for the whole run. |
 | 5 | From round {ot}, overtime makes every unit on both sides hit harder each round. | From round {ot}, all units deal more damage every round. |
 | 6 | A tower upgrade raises its maximum life and damage, but does not heal it. | Upgrading your tower doesn't heal it. |
