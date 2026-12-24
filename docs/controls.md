@@ -26,7 +26,7 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | X | □ | `tow_inspect` | Battle build phase: move the building under the cursor, or the one selected. In a fight: select the next unit on the lane and show its stats (press again for the next one). Elsewhere: the screen's info button, if it has one. |
 | Y | △ | `tow_alt` | The screen's second action: Turn while placing a building (each press is the next of its 1, 2 or 4 ways round), the next unit on the lane in the build phase with no card picked, Reroll in the starting shop or at a market. In a fight: the damage list's next count (dealt, taken, healed). |
 | LB / RB | L1 / R1 | `tow_tab_prev`, `tow_tab_next` | Switch tabs: faction and element filters. Battle build phase: pick the previous or next building card to place. |
-| RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4). Not in co-op. |
+| RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4); in co-op, your vote for it. |
 | Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; in a battle, pan the camera. |
@@ -67,7 +67,7 @@ and the buttons show the letter printed there.
 | 1 to 6 (tower with no element yet) | Pick the tower's element; T opens the pick again, Esc leaves it for later | |
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
 | X | The next unit on the lane, in a fight and in the build phase | |
-| 1, 2, 4, T (fight) | Speed, next speed | |
+| 1, 2, 4, T (fight) | Speed, next speed; in co-op, your vote for it | |
 | V (fight) | The damage list's next count: dealt, taken, healed | |
 | P (co-op) | The next partner's base, then your own again; so does a click on a partner's row or face. Esc, right-click, H, Space or Home go back | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
@@ -104,7 +104,7 @@ and the buttons show the letter printed there.
 | Rewards | D-pad over the offered cards, A takes one; Skip is a button like any other, never on B. |
 | Deck (and under the wares in both shops) | D-pad moves over the cards, and each shows its sheet as it is reached; A goes on to its Sell button, which asks once. In the window that swaps one of yours for a building on offer, A goes on to Swap, and so does Menu at once. B closes the window. |
 | Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back, its ghost on the nearest tiles where it fits); right stick pans the view, with LT held it turns it; Y turns the building; B cancels placing. A on a placed building selects it, then its Upgrade, Move and Sell buttons are next to it; X moves the one under the cursor straight away, A puts it down (amber: it takes the place of what stands there, which comes to hand), B puts it back. Y with no card picked reads the next unit on the lane, and the view goes to it; the D-pad brings the view back to the base with the unit still up, B closes it. At the tower's first upgrade the focus goes to the six elements; B leaves the pick for later. The picked card, or the building under the cursor, is compared with the enemies met, beside the scouting list; a row of that list with the focus marks your cards and buildings that beat it. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
-| Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed. Y changes what the damage list counts; the D-pad goes to its rows, and each says its name and what it did in the battle. |
+| Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed (in co-op, your vote for it). Y changes what the damage list counts; the D-pad goes to its rows, and each says its name and what it did in the battle. |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. On the battle report the D-pad also goes up to the rows of both lists, and each says its name. |
 | Market, events, anvil, camp | D-pad over the items, A shows or picks one; in the market A on its Buy button buys the one shown and Y rerolls the buildings (Ilvane's New element opens a pick of a building, then an element); Menu leaves the market. Leaving the others, which gives the prize up, is a button without a shortcut; after Upgrade at a camp, B goes back to the three choices. |
 | Settings | D-pad between sliders and buttons; left and right move a slider; LB/RB switch tabs; B or View closes it. |

@@ -4,8 +4,6 @@
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/partner_look_test.gd
 extends "res://godot/battle_ui/tests/partners_test.gd"
 
-const Session := preload("res://godot/net/coop_session.gd")
-
 class Room extends Net:   # a room that writes down what this player asks for
 	var asked := []
 	func battle_request(a: String, args: Array) -> void: asked.append([a, args])

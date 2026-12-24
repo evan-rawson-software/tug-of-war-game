@@ -43,6 +43,7 @@ const MUTE_T := "#b8ad99"
 static var speed := 1                # 1, 2 or 4: kept between battles (and saved, see load_prefs)
 static var _prefs_loaded := false
 const PREFS := "user://battle_ui.cfg"
+const FRAME_MS := 40                 # co-op: the most time the rules take out of one frame
 
 var st: Dictionary = {}
 var setup: Dictionary = {}
@@ -68,6 +69,9 @@ var _last_phase := ""
 #   net.battle_ready_count() -> Array        [ready players, players still in]
 #   net.battle_is_ready() -> bool            this player is ready for the round
 #   net.battle_team() -> Dictionary          {ready, away}, both by player number
+#   net.vote_speed(v) -> void                this player's vote on the speed of the fight
+#   net.battle_speeds() -> Dictionary        {votes, on}: everyone's vote by player number (0: they left), and the speed it runs at
+#   net.battle_pace() -> float               how fast this copy runs the fight just now
 var net = null
 var coop_names: Array = []           # co-op: the players' names, by player number (side = 2 × number)
 var look := -1                       # co-op: the partner whose base is on show, by player number; -1: your own
@@ -161,10 +165,14 @@ func advance(delta: float) -> int:
 	var n := 0
 	if st.is_empty(): return 0
 	if st.phase == "combat" and not paused:
-		acc += delta * (1 if net != null else speed) * (1.0 if net != null else access_speed) # co-op runs at one speed for everyone
-		while acc >= Sim.C("dt") and st.phase == "combat" and n < 40:
+		acc += delta * (net.battle_pace() if net != null else speed * access_speed)   # co-op: the speed the team voted for
+		var most := 40
+		var from := Time.get_ticks_msec()
+		while acc >= Sim.C("dt") and st.phase == "combat" and n < most:
 			Sim.tick(st, Sim.C("dt")); acc -= Sim.C("dt"); n += 1
-		if n >= 40: acc = 0.0
+			# co-op: a computer too slow for the team's speed goes on drawing and falls behind instead; the others wait for it
+			if net != null and Time.get_ticks_msec() - from > FRAME_MS: most = n
+		if n >= most: acc = 0.0
 		if st.phase != "combat": acc = 0.0
 		alpha = clampf(acc / Sim.C("dt"), 0.0, 1.0)
 	else:
@@ -187,12 +195,15 @@ func _check_phase() -> void:
 	phase_changed.emit(from, st.phase)
 	changed.emit()
 
+# in co-op this is your vote (Evan, 2026-12-24); the speed you keep for your own battles stays as it was
 func set_speed(v: int) -> void:
+	if net != null: net.vote_speed(v); return
 	speed = v
 	save_prefs()
 
 func cycle_speed() -> void:
-	set_speed(2 if speed == 1 else (4 if speed == 2 else 1))
+	var now: int = net.battle_speeds().votes[me / 2] if net != null else speed
+	set_speed(2 if now == 1 else (4 if now == 2 else 1))
 
 static func load_prefs() -> void:
 	if _prefs_loaded: return

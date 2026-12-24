@@ -43,6 +43,8 @@ func _conduct() -> void:
 		{"name": "4 players, instant, one killed", "n": 4, "seed": 202, "mode": "instant", "kill": 3},
 		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
 		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
+		{"name": "4 players, on the clock, one slow, one leaves in a fight", "n": 4, "seed": 707, "mode": "real", "clock": 5, "slow": 1, "drop": 3},
+		{"name": "2 players, on the clock, the host slow", "n": 2, "seed": 808, "mode": "real", "clock": 5, "slow": 0},
 	]
 	var scen: Array = all.slice(0, 2) if "--quick" in args else all
 	if "--only" in args: scen = all.filter(func(x): return arg("--only", "") in x.name)
@@ -61,8 +63,27 @@ func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int
 		"--role", role, "--p", str(p), "--n", str(sc.n), "--seed", str(sc.seed), "--port", str(port), "--out", out, "--mode", sc.mode]
 	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
 	if sc.get("drop", -1) == p: a.append("--drop")
+	if sc.has("clock"): a.append_array(["--clock", str(sc.clock)])
+	if sc.get("slow", -1) == p: a.append("--slow")
 	if sc.get("kill", -1) == p: a.append_array(["--hang-after", "18"])
 	return OS.create_process(OS.get_executable_path(), a)
+
+# some rounds at their real pace, everyone voting for x4 a little after the other: the copies agree and stay close together
+func _clock_check(sc: Dictionary, res: Array) -> int:
+	var f := 0
+	for i in sc.n:
+		var g = res[i]
+		if g == null: print("  no result from copy %d" % i); f += 1; continue
+		var at := "  copy %d%s: " % [i, " (slow)" if sc.slow == i else ""]
+		if g.errors.size(): print(at, g.errors.slice(0, 5)); f += 1
+		if sc.get("drop", -1) == i: continue
+		if int(g.speed) != 4: print(at, "ended on x%d" % int(g.speed)); f += 1
+		var n: int = sc.clock - 1
+		if g.battle_hashes.size() < n or g.battle_hashes.slice(0, n) != res[0].battle_hashes.slice(0, n): print(at, "its fingerprints differ (%d, %d)" % [g.battle_hashes.size(), res[0].battle_hashes.size()]); f += 1
+		print(at, "at most %.1f s ahead, waited %.1f s in all after its fights, %.0f ticks a second in the last ones" % [g.ahead, g.waited, g.rate])
+		if g.ahead > 3.0: print(at, "too far ahead"); f += 1
+	if int(res[0].desyncs) if res[0] != null else 0: print("  %d battle fingerprints differed from the host's" % int(res[0].desyncs)); f += 1
+	return f
 
 func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 	var f := 0
@@ -101,6 +122,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		print("  no result from the host"); return 1
 	if host.get("errors", []).size():
 		print("  host errors: ", host.errors.slice(0, 5)); f += 1
+	if sc.has("clock"): return f + _clock_check(sc, res)
 	if host.get("phase") != "over":
 		print("  the run didn't finish (host at %s)" % host.get("phase")); f += 1
 	if int(host.get("desyncs", 0)) != 0:
@@ -128,6 +150,8 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			var gb: Array = g.get("battle_hashes", [])
 			if int(g.elements) < 1 or int(host.elements) != int(g.elements):
 				print("  the tower took an element in %d of player %d's battles, %d of the host's" % [int(g.elements), p, int(host.elements)]); f += 1
+			if int(g.speeds) < 2 or int(host.speeds) < 2 or int(g.vote) != int(host.votes[p]):   # the votes: the speed itself changes as the players go home
+				print("  player %d saw %d speeds and voted x%d last, the host saw %d and has x%d" % [p, int(g.speeds), int(g.vote), int(host.speeds), int(host.votes[p])]); f += 1
 			if int(g.moves) < 5: print("  player %d moved only %d buildings" % [p, int(g.moves)]); f += 1
 			if gb.is_empty() or gb != hb.slice(0, gb.size()) or gb.size() < hb.size():
 				print("  player %d's battle fingerprints differ (%d vs %d rounds)" % [p, gb.size(), hb.size()]); f += 1
@@ -161,6 +185,12 @@ var battles_fought := 0
 var gone := {}                      # host: the players who had left before an earlier battle ended
 var moves := 0                      # buildings moved
 var elements := 0                   # battles whose tower took an element
+var speeds := {}                    # the speeds its fights ran at
+# on the clock: the first rounds of the first battle as fast as they really play. The slow copy needs 20 ms a tick, so x2 is all it can do
+var clock := 0
+var ahead := 0.0
+var waited := 0.0
+var ran := [0, 0.0]                 # ticks and seconds in the fights at x4
 
 class Catch extends Logger:
 	var errors := []
@@ -176,6 +206,7 @@ func _player() -> void:
 	GD.ensure()
 	p = int(arg("--p", "0")); n = int(arg("--n", "2")); mode = arg("--mode", "instant")
 	out_path = arg("--out", "user://coop_p.json")
+	clock = int(arg("--clock", "0"))
 	leave_after = int(arg("--leave-after", "-1")); hang_after = int(arg("--hang-after", "-1"))
 	var seed_v := int(arg("--seed", "1"))
 	rng.seed = seed_v * 31 + p
@@ -321,6 +352,7 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 	ctl.me = 2 * int(info.p)
 	ctl.start(setup, {})
 	session.attach(ctl)
+	session.paced = clock > 0
 	bot_round = -1
 
 # now and then a look at a partner's base, and everything there pressed: the copies must stay in step all the same
@@ -336,10 +368,35 @@ func _peek() -> void:
 	ctl.look_at(-1)
 func battle_hash_now() -> String: return Session.battle_hash(ctl.st)
 
+var _was := 0
+func _on_the_clock() -> void:
+	var now := Time.get_ticks_usec()   # not the frame's own time, which stops growing at eight physics steps
+	var dt := (now - _was) / 1e6 if _was else 0.0
+	_was = now
+	if ctl.st.phase != "combat":
+		if ctl.st.round > 1 and ctl.st.round <= clock and not session.battle_ready_count()[0]: waited += dt
+		return
+	if ctl.st.t > 2.0 + p and session.my_speed() != 4: ctl.set_speed(4 if ctl.st.round > 1 else 2)
+	var k: int = ctl.advance(minf(dt, 8 / 60.0))   # as the battle screen's frames are
+	if session.team_speed == 4 and ctl.st.round > 2: ran[0] += k; ran[1] += dt
+	if session.battle.pace < INF and ctl.st.phase == "combat": ahead = maxf(ahead, (session.battle_at() - session.battle.pace) / session.team_speed)
+	if "--slow" in args: OS.delay_msec(20 * k)
+
 func _process_battle() -> void:
 	if ctl == null or hanging: return
-	ctl.advance(2.0)   # 40 ticks a frame: as fast as the frames come
+	if clock: _on_the_clock()
+	else:
+		if ctl.st.phase == "combat" and eyes.randf() < 0.1:   # votes at any moment, by key or button and by going round
+			if eyes.randf() < 0.5: ctl.set_speed([1, 2, 4][eyes.randi() % 3])
+			else: ctl.cycle_speed()
+		ctl.advance(2.0)   # 40 ticks a frame: as fast as the frames come
+	speeds[session.team_speed] = true
 	var st: Dictionary = ctl.st
+	if clock and "--drop" in args and st.phase == "combat" and st.round == 3 and st.t > 5.0:
+		_finish("left"); session.leave(); return
+	if clock and st.round >= clock:
+		if p or session.battle.pace >= session.battle_at(): _finish_soon()   # the host waits for the slowest
+		return
 	if st.phase == "over":
 		if p == 0:   # whoever left before this battle's last round: their base was built all the same
 			for q in range(1, n):
@@ -429,6 +486,7 @@ func _finish(why: String) -> void:
 		"phase": v.get("coop", {}).get("phase", ""), "result": v.get("coop", {}).get("result"),
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
 		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves,
+		"speed": session.team_speed, "vote": session.my_speed(), "votes": session.speed_votes, "speeds": speeds.size(), "ahead": ahead, "waited": waited, "rate": ran[0] / maxf(ran[1], 0.001),
 		"desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}
 	if p == 0:

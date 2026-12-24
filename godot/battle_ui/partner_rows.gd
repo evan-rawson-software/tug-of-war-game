@@ -150,8 +150,8 @@ func _row(l: Dictionary) -> Control:
 	h.add_child(t)
 	return box
 
-static func _face(l: Dictionary, eye := false) -> Control:
-	var px := UI.px(34)
+static func _face(l: Dictionary, eye := false, size := 34.0) -> Control:
+	var px := UI.px(size)
 	var f := Control.new()
 	f.custom_minimum_size = Vector2.ONE * px
 	f.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -162,10 +162,10 @@ static func _face(l: Dictionary, eye := false) -> Control:
 		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if l.away: pic.modulate = Color(0.6, 0.6, 0.65, 0.8)
 		f.add_child(pic)
-	var ring := Mark.new("ring" if l.cmd != null else "disc", 34, Coop.color(l.p))
+	var ring := Mark.new("ring" if l.cmd != null else "disc", size, Coop.color(l.p))
 	if l.away: ring.modulate.a = 0.6
 	f.add_child(ring)
-	if l.away: f.add_child(Mark.new("gone", 34))
+	if l.away: f.add_child(Mark.new("gone", size))
 	if eye:
 		var m := Mark.new("eye", 17)
 		m.position = Vector2.ONE * px - m.size + Vector2(UI.px(4), UI.px(3))

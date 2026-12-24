@@ -22,7 +22,7 @@ const MAX := 4
 # turns another version away. Raise the first part when the messages change; the rest follows the game's data and rules
 static var _version := ""
 static func version() -> String:
-	if _version == "": _version = "3.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	if _version == "": _version = "4.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
 	return _version
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"
 var PING := 2.0           # seconds between pings
@@ -306,8 +306,7 @@ func _process(dt: float) -> void:
 	_ping_t = 0.0
 	var now := _now()
 	if is_host and not shut:
-		for i in range(1, players.size()):
-			var pl = players[i]
+		for pl in players.slice(1):   # a copy: in the lobby, one who has gone silent leaves the list at once
 			if pl.gone: continue
 			_send(pl.peer, {"t": "ping"})
 			if now - int(pl.seen) > SILENT * 1000.0:

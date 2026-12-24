@@ -523,6 +523,17 @@ func _look(scr, ctl) -> void:
 	await frames(1)
 	_ok(not ctl.looking(), "and yours again")
 
+# a vote on the speed of the fight, by its button
+func _vote_speed(scr, ctl) -> void:
+	if ctl.st.phase != "combat": return
+	var v: int = [1, 2, 4][rng.randi() % 3]
+	var b = scr.hud.command("Speed%d" % v)
+	_ok(b != null, "the speeds can be voted for")
+	if b == null: return
+	b.pressed.emit()
+	await frames(1)
+	_ok(main.coop.my_speed() == v and b.find_child("Vote%d" % main.coop.me, true, false) != null, "my face goes to the speed I voted for")
+
 # the real battle screen in co-op: build a little, press Ready, and run the combat on this copy's clock
 func _battle() -> void:
 	var scr = main.battle_node
@@ -530,6 +541,7 @@ func _battle() -> void:
 	var ctl = scr.ctl
 	_ok(ctl.net != null, "the co-op battle screen is wired to the session")
 	_ok(ctl.me == 2 * int(main.run.coop.me), "the battle screen plays this player's side")
+	main.coop.paced = false   # these fights run faster than the clock
 	var round_done := -1
 	var t := 0
 	while main.battle_node == scr and t < 60000:
@@ -558,7 +570,7 @@ func _battle() -> void:
 				scr.hud.start_btn.pressed.emit()   # Ready
 			await frames(1)
 		elif ctl.st.phase == "combat":
-			if looked_in != int(ctl.st.round): looked_in = int(ctl.st.round); await _look(scr, ctl)
+			if looked_in != int(ctl.st.round): looked_in = int(ctl.st.round); await _look(scr, ctl); await _vote_speed(scr, ctl)
 			ctl.advance(0.5)
 		elif ctl.st.phase == "over":
 			var t2 := 0
