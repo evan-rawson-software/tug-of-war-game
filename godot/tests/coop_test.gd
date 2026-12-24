@@ -1,7 +1,8 @@
 # Co-op, 2 to 4 players: whole runs through coop.gd (the team stays together: one map stop, shared lives and tower, every player's own
 # pool, votes and ready-ups) and battles on one lane, with one tower against one enemy base each.
 # Then the size of the team's lane and the life of its tower, and a room that turns another version of the game away.
-# Arguments: first seed, runs with real battles, runs with coin-flip battles, separate battles; each for every team size.
+# Then the roll for the next stop. Arguments: first seed, runs with real battles, runs with coin-flip battles, separate battles;
+# each for every team size. Or one word: votes (only the roll) or runs (all but the roll), to run them side by side (all.gd).
 extends "res://godot/tests/test.gd"
 
 const Coop := preload("res://godot/run/coop.gd")
@@ -15,6 +16,10 @@ const Session := preload("res://godot/net/coop_session.gd")
 var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0, "new elements": 0, "shared events": 0}
 
 func run() -> bool:
+	var part := str(args[0]) if args.size() and str(args[0]) in ["votes", "runs"] else ""
+	if part != "": args = args.slice(1)
+	if part != "runs": _votes()
+	if part == "votes": return true
 	var arg := func(i, def): return int(args[i]) if args.size() > i else def
 	var first: int = arg.call(0, 1)
 	var quick: int = arg.call(2, 6)
@@ -32,15 +37,81 @@ func run() -> bool:
 	_sizes()
 	await process_frame   # nodes come into the tree now
 	_versions()
-	# the vote: most votes wins, a tie goes to the host
-	var c := Coop.newCoop(5, ["A", "B", "C"])
-	c.votes = [1, 2, 2]
-	ok(Coop.tally(c) == 2, "the most votes win")
-	c.votes = [2, 1, null]
-	ok(Coop.tally(c) == 2, "the host breaks ties")
-	c.votes = [null, 2, 1]
-	ok(Coop.tally(c) == 1, "the lowest stop when the host has no vote")
 	return true
+
+# ---- the vote for the next stop: a roll weighted by the votes ----
+const ROLLS := 3000
+func _votes() -> void:
+	# over many runs, each stop comes up as often as it has votes, on every floor, whoever cast them
+	for votes in [[1, 2], [2, 1], [1, 2, 2], [2, 1, 2], [1, 2, 3], [1, 1, 2, 2], [1, 2, 2, 2], [1, 2, 3, 3], [4, 3, 2, 1], [1, null, 2, 2], [2, 2], [3, 3, 3, 3]]:
+		var cast: Array = votes.filter(func(v): return v != null)
+		for floor_ in [0, 7]:
+			var got := {}
+			var of := {}
+			for s in ROLLS:
+				var r = Coop.roll({"n": votes.size(), "seed": s * 7919 + 3, "votes": votes, "visited": range(floor_)})
+				got[r.to] = got.get(r.to, 0) + 1
+				of[r.by] = of.get(r.by, 0) + 1
+				if votes[r.by] != r.to: ok(false, "the drawn vote isn't for the stop the team goes to")
+			for id in range(1, 5):
+				var p: float = cast.count(id) / float(cast.size())
+				ok(absf(got.get(id, 0) / float(ROLLS) - p) <= 4.5 * sqrt(p * (1 - p) / float(ROLLS)), "votes %s: stop %d came up %.1f%% of the time, not %.1f%%" % [votes, id, got.get(id, 0) * 100.0 / ROLLS, p * 100])
+			for k in votes.size(): ok(absf(of.get(k, 0) / float(ROLLS) - (0.0 if votes[k] == null else 1.0 / cast.size())) < 0.04, "votes %s: player %d's was drawn %d times" % [votes, k, of.get(k, 0)])
+	ok(Coop.roll({"n": 2, "seed": 1, "votes": [null, null], "visited": []}) == null, "no votes, no roll")
+	# floor after floor of one run the rolls go both ways, and the same run rolls the same again
+	var rolls := range(200).map(func(f): return Coop.roll({"n": 2, "seed": 5, "votes": [1, 2], "visited": range(f)}).to)
+	ok(rolls.count(1) > 70 and rolls.count(2) > 70, "one run's rolls lean to one player: %d of 200" % rolls.count(1))
+	ok(rolls == range(200).map(func(f): return Coop.roll({"n": 2, "seed": 5, "votes": [1, 2], "visited": range(f)}).to), "the same run rolls the same")
+	# in the run itself
+	var host_won := 0
+	for s in 60:
+		for n in [2, 3, 4]:
+			var c := _at_vote(s, n)
+			var to: Array = Coop.reachable(c)
+			for p in n - 1:
+				ok(Coop.act(c, p, "vote", [to[mini(p, 1)]]) and c.phase == "vote" and c.at == null, "the team waits for the last vote")
+			ok(Coop.act(c, n - 1, "vote", [to[1]]), "the last vote counts")
+			ok(c.phase != "vote" and c.roll.step == 1 and c.roll.votes == range(n).map(func(p): return to[mini(p, 1)]) and c.at == c.roll.to and c.roll.votes[c.roll.by] == c.at, "%d players go where the roll says" % n)
+			ok(range(n).all(func(p): return Coop.view(c, p).coop.roll == c.roll and Coop.view(c, p).at == c.at), "every player sees the same roll")
+			ok(c.votes.all(func(v): return v == null), "and the votes are open again")
+			if n == 2: host_won += int(c.at == to[0])
+	ok(host_won > 15 and host_won < 45, "the host won %d of 60 split votes of two" % host_won)
+	for n in [2, 3, 4]:
+		var c := _at_vote(3, n)
+		var to: Array = Coop.reachable(c)
+		# changed and taken back: only what stands when the last vote is in counts
+		Coop.act(c, 0, "vote", [to[0]]); Coop.act(c, 0, "vote", [to[1]])
+		ok(c.votes[0] == to[1], "a vote can be changed")
+		ok(Coop.act(c, 0, "unvote") and c.votes[0] == null, "and taken back")
+		for p in range(1, n): Coop.act(c, p, "vote", [to[1]])
+		ok(c.phase == "vote", "nobody goes while a vote is out")
+		Coop.act(c, 0, "vote", [to[1]])
+		ok(c.at == to[1] and c.roll.votes.all(func(v): return v == to[1]), "a team that agrees goes there")
+		# a player who left has no vote, not even the one they had cast
+		for early in [false, true]:
+			var seen := {}
+			for s in 40:
+				c = _at_vote(s, n)
+				if early: Coop.setAway(c, n - 1, true)
+				else: Coop.act(c, n - 1, "vote", [to[0]])
+				if not early: Coop.setAway(c, n - 1, true)
+				ok(c.phase == "vote" and c.votes[n - 1] == null, "the one who left votes no more")
+				for p in n - 1: Coop.act(c, p, "vote", [to[1]])
+				ok(c.at == to[1] and c.roll.votes[n - 1] == null, "%d players, one gone: the others' stop" % n)
+		# leaving as the last one to vote sends the others on
+		c = _at_vote(4, n)
+		for p in n - 1: Coop.act(c, p, "vote", [to[1]])
+		ok(c.phase == "vote" and Coop.setAway(c, n - 1, true) and c.at == to[1], "the team goes on without the vote of the one who left")
+
+# a team on the map, past its starting shops
+func _at_vote(s: int, n: int) -> Dictionary:
+	var c := Coop.newCoop(s, ["A", "B", "C", "D"].slice(0, n))
+	for r in c.runs:
+		Run.addToPool(r, "h_fire")
+		Run.leave(r)
+	Coop.sync(c)
+	ok(c.phase == "vote" and Coop.reachable(c).size() > 1, "the team can vote")
+	return c
 
 # ---- one whole run; true when it was won ----
 func _play(n: int, s: int, quick: bool) -> bool:
