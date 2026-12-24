@@ -134,7 +134,7 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 		var mine := all.filter(func(r): return r.mine)
 		if mine.size() and not rows[0].has(mine[0]) and rows[0].size() == LAST: rows[0][LAST - 1] = mine[0]
 	wide = not last and rows.any(func(l): return l.filter(func(r): return r.def != null).size() >= ROWS or l.size() > ROWS)
-	lines = LAST if last else (clampi(ceili(maxi(rows[0].size(), rows[1].size()) / 2.0), ROWS, MOST) if wide else ROWS)
+	lines = LAST if last else (clampi(ceili(maxi(rows[0].size(), rows[1].size()) / 2.0), ROWS - 1, MOST) if wide else ROWS)
 	for i in 3:
 		_tabs[i].visible = not last
 		_tabs[i].focus_mode = Control.FOCUS_ALL if pad else Control.FOCUS_NONE
