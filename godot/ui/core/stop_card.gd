@@ -94,7 +94,8 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				v.add_child(th)
 				if GD.RUN.ASHFALL.on: _rule(v, GD.RUN.ASHFALL.name, GD.RUN.ASHFALL.text)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
-			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()))
+			var more := int(round(100 * float(GD.COOP_CFG.foeStats[n.extra.size()])))
+			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]%d%%[/b] stronger" % more if more else ""))
 	elif n.has("dare"):   # the Proving Ground says what it dares you to
 		var e: Dictionary = Run.EVENT(n.dare)
 		var h := Kit.hbox(12, [Kit.icon(Icons.dare(n.dare, 96), 44)])
@@ -104,7 +105,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	else:
 		_line(v, GIVES.get(n.type, ""))
 	if not reachable: return P
-	if main.coop != null and main.run.get("coop") != null:   # the team votes (owner's decision: "Team vote")
+	if main.coop != null and main.run.get("coop") != null:   # the team votes, and a roll weighted by the votes picks
 		var c: Dictionary = main.run.coop
 		var mine: bool = c.votes[c.me] != null and int(c.votes[c.me]) == int(n.id)
 		_button(row, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"

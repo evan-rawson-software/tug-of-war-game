@@ -52,7 +52,7 @@ smaller, and on a command or a card its writing doesn't fit. `godot/ui/tools/sho
 - **Rewards:** no instructions; crowns won as an icon; one row of buildings, no reroll; "Take" and "Skip". The market's reroll sits above its buildings with its price.
 - **Events:** the building and every faction and element on one screen, nothing cut off. The smith is the same "Upgrade one building" screen as the anvil.
 - **Camp:** three boxes side by side: Rest, Upgrade, Market. The deck only shows after Upgrade.
-- **Inventory (was Deck):** a grid of the buildings' real shapes with the chosen one's sheet beside it; empty trays don't show.
+- **Deck (a grid called Inventory until 2026-12-24):** a card for each building and an empty place for each one it could still hold, with the chosen one's sheet beside them.
 - **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
 - **Battle report:** one list a side, no tables by type. Buildings are pictures, the columns are a sword (dealt), a shield (taken), a heart (healed) and a skull (kills); names, levels and paths are on hover, and shown for the row a controller is on.
 - **3D scenes behind the run screens:** the camera stands still and nothing on show spins.

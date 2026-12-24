@@ -39,9 +39,9 @@ func _conduct() -> void:
 	]
 	var scen: Array = [{"name": "2 players, stand-in battles", "n": 2, "seed": 14, "mode": "standin"}] if "--quick" in args else all
 	if "--only" in args: scen = all.filter(func(x): return x.mode == arg("--only", ""))   # "fades": only the first part
-	for host in [false, true]:
-		var bad := await _together(host, 25900 + OS.get_process_id() % 100 + 100 * int(host))
-		print("%s votes almost together, %s" % ["OK  " if bad == 0 else "FAIL", "alone with a player who left" if host else "as a guest"])
+	for how in ["as a guest", "alone with a player who left", "split, as a guest", "split, as the host", "split, and the room closes during the roll", "split, with Calm effects"]:
+		var bad := await _together(how, 25900 + OS.get_process_id() % 100 + 100 * how.length())
+		print("%s votes almost together, %s" % ["OK  " if bad == 0 else "FAIL", how])
 		fails += bad
 	var k := 0
 	for sc in scen:
@@ -55,9 +55,12 @@ func _conduct() -> void:
 
 # The game with its fades on and one other player, a bare session. As a guest: the other's vote comes right after this
 # player's own, and the battle opens while the waiting screen fades in. As the host: the guest has left, so this player's vote
-# opens the battle at once
-func _together(host: bool, port: int) -> int:
+# opens the battle at once. Split: the two vote for different stops, and the map shows the roll (vote_roll.gd) before the battle
+func _together(how: String, port: int) -> int:
+	var host: bool = how in ["alone with a player who left", "split, as the host"]
+	var split := how.begins_with("split")
 	var bad := []
+	root.get_node("GameSettings").access.calm = "Calm" in how
 	var check := func(cond: bool, what: String): if not cond: bad.append(what)
 	var steam: Node = root.get_node("SteamService")
 	steam.save_dir = "user://coop_ui_test_0/save"; steam.local_dir = "user://coop_ui_test_0/steam"
@@ -89,7 +92,7 @@ func _together(host: bool, port: int) -> int:
 		Run.leave(r)
 	Coop.sync(h.coop); h._changed()
 	check.call(await until.call(func(): return main.screen_name == "map" and not main.busy), "the map shows")
-	if host:   # the headings in the middle of the screen stay clear of the team strip (drawn from copies of this view)
+	if host and not split:   # the headings in the middle of the screen stay clear of the team strip (drawn from copies of this view)
 		var real: Dictionary = main.run
 		for what in [{"phase": "camp"}, {"phase": "event", "event": {"kind": "bargain", "id": "duel", "title": "The Glass Duel"}}]:
 			main.run = real.merged(what, true)
@@ -102,21 +105,48 @@ func _together(host: bool, port: int) -> int:
 		main.run = real
 		main.show_screen("map", {}, true); await frames(2)
 	var to: int = h.coop.map.floors[0][0].id
-	if host:
+	if split: to = h.coop.map.floors[0][-1].id
+	if host and not split:
 		g.leave()
 		check.call(await until.call(func(): return h.coop.away[1]), "the guest is away")
+	elif host:
+		g.view_changed.connect(func(v):
+			if v.coop.phase == "loadout" and not v.coop.ready[1]: g.act.call_deferred("ready", [v.pool.map(func(e): return e.key)]))
+		g.act("vote", [h.coop.map.floors[0][0].id])
+		check.call(await until.call(func(): return h.coop.votes[1] != null), "the guest's vote comes in")
 	else:   # the other player answers every step at once
 		h.view_changed.connect(func(v):
-			if v.coop.phase == "vote" and v.coop.votes[1] != null and v.coop.votes[0] == null: h.act.call_deferred("vote", [to])
+			if v.coop.phase == "vote" and v.coop.votes[1] != null and v.coop.votes[0] == null: h.act.call_deferred("vote", [h.coop.map.floors[0][0].id])
 			elif v.coop.phase == "loadout" and not v.coop.ready[0]: h.act.call_deferred("ready", [v.pool.map(func(e): return e.key)]))
 	await create_timer(0.3).timeout
 	main.travel(to)
+	if split:
+		var shown: bool = await until.call(func(): return main.screen_name == "map" and main.screen.find_child("VoteRoll", true, false) != null)
+		check.call(shown, "a split vote shows its roll")
+		if shown:
+			var light = main.screen.find_child("VoteRoll", true, false)
+			var roll: Dictionary = main.run.coop.roll
+			check.call(roll == h.coop.roll and roll.votes[0] != roll.votes[1] and roll.votes[roll.by] == roll.to and h.coop.at == roll.to, "every copy has the same roll")
+			main.screen._pick(to)
+			check.call(main.sel_node == null and main.screen._sheet == null, "nothing can be picked while it rolls")
+			check.call((light._way.size() == 1) == ("Calm" in how), "the light goes round (%d)" % light._way.size())
+			if "closes" in how:
+				h.leave()
+				check.call(await until.call(func(): return main.screen_name == "title" and not main.busy), "the title shows")
+				await create_timer(3.0).timeout
+				check.call(main.screen_name == "title" and main._rolling == 0 and not main.busy and main.coop == null, "and stays")
+				for x in bad: print("  ", x)
+				other.queue_free(); main.queue_free()
+				await frames(3)
+				return bad.size()
+			check.call(await until.call(func(): return light._at == light._way.size() - 1), "it comes to rest")
+			check.call(main.screen_name == "map" and light._way[-1].tooltip_text.begins_with(h.names[roll.by]) and light._way[-1].col.is_equal_approx(Coop.color(roll.by)), "on the drawn player's vote")
 	check.call(await until.call(func(): return main.battle_node != null, 10.0), "the battle never opened (on %s, %s)" % [main.screen_name, h.coop.phase])
 	if main.battle_node != null:
 		await create_timer(1.0).timeout   # every fade is over
 		check.call(main.screen == null and main.holder.get_child_count() == 0 and not main.hud.visible and not main.stage.visible and main.curtain.color.a == 0.0 and not main.busy,
 			"something lies over the battle (%s, bar %s, stage %s, curtain %.2f)" % [main.screen_name, main.hud.visible, main.stage.visible, main.curtain.color.a])
-		if host:
+		if host and not split:
 			var ctl = main.battle_node.ctl
 			ctl.start_round()
 			check.call(ctl.st.phase == "combat" and ctl.st.sides[2].placed.size() > 0, "the base of the player who left is built as the round starts")

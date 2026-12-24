@@ -63,7 +63,7 @@ static func wait_line(run: Dictionary) -> String:
 	var c: Dictionary = run.coop
 	if c.phase == "prep" or c.phase == "vote":
 		if run.phase != "map": return ""
-		return "Vote for the next stop." if c.votes[c.me] == null else "Most votes wins. %s breaks ties." % c.names[0]
+		return "Vote for the next stop." if c.votes[c.me] == null else "Each vote is one chance."
 	return ""
 
 func show_for(main: Node) -> void:

@@ -1,7 +1,8 @@
 # The co-op screen: host or join a room, then the room itself with its code, the players
 # in their colours, Ready and Start. Two ways to meet:
-#   Steam: a friends-only room (or a public one) that friends join from an invite, their Steam friends list, or by
-#          typing its 4-letter room code; needs Steam running (godot/net/steam_transport.gd).
+#   Steam: a friends-only room (or a public one) that friends join from an invite, from this screen, which lists the
+#          rooms their friends are in, or by typing its 4-letter room code; needs Steam running
+#          (godot/net/steam_transport.gd), never its overlay (godot/net/steam_friends.gd).
 #   Direct IP: the host's copy listens on this network; the others type its address (godot/net/enet_transport.gd).
 # The host's copy runs the game for everyone; the run starts when the host presses Start with 2 to 4 players in and
 # every guest ready. data: {error} after a failure, {steam_lobby} to join a Steam lobby (an invite).
@@ -10,6 +11,7 @@ extends "res://godot/ui/core/screen.gd"
 const Room := preload("res://godot/net/net_room.gd")
 const Enet := preload("res://godot/net/enet_transport.gd")
 const SteamT := preload("res://godot/net/steam_transport.gd")
+const Friends := preload("res://godot/net/steam_friends.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
@@ -23,6 +25,10 @@ var _error := ""
 var _box: Control
 var _my_ready := false
 var _bar: Control = null
+var _friends: Friends = null
+var _rooms_box: HFlowContainer      # outside a room: the rooms friends are in
+var _invites: VBoxContainer         # the open invite list
+var _invited := {}                  # friends invited to this room
 
 func music() -> String: return "title"
 
@@ -35,10 +41,20 @@ func enter(d := {}) -> void:
 	Kit.full(shade)
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(shade)
+	if SteamT.available(SteamService):
+		_friends = Friends.new(SteamService)
+		_friends.changed.connect(func(): _fill_rooms(); _fill_invites())
 	if d.get("steam_lobby") != null:
 		var s = main.coop_open()
 		s.join_steam_lobby(_player_name(), int(d.steam_lobby))
 	_build()
+
+func leave() -> void:
+	if _friends != null: _friends.close()
+	_friends = null
+
+func _process(dt: float) -> void:
+	if _friends != null: _friends.poll(dt)
 
 func _session():
 	return main.coop
@@ -122,6 +138,12 @@ func _menu(col: VBoxContainer) -> void:
 		var why := Kit.label("Steam isn't running.", "InkSmall", true)
 		why.add_theme_color_override("font_color", Pal.INK_RED)
 		sv.add_child(why)
+	else:
+		_rooms_box = HFlowContainer.new()
+		_rooms_box.add_theme_constant_override("h_separation", 12)
+		_rooms_box.custom_minimum_size = Vector2(560, 72)
+		sv.add_child(_rooms_box)
+		_fill_rooms()
 	var sp := Kit.panel("Parchment", sv)
 	sp.custom_minimum_size = Vector2(700, 0)
 	two.add_child(sp)
@@ -148,6 +170,36 @@ func _menu(col: VBoxContainer) -> void:
 		col.add_child(_error_line(_error))
 	_first = hf if steam_ok else hl
 	_bar = action_bar([Kit.btn("Back", "", func(): main.show_screen("title"), "back")])
+
+# a button for each room a friend is in
+func _fill_rooms() -> void:
+	if _friends == null or not is_instance_valid(_rooms_box): return
+	_refill(_rooms_box, _friends.rooms.map(func(r):
+		var b := Kit.btn("Join " + Room.clean_name(r.name), "gold", _join_friend.bind(r.lobby))
+		b.name = "JoinFriend%d" % r.lobby
+		return b))
+	if _friends.rooms.is_empty():
+		var l := Kit.label("Rooms your friends open show up here.", "InkSmall", true)
+		l.custom_minimum_size.x = 560
+		_rooms_box.add_child(l)
+
+# new contents for a list that changes by itself: a controller's focus stays on the same button, or goes to the screen's own
+func _refill(box: Container, kids: Array) -> void:
+	var f := get_viewport().gui_get_focus_owner() if is_inside_tree() else null
+	var was: String = f.name if f != null and box.is_ancestor_of(f) else ""
+	for c in box.get_children():
+		box.remove_child(c); c.queue_free()
+	for k in kids: box.add_child(k)
+	if was != "":
+		var b := box.find_child(was, true, false) as Control
+		if b != null: b.grab_focus()
+		else: main.focus_default()
+
+func _join_friend(lobby: int) -> void:
+	_save_name()
+	_error = ""
+	main.coop_open().join_steam_lobby(_player_name(), lobby)
+	_build()
 
 func _field(text: String, hint: String, max_len: int, w: int) -> LineEdit:
 	var e := LineEdit.new()
@@ -319,10 +371,40 @@ func _leaders(s) -> Control:
 	p.name = "Leaders"
 	return p
 
+# the friends who have the game open, each with an Invite button. Steam would start its own test game for the others
 func _invite() -> void:
+	if _friends == null: return
+	_friends.look()
+	_invites = Kit.vbox(12)
+	main.modal("Invite friends", _invites, 900, 420)
+	_fill_invites()
+
+func _fill_invites() -> void:
 	var s = _session()
-	if s == null or not s.steam_invite():
-		main.toast("No Steam overlay. Share the room code instead.", "bad")
+	if s == null or not is_instance_valid(_invites) or not _invites.is_inside_tree(): return
+	var there: Array = _friends.playing.filter(func(f): return f.lobby == 0 or f.lobby != s.steam_lobby())
+	_refill(_invites, there.map(func(f):
+		var row := Kit.hbox(16)
+		var n := Kit.label(f.name, "InkHeading")
+		n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n.clip_text = true
+		row.add_child(n)
+		var b := Kit.btn("Invite again" if _invited.has(f.id) else "Invite", "" if _invited.has(f.id) else "gold")
+		b.name = "Invite%d" % f.id
+		b.custom_minimum_size = Vector2(260, 64)
+		b.pressed.connect(_send_invite.bind(f, b))
+		row.add_child(b)
+		return row))
+	if there.is_empty():
+		_invites.add_child(Kit.label("No friends have the game open. Share the room code: %s" % s.code, "Ink", true))
+
+func _send_invite(f: Dictionary, b: Button) -> void:
+	var s = _session()
+	if s == null: return
+	if not s.steam_invite(f.id):
+		main.toast("Steam couldn't send it. Share the room code instead.", "bad"); return
+	_invited[f.id] = true
+	b.text = "Invite again"
 
 func _toggle_ready() -> void:
 	var s = _session()

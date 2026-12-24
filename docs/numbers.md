@@ -102,6 +102,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `laneLengthen` | How much longer the lane is, as a share of its solo length, for 1, 2, 3 and 4 players. |
 | `towerGrow` | For each extra player the team's tower begins with this many more plain towers' life (`towerHp`). Evan: "multiplied by the number of players", so 1. |
 | `foeTowerGrow` | The same for the enemy's one tower (0: it stays as in solo). |
+| `foeStats` | How much more health and damage the enemy's units have, as a share, for 1, 2, 3 and 4 players. |
 
 ## Runs (`RUN.RUN_CFG`)
 
@@ -135,11 +136,11 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `headsmanHp`, `headsmanGrow` | The Headsman's health: at the first floor, and more for each floor after it. The rest of him is `SUMMONS.headsman` (its `hp` is not used); `CFG.headsmanRound` is the round he comes in. |
 | `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |
 
-`RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.BAG` is the inventory: `w` by `h` tiles, `start` open at first, `tiles` more for each buy at `price` plus `priceStep` for each one before, `perShop` times a market (Evan: "Limited space", "Buy it at markets").
+`RUN.MAP_STRAIGHT`: how often a road goes straight up instead of across. `RUN.DECK` is the deck's limit (`docs/deck.md`): `size` buildings when a run begins, and up to `most` more places, one for sale at each market at `price` plus `priceStep` for each one bought before.
 
 `RUN.TWISTS`: the battle twists of act two (`docs/run-layer.md`). `on` says whether new runs get one, `v` holds its numbers: `tight.start` the open square's side, `ley.rows` and `ley.dmg` the rows one is picked from for each battle (0 at the back) and the extra damage, `fog.range` the longest range, `scorch.half` and `scorch.hp` the strip's half width and the share of health lost a second, `strike.cost` the upgrade price's factor, `veins.gold` the extra gold, `restless.hp` and `restless.dmg` the skeleton, `banners.n` what each count gains, `crumble.life` the towers' share of life. They don't change the Echoes' rules version, so the training Echoes needn't be made again.
 
-`RUN.TIERS` are the difficulty tiers in order; tier 3 has the rules of the first three. `id` ties a tier to its rule in the code, `name` and `text` are what the player reads, and the rest is that rule's own: `relics` (Spoils of War: what an enemy may carry besides its factions' relics), `shapes` (Dead Weight: the lumps of rubble, `#` for a tile), `dig` (Watchful Foes: the enemy digs its mine while its army is worth at least this share of yours; without sight it is 1). They sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To measure a tier: `sims.gd -- runs=400 tier=3`.
+`RUN.TIERS` are the difficulty tiers in order; tier 3 has the rules of the first three. `id` ties a tier to its rule in the code, `name` and `text` are what the player reads, and the rest is that rule's own: `relics` (Spoils of War: what an enemy may carry besides its factions' relics), `slots` (Dead Weight: how many fewer buildings the deck holds), `dig` (Watchful Foes: the enemy digs its mine while its army is worth at least this share of yours; without sight it is 1). They sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To measure a tier: `sims.gd -- runs=400 tier=3`.
 
 `RUN.COMMANDERS` are the four commanders, in the order they show. `building` is the one they bring (in `COMMANDER_BUILDINGS`), `crowns` the starting shop's, `per` the tiles that open each round, `base` a text for each row, back row first (0 open at the start, 2 to 9 and a, b the round a tile opens in, `.` never), and `v` their own numbers: `first`, `upgrades` (price factors), `levels`, `income`, `growth`, `retune` (crowns), `towerDmg`, `towerEach`, `towerShots`, `towerPart`, `towerHp`, `towerEl`. The rest is what the player reads.
 

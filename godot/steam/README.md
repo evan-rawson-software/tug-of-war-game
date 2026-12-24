@@ -99,16 +99,28 @@ with the Steam client running.
 reaches Steam only through `SteamService.api()`, and `SteamService.launch_lobby()` reads `+connect_lobby <id>`.
 
 - Host: `createLobby` (friends-only, or public), then lobby data `tow` = 1, `tow_code` = the 4-letter room code,
-  `tow_v` = the protocol version, and rich presence `connect` = `+connect_lobby <id>` so friends see Join game.
-  The lobby stops being joinable when the run starts. Invite friends opens `activateGameOverlayInviteDialog`.
+  `tow_v` = the protocol version, `tow_open` = 1, and rich presence `connect` = `+connect_lobby <id>` so friends see
+  Join game. When the run starts the lobby stops being joinable and `tow_open` becomes 0.
+- **No overlay.** A copy started outside Steam (from a zip) has none: Shift+Tab does nothing, and neither did the overlay's
+  invite dialog (Evan's playtest, 2026-12-24). So co-op never calls it.
+- Invite friends lists the friends who have the game open (`getFriendGamePlayed`, `godot/net/steam_friends.gd`) and calls
+  `inviteUserToLobby`. The friend's game gets `lobby_invite` and shows a notice with Join (main.gd `_show_invite`); in a
+  solo battle it waits for the end. Friends without the game open aren't listed: under app 480 Steam would start
+  Spacewar for them. With the real app ID, list every friend who is online.
+- The co-op screen has a Join button for every room a friend is in (`getFriendGamePlayed`, `requestLobbyData`).
 - Join by code: `addRequestLobbyListStringFilter("tow_code", code)` (and `tow` = 1, worldwide), `requestLobbyList`,
-  then `joinLobby` on the first match. An overlay invite (`join_requested`) or a launch with `+connect_lobby` joins
-  that lobby directly (main.gd `steam_join`).
+  then `joinLobby` on the first match. Steam's search leaves out friends-only lobbies, so when it finds nothing the
+  code is looked for in the lobbies friends are in. A friends-only room therefore takes the host's Steam friends and
+  whoever the host invites; anyone can join a public one by its code.
+- An invite accepted in Steam's own window (`join_requested`), "Join game" in its friends list (`join_game_requested`) and
+  a launch with `+connect_lobby` join directly (main.gd `steam_join`).
 - Messages: `sendMessageToUser` (reliable, auto-restart, channel 3) and `receiveMessagesOnChannel(3)`; the host
   accepts a session only from a member of its lobby, and a guest only from the lobby's owner. Members leaving
   (`lobby_chat_update`) or a failed session count as that player leaving.
 - Offline (no Steam client): the co-op screen greys out the Steam buttons and offers "Local network".
 
-Not yet tried against a running Steam client; the ENet transport carries the same room protocol and is what the
-automated tests use (`godot/tests/coop_net_test.gd`, `godot/ui/tests/coop_ui_test.gd`).
+Tried on two real computers over Steam once (Evan and a friend, 2026-12-24, before the invites above): joining by code and
+playing a run worked. The invites, the notice and the friends' rooms are tested only with a stand-in for Steam
+(`godot/tests/fake_steam.gd`, `godot/ui/tests/steam_invite_test.gd`). The ENet transport carries the same room protocol
+and is what the other co-op tests use (`godot/tests/coop_net_test.gd`, `godot/ui/tests/coop_ui_test.gd`).
 

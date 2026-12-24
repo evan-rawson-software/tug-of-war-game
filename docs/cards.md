@@ -26,7 +26,7 @@ much prevalence is confusing to the player who may think that is the crown cost"
 counts to: `3 → 4` beside the badge on the tile, `Shadow 3 → 4` under the badges on the sheet (Evan, 2026-12-22: "Yes, show the count").
 It is on gold when it reaches or passes 2, 4 or 6. A copy that adds nothing shows just `3`, and a tag you own none of shows no number (unless your Aether buildings jump to it: `0 → 2`). To make
 room the tile leaves rarity to its top edge, and the aura mark to the sheet when both counts show. `TagCounts.brings(run, def)` counts as
-the battle does, relics and copies included. The inventory's counts include a building that waits there for its place.
+the battle does, relics and copies included.
 
 A relic for a faction or element shows the same count: `3 → 4` under its name on the tile, `Storm 3 → 4` under its text on the sheet
 (Evan, 2026-12-22: "Yes, show it there too"). Relics with a rule of their own show none. Where an event changes a building's faction or
@@ -37,7 +37,8 @@ once another is chosen. `TagCounts.relic_brings` and `retag_brings` work them ou
 stat sheet and action buttons (`Take`, `Buy`, `Add` or `Remove`). The inspector is a parchment panel in a fixed place,
 usually on the right, so nothing moves when you choose. A tile starts selected (on the market, the first one you can
 afford), so the action button is always on screen. With a controller or the keyboard, pressing the chosen tile again
-takes it. The inventory shows owned buildings on its grid instead (`docs/inventory.md`).
+takes it. Your deck is a shelf too, with each building's footprint in the corner of its picture and an empty place for each one it could still
+hold (`docs/deck.md`).
 
 **The roll mark** (`godot/ui/core/roll_mark.gd`; Evan, 2026-12-22: "a rarity indicator that tells you at a glance how close to the
 maximum rolls each building is"). Every copy you own or are offered wears a frame in its roll's colour round its picture, and seven
@@ -122,8 +123,7 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
 `godot/ui/tools/aether_shots.gd`; tests: `godot/tests/aether_ui_test.gd`.
 
 - **The find** (`godot/ui/core/aether_sky.gd`). A night sky with slow stars behind the building's picture and a soft sea-green light round
-  the card. The roll's frame stays over it, holographic too. In the inventory, clouds of the same sky drift over the faction's colour with a
-  sea-green line round the tiles; in the battle's build menu the sky fills the button. Nothing flashes, and with Calm effects it stands still.
+  the card. The roll's frame stays over it, holographic too. In the battle's build menu the sky fills the button. Nothing flashes, and with Calm effects it stands still.
 - **What it counts for.** The tooltip (`element_tip.gd`, the one place) says `Strong against every element +10% damage` and `Counts as Fire`,
   or `Fire and Frost` at a tie: the run as it is now, as it would be with a building on offer, or the side's `top` in battle.
   The sheet says the same in one line under the badges.

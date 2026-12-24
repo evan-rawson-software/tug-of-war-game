@@ -84,7 +84,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			if pids[i] > 0 and OS.is_process_running(pids[i]):
 				running += 1
 				# the "killed" guest: once it says it is hanging, kill it hard (no goodbye)
-				if sc.get("kill", -1) == i and FileAccess.file_exists(outs[i] + ".hang"):
+				if sc.get("kill", -1) == i and FileAccess.get_file_as_string(outs[i] + ".hang") != "":   # its number is written, not only the file made
 					OS.kill(pids[i]); pids[i] = -1
 		if running == 0: break
 		if (Time.get_ticks_msec() - t0) / 1000.0 > limit:

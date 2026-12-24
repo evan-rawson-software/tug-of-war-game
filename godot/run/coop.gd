@@ -2,10 +2,10 @@
 # No networking here: the host keeps one co-op state (a plain Dictionary) and applies every player's actions to it
 # (godot/net/net_room.gd carries them); each player sees a view of it.
 # Owner's decisions (docs/design-decisions.md, "Co-op"): the whole run together, one shared map and shared lives,
-# each player shops for their own buildings, one shared tower that any player strengthens, a team vote for
-# the next map stop (the host breaks ties), and one enemy base per player in every battle.
-# Each player's own part is an ordinary single-player run (run.gd), so shops, rewards and events work
-# exactly as in a solo run; this file links their map, lives and tower to the shared ones and moves everyone together.
+# each player shops for their own buildings, one shared tower that any player strengthens, a roll weighted by the team's
+# votes for the next map stop, and one enemy base per player in every battle.
+# Each player's own part is an ordinary single-player run (run.gd), so shops and rewards work exactly as in
+# a solo run, and an event too once it is dealt, the same one to everyone; this file links their map, lives and tower to the shared ones and moves everyone together.
 # Actions that arrive over the network are type-checked before they reach run.gd: a malformed one is refused, never
 # half-applied. godot/tests/coop_test.gd plays whole co-op runs.
 extends RefCounted
@@ -86,7 +86,7 @@ static func newCoop(seed_value, names: Array, leaders := []) -> Dictionary:
 	var coop = {
 		"v": 1, "coop": true, "seed": s, "n": n, "names": nm,
 		"map": holder.map, "at": null, "visited": [], "lives": int(Run.CFG().lives), "tower": {"hp": 0.0, "dmg": 0.0, "bought": 0},
-		"phase": "prep", "votes": votes, "ready": ready, "away": away,
+		"phase": "prep", "votes": votes, "roll": null, "ready": ready, "away": away,
 		"battle": 0, "battles": {"won": 0, "lost": 0}, "result": null, "log": [],
 		"runs": [],
 	}
@@ -113,37 +113,41 @@ static func _has_id(arr: Array, x) -> bool:
 			return true
 	return false
 
-# the most votes wins; a tie goes to the host's choice when it is one of the tied, else to the lowest node
-static func tally(coop: Dictionary):
-	var count = {}
-	for v in coop.votes:
-		if v != null:
-			count[int(v)] = count.get(int(v), 0) + 1
-	if count.is_empty():
+# everyone still in the room has voted (the host never counts as away)
+static func voted(coop: Dictionary) -> bool:
+	for p in coop.n:
+		if coop.votes[p] == null and (p == 0 or not coop.away[p]):
+			return false
+	return true
+
+# "a random roll weighted by number of votes" (Evan, 2026-12-24): one of the votes is drawn, each as likely as the next, and
+# the team goes to its stop. The draw comes from the run's seed and how far the team has come, so a run plays the same again.
+# step tells one roll from the next; by is the player whose vote was drawn
+static func roll(coop: Dictionary):
+	var by = range(coop.n).filter(func(p): return coop.votes[p] != null)
+	if by.is_empty():
 		return null
-	var top = 0
-	for id in count:
-		top = maxi(top, count[id])
-	var tied = []
-	for id in count:
-		if count[id] == top:
-			tied.append(id)
-	if coop.votes[0] != null and tied.has(int(coop.votes[0])):
-		return int(coop.votes[0])
-	var lo = tied[0]
-	for id in tied:
-		lo = mini(lo, id)
-	return lo
+	var step: int = coop.visited.size() + 1
+	var k: int = by[int(Sim.Rng.new(Sim.Rng.to_u32(int(coop.seed) ^ (step * 0x9E3779B1))).next() * by.size())]
+	return {"step": step, "votes": coop.votes.duplicate(), "by": k, "to": int(coop.votes[k])}
+
+# everyone meets the same event (Evan, 2026-12-24), and each chooses for their own deck. It is one that every deck can take; a player
+# who left only leaves it, so theirs doesn't count.
+static func _dealEvent(coop: Dictionary) -> void:
+	var here := range(coop.n).filter(func(p): return p == 0 or not coop.away[p]).map(func(p): return coop.runs[p])
+	var ev := Run.drawEvent(here)
+	for r in coop.runs: r.event = Run.eventFor(r, ev)
 
 static func travel(coop: Dictionary, id) -> bool:
 	var node = Run.node(coop.runs[0], id)
 	if node == null:
 		return false
-	# each player gets their own shop or event at that stop
+	# each player gets their own shop at that stop
 	for r in coop.runs:
 		r.visited = coop.visited.duplicate()
 		r.phase = "map"
 		Run.travel(r, id)
+	if node.type == "event": _dealEvent(coop)
 	coop.at = int(id)
 	coop.visited = coop.runs[0].visited.duplicate()
 	link(coop)
@@ -260,12 +264,6 @@ static func autoStep(coop: Dictionary, p: int) -> bool:
 		if r.phase == "shop" or r.phase == "event" or r.phase == "upgrade" or r.phase == "camp":
 			Run.leave(r)
 			return true
-	if (coop.phase == "prep" or coop.phase == "vote") and r.phase == "map" and coop.votes[p] == null:
-		var reach = reachable(coop)
-		if reach.is_empty():
-			return false
-		coop.votes[p] = int(coop.votes[0]) if coop.votes[0] != null and _has_id(reach, coop.votes[0]) else int(reach[0])
-		return true
 	if coop.phase == "loadout" and coop.ready[p] == null:
 		coop.ready[p] = r.pool.map(func(e): return e.key)
 		return true
@@ -289,9 +287,10 @@ static func sync(coop: Dictionary) -> Dictionary:
 		if coop.phase == "prep" and _all(coop.runs, func(r): return r.phase == "map"):
 			coop.phase = "vote"
 			moved = true
-		if coop.phase == "vote" and _all(coop.votes, func(v): return v != null):
-			var id = tally(coop)
-			if id != null and travel(coop, id):
+		if coop.phase == "vote" and voted(coop):
+			var r = roll(coop)
+			if r != null and travel(coop, r.to):
+				coop.roll = r
 				moved = true
 		if coop.phase == "loadout" and _all(coop.ready, func(v): return v != null):
 			coop.phase = "battle"
@@ -407,6 +406,7 @@ static func setAway(coop: Dictionary, p: int, away) -> bool:
 		return false
 	coop.away[p] = a
 	if a:
+		coop.votes[p] = null   # the ones still here choose the way
 		log_(coop, coop.names[p] + " left. Their part plays on its own.")
 	sync(coop)
 	return true
@@ -414,7 +414,7 @@ static func setAway(coop: Dictionary, p: int, away) -> bool:
 static func _done(coop: Dictionary, q: int) -> bool:
 	match coop.phase:
 		"prep": return coop.runs[q].phase == "map"
-		"vote": return coop.votes[q] != null
+		"vote": return coop.votes[q] != null or coop.away[q]
 		"loadout": return coop.ready[q] != null
 	return true
 
@@ -439,7 +439,7 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 			extra.append(e.name)
 	v.coop = {
 		"me": p, "n": coop.n, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
-		"phase": coop.phase, "votes": coop.votes.duplicate(), "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done,
+		"phase": coop.phase, "votes": coop.votes.duplicate(), "roll": coop.roll, "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done,
 		"battle": coop.battle, "battles": coop.battles.duplicate(), "result": coop.result, "log": coop.log.slice(-8),
 		"extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")),
 	}
