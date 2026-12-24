@@ -7,6 +7,7 @@ extends Node3D
 const L := preload("res://godot/battle/battle_lane.gd")
 const Abilities := preload("res://godot/battle/battle_abilities.gd")
 const Scars := preload("res://godot/battle/battle_scars.gd")
+const Snares := preload("res://godot/battle/battle_snares.gd")
 const SPRITE := 0
 const SPRITE_ADD := 1
 
@@ -75,6 +76,8 @@ var rings: Batch      # rings on the ground
 var patches: Batch    # ground fire and poison
 var arrows: Batch
 var stones: Batch
+var links: Batch      # a Chain hook's chain, and the hook at its end
+var hooks: Batch
 var _glows: Array = []
 var _puffs: Array = []
 var _shots: Array = []
@@ -84,6 +87,7 @@ var calm := false     # Calm effects: softer flashes
 var jolt := 0.0       # how far the ground shakes now, in world units (battle_view.gd moves the camera by it); never with Calm effects
 signal heard(kind: String, at: Vector3)   # an effect with a sound started: an ability's name, tshot, zap, bolt or tower_hit
 var scars             # battle_scars.gd: the marks big attacks leave on the ground
+var snares            # battle_snares.gd: the Shade Imps' snares on the road
 signal ability_used(id: int)   # a unit's ability event started (the HUD's portrait replays its move)
 var fx_usec := 0      # time spent in update() last frame
 var abilities         # battle_abilities.gd: the units' ability effects and status markers
@@ -108,11 +112,18 @@ func _ready() -> void:
 	var sm := StandardMaterial3D.new(); sm.vertex_color_use_as_albedo = true; sm.vertex_color_is_srgb = true; sm.roughness = 0.9
 	var ball := SphereMesh.new(); ball.radius = 1; ball.height = 2; ball.radial_segments = 10; ball.rings = 6
 	stones = Batch.new(self, ball, sm, 16, false)
+	var im := StandardMaterial3D.new(); im.vertex_color_use_as_albedo = true; im.vertex_color_is_srgb = true; im.roughness = 0.45; im.metallic = 0.2
+	im.emission_enabled = true; im.emission = Color("#3c444c")   # pale steel with a dark edge: neither team's colour, and it reads on any ground
+	var edge := StandardMaterial3D.new(); edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; edge.albedo_color = Color("#15181d"); edge.cull_mode = BaseMaterial3D.CULL_FRONT; edge.grow = true; edge.grow_amount = 0.05
+	im.next_pass = edge
+	links = Batch.new(self, _link_mesh(), im, 32, false)
+	hooks = Batch.new(self, _hook_mesh(), im, 4, false)
 	shadows.mmi.material_override.render_priority = -5
 	patches.mmi.material_override.render_priority = -4
 	rings.mmi.material_override.render_priority = -3
 	abilities = Abilities.new(self)
 	scars = Scars.new(); scars.name = "Scars"; add_child(scars)
+	snares = Snares.new(); snares.name = "Snares"; add_child(snares); snares.setup(Batch)
 
 func _sprite(sh: int, tex: String, bb: bool) -> Material:
 	var m := StandardMaterial3D.new()
@@ -128,6 +139,31 @@ func _sprite(sh: int, tex: String, bb: bool) -> Material:
 		m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		m.billboard_keep_scale = true
 	return m
+
+static func _joined(parts: Array) -> Mesh:   # [mesh, Transform3D] each
+	var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for p in parts:
+		var a: Array = p[0].get_mesh_arrays()
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+		var nb: Basis = p[1].basis.inverse().transposed()
+		for i in a[Mesh.ARRAY_INDEX]: st.set_color(Color.WHITE); st.set_normal((nb * nn[i]).normalized()); st.add_vertex(p[1] * v[i])
+	return st.commit()
+
+# one link of a chain, 1 long, along +y
+static func _link_mesh() -> Mesh:
+	var t := TorusMesh.new(); t.inner_radius = 0.3; t.outer_radius = 0.5; t.rings = 12; t.ring_segments = 6
+	return _joined([[t, Transform3D(Basis(Vector3(0.62, 0, 0), Vector3(0, 0, 1), Vector3(0, -1, 0)), Vector3.ZERO)]])
+
+# a grapnel, point first along +y: a shaft and three barbs bent back
+static func _hook_mesh() -> Mesh:
+	var shaft := CylinderMesh.new(); shaft.top_radius = 0.1; shaft.bottom_radius = 0.07; shaft.height = 0.9; shaft.radial_segments = 6
+	var tip := CylinderMesh.new(); tip.top_radius = 0.0; tip.bottom_radius = 0.17; tip.height = 0.4; tip.radial_segments = 6
+	var barb := CylinderMesh.new(); barb.top_radius = 0.0; barb.bottom_radius = 0.11; barb.height = 0.62; barb.radial_segments = 5
+	var parts := [[shaft, Transform3D(Basis(), Vector3(0, -0.45, 0))], [tip, Transform3D(Basis(), Vector3(0, 0.15, 0))]]
+	for i in 3:
+		var b := Basis(Vector3.UP, i * TAU / 3.0) * Basis(Vector3(0, 0, 1), -2.5)
+		parts.append([barb, Transform3D(b, Vector3(0, 0.02, 0) + b * Vector3(0, 0.3, 0))])
+	return _joined(parts)
 
 # an arrow: a wooden shaft, a steel tip, pale fletching, along +y
 func _arrow_mesh() -> Mesh:
@@ -147,6 +183,7 @@ func clear() -> void:
 	_glows.clear(); _puffs.clear(); _shots.clear(); _seen.clear(); jolt = 0.0
 	if abilities: abilities.clear()
 	if scars: scars.clear()
+	if snares: snares.clear()
 
 # something enormous sets its foot down, or falls: the picture shakes a little and settles
 func shake(k: float) -> void:
@@ -384,7 +421,7 @@ func _on_fx(f: Dictionary, units, towers: Array) -> void:
 			if fire: puffs(Vector3(x, 0.5, z), Color("#5b4e4a"), 4, 0.6, 0.9, 0.5, 1.2, 0.45)
 
 func begin_frame() -> void:
-	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); stones.begin()
+	glow.begin(); puff.begin(); beam.begin(); shadows.begin(); rings.begin(); patches.begin(); arrows.begin(); stones.begin(); links.begin(); hooks.begin()
 
 # st: the battle; sdt battle seconds this frame; rdt real seconds; t: real clock (for crackle)
 func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Array) -> void:
@@ -405,6 +442,7 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	_step_shots(st, sdt, rdt, units)
 	scars.calm = calm
 	scars.update(units, sdt, sdt if st.phase == "combat" else rdt)
+	snares.update(st, units, rings, sdt, rdt)
 	abilities.frame(fxl, units, sdt, t)
 	abilities.marks(st, units, sdt, t)
 	_step_parts(_glows, sdt, rdt)
@@ -434,4 +472,4 @@ func update(st: Dictionary, sdt: float, rdt: float, t: float, units, towers: Arr
 	fx_usec = Time.get_ticks_usec() - t0
 
 func end_frame() -> void:
-	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); stones.end()
+	glow.end(); puff.end(); beam.end(); shadows.end(); rings.end(); patches.end(); arrows.end(); stones.end(); links.end(); hooks.end()

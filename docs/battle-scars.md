@@ -12,7 +12,7 @@ number or battle result knows about it. Which attacks count, the looks and the t
 | Shell hole | a siege engine's shot | 12 s |
 | Ice | the Rimehorn trampling, a ground unit freezing solid | 20 s |
 | Lightning burn | the Thunder Rider's first hit, the Storm bonus's thunderbolt | 20 s |
-| Gash | the Fallen Lancer's charge | 20 s |
+| Gash | whoever a Fallen Lancer's Chain hook drags in | 20 s |
 | Burning cleave | every blow of the Ashen Warlord | 20 s |
 
 Every other attack leaves nothing.

@@ -51,7 +51,7 @@ func _run() -> void:
 		ok(w != null and CT.short(GD.DEF[id]) == [w.name, w.text] and ctl.card_text(GD.DEF[id]) == {"a": w.name, "d": w.text}, "%s shows its card text" % id)
 	for id in GD.DEF:
 		var u = GD.DEF[id].get("unit")
-		if u != null: for k in u.traits: ok(k == "firstMult" or Ctl.TRAIT.has(k), "%s's %s has a name" % [u.name, k])
+		if u != null: for k in u.traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [u.name, k])
 	for id in GD.SUMMONS:
 		for k in GD.SUMMONS[id].traits: ok(Ctl.TRAIT.has(k), "%s's %s has a name" % [id, k])
 

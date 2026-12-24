@@ -31,6 +31,10 @@
   "takes": 3,
   "db": -6.7
  },
+ "chain": {
+  "takes": 3,
+  "db": -6.3
+ },
  "charge": {
   "takes": 3,
   "db": -3.9
@@ -98,6 +102,10 @@
  "shield": {
   "takes": 3,
   "db": -4.5
+ },
+ "snap": {
+  "takes": 4,
+  "db": -4.6
  },
  "spear": {
   "takes": 5,
