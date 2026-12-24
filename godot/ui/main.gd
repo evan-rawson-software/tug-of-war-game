@@ -459,7 +459,7 @@ func relic_sheet(id: String, px := 110, brings := {}) -> Control:
 # a deck building where an upgrade is on offer: its sheet, with the least colour its new roll will have
 func upgrade_sheet(p: Dictionary) -> Control:
 	var d = Run.defFor(p)
-	var to := Run.upgradeRank(p.get("roll"))
+	var to := Run.upgradeRank(p)
 	return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "title": pool_title(p) if not Run.canUpgrade(p) else
 		"[color=#%s][b]Rerolls to %s%s[/b][/color]" % [RollMark.INK[to].to_html(false), Run.CFG().rollRanks[to].name, " or better" if to < RollMark.HOLO else ""]})
 

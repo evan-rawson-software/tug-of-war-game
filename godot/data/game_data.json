@@ -1155,6 +1155,7 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "Only copy: +1 unit every 3 rounds", "text": "buildings you have only one of spawn 1 more unit every 3 rounds."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units die and the boss comes out to fight. Kill him to win."},
+  "STAR": {"name": "The Hollow Star", "weight": 2, "health": 45},
   "PROVING": {"on": true},
   "ASHFALL": {"on": true, "name": "Ashfall", "text": "when he comes out, each side loses the building that did the most damage and gets its gold back."},
   "EVENTS": [

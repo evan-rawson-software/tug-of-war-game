@@ -104,7 +104,7 @@ static func entry(run: Dictionary, key):
 static func upgradable(run: Dictionary) -> Array:
 	return run.pool.filter(canUpgrade).map(func(e): return e.key)
 static func canUpgrade(e) -> bool:
-	return rollRank(e.get("roll")) < CFG().rollRanks.size() - 1
+	return rollRank(wholeRoll(e)) < CFG().rollRanks.size() - 1
 
 # every entry is one copy, with its own tags and stat roll; the same building can be owned more than once. head is only above 0
 # in a run saved before 2026-12-24, when an upgrade between battles was a level at the start of each: those levels stay.
@@ -171,18 +171,23 @@ static func rollFor(run: Dictionary):
 	return out
 
 # the least rank an upgrade between battles gives this roll
-static func upgradeRank(roll) -> int:
-	return mini(CFG().rollRanks.size() - 1, rollRank(roll) + int(CFG().upgradeRanks))
+static func upgradeRank(e: Dictionary) -> int:
+	return betterRolls(e).map(rollRank).min()
 
-# every roll an upgrade can give this one, each as likely as the next
-static func betterRolls(roll) -> Array:
-	var need := upgradeRank(roll)
+# the roll of one of your buildings, with the health it gave to the Hollow Star
+static func wholeRoll(e: Dictionary) -> Array:
+	var roll = e.get("roll")
+	return [int(roll[0]) + int(e.get("lost", 0)), int(roll[1])] if hasRoll(roll) else [int(e.get("lost", 0)), 0]
+
+# every roll an upgrade can give this one, each as likely as the next. What it gave to the Hollow Star stays gone
+static func betterRolls(e: Dictionary) -> Array:
+	var need := mini(CFG().rollRanks.size() - 1, rollRank(wholeRoll(e)) + int(CFG().upgradeRanks))
 	var step := int(CFG().rollStep)
 	var n := int(CFG().rollMax) / step
 	var out := []
 	for a in range(-n, n + 1):
 		for b in range(-n, n + 1):
-			if rollRank([a * step, b * step]) >= need: out.append([a * step, b * step])
+			if rollRank([a * step, b * step]) >= need: out.append([a * step - int(e.get("lost", 0)), b * step])
 	return out
 
 static func rollAll(run: Dictionary, ids: Array) -> Array:
@@ -204,7 +209,8 @@ static func readRoll(text: String):
 		return null
 	var out = []
 	for p in parts:
-		if not p.is_valid_int() or str(int(p)) != p or absi(int(p)) > int(CFG().rollMax) or int(p) % int(CFG().rollStep) != 0:
+		var least := int(CFG().rollMax) + (starCost() if out.is_empty() else 0)   # health can lie lower: the Hollow Star takes some
+		if not p.is_valid_int() or str(int(p)) != p or int(p) > int(CFG().rollMax) or int(p) < -least or int(p) % int(CFG().rollStep) != 0:
 			return null
 		out.append(int(p))
 	return out
@@ -872,6 +878,7 @@ static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 			var e = addToPool(run, p.id, p.get("roll"), out)
 			if e == null: return false
 			e.faction = p.faction; e.element = p.element; e.head = int(p.head)
+			if p.has("lost"): e.lost = int(p.lost)
 			log_(run, "Won " + BASE(p.id).name + " from an event.")
 		o.prize = null
 		return true
@@ -1374,7 +1381,7 @@ static func upgrade(run: Dictionary, es: Array, where = null) -> bool:
 	var list := []
 	for e in es:
 		var was: Array = e.roll.slice(0, 2) if hasRoll(e.get("roll")) else [0, 0]
-		var can := betterRolls(was)
+		var can := betterRolls(e)
 		e.roll = can[ri(run, can.size())]
 		list.append({"key": e.key, "from": was, "to": e.roll.duplicate()})
 		log_(run, "%s was upgraded%s: its roll is %s now, was %s." % [BASE(e.id).name, " at the " + where if where != null else "", CFG().rollRanks[rollRank(e.roll)].name, CFG().rollRanks[rollRank(was)].name])
@@ -1438,6 +1445,21 @@ static func oathOk(run: Dictionary, keys) -> bool:
 	var got := can.filter(func(e): return keys.has(e.key))
 	return got.size() == keys.size() and got.any(func(e): return isSpawner(e.id))
 
+# the Hollow Star (Evan, 2026-12-24: "Add an event to turn a buildings element into aether"; Claude's name): one of your buildings
+# becomes Aether for the rest of the run, and loses some of its health for good (RUN.STAR). A run meets it once
+static func starCost() -> int:   # in points of its health roll; an aura, which has one effect from both rolls, loses half as much of it
+	return int(GD.RUN.STAR.health)
+# that building once it is Aether
+static func starTurned(e: Dictionary) -> Dictionary:
+	var roll: Array = e.roll if hasRoll(e.get("roll")) else [0, 0]
+	var left := [int(roll[0]) - starCost(), int(roll[1])]
+	return e.merged({"element": GD.AETHER, "roll": left if hasRoll(left) else null, "lost": starCost()}, true)
+# all but those that are Aether already, and the Singing Spire, which has your tower's element
+static func starCan(run: Dictionary) -> Array:
+	return run.pool.filter(func(e): return e.element != GD.AETHER and not Sim.sings(BASE(e.id)))
+static func starOpen(run: Dictionary) -> bool:
+	return not (run.get("eventsMet") != null and run.eventsMet.has("star")) and starCan(run).size() > 0
+
 # the Headsman's Purse: Gold buildings, as the mid-run boss gives them
 static func prizeCands(run: Dictionary) -> Array:
 	return buildingCands(run, "midboss")
@@ -1461,8 +1483,10 @@ static func drawEvent(runs: Array) -> Dictionary:
 	var held: String = here.dare if here != null and here.has("dare") else ""   # the Proving Ground: a dare, the one the map shows unless a deck can't take it
 	var kept := provingDare(run) if held == "" else ""
 	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and runs.all(func(r): return eventOpen(r, id)))
+	if held == "" and float(GD.RUN.STAR.weight) > 0 and runs.all(starOpen): ids.append("star")
 	if ids.size():
-		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return w[k])
+		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return GD.RUN.STAR.weight if k == "star" else w[k])
+		if id == "star": return {"kind": "star", "title": GD.RUN.STAR.name}
 		if id != "old": return {"kind": "bargain", "id": id, "title": EVENT(id).name}
 	var N = NAMES()
 	if runs.all(func(r): return upgradable(r).size() > 0) and rnd(run) < float(CFG().eventUpgradeChance):
@@ -1477,6 +1501,11 @@ static func eventFor(run: Dictionary, drawn: Dictionary) -> Dictionary:
 			if run.get("eventsMet") == null:
 				run.eventsMet = []
 			run.eventsMet.append(ev.id)
+		"star":
+			if run.get("eventsMet") == null: run.eventsMet = []
+			run.eventsMet.append("star")
+			ev.merge({"text": "Transform a building into Aether.",
+				"keys": starCan(run).map(func(e): return e.key)})
 		"upgrade": ev.merge({"text": "Reroll a building for better stats.",
 			"keys": upgradable(run)})
 		"retag": ev.merge({"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
@@ -1511,6 +1540,12 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 			e.element = tag
 		tune(run)
 		log_(run, BASE(e.id).name + " is now " + tag + " instead of " + was + ".")
+	elif ev.kind == "star":
+		if not e in starCan(run):
+			return false
+		log_(run, BASE(e.id).name + " is now " + GD.AETHER + " instead of " + e.element + ".")
+		e.merge(starTurned(e), true)
+		tune(run)
 	elif ev.kind == "upgrade":
 		if not ev.keys.has(e.key) or not upgrade(run, [e]):
 			return false

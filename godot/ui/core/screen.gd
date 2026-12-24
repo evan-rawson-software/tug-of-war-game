@@ -213,7 +213,7 @@ func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridConta
 	var items := []
 	for k in keys:
 		var p = Run.entry(main.run, k)
-		items.append({"def": Run.defFor(p), "to_rank": Run.upgradeRank(p.get("roll")),
+		items.append({"def": Run.defFor(p), "to_rank": Run.upgradeRank(p),
 			"detail": func(): return main.upgrade_sheet(p),
 			"actions": func():
 				var b := Kit.btn("Upgrade", "gold", func(): take.call(k), "main")

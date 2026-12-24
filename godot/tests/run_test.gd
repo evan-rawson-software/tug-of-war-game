@@ -28,7 +28,7 @@ func run() -> bool:
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campUpgrade", "campShop", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
@@ -182,7 +182,7 @@ func _sound(r: Dictionary) -> void:
 	ok(r.pool.size() <= Run.deckSize(r) and int(r.slots) <= int(Run.DECK().most), "no more buildings than the deck holds")
 	ok(is_finite(r.tower.hp) and is_finite(r.tower.dmg), "tower numbers")
 	for e in r.pool:
-		if e.get("roll") != null: ok(_good_roll(e.roll) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
+		if e.get("roll") != null: ok(_good_roll(e.roll if e.element != GD.AETHER or int(e.roll[0]) >= -int(Run.CFG().rollMax) else [int(e.roll[0]) + Run.starCost(), e.roll[1]]) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
 		var d = Run.defFor(e)
 		ok(d != null and d.faction == e.faction and d.element == e.element, "a building keeps its tags in battle")
 		ok(d.get("unit") == null or is_finite(d.unit.hp + d.unit.dmg), "unit numbers")
@@ -307,7 +307,9 @@ func _upgrade(r: Dictionary, key: String, how: Callable, what: String) -> void:
 	var was: Array = e.roll.duplicate() if e.get("roll") != null else [0, 0]
 	var els := [e.element, e.faction, e.head]
 	var n: int = r.rerolled.n if r.get("rerolled") != null else 0
-	ok(how.call(key) and Run.rollRank(e.roll) >= mini(6, Run.rollRank(was) + int(Run.CFG().upgradeRanks)) and _good_roll(e.roll) and r.phase == "map", "an upgrade gives a better colour: %s, %s to %s" % [what, was, e.roll])
+	var whole := Run.rollRank(Run.wholeRoll(e))
+	var least := Run.upgradeRank(e)   # what the card says
+	ok(how.call(key) and Run.rollRank(e.roll) >= least and Run.rollRank(Run.wholeRoll(e)) >= mini(6, whole + int(Run.CFG().upgradeRanks)) and _good_roll(Run.wholeRoll(e)) and r.phase == "map", "an upgrade gives a better colour: %s, %s to %s" % [what, was, e.roll])
 	ok([e.element, e.faction, e.head] == els and r.rerolled == {"n": n + 1, "list": [{"key": key, "from": was, "to": e.roll}]}, "and nothing else, and the screens hear of it")
 	did(what)
 
@@ -316,15 +318,16 @@ func _upgrades() -> void:
 	var r := _fresh(17)
 	var e: Dictionary = r.pool[0]
 	for x in [[[-40, -40], 2], [[-20, -20], 3], [[0, 0], 4], [[20, 10], 5], [[25, 25], 6], [[35, 40], 6], [[40, 40], 6]]:
-		var all := Run.betterRolls(x[0])
-		ok(Run.upgradeRank(x[0]) == x[1] and all.size() > 0 and all.all(func(roll): return Run.rollRank(roll) >= x[1]) and all.any(func(roll): return Run.rollRank(roll) == x[1]), "%s comes back %d or better" % x)
-	ok(Run.betterRolls([35, 40]) == [[40, 40]], "over orange there is only the perfect roll, and two over blue")
+		var all := Run.betterRolls({"roll": x[0]})
+		ok(Run.upgradeRank({"roll": x[0]}) == x[1] and all.size() > 0 and all.all(func(roll): return Run.rollRank(roll) >= x[1]) and all.any(func(roll): return Run.rollRank(roll) == x[1]), "%s comes back %d or better" % x)
+	ok(Run.betterRolls({"roll": [35, 40]}) == [[40, 40]], "over orange there is only the perfect roll, and two over blue")
 	e.roll = [40, 40]
 	r.phase = "upgrade"
 	ok(not Run.upgradable(r).has(e.key) and not Run.upgradeNode(r, e.key) and not Run.upgradeNode(r, "k99") and r.phase == "upgrade" and e.roll == [40, 40] and r.get("rerolled") == null, "a perfect roll can't be upgraded")
 	# an Aether building stays one, and an aura's two rolls both change
 	var a = Run.addToPool(r, "d_storm", [-40, -40, 1])
 	ok(Run.upgradeNode(r, a.key) and a.element == GD.AETHER and a.roll.size() == 2 and float(Run.defFor(a).supRoll) > 0.6, "an Aether aura")
+	_star_upgrades()
 	# a run saved when an upgrade was a level keeps those levels, through a save, into battle and an upgrade
 	r = _fresh(18)
 	e = r.pool[0]
@@ -337,6 +340,32 @@ func _upgrades() -> void:
 	_go_to(r, "boss")
 	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	ok(s.opts.player.head == {s.playerIds[0]: 2}, "and come into battle")
+
+# what the Hollow Star took from a building stays gone through upgrades, saves and copies: it gets no more than the better roll gives
+func _star_upgrades() -> void:
+	var cost := Run.starCost()
+	for x in [["h_fire", [0, 0]], ["h_fire", [-20, 15]], ["h_fire", [35, 40]], ["d_storm", [10, 10]]]:
+		for i in 6:
+			var r := _fresh(40 + i)
+			var plain: Dictionary = Run.addToPool(r, x[0], x[1])
+			r.phase = "event"
+			r.event = Run.eventFor(r, {"kind": "star", "title": ""})
+			var twin := r.duplicate(true)
+			ok(Run.eventChoose(r, {"key": plain.key}), "turned")
+			r = saved(r)
+			var e: Dictionary = Run.entry(r, plain.key)
+			ok(Run.upgradeRank(e) >= Run.rollRank(e.get("roll")), "a card never promises less than it has")
+			for go in 2:
+				for z in [r, twin]: z.phase = "upgrade"
+				var t: Dictionary = Run.entry(twin, plain.key)
+				if not Run.canUpgrade(t):
+					ok(not Run.canUpgrade(e) and not Run.upgradeNode(r, e.key), "nothing better to roll")
+					break
+				var least := Run.upgradeRank(e)
+				ok(Run.upgradeNode(r, e.key) and Run.upgradeNode(twin, t.key), "both upgraded")
+				var got: Array = e.roll if Run.hasRoll(e.get("roll")) else [0, 0]
+				ok(got == [int(t.roll[0]) - cost, int(t.roll[1])] and Run.rollRank(got) >= least, "the same roll without the health it gave up: %s, %s" % [got, t.roll])
+				ok(r.rerolled.list[0].to == got and Run.defForId(Run.defFor(e).id) != null, "the screens and battle know it")
 
 func _market(r: Dictionary, g: Value.Rand) -> void:
 	var C := Run.CFG()
@@ -399,6 +428,12 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 			did(ev.id)
 		return
 	var key: String = ev.keys[g.pick(ev.keys.size())]
+	if ev.kind == "star":
+		var c0: float = r.crowns
+		var was: String = Run.entry(r, key).element
+		ok(Run.eventChoose(r, {"key": key}) and Run.entry(r, key).element == GD.AETHER and was != GD.AETHER and r.crowns == c0, "a building turns to Aether")
+		did("stars")
+		return
 	if ev.kind != "retag":
 		_upgrade(r, key, func(k): return Run.eventChoose(r, {"key": k}), "eventUps")
 		return
