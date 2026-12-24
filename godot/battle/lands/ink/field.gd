@@ -77,6 +77,8 @@ func _exit_tree() -> void:
 	_vp = null
 	_vignette(1.0)
 
+func chasm_look() -> Dictionary: return {"rock": Color("#a2977f"), "dark": Color("#17151d"), "ink": Color(INK), "line": 0.09, "ember": Color(MIST), "glow": 0.10}
+
 func style_fog(env: Environment, thick: bool) -> void:
 	_thick = thick
 	env.fog_enabled = thick

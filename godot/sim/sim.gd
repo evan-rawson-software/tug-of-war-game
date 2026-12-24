@@ -27,6 +27,7 @@ class Unit:
 	var id: int
 	var side: int
 	var owner: int
+	var strip: int = 0       # which strip of a split lane it is on, for good (see stripAt)
 	var pos: float
 	var lat: float
 	var rad: float
@@ -265,6 +266,7 @@ class Building:
 	var w: int
 	var h: int
 	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
+	var strip: int = -1      # a split lane: the strip its units go to (-1: its side's, see stripAt)
 	var held: bool = false   # picked up to be moved (lift): still one of the base's buildings, but on none of its tiles; x, y and rot say where it stood
 	var lane: int = 0   # The Riven Road: which of the two lanes its units march down (0 the High Road, 1 the Low Road)
 	var level: int = 1
@@ -416,6 +418,7 @@ class PosIndex:
 class SideState:
 	var idx: int
 	var team: int
+	var strip: int = -1      # the strip of a split lane its units go to, where their building has none of its own (-1: any, by chance)
 	var gold: float
 	var mine: int = 0
 	var towerLvl: int = 0
@@ -685,6 +688,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		# co-op's lane: wider and longer with every extra player
+		"strips": n if n > 1 and truthy(opts.get("sunder")) else int(orf(opts.get("strips"), 0.0)),   # a split lane (see stripAt)
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
 		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
@@ -724,6 +728,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			s.towerDmgBonus += cmdV(s, "towerDmg")
 			if cmdV(s, "towerEl"): s.towerEl = mostElement(s.loadout, s.tagBonus)
 	for s in sides:
+		if n > 1 and truthy(opts.get("sunder")): s.strip = s.idx >> 1
 		s.twists = st.twists
 		if s.idx % 2: s.edge = 1 + float(GD.COOP_CFG.foeStats[n - 1])   # stronger enemies for bigger teams (Evan, 2026-12-23)
 		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
@@ -1570,14 +1575,17 @@ static func has(side: SideState, tag: String, u: Unit) -> bool:
 	var lv = side.lv(tag)
 	return lv >= 4 or (lv >= 2 and (u.sf == tag or u.se == tag or (u.se == GD.AETHER and side.top.has(tag))))
 
-static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src, sf, se, is_summon: bool, lat = null) -> Unit:
+static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src, sf, se, is_summon: bool, lat = null, strip := -1) -> Unit:
 	var side: SideState = st.sides[si]
 	var u = Unit.new()
 	u.id = st.nextUnit; st.nextUnit += 1
 	u.side = side.team
 	u.owner = si
 	u.pos = pos
-	u.lat = float(lat) if lat != null else (st.rng.next() * 2 - 1) * (st.laneHalf - 1)
+	if st.strips:
+		u.strip = strip if strip >= 0 else (side.strip if side.strip >= 0 else (stripAt(st, float(lat)) if lat != null else mini(st.strips - 1, int(st.rng.next() * st.strips))))
+		u.lat = inStrip(st, u.strip, float(lat) if lat != null else stripMid(st, u.strip) + (st.rng.next() * 2 - 1) * (st.laneHalf / st.strips - 1))
+	else: u.lat = float(lat) if lat != null else (st.rng.next() * 2 - 1) * (st.laneHalf - 1)
 	var rad = spec.get("rad")
 	u.rad = float(rad) if truthy(rad) else (1.2 if spec.kind == "siege" else (1.0 if float(spec.hp) >= 200 else 0.8))
 	u.name = spec.name
@@ -1645,7 +1653,7 @@ static func summon(st: Dictionary, si: int, key: String, pos: float, parent = nu
 	spec.traits = GD.SUMMONS[key].traits.duplicate()
 	spec.hp *= st.sides[si].edge
 	spec.dmg *= st.sides[si].edge
-	return makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat)
+	return makeUnit(st, si, spec, pos, parent.src if parent != null else 0, parent.sf if parent != null else null, parent.se if parent != null else null, true, lat, parent.strip if parent != null else -1)
 
 # Champion's Dais: the strongest spawners it touches (Second champion: two), each sending one champion -> the shield it comes with
 static func champions(side: SideState) -> Dictionary:
@@ -1691,7 +1699,7 @@ static func spawnBuilding(st: Dictionary, si: int, b: Building, hpMult: float = 
 	var i = 0
 	while i < spec.n:
 		var pos: float = (2 + st.rng.next() * 4) if side.team == 0 else (st.laneLen - 2 - st.rng.next() * 4)
-		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, elementIn(side, b.def), false)
+		var u = makeUnit(st, si, spec, pos, b.uid, b.def.faction, elementIn(side, b.def), false, null, b.strip)
 		if truthy(spec.traits.get("titan")):
 			u.nth = st.round / TITAN_EVERY
 			ab(st, "wake", u, u, 0.9, {"n": u.nth})
@@ -1791,7 +1799,7 @@ static func startRound(st: Dictionary) -> bool:
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
 			for u in st.bySide[tm]:
-				if not u.dead:
+				if not u.dead and (side.strip < 0 or u.strip == side.strip):
 					front = maxf(front, u.pos) if tm == 0 else minf(front, u.pos)
 			var g = summon(st, si, "greaterDemon", front, null)
 			if g != null:
@@ -1814,13 +1822,47 @@ static func openingVolley(st: Dictionary) -> void:
 			continue
 		var hit = []
 		for e in st.bySide[1 - u.side]:
-			if not e.dead and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= u.rng:
+			if not e.dead and e.strip == u.strip and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= u.rng:
 				hit.append([dist(e, u), e])
 		var sorted = ssort(hit, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap")))
 		for x in sorted:
 			var e: Unit = x[1]
 			var shot := loose(st, u, u.owner, e, u.kind)
 			shot.dmg = u.dmg * float(u.traits.volley)
+
+# ---------- a split lane ----------
+# A chasm as long as the lane splits it into st.strips strips (0: the lane is whole), counted from lat -laneHalf, and nothing gets over it, in
+# the air or shot. A unit stays on the strip it came on (Unit.strip): its building's (Building.strip), else its side's
+# (SideState.strip). Whatever one unit does to others stops at its strip: every loop over units asks for the same one. Only
+# the towers, one at each end for all, reach every strip.
+# opts.sunder, co-op's Sundered Field (GD.RUN.EVENTS): a strip for each player and the enemy base they face, sides 2p and 2p + 1.
+# opts.strips = k: k strips, and any side's units on any of them, as Building.strip says.
+static func stripMid(st: Dictionary, k: int) -> float:
+	return st.laneHalf * ((2.0 * k + 1) / st.strips - 1)
+
+static func stripAt(st: Dictionary, lat: float) -> int:
+	return clampi(int((lat / st.laneHalf + 1) / 2 * st.strips), 0, st.strips - 1) if st.strips else 0
+
+# lat, kept off the chasm and inside strip k. No lane is there to be left at its outer edges
+static func inStrip(st: Dictionary, k: int, lat: float) -> float:
+	var w: float = st.laneHalf / st.strips
+	var mid := stripMid(st, k)
+	var gap := float(GD.COOP_CFG.chasmHalf)
+	return clampf(lat, mid - w + (gap if k > 0 else 0.0), mid + w - (gap if k < st.strips - 1 else 0.0))
+
+# each strip's own front lines, and what tick() works out from them: [front, met, atTower]
+static func stripFronts(st: Dictionary, px: PosIndex) -> Array:
+	var out := []
+	for k in st.strips: out.append([[null, null], false, [false, false]])
+	for u in st.units:
+		if u.dead or u.flying or u.dugT > 0 or u.dragOn: continue
+		var f: Array = out[u.strip][0]
+		if f[u.side] == null or (u.pos > f[u.side] if u.side == 0 else u.pos < f[u.side]): f[u.side] = u.pos
+	for x in out:
+		var f: Array = x[0]
+		x[1] = f[0] != null and f[1] != null and f[1] - f[0] <= px.meetGap
+		x[2] = [f[0] != null and px.laneLen - f[0] <= px.towerRng, f[1] != null and f[1] <= px.towerRng]
+	return out
 
 # ---------- combat ----------
 static func canHitAir(u: Unit) -> bool:
@@ -1923,7 +1965,7 @@ static func foeNear(st: Dictionary, u: Unit, r: float) -> bool:
 		return false
 	var foes: Array = px.near(st.bySide, 1 - u.side, u.pos, r) if px != null and px.active else st.bySide[1 - u.side]
 	for e in foes:
-		if not e.dead and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= r:
+		if not e.dead and e.strip == u.strip and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= r:
 			return true
 	return false
 
@@ -1972,8 +2014,9 @@ static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Arra
 	var ds: Array[float] = []
 	var cp: float = c.pos
 	var cl: float = c.lat
+	var strip := stripAt(st, cl)
 	for e in st.bySide[si]:
-		if e.dead or e == skip:
+		if e.dead or e == skip or e.strip != strip:
 			continue
 		var d := hyp(e.pos - cp, e.lat - cl)
 		if d <= r:
@@ -1992,11 +2035,12 @@ static func nearestN(st: Dictionary, si: int, c, r: float, n: int, skip) -> Arra
 # units added during the loop are visited too
 static func near(st: Dictionary, si: int, c, r: float, fn: Callable) -> void:
 	var list: Array = st.bySide[si]
+	var strip := stripAt(st, c.lat)
 	var i = 0
 	while i < list.size():
 		var e: Unit = list[i]
 		i += 1
-		if not e.dead and hyp(e.pos - c.pos, e.lat - c.lat) <= r:
+		if not e.dead and e.strip == strip and hyp(e.pos - c.pos, e.lat - c.lat) <= r:
 			fn.call(e)
 
 # over: how much of d went past what the target had left
@@ -2123,7 +2167,7 @@ static func terror(st: Dictionary, att: Unit) -> float:
 		return 1.0   # no side on the other team has Demons (2): nothing can frighten
 	var m := 1.0
 	for e in st.bySide[1 - att.side]:
-		if e.dead:
+		if e.dead or e.strip != att.strip:
 			continue
 		var side: SideState = st.sides[e.owner]
 		if has(side, "Demons", e) and dist(e, att) <= C("terrorRange"):
@@ -2214,15 +2258,15 @@ static func kill(st: Dictionary, tgt: Unit, att, fl) -> void:
 		for e in nearestN(st, 1 - tgt.side, tgt, 3, int(C("splashCap")), null):
 			applySlow(e, float(TT.graveChill), 1 - C("chillSlow"))
 	for p in st.pal[tgt.side]:
-		if not p.dead and p != tgt and truthy(p.traits.get("avenger")) and dist(p, tgt) <= C("devotionR"):
+		if not p.dead and p != tgt and p.strip == tgt.strip and truthy(p.traits.get("avenger")) and dist(p, tgt) <= C("devotionR"):
 			p.avengeT = maxf(p.avengeT, float(p.traits.avenger))
 	# Bone feast: a Bone Colossus near any unit that dies (either side) draws its bones in and heals
 	for c in st.units:
-		if c != tgt and not c.dead and truthy(c.traits.get("feast")) and dist(c, tgt) <= C("feastR") and c.hp < c.maxHp:
+		if c != tgt and not c.dead and c.strip == tgt.strip and truthy(c.traits.get("feast")) and dist(c, tgt) <= C("feastR") and c.hp < c.maxHp:
 			healBy(st, c, c, c.maxHp * float(c.traits.feast))
 			ab(st, "feast", c, tgt, 0.5, {"b": {"pos": c.pos, "lat": c.lat}})
 	for e in st.bySide[1 - tgt.side]:
-		if not e.dead and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
+		if not e.dead and e.strip == tgt.strip and truthy(e.traits.get("soulFeast")) and dist(e, tgt) <= C("pathR"):
 			healBy(st, e, e, e.maxHp * float(e.traits.soulFeast))
 	if not tgt.summon:
 		var sk = null
@@ -2248,7 +2292,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	var bd = C("rubbleR")
 	for i in st.rubble.size():
 		var q = st.rubble[i]
-		if q.owner == u.owner:
+		if q.owner == u.owner and stripAt(st, q.lat) == u.strip:
 			var d = hyp(q.pos - u.pos, q.lat - u.lat)
 			if d <= bd:
 				bd = d; best = i
@@ -2263,7 +2307,7 @@ static func reassemble(st: Dictionary, u: Unit) -> void:
 	var tr: Dictionary = u.traits.duplicate()
 	tr.cloak = false
 	var r = makeUnit(st, u.owner, {"name": u.name, "kind": u.kind, "hp": u.maxHp * k, "dmg": u.dmg * k, "ivl": u.ivl, "rng": u.rng, "spd": u.spd, "dt": u.dt, "at": u.at, "rad": u.rad, "traits": tr, "sup": u.sup},
-		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2)
+		(u.pos + b.pos) / 2, u.src, u.sf, u.se, true, (u.lat + b.lat) / 2, u.strip)
 	r.reborn = true
 	ab(st, "reassemble", r, r, 0.6)
 	if truthy(u.traits.get("looseStones")):
@@ -2426,7 +2470,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		var dir = 1 if u.side == 0 else -1
 		var c = []
 		for e in st.bySide[tside]:
-			if not e.dead and e != tgt and (e.pos - u.pos) * dir >= -0.5 and dist(e, u) <= u.rng + 1 and aimable(e, true):
+			if not e.dead and e != tgt and e.strip == u.strip and (e.pos - u.pos) * dir >= -0.5 and dist(e, u) <= u.rng + 1 and aimable(e, true):
 				c.append([dist(e, u), e])
 		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, splashCap - 1):
 			dealDamage(st, u, x[1], base, u.dt, {})
@@ -2446,7 +2490,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		# Relay: one more jump for every other drone nearby, up to the splash cap
 		var rn = 0
 		for a in st.bySide[u.side]:
-			if a != u and not a.dead and truthy(a.traits.get("relay")) and dist(a, u) <= C("relayR"): rn += 1
+			if a != u and not a.dead and a.strip == u.strip and truthy(a.traits.get("relay")) and dist(a, u) <= C("relayR"): rn += 1
 		if rn:
 			for o in others.call(mini(rn, splashCap - 1)):
 				if dist(o, tp) <= 10:
@@ -2462,7 +2506,7 @@ static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> v
 		var dir = 1 if u.side == 0 else -1
 		var c = []
 		for e in st.bySide[tside]:
-			if not e.dead and e != tgt and (e.pos - tpos) * dir >= 0 and dist(e, tp) <= 6:
+			if not e.dead and e != tgt and e.strip == u.strip and (e.pos - tpos) * dir >= 0 and dist(e, tp) <= 6:
 				c.append([dist(e, tp), e])
 		for x in ssort(c, func(a, b): return a[0] - b[0]).slice(0, mini(int(orf(T.get("pierceN"), 1.0)), splashCap - 1)):
 			ab(st, "pierce", u, tp, 0.2, {"b": pt(x[1])})
@@ -2598,7 +2642,7 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	if truthy(T.get("heal")):
 		var hurt = []
 		for a in st.bySide[u.side]:
-			if not a.dead and a != u and dist(a, u) <= 12 and a.hp < a.maxHp and not (a.witherT > 0):
+			if not a.dead and a != u and a.strip == u.strip and dist(a, u) <= 12 and a.hp < a.maxHp and not (a.witherT > 0):
 				hurt.append(a)
 		hurt = ssort(hurt, func(a, b):
 			var dd: float = a.hp / a.maxHp - b.hp / b.maxHp
@@ -2638,6 +2682,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var reach: float = u.rng + ext
 	var upos: float = u.pos
 	var ulat: float = u.lat
+	var strip: int = u.strip
 	var best = null; var bd := 1e9
 	var guard = null; var gd := 1e9
 	var lure = null; var ld := 1e9
@@ -2654,7 +2699,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		if e.dead:
 			continue
 		var dx: float = e.pos - upos
-		if absf(dx) > acq:
+		if absf(dx) > acq or e.strip != strip:
 			continue
 		if e.cloaked or e.vanishT > 0 or e.dugT > 0 or (e.flying and not air and not (e.pinT > 0)):
 			continue
@@ -2693,7 +2738,7 @@ static func abilities(st: Dictionary, u: Unit) -> void:
 		var r = u.rng + C("challengeR")
 		var c = []
 		for e in st.bySide[1 - u.side]:
-			if not e.dead and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= r:
+			if not e.dead and e.strip == u.strip and not e.cloaked and not (e.vanishT > 0) and not (e.dugT > 0) and dist(e, u) <= r:
 				c.append([dist(e, u), e])
 		if c.size():
 			var hit = ssort(c, func(a, b): return a[0] - b[0]).slice(0, int(C("splashCap"))).map(func(x): return x[1])
@@ -2742,7 +2787,7 @@ static func laySnare(st: Dictionary, u: Unit) -> void:
 	var mine := 0
 	for s in st.snares:
 		if s.foe == u.side: continue
-		if hyp(s.pos - u.pos, s.lat - u.lat) < C("snareGap"): return
+		if stripAt(st, s.lat) == u.strip and hyp(s.pos - u.pos, s.lat - u.lat) < C("snareGap"): return
 		if s.owner == u.owner: mine += 1
 	if mine >= int(C("snareMax")):
 		for i in st.snares.size():
@@ -2768,8 +2813,9 @@ static func springSnares(st: Dictionary, lo: Array, hi: Array) -> void:
 		if hi[s.foe] < s.pos - r or lo[s.foe] > s.pos + r: continue
 		var best = null
 		var bd := r
+		var strip := stripAt(st, s.lat)
 		for e in st.bySide[s.foe]:
-			if absf(e.pos - s.pos) > r or not snaggable(e): continue
+			if absf(e.pos - s.pos) > r or not snaggable(e) or e.strip != strip: continue
 			var d := hyp(e.pos - s.pos, e.lat - s.lat)
 			if d < bd or (d == bd and best == null):
 				bd = d; best = e
@@ -2822,7 +2868,7 @@ static func hook(st: Dictionary, u: Unit) -> void:
 	var bs := 0.0
 	for e in st.bySide[1 - u.side]:
 		var d: float = (e.pos - u.pos) * dir
-		if d < C("hookMin") or d > r or not hookable(st, u, e) or dist(e, u) > r: continue
+		if d < C("hookMin") or d > r or e.strip != u.strip or not hookable(st, u, e) or dist(e, u) > r: continue
 		var s: float = e.hp * e.dmg / e.ivl   # the strongest: its health times its damage a second
 		if s > bs:   # a tie: the one that came first
 			bs = s; best = e
@@ -2870,7 +2916,7 @@ static func drag(st: Dictionary, e: Unit, dt: float) -> bool:
 static func trample(st: Dictionary, u: Unit) -> void:
 	var hit = []
 	for e in st.bySide[1 - u.side]:
-		if not e.dead and not (e.dugT > 0) and small(u, e):
+		if not e.dead and e.strip == u.strip and not (e.dugT > 0) and small(u, e):
 			var d = dist(e, u)
 			if d <= u.rad + e.rad + 0.6: hit.append([d, e])
 	if hit.is_empty(): return
@@ -2920,6 +2966,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 		if absf(px.front[s]) < 1e8: front[s] = px.front[s]
 	var met: bool = front[0] != null and front[1] != null and front[1] - front[0] <= px.meetGap
 	var atTower = [front[0] != null and L - front[0] <= px.towerRng, front[1] != null and front[1] <= px.towerRng]
+	var fronts: Array = stripFronts(st, px) if st.strips else []
 	if px.holy: palRefresh(st)
 	st.tickN += 1
 	var splashCap: int = px.splashCap
@@ -2970,6 +3017,9 @@ static func tick(st: Dictionary, dt: float) -> void:
 		ui += 1
 		if u.dead:
 			continue
+		if st.strips:
+			var own: Array = fronts[u.strip]
+			front = own[0]; met = own[1]; atTower = own[2]
 		var foe: int = 1 - u.side
 		var elf: int = elvesLv[u.owner]
 		var swift: float = px.swift[u.owner]
@@ -3184,7 +3234,8 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var u: Unit = arr[k]
 		var lat: float = Q[k]
 		var pos: float = P[k]
-		if lat > W: lat = W
+		if st.strips: lat = inStrip(st, u.strip, lat)
+		elif lat > W: lat = W
 		elif lat < -W: lat = -W
 		if pos < 0: pos = 0
 		elif pos > L: pos = L
@@ -3232,7 +3283,7 @@ static func tick(st: Dictionary, dt: float) -> void:
 				side.thunderT = 0
 				var top = null
 				for e in st.bySide[1 - side.team]:
-					if not e.dead and (top == null or e.hp > top.hp): top = e
+					if not e.dead and (top == null or e.hp > top.hp) and (side.strip < 0 or e.strip == side.strip): top = e
 				if top != null:
 					st.fx.append({"k": "bolt", "pos": top.pos, "lat": top.lat, "t": 0.3})
 					side.dealt.Magic += dealDamage(st, null, top, C("thunderDmg"), "Magic", {"count": side.restCount})

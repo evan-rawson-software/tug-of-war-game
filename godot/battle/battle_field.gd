@@ -3,11 +3,13 @@
 # Looks only: units walk through nothing.
 extends Node3D
 
+const GD := preload("res://godot/sim/game_data.gd")
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const GROUND_SHADER := preload("res://godot/battle/shaders/ground.gdshader")
 const ROAD_SHADER := preload("res://godot/battle/shaders/road.gdshader")
 const SCORCH_SHADER := preload("res://godot/battle/shaders/scorch.gdshader")
+const CHASM_SHADER := preload("res://godot/battle/shaders/chasm.gdshader")
 const PLAZA_SHADER := preload("res://godot/battle/shaders/plaza.gdshader")
 const FLOOR_DIR := "res://godot/battle/textures/floor/"   # painted by tools/paint_floor.py
 const PLAZA_SIZE := 9.6       # world units across plaza.png
@@ -212,6 +214,36 @@ func set_scorch(half: float) -> void:
 	_scorch.position = Vector3((L.TOWER_X[0] + foe_x) / 2.0, 0.03, 0)
 	_scorch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_scorch)
+
+# a split lane (Sim.stripAt): a chasm between every two of its n strips, from yard to yard. cols: whose strip is whose, as a rim in their
+# colour; empty for nobody's
+var _chasms: Array = []
+func set_chasm(n: int, cols := []) -> void:
+	for c in _chasms: c.queue_free()
+	_chasms = []
+	for k in range(1, n):
+		var half := (foe_x - L.TOWER_X[0]) / 2.0 - 4.2
+		var wide := float(GD.COOP_CFG.chasmHalf) * L.SZ
+		var c := MeshInstance3D.new(); c.name = "Chasm%d" % k
+		var pm := PlaneMesh.new(); pm.size = Vector2(half * 2, wide * 2 + 2.6)
+		c.mesh = pm
+		var m := ShaderMaterial.new(); m.shader = CHASM_SHADER
+		m.set_shader_parameter("noise", _noise_tex())
+		m.set_shader_parameter("size", Vector2(half, wide))
+		m.set_shader_parameter("seed", k * 0.37)
+		if cols.size() == n:
+			m.set_shader_parameter("far_col", cols[k - 1]); m.set_shader_parameter("near_col", cols[k])
+		var look := chasm_look()
+		for x in look: m.set_shader_parameter(x, look[x])
+		m.render_priority = -6      # over the marks attacks leave and scorched ground, under every shadow
+		c.material_override = m
+		c.position = Vector3((L.TOWER_X[0] + foe_x) / 2.0, 0.04, (2.0 * k / n - 1.0) * lane_half * L.SZ)
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(c)
+		_chasms.append(c)
+
+# how it looks here: colours and numbers of chasm.gdshader
+func chasm_look() -> Dictionary: return {}
 
 # what the minimap's picture from above shows of the field (battle_ui/map_pictures.gd): all of it but the towers and the flames
 func map_parts() -> Array:

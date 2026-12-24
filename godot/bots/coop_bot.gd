@@ -37,7 +37,12 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 
 func _step(p: int) -> void:
 	var b: RunBot = team[p]
-	if coop.phase == "prep" and b.at_stop(recs[p]):
+	if coop.phase == "prep" and Coop._pact(b.run):   # all of theirs or nobody's
+		if b.run.event.get("yes", false): return
+		var yes := b.dare_worth(b.run.event.id) > 0
+		recs[p].events.append([b.run.event.id, yes])
+		Coop.act(coop, p, "eventChoose" if yes else "leave", [{"key": "yes"}] if yes else [])
+	elif coop.phase == "prep" and b.at_stop(recs[p]):
 		if int(b.run.lives) != int(coop.lives):   # a life won back at the camp is the team's
 			coop.lives = mini(int(Run.CFG().lives), int(b.run.lives))
 			Coop.link(coop)
