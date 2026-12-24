@@ -40,6 +40,7 @@ const DEFAULTS := {
 	"commander": "",    # who leads the run: an id of RUN.COMMANDERS, or nobody
 	"lean": 0.08,       # Ilvane: what a building of her main element is worth more
 	"tier": 0,          # the difficulty tier it plays on
+	"missing": 0,       # co-op: this many players of the team are missing, and the game plays for them (coop_bot.gd)
 	"trace": false,     # both towers' life after every round
 }
 

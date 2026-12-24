@@ -13,6 +13,7 @@ extends RefCounted
 const Run := preload("res://godot/run/run.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
+const Ally := preload("res://godot/run/ally_ai.gd")
 
 const MAX := 4
 # player colours for the colour ring under each player's units (names Claude made up, listed in docs/run-layer.md)
@@ -257,38 +258,28 @@ static func finishBattle(coop: Dictionary, won) -> bool:
 	link(coop)
 	return true
 
-# ---- a player who left keeps the team moving: the simplest choice at every step ----
+# ---- a player who isn't here, because they left or the run was resumed without them: the game plays their part (ally_ai.gd) ----
 static func autoStep(coop: Dictionary, p: int) -> bool:
 	var r = coop.runs[p]
-	if coop.phase == "prep":
-		if r.phase == "reward":
-			if r.offer != null and r.offer.get("relics") != null and r.offer.relics.size():
-				Run.pick(r, "relic", 0)
-				return true
-			if r.offer != null and r.offer.get("prize") != null:
-				return Run.pick(r, "prize", 0) or Run.pick(r, "prize", -1)
-			if not Run.pick(r, "building", 0):
-				if not Run.skip(r):
-					r.offer = null
-					r.phase = "map"
-			return true
-		if r.phase == "start-shop": # buys what it can, then begins
-			for i in r.shop.items.size():
-				if Run.shopBuy(r, i):
-					return true
-			Run.leave(r)
-			return true
-		if _pact(r):   # a dare for the whole team: they go along with it
+	if coop.phase == "prep" and r.phase != "map":
+		if _pact(r):   # a dare for the whole team: they go along with the ones who are here
 			if r.event.get("yes", false): return false
 			r.event.yes = true
 			return true
-		if r.phase == "shop" or r.phase == "event" or r.phase == "upgrade" or r.phase == "camp":
-			Run.leave(r)
-			return true
+		var ok: bool = Ally.step(r)
+		_life(coop, p)
+		return ok
 	if coop.phase == "loadout" and coop.ready[p] == null:
 		coop.ready[p] = r.pool.map(func(e): return e.key)
 		return true
 	return false
+
+# lives are shared: a life taken back at the camp is the team's (each player may take one, up to the max)
+static func _life(coop: Dictionary, p: int) -> void:
+	if int(coop.runs[p].lives) == int(coop.lives): return
+	coop.lives = mini(int(Run.CFG().lives), int(coop.runs[p].lives))
+	link(coop)
+	log_(coop, coop.names[p] + " won back a life for the team (" + str(coop.lives) + " left).")
 
 static func _all(arr: Array, f: Callable) -> bool:
 	for x in arr:
@@ -386,11 +377,7 @@ static func act(coop: Dictionary, p: int, name: String, args = [], stop_done := 
 			return false
 		link(coop)
 		ok = _answer(coop, p, name, args) if _pact(r) and name in ["eventChoose", "leave"] else _own(r, name, args)
-		# lives are shared: a life taken back at the camp is the team's (placeholder default: each player may take one, up to the max)
-		if ok and name == "campChoose" and int(r.lives) != int(coop.lives):
-			coop.lives = mini(int(Run.CFG().lives), int(r.lives))
-			link(coop)
-			log_(coop, coop.names[p] + " won back a life for the team (" + str(coop.lives) + " left).")
+		if ok and name == "campChoose": _life(coop, p)
 		if ok and name == "shopBuy": # the tower is shared: every open shop asks the new price
 			var price = Run.towerPrice(r)
 			for o in coop.runs:
@@ -433,9 +420,20 @@ static func setAway(coop: Dictionary, p: int, away, stop_done := Callable()) -> 
 	coop.away[p] = a
 	if a:
 		coop.votes[p] = null   # the ones still here choose the way
-		log_(coop, coop.names[p] + " left. Their part plays on its own.")
+		log_(coop, "The AI is playing for " + coop.names[p] + ".")
+	else:   # back: what the game chose for them stands, but a battle that hasn't begun waits for their own word
+		if coop.phase == "loadout": coop.ready[p] = null
+		log_(coop, coop.names[p] + " is back.")
 	sync(coop, stop_done)
 	return true
+
+# a saved run goes on without these players: the game plays for them until the run is resumed with them
+static func startWithout(coop: Dictionary, missing: Array, stop_done := Callable()) -> void:
+	if missing.is_empty(): return
+	for p in missing:
+		coop.away[p] = true
+		log_(coop, "The AI is playing for " + coop.names[p] + ".")
+	sync(coop, stop_done)
 
 # ---- a saved run (godot/net/coop_saves.gd) ----
 # a copy to keep: what the runs share is kept once, and nobody has voted yet

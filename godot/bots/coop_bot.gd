@@ -13,6 +13,7 @@ var coop: Dictionary
 var team: Array = []     # a RunBot for each player
 var recs: Array = []
 
+# options.missing: this many of the players, the last ones, aren't there: the game plays for them (ally_ai.gd, and the enemy's brain in battle)
 # one run; returns the host's record, as RunBot.play does. n = 1 plays alone under co-op's rules (no dare that changes the
 # team's battle), to compare with
 func play(seed_value: int, n: int, options := {}) -> Dictionary:
@@ -25,12 +26,14 @@ func play(seed_value: int, n: int, options := {}) -> Dictionary:
 		b.run = coop.runs[p]
 		team.append(b)
 		recs.append(RunBot.new_record(seed_value))
+	for p in range(n - int(options.get("missing", 0)), n): coop.away[p] = true
 	for step in 5000:
 		if coop.phase == "over": break
 		if coop.phase == "battle":
 			_battle()
 			continue
-		for p in n: _step(p)
+		for p in n:
+			if not coop.away[p]: _step(p)
 		Coop.sync(coop)
 	assert(coop.phase == "over", "a co-op run never ended")
 	return team[0].close_record(recs[0])
@@ -52,6 +55,14 @@ func _step(p: int) -> void:
 		var ok := Coop.act(coop, p, "ready", [b.run.pool.map(func(e): return e.key)])
 		assert(ok, "a player could not ready up")
 
+# as battle_controller.gd does it for a player who isn't there
+static func _stand_in(st: Dictionary, si: int) -> void:
+	var s = st.sides[si]
+	if s.foe == null:
+		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
+	Sim.aiBuildOne(st, si)
+	if Sim.riven(st): Sim.pickRoads(st, si, "match")
+
 func _battle() -> void:
 	var setup: Dictionary = Coop.battleSetup(coop)
 	var node: Dictionary = Run.node(coop.runs[0], coop.at)
@@ -60,7 +71,9 @@ func _battle() -> void:
 	var dt := float(GD.CFG.dt)
 	var met := -1.0        # when the armies first met, in seconds of fighting
 	while st.phase != "over" and st.round < 60:
-		for p in team.size(): team[p].bot.build(st, ids[p])
+		for p in team.size():
+			if coop.away[p]: _stand_in(st, 2 * p)
+			else: team[p].bot.build(st, ids[p])
 		Sim.startRound(st)
 		while st.phase == "combat":
 			Sim.tick(st, dt)

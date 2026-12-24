@@ -113,6 +113,19 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	_last_phase = st.phase
 	changed.emit()
 
+# goes on with a battle that is under way, right after start(): st0 is the same battle as it stands now (coop_session.gd catch_up)
+func adopt(st0: Dictionary) -> void:
+	st = st0
+	_last_phase = st.phase
+	lane = Sim.laneFor(side())
+	sel_card = ""
+	for id in loadout_ids():
+		if is_build() and sel_card == "": sel_card = id
+	for u in st.units:
+		var b = Sim.byUid(st.sides[u.owner], u.src) if u.src else null
+		if b != null: _came_at[u.id] = b.level
+	changed.emit()
+
 func side():
 	return st.sides[me]
 

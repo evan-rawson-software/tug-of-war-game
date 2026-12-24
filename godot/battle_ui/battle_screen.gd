@@ -139,12 +139,16 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	opts = opts.duplicate()
 	_music = str(opts.get("music", "battle"))
 	opts.erase("music")
+	var state: Dictionary = opts.get("state", {})   # a battle that is under way (a player who comes back into it)
+	opts.erase("state")
 	if report: report.queue_free(); report = null
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
 	_gate_shown = false
 	_looked = -1; _look_from = {}; board.view_side = null
 	ctl.start(setup, opts)
+	if not state.is_empty(): ctl.adopt(state)
+	var building: bool = ctl.is_build()
 	# the Warband building files the bases will show, loaded now rather than at the first placement
 	var defs := []
 	for sd in ctl.st.sides:
@@ -158,18 +162,19 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	board.sync()
 	hud.start_battle()
 	_fit_build_view()
-	view.camera.set_build_view(true, true)
+	view.camera.set_build_view(building, true)
 	view.camera.reset_view()
 	view.camera.snap()
-	_frame_wait = 0.0
-	hud.set_phase_visuals(true)
+	_frame_wait = 0.0 if building else -1.0
+	hud.set_phase_visuals(building)
 	_banner_lets_clicks()
 	var tw: Array = ctl.twists()
-	if tw.is_empty(): hud.show_banner("Round 1", "Build phase: place your buildings")
+	if not state.is_empty(): hud.show_banner("Round %d" % ctl.st.round, "Build phase" if building else "Fight!")
+	elif tw.is_empty(): hud.show_banner("Round 1", "Build phase: place your buildings")
 	else: hud.show_banner(" and ".join(tw.map(func(t): return t.name)), "\n".join(tw.map(func(t): return ctl.cap(t.text))), Color(P_GOLD()), 0, 4.0)
 	_audio("music", _music)
 	_status()
-	_guide.call_deferred("build")
+	_guide.call_deferred("build" if building else "combat")
 
 func _on_quit() -> void:
 	ctl.quit_battle()

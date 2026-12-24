@@ -23,10 +23,23 @@
 # done with a stop, before the votes for the next one count, and as a battle ends, with the rewards still to pick, so a lost battle stays
 # lost. A battle or a stop left half way starts over, as it was. The run's end removes the file. host_saved() opens a room for a saved run.
 #
+# A player who is missing (Evan, 2026-12-24: "the game should be paused automatically when a player disconnects and only replaced by Ai if the
+# other players all agree to continue without waiting. If a player returns, the ai stops playing for them"):
+# - The host's copy keeps `missing`: who left, lost the connection or is on the way back in. While there is anyone, the run and the fight stand
+#   still on every copy (held). A fight can stop anywhere: nobody acts on it, and each copy's ticks are the same whenever they run.
+# - Everyone who is here may agree to go on. Once all of them have, coop.away is set for the missing ones and the game plays for them
+#   (ally_ai.gd; in battle from the next round on, _stand_in). Another player going missing asks again. A saved run asks the same in its room.
+# - Whoever comes back gets their seat, their view, and during a battle its setup with every action so far (battle.log): their copy plays
+#   the battle through from the start as fast as it can (catch_up), which gives the same battle as everywhere, and says `caught`. From then on
+#   they play again: at once in a building phase, after the round when a fight is on. Until then the team stays paused, or the game goes on
+#   playing for them.
+# - A copy that hears nothing from the host stands still too (host_quiet); main.gd joins again when the connection is gone.
+#
 # Messages (besides the room's own, see net_room.gd):
-#   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}, speed {v}, bat {b, at}, again
-#   host -> guest: view {v, pv}, bstart {b, setup, names, away}, bdo {b, seq, r, p, a, args}, bround {b, seq, r, away},
-#                  saved {at}, bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bpace {b, at}
+#   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}, speed {v}, bat {b, at}, again, goon {on},
+#                  caught {b}
+#   host -> guest: view {v, pv}, bstart {b, setup, names, away} and for someone back in {log, at}, bdo {b, seq, r, p, a, args}, bround {b, seq, r, away},
+#                  saved {at}, bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bpace {b, at}, hold {h}
 extends Node
 
 const Coop := preload("res://godot/run/coop.gd")
@@ -41,6 +54,7 @@ signal lobby_changed                                     # the room's players or
 signal view_changed(v: Dictionary)                       # this player's view of the run
 signal battle_started(setup: Dictionary, info: Dictionary)
 signal battle_team_changed                               # who is ready in the battle, who left
+signal hold_changed                                      # the team waits for somebody, or no longer does
 signal saved                                             # the host's computer has the run as it is now
 signal save_failed                                       # it couldn't be written (once a run)
 signal ended(text: String)                               # the room is gone (closed, lost, or this player left)
@@ -72,12 +86,20 @@ var over := false                  # the room ended
 var saves: Saves = null            # host: where its saves lie; the game's own save folder unless a test says otherwise
 var save_id := ""                  # host: this run's file
 var saved_at := []                 # the last save: [stops made, "vote" or, with a battle's rewards to pick, "prep"]; empty while there is none
+var joined := {}                   # guest: how this room was joined, to join it again: {kind, to: the Steam lobby or the address, name}
 var public := false                # a Steam room anyone can find
 var identity = null                # tests: another {key, steam} than this copy's own
 var _seats: Array = []             # host: who plays, by player number: {name, steam, key}
 var _resumed: Dictionary = {}      # host: the saved run this room is for (coop_saves.gd open)
 var _left_at := -1                 # host: the stop at which somebody last left
 var _failed_once := false
+
+# waiting for somebody
+var missing: Dictionary = {}       # host: player number -> "left", "lost" or "back" (their copy is catching up)
+var _agreed: Array = []            # host: who agrees to go on without them, by player number
+var hold: Dictionary = {}          # what every copy shows: {who: [[p, how]], yes: [p], of: how many have to agree}; empty while nobody is missing
+var host_quiet := false            # guest: nothing has been heard from the host for a while
+var lost := false                  # guest: the connection to the host is gone, but the run isn't over
 
 # the current battle (lockstep)
 var battle := {}                   # {b, ctl, seq, ops: [], reqs: [], ready: {round: [bool]}, away: [], sums: {}, own_sums: {}}
@@ -110,6 +132,7 @@ func host_enet(name: String, port: int = Enet.DEFAULT_PORT) -> void:
 
 func join_enet(name: String, address: String) -> void:
 	kind = "enet"
+	joined = {"kind": kind, "to": address, "name": name}
 	var t = Enet.new()
 	_open_room(name, t, false)
 	t.join(address)
@@ -183,6 +206,8 @@ func _open_room(name: String, t, host: bool) -> void:
 	room.lobby.connect(_on_lobby)
 	room.message.connect(_on_message)
 	room.gone.connect(_on_gone)
+	room.returned.connect(_on_returned)
+	room.quiet.connect(_on_quiet)
 	room.me.connect(func(p): _seat = p; if not started: me = p)
 	room.closed.connect(_on_closed)
 	room.error.connect(_fail)
@@ -200,6 +225,18 @@ func _on_lobby(n: Array, c: String, r: Array, led: Array) -> void:
 	lobby_ready = r.duplicate()
 	code = c
 	lobby_changed.emit()
+	if is_host and not started and _all_agree(): start_run()
+
+# a saved run's room: who isn't here yet
+func not_here() -> Array:
+	return range(room.here.size()).filter(func(p): return not room.here[p]) if room != null and not room.saved.is_empty() else []
+
+# this player agrees to start without them, or takes it back. The run starts once everyone who is here agrees
+func agree_start(on: bool) -> void:
+	if room != null and not started: room.set_agree(on)
+
+func _all_agree() -> bool:
+	return not not_here().is_empty() and range(room.here.size()).all(func(p): return not room.here[p] or room.agreed[p])
 
 func set_lobby_ready(on: bool) -> void:
 	if room != null and not is_host:
@@ -216,6 +253,7 @@ func lead(who: String) -> void:
 func can_start() -> bool:
 	if not is_host or started or names.size() < 2:
 		return false
+	if not not_here().is_empty(): return _all_agree()
 	for i in range(1, lobby_ready.size()):
 		if not lobby_ready[i]: return false
 	return true
@@ -223,6 +261,7 @@ func can_start() -> bool:
 func start_run() -> bool:
 	if not can_start():
 		return false
+	var absent := not_here()
 	names = room.start()
 	if kind == "steam": transport.lock()
 	started = true
@@ -234,12 +273,18 @@ func start_run() -> bool:
 		coop = _resumed.coop
 		coop.names = names.duplicate()
 		save_id = _resumed.head.id
+		saved_at = [coop.visited.size(), coop.phase]   # it lies there as it is
 	pv = names.map(func(_x): return 0)
 	speed_votes = names.map(func(_x): return 1)
+	if not absent.is_empty():
+		_left_at = coop.visited.size()   # what the game picks for them here isn't saved before the next stop
+		Coop.startWithout(coop, absent, _stop_done)
+		_door()
 	_changed()
 	if not _resumed.is_empty():
 		_resumed = {}
-		_tell_saved()   # it lies there as it is
+		room.all({"t": "saved", "at": saved_at})
+		saved.emit()
 	return true
 
 # the run is over on this copy, and its room still open
@@ -255,6 +300,7 @@ func play_again() -> void:
 	pv = 0; _pend = 0; _key = ""
 	speed_votes = []; team_speed = 1; _my_speed = 0
 	desyncs = 0; battle_hashes = []
+	missing = {}; _agreed = []; hold = {}
 	save_id = ""; saved_at = []; _left_at = -1   # the next run gets a save of its own
 	if is_host:
 		_open_again(0); return
@@ -309,6 +355,7 @@ func _stop_done() -> void:
 func _battle_over(won: bool) -> void:
 	Coop.finishBattle(coop, won)
 	if coop.phase == "over":
+		if room != null: room.door = false
 		_saves().remove(save_id)
 		save_id = ""
 		saved_at = []
@@ -337,7 +384,8 @@ func _shut() -> void:
 
 func _on_closed(text: String) -> void:
 	if over: return
-	if would_resume() != "": text += " The run is saved on %s's computer." % battle_names()[0]
+	lost = started and not "closed" in text and view.get("coop", {}).get("phase", "over") != "over"
+	if would_resume() != "" and not lost: text += " The run is saved on %s's computer." % battle_names()[0]
 	over = true
 	battle = {}
 	ended.emit(text)
@@ -345,7 +393,7 @@ func _on_closed(text: String) -> void:
 # ---------- the run ----------
 # this player's action on their run; the answer comes back as view_changed
 func act(name: String, args: Array = []) -> bool:
-	if over or not started and is_host: return false
+	if over or not started and is_host or held(): return false
 	if is_host:
 		if Coop.act(coop, 0, name, args, _stop_done):
 			_changed(); return true
@@ -364,8 +412,7 @@ func _changed() -> void:
 	if coop.phase == "battle" and battle.is_empty():
 		_start_battle()
 	for p in range(1, coop.n):
-		if not coop.away[p]:
-			room.to(p, {"t": "view", "v": Coop.view(coop, p), "pv": pv[p]})
+		room.to(p, {"t": "view", "v": Coop.view(coop, p), "pv": pv[p]})   # nothing goes out to someone who is gone
 	_set_view(Coop.view(coop, 0))
 
 func _set_view(v: Dictionary) -> void:
@@ -381,7 +428,7 @@ func _on_message(p: int, m: Dictionary) -> void:
 		if not started or _open_since_run(): return   # the room is open again: the numbers are new ones
 		match t:
 			"act":
-				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", []), _stop_done):
+				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and missing.is_empty() and not coop.away[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", []), _stop_done):
 					pv[p] += 1
 					_changed()
 				else:   # refused or out of date: send the current view back
@@ -390,12 +437,17 @@ func _on_message(p: int, m: Dictionary) -> void:
 			"bready": _host_bready(p, m)
 			"bsum": _host_bsum(p, m)
 			"speed": _host_speed(p, m.get("v"))
+			"goon": _agree(p, bool(m.get("on", false)))
+			"caught":
+				if battle.is_empty() or m.get("b") == battle.b: _caught(p)
 			"bat":
 				if not battle.is_empty() and m.get("b") == battle.b and typeof(m.get("at")) == TYPE_FLOAT: battle.at[p] = m.at
 	elif started or t == "view" and m.v.coop.phase != "over":   # the rest is the last run's, sent before the host knew this player is done with it
 		match t:
 			"view":
-				if not started: room.was = []
+				if not started:
+					room.was = []
+					if kind == "steam": joined = {"kind": kind, "to": str(transport.lobby_id), "name": names[me] if me < names.size() else m.v.coop.names[me]}
 				started = true
 				pv = m.pv
 				_pend = 0
@@ -403,6 +455,9 @@ func _on_message(p: int, m: Dictionary) -> void:
 			"saved":
 				saved_at = m.at
 				saved.emit()
+			"hold":
+				hold = m.h
+				hold_changed.emit()
 			"bstart": _guest_bstart(m)
 			"bdo", "bround": _guest_op(m)
 			"bno":
@@ -420,26 +475,116 @@ func _on_message(p: int, m: Dictionary) -> void:
 			"bpace":
 				if not battle.is_empty() and m.get("b") == battle.b: battle.pace = float(m.at)
 
-func _on_gone(p: int) -> void:
+# ---------- somebody is missing ----------
+# the run and the fight stand still on this copy
+func held() -> bool:
+	return host_quiet or not hold.is_empty()
+
+func _on_gone(p: int, left: bool) -> void:
 	if over or not started or coop.is_empty(): return
+	if coop.phase == "over":   # nothing to wait for; the end screen shows who has left
+		Coop.setAway(coop, p, true)
+		_changed(); return
+	_miss(p, "left" if left else "lost")
+
+func _on_quiet(p: int, on: bool) -> void:
+	if not is_host:
+		host_quiet = on and started and not run_over()
+		hold_changed.emit(); return
+	if over or not started or coop.is_empty() or coop.phase == "over": return
+	if on: _miss(p, "lost")
+	elif missing.has(p) or coop.away[p]: _caught(p)   # the connection held: their copy got everything meanwhile
+
+# p isn't there: everyone waits, unless the game plays for them already. Who had agreed to go on without somebody else is asked again
+func _miss(p: int, how: String) -> void:
+	_door()
+	if coop.away[p]: return
+	if not missing.has(p) or missing[p] == "back": _agreed = []
+	missing[p] = how
+	_tell_hold()
+
+func _here() -> Array:
+	return range(coop.n).filter(func(p): return not missing.has(p) and not coop.away[p])
+
+func _tell_hold() -> void:
+	if missing.is_empty(): _agreed = []
+	hold = {} if missing.is_empty() else {"who": missing.keys().map(func(p): return [p, missing[p]]), "yes": _here().filter(func(p): return p in _agreed), "of": _here().size()}
+	room.all({"t": "hold", "h": hold})
+	hold_changed.emit()
+
+# Steam lets people into the lobby only while there is a seat to come back to
+func _door() -> void:
+	if kind == "steam": transport.door(range(1, coop.n).any(func(p): return room.is_gone(p)))
+
+# this player agrees to go on without waiting, or would rather wait
+func agree(on: bool) -> void:
+	if over or hold.is_empty(): return
+	if is_host: _agree(0, on)
+	else: room.send({"t": "goon", "on": on})
+
+func i_agree() -> bool: return me in hold.get("yes", [])
+
+func _agree(p: int, on: bool) -> void:
+	if missing.is_empty() or not p in _here(): return
+	_agreed.erase(p)
+	if on: _agreed.append(p)
+	if not _here().all(func(q): return q in _agreed):
+		_tell_hold(); return
 	_left_at = coop.visited.size()
-	Coop.setAway(coop, p, true, _stop_done)
+	for q in missing.keys():
+		if missing[q] == "back": continue   # they are nearly there
+		missing.erase(q)
+		Coop.setAway(coop, q, true, _stop_done)
+		if not battle.is_empty(): battle.away[q] = true
 	_count_speed()
+	_tell_hold()
+	_team_changed()
+
+func _team_changed() -> void:
 	if not battle.is_empty():
-		battle.away[p] = true
 		_host_check_ready()
 		_host_team()
 	_changed()
 
+# p is back in the room: they get the run, and during a battle everything that has happened in it
+func _on_returned(p: int) -> void:
+	if over or not started or coop.is_empty(): return
+	_door()
+	if not coop.away[p] and not missing.has(p): _agreed = []   # their game started again before anyone noticed
+	if not coop.away[p]:
+		missing[p] = "back"
+	_tell_hold()
+	pv[p] += 1
+	room.to(p, {"t": "view", "v": Coop.view(coop, p), "pv": pv[p]})
+	if not saved_at.is_empty(): room.to(p, {"t": "saved", "at": saved_at})
+	room.to(p, {"t": "speeds", "votes": speed_votes, "on": team_speed})
+	if coop.phase == "battle" and not battle.is_empty() and not battle.done:
+		room.to(p, {"t": "bstart", "b": battle.b, "setup": battle.setup, "names": coop.names, "away": battle.away, "log": battle.log, "at": _slowest()})
+	else: _caught(p)
+
+# p plays their own part again
+func _caught(p: int) -> void:
+	missing.erase(p)
+	if not battle.is_empty():
+		battle.away[p] = false
+		battle.at[p] = maxf(battle.at.get(p, 0.0), _slowest())
+	if coop.away[p]:
+		Coop.setAway(coop, p, false, _stop_done)
+		_count_speed()
+	_tell_hold()
+	_team_changed()
+
 # ---------- battles (lockstep) ----------
 func _new_battle(b: int, away: Array) -> Dictionary:
 	return {"b": b, "ctl": null, "seq": 0, "ops": [], "reqs": [], "ready": {}, "away": away.duplicate(), "sums": {}, "own_sums": {},
-		"done": false, "won": null, "at": {}, "said": -1.0, "pace": INF}   # at: how far each guest is (host); pace: how far the slowest copy is
+		"done": false, "won": null, "at": {}, "said": -1.0, "pace": INF, "setup": {}, "log": [], "late": false}   # setup, log (host): what a player who comes back needs; late: this copy is behind the others and hurries; at: how far each guest is (host); pace: how far the slowest copy is
 
 func _start_battle() -> void:
 	var s = Coop.battleSetup(coop)
 	if s == null: return
 	battle = _new_battle(int(coop.battle), coop.away)
+	battle.setup = s
+	room.say_busy()
 	room.all({"t": "bstart", "b": battle.b, "setup": s, "names": coop.names, "away": coop.away})
 	battle_started.emit(s, {"b": battle.b, "p": 0, "names": coop.names.duplicate(), "away": coop.away.duplicate(), "host": true})
 
@@ -447,7 +592,42 @@ func _guest_bstart(m: Dictionary) -> void:
 	battle = _new_battle(int(m.b), m.away)
 	var s: Dictionary = m.setup
 	_register_defs(s)
-	battle_started.emit(s, {"b": battle.b, "p": me, "names": m.names, "away": m.away, "host": false})
+	room.say_busy()
+	battle.late = m.has("log")
+	if battle.late:
+		battle.ops = m.log
+		battle.pace = m.at
+	battle_started.emit(s, {"b": battle.b, "p": me, "names": m.names, "away": m.away, "host": false, "late": battle.late})
+
+# is this copy behind the others? An action it hasn't come to yet says so as well as their clock
+func _behind() -> bool:
+	return battle_at() < battle.pace or not battle.ops.is_empty()
+
+# Back in the middle of a battle: plays it through on a controller without a screen, a few milliseconds a frame, up to where the others are.
+# Returns the battle as it stands then; empty when it ended or the room closed meanwhile
+func catch_up(setup: Dictionary, ctl) -> Dictionary:
+	var b := battle
+	b.ctl = ctl
+	ctl.start(setup)
+	ctl.phase_changed.connect(_on_phase)
+	while is_same(battle, b) and not over:
+		var until := Time.get_ticks_msec() + 24
+		while Time.get_ticks_msec() < until:
+			_pump()
+			if ctl.st.phase != "combat": break
+			for i in 8:
+				if ctl.st.phase == "combat" and _behind(): Sim.tick(ctl.st, Sim.C("dt"))
+			ctl._check_phase()
+			if not _behind(): break
+		if ctl.st.phase == "over" or not _behind(): break
+		await get_tree().process_frame
+	ctl.phase_changed.disconnect(_on_phase)
+	if not is_same(battle, b) or over: return {}
+	if ctl.st.phase == "over":
+		room.send({"t": "caught", "b": b.b})
+		return {}
+	b.ctl = null
+	return ctl.st
 
 # retagged buildings have their own definitions ("base#-#Faction#Element"): every copy registers them from the ids
 static func _register_defs(s: Dictionary) -> void:
@@ -567,8 +747,10 @@ func _count_speed() -> void:
 	room.all({"t": "speeds", "votes": speed_votes, "on": team_speed})
 	battle_team_changed.emit()
 
-# how fast this copy runs its fight just now: the team's speed, less while it is ahead of the slowest copy
+# how fast this copy runs its fight just now: the team's speed, less while it is ahead of the slowest copy, more on the way back in
 func battle_pace() -> float:
+	if held() and not battle.get("late", false): return 0.0
+	if battle.get("late", false): return team_speed * (8.0 if _behind() else 1.0)
 	if not paced or battle.is_empty() or battle.ctl == null: return team_speed
 	var ahead: float = (battle_at() - battle.pace) / team_speed   # in seconds of real time
 	return team_speed * clampf(remap(ahead, PACE_FREE, PACE_FULL, 1.0, PACE_LEAST), PACE_LEAST, 1.0)
@@ -580,6 +762,13 @@ func battle_at() -> float:
 	if st.phase == "over": return INF   # nobody waits for a copy that is done
 	return (int(st.round) - 1) * Sim.C("roundTime") + (float(st.t) if st.phase == "combat" else 0.0)
 
+# host: how far the slowest copy is, of those who are here
+func _slowest() -> float:
+	var at := battle_at() if battle.ctl != null else 0.0
+	for p in range(1, battle.away.size()):
+		if not battle.away[p] and not missing.has(p): at = minf(at, battle.at.get(p, 0.0))
+	return at
+
 func _tell_pace(dt: float) -> void:
 	_pace_t += dt
 	if _pace_t < PACE_EVERY: return
@@ -589,9 +778,7 @@ func _tell_pace(dt: float) -> void:
 			battle.said = battle_at()
 			room.send({"t": "bat", "b": battle.b, "at": battle.said})
 		return
-	var slowest := battle_at()
-	for p in range(1, battle.away.size()):
-		if not battle.away[p]: slowest = minf(slowest, battle.at.get(p, 0.0))
+	var slowest := _slowest()
 	if slowest != battle.pace:
 		battle.pace = slowest
 		room.all({"t": "bpace", "b": battle.b, "at": slowest})
@@ -616,7 +803,7 @@ func _host_team() -> void:
 	battle_team_changed.emit()
 
 func _host_check_ready() -> void:
-	if battle.is_empty() or battle.ctl == null: return
+	if battle.is_empty() or battle.ctl == null or not missing.is_empty(): return
 	var r := _round()
 	if not _in_build(r): return
 	# whoever still has a building to place again isn't ready, also when their Ready was on its way before they had it in hand
@@ -628,10 +815,16 @@ func _host_check_ready() -> void:
 		_host_team()
 	var c: Array = battle_ready_count()
 	if c[1] == 0 or c[0] < c[1]: return
-	battle.seq += 1
-	room.all({"t": "bround", "b": battle.b, "seq": battle.seq, "r": r, "away": battle.away})
+	_order({"t": "bround", "b": battle.b, "r": r, "away": battle.away.duplicate()})
 	battle.ctl.apply_round(battle.away)
 	battle_team_changed.emit()
+
+# the next thing that happens in the battle, for every copy
+func _order(m: Dictionary) -> void:
+	battle.seq += 1
+	m.seq = battle.seq
+	battle.log.append(m)
+	room.all(m)
 
 func _guest_op(m: Dictionary) -> void:
 	if battle.is_empty() or m.get("b") != battle.b: return
@@ -649,8 +842,7 @@ func _pump() -> void:
 			if _in_build(r):
 				var ok: bool = ctl.apply_net(2 * int(q.p), q.a, q.args)
 				if ok:
-					battle.seq += 1
-					room.all({"t": "bdo", "b": battle.b, "seq": battle.seq, "r": r, "p": q.p, "a": q.a, "args": q.args})
+					_order({"t": "bdo", "b": battle.b, "r": r, "p": q.p, "a": q.a, "args": q.args})
 				elif q.p != 0:
 					room.to(q.p, {"t": "bno", "b": battle.b, "a": q.a})
 			elif r < _round() or ctl.st.phase == "over":
@@ -678,6 +870,9 @@ func _process(dt: float) -> void:
 	if not battle.is_empty() and battle.ctl != null:
 		_pump()
 		if is_host: _host_check_ready()
+		elif battle.late and not _behind() and not battle.ctl.coop_names.is_empty():   # back where the others are
+			battle.late = false
+			room.send({"t": "caught", "b": battle.b})
 	if not battle.is_empty() and battle.ctl != null and room != null and not over: _tell_pace(dt)
 
 # the round ended (or the battle did): fingerprints, and on the host the run moves on at once

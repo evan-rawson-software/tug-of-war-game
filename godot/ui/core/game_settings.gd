@@ -69,6 +69,10 @@ func set_value(section: String, key: String, value) -> void:
 	save()
 	changed.emit(section)
 
+# the co-op run this copy was last a guest in is over, or its room is gone
+func forget_room() -> void:
+	if coop.erase("last"): save()
+
 # who this player is on a local network, where no Steam account says it: a number made up once, by which a saved co-op run knows them again
 func coop_key() -> String:
 	if str(coop.get("key", "")) == "":

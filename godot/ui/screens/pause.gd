@@ -100,7 +100,7 @@ func _confirm_leave() -> void:
 	var at: String = main.coop.would_resume()
 	var says := ""
 	if host: says = "You're the host, so this ends the run for everyone. Nothing is saved yet." if at == "" else "You're the host, so everyone leaves. The run is saved."
-	else: says = "You can't rejoin." if at == "" else "You can come back when %s resumes the run." % main.run.coop.names[0]
+	else: says = "You can rejoin at any time."
 	if host and WHERE.has(at): says += " " + WHERE[at]
 	var l := Kit.label(says, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.custom_minimum_size.x = 520

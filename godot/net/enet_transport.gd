@@ -26,7 +26,8 @@ var _there := {}                     # host: the guests ENet still knows; it com
 func host(port: int = DEFAULT_PORT, max_guests: int = 3) -> void:
 	is_host = true
 	peer = ENetMultiplayerPeer.new()
-	var err := peer.create_server(port, max_guests)
+	# more than fit: a player may come back before their old connection has ended, and the room itself tells the others that it is full
+	var err := peer.create_server(port, max_guests + 4)
 	if err != OK:
 		peer = null
 		_fail.call_deferred("Couldn't open port %d for the room (%s). Another copy of the game may be using it." % [port, error_string(err)])

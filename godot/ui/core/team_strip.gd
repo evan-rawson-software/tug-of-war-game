@@ -50,7 +50,7 @@ func _init() -> void:
 	v.add_child(_line)
 
 static func state_of(c: Dictionary, i: int) -> String:
-	if c.away[i]: return "left"
+	if c.away[i]: return "AI"
 	if c.phase == "prep" and c.done[i] and c.pact[i]: return "accepted"   # the team's dare, still waiting for the others
 	if c.phase == "prep" or c.phase == "vote":
 		# in the vote everyone is on the map

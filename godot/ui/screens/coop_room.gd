@@ -19,6 +19,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
+const HoldPanel := preload("res://godot/ui/core/hold_panel.gd")
 const Saves := preload("res://godot/net/coop_saves.gd")
 const NO_RESUME := {Saves.DAMAGED: "This save is damaged.", Saves.NEWER: "Saved by a newer version of the game. Update to resume it.",
 	Saves.OLDER: "Saved by an older version of the game. It can't be resumed."}
@@ -118,6 +119,12 @@ func _menu(col: VBoxContainer) -> void:
 		top.name = "Saved"
 		top.custom_minimum_size = Vector2(1436, 0)
 		col.add_child(centered(top))
+	if not GameSettings.coop.get("last", {}).is_empty():   # a run this copy lost or left; its host may still be playing
+		var rj := Kit.btn("Rejoin %s" % GameSettings.coop.last.host, "gold", func(): _save_name(); main.rejoin())
+		rj.name = "Rejoin"
+		rj.custom_minimum_size = Vector2(420, 72)
+		rj.disabled = GameSettings.coop.last.kind == "steam" and not SteamT.available(SteamService)
+		col.add_child(centered(rj))
 	var two := Kit.hbox(36)
 	two.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(two)
@@ -390,7 +397,9 @@ func _room(col: VBoxContainer, s) -> void:
 	pp.name = "Players"
 	col.add_child(centered(pp))
 	if not saved.is_empty():
-		var far := Kit.panel("Parchment", centered(_progress(saved)))
+		var line := _progress(saved)
+		if away.size() and not opening: line = Kit.hbox(44, [line, Kit.label(HoldPanel.ai_line(away.map(func(i): return names[i])), "Ink")])
+		var far := Kit.panel("Parchment", centered(line))
 		far.name = "Progress"
 		far.custom_minimum_size = Vector2(1100, 0)
 		col.add_child(centered(far))
@@ -400,13 +409,22 @@ func _room(col: VBoxContainer, s) -> void:
 	var buttons := []
 	var leave := Kit.btn("Close the room" if host else "Leave", "", _leave, "back")
 	buttons.append(leave)
-	if host:
+	if away.size() and not opening:   # somebody isn't back: everyone who is here has to agree to go on without them
+		if host and steam: buttons.append(Kit.btn("Invite friends", "", _invite, "alt"))
+		var mine: bool = s.me >= 0 and s.me < s.room.agreed.size() and s.room.agreed[s.me]
+		var on := Kit.btn("Wait" if mine else HoldPanel.go_text(names.size() - away.size(), s.room.agreed.count(true), away.map(func(i): return names[i])), "" if mine else "gold", func(): s.agree_start(not mine), "main")
+		on.name = "ContinueWithout"
+		on.custom_minimum_size = Vector2(520, 76)
+		buttons.append(on)
+		_first = leave
+		_bar = action_bar(buttons)
+	elif host:
 		if steam and not opening:
 			var inv := Kit.btn("Invite friends", "", _invite, "alt")
 			buttons.append(inv)
 		var n := names.size()
 		var all_ready: bool = n >= 2 and s.can_start()
-		var go := Kit.btn(("Start run" if saved.is_empty() else "Resume run") if all_ready else ("Waiting for %s" % (names[away[0]] if away.size() == 1 else "%d players" % away.size())) if away.size() else ("Waiting for players" if n < 2 else "Waiting for ready"), "gold", _start, "main")
+		var go := Kit.btn(("Start run" if saved.is_empty() else "Resume run") if all_ready else ("Waiting for players" if n < 2 else "Waiting for ready"), "gold", _start, "main")
 		go.name = "StartRun"
 		go.disabled = not all_ready
 		go.custom_minimum_size = Vector2(520, 76)

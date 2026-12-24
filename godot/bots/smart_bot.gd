@@ -1,12 +1,12 @@
 # The careful battle bot, for measuring balance: it builds around one strong spawner (its carry), puts auras where they touch it,
-# and buys whatever adds the most strength for its gold, weighed by how well each building did in earlier test runs (ratings.json).
+# and buys whatever adds the most strength for its gold, weighed by how well each building did in earlier test runs (godot/data/building_ratings.json).
 # It plays side 0 (or `me`). run_bot.gd plays whole runs with it and sims.gd plays many at once.
 extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
-const RATINGS := "res://godot/bots/ratings.json"
+const RATINGS := "res://godot/data/building_ratings.json"
 
 # how the bot weighs things; sims.gd can change any of them
 const DEFAULTS := {

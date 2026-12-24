@@ -52,6 +52,7 @@ const SCREENS := {
 const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
+const HoldPanel := preload("res://godot/ui/core/hold_panel.gd")
 const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
 const RerollWindow := preload("res://godot/ui/core/reroll_window.gd")
 const RollMark := preload("res://godot/ui/core/roll_mark.gd")
@@ -372,6 +373,7 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _process(dt: float) -> void:
+	_hold_panel_sync()
 	# the right stick looks around (the map scrolls; 3D scenes turn a little)
 	var v := Vector2.ZERO
 	if Input.get_connected_joypads().size():
@@ -695,7 +697,7 @@ func battle_access() -> Dictionary:
 
 # true while something of the shell is over the battle (the pause menu, Settings, a Guide note): the battle waits
 func holds_battle() -> bool:
-	return coop == null and overlays.get_child_count() > 0   # a co-op battle goes on for everyone
+	return coop.held() if coop != null else overlays.get_child_count() > 0   # a co-op battle goes on for everyone, or waits for everyone
 
 func _note_beaten() -> void:
 	beaten = battle_node.ctl.report().beat_short if battle_node != null and battle_node.ctl != null and not battle_node.ctl.st.is_empty() else ""
@@ -802,6 +804,7 @@ func coop_open() -> CoopSession:
 	coop.ended.connect(_coop_ended)
 	coop.failed.connect(_coop_failed)
 	coop.saved.connect(_coop_saved)
+	coop.hold_changed.connect(_hold_panel_sync)
 	coop.save_failed.connect(func(): toast("The run couldn't be saved.", "bad"))
 	run = {}
 	return coop
@@ -836,10 +839,20 @@ func _coop_saved() -> void:
 	tw.tween_callback(l.queue_free)
 
 func _coop_failed(text: String) -> void:
+	if not _rejoin.is_empty():
+		_rejoin_later(text); return
 	_coop_drop()
 	show_screen("coop", {"error": text})
 
 func _coop_ended(text: String) -> void:
+	if not _rejoin.is_empty() and text != "":
+		_rejoin_later(text); return
+	if coop.lost and text != "" and not coop.joined.is_empty():
+		_rejoin = coop.joined.merged({"until": Time.get_ticks_msec() + REJOIN_FOR, "host": str(run.coop.names[0]), "saved": coop.would_resume() != ""})
+		_coop_drop()
+		show_screen("coop")
+		_rejoin_now(); return
+	if text != "": GameSettings.forget_room()   # the host closed the room: nothing to go back to
 	var was_run := not run.is_empty()
 	if text != "" and was_run and run.phase == "over":   # the host is gone, but the run was over: how it went stays up
 		var was := run
@@ -858,6 +871,59 @@ func _coop_ended(text: String) -> void:
 	else:   # left or lost the room before the run started: back to hosting and joining
 		show_screen("coop", {"error": text})
 
+# ---------- getting back into a run ----------
+# A guest whose connection breaks joins the same room again by itself for a while; later the co-op screen offers it (Rejoin). The host's copy
+# knows whose seat it is (net_room.gd), and the run goes on from where the team is (coop_session.gd)
+const REJOIN_FOR := 60000          # ms
+var _rejoin := {}                  # {kind, to, name, until, host, saved} while trying
+var _catching := false             # playing a battle through to where the others are
+var _hold: HoldPanel = null
+
+func catching_up() -> bool: return _catching
+func getting_back() -> bool: return not _rejoin.is_empty() or _catching or coop != null and coop.host_quiet
+
+# the panel lies over the game while the team waits for somebody, or this copy is getting back in
+func _hold_panel_sync() -> void:
+	var on: bool = getting_back() or coop != null and coop.held()
+	if not on:
+		if is_instance_valid(_hold): close_overlay(_hold)
+		_hold = null; return
+	if is_instance_valid(_hold) and not _hold.is_queued_for_deletion():
+		_hold.refresh(); return
+	_hold = HoldPanel.new(); _hold.main = self
+	overlays.add_child(_hold)
+	_hold.build()
+	focus_default()
+
+# joins the room of the run this copy was in last
+func rejoin() -> void:
+	var last: Dictionary = GameSettings.coop.get("last", {})
+	if last.is_empty() or coop != null: return
+	_rejoin = last.merged({"until": 0, "saved": false})
+	_rejoin_now()
+
+func _rejoin_now() -> void:
+	if _rejoin.is_empty() or coop != null: return
+	var s := coop_open()
+	if _rejoin.kind == "steam": s.join_steam_lobby(_rejoin.name, int(_rejoin.to))
+	else: s.join_enet(_rejoin.name, _rejoin.to)
+
+func _rejoin_later(text: String) -> void:
+	_coop_drop()
+	if "is gone" in text or "version" in text or "closed" in text or Time.get_ticks_msec() > int(_rejoin.until):
+		var says := "Couldn't rejoin %s." % _rejoin.host
+		if _rejoin.saved: says += " The run is saved on %s's computer." % _rejoin.host
+		if "is gone" in text or "closed" in text: GameSettings.forget_room()
+		_rejoin = {}
+		show_screen("coop", {"error": text if "version" in text else says}); return
+	await get_tree().create_timer(2.0).timeout
+	_rejoin_now()
+
+func stop_rejoining() -> void:
+	_rejoin = {}
+	_coop_drop()
+	show_screen("coop")
+
 # "The host closed the room.", with the host's name
 static func _by_name(text: String, r: Dictionary) -> String:
 	return text.replace("The host", "the host").replace("the host", str(r.coop.names[0]))
@@ -875,6 +941,7 @@ func _coop_drop() -> void:
 
 # nothing of a co-op run stays behind for the next one
 func _coop_clear() -> void:
+	_catching = false
 	_coop_battle_info = {}   # left in the middle of a battle: the next room's run must not wait for it to end
 	run = {}
 	beaten = ""
@@ -893,11 +960,12 @@ func _coop_view(v: Dictionary) -> void:
 	var c: Dictionary = v.coop
 	if not first and c.phase != "over":
 		for p in c.n:
-			if c.away[p] and not run.coop.away[p] and p != c.me: _coop_left(p, str(c.names[p]))
-	var alone := func(x): return range(x.n).all(func(p): return p == x.me or x.away[p])
-	if not first and coop.would_resume() != "" and alone.call(c) and not alone.call(run.coop):
-		_team_says("Your team is gone. Leave the run to resume it with them later.", c.me)
+			if c.away[p] != run.coop.away[p] and p != c.me: _team_says(("The AI is playing for %s." if c.away[p] else "%s is back.") % c.names[p], p)
 	run = v
+	if first:
+		_rejoin = {}
+		if not coop.is_host and c.phase != "over": GameSettings.coop.last = coop.joined.merged({"host": str(c.names[0])}); GameSettings.save()
+	if c.phase == "over": GameSettings.forget_room()
 	if first: _rerolls_known()
 	if was != null and v.event == null and c.get("no") != null and c.no.at == v.at and c.no.by != c.me and Run.EVENT(was.get("id")) != null and Run.EVENT(was.id).get("team", false):
 		toast(c.names[c.no.by] + " turned it down")
@@ -926,10 +994,8 @@ func _coop_view(v: Dictionary) -> void:
 	elif hud.visible:
 		hud.refresh(run)
 
-# a teammate is gone (Evan, 2026-12-24, asked whether co-op should tell you when a friend drops out mid-battle: "Yes, tell players").
-# In a battle the line stands under the round, clear of the fight; nobody can come back in before the run is resumed
-func _coop_left(p: int, who: String) -> void:
-	_team_says("%s left. The game %s their base." % [who, "is playing" if _fighting() else "will play"], p)
+# The AI took over for a teammate, or they are back (Evan, 2026-12-24, asked whether co-op should tell you when a friend drops out mid-battle:
+# "Yes, tell players"). In a battle the line stands under the round, clear of the fight
 
 func _fighting() -> bool:
 	return battle_node != null and battle_node.ctl.st.get("phase", "over") != "over"
@@ -987,6 +1053,19 @@ func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 			_coop_battle_info = {}
 			show_screen("coop_wait")
 		return
+	var state := {}
+	if info.get("late", false):   # back in the middle of it
+		_catching = true
+		var c := BattleCtl.new()
+		c.me = 2 * int(info.p)
+		var s := coop
+		state = await s.catch_up(setup, c)
+		if not is_instance_valid(s) or s != coop or info != _coop_battle_info: return
+		_catching = false
+		if state.is_empty():   # it ended meanwhile
+			coop.battle_closed()
+			_coop_battle_info = {}
+			go(); return
 	var ps: PackedScene = load(BATTLE_SCENE)
 	battle_node = ps.instantiate()
 	battle_node.shell = self
@@ -1005,7 +1084,7 @@ func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 	battle_node.set_access(battle_access())
 	battle_node.ctl.me = 2 * int(info.p)
 	battle_node.ctl.coop_names = coop.battle_names()   # before the first drawing, or your partner is "Player 2" until something changes
-	battle_node.start(setup, {"music": tune})
+	battle_node.start(setup, {"music": tune, "state": state})
 	coop.attach(battle_node.ctl)
 
 func _coop_battle_done() -> void:

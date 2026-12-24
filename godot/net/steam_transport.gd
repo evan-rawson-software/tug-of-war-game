@@ -145,6 +145,10 @@ func lock() -> void:
 		_steam.setLobbyJoinable(lobby_id, false)
 		_steam.setLobbyData(lobby_id, KEY_OPEN, "0")
 
+# during a run: somebody is missing and may come back in (net_room.gd turns anyone else away)
+func door(open: bool) -> void:
+	if _steam != null and lobby_id != 0 and is_host: _steam.setLobbyJoinable(lobby_id, open)
+
 # the run is over and the room is open again
 func unlock() -> void:
 	if _steam != null and lobby_id != 0 and is_host:

@@ -47,6 +47,8 @@ func _conduct() -> void:
 		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
 		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
 		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 4},
+		{"name": "2 players, lockstep battles, one drops out and comes back", "n": 2, "seed": 515, "mode": "real", "back": 1},
+		{"name": "4 players, lockstep battles, two drop out and come back", "n": 4, "seed": 525, "mode": "real", "back": 1, "back2": 3},
 		{"name": "4 players, on the clock, one slow, one leaves in a fight", "n": 4, "seed": 707, "mode": "real", "clock": 5, "slow": 1, "drop": 3},
 		{"name": "2 players, on the clock, the host slow", "n": 2, "seed": 808, "mode": "real", "clock": 5, "slow": 0},
 	]
@@ -68,6 +70,7 @@ func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int
 	if sc.has("stop"): a.append_array(["--saves", out.get_base_dir().path_join("saves%d" % port)] + (["--stop-at", str(sc.stop)] if sc.get("first", false) else ["--resume"]))
 	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
 	if sc.get("drop", -1) == p: a.append("--drop")
+	if p in [sc.get("back", -1), sc.get("back2", -1)]: a.append("--back")
 	if sc.get("again", false): a.append_array(["--again", str(sc.n - (1 if sc.has("leave") else 0))])
 	if sc.has("clock"): a.append_array(["--clock", str(sc.clock)])
 	if sc.get("slow", -1) == p: a.append("--slow")
@@ -142,6 +145,12 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		print("  %d battle fingerprints differed from the host's" % int(host.desyncs)); f += 1
 	if sc.get("again", false):   # a finished run before this one, and nothing of it in this one
 		if int(host.runs) != 2 or host.firsts.any(func(x): return x != true): print("  the second run didn't start clean: ", host.runs, " ", host.firsts); f += 1
+	if sc.has("back"):
+		var back: Array = [res[sc.back]] + ([res[sc.back2]] if sc.has("back2") else [])
+		for g in back:
+			if g == null or int(g.returns) < 2 or int(g.late) < 1: print("  didn't drop out and come back into a battle as planned: ", g.returns if g != null else null, " ", g.late if g != null else null); f += 1
+			elif g.battle_hashes.any(func(x): return not x in host.battle_hashes): print("  whoever came back fought another battle"); f += 1
+			else: print("  player %d came back %d times, %d of them into a battle, and checked %d rounds" % [int(g.me), int(g.returns), int(g.late), g.battle_hashes.size()])
 	# the host numbers the guests in the order they connected: each guest reports its number (me)
 	for i in range(1, sc.n):
 		var g = res[i]
@@ -163,6 +172,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		if sc.mode == "real":
 			var hb: Array = host.get("battle_hashes", [])
 			var gb: Array = g.get("battle_hashes", [])
+			if i in [sc.get("back", -1), sc.get("back2", -1)]: continue   # looked at above
 			if int(g.elements) < 1 or int(host.elements) != int(g.elements):
 				print("  the tower took an element in %d of player %d's battles, %d of the host's" % [int(g.elements), p, int(host.elements)]); f += 1
 			if int(g.speeds) < 2 or int(host.speeds) < 2 or int(g.vote) != int(host.votes[p]):   # the votes: the speed itself changes as the players go home
@@ -230,15 +240,8 @@ func _player() -> void:
 	var seed_v := int(arg("--seed", "1"))
 	rng.seed = seed_v * 31 + p
 	coin.seed = seed_v * 7 + 1
-	session = Session.new()
-	root.add_child(session)
-	session.room_silent = 4.0
-	session.identity = {"key": "player %d" % p, "steam": 0}
+	_new_session()
 	if "--saves" in args: session.saves = Saves.new(arg("--saves", ""))
-	session.view_changed.connect(_on_view)
-	session.battle_started.connect(_on_battle)
-	session.ended.connect(func(text): _finish("ended: " + text))
-	session.failed.connect(func(text): errors.append("failed: " + text); _finish("failed"))
 	var port := int(arg("--port", "24700"))
 	var leads: Array = Run.COMMANDERS().map(func(c): return c.id)
 	var mine: String = leads[p + 2] if p < 2 else leads[0]
@@ -255,6 +258,39 @@ func _player() -> void:
 		session.lobby_changed.connect(func(): if not session.started: session.set_lobby_ready(true))
 		session.join_enet(["", "Bryn", "Cato", "Dara"][p], "127.0.0.1:%d" % port)
 	create_timer(500.0 if mode == "real" else 200.0).timeout.connect(func(): errors.append("player timed out"); _finish("timeout"))
+
+func _new_session() -> void:
+	session = Session.new()
+	root.add_child(session)
+	session.room_silent = 4.0
+	session.identity = {"key": "player %d" % p, "steam": 0}
+	session.view_changed.connect(_on_view)
+	session.battle_started.connect(_on_battle)
+	session.ended.connect(func(text): if not hanging: _finish("ended: " + text))
+	session.failed.connect(func(text):
+		if returns: _come_back.call_deferred(); return   # not let in yet: again
+		errors.append("failed: " + text); _finish("failed"))
+	session.hold_changed.connect(func():   # whoever is asked agrees after a while, sometimes only once the missing one is back
+		if session.held() and not session.i_agree(): create_timer(rng.randf() * 1.5).timeout.connect(func(): if session.held(): session.agree(true)))
+
+# --back: drops out without a word or with one, at a moment of its own, and comes back a little later as a game that has just been started
+var returns := 0
+var late := 0
+func _drop_out() -> void:
+	returns += 1
+	var s := session
+	hanging = true
+	if returns % 2: s.leave()
+	else: s.process_mode = Node.PROCESS_MODE_DISABLED
+	ctl = null
+	create_timer(0.4 + rng.randf() * 1.5).timeout.connect(func(): s.queue_free(); _come_back())
+func _come_back() -> void:
+	await create_timer(0.3).timeout
+	var old := session
+	_new_session()
+	if is_instance_valid(old) and old.over: old.queue_free()
+	hanging = false
+	session.join_enet(["", "Bryn", "Cato", "Dara"][p], "127.0.0.1:%d" % int(arg("--port", "24700")))
 
 func _on_view(v: Dictionary) -> void:
 	if runs == 2 and firsts.is_empty():
@@ -379,9 +415,21 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 		return
 	if battles_fought == 1:   # gold enough in the first battle to bring the tower to its element
 		for o in [setup.opts.player] + setup.opts.coop.map(func(c): return c.player): o.gold = 1500
+	var state := {}
+	if info.get("late", false):
+		late += 1
+		var c := Ctl.new()
+		c.me = 2 * int(info.p)
+		var s := session
+		state = await s.catch_up(setup, c)
+		if s != session: return
+		if state.is_empty():
+			session.battle_closed(); _decide_soon(); return
 	ctl = Ctl.new()
 	ctl.me = 2 * int(info.p)
+	ctl.coop_names = session.battle_names()
 	ctl.start(setup, {})
+	if not state.is_empty(): ctl.adopt(state)
 	session.attach(ctl)
 	session.paced = clock > 0
 	bot_round = -1
@@ -428,6 +476,8 @@ func _process_battle() -> void:
 	if clock and st.round >= clock:
 		if p or session.battle.pace >= session.battle_at(): _finish_soon()   # the host waits for the slowest
 		return
+	if "--back" in args and returns < 5 and battles_fought >= 1 + returns and rng.randf() < 0.004 and session.battle.b > 0 and not session.held():
+		_drop_out(); return
 	if p == 0 and battles_fought == int(arg("--stop-at", "-1")) and st.phase == "combat" and st.round == 3:
 		_finish("stopped"); session.leave(); return
 	if st.phase == "over":
@@ -436,7 +486,7 @@ func _process_battle() -> void:
 				if session.battle.away[q] and gone.has(q) and st.sides[2 * q].placed.is_empty(): errors.append("nobody built player %d's base after they left" % q)
 				if session.battle.away[q]: gone[q] = true
 		if ctl.tower_side().towerEl != "" and ctl.side().counts.get(ctl.tower_side().towerEl, 0) > 0: elements += 1
-		if looks == 0: errors.append("nobody looked at a partner's base")
+		if looks == 0 and returns == 0: errors.append("nobody looked at a partner's base")
 		session.battle_closed()
 		ctl = null
 		_decide_soon()
@@ -538,7 +588,7 @@ func _finish(why: String) -> void:
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
 		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves,
 		"speed": session.team_speed, "vote": session.my_speed(), "votes": session.speed_votes, "speeds": speeds.size(), "ahead": ahead, "waited": waited, "rate": ran[0] / maxf(ran[1], 0.001),
-		"runs": runs, "firsts": firsts, "desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
+		"runs": runs, "returns": returns, "late": late, "firsts": firsts, "desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}
 	if p == 0:
 		res.expected = expected
