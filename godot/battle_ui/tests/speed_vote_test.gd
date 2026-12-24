@@ -156,7 +156,6 @@ func faces(at: String, net: Net) -> void:
 		ok(b.get_theme_stylebox("normal") == UI.box("cmd", "sel" if v == on else "", Vector4(4, 4, 4, 4)), "%s: the frame is on x%d" % [at, on])
 	ok(ctl.net.battle_pace() == on, at + ": and that is how fast it runs")
 
-const UI := preload("res://godot/battle_ui/ui_skin.gd")
 
 func _buttons(n: int, at: String) -> void:
 	var kept: int = Ctl.speed

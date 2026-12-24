@@ -1,6 +1,7 @@
-# The co-op partner rows (godot/battle_ui/partner_rows.gd): one for each other player under the gold, with their gold, the
-# buildings they still have to place and a tick once ready; the same width all round and clear of the lists around them; only
-# faces in a fight; and a player who left.
+# The co-op partner buttons (godot/battle_ui/partner_rows.gd): one for each other player under the gold, that says whose base it opens,
+# with the key, their gold, the buildings they still have to place and a tick once ready; the same width all round and clear of the
+# lists around them; in a fight one keeps its name, more are faces side by side; and a player who left. And what the tower's element
+# would bring each partner to, in the boxes of its pick.
 # Run: godot --headless --path . -s res://godot/battle_ui/tests/partners_test.gd
 # Pictures instead (needs a display): --windowed --resolution 1920x1080 ... -- --shots DIR [--size 1280x800] [--text 1.3] [--safe]
 extends SceneTree
@@ -37,6 +38,7 @@ func _init() -> void:
 func frames(n := 3) -> void:
 	for i in n: await process_frame
 
+const UI := preload("res://godot/battle_ui/ui_skin.gd")
 var Ctl; var Sim; var Coop
 var s; var ctl; var hud
 
@@ -108,6 +110,11 @@ func _team(n: int, at: String) -> void:
 		var r := row(p)
 		ok(shown(r, "Gold").text == str(roundi(side.gold)), at + ": their gold")
 		ok(shown(r, "Ready").modulate.a == 0.0, at + ": no tick yet")
+		var nm: Label = shown(r, "Name")
+		ok(nm.text == ctl.coop_names[p] and shown(r, "Of").text == "'s base", at + ": it says whose base it opens")
+		ok(nm.size.x >= UI.px(60) or nm.size.x >= nm.get_theme_font("font").get_string_size(nm.text, HORIZONTAL_ALIGNMENT_LEFT, -1, nm.get_theme_font_size("font_size")).x, at + ": enough of the name shows (%d)" % nm.size.x)
+		ok(r.size.x <= hud.gold_panel.size.x + 1.0, at + ": it is no wider than the gold (%d, %d)" % [r.size.x, hud.gold_panel.size.x])
+		ok((shown(r, "Key") is Label) == (p == 1), at + ": the key stands on the one it opens")
 		var many: int = side.loadout.size()
 		ok(P.to_place(side) == many, at + ": everything is still to place")
 		ok(shown(r, "ToPlace").get_child_count() == (many if many <= P.HOUSES else 2), at + ": a house for each, or one and the number")
@@ -136,7 +143,8 @@ func _team(n: int, at: String) -> void:
 	# the fight: faces side by side
 	ctl.apply_round(net.away); await frames(4)
 	ok(P.visible and range(1, n).all(func(p): return row(p) != null and shown(row(p), "Gold") == null), at + ": only faces in a fight")
-	ok(P.size.y < was.size.y or n == 2, at + ": in one line")
+	ok(P.size.y < was.size.y, at + ": in one line")
+	ok((shown(row(1), "Name") != null) == (n == 2), at + ": with its name when there is one")
 	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe], at + ", fighting")
 	# a controller can stand on them
 	hud.pad_mode = true; hud.refresh(); await frames()
@@ -144,6 +152,37 @@ func _team(n: int, at: String) -> void:
 	ctl.changed.emit(); await frames()
 	ok(row(1).has_focus(), at + ": a controller stays on a row")
 	hud.pad_mode = false; hud.refresh(); await frames()
+	await _tower(n, at)
+
+# the pick of the tower's element shows what each choice brings every partner to
+func _tower(n: int, at: String) -> void:
+	start(n); await frames()
+	hud.hide_banner()
+	for k in range(0, 2 * n, 2):
+		var side = ctl.st.sides[k]
+		side.gold = 900.0
+		for d in side.loadout.slice(0, 3):
+			for c in side.unlocked:
+				if Sim.canPlace(side, d, c.x, c.y): ctl.apply_net(k, "place", [d.id, c.x, c.y, 0]); break
+	ctl.deselect()
+	Sim.upgradeTower(ctl.st, 0); ctl.open_tower(); await frames()
+	ok(ctl.picking_element() and hud.tower_pick.is_visible_in_tree(), at + ": the pick is open")
+	var want := {}
+	for x in ctl.element_choices():
+		var box: Control = hud.tower_pick.get_node("Box" + x.el)
+		var m: Control = box.get_node("Mates")
+		ok(x.mates.map(func(y): return y.p) == range(1, n), at + ": every partner is there")
+		for y in x.mates:
+			var one: Control = m.get_node("Mate%d" % y.p)
+			ok(y.from == int(ctl.st.sides[2 * y.p].counts.get(x.el, 0)), at + ": their own count")
+			ok((one.get_child(1) as Label).text.ends_with(str(y.to)), at + ": and what it comes to")
+			ok(x.tip.contains(ctl.coop_names[y.p]), at + ": the tooltip names them")
+			want[[y.p, x.el]] = y.to
+		ok(box.get_global_rect().grow(1).encloses(m.get_global_rect()), "%s: they fit the box (%s, %s)" % [at, box.get_global_rect(), m.get_global_rect()])
+		var t: RichTextLabel = box.get_node("Text")
+		ok(t.get_content_height() <= t.size.y + 1.0, "%s: %s's words end above them (%d of %d)" % [at, x.el, t.get_content_height(), t.size.y])
+	Sim.chooseElement(ctl.st, 0, "Fire")
+	for p in range(1, n): ok(int(ctl.st.sides[2 * p].counts.get("Fire", 0)) == want[[p, "Fire"]], "%s: and that is what player %d gets" % [at, p + 1])
 
 func _shots(args: PackedStringArray) -> void:
 	var out: String = args[args.find("--shots") + 1]

@@ -315,10 +315,10 @@ func _upgrade(r: Dictionary, key: String, how: Callable, what: String) -> void:
 func _upgrades() -> void:
 	var r := _fresh(17)
 	var e: Dictionary = r.pool[0]
-	for x in [[[-40, -40], 1], [[-20, -20], 2], [[0, 0], 3], [[20, 10], 4], [[25, 25], 5], [[35, 40], 6], [[40, 40], 6]]:
+	for x in [[[-40, -40], 2], [[-20, -20], 3], [[0, 0], 4], [[20, 10], 5], [[25, 25], 6], [[35, 40], 6], [[40, 40], 6]]:
 		var all := Run.betterRolls(x[0])
 		ok(Run.upgradeRank(x[0]) == x[1] and all.size() > 0 and all.all(func(roll): return Run.rollRank(roll) >= x[1]) and all.any(func(roll): return Run.rollRank(roll) == x[1]), "%s comes back %d or better" % x)
-	ok(Run.betterRolls([35, 40]) == [[40, 40]], "over orange there is only the perfect roll")
+	ok(Run.betterRolls([35, 40]) == [[40, 40]], "over orange there is only the perfect roll, and two over blue")
 	e.roll = [40, 40]
 	r.phase = "upgrade"
 	ok(not Run.upgradable(r).has(e.key) and not Run.upgradeNode(r, e.key) and not Run.upgradeNode(r, "k99") and r.phase == "upgrade" and e.roll == [40, 40] and r.get("rerolled") == null, "a perfect roll can't be upgraded")

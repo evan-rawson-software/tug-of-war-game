@@ -10,6 +10,7 @@ const PARTS := {
 	"aether_ui_test": [["--instant"]],
 	"coop_net_test": [["--only", "instant"], ["--only", "lockstep"], ["--only", "clock"]],
 	"small_screen_test": [["--instant"]],
+	"team_counts_test": [["--instant"]],
 	"coop_test": [["runs"], ["votes"]],
 	"echoes_test": [[], ["replay", "0", "4"], ["replay", "1", "4"], ["replay", "2", "4"], ["replay", "3", "4"]],
 	"ui_run_test": [["--instant", "--runs", "4"], ["--instant", "--real", "--runs", "1"], ["--instant", "--real", "--runs", "1", "--commander", "ilvane"], ["--instant", "--real", "--runs", "1", "--tier", "5", "--commander", "odrane"], ["--instant", "--runs", "1", "--echoes"]],

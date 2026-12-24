@@ -71,7 +71,7 @@ func _one(e: Dictionary, from: Array, to: Array, climb: Array) -> Control:
 		v.add_child(_pair(Icons.sword(), _number(CT.num(u0.dmg), Run.statRank(from[1])), _number(CT.num(u1.dmg), Run.statRank(to[1])), "Damage"))
 	else:   # an aura's two rolls make one number: the damage it gives the spawners it touches
 		var gives := func(d): return "+" + CT.pct1((Sim.supportMult(L) - 1) * float(d.get("supRoll", 1.0)))
-		v.add_child(_pair(Icons.sword(), _number(gives.call(was), mini(5, a)), _number(gives.call(now), mini(5, b)), "Damage of the spawners it touches"))
+		v.add_child(_pair(Icons.sword(), _number(gives.call(was), mini(5, a)), _number(gives.call(now), mini(5, b)), "Damage for units from adjacent buildings"))
 	climb.append([pic.get_node("RollMark"), a, b])
 	return Kit.panel("Parchment", v)
 
