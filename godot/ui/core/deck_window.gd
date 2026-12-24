@@ -8,6 +8,7 @@ const DeckView := preload("res://godot/ui/core/deck_view.gd")
 const Tile := preload("res://godot/ui/core/tile.gd")
 const Run := preload("res://godot/run/run.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 
 const ROOM := 1040.0       # the deck's side
@@ -111,9 +112,14 @@ func _fill(sel := "") -> void:
 	deck.sold.connect(func(k): main.run_act("shopSell", [k]))
 	if not take.is_empty(): deck.activated.connect(func(_i): if not _swap.disabled: _swap.grab_focus())
 	_row.add_child(deck)
-	_counts = TagCounts.new().setup(main.run)
-	_counts.alignment = FlowContainer.ALIGNMENT_CENTER
-	_counts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	if TeamCounts.has(main.run):   # co-op: everyone's, yours first
+		_counts = TeamCounts.new().setup(main.run, ROOM)
+		_counts.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_counts.follow(deck, take.def if not take.is_empty() else null)
+	else:
+		_counts = TagCounts.new().setup(main.run)
+		_counts.alignment = FlowContainer.ALIGNMENT_CENTER
+		_counts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_left.add_child(_counts)
 
 # the building on offer has the sheet while none of yours is chosen
