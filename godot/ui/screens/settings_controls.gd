@@ -23,6 +23,7 @@ const GROUPS := [
 		["Cancel", "Right-click, {Cancel}", "B"],
 		["Upgrade", "{Upgrade}", ""],
 		["Path A, path B", "{PathA}, {PathB}", ""],
+		["Move", "{Move}", "X"],
 		["Sell", "{Sell}", ""],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],
 		["Tower's element (Ilvane)", "{TowerElement}", ""],

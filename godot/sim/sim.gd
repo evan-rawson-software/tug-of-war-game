@@ -260,6 +260,7 @@ class Building:
 	var w: int
 	var h: int
 	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
+	var held: bool = false   # picked up to be moved (lift): still one of the base's buildings, but on none of its tiles; x, y and rot say where it stood
 	var level: int = 1
 	var deal: bool = false   # Magra: bought as its round's first, for less
 	var placedRound: int = 1
@@ -767,8 +768,9 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 		var rt = turnOf(def, rot)
 		var b: Building = null
 		for o in old:
-			if is_same(o.def, def) and o.x == x and o.y == y and o.rot == rt and not has_same(next, o):
-				b = o; break
+			if is_same(o.def, def) and not has_same(next, o):   # the same one, moved or not: a copy stands once
+				b = o; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
+				break
 		if b == null:
 			b = Building.new()
 			b.uid = side.nextUid; side.nextUid += 1
@@ -841,7 +843,7 @@ static func openedBy(side: SideState, round_n: int) -> int:
 
 # Ley Line: whether a building (or a ghost of one) stands on the glowing row
 static func onLey(side: SideState, b) -> bool:
-	return side.twists.has("ley") and tilesOf(b).any(func(c): return c.y == int(side.twists.ley.row))
+	return side.twists.has("ley") and not isHeld(b) and tilesOf(b).any(func(c): return c.y == int(side.twists.ley.row))
 
 # how much the Ley Line speaks for a spot: a spawner wants the row, and as few of its tiles as it can so that more fit; auras leave it free
 static func leyPull(side: SideState, b) -> float:
@@ -1043,6 +1045,7 @@ static func copies(side: SideState, b: Building) -> Array:
 
 # the open tiles with nothing on them that touch b (Open Range)
 static func openAround(side: SideState, b: Building) -> int:
+	if b.held: return 0
 	var seen = {}
 	var cs = tilesOf(b)
 	for c in cs:
@@ -1083,8 +1086,52 @@ static func sell(st: Dictionary, si: int, uid: int) -> bool:
 	logAct(st, si, ["sell", uid])
 	return true
 
+# ---------- moving (Evan, 2026-12-23: "Allow buildings to be moved during the build phase. They must be placed again before the round can start") ----------
+# lift takes a building off its tiles, put sets it down. In between it stays in side.placed, so the copy price, the bonuses, its
+# level and what it sells for don't change; it only touches nothing. startRound waits until none is held.
+static func lift(st: Dictionary, si: int, uid: int) -> bool:
+	var side: SideState = st.sides[si]
+	var b = byUid(side, uid)
+	if st.phase != "build" or b == null or b.held:
+		return false
+	for c in tilesOf(b): side.cells.erase(c)
+	b.held = true
+	logAct(st, si, ["lift", uid])
+	return true
+
+static func put(st: Dictionary, si: int, uid: int, x: int, y: int, rot = 0) -> bool:
+	var side: SideState = st.sides[si]
+	var b = byUid(side, uid)
+	if st.phase != "build" or b == null or not b.held or not canPlace(side, b.def, x, y, rot):
+		return false
+	var wh = foot(b.def, rot)
+	b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = turnOf(b.def, rot)
+	for c in tilesOf(b): side.cells[c] = uid
+	b.held = false
+	logAct(st, si, ["put", uid, x, y, b.rot])
+	return true
+
+static func heldOf(side: SideState) -> Array:
+	return side.placed.filter(func(b): return b.held)
+
+# whether a held building can go back where it stood
+static func homeFree(side: SideState, b: Building) -> bool:
+	return canPlace(side, b.def, b.x, b.y, b.rot)
+
+# sets down what a player who left was holding: where it stood, else wherever it fits, else it is sold
+static func putBack(st: Dictionary, si: int) -> void:
+	var side: SideState = st.sides[si]
+	for b in heldOf(side):
+		if put(st, si, b.uid, b.x, b.y, b.rot): continue
+		var at = aiSpot(st, b.def, si)
+		if at == null or not put(st, si, b.uid, at.x, at.y, at.z): sell(st, si, b.uid)
+
+static func isHeld(b) -> bool:
+	return b is Building and b.held
+
 const SIDES := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 static func neighbors(side: SideState, b) -> Array:
+	if isHeld(b): return []
 	var set = {}
 	for c in tilesOf(b):
 		for o in SIDES:
@@ -1113,6 +1160,7 @@ static func tilesNear(a: Array, b: Array, reach: int) -> bool:
 const DIAGONALS := [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]
 static func auraTouch(side: SideState, b) -> Array:
 	var ns = neighbors(side, b)
+	if isHeld(b): return ns
 	var lat = truthy(side.rules.get("lattice"))
 	var anyWide = false
 	for p in side.placed:
@@ -1128,7 +1176,7 @@ static func auraTouch(side: SideState, b) -> Array:
 		# Lattice Compass (Evan, 2026-12-19: "Reach 2 tiles"): a tile of each within latticeReach tiles, when one of the two is an aura
 		var reach = int(C("latticeReach"))
 		for n in side.placed:
-			if is_same(n, b) or set.has(n.uid) or (n.def.kind != "aura" and b.def.kind != "aura"):
+			if is_same(n, b) or n.held or set.has(n.uid) or (n.def.kind != "aura" and b.def.kind != "aura"):
 				continue
 			if tilesNear(tilesOf(n), mine, reach):
 				set[n.uid] = true
@@ -1676,7 +1724,7 @@ static func overtimePush(round_n: int) -> float:
 	return 0.0 if round_n < int(C("overtimeFrom")) else C("overtimePush") * (round_n - int(C("overtimeFrom")) + 1)
 
 static func startRound(st: Dictionary) -> bool:
-	if st.phase != "build":
+	if st.phase != "build" or st.sides.any(func(s): return s.placed.any(isHeld)):   # a building picked up must be placed again first
 		return false
 	if st.rec != null:
 		st.rec.rounds.append(snapshot(st.sides[0]))

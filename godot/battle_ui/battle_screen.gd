@@ -429,6 +429,15 @@ func _on_acted(what: String, uid: int) -> void:
 	var cam: Camera3D = view.camera
 	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "refused": "deny"}.get(what, "click"))
 	match what:
+		"lift":
+			# its ghost starts where it stood; with the mouse it goes to the pointer
+			var c: Vector2i = Sim.tilesAt(ctl.shown().def, ctl.shown().x, ctl.shown().y, ctl.rot)[0]
+			if _touch:
+				board.set_pointer(Vector2(c) + Vector2(0.5, 0.5)); _touch_ghost = true
+			elif hud.pad_mode or board.cursor.x >= 0:
+				get_viewport().gui_release_focus(); board.set_cursor(c)
+		"place":
+			if hud.pad_mode and ctl.carried() != null: _to_board.call_deferred()   # the next one to place again
 		"upgrade", "path":
 			var b = ctl.building(uid)
 			var p: Vector2 = board.building_screen(cam, uid)
@@ -598,6 +607,9 @@ func _unhandled_input(e: InputEvent) -> void:
 		ctl.cycle_speed(); hud.refresh(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_inspect") and ctl.st.phase == "combat":
 		ctl.next_unit(); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_inspect") and build and not e is InputEventKey:
+		if ctl.sel_card == "" and not ctl.sel_uid and board.cursor.x >= 0: ctl.sel_uid = ctl.side().cells.get(board.cursor, 0)
+		ctl.move(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and hud.damage.is_visible_in_tree() and not build:
 		hud.damage.next(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and build:
@@ -674,7 +686,7 @@ func _press_cmd(id: String) -> bool:
 func _focus_details() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for n in ["ElementFire", "PathA", "Upgrade", "Sell"]:
+	for n in ["ElementFire", "PathA", "Upgrade", "Move"]:
 		var b := hud.shelf.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
 
@@ -691,9 +703,11 @@ func _refocus_card() -> void:
 func _place_ghost(keep: bool) -> void:
 	if not ctl.is_build() or ctl.sel_card == "" or board.ghost_at.x <= -99: return
 	var id: String = ctl.sel_card
+	var moving: bool = ctl.carried() != null
 	if ctl.place_at(board.ghost_at):
 		_moved[1] = Vector2i(-1, -1)
 		_touch_ghost = false
+		if moving: return
 		if keep: ctl.pick_twin(id)
 		else: ctl.stop_placing()
 
@@ -704,7 +718,7 @@ func _place_button() -> void:
 	var p: Vector2 = board.ghost_screen(view.camera) if show else Vector2.INF
 	b.visible = p != Vector2.INF
 	if not b.visible: return
-	b.disabled = not (board.ghost_fits and board.ghost_afford)
+	b.disabled = not (board.ghost_fits and board.ghost_afford or board.ghost_swap)
 	b.reset_size()
 	var vs := get_viewport().get_visible_rect().size
 	b.position = Vector2(clampf(p.x - b.size.x / 2.0, 0, vs.x - b.size.x), clampf(p.y + UI.px(14), 0, vs.y - b.size.y))

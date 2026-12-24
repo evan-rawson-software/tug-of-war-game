@@ -31,6 +31,7 @@ const HOLO_SHADER := preload("res://godot/battle_ui/shaders/ghost_holo.gdshader"
 const DEPTH_SHADER := preload("res://godot/battle_ui/shaders/ghost_depth.gdshader")
 const FIT_COL := Color("#c9f27e")     # the ghost where it fits: green-gold
 const BAD_COL := Color("#ff4a30")     # where it doesn't
+const SWAP_COL := Color("#ffb43c")    # where a building being moved takes others' place: amber
 
 const BASE_S := 1.1
 const TOP := 0.32                # the tiles' top (board space)
@@ -50,6 +51,7 @@ var pointer := Vector2(-1e9, -1e9) # the pointer on the board in tiles (x across
 var ghost_at := Vector2i(-99, -99) # the corner of the placing ghost's box, where a click places it (-99: no ghost)
 var ghost_fits := false           # Sim.canPlace there
 var ghost_afford := true          # enough gold for it
+var ghost_swap := false           # a building being moved would take the place of others there (they come to hand)
 var models := {}                  # uid -> {node, key}
 var _lit = null                   # the building model lit up under the pointer (set_lit)
 var _tiles: MeshInstance3D
@@ -239,6 +241,7 @@ func sync() -> void:
 	var prizes := 0
 	for b in s.placed: if b.level >= 9: prizes += 1
 	for b in s.placed:
+		if b.held: continue   # picked up to be moved: only its ghost shows
 		seen[b.uid] = true
 		var def: Dictionary = b.def if not Sim.sings(b.def) else b.def.merged({"element": Sim.elementIn(s, b.def)}, true)
 		var key := "%s|%d|%s|%d|%s|%s" % [def.id, b.level, b.path, b.rot, art, def.element]
@@ -277,7 +280,7 @@ func sync() -> void:
 			if view_side == null and s.burnt != null and uid == s.burnt.uid and ctl.is_build() and not quiet:
 				_ash = {"node": n, "b": s.burnt, "t": -1.0}   # it stands until burn(), when the camera is back at your base
 			else:
-				burst(n.position + Vector3(0, 0.3, 0), "sell")
+				if not s.placed.any(func(b): return b.uid == uid): burst(n.position + Vector3(0, 0.3, 0), "sell")
 				n.queue_free()
 			models.erase(uid)
 			if _waits.has(uid): _waits[uid].queue_free(); _waits.erase(uid)
@@ -359,6 +362,7 @@ func _sync_marks(s) -> void:
 	for c in _marks.get_children(): c.queue_free()
 	var rm: Dictionary = ctl.relic_marks(s)
 	for b in s.placed:
+		if b.held: continue
 		var mk: Array = rm.by.get(b.uid, [])
 		var top: float = TOP + maxf(clampf(BM.top_of(b.def), 1.0, 2.4), 2.05 if b.level >= 2 else 0.0) + 0.25   # over the banners
 		var corner: Vector2i = Sim.tilesOf(b)[0]   # the back row's rightmost tile
@@ -403,12 +407,13 @@ func _refresh_marks() -> void:
 	var ghost_cells := {}             # tile -> free (true) or blocked (false)
 	var def = GD.DEF.get(ctl.sel_card) if ctl.sel_card != "" else null
 	var f := Vector2i.ONE
-	ghost_at = Vector2i(-99, -99); ghost_fits = false; ghost_afford = true
+	ghost_at = Vector2i(-99, -99); ghost_fits = false; ghost_afford = true; ghost_swap = false
 	if build and def != null and spot.x > -1e8:
 		f = ctl.foot(def)
 		ghost_at = _ghost_spot(s, def, f, spot)
 		ghost_fits = Sim.canPlace(s, def, ghost_at.x, ghost_at.y, ctl.rot)
-		ghost_afford = s.gold >= Sim.cost(s, def)
+		ghost_afford = s.gold >= ctl.price(def)
+		ghost_swap = not ghost_fits and not ctl.in_the_way(ghost_at).is_empty()
 		for c in Sim.tilesAt(def, ghost_at.x, ghost_at.y, ctl.rot): ghost_cells[c] = s.unlocked.has(c) and not s.cells.has(c)
 	var at := ghost_at
 	# the next tiles to open: gold pins
@@ -420,13 +425,13 @@ func _refresh_marks() -> void:
 		var m: MeshInstance3D = _glows[c]
 		var mat: ShaderMaterial = m.material_override
 		var mode := 0
-		if ghost_cells.has(c): mode = 2 if ghost_fits else (6 if ghost_cells[c] else 3)
+		if ghost_cells.has(c): mode = 2 if ghost_fits or ghost_swap else (6 if ghost_cells[c] else 3)
 		elif ok.has(c): mode = 1
 		elif soon.has(c) and not s.unlocked.has(c): mode = 4
 		if c == cursor and mode == 0 and build: mode = 5
 		m.visible = mode > 0
 		if mode > 0:
-			var col: Color = [Color(0, 0, 0), Color("#ffd77a"), FIT_COL, BAD_COL, Color("#e8c477"), Color("#fff4d0"), Color("#ff8a6a")][mode]
+			var col: Color = [Color(0, 0, 0), Color("#ffd77a"), FIT_COL, BAD_COL, Color("#e8c477"), Color("#fff4d0"), Color("#ff8a6a")][mode] if not (mode == 2 and ghost_swap) else SWAP_COL
 			mat.set_shader_parameter("col", col)
 			var top_sh: Shader = TILE_TOP_SHADER if mode == 3 else TILE_SHADER
 			if mat.shader != top_sh: mat.shader = top_sh
@@ -469,7 +474,7 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 		if _ghost: _ghost.queue_free(); _ghost = null
 		_ghost_key = gkey
 		if gkey != "":
-			_ghost = BM.model(ctl.as_here(def), {"lv": 1 + ctl.head_start(ctl.sel_card), "team": -1, "rot": ctl.rot, "no_guard": true})
+			_ghost = BM.model(ctl.as_here(def), {"lv": ctl.card_level(ctl.sel_card), "path": ctl.card_path(ctl.sel_card), "team": -1, "rot": ctl.rot, "no_guard": true})
 			_ghost.name = "Ghost"
 			for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 				var m := mi as MeshInstance3D
@@ -490,13 +495,14 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 	_cost.visible = _ghost != null
 	_coin.visible = _ghost != null and _coin.texture != null
 	if _ghost == null: return
+	if ctl.carried() != null: _cost.visible = false; _coin.visible = false   # moving is free
 	_ghost_goal = _ghost_target(at, f)
-	var col := FIT_COL if ghost_fits else BAD_COL
+	var col := FIT_COL if ghost_fits else (SWAP_COL if ghost_swap else BAD_COL)
 	for hm in _holo_list:
 		(hm as ShaderMaterial).set_shader_parameter("col", col)
 		(hm as ShaderMaterial).set_shader_parameter("calm", 1.0 if calm else 0.0)
 	# the price over it
-	var pr := roundi(Sim.cost(s, def))
+	var pr := roundi(ctl.price(def))
 	_cost.text = str(pr)
 	_cost.modulate = Color("#ff6a50") if not ghost_afford else Color("#ffe8a6")
 	var font: Font = _cost.font if _cost.font else ThemeDB.fallback_font
