@@ -708,6 +708,10 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 			return d
 		return -1.0 if a < b else 1.0)
 	var peakId = sortedSp[0] if sortedSp.size() else null
+	# elites after the mid-run boss open with it, instead of getting to it when they can
+	if st.get("peakOpens", false) and peakLv and peakId != null and int(node.floor) > C.floorPlan.find("midboss"):
+		if melee == peakId: melee = second
+		second = melee; melee = peakId
 	var name: String
 	if node.type == "boss":
 		name = NAMES().boss

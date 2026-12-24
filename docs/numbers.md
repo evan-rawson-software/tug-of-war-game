@@ -115,7 +115,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `widthMin`, `widthMax`, `mixedBattleChance`, `otherWeights` | Stops on a floor, the chance of a battle on a mixed floor, how often each other stop comes up. |
 | `eliteFrom`, `eliteChance` | The first floor with elites, and the chance of one. |
 | `stages` | Normal enemies by floor: buildings in their pool, how many rounds late the AI reacts (`delay`), how often it errs (`mistake`), and the level its buildings arrive at (Evan, 2026-12-19: "Level 1 start"). |
-| `elite`, `midboss`, `boss` | The same for the big fights; `extraSteps` adds floors' worth of tower strength, `maxElements` keeps their elements few, `early` holds what differs for elites before the mid-run boss, `goldChoices` is the mid-run boss's prize. |
+| `elite`, `midboss`, `boss` | The same for the big fights; `extraSteps` adds floors' worth of tower strength, `maxElements` keeps their elements few, `early` holds what differs for elites before the mid-run boss, `goldChoices` is the mid-run boss's prize. `peakOpens`: elites after the mid-run boss set out their strongest spawner first (Evan, 2026-12-24: "Yes, make them tougher"). |
 | `peakEvery`, `peakFrom` | The enemy's strongest spawner gains a level every so many floors, from this floor on (Evan, ninth playtest). Now one level, from the first floor after the mid-run boss to the end of the run (Evan, 2026-12-22: "Yes, make them tougher"); `peakFrom` counts from 0 and leaves out rest site floors. |
 | `secondHalfPeak` | How many levels more that spawner arrives with in every ordinary and elite fight after the mid-run boss, not at the last boss (Evan, 2026-12-23: "Make them tougher"). |
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |

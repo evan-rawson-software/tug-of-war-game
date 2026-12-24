@@ -98,6 +98,9 @@ func _maps(first: int, n: int) -> bool:
 				var e: Dictionary = x.enemy
 				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher"; 2026-12-23: "Make them tougher"), the last boss one level less
 				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (1 if x.floor <= mid.floor else 2 if x.type == "boss" else 3), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
+				# an elite there opens with it, whatever else it opens with (Evan, 2026-12-24: "Yes, make them tougher")
+				if x.type == "elite" and x.floor > mid.floor: ok(e.opening[0] == e.adv.peak.id and e.opening[1] != e.opening[0] and e.pool.has(e.opening[1]), "a late elite opens with its strongest spawner" + at)
+				else: ok(Run.BASE(e.opening[0]).unit.kind == "melee" or not e.pool.any(func(id): return Run.isSpawner(id) and Run.BASE(id).unit.kind == "melee"), "any other enemy opens with a melee spawner" + at)
 				# a little less gold up to the mid-run boss (Evan, 2026-12-23: "Weaken enemies")
 				ok(e.adv.income == (C.firstHalfIncome if x.floor <= mid.floor else 0.0), "the gold it earns a round, floor %d%s" % [x.floor + 1, at])
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])
