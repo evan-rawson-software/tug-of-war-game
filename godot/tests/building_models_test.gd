@@ -90,6 +90,7 @@ func _ink_one(def: Dictionary) -> void:
 		ok(n <= INK_TRIS[i], "%s: light model has %d triangles at level %d" % [who, n, i * 9 + 1])
 		if i == 0 and "list" in args: print("%-10s ink: %5d full %4d light, top %.2f" % [def.id, Ink.mesh(F, def.element, tier, 0, 1).surface_get_array_index_len(0) / 3, n, J.top])
 	ok(Ink.sun_of(L)[0] != Ink._dark(), who + ": its shadow picture does not load")
+	ok((Ink.sun_of(L)[0] as Texture2D).get_image().get_format() == Image.FORMAT_RGTC_RG, who + ": its shadow picture is not compressed as two channels")      # (Evan, 2026-12-23: "make sure the textures of the new 3d models are compressed")
 	ok(absf(F.box.end.y - float(J.top)) < 0.12, "%s: its meta says it is %.2f m tall, it is %.2f" % [who, J.top, F.box.end.y])
 	ink_looks(who, L, func(mi, team, el, t, lev, finish): Ink.wear_building(mi, L, team, el, t, lev, finish))
 	# as the board shows it

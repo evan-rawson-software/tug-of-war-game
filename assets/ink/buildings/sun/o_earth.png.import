@@ -3,25 +3,26 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bgp1tnjvki0m4"
-path="res://.godot/imported/o_earth.png-dd1d1e57c059d80945ba2792f06d5eef.ctex"
+path.s3tc="res://.godot/imported/o_earth.png-dd1d1e57c059d80945ba2792f06d5eef.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/ink/buildings/sun/o_earth.png"
-dest_files=["res://.godot/imported/o_earth.png-dd1d1e57c059d80945ba2792f06d5eef.ctex"]
+dest_files=["res://.godot/imported/o_earth.png-dd1d1e57c059d80945ba2792f06d5eef.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=false
 mipmaps/limit=-1

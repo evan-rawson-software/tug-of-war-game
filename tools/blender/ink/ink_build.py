@@ -554,7 +554,13 @@ class InkBuilding:
             out[:, :, k] = np.where(z < -1e8, 0, np.round(np.clip(z / D + .5, 0, 1) * 254 + 1)).astype(np.uint8)
         return out, [round(float(c[0]), 4), round(float(c[2]), 4), round(float(-c[1]), 4), round(float(W), 4)]
     def _png(self, path, im):
+        """Turns 0 and 1 in red and green, 2 and 3 on its right half: the game keeps it as two single channels, compressed by blocks of 4 x 4 (BC5). Each block's depths
+        are rounded down to the eight steps such a block can hold, so that nothing comes out nearer to the sun than it is and throws specks of shadow on itself."""
         import zlib
-        raw_ = b''.join(b'\0' + im[j].tobytes() for j in range(len(im))); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
-        open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', len(im), len(im), 8, 6, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw_, 9)) + ch(b'IEND', b''))
-        open(path + '.import', 'w').write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\n[params]\n\ncompress/mode=0\nmipmaps/generate=false\nprocess/fix_alpha_border=false\nprocess/premult_alpha=false\ndetect_3d/compress_to=0\n') if not os.path.exists(path + '.import') else None
+        im = np.concatenate([im[:, :, :2], im[:, :, 2:]], 1); h, w, c = im.shape
+        q = im.reshape(h // 4, 4, w // 4, 4, c).transpose(0, 2, 4, 1, 3).reshape(-1, 16).astype(float); lo = q.min(1, keepdims=True); st = np.maximum(q.max(1, keepdims=True) - lo, 0) / 7; st[st == 0] = 1
+        q = np.floor(lo + np.floor((q - lo) / st + 1e-6) * st + 1e-6).astype(np.uint8).reshape(h // 4, w // 4, c, 4, 4).transpose(0, 3, 1, 4, 2).reshape(h, w, c)
+        im = np.dstack([q, np.zeros((h, w), np.uint8)])
+        raw_ = b''.join(b'\0' + im[j].tobytes() for j in range(h)); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+        open(path, 'wb').write(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw_, 9)) + ch(b'IEND', b''))
+        open(path + '.import', 'w').write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[deps]\n\n[params]\n\ncompress/mode=2\ncompress/high_quality=false\ncompress/normal_map=1\nmipmaps/generate=false\nprocess/fix_alpha_border=false\nprocess/premult_alpha=false\ndetect_3d/compress_to=0\n') if not os.path.exists(path + '.import') else None
