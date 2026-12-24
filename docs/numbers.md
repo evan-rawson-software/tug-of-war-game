@@ -103,6 +103,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerGrow` | For each extra player the team's tower begins with this many more plain towers' life (`towerHp`). Evan: "multiplied by the number of players", so 1. |
 | `foeTowerGrow` | The same for the enemy's one tower (0: it stays as in solo). |
 | `foeStats` | How much more health and damage the enemy's units have, as a share, for 1, 2, 3 and 4 players. |
+| `chasmHalf` | Half the width of the chasm between two players' strips on a Sundered Field, in metres. |
+| `sunderFoe` | How much stronger still the enemy's units are there, as a share on top of `foeStats`. |
 
 ## Runs (`RUN.RUN_CFG`)
 

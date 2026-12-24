@@ -16,6 +16,9 @@ func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm
 	Run.leave(r)
 	return r
 
+# the dares a player alone can meet
+func alone() -> Array: return GD.RUN.EVENTS.filter(func(e): return not e.get("team", false))
+
 # at the first stop of a floor, with this event before you
 func at_event(r: Dictionary, id: String, f := 7) -> void:
 	r.at = r.map.floors[f][0].id
@@ -62,7 +65,7 @@ func _offers() -> bool:
 func _switches() -> bool:
 	var w: Dictionary = Run.CFG().eventWeights
 	var was := w.duplicate()
-	for e in GD.RUN.EVENTS:
+	for e in alone():
 		w.merge(was, true)
 		w[e.id] = 0
 		var met := {}
@@ -71,7 +74,7 @@ func _switches() -> bool:
 			r.at = r.map.floors[7][0].id
 			var ev := Run.makeEvent(r)
 			met[ev.get("id", ev.kind)] = true
-		ok(not met.has(e.id) and met.size() == GD.RUN.EVENTS.size() + 1, "without %s: %s" % [e.id, met.keys()])
+		ok(not met.has(e.id) and met.size() == alone().size() + 1, "without %s: %s" % [e.id, met.keys()])
 	for k in w: w[k] = 0 if k != "old" else 2
 	for s in 50: ok(Run.makeEvent(fresh(s)).kind in ["upgrade", "retag"], "the old events alone")
 	w.merge(was, true)
@@ -92,16 +95,16 @@ func _once() -> bool:
 		if ev.kind == "bargain":
 			ok(not seen.has(ev.id), "each dare once a run")
 			seen.append(ev.id)
-	ok(seen.size() == GD.RUN.EVENTS.size(), "every dare comes up")
+	ok(seen.size() == alone().size(), "every dare comes up")
 	var t := plain(fresh(4))
-	t.team = true
+	t.team = 2
 	t.at = t.map.floors[7][0].id
 	seen = []
 	for k in 100:
 		var ev := Run.makeEvent(t)
 		if ev.kind == "bargain": seen.append(ev.id)
 	seen.sort()
-	ok(seen == ["duel", "oath"], "a team meets only the dares about your own deck: %s" % [seen])
+	ok(seen == ["duel", "oath", "sundered"], "a team meets the dares about your own deck and those made for one: %s" % [seen])
 	var p := plain(fresh(5))
 	dare(p, "hourglass")
 	p.phase = "map"
@@ -320,7 +323,7 @@ func _hourglass() -> bool:
 # a dare on an elite and under a twist: both count
 func _together() -> bool:
 	for s in 10:
-		for e in GD.RUN.EVENTS:
+		for e in alone():
 			var r := fresh(s)
 			var n: Dictionary = Run.node(r, r.map.floors[7][0].next[0])
 			if n.type != "elite":
@@ -334,7 +337,7 @@ func _together() -> bool:
 	return true
 
 func _saved() -> bool:
-	for e in GD.RUN.EVENTS:
+	for e in alone():
 		var r := fresh(11)
 		at_event(r, e.id)
 		Run.eventChoose(r, {"key": "yes", "keys": r.pool.slice(0, 3).map(func(p): return p.key)})
@@ -382,7 +385,7 @@ func _proving() -> bool:
 		if s < 30:
 			var back := Run.fromSave(JSON.parse_string(JSON.stringify(g)))
 			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
-	ok(seen.size() == Run.GD.RUN.EVENTS.size() and seen.values().min() > 30, "every dare comes: %s" % seen)
+	ok(seen.size() == alone().size() and seen.values().min() > 30, "every dare comes: %s" % seen)
 	ok(made < 75, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
 	# no other event of the run offers the same dare
 	var r := fresh(7)
@@ -408,7 +411,7 @@ func _proving() -> bool:
 		for row in c.map.floors:
 			for n in row:
 				if n.has("dare"): d.append(n.dare)
-		ok(d.size() == 1 and d[0] in Run.TEAM_DARES, "one for the team")
+		ok(d.size() == 1 and Run.meant({"team": 2}, d[0]), "one for the team")
 	return true
 
 func _texts() -> bool:

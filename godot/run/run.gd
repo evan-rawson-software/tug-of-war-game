@@ -482,7 +482,7 @@ static func provingGround(run: Dictionary, floors: Array) -> void:
 	var w: Dictionary = CFG().eventWeights
 	var elites := _nextFights(floors, n).all(func(x): return x.type == "elite")
 	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id):
-		return float(w.get(id, 0)) > 0 and not (id == "gauntlet" and elites) and (id in TEAM_DARES or not run.get("team", false)))
+		return float(w.get(id, 0)) > 0 and not (id == "gauntlet" and elites) and meant(run, id))
 	if ids.size():
 		n.type = "event"
 		n.dare = pickWeighted(run, ids, func(k): return w[k])
@@ -1010,6 +1010,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
 			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": float(CFG().headsmanHp) + float(CFG().headsmanGrow) * int(n.floor)})
+			"sundered": s.opts.sunder = true   # the whole battle's (Coop.battleSetup)
 			"hourglass": s.opts.player.rules.hourglass = 1.0 / float(CFG().hourglassRounds)
 	var ec = n.get("echo")
 	if ec != null and ec.playerIds.all(func(id): return defForId(id) != null):
@@ -1086,7 +1087,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
 		gain(run, c)
 		var relics = []
-		if elite or mid:
+		if elite or mid or dare == "sundered":
 			var worn = n.enemy.get("relic")   # Spoils of War: the one it carried is among them, in the open place
 			var held: bool = worn != null and not run.relics.has(worn)
 			relics = drawRelics(run, int(C.eliteRelicChoices) - int(held), int(C.relicLean.win), worn).map(func(r): return r.id)
@@ -1095,7 +1096,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
-			if dare == "gauntlet":
+			if dare == "gauntlet" or dare == "sundered" and elite:
 				run.offer.relicPicks = int(C.gauntletRelics)
 		match dare:
 			"oath":
@@ -1368,14 +1369,18 @@ static func headStart(run: Dictionary, e, where = null) -> bool:
 # The dares (RUN.EVENTS): a harder next battle for a bigger prize, to take or to leave. eventWeights says how often each comes up
 # beside the "old" events below (an upgrade or a new tag); 0 takes one out of the game. A run meets each of them once, and has one
 # dare at a time. run.dare is the one taken: its id, the stops where that battle can be, and what it needs until then.
+# run.team is how many players a co-op team has (none: alone). A team meets only the dares about your own deck, because the battle and
+# the tower are the team's, and those made for one ("team" in RUN.EVENTS), which are all of theirs or nobody's (coop.gd)
 const TEAM_DARES := ["oath", "duel"]
+static func meant(run: Dictionary, id: String) -> bool:
+	if EVENT(id).get("team", false): return int(run.get("team", 0)) > 1
+	return not run.get("team", false) or id in TEAM_DARES
 static func eventOpen(run: Dictionary, id: String) -> bool:
 	if run.get("eventsMet") != null and run.eventsMet.has(id) or run.get("dare") != null:
 		return false
 	var to := dareStops(run)
 	if to.is_empty(): return false
-	# co-op: the battle and the tower are the team's, so only a dare about your own deck
-	if run.get("team", false) and not (id in TEAM_DARES): return false
+	if not meant(run, id): return false
 	match id:
 		"gauntlet": return to.any(func(n): return n.type != "elite")
 		"oath":

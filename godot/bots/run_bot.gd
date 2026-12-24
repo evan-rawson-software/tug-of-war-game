@@ -327,7 +327,7 @@ func worth_of(e: Dictionary) -> float:
 
 # what taking this dare is worth: its prize for this deck, against how much likelier it makes a loss (measured, and for the
 # Oath how much of the deck stays home) times what a life is worth now
-const DARE_RISK := {"gauntlet": 0.1, "headsman": 0.1, "duel": 0.25, "oath": 0.4, "hourglass": 0.4}
+const DARE_RISK := {"gauntlet": 0.1, "headsman": 0.1, "duel": 0.25, "oath": 0.4, "hourglass": 0.4, "sundered": 0.15}
 func dare_worth(id: String) -> float:
 	if o.deals != "": return 1.0 if o.deals == "all" or o.deals == "lives" and run.lives >= 3 else -1.0
 	var risk: float = DARE_RISK.get(id, 0.3)

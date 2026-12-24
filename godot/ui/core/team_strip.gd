@@ -51,6 +51,7 @@ func _init() -> void:
 
 static func state_of(c: Dictionary, i: int) -> String:
 	if c.away[i]: return "left"
+	if c.phase == "prep" and c.done[i] and c.pact[i]: return "accepted"   # the team's dare, still waiting for the others
 	if c.phase == "prep" or c.phase == "vote":
 		# in the vote everyone is on the map
 		return "voted" if c.votes[i] != null else ("on the map" if c.done[i] or c.phase == "vote" else "at their stop")

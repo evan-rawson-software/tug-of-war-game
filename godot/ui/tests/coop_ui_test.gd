@@ -450,7 +450,11 @@ func _play() -> void:
 				await _settle()
 			"event":
 				var s = main.screen
-				if run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
+				if Coop._pact(run):   # the whole team's: accepted, it waits for the others
+					var yes: bool = run.event.get("yes", false)
+					_ok(s._ok.disabled == yes and s._ok.text == ("Accepted" if yes else "Accept"), "the team's dare says whether you accepted")
+					if not yes: s._ok.pressed.emit()
+				elif run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
 				else: find_button(s, "Leave").pressed.emit()
 				await _settle()
 			"anvil":
