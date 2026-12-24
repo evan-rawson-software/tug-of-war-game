@@ -26,7 +26,19 @@ fitted in battle and nowhere else. All of the deck comes to every battle. It rep
 
 The numbers sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To try others: `sims.gd -- 'patch={"DECK": {"size": 10}}'`.
 
-SIZES
+Sizes tried with `godot/bots/sims.gd` on 2026-12-24, the same runs each, a fifth with no
+commander and a fifth with each of the four:
+
+| Deck | Runs | Runs won | Buildings owned at the end | Offers left at a full deck | Sold | Places bought |
+|---|---|---|---|---|---|---|
+| the grid it replaced | 200 | 47.0% | 9.4 | 1.3 a run | 2.9 | |
+| 6 | 200 | 37.5% | 7.0 | 2.6 a run | 4.0 | 1.0 |
+| **8** | 400 | 49.8% | 8.6 | 1.5 a run | 3.6 | 0.7 |
+| 10 | 400 | 48.8% | 10.3 | 0.8 a run | 2.8 | 0.5 |
+
+- 8 and 10 are the same within chance (5 points either way over 400 runs). 8 is in because the limit is felt: nearly twice as many offers mean
+  a choice between selling and skipping. At 8 the four commanders and no commander all won 48 to 52% of 80 runs.
+- 6 is too few: a run can't both answer the enemy and reach its faction and element bonuses.
 
 ## Data
 
