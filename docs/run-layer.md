@@ -30,9 +30,10 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
   - The Burning Hourglass: your tower loses a twelfth of its full life at the end of every round, so the twelfth is the last; win and earn 120 crowns.
   - A dare's prize comes on top of the battle's usual reward (after an elite's relic, before the building). It can lie on an elite or under a battle twist; both count. A run has one dare at a time and meets each at most once, never when the next battle is a boss. A loss costs what any loss does, and the dare is over.
   - `run.dare` is the one taken: `id`, `stops` (where that battle can be: the next one on every way from here), `keys` (the Oath) and `was` (what the Gauntlet's stops were, so the ones you don't take go back). Its red badge is on those stops and in their pop-up, and its chip stands under the round in battle.
-  - Co-op: only the Oath and the Duel, because the others change the whole team's battle. Everyone is offered the same one and answers for themselves ("Events" under Co-op).
+  - The Sundered Field (co-op only, `"team": true`; Evan, 2026-12-24: "I like the sundered field"): a chasm splits the next battle's lane into one strip per player, against enemies 8% stronger; win and each player takes a relic. It is the whole team's, see "Team dares" under Co-op.
+  - Co-op: of the others only the Oath and the Duel, because the rest change the whole team's battle. Everyone is offered the same one and answers for themselves ("Events" under Co-op).
   - `RUN_CFG.eventWeights` says how often each comes; about half of the events are dares.
-  - The Proving Ground (Evan, 2026-12-23, after critic pass 17: "Yes, build it"; Claude's name): on every map one event stop between the two bosses holds a dare that the map names from the start. It has its own mark, the dare's badge on its shoulder, and a pop-up with the prize and the cost. `Run.provingGround` picks it (`n.dare` on the stop): an event with a stop before it from which another road leaves, so there is a road to it and one around it; when a map has none, a market or an anvil makes room (about 1 map in 10). Every dare is as likely as `eventWeights` says. No other event of the run offers the same one, and a deck that can't take it gets another dare there. The picks don't touch `run.rng`, so a seed's run is otherwise unchanged. A co-op team gets the Oath or the Duel. Off with `RUN.PROVING.on`.
+  - The Proving Ground (Evan, 2026-12-23, after critic pass 17: "Yes, build it"; Claude's name): on every map one event stop between the two bosses holds a dare that the map names from the start. It has its own mark, the dare's badge on its shoulder, and a pop-up with the prize and the cost. `Run.provingGround` picks it (`n.dare` on the stop): an event with a stop before it from which another road leaves, so there is a road to it and one around it; when a map has none, a market or an anvil makes room (about 1 map in 10). Every dare is as likely as `eventWeights` says. No other event of the run offers the same one, and a deck that can't take it gets another dare there. The picks don't touch `run.rng`, so a seed's run is otherwise unchanged. A co-op team gets the Oath, the Duel or the Sundered Field. Off with `RUN.PROVING.on`.
 - Relic offers lean (in since 2026-12-23): 2 of the 3 relics after an elite or the mid-run boss, and 1 of a market's 2, are drawn by how many different buildings you own of the relic's faction or element (a rule relic counts as 1 when your buildings can use it: an aura for Lattice Compass, a melee spawner for Skyhook Charm, two kinds of spawner for Mixed Ranks Pennant). The last place is open to every relic, and nothing looks at whether a relic would complete a bonus. The first market's cheap rule relic is one your buildings can use.
 - Scouting: every battle node shows the enemy's name, factions and tower life (not its elements or buildings).
 - Enemies: preset themed pool per encounter; pool of 3 buildings early, 4 for the mid-run boss, 6 later, 6 for elites before the mid-run boss, 8 for elites after it and for the boss. Harder through the run by smarter AI (shorter reaction delay, fewer mistakes), a bigger pool and a tougher enemy tower (no extra enemy gold or income: owner's decision after the seventh playtest; up to the mid-run boss they earn 5 less a round). Elites and the boss use the sharpest dials.
@@ -239,12 +240,15 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
 | `COOP_CFG.foeStats` | 6%, 10%, 13% | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
+| `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
+| `COOP_CFG.chasmHalf` | 1.2 | Half the width of the chasm between two strips, in metres, where nobody walks |
 | The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready and has no building picked up to be moved (picking one up takes your Ready back); each partner's row under the gold shows a tick |
 | The roll for the next stop | From the run's seed and the floor | The host's copy draws one of the votes, each as likely as the next, as soon as everyone has voted, and every player's view carries the draw. The same run with the same votes rolls the same |
 | A player who leaves | Plays on by itself | The enemy's own brain (`Sim.aiBuildOne`) builds their base as each round starts, with their buildings and their gold; the shared tower stays the others' to upgrade. At run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), have no vote for the next stop, and bring every building they own |
 | Rejoining | Not possible | A player who leaves can't come back into that run |
 | Events | The same one for everyone, each choosing for their own deck | Evan, 2026-12-24: "In coop, all players should be given the same event when an event happens". The rest is Claude's choice. The event is one that every deck can take, else another is drawn: no Oath when someone has too few buildings, no free upgrade when someone has nothing left to raise, no dare while someone still has one. Changing a faction or element fits any deck. That goes for the Proving Ground's dare too, as it does alone. A player who left holds none back. A dare counts only for those who accept it: they fight with three buildings, or against their own deck, and they alone win its prize, while the others fight as always. `Run.drawEvent` draws it with the host's numbers, `Run.eventFor` makes each player's own copy, `Coop._dealEvent` hands them out |
+| Team dares | The Sundered Field: all accept, or nobody does | The idea is Evan's pick of four drafts (2026-12-24: "I like the sundered field"); the rules are Claude's. A chasm runs down the lane between the towers and each player holds one strip against one enemy base. Units never cross it, shoot over it or help over it: splash, auras, chains and pulls stop at it too. The towers stand behind all strips and shoot into every one. A strip that breaks through reaches the shared tower, so one weak strip is the team's problem. Accepting waits for the others (`event.yes`); it stands once everyone has accepted, and one no ends it for all, who are told whose it was (`view.coop.no`). A player who left goes along. The prize is one relic of three for each player, on top of the battle's own |
 | Commanders | One for each player | Picked in the room (the one you led with last, or Magra, until you do); two players may pick the same. Passive, building and base are each player's own, the shared tower stays the usual one. The room passes the picks with its lobby messages (`llead`) |
 | Saving | None | A co-op run lives on the host's copy: closing it ends the run for everyone; nothing is saved |
 | Quitting a co-op battle | Leaves the room | There is no "counts as a loss" quit in co-op |
@@ -284,7 +288,19 @@ Stronger enemies for teams of three and four (2026-12-24), measured again on the
 | 4 | 13% | 47% (±12) | 13.7 | 72 |
 
 - With four, 10% left 58% of 48 won and 15% gave 41% of 66.
+- With the deck of 8 and 6% for teams of two (2026-12-24, 72 runs each, ±12): two won 50% (12.8 rounds a battle), three 49% (13.2) and four 51% (14.4). Two without the 6% won 65% of 100 (`docs/deck.md`). A few battles never end: 3, 4 and 9 of them were still going at round 60, where the test stops.
 - More gold for the enemy instead (10 a round for each base) hardly lowered the wins, 71% of 24 with three and with four, and made battles about 1.5 rounds longer (measured before those changes).
+
+The Sundered Field (2026-12-24, on the version with 6% for two and the deck of 8): the same battle played twice by the same test team, once on the plain lane and once split with enemies 8% stronger.
+
+| Players | Won, plain lane | Won, Sundered Field | Rounds, plain | Rounds, split | Battles |
+|---|---|---|---|---|---|
+| 2 | 77% | 69% | 13.0 | 9.5 | 86 |
+| 3 | 87% | 69% | 12.1 | 7.5 | 85 |
+| 4 | 80% | 64% | 12.9 | 7.0 | 59 |
+
+- Splitting alone hardly changed how often teams won (two players 75% plain and 77% split, three 89 and 76, four 81 and 77), hence the 8%.
+- The bots don't plan for their strip: each builds as always, and a partner can't cover a weakness. Real teams may find it harder or easier.
 
 ## Names Claude made up
 
@@ -293,6 +309,7 @@ Owner's standing rule: Claude names things and tells him.
 - Run currency: **Crowns**.
 - Tag relics: Lion Banner (Humans), Anvil Sigil (Dwarves), Silverleaf Circlet (Elves), Bloodtusk Totem (Orcs), Gravebound Phylactery (Undead), Infernal Brand (Demons), Primal Fang (Beastkin), Clockwork Heart (Automata), Ember Heart (Fire), Rime Shard (Frost), Thunder Horn (Storm), Stone Idol (Earth), Veil Mask (Shadow), Dawn Prism (Light).
 - Boss encounter: **The Ashen Warlord**.
+- The co-op dare with the split lane: **The Sundered Field**.
 - Starting shop: **The Quartermaster**. Shop: **Wayfarer's Market**. Upgrade node: **Tempering Anvil**.
 - Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering".
 - Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons); Thornhide Pack, Moonrun Herd (Beastkin); Rustwake Column, Brasswork Legion (Automata).
