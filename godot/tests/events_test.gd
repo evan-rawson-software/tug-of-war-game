@@ -80,7 +80,7 @@ func _switches() -> bool:
 	w.merge(was, true)
 	return true
 
-# takes the Proving Ground off a map, for tests about the other events
+# takes the Challenge off a map, for tests about the other events
 func plain(r: Dictionary) -> Dictionary:
 	for row in r.map.floors:
 		for n in row: n.erase("dare")
@@ -350,7 +350,7 @@ func _saved() -> bool:
 	return true
 
 # the numbers a dare's words say are the rules'
-# the Proving Ground: one dare between the two bosses that the map names from the start, with a road to it and one around it
+# the Challenge: one dare between the two bosses that the map names from the start, with a road to it and one around it
 func _proving() -> bool:
 	var plan: Array = Run.CFG().floorPlan
 	var seen := {}
@@ -394,7 +394,7 @@ func _proving() -> bool:
 		r.at = r.map.floors[1][0].id
 		r.eventsMet = []
 		var ev := Run.makeEvent(r)
-		ok(ev.get("id", "") != kept, "that one waits at the Proving Ground")
+		ok(ev.get("id", "") != kept, "that one waits at the Challenge")
 	# a deck that can't take it gets another dare
 	r = fresh(11, ["u_shadow", "e_shadow"])
 	var at: Dictionary

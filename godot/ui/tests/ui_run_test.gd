@@ -24,7 +24,7 @@ var battles := 0
 var did_quit := false
 var did_guide := false
 var did_hold := false
-var did_camp := 0           # camp stops played (the Vigil Fire before the boss)
+var did_camp := 0           # camp stops played (the Camp before the boss)
 var did_mid := 0            # mid-run boss rewards taken
 
 class Catch extends Logger:

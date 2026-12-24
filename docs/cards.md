@@ -46,13 +46,13 @@ pips, one lit for the worst rank up to all seven for the best, so colour is neve
 
 | Rank | Colour | Share of the way from worst to best roll | How often |
 |---|---|---|---|
-| Cracked | red | under 25% | 12% |
-| Dull | grey | 25% | 24% |
-| Fair | white | 42% | 27% |
-| Fine | green | 58% | 21% |
-| Choice | blue | 75% | 12% |
-| Masterful | orange | 90% | 3% |
-| Flawless | holographic (drifts slowly, still with Calm effects) | 99% | 1 in 289 |
+| Bad | red | under 25% | 12% |
+| Poor | grey | 25% | 24% |
+| Average | white | 42% | 27% |
+| Good | green | 58% | 21% |
+| Great | blue | 75% | 12% |
+| Superb | orange | 90% | 3% |
+| Perfect | holographic (drifts slowly, still with Calm effects) | 99% | 1 in 289 |
 
 The names and cut-offs are `RUN_CFG.rollRanks`; `Run.rollRank(roll)` gives the rank. On the stat sheet each rolled number takes the
 colour of its own roll, at most orange. The tile's top edge stays the rarity colour.

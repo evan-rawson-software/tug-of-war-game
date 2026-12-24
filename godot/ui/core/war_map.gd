@@ -291,7 +291,7 @@ func _road(k: Vector2i, st: String) -> void:
 
 func _stop(id: int) -> void:
 	var p := stop_pos(id)
-	var proving: bool = _node[id].has("dare")   # the Proving Ground: its own mark, and its dare's badge like a stop a dare lies on
+	var proving: bool = _node[id].has("dare")   # the Challenge: its own mark, and its dare's badge like a stop a dare lies on
 	var t: String = "echo" if _node[id].get("echo") != null else "proving" if proving else str(_node[id].type)
 	var s: String = _state[id]
 	var sel: bool = _d.get("sel") != null and int(_d.sel) == id

@@ -67,7 +67,7 @@ func _go() -> void:
 			for k in 3: main.screen._shelf.select(k, true)
 			await settle(0.3)
 		await shot("event_" + e.id)
-	# the Proving Ground on a fresh map, its pop-up from afar and from next to it
+	# the Challenge on a fresh map, its pop-up from afar and from next to it
 	if part in ["", "proving"]:
 		for sd in [3, 11]:
 			main.run = Run.newRun(sd)
