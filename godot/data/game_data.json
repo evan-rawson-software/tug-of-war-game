@@ -1164,7 +1164,7 @@
    "towerHp": 400,
    "towerDmg": 5,
    "eventUpgradeChance": 0.5,
-   "eventWeights": {"old": 5, "gauntlet": 1, "oath": 1, "duel": 1, "headsman": 1, "hourglass": 1},
+   "eventWeights": {"old": 5, "gauntlet": 1, "oath": 1, "duel": 1, "headsman": 1, "hourglass": 1, "sundered": 1},
    "gauntletRelics": 2,
    "oathKeep": 3,
    "headsmanHp": 700,
@@ -1213,7 +1213,8 @@
    {"id": "oath", "name": "The Oath of Three", "gain": "Win your next battle and those 3 start a level higher", "cost": "Only 3 buildings of yours fight it", "text": "Only your 3 chosen buildings fight. Win and they start every battle a level higher."},
    {"id": "duel", "name": "The Glass Duel", "gain": "Win your next battle and copy one of your buildings", "cost": "The enemy fights with your own deck", "text": "The enemy fights with your own deck. Win and copy one of your buildings."},
    {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win your next battle and take a Gold building", "cost": "A giant champion joins the enemy in round 3", "text": "A giant champion joins the enemy in round 3. Win and take a Gold building."},
-   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win your next battle and earn 120 crowns", "cost": "Your tower loses a twelfth of its life each round", "text": "Your tower loses a twelfth of its life each round. Win and earn 120 crowns."}
+   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win your next battle and earn 120 crowns", "cost": "Your tower loses a twelfth of its life each round", "text": "Your tower loses a twelfth of its life each round. Win and earn 120 crowns."},
+   {"id": "sundered", "name": "The Sundered Field", "gain": "Win your next battle and each of you takes a relic", "cost": "A chasm splits the lane, and each of you holds one strip alone", "text": "A chasm splits the lane between you. Win and each of you takes a relic.", "team": true}
   ],
   "BOSS_RULES": [
    {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 50% health."},
