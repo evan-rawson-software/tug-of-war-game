@@ -190,7 +190,7 @@ func _screens() -> void:
 	main.screen._shelf.select(4, true)
 	await process_frame
 	await process_frame
-	ok(nodes(main.screen._shelf.inspector).any(func(n): return n is RichTextLabel and "−%d%% effect" % (Run.starCost() / 2) in n.get_parsed_text()), "an aura says what it loses of its effect")
+	ok(nodes(main.screen._shelf.inspector).any(func(n): return n is RichTextLabel and "Damage +15%% → +%s" % Kit.CT.pct1(0.15 * (1 - Run.starCost() / 200.0)) in n.get_parsed_text()), "an aura says what it loses of its effect")
 	r.pool = was
 	r.event = null
 

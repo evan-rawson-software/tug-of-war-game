@@ -104,8 +104,9 @@ func _turned_sheet(k: String) -> Control:
 		both.add_child(Kit.element(d.element, 44, "", Kit.counted(brings) if d == then else null))
 	var cost := ""
 	if Run.starCost() > 0:
-		cost = "Health %d → %d" % [roundi(now.unit.hp), roundi(then.unit.hp)] if now.get("unit") != null else "%d%% effect" % (-Run.starCost() / 2)
-		cost = "[color=#b3261e][b]%s[/b][/color]" % cost.replace("-", "−")
+		var aura := func(d): return Kit.CT.pct1((Sim.supportMult(main.starts_at(p)) - 1) * float(d.get("supRoll", 1.0)))   # as on its sheet
+		cost = "Health %d → %d" % [roundi(now.unit.hp), roundi(then.unit.hp)] if now.get("unit") != null else "Damage +%s → +%s" % [aura.call(now), aura.call(then)]
+		cost = "[color=#b3261e][b]%s[/b][/color]" % cost
 	var title: Array = [cost, main.pool_title(p)] + brings.keys().filter(func(t): return [2, 4, 6].any(func(m): return brings[t][0] < m and brings[t][1] >= m)).map(func(t): return TagCounts.bonus_line(t, brings[t]))   # the bonuses it switches on
 	return Kit.vbox(10, [both, Kit.sheet(then, {"title": "\n".join(title.filter(func(x): return x != "")), "level": main.starts_at(p), "brings": brings})])
 
