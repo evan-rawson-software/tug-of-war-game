@@ -131,7 +131,10 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
   three or more are tied, or when a small card shows a faction count too. The sheet names each: `Fire 2 → 3`, `Frost 2 → 3`.
 - **Counts it moves.** With an Aether building of your own, another building or a relic can change your highest element. The sheet names every
   count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
-- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. No event makes it.
+- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. Only the Hollow Star makes it.
+- **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
+  is the sheet of what it becomes, with every count that moves and the bonus that switches on. The price is on the Turn button. With a controller A on a card goes to that button,
+  since it costs crowns and can't be taken back.
 - **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
 
 ## Refreshing in place

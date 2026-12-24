@@ -217,7 +217,7 @@ func _fill_side() -> void:
 		var v := Kit.vbox(8)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(axis.capitalize(), "InkHeading"))
-		# Aether is nothing an event can make, so it only stands in the list as what the building is now
+		# Aether is nothing this event can make (the Hollow Star does), so it only stands in the list as what the building is now
 		for t in (GD.FACTIONS if axis == "faction" else (GD.ELEMENTS + [GD.AETHER] if p.element == GD.AETHER else GD.ELEMENTS)):
 			var b := Kit.btn(t, "choice", func(): _set_pick({"key": pick.key, "axis": axis, "tag": t}))
 			b.toggle_mode = true

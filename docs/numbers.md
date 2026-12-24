@@ -132,6 +132,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
 | `campLife` | Lives back at a rest site. |
 | `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. |
+| `RUN.STAR` | The Hollow Star, the event that turns a building to Aether: its `price` in crowns, and its `weight`, how often it comes up beside `eventWeights`; 0 takes it out of the game. It sits outside `RUN_CFG`, so changing it doesn't retire recorded Echoes. |
 | `gauntletRelics`, `oathKeep`, `hourglassRounds`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the rounds your tower lasts, losing an equal share of its life after each, and the crowns. |
 | `headsmanHp`, `headsmanGrow` | The Headsman's health: at the first floor, and more for each floor after it. The rest of him is `SUMMONS.headsman` (its `hp` is not used); `CFG.headsmanRound` is the round he comes in. |
 | `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |

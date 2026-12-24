@@ -426,11 +426,11 @@ func _play() -> void:
 					var cost := Run.shopRerollCost(run)
 					rb.pressed.emit()
 					await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
-					if Run.shopRerollCost(main.run) == cost:   # a tap that crossed with another answer is refused on purpose; tap again
+					if Run.shopRerollCost(main.run) == cost:   # a tap that crossed with another answer is refused on purpose; tap again (a slow answer to the first may still come: then it rerolls twice)
 						rb = main.screen.find_child("Reroll", true, false)
 						if rb != null: rb.pressed.emit()
 						await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
-					_ok(main.screen_name == "shop" and Run.shopRerollCost(main.run) > cost and int(main.run.crowns) == int(run.crowns - cost), "a co-op market reroll (%s, %d crowns)" % [main.screen_name, int(main.run.crowns)])
+					_ok(main.screen_name == "shop" and Run.shopRerollCost(main.run) > cost and int(run.crowns - main.run.crowns) in [int(cost), int(2 * cost + Run.CFG().rerollStep)], "a co-op market reroll (%s, %d crowns)" % [main.screen_name, int(main.run.crowns)])
 					continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
