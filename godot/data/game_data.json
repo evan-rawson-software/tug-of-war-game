@@ -83,6 +83,8 @@
   "radiant": 40,
   "splashCap": 3,
   "meetGap": 4,
+  "sight": 9,
+  "foeTime": 5,
   "supportDmg": 0.15,
   "supportStep": 0.1,
   "supportCap": 0.5,
