@@ -468,9 +468,8 @@ static func makeMap(run: Dictionary) -> Dictionary:
 # makes it. Co-op calls it again for the team, which only meets the dares about your own deck.
 static func provingGround(run: Dictionary, floors: Array) -> void:
 	if not GD.RUN.PROVING.on: return
-	var plan: Array = CFG().floorPlan
 	var can := []
-	for f in range(plan.find("midboss") + 1, plan.size() - 1):
+	for f in range(planOf(run).find("midboss") + 1, floors.size() - 1):
 		for n in floors[f]:
 			n.erase("dare")
 			if floors[f - 1].any(func(p): return p.next.size() > 1 and _has_num(p.next, n.id)): can.append(n)
@@ -483,7 +482,7 @@ static func provingGround(run: Dictionary, floors: Array) -> void:
 	var w: Dictionary = CFG().eventWeights
 	var elites := _nextFights(floors, n).all(func(x): return x.type == "elite")
 	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id):
-		return float(w.get(id, 0)) > 0 and not (id == "gauntlet" and elites) and (id in TEAM_DARES or not run.get("team", false)))
+		return float(w.get(id, 0)) > 0 and not (id == "gauntlet" and elites) and meant(run, id))
 	if ids.size():
 		n.type = "event"
 		n.dare = pickWeighted(run, ids, func(k): return w[k])
@@ -509,13 +508,13 @@ static func provingDare(run: Dictionary) -> String:
 			if n.has("dare"): return n.dare
 	return ""
 
-# a third rest site (Evan, 2026-12-21): one stop on a non-battle floor of act two is a rest site too, so the paths through it
-# have three (the two below the bosses are on every path)
+# a third rest site (Evan, 2026-12-21): one stop on a floor of act two that isn't all battles is a rest site too, so the paths
+# through it have three (the two below the bosses are on every path)
 static func sideCamps(run: Dictionary, floors: Array) -> void:
 	var plan: Array = CFG().floorPlan
 	var free = []
 	for f in range(plan.find("midboss") + 1, plan.size()):
-		if plan[f] == "other":
+		if plan[f] == "other" or plan[f] == "mixed":
 			free.append(f)
 	for f in shuffle(run, free).slice(0, int(CFG().sideCamps)):
 		floors[int(f)][ri(run, floors[int(f)].size())].type = "camp"
@@ -614,7 +613,7 @@ static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
 	if tierRule(run, "weary") == null: return
 	var brought: Array = run.pool.filter(func(e): return e.key != resting(run))
 	run.resting = null
-	if mine == null or int(n.floor) < CFG().floorPlan.find("midboss"): return
+	if mine == null or int(n.floor) < planOf(run).find("midboss"): return
 	var defs := battleDefs(brought)
 	var top := 0.0
 	var key = null
@@ -636,20 +635,27 @@ static func _stage_for(f: int) -> Dictionary:
 			return s
 	return {}
 
+# what each floor of this run's own map holds. A run saved before the map got shorter (Evan, 2026-12-24) keeps its longer one,
+# so ask this and not CFG().floorPlan about a run under way; there a floor of several stops is just "other"
+static func planOf(run: Dictionary) -> Array:
+	if run.get("map") == null: return CFG().floorPlan
+	return run.map.floors.map(func(row): return row[0].type if row.size() == 1 else "other")
+
 # the floor number an enemy's strength is worked out from: camp floors don't count
-static func climb(f: int) -> int:
+static func climb(plan: Array, f: int) -> int:
 	var n = 0
-	var plan: Array = CFG().floorPlan
 	for i in mini(f, plan.size()):
 		if plan[i] == "camp":
 			n += 1
 	return f - n
 
 static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
-	var f: int = climb(int(node.floor))
 	var C = CFG()
+	var plan := planOf(run)
+	var mid := plan.find("midboss")
+	var f: int = climb(plan, int(node.floor))
 	var st: Dictionary = C.boss if node.type == "boss" else (C.midboss if node.type == "midboss" else (C.elite if node.type == "elite" else _stage_for(f)))
-	if st.has("early") and int(node.floor) < C.floorPlan.find("midboss"): st = st.merged(st.early, true)   # gentler elites before the mid-run boss
+	if st.has("early") and int(node.floor) < mid: st = st.merged(st.early, true)   # gentler elites before the mid-run boss
 	var size: int = int(st.poolSize)
 	var nf: int = 2 if size >= 5 else (1 if rnd(run) < 0.5 else 2)
 	var factions: Array = shuffle(run, GD.FACTIONS).slice(0, nf)
@@ -701,7 +707,7 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var steps: int = f + int(Sim.orf(st.get("extraSteps"), 0.0))
 	var startLevel: int = int(st.startLevel) if Sim.truthy(st.get("startLevel")) else int(Sim.orf(_stage_for(f).get("startLevel"), 1.0))
 	var peakLv: int = 1 + int(floorf(float(f - int(C.peakFrom)) / float(C.peakEvery))) if f >= int(C.peakFrom) else 0
-	if node.type != "boss" and int(node.floor) > C.floorPlan.find("midboss"): peakLv += int(C.secondHalfPeak)
+	if node.type != "boss" and int(node.floor) > mid: peakLv += int(C.secondHalfPeak)
 	var sortedSp = Sim.ssort(spawners, func(a, b):
 		var d = spawnerPower(BASE(b)) - spawnerPower(BASE(a))
 		if d != 0:
@@ -725,7 +731,7 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 			if BASE(id).element == el:
 				elements.append(el); break
 	var adv = {"towerHp": float(C.advTowerHp) * steps, "towerDmg": float(C.advTowerDmg) * steps, "startLevel": startLevel,
-		"income": float(C.firstHalfIncome) if int(node.floor) <= C.floorPlan.find("midboss") else 0.0,
+		"income": float(C.firstHalfIncome) if int(node.floor) <= mid else 0.0,
 		"peak": {"id": peakId, "level": startLevel + peakLv} if (peakLv and peakId != null) else null}
 	var rules: Array = GD.RUN.BOSS_RULES
 	return {
@@ -1004,6 +1010,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 				enemyOpts.tagBonus = tags
 				enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged(relicRules(run))
 			"headsman": enemyOpts.rules = (enemyOpts.get("rules", {}) as Dictionary).merged({"headsman": float(CFG().headsmanHp) + float(CFG().headsmanGrow) * int(n.floor)})
+			"sundered": s.opts.sunder = true   # the whole battle's (Coop.battleSetup)
 			"hourglass": s.opts.player.rules.hourglass = 1.0 / float(CFG().hourglassRounds)
 	var ec = n.get("echo")
 	if ec != null and ec.playerIds.all(func(id): return defForId(id) != null):
@@ -1080,7 +1087,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
 		gain(run, c)
 		var relics = []
-		if elite or mid:
+		if elite or mid or dare == "sundered":
 			var worn = n.enemy.get("relic")   # Spoils of War: the one it carried is among them, in the open place
 			var held: bool = worn != null and not run.relics.has(worn)
 			relics = drawRelics(run, int(C.eliteRelicChoices) - int(held), int(C.relicLean.win), worn).map(func(r): return r.id)
@@ -1089,7 +1096,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
-			if dare == "gauntlet":
+			if dare == "gauntlet" or dare == "sundered" and elite:
 				run.offer.relicPicks = int(C.gauntletRelics)
 		match dare:
 			"oath":
@@ -1362,14 +1369,18 @@ static func headStart(run: Dictionary, e, where = null) -> bool:
 # The dares (RUN.EVENTS): a harder next battle for a bigger prize, to take or to leave. eventWeights says how often each comes up
 # beside the "old" events below (an upgrade or a new tag); 0 takes one out of the game. A run meets each of them once, and has one
 # dare at a time. run.dare is the one taken: its id, the stops where that battle can be, and what it needs until then.
+# run.team is how many players a co-op team has (none: alone). A team meets only the dares about your own deck, because the battle and
+# the tower are the team's, and those made for one ("team" in RUN.EVENTS), which are all of theirs or nobody's (coop.gd)
 const TEAM_DARES := ["oath", "duel"]
+static func meant(run: Dictionary, id: String) -> bool:
+	if EVENT(id).get("team", false): return int(run.get("team", 0)) > 1
+	return not run.get("team", false) or id in TEAM_DARES
 static func eventOpen(run: Dictionary, id: String) -> bool:
 	if run.get("eventsMet") != null and run.eventsMet.has(id) or run.get("dare") != null:
 		return false
 	var to := dareStops(run)
 	if to.is_empty(): return false
-	# co-op: the battle and the tower are the team's, so only a dare about your own deck
-	if run.get("team", false) and not (id in TEAM_DARES): return false
+	if not meant(run, id): return false
 	match id:
 		"gauntlet": return to.any(func(n): return n.type != "elite")
 		"oath":

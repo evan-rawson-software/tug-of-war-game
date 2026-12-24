@@ -58,6 +58,10 @@ func set_scorch(half: float) -> void:
 	super.set_scorch(half)
 	if _scorch: _scorch.position.x = 0.0
 
+func set_chasm(n: int, cols := []) -> void:
+	super.set_chasm(n, cols)
+	for c in _chasms: c.position.x = 0.0
+
 # ---------- helpers ----------
 # a painting of this battlefield's own folder. LAND_RAW=1 (the picture tool) loads every file of it afresh, with no import. A computer without
 # a graphics card reads the paintings themselves too, where it has the project (LAND_RAW=0: not): it takes seconds a frame over the compressed ones

@@ -167,6 +167,8 @@ func _lay(st: Dictionary) -> void:
 	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
 	var rules: Dictionary = st.get("twists", {})
 	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
+	var strips: int = st.get("strips", 0)
+	field.set_chasm(strips, range(strips).map(func(p): return Color(L.player_col(p))) if int(st.get("players", 1)) == strips else [])
 	# Thick Fog: a pale haze closes in on the lane
 	if land == "":
 		env.fog_light_color = Color("#b9c2c4") if rules.has("fog") else Color("#cdbf98")

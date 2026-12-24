@@ -69,7 +69,7 @@ static func newCoop(seed_value, names: Array, leaders := []) -> Dictionary:
 	var n: int = maxi(1, mini(MAX, names.size()))
 	# the shared map comes from a run made only for it; its enemies get one more base for every extra player
 	var holder = Run.newRun(s)
-	holder.team = true
+	holder.team = n
 	Run.provingGround(holder, holder.map.floors)   # a dare a team can take
 	for row in holder.map.floors:
 		for node in row:
@@ -92,7 +92,7 @@ static func newCoop(seed_value, names: Array, leaders := []) -> Dictionary:
 	}
 	for p in n:
 		coop.runs.append(Run.newRun((s + 7919 * (p + 1)) & 0xFFFFFFFF, 0, leaders[p] if p < leaders.size() else null))
-		coop.runs[p].team = true   # a dare may only be about your own deck
+		coop.runs[p].team = n   # which dares there are for it (Run.meant)
 	link(coop)
 	return coop
 
@@ -137,6 +137,23 @@ static func _dealEvent(coop: Dictionary) -> void:
 	var here := range(coop.n).filter(func(p): return p == 0 or not coop.away[p]).map(func(p): return coop.runs[p])
 	var ev := Run.drawEvent(here)
 	for r in coop.runs: r.event = Run.eventFor(r, ev)
+
+# a dare for the whole team ("team" in RUN.EVENTS): it stands once everyone has accepted it (event.yes), and one player's no is
+# everyone's. coop.no says whose it was, for the others to be told
+static func _pact(r: Dictionary) -> bool:
+	return r.phase == "event" and r.event != null and r.event.kind == "bargain" and Run.EVENT(r.event.id).get("team", false)
+
+static func _answer(coop: Dictionary, p: int, name: String, args: Array) -> bool:
+	if name == "leave":
+		coop.no = {"by": p, "at": coop.at}
+		log_(coop, coop.names[p] + " turned down " + coop.runs[p].event.title + ".")
+		for r in coop.runs: Run.leave(r)
+		return true
+	var a = _arg(args, 0)
+	if name != "eventChoose" or coop.runs[p].event.get("yes", false) or typeof(a) != TYPE_DICTIONARY or str(a.get("key")) != "yes":
+		return false
+	coop.runs[p].event.yes = true
+	return true
 
 static func travel(coop: Dictionary, id) -> bool:
 	var node = Run.node(coop.runs[0], id)
@@ -261,6 +278,10 @@ static func autoStep(coop: Dictionary, p: int) -> bool:
 					return true
 			Run.leave(r)
 			return true
+		if _pact(r):   # a dare for the whole team: they go along with it
+			if r.event.get("yes", false): return false
+			r.event.yes = true
+			return true
 		if r.phase == "shop" or r.phase == "event" or r.phase == "upgrade" or r.phase == "camp":
 			Run.leave(r)
 			return true
@@ -284,6 +305,9 @@ static func sync(coop: Dictionary) -> Dictionary:
 			if coop.away[p] and p != 0:
 				while autoStep(coop, p):
 					moved = true
+		if _all(coop.runs, func(r): return _pact(r) and r.event.get("yes", false)):
+			for r in coop.runs: Run.eventChoose(r, {"key": "yes"})
+			moved = true
 		if coop.phase == "prep" and _all(coop.runs, func(r): return r.phase == "map"):
 			coop.phase = "vote"
 			moved = true
@@ -359,7 +383,7 @@ static func act(coop: Dictionary, p: int, name: String, args = []) -> bool:
 		if coop.phase != "prep" and not (name == "shopSell" and coop.phase == "vote"): # selling stays open on the map
 			return false
 		link(coop)
-		ok = _own(r, name, args)
+		ok = _answer(coop, p, name, args) if _pact(r) and name in ["eventChoose", "leave"] else _own(r, name, args)
 		# lives are shared: a life taken back at the camp is the team's (placeholder default: each player may take one, up to the max)
 		if ok and name == "campChoose" and int(r.lives) != int(coop.lives):
 			coop.lives = mini(int(Run.CFG().lives), int(r.lives))
@@ -413,7 +437,7 @@ static func setAway(coop: Dictionary, p: int, away) -> bool:
 
 static func _done(coop: Dictionary, q: int) -> bool:
 	match coop.phase:
-		"prep": return coop.runs[q].phase == "map"
+		"prep": return coop.runs[q].phase == "map" or _pact(coop.runs[q]) and coop.runs[q].event.get("yes", false)
 		"vote": return coop.votes[q] != null or coop.away[q]
 		"loadout": return coop.ready[q] != null
 	return true
@@ -439,8 +463,8 @@ static func view(coop: Dictionary, p: int) -> Dictionary:
 			extra.append(e.name)
 	v.coop = {
 		"me": p, "n": coop.n, "names": coop.names.duplicate(), "colours": cols, "colourNames": cnames,
-		"phase": coop.phase, "votes": coop.votes.duplicate(), "roll": coop.roll, "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done,
+		"phase": coop.phase, "votes": coop.votes.duplicate(), "roll": coop.roll, "ready": coop.ready.map(func(x): return x != null), "away": coop.away.duplicate(), "done": done, "pact": coop.runs.map(_pact),
 		"battle": coop.battle, "battles": coop.battles.duplicate(), "result": coop.result, "log": coop.log.slice(-8),
-		"extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")),
+		"no": coop.get("no"), "extra": extra, "leaders": coop.runs.map(func(x): return x.get("commander")),
 	}
 	return v

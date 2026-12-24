@@ -36,6 +36,9 @@ func enter(d := {}) -> void:
 	if ev.get("kind") == "bargain":
 		_ok = Kit.btn("Accept", "gold", func(): main.run_act("eventChoose", [{"key": "yes", "keys": _sworn} if ev.id == "oath" else {"key": "yes"}]), "main")
 		_ok.custom_minimum_size = Vector2(300, 76)
+		if ev.get("yes", false):   # a team's dare: accepted, and it waits for the others
+			_ok.text = "Accepted"
+			_ok.disabled = true
 		_bargain(col, ev)
 		action_bar([leave_btn, _ok])
 		return
@@ -116,6 +119,9 @@ func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 		sign.add_theme_color_override("font_color", x[2])
 		sign.custom_minimum_size.x = 34
 		v.add_child(Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")]))
+	if e.get("team", false):
+		v.add_child(Kit.spacer(0, 4))
+		v.add_child(Kit.label("All of you must accept", "Sub"))
 	if ev.id == "oath": return _oath(col, ev, v)
 	col.offset_right = -40   # no inspector here: the terms stand in the middle
 	col.offset_top = maxf(col.offset_top, under_strip())

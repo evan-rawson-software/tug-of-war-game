@@ -33,7 +33,7 @@ const DEFAULTS := {
 	"star_at": [],      # it meets the Hollow Star after one of these floors, whichever its seed says, on top of the events of the map
 	"star_cost": "",    # "building": there it gives up its worst building instead of crowns, to try that price
 	"dare": "",         # this dare (RUN.EVENTS) lies on the battles of the floors in dare_on, met or not
-	"dare_on": [3, 8],
+	"dare_on": [2, 8],
 	"dare_gift": false, # and it only gets the prize: the battle is the usual one
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them
@@ -330,7 +330,7 @@ func worth_of(e: Dictionary) -> float:
 
 # what taking this dare is worth: its prize for this deck, against how much likelier it makes a loss (measured, and for the
 # Oath how much of the deck stays home) times what a life is worth now
-const DARE_RISK := {"gauntlet": 0.1, "headsman": 0.1, "duel": 0.25, "oath": 0.4, "hourglass": 0.4}
+const DARE_RISK := {"gauntlet": 0.1, "headsman": 0.1, "duel": 0.25, "oath": 0.4, "hourglass": 0.4, "sundered": 0.15}
 func dare_worth(id: String) -> float:
 	if o.deals != "": return 1.0 if o.deals == "all" or o.deals == "lives" and run.lives >= 3 else -1.0
 	var risk: float = DARE_RISK.get(id, 0.3)
