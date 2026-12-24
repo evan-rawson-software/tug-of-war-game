@@ -442,6 +442,8 @@ func _process_battle() -> void:
 		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.move(); return
 	if ctl.needs_element():   # several players may ask at once: the first pick stands, the others are refused
 		ctl.choose_element(GD.ELEMENTS[rng.randi_range(0, 5)]); return
+	if ctl.needs_faction():
+		ctl.choose_faction(ctl.faction_choices()[0].fa); return
 	if battles_fought == 1 and ctl.tower_side().towerLvl < 5 and x < 0.6:
 		ctl.upgrade_tower(); return
 	if x < 0.1 and st.round > 1:

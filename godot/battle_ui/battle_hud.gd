@@ -130,7 +130,7 @@ var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
 var whose: PanelContainer  # whose base is on show while you look at a partner's: their face and name over the console
-var tower_pick: HBoxContainer   # the tower's six elements, while one is picked
+var tower_pick: HBoxContainer   # the tower's elements, or its factions, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
 var damage: Control       # damage_list.gd: what each building is doing in a fight, and the last round beside a selected building
@@ -270,7 +270,7 @@ func _build() -> void:
 	# the tower's element
 	tower_pick = HBoxContainer.new(); tower_pick.name = "TowerElement"; tower_pick.add_theme_constant_override("separation", UI.px(8))
 	tower_pick.set_anchors_preset(Control.PRESET_FULL_RECT); tower_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE; tower_pick.visible = false
-	mstack.add_child(tower_pick)
+	mstack.add_child(tower_pick); _boxes = []
 	mid_text = mstack
 	damage = DamageList.make(); mh.add_child(damage)
 	damage.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
@@ -407,8 +407,9 @@ func _tower_plaque(side: int) -> Control:
 	var nh := HBoxContainer.new(); nh.add_theme_constant_override("separation", UI.px(6)); nh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var el := TextureRect.new(); el.name = "Element"; el.visible = false; el.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; el.custom_minimum_size = Vector2.ONE * UI.px(20)
 	el.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; el.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	nh.add_child(name_l); nh.add_child(el)
-	if side == 1: nh.alignment = BoxContainer.ALIGNMENT_END; nh.move_child(el, 0)
+	var fa := el.duplicate() as TextureRect; fa.name = "Faction"   # and its faction beside that
+	nh.add_child(name_l); nh.add_child(el); nh.add_child(fa)
+	if side == 1: nh.alignment = BoxContainer.ALIGNMENT_END; nh.move_child(el, 0); nh.move_child(fa, 0)
 	v.add_child(nh); v.add_child(bar)
 	if side == 0:
 		h.add_child(crest); h.add_child(v); bar_you = bar; hp_you = num
@@ -559,14 +560,15 @@ func _commands() -> Array:
 	if phase == "build":
 		var sp: Dictionary = ctl.strip()
 		var b = ctl.building(ctl.sel_uid)
-		if ctl.picking_element():
-			var picks: Array = ctl.element_choices()
+		if ctl.picking_element() or ctl.picking_faction():
+			var picks: Array = tower_picks()
+			var keep: bool = ctl.picking_element() and ctl.can_retune()
 			for k in picks.size():
 				var x: Dictionary = picks[k]
-				out[k] = {"btn": _named_cmd("Element" + x.el), "key": str(k + 1), "pic": "e_" + x.el, "cap": "%d → %d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, "enabled": true,
-					"kind": "gold" if x.on else "cmd", "tip": x.tip, "act": func(): ctl.choose_element(x.el)}
-			out[7] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Keep" if ctl.can_retune() else "Later", "enabled": true,
-				"tip": "[b][color=#f0cf85]" + ("Keep it" if ctl.can_retune() else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
+				out[k] = {"btn": _named_cmd(x.cmd), "key": str(k + 1), "pic": x.pic, "cap": "%d → %d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, "enabled": true,
+					"kind": "gold" if x.on else "cmd", "tip": x.tip, "act": x.act}
+			out[7 if picks.size() < 8 else 10] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else "Later", "enabled": true,
+				"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
 		elif sp.mode == "building" and b != null:
 			var def: Dictionary = b.def
 			if sp.pending or sp.at_pick:
@@ -649,6 +651,8 @@ func _commands() -> Array:
 		var el: String = ctl.tower_side().towerEl
 		var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
 		if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
+		var fa: String = ctl.tower_side().towerFa
+		if fa != "": head += "%s Counts as one %s building.\n" % [UI.img("f_" + fa, 16), fa]
 		var part := 1.0
 		if s.cmd != null and ctl.players() == 1:   # what the commander's tower deals now
 			part = Sim.cmdV(s, "towerPart", 1.0)
@@ -656,11 +660,13 @@ func _commands() -> Array:
 		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
 			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
 		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
+		elif tl < int(Sim.C("towerFactionAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick a faction." if tl + 1 == int(Sim.C("towerFactionAt")) else "At level %d, pick a faction." % int(Sim.C("towerFactionAt")))
 		if ctl.can_retune() and out[10] == null:
 			out[10] = {"btn": _named_cmd("TowerElement"), "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "short": "", "enabled": true, "sel": ctl.picking_element(),
 				"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
-				"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower()}
+				"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower("element")}
 		if ctl.needs_element(): out[9].merge({"cap": "Element", "short": "", "enabled": true, "kind": "gold", "sel": ctl.picking_element(), "tip": head + "Pick its element."}, true)
+		elif ctl.needs_faction(): out[9].merge({"cap": "Faction", "short": "", "enabled": true, "kind": "gold", "sel": ctl.picking_faction(), "tip": head + "Pick a faction."}, true)
 		if ctl.sel_unit >= 0 and out[7] == null:   # your cards stay up beside a unit: the ones that beat an enemy are marked
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
@@ -952,7 +958,7 @@ func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" or ctl.looking() else null
 	var u: Dictionary = ctl.unit_info() if st.phase != "over" else {}
-	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else ("damage" if st.phase == "combat" else "none")))
+	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() or ctl.picking_faction() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
 	mid_text.visible = mode != "damage"
 	_damage_refresh()
@@ -976,25 +982,51 @@ func _damage_refresh() -> void:
 	damage.custom_minimum_size.x = 0.0 if fight else UI.px(DamageList.LAST_W)
 	damage.refresh(ctl, shots, pad_mode, not fight)
 
-# the tower's six elements side by side, as boxes that can be pressed too; the card's buttons say what their counts come to
+# the tower's pick, of an element or a faction, as the card and its boxes show it: each choice with its name, icon, command and act
+func tower_picks() -> Array:
+	if ctl.picking_faction(): return ctl.faction_choices().map(func(x): return x.merged({"name": x.fa, "pic": "f_" + x.fa, "cmd": "Faction" + x.fa, "act": func(): ctl.choose_faction(x.fa)}))
+	return ctl.element_choices().map(func(x): return x.merged({"name": x.el, "pic": "e_" + x.el, "cmd": "Element" + x.el, "act": func(): ctl.choose_element(x.el)}))
+
+# the choices side by side, as boxes that can be pressed too; the card's buttons say what their counts come to
+var _boxes := []
 func _tower_refresh() -> void:
-	var picks: Array = ctl.element_choices()
-	if tower_pick.get_child_count() == 0:
+	var picks: Array = tower_picks()
+	var names := picks.map(func(x): return x.name)
+	if _boxes != names:
+		_boxes = names
+		for c in tower_pick.get_children(): tower_pick.remove_child(c); c.queue_free()
 		for x in picks:
-			var b := Button.new(); b.name = "Box" + x.el
+			var b := Button.new(); b.name = "Box" + x.name
 			UI.style_button(b, "chip", 14, Vector4(8, 8, 8, 8))
 			b.focus_mode = Control.FOCUS_NONE       # the keyboard and the controller use the card's buttons
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			b.pressed.connect(func(): ctl.choose_element(x.el))
+			b.pressed.connect(func(): x.act.call())
+			b.mouse_entered.connect(func():
+				if _box_short: for y in tower_picks(): if y.name == x.name: _show_tip_for(b, y.tip))
+			b.mouse_exited.connect(func(): _hide_tip_for(b))
 			var t := UI.rich(14.5, Color("#e6dcc6"), 2); t.name = "Text"
 			t.set_anchors_preset(Control.PRESET_FULL_RECT)
 			t.offset_left = UI.px(10); t.offset_right = -UI.px(10); t.offset_top = UI.px(8); t.offset_bottom = -UI.px(6)
 			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.add_child(t); tower_pick.add_child(b)
+	_box_short = false
+	_box_texts(picks)
+	(func(): _fit_boxes.call_deferred(picks)).call_deferred()   # once the boxes have their size, still before they are drawn
+
+# many choices, or large writing in a small window: each box only names the bonus, and the rest is on hover
+var _box_short := false
+func _fit_boxes(picks: Array) -> void:
+	if _box_short or tower_pick.get_child_count() != picks.size() or not picks.all(func(x): return x.has("short")): return
+	_box_short = tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(14))
+	if _box_short: _box_texts(picks)
+
+func _box_texts(picks: Array) -> void:
 	for i in picks.size():
 		var x: Dictionary = picks[i]
-		(tower_pick.get_child(i).get_node("Text") as RichTextLabel).text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img("e_" + x.el, 20), x.el,
-			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.text]
+		var t: RichTextLabel = tower_pick.get_child(i).get_node("Text")
+		t.offset_left = UI.px(3 if _box_short else 10); t.offset_right = -t.offset_left
+		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
+			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if _box_short else x.text]
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -1112,6 +1144,12 @@ func refresh(_force := false) -> void:
 		if te.visible:
 			te.texture = UI.icon_tex("e_" + st.sides[i].towerEl)
 			ElementTip.put(te, st.sides[i].towerEl, CT.tower_shot(st.sides[i].towerEl))
+		var tf := (tower_you if i == 0 else tower_foe).find_child("Faction", true, false) as TextureRect
+		tf.visible = st.sides[i].towerFa != ""
+		if tf.visible:
+			tf.texture = UI.icon_tex("f_" + st.sides[i].towerFa); tf.mouse_filter = Control.MOUSE_FILTER_PASS
+			tf.tooltip_text = "Counts as one %s building" % st.sides[i].towerFa
+			tf.accessibility_name = st.sides[i].towerFa
 	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()
 	_speed_refresh()

@@ -207,6 +207,9 @@ static func summary(runs: Array) -> Array:
 		var five := all.filter(func(b): return b.tower_lvl >= int(GD.CFG.towerElementAt))
 		out.append("tower upgraded in %.0f%% of battles, to level %d in %.0f%%, of which %.0f%% won: %s" % [100.0 * up.size() / all.size(), int(GD.CFG.towerElementAt), 100.0 * five.size() / all.size(), share(five, won),
 			", ".join(GD.ELEMENTS.map(func(el): return "%s %d" % [el, five.filter(func(b): return b.tower_el == el).size()]))])
+		var three := all.filter(func(b): return b.get("tower_fa", "") != "")
+		if three.size(): out.append("and a faction picked in %.0f%%, of which %.0f%% won: %s" % [100.0 * three.size() / all.size(), share(three, won),
+			", ".join(GD.FACTIONS.map(func(f): return "%s %d" % [f, three.filter(func(b): return b.tower_fa == f).size()]))])
 	out.append_array(elements(all))
 	var saw := runs.filter(func(x): return x.get("aether", [0])[0] > 0)
 	out.append("runs offered an Aether building: %.0f%% (%.0f%% of them won); owning one at the end: %.0f%% (%.0f%% won)" % [share(runs, func(x): return x in saw), share(saw, func(x): return x.result == "won"),
