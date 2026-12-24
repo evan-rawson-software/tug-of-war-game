@@ -1121,6 +1121,7 @@
    "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3},
    "peakEvery": 9,
    "peakFrom": 6,
+   "secondHalfPeak": 1,
    "advTowerHp": 100,
    "advTowerDmg": 0.5,
    "firstHalfIncome": -5,
