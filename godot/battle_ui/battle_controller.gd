@@ -9,6 +9,7 @@
 extends RefCounted
 
 const Sim := preload("res://godot/sim/sim.gd")
+const Coop := preload("res://godot/run/coop.gd")
 const Hud := preload("res://godot/battle_ui/battle_hud.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Look := preload("res://godot/battle_ui/ui_skin.gd")
@@ -706,7 +707,8 @@ func choose_element(el: String) -> bool:
 	changed.emit()
 	return ok
 
-# the six picks: [{el, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, tip}]
+# the six picks: [{el, from, to: your count now and with the tower, on: it switches a step of the bonus on, text, tip,
+# mates: the same three for each partner ({p, from, to, on}), since the team's tower counts for them too}]
 # before round 1 nothing stands yet, so for Ilvane: [{el, brought: how many different ones you bring, on: it is the one now, text, tip}]
 func element_choices() -> Array:
 	var s = side()
@@ -731,7 +733,18 @@ func element_choices() -> Array:
 		tip += "\n" + ElementTip.bb(el)
 		for other in GD.ELEMENTS:   # your Aether buildings move on to this one
 			if then.get(other, 0) < s.counts.get(other, 0): tip += "\n%s %d → %d" % [other, s.counts[other], then.get(other, 0)]
-		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip})
+		var ms := mates(func(m): return [int(m.counts.get(el, 0)), int(Sim.sideCounts(m, el)[el])])
+		for m in ms: tip += "\n[color=%s]%s[/color]  %d → %d" % [Coop.hex(m.p), partner_name(m.p).replace("[", "[lb]"), m.from, m.to] + ("  [color=%s]%s[/color]" % [GOLD_T, i[0]] if m.on else "")
+		out.append({"el": el, "from": n, "to": to, "on": on, "text": CT.tower_shot(el), "tip": tip, "mates": ms})
+	return out
+
+# co-op: what a pick for the team's tower brings each partner to. count(side) gives [now, with it]; on: it switches a step on
+func mates(count: Callable) -> Array:
+	var out := []
+	for p in players():
+		if 2 * p == me: continue
+		var n: Array = count.call(st.sides[2 * p])
+		out.append({"p": p, "from": n[0], "to": n[1], "on": [2, 4, 6].any(func(x): return n[0] < x and n[1] >= x)})
 	return out
 
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
