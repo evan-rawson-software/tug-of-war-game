@@ -11,7 +11,7 @@ const PLAYS := {
 		{"who": "skeleton", "foe": true, "still": true, "x": 1.5, "z": -1.2, "life": 0.6, "spec": {"at": "Light"}}, {"who": "skeleton", "foe": true, "still": true, "x": 1.2, "z": 0.7, "life": 0.6, "dmg": 0.4, "set": {"cd": 0.8}, "spec": {"rng": 3.2, "at": "Light"}},
 		{"who": "skeleton", "foe": true, "still": true, "x": -0.4, "z": 1.7, "life": 0.6, "spec": {"at": "Light"}}]},
 	"a_frost": {"secs": 4.4, "shows": ["lockon"], "cast": [{"who": "me", "x": -3.7, "z": -0.7, "set": {"lockId": 2, "lockN": 4}}, {"who": "dummy", "x": 3.7, "z": 0.7, "life": 3.6}]},
-	"a_frostA": {"secs": 3.4, "shows": [[1, "frozenT"]], "cast": [{"who": "me", "x": -3.4, "z": -0.6, "set": {"lockId": 2, "lockN": 2}}, {"who": "skeleton", "foe": true, "x": 4.4, "z": 0.6, "life": 7, "spec": {"spd": 2.5}}]},
+	"a_frostA": {"secs": 3.4, "shows": [[1, "frozenT"]], "cast": [{"who": "me", "x": -3.4, "z": -0.6, "set": {"lockId": 2, "lockN": 2, "lockRow": 2}}, {"who": "skeleton", "foe": true, "x": 4.4, "z": 0.6, "life": 7, "spec": {"spd": 2.5}}]},
 	# the first one falls; the lock's glow and beam stay strong on the next
 	"a_frostB": {"secs": 4.0, "shows": ["lockon"], "cast": [{"who": "me", "x": -3.7, "z": 0.0, "set": {"lockId": 2, "lockN": 10}}, {"who": "dummy", "x": 2.2, "z": 1.3, "life": 1}, {"who": "dummy", "x": 3.7, "z": -0.9, "life": 3}]},
 	# the same shots at the same two: Strong relay brings both down
