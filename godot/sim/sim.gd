@@ -1673,8 +1673,9 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	if side.spawnTally != null:
 		tally(side.spawnTally, u)
 	if not side.spawnLog.has(u.name):
-		side.spawnLog[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at, "el": u.se}
+		side.spawnLog[u.name] = {"n": 0, "kind": u.kind, "dt": u.dt, "at": u.at, "el": u.se, "air": false}
 	side.spawnLog[u.name].n += 1
+	if canHitAir(u): side.spawnLog[u.name].air = true   # a path or a relic can give it to one building's and not to another's
 	side.sent += 1
 	if fightsAir(u): side.sentAir += 1
 	return u

@@ -91,7 +91,12 @@ func _run() -> void:
 	var told := [0]
 	ses.battle = {"b": 1, "ctl": null, "ready": {}, "away": [false, false], "reqs": [], "ops": [], "seq": 0}
 	ses.view = {"coop": {"names": ["A", "B"]}}
+	var drawn := [0]
+	var count := func(): drawn[0] += 1
+	ctl.changed.connect(count)
 	ses.attach(ctl)
+	ctl.changed.disconnect(count)
+	ok(drawn[0] > 0, "joining the session draws who is there and who left again")
 	ctl.changed.connect(func(): told[0] += 1)
 	ses.battle_team_changed.emit()
 	ok(told[0] == 1, "the screen hears who is ready")

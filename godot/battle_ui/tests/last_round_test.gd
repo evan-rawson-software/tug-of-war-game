@@ -24,6 +24,33 @@ func run() -> bool:
 	await _end(1, 0.6, 0.6, "you 60%, enemy 60%")
 	return true
 
+# out of time, the report still says why, as after any other loss (critic pass 22)
+func _reasons() -> void:
+	var foe = ctl.foe()
+	ctl.side().raw = 1000.0
+	ctl.side().resisted = {"Slashing": 1000.0}
+	var r: Dictionary = ctl.report()
+	ok(r.beat == "Time ran out. Enemy Heavy armor halved your Slashing damage." and r.beat_short == "Out of time against Heavy armor that halved your Slashing damage", "armor, with nothing standing: " + r.beat)
+	foe.gold = 1e6; foe.loadout = [GD.DEF.o_light, GD.DEF.e_frost]
+	ctl.st.phase = "build"
+	var b := {}
+	for d in foe.loadout:
+		for cell in foe.unlocked:
+			if not b.has(d.id): var x = Sim.place(ctl.st, 1, d.id, cell.x, cell.y); if x != null: b[d.id] = x
+	ctl.st.phase = "over"
+	ok(b.size() == 2, "both stand")
+	if b.size() < 2: return
+	b.o_light.dmgDone = 500.0
+	r = ctl.report()
+	ok(r.beat == "Time ran out. Enemy Heavy armor halved your Slashing damage.", "armor: " + r.beat)
+	ctl.side().resisted = {}
+	r = ctl.report()
+	ok(r.beat == "Time ran out. Most of the damage came from Ironhide Stockade, mostly Slashing damage. Heavy armor resists it." and r.beat_short == "Out of time against Ironhide Stockade", "the most damage: " + r.beat)
+	b.e_frost.dmgDone = 900.0
+	for s in ctl.st.sides: s.sent = 10; s.sentAir = 0
+	r = ctl.report()
+	ok(r.beat == "Time ran out. Frostwing Aerie sends flyers. None of your units could hit them." and r.beat_short == "Out of time against flyers that none of your units could hit", "flyers: " + r.beat)
+
 func frames(n := 3) -> void:
 	for i in n: await process_frame
 
@@ -81,5 +108,6 @@ func _end(n: int, you: float, foe: float, said: String) -> void:
 	for l in [hud.banner_sub, hud.round_sub]: ok(l.text == "Tower health: " + said, l.text)
 	ok(not hud.last_chip.visible, "no warning once it's over")
 	var r: Dictionary = ctl.report()
-	ok((r.beat == "") == won and (won or "tower had 75% of its health left, yours 60%" in r.beat), "the report: " + r.beat)
+	ok(r.beat == ("" if won else "Time ran out. The enemy tower had more health left.") and r.beat_short == ("" if won else "Time ran out"), "the report: " + r.beat)
+	if not won: _reasons()
 	await frames(2)

@@ -65,6 +65,46 @@ func skyhook() -> void:
 			if c.place_at(cell): break
 		ok(c.side().placed.size() == 1 and (Match.deals(Match.of_def(c, GD.DEF.o_earth, c.side().placed[0]), crow) > 0) == on, "and once they are placed")
 
+# the list goes by what the enemy units you have seen can do, not by their building's card: Skyhook Charm and the Dawn Cannon's
+# level 4 path let some hit flyers (critic pass 22). A building not seen yet, or a path taken since, says nothing
+func seen() -> void:
+	var crow := {"dt": "Piercing", "at": "Unarmored", "el": null, "fly": true, "air": true}
+	for on in [false, true]:
+		var setup: Dictionary = Ctl.sample_setup(7).duplicate(true)
+		setup.enemy.pool = ["o_earth"]; setup.enemy.opening = []
+		var c = Ctl.new(); c.start(setup, {})
+		var foe = c.foe()
+		if on: foe.rules["skyhook"] = true
+		if foe.placed.is_empty():
+			foe.gold = 1000.0
+			for cell in foe.unlocked:
+				if Sim.place(c.st, 1, "o_earth", cell.x, cell.y) != null: break
+		ok(foe.placed.size() > 0 and c.seen_lines().is_empty(), "a building not seen fighting says nothing")
+		Sim.startRound(c.st)
+		for when in ["on the lane", "once they are gone"]:
+			var l: Array = c.seen_lines()
+			ok(l.size() == 1 and l[0].name == GD.DEF.o_earth.unit.name, "the Grunts are in the list, " + when)
+			ok((Match.deals(Match.of_seen(l[0]), crow) > 0) == on, "enemy Grunts against flyers, Skyhook Charm %s, %s" % [on, when])
+			c.st.units = []
+		foe.rules["skyhook"] = true
+		ok((Match.deals(Match.of_seen(c.seen_lines()[0]), crow) > 0) == on, "and only what has been seen counts")
+	for path in [null, "A", "B"]:   # B is Flak
+		var setup: Dictionary = Ctl.sample_setup(7).duplicate(true)
+		setup.enemy.pool = ["d_light"]; setup.enemy.opening = []
+		var c = Ctl.new(); c.start(setup, {})
+		c.foe().gold = 1000.0
+		for cell in c.foe().unlocked:
+			if c.foe().placed.is_empty(): Sim.place(c.st, 1, "d_light", cell.x, cell.y)
+		c.foe().placed[0].level = 4; c.foe().placed[0].path = path
+		Sim.startRound(c.st)
+		var l: Array = c.seen_lines()
+		ok(l.size() == 1 and Match.of_seen(l[0]).air == (path == "B"), "enemy Dawn Cannon with path %s" % path)
+	# one unit that can among some that can't is enough
+	var c = Ctl.new(); c.start(Ctl.sample_setup(7), {})
+	c.st.units = []; c.foe().spawnLog = {}
+	for air in [false, true, false]: Sim.setTraits(Sim.summon(c.st, 1, "skeleton", 40.0), {"reach": air})
+	ok(c.seen_lines().size() == 1 and Match.of_seen(c.seen_lines()[0]).air, "one that can hit flyers is enough")
+
 # plus is always good for you and green, minus always bad and red, in both columns (Evan, 2026-12-24)
 func signs() -> void:
 	var Lists = load("res://godot/battle_ui/hud_lists.gd")
@@ -113,6 +153,7 @@ func _run() -> void:
 	sums()
 	signs()
 	skyhook()
+	seen()
 	root.size = Vector2i(1920, 1080)
 	var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
 	var ctl = s.ctl; var hud = s.hud

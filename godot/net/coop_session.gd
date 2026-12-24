@@ -361,14 +361,16 @@ func _battle_over(won: bool) -> void:
 		saved_at = []
 	else: _save()
 
-# where the team would be again if the run stopped now: "" (nowhere: nothing is saved), "here", "rewards" (the last battle's), or before this
-# "battle" or "stop"
+# where the team would be again if the run stopped now: "" (nowhere: nothing is saved), "here", "rewards" (the last battle's), before this
+# "battle" or "stop", or "earlier": before the last stop, which wasn't saved because somebody left during it (_stop_done)
 func would_resume() -> String:
 	if view.is_empty() or view.coop.phase == "over" or saved_at.is_empty(): return ""
-	var c: Dictionary = view.coop
-	if c.phase in ["loadout", "battle"]: return "battle"
-	if saved_at == [view.visited.size(), "vote"]: return "here"
-	return "rewards" if saved_at == [view.visited.size(), "prep"] else "stop"
+	var phase: String = view.coop.phase
+	if saved_at[1] == "prep": return "rewards"
+	var since: int = view.visited.size() - int(saved_at[0])
+	if since == 0: return "here"
+	if since > 1 or phase == "vote": return "earlier"
+	return "battle" if phase in ["loadout", "battle"] else "stop"
 
 # leaving: the host's leaving closes the room for everyone; anyone else's part plays on by itself
 func leave() -> void:
@@ -646,6 +648,7 @@ func attach(ctl) -> void:
 	ctl.coop_names = battle_names()
 	ctl.phase_changed.connect(_on_phase)
 	if not battle_team_changed.is_connected(_tell_battle): battle_team_changed.connect(_tell_battle)
+	_tell_battle()   # the first drawing came before this: it showed a teammate who left as still there
 	_pump()
 
 # the battle screen shows who is ready and who left

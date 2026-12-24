@@ -16,7 +16,14 @@ static func _defs(run: Dictionary) -> Array:
 static func _tags(run: Dictionary, extra = null) -> Dictionary:
 	var defs := _defs(run)
 	if extra != null: defs.append(extra)
-	return Sim.tagCounts(defs, Run.tagBonus(run))
+	return _sum(defs, Run.tagBonus(run))
+
+# what these buildings count for once they are yours: the Singing Spire takes the element most of them are of (Run.tune)
+static func _sum(defs: Array, bonus: Dictionary) -> Dictionary:
+	if defs.any(Sim.sings):
+		var most := {"element": Sim.mostElement(defs, bonus)}
+		defs = defs.map(func(d): return d.merged(most, true) if Sim.sings(d) else d)
+	return Sim.tagCounts(defs, bonus)
 
 static func count(run: Dictionary, extra = null) -> Dictionary:
 	var n := {}
@@ -25,7 +32,8 @@ static func count(run: Dictionary, extra = null) -> Dictionary:
 	return n
 
 # what an offered building brings its faction and element to: {tag: [now, with it]} (Kit.badges shows it). An Aether building brings
-# the elements it counts for; and when you own one, a count that moves because the highest element changed is told too
+# the elements it counts for; and a count that moves because the highest element changed, and your Aether buildings or the Singing Spire
+# with it, is told too
 static func brings(run: Dictionary, def: Dictionary) -> Dictionary:
 	var now := _tags(run)
 	var then := _tags(run, def)
@@ -47,7 +55,7 @@ static func relic_brings(run: Dictionary, id: String) -> Dictionary:
 	if r == null or not r.get("tag"): return {}
 	var more := Run.tagBonus(run)
 	more[r.tag] = more.get(r.tag, 0) + 1
-	return _moved(_tags(run), Sim.tagCounts(_defs(run), more), [r.tag])
+	return _moved(_tags(run), _sum(_defs(run), more), [r.tag])
 
 # what giving the building with this key a new faction or element (axis) brings that tag to: [now, then]. For the tag it has now: what it
 # falls to once it becomes `to` instead
@@ -57,11 +65,11 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 		if run.pool[i].key == key:
 			defs[i] = defs[i].duplicate()
 			if to != null: defs[i][axis] = to
-	return [int(_tags(run).get(tag, 0)), int(Sim.tagCounts(defs, Run.tagBonus(run)).get(tag, 0))]
+	return [int(_tags(run).get(tag, 0)), int(_sum(defs, Run.tagBonus(run)).get(tag, 0))]
 
 # what your element counts move to once the building with this key is Aether (the Hollow Star): what it will count for, and every other that moves
 static func star_brings(run: Dictionary, key) -> Dictionary:
-	var then := Sim.tagCounts(run.pool.map(func(p): return Run.defFor(p if p.key != key else Run.starTurned(p))), Run.tagBonus(run))
+	var then := _sum(run.pool.map(func(p): return Run.defFor(p if p.key != key else Run.starTurned(p))), Run.tagBonus(run))
 	return _moved(_tags(run), then, Sim.topElements(then))
 
 # ---------- what a bonus does, in one line (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does") ----------
@@ -75,7 +83,7 @@ static func bonus_name(tag: String, step: int) -> String:
 # n: the count [now, then]. The step it reaches, by name; else, `next`, the one still ahead; "" when there is none.
 static func bonus_line(tag: String, n: Array) -> String:
 	var to := int(n[1])
-	for step in [6, 4, 2]:   # a count can jump by more than one, when your Aether buildings move to it
+	for step in [6, 4, 2]:   # a count can jump by more than one, when your Aether buildings or the Singing Spire move to it
 		if int(n[0]) < step and to >= step: return _line(tag, step, "")
 	for step in [2, 4, 6]:
 		if to < step: return _line(tag, step, "At %d: " % step)
