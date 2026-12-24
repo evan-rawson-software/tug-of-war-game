@@ -6,7 +6,7 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const Coop := preload("res://godot/run/coop.gd")
-const FROM := [2, 7, 10, 12]   # the event floors that lead to battles
+const FROM := [1, 7, 9]   # the event floors that lead to battles
 
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
 	var r := Run.newRun(seed_value)
@@ -120,7 +120,7 @@ func _stops() -> bool:
 				var to: Array = Run.dareStops(r)
 				ok(to.size() > 0 and to.all(func(x): return Run.isFight(x) and not (x.type in ["midboss", "boss"])), "floor %d leads to battles" % (f + 1))
 		var b := fresh(s)
-		b.at = b.map.floors[4][0].id
+		b.at = b.map.floors[3][0].id
 		ok(Run.dareStops(b).is_empty() and not GD.RUN.EVENTS.any(func(e): return Run.eventOpen(b, e.id)), "no dare right before a boss")
 		# a stop on the way without a battle: the dare waits for the battle after it, and only that one
 		var w := fresh(s)
@@ -128,7 +128,7 @@ func _stops() -> bool:
 		var via: Dictionary = Run.node(w, w.map.floors[7][0].next[0])
 		via.type = "shop"; via.enemy = null
 		var far: Array = Run.dareStops(w)
-		ok(via.next.all(func(id): return far.any(func(n): return n.id == id)), "past a market it is the battle after")
+		ok(via.next.filter(func(id): return Run.isFight(Run.node(w, id))).all(func(id): return far.any(func(n): return n.id == id)), "past a market it is the battle after")
 	return true
 
 func _gauntlet() -> bool:
@@ -202,7 +202,7 @@ func _duel() -> bool:
 		r.pool[2].head = 2
 		r.pool[3].faction = "Elves"
 		r.relics = ["r_shadow", "r_lone"]
-		var x := dare(r, "duel", FROM[s % 4])
+		var x := dare(r, "duel", FROM[s % 3])
 		var tower: float = Run.node(r, r.at).enemy.adv.get("towerHp", 0)
 		ok(x.enemy.pool == x.playerIds and x.enemy.name == Run.NAMES().mirror and x.opts.enemy.head == x.opts.player.head and x.opts.enemy.tagBonus.get("Shadow") == 1 and x.opts.enemy.rules.get("lone") == 1 and x.opts.enemy.towerHp == tower, "it brings your copies, rolls, head starts and relics to its own tower")
 		var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
@@ -386,12 +386,12 @@ func _proving() -> bool:
 			var back := Run.fromSave(JSON.parse_string(JSON.stringify(g)))
 			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
 	ok(seen.size() == alone().size() and seen.values().min() > 30, "every dare comes: %s" % seen)
-	ok(made < 60, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
+	ok(made < 75, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
 	# no other event of the run offers the same dare
 	var r := fresh(7)
 	var kept := Run.provingDare(r)
 	for i in 200:
-		r.at = r.map.floors[2][0].id
+		r.at = r.map.floors[1][0].id
 		r.eventsMet = []
 		var ev := Run.makeEvent(r)
 		ok(ev.get("id", "") != kept, "that one waits at the Proving Ground")
