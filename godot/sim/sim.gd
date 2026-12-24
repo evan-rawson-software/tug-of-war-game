@@ -442,6 +442,7 @@ class SideState:
 	var mine: int = 0
 	var towerLvl: int = 0
 	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet); every side of the team has it
+	var towerFa: String = ""   # the faction picked for the tower at level towerFactionAt, the same way
 	var towerHp: float
 	var towerMaxHp: float
 	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
@@ -781,6 +782,7 @@ static func snapshot(side: SideState) -> Dictionary:
 		bl.append(e)
 	var out := {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
 	if side.towerEl != "": out.towerEl = side.towerEl
+	if side.towerFa != "": out.towerFa = side.towerFa
 	return out
 
 static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
@@ -819,6 +821,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed = next
 	side.towerEl = str(snap.get("towerEl", ""))
+	side.towerFa = str(snap.get("towerFa", ""))
 	recount(side)
 	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)):
 		var g = towerGain(side)
@@ -991,10 +994,11 @@ static func topElements(counts: Dictionary) -> Array:
 	for el in GD.ELEMENTS: most = maxi(most, counts.get(el, 0))
 	return GD.ELEMENTS.filter(func(el): return counts.get(el, 0) == most) if most else []
 
-# a side's counts, with its tower as this element ("": none), which counts like one more building
-static func sideCounts(side: SideState, towerEl: String) -> Dictionary:
+# a side's counts, with its tower as this element and this faction ("": none), each counting like one more building
+static func sideCounts(side: SideState, towerEl: String, towerFa := "") -> Dictionary:
 	var more: Dictionary = side.tagBonus.duplicate() if side.tagBonus != null else {}
-	if towerEl != "": more[towerEl] = more.get(towerEl, 0) + 1
+	for tag in [towerEl, towerFa]:
+		if tag != "": more[tag] = more.get(tag, 0) + 1
 	var counts := tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), more)
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
@@ -1018,7 +1022,7 @@ static func towerCounts(side: SideState) -> bool:
 	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.idx != side.team or side.towerLvl >= int(C("towerElementAt")))
 
 static func recount(side: SideState) -> void:
-	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "")
+	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "", side.towerFa)
 	side.counts = counts
 	side.top = topElements(counts)
 	side.levels = {}
@@ -1330,6 +1334,26 @@ static func chooseElement(st: Dictionary, si: int, el) -> bool:
 			s.towerEl = el
 			recount(s)
 	logAct(st, si, ["element", el])
+	return true
+
+# From level towerFactionAt on it also takes a faction (Evan, 2026-12-24: "At tower level 3 you should be able to pick a faction to gain +1 to its bonus"): it counts
+# as one more building of it. Picked like the element, once a battle, for good, by any player of a team and for all of them.
+static func needsFaction(tower: SideState) -> bool:
+	return tower.towerFa == "" and tower.towerLvl >= int(C("towerFactionAt"))
+
+# the factions it can take: those of the buildings its players brought. One more of any other would do nothing
+static func towerFactions(st: Dictionary, team: int) -> Array:
+	return GD.FACTIONS.filter(func(f): return st.sides.any(func(s): return s.team == team and s.loadout.any(func(d): return d.faction == f)))
+
+static func chooseFaction(st: Dictionary, si: int, fa) -> bool:
+	var team: int = st.sides[si].team
+	if st.phase != "build" or not needsFaction(st.sides[team]) or not towerFactions(st, team).has(fa):
+		return false
+	for s in st.sides:
+		if s.team == team:
+			s.towerFa = fa
+			recount(s)
+	logAct(st, si, ["faction", fa])
 	return true
 
 static func towerGain(side: SideState) -> Dictionary:

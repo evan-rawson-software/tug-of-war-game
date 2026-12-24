@@ -16,6 +16,7 @@ const TIPS := [
 	"From round {ot}, all units deal more damage every round.",
 	"Upgrading your tower doesn't heal it.",
 	"Your tower's first upgrade lets you pick its element. It counts as 1 building of that element.",
+	"At Lv 3 your tower also gives +1 to a faction you pick.",
 	"Click any battle on the map to see the enemy.",
 	"Your first reroll in the starting shop is free.",
 	"Elites, markets and the mid-run boss have relics.",

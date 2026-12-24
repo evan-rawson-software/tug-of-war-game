@@ -39,6 +39,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `shotTime` | Seconds a shot is in the air, by the kind of unit that shoots (or the tower). It does nothing until it strikes (Evan, 2026-12-23). The game draws shots with the same numbers. |
 | `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |
 | `towerElementAt` | The tower level that takes an element (Evan, 2026-12-23: the first; it was 5). |
+| `towerFactionAt` | The tower level that takes a faction (Evan, 2026-12-24). |
 | `towerShield`, `towerShieldCap` | An Earth tower's shot gives your unit nearest the target a shield worth this share of the shot, up to this share of the unit's health. |
 | `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
 | `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
