@@ -559,6 +559,7 @@ func _on_returned(p: int) -> void:
 	if not saved_at.is_empty(): room.to(p, {"t": "saved", "at": saved_at})
 	room.to(p, {"t": "speeds", "votes": speed_votes, "on": team_speed})
 	if coop.phase == "battle" and not battle.is_empty() and not battle.done:
+		room.loading(p)
 		room.to(p, {"t": "bstart", "b": battle.b, "setup": battle.setup, "names": coop.names, "away": battle.away, "log": battle.log, "at": _slowest()})
 	else: _caught(p)
 
@@ -584,7 +585,7 @@ func _start_battle() -> void:
 	if s == null: return
 	battle = _new_battle(int(coop.battle), coop.away)
 	battle.setup = s
-	room.say_busy()
+	room.loading()
 	room.all({"t": "bstart", "b": battle.b, "setup": s, "names": coop.names, "away": coop.away})
 	battle_started.emit(s, {"b": battle.b, "p": 0, "names": coop.names.duplicate(), "away": coop.away.duplicate(), "host": true})
 
@@ -592,7 +593,7 @@ func _guest_bstart(m: Dictionary) -> void:
 	battle = _new_battle(int(m.b), m.away)
 	var s: Dictionary = m.setup
 	_register_defs(s)
-	room.say_busy()
+	room.loading()
 	battle.late = m.has("log")
 	if battle.late:
 		battle.ops = m.log

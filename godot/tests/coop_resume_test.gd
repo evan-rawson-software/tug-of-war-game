@@ -242,6 +242,8 @@ func _friend_goes_first() -> void:
 			_choices(here[k])
 			await process_frame
 	here.Sam.leave()
+	ok(await until(func(): return h.held() and here.Ana.held()), "the others are asked")
+	h.agree(true); here.Ana.agree(true)
 	ok(await until(func(): return h.coop.away[1] and h.coop.phase == "vote"), "the game picks for the one who left: %s" % h.coop.phase)
 	ok(h.saved_at == [1, "prep"] and h.would_resume() == "rewards", "but that isn't saved: %s" % [h.saved_at])
 	var id: String = _saved()[0].id
@@ -272,7 +274,7 @@ func _host_drops() -> void:
 	var before := _saved()
 	here.Sam.room.SILENT = 0.5
 	h.process_mode = Node.PROCESS_MODE_DISABLED   # gone, without a goodbye
-	ok(await until(func(): return here.Sam.over) and said.Sam == "Lost the connection to the host. The run is saved on Evan's computer.", "the friend is told: %s" % said.get("Sam", ""))
+	ok(await until(func(): return here.Sam.over) and here.Sam.lost and said.Sam == "Lost the connection to the host.", "the friend is told: %s" % said.get("Sam", ""))
 	ok(_saved()[0].id == before[0].id and _saved()[0].head.floor == 0, "the save is from before the battle")
 	cloud.leave(svc.Evan.get_player_id(), cloud.lobby_of(svc.Evan.get_player_id()))
 	h.over = true

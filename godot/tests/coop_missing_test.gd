@@ -306,9 +306,8 @@ func _stall() -> void:
 	ok(await until(func(): return h.coop.away[1]), "the AI plays")
 	here.Sam.process_mode = Node.PROCESS_MODE_ALWAYS
 	ok(await until(func(): return not h.coop.away[1]) and await until(func(): return here.Sam.view.coop.away == [false, false, false]), "until then")
-	# a copy that is loading says so first
-	here.Sam.room.say_busy()
-	await frames(20)
+	# a copy that is loading a battle gets longer
+	h.room.loading(1)
 	here.Sam.process_mode = Node.PROCESS_MODE_DISABLED
 	await create_timer(1.0).timeout
 	ok(not h.held(), "a copy that is loading a battle isn't missing")

@@ -3,7 +3,7 @@
 # steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
 # host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
 #   hello {name, v, key, steam}, welcome {p}, lobby {names, code, ready, leaders, here, saved}, refused {why, names}, closed, ping, pong, bye, lready {on},
-#   busy, llead {who}: the commander this player leads with ("" until one is picked)
+#   llead {who}: the commander this player leads with ("" until one is picked)
 # After a run the room opens again (again): the lobby then also says who is back in it (back) and which player of that run each one
 # was (was, -1 for someone new).
 # and everything else is passed on through `message` for coop_session.gd.
@@ -13,7 +13,8 @@
 # During a run a player's seat stays theirs (Evan, 2026-12-24: "If a player returns, the ai stops playing for them"): whoever left or lost the
 # connection says hello again and gets it back (`returned`); anyone else is told that the run has started.
 # A player silent for QUIET seconds is reported (`quiet`), and again when they are heard; after SILENT seconds the connection is given
-# up and they count as gone (the guests answer every ping). A copy about to load a battle says it is busy, and is given SILENT seconds then.
+# up and they count as gone (the guests answer every ping). While a battle
+# opens the copies are loading and may not answer (loading): they are given SILENT seconds then.
 extends Node
 
 const Codec := preload("res://godot/net/net_codec.gd")
@@ -38,7 +39,7 @@ const Saves := preload("res://godot/net/coop_saves.gd")
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"
 var PING := 1.0           # seconds between pings
 var QUIET := 5.0          # seconds of silence before the team hears of it
-const BUSY := 12.0        # for this long after a copy said it is busy, only SILENT counts
+const BUSY := 12.0        # for this long after a battle opened, only SILENT counts
 var SILENT := 15.0        # seconds of silence before a player counts as gone (tests make it shorter)
 
 var transport = null
@@ -197,8 +198,6 @@ func _host_packet(peer: int, b: PackedByteArray) -> void:
 			pass
 		"bye":
 			_drop(pl, true)
-		"busy":
-			pl.busy = _now() + int(BUSY * 1000)
 		"agree":
 			pl.agree = bool(m.get("on", false))
 			_lobby()
@@ -369,8 +368,6 @@ func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 		_quiet = false
 		quiet.emit(0, false)
 	match str(m.get("t", "")):
-		"busy":
-			_busy_until = _now() + int(BUSY * 1000)
 		"ping":
 			send({"t": "pong"})
 		"welcome":
@@ -413,10 +410,11 @@ func set_agree(on: bool) -> void:
 		players[0].agree = on; _lobby()
 	else: send({"t": "agree", "on": on})
 
-# this copy is about to load a battle, and may not answer for a moment
-func say_busy() -> void:
-	if is_host: all({"t": "busy"})
-	else: send({"t": "busy"})
+# a battle opens on every copy (or on player p's), which may not answer for a moment
+func loading(p := -1) -> void:
+	_busy_until = _now() + int(BUSY * 1000)
+	for i in players.size():
+		if p < 0 or p == i: players[i].busy = _busy_until
 
 func set_leader(who: String) -> void:
 	if is_host:
