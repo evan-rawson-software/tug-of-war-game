@@ -9,10 +9,11 @@ const Keys := preload("res://godot/battle_ui/keys.gd")
 const GROUPS := [
 	["Camera", [
 		["Move", "{W}{A}{S}{D}, arrows, middle drag", "Right stick"],
+		["Rotate", "Right drag, {ViewLeft} {ViewRight}", "LT + right stick"],
 		["Zoom", "Mouse wheel", ""],
 		["Your base", "{Base}", ""],
 		["The fight", "{Fight}", ""],
-		["Reset", "{ResetView}", ""],
+		["Reset", "{ResetView}", "L3"],
 	]],
 	["Building", [
 		["Pick a building", "1–8, {PrevCard} {NextCard}", "LB RB"],

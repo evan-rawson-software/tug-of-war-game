@@ -162,7 +162,6 @@ func _lay(st: Dictionary) -> void:
 	field.set_lane(lh, x1); camera.set_lane(lh, x1)
 	units.foe_x = x1; fx.scars.foe_x = x1
 	var far: float = maxf(1.0, camera.far_out)   # a bigger lane is looked at from further away: no thicker haze and no lost shadows for that
-	sun.directional_shadow_max_distance = _sun_reach * far
 	var rules: Dictionary = st.get("twists", {})
 	field.set_scorch(float(rules.scorch.half) if rules.has("scorch") else 0.0)
 	# Thick Fog: a pale haze closes in on the lane
@@ -171,7 +170,8 @@ func _lay(st: Dictionary) -> void:
 		env.fog_depth_begin = 28.0 if rules.has("fog") else 70.0
 		env.fog_depth_end = 165.0 if rules.has("fog") else 150.0
 	else: field.style_fog(env, rules.has("fog"))
-	env.fog_depth_begin *= far; env.fog_depth_end *= far
+	_haze = Vector2(env.fog_depth_begin, env.fog_depth_end) * far
+	_further = 0.0; _air()
 	var seed_v := 1
 	if st.get("enemy") != null: seed_v = int(st.enemy.get("seed", 1)) if st.enemy.get("seed") != null else 1
 	field.build_scenery(seed_v if seed_v else 1)
@@ -179,6 +179,16 @@ func _lay(st: Dictionary) -> void:
 # a unit's ability move: its model's `ability` clip once (Warband), else its attack; for the rules' ability signal
 func play_ability(unit_id: int) -> bool:
 	return units.play_ability(unit_id)
+
+# turned, the camera may stand much further off than the haze and the shadows were made for (battle_camera.gd further)
+var _haze := Vector2(70.0, 150.0)
+var _further := 0.0
+func _air() -> void:
+	var k: float = camera.further()
+	if absf(k - _further) < 0.004: return
+	_further = k
+	env.fog_depth_begin = _haze.x * k; env.fog_depth_end = _haze.y * k
+	sun.directional_shadow_max_distance = _sun_reach * maxf(1.0, camera.far_out) * k
 
 func _process(dt: float) -> void:
 	if auto_draw: draw(dt)
@@ -189,6 +199,7 @@ func draw(rdt: float) -> void:
 	_t += rdt
 	var st = state
 	_animate_scenery(rdt)
+	if st != null: _air()
 	if land != "": field.tick(rdt)
 	fx.begin_frame()
 	if st != null:

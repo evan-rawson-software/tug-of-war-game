@@ -565,9 +565,13 @@ static func _holo_for(m: Material) -> Material:
 func ghost_screen(cam: Camera3D) -> Vector2:
 	if _ghost == null or ghost_at.x <= -99: return Vector2.INF
 	var f: Vector2i = ctl.foot(GD.DEF[ctl.sel_card])
-	var p := global_transform * Vector3(_ghost_goal.x, TOP, _ghost_goal.z + f.y / 2.0)
-	if cam.is_position_behind(p): return Vector2.INF
-	return cam.unproject_position(p)
+	var out := Vector2.INF      # the side of it that is lowest on the screen, however the view is turned
+	for q in [Vector3(0, 0, f.y), Vector3(0, 0, -f.y), Vector3(f.x, 0, 0), Vector3(-f.x, 0, 0)]:
+		var p: Vector3 = global_transform * (Vector3(_ghost_goal.x, TOP, _ghost_goal.z) + q / 2.0)
+		if cam.is_position_behind(p): return Vector2.INF
+		var at := cam.unproject_position(p)
+		if out == Vector2.INF or at.y > out.y + 0.5: out = at
+	return out
 
 # the aura (gold) lines: for the ghost what it would touch, for a selection what it touches
 func _draw_links(s, b, gdef, at: Vector2i, f: Vector2i) -> void:

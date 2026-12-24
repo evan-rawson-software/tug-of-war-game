@@ -1,7 +1,8 @@
 # The console's map of the lane (the RTS minimap): the battlefield seen from above, filling its frame, with your base and its
 # buildings, both great towers as they stand (their upgrades, their damage, their life), every unit in its side's colour, a glow where the two
 # armies meet, and the camera's view as a box on the ground. Click or drag on it to move the camera there. Reads the
-# battle and the camera; changes neither but the camera's pan.
+# battle and the camera; changes neither but the camera's pan. The map itself never turns: once the player has turned the view, a
+# compass comes up in its empty corner, its needle the way the usual view looks, and a press on it goes back there.
 #
 # Reading it: yours are round shields, theirs are spearheads, so the side never hangs on colour alone; wings mean it
 # flies; the bigger the body, the bigger the mark; a crown marks a champion and the last boss himself.
@@ -10,10 +11,13 @@
 # units are drawn again on each battle tick, not each frame, all out of one picture (textures/map/marks.svg).
 extends Control
 
+signal usual_pressed          # the compass: back to the usual view
+
 const L := preload("res://godot/battle/battle_lane.gd")
 const Board := preload("res://godot/battle_ui/base_board.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
+const Keys := preload("res://godot/battle_ui/keys.gd")
 const Pictures := preload("res://godot/battle_ui/map_pictures.gd")
 const ICON := preload("res://godot/battle_ui/shaders/map_icon.gdshader")
 const MARKS := preload("res://godot/battle_ui/textures/map/marks.svg")
@@ -35,6 +39,7 @@ var _ground: TextureRect
 var _base: Control            # your buildings
 var _marks: Control           # towers, front, units
 var _box: Control             # the camera's view
+var compass: Button           # shows while the view is turned
 var _towers: Array = []       # a TextureRect a side
 var _drag := false
 var _t := 0.0
@@ -68,6 +73,12 @@ func _ready() -> void:
 		add_child(t); _towers.append(t)
 	_marks = Control.new(); _marks.name = "Marks"; _lay(_marks); _marks.draw.connect(_draw_marks)
 	_box = Control.new(); _box.name = "View"; _lay(_box); _box.draw.connect(_draw_view)
+	compass = Button.new(); compass.name = "Compass"; compass.flat = true; compass.visible = false; compass.focus_mode = Control.FOCUS_NONE
+	compass.tooltip_text = "Usual view (%s)" % Keys.label("ResetView")
+	for s in ["normal", "hover", "pressed"]: compass.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	compass.draw.connect(_draw_compass)
+	compass.pressed.connect(func(): usual_pressed.emit())
+	add_child(compass)
 
 func _lay(c: Control) -> void:
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -97,7 +108,9 @@ func _process(dt: float) -> void:
 		_marks.queue_redraw()
 	if view and view.camera:
 		var seen := [view.camera.global_transform, view.camera.inset, get_viewport_rect().size]
-		if seen != _cam_seen: _cam_seen = seen; _box.queue_redraw()
+		if seen != _cam_seen:
+			_cam_seen = seen; _box.queue_redraw()
+			compass.visible = absf(view.camera._turn) > 0.03; compass.queue_redraw()
 
 # ---------- where things are ----------
 # the ground the map has to show: your base, the road from tower to tower
@@ -134,6 +147,7 @@ func _fit() -> void:
 		t.size = Vector2(h * Pictures.TOWER_PX.x / Pictures.TOWER_PX.y, h)
 		t.position = to_map(_tower_x(i), 0) - Vector2(t.size.x / 2, h * 0.88)
 		(t.material as ShaderMaterial).set_shader_parameter("line", size.y / 172.0 * 1.4)
+	compass.size = Vector2(1, 1) * size.y * 0.26; compass.position = Vector2(1, 1) * size.y * 0.02
 	_seen = ""
 	_clock = -1.0; _cam_seen = []
 
@@ -341,3 +355,14 @@ func _draw_view() -> void:
 		var a := pts[i].move_toward(pts[(i + 3) % 4], 9.0 * e); var b := pts[i].move_toward(pts[(i + 1) % 4], 9.0 * e)
 		_box.draw_polyline(PackedVector2Array([a, pts[i], b]), Color(0.06, 0.03, 0.04, 0.7), 4.4 * e, true)
 		_box.draw_polyline(PackedVector2Array([a, pts[i], b]), Color("#ffe9b0"), 2.2 * e, true)
+
+func _draw_compass() -> void:
+	var e := size.y / 172.0
+	var c := compass.size / 2.0; var r := c.x * 0.82
+	compass.draw_circle(c, r + 2.0 * e, Color("#140c10"), true, -1.0, true)
+	compass.draw_circle(c, r, Color("#4a3626") if compass.is_hovered() else Color("#2b1f1c"), true, -1.0, true)
+	compass.draw_arc(c, r, 0, TAU, 40, Color("#d9a441"), 1.8 * e, true)
+	compass.draw_set_transform(c, view.camera._turn)
+	var up := PackedVector2Array([Vector2(0, -0.74) * r, Vector2(0.27, 0) * r, Vector2(-0.27, 0) * r])
+	var down := PackedVector2Array([Vector2(0, 0.74) * r, Vector2(-0.27, 0) * r, Vector2(0.27, 0) * r])
+	compass.draw_colored_polygon(up, Color("#ffe9b0")); compass.draw_colored_polygon(down, Color("#8a6a48"))

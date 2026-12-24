@@ -1,5 +1,5 @@
 # Pictures of a battlefield (godot/battle/lands/) in the real battle screen, always the same fight:
-#   LAND_RAW=1 godot --path . -s godot/battle/tools/land_shots.gd -- --land painted --out <dir> --do lane,close [--seed 7] [--size 1920x1080]
+#   LAND_RAW=1 godot --path . -s godot/battle/tools/land_shots.gd -- --land painted --out <dir> --do lane,close [--seed 7] [--size 1920x1080] [--turn 180 (degrees)]
 #   --land meadow: the first field. --do: any of lane hud close near far build foe fog scorch safe coop coop4 empty map menu ink, or shots (most of them),
 #   cost (draw calls, triangles, memory, frame time and how long the field takes to build), or serve (stays open and takes orders
 #   from <dir>/cmd, loading the battlefield's files again each time). ink: the Ink Legend sample knights and keep, from --ink <folder with knight.glb and keep.glb>.
@@ -160,6 +160,7 @@ func _shot(s: String) -> void:
 	view.set_access(false, s == "safe")
 	_ink(s == "ink")
 	cam.set_build_view(s == "build", true); cam.reset_view()
+	cam.turn = deg_to_rad(float(_arg("--turn", "0"))); cam.settle_view()
 	match s:
 		"close", "safe": cam.zoom = 0.46; cam.centre_on(Vector3(0.5, 0, 0.6))
 		"ink": cam.zoom = 0.5; cam.centre_on(Vector3(-1.0, 0, 0.0))
