@@ -98,3 +98,7 @@ graphics card or a Steam Deck.**
 - Light copies: a unit up to 5,600 triangles at level 1 and 7,200 at level 10 in its own element (the Ashen Warlord 12,000), a building 6,000 and 8,000. Each is drawn twice.
 - Near the ground a building's body stays on its tiles (5 cm at most); what an element grows may stand out 16 cm, and so may eaves.
 - The scenery of the menu scenes, the picture of the map and the training dummy still have their older look.
+
+## Pictures kept as files
+The title picture (`godot/ui/theme/textures/splash_art.jpg`) and the two bosses' keeps on the run map (`godot/ui/map/boss.png`, `midboss.png`) are taken of
+the ink models by `godot/ink/tools/ink_art.tscn`; `tools/blender/ink/splash.py` draws the title's sky and land behind them.
