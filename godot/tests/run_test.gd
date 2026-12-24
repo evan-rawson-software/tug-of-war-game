@@ -97,8 +97,8 @@ func _maps(first: int, n: int) -> bool:
 				if x.floor > 0: ok(floors[x.floor - 1].any(func(p): return x.id in p.next), "a stop with no way in" + at)
 				if x.get("enemy") == null: continue
 				var e: Dictionary = x.enemy
-				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher")
-				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (2 if x.floor > mid.floor else 1), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
+				# tougher after the mid-run boss (Evan, 2026-12-22: "Yes, make them tougher"; 2026-12-23: "Make them tougher"), the last boss one level less
+				ok((1 if e.adv.peak == null else int(e.adv.peak.level)) == (1 if x.floor <= mid.floor else 2 if x.type == "boss" else 3), "the level the strongest spawner arrives at, floor %d%s" % [x.floor + 1, at])
 				# a little less gold up to the mid-run boss (Evan, 2026-12-23: "Weaken enemies")
 				ok(e.adv.income == (C.firstHalfIncome if x.floor <= mid.floor else 0.0), "the gold it earns a round, floor %d%s" % [x.floor + 1, at])
 				ok(e.pool.size() == e.poolSize, "an enemy with %d buildings, not %d" % [e.pool.size(), e.poolSize])

@@ -62,12 +62,12 @@ const STATUS := [
 	["markT", "Marked", "#ffb04a", "Marked by an Ember Archer: melee hits it harder."],
 	["vulnT", "Sundered", "#9fe4ff", "Armour cracked: takes more damage."],
 	["weakT", "Weakened", "#b07cff", "Rune of Weakness: deals less damage."],
-	["hexT", "Hexed", "#d99cff", "Hexed by a Shade Imp."],
 	["burnT", "Burning", "#ff7a2a", "Takes fire damage over time."],
 	["slowT", "Slowed", "#bfe6ff", "Moves and attacks slower."],
 	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],
 	["frozenT", "Frozen", "#cfeeff", "Frozen solid: can't act."],
 	["stunT", "Stunned", "#fff1a0", "Stunned: can't act."],
+	["dragT", "Hooked", "#e9eef2", "On a Fallen Lancer's chain: can't act."],
 	["dugT", "Tunneling", "#c9a66b", "Underground: can't be hit."],
 	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
 ]
@@ -127,6 +127,7 @@ var tip_txt: RichTextLabel
 var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
+var whose: PanelContainer  # whose base is on show while you look at a partner's: their face and name over the console
 var tower_pick: HBoxContainer   # the tower's six elements, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
@@ -221,6 +222,8 @@ func _build() -> void:
 		var g := Glyph.new(); g.kind = k; return g)
 	root.add_child(scouting)
 	partners = Partners.new(); root.add_child(partners)
+	partners.picked.connect(func(p): ctl.look_at(-1 if ctl.look == p else p))
+	whose = Partners.plate(); root.add_child(whose)
 	for l in [bonuses, scouting, partners]:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 		l.tip_over.connect(func(row): _hide_tip_for(row))
@@ -432,6 +435,8 @@ func _layout() -> void:
 	strip_panel.custom_minimum_size.x = sw
 	strip_panel.size = Vector2(sw, 0); strip_panel.reset_size()
 	strip_panel.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - strip_panel.size.x / 2.0, floor_y - strip_panel.size.y - UI.px(2))
+	whose.reset_size()
+	whose.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - whose.size.x / 2.0, floor_y - whose.size.y - UI.px(4))
 	# the top
 	quit_btn.reset_size(); quit_btn.position = Vector2(m, m)
 	var rp: Control = root.get_node("RoundPlaque")
@@ -457,7 +462,7 @@ func _layout() -> void:
 	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
 	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, twist_chips.position.y + (twist_chips.size.y + UI.px(3) if twist_chips.get_child_count() else 0.0))
 	prompt_lbl.reset_size()
-	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
+	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (whose.position.y if whose.visible else strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
 	var rib: Control = banner.get_node("Ribbon")
 	banner_lbl.reset_size(); banner_sub.reset_size()
 	var bw := maxf(banner_lbl.size.x, banner_sub.size.x) + UI.px(160)
@@ -547,6 +552,7 @@ func _commands() -> Array:
 	var st: Dictionary = ctl.st
 	var s = ctl.side()
 	var phase: String = st.phase
+	if ctl.looking(): return _look_commands(out)
 	if phase == "build":
 		var sp: Dictionary = ctl.strip()
 		var b = ctl.building(ctl.sel_uid)
@@ -575,15 +581,20 @@ func _commands() -> Array:
 				out[0] = {"btn": up, "key": "U", "glyph": "upgrade", "cap": UI.coin(sp.cost, 12), "enabled": sp.can_upgrade,
 					"tip": "[b][color=#f0cf85]Upgrade to level %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()],
 					"act": func(): ctl.upgrade()}
-			var se := _named_cmd("Sell")
-			out[4] = {"btn": se, "key": Keys.label("Sell"), "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
-				"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund: placed this round" if sp.full_refund else ""],
-				"act": func(): ctl.sell()}
+			out[4] = _sell_cmd(sp, def)
+			out[5] = {"btn": _named_cmd("Move"), "key": Keys.label("Move"), "glyph": "move", "cap": "Move", "enabled": true,
+				"tip": "[b][color=#f0cf85]Move %s[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, Keys.label("Move")], "act": func(): ctl.move()}
 			var dx := _named_cmd("Deselect")
 			out[7] = {"btn": dx, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
+		elif sp.mode == "moving":
+			if sp.turnable: out[0] = _turn_cmd()
+			out[4] = _sell_cmd(sp, GD.DEF[ctl.sel_card])
+			out[7] = {"btn": _named_cmd("CancelPlacing"), "key": "Esc", "glyph": "cancel", "cap": "Put back" if sp.home else "Later", "short": "Back" if sp.home else "Later", "enabled": true,
+				"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]" % ("Put it back where it was" if sp.home else "Place it later"), "act": func(): ctl.deselect()}
 		else:
 			var ids: Array = ctl.page_ids()
+			var moving: Array = ctl.held().map(func(b): return b.def.id)
 			var n := 0
 			for id in ids:
 				if n >= 8 or not cards.has(id): break
@@ -604,6 +615,11 @@ func _commands() -> Array:
 				var less: bool = Sim.dealOpen(s)   # Magra's first of the round
 				if less: tipt += "\n[color=#9fe0a0]%d%% less: your first this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
 				if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Wakes in round %d[/color]" % ctl.wakes(def)
+				if id in moving:   # picked up: it only has to be placed again
+					out[n] = {"btn": c.button, "key": key, "cap": "Place", "enabled": true, "kind": "gold", "badge": "Lv%d" % ctl.card_level(id),
+						"tip": "[b][color=#f0cf85]Place %s again[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, key]}
+					n += 1
+					continue
 				if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
 				if hs > 0: tipt += "\n[color=#9fe0a0]Head start: arrives at level %d[/color]" % (1 + hs)
 				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 12), "enabled": true,
@@ -617,10 +633,7 @@ func _commands() -> Array:
 			if sp.mode == "placing":
 				# with the card full, Cancel has no room: pressing the card again, Esc, B or right click does it
 				var free := [n, n + 1] if n <= 6 else ([10, 7] if n == 7 else [10, 10])
-				if sp.turnable:
-					var tb := _named_cmd("Turn")
-					out[free[0]] = {"btn": tb, "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
-						"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
+				if sp.turnable: out[free[0]] = _turn_cmd()
 				var cx := _named_cmd("CancelPlacing")
 				if n < 8 or not sp.turnable: out[free[1] if sp.turnable else free[0]] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
@@ -639,7 +652,7 @@ func _commands() -> Array:
 			head += "%s [b]%s[/b] damage a shot%s\n" % [UI.img("s_dmg", 16), ctl._r1(Sim.towerPower(st, s)), ", two at once" if Sim.cmdV(s, "towerShots") > 1 else ""]
 		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
 			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
-		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]%s at level %d.[/color]" % ["Takes an element" if el == "" else "Counts as %s" % el, int(Sim.C("towerElementAt"))]
+		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
 		if ctl.can_retune() and out[10] == null:
 			out[10] = {"btn": _named_cmd("TowerElement"), "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "short": "", "enabled": true, "sel": ctl.picking_element(),
 				"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
@@ -647,19 +660,11 @@ func _commands() -> Array:
 		if ctl.needs_element(): out[9].merge({"cap": "Element", "short": "", "enabled": true, "kind": "gold", "sel": ctl.picking_element(), "tip": head + "Pick its element."}, true)
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "short": "Fight", "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
-		if ctl.net != null: # co-op: everyone taps Ready, the host starts the round
-			var rc: Array = ctl.net.battle_ready_count()
-			var mine: bool = ctl.net.battle_is_ready()
-			out[11].cap = ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]]
-			out[11].short = "%d/%d" % [rc[0], rc[1]]
-			out[11].kind = "cmd" if mine else "gold"
-			out[11].tip = ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) + \
-				("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready." % st.round
+		if ctl.net != null: out[11] = _ready_cmd()
+		_wait_for_held(out[11])
 	elif phase == "combat" and ctl.net != null:
 		# co-op runs at one speed for everyone
-		var nx0 := _named_cmd("NextUnit")
-		out[4] = {"btn": nx0, "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not st.units.is_empty(),
-			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
+		out[4] = _next_unit_cmd()
 		if ctl.sel_unit >= 0:
 			var cu0 := _named_cmd("CloseUnit")
 			out[7] = {"btn": cu0, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
@@ -680,6 +685,42 @@ func _commands() -> Array:
 			out[7] = {"btn": cu, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.select_unit(-1)}
 	return out
+
+# co-op: everyone taps Ready, the host starts the round
+func _ready_cmd() -> Dictionary:
+	var rc: Array = ctl.net.battle_ready_count()
+	var mine: bool = ctl.net.battle_is_ready()
+	return {"btn": start_btn, "key": "F", "glyph": "start", "cap": ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]], "short": "%d/%d" % [rc[0], rc[1]],
+		"enabled": true, "kind": "cmd" if mine else "gold",
+		"tip": ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) +
+			("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready." % ctl.st.round}
+
+func _next_unit_cmd() -> Dictionary:
+	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
+		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
+
+# while you look at a partner's base there is nothing to build or sell: only the way back, and what the phase always has
+func _look_commands(out: Array) -> Array:
+	var picked: bool = ctl.sel_uid != 0 or ctl.sel_unit >= 0
+	out[7] = {"btn": _named_cmd("LookClose" if picked else "LookBack"), "key": "Esc", "glyph": "cancel", "cap": "Close" if picked else "Back", "enabled": true,
+		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc)[/color]" % ("Deselect" if picked else "Back to your base"),
+		"act": func(): ctl.deselect() if picked else ctl.look_at(-1)}
+	if ctl.st.phase == "combat": out[4] = _next_unit_cmd()
+	elif ctl.net != null: out[11] = _ready_cmd(); _wait_for_held(out[11])
+	return out
+
+# the round waits for the buildings picked up to be moved
+func _wait_for_held(e: Dictionary) -> void:
+	if ctl.held().size(): e.merge({"poor": true, "tip": e.tip.get_slice("\n", 0) + "\n" + ctl.held_line(ctl.held())}, true)
+
+func _turn_cmd() -> Dictionary:
+	return {"btn": _named_cmd("Turn"), "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
+		"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
+
+func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
+	return {"btn": _named_cmd("Sell"), "key": Keys.label("Sell"), "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
+		"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund: placed this round" if sp.full_refund else ""],
+		"act": func(): ctl.sell()}
 
 # the command buttons that are off the card just now: they have no parent, so they are freed by hand
 func _loose() -> Array:
@@ -767,7 +808,7 @@ var _foe := {}   # the enemy pointed at or picked
 # in the base, 0 for none. Returns the enemy pointed at, for the base's own marks
 func match_up(uid: int) -> Dictionary:
 	var c = cards.get(_tip_id.trim_prefix("Card_")) if tip.visible and _tip_id.begins_with("Card_") else null
-	var b = ctl.building(uid if uid else ctl.sel_uid) if c == null else null
+	var b = (ctl.building(uid) if uid else ctl.shown()) if c == null else null
 	var def = null
 	if ctl.is_build(): def = c.def if c != null else (b.def if b != null else GD.DEF.get(ctl.sel_card))
 	scouting.compare(Match.of_def(ctl, def, b) if def != null else {})
@@ -853,7 +894,7 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 # ---------- the console's middle ----------
 func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
-	var def = ctl.info_def() if st.phase == "build" else null
+	var def = ctl.info_def() if st.phase == "build" or ctl.looking() else null
 	var u: Dictionary = ctl.unit_info() if st.phase == "combat" else {}
 	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
@@ -902,7 +943,7 @@ func _tower_refresh() -> void:
 func _details_refresh() -> void:
 	var def = ctl.info_def()
 	if def == null: return
-	var b = ctl.building(ctl.sel_uid)
+	var b = ctl.shown()
 	portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
@@ -914,14 +955,14 @@ func _details_refresh() -> void:
 	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
 	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
 	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
-	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.side().top))
+	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
 	_fill_chips(details_chips, [] if x.picking else x.chips)
 	details_chips.visible = not x.picking and not x.chips.is_empty()
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
 	def = ctl.as_here(def)
-	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px, ctl.side().top) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
+	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px, ctl.shown_side().top) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)
 func _element(e: String, px: float, top: Array) -> String:
@@ -1005,7 +1046,8 @@ func refresh(_force := false) -> void:
 		var h: String = ctl.hint_line(not pad_mode)
 		hint_txt.text = h
 		hint_txt.visible = h != ""
-	strip_panel.visible = build and (strip_txt.visible or hint_txt.visible)
+	strip_panel.visible = build and not ctl.looking() and (strip_txt.visible or hint_txt.visible)
+	Partners.name_plate(whose, ctl)
 	_cmd_refresh()
 	_mid_refresh()
 	for i in 2:
@@ -1024,6 +1066,7 @@ func set_phase_visuals(build: bool) -> void:
 	var over: bool = ctl != null and ctl.st.get("phase") == "over"
 	quit_btn.visible = not over
 	if not build: strip_panel.visible = false
+	if over: whose.visible = false
 	console.visible = not over
 	damage.prepare(ctl, shots)
 	if ctl and not ctl.st.is_empty(): refresh()
@@ -1057,10 +1100,13 @@ func _prompts_refresh() -> void:
 		prompt_lbl.text = ""   # the card's buttons show their keys; Settings > Controls lists them all
 		return
 	var st: Dictionary = ctl.st
-	if st.phase == "build":
-		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] move   [b]A[/b] place or select   [b]Y[/b] turn   [b]B[/b] cancel   [b]☰[/b] start round"
+	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] partner's base"
+	if ctl.looking() and st.phase != "over":
+		prompt_lbl.text = ("[b]LB/RB[/b] next partner   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   [b]B[/b] back" + ("   [b]☰[/b] ready" if st.phase == "build" else "")
+	elif st.phase == "build":
+		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] turn   [b]B[/b] cancel   [b]☰[/b] start round" + mates
 	elif st.phase == "combat":
-		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   [b]RT[/b] speed   [b]Right stick[/b] look"
+		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   %s[b]Right stick[/b] look" % ("[b]RT[/b] speed   " if ctl.net == null else "") + mates
 	else:
 		prompt_lbl.text = ""
 
@@ -1095,7 +1141,7 @@ func frame(dt: float) -> void:
 		if _unit_t <= 0:
 			_unit_t = 0.25
 			var was := _shown
-			var want := "unit" if not ctl.unit_info().is_empty() else "damage"
+			var want := "unit" if not ctl.unit_info().is_empty() else ("details" if ctl.looking() and ctl.sel_uid else "damage")
 			if want != was or want == "unit": _mid_refresh()
 			else: _damage_refresh()
 			_cmd_refresh()
@@ -1310,6 +1356,12 @@ class Glyph extends Control:
 				_line(pts, 2.6 * u, col, ink)
 				var e: Vector2 = pts[pts.size() - 1]
 				_poly(PackedVector2Array([e + Vector2(-5, -2) * u, e + Vector2(3, -4) * u, e + Vector2(1, 4) * u]), col, ink)
+			"move":
+				for a in 4:
+					var d := Vector2.from_angle(a * PI / 2)
+					var q := Vector2(-d.y, d.x)
+					_line(PackedVector2Array([c, c + d * 6 * u]), 2.4 * u, col, ink)
+					_poly(PackedVector2Array([c + d * 10.5 * u, c + (d * 5.5 + q * 4) * u, c + (d * 5.5 - q * 4) * u]), col, ink)
 			"cancel":
 				_line(PackedVector2Array([P.call(-7, -7), P.call(7, 7)]), 3.4 * u, Color("#ff8a70") if not dim else col, ink)
 				_line(PackedVector2Array([P.call(7, -7), P.call(-7, 7)]), 3.4 * u, Color("#ff8a70") if not dim else col, ink)

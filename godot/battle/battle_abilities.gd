@@ -2,7 +2,7 @@
 # when each ability event ('ab' in st.fx) starts, what it draws while it lives (rings rolling out, beams, the harpoon's
 # rope, the breach shell's arc, the sniper's aim line), the unit's own ability move (battle_units.gd play_ability),
 # and the markers its statuses leave on units every frame (a howl's blue glow, consecrated gold, bristling glints,
-# burning, slowed frost, the head markers for challenged, marked, weakened and hexed, stunned stars).
+# burning, slowed frost, the head markers for challenged, marked, weakened and blinded, stunned stars).
 # The demo paints an icon atlas for some markers; here they are coloured glows and sparks from the same batches as the
 # other effects (a look choice of the port). Everything only reads the battle.
 extends RefCounted
@@ -12,10 +12,10 @@ const Sim := preload("res://godot/sim/sim.gd")
 const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth": "#C9A66B", "shadow": "#B9A4E6", "light": "#F2E3A0",
 	"gold": "#ffd76a", "dust": "#c9b08a", "bone": "#efe6d2", "blood": "#ff3b2a", "heal": "#c8ffd0", "drain": "#8fe07a"}
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
-	"lance": 0.35, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
+	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "wake": 0.9, "tremor": 0.7}
-const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail"]
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
@@ -117,9 +117,9 @@ func start(f: Dictionary, units) -> void:
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "wake"]:
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook"]:
 		units.play_ability(int(f.id))
-	if f.get("id") != null: fx.ability_used.emit(int(f.id))
+	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
 	fx.heard.emit(name, s.a)
 	_burst(name, f, s, units)
 
@@ -154,8 +154,10 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			_flying.append({"kind": "breach", "from": A, "to": B, "t": 0.0, "dur": f.get("air", 0.38), "arc": 1.6})
 		"charge":
 			fx.flash(B, Color("#efe6ff"), 2.2, 0.2); fx.sparks(B, Color("#e6f3ff"), 12, 6, 0.35, 0.09, -8, 1); fx.puffs(Vector3(A.x, 0.2, A.z), _c("dust"), 3, 0.5, 0.5, 0.5, 0.4, 0.45)
-		"lance":
-			fx.flash(B, Color("#c9b5f0"), 2.5, 0.2); fx.sparks(B, _c("shadow"), 10, 5, 0.4, 0.1, -9, 0.8); fx.puffs(Vector3(B.x, 0.2, B.z), Color("#3a3340"), 6, 0.7, 0.6, 0.8, 0.3, 0.6)
+		"hook":
+			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 3, 0.5, 0.5, 0.5, 0.3, 0.45)
+		"hooked":  # it lands before him: dust thrown on past the Lancer, stones, a few sparks off the hook
+			fx.puffs(Vector3(A.x, 0.2, A.z), _c("dust"), 12, 0.9, 0.7, 1.1, 0.4, 0.75); fx.sparks(Vector3(A.x, 0.4, A.z), Color("#fff1c8"), 9, 4.5, 0.35, 0.09, -9, 1.0)
 		"spray":
 			var d := Vector3(B.x - A.x, 0, B.z - A.z)
 			if d.length() < 1e-3: d = Vector3(1, 0, 0)
@@ -239,6 +241,12 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, Color("#ff8a3a"), 3, 0.3); fx.sparks(A, Color("#ffd27a"), 16, 6, 0.6, 0.12, -8, 1.2); fx.puffs(A + Vector3(0, 0.6, 0), Color("#e2ddd3"), 8, 0.8, 1.0, 1.0, 1.6, 0.55)
 		"charged":
 			fx.flash(A, Color("#fff3b0"), 1.8, 0.2); fx.sparks(A, Color("#8fe0e4"), 8, 3, 0.4, 0.08, 1, 0.8)
+		"snare":  # it comes down on the road (battle_snares.gd draws it)
+			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 5, 0.5, 0.5, 0.7, 0.3, 0.5); fx.sparks(Vector3(A.x, 0.3, A.z), _c("shadow"), 6, 2, 0.4, 0.08, -2, 0.8)
+		"snap":  # and shuts round its victim
+			fx.snares.snap(f)
+			fx.flash(Vector3(A.x, 0.7, A.z), Color("#f3ecff"), 2.0, 0.14); fx.sparks(Vector3(A.x, 0.5, A.z), Color("#fff1d8"), 14, 5, 0.35, 0.09, -9, 1.2)
+			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 6, 0.6, 0.6, 0.9, 0.4, 0.55)
 		# the commanders' own units (Evan, 2026-12-23: "Build all 4")
 		"song":  # Tower song: the note leaves her; the rings and the falling light are drawn as it lives
 			fx.flash(A + Vector3(0, 0.9, 0), s.col, 1.7, 0.22); fx.sparks(A + Vector3(0, 0.9, 0), s.col, 7, 2.2, 0.6, 0.09, 2.0, 1.4)
@@ -315,12 +323,11 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 		"charge":
 			fx._lightning(A + Vector3(0, 0.3, 0), B, _c("storm"), 0.07, al, int(floor(t * 14)) * 7 + 5)
 			if k < 0.5: fx._lightning(B + Vector3(0.6, 5, -0.4), B, Color("#cfe8ff"), 0.06, al * (1 - k * 2), int(floor(t * 14)) * 3 + 9)
-		"lance":
-			if k < 0.55:
-				var a := al * (1 - k / 0.55)
-				_beam(A, B, 0.34, Color("#6b4fa8"), a * 0.55)
-			var rr := 0.4 + 1.4 * _ease(k)
-			_ring(B.x, B.z, rr, rr, _c("shadow"), (1 - k) * 0.9)
+		"hook":
+			_chain(f, s, units, sdt)
+		"hooked":
+			var rr := 0.5 + 1.3 * _ease(k)
+			_ring(A.x, A.z, rr, rr, _c("dust"), (1 - k) * 0.95)
 		"quake":
 			var R := maxf(1.0, s.r)
 			_ring(A.x, A.z, R * L.SX * _ease(k), R * L.SZ * _ease(k), _c("earth"), (1 - k) * 0.95)
@@ -437,6 +444,38 @@ func _draw(name: String, f: Dictionary, s: Dictionary, k: float, al: float, sdt:
 			var k2 := maxf(0.0, (k - 0.22) / 0.78)
 			if k2 > 0: _ring(A.x, A.z, R * L.SX * 0.8 * _ease(k2), R * L.SZ * 0.75 * _ease(k2), _c("earth"), (1 - k2) * 0.8)
 
+# Chain hook: the hook flies out with the chain swinging behind it, bites, and the chain is hauled in with whoever is on it
+func _chain(f: Dictionary, s: Dictionary, units, sdt: float) -> void:
+	var air := float(f.get("air", 0.2)); var age: float = s.t0 - float(f.t)
+	var me = _live(units, f.get("id")); var it = _live(units, f.get("to"))
+	if me == null or s.has("off"): return
+	var bit := age >= air
+	if bit and not s.has("bit"):
+		s.bit = true
+		if it != null and it.u.dragOn: fx.sparks(Vector3(it.x, units.top_of(it) * 0.5, it.z), Color("#fff1c8"), 10, 5, 0.3, 0.1, -8, 0.8); fx.flash(Vector3(it.x, units.top_of(it) * 0.5, it.z), Color("#f4f7fa"), 1.6, 0.14)
+	if bit and (it == null or not it.u.dragOn): s.off = true; return   # it stands before him, or it fell: the chain is let go
+	var to: Vector3 = Vector3(it.x, units.top_of(it) * 0.5, it.z) if it != null else s.b
+	var from := Vector3(me.x, units.top_of(me) * 0.85, me.z)   # over his shoulder, so his own line doesn't hide it
+	var way := to - from
+	from += Vector3(way.x, 0, way.z).normalized() * 0.45 * me.size
+	var out := clampf(age / air, 0.0, 1.0)
+	var tip := from.lerp(to, out); tip.y += sin(out * PI) * 1.0
+	var d := tip - from; var ln := d.length()
+	if ln < 0.3: return
+	var dir := d / ln
+	var side := dir.cross(Vector3.UP).normalized()
+	var slack := (1.0 - out) * 0.35 + (0.0 if bit else 0.12)
+	var n := maxi(1, int(ln / 0.46))
+	for i in n:
+		# from the hook's end back to his hand, so the links run through his hands and not through whoever is on the hook
+		var at := tip - dir * (0.4 + i * 0.46)
+		if (at - from).dot(dir) < 0.0: break
+		var q := (at - from).length() / ln
+		at += side * sin(q * 9.0 + age * 30.0) * slack * sin(q * PI) + Vector3(0, (0.55 if bit else 0.9) * sin(q * PI) * minf(1.0, ln / 5.0), 0)   # and it runs over the heads between them
+		fx.links.add_xf(Transform3D(Basis(Quaternion(Vector3.UP, dir)) * Basis(Vector3.UP, PI / 2 * (i % 2)) * Basis.from_scale(Vector3(0.68, 0.68, 0.68)), at), Color("#c3ccd4"))
+	fx.hooks.add_xf(Transform3D(Basis(Quaternion(Vector3.UP, dir)).scaled_local(Vector3.ONE * 1.15), tip), Color("#c3ccd4"))
+	if bit and sdt > 0: _puff(Vector3(to.x + (randf() - 0.5) * 0.4, 0.15, to.z + (randf() - 0.5) * 0.5), Vector3(0, 0.6, 0), 0.6, 0.35, 0.95, _c("dust"), 0.7)
+
 # the flying parts of harpoon, breach and snipe
 func _step_flying(sdt: float) -> void:
 	var keep := []
@@ -535,13 +574,12 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 			for i in 3:
 				var a := t * (2.0 if fx.calm else 5.0) + i / 3.0 * TAU
 				_glow(Vector3(r.x + cos(a) * 0.5 * size, top + 0.15 + sin(a * 2) * 0.05, r.z + sin(a) * 0.35 * size), 0.42, Color("#fff1a0"), 1.0)
-		# head markers side by side: challenged, marked, weakened, blinded, hexed
+		# head markers side by side: challenged, marked, weakened, blinded
 		var heads := []
 		if u.tauntT > 0: heads.append([Color("#9FD8F5"), u.tauntT])
 		if u.markT > 0: heads.append([Color("#ffb04a"), u.markT])
 		if u.weakT > 0: heads.append([Color("#b07cff"), u.weakT])
 		if u.blindT > 0: heads.append([Color("#8d8a9c"), u.blindT])
-		if u.hexT > 0: heads.append([Color("#d99cff"), u.hexT])
 		if heads.size():
 			var y := top + (0.95 if u.stunT > 0 else 0.75) + sin(t * 3 + ph) * 0.05
 			for i in heads.size():

@@ -23,6 +23,7 @@ const GROUPS := [
 		["Cancel", "Right-click, {Cancel}", "B"],
 		["Upgrade", "{Upgrade}", ""],
 		["Path A, path B", "{PathA}, {PathB}", ""],
+		["Move", "{Move}", "X"],
 		["Sell", "{Sell}", ""],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],
 		["Tower's element (Ilvane)", "{TowerElement}", ""],
@@ -32,6 +33,9 @@ const GROUPS := [
 		["Speed", "1 2 4, {Speed}", "RT"],
 		["Next unit", "{NextUnit}", "X"],
 		["Damage, taken, healed", "{DamageList}", "Y"],
+	]],
+	["Co-op", [
+		["A partner's base", "{Partner}", "R3"],
 	]],
 	["Menus", [
 		["Back, menu", "{Cancel}", "B"],

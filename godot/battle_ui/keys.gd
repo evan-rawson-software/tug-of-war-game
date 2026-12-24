@@ -4,13 +4,13 @@
 extends RefCounted
 
 const KEY := {
-	"Upgrade": KEY_U, "PathA": KEY_Z, "PathB": KEY_C, "Sell": KEY_DELETE, "GoldMine": KEY_G, "TowerUpgrade": KEY_T, "TowerElement": KEY_V,
+	"Upgrade": KEY_U, "PathA": KEY_Z, "PathB": KEY_C, "Sell": KEY_DELETE, "Move": KEY_M, "GoldMine": KEY_G, "TowerUpgrade": KEY_T, "TowerElement": KEY_V,
 	"Turn": KEY_R, "StartRound": KEY_F, "PrevCard": KEY_Q, "NextCard": KEY_E, "Cancel": KEY_ESCAPE,
-	"Speed": KEY_T, "NextUnit": KEY_X, "DamageList": KEY_V, "Base": KEY_H, "Fight": KEY_SPACE, "ResetView": KEY_HOME,
+	"Speed": KEY_T, "NextUnit": KEY_X, "DamageList": KEY_V, "Base": KEY_H, "Fight": KEY_SPACE, "Partner": KEY_P, "ResetView": KEY_HOME,
 }
 const SHORT := {KEY_DELETE: "Del", KEY_ESCAPE: "Esc", KEY_SPACE: "Space", KEY_HOME: "Home"}
 # the build phase's command-card keys: pressing one presses that button
-const COMMANDS := {KEY_U: "Upgrade", KEY_Z: "PathA", KEY_C: "PathB", KEY_DELETE: "Sell", KEY_BACKSPACE: "Sell", KEY_G: "GoldMine", KEY_T: "TowerUpgrade", KEY_V: "TowerElement"}
+const COMMANDS := {KEY_U: "Upgrade", KEY_Z: "PathA", KEY_C: "PathB", KEY_DELETE: "Sell", KEY_BACKSPACE: "Sell", KEY_M: "Move", KEY_G: "GoldMine", KEY_T: "TowerUpgrade", KEY_V: "TowerElement"}
 const ARROWS := {KEY_UP: Vector2i(0, -1), KEY_DOWN: Vector2i(0, 1), KEY_LEFT: Vector2i(-1, 0), KEY_RIGHT: Vector2i(1, 0)}
 
 # the key an event is for, by position (a made-up event without one: its letter)

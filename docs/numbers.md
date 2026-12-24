@@ -38,7 +38,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `rangeGap` | The tower outranges every unit (Evan, first playtest): whatever raises a unit's range, it stops this far short of the tower's. |
 | `shotTime` | Seconds a shot is in the air, by the kind of unit that shoots (or the tower). It does nothing until it strikes (Evan, 2026-12-23). The game draws shots with the same numbers. |
 | `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |
-| `towerElementAt` | The tower level that takes an element (Evan, 2026-12-22: 5). |
+| `towerElementAt` | The tower level that takes an element (Evan, 2026-12-23: the first; it was 5). |
 | `towerShield`, `towerShieldCap` | An Earth tower's shot gives your unit nearest the target a shield worth this share of the shot, up to this share of the unit's health. |
 | `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
 | `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
@@ -78,11 +78,13 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `packR`, `howlEvery`, `howlTime` | Howl's reach, wait and length. |
 | `bristleEvery`, `bristleTime` | Bristle's wait and length. |
 | `challengeEvery`, `challengeTime`, `challengeR` | Challenge's wait and length, and the reach it adds to the Knight's. |
-| `hexTime`, `quakeR`, `spearsKnock` | Hex's length, Quake's reach, how far Set spears knocks back. |
+| `quakeR`, `spearsKnock` | Quake's reach, how far Set spears knocks back. |
+| `snareNear`, `snareR`, `snareHold`, `snareGap`, `snareMax`, `snareWideR` | Snare: how near an enemy must be before an Imp lays it, how near one must step to spring it, the seconds it holds, how far apart a team's snares lie, how many each player has at most, and Wide snares' reach. A snare's damage is the Imp's damage times its `snare` trait. |
 | `zoneDps`, `zoneR` | Burning and poisoned ground: damage a second as a share of the unit's, and its reach. |
 | `harpoonEvery`, `breachEvery` | Every how many javelins at a flyer, and shells at the tower, is a special one. |
 | `feastR`, `stompR`, `stompEvery` | The Bone Colossus's feast and the Greater Demon's stomp: reach, and the stomp's wait. |
 | `trailGap`, `trailR`, `trailTime`, `trailDps` | Ember trail: metres between patches, their reach, seconds and damage a second. |
+| `hookR`, `hookMin`, `hookAir`, `hookTime`, `hookHold` | Chain hook: how far the Fallen Lancer throws it and how near is too near, seconds until it bites, seconds to drag its catch in, and how long he goes for that one whoever is nearer. |
 | `digNear`, `digTime`, `digPast` | Tunnel: how near the enemy front it digs in, seconds underground, how far behind it comes up. |
 | `mobCap`, `lockStep`, `lockMax` | Mob counts at most this many other crows; Lock on's damage for each shot in a row, and the most shots that count. |
 | `trampleSmall`, `trampleSpd`, `trampleSlow` | Trample: the share of the Rimehorn's health below which an enemy is small, its speed meanwhile, seconds slowed. |
@@ -112,6 +114,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `stages` | Normal enemies by floor: buildings in their pool, how many rounds late the AI reacts (`delay`), how often it errs (`mistake`), and the level its buildings arrive at (Evan, 2026-12-19: "Level 1 start"). |
 | `elite`, `midboss`, `boss` | The same for the big fights; `extraSteps` adds floors' worth of tower strength, `maxElements` keeps their elements few, `early` holds what differs for elites before the mid-run boss, `goldChoices` is the mid-run boss's prize. |
 | `peakEvery`, `peakFrom` | The enemy's strongest spawner gains a level every so many floors, from this floor on (Evan, ninth playtest). Now one level, from the first floor after the mid-run boss to the end of the run (Evan, 2026-12-22: "Yes, make them tougher"); `peakFrom` counts from 0 and leaves out rest site floors. |
+| `secondHalfPeak` | How many levels more that spawner arrives with in every ordinary and elite fight after the mid-run boss, not at the last boss (Evan, 2026-12-23: "Make them tougher"). |
 | `advTowerHp`, `advTowerDmg` | What enemy towers gain each floor. |
 | `firstHalfIncome` | Gold a round every enemy up to and with the mid-run boss earns more or, below 0, less (Evan, 2026-12-23: "Weaken enemies"). |
 | `startCrowns`, `startStock`, `startRerolls` | The starting shop: 160 crowns, 8 buildings, a free reroll. Crowns left over stay with you (Evan). |

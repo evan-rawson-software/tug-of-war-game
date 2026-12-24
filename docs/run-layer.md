@@ -54,7 +54,7 @@ Four, chosen before a run beside the difficulty (`godot/ui/screens/commander.gd`
 |---|---|---|---|---|
 | Magra Thousand-Tents | The first building placed each round costs 25% less, upgrades 35% more | Mustering Field: a Clansman for every 2 buildings in the base, up to 5 | 10 less damage, 2 more for each building in the base | 21 tiles across the whole width, 4 more a round |
 | Ser Odrane | Buildings arrive a level higher | Champion's Dais (aura): the strongest spawner it touches sends one champion with the health and damage of its whole group | Shoots two enemies, each for 25% less | 15 tiles, 2 more a round, 25 at most |
-| Ilvane Towersong | At each market one building's element can be changed, for 40 crowns | Singing Spire: every 8th hit calls a tower shot onto the same enemy; always of the tower's element | Has the element she brings most of from round 1 (another can be picked until that round starts), counts as a building of it from level 5; 1,500 less life | A star of 25 tiles, 3 more a round |
+| Ilvane Towersong | At each market one building's element can be changed, for 40 crowns | Singing Spire: every 8th hit calls a tower shot onto the same enemy; always of the tower's element | Has the element she brings most of from round 1 (another can be picked until that round starts), counts as a building of it from its first upgrade; 1,500 less life | A star of 25 tiles, 3 more a round |
 | Hadrum the Patient | Income starts 15 lower and grows by 10 a round instead of 5 | Titan's Cradle: a Stone Titan every 3rd round, each 30% stronger | 1,000 more life, a third less damage | Two halls of 12 tiles with rock between, dug out 3 a round |
 
 - `run.commander` is the id; runs from before there were any, and training runs, have none and play as they did. The starting shop has 120 crowns instead of 160, because the building is already in the inventory (140 for Magra, who loses half her first fights, and the full 160 for Odrane, whose Dais sends no units). It may be sold, and is never offered again.
@@ -189,6 +189,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `rerollBase`, `rerollStep` | 10, +5 | First reroll at a market, and the rise for each later one there; the next market starts at 10 again |
 | `stages[].startLevel`, `boss.startLevel` | 1 everywhere | Level each enemy building arrives at (Evan, 2026-12-19: "Level 1 start"; late enemies and the boss were at 2) |
 | `peakFrom`, `peakEvery` | 6, 9 (were 13, 2) | First floor (counted from 0, camp floors not counted) where the enemy's strongest spawner gains an extra level, and how many floors until the next (owner's decision). 6 is the first floor after the mid-run boss, and 9 is past the end of a run, so every enemy from there on, the last boss included, has it at level 2 (Evan, 2026-12-22, after critic pass 15: "Yes, make them tougher"). Before that only the last battle floor and the boss had it ("Ease the ramp", 2026-12-19) |
+| `secondHalfPeak` | 1 | Levels on top of that for the strongest spawner of every ordinary and elite enemy after the mid-run boss, so it arrives at level 3; the last boss keeps level 2 (Evan, 2026-12-23, after critic pass 19: "Make them tougher") |
 | `firstShopCheap` | 20 | Price of each cheap Bronze building in the first market of a run (owner's decision after the ninth playtest) |
 | `CFG.loneN`, `CFG.loneEvery` | 1, 3 | Rule relics: Lone Banner extra units and how often (every 3rd round) (owner's decision; the numbers are placeholders) |
 | `CFG.pennantStep` | 0.04 | Mixed Ranks Pennant: extra damage per kind of spawner placed (owner's decision: "Mixed Ranks Pennant"; placeholder) |
@@ -229,8 +230,8 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
 | `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
-| The shared tower's element at level 5 | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
-| Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready; each partner's row under the gold shows a tick |
+| The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
+| Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready and has no building picked up to be moved (picking one up takes your Ready back); each partner's row under the gold shows a tick |
 | Ties in the vote | Host's pick, else the lowest stop | When the host's stop is not among the tied ones, the first tied stop on the map wins |
 | A player who leaves | Plays on by itself | The enemy's own brain (`Sim.aiBuildOne`) builds their base as each round starts, with their buildings and their gold; the shared tower stays the others' to upgrade. At run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), vote with the host and bring every building they own |
 | Rejoining | Not possible | A player who leaves can't come back into that run |

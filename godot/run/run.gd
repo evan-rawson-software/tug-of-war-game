@@ -702,6 +702,7 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var steps: int = f + int(Sim.orf(st.get("extraSteps"), 0.0))
 	var startLevel: int = int(st.startLevel) if Sim.truthy(st.get("startLevel")) else int(Sim.orf(_stage_for(f).get("startLevel"), 1.0))
 	var peakLv: int = 1 + int(floorf(float(f - int(C.peakFrom)) / float(C.peakEvery))) if f >= int(C.peakFrom) else 0
+	if node.type != "boss" and int(node.floor) > C.floorPlan.find("midboss"): peakLv += int(C.secondHalfPeak)
 	var sortedSp = Sim.ssort(spawners, func(a, b):
 		var d = spawnerPower(BASE(b)) - spawnerPower(BASE(a))
 		if d != 0:

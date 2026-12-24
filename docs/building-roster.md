@@ -5,8 +5,8 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 ## Placeholders for every battle
 - Round length 20 seconds. Starting gold 150. Base income 40 in round 1, growing by 5 every round.
 - Gold mine: +15 gold a round per level, up to level 8; upgrade costs 60 then +30 per level.
-- Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 20 then +10 per level, up to level 6.
-- The tower's element, picked at level 5: it counts as one building of that element, and its shots carry the effect. Fire: Shots splash 30% damage to up to 2 enemies beside the target. Frost: Shots slow the target by 30%. Storm: Shots have a 25% chance to arc to 2 more enemies. Earth: Shots shield your unit nearest the target. Shadow: Shots make the target miss 50% of its attacks. Light: Shots heal your most hurt unit near the tower.
+- Tower: 4000 life, 30 damage every 0.7 seconds, range 28. Upgrade: +600 life and +10 damage for the first level, each later level giving 70% of the one before; costs 40 a level, up to level 6.
+- The tower's element, picked at level 1: it counts as one building of that element, and its shots carry the effect. Fire: Shots splash 30% damage to up to 2 enemies beside the target. Frost: Shots slow the target by 30%. Storm: Shots have a 25% chance to arc to 2 more enemies. Earth: Shots shield your unit nearest the target. Shadow: Shots make the target miss 50% of its attacks. Light: Shots heal your most hurt unit near the tower.
 - Structure armor: Siege deals 150% to towers, everything else 100%.
 - Lane: 100 long and 14 wide. Units have body size and cannot overlap on the same layer (ground or air).
 - Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
@@ -250,15 +250,15 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 100, damage 14 every 0.8s, range 2.5, speed 8.5.
-- Ability: Hex: enemies hit deal 10% less damage for 3 seconds.
-- Path A, Shadow step: Imps blink behind the enemy front line once the lines meet. Does not grow.
+- Ability: Snare: each Imp lays a snare a round. It hurts the first ground enemy to step in and holds it for 1.5 seconds. Up to 6 stay on the road.
+- Path A, Wide snares: A snare catches up to 3 enemies around it. Does not grow.
 - Path B, Soul feast: An Imp heals 20% of its health when an enemy dies near it. Grows 25% of 0.2 per level after 4.
 
 **Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 60 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
-- Ability: Lance charge: its first attack deals 50% more damage.
-- Path A, Second charge: The lance charge comes back every 6 seconds. Grows 25% of 6 per level after 4.
-- Path B, Fallen wings: The Lancer flies over the front line to charge the back line. Does not grow.
+- Ability: Chain hook: once a round, when the front lines have met, drags the strongest ranged unit, caster or siege within 16 m to its feet. Bosses can't be dragged.
+- Path A, Second throw: The hook comes back every 8 seconds. Grows 25% of 8 per level after 4.
+- Path B, Hard landing: Whoever it drags in is stunned for 1.5 seconds. Grows 25% of 1.5 per level after 4.
 
 ## Beastkin
 

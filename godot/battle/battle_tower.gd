@@ -400,7 +400,7 @@ func update(sd, rdt: float, t: float, fx) -> void:
 	var n := int(sd.towerLvl)
 	_studs.visible = n > 0 and st < FALLEN
 	_studs.multimesh.visible_instance_count = mini(n, 6)
-	var el = Looks.ECOL.get(sd.towerEl)      # the element it took at level 5
+	var el = Looks.ECOL.get(sd.towerEl)      # the element it took with its first upgrade
 	if el != element_col: set_element(el)
 	# moving
 	_shake = maxf(0.0, _shake - rdt)
