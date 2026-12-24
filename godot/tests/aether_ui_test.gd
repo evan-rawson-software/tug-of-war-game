@@ -181,7 +181,12 @@ func _screens() -> void:
 	ok(said(box) == ["Fire 3 → 4", "Earth 1 → 0"], "the counts that move: %s" % [said(box)])
 	ok(nodes(box).any(func(n): return n is RichTextLabel and n.text.contains("All your units")), "and the bonus at 4")
 	var hp: float = GD.DEF.o_earth.unit.hp
-	ok(nodes(box).any(func(n): return n is RichTextLabel and "Health %d → %d" % [roundi(hp * 1.15), roundi(hp * (115 - Run.starCost()) / 100.0)] in n.get_parsed_text()), "and the health it costs")
+	var deal := func() -> Array: return nodes(main.screen._shelf.inspector).filter(func(n): return n.name == "Deal")[0].get_children()
+	var terms: Array = deal.call()
+	ok(terms.map(func(l): return l.text) == ["Health %d → %d" % [roundi(hp * 1.15), roundi(hp * (115 - Run.starCost()) / 100.0)], "+10% damage against all"], "what it costs and what it gains: %s" % [terms.map(func(l): return l.text)])
+	ok(terms[0].get_theme_font_size("font_size") == terms[1].get_theme_font_size("font_size") and terms[0].get_theme_color("font_color").r > 0.6 and terms[1].get_theme_color("font_color").g > 0.4, "one as big as the other, in red and green")
+	ok(is_equal_approx(terms[0].global_position.y, terms[1].global_position.y), "side by side")
+	ok("\n".join(words(box)).count("against all") == 1 and "Counts as" in words(box), "the gain is said once: %s" % [words(box)])
 	s._shelf.select(0, true)
 	await process_frame
 	await process_frame
@@ -193,7 +198,8 @@ func _screens() -> void:
 	main.screen._shelf.select(4, true)
 	await process_frame
 	await process_frame
-	ok(nodes(main.screen._shelf.inspector).any(func(n): return n is RichTextLabel and "Damage +15%% → +%s" % Kit.CT.pct1(0.15 * (1 - Run.starCost() / 200.0)) in n.get_parsed_text()), "an aura says what it loses of its effect")
+	ok(deal.call().map(func(l): return l.text) == ["Damage +15%% → +%s" % Kit.CT.pct1(0.15 * (1 - Run.starCost() / 200.0))], "an aura says what it loses of its effect, and claims no damage: it hits nobody")
+	ok(not nodes(main.screen._shelf.inspector).any(func(n): return n is Label and "against all" in n.text), "nor does its sheet")
 	r.pool = was
 	r.event = null
 

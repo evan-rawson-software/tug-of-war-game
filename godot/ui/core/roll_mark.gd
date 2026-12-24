@@ -61,6 +61,37 @@ static func pips(r: int, px := 7.0) -> Control:
 static func title(roll) -> String:
 	return str(Run.CFG().rollRanks[Run.rollRank(roll)].name) + " roll"
 
+# ---------- the word (Evan, 2026-12-24: "Yes, show the word") ----------
+# its colour is the frame's own, so it is written on something dark: the battle's panels, or the tag below on parchment
+static func word(r: int) -> String: return str(Run.CFG().rollRanks[r].name)
+
+static func word_bb(r: int) -> String:
+	var w := word(r)
+	if r != HOLO: return "[b][color=#%s]%s[/color][/b]" % [COLS[r].to_html(false), w]
+	var out := ""
+	for i in w.length(): out += "[color=#%s]%s[/color]" % [Color.from_hsv(0.92 - 0.85 * i / float(w.length()), 0.5, 1.0).to_html(false), w[i]]
+	return "[b]%s[/b]" % out
+
+static func tag(r: int, px := 20) -> PanelContainer:
+	var l := RichTextLabel.new()
+	l.bbcode_enabled = true; l.fit_content = true; l.scroll_active = false
+	l.autowrap_mode = TextServer.AUTOWRAP_OFF
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.add_theme_font_override("bold_font", preload("res://godot/ui/theme/ui_theme.gd").font("body_bold"))
+	l.add_theme_font_size_override("bold_font_size", px); l.add_theme_font_size_override("normal_font_size", px)
+	l.text = word_bb(r)
+	var box := StyleBoxFlat.new()
+	box.bg_color = Color(0.09, 0.06, 0.05)
+	box.set_corner_radius_all(int(px * 0.35))
+	box.content_margin_left = px * 0.45; box.content_margin_right = px * 0.45
+	var p := PanelContainer.new()
+	p.name = "RollWord"
+	p.add_theme_stylebox_override("panel", box)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER; p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.add_child(l)
+	return p
+
 # holographic: the colours drift slowly round, and stand still with Calm effects on
 func _process(dt: float) -> void:
 	var gs := get_tree().root.get_node_or_null("GameSettings")

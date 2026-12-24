@@ -62,7 +62,7 @@ func _one(e: Dictionary, from: Array, to: Array, climb: Array) -> Control:
 	v.add_child(Kit.label(now.name, "InkHeading", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var a := Run.rollRank(from)
 	var b := Run.rollRank(to)
-	v.add_child(_pair(null, RollMark.pips(a, 11), RollMark.pips(b, 11), ""))
+	v.add_child(_pair(null, RollMark.tag(a, 24), RollMark.tag(b, 24), ""))
 	var L: int = main.starts_at(e)
 	if now.get("unit") != null:
 		var u0 := Sim.arrivalUnit(was.unit, L)
