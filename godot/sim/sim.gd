@@ -89,6 +89,8 @@ class Unit:
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
 	var tt: float = 0.0
+	var foeBy: Unit = null       # who last shot it from range, and how many seconds more it remembers (see answer())
+	var foeT: float = 0.0
 	var struck := Vector3.ZERO   # where its last attack went, for what draws the battle: (pos, lat, 0 on the ground, 1 a flyer or 2 the tower)
 	# unit abilities: statuses (Challenge taunt, Howl, Bristle spikes, consecrated ground) and each ability's timers and counts
 	var tauntT: float = 0.0
@@ -154,6 +156,7 @@ class Unit:
 	var trSkyScreen: bool = false
 	var trGuard: bool = false
 	var trAir: bool = false          # reach or flak
+	var trFightsAir: bool = false    # fightsAir(), worked out once
 	var trSlow: bool = false         # a trait that quick() doesn't cover: this unit always takes tick()'s full path
 	var trExt: bool = false          # may look further than its range for a target (see pickTarget)
 	var trLure: bool = false
@@ -163,6 +166,7 @@ class Unit:
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
 	# than u.field does from outside. Same order and arithmetic as the code it replaced in tick().
 	func countDown(dt: float) -> void:
+		if foeT > 0: foeT -= dt
 		if hit > 0: hit -= dt
 		elif hit < 0: hit = minf(0, hit + dt)
 		if markT > 0: markT -= dt
@@ -212,7 +216,7 @@ class Unit:
 		tt = tt - dt
 		if tg == null or tg.dead or tg.cloaked or tt <= 0:
 			var acq := maxf(rng + 10 if trExt else rng, 9)
-			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0:
+			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0 or foeT > 0:
 				return 4
 			tg = null
 			tt = 0.15
@@ -224,6 +228,16 @@ class Unit:
 		var touch := rad + e.rad + 0.1
 		return rng if rng > touch else touch
 
+	# whether this enemy can't fight back: it doesn't reach flyers, or the unit is still cloaked. A pinned flyer is on the ground
+	func safeFrom(e: Unit) -> bool:
+		return cloaked or (flying and pinT <= 0 and not e.trFightsAir)
+
+	# whether it leaves this enemy be rather than turn round for it: one that can't fight back and is behind it. It strikes it while it is
+	# in reach, but never goes back down the lane after it. Diving flyers do turn for a siege unit
+	# (the enemy's back line is what they dive for), and whoever is challenged goes for the Knight
+	func letsGo(e: Unit) -> bool:
+		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee")
+
 	func act(dt: float, elves: int, swift: float, L: float) -> int:
 		var f := (1 - slowP if slowT > 0 else 1.0) * (swift if elves >= 4 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
 		cd -= dt * f
@@ -233,9 +247,13 @@ class Unit:
 			var d := sqrt(dx * dx + dy * dy)
 			if d <= rng or d <= reachOf(tg):
 				return 2 if cd <= 0 else 1
-			var k := spd * f * dt / d
-			pos += dx * k
-			lat += dy * k
+			if (flying or cloaked) and letsGo(tg):
+				tg = null
+				pos += (1 if side == 0 else -1) * spd * f * dt
+			else:
+				var k := spd * f * dt / d
+				pos += dx * k
+				lat += dy * k
 		elif absf((L if side == 0 else 0.0) - pos) <= rng:
 			return 3 if cd <= 0 else 1
 		else:
@@ -1618,6 +1636,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trSkyScreen = truthy(t.get("skyScreen"))
 	u.trGuard = truthy(t.get("guard"))
 	u.trAir = truthy(t.get("reach")) or truthy(t.get("flak"))
+	u.trFightsAir = fightsAir(u)
 	u.trLure = truthy(t.get("lure"))
 	u.trTrample = truthy(t.get("trample"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
@@ -2365,6 +2384,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 
 # a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
 static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:
+	if u.rng > 4: answer(tgt, u)
 	if b.is_empty(): b = blow(st, u, tgt)
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
@@ -2639,6 +2659,18 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	u.atk += 1
 	u.ramp += 1
 
+# A shot from range tells a unit who shot it, for foeTime seconds: with nothing in reach that can hurt it, it goes for the shooter, however
+# far off it stands (pickTarget). Of several shooters, the nearest. Someone it can't aim at (a flyer, for most units on foot) it lets be.
+static func answer(u: Unit, by: Unit) -> void:
+	if by.rng <= 4 or by.dead or not aimable(by, canHitAir(u)): return
+	if by != u.foeBy and foeOf(u) != null and dist(u.foeBy, u) <= dist(by, u): return
+	u.foeBy = by
+	u.foeT = C("foeTime")
+
+# the shooter it remembers, if it can still go for it
+static func foeOf(u: Unit) -> Unit:
+	return u.foeBy if u.foeT > 0 and not u.foeBy.dead and aimable(u.foeBy, canHitAir(u)) else null
+
 static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	if u.trTowerDive:
 		return null
@@ -2654,8 +2686,9 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or past)) else 0.0
 	var acq: float = maxf(u.rng + ext, 9)
 	var px = st.get("posIndex")
+	var foe := foeOf(u) if u.foeT > 0 else null
 	if px != null and not px.inReach(u.side, u.pos, acq):
-		return null   # no enemy anywhere near
+		return foe   # no enemy anywhere near, but someone may be shooting from further off
 	var urng: float = u.rng
 	var reach: float = u.rng + ext
 	var upos: float = u.pos
@@ -2664,6 +2697,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var best = null; var bd := 1e9
 	var guard = null; var gd := 1e9
 	var lure = null; var ld := 1e9
+	var picky: bool = u.flying or u.cloaked   # it may be safe from some of them: it doesn't turn round for those (letsGo)
 	var ranged: bool = urng > 4   # Lure: whoever attacks from range shoots it first
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
@@ -2685,7 +2719,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 		var d: float = sqrt(dx * dx + dy * dy)
 		if d > acq:
 			continue
-		if d < sd or (d == sd and e.ix < seek.ix):
+		if (d < sd or (d == sd and e.ix < seek.ix)) and not (picky and u.letsGo(e)):
 			sd = d; seek = e
 		if d <= urng:
 			if d < bd or (d == bd and e.ix < best.ix):
@@ -2706,6 +2740,10 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	if guard != null: return guard
 	if fly != null: return fly
 	if back != null: return back
+	if foe != null:
+		# whoever shoots it, before one in reach that can't hurt it, or one it still has to walk to that is no nearer or can't either
+		if best != null: return foe if picky and u.safeFrom(best) and not u.safeFrom(foe) else best
+		return foe if seek == null or (picky and u.safeFrom(seek)) or dist(foe, u) < sd else seek
 	if best != null: return best
 	return seek
 
@@ -3110,6 +3148,9 @@ static func tick(st: Dictionary, dt: float) -> void:
 				if u.cd <= 0:
 					attack(st, u, tgt)
 					u.cd = u.ivl
+			elif (u.flying or u.cloaked) and u.letsGo(tgt):
+				u.tg = null
+				u.pos += dir * u.spd * f * dt
 			else:
 				var k = u.spd * f * dt / d
 				u.pos += (tgt.pos - u.pos) * k
