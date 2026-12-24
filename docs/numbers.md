@@ -128,8 +128,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `firstShopCheap`, `firstShopDeals`, `firstShopRelic`, `firstShopOneDeal` | The first market's cheap buildings and relic (Evan, eighth and ninth playtests). |
 | `eliteRelicChoices` | Relics to pick from after an elite (Evan: "Pick of three"). |
 | `towerPrice`, `towerPriceStep`, `towerHp`, `towerDmg` | Tower upgrades in markets: price, what each one adds to it, and what they give. |
-| `eventUpgradeChance` | The share of events that temper a building instead of changing a tag. |
-| `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
+| `eventUpgradeChance` | The share of events that upgrade a building instead of changing a tag. |
+| `upgradeRanks` | An upgrade between battles rolls a building's health and damage again: how many colours better the new roll is at least (Evan, 2026-12-24: "reroll it's stats at a higher rarity"). |
 | `campLife` | Lives back at a rest site. |
 | `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. |
 | `gauntletRelics`, `oathKeep`, `hourglassRounds`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the rounds your tower lasts, losing an equal share of its life after each, and the crowns. |

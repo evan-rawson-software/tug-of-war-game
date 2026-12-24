@@ -100,17 +100,14 @@ static func entry(run: Dictionary, key):
 			return e
 	return null
 
-# pool buildings a head start can go to: while head starts stack, those still under headMax levels; else those without one
+# pool buildings an upgrade between battles can go to: all but those with a roll of the top rank
 static func upgradable(run: Dictionary) -> Array:
-	var out = []
-	var C = CFG()
-	for e in run.pool:
-		var ok: bool = (headOf(e) + int(C.headStep) <= int(C.headMax)) if C.headStack else not Sim.truthy(e.head)
-		if ok:
-			out.append(e.key)
-	return out
+	return run.pool.filter(canUpgrade).map(func(e): return e.key)
+static func canUpgrade(e) -> bool:
+	return rollRank(e.get("roll")) < CFG().rollRanks.size() - 1
 
-# every entry is one copy, with its own head start, tags and stat roll; the same building can be owned more than once.
+# every entry is one copy, with its own tags and stat roll; the same building can be owned more than once. head is only above 0
+# in a run saved before 2026-12-24, when an upgrade between battles was a level at the start of each: those levels stay.
 # null when the deck is full; with `out` (a pool key) that building is then sold for it.
 static func addToPool(run: Dictionary, id, roll = null, out = null):
 	var b = BASE(id)
@@ -173,6 +170,21 @@ static func rollFor(run: Dictionary):
 		out.append(1)
 	return out
 
+# the least rank an upgrade between battles gives this roll
+static func upgradeRank(roll) -> int:
+	return mini(CFG().rollRanks.size() - 1, rollRank(roll) + int(CFG().upgradeRanks))
+
+# every roll an upgrade can give this one, each as likely as the next
+static func betterRolls(roll) -> Array:
+	var need := upgradeRank(roll)
+	var step := int(CFG().rollStep)
+	var n := int(CFG().rollMax) / step
+	var out := []
+	for a in range(-n, n + 1):
+		for b in range(-n, n + 1):
+			if rollRank([a * step, b * step]) >= need: out.append([a * step, b * step])
+	return out
+
 static func rollAll(run: Dictionary, ids: Array) -> Array:
 	return ids.map(func(_id): return rollFor(run))
 
@@ -233,7 +245,7 @@ static func COMMANDERS() -> Array:
 static func commander(run: Dictionary):
 	return GD.commander(run.get("commander"))
 
-# levels every building arrives higher by, on top of its own head start
+# levels every building arrives higher by
 static func arriveUp(run: Dictionary) -> int:
 	var c = commander(run)
 	return int(c.v.get("levels", 0)) if c != null else 0
@@ -300,13 +312,6 @@ static func defForId(id):
 
 static func headOf(e) -> int:
 	return int(e.head) if e != null and Sim.truthy(e.get("head")) else 0
-
-static func describeHeadStart(e, extra: int = 0) -> String:
-	var n = headOf(e) + extra
-	if not n:
-		return "Arrives at level 1."
-	var L = 1 + n
-	return "Arrives at level " + str(L) + " in every battle" + (", and asks for its path (A or B) when you place it." if L >= int(GD.CFG.pathLevel) else ".")
 
 # an event of game_data.json RUN.EVENTS
 static func EVENT(id):
@@ -1093,9 +1098,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 				run.offer.relicPicks = int(C.gauntletRelics)
 		match dare:
 			"oath":
-				var up: Array = run.pool.filter(func(e): return sworn.has(e.key) and headOf(e) < int(C.headMax))
-				for e in up: headStart(run, e)
-				run.offer.gained.heads = up.map(func(e): return e.key)
+				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and canUpgrade(e)))
 			"duel": run.offer.prize = run.pool.map(func(e): return e.duplicate(true))
 			"headsman":
 				var gold := drawBuildings(run, "midboss")
@@ -1350,12 +1353,21 @@ static func _sell(run: Dictionary, key) -> void:
 	tune(run)
 	log_(run, "Sold " + BASE(e.id).name + " for " + jstr(v) + " " + NAMES().currency + ".")
 
-# ---- head starts ----
-static func headStart(run: Dictionary, e, where = null) -> bool:
-	if e == null or not upgradable(run).has(e.key):
+# ---- upgrades between battles (Evan, 2026-12-24: "instead of having it start at a certain level, have it reroll it's stats at a higher
+# rarity"): health and damage roll again, and the roll comes back at least upgradeRanks colours better ----
+# run.rerolled is the last upgrade, for the screens: its number in the run (n), and each building's key with its old and new roll
+static func upgrade(run: Dictionary, es: Array, where = null) -> bool:
+	if es.is_empty() or not es.all(func(e): return e != null and canUpgrade(e)):
 		return false
-	e.head = headOf(e) + int(CFG().headStep)
-	log_(run, BASE(e.id).name + " gets a head start" + (" at the " + where if where != null else "") + ": it arrives at level " + str(1 + int(e.head) + arriveUp(run)) + " in every battle.")
+	var list := []
+	for e in es:
+		var was: Array = e.roll.slice(0, 2) if hasRoll(e.get("roll")) else [0, 0]
+		var can := betterRolls(was)
+		e.roll = can[ri(run, can.size())]
+		list.append({"key": e.key, "from": was, "to": e.roll.duplicate()})
+		log_(run, "%s was upgraded%s: its roll is %s now, was %s." % [BASE(e.id).name, " at the " + where if where != null else "", CFG().rollRanks[rollRank(e.roll)].name, CFG().rollRanks[rollRank(was)].name])
+	var last = run.get("rerolled")
+	run.rerolled = {"n": int(last.n) + 1 if last != null else 1, "list": list}
 	return true
 
 # ---- events and the upgrade node ----
@@ -1374,7 +1386,7 @@ static func eventOpen(run: Dictionary, id: String) -> bool:
 		"gauntlet": return to.any(func(n): return n.type != "elite")
 		"oath":
 			var can := oathCan(run)
-			return can.size() > int(CFG().oathKeep) and can.any(func(e): return isSpawner(e.id)) and can.filter(func(e): return headOf(e) < int(CFG().headMax)).size() >= int(CFG().oathKeep)
+			return can.size() > int(CFG().oathKeep) and can.any(func(e): return isSpawner(e.id)) and can.filter(canUpgrade).size() >= int(CFG().oathKeep)
 		"duel": return run.pool.any(func(e): return isSpawner(e.id))
 		"headsman": return prizeCands(run).size() > 0
 	return true
@@ -1449,7 +1461,7 @@ static func eventFor(run: Dictionary, drawn: Dictionary) -> Dictionary:
 			if run.get("eventsMet") == null:
 				run.eventsMet = []
 			run.eventsMet.append(ev.id)
-		"upgrade": ev.merge({"text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.",
+		"upgrade": ev.merge({"text": "A travelling smith offers to temper one building for free: its health and damage roll again, at a better colour.",
 			"keys": upgradable(run)})
 		"retag": ev.merge({"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
 			"keys": run.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS})
@@ -1484,7 +1496,7 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 		tune(run)
 		log_(run, BASE(e.id).name + " is now " + tag + " instead of " + was + ".")
 	elif ev.kind == "upgrade":
-		if not ev.keys.has(e.key) or not headStart(run, e):
+		if not ev.keys.has(e.key) or not upgrade(run, [e]):
 			return false
 	else:
 		return false
@@ -1520,14 +1532,14 @@ static func upgradeNode(run: Dictionary, key) -> bool:
 	if run.phase != "upgrade":
 		return false
 	var e = entry(run, key)
-	if e == null or not upgradable(run).has(key) or not headStart(run, e, NAMES().upgradeNode):
+	if not upgrade(run, [e], NAMES().upgradeNode):
 		return false
 	run.phase = "map"
 	return true
 
-# ---- a rest site (Evan, 2026-12-19: "Both"): a life back, a free head start, or a market ----
+# ---- a rest site (Evan, 2026-12-19: "Both"): a life back, a free upgrade, or a market ----
 static func campOptions(run: Dictionary) -> Dictionary:
-	return {"life": run.lives < int(CFG().lives), "head": upgradable(run).size() > 0, "shop": true}
+	return {"life": run.lives < int(CFG().lives), "upgrade": upgradable(run).size() > 0, "shop": true}
 
 static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
 	if run.phase != "camp":
@@ -1538,8 +1550,8 @@ static func campChoose(run: Dictionary, choice: String, key = null) -> bool:
 			return false
 		run.lives = mini(int(C.lives), int(run.lives) + int(C.campLife))
 		log_(run, "Rested at the " + NAMES().camp + ": a life back (" + str(run.lives) + " of " + jstr(C.lives) + ").")
-	elif choice == "head":
-		if not headStart(run, entry(run, key), NAMES().camp):
+	elif choice == "upgrade":
+		if not upgrade(run, [entry(run, key)], NAMES().camp):
 			return false
 	elif choice == "shop":
 		run.shop = makeShop(run)

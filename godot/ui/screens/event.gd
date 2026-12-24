@@ -39,7 +39,7 @@ func enter(d := {}) -> void:
 		action_bar([leave_btn, _ok])
 		return
 	if ev.get("kind") == "upgrade":
-		_keys = (ev.get("keys", []) as Array).filter(func(k): return Run.entry(run, k) != null)
+		_keys = (ev.get("keys", []) as Array).filter(func(k): return k in Run.upgradable(run))
 		_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("eventChoose", [{"key": k}]))
 		main.stage.show_scene("anvil", {"defs": _keys.map(func(k): return Run.defFor(Run.entry(run, k)))}, "evup%d@%s" % [int(run.seed), str(run.at)])
 		action_bar([leave_btn])
@@ -86,8 +86,9 @@ func _oath(col: VBoxContainer, ev: Dictionary, terms: Control) -> void:
 	var items := []
 	for k in _keys:
 		var p: Dictionary = Run.entry(run, k)
-		var lv: int = main.starts_at(p)
-		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [lv, lv + 1] if Run.headOf(p) < int(Run.CFG().headMax) else "Lv %d" % lv, "detail": func(): return main.upgrade_sheet(p) if Run.headOf(p) < int(Run.CFG().headMax) else Kit.sheet(Run.defFor(p), {"picture": main.pictures.picture(Run.defFor(p)), "title": main.pool_title(p), "level": main.starts_at(p)})})
+		var it := {"def": Run.defFor(p), "detail": func(): return main.upgrade_sheet(p)}
+		if Run.canUpgrade(p): it.to_rank = Run.upgradeRank(p.get("roll"))
+		items.append(it)
 	_count = Kit.label("", "Subhead")
 	col.add_child(section("Choose %d buildings" % int(Run.CFG().oathKeep), [_count]))
 	_shelf = Shelf.new()

@@ -13,7 +13,7 @@ const Room := preload("res://godot/net/net_room.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 
-var counts := {"mid-run boss fights": 0, "head starts in battle": 0, "camp life": 0, "camp head start": 0, "camp market": 0, "dares": 0, "new elements": 0, "shared events": 0}
+var counts := {"mid-run boss fights": 0, "upgrades": 0, "camp life": 0, "camp upgrade": 0, "camp market": 0, "dares": 0, "new elements": 0, "shared events": 0}
 
 func run() -> bool:
 	var part := str(args[0]) if args.size() and str(args[0]) in ["votes", "runs"] else ""
@@ -167,9 +167,7 @@ func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 		var ids := Run.battleDefs(es).map(func(d): return d.id)
 		var head: Dictionary = s.opts.coop[q - 1].player.head if q else s.opts.player.head
 		for i in es.size():
-			if not es[i].head: continue
-			ok(head.get(ids[i]) == es[i].head, "a co-op head start is lost")
-			counts["head starts in battle"] += 1
+			ok(ids[i] in (s.opts.coop[q - 1].ids if q else s.playerIds) and not head.has(ids[i]), "a co-op building comes with its own roll, at level 1")
 	var won := g.next() < 0.85
 	var st = null
 	if not quick:
@@ -223,7 +221,9 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				return act.call("eventChoose", [{"key": e.key, "tag": ev.tags.filter(func(t): return t != e.faction and t != e.element)[0]}])
 			"upgrade":
 				var ups := Run.upgradable(r)
-				return act.call("upgradeNode", [ups[0]]) if ups.size() else act.call("leave")
+				if ups.is_empty(): return act.call("leave")
+				counts["upgrades"] += 1
+				return act.call("upgradeNode", [ups[0]])
 			"camp":   # each player's own choice; a life back is the team's
 				var op := Run.campOptions(r)
 				if op.life and g.next() < 0.5:
@@ -232,9 +232,9 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 					ok(done and coop.lives == lives + 1 and coop.runs.all(func(x): return x.lives == coop.lives), "a life back at the rest site is shared")
 					counts["camp life"] += 1
 					return done
-				if op.head and g.next() < 0.5:
-					counts["camp head start"] += 1
-					return act.call("campChoose", ["head", Run.upgradable(r)[0]])
+				if op.upgrade and g.next() < 0.5:
+					counts["camp upgrade"] += 1
+					return act.call("campChoose", ["upgrade", Run.upgradable(r)[0]])
 				counts["camp market"] += 1
 				return act.call("campChoose", ["shop"])
 	if coop.phase in ["prep", "vote"] and r.phase == "map" and coop.votes[p] == null:
@@ -282,7 +282,7 @@ func _events() -> void:
 			var odd: Dictionary = coop.runs[1 + s % (n - 1)]
 			match how:   # one of the team can't take everything
 				"small": odd.pool = odd.pool.slice(0, 2)
-				"full", "left": for e in odd.pool: e.head = int(Run.CFG().headMax)
+				"full", "left": for e in odd.pool: e.roll = [40, 40]
 				"dared": odd.dare = {"id": "duel", "stops": [], "keys": []}
 			if how == "left": coop.away[1 + s % (n - 1)] = true
 			var held = x[1].get("dare")

@@ -14,7 +14,7 @@
 #                copy it into ratings.json under "ordinary" or "strong"
 #   players=N    co-op runs of 2 to 4 players (coop_bot.gd), summed up as the host saw them; 1: alone under co-op's rules, to compare
 #   echoes=true  puts training Echoes on the battle stops (left out: as the game has it, ON in echo_store.gd)
-# and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, head_to=h_fire, relics=["r_lone"].
+# and anything in DEFAULTS of run_bot.gd and smart_bot.gd, such as strong=true, force=h_fire, ban=h_fire, upgrade_to=h_fire, relics=["r_lone"].
 extends SceneTree
 
 const GD := preload("res://godot/sim/game_data.gd")

@@ -36,7 +36,7 @@ func _small_name(nm: Label, w: float) -> void:
 	nm.add_theme_font_override("font", f)
 	nm.add_theme_font_size_override("font_size", px)
 
-# o: {def | name+icon+rarity_col, foot (text), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
+# o: {def | name+icon+rarity_col, foot (text), to_rank (in place of it: the least roll rank an upgrade gives it), poor (bool), sold (bool), badge (text, e.g. "Deal"), width, brings (Kit.badges; on a relic just its count), plan (true: its footprint in the picture's corner)}
 func setup(o: Dictionary) -> Button:
 	theme_type_variation = "ClearButton"
 	focus_mode = Control.FOCUS_ALL
@@ -132,6 +132,14 @@ func setup(o: Dictionary) -> Button:
 	_foot.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 	v.add_child(_foot)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
+	if o.has("to_rank"):
+		var to := Kit.hbox(5, [Kit.label("→", "InkBold"), RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), Kit.label("+" if int(o.to_rank) < RollMark.HOLO else "", "InkBold")])
+		for c in [to.get_child(0), to.get_child(2)]: c.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
+		to.name = "To"
+		to.alignment = BoxContainer.ALIGNMENT_CENTER
+		to.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		v.add_child(to)
+		_foot.visible = false
 	_stamp = Kit.label("", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER)
 	_stamp.rotation = -0.3
 	_stamp.add_theme_color_override("font_color", Color("#c8443a"))

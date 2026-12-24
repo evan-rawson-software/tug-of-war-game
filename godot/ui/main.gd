@@ -52,6 +52,8 @@ const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
 const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
+const RerollWindow := preload("res://godot/ui/core/reroll_window.gd")
+const RollMark := preload("res://godot/ui/core/roll_mark.gd")
 
 var stage: Stage
 var pictures: Pictures
@@ -221,6 +223,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	curtain.color.a = 0.0
 	busy = false
 	if dw != null and is_instance_valid(dw) and not dw.is_queued_for_deletion(): dw.refresh()
+	_show_rerolled.call_deferred()
 	_show_invite.call_deferred()
 	if again:
 		if _acted: _refreshed_at = Time.get_ticks_msec()   # a partner's purchase redraws a market too, and must not swallow your click
@@ -452,11 +455,24 @@ func relic_sheet(id: String, px := 110, brings := {}) -> Control:
 		v.add_child(l)
 	return v
 
-# a deck building that can be upgraded for the run: its sheet, with the level it will start battles at
+# a deck building where an upgrade is on offer: its sheet, with the least colour its new roll will have
 func upgrade_sheet(p: Dictionary) -> Control:
 	var d = Run.defFor(p)
-	var now := starts_at(p)
-	return Kit.sheet(d, {"picture": pictures.picture(d), "title": "[color=#8a5a14][b]Starts every battle at level %d[/b][/color]" % (now + 1), "level": now + 1})
+	var to := Run.upgradeRank(p.get("roll"))
+	return Kit.sheet(d, {"picture": pictures.picture(d), "level": starts_at(p), "title": pool_title(p) if not Run.canUpgrade(p) else
+		"[color=#%s][b]Rerolls to %s%s[/b][/color]" % [RollMark.INK[to].to_html(false), RollMark.WORDS[to], " or better" if to < RollMark.HOLO else ""]})
+
+# how the last upgrade came out: once, over the screen that follows it
+var _rerolls_seen := 0
+func _show_rerolled() -> void:
+	if run.is_empty() or battle_node != null or screen_name not in ["map", "offer"] or run.get("rerolled") == null or int(run.rerolled.n) == _rerolls_seen: return
+	_rerolls_seen = int(run.rerolled.n)
+	var w := RerollWindow.new(); w.main = self
+	overlays.add_child(w)
+	w.build(run.rerolled.list)
+	focus_default()
+func _rerolls_known() -> void:
+	_rerolls_seen = int(run.rerolled.n) if run.get("rerolled") != null else 0
 
 func tower_line() -> String:
 	var t: Dictionary = run.get("tower", {})
@@ -464,7 +480,8 @@ func tower_line() -> String:
 		return "Tower: +%d health, +%d damage" % [int(t.hp), int(t.dmg)]
 	return ""
 
-# the level one of your buildings, or one on offer (null), arrives at in battle: its upgrades, and what your commander adds
+# the level one of your buildings, or one on offer (null), arrives at in battle: what your commander adds, and its upgrades in a
+# run from when those were levels
 func starts_at(p = null) -> int:
 	return 1 + Run.headOf(p) + Run.arriveUp(run)
 
@@ -515,6 +532,7 @@ func begin(leader: String, tier: int) -> void:
 func new_run(tier := 0, leader = null) -> void:
 	var seed_v := randi() % 1000000000
 	run = Run.newRun(seed_v, tier, leader)
+	_rerolls_known()
 	sel_node = null
 	BattleCtl.new_game()
 	chronicle.start_run(run)
@@ -527,6 +545,7 @@ func continue_run() -> void:
 		show_screen("title")
 		return
 	run = r
+	_rerolls_known()
 	sel_node = null
 	var node = Run.node(run, run.at)
 	var loadout: Array = []
@@ -806,6 +825,7 @@ func _coop_drop() -> void:
 func _coop_view(v: Dictionary) -> void:
 	var first := run.is_empty()
 	run = v
+	if first: _rerolls_known()
 	var c: Dictionary = v.coop
 	var own := v.duplicate()
 	own.erase("coop"); own.erase("log"); own.erase("map")

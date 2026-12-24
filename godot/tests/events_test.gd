@@ -158,14 +158,15 @@ func _oath() -> bool:
 	for bad in [null, [], k.slice(0, 2), k.slice(0, 4), [k[0], k[0], k[1]], [k[0], k[1], "k99"], "k1"]:
 		ok(not Run.eventChoose(r, {"key": "yes", "keys": bad}) and r.phase == "event", "not sworn: %s" % [bad])
 	if aura.size() >= 3: ok(not Run.oathOk(r, aura.slice(0, 3)), "one must send units")
-	r.pool[0].head = 2
-	r.pool[1].head = 1
+	var rolls := [[40, 40], [-20, -20], [10, 25], [0, 5], [5, 0]]
+	for i in 5: r.pool[i].roll = rolls[i].duplicate()
 	var s := dare(r, "oath", 7, [k[0], k[1], k[2]])
-	ok(s.playerIds == Run.battleDefs(r.pool.slice(0, 3)).map(func(d): return d.id) and s.opts.player.head.size() == 2 and s.opts.player.dare == "oath", "only the three fight")
-	ok(Run.finishBattle(r, true) and r.pool.map(func(e): return int(e.head)) == [2, 2, 1, 0, 0] and r.offer.gained.heads == [k[1], k[2]], "a win lifts them, up to the most a head start gives")
+	ok(s.playerIds == Run.battleDefs(r.pool.slice(0, 3)).map(func(d): return d.id) and s.opts.player.dare == "oath", "only the three fight")
+	ok(Run.finishBattle(r, true) and r.rerolled.list.map(func(x): return x.key) == [k[1], k[2]] and Run.rollRank(r.pool[1].roll) > 1 and Run.rollRank(r.pool[2].roll) > 3, "a win rerolls them to a better colour")
+	ok([0, 3, 4].all(func(i): return r.pool[i].roll == rolls[i]), "but for a perfect one, and the ones that stayed home")
 	var l := fresh(6)
 	dare(l, "oath")
-	ok(Run.finishBattle(l, false) and l.pool.all(func(e): return int(e.head) == 0) and l.dare == null, "a loss gives nothing, and the dare is over")
+	ok(Run.finishBattle(l, false) and l.get("rerolled") == null and l.dare == null, "a loss gives nothing, and the dare is over")
 	# sold on the way: the ones left fight, and with no spawner among them all do
 	var m := fresh(6)
 	at_event(m, "oath")
@@ -183,7 +184,7 @@ func _oath() -> bool:
 		ok(Run.eventOpen(few, "oath") == x[1], "with %d buildings" % x[0].size())
 	var full := fresh(7)
 	full.at = full.map.floors[7][0].id
-	for i in 3: full.pool[i].head = 2
+	for i in 3: full.pool[i].roll = [40, 40]
 	ok(not Run.eventOpen(full, "oath"), "not when fewer than three can rise")
 	# Weary Champions: the one that sits out can't swear, and never joins the three
 	var t := fresh(8)
@@ -416,6 +417,6 @@ func _texts() -> bool:
 	for x in [["gauntlet", "take %d relics" % int(C.gauntletRelics)], ["oath", "%d buildings" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)]]:
 		var e: Dictionary = Run.EVENT(x[0])
 		ok(x[1] in e.gain + e.cost, "%s says %s" % x)
-	ok(int(C.hourglassRounds) == 12 and int(C.headStep) == 1, "a twelfth, a level")
+	ok(int(C.hourglassRounds) == 12 and C.upgradeRanks >= 1, "a twelfth, a better colour")
 	for e in GD.RUN.EVENTS: ok(C.eventWeights.has(e.id) and Icons.RULE_ICON.has(e.id) and e.text != "", "a weight, a mark and a line for " + e.name)
 	return true

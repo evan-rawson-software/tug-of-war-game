@@ -21,5 +21,5 @@ const CHAPTERS := [
 	{"id": "reward", "title": "Rewards", "screen": "reward", "steps": [{"target": "rewardCards", "text": "Take one for your deck."}, {"target": "rewardSkip", "when": "rewardSkip", "text": "Or skip it for crowns."}]},
 	{"id": "shop", "title": "Market", "screen": "shop", "steps": [{"text": "Spend crowns on buildings, relics and tower upgrades."}, {"target": "shopDeal", "when": "shopDeal", "title": "First market deals", "text": "Only your first market has these."}, {"target": "shopReroll", "when": "shopReroll", "title": "Reroll", "text": "Swaps the buildings still for sale. Each reroll here costs more than the last."}, {"target": "shopSell", "when": "shopSell", "title": "Deck", "text": "When it is full, sell a building to take another."}]},
 	{"id": "event", "title": "Event", "screen": "event", "steps": [{"text": "Events change a building, or dare you to a harder battle for a bigger prize."}]},
-	{"id": "upgradeNode", "title": "Upgrade", "screen": "upgradeNode", "steps": [{"text": "The building you pick starts every battle a level higher."}]},
+	{"id": "upgradeNode", "title": "Upgrade", "screen": "upgradeNode", "steps": [{"text": "The building you pick rolls its health and damage again, at a better colour."}]},
 ]

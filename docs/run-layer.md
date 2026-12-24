@@ -7,9 +7,9 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Start: a shop, The Quartermaster (Evan, 2026-12-21, in place of the starting draft): 160 crowns, 8 buildings in stock, one free reroll. You need at least one spawner to begin, and crowns you don't spend come along into the run (Evan, 2026-12-23: "The first shop should not be spend it or lose it", in place of 2026-12-21's "Spend it or lose it"). The first market has two cheap Bronze buildings and one cheap relic (owner's decision after the eighth playtest); you can buy all three deals (owner's decision: "All three"). Measured on 400 test runs with the same seeds: 45.0% won when leftovers were lost, 44.5% when they come along (within 4.9 either way), because the test player spends nearly everything. Told to save about 55 crowns (`keep=0.5` in `sims.gd`), it won 37.5%, so buying early is still the stronger start for it.
 - Branching node map in two acts (Evan, 2026-12-19: "Both"): a mid-run boss stands alone on floor 7, so every path meets it, and the last stop before each boss is a rest site (17 floors). 10 to 12 battles per run, elites, the mid-run boss and the boss included (Evan, 2026-12-19: "2 more" battle floors in act two).
 - Mid-run boss: its own boss rule, rolled from the boss rules and never the final boss's. Beating it pays a relic plus a Gold building; losing it costs a life and gives the normal loss pick, like any battle before the boss.
-- Rest sites (the last stop before each boss, plus one stop on an act two floor, `sideCamps`, so a path has 3): choose one of a life back (up to 3), a free head start (as at the Tempering Anvil, within the head-start cap), or a market.
+- Rest sites (the last stop before each boss, plus one stop on an act two floor, `sideCamps`, so a path has 3): choose one of a life back (up to 3), a free upgrade (as at the Tempering Anvil), or a market.
 - Deck: a plain set of buildings with a size limit; markets sell one more place (`docs/deck.md`). All of it comes to every battle, and a full deck means selling or skipping (Evan, 2026-12-24: "Sell or skip"). Base resets every battle; only the pool carries over.
-- Normal battle win: one of 5 random buildings, copies of ones you own included. Battles give no head starts (Evan, 2026-12-23: "let's have them only offer new buildings") and no relics.
+- Normal battle win: one of 5 random buildings, copies of ones you own included. Battles give no upgrades (Evan, 2026-12-23: "let's have them only offer new buildings") and no relics.
 - Elite win: a relic, one of 5 buildings from rarer odds, extra run currency.
 - Any reward can be skipped for run currency, and none can be rerolled. Markets have the reroll (Evan, 2026-12-23: "the market should have rerolls but the enemy rewards shouldnt"): crowns swap the buildings still for sale, each reroll at the same market costing more than the last; relics, tower items and the bigger deck stay, and a first market's cheap building becomes another cheap Bronze one. The starting shop has one free reroll per run.
 - Lives: 3. A rest site can give one back (up to 3); nothing else does. Losing a normal, elite or mid-run boss battle costs a life and gives a pick of 5 random Bronze buildings; none is picked to counter what beat you (Evan, 2026-12-23). Losing the boss ends the run whatever the lives.
@@ -17,15 +17,19 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Ashfall (Evan, 2026-12-23: "Build it", for him to try; Claude's name): as that gate bursts, the building of each base that has dealt the most damage burns, and all the gold spent on it comes back before the build phase (`RUN.ASHFALL`, `Sim.ashfall`). It is gone for the rest of the battle, its tiles are free, and it no longer counts for bonuses. Only buildings that send units burn, and a base's only one is spared. In co-op every base loses its own. You see it burn once the camera is home, with the gold rising from it; the boss's map pop-up says the rule, and the report marks what burned with a flame. Measured on 200 runs, the same last bosses with and without it (134 of them): 46.0% of runs won either way, 69% of last bosses; gold for the build phase before him 295 instead of 123 (middle value), and 1.1 buildings placed after the gate instead of 0.7. **To take it out, set `on` to false in `RUN.ASHFALL`.**
 - Boss win ends the run (account experience; no in-run reward).
 - Shops: run currency. Sell buildings, relics and tower upgrades (permanent tower starting stats), not building upgrades. Buy buildings from your pool for run currency (buildings can be sold any time between battles).
-- Head starts (Evan, 2026-12-19, "Head start"; they replaced the run's versions A and B): upgrade events, rest sites and the dedicated upgrade node (the Tempering Anvil, one per visit) make a pool building arrive one level higher in every battle for the rest of the run, as enemy buildings arrive upgraded. They stack on one building up to 2 levels (Evan: "Cap at 2 levels"), so it arrives at level 3 at most. With the Dwarves' Masterwork on top it can arrive at level 4, and then asks for its upgrade path when placed.
+- Upgrades between battles (Evan, 2026-12-24: "When you upgrade a building outside of combat, instead of having it start at a certain level, have it reroll it's stats at a higher rarity"; this replaces the head starts of 2026-12-19, a level more at the start of every battle, up to 2): upgrade events, rest sites, the dedicated upgrade node (the Tempering Anvil, one per visit) and the Oath of Three's prize roll a building's health and damage again, for the rest of the run.
+  - "Rarity" is read as the roll's colour. The new roll is drawn evenly from every roll at least `upgradeRanks` colours better than the old one, so it can jump further, and one of the two numbers can come out lower. Over orange there is only the perfect, holographic roll, and a perfect one can't be upgraded.
+  - Every building starts a battle at level 1. Levels come from gold in the battle, and from three things that are no upgrade and stayed: Ser Odrane (a level more for all), the Dwarves' Masterwork and the Automata's Overclock. Enemy levels didn't change.
+  - A run saved before keeps the levels it had (`head`), and its buildings can still be upgraded.
+  - `godot/ui/core/reroll_window.gd` shows how it came out, once: the old and new pips, health and damage.
 - Upgrade paths (Evan, 2026-12-19, "Pick in battle"): a building's 4th level in a battle picks path A or B for that battle; later levels also grow the path. The enemy picks the path that best fits its base. The paths are with each building in `godot/data/game_data.json`, and in `docs/building-roster.md`.
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
 - Dares (`RUN.EVENTS`): events with a harder next battle for a bigger prize, to accept or leave. The Thrown Gauntlet came first (Evan, 2026-12-23: "I like the thrown gauntlet but not the others"), then four more like it ("Yes, draft a few", then "All four"). Names by Claude; the prizes are first guesses.
   - The Thrown Gauntlet: that battle is an elite; win and take 2 of its 3 relics.
-  - The Oath of Three: you choose three of your buildings, one of them a spawner, and only they fight; win and each starts every battle a level higher (up to `headMax`). If they were all sold on the way, or no spawner is left, the oath is void.
-  - The Glass Duel: the enemy has your own deck as you bring it, with your copies, rolls, head starts and relics, behind its usual tower and with its usual wits; win and take a true copy of one of your buildings.
+  - The Oath of Three: you choose three of your buildings, one of them a spawner, and only they fight; win and each rolls its health and damage again at a better colour, as an upgrade does. If they were all sold on the way, or no spawner is left, the oath is void.
+  - The Glass Duel: the enemy has your own deck as you bring it, with your copies, rolls and relics, behind its usual tower and with its usual wits; win and take a true copy of one of your buildings.
   - The Headsman's Purse: a giant champion joins the enemy in round 3; win and take one of three Gold buildings.
   - The Burning Hourglass: your tower loses a twelfth of its full life at the end of every round, so the twelfth is the last; win and earn 120 crowns.
   - A dare's prize comes on top of the battle's usual reward (after an elite's relic, before the building). It can lie on an elite or under a battle twist; both count. A run has one dare at a time and meets each at most once, never when the next battle is a boss. A loss costs what any loss does, and the dare is over.
@@ -75,7 +79,7 @@ Every battle and elite between the mid-run boss and the last boss is fought unde
 | Ley Line | Buildings on the glowing row send units with 40% more damage. Each battle lights a random row, the same for both sides | Building toward the row, or staying put |
 | Thick Fog | No unit has a range above 7 | Melee and tough casters; ranged units lose their distance |
 | Scorched Ground | Units walking the middle 20 m of the lane lose 4% of their health a second | Flyers and long range |
-| Masons' Strike | Building upgrades cost twice as much | A wide deck and head starts, not one carry |
+| Masons' Strike | Building upgrades cost twice as much | A wide deck and good rolls, not one carry |
 | Empty Veins | Gold mines are closed; both sides start with 300 more gold | A strong opening |
 | Rust Moon | Every unit counts as Unarmored | Slashing; Magic is at its worst |
 | Restless Dead | Every unit that falls rises as a skeleton (110 health, 11 damage) for the other side | Few strong units, not swarms |
@@ -105,7 +109,7 @@ run = {
   v, seed, rng,                       // rng: a number state, not a closure
   phase,                              // 'start-shop' | 'map' | 'loadout' | 'reward' | 'shop' | 'event' | 'upgrade' | 'camp' | 'over'
   lives, crowns,                      // crowns: run currency (placeholder name)
-  pool: [{ key, id, head, faction, element }], // key unique per entry; id = base building id; head: head start in levels
+  pool: [{ key, id, head, faction, element, roll }], // key unique per entry; id = base building id; roll: [health, damage] in percent; head: levels more it arrives at, only in a run saved before 2026-12-24
   relics: [relicId],
   tower: { hp, dmg, bought },         // permanent starting-stat bonuses from shops
   map: { floors: [[node]] }, at, visited: [nodeId],
@@ -131,13 +135,13 @@ Functions:
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
 - `Run.shopBuy(run, i)`, `Run.shopSell(run, poolKey)`, `Run.sellValue(run, poolKey)`.
-- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
-- `Run.upgradeNode(run, poolKey)` (a head start).
-- `Run.campChoose(run, 'life'|'head'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'head'` a head start for `poolKey` (refused past `headMax`), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, head, shop }`, which can be chosen now.
+- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
+- `Run.upgradeNode(run, poolKey)`. Every upgrade goes through `Run.upgrade(run, entries)` and leaves `run.rerolled = { n, list: [{ key, from, to }] }` for the screens; `Run.upgradeRank(roll)` is the least colour it gives, `Run.betterRolls(roll)` what it can give.
+- `Run.campChoose(run, 'life'|'upgrade'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'upgrade'` an upgrade of `poolKey` (refused for a perfect roll), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, upgrade, shop }`, which can be chosen now.
 - `Run.leave(run)`: leave a shop, event, upgrade node or the camp back to `map`.
 - `Run.isFight(node)`: battle, elite, mid-run boss or boss.
 - `Run.defFor(poolEntry)` -> the building definition used in battle (variants for tag changes are registered in `Sim.DEF`).
-- `Run.RELICS`, `Run.describeRelic(id)`, `Run.describeHeadStart(poolEntry, extra)` -> short text for cards; `Run.headOf(poolEntry)` -> its head start in levels.
+- `Run.RELICS`, `Run.describeRelic(id)` -> short text for cards; `Run.headOf(poolEntry)` -> levels an old save's building arrives higher by.
 
 **More detail:**
 - Node ids are numbers. `Run.reachable` gives floor 0 before the first move and `[]` once the run is over.
@@ -153,7 +157,7 @@ Functions:
 - `Run.finishBattle` sets phase `over` and `result` on a boss fight or the last life; otherwise phase `reward` with the offer.
 - Variant definitions (tag changes): id `base#-#Faction#Element` (e.g. `h_fire#-#Orcs#Fire`), `base` = original id. Ids from before head starts (`base#A#...`, `base#B#...`) still resolve, to the same building with no upgrade; an old save's pool entry with `up` loads and the `up` is ignored.
 - `Run.battleSetup` passes `opts.player.head = { battle id: levels }` and `Sim.place` adds it to the arrival level.
-- Extra exports: `Run.RUN_CFG`, `Run.NAMES` (shown names), `Run.upgradable(run)` -> pool keys that can take a head start (those still under `headMax`), `Run.entry(run, key)`, `Run.tagBonus(run)`.
+- Extra exports: `Run.RUN_CFG`, `Run.NAMES` (shown names), `Run.upgradable(run)` -> pool keys that can be upgraded (all but perfect rolls), `Run.entry(run, key)`, `Run.tagBonus(run)`.
 
 **`sim.gd` hooks** (defaults leave the single battle exactly as before):
 - `Sim.newBattle(playerIds, enemy, { ai, player, enemy })`: `player` and `enemy` each take optional `{ tagBonus: { Humans: 1, ... }, gold, income, towerHp, towerDmg }` (extra starting gold, extra income every round shown as "Bonus income", extra tower life and damage).
@@ -207,8 +211,8 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `sellPct` | 50% | Buy-back pays this share of the building's shop price |
 | `towerPrice`, `towerPriceStep` | 50, +25 | Tower upgrade price, rising with each one bought in the run |
 | `towerHp`, `towerDmg` | +400, +5 | Permanent tower starting life / damage per purchase |
-| `eventUpgradeChance` | 50% | Share of events that are head-start events (else tag change; always tag change if nothing can take one) |
-| `headStep`, `headStack`, `headMax` | 1 level, on, 2 | A head start adds 1 level and stacks on one building up to 2 (Evan, 2026-12-19: "Cap at 2 levels") |
+| `eventUpgradeChance` | 50% | Share of events that are upgrades (else tag change; always tag change if nothing can take one) |
+| `upgradeRanks` | 1 | How many colours better, at least, an upgrade rolls a building's health and damage (Evan, 2026-12-24: "at a higher rarity") |
 | `CFG.pathLevel`, `CFG.pathGrow` | level 4, +25% | The level that picks the path; after it, each level adds 25% of the path's number (paths with no number don't grow) |
 | `rollMax`, `rollStep`, `rollRanks` | 40%, 5%, seven ranks | How far a building on offer rolls, in what steps, and the ranks a roll earns |
 | `aetherChance` | 1% | How often a building on offer comes as Aether. The offer's roll then holds a third number, 1; once owned, the copy's `element` is `Aether`. It is drawn from the run's own random state without moving it, so a seed's offers are otherwise the same |
@@ -216,8 +220,8 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 Run screens (Claude's choices):
 
 - Only one run is saved (`user://save/run_save.json`, and Steam Cloud); starting a new run while one is saved needs a second tap. A finished run is deleted from the save.
-- On screen the pool is called the deck, and a head start reads "starts at level 2".
-- Two acts on the screens: each boss shows its rule only when you click it on the map, and the mid-run boss is a dark keep with its name over it. The rest site has three choices (Rest, Upgrade, Market); Rest is greyed out with full lives, Upgrade when no building can take a head start, and you can leave without choosing. Echoes, when they are on, never stand on the mid-run boss. Run history counts mid-run bosses beaten.
+- On screen the pool is called the deck, and an upgrade says the colour it can count on ("Rerolls to blue or better").
+- Two acts on the screens: each boss shows its rule only when you click it on the map, and the mid-run boss is a dark keep with its name over it. The rest site has three choices (Rest, Upgrade, Market); Rest is greyed out with full lives, Upgrade when every roll is perfect, and you can leave without choosing. Echoes, when they are on, never stand on the mid-run boss. Run history counts mid-run bosses beaten.
 - Map look: the War Map, picked by Evan from three prototypes (2026-12-21, "War Map"): the whole run on one flat inked parchment, nearly two screens wide, that scrolls from left to right (Evan, 2026-12-23) and never moves by itself. It opens on the next stops; `godot/ui/tests/map_test.gd` checks the scrolling. `godot/ui/core/war_map.gd` draws it and finds the spot where a stop's pop-up hides the least of the road ahead; `godot/ui/screens/map.gd` is the screen; `godot/ui/core/stop_card.gd` is the pop-up. The painted sheet, keeps, trees and banner in `godot/ui/map/` come from `godot/ui/tools/map_sprites.gd` (renders the game's models) and then `godot/ui/tools/paint_map.py`. Roads: red walked, gold next, dashed ahead, faint out of reach.
 - Scouting (the map's pop-up) shows the enemy's name, factions and tower life, and a boss's rule; the last boss also the Ashen Warlord's own damage and armor types (Evan, 2026-12-23: "Yes, show them"). No elements, floor, threat word or number of buildings (Evan, 2026-12-21).
 

@@ -16,7 +16,7 @@ const ACT := {"shop": "Trade", "event": "Explore", "upgrade": "Upgrade", "camp":
 const GIVES := {
 	"shop": "Buy or sell buildings, relics and tower upgrades.",
 	"event": "An offer to take or leave.",
-	"upgrade": "One building starts every battle a level higher.",
+	"upgrade": "Reroll one building to a better colour.",
 	"camp": "Take back a life, upgrade a building or trade.",
 }
 

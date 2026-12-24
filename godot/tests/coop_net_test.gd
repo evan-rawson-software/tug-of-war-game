@@ -327,7 +327,7 @@ func _choose(v: Dictionary) -> Array:
 		"camp":
 			var u = Run.upgradable(v)
 			if int(v.lives) < int(Run.CFG().lives): return ["campChoose", ["life"]]
-			if u.size(): return ["campChoose", ["head", u[0]]]
+			if u.size(): return ["campChoose", ["upgrade", u[0]]]
 			return ["leave", []]
 		"upgrade":
 			var u = Run.upgradable(v)

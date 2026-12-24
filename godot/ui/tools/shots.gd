@@ -181,7 +181,7 @@ func _go() -> void:
 	main.go(); await settle()
 	main.screen._set_pick({"key": main.run.pool[1].key, "axis": "element", "tag": "Storm"}); await settle()
 	await shot("15_event_retag")
-	main.run.event = {"kind": "upgrade", "title": "The Wandering Smith", "text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.", "keys": Run.upgradable(main.run)}
+	main.run.event = {"kind": "upgrade", "title": "The Wandering Smith", "text": "A travelling smith offers to temper one building for free: its health and damage roll again, at a better colour.", "keys": Run.upgradable(main.run)}
 	main.go(); await settle()
 	await shot("16_event_smith")
 	main.run.phase = "upgrade"

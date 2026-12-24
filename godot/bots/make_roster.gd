@@ -27,7 +27,7 @@ func _initialize() -> void:
 		"- Grid: %s by %s. The centre %s by %s is open at the start; %s more tiles open each round in a fixed order." % [n(C.gridW), n(C.gridH), n(C.gridStart), n(C.gridStart), n(C.unlockPerRound)],
 		"- Building levels: no cap. Each level adds %s of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is %s of base price, rising by %s per level. Auras give affected units +10%% health and damage per level." % [pct(C.upgradeStat), pct(C.upBase), pct(C.upStep)],
 		"- Upgrade paths: level %s (or arriving at it) picks path A or B for the battle. After the pick each level also adds %s of the path's number (placeholder); paths marked \"does not grow\" have no number to scale. Splash, chain and area effects stay within the %s-enemy splash cap." % [n(C.pathLevel), pct(C.pathGrow), n(C.splashCap)],
-		"- Head starts (run layer): the run's upgrades make a building arrive one level higher in every battle; they stack on one building up to %s levels." % n(Run.CFG().headMax),
+		"- Every building arrives at level 1. An upgrade between battles rolls its health and damage again, at least %s better (run layer)." % ("a colour" if int(Run.CFG().upgradeRanks) == 1 else "%s colours" % n(Run.CFG().upgradeRanks)),
 		"- Copy cost: +%s of base price for each copy already in the base. Selling refunds in full in the phase placed, %s later." % [pct(C.copyStep), pct(C.sellLater)],
 		"- You bring every building you own, each to be placed once.", "",
 		"## Count bonuses and level-6 perks"]

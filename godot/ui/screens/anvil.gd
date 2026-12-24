@@ -1,5 +1,5 @@
-# The Tempering Anvil: one free upgrade; the chosen deck building starts every battle
-# one level higher for the rest of the run. The forge in 3D with your buildings round it.
+# The Tempering Anvil: one free upgrade; the chosen deck building's health and damage roll again, at a better colour
+# (reroll_window.gd shows how it came out). The forge in 3D with your buildings round it.
 extends "res://godot/ui/core/screen.gd"
 
 const Shelf := preload("res://godot/ui/core/shelf.gd")

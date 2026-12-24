@@ -96,6 +96,7 @@ func _go() -> void:
 		await pad_smoke()
 		await pad_overlays()
 		await pad_picks()
+		await reroll_checks()
 		await pad_back()
 		await pad_held()
 		await pad_shop_y()
@@ -158,6 +159,7 @@ func play_run(r: int) -> void:
 	find_button(main.screen, "New run").pressed.emit(); await frames(3)
 	ok(main.run.commander == who and Run.tierOf(main.run) == main.progress.last_for(who), "the chosen one leads the run, on their own tier")
 	ok(main.run.pool.size() == 1 and main.run.pool[0].id == Run.commander(main.run).building, "and brings a building")
+	shown_ups = 0
 	var guard := 0
 	var did_continue := false
 	var did_reload := false
@@ -168,6 +170,13 @@ func play_run(r: int) -> void:
 		var s: Control = main.screen
 		var name: String = main.screen_name
 		var run: Dictionary = main.run
+		var rw = reroll_window()
+		var ups: int = run.rerolled.n if run.get("rerolled") != null else 0
+		ok((rw != null) == (ups > shown_ups) or name in ["battle", "standin", "end"], "how an upgrade came out shows once (%d of %d, %s)" % [shown_ups, ups, name])
+		if rw != null:
+			shown_ups = ups
+			await frames(1)
+			find_button(rw, "Continue").pressed.emit(); await frames(1)
 		if name == "end":
 			ok(run.phase == "over", "end screen only when the run is over")
 			ok(main.saved_summary().is_empty(), "a finished run leaves no save")
@@ -340,11 +349,11 @@ func play_run(r: int) -> void:
 					var l0 := int(run.lives)
 					rest.pressed.emit(); await frames(2)
 					ok(int(main.run.lives) == l0 + 1, "Rest gives a life back")
-				elif pick == 1 and op.head:
+				elif pick == 1 and op.upgrade:
 					s.find_child("CampTemper", true, false).pressed.emit(); await frames(2)
 					s = main.screen
 					s._shelf.activated.emit(0); await frames(2)
-					ok(main.run.phase == "map", "a head start at the camp goes back to the map")
+					ok(main.run.phase == "map", "an upgrade at the camp goes back to the map")
 				else:
 					var tr: Button = s.find_child("CampTrade", true, false)
 					tr.pressed.emit(); await frames(2)
@@ -356,6 +365,56 @@ func play_run(r: int) -> void:
 				ok(false, "unknown screen " + name)
 				return
 	ok(false, "run %d did not end (at %s, prize %s, deck %s)" % [r, main.screen_name, main.run.offer != null and main.run.offer.get("prize") != null, main.deck_window() != null])
+
+# the window that shows how an upgrade came out (reroll_window.gd)
+var shown_ups := 0
+func reroll_window() -> Control:
+	for c in main.overlays.get_children():
+		if c.name.begins_with("RerollWindow") and not c.is_queued_for_deletion(): return c
+	return null
+
+# upgrades between battles: what the anvil's shelf promises, the window after it, with a controller too, and the Oath's three
+func reroll_checks() -> void:
+	var s := await pad_screen("anvil")
+	var e: Dictionary = Run.entry(main.run, s._keys[0])
+	ok(s._shelf.tile(0).find_child("To", true, false) != null, "a card says the colour it can count on")
+	ok(find_text(s, "Rerolls to ") and not find_text(s, "level higher") and not find_text(s, "Lv "), "and its sheet, with no word of levels")
+	var was: Array = e.roll.duplicate() if e.get("roll") != null else [0, 0]
+	await pad(JOY_BUTTON_A); await frames(3)
+	var w := reroll_window()
+	ok(main.screen_name == "map" and w != null and w.is_ancestor_of(focus()), "pad: A upgrades, and the window that shows it has the focus (%s)" % focus())
+	var hp := [roundi(Run.defFor(e.merged({"roll": was}, true)).unit.hp), roundi(Run.defFor(e).unit.hp)] if Run.isSpawner(e.id) else []
+	for n in hp: ok(find_text(w, str(n)), "it shows the health before and after (%s)" % [hp])
+	await pad(JOY_BUTTON_A); await frames(2)
+	ok(reroll_window() == null and focused(), "pad: A closes it and the map has the focus")
+	main.go(); await frames(3)
+	ok(reroll_window() == null, "it doesn't come again")
+	main.to_title(); await frames(3)
+	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
+	ok(main.screen_name == "map" and reroll_window() == null and Run.entry(main.run, e.key).roll.map(func(x): return int(x)) == e.roll, "nor after Continue, and the new roll is kept")
+	# three at once, over the reward; Escape closes it too
+	Run.upgrade(main.run, main.run.pool.slice(1, 4))
+	main.run.offer = Run.makeOffer(main.run, "win"); main.run.phase = "reward"
+	main.go(); await frames(3)
+	w = reroll_window()
+	ok(w != null and w.find_children("RollMark", "", true, false).size() == 3, "the Oath's three side by side")
+	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
+		root.size = sz; await frames(3)
+		var box: Rect2 = w.get_child(1).get_child(0).get_global_rect()
+		ok(root.get_visible_rect().encloses(box), "and they fit the screen at %s (%s)" % [sz, box])
+	root.size = Vector2i(1920, 1080)
+	w.close(); await frames(2)
+	ok(reroll_window() == null and main.screen_name == "offer", "closed, over the reward")
+	# nothing left to better
+	for p in main.run.pool: p.roll = [40, 40]
+	main.run.phase = "camp"; main.go(); await frames(3)
+	ok(main.screen.find_child("CampTemper", true, false).disabled, "a rest site with only perfect rolls greys Upgrade out")
+	root.get_node("GameSettings").pad_mode = false
+	main.to_title(); await frames(3)
+
+func find_text(n: Node, t: String) -> bool:
+	if (n is Label or n is RichTextLabel) and (n.get_parsed_text() if n is RichTextLabel else n.text).contains(t): return true
+	return n.get_children().any(func(c): return find_text(c, t))
 
 # with a full deck, any of yours goes for what was picked; the crowns its sale brings
 func swap(rng: RandomNumberGenerator) -> float:

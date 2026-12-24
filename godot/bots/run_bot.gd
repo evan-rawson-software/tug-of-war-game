@@ -24,8 +24,7 @@ const DEFAULTS := {
 	"slots": true,      # buys places at markets at all
 	"force": "",        # a building it starts with, never sells and builds around
 	"ban": "",          # a building it never takes
-	"head_to": "",      # a building that gets every head start
-	"stack": false,     # every head start goes to one spawner
+	"upgrade_to": "",   # a building that gets every upgrade it can
 	"relics": [],       # relics it starts with
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
 	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
@@ -82,10 +81,10 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 					var tags: Array = ev.tags.filter(func(t): return t != e.faction and t != e.element)
 					Run.eventChoose(run, {"key": key, "tag": tags[r.pick(tags.size())]})
 				else: Run.eventChoose(run, {"key": key})
-			"camp": # a life back if one is missing, else a head start, else the market
+			"camp": # a life back if one is missing, else an upgrade, else the market
 				var op := Run.campOptions(run)
 				if op.life: Run.campChoose(run, "life")
-				elif op.head: Run.campChoose(run, "head", Run.upgradable(run)[0])
+				elif op.upgrade: Run.campChoose(run, "upgrade", Run.upgradable(run)[0])
 				else: Run.campChoose(run, "shop")
 			"upgrade":
 				var ups := Run.upgradable(run)
@@ -163,7 +162,7 @@ func room_for(id: String, roll) -> Variant:
 	if not Run.deckFull(run): return ""
 	var v := rate(id) + worth(roll) - 0.02
 	var spawners: int = run.pool.filter(func(e): return Run.isSpawner(e.id)).size()
-	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + 0.06 * int(e.head) + (0.02 if Run.isSpawner(e.id) else 0.0)
+	var val := func(e): return 99.0 if e.key == forced else rate(e.id) + worth(e.get("roll")) + (float(o.aether) if e.element == GD.AETHER else 0.0) + (0.02 if Run.isSpawner(e.id) else 0.0)
 	var c: Array = run.pool.filter(func(e): return val.call(e) < v and not (Run.isSpawner(e.id) and spawners <= 2 and not Run.isSpawner(id)))
 	return Sim.ssort(c, func(a, b): return val.call(a) - val.call(b))[0].key if c.size() else null
 
@@ -208,22 +207,27 @@ func note_cards(rec: Dictionary, ids: Array) -> void:
 	rec.cards[0] += ids.size()
 	if Run.deckFull(run): rec.cards[1] += ids.size()
 
-# which of these pool entries gets a head start
-func head_for(keys: Array) -> Variant:
-	var es := keys.map(func(k): return Run.entry(run, k))
+# which of these pool entries to upgrade: the one a new roll does most for. The spawner it builds around does about half its damage
+func upgrade_for(keys: Array) -> Variant:
+	var es := keys.map(func(k): return Run.entry(run, k)).filter(Run.canUpgrade)
 	if es.is_empty(): return null
 	for e in es:
-		if e.id == o.head_to or (o.stack and e.key == stack_target()): return e.key
-	return Sim.ssort(es, by_worth)[0].key
-func by_worth(a, b) -> float:
-	var s := int(Run.isSpawner(b.id)) - int(Run.isSpawner(a.id))
-	return s if s != 0 else rate(b.id) - rate(a.id)
-# the spawner with the most head starts, else the best carry
-func stack_target() -> Variant:
-	var sp: Array = Sim.ssort(run.pool.filter(func(e): return Run.isSpawner(e.id)), func(a, b):
-		var h := int(b.head) - int(a.head)
-		return h if h != 0 else bot.carry_val(GD.DEF[b.id]) - bot.carry_val(GD.DEF[a.id]))
-	return sp[0].key if sp.size() else null
+		if e.id == o.upgrade_to: return e.key
+	var val := func(e): return bot.carry_val(Run.defFor(e))
+	var main: Dictionary = Sim.ssort(run.pool.filter(func(e): return Run.isSpawner(e.id)), func(a, b): return val.call(b) - val.call(a))[0]
+	var does := func(e): return (1.0 if is_same(e, main) else 0.4 + 0.2 * val.call(e) if Run.isSpawner(e.id) else 0.3) * gain(e.get("roll"))
+	return Sim.ssort(es, func(a, b): return does.call(b) - does.call(a))[0].key
+# how much stronger an upgrade makes a building with this roll, on average
+static var _gains := {}
+static func strong(roll) -> float:
+	return sqrt((1 + roll[0] / 100.0) * (1 + roll[1] / 100.0))
+static func gain(roll) -> float:
+	if roll == null: roll = [0, 0]
+	var need := Run.upgradeRank(roll)
+	if not _gains.has(need):
+		var all := Run.betterRolls(roll)
+		_gains[need] = all.reduce(func(s, x): return s + strong(x), 0.0) / all.size()
+	return _gains[need] / strong(roll) - 1
 
 func reward(rec: Dictionary) -> void:
 	var off: Dictionary = run.offer
@@ -323,7 +327,7 @@ func best_three() -> Array:
 	var rest := Sim.ssort(can.filter(func(e): return not sp.slice(0, 2).has(e)), func(a, b): return worth_of(b) - worth_of(a))
 	return (sp.slice(0, 2) + rest).slice(0, int(Run.CFG().oathKeep)).map(func(e): return e.key)
 func worth_of(e: Dictionary) -> float:
-	return rate(e.id) + worth(e.get("roll")) + 0.1 * int(e.head)
+	return rate(e.id) + worth(e.get("roll"))
 
 # what taking this dare is worth: its prize for this deck, against how much likelier it makes a loss (measured, and for the
 # Oath how much of the deck stays home) times what a life is worth now
@@ -347,7 +351,7 @@ func dare_worth(id: String) -> float:
 				all += v
 				if e.key in three: kept += v
 			risk = 0.7 * (1.0 - kept / all)
-			prize = 0.45 * can.filter(func(e): return e.key in three and Run.headOf(e) < int(Run.CFG().headMax)).size()
+			prize = 0.3 * can.filter(func(e): return e.key in three and Run.canUpgrade(e)).size()
 	return prize - 2.0 * risk * [5.0, 5.0, 2.0, 1.0][clampi(int(run.lives), 0, 3)]
 
 func bargain(rec: Dictionary) -> void:
@@ -467,7 +471,7 @@ func at_stop(rec: Dictionary) -> bool:
 				bargain(rec)
 				return true
 			rec.events.append([ev.kind, true])
-			if ev.kind == "upgrade": Run.eventChoose(run, {"key": head_for(ev.keys)})
+			if ev.kind == "upgrade": Run.eventChoose(run, {"key": upgrade_for(ev.keys)})
 			else: # one more building joins the faction it has most of
 				var n := {}
 				for e in run.pool: n[e.faction] = n.get(e.faction, 0) + 1
@@ -477,10 +481,10 @@ func at_stop(rec: Dictionary) -> bool:
 		"camp":
 			var op := Run.campOptions(run)
 			if op.life: Run.campChoose(run, "life")
-			elif op.head: Run.campChoose(run, "head", head_for(Run.upgradable(run)))
+			elif op.upgrade: Run.campChoose(run, "upgrade", upgrade_for(Run.upgradable(run)))
 			else: Run.campChoose(run, "shop")
 		"upgrade":
-			var k = head_for(Run.upgradable(run))
+			var k = upgrade_for(Run.upgradable(run))
 			if k == null or not Run.upgradeNode(run, k): Run.leave(run)
 		_: return false
 	return true
@@ -548,4 +552,4 @@ func sum_up(st: Dictionary, node: Dictionary, won: bool, hp: Array, carry) -> Di
 	return {"floor": int(node.floor), "type": node.type, "echo": node.get("echo") != null, "twist": node.enemy.modifier if node.get("echo") == null else null, "won": won, "rounds": st.round, "stuck": st.phase != "over", "overtime": st.round >= int(GD.CFG.overtimeFrom),
 		"towers": [roundi(st.sides[0].towerHp), roundi(st.sides[1].towerHp)], "tower_max": [st.sides[0].towerMaxHp, st.sides[1].towerMaxHp], "gold_left": p.gold, "mine": [p.mine, e.mine], "tower_lvl": st.sides[0].towerLvl, "tower_el": p.towerEl,
 		"placed": [p.placed.size(), e.placed.size()], "level": [level.call(p), level.call(e)], "tiles": [p.cells.size(), p.unlocked.size()],
-		"brought": brought, "heads": run.pool.map(func(x): return int(x.head)), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el}
+		"brought": brought, "ranks": run.pool.map(func(x): return Run.rollRank(x.get("roll"))), "kinds": by.size(), "tags": p.levels.duplicate(), "carry": Sim.base_id(carry) if carry != null else null, "top_share": top / maxf(1.0, total), "by": by, "hp": hp, "el": el}
