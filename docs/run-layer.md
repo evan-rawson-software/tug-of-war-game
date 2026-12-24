@@ -237,7 +237,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
 | `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
-| `COOP_CFG.foeStats` | 2%, 4%, 6% (were 6%, 10%, 13% until the map got shorter) | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
+| `COOP_CFG.foeStats` | 2%, 4%, 4% (were 6%, 10%, 13% until the map got shorter) | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
 | `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
 | `COOP_CFG.chasmHalf` | 1.2 | Half the width of the chasm between two strips, in metres, where nobody walks |
 | The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
@@ -289,6 +289,21 @@ Stronger enemies for teams of three and four (2026-12-24), measured again on the
 - With four, 10% left 58% of 48 won and 15% gave 41% of 66.
 - With the deck of 8 and 6% for teams of two (2026-12-24, 72 runs each, ±12): two won 50% (12.8 rounds a battle), three 49% (13.2) and four 51% (14.4). Two without the 6% won 65% of 100 (`docs/deck.md`). A few battles never end: 3, 4 and 9 of them were still going at round 60, where the test stops.
 - More gold for the enemy instead (10 a round for each base) hardly lowered the wins, 71% of 24 with three and with four, and made battles about 1.5 rounds longer (measured before those changes).
+
+Set again for the 13-stop map (2026-12-24, on f56040b6, with a tower's faction, the new targeting, tougher elites and upgrades that reroll stats). Solo needed nothing: 48.4% of 405 runs won, 81 for each commander and for nobody (nobody 49, Magra 42, Ser Odrane 58, Ilvane 41, Hadrum 52; each within 11).
+
+| Players | `foeStats` | Runs won | Rounds in a battle | Runs played |
+|---|---|---|---|---|
+| 2 | **2%** | 47% (±9) | 13.9 | 108 |
+| 3 | 8% | 32% (±9) | 14.1 | 96 |
+| 3 | **4%** | 50% (±10) | 13.4 | 96 |
+| 4 | 7% | 45% (±12) | 13.6 | 69 |
+| 4 | 6% | 41% (±10) | 13.8 | 96 |
+| 4 | **4%** | 46% (±8) | 13.6 | 144 |
+
+- About 1 co-op battle in 60 never ends: still going at round 60, where the test stops and counts it as won.
+- Difficulty tiers 1 to 5, solo, nobody leading, 99 runs each: 52, 45, 33, 33 and 26% (each within 10).
+- Armies built around one building from the start (`force=`), 99 runs each (within 10): Wraithspire 37%, the other six Gold spawners 18 to 40%, 34% together (Furnace Works lowest at 18%, Stonebreaker Gate 27%); Stormcrow Rookery 50% of 300, the other ten Silver spawners 32 to 62%, 48% together (Mirrorworks lowest at 32%, Stormbow Lodge highest at 62%). So neither flyer needed a change.
 
 The Sundered Field (2026-12-24, on the version with 6% for two and the deck of 8): the same battle played twice by the same test team, once on the plain lane and once split with enemies 8% stronger.
 
