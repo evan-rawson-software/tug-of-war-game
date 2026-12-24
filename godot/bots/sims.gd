@@ -5,7 +5,7 @@
 #   jobs=4       processes at a time
 #   out=FILE     where every run's record is kept, as JSON (default: user://sims/last.json); more than one FILE,FILE with
 #   show=FILE    only sums up records made earlier
-#   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "DECK": {...}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
+#   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "DECK": {...}, "STAR": {"price": 40}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
 #                "COOP": {"laneWiden": 0.4} changes co-op's numbers, "TWISTS": {"fog": {"on": false}} leaves a battle twist out, and "v" changes its numbers
 #                "COMMANDERS": {"magra": {"crowns": 140, "v": {"upgrades": 1.3}}} changes a commander's
 #   twist=ID     only this battle twist, on every battle that has one; "none" for no twists
@@ -58,7 +58,7 @@ static func patch(p: Dictionary) -> String:
 			for c in GD.RUN.COMMANDERS:
 				if p[k].has(c.id): _merge(c, p[k][c.id])
 			continue
-		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.RUN.DECK if k == "DECK" else GD.COOP_CFG if k == "COOP" else GD.DEF.get(k)
+		var to = GD.CFG if k == "CFG" else GD.RUN.RUN_CFG if k == "RUN" else GD.RUN.DECK if k == "DECK" else GD.RUN.STAR if k == "STAR" else GD.COOP_CFG if k == "COOP" else GD.DEF.get(k)
 		if to == null: return "no building " + k
 		_merge(to, p[k])
 	return ""

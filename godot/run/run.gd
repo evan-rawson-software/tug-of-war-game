@@ -1410,6 +1410,16 @@ static func oathOk(run: Dictionary, keys) -> bool:
 	var got := can.filter(func(e): return keys.has(e.key))
 	return got.size() == keys.size() and got.any(func(e): return isSpawner(e.id))
 
+# the Hollow Star (Evan, 2026-12-24: "Add an event to turn a buildings element into aether"; Claude's name): one of your buildings
+# becomes Aether for the rest of the run, for crowns (RUN.STAR). Once a run, and only for a deck that can take it and pay for it
+static func starPrice() -> int:
+	return int(GD.RUN.STAR.price)
+# all but those that are Aether already, and the Singing Spire, which has your tower's element
+static func starCan(run: Dictionary) -> Array:
+	return run.pool.filter(func(e): return e.element != GD.AETHER and not Sim.sings(BASE(e.id)))
+static func starOpen(run: Dictionary) -> bool:
+	return not (run.get("eventsMet") != null and run.eventsMet.has("star")) and run.crowns >= starPrice() and starCan(run).size() > 0
+
 # the Headsman's Purse: Gold buildings, as the mid-run boss gives them
 static func prizeCands(run: Dictionary) -> Array:
 	return buildingCands(run, "midboss")
@@ -1433,8 +1443,10 @@ static func drawEvent(runs: Array) -> Dictionary:
 	var held: String = here.dare if here != null and here.has("dare") else ""   # the Proving Ground: a dare, the one the map shows unless a deck can't take it
 	var kept := provingDare(run) if held == "" else ""
 	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and runs.all(func(r): return eventOpen(r, id)))
+	if held == "" and float(GD.RUN.STAR.weight) > 0 and runs.all(starOpen): ids.append("star")
 	if ids.size():
-		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return w[k])
+		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return GD.RUN.STAR.weight if k == "star" else w[k])
+		if id == "star": return {"kind": "star", "title": GD.RUN.STAR.name}
 		if id != "old": return {"kind": "bargain", "id": id, "title": EVENT(id).name}
 	var N = NAMES()
 	if runs.all(func(r): return upgradable(r).size() > 0) and rnd(run) < float(CFG().eventUpgradeChance):
@@ -1449,6 +1461,11 @@ static func eventFor(run: Dictionary, drawn: Dictionary) -> Dictionary:
 			if run.get("eventsMet") == null:
 				run.eventsMet = []
 			run.eventsMet.append(ev.id)
+		"star":
+			if run.get("eventsMet") == null: run.eventsMet = []
+			run.eventsMet.append("star")
+			ev.merge({"text": "Choose one building in your deck: its element becomes Aether for the rest of the run.",
+				"keys": starCan(run).map(func(e): return e.key), "price": starPrice()})   # the price it was met at, whatever a later version asks
 		"upgrade": ev.merge({"text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.",
 			"keys": upgradable(run)})
 		"retag": ev.merge({"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
@@ -1483,6 +1500,13 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 			e.element = tag
 		tune(run)
 		log_(run, BASE(e.id).name + " is now " + tag + " instead of " + was + ".")
+	elif ev.kind == "star":
+		if not e in starCan(run) or run.crowns < ev.price:
+			return false
+		log_(run, BASE(e.id).name + " is now " + GD.AETHER + " instead of " + e.element + ".")
+		e.element = GD.AETHER
+		run.crowns -= ev.price
+		tune(run)
 	elif ev.kind == "upgrade":
 		if not ev.keys.has(e.key) or not headStart(run, e):
 			return false

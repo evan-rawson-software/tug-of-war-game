@@ -1206,6 +1206,7 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "+1 unit every 3 rounds", "text": "a spawner with no copies in your base spawns 1 extra unit every 3 rounds."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at half life, fire takes both armies and he comes out to fight. Kill him to win."},
+  "STAR": {"name": "The Hollow Star", "weight": 2, "price": 60},
   "PROVING": {"on": true},
   "ASHFALL": {"on": true, "name": "Ashfall", "text": "the fire also burns the best building of each base and pays back its gold."},
   "EVENTS": [
