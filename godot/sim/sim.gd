@@ -3324,14 +3324,14 @@ static func gateBreaks(st: Dictionary) -> void:
 	endRound(st)
 
 # Ashfall (GD.RUN.ASHFALL): as the last boss's gate bursts, the fire also burns the building of each base that has dealt the
-# most damage, and all the gold spent on it comes back. It is gone for the rest of the battle, so the build phase that
+# most damage (the top spawner of the damage list), and all the gold spent on it comes back. It is gone for the rest of the battle, so the build phase that
 # follows is a second opening. A base's only spawner is spared: nobody faces him without units.
 static func ashfall(st: Dictionary) -> void:
 	for side in st.sides:
 		if side.loadout.filter(func(d): return d.kind == "spawner").size() < 2: continue
 		var top: Building = null
 		for b in side.placed:
-			if b.def.kind == "spawner" and b.dmgDone > (top.dmgDone if top != null else 0.0): top = b
+			if b.def.kind == "spawner" and b.counts()[0] > (top.counts()[0] if top != null else 0.0): top = b
 		if top == null: continue
 		side.gold += top.spent
 		for k in side.cells.keys():

@@ -132,7 +132,8 @@ func _ashfall() -> void:
 		Sim.upgrade(st, 0, bs[0].uid)
 		var spent: float = bs[0].spent
 		ok(spent > GD.DEF["h_fire"].cost, "an upgrade counts as spent")
-		bs[0].dmgDone = 900.0; bs[1].dmgDone = 300.0; bs[2].dmgDone = 5000.0
+		bs[0].dmgDone = 900.0; bs[1].dmgDone = 1300.0; bs[2].dmgDone = 5000.0
+		bs[1].over = 1000.0   # past what its targets had left: the damage list shows 300, and Ashfall goes by the list (critic pass 20)
 		var theirs: Array = foe.placed.filter(func(b): return b.def.kind == "spawner")
 		theirs[0].dmgDone = 700.0
 		var n: int = foe.placed.size()
