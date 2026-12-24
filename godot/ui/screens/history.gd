@@ -188,7 +188,7 @@ func _show_run(r: Dictionary) -> void:
 			if Run.RELIC(id) != null: rr.add_child(Kit.icon(Icons.relic(id, 96), 52, Run.describeRelic(id)))
 		_detail.add_child(rr)
 	if not r.pool.is_empty():
-		_detail.add_child(Kit.label("Inventory", "InkHeading"))
+		_detail.add_child(Kit.label("Deck", "InkHeading"))
 		var pics := HFlowContainer.new()
 		pics.add_theme_constant_override("h_separation", 10); pics.add_theme_constant_override("v_separation", 8)
 		for p in r.pool:

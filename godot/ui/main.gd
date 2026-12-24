@@ -51,7 +51,7 @@ const SCREENS := {
 const Settings := preload("res://godot/ui/screens/settings.gd")
 const Pause := preload("res://godot/ui/screens/pause.gd")
 const Modal := preload("res://godot/ui/core/modal.gd")
-const Inventory := preload("res://godot/ui/core/inventory.gd")
+const DeckWindow := preload("res://godot/ui/core/deck_window.gd")
 
 var stage: Stage
 var pictures: Pictures
@@ -76,7 +76,6 @@ var echo_store: EchoStore
 var instant := false               # no transitions (tests)
 var force_standin := false         # tests: battles go to the stand-in even though the battle screen exists
 var kbd_mode := false
-var bag_loose := {}                # the inventory while its pieces are still being moved about (bag_view.gd)
 var busy := false                  # a transition or travel is running: input waits
 var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
 var _play_acc := 0.0
@@ -115,7 +114,7 @@ func _ready() -> void:
 	team_strip = TeamStrip.new(); team_strip.name = "TeamStrip"; root.add_child(team_strip); team_strip.visible = false
 	overlays = Control.new(); overlays.name = "Overlays"; Kit.full(overlays); overlays.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(overlays)
-	# the inventory's pieces and the HUD's tips use z, which would draw them over whatever opens on top of them: each
+	# the HUD's tips use z, which would draw them over whatever opens on top of them: each
 	# overlay sits above the screens and above the overlays under it, then the toasts, the Guide and the curtain
 	overlays.z_index = 30
 	overlays.child_entered_tree.connect(func(c: Node):
@@ -188,10 +187,9 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		screen.queue_free()
 		screen = null
 	overlays_close_modals()
-	# selling in the inventory leaves it open over the same screen; any other step closes it
-	var inv := inventory()
-	if inv != null and not (again and (inv.take.is_empty() or run.get("phase") == "reward")): inv.queue_free()
-	if not again: bag_loose = {}
+	# selling in the deck window leaves it open over the same screen; a step to another one closes it
+	var dw := deck_window()
+	if dw != null and not again: dw.queue_free()
 	var s: Control = SCREENS[name].new()
 	s.main = self
 	s.name = name.capitalize()
@@ -201,7 +199,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	holder.add_child(s)
 	s.enter(data)
 	hud.visible = s.shows_hud() and not run.is_empty()
-	if hud.visible: hud.refresh(run, s.get("bag") == null)     # both shops show the inventory themselves
+	if hud.visible: hud.refresh(run, s.get("deck") == null)     # both shops show the deck themselves
 	team_strip.show_for(self)
 	var m: String = s.music()
 	if m != "": GameAudio.music(m)
@@ -219,7 +217,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		await tw2.finished
 	curtain.color.a = 0.0
 	busy = false
-	if inv != null and is_instance_valid(inv) and not inv.is_queued_for_deletion(): inv.refresh()
+	if dw != null and is_instance_valid(dw) and not dw.is_queued_for_deletion(): dw.refresh()
 	if again:
 		_refreshed_at = Time.get_ticks_msec()
 		s.put_back(place)
@@ -404,24 +402,19 @@ func overlays_close_modals() -> void:
 	for c in overlays.get_children():
 		if c is Modal: c.queue_free()
 
-# the inventory; with `take` a building waits in it until it has a place (inventory.gd)
+# the deck; with `take`, a building on offer that needs one of yours to go (deck_window.gd)
 func show_pool(take := {}) -> void:
 	for c in overlays.get_children():
-		if c is Inventory: return
-	var v := Inventory.new(); v.main = self
+		if c is DeckWindow: return
+	var v := DeckWindow.new(); v.main = self
 	overlays.add_child(v)
 	v.build(take)
 	focus_default()
 
-func inventory() -> Control:
+func deck_window() -> Control:
 	for c in overlays.get_children():
-		if c is Inventory and not c.is_queued_for_deletion(): return c
+		if c is DeckWindow and not c.is_queued_for_deletion(): return c
 	return null
-
-# the player moved buildings about in the inventory: nothing on the screen behind it changes
-func bag_arrange(layout: Dictionary) -> void:
-	if coop != null: coop.act("arrange", [layout])
-	elif Run.arrange(run, layout): save_run()
 
 # a relic: its picture, its name and what it does
 # brings: what it takes your count of its faction or element to (TagCounts.relic_brings)

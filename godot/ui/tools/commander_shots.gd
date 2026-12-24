@@ -76,7 +76,7 @@ func _run_of(id: String) -> void:
 	Run.addToPool(r, "h_fire"); Run.addToPool(r, "e_frost")
 	main.go(); main.hud._show_lead(); await shot(id + "_map")
 	main.hud._hide_tip()
-	main.show_pool(); await shot(id + "_inventory")
+	main.show_pool(); await shot(id + "_deck")
 	main.overlays_close_all()
 	r.crowns = 200.0
 	r.shop = Run.makeShop(r); r.phase = "shop"

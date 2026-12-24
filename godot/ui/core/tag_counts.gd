@@ -1,6 +1,6 @@
 # What your buildings count for in each faction and element once they all stand (relics that add one included), with the
 # 2, 4 and 6 marks where a bonus switches on. The battle counts the same way (sim.gd tagCounts). Factions first, then
-# elements, the most first. A building that waits in the inventory for its place counts too.
+# elements, the most first.
 extends HFlowContainer
 
 const Kit := preload("res://godot/ui/core/kit.gd")

@@ -1,4 +1,4 @@
-# Pictures of the element tooltips, for looking them over (not a test): on a card, a sheet, the inventory, an event's button and in
+# Pictures of the element tooltips, for looking them over (not a test): on a card, a sheet, the deck, an event's button and in
 # battle, and what a controller shows instead. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/element_shots.gd -- --instant --out /some/dir [--battle]
@@ -80,10 +80,8 @@ func menus(gs: Node) -> void:
 		await shot("sheet-controller")
 		gs.pad_mode = false; gs.input_mode_changed.emit(false)
 	main.show_pool(); await settle(0.8)
-	var bag: Control = main.find_children("*", "", true, false).filter(func(n): return n.get("_pieces") is Dictionary and n.get("_pieces").size() > 0)[-1]
-	var piece: Control = bag._pieces.values()[1]
-	await hover(piece._el.get_global_rect().get_center())
-	await shot("inventory")
+	await hover(icon(main.deck_window().deck.tile(1)))
+	await shot("deck")
 	main.overlays_close_all()
 	run.event = {"kind": "retag", "title": "Banner of Many Colours", "text": "", "keys": run.pool.map(func(e): return e.key)}
 	run.phase = "event"

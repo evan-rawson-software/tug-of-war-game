@@ -15,7 +15,6 @@ extends SceneTree
 const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const EchoStore := preload("res://godot/steam/echo_store.gd")
-const Bag := preload("res://godot/run/bag.gd")
 
 var main: Node
 var fails := 0
@@ -83,7 +82,7 @@ func _go() -> void:
 		return
 	var echoes := EchoStore.on
 	if not real and not echoes: await start_shop_checks()
-	if not real and not echoes: await bag_checks()
+	if not real and not echoes: await deck_checks()
 	if not real and not echoes: await sheet_checks()
 	if not real and not echoes: await tier_checks()
 	if not real and not echoes: await commander_checks()
@@ -227,7 +226,7 @@ func play_run(r: int) -> void:
 						continue
 				if o.get("relics") != null and o.relics.size():
 					s._take_index(0)
-				elif (o.get("canSkip", false) or o.get("prize") != null) and rng.randf() < 0.15:   # also the way on when the inventory is full
+				elif (o.get("canSkip", false) or o.get("prize") != null) and rng.randf() < 0.15:   # also the way on when the deck is full
 					find_button(s, "Leave it" if o.get("prize") != null else "Skip").pressed.emit()
 				else:
 					var n: int = s.shelf.items.size()
@@ -235,6 +234,7 @@ func play_run(r: int) -> void:
 					s.shelf.select(i, true)
 					await frames(1)
 					s._take_index(i)
+					await swap(rng)
 			"map":
 				var reach: Array = Run.reachable(run)
 				ok(not reach.is_empty(), "the map has somewhere to go")
@@ -278,12 +278,10 @@ func play_run(r: int) -> void:
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.6:
 						var c0 := float(run.crowns)
 						var price := float(items[i].price)
-						var room: bool = items[i].kind != "building" or Run.Bag.spot(run, items[i].id) != null
-						s.bag.hold("")     # choosing another ware lets a waiting one go
 						s._buy(i); await frames(2)
-						if not room:
-							ok(float(main.run.crowns) == c0 and main.screen.bag.new_id == items[i].id, "with no room nothing is paid and the building waits")
-							break
+						if main.deck_window() != null:
+							ok(float(main.run.crowns) == c0, "with a full deck nothing is paid yet")
+							c0 += await swap(rng)
 						if items[i].kind == "retune" and main.screen_name == "retune":   # Ilvane: which building, which element
 							var e: Dictionary = Run.entry(main.run, main.screen._keys[0])
 							var to: String = GD.ELEMENTS.filter(func(t): return t != e.element)[0]
@@ -294,9 +292,9 @@ func play_run(r: int) -> void:
 						bought = true
 						break
 				if not bought and main.run.pool.size() > 3 and rng.randf() < 0.3:
-					main.screen.bag.choose(main.run.pool[0].key); await frames(2)
+					main.screen.deck.select(0, true); await frames(2)
 					var sl := find_button(main.screen, "Sell")
-					ok(sl != null, "the market sells the chosen building")
+					ok((sl != null) == Run.canSell(main.run, main.run.pool[0].key), "the market sells the chosen building")
 					if sl:
 						var n0: int = main.run.pool.size()
 						sl.pressed.emit(); sl.pressed.emit(); await frames(2)
@@ -357,7 +355,21 @@ func play_run(r: int) -> void:
 			_:
 				ok(false, "unknown screen " + name)
 				return
-	ok(false, "run %d did not end (at %s, prize %s, inventory %s)" % [r, main.screen_name, main.run.offer != null and main.run.offer.get("prize") != null, main.inventory() != null])
+	ok(false, "run %d did not end (at %s, prize %s, deck %s)" % [r, main.screen_name, main.run.offer != null and main.run.offer.get("prize") != null, main.deck_window() != null])
+
+# with a full deck, any of yours goes for what was picked; the crowns its sale brings
+func swap(rng: RandomNumberGenerator) -> float:
+	await frames(2)
+	var w = main.deck_window()
+	if w == null: return 0.0
+	var can: Array = main.run.pool.filter(func(e): return Run.canSwap(main.run, e.key, Run.Sim.base_id(w.take.def)))
+	var e: Dictionary = can[rng.randi_range(0, can.size() - 1)]
+	var v := Run.sellValue(main.run, e.key)
+	var n: int = main.run.pool.size()
+	w.deck.select(w.deck.keys.find(e.key), true); await frames(1)
+	w._swap.pressed.emit(); await frames(2)
+	ok(main.run.pool.size() == n and Run.entry(main.run, e.key) == null and main.deck_window() == null, "swapped one out")
+	return v
 
 # the words of the end screen's one line
 func end_line() -> Array:
@@ -415,20 +427,16 @@ func tier_checks() -> void:
 	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 5 and main.hud._tier.get_child_count() == 5, "the top tier begins with its five rules in the top bar")
 	main.to_title(); await frames(2)
 	find_button(main.screen, "Continue run").pressed.emit(); await frames(3)
-	ok(Run.tierOf(main.run) == 5 and Bag.rubble(main.run).size() == 8, "Continue keeps the tier")
+	ok(Run.tierOf(main.run) == 5 and Run.deckSize(main.run) == int(Run.DECK().size) - 1, "Continue keeps the tier")
 	await begin_or_buy()
-	main.run.bag.open = Bag.total()
+	main.run.slots = 4
 	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
 	main.run.resting = main.run.pool[-1].key
 	main.go(); await frames(3)
 	ok(main.hud.find_child("Resting", true, false) != null, "the top bar shows who sits out")
 	main.show_pool(); await frames(2)
-	var moon: Control = main.inventory().find_child("Resting", true, false)
-	ok(moon != null, "and so does the inventory")
-	var piece = moon.get_parent()
-	for r in 4:
-		piece.set_turn(r)
-		ok(Vector2i((moon.position + moon.size / 2.0) / piece.cell) in piece.tiles, "its moon stays on it when it is turned (%d)" % r)
+	ok(main.deck_window().deck.tiles[-1].find_child("Resting", true, false) != null, "and so does the deck")
+	ok(main.deck_window().deck.places[-1].get_child_count() == 1, "with Dead Weight's stones in a place of their own")
 	main.overlays_close_all()
 	for row in main.run.map.floors:
 		if row[0].type in ["midboss", "boss"]:
@@ -482,7 +490,7 @@ func commander_checks() -> void:
 	# Ilvane: one building of another element at a market
 	main.begin("ilvane", 0); await frames(3)
 	await begin_or_buy()
-	main.run.bag.open = Bag.total()
+	main.run.slots = 4
 	for id in ["h_fire", "h_storm"]: Run.addToPool(main.run, id)
 	main.run.crowns = 100.0
 	main.run.phase = "shop"; main.run.shop = Run.makeShop(main.run)
@@ -533,149 +541,102 @@ func begin_run() -> void:
 	b.pressed.emit(); await frames(2)
 	ok(main.run.phase == "map" and main.run.crowns == left, "one press begins the run, and the %d crowns left come along" % int(left))
 
-# the inventory (docs/inventory.md): moved with a mouse and with a controller, turned, set aside, saved, a building with no
-# room, selling to make some, and leaving it half done
-func bag_mouse(p: Vector2, down = null, btn := MOUSE_BUTTON_LEFT) -> void:
-	var e: InputEventMouse = InputEventMouseMotion.new() if down == null else InputEventMouseButton.new()
-	if down != null: e.button_index = btn; e.pressed = down
-	e.position = root.get_final_transform() * p; e.global_position = e.position
-	root.push_input(e)
-	await frames(1)
-
-func bag_at(b: Control, t: Vector2i) -> Vector2:
-	return b.global_position + b._org() + (Vector2(t) + Vector2(0.5, 0.5)) * b.cell
-
-func bag_checks() -> void:
-	var shapes := {"h_earth": [[0, 0], [1, 0], [2, 0]], "e_shadow": [[0, 0], [0, 1], [1, 1]], "d_frost": [[0, 0]], "h_storm": [[0, 0], [2, 0], [0, 1], [1, 1], [2, 1]], "de_frost": [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0]]}
-	var had := {}
-	for id in shapes: had[id] = GD.DEF[id].get("cells"); GD.DEF[id].cells = shapes[id]
+# the deck (docs/deck.md): its cards and empty places, selling in the window, and one swapped out for a building on offer when it is full
+func deck_checks() -> void:
 	main.new_run(); await frames(2)
 	main.run.shop = null; main.run.phase = "map"; main.run.pool = []; main.run.crowns = 100.0
 	for id in ["h_earth", "e_shadow", "d_frost"]: Run.addToPool(main.run, id)
-	var P: Array = main.run.pool
-	P[0].at = [0, 0, 0]; P[1].at = [0, 1, 0]; P[2].at = [4, 3, 0]
+	var size := Run.deckSize(main.run)
 	main.go(); await frames(2)
+	ok(main.hud._deck.text == "Deck 3/%d" % size, "the top bar says how full the deck is (%s)" % main.hud._deck.text)
 	main.show_pool(); await frames(3)
-	var inv = main.inventory()
-	var b = inv.bag
-	ok(b._pieces.size() == 3 and b.all_placed(), "the inventory shows every building")
-	# its pieces use z of their own: a menu opened over it must still draw above all of them
+	var w = main.deck_window()
+	ok(w.deck.tiles.size() == 3 and w.deck.places.size() == size - 3 and w.deck.columns == ceili(size / 2.0), "the window shows every building and every empty place, in two rows")
+	ok(root.get_visible_rect().encloses(w.get_child(1).get_child(0).get_global_rect()), "and fits the screen")
 	main.open_settings(); await frames(2)
-	var sz: int = main.overlays.get_child(-1).z_index
-	var pz: int = b._over.z_index
-	var up: Node = b._over.get_parent()
-	while up != main.overlays: pz += up.z_index if up is CanvasItem else 0; up = up.get_parent()
-	ok(sz > pz, "Settings draws over the inventory (%d over %d)" % [sz, pz])
+	ok(main.overlays.get_child(-1).z_index > w.z_index, "Settings draws over it")
 	main.overlays.get_child(-1).close(); await frames(3)
-	# drag, dropping on free tiles; the save follows
-	await bag_mouse(bag_at(b, Vector2i(1, 0))); await bag_mouse(bag_at(b, Vector2i(1, 0)), true)
-	await bag_mouse(bag_at(b, Vector2i(2, 2))); await bag_mouse(bag_at(b, Vector2i(3, 2)))
-	ok(not b._held.is_empty() and b._landing().ok, "a drag lifts the piece")
-	await bag_mouse(bag_at(b, Vector2i(3, 2)), false)
-	ok(main.run.pool[0].at == [2, 2, 0], "it lands where it was dropped (%s)" % [main.run.pool[0].at])
-	ok(main.load_saved().pool[0].at.map(func(v): return int(v)) == [2, 2, 0], "and the move is saved")
-	# turned while carried, and put back when dropped where it can't go
-	await bag_mouse(bag_at(b, Vector2i(3, 2)), true); await bag_mouse(bag_at(b, Vector2i(3, 1)))
-	await bag_mouse(bag_at(b, Vector2i(3, 1)), true, MOUSE_BUTTON_RIGHT)
-	await bag_mouse(bag_at(b, Vector2i(3, 1)), false)
-	ok(main.run.pool[0].at == [3, 0, 1], "the right button turns the carried piece about the tile it is held by (%s)" % [main.run.pool[0].at])
-	await bag_mouse(bag_at(b, Vector2i(3, 0)), true); await bag_mouse(bag_at(b, Vector2i(7, 5))); await bag_mouse(bag_at(b, Vector2i(7, 5)), false)
-	ok(main.run.pool[0].at == [3, 0, 1] and b.all_placed(), "dropped on boarded-up tiles it goes back")
-	# dropped on another piece, that one waits on the shelf and nothing is saved until it has a place
-	await bag_mouse(bag_at(b, Vector2i(4, 3)), true); await bag_mouse(bag_at(b, Vector2i(3, 2))); await bag_mouse(bag_at(b, Vector2i(3, 1))); await bag_mouse(bag_at(b, Vector2i(3, 1)), false)
-	ok(b._aside == [P[0].key] and main.run.pool[2].at == [4, 3, 0], "a piece dropped on another moves that one to the shelf, unsaved")
-	inv.close(); await frames(2)
-	main.show_pool(); await frames(3); inv = main.inventory(); b = inv.bag
-	ok(b.all_placed() and b.layout[P[0].key] == [3, 0, 1], "closed half done, everything is back where it was")
-	# a controller: A lifts, the stick moves, Y turns, A puts down, B puts back
+	# selling: two presses, the window stays open
+	w.deck.select(0, true); await frames(2)
+	var c0 := int(main.run.crowns)
+	find_button(w, "Sell").pressed.emit(); find_button(w, "Sell?").pressed.emit(); await frames(3)
+	w = main.deck_window()
+	ok(int(main.run.crowns) == c0 + 20 and main.run.pool.size() == 2 and w != null and w.deck.tiles.size() == 2 and w.deck.places.size() == size - 2, "sold, and the window shows it gone")
+	ok(int(main.load_saved().crowns) == c0 + 20, "the sale is saved")
+	# a controller: along the cards, A goes on to Sell, B closes
 	var gs: Node = root.get_node("GameSettings")
 	gs.pad_mode = true
-	b.grab_focus(); await frames(1)
-	b._cur = Vector2i(0, 1)
+	w.deck.tile(0).grab_focus(); await frames(1)
+	await press("ui_right")
+	ok(w.deck.sel == 1, "pad: a card shows as it is reached")
 	await press("ui_accept")
-	ok(not b._held.is_empty(), "pad: A lifts the piece")
-	await press("ui_down"); await press("tow_alt")
-	ok(b._pieces[P[1].key].turn == 1, "pad: Y turns it")
-	await press("ui_right"); await press("ui_accept")
-	ok(b._held.is_empty() and main.run.pool[1].at != [0, 1, 0] and int(main.run.pool[1].at[2]) == 1, "pad: A puts it down, turned (%s)" % [main.run.pool[1].at])
-	var was: Array = main.run.pool[1].at
-	await press("ui_accept"); await press("ui_right"); await press("ui_cancel")
-	ok(b._held.is_empty() and main.run.pool[1].at == was and main.inventory() != null, "pad: B puts it back and the inventory stays open")
+	ok(focus() != null and focus().name == "Sell", "pad: A goes on to its Sell button (%s)" % focus())
 	await press("ui_cancel"); await frames(1)
-	ok(main.inventory() == null, "pad: B again closes it")
+	ok(main.deck_window() == null and main.run.pool.size() == 2, "pad: B closes it")
 	gs.pad_mode = false
-	# a reward with no room: Make room, sell one, place it, take it
-	main.run.bag.open = int(Run.Bag.cfg().start[0]) + 3   # the first row and three tiles of the second
-	main.run.pool[0].at = [0, 0, 0]; main.run.pool[1].at = [3, 0, 1]; main.run.pool[2].at = [0, 1, 0]
-	main.run.pool[1].at = Run.Bag._snug(Run.Bag.open_tiles(main.run), {Vector2i(0, 0): 1, Vector2i(1, 0): 1, Vector2i(2, 0): 1, Vector2i(0, 1): 1}, Run.Bag.shape(GD.DEF.e_shadow))
-	if main.run.pool[1].at == null: main.run.pool.remove_at(1)
-	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.buildings = ["de_frost"]; main.run.phase = "reward"
+	# a reward with a full deck: one of yours goes for it, in one step
+	var fill := func(): for id in ["o_frost", "h_storm", "e_fire", "d_shadow", "u_fire", "h_fire", "o_earth", "e_storm", "d_storm", "u_earth", "o_fire", "e_light"]: Run.addToPool(main.run, id)
+	fill.call()
+	ok(Run.deckFull(main.run), "a full deck")
+	main.run.offer = Run.makeOffer(main.run, "win"); main.run.offer.buildings = ["de_frost", "de_light"]; main.run.offer.rolls = [[5, 5], [0, 0]]; main.run.phase = "reward"
 	main.go(); await frames(3)
-	var mk := find_button(main.screen, "Make room")
-	ok(mk != null, "a building with no place offers to make room")
-	mk.pressed.emit(); await frames(3)
-	inv = main.inventory(); b = inv.bag
-	ok(b.new_id == "de_frost" and b._aside == ["new"] and inv._take_btn.disabled, "it waits under the grid, and Take waits with it")
-	ok(b.sel == "new" and find_button(inv, "Skip") != null and b._stall.visible, "Skip and the Sell stall show while the new building is chosen")
-	b.choose(main.run.pool[0].key); await frames(2)
-	var sl := find_button(inv, "Sell")
-	ok(sl != null, "selling is open while there is no room")
-	var c0 := int(main.run.crowns)
-	sl.pressed.emit(); sl.pressed.emit(); await frames(3)
-	ok(int(main.run.crowns) > c0 and main.run.pool.all(func(e): return e.id != "h_earth"), "sold for crowns")
-	inv = main.inventory()
-	ok(inv != null and inv.bag.new_id == "de_frost", "the inventory stays open with the building still waiting")
-	if inv != null:
-		b = inv.bag
-		var pc: Control = b._pieces["new"]
-		var from: Vector2 = b.global_position + pc.position + Vector2(pc.cell, pc.cell) * 0.5
-		await bag_mouse(from, true); await bag_mouse(from + Vector2(20, 0)); await bag_mouse(bag_at(b, Vector2i(0, 0))); await bag_mouse(bag_at(b, Vector2i(0, 0)), false)
-		ok(b.all_placed() and not inv._take_btn.disabled, "with everything placed, Take lights up (%s)" % [b.layout])
-		inv._take_btn.pressed.emit(); await frames(3)
-		ok(main.run.phase == "map" and main.run.pool.any(func(e): return e.id == "de_frost" and e.at == [0, 0, 0]), "and takes it, where it was put")
-		ok(main.inventory() == null, "then the inventory closes")
-	# the market: a ware with no room waits in the grid beside it; picking another ware lets it go
-	main.run.phase = "shop"; main.run.crowns = 500.0
-	main.run.shop = {"items": [{"kind": "building", "id": "h_storm", "price": 40.0, "sold": false}, {"kind": "building", "id": "h_earth", "price": 40.0, "sold": false}]}
+	find_button(main.screen, "Swap one out").pressed.emit(); await frames(3)
+	w = main.deck_window()
+	ok(w != null and w._swap.disabled and w._new.selected and find_button(w, "Skip") != null and find_button(w, "Sell") == null, "the one on offer stands beside the deck; Swap waits for a choice")
+	w.close(); await frames(2)
+	ok(main.run.phase == "reward" and main.run.pool.size() == size, "closing it changes nothing")
+	main.screen._take_building(0); await frames(3); w = main.deck_window()
+	var out: Dictionary = main.run.pool[2]
+	w.deck.select(2, true); await frames(2)
+	ok(not w._swap.disabled and not w._new.selected and w._swap.text == "Swap  +%d" % int(Run.sellValue(main.run, out.key)), "a card chosen: Swap says what it comes to (%s)" % w._swap.text)
+	c0 = int(main.run.crowns)
+	var gain := int(Run.sellValue(main.run, out.key))
+	w._swap.pressed.emit(); await frames(3)
+	ok(main.run.phase == "map" and main.run.pool.size() == size and not main.run.pool.has(out) and main.run.pool[-1].id == "de_frost" and main.run.pool[-1].roll == [5, 5], "swapped")
+	ok(int(main.run.crowns) == c0 + gain and main.deck_window() == null and main.screen_name == "map", "paid, and the window closes")
+	# Skip in the window
+	main.run.offer = Run.makeOffer(main.run, "loss"); main.run.offer.buildings = ["de_light"]; main.run.phase = "reward"
+	main.go(); await frames(3)
+	main.screen._take_building(0); await frames(3)
+	c0 = int(main.run.crowns)
+	find_button(main.deck_window(), "Skip").pressed.emit(); await frames(3)
+	ok(main.run.phase == "map" and int(main.run.crowns) == c0 + 15 and main.deck_window() == null, "Skip leaves the building and pays")
+	# a dare's prize
+	main.run.phase = "reward"; main.run.offer = Run.makeOffer(main.run, "win")
+	main.run.offer.merge({"dare": "headsman", "prize": [{"id": "h_frost", "roll": [0, 0], "faction": "Humans", "element": "Frost", "head": 0}]})
+	main.go(); await frames(3)
+	main.screen._take_prize(0); await frames(3); w = main.deck_window()
+	ok(find_button(w, "Skip") == null, "a prize is left on its own screen")
+	w.deck.select(0, true); await frames(1)
+	w._swap.pressed.emit(); await frames(3)
+	ok(main.run.phase == "reward" and main.run.offer.get("prize") == null and main.run.pool[-1].id == "h_frost" and main.deck_window() == null, "the prize swapped in, then the usual reward")
+	# the market: the swap pays the price and gets the sale; a chosen building of yours sells
+	main.run.offer = null; main.run.phase = "shop"; main.run.crowns = 100.0
+	main.run.shop = {"items": [{"kind": "building", "id": "h_storm", "price": 40.0, "sold": false}, {"kind": "slot", "id": "slot", "price": Run.slotPrice(main.run), "sold": false}]}
 	main.go(); await frames(3)
 	var s = main.screen
+	ok(not main.hud._deck.visible and s.deck.tiles.size() == size, "the market shows the deck itself")
 	s._shelf.select(0, true); await frames(1)
-	var mb := find_button(s, "Make room")
-	ok(mb != null, "market: no room for this ware")
-	if mb:
-		mb.pressed.emit(); await frames(2)
-		ok(s.bag.new_id == "h_storm" and int(main.run.crowns) == 500, "market: it waits, and nothing is paid yet")
-		var by := find_button(s, "Buy")
-		ok(by != null and by.disabled, "market: Buy waits until it has a place")
-		s._shelf.select(1, true); await frames(2)
-		ok(s.bag.new_id == "" and s.bag.all_placed(), "market: choosing another ware lets it go")
-	# room for sale (Evan, 2026-12-22: "Buy it at markets"): it opens tiles at once and stays for sale at a higher price
-	main.run.shop = {"items": [{"kind": "room", "id": "room", "amount": 6.0, "price": 40.0, "left": 2, "sold": false}]}
-	var n_open := int(main.run.bag.open)
-	var cr := int(main.run.crowns)
-	main.go(); await frames(3)
+	find_button(s, "Swap one out").pressed.emit(); await frames(3); w = main.deck_window()
+	gain = int(Run.sellValue(main.run, main.run.pool[1].key))
+	w.deck.select(1, true); await frames(1)
+	ok(w._swap.text == "Swap  %+d" % (gain - 40), "market: the price and the sale in one figure (%s)" % w._swap.text)
+	w._swap.pressed.emit(); await frames(3)
+	ok(int(main.run.crowns) == 60 + gain and main.run.pool[-1].id == "h_storm" and main.run.shop.items[0].sold and main.screen_name == "shop" and main.deck_window() == null, "market: swapped")
 	s = main.screen
-	ok(not s.bag._tray_on(), "market: no tray while nothing waits")
-	find_button(s, "Buy").pressed.emit(); await frames(3)
-	ok(int(main.run.bag.open) == n_open + 6 and int(main.run.crowns) == cr - 40 and main.screen.bag._open.size() == n_open + 6, "market: room opens tiles")
-	ok(find_button(main.screen, "Buy: 55") != null, "market: the next room costs more")
-	# Skip from the inventory of a building with no room
-	main.run.bag.open = int(Run.Bag.cfg().start[0]); main.run.shop = null; main.run.phase = "reward"
-	main.run.offer = Run.makeOffer(main.run, "loss"); main.run.offer.buildings = ["de_frost"]
+	s.deck.select(0, true); await frames(1)
+	ok(s._shelf.sel == -1 and find_button(s, "Sell") != null, "market: a building of yours shows with Sell, and lets the ware go")
+	s._shelf.select(1, true); await frames(1)
+	ok(s.deck.sel == -1 and find_button(s, "Sell") == null, "market: and the other way round")
+	# a bigger deck
+	main.run.crowns = 500.0
 	main.go(); await frames(3)
-	mk = find_button(main.screen, "Make room")
-	ok(mk != null, "no room again")
-	if mk:
-		cr = int(main.run.crowns)
-		mk.pressed.emit(); await frames(3)
-		find_button(main.inventory(), "Skip").pressed.emit(); await frames(3)
-		ok(main.run.phase == "map" and int(main.run.crowns) == cr + 15 and main.inventory() == null and main.screen_name == "map", "Skip leaves the building and pays")
-	for id in had:
-		if had[id] == null: GD.DEF[id].erase("cells")
-		else: GD.DEF[id].cells = had[id]
+	main.screen._shelf.select(1, true); await frames(1)
+	find_button(main.screen, "Buy").pressed.emit(); await frames(3)
+	ok(Run.deckSize(main.run) == size + 1 and main.screen.deck.places.size() == 1 and main.run.shop.items[1].sold, "market: one more place, once a market")
 	main.to_title(); await frames(3)
 
-# the whole sheet of every building shows in the inventory, both level 4 paths included, with nothing to scroll and the
+# the whole sheet of every building shows in the deck window, both level 4 paths included, with nothing to scroll and the
 # window inside the screen, at every text size
 func sheet_checks() -> void:
 	var gs: Node = root.get_node("GameSettings")
@@ -686,18 +647,18 @@ func sheet_checks() -> void:
 	for size in ["normal", "large", "xlarge"]:
 		gs.access.text = size; main.apply_theme()
 		for d in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
-			main.run.pool = []; Run.addToPool(main.run, d.id, [40, 40])
-			main.run.pool[0].head = 1   # its sheet has a line more
-			main.show_pool(); await frames(4)
-			var inv = main.inventory()
-			var sc: ScrollContainer = inv._side.get_child(0)
+			main.run.pool = []; Run.addToPool(main.run, "h_fire"); Run.addToPool(main.run, d.id, [40, 40])   # the first so that this one can be sold
+			main.run.pool[1].head = 1   # its sheet has a line more
+			main.show_pool(); await frames(1)
+			var w = main.deck_window()
+			w.deck.select(1, true); await frames(4)
+			var sc: ScrollContainer = w._side.get_child(-1).get_child(0)
 			var need: float = sc.get_child(0).get_combined_minimum_size().y
 			ok(need <= sc.size.y + 0.5, "%s text: all of %s's sheet shows (%d of %d)" % [size, d.name, sc.size.y, need])
 			if d == GD.BUILDINGS[0]:
-				var w: Rect2 = inv.get_child(1).get_child(0).get_global_rect()
-				ok(root.get_visible_rect().encloses(w), "%s text: the inventory fits the screen (%s)" % [size, w])
-				ok(inv._counts.get_global_rect().end.x <= inv._parch.global_position.x and w.encloses(inv._counts.get_global_rect()), "%s text: the counts stand under the grid" % size)
-			inv.close(); await frames(1)
+				var f: Rect2 = w.get_child(1).get_child(0).get_global_rect()
+				ok(root.get_visible_rect().encloses(f), "%s text: the window fits the screen (%s)" % [size, f])
+			w.close(); await frames(1)
 	gs.access.text = was; main.apply_theme()
 	main.to_title(); await frames(3)
 
@@ -736,7 +697,7 @@ func start_shop_checks() -> void:
 	await frames(2); s = main.screen
 	ok(int(main.run.crowns) == 160 - price and main.run.pool.size() == 1 and main.run.shop.items[k].sold, "buying takes the price and adds the building")
 	ok(s._shelf.sel == k and buy_button(s).text == "Sold", "the shelf stays on the card, now sold")
-	ok(s.bag._pieces.has(main.run.pool[0].key) and s.bag.all_placed(), "your inventory shows it")
+	ok(s.deck.keys == [main.run.pool[0].key], "your deck shows it")
 	ok(int(main.load_saved().crowns) == 160 - price, "the buy is saved")
 	# the reroll: the unsold wares change, once
 	var ids: Array = main.run.shop.items.map(func(x): return x.id)
@@ -753,14 +714,14 @@ func start_shop_checks() -> void:
 	ok(main.screen_name == "map" and int(main.run.crowns) == 160 - price and main.run.get("shop") == null and int(main.load_saved().crowns) == 160 - price, "the run begins with the crowns not spent, in the save too")
 	# four different buildings: the deck panel stays inside its column and above the bottom of the screen
 	main.new_run(); await frames(3)
-	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]   # these four fit the tiles a run begins with
+	var four := ["h_earth", "o_frost", "e_fire", "d_shadow"]
 	for i in 4: main.run.shop.items[i] = {"kind": "building", "id": four[i], "price": 40.0, "sold": false}
 	for i in 4: main.screen._buy(i); await frames(2)
 	ok(main.run.pool.size() == 4 and int(main.run.crowns) == 0, "160 crowns buy four Bronze buildings")
 	var was: Vector2i = root.size
 	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
 		root.size = sz; await frames(3)
-		var box: Rect2 = main.screen.find_child("Bag", true, false).get_global_rect()
+		var box: Rect2 = main.screen.find_child("Deck", true, false).get_global_rect()
 		var view: Vector2 = main.screen.size
 		ok(view.y < 1300 and box.end.x <= view.x - 676 + 1 and box.end.y <= view.y - 132 + 1, "eight cards and four bought buildings fit at %s (%s in %s)" % [sz, box, view])
 	root.size = was
@@ -936,7 +897,7 @@ func pad_screen(name: String) -> Control:
 	main.new_run(0, "ilvane"); await frames(2)
 	var run: Dictionary = main.run
 	if name != "start_shop":
-		run.bag.open = Bag.total()
+		run.slots = 4
 		for id in ["h_fire", "h_storm", "o_earth", "e_storm", "d_frost"]: Run.addToPool(run, id)
 		run.crowns = 300.0; run.shop = null
 		run.at = run.map.floors[1][0].id; run.visited = [run.at]
@@ -1050,15 +1011,13 @@ func pad_picks() -> void:
 		var before: Array = main.run.pool.filter(but_spire).map(func(e): return "Frost" if e.key == k else e.element)
 		await pad(JOY_BUTTON_START); await frames(2)
 		ok(main.run.pool.filter(but_spire).map(func(e): return e.element) == before, "pad: Menu changes the one chosen, and no other")
-	# a ware, then down onto the inventory: the sheet is about the piece under the cursor again
+	# a ware, then down onto the deck: the sheet is about the card under the focus again
 	var s := await pad_screen("shop")
-	var at: Array = main.run.pool[1].at
-	s.bag._cur = Vector2i(at[0], at[1]) + s.bag._pieces[main.run.pool[1].key].tiles[0]
-	s.bag.grab_focus(); await frames(1)
+	s.deck.tile(1).grab_focus(); await frames(1)
 	s._shelf.tile(2).grab_focus(); await frames(1)
 	ok(s._shelf.sel == 2, "pad: a ware shows as it is reached")
-	s.bag.grab_focus(); await frames(1)
-	ok(s._shelf.sel == -1 and s.bag.sel == main.run.pool[1].key, "pad: and the piece when the focus comes back to it")
+	s.deck.tile(1).grab_focus(); await frames(1)
+	ok(s._shelf.sel == -1 and s.deck.key() == main.run.pool[1].key, "pad: and the card when the focus comes back to it (%s, %s)" % [s._shelf.sel, s.deck.sel])
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 
@@ -1123,31 +1082,19 @@ func pad_held() -> void:
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 
-# in a shop Y rerolls, or turns the piece the inventory's ring is on: one badge, on the one it does
+# in a shop Y rerolls, wherever the focus is
 func pad_shop_y() -> void:
 	var badges := func() -> Array:
 		return main.screen.find_children("PadGlyph", "", true, false).filter(func(g): return g.is_visible_in_tree() and g.get_parent().get_meta("pad") == "alt").map(func(g): return str(g.get_parent().name))
 	for name in ["shop", "start_shop"]:
 		var s := await pad_screen(name)
 		ok(badges.call() == ["Reroll"], "pad: %s opens with Y on the reroll (%s)" % [name, badges.call()])
-		main.run.pool = main.run.pool.slice(0, 1)   # with room to turn
-		main.go(); await frames(3); s = main.screen
-		var e: Dictionary = main.run.pool[0]
-		s.bag._cur = Vector2i(e.at[0], e.at[1]) + s.bag._pieces[e.key].tiles[0]
-		s.bag.grab_focus(); await frames(3)
-		ok(badges.call() == ["Turn"], "pad: on a piece Y is Turn alone in %s (%s)" % [name, badges.call()])
-		s.bag.choose(e.key); await frames(3)
-		ok(badges.call() == ["Turn"], "pad: and when its sheet is filled again (%s)" % [badges.call()])
-		var n: int = int(main.run.shop.get("rerolls", 0))
-		var was: Array = e.at.duplicate()
+		Run.addToPool(main.run, "h_fire"); main.go(); await frames(3); s = main.screen
+		s.deck.tile(0).grab_focus(); await frames(3)
+		ok(badges.call() == ["Reroll"], "pad: and on your deck (%s)" % [badges.call()])
+		var was: Array = main.run.shop.items.map(func(x): return x.id)
 		await pad(JOY_BUTTON_Y); await frames(2)
-		ok(int(main.run.shop.get("rerolls", 0)) == n and e.at != was, "pad: and that is what Y does (%s, %s)" % [was, e.at])
-		s = main.screen
-		s.default_focus().grab_focus(); await frames(3)
-		ok(badges.call() == ["Reroll"], "pad: back on the wares it is the reroll (%s)" % [badges.call()])
-		s.bag.grab_focus(); await frames(1)
-		s.find_children("*", "Button", true, false).filter(func(b): return b.get_meta("pad", "") == "main")[0].grab_focus(); await frames(3)
-		ok(badges.call() == ["Reroll"], "pad: and beside the piece's sheet too (%s)" % [badges.call()])
+		ok(main.run.shop.items.map(func(x): return x.id) != was, "pad: Y rerolls")
 	root.get_node("GameSettings").pad_mode = false
 	main.to_title(); await frames(3)
 
@@ -1342,7 +1289,7 @@ func weary_check() -> void:
 	for i in main.run.shop.items.size():
 		if Run.buyBlock(main.run, i) == "": Run.shopBuy(main.run, i)
 	Run.leave(main.run)
-	main.run.bag.open = Bag.total()
+	main.run.slots = 4
 	for id in ["h_fire", "h_earth", "e_storm", "o_earth"]: Run.addToPool(main.run, id)
 	var floors: Array = main.run.map.floors
 	var mid: int = Run.CFG().floorPlan.find("midboss")

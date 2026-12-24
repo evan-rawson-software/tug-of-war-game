@@ -1,5 +1,5 @@
 # Pictures of Aether on the cards, for looking them over (not a test): a reward with one Aether building among others (at a tie, and
-# holographic), its tooltip, the starting shop, a relic that moves its count, the inventory, the event, Run history and the battle's
+# holographic), its tooltip, the starting shop, a relic that moves its count, the deck, the event, Run history and the battle's
 # cards. Needs a display:
 #   xvfb-run -a -s "-screen 0 1920x1080x24" godot --path . --rendering-driver opengl3 --windowed --resolution 1920x1080 \
 #     -s godot/ui/tools/aether_shots.gd -- --instant --art=warband --out /some/dir [names of the pictures to make]
@@ -77,7 +77,7 @@ func _go() -> void:
 		main.go(); await settle(1.0)
 		main.screen._shelf.select(2, false); await settle(0.5)
 		await shot("start-shop-tie")
-	run.bag.open = 40
+	run.slots = 4
 	run.at = run.map.floors[0][0].id
 	own([["h_fire"], ["d_fire", [10, 5]], ["u_frost"], ["h_storm"]])
 	if want("reward") or want("tooltip"):
@@ -115,16 +115,16 @@ func _go() -> void:
 		run.crowns = 200
 		main.go(); await settle(1.0)
 		await shot("market")
-	if want("inventory") or want("inventory-tip"):
+	if want("deck") or want("deck-tip"):
 		run.shop = null; run.offer = null; run.phase = "map"
-		run.bag.open = 38
+		run.slots = 4
 		own([["h_fire", [5, 0]], ["o_earth", [15, 10, 1]], ["d_fire", [35, 20]], ["u_storm", [-20, 0, 1]], ["e_frost"], ["h_storm", [40, 40, 1]], ["de_light", [-35, -30]], ["b_fire", [10, 10]]])
 		main.go(); main.show_pool(); await settle(1.0)
-		var bag: Node = main.inventory().bag
-		bag.choose(run.pool[1].key); await settle(0.8)
-		await shot("inventory")
-		await point(bag._pieces[run.pool[1].key]._el.get_global_rect().get_center())
-		await shot("inventory-tip")
+		var dk: Node = main.deck_window().deck
+		dk.select(1, true); await settle(0.8)
+		await shot("deck")
+		await point(dk.tile(1).find_child("Element", true, false).get_global_rect().get_center())
+		await shot("deck-tip")
 		await point(Vector2(5, 500))
 		main.overlays_close_all()
 	own([["h_fire"], ["o_earth", [10, 5, 1]], ["d_fire", [10, 5]], ["u_frost"], ["e_storm"]])

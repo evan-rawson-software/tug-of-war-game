@@ -50,7 +50,7 @@ func run() -> bool:
 	const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
 	var inv := Run.newRun(6)
 	inv.pool = []
-	inv.bag.open = 48
+	inv.slots = 40
 	for x in [["b_shadow", [40, 40]], ["b_shadow", [-32, -28]], ["b_light", null], ["b_earth", null], ["u_shadow", null], ["h_shadow", null]]:
 		Run.addToPool(inv, x[0], x[1])
 	inv.relics = Run.RELICS().filter(func(x): return x.get("tag") in ["Shadow", "Storm"]).map(func(x): return x.id)

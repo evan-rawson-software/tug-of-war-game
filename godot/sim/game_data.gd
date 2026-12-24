@@ -20,7 +20,7 @@ static var SUMMONS: Dictionary
 static var BUILDINGS: Array
 static var COMMANDER_BUILDINGS: Array   # each commander's own building (RUN.COMMANDERS): never on offer, never an enemy's, so not in BUILDINGS
 static var DEF: Dictionary         # building id -> definition
-static var RUN: Dictionary         # the run layer's data: RUN_CFG, BAG (the inventory), RELICS, BOSS_RULES, TWISTS, NAMES, MAP_STRAIGHT
+static var RUN: Dictionary         # the run layer's data: RUN_CFG, DECK (its size limit), RELICS, BOSS_RULES, TWISTS, NAMES, MAP_STRAIGHT
 # worked out from the above
 static var BEATS: Dictionary       # element -> the element it beats
 static var BEATEN_BY: Dictionary   # element -> the element that beats it

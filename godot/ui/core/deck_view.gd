@@ -1,0 +1,77 @@
+# Your deck on screen (rules: run.gd deckSize): a card for every building you own and an empty place for each one you could still
+# take. Used by the deck window (deck_window.gd), the market and the starting shop. It is a shelf (shelf.gd), so mouse, touch, keyboard
+# and controller choose a card the same way; choosing one shows its sheet, with Sell under it where selling is open.
+extends "res://godot/ui/core/shelf.gd"
+
+const Run := preload("res://godot/run/run.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
+
+signal sold(key: String)
+
+var main: Node
+var keys: Array = []        # the pool key of each card
+var places: Array = []      # the empty places, and the ones the tier Dead Weight fills
+
+# o: {inspector, width (the widest a card gets), room (the width there is), sell (selling is open), sel (a pool key), quiet (shelf.gd)}
+func build(m: Node, o := {}) -> GridContainer:
+	main = m
+	var run: Dictionary = main.run
+	var heavy = Run.tierRule(run, "weight")
+	var stones := int(heavy.slots) if heavy != null else 0
+	var n := maxi(Run.deckSize(run), run.pool.size()) + stones
+	var cols := maxi(4, ceili(n / 2.0))   # always two rows
+	var gap := 12
+	keys = run.pool.map(func(e): return e.key)
+	var w := minf(float(o.get("width", 190)), floorf((float(o.get("room", 1040)) - gap * (cols - 1)) / cols))
+	setup(run.pool.map(func(e): return _card(e, bool(o.get("sell", false)))), {"columns": cols, "width": w, "gap": gap, "inspector": o.get("inspector"), "sel": keys.find(o.get("sel", "")), "quiet": o.get("quiet", false)})
+	for i in run.pool.size():
+		if Run.resting(run) == keys[i]: tiles[i].rest()
+	for i in n - run.pool.size(): _place(w, i >= n - run.pool.size() - stones)
+	# with a controller, A on the chosen card goes on to its Sell button
+	activated.connect(func(_i):
+		var b := inspector.find_child("Sell", true, false) if inspector != null else null
+		if b != null: b.grab_focus())
+	return self
+
+func _card(e: Dictionary, sell: bool) -> Dictionary:
+	var d: Dictionary = Run.defFor(e)
+	var lv: int = main.starts_at(e)
+	var it := {"def": d, "plan": true, "foot": "Lv %d" % lv if lv > 1 else "",
+		"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "title": main.pool_title(e), "level": lv})}
+	if sell and Run.canSell(main.run, e.key): it.actions = func(): return [_sell_btn(e.key)]
+	return it
+
+func _sell_btn(k: String) -> Button:
+	var s := Kit.btn("Sell  +%d" % int(Run.sellValue(main.run, k)), "", null, "", "coin")
+	s.name = "Sell"
+	s.icon = Icons.run_icon("crown", 64)
+	s.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	s.custom_minimum_size = Vector2(240, 70)
+	Kit.two_tap(s, "Sell?", func(): sold.emit(k))
+	return s
+
+# a place with nothing in it; the tier Dead Weight's hold its stones
+func _place(w: float, stones: bool) -> void:
+	var p := Panel.new()
+	p.custom_minimum_size = Vector2(w, w * 1.52)
+	p.mouse_filter = Control.MOUSE_FILTER_PASS if stones else Control.MOUSE_FILTER_IGNORE
+	var s := StyleBoxFlat.new()
+	s.bg_color = Color(0.05, 0.03, 0.03, 0.45)
+	s.border_color = Color(0.72, 0.57, 0.25, 0.45)
+	s.set_border_width_all(2)
+	s.set_corner_radius_all(12)
+	p.add_theme_stylebox_override("panel", s)
+	if stones:
+		var ic := Kit.icon(Icons.tier("weight", 192), int(w * 0.62))
+		ic.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		ic.grow_horizontal = Control.GROW_DIRECTION_BOTH; ic.grow_vertical = Control.GROW_DIRECTION_BOTH
+		ic.modulate = Color(1, 1, 1, 0.75)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		p.add_child(ic)
+		p.tooltip_text = Run.tierRule(main.run, "weight").name
+	add_child(p)
+	places.append(p)
+
+# the chosen building's pool key, "" when none is
+func key() -> String: return keys[sel] if sel >= 0 else ""

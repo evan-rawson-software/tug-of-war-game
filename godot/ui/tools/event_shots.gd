@@ -51,7 +51,7 @@ func _go() -> void:
 	main.chronicle.start_run(main.run)
 	var run: Dictionary = main.run
 	run.pool = []
-	run.bag.open = 48
+	run.slots = 4
 	for id in ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm", "u_fire", "d_earth"]: Run.addToPool(run, id)
 	Run.leave(run)
 	run.relics = ["r_lone"]

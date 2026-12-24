@@ -122,7 +122,10 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				if o.get("relics") != null and o.relics.size(): return act.call("pick", ["relic", g.pick(o.relics.size())])
 				if o.get("prize") != null: return act.call("pick", ["prize", g.pick(o.prize.size())]) or act.call("pick", ["prize", -1])
 				if g.next() < 0.1 and o.canSkip: return act.call("skip")
-				return act.call("pick", ["building", g.pick(o.buildings.size())]) or act.call("skip")   # no room for it: skip
+				var i := g.pick(o.buildings.size())
+				if act.call("pick", ["building", i]): return true
+				ok(Run.deckFull(r), "a building refused with a place for it")
+				return g.next() < 0.5 and act.call("pick", ["building", i, r.pool[g.pick(r.pool.size())].key]) or act.call("skip")   # the deck is full: sell one for it, or skip
 			"shop":
 				if g.next() < 0.3: act.call("shopReroll")
 				for i in r.shop.items.size():
