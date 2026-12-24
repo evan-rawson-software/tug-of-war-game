@@ -72,9 +72,9 @@ func _star(col: VBoxContainer, ev: Dictionary, leave_btn: Button) -> void:
 	_keys = Run.starCan(run).map(func(p): return p.key)
 	var items := []
 	for k in _keys: items.append({"def": Run.defFor(Run.entry(run, k)), "detail": func(): return _turned_sheet(k)})
-	col.add_child(section("Turn one building to %s" % GD.AETHER))
-	_ok = Kit.btn("Turn  %d" % int(ev.price) if ev.price > 0 else "Turn", "gold", func(): main.run_act("eventChoose", [{"key": _keys[_shelf.sel]}]), "main", "coin" if ev.price > 0 else "")
-	_ok.name = "Turn"
+	col.add_child(section("Transform a building into %s" % GD.AETHER))
+	_ok = Kit.btn("Transform  %d" % int(ev.price) if ev.price > 0 else "Transform", "gold", func(): main.run_act("eventChoose", [{"key": _keys[_shelf.sel]}]), "main", "coin" if ev.price > 0 else "")
+	_ok.name = "Transform"
 	if ev.price > 0:
 		_ok.icon = Icons.run_icon("crown", 64)
 		_ok.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
