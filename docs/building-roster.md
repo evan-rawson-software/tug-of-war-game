@@ -13,7 +13,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Grid: 7 by 7. The centre 5 by 5 is open at the start; 3 more tiles open each round in a fixed order.
 - Building levels: no cap. Each level adds 40% of base unit health and damage, plus a third of one unit's worth spread over the spawner's units; upgrades add no units. Level cost is 60% of base price, rising by 80% per level. Auras give affected units +10% health and damage per level.
 - Upgrade paths: level 4 (or arriving at it) picks path A or B for the battle. After the pick each level also adds 25% of the path's number (placeholder); paths marked "does not grow" have no number to scale. Splash, chain and area effects stay within the 3-enemy splash cap.
-- Head starts (run layer): the run's upgrades make a building arrive one level higher in every battle; they stack on one building up to 2 levels.
+- Every building arrives at level 1. An upgrade between battles rolls its health and damage again, at least 2 colours better (run layer).
 - Copy cost: +25% of base price for each copy already in the base. Selling refunds in full in the phase placed, 50% later.
 - You bring every building you own, each to be placed once.
 

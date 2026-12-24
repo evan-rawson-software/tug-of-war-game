@@ -1,4 +1,4 @@
-# A camp, the Vigil Fire (Evan, 2026-12-19: "Both"): three choices side by side, since only
+# The Camp (Evan, 2026-12-19: "Both"): three choices side by side, since only
 # one can be taken: Rest (a life back, greyed out with full lives), Upgrade (one free upgrade: the deck shows next) or
 # Market. It can be left without choosing. The 3D camp at dusk behind it.
 extends "res://godot/ui/core/screen.gd"
@@ -20,7 +20,7 @@ func enter(d := {}) -> void:
 	var run: Dictionary = main.run
 	var op: Dictionary = Run.campOptions(run)
 	main.stage.show_scene("camp", {"lives": int(run.lives)}, "camp%d@%s" % [int(run.seed), str(run.at)])
-	if d.get("upgrade", false) and op.head:
+	if d.get("upgrade", false) and op.upgrade:
 		_upgrade()
 		return
 	var col := Kit.vbox(48)
@@ -34,7 +34,7 @@ func enter(d := {}) -> void:
 	col.add_child(row)
 	_rest = _option(row, "Rest", "Rest", Icons.run_icon("heart", 192), "Get 1 life back", op.life, "Your lives are full",
 		func(): main.run_act("campChoose", ["life"]))
-	_option(row, "Temper", "Upgrade", Icons.badge("upgrade", 192), "Upgrade 1 building for the run", op.head, "All buildings are fully upgraded",
+	_option(row, "Temper", "Upgrade", Icons.badge("upgrade", 192), "Reroll 1 building for better stats", op.upgrade, "All buildings have perfect stats",
 		func(): main.show_screen("camp", {"upgrade": true}, true))
 	_trade = _option(row, "Trade", "Market", Icons.badge("shop", 192), "Buy and sell", op.shop, "",
 		func(): main.run_act("campChoose", ["shop"]))
@@ -67,7 +67,7 @@ func _upgrade() -> void:
 	col.add_child(Kit.ribbon(Run.NAMES().get("camp", "Camp"), "", "teal"))
 	col.add_child(Kit.spacer(0, 0, true))
 	_keys = Run.upgradable(run).filter(func(k): return Run.entry(run, k) != null)
-	_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("campChoose", ["head", k]))
+	_shelf = upgrade_shelf(col, _keys, func(k): main.run_act("campChoose", ["upgrade", k]))
 	action_bar([Kit.btn("Back", "", func(): main.show_screen("camp", {}, true), "back")])
 
 func default_focus() -> Control:

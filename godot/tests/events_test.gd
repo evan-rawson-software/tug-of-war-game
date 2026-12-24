@@ -1,5 +1,5 @@
 # The dares met at events (RUN.EVENTS: a harder next battle for a bigger prize) and the relic offers that lean toward what you
-# own (run.gd drawRelics).
+# own (run.gd drawRelics). And the Hollow Star, which turns one of your buildings to Aether for some of its health.
 extends "res://godot/tests/test.gd"
 
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -35,7 +35,7 @@ func dare(r: Dictionary, id: String, f := 7, keys = null) -> Dictionary:
 	return Run.battleSetup(r, r.pool.map(func(e): return e.key))
 
 func run() -> bool:
-	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _hourglass() and _together() and _saved() and _proving() and _texts()
+	return _offers() and _switches() and _once() and _stops() and _gauntlet() and _oath() and _duel() and _headsman() and _aether() and _star() and _hourglass() and _together() and _saved() and _proving() and _texts()
 
 func _offers() -> bool:
 	var C := Run.CFG()
@@ -61,7 +61,7 @@ func _offers() -> bool:
 	ok(int(C.relicLean.win) == 2, "how many places lean")
 	return true
 
-# each dare can be taken out alone, and with all of them out an event is one of the two old kinds
+# each dare can be taken out alone, and with all of them and the Hollow Star out an event is one of the two old kinds
 func _switches() -> bool:
 	var w: Dictionary = Run.CFG().eventWeights
 	var was := w.duplicate()
@@ -74,13 +74,16 @@ func _switches() -> bool:
 			r.at = r.map.floors[7][0].id
 			var ev := Run.makeEvent(r)
 			met[ev.get("id", ev.kind)] = true
-		ok(not met.has(e.id) and met.size() == alone().size() + 1, "without %s: %s" % [e.id, met.keys()])
+		ok(not met.has(e.id) and met.size() == alone().size() + 2, "without %s: %s" % [e.id, met.keys()])
 	for k in w: w[k] = 0 if k != "old" else 2
+	var star: float = GD.RUN.STAR.weight
+	GD.RUN.STAR.weight = 0
 	for s in 50: ok(Run.makeEvent(fresh(s)).kind in ["upgrade", "retag"], "the old events alone")
+	GD.RUN.STAR.weight = star
 	w.merge(was, true)
 	return true
 
-# takes the Proving Ground off a map, for tests about the other events
+# takes the Challenge off a map, for tests about the other events
 func plain(r: Dictionary) -> Dictionary:
 	for row in r.map.floors:
 		for n in row: n.erase("dare")
@@ -161,14 +164,15 @@ func _oath() -> bool:
 	for bad in [null, [], k.slice(0, 2), k.slice(0, 4), [k[0], k[0], k[1]], [k[0], k[1], "k99"], "k1"]:
 		ok(not Run.eventChoose(r, {"key": "yes", "keys": bad}) and r.phase == "event", "not sworn: %s" % [bad])
 	if aura.size() >= 3: ok(not Run.oathOk(r, aura.slice(0, 3)), "one must send units")
-	r.pool[0].head = 2
-	r.pool[1].head = 1
+	var rolls := [[40, 40], [-20, -20], [10, 25], [0, 5], [5, 0]]
+	for i in 5: r.pool[i].roll = rolls[i].duplicate()
 	var s := dare(r, "oath", 7, [k[0], k[1], k[2]])
-	ok(s.playerIds == Run.battleDefs(r.pool.slice(0, 3)).map(func(d): return d.id) and s.opts.player.head.size() == 2 and s.opts.player.dare == "oath", "only the three fight")
-	ok(Run.finishBattle(r, true) and r.pool.map(func(e): return int(e.head)) == [2, 2, 1, 0, 0] and r.offer.gained.heads == [k[1], k[2]], "a win lifts them, up to the most a head start gives")
+	ok(s.playerIds == Run.battleDefs(r.pool.slice(0, 3)).map(func(d): return d.id) and s.opts.player.dare == "oath", "only the three fight")
+	ok(Run.finishBattle(r, true) and r.rerolled.list.map(func(x): return x.key) == [k[1], k[2]] and Run.rollRank(r.pool[1].roll) > 1 and Run.rollRank(r.pool[2].roll) > 3, "a win rerolls them to a better colour")
+	ok([0, 3, 4].all(func(i): return r.pool[i].roll == rolls[i]), "but for a perfect one, and the ones that stayed home")
 	var l := fresh(6)
 	dare(l, "oath")
-	ok(Run.finishBattle(l, false) and l.pool.all(func(e): return int(e.head) == 0) and l.dare == null, "a loss gives nothing, and the dare is over")
+	ok(Run.finishBattle(l, false) and l.get("rerolled") == null and l.dare == null, "a loss gives nothing, and the dare is over")
 	# sold on the way: the ones left fight, and with no spawner among them all do
 	var m := fresh(6)
 	at_event(m, "oath")
@@ -186,7 +190,7 @@ func _oath() -> bool:
 		ok(Run.eventOpen(few, "oath") == x[1], "with %d buildings" % x[0].size())
 	var full := fresh(7)
 	full.at = full.map.floors[7][0].id
-	for i in 3: full.pool[i].head = 2
+	for i in 3: full.pool[i].roll = [40, 40]
 	ok(not Run.eventOpen(full, "oath"), "not when fewer than three can rise")
 	# Weary Champions: the one that sits out can't swear, and never joins the three
 	var t := fresh(8)
@@ -300,6 +304,154 @@ func _aether() -> bool:
 	ok(h.offer.prize.all(func(p): return p.element == GD.AETHER) and Run.pick(h, "prize", 0) and h.pool[-1].element == GD.AETHER and h.pool[-1].roll.size() == 2, "a Gold building that comes as Aether stays Aether")
 	return true
 
+# the Hollow Star (Evan, 2026-12-24: "Add an event to turn a buildings element into aether")
+func star_deck(s: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
+	var r := plain(fresh(s, ids))
+	r.crowns = 500
+	return r
+
+func at_star(r: Dictionary, f := 7) -> void:
+	r.at = r.map.floors[f][0].id
+	r.phase = "event"
+	r.event = Run.eventFor(r, {"kind": "star", "title": GD.RUN.STAR.name})
+
+func _star() -> bool:
+	var S: Dictionary = GD.RUN.STAR
+	var was := S.duplicate()
+	# who can be offered it
+	var r := star_deck(21)
+	ok(Run.starOpen(r), "open")
+	for e in r.pool.slice(1): e.element = GD.AETHER
+	ok(Run.starOpen(r) and Run.starCan(r) == [r.pool[0]], "one building left to turn")
+	r.pool[0].element = GD.AETHER
+	ok(not Run.starOpen(r), "a deck of nothing but Aether has none")
+	Run.addToPool(r, "c_spire")
+	ok(Sim.sings(GD.DEF.c_spire) and not Run.starOpen(r), "the Singing Spire has your tower's element")
+	# how often: once a run, before a boss and beside a dare too, never at the Challenge, and not at all with weight 0
+	for f in [4, 7]:
+		r = star_deck(22)
+		r.at = r.map.floors[f][0].id
+		if f == 4: ok(Run.dareStops(r).is_empty(), "a boss comes next")
+		else: r.dare = {"id": "duel", "stops": [], "keys": []}
+		var n := 0
+		for k in 300:
+			var ev := Run.makeEvent(r)
+			ok(ev.kind != "bargain", "no dare here")
+			n += int(ev.kind == "star")
+		ok(n == 1, "once a run: %d" % n)
+	S.weight = 0
+	r = star_deck(23)
+	r.at = r.map.floors[4][0].id
+	for k in 200: ok(Run.makeEvent(r).kind != "star", "taken out")
+	S.weight = 1000
+	for s in 40:
+		r = fresh(s)
+		r.crowns = 500
+		for row in r.map.floors:
+			for n in row:
+				if n.has("dare"): r.at = n.id
+		ok(Run.makeEvent(r).kind == "bargain", "the Challenge keeps its dare")
+	S.weight = was.weight
+	# taking it
+	r = star_deck(24)
+	Run.addToPool(r, "c_spire")
+	r.pool[1].merge({"roll": [20, -10], "head": 2}, true)
+	r.pool[1].faction = "Elves"
+	r.pool[2].element = GD.AETHER
+	at_star(r)
+	ok(r.eventsMet == ["star"] and r.event.keys == [0, 1, 3, 4].map(func(i): return r.pool[i].key), "what can be turned: %s" % [r.event])
+	var before := JSON.stringify(r)
+	for c in [{"key": r.pool[2].key}, {"key": r.pool[5].key}, {"key": "k999"}, {"key": null}, {}, null]: ok(not Run.eventChoose(r, c), "refused: %s" % [c])
+	ok(JSON.stringify(r) == before, "a refusal changes nothing")
+	var e: Dictionary = r.pool[1]
+	var rest := func(): return JSON.stringify(r.pool.filter(func(x): return not is_same(x, e) and x.id != "c_spire"))
+	var others: String = rest.call()
+	var had := e.duplicate(true)
+	ok(Run.eventChoose(r, {"key": e.key}) and r.phase == "map" and r.event == null, "taken")
+	ok(r.crowns == 500, "no crowns")
+	ok(is_same(Run.entry(r, had.key), e) and e == had.merged({"element": GD.AETHER, "roll": [20 - int(S.health), -10], "lost": int(S.health)}, true), "only its element and its health are new: %s" % e)
+	ok(rest.call() == others, "the rest of the deck stays (the Spire follows your main element)")
+	ok(not Run.starOpen(r), "and that was the star of this run")
+	# into battle, and back from its battle id
+	Run.travel(r, Run.dareStops(r)[0].id)
+	var x: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
+	var id: String = x.playerIds.filter(func(i): return Sim.base_id(GD.DEF[i]) == had.id)[0]
+	var d: Dictionary = GD.DEF[id]
+	ok(d.element == GD.AETHER and d.faction == "Elves" and d.roll == [20 - int(S.health), -10], "it fights as Aether: " + id)
+	GD.DEF.erase(id)
+	var again = Run.defForId(id)
+	ok(again != null and again.element == GD.AETHER and again.unit.hp == d.unit.hp and again.unit.dmg == d.unit.dmg, "its battle id reads back")
+	# a copy won with the Glass Duel keeps it
+	r = star_deck(25)
+	at_star(r)
+	Run.eventChoose(r, {"key": r.pool[1].key})
+	dare(r, "duel")
+	ok(Run.finishBattle(r, true) and r.offer.prize[1].element == GD.AETHER, "the Glass Duel copies it as it is")
+	# leaving costs nothing, and it doesn't come back
+	r = star_deck(26)
+	at_star(r)
+	var deck := JSON.stringify(r.pool)
+	ok(Run.leave(r) and r.phase == "map" and r.event == null and r.crowns == 500 and JSON.stringify(r.pool) == deck and not Run.starOpen(r), "left as it was")
+	# the health it takes: the same points whatever the roll, below the worst roll too, and read back from the battle id
+	for roll in [null, [-40, -40], [40, 0], [int(S.health), 0], [40, 40]]:
+		r = star_deck(27, ["u_shadow", "e_light", "o_shadow"])
+		if roll != null: for x2 in r.pool: x2.roll = roll.duplicate()
+		var h: int = roll[0] if roll != null else 0
+		for i2 in 2:   # one that spawns units, one aura
+			at_star(r)
+			var b0: Dictionary = Run.defFor(r.pool[i2])
+			ok(Run.eventChoose(r, {"key": r.pool[i2].key}), "taken")
+			var b1: Dictionary = Run.defFor(r.pool[i2])
+			if i2 == 0: ok(is_equal_approx(b1.unit.hp, GD.DEF.u_shadow.unit.hp * (100 + h - int(S.health)) / 100.0) and b1.unit.hp > 0 and b1.unit.dmg == b0.unit.dmg, "%s: health %s to %s" % [roll, b0.unit.hp, b1.unit.hp])
+			else: ok(is_equal_approx(float(b1.get("supRoll", 1.0)), float(b0.get("supRoll", 1.0)) - int(S.health) / 200.0), "%s: an aura loses half as much" % [roll])
+			var saw: String = b1.id
+			GD.DEF.erase(saw)
+			ok(Run.defForId(saw) != null and Run.defForId(saw).get("roll") == b1.get("roll"), "read back: " + saw)
+	ok(Run.readRoll("0_-45") == null and Run.readRoll("-%d_0" % (45 + int(S.health))) == null and Run.readRoll("45_0") == null, "no other roll lies outside the range")
+	# saved while it is before you, and after
+	r = star_deck(28)
+	r.pool[3].roll = [15, 40]
+	at_star(r)
+	var back := saved(r)
+	ok(back.event.keys == r.event.keys, "a save in the middle")
+	ok(Run.eventChoose(back, {"key": back.pool[3].key}) and Run.eventChoose(r, {"key": r.pool[3].key}), "taken after a save")
+	ok(JSON.stringify(saved(back)) == JSON.stringify(saved(r)), "a save changes nothing")
+	ok(Run.defFor(saved(r).pool[3]).id == Run.defFor(r.pool[3]).id and not Run.starOpen(saved(r)), "Aether after a save, and once a run")
+	# every building can be turned, and stays what it was but for its element
+	var all: Array = (GD.BUILDINGS + GD.RUN.COMMANDERS.map(func(c): return GD.DEF[c.building])).filter(func(b): return not Sim.sings(b)).map(func(b): return b.id)
+	ok(all.size() == GD.BUILDINGS.size() + GD.RUN.COMMANDERS.size() - 1, "the 48 and the commanders' own, without the Spire: %d" % all.size())
+	var kinds := {}
+	for k in range(0, all.size(), 6):
+		r = star_deck(30 + k, all.slice(k, k + 6))
+		for p in r.pool:
+			var b: Dictionary = Run.defFor(p)
+			at_star(r)
+			ok(Run.eventChoose(r, {"key": p.key}), "%s can be turned" % p.id)
+			r.eventsMet = []
+			var t: Dictionary = Run.defFor(p)
+			ok(t.element == GD.AETHER and t.id != b.id and [t.cost, t.cells if t.has("cells") else null, t.faction, t.rarity, t.name] == [b.cost, b.cells if b.has("cells") else null, b.faction, b.rarity, b.name], "%s is what it was" % p.id)
+		Run.travel(r, Run.dareStops(r)[0].id)
+		x = Run.battleSetup(r, r.pool.map(func(p): return p.key))
+		x.opts.twists = []   # a twist's own skeletons are nobody's building
+		var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
+		var side: Sim.SideState = st.sides[0]
+		open_all(side)
+		side.gold = 1e6
+		for i in x.playerIds:
+			var at = spot(side, GD.DEF[i])
+			ok(at != null and Sim.place(st, 0, i, at[0], at[1], at[2]) != null, "placed " + i)
+		var guard := 0
+		while st.phase != "over" and st.round < 6 and guard < 3000:
+			guard += 1
+			if st.phase == "build": Sim.startRound(st)
+			else: Sim.tick(st, 0.1)
+			for u in st.units:
+				if u.side == 0 and not kinds.has(u.name): kinds[u.name] = u.se
+	for name in ["Bone Colossus", "Greater Demon"]: kinds.erase(name)   # the army's own at 6 of a faction: no building sends them
+	ok(kinds.size() > 40 and kinds.values().all(func(el): return el == GD.AETHER), "%d kinds of unit, all Aether, those they summon too: %s" % [kinds.size(), kinds.keys().filter(func(k): return kinds[k] != GD.AETHER)])
+	S.merge(was, true)
+	return true
+
 func _hourglass() -> bool:
 	var r := fresh(10)
 	var x := dare(r, "hourglass")
@@ -350,7 +502,7 @@ func _saved() -> bool:
 	return true
 
 # the numbers a dare's words say are the rules'
-# the Proving Ground: one dare between the two bosses that the map names from the start, with a road to it and one around it
+# the Challenge: one dare between the two bosses that the map names from the start, with a road to it and one around it
 func _proving() -> bool:
 	var plan: Array = Run.CFG().floorPlan
 	var seen := {}
@@ -394,7 +546,7 @@ func _proving() -> bool:
 		r.at = r.map.floors[1][0].id
 		r.eventsMet = []
 		var ev := Run.makeEvent(r)
-		ok(ev.get("id", "") != kept, "that one waits at the Proving Ground")
+		ok(ev.get("id", "") != kept, "that one waits at the Challenge")
 	# a deck that can't take it gets another dare
 	r = fresh(11, ["u_shadow", "e_shadow"])
 	var at: Dictionary
@@ -419,6 +571,6 @@ func _texts() -> bool:
 	for x in [["gauntlet", "%d relics" % int(C.gauntletRelics)], ["oath", "those %d" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)], ["hourglass", "%d rounds" % int(C.hourglassRounds)]]:
 		var e: Dictionary = Run.EVENT(x[0])
 		ok(x[1] in e.gain + e.cost, "%s says %s" % x)
-	ok(int(C.headStep) == 1, "1 level higher")
+	ok(C.upgradeRanks >= 1 and "better stats" in Run.EVENT("oath").gain, "a better roll")
 	for e in GD.RUN.EVENTS: ok(C.eventWeights.has(e.id) and Icons.RULE_ICON.has(e.id) and e.text != "", "a weight, a mark and a line for " + e.name)
 	return true

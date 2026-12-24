@@ -203,17 +203,17 @@ func section(title: String, buttons := []) -> Control:
 	for b in buttons: h.add_child(b)
 	return Kit.panel("Stone", h)
 
-# "Upgrade one building": a heading, the deck buildings that can take a level, the chosen one's sheet in the inspector
+# "Upgrade one building": a heading, the deck buildings that can get a better roll, the chosen one's sheet in the inspector
 # and one Upgrade button (the anvil, the camp, the smith's event). It scrolls when the deck outgrows the screen.
 func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridContainer:
 	var S := preload("res://godot/ui/core/shelf.gd")
 	if keys.is_empty():
-		col.add_child(centered(Kit.label("Every building is fully upgraded.", "Sub")))
+		col.add_child(centered(Kit.label("All buildings have perfect stats.", "Sub")))
 		return null
 	var items := []
 	for k in keys:
 		var p = Run.entry(main.run, k)
-		items.append({"def": Run.defFor(p), "foot": "Lv %d → %d" % [main.starts_at(p), main.starts_at(p) + 1],
+		items.append({"def": Run.defFor(p), "to_rank": Run.upgradeRank(p),
 			"detail": func(): return main.upgrade_sheet(p),
 			"actions": func():
 				var b := Kit.btn("Upgrade", "gold", func(): take.call(k), "main")

@@ -35,7 +35,8 @@ func setup(roll, o := {}) -> Control:
 
 # the same mark for another roll
 func show_roll(roll) -> void:
-	var r := Run.rollRank(roll)
+	show_rank(Run.rollRank(roll))
+func show_rank(r: int) -> void:
 	if r == rank: return
 	rank = r
 	set_process(rank == HOLO)
@@ -44,6 +45,17 @@ func show_roll(roll) -> void:
 # the room the pips need when they stand alone (line 0)
 func pips_size() -> Vector2:
 	return Vector2(pip * (1.35 * (COLS.size() - 1) + 2.4), pip * 1.9)
+
+# the pips alone, as a control of their own size: for a roll of this rank
+static func pips(r: int, px := 7.0) -> Control:
+	var m = new()
+	m.setup(null, {"line": 0, "pip": px})
+	m.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	m.custom_minimum_size = m.pips_size()
+	m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	m.name = "Pips"
+	m.show_rank(r)
+	return m
 
 # the rank's name (RUN_CFG.rollRanks), for tooltips
 static func title(roll) -> String:

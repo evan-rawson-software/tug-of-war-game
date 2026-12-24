@@ -28,13 +28,16 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | adjacent | tiles that share a side | touching, next to, beside |
 | units from adjacent buildings | who an aura helps | touching spawners' units |
 | upgrade, level (`Lv 3`) | in battle | temper, strengthen, head start |
-| starts battles at Lv 2 | an upgrade that lasts the whole run | arrives a level higher |
+| reroll for better stats | an upgrade between battles. The card says the roll: "Rerolls to Great or better", in its colour | starts at Lv 2, temper |
+| starts battles at Lv 2 | Ser Odrane's buildings, only | arrives a level higher |
 | unlock | tiles that open during a battle | open |
 | gold | earned and spent in a battle | |
 | crowns | earned and spent on the map | |
 | round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button) |
 | deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
+| Forge, Camp, Challenge | the map's upgrade stop, rest stop and named challenge | Tempering Anvil, Vigil Fire, Proving Ground |
+| Bad, Poor, Average, Good, Great, Superb, Perfect | a roll, worst to best | Cracked, Dull, Fair, Fine, Choice, Masterful, Flawless |
 | bonus | what 2, 4 or 6 different buildings of a faction or element give | trait, tag |
 | teammate | the other players in co-op | partner, ally (allies are units) |
 | allies, enemies | units | friends, foes |

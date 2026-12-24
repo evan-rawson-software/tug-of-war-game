@@ -168,7 +168,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.06, 0.1, 0.13], "chasmHalf": 1.2, "sunderFoe": 0.08},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.02, 0.04, 0.06], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -1091,13 +1091,13 @@
    "rollStep": 5,
    "aetherChance": 0.01,
    "rollRanks": [
-    {"name": "Cracked", "at": 0},
-    {"name": "Dull", "at": 0.25},
-    {"name": "Fair", "at": 0.42},
-    {"name": "Fine", "at": 0.58},
-    {"name": "Choice", "at": 0.75},
-    {"name": "Masterful", "at": 0.9},
-    {"name": "Flawless", "at": 0.99}
+    {"name": "Bad", "at": 0},
+    {"name": "Poor", "at": 0.25},
+    {"name": "Average", "at": 0.42},
+    {"name": "Good", "at": 0.58},
+    {"name": "Great", "at": 0.75},
+    {"name": "Superb", "at": 0.9},
+    {"name": "Perfect", "at": 0.99}
    ],
    "shopBuildings": 3,
    "shopRelics": 2,
@@ -1123,9 +1123,7 @@
    "hourglassRounds": 12,
    "hourglassCrowns": 120,
    "relicLean": {"win": 2, "shop": 1, "first": 1},
-   "headStep": 1,
-   "headStack": true,
-   "headMax": 2,
+   "upgradeRanks": 2,
    "campLife": 1
   },
   "DECK": {"size": 8, "most": 4, "price": 60, "priceStep": 30},
@@ -1157,11 +1155,12 @@
    {"id": "r_lone", "rule": "lone", "name": "Lone Banner", "short": "Only copy: +1 unit every 3 rounds", "text": "buildings you have only one of spawn 1 more unit every 3 rounds."}
   ],
   "BOSS_PHASE": {"id": "warlord", "name": "Out of the Ashes", "text": "at 50% tower health, all units die and the boss comes out to fight. Kill him to win."},
+  "STAR": {"name": "The Hollow Star", "weight": 2, "health": 45},
   "PROVING": {"on": true},
   "ASHFALL": {"on": true, "name": "Ashfall", "text": "when he comes out, each side loses the building that did the most damage and gets its gold back."},
   "EVENTS": [
    {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win: 2 relics", "cost": "The enemy is an elite", "text": "Win: 2 relics."},
-   {"id": "oath", "name": "The Oath of Three", "gain": "Win: those 3 get +1 level for the run", "cost": "Only 3 of your buildings can fight", "text": "Only the 3 you picked can fight. Win: +1 level for those 3 for the run."},
+   {"id": "oath", "name": "The Oath of Three", "gain": "Win: reroll those 3 for better stats", "cost": "Only 3 of your buildings can fight", "text": "Only the 3 you picked can fight. Win: reroll those 3 for better stats."},
    {"id": "duel", "name": "The Glass Duel", "gain": "Win: copy a building you choose", "cost": "The enemy has the same deck as you", "text": "The enemy has the same deck as you. Win: copy a building you choose."},
    {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win: a Gold-rarity building", "cost": "A giant joins the enemy in round 3", "text": "A giant joins the enemy in round 3. Win: a Gold-rarity building."},
    {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win: 120 crowns", "cost": "Your tower burns down in 12 rounds", "text": "Your tower burns down in 12 rounds. Win: 120 crowns."},
@@ -1221,11 +1220,11 @@
    "currency": "Crowns",
    "startShop": "The Quartermaster",
    "shop": "Wayfarer's Market",
-   "upgradeNode": "Tempering Anvil", "proving": "Proving Ground",
+   "upgradeNode": "Forge", "proving": "Challenge",
    "boss": "The Ashen Warlord",
    "midboss": "The Iron Regent",
    "mirror": "Your Reflection",
-   "camp": "Vigil Fire",
+   "camp": "Camp",
    "retagEvents": ["Banner of Many Colours", "The Turncoat's Oath"],
    "upgradeEvents": ["The Wandering Smith", "Shrine of Tempering"],
    "bands": {

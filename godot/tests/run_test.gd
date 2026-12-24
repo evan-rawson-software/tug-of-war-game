@@ -27,9 +27,9 @@ func run() -> bool:
 	print("reached: ", counts)
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
-		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
-				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "noRoom", "soldForRoom", "swaps"]:
+		for k in ["pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
+				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campUpgrade", "campShop", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
 
@@ -158,7 +158,7 @@ func _play(s: int, forced: bool, old := false) -> void:
 			"camp": _camp(r, g)
 			"upgrade":
 				var ups := Run.upgradable(r)
-				if ups.size(): _head_start(r, ups[g.pick(ups.size())], func(key): return Run.upgradeNode(r, key), "upgradeNodes")
+				if ups.size(): _upgrade(r, ups[g.pick(ups.size())], func(key): return Run.upgradeNode(r, key), "upgradeNodes")
 				else: ok(Run.leave(r), "leave the upgrade stop")
 			"loadout": _battle(r, g, forced)
 			_:
@@ -182,11 +182,12 @@ func _sound(r: Dictionary) -> void:
 	ok(r.pool.size() <= Run.deckSize(r) and int(r.slots) <= int(Run.DECK().most), "no more buildings than the deck holds")
 	ok(is_finite(r.tower.hp) and is_finite(r.tower.dmg), "tower numbers")
 	for e in r.pool:
-		if e.get("roll") != null: ok(_good_roll(e.roll) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
+		if e.get("roll") != null: ok(_good_roll(e.roll if e.element != GD.AETHER or int(e.roll[0]) >= -int(Run.CFG().rollMax) else [int(e.roll[0]) + Run.starCost(), e.roll[1]]) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
 		var d = Run.defFor(e)
 		ok(d != null and d.faction == e.faction and d.element == e.element, "a building keeps its tags in battle")
 		ok(d.get("unit") == null or is_finite(d.unit.hp + d.unit.dmg), "unit numbers")
-		ok(typeof(e.head) == TYPE_INT and e.head >= 0 and not e.has("up"), "a whole head start, and no old version A or B")
+		ok(typeof(e.head) == TYPE_INT and e.head >= 0 and not e.has("up"), "whole levels from an old save, and no old version A or B")
+		ok(e.head == 0, "nothing in a new run starts a battle above level 1")
 
 static func _unique(a: Array) -> bool:
 	return range(a.size()).all(func(i): return a.find(a[i]) == i)
@@ -300,11 +301,71 @@ func _sell(r: Dictionary, g: Value.Rand, what: String) -> void:
 	ok(Run.shopSell(r, e.key) and r.crowns == c0 + v and Run.entry(r, e.key) == null, "sell a building")
 	did(what)
 
-# any way to get one head start: `how` takes the building's key and must succeed
-func _head_start(r: Dictionary, key: String, how: Callable, what: String) -> void:
-	var h := Run.headOf(Run.entry(r, key))
-	ok(how.call(key) and Run.headOf(Run.entry(r, key)) == h + int(Run.CFG().headStep) and r.phase == "map", "a head start: " + what)
+# any way to upgrade a building between battles: `how` takes the building's key and must succeed
+func _upgrade(r: Dictionary, key: String, how: Callable, what: String) -> void:
+	var e: Dictionary = Run.entry(r, key)
+	var was: Array = e.roll.duplicate() if e.get("roll") != null else [0, 0]
+	var els := [e.element, e.faction, e.head]
+	var n: int = r.rerolled.n if r.get("rerolled") != null else 0
+	var whole := Run.rollRank(Run.wholeRoll(e))
+	var least := Run.upgradeRank(e)   # what the card says
+	ok(how.call(key) and Run.rollRank(e.roll) >= least and Run.rollRank(Run.wholeRoll(e)) >= mini(6, whole + int(Run.CFG().upgradeRanks)) and _good_roll(Run.wholeRoll(e)) and r.phase == "map", "an upgrade gives a better colour: %s, %s to %s" % [what, was, e.roll])
+	ok([e.element, e.faction, e.head] == els and r.rerolled == {"n": n + 1, "list": [{"key": key, "from": was, "to": e.roll}]}, "and nothing else, and the screens hear of it")
 	did(what)
+
+# what an upgrade can give each colour, and what it can't be given
+func _upgrades() -> void:
+	var r := _fresh(17)
+	var e: Dictionary = r.pool[0]
+	for x in [[[-40, -40], 2], [[-20, -20], 3], [[0, 0], 4], [[20, 10], 5], [[25, 25], 6], [[35, 40], 6], [[40, 40], 6]]:
+		var all := Run.betterRolls({"roll": x[0]})
+		ok(Run.upgradeRank({"roll": x[0]}) == x[1] and all.size() > 0 and all.all(func(roll): return Run.rollRank(roll) >= x[1]) and all.any(func(roll): return Run.rollRank(roll) == x[1]), "%s comes back %d or better" % x)
+	ok(Run.betterRolls({"roll": [35, 40]}) == [[40, 40]], "over orange there is only the perfect roll, and two over blue")
+	e.roll = [40, 40]
+	r.phase = "upgrade"
+	ok(not Run.upgradable(r).has(e.key) and not Run.upgradeNode(r, e.key) and not Run.upgradeNode(r, "k99") and r.phase == "upgrade" and e.roll == [40, 40] and r.get("rerolled") == null, "a perfect roll can't be upgraded")
+	# an Aether building stays one, and an aura's two rolls both change
+	var a = Run.addToPool(r, "d_storm", [-40, -40, 1])
+	ok(Run.upgradeNode(r, a.key) and a.element == GD.AETHER and a.roll.size() == 2 and float(Run.defFor(a).supRoll) > 0.6, "an Aether aura")
+	_star_upgrades()
+	# a run saved when an upgrade was a level keeps those levels, through a save, into battle and an upgrade
+	r = _fresh(18)
+	e = r.pool[0]
+	e.head = 2
+	r.phase = "upgrade"
+	r = saved(r)
+	Run.upgradeSave(r)
+	e = r.pool[0]
+	ok(e.head == 2 and Run.upgradeNode(r, e.key) and e.head == 2 and Run.rollRank(e.roll) > 2, "an old save's levels stay")
+	_go_to(r, "boss")
+	var s: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
+	ok(s.opts.player.head == {s.playerIds[0]: 2}, "and come into battle")
+
+# what the Hollow Star took from a building stays gone through upgrades, saves and copies: it gets no more than the better roll gives
+func _star_upgrades() -> void:
+	var cost := Run.starCost()
+	for x in [["h_fire", [0, 0]], ["h_fire", [-20, 15]], ["h_fire", [35, 40]], ["d_storm", [10, 10]]]:
+		for i in 6:
+			var r := _fresh(40 + i)
+			var plain: Dictionary = Run.addToPool(r, x[0], x[1])
+			r.phase = "event"
+			r.event = Run.eventFor(r, {"kind": "star", "title": ""})
+			var twin := r.duplicate(true)
+			ok(Run.eventChoose(r, {"key": plain.key}), "turned")
+			r = saved(r)
+			var e: Dictionary = Run.entry(r, plain.key)
+			ok(Run.upgradeRank(e) >= Run.rollRank(e.get("roll")), "a card never promises less than it has")
+			for go in 2:
+				for z in [r, twin]: z.phase = "upgrade"
+				var t: Dictionary = Run.entry(twin, plain.key)
+				if not Run.canUpgrade(t):
+					ok(not Run.canUpgrade(e) and not Run.upgradeNode(r, e.key), "nothing better to roll")
+					break
+				var least := Run.upgradeRank(e)
+				ok(Run.upgradeNode(r, e.key) and Run.upgradeNode(twin, t.key), "both upgraded")
+				var got: Array = e.roll if Run.hasRoll(e.get("roll")) else [0, 0]
+				ok(got == [int(t.roll[0]) - cost, int(t.roll[1])] and Run.rollRank(got) >= least, "the same roll without the health it gave up: %s, %s" % [got, t.roll])
+				ok(r.rerolled.list[0].to == got and Run.defForId(Run.defFor(e).id) != null, "the screens and battle know it")
 
 func _market(r: Dictionary, g: Value.Rand) -> void:
 	var C := Run.CFG()
@@ -367,8 +428,14 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 			did(ev.id)
 		return
 	var key: String = ev.keys[g.pick(ev.keys.size())]
+	if ev.kind == "star":
+		var c0: float = r.crowns
+		var was: String = Run.entry(r, key).element
+		ok(Run.eventChoose(r, {"key": key}) and Run.entry(r, key).element == GD.AETHER and was != GD.AETHER and r.crowns == c0, "a building turns to Aether")
+		did("stars")
+		return
 	if ev.kind != "retag":
-		_head_start(r, key, func(k): return Run.eventChoose(r, {"key": k}), "eventUps")
+		_upgrade(r, key, func(k): return Run.eventChoose(r, {"key": k}), "eventUps")
 		return
 	var e: Dictionary = Run.entry(r, key)
 	var tags: Array = ev.tags.filter(func(t): return t != e.faction and t != e.element)
@@ -376,18 +443,18 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 	ok(Run.eventChoose(r, {"key": key, "tag": tag}) and tag in [e.faction, e.element], "a new tag")
 	did("retags")
 
-# a rest site: a life back, a head start or a market
+# a rest site: a life back, an upgrade or a market
 func _camp(r: Dictionary, g: Value.Rand) -> void:
 	ok(Run.node(r, r.at).type == "camp", "at the rest site")
 	var op := Run.campOptions(r)
 	var lives: int = r.lives
 	var k := g.next()
-	ok(op.life == (lives < Run.CFG().lives) and op.head == (Run.upgradable(r).size() > 0) and op.shop, "what the rest site offers")
+	ok(op.life == (lives < Run.CFG().lives) and op.upgrade == (Run.upgradable(r).size() > 0) and op.shop, "what the rest site offers")
 	if not op.life: ok(not Run.campChoose(r, "life") and r.phase == "camp", "no life past the most you can have")
 	if op.life and k < 0.4:
 		ok(Run.campChoose(r, "life") and r.lives == lives + 1 and r.phase == "map", "a life back at the rest site")
 		did("campLife")
-	elif op.head and k < 0.7: _head_start(r, Run.upgradable(r)[0], func(key): return Run.campChoose(r, "head", key), "campHead")
+	elif op.upgrade and k < 0.7: _upgrade(r, Run.upgradable(r)[0], func(key): return Run.campChoose(r, "upgrade", key), "campUpgrade")
 	else:
 		ok(Run.campChoose(r, "shop") and r.phase == "shop" and r.shop != null, "the rest site's market")
 		did("campShop")
@@ -429,9 +496,8 @@ func _battle(r: Dictionary, g: Value.Rand, forced: bool) -> void:
 	var dared = Run.dareAt(r, Run.node(r, r.at))
 	if dared != null and dared.id == "oath": es = es.filter(func(e): return r.dare.keys.has(e.key))   # only the three sworn in
 	ok(_unique(ids) and ids.size() == es.size(), "every copy is its own in battle")
-	for i in es.size(): ok(me.head.get(ids[i], 0) == Run.headOf(es[i]), "head starts come into battle")
+	for i in es.size(): ok(me.head.get(ids[i], 0) == Run.headOf(es[i]), "levels from an old save come into battle")
 	if ids.any(func(id): return "#" in id): did("variantBattles")
-	if me.head.size(): did("headBattles")
 	if r.relics.size(): did("relicBattles")
 	if Run.node(r, r.at).type == "midboss": did("midbossFights")
 	var st := Sim.newBattle(ids, setup.enemy, setup.opts)
@@ -447,7 +513,7 @@ func _fight(st: Dictionary, g: Value.Rand, ids: Array, head: Dictionary) -> bool
 			for b: Sim.Building in sd.placed:
 				ok(b.level < GD.CFG.pathLevel or b.path != null, "a building at level %d without a path (side %d)" % [b.level, sd.idx])
 				if b.path != null: did("enemyPaths" if sd.idx else "pathPicks")
-				if sd.idx == 0 and b.placedRound == st.round: ok(b.level >= 1 + head.get(b.def.id, 0), "a head start's level")
+				if sd.idx == 0 and b.placedRound == st.round: ok(b.level >= 1 + head.get(b.def.id, 0), "the level it arrives at")
 		Sim.startRound(st)
 		while st.phase == "combat": Sim.tick(st, 0.05)
 	for sd: Sim.SideState in st.sides: ok(is_finite(sd.gold) and is_finite(sd.towerHp), "gold and tower life are numbers")
@@ -512,7 +578,8 @@ func _acts() -> bool:
 	_go_to(r, "midboss")
 	ok(Run.finishBattle(r, false) and r.lives == C.lives - 1 and r.phase == "reward" and r.offer.kind == "loss" and not r.stats.has("midbossWon"), "the mid-run boss is lost")
 	_rewards()
-	# the rest site: a life back (never past the most), a head start (never past headMax), or a market; then the boss
+	_upgrades()
+	# the rest site: a life back (never past the most), an upgrade (never of a perfect roll), or a market; then the boss
 	r = _fresh(14)
 	var boss: Dictionary = Run.node(r, _go_to(r, "camp").next[0])
 	ok(r.phase == "camp" and Run.reachable(r) == [boss.id] and boss.type == "boss", "the rest site leads to the boss")
@@ -526,13 +593,13 @@ func _acts() -> bool:
 	r.phase = "camp"
 	var e0: Dictionary = r.pool[0]
 	var e1: Dictionary = r.pool[1]
-	e0.head = int(C.headMax)
-	ok(not Run.campChoose(r, "head", e0.key) and r.phase == "camp", "a head start past headMax is refused")
-	e1.head = 0
-	ok(Run.campChoose(r, "head", e1.key) and e1.head == C.headStep and r.phase == "map", "a head start at the rest site")
+	e0.roll = [40, 40]
+	ok(not Run.campChoose(r, "upgrade", e0.key) and r.phase == "camp", "an upgrade of a perfect roll is refused")
+	e1.roll = [0, -5]
+	ok(Run.campChoose(r, "upgrade", e1.key) and Run.rollRank(e1.roll) >= 3 and r.phase == "map", "an upgrade at the rest site")
 	r.phase = "camp"
-	for e in r.pool: e.head = int(C.headMax)
-	ok(not Run.campOptions(r).head and not Run.campChoose(r, "head", e1.key), "nothing left for a head start")
+	for e in r.pool: e.roll = [40, 40]
+	ok(not Run.campOptions(r).upgrade and not Run.campChoose(r, "upgrade", e1.key), "nothing left to upgrade")
 	r.crowns = 500.0
 	ok(Run.campChoose(r, "shop") and r.phase == "shop" and Run.shopBuy(r, r.shop.items.find_custom(func(x): return x.kind == "tower")), "the rest site's market sells")
 	ok(Run.leave(r) and r.phase == "map" and Run.reachable(r) == [boss.id], "its market leads on to the boss")

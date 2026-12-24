@@ -34,11 +34,11 @@ with no extra model. It only changes how a unit looks: the rules, the attack tim
 
 | Roll | Look |
 |---|---|
-| Cracked, Dull | worn, greyer paint with grime on it |
-| Fair | the plain model |
-| Fine, Choice | cleaner, richer paint, with a gleam passing over it now and then |
-| Top: 90% of the way to the best and up (Masterful) | an amber edge round the whole shape, a warm sheen, 3 cut gems circling its head (the lit pips of its card's frame) and a thin shaft of light over it |
-| Flawless | the same in every colour: pearl paint, a rainbow edge, 7 gems, a taller light, and a rainbow behind every blow |
+| Bad, Poor | worn, greyer paint with grime on it |
+| Average | the plain model |
+| Good, Great | cleaner, richer paint, with a gleam passing over it now and then |
+| Top: 90% of the way to the best and up (Superb) | an amber edge round the whole shape, a warm sheen, 3 cut gems circling its head (the lit pips of its card's frame) and a thin shaft of light over it |
+| Perfect | the same in every colour: pearl paint, a rainbow edge, 7 gems, a taller light, and a rainbow behind every blow |
 
 - What counts as a top roll is one number, `TOP` in `unit_looks.gd`. 0.9 is about 1 building in 30; the best 1 in 10 would be 0.81.
 - The building in your base wears the edge, gems and light too, and so do the unit on the card and the battle portraits.

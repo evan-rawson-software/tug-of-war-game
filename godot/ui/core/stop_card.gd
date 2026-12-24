@@ -16,7 +16,7 @@ const ACT := {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": 
 const GIVES := {
 	"shop": "Buy or sell buildings, relics and tower upgrades.",
 	"event": "A random event. You can always leave.",
-	"upgrade": "Upgrade 1 building for the rest of the run.",
+	"upgrade": "Reroll 1 building for better stats.",
 	"camp": "Get a life back, upgrade a building, or shop.",
 }
 
@@ -96,7 +96,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			var more := int(round(100 * (float(GD.COOP_CFG.foeStats[n.extra.size()]) + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]+%d%%[/b] health and damage" % more if more else ""))
-	elif n.has("dare"):   # the Proving Ground says what it dares you to
+	elif n.has("dare"):   # the Challenge says what it dares you to
 		var e: Dictionary = Run.EVENT(n.dare)
 		var h := Kit.hbox(12, [Kit.icon(Icons.dare(n.dare, 96), 44)])
 		h.name = "Dare"

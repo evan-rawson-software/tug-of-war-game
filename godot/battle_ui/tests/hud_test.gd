@@ -154,7 +154,7 @@ func _run() -> void:
 	ok(many.playerIds[0] in ctl.loadout_ids(), "selling hands the copy back")
 	var mk = hud.cards[many.playerIds[0]].button.get_node("RollMark")
 	ok(mk.rank == Run.rollRank(pool[0].roll), "a card wears its roll's colour")
-	ok(Mark.title([40, 40]) == "Flawless roll" and Mark.title(null) == "Fair roll", "roll names")
+	ok(Mark.title([40, 40]) == "Perfect roll" and Mark.title(null) == "Average roll", "roll names")
 
 	# a unit's info shows its building's roll, also after the building is sold; nothing where no building rolled
 	ctl.pick_card(many.playerIds[0]); ctl.side().gold = 9999.0; ctl.cell_tap(at0.x, at0.y); await frames(1)

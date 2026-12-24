@@ -137,6 +137,16 @@ func _go() -> void:
 		main.screen._set_pick({"key": run.pool[1].key, "axis": "element", "tag": "Frost"}); await settle(0.8)
 		await shot("event-chosen")
 		run.event = null
+	if want("star") or want("star-tie"):   # the Hollow Star: a building before and after
+		run.shop = null; run.offer = null; run.phase = "event"
+		for own_ in [["star", [["h_fire", [15, 10]], ["o_earth", [10, 5]], ["d_fire", [10, 5]], ["u_frost"], ["e_storm", [40, 40]], ["u_shadow", [-10, 0]], ["b_fire"]], 1], ["star-tie", [["h_fire"], ["d_fire"], ["u_frost"], ["e_frost"], ["o_earth", [0, 0, 1]], ["d_storm", [30, 35]]], 4]]:
+			own(own_[1])
+			run.eventsMet = []
+			run.event = Run.eventFor(run, {"kind": "star", "title": GD.RUN.STAR.name})
+			main.go(); await settle(0.8)
+			main.screen._shelf.select(own_[2], true); await settle(1.2)
+			await shot(own_[0])
+		run.event = null
 	if want("history"):
 		main.chronicle.clear_all()
 		main.chronicle.start_run(run)

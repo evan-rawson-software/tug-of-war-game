@@ -56,7 +56,7 @@ smaller, and on a command or a card its writing doesn't fit. `godot/ui/tools/sho
 - **Pause, Settings, Run history, end of a run, Online Co-op, battle report, the Guide:** a fraction of the text, pictures and icons in its place, no darkening behind them, no layout jumps between tabs.
 - **Battle report:** one list a side, no tables by type. Buildings are pictures, the columns are a sword (dealt), a shield (taken), a heart (healed) and a skull (kills); names, levels and paths are on hover, and shown for the row a controller is on.
 - **3D scenes behind the run screens:** the camera stands still and nothing on show spins.
-- "Head start" is now "starts at level 2" on screen (the rules code keeps the old word).
+- An upgrade between battles names a roll, not a level ("Rerolls to Great or better"); the old and new numbers show after it.
 - **End of a run (2026-12-23):** one line under the title with the difficulty and, after a loss, what beat you ("Yes, one short line").
-- **A fight's console (2026-12-23):** what each building is doing, as pictures, bars and numbers with no names (rules 1, 7); rows change places at most once a second and the box keeps its size (rule 14); enemy buildings only once met (rule 12).
+- **A fight's console (2026-12-23):** what each building's units are doing, under a title: their picture, a bar in the team's colour, the number and an arrow for strong or weak, no names (rules 1, 7); rows change places at most once a second and the box keeps its size (rule 14); enemy buildings only once met (rule 12).
 - **Co-op, everyone's counts (2026-12-24):** one table instead of a list for each player: icons on top, faces at the side, numbers, no words (rules 2, 7). Every faction and element keeps its column whoever has it, so nothing moves as the team buys (rule 14).

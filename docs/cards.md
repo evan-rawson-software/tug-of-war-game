@@ -46,13 +46,13 @@ pips, one lit for the worst rank up to all seven for the best, so colour is neve
 
 | Rank | Colour | Share of the way from worst to best roll | How often |
 |---|---|---|---|
-| Cracked | red | under 25% | 12% |
-| Dull | grey | 25% | 24% |
-| Fair | white | 42% | 27% |
-| Fine | green | 58% | 21% |
-| Choice | blue | 75% | 12% |
-| Masterful | orange | 90% | 3% |
-| Flawless | holographic (drifts slowly, still with Calm effects) | 99% | 1 in 289 |
+| Bad | red | under 25% | 12% |
+| Poor | grey | 25% | 24% |
+| Average | white | 42% | 27% |
+| Good | green | 58% | 21% |
+| Great | blue | 75% | 12% |
+| Superb | orange | 90% | 3% |
+| Perfect | holographic (drifts slowly, still with Calm effects) | 99% | 1 in 289 |
 
 The names and cut-offs are `RUN_CFG.rollRanks`; `Run.rollRank(roll)` gives the rank. On the stat sheet each rolled number takes the
 colour of its own roll, at most orange. The tile's top edge stays the rarity colour.
@@ -131,7 +131,10 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
   three or more are tied, or when a small card shows a faction count too. The sheet names each: `Fire 2 → 3`, `Frost 2 → 3`.
 - **Counts it moves.** With an Aether building of your own, another building or a relic can change your highest element. The sheet names every
   count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
-- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. No event makes it.
+- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. Only the Hollow Star makes it.
+- **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
+  is the sheet of what it becomes, with the health it gives up in red, every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
+  since it can't be taken back.
 - **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
 
 ## Refreshing in place

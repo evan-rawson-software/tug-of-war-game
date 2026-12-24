@@ -21,5 +21,5 @@ const CHAPTERS := [
 	{"id": "reward", "title": "Rewards", "screen": "reward", "steps": [{"target": "rewardCards", "text": "Add 1 to your deck."}, {"target": "rewardSkip", "when": "rewardSkip", "text": "Or skip for crowns."}]},
 	{"id": "shop", "title": "Market", "screen": "shop", "steps": [{"text": "Spend crowns here."}, {"target": "shopSell", "when": "shopSell", "title": "Deck", "text": "If it's full, sell a building to make room."}]},
 	{"id": "event", "title": "Event", "screen": "event", "steps": [{"text": "Change a building, or take a harder battle for a better reward."}]},
-	{"id": "upgradeNode", "title": "Upgrade", "screen": "upgradeNode", "steps": [{"text": "Upgrade 1 building for the rest of the run."}]},
+	{"id": "upgradeNode", "title": "Upgrade", "screen": "upgradeNode", "steps": [{"text": "Reroll 1 building for better stats."}]},
 ]
