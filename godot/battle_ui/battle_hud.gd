@@ -32,6 +32,7 @@ const Match := preload("res://godot/battle_ui/matchups.gd")
 const Lists := preload("res://godot/battle_ui/hud_lists.gd")
 const DamageList := preload("res://godot/battle_ui/damage_list.gd")
 const Partners := preload("res://godot/battle_ui/partner_rows.gd")
+const Coop := preload("res://godot/run/coop.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const CT := preload("res://godot/ui/core/card_text.gd")
@@ -669,7 +670,7 @@ func _commands() -> Array:
 		if ctl.net != null: out[11] = _ready_cmd()
 		_wait_for_held(out[11])
 	elif phase == "combat" and ctl.net != null:
-		# co-op runs at one speed for everyone
+		_vote_cmds(out)
 		out[4] = _next_unit_cmd()
 		if ctl.sel_unit >= 0:
 			var cu0 := _named_cmd("CloseUnit")
@@ -701,6 +702,50 @@ func _ready_cmd() -> Dictionary:
 		"tip": ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) +
 			("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready." % ctl.st.round}
 
+# co-op: the three speeds with the faces of who voted for each (Evan, 2026-12-24: "You should be able to vote for the combat speed
+# in coop"); the gold frame is on the one the fight runs at
+func _vote_cmds(out: Array) -> void:
+	var sp: Dictionary = ctl.net.battle_speeds()
+	for k in 3:
+		var v: int = [1, 2, 4][k]
+		var by := range(sp.votes.size()).filter(func(p): return sp.votes[p] == v)
+		var who := ", ".join(by.map(func(p): return "[color=%s]%s[/color]" % [Coop.hex(p), ctl.partner_name(p).replace("[", "[lb]")]))
+		out[k] = {"btn": _named_cmd("Speed%d" % v), "key": str(v), "glyph": "" if by.size() else "speed%d" % v, "cap": "×%d" % v, "enabled": true, "sel": sp.on == v, "votes": by,
+			"tip": "[b][color=#f0cf85]Vote for ×%d[/color][/b]  [color=#ffe08a](%d)[/color]\n%sMost votes win. A tie goes to the slower speed." % [v, v, who + "\n" if by.size() else ""],
+			"act": func(): ctl.set_speed(v); refresh()}
+
+# the voters' faces on a speed's button. One that has just come over from another speed pops once
+var _voted := {}   # what each player last voted for: {player: speed button's name}
+func _show_votes(b: Button, by: Array) -> void:
+	var sig := str([by, UI.k, Coop.hex(0)])
+	if b.get_meta("votes", "") == sig: return
+	b.set_meta("votes", sig)
+	var old := b.get_node_or_null("Voters")
+	if old: b.remove_child(old); old.queue_free()
+	if by.is_empty(): return
+	var box := Control.new(); box.name = "Voters"
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(box)
+	var size := 32.0 if by.size() == 1 else (20.0 if by.size() == 2 else 18.0)
+	var cols := mini(by.size(), 2)
+	var rows := ceili(by.size() / 2.0)
+	var gap := 2.0
+	var room := Rect2(16, 7, CELL - 16 - 6, 38)   # right of the key, over the caption
+	for i in by.size():
+		var p: int = by[i]
+		var in_row := mini(cols, by.size() - i / 2 * 2)
+		var f: Control = Partners._face({"p": p, "cmd": ctl.st.sides[2 * p].cmd, "away": false}, false, size)
+		f.name = "Vote%d" % p
+		var at := room.get_center() + Vector2((i % 2 - (in_row - 1) / 2.0) * (size + gap), (i / 2 - (rows - 1) / 2.0) * (size + gap)) - Vector2.ONE * size / 2
+		f.position = Vector2(UI.px(at.x), UI.px(at.y))
+		box.add_child(f)
+		if _voted.get(p, b.name) != b.name and not calm:
+			f.pivot_offset = f.custom_minimum_size / 2
+			f.scale = Vector2.ONE * 1.5
+			f.create_tween().tween_property(f, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if _voted.get(p, b.name) != b.name and 2 * p != ctl.me: UI.sfx("click")
+		_voted[p] = b.name
+
 func _next_unit_cmd() -> Dictionary:
 	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
 		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
@@ -711,7 +756,9 @@ func _look_commands(out: Array) -> Array:
 	out[7] = {"btn": _named_cmd("LookClose" if picked else "LookBack"), "key": "Esc", "glyph": "cancel", "cap": "Close" if picked else "Back", "enabled": true,
 		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc)[/color]" % ("Deselect" if picked else "Back to your base"),
 		"act": func(): ctl.deselect() if picked else ctl.look_at(-1)}
-	if ctl.st.phase == "combat": out[4] = _next_unit_cmd()
+	if ctl.st.phase == "combat":
+		if ctl.net != null: _vote_cmds(out)
+		out[4] = _next_unit_cmd()
 	else:
 		if not ctl.st.units.is_empty(): out[10] = _next_unit_cmd()
 		if ctl.net != null: out[11] = _ready_cmd(); _wait_for_held(out[11])
@@ -788,6 +835,7 @@ func _cmd_refresh() -> void:
 		if e.has("pic"):
 			(b.get_node("Pic") as TextureRect).texture = UI.icon_tex(e.pic)
 			if UI.small(): (b.get_node("Pic") as TextureRect).offset_bottom = -_cap_h() + UI.px(2)   # clear of the caption
+		_show_votes(b, e.get("votes", []))
 		g.kind = e.get("glyph", ""); g.dark = kind == "gold"; g.dim = not e.enabled; g.queue_redraw()
 		var cap: RichTextLabel = b.get_node("Cap")
 		cap.text = _cap_text(e, cap)
@@ -1114,7 +1162,7 @@ func _prompts_refresh() -> void:
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + mates
 	elif st.phase == "combat":
-		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   %s[b]Right stick[/b] look" % ("[b]RT[/b] speed   " if ctl.net == null else "") + mates
+		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
 		prompt_lbl.text = ""
 

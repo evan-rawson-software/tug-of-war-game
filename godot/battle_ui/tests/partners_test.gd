@@ -9,16 +9,22 @@ const LEADERS := ["magra", "odrane", "ilvane", "hadrum"]
 const IDS := [["o_fire", "u_earth", "de_shadow", "e_light", "o_frost", "h_storm"], ["d_fire", "e_storm", "u_frost"], ["de_fire", "h_light", "o_earth", "e_frost"]]
 
 # what the battle asks the room (godot/net/coop_session.gd)
+const Session := preload("res://godot/net/coop_session.gd")
 class Net:
 	var ready: Array
 	var away: Array
 	var me := 0
 	func _init(n: int) -> void:
-		for i in n: ready.append(false); away.append(false)
+		for i in n: ready.append(false); away.append(false); votes.append(1)
 	func battle_team() -> Dictionary: return {"ready": ready, "away": away}
 	func battle_is_ready() -> bool: return ready[me]
 	func battle_ready_count() -> Array: return [ready.count(true), away.count(false)]
 	func battle_request(_a: String, _args: Array) -> void: pass
+	# the speed vote, answered at once by the session's own count
+	var votes: Array
+	func battle_speeds() -> Dictionary: return {"votes": range(votes.size()).map(func(p): return 0 if away[p] else votes[p]), "on": Session.tally(votes, away)}
+	func vote_speed(v: int) -> void: votes[me] = v
+	func battle_pace() -> float: return battle_speeds().on
 
 var fails := 0
 func ok(c: bool, what: String) -> void:

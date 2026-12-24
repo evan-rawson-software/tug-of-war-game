@@ -6,15 +6,18 @@
 # Battles are lockstep, not mirrored (the host streams no unit positions): every copy runs the same battle
 # on its own battle screen from the same setup, and every building action and round start goes through the host,
 # which puts them in one order (seq) and sends them to everyone, so every copy applies the same actions in the same
-# order between the same rounds. Nobody acts during combat, so nothing else needs sending. The base of a player who left is
+# order between the same rounds. Nobody acts on a battle during combat. The team votes on how fast it plays (Evan, 2026-12-24: "You
+# should be able to vote for the combat speed in coop"): that changes when each copy runs its ticks, never what they do, so a
+# vote needs no order and may come at any moment. So that everyone sees the same moment, a copy that gets ahead of the
+# slowest one (a slower computer, a vote that took a while to arrive) runs slower until they meet again. The base of a player who left is
 # built on every copy as the round starts, from the same battle and by the same rules. After every round each
 # guest sends a fingerprint of its battle (round, towers, gold, buildings, units); the host counts any that differ
 # (`desyncs`). The host's battle result is the one the run uses.
 #
 # Messages (besides the room's own, see net_room.gd):
-#   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}
+#   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}, speed {v}, bat {b, at}
 #   host -> guest: view {v, pv}, bstart {b, setup, names, away}, bdo {b, seq, r, p, a, args}, bround {b, seq, r, away},
-#                  bno {b, a}, bteam {b, r, ready, away}
+#                  bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bpace {b, at}
 extends Node
 
 const Coop := preload("res://godot/run/coop.gd")
@@ -55,6 +58,20 @@ var over := false                  # the room ended
 var battle := {}                   # {b, ctl, seq, ops: [], reqs: [], ready: {round: [bool]}, away: [], sums: {}, own_sums: {}}
 var desyncs := 0
 var battle_hashes: Array = []      # "b/round/phase hash" for every finished round on this copy (tests compare them)
+
+# the speed vote. Everyone starts on ×1 and a vote stands for the rest of the run, so nobody has to vote and everybody always has one
+const SPEEDS := [1, 2, 4]
+var speed_votes: Array = []        # by player number, as the host has them
+var team_speed := 1                # what the votes come to; the host works it out
+var _my_speed := 0                 # guest: a vote on its way to the host (0: none)
+
+# keeping together in a fight: how far ahead of the slowest copy this one may be, in seconds
+const PACE_EVERY := 0.2            # how often the copies say how far they are
+const PACE_FREE := 1.0             # up to here is only the messages' way
+const PACE_FULL := 2.0             # from here on this copy runs at PACE_LEAST of the speed. It never stands still, so nothing can hang on it
+const PACE_LEAST := 0.25
+var paced := true                  # tests that run battles faster than the clock switch it off
+var _pace_t := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -161,6 +178,7 @@ func start_run() -> bool:
 	started = true
 	coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id))
 	pv = names.map(func(_x): return 0)
+	speed_votes = names.map(func(_x): return 1)
 	_changed()
 	return true
 
@@ -226,6 +244,9 @@ func _on_message(p: int, m: Dictionary) -> void:
 			"bact": _host_bact(p, m)
 			"bready": _host_bready(p, m)
 			"bsum": _host_bsum(p, m)
+			"speed": _host_speed(p, m.get("v"))
+			"bat":
+				if not battle.is_empty() and m.get("b") == battle.b and typeof(m.get("at")) == TYPE_FLOAT: battle.at[p] = m.at
 	else:
 		match t:
 			"view":
@@ -242,10 +263,18 @@ func _on_message(p: int, m: Dictionary) -> void:
 					battle.ready[int(m.r)] = m.ready
 					battle.away = m.away
 					battle_team_changed.emit()
+			"speeds":
+				speed_votes = m.votes
+				team_speed = int(m.on)
+				if me >= 0 and me < speed_votes.size() and speed_votes[me] == _my_speed: _my_speed = 0
+				battle_team_changed.emit()
+			"bpace":
+				if not battle.is_empty() and m.get("b") == battle.b: battle.pace = float(m.at)
 
 func _on_gone(p: int) -> void:
 	if not started or coop.is_empty(): return
 	Coop.setAway(coop, p, true)
+	_count_speed()
 	if not battle.is_empty():
 		battle.away[p] = true
 		_host_check_ready()
@@ -255,7 +284,7 @@ func _on_gone(p: int) -> void:
 # ---------- battles (lockstep) ----------
 func _new_battle(b: int, away: Array) -> Dictionary:
 	return {"b": b, "ctl": null, "seq": 0, "ops": [], "reqs": [], "ready": {}, "away": away.duplicate(), "sums": {}, "own_sums": {},
-		"done": false, "won": null}
+		"done": false, "won": null, "at": {}, "said": -1.0, "pace": INF}   # at: how far each guest is (host); pace: how far the slowest copy is
 
 func _start_battle() -> void:
 	var s = Coop.battleSetup(coop)
@@ -349,6 +378,74 @@ func battle_team() -> Dictionary:
 	if battle.is_empty(): return {"ready": [], "away": []}
 	return {"ready": _ready_list(_round()), "away": battle.away}
 
+# ---------- the speed of the fight ----------
+# the speed with the most votes; a tie goes to the slower one, so with two players both have to want the faster speed.
+# A player who left has no vote
+static func tally(votes: Array, away: Array) -> int:
+	var best := 1; var most := 0
+	for v in SPEEDS:
+		var n := range(votes.size()).filter(func(p): return votes[p] == v and not (p < away.size() and away[p])).size()
+		if n > most: best = v; most = n
+	return best
+
+# this player's vote
+func vote_speed(v: int) -> void:
+	if over or not started or not v in SPEEDS or v == my_speed(): return
+	if is_host: _host_speed(0, v); return
+	_my_speed = v
+	room.send({"t": "speed", "v": v})
+	battle_team_changed.emit()   # it shows at once; the fight changes when the host says so
+
+func my_speed() -> int:
+	if _my_speed: return _my_speed
+	return int(speed_votes[me]) if me >= 0 and me < speed_votes.size() else 1
+
+# {votes, on}: every player's vote by player number (0: they left), and the speed the fight runs at
+func battle_speeds() -> Dictionary:
+	var gone: Array = battle.get("away", [])
+	var votes := range(gone.size()).map(func(p): return 0 if gone[p] else (int(speed_votes[p]) if p < speed_votes.size() else 1))
+	if me >= 0 and me < votes.size(): votes[me] = my_speed()
+	return {"votes": votes, "on": team_speed}
+
+func _host_speed(p: int, v) -> void:
+	if typeof(v) != TYPE_INT or not v in SPEEDS or p >= speed_votes.size() or coop.away[p]: return
+	speed_votes[p] = v
+	_count_speed()
+
+func _count_speed() -> void:
+	team_speed = tally(speed_votes, coop.away)
+	room.all({"t": "speeds", "votes": speed_votes, "on": team_speed})
+	battle_team_changed.emit()
+
+# how fast this copy runs its fight just now: the team's speed, less while it is ahead of the slowest copy
+func battle_pace() -> float:
+	if not paced or battle.is_empty() or battle.ctl == null: return team_speed
+	var ahead: float = (battle_at() - battle.pace) / team_speed   # in seconds of real time
+	return team_speed * clampf(remap(ahead, PACE_FREE, PACE_FULL, 1.0, PACE_LEAST), PACE_LEAST, 1.0)
+
+# how far into the battle this copy is, in seconds of battle time
+func battle_at() -> float:
+	var st: Dictionary = battle.ctl.st
+	if st.is_empty(): return 0.0
+	if st.phase == "over": return INF   # nobody waits for a copy that is done
+	return (int(st.round) - 1) * Sim.C("roundTime") + (float(st.t) if st.phase == "combat" else 0.0)
+
+func _tell_pace(dt: float) -> void:
+	_pace_t += dt
+	if _pace_t < PACE_EVERY: return
+	_pace_t = 0.0
+	if not is_host:
+		if battle.said != battle_at():
+			battle.said = battle_at()
+			room.send({"t": "bat", "b": battle.b, "at": battle.said})
+		return
+	var slowest := battle_at()
+	for p in range(1, battle.away.size()):
+		if not battle.away[p]: slowest = minf(slowest, battle.at.get(p, 0.0))
+	if slowest != battle.pace:
+		battle.pace = slowest
+		room.all({"t": "bpace", "b": battle.b, "at": slowest})
+
 func _host_bact(p: int, m: Dictionary) -> void:
 	if battle.is_empty() or m.get("b") != battle.b or typeof(m.get("r")) != TYPE_INT: return
 	battle.reqs.append({"p": p, "r": m.r, "a": str(m.get("a", "")), "args": m.get("args", [])})
@@ -422,10 +519,11 @@ func _pump() -> void:
 		else:
 			ctl.apply_net(2 * int(op.p), str(op.a), op.args)
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
 	if not battle.is_empty() and battle.ctl != null:
 		_pump()
 		if is_host: _host_check_ready()
+	if not battle.is_empty() and battle.ctl != null and room != null and not over: _tell_pace(dt)
 
 # the round ended (or the battle did): fingerprints, and on the host the run moves on at once
 func _on_phase(_from: String, to: String) -> void:

@@ -238,17 +238,17 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | Commanders | One for each player | Picked in the room (the one you led with last, or Magra, until you do); two players may pick the same. Passive, building and base are each player's own, the shared tower stays the usual one. The room passes the picks with its lobby messages (`llead`) |
 | Saving | None | A co-op run lives on the host's copy: closing it ends the run for everyone; nothing is saved |
 | Quitting a co-op battle | Leaves the room | There is no "counts as a loss" quit in co-op |
-| Fast speed | Off | The speed button is hidden in co-op battles |
+| Fast speed | By vote | ×1, ×2 or ×4: the most votes win, a tie goes to the slower one. Everyone starts on ×1 and a vote stands for the rest of the run (`docs/design-decisions.md`) |
 | Extra enemy bases | One per extra player | Each gets its own enemy from the same stop's floor (`Run.makeEnemy`), all pushing the one enemy tower |
 | Echoes | Off | Co-op stops never get an Echo, and co-op battles aren't recorded as Echoes |
 | The mid-run boss | A battle like any other | One enemy base per player; its rule is on every base, as the boss's is |
 | The camp | Each player's own choice | Like a shop or the Tempering Anvil. A life back is the team's shared life: each player may take one while the team is below 3. A player who left takes nothing (leaves the camp) |
-| Battle speed setting | Ignored | Every player sees the battle at the host's normal speed |
+| Battle speed setting | Ignored | Every player sees the battle at the speed the team voted for |
 | Another version of the game | Can't join | The guest's copy says which rules and numbers it has (`net_room.gd version()`), and the host turns a different one away: the two would fight different battles |
 | Connection | Steam lobby with a room code, or the local network | Steam friends join by invite, the friends list or the 4-letter code; "Local network" on the room screen (Direct IP in the code, UDP port 24642) is for LAN and when Steam is off |
 | Lobby | Guests tap I'm ready | The host's Start the run needs 2 to 4 players and every guest ready |
 | Battles | Lockstep | Every copy fights the same battle on its own battle screen; the host orders every building action and round start. Each guest sends a fingerprint of every round; the host's result is the one the run uses |
-| Battle speed | One speed | No ×2/×4 and the Battle speed setting is ignored in co-op; the pause menu doesn't hold a co-op battle |
+| Battle speed | One speed for the team | Voted for in the fight. A copy that gets more than a second ahead of the slowest one runs slower until they meet again (`PACE_*` in `coop_session.gd`), down to a quarter of the speed, never to a stop. The pause menu doesn't hold a co-op battle |
 | The vote | "on the map" | A player who hasn't voted yet reads as on the map during the vote |
 | Player colours in battle | The decided ones | Gold, Teal, Violet, Rose (Colourblind-safe: Yellow, Green, Pink, White) under each player's units |
 
