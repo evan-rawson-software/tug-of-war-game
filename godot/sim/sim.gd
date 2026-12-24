@@ -40,6 +40,7 @@ class Unit:
 	var dmg: float
 	var ivl: float
 	var rng: float
+	var sight: float = 9.0   # how far it looks for an enemy to go for, if it doesn't strike further (see makeUnit)
 	var spd: float
 	var dt  # damage type String, or null
 	var at: String
@@ -215,7 +216,7 @@ class Unit:
 	func aim(dt: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
 		tt = tt - dt
 		if tg == null or tg.dead or tg.cloaked or tt <= 0:
-			var acq := maxf(rng + 10 if trExt else rng, 9)
+			var acq := maxf(rng + 10 if trExt else rng, sight)
 			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0 or foeT > 0:
 				return 4
 			tg = null
@@ -1593,6 +1594,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.ivl = float(spec.ivl)
 	u.rng = capRng(float(spec.rng))
 	if side.twists.has("fog"): u.rng = minf(u.rng, float(side.twists.fog.range))
+	u.sight = GD.CFG.sight * maxf(1.0, st.laneHalf / maxi(1, st.strips) / GD.CFG.laneHalf)   # further across co-op's wider lane, or enemies walk past each other there
 	u.spd = float(spec.spd)
 	u.dt = spec.dt
 	u.at = "Unarmored" if side.twists.has("rust") else spec.at
@@ -2684,7 +2686,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var backPref = backline or (rideThrough and not u.first) or past
 	var air = canHitAir(u)
 	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or past)) else 0.0
-	var acq: float = maxf(u.rng + ext, 9)
+	var acq: float = maxf(u.rng + ext, u.sight)
 	var px = st.get("posIndex")
 	var foe := foeOf(u) if u.foeT > 0 else null
 	if px != null and not px.inReach(u.side, u.pos, acq):
@@ -3132,10 +3134,12 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var lat0: float = u.lat
 		if u.trTrample and tgt != null and small(u, tgt):
 			# Trample: a small enemy doesn't stop it; it hits what it passes and walks on, to the tower's edge
-			if dist(tgt, u) <= u.reachOf(tgt) and u.cd <= 0:
-				attack(st, u, tgt)
+			var there: bool = absf(tp - u.pos) <= u.rng
+			var hits: bool = dist(tgt, u) <= u.reachOf(tgt)
+			if u.cd <= 0 and (hits or there):   # at the tower's edge it strikes the tower while the small ones keep out of its reach
+				attack(st, u, tgt if hits else null)
 				u.cd = u.ivl
-			if absf(tp - u.pos) > u.rng: u.pos += dir * u.spd * f * C("trampleSpd") * dt
+			if not there: u.pos += dir * u.spd * f * C("trampleSpd") * dt
 		elif tgt != null:
 			var d: float = hyp(tgt.pos - u.pos, tgt.lat - u.lat)   # dist(tgt, u)
 			if u.trBeast and d > u.rng and u.cd <= 0 and truthy(u.traits.get("leap")) and d <= float(u.traits.leap) and not u.met.has(tgt.id):
