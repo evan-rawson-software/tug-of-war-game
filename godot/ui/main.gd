@@ -6,7 +6,7 @@
 # recorded from battles. Run history (chronicle.gd) watches the run.
 # Co-op (godot/net/coop_session.gd): `coop` is the room this copy is in. Then `run` is
 # this player's view of the co-op run (their own run with the shared map, lives and tower, and the team under run.coop),
-# every action goes to the host through run_act(), nothing is saved, Echoes stay off, the map's Travel is a vote, and
+# every action goes to the host through run_act(), the host's copy saves the run after every stop, Echoes stay off, the map's Travel is a vote, and
 # battles start when the host says so (everyone on their own battle screen, kept in step by the session).
 extends Node
 
@@ -499,7 +499,7 @@ func pool_title(p = null) -> String:
 
 # ---------- the run: saving ----------
 func save_run() -> void:
-	if run.is_empty() or run.get("coop") != null: return   # a co-op run lives on the host's copy and is never saved; its end leaves your own run alone
+	if run.is_empty() or run.get("coop") != null: return   # a co-op run lives on the host's copy, which saves it (coop_session.gd); its end leaves your own run alone
 	if run.phase == "over":
 		SteamService.delete_file("run")
 		return
@@ -801,6 +801,8 @@ func coop_open() -> CoopSession:
 	coop.battle_started.connect(_coop_battle)
 	coop.ended.connect(_coop_ended)
 	coop.failed.connect(_coop_failed)
+	coop.saved.connect(_coop_saved)
+	coop.save_failed.connect(func(): toast("The run couldn't be saved.", "bad"))
 	run = {}
 	return coop
 
@@ -815,6 +817,23 @@ func coop_again() -> void:
 	_coop_clear()
 	coop.play_again()
 	show_screen("coop")
+
+# a small word in the top bar each time the host's computer has saved the run
+func _coop_saved() -> void:
+	if battle_node != null or screen_name == "coop": return
+	var was := hud.get_node_or_null("SavedNote")
+	if was != null: was.free()
+	var l := Kit.label("Saved", "Sub")
+	l.name = "SavedNote"
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	l.offset_right = -220; l.offset_left = -220; l.offset_top = 14; l.offset_bottom = 96
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hud.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
 
 func _coop_failed(text: String) -> void:
 	_coop_drop()
@@ -831,7 +850,7 @@ func _coop_ended(text: String) -> void:
 		else: show_screen("end")
 		toast(_by_name(text, was), "bad")
 		return
-	if was_run and text != "": text = _by_name(text, run) + " The run is over."
+	if was_run and text != "": text = _by_name(text, run) + ("" if "saved" in text else " The run is over.")
 	_coop_drop()
 	if was_run:
 		show_screen("title")
@@ -875,6 +894,9 @@ func _coop_view(v: Dictionary) -> void:
 	if not first and c.phase != "over":
 		for p in c.n:
 			if c.away[p] and not run.coop.away[p] and p != c.me: _coop_left(p, str(c.names[p]))
+	var alone := func(x): return range(x.n).all(func(p): return p == x.me or x.away[p])
+	if not first and coop.would_resume() != "" and alone.call(c) and not alone.call(run.coop):
+		_team_says("Your team is gone. Leave the run to resume it with them later.", c.me)
 	run = v
 	if first: _rerolls_known()
 	if was != null and v.event == null and c.get("no") != null and c.no.at == v.at and c.no.by != c.me and Run.EVENT(was.get("id")) != null and Run.EVENT(was.id).get("team", false):
@@ -905,11 +927,16 @@ func _coop_view(v: Dictionary) -> void:
 		hud.refresh(run)
 
 # a teammate is gone (Evan, 2026-12-24, asked whether co-op should tell you when a friend drops out mid-battle: "Yes, tell players").
-# In a battle the line stands under the round, clear of the fight; nobody can come back into a run
+# In a battle the line stands under the round, clear of the fight; nobody can come back in before the run is resumed
 func _coop_left(p: int, who: String) -> void:
-	if battle_node != null and battle_node.ctl.st.get("phase", "over") != "over":
-		battle_node.hud.tell("%s left. The game is playing their base." % who, Coop.color(p))
-	else: toast("%s left. The game will play their base." % who)
+	_team_says("%s left. The game %s their base." % [who, "is playing" if _fighting() else "will play"], p)
+
+func _fighting() -> bool:
+	return battle_node != null and battle_node.ctl.st.get("phase", "over") != "over"
+
+func _team_says(text: String, p: int) -> void:
+	if _fighting(): battle_node.hud.tell(text, Coop.color(p))
+	else: toast(text)
 
 # the vote is in: the map shows which stop the roll picked before the team is there
 func _play_roll(c: Dictionary) -> void:

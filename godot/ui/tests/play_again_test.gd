@@ -10,6 +10,7 @@ const Fake := preload("res://godot/tests/fake_steam.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const Run := preload("res://godot/run/run.gd")
+const Saves := preload("res://godot/net/coop_saves.gd")
 const NAMES := ["Ash", "Bryn", "Cato", "Dara"]
 const SAVED := "{\"mine\":1}"
 
@@ -64,9 +65,10 @@ func team(n: int, me: int) -> Array:
 	var all := []
 	for p in n: all.append(main.coop_open() if p == me else session(NAMES[p]))
 	all[0].host_enet(NAMES[0], port)
-	main.show_screen("coop", {}, true)
+	if me == 0: main.show_screen("coop", {}, true)
 	for p in range(1, n):   # one after the other, so everyone has the seat of their name
 		all[p].join_enet(NAMES[p], "127.0.0.1:%d" % port)
+		if p == me: main.show_screen("coop", {}, true)
 		ok(await until(func(): return all[0].names.size() == p + 1 and all[p].names.size() == p + 1), "%s gets in" % NAMES[p])
 		all[p].lead(["", "ilvane", "odrane", "hadrum"][p])
 	await begin(all)
@@ -134,7 +136,7 @@ func _go() -> void:
 	main.chronicle.path = "user://play_again_test/chronicle.json"
 	root.add_child(main)
 	main.show_screen("title", {}, true)
-	for part in [_host.bind(2), _host.bind(3), _host.bind(4), _guest, _host_goes, _left_in_run, _left_in_battle, _over_steam]:
+	for part in [_host.bind(2), _host.bind(3), _host.bind(4), _guest, _host_goes, _left_in_run, _left_in_battle, _over_steam, _saved_run]:
 		await part.call()
 	ok(catch.errors.is_empty(), "script errors: %s" % [catch.errors.slice(0, 5)])
 	print("play again test: %d checks, %d failed" % [checks, fails])
@@ -302,8 +304,8 @@ func _over_steam() -> void:
 	Fake.Cloud.sign_in(steam, me)
 	var sam := _friend("Sam"); var ada := _friend("Ada")
 	var h: Session = main.coop_open()
-	main.show_screen("coop", {}, true)
 	h.host_steam("Ash", true)
+	main.show_screen("coop", {}, true)
 	ok(await until(func(): return h.code.length() == 4), "a room opens")
 	var code := h.code
 	sam.join_steam_code("Sam", code)
@@ -328,6 +330,59 @@ func _over_steam() -> void:
 	ok(not lobby.joinable, "and the second run shuts it too")
 	await close(all)
 	steam._steam = null; steam._online = false
+
+# a run that was saved and resumed: the next one is a new run, open to anyone, with a save of its own
+func _saved_run() -> void:
+	at = "saved"
+	var saves := Saves.new(steam.save_dir + "/coop")
+	for x in saves.list(): saves.remove(x.id)
+	var all: Array = await team(2, 0)
+	await _to_map(all[0])
+	ok(saves.list().size() == 1, "the run is saved: %d" % saves.list().size())
+	var id: String = saves.list()[0].id
+	all[1].leave()
+	ok(await until(func(): return "Bryn left. The game will play their base." in toasts()), "a line comes")
+	ok("Leave the run to resume it with them later." in toasts(), "and what to do now, alone (%s)" % toasts())
+	await close(all)
+	port += 1
+	var h: Session = main.coop_open()
+	ok(h.host_saved("Ash", id, port) == Saves.OK, "it opens again")
+	main.show_screen("coop", {}, true)
+	var bryn := session("Bryn")
+	bryn.join_enet("Bryn", "127.0.0.1:%d" % port)
+	ok(await until(func(): return h.room.here == [true, true]), "with its friend")
+	bryn.set_lobby_ready(true)
+	ok(await until(h.can_start) and h.start_run(), "it goes on")
+	ok(await until(func(): return main.screen_name == "map" and not main.busy), "on the map")
+	var old: Dictionary = h.coop
+	await finish(h, false)
+	ok(saves.list().is_empty(), "over, it leaves no save")
+	bryn.play_again()
+	ok(await until(func(): return find("PlayAgain").text == "Play again (1/2)"), "the friend is first")
+	main.coop_again()
+	ok(await until(func(): return find("StartRun") != null) and h.room.saved.is_empty() and h.my_leader == old.runs[0].commander, "the room is one for a new run, the same commander picked")
+	var eve := session("Eve")
+	eve.join_enet("Eve", "127.0.0.1:%d" % port)
+	ok(await until(func(): return h.names == ["Ash", "Bryn", "Eve"]), "and open to others: %s" % [h.names])
+	all = [h, bryn, eve]
+	await begin(all)
+	fresh(all, old)
+	ok(all.all(func(s): return s.would_resume() == ""), "nothing of it is saved yet")
+	await _to_map(h)
+	ok(saves.list().size() == 1 and saves.list()[0].id != id and saves.list()[0].head.players.size() == 3, "its first save is a new one, for this team")
+	ok(await until(func(): return eve.would_resume() == "here"), "and everyone knows")
+	bryn.leave()
+	ok(await until(func(): return h.coop.away[1]) and not "Leave the run" in toasts(), "one of two leaving is only that")
+	h = null
+	await close(all)
+	for x in saves.list(): saves.remove(x.id)
+
+func _to_map(h: Session) -> void:
+	for r in h.coop.runs:
+		for id in ["h_fire", "o_earth", "d_frost"]: Run.addToPool(r, id)
+		Run.leave(r)
+	Coop.sync(h.coop, h._stop_done); h._changed()
+	ok(await until(func(): return main.screen_name == "map" and not main.busy), "the map shows")
 
 func _friend(name: String) -> Session:
 	var svc: Node = cloud.service(name)

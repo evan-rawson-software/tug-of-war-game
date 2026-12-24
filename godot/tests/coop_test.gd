@@ -180,8 +180,9 @@ func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 	if coop.phase != "over": ok(coop.lives == (lives if won else lives - 1), "a lost battle takes one shared life")   # a lost boss ends the run without taking one
 
 # one player's next choice, at random; true when it changed something
+var stop_done := Callable()   # coop_save_test.gd: where the run is saved
 func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
-	var act := func(what, a = []): return Coop.act(coop, p, what, a)
+	var act := func(what, a = []): return Coop.act(coop, p, what, a, stop_done)
 	var r: Dictionary = coop.runs[p]
 	if coop.phase == "prep":
 		match r.phase:

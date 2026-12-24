@@ -18,10 +18,15 @@
 # with the end screen. The first press opens the room again (net_room.gd again); whoever pressed waits there and picks a commander, and
 # the next run starts as the first one did, once everyone is ready.
 #
+# Saving (Evan, 2026-12-24: "Allow coop games to be saved and resumed at a later date with the same people. Auto save after each
+# encounter. The host should be the one who has the save"): the host's copy writes the run's file (coop_saves.gd) when the whole team is
+# done with a stop, before the votes for the next one count, and as a battle ends, with the rewards still to pick, so a lost battle stays
+# lost. A battle or a stop left half way starts over, as it was. The run's end removes the file. host_saved() opens a room for a saved run.
+#
 # Messages (besides the room's own, see net_room.gd):
 #   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}, speed {v}, bat {b, at}, again
 #   host -> guest: view {v, pv}, bstart {b, setup, names, away}, bdo {b, seq, r, p, a, args}, bround {b, seq, r, away},
-#                  bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bpace {b, at}
+#                  saved {at}, bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bpace {b, at}
 extends Node
 
 const Coop := preload("res://godot/run/coop.gd")
@@ -30,11 +35,14 @@ const Sim := preload("res://godot/sim/sim.gd")
 const Room := preload("res://godot/net/net_room.gd")
 const Enet := preload("res://godot/net/enet_transport.gd")
 const SteamT := preload("res://godot/net/steam_transport.gd")
+const Saves := preload("res://godot/net/coop_saves.gd")
 
 signal lobby_changed                                     # the room's players or code changed (before the run)
 signal view_changed(v: Dictionary)                       # this player's view of the run
 signal battle_started(setup: Dictionary, info: Dictionary)
 signal battle_team_changed                               # who is ready in the battle, who left
+signal saved                                             # the host's computer has the run as it is now
+signal save_failed                                       # it couldn't be written (once a run)
 signal ended(text: String)                               # the room is gone (closed, lost, or this player left)
 signal failed(text: String)                              # couldn't host or join
 
@@ -59,6 +67,17 @@ var steam: Node = null             # tests: another SteamService than the game's
 var room_silent := 15.0            # seconds of silence before a player counts as gone (tests shorten it)
 var started := false
 var over := false                  # the room ended
+
+# the saved run
+var saves: Saves = null            # host: where its saves lie; the game's own save folder unless a test says otherwise
+var save_id := ""                  # host: this run's file
+var saved_at := []                 # the last save: [stops made, "vote" or, with a battle's rewards to pick, "prep"]; empty while there is none
+var public := false                # a Steam room anyone can find
+var identity = null                # tests: another {key, steam} than this copy's own
+var _seats: Array = []             # host: who plays, by player number: {name, steam, key}
+var _resumed: Dictionary = {}      # host: the saved run this room is for (coop_saves.gd open)
+var _left_at := -1                 # host: the stop at which somebody last left
+var _failed_once := false
 
 # the current battle (lockstep)
 var battle := {}                   # {b, ctl, seq, ops: [], reqs: [], ready: {round: [bool]}, away: [], sums: {}, own_sums: {}}
@@ -95,11 +114,21 @@ func join_enet(name: String, address: String) -> void:
 	_open_room(name, t, false)
 	t.join(address)
 
-func host_steam(name: String, public := false) -> void:
+func host_steam(name: String, for_all := false) -> void:
 	kind = "steam"
+	public = for_all
 	var t = SteamT.new(_steam_service())
 	_open_room(name, t, true)
 	t.host(Room.new_code(), public)
+
+# a room for a saved run, opened the way it was played; without Steam, on the local network. OK, or why it can't be (coop_saves.gd)
+func host_saved(name: String, id: String, port: int = Enet.DEFAULT_PORT) -> String:
+	var r: Dictionary = _saves().open(id)
+	if r.why != Saves.OK: return r.why
+	_resumed = r
+	if r.head.kind == "steam" and SteamT.available(_steam_service()): host_steam(name, r.head.public)
+	else: host_enet(name, port)
+	return r.why
 
 func join_steam_code(name: String, room_code: String) -> void:
 	kind = "steam"
@@ -123,6 +152,16 @@ func steam_invite(friend: int) -> bool:
 func steam_lobby() -> int:
 	return transport.lobby_id if transport != null and kind == "steam" else 0
 
+func _saves() -> Saves:
+	if saves == null: saves = Saves.new(_steam_service().save_dir.path_join("coop"))
+	return saves
+
+func _who_am_i() -> Dictionary:
+	if identity != null: return identity
+	var gs := get_node_or_null("/root/GameSettings")
+	var svc := _steam_service()
+	return {"key": gs.coop_key() if gs != null else "", "steam": svc.get_player_id() if svc != null else 0}
+
 func _steam_service() -> Node:
 	return steam if steam != null else get_node_or_null("/root/SteamService")
 
@@ -138,6 +177,8 @@ func _open_room(name: String, t, host: bool) -> void:
 	room = Room.new()
 	room.name = "Room"
 	room.SILENT = room_silent
+	room.id = _who_am_i()
+	if host: room.saved = _resumed.get("head", {})
 	add_child(room)
 	room.lobby.connect(_on_lobby)
 	room.message.connect(_on_message)
@@ -154,7 +195,7 @@ func _open_room(name: String, t, host: bool) -> void:
 
 func _on_lobby(n: Array, c: String, r: Array, led: Array) -> void:
 	lobby_leaders = led.map(leader_id)
-	if not started and my_leader != "" and me >= 0 and me < led.size() and led[me] != my_leader: room.set_leader(my_leader)
+	if not started and my_leader != "" and room.saved.is_empty() and me >= 0 and me < led.size() and led[me] != my_leader: room.set_leader(my_leader)
 	names = n.duplicate()
 	lobby_ready = r.duplicate()
 	code = c
@@ -170,7 +211,7 @@ static func leader_id(who) -> String:
 
 func lead(who: String) -> void:
 	my_leader = who
-	if room != null and not started: room.set_leader(who)
+	if room != null and not started and room.saved.is_empty(): room.set_leader(who)
 
 func can_start() -> bool:
 	if not is_host or started or names.size() < 2:
@@ -185,10 +226,20 @@ func start_run() -> bool:
 	names = room.start()
 	if kind == "steam": transport.lock()
 	started = true
-	coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id))
+	_seats = room.players.map(func(x): return {"name": x.name, "steam": x.steam, "key": x.key})
+	if _resumed.is_empty():
+		coop = Coop.newCoop(seed_override if seed_override != null else randi() % 1000000000, names, room.leaders().map(leader_id))
+		_new_save()
+	else:
+		coop = _resumed.coop
+		coop.names = names.duplicate()
+		save_id = _resumed.head.id
 	pv = names.map(func(_x): return 0)
 	speed_votes = names.map(func(_x): return 1)
 	_changed()
+	if not _resumed.is_empty():
+		_resumed = {}
+		_tell_saved()   # it lies there as it is
 	return true
 
 # the run is over on this copy, and its room still open
@@ -198,11 +249,13 @@ func run_over() -> bool:
 # Play again: this player goes back to the room, where nothing is left of the run
 func play_again() -> void:
 	if not run_over(): return
+	if view.commander != null: my_leader = view.commander   # still picked, also after a resumed run
 	started = false
 	coop = {}; view = {}; battle = {}
 	pv = 0; _pend = 0; _key = ""
 	speed_votes = []; team_speed = 1; _my_speed = 0
 	desyncs = 0; battle_hashes = []
+	save_id = ""; saved_at = []; _left_at = -1   # the next run gets a save of its own
 	if is_host:
 		_open_again(0); return
 	me = _seat
@@ -225,6 +278,51 @@ func after_run() -> Dictionary:
 	return {"left": range(c.n).map(func(p): return not p in room.was if open else bool(c.away[p])),
 		"back": range(c.n).map(func(p): return open and p in room.was and bool(room.back[room.was.find(p)]))}
 
+# ---------- saving (host) ----------
+# a run that begins gets a file of its own, so it never replaces another one
+func _new_save() -> void:
+	save_id = Saves.new_id()
+	saved_at = []
+	_left_at = -1
+	_failed_once = false
+
+func _save() -> void:
+	if save_id == "": return
+	if not _saves().write(save_id, coop, _seats, kind, public, Room.version()):
+		push_warning("co-op: the run couldn't be saved")
+		if not _failed_once: save_failed.emit()
+		_failed_once = true
+		return
+	_tell_saved()
+
+func _tell_saved() -> void:
+	saved_at = [coop.visited.size(), coop.phase]
+	room.all({"t": "saved", "at": saved_at})
+	saved.emit()
+
+# the whole team is done with a stop. When somebody left during it, the game has just picked for them: the save stays as it was before,
+# so a team that stops here finds that friend's picks still open
+func _stop_done() -> void:
+	if saved_at.is_empty() or _left_at != coop.visited.size(): _save()
+
+# a battle ended, won or lost: it can't be fought again
+func _battle_over(won: bool) -> void:
+	Coop.finishBattle(coop, won)
+	if coop.phase == "over":
+		_saves().remove(save_id)
+		save_id = ""
+		saved_at = []
+	else: _save()
+
+# where the team would be again if the run stopped now: "" (nowhere: nothing is saved), "here", "rewards" (the last battle's), or before this
+# "battle" or "stop"
+func would_resume() -> String:
+	if view.is_empty() or view.coop.phase == "over" or saved_at.is_empty(): return ""
+	var c: Dictionary = view.coop
+	if c.phase in ["loadout", "battle"]: return "battle"
+	if saved_at == [view.visited.size(), "vote"]: return "here"
+	return "rewards" if saved_at == [view.visited.size(), "prep"] else "stop"
+
 # leaving: the host's leaving closes the room for everyone; anyone else's part plays on by itself
 func leave() -> void:
 	if over: return
@@ -239,6 +337,7 @@ func _shut() -> void:
 
 func _on_closed(text: String) -> void:
 	if over: return
+	if would_resume() != "": text += " The run is saved on %s's computer." % battle_names()[0]
 	over = true
 	battle = {}
 	ended.emit(text)
@@ -248,7 +347,7 @@ func _on_closed(text: String) -> void:
 func act(name: String, args: Array = []) -> bool:
 	if over or not started and is_host: return false
 	if is_host:
-		if Coop.act(coop, 0, name, args):
+		if Coop.act(coop, 0, name, args, _stop_done):
 			_changed(); return true
 		return false
 	if _pend and Time.get_ticks_msec() - _pend < 2500:
@@ -282,7 +381,7 @@ func _on_message(p: int, m: Dictionary) -> void:
 		if not started or _open_since_run(): return   # the room is open again: the numbers are new ones
 		match t:
 			"act":
-				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", [])):
+				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", []), _stop_done):
 					pv[p] += 1
 					_changed()
 				else:   # refused or out of date: send the current view back
@@ -301,6 +400,9 @@ func _on_message(p: int, m: Dictionary) -> void:
 				pv = m.pv
 				_pend = 0
 				_set_view(m.v)
+			"saved":
+				saved_at = m.at
+				saved.emit()
 			"bstart": _guest_bstart(m)
 			"bdo", "bround": _guest_op(m)
 			"bno":
@@ -319,8 +421,9 @@ func _on_message(p: int, m: Dictionary) -> void:
 				if not battle.is_empty() and m.get("b") == battle.b: battle.pace = float(m.at)
 
 func _on_gone(p: int) -> void:
-	if not started or coop.is_empty(): return
-	Coop.setAway(coop, p, true)
+	if over or not started or coop.is_empty(): return
+	_left_at = coop.visited.size()
+	Coop.setAway(coop, p, true, _stop_done)
 	_count_speed()
 	if not battle.is_empty():
 		battle.away[p] = true
@@ -598,7 +701,7 @@ func _on_phase(_from: String, to: String) -> void:
 		battle.done = true
 		var won: bool = st.winner == 0 and not st.get("quit", false)
 		battle.won = won
-		Coop.finishBattle(coop, won)
+		_battle_over(won)
 		_changed()
 
 func _host_bsum(p: int, m: Dictionary) -> void:
@@ -619,7 +722,7 @@ func battle_closed() -> void:
 	if is_host and not battle.is_empty() and not battle.done and coop.phase == "battle":
 		# the host left the battle early (it shouldn't happen; the quit leaves the room): settle it as a loss
 		battle.done = true
-		Coop.finishBattle(coop, false)
+		_battle_over(false)
 		_changed()
 	if battle.get("ctl") != null: battle.ctl.net = null
 	battle = {}
@@ -628,7 +731,7 @@ func battle_closed() -> void:
 func settle_battle(won: bool) -> void:
 	if not is_host or coop.is_empty() or coop.phase != "battle": return
 	battle = {}
-	Coop.finishBattle(coop, won)
+	_battle_over(won)
 	_changed()
 
 # a fingerprint of a battle: round, phase, winner, every side's tower, gold and buildings, every unit

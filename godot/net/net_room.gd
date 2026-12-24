@@ -2,11 +2,13 @@
 # on top of a transport that only moves packets: enet_transport.gd (Direct IP, LAN, the tests) or
 # steam_transport.gd (Steam lobbies and Steam networking messages). Host-authoritative: players 1-3 talk only to the
 # host (player 0). Messages are Dictionaries (net_codec.gd); the room's own ones are:
-#   hello {name, v}, welcome {p}, lobby {names, code, ready, leaders}, refused {why}, closed, ping, pong, bye, lready {on},
+#   hello {name, v, key, steam}, welcome {p}, lobby {names, code, ready, leaders, here, saved}, refused {why, names}, closed, ping, pong, bye, lready {on},
 #   llead {who}: the commander this player leads with ("" until one is picked)
 # After a run the room opens again (again): the lobby then also says who is back in it (back) and which player of that run each one
 # was (was, -1 for someone new).
 # and everything else is passed on through `message` for coop_session.gd.
+# A room for a saved run (`saved`, from coop_saves.gd) has that run's seats: whoever says hello gets the seat that was theirs, anyone else is
+# turned away, and it starts when every seat is taken. `here` says which ones are.
 # A player silent for SILENT seconds counts as gone (the guests answer every ping).
 extends Node
 
@@ -24,8 +26,9 @@ const MAX := 4
 # turns another version away. Raise the first part when the messages change; the rest follows the game's data and rules
 static var _version := ""
 static func version() -> String:
-	if _version == "": _version = "5.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
+	if _version == "": _version = "6.%d.%s" % [preload("res://godot/steam/echo_store.gd").SIM_VERSION, FileAccess.get_sha256(preload("res://godot/sim/game_data.gd").PATH).substr(0, 10)]
 	return _version
+const Saves := preload("res://godot/net/coop_saves.gd")
 const LETTERS := "ABCDEFGHJKMNPQRSTUVWXYZ"
 var PING := 2.0           # seconds between pings
 var SILENT := 15.0        # seconds of silence before a player counts as gone (tests make it shorter)
@@ -36,7 +39,11 @@ var my_p := -1
 var code := ""
 var started := false
 var shut := false
-var players: Array = []   # host: [{name, peer, seen, gone, ready, leader, was, back}]; index = player number, 0 is the host
+var players: Array = []   # host: [{name, peer, seen, gone, ready, leader, key, steam, was, back}]; index = player number, 0 is the host
+var saved: Dictionary = {}   # the head of the saved run this room is for (a guest gets what the room screen shows of it); empty for a new run
+var here: Array = []         # who is in the room, by player number
+var id := {"key": "", "steam": 0}   # who this player is: the id this copy of the game keeps, and their Steam account
+var _at_door := {}           # host, a saved run: peer -> since when, for those who haven't said who they are yet
 var names: Array = []     # guest: the names the host last sent
 var ready_flags: Array = []
 var was: Array = []       # once the room is open again after a run: who each one was in it, by player number
@@ -76,12 +83,30 @@ func host_room(name: String, t) -> void:
 	transport = t
 	is_host = true
 	my_p = 0
-	players = [{"name": clean_name(name), "peer": -1, "seen": _now(), "gone": false, "ready": true, "leader": "", "was": -1, "back": true}]
+	players = [_seat(clean_name(name), -1)]
+	players[0].merge({"ready": true, "key": id.key, "steam": id.steam}, true)
+	if not saved.is_empty():
+		players[0].leader = _led(0)
+		for i in range(1, saved.players.size()): players.append(_empty_seat(i))
+	here = players.map(func(x): return not x.gone)
 	t.opened.connect(_on_opened)
 	t.peer_joined.connect(_on_join)
 	t.peer_left.connect(_on_left)
 	t.packet.connect(_host_packet)
 	t.failed.connect(_on_failed)
+
+func _seat(name: String, peer: int) -> Dictionary:
+	return {"name": name, "peer": peer, "seen": _now(), "gone": false, "ready": false, "leader": "", "key": "", "steam": 0, "was": -1, "back": true}
+
+func _led(i: int) -> String:
+	var l = saved.leaders[i]
+	return l if l != null else ""
+
+# a saved run's seat, waiting for the player it belongs to
+func _empty_seat(i: int) -> Dictionary:
+	var s := _seat(saved.players[i].name, 0)
+	s.merge({"gone": true, "leader": _led(i), "key": saved.players[i].key, "steam": saved.players[i].steam}, true)
+	return s
 
 func _on_opened(c: String) -> void:
 	code = c
@@ -93,7 +118,8 @@ func _on_left(peer: int) -> void:
 		_end("Lost the connection to the host." if _opened else "Couldn't reach that room.")
 		return
 	var pl = _player_of(peer)
-	if pl != null and not shut:   # closing the room parts with everyone
+	_at_door.erase(peer)
+	if pl != null:
 		_drop(pl)
 
 func _on_failed(text: String) -> void:
@@ -112,11 +138,11 @@ func _player_of(peer: int):
 func _on_join(peer: int) -> void:
 	if shut:
 		transport.drop(peer); return
+	if not saved.is_empty() and not started:
+		_at_door[peer] = _now(); return
 	if started or _live_count() >= MAX:
-		_send(peer, {"t": "refused", "why": "started" if started else "full"})
-		get_tree().create_timer(0.5).timeout.connect(_drop_peer.bind(peer))
-		return
-	var pl := {"name": "Player %d" % (players.size() + 1), "peer": peer, "seen": _now(), "gone": false, "ready": false, "leader": "", "was": -1, "back": true}
+		_refuse(peer, {"why": "started" if started else "full"}); return
+	var pl := _seat("Player %d" % (players.size() + 1), peer)
 	players.append(pl)
 	_send(peer, {"t": "welcome", "p": players.find(pl)})
 	_lobby()
@@ -132,23 +158,25 @@ func _live_count() -> int:
 
 func _host_packet(peer: int, b: PackedByteArray) -> void:
 	var pl = _player_of(peer)
-	if pl == null:
+	if pl == null and not _at_door.has(peer):
 		return
 	bytes_in += b.size()
 	var m = Codec.decode(b)
 	if m == null:
 		return
+	if pl == null:
+		_let_in(peer, m); return
 	pl.seen = _now()
 	if debug and m.get("t") != "pong": _dbg("from %s: %s" % [pl.name, str(m.get("t"))])
 	match str(m.get("t", "")):
 		"hello":
 			if str(m.get("v", "")) != version():
-				_send(peer, {"t": "refused", "why": "version"})
+				_refuse(peer, {"why": "version"})
 				pl.gone = true   # not _drop: that would hang up before the answer is out
-				get_tree().create_timer(0.5).timeout.connect(_drop_peer.bind(peer))
 				_lobby(); return
+			pl.merge(_who(peer, m), true)
 			pl.name = clean_name(str(m.get("name", "")))
-			if pl.name == "Player": pl.name = "Player %d" % (players.find(pl) + 1)
+			if pl.name == "Player" and saved.is_empty(): pl.name = "Player %d" % (players.find(pl) + 1)
 			_lobby()
 		"pong":
 			pass
@@ -163,30 +191,54 @@ func _host_packet(peer: int, b: PackedByteArray) -> void:
 		_:
 			message.emit(players.find(pl), m)
 
+# who says hello: over Steam their account is certain, else it is what they say
+func _who(peer: int, m: Dictionary) -> Dictionary:
+	var said = m.get("steam", 0)
+	return {"key": str(m.get("key", "")).substr(0, 32), "steam": peer if transport.get("kind") == "steam" else (said if typeof(said) == TYPE_INT else 0)}
+
+func _refuse(peer: int, why: Dictionary) -> void:
+	_send(peer, why.merged({"t": "refused"}))
+	get_tree().create_timer(0.5).timeout.connect(_drop_peer.bind(peer))   # not at once: the answer has to get out first
+
+# a saved run: someone at the door said who they are
+func _let_in(peer: int, m: Dictionary) -> void:
+	if m.get("t") != "hello": return
+	_at_door.erase(peer)
+	if str(m.get("v", "")) != version():
+		_refuse(peer, {"why": "version"}); return
+	var who := _who(peer, m)
+	who.name = clean_name(str(m.get("name", "")))
+	var i := Saves.seat_for(players.map(func(x): return x.merged({"taken": not x.gone})), who, transport.get("kind") == "steam")
+	if i < 0:
+		_refuse(peer, {"why": "seat", "names": saved.players.map(func(x): return x.name)}); return
+	players[i].merge(who.merged({"peer": peer, "seen": _now(), "gone": false, "ready": false}), true)
+	_lobby()
+
 func _lobby() -> void:
 	if started or not is_host:
 		return
-	# a player who left the lobby gives up their seat
-	var keep := []
-	for i in players.size():
-		if i == 0 or not players[i].gone:
-			keep.append(players[i])
-	players = keep
+	# a player who left the lobby gives up their seat; a saved run's seat waits for them
+	if saved.is_empty(): players = players.filter(func(x): return is_same(x, players[0]) or not x.gone)
+	else:
+		for i in range(1, players.size()):
+			if players[i].gone: players[i] = _empty_seat(i)
 	for i in range(1, players.size()):
-		_send(players[i].peer, {"t": "welcome", "p": i})
+		if not players[i].gone: _send(players[i].peer, {"t": "welcome", "p": i})
+	here = players.map(func(x): return not x.gone)
 	var n := players.map(func(x): return x.name)
 	var r := players.map(func(x): return x.ready)
 	var led := players.map(func(x): return x.leader)
 	was = players.map(func(x): return x.was)
 	back = players.map(func(x): return x.back)
+	var show := {} if saved.is_empty() else {"floor": saved.floor, "floors": saved.floors, "lives": saved.lives}
 	for i in range(1, players.size()):
-		_send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r, "leaders": led, "was": was, "back": back})
+		if here[i]: _send(players[i].peer, {"t": "lobby", "names": n, "code": code, "ready": r, "leaders": led, "here": here, "saved": show, "was": was, "back": back})
 	lobby.emit(n, code, r, led)
 
 func _drop(pl: Dictionary) -> void:
 	_dbg("drop " + str(pl.name))
 	var p := players.find(pl)
-	if p < 1 or pl.gone:
+	if p < 1 or pl.gone or shut:   # shut: the host closed the room, and the others going now is only that
 		return
 	pl.gone = true
 	if transport: transport.drop(pl.peer)
@@ -203,11 +255,8 @@ func start() -> Array:
 	started = true
 	was = []; back = []
 	for x in players: x.was = -1; x.back = true
-	var keep := []
-	for i in players.size():
-		if i == 0 or not players[i].gone:
-			keep.append(players[i])
-	players = keep
+	saved = {}   # its seats are taken; a room that opens again later is one for a new run
+	players = players.filter(func(x): return is_same(x, players[0]) or not x.gone)
 	for i in range(1, players.size()):
 		_send(players[i].peer, {"t": "welcome", "p": i})
 	return players.map(func(x): return x.name)
@@ -258,7 +307,7 @@ var _my_name := ""
 func _on_connected() -> void:
 	_opened = true
 	_seen = _now()
-	send({"t": "hello", "name": _my_name, "v": version()})
+	send({"t": "hello", "name": _my_name, "v": version(), "key": id.key, "steam": id.steam})
 
 func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 	if shut:
@@ -275,12 +324,14 @@ func _guest_packet(_peer: int, b: PackedByteArray) -> void:
 		"welcome":
 			my_p = int(m.p); me.emit(my_p)
 		"lobby":
+			here = m.get("here", []); saved = m.get("saved", {})
 			names = m.names; ready_flags = m.get("ready", []); code = str(m.get("code", code))
 			was = m.get("was", []); back = m.get("back", [])
 			lobby.emit(names, code, ready_flags, m.get("leaders", []))
 		"refused":
 			shut = true
-			error.emit({"full": "That room is full (4 players).", "version": "That room runs a different version of the game."}.get(m.get("why"), "That room's run has already started."))
+			error.emit({"full": "That room is full (4 players).", "version": "That room runs a different version of the game.",
+				"seat": "That saved run is only for %s." % " and ".join([", ".join(m.get("names", []).slice(0, -1)), str(m.get("names", [""])[-1])])}.get(m.get("why"), "That room's run has already started."))
 		"closed":
 			_end("The host closed the room.")
 		_:
@@ -331,6 +382,8 @@ func _process(dt: float) -> void:
 			_send(pl.peer, {"t": "ping"})
 			if now - int(pl.seen) > SILENT * 1000.0:
 				_drop(pl)
+		for peer in _at_door.keys():
+			if now - int(_at_door[peer]) > SILENT * 1000.0: _at_door.erase(peer); _drop_peer(peer)
 	elif not is_host and not shut and transport != null:
 		if now - _seen > SILENT * 1000.0:
 			_end("Lost the connection to the host." if _opened else "Couldn't reach that room. Check the code.")

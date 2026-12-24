@@ -6,7 +6,7 @@
 # Scenarios: 2, 3 and 4 players with instant battles (the host settles each battle with a seeded coin); a guest who
 # leaves half way and one whose process is killed (the room's silence check); and lockstep battles fought by the real
 # battle rules on every copy (godot/battle_ui/battle_controller.gd, no screen), where each copy's fingerprint of every
-# round must match; two runs one after the other with Play again, the second with whoever is still there; in two of them a guest leaves, between battles or in the middle of one, and their base goes on being built. Each player process writes its result to a JSON file; this conductor compares them.
+# round must match; two runs one after the other with Play again, the second with whoever is still there; one run stops when the host leaves in a battle, and every player's process starts again to resume it; in two of them a guest leaves, between battles or in the middle of one, and their base goes on being built. Each player process writes its result to a JSON file; this conductor compares them.
 # A player process is this same script with -- --role host|guest (see _player()).
 extends SceneTree
 
@@ -16,6 +16,7 @@ const GD := preload("res://godot/sim/game_data.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 const RT := preload("res://godot/tests/scripted.gd")
 const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
+const Saves := preload("res://godot/net/coop_saves.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
 var args: PackedStringArray
@@ -45,6 +46,7 @@ func _conduct() -> void:
 		{"name": "2 players, lockstep battles, then play again", "n": 2, "seed": 111, "mode": "real", "again": true},
 		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
 		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
+		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 4},
 		{"name": "4 players, on the clock, one slow, one leaves in a fight", "n": 4, "seed": 707, "mode": "real", "clock": 5, "slow": 1, "drop": 3},
 		{"name": "2 players, on the clock, the host slow", "n": 2, "seed": 808, "mode": "real", "clock": 5, "slow": 0},
 	]
@@ -63,6 +65,7 @@ func _conduct() -> void:
 func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int:
 	var a := ["--headless", "--path", ProjectSettings.globalize_path("res://"), "-s", "res://godot/tests/coop_net_test.gd", "--",
 		"--role", role, "--p", str(p), "--n", str(sc.n), "--seed", str(sc.seed), "--port", str(port), "--out", out, "--mode", sc.mode]
+	if sc.has("stop"): a.append_array(["--saves", out.get_base_dir().path_join("saves%d" % port)] + (["--stop-at", str(sc.stop)] if sc.get("first", false) else ["--resume"]))
 	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
 	if sc.get("drop", -1) == p: a.append("--drop")
 	if sc.get("again", false): a.append_array(["--again", str(sc.n - (1 if sc.has("leave") else 0))])
@@ -90,6 +93,7 @@ func _clock_check(sc: Dictionary, res: Array) -> int:
 
 func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 	var f := 0
+	if sc.has("stop") and not sc.has("first"): f += await _scenario(sc.merged({"first": true}), dir, port)   # up to where it stops
 	var outs := []
 	var pids := []
 	for p in sc.n:
@@ -126,6 +130,12 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 	if host.get("errors", []).size():
 		print("  host errors: ", host.errors.slice(0, 5)); f += 1
 	if sc.has("clock"): return f + _clock_check(sc, res)
+	if sc.get("first", false):
+		for i in range(1, sc.n):
+			if res[i] == null or res[i].errors.size() or res[i].why != "ended: The host closed the room. The run is saved on Host's computer." or res[i].battle_hashes.is_empty() or res[i].battle_hashes != host.battle_hashes.slice(0, res[i].battle_hashes.size()):
+				print("  player %d before the stop: %s" % [i, res[i].why if res[i] != null else "no result"], res[i].errors.slice(0, 5) if res[i] != null else ""); f += 1
+		if host.why != "stopped": print("  the host didn't stop: %s" % host.why); f += 1
+		return f
 	if host.get("phase") != "over":
 		print("  the run didn't finish (host at %s)" % host.get("phase")); f += 1
 	if int(host.get("desyncs", 0)) != 0:
@@ -223,6 +233,8 @@ func _player() -> void:
 	session = Session.new()
 	root.add_child(session)
 	session.room_silent = 4.0
+	session.identity = {"key": "player %d" % p, "steam": 0}
+	if "--saves" in args: session.saves = Saves.new(arg("--saves", ""))
 	session.view_changed.connect(_on_view)
 	session.battle_started.connect(_on_battle)
 	session.ended.connect(func(text): _finish("ended: " + text))
@@ -235,7 +247,10 @@ func _player() -> void:
 	if p == 0:
 		session.seed_override = seed_v * 1000003
 		session.lobby_changed.connect(_host_lobby)
-		session.host_enet("Host", port)
+		if "--resume" in args:
+			var l: Array = session.saves.list()
+			if l.size() != 1 or l[0].why != Saves.OK or session.host_saved("Host", l[0].id, port) != Saves.OK: errors.append("nothing to resume: %s" % [l])
+		else: session.host_enet("Host", port)
 	else:
 		session.lobby_changed.connect(func(): if not session.started: session.set_lobby_ready(true))
 		session.join_enet(["", "Bryn", "Cato", "Dara"][p], "127.0.0.1:%d" % port)
@@ -413,6 +428,8 @@ func _process_battle() -> void:
 	if clock and st.round >= clock:
 		if p or session.battle.pace >= session.battle_at(): _finish_soon()   # the host waits for the slowest
 		return
+	if p == 0 and battles_fought == int(arg("--stop-at", "-1")) and st.phase == "combat" and st.round == 3:
+		_finish("stopped"); session.leave(); return
 	if st.phase == "over":
 		if p == 0:   # whoever left before this battle's last round: their base was built all the same
 			for q in range(1, n):
