@@ -1,10 +1,11 @@
 # Steam layer
 
-Two scripts, and nothing else in the game talks to Steam:
+Three scripts, and nothing else in the game talks to Steam:
 
 - `steam_service.gd`, the autoload `SteamService`: start-up, player name and ID, overlay, achievements and stats,
   rich presence, cloud save, leaderboards and shared files.
-- `echo_store.gd`: Echoes: recording, the replay check, the local pool, matching,
+- `echo_proof.gd`: plays another player's run again from its shared file and makes the Echo from that (below).
+- `echo_store.gd`: Echoes: recording, the local pool, matching, Report,
   and sharing Echoes through Steam leaderboards. Hidden for now: `ON` in it is `false`, so the game finds, keeps and
   shares none (Evan, 2026-12-22). What follows says how they work while they are on.
 
@@ -33,21 +34,63 @@ request id, so the service sends one such request at a time, each with a 20 seco
 
 No server of our own. Per rules version and floor there is one leaderboard, made by the game the first time it is
 needed: `echo-v<rules>-floor<NN>`, for example `echo-v2-uvnpj0-floor03`. The rules version is
-`SIM_VERSION` in `echo_store.gd` (raise it when a battle rule changes) and a fingerprint of the numbers in
-`godot/data/game_data.json`, so the game never mixes Echoes of different rules. Changed names and texts don't count.
+`SIM_VERSION` in `echo_store.gd` (raise it when a rule in `godot/sim/` or `godot/run/` changes) and a fingerprint of the numbers in
+`godot/data/game_data.json`, the run's included, so the game never mixes Echoes of different rules. Changed names and texts don't count.
 
-- Upload (`EchoStore.upload(rec)`): the Echo is gzipped JSON, written to Remote
+- Upload (`EchoStore.upload(rec)`): the run's journal up to that battle (`rec.file`, `godot/run/journal.gd`; about 1 KB) is gzipped JSON, written to Remote
   Storage as `echo_floor<NN>.json.gz`, shared, and attached to the player's entry. The entry's score is the Echo's
   strength (a placeholder formula); its detail ints are format, floor, strength, won, rounds, day, file
   size, run seed, map node and training flag (`DETAIL_*` in `echo_store.gd`). One entry per player per board: the
   newer Echo replaces the older one. At most 10 uploads per 10 minutes; the rest wait in a queue saved in
   `user://echoes/upload_queue.json` until `flush_queue()` finds a free slot.
-- Download (`EchoStore.find_echo(info)`): for each matching step (same floor with a narrow and then a wider
-  strength gap, then one floor either side) it reads the entries around the player's own and the board's top 100,
-  drops the player's own, ones from this run and ones already met, takes the newest few and picks one at random. The
-  file is downloaded and replayed through `godot/sim/sim.gd` (`EchoStore.check`) before use; a file that does not
-  replay the same is skipped. If nothing is left it falls back to the local pool, then to the enemy AI (null).
+- Download (`EchoStore.scout(info, floors)`): while you play, the game gets an Echo ready for each of the next two floors. For each
+  matching step (same floor with a narrow and then a wider strength gap, then one floor either side) it reads the entries around the
+  player's own and the board's top 100, drops the player's own, ones from this run or already met, reported players, files refused before
+  and dates in the future, takes the newest few and picks one at random. Its file goes through the proof below, 4 ms a frame and never
+  while a round is fought. At most 4 files are tried for a floor.
+- On the map (`EchoStore.find_echo(info)`) a stop takes one that is ready, else one from the local pool, else the enemy AI. The map
+  never waits for Steam or for a proof.
 - `EchoStore.foe_setup(echo, seed)` gives the enemy and opts for `Sim.newBattle` that make the Echo the foe.
+
+## Keeping hacked Echoes out
+
+We can't stop a player changing their own copy of the game, and Steam lets every copy write to a board (a "trusted" board only takes
+scores from a server of ours). So a file from Steam is believed in nothing. It holds `{v, seed, tier, leader, steps}`: a run's seed,
+difficulty and commander, and what the player chose, step by step, with every action of every battle. `echo_proof.gd`:
+
+1. **Reads it strictly** (`clean`): known fields, steps and actions only, each value of its own kind and range, at most 400 steps, 1,500
+   actions a battle, 64 KB packed and 256 KB unpacked. Anything else refuses the file before a step is played.
+2. **Plays the run again** by the game's own rules: map, shop, purchases, rewards, events and battles. The first thing that isn't
+   possible ends it, and so does a minute of work.
+3. **Makes the Echo from that run**: deck, rolls, relics, tower, commander, each round's base and its strength. The board's strength,
+   floor, seed and stop must be the same.
+
+The name on the map is one of ours (`NAMES`), always the same one for the same player.
+
+**Echoes met on the way.** The run can have met another Echo, which isn't in the file. Only whether that battle was won is believed, and
+only on a stop where an Echo can stand. A cheater gains no more than by fighting the usual enemy there again and again until it is won,
+which nobody could see either. The shared battle itself must be against the enemy AI or a training Echo: one fought against another
+player's Echo is kept on the device but not shared. That is the cost: fewer Echoes to go round.
+
+**When nothing is shared:** runs begun while Echoes were off or under other rules, battles left early or fought under a twist or a dare.
+
+**Measured** (2026-12-24, one core of a cloud computer): RESULTS
+
+**What still gets through:** what a very lucky or tireless player could have done. A run played by a bot, a seed picked out of many for its
+luck, a battle fought again and again until it goes well, someone else's file under one's own name, and a base built badly on
+purpose. LUCK Results could differ between
+kinds of computer if their arithmetic does (Windows is untested); then an honest Echo would be refused and the stop keeps its enemy.
+
+**Report** (on the map's pop-up and under the battle report, only for other players' Echoes; it asks once more) keeps the
+player's Steam ID in `user://echoes/hidden.json`: their Echoes are never downloaded again on this device. Nothing is sent. Valve has no
+call for a game to report a leaderboard entry. We can take an entry away ourselves in the Steamworks admin pages, or with the web call
+`DeleteLeaderboardScore`, which needs our publisher key on a secure server
+([leaderboards](https://partner.steamgames.com/doc/features/leaderboards),
+[web calls](https://partner.steamgames.com/doc/webapi/ISteamLeaderboards)). Game bans and `ReportPlayerCheating` are for servers too, and
+bans only do something in multiplayer sessions ([Valve](https://partner.steamgames.com/doc/features/anticheat/vac_integration)).
+
+Tests: `godot/tests/echo_proof_test.gd` (honest runs, one hacked file per way of cheating, random changes, boards), and
+`ui_run_test.gd -- --instant --real --runs 1 --echoes`, whose Echoes come from the real screens.
 
 Training Echoes: `godot --headless --path . -s godot/bots/make_echoes.gd` plays runs with bots and writes
 `godot/data/training_echoes.json`. Run it after any change to a rule or a number; `cards_test.gd` fails when the file is
