@@ -320,13 +320,14 @@ static func EVENT(id):
 			return e
 	return null
 
+const ONE_OF := {"Humans": "Human", "Elves": "Elf", "Dwarves": "Dwarf", "Orcs": "Orc", "Demons": "Demon"}   # a faction's name before "building" or "units"
 static func describeRelic(id) -> String:
 	var r = RELIC(id)
 	if r == null:
 		return ""
 	if r.get("rule"):
 		return r.name + ": " + r.text
-	return r.name + ": counts as 1 " + r.tag + " building."
+	return r.name + ": counts as 1 " + ONE_OF.get(r.tag, r.tag) + " building."
 
 static func priceOf(id) -> float:
 	return float(CFG().price[BASE(id).rarity])
