@@ -824,6 +824,7 @@ func _stand_in(si: int) -> void:
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
 	Sim.aiBuildOne(st, si)
+	if riven(): Sim.pickRoads(st, si, "match")
 
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:

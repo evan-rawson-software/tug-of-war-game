@@ -3636,66 +3636,50 @@ static func aiBuild(st: Dictionary) -> void:
 	for s in st.sides:
 		if s.team == 1:
 			aiBuildOne(st, s.idx)
+			if riven(st): pickRoads(st, s.idx, "press")
 
 # ---------- The Riven Road: who goes where ----------
+# how much a building sends next, for weighing one road against the other
 static func roadWorth(side: SideState, b: Building) -> float:
 	var u = effectiveSpec(side, b) if b.def.kind == "spawner" else null
 	return float(u.n) * sqrt(float(u.hp) * float(u.dmg) / float(u.ivl)) if u != null else 0.0
 
-# what a team has on each road: the units there and (with its bases) those its buildings send next
-static func roadPower(st: Dictionary, team: int, bases := true) -> Array:
+# what a team has on each road: its units there and what its bases send there next. but: a side whose base is left out
+static func roadPower(st: Dictionary, team: int, but = null) -> Array:
 	var out := [0.0, 0.0]
 	for u in st.bySide[team]:
 		if not u.dead: out[u.strip] += sqrt((u.hp + u.shield) * u.dmg / u.ivl)
-	if bases:
-		for s: SideState in st.sides:
-			if s.team == team:
-				for b in s.placed:
-					if b.strip >= 0: out[b.strip] += roadWorth(s, b)
+	for s: SideState in st.sides:
+		if s.team == team and s != but:
+			for b in s.placed:
+				if b.strip >= 0: out[b.strip] += roadWorth(s, b)
 	return out
 
+# Which road each of a side's buildings takes, by one of these plans:
+#   press   the enemy's: two thirds of what he has on the road you guard least. He chooses as the round ends, before you do, so his roads
+#           are on show while you pick yours
+#   match   the test player's, and for a co-op player who left: shares his army out as the enemy has
+#   even, one   half on each, all on one: to compare with (smart_bot.gd, `road`)
+# Fought on 389 mid-run bosses saved from runs, a test player who matches wins 86%, one who splits evenly 80%, one who sends all down one road 52%
 static func pickRoads(st: Dictionary, si: int, plan: String) -> void:
 	var side: SideState = st.sides[si]
+	var foe := roadPower(st, 1 - side.team)
+	var all: float = foe[0] + foe[1]
+	var share := 0.5   # the High Road's
+	match plan:
+		"press": share = 0.67 if foe[0] < foe[1] or (foe[0] == foe[1] and int(orf(st.enemy.get("seed"), 1.0)) % 2 == 0) else 0.33
+		"match": share = foe[0] / all if all > 0 else 0.5
+		"one": share = 1.0
+	var mine := roadPower(st, side.team, side)
+	var total: float = mine[0] + mine[1]
 	var l := []
 	for b in side.placed:
-		if b.def.kind == "spawner": l.append([roadWorth(side, b), b])
-	if l.is_empty(): return
-	var mine := roadPower(st, side.team, false)
-	for s: SideState in st.sides:   # co-op: what the others of the team send
-		if s.team == side.team and s != side:
-			for b in s.placed:
-				if b.strip >= 0: mine[b.strip] += roadWorth(s, b)
-	var foe := roadPower(st, 1 - side.team)
-	var want := [0.5, 0.5]
-	var fs: float = foe[0] + foe[1]
-	match plan:
-		"one": want = [1.0, 0.0]
-		"match": if fs > 0: want = [foe[0] / fs, foe[1] / fs]
-		"dodge": if fs > 0: want = [foe[1] / fs, foe[0] / fs]
-		"strong", "weak":
-			var k: int = 0 if (foe[0] >= foe[1]) == (plan == "strong") else 1
-			want = [1.0 - k, float(k)]
-	l = ssort(l, func(a, b): return b[0] - a[0])
-	if plan == "best" or plan == "hold":
-		var bs := -1e9
-		var pick := 0
-		var n := mini(l.size(), 9)
-		for m in 1 << n:
-			var x := mine.duplicate()
-			for i in l.size(): x[(m >> i) & 1 if i < n else 0] += l[i][0]
-			var v := 0.0
-			for k in 2:
-				var d: float = x[k] * x[k] - foe[k] * foe[k]
-				var e := signf(d) * sqrt(absf(d))
-				v += e if plan == "best" or e < 0 else e * 0.6
-			if v > bs + 1e-6: bs = v; pick = m
-		for i in l.size(): l[i][1].strip = (pick >> i) & 1 if i < n else 0
-		return
-	var total: float = mine[0] + mine[1]
-	for x in l: total += x[0]
-	for x in l:
-		var k: int = 0 if want[0] * total - mine[0] >= want[1] * total - mine[1] else 1
-		x[1].strip = k
+		if b.def.kind == "spawner":
+			l.append([roadWorth(side, b), b])
+			total += l[-1][0]
+	for x in ssort(l, func(a, b): return b[0] - a[0]):   # the strongest first, each to the road that lacks most
+		var k := 0 if share * total - mine[0] >= (1 - share) * total - mine[1] else 1
+		setLane(st, si, x[1].uid, k)
 		mine[k] += x[0]
 
 # ei may also be the side of a co-op player who left (battle_controller.gd _stand_in): it goes by what the enemy sent last round

@@ -19,6 +19,7 @@ const DEFAULTS := {
 	"mine_to": 6,       # the last round it still digs the gold mine deeper
 	"paths": {},        # building id -> "A" or "B": always that upgrade path
 	"random_paths": false,
+	"road": "match",    # The Riven Road: how it shares its buildings out over the two roads (Sim.pickRoads)
 	"tower": 0,         # upgrades the tower to this level (0: never, as the aim for win rates is set)
 	"tower_from": 1,    # from this round on
 	"tower_per": 1,     # at most this many levels a round
@@ -124,6 +125,10 @@ func tower(st: Dictionary) -> void:
 
 # one build phase
 func build(st: Dictionary, ids: Array, want := "") -> void:
+	_buy(st, ids, want)
+	if Sim.riven(st): Sim.pickRoads(st, me, o.road)
+
+func _buy(st: Dictionary, ids: Array, want: String) -> void:
 	var side: Sim.SideState = st.sides[me]
 	if side.burnt != null: ids = ids.filter(func(id): return Sim.has_same(side.loadout, GD.DEF[id]))   # Ashfall took one: another leads now
 	var defs := ids.map(func(id): return GD.DEF[id])
