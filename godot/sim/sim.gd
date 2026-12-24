@@ -1007,7 +1007,7 @@ static func recount(side: SideState) -> void:
 		var c: int = counts[k]
 		side.levels[k] = 6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0))
 
-# lane: on Split Lane, 0 or 1 (-1: the emptier one, laneFor)
+# lane: in a Split Lane battle, 0 or 1 (-1: the emptier one, laneFor)
 static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0, lane := -1):
 	var side: SideState = st.sides[si]
 	var def = GD.DEF.get(defId)
