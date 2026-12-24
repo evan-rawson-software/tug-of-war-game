@@ -41,7 +41,9 @@ func _go() -> void:
 	to.echo = ec
 	for row in run.map.floors:
 		for n in row: n.echoTried = true
-	if "--battle" in args: return await _battle(run, to)   # only the report, which takes long to draw without a graphics card
+	if "--battle" in args:   # only the report, which takes long to draw without a graphics card
+		await _battle(run, to)
+		return
 	main.go()
 	await settle()
 	main.screen._scout(to.id)

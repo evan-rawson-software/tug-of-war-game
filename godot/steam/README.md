@@ -74,11 +74,15 @@ player's Echo is kept on the device but not shared. That is the cost: fewer Echo
 
 **When nothing is shared:** runs begun while Echoes were off or under other rules, battles left early or fought under a twist or a dare.
 
-**Measured** (2026-12-24, one core of a cloud computer): RESULTS
+**Measured** (2026-12-24, one core of a cloud computer): every Echo of 60 whole
+bot runs (175; each commander and none, on every difficulty, twice) was proved and came out the same. On the floors where Echoes are met it takes
+1 to 1.5 seconds of work, 6 at most; at 4 ms a frame that is about 5 seconds of play, 25 at most.
 
 **What still gets through:** what a very lucky or tireless player could have done. A run played by a bot, a seed picked out of many for its
 luck, a battle fought again and again until it goes well, someone else's file under one's own name, and a base built badly on
-purpose. LUCK Results could differ between
+purpose. As a measure: with the best roll there is on
+every building, which no seed is likely to give, the test bot still beat 36 such bases in 42% of 216 battles (86% against the same bases as they
+were), but 7 of the 36 in none of its 6 tries. Rolls count in the strength, two points a building, so such a base is only offered to strong decks. Results could differ between
 kinds of computer if their arithmetic does (Windows is untested); then an honest Echo would be refused and the stop keeps its enemy.
 
 **Report** (on the map's pop-up and under the battle report, only for other players' Echoes; it asks once more) keeps the
