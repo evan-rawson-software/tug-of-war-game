@@ -1078,6 +1078,7 @@ func start_battle() -> void:
 
 func _fill_twists() -> void:
 	for c in twist_chips.get_children(): twist_chips.remove_child(c); c.queue_free()
+	roads = null
 	var dare = ctl.dare()
 	for t in ctl.twists() + ([dare] if dare != null else []):
 		var p := UI.panel("slab", Vector4(16, 4, 18, 5)); p.name = "Twist_" + t.id
@@ -1087,14 +1088,13 @@ func _fill_twists() -> void:
 		h.add_child(UI.label(t.name, 16, Color("#e6d4ff"), "bold", 3))
 		p.tooltip_text = ctl.cap(t.text)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		twist_chips.add_child(p)
-	roads = null
-	if ctl.riven(): _make_roads()
+		if t.id == "riven": _make_roads(p)
+		else: twist_chips.add_child(p)
 
-# The Riven Road, in the build phase: how many spawners each team sends down each road. A press picks that road for the card in hand
-# or the building selected
+# The Riven Road, in the build phase: how many spawners each team sends down each road, either side of the twist's name. A press picks
+# that road for the card in hand or the building selected
 var roads: HBoxContainer
-func _make_roads() -> void:
+func _make_roads(name_chip: Control) -> void:
 	roads = HBoxContainer.new(); roads.name = "Roads"; roads.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	roads.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	roads.add_theme_constant_override("separation", UI.px(5))
@@ -1105,7 +1105,7 @@ func _make_roads() -> void:
 		b.pressed.connect(func(): ctl.set_road(l))
 		var h := HBoxContainer.new(); h.name = "Row"; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_theme_constant_override("separation", UI.px(6))
 		h.set_anchors_preset(Control.PRESET_FULL_RECT); h.alignment = BoxContainer.ALIGNMENT_CENTER
-		h.add_child(_road_icon(l, 30))
+		h.add_child(_road_icon(l, 28))
 		for team in 2:
 			var c := Crest.new(); c.side = team; c.custom_minimum_size = Vector2(UI.px(17), UI.px(20)); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1114,26 +1114,27 @@ func _make_roads() -> void:
 			h.add_child(n)
 		b.add_child(h)
 		roads.add_child(b)
+	roads.add_child(name_chip); roads.move_child(name_chip, 1)
 	twist_chips.add_child(roads)
 
 func _road_icon(l: int, px: float) -> TextureRect:
-	var t := TextureRect.new(); t.texture = UI.icon_tex("road_%d" % l); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	var t := TextureRect.new(); t.name = "Icon"; t.texture = UI.icon_tex("road_%d" % l); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; t.custom_minimum_size = Vector2.ONE * UI.px(px); t.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return t
 
 func _roads_refresh() -> void:
 	if roads == null or not is_instance_valid(roads): return
-	roads.visible = ctl.st.phase == "build"
-	if not roads.visible: return
+	for l in 2: roads.get_node("Road%d" % l).visible = ctl.st.phase == "build"
+	if ctl.st.phase != "build": return
 	var n: Array = ctl.road_counts()
 	var on: int = ctl.road() if ctl.can_road() else -1
 	for l in 2:
 		var b: Button = roads.get_node("Road%d" % l)
 		for team in 2: (b.get_node("Row/N%d" % team) as Label).text = str(n[l][team])
-		b.custom_minimum_size = (b.get_node("Row") as Control).get_combined_minimum_size() + Vector2(UI.px(26), UI.px(12))
+		b.custom_minimum_size = (b.get_node("Row") as Control).get_combined_minimum_size() + Vector2(UI.px(26), UI.px(8))
 		b.disabled = on < 0
 		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on >= 0 else Control.CURSOR_ARROW
-		var pad := Vector4(12, 6, 14, 6)
+		var pad := Vector4(12, 4, 14, 4)
 		var kind := "gold" if on == l else "chip"
 		for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(kind, "" if s == "normal" else s, pad))
 		b.add_theme_stylebox_override("disabled", UI.box("chip", "", pad))
@@ -1255,6 +1256,7 @@ func frame(dt: float) -> void:
 		pl.pivot_offset = pl.size / 2
 		pl.rotation = sin(Time.get_ticks_msec() * 0.06 + i) * 0.012 * _shake[i] * 4.0
 		pl.modulate = Color(1, 1 - j * 0.02, 1 - j * 0.02)
+	_turn_road_icons()
 	if st.phase == "combat":
 		_round_refresh()
 		_unit_t -= dt
@@ -1278,6 +1280,15 @@ func frame(dt: float) -> void:
 		var vs := get_viewport().get_visible_rect().size
 		banner.pivot_offset = Vector2(vs.x / 2.0, (UI.px(80) + console_top()) * 0.42)
 		if _banner_t > life: _banner_t = -1.0; banner.visible = false
+
+# the roads' arrows point where the roads lie on the screen, however the view is turned (as the base's markers do)
+func _turn_road_icons() -> void:
+	if roads == null or view == null or view.camera == null: return
+	var up: Vector3 = view.camera.global_basis.orthonormalized().inverse() * Vector3(0, 0, -1)
+	var a := atan2(up.x, up.y) if absf(view.camera._turn) > 0.03 else 0.0
+	var pics := range(2).map(func(l): return roads.get_node("Road%d/Row/Icon" % l))
+	if _named.has("Road") and is_instance_valid(_named.Road): pics.append(_named.Road.get_node("Pic"))
+	for p in pics: p.pivot_offset = p.size / 2.0; p.rotation = a
 
 # the selected unit used its ability (battle_screen.gd passes on the 'ab' events)
 func unit_ability(id: int) -> void:

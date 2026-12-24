@@ -119,12 +119,12 @@ func _panel() -> void:
 	hud.refresh(); await frames()
 	var theirs: int = ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size()
 	ok(ctl.road_counts() == [[1, 0], [1, theirs]] and theirs > 0, "one each of yours, theirs on the Low Road")
-	ok(hud.roads.visible and hud.roads.get_node("Road1/Row/N1").text == str(theirs) and hud.roads.get_node("Road0/Row/N0").text == "1", "and the numbers show")
+	ok(hud.roads.get_node("Road0").visible and hud.roads.get_node("Road1/Row/N1").text == str(theirs) and hud.roads.get_node("Road0/Row/N0").text == "1", "and the numbers show")
 	ok(hud.roads.get_node("Road0").disabled, "nothing selected: nothing to press")
 	# in a fight there is nothing to choose
 	ctl.select_building(a.uid)
 	ctl.start_round(); await frames()
-	ok(not hud.roads.visible and road_btn() == null and not ctl.can_road(), "no choosing in a fight")
+	ok(not hud.roads.get_node("Road0").visible and hud.roads.get_node("Twist_riven").visible and road_btn() == null and not ctl.can_road(), "no choosing in a fight")
 	ok(not Sim.setLane(ctl.st, 0, a.uid, 1), "nor by the rules")
 
 func _marks() -> void:
@@ -145,6 +145,8 @@ func _marks() -> void:
 		var road: Vector2 = (at.call(m.global_position - Vector3(0, 0, 1)) - at.call(m.global_position + Vector3(0, 0, 1))).normalized()
 		var arrow: Vector2 = (at.call(m.global_position + m.global_basis.y * 0.5) - at.call(m.global_position)).normalized()
 		ok(road.dot(arrow) > 0.9, "turned %d degrees: the High Road's arrow points to it (%s, %s)" % [rad_to_deg(turn), road, arrow])
+		var icon: Control = hud.roads.get_node("Road0/Row/Icon")
+		ok(Vector2.UP.rotated(icon.rotation).dot(arrow) > 0.95, "and so does the one under the round")
 		if turn == 0.0: ok(arrow.y < -0.95, "up, in the usual view")
 	cam.reset_view(); cam.snap()
 	# the ghost

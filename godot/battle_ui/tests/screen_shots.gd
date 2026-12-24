@@ -9,7 +9,7 @@
 # --write-movie x.avi --fixed-fps 24); --map the minimap: building, a fight (--secs 6,9 into round --round 5), --safe the
 # colourblind-safe colours, --twist scorch, --lord the last boss out, --headsman, --coop [--players 2], --film 10 the fight as it runs, for --write-movie; --report the battle report: a win, a loss, many kinds of building (and in co-op with --coop); --rolls a base and its units with rolls from bad to flawless; --types the damage and armor types: cards picked and pointed at, a
 # placed building, a unit in combat; --text 1.3 the same with the Extra large text; --match how a building fares against
-# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop).
+# the enemies met, and which buildings beat the one pointed at (with --safe, --text and --coop); --riven the mid-run boss's two roads.
 extends Node
 
 const Sim := preload("res://godot/sim/sim.gd")
@@ -23,6 +23,46 @@ var dir := ""
 func _grab(name: String) -> void:   # as it is, mid camera move
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png(dir.path_join(name + ".png"))
+
+# The Riven Road: a card in hand, a building selected, the base with both roads, and the view turned
+func _riven_shots(pre: String) -> void:
+	var setup: Dictionary = ctl.setup.duplicate(true)
+	setup.opts.twists = ["riven"]
+	setup.enemy.name = GD.RUN.NAMES.midboss
+	scr.start(setup, {"record": {}})
+	await _wait(1.5)
+	scr.hud.hide_banner()
+	ctl.side().gold = 900.0
+	var put := func(id: String, road: int) -> void:
+		ctl.pick_card(id)
+		if road >= 0: ctl.set_road(road)
+		var cells: Array = ctl.ok_cells().keys()
+		if cells.size(): ctl.place_at(ctl.anchor_for(cells[0].x, cells[0].y))
+	var ids: Array = ctl.loadout_ids()
+	put.call(ids[0], 0)
+	ctl.pick_card(ids[1])
+	var free: Array = ctl.ok_cells().keys()
+	scr.board.set_hover(free[free.size() / 2])
+	await _shot(pre + "riven1_placing")
+	ctl.stop_placing(); scr.board.set_hover(Vector2i(-1, -1))
+	await _finish_round_from_build()
+	for id in ctl.loadout_ids(): ctl.side().gold = 900.0; put.call(id, -1)
+	for i in ctl.side().placed.size(): ctl.side().placed[i].lane = i % 2
+	ctl.side().scout = [ctl.foe().placed[0].uid]
+	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
+	await _wait(1.0)
+	scr.hud.hide_banner()
+	await _shot(pre + "riven2_base")
+	for b in ctl.side().placed: if b.def.kind == "spawner" and b.lane == 1: ctl.select_building(b.uid)
+	await _wait(0.3)
+	await _shot(pre + "riven3_selected")
+	scr.view.camera.turn = PI
+	await _shot(pre + "riven4_turned")
+
+func _finish_round_from_build() -> void:
+	ctl.start_round()
+	while ctl.st.phase == "combat": Sim.tick(ctl.st, Sim.C("dt"))
+	ctl._check_phase()
 
 func _ashfall_shots(pre: String) -> void:
 	var setup: Dictionary = ctl.setup.duplicate(true)
@@ -74,6 +114,9 @@ func run(s, out_dir: String, args: Array) -> void:
 	scr.hud.hide_banner()
 	if "--ghost" in args:
 		await _ghost_shots(pre)
+		return
+	if "--riven" in args:
+		await _riven_shots(pre)
 		return
 	if "--types" in args:
 		if "--text" in args: scr.set_access({"text": float(args[args.find("--text") + 1])}); pre += "text_"
