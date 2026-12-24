@@ -329,7 +329,7 @@ func _room(col: VBoxContainer, s) -> void:
 	var steam: bool = s.kind == "steam"
 	var names: Array = s.names
 	var opening: bool = host and s.code == "" or (not host and names.is_empty())
-	var saved: Dictionary = s.room.saved   # the run this room goes on with; empty for a new one
+	var saved: Dictionary = s.saved_run()   # the run this room goes on with; empty for a new one
 	var away: Array = range(names.size()).filter(func(i): return not saved.is_empty() and not s.room.here[i])   # who isn't back yet
 	col.add_child(Kit.ribbon("Online Co-op" if saved.is_empty() else "Resume run", "", "red"))
 	# the code to share, or what is awaited: one height for both, so nothing moves when it changes
@@ -471,7 +471,7 @@ func _fill_invites() -> void:
 	if s == null or not is_instance_valid(_invites) or not _invites.is_inside_tree(): return
 	var there: Array = _friends.playing.filter(func(f): return f.lobby == 0 or f.lobby != s.steam_lobby())
 	# a saved run's friends first
-	var team: Array = s.room.saved.get("players", []).map(func(x): return x.steam)
+	var team: Array = s.saved_run().get("players", []).map(func(x): return x.steam)
 	there = there.filter(func(f): return f.id in team) + there.filter(func(f): return not f.id in team)
 	_refill(_invites, there.map(func(f):
 		var row := Kit.hbox(16)

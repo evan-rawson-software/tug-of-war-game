@@ -26,7 +26,6 @@ func _init() -> void:
 
 func ok(cond: bool, what: String) -> void:
 	checks += 1
-	if OS.get_environment("TRACE") != "": print(Time.get_ticks_msec(), " ", what, " fps ", Engine.get_frames_per_second())
 	if not cond:
 		fails += 1
 		print("FAIL ", what)
@@ -106,6 +105,8 @@ func to_map() -> void:
 func vote(k := 0) -> void:
 	var h = main.coop
 	var to: int = Coop.reachable(h.coop)[k]
+	ok(Run.isFight(Run.node(h.coop.runs[0], to)), "the first stop is a battle")
+	ok(await until(func(): return range(1, h.coop.n).all(func(p): return h.coop.away[p] or friends[h.coop.names[p]].pv == h.pv[p])), "everybody sees the map")   # a tap from before it is refused
 	for s in friends.values(): if s.started and not s.over: s.act("vote", [to])
 	await until(func(): return h.coop.votes.count(null) <= 1)
 	main.travel(to)
@@ -131,10 +132,10 @@ func _go() -> void:
 	me = cloud.client("Evan")
 	Fake.Cloud.sign_in(steam, me)
 	main = load("res://godot/ui/main.tscn").instantiate()
-	main.instant = true
 	main.force_standin = true
 	main.chronicle.path = DIR + "/chronicle.json"
 	root.add_child(main)
+	main.instant = true   # its _ready asks the command line
 	main.run = Run.newRun(3); main.save_run(); main.run = {}   # a run of your own is saved too
 	var own: String = steam.load_file("run")
 
@@ -169,7 +170,7 @@ func _go() -> void:
 	friends.Ana.leave()
 	ok(await until(func(): return main.coop.coop.away[2]) and not "Your team is gone" in texts(), "one of two friends left")
 	friends.Sam.leave()
-	ok(await until(func(): return "Your team is gone. Leave the run to resume it with them later." in texts()), "alone now, and told what to do: " + texts())
+	ok(await until(func(): return "Leave the run to resume it with your team later." in texts()), "alone now, and told what to do: " + texts())
 	ok("at your last rewards" in leave_text(), "what the game picked for them isn't saved")
 	await out()
 	ok(friends.values().all(func(s): return s.over), "everyone is out")

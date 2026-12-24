@@ -152,6 +152,9 @@ func steam_invite(friend: int) -> bool:
 func steam_lobby() -> int:
 	return transport.lobby_id if transport != null and kind == "steam" else 0
 
+# the saved run this room goes on with, as the room screen shows it; empty for a new one
+func saved_run() -> Dictionary: return room.saved if room != null else {}
+
 func _saves() -> Saves:
 	if saves == null: saves = Saves.new(_steam_service().save_dir.path_join("coop"))
 	return saves
