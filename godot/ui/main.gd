@@ -97,6 +97,7 @@ var coop_port := 24642            # Direct IP rooms listen here (-- --coop-port 
 func _ready() -> void:
 	GD.ensure()
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().auto_accept_quit = false   # _notification
 	var args := OS.get_cmdline_user_args()
 	instant = "--instant" in args
 	force_standin = force_standin or "--standin" in args
@@ -175,7 +176,10 @@ func _on_settings(section: String) -> void:
 # Asking for the screen that already shows (a reroll, a pick, a buy, a new co-op view of the same step) refreshes it in
 # place (Evan, 2026-12-22: "the whole screen goes dark. don't do that"): no curtain and no slide-in, and the scroll,
 # the chosen card and the controller's focus stay where they were (screen.gd place and put_back).
+var _asked := 0   # how many screens were asked for: of two within a fade, the later one stays
 func show_screen(name: String, data := {}, now := false) -> void:
+	_asked += 1
+	var mine := _asked
 	var again: bool = screen != null and name == screen_name
 	var fade := not (now or again or instant or GameSettings.calm()) and screen != null
 	var place: Dictionary = screen.place() if again else {}
@@ -184,6 +188,9 @@ func show_screen(name: String, data := {}, now := false) -> void:
 		var tw := create_tween()
 		tw.tween_property(curtain, "color:a", 0.85, 0.14)
 		await tw.finished
+		if mine != _asked:
+			if not busy: curtain.color.a = 0.0
+			return
 		if battle_node != null:   # a co-op battle opened during the fade: it has the window
 			busy = false
 			create_tween().tween_property(curtain, "color:a", 0.0, 0.22)
@@ -221,6 +228,7 @@ func show_screen(name: String, data := {}, now := false) -> void:
 			tw3.tween_property(s, "modulate:a", 1.0, 0.25)
 			tw3.tween_property(s, "position:y", 0.0, 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		await tw2.finished
+		if mine != _asked: return
 	curtain.color.a = 0.0
 	busy = false
 	if dw != null and is_instance_valid(dw) and not dw.is_queued_for_deletion(): dw.refresh()
@@ -491,7 +499,7 @@ func pool_title(p = null) -> String:
 
 # ---------- the run: saving ----------
 func save_run() -> void:
-	if run.is_empty() or coop != null: return   # a co-op run lives on the host's copy, which saves it (coop_session.gd)
+	if run.is_empty() or run.get("coop") != null: return   # a co-op run lives on the host's copy, which saves it (coop_session.gd); its end leaves your own run alone
 	if run.phase == "over":
 		SteamService.delete_file("run")
 		return
@@ -769,8 +777,17 @@ func travel(id) -> void:
 
 func quit_game() -> void:
 	save_run()
-	if coop != null: coop.leave()
+	_close()
+
+# closing the window in a co-op room says goodbye first, or the others would wait 15 seconds to hear of it
+func _close() -> void:
+	if coop != null:
+		coop.leave()
+		await get_tree().create_timer(0.4).timeout
 	get_tree().quit()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST: _close()
 
 # ---------- co-op ----------
 # a new room for this copy (the co-op screen hosts or joins with it)
@@ -811,18 +828,39 @@ func _coop_saved() -> void:
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(l.queue_free)
 
+# Play again on the end screen: back to the room with the same team, to pick commanders for a new run
+func coop_again() -> void:
+	if coop == null or not coop.run_over(): return
+	_coop_clear()
+	coop.play_again()
+	show_screen("coop")
+
 func _coop_failed(text: String) -> void:
 	_coop_drop()
 	show_screen("coop", {"error": text})
 
 func _coop_ended(text: String) -> void:
 	var was_run := not run.is_empty()
+	if text != "" and was_run and run.phase == "over":   # the host is gone, but the run was over: how it went stays up
+		var was := run
+		var what := beaten
+		_coop_drop()
+		run = was; beaten = what
+		if screen_name == "end" and is_instance_valid(screen): screen.refresh_team()
+		else: show_screen("end")
+		toast(_by_name(text, was), "bad")
+		return
+	if was_run and text != "": text = _by_name(text, run) + ("" if "saved" in text else " The run is over.")
 	_coop_drop()
 	if was_run:
 		show_screen("title")
 		if text != "": toast(text, "bad")
 	else:   # left or lost the room before the run started: back to hosting and joining
 		show_screen("coop", {"error": text})
+
+# "The host closed the room.", with the host's name
+static func _by_name(text: String, r: Dictionary) -> String:
+	return text.replace("The host", "the host").replace("the host", str(r.coop.names[0]))
 
 func _coop_drop() -> void:
 	if coop != null:
@@ -833,8 +871,15 @@ func _coop_drop() -> void:
 		battle_node = null
 		_battle_layers(false)
 		overlays_close_all()
+	_coop_clear()
+
+# nothing of a co-op run stays behind for the next one
+func _coop_clear() -> void:
 	_coop_battle_info = {}   # left in the middle of a battle: the next room's run must not wait for it to end
 	run = {}
+	beaten = ""
+	sel_node = null
+	_coop_sig = 0
 	_rolled = 0
 	_rolling = 0
 	hud.visible = false
@@ -845,12 +890,14 @@ func _coop_drop() -> void:
 func _coop_view(v: Dictionary) -> void:
 	var first := run.is_empty()
 	var was = run.get("event")
-	var alone := func(c): return range(c.n).all(func(p): return p == c.me or c.away[p])
-	if not first and coop.would_resume() != "" and alone.call(v.coop) and not alone.call(run.coop):
-		toast("Your team is gone. Leave the run to resume it with them later.")
+	var c: Dictionary = v.coop
+	if not first and c.phase != "over":
+		for p in c.n:
+			if c.away[p] and not run.coop.away[p] and p != c.me: _coop_left(p, str(c.names[p]))
+	var alone := func(x): return range(x.n).all(func(p): return p == x.me or x.away[p])
+	if not first and coop.would_resume() != "" and alone.call(c) and not alone.call(run.coop): toast("Leave the run to resume it with your team later.")
 	run = v
 	if first: _rerolls_known()
-	var c: Dictionary = v.coop
 	if was != null and v.event == null and c.get("no") != null and c.no.at == v.at and c.no.by != c.me and Run.EVENT(was.get("id")) != null and Run.EVENT(was.id).get("team", false):
 		toast(c.names[c.no.by] + " turned it down")
 	var own := v.duplicate()
@@ -869,13 +916,21 @@ func _coop_view(v: Dictionary) -> void:
 	get_tree().call_group(TeamCounts.GROUP, "refresh", run)   # a partner bought or sold: their counts change where they stand
 	if battle_node != null or not _coop_battle_info.is_empty():
 		return   # a battle or its report is up: the next screen comes after Continue
-	if first or old != sig or screen_name in ["coop_wait", "coop"]:
+	if screen_name == "end" and not first and is_instance_valid(screen): screen.refresh_team()
+	elif first or old != sig or screen_name in ["coop_wait", "coop"]:
 		go()
 	elif screen_name == "map" and screen.has_method("refresh_votes"):
 		screen.refresh_votes()
 		hud.refresh(run)
 	elif hud.visible:
 		hud.refresh(run)
+
+# a teammate is gone (Evan, 2026-12-24, asked whether co-op should tell you when a friend drops out mid-battle: "Yes, tell players").
+# In a battle the line stands under the round, clear of the fight; nobody can come back into a run
+func _coop_left(p: int, who: String) -> void:
+	if battle_node != null and battle_node.ctl.st.get("phase", "over") != "over":
+		battle_node.hud.tell("%s left. The game is playing their base." % who, Coop.color(p))
+	else: toast("%s left. The game will play their base." % who)
 
 # the vote is in: the map shows which stop the roll picked before the team is there
 func _play_roll(c: Dictionary) -> void:
@@ -995,7 +1050,7 @@ func _show_invite() -> void:
 		_invite = {}; return
 	var lobby: int = _invite.lobby
 	var body := Kit.vbox(16)
-	if not run.is_empty(): body.add_child(Kit.label("Your run is saved.", "Ink", false, HORIZONTAL_ALIGNMENT_CENTER))
+	if not run.is_empty() and run.get("coop") == null: body.add_child(Kit.label("Your run is saved.", "Ink", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var b := Kit.btn("Join", "gold", func(): steam_join(lobby))
 	b.name = "JoinInvite"
 	b.custom_minimum_size = Vector2(360, 76)

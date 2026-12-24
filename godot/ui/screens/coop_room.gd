@@ -374,7 +374,7 @@ func _room(col: VBoxContainer, s) -> void:
 				row.add_child(wl)
 				pv.add_child(row)
 				continue
-			var ready: bool = i == 0 or (i < s.lobby_ready.size() and bool(s.lobby_ready[i]))
+			var ready: bool = i < s.lobby_ready.size() and s.lobby_ready[i] and not (i == 0 and i < s.room.back.size() and not s.room.back[i])   # after a run the host may still be on its end screen
 			var rl := Kit.label("Ready" if ready else "Not ready", "InkBold")
 			rl.add_theme_color_override("font_color", Color("#2f6b2a") if ready else Pal.INK_RED)
 			rl.custom_minimum_size.x = 150

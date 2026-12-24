@@ -27,6 +27,7 @@ func run() -> bool:
 		await _who_may_come()
 		await _friend_goes_first()
 		await _host_drops()
+		await _play_again()
 		await _local_network()
 	return true
 
@@ -296,6 +297,44 @@ func _host_drops() -> void:
 	ok(h.would_resume() == "", "and nothing says it is saved")
 	h.leave()
 	ok(await until(func(): return here.Sam.over) and said.Sam == "The host closed the room.", "nor to the friend: %s" % said.Sam)
+
+# ---- Play again after a resumed run: the next one is a run and a save of its own ----
+func _play_again() -> void:
+	await _new_team()
+	var h := await _start(3, 12)
+	await _play(h, func(): return h.saved_at == [0, "vote"])
+	var id: String = _saved()[0].id
+	h.leave()
+	await until(func(): return here.values().all(func(s): return s.over))
+	await _evening()
+	h = await _start(3, 13)   # another run, which stays saved all along
+	await _play(h, func(): return h.saved_at == [0, "vote"])
+	var other: String = _saved().filter(func(x): return x.id != id)[0].id
+	var kept := FileAccess.get_file_as_string("user://coop_resume_test/Evan/coop/%s.json" % other)
+	h.leave()
+	await until(func(): return here.values().all(func(s): return s.over))
+	await _evening()
+	h = await _resume(3, id)
+	while h.view.coop.phase != "over":
+		await _play(h, func(): return h.coop.phase == "battle")
+		if h.coop.phase == "battle": h.settle_battle(false)
+	ok(_saved().map(func(x): return x.id) == [other], "the resumed run is over and gone")
+	ok(await until(func(): return here.Sam.run_over() and here.Ana.run_over()), "for everyone")
+	here.Sam.play_again()
+	ok(here.Sam.would_resume() == "", "nothing is left of its save")
+	h.play_again()
+	ok(await until(func(): return h.names.size() == 3 and here.Sam.names.size() == 3) and h.room.saved.is_empty() and here.Sam.room.saved.is_empty(), "the room is one for a new run")
+	here.Ana.leave()
+	ok(await until(func(): return h.names == ["Evan", "Sam"]), "a seat is given up again")
+	here.erase("Ana")
+	h.lead("odrane")
+	await _all_ready(h)
+	ok(h.start_run() and await until(func(): return here.Sam.view.get("coop", {}).get("phase") == "prep" and here.Sam.started), "a second run")
+	ok(h.coop.runs[0].commander == "odrane" and h.save_id not in [id, other] and h.would_resume() == "" and here.Sam.would_resume() == "", "with nothing saved yet")
+	await _play(h, func(): return h.saved_at == [0, "vote"])
+	ok(_saved().size() == 2 and _saved().any(func(x): return x.id == h.save_id and x.head.players.size() == 2), "then in a save of its own")
+	ok(FileAccess.get_file_as_string("user://coop_resume_test/Evan/coop/%s.json" % other) == kept, "and the other run's is as it was")
+	h.leave()
 
 # ---- without Steam ----
 func _local_network() -> void:

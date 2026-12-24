@@ -6,7 +6,7 @@
 # Scenarios: 2, 3 and 4 players with instant battles (the host settles each battle with a seeded coin); a guest who
 # leaves half way and one whose process is killed (the room's silence check); and lockstep battles fought by the real
 # battle rules on every copy (godot/battle_ui/battle_controller.gd, no screen), where each copy's fingerprint of every
-# round must match; one run stops when the host leaves in a battle, and every player's process starts again to resume it; in two of them a guest leaves, between battles or in the middle of one, and their base goes on being built. Each player process writes its result to a JSON file; this conductor compares them.
+# round must match; one run stops when the host leaves in a battle, and every player's process starts again to resume it; two runs one after the other with Play again, the second with whoever is still there; in two of them a guest leaves, between battles or in the middle of one, and their base goes on being built. Each player process writes its result to a JSON file; this conductor compares them.
 # A player process is this same script with -- --role host|guest (see _player()).
 extends SceneTree
 
@@ -42,6 +42,8 @@ func _conduct() -> void:
 		{"name": "4 players, lockstep battles, one leaves in a battle", "n": 4, "seed": 404, "mode": "real", "drop": 3},
 		{"name": "3 players, instant, one leaves", "n": 3, "seed": 303, "mode": "instant", "leave": 2},
 		{"name": "4 players, instant, one killed", "n": 4, "seed": 202, "mode": "instant", "kill": 3},
+		{"name": "4 players, instant, one leaves, then play again", "n": 4, "seed": 909, "mode": "instant", "leave": 1, "again": true},
+		{"name": "2 players, lockstep battles, then play again", "n": 2, "seed": 111, "mode": "real", "again": true},
 		{"name": "2 players, lockstep battles", "n": 2, "seed": 505, "mode": "real"},
 		{"name": "3 players, lockstep battles, one leaves", "n": 3, "seed": 606, "mode": "real", "leave": 1},
 		{"name": "3 players, lockstep battles, stopped in a battle and resumed", "n": 3, "seed": 909, "mode": "real", "stop": 4},
@@ -66,6 +68,7 @@ func _spawn(role: String, p: int, sc: Dictionary, port: int, out: String) -> int
 	if sc.has("stop"): a.append_array(["--saves", out.get_base_dir().path_join("saves%d" % port)] + (["--stop-at", str(sc.stop)] if sc.get("first", false) else ["--resume"]))
 	if sc.get("leave", -1) == p: a.append_array(["--leave-after", "12"])
 	if sc.get("drop", -1) == p: a.append("--drop")
+	if sc.get("again", false): a.append_array(["--again", str(sc.n - (1 if sc.has("leave") else 0))])
 	if sc.has("clock"): a.append_array(["--clock", str(sc.clock)])
 	if sc.get("slow", -1) == p: a.append("--slow")
 	if sc.get("kill", -1) == p: a.append_array(["--hang-after", "18"])
@@ -137,6 +140,8 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		print("  the run didn't finish (host at %s)" % host.get("phase")); f += 1
 	if int(host.get("desyncs", 0)) != 0:
 		print("  %d battle fingerprints differed from the host's" % int(host.desyncs)); f += 1
+	if sc.get("again", false):   # a finished run before this one, and nothing of it in this one
+		if int(host.runs) != 2 or host.firsts.any(func(x): return x != true): print("  the second run didn't start clean: ", host.runs, " ", host.firsts); f += 1
 	# the host numbers the guests in the order they connected: each guest reports its number (me)
 	for i in range(1, sc.n):
 		var g = res[i]
@@ -145,7 +150,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			var lp := int(g.get("me", -1)) if g != null else int(FileAccess.get_file_as_string(outs[i] + ".hang"))
 			if (g == null and not FileAccess.file_exists(outs[i] + ".hang")) or (g != null and g.get("why") != "left"):
 				print("  guest %d was to leave half way but didn't (%s)" % [i, g.get("why") if g != null else "no result"]); f += 1
-			if lp < 1 or lp >= host.get("away", []).size() or not bool(host.away[lp]):
+			if not sc.get("again", false) and (lp < 1 or lp >= host.get("away", []).size() or not bool(host.away[lp])):
 				print("  guest %d (player %d) left but the host doesn't count them away" % [i, lp]); f += 1
 			continue
 		if g == null:
@@ -181,6 +186,9 @@ var out_path := ""
 var expected := []
 var final_hash := ""                # this copy's view when the run ended (players leaving afterwards still change the log)
 var finished := false
+var again := 0                      # after the first run, another with this many players
+var runs := 1
+var firsts := []                    # what must hold as the second run starts
 var leave_after := -1
 var hang_after := -1
 var hanging := false
@@ -217,6 +225,7 @@ func _player() -> void:
 	p = int(arg("--p", "0")); n = int(arg("--n", "2")); mode = arg("--mode", "instant")
 	out_path = arg("--out", "user://coop_p.json")
 	clock = int(arg("--clock", "0"))
+	again = int(arg("--again", "0"))
 	leave_after = int(arg("--leave-after", "-1")); hang_after = int(arg("--hang-after", "-1"))
 	var seed_v := int(arg("--seed", "1"))
 	rng.seed = seed_v * 31 + p
@@ -243,11 +252,16 @@ func _player() -> void:
 			if l.size() != 1 or l[0].why != Saves.OK or session.host_saved("Host", l[0].id, port) != Saves.OK: errors.append("nothing to resume: %s" % [l])
 		else: session.host_enet("Host", port)
 	else:
-		session.lobby_changed.connect(func(): session.set_lobby_ready(true))
+		session.lobby_changed.connect(func(): if not session.started: session.set_lobby_ready(true))
 		session.join_enet(["", "Bryn", "Cato", "Dara"][p], "127.0.0.1:%d" % port)
 	create_timer(500.0 if mode == "real" else 200.0).timeout.connect(func(): errors.append("player timed out"); _finish("timeout"))
 
 func _on_view(v: Dictionary) -> void:
+	if runs == 2 and firsts.is_empty():
+		var c: Dictionary = v.coop
+		firsts = [v.phase == "start-shop", v.at == null, v.visited.is_empty(), v.relics.is_empty(), v.pool.size() == 1, int(v.lives) == int(Run.CFG().lives), c.n == again, int(c.battle) == 0,
+			c.battles.won == 0 and c.battles.lost == 0, not c.away.has(true), session.my_speed() == 1 and session.team_speed == 1, session.battle_hashes.is_empty(), v.map != first_map, c.log.size() <= 1]
+		if firsts.has(false): errors.append("the second run starts with something of the first: %s" % [firsts])
 	# the host notes every player's view the moment the run ends, before anyone leaves (leaving changes the log)
 	if v.get("coop", {}).get("phase") == "over" and final_hash == "":
 		final_hash = _hash(v)
@@ -256,7 +270,7 @@ func _on_view(v: Dictionary) -> void:
 	_decide_soon()
 
 func _host_lobby() -> void:
-	if session.names.size() == n and session.can_start() and not session.started:
+	if session.names.size() == (n if runs == 1 else again) and session.can_start() and not session.started:
 		session.start_run()
 
 func _decide_soon() -> void:
@@ -494,9 +508,25 @@ func _process(_dt: float) -> bool:
 var _ending := false
 func _finish_soon() -> void:
 	if _ending: return
+	if again and runs == 1:
+		_play_again(); return
 	_ending = true
 	# the host waits a moment so its last views reach everyone before the room closes
 	create_timer(1.5 if p == 0 else 0.2).timeout.connect(func(): _finish("over"))
+
+# the first run is over: back to the room, the players in any order, and once more
+var first_map := {}
+var _going := false
+func _play_again() -> void:
+	if _going: return
+	_going = true
+	create_timer(0.1 + rng.randf() * 0.8).timeout.connect(func():
+		first_map = session.view.map
+		runs = 2; steps = 0; battles_fought = 0
+		final_hash = ""; expected = []; moves = 0; elements = 0; speeds = {}; gone = {}
+		if p == 0: session.seed_override += 5
+		session.play_again()
+		if p: session.set_lobby_ready(true))
 
 func _finish(why: String) -> void:
 	if finished: return
@@ -508,7 +538,7 @@ func _finish(why: String) -> void:
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
 		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves,
 		"speed": session.team_speed, "vote": session.my_speed(), "votes": session.speed_votes, "speeds": speeds.size(), "ahead": ahead, "waited": waited, "rate": ran[0] / maxf(ran[1], 0.001),
-		"desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
+		"runs": runs, "firsts": firsts, "desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}
 	if p == 0:
 		res.expected = expected
