@@ -372,11 +372,15 @@ func _sync_marks(s) -> void:
 			gm.set_meta("bob", i)
 			_marks.add_child(gm)
 	if rm.pennant != null:
-		var k := Kit.new(3)
 		var cx := -(gw / 2.0 + 0.3); var cz := -(gh / 2.0 + 0.3)
-		k.add(Kit.cyl(0.035, 0.035, 1.1, 6), "#6a4428", "wood", Vector3(cx, 0.55 + 0.55, cz))
-		k.add(Kit.box(0.5, 0.32, 0.02), "#c8473b", "cloth", Vector3(cx + 0.27, 1.45, cz))
-		var m := MeshInstance3D.new(); m.mesh = k.bake(); _marks.add_child(m)
+		var m := Ground.flag(BM.TEAM[team])       # Ink Legend's own, planted on the corner pier
+		if m: m.position = Vector3(cx, 0.98, cz)
+		else:
+			var k := Kit.new(3)
+			k.add(Kit.cyl(0.035, 0.035, 1.1, 6), "#6a4428", "wood", Vector3(cx, 0.55 + 0.55, cz))
+			k.add(Kit.box(0.5, 0.32, 0.02), "#c8473b", "cloth", Vector3(cx + 0.27, 1.45, cz))
+			m = MeshInstance3D.new(); m.mesh = k.bake()
+		_marks.add_child(m)
 		var l := _label3d("+%d%%" % rm.pennant.pct, 0.3); l.position = Vector3(cx, 1.95, cz); _marks.add_child(l)
 
 # the middle of a building as a point over one of its own tiles: its box's middle, or the tile nearest it when that is a

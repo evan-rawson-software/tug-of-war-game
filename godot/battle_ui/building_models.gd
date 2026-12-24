@@ -298,6 +298,16 @@ static func _ink_tops(S: Ink.Source, sh: Dictionary) -> Dictionary:
 		S.set_meta("tops", out)
 	return S.get_meta("tops").duplicate()
 
+# for a picture's frame: the same, and what its element grows on it, which may stand higher (a pointer goes by "tops", the same for every look)
+static func tops_seen(root: Node3D, def: Dictionary) -> Dictionary:
+	var out: Dictionary = root.get_meta("tops").duplicate()
+	if root.get_meta("art") != "ink": return out
+	var sh := Shape.shape_of(def)
+	for v in ((root.get_node("Model/Still") as MeshInstance3D).mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+		var c := Vector2i(roundi(v.x + (sh.w - 1) / 2.0), roundi(v.z + (sh.h - 1) / 2.0))
+		if out.has(c): out[c] = maxf(out[c], Y0 + v.y)
+	return out
+
 # the unit at the door: its light copy as it stands in its idle clip, one still mesh for each look
 static var _guards := {}
 static func _ink_guard(slug: String, side: int, el: String, tier: int, lev: int, finish: float) -> MeshInstance3D:

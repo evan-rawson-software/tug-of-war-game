@@ -42,6 +42,8 @@ Evan, 2026-12-22: "I want the tower to look more visible damaged at 20% breakpoi
 
 ## The files
 
+- Ink Legend (today's art): `assets/ink/towers/`, the same seven levels and six states, built by `tools/blender/ink/tower_ink.py` (`docs/ink-legend.md`). An element the tower
+  takes also grows round its spire from level 5.
 - Warband: `assets/buildings/v2/tower_0.glb` to `tower_6.glb`, a mesh for each state (`d0` to `d5`), their painting beside them (`tower_N.jpg`, compressed on import),
   and `meta/tower_N.json` with where the torches, fires, smoke and crystal go. Built by `tools/blender/v2/buildings/tower.py` (about 4 minutes a level; `--quick N` for a flat
   picture in under a minute). The big breaks are made on the two corners the lane's camera sees.

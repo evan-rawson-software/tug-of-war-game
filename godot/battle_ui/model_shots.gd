@@ -63,7 +63,7 @@ func _run() -> void:
 		BM.Ink.grade(_env, _cam, BM.art() == "ink")
 		# frame it: the shape and its height, seen from 34° down and 38° around
 		var el := deg_to_rad(34.0); var az := deg_to_rad(38.0)
-		var f := Shape.frame(def, m.get_meta("tops"), az, el, _cam.fov, float(_vp.size.x) / _vp.size.y)
+		var f := Shape.frame(def, BM.tops_seen(m, def), az, el, _cam.fov, float(_vp.size.x) / _vp.size.y)
 		var tgt: Vector3 = f[0]; var d: float = f[1] * 1.13
 		_cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 		_cam.look_at(tgt, Vector3.UP)

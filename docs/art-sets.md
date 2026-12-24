@@ -1,12 +1,15 @@
-# Unit art sets: Warband and Classic
+# Art sets: Ink Legend, Warband and Classic
 
-The battle units are Blender models, and there are two sets of them. Evan asked for new art with "Warcraft 3 vibes"
+The game is drawn in **Ink Legend** since 2026-12-23: `docs/ink-legend.md` has all about it. This page is about the two older sets, which can still be switched on.
+Warband also stands in for any unit, building or tower whose ink model is missing, and its clips and hit frames are what the ink units are made to.
+
+The units are Blender models, and there are two older sets of them. Evan asked for new art with "Warcraft 3 vibes"
 and to keep the old art too, with a debug option to switch between them while testing. Both sets draw the same units
 in the same battles; nothing about the rules changes with the art.
 
 | Set | Made by | Files | Default |
 | --- | --- | --- | --- |
-| **Warband** (new) | `tools/blender/v2/` (see its `ART.md`) | `assets/units/v2/<slug>.glb` (full), `assets/units/v2/lod/<slug>.glb` (light), `assets/units/v2/meta/<slug>.json`, `assets/units/v2/previews/` | yes |
+| **Warband** (second set) | `tools/blender/v2/` (see its `ART.md`) | `assets/units/v2/<slug>.glb` (full), `assets/units/v2/lod/<slug>.glb` (light), `assets/units/v2/meta/<slug>.json`, `assets/units/v2/previews/` | until 2026-12-23 |
 | **Classic** (first set) | `tools/blender/units/` | `assets/units/<slug>.glb` (full), `assets/units/lod/<slug>.glb` (light), `assets/units/previews/` | |
 
 `<slug>` is the unit's name in lower case with spaces as underscores (`Winterguard Knight` is `winterguard_knight`).
@@ -17,8 +20,7 @@ which used to shrink to slivers; `godot/tests/unit_models_test.gd` fails when so
 
 ## Falling back, unit by unit
 
-All 34 units have a Warband model. If one's file is ever missing or broken, that unit falls back to its Classic model,
-quietly. The fallback goes by the model file alone; it doesn't read the meta json.
+An ink unit without a model falls back to Warband, a Warband one to Classic, quietly. The fallback goes by the model file alone; it doesn't read the meta json.
 
 The Beastkin and the Automata (10 units, 12 buildings) were made only in Warband, so Classic art draws their Warband models.
 `assets/units/v2/index.json` lists these units. So is the Ashen Warlord, the last boss's second phase; before 2026-12-23 he borrowed the Wight's.
@@ -27,9 +29,9 @@ Champion's Dais and the Mustering Field; the Spiresinger, the Stone Titan, the S
 
 ## The switch
 
-- **Settings > Debug > Unit art: Warband | Classic** (`debug.art_set`). It takes effect at once, and remakes the board, towers,
+- **Settings > Debug > Art set: Ink Legend | Warband | Classic** (`debug.art_set`). It takes effect at once, and remakes the board, towers,
   stage scene and pictures too.
-- **Command line**: `--art=classic` or `--art=warband` overrides it.
+- **Command line**: `--art=ink`, `--art=warband` or `--art=classic` overrides it.
 - The Windows and Linux builds leave out the full Classic models (`export_presets.cfg`, 99 MB): there, Classic units use their light
   copies up close too.
 - In code: `battle_units.gd` `wanted_art()`.

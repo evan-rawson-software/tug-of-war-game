@@ -1,7 +1,29 @@
 # Building models
 
-The 3D models of the 48 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
-and the battle report. `godot/battle_ui/building_models.gd` draws them (`docs/art-sets.md` has the Warband part).
+The 3D models of the 52 buildings, as they show on the build board, the war table, rewards, the market, events, the forge
+and the battle report. `godot/battle_ui/building_models.gd` draws them.
+
+## With Ink Legend, today's art
+
+`docs/ink-legend.md` says how these models are made and put together. What differs from the rest of this page:
+
+- **The model shows its element, level and roll itself**: beacons, embers and a sign from level 1, more at levels 4 and 9. It keeps its shape at every level.
+- **It brings its own plinth** with the team's edge. Shapes, origin, turning and the unit at the door are as below.
+- **It wears less trim** (`building_trim.gd` `ink()`):
+
+| Level | New |
+|---|---|
+| 2 | a gold kerb round the base |
+| 3 | a broader one, gold points on its corners |
+| 4 | the path's standard (a spear head for A, a round shield for B) |
+| 5 | a crystal of the element on every corner |
+| 6 | they grow |
+| 7 | one on the middle of every side too |
+| 8 | three on every corner |
+| 9 and up | gold blades all round |
+
+The table of buildings (tiles, ways) holds for every art set; its last column, the colours, effects, level-ups and cost further down are Classic's and Warband's
+(`docs/art-sets.md` has the Warband part).
 
 ## What each model shows
 

@@ -96,6 +96,7 @@ func show_building(def: Dictionary, level: int, path := "", calm := false) -> vo
 	# it turns slowly, so the picture holds the whole circle its tiles sweep
 	var w: float = Vector2(float(def.w), float(def.h)).length() * 0.8
 	var top: float = m.get_meta("top", 1.0) + m.get_meta("trim_h", 0.0)
+	if m.get_meta("art") == "ink": top = maxf(top, BM.tops_seen(m, def).values().max())      # (its fire stands over its roofs)
 	var crowned: bool = m.get_meta("trim_h", 0.0) > 0.0
 	var tgt := Vector3(0, top * (0.51 if crowned else 0.45), 0)
 	var d := maxf(w * 1.6, top * (2.15 if crowned else 1.9)) + 0.8
@@ -119,7 +120,7 @@ func show_unit(u, units) -> void:
 	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
 	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
 	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
-	if mi.has_meta("ink"): mi.set_meta("team", Looks.Ink.team_no(int(u.side), units.safe_teams))
+	if kd.ink: Looks.Ink.dress(mi, kd.ink, Looks.Ink.team_no(int(u.side), units.safe_teams))
 	var r = units.recs.get(int(u.id))
 	if r != null:
 		Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
@@ -134,8 +135,14 @@ func show_unit(u, units) -> void:
 	var top: float = kd.top
 	n.rotation.y = deg_to_rad(28.0)
 	# a head-and-shoulders framing, as RTS portraits do; flyers and brutes a little wider
-	var tgt := Vector3(0, top * 0.68, 0)
-	_frame(tgt, top * 1.2 + 0.5, deg_to_rad(8.0))
+	var tgt := Vector3(0, top * 0.68, 0); var d := top * 1.2 + 0.5
+	if kd.ink and u.kind != "flying":
+		# a beast's head is far in front of its feet: the camera goes to it, and back as far as it is nearer
+		var sk: Skeleton3D = n.find_child("Skeleton3D", true, false); var h := sk.find_bone("head")
+		if h >= 0:
+			var ahead := sk.get_bone_global_rest(h).origin.z
+			if ahead > 0.45: tgt += n.basis * Vector3(0, 0, ahead * 0.75); d += ahead * 0.5
+	_frame(tgt, d, deg_to_rad(8.0))
 
 func _frame(tgt: Vector3, d: float, el: float) -> void:
 	Looks.Ink.grade(_env, _cam, BM.art() == "ink")
