@@ -101,6 +101,10 @@ func to_map() -> void:
 	Coop.sync(h.coop, h._stop_done); h._changed()
 	ok(await until(func(): return main.screen_name == "map"), "the map shows")
 
+func put(id: String, text: String) -> void:
+	var f := FileAccess.open(DIR + "/save/coop/%s.json" % id, FileAccess.WRITE)
+	f.store_string(text); f.close()   # closed now: a file only opened in passing stays open, half written, until later
+
 # everybody votes for the same stop
 func vote(k := 0) -> void:
 	var h = main.coop
@@ -248,8 +252,8 @@ func _go() -> void:
 
 	# saves that can't be opened
 	var good := FileAccess.get_file_as_string(DIR + "/save/coop/%s.json" % ids[0])
-	FileAccess.open(DIR + "/save/coop/zz.json", FileAccess.WRITE).store_string("half a fi")
-	FileAccess.open(DIR + "/save/coop/zy.json", FileAccess.WRITE).store_string(good.replace("\"format\":1", "\"format\":2"))
+	put("zz", "half a fi")
+	put("zy", good.replace("\"format\":1", "\"format\":2"))
 	main.show_screen("coop", {}, true)
 	await process_frame
 	press("AllSaves")

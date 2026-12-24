@@ -8,7 +8,7 @@ const DIRS := ["godot/ui/tests", "godot/tests", "godot/battle_ui/tests"]   # the
 # tests that go faster in parts, or need words of their own: file name -> the arguments of each part
 const PARTS := {
 	"aether_ui_test": [["--instant"]],
-	"coop_net_test": [["--only", "instant"], ["--only", "lockstep"], ["--only", "clock"]],
+	"coop_net_test": [["--only", "instant b"], ["--only", "instant,"], ["--only", "lockstep"], ["--only", "clock"]],
 	"small_screen_test": [["--instant"]],
 	"team_counts_test": [["--instant"]],
 	"coop_test": [["runs"], ["votes"]],

@@ -4,7 +4,8 @@
 # screens' buttons: each player's own starting shop, the map's vote, markets, events, the Anvil, the camp, the waiting
 # screen, and battles, either the stand-in (the host picks each result) or the real battle screen on every copy,
 # kept in step by the session. Checks every copy ends with the same view of the run and, with real battles, the same
-# fingerprint after every round, and that no script error happened anywhere. Before that, in one process and with the screens'
+# fingerprint after every round, and that no script error happened anywhere. The team of three presses Play again and plays a second
+# whole run. Before that, in one process and with the screens'
 # fades on: votes that come almost together, and what stands in the battle's way when it opens.
 #   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd            (stand-in 3 players, then real battles 2 players)
 #   godot --headless --path . -s godot/ui/tests/coop_ui_test.gd -- --quick (stand-in, 2 players)
@@ -33,7 +34,7 @@ func _conduct() -> void:
 	var dir := OS.get_temp_dir().path_join("tow_coop_ui_%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(dir)
 	var all := [
-		{"name": "3 players, stand-in battles", "n": 3, "seed": 11, "mode": "standin"},
+		{"name": "3 players, stand-in battles", "n": 3, "seed": 11, "mode": "standin", "runs": 2},
 		{"name": "2 players, real battle screens", "n": 2, "seed": 12, "mode": "real"},
 		{"name": "4 players, stand-in battles", "n": 4, "seed": 13, "mode": "standin"},
 	]
@@ -191,6 +192,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			"--role", "host" if p == 0 else "guest", "--p", str(p), "--n", str(sc.n), "--seed", str(sc.seed), "--port", str(port),
 			"--out", out, "--mode", sc.mode, "--instant", "--coop-port", str(port)]
 		if sc.mode == "standin": a.append("--standin")
+		if sc.has("runs"): a.append_array(["--runs", str(sc.runs)])
 		pids.append(OS.create_process(OS.get_executable_path(), a))
 		if p == 0: await create_timer(2.0).timeout
 	var t0 := Time.get_ticks_msec()
@@ -228,6 +230,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 				print("  player %d's last view differs from the host's" % p); f += 1
 			if sc.mode == "real" and (g.battle_hashes != host.battle_hashes):
 				print("  player %d's battle fingerprints differ (%d vs %d)" % [p, g.battle_hashes.size(), host.battle_hashes.size()]); f += 1
+	if int(host.run) != sc.get("runs", 1): print("  %d runs were played" % int(host.run)); f += 1
 	if int(host.get("desyncs", 0)) != 0:
 		print("  %d battle fingerprints differed from the host's" % int(host.desyncs)); f += 1
 	print("  %s: %s %s; screens seen: %s; %d battle rounds checked" % [sc.name, host.result, host.battles, ", ".join(host.screens), host.battle_hashes.size()])
@@ -313,7 +316,19 @@ func _meet(port: int) -> void:
 		hb.pressed.emit(); await frames(3)
 		_ok(main.coop != null and main.coop.is_host, "hosting opens a room")
 		if main.coop: main.coop.failed.connect(func(t): errors.append("room failed: " + t))
-		# wait for everyone, then start
+		await _start()
+	else:
+		var af: LineEdit = s.find_child("AddressField", true, false)
+		_ok(af != null, "the address field is there")
+		af.text = "127.0.0.1:%d" % port
+		var jb: Button = s.find_child("JoinIp", true, false)
+		jb.pressed.emit(); await frames(3)
+		if main.coop: main.coop.ended.connect(func(t): errors.append("room ended: " + t))
+		await _start()
+
+# in the room: the host waits for everyone, then starts; a guest gets ready
+func _start() -> void:
+	if p == 0:
 		var t := 0
 		while t < 2400:
 			t += 1
@@ -329,12 +344,6 @@ func _meet(port: int) -> void:
 		errors.append("the guests never all joined and got ready (%d in)" % (main.coop.names.size() if main.coop else 0))
 		_finish()
 	else:
-		var af: LineEdit = s.find_child("AddressField", true, false)
-		_ok(af != null, "the address field is there")
-		af.text = "127.0.0.1:%d" % port
-		var jb: Button = s.find_child("JoinIp", true, false)
-		jb.pressed.emit(); await frames(3)
-		if main.coop: main.coop.ended.connect(func(t): errors.append("room ended: " + t))
 		var t := 0
 		while t < 2400:
 			t += 1
@@ -350,6 +359,7 @@ func _meet(port: int) -> void:
 		errors.append("never got into the room")
 		_finish()
 
+var run_no := 1
 var view_n := 0
 func _on_view(v: Dictionary) -> void:
 	view_n += 1
@@ -365,6 +375,7 @@ func _play() -> void:
 		await frames(2)
 		if main.coop == null:
 			errors.append("left the room unexpectedly (on %s)" % main.screen_name); _finish(); return
+		if main.busy: continue
 		var name: String = main.screen_name
 		screens_seen[name] = true
 		var run: Dictionary = main.run
@@ -372,11 +383,22 @@ func _play() -> void:
 		var c: Dictionary = run.coop
 		_ok(run.commander == ["hadrum", "ilvane", "magra", "magra"][p] and run.commander == c.leaders[c.me], "everyone leads with the one they picked (%s, %s)" % [c.leaders, run.get("commander")])
 		if name == "end":
+			if final_hash != "" and run_no < int(arg("--runs", "1")):   # once more, with the same team
+				var again: Button = main.screen.find_child("PlayAgain", true, false)
+				_ok(again != null and again.text.begins_with("Play again"), "the end screen offers Play again")
+				if again == null: _finish(); return
+				run_no += 1
+				await frames(rng.randi_range(1, 90))   # an answer to a late tap can bring the first run's last view once more meanwhile
+				final_hash = ""; expected = []; shop_new = true; spent = 0
+				again.pressed.emit(); await frames(3)
+				_ok(main.screen_name == "coop" and main.run.is_empty() and main.coop != null, "it goes back to the room (%s)" % main.screen_name)
+				await _start()
+				continue
 			if final_hash != "":
 				if p == 0: await create_timer(3.0).timeout   # the host closes the room for everyone, so the guests go first
 				else: await frames(4)
-				var lb := find_button(main.screen, "Leave the room")
-				_ok(lb != null, "the end screen offers Leave the room")
+				var lb := find_button(main.screen, "Close the room" if p == 0 else "Leave the room")
+				_ok(lb != null, "the end screen offers the way out")
 				_ok((main.screen.find_child("Line", true, false) != null) == (run.result != "won" and main.beaten != ""), "after a loss the end screen says what beat this player")
 				_finish()
 				if lb: lb.pressed.emit()
@@ -628,7 +650,7 @@ func _finish() -> void:
 	var v: Dictionary = main.run if main != null else {}
 	var c: Dictionary = v.get("coop", {}) if not v.is_empty() else {}
 	var res := {
-		"p": p, "me": c.get("me", -1), "errors": errors + catch.errors, "phase": c.get("phase", ""), "screen": main.screen_name if main else "",
+		"p": p, "run": run_no, "me": c.get("me", -1), "errors": errors + catch.errors, "phase": c.get("phase", ""), "screen": main.screen_name if main else "",
 		"result": c.get("result"), "battles": "%d-%d" % [int(c.get("battles", {}).get("won", 0)), int(c.get("battles", {}).get("lost", 0))],
 		"final": final_hash, "expected": expected, "screens": screens_seen.keys(),
 		"battle_hashes": main.coop.battle_hashes if main != null and main.coop != null else [],

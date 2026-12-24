@@ -14,13 +14,17 @@
 # guest sends a fingerprint of its battle (round, towers, gold, buildings, units); the host counts any that differ
 # (`desyncs`). The host's battle result is the one the run uses.
 #
+# Play again (Evan, 2026-12-24: "Yes, add the button"): after a run everyone still here can go back to the room, each when they are done
+# with the end screen. The first press opens the room again (net_room.gd again); whoever pressed waits there and picks a commander, and
+# the next run starts as the first one did, once everyone is ready.
+#
 # Saving (Evan, 2026-12-24: "Allow coop games to be saved and resumed at a later date with the same people. Auto save after each
 # encounter. The host should be the one who has the save"): the host's copy writes the run's file (coop_saves.gd) when the whole team is
 # done with a stop, before the votes for the next one count, and as a battle ends, with the rewards still to pick, so a lost battle stays
 # lost. A battle or a stop left half way starts over, as it was. The run's end removes the file. host_saved() opens a room for a saved run.
 #
 # Messages (besides the room's own, see net_room.gd):
-#   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}, speed {v}, bat {b, at}
+#   guest -> host: act {name, args, pv}, bact {b, r, a, args}, bready {b, r, on}, bsum {b, r, ph, h}, speed {v}, bat {b, at}, again
 #   host -> guest: view {v, pv}, bstart {b, setup, names, away}, bdo {b, seq, r, p, a, args}, bround {b, seq, r, away},
 #                  saved {at}, bno {b, a}, bteam {b, r, ready, away}, speeds {votes, on}, bpace {b, at}
 extends Node
@@ -46,6 +50,7 @@ var room: Room = null
 var transport = null
 var is_host := false
 var me := -1
+var _seat := -1                    # guest: the player number the room gave last; the one of a run (me) stays until its end screen closes
 var names: Array = []
 var lobby_ready: Array = []
 var lobby_leaders: Array = []      # the commander each player leads with, by player number
@@ -178,7 +183,7 @@ func _open_room(name: String, t, host: bool) -> void:
 	room.lobby.connect(_on_lobby)
 	room.message.connect(_on_message)
 	room.gone.connect(_on_gone)
-	room.me.connect(func(p): me = p)
+	room.me.connect(func(p): _seat = p; if not started: me = p)
 	room.closed.connect(_on_closed)
 	room.error.connect(_fail)
 	if host:
@@ -189,9 +194,8 @@ func _open_room(name: String, t, host: bool) -> void:
 		room.join_room(name, t)
 
 func _on_lobby(n: Array, c: String, r: Array, led: Array) -> void:
-	if started: return
 	lobby_leaders = led.map(leader_id)
-	if my_leader != "" and room.saved.is_empty() and me >= 0 and me < led.size() and led[me] != my_leader: room.set_leader(my_leader)
+	if not started and my_leader != "" and room.saved.is_empty() and me >= 0 and me < led.size() and led[me] != my_leader: room.set_leader(my_leader)
 	names = n.duplicate()
 	lobby_ready = r.duplicate()
 	code = c
@@ -237,6 +241,42 @@ func start_run() -> bool:
 		_resumed = {}
 		_tell_saved()   # it lies there as it is
 	return true
+
+# the run is over on this copy, and its room still open
+func run_over() -> bool:
+	return started and not over and view.get("coop", {}).get("phase") == "over"
+
+# Play again: this player goes back to the room, where nothing is left of the run
+func play_again() -> void:
+	if not run_over(): return
+	if view.commander != null: my_leader = view.commander   # still picked, also after a resumed run
+	started = false
+	coop = {}; view = {}; battle = {}
+	pv = 0; _pend = 0; _key = ""
+	speed_votes = []; team_speed = 1; _my_speed = 0
+	desyncs = 0; battle_hashes = []
+	save_id = ""; saved_at = []; _left_at = -1   # the next run gets a save of its own
+	if is_host:
+		_open_again(0); return
+	me = _seat
+	names = []   # the host's answer brings the room as it is now
+	room.send({"t": "again"})
+
+func _open_again(p: int) -> void:
+	if room.started and kind == "steam": transport.unlock()
+	room.again(p)
+
+# someone has pressed Play again, while this copy may still be on its end screen
+func _open_since_run() -> bool:
+	return not room.was.is_empty() and room.was.max() >= 0
+
+# after a run, by its player numbers: who has left, and who has pressed Play again
+func after_run() -> Dictionary:
+	var c: Dictionary = view.get("coop", {})
+	if c.is_empty(): return {"left": [], "back": []}
+	var open := _open_since_run()
+	return {"left": range(c.n).map(func(p): return not p in room.was if open else bool(c.away[p])),
+		"back": range(c.n).map(func(p): return open and p in room.was and bool(room.back[room.was.find(p)]))}
 
 # ---------- saving (host) ----------
 # a run that begins gets a file of its own, so it never replaces another one
@@ -335,7 +375,10 @@ func _set_view(v: Dictionary) -> void:
 func _on_message(p: int, m: Dictionary) -> void:
 	var t := str(m.get("t", ""))
 	if is_host:
-		if not started: return
+		if t == "again":
+			if not room.started or coop.get("phase") == "over": _open_again(p)
+			return
+		if not started or _open_since_run(): return   # the room is open again: the numbers are new ones
 		match t:
 			"act":
 				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", []), _stop_done):
@@ -349,9 +392,10 @@ func _on_message(p: int, m: Dictionary) -> void:
 			"speed": _host_speed(p, m.get("v"))
 			"bat":
 				if not battle.is_empty() and m.get("b") == battle.b and typeof(m.get("at")) == TYPE_FLOAT: battle.at[p] = m.at
-	else:
+	elif started or t == "view" and m.v.coop.phase != "over":   # the rest is the last run's, sent before the host knew this player is done with it
 		match t:
 			"view":
+				if not started: room.was = []
 				started = true
 				pv = m.pv
 				_pend = 0
