@@ -980,11 +980,12 @@ func card_unit(def: Dictionary) -> Dictionary:
 	if side().rules.get("skyhook") and u.kind == "melee": u = u.merged({"traits": u.get("traits", {}).merged({"reach": true}, true)}, true)   # as Sim.effectiveSpec
 	return u
 
-# a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average
+# a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average. An aura's has a
+# plus before it, so a bad roll makes it grey there, never red (Evan, 2026-12-24: "seeing red positive numbers is confusing")
 func _roll_num(t: String, def: Dictionary, k: int) -> String:
 	var rl = def.get("roll")
 	if rl == null: return t
-	var r: int = mini(5, Run.rollRank(rl)) if k == 2 else Run.statRank(rl[k])
+	var r: int = clampi(Run.rollRank(rl), 1, 5) if k == 2 else Run.statRank(rl[k])
 	return t if r == 2 else "[color=#%s]%s[/color]" % [Color(RollMark.COLS[r]).lightened(0.18).to_html(false), t]
 
 # a unit's numbers behind their icons, its armor type after its health and its damage type after its damage; hovering one
@@ -1242,7 +1243,7 @@ func statuses(u) -> Array:
 		var t := float(u.get(x[0]))
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
 	if u.shield > 0: out.append({"name": "Shield %d" % ceili(u.shield), "t": 0.0, "col": "#C9C2B0", "text": "Takes damage before health does."})
-	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ff6a4a", "text": "Bonus damage from kills."})
+	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ffe08a", "text": "Bonus damage from kills."})
 	if u.ramp > 0 and truthy_trait(u, "ramp"): out.append({"name": "Tempest %d" % mini(int(u.ramp), 99), "t": 0.0, "col": "#D9C8FF", "text": "+10% damage per attack."})
 	if u.melt: out.append({"name": "Meltdown", "t": 0.0, "col": "#ff7a2a", "text": "×2 damage, but burns itself."})
 	if u.lockN > 0: out.append({"name": "Locked on +%d%%" % roundi(u.lockN * float(GD.CFG.lockStep) * 100), "t": 0.0, "col": "#8fe0e4", "text": "Bonus damage against the same target."})

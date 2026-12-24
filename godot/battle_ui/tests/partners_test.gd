@@ -121,7 +121,6 @@ func _team(n: int, at: String) -> void:
 	apart([hud.gold_panel, P, hud.scouting, hud.cmd_panel, hud.tower_foe], at + ", building")
 	ok(is_equal_approx(P.get_global_rect().end.x, hud.gold_panel.get_global_rect().end.x), at + ": in line with the gold")
 	# a partner builds, spends and gets ready
-	ctl.changed.emit(); await frames()   # the gold plate can start 2 px too wide at a new text size, until the first change lays it out again
 	var was: Rect2 = P.get_global_rect()
 	var one = ctl.st.sides[2]
 	var id: String = one.loadout[0].id

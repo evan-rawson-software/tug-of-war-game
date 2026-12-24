@@ -7,8 +7,9 @@
 # Only a row takes the mouse (hovering it opens the HUD's tooltip) and a click on one still reaches the field behind it.
 # With a controller the rows can hold the focus, which shows the same tooltip.
 # While a card or a building of yours is pointed at or picked, a box to the left of the scouting rows says how its units fare
-# against each enemy (matchups.gd): a sword for what they do to it, a heart for what it does to them, nothing for no
-# difference. It is only drawn, outside the list's own box, so the list never moves for it.
+# against each enemy (matchups.gd): a sword for how hard they hit it, a shield for how well they hold up against it, nothing for
+# no difference. Plus is good and green in both columns, minus bad and red. It is only drawn, outside the list's own box, so the
+# list never moves for it.
 extends PanelContainer
 
 const UI := preload("res://godot/battle_ui/ui_skin.gd")
@@ -83,10 +84,9 @@ func beside() -> float:
 func _col() -> float:
 	return UI.font("bold").get_string_size("+140%", HORIZONTAL_ALIGNMENT_LEFT, -1, _type_size()).x + UI.px(8)
 
-# [{text, good}] of an enemy: what your units do to it, and what it does to them
+# [{text, good}] of an enemy: how hard your units hit it, and how well they hold up against it
 func fares(foe: Dictionary) -> Array:
-	var d := Match.deals(me, foe, _ring); var t := Match.deals(foe, me, _ring)
-	return [{"text": Match.words(d), "good": d > 1}, {"text": Match.words(t), "good": t < 1}]
+	return [Match.deals(me, foe, _ring), Match.holds(me, foe, _ring)].map(func(m): return {"text": Match.words(m), "good": m > 1})
 
 func _draw() -> void:
 	if beside() <= 0: return
@@ -97,11 +97,11 @@ func _draw() -> void:
 	var pad_y := _box.position.y
 	var box := Rect2(-w - UI.px(4), 0, w, minf(size.y, pad_y + last.position.y + last.size.y + UI.px(9)))
 	draw_style_box(UI.box("glass", "", Vector4(10, 8, 12, 9)), box)
-	var top: Control = _box.get_child(0)   # the mine's row: the sword and the heart sit beside it
+	var top: Control = _box.get_child(0)   # the mine's row: the sword and the shield sit beside it
 	for i in 2:
 		var cx := box.position.x + UI.px(6) + col * (i + 0.5)
 		var px := UI.px(20)
-		draw_texture_rect(UI.icon_tex(["s_dmg", "s_hp"][i]), Rect2(cx - px / 2.0, pad_y + top.position.y + (top.size.y - px) / 2.0, px, px), false)
+		draw_texture_rect(UI.icon_tex(["s_dmg", "s_guard"][i]), Rect2(cx - px / 2.0, pad_y + top.position.y + (top.size.y - px) / 2.0, px, px), false)
 		for r in rows:
 			var x: Dictionary = fares(r.get_meta("foe"))[i]
 			if x.text == "": continue
@@ -135,7 +135,7 @@ func _scout_rows(ctl) -> Array:
 		var tip := "[b][color=#f0cf85]%s[/color][/b]   %s\n%d last round · %d on the lane" % [s.name, s.kind, s.last, s.lane]
 		if s.dt != null: tip += "\n%s %s" % [UI.img("k_" + str(s.dt), 16), CT.dmg_tip(str(s.dt))]
 		tip += "\n%s %s" % [UI.img("k_" + str(s.at), 16), CT.arm_tip(str(s.at))]
-		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16.0, true, ctl.foe().top)
+		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16.0, true, ctl.foe().top, true)
 		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "icon3": "e_" + str(s.el) if s.el != null else "", "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip, "foe": Match.of_seen(ctl, s)})
 	for b in ctl.scouted():
 		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true,

@@ -87,7 +87,7 @@ func open(c, is_standalone: bool) -> void:
 		var info: Array = preload("res://godot/sim/game_data.gd").BONUS_INFO.get(l.tag, ["", "", ""])
 		one.tooltip_text = ("%s %d: %s" % [l.name, l.level, info[1 if l.level < 4 else 2]]).replace("your ", "their ")
 		one.mouse_filter = Control.MOUSE_FILTER_PASS
-		if P.ECOL.has(l.tag): ElementTip.put(one, l.tag, one.tooltip_text)
+		if P.ECOL.has(l.tag): ElementTip.put(one, l.tag, one.tooltip_text); one.set_meta("foes", true)
 		one.add_child(_icon(UI.icon_tex(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag), 26))
 		one.add_child(UI.label(str(l.level), 18, INK, "bold"))
 		bh.add_child(one)
