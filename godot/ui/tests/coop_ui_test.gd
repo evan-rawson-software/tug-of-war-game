@@ -388,8 +388,8 @@ func _play() -> void:
 				_ok(again != null and again.text.begins_with("Play again"), "the end screen offers Play again")
 				if again == null: _finish(); return
 				run_no += 1
+				await frames(rng.randi_range(1, 90))   # an answer to a late tap can bring the first run's last view once more meanwhile
 				final_hash = ""; expected = []; shop_new = true; spent = 0
-				await frames(rng.randi_range(1, 90))
 				again.pressed.emit(); await frames(3)
 				_ok(main.screen_name == "coop" and main.run.is_empty() and main.coop != null, "it goes back to the room (%s)" % main.screen_name)
 				await _start()

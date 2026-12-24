@@ -213,11 +213,15 @@ func _open_again(p: int) -> void:
 	if room.started and kind == "steam": transport.unlock()
 	room.again(p)
 
+# someone has pressed Play again, while this copy may still be on its end screen
+func _open_since_run() -> bool:
+	return not room.was.is_empty() and room.was.max() >= 0
+
 # after a run, by its player numbers: who has left, and who has pressed Play again
 func after_run() -> Dictionary:
 	var c: Dictionary = view.get("coop", {})
 	if c.is_empty(): return {"left": [], "back": []}
-	var open: bool = not room.was.is_empty() and room.was.max() >= 0
+	var open := _open_since_run()
 	return {"left": range(c.n).map(func(p): return not p in room.was if open else bool(c.away[p])),
 		"back": range(c.n).map(func(p): return open and p in room.was and bool(room.back[room.was.find(p)]))}
 
@@ -275,7 +279,7 @@ func _on_message(p: int, m: Dictionary) -> void:
 		if t == "again":
 			if not room.started or coop.get("phase") == "over": _open_again(p)
 			return
-		if not started or not room.started: return   # the room is open again: the numbers are new ones
+		if not started or _open_since_run(): return   # the room is open again: the numbers are new ones
 		match t:
 			"act":
 				if typeof(m.get("pv")) == TYPE_INT and m.pv == pv[p] and Coop.act(coop, p, str(m.get("name", "")), m.get("args", [])):
