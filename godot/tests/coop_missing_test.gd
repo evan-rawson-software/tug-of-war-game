@@ -3,7 +3,7 @@
 # and four, every player a session of their own over a stand-in for Steam: at every kind of stop, at the votes, in the building phase and in the
 # fight of real battles; back before, during and after the others agree; two at once; another one while they are asked; a connection
 # that only stalls; a saved run started without somebody.
-#   godot --headless --path . -s godot/tests/coop_missing_test.gd [-- stops | battles | rest]
+#   godot --headless --path . -s godot/tests/coop_missing_test.gd [-- stops | battles [players] | rest]
 extends "res://godot/tests/coop_resume_test.gd"
 
 const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
@@ -16,7 +16,7 @@ func run() -> bool:
 		for n in [2, 3, 4]: await _stops(n, 60 + n)
 		for k in ["start-shop", "reward", "vote", "loadout", "event", "shop", "camp"]: ok(all_met.has(k), "somebody was missing at: %s (%s)" % [k, all_met])
 	if part in ["", "battles"]:
-		for n in [2, 3, 4]: await _battles(n, 80 + n)
+		for n in [2, 3, 4]: if args.size() < 2 or int(args[1]) == n: await _battles(n, 80 + n)
 	if part in ["", "rest"]:
 		await _two_at_once()
 		await _stall()

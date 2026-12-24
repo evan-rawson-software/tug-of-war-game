@@ -95,6 +95,13 @@ func finish(h: Session, won: bool) -> void:
 	ok(await until(func(): return main.screen_name == "end" and not main.busy), "the end screen shows (on %s)" % main.screen_name)
 	await frames()
 
+# somebody has gone: the ones who are here agree to go on without them
+func agree(all: Array) -> void:
+	ok(await until(func(): return all.all(func(s): return s.held())), "everyone waits")
+	for s in all: s.agree(true)
+	ok(await until(func(): return all.all(func(s): return not s.held())), "until all agree")
+	await frames()
+
 # nothing of the last run is in this one
 func fresh(all: Array, old: Dictionary) -> void:
 	var h: Session = all[0]
@@ -149,7 +156,8 @@ func _host(n: int) -> void:
 	var h: Session = all[0]
 	if n == 4:   # one leaves on the way, and the seats after theirs move up in the next room
 		all[1].leave(); all.remove_at(1)
-		ok(await until(func(): return h.coop.away[1]), "one leaves on the way")
+		await agree(all)
+		ok(h.coop.away[1], "one leaves on the way")
 	var old: Dictionary = h.coop
 	await finish(h, n != 3)
 	var b := find("PlayAgain") as Button
@@ -252,9 +260,10 @@ func _host_goes() -> void:
 func _left_in_run() -> void:
 	at = "left between battles"
 	var all: Array = await team(3, 1)
-	all[2].leave()
+	all[2].leave(); all.remove_at(2)
+	await agree(all)
 	ok(await until(func(): return toasts() != ""), "a line comes")
-	ok(toasts() == "Cato left. The game will play their base.", "with their name (%s)" % toasts())
+	ok(toasts() == "The AI is playing for Cato.", "with their name (%s)" % toasts())
 	ok(all[0].coop.runs[2].phase == "map" and main.screen_name == "start_shop", "it is true: they have been moved on, and nobody else")
 	all[0]._changed(); await create_timer(0.3).timeout
 	ok(main.toast_box.get_child_count() == 1, "it comes once")
@@ -278,9 +287,10 @@ func _left_in_battle() -> void:
 		await create_timer(2.5).timeout   # the round's banner is over
 		var hud = main.battle_node.hud
 		var ctl = main.battle_node.ctl
-		all[3].leave()
+		all[3].leave(); all.remove_at(3)
+		await agree(all)
 		ok(await until(func(): return hud.news.get_child_count() == 1), "a line comes while building")
-		ok(texts(hud.news) == "Dara left. The game is playing their base." and toasts() == "", "with their name (%s)" % texts(hud.news))
+		ok(texts(hud.news) == "The AI is playing for Dara." and toasts() == "", "with their name (%s)" % texts(hud.news))
 		await frames()
 		var free: Array = [hud.tower_you, hud.tower_foe, hud.root.get_node("RoundPlaque"), hud.gold_panel, hud.partners, hud.bonuses, hud.twist_chips]
 		for x in free: ok(not x.is_visible_in_tree() or x.size.y < 4 or not hud.news.get_global_rect().grow(-1).intersects(x.get_global_rect().grow(-1)), "clear of %s" % x.name)
@@ -291,8 +301,9 @@ func _left_in_battle() -> void:
 			ok(await until(func(): return ctl.st.phase == "combat"), "the round doesn't wait for them")
 			ok(ctl.st.sides[6].placed.size() > 0, "and their base is played")
 			await create_timer(2.5).timeout
-			all[2].leave()
-			ok(await until(func(): return "Cato left. The game is playing their base." in texts(hud.news)), "a line comes in the fight")
+			all[2].leave(); all.remove_at(2)
+			await agree(all)
+			ok(await until(func(): return "The AI is playing for Cato." in texts(hud.news)), "a line comes in the fight")
 			ok(await until(func(): return hud.news.get_child_count() == 0, 12.0), "and goes by itself")
 			await until(func(): return main.battle_node.ctl.st.phase == "over", 0.1)
 		await close(all)
@@ -340,9 +351,9 @@ func _saved_run() -> void:
 	await _to_map(all[0])
 	ok(saves.list().size() == 1, "the run is saved: %d" % saves.list().size())
 	var id: String = saves.list()[0].id
-	all[1].leave()
-	ok(await until(func(): return "Bryn left. The game will play their base." in toasts()), "a line comes")
-	ok("Leave the run to resume it with them later." in toasts(), "and what to do now, alone (%s)" % toasts())
+	all[1].leave(); all.remove_at(1)
+	await agree(all)
+	ok(await until(func(): return "The AI is playing for Bryn." in toasts()), "a line comes")
 	await close(all)
 	port += 1
 	var h: Session = main.coop_open()
@@ -371,8 +382,9 @@ func _saved_run() -> void:
 	await _to_map(h)
 	ok(saves.list().size() == 1 and saves.list()[0].id != id and saves.list()[0].head.players.size() == 3, "its first save is a new one, for this team")
 	ok(await until(func(): return eve.would_resume() == "here"), "and everyone knows")
-	bryn.leave()
-	ok(await until(func(): return h.coop.away[1]) and not "Leave the run" in toasts(), "one of two leaving is only that")
+	bryn.leave(); all.erase(bryn)
+	await agree(all)
+	ok(h.coop.away[1], "one of two leaving is only that")
 	h = null
 	await close(all)
 	for x in saves.list(): saves.remove(x.id)

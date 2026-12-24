@@ -7,7 +7,7 @@
 # The host's copy runs the game for everyone; the run starts when the host presses Start with 2 to 4 players in and
 # every guest ready.
 # Saved runs (Evan, 2026-12-24: "Allow coop games to be saved and resumed at a later date with the same people"): the newest one stands on top with
-# its Resume, the others behind "Saved runs". Resume opens a room as Host does, with the run's players in their seats: it starts when all are back.
+# its Resume, the others behind "Saved runs". Resume opens a room as Host does, with the run's players in their seats: it starts when all are back, or when everyone who is there agrees to go on without the others.
 # data: {error} after a failure, {steam_lobby} to join a Steam lobby (an invite).
 extends "res://godot/ui/core/screen.gd"
 
@@ -412,7 +412,7 @@ func _room(col: VBoxContainer, s) -> void:
 	if away.size() and not opening:   # somebody isn't back: everyone who is here has to agree to go on without them
 		if host and steam: buttons.append(Kit.btn("Invite friends", "", _invite, "alt"))
 		var mine: bool = s.me >= 0 and s.me < s.room.agreed.size() and s.room.agreed[s.me]
-		var on := Kit.btn("Wait" if mine else HoldPanel.go_text(names.size() - away.size(), s.room.agreed.count(true), away.map(func(i): return names[i])), "" if mine else "gold", func(): s.agree_start(not mine), "main")
+		var on := Kit.btn("Wait" if mine else HoldPanel.go_text(names.size() - away.size(), s.room.agreed.count(true), away.map(func(i): return names[i])), "", func(): s.agree_start(not mine), "main")
 		on.name = "ContinueWithout"
 		on.custom_minimum_size = Vector2(520, 76)
 		buttons.append(on)

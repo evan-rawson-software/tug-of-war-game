@@ -13,7 +13,7 @@ var _sig := ""
 static func _list(names: Array) -> String:
 	return str(names[0]) if names.size() == 1 else ", ".join(names.slice(0, -1)) + " and " + str(names[-1])
 static func ai_line(names: Array) -> String:
-	return "The AI will play for %s." % _list(names)
+	return "If you continue, the AI plays for %s." % (names[0] if names.size() == 1 else "them")
 static func go_text(of: int, yes: int, names: Array) -> String:
 	return "Continue without %s (%d/%d)" % [names[0] if names.size() == 1 and str(names[0]).length() < 10 else "them", yes, of]
 
@@ -65,7 +65,7 @@ func refresh() -> void:
 		if out.size(): _line("%s %s" % [_list(out), "left" if of.call(["lost"]).is_empty() else "disconnected"], "Heading", "HoldTitle")
 		if coming.size(): _line("%s %s rejoining" % [_list(coming), "is" if coming.size() == 1 else "are"], "Sub" if out.size() else "Heading", "" if out.size() else "HoldTitle")
 		if out.size():
-			_line("If you continue, the AI plays for %s." % (out[0] if out.size() == 1 else "them"), "Sub")
+			_line(ai_line(out), "Sub")
 			var yes: bool = s.i_agree()
 			var wait := Kit.btn("Wait", "" if yes else "gold", func(): s.agree(false))
 			wait.name = "HoldWait"

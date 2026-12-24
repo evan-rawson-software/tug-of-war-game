@@ -109,7 +109,9 @@ func _together(how: String, port: int) -> int:
 	if split: to = h.coop.map.floors[0][-1].id
 	if host and not split:
 		g.leave()
-		check.call(await until.call(func(): return h.coop.away[1]), "the guest is away")
+		check.call(await until.call(func(): return main._hold != null and main._hold.find_child("HoldContinue", true, false) != null), "the game waits for the guest")
+		main._hold.find_child("HoldContinue", true, false).pressed.emit(); await frames(2)
+		check.call(h.coop.away[1] and main.top_overlay() == null, "the guest is away")
 	elif host:
 		g.view_changed.connect(func(v):
 			if v.coop.phase == "loadout" and not v.coop.ready[1]: g.act.call_deferred("ready", [v.pool.map(func(e): return e.key)]))

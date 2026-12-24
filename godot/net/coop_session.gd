@@ -447,7 +447,7 @@ func _on_message(p: int, m: Dictionary) -> void:
 			"view":
 				if not started:
 					room.was = []
-					if kind == "steam": joined = {"kind": kind, "to": str(transport.lobby_id), "name": names[me] if me < names.size() else m.v.coop.names[me]}
+					if kind == "steam": joined = {"kind": kind, "to": str(transport.lobby_id), "name": m.v.coop.names[m.v.coop.me]}
 				started = true
 				pv = m.pv
 				_pend = 0

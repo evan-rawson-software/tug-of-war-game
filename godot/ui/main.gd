@@ -960,7 +960,7 @@ func _coop_view(v: Dictionary) -> void:
 	var c: Dictionary = v.coop
 	if not first and c.phase != "over":
 		for p in c.n:
-			if c.away[p] != run.coop.away[p] and p != c.me: _team_says(("The AI is playing for %s." if c.away[p] else "%s is back.") % c.names[p], p)
+			if p < run.coop.n and c.away[p] != run.coop.away[p] and p != c.me: _team_says(("The AI is playing for %s." if c.away[p] else "%s is back.") % c.names[p], p)
 	run = v
 	if first:
 		_rejoin = {}

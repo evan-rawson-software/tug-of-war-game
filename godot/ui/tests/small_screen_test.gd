@@ -233,13 +233,20 @@ func menus() -> void:
 	var run := preload("res://godot/run/coop.gd").newCoop(5, team)
 	run.phase = "vote"
 	for id in ["a", "b", "c"]: saves.write(id, run, team.map(func(x): return {"name": x, "steam": 0, "key": x}), "enet", false, "")
-	for shown in ["co-op with saved runs", "saved runs", "resuming a run"]:
+	for shown in ["co-op with saved runs", "saved runs", "resuming a run", "missing teammates"]:
 		match shown:
 			"saved runs": main.screen._show_saves()
 			"resuming a run": main.coop_port = 27950 + OS.get_process_id() % 1000; main.screen._resume("a")
+			"missing teammates":   # started without them; then the panel that waits for them, as long as it gets
+				main.coop.agree_start(true); await frames(20)
+				ok(main.coop.started, "the run starts without them")
+				main.coop.code = "WWWW"; main.coop.kind = "steam"
+				main.coop.hold = {"who": [[1, "lost"], [2, "left"], [3, "back"]], "yes": [], "of": 1}
+				main.coop.hold_changed.emit(); await frames()
 			_: main.show_screen("coop", {}, true)
 		await look(shown)
 		for b in root.find_children("*", "Button", true, false) + root.find_children("*", "PanelContainer", true, false):
 			if b.is_visible_in_tree(): ok(root.get_visible_rect().grow(1).encloses(b.get_global_rect()), "%s, %s text: %s is all on the screen (%s)" % [shown, size, b.name, b.get_global_rect()])
+	main.coop.kind = "enet"
 	main.coop_leave(); await frames()
 	for id in ["a", "b", "c"]: saves.remove(id)
