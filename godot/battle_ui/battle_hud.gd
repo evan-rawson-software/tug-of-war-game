@@ -1163,9 +1163,9 @@ func _prompts_refresh() -> void:
 		prompt_lbl.text = ""   # the card's buttons show their keys; Settings > Controls lists them all
 		return
 	var st: Dictionary = ctl.st
-	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] partner's base"
+	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] teammate's base"
 	if ctl.looking() and st.phase != "over":
-		prompt_lbl.text = ("[b]LB/RB[/b] next partner   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
+		prompt_lbl.text = ("[b]LB/RB[/b] next teammate   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + mates
 	elif st.phase == "combat":
