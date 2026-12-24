@@ -40,6 +40,7 @@ class Unit:
 	var dmg: float
 	var ivl: float
 	var rng: float
+	var sight: float = 9.0   # how far up and down the lane it looks for an enemy to go for, if it doesn't strike further
 	var spd: float
 	var dt  # damage type String, or null
 	var at: String
@@ -89,6 +90,8 @@ class Unit:
 	var kills: int = 0
 	var tg = null      # current target (a Unit) or null
 	var tt: float = 0.0
+	var foeBy: Unit = null       # who last shot it from range, and how many seconds more it remembers (see answer())
+	var foeT: float = 0.0
 	var struck := Vector3.ZERO   # where its last attack went, for what draws the battle: (pos, lat, 0 on the ground, 1 a flyer or 2 the tower)
 	# unit abilities: statuses (Challenge taunt, Howl, Bristle spikes, consecrated ground) and each ability's timers and counts
 	var tauntT: float = 0.0
@@ -123,6 +126,7 @@ class Unit:
 	var lureT: float = 0.0
 	var lockId: int = 0
 	var lockN: int = 0
+	var lockRow: int = 0         # shots in a row at it, which go on past the bonus's cap (Frost rounds)
 	var melt: bool = false
 	var reborn: bool = false
 	# Chain hook. The Lancer: whether he has it in hand, seconds until it is back (Second throw), and whom he is pulling. Who is
@@ -154,6 +158,7 @@ class Unit:
 	var trSkyScreen: bool = false
 	var trGuard: bool = false
 	var trAir: bool = false          # reach or flak
+	var trFightsAir: bool = false    # fightsAir(), worked out once
 	var trSlow: bool = false         # a trait that quick() doesn't cover: this unit always takes tick()'s full path
 	var trExt: bool = false          # may look further than its range for a target (see pickTarget)
 	var trLure: bool = false
@@ -163,6 +168,7 @@ class Unit:
 	# The countdowns every tick runs, as a method because a method reads and writes its own unit's fields much faster
 	# than u.field does from outside. Same order and arithmetic as the code it replaced in tick().
 	func countDown(dt: float) -> void:
+		if foeT > 0: foeT -= dt
 		if hit > 0: hit -= dt
 		elif hit < 0: hit = minf(0, hit + dt)
 		if markT > 0: markT -= dt
@@ -211,8 +217,8 @@ class Unit:
 	func aim(dt: float, elves: int, swift: float, lo: float, hi: float, L: float) -> int:
 		tt = tt - dt
 		if tg == null or tg.dead or tg.cloaked or tt <= 0:
-			var acq := maxf(rng + 10 if trExt else rng, 9)
-			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0:
+			var acq := maxf(rng + 10 if trExt else rng, sight)
+			if (pos + acq >= lo and pos - acq <= hi) or tauntT > 0 or foeT > 0:
 				return 4
 			tg = null
 			tt = 0.15
@@ -224,6 +230,16 @@ class Unit:
 		var touch := rad + e.rad + 0.1
 		return rng if rng > touch else touch
 
+	# whether this enemy can't fight back: it doesn't reach flyers, or the unit is still cloaked. A pinned flyer is on the ground
+	func safeFrom(e: Unit) -> bool:
+		return cloaked or (flying and pinT <= 0 and not e.trFightsAir)
+
+	# whether it leaves this enemy be rather than turn round for it: one that can't fight back and is behind it. It strikes it while it is
+	# in reach, but never goes back down the lane after it. Diving flyers do turn for a siege unit
+	# (the enemy's back line is what they dive for), and whoever is challenged goes for the Knight
+	func letsGo(e: Unit) -> bool:
+		return tauntT <= 0 and (e.pos < pos if side == 0 else e.pos > pos) and safeFrom(e) and not (trBackline and e.kind != "melee")
+
 	func act(dt: float, elves: int, swift: float, L: float) -> int:
 		var f := (1 - slowP if slowT > 0 else 1.0) * (swift if elves >= 4 or (elves >= 2 and (sf == "Elves" or se == "Elves")) else 1.0)
 		cd -= dt * f
@@ -233,9 +249,13 @@ class Unit:
 			var d := sqrt(dx * dx + dy * dy)
 			if d <= rng or d <= reachOf(tg):
 				return 2 if cd <= 0 else 1
-			var k := spd * f * dt / d
-			pos += dx * k
-			lat += dy * k
+			if (flying or cloaked) and letsGo(tg):
+				tg = null
+				pos += (1 if side == 0 else -1) * spd * f * dt
+			else:
+				var k := spd * f * dt / d
+				pos += dx * k
+				lat += dy * k
 		elif absf((L if side == 0 else 0.0) - pos) <= rng:
 			return 3 if cd <= 0 else 1
 		else:
@@ -422,6 +442,7 @@ class SideState:
 	var mine: int = 0
 	var towerLvl: int = 0
 	var towerEl: String = ""   # the element picked for the tower at level towerElementAt ("": none yet); every side of the team has it
+	var towerFa: String = ""   # the faction picked for the tower at level towerFactionAt, the same way
 	var towerHp: float
 	var towerMaxHp: float
 	var towerBase: float      # the life a plain tower begins with here: CFG.towerHp, more for a co-op team's
@@ -761,6 +782,7 @@ static func snapshot(side: SideState) -> Dictionary:
 		bl.append(e)
 	var out := {"b": bl, "mine": side.mine, "towerLvl": side.towerLvl}
 	if side.towerEl != "": out.towerEl = side.towerEl
+	if side.towerFa != "": out.towerFa = side.towerFa
 	return out
 
 static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
@@ -799,6 +821,7 @@ static func setBase(st: Dictionary, si: int, snap: Dictionary) -> void:
 			side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed = next
 	side.towerEl = str(snap.get("towerEl", ""))
+	side.towerFa = str(snap.get("towerFa", ""))
 	recount(side)
 	while side.towerLvl < int(orf(snap.get("towerLvl"), 0.0)):
 		var g = towerGain(side)
@@ -971,10 +994,11 @@ static func topElements(counts: Dictionary) -> Array:
 	for el in GD.ELEMENTS: most = maxi(most, counts.get(el, 0))
 	return GD.ELEMENTS.filter(func(el): return counts.get(el, 0) == most) if most else []
 
-# a side's counts, with its tower as this element ("": none), which counts like one more building
-static func sideCounts(side: SideState, towerEl: String) -> Dictionary:
+# a side's counts, with its tower as this element and this faction ("": none), each counting like one more building
+static func sideCounts(side: SideState, towerEl: String, towerFa := "") -> Dictionary:
 	var more: Dictionary = side.tagBonus.duplicate() if side.tagBonus != null else {}
-	if towerEl != "": more[towerEl] = more.get(towerEl, 0) + 1
+	for tag in [towerEl, towerFa]:
+		if tag != "": more[tag] = more.get(tag, 0) + 1
 	var counts := tagCounts(side.placed.map(func(b): return b.def if not sings(b.def) else b.def.merged({"element": elementIn(side, b.def)}, true)), more)
 	if side.twists.has("banners"):
 		for k in counts: counts[k] += int(side.twists.banners.n)
@@ -998,7 +1022,7 @@ static func towerCounts(side: SideState) -> bool:
 	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.idx != side.team or side.towerLvl >= int(C("towerElementAt")))
 
 static func recount(side: SideState) -> void:
-	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "")
+	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "", side.towerFa)
 	side.counts = counts
 	side.top = topElements(counts)
 	side.levels = {}
@@ -1312,6 +1336,26 @@ static func chooseElement(st: Dictionary, si: int, el) -> bool:
 	logAct(st, si, ["element", el])
 	return true
 
+# From level towerFactionAt on it also takes a faction (Evan, 2026-12-24: "At tower level 3 you should be able to pick a faction to gain +1 to its bonus"): it counts
+# as one more building of it. Picked like the element, once a battle, for good, by any player of a team and for all of them.
+static func needsFaction(tower: SideState) -> bool:
+	return tower.towerFa == "" and tower.towerLvl >= int(C("towerFactionAt"))
+
+# the factions it can take: those of the buildings its players brought. One more of any other would do nothing
+static func towerFactions(st: Dictionary, team: int) -> Array:
+	return GD.FACTIONS.filter(func(f): return st.sides.any(func(s): return s.team == team and s.loadout.any(func(d): return d.faction == f)))
+
+static func chooseFaction(st: Dictionary, si: int, fa) -> bool:
+	var team: int = st.sides[si].team
+	if st.phase != "build" or not needsFaction(st.sides[team]) or not towerFactions(st, team).has(fa):
+		return false
+	for s in st.sides:
+		if s.team == team:
+			s.towerFa = fa
+			recount(s)
+	logAct(st, si, ["faction", fa])
+	return true
+
 static func towerGain(side: SideState) -> Dictionary:
 	var k = 1.0
 	for i in side.towerLvl:
@@ -1575,6 +1619,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.ivl = float(spec.ivl)
 	u.rng = capRng(float(spec.rng))
 	if side.twists.has("fog"): u.rng = minf(u.rng, float(side.twists.fog.range))
+	u.sight = GD.CFG.sight
 	u.spd = float(spec.spd)
 	u.dt = spec.dt
 	u.at = "Unarmored" if side.twists.has("rust") else spec.at
@@ -1618,6 +1663,7 @@ static func setTraits(u: Unit, t: Dictionary) -> void:
 	u.trSkyScreen = truthy(t.get("skyScreen"))
 	u.trGuard = truthy(t.get("guard"))
 	u.trAir = truthy(t.get("reach")) or truthy(t.get("flak"))
+	u.trFightsAir = fightsAir(u)
 	u.trLure = truthy(t.get("lure"))
 	u.trTrample = truthy(t.get("trample"))
 	u.trBeast = u.trTrample or truthy(t.get("tunnel")) or truthy(t.get("trail")) or truthy(t.get("leap")) or truthy(t.get("meltdown"))
@@ -2342,10 +2388,13 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 			ab(st, "mob", u, tgt, 0.25, {"n": mn})
 	if truthy(T.get("lock")):
 		# Lock on: shots in a row at one enemy
-		if u.lockId == tgt.id: u.lockN = mini(int(C("lockMax")), u.lockN + 1)
+		if u.lockId == tgt.id:
+			u.lockN = mini(int(C("lockMax")), u.lockN + 1)
+			u.lockRow += 1
 		else:
 			u.lockId = tgt.id
 			u.lockN = int(floorf(u.lockN * float(T.relock))) if truthy(T.get("relock")) else 0
+			u.lockRow = 0
 		if u.lockN:
 			m *= 1 + C("lockStep") * u.lockN
 			ab(st, "lockon", u, tgt, 0.25, {"n": u.lockN})
@@ -2361,10 +2410,11 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	if u.howlT > 0: m *= 1 + u.howlP
 	m *= 1 + overtimePush(st.round)
 	m *= lastStand(st, as_)
-	return {"m": m, "first": u.first, "lock": u.lockN, "spear": spear}
+	return {"m": m, "first": u.first, "lock": u.lockRow, "spear": spear}
 
 # a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
 static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:
+	if u.rng > 4: answer(tgt, u)
 	if b.is_empty(): b = blow(st, u, tgt)
 	var as_: SideState = st.sides[u.owner]
 	var T: Dictionary = u.traits
@@ -2639,6 +2689,18 @@ static func attack(st: Dictionary, u: Unit, tgt) -> void:
 	u.atk += 1
 	u.ramp += 1
 
+# A shot from range tells a unit who shot it, for foeTime seconds: with nothing in reach that can hurt it, it goes for the shooter, however
+# far off it stands (pickTarget). Of several shooters, the nearest. Someone it can't aim at (a flyer, for most units on foot) it lets be.
+static func answer(u: Unit, by: Unit) -> void:
+	if by.rng <= 4 or by.dead or not aimable(by, canHitAir(u)): return
+	if by != u.foeBy and foeOf(u) != null and dist(u.foeBy, u) <= dist(by, u): return
+	u.foeBy = by
+	u.foeT = C("foeTime")
+
+# the shooter it remembers, if it can still go for it
+static func foeOf(u: Unit) -> Unit:
+	return u.foeBy if u.foeT > 0 and not u.foeBy.dead and aimable(u.foeBy, canHitAir(u)) else null
+
 static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	if u.trTowerDive:
 		return null
@@ -2652,10 +2714,11 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var backPref = backline or (rideThrough and not u.first) or past
 	var air = canHitAir(u)
 	var ext = 10.0 if (backline and u.flying and (met or u.dived)) or (met and ((rideThrough and not u.first) or past)) else 0.0
-	var acq: float = maxf(u.rng + ext, 9)
+	var acq: float = maxf(u.rng + ext, u.sight)
 	var px = st.get("posIndex")
+	var foe := foeOf(u) if u.foeT > 0 else null
 	if px != null and not px.inReach(u.side, u.pos, acq):
-		return null   # no enemy anywhere near
+		return foe   # no enemy anywhere near, but someone may be shooting from further off
 	var urng: float = u.rng
 	var reach: float = u.rng + ext
 	var upos: float = u.pos
@@ -2664,6 +2727,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	var best = null; var bd := 1e9
 	var guard = null; var gd := 1e9
 	var lure = null; var ld := 1e9
+	var picky: bool = u.flying or u.cloaked   # it may be safe from some of them: it doesn't turn round for those (letsGo)
 	var ranged: bool = urng > 4   # Lure: whoever attacks from range shoots it first
 	var back = null; var kd := 1e9
 	var seek = null; var sd := 1e9
@@ -2683,9 +2747,9 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 			continue
 		var dy: float = e.lat - ulat
 		var d: float = sqrt(dx * dx + dy * dy)
-		if d > acq:
+		if d > acq and absf(dx) > u.sight:   # it sees across the whole lane: nobody walks past an enemy
 			continue
-		if d < sd or (d == sd and e.ix < seek.ix):
+		if (d < sd or (d == sd and e.ix < seek.ix)) and not (picky and u.letsGo(e)):
 			sd = d; seek = e
 		if d <= urng:
 			if d < bd or (d == bd and e.ix < best.ix):
@@ -2706,6 +2770,10 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 	if guard != null: return guard
 	if fly != null: return fly
 	if back != null: return back
+	if foe != null:
+		# whoever shoots it, before one in reach that can't hurt it, or one it still has to walk to that is no nearer or can't either
+		if best != null: return foe if picky and u.safeFrom(best) and not u.safeFrom(foe) else best
+		return foe if seek == null or (picky and u.safeFrom(seek)) or dist(foe, u) < sd else seek
 	if best != null: return best
 	return seek
 
@@ -3094,10 +3162,12 @@ static func tick(st: Dictionary, dt: float) -> void:
 		var lat0: float = u.lat
 		if u.trTrample and tgt != null and small(u, tgt):
 			# Trample: a small enemy doesn't stop it; it hits what it passes and walks on, to the tower's edge
-			if dist(tgt, u) <= u.reachOf(tgt) and u.cd <= 0:
-				attack(st, u, tgt)
+			var there: bool = absf(tp - u.pos) <= u.rng
+			var hits: bool = dist(tgt, u) <= u.reachOf(tgt)
+			if u.cd <= 0 and (hits or there):   # at the tower's edge it strikes the tower while the small ones keep out of its reach
+				attack(st, u, tgt if hits else null)
 				u.cd = u.ivl
-			if absf(tp - u.pos) > u.rng: u.pos += dir * u.spd * f * C("trampleSpd") * dt
+			if not there: u.pos += dir * u.spd * f * C("trampleSpd") * dt
 		elif tgt != null:
 			var d: float = hyp(tgt.pos - u.pos, tgt.lat - u.lat)   # dist(tgt, u)
 			if u.trBeast and d > u.rng and u.cd <= 0 and truthy(u.traits.get("leap")) and d <= float(u.traits.leap) and not u.met.has(tgt.id):
@@ -3110,6 +3180,9 @@ static func tick(st: Dictionary, dt: float) -> void:
 				if u.cd <= 0:
 					attack(st, u, tgt)
 					u.cd = u.ivl
+			elif (u.flying or u.cloaked) and u.letsGo(tgt):
+				u.tg = null
+				u.pos += dir * u.spd * f * dt
 			else:
 				var k = u.spd * f * dt / d
 				u.pos += (tgt.pos - u.pos) * k
