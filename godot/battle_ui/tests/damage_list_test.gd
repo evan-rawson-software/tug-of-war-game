@@ -76,7 +76,7 @@ func _run() -> void:
 	scr.set_process(false)   # the test moves the time
 	if "--speed" in OS.get_cmdline_user_args(): await speed(); quit(0); return
 	await rows()
-	await arrows()
+	await marks()
 	await buttons()
 	await beside()
 	await sizes()
@@ -128,8 +128,8 @@ func rows() -> void:
 func fresh() -> void:
 	scr.start(Ctl.sample_setup(7), {"record": {}}); await frames(); list = hud.damage
 
-# an arrow says how the units did against this enemy, from what their hits came to, and agrees with the percentages of matchups.gd
-func arrows() -> void:
+# "Strong" or "Weak" says how the units did against this enemy, from what their hits came to, and agrees with the percentages of matchups.gd
+func marks() -> void:
 	var Match = load("res://godot/battle_ui/matchups.gd")
 	var hit := func(us: Dictionary, foe: Dictionary, back: bool) -> void:   # one blow between a unit of a fresh fight's first building and an enemy
 		var b = ctl.side().placed[0]; b.fit = [0.0, 0.0, 0.0, 0.0]
@@ -149,26 +149,27 @@ func arrows() -> void:
 			hit.call(us, foe, back); again()
 			var m: float = Match.holds(us, foe) if back else Match.deals(us, foe)
 			var want := 0 if absf(m - 1.0) < 0.15 else (1 if m > 1 else -1)
-			var got: Array = row(0, name_).arrow
-			ok(got[0] == want, "%s, %s: the arrow says %s, the percentage %s" % [q, "taken" if back else "dealt", got, Match.words(m)])
+			var got: Array = row(0, name_).word
+			ok(got[0] == want, "%s, %s: the word says %s, the percentage %s" % [q, "taken" if back else "dealt", got, Match.words(m)])
 			ok(want == 0 or got[1].contains(Match.words(m).substr(1)), "and its tip the same number (%s, %s)" % [got[1], Match.words(m)])
-	ok(list.rows[1].all(func(r): return r.arrow[0] == 0), "none on the enemy's rows, where up would be bad news")
-	List.mode = 2; again(); ok(list.rows[0].all(func(r): return r.arrow[0] == 0), "none for healing")
+	ok(list.rows[1].all(func(r): return r.word[0] == 0), "none on the enemy's rows, where Strong would be bad news")
+	ok(List.WORDS[1] == "Strong" and List.WORDS[-1] == "Weak", "the words")
+	List.mode = 2; again(); ok(list.rows[0].all(func(r): return r.word[0] == 0), "none for healing")
 	List.mode = 0; again()
 	list._hits[0].mouse_entered.emit(); ok(hud.tip_txt.text.contains(GD.DEF.h_fire.unit.name) and hud.tip_txt.text.contains(name_), "the tip names the unit and its building"); list._hits[0].mouse_exited.emit()
 	# little damage says nothing yet; a new round starts over
-	ctl.side().placed[0].fit = [10.0, 5.0, 0.0, 0.0]; again(); ok(row(0, name_).arrow[0] == 0, "no arrow from one scratch")
+	ctl.side().placed[0].fit = [10.0, 5.0, 0.0, 0.0]; again(); ok(row(0, name_).word[0] == 0, "no word from one scratch")
 	# units that can't hit flyers, against an army that mostly flies
 	await fresh(); await fight(["o_earth"], ["o_storm"])
 	var grunts: String = GD.DEF.o_earth.name
 	for u in ctl.st.units: if u.side == 0: u.traits = {}
 	ctl.side().placed[0].fit = [500.0, 200.0, 0.0, 0.0]; again()
-	var a2: Array = row(0, grunts).arrow
-	ok(GD.DEF.o_storm.unit.kind == "flying" and a2 == [-1, "Can't hit flyers"], "grounded units against flyers: down, and why (%s)" % str(a2))
+	var a2: Array = row(0, grunts).word
+	ok(GD.DEF.o_storm.unit.kind == "flying" and a2 == [-1, "Can't hit flyers"], "grounded units against flyers: Weak, and why (%s)" % str(a2))
 	await fresh(); await fight(["h_fire"], ["o_storm"])
-	ok(row(0, name_).arrow[1] != "Can't hit flyers", "archers can")
+	ok(row(0, name_).word[1] != "Can't hit flyers", "archers can")
 	await fresh(); await fight(["h_fire", "h_fire", "o_earth", "e_earth"], ["o_storm", "e_earth", "u_earth"])
-	ok(row(0, GD.DEF.e_earth.name).arrow[0] == 0, "an aura has none")
+	ok(row(0, GD.DEF.e_earth.name).word[0] == 0, "an aura has none")
 
 func buttons() -> void:
 	List.mode = 0; again()
@@ -238,6 +239,8 @@ func sizes() -> void:
 				for j in i: ok(not h[i].get_rect().grow(-1).intersects(h[j].get_rect()), what + ": rows don't overlap")
 			var f: Font = UI.font("bold")
 			ok(f.get_height(UI.px(15.0 * UI.text_k * UI.boost)) <= h[0].size.y + UI.px(2), what + ": a number fits its row")
+			var room: float = list._row_rect(0, 0).size.x - h[0].size.y * 1.2 - f.get_string_size("+99,999", HORIZONTAL_ALIGNMENT_LEFT, -1, UI.fs(15.0, "bold")).x - list._word_w() - UI.px(11)
+			ok(room > 30.0, what + ": a bar still shows beside the biggest numbers and a word (%d)" % room)
 	root.size = Vector2i(1920, 1080); scr.set_access({}); await frames(); list = hud.damage
 
 func coop() -> void:

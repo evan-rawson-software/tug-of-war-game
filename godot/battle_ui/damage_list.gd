@@ -5,11 +5,12 @@
 # healing. The numbers are this round's (Building.round_counts() in godot/sim/sim.gd).
 # While building it shows the last round's top rows at the right of the selected building, with that building framed.
 #
-# Arrows, on your own rows only: green up for units that are strong against this enemy, red down for weak ones. They come from what
+# Behind the number, on your own rows only: "Strong" in green for units that are strong against this enemy, "Weak" in red (Evan,
+# 2026-12-24: "Use the words", for the arrows that stood there: they read as "my damage fell"). The word comes from what
 # the units really did this round (Building.fit): what their hits came to with damage type against armor and element against
-# element, next to what they would have been without, the same sums as the percentages of matchups.gd. From STRONG on it shows. Down
-# too when half or more of the enemy's units fly and yours can't hit flyers. While damage taken is counted the arrow is about
-# holding up: green up for units that take less from this enemy. None for healing, auras, towers and bosses.
+# element, next to what they would have been without, the same sums as the percentages of matchups.gd. From STRONG on it shows. Weak
+# too when half or more of the enemy's units fly and yours can't hit flyers. While damage taken is counted the word is about
+# holding up: Strong for units that take less from this enemy. None for healing, auras, towers and bosses.
 #
 # Copies of a building share a row. A row goes dim once none of its units is left. The towers, the last boss and what no
 # building did (storm bolts, a Bone Colossus) get a row once they have done something. The rows are put in order at most once a
@@ -28,7 +29,8 @@ signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
 
 const MODES := ["Damage dealt", "Damage taken", "Healed"]
-const STRONG := 0.15       # an arrow from this much more or less
+const WORDS := {1: "Strong", -1: "Weak"}
+const STRONG := 0.15       # a word from this much more or less
 const ENOUGH := 25.0       # and from this much damage in the round: one hit says little
 const ROWS := 5            # lines. With that many buildings on a side the rows go two to a line, which leaves room for the tower's and the like
 const MOST := 7            # and lines at most, when even two columns of them aren't enough
@@ -41,11 +43,11 @@ var ctl
 var shots                  # model_shots.gd
 var last := false          # the last round, while building
 var pad := false
-var rows := [[], []]       # yours, theirs: [{key, name, n, def, icon, vals, all, dim, plus, mine, fit, grounded, arrow: [which way, why]}]
+var rows := [[], []]       # yours, theirs: [{key, name, n, def, icon, vals, all, dim, plus, mine, fit, grounded, word: [1 strong, -1 weak or 0 neither, why]}]
 var lines := ROWS
 var wide := false          # two rows to a line, on both sides, so their bars stay on one scale
 var _order := [{}, {}]     # key -> its place
-var _arrows := {}          # key -> its arrow, looked at again as the rows are put in order
+var _words := {}           # key -> its word, looked at again as the rows are put in order
 var _sorted := -SORT_EVERY
 var _whose := -1           # whose buildings are on the left: ctl.look, a partner's while you look at their base
 var _hits: Array = []      # the rows' own nodes
@@ -103,7 +105,7 @@ func prepare(c, sh) -> void:
 # sel: the building picked, when it is the last round's list
 func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 	ctl = c; shots = sh; pad = pad_mode; last = last_round
-	if ctl != null and _whose != ctl.look: _whose = ctl.look; _sorted = -SORT_EVERY; _arrows.clear()
+	if ctl != null and _whose != ctl.look: _whose = ctl.look; _sorted = -SORT_EVERY; _words.clear()
 	if ctl == null or ctl.st.is_empty(): return
 	var m := 0 if last else mode
 	var living := {}
@@ -121,13 +123,13 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 			o.clear()
 			for r in rows[i]: o[r.key] = o.size()
 			if i == 0:
-				_arrows.clear()
-				for r in rows[0]: _arrows[r.key] = _arrow(r, m)
+				_words.clear()
+				for r in rows[0]: _words[r.key] = _word(r, m)
 		else:   # a new row waits at the end for the next sorting
 			for r in rows[i]:
 				if not o.has(r.key): o[r.key] = o.size()
 			rows[i].sort_custom(func(a, b): return o[a.key] < o[b.key])
-	for r in rows[0]: r.arrow = _arrows.get(r.key, [0, ""])
+	for r in rows[0]: r.word = _words.get(r.key, [0, ""])
 	if last:
 		var all: Array = rows[0]
 		rows[0] = all.slice(0, LAST)
@@ -149,7 +151,7 @@ func fits_beside(c) -> bool:
 		and c.st.round > 1 and c.shown_side().placed.any(func(b): return b.round_counts()[0] > 0.0)
 
 # [1 up, -1 down or 0 none, what its tip says]
-func _arrow(r: Dictionary, m: int) -> Array:
+func _word(r: Dictionary, m: int) -> Array:
 	if r.def == null or r.plus or m == 2: return [0, ""]
 	if m == 0 and r.grounded and _flying() >= 0.5: return [-1, "Can't hit flyers"]
 	var even: float = r.fit[m * 2 + 1]
@@ -188,7 +190,7 @@ func _rows_of(i: int, living: Dictionary) -> Array:
 		var key: String = b.def.name
 		if not by.has(key):
 			by[key] = {"key": key, "name": key, "n": 0, "def": b.def, "icon": null, "fit": [0.0, 0.0, 0.0, 0.0],
-				"grounded": i == 0 and not aura and not Match.of_def(ctl, b.def, b).get("air", true), "arrow": [0, ""], "vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": not last, "plus": aura, "mine": false, "at": by.size()}
+				"grounded": i == 0 and not aura and not Match.of_def(ctl, b.def, b).get("air", true), "word": [0, ""], "vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": not last, "plus": aura, "mine": false, "at": by.size()}
 		_add(by[key], b, here or last)
 		if last and b.uid == ctl.sel_uid: by[key].mine = true
 	var first = ctl.st.sides[i]    # the tower and the last boss belong to each team's first side
@@ -211,7 +213,7 @@ func _add(r: Dictionary, b, here: bool) -> void:
 # a row that isn't a building's, once it has something to show
 func _extra(by: Dictionary, key: String, title: String, counts: Array, icon: Texture2D = null) -> void:
 	if counts[0].round_counts()[0 if last else mode] <= 0.0: return
-	by[key] = {"key": key, "name": title, "n": 0, "def": null, "icon": icon, "fit": [0.0, 0.0, 0.0, 0.0], "grounded": false, "arrow": [0, ""], "vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": false, "plus": false, "mine": false, "at": by.size()}
+	by[key] = {"key": key, "name": title, "n": 0, "def": null, "icon": icon, "fit": [0.0, 0.0, 0.0, 0.0], "grounded": false, "word": [0, ""], "vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": false, "plus": false, "mine": false, "at": by.size()}
 	for b in counts: _add(by[key], b, true)
 	by[key].n = 1
 
@@ -228,7 +230,9 @@ func _half(i: int) -> Rect2:
 	if last: return Rect2(0, top, size.x, size.y - top)
 	var w := size.x - _tab_px() - UI.px(14)
 	var gap := UI.px(26)
-	return Rect2(i * (w + gap) / 2.0, top, (w - gap) / 2.0, size.y - top)
+	var more := _word_w() * (2 if wide else 1) / 2.0   # yours have the words: so the bars are as long on both sides
+	var mine := (w - gap) / 2.0 + more
+	return Rect2(0.0 if i == 0 else mine + gap, top, mine if i == 0 else w - gap - mine, size.y - top)
 
 func _row_rect(i: int, k: int) -> Rect2:
 	var h := _half(i)
@@ -269,12 +273,12 @@ func _leave(h: Control) -> void:
 	if _over == h: _over = null
 	tip_over.emit(h)
 
-# a row's unit, its building, why it has an arrow and what it did in the whole battle
+# a row's unit, its building, why it is strong or weak and what it did in the whole battle
 func _tip(h: Control) -> String:
 	var r: Dictionary = h.get_meta("row")
 	var from: String = r.name + (" ×%d" % r.n if r.n > 1 else "")
 	var t := "[b][color=#f0cf85]%s[/color][/b]" % from if r.def == null or r.plus else "[b][color=#f0cf85]%s[/color][/b]   [color=#b8ad99]%s[/color]" % [r.def.unit.name, from]
-	if r.arrow[0]: t += "\n[color=#%s]%s[/color]" % [Match.colour(r.arrow[0] > 0).to_html(false), r.arrow[1]]
+	if r.word[0]: t += "\n[color=#%s]%s[/color]" % [Match.colour(r.word[0] > 0).to_html(false), r.word[1]]
 	t += "\n[color=#b8ad99]Whole battle[/color]   "
 	t += "%s %s" % [UI.img("s_dmg", 16), ("+" if r.plus else "") + ctl.fmt(r.all[0])]
 	if not r.plus:
@@ -322,7 +326,7 @@ func _draw_row(r: Dictionary, at: Rect2, share: float, m: int, f: Font, fs: int,
 		var sz: Vector2 = src.size * minf(box.size.x / src.size.x, box.size.y / src.size.y)
 		draw_texture_rect_region(pic, Rect2(box.position + (box.size - sz) / 2.0, sz), src, Color(Color.WHITE * (1.0 if r.def != null and r.def.get("unit") != null else 1.2), fade))
 	var x0 := box.end.x + UI.px(7)
-	var aw := _arrow_px(h) + UI.px(5) if side == 0 else 0.0   # the arrow's place, kept free so the bars stay on one scale
+	var aw := _word_w() if side == 0 else 0.0   # the word's place, kept free so the bars stay on one scale
 	var x1 := at.end.x - num - aw - UI.px(8 if last else 4)
 	var bh := minf(UI.px(17), h - UI.px(8))
 	var bar := Rect2(x0, at.position.y + (h - bh) / 2.0, x1 - x0, bh)
@@ -338,18 +342,20 @@ func _draw_row(r: Dictionary, at: Rect2, share: float, m: int, f: Font, fs: int,
 	var base := Vector2(x1 + UI.px(8), at.position.y + (h + f.get_ascent(fs) - f.get_descent(fs)) / 2.0)
 	draw_string_outline(f, base, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.px(4), Color(0.05, 0.03, 0.05, 0.9 * fade))
 	draw_string(f, base, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(P.TEXT, fade) if v > 0.0 else Color("#b8ad99", 0.7 * fade))
+	if side == 0 and r.word[0]:
+		var ws := _word_px()
+		var good: bool = r.word[0] > 0
+		var col := Match.edge_colour() if good else (Color("#ffb03a") if UI.colorblind else Color("#ff6a55"))
+		var wat := Vector2(at.end.x - aw + UI.px(5), at.position.y + (h + f.get_ascent(ws) - f.get_descent(ws)) / 2.0)
+		draw_string_outline(f, wat, WORDS[r.word[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, ws, UI.px(4), Color(0.05, 0.03, 0.05, 0.9 * fade))
+		draw_string(f, wat, WORDS[r.word[0]], HORIZONTAL_ALIGNMENT_LEFT, -1, ws, Color(col, maxf(fade, 0.65)))
 
-	if side == 0 and r.arrow[0]: _draw_arrow(Vector2(at.end.x - aw / 2.0 - UI.px(1), at.get_center().y), _arrow_px(h), r.arrow[0], fade)
+func _word_px() -> int: return UI.fs(14.0, "bold")
 
-func _arrow_px(h: float) -> float: return minf(UI.px(17), h * 0.62)
-
-func _draw_arrow(c: Vector2, px: float, way: int, fade: float) -> void:
-	var r := px / 2.0
-	var pts := PackedVector2Array()
-	for p in [Vector2(0, -1), Vector2(1, 0.05), Vector2(0.4, 0.05), Vector2(0.4, 1), Vector2(-0.4, 1), Vector2(-0.4, 0.05), Vector2(-1, 0.05)]: pts.append(c + p * Vector2(r * 0.92, r * way))
-	var ring := pts.duplicate(); ring.append(pts[0])
-	draw_polyline(ring, Color(0.05, 0.03, 0.05, 0.9 * fade), UI.px(4), true)
-	draw_colored_polygon(pts, Color(Match.edge_colour() if way > 0 else (Color("#ffb03a") if UI.colorblind else Color("#ff5a45")), maxf(fade, 0.6)))
+# the room the word takes
+func _word_w() -> float:
+	var f := UI.font("bold")
+	return UI.px(6) + WORDS.values().reduce(func(w, t): return maxf(w, f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, _word_px()).x), 0.0)
 
 # a tower in its team's colour, as on the crests by its life
 func _tower(b: Rect2, col: Color, fade: float) -> void:

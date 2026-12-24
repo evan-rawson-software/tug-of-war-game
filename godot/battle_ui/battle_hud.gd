@@ -994,7 +994,7 @@ func _damage_refresh() -> void:
 	damage.visible = fight or (_shown == "details" and damage.fits_beside(ctl))
 	if not damage.visible: return
 	damage.size_flags_horizontal = Control.SIZE_EXPAND_FILL if fight else Control.SIZE_FILL
-	damage.custom_minimum_size.x = 0.0 if fight else UI.px(DamageList.LAST_W)
+	damage.custom_minimum_size.x = 0.0 if fight else UI.px(DamageList.LAST_W + (36.0 if UI.small() else 0.0))   # (on a small screen the page has two lines of stats anyway)
 	damage.refresh(ctl, shots, pad_mode, not fight)
 
 # the tower's pick, of an element or a faction, as the card and its boxes show it: each choice with its name, icon, command and act
