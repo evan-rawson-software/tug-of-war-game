@@ -1,4 +1,4 @@
-# Aether on the screens: its tooltip, the counts on cards, sheets, relics and the Turncoat's Oath, the inventory, Run history, and the
+# Aether on the screens: its tooltip, the counts on cards, sheets, relics and the Turncoat's Oath, the deck, Run history, and the
 # battle's own text. The rules are in aether_test.gd. Needs --instant (all.gd gives it).
 extends "res://godot/tests/test.gd"
 

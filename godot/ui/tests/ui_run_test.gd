@@ -389,7 +389,7 @@ func tier_checks() -> void:
 	ok(main.screen.tier == 0, "and nothing else is open")
 	find_button(main.screen, "New run").pressed.emit(); await frames(3)
 	ok(main.screen_name == "start_shop" and Run.tierOf(main.run) == 0 and main.run.commander == "magra", "then the starting shop opens (%s)" % main.screen_name)
-	ok(int(main.run.crowns) == int(Run.commander(main.run).crowns) and main.run.pool.size() == 1, "with her building in the inventory and her own crowns")
+	ok(int(main.run.crowns) == int(Run.commander(main.run).crowns) and main.run.pool.size() == 1, "with her building in the deck and her own crowns")
 	ok(main.hud._tier.get_child_count() == 0, "a normal run shows no tier")
 	main.run.result = "won"; main.run.phase = "over"
 	main.go(); await frames(3)

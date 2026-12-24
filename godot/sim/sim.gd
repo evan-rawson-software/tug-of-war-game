@@ -934,7 +934,7 @@ static func canPlace(side: SideState, def: Dictionary, x: int, y: int, rot = 0) 
 static func placeCost(side: SideState, def: Dictionary) -> float:
 	return cost(side, def)
 
-# how many of each faction and element these buildings count for (the inventory's numbers come from here too). Copies of
+# how many of each faction and element these buildings count for (the deck's numbers come from here too). Copies of
 # a building count once for each tag, whatever they rolled (a retagged copy still counts for its own new tag); bonus: what
 # relics add. An Aether building isn't counted under its own name: each different one adds 1 to the element you have most of
 # without them, or to every element tied for most. With no other element there is nothing for it to add to
