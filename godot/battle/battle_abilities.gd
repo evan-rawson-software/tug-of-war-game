@@ -2,7 +2,7 @@
 # when each ability event ('ab' in st.fx) starts, what it draws while it lives (rings rolling out, beams, the harpoon's
 # rope, the breach shell's arc, the sniper's aim line), the unit's own ability move (battle_units.gd play_ability),
 # and the markers its statuses leave on units every frame (a howl's blue glow, consecrated gold, bristling glints,
-# burning, slowed frost, the head markers for challenged, marked, weakened and hexed, stunned stars).
+# burning, slowed frost, the head markers for challenged, marked, weakened and blinded, stunned stars).
 # The demo paints an icon atlas for some markers; here they are coloured glows and sparks from the same batches as the
 # other effects (a look choice of the port). Everything only reads the battle.
 extends RefCounted
@@ -14,8 +14,8 @@ const COL := {"fire": "#F28A3C", "frost": "#9FD8F5", "storm": "#D9C8FF", "earth"
 const T0 := {"spears": 0.35, "challenge": 0.5, "consecrate": 3.0, "howl": 0.6, "bristle": 2.0, "harpoon": 0.25, "breach": 0.45, "charge": 0.3,
 	"hook": 0.85, "hooked": 0.4, "spray": 0.3, "quake": 0.5, "pierce": 0.2, "execute": 0.3, "drain": 0.4, "mend": 0.35, "grave": 0.6, "harvest": 0.6,
 	"snipe": 0.25, "dive": 0.5, "gdive": 0.5, "fling": 0.5, "cinder": 0.5, "feast": 0.5, "stomp": 0.5,
-	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "wake": 0.9, "tremor": 0.7}
-const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail"]
+	"dig": 0.4, "surface": 0.5, "pounce": 0.35, "mob": 0.25, "trample": 0.5, "lockon": 0.25, "relay": 0.2, "reassemble": 0.6, "lure": 0.5, "meltdown": 0.6, "charged": 0.5, "song": 0.7, "snare": 0.35, "snap": 1.5, "wake": 0.9, "tremor": 0.7}
+const AT_TARGET := ["quake", "pierce", "execute", "drain", "grave", "harvest", "fling", "feast", "mob", "lockon", "relay", "embertrail", "snap"]
 
 var fx                     # battle_fx.gd
 var _st: Array = []        # [event, its points] per live event (matched by identity, like battle_fx's _seen)
@@ -117,9 +117,9 @@ func start(f: Dictionary, units) -> void:
 	if name == "pierce" and actor != null: s.col = Color(L.ECOL.get(actor.u.se, COL.storm))
 	_st.append([f, s])
 	# the unit's own move (Classic's `ability` action on the reworked seven, else its attack), and the HUD's portrait
-	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "wake", "hook"]:
+	if f.get("id") != null and name in ["spears", "challenge", "consecrate", "howl", "bristle", "harpoon", "breach", "feast", "stomp", "dig", "surface", "pounce", "trample", "reassemble", "lure", "meltdown", "song", "snare", "wake", "hook"]:
 		units.play_ability(int(f.id))
-	if f.get("id") != null: fx.ability_used.emit(int(f.id))
+	if f.get("id") != null and name != "snap": fx.ability_used.emit(int(f.id))
 	fx.heard.emit(name, s.a)
 	_burst(name, f, s, units)
 
@@ -241,6 +241,12 @@ func _burst(name: String, f: Dictionary, s: Dictionary, units) -> void:
 			fx.flash(A, Color("#ff8a3a"), 3, 0.3); fx.sparks(A, Color("#ffd27a"), 16, 6, 0.6, 0.12, -8, 1.2); fx.puffs(A + Vector3(0, 0.6, 0), Color("#e2ddd3"), 8, 0.8, 1.0, 1.0, 1.6, 0.55)
 		"charged":
 			fx.flash(A, Color("#fff3b0"), 1.8, 0.2); fx.sparks(A, Color("#8fe0e4"), 8, 3, 0.4, 0.08, 1, 0.8)
+		"snare":  # it comes down on the road (battle_snares.gd draws it)
+			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 5, 0.5, 0.5, 0.7, 0.3, 0.5); fx.sparks(Vector3(A.x, 0.3, A.z), _c("shadow"), 6, 2, 0.4, 0.08, -2, 0.8)
+		"snap":  # and shuts round its victim
+			fx.snares.snap(f)
+			fx.flash(Vector3(A.x, 0.7, A.z), Color("#f3ecff"), 2.0, 0.14); fx.sparks(Vector3(A.x, 0.5, A.z), Color("#fff1d8"), 14, 5, 0.35, 0.09, -9, 1.2)
+			fx.puffs(Vector3(A.x, 0.15, A.z), _c("dust"), 6, 0.6, 0.6, 0.9, 0.4, 0.55)
 		# the commanders' own units (Evan, 2026-12-23: "Build all 4")
 		"song":  # Tower song: the note leaves her; the rings and the falling light are drawn as it lives
 			fx.flash(A + Vector3(0, 0.9, 0), s.col, 1.7, 0.22); fx.sparks(A + Vector3(0, 0.9, 0), s.col, 7, 2.2, 0.6, 0.09, 2.0, 1.4)
@@ -568,13 +574,12 @@ func marks(st: Dictionary, units, sdt: float, t: float) -> void:
 			for i in 3:
 				var a := t * (2.0 if fx.calm else 5.0) + i / 3.0 * TAU
 				_glow(Vector3(r.x + cos(a) * 0.5 * size, top + 0.15 + sin(a * 2) * 0.05, r.z + sin(a) * 0.35 * size), 0.42, Color("#fff1a0"), 1.0)
-		# head markers side by side: challenged, marked, weakened, blinded, hexed
+		# head markers side by side: challenged, marked, weakened, blinded
 		var heads := []
 		if u.tauntT > 0: heads.append([Color("#9FD8F5"), u.tauntT])
 		if u.markT > 0: heads.append([Color("#ffb04a"), u.markT])
 		if u.weakT > 0: heads.append([Color("#b07cff"), u.weakT])
 		if u.blindT > 0: heads.append([Color("#8d8a9c"), u.blindT])
-		if u.hexT > 0: heads.append([Color("#d99cff"), u.hexT])
 		if heads.size():
 			var y := top + (0.95 if u.stunT > 0 else 0.75) + sin(t * 3 + ph) * 0.05
 			for i in heads.size():

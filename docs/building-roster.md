@@ -250,8 +250,8 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 100, damage 14 every 0.8s, range 2.5, speed 8.5.
-- Ability: Hex: enemies hit deal 10% less damage for 3 seconds.
-- Path A, Shadow step: Imps blink behind the enemy front line once the lines meet. Does not grow.
+- Ability: Snare: each Imp lays a snare a round. It hurts the first ground enemy to step in and holds it for 1.5 seconds. Up to 6 stay on the road.
+- Path A, Wide snares: A snare catches up to 3 enemies around it. Does not grow.
 - Path B, Soul feast: An Imp heals 20% of its health when an enemy dies near it. Grows 25% of 0.2 per level after 4.
 
 **Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 60 gold)

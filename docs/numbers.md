@@ -78,7 +78,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `packR`, `howlEvery`, `howlTime` | Howl's reach, wait and length. |
 | `bristleEvery`, `bristleTime` | Bristle's wait and length. |
 | `challengeEvery`, `challengeTime`, `challengeR` | Challenge's wait and length, and the reach it adds to the Knight's. |
-| `hexTime`, `quakeR`, `spearsKnock` | Hex's length, Quake's reach, how far Set spears knocks back. |
+| `quakeR`, `spearsKnock` | Quake's reach, how far Set spears knocks back. |
+| `snareNear`, `snareR`, `snareHold`, `snareGap`, `snareMax`, `snareWideR` | Snare: how near an enemy must be before an Imp lays it, how near one must step to spring it, the seconds it holds, how far apart a team's snares lie, how many each player has at most, and Wide snares' reach. A snare's damage is the Imp's damage times its `snare` trait. |
 | `zoneDps`, `zoneR` | Burning and poisoned ground: damage a second as a share of the unit's, and its reach. |
 | `harpoonEvery`, `breachEvery` | Every how many javelins at a flyer, and shells at the tower, is a special one. |
 | `feastR`, `stompR`, `stompEvery` | The Bone Colossus's feast and the Greater Demon's stomp: reach, and the stomp's wait. |

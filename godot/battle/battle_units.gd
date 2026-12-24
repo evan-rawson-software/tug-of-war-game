@@ -499,7 +499,7 @@ func update(st: Dictionary, sdt: float, alpha: float, ticked: bool, rdt := 0.0) 
 	_marks()
 
 # the battle moved unit u on by n ticks: its last two places. What its own speed can't explain (Set spears' knockback,
-# Shadow step, bodies pushed apart) happens in one tick in the rules; here it becomes a quick slide instead of a pop
+# bodies pushed apart) happens in one tick in the rules; here it becomes a quick slide instead of a pop
 func _moved(r: Rec, u, n: int) -> void:
 	var dp: float = u.pos - r.pos; var dl: float = u.lat - r.lat
 	r.pos = u.pos; r.lat = u.lat

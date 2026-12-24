@@ -32,7 +32,7 @@ const TRAIT := {
 	"harpoon": "Harpoon", "backline": "Targets the back line", "regen": "Regeneration", "bristle": "Bristle", "burn": "Burn", "chain1": "Chains to 1 extra enemy",
 	"towerDive": "Tower dive", "launch": "Flings goblins", "summonOnKill": "Kills rise as Skeletons", "harvest": "Soul harvest", "ramp": "Ramping damage",
 	"charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray",
-	"quake": "Quake", "howl": "Howl", "hex": "Hex", "spears": "Set spears", "challenge": "Challenge", "feast": "Bone feast", "stomp": "Brimstone stomp",
+	"quake": "Quake", "howl": "Howl", "snare": "Snare", "spears": "Set spears", "challenge": "Challenge", "feast": "Bone feast", "stomp": "Brimstone stomp",
 	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Lure", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
 }

@@ -1,7 +1,7 @@
 # Units never teleport, in the rules or on the screen (Evan, 2026-12-21: "I notice sometimes my units teleport
 # backwards"). First the rules, then the drawing:
 # 1. In every tick a unit moves no farther than its own speed allows, except by the displacements the rules intend (Set
-#    spears' knockback, Shadow step's blink forward, bodies pushing each other apart), and a dive is never undone.
+#    spears' knockback, bodies pushing each other apart), and a dive is never undone.
 # 2. battle_units.gd drawn at 60 frames a second, at 1x, 2x and 4x speed and with pauses: no unit's place ever pops (even
 #    those intended displacements are slid), none is drawn going back while the battle moves it forward, and a unit that
 #    stands still in the rules ends up drawn where the rules have it.
@@ -16,11 +16,11 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
 const DIVERS := ["e_frost", "de_earth"]
 # the most a unit may be drawn moving in one frame beyond its own speed, in lane metres: a slide's first frame takes
-# about a fifth of a knockback or a shove (more at 2x and 4x); a blink (a dash of up to the whole lane) is only checked going forward
+# about a fifth of a knockback or a shove (more at 2x and 4x)
 const POP := 0.25
 
 var bad := {}
-var count := {"drags": 0, "dives": 0, "back": 0, "blinks": 0, "knocks": 0, "ticks": 0, "frames": 0}
+var count := {"drags": 0, "dives": 0, "back": 0, "knocks": 0, "ticks": 0, "frames": 0}
 var worst := 0.0
 
 func fail(what: String, name: String, where: String, by: float) -> void:
@@ -47,7 +47,7 @@ func rules(seed_value: int) -> void:
 			var was := {}
 			for u in st.units:
 				u.rad = 1e-9   # bodies almost without width don't push, so what is left is the unit's own move
-				was[u.id] = [u.pos, u.lat, u.stepped, u.holding, u.dugT > 0, u.dragT > 0]
+				was[u.id] = [u.pos, u.lat, u.holding, u.dugT > 0, u.dragT > 0]
 			var old: Array = st.fx.duplicate()
 			Sim.tick(st, dt)
 			count.ticks += 1
@@ -63,20 +63,17 @@ func rules(seed_value: int) -> void:
 			for u in st.units:
 				var w = was.get(u.id)
 				if w == null: continue
-				var own: float = u.spd * float(GD.CFG.swiftness) * dt + 1e-6
+				var own: float = u.spd * float(GD.CFG.swiftness4) * dt + 1e-6
 				var dp: float = (u.pos - w[0]) * (1 if u.side == 0 else -1)
 				var dl: float = u.lat - w[1]
-				if w[3] and dp < -1e-6: count.back += 1
+				if w[2] and dp < -1e-6: count.back += 1
 				if u.holding and dived.has(u.id): fail("waits again after its dive began", u.name, where, 0)
 				var d := sqrt(dp * dp + dl * dl)
 				if d <= own: continue
-				if w[4] and dp > 0: continue   # Tunnel: carried forward under the ground, unseen
-				if w[5] and u.dragged == st.round:   # Chain hook: dragged along, in even steps
+				if w[3] and dp > 0: continue   # Tunnel: carried forward under the ground, unseen
+				if w[4] and u.dragged == st.round:   # Chain hook: dragged along, in even steps
 					if d > (float(GD.CFG.hookR) + 8.0) / float(GD.CFG.hookTime) * dt: fail("dragged too fast", u.name, where, d)
 					count.drags += 1
-					continue
-				if u.stepped and not w[2] and dp > 0:
-					count.blinks += 1
 					continue
 				var hits: int = spears.filter(func(f): return f.s != u.side and absf(f.b.pos - u.pos) <= own + knock).size()
 				if hits and dp < 0 and d <= own + hits * knock:
@@ -117,7 +114,7 @@ func drawing(seed_value: int, view) -> void:
 			var sdt := 0.0 if vclock < 0 else clampf(vc - vclock, 0.0, 0.5)
 			vclock = vc
 			var was := {}
-			for r in view.recs.values(): was[r.id] = [r.x, r.z, r.u.pos, r.age, r.u.stepped or r.u.dugT > 0]
+			for r in view.recs.values(): was[r.id] = [r.x, r.z, r.u.pos, r.age, r.u.dugT > 0]
 			var pos0 := {}
 			view.update(st, sdt, alpha, ticked)
 			count.frames += 1
@@ -127,8 +124,8 @@ func drawing(seed_value: int, view) -> void:
 				if w == null or r.dying >= 0 or r.age < 0.3: continue   # still popping in: a crowd sent out together spreads
 				var dx: float = (r.x - w[0]) / L.SX * (1 if r.side == 0 else -1)
 				var dz: float = (r.z - w[1]) / L.SZ
-				var d: float = sqrt(dx * dx + dz * dz) - r.u.spd * float(GD.CFG.swiftness) * maxf(frame * speed, dt)
-				if (r.u.stepped or r.u.dugT > 0 or w[4]) and dx > -0.05: continue
+				var d: float = sqrt(dx * dx + dz * dz) - r.u.spd * float(GD.CFG.swiftness4) * maxf(frame * speed, dt)
+				if (r.u.dugT > 0 or w[4]) and dx > -0.05: continue
 				if r.u.dragOn: hauled[r.id] = st.t
 				if st.t - hauled.get(r.id, -9.0) < dt * 2.1 + frame * speed: continue   # Chain hook: it goes a metre and a half a tick, evenly
 				worst = maxf(worst, d)
@@ -186,7 +183,7 @@ func _run() -> void:
 	for k in ["dives", "back", "knocks"]:
 		if count[k] == 0 and n > 0: bad[k] = true; print("the battles never showed: ", k)
 	if bad.is_empty():
-		print("unit motion: %d battles, %d ticks, no teleports; %d dives, none undone; %d ticks of falling back, %d knockbacks, %d blinks" % [n, count.ticks, count.dives, count.back, count.knocks, count.blinks])
+		print("unit motion: %d battles, %d ticks, no teleports; %d dives, none undone; %d ticks of falling back, %d knockbacks" % [n, count.ticks, count.dives, count.back, count.knocks])
 		print("drawing: %d battles, %d frames, no pops (largest step past a unit's own speed %.2f m)" % [m, count.frames, worst])
 	else: print("unit motion: FAILED")
 	quit(0 if bad.is_empty() else 1)

@@ -54,8 +54,17 @@ The commanders' own (Evan, 2026-12-23: "Build all 4"; bodies marked * play their
 - 'wake'*     a Stone Titan steps out of the Cradle. pos/lat = it, n = which Titan this is, from 1 (u.nth too: each is drawn 5% bigger, up
   to 20%). Dust, flying stone, a crater, and the picture shakes a little (never with Calm effects). t 0.9
 - 'tremor'    Last tremor: a Titan fell and stuns the enemies round it. pos/lat = it, r. t 0.7
+The Shade Imp's (Evan, 2026-12-23: "The hook and imp snares"; bodies marked * play their `ability` move):
+- 'snare'*    an Imp lays a snare where it stands. pos/lat = the Imp. t 0.35
+- 'snap'      a snare shuts on an enemy, one entry for each it catches. pos/lat = the enemy, on = its id, b = where the snare lay, id = the Imp
+  that laid it (it may be dead). t = how long it holds (0.35 for one it hurts but can't hold)
 'harpoon' and 'breach' also have air = how long that shot flies.
 The other fx kinds: 'shot', 'tshot', 'zap', 'bolt', 'burst'.
+
+## Snares
+st.snares, oldest first, each `{by: the Imp, owner, foe: the team that can step in, pos, lat, dmg, wide}`. They stay from round to round and
+while you build, until one is sprung or its owner lays one over `CFG.snareMax`. `godot/battle/battle_snares.gd` draws them: iron jaws lying open
+round a plate in the side's colour (yours round, the enemy's a cross), shut round whoever is caught. They are not on the minimap.
 
 ## Shots
 Since 2026-12-23 a shot does nothing until it strikes, and events that come with the hit ('pierce', 'grave', 'zap', 'fling' and so on) come then.
@@ -74,7 +83,6 @@ Since 2026-12-23 a shot does nothing until it strikes, and events that come with
 - u.melt          a Furnace Golem in Meltdown: glowing and smoking until it dies
 - u.lockN         a Coldsteel Sentry's lock, 0 .. 10: teal glow growing
 - u.reborn        a Cobblekin that rose: drawn 15% bigger
-- u.hexT > 0      Shade Imp Hex: violet hex glyph
 - u.stunT > 0     stunned: circling stars
 - u.frozenT > 0   frozen: the unit holds its pose under an icy tint
 - u.tauntT > 0    challenged by a Winterguard Knight: small shield icon over it (u.tauntBy = the Knight)
