@@ -418,6 +418,7 @@ class SideState:
 	var idx: int
 	var team: int
 	var strip: int = -1      # the strip of a split lane its units go to, where their building has none of its own (-1: any, by chance)
+	var lean: int = 0        # The Riven Road: the road the enemy leans on now (pickRoads)
 	var gold: float
 	var mine: int = 0
 	var towerLvl: int = 0
@@ -3656,8 +3657,8 @@ static func roadPower(st: Dictionary, team: int, but = null) -> Array:
 	return out
 
 # Which road each of a side's buildings takes, by one of these plans:
-#   press   the enemy's: two thirds of what he has on the road you guard least. He chooses as the round ends, before you do, so his roads
-#           are on show while you pick yours
+#   press   the enemy's: he sends two thirds (riven.share) down the road you guard least, and looks again every second round (riven.hold).
+#           He chooses as the round ends, before you do, so his roads are on show while you pick yours
 #   match   the test player's, and for a co-op player who left: shares his army out as the enemy has
 #   even, one   half on each, all on one: to compare with (smart_bot.gd, `road`)
 # Fought on 389 mid-run bosses saved from runs, a test player who matches wins 86%, one who splits evenly 80%, one who sends all down one road 52%
@@ -3667,10 +3668,13 @@ static func pickRoads(st: Dictionary, si: int, plan: String) -> void:
 	var all: float = foe[0] + foe[1]
 	var share := 0.5   # the High Road's
 	match plan:
-		"press": share = 0.67 if foe[0] < foe[1] or (foe[0] == foe[1] and int(orf(st.enemy.get("seed"), 1.0)) % 2 == 0) else 0.33
+		"press":
+			if (st.round - 1) % int(st.twists.riven.hold) == 0:
+				side.lean = 1 if foe[1] < foe[0] or (foe[0] == foe[1] and int(orf(st.enemy.get("seed"), 1.0)) % 2 == 1) else 0
+			share = float(st.twists.riven.share) if side.lean == 0 else 1 - float(st.twists.riven.share)
 		"match": share = foe[0] / all if all > 0 else 0.5
 		"one": share = 1.0
-	var mine := roadPower(st, side.team, side)
+	var mine := roadPower(st, side.team, side) if plan != "press" else [0.0, 0.0]
 	var total: float = mine[0] + mine[1]
 	var l := []
 	for b in side.placed:
