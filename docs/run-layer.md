@@ -280,6 +280,7 @@ Stronger enemies for teams of three and four (2026-12-24), measured again on the
 | 4 | 13% | 47% (±12) | 13.7 | 72 |
 
 - With four, 10% left 58% of 48 won and 15% gave 41% of 66.
+- With the deck of 8 and 6% for teams of two (2026-12-24, 72 runs each, ±12): two won 50% (12.8 rounds a battle), three 49% (13.2) and four 51% (14.4). Two without the 6% won 65% of 100 (`docs/deck.md`). A few battles never end: 3, 4 and 9 of them were still going at round 60, where the test stops.
 - More gold for the enemy instead (10 a round for each base) hardly lowered the wins, 71% of 24 with three and with four, and made battles about 1.5 rounds longer (measured before those changes).
 
 The Sundered Field (2026-12-24, on the version with 6% for two and the deck of 8): the same battle played twice by the same test team, once on the plain lane and once split with enemies 8% stronger.
