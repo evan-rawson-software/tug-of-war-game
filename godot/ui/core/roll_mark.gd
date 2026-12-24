@@ -14,7 +14,6 @@ const COLS := [Color("#d8453a"), Color("#8f8f96"), Color("#f4f1e6"), Color("#4fb
 # the same on parchment, for the rolled numbers of a stat sheet (white, an average roll, is plain ink)
 const INK := [Color("#b3261e"), Color("#6f6a66"), Color("#3a2a1c"), Color("#2c7a2a"), Color("#1f5fbf"), Color("#b85200"), Color("#b85200")]
 const HOLO := 6
-const WORDS := ["red", "grey", "white", "green", "blue", "orange", "holographic"]
 
 var rank := 2
 var pip := 8.0

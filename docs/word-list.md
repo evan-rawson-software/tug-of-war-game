@@ -28,7 +28,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | adjacent | tiles that share a side | touching, next to, beside |
 | units from adjacent buildings | who an aura helps | touching spawners' units |
 | upgrade, level (`Lv 3`) | in battle | temper, strengthen, head start |
-| reroll for better stats | an upgrade between battles. The card says the colour: "Rerolls to orange or better" | starts at Lv 2, temper |
+| reroll for better stats | an upgrade between battles. The card says the roll: "Rerolls to Great or better", in its colour | starts at Lv 2, temper |
 | starts battles at Lv 2 | Ser Odrane's buildings, only | arrives a level higher |
 | unlock | tiles that open during a battle | open |
 | gold | earned and spent in a battle | |
