@@ -157,6 +157,35 @@ func _screens() -> void:
 	await process_frame
 	b = s._side.find_child("Tag_Aether", true, false)
 	ok(said(b) == ["3 → 2"] and "→" in words(s._side), "and what is lost: %s" % [said(b)])
+	# the Hollow Star: a building before and after, what it will count for, the bonus that switches on, and the price
+	var was: Array = r.pool
+	r.pool = [own("h_fire"), own("d_fire"), own("u_frost"), own("o_earth", null, [15, 10]), own("b_fire", A)]
+	r.crowns = 200.0; r.eventsMet = []
+	r.event = Run.eventFor(r, {"kind": "star", "title": GD.RUN.STAR.name})
+	main.go()
+	await process_frame
+	s = main.screen
+	ok(s._shelf.items.size() == 4 and s._keys == r.pool.slice(0, 4).map(func(e): return e.key), "all but the one that is Aether already")
+	ok(str(int(GD.RUN.STAR.price)) in s._ok.text and not s._ok.disabled, "the price is on the button: " + s._ok.text)
+	s._shelf.select(3, true)
+	await process_frame
+	await process_frame
+	var box: Control = s._shelf.inspector
+	var both: Control = nodes(box).filter(func(n): return n.name == "BeforeAfter")[0]
+	var tip: Array = both.get_children().filter(func(n): return "strong against" in n.tooltip_text).map(func(n): return n.tooltip_text)
+	ok(tip.size() == 2 and "Earth" in tip[0] and "Aether" in tip[1] and "counts as Fire" in tip[1], "Earth before, Aether after: %s" % [tip])
+	ok(nodes(both).filter(func(n): return n.name == "AetherSky").size() == 1, "one of the two pictures has the sky")
+	ok(said(box) == ["Fire 3 → 4", "Earth 1 → 0"], "the counts that move: %s" % [said(box)])
+	ok(nodes(box).any(func(n): return n is RichTextLabel and n.text.contains("whole army")), "and the bonus at 4")
+	s._shelf.select(0, true)
+	await process_frame
+	await process_frame
+	ok(said(box) == ["Fire 3", "Frost 1 → 3", "Earth 1 → 3"], "one of two Fire ties it with the others, and two Aether count for each: %s" % [said(box)])
+	r.crowns = 0.0
+	main.go()
+	await process_frame
+	ok(main.screen._ok.disabled, "without the crowns it can only be left")
+	r.pool = was
 	r.event = null
 
 func _history() -> void:

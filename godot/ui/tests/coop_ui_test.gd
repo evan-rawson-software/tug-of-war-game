@@ -94,7 +94,7 @@ func _together(how: String, port: int) -> int:
 	check.call(await until.call(func(): return main.screen_name == "map" and not main.busy), "the map shows")
 	if host and not split:   # the headings in the middle of the screen stay clear of the team strip (drawn from copies of this view)
 		var real: Dictionary = main.run
-		for what in [{"phase": "camp"}, {"phase": "event", "event": {"kind": "bargain", "id": "duel", "title": "The Glass Duel"}}]:
+		for what in [{"phase": "camp"}, {"phase": "event", "event": {"kind": "bargain", "id": "duel", "title": "The Glass Duel"}}, {"phase": "event", "event": {"kind": "star", "title": "The Hollow Star", "price": 60}}]:
 			main.run = real.merged(what, true)
 			main.show_screen(what.phase, {}, true); await frames(3)
 			var over: Array = main.screen.find_children("*", "TextureRect", true, false).filter(func(x): return x.is_visible_in_tree() and x.get_global_rect().intersects(main.team_strip.get_global_rect()))
@@ -451,6 +451,7 @@ func _play() -> void:
 			"event":
 				var s = main.screen
 				if run.event.kind == "upgrade" and s._shelf: s._shelf.activated.emit(0)
+				elif run.event.kind == "star": s._ok.pressed.emit()
 				else: find_button(s, "Leave").pressed.emit()
 				await _settle()
 			"anvil":

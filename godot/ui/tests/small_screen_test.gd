@@ -139,6 +139,8 @@ func run_screens() -> void:
 	main.run.event = {"kind": "retag", "title": "Banner of Many Colours", "text": "Choose one building in your pool and change either its faction or its element to a tag you choose.", "keys": main.run.pool.map(func(e): return e.key)}
 	main.run.phase = "event"; main.go(); await look("an event")
 	main.screen._set_pick({"key": main.run.pool[1].key, "axis": "element", "tag": "Storm"}); await look("an event's pick")
+	main.run.event = Run.eventFor(main.run, {"kind": "star", "title": Run.GD.RUN.STAR.name})
+	main.go(); await look("the Hollow Star")
 	main.run.phase = "upgrade"; main.go(); await look("the anvil")
 	main.run.phase = "camp"; main.go(); await look("the camp")
 	main.run.pool[0].head = 2

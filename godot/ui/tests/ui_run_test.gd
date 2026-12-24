@@ -316,6 +316,14 @@ func play_run(r: int) -> void:
 				elif ev.kind == "upgrade":
 					if s._shelf: s._shelf.activated.emit(0)
 					else: find_button(s, "Leave").pressed.emit()
+				elif ev.kind == "star":
+					var turn: Button = s._ok
+					ok(not turn.disabled and s._keys.size() > 0, "the Hollow Star can be paid for")
+					s._shelf.select(rng.randi_range(0, s._keys.size() - 1), true); await frames(2)
+					var key: String = s._keys[s._shelf.sel]
+					var had := float(run.crowns)
+					turn.pressed.emit(); await frames(2)
+					ok(main.run.phase == "map" and Run.entry(main.run, key).element == GD.AETHER and float(main.run.crowns) == had - float(ev.price), "the building turns to Aether for its price")
 				else:
 					var p = run.pool.filter(func(e): return e.id != "c_spire")[0]   # its element is the tower's
 					s._set_pick({"key": p.key, "axis": "element", "tag": null}); await frames(2)
@@ -917,6 +925,7 @@ func pad_screen(name: String) -> Control:
 			"smith": run.phase = "event"; run.event = {"kind": "upgrade", "title": "Smith", "text": "", "keys": Run.upgradable(run)}
 			"tag": run.phase = "event"; run.event = {"id": "banner", "kind": "retag", "title": "Banner", "text": ""}
 			"oath": run.phase = "event"; run.event = {"kind": "bargain", "id": "oath", "title": "Oath"}
+			"star": run.phase = "event"; run.event = Run.eventFor(run, {"kind": "star", "title": "Star"})
 		main.go(); await frames(3)
 		if name == "camp_upgrade": main.show_screen("camp", {"upgrade": true}, true); await frames(3)
 	return main.screen
@@ -1012,6 +1021,20 @@ func pad_picks() -> void:
 		var before: Array = main.run.pool.filter(but_spire).map(func(e): return "Frost" if e.key == k else e.element)
 		await pad(JOY_BUTTON_START); await frames(2)
 		ok(main.run.pool.filter(but_spire).map(func(e): return e.element) == before, "pad: Menu changes the one chosen, and no other")
+	# the Hollow Star: the card reached is the one it turns; a second press only goes to the button, since it costs crowns
+	var st := await pad_screen("star")
+	ok(focus() == st._shelf.tile(0) and not st._ok.disabled, "pad: the star starts on the first card")
+	for i in 2: await pad(JOY_BUTTON_DPAD_RIGHT)
+	ok(st._shelf.sel == 2, "pad: a card shows as it is reached")
+	await pad(JOY_BUTTON_A); await frames(1)
+	ok(main.run.phase == "event" and focus() == st._ok and st._shelf.sel == 2, "pad: A goes on to the button (%s)" % focus())
+	var tk: String = st._keys[2]
+	main.show_screen("event"); await frames(3); st = main.screen   # drawn again in place, as in co-op
+	ok(st._keys[st._shelf.sel] == tk and focus() == st._ok, "drawn again in place it keeps the card (%d) and the button (%s)" % [st._shelf.sel, focus()])
+	var cr := float(main.run.crowns)
+	var pr := float(main.run.event.price)
+	await pad(JOY_BUTTON_A); await frames(2)
+	ok(main.run.phase == "map" and main.run.pool.filter(func(e): return e.element == GD.AETHER).map(func(e): return e.key) == [tk] and float(main.run.crowns) == cr - pr, "pad: and that one turns, for its price")
 	# a ware, then down onto the deck: the sheet is about the card under the focus again
 	var s := await pad_screen("shop")
 	s.deck.tile(1).grab_focus(); await frames(1)
@@ -1024,7 +1047,7 @@ func pad_picks() -> void:
 
 # B goes back where a button wears its badge, and nowhere gives up what a stop offers
 func pad_back() -> void:
-	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "camp", "camp_upgrade", "anvil", "smith", "tag", "oath", "history", "retune"]:
+	for name in ["title", "commander", "start_shop", "map", "offer", "prize", "shop", "camp", "camp_upgrade", "anvil", "smith", "tag", "oath", "star", "history", "retune"]:
 		var s: Control
 		if name in ["history", "retune"]:
 			s = await pad_screen("title" if name == "history" else "shop")
