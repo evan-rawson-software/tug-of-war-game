@@ -183,9 +183,10 @@ func _buy(i: int) -> void:
 		return
 	if Run.buyBlock(main.run, i) == "full" and main.run.phase == "shop":
 		var id: String = it.id
+		var m := main   # the window outlives this screen when a partner's step draws it again
 		main.show_pool({"def": Run.offerDef(id, it.get("roll")), "title": main.pool_title(), "level": main.starts_at(), "price": it.price, "act": "shopBuy", "args": [i], "still": func():
-			var sh = main.run.get("shop")
-			return main.run.phase == "shop" and sh != null and i < sh.items.size() and sh.items[i].id == id and Run.buyBlock(main.run, i) == "full"})
+			var sh = m.run.get("shop")
+			return m.run.phase == "shop" and sh != null and i < sh.items.size() and sh.items[i].id == id and Run.buyBlock(m.run, i) == "full"})
 	else: main.run_act("shopBuy", [i])
 
 func default_focus() -> Control:

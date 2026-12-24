@@ -100,7 +100,7 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 
 func _take_prize(i: int) -> void:
 	var p: Dictionary = main.run.offer.prize[i]
-	_take_as("prize", i, Run.defFor(p), p, func(): return main.run.phase == "reward" and main.run.offer != null and main.run.offer.get("prize") != null and i < main.run.offer.prize.size() and Run.defFor(main.run.offer.prize[i]) == Run.defFor(p))
+	_take_as("prize", i, Run.defFor(p), p)
 
 func _back_to_map() -> void:
 	main.run.phase = "map"
@@ -123,16 +123,19 @@ func _take_btn(text: String, fn: Callable) -> Button:
 	return b
 
 func _take_building(i: int) -> void:
-	var o: Dictionary = main.run.offer
-	var id: String = o.buildings[i]
-	_take_as("building", i, _items[i].def, null, func(): return main.run.phase == "reward" and main.run.offer != null and main.run.offer.get("prize") == null and main.run.offer.buildings.size() > i and main.run.offer.buildings[i] == id)
+	_take_as("building", i, _items[i].def, null)
 
 # with a full deck one of yours goes for it (deck_window.gd)
 func _take_word() -> String: return "Swap one out" if Run.deckFull(main.run) else "Take"
-func _take_as(what: String, i: int, d: Dictionary, e, still: Callable) -> void:
+func _take_as(what: String, i: int, d: Dictionary, e) -> void:
 	if not Run.deckFull(main.run):
 		_pick(what, i)
 		return
+	var m := main   # the window outlives this screen when a partner's step draws it again
+	var still := func():
+		var o = m.run.get("offer")
+		if m.run.phase != "reward" or o == null or (o.get("prize") != null) != (what == "prize"): return false
+		return o.prize.size() > i and Run.defFor(o.prize[i]).id == d.id if what == "prize" else o.buildings.size() > i and o.buildings[i] == Run.Sim.base_id(d)
 	var t := {"def": d, "title": main.pool_title(e), "level": main.starts_at(e), "price": 0, "act": "pick", "args": [what, i], "still": still}
 	if what == "building" and main.run.offer.get("canSkip", false): t.skip = main.run.offer.skipValue
 	main.show_pool(t)
