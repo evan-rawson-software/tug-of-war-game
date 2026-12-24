@@ -10,6 +10,12 @@
 # node(...) gives a Node3D "Trim" with one mesh of two surfaces at most: everything solid, everything of light. It is made
 # for the way the building is turned, so banners and signs always face the front of the board. Everything stays over the
 # building's own tiles. Meshes are cached per look.
+#
+# An Ink Legend building (docs/ink-legend.md) grows with its level itself, so it wears less, drawn as it is (ink(), further down):
+#   2  a gold kerb round the base                   6  they grow
+#   3  a broader one, gold points on its corners    7  one on the middle of every side too
+#   4  the path's standard                          8  three on every corner
+#   5  a crystal of the element on every corner     9  and gold blades all round: the base is a crown
 extends RefCounted
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
@@ -319,3 +325,148 @@ class Parts:
 		a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TEX_UV] = uv; a[Mesh.ARRAY_TEX_UV2] = uv2
 		m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 		if mat: m.surface_set_material(m.get_surface_count() - 1, mat)
+
+# ---------- Ink Legend ----------
+# the trim of an ink building as a mesh for its own material (Ink.material): the same flat colours, pen line and cast shadow. In the model's space,
+# y 0 the plinth's top, made for the way the building is turned, so that the standard faces the front. null when there is nothing to show
+static func ink(sh: Dictionary, rot: int, lv: int, path: String) -> ArrayMesh:
+	if lv < 2 and path == "": return null
+	rot = posmod(rot, 4)
+	var key := "ink %s|%d|%d|%s" % [sh.key, rot, mini(lv, 9), path]
+	if not _cache.has(key): _cache[key] = _ink_build(sh, rot, mini(lv, 9), path)
+	return _cache[key]
+
+# palette slots (tools/blender/ink/strokes.py PAL; 32: gold, whatever the building's rarity)
+const S_INK := 0
+const S_CLOTH := 3
+const S_FIELD := 13
+const S_GLOW := 8
+const S_MARK := 10
+const S_WOOD := 20
+const S_GOLD := 32
+const RIM := 0.497            # the plinth's edge, from a tile's middle
+
+static func _ink_build(sh: Dictionary, rot: int, lv: int, path: String) -> ArrayMesh:
+	var s := turned(sh, rot); var all := corners(s)
+	var P := Pen.new(); P.back = Basis(Vector3.UP, rot * PI / 2)
+	if lv >= 2:
+		var w := 0.075 if lv < 3 else 0.105; var h := 0.06 if lv < 3 else 0.085
+		for e in Shape.sides(s, 0.5 - RIM):
+			var o := Vector3(e[1].x, 0, e[1].y); var al := Vector3(e[1].y, 0, -e[1].x); var at := Shape.at(s, e[0])
+			# higher on its outer side, so that the camera sees its top
+			var cut := [o * RIM + Vector3(0, -0.02, 0), o * RIM + Vector3(0, h * 0.72, 0), o * (RIM - w * 0.42) + Vector3(0, h, 0), o * (RIM - w) + Vector3(0, -0.02, 0)]
+			P.solid(cut.map(func(q): return at + al * float(e[2]) + q), cut.map(func(q): return at + al * float(e[3]) + q), S_GOLD, 0.9)
+			var ln: float = float(e[3]) - float(e[2]); var mid := at + o * (RIM - w * 0.45) + al * (float(e[2]) + ln / 2)
+			if lv >= 7: _crystal(P, mid + Vector3(0, h * 0.6, 0), o, 0.19 if lv < 9 else 0.22, 0.05)
+			if lv >= 9:
+				var n := maxi(2, roundi(ln / 0.17))
+				for i in n:
+					if n % 2 == 1 and i == n / 2: continue
+					P.blade(at + o * (RIM - 0.03) + al * (float(e[2]) + ln * (i + 0.5) / n) + Vector3(0, h * 0.6, 0), Vector3.UP + o * 0.12, al, 0.15, 0.05, 0.022, S_GOLD, 0.8)
+	if lv >= 3:
+		for c in all:
+			var o := Vector3(c[1].x, 0, c[1].y); var foot: Vector3 = Shape.at(s, c[0]) + o * (RIM - 0.075)
+			P.spike(foot + Vector3(0, -0.02, 0), Vector3.UP, 0.105, 0.075, 0.13 if lv < 5 else 0.10, S_GOLD, 1.0)
+			if lv < 5: P.spike(foot + Vector3(0, 0.1, 0), Vector3.UP + o * 0.10, 0.055, 0.03, 0.17, S_GOLD, 0.9)
+			else:
+				var k: float = [0.21, 0.29, 0.29, 0.32, 0.38][lv - 5]
+				_crystal(P, foot + Vector3(0, 0.07, 0), o, k, 0.045 + k * 0.10)
+				if lv >= 8:
+					for d in [Vector3(o.x, 0, 0), Vector3(0, 0, o.z)]: _crystal(P, foot + Vector3(0, 0.05, 0) - d * 0.12, o - d * 1.6, k * 0.6, 0.045)
+	if path != "": _ink_standard(P, s, all, rot, path)
+	return P.mesh()
+
+# a splinter of the element, leaning out
+static func _crystal(P: Pen, at: Vector3, out: Vector3, tall: float, wide: float) -> void:
+	P.spike(at, Vector3.UP + out * 0.22, wide, tall * 0.34, tall, S_GLOW, 1.0)
+
+# the path's standard, bigger than life: a spear head for A, a round shield for B, over a rag in the team's colour
+static func _ink_standard(P: Pen, s: Dictionary, all: Array, rot: int, path: String) -> void:
+	var side := -1 if rot == 3 else 1          # (the unit at the door is on the right then)
+	var at := Shape.at(s, _far(s, all, Vector2i(side, 1))) + Vector3(0.37 * side, 0, 0.37)
+	P.spike(at + Vector3(0, -0.02, 0), Vector3.UP, 0.035, 0.03, 0.86, S_WOOD, 1.2, 5)
+	var b := Basis(Vector3.RIGHT, -0.45); var c := at + Vector3(0, 0.80, 0.03)
+	var X := func(x: float, y: float, z := 0.0) -> Vector3: return c + b * Vector3(x, y, z)
+	if path == "A":
+		P.plate([X.call(0, 0.66), X.call(0.14, 0.17), X.call(0.05, 0.03), X.call(-0.05, 0.03), X.call(-0.14, 0.17)], b.z, 0.06, S_GOLD, 1.5)
+		P.plate([X.call(0.23, 0.13), X.call(0.03, -0.09), X.call(-0.03, -0.09), X.call(-0.23, 0.13), X.call(0, 0.0)], b.z, 0.04, S_GOLD, 1.2)
+	else:
+		var rim := []; var inn := []
+		for i in 12: var d := Vector2.from_angle(TAU * i / 12); rim.append(X.call(d.x * 0.235, d.y * 0.235 + 0.13)); inn.append(X.call(d.x * 0.17, d.y * 0.17 + 0.13, 0.035))
+		P.plate(rim, b.z, 0.045, S_GOLD, 1.5)
+		P.plate(inn, b.z, 0.03, S_FIELD, 0.5)
+		P.plate([X.call(0, 0.27, 0.06), X.call(0.055, 0.13, 0.06), X.call(0, -0.01, 0.06), X.call(-0.055, 0.13, 0.06)], b.z, 0.035, S_GOLD, 0.7)
+	# the rag: it hangs below the sign and sways by its tails
+	for q in [[-0.115, -0.005, -0.44], [0.005, 0.115, -0.36]]:
+		P.cloth([X.call(q[0], -0.08, 0.03), X.call(q[1], -0.08, 0.03)], [X.call(q[0] * 1.15, -0.24, 0.045), X.call(q[1] * 1.15, -0.24, 0.045)], X.call((q[0] + q[1]) * 0.62, q[2], 0.05), b.z)
+
+# puts closed shapes together with what ink_building.gdshader reads: UV.x the slot, UV.y the pen line's weight, COLOR (light in corners, -, the part's own
+# number, how far along it is: down a cloth, up a flame), TANGENT its corners' smoothed normals, along which the pen line grows
+class Pen:
+	var back := Basis()       # from the board's space into the model's, which is turned
+	var v := PackedVector3Array(); var n := PackedVector3Array(); var t := PackedFloat32Array(); var c := PackedColorArray(); var uv := PackedVector2Array()
+	var parts := 0
+
+	# faces: flat polygons (their corners in a row) of a shape that bulges everywhere; way: which side is out, when it is flat. f: how far along a corner is
+	func shape(faces: Array, slot: int, line: float, f := Callable(), way := Vector3.ZERO) -> void:
+		var mid := Vector3.ZERO; var k := 0
+		for q in faces: for p in q: mid += p; k += 1
+		mid /= k; parts += 1
+		var soft := {}; var out := []
+		for q in faces:
+			var nn: Vector3 = (q[1] - q[0]).cross(q[2] - q[0]).normalized(); var m := Vector3.ZERO
+			for p in q: m += p / q.size()
+			if nn.dot(way if way != Vector3.ZERO else m - mid) < 0: nn = -nn
+			out.append(nn)
+			for p in q: var w: Vector3 = p.snappedf(0.0005); soft[w] = soft.get(w, Vector3.ZERO) + nn
+		for i in faces.size():
+			var q: Array = faces[i]; var nn: Vector3 = out[i]
+			for j in range(1, q.size() - 1):
+				var tri := [q[0], q[j], q[j + 1]]
+				if (tri[1] - tri[0]).cross(tri[2] - tri[0]).dot(nn) > 0: tri = [q[0], q[j + 1], q[j]]      # Godot's front faces wind clockwise
+				for p in tri:
+					var g: Vector3 = back * (soft[p.snappedf(0.0005)] as Vector3).normalized()
+					v.append(back * p); n.append(back * nn); t.append_array([g.x, g.y, g.z, 1.0])
+					c.append(Color(0.8, 0.0, fmod(parts * 0.381, 1.0), f.call(p) if f.is_valid() else 0.5)); uv.append(Vector2((slot + 0.5) / 32.0, line / 4.0))
+
+	# a bar between two outlines with as many corners
+	func solid(a: Array, b: Array, slot: int, line: float) -> void:
+		var faces := [a, b]
+		for i in a.size(): var j := (i + 1) % a.size(); faces.append([a[i], a[j], b[j], b[i]])
+		shape(faces, slot, line)
+
+	# a point: from a narrow foot out to its widest at `belly`, then to its tip
+	func spike(foot: Vector3, up: Vector3, wide: float, belly: float, tall: float, slot: int, line: float, sides := 4) -> void:
+		up = up.normalized(); var x := up.cross(Vector3(0.3, 0, 1)).normalized(); var z := x.cross(up); var lo := []; var hi := []; var tip := foot + up * tall
+		for i in sides:
+			var a := TAU * i / sides + 0.35; var d := x * cos(a) + z * sin(a)
+			lo.append(foot + d * wide * 0.72); hi.append(foot + d * wide + up * belly)
+		var faces := [lo]
+		for i in sides: var j := (i + 1) % sides; faces.append([lo[i], lo[j], hi[j], hi[i]]); faces.append([hi[i], hi[j], tip])
+		shape(faces, slot, line, func(p): return clampf((p - foot).dot(up) / tall, 0.0, 1.0))
+
+	# a flat blade with a ridge down both sides
+	func blade(foot: Vector3, up: Vector3, side: Vector3, tall: float, wide: float, thick: float, slot: int, line: float) -> void:
+		up = up.normalized(); var f := side.cross(up).normalized() * thick; var tip := foot + up * tall; var m := foot + up * tall * 0.35
+		var l := foot - side * wide; var r := foot + side * wide
+		shape([[l, m + f, tip], [m + f, r, tip], [l, foot + f, m + f], [foot + f, r, m + f], [r, m - f, tip], [m - f, l, tip], [r, foot - f, m - f], [foot - f, l, m - f], [l, foot + f, r, foot - f]], slot, line)
+
+	# an outline facing `front`, raised to a ridge in its middle on both sides
+	func plate(o: Array, front: Vector3, thick: float, slot: int, line: float) -> void:
+		var mid := Vector3.ZERO; var faces := []
+		for p in o: mid += p / o.size()
+		for i in o.size(): for k in [1.0, -1.0]: faces.append([o[i], o[(i + 1) % o.size()], mid + front * thick * k])
+		shape(faces, slot, line)
+
+	# a rag of one bend, from its bar over its middle to its point
+	func cloth(a: Array, m: Array, tip: Vector3, front: Vector3) -> void:
+		var top: Vector3 = (a[0] + a[1]) / 2; var ln := top.distance_to(tip); var f := func(p): return clampf(p.distance_to(top) / ln, 0.0, 1.0) * 0.9
+		for k in [0.004, -0.004]:
+			var d: Vector3 = front * k; shape([[a[0] + d, a[1] + d, m[1] + d, m[0] + d], [m[0] + d, m[1] + d, tip + d]], S_CLOTH, 0.8, f, front * k)
+
+	func mesh() -> ArrayMesh:
+		var a := []; a.resize(Mesh.ARRAY_MAX)
+		a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = n; a[Mesh.ARRAY_TANGENT] = t; a[Mesh.ARRAY_COLOR] = c; a[Mesh.ARRAY_TEX_UV] = uv
+		var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+		m.custom_aabb = m.get_aabb().grow(0.1)
+		return m

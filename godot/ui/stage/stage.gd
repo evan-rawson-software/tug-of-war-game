@@ -10,6 +10,7 @@ const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const MenuBattle := preload("res://godot/ui/stage/menu_battle.gd")
 
@@ -134,6 +135,7 @@ func hide_stage() -> void:
 # the stage's own environment and sun, or room for a battle's
 func _own_light(on: bool) -> void:
 	sun.visible = on
+	if on: Ink.tone(env)
 	if on and _we.get_parent() == null: add_child(_we)
 	elif not on and _we.get_parent() == self: remove_child(_we)
 
@@ -503,6 +505,30 @@ func _end(d: Dictionary) -> void:
 
 # a keep after its fall: the stump of its walls with broken merlons, its roof lying in the grass, rubble and smoke
 func _ruin(at: Vector3, T: Dictionary) -> void:
+	var W := Tower.look(3, Tower.FALLEN, T)
+	if W.art == "ink": _ruin_ink(at, W)
+	else: _ruin_kit(at, T)
+	# soft puffs that face the camera (solid balls read as hard dark discs: critic pass 12)
+	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 1)); gr.set_color(1, Color(1, 1, 1, 0))
+	var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
+	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(0.25, 0.22, 0.22, 0.6); sm.albedo_texture = gt
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	for i in 6:
+		var q := QuadMesh.new(); q.size = Vector2.ONE * (0.6 + i * 0.18) * 3.0
+		var m := MeshInstance3D.new(); m.mesh = q; m.material_override = sm
+		m.position = at + Vector3(0.3 + i * 0.25, 3.2 + i * 0.9, -0.2 - i * 0.3)
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_root.add_child(m)
+		_anim.append([m, "orbit", m.position, float(i)])
+
+# with Ink Legend it is the battle's own tower as it lies there after its fall (battle_tower.gd)
+func _ruin_ink(at: Vector3, W: Dictionary) -> void:
+	var xf := Transform3D(Basis.from_scale(Vector3.ONE * 1.1), at)
+	var m := MeshInstance3D.new(); m.name = "Ruin"; Tower.dress(m, W); m.transform = xf; _root.add_child(m)
+	for f in W.fires: _flames(xf * (f[0] as Vector3), float(f[1]))
+
+func _ruin_kit(at: Vector3, T: Dictionary) -> void:
 	var K := Kit.new(11)
 	var r: Callable = K.r
 	K.push(at)
@@ -524,19 +550,6 @@ func _ruin(at: Vector3, T: Dictionary) -> void:
 	_mesh(K)
 	_mesh(R)
 	_flames(at + Vector3(0.6, 2.2, 0.3), 0.8)
-	# soft puffs that face the camera (solid balls read as hard dark discs: critic pass 12)
-	var gr := Gradient.new(); gr.set_color(0, Color(1, 1, 1, 1)); gr.set_color(1, Color(1, 1, 1, 0))
-	var gt := GradientTexture2D.new(); gt.gradient = gr; gt.fill = GradientTexture2D.FILL_RADIAL; gt.fill_from = Vector2(0.5, 0.5); gt.fill_to = Vector2(1.0, 0.5)
-	var sm := StandardMaterial3D.new(); sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; sm.albedo_color = Color(0.25, 0.22, 0.22, 0.6); sm.albedo_texture = gt
-	sm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	for i in 6:
-		var q := QuadMesh.new(); q.size = Vector2.ONE * (0.6 + i * 0.18) * 3.0
-		var m := MeshInstance3D.new(); m.mesh = q; m.material_override = sm
-		m.position = at + Vector3(0.3 + i * 0.25, 3.2 + i * 0.9, -0.2 - i * 0.3)
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_root.add_child(m)
-		_anim.append([m, "orbit", m.position, float(i)])
 
 # CAMP: your camp at dusk, for Run history and the rest between screens
 func _camp(_d: Dictionary) -> void:

@@ -3,24 +3,32 @@
 # border with its corner posts, gate and the things lying beside it (one Blender model, tools/blender/v2/buildings/
 # base_court.py), and on each tile not opened yet something that is in the way (base_wild.py), gone when it opens; the
 # tiles that open next round are half cleared and staked out. In board space (base_board.gd), its foot on the ground.
+# With Ink Legend art all of it is ink (tools/blender/ink/base_ink.py, base_ground_ink.gdshader): the same places and sizes, one mesh
+# for the border, one for what lies on the closed tiles, one sheet of floor.
 extends Node3D
 
 const Kit := preload("res://godot/battle/battle_kit.gd")
 const Parts := preload("res://godot/battle_ui/bone_parts.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
 const SHADER := preload("res://godot/battle_ui/shaders/base_ground.gdshader")
+const Ink := preload("res://godot/ink/ink.gd")
+const INK_SHADER := preload("res://godot/battle_ui/shaders/base_ground_ink.gdshader")
+const INK := "res://assets/ink/base/base.glb"      # its groups of parts: base (the border), INK_KINDS, next, flag
 const DIR := "res://assets/buildings/v2/"
 const PAINT := "res://godot/battle_ui/textures/base/"
 const GLOW := "#ffb45a"
 const LOOK := "court"                    # Mason's Court (his pick of three, 2026-12-22)
 const KINDS := ["c0", "c1", "c2"]        # base_wild.py's bones
+const INK_KINDS := ["c0", "c1", "c2", "c3"]      # base_ink.py's groups
 
 static var _noise: Texture2D
 
 var gw := 7
 var gh := 7
 var top := 0.32
-var _mat: ShaderMaterial
+var _floor: MeshInstance3D
+var _mat: ShaderMaterial         # the painted floor
+var _ink_mat: ShaderMaterial     # the ink one
 var _state: Image
 var _state_tex: ImageTexture
 var _border: MeshInstance3D
@@ -29,7 +37,7 @@ var _key := ""
 
 func build(w: int, h: int, y: float, team_hex: String) -> void:
 	gw = w; gh = h; top = y
-	var g := MeshInstance3D.new(); g.name = "Ground"
+	var g := MeshInstance3D.new(); g.name = "Ground"; _floor = g
 	var pm := PlaneMesh.new(); pm.size = Vector2(gw + 0.5, gh + 0.5); g.mesh = pm
 	g.position.y = top - 0.015
 	g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -43,19 +51,43 @@ func build(w: int, h: int, y: float, team_hex: String) -> void:
 	_state = Image.create(gw + 2, gh + 2, false, Image.FORMAT_RG8); _state.fill(Color(1, 0, 0))
 	_state_tex = ImageTexture.create_from_image(_state)
 	_mat.set_shader_parameter("state", _state_tex)
-	g.material_override = _mat
+	_ink_mat = ShaderMaterial.new(); _ink_mat.shader = INK_SHADER
+	_ink_mat.set_shader_parameter("state", _state_tex); _ink_mat.set_shader_parameter("tiles", Vector2(gw, gh))
 	add_child(g)
 	_border = MeshInstance3D.new(); _border.name = "Border"; add_child(_border)
-	_border.mesh = Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)
 	_wild = MeshInstance3D.new(); _wild.name = "Wild"; add_child(_wild)
+	_dress(team_hex)
 
-# the battlefield it lies on (battle/lands/land.gd) may tone its floor
+static func inked() -> bool: return BM.art() == "ink" and ResourceLoader.exists(INK) and Ink.source(INK).groups.has("base")
+
+# the floor and the border in the art set in use
+func _dress(team_hex: String) -> void:
+	var ink := inked()
+	_floor.material_override = _ink_mat if ink else _mat
+	_border.material_override = _ink_for(team_hex, true) if ink else null
+	_border.mesh = Ink.mesh_of(Ink.source(INK), "base", func(g): return g == "base") if ink else Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)
+
+# the ink material of the border (with the shadows it throws on itself) or of loose pieces, in the colour the art set gives this side
+static func _ink_for(team_hex: String, border: bool) -> ShaderMaterial:
+	var S := Ink.source(INK)
+	var side := Ink.team_no(0 if team_hex == BM.TEAM[0] else 1, team_hex == BM.SAFE_FOE)
+	return Ink.material(S, side, "Fire", 2, 0, 1.0, Ink.sun_of(S) if border else [Ink._dark(), Vector4(0, 1, 0, 5)], 0 if border else 1)
+
+# the Mixed Ranks Pennant (base_board.gd), its foot at the origin; null without Ink Legend
+static func flag(team_hex: String) -> MeshInstance3D:
+	if not inked() or not Ink.source(INK).groups.has("flag"): return null
+	var m := MeshInstance3D.new(); m.mesh = Ink.mesh_of(Ink.source(INK), "flag", func(g): return g == "flag"); m.material_override = _ink_for(team_hex, false)
+	return m
+
+# the battlefield it lies on (battle/lands/land.gd) may tone its painted floor. The ink one needs none of it: like all of Ink Legend it
+# undoes the tone curve of the picture it is in, so its colours are the same on every battlefield
 func on_land(field) -> void:
 	if field.has_method("court"): field.court(_mat)
 
 # unlocked, cells: the side's own (tile -> anything); soon: the tiles that open next round
 func sync(unlocked: Dictionary, cells: Dictionary, soon: Dictionary, team_hex: String) -> void:
-	_border.mesh = Parts.mesh(DIR + "base_%s.glb" % LOOK, "all", func(_b): return true, team_hex, GLOW)
+	_dress(team_hex)
+	var ink := inked()
 	var key := ""
 	var parts := []
 	var r := Kit.rng(23)
@@ -67,11 +99,32 @@ func sync(unlocked: Dictionary, cells: Dictionary, soon: Dictionary, team_hex: S
 			_state.set_pixel(x + 1, y + 1, Color(open, 1.0 if cells.has(c) else 0.0, 0))
 			key += "o" if open == 1.0 else ("s" if open > 0 else "w")
 			if open == 1.0: continue
-			var kind: String = "next" if open > 0 else KINDS[int(a * 3) % 3]
+			var kind: String = "next" if open > 0 else (INK_KINDS[int(a * 4) % 4] if ink else KINDS[int(a * 3) % 3])
 			var xf := Transform3D(Basis(Vector3.UP, 0.0 if open > 0 else b * TAU), Vector3(x - (gw - 1) / 2.0, top - 0.02, y - (gh - 1) / 2.0))
-			BM._wb_parts(parts, {"parts": Parts.parts(DIR + "base_wild.glb", kind, func(n): return n == kind)}, xf, team_hex, GLOW)
+			if ink: parts.append([Ink.source(INK).groups.get(kind), xf])
+			else: BM._wb_parts(parts, {"parts": Parts.parts(DIR + "base_wild.glb", kind, func(n): return n == kind)}, xf, team_hex, GLOW)
 	_state_tex.update(_state)
-	key += team_hex
+	key += team_hex + ("ink" if ink else "")
 	if key == _key: return
 	_key = key
-	_wild.mesh = BM._bake(parts) if parts.size() else null
+	_wild.material_override = _ink_for(team_hex, false) if ink else null
+	_wild.mesh = null if parts.is_empty() else (_join(parts) if ink else BM._bake(parts))
+
+# groups of an Ink Legend model, each where it lies, as one mesh. parts: [[surface arrays or null, Transform3D]]
+static func _join(parts: Array) -> ArrayMesh:
+	var a := []; a.resize(Mesh.ARRAY_MAX)
+	a[Mesh.ARRAY_VERTEX] = PackedVector3Array(); a[Mesh.ARRAY_NORMAL] = PackedVector3Array(); a[Mesh.ARRAY_TANGENT] = PackedFloat32Array()
+	a[Mesh.ARRAY_COLOR] = PackedColorArray(); a[Mesh.ARRAY_TEX_UV] = PackedVector2Array()
+	var ix := PackedInt32Array()
+	for p in parts:
+		if p[0] == null: continue
+		var q: Array = p[0]; var xf: Transform3D = p[1]; var turn := Transform3D(xf.basis, Vector3.ZERO); var at: int = a[Mesh.ARRAY_VERTEX].size()
+		a[Mesh.ARRAY_VERTEX].append_array(xf * (q[Mesh.ARRAY_VERTEX] as PackedVector3Array)); a[Mesh.ARRAY_NORMAL].append_array(turn * (q[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+		var t: PackedFloat32Array = q[Mesh.ARRAY_TANGENT].duplicate()       # the way the pen line grows
+		for i in range(0, t.size(), 4): var v := xf.basis * Vector3(t[i], t[i + 1], t[i + 2]); t[i] = v.x; t[i + 1] = v.y; t[i + 2] = v.z
+		a[Mesh.ARRAY_TANGENT].append_array(t); a[Mesh.ARRAY_COLOR].append_array(q[Mesh.ARRAY_COLOR]); a[Mesh.ARRAY_TEX_UV].append_array(q[Mesh.ARRAY_TEX_UV])
+		for i in (q[Mesh.ARRAY_INDEX] as PackedInt32Array): ix.append(at + i)
+	if ix.is_empty(): return null
+	a[Mesh.ARRAY_INDEX] = ix
+	var m := ArrayMesh.new(); m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a); m.custom_aabb = m.get_aabb().grow(0.3)
+	return m

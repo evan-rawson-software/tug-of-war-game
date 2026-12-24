@@ -8,6 +8,8 @@ const L := preload("res://godot/battle/battle_lane.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const RING := preload("res://godot/battle/shaders/look_ring.gdshader")
 const MOTES := preload("res://godot/battle/shaders/look_motes.gdshader")
+const INK_RING := preload("res://godot/ink/shaders/ink_ring.gdshader")
+const INK_MOTES := preload("res://godot/ink/shaders/ink_motes.gdshader")
 
 const QUADS := 14                          # the most motes round one unit
 const COUNT := [0, 0, 4, 8, 13]            # motes by stage
@@ -91,6 +93,13 @@ func set_calm(on: bool) -> void:
 	_ring_mat.set_shader_parameter("motion", 0.0 if on else 1.0)
 	_mote_mat.set_shader_parameter("motion", 0.0 if on else 1.0)
 
+# the units are Ink Legend's: rings and motes are drawn as they are, in flat colour
+var ink := false
+func set_ink(on: bool) -> void:
+	if on == ink: return
+	ink = on
+	_ring_mat.shader = INK_RING if on else RING; _mote_mat.shader = INK_MOTES if on else MOTES
+
 func set_teams(a: Color, b: Color) -> void:
 	_ring_mat.set_shader_parameter("team0", a); _ring_mat.set_shader_parameter("team1", b)
 
@@ -113,7 +122,7 @@ func begin(recs: Dictionary) -> void:
 func mark(r, rr: float, top: float, fade: float) -> void:
 	var k: Looks.Look = r.look
 	# a top roll's gems don't thin out in a crowd: they are how you find it there
-	if k.made >= Looks.MASTER and fade > 0.0:
+	if k.made >= Looks.MASTER and fade > 0.0 and r.kind.ink == null:   # (an Ink Legend model wears its roll as a foil border)
 		var out := clampf((r.age - 0.15) / 0.5, 0.0, 1.0); out = 1.0 - pow(1.0 - out, 3.0)
 		var best := 1.0 if k.made == Looks.FLAWLESS else 0.0; var sd := float(r.id % 97) / 97.0
 		var high: float = top * r.kind.crown / r.kind.top

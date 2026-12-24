@@ -1,0 +1,73 @@
+{
+ "slug": "bonehurler",
+ "hit": 11,
+ "abilityHit": 20,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 29,
+  "ability": 38,
+  "die": 48
+ },
+ "tier": 1,
+ "element": "Earth",
+ "groups": {
+  "base": 17840,
+  "W_0": 224,
+  "E_Fire_0": 712,
+  "E_Fire_1": 936,
+  "E_Fire_2": 940,
+  "E_Frost_0": 688,
+  "E_Frost_1": 420,
+  "E_Frost_2": 400,
+  "E_Storm_0": 608,
+  "E_Storm_1": 1380,
+  "E_Storm_2": 588,
+  "E_Earth_0": 448,
+  "E_Earth_1": 880,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 648,
+  "E_Shadow_1": 852,
+  "E_Shadow_2": 920,
+  "E_Light_0": 852,
+  "E_Light_1": 916,
+  "E_Light_2": 920,
+  "E_Aether_0": 158,
+  "E_Aether_1": 212,
+  "E_Aether_2": 254
+ },
+ "top": 3.594,
+ "mounts": {},
+ "tris": [
+  18288,
+  19168,
+  19960
+ ],
+ "light": [
+  4128,
+  4328,
+  4508
+ ],
+ "palette": {
+  "own": [
+   "#cbb38c",
+   "#8b7160",
+   "#3b2b35"
+  ],
+  "ownD": [
+   "#7b6672",
+   "#4b3a4c",
+   "#1e1624"
+  ],
+  "bone": [
+   "#fbf1d4",
+   "#c0aa86",
+   "#5a4650"
+  ],
+  "stone": [
+   "#8f8a99",
+   "#5c566a",
+   "#2a2536"
+  ]
+ }
+}

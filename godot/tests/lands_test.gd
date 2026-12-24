@@ -1,5 +1,6 @@
 # Checks the battlefields: which one each stop gets (run/lands.gd), that a save and a co-op team get the same one, that a battle goes
-# the same way on any of them, and that each lies under the whole lane in every size of it (battle/lands/).
+# the same way on any of them, that each lies under the whole lane in every size of it (battle/lands/), and that Ink Legend's colours can
+# undo the light of each, in the battle and on its minimap (ink/ink.gd tone()).
 extends "res://godot/tests/test.gd"
 
 const Lands := preload("res://godot/run/lands.gd")
@@ -8,6 +9,12 @@ const Trace := preload("res://godot/tests/scripted.gd")
 const L := preload("res://godot/battle/battle_lane.gd")
 const View := preload("res://godot/battle/battle_view.tscn")
 const Board := preload("res://godot/battle_ui/base_board.gd")
+const Ink := preload("res://godot/ink/ink.gd")
+
+class Warnings extends Logger:
+	var n := 0
+	func _log_error(_f: String, _file: String, _line: int, _code: String, why: String, _notify: bool, type: int, _bt: Array[ScriptBacktrace]) -> void:
+		if type == ERROR_TYPE_WARNING and "Ink Legend" in why: n += 1
 
 func run() -> bool:
 	_map()
@@ -84,6 +91,7 @@ func _field(id: String) -> void:
 		var what := "%s, %d players: " % [id, players]
 		var f = v.field
 		ok(v.land == id, what + "it is the one asked for")
+		_tones(v, what)
 		var x1: float = L.foe_x(st.laneLen)
 		ok(f.towers[0].global_position.is_equal_approx(Vector3(L.TOWER_X[0], 0, 0)) and f.towers[1].global_position.is_equal_approx(Vector3(x1, 0, 0)), what + "the towers stand at the ends of the lane")
 		for k in 41:
@@ -100,4 +108,16 @@ func _field(id: String) -> void:
 	ok(counts[1][0] <= counts[0][0] * 1.3 and counts[2][0] <= counts[1][0] * 1.3 and counts[2][1] <= counts[1][1], "%s: laid again and again, nothing piles up (%s)" % [id, counts])
 	# and back to the meadow
 	v.set_land(""); ok(v.land == "" and v.field.road != null, id + ": and off it again")
+	_tones(v, "the meadow after %s: " % id)
 	v.queue_free(); await process_frame
+
+# its picture's tone curve is one the ink shaders can undo, and the one they were last told of
+func _tones(v, what: String) -> void:
+	var said := Warnings.new(); OS.add_logger(said)
+	var map: Environment = Environment.new(); map.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if v.field.has_method("map_light"): v.field.map_light(map)
+	var t := Ink.tone_of(v.env); var m := Ink.tone_of(map)
+	OS.remove_logger(said)
+	ok(said.n == 0, what + "a tone curve Ink Legend's colours can't undo")
+	for q in [t, m]: ok(q.is_finite() and q.x > 0.0 and q.z > 0.0 and q.w > 0.0 and (q.y == 0.0 or q.y >= 1.0), what + "an odd curve, %s" % q)
+	ok(Ink._tone[0] == t, what + "the ink shaders still undo another picture's curve")

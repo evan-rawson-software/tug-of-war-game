@@ -1,0 +1,26 @@
+{
+ "slug": "winterguard_knight",
+ "hit": 10,
+ "abilityHit": 16,
+ "actions": {
+  "idle": 60,
+  "walk": 24,
+  "attack": 26,
+  "ability": 42,
+  "die": 50
+ },
+ "tier": 2,
+ "element": "Frost",
+ "top": 2.138,
+ "mounts": {},
+ "tris": [
+  11548,
+  11988,
+  12460
+ ],
+ "light": [
+  3147,
+  3279,
+  3421
+ ]
+}

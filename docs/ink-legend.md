@@ -1,0 +1,100 @@
+# Ink Legend, the game's look
+
+Evan picked this style on 2026-12-23 from a page of samples: "Let's use ink legend for the art style. Go ahead and change all of the units and
+buildings over. Give them the same quality as the sample". The samples were the Winterguard Knight and Winterguard Keep, and both are still the bar.
+
+A graphic novel's cover come alive: **flat colour in hard steps, solid ink shadows, pen lines of varying weight, few big sharp shapes.** No textures, no
+gradients, no noise. From the battle camera a player reads the outline, the team's colour and the element, in that order.
+
+It is the default art set. Warband and Classic are still there (`docs/art-sets.md`). It changes looks only: battles, tiles, hit areas, prices and
+saves are the same with every set.
+
+## The files
+
+| File | What it is |
+|---|---|
+| `assets/ink/units/<slug>.glb` | the 48 units, full, for close-ups; `lod/` the light copies battles draw; `meta/` hit frames, rarity, element, height, own colours |
+| `assets/ink/buildings/<id>.glb` | the 52 buildings and the gold mine, full; `lod/` what the board draws; `meta/`; `sun/` a picture of each one's cast shadow |
+| `assets/ink/towers/` | `tower_0` to `tower_6`, six states each (`d0` to `d5`), `bits.glb` (crystal, ring, studs, flame, stones, what each element grows), `meta/`, `sun/` |
+| `assets/ink/base/` | the border round the build area and what lies on closed tiles |
+| `godot/ink/ink.gd` | reads the models, puts a look's mesh together, makes its materials, keeps its colours right |
+| `godot/ink/shaders/` | fill (colour), line (the pen), foil (a top roll's border), rings, motes, trails; `ink_tone` undoes the picture's tone curve |
+| `tools/blender/ink/` | the scripts that make the models: `INK.md` (style and units), `BUILDINGS.md`, a script for each in `units/` and `buildings/`, `tower_ink.py` |
+
+`battle_units.gd`, `building_models.gd`, `building_trim.gd` (`ink()`), `battle_tower.gd`, `gold_mine.gd` and `base_ground.gd` use them. The builds hold
+only the json files named in `export_presets.cfg`; a new `meta/` folder has to be added there (`building_models_test.gd` checks).
+
+## How a look is put together
+
+A model's file holds a mesh for each group of parts. `Ink.mesh()` joins those a look shows into one, and everything with that look shares it.
+
+| Group | Shown |
+|---|---|
+| `base` | always |
+| `R_0` to `R_2` | at one rarity (Bronze, Silver, Gold) |
+| `W_0` / `W_1` / `W_2` | on a worn, a good, a top or flawless one |
+| `blade_good`, `blade_worn` | the plain weapon; gone at level 10 where the element has its own |
+| `E_<element>_0`, `_1`, `_2`, `_blade` | what an element grows: from level 1, from level 4, from level 9 |
+
+- **Element:** the crest, shoulders, weapon and sign on a unit; beacons, embers and signs on a building. Every model has all seven, since an event can
+  change an element.
+- **Level:** three steps, at levels 1, 4 and 9 (`Ink.lev_of()`). A building also gets a gold kerb, corner points, crystals and its path's standard (`docs/building-models.md`).
+- **Rarity:** the metal: copper, silver, gold.
+- **Roll:** the shader wears a bad one down and cleans a good one; a top roll has a foil border, a flawless one a rainbow foil.
+- **Team:** blue, red, or orange for the enemy with colourblind-safe colours (`TEAMS`).
+
+A corner's `UV.x` names its palette slot (`strokes.py` `PAL`), `UV.y` the weight of its pen line; the vertex colour holds its shading. The pen line is the
+mesh drawn again, a little bigger and inside out. A building's shadows on itself come from its `sun/` picture:
+turns 0 and 1 in red and green on its left half, 2 and 3 on its right. These are the only textures the ink models have, and they are compressed as two single
+channels (BC5; Evan, 2026-12-23: "make sure the textures of the new 3d models are compressed"): 512 KB each instead of 1 MB. Other kinds of compression put
+specks of shadow on the models.
+
+## Colours and tone
+
+Colours are picked as they should look on the screen. A picture's tone curve and grading would change them, so the shaders undo both first:
+
+- the battle and the menu scenes call `Ink.tone(env)` when their light changes;
+- a picture made on the side (card, portrait, report, a unit's stage) calls `Ink.grade(env, camera)`: one fixed curve, whatever the battlefield;
+- the minimap's photograph calls `Ink.tone(env, true)`.
+
+Only the linear and the filmic curve can be undone. Another one gives a warning, and washed-out or dark models. A new viewport that shows a unit or a
+building needs `Ink.grade()`.
+
+## A new unit or building
+
+1. Read `tools/blender/ink/INK.md`, and `BUILDINGS.md` for a building. Write `units/<slug>.py` or `buildings/<id>.py`.
+2. Build it quickly, look at it beside the sample (below), and go round until it is as good.
+3. Build it for real; that writes the full model, the light copy, the meta and the shadow picture into `assets/ink`.
+4. Run `godot --headless --path . --import`, then `unit_models_test.gd` or `building_models_test.gd`.
+
+Nothing has to be listed anywhere: the game finds a model by its name. One without an ink model is drawn with its Warband one, so a new unit still
+needs that (its clips and the frames its blows land on come from there).
+
+## Tools
+
+- `godot/ink/tools/ink_sheet.tscn`: pictures of one model straight from its file; its header lists the sheets (`review`, `elements`, `moves`, `battle`, `safe` ...).
+- `godot/battle/tools/tower_shots.tscn -- --art=ink`: the towers. `godot/ui/tools/shots.gd`: every screen. `battle_screen.tscn -- --shots <dir>`: the battle.
+- `--art=ink|warband|classic` on the command line, or Settings > Debug > Art set.
+
+## Cost
+
+Measured 2026-12-24 on a computer without a graphics card (the software driver, 960 x 540; other work ran at times, so frame times are rough).
+
+| | Warband | Ink Legend |
+|---|---|---|
+| Building, 8 buildings on a full board: draw calls, triangles, frame | 1,106, 398,000, 1,040 ms | 1,022, 516,000, 1,340 ms |
+| That board in a fight with 24 units | 1,043, 352,000, 900 ms | 938, 548,000, 1,020 ms |
+| 60 units at level 10, no board | 508, 407,000, 446 ms | 361, 817,000, 795 ms |
+| Textures in memory in that fight | 493 MB | 460 MB |
+| Opening the battle screen (`start()`) | 20 to 22 s | 2 s |
+| A building's first showing, on average | 1,600 ms | 52 ms |
+| A unit kind's first showing, on average | 27 ms | 12 ms |
+
+So it has fewer draw calls and opens faster, but about twice the triangles in a crowd. Scripts take about the same time. **It hasn't been measured on a real
+graphics card or a Steam Deck.**
+
+## Limits
+
+- Light copies: a unit up to 5,600 triangles at level 1 and 7,200 at level 10 in its own element (the Ashen Warlord 12,000), a building 6,000 and 8,000. Each is drawn twice.
+- Near the ground a building's body stays on its tiles (5 cm at most); what an element grows may stand out 16 cm, and so may eaves.
+- The scenery of the menu scenes, the picture of the map and the training dummy still have their older look.

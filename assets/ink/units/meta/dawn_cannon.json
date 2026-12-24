@@ -1,0 +1,88 @@
+{
+ "slug": "dawn_cannon",
+ "hit": 9,
+ "abilityHit": 20,
+ "actions": {
+  "idle": 48,
+  "walk": 24,
+  "attack": 24,
+  "ability": 40,
+  "die": 48
+ },
+ "tier": 1,
+ "element": "Light",
+ "groups": {
+  "base": 15526,
+  "E_Light_0": 1644,
+  "E_Light_1": 1196,
+  "W_0": 172,
+  "E_Fire_0": 1040,
+  "E_Fire_1": 1040,
+  "E_Fire_2": 940,
+  "E_Frost_0": 1216,
+  "E_Frost_1": 460,
+  "E_Frost_2": 400,
+  "E_Storm_0": 776,
+  "E_Storm_1": 1436,
+  "E_Storm_2": 588,
+  "E_Earth_0": 480,
+  "E_Earth_1": 880,
+  "E_Earth_2": 792,
+  "E_Shadow_0": 1008,
+  "E_Shadow_1": 956,
+  "E_Shadow_2": 920,
+  "E_Light_2": 920,
+  "E_Aether_0": 220,
+  "E_Aether_1": 230,
+  "E_Aether_2": 254
+ },
+ "top": 3.394,
+ "mounts": {},
+ "tris": [
+  17170,
+  18366,
+  19286
+ ],
+ "light": [
+  4248,
+  5274,
+  6194
+ ],
+ "palette": {
+  "hide": [
+   "#ecb048",
+   "#b5702c",
+   "#4a2322"
+  ],
+  "brass": [
+   "#e8b04a",
+   "#9a602a",
+   "#3c1d20"
+  ],
+  "wood": [
+   "#8f5a40",
+   "#573528",
+   "#22151a"
+  ],
+  "hair": [
+   "#d9dbe2",
+   "#8f94aa",
+   "#3d4058"
+  ],
+  "own": [
+   "#9a5f45",
+   "#613b35",
+   "#27171e"
+  ],
+  "skin": [
+   "#e2a07a",
+   "#a3594a",
+   "#43202b"
+  ],
+  "ownD": [
+   "#6a7088",
+   "#40435a",
+   "#1a1828"
+  ]
+ }
+}

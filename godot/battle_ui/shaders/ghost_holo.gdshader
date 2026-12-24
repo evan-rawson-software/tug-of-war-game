@@ -11,14 +11,20 @@ uniform float base_y = 0.0;     // world height of the ghost's foot
 uniform float height = 1.5;     // world height of the ghost
 uniform float calm = 0.0;       // Calm effects: no pulse, sweep or crawl
 uniform float strength = 1.0;   // the whole ghost's opacity (fades in)
+uniform float ink = 0.0;        // 1: an Ink Legend model (docs/ink-legend.md), whose corners say what they are made of: UV.x its palette slot, COLOR.r light in the corners
 varying vec3 wpos;
+varying vec3 wn;
 
 void vertex() {
-	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = mat3(MODEL_MATRIX) * NORMAL;
 }
 
 void fragment() {
 	vec3 paint = texture(tex, UV).rgb * tint;
+	if (ink > 0.5) {   // in two flat steps, black where it is black
+		float slot = floor(UV.x * 32.0); float l = dot(normalize(wn) * (FRONT_FACING ? 1.0 : -1.0), normalize(vec3(-0.52, 0.70, 0.50))) * 0.5 + 0.5;
+		paint = vec3(slot < 0.5 || slot == 7.0 ? 0.05 : (slot == 3.0 || slot == 4.0 || slot == 13.0 ? 0.55 : 1.0) * (l > 0.6 ? 1.0 : l > 0.34 ? 0.6 : 0.22));
+	}
 	float lum = dot(paint, vec3(0.3, 0.59, 0.11));
 	float facing = clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0);
 	float rim = pow(1.0 - facing, 2.4);

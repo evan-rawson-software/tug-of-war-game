@@ -40,7 +40,8 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | `docs/splash-and-loading.md` | The splash, the logo and the Muster loading screen. |
 | `docs/unit-abilities.md` | Each unit's ability as the battle code shows it to whatever draws it. |
 | `docs/building-models.md` | The building models: forms, shapes, plinths and level pieces. |
-| `docs/art-sets.md` | The two sets of models, Warband (used) and Classic (kept for comparing). |
+| `docs/ink-legend.md` | Ink Legend, the game's look: files, how looks are put together, colours, adding a unit or building. |
+| `docs/art-sets.md` | The two older sets of models, Warband (stands in for what is missing) and Classic. |
 | `docs/unit-looks.md` | How a unit's rarity, level and roll show on its model. |
 | `docs/tower.md` | How the towers look at each upgrade and each step of damage. |
 | `docs/battlefields.md` | The five battlefields, which stop is fought on which, and how to add or picture one. |
@@ -50,8 +51,9 @@ It hasn't been tried between two real devices yet, or against a running Steam cl
 | `HANDOFF.md` | A prompt for starting a new session on this project. |
 | `godot/` | The game. Folders below. `project.godot`, `export_presets.cfg` and `steam_appid.txt` sit at the root, and `addons/godotsteam/` is GodotSteam. |
 | `tools/` | Viewer pages for the models: `model-viewer.html` and `art-compare.html` (serve the folder over http, for example with `python3 -m http.server`). |
-| `tools/blender/` | The scripts that make the 3D models: `v2/` the Warband units and buildings (`ART.md`, `BUILDINGS.md`), `units/` the Classic units (`README.md`), `logo/` the logo and key art. |
-| `assets/units/` | The unit models: Warband in `v2/` (40 spawner units and 4 summoned ones), Classic at the top (34, no Beastkin or Automata); each has light copies in `lod/` that the battles draw. |
+| `tools/blender/` | The scripts that make the 3D models: `ink/` Ink Legend (`INK.md`, `BUILDINGS.md`), `v2/` the Warband units and buildings (`ART.md`, `BUILDINGS.md`), `units/` the Classic units (`README.md`), `logo/` the logo and key art. |
+| `assets/ink/` | The Ink Legend models the game draws: units, buildings, towers and the base. |
+| `assets/units/` | The older unit models: Warband in `v2/` (40 spawner units and 4 summoned ones), Classic at the top (34, no Beastkin or Automata); each has light copies in `lod/` that the battles draw. |
 | `assets/buildings/v2/` | The 48 Warband buildings, the tower and the gold mine, with light copies in `lod/`. |
 
 ### `godot/`
@@ -100,7 +102,7 @@ After changing a rule in `godot/sim/`, raise `SIM_VERSION` in `godot/steam/echo_
 ## Where it is going
 
 - Steam launch on Windows, Linux and Steam Deck; Mac and phones after launch. Steam runs on Valve's test app (480) until Evan has signed up for Steamworks.
-- Art: hand-painted textures, the Warcraft 3 look, made by Claude and reviewed by Evan.
+- Art: units, buildings and towers in Ink Legend (flat colour, solid ink shadows, pen lines); painted textures elsewhere. Made by Claude and reviewed by Evan.
 - Echoes (other players' bases as enemies) are hidden for now: `ON` in `godot/steam/echo_store.gd` brings them back. They are shared as small files attached to Steam leaderboard entries, so no server is needed. Without Steam you meet training Echoes and your own past runs.
 - Not built yet: the picks under "Decided, not built yet" in `docs/design-decisions.md`, and two features that wait for the Steam release: the daily run with a shared score and building unlocks through account level.
 - Plans: [Godot port and Steam plan](https://claude.ai/artifact/1MZAYYfa7i7mh1MQy24S4s), [Echoes plan](https://claude.ai/artifact/YScHJLA5m6nGm1miNndvkH). Everything in them is undecided unless it is in `docs/design-decisions.md`.

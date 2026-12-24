@@ -1,6 +1,10 @@
 # Checks the light copies of the Warband buildings and tower, which the board and the battles draw (building_models.gd), against
 # their full models: every building has both, the light one stays within its size, and its thin parts are whole: posts, poles,
 # beams, spikes, chains. Cut the wrong way they shrink to slivers and what they held up floats (tools/blender/lod_cut.py).
+# Ink Legend (docs/ink-legend.md, tools/blender/ink/BUILDINGS.md): every building and the gold mine has its full and its light model with its
+# meta json and its picture of the sun's shadow; the shape is the game's, and near the ground nothing leaves its tiles; it has a body and
+# what each element grows on it at each level; a look is one mesh for all who wear it; each thing a look shows changes something in it; and
+# the unit at the door stands on its tiles.
 #   -- list     prints a line for each model
 # TOW_BUILDINGS_DIR in the environment: check another copy of assets/buildings/v2
 extends "res://godot/tests/unit_models_test.gd"
@@ -10,8 +14,21 @@ const THIN := 0.6        # nor are walls and roofs: a thin part has less surface
 const NEAR := 0.04       # the light surface this close to the full one stands for it
 const LEFT := 0.35       # a thin part keeps at least this much of its surface
 const CELL := 0.25
+const Looks := preload("res://godot/battle/unit_looks.gd")
+const Shape := preload("res://godot/battle_ui/building_shape.gd")
+const Trim := preload("res://godot/battle_ui/building_trim.gd")
+const Mine := preload("res://godot/battle_ui/gold_mine.gd")
+# metres an ink building may stand over the edge of its tiles, below knee height: its body hardly, the growths of an element a little (at level 10 the ground
+# breaks open round it); and higher up (its eaves)
+const LOW := 0.42
+const OUT := 0.05
+const OUT_KIT := 0.16
+const SLIDE := 0.03        # and a corner of a light copy, cut from the full one, this much more
+const INK_TRIS := [6000, 8000]     # the light copy's triangles in its own element, at level 1 and level 10
 
 func run() -> bool:
+	await process_frame      # (the settings, which name the art set, are not in the tree before)
+	_ink()
 	dir = "res://assets/buildings/v2"
 	if OS.get_environment("TOW_BUILDINGS_DIR") != "": dir = OS.get_environment("TOW_BUILDINGS_DIR")
 	for id in (GD.BUILDINGS + GD.COMMANDER_BUILDINGS).map(func(b): return b.id):
@@ -30,6 +47,98 @@ func run() -> bool:
 		var n := _thin_parts(id, got[0], L)
 		if "list" in args: print("%-10s triangles %5d full %4d light, %3d KB, %3d thin parts" % [id, got[0].tris, L.tris, L.bytes / 1024, n])
 	return true
+
+# ---------- Ink Legend ----------
+func _ink() -> void:
+	var gs = root.get_node_or_null("GameSettings"); var art = gs.debug.art_set if gs else ""
+	if gs: gs.debug.art_set = "ink"
+	ok(BM.art() == "ink", "Ink Legend is the art drawn")
+	for def in GD.BUILDINGS + GD.COMMANDER_BUILDINGS: if _ink_files(def.id): _ink_one(def)
+	if _ink_files("gold_mine"): _ink_mine()
+	_ink_in_builds()
+	if gs: gs.debug.art_set = art
+
+func _ink_files(id: String) -> bool:
+	var there := true
+	for p in [Ink.building_path(id, true), Ink.building_path(id, false), Ink.DIR + "buildings/meta/%s.json" % id, Ink.DIR + "buildings/sun/%s.png" % id]:
+		ok(FileAccess.file_exists(p), "Ink Legend %s: no %s" % [id, p])
+		if not FileAccess.file_exists(p): there = false
+	return there
+
+func _ink_one(def: Dictionary) -> void:
+	var who: String = "Ink Legend " + def.id
+	var sh := Shape.shape_of(def); var F := Ink.source(Ink.building_path(def.id, true)); var L := Ink.source(Ink.building_path(def.id, false)); var J: Dictionary = L.meta
+	ok(J.get("id") == def.id and J.get("shape") == sh.key, "%s was made for the shape %s; the game's is %s" % [who, J.get("shape"), sh.key])
+	ok(J.get("element") == def.element and int(J.get("tier", -1)) == Looks.TIERS.get(def.rarity), "%s is not of the game's element or rarity" % who)
+	for S in [F, L]:
+		var w := who + (" full" if S == F else " light")
+		ink_groups(w, S)
+		var over := {}
+		for g in S.groups:
+			var kit: bool = g.begins_with("E_")
+			for v in (S.groups[g][Mesh.ARRAY_VERTEX] as PackedVector3Array):
+				var d := INF
+				for c in sh.cells: var m := Shape.at(sh, c); d = minf(d, Vector2(maxf(absf(v.x - m.x) - 0.5, 0.0), maxf(absf(v.z - m.z) - 0.5, 0.0)).length_squared())
+				d = sqrt(d); var most := OUT if v.y < LOW and not kit else (OUT_KIT if v.y < LOW or not kit else INF)
+				most += 0.005 if S == F else SLIDE
+				if d > most and d > over.get(g, [0.0])[0]: over[g] = [d, v]
+		for g in over: ok(false, "%s: its %s stands %.2f m outside its tiles, at %s" % [w, g, over[g][0], (over[g][1] as Vector3).snappedf(0.01)])
+	if not L.groups.has("base") or not F.groups.has("base"): return
+	var tier := int(J.tier)
+	for i in 2:
+		var n: int = Ink.mesh(L, def.element, tier, i * 2, 1).surface_get_array_index_len(0) / 3
+		ok(n <= INK_TRIS[i], "%s: light model has %d triangles at level %d" % [who, n, i * 9 + 1])
+		if i == 0 and "list" in args: print("%-10s ink: %5d full %4d light, top %.2f" % [def.id, Ink.mesh(F, def.element, tier, 0, 1).surface_get_array_index_len(0) / 3, n, J.top])
+	ok(Ink.sun_of(L)[0] != Ink._dark(), who + ": its shadow picture does not load")
+	ok((Ink.sun_of(L)[0] as Texture2D).get_image().get_format() == Image.FORMAT_RGTC_RG, who + ": its shadow picture is not compressed as two channels")      # (Evan, 2026-12-23: "make sure the textures of the new 3d models are compressed")
+	ok(absf(F.box.end.y - float(J.top)) < 0.12, "%s: its meta says it is %.2f m tall, it is %.2f" % [who, J.top, F.box.end.y])
+	ink_looks(who, L, func(mi, team, el, t, lev, finish): Ink.wear_building(mi, L, team, el, t, lev, finish))
+	# as the board shows it
+	var on := func(o: Dictionary) -> Array:
+		var n := BM.model(def.merged({"roll": o.roll}) if o.has("roll") else def, o); var mi: MeshInstance3D = n.get_node("Model/Still"); var g: MeshInstance3D = n.get_node_or_null("Model/Guard"); var tr: MeshInstance3D = n.get_node_or_null("Model/Trim")
+		var out := [mi.mesh, mi.material_override, g.mesh if g else null, g.transform if g else null, tr.mesh if tr else null, n.get_meta("art"), n.get_node("Model").rotation.y, n.get_meta("tops")]
+		n.free(); return out
+	var a: Array = on.call({"team": 0}); var b: Array = on.call({"team": 0})
+	ok(a[5] == "ink", who + " is not what the game draws")
+	ok(range(5).all(func(i): return a[i] == b[i]), who + ": two alike on the board don't share their meshes and material")
+	ok(on.call({"team": 1})[1] != a[1] and on.call({"team": 1})[0] == a[0], who + ": the enemy's has other colours, not another mesh")
+	ok(on.call({"team": 0, "lv": 10})[0] != a[0], who + ": level 10 looks like level 1")
+	ok(on.call({"team": 0, "roll": [40, 40]})[1] != a[1], who + ": a flawless one looks like a good one")
+	ok(a[4] == null and Trim.ink(sh, 0, 2, "") != null and on.call({"team": 0, "lv": 2})[4] != on.call({"team": 0, "lv": 3})[4] and on.call({"team": 0, "lv": 4, "path": "A"})[4] != on.call({"team": 0, "lv": 4, "path": "B"})[4], who + ": its trim doesn't count its levels or show its path")
+	for r in 4:
+		var q: Array = on.call({"team": 0, "rot": r})
+		ok(q[0] == a[0] and q[1].get_shader_parameter("turn") == r and is_equal_approx(q[6], -r * PI / 2), "%s: turned %d quarters, its shadows are not" % [who, r])
+	ok(sh.cells.all(func(c): return a[7].has(c)) and a[7].size() == sh.cells.size() and a[7].values().all(func(h): return h >= BM.Y0 - 0.001 and h <= BM.Y0 + float(J.top) + 0.9), "%s: where a pointer finds it (%s)" % [who, a[7]])
+	# the unit at its door, all of it over its tiles
+	ok((a[2] != null) == (def.get("unit") != null), who + ": a spawner, and no other, shows its unit")
+	if a[2] != null:
+		var at: Vector3 = (a[3] as Transform3D).origin
+		var d: float = sh.cells.map(func(c): var m := Shape.at(sh, c); return maxf(absf(at.x - m.x), absf(at.z - m.z))).min()
+		ok(d <= 0.5, "%s: its unit stands off its tiles, at %s" % [who, at.snappedf(0.01)])
+		ok(at.y >= BM.Y0 - 0.001 and at.y <= BM.Y0 + 1.6, "%s: its unit stands at a height of %.2f" % [who, at.y])
+
+# the builds hold only the json files their filter names: without its meta a model has no hit frame, height, colours or shadow
+func _ink_in_builds() -> void:
+	var cfg := ConfigFile.new(); ok(cfg.load("res://export_presets.cfg") == OK, "export_presets.cfg reads")
+	for sec in cfg.get_sections():
+		if not cfg.has_section_key(sec, "include_filter"): continue
+		var keep := str(cfg.get_value(sec, "include_filter")).split(",")
+		for kind in DirAccess.get_directories_at(Ink.DIR):
+			for f in DirAccess.get_files_at(Ink.DIR + kind + "/meta"):
+				var path := (Ink.DIR + kind + "/meta/" + f).trim_prefix("res://")
+				ok(Array(keep).any(func(p): return path.match(p.strip_edges())), "%s: the build leaves out %s" % [cfg.get_value(sec, "name"), path])
+
+# the gold mine: each level shows more of it, or something else, than the one before
+func _ink_mine() -> void:
+	var m := Mine.new(); var seen := {}
+	for lv in Mine.MAX + 1:
+		m.set_level(lv, BM.TEAM[0])
+		ok(m._art == "ink" and m._body.mesh != null and m._body.mesh.get_surface_count() == 1 and m._body.material_override != null, "the ink mine at level %d" % lv)
+		ok(not seen.has(m._body.mesh.surface_get_array_len(0)), "the ink mine at level %d looks like another level" % lv)
+		seen[m._body.mesh.surface_get_array_len(0)] = true
+	var was := m._body.material_override
+	m.set_level(Mine.MAX, BM.TEAM[1]); ok(m._body.material_override != was, "the enemy's ink mine has its own colours")
+	m.free()
 
 # checks every thin part of the full model; returns how many there are
 func _thin_parts(id: String, F: Model, L: Model) -> int:

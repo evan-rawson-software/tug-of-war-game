@@ -7,7 +7,12 @@ first pictures and a clip, and said "Looks good" to that strength.
 Evan, 2026-12-22 (evening): "I want how cool a unit looks to be a function of its rarity, level and roll. Units that roll in
 the top 10% should look special."
 
-The game makes all of this itself, on each model's own skeleton, for every unit in both art sets. A new unit gets it
+**With Ink Legend, today's art, the same three things show, but the model itself brings them** (`docs/ink-legend.md`): rarity is its metal, the element's
+growths come at levels 1, 4 and 9, a bad roll is worn and scratched, and a top roll has a foil border in place of the edge, gems and light. The
+rune ring, motes, trails, flourishes, size, arrivals and deaths below stay, drawn flat. An Aether unit wears its element's kit, not the night sky.
+What this page says of added pieces, paint and cost is about Warband and Classic.
+
+There the game makes all of this itself, on each model's own skeleton, for every unit. A new unit gets it
 with no extra model. It only changes how a unit looks: the rules, the attack timing and the target sizes stay the same.
 
 ## What shows what
