@@ -154,18 +154,17 @@ func api():
 # A Steam lobby to join at start-up: Steam starts the game with "+connect_lobby <id>" when a friend accepts an invite
 # while the game isn't running. 0 when there is none.
 func launch_lobby() -> int:
-	var args := OS.get_cmdline_args()
-	var i := args.find("+connect_lobby")
-	if i >= 0 and i + 1 < args.size() and args[i + 1].is_valid_int():
-		return int(args[i + 1])
-	if _online and _steam.has_method("getLaunchCommandLine"):
-		var line := str(_steam.getLaunchCommandLine())
-		var j := line.find("+connect_lobby ")
-		if j >= 0:
-			var rest := line.substr(j + 15).strip_edges().split(" ")[0]
-			if rest.is_valid_int():
-				return int(rest)
-	return 0
+	var id := lobby_in(" ".join(OS.get_cmdline_args()))
+	if id == 0 and _online and _steam.has_method("getLaunchCommandLine"):
+		id = lobby_in(str(_steam.getLaunchCommandLine()))
+	return id
+
+# the lobby in a "+connect_lobby <id>" line; 0 when there is none
+static func lobby_in(line: String) -> int:
+	var j := line.find("+connect_lobby ")
+	if j < 0: return 0
+	var id := line.substr(j + 15).strip_edges().split(" ")[0]
+	return int(id) if id.is_valid_int() else 0
 
 # ---------- achievements and stats ----------
 # Offline they are kept in a local progress file, so account progress (building unlocks, difficulty tiers) can be

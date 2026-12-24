@@ -4,6 +4,8 @@ extends Control
 
 const Kit := preload("res://godot/ui/core/kit.gd")
 
+signal closed   # the player put it away (not when the screen under it changed)
+
 var main: Node
 var _close_btn: Button
 var _board: Control
@@ -55,5 +57,6 @@ func default_focus() -> Control:
 	return _close_btn
 
 func close() -> void:
+	closed.emit()
 	if main: main.close_overlay(self)
 	else: queue_free()
