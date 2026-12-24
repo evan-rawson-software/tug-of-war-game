@@ -433,6 +433,7 @@ func _star() -> bool:
 			ok(t.element == GD.AETHER and t.id != b.id and t.merged({"element": b.element, "id": b.id, "base": b.get("base")}, true) == b.merged({"base": b.get("base")}, true), "%s is what it was" % p.id)
 		Run.travel(r, Run.dareStops(r)[0].id)
 		x = Run.battleSetup(r, r.pool.map(func(p): return p.key))
+		x.opts.twists = []   # a twist's own skeletons are nobody's building
 		var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
 		var side: Sim.SideState = st.sides[0]
 		open_all(side)
