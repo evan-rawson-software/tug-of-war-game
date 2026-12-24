@@ -298,6 +298,12 @@ func _coop() -> void:
 		c.start_round(); _deliver(l)
 		ok(c.st.phase == "build" and b.held and not l[mover].battle_is_ready(), "Ready pressed too soon doesn't count")
 		c.deselect(); _deliver(l)
+		# the same with an older word from the host, that nobody is ready, arriving in between
+		c.select_building(b.uid); c.move()
+		if mover == 1:
+			c.start_round(); l[1].battle.ready[1] = [false, false]; _deliver(l)
+			ok(b.held and l.all(func(x): return not x.battle_team().ready[1]), "nor does it when the messages cross")
+		c.deselect(); _deliver(l)
 		ok(not b.held and b.x == 0, "put back")
 		c.start_round(); _deliver(l)
 		_in_step(l, "the round started")

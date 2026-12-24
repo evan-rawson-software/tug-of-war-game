@@ -474,10 +474,15 @@ func _host_check_ready() -> void:
 	if battle.is_empty() or battle.ctl == null: return
 	var r := _round()
 	if not _in_build(r): return
+	# whoever still has a building to place again isn't ready, also when their Ready was on its way before they had it in hand
+	# (what a player who left was moving is put back as the round starts)
+	var l := _ready_list(r)
+	var early := range(l.size()).filter(func(p): return l[p] and not battle.away[p] and Sim.heldOf(battle.ctl.st.sides[2 * p]).size())
+	if early.size():
+		for p in early: l[p] = false
+		_host_team()
 	var c: Array = battle_ready_count()
 	if c[1] == 0 or c[0] < c[1]: return
-	for p in battle.away.size():   # someone still has a building to place again (what a player who left was moving is put back as the round starts)
-		if not battle.away[p] and Sim.heldOf(battle.ctl.st.sides[2 * p]).size(): return
 	battle.seq += 1
 	room.all({"t": "bround", "b": battle.b, "seq": battle.seq, "r": r, "away": battle.away})
 	battle.ctl.apply_round(battle.away)
