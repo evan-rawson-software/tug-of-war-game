@@ -1067,6 +1067,15 @@ static func settleReload(run: Dictionary) -> bool:
 	return finishBattle(run, false)
 
 # mine: your side when the battle ended (st.sides[0]), for the tier Weary Champions; null when there was no battle to read
+# the relics a win at this stop gives: [how many you pick, of how many]. The map's pop-up says it, so both read it here
+static func relicPrize(run: Dictionary, n: Dictionary) -> Array:
+	var C = CFG()
+	var dare = dareAt(run, n)
+	dare = dare.id if dare != null else ""
+	if n.type != "elite" and n.type != "midboss" and dare != "sundered": return [0, 0]
+	var of := mini(int(C.eliteRelicChoices), RELICS().filter(func(r): return not run.relics.has(r.id)).size())
+	return [mini(int(C.gauntletRelics) if dare == "gauntlet" or dare == "sundered" and n.type == "elite" else 1, of), of]
+
 static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 	if run.phase != "loadout":
 		return false
@@ -1078,6 +1087,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 	_tire(run, n, mine)
 	var dare = dareAt(run, n)
 	var sworn: Array = run.dare.keys if dare != null and dare.id == "oath" else []
+	var prize := relicPrize(run, n)
 	if run.get("dare") != null: _endDare(run, n.id)
 	dare = dare.id if dare != null else ""
 	if won:
@@ -1104,7 +1114,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		var c = float(C.winCrowns) + (float(C.eliteCrowns) if elite else (float(C.midboss.crowns) if mid else 0.0)) + (float(C.hourglassCrowns) if dare == "hourglass" else 0.0)
 		gain(run, c)
 		var relics = []
-		if elite or mid or dare == "sundered":
+		if prize[1]:
 			var worn = n.enemy.get("relic")   # Spoils of War: the one it carried is among them, in the open place
 			var held: bool = worn != null and not run.relics.has(worn)
 			relics = drawRelics(run, int(C.eliteRelicChoices) - int(held), int(C.relicLean.win), worn).map(func(r): return r.id)
@@ -1113,8 +1123,7 @@ static func finishBattle(run: Dictionary, won: bool, mine = null) -> bool:
 		run.offer.gained = {"crowns": c, "relic": null}
 		if relics.size():
 			run.offer.relics = relics
-			if dare == "gauntlet" or dare == "sundered" and elite:
-				run.offer.relicPicks = int(C.gauntletRelics)
+			if prize[0] > 1: run.offer.relicPicks = prize[0]
 		match dare:
 			"oath":
 				upgrade(run, run.pool.filter(func(e): return sworn.has(e.key) and canUpgrade(e)))

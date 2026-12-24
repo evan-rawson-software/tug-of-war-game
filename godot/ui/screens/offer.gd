@@ -62,7 +62,7 @@ func enter(_d := {}) -> void:
 		var d: Dictionary = Run.offerDef(bl[i], rolls[i] if i < rolls.size() else null)
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
-		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
+		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_building(i))]})
 	col.add_child(_heading("Take 1 building"))
 	shelf = Shelf.new()
@@ -89,7 +89,7 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		defs.append(d)
 		var brings := TagCounts.brings(run, d)
 		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % main.starts_at(p) if int(p.head) else "",
-			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
+			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_prize(i))]})
 	col.add_child(_heading("Copy 1 of your buildings" if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()

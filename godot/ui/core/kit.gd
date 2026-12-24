@@ -286,13 +286,16 @@ static func _brought(h: Container, tag: String, n: Array, px: int, named := fals
 	var l := brought(tag, n, 22 if named else maxi(17, int(px * 0.8)), named)
 	if l: h.add_child(l)
 
+static func switches_on(n: Array) -> bool:
+	return [2, 4, 6].any(func(m): return n[0] < m and n[1] >= m)
+
 static func brought(tag: String, n: Array, size: int, named := false) -> Label:
 	if n[0] < 1 and n[1] < 2: return null
 	var l := label(("%s " % tag if named else "") + ("%d → %d" % n if n[1] != n[0] else str(n[0])), "InkBold")
 	l.name = "Brings" + tag
 	l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	l.add_theme_font_size_override("font_size", Theme_.least(size))
-	if [2, 4, 6].any(func(m): return n[0] < m and n[1] >= m):
+	if switches_on(n):
 		var s := StyleBoxFlat.new()
 		s.bg_color = Color("#e0ac45")
 		s.set_corner_radius_all(5)
@@ -342,6 +345,20 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	if def.element != GD.AETHER: tv.add_child(ring)
 	top.add_child(tv)
 	v.add_child(top)
+	# what each bonus it switches on does, as on a relic (Evan, 2026-12-24: "Add the bonus line"); a count that only climbs gets no words
+	var TC = load("res://godot/ui/core/tag_counts.gd")
+	var on: Array = o.get("brings", {}).keys().filter(func(t): return switches_on(o.brings[t]))
+	if not on.is_empty():
+		var lines := vbox(4)
+		lines.name = "Bonuses"
+		lines.mouse_filter = Control.MOUSE_FILTER_PASS
+		for tag in on:
+			var line := rich(TC.bonus_line(tag, o.brings[tag]), "InkRich")
+			line.name = "Bonus" + tag
+			lines.add_child(line)
+		v.add_child(lines)
+	var tight: bool = o.get("tight", false) or on.size() > (1 if str(o.get("title", "")) == "" else 0)   # the fullest cards, and co-op under the team's strip (o.tight): the rest stands closer, so the sheet shows without scrolling
+	if tight: v.add_theme_constant_override("separation", 6)
 	var bb := CT.ability_bb(def)
 	var stage: UnitStage = null
 	if def.get("unit") != null:
@@ -349,6 +366,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		var row := hbox(16)
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		stage = UnitStage.new().setup(def, v if o.get("still", false) else null, int(o.get("level", 1)), o.get("path"))
+		if tight: stage.custom_minimum_size *= 0.5 if o.get("tight", false) and on.size() > 1 else 0.7
 		row.add_child(stage)
 		var who := vbox(4)
 		who.size_flags_horizontal = Control.SIZE_EXPAND_FILL

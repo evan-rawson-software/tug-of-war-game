@@ -1,0 +1,136 @@
+# The line on a building card that says what a bonus does, where taking the card switches that bonus on (Evan, 2026-12-24: "Add the
+# bonus line"), on the real screens (rewards, a market, the starting shop, co-op rewards) at a desktop's and the Steam Deck's size:
+# one line for each bonus switched on and none for a count that only climbs, the line is the bonus's own words, and with two at
+# once every building's sheet still shows whole, clear of its button (in co-op, under the team's strip, the tallest scroll by a line).
+# Run: godot --headless --path . -s godot/ui/tests/bonus_card_test.gd -- --instant
+extends SceneTree
+
+const Run := preload("res://godot/run/run.gd")
+const Coop := preload("res://godot/run/coop.gd")
+const GD := preload("res://godot/sim/game_data.gd")
+const Shots := preload("res://godot/ui/tools/team_shots.gd")
+
+var Kit = null   # loaded later: they need the autoloads
+var TC = null
+var main: Node
+var fails := 0
+var checks := 0
+
+func ok(cond: bool, what: String) -> void:
+	checks += 1
+	if cond: return
+	fails += 1; print("FAIL ", what)
+
+func frames(n := 3) -> void:
+	for i in n: await process_frame
+
+# until this screen stands and its first sheet is in it, however slow the computer
+func up(screen: String) -> void:
+	for i in 2000:
+		await process_frame
+		if not main.busy and main.screen_name == screen and main.screen != null and main.screen.is_node_ready() and inspector() != null and not inspector().find_children("*", "ScrollContainer", true, false).is_empty(): break
+	await frames(4)
+
+func _init() -> void: _go.call_deferred()
+
+# a deck of n different buildings (a copy counts once) that all have these tags
+func deck(run: Dictionary, n: int, faction: String, element: String) -> void:
+	run.pool = []
+	for i in n:
+		var e: Dictionary = Run.addToPool(run, GD.BUILDINGS.filter(func(x): return x.id != "u_shadow")[i].id, [0, 0])
+		e.faction = faction; e.element = element
+
+func lines(sheet: Node) -> Array:
+	return sheet.find_children("Bonus*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text())
+
+func inspector() -> Control: return main.screen.find_child("Inspector", true, false)
+func shown() -> ScrollContainer: return inspector().find_children("*", "ScrollContainer", true, false)[0]
+
+# the card in front of you on this screen says these bonuses, and its button is clear of the sheet
+func says(at: String, want: Array) -> void:
+	var got := lines(shown())
+	ok(got == want, "%s: it says %s, not %s" % [at, got, want])
+	var acts: Array = inspector().find_children("*", "Button", true, false).filter(func(b): return b.is_visible_in_tree() and not shown().is_ancestor_of(b))
+	ok(acts.size() > 0 and acts.all(func(b): return not b.get_global_rect().grow(-1).intersects(shown().get_global_rect())), at + ": the button is clear of the sheet")
+
+# every building in this screen's own inspector, with both its bonuses switched on at each step
+func all_fit(at: String, extra: String, titles: Array, under_strip := false) -> void:
+	var sc := shown()
+	for c in sc.get_children():
+		if c is VBoxContainer: sc.remove_child(c); c.queue_free()
+	var worst := [-INF, ""]
+	for step in [2, 4, 6]:
+		for title in titles:
+			for d in GD.BUILDINGS:
+				var def: Dictionary = Run.offerDef(d.id, [10, 10])
+				var n := [step - 1, step]
+				var sh: Control = Kit.sheet(def, {"picture": main.pictures.picture(def), "brings": {d.faction: n, d.element: n}, "gold": true, "extra": extra, "title": title, "tight": under_strip})
+				sh.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				sc.add_child(sh)
+				await frames(2)
+				ok(lines(sh).size() == 2, "%s: %s at %d says both bonuses" % [at, d.name, step])
+				var over := sh.get_combined_minimum_size().y - sc.size.y
+				if over > worst[0]: worst = [over, "%s at %d%s" % [d.name, step, " with \"%s\"" % title if title != "" else ""]]
+				sc.remove_child(sh); sh.queue_free()
+	ok(worst[0] <= (24 if under_strip else 0), "%s: %s stands %d too high" % [at, worst[1], worst[0]])
+
+func text_of(tag: String, step: int) -> String:
+	var i: Array = GD.BONUS_INFO[tag]
+	return "%s: %s." % [i[0], i[step / 2]] if step < 6 else i[3] + "."
+
+func _go() -> void:
+	Kit = load("res://godot/ui/core/kit.gd"); TC = load("res://godot/ui/core/tag_counts.gd")
+	var steam: Node = root.get_node("SteamService")
+	steam.save_dir = "user://bonus_card/save"; steam.local_dir = "user://bonus_card/steam"
+	steam.delete_file("run")
+	root.get_node("GameSettings").guide.done = true
+	main = load("res://godot/ui/main.tscn").instantiate()
+	main.chronicle.path = "user://bonus_card/chronicle.json"
+	root.add_child(main)
+	await frames()
+	var title: String = "[color=#8a5a14][b]Starts at level 2[/b][/color]"   # as main.pool_title says it (Ser Odrane)
+	var b: Dictionary = GD.BUILDINGS.filter(func(x): return x.id == "u_shadow")[0]
+	for size in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
+		root.size = size
+		var win := "%dx%d, " % [size.x, size.y]
+		main.run = Run.newRun(424242)
+		var run: Dictionary = main.run
+		# the rewards: two bonuses, one, a count that only climbs, and a count past the last step
+		for x in [[1, b.faction, b.element, 2, 2], [3, b.faction, b.element, 4, 4], [5, b.faction, b.element, 6, 6], [1, b.faction, "Fire", 2, 0], [1, "Orcs", b.element, 0, 2],
+				[2, b.faction, b.element, 0, 0], [6, b.faction, b.element, 0, 0], [0, "", "", 0, 0]]:
+			deck(run, x[0], x[1], x[2])
+			run.phase = "reward"; run.at = run.map.floors[0][0].id
+			run.offer = Run.makeOffer(run, "win"); run.offer.buildings[0] = b.id; run.offer.gained = {"crowns": 0, "relic": null}
+			main.show_screen("offer", {}, true); await up("offer")
+			says(win + "rewards with %d %s %s" % x.slice(0, 3), ([text_of(b.faction, x[3])] if x[3] else []) + ([text_of(b.element, x[4])] if x[4] else []))
+		deck(run, 1, b.faction, b.element)
+		main.show_screen("offer", {}, true); await up("offer")
+		await all_fit(win + "rewards", "", ["", title])
+		# a market, with the deal's line under the sheet
+		run.phase = "shop"; run.offer = null; run.crowns = 999; run.shop = Run.makeShop(run)
+		var k: int = run.shop.items.find_custom(func(i): return i.kind == "building")
+		run.shop.items[k].id = b.id
+		main.show_screen("shop", {}, true); await up("shop")
+		says(win + "a market", [text_of(b.faction, 2), text_of(b.element, 2)])
+		await all_fit(win + "a market", "Sale: 20 crowns off.", [""])
+		# the starting shop, as a new run opens it
+		main.run = Run.newRun(424242); main.go(); await up("start_shop")
+		ok(main.screen_name == "start_shop" and lines(shown()).is_empty(), win + "the starting shop says none with no buildings")
+		await all_fit(win + "the starting shop", "", [""])
+		# co-op rewards, under the team's strip
+		main.coop_open()
+		var c: Dictionary = Shots.team(2)
+		for r in c.runs:
+			deck(r, 1, b.faction, b.element)
+			r.phase = "reward"; r.offer = Run.makeOffer(r, "win"); r.offer.buildings[0] = b.id; r.offer.gained = {"crowns": 0, "relic": null}
+		c.at = c.map.floors[0][0].id; Coop.link(c)
+		main._coop_view(Coop.view(c, 0)); await up("offer")
+		says(win + "co-op rewards", [text_of(b.faction, 2), text_of(b.element, 2)])
+		await all_fit(win + "co-op rewards", "", [""], true)
+		main.to_title()
+		for i in 2000:
+			await process_frame
+			if not main.busy and main.screen_name == "title": break
+		await frames(4)
+	print("bonus_card_test: %d checks, %d failed" % [checks, fails])
+	quit(1 if fails else 0)

@@ -184,11 +184,11 @@ The words to use are in `docs/word-list.md`. Every number here is checked agains
 | Beastkin 2 | each empty tile next to a spawner gives its units 3% more damage, up to 24% | Beastkin units deal +3% damage per empty tile next to their building (max +24%) |
 | Beastkin 4 | whole army, 6%, up to 48% | All your units deal +6% damage per empty tile next to their building (max +48%) |
 | Beastkin 6 | Stampede: every third round your units move and attack twice as fast for the first 5 seconds | Stampede: every 3rd round, your units move and attack twice as fast for the first 5s |
-| Automata 2 | each copy of a building in your base gives all its copies 8% more health and damage | Automata units get +8% health and damage per copy of their building, itself included |
-| Automata 4 | whole army, 16% | All your units get +16% health and damage per copy of their building, itself included |
+| Automata 2 | each copy of a building in your base gives all its copies 8% more health and damage | Automata units get +8% health and damage per copy of their building |
+| Automata 4 | whole army, 16% | All your units get +16% health and damage per copy of their building |
 | Automata 6 | Overclock: the first copy you place each battle arrives at the level of the one you have | Overclock: once a battle, a new copy starts at the level of its best copy |
-| Fire 2 | attacks splash 30% damage to up to 2 enemies beside the target | Fire units also hit up to 2 enemies beside the target for 30% damage |
-| Fire 4 | whole army, 55% | All your units also hit up to 2 enemies beside the target for 55% damage |
+| Fire 2 | attacks splash 30% damage to up to 2 enemies beside the target | Fire units also hit 2 enemies beside the target for 30% damage |
+| Fire 4 | whole army, 55% | All your units also hit 2 enemies beside the target for 55% damage |
 | Fire 6 | Conflagration: splash kills explode | Conflagration: enemies killed by those side hits explode |
 | Frost 2 | attacks slow enemies by 30% | Frost units slow enemies by 30% |
 | Frost 4 | whole army, 50% | All your units slow enemies by 50% |

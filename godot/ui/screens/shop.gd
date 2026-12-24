@@ -107,7 +107,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 		var d: Dictionary = Run.offerDef(it.id, it.get("roll"))
 		w.def = d
 		w.brings = TagCounts.brings(main.run, d) if not it.sold else {}
-		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "extra": _deal_line(it), "brings": w.brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true})
+		w.detail = func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "tight": under_strip() > 0, "extra": _deal_line(it), "brings": w.brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true})
 	elif it.kind == "relic":
 		var r = Run.RELIC(it.id)
 		w.name = r.name; w.icon = Icons.relic(it.id, 192); w.rarity_col = Color("#7E5BC2")
