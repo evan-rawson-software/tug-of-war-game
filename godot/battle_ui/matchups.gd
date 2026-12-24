@@ -44,12 +44,19 @@ static func beats(a: Dictionary, b: Dictionary, ring := true) -> int:
 	var x := deals(a, b, ring); var y := deals(b, a, ring)
 	return 0 if is_equal_approx(x, y) else (1 if x > y else -1)
 
+# how well b holds up against a's hits, as a number like the one its own hits get: 0.4 when it takes 60% more, 1.4 when it takes 40%
+# less, 2 when a can't hit it. So above 1 is always good for the unit asked about, below 1 always bad (Evan, 2026-12-24: "seeing red
+# positive numbers is confusing")
+static func holds(b: Dictionary, a: Dictionary, ring := true) -> float:
+	return 2.0 - deals(a, b, ring)
+
 # "+60%", "−40%", or "" for no difference
 static func words(m: float) -> String:
 	var p := roundi((m - 1.0) * 100)
 	return "" if p == 0 else ("+%d%%" % p if p > 0 else "−%d%%" % -p)
 
-# good or bad for the player: the sign says which way it goes, the colour only repeats it (blue and amber when colourblind-safe)
+# good or bad for the player. On screen a plus is always good and green, a minus always bad and red: the sign says it, the colour only
+# repeats it (blue and amber when colourblind-safe)
 static func colour(good: bool) -> Color:
 	if UI.colorblind: return Color("#8fd0ff") if good else Color("#ffb03a")
 	return Color("#9be08a") if good else Color("#ff8f78")

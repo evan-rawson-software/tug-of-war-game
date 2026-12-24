@@ -88,7 +88,7 @@ func open(c, is_standalone: bool) -> void:
 		one.tooltip_text = "%s %d: %s" % [l.name, l.level, ctl.cap(str(info[1]))]
 		if l.level >= 4: one.tooltip_text += "\nWhole army, " + str(info[2])
 		one.mouse_filter = Control.MOUSE_FILTER_PASS
-		if P.ECOL.has(l.tag): ElementTip.put(one, l.tag, one.tooltip_text)
+		if P.ECOL.has(l.tag): ElementTip.put(one, l.tag, one.tooltip_text); one.set_meta("foes", true)
 		one.add_child(_icon(UI.icon_tex(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag), 26))
 		one.add_child(UI.label(str(l.level), 18, INK, "bold"))
 		bh.add_child(one)
