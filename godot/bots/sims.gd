@@ -22,6 +22,7 @@ const RunBot := preload("res://godot/bots/run_bot.gd")
 const CoopBot := preload("res://godot/bots/coop_bot.gd")
 const Jobs := preload("res://godot/bots/jobs.gd")
 const SmartBot := preload("res://godot/bots/smart_bot.gd")
+const MID := 5     # the mid-run boss's floor, counted from 0
 const PIECE := 5   # runs a process plays before the next one starts, so all of them end at about the same time
 
 var a := {"runs": 100, "from": 1, "jobs": 4, "out": "user://sims/last.json", "show": "", "patch": {}, "twist": "", "seen": false, "fit": "", "players": 0}
@@ -136,7 +137,7 @@ static func elements(all: Array) -> Array:
 	var out := ["battles won by the element you sent the most of: " + ", ".join(GD.ELEMENTS.map(func(e):
 		var x := l.filter(func(b): return most.call(b) == e)
 		return "%s %.0f%% of %d" % [e, share(x, func(b): return b.won), x.size()]))]
-	for part in [["early", l.filter(func(b): return b.floor < 5)], ["late", l.filter(func(b): return b.floor > 9)]]:
+	for part in [["early", l.filter(func(b): return b.floor < MID)], ["late", l.filter(func(b): return b.floor > MID]]:
 		var can: Array = part[1].filter(func(b): return b.el[2].has(GD.BEATEN_BY[most.call(b)]))
 		var gold := func(b, e): return 100.0 * b.el[1].get(e, 0.0) / maxf(1.0, b.el[1].values().reduce(func(s, v): return s + v, 0.0))
 		var pool := func(b, e): return 100.0 * b.el[2].count(e) / b.el[2].size()
@@ -175,12 +176,12 @@ static func offers(runs: Array) -> Array:
 static func summary(runs: Array) -> Array:
 	var all := []
 	for x in runs: all.append_array(x.battles)
-	var early := all.filter(func(b): return b.floor < 5)
-	var late := all.filter(func(b): return b.floor > 9)
+	var early := all.filter(func(b): return b.floor < MID)
+	var late := all.filter(func(b): return b.floor > MID)
 	var won := func(b): return b.won
 	var w := share(runs, func(x): return x.result == "won")
 	var out := ["runs won: %.1f%% of %d (within %.1f either way)" % [w, runs.size(), 1.96 * sqrt(w * (100 - w) / maxi(1, runs.size()))],
-		"battles won: %.0f%% on floors 1 to 5, %.0f%% from floor 11 on; %d never ended" % [share(early, won), share(late, won), all.filter(func(b): return b.stuck).size()]]
+		"battles won: %.0f%% before the mid-run boss, %.0f%% after it; %d never ended" % [share(early, won), share(late, won), all.filter(func(b): return b.stuck).size()]]
 	for kind in ["battle", "elite", "midboss", "boss"]:
 		var l := all.filter(func(b): return b.type == kind)
 		if l.size(): out.append("  %s: %.0f%% won of %d, %.1f rounds" % [kind, share(l, won), l.size(), avg(l, func(b): return b.rounds)])

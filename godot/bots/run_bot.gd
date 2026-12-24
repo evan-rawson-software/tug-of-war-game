@@ -30,7 +30,7 @@ const DEFAULTS := {
 	"relic_pick": "first",  # which relic of an offer it takes: "first" (any), or "fit" (the one that does most for its buildings)
 	"deals": "",        # "all": it takes every dare it meets, "none": it leaves them, "lives": only with every life left; else it weighs them (dare_worth)
 	"dare": "",         # this dare (RUN.EVENTS) lies on the battles of the floors in dare_on, met or not
-	"dare_on": [3, 8],
+	"dare_on": [2, 8],
 	"dare_gift": false, # and it only gets the prize: the battle is the usual one
 	"random_picks": false,  # takes buildings at random (for fitting ratings)
 	"echoes": Echo.ON,  # battle stops hold training Echoes, when the game has them

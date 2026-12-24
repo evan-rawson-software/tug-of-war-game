@@ -1103,7 +1103,7 @@
   "RUN_CFG": {
    "lives": 3,
    "offerSize": 5,
-   "floorPlan": ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"],
+   "floorPlan": ["battle", "other", "battle", "mixed", "camp", "midboss", "battle", "other", "battle", "mixed", "battle", "camp", "boss"],
    "sideCamps": 1,
    "widthMin": 3,
    "widthMax": 4,
@@ -1113,14 +1113,14 @@
    "otherWeights": {"shop": 4, "event": 3, "upgrade": 3},
    "stages": [
     {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1},
-    {"toFloor": 10, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1},
+    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1},
     {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1}
    ],
    "elite": {"early": {"poolSize": 6}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4},
    "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
    "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3},
    "peakEvery": 9,
-   "peakFrom": 6,
+   "peakFrom": 5,
    "secondHalfPeak": 1,
    "advTowerHp": 100,
    "advTowerDmg": 0.5,

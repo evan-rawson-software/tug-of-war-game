@@ -44,7 +44,7 @@ func _data() -> bool:
 	ok(v != null and v.faction == "Orcs" and not v.has("up") and v.unit.hp == GD.DEF.e_fire.unit.hp, "an old battle id with a version")
 	return true
 
-# ---- the map: every path from floor 1 to the boss has 10 to 12 battles (elites, the mid-run boss and the boss included) ----
+# ---- the map: every path from floor 1 to the boss has 7 to 9 battles (elites, the mid-run boss and the boss included) ----
 func _maps(first: int, n: int) -> bool:
 	var C := Run.CFG()
 	var lo := 99
@@ -57,17 +57,18 @@ func _maps(first: int, n: int) -> bool:
 		var at := " (seed %d)" % s
 		var boss: Dictionary = floors[top][0]
 		var camp: Dictionary = floors[top - 1][0]
-		var mid: Dictionary = floors[6][0]
-		var rest1: Dictionary = floors[5][0]
+		var mid: Dictionary = floors[5][0]
+		var rest1: Dictionary = floors[4][0]
+		ok(floors.size() == 13, "a run is 13 floors (Evan, 2026-12-24: \"shorten the number of encounters by 4\")" + at)
 		ok(floors[top].size() == 1 and boss.type == "boss", "a single boss on top" + at)
-		# two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 7 (index 6) with its own rule, never the final boss's;
+		# two acts (Evan, 2026-12-19: "Both"): the mid-run boss alone on floor 6 (index 5) with its own rule, never the final boss's;
 		# a rest site alone right below each boss (Evan, 2026-12-21: "add a rest site before the mid run boss")
-		ok(floors[6].size() == 1 and mid.type == "midboss" and mid.get("enemy") != null and mid.enemy.name == Run.NAMES().midboss, "the mid-run boss is alone on floor 7" + at)
-		ok(floors[5].size() == 1 and rest1.type == "camp" and rest1.next == [mid.id], "a rest site alone right below the mid-run boss" + at)
+		ok(floors[5].size() == 1 and mid.type == "midboss" and mid.get("enemy") != null and mid.enemy.name == Run.NAMES().midboss, "the mid-run boss is alone on floor 6" + at)
+		ok(floors[4].size() == 1 and rest1.type == "camp" and rest1.next == [mid.id], "a rest site alone right below the mid-run boss" + at)
 		ok(Run.bossRule(mid.enemy.rule) != null and Run.bossRule(boss.enemy.rule) != null and mid.enemy.rule != boss.enemy.rule, "the mid-run boss has its own rule" + at)
 		ok(floors[top - 1].size() == 1 and camp.type == "camp" and camp.next == [boss.id], "a rest site alone right below the boss" + at)
-		ok(range(top + 1).all(func(f): return floors[f].all(func(x): return (x.type == "midboss") == (f == 6))), "one mid-run boss floor" + at)
-		ok(range(top + 1).all(func(f): return f in [5, top - 1] or floors[f].filter(func(x): return x.type == "camp").size() <= 1), "side rest sites stand alone among other stops" + at)
+		ok(range(top + 1).all(func(f): return floors[f].all(func(x): return (x.type == "midboss") == (f == 5))), "one mid-run boss floor" + at)
+		ok(range(top + 1).all(func(f): return f in [4, top - 1] or floors[f].filter(func(x): return x.type == "camp").size() <= 1), "side rest sites stand alone among other stops" + at)
 		# from the top down: the fewest and most battles, and the most rest sites, on the way from each stop to the end
 		var span := {}
 		var most := {}
@@ -90,7 +91,7 @@ func _maps(first: int, n: int) -> bool:
 		var peak = boss.enemy.adv.peak
 		ok(boss.enemy.adv.towerHp == C.advTowerHp * (bf + C.boss.extraSteps) and boss.enemy.adv.startLevel == C.boss.startLevel, "the boss's strength" + at)
 		ok(peak == null or peak.level == C.boss.startLevel + 1 + floorf((bf - C.peakFrom) / C.peakEvery), "the boss's strongest spawner" + at)
-		ok(mid.enemy.poolSize == C.midboss.poolSize and mid.enemy.tier == C.midboss.tier and mid.enemy.adv.towerHp == C.advTowerHp * (5 + C.midboss.extraSteps), "the mid-run boss's strength" + at)
+		ok(mid.enemy.poolSize == C.midboss.poolSize and mid.enemy.tier == C.midboss.tier and mid.enemy.adv.towerHp == C.advTowerHp * (4 + C.midboss.extraSteps), "the mid-run boss's strength" + at)
 		for row in floors:
 			for x in row:
 				if x.floor > 0: ok(floors[x.floor - 1].any(func(p): return x.id in p.next), "a stop with no way in" + at)
@@ -116,7 +117,7 @@ func _maps(first: int, n: int) -> bool:
 			var ways: Array = floors[f].map(func(x): return x.next.map(func(id): return k[id]))
 			for i in ways.size():
 				for j in range(i + 1, ways.size()): ok(ways[i].max() <= ways[j].min(), "roads cross, floor %d%s" % [f + 1, at])
-	ok(lo >= 10 and hi <= 12, "battles on a path: %d to %d" % [lo, hi])
+	ok(lo >= 7 and hi <= 9, "battles on a path: %d to %d" % [lo, hi])
 	print("%d maps: %d to %d battles on a path; most rest sites on one path (sites: maps) %s" % [n, lo, hi, rests])
 	return true
 
