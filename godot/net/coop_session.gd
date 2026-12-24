@@ -50,6 +50,7 @@ var pv = 0                         # host: [per player]; guest: the step counter
 var _pend := 0                     # guest: when the last action went out (one at a time)
 var _key := ""
 var seed_override = null           # tests: the run's seed
+var steam: Node = null             # tests: another SteamService than the game's own
 var room_silent := 15.0            # seconds of silence before a player counts as gone (tests shorten it)
 var started := false
 var over := false                  # the room ended
@@ -110,11 +111,15 @@ func join_steam_lobby(name: String, lobby_id: int) -> void:
 	_open_room(name, t, false)
 	t.join_lobby(lobby_id)
 
-func steam_invite() -> bool:
-	return transport != null and kind == "steam" and transport.invite()
+func steam_invite(friend: int) -> bool:
+	return transport != null and kind == "steam" and transport.invite(friend)
+
+# the Steam lobby this room is in; 0 without one
+func steam_lobby() -> int:
+	return transport.lobby_id if transport != null and kind == "steam" else 0
 
 func _steam_service() -> Node:
-	return get_node_or_null("/root/SteamService")
+	return steam if steam != null else get_node_or_null("/root/SteamService")
 
 func _fail(text: String) -> void:
 	if over: return
