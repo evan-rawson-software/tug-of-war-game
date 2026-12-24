@@ -132,6 +132,7 @@ func _opens(setup: Dictionary, info: Dictionary, s: Session, k: String) -> void:
 		var c := Ctl.new()
 		c.me = 2 * int(info.p)
 		state = await s.catch_up(setup, c)
+		if s.battle.get("b") != info.b: return   # the next battle is on already
 		if state.is_empty(): s.battle_closed(); return
 	var ctl := Ctl.new()
 	ctl.me = 2 * int(info.p)

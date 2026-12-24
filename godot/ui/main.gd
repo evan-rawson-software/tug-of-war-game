@@ -1070,6 +1070,7 @@ func _coop_go() -> void:
 # the host says the battle starts: everyone fights it on their own battle screen, kept in step by the session
 func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 	_coop_battle_info = info
+	_catching = false   # the battle it was still catching up with is over, and this is the next
 	beaten = ""
 	var n = Run.node(run, run.at) if not run.is_empty() else null
 	var tune := "boss" if n != null and n.type == "boss" else "battle"

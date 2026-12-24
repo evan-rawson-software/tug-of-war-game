@@ -422,7 +422,7 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 		c.me = 2 * int(info.p)
 		var s := session
 		state = await s.catch_up(setup, c)
-		if s != session: return
+		if s != session or session.battle.get("b") != info.b: return   # gone again, or the next battle is on already
 		if state.is_empty():
 			session.battle_closed(); _decide_soon(); return
 	ctl = Ctl.new()

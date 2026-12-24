@@ -25,7 +25,7 @@ func _go() -> void:
 	main.chronicle.path = "user://coop_missing_ui_test/chronicle.json"
 	root.add_child(main)
 	main.show_screen("title", {}, true)
-	for part in [_host_waits, _guest_drops, _guest_leaves]:
+	for part in [_host_waits, _guest_drops, _too_late, _guest_leaves]:
 		if shots == "" or part == _host_waits: await part.call()
 	ok(catch.errors.is_empty(), "script errors: %s" % [catch.errors.slice(0, 5)])
 	print("missing teammate UI test: %d checks, %d failed" % [checks, fails])
@@ -44,6 +44,7 @@ func _opens(setup: Dictionary, info: Dictionary, s: Session) -> void:
 	if info.get("late", false):
 		var c := Ctl.new(); c.me = 2 * int(info.p)
 		state = await s.catch_up(setup, c)
+		if s.battle.get("b") != info.b: return
 		if state.is_empty(): s.battle_closed(); return
 	var ctl := Ctl.new()
 	ctl.me = 2 * int(info.p); ctl.coop_names = s.battle_names()
@@ -143,6 +144,25 @@ func _host_waits() -> void:
 	var r: int = c.st.round
 	ok(await play(all, func(): return c.st.phase == "over" or c.st.round >= r + 2), "all three play on")
 	ok(h.desyncs == 0 and all[1].battle_hashes.size() > 2 and all[1].battle_hashes.all(func(x): return x in h.battle_hashes), "the same battle for everyone (%d rounds)" % all[1].battle_hashes.size())
+	await close(all)
+
+# ---- the battle it is catching up with ends, and the next one starts ----
+func _too_late() -> void:
+	at = "too late"
+	var all: Array = await team(3, 1)
+	var h: Session = all[0]
+	for s in all: s.paced = false
+	await battle(all)
+	ok(await play(all, func(): return mine().st.phase == "combat" and mine().st.round == 3 and mine().st.t > 5.0), "in the third round's fight")
+	h.room._drop(h.room.players[1])
+	ok(await until(func(): return main.catching_up(), 25.0), "it catches up")
+	var b: int = main.coop.battle.b
+	main.coop._guest_bstart({"b": b + 1, "setup": h.battle.setup.duplicate(true), "names": h.coop.names, "away": h.coop.away})
+	ok(await until(func(): return main.battle_node != null and not main.catching_up()), "the next battle opens")
+	await frames(20)
+	ok(main.coop.battle.get("b") == b + 1 and mine().net == main.coop and mine().st.round == 1 and mine().st.phase == "build", "and stays open: %s" % [main.coop.battle.get("b")])
+	ok(not main.getting_back(), "nothing says it is still getting back")
+	all[1] = main.coop
 	await close(all)
 
 # ---- this copy is a guest and loses the connection in a fight ----
