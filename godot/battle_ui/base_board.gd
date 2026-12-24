@@ -343,7 +343,7 @@ func _sync_roads(s) -> void:
 		for b in s.placed:
 			if b.held or b.def.kind != "spawner": continue
 			seen[b.uid] = true
-			_road_mark(b.uid, b.lane, _road_spot(Sim.tilesOf(b)))
+			_road_mark(b.uid, b.strip, _road_spot(Sim.tilesOf(b)))
 	for uid in _roads.keys():
 		if not seen.has(uid): _roads[uid].queue_free(); _roads.erase(uid)
 

@@ -89,33 +89,33 @@ func _panel() -> void:
 	ok(ctl.road() == 1, "a pull of RT flips it once")
 	ok(ctl.place_at(Vector2i(0, 0)), "placed")
 	var a: Sim.Building = ctl.side().placed[0]
-	ok(a.lane == 1, "it takes the road it was placed with")
+	ok(a.strip == 1, "it takes the road it was placed with")
 	# the next one starts on the emptier road
 	ctl.pick_card("o_earth"); ok(ctl.road() == 0, "the next card starts on the emptier road")
 	var b := _put("o_earth")
-	ok(b.lane == 0, "and goes there when nobody says")
+	ok(b.strip == 0, "and goes there when nobody says")
 	# a placed one
 	ctl.select_building(a.uid); await frames()
 	ok(cap(road_btn()) == "Low Road" and road_btn().get_parent() == hud.slots[6], "a selected building shows its road")
-	await key(KEY_L); ok(a.lane == 0, "L changes a placed one")
-	await trigger(); ok(a.lane == 1, "so does RT")
-	await click(road_btn().get_global_rect().get_center()); ok(a.lane == 0, "and the button")
-	await click(hud.roads.get_node("Road1").get_global_rect().get_center()); ok(a.lane == 1, "and a press on that road under the round")
+	await key(KEY_L); ok(a.strip == 0, "L changes a placed one")
+	await trigger(); ok(a.strip == 1, "so does RT")
+	await click(road_btn().get_global_rect().get_center()); ok(a.strip == 0, "and the button")
+	await click(hud.roads.get_node("Road1").get_global_rect().get_center()); ok(a.strip == 1, "and a press on that road under the round")
 	ok(ctl.building(ctl.sel_uid) == a, "it stays selected")
 	var acts: Array = ctl.record.acts.filter(func(x): return x[1] == "lane")
 	ok(acts.size() == 4 and acts[0] == [1, "lane", a.uid, 0], "an Echo's record keeps it: " + str(acts))
 	# being moved
 	ctl.move(); await frames()
 	ok(ctl.road() == 1 and road_btn() != null, "one being moved keeps its road, and can change it")
-	ok(ctl.flip_road() and a.lane == 0, "it changes at once")
-	ctl.place_at(Vector2i(0, 0)); ok(a.lane == 0 and not a.held, "and stays so")
+	ok(ctl.flip_road() and a.strip == 0, "it changes at once")
+	ctl.place_at(Vector2i(0, 0)); ok(a.strip == 0 and not a.held, "and stays so")
 	# an aura sends nobody
 	ctl.pick_card("h_shadow"); await frames()
 	ok(ctl.road() == -1 and road_btn() == null and not ctl.flip_road(), "an aura has no road")
 	ctl.deselect()
 	# the counts, by team
-	a.lane = 0; b.lane = 1
-	ctl.foe().placed.map(func(x): x.lane = 1)
+	a.strip = 0; b.strip = 1
+	ctl.foe().placed.map(func(x): x.strip = 1)
 	hud.refresh(); await frames()
 	var theirs: int = ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size()
 	ok(ctl.road_counts() == [[1, 0], [1, theirs]] and theirs > 0, "one each of yours, theirs on the Low Road")
@@ -159,7 +159,7 @@ func _marks() -> void:
 	# the enemy's, once scouted
 	ctl.side().scout = [ctl.foe().placed[0].uid]; hud.refresh(); await frames()
 	var row: Array = hud.scouting._scout_rows(ctl).filter(func(x): return x.get("road", -1) >= 0)
-	ok(row.size() == 1 and row[0].road == ctl.foe().placed[0].lane, "a scouted building says its road")
+	ok(row.size() == 1 and row[0].road == ctl.foe().placed[0].strip, "a scouted building says its road")
 	scr.board.show_side(ctl.foe()); await frames()
 	ok(scr.board._roads.size() == ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size(), "the enemy's base shows theirs")
 	scr.board.show_side(null)
@@ -225,14 +225,14 @@ func _coop() -> void:
 		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(7), "opts": {"twists": ["riven"], "coop": [{"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]}})
 		for s in c.st.sides: s.gold = 1000.0; if s.team == 0: open_all(s)
 		c.deselect(); x.attach(c); l.append(x)
-	var lanes := func() -> Array: return l.map(func(x): return x.battle.ctl.st.sides.map(func(s): return s.placed.map(func(b): return b.lane)))
+	var lanes := func() -> Array: return l.map(func(x): return x.battle.ctl.st.sides.map(func(s): return s.placed.map(func(b): return b.strip)))
 	for p in 2:
 		var c = l[p].battle.ctl
 		c.pick_card(c.loadout_ids()[0]); c.set_road(1); c.place_at(Vector2i(0, 0)); _deliver(l)
-		ok(c.side().placed.size() == 1 and c.side().placed[0].lane == 1, "player %d places on the Low Road" % (p + 1))
+		ok(c.side().placed.size() == 1 and c.side().placed[0].strip == 1, "player %d places on the Low Road" % (p + 1))
 		c.start_round(); _deliver(l) if p == 0 else null
 		c.select_building(c.side().placed[0].uid); c.flip_road(); _deliver(l)
-		ok(c.side().placed[0].lane == 0 or c.st.phase == "combat", "player %d changes it" % (p + 1))
+		ok(c.side().placed[0].strip == 0 or c.st.phase == "combat", "player %d changes it" % (p + 1))
 		ok(lanes.call()[0] == lanes.call()[1], "both copies agree")
 	ok(l[0].battle_is_ready() or l[0].battle.ctl.st.phase == "combat", "changing a road doesn't take Ready back, like an upgrade")
 	var n: Array = l[0].battle.ctl.road_counts()

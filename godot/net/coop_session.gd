@@ -595,7 +595,7 @@ static func battle_hash(st: Dictionary) -> String:
 	for s in st.sides:
 		parts.append("%s,%s,%s,%d,%d" % [_hx(s.towerHp), _hx(s.towerMaxHp), _hx(s.gold), s.placed.size(), s.towerLvl] + s.towerEl)
 		for b in s.placed:
-			parts.append("%s:%d:%s:%d,%d" % [b.def.id, b.level, b.path if b.path != null else "-", b.x, b.y] + ("/1" if b.lane else ""))
+			parts.append("%s:%d:%s:%d,%d" % [b.def.id, b.level, b.path if b.path != null else "-", b.x, b.y] + ("/%d" % b.strip if b.strip >= 0 else ""))
 	for u in st.units:
 		parts.append("%d:%s:%s:%s" % [u.id, _hx(u.pos), _hx(u.lat), _hx(u.hp)])
 	parts.append(str(st.rng.a))

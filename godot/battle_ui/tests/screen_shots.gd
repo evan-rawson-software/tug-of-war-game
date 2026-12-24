@@ -47,17 +47,21 @@ func _riven_shots(pre: String) -> void:
 	ctl.stop_placing(); scr.board.set_hover(Vector2i(-1, -1))
 	await _finish_round_from_build()
 	for id in ctl.loadout_ids(): ctl.side().gold = 900.0; put.call(id, -1)
-	for i in ctl.side().placed.size(): ctl.side().placed[i].lane = i % 2
+	for i in ctl.side().placed.size(): ctl.side().placed[i].strip = i % 2
 	ctl.side().scout = [ctl.foe().placed[0].uid]
 	ctl.deselect(); scr.board.sync(); scr.hud.refresh()
 	await _wait(1.0)
 	scr.hud.hide_banner()
 	await _shot(pre + "riven2_base")
-	for b in ctl.side().placed: if b.def.kind == "spawner" and b.lane == 1: ctl.select_building(b.uid)
+	for b in ctl.side().placed: if b.def.kind == "spawner" and b.strip == 1: ctl.select_building(b.uid)
 	await _wait(0.3)
 	await _shot(pre + "riven3_selected")
 	scr.view.camera.turn = PI
 	await _shot(pre + "riven4_turned")
+	scr.view.camera.turn = 0.0
+	ctl.deselect(); ctl.start_round()
+	await _wait(9.0)
+	await _shot(pre + "riven5_fight")
 
 func _finish_round_from_build() -> void:
 	ctl.start_round()

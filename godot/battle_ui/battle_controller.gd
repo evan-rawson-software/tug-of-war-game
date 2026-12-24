@@ -424,7 +424,7 @@ func riven() -> bool:
 func road() -> int:
 	if not riven(): return -1
 	var b = shown()
-	if b != null: return b.lane if b.def.kind == "spawner" else -1
+	if b != null: return b.strip if b.def.kind == "spawner" else -1
 	return lane if sel_card != "" and GD.DEF[sel_card].kind == "spawner" else -1
 
 func can_road() -> bool:
@@ -453,7 +453,7 @@ func flip_road() -> bool:
 func road_counts() -> Array:
 	var out := [[0, 0], [0, 0]]
 	for s in st.sides:
-		for b in s.placed: if b.def.kind == "spawner": out[b.lane][s.team] += 1
+		for b in s.placed: if b.def.kind == "spawner": out[b.strip][s.team] += 1
 	return out
 
 func foot(def: Dictionary, r := rot) -> Vector2i:

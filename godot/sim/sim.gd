@@ -268,7 +268,6 @@ class Building:
 	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
 	var strip: int = -1      # a split lane: the strip its units go to (-1: its side's, see stripAt)
 	var held: bool = false   # picked up to be moved (lift): still one of the base's buildings, but on none of its tiles; x, y and rot say where it stood
-	var lane: int = 0   # The Riven Road: which of the two lanes its units march down (0 the High Road, 1 the Low Road)
 	var level: int = 1
 	var deal: bool = false   # Magra: bought as its round's first, for less
 	var placedRound: int = 1
@@ -688,7 +687,7 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 		"rng": Rng.new(orf(enemy.get("seed"), 1.0) * 7919 + 13), "enemy": enemy, "nextUnit": 1, "depth": 0,
 		"ai": ai, "time": 0.0, "players": n,
 		# co-op's lane: wider and longer with every extra player
-		"strips": n if n > 1 and truthy(opts.get("sunder")) else int(orf(opts.get("strips"), 0.0)),   # a split lane (see stripAt)
+		"strips": n if n > 1 and truthy(opts.get("sunder")) else (2 if opts.get("twists", []).has("riven") else int(orf(opts.get("strips"), 0.0))),   # a split lane (see stripAt)
 		"laneHalf": C("laneHalf") * (1 + float(GD.COOP_CFG.laneWiden) * (n - 1)), "laneLen": C("laneLen") * (1 + float(GD.COOP_CFG.laneLengthen[n - 1])),
 		"pal": [[], []], "tickN": 0, "echo": null, "rec": null, "burned": false, "twists": Twists.rules(opts.get("twists", []), orf(enemy.get("seed"), 1.0)), "scorchT": 0.0,
 		"bySide": [[], []], "terrorTeam": [false, false],
@@ -1023,7 +1022,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	b.uid = side.nextUid; side.nextUid += 1
 	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
 	b.level = 1; b.placedRound = st.round; b.spent = price
-	if riven(st): b.lane = lane if lane == 0 or lane == 1 else laneFor(side)
+	if riven(st): b.strip = lane if lane == 0 or lane == 1 else laneFor(side)
 	for c in tiles(def, rt):
 		side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed.append(b)
@@ -1040,7 +1039,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	if truthy(side.head.get(def.id)):
 		b.level += int(side.head[def.id])
 	b.level += int(cmdV(side, "levels"))
-	logAct(st, si, ["place", defId, x, y, rt] + ([b.lane] if riven(st) else []))
+	logAct(st, si, ["place", defId, x, y, rt] + ([b.strip] if riven(st) else []))
 	return b
 
 # Overclock (6 Automata): the first copy placed each battle arrives at the level of the best one already in the base
@@ -1054,15 +1053,15 @@ static func riven(st: Dictionary) -> bool:
 static func laneFor(side: SideState) -> int:
 	var n := [0, 0]
 	for b in side.placed:
-		if b.def.kind == "spawner": n[b.lane] += 1
+		if b.def.kind == "spawner": n[b.strip] += 1
 	return 1 if n[1] < n[0] else 0
 
 # sends a building's units down the other lane from the next round on. Free, as often as you like, in the build phase
 static func setLane(st: Dictionary, si: int, uid: int, lane: int) -> bool:
 	var b := byUid(st.sides[si], uid)
-	if st.phase != "build" or not riven(st) or b == null or b.def.kind != "spawner" or (lane != 0 and lane != 1) or b.lane == lane:
+	if st.phase != "build" or not riven(st) or b == null or b.def.kind != "spawner" or (lane != 0 and lane != 1) or b.strip == lane:
 		return false
-	b.lane = lane
+	b.strip = lane
 	logAct(st, si, ["lane", uid, lane])
 	return true
 
@@ -1798,10 +1797,11 @@ static func startRound(st: Dictionary) -> bool:
 			triggerSide(st, si)
 		if side.lv("Demons") >= 6 and st.round % int(C("hellgateEvery")) == 0:
 			var front: float = 2.0 if tm == 0 else st.laneLen - 2
+			var lead = null   # The Riven Road: it comes on the road of whoever is furthest ahead
 			for u in st.bySide[tm]:
-				if not u.dead and (side.strip < 0 or u.strip == side.strip):
-					front = maxf(front, u.pos) if tm == 0 else minf(front, u.pos)
-			var g = summon(st, si, "greaterDemon", front, null)
+				if not u.dead and (side.strip < 0 or u.strip == side.strip) and (u.pos > front if tm == 0 else u.pos < front):
+					front = u.pos; lead = u
+			var g = summon(st, si, "greaterDemon", front, null, stripMid(st, lead.strip) if riven(st) and lead != null else null)
 			if g != null:
 				g.sf = "Demons"
 		# the event The Headsman's Purse: he comes once, with the health the run gave him
@@ -3636,6 +3636,67 @@ static func aiBuild(st: Dictionary) -> void:
 	for s in st.sides:
 		if s.team == 1:
 			aiBuildOne(st, s.idx)
+
+# ---------- The Riven Road: who goes where ----------
+static func roadWorth(side: SideState, b: Building) -> float:
+	var u = effectiveSpec(side, b) if b.def.kind == "spawner" else null
+	return float(u.n) * sqrt(float(u.hp) * float(u.dmg) / float(u.ivl)) if u != null else 0.0
+
+# what a team has on each road: the units there and (with its bases) those its buildings send next
+static func roadPower(st: Dictionary, team: int, bases := true) -> Array:
+	var out := [0.0, 0.0]
+	for u in st.bySide[team]:
+		if not u.dead: out[u.strip] += sqrt((u.hp + u.shield) * u.dmg / u.ivl)
+	if bases:
+		for s: SideState in st.sides:
+			if s.team == team:
+				for b in s.placed:
+					if b.strip >= 0: out[b.strip] += roadWorth(s, b)
+	return out
+
+static func pickRoads(st: Dictionary, si: int, plan: String) -> void:
+	var side: SideState = st.sides[si]
+	var l := []
+	for b in side.placed:
+		if b.def.kind == "spawner": l.append([roadWorth(side, b), b])
+	if l.is_empty(): return
+	var mine := roadPower(st, side.team, false)
+	for s: SideState in st.sides:   # co-op: what the others of the team send
+		if s.team == side.team and s != side:
+			for b in s.placed:
+				if b.strip >= 0: mine[b.strip] += roadWorth(s, b)
+	var foe := roadPower(st, 1 - side.team)
+	var want := [0.5, 0.5]
+	var fs: float = foe[0] + foe[1]
+	match plan:
+		"one": want = [1.0, 0.0]
+		"match": if fs > 0: want = [foe[0] / fs, foe[1] / fs]
+		"dodge": if fs > 0: want = [foe[1] / fs, foe[0] / fs]
+		"strong", "weak":
+			var k: int = 0 if (foe[0] >= foe[1]) == (plan == "strong") else 1
+			want = [1.0 - k, float(k)]
+	l = ssort(l, func(a, b): return b[0] - a[0])
+	if plan == "best" or plan == "hold":
+		var bs := -1e9
+		var pick := 0
+		var n := mini(l.size(), 9)
+		for m in 1 << n:
+			var x := mine.duplicate()
+			for i in l.size(): x[(m >> i) & 1 if i < n else 0] += l[i][0]
+			var v := 0.0
+			for k in 2:
+				var d: float = x[k] * x[k] - foe[k] * foe[k]
+				var e := signf(d) * sqrt(absf(d))
+				v += e if plan == "best" or e < 0 else e * 0.6
+			if v > bs + 1e-6: bs = v; pick = m
+		for i in l.size(): l[i][1].strip = (pick >> i) & 1 if i < n else 0
+		return
+	var total: float = mine[0] + mine[1]
+	for x in l: total += x[0]
+	for x in l:
+		var k: int = 0 if want[0] * total - mine[0] >= want[1] * total - mine[1] else 1
+		x[1].strip = k
+		mine[k] += x[0]
 
 # ei may also be the side of a co-op player who left (battle_controller.gd _stand_in): it goes by what the enemy sent last round
 static func aiBuildOne(st: Dictionary, ei: int) -> void:
