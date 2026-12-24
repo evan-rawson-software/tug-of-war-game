@@ -262,7 +262,8 @@ func _gate(st: Dictionary, rdt: float) -> void:
 func screen_pos(id: int) -> Vector2:
 	var r = units.recs.get(id)
 	if r == null: return Vector2.INF
-	return camera.unproject_position(Vector3(r.x, units.top_of(r) * 0.55, r.z))
+	var at := Vector3(r.x, units.top_of(r) * 0.55, r.z)
+	return Vector2.INF if camera.is_position_behind(at) else camera.unproject_position(at)
 
 # the living units whose body is under a point of the screen: [[how far from the camera, id], ...], in no order. A body is an
 # upright capsule, as wide as the unit and as tall. px: UI pixels per 1080p pixel
