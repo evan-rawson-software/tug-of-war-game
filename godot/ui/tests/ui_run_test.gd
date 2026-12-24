@@ -720,7 +720,8 @@ func start_shop_checks() -> void:
 	ok(main.run.pool.size() == 4 and int(main.run.crowns) == 0, "160 crowns buy four Bronze buildings")
 	var was: Vector2i = root.size
 	for sz in [Vector2i(1920, 1080), Vector2i(1280, 800)]:
-		root.size = sz; await frames(3)
+		root.size = sz; await frames(1)
+		main.show_screen("start_shop"); await frames(3)
 		var box: Rect2 = main.screen.find_child("Deck", true, false).get_global_rect()
 		var view: Vector2 = main.screen.size
 		ok(view.y < 1300 and box.end.x <= view.x - 676 + 1 and box.end.y <= view.y - 132 + 1, "eight cards and four bought buildings fit at %s (%s in %s)" % [sz, box, view])
