@@ -58,7 +58,13 @@ Roguelite deckbuilder, base builder, tug of war, autobattler. Place buildings in
   - Only enemies already met are listed, so the enemy's elements stay hidden on the map. Auras show nothing. A building a relic scouted has no numbers until its units come.
   - The other way round, taken from the Desert Strike research: pointing at an enemy in the list, or picking one on the lane, puts a green edge (blue when colourblind-safe) on your cards and buildings whose units have the better of it and darkens those it has the better of. No words.
   - The build cards' tooltips dropped "strong vs" and "weak vs" and only name the damage and armor type.
-- The player can tap or click any unit on the lane to see its stats. Building cards show unit stats, and upgrade buttons state exactly what they give.
+- The player can tap or click any unit on the lane to see its stats, in a fight and between rounds (Evan, 2026-12-23: "I want to be able to select and read units during build phase"). Claude's choices for the build phase:
+  - The page is the one a fight shows, for both sides' units. A unit, a building and a card take each other's place; a building in hand waits meanwhile. Your cards stay up beside a unit, and an enemy's page marks the ones that beat it.
+  - A click takes whatever is in front, unit or building, and again on the same spot the one behind; the unit under the mouse has a pale ring. While placing, a click on the base still places.
+  - Next unit (X, Y on a controller, or its button) goes from where the armies meet toward the enemy tower and round again. The view moves only for a unit it doesn't show, and comes back once you close it or pick a card, unless you moved it yourself.
+  - The unit stays selected as the round starts, and as it ends if it lives. In co-op you can read units over a partner's base too; nothing is sent.
+  - A unit's page shows the level it came out at, not one its building reached since.
+- Building cards show unit stats, and upgrade buttons state exactly what they give.
 - Tower between battles: life resets to full and in-battle upgrades reset; permanent improvements to its starting stats are bought in shops.
 - Army size: no limit on units per side.
 - Gold: gained as rounds progress; each player has an upgradable gold mine that raises round income.
