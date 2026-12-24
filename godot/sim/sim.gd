@@ -727,9 +727,11 @@ static func newBattle(playerIds: Array, enemy: Dictionary, opts: Dictionary = {}
 			s.towerDmgBonus += cmdV(s, "towerDmg")
 			if cmdV(s, "towerEl"): s.towerEl = mostElement(s.loadout, s.tagBonus)
 	for s in sides:
-		if n > 1 and truthy(opts.get("sunder")): s.strip = s.idx >> 1
 		s.twists = st.twists
 		if s.idx % 2: s.edge = 1 + float(GD.COOP_CFG.foeStats[n - 1])   # stronger enemies for bigger teams (Evan, 2026-12-23)
+		if n > 1 and truthy(opts.get("sunder")):
+			s.strip = s.idx >> 1
+			if s.idx % 2: s.edge += float(GD.COOP_CFG.sunderFoe)
 		if s.twists.has("veins"): s.gold += float(s.twists.veins.gold)
 		if s.twists.has("crumble") and s.idx < 2: s.towerHp = jround(s.towerHp * float(s.twists.crumble.life))
 		setUnlocked(s, 1)
