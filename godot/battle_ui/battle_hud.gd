@@ -98,6 +98,7 @@ var overtime_chip: Control
 var overtime_label: Label
 var last_chip: Control
 var last_label: Label
+var news: VBoxContainer           # what just happened to the team, for a few seconds under those (tell)
 var twist_chips: VBoxContainer    # the battle's twists, under the round: what each does shows on hover
 var gold_panel: Control
 var gold_label: Label
@@ -208,6 +209,8 @@ func _build() -> void:
 	last_label = UI.label("", 17, Color(P.GOLD_LIGHT), "bold", 4); last_chip.add_child(last_label)
 	last_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(last_chip)
+	news = VBoxContainer.new(); news.name = "News"; news.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	news.add_theme_constant_override("separation", UI.px(3)); root.add_child(news)
 	twist_chips = VBoxContainer.new(); twist_chips.name = "Twists"; twist_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	twist_chips.add_theme_constant_override("separation", UI.px(3)); root.add_child(twist_chips)
 	if ctl and not ctl.st.is_empty(): _fill_twists()
@@ -477,6 +480,9 @@ func _layout() -> void:
 	last_chip.position = Vector2(vs.x / 2.0 - last_chip.size.x / 2.0, cy)
 	if last_chip.visible: cy += last_chip.size.y + UI.px(3)
 	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, cy)
+	if overtime_chip.visible: cy += overtime_chip.size.y + UI.px(3)
+	news.reset_size()
+	news.position = Vector2(vs.x / 2.0 - news.size.x / 2.0, cy)
 	prompt_lbl.reset_size()
 	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (whose.position.y if whose.visible else strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
 	var rib: Control = banner.get_node("Ribbon")
@@ -1362,8 +1368,24 @@ func show_banner(title: String, sub := "", col: Color = Color(P.GOLD_LIGHT), rib
 	_layout()
 	banner.get_node("Ribbon").queue_redraw()
 
+# a line for everyone about someone on the team, with their ring: it goes by itself, and two stand under each other
+func tell(text: String, col: Color, life := 7.0) -> void:
+	var h := HBoxContainer.new(); h.add_theme_constant_override("separation", UI.px(8))
+	h.add_child(Partners.Mark.new("disc", 16, col)); h.add_child(UI.label(text, 17, Color(P.GOLD_LIGHT), "bold", 4))
+	var p := UI.panel("slab", Vector4(18, 5, 20, 6)); p.add_child(h)
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	p.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
+	news.add_child(p)
+	_layout()
+	var tw := p.create_tween()
+	tw.tween_property(p, "modulate:a", 1.0, 0.2).from(0.0)
+	tw.tween_interval(life)
+	tw.tween_property(p, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(p.queue_free)
+	UI.sfx("chime")
+
 func set_top_visible(on: bool) -> void:
-	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "RoundsLeft", "Twists", "Quit", "Gold", "Bonuses", "Scouting"]:
+	for n in ["TowerYou", "TowerFoe", "RoundPlaque", "Overtime", "RoundsLeft", "Twists", "News", "Quit", "Gold", "Bonuses", "Scouting"]:
 		var c := root.get_node_or_null(n) as Control
 		if c: c.visible = on and (n != "RoundsLeft" or (ctl and not ctl.st.is_empty() and ctl.warns())) and (n != "Overtime" or (ctl and not ctl.st.is_empty() and ctl.overtime() > 0))
 	if on and ctl and not ctl.st.is_empty(): refresh()

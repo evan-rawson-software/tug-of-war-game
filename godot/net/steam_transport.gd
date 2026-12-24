@@ -145,6 +145,12 @@ func lock() -> void:
 		_steam.setLobbyJoinable(lobby_id, false)
 		_steam.setLobbyData(lobby_id, KEY_OPEN, "0")
 
+# the run is over and the room is open again
+func unlock() -> void:
+	if _steam != null and lobby_id != 0 and is_host:
+		_steam.setLobbyJoinable(lobby_id, true)
+		_steam.setLobbyData(lobby_id, KEY_OPEN, "1")
+
 # ---------- guests ----------
 func join_code(room_code: String) -> void:
 	is_host = false

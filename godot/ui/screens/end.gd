@@ -1,6 +1,7 @@
 # The end of a run: Run won or Run lost over the fallen tower, one line with the difficulty and what beat you, the battles won and lost,
 # the floors climbed and crowns earned, the tower's upgrades and relics if there are any, and the Deck in pictures.
-# Main menu or New run.
+# Main menu or New run. In co-op Play again takes you back to the room with whoever else wants to (Evan, 2026-12-24: "Yes, add the button"):
+# everyone presses it for themselves, a tick stands by those who have, and the button counts them.
 extends "res://godot/ui/core/screen.gd"
 
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
@@ -8,6 +9,8 @@ const Coop := preload("res://godot/run/coop.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 
 var _new: Button
+var _bar: Control
+var _team: HBoxContainer    # co-op: the players' names under the line
 var _down := 0   # how much lower the boards stand, when co-op's names need a row under the line
 
 func music() -> String: return "victory" if main.run.get("result") == "won" else "defeat"
@@ -31,9 +34,9 @@ func enter(o := {}) -> void:
 	top.add_child(t)
 	var line := _line(run, won)
 	if line != null: top.add_child(line)
-	if line != null and main.coop != null: _down = 60
+	if line != null and run.get("coop") != null: _down = 60
 	add_child(top)
-	if not Kit.calm():
+	if not Kit.calm() and not again:
 		t.pivot_offset = Vector2(960, 60)
 		t.scale = Vector2(1.4, 1.4); t.modulate.a = 0
 		var tw := create_tween().set_parallel()
@@ -101,29 +104,65 @@ func enter(o := {}) -> void:
 		nm.custom_minimum_size = Vector2(pw, 50 * ts)
 		c.add_child(nm)
 		pg.add_child(c)
-	if main.coop != null:   # co-op: the team's run, then out of the room
-		var c: Dictionary = run.coop
-		var team := Kit.hbox(28)
-		team.name = "Team"; team.alignment = BoxContainer.ALIGNMENT_CENTER
-		for i in c.names.size():
-			var who := Kit.hbox(8, [TeamStrip.Ring.new(Coop.color(i), 30), Kit.label(str(c.names[i]), "Subhead")])
-			if GD.commander(c.leaders[i]) != null: who.add_child(CUI.face(GD.commander(c.leaders[i]), 44))
-			if c.away[i]: who.modulate.a = 0.55
-			team.add_child(who)
-		top.add_child(team)
-		_new = Kit.btn("Leave the room", "gold", main.coop_leave, "main")
-		_new.custom_minimum_size = Vector2(360, 76)
-		action_bar([_new])
+	if run.get("coop") != null:   # co-op: the team's run, then another one together
+		_team = Kit.hbox(28)
+		_team.name = "Team"; _team.alignment = BoxContainer.ALIGNMENT_CENTER
+		top.add_child(_team)
+		if main.coop != null: main.coop.lobby_changed.connect(refresh_team)
+		refresh_team()
 		return
 	if int(o.get("opened", 0)) > 0: _opened(int(o.opened), deck_w)
 	_new = Kit.btn("New run", "gold", main.start_new, "main")
 	_new.custom_minimum_size = Vector2(300, 76)
 	action_bar([Kit.btn("Main menu", "", main.to_title, "back"), _new])
 
+# who is still here and who plays again: news of it comes while the screen is up
+func refresh_team() -> void:
+	if _team == null or main.run.get("coop") == null: return   # on its way out
+	var c: Dictionary = main.run.coop
+	var here: bool = main.coop != null   # false once the host is gone
+	var now: Dictionary = main.coop.after_run() if here else {"left": range(c.n).map(func(i): return i != c.me), "back": range(c.n).map(func(_i): return false)}
+	for x in _team.get_children(): _team.remove_child(x); x.queue_free()
+	for i in c.names.size():
+		var who := Kit.hbox(8, [TeamStrip.Ring.new(Coop.color(i), 30), Kit.label(str(c.names[i]), "Subhead")])
+		who.name = "Player%d" % i
+		if GD.commander(c.leaders[i]) != null: who.add_child(CUI.face(GD.commander(c.leaders[i]), 44))
+		if now.left[i]: who.modulate.a = 0.55
+		elif now.back[i]: who.add_child(Tick.new(34))
+		_team.add_child(who)
+	var had: bool = _new != null and _new.has_focus()
+	if _bar != null and here != (_new.name == "PlayAgain"): remove_child(_bar); _bar.queue_free(); _bar = null
+	if _bar == null:
+		if here:
+			_new = Kit.btn("", "gold", main.coop_again, "main")
+			_new.name = "PlayAgain"
+			_bar = action_bar([Kit.btn("Close the room" if main.coop.is_host else "Leave the room", "", main.coop_leave, "back"), _new])
+		else:
+			_new = Kit.btn("Main menu", "gold", main.to_title, "main")
+			_bar = action_bar([_new])
+		_new.custom_minimum_size = Vector2(380, 76)
+	if here:
+		var n: int = now.back.count(true)
+		_new.text = "Play again" + (" (%d/%d)" % [n, now.left.count(false)] if n else "")
+	if had: _new.grab_focus()
+
+# this player wants another run
+class Tick extends Control:
+	func _init(px: int) -> void:
+		name = "Again"
+		custom_minimum_size = Vector2(px, px)
+		size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tooltip_text = "Wants to play again"
+	func _draw() -> void:
+		var u := size.x / 24.0
+		var at := PackedVector2Array([Vector2(4, 12) * u, Vector2(9.5, 18.5) * u, Vector2(20.5, 5) * u])
+		draw_polyline(at, Color(0.06, 0.03, 0.02, 0.9), 7.0 * u, true)
+		draw_polyline(at, Pal.GOOD, 3.8 * u, true)
+
 # the difficulty (co-op has only the one) and, after a loss, what beat you in the last battle
 func _line(run: Dictionary, won: bool) -> Control:
 	var h := Kit.hbox(18)
-	if main.coop == null:
+	if run.get("coop") == null:
 		var tier: int = Run.tierOf(run)
 		var t: Dictionary = Run.TIERS()[tier - 1] if tier else {"id": "normal", "name": "Normal"}
 		h.add_child(Kit.chip(Icons.tier(t.id, 96), t.name, "Sub", 36, "Difficulty"))
