@@ -745,7 +745,9 @@ func strip() -> Dictionary:
 		var t := ""
 		var mv = carried()
 		if mv != null:
-			if not fits_anywhere(d, rot) and not (turnable and fits_turned(d, rot)): t = "[b]No room for %s.[/b] Move or sell something." % d.name
+			if fits_anywhere(d, rot): pass
+			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
+			else: t = "[b]No room for %s.[/b] Move or sell something." % d.name
 			return {"mode": "moving", "text": t, "turnable": turnable, "foot": foot(d), "home": Sim.homeFree(s, mv), "uid": mv.uid,
 				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
 		if fits_anywhere(d, rot): t = big_room_line(d)

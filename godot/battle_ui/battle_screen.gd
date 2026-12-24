@@ -767,6 +767,7 @@ func _tap(p: Vector2, keep := false) -> void:
 			else: _touch_ghost = true
 			return
 		board.set_pointer(pt)
+		if _double and ctl.carried() != null: return   # a double click doesn't swap two buildings and swap them back
 		_place_ghost(keep)
 		return
 	if ctl.is_build():

@@ -1176,7 +1176,7 @@ func pad_battle() -> void:
 	var move := InputEventMouseMotion.new(); move.relative = Vector2(30, 0)
 	Input.parse_input_event(move); await frames(2)
 	ok("Upgrade" in keyed.call() and scr.hud.prompt_lbl.text == "", "the mouse brings the keys back")
-	await pad(JOY_BUTTON_X); ok(keyed.call().is_empty(), "pad: and the controller takes them away")
+	await pad(JOY_BUTTON_LEFT_STICK); ok(keyed.call().is_empty(), "pad: and the controller takes them away")
 	# upgrading it with A: the paths take the button's place at level 3 and the focus goes to them, rich or poor
 	for poor in [false, true]:
 		var b = ctl.building(ctl.sel_uid)
