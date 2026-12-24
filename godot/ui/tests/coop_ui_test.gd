@@ -470,7 +470,9 @@ func _play() -> void:
 					if p > 0: await _wait_for(func(): return main.screen_name != "shop" or main.run.shop.items[bought].sold)
 					else: await frames(3)
 				else:
-					find_button(main.screen, "Leave market").pressed.emit()
+					var go = find_button(main.screen, "Leave market")
+					if go == null: await frames(1); continue   # a teammate's answer is drawing the screen again: look once more
+					go.pressed.emit()
 					await _wait_for(func(): return main.run.get("phase") != "shop")
 			"retune":   # Ilvane's ware at the market
 				var s = main.screen
