@@ -106,6 +106,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	_sold.clear(); _came_at.clear(); _sent = 0
 	battle_n += 1
 	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
+	lane = Sim.laneFor(side())
 	sel_uid = 0; _tower_open = false; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
 	look = -1
 	_last_phase = st.phase
@@ -268,6 +269,7 @@ func _take(id: String) -> void:
 	sel_card = id; sel_uid = 0; sel_unit = -1; _tower_open = false; hint = ""
 	var b = carried()
 	rot = b.rot if b != null else 0
+	lane = Sim.laneFor(side())
 
 # steps the selected card through the copies still in hand (the bumpers)
 func step_card(d: int) -> void:
@@ -409,6 +411,51 @@ func turn() -> void:
 	rot = (rot + 1) % Sim.turns(d); hint = ""
 	changed.emit()
 
+# ---------- The Riven Road (Evan, 2026-12-24: "you pick which lane you want your units from each building to spawn") ----------
+# Only in that battle (Sim.riven). Each spawner sends its units down one of the two roads: a card in hand starts on the emptier one,
+# and the choice changes freely in the build phase, for a card, a placed building and one being moved
+const ROADS := ["High Road", "Low Road"]    # 0 along the top of the usual view (lat < 0), 1 along the bottom
+var lane := 0                               # where the card in hand will send its units
+
+func riven() -> bool:
+	return not st.is_empty() and Sim.riven(st)
+
+# the road of what is in hand or selected: 0, 1, or -1 when there is nothing to choose for
+func road() -> int:
+	if not riven(): return -1
+	var b = shown()
+	if b != null: return b.lane if b.def.kind == "spawner" else -1
+	return lane if sel_card != "" and GD.DEF[sel_card].kind == "spawner" else -1
+
+func can_road() -> bool:
+	return is_build() and not looking() and road() >= 0
+
+func set_road(l: int) -> bool:
+	if not can_road() or l == road() or not l in [0, 1]: return false
+	var b = shown()
+	if b == null:
+		lane = l
+		acted.emit("road", 0)
+		changed.emit()
+		return true
+	if net != null:
+		net.battle_request("lane", [b.uid, l])
+		return false
+	var ok := Sim.setLane(st, me, b.uid, l)
+	if ok: acted.emit("road", b.uid)
+	changed.emit()
+	return ok
+
+func flip_road() -> bool:
+	return set_road(1 - road()) if can_road() else false
+
+# how many spawners each team sends down each road: [[yours, theirs] on the High Road, the same on the Low Road]
+func road_counts() -> Array:
+	var out := [[0, 0], [0, 0]]
+	for s in st.sides:
+		for b in s.placed: if b.def.kind == "spawner": out[b.lane][s.team] += 1
+	return out
+
 func foot(def: Dictionary, r := rot) -> Vector2i:
 	return Sim.foot(def, r)
 
@@ -526,9 +573,9 @@ func _place(at: Vector2i) -> void:
 		changed.emit(); return
 	var nb = null
 	if at.x > -99 and net != null:
-		net.battle_request("place", [sel_card, at.x, at.y, rot])
+		net.battle_request("place", [sel_card, at.x, at.y, rot] + ([lane] if riven() else []))
 		return
-	if at.x > -99: nb = Sim.place(st, me, sel_card, at.x, at.y, rot)
+	if at.x > -99: nb = Sim.place(st, me, sel_card, at.x, at.y, rot, lane)
 	_after_place(nb, def)
 
 func _after_place(nb, def: Dictionary) -> void:
@@ -688,21 +735,25 @@ func element_choices() -> Array:
 	return out
 
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
-const NET_ACTIONS := ["place", "lift", "put", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement"]
+const NET_ACTIONS := ["place", "lift", "put", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement", "lane"]
 
 # true when args have the right shape for the action (they may come from another copy of the game)
 static func net_args_ok(a: String, args) -> bool:
 	if typeof(args) != TYPE_ARRAY: return false
 	var isint := func(v): return typeof(v) == TYPE_INT
 	match a:
-		"place": return args.size() == 4 and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and (typeof(args[3]) == TYPE_BOOL or (isint.call(args[3]) and args[3] >= 0 and args[3] <= 3))
+		"place": return args.size() in [4, 5] and (args.size() == 4 or _is_lane(args[4])) and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and (typeof(args[3]) == TYPE_BOOL or (isint.call(args[3]) and args[3] >= 0 and args[3] <= 3))
 		"sell", "lift": return args.size() == 1 and isint.call(args[0])
 		"put": return args.size() == 4 and args.all(isint) and args[3] >= 0 and args[3] <= 3
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
 		"upgradeMine", "upgradeTower": return args.is_empty()
 		"chooseElement": return args.size() == 1 and typeof(args[0]) == TYPE_STRING and args[0] in GD.ELEMENTS
+		"lane": return args.size() == 2 and isint.call(args[0]) and _is_lane(args[1])
 	return false
+
+static func _is_lane(v) -> bool:
+	return typeof(v) == TYPE_INT and (v == 0 or v == 1)
 
 # applies action a of the player on side si; with this player's own side the screen reacts as to a local press
 func apply_net(si: int, a: String, args: Array) -> bool:
@@ -712,7 +763,7 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 	var ok := false
 	match a:
 		"place":
-			var nb = Sim.place(st, si, args[0], args[1], args[2], args[3])
+			var nb = Sim.place(st, si, args[0], args[1], args[2], args[3], args[4] if args.size() > 4 else -1)
 			ok = nb != null
 			if mine:
 				var def = GD.DEF.get(args[0])
@@ -748,6 +799,9 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 		"chooseElement":
 			ok = Sim.chooseElement(st, si, args[0])
 			if ok: acted.emit("element", 0)   # it's everyone's tower
+		"lane":
+			ok = Sim.setLane(st, si, args[0], args[1])
+			if mine and ok: acted.emit("road", args[0])
 	if mine and not ok: _sent = 0; acted.emit("refused", 0)
 	if si == 2 * look and sel_uid:   # they sold or picked up the building you were reading
 		var it = building(sel_uid)

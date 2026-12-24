@@ -42,6 +42,9 @@ func _map(all: Array) -> void:
 			var here := {}
 			for n in row:
 				var tw = Run.twist(n)
+				if n.type == "midboss":   # The Riven Road is his, and only his
+					ok(tw != null and tw.id == "riven", "the mid-run boss splits the lane")
+					continue
 				ok((tw != null) == (act == 2 and n.type in ["battle", "elite"]), "seed %d floor %d: a twist on every fight of act two and nowhere else" % [s, n.floor])
 				if tw == null: continue
 				ok(tw.on, "only twists that are on are dealt")
@@ -62,7 +65,7 @@ func _map(all: Array) -> void:
 	ok(less.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null or Run.twist(n).id != all[0].id)), "a twist that is off is not dealt")
 	for t in all: t.on = false
 	var none := Run.newRun(77)
-	ok(none.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null)), "all off: no twists")
+	ok(none.map.floors.all(func(row): return row.all(func(n): return Run.twist(n) == null or n.type == "midboss")), "all off: no twists but the mid-run boss's own")
 	ok(strip(with.map) == strip(none.map) and with.rng == none.rng and JSON.stringify(with.shop) == JSON.stringify(none.shop), "twists change nothing else in a run")
 	for i in all.size(): all[i].on = was[i]
 	# the battle gets the stop's twist, in co-op too; an Echo's battle doesn't

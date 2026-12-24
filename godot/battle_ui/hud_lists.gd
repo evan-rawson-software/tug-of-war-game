@@ -138,7 +138,7 @@ func _scout_rows(ctl) -> Array:
 		if s.el != null: tip += "\n" + ElementTip.bb(s.el, 16.0, true, ctl.foe().top)
 		out.append({"icon": "k_" + str(s.dt if s.dt != null else s.at), "icon2": "k_" + str(s.at), "icon3": "e_" + str(s.el) if s.el != null else "", "name": s.name, "end": "×%d" % s.last, "on": s.last > 0, "tip": tip, "foe": Match.of_seen(ctl, s)})
 	for b in ctl.scouted():
-		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true,
+		out.append({"icon": "f_" + str(b.def.faction), "name": b.def.name, "end": "Lv %d" % b.level, "on": true, "road": b.lane if ctl.riven() and b.def.kind == "spawner" else -1,
 			"tip": "[b][color=#f0cf85]%s[/color][/b]%s" % [b.def.name, ("\n%s: %s" % [b.path, b.def.paths[b.path].name]) if b.path != null else ""]})
 	return out
 
@@ -162,6 +162,7 @@ func _row(r: Dictionary) -> Control:
 	elif r.has("icon"): h.add_child(_icon(UI.icon_tex(r.icon), 22))
 	if r.has("icon2"): h.add_child(_icon(UI.icon_tex(r.icon2), 22))
 	if r.get("icon3", "") != "": h.add_child(_icon(UI.icon_tex(r.icon3), 22))
+	if r.get("road", -1) >= 0: h.add_child(_icon(UI.icon_tex("road_%d" % r.road), 20))
 	var n := UI.label(str(r.name), 15, P.TEXT if r.on else Color(MUTE), "bold", 3)
 	n.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(n)

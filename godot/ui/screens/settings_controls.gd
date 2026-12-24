@@ -26,6 +26,7 @@ const GROUPS := [
 		["Path A, path B", "{PathA}, {PathB}", ""],
 		["Move", "{Move}", "X"],
 		["Sell", "{Sell}", ""],
+		["Switch road (The Riven Road)", "{Road}", "RT"],
 		["Next unit", "{NextUnit}", "Y"],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],
 		["Tower's element (Ilvane)", "{TowerElement}", ""],

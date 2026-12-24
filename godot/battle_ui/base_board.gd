@@ -82,6 +82,7 @@ var _pops := {}                   # uid -> time since it levelled up
 var _ash := {}                    # the building Ashfall took: {node, b, dark: its char, t: since it caught fire, below 0 until burn()}
 var _hops := {}                   # uid -> time since it sent units out
 var _waits := {}                  # uid -> Label3D over a building waiting for its path pick
+var _roads := {}                  # uid -> Sprite3D: The Riven Road's marker, which road its units take (0: the ghost's)
 var _marks: Node3D                # the rule relics' markers (gold gems over the buildings they affect, the pennant)
 var _art := ""                    # the art set the models were made in (building_models.gd art())
 
@@ -305,6 +306,7 @@ func sync() -> void:
 	if not _ash.is_empty() and (not ctl.is_build() or Sim.tilesOf(_ash.b).any(func(c): return s.cells.has(c))): _ash_gone()
 	_sync_marks(s)
 	_sync_ley(s)
+	_sync_roads(s)
 	# the mine
 	if s.mine != _mine_lv:
 		if not _live(): _mine_lv = s.mine
@@ -333,6 +335,45 @@ func _sync_ley(s) -> void:
 	for x in gw: if s.unlocked.has(Vector2i(x, y)): open |= 1 << x
 	_ley.material_override.set_shader_parameter("tiles", gw)
 	_ley.material_override.set_shader_parameter("open", open)
+
+# The Riven Road: a marker on the front corner of each building that sends units, pointing at its road (_process turns it with the view)
+func _sync_roads(s) -> void:
+	var seen := {0: true}
+	if ctl.riven():
+		for b in s.placed:
+			if b.held or b.def.kind != "spawner": continue
+			seen[b.uid] = true
+			_road_mark(b.uid, b.lane, _road_spot(Sim.tilesOf(b)))
+	for uid in _roads.keys():
+		if not seen.has(uid): _roads[uid].queue_free(); _roads.erase(uid)
+
+func _road_spot(cells: Array) -> Vector3:
+	var c: Vector2i = cells[0]   # the front row's leftmost tile
+	for q in cells: if q.y > c.y or (q.y == c.y and q.x < c.x): c = q
+	return Vector3(tx(c.x) - 0.22, TOP + 0.34, tz(c.y) + 0.3)
+
+func _road_mark(uid: int, lane: int, at: Vector3) -> void:
+	var m: Sprite3D = _roads.get(uid)
+	if m == null:
+		m = Sprite3D.new(); m.name = "Road%d" % uid
+		m.no_depth_test = true; m.shaded = false; m.render_priority = 14 if uid == 0 else 6
+		m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(m); _roads[uid] = m
+	m.texture = load("res://godot/battle_ui/icons/road_%d.svg" % lane)
+	m.pixel_size = 0.46 / maxf(1.0, m.texture.get_height())
+	m.position = at
+	m.set_meta("lane", lane)
+
+# flat to the screen, its arrow along the ground toward its road, however the view is turned
+func _turn_roads() -> void:
+	if _roads.is_empty(): return
+	var cam := get_viewport().get_camera_3d()
+	if cam == null: return
+	var b := cam.global_basis.orthonormalized()
+	var up := b.inverse() * Vector3(0, 0, -1)   # where the High Road lies, seen from the camera
+	var turned := b * Basis(Vector3(0, 0, 1), -atan2(up.x, up.y))
+	for uid in _roads: _roads[uid].global_basis = turned.scaled(Vector3.ONE * BASE_S)
 
 # every building's model gone, to be made again by the next sync() (a new battle, other team colours)
 func clear_models() -> void:
@@ -526,6 +567,8 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 			_ghost_card = ctl.sel_card
 		else:
 			_ghost_card = ""
+	if _roads.has(0) and (_ghost == null or ctl.road() < 0): _roads[0].queue_free(); _roads.erase(0)
+	if _ghost != null and ctl.road() >= 0: _road_mark(0, ctl.road(), _road_spot(Sim.tilesAt(def, at.x, at.y, ctl.rot)))
 	_cost.visible = _ghost != null
 	_coin.visible = _ghost != null and _coin.texture != null
 	if _ghost == null: return
@@ -817,6 +860,7 @@ func _process(dt: float) -> void:
 		var top := _ghost.position + Vector3(0, _ghost_h + 0.42, 0)
 		_cost.position = top; _coin.position = top
 	_burning(dt)
+	_turn_roads()
 	for uid in _waits: _waits[uid].position.y += sin(_t * 4.0) * 0.004
 	if not calm:
 		for g in _marks.get_children():

@@ -1,0 +1,247 @@
+# The Riven Road, the mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from
+# each building to spawn"): choosing the road of a card in hand, a placed building and one being moved, by mouse, key and controller;
+# what the console, the base and the lists show of it; that no other battle shows any of it; and co-op copies kept in step.
+# Run: godot --headless --path . -s res://godot/battle_ui/tests/riven_test.gd
+extends "res://godot/tests/test.gd"
+
+const Ctl := preload("res://godot/battle_ui/battle_controller.gd")
+const Session := preload("res://godot/net/coop_session.gd")
+const Room := preload("res://godot/net/net_room.gd")
+const Icons := preload("res://godot/ui/core/icons.gd")
+const Echo := preload("res://godot/steam/echo_store.gd")
+var scr
+var ctl
+var hud
+
+func run() -> bool:
+	_net_args()
+	_coop()
+	await process_frame
+	root.size = Vector2i(1920, 1080)
+	scr = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(scr)
+	await process_frame
+	ctl = scr.ctl; hud = scr.hud
+	await _panel()
+	await _marks()
+	await _full_card()
+	await _elsewhere()
+	return true
+
+func frames(n := 3) -> void:
+	for i in n: await process_frame
+
+func _setup(ids: Array, twist := true) -> Dictionary:
+	var s := Ctl.sample_setup(7)
+	s.playerIds = ids; s.opts.player.head = {}; s.opts.player.rules = {}
+	s.opts.twists = ["riven"] if twist else []
+	return s
+
+func _open(ids: Array, twist := true) -> void:
+	scr.start(_setup(ids, twist), {"record": {}})
+	ctl.side().gold = 5000.0
+	open_all(ctl.side())
+	ctl.deselect()
+	await frames()
+
+func key(k: int) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new(); e.physical_keycode = k; e.keycode = k; e.pressed = down
+		Input.parse_input_event(e)
+		await frames(1)
+	await frames(2)
+
+func trigger() -> void:
+	for v in [0.7, 1.0, 0.8, 0.0]:   # a pull says more than once that it is down
+		var e := InputEventJoypadMotion.new(); e.axis = JOY_AXIS_TRIGGER_RIGHT; e.axis_value = v
+		Input.parse_input_event(e)
+		await frames(1)
+	await frames(2)
+
+func click(p: Vector2) -> void:
+	for down in [true, false]:
+		var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.position = p; e.global_position = p; e.pressed = down
+		Input.parse_input_event(e)
+		await frames(1)
+	await frames(2)
+
+func _put(id: String, l := -1) -> Sim.Building:
+	ctl.pick_card(id)
+	var p = spot(ctl.side(), GD.DEF[id])
+	var at := Vector2i(p[0], p[1])
+	if l >= 0: ctl.set_road(l)
+	ok(ctl.place_at(at), "%s goes there" % id)
+	return ctl.side().placed.back()
+
+func road_btn() -> Button: return hud.command("Road")
+func cap(b: Button) -> String: return (b.get_node("Cap") as RichTextLabel).text
+
+func _panel() -> void:
+	await _open(["h_fire", "o_earth", "h_shadow", "d_frost"])
+	ok(road_btn() == null, "nothing in hand: no road to pick")
+	ctl.pick_card("h_fire"); await frames()
+	ok(ctl.road() == 0 and road_btn() != null and cap(road_btn()) == "High Road", "a card in hand starts on the High Road")
+	ok(hud.command("CancelPlacing") != null and hud.command("Turn") != null, "beside Turn and Cancel")
+	await key(KEY_L)
+	ok(ctl.road() == 1 and cap(road_btn()) == "Low Road", "L: the Low Road")
+	await click(road_btn().get_global_rect().get_center())
+	ok(ctl.road() == 0, "a click on the button: the High Road again")
+	await trigger()
+	ok(ctl.road() == 1, "a pull of RT flips it once")
+	ok(ctl.place_at(Vector2i(0, 0)), "placed")
+	var a: Sim.Building = ctl.side().placed[0]
+	ok(a.lane == 1, "it takes the road it was placed with")
+	# the next one starts on the emptier road
+	ctl.pick_card("o_earth"); ok(ctl.road() == 0, "the next card starts on the emptier road")
+	var b := _put("o_earth")
+	ok(b.lane == 0, "and goes there when nobody says")
+	# a placed one
+	ctl.select_building(a.uid); await frames()
+	ok(cap(road_btn()) == "Low Road" and road_btn().get_parent() == hud.slots[6], "a selected building shows its road")
+	await key(KEY_L); ok(a.lane == 0, "L changes a placed one")
+	await trigger(); ok(a.lane == 1, "so does RT")
+	await click(road_btn().get_global_rect().get_center()); ok(a.lane == 0, "and the button")
+	await click(hud.roads.get_node("Road1").get_global_rect().get_center()); ok(a.lane == 1, "and a press on that road under the round")
+	ok(ctl.building(ctl.sel_uid) == a, "it stays selected")
+	var acts: Array = ctl.record.acts.filter(func(x): return x[1] == "lane")
+	ok(acts.size() == 4 and acts[0] == [1, "lane", a.uid, 0], "an Echo's record keeps it: " + str(acts))
+	# being moved
+	ctl.move(); await frames()
+	ok(ctl.road() == 1 and road_btn() != null, "one being moved keeps its road, and can change it")
+	ok(ctl.flip_road() and a.lane == 0, "it changes at once")
+	ctl.place_at(Vector2i(0, 0)); ok(a.lane == 0 and not a.held, "and stays so")
+	# an aura sends nobody
+	ctl.pick_card("h_shadow"); await frames()
+	ok(ctl.road() == -1 and road_btn() == null and not ctl.flip_road(), "an aura has no road")
+	ctl.deselect()
+	# the counts, by team
+	a.lane = 0; b.lane = 1
+	ctl.foe().placed.map(func(x): x.lane = 1)
+	hud.refresh(); await frames()
+	var theirs: int = ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size()
+	ok(ctl.road_counts() == [[1, 0], [1, theirs]] and theirs > 0, "one each of yours, theirs on the Low Road")
+	ok(hud.roads.get_node("Road0").visible and hud.roads.get_node("Road1/Row/N1").text == str(theirs) and hud.roads.get_node("Road0/Row/N0").text == "1", "and the numbers show")
+	ok(hud.roads.get_node("Road0").disabled, "nothing selected: nothing to press")
+	# in a fight there is nothing to choose
+	ctl.select_building(a.uid)
+	ctl.start_round(); await frames()
+	ok(not hud.roads.get_node("Road0").visible and hud.roads.get_node("Twist_riven").visible and road_btn() == null and not ctl.can_road(), "no choosing in a fight")
+	ok(not Sim.setLane(ctl.st, 0, a.uid, 1), "nor by the rules")
+
+func _marks() -> void:
+	await _open(["h_fire", "o_earth", "h_shadow", "d_frost"])
+	var a := _put("h_fire", 0)
+	var b := _put("o_earth", 1)
+	var s := _put("h_shadow")
+	ctl.deselect(); await frames()
+	var r: Dictionary = scr.board._roads
+	ok(r.has(a.uid) and r.has(b.uid) and not r.has(s.uid) and not r.has(0), "a marker on each building that sends units")
+	ok(r[a.uid].texture != r[b.uid].texture, "each road has its own")
+	var cam: Camera3D = scr.view.camera
+	var at := func(p: Vector3) -> Vector2: return cam.unproject_position(p)
+	# the High Road is up the screen, and the arrow turns with the view
+	for turn in [0.0, PI / 2, PI]:
+		cam.turn = turn; cam.snap(); await frames(2)
+		var m: Sprite3D = r[a.uid]
+		var road: Vector2 = (at.call(m.global_position - Vector3(0, 0, 1)) - at.call(m.global_position + Vector3(0, 0, 1))).normalized()
+		var arrow: Vector2 = (at.call(m.global_position + m.global_basis.y * 0.5) - at.call(m.global_position)).normalized()
+		ok(road.dot(arrow) > 0.9, "turned %d degrees: the High Road's arrow points to it (%s, %s)" % [rad_to_deg(turn), road, arrow])
+		var icon: Control = hud.roads.get_node("Road0/Row/Icon")
+		ok(Vector2.UP.rotated(icon.rotation).dot(arrow) > 0.95, "and so does the one under the round")
+		if turn == 0.0: ok(arrow.y < -0.95, "up, in the usual view")
+	cam.reset_view(); cam.snap()
+	# the ghost
+	ctl.pick_card("d_frost"); scr.board.set_hover(Vector2i(2, 5)); await frames()
+	ok(r.has(0) and r[0].get_meta("lane") == ctl.road(), "the ghost has one")
+	ctl.flip_road(); await frames()
+	ok(r[0].get_meta("lane") == ctl.road(), "and it follows the choice")
+	ctl.deselect(); await frames()
+	ok(not r.has(0), "gone with the ghost")
+	# the enemy's, once scouted
+	ctl.side().scout = [ctl.foe().placed[0].uid]; hud.refresh(); await frames()
+	var row: Array = hud.scouting._scout_rows(ctl).filter(func(x): return x.get("road", -1) >= 0)
+	ok(row.size() == 1 and row[0].road == ctl.foe().placed[0].lane, "a scouted building says its road")
+	scr.board.show_side(ctl.foe()); await frames()
+	ok(scr.board._roads.size() == ctl.foe().placed.filter(func(x): return x.def.kind == "spawner").size(), "the enemy's base shows theirs")
+	scr.board.show_side(null)
+
+# eight cards leave no room for the button: the roads under the round still pick, and the card is as it was
+func _full_card() -> void:
+	var ids: Array = GD.BUILDINGS.filter(func(d): return d.kind == "spawner" and Sim.turns(d) > 1).slice(0, 9).map(func(d): return d.id)
+	for n in [9, 8, 7, 6, 5]:
+		await _open(ids.slice(0, n))
+		ctl.pick_card(ids[0]); await frames()
+		ok(hud.command("Turn") != null and hud._cmds.filter(func(e): return e != null).size() == hud._cmds.filter(func(e): return e != null).map(func(e): return e.btn).reduce(func(l, b): return l if l.has(b) else l + [b], []).size(), "%d cards: Turn is there, no button twice" % n)
+		ok((road_btn() != null) == (n < 8), "%d cards: the button where there is room" % n)
+		await click(hud.roads.get_node("Road1").get_global_rect().get_center())
+		ok(ctl.road() == 1, "%d cards: picked under the round" % n)
+
+# any other battle: none of it
+func _elsewhere() -> void:
+	await _open(["h_fire", "o_earth", "d_frost"], false)
+	ctl.pick_card("h_fire"); scr.board.set_hover(Vector2i(1, 1)); await frames()
+	ok(ctl.road() == -1 and road_btn() == null and hud.roads == null, "no road, no button, no counts")
+	await key(KEY_L); await trigger()
+	ok(ctl.lane == 0 and not ctl.flip_road(), "the key and RT do nothing")
+	ok(ctl.place_at(Vector2i(0, 0)) and ctl.record.acts[0] == [1, "place", "h_fire", 0, 0, 0], "placing is recorded as before")
+	var b = ctl.side().placed[0]
+	ctl.select_building(b.uid); await frames()
+	ok(road_btn() == null and scr.board._roads.is_empty() and not Sim.setLane(ctl.st, 0, b.uid, 1), "nor for a placed one")
+	ok(Icons.TWIST.has("riven") and Sim.Twists.info("riven") != null, "the twist has its mark")
+
+func _net_args() -> void:
+	for x in [["lane", [3, 0], true], ["lane", [3, 1], true], ["lane", [3, 2], false], ["lane", [3, -1], false], ["lane", [3], false], ["lane", ["3", 1], false], ["lane", [3, true], false], ["lane", [3, 1.0], false],
+			["place", ["h_fire", 0, 0, 0], true], ["place", ["h_fire", 0, 0, 0, 1], true], ["place", ["h_fire", 0, 0, 0, 2], false], ["place", ["h_fire", 0, 0, 0, null], false], ["place", ["h_fire", 0, 0, 0, 1, 1], false], ["place", ["h_fire", 0, 0], false]]:
+		ok(Ctl.net_args_ok(x[0], x[1]) == x[2], "%s %s" % [x[0], x[1]])
+
+# ---------- co-op: copies in one process ----------
+class Wire extends Room:
+	var line := []
+	var n := 2
+	func all(m: Dictionary) -> void:
+		for p in range(1, n): to(p, m)
+	func to(p: int, m: Dictionary) -> void: line.append([p, m.duplicate(true)])
+	func send(m: Dictionary) -> void: line.append([0, m.duplicate(true)])
+
+func _deliver(l: Array) -> void:
+	for g in 20:
+		for x in l:
+			var q: Array = x.room.line
+			x.room.line = []
+			for m in q: l[m[0]]._on_message(x.me, m[1])
+		for x in l: x._process(0.0)
+		if l.all(func(x): return x.room.line.is_empty()): return
+
+func _coop() -> void:
+	var l := []
+	for p in 2:
+		var x := Session.new()
+		x.is_host = p == 0; x.me = p; x.started = true
+		x.coop = {"names": ["A", "B"], "phase": "battle"} if p == 0 else {}
+		x.view = {"coop": {"names": ["A", "B"]}}
+		x.room = Wire.new()
+		x.battle = x._new_battle(1, [false, false])
+		var c = Ctl.new()
+		c.me = 2 * p
+		c.start({"playerIds": ["h_fire", "o_earth"], "enemy": Sim.rollEnemy(7), "opts": {"twists": ["riven"], "coop": [{"ids": ["o_fire", "u_earth"], "enemy": Sim.rollEnemy(31), "player": {}, "foe": {}}]}})
+		for s in c.st.sides: s.gold = 1000.0; if s.team == 0: open_all(s)
+		c.deselect(); x.attach(c); l.append(x)
+	var lanes := func() -> Array: return l.map(func(x): return x.battle.ctl.st.sides.map(func(s): return s.placed.map(func(b): return b.lane)))
+	for p in 2:
+		var c = l[p].battle.ctl
+		c.pick_card(c.loadout_ids()[0]); c.set_road(1); c.place_at(Vector2i(0, 0)); _deliver(l)
+		ok(c.side().placed.size() == 1 and c.side().placed[0].lane == 1, "player %d places on the Low Road" % (p + 1))
+		c.start_round(); _deliver(l) if p == 0 else null
+		c.select_building(c.side().placed[0].uid); c.flip_road(); _deliver(l)
+		ok(c.side().placed[0].lane == 0 or c.st.phase == "combat", "player %d changes it" % (p + 1))
+		ok(lanes.call()[0] == lanes.call()[1], "both copies agree")
+	ok(l[0].battle_is_ready() or l[0].battle.ctl.st.phase == "combat", "changing a road doesn't take Ready back, like an upgrade")
+	var n: Array = l[0].battle.ctl.road_counts()
+	ok(n[0][0] + n[1][0] == 2, "the counts are the team's")
+	for x in l: _in_fight(x)
+	ok(Session.battle_hash(l[0].battle.ctl.st) == Session.battle_hash(l[1].battle.ctl.st), "in step to the end of the round")
+	for x in l: x.battle.ctl.net = null; x.room.free(); x.room = null; x.free()
+
+func _in_fight(x) -> void:
+	var st: Dictionary = x.battle.ctl.st
+	if st.phase == "build": Sim.startRound(st)
+	while st.phase == "combat": Sim.tick(st, Sim.C("dt"))
