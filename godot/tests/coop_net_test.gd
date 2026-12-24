@@ -167,6 +167,8 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 		var p := int(g.get("me", -1))
 		if g.get("errors", []).size():
 			print("  player %d errors: " % p, g.errors.slice(0, 5)); f += 1
+		if p < 0 and i in [sc.get("back", -1), sc.get("back2", -1)]:   # they were out when the others finished the run
+			print("  the run ended while player %d was out" % i); continue
 		if p < 1 or p >= host.get("expected", []).size() or g.get("final") != host.expected[p]:
 			print("  player %d's last view differs from the host's (%s vs %s)" % [p, g.get("final"), host.get("expected")]); f += 1
 		if sc.mode == "real":
