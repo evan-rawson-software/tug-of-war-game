@@ -34,10 +34,10 @@ const GROUPS := [
 	["Fight", [
 		["Speed", "1 2 4, {Speed}", "RT"],
 		["Next unit", "{NextUnit}", "X"],
-		["Damage, taken, healed", "{DamageList}", "Y"],
+		["Damage dealt, taken, healed", "{DamageList}", "Y"],
 	]],
 	["Co-op", [
-		["A partner's base", "{Partner}", "R3"],
+		["A teammate's base", "{Partner}", "R3"],
 	]],
 	["Menus", [
 		["Back, menu", "{Cancel}", "B"],

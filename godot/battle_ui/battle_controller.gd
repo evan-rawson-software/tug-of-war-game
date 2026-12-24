@@ -27,14 +27,14 @@ const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 const TRAIT := {
-	"mark": "Mark", "guard": "Taunt", "reach": "Hits flyers", "cloak": "Cloaked until it attacks", "lifesteal": "Life drain", "splash": "Splash",
-	"slow": "Slow on hit", "breach": "Breach shot", "heal": "Heals allies", "summonOnDeath": "Revives once as a Skeleton",
-	"deathBurst": "Explodes on death", "growOnKill": "Bloodlust", "execute": "Finisher", "shred": "Sunder", "weaken": "Rune of Weakness", "pierce": "Piercing shot",
-	"harpoon": "Harpoon", "backline": "Targets the back line", "regen": "Regeneration", "bristle": "Bristle", "burn": "Burn", "chain1": "Chains to 1 extra enemy",
-	"towerDive": "Tower dive", "launch": "Flings goblins", "summonOnKill": "Kills rise as Skeletons", "harvest": "Soul harvest", "ramp": "Ramping damage",
+	"mark": "Mark", "guard": "Taunt", "reach": "Hits flyers", "cloak": "Stealth until it attacks", "lifesteal": "Lifesteal", "splash": "Splash",
+	"slow": "Slows", "breach": "Breach shot", "heal": "Heals allies", "summonOnDeath": "Revives as a Skeleton",
+	"deathBurst": "Explodes on death", "growOnKill": "Bloodlust", "execute": "Execute", "shred": "Vulnerable", "weaken": "Weaken", "pierce": "Pierce",
+	"harpoon": "Harpoon", "backline": "Attacks the back line", "regen": "Regeneration", "bristle": "Thorns", "burn": "Burn", "chain1": "Chain",
+	"towerDive": "Tower dive", "launch": "Goblin toss", "summonOnKill": "Kills become Skeletons", "harvest": "Soul harvest", "ramp": "Tempest",
 	"charge": "Thunder charge", "consecrate": "Consecrate", "spray": "Flame spray",
-	"quake": "Quake", "howl": "Howl", "snare": "Snare", "spears": "Set spears", "challenge": "Challenge", "feast": "Bone feast", "stomp": "Brimstone stomp",
-	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Lure", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
+	"quake": "Quake", "howl": "Howl", "snare": "Trap", "spears": "Set spears", "challenge": "Taunt", "feast": "Bone feast", "stomp": "Brimstone stomp",
+	"trail": "Ember trail", "trample": "Trample", "mob": "Mob", "tunnel": "Tunnel", "pounce": "Pounce", "meltdown": "Meltdown", "lock": "Lock on", "relay": "Relay", "reassemble": "Reassemble", "lure": "Decoy", "hook": "Chain hook", "charged": "Charged shells", "unstoppable": "Can't be slowed or stunned",
 	"muster": "Muster", "warSong": "War songs", "song": "Tower song", "echoNote": "Echoing note", "titan": "Slumber", "deathStun": "Last tremor",
 }
 const GOLD_T := "#f0cf85"
@@ -393,7 +393,7 @@ func _after_put(b) -> void:
 	just_placed = b.uid; _sent = 0; hint = ""
 	if sel_card == b.def.id: sel_card = ""; rot = 0
 	_next_held()
-	if sel_card == "" and not looking() and lonely_aura(b): hint = "%s needs a spawner next to it." % b.def.name
+	if sel_card == "" and not looking() and lonely_aura(b): hint = "%s only affects units from adjacent buildings." % b.def.name
 	acted.emit("place", b.uid)
 	changed.emit()
 
@@ -540,7 +540,7 @@ func _after_place(nb, def: Dictionary) -> void:
 		if Sim.needsPath(nb, nb.level):
 			sel_uid = nb.uid; sel_card = ""; sel_unit = -1; rot = 0
 			changed.emit(); return
-		if lonely_aura(nb): hint = "%s needs a spawner next to it." % def.name
+		if lonely_aura(nb): hint = "%s only affects units from adjacent buildings." % def.name
 	else:
 		acted.emit("refused", 0)
 	changed.emit()
@@ -677,7 +677,7 @@ func element_choices() -> Array:
 		var i: Array = GD.BONUS_INFO[el]
 		var tip := "[b][color=%s]%s  %d → %d[/color][/b]\nYou bring %d. %s" % [GOLD_T, el, n, to, int(has.get(el, 0)), CT.tower_shot(el)]
 		var on := false
-		for x in [[2, cap(str(i[1])) + " (%s only)" % el], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
+		for x in [[2, i[1]], [4, i[2]], [6, i[3]]]:
 			if n < x[0] and to >= x[0]:
 				on = true
 				tip += "\n[color=%s][b]%s %d:[/b][/color] %s" % [GOLD_T, i[0], x[0], x[1]]
@@ -774,7 +774,7 @@ func _stand_in(si: int) -> void:
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:
 	_sent = 0
-	hint = "The round had already started." if a == "late" else "That didn't go through: the host's battle had changed."
+	hint = "The round has already started." if a == "late" else "That didn't go through: the host's battle had changed."
 	acted.emit("refused", 0)
 	changed.emit()
 
@@ -809,12 +809,12 @@ func strip() -> Dictionary:
 		var mv = carried()
 		if mv != null:
 			if fits_anywhere(d, rot): pass
-			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
+			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 			else: t = "[b]No room for %s.[/b] Move or sell something." % d.name
 			return {"mode": "moving", "text": t, "turnable": turnable, "foot": foot(d), "home": Sim.homeFree(s, mv), "uid": mv.uid,
 				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
 		if fits_anywhere(d, rot): t = big_room_line(d)
-		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
+		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to fit it in." % d.name
 		else:
 			t = "[b]No room for %s.[/b]" % d.name
 			var more := Sim.openedBy(s, st.round + 1) - Sim.openedBy(s, st.round)
@@ -841,7 +841,7 @@ func hint_line(keys := true) -> String:
 			if b.def.kind == "spawner" and not Sim.sleeps(st, b): any = true
 		for u in st.units:
 			if u.side == 0 and u.owner == me: any = true
-		if not any: return "Nothing defends your tower."
+		if not any: return "You have no units to defend your tower."
 	return ""
 
 # a warning to leave room for the biggest building still to place
@@ -908,7 +908,7 @@ func info() -> Dictionary:
 	var out := {"stats": "", "ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": [], "picking": false}
 	var L: int = b.level if b != null else 1 + head_start(def.id)
 	var chip := func(t: String, tip := "", warn := false) -> void: out.chips.append({"t": t, "tip": tip, "warn": warn})
-	if wakes(def): chip.call("[b]Wakes in round %d[/b]" % wakes(def))
+	if wakes(def): chip.call("[b]Spawns in round %d[/b]" % wakes(def))
 	if def.get("unit") != null:
 		var spec = Sim.effectiveSpec(s, b) if b != null else card_unit(def)
 		var n := int(spec.get("n", def.unit.n))
@@ -918,12 +918,12 @@ func info() -> Dictionary:
 			spec = spec.merged({"hp": spec.hp * n, "dmg": spec.dmg * n}, true)
 		out.stats = "[b]%s[/b]   " % who + stat_line(spec, _roll_num(str(roundi(spec.hp)), def, 0), spec.dmg, _roll_num("%s", def, 1))
 	else:
-		out.stats = "[hint=Damage for every spawner it touches]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
-		if L > 1: out.stats += "   [hint=Health for every spawner it touches]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
+		out.stats = "[hint=Bonus damage for units from adjacent buildings]%s [b]+%s[/b][/hint]" % [Look.img("s_dmg", 20), _roll_num(CT.pct1((Sim.supportMult(L) - 1) * Sim.supRoll(def)), def, 2)]
+		if L > 1: out.stats += "   [hint=Bonus health for units from adjacent buildings]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
 	if b != null:
 		var sp := strip()
 		out.picking = not looking() and (sp.get("pending", false) or sp.get("at_pick", false))
-		if not b.held and lonely_aura(b): chip.call("No spawner next to it", "It boosts the spawners it touches.", true)
+		if not b.held and lonely_aura(b): chip.call("No effect here", "Put it next to a building that spawns units.", true)
 		if b.path != null: chip.call("[b]%s:[/b] %s" % [b.path, def.paths[b.path].name], def.paths[b.path].text)
 		if def.get("unit") != null:
 			var spec = Sim.effectiveSpec(s, b)
@@ -933,12 +933,12 @@ func info() -> Dictionary:
 				for x in sup:
 					var nb = Sim.byUid(s, x[0])
 					tip.append("%s +%s" % [nb.def.name if nb != null else "?", _pct(1 + x[1])])
-				var cap_t := "" if Sim.supportTotal(sup) < Sim.C("supportCap") - 1e-6 else "\n[color=%s]The most auras can add[/color]" % MUTE_T
+				var cap_t := "" if Sim.supportTotal(sup) < Sim.C("supportCap") - 1e-6 else "\n[color=%s]Max[/color]" % MUTE_T
 				chip.call("%s +%s aura" % [Look.img("s_dmg", 15), _pct(1 + Sim.supportTotal(sup))], "\n".join(tip) + cap_t)
 			var again := 0
 			for x in Sim.retriggered(s):
 				if is_same(x, b): again += 1
-			if again: chip.call("Sends units ×%d" % (again + 1), "Moonwell triggers it again each round.")
+			if again: chip.call("Spawns ×%d" % (again + 1), "From the Moonwell.")
 			var own_words := trait_words(def.unit.get("traits", {}))
 			for w in trait_words(spec.get("traits", {})):
 				if not (w in own_words): chip.call(w)
@@ -949,7 +949,7 @@ func info() -> Dictionary:
 	if def.get("paths") != null and not out.picking and (b == null or b.path == null):
 		var tip := []
 		for x in CT.path_lines(def): tip.append("[b][color=%s]%s: %s[/color][/b]\n%s" % [GOLD_T, x[0], x[1], x[2]])
-		chip.call("Paths at level %d" % int(Sim.C("pathLevel")), "\n".join(tip))
+		chip.call("Lv %d paths" % int(Sim.C("pathLevel")), "\n".join(tip))
 	return out
 
 # the round a sleeping building wakes in (the Titan's Cradle), 0 for one that sends its units now
@@ -979,7 +979,7 @@ func _roll_num(t: String, def: Dictionary, k: int) -> String:
 func stat_line(u, hp: String, dmg: float, dmg_as := "%s") -> String:
 	var out := []
 	for x in [["Health", "s_hp", hp], [CT.arm_tip(str(u.at)), "k_" + str(u.at), str(u.at)],
-			["Damage, and seconds between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
+			["Damage / time between attacks", "s_dmg", "%s[color=%s] / %ss[/color]" % [dmg_as % _r1(dmg), MUTE_T, _n(u.ivl)]],
 			[CT.dmg_tip(str(u.dt)), "k_" + str(u.dt), str(u.dt)] if u.get("dt") != null else [],
 			["Range", "s_range", _n(u.rng)], ["Speed", "s_speed", _r1(u.spd)]]:
 		if x.size(): out.append("[hint=%s]%s\u00a0[b]%s[/b][/hint]" % [x[0], Look.img(x[1], 20), x[2]])
@@ -1000,7 +1000,7 @@ func paths_boxes(def: Dictionary) -> String:
 	var ps: Array = CT.path_lines(def)
 	if ps.size() < 2: return ""
 	var pad := Look.px(8)
-	var t := "[color=%s]Pick one at level %d[/color]\n[table=3]" % [MUTE_T, int(Sim.C("pathLevel"))]
+	var t := "[color=%s]At Lv %d, pick one[/color]\n[table=3]" % [MUTE_T, int(Sim.C("pathLevel"))]
 	for i in 2:
 		if i: t += "[cell padding=%d,%d,%d,0][b]or[/b][/cell]" % [pad, pad * 2, pad]
 		t += "[cell expand=1 border=#b8913f bg=#00000059 padding=%d,%d,%d,%d][b][color=%s]%s: %s[/color][/b]\n%s[/cell]" % [pad, pad / 2, pad, pad / 2, GOLD_T, ps[i][0], ps[i][1], ps[i][2]]
@@ -1073,10 +1073,10 @@ func bonus_lines(s) -> Array:
 		var c: int = s.counts[tag]
 		var lvl: int = s.levels.get(tag, 0)
 		var i: Array = GD.BONUS_INFO.get(tag, [tag, "", "", ""])
-		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d\n%s" % [GOLD_T, i[0], tag, c, cap(str(i[1]))]
-		for x in [[2, tag + " only"], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
+		var tip := "[b][color=%s]%s[/color][/b]   %s ×%d" % [GOLD_T, i[0], tag, c]
+		for x in [[2, i[1]], [4, i[2]], [6, i[3]]]:
 			tip += "\n[color=%s][b]%d[/b]  %s[/color]" % [GOLD_T if lvl >= x[0] else MUTE_T, x[0], x[1]]
-		if s.towerEl == tag and Sim.towerCounts(s): tip += "\nThe tower counts as one."
+		if s.towerEl == tag and Sim.towerCounts(s): tip += "\nYour tower counts as 1."
 		if GD.ELEMENTS.has(tag): tip += "\n" + ElementTip.bb(tag)
 		out.append({"name": i[0], "tag": tag, "count": c, "level": lvl, "next": 2 if c < 2 else (4 if c < 4 else 6), "tip": tip})
 	return out
@@ -1228,12 +1228,12 @@ func statuses(u) -> Array:
 	for x in Hud.STATUS:
 		var t := float(u.get(x[0]))
 		if t > 0: out.append({"name": x[1], "t": t, "col": x[2], "text": x[3]})
-	if u.shield > 0: out.append({"name": "Shield %d" % ceili(u.shield), "t": 0.0, "col": "#C9C2B0", "text": "Absorbs damage before its health."})
-	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ff6a4a", "text": "Deals more damage with each hit."})
-	if u.ramp > 0 and truthy_trait(u, "ramp"): out.append({"name": "Tempest %d" % mini(int(u.ramp), 99), "t": 0.0, "col": "#D9C8FF", "text": "Builds up with each attack."})
-	if u.melt: out.append({"name": "Meltdown", "t": 0.0, "col": "#ff7a2a", "text": "Deals more damage but burns itself."})
-	if u.lockN > 0: out.append({"name": "Locked on +%d%%" % roundi(u.lockN * float(GD.CFG.lockStep) * 100), "t": 0.0, "col": "#8fe0e4", "text": "Builds up with each shot at the same enemy."})
-	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Its next hit knocks the target back."})
+	if u.shield > 0: out.append({"name": "Shield %d" % ceili(u.shield), "t": 0.0, "col": "#C9C2B0", "text": "Takes damage before health does."})
+	if u.growth > 0.05: out.append({"name": "Bloodlust +%d%%" % roundi(u.growth * 100), "t": 0.0, "col": "#ff6a4a", "text": "Bonus damage from kills."})
+	if u.ramp > 0 and truthy_trait(u, "ramp"): out.append({"name": "Tempest %d" % mini(int(u.ramp), 99), "t": 0.0, "col": "#D9C8FF", "text": "+10% damage per attack."})
+	if u.melt: out.append({"name": "Meltdown", "t": 0.0, "col": "#ff7a2a", "text": "×2 damage, but burns itself."})
+	if u.lockN > 0: out.append({"name": "Locked on +%d%%" % roundi(u.lockN * float(GD.CFG.lockStep) * 100), "t": 0.0, "col": "#8fe0e4", "text": "Bonus damage against the same target."})
+	if truthy_trait(u, "spears") and u.spearOn: out.append({"name": "Spears set", "t": 0.0, "col": "#f4ead2", "text": "Next hit deals ×2 damage and knocks back."})
 	return out
 
 static func truthy_rule(s, k: String) -> bool:

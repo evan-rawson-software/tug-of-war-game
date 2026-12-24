@@ -21,7 +21,7 @@ static func line(e: String, as_ = null) -> String:
 	return "%s: strong against %s (+%d%% damage), weak to %s (−%d%% damage)" % [e, GD.BEATS[e], edge(), GD.BEATEN_BY[e], edge()]
 
 static func _aether() -> String:
-	return "%s: strong against every element (+%d%% damage), counts as " % [GD.AETHER, roundi((float(GD.CFG.aetherDmg) - 1) * 100)]
+	return "%s: strong against all elements (+%d%% damage), counts as " % [GD.AETHER, roundi((float(GD.CFG.aetherDmg) - 1) * 100)]
 
 # "Fire and Frost"; name: how each is written
 static func _and(as_: Array, name := func(e): return e) -> String:
@@ -40,7 +40,7 @@ static func bb(e: String, px := 16.0, one := false, as_ = null) -> String:
 	if e == GD.AETHER:
 		var n := _and(as_ if as_ != null else counted(), func(x): return Look.img("e_" + x, px) + " " + x)
 		var up := roundi((float(GD.CFG.aetherDmg) - 1) * 100)
-		return Look.img("e_" + e, px) + " Strong vs all [color=#9fe0a0]+%d%%[/color], counts as %s" % [up, n] if one else "Strong against every element [color=#9fe0a0]+%d%%[/color]\nCounts as %s" % [up, n]
+		return Look.img("e_" + e, px) + " Strong vs all [color=#9fe0a0]+%d%%[/color], counts as %s" % [up, n] if one else "Strong against all elements [color=#9fe0a0]+%d%%[/color]\nCounts as %s" % [up, n]
 	return ((Look.img("e_" + e, px) + " Strong vs %s %s [color=#9fe0a0]+%d%%[/color], weak to %s %s [color=#ff9a7a]−%d%%[/color]") if one
 		else "Strong against %s %s [color=#9fe0a0]+%d%%[/color]\nWeak to %s %s [color=#ff9a7a]−%d%%[/color]") % [
 		Look.img("e_" + GD.BEATS[e], px), GD.BEATS[e], edge(), Look.img("e_" + GD.BEATEN_BY[e], px), GD.BEATEN_BY[e], edge()]
@@ -66,7 +66,7 @@ static func view(text: String) -> Control:
 	var at := text.find(_aether())
 	if at >= 0:
 		var said := text.substr(at).get_slice("\n", 0)
-		return _drawn(GD.AETHER, text.replace(said, ""), [_row("Strong against every element", [], "+%d%% damage" % roundi((float(GD.CFG.aetherDmg) - 1) * 100), GOOD),
+		return _drawn(GD.AETHER, text.replace(said, ""), [_row("Strong against all elements", [], "+%d%% damage" % roundi((float(GD.CFG.aetherDmg) - 1) * 100), GOOD),
 			_row("Counts as", GD.ELEMENTS.filter(func(e): return e in said), "" if not said.ends_with(_and([])) else "your highest element")])
 	for e in GD.ELEMENTS:
 		if not line(e) in text: continue

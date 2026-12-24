@@ -31,14 +31,14 @@ func _initialize() -> void:
 		"- Copy cost: +%s of base price for each copy already in the base. Selling refunds in full in the phase placed, %s later." % [pct(C.copyStep), pct(C.sellLater)],
 		"- You bring every building you own, each to be placed once.", "",
 		"## Count bonuses and level-6 perks"]
-	for k in GD.BONUS_INFO: o.append("- %s, %s: %s. Level 4, the whole army: %s. Level 6: %s." % ([k] + GD.BONUS_INFO[k]))
+	for k in GD.BONUS_INFO: o.append("- %s, %s. At 2: %s. At 4: %s. At 6, %s." % ([k] + GD.BONUS_INFO[k]))
 	o.append("")
 	for f in GD.FACTIONS:
 		o.append_array(["## " + f, ""])
 		for b in GD.BUILDINGS.filter(func(x): return x.faction == f):
 			o.append("**%s** (%s, %s, %s, %d tile%s, %s gold)" % [b.name, b.element, b.kind, b.rarity, b.cells.size(), "s" if b.cells.size() > 1 else "", n(b.cost)])
 			if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")])
-			o.append("- Ability: " + b.text)
+			o.append("- Ability: %s: %s" % CT.short(b))
 			if b.kind == "aura": o.append("- Support: every spawner it touches deals %s more damage, and %s more for each level. Supports on one spawner add up, to at most %s more (placeholders)." % [pct(C.supportDmg), pct(C.supportStep), pct(C.supportCap)])
 			for p in ["A", "B"]:
 				var x: Dictionary = b.paths[p]

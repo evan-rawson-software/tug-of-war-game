@@ -72,7 +72,7 @@ func refresh(ctl, pad: bool) -> void:
 		var on: bool = ctl.look == l.p
 		if on and r is PanelContainer: r.add_theme_stylebox_override("panel", UI.box("glass", "sel", Vector4(5, 3, 9, 3)))
 		elif on: r.add_child(Mark.new("sel", 34))
-		_tipped(r, _named(l) + ("\nLeft. Their base builds itself." if l.away else "")
+		_tipped(r, _named(l) + ("\nLeft the game. The AI builds for them." if l.away else "")
 			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad else "  [color=#ffe08a](%s)[/color]" % Keys.label("Partner")), pad)
 		_pressed(r, l.p)
 		if pad and held == l.p: r.grab_focus()

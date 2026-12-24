@@ -123,6 +123,7 @@ class Unit:
 	var lureT: float = 0.0
 	var lockId: int = 0
 	var lockN: int = 0
+	var lockRow: int = 0         # shots in a row at it, which go on past the bonus's cap (Frost rounds)
 	var melt: bool = false
 	var reborn: bool = false
 	# Chain hook. The Lancer: whether he has it in hand, seconds until it is back (Second throw), and whom he is pulling. Who is
@@ -2341,10 +2342,13 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 			ab(st, "mob", u, tgt, 0.25, {"n": mn})
 	if truthy(T.get("lock")):
 		# Lock on: shots in a row at one enemy
-		if u.lockId == tgt.id: u.lockN = mini(int(C("lockMax")), u.lockN + 1)
+		if u.lockId == tgt.id:
+			u.lockN = mini(int(C("lockMax")), u.lockN + 1)
+			u.lockRow += 1
 		else:
 			u.lockId = tgt.id
 			u.lockN = int(floorf(u.lockN * float(T.relock))) if truthy(T.get("relock")) else 0
+			u.lockRow = 0
 		if u.lockN:
 			m *= 1 + C("lockStep") * u.lockN
 			ab(st, "lockon", u, tgt, 0.25, {"n": u.lockN})
@@ -2360,7 +2364,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	if u.howlT > 0: m *= 1 + u.howlP
 	m *= 1 + overtimePush(st.round)
 	m *= lastStand(st, as_)
-	return {"m": m, "first": u.first, "lock": u.lockN, "spear": spear}
+	return {"m": m, "first": u.first, "lock": u.lockRow, "spear": spear}
 
 # a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
 static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:

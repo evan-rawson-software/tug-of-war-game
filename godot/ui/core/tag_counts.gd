@@ -60,18 +60,10 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 	return [int(_tags(run).get(tag, 0)), int(Sim.tagCounts(defs, Run.tagBonus(run)).get(tag, 0))]
 
 # ---------- what a bonus does, in one line (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does") ----------
-# All of it comes from GD.BONUS_INFO: [name, what it does at 2, its number at 4 (or what it adds), what 6 adds]
+# All of it comes from GD.BONUS_INFO: [name, what it does at 2, at 4, and "its name at 6: what it does"]; each line says itself who gets it
 static func bonus_at(tag: String, step: int) -> String:
 	var i: Array = GD.BONUS_INFO[tag]
-	var does: String = i[1]
-	if step == 6: does = i[3].get_slice(": ", 1)
-	elif step == 4:
-		var pct := RegEx.create_from_string("\\d+%")
-		var more: Array = pct.search_all(i[2]).map(func(m): return m.get_string())
-		if more.size() and pct.search_all(does).size() == more.size():   # the same words with the numbers of 4
-			for m in pct.search_all(does): does = does.erase(m.get_start(), m.get_string().length()).insert(m.get_start(), more.pop_front())
-		else: does += ", " + i[2]
-	return does
+	return i[3].get_slice(": ", 1) if step == 6 else i[step / 2]
 static func bonus_name(tag: String, step: int) -> String:
 	return GD.BONUS_INFO[tag][3].get_slice(":", 0) if step == 6 else GD.BONUS_INFO[tag][0]
 
@@ -87,8 +79,7 @@ static func bonus_line(tag: String, n: Array) -> String:
 static func bonus_now(tag: String, n: int) -> String:
 	return _line(tag, 6 if n >= 6 else 4 if n >= 4 else 2, "") if n >= 2 else bonus_line(tag, [n, n])
 static func _line(tag: String, step: int, ahead: String) -> String:
-	var who := "" if step == 6 else ", %s only" % tag if step == 2 else ", whole army"
-	return "[b]%s%s[/b]%s: %s." % [ahead, bonus_name(tag, step), who, bonus_at(tag, step)]
+	return "[b]%s%s:[/b] %s." % [ahead, bonus_name(tag, step), bonus_at(tag, step)]
 
 func setup(run: Dictionary) -> Control:
 	add_theme_constant_override("h_separation", 14); add_theme_constant_override("v_separation", 8)

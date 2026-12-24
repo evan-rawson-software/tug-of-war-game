@@ -85,8 +85,7 @@ func open(c, is_standalone: bool) -> void:
 		if not l.level: continue
 		var one := HBoxContainer.new(); one.add_theme_constant_override("separation", UI.px(4))
 		var info: Array = preload("res://godot/sim/game_data.gd").BONUS_INFO.get(l.tag, ["", "", ""])
-		one.tooltip_text = "%s %d: %s" % [l.name, l.level, ctl.cap(str(info[1]))]
-		if l.level >= 4: one.tooltip_text += "\nWhole army, " + str(info[2])
+		one.tooltip_text = ("%s %d: %s" % [l.name, l.level, info[1 if l.level < 4 else 2]]).replace("your ", "their ")
 		one.mouse_filter = Control.MOUSE_FILTER_PASS
 		if P.ECOL.has(l.tag): ElementTip.put(one, l.tag, one.tooltip_text)
 		one.add_child(_icon(UI.icon_tex(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag), 26))
@@ -157,7 +156,7 @@ func _rows(buildings: Array, tower: Dictionary, rest: Dictionary, side: int) -> 
 	if side == 0 or ctl.st.get("lord") == null or tower.dmg >= 0.5:   # the last boss's empty tower is himself by then
 		out.append({"name": "Tower", "icon": Icons.glyph("tower", UI.side_col(side).darkened(0.25), 96, 2.4), "col": UI.side_col(side)}.merged(tower))
 	if rest.dmg >= 0.5 or rest.taken >= 0.5:
-		out.append({"name": "Bonuses, and buildings you sold" if side == 0 else "Bonuses", "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
+		out.append({"name": "Bonuses and sold buildings" if side == 0 else "Bonuses", "icon": UI.icon_tex("k_aura"), "col": Color(TYPE_COL.Other)}.merged(rest))
 	for r in out: r.merge({"def": {}, "n": 1, "sup": 0.0, "aura": false, "dt": "", "tip": [], "burnt": false})
 	out.sort_custom(func(a, b): return a.dmg + a.sup > b.dmg + b.sup)
 	return out
@@ -221,7 +220,7 @@ func _row(g: GridContainer, r: Dictionary, cols: Array, top: float) -> void:
 		var l := UI.label(("+" if r.aura and c[0] == "dmg" else "") + ctl.fmt(v) if roundf(v) > 0 or (c[0] == "dmg" and not r.aura and (r.dt != "" or r.has("icon"))) else "", 17, INK, "bold")
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT; l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		cells.append(l)
-	if r.aura: tip += "\nDamage it added to the spawners it touches"
+	if r.aura: tip += "\nBonus damage it gave"
 	for c in cells:
 		c.tooltip_text = tip; c.mouse_filter = Control.MOUSE_FILTER_PASS
 		g.add_child(c)

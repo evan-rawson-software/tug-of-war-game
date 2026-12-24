@@ -10,17 +10,17 @@ const UITheme := preload("res://godot/ui/theme/ui_theme.gd")
 const STEPS := ["Unrolling the map", "Reading the rules", "Tuning the drums", "Carving the armies", "Lighting the camp"]
 const TIPS := [
 	"Tap any unit in battle to see its stats.",
-	"A splash hits at most three enemies, the main target included.",
-	"Each level makes a building's units stronger. At level 4 you pick one of two upgrade paths.",
-	"A camp or anvil upgrade makes a building start every battle a level higher.",
-	"From round {ot}, overtime makes every unit on both sides hit harder each round.",
-	"A tower upgrade raises its maximum life and damage, but does not heal it.",
-	"The tower's first upgrade gives it an element: it counts toward that bonus, and its shots carry it.",
-	"Click a stop on the map to see who you would fight there.",
-	"The starting shop has one free reroll.",
-	"Relics come from elites, shops and the mid-run boss, who also pays a Gold building.",
-	"Shops buy buildings too. Selling is the only way to remove one.",
-	"Turn a building before you place it to make it fit.",
+	"Splash hits up to 2 extra enemies.",
+	"At Lv 4, a building picks 1 of 2 upgrade paths.",
+	"Upgrades from camps and anvils last for the whole run.",
+	"From round {ot}, all units deal more damage every round.",
+	"Upgrading your tower doesn't heal it.",
+	"Your tower's first upgrade lets you pick its element. It counts as 1 building of that element.",
+	"Click any battle on the map to see the enemy.",
+	"Your first reroll in the starting shop is free.",
+	"Elites, markets and the mid-run boss have relics.",
+	"You can sell buildings at a market.",
+	"You can turn a building before you place it.",
 ]
 const TIP_S := 14.0        # how long a tip stays
 const SPLASH_S := 1.4
