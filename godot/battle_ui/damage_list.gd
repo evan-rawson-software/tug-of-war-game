@@ -1,8 +1,15 @@
-# What each building is doing, live (Evan, 2026-12-23: "Build it", for damage by building during the battle). It fills the
-# console's middle in a fight while no unit is selected: your buildings on the left, on the right the enemy's whose units you
-# have met; the picture, a bar in the colour of its damage type and the number, no names. Three buttons change what is counted:
-# damage dealt, damage taken, life healed. The numbers are this round's (Building.round_counts() in godot/sim/sim.gd).
+# What each building's units are doing, live (Evan, 2026-12-23: "Build it", for damage by building during the battle; 2026-12-24:
+# "maybe use the unit instead of the building"). It fills the console's middle in a fight while no unit is selected, under a title
+# that says what it counts: yours on the left, on the right the enemy's you have met; the unit's picture (an aura's building, which
+# has none), a bar in its team's colour and the number, no names. Three buttons change what is counted: damage dealt, damage taken,
+# healing. The numbers are this round's (Building.round_counts() in godot/sim/sim.gd).
 # While building it shows the last round's top rows at the right of the selected building, with that building framed.
+#
+# Arrows, on your own rows only: green up for units that are strong against this enemy, red down for weak ones. They come from what
+# the units really did this round (Building.fit): what their hits came to with damage type against armor and element against
+# element, next to what they would have been without, the same sums as the percentages of matchups.gd. From STRONG on it shows. Down
+# too when half or more of the enemy's units fly and yours can't hit flyers. While damage taken is counted the arrow is about
+# holding up: green up for units that take less from this enemy. None for healing, auras, towers and bosses.
 #
 # Copies of a building share a row. A row goes dim once none of its units is left. The towers, the last boss and what no
 # building did (storm bolts, a Bone Colossus) get a row once they have done something. The rows are put in order at most once a
@@ -14,16 +21,17 @@ const UI := preload("res://godot/battle_ui/ui_skin.gd")
 const P := preload("res://godot/ui/theme/palette.gd")
 const Icons := preload("res://godot/ui/core/icons.gd")
 const Keys := preload("res://godot/battle_ui/keys.gd")
-const Report := preload("res://godot/battle_ui/battle_report.gd")
 const Sim := preload("res://godot/sim/sim.gd")
+const Match := preload("res://godot/battle_ui/matchups.gd")
 
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
 
 const MODES := ["Damage dealt", "Damage taken", "Healed"]
-const MODE_COL := ["", "#8fa9c4", "#e0676a"]   # taken and healed have no damage type
-const AURA_COL := "#e2c36a"
-const ROWS := 6            # lines. With that many buildings on a side the rows go two to a line, which leaves room for the tower's and the like
+const STRONG := 0.15       # an arrow from this much more or less
+const ENOUGH := 25.0       # and from this much damage in the round: one hit says little
+const ROWS := 5            # lines. With that many buildings on a side the rows go two to a line, which leaves room for the tower's and the like
+const MOST := 7            # and lines at most, when even two columns of them aren't enough
 const LAST := 5            # rows of the last round
 const LAST_W := 196.0     # and their list's width
 const SORT_EVERY := 1000   # ms
@@ -33,9 +41,11 @@ var ctl
 var shots                  # model_shots.gd
 var last := false          # the last round, while building
 var pad := false
-var rows := [[], []]       # yours, theirs: [{key, name, n, def, icon, col, vals, all, dim, plus, mine}]
+var rows := [[], []]       # yours, theirs: [{key, name, n, def, icon, vals, all, dim, plus, mine, fit, grounded, arrow: [which way, why]}]
+var lines := ROWS
 var wide := false          # two rows to a line, on both sides, so their bars stay on one scale
 var _order := [{}, {}]     # key -> its place
+var _arrows := {}          # key -> its arrow, looked at again as the rows are put in order
 var _sorted := -SORT_EVERY
 var _whose := -1           # whose buildings are on the left: ctl.look, a partner's while you look at their base
 var _hits: Array = []      # the rows' own nodes
@@ -71,20 +81,29 @@ func set_mode(m: int) -> void:
 func next() -> void: set_mode(mode + 1)
 
 func _tab_tip(i: int) -> String:
-	return "[b][color=#f0cf85]%s[/color][/b]%s\nThis round" % [MODES[i], "" if pad else "  [color=#ffe08a](%s)[/color]" % Keys.label("DamageList")]
+	return "[b][color=#f0cf85]%s[/color][/b]%s" % [MODES[i], "" if pad else "  [color=#ffe08a](%s)[/color]" % Keys.label("DamageList")]
 
-# the pictures of the buildings a fight can show, made while building, when a hitch costs nothing
+func title() -> String:
+	return "Damage last round" if last else (MODES[mode] if mode else "Damage") + " this round"
+
+# a row's picture: the unit, or the building of an aura
+func _picture(def: Dictionary, side: int) -> Texture2D:
+	if shots == null: return null
+	return shots.get_tex(def) if def.get("unit") == null else shots.get_unit(def, side)
+
+# the pictures a fight can show, made while building, when a hitch costs nothing
 func prepare(c, sh) -> void:
 	if sh == null: return
+	shots = sh
 	for s in [c.side(), c.foe()]:
-		for d in s.loadout + s.placed.map(func(b): return b.def): sh.get_tex(d)
+		for d in s.loadout + s.placed.map(func(b): return b.def): _picture(d, s.team)
 	for s in c.st.sides:   # and a partner's, for a look at their base
-		if s.team == c.side().team: for b in s.placed: sh.get_tex(b.def)
+		if s.team == c.side().team: for b in s.placed: _picture(b.def, s.team)
 
 # sel: the building picked, when it is the last round's list
 func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 	ctl = c; shots = sh; pad = pad_mode; last = last_round
-	if ctl != null and _whose != ctl.look: _whose = ctl.look; _sorted = -SORT_EVERY
+	if ctl != null and _whose != ctl.look: _whose = ctl.look; _sorted = -SORT_EVERY; _arrows.clear()
 	if ctl == null or ctl.st.is_empty(): return
 	var m := 0 if last else mode
 	var living := {}
@@ -101,16 +120,21 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 			rows[i].sort_custom(func(a, b): return a.vals[m] > b.vals[m] if a.vals[m] != b.vals[m] else a.at < b.at)
 			o.clear()
 			for r in rows[i]: o[r.key] = o.size()
+			if i == 0:
+				_arrows.clear()
+				for r in rows[0]: _arrows[r.key] = _arrow(r, m)
 		else:   # a new row waits at the end for the next sorting
 			for r in rows[i]:
 				if not o.has(r.key): o[r.key] = o.size()
 			rows[i].sort_custom(func(a, b): return o[a.key] < o[b.key])
+	for r in rows[0]: r.arrow = _arrows.get(r.key, [0, ""])
 	if last:
 		var all: Array = rows[0]
 		rows[0] = all.slice(0, LAST)
 		var mine := all.filter(func(r): return r.mine)
 		if mine.size() and not rows[0].has(mine[0]) and rows[0].size() == LAST: rows[0][LAST - 1] = mine[0]
 	wide = not last and rows.any(func(l): return l.filter(func(r): return r.def != null).size() >= ROWS or l.size() > ROWS)
+	lines = LAST if last else (clampi(ceili(maxi(rows[0].size(), rows[1].size()) / 2.0), ROWS - 1, MOST) if wide else ROWS)
 	for i in 3:
 		_tabs[i].visible = not last
 		_tabs[i].focus_mode = Control.FOCUS_ALL if pad else Control.FOCUS_NONE
@@ -124,7 +148,35 @@ func fits_beside(c) -> bool:
 	return UI.text_k < 1.2 and c.sel_uid != 0 and c.building(c.sel_uid) != null and not c.info().picking \
 		and c.st.round > 1 and c.shown_side().placed.any(func(b): return b.round_counts()[0] > 0.0)
 
+# [1 up, -1 down or 0 none, what its tip says]
+func _arrow(r: Dictionary, m: int) -> Array:
+	if r.def == null or r.plus or m == 2: return [0, ""]
+	if m == 0 and r.grounded and _flying() >= 0.5: return [-1, "Can't hit flyers"]
+	var even: float = r.fit[m * 2 + 1]
+	if even < ENOUGH: return [0, ""]
+	var by: float = r.fit[m * 2] / even - 1.0
+	if absf(by) < STRONG: return [0, ""]
+	return [1 if (by > 0) == (m == 0) else -1, "%s %d%% %s damage %s these enemies" % [["Deals", "Takes"][m], roundi(absf(by) * 100), "more" if by > 0 else "less", ["to", "from"][m]]]
+
+# how much of the enemy army you have met this round flies, by number of units
+func _flying() -> float:
+	var all := 0.0; var fly := 0.0
+	for s in ctl.st.sides:
+		if s.team == ctl.side().team: continue
+		for b in s.placed:
+			if b.def.get("unit") == null or not _met(b, s): continue
+			var n := float(b.def.unit.n)
+			all += n
+			if b.def.unit.kind == "flying": fly += n
+	return fly / all if all > 0 else 0.0
+
+var _living := {}
+func _met(b, s) -> bool:
+	var c: Array = b.round_counts()
+	return c[0] > 0.0 or c[1] > 0.0 or _living.has(s.idx * 100000 + b.uid)
+
 func _rows_of(i: int, living: Dictionary) -> Array:
+	_living = living
 	var s = ctl.shown_side() if i == 0 else ctl.foe()
 	var by := {}
 	for b in s.placed:
@@ -135,51 +187,56 @@ func _rows_of(i: int, living: Dictionary) -> Array:
 		if aura and mode and not last: continue                                    # an aura only ever adds damage
 		var key: String = b.def.name
 		if not by.has(key):
-			by[key] = {"key": key, "name": key, "n": 0, "def": b.def, "icon": null, "col": Color(AURA_COL if aura else Report.TYPE_COL.get(b.def.unit.dt, "#a89f95")),
-				"vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": not last, "plus": aura, "mine": false, "at": by.size()}
+			by[key] = {"key": key, "name": key, "n": 0, "def": b.def, "icon": null, "fit": [0.0, 0.0, 0.0, 0.0],
+				"grounded": i == 0 and not aura and not Match.of_def(ctl, b.def, b).get("air", true), "arrow": [0, ""], "vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": not last, "plus": aura, "mine": false, "at": by.size()}
 		_add(by[key], b, here or last)
 		if last and b.uid == ctl.sel_uid: by[key].mine = true
 	var first = ctl.st.sides[i]    # the tower and the last boss belong to each team's first side
-	_extra(by, "tower", "Your tower" if i == 0 and ctl.players() == 1 else ("Your team's tower" if i == 0 else "Enemy tower"), [first.towerCount], UI.side_col(i))
+	_extra(by, "tower", "Your tower" if i == 0 and ctl.players() == 1 else ("Your team's tower" if i == 0 else "Enemy tower"), [first.towerCount])
 	if i == 1:
 		var who = ctl.st.get("lord") if ctl.st.get("lord") != null else ctl.st.get("headsman")
 		if who != null:
-			_extra(by, "boss", who.name, [first.champCount], Color(Report.TYPE_COL.get(who.dt, "#a89f95")), Icons.badge("boss", 96) if who.lord else Icons.dare("headsman", 96))
+			_extra(by, "boss", who.name, [first.champCount], Icons.badge("boss", 96) if who.lord else Icons.dare("headsman", 96))
 			if by.has("boss"): by.boss.dim = who.dead and not last
-	_extra(by, "rest", "Bonuses", [s.restCount], Color("#a89f95"), Icons.glyph("aura", Color(P.GOLD_LIGHT), 64))
+	_extra(by, "rest", "Bonuses", [s.restCount], Icons.glyph("aura", Color(P.GOLD_LIGHT), 64))
 	return by.values()
 
 func _add(r: Dictionary, b, here: bool) -> void:
 	var c: Array = b.round_counts(); var a: Array = b.counts()
 	r.n += 1
 	for k in 3: r.vals[k] += c[k]
-	for k in 4: r.all[k] += a[k]
+	for k in 4: r.all[k] += a[k]; r.fit[k] += b.fit[k]
 	if here: r.dim = false
 
 # a row that isn't a building's, once it has something to show
-func _extra(by: Dictionary, key: String, title: String, counts: Array, col: Color, icon: Texture2D = null) -> void:
+func _extra(by: Dictionary, key: String, title: String, counts: Array, icon: Texture2D = null) -> void:
 	if counts[0].round_counts()[0 if last else mode] <= 0.0: return
-	by[key] = {"key": key, "name": title, "n": 0, "def": null, "icon": icon, "col": col, "vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": false, "plus": false, "mine": false, "at": by.size()}
+	by[key] = {"key": key, "name": title, "n": 0, "def": null, "icon": icon, "fit": [0.0, 0.0, 0.0, 0.0], "grounded": false, "arrow": [0, ""], "vals": [0.0, 0.0, 0.0], "all": [0.0, 0.0, 0.0, 0], "dim": false, "plus": false, "mine": false, "at": by.size()}
 	for b in counts: _add(by[key], b, true)
 	by[key].n = 1
 
 # ---------- where things go ----------
 func _tab_px() -> float: return minf(UI.px(44), (size.y - UI.px(8)) / 3.0)
 
+# the title's line, over both halves
+func _head() -> float: return UI.font("bold").get_height(_title_px()) + UI.px(1)
+func _title_px() -> int: return UI.fs(14.0 if last else 15.0, "bold")
+
 # each side's half, and how many columns its rows take
 func _half(i: int) -> Rect2:
-	if last: return Rect2(Vector2.ZERO, size)
+	var top := _head()
+	if last: return Rect2(0, top, size.x, size.y - top)
 	var w := size.x - _tab_px() - UI.px(14)
 	var gap := UI.px(26)
-	return Rect2(i * (w + gap) / 2.0, 0, (w - gap) / 2.0, size.y)
+	return Rect2(i * (w + gap) / 2.0, top, (w - gap) / 2.0, size.y - top)
 
 func _row_rect(i: int, k: int) -> Rect2:
 	var h := _half(i)
 	var cols := 2 if wide else 1
 	var gap := UI.px(14)
 	var w := (h.size.x - gap * (cols - 1)) / cols
-	var rh := h.size.y / (LAST if last else ROWS)
-	return Rect2(h.position.x + (w + gap) * (k % cols), k / cols * rh, w, rh)
+	var rh := h.size.y / lines
+	return Rect2(h.position.x + (w + gap) * (k % cols), h.position.y + k / cols * rh, w, rh)
 
 func _place() -> void:
 	var t := _tab_px()
@@ -188,7 +245,7 @@ func _place() -> void:
 		_tabs[i].position = Vector2(size.x - t, i * (size.y - t) / 2.0)
 	var n := 0
 	for i in 2:
-		for k in mini(rows[i].size(), ROWS * 2):
+		for k in mini(rows[i].size(), lines * 2):
 			if n == _hits.size(): _new_hit()
 			var h: Control = _hits[n]; n += 1
 			var r := _row_rect(i, k)
@@ -212,10 +269,13 @@ func _leave(h: Control) -> void:
 	if _over == h: _over = null
 	tip_over.emit(h)
 
-# a row's name and what it did in the whole battle
+# a row's unit, its building, why it has an arrow and what it did in the whole battle
 func _tip(h: Control) -> String:
 	var r: Dictionary = h.get_meta("row")
-	var t := "[b][color=#f0cf85]%s%s[/color][/b]\n[color=#b8ad99]Whole battle[/color]   " % [r.name, " ×%d" % r.n if r.n > 1 else ""]
+	var from: String = r.name + (" ×%d" % r.n if r.n > 1 else "")
+	var t := "[b][color=#f0cf85]%s[/color][/b]" % from if r.def == null or r.plus else "[b][color=#f0cf85]%s[/color][/b]   [color=#b8ad99]%s[/color]" % [r.def.unit.name, from]
+	if r.arrow[0]: t += "\n[color=#%s]%s[/color]" % [Match.colour(r.arrow[0] > 0).to_html(false), r.arrow[1]]
+	t += "\n[color=#b8ad99]Whole battle[/color]   "
 	t += "%s %s" % [UI.img("s_dmg", 16), ("+" if r.plus else "") + ctl.fmt(r.all[0])]
 	if not r.plus:
 		t += "   %s %s" % [UI.img("s_guard", 16), ctl.fmt(r.all[1])]
@@ -234,9 +294,14 @@ func _draw() -> void:
 	var num := maxf(UI.px(46), f.get_string_size("+99,999" if most >= 10000.0 else "+9,999", HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
 	if not last:
 		var x := _half(1).position.x - UI.px(13)
-		draw_line(Vector2(x, UI.px(2)), Vector2(x, size.y - UI.px(2)), Color("#8a5f2a", 0.8), maxf(1.0, UI.px(2)))
+		draw_line(Vector2(x, _head() + UI.px(2)), Vector2(x, size.y - UI.px(2)), Color("#8a5f2a", 0.8), maxf(1.0, UI.px(2)))
+	var ts := _title_px()
+	var tw := f.get_string_size(title(), HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x
+	var tx := (size.x - tw) / 2.0 if last else _half(1).position.x - UI.px(13) - tw / 2.0
+	draw_string_outline(f, Vector2(tx, f.get_ascent(ts)), title(), HORIZONTAL_ALIGNMENT_LEFT, -1, ts, UI.px(4), Color(0.05, 0.03, 0.05, 0.9))
+	draw_string(f, Vector2(tx, f.get_ascent(ts)), title(), HORIZONTAL_ALIGNMENT_LEFT, -1, ts, Color("#f0cf85"))
 	for i in 2:
-		for k in mini(rows[i].size(), ROWS * 2):
+		for k in mini(rows[i].size(), lines * 2):
 			var r: Dictionary = rows[i][k]
 			_draw_row(r, _row_rect(i, k), r.vals[m] / most, m, f, fs, num, i)
 
@@ -246,23 +311,26 @@ func _draw_row(r: Dictionary, at: Rect2, share: float, m: int, f: Font, fs: int,
 	if r.mine:
 		draw_rect(at.grow_individual(-1, 0, 0, -1), Color("#f0cf85", 0.14))
 		draw_rect(at.grow_individual(-1, 0, 0, -1), Color("#f0cf85"), false, maxf(1.0, UI.px(2)))
-	var iw := h * 1.3
-	var pic: Texture2D = r.icon if r.def == null else (shots.get_tex(r.def) if shots else null)
-	var box := Rect2(at.position + Vector2(UI.px(3), UI.px(1)), Vector2(iw, h - UI.px(2)))
+	var iw := (h - UI.px(3)) * 1.2
+	var pic: Texture2D = r.icon if r.def == null else _picture(r.def, side)
+	var box := Rect2(at.position + Vector2(UI.px(3), UI.px(1.5)), Vector2(iw, h - UI.px(3)))
 	if r.key == "tower" and r.def == null: _tower(box, UI.side_col(side), fade)
 	elif pic:
+		if r.def != null and r.def.get("unit") != null:   # a unit fills a little dark window
+			draw_rect(box.grow(1), Color("#0d0a10", 0.9)); draw_rect(box, Color("#3a2f3f"))
 		var src := Rect2(pic.get_meta("used", Rect2(Vector2.ZERO, pic.get_size())))
 		var sz: Vector2 = src.size * minf(box.size.x / src.size.x, box.size.y / src.size.y)
-		draw_texture_rect_region(pic, Rect2(box.position + (box.size - sz) / 2.0, sz), src, Color(1.2, 1.2, 1.2, fade))
+		draw_texture_rect_region(pic, Rect2(box.position + (box.size - sz) / 2.0, sz), src, Color(Color.WHITE * (1.0 if r.def != null and r.def.get("unit") != null else 1.2), fade))
 	var x0 := box.end.x + UI.px(7)
-	var x1 := at.end.x - num - UI.px(8 if last else 4)
+	var aw := _arrow_px(h) + UI.px(5) if side == 0 else 0.0   # the arrow's place, kept free so the bars stay on one scale
+	var x1 := at.end.x - num - aw - UI.px(8 if last else 4)
 	var bh := minf(UI.px(17), h - UI.px(8))
 	var bar := Rect2(x0, at.position.y + (h - bh) / 2.0, x1 - x0, bh)
 	draw_rect(bar.grow(1), Color("#0d0a10", 0.9))
 	draw_rect(bar, Color("#241d2c"))
 	var v: float = r.vals[m]
 	if v > 0.0:
-		var col: Color = r.col if m == 0 else Color(MODE_COL[m])
+		var col := UI.side_col(side).lightened(0.12)
 		var fill := Rect2(bar.position, Vector2(maxf(2.0, bar.size.x * share), bar.size.y))
 		draw_rect(fill, Color(col.darkened(0.18), fade))
 		draw_rect(Rect2(fill.position, Vector2(fill.size.x, fill.size.y * 0.48)), Color(col.lightened(0.12), fade))
@@ -270,6 +338,18 @@ func _draw_row(r: Dictionary, at: Rect2, share: float, m: int, f: Font, fs: int,
 	var base := Vector2(x1 + UI.px(8), at.position.y + (h + f.get_ascent(fs) - f.get_descent(fs)) / 2.0)
 	draw_string_outline(f, base, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, UI.px(4), Color(0.05, 0.03, 0.05, 0.9 * fade))
 	draw_string(f, base, t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color(P.TEXT, fade) if v > 0.0 else Color("#b8ad99", 0.7 * fade))
+
+	if side == 0 and r.arrow[0]: _draw_arrow(Vector2(at.end.x - aw / 2.0 - UI.px(1), at.get_center().y), _arrow_px(h), r.arrow[0], fade)
+
+func _arrow_px(h: float) -> float: return minf(UI.px(17), h * 0.62)
+
+func _draw_arrow(c: Vector2, px: float, way: int, fade: float) -> void:
+	var r := px / 2.0
+	var pts := PackedVector2Array()
+	for p in [Vector2(0, -1), Vector2(1, 0.05), Vector2(0.4, 0.05), Vector2(0.4, 1), Vector2(-0.4, 1), Vector2(-0.4, 0.05), Vector2(-1, 0.05)]: pts.append(c + p * Vector2(r * 0.92, r * way))
+	var ring := pts.duplicate(); ring.append(pts[0])
+	draw_polyline(ring, Color(0.05, 0.03, 0.05, 0.9 * fade), UI.px(4), true)
+	draw_colored_polygon(pts, Color(Match.edge_colour() if way > 0 else (Color("#ffb03a") if UI.colorblind else Color("#ff5a45")), maxf(fade, 0.6)))
 
 # a tower in its team's colour, as on the crests by its life
 func _tower(b: Rect2, col: Color, fade: float) -> void:
