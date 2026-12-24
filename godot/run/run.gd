@@ -321,7 +321,7 @@ static func describeRelic(id) -> String:
 		return ""
 	if r.get("rule"):
 		return r.name + ": " + r.text
-	return r.name + ": counts as 1 more " + r.tag + " building."
+	return r.name + ": counts as 1 " + r.tag + " building."
 
 static func priceOf(id) -> float:
 	return float(CFG().price[BASE(id).rarity])
