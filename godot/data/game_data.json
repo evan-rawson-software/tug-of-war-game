@@ -1107,7 +1107,7 @@
    "sideCamps": 1,
    "widthMin": 3,
    "widthMax": 4,
-   "eliteFrom": 3,
+   "eliteFrom": 2,
    "eliteChance": 0.25,
    "mixedBattleChance": 0.5,
    "otherWeights": {"shop": 4, "event": 3, "upgrade": 3},

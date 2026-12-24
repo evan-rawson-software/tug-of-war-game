@@ -424,13 +424,18 @@ func _play() -> void:
 				var rb: Button = main.screen.find_child("Reroll", true, false)
 				if rb != null and not rb.disabled and rng.randf() < 0.3:   # each player's own reroll, out of their own crowns
 					var cost := Run.shopRerollCost(run)
+					var crowns0 := int(run.crowns)
 					rb.pressed.emit()
 					await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
 					if Run.shopRerollCost(main.run) == cost:   # a tap that crossed with another answer is refused on purpose; tap again
 						rb = main.screen.find_child("Reroll", true, false)
 						if rb != null: rb.pressed.emit()
 						await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
-					_ok(main.screen_name == "shop" and Run.shopRerollCost(main.run) > cost and int(main.run.crowns) == int(run.crowns - cost), "a co-op market reroll (%s, %d crowns)" % [main.screen_name, int(main.run.crowns)])
+					# with a slow host both taps can land: then two rerolls are paid
+					var now := Run.shopRerollCost(main.run)
+					var paid := 0
+					for price in range(cost, now, int(Run.CFG().rerollStep)): paid += price
+					_ok(main.screen_name == "shop" and now > cost and int(main.run.crowns) == int(crowns0 - paid), "a co-op market reroll (%s, %d crowns, had %d; price %d, now %d)" % [main.screen_name, int(main.run.crowns), crowns0, cost, now])
 					continue
 				for i in items.size():
 					if not items[i].sold and float(run.crowns) >= float(items[i].price) and rng.randf() < 0.5:
