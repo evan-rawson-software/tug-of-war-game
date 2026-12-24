@@ -27,6 +27,7 @@ const Coop := preload("res://godot/run/coop.gd")
 const CoopSession := preload("res://godot/net/coop_session.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
 const BattleCtl := preload("res://godot/battle_ui/battle_controller.gd")
 const BATTLE_SCENE := "res://godot/battle_ui/battle_screen.tscn"
 
@@ -823,6 +824,7 @@ func _coop_view(v: Dictionary) -> void:
 	if news and screen_name == "map" and is_instance_valid(screen) and not instant and battle_node == null:
 		_play_roll(c); return
 	team_strip.show_for(self)
+	get_tree().call_group(TeamCounts.GROUP, "refresh", run)   # a partner bought or sold: their counts change where they stand
 	if battle_node != null or not _coop_battle_info.is_empty():
 		return   # a battle or its report is up: the next screen comes after Continue
 	if first or old != sig or screen_name in ["coop_wait", "coop"]:

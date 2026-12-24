@@ -1,9 +1,13 @@
-# Co-op: what the other players have, under your own gold (Evan, 2026-12-23: "Yes, build it"). While building, one row for
-# each: their commander's face in their colour (the ring under their units), their gold, a house for every building they
-# still have to place, and a tick once they are ready. In a fight only the faces stay, side by side: whose colour is whose.
-# A player who left is dim, with a crossed-out signal instead of the rest. No words: the name is in the tooltip.
-# Pressing one shows that player's base in the place of yours, to look at only (Evan, 2026-12-23: "Build that"); an eye on the
-# face says so. Pressing it again, Esc or B goes back. plate() is the name over the console meanwhile.
+# Co-op: the way to the other players' bases, and what they have, under your own gold (Evan, 2026-12-23: "Yes, build it", and
+# "Build that" to looking at a partner's base). One wooden button for each, like the others you can press: their commander's face in
+# their colour (the ring under their units), "Sam's base", and the key that opens it. While building, their gold, a house for every
+# building they still have to place, and a tick once they are ready stand under the name. In a fight one partner keeps the name; two
+# or three stand side by side with only the face and an eye, since the enemy's tower is under there. A player who left is dim, with a
+# crossed-out signal instead of the rest. Until 2026-12-24 it was a dark row with a tiny eye and no name, and nobody found it (Evan:
+# "wasn't sure how to see my allys base").
+# Pressing one shows that player's base in the place of yours, to look at only. Pressing it again, Esc or B goes back. plate() is
+# the name over the console meanwhile.
+# mates_row() is another thing the team shares: what the tower's element would bring each partner's count to, in the boxes of that pick.
 # Everything here comes from the battle every copy runs (st.sides) and the room's own list of who is ready and who left.
 extends VBoxContainer
 
@@ -49,43 +53,50 @@ func refresh(ctl, pad: bool) -> void:
 	if not visible: return
 	var build: bool = ctl.is_build()
 	var ls := lines(ctl)
-	var sig := str([ls.map(func(l): return [l.p, l.name, l.away] + ([l.gold, l.left, l.ready] if build else [])), build, pad, ctl.look, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
+	var next := next_up(ctl)
+	var sig := str([ls.map(func(l): return [l.p, l.name, l.away] + ([l.gold, l.left, l.ready] if build else [])), build, pad, ctl.look, next, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
 	if sig == _sig: return
 	_sig = sig
-	var held := -1   # the row a controller is on keeps the focus
+	var held := -1   # the button a controller is on keeps the focus
 	for c in find_children("Partner*", "Control", true, false):
 		if c.has_focus(): held = int(str(c.name).trim_prefix("Partner"))
 	for c in get_children():
 		remove_child(c); c.queue_free()
 	add_theme_constant_override("separation", UI.px(3))
 	custom_minimum_size.x = width
-	var faces := HBoxContainer.new()
-	faces.alignment = BoxContainer.ALIGNMENT_END
-	faces.add_theme_constant_override("separation", UI.px(5))
-	faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if build: faces.free()
-	else: add_child(faces)
+	var small: bool = not build and ls.size() > 1   # faces only, side by side
+	var faces: HBoxContainer = null
+	if small:
+		faces = HBoxContainer.new()
+		faces.add_theme_constant_override("separation", UI.px(3))
+		faces.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(faces)
 	for l in ls:
-		var r: Control = _row(l) if build else _face(l, true)
-		r.name = "Partner%d" % l.p
-		(self if build else faces).add_child(r)
 		var on: bool = ctl.look == l.p
-		if on and r is PanelContainer: r.add_theme_stylebox_override("panel", UI.box("glass", "sel", Vector4(5, 3, 9, 3)))
-		elif on: r.add_child(Mark.new("sel", 34))
+		var key: String = ("R3" if pad else Keys.label("Partner")) if l.p == next else ""
+		var r := _button(l, build, small, on, key)
+		r.name = "Partner%d" % l.p
+		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		(faces if small else self).add_child(r)
 		_tipped(r, _named(l) + ("\nLeft. Their base builds itself." if l.away else "")
-			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad else "  [color=#ffe08a](%s)[/color]" % Keys.label("Partner")), pad)
-		_pressed(r, l.p)
+			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
+		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
+
+# whose button the key belongs to now: the partner it goes to next, or the last one, from whom it goes back to you
+static func next_up(ctl) -> int:
+	var all := range(ctl.players()).filter(func(p): return 2 * p != ctl.me)
+	return all[mini(all.find(ctl.look) + 1, all.size() - 1)]
 
 static func _named(l: Dictionary) -> String:
 	return "[b][color=%s]%s[/color][/b]" % [Coop.hex(l.p), l.name.replace("[", "[lb]")]
 
-# a row is a button: the mouse, a finger, or a controller's A on the one with the focus
-func _pressed(c: Control, p: int) -> void:
+# it is pressed with the mouse, a finger, or a controller's A while it has the focus
+func _pressed(c: PanelContainer, p: int, on: bool) -> void:
 	c.mouse_filter = Control.MOUSE_FILTER_STOP
 	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	c.mouse_entered.connect(func(): c.modulate = Color(1.22, 1.18, 1.08))
-	c.mouse_exited.connect(func(): c.modulate = Color.WHITE)
+	c.mouse_entered.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "hover", PAD)))
+	c.mouse_exited.connect(func(): c.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", PAD)))
 	c.gui_input.connect(func(e: InputEvent):
 		if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed) or e.is_action_pressed("ui_accept"):
 			c.accept_event()
@@ -116,26 +127,71 @@ static func name_plate(p: PanelContainer, ctl) -> void:
 	h.add_child(t)
 	p.add_child(h)
 
-func _row(l: Dictionary) -> Control:
+const PAD := Vector4(6, 4, 8, 5)
+
+# the room a label's words take: it doesn't know itself before it is on the screen
+static func _text(l: Label) -> Vector2:
+	return l.get_theme_font("font").get_string_size(l.text, HORIZONTAL_ALIGNMENT_LEFT, -1, l.get_theme_font_size("font_size")).ceil() + Vector2(1, 0)
+
+func _button(l: Dictionary, build: bool, small: bool, on: bool, key: String) -> PanelContainer:
 	var box := PanelContainer.new()
-	box.add_theme_stylebox_override("panel", UI.box("glass", "", Vector4(5, 3, 9, 3)))
+	box.add_theme_stylebox_override("panel", UI.box("btn", "sel" if on else "", PAD))
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", UI.px(6))
+	h.add_theme_constant_override("separation", UI.px(7))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(h)
-	h.add_child(_face(l, true))
-	if l.away: return box
+	if small: h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_child(_face(l, false, 34.0 if small or not build else 40.0))
+	if small:
+		h.add_child(Mark.new("eye", 22))
+		return box
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(v)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 0)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(top)
+	# a long name gives way, "'s base" never does
+	var nm := UI.label(l.name, 17, Coop.color(l.p).lightened(0.25), "bold", 4)
+	nm.name = "Name"
+	nm.clip_text = true
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	top.add_child(nm)
+	var of := UI.label("'s base", 17, P.TEXT, "bold", 4)
+	of.name = "Of"
+	top.add_child(of)
+	var gap := Control.new()
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gap.custom_minimum_size.x = UI.px(6) if key != "" else 0.0
+	top.add_child(gap)
+	var tag: Control = UI.label(key, 14, Color("#ffe08a"), "bold", 3) if key != "" else Control.new()
+	tag.name = "Key"
+	top.add_child(tag)
+	var room := width - UI.px(PAD.x + PAD.z + 40 + 7) - _text(of).x - (_text(tag).x + UI.px(7) if key != "" else 0.0)
+	nm.custom_minimum_size.x = minf(_text(nm).x, floorf(room))
+	if not build: return box
+	var low := HBoxContainer.new()
+	low.add_theme_constant_override("separation", UI.px(5))
+	low.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := UI.label(str(l.gold), 17, Color(P.GOLD_LIGHT), "bold", 3)
+	low.custom_minimum_size.y = maxf(UI.px(22), _text(g).y)
+	v.add_child(low)
+	if l.away: g.free(); return box
 	var coin := TextureRect.new()
 	coin.texture = UI.icon_tex("coin")
 	coin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; coin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	coin.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	coin.custom_minimum_size = Vector2.ONE * UI.px(19)
+	coin.custom_minimum_size = Vector2.ONE * UI.px(18)
 	coin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(coin)
-	var g := UI.label(str(l.gold), 18, Color(P.GOLD_LIGHT), "bold", 3)
+	low.add_child(coin)
 	g.name = "Gold"
-	g.custom_minimum_size.x = roundi(2.35 * UI.fs(18, "bold"))   # four digits: the houses don't move as the gold changes
-	h.add_child(g)
+	g.custom_minimum_size.x = roundi(2.35 * UI.fs(17, "bold"))   # four digits: the houses don't move as the gold changes
+	low.add_child(g)
 	var left := HBoxContainer.new()
 	left.name = "ToPlace"
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -143,12 +199,38 @@ func _row(l: Dictionary) -> Control:
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for i in (1 if l.left > HOUSES else l.left): left.add_child(Mark.new("house", 15))
 	if l.left > HOUSES: left.add_child(UI.label(str(l.left), 16, P.TEXT, "bold", 3))
-	h.add_child(left)
-	var t := Mark.new("tick", 22)
+	low.add_child(left)
+	var t := Mark.new("tick", 21)
 	t.name = "Ready"
 	t.modulate.a = 1.0 if l.ready else 0.0   # its place is kept
-	h.add_child(t)
+	low.add_child(t)
 	return box
+
+# ---------- the tower's pick: what it brings each partner's count to, at the foot of its box (battle_hud.gd _tower_refresh) ----------
+static func mates_row() -> HBoxContainer:
+	var h := HBoxContainer.new(); h.name = "Mates"
+	h.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	h.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	h.offset_bottom = -UI.px(6)
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", UI.px(7))
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return h
+
+# ms: battle_controller.gd mates(). A disc in the player's colour, and the two numbers, gold where a bonus switches on; for two or three
+# partners the boxes only have room for what it comes to (tight: seven or eight boxes, narrower ones)
+static func fill_mates(h: HBoxContainer, ms: Array, ctl, tight := false) -> void:
+	var sig := str([ms, Coop.hex(0)])
+	if h.get_meta("sig", "") == sig: return
+	h.set_meta("sig", sig)
+	for c in h.get_children(): h.remove_child(c); c.queue_free()
+	for m in ms:
+		var one := HBoxContainer.new(); one.name = "Mate%d" % m.p
+		one.add_theme_constant_override("separation", UI.px(2))
+		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		one.add_child(Mark.new("disc", 13, Coop.color(m.p)))
+		one.add_child(UI.label("%d\u00a0→\u00a0%d" % [m.from, m.to] if ms.size() < 2 else "→\u00a0%d" % m.to if ms.size() < 3 else ("%d" if tight else "→%d") % m.to, 14.5, Color("#ffd76a") if m.on else Color("#b8ad99"), "bold", 2))
+		h.add_child(one)
 
 static func _face(l: Dictionary, eye := false, size := 34.0) -> Control:
 	var px := UI.px(size)

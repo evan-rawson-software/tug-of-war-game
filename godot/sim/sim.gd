@@ -996,9 +996,10 @@ static func mostElement(defs: Array, bonus = null) -> String:
 	var n := tagCounts(defs.filter(func(d): return not sings(d)), bonus)
 	return GD.ELEMENTS.reduce(func(best, el): return el if n.get(el, 0) > n.get(best, 0) else best)
 
-# whether the tower counts as one more building of its element (Ilvane's has one before its first upgrade, which doesn't count yet)
+# whether the tower counts as one more building of its element (Ilvane's has one before its first upgrade, which doesn't count yet; a
+# team's shared tower is the usual one, and its level is kept on the team's first side)
 static func towerCounts(side: SideState) -> bool:
-	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.towerLvl >= int(C("towerElementAt")))
+	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.idx != side.team or side.towerLvl >= int(C("towerElementAt")))
 
 static func recount(side: SideState) -> void:
 	var counts := sideCounts(side, side.towerEl if towerCounts(side) else "", side.towerFa)

@@ -456,7 +456,9 @@ func _layout() -> void:
 		gold_panel.position.y = tower_foe.position.y + tower_foe.size.y + UI.px(6)
 	bonuses.reset_size()
 	bonuses.position = Vector2(m, quit_btn.position.y + quit_btn.size.y + UI.px(8))
-	partners.width = gold_panel.size.x
+	if partners.width != gold_panel.size.x:   # the gold plate has another size now
+		partners.width = gold_panel.size.x
+		partners.refresh(ctl, pad_mode)
 	partners.reset_size()
 	partners.position = Vector2(vs.x - partners.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(5))
 	scouting.custom_minimum_size.x = UI.px(190)
@@ -1009,6 +1011,9 @@ func _tower_refresh() -> void:
 			t.offset_left = UI.px(10); t.offset_right = -UI.px(10); t.offset_top = UI.px(8); t.offset_bottom = -UI.px(6)
 			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.add_child(t); tower_pick.add_child(b)
+			if x.get("mates", []).size():   # co-op: what it brings each partner to, under your own
+				var m := Partners.mates_row(); b.add_child(m)
+				t.offset_bottom = -UI.px(30)
 	_box_short = false
 	_box_texts(picks)
 	(func(): _fit_boxes.call_deferred(picks)).call_deferred()   # once the boxes have their size, still before they are drawn
@@ -1017,7 +1022,7 @@ func _tower_refresh() -> void:
 var _box_short := false
 func _fit_boxes(picks: Array) -> void:
 	if _box_short or tower_pick.get_child_count() != picks.size() or not picks.all(func(x): return x.has("short")): return
-	_box_short = tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(14))
+	_box_short = tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(8) + (b.get_node("Text") as Control).offset_bottom)
 	if _box_short: _box_texts(picks)
 
 func _box_texts(picks: Array) -> void:
@@ -1027,6 +1032,8 @@ func _box_texts(picks: Array) -> void:
 		t.offset_left = UI.px(3 if _box_short else 10); t.offset_right = -t.offset_left
 		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
 			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
+		var mr := tower_pick.get_child(i).get_node_or_null("Mates")
+		if mr != null: Partners.fill_mates(mr, x.mates, ctl, picks.size() > 6)
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -1194,9 +1201,9 @@ func _prompts_refresh() -> void:
 		prompt_lbl.text = ""   # the card's buttons show their keys; Settings > Controls lists them all
 		return
 	var st: Dictionary = ctl.st
-	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] partner's base"
+	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] teammate's base"
 	if ctl.looking() and st.phase != "over":
-		prompt_lbl.text = ("[b]LB/RB[/b] next partner   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
+		prompt_lbl.text = ("[b]LB/RB[/b] next teammate   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
 	elif st.phase == "build":
 		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + mates
 	elif st.phase == "combat":
