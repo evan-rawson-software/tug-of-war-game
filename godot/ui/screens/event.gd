@@ -102,13 +102,25 @@ func _turned_sheet(k: String) -> Control:
 		if d == then: both.add_child(Kit.label("→", "InkHeading"))
 		both.add_child(Kit.deck_pic(d, main.pictures.picture(d), 150))
 		both.add_child(Kit.element(d.element, 44, "", Kit.counted(brings) if d == then else null))
-	var cost := ""
+	# the price and the gain side by side, as big as each other (Evan, 2026-12-24: "Yes, show the gain"). An aura hits nobody, so it gains
+	# only what it counts for, which the sheet says
+	var deal := HFlowContainer.new()
+	deal.name = "Deal"
+	deal.alignment = FlowContainer.ALIGNMENT_CENTER
+	deal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	deal.add_theme_constant_override("h_separation", 28)
 	if Run.starCost() > 0:
 		var aura := func(d): return Kit.CT.pct1((Sim.supportMult(main.starts_at(p)) - 1) * float(d.get("supRoll", 1.0)))   # as on its sheet
-		cost = "Health %d → %d" % [roundi(now.unit.hp), roundi(then.unit.hp)] if now.get("unit") != null else "Damage +%s → +%s" % [aura.call(now), aura.call(then)]
-		cost = "[color=#b3261e][b]%s[/b][/color]" % cost
-	var title: Array = [cost, main.pool_title(p)]
-	return Kit.vbox(10, [both, Kit.sheet(then, {"title": "\n".join(title.filter(func(x): return x != "")), "level": main.starts_at(p), "brings": brings})])
+		deal.add_child(_term("Price", "Health %d → %d" % [roundi(now.unit.hp), roundi(then.unit.hp)] if now.get("unit") != null else "Damage +%s → +%s" % [aura.call(now), aura.call(then)], Kit.RollMark.INK[0]))
+	if now.get("unit") != null: deal.add_child(_term("Gain", "+%s damage against all" % Kit.CT.pct1(float(GD.CFG.aetherDmg) - 1), Kit.RollMark.INK[3]))
+	return Kit.vbox(10, [both, deal, Kit.sheet(then, {"title": main.pool_title(p), "level": main.starts_at(p), "brings": brings, "edge_said": true})])
+
+func _term(what: String, text: String, col: Color) -> Label:
+	var l := Kit.label(text, "InkBold")
+	l.name = what
+	l.add_theme_font_size_override("font_size", Kit.Theme_.least(26))
+	l.add_theme_color_override("font_color", col)
+	return l
 
 # ---------- a bargain (RUN.EVENTS): what you gain, what it costs, and Accept or Leave ----------
 func _bargain(col: VBoxContainer, ev: Dictionary) -> void:

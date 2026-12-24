@@ -261,7 +261,8 @@ static func element(e: String, px := 36, before := "", as_ = null) -> TextureRec
 
 # the same for players on a controller, who can't hover: a line that shows only while one is in use. Aether's always shows: it is
 # rare, and without it the counts under it wouldn't explain themselves
-static func ring_line(e: String, as_ = null) -> Control:
+# edge: false where its damage is said already, or on an aura, which hits nobody
+static func ring_line(e: String, as_ = null, edge := true) -> Control:
 	GD.ensure()
 	if e == GD.AETHER:
 		var a := HFlowContainer.new()
@@ -269,8 +270,8 @@ static func ring_line(e: String, as_ = null) -> Control:
 		a.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		a.add_theme_constant_override("h_separation", 6)
 		if as_ == null: as_ = ElementTip.counted()
-		a.add_child(label("+%d%% against all" % roundi((float(GD.CFG.aetherDmg) - 1) * 100) + ("," if as_.size() else ""), "InkSmall"))
-		if as_.size(): a.add_child(hbox(6, [label("counts as", "InkSmall")] + as_.map(func(x): return element(x, 28))))
+		if edge: a.add_child(label("+%s against all" % CT.pct1(float(GD.CFG.aetherDmg) - 1) + ("," if as_.size() else ""), "InkSmall"))
+		if as_.size(): a.add_child(hbox(6, [label("counts as" if edge else "Counts as", "InkSmall")] + as_.map(func(x): return element(x, 28))))
 		return a
 	var h := hbox(6, [label("Strong against", "InkSmall"), element(GD.BEATS[e], 28), label("weak to", "InkSmall"), element(GD.BEATEN_BY[e], 28)])
 	h.name = "Ring"
@@ -333,12 +334,16 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 	if str(o.get("title", "")) != "":
 		tv.add_child(rich(o.title, "InkRich"))
 	var counts_as = counted(o.get("brings", {})) if def.element == GD.AETHER else null
-	tv.add_child(badges(def, 36, true, {}, counts_as))
+	var bd := badges(def, 36, true, {}, counts_as)
+	var rw := RollMark.tag(Run.rollRank(def.get("roll")), Theme_.least(22))   # its roll in a word, right under the name
+	bd.add_child(rw); bd.move_child(rw, 0)
+	bd.add_child(spacer(4)); bd.move_child(bd.get_child(-1), 1)
+	tv.add_child(bd)
 	var br := HFlowContainer.new()
 	br.add_theme_constant_override("h_separation", 14)
 	br.mouse_filter = Control.MOUSE_FILTER_PASS
 	for tag in o.get("brings", {}): _brought(br, tag, o.brings[tag], 36, true)
-	var ring := ring_line(def.element, counts_as)
+	var ring := ring_line(def.element, counts_as, def.kind != "aura" and not o.get("edge_said", false))
 	if def.element == GD.AETHER: tv.add_child(ring)   # first, since it says why the counts are those
 	if br.get_child_count(): tv.add_child(br)
 	else: br.free()

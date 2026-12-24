@@ -62,6 +62,12 @@ pips, one lit for the worst rank up to all seven for the best, so colour is neve
 The names and cut-offs are `RUN_CFG.rollRanks`; `Run.rollRank(roll)` gives the rank. On the stat sheet each rolled number takes the
 colour of its own roll, at most orange. The tile's top edge stays the rarity colour.
 
+**The roll's word.** The rank's name stands under the building's name, in the frame's own colour on a dark tag, so white and grey read on
+parchment (Evan, 2026-12-24: "Yes, show the word"). `RollMark.tag(rank)` is the tag, `word_bb` the bare word for the battle's dark panels.
+It is on every sheet (first in the row under the name), on cards from 138 wide (150 in a small window, `Tile.has_word`), in the upgrade
+window ("Good → Superb"), and in battle in the details panel and the build cards' tooltips. The small cards of your deck in a market and
+the battle's build buttons have no room for it: their sheet or tooltip says it. `godot/ui/tests/roll_word_test.gd` checks every name.
+
 **Hover.** With a mouse, hovering a tile shows its sheet in the inspector without selecting it; leaving brings the chosen
 one back. Controllers have no hover.
 
@@ -138,7 +144,8 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
   count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
 - **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. Only the Hollow Star makes it.
 - **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
-  is the sheet of what it becomes, with the health it gives up in red, every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
+  stand the price and the gain side by side, as big as each other: "Health 73 → 37" in red, "+10% damage against all" in green (Evan,
+  2026-12-24: "Yes, show the gain"; an aura hits nobody, so it has no gain there). Then comes the sheet of what it becomes, with every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
   since it can't be taken back.
 - **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
 

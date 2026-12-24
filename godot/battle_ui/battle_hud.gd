@@ -629,7 +629,7 @@ func _commands() -> Array:
 				var pr: float = ctl.price(def)
 				var own: int = ctl.owned(def)
 				var hs: int = ctl.head_start(id)
-				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s   %s   %s\n" % [def.name, key, _tags(def, 18),
+				var tipt := "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\n%s%s   %s   %s\n" % [def.name, key, RollMark.word_bb(RollMark.Run.rollRank(def.get("roll"))) + "   ", _tags(def, 18),
 					Icons.footprint_bb(CT.cells_of(def), UI.px(8)), UI.coin(pr, 15)]
 				var ct: Dictionary = ctl.card_text(def)
 				if def.get("unit") != null: tipt += "[b][color=#f0cf85]%s[/color][/b]  " % CT.unit_lead(def)
@@ -1070,6 +1070,7 @@ func _details_refresh() -> void:
 	var b = ctl.shown()
 	portrait.show_building(ctl.as_here(def), b.level if b != null else 1 + ctl.head_start(def.id), str(b.path) if b != null and b.path != null else "", calm)
 	var head := "[font_size=%d][b]%s[/b][/font_size]   " % [UI.fs(20 / UI.boost), def.name]
+	head += RollMark.word_bb(RollMark.Run.rollRank(def.get("roll"))) + "   "
 	if b != null: head += "[b][color=#f0cf85]Level %d[/color][/b]   " % b.level
 	head += "%s  %s" % [_tags(def, 19), Icons.footprint_bb(ctl.cells_of(def, b), UI.px(8))]
 	details_head.text = head

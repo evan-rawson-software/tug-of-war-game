@@ -19,13 +19,17 @@ var _foot: Label
 var _stamp: Label
 var _strip: ColorRect
 
+# a card this wide has room for its roll's word under the longest name (in a small window the writing is larger); a smaller one leaves it
+# to the sheet
+static func has_word(w: float) -> bool: return w >= (150.0 if Theme_.shrink > 0.0 else 138.0)
+
 # a small card's name, or any in a small window (ui_theme.gd least()): in the narrower type of the text, nearer the card's edges,
 # and a longest word that is still too wide is set a little narrower rather than broken
 func _small_name(nm: Label, w: float) -> void:
 	var f: Font = Theme_.font("body_bold")
 	var px := Theme_.least(int(clampf(w / 8.5, 17, 24)))
 	_face.add_theme_stylebox_override("panel", Theme_.sbt("card.png", 20, Vector4(6, 12, 6, 12)))
-	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * (0.5 if def else 0.39))   # a relic may have its count under a long name
+	_pic.custom_minimum_size.y = minf(_pic.custom_minimum_size.y, w * (0.47 if def else 0.39))   # a relic may have its count under a long name
 	nm.custom_minimum_size.x = w - 14
 	var longest := 0.0
 	for word in nm.text.split(" "): longest = maxf(longest, f.get_string_size(word, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
@@ -71,7 +75,7 @@ func setup(o: Dictionary) -> Button:
 	_strip.color = rc
 	v.add_child(_strip)
 	_pic = TextureRect.new()
-	_pic.custom_minimum_size = Vector2(0, w * 0.62)
+	_pic.custom_minimum_size = Vector2(0, w * (0.6 if w >= 150 else 0.54))
 	_pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -101,12 +105,17 @@ func setup(o: Dictionary) -> Button:
 	nm.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	v.add_child(nm)
+	if def and has_word(w):
+		v.add_theme_constant_override("separation", 2)
+		v.add_child(RollMark.tag(RollMark.Run.rollRank(def.get("roll")), Theme_.least(int(clampf(w / 11.0, 14, 18)))))
 	if def:
 		var bc := Control.new()   # the row may run into the card's margins, so it never makes the card wider
 		bc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var b: BoxContainer = Kit.badges(def, int(clampf((w - 40) / 5.6, 18, 28)), false, o.get("brings", {}))
 		b.add_theme_constant_override("separation", 2)
-		if aether and b.get_children().filter(func(c): return c.name.begins_with("Brings")).size() == 2: b = _roomier(b, w)
+		if aether and b.get_children().filter(func(c): return c.name.begins_with("Brings")).size() == 2:
+			b = _roomier(b, w)
+			if w >= 180: _pic.custom_minimum_size.y -= 20   # its second row
 		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		for c in b.find_children("*", "Control", true, false): c.mouse_filter = Control.MOUSE_FILTER_PASS if c.name == "Element" else Control.MOUSE_FILTER_IGNORE
 		bc.custom_minimum_size.y = b.get_combined_minimum_size().y
@@ -133,7 +142,7 @@ func setup(o: Dictionary) -> Button:
 	v.add_child(_foot)
 	set_foot(str(o.get("foot", "")), bool(o.get("poor", false)))
 	if o.has("to_rank"):
-		var to := Kit.hbox(5, [Kit.label("→", "InkBold"), RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), Kit.label("+" if int(o.to_rank) < RollMark.HOLO else "", "InkBold")])
+		var to := Kit.hbox(5, [Kit.label("→", "InkBold"), RollMark.tag(int(o.to_rank), Theme_.least(int(clampf(w / 11.0, 14, 18)))) if has_word(w) else RollMark.pips(int(o.to_rank), clampf(w / 20.0, 6.0, 9.0)), Kit.label("+" if int(o.to_rank) < RollMark.HOLO else "", "InkBold")])
 		for c in [to.get_child(0), to.get_child(2)]: c.add_theme_font_size_override("font_size", Theme_.least(int(clampf(w / 8.5, 17, 24))))
 		to.name = "To"
 		to.alignment = BoxContainer.ALIGNMENT_CENTER
