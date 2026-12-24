@@ -26,6 +26,8 @@ var st: Dictionary
 var sc: Dictionary
 var seed_value := 3
 var players := 1       # 2 to 4: co-op
+var sunder := false    # the Sundered Field
+var land := ""
 var speed := 1.0
 var paused := false
 var acc := 0.0
@@ -51,6 +53,8 @@ func _ready() -> void:
 		match a:
 			"--seed": seed_value = int(args[i + 1]); i += 1
 			"--coop": players = 2
+			"--sunder": sunder = true
+			"--land": land = args[i + 1]; i += 1
 			"--players": players = int(args[i + 1]); i += 1
 			"--lane":   # other co-op numbers for the lane: how much wider each extra player makes it / how much longer it is
 				GD.COOP_CFG.laneWiden = float(args[i + 1].get_slice("/", 0)); GD.COOP_CFG.laneLengthen = [0, 1, 1, 1].map(func(k): return k * float(args[i + 1].get_slice("/", 1))); i += 1
@@ -93,7 +97,10 @@ func new_battle() -> void:
 		seed(seed_value); ids.shuffle()
 		for k in players - 1: sc.pools.append(ids.slice(k * 6, k * 6 + 6))
 		opts["coop"] = range(players - 1).map(func(k): return {"ids": sc.pools[k], "enemy": Sim.rollEnemy(seed_value + 101 + k), "player": {}, "foe": {}})
-	st = Sim.newBattle(sc.pool, Sim.rollEnemy(seed_value), opts)
+	opts.sunder = sunder
+	var foe := Sim.rollEnemy(seed_value)
+	if land != "": foe.land = land
+	st = Sim.newBattle(sc.pool, foe, opts)
 	_set_towers(towers)
 	_build_phase()
 	Sim.startRound(st)
