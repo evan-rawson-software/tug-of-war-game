@@ -190,6 +190,7 @@ func _go() -> void:
 	ok(saves().list().size() == 3, "three saves: %d" % saves().list().size())
 	var ids: Array = saves().list().map(func(x): return x.id)
 	ok("Floor 0 of 13" in texts(find("Saved")) and "Saved runs (3)" in texts(find("Saved")), "the newest is on top: " + texts(find("Saved")))
+	for x in main.toast_box.get_children(): x.queue_free()   # the notices of the runs just played
 	await shot("3 co-op screen")
 	press("AllSaves")
 	await process_frame
