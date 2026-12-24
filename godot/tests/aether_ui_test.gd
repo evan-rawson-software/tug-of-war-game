@@ -176,7 +176,7 @@ func _screens() -> void:
 	ok(tip.size() == 2 and "Earth" in tip[0] and "Aether" in tip[1] and "counts as Fire" in tip[1], "Earth before, Aether after: %s" % [tip])
 	ok(nodes(both).filter(func(n): return n.name == "AetherSky").size() == 1, "one of the two pictures has the sky")
 	ok(said(box) == ["Fire 3 → 4", "Earth 1 → 0"], "the counts that move: %s" % [said(box)])
-	ok(nodes(box).any(func(n): return n is RichTextLabel and n.text.contains("whole army")), "and the bonus at 4")
+	ok(nodes(box).any(func(n): return n is RichTextLabel and n.text.contains("All your units")), "and the bonus at 4")
 	var hp: float = GD.DEF.o_earth.unit.hp
 	ok(nodes(box).any(func(n): return n is RichTextLabel and "Health %d → %d" % [roundi(hp * 1.15), roundi(hp * (115 - Run.starCost()) / 100.0)] in n.get_parsed_text()), "and the health it costs")
 	s._shelf.select(0, true)
