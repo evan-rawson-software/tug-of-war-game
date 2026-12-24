@@ -377,9 +377,9 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
-			var k := float(def.get("supRoll", 1.0))
+			var k := float(def.get("supRoll", 1.0))   # (a bad roll is grey here, never red: the number has a plus)
 			bb += "\n[color=#6b5638]Touching spawners also deal [b][color=#%s]+%s[/color][/b] damage (+%s per level).[/color]" % [
-				RollMark.INK[mini(5, Run.rollRank(def.get("roll")))].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k), CT.pct1(GD.CFG.supportStep * k)]
+				RollMark.INK[clampi(Run.rollRank(def.get("roll")), 1, 5)].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k), CT.pct1(GD.CFG.supportStep * k)]
 		v.add_child(rich(bb, "InkRich"))
 	# never on the card itself, where it read as the price in crowns (Evan, 2026-12-23)
 	if o.get("gold", false):
