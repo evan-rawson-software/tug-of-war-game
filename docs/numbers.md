@@ -103,13 +103,15 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `towerGrow` | For each extra player the team's tower begins with this many more plain towers' life (`towerHp`). Evan: "multiplied by the number of players", so 1. |
 | `foeTowerGrow` | The same for the enemy's one tower (0: it stays as in solo). |
 | `foeStats` | How much more health and damage the enemy's units have, as a share, for 1, 2, 3 and 4 players. |
+| `chasmHalf` | Half the width of the chasm between two players' strips on a Sundered Field, in metres. |
+| `sunderFoe` | How much stronger still the enemy's units are there, as a share on top of `foeStats`. |
 
 ## Runs (`RUN.RUN_CFG`)
 
 | Numbers | What they do |
 |---|---|
 | `lives`, `offerSize` | Lives in a run (3) and buildings in a battle reward (5), both Evan's. |
-| `floorPlan`, `sideCamps` | What each floor holds, bottom to top: battles, `other` stops (market, event, anvil), `mixed`, the rest sites (`camp`), the mid-run boss and the boss. 10 to 12 battles on every path (Evan: two acts, a rest site below each boss, a path with three). `sideCamps`: floors of act two where one stop is a rest site. |
+| `floorPlan`, `sideCamps` | What each floor holds, bottom to top: battles, `other` stops (market, event, anvil), `mixed`, the rest sites (`camp`), the mid-run boss and the boss. 13 floors and 7 to 9 battles on every path (Evan: "shorten the number of encounters by 4", two acts, a rest site below each boss, a path with three). `sideCamps`: floors of act two where one stop is a rest site. |
 | `widthMin`, `widthMax`, `mixedBattleChance`, `otherWeights` | Stops on a floor, the chance of a battle on a mixed floor, how often each other stop comes up. |
 | `eliteFrom`, `eliteChance` | The first floor with elites, and the chance of one. |
 | `stages` | Normal enemies by floor: buildings in their pool, how many rounds late the AI reacts (`delay`), how often it errs (`mistake`), and the level its buildings arrive at (Evan, 2026-12-19: "Level 1 start"). |

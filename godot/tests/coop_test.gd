@@ -13,7 +13,7 @@ const Room := preload("res://godot/net/net_room.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const Session := preload("res://godot/net/coop_session.gd")
 
-var counts := {"mid-run boss fights": 0, "upgrades": 0, "camp life": 0, "camp upgrade": 0, "camp market": 0, "dares": 0, "new elements": 0, "shared events": 0}
+var counts := {"mid-run boss fights": 0, "upgrades": 0, "camp life": 0, "camp upgrade": 0, "camp market": 0, "dares": 0, "new elements": 0, "shared events": 0, "sundered fields": 0}
 
 func run() -> bool:
 	var part := str(args[0]) if args.size() and str(args[0]) in ["votes", "runs"] else ""
@@ -156,6 +156,7 @@ func _play(n: int, s: int, quick: bool) -> bool:
 func _run_battle(coop: Dictionary, n: int, g: Value.Rand, quick: bool) -> void:
 	var s = Coop.battleSetup(coop)
 	ok(s != null and s.opts.coop.size() == n - 1, "a battle has one enemy base per player")
+	counts["sundered fields"] += int(s.opts.get("sunder", false))
 	var node: Dictionary = Run.node(coop.runs[0], coop.at)
 	if node.type == "midboss":
 		counts["mid-run boss fights"] += 1
@@ -212,6 +213,9 @@ func _step(coop: Dictionary, p: int, g: Value.Rand) -> bool:
 				return act.call("leave")
 			"event":
 				var ev: Dictionary = r.event
+				if Coop._pact(r):
+					if ev.get("yes", false): return false
+					return act.call("leave") if g.next() < 0.1 else act.call("eventChoose", [{"key": "yes"}])
 				if ev.kind == "bargain":
 					ok(ev.id in ["oath", "duel"], "no dare changes the team's battle")
 					counts.dares += 1
@@ -291,6 +295,9 @@ func _events() -> void:
 			var id: String = ev.get("id", ev.kind)
 			met.get_or_add(how, {})[id] = true
 			if held != null and how in ["", "left"]: ok(id == held, "the dare the map shows")
+			if id == "sundered":
+				_together(coop, n, s, how)
+				continue
 			# everyone chooses alone: the first takes it, the others leave
 			if ev.kind != "bargain" or n == 2 and how == "left": continue   # nobody else to choose
 			ok(Coop.act(coop, 0, "eventChoose", [{"key": "yes", "keys": coop.runs[0].pool.slice(0, 3).map(func(e): return e.key)}]), "the host takes it")
@@ -306,10 +313,41 @@ func _events() -> void:
 			Coop.finishBattle(coop, true)
 			ok(coop.runs[0].offer.get("dare") == id and range(1, n).all(func(p): return coop.runs[p].offer.get("dare") == null), "only who took it is paid")
 	print("events met: ", met)
-	ok(met[""].size() == 4 and met["left"].size() == 4, "every event for a team whose decks can take it, and someone who left holds none back")
+	ok(met[""].size() == 5 and met["left"].size() == 5, "every event for a team whose decks can take it, and someone who left holds none back")
 	ok(not met["small"].has("oath") and met["small"].has("duel"), "no Oath when one has two buildings")
 	ok(not met["full"].has("oath") and not met["full"].has("upgrade") and met["full"].has("retag"), "no upgrade when one has nothing to raise")
+	ok(met["small"].has("sundered") and met["full"].has("sundered") and not met["dared"].has("sundered"), "the Sundered Field fits any deck, but not a second dare")
 	ok(not met["dared"].has("oath") and not met["dared"].has("duel"), "no second dare")
+
+# the Sundered Field: all of them or nobody
+func _together(coop: Dictionary, n: int, s: int, how: String) -> void:
+	var here := range(n).filter(func(p): return not coop.away[p])
+	ok(not Coop.act(coop, 0, "eventChoose", [{"key": "no"}]) and not Coop.act(coop, 0, "eventChoose", ["yes"]) and not Coop.act(coop, 0, "eventChoose"), "a malformed yes is refused")
+	for p in here:
+		ok(range(n).all(func(q): return coop.runs[q].get("dare") == null and coop.runs[q].phase == "event"), "it waits for everyone")
+		if s % 3 == 0 and p == here.back() and p:   # the last one says no
+			ok(Coop.act(coop, p, "leave") and coop.phase == "vote" and range(n).all(func(q): return coop.runs[q].get("dare") == null and coop.runs[q].event == null), "one no is everyone's")
+			ok(Coop.view(coop, 0).coop.no.by == p, "and the others are told whose")
+			return
+		ok(Coop.act(coop, p, "eventChoose", [{"key": "yes"}]), "accepted")
+		if p != here.back(): ok(Coop.view(coop, p).coop.done[p] and not Coop.act(coop, p, "eventChoose", [{"key": "yes"}]), "once is enough")
+	ok(coop.phase == "vote" and range(n).all(func(q): return coop.runs[q].dare.id == "sundered"), "%s: everyone has it: %s" % [how, coop.phase])
+	var to: int = coop.runs[0].dare.stops[0]
+	for p in here: Coop.act(coop, p, "vote", [to])
+	if coop.phase != "loadout" or coop.at != to: return   # a stop on the way there
+	var elite: bool = Run.node(coop.runs[0], to).type == "elite"
+	for p in here: Coop.act(coop, p, "ready", [coop.runs[p].pool.map(func(e): return e.key)])
+	var b = Coop.battleSetup(coop)
+	ok(b.opts.sunder and Sim.newBattle(b.playerIds, b.enemy, b.opts).strips == n, "a strip for each player")
+	ok(b.opts.player.dare == "sundered" and b.opts.coop.all(func(o): return o.player.dare == "sundered"), "everyone's battle shows it")
+	Coop.finishBattle(coop, s % 2 == 0)
+	for p in here:
+		var o: Dictionary = coop.runs[p].offer
+		ok(coop.runs[p].get("dare") == null, "it is over")
+		if s % 2: ok(o.get("relics") == null and o.get("dare") == null, "a loss pays nothing")
+		else:
+			ok(o.relics.size() == 3 and int(o.get("relicPicks", 1)) == (2 if elite else 1), "a relic for each of them, on top of an elite's")
+			ok(Coop.act(coop, p, "pick", ["relic", 0]) and coop.runs[p].relics.size() == 1, "and it can be taken")
 
 # ---- a player who left: their base goes on being built, the same on every copy ----
 func _stand_in(s: int) -> void:

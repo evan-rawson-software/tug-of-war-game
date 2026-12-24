@@ -165,7 +165,7 @@
   "meltDmg": 2,
   "meltBurn": 0.04
  },
- "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.06, 0.1, 0.13]},
+ "COOP_CFG": {"laneWiden": 0.75, "laneLengthen": [0, 0.25, 0.35, 0.45], "towerGrow": 1, "foeTowerGrow": 0, "foeStats": [0, 0.06, 0.1, 0.13], "chasmHalf": 1.2, "sunderFoe": 0.08},
  "TYPE_TABLE": {
   "Slashing": {"Unarmored": 2, "Light": 1, "Medium": 1, "Heavy": 0.5},
   "Piercing": {"Unarmored": 1, "Light": 2, "Medium": 0.5, "Heavy": 1},
@@ -1103,7 +1103,7 @@
   "RUN_CFG": {
    "lives": 3,
    "offerSize": 5,
-   "floorPlan": ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"],
+   "floorPlan": ["battle", "other", "battle", "mixed", "camp", "midboss", "battle", "other", "battle", "mixed", "battle", "camp", "boss"],
    "sideCamps": 1,
    "widthMin": 3,
    "widthMax": 4,
@@ -1113,14 +1113,14 @@
    "otherWeights": {"shop": 4, "event": 3, "upgrade": 3},
    "stages": [
     {"toFloor": 3, "tier": "early", "poolSize": 3, "ai": {"delay": 5, "mistake": 0.5}, "startLevel": 1},
-    {"toFloor": 10, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1},
+    {"toFloor": 7, "tier": "mid", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.25}, "startLevel": 1},
     {"toFloor": 99, "tier": "late", "poolSize": 6, "ai": {"delay": 2, "mistake": 0.2}, "startLevel": 1}
    ],
    "elite": {"early": {"poolSize": 6}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4},
    "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
    "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3},
    "peakEvery": 9,
-   "peakFrom": 6,
+   "peakFrom": 5,
    "secondHalfPeak": 1,
    "advTowerHp": 100,
    "advTowerDmg": 0.5,
@@ -1164,7 +1164,7 @@
    "towerHp": 400,
    "towerDmg": 5,
    "eventUpgradeChance": 0.5,
-   "eventWeights": {"old": 5, "gauntlet": 1, "oath": 1, "duel": 1, "headsman": 1, "hourglass": 1},
+   "eventWeights": {"old": 5, "gauntlet": 1, "oath": 1, "duel": 1, "headsman": 1, "hourglass": 1, "sundered": 1},
    "gauntletRelics": 2,
    "oathKeep": 3,
    "headsmanHp": 700,
@@ -1211,7 +1211,8 @@
    {"id": "oath", "name": "The Oath of Three", "gain": "Win your next battle and those 3 reroll to a better colour", "cost": "Only 3 buildings of yours fight it", "text": "Only your 3 chosen buildings fight. Win and they reroll to a better colour."},
    {"id": "duel", "name": "The Glass Duel", "gain": "Win your next battle and copy one of your buildings", "cost": "The enemy fights with your own deck", "text": "The enemy fights with your own deck. Win and copy one of your buildings."},
    {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win your next battle and take a Gold building", "cost": "A giant champion joins the enemy in round 3", "text": "A giant champion joins the enemy in round 3. Win and take a Gold building."},
-   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win your next battle and earn 120 crowns", "cost": "Your tower loses a twelfth of its life each round", "text": "Your tower loses a twelfth of its life each round. Win and earn 120 crowns."}
+   {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win your next battle and earn 120 crowns", "cost": "Your tower loses a twelfth of its life each round", "text": "Your tower loses a twelfth of its life each round. Win and earn 120 crowns."},
+   {"id": "sundered", "name": "The Sundered Field", "gain": "Win your next battle and each of you takes a relic", "cost": "A chasm splits the lane: each of you holds one strip alone, against enemies 8% stronger", "text": "A chasm splits the lane between you. Win and each of you takes a relic.", "team": true}
   ],
   "BOSS_RULES": [
    {"id": "swarm", "name": "Swarm Lord", "text": "its spawners send 1 extra unit, each with 50% health."},

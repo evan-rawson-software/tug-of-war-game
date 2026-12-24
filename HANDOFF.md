@@ -34,7 +34,7 @@ A roguelite deckbuilder, base builder, tug of war autobattler for Steam. You pla
 - **Levels:** no cap. A building's 4th level in a battle picks upgrade path A or B. The gold mine is the only income building.
 - **Combat:** four damage types against four armor types, one ability per unit, and overtime from round 8.
 - **Enemy:** plays by the same rules from its own pool and counters what it has seen.
-- **A run:** a starting shop, then the War Map, 17 floors in two acts with 10 to 12 battles: elites, markets, events, the Tempering Anvil, rest sites, a mid-run boss, a final boss, and three lives.
+- **A run:** a starting shop, then the War Map, 13 floors in two acts with 7 to 9 battles: elites, markets, events, the Tempering Anvil, rest sites, a mid-run boss, a final boss, and three lives.
 - **Modes:** solo, co-op for 2 to 4 players, and Echoes (other players' recorded bases) at some battles.
 
 ## Where everything is

@@ -94,7 +94,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				v.add_child(th)
 				if GD.RUN.ASHFALL.on: _rule(v, GD.RUN.ASHFALL.name, GD.RUN.ASHFALL.text)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
-			var more := int(round(100 * float(GD.COOP_CFG.foeStats[n.extra.size()])))
+			var more := int(round(100 * (float(GD.COOP_CFG.foeStats[n.extra.size()]) + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
 			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]%d%%[/b] stronger" % more if more else ""))
 	elif n.has("dare"):   # the Proving Ground says what it dares you to
 		var e: Dictionary = Run.EVENT(n.dare)

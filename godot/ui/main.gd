@@ -824,9 +824,12 @@ func _coop_drop() -> void:
 # the team; the map just updates its votes
 func _coop_view(v: Dictionary) -> void:
 	var first := run.is_empty()
+	var was = run.get("event")
 	run = v
 	if first: _rerolls_known()
 	var c: Dictionary = v.coop
+	if was != null and v.event == null and c.get("no") != null and c.no.at == v.at and c.no.by != c.me and Run.EVENT(was.get("id")) != null and Run.EVENT(was.id).get("team", false):
+		toast(c.names[c.no.by] + " turned it down")
 	var own := v.duplicate()
 	own.erase("coop"); own.erase("log"); own.erase("map")
 	own.pool = own.pool.map(func(e): var x: Dictionary = e.duplicate(); x.erase("at"); return x)   # moving buildings about redraws nothing

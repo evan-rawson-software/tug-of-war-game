@@ -38,7 +38,7 @@ Plain JSON with `snake_case` keys, read with `JSON.parse_string()`; the browser 
 | `floor_reached`, `floors_total` | int | Highest floor visited (1-based) and the map's floor count. "How far". |
 | `battles_won`, `battles_lost` | int | Normal, elite and boss battles together. |
 | `elites_won`, `elites_fought` | int | |
-| `midboss_fought`, `midboss_won` | bool | The mid-run boss on floor 7 (6 before 2026-12-21; added 2026-12-19; missing in older records means false) |
+| `midboss_fought`, `midboss_won` | bool | The mid-run boss on floor 6 (7 from 2026-12-21 to 2026-12-24; added 2026-12-19; missing in older records means false) |
 | `boss_fought` | bool | |
 | `lives_left` | int | |
 | `crowns_earned` | int | From `run.stats.crownsEarned`. |

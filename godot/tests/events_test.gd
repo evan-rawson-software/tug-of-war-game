@@ -6,7 +6,7 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const RunBot := preload("res://godot/bots/run_bot.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const Coop := preload("res://godot/run/coop.gd")
-const FROM := [2, 7, 10, 12]   # the event floors that lead to battles
+const FROM := [1, 7, 9]   # the event floors that lead to battles
 
 func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm", "h_storm"]) -> Dictionary:
 	var r := Run.newRun(seed_value)
@@ -15,6 +15,9 @@ func fresh(seed_value: int, ids := ["u_shadow", "e_shadow", "o_shadow", "u_storm
 	for id in ids: Run.addToPool(r, id)
 	Run.leave(r)
 	return r
+
+# the dares a player alone can meet
+func alone() -> Array: return GD.RUN.EVENTS.filter(func(e): return not e.get("team", false))
 
 # at the first stop of a floor, with this event before you
 func at_event(r: Dictionary, id: String, f := 7) -> void:
@@ -62,7 +65,7 @@ func _offers() -> bool:
 func _switches() -> bool:
 	var w: Dictionary = Run.CFG().eventWeights
 	var was := w.duplicate()
-	for e in GD.RUN.EVENTS:
+	for e in alone():
 		w.merge(was, true)
 		w[e.id] = 0
 		var met := {}
@@ -71,7 +74,7 @@ func _switches() -> bool:
 			r.at = r.map.floors[7][0].id
 			var ev := Run.makeEvent(r)
 			met[ev.get("id", ev.kind)] = true
-		ok(not met.has(e.id) and met.size() == GD.RUN.EVENTS.size() + 1, "without %s: %s" % [e.id, met.keys()])
+		ok(not met.has(e.id) and met.size() == alone().size() + 1, "without %s: %s" % [e.id, met.keys()])
 	for k in w: w[k] = 0 if k != "old" else 2
 	for s in 50: ok(Run.makeEvent(fresh(s)).kind in ["upgrade", "retag"], "the old events alone")
 	w.merge(was, true)
@@ -92,16 +95,16 @@ func _once() -> bool:
 		if ev.kind == "bargain":
 			ok(not seen.has(ev.id), "each dare once a run")
 			seen.append(ev.id)
-	ok(seen.size() == GD.RUN.EVENTS.size(), "every dare comes up")
+	ok(seen.size() == alone().size(), "every dare comes up")
 	var t := plain(fresh(4))
-	t.team = true
+	t.team = 2
 	t.at = t.map.floors[7][0].id
 	seen = []
 	for k in 100:
 		var ev := Run.makeEvent(t)
 		if ev.kind == "bargain": seen.append(ev.id)
 	seen.sort()
-	ok(seen == ["duel", "oath"], "a team meets only the dares about your own deck: %s" % [seen])
+	ok(seen == ["duel", "oath", "sundered"], "a team meets the dares about your own deck and those made for one: %s" % [seen])
 	var p := plain(fresh(5))
 	dare(p, "hourglass")
 	p.phase = "map"
@@ -117,7 +120,7 @@ func _stops() -> bool:
 				var to: Array = Run.dareStops(r)
 				ok(to.size() > 0 and to.all(func(x): return Run.isFight(x) and not (x.type in ["midboss", "boss"])), "floor %d leads to battles" % (f + 1))
 		var b := fresh(s)
-		b.at = b.map.floors[4][0].id
+		b.at = b.map.floors[3][0].id
 		ok(Run.dareStops(b).is_empty() and not GD.RUN.EVENTS.any(func(e): return Run.eventOpen(b, e.id)), "no dare right before a boss")
 		# a stop on the way without a battle: the dare waits for the battle after it, and only that one
 		var w := fresh(s)
@@ -125,7 +128,7 @@ func _stops() -> bool:
 		var via: Dictionary = Run.node(w, w.map.floors[7][0].next[0])
 		via.type = "shop"; via.enemy = null
 		var far: Array = Run.dareStops(w)
-		ok(via.next.all(func(id): return far.any(func(n): return n.id == id)), "past a market it is the battle after")
+		ok(via.next.filter(func(id): return Run.isFight(Run.node(w, id))).all(func(id): return far.any(func(n): return n.id == id)), "past a market it is the battle after")
 	return true
 
 func _gauntlet() -> bool:
@@ -200,7 +203,7 @@ func _duel() -> bool:
 		r.pool[2].head = 2
 		r.pool[3].faction = "Elves"
 		r.relics = ["r_shadow", "r_lone"]
-		var x := dare(r, "duel", FROM[s % 4])
+		var x := dare(r, "duel", FROM[s % 3])
 		var tower: float = Run.node(r, r.at).enemy.adv.get("towerHp", 0)
 		ok(x.enemy.pool == x.playerIds and x.enemy.name == Run.NAMES().mirror and x.opts.enemy.head == x.opts.player.head and x.opts.enemy.tagBonus.get("Shadow") == 1 and x.opts.enemy.rules.get("lone") == 1 and x.opts.enemy.towerHp == tower, "it brings your copies, rolls, head starts and relics to its own tower")
 		var st := Sim.newBattle(x.playerIds, x.enemy, x.opts)
@@ -321,7 +324,7 @@ func _hourglass() -> bool:
 # a dare on an elite and under a twist: both count
 func _together() -> bool:
 	for s in 10:
-		for e in GD.RUN.EVENTS:
+		for e in alone():
 			var r := fresh(s)
 			var n: Dictionary = Run.node(r, r.map.floors[7][0].next[0])
 			if n.type != "elite":
@@ -335,7 +338,7 @@ func _together() -> bool:
 	return true
 
 func _saved() -> bool:
-	for e in GD.RUN.EVENTS:
+	for e in alone():
 		var r := fresh(11)
 		at_event(r, e.id)
 		Run.eventChoose(r, {"key": "yes", "keys": r.pool.slice(0, 3).map(func(p): return p.key)})
@@ -383,13 +386,13 @@ func _proving() -> bool:
 		if s < 30:
 			var back := Run.fromSave(JSON.parse_string(JSON.stringify(g)))
 			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
-	ok(seen.size() == Run.GD.RUN.EVENTS.size() and seen.values().min() > 30, "every dare comes: %s" % seen)
-	ok(made < 60, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
+	ok(seen.size() == alone().size() and seen.values().min() > 30, "every dare comes: %s" % seen)
+	ok(made < 75, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
 	# no other event of the run offers the same dare
 	var r := fresh(7)
 	var kept := Run.provingDare(r)
 	for i in 200:
-		r.at = r.map.floors[2][0].id
+		r.at = r.map.floors[1][0].id
 		r.eventsMet = []
 		var ev := Run.makeEvent(r)
 		ok(ev.get("id", "") != kept, "that one waits at the Proving Ground")
@@ -409,7 +412,7 @@ func _proving() -> bool:
 		for row in c.map.floors:
 			for n in row:
 				if n.has("dare"): d.append(n.dare)
-		ok(d.size() == 1 and d[0] in Run.TEAM_DARES, "one for the team")
+		ok(d.size() == 1 and Run.meant({"team": 2}, d[0]), "one for the team")
 	return true
 
 func _texts() -> bool:

@@ -27,6 +27,8 @@ func style_world(env: Environment, sun: DirectionalLight3D) -> void:
 	sun.directional_shadow_max_distance = 105.0
 	sun.look_at_from_position(SUN * 20.0, Vector3.ZERO)
 
+func chasm_look() -> Dictionary: return {"rock": Color("#a08a6c"), "dark": Color("#231a1c"), "glow": 0.35}
+
 func style_fog(env: Environment, thick: bool) -> void:
 	env.fog_enabled = true; env.fog_mode = Environment.FOG_MODE_DEPTH; env.fog_density = 1.0
 	env.fog_light_color = Color("#b5b0aa") if thick else Color("#c3ab8c")
