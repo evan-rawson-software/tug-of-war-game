@@ -587,12 +587,14 @@ func _commands() -> Array:
 			out[4] = _sell_cmd(sp, def)
 			out[5] = {"btn": _named_cmd("Move"), "key": Keys.label("Move"), "glyph": "move", "cap": "Move", "enabled": true,
 				"tip": "[b][color=#f0cf85]Move %s[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, Keys.label("Move")], "act": func(): ctl.move()}
+			if ctl.can_road(): out[6] = _road_cmd()
 			var dx := _named_cmd("Deselect")
 			out[7] = {"btn": dx, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
 		elif sp.mode == "moving":
 			if sp.turnable: out[0] = _turn_cmd()
 			out[4] = _sell_cmd(sp, GD.DEF[ctl.sel_card])
+			if ctl.can_road(): out[6] = _road_cmd()
 			out[7] = {"btn": _named_cmd("CancelPlacing"), "key": "Esc", "glyph": "cancel", "cap": "Put back" if sp.home else "Later", "short": "Back" if sp.home else "Later", "enabled": true,
 				"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]" % ("Put it back where it was" if sp.home else "Place it later"), "act": func(): ctl.deselect()}
 		else:
@@ -636,9 +638,14 @@ func _commands() -> Array:
 			if sp.mode == "placing":
 				# with the card full, Cancel has no room: pressing the card again, Esc, B or right click does it
 				var free := [n, n + 1] if n <= 6 else ([10, 7] if n == 7 else [10, 10])
+				var cancel_at: int = (free[1] if sp.turnable else free[0]) if n < 8 or not sp.turnable else -1
 				if sp.turnable: out[free[0]] = _turn_cmd()
+				if ctl.can_road():   # the road takes Cancel's slot, which moves on or gives way; with a full card the roads under the round do it
+					var left := (range(n, 8) + [10]).filter(func(k): return out[k] == null)
+					if left.size(): out[left[0]] = _road_cmd()
+					cancel_at = left[1] if left.size() > 1 else -1
 				var cx := _named_cmd("CancelPlacing")
-				if n < 8 or not sp.turnable: out[free[1] if sp.turnable else free[0]] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
+				if cancel_at >= 0: out[cancel_at] = {"btn": cx, "key": "Esc", "glyph": "cancel", "cap": "Cancel", "enabled": true,
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
 		var mc = ctl.mine_cost()
 		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": ("Closed" if s.twists.has("veins") else "Max") if mc == null else UI.coin(mc, 12), "badge": "" if s.twists.has("veins") else "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
@@ -771,6 +778,12 @@ func _wait_for_held(e: Dictionary) -> void:
 func _turn_cmd() -> Dictionary:
 	return {"btn": _named_cmd("Turn"), "key": "R", "glyph": "turn", "cap": "Turn", "enabled": true,
 		"tip": "[b][color=#f0cf85]Turn[/color][/b]  [color=#ffe08a](R)[/color]", "act": func(): ctl.turn()}
+
+# The Riven Road: which road its units take; a press sends them down the other one
+func _road_cmd() -> Dictionary:
+	var r: int = ctl.road()
+	return {"btn": _named_cmd("Road"), "key": Keys.label("Road"), "pic": "road_%d" % r, "cap": ctl.ROADS[r], "short": ["High", "Low"][r], "enabled": true,
+		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](%s)[/color]\nPress for the %s." % [ctl.ROADS[r], Keys.label("Road"), ctl.ROADS[1 - r]], "act": func(): ctl.flip_road()}
 
 func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
 	return {"btn": _named_cmd("Sell"), "key": Keys.label("Sell"), "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
@@ -1075,6 +1088,56 @@ func _fill_twists() -> void:
 		p.tooltip_text = ctl.cap(t.text)
 		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		twist_chips.add_child(p)
+	roads = null
+	if ctl.riven(): _make_roads()
+
+# The Riven Road, in the build phase: how many spawners each team sends down each road. A press picks that road for the card in hand
+# or the building selected
+var roads: HBoxContainer
+func _make_roads() -> void:
+	roads = HBoxContainer.new(); roads.name = "Roads"; roads.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	roads.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	roads.add_theme_constant_override("separation", UI.px(5))
+	for l in 2:
+		var b := Button.new(); b.name = "Road%d" % l
+		UI.style_button(b, "chip", 16, Vector4(12, 6, 14, 6))
+		b.focus_mode = Control.FOCUS_NONE
+		b.pressed.connect(func(): ctl.set_road(l))
+		var h := HBoxContainer.new(); h.name = "Row"; h.mouse_filter = Control.MOUSE_FILTER_IGNORE; h.add_theme_constant_override("separation", UI.px(6))
+		h.set_anchors_preset(Control.PRESET_FULL_RECT); h.alignment = BoxContainer.ALIGNMENT_CENTER
+		h.add_child(_road_icon(l, 30))
+		for team in 2:
+			var c := Crest.new(); c.side = team; c.custom_minimum_size = Vector2(UI.px(17), UI.px(20)); c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			h.add_child(c)
+			var n := UI.label("0", 19, Color(P.GOLD_LIGHT), "bold", 4); n.name = "N%d" % team; n.custom_minimum_size.x = UI.px(16)
+			h.add_child(n)
+		b.add_child(h)
+		roads.add_child(b)
+	twist_chips.add_child(roads)
+
+func _road_icon(l: int, px: float) -> TextureRect:
+	var t := TextureRect.new(); t.texture = UI.icon_tex("road_%d" % l); t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; t.custom_minimum_size = Vector2.ONE * UI.px(px); t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+func _roads_refresh() -> void:
+	if roads == null or not is_instance_valid(roads): return
+	roads.visible = ctl.st.phase == "build"
+	if not roads.visible: return
+	var n: Array = ctl.road_counts()
+	var on: int = ctl.road() if ctl.can_road() else -1
+	for l in 2:
+		var b: Button = roads.get_node("Road%d" % l)
+		for team in 2: (b.get_node("Row/N%d" % team) as Label).text = str(n[l][team])
+		b.custom_minimum_size = (b.get_node("Row") as Control).get_combined_minimum_size() + Vector2(UI.px(26), UI.px(12))
+		b.disabled = on < 0
+		b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if on >= 0 else Control.CURSOR_ARROW
+		var pad := Vector4(12, 6, 14, 6)
+		var kind := "gold" if on == l else "chip"
+		for s in ["normal", "hover", "pressed"]: b.add_theme_stylebox_override(s, UI.box(kind, "" if s == "normal" else s, pad))
+		b.add_theme_stylebox_override("disabled", UI.box("chip", "", pad))
+		b.tooltip_text = "%s: %d of %s spawners, %d of the enemy's" % [ctl.ROADS[l], n[l][0], "your team's" if ctl.players() > 1 else "your", n[l][1]]
 
 func refresh(_force := false) -> void:
 	if ctl == null or ctl.st.is_empty(): return
@@ -1114,6 +1177,7 @@ func refresh(_force := false) -> void:
 			ElementTip.put(te, st.sides[i].towerEl, CT.tower_shot(st.sides[i].towerEl))
 	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()
+	_roads_refresh()
 	_speed_refresh()
 	_prompts_refresh()
 	_layout()
@@ -1160,7 +1224,7 @@ func _prompts_refresh() -> void:
 	if ctl.looking() and st.phase != "over":
 		prompt_lbl.text = ("[b]LB/RB[/b] next partner   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
 	elif st.phase == "build":
-		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + mates
+		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + ("   [b]RT[/b] road" if ctl.can_road() else "") + mates
 	elif st.phase == "combat":
 		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   [b]RT[/b] speed   [b]Right stick[/b] look" + mates
 	else:
