@@ -202,6 +202,10 @@ static func _do_act(st: Dictionary, a: Array) -> bool:
 			return Sim.place(st, 0, str(p), int(q), int(r), int(t if t != null else 0)) != null
 		"sell":
 			return p != null and Sim.sell(st, 0, int(p))
+		"lift":
+			return p != null and Sim.lift(st, 0, int(p))
+		"put":
+			return p != null and q != null and r != null and Sim.put(st, 0, int(p), int(q), int(r), int(t if t != null else 0))
 		"upgrade":
 			return p != null and Sim.upgrade(st, 0, int(p), q)
 		"path":

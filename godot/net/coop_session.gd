@@ -374,6 +374,8 @@ func _host_check_ready() -> void:
 	if not _in_build(r): return
 	var c: Array = battle_ready_count()
 	if c[1] == 0 or c[0] < c[1]: return
+	for p in battle.away.size():   # someone still has a building to place again (what a player who left was moving is put back as the round starts)
+		if not battle.away[p] and Sim.heldOf(battle.ctl.st.sides[2 * p]).size(): return
 	battle.seq += 1
 	room.all({"t": "bround", "b": battle.b, "seq": battle.seq, "r": r, "away": battle.away})
 	battle.ctl.apply_round(battle.away)

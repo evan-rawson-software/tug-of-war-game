@@ -20,7 +20,7 @@ const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
-signal acted(what: String, uid: int) # place, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
+signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
 
 const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
@@ -47,7 +47,7 @@ var st: Dictionary = {}
 var setup: Dictionary = {}
 var record = null
 var me := 0                          # this player's side (0 solo; co-op players are 0, 2, 4, 6)
-var sel_card := ""                   # the loadout card being placed
+var sel_card := ""                   # the loadout card being placed, or the placed building being moved (carried)
 var sel_uid := 0                     # the placed building selected
 var _tower_open := false             # the tower's element pick is asked for (picking_element says whether it shows)
 var rot := 0                         # the card's quarter turns clockwise
@@ -98,7 +98,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	for k in opts: o[k] = opts[k]
 	record = o.get("record")
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
-	_sold.clear()
+	_sold.clear(); _sent = 0
 	battle_n += 1
 	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
 	sel_uid = 0; _tower_open = false; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
@@ -218,6 +218,14 @@ func is_build() -> bool:
 
 func start_round() -> bool:
 	if not is_build(): return false
+	var h := held()
+	if h.size() and looking(): look_at(-1)   # you see what it is about
+	if h.size():   # a building picked up must be placed again first: it comes back to hand, and the status line says so
+		if carried() == null: _take(h[0].def.id)
+		hint = held_line(h)
+		acted.emit("refused", 0)
+		changed.emit()
+		return false
 	if net != null: # co-op: ready for the round; the host starts it when everyone is ready
 		net.battle_request("ready", [])
 		changed.emit()
@@ -225,7 +233,7 @@ func start_round() -> bool:
 	return _start_round_now()
 
 func _start_round_now() -> bool:
-	sel_uid = 0; sel_card = ""; _tower_open = false; rot = 0; hint = ""
+	sel_uid = 0; sel_card = ""; _tower_open = false; rot = 0; hint = ""; _sent = 0
 	var ok := Sim.startRound(st)
 	acc = 0.0
 	_check_phase()
@@ -234,14 +242,19 @@ func _start_round_now() -> bool:
 # picks a card to place (never unpicks it, unlike a tap on the card)
 func pick_card(id: String) -> void:
 	if looking(): return
-	sel_card = id; rot = 0; sel_uid = 0; _tower_open = false; hint = ""
+	_take(id)
 	changed.emit()
 
 func select_card(id: String) -> void:
 	if looking(): return
-	sel_card = "" if sel_card == id else id
-	rot = 0; sel_uid = 0; _tower_open = false; hint = ""
-	changed.emit()
+	if sel_card == id: deselect(); return
+	pick_card(id)
+
+func _take(id: String) -> void:
+	if looking(): return
+	sel_card = id; sel_uid = 0; _tower_open = false; hint = ""
+	var b = carried()
+	rot = b.rot if b != null else 0
 
 # steps the selected card through the copies still in hand (the bumpers)
 func step_card(d: int) -> void:
@@ -250,12 +263,12 @@ func step_card(d: int) -> void:
 	if ids.is_empty(): return
 	var i := ids.find(sel_card)
 	i = (i + d + ids.size()) % ids.size() if i >= 0 else (mini(card_page * PAGE, ids.size() - 1) if d > 0 else ids.size() - 1)
-	sel_card = ids[i]; rot = 0; sel_uid = 0; _tower_open = false; hint = ""
-	changed.emit()
+	pick_card(ids[i])
 
-# the copies still in hand: each one you own goes down once (Evan, 2026-12-21), and comes back when it's sold
+# the copies still in hand: each one you own goes down once (Evan, 2026-12-21), and comes back when it's sold. The buildings
+# picked up to be moved come first
 func loadout_ids() -> Array:
-	var out := []
+	var out := held().map(func(b): return b.def.id)
 	for d in side().loadout:
 		if not Sim.usedUp(side(), d): out.append(d.id)
 	return out
@@ -293,8 +306,88 @@ func has_selection() -> bool:
 
 func deselect() -> void:
 	if looking(): sel_unit = -1
+	var b = carried()
+	if b != null and Sim.homeFree(side(), b): _put(b, Vector2i(b.x, b.y), b.rot); return   # a move called off
 	sel_card = ""; sel_uid = 0; _tower_open = false; rot = 0; hint = ""
 	changed.emit()
+
+# ---------- moving a placed building (Evan, 2026-12-23: "Allow buildings to be moved during the build phase. They must be placed again before the round can start") ----------
+# Move picks the selected building up (Sim.lift) and it is placed like a card, for free. Put down over others it takes their
+# place, and the first of them comes to hand next. Escape puts it back where it stood; if that is taken, or another card or
+# building is chosen meanwhile, it waits at the front of the hand, and the round waits for it
+var _sent := 0                       # co-op: the building sent to its new place, until the host answers
+
+func held() -> Array:
+	return Sim.heldOf(side())
+
+# the building being moved, or null
+func carried():
+	if sel_card == "": return null
+	for b in held(): if b.def.id == sel_card: return b
+	return null
+
+# the building the console is about: the one selected, or the one being moved
+func shown():
+	var b = building(sel_uid)
+	return b if b != null else carried()
+
+func held_line(l: Array) -> String:
+	return "" if l.is_empty() else "Place %s to start the round." % (" and ".join(l.map(func(b): return b.def.name)) if l.size() < 3 else "the %d buildings you're moving" % l.size())
+
+func move() -> bool:
+	var b = building(sel_uid)
+	if b == null or looking() or not is_build(): return false
+	if net != null:
+		net.battle_request("lift", [b.uid])
+		return false
+	if not Sim.lift(st, me, b.uid): return false
+	_after_lift(b)
+	return true
+
+func _after_lift(b) -> void:
+	_take(b.def.id)
+	acted.emit("lift", b.uid)
+	changed.emit()
+
+# the buildings that would have to make way for the one being moved, with its box's corner at `at` (none: it can't go there)
+func in_the_way(at: Vector2i, r := rot) -> Array:
+	var out := []
+	var b = carried()
+	if b == null: return out
+	for c in Sim.tilesAt(b.def, at.x, at.y, r):
+		if not side().unlocked.has(c): return []
+		var u = side().cells.get(c)
+		if u != null and not u in out: out.append(u)
+	return out
+
+func _put(b, at: Vector2i, r: int) -> bool:
+	var over := in_the_way(at, r)
+	if over.is_empty() and not Sim.canPlace(side(), b.def, at.x, at.y, r):
+		acted.emit("refused", 0); changed.emit()
+		return false
+	if net != null:
+		_sent = b.uid
+		for u in over: net.battle_request("lift", [u])
+		net.battle_request("put", [b.uid, at.x, at.y, r])
+		if _sent: sel_card = ""; rot = 0; hint = ""; changed.emit()   # not answered at once (the host's own are)
+		return true
+	for u in over: Sim.lift(st, me, u)
+	Sim.put(st, me, b.uid, at.x, at.y, r)
+	_after_put(b)
+	return true
+
+func _after_put(b) -> void:
+	just_placed = b.uid; _sent = 0; hint = ""
+	if sel_card == b.def.id: sel_card = ""; rot = 0
+	_next_held()
+	if sel_card == "" and not looking() and lonely_aura(b): hint = "%s needs a spawner next to it." % b.def.name
+	acted.emit("place", b.uid)
+	changed.emit()
+
+# with nothing else chosen, the next building still to be placed again comes to hand
+func _next_held() -> void:
+	var h := held()
+	if sel_card == "" and sel_uid == 0 and h.size(): _take(h[0].def.id)
 
 func turn() -> void:
 	if sel_card == "": return
@@ -310,7 +403,7 @@ func building(uid: int):
 	return Sim.byUid(shown_side(), uid) if uid else null
 
 func price(def: Dictionary) -> float:
-	return Sim.cost(side(), def)
+	return 0.0 if held().any(func(b): return is_same(b.def, def)) else Sim.cost(side(), def)
 
 func owned(def: Dictionary) -> int:
 	return owned_in(side(), def)
@@ -319,13 +412,22 @@ func owned(def: Dictionary) -> int:
 func head_start(id: String) -> int:
 	return (int(side().head.get(id, 0)) if side().head is Dictionary else 0) + int(Sim.cmdV(side(), "levels"))
 
+# the level and path a card's building has on the board: as it arrives, or as it is when it's being moved
+func card_level(id: String) -> int:
+	for b in held(): if b.def.id == id: return b.level
+	return 1 + head_start(id)
+
+func card_path(id: String) -> String:
+	for b in held(): if b.def.id == id and b.path != null: return b.path
+	return ""
+
 # the tiles the selected card can go on now (every tile of every footprint that fits and is affordable)
 func ok_cells() -> Dictionary:
 	var out := {}
 	if sel_card == "" or not is_build(): return out
 	var def: Dictionary = GD.DEF[sel_card]
 	var s = side()
-	if s.gold < Sim.cost(s, def): return out
+	if s.gold < price(def): return out
 	for y in int(Sim.C("gridH")):
 		for x in int(Sim.C("gridW")):
 			if Sim.canPlace(s, def, x, y, rot):
@@ -386,6 +488,8 @@ func cell_tap(x: int, y: int) -> void:
 func place_at(at: Vector2i) -> bool:
 	if not is_build() or sel_card == "": return false
 	hint = ""
+	var b = carried()
+	if b != null: return _put(b, at, rot)
 	var n0: int = side().placed.size()
 	var d: Dictionary = GD.DEF[sel_card]   # placing the last copy clears the chosen card
 	var fits := Sim.canPlace(side(), d, at.x, at.y, rot)
@@ -402,6 +506,7 @@ func stop_placing() -> void:
 func _place(at: Vector2i) -> void:
 	var s = side()
 	var def: Dictionary = GD.DEF[sel_card]
+	if carried() != null: _put(carried(), at, rot); return
 	if s.gold < Sim.cost(s, def):
 		hint = "Not enough gold."
 		acted.emit("refused", 0)
@@ -470,17 +575,23 @@ func path_button(p: String) -> bool:
 	return choose_path(p) if Sim.needsPath(b, b.level) else upgrade(p)
 
 func sell() -> bool:
-	var b = building(sel_uid)
+	var b = shown()
 	if b == null or looking(): return false
 	var uid: int = b.uid
 	if net != null:
 		net.battle_request("sell", [uid])
 		return false
 	var ok := _sell(me, uid)
-	if ok: acted.emit("sell", uid)
-	sel_uid = 0; hint = ""
+	if ok: _after_sell(b)
 	changed.emit()
 	return ok
+
+func _after_sell(b) -> void:
+	if sel_uid == b.uid and not looking(): sel_uid = 0
+	if b.held and sel_card == b.def.id: sel_card = ""; rot = 0
+	hint = ""
+	if b.held: _next_held()
+	acted.emit("sell", b.uid)
 
 func upgrade_mine() -> bool:
 	if looking(): return false
@@ -564,7 +675,7 @@ func element_choices() -> Array:
 	return out
 
 # ---------- co-op: one action from the host's order (godot/net/coop_session.gd) ----------
-const NET_ACTIONS := ["place", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement"]
+const NET_ACTIONS := ["place", "lift", "put", "sell", "upgrade", "choosePath", "upgradeMine", "upgradeTower", "chooseElement"]
 
 # true when args have the right shape for the action (they may come from another copy of the game)
 static func net_args_ok(a: String, args) -> bool:
@@ -572,7 +683,8 @@ static func net_args_ok(a: String, args) -> bool:
 	var isint := func(v): return typeof(v) == TYPE_INT
 	match a:
 		"place": return args.size() == 4 and typeof(args[0]) == TYPE_STRING and isint.call(args[1]) and isint.call(args[2]) and (typeof(args[3]) == TYPE_BOOL or (isint.call(args[3]) and args[3] >= 0 and args[3] <= 3))
-		"sell": return args.size() == 1 and isint.call(args[0])
+		"sell", "lift": return args.size() == 1 and isint.call(args[0])
+		"put": return args.size() == 4 and args.all(isint) and args[3] >= 0 and args[3] <= 3
 		"upgrade": return args.size() == 2 and isint.call(args[0]) and (args[1] == null or args[1] in ["A", "B"])
 		"choosePath": return args.size() == 2 and isint.call(args[0]) and args[1] in ["A", "B"]
 		"upgradeMine", "upgradeTower": return args.is_empty()
@@ -593,10 +705,19 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 				var def = GD.DEF.get(args[0])
 				if def != null: _after_place(nb, def)
 				return ok
+		"lift":
+			ok = Sim.lift(st, si, args[0])
+			if mine and ok:
+				if _sent: _take(side().placed.filter(func(b): return b.uid == args[0])[0].def.id)   # it makes way for the one being placed
+				else: _after_lift(Sim.byUid(side(), args[0]))
+				if net != null and net.battle_is_ready(): net.battle_request("ready", [])   # no longer ready
+		"put":
+			ok = Sim.put(st, si, args[0], args[1], args[2], args[3])
+			if mine and ok: _after_put(Sim.byUid(side(), args[0]))
 		"sell":
+			var b = Sim.byUid(st.sides[si], args[0])
 			ok = _sell(si, args[0])
-			if mine and ok: acted.emit("sell", args[0])
-			if ok and is_same(st.sides[si], shown_side()) and sel_uid == args[0]: sel_uid = 0
+			if mine and ok: _after_sell(b)
 		"upgrade":
 			ok = Sim.upgrade(st, si, args[0], args[1])
 			if mine and ok: acted.emit("upgrade", args[0])
@@ -614,7 +735,10 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 		"chooseElement":
 			ok = Sim.chooseElement(st, si, args[0])
 			if ok: acted.emit("element", 0)   # it's everyone's tower
-	if mine and not ok: acted.emit("refused", 0)
+	if mine and not ok: _sent = 0; acted.emit("refused", 0)
+	if si == 2 * look and sel_uid:   # they sold or picked up the building you were reading
+		var it = building(sel_uid)
+		if it == null or it.held: sel_uid = 0
 	changed.emit()
 	return ok
 
@@ -629,12 +753,14 @@ func apply_round(away := []) -> bool:
 # same point, right before the round, so the battles stay in step
 func _stand_in(si: int) -> void:
 	var s = st.sides[si]
+	Sim.putBack(st, si)   # what they were moving
 	if s.foe == null:
 		s.foe = {"opening": Run.mirror({}, s.loadout).opening if s.loadout.any(func(d): return d.kind == "spawner") else []}
 	Sim.aiBuildOne(st, si)
 
 # the host refused one of this player's actions (it came too late, or someone else changed the team tower's price)
 func net_refused(a: String) -> void:
+	_sent = 0
 	hint = "The round had already started." if a == "late" else "That didn't go through: the host's battle had changed."
 	acted.emit("refused", 0)
 	changed.emit()
@@ -667,6 +793,13 @@ func strip() -> Dictionary:
 		var d: Dictionary = GD.DEF[sel_card]
 		var turnable: bool = Sim.turns(d) > 1
 		var t := ""
+		var mv = carried()
+		if mv != null:
+			if fits_anywhere(d, rot): pass
+			elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
+			else: t = "[b]No room for %s.[/b] Move or sell something." % d.name
+			return {"mode": "moving", "text": t, "turnable": turnable, "foot": foot(d), "home": Sim.homeFree(s, mv), "uid": mv.uid,
+				"sell": Sim.sellValue(st, mv, s), "full_refund": mv.placedRound == st.round}
 		if fits_anywhere(d, rot): t = big_room_line(d)
 		elif turnable and fits_turned(d, rot): t = "Turn [b]%s[/b] to make it fit." % d.name
 		else:
@@ -681,9 +814,12 @@ func strip() -> Dictionary:
 func hint_line(keys := true) -> String:
 	if hint != "": return hint
 	var s = side()
+	var now = carried()
+	var left := held_line(held().filter(func(b): return b.uid != _sent and not is_same(b, now)))
+	if left != "": return left
 	var waiting := []
 	for b in s.placed:
-		if b.uid != sel_uid and Sim.needsPath(b, b.level): waiting.append(b.def.name)
+		if b.uid != sel_uid and not b.held and Sim.needsPath(b, b.level): waiting.append(b.def.name)
 	if waiting.size(): return "Pick a path for " + ", ".join(waiting) + "."
 	if needs_element() and not picking_element(): return "Pick an element for the tower%s." % (" (%s)" % Keys.label("TowerUpgrade") if keys else "")
 	if st.round > 1:
@@ -752,7 +888,7 @@ func info_def():
 # {stats: bbcode, ability: bbcode, chips: [{t: bbcode, tip: bbcode, warn: bool}], picking: the two paths come next}
 func info() -> Dictionary:
 	var s = shown_side()
-	var b = building(sel_uid)
+	var b = shown()
 	var def = info_def()
 	if def == null: return {}
 	var sh := card_text(def)
@@ -773,8 +909,8 @@ func info() -> Dictionary:
 		if L > 1: out.stats += "   [hint=Health for every spawner it touches]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
 	if b != null:
 		var sp := strip()
-		out.picking = not looking() and (sp.pending or sp.at_pick)
-		if lonely_aura(b): chip.call("No spawner next to it", "It boosts the spawners it touches.", true)
+		out.picking = not looking() and (sp.get("pending", false) or sp.get("at_pick", false))
+		if not b.held and lonely_aura(b): chip.call("No spawner next to it", "It boosts the spawners it touches.", true)
 		if b.path != null: chip.call("[b]%s:[/b] %s" % [b.path, def.paths[b.path].name], def.paths[b.path].text)
 		if def.get("unit") != null:
 			var spec = Sim.effectiveSpec(s, b)

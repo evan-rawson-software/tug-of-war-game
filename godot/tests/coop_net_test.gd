@@ -128,6 +128,7 @@ func _scenario(sc: Dictionary, dir: String, port: int) -> int:
 			var gb: Array = g.get("battle_hashes", [])
 			if int(g.elements) < 1 or int(host.elements) != int(g.elements):
 				print("  the tower took an element in %d of player %d's battles, %d of the host's" % [int(g.elements), p, int(host.elements)]); f += 1
+			if int(g.moves) < 5: print("  player %d moved only %d buildings" % [p, int(g.moves)]); f += 1
 			if gb.is_empty() or gb != hb.slice(0, gb.size()) or gb.size() < hb.size():
 				print("  player %d's battle fingerprints differ (%d vs %d rounds)" % [p, gb.size(), hb.size()]); f += 1
 	print("  %s: %s %s, %d battles, %d steps, %d battle rounds checked, %d KB sent by the host" % [sc.name, host.get("result"),
@@ -158,6 +159,7 @@ var errors := []
 var catch := Catch.new()
 var battles_fought := 0
 var gone := {}                      # host: the players who had left before an earlier battle ended
+var moves := 0                      # buildings moved
 var elements := 0                   # battles whose tower took an element
 
 class Catch extends Logger:
@@ -348,17 +350,35 @@ func _process_battle() -> void:
 	if st.phase != "build": return
 	if bot_round != int(st.round):
 		bot_round = int(st.round); bot_moves = 0; bot_wait = 0
+	var s0 = ctl.side()
 	if "--drop" in args and battles_fought == 2 and st.round == 3:   # gone with a base half built
+		if s0.placed.size() and Sim.heldOf(s0).is_empty():   # and with one of them picked up to be moved
+			ctl.deselect(); ctl.select_building(s0.placed[0].uid); ctl.move(); return
 		_finish("left"); session.leave(); return
 	_peek()
 	if session.battle_is_ready(): return
 	bot_wait += 1
 	if bot_wait % 3 != 0: return   # one move every few frames, so the host's answers come back in between
 	bot_moves += 1
+	var s = ctl.side()
+	if ctl.held().size():   # a building picked up: placed again, over others now and then (they come to hand next), or put back, or sold
+		var h = ctl.held()[0]
+		if ctl.carried() == null: ctl.pick_card(h.def.id)
+		var y := rng.randf()
+		if y < 0.1: ctl.start_round(); return   # held back
+		if y < 0.3 and Sim.homeFree(s, h): ctl.deselect(); return
+		if y < 0.35 or bot_moves > 30: ctl.sell(); return
+		var open: Dictionary = s.unlocked if bot_moves < 12 and rng.randf() < 0.4 else ctl.ok_cells()
+		if open.size():
+			var c: Vector2i = open.keys()[rng.randi_range(0, open.size() - 1)]
+			var a: Vector2i = ctl.anchor_for(c.x, c.y)
+			if ctl.place_at(a if a.x > -99 else c): moves += 1
+		return
 	if bot_moves > 6 or st.round > 30:
 		ctl.start_round(); return
-	var s = ctl.side()
 	var x := rng.randf()
+	if x > 0.85 and s.placed.size():
+		ctl.deselect(); ctl.select_building(s.placed[rng.randi_range(0, s.placed.size() - 1)].uid); ctl.move(); return
 	if ctl.needs_element():   # several players may ask at once: the first pick stands, the others are refused
 		ctl.choose_element(GD.ELEMENTS[rng.randi_range(0, 5)]); return
 	if battles_fought == 1 and ctl.tower_side().towerLvl < 5 and x < 0.6:
@@ -404,7 +424,7 @@ func _finish(why: String) -> void:
 		"p": p, "me": session.me, "why": why, "steps": steps, "errors": errors + catch.errors,
 		"phase": v.get("coop", {}).get("phase", ""), "result": v.get("coop", {}).get("result"),
 		"battles": "%d-%d" % [int(v.get("coop", {}).get("battles", {}).get("won", 0)), int(v.get("coop", {}).get("battles", {}).get("lost", 0))],
-		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements,
+		"final": final_hash if final_hash != "" else (_hash(v) if not v.is_empty() else ""), "battle_hashes": session.battle_hashes, "battle_count": battles_fought, "elements": elements, "moves": moves,
 		"desyncs": session.desyncs, "bytes_out": session.room.bytes_out if session.room != null else 0,
 	}
 	if p == 0:
