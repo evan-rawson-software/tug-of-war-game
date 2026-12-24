@@ -114,11 +114,11 @@ func _draw() -> void:
 func _bonus_rows(ctl) -> Array:
 	var out := []
 	var singles := []
-	var pen = ctl.relic_marks(ctl.side()).pennant
+	var pen = ctl.relic_marks(ctl.shown_side()).pennant
 	if pen != null:
 		var x: Dictionary = ctl.relic("r_pennant")
 		out.append({"relic": "r_pennant", "name": x.name, "end": "+%d%%" % pen.pct, "on": pen.pct > 0, "tip": "[b][color=#f0cf85]%s[/color][/b]\n%s" % [x.name, x.short]})
-	for l in ctl.bonus_lines(ctl.side()):
+	for l in ctl.bonus_lines(ctl.shown_side()):
 		var ic: String = ("f_" if P.FCOL.has(l.tag) else "e_") + str(l.tag)
 		if l.count < 2: singles.append({"icon": ic, "tip": l.tip})
 		else: out.append({"icon": ic, "name": l.name, "end": "%d/%d" % [l.count, l.next], "on": l.level > 0, "tip": l.tip})

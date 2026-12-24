@@ -317,6 +317,19 @@ func _on_battle(setup: Dictionary, info: Dictionary) -> void:
 	session.attach(ctl)
 	bot_round = -1
 
+# now and then a look at a partner's base, and everything there pressed: the copies must stay in step all the same
+var eyes := RandomNumberGenerator.new()
+var looks := 0      # over the whole run
+func _peek() -> void:
+	if eyes.randf() > 0.15: return
+	ctl.look_next(); looks += 1
+	var at := battle_hash_now()
+	if ctl.shown_side().placed.size(): ctl.select_building(ctl.shown_side().placed[eyes.randi() % ctl.shown_side().placed.size()].uid)
+	if ctl.upgrade("A") or ctl.sell() or ctl.choose_path("B") or ctl.upgrade_mine() or ctl.upgrade_tower() or ctl.choose_element("Fire") or battle_hash_now() != at:
+		errors.append("a look at player %d's base changed the battle" % ctl.look)
+	ctl.look_at(-1)
+func battle_hash_now() -> String: return Session.battle_hash(ctl.st)
+
 func _process_battle() -> void:
 	if ctl == null or hanging: return
 	ctl.advance(2.0)   # 40 ticks a frame: as fast as the frames come
@@ -327,6 +340,7 @@ func _process_battle() -> void:
 				if session.battle.away[q] and gone.has(q) and st.sides[2 * q].placed.is_empty(): errors.append("nobody built player %d's base after they left" % q)
 				if session.battle.away[q]: gone[q] = true
 		if ctl.tower_side().towerEl != "" and ctl.side().counts.get(ctl.tower_side().towerEl, 0) > 0: elements += 1
+		if looks == 0: errors.append("nobody looked at a partner's base")
 		session.battle_closed()
 		ctl = null
 		_decide_soon()
@@ -336,6 +350,7 @@ func _process_battle() -> void:
 		bot_round = int(st.round); bot_moves = 0; bot_wait = 0
 	if "--drop" in args and battles_fought == 2 and st.round == 3:   # gone with a base half built
 		_finish("left"); session.leave(); return
+	_peek()
 	if session.battle_is_ready(): return
 	bot_wait += 1
 	if bot_wait % 3 != 0: return   # one move every few frames, so the host's answers come back in between

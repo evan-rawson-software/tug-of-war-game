@@ -162,7 +162,7 @@ func _move_camera(p: Vector2) -> void:
 
 # ---------- the ground's picture ----------
 func _watch_ground(dt: float) -> void:
-	if view == null: return
+	if view == null or ctl.looking(): return   # the picture is of your own base, and a partner's stands there
 	_due_check -= dt
 	if _due_check <= 0.0: _due_check = 0.1; _look_at_base()
 	if _due < 0.0: return

@@ -127,6 +127,7 @@ var tip_txt: RichTextLabel
 var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
+var whose: PanelContainer  # whose base is on show while you look at a partner's: their face and name over the console
 var tower_pick: HBoxContainer   # the tower's six elements, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
@@ -221,6 +222,8 @@ func _build() -> void:
 		var g := Glyph.new(); g.kind = k; return g)
 	root.add_child(scouting)
 	partners = Partners.new(); root.add_child(partners)
+	partners.picked.connect(func(p): ctl.look_at(-1 if ctl.look == p else p))
+	whose = Partners.plate(); root.add_child(whose)
 	for l in [bonuses, scouting, partners]:
 		l.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
 		l.tip_over.connect(func(row): _hide_tip_for(row))
@@ -432,6 +435,8 @@ func _layout() -> void:
 	strip_panel.custom_minimum_size.x = sw
 	strip_panel.size = Vector2(sw, 0); strip_panel.reset_size()
 	strip_panel.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - strip_panel.size.x / 2.0, floor_y - strip_panel.size.y - UI.px(2))
+	whose.reset_size()
+	whose.position = Vector2(lw + (vs.x - lw - rw) / 2.0 - whose.size.x / 2.0, floor_y - whose.size.y - UI.px(4))
 	# the top
 	quit_btn.reset_size(); quit_btn.position = Vector2(m, m)
 	var rp: Control = root.get_node("RoundPlaque")
@@ -457,7 +462,7 @@ func _layout() -> void:
 	twist_chips.position = Vector2(vs.x / 2.0 - twist_chips.size.x / 2.0, rp.position.y + rp.size.y + UI.px(4))
 	overtime_chip.position = Vector2(vs.x / 2.0 - overtime_chip.size.x / 2.0, twist_chips.position.y + (twist_chips.size.y + UI.px(3) if twist_chips.get_child_count() else 0.0))
 	prompt_lbl.reset_size()
-	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
+	prompt_lbl.position = Vector2(vs.x / 2.0 - prompt_lbl.size.x / 2.0, (whose.position.y if whose.visible else strip_panel.position.y if strip_panel.visible else floor_y) - prompt_lbl.size.y - UI.px(4))
 	var rib: Control = banner.get_node("Ribbon")
 	banner_lbl.reset_size(); banner_sub.reset_size()
 	var bw := maxf(banner_lbl.size.x, banner_sub.size.x) + UI.px(160)
@@ -547,6 +552,7 @@ func _commands() -> Array:
 	var st: Dictionary = ctl.st
 	var s = ctl.side()
 	var phase: String = st.phase
+	if ctl.looking(): return _look_commands(out)
 	if phase == "build":
 		var sp: Dictionary = ctl.strip()
 		var b = ctl.building(ctl.sel_uid)
@@ -647,19 +653,10 @@ func _commands() -> Array:
 		if ctl.needs_element(): out[9].merge({"cap": "Element", "short": "", "enabled": true, "kind": "gold", "sel": ctl.picking_element(), "tip": head + "Pick its element."}, true)
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "short": "Fight", "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
-		if ctl.net != null: # co-op: everyone taps Ready, the host starts the round
-			var rc: Array = ctl.net.battle_ready_count()
-			var mine: bool = ctl.net.battle_is_ready()
-			out[11].cap = ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]]
-			out[11].short = "%d/%d" % [rc[0], rc[1]]
-			out[11].kind = "cmd" if mine else "gold"
-			out[11].tip = ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) + \
-				("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready." % st.round
+		if ctl.net != null: out[11] = _ready_cmd()
 	elif phase == "combat" and ctl.net != null:
 		# co-op runs at one speed for everyone
-		var nx0 := _named_cmd("NextUnit")
-		out[4] = {"btn": nx0, "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not st.units.is_empty(),
-			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
+		out[4] = _next_unit_cmd()
 		if ctl.sel_unit >= 0:
 			var cu0 := _named_cmd("CloseUnit")
 			out[7] = {"btn": cu0, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
@@ -679,6 +676,29 @@ func _commands() -> Array:
 			var cu := _named_cmd("CloseUnit")
 			out[7] = {"btn": cu, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.select_unit(-1)}
+	return out
+
+# co-op: everyone taps Ready, the host starts the round
+func _ready_cmd() -> Dictionary:
+	var rc: Array = ctl.net.battle_ready_count()
+	var mine: bool = ctl.net.battle_is_ready()
+	return {"btn": start_btn, "key": "F", "glyph": "start", "cap": ("Ready %d/%d" if mine else "Ready? %d/%d") % [rc[0], rc[1]], "short": "%d/%d" % [rc[0], rc[1]],
+		"enabled": true, "kind": "cmd" if mine else "gold",
+		"tip": ("[b][color=#f0cf85]Ready %d of %d[/color][/b]  [color=#ffe08a](F)[/color]\n" % [rc[0], rc[1]]) +
+			("Press again to wait. " if mine else "") + "Round %d starts when everyone is ready." % ctl.st.round}
+
+func _next_unit_cmd() -> Dictionary:
+	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
+		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
+
+# while you look at a partner's base there is nothing to build or sell: only the way back, and what the phase always has
+func _look_commands(out: Array) -> Array:
+	var picked: bool = ctl.sel_uid != 0 or ctl.sel_unit >= 0
+	out[7] = {"btn": _named_cmd("LookClose" if picked else "LookBack"), "key": "Esc", "glyph": "cancel", "cap": "Close" if picked else "Back", "enabled": true,
+		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc)[/color]" % ("Deselect" if picked else "Back to your base"),
+		"act": func(): ctl.deselect() if picked else ctl.look_at(-1)}
+	if ctl.st.phase == "combat": out[4] = _next_unit_cmd()
+	elif ctl.net != null: out[11] = _ready_cmd()
 	return out
 
 # the command buttons that are off the card just now: they have no parent, so they are freed by hand
@@ -853,7 +873,7 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 # ---------- the console's middle ----------
 func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
-	var def = ctl.info_def() if st.phase == "build" else null
+	var def = ctl.info_def() if st.phase == "build" or ctl.looking() else null
 	var u: Dictionary = ctl.unit_info() if st.phase == "combat" else {}
 	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
@@ -914,14 +934,14 @@ func _details_refresh() -> void:
 	details_paths.visible = x.picking          # both paths side by side, only while one can be picked
 	details_paths.text = ctl.paths_boxes(def) if x.picking else ""
 	details_ability.visible = not x.picking    # the paths take its room (each says what it changes)
-	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.side().top))
+	if pad_mode: x.chips.append(_element_chip(ctl.as_here(def).element, ctl.shown_side().top))
 	_fill_chips(details_chips, [] if x.picking else x.chips)
 	details_chips.visible = not x.picking and not x.chips.is_empty()
 
 # a building's faction and element, and the aura mark on the few that send no units
 func _tags(def: Dictionary, px: float) -> String:
 	def = ctl.as_here(def)
-	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px, ctl.side().top) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
+	return UI.img("f_" + def.faction, px) + " " + _element(def.element, px, ctl.shown_side().top) + ((" " + UI.img("k_aura", px)) if def.kind == "aura" else "")
 
 # an element's icon in a line of text, with its tooltip (element_tip.gd)
 func _element(e: String, px: float, top: Array) -> String:
@@ -1005,7 +1025,8 @@ func refresh(_force := false) -> void:
 		var h: String = ctl.hint_line(not pad_mode)
 		hint_txt.text = h
 		hint_txt.visible = h != ""
-	strip_panel.visible = build and (strip_txt.visible or hint_txt.visible)
+	strip_panel.visible = build and not ctl.looking() and (strip_txt.visible or hint_txt.visible)
+	Partners.name_plate(whose, ctl)
 	_cmd_refresh()
 	_mid_refresh()
 	for i in 2:
@@ -1024,6 +1045,7 @@ func set_phase_visuals(build: bool) -> void:
 	var over: bool = ctl != null and ctl.st.get("phase") == "over"
 	quit_btn.visible = not over
 	if not build: strip_panel.visible = false
+	if over: whose.visible = false
 	console.visible = not over
 	damage.prepare(ctl, shots)
 	if ctl and not ctl.st.is_empty(): refresh()
@@ -1057,10 +1079,13 @@ func _prompts_refresh() -> void:
 		prompt_lbl.text = ""   # the card's buttons show their keys; Settings > Controls lists them all
 		return
 	var st: Dictionary = ctl.st
-	if st.phase == "build":
-		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] move   [b]A[/b] place or select   [b]Y[/b] turn   [b]B[/b] cancel   [b]☰[/b] start round"
+	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] partner's base"
+	if ctl.looking() and st.phase != "over":
+		prompt_lbl.text = ("[b]LB/RB[/b] next partner   " if ctl.players() > 2 else "") + "[b]D-pad[/b] move   [b]A[/b] select   [b]B[/b] back" + ("   [b]☰[/b] ready" if st.phase == "build" else "")
+	elif st.phase == "build":
+		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] move   [b]A[/b] place or select   [b]Y[/b] turn   [b]B[/b] cancel   [b]☰[/b] start round" + mates
 	elif st.phase == "combat":
-		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   [b]RT[/b] speed   [b]Right stick[/b] look"
+		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   %s[b]Right stick[/b] look" % ("[b]RT[/b] speed   " if ctl.net == null else "") + mates
 	else:
 		prompt_lbl.text = ""
 
@@ -1095,7 +1120,7 @@ func frame(dt: float) -> void:
 		if _unit_t <= 0:
 			_unit_t = 0.25
 			var was := _shown
-			var want := "unit" if not ctl.unit_info().is_empty() else "damage"
+			var want := "unit" if not ctl.unit_info().is_empty() else ("details" if ctl.looking() and ctl.sel_uid else "damage")
 			if want != was or want == "unit": _mid_refresh()
 			else: _damage_refresh()
 			_cmd_refresh()

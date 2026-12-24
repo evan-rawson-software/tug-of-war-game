@@ -2,6 +2,8 @@
 # each: their commander's face in their colour (the ring under their units), their gold, a house for every building they
 # still have to place, and a tick once they are ready. In a fight only the faces stay, side by side: whose colour is whose.
 # A player who left is dim, with a crossed-out signal instead of the rest. No words: the name is in the tooltip.
+# Pressing one shows that player's base in the place of yours, to look at only (Evan, 2026-12-23: "Build that"); an eye on the
+# face says so. Pressing it again, Esc or B goes back. plate() is the name over the console meanwhile.
 # Everything here comes from the battle every copy runs (st.sides) and the room's own list of who is ready and who left.
 extends VBoxContainer
 
@@ -10,8 +12,10 @@ const P := preload("res://godot/ui/theme/palette.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
+const Keys := preload("res://godot/battle_ui/keys.gd")
 const HOUSES := 4   # with more to place than this, one house and the number
 
+signal picked(p: int)
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
 
@@ -45,7 +49,7 @@ func refresh(ctl, pad: bool) -> void:
 	if not visible: return
 	var build: bool = ctl.is_build()
 	var ls := lines(ctl)
-	var sig := str([ls.map(func(l): return [l.p, l.name, l.away] + ([l.gold, l.left, l.ready] if build else [])), build, pad, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
+	var sig := str([ls.map(func(l): return [l.p, l.name, l.away] + ([l.gold, l.left, l.ready] if build else [])), build, pad, ctl.look, width, UI.k, UI.text_k, UI.boost, Coop.hex(0)])
 	if sig == _sig: return
 	_sig = sig
 	var held := -1   # the row a controller is on keeps the focus
@@ -62,11 +66,55 @@ func refresh(ctl, pad: bool) -> void:
 	if build: faces.free()
 	else: add_child(faces)
 	for l in ls:
-		var r: Control = _row(l) if build else _face(l)
+		var r: Control = _row(l) if build else _face(l, true)
 		r.name = "Partner%d" % l.p
 		(self if build else faces).add_child(r)
-		_tipped(r, "[b][color=%s]%s[/color][/b]" % [Coop.hex(l.p), l.name.replace("[", "[lb]")] + ("\nLeft. Their base builds itself." if l.away else ""), pad)
+		var on: bool = ctl.look == l.p
+		if on and r is PanelContainer: r.add_theme_stylebox_override("panel", UI.box("glass", "sel", Vector4(5, 3, 9, 3)))
+		elif on: r.add_child(Mark.new("sel", 34))
+		_tipped(r, _named(l) + ("\nLeft. Their base builds itself." if l.away else "")
+			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad else "  [color=#ffe08a](%s)[/color]" % Keys.label("Partner")), pad)
+		_pressed(r, l.p)
 		if pad and held == l.p: r.grab_focus()
+
+static func _named(l: Dictionary) -> String:
+	return "[b][color=%s]%s[/color][/b]" % [Coop.hex(l.p), l.name.replace("[", "[lb]")]
+
+# a row is a button: the mouse, a finger, or a controller's A on the one with the focus
+func _pressed(c: Control, p: int) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_STOP
+	c.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	c.mouse_entered.connect(func(): c.modulate = Color(1.22, 1.18, 1.08))
+	c.mouse_exited.connect(func(): c.modulate = Color.WHITE)
+	c.gui_input.connect(func(e: InputEvent):
+		if (e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed) or e.is_action_pressed("ui_accept"):
+			c.accept_event()
+			UI.sfx("click")
+			picked.emit(p))
+
+# whose base is on show, over the console: their face, and the name in their colour
+static func plate() -> PanelContainer:
+	var p := UI.panel("slab", Vector4(12, 5, 36, 6)); p.name = "WhoseBase"
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p.visible = false
+	return p
+
+static func name_plate(p: PanelContainer, ctl) -> void:
+	p.visible = ctl.looking()
+	if not p.visible: return
+	var l := {"p": ctl.look, "name": ctl.partner_name(ctl.look), "cmd": ctl.shown_side().cmd, "away": false}
+	var sig := str([l.p, l.name, Coop.hex(l.p)])
+	if p.get_meta("sig", "") == sig: return
+	p.set_meta("sig", sig)
+	for c in p.get_children(): p.remove_child(c); c.queue_free()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", UI.px(10))
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(_face(l))
+	var t := UI.label("%s's base" % l.name, 21, Coop.color(l.p), "display", 5)
+	t.name = "Text"
+	h.add_child(t)
+	p.add_child(h)
 
 func _row(l: Dictionary) -> Control:
 	var box := PanelContainer.new()
@@ -75,7 +123,7 @@ func _row(l: Dictionary) -> Control:
 	h.add_theme_constant_override("separation", UI.px(6))
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	box.add_child(h)
-	h.add_child(_face(l))
+	h.add_child(_face(l, true))
 	if l.away: return box
 	var coin := TextureRect.new()
 	coin.texture = UI.icon_tex("coin")
@@ -102,7 +150,7 @@ func _row(l: Dictionary) -> Control:
 	h.add_child(t)
 	return box
 
-func _face(l: Dictionary) -> Control:
+static func _face(l: Dictionary, eye := false) -> Control:
 	var px := UI.px(34)
 	var f := Control.new()
 	f.custom_minimum_size = Vector2.ONE * px
@@ -118,6 +166,10 @@ func _face(l: Dictionary) -> Control:
 	if l.away: ring.modulate.a = 0.6
 	f.add_child(ring)
 	if l.away: f.add_child(Mark.new("gone", 34))
+	if eye:
+		var m := Mark.new("eye", 17)
+		m.position = Vector2.ONE * px - m.size + Vector2(UI.px(4), UI.px(3))
+		f.add_child(m)
 	return f
 
 func _tipped(c: Control, text: String, pad: bool) -> void:
@@ -131,7 +183,7 @@ func _tipped(c: Control, text: String, pad: bool) -> void:
 	c.draw.connect(func(): if c.has_focus(): c.draw_rect(Rect2(Vector2.ZERO, c.size).grow(2), Color(P.GOLD_LIGHT), false, 2.0))
 
 # the small drawn marks: a frame in the player's colour round a face ("disc": no face, a run without commanders), a house
-# (a building to place), the tick, and a crossed-out signal
+# (a building to place), the tick, a crossed-out signal, an eye (press to look), and the gold frame of the one looked at
 class Mark extends Control:
 	var kind := ""
 	var col := Color.WHITE
@@ -161,6 +213,15 @@ class Mark extends Control:
 				var o := PackedVector2Array(pts); o.append(pts[0])
 				draw_polyline(o, INK, 3.0, true)
 				draw_colored_polygon(pts, Color("#f4ead2"))
+			"sel": draw_rect(Rect2(Vector2.ZERO, size).grow(2.5), Color(P.GOLD_LIGHT), false, 3.0)
+			"eye":
+				var lid := PackedVector2Array()
+				for i in 13: lid.append(c + Vector2(-11 + i * 22.0 / 12, -7.5 * sin(PI * i / 12.0)) * u)
+				for i in range(1, 12): lid.append(c + Vector2(11 - i * 22.0 / 12, 7.5 * sin(PI * i / 12.0)) * u)
+				var edge := PackedVector2Array(lid); edge.append(lid[0])
+				draw_polyline(edge, INK, 4.0, true)
+				draw_colored_polygon(lid, Color("#f4ead2"))
+				draw_circle(c, 4.6 * u, Color("#2a1806"))
 			"tick":
 				_line(PackedVector2Array([c + Vector2(-8, 0) * u, c + Vector2(-2.5, 6.5) * u, c + Vector2(8.5, -7) * u]), 3.6 * u, P.GOOD)
 			"gone":

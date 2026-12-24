@@ -41,7 +41,7 @@ var gh := 7
 var ctl                           # battle_controller.gd
 var fx_parent: Node3D             # where bursts go (the battle view)
 var calm := false
-var view_side = null              # show this side's base instead of the player's (the report's enemy base)
+var view_side = null              # show this side's base instead of the player's (the report's enemy base, a partner's: show_side)
 var team := 0                     # the team colour of the models' plinths and pennants
 var quiet := false                # make the models again without the drop and dust (a settings change)
 var cursor := Vector2i(-1, -1)    # the controller's tile cursor (-1: none)
@@ -217,6 +217,23 @@ func _label3d(t: String, h: float) -> Label3D:
 	return l
 
 # ---------- keeping it in step with the battle ----------
+# another base in this one's place, at once and without the dust: a partner's (battle_controller.gd look_at), or null for yours
+func show_side(s) -> void:
+	view_side = s
+	clear_models()
+	for d in [_drops, _pops, _hops]: d.clear()
+	for uid in _waits: _waits[uid].queue_free()
+	_waits.clear()
+	_unlocked = {}; _mine_lv = -1
+	cursor = Vector2i(-1, -1); pointer = Vector2(-1e9, -1e9); hover = cursor
+	quiet = true
+	sync()
+	quiet = false
+
+# is the base on show being built now, yours or a partner's? The report's enemy base isn't
+func _live() -> bool:
+	return view_side == null or ctl.looking()
+
 func sync() -> void:
 	if ctl == null or ctl.st.is_empty(): return
 	var s = view_side if view_side != null else ctl.side()
@@ -252,7 +269,7 @@ func sync() -> void:
 			add_child(n)
 			models[b.uid] = {"node": n, "key": key, "b": b}
 			if quiet or switched: pass
-			elif fresh_b and ctl.is_build() and view_side == null:
+			elif fresh_b and ctl.is_build() and _live():
 				_drops[b.uid] = 0.0
 				burst(n.position + Vector3(0, 0.1, 0), "place")
 			elif not fresh_b:
@@ -287,7 +304,7 @@ func sync() -> void:
 	_sync_ley(s)
 	# the mine
 	if s.mine != _mine_lv:
-		if view_side != null: _mine_lv = s.mine
+		if not _live(): _mine_lv = s.mine
 		if _mine_lv >= 0 and s.mine > _mine_lv: burst(_mine_node().position + Vector3(0, 0.8, 0.7), "coins")
 		_mine_lv = s.mine
 	if art != "classic": _mine.set_level(s.mine, BM.TEAM[team])
@@ -345,7 +362,7 @@ func _classic_tiles(s) -> void:
 # the tiles that open after this round
 func _soon(s) -> Dictionary:
 	var out := {}
-	if view_side != null: return out
+	if not _live(): return out
 	var per := Sim.perRound(s)
 	var order: Array = Sim.gridOf(s)[1]
 	var n0: int = Sim.openedBy(s, ctl.st.round)
@@ -392,7 +409,12 @@ func heart(def: Dictionary, rot: int, x: int, y: int, h: float) -> Vector3:
 func _refresh_marks() -> void:
 	if view_side != null:
 		for c in _glows: _glows[c].visible = false
-		_draw_links(view_side, null, null, Vector2i.ZERO, Vector2i.ONE)
+		ghost_at = Vector2i(-99, -99)
+		_place_ghost(null, Vector2i.ONE, ghost_at, view_side)
+		var picked = ctl.building(ctl.sel_uid) if ctl.looking() else null
+		if ctl.looking() and _glows.has(cursor): _glow(cursor, 5)
+		_outline(picked)
+		_draw_links(view_side, picked, null, Vector2i.ZERO, Vector2i.ONE)
 		return
 	var s = ctl.side()
 	var build: bool = ctl.is_build()
@@ -417,27 +439,35 @@ func _refresh_marks() -> void:
 	# tile under it (red, crossed), 4 a tile opening next round, 5 the controller's cursor, 6 a free tile under a ghost
 	# that doesn't fit
 	for c in _glows:
-		var m: MeshInstance3D = _glows[c]
-		var mat: ShaderMaterial = m.material_override
 		var mode := 0
 		if ghost_cells.has(c): mode = 2 if ghost_fits else (6 if ghost_cells[c] else 3)
 		elif ok.has(c): mode = 1
 		elif soon.has(c) and not s.unlocked.has(c): mode = 4
 		if c == cursor and mode == 0 and build: mode = 5
-		m.visible = mode > 0
-		if mode > 0:
-			var col: Color = [Color(0, 0, 0), Color("#ffd77a"), FIT_COL, BAD_COL, Color("#e8c477"), Color("#fff4d0"), Color("#ff8a6a")][mode]
-			mat.set_shader_parameter("col", col)
-			var top_sh: Shader = TILE_TOP_SHADER if mode == 3 else TILE_SHADER
-			if mat.shader != top_sh: mat.shader = top_sh
-			mat.set_shader_parameter("fill", [0.0, 0.035, 0.12, 0.3, 0.0, 0.18, 0.08][mode])
-			mat.set_shader_parameter("edge", [0.0, 0.32, 1.7, 1.3, 0.8, 1.4, 0.7][mode])
-			mat.set_shader_parameter("dash", 1.0 if mode == 4 else 0.0)
-			mat.set_shader_parameter("cross", 1.0 if mode == 3 else 0.0)
+		_glow(c, mode)
 	_place_ghost(def, f, at, s)
-	# the selected building's outline
-	for c in _sel.get_children(): c.queue_free()
 	var b = ctl.building(ctl.sel_uid) if build else null
+	_outline(b)
+	_draw_links(s, b, def if ghost_at.x > -99 and ghost_fits else null, at, f)
+
+# a tile's glow, by the modes above (0: none)
+func _glow(c: Vector2i, mode: int) -> void:
+	var m: MeshInstance3D = _glows[c]
+	var mat: ShaderMaterial = m.material_override
+	m.visible = mode > 0
+	if mode == 0: return
+	var col: Color = [Color(0, 0, 0), Color("#ffd77a"), FIT_COL, BAD_COL, Color("#e8c477"), Color("#fff4d0"), Color("#ff8a6a")][mode]
+	mat.set_shader_parameter("col", col)
+	var top_sh: Shader = TILE_TOP_SHADER if mode == 3 else TILE_SHADER
+	if mat.shader != top_sh: mat.shader = top_sh
+	mat.set_shader_parameter("fill", [0.0, 0.035, 0.12, 0.3, 0.0, 0.18, 0.08][mode])
+	mat.set_shader_parameter("edge", [0.0, 0.32, 1.7, 1.3, 0.8, 1.4, 0.7][mode])
+	mat.set_shader_parameter("dash", 1.0 if mode == 4 else 0.0)
+	mat.set_shader_parameter("cross", 1.0 if mode == 3 else 0.0)
+
+# the selected building's outline
+func _outline(b) -> void:
+	for c in _sel.get_children(): c.queue_free()
 	if b != null:
 		var gm := StandardMaterial3D.new(); gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; gm.albedo_color = Color("#ffd77a")
 		var at_b := Transform3D(Basis(Vector3.UP, -b.rot * PI / 2), Vector3(tx(b.x) + (b.w - 1) / 2.0, TOP + 0.05, tz(b.y) + (b.h - 1) / 2.0))
@@ -445,7 +475,6 @@ func _refresh_marks() -> void:
 			var bx := MeshInstance3D.new(); bx.mesh = e[0]
 			bx.material_override = gm; bx.transform = at_b * e[1]; bx.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			_sel.add_child(bx)
-	_draw_links(s, b, def if ghost_at.x > -99 and ghost_fits else null, at, f)
 
 # where the ghost goes for a pointer at spot (tiles): just where a tap on that tile places it (battle_controller.gd
 # anchor_for); if nothing fits there, its middle tile under the pointer, kept on the board, shown red

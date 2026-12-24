@@ -37,6 +37,7 @@ var rows := [[], []]       # yours, theirs: [{key, name, n, def, icon, col, vals
 var wide := false          # two rows to a line, on both sides, so their bars stay on one scale
 var _order := [{}, {}]     # key -> its place
 var _sorted := -SORT_EVERY
+var _whose := -1           # whose buildings are on the left: ctl.look, a partner's while you look at their base
 var _hits: Array = []      # the rows' own nodes
 var _tabs: Array = []
 var _over: Control         # the row pointed at
@@ -77,10 +78,13 @@ func prepare(c, sh) -> void:
 	if sh == null: return
 	for s in [c.side(), c.foe()]:
 		for d in s.loadout + s.placed.map(func(b): return b.def): sh.get_tex(d)
+	for s in c.st.sides:   # and a partner's, for a look at their base
+		if s.team == c.side().team: for b in s.placed: sh.get_tex(b.def)
 
 # sel: the building picked, when it is the last round's list
 func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 	ctl = c; shots = sh; pad = pad_mode; last = last_round
+	if ctl != null and _whose != ctl.look: _whose = ctl.look; _sorted = -SORT_EVERY
 	if ctl == null or ctl.st.is_empty(): return
 	var m := 0 if last else mode
 	var living := {}
@@ -118,10 +122,10 @@ func refresh(c, sh, pad_mode: bool, last_round := false) -> void:
 # is there a last round to show beside the selected building's page, and room for it? Extra large text needs the page's whole width
 func fits_beside(c) -> bool:
 	return UI.text_k < 1.2 and c.sel_uid != 0 and c.building(c.sel_uid) != null and not c.info().picking \
-		and c.st.round > 1 and c.side().placed.any(func(b): return b.round_counts()[0] > 0.0)
+		and c.st.round > 1 and c.shown_side().placed.any(func(b): return b.round_counts()[0] > 0.0)
 
 func _rows_of(i: int, living: Dictionary) -> Array:
-	var s = ctl.side() if i == 0 else ctl.foe()
+	var s = ctl.shown_side() if i == 0 else ctl.foe()
 	var by := {}
 	for b in s.placed:
 		var aura: bool = b.def.kind == "aura"

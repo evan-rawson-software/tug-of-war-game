@@ -6,7 +6,7 @@ extends RefCounted
 const KEY := {
 	"Upgrade": KEY_U, "PathA": KEY_Z, "PathB": KEY_C, "Sell": KEY_DELETE, "GoldMine": KEY_G, "TowerUpgrade": KEY_T, "TowerElement": KEY_V,
 	"Turn": KEY_R, "StartRound": KEY_F, "PrevCard": KEY_Q, "NextCard": KEY_E, "Cancel": KEY_ESCAPE,
-	"Speed": KEY_T, "NextUnit": KEY_X, "DamageList": KEY_V, "Base": KEY_H, "Fight": KEY_SPACE, "ResetView": KEY_HOME,
+	"Speed": KEY_T, "NextUnit": KEY_X, "DamageList": KEY_V, "Base": KEY_H, "Fight": KEY_SPACE, "Partner": KEY_P, "ResetView": KEY_HOME,
 }
 const SHORT := {KEY_DELETE: "Del", KEY_ESCAPE: "Esc", KEY_SPACE: "Space", KEY_HOME: "Home"}
 # the build phase's command-card keys: pressing one presses that button

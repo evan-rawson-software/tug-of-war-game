@@ -30,7 +30,8 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
 | Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; on 3D screens, turn or pan the camera. |
-| L3, R3, back grips | | | Unused, free for later. |
+| R3 (press the right stick) | same | `tow_partner` | Co-op battle: the next partner's base, then your own again. LB / RB go between partners while you look, B goes back. |
+| L3, back grips | | | Unused, free for later. |
 
 Keyboard: arrow keys move the focus, Enter or Space presses, Escape is Back, Tab works as usual. In a
 battle the arrow keys pan the camera instead: see the next section.
@@ -63,6 +64,7 @@ and the buttons show the letter printed there.
 | V (Ilvane, round 1) | Open or close the pick of her tower's element; 1 to 6 change it | |
 | 1, 2, 4, T, X (fight) | Speed, next speed, next unit | |
 | V (fight) | The damage list's next count: dealt, taken, healed | |
+| P (co-op) | The next partner's base, then your own again; so does a click on a partner's row or face. Esc, right-click, H, Space or Home go back | |
 | Shift+arrows, Enter | By keyboard alone: move the board's tile cursor, place or select there | |
 | Tab, Shift+Tab | By keyboard alone: go through the HUD's buttons; Enter or Space presses | |
 

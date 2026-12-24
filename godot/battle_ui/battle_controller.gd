@@ -69,6 +69,8 @@ var _last_phase := ""
 #   net.battle_team() -> Dictionary          {ready, away}, both by player number
 var net = null
 var coop_names: Array = []           # co-op: the players' names, by player number (side = 2 × number)
+var look := -1                       # co-op: the partner whose base is on show, by player number; -1: your own
+var _put_by := ["", 0]               # the card you were placing when you went to look, and its turn
 
 # ---------- starting ----------
 # the standalone test battle: the same shape Run.battleSetup returns (godot/run/run.gd), with a fixed loadout of six
@@ -100,6 +102,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	battle_n += 1
 	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
 	sel_uid = 0; _tower_open = false; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
+	look = -1
 	_last_phase = st.phase
 	changed.emit()
 
@@ -114,6 +117,38 @@ func tower_side():
 
 func players() -> int:
 	return int(st.get("players", 1))
+
+# ---------- co-op: a look at a partner's base (Evan, 2026-12-23: "Build that") ----------
+# Only this screen changes: every copy already runs the whole battle, so nothing is sent, and while a partner's base is on show
+# none of the actions below does anything. The round starting or ending brings your own base back.
+func looking() -> bool:
+	return look >= 0
+
+# the side whose base is on show: yours, or the partner's you are looking at
+func shown_side():
+	return st.sides[2 * look] if looking() else side()
+
+func partner_name(p: int) -> String:
+	return str(coop_names[p]) if p < coop_names.size() else "Player %d" % (p + 1)
+
+# p: a partner's player number, or -1 for your own base again
+func look_at(p: int) -> void:
+	if st.is_empty() or p == look or p >= players() or 2 * p == me or (p >= 0 and st.phase == "over"): return
+	if p >= 0 and not looking(): _put_by = [sel_card, rot]
+	look = maxi(p, -1)
+	sel_card = ""; sel_uid = 0; sel_unit = -1; _tower_open = false; rot = 0
+	if not looking():   # the card you were placing is in your hand again
+		if is_build() and loadout_ids().has(_put_by[0]): sel_card = _put_by[0]; rot = _put_by[1]
+		_put_by = ["", 0]
+	changed.emit()
+
+# the next base round the team. own: yours is one of them
+func look_next(d := 1, own := true) -> void:
+	var all := range(players()).filter(func(p): return 2 * p != me)
+	if all.is_empty(): return
+	if own: all.push_front(-1)
+	var i := all.find(look)
+	look_at(all[posmod(i + d, all.size()) if i >= 0 else 0])
 
 func card_text(def: Dictionary) -> Dictionary:
 	var s := CT.short(def)
@@ -146,6 +181,7 @@ func _check_phase() -> void:
 		hint = ""
 	elif sel_unit >= 0 and _unit(sel_unit) == null:
 		sel_unit = -1
+	if looking(): look = -1; sel_uid = 0; _put_by = ["", 0]
 	phase_changed.emit(from, st.phase)
 	changed.emit()
 
@@ -197,16 +233,19 @@ func _start_round_now() -> bool:
 
 # picks a card to place (never unpicks it, unlike a tap on the card)
 func pick_card(id: String) -> void:
+	if looking(): return
 	sel_card = id; rot = 0; sel_uid = 0; _tower_open = false; hint = ""
 	changed.emit()
 
 func select_card(id: String) -> void:
+	if looking(): return
 	sel_card = "" if sel_card == id else id
 	rot = 0; sel_uid = 0; _tower_open = false; hint = ""
 	changed.emit()
 
 # steps the selected card through the copies still in hand (the bumpers)
 func step_card(d: int) -> void:
+	if looking(): return
 	var ids := loadout_ids()
 	if ids.is_empty(): return
 	var i := ids.find(sel_card)
@@ -238,6 +277,7 @@ func page_ids() -> Array:
 	return ids.slice(card_page * PAGE, (card_page + 1) * PAGE)
 
 func next_page() -> void:
+	if looking(): return
 	sel_card = ""; rot = 0; hint = ""
 	card_page = (card_page + 1) % pages()
 	changed.emit()
@@ -252,6 +292,7 @@ func has_selection() -> bool:
 	return sel_card != "" or sel_uid != 0 or picking_element()
 
 func deselect() -> void:
+	if looking(): sel_unit = -1
 	sel_card = ""; sel_uid = 0; _tower_open = false; rot = 0; hint = ""
 	changed.emit()
 
@@ -266,7 +307,7 @@ func foot(def: Dictionary, r := rot) -> Vector2i:
 	return Sim.foot(def, r)
 
 func building(uid: int):
-	return Sim.byUid(side(), uid) if uid else null
+	return Sim.byUid(shown_side(), uid) if uid else null
 
 func price(def: Dictionary) -> float:
 	return Sim.cost(side(), def)
@@ -327,13 +368,13 @@ func fits_turned(def: Dictionary, r: int) -> bool:
 
 # a tap on a tile of the base
 func cell_tap(x: int, y: int) -> void:
-	if not is_build(): return
-	var s = side()
+	if not is_build() and not looking(): return
+	var s = shown_side()
 	hint = ""; _tower_open = false
 	var uid = s.cells.get(Vector2i(x, y))
 	if uid != null:
 		var b = Sim.byUid(s, uid)
-		sel_uid = b.uid; sel_card = ""
+		sel_uid = b.uid; sel_card = ""; sel_unit = -1
 		changed.emit(); return
 	if sel_card == "":
 		sel_uid = 0
@@ -376,6 +417,7 @@ func _after_place(nb, def: Dictionary) -> void:
 	just_placed = nb.uid if nb != null else 0
 	if nb != null:
 		acted.emit("place", nb.uid)
+		if looking(): changed.emit(); return
 		if sel_card == nb.def.id: sel_card = ""; rot = 0   # that copy is down
 		if Sim.needsPath(nb, nb.level):
 			sel_uid = nb.uid; sel_card = ""; rot = 0
@@ -393,13 +435,13 @@ func select_building(uid: int) -> void:
 
 func lonely_aura(b) -> bool:
 	if b == null or b.def.kind != "aura": return false
-	for n in Sim.auraTouch(side(), b):
+	for n in Sim.auraTouch(shown_side(), b):
 		if n.def.kind == "spawner": return false
 	return true
 
 func upgrade(path = null) -> bool:
 	var b = building(sel_uid)
-	if b == null: return false
+	if b == null or looking(): return false
 	if net != null:
 		net.battle_request("upgrade", [b.uid, path])
 		return false
@@ -411,7 +453,7 @@ func upgrade(path = null) -> bool:
 
 func choose_path(p: String) -> bool:
 	var b = building(sel_uid)
-	if b == null: return false
+	if b == null or looking(): return false
 	if net != null:
 		net.battle_request("choosePath", [b.uid, p])
 		return false
@@ -424,12 +466,12 @@ func choose_path(p: String) -> bool:
 # the path buttons' job: a pending pick picks; otherwise the upgrade to level 4 picks
 func path_button(p: String) -> bool:
 	var b = building(sel_uid)
-	if b == null: return false
+	if b == null or looking(): return false
 	return choose_path(p) if Sim.needsPath(b, b.level) else upgrade(p)
 
 func sell() -> bool:
 	var b = building(sel_uid)
-	if b == null: return false
+	if b == null or looking(): return false
 	var uid: int = b.uid
 	if net != null:
 		net.battle_request("sell", [uid])
@@ -441,6 +483,7 @@ func sell() -> bool:
 	return ok
 
 func upgrade_mine() -> bool:
+	if looking(): return false
 	if net != null:
 		net.battle_request("upgradeMine", [])
 		return false
@@ -451,6 +494,7 @@ func upgrade_mine() -> bool:
 
 # the Tower button: while a level 5 tower has no element yet it opens the pick
 func upgrade_tower() -> bool:
+	if looking(): return false
 	if needs_element():
 		open_tower()
 		return false
@@ -468,18 +512,19 @@ func needs_element() -> bool:
 	return is_build() and Sim.needsElement(tower_side())
 
 func picking_element() -> bool:
-	return _tower_open and sel_card == "" and sel_uid == 0 and (needs_element() or can_retune())
+	return _tower_open and not looking() and sel_card == "" and sel_uid == 0 and (needs_element() or can_retune())
 
 # Ilvane's tower comes with an element, and in round 1 a button of its own changes it
 func can_retune() -> bool:
 	return Sim.canRetune(st, tower_side())
 
 func open_tower() -> void:
-	sel_card = ""; sel_uid = 0; rot = 0; hint = ""
+	if not looking(): sel_card = ""; sel_uid = 0; rot = 0; hint = ""
 	_tower_open = true
 	changed.emit()
 
 func choose_element(el: String) -> bool:
+	if looking(): return false
 	if net != null:
 		net.battle_request("chooseElement", [el])
 		return false
@@ -549,9 +594,8 @@ func apply_net(si: int, a: String, args: Array) -> bool:
 				return ok
 		"sell":
 			ok = _sell(si, args[0])
-			if mine and ok:
-				acted.emit("sell", args[0])
-				if sel_uid == args[0]: sel_uid = 0
+			if mine and ok: acted.emit("sell", args[0])
+			if ok and is_same(st.sides[si], shown_side()) and sel_uid == args[0]: sel_uid = 0
 		"upgrade":
 			ok = Sim.upgrade(st, si, args[0], args[1])
 			if mine and ok: acted.emit("upgrade", args[0])
@@ -610,7 +654,7 @@ func won() -> bool:
 # text is "" and the line hides.
 # returns {text: bbcode, mode: "building" | "placing" | "idle", pending, at_pick, cost, sell, can_upgrade, turnable}
 func strip() -> Dictionary:
-	var s = side()
+	var s = shown_side()
 	var b = building(sel_uid)
 	if b != null:
 		var uc := Sim.upgradeCost(s, b)
@@ -706,7 +750,7 @@ func info_def():
 # on hover or focus.
 # {stats: bbcode, ability: bbcode, chips: [{t: bbcode, tip: bbcode, warn: bool}], picking: the two paths come next}
 func info() -> Dictionary:
-	var s = side()
+	var s = shown_side()
 	var b = building(sel_uid)
 	var def = info_def()
 	if def == null: return {}
@@ -728,7 +772,7 @@ func info() -> Dictionary:
 		if L > 1: out.stats += "   [hint=Health for every spawner it touches]%s [b]+%d%%[/b][/hint]" % [Look.img("s_hp", 20), 10 * (L - 1)]
 	if b != null:
 		var sp := strip()
-		out.picking = sp.pending or sp.at_pick
+		out.picking = not looking() and (sp.pending or sp.at_pick)
 		if lonely_aura(b): chip.call("No spawner next to it", "It boosts the spawners it touches.", true)
 		if b.path != null: chip.call("[b]%s:[/b] %s" % [b.path, def.paths[b.path].name], def.paths[b.path].text)
 		if def.get("unit") != null:
@@ -765,7 +809,7 @@ func wakes(def: Dictionary) -> int:
 
 # a building as it is in this battle: the Singing Spire is of its tower's element
 func as_here(def: Dictionary) -> Dictionary:
-	return def.merged({"element": Sim.elementIn(side(), def)}, true) if Sim.sings(def) else def
+	return def.merged({"element": Sim.elementIn(shown_side(), def)}, true) if Sim.sings(def) else def
 
 # the unit a card's building would send out now, the battle's twists included
 func card_unit(def: Dictionary) -> Dictionary:
@@ -952,6 +996,7 @@ func _unit(id: int):
 
 func select_unit(id: int) -> void:
 	sel_unit = id
+	if id >= 0 and looking(): sel_uid = 0
 	changed.emit()
 
 # the controller's X: the next unit on the lane toward the enemy tower, starting where the armies meet

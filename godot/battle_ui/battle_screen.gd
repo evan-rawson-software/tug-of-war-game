@@ -139,6 +139,7 @@ func start(setup: Dictionary, opts: Dictionary = {}) -> void:
 	hud.hide_banner(); hud.close_quit(); hud.set_top_visible(true)
 	_over_t = -1.0
 	_gate_shown = false
+	_looked = -1; _look_from = {}; board.view_side = null
 	ctl.start(setup, opts)
 	# the Warband building files the bases will show, loaded now rather than at the first placement
 	var defs := []
@@ -278,7 +279,7 @@ func _process(dt: float) -> void:
 	view.alpha = ctl.alpha
 	view.units.selected = ctl.sel_unit
 	if view.camera.moved: _frame_wait = -1.0
-	if _frame_wait >= 0.0 and ctl.is_build() and is_equal_approx(view.camera.build_k, 1.0):
+	if _frame_wait >= 0.0 and (ctl.is_build() or ctl.looking()) and is_equal_approx(view.camera.build_k, 1.0):
 		_frame_base()
 	hud.frame(dt)
 	_camera_keys()
@@ -325,6 +326,7 @@ func _open_report() -> void:
 func _on_changed() -> void:
 	if ctl.sel_card == "": _touch_ghost = false
 	set_cursor(ctl.is_build() and ctl.sel_card != "")
+	_show_look()
 	board.sync()
 	hud.refresh()
 	# the tower's six elements came up: a controller's focus goes to them
@@ -334,12 +336,45 @@ func _on_changed() -> void:
 
 var _was_picking := false
 
+# co-op: the base on show follows ctl.look. A partner's stands in the place of yours, so the camera goes there, and comes back to
+# where it was with your own
+var _looked := -1
+var _look_from := {}
+func _show_look() -> void:
+	if ctl.look == _looked: return
+	var cam = view.camera
+	var from := _looked
+	_looked = ctl.look
+	if from < 0:
+		_look_from = {"pan": cam.pan, "zoom": cam.zoom, "moved": cam.moved}
+		cam.set_build_view(true)
+		if cam.moved or not ctl.is_build(): cam.reset_view(); _frame_wait = 0.0
+	board.show_side(ctl.shown_side() if ctl.looking() else null)
+	_picked_at = Vector2.INF
+	if hud.pad_mode:   # its tile cursor goes over the base on show
+		get_viewport().gui_release_focus()
+		if ctl.looking(): board.set_cursor(Vector2i(board.gw / 2, board.gh / 2))
+		elif ctl.is_build(): _to_board()
+	if not ctl.looking():
+		cam.set_build_view(ctl.is_build())
+		cam.reset_view()
+		_frame_wait = -1.0
+		for k in _look_from: cam.set(k, _look_from[k])
+		_look_from = {}
+
+# Esc, B or a right click while looking: first what is selected, then the way back
+func _look_cancel() -> void:
+	if ctl.sel_uid or ctl.sel_unit >= 0: ctl.deselect()
+	else: ctl.look_at(-1)
+
 # the round's banner lies over the middle of your base: clicks go through it
 func _banner_lets_clicks() -> void:
 	hud.banner.propagate_call("set_mouse_filter", [Control.MOUSE_FILTER_IGNORE])
 
 func _on_phase(from: String, to: String) -> void:
 	_banner_lets_clicks()
+	_look_from = {}   # the camera goes where the new phase has it
+	_show_look()
 	board.sync()
 	if to in ["build", "combat"]: _status()
 	if to == "combat":
@@ -465,7 +500,7 @@ func _field_key(e: InputEventKey) -> bool:
 	if not _arrows_free(): return false
 	var k := Keys.of(e)
 	if Keys.ARROWS.has(k):
-		if e.pressed and e.shift_pressed and ctl.is_build():
+		if e.pressed and e.shift_pressed and (ctl.is_build() or ctl.looking()):
 			get_viewport().gui_release_focus()
 			if board.cursor.x < 0: _to_board()
 			else: board.move_cursor(Keys.ARROWS[k])
@@ -580,7 +615,8 @@ func _unhandled_input(e: InputEvent) -> void:
 		elif _rpress != Vector2.INF:
 			_rpress = Vector2.INF
 			if cam.dragging: return
-			if build: ctl.deselect()
+			if ctl.looking(): _look_cancel()
+			elif build: ctl.deselect()
 			else: ctl.select_unit(-1)
 	elif e is InputEventScreenTouch and e.index == 0:
 		if e.pressed: _press = e.position; _double = false
@@ -602,18 +638,23 @@ func _unhandled_input(e: InputEvent) -> void:
 		hud.damage.next(); get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("tow_alt") and build:
 		ctl.turn(); get_viewport().set_input_as_handled()
+	elif e.is_action_pressed("tow_partner") and ctl.players() > 1 and ctl.st.phase != "over":
+		ctl.look_next(); get_viewport().set_input_as_handled()
+	elif ctl.looking() and (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")):
+		ctl.look_next(1 if e.is_action_pressed("tow_tab_next") else -1, false); get_viewport().set_input_as_handled()
 	elif (e.is_action_pressed("tow_tab_next") or e.is_action_pressed("tow_tab_prev")) and build:
 		ctl.step_card(1 if e.is_action_pressed("tow_tab_next") else -1)
 		# the controller goes on with its tile cursor; with the keyboard the ghost stays at the mouse if it's on the field
 		if not e is InputEventKey or _mouse == Vector2.INF: _to_board()
 		get_viewport().set_input_as_handled()
 	elif e.is_action_pressed("ui_cancel"):
-		if not build and ctl.sel_unit >= 0: ctl.select_unit(-1)
+		if ctl.looking(): _look_cancel()
+		elif not build and ctl.sel_unit >= 0: ctl.select_unit(-1)
 		elif build and ctl.has_selection(): ctl.deselect()
 		elif build and board.cursor.x >= 0: _to_shelf()
 		elif ctl.st.phase != "over": _ask_quit()
 		get_viewport().set_input_as_handled()
-	elif build and get_viewport().gui_get_focus_owner() == null:
+	elif (build or ctl.looking()) and get_viewport().gui_get_focus_owner() == null:
 		# the board's cursor (the controller; the keyboard's is in _field_key)
 		var d := Vector2i.ZERO
 		if e.is_action_pressed("ui_up", true): d = Vector2i(0, -1)
@@ -626,7 +667,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif e.is_action_pressed("ui_accept") and board.cursor.x >= 0:
 			var c: Vector2i = board.cursor
-			var uid = ctl.side().cells.get(c)
+			var uid = ctl.shown_side().cells.get(c)
 			if ctl.sel_card != "":
 				_place_ghost(Input.is_key_pressed(KEY_SHIFT))
 			elif uid != null:
@@ -639,17 +680,21 @@ func _unhandled_input(e: InputEvent) -> void:
 
 # the plain keys (keys.gd). True when the key did something.
 func _key(k: int, build: bool) -> bool:
+	if ctl.looking() and k in [KEY_H, KEY_HOME, KEY_SPACE] and not (k == KEY_SPACE and board.cursor.x >= 0): ctl.look_at(-1)
 	match k:
 		KEY_H: view.camera.look_at_base(); return true
 		KEY_HOME: view.camera.reset_view(); _frame_wait = 0.0 if build else -1.0; return true
 		KEY_F10: _ask_quit(); return true
 		KEY_SPACE:
-			if build and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
+			if (build or ctl.looking()) and board.cursor.x >= 0: return false     # places at the tile cursor, as Enter does
 			_look_at_fight(); return true
 	if not build:
 		if k == Keys.KEY.DamageList and hud.damage.is_visible_in_tree(): hud.damage.next(); return true
 		if not k in [KEY_1, KEY_2, KEY_4] or ctl.st.phase != "combat": return false
 		ctl.set_speed(k - KEY_0); hud.refresh(); return true
+	if ctl.looking():   # nothing of yours to pick or press
+		if k == KEY_B: _look_cancel()
+		return k == KEY_B
 	var n := k - KEY_1
 	if ctl.picking_element() and n >= 0 and n < 8:
 		if n < GD.ELEMENTS.size(): _press_cmd("Element" + GD.ELEMENTS[n])
@@ -725,13 +770,13 @@ func _same_spot(p: Vector2) -> bool:
 # clicked: the next click there takes the one behind, and lighting that one at once would read as a wrong pick.
 func _hover_building() -> void:
 	var uid := 0
-	if ctl.is_build() and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.dragging \
+	if (ctl.is_build() or ctl.looking()) and ctl.sel_card == "" and _mouse != Vector2.INF and not _touch and not hud.pad_mode and not view.camera.dragging \
 			and report == null and hud.dialog == null and not _held() and get_viewport().gui_get_hovered_control() == null:
 		uid = _building_for(_mouse)
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if uid else Input.CURSOR_ARROW)
 	if uid and _same_spot(_mouse): uid = 0
 	board.set_lit(uid)
-	if hud.pad_mode and ctl.sel_card == "": uid = ctl.side().cells.get(board.cursor, 0)
+	if hud.pad_mode and ctl.sel_card == "": uid = ctl.shown_side().cells.get(board.cursor, 0)
 	board.show_answers(hud.match_up(uid))
 
 # a tap on the battlefield: the base in the build phase, a unit in combat. Placing: a click places where the ghost
@@ -755,11 +800,12 @@ func _tap(p: Vector2, keep := false) -> void:
 		board.set_pointer(pt)
 		_place_ghost(keep)
 		return
-	if ctl.is_build():
+	if ctl.is_build() or ctl.looking():
 		var uid := _building_for(p, true)
 		if uid:
 			_picked_at = p; _picked_from = cam.global_transform
 			ctl.select_building(uid); return
+	if ctl.is_build():
 		var c: Vector2i = board.cell_at(cam, p)
 		if c.x >= 0: ctl.cell_tap(c.x, c.y)
 		return
