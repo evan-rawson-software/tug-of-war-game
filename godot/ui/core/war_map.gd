@@ -1,7 +1,7 @@
 # The War Map (Evan, 2026-12-21, picked from three prototypes to replace the 3D run map): the whole run on one inked
 # parchment sheet, left to right. The sheet is wider than the screen, so stops have room between them, and the map screen
 # scrolls it (Evan, 2026-12-23: "The map looks too squished horizontally, make it wider and have it scroll from left to
-# right"); nothing on it moves by itself. It is painted by godot/ui/tools/paint_map.py: meadows up to the mountain pass where the mid-run boss sits, autumn woods, then the final
+# right"). A floor takes about 170 of its width; it got a fifth shorter with the run (Evan, 2026-12-24: "The map is too large"). Nothing on it moves by itself. It is painted by godot/ui/tools/paint_map.py: meadows up to the mountain pass where the mid-run boss sits, autumn woods, then the final
 # boss's burnt land. Everything that depends on the run is drawn here: the roads (red where you walked, gold where you can
 # go, dashed ink ahead, faint where you can't get any more), a badge for every stop, the two bosses' keeps, your banner, and
 # trees and rocks wherever no road or stop is. It is drawn once and again only when something changes.
@@ -12,15 +12,16 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const Run := preload("res://godot/run/run.gd")
 const DIR := "res://godot/ui/map/"
 const ART := 0.5              # the pictures are painted at twice their size on a 1080p screen
-const SHEET := Vector2(3400, 1080)   # the sheet, in the units everything here is placed in (paint_map.py WIDE)
+const SHEET := Vector2(2720, 1080)   # the sheet, in the units everything here is placed in (paint_map.py WIDE)
 const TOP := 104.0            # the sheet's top edge, under the top bar
 const CY := 580.0             # the middle row
 const LEFT := 190.0           # the first floor
-const PASS := 1320.0          # the mid-run boss, in the pass through the sheet's mountains (paint_map.py PASS)
-const RIGHT := 3206.0         # the last boss
-const ASH := 2400.0           # where the woods end and the burnt land starts
+const PASS := 1150.0          # the mid-run boss, in the pass through the sheet's mountains (paint_map.py PASS)
+const RIGHT := 2526.0         # the last boss
+const ASH := 1935.0           # where the woods end and the burnt land starts
 # how far apart the floors stand, in steps: the two bosses take more room
 const STEP := {"midboss": 1.5, "boss": 1.5}
+const SNUG := 0.92           # the narrowest the sheet is drawn to fit a wide window
 const INK := Color("#3a2414")
 const PAPER := Color("#f3e3b8")
 const GOLD := Color("#ffd76a")
@@ -43,20 +44,25 @@ func _init() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	resized.connect(_fit)
 
-# how wide the whole map is on a screen this size (the map screen makes it that wide and scrolls it)
-static func wide(view: Vector2) -> float: return maxf(SHEET.x, view.x)
+# how wide the whole map is on a screen this size (the map screen makes it that wide and scrolls it). A window nearly as wide
+# as the sheet shows all of it, a little narrower, rather than scroll a few steps
+static func wide(view: Vector2) -> float: return SHEET.x if view.x < SHEET.x * SNUG else view.x
 
 # ---------- laying the map out ----------
 func setup(d: Dictionary) -> void:
 	_node.clear(); _pos.clear(); _roads.clear()
 	var floors: Array = d.floors
 	var xs := _floor_xs(floors)
+	# a run saved on a longer map has its floors closer together: its stops stray less, so they never touch
+	var near := INF
+	for f in range(1, xs.size()): near = minf(near, xs[f] - xs[f - 1])
+	var loose := clampf((near - 100) * 0.75, 12, 44)
 	for row in floors:
 		for n in row:
 			var k: int = row.size()
 			var id := int(n.id)
 			var p := Vector2(xs[int(n.floor)], CY + (int(n.col) - (k - 1) / 2.0) * (212.0 if k <= 3 else 178.0))
-			if k > 1: p += Vector2((_rnd(id, 1) - 0.5) * 44, (_rnd(id, 2) - 0.5) * 52)   # hand-placed, not on a grid
+			if k > 1: p += Vector2((_rnd(id, 1) - 0.5) * loose, (_rnd(id, 2) - 0.5) * 52)   # hand-placed, not on a grid
 			_node[id] = n
 			_pos[id] = p
 	for id in _node:
@@ -129,9 +135,9 @@ func _scatter() -> void:
 		if not clear: continue
 		hills.append(p)
 		_props.append([p, ("hill%d" if p.x < PASS else ("dune%d" if p.x < ASH else "crag%d")) % (r.randi() % 2), 1.0])
-		if hills.size() >= 22: break
+		if hills.size() >= 18: break
 	var feet := {}             # squares (24 wide) with a tree in them
-	for i in 3400:
+	for i in 2700:
 		var p := Vector2(r.randf_range(120, SHEET.x - 330), r.randf_range(215, 985))
 		if not _open(p) or taken.has(Vector2i(int(p.x / 12), int(p.y / 12))): continue
 		var sq := Vector2i(int(p.x / 24), int(p.y / 24))
@@ -144,7 +150,7 @@ func _scatter() -> void:
 		feet[sq] = p
 		var kinds := ["pine0", "pine0", "oak0", "oak1"] if p.x < PASS else (["autumn0", "autumn1", "autumn2", "pine0"] if p.x < ASH else ["dead0", "dead1", "dead0", "rocks1"])
 		_props.append([p, kinds[r.randi() % 4] if r.randf() > 0.06 else "rocks0", r.randf_range(0.85, 1.12)])
-		if _props.size() >= 330: break
+		if _props.size() >= 265: break
 	_props.sort_custom(func(a, b): return a[0].y < b[0].y)
 
 # clear of the sheet's painted mountains
@@ -154,7 +160,7 @@ func _open(p: Vector2) -> bool:
 
 # the sheet is as tall as the window under the top bar; on a much taller or wider window it is centred on the dark table
 func _fit() -> void:
-	var s := Vector2(clampf(size.x / SHEET.x, 1, 1.15), clampf((size.y - TOP) / (SHEET.y - TOP), 0.5, 1.15))
+	var s := Vector2(clampf(size.x / SHEET.x, SNUG, 1.15), clampf((size.y - TOP) / (SHEET.y - TOP), 0.5, 1.15))
 	var spare := Vector2(size.x - SHEET.x * s.x, size.y - TOP - (SHEET.y - TOP) * s.y) / 2
 	_xf = Transform2D(Vector2(s.x, 0), Vector2(0, s.y), Vector2(spare.x, TOP + spare.y - TOP * s.y))
 	queue_redraw()
@@ -192,7 +198,7 @@ func place_card(id: int, z: Vector2, room: Rect2, keep_off := Rect2()) -> Vector
 		var w := 0.0
 		if k == id: w = 100.0
 		elif _state[k] in ["next", "here"]: w = 40.0
-		elif _state[k] == "ahead": w = (4.0 + 6.0 / maxf(1.0, absf(_node[k].floor - _node[id].floor))) if on_way.has(k) else 5.0
+		elif _state[k] == "ahead": w = (4.0 + 10.0 / maxf(1.0, absf(_node[k].floor - _node[id].floor))) if on_way.has(k) else 5.0
 		else: w = 0.15
 		weights.append([stop_rect(k), w])
 	var by_it := PackedVector2Array()   # its own roads, a point every few steps
