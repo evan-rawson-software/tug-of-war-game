@@ -271,7 +271,7 @@ func _new_session() -> void:
 		if returns: _come_back.call_deferred(); return   # not let in yet: again
 		errors.append("failed: " + text); _finish("failed"))
 	session.hold_changed.connect(func():   # whoever is asked agrees after a while, sometimes only once the missing one is back
-		if session.held() and not session.i_agree(): create_timer(rng.randf() * 1.5).timeout.connect(func(): if session.held(): session.agree(true)))
+		if session.held() and not session.i_agree(): create_timer(rng.randf() * 1.5).timeout.connect(func(): if is_instance_valid(session) and session.held(): session.agree(true)))
 
 # --back: drops out without a word or with one, at a moment of its own, and comes back a little later as a game that has just been started
 var returns := 0
@@ -462,7 +462,7 @@ func _on_the_clock() -> void:
 	if "--slow" in args: OS.delay_msec(20 * k)
 
 func _process_battle() -> void:
-	if ctl == null or hanging: return
+	if ctl == null or hanging or session.over: return   # over: the host has finished the run and gone
 	if clock: _on_the_clock()
 	else:
 		if ctl.st.phase == "combat" and eyes.randf() < 0.1:   # votes at any moment, by key or button and by going round
