@@ -230,11 +230,12 @@ func start_run() -> bool:
 		coop = _resumed.coop
 		coop.names = names.duplicate()
 		save_id = _resumed.head.id
-		_resumed = {}
-		_tell_saved()
 	pv = names.map(func(_x): return 0)
 	speed_votes = names.map(func(_x): return 1)
 	_changed()
+	if not _resumed.is_empty():
+		_resumed = {}
+		_tell_saved()   # it lies there as it is
 	return true
 
 # ---------- saving (host) ----------

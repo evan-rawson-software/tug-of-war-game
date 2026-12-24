@@ -212,6 +212,7 @@ func _save_row(x: Dictionary, of := 1) -> Control:
 	else:
 		var d := Kit.btn("Delete")
 		d.name = "Delete"
+		d.custom_minimum_size.x = 190
 		Kit.two_tap(d, "Press again", func():
 			_saved_runs().remove(x.id)
 			main.overlays_close_modals()
@@ -368,7 +369,9 @@ func _room(col: VBoxContainer, s) -> void:
 			row.add_child(ln)
 			if i in away:
 				nm.modulate.a = 0.6
-				row.add_child(Kit.label("Waiting", "InkSmall"))
+				var wl := Kit.label("Waiting", "InkSmall", false, HORIZONTAL_ALIGNMENT_RIGHT)
+				wl.custom_minimum_size.x = 150
+				row.add_child(wl)
 				pv.add_child(row)
 				continue
 			var ready: bool = i == 0 or (i < s.lobby_ready.size() and bool(s.lobby_ready[i]))

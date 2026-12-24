@@ -34,6 +34,7 @@ use. `docs/screen-rules.md` still holds; this page is about the words themselves
 | gold | earned and spent in a battle | |
 | crowns | earned and spent on the map | |
 | round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button) |
+| saved run, resume | a co-op run on the host's computer, and going on with it (Evan's word) | load, rejoin |
 | deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
 | challenge | an event with a harder battle and a prize | dare, bargain, oath |
 | Forge, Camp, Challenge | the map's upgrade stop, rest stop and named challenge | Tempering Anvil, Vigil Fire, Proving Ground |

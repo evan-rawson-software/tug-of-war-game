@@ -26,6 +26,7 @@ func _init() -> void:
 
 func ok(cond: bool, what: String) -> void:
 	checks += 1
+	if OS.get_environment("TRACE") != "": print(Time.get_ticks_msec(), " ", what, " fps ", Engine.get_frames_per_second())
 	if not cond:
 		fails += 1
 		print("FAIL ", what)
@@ -40,10 +41,9 @@ func until(cond: Callable, sec := 8.0) -> bool:
 func shot(name: String) -> void:
 	if shots == "": return
 	RenderingServer.render_loop_enabled = true   # only for the picture: drawing without a graphics card holds the test up
-	for i in 300:
+	for i in 200:
 		await process_frame
-		if main.pictures.pending() == 0 and i > 20: break
-	await create_timer(0.9).timeout
+		if main.pictures.pending() == 0 and i > 4: break
 	if name == "1 saved":   # it is gone again by now
 		main._coop_saved(); await process_frame; await process_frame
 	await RenderingServer.frame_post_draw
@@ -165,6 +165,12 @@ func _go() -> void:
 	main.finish_standin(true)
 	ok(await until(func(): return main.screen_name == "offer"), "its rewards")
 	ok("at your last rewards" in leave_text(), "at the rewards: " + texts(main.top_overlay()))
+	main.overlays_close_all()
+	friends.Ana.leave()
+	ok(await until(func(): return main.coop.coop.away[2]) and not "Your team is gone" in texts(), "one of two friends left")
+	friends.Sam.leave()
+	ok(await until(func(): return "Your team is gone. Leave the run to resume it with them later." in texts()), "alone now, and told what to do: " + texts())
+	ok("at your last rewards" in leave_text(), "what the game picked for them isn't saved")
 	await out()
 	ok(friends.values().all(func(s): return s.over), "everyone is out")
 	ok(steam.load_file("run") == own, "your own run is untouched")

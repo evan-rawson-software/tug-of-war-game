@@ -797,7 +797,7 @@ func coop_leave() -> void:
 # a small word in the top bar each time the host's computer has saved the run
 func _coop_saved() -> void:
 	if battle_node != null or screen_name == "coop": return
-	var was := root.get_node_or_null("SavedNote")
+	var was := hud.get_node_or_null("SavedNote")
 	if was != null: was.free()
 	var l := Kit.label("Saved", "Sub")
 	l.name = "SavedNote"
@@ -805,8 +805,7 @@ func _coop_saved() -> void:
 	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	l.offset_right = -220; l.offset_left = -220; l.offset_top = 14; l.offset_bottom = 96
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	l.z_index = 200
-	root.add_child(l)
+	hud.add_child(l)
 	var tw := l.create_tween()
 	tw.tween_interval(1.8)
 	tw.tween_property(l, "modulate:a", 0.0, 0.4)
@@ -846,6 +845,9 @@ func _coop_drop() -> void:
 func _coop_view(v: Dictionary) -> void:
 	var first := run.is_empty()
 	var was = run.get("event")
+	var alone := func(c): return range(c.n).all(func(p): return p == c.me or c.away[p])
+	if not first and coop.would_resume() != "" and alone.call(v.coop) and not alone.call(run.coop):
+		toast("Your team is gone. Leave the run to resume it with them later.")
 	run = v
 	if first: _rerolls_known()
 	var c: Dictionary = v.coop

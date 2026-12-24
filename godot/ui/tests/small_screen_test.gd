@@ -227,3 +227,19 @@ func menus() -> void:
 	main.show_screen("history", {}, true); await look("run history")
 	main.screen.on_tab(1); await look("run history's totals")
 	main.show_screen("coop", {}, true); await look("co-op")
+	# with saved runs: four long names, all of it on the screen
+	var saves := preload("res://godot/net/coop_saves.gd").new(root.get_node("SteamService").save_dir.path_join("coop"))
+	var team := ["Evan", "Maximilian Longo", "WWWWWWWWWWWWWWWW", "Bartholomew Finn"]
+	var run := preload("res://godot/run/coop.gd").newCoop(5, team)
+	run.phase = "vote"
+	for id in ["a", "b", "c"]: saves.write(id, run, team.map(func(x): return {"name": x, "steam": 0, "key": x}), "enet", false, "")
+	for shown in ["co-op with saved runs", "saved runs", "resuming a run"]:
+		match shown:
+			"saved runs": main.screen._show_saves()
+			"resuming a run": main.coop_port = 27950 + OS.get_process_id() % 1000; main.screen._resume("a")
+			_: main.show_screen("coop", {}, true)
+		await look(shown)
+		for b in root.find_children("*", "Button", true, false) + root.find_children("*", "PanelContainer", true, false):
+			if b.is_visible_in_tree(): ok(root.get_visible_rect().grow(1).encloses(b.get_global_rect()), "%s, %s text: %s is all on the screen (%s)" % [shown, size, b.name, b.get_global_rect()])
+	main.coop_leave(); await frames()
+	for id in ["a", "b", "c"]: saves.remove(id)

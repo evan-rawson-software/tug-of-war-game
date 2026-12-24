@@ -247,6 +247,7 @@ func rename_host(n: String) -> void:
 # the run starts: nobody else can join; returns the players' names
 func start() -> Array:
 	started = true
+	saved = {}   # its seats are taken; a room that opens again later is one for a new run
 	players = players.filter(func(x): return is_same(x, players[0]) or not x.gone)
 	for i in range(1, players.size()):
 		_send(players[i].peer, {"t": "welcome", "p": i})
