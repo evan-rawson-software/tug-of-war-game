@@ -22,7 +22,7 @@ const LANDING := {"archer": ["arrowhit", 1.0], "siege": ["crash", 1.0]}
 const ABILITY := {
 	"howl": ["howl", 1.0], "quake": ["quake", 0.7], "trample": ["quake", 0.7], "stomp": ["quake", 1.0], "dig": ["quake", 0.5], "surface": ["quake", 0.8],
 	"challenge": ["shield", 1.0], "bristle": ["shield", 0.6], "lure": ["shield", 0.8], "consecrate": ["bless", 1.0], "charged": ["bless", 0.6],
-	"charge": ["charge", 1.0], "lance": ["charge", 1.0], "cinder": ["blast", 0.9], "meltdown": ["blast", 1.0],
+	"snap": ["snap", 1.0], "charge": ["charge", 1.0], "hook": ["chain", 1.0], "cinder": ["blast", 0.9], "meltdown": ["blast", 1.0],
 	"wake": ["quake", 1.0], "tremor": ["quake", 1.0], "song": ["bless", 0.5],
 	"grave": ["bones", 0.9], "reassemble": ["bones", 1.0], "dive": ["dive", 1.0], "gdive": ["dive", 1.0],
 }

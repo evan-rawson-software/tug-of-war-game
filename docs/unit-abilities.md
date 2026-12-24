@@ -16,7 +16,10 @@ Reworked abilities (these seven also get a body move in Blender; play it on unit
 - 'breach'     Dawn Cannon breach shot at the tower. pos/lat = cannon, b = point at the enemy tower. t 0.45
 Kept abilities (effect only, the unit plays its normal attack):
 - 'charge'   Thunder Rider first hit (stun). pos/lat = rider, b = target. t 0.3
-- 'lance'    Fallen Lancer charge hit (first hit, or Second charge). pos/lat = lancer, b = target. t 0.35
+- 'hook'     Fallen Lancer throws his chain (Chain hook). pos/lat = lancer, b = target, to = the target's id, air = seconds until the hook
+  bites. t = the throw and the pull (CFG.hookAir + hookTime) and a moment more. The chain is drawn from him to the target as they are now
+  (battle_abilities.gd `_chain`): pale steel links with a dark edge, no team's colour, in both colour sets
+- 'hooked'   the one he dragged in lands in front of him. pos/lat = it, b = where the chain caught it. t 0.4
 - 'spray'    Firebrand flame burst. pos/lat = Firebrand, b = main target, r = its range. t 0.3
 - 'quake'    Earthshaker hit. pos/lat = target, r = quake radius. t 0.5
 - 'pierce'   Stormbow/any piercing shot passing through. pos/lat = first target, b = enemy behind. t 0.2
@@ -51,8 +54,17 @@ The commanders' own (Evan, 2026-12-23: "Build all 4"; bodies marked * play their
 - 'wake'*     a Stone Titan steps out of the Cradle. pos/lat = it, n = which Titan this is, from 1 (u.nth too: each is drawn 5% bigger, up
   to 20%). Dust, flying stone, a crater, and the picture shakes a little (never with Calm effects). t 0.9
 - 'tremor'    Last tremor: a Titan fell and stuns the enemies round it. pos/lat = it, r. t 0.7
+The Shade Imp's (Evan, 2026-12-23: "The hook and imp snares"; bodies marked * play their `ability` move):
+- 'snare'*    an Imp lays a snare where it stands. pos/lat = the Imp. t 0.35
+- 'snap'      a snare shuts on an enemy, one entry for each it catches. pos/lat = the enemy, on = its id, b = where the snare lay, id = the Imp
+  that laid it (it may be dead). t = how long it holds (0.35 for one it hurts but can't hold)
 'harpoon' and 'breach' also have air = how long that shot flies.
 The other fx kinds: 'shot', 'tshot', 'zap', 'bolt', 'burst'.
+
+## Snares
+st.snares, oldest first, each `{by: the Imp, owner, foe: the team that can step in, pos, lat, dmg, wide}`. They stay from round to round and
+while you build, until one is sprung or its owner lays one over `CFG.snareMax`. `godot/battle/battle_snares.gd` draws them: iron jaws lying open
+round a plate in the side's colour (yours round, the enemy's a cross), shut round whoever is caught. They are not on the minimap.
 
 ## Shots
 Since 2026-12-23 a shot does nothing until it strikes, and events that come with the hit ('pierce', 'grave', 'zap', 'fling' and so on) come then.
@@ -66,11 +78,11 @@ Since 2026-12-23 a shot does nothing until it strikes, and events that come with
 - u.weakT > 0     Runecaster Rune of Weakness: purple rune glyph over it
 - u.burnT > 0     Burn: small flames on it
 - u.slowT > 0     slowed (Rimefiend Ice spikes, Quake, etc.): frost crust / pale blue tint
+- u.dragT > 0    a Fallen Lancer's chain (u.dragBy) is after it; u.dragOn: it is on the hook and being dragged, and can do nothing
 - u.dugT > 0      a Burrowback underground: no body, only moving earth; nothing can hit or aim at it
 - u.melt          a Furnace Golem in Meltdown: glowing and smoking until it dies
 - u.lockN         a Coldsteel Sentry's lock, 0 .. 10: teal glow growing
 - u.reborn        a Cobblekin that rose: drawn 15% bigger
-- u.hexT > 0      Shade Imp Hex: violet hex glyph
 - u.stunT > 0     stunned: circling stars
 - u.frozenT > 0   frozen: the unit holds its pose under an icy tint
 - u.tauntT > 0    challenged by a Winterguard Knight: small shield icon over it (u.tauntBy = the Knight)
