@@ -3664,7 +3664,8 @@ static func roadPower(st: Dictionary, team: int, but = null) -> Array:
 #           He chooses as the round ends, before you do, so his roads are on show while you pick yours
 #   match   the test player's, and for a co-op player who left: shares his army out as the enemy has
 #   even, one   half on each, all on one: to compare with (smart_bot.gd, `road`)
-# Fought on 389 mid-run bosses saved from runs, a test player who matches wins 86%, one who splits evenly 80%, one who sends all down one road 52%
+# 399 mid-run bosses saved from runs (2026-12-24): a test player who matches him wins 72%, one who splits evenly 73%, one who sends all
+# down one road 42%; without the split 71%
 static func pickRoads(st: Dictionary, si: int, plan: String) -> void:
 	var side: SideState = st.sides[si]
 	var foe := roadPower(st, 1 - side.team)

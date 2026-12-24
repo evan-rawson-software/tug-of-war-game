@@ -88,8 +88,9 @@ A tenth, Crumbling Walls (both towers start with 50% of their life), is built bu
 
 - A chasm splits the lane into the High Road (top of the screen in the usual view) and the Low Road. Nothing crosses it, no shot and no flyer; the towers at the ends reach both roads.
 - Each building that sends units has a road (`Building.strip`). Changing it is free, as often as you like, in the build phase; units already out stay on theirs. A new building goes to the road with fewer of yours unless you pick.
-- The Iron Regent sends two thirds of his army down the road you guard least and looks again every second round (`v.share`, `v.hold`). He picks as the round ends, before you do, and the counts beside the twist's name show both sides' buildings on each road.
+- The Iron Regent sends two thirds of his army down the road you guard least and looks again every second round (`v.share`, `v.hold`), and earns 5 more gold a round there (`v.income`), because without it the split made him easier: 87% won against 79%. He picks as the round ends, before you do, and the counts beside the twist's name show both sides' buildings on each road.
 - In co-op there are two roads for any team size, both open to everyone.
+- Measured on 399 mid-run bosses saved from runs on the 13-stop map: 71% won without the split; with it 72% for a test player who shares his buildings out as the boss does, 73% for one who splits them evenly, 42% for one who sends all down one road. Fights last 12 rounds, not 14, and your tower comes through almost untouched in 37% of them, not 58%.
 - In code: `Sim.riven`, `setLane`, `pickRoads`; the split itself is `st.strips` (`stripAt`). `sims.gd road=one` (or `even`) makes the test player choose otherwise.
 
 - `godot/sim/twists.gd` deals them: never two alike on one floor or one after the other on a road, and with random numbers of its own, so the rest of a seed's run is the same with or without them. A stop's twist is `node.enemy.modifier`; `Run.twist(node)` gives its name and text.
