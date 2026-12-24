@@ -5,7 +5,10 @@
 #          (godot/net/steam_transport.gd), never its overlay (godot/net/steam_friends.gd).
 #   Direct IP: the host's copy listens on this network; the others type its address (godot/net/enet_transport.gd).
 # The host's copy runs the game for everyone; the run starts when the host presses Start with 2 to 4 players in and
-# every guest ready. data: {error} after a failure, {steam_lobby} to join a Steam lobby (an invite).
+# every guest ready.
+# Saved runs (Evan, 2026-12-24: "Allow coop games to be saved and resumed at a later date with the same people"): the newest one stands on top with
+# its Resume, the others behind "Saved runs". Resume opens a room as Host does, with the run's players in their seats: it starts when all are back.
+# data: {error} after a failure, {steam_lobby} to join a Steam lobby (an invite).
 extends "res://godot/ui/core/screen.gd"
 
 const Room := preload("res://godot/net/net_room.gd")
@@ -16,6 +19,9 @@ const Coop := preload("res://godot/run/coop.gd")
 const CUI := preload("res://godot/ui/core/commander_ui.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
+const Saves := preload("res://godot/net/coop_saves.gd")
+const NO_RESUME := {Saves.DAMAGED: "This save is damaged.", Saves.NEWER: "Saved by a newer version of the game. Update to resume it.",
+	Saves.OLDER: "Saved by an older version of the game. It can't be resumed."}
 
 var _first: Control
 var _name: LineEdit
@@ -106,6 +112,12 @@ func _menu(col: VBoxContainer) -> void:
 	_name.text_changed.connect(func(t): GameSettings.coop.name = t.strip_edges().substr(0, 16))
 	nh.add_child(_name)
 	col.add_child(centered(Kit.panel("Shade", nh)))
+	var saved := _saved_runs().list(SteamService.get_player_id())
+	if not saved.is_empty():
+		var top := Kit.panel("Parchment", _save_row(saved[0], saved.size()))
+		top.name = "Saved"
+		top.custom_minimum_size = Vector2(1436, 0)
+		col.add_child(centered(top))
 	var two := Kit.hbox(36)
 	two.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(two)
@@ -170,6 +182,65 @@ func _menu(col: VBoxContainer) -> void:
 		col.add_child(_error_line(_error))
 	_first = hf if steam_ok else hl
 	_bar = action_bar([Kit.btn("Back", "", func(): main.show_screen("title"), "back")])
+
+# ---------- saved runs ----------
+func _saved_runs() -> Saves: return Saves.new(SteamService.save_dir.path_join("coop"))
+
+# one saved run: your friends in it, how far it got, and what to do with it. of: how many there are, when this row stands for all of them
+func _save_row(x: Dictionary, of := 1) -> Control:
+	var h := Kit.hbox(22)
+	var who := HFlowContainer.new()
+	who.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	who.add_theme_constant_override("h_separation", 22)
+	h.add_child(who)
+	if x.why == Saves.OK:
+		for i in range(1, x.head.players.size()):
+			who.add_child(Kit.hbox(8, [TeamStrip.Ring.new(Coop.color(i), 32), Kit.label(x.head.players[i].name, "InkHeading")]))
+		h.add_child(_progress(x.head))
+	else: who.add_child(Kit.label(NO_RESUME[x.why], "Ink"))
+	var at := Time.get_date_dict_from_unix_time(int(x.when) + int(Time.get_time_zone_from_system().bias) * 60)
+	h.add_child(Kit.label("%s %d" % [["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][at.month - 1], at.day], "Ink"))
+	if x.why == Saves.OK:
+		var r := Kit.btn("Resume", "gold", _resume.bind(x.id))
+		r.name = "Resume"
+		r.custom_minimum_size = Vector2(200, 64)
+		h.add_child(r)
+	if of > 1:
+		var all := Kit.btn("Saved runs (%d)" % of, "", _show_saves)
+		all.name = "AllSaves"
+		h.add_child(all)
+	else:
+		var d := Kit.btn("Delete")
+		d.name = "Delete"
+		Kit.two_tap(d, "Press again", func():
+			_saved_runs().remove(x.id)
+			main.overlays_close_modals()
+			_build()
+			main.focus_default())
+		h.add_child(d)
+	for c in h.get_children(): c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	return h
+
+# how far a saved run got: its floor and its lives
+func _progress(head: Dictionary) -> Control:
+	var h := Kit.hbox(18, [Kit.label("Floor %d of %d" % [head.floor, head.floors], "InkBold")])
+	var hearts := Kit.hbox(2)
+	for i in int(Run.CFG().lives): hearts.add_child(Kit.icon(Icons.run_icon("heart" if i < head.lives else "heart_lost", 96), 34))
+	h.add_child(hearts)
+	return h
+
+func _show_saves() -> void:
+	var v := Kit.vbox(14)
+	for x in _saved_runs().list(SteamService.get_player_id()): v.add_child(_save_row(x))
+	main.modal("Saved runs", v, 1500, 560)
+
+func _resume(id: String) -> void:
+	_save_name()
+	main.overlays_close_modals()
+	var why: String = _saved_runs().open(id).why
+	_error = NO_RESUME.get(why, "")
+	if why == Saves.OK: main.coop_open().host_saved(_player_name(), id, main.coop_port)
+	_build()
 
 # a button for each room a friend is in
 func _fill_rooms() -> void:
@@ -257,7 +328,9 @@ func _room(col: VBoxContainer, s) -> void:
 	var steam: bool = s.kind == "steam"
 	var names: Array = s.names
 	var opening: bool = host and s.code == "" or (not host and names.is_empty())
-	col.add_child(Kit.ribbon("Online Co-op", "", "red"))
+	var saved: Dictionary = s.room.saved   # the run this room goes on with; empty for a new one
+	var away: Array = range(names.size()).filter(func(i): return not saved.is_empty() and not s.room.here[i])   # who isn't back yet
+	col.add_child(Kit.ribbon("Online Co-op" if saved.is_empty() else "Resume run", "", "red"))
 	# the code to share, or what is awaited: one height for both, so nothing moves when it changes
 	var cv := Kit.vbox(4)
 	cv.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -293,12 +366,18 @@ func _room(col: VBoxContainer, s) -> void:
 			var ln := Kit.label(CUI.short(led), "Ink")
 			ln.custom_minimum_size.x = 150
 			row.add_child(ln)
+			if i in away:
+				nm.modulate.a = 0.6
+				row.add_child(Kit.label("Waiting", "InkSmall"))
+				pv.add_child(row)
+				continue
 			var ready: bool = i == 0 or (i < s.lobby_ready.size() and bool(s.lobby_ready[i]))
 			var rl := Kit.label("Ready" if ready else "Not ready", "InkBold")
 			rl.add_theme_color_override("font_color", Color("#2f6b2a") if ready else Pal.INK_RED)
 			rl.custom_minimum_size.x = 150
 			rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			row.add_child(rl)
+		elif not saved.is_empty(): break
 		else:
 			row.add_child(TeamStrip.Ring.new(Color(0.55, 0.5, 0.45, 0.6), 40))
 			row.add_child(Kit.label("Open", "InkSmall"))
@@ -307,7 +386,12 @@ func _room(col: VBoxContainer, s) -> void:
 	pp.custom_minimum_size = Vector2(1100, 0)
 	pp.name = "Players"
 	col.add_child(centered(pp))
-	if not opening: col.add_child(centered(_leaders(s)))
+	if not saved.is_empty():
+		var far := Kit.panel("Parchment", centered(_progress(saved)))
+		far.name = "Progress"
+		far.custom_minimum_size = Vector2(1100, 0)
+		col.add_child(centered(far))
+	elif not opening: col.add_child(centered(_leaders(s)))
 	if _error != "":
 		col.add_child(_error_line(_error))
 	var buttons := []
@@ -319,7 +403,7 @@ func _room(col: VBoxContainer, s) -> void:
 			buttons.append(inv)
 		var n := names.size()
 		var all_ready: bool = n >= 2 and s.can_start()
-		var go := Kit.btn("Start run" if all_ready else ("Waiting for players" if n < 2 else "Waiting for ready"), "gold", _start, "main")
+		var go := Kit.btn(("Start run" if saved.is_empty() else "Resume run") if all_ready else ("Waiting for %s" % (names[away[0]] if away.size() == 1 else "%d players" % away.size())) if away.size() else ("Waiting for players" if n < 2 else "Waiting for ready"), "gold", _start, "main")
 		go.name = "StartRun"
 		go.disabled = not all_ready
 		go.custom_minimum_size = Vector2(520, 76)
@@ -383,6 +467,9 @@ func _fill_invites() -> void:
 	var s = _session()
 	if s == null or not is_instance_valid(_invites) or not _invites.is_inside_tree(): return
 	var there: Array = _friends.playing.filter(func(f): return f.lobby == 0 or f.lobby != s.steam_lobby())
+	# a saved run's friends first
+	var team: Array = s.room.saved.get("players", []).map(func(x): return x.steam)
+	there = there.filter(func(f): return f.id in team) + there.filter(func(f): return not f.id in team)
 	_refill(_invites, there.map(func(f):
 		var row := Kit.hbox(16)
 		var n := Kit.label(f.name, "InkHeading")

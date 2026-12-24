@@ -8,6 +8,9 @@ extends Control
 const Kit := preload("res://godot/ui/core/kit.gd")
 const Run := preload("res://godot/run/run.gd")
 
+const WHERE := {"battle": "You'll resume on the map, before this battle.", "stop": "You'll resume on the map, before this stop.",
+	"rewards": "You'll resume at your last rewards."}
+
 var main: Node
 var _first: Button
 var _frame: PanelContainer
@@ -93,11 +96,17 @@ func _confirm_leave() -> void:
 	var v := _body
 	v.add_child(Kit.label("Leave the run?", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	var host: bool = main.coop.is_host
-	var l := Kit.label("You're the host, so this ends the run for everyone." if host else "You can't rejoin.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
+	# what is saved, and where the team would go on (coop_session.gd would_resume)
+	var at: String = main.coop.would_resume()
+	var says := ""
+	if host: says = "You're the host, so this ends the run for everyone. Nothing is saved yet." if at == "" else "You're the host, so everyone leaves. The run is saved."
+	else: says = "You can't rejoin." if at == "" else "You can come back when %s resumes the run." % main.run.coop.names[0]
+	if host and WHERE.has(at): says += " " + WHERE[at]
+	var l := Kit.label(says, "Sub", true, HORIZONTAL_ALIGNMENT_CENTER)
 	l.custom_minimum_size.x = 520
 	v.add_child(l)
 	_first = Kit.btn("Stay", "title_gold", _menu, "back")
-	var go := Kit.btn("End the run" if host else "Leave", "red", func(): close(); main.coop_leave())
+	var go := Kit.btn("End the run" if host and at == "" else "Leave", "red", func(): close(); main.coop_leave())
 	go.name = "ConfirmLeave"
 	for b in [_first, go]:
 		b.custom_minimum_size = Vector2(520, 76)

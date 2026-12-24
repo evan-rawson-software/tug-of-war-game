@@ -6,7 +6,7 @@
 # recorded from battles. Run history (chronicle.gd) watches the run.
 # Co-op (godot/net/coop_session.gd): `coop` is the room this copy is in. Then `run` is
 # this player's view of the co-op run (their own run with the shared map, lives and tower, and the team under run.coop),
-# every action goes to the host through run_act(), nothing is saved, Echoes stay off, the map's Travel is a vote, and
+# every action goes to the host through run_act(), the host's copy saves the run after every stop, Echoes stay off, the map's Travel is a vote, and
 # battles start when the host says so (everyone on their own battle screen, kept in step by the session).
 extends Node
 
@@ -491,7 +491,7 @@ func pool_title(p = null) -> String:
 
 # ---------- the run: saving ----------
 func save_run() -> void:
-	if run.is_empty() or coop != null: return   # a co-op run lives on the host's copy and is never saved
+	if run.is_empty() or coop != null: return   # a co-op run lives on the host's copy, which saves it (coop_session.gd)
 	if run.phase == "over":
 		SteamService.delete_file("run")
 		return
@@ -784,6 +784,8 @@ func coop_open() -> CoopSession:
 	coop.battle_started.connect(_coop_battle)
 	coop.ended.connect(_coop_ended)
 	coop.failed.connect(_coop_failed)
+	coop.saved.connect(_coop_saved)
+	coop.save_failed.connect(func(): toast("The run couldn't be saved.", "bad"))
 	run = {}
 	return coop
 
@@ -791,6 +793,24 @@ func coop_open() -> CoopSession:
 func coop_leave() -> void:
 	if coop != null:
 		coop.leave()
+
+# a small word in the top bar each time the host's computer has saved the run
+func _coop_saved() -> void:
+	if battle_node != null or screen_name == "coop": return
+	var was := root.get_node_or_null("SavedNote")
+	if was != null: was.free()
+	var l := Kit.label("Saved", "Sub")
+	l.name = "SavedNote"
+	l.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	l.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	l.offset_right = -220; l.offset_left = -220; l.offset_top = 14; l.offset_bottom = 96
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	l.z_index = 200
+	root.add_child(l)
+	var tw := l.create_tween()
+	tw.tween_interval(1.8)
+	tw.tween_property(l, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(l.queue_free)
 
 func _coop_failed(text: String) -> void:
 	_coop_drop()

@@ -84,6 +84,7 @@ func host_room(name: String, t) -> void:
 	if not saved.is_empty():
 		players[0].leader = _led(0)
 		for i in range(1, saved.players.size()): players.append(_empty_seat(i))
+	here = players.map(func(x): return not x.gone)
 	t.opened.connect(_on_opened)
 	t.peer_joined.connect(_on_join)
 	t.peer_left.connect(_on_left)
