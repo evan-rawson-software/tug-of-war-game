@@ -326,7 +326,7 @@ static func describeRelic(id) -> String:
 		return ""
 	if r.get("rule"):
 		return r.name + ": " + r.text
-	return r.name + ": counts as one more " + r.tag + " building."
+	return r.name + ": counts as 1 " + r.tag + " building."
 
 static func priceOf(id) -> float:
 	return float(CFG().price[BASE(id).rarity])
@@ -871,7 +871,7 @@ static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 			var e = addToPool(run, p.id, p.get("roll"), out)
 			if e == null: return false
 			e.faction = p.faction; e.element = p.element; e.head = int(p.head)
-			log_(run, "Won " + BASE(p.id).name + " with a dare.")
+			log_(run, "Won " + BASE(p.id).name + " from an event.")
 		o.prize = null
 		return true
 	if o.get("prize") != null:
@@ -1319,7 +1319,7 @@ static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 	elif it.kind == "tower":
 		run.tower[it.id] += it.amount
 		run.tower.bought += 1
-		log_(run, "Strengthened your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
+		log_(run, "Upgraded your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
 	elif it.kind == "slot": # one more place in the deck; the next market asks more for its own
 		run.slots = int(run.slots) + 1
 		log_(run, "Your deck holds %d buildings now." % deckSize(run))
@@ -1540,7 +1540,7 @@ static func _strike(run: Dictionary, ev: Dictionary, choice: Dictionary) -> bool
 			n.enemy.modifier = mod
 		_spoils(run)
 	run.dare = dare
-	log_(run, "Took a dare: " + ev.title + ".")
+	log_(run, "Accepted " + ev.title + ".")
 	return true
 
 static func upgradeNode(run: Dictionary, key) -> bool:

@@ -47,14 +47,14 @@ func words(c: Node) -> Array: return nodes(c).filter(func(n): return n is Label)
 
 # ---------- the tooltip ----------
 func _tips() -> void:
-	ok(Tip.line(A, ["Fire"]) == "Aether: strong against every element (+10% damage), counts as Fire", Tip.line(A, ["Fire"]))
+	ok(Tip.line(A, ["Fire"]) == "Aether: strong against all elements (+10% damage), counts as Fire", Tip.line(A, ["Fire"]))
 	ok(Tip.line(A, ["Fire", "Frost"]).ends_with("counts as Fire and Frost") and Tip.line(A, ["Fire", "Frost", "Light"]).ends_with("counts as Fire, Frost and Light"), "ties")
 	ok(Tip.line(A, []).ends_with("counts as your highest element") and Tip.line(A).ends_with("counts as your highest element"), "no other element, and no run")
 	# drawn: what the icon said before, then two lines, with the icons of what it counts for
-	for x in [[["Fire"], ["Aether", "Strong against every element", "+10% damage", "Counts as", "Fire"], 1],
-			[["Fire", "Frost"], ["Aether", "Strong against every element", "+10% damage", "Counts as", "Fire", "and", "Frost"], 2],
-			[GD.ELEMENTS, ["Aether", "Strong against every element", "+10% damage", "Counts as"], 6],
-			[[], ["Aether", "Strong against every element", "+10% damage", "Counts as", "your highest element"], 0]]:
+	for x in [[["Fire"], ["Aether", "Strong against all elements", "+10% damage", "Counts as", "Fire"], 1],
+			[["Fire", "Frost"], ["Aether", "Strong against all elements", "+10% damage", "Counts as", "Fire", "and", "Frost"], 2],
+			[GD.ELEMENTS, ["Aether", "Strong against all elements", "+10% damage", "Counts as"], 6],
+			[[], ["Aether", "Strong against all elements", "+10% damage", "Counts as", "your highest element"], 0]]:
 		var v: Control = Tip.view(Tip.line(A, x[0]))
 		ok(v != null and words(v) == x[1] and nodes(v).filter(func(n): return n is TextureRect).size() == x[2], "drawn for %s: %s" % [x[0], words(v)])
 		v.free()

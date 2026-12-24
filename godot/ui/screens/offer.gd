@@ -45,7 +45,7 @@ func enter(_d := {}) -> void:
 			var r = Run.RELIC(id)
 			_items.append({"name": r.name, "icon": Icons.relic(id, 192), "rarity_col": Color("#7E5BC2"), "brings": TagCounts.relic_brings(run, id),
 				"detail": _relic_detail.bind(id), "actions": func(): return [_take_btn("Take", func(): _pick("relic", i))]})
-		col.add_child(_heading("Take two relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take one relic"))
+		col.add_child(_heading("Take 2 relics" if int(Sim.orf(o.get("relicPicks"), 1.0)) > 1 else "Take 1 relic"))
 		shelf = Shelf.new()
 		shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200})
 		col.add_child(centered(shelf))
@@ -64,7 +64,7 @@ func enter(_d := {}) -> void:
 		var brings := TagCounts.brings(run, d)
 		_items.append({"def": d, "brings": brings, "detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(), "level": main.starts_at(), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_building(i))]})
-	col.add_child(_heading("Take one building"))
+	col.add_child(_heading("Take 1 building"))
 	shelf = Shelf.new()
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": 200, "columns": mini(_items.size(), 5)})
 	shelf.set_meta("tut", "rewardCards")
@@ -91,7 +91,7 @@ func _prize(col: VBoxContainer, o: Dictionary) -> void:
 		_items.append({"def": d, "brings": brings, "foot": "Lv %d" % main.starts_at(p) if int(p.head) else "",
 			"detail": func(): return Kit.sheet(d, {"picture": main.pictures.picture(d), "brings": brings, "title": main.pool_title(p), "level": main.starts_at(p), "gold": true}),
 			"actions": func(): return [_take_btn(_take_word(), func(): _take_prize(i))]})
-	col.add_child(_heading("Copy one of your buildings" if o.dare == "duel" else "Take a Gold building"))
+	col.add_child(_heading("Copy 1 of your buildings" if o.dare == "duel" else "Take a Gold building"))
 	shelf = Shelf.new()
 	var w := 196 if n <= 5 else 150
 	shelf.setup(_items, {"inspector": _box, "sel": 0, "width": w, "columns": mini(n, 5 if n <= 5 else 7), "gap": 22 if n <= 5 else 18})

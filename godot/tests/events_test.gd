@@ -417,9 +417,9 @@ func _proving() -> bool:
 
 func _texts() -> bool:
 	var C := Run.CFG()
-	for x in [["gauntlet", "take %d relics" % int(C.gauntletRelics)], ["oath", "%d buildings" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)]]:
+	for x in [["gauntlet", "%d relics" % int(C.gauntletRelics)], ["oath", "those %d" % int(C.oathKeep)], ["headsman", "round %d" % int(GD.CFG.headsmanRound)], ["hourglass", "%d crowns" % int(C.hourglassCrowns)], ["hourglass", "%d rounds" % int(C.hourglassRounds)]]:
 		var e: Dictionary = Run.EVENT(x[0])
 		ok(x[1] in e.gain + e.cost, "%s says %s" % x)
-	ok(int(C.hourglassRounds) == 12 and C.upgradeRanks >= 1, "a twelfth, a better colour")
+	ok(C.upgradeRanks >= 1 and "better stats" in Run.EVENT("oath").gain, "a better roll")
 	for e in GD.RUN.EVENTS: ok(C.eventWeights.has(e.id) and Icons.RULE_ICON.has(e.id) and e.text != "", "a weight, a mark and a line for " + e.name)
 	return true

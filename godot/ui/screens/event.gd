@@ -53,7 +53,7 @@ func enter(d := {}) -> void:
 	var items := []
 	for k in _keys:
 		items.append({"def": Run.defFor(Run.entry(run, k))})
-	col.add_child(section("Change one building's faction or element"))
+	col.add_child(section("Change 1 building's faction or element"))
 	_shelf = Shelf.new()
 	_shelf.setup(items, {"sel": _keys.find(pick.key), "columns": mini(7, items.size()), "width": 150, "gap": 18})
 	_shelf.chosen.connect(func(i): _set_pick({"key": _keys[i], "axis": null, "tag": null}))
@@ -68,7 +68,8 @@ func enter(d := {}) -> void:
 func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 	var e: Dictionary = Run.EVENT(ev.id)
 	var v := Kit.vbox(12)
-	for x in [["+", e.gain, Pal.GOOD], ["−", e.cost, Pal.BAD]]:
+	v.add_child(Kit.label("Your next battle", "Sub"))
+	for x in [["−", e.cost, Pal.BAD], ["+", e.gain, Pal.GOOD]]:
 		var sign := Kit.label(x[0], "Heading")
 		sign.add_theme_font_size_override("font_size", 44)
 		sign.add_theme_color_override("font_color", x[2])
@@ -76,7 +77,7 @@ func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 		v.add_child(Kit.hbox(12, [sign, Kit.label(x[1], "Subhead")]))
 	if e.get("team", false):
 		v.add_child(Kit.spacer(0, 4))
-		v.add_child(Kit.label("All of you must accept", "Sub"))
+		v.add_child(Kit.label("Everyone must accept", "Sub"))
 	if ev.id == "oath": return _oath(col, ev, v)
 	col.offset_right = -40   # no inspector here: the terms stand in the middle
 	col.offset_top = maxf(col.offset_top, under_strip())
@@ -116,7 +117,7 @@ func _mark() -> void:
 	for i in _keys.size(): _shelf.tile(i).set_added(_sworn.has(_keys[i]))
 	_count.text = "%d / %d" % [_sworn.size(), int(Run.CFG().oathKeep)]
 	_ok.disabled = not Run.oathOk(main.run, _sworn)
-	_ok.tooltip_text = "One of them must send units." if _ok.disabled and _sworn.size() == int(Run.CFG().oathKeep) else ""
+	_ok.tooltip_text = "At least 1 must spawn units." if _ok.disabled and _sworn.size() == int(Run.CFG().oathKeep) else ""
 
 func _set_pick(np: Dictionary) -> void:
 	pick = np
@@ -190,7 +191,7 @@ func _fill_side() -> void:
 			var fixed: bool = axis == "element" and Sim.sings(d)
 			b.disabled = t == p[axis] or fixed     # what it already is
 			b.name = "Tag_" + t
-			if fixed: b.tooltip_text = "The Spire always has your tower's element."
+			if fixed: b.tooltip_text = "Always has your tower's element."
 			elif axis == "element": Kit.ElementTip.put(b, t)
 			# what the change brings its count to, as on a card; the one it has now falls once you choose another
 			if t == GD.AETHER: _count_aether(b, (pick.tag if pick.axis == "element" else null))
