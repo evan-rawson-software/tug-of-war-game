@@ -96,14 +96,14 @@
 - **What the readers said:** both first saw the card without the line and couldn't say what the gold number gives. Both then saw it with the line and said to keep it. One of them otherwise skips text.
 - **What it costs:** one or two more lines on a panel that is already the wordiest in the game.
 - **How to test it:** ask a friend who has never played what "Fire 1 → 2" gives them, before and after.
-- It isn't in the game. A trial version made picture 2.
+- It is in the game since the same day (Evan: "Add the bonus line").
 
 ## Smaller design notes
 - **The last camp offers "Get 1 life back"**, though losing the next fight ends the run whatever your lives. It's a wasted choice for anyone who takes it.
 - **A tower level's extra health is worth nothing.** It doesn't heal, and nothing in a battle does. Only the damage and the picks count.
 - **Weary Champions (tier 4) can be dodged:** swap out the building that has to rest, and nobody rests.
 - **A second copy of a building doesn't raise its counts,** and no screen says so.
-- **The prize on an elite's pop-up is one of three relics to pick from,** not an extra. Its text describes the enemy, so "Its melee units can hit flyers" doesn't sound like a prize.
+- **The prize on an elite's pop-up is one of three relics to pick from,** not an extra. Its text describes the enemy, so "Its melee units can hit flyers" doesn't sound like a prize. (Changed the same day: the pop-up says "Elite" and "Win: pick 1 of 3 relics", Evan: "Yes, add it", and the relic is headed "On offer".)
 - **The last boss's pop-up has up to five rules,** and in battle none of them has a mark, though twists do.
 - **"Buy units first"** in the starting shop, where everything for sale is a building.
 - **Crowns pile up** on maps with no early market.
