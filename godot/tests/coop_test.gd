@@ -275,6 +275,7 @@ func _sizes() -> void:
 	var base: float = GD.CFG.towerHp
 	var solo := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"player": {"towerHp": 400}})
 	ok(solo.laneHalf == GD.CFG.laneHalf and solo.laneLen == GD.CFG.laneLen and solo.sides[0].towerMaxHp == base + 400 and solo.sides[0].towerBase == base, "solo's lane and tower stay as they are")
+	ok(solo.sides[1].edge == 1.0, "solo's enemy is as strong as ever")
 	var was: Dictionary = solo
 	for n in [2, 3, 4]:
 		# a market's life, a commander's and an upgrade's come on top once, not once a player
@@ -284,6 +285,13 @@ func _sizes() -> void:
 		var t: Sim.SideState = st.sides[0]
 		ok(t.towerBase == base * n and t.towerHp == base * n + 400 and t.towerMaxHp == t.towerHp, "%d players: the tower begins with %s life" % [n, t.towerHp])
 		ok(st.sides[1].towerMaxHp == st.sides[1].towerBase + 300, "%d players: the enemy's tower with %s" % [n, st.sides[1].towerMaxHp])
+		var more: float = 1 + float(GD.COOP_CFG.foeStats[n - 1])
+		ok(range(st.sides.size()).all(func(i): return st.sides[i].edge == (more if i % 2 else 1.0)), "%d players: only the enemy's units are %s times as strong" % [n, more])
+		var other := Sim.newBattle(["h_fire"], Sim.rollEnemy(1), {"coop": extra})   # its own battle: these units would be in the way below
+		for i in 2:
+			var one = Sim.summon(solo, i, "skeleton", 50.0)
+			var two = Sim.summon(other, i, "skeleton", 50.0)
+			ok(is_equal_approx(two.maxHp, one.maxHp * other.sides[i].edge) and is_equal_approx(two.dmg, one.dmg * other.sides[i].edge), "%d players: a summoned unit too, side %d" % [n, i])
 		t.gold = 1000.0
 		ok(Sim.upgradeTower(st, 0) and t.towerMaxHp == base * n + 400 + GD.CFG.towerUpHp, "%d players: an upgrade adds what it adds in solo" % n)
 		ok(Tower.level_of(t) == 2, "%d players: only what was bought shows on the tower" % n)
