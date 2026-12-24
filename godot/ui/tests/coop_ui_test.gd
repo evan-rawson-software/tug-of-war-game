@@ -146,6 +146,8 @@ func _together(how: String, port: int) -> int:
 		await create_timer(1.0).timeout   # every fade is over
 		check.call(main.screen == null and main.holder.get_child_count() == 0 and not main.hud.visible and not main.stage.visible and main.curtain.color.a == 0.0 and not main.busy,
 			"something lies over the battle (%s, bar %s, stage %s, curtain %.2f)" % [main.screen_name, main.hud.visible, main.stage.visible, main.curtain.color.a])
+		var says: Array = main.battle_node.hud.partners.find_children("*", "Label", true, false).map(func(x): return x.text)
+		check.call(says.any(func(t): return t in main.battle_node.ctl.coop_names) and not says.any(func(t): return t.begins_with("Player ")), "your partner has their name from the start (%s)" % [says])
 		if host and not split:
 			var ctl = main.battle_node.ctl
 			ctl.start_round()

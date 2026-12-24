@@ -127,7 +127,9 @@ func _bargain(col: VBoxContainer, ev: Dictionary) -> void:
 	if ev.id == "oath": return _oath(col, ev, v)
 	col.offset_right = -40   # no inspector here: the terms stand in the middle
 	col.offset_top = maxf(col.offset_top, under_strip())
-	col.add_child(centered(Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(ev.id, 256), 130), v]))))
+	var terms := Kit.panel("DarkFrame", Kit.hbox(30, [Kit.icon(Icons.relic(ev.id, 256), 130), v]))
+	terms.set_meta("tut", "eventTerms")
+	col.add_child(centered(terms))
 	col.add_child(Kit.spacer(0, 0, true))
 	main.stage.show_scene("event", {}, "deal%s%d@%s" % [ev.id, int(main.run.seed), str(main.run.at)])
 

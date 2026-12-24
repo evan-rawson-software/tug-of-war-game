@@ -65,6 +65,9 @@ func _tips() -> void:
 	ok(bb.split("\n").size() == 2 and "+10%" in bb and "e_Fire.svg[/img] Fire and " in bb and bb.ends_with("e_Frost.svg[/img] Frost"), "in the battle's own tooltips: " + bb)
 	ok(Tip.bb(A, 16.0, false, []).ends_with("Counts as your highest element"), "and with nothing built yet")
 	ok(ResourceLoader.exists("res://godot/battle_ui/icons/e_Aether.svg") and Icons.AETHER_STAR in FileAccess.get_file_as_string("res://godot/battle_ui/icons/e_Aether.svg"), "one drawing for both its icons")
+	for x in GD.ELEMENTS + GD.FACTIONS:   # Light was a sun in the shop and a shield in battle
+		var f := "res://godot/battle_ui/icons/%s_%s.svg" % ["e" if x in GD.ELEMENTS else "f", x]
+		ok(Icons.GLY[x] in FileAccess.get_file_as_string(f), "%s has one drawing, in battle and out" % x)
 
 # ---------- cards and sheets ----------
 func _cards() -> void:

@@ -1255,8 +1255,12 @@ func unit_info() -> Dictionary:
 	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
 	for w in trait_words(u.traits):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
+	# its building's path, once the unit came out with it: its own card still has the number the path changed ("Heals for 30%")
+	var path := ""
+	if src != null and src.path != null and int(_came_at.get(u.id, src.level)) >= int(Sim.C("pathLevel")) and src.def.unit != null and src.def.unit.name == u.name:
+		path = "\n[b][color=%s]%s:[/color][/b] %s" % [GOLD_T, src.def.paths[src.path].name, src.def.paths[src.path].text]
 	return {"name": u.name, "element": Sim.elementOf(u), "top": st.sides[u.owner].top, "whose": whose, "side": u.side, "kills": u.kills, "stats": stat_line(u, hp, u.dmg * (1 + u.growth)),
-		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d), "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
+		"ability": ("[b]%s:[/b] " % sh.a if sh.a != "" else "") + str(sh.d) + path, "chips": chips, "hp": u.hp / maxf(1.0, u.maxHp),
 		"ref": u, "statuses": statuses(u), "rolled": not from.is_empty(), "roll": from.get("roll")}
 
 # the building that sent this unit out, as its owner has it, when buildings roll on its side; {} for a summoned one, a

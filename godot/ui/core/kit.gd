@@ -298,6 +298,7 @@ static func brought(tag: String, n: Array, size: int, named := false) -> Label:
 		s.set_corner_radius_all(5)
 		s.content_margin_left = 4; s.content_margin_right = 4
 		l.add_theme_stylebox_override("normal", s)
+	elif [2, 4, 6].any(func(m): return n[0] >= m and n[1] < m): l.add_theme_color_override("font_color", Color("#b3261e"))   # it breaks a bonus (The Hollow Star)
 	return l
 
 # the building's footprint as a little plan of tiles, whatever its shape

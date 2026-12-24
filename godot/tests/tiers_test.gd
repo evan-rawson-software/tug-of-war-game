@@ -238,6 +238,7 @@ func _progress() -> bool:
 	ok(q.open_for("magra") == 1 and q.last_for("magra") == 0 and q.leader == "ilvane", "kept")
 	for t in range(1, top): ok(p.beat(win.call("magra", t)) == t + 1, "tier %d opens the next" % t)
 	ok(p.beat(win.call("magra", top)) == 0 and p.open_for("magra") == top, "the top tier opens nothing")
+	ok(p.open_for("hadrum") == 0 and p.beat(win.call("hadrum", top)) == top and p.open_for("hadrum") == top, "a top tier run won with nothing open yet (a lost progress file) stops at the last tier")
 	f.cloud = "{\"commanders\": {\"magra\": {\"open\": 1.0, \"last\": 1.0}, \"odrane\": {\"open\": 2.0}}}"
 	q = load_.call(f)
 	ok(q.open_for("magra") == top and q.last_for("magra") == 1 and q.open_for("odrane") == 2, "played offline: this computer's copy counts too")

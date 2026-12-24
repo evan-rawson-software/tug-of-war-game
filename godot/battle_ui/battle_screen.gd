@@ -511,11 +511,11 @@ func _on_acted(what: String, uid: int) -> void:
 		"mine":
 			hud.float_text(board.mine_screen(cam), "+%d income" % roundi(Sim.C("mineIncome")), Color("#ffe08a"))
 		"tower":
-			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), "Tower Lv %d" % ctl.tower_side().towerLvl, Color("#ffe08a"))
+			hud.float_text(hud.under_tower(), "Tower Lv %d" % ctl.tower_side().towerLvl, Color("#ffe08a"))
 		"element":
-			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerEl, Color(L.ECOL[ctl.tower_side().towerEl]))
+			hud.float_text(hud.under_tower(), ctl.tower_side().towerEl, Color(L.ECOL[ctl.tower_side().towerEl]))
 		"faction":
-			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerFa, Color("#ffe08a"))
+			hud.float_text(hud.under_tower(), ctl.tower_side().towerFa, Color("#ffe08a"))
 
 # ---------- input ----------
 func _input(e: InputEvent) -> void:

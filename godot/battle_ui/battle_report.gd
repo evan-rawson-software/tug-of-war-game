@@ -79,7 +79,7 @@ func open(c, is_standalone: bool) -> void:
 	c3.add_child(_heading(str(ctl.st.echo.name) if ctl.st.get("echo") != null else ("The enemy base you faced" if ctl.players() > 1 else "Enemy base")))
 	c3.add_child(_enemy_board())
 	c3.add_child(_table(theirs, top))
-	# the bonuses it had switched on: its icon and step, the name on hover
+	# the bonuses it had switched on: its icon and count, the name on hover
 	var bh := HBoxContainer.new(); bh.add_theme_constant_override("separation", UI.px(14))
 	for l in r.enemy_bonus:
 		if not l.level: continue
@@ -89,7 +89,7 @@ func open(c, is_standalone: bool) -> void:
 		one.mouse_filter = Control.MOUSE_FILTER_PASS
 		if P.ECOL.has(l.tag): ElementTip.put(one, l.tag, one.tooltip_text); one.set_meta("foes", true)
 		one.add_child(_icon(UI.icon_tex(("f_" if preload("res://godot/ui/theme/palette.gd").FCOL.has(l.tag) else "e_") + l.tag), 26))
-		one.add_child(UI.label(str(l.level), 18, INK, "bold"))
+		one.add_child(UI.label("%d/%d" % [l.count, l.next], 18, INK, "bold"))   # as in the battle's own list
 		bh.add_child(one)
 	if bh.get_child_count(): c3.add_child(bh)
 	else: bh.free()

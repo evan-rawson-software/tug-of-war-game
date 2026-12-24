@@ -66,7 +66,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		if n.get("echo") == null:
 			for id in Run.rulesAt(main.run, n):
 				var br = Run.bossRule(id)
-				_rule(v, br.name, br.text)
+				_rule(v, br.name, br.text.replace("its tower is", "the boss is") if n.type == "boss" else br.text)   # the last boss comes out with what his tower had left
 			if n.enemy.get("relic") != null:   # the difficulty tier Spoils of War
 				var nm: String = Run.RELIC(n.enemy.relic).name
 				var h := Kit.hbox(12, [Kit.icon(Icons.relic(n.enemy.relic, 96), 44)])

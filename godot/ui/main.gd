@@ -921,6 +921,7 @@ func _coop_battle(setup: Dictionary, info: Dictionary) -> void:
 	battle_node.guide_screen.connect(func(g: String): guide.on_screen(g))
 	battle_node.set_access(battle_access())
 	battle_node.ctl.me = 2 * int(info.p)
+	battle_node.ctl.coop_names = coop.battle_names()   # before the first drawing, or your partner is "Player 2" until something changes
 	battle_node.start(setup, {"music": tune})
 	coop.attach(battle_node.ctl)
 
