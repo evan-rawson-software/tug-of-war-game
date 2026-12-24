@@ -93,6 +93,7 @@ func finish(h: Session, won: bool) -> void:
 	h.vote_speed(4)
 	h.settle_battle(won)
 	ok(await until(func(): return main.screen_name == "end" and not main.busy), "the end screen shows (on %s)" % main.screen_name)
+	await until(func(): return root.get_children().all(func(s): return not s is Session or s.over or s.view.is_empty() or s.view.coop.phase == "over"))   # nobody can press Play again before they have heard of it
 	await frames()
 
 # somebody has gone: the ones who are here agree to go on without them
