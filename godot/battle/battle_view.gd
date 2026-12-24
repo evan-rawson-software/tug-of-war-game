@@ -273,4 +273,22 @@ func _gate(st: Dictionary, rdt: float) -> void:
 func screen_pos(id: int) -> Vector2:
 	var r = units.recs.get(id)
 	if r == null: return Vector2.INF
-	return camera.unproject_position(Vector3(r.x, units.top_of(r) * 0.55, r.z))
+	var at := Vector3(r.x, units.top_of(r) * 0.55, r.z)
+	return Vector2.INF if camera.is_position_behind(at) else camera.unproject_position(at)
+
+# the living units whose body is under a point of the screen: [[how far from the camera, id], ...], in no order. A body is an
+# upright capsule, as wide as the unit and as tall. px: UI pixels per 1080p pixel
+func units_at(p: Vector2, px := 1.0) -> Array:
+	var out := []
+	for r in units.recs.values():
+		if r.dying >= 0 or r.u.dead or r.u.dugT > 0: continue
+		var top: float = units.top_of(r)
+		var low := Vector3(r.x, top * (0.45 if r.type == "flyer" else 0.05), r.z)
+		var high := Vector3(r.x, top * 0.95, r.z)
+		if camera.is_position_behind(low) or camera.is_position_behind(high): continue
+		var a := camera.unproject_position(low)
+		var wide: float = ({"brute": 0.75, "siege": 0.85, "flyer": 0.8}.get(r.type, 0.5) as float) * r.size
+		var half := maxf(7.0 * px, a.distance_to(camera.unproject_position(low + camera.global_basis.x * wide)))
+		if Geometry2D.get_closest_point_to_segment(p, a, camera.unproject_position(high)).distance_to(p) <= half:
+			out.append([camera.global_position.distance_to((low + high) / 2.0), r.id])
+	return out

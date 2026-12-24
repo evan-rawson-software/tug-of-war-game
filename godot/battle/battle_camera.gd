@@ -310,6 +310,10 @@ func ground_ahead(screen: Vector2) -> Vector3:
 	var d := t.basis * Vector3((screen.x / vs.x * 2.0 - 1.0) * th * vs.x / vs.y, (1.0 - screen.y / vs.y * 2.0) * th, -1)
 	return t.origin + d * (-t.origin.y / d.y) if d.y < -1e-4 else Vector3.INF
 
+# where a point will show then, in pixels
+func goal_point(p: Vector3) -> Vector2:
+	return (_ndc(_pose(zoom, pan, turn), p, _aspect) * Vector2(0.5, -0.5) + Vector2(0.5, 0.5)) * get_viewport().get_visible_rect().size
+
 # where a point shows in the battle view, before the player moves it, in shares of the screen
 func battle_point(p: Vector3) -> Vector2:
 	return _ndc(_place(_fit_battle.az, _fit_battle.d, _fit_battle.tgt), p, _aspect) * Vector2(0.5, -0.5) + Vector2(0.5, 0.5)

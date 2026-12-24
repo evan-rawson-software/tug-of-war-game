@@ -660,6 +660,10 @@ func _commands() -> Array:
 				"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
 				"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower()}
 		if ctl.needs_element(): out[9].merge({"cap": "Element", "short": "", "enabled": true, "kind": "gold", "sel": ctl.picking_element(), "tip": head + "Pick its element."}, true)
+		if ctl.sel_unit >= 0 and out[7] == null:   # your cards stay up beside a unit: the ones that beat an enemy are marked
+			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
+				"act": func(): ctl.deselect()}
+		if out[10] == null and not st.units.is_empty(): out[10] = _next_unit_cmd()
 		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "short": "Fight", "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
 		if ctl.net != null: out[11] = _ready_cmd()
@@ -708,7 +712,9 @@ func _look_commands(out: Array) -> Array:
 		"tip": "[b][color=#f0cf85]%s[/color][/b]  [color=#ffe08a](Esc)[/color]" % ("Deselect" if picked else "Back to your base"),
 		"act": func(): ctl.deselect() if picked else ctl.look_at(-1)}
 	if ctl.st.phase == "combat": out[4] = _next_unit_cmd()
-	elif ctl.net != null: out[11] = _ready_cmd(); _wait_for_held(out[11])
+	else:
+		if not ctl.st.units.is_empty(): out[10] = _next_unit_cmd()
+		if ctl.net != null: out[11] = _ready_cmd(); _wait_for_held(out[11])
 	return out
 
 # the round waits for the buildings picked up to be moved
@@ -897,7 +903,7 @@ func _fill_chips(row: HFlowContainer, list: Array) -> void:
 func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" or ctl.looking() else null
-	var u: Dictionary = ctl.unit_info() if st.phase == "combat" else {}
+	var u: Dictionary = ctl.unit_info() if st.phase != "over" else {}
 	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
 	mid_text.visible = mode != "damage"
@@ -1104,9 +1110,9 @@ func _prompts_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var mates: String = "" if ctl.players() < 2 else "   [b]R3[/b] partner's base"
 	if ctl.looking() and st.phase != "over":
-		prompt_lbl.text = ("[b]LB/RB[/b] next partner   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   [b]B[/b] back" + ("   [b]☰[/b] ready" if st.phase == "build" else "")
+		prompt_lbl.text = ("[b]LB/RB[/b] next partner   " if ctl.players() > 2 else "") + "[b]D-pad[/b] tile   [b]A[/b] select   %s[b]B[/b] back" % ("[b]Y[/b] next unit   " if st.phase == "build" and not st.units.is_empty() else "") + ("   [b]☰[/b] ready" if st.phase == "build" else "")
 	elif st.phase == "build":
-		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] turn   [b]B[/b] cancel   [b]☰[/b] start round" + mates
+		prompt_lbl.text = "[b]LB/RB[/b] building   [b]D-pad[/b] tile   [b]A[/b] place or select   [b]X[/b] move   [b]Y[/b] %s   [b]B[/b] cancel   [b]☰[/b] start round" % ("turn" if ctl.sel_card != "" or st.units.is_empty() else "next unit") + mates
 	elif st.phase == "combat":
 		prompt_lbl.text = "[b]X[/b] next unit   [b]B[/b] close   [b]Y[/b] damage, taken, healed   %s[b]Right stick[/b] look" % ("[b]RT[/b] speed   " if ctl.net == null else "") + mates
 	else:

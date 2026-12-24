@@ -221,6 +221,16 @@ func _rounds() -> void:
 	while ctl.st.phase == "combat" and g < 600: g += 1; ctl.advance(0.5); await process_frame
 	ok(ctl.st.phase == "build" and cam.turn == a, "and the angle is still there in the next build phase")
 	hud.hide_banner(); still(2.0); await frames(2); cam.snap()
+	# reading units while building: the view goes to one it doesn't show, at your angle, and comes back
+	if ctl.st.units.size():
+		var at0: Transform3D = cam.global_transform
+		for i in ctl.st.units.size():
+			ctl.next_unit(); await frames(2); cam.snap()
+			ok(hud.free_rect().has_point(scr.view.screen_pos(ctl.sel_unit)), "the next unit shows, from this angle too (%s)" % scr.view.screen_pos(ctl.sel_unit))
+			ctl.select_unit(-1); await frames(2); cam.snap()
+			if i > 3: break
+		ok(cam.turn == a and cam.global_transform.origin.distance_to(at0.origin) < 0.1, "and the view comes back when it is closed")
+	else: print("no units left to read")
 	ok(cam.unproject_position(base_mid()).distance_to(hud.free_rect().get_center()) < 80, "with your base in the middle (%s)" % cam.unproject_position(base_mid()))
 
 # ---------- the last boss's gate ----------

@@ -38,6 +38,10 @@ static func stack(board: Node3D, cells: Dictionary, cam: Camera3D, p: Vector2, p
 	if on != null and not out.has(int(on)): out.append(int(on))
 	return out
 
+# how far off the building's model is under that point, INF when the point is off it
+static func depth(node: Node3D, cam: Camera3D, p: Vector2) -> float:
+	return _hit(_parts(node), cam.project_ray_origin(p), cam.project_ray_normal(p))
+
 static func _first(near: Array, o: Vector3, d: Vector3) -> int:
 	var best := 0; var bd := INF
 	for n in near:

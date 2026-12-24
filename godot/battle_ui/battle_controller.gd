@@ -20,6 +20,7 @@ const ElementTip := preload("res://godot/ui/core/element_tip.gd")
 
 signal changed                       # the base or the selection changed: redraw the build HUD and the board
 signal phase_changed(from: String, to: String)
+signal unit_stepped(id: int)         # Next unit went to this one: the screen brings it into view
 signal acted(what: String, uid: int) # place, lift, upgrade, path, sell, mine, tower, element, refused: for the screen's sounds and sparkle
 
 const TYPES := ["Slashing", "Piercing", "Magic", "Siege", "Other"]
@@ -98,7 +99,7 @@ func start(s: Dictionary, opts: Dictionary = {}) -> void:
 	for k in opts: o[k] = opts[k]
 	record = o.get("record")
 	st = Sim.newBattle(s.playerIds, s.enemy, o)
-	_sold.clear(); _sent = 0
+	_sold.clear(); _came_at.clear(); _sent = 0
 	battle_n += 1
 	sel_card = side().loadout[0].id if side().loadout.size() else ""   # in co-op each player their own
 	sel_uid = 0; _tower_open = false; rot = 0; hint = ""; just_placed = 0; sel_unit = -1; acc = 0.0; alpha = 1.0; paused = false
@@ -175,12 +176,13 @@ func _check_phase() -> void:
 	if st.phase == _last_phase: return
 	var from := _last_phase
 	_last_phase = st.phase
-	if st.phase == "build":
-		sel_unit = -1
+	if st.phase == "build":   # a unit you were reading stays selected while it lives
 		sel_uid = 0
 		hint = ""
-	elif sel_unit >= 0 and _unit(sel_unit) == null:
-		sel_unit = -1
+		for u in st.units:
+			var b = Sim.byUid(st.sides[u.owner], u.src) if u.src and not _came_at.has(u.id) else null
+			if b != null: _came_at[u.id] = b.level
+	if sel_unit >= 0 and _unit(sel_unit) == null: sel_unit = -1
 	if looking(): look = -1; sel_uid = 0; _put_by = ["", 0]
 	phase_changed.emit(from, st.phase)
 	changed.emit()
@@ -252,7 +254,7 @@ func select_card(id: String) -> void:
 
 func _take(id: String) -> void:
 	if looking(): return
-	sel_card = id; sel_uid = 0; _tower_open = false; hint = ""
+	sel_card = id; sel_uid = 0; sel_unit = -1; _tower_open = false; hint = ""
 	var b = carried()
 	rot = b.rot if b != null else 0
 
@@ -302,10 +304,10 @@ func pick_twin(id: String) -> void:
 
 # whether something is up that Escape, B or a right click closes
 func has_selection() -> bool:
-	return sel_card != "" or sel_uid != 0 or picking_element()
+	return sel_card != "" or sel_uid != 0 or sel_unit >= 0 or picking_element()
 
 func deselect() -> void:
-	if looking(): sel_unit = -1
+	sel_unit = -1
 	var b = carried()
 	if b != null and Sim.homeFree(side(), b): _put(b, Vector2i(b.x, b.y), b.rot); return   # a move called off
 	sel_card = ""; sel_uid = 0; _tower_open = false; rot = 0; hint = ""
@@ -387,7 +389,7 @@ func _after_put(b) -> void:
 # with nothing else chosen, the next building still to be placed again comes to hand
 func _next_held() -> void:
 	var h := held()
-	if sel_card == "" and sel_uid == 0 and h.size(): _take(h[0].def.id)
+	if sel_card == "" and sel_uid == 0 and sel_unit < 0 and h.size(): _take(h[0].def.id)
 
 func turn() -> void:
 	if sel_card == "": return
@@ -479,7 +481,7 @@ func cell_tap(x: int, y: int) -> void:
 		sel_uid = b.uid; sel_card = ""; sel_unit = -1
 		changed.emit(); return
 	if sel_card == "":
-		sel_uid = 0
+		sel_uid = 0; sel_unit = -1
 		changed.emit(); return
 	_place(anchor_for(x, y))
 
@@ -525,7 +527,7 @@ func _after_place(nb, def: Dictionary) -> void:
 		if looking(): changed.emit(); return
 		if sel_card == nb.def.id: sel_card = ""; rot = 0   # that copy is down
 		if Sim.needsPath(nb, nb.level):
-			sel_uid = nb.uid; sel_card = ""; rot = 0
+			sel_uid = nb.uid; sel_card = ""; sel_unit = -1; rot = 0
 			changed.emit(); return
 		if lonely_aura(nb): hint = "%s needs a spawner next to it." % def.name
 	else:
@@ -624,14 +626,14 @@ func needs_element() -> bool:
 	return is_build() and Sim.needsElement(tower_side())
 
 func picking_element() -> bool:
-	return _tower_open and not looking() and sel_card == "" and sel_uid == 0 and (needs_element() or can_retune())
+	return _tower_open and not looking() and sel_card == "" and sel_uid == 0 and sel_unit < 0 and (needs_element() or can_retune())
 
 # Ilvane's tower comes with an element, and in round 1 a button of its own changes it
 func can_retune() -> bool:
 	return Sim.canRetune(st, tower_side())
 
 func open_tower() -> void:
-	if not looking(): sel_card = ""; sel_uid = 0; rot = 0; hint = ""
+	if not looking(): sel_card = ""; sel_uid = 0; sel_unit = -1; rot = 0; hint = ""
 	_tower_open = true
 	changed.emit()
 
@@ -1130,12 +1132,14 @@ func _unit(id: int):
 		if u.id == id and not u.dead: return u
 	return null
 
+# in the build phase too (Evan, 2026-12-23: "I want to be able to select and read units during build phase"). One thing is
+# selected at a time: a unit takes the place of a building or a card, and they of it
 func select_unit(id: int) -> void:
 	sel_unit = id
-	if id >= 0 and looking(): sel_uid = 0
+	if id >= 0: sel_uid = 0; sel_card = ""; _tower_open = false; rot = 0; hint = ""
 	changed.emit()
 
-# the controller's X: the next unit on the lane toward the enemy tower, starting where the armies meet
+# X (Y on a controller in the build phase): the next unit on the lane toward the enemy tower, starting where the armies meet
 func next_unit() -> int:
 	var alive := []
 	for u in st.units:
@@ -1156,6 +1160,7 @@ func next_unit() -> int:
 	else:
 		i = (i + 1) % alive.size()
 	select_unit(alive[i].id)
+	unit_stepped.emit(sel_unit)
 	return sel_unit
 
 func unit_info() -> Dictionary:
@@ -1171,7 +1176,7 @@ func unit_info() -> Dictionary:
 	var def := def_of_unit(u.name)
 	var sh := card_text(def) if not def.is_empty() else {"a": "", "d": ""}
 	var chips := []
-	if src != null: chips.append({"t": lv(src.level), "tip": "From %s" % src.def.name, "warn": false})
+	if src != null: chips.append({"t": lv(_came_at.get(u.id, src.level)), "tip": "From %s" % src.def.name, "warn": false})
 	var own := trait_words(def.unit.get("traits", {})) if not def.is_empty() else []
 	for w in trait_words(u.traits):
 		if not (w in own): chips.append({"t": w, "tip": "", "warn": false})
@@ -1189,6 +1194,7 @@ func _maker(u) -> Dictionary:
 	return b.def if b != null else _sold.get(Vector2i(u.owner, u.src), {})
 
 # sells, and remembers what it was: its units may still be on the lane
+var _came_at := {}                # unit id -> its building's level when it came out: an upgrade since doesn't change it
 var _sold := {}                   # (owner, uid) -> its definition
 func _sell(si: int, uid: int) -> bool:
 	var b = Sim.byUid(st.sides[si], uid)
