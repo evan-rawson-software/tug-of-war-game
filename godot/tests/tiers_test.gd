@@ -114,7 +114,7 @@ func _weight() -> bool:
 	var size := int(Run.DECK().size)
 	var less := int(Run.TIERS()[1].slots)
 	ok(Run.TIERS()[1].id == "weight" and less > 0 and Run.deckSize(Run.newRun(1, 1)) == size, "the tier before has the whole deck")
-	ok(("%d building" % less) in Run.TIERS()[1].text, "its line says how many")
+	ok(("%d less building" % less) in Run.TIERS()[1].text, "its line says how many")
 	for s in 400:
 		var r := Run.newRun(s, 2 + s % 4)
 		ok(Run.deckSize(r) == size - less and Run.deckSize(saved(r)) == size - less, "fewer places, saved too")

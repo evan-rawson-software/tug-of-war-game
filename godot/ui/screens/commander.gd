@@ -92,7 +92,7 @@ func _card(row: Control, c: Dictionary) -> void:
 		m.name = "Climbed"
 		m.position = Vector2(-66, 14); m.size = Vector2(52, 52)
 		far.add_child(m)
-		b.tooltip_text = "Tier %s is open" % Icons.ROMAN[open]
+		b.tooltip_text = "Unlocked up to tier %s" % Icons.ROMAN[open]
 	b.focus_entered.connect(func(): if GameSettings.pad_mode: lead(c.id))
 	row.add_child(b)
 	_cards[c.id] = [b, glow, pic]
@@ -247,7 +247,7 @@ func _say(i: int) -> void:
 	_said.add_child(Kit.label(t.name, "Subhead", true))
 	if t.text != "": _said.add_child(Kit.label(t.text, "Sub", true))
 	if i > main.progress.open_for(id):
-		var l := Kit.label("Win on %s with %s first." % ["Normal" if i == 1 else "tier " + Icons.ROMAN[i - 1], CUI.short(GD.commander(id))], "Small", true)
+		var l := Kit.label("To unlock: win on %s with %s." % ["Normal" if i == 1 else "tier " + Icons.ROMAN[i - 1], CUI.short(GD.commander(id))], "Small", true)
 		l.add_theme_color_override("font_color", Pal.GOLD_LIGHT)
 		_said.add_child(l)
 

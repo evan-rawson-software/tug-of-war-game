@@ -1,5 +1,5 @@
-# Checks what the cards say (each building's "card", "text" and "paths" in godot/data/game_data.json) against the rules: every
-# building has a short ability line, and every number on a card (short line, full text, both paths), a bonus, a relic or a boss
+# Checks what the cards say (each building's "card" and "paths" in godot/data/game_data.json) against the rules: every
+# building has a short ability line, and every number on a card (short line, both paths), a bonus, a relic or a boss
 # rule is the one the rules use, so a balance change that leaves a text behind fails here. Also the stat sheet's parts: the unit's
 # name before its ability, no icon for spawners or unit types, the two paths side by side, and the drawn footprint.
 extends "res://godot/tests/test.gd"
@@ -55,54 +55,55 @@ func _numbers() -> void:
 	var tr := func(id): return GD.DEF[id].unit.traits
 	var au := func(id): return GD.DEF[id].aura
 	var v := func(id, p): return GD.DEF[id].paths[p].v
-	# building: [the short line, the full text, path A, path B]; [the short line and the full text, A, B] when they say the same
+	var share := func(id): return pc(tr.call(id).splash.pct)
+	# building: [the short line, path A, path B]
 	var RULES := {
-		"h_fire": [[S.mark], [cap], [v.call("h_fire", "B")]],
+		"h_fire": [[S.mark, S.markT], [cap], [v.call("h_fire", "B")]],
 		"h_frost": [[G.challengeEvery, cap, G.challengeTime], [cap, v.call("h_frost", "A")], [pc(v.call("h_frost", "B"))]],
-		"h_storm": [[tr.call("h_storm").charge], [S.clapR, cap], []],
-		"h_earth": [[tr.call("h_earth").spears, G.spearsKnock], [v.call("h_earth", "A")], [1 + v.call("h_earth", "B")]],
-		"h_shadow": [[], [v.call("h_shadow", "A")].filter(func(n): return n != 1), []],   # Scouting: "one building"
+		"h_storm": [[tr.call("h_storm").charge], [cap], []],
+		"h_earth": [[tr.call("h_earth").spears], [v.call("h_earth", "A")], [1 + v.call("h_earth", "B")]],
+		"h_shadow": [[], [v.call("h_shadow", "A")], []],
 		"h_light": [[G.consEvery, pc(tr.call("h_light").consecrate), G.consTime], [pc(v.call("h_light", "A"))], [S.avenge, v.call("h_light", "B")]],
-		"d_fire": [[cap], [v.call("d_fire", "A"), cap], [pc(v.call("d_fire", "B"))]],
+		"d_fire": [[cap], [v.call("d_fire", "A")], [pc(v.call("d_fire", "B"))]],
 		"d_frost": [[S.sunder, S.sunderT], [cap - 1, pc(v.call("d_frost", "A"))], [pc(v.call("d_frost", "B"))]],
-		"d_storm": [[S.arcs, pc(au.call("d_storm").traits.chainPct)], [pc(au.call("d_storm").traits.chainPct)], [S.chainN, S.arcs], [pc(v.call("d_storm", "B"))]],
-		"d_earth": [[tr.call("d_earth").quake], [cap, tr.call("d_earth").quake], [S.after, cap, v.call("d_earth", "A")], [pc(v.call("d_earth", "B"))]],
+		"d_storm": [[S.arcs, pc(au.call("d_storm").traits.chainPct)], [S.chainN, S.arcs], [pc(v.call("d_storm", "B"))]],
+		"d_earth": [[tr.call("d_earth").quake], [S.after, cap, v.call("d_earth", "A")], [pc(v.call("d_earth", "B"))]],
 		"d_shadow": [[S.weak, S.weakT], [pc(v.call("d_shadow", "A"))], [cap - 1]],
-		"d_light": [[cap, G.breachEvery, tr.call("d_light").breach], [v.call("d_light", "A")], []],
-		"e_fire": [[S.burnT], [], []],
+		"d_light": [[share.call("d_light"), cap - 1, G.breachEvery, tr.call("d_light").breach], [v.call("d_light", "A"), tr.call("d_light").breach], []],
+		"e_fire": [[S.burnT], [v.call("e_fire", "A")], []],
 		"e_frost": [[], [v.call("e_frost", "A")], [1 + v.call("e_frost", "B")]],
 		"e_storm": [[S.pierce], [S.pierceN], [pc(v.call("e_storm", "B"))]],
-		"e_earth": [[S.regen], [S.regen, pc(v.call("e_earth", "A"))], [pc(v.call("e_earth", "B"))]],
+		"e_earth": [[S.regen], [pc(v.call("e_earth", "A"))], [pc(v.call("e_earth", "B"))]],
 		"e_shadow": [[S.fin, S.finAt], [v.call("e_shadow", "A")], [pc(v.call("e_shadow", "B")), S.dotT]],
-		"e_light": [[], [pc(v.call("e_light", "A"))], []],
-		"o_fire": [[cap, S.fling], [cap], [1 + v.call("o_fire", "A")], [v.call("o_fire", "B"), cap]],
+		"e_light": [[], [pc(v.call("e_light", "A"))], [2]],
+		"o_fire": [[share.call("o_fire"), cap - 1, S.fling], [1 + v.call("o_fire", "A")], [v.call("o_fire", "B")]],
 		"o_frost": [[G.howlEvery, pc(tr.call("o_frost").howl), G.howlTime], [], [pc(v.call("o_frost", "B"))]],
 		"o_storm": [[G.harpoonEvery, tr.call("o_storm").harpoon], [1 + v.call("o_storm", "A")], [v.call("o_storm", "B")]],
 		"o_earth": [[S.kill, S.killMax], [S.killMax, pc(v.call("o_earth", "A"))], [pc(v.call("o_earth", "B"))]],
 		"o_shadow": [[], [pc(v.call("o_shadow", "A"))], [pc(v.call("o_shadow", "B")), S.dotT]],
-		"o_light": [[G.bristleEvery, G.bristleTime, pc(tr.call("o_light").bristle)], [pc(v.call("o_light", "A")), pc(tr.call("o_light").bristle)], []],
+		"o_light": [[G.bristleEvery, G.bristleTime, pc(tr.call("o_light").bristle)], [pc(v.call("o_light", "A"))], []],
 		"u_fire": [[cap], [pc(v.call("u_fire", "A")), pc(v.call("u_fire", "A"))], [cap, pc(v.call("u_fire", "B")), S.ashT]],
 		"u_frost": [[], [1 + v.call("u_frost", "A")], [cap, v.call("u_frost", "B")]],
-		"u_storm": [[pc(tr.call("u_storm").lifesteal)], [pc(tr.call("u_storm").lifesteal), pc(v.call("u_storm", "A"))], [v.call("u_storm", "B")]],
-		"u_earth": [[cap], [cap], [v.call("u_earth", "B"), cap]],
-		"u_shadow": [[S.harvest], [pc(v.call("u_shadow", "A")), S.harvest], [pc(v.call("u_shadow", "B"))]],
+		"u_storm": [[pc(tr.call("u_storm").lifesteal)], [pc(v.call("u_storm", "A"))], [v.call("u_storm", "B")]],
+		"u_earth": [[share.call("u_earth"), cap - 1], [cap], [v.call("u_earth", "B")]],
+		"u_shadow": [[S.harvest, S.harvestMax], [pc(v.call("u_shadow", "A"))], [pc(v.call("u_shadow", "B"))]],
 		"u_light": [[], [S.mendN, pc(v.call("u_light", "A"))], [pc(v.call("u_light", "B")), S.riteT]],
-		"de_fire": [[pc(au.call("de_fire").dmgMult - 1), pc(1 - au.call("de_fire").hpMult)], [pc(au.call("de_fire").dmgMult - 1), pc(v.call("de_fire", "A"))], [pc(v.call("de_fire", "B"))]],
+		"de_fire": [[pc(au.call("de_fire").dmgMult - 1), pc(1 - au.call("de_fire").hpMult)], [pc(v.call("de_fire", "A"))], [pc(v.call("de_fire", "B"))]],
 		"de_frost": [[chill], [S.solid, v.call("de_frost", "A")], [pc(v.call("de_frost", "B"))]],
-		"de_storm": [[cap, S.ramp], [], [pc(v.call("de_storm", "B")), S.built]],
+		"de_storm": [[share.call("de_storm"), cap - 1, S.ramp], [], [pc(v.call("de_storm", "B")), S.built]],
 		"de_earth": [[], [pc(v.call("de_earth", "A"))], [1 + v.call("de_earth", "B")]],
-		"de_shadow": [[G.snareHold], [G.snareHold, G.snareMax], [cap], [pc(v.call("de_shadow", "B"))]],
-		"de_light": [[], [G.hookR], [v.call("de_light", "A")], [v.call("de_light", "B")]],
+		"de_shadow": [[G.snareHold], [cap], [pc(v.call("de_shadow", "B"))]],
+		"de_light": [[], [v.call("de_light", "A")], [v.call("de_light", "B")]],
 		"b_fire": [[], [v.call("b_fire", "A")], [v.call("b_fire", "B")]],
 		"b_frost": [[roundf(1 / G.trampleSmall), G.trampleSlow], [v.call("b_frost", "A")], [pc(v.call("b_frost", "B"))]],
-		"b_storm": [[pc(tr.call("b_storm").mob)], [pc(tr.call("b_storm").mob), pc(v.call("b_storm", "A"))], [pc(v.call("b_storm", "B")), S.ashT]],
+		"b_storm": [[pc(tr.call("b_storm").mob), pc(tr.call("b_storm").mob * G.mobCap)], [pc(v.call("b_storm", "A"))], [pc(v.call("b_storm", "B")), S.ashT]],
 		"b_earth": [[], [cap, v.call("b_earth", "A")], [pc(v.call("b_earth", "B"))]],
 		"b_shadow": [[tr.call("b_shadow").pounce], [v.call("b_shadow", "A")], [tr.call("b_shadow").pounce + v.call("b_shadow", "B")]],
-		"b_light": [[pc(au.call("b_light").pride)], [pc(au.call("b_light").pride), pc(v.call("b_light", "A"))], [pc(v.call("b_light", "B"))]],
+		"b_light": [[pc(au.call("b_light").pride)], [pc(v.call("b_light", "A"))], [pc(v.call("b_light", "B"))]],
 		"a_fire": [[pc(G.meltAt), G.meltDmg], [pc(v.call("a_fire", "A"))], [v.call("a_fire", "B"), cap]],
 		"a_frost": [[pc(G.lockStep), pc(G.lockStep * G.lockMax)], [5, v.call("a_frost", "A")], [pc(v.call("a_frost", "B"))]],
-		"a_storm": [[1, cap, pc(tr.call("a_storm").relay)], [cap, pc(tr.call("a_storm").relay)], [pc(v.call("a_storm", "A")), pc(tr.call("a_storm").relay)], [4, v.call("a_storm", "B")]],
-		"a_earth": [[], [pc(v.call("a_earth", "A"))], [cap, v.call("a_earth", "B")]],
+		"a_storm": [[1, cap - 1, pc(tr.call("a_storm").relay)], [pc(v.call("a_storm", "A"))], [4, v.call("a_storm", "B")]],
+		"a_earth": [[2, 1], [pc(v.call("a_earth", "A"))], [cap, v.call("a_earth", "B")]],
 		"a_shadow": [[], [pc(v.call("a_shadow", "A"))], [v.call("a_shadow", "B")]],
 		"a_light": [[pc(au.call("a_light").traits.charged)], [v.call("a_light", "A")], [pc(v.call("a_light", "B"))]],
 	}
@@ -110,19 +111,17 @@ func _numbers() -> void:
 		ok(RULES.has(b.id), b.id + ": add its numbers to RULES")
 		if not RULES.has(b.id): continue
 		var r: Array = RULES[b.id]
-		if r.size() == 3: r = [r[0]] + r
 		agree(b.id + " short line", CT.short(b)[1], r[0])
-		agree(b.id + " full text", b.text, r[1])
-		agree(b.id + " path A", b.paths.A.text, r[2])
-		agree(b.id + " path B", b.paths.B.text, r[3])
+		agree(b.id + " path A", b.paths.A.text, r[1])
+		agree(b.id + " path B", b.paths.B.text, r[2])
 	# ---- the faction and element bonuses (at 2, at 4 and at 6), the relics and the boss rules ----
 	var BONUS := {
 		"Humans": [[pc(1 - G.discipline)], [pc(1 - G.discipline4)], [pc(G.veteran)]], "Elves": [[pc(G.swiftness - 1)], [pc(G.swiftness4 - 1)], [S.twiceEvery, S.twice]],
-		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [S.masterwork]], "Orcs": [[S.warband], [S.warband4], [G.warDrumsEvery]],
+		"Dwarves": [[pc(1 - G.masterCraft)], [pc(1 - G.masterCraft4)], [S.masterwork]], "Orcs": [[S.warband], [S.warband, S.warband4], [G.warDrumsEvery]],
 		"Undead": [[pc(G.reanimChance)], [pc(G.reanimChance4)], [G.colossusDeaths]], "Demons": [[pc(1 - G.terror)], [pc(1 - G.terror4)], [G.hellgateEvery]],
-		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4)], []], "Frost": [[chill], [pc(1 - G.chillSlow4)], [G.shatterStacks, S.frozen]],
-		"Storm": [[pc(G.chainChance), S.stormArcs], [pc(G.chainChance4)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
-		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[], [G.divineTime4], []],
+		"Fire": [[pc(G.wildfirePct), cap - 1], [pc(G.wildfirePct4), cap - 1], []], "Frost": [[chill], [pc(1 - G.chillSlow4)], [G.shatterStacks, S.frozen]],
+		"Storm": [[pc(G.chainChance), S.stormArcs, pc(G.chainPct)], [pc(G.chainChance4), S.stormArcs, pc(G.chainPct)], [G.thunderEvery]], "Earth": [[pc(G.stoneskin)], [pc(G.stoneskin4)], []],
+		"Shadow": [[pc(G.evasion)], [pc(G.evasion4)], [S.ambush]], "Light": [[G.divineTime], [G.divineTime4], []],
 		"Beastkin": [[pc(G.openStep), pc(G.openCap)], [pc(G.openStep4), pc(G.openCap4)], [G.stampedeEvery, G.stampedeTime]], "Automata": [[pc(G.assembly)], [pc(G.assembly4)], []],
 	}
 	for k in GD.BONUS_INFO:
@@ -138,9 +137,9 @@ func _numbers() -> void:
 	var BOSS := {"swarm": [G.swarmN, pc(G.swarmHp)], "laststand": [pc(G.lastStandAt), G.lastStandDmg]}
 	for r in GD.RUN.BOSS_RULES: agree(r.name, r.text, BOSS.get(r.id, []))
 	var TWISTS := {"tight": func(v): return [v.start * v.start], "ley": func(v): return [pc(v.dmg)], "fog": func(v): return [v.range], "scorch": func(v): return [pc(v.hp)],
-		"strike": func(v): return [], "veins": func(v): return [v.gold], "banners": func(v): return [v.n], "crumble": func(v): return [pc(v.life)]}
+		"strike": func(v): return [v.cost], "veins": func(v): return [v.gold], "banners": func(v): return [v.n], "crumble": func(v): return [pc(v.life)]}
 	for t in GD.RUN.TWISTS: agree(t.name, t.text, TWISTS[t.id].call(t.v) if TWISTS.has(t.id) else [])
-	ok(GD.RUN.BOSS_PHASE.text.contains("half life") == (G.gateAt == 0.5), "the boss's second phase says when it begins")
+	agree("the boss's second phase", GD.RUN.BOSS_PHASE.text, [pc(G.gateAt)])
 
 # ---- the numbers sim.gd keeps to itself, measured by playing them out ----
 func field(player := {}) -> void:
@@ -204,6 +203,7 @@ func _measure() -> Dictionary:
 		hit(a, b)
 		return [a, b]
 	var p: Array = after.call({"mark": true})
+	S.markT = p[1].markT
 	S.mark = pc(hit(unit(0), p[1]) - 1)
 	p = after.call({"shred": true})
 	S.sunderT = p[1].vulnT
@@ -263,13 +263,6 @@ func _measure() -> Dictionary:
 	S.arcs = others({"chain1": true})[0]
 	S.chainN = others(path_traits("d_stormA").merged({"chain1": true}))[0]
 	S.stormArcs = others({}, {"Storm": 6.0})[0]
-	# Thunderclap: the furthest from the target that still gets stunned, in half metres
-	S.clapR = NAN
-	for i in range(1, 12):
-		field()
-		var far := unit(1, {}, 0.5 * i)
-		hit(unit(0, {"charge": 1.0, "clap": 1.0}), unit(1))
-		if far.stunT > 0: S.clapR = 0.5 * i
 	# kills: Bloodlust, Ash cloud on the killer's side, Soul harvest
 	field()
 	var a := unit(0, {"growOnKill": true})
@@ -286,6 +279,9 @@ func _measure() -> Dictionary:
 	var dmg: float = Sim.effectiveSpec(st.sides[0], b).dmg
 	b.harvest = 1
 	S.harvest = pc(Sim.effectiveSpec(st.sides[0], b).dmg / dmg - 1)
+	b.harvest = 1000
+	S.harvestMax = pc(Sim.effectiveSpec(st.sides[0], b).dmg / dmg - 1)
+	b.harvest = 1
 	# Warband: one more unit from the same building
 	var n: float = Sim.effectiveSpec(st.sides[0], b).n
 	st.sides[0].levels = {"Orcs": 4.0}
@@ -368,19 +364,31 @@ func _counts() -> void:
 	ok(falls.text == "4 → 3" and not falls.has_theme_stylebox_override("normal"), "a count that falls is not on gold")
 	falls.free()
 
-# the line that says what a bonus does, on a relic and at the Turncoat's Oath: the step it brings you to, else the next one
+# the line that says what a bonus does, on a relic and at the Turncoat's Oath: the step it brings you to, else the next one. Each
+# step says in its first words who gets it: at 2 only that faction's or element's own, at 4 all of yours (critic pass 20)
+const FOLK := {"Humans": "Human", "Dwarves": "Dwarf", "Elves": "Elf", "Orcs": "Orc", "Undead": "Undead", "Demons": "Demon", "Beastkin": "Beastkin", "Automata": "Automata"}
 func _bonus_lines() -> void:
 	var T = load("res://godot/ui/core/tag_counts.gd")
-	var pct := RegEx.create_from_string("\\d+%")
 	for tag in GD.BONUS_INFO:
 		var i: Array = GD.BONUS_INFO[tag]
-		ok(T.bonus_line(tag, [1, 2]) == "[b]%s[/b], %s only: %s." % [i[0], tag, i[1]], tag + " at 2: " + T.bonus_line(tag, [1, 2]))
+		var own := RegEx.create_from_string("\\b%s (units|buildings)\\b" % FOLK.get(tag, tag))
+		ok(own.search(i[1]) != null and not (" your units" in i[1]), "%s at 2 doesn't say that only its own get it: %s" % [tag, i[1]])
+		ok(own.search(i[2]) == null and ("All your " in i[2] or "any of your units" in i[2]), "%s at 4 doesn't say that all of yours get it: %s" % [tag, i[2]])
+		for k in [1, 2, 3]: ok(i[k].length() <= 100, "%s: a line of %d characters" % [tag, i[k].length()])
+		ok(T.bonus_line(tag, [1, 2]) == "[b]%s:[/b] %s." % [i[0], i[1]], tag + " at 2: " + T.bonus_line(tag, [1, 2]))
 		var four: String = T.bonus_line(tag, [3, 4])
-		ok(four.begins_with("[b]%s[/b], whole army: " % i[0]) and pct.search_all(i[2]).all(func(m): return m.get_string() in four) and (pct.search(i[1]) == null or not (pct.search(i[1]).get_string() in four)), "%s at 4: %s" % [tag, four])
-		ok(T.bonus_line(tag, [5, 6]) == "[b]%s[/b]: %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + T.bonus_line(tag, [5, 6]))
+		ok(four == "[b]%s:[/b] %s." % [i[0], i[2]], "%s at 4: %s" % [tag, four])
+		ok(T.bonus_line(tag, [5, 6]) == "[b]%s:[/b] %s." % [i[3].get_slice(": ", 0), i[3].get_slice(": ", 1)], tag + " at 6: " + T.bonus_line(tag, [5, 6]))
 		ok(T.bonus_line(tag, [2, 3]) == four.replace("[b]", "[b]At 4: ") and T.bonus_line(tag, [0, 1]).begins_with("[b]At 2: ") and T.bonus_line(tag, [6, 7]) == "" and T.bonus_now(tag, 5) == four, tag + ": the step ahead, and none after 6")
 	for r in GD.RUN.RELICS:
 		if r.get("tag"): ok(not ("bonus" in load("res://godot/run/run.gd").describeRelic(r.id)), r.name + " leaves the bonus to that line")
+	# the words of docs/word-list.md: none of the old ones comes back
+	var old := RegEx.create_from_string("(?i)\\b(spawners?|touching|dare|temper|(?<!per )seconds?|arrives?|enemy tower life)\\b|\\d m\\b")
+	var say := func(where: String, t): ok(old.search(str(t)) == null, "%s: \"%s\" has an old word (docs/word-list.md)" % [where, t])
+	for b in GD.BUILDINGS + GD.COMMANDER_BUILDINGS:
+		for t in [b.card.text, b.paths.A.text, b.paths.B.text]: say.call(b.id, t)
+	for k in GD.BONUS_INFO: say.call(k, " ".join(GD.BONUS_INFO[k]))
+	for x in GD.RUN.RELICS + GD.RUN.TWISTS + GD.RUN.TIERS + GD.RUN.BOSS_RULES + GD.RUN.EVENTS: say.call(x.id, " ".join(["text", "short", "gain", "cost"].map(func(f): return str(x.get(f, "")))))
 
 func _sheets() -> void:
 	var Kit = load("res://godot/ui/core/kit.gd")   # loaded here: it needs the autoloads
