@@ -137,7 +137,7 @@ static func elements(all: Array) -> Array:
 	var out := ["battles won by the element you sent the most of: " + ", ".join(GD.ELEMENTS.map(func(e):
 		var x := l.filter(func(b): return most.call(b) == e)
 		return "%s %.0f%% of %d" % [e, share(x, func(b): return b.won), x.size()]))]
-	for part in [["early", l.filter(func(b): return b.floor < MID)], ["late", l.filter(func(b): return b.floor > MID]]:
+	for part in [["early", l.filter(func(b): return b.floor < MID)], ["late", l.filter(func(b): return b.floor > MID)]]:
 		var can: Array = part[1].filter(func(b): return b.el[2].has(GD.BEATEN_BY[most.call(b)]))
 		var gold := func(b, e): return 100.0 * b.el[1].get(e, 0.0) / maxf(1.0, b.el[1].values().reduce(func(s, v): return s + v, 0.0))
 		var pool := func(b, e): return 100.0 * b.el[2].count(e) / b.el[2].size()
