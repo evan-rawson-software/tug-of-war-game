@@ -20,7 +20,7 @@ const TYPE_COL := {"Slashing": "#c9cdd6", "Piercing": "#9fd06a", "Magic": "#b9a4
 const INK := Color("#2e1d10")
 const AURA_COL := "#c9a24a"
 # the numbers, in order: [key, what its picture says on hover]
-const COLS := [["dmg", "Damage dealt"], ["taken", "Damage taken"], ["healed", "Healed"], ["kills", "Kills"]]
+const COLS := [["dmg", "Damage dealt"], ["taken", "Damage taken"], ["healed", "Healing"], ["kills", "Kills"]]
 const SKULL := "<svg viewBox=\"0 0 24 24\"><path d=\"M12 2.500c-5.200 0-8.500 3.500-8.500 8 0 3 1.300 5 3.500 6.200V20.500h10v-3.800c2.200-1.200 3.500-3.200 3.500-6.200 0-4.500-3.300-8-8.500-8z\" fill=\"#f1e8d3\" stroke=\"#2e1d10\" stroke-width=\"1.600\" stroke-linejoin=\"round\"/><path d=\"M10.300 20.300v-2.600M13.700 20.300v-2.600\" stroke=\"#2e1d10\" stroke-width=\"1.400\"/><circle cx=\"8.500\" cy=\"11.300\" r=\"2\" fill=\"#2e1d10\"/><circle cx=\"15.500\" cy=\"11.300\" r=\"2\" fill=\"#2e1d10\"/><path d=\"M12 13.500l-1.100 2h2.200z\" fill=\"#2e1d10\"/></svg>"
 
 var ctl

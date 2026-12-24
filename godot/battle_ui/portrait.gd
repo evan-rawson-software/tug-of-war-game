@@ -110,17 +110,11 @@ func show_unit(u, units) -> void:
 	if _holder == null or units == null: return
 	_free_model()
 	var kd = units.kind(units.slug_of(u))
-	var n: Node3D = units._make(kd)
-	n.scale = Vector3.ONE
+	var n := unit_model(units, kd, int(u.side), Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8"))))
 	_holder.add_child(n)
 	_model = n
 	_turns = false
 	var mi: MeshInstance3D = units._mesh_of(n)
-	var tc: Color = units.team_col(int(u.side))
-	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
-	var ec := Color(L.ECOL.get(u.se, L.FCOL.get(u.sf, "#b8b2a8")))
-	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
-	if kd.ink: Looks.Ink.dress(mi, kd.ink, Looks.Ink.team_no(int(u.side), units.safe_teams))
 	var r = units.recs.get(int(u.id))
 	if r != null:
 		Looks.show(mi, mi.get_parent().get_node_or_null("Look"), r.look)
@@ -132,17 +126,33 @@ func show_unit(u, units) -> void:
 		_ap.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
 		_ap.play("idle")
 	_abil_len = kd.ability_len if kd.ability_len > 0 else kd.attack_len
-	var top: float = kd.top
 	n.rotation.y = deg_to_rad(28.0)
+	var f := unit_frame(n, kd, u.kind == "flying")
+	_frame(f[0], f[1], deg_to_rad(8.0))
+
+# a unit's model in its side's colours, for a picture (here, and model_shots.gd's for the damage list)
+static func unit_model(units, kd, side: int, ec: Color) -> Node3D:
+	var n: Node3D = units._make(kd)
+	n.scale = Vector3.ONE
+	var mi: MeshInstance3D = units._mesh_of(n)
+	var tc: Color = units.team_col(side)
+	mi.set_instance_shader_parameter("team_col", Vector3(tc.r, tc.g, tc.b))
+	mi.set_instance_shader_parameter("elem_col", Vector3(ec.r, ec.g, ec.b))
+	if kd.ink: Looks.Ink.dress(mi, kd.ink, Looks.Ink.team_no(side, units.safe_teams))
+	return n
+
+# where the camera looks at a unit that stands turned already, and from how far
+static func unit_frame(n: Node3D, kd, flying: bool) -> Array:
+	var top: float = kd.top
 	# a head-and-shoulders framing, as RTS portraits do; flyers and brutes a little wider
 	var tgt := Vector3(0, top * 0.68, 0); var d := top * 1.2 + 0.5
-	if kd.ink and u.kind != "flying":
+	if kd.ink and not flying:
 		# a beast's head is far in front of its feet: the camera goes to it, and back as far as it is nearer
 		var sk: Skeleton3D = n.find_child("Skeleton3D", true, false); var h := sk.find_bone("head")
 		if h >= 0:
 			var ahead := sk.get_bone_global_rest(h).origin.z
 			if ahead > 0.45: tgt += n.basis * Vector3(0, 0, ahead * 0.75); d += ahead * 0.5
-	_frame(tgt, d, deg_to_rad(8.0))
+	return [tgt, d]
 
 func _frame(tgt: Vector3, d: float, el: float) -> void:
 	Looks.Ink.grade(_env, _cam, BM.art() == "ink")

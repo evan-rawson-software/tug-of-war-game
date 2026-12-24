@@ -95,7 +95,7 @@ func _ready() -> void:
 	view.units.fell.connect(func(at): _sound_at("fall", at))
 	view.fx.heard.connect(_on_heard)
 	view.fx.ability_used.connect(func(id): hud.unit_ability(id))
-	shots = Shots.new(); shots.name = "ModelShots"; add_child(shots)
+	shots = Shots.new(); shots.name = "ModelShots"; shots.units = view.units; add_child(shots)
 	hud = Hud.new(); hud.name = "BattleHUD"; hud.ctl = ctl; hud.shots = shots; hud.view = view
 	if shell != null: hud.quit_label = "Menu"
 	var gs := get_node_or_null("/root/GameSettings")

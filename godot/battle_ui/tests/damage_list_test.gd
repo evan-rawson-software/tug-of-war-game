@@ -76,6 +76,7 @@ func _run() -> void:
 	scr.set_process(false)   # the test moves the time
 	if "--speed" in OS.get_cmdline_user_args(): await speed(); quit(0); return
 	await rows()
+	await arrows()
 	await buttons()
 	await beside()
 	await sizes()
@@ -92,7 +93,7 @@ func rows() -> void:
 	ok(names(0).count(ember) == 1 and row(0, ember).n == 2, "copies of a building share a row (%s)" % str(names(0)))
 	ok(grove in names(0) and row(0, grove).plus, "your aura is there, for the damage it adds")
 	ok(wyvern in names(1) and not grove in names(1), "the enemy's met buildings are there, and not its aura, which nobody has seen (%s)" % str(names(1)))
-	ok(row(0, ember).col == Color(load("res://godot/battle_ui/battle_report.gd").TYPE_COL[GD.DEF.h_fire.unit.dt]), "a bar has the colour of its damage type")
+	ok(list.title() == "Damage this round", "a title says what is counted")
 	# an enemy building that has sent nobody isn't there
 	var gone = Sim.Building.new(); gone.uid = 990; gone.def = GD.DEF.d_frost; ctl.st.sides[1].placed.append(gone)
 	again(); ok(not GD.DEF.d_frost.name in names(1), "an enemy building whose units you haven't met stays hidden")
@@ -124,13 +125,58 @@ func rows() -> void:
 	ctl.select_unit(ctl.st.units[0].id); hud.refresh(true); ok(not list.is_visible_in_tree() and hud.unit_card.visible, "a selected unit takes its place")
 	ctl.select_unit(-1); hud.refresh(true); await frames(); ok(list.is_visible_in_tree() and not hud.unit_card.visible, "and gives it back")
 
+func fresh() -> void:
+	scr.start(Ctl.sample_setup(7), {"record": {}}); await frames(); list = hud.damage
+
+# an arrow says how the units did against this enemy, from what their hits came to, and agrees with the percentages of matchups.gd
+func arrows() -> void:
+	var Match = load("res://godot/battle_ui/matchups.gd")
+	var hit := func(us: Dictionary, foe: Dictionary, back: bool) -> void:   # one blow between a unit of a fresh fight's first building and an enemy
+		var b = ctl.side().placed[0]; b.fit = [0.0, 0.0, 0.0, 0.0]
+		var a = null
+		for u in ctl.st.units: if u.owner == 0 and u.src == b.uid and not u.dead: a = u
+		var e = Sim.summon(ctl.st, 1, "skeleton", 60.0)
+		for x in [[a, us], [e, foe]]: x[0].dt = x[1].dt; x[0].at = x[1].at; x[0].se = x[1].el; x[0].maxHp = 1e6; x[0].hp = 1e6; x[0].vulnT = 1.0
+		if back: Sim.dealDamage(ctl.st, e, a, 100.0, e.dt, {})
+		else: Sim.dealDamage(ctl.st, a, e, 100.0, a.dt, {})
+		e.dead = true
+	await fresh(); await fight(["h_fire"], ["o_earth"])
+	var name_: String = GD.DEF.h_fire.name
+	for q in [["Slashing", "Unarmored", "Fire", "Frost"], ["Slashing", "Heavy", "Frost", "Earth"], ["Piercing", "Heavy", "Fire", "Earth"], ["Magic", "Medium", "Frost", "Fire"], ["Siege", "Light", "Fire", "Frost"], ["Magic", "Heavy", "Fire", "Earth"]]:
+		var us := {"dt": q[0], "at": "Medium", "el": q[2]}; var foe := {"dt": "Magic", "at": q[1], "el": q[3]}
+		for back in [false, true]:
+			List.mode = 1 if back else 0
+			hit.call(us, foe, back); again()
+			var m: float = Match.holds(us, foe) if back else Match.deals(us, foe)
+			var want := 0 if absf(m - 1.0) < 0.15 else (1 if m > 1 else -1)
+			var got: Array = row(0, name_).arrow
+			ok(got[0] == want, "%s, %s: the arrow says %s, the percentage %s" % [q, "taken" if back else "dealt", got, Match.words(m)])
+			ok(want == 0 or got[1].contains(Match.words(m).substr(1)), "and its tip the same number (%s, %s)" % [got[1], Match.words(m)])
+	ok(list.rows[1].all(func(r): return r.arrow[0] == 0), "none on the enemy's rows, where up would be bad news")
+	List.mode = 2; again(); ok(list.rows[0].all(func(r): return r.arrow[0] == 0), "none for healing")
+	List.mode = 0; again()
+	list._hits[0].mouse_entered.emit(); ok(hud.tip_txt.text.contains(GD.DEF.h_fire.unit.name) and hud.tip_txt.text.contains(name_), "the tip names the unit and its building"); list._hits[0].mouse_exited.emit()
+	# little damage says nothing yet; a new round starts over
+	ctl.side().placed[0].fit = [10.0, 5.0, 0.0, 0.0]; again(); ok(row(0, name_).arrow[0] == 0, "no arrow from one scratch")
+	# units that can't hit flyers, against an army that mostly flies
+	await fresh(); await fight(["o_earth"], ["o_storm"])
+	var grunts: String = GD.DEF.o_earth.name
+	for u in ctl.st.units: if u.side == 0: u.traits = {}
+	ctl.side().placed[0].fit = [500.0, 200.0, 0.0, 0.0]; again()
+	var a2: Array = row(0, grunts).arrow
+	ok(GD.DEF.o_storm.unit.kind == "flying" and a2 == [-1, "Can't hit flyers"], "grounded units against flyers: down, and why (%s)" % str(a2))
+	await fresh(); await fight(["h_fire"], ["o_storm"])
+	ok(row(0, name_).arrow[1] != "Can't hit flyers", "archers can")
+	await fresh(); await fight(["h_fire", "h_fire", "o_earth", "e_earth"], ["o_storm", "e_earth", "u_earth"])
+	ok(row(0, GD.DEF.e_earth.name).arrow[0] == 0, "an aura has none")
+
 func buttons() -> void:
 	List.mode = 0; again()
 	var mine: Array = ctl.side().placed
 	mine[1].taken += 640.0; mine[2].healed += 77.0
-	await press(KEY_V); ok(List.mode == 1 and list.rows[0].any(func(r): return r.vals[1] >= 640.0), "V counts the damage taken")
+	await press(KEY_V); ok(List.mode == 1 and list.title() == "Damage taken this round" and list.rows[0].any(func(r): return r.vals[1] >= 640.0), "V counts the damage taken")
 	ok(not list.rows[0].any(func(r): return r.plus), "an aura takes none, so it isn't there")
-	hud.damage._tabs[2].pressed.emit(); await frames(1); ok(List.mode == 2 and list.rows[0][0].vals[2] >= 77.0, "the heart counts the life healed, the most first")
+	hud.damage._tabs[2].pressed.emit(); await frames(1); ok(List.mode == 2 and list.title() == "Healing this round" and list.rows[0][0].vals[2] >= 77.0, "the heart counts the life healed, the most first")
 	# pointing at a row says its name and what it did in the battle
 	var h: Control = list._hits[0]
 	h.mouse_entered.emit(); ok(hud.tip.visible and hud.tip_txt.text.contains(list.rows[0][0].name) and hud.tip_txt.text.contains("Whole battle"), "pointing at a row names it")
@@ -157,7 +203,7 @@ func beside() -> void:
 	ok(ctl.is_build() and not list.is_visible_in_tree(), "building again: gone while nothing is selected")
 	for k in mine.size(): mine[k].dmgDone = mine[k].was[0] + mine[k].over + 100.0 * (k + 1)
 	ctl.select_building(mine[0].uid); hud.refresh(true); await frames()
-	ok(list.is_visible_in_tree() and list.last and hud.details.is_visible_in_tree(), "the last round shows beside a selected building")
+	ok(list.is_visible_in_tree() and list.last and list.title() == "Damage last round" and hud.details.is_visible_in_tree(), "the last round shows beside a selected building")
 	ok(list.rows[1].is_empty() and list.rows[0].size() <= list.LAST, "yours only, five at most")
 	ok(row(0, mine[0].def.name).get("mine", false) and list.rows[0].filter(func(r): return r.mine).size() == 1, "with that building framed")
 	ok(not list._tabs[0].visible, "without the buttons")

@@ -98,7 +98,7 @@ func run() -> bool:
 	c.side().restCount.dmgDone = 500.0
 	var rep := open(c, Vector2i(1920, 1080))
 	await process_frame
-	ok(not tips(rep).has("Healed") and not tips(rep).has("Kills") and tips(rep).has("Damage dealt"), "no column nobody has a number in")
+	ok(not tips(rep).has("Healing") and not tips(rep).has("Kills") and tips(rep).has("Damage dealt"), "no column nobody has a number in")
 	ok(tips(rep.find_child("ReportDamage", true, false)).any(func(t): return t.begins_with("Bonuses")), "a row for what no building did")
 	rep.get_parent().free()
 	# a battle left at once: nothing to list, nothing breaks
