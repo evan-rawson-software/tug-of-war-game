@@ -1208,7 +1208,7 @@
   "ASHFALL": {"on": true, "name": "Ashfall", "text": "the fire also burns the best building of each base and pays back its gold."},
   "EVENTS": [
    {"id": "gauntlet", "name": "The Thrown Gauntlet", "gain": "Win your next battle and take 2 relics", "cost": "That battle is an elite", "text": "Win and take 2 relics."},
-   {"id": "oath", "name": "The Oath of Three", "gain": "Win your next battle and those 3 reroll to a better colour", "cost": "Only 3 buildings of yours fight it", "text": "Only your 3 chosen buildings fight. Win and they reroll to a better colour."},
+   {"id": "oath", "name": "The Oath of Three", "gain": "Win your next battle and those 3 reroll for better stats", "cost": "Only 3 buildings of yours fight it", "text": "Only your 3 chosen buildings fight. Win and they reroll for better stats."},
    {"id": "duel", "name": "The Glass Duel", "gain": "Win your next battle and copy one of your buildings", "cost": "The enemy fights with your own deck", "text": "The enemy fights with your own deck. Win and copy one of your buildings."},
    {"id": "headsman", "name": "The Headsman's Purse", "gain": "Win your next battle and take a Gold building", "cost": "A giant champion joins the enemy in round 3", "text": "A giant champion joins the enemy in round 3. Win and take a Gold building."},
    {"id": "hourglass", "name": "The Burning Hourglass", "gain": "Win your next battle and earn 120 crowns", "cost": "Your tower loses a twelfth of its life each round", "text": "Your tower loses a twelfth of its life each round. Win and earn 120 crowns."},

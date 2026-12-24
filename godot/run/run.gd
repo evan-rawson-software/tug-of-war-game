@@ -1472,7 +1472,7 @@ static func eventFor(run: Dictionary, drawn: Dictionary) -> Dictionary:
 			if run.get("eventsMet") == null:
 				run.eventsMet = []
 			run.eventsMet.append(ev.id)
-		"upgrade": ev.merge({"text": "A travelling smith offers to temper one building for free: its health and damage roll again, at a better colour.",
+		"upgrade": ev.merge({"text": "Reroll a building for better stats.",
 			"keys": upgradable(run)})
 		"retag": ev.merge({"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
 			"keys": run.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS})

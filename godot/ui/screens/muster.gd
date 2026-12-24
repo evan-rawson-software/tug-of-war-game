@@ -12,7 +12,7 @@ const TIPS := [
 	"Tap any unit in battle to see its stats.",
 	"A splash hits at most three enemies, the main target included.",
 	"Each level makes a building's units stronger. At level 4 you pick one of two upgrade paths.",
-	"A camp or anvil upgrade rolls a building's health and damage again, at a better colour.",
+	"A camp or anvil upgrade rerolls a building for better stats.",
 	"From round {ot}, overtime makes every unit on both sides hit harder each round.",
 	"A tower upgrade raises its maximum life and damage, but does not heal it.",
 	"The tower's first upgrade gives it an element: it counts toward that bonus, and its shots carry it.",

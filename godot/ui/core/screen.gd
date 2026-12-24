@@ -208,7 +208,7 @@ func section(title: String, buttons := []) -> Control:
 func upgrade_shelf(col: VBoxContainer, keys: Array, take: Callable) -> GridContainer:
 	var S := preload("res://godot/ui/core/shelf.gd")
 	if keys.is_empty():
-		col.add_child(centered(Kit.label("Every roll is perfect.", "Sub")))
+		col.add_child(centered(Kit.label("Every building has perfect stats.", "Sub")))
 		return null
 	var items := []
 	for k in keys:
