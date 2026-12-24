@@ -980,7 +980,7 @@ static func mostElement(defs: Array, bonus = null) -> String:
 	var n := tagCounts(defs.filter(func(d): return not sings(d)), bonus)
 	return GD.ELEMENTS.reduce(func(best, el): return el if n.get(el, 0) > n.get(best, 0) else best)
 
-# whether the tower counts as one more building of its element (Ilvane's has one before level 5, which doesn't count yet)
+# whether the tower counts as one more building of its element (Ilvane's has one before its first upgrade, which doesn't count yet)
 static func towerCounts(side: SideState) -> bool:
 	return side.towerEl != "" and (not cmdV(side, "towerEl") or side.towerLvl >= int(C("towerElementAt")))
 
@@ -1233,7 +1233,7 @@ static func upgradeTower(st: Dictionary, si: int) -> bool:
 	logAct(st, si, ["tower"])
 	return true
 
-# From level towerElementAt on the tower takes an element (Evan, 2026-12-22): it counts toward that element's bonus and its shots
+# From level towerElementAt on the tower takes an element (Evan, 2026-12-22, with the first upgrade since 2026-12-23): it counts toward that element's bonus and its shots
 # carry the element's effect (towerShot). Picked once a battle, for good. In co-op any player may pick, and it counts for everyone.
 static func needsElement(tower: SideState) -> bool:
 	return tower.towerEl == "" and tower.towerLvl >= int(C("towerElementAt"))

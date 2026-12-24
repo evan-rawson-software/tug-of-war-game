@@ -449,7 +449,7 @@ func upgrade_mine() -> bool:
 	changed.emit()
 	return ok
 
-# the Tower button: while a level 5 tower has no element yet it opens the pick
+# the Tower button: while an upgraded tower has no element yet it opens the pick
 func upgrade_tower() -> bool:
 	if needs_element():
 		open_tower()
@@ -463,7 +463,8 @@ func upgrade_tower() -> bool:
 	else: changed.emit()
 	return ok
 
-# ---------- the tower's element (Evan, 2026-12-22: "After upgrading to level 5 for the tower, you can choose and element and the tower counts as that element") ----------
+# ---------- the tower's element (Evan, 2026-12-22: "After upgrading to level 5 for the tower, you can choose and element and the tower counts as that element";
+# with the first upgrade since 2026-12-23) ----------
 func needs_element() -> bool:
 	return is_build() and Sim.needsElement(tower_side())
 
@@ -494,8 +495,8 @@ func choose_element(el: String) -> bool:
 func element_choices() -> Array:
 	var s = side()
 	var out := []
+	var has := Sim.tagCounts(s.loadout.filter(func(d): return not Sim.sings(d)), s.tagBonus)
 	if can_retune():
-		var has := Sim.tagCounts(s.loadout.filter(func(d): return not Sim.sings(d)), s.tagBonus)
 		for el in GD.ELEMENTS:
 			out.append({"el": el, "brought": int(has.get(el, 0)), "on": tower_side().towerEl == el, "text": CT.tower_shot(el),
 				"tip": "[b][color=%s]%s[/color][/b]\nYou bring %d. %s\n%s" % [GOLD_T, el, int(has.get(el, 0)), CT.tower_shot(el), ElementTip.bb(el)]})
@@ -505,7 +506,7 @@ func element_choices() -> Array:
 		var then := Sim.sideCounts(s, el)
 		var to: int = then[el]
 		var i: Array = GD.BONUS_INFO[el]
-		var tip := "[b][color=%s]%s  %d → %d[/color][/b]\n%s" % [GOLD_T, el, n, to, CT.tower_shot(el)]
+		var tip := "[b][color=%s]%s  %d → %d[/color][/b]\nYou bring %d. %s" % [GOLD_T, el, n, to, int(has.get(el, 0)), CT.tower_shot(el)]
 		var on := false
 		for x in [[2, cap(str(i[1])) + " (%s only)" % el], [4, "Whole army, " + str(i[2])], [6, str(i[3])]]:
 			if n < x[0] and to >= x[0]:
