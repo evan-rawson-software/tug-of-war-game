@@ -22,6 +22,7 @@ func run() -> bool:
 	if real >= 5: ok(ends.has("lost to the boss") or ends.has("lost (out of lives)"), "no lost run")
 	ends = {}
 	for s in forced: _play(100000 + first + s, true)
+	for s in 20: _play(200000 + first + s, true, true)
 	print("runs with coin-flip battles: ", ends)
 	print("reached: ", counts)
 	if real >= 5 and forced >= 60:
@@ -122,9 +123,15 @@ func _maps(first: int, n: int) -> bool:
 	return true
 
 # ---- one run at random, saved and loaded at every step ----
-func _play(s: int, forced: bool) -> void:
+# old: a run saved on the 17-floor map (before Evan cut four floors, 2026-12-24), which keeps it to the end
+const OLD_PLAN := ["battle", "battle", "other", "battle", "mixed", "camp", "midboss", "other", "battle", "battle", "mixed", "battle", "other", "battle", "battle", "camp", "boss"]
+func _play(s: int, forced: bool, old := false) -> void:
 	var g := Value.Rand.new(s)
-	var r := Run.newRun(s * 31337)
+	var now: Array = Run.CFG().floorPlan
+	if old: Run.CFG().floorPlan = OLD_PLAN
+	var r := Run.newRun(s * 31337, 4 if old else 0)   # tier 4 asks where the mid-run boss stands
+	Run.CFG().floorPlan = now
+	if old: ok(r.map.floors.size() == 17 and Run.planOf(r).find("midboss") == 6, "the longer map stays as saved")
 	ok(r.phase == "start-shop" and r.shop.start and r.offer == null and r.crowns == Run.CFG().startCrowns and r.shop.rerolls == Run.CFG().startRerolls, "how a run starts")
 	var steps := 0
 	while r.phase != "over":
@@ -158,7 +165,7 @@ func _play(s: int, forced: bool) -> void:
 	var done: int = r.battles.won + r.battles.lost
 	var at_boss: bool = Run.node(r, r.at).type == "boss"
 	var lives := int(Run.CFG().lives)
-	if at_boss: ok(done >= 10 and done <= 12, "%d battles in a completed run" % done)
+	if at_boss: ok(done >= (10 if old else 7) and done <= (12 if old else 9), "%d battles in a completed run" % done)
 	else: ok(r.result == "lost" and r.lives == 0 and r.battles.lost >= lives and r.battles.lost <= lives + 2, "a run lost before the boss is out of lives")   # a rest site can give lives back on the way
 	var how := "won (beat the boss)" if r.result == "won" else ("lost to the boss" if at_boss else "lost (out of lives)")
 	ends[how] = ends.get(how, 0) + 1

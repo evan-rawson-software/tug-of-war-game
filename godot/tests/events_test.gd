@@ -125,7 +125,7 @@ func _stops() -> bool:
 		var via: Dictionary = Run.node(w, w.map.floors[7][0].next[0])
 		via.type = "shop"; via.enemy = null
 		var far: Array = Run.dareStops(w)
-		ok(via.next.all(func(id): return far.any(func(n): return n.id == id)), "past a market it is the battle after")
+		ok(via.next.filter(func(id): return Run.isFight(Run.node(w, id))).all(func(id): return far.any(func(n): return n.id == id)), "past a market it is the battle after")
 	return true
 
 func _gauntlet() -> bool:
@@ -383,7 +383,7 @@ func _proving() -> bool:
 			var back := Run.fromSave(JSON.parse_string(JSON.stringify(g)))
 			ok(Run.node(back, n.id).dare == n.dare and back.event.id == n.dare, "a save keeps it")
 	ok(seen.size() == Run.GD.RUN.EVENTS.size() and seen.values().min() > 30, "every dare comes: %s" % seen)
-	ok(made < 60, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
+	ok(made < 75, "it is mostly an event the map had: %d of 300 took a market or an anvil" % made)
 	# no other event of the run offers the same dare
 	var r := fresh(7)
 	var kept := Run.provingDare(r)
