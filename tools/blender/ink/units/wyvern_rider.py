@@ -195,4 +195,4 @@ def key(f, pose):       # the old jaw was hinged the other way round: here it op
     if 'jaw' in pose and 'r' in pose['jaw']: r = pose['jaw']['r']; pose = {**pose, 'jaw': {**pose['jaw'], 'r': (-r[0] * .8 + .02, r[1], r[2])}}
     return _key(f, pose)
 U.key = key
-U.finish(light=2150)
+U.finish()

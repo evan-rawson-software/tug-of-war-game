@@ -71,21 +71,9 @@ def grp(M, fn):
     n = len(F.new); r = fn(); M = M if isinstance(M, Matrix) else Matrix.Diagonal((M, M, M, 1))
     for o in F.new[n:]: o.data.transform(M); o.data.update()
     return r
-# ------------------------------------------------------------------ light copies drawn, not cut: wheels and barrels fall apart when their triangles are collapsed
-import ink as _ink
-_ALT, _cut = {}, _ink.lighten
-def _lighten(o, ratio):
-    k = o.data.get('alt') if o.name.startswith('L') else None
-    if not k: return _cut(o, ratio)
-    from mathutils.kdtree import KDTree
-    was, name, ang = o.data, o.vertex_groups[0].name, o.get('ang', 32); t = KDTree(len(was.vertices)); [t.insert(v.co, v.index) for v in was.vertices]; t.balance(); col = was.color_attributes['Col'].data
-    o.data = _ALT[k].copy(); me = o.data; ca = me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT')
-    for v in me.vertices: ca.data[v.index].color = col[t.find(v.co)[1]].color
-    o.vertex_groups.clear(); g = o.vertex_groups.new(name=name); g.add(list(range(len(me.vertices))), 1., 'REPLACE'); return o
-_ink.lighten = _lighten
-def two(fn, full, lite):
-    """fn(n) draws one rigid part with n sides: with `full` for the model, with `lite` for its light copy."""
-    b = fn(lite); F.groups[F.g].remove(b); F.new.remove(b); k = 'alt%d' % len(_ALT); _ALT[k] = b.data; b.data.use_fake_user = True; bpy.data.objects.remove(b); a = fn(full); a.data['alt'] = k; return a
+def two(fn, full, lite=0):
+    """fn(n) draws one round part with n sides. (lite: the sides its light copy had when that was drawn by hand; lighter.py cuts it now.)"""
+    return fn(full)
 def clips(U, weapon, **kw):
     g = U.old; return [(n, gripped(g['act_' + n], weapon, **kw), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')]
 

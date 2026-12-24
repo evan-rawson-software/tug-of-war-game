@@ -125,4 +125,4 @@ for lv, L in ((0, ((-.30, .30, .22, 1), (.26, .34, .20, 2))), (1, ((-.02, .48, .
     U.use('E_Earth_%d' % lv, 'chest')
     for x, y, k, sd_ in L: slab((x, y, 2.40), (x * .8, .55, 1), k * 1.5, k * .8, k * .55, (0, -1, .2), sd_)
 o = U.old; act = lambda n, f=None: gripped(f or o['act_' + n], None, limit={'banner': -.22, 'banner2': -.10} if n != 'die' else {'banner': -.48, 'banner2': -.25}, sink=('quake', 'stomp'))
-U.finish(actions=[(n, act(n), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability')] + [('die', act('die', hold(o['act_die'], ('head', 'pad_L'), 41)), False)], light=3700)
+U.finish(actions=[(n, act(n), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability')] + [('die', act('die', hold(o['act_die'], ('head', 'pad_L'), 41)), False)])

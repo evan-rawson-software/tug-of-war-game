@@ -8,6 +8,8 @@
 #
 # Warband: assets/buildings/v2/tower_<level>.glb holds a mesh for each stage (d0..d5), tower_<level>.jpg their painting, meta/tower_<level>.json where its
 # torches, fires, smoke and crystal go. Classic: classic_tower.gd draws the same looks. A file that fails is drawn the Classic way.
+# Ink Legend (godot/ink/ink.gd): assets/ink/towers/tower_<level>.glb and its meta the same way, a picture of the sun's shadow for each stage
+# (sun/tower_<level>_d<stage>.png), and bits.glb with the crystal, its ring and shards, the studs, the stones, the flame and what each element grows round the spire.
 # battle_field.gd makes the two, battle_view.gd calls reset() for a new battle, update() each frame and burst() when the last
 # boss's gate breaks. The effects run on the real clock: the battle's own stops the moment a tower falls.
 extends Node3D
@@ -18,7 +20,9 @@ const BM := preload("res://godot/battle_ui/building_models.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
 const Classic := preload("res://godot/battle/classic_tower.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 const DIR := "res://assets/buildings/v2/"
+const INK_DIR := "res://assets/ink/towers/"
 const LEVELS := 7
 const STAGES := 6
 const FALLEN := 5
@@ -47,7 +51,11 @@ var keep: Node3D              # turned to the lane and scaled: everything measur
 var body: MeshInstance3D
 var crystal: MeshInstance3D
 var _old: MeshInstance3D      # the walls going down
+var _halo: MeshInstance3D
 var _halo_mat: StandardMaterial3D
+var _growth: MeshInstance3D   # Ink Legend: what the element the tower took grows round its spire
+var _lean := Basis()          # and how far that spire leans
+var _plain := {}              # the parts as they are without Ink Legend: [node, mesh, material]
 var _gem_mat: StandardMaterial3D
 var _ring: MeshInstance3D
 var _shards: MultiMeshInstance3D
@@ -91,7 +99,8 @@ func _init(side: int, colours: Dictionary, flame_mesh: Mesh, flame_mats: Array) 
 	_halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	var halo := MeshInstance3D.new(); halo.mesh = ball; halo.scale = Vector3(1, 1 / 1.55, 1); halo.material_override = _halo_mat
 	halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	crystal.add_child(halo)
+	crystal.add_child(halo); _halo = halo
+	_growth = MeshInstance3D.new(); _growth.name = "Growth"; _growth.visible = false; add_child(_growth)
 	_ring = MeshInstance3D.new(); _ring.mesh = Kit.torus(0.62, 0.045, 20); _ring.material_override = Kit.material(GOLD, "metal"); add_child(_ring)
 	_shards = _batch(oct, _gem_mat, 3, self)
 	for m in flame_mats: _flames.append(_batch(flame_mesh, m, 8, self))
@@ -150,7 +159,11 @@ static func _paint(lv: int) -> String: return DIR + "tower_%d.jpg" % lv
 # reads a level's file ahead, on another thread, so that the upgrade itself doesn't wait for it
 static func prefetch(lv: int) -> void:
 	if DisplayServer.get_name() == "headless": return   # the tests' stand-in renderer can lose a material made on another thread
-	if lv < 0 or lv >= LEVELS or _models.has(lv) or _asked.has(lv) or BM.art() != "warband" or not ResourceLoader.exists(_path(lv)): return
+	if lv < 0 or lv >= LEVELS: return
+	if BM.art() == "ink":
+		if not _inks.has(lv) and not _ink_asked.has(lv) and ResourceLoader.exists(_ink_path(lv)): _ink_asked[lv] = _ink_files(lv).filter(func(p): return ResourceLoader.load_threaded_request(p) == OK)
+		return
+	if _models.has(lv) or _asked.has(lv) or BM.art() != "warband" or not ResourceLoader.exists(_path(lv)): return
 	if ResourceLoader.load_threaded_request(_path(lv)) == OK: _asked[lv] = ResourceLoader.load_threaded_request(_paint(lv)) == OK
 
 static func model(lv: int) -> Dictionary:
@@ -183,8 +196,56 @@ static func model(lv: int) -> Dictionary:
 	_models[lv] = out
 	return out
 
+# ---------- Ink Legend ----------
+static var _inks := {}        # level -> {mesh: [Mesh x6], src: [Ink.Source x6], sun: [[picture, box] x6], states, gem} or {} when it failed
+static var _ink_asked := {}   # level -> the files being read on another thread
+static var _bits := {}        # the parts of bits.glb: name -> Mesh ({} when it failed), "src": what their materials are made from
+static func _ink_path(lv: int) -> String: return INK_DIR + "tower_%d.glb" % lv
+static func _ink_files(lv: int) -> Array: return [_ink_path(lv)] + range(STAGES).map(func(d): return INK_DIR + "sun/tower_%d_d%d.png" % [lv, d])
+static func _meshes(path: String) -> Dictionary:
+	var ps = load(path) if ResourceLoader.exists(path) else null; var out := {}
+	if not ps is PackedScene: return out
+	var root: Node = ps.instantiate()
+	for mi in root.find_children("*", "MeshInstance3D", true, false): out[String(mi.name)] = mi.mesh
+	root.free()
+	return out
+static func _source(path: String, palette: Dictionary) -> Ink.Source:
+	var s := Ink.Source.new(); s.path = path; s.meta = {"palette": palette}
+	for k in 3: for n in Ink.SLOTS: s.pal.append(Ink._v(palette.get(n, Ink.PAL[n])[k]))
+	return s
+
+static func ink_model(lv: int) -> Dictionary:
+	if _inks.has(lv): return _inks[lv]
+	for p in _ink_asked.get(lv, []): ResourceLoader.load_threaded_get(p)      # (they are in the cache now: load() finds them)
+	_ink_asked.erase(lv)
+	var out := {}; var j := INK_DIR + "meta/tower_%d.json" % lv; var M := _meshes(_ink_path(lv))
+	var meta = JSON.parse_string(FileAccess.get_file_as_string(j)) if FileAccess.file_exists(j) else null
+	if ink_bits().has("crystal") and meta is Dictionary and meta.states.size() == STAGES and range(STAGES).all(func(d): return M.has("d%d" % d)):
+		out = {"mesh": [], "src": [], "sun": [], "states": meta.states, "gem": float(meta.gem), "tier": int(meta.tier), "stone": meta.palette.own}
+		for d in STAGES:
+			var b: Array = meta.states[d].sun; var pic := INK_DIR + "sun/tower_%d_d%d.png" % [lv, d]
+			out.mesh.append(M["d%d" % d]); out.src.append(_source("tower_%d_d%d" % [lv, d], meta.palette))
+			out.sun.append([load(pic) if ResourceLoader.exists(pic) else Ink._dark(), Vector4(b[0], b[1], b[2], b[3])])
+	else: BM.failed[_ink_path(lv)] = "did not load"
+	_inks[lv] = out
+	return out
+
+static func ink_bits() -> Dictionary:
+	if _bits.is_empty(): _bits = _meshes(INK_DIR + "bits.glb"); _bits.src = _source("tower_bits", {"stone": Ink.PAL.stone})
+	return _bits
+# which of Ink.TEAMS a side's cloth is: blue, red, or the orange of colourblind-safe colours
+static func _team_of(c: Color) -> int: return 0 if c.b > c.r else (2 if c.g > c.r * 0.5 else 1)
+# the towers are drawn three times as large as a building, and so are the most and the least their pen lines may be
+static func _pen(m: ShaderMaterial, px: float, k := 3.0) -> ShaderMaterial:
+	for q in [["px", px], ["mn", 0.0035 * k], ["mx", 0.022 * k]]: m.next_pass.set_shader_parameter(q[0], q[1])
+	return m
+
 # lets go of the levels no tower of the coming battle starts at or grows to next: each one's painting is several MB
 static func trim(levels: Array) -> void:
+	for lv in _inks.keys():
+		if lv in levels or _inks[lv].is_empty(): continue
+		for m in Ink._mats.keys(): if ("tower_%d_d" % lv) in str(m): Ink._mats.erase(m)
+		_inks.erase(lv)
 	for lv in _models.keys():
 		if lv in levels or _models[lv].is_empty(): continue
 		for ks in _models[lv].paint:
@@ -195,11 +256,18 @@ static func trim(levels: Array) -> void:
 
 # a look in model metres (0.8 of them to a metre in the lane; foot at the origin, gate toward +z): {mesh, mats: a material for each
 # surface ([]: the mesh has its own), torches [Vector3], fires [[Vector3, size]], smokes [Vector3], gem Vector3, bar (the crystal's height on
-# the whole tower), art}
-static func look(lv: int, st: int, colours: Dictionary, side := 0) -> Dictionary:
+# the whole tower), art}. turn (Ink Legend, whose sun is painted on): how many quarter turns clockwise it stands in; el: the element it took, or ""
+static func look(lv: int, st: int, colours: Dictionary, side := 0, turn := 0, el := "") -> Dictionary:
+	var v := func(p): return Vector3(p[0], p[1], p[2])
+	var N := ink_model(lv) if BM.art() == "ink" else {}
+	if not N.is_empty():
+		var q: Dictionary = N.states[st]
+		var m := Ink.material(N.src[st], _team_of(Color(colours.main)), el if el != "" else "Light", N.tier, 0 if el == "" else (1 if lv < 6 else 2), 1.0, N.sun[st], turn)
+		if el == "": for k in WARM: m.set_shader_parameter(k, WARM[k])      # lamplight in its windows until it takes an element
+		return {"mesh": N.mesh[st], "art": "ink", "bar": N.gem, "mats": [_pen(m, 2.7)], "gem": v.call(q.gem), "torches": q.torches.map(v), "smokes": q.smokes.map(v), "fires": q.fires.map(func(p): return [v.call(p), float(p[3])]),
+			"lean": Basis(Vector3(q.lean[0], q.lean[1], q.lean[2]), q.lean[3]) if q.has("lean") else Basis()}
 	var M := model(lv) if BM.art() == "warband" else {}
 	var s: Dictionary = Classic.look(lv, st, colours, 17 + side * 31) if M.is_empty() else M.states[st]
-	var v := func(p): return Vector3(p[0], p[1], p[2])
 	var out := {"mesh": s.mesh if M.is_empty() else M.mesh[st], "art": "classic" if M.is_empty() else "warband", "bar": s.bar if M.is_empty() else M.gem, "mats": [],
 		"gem": v.call(s.gem), "torches": s.torches.map(v), "smokes": s.smokes.map(v), "fires": s.fires.map(func(p): return [v.call(p), float(p[3])])}
 	if not M.is_empty(): out.mats = M.paint[st].map(func(k): return BM._mat(["w", k[0], str(k[1]), ["", colours.main, BM.EGLOW.Light][k[1]]]))
@@ -207,6 +275,7 @@ static func look(lv: int, st: int, colours: Dictionary, side := 0) -> Dictionary
 
 static func dress(mi: MeshInstance3D, W: Dictionary) -> void:
 	mi.mesh = W.mesh
+	if W.mats.is_empty(): for k in mi.get_surface_override_material_count(): mi.set_surface_override_material(k, null)
 	for k in W.mats.size(): mi.set_surface_override_material(k, W.mats[k])
 
 # where a point of the model is, from the tower's foot
@@ -214,9 +283,11 @@ func _at(p: Vector3) -> Vector3: return keep.basis.orthonormalized() * p * S
 
 func _wear(lv: int, st: int) -> void:
 	var t0 := Time.get_ticks_usec()
-	var W := look(lv, st, T, i)
+	var W := look(lv, st, T, i, TURN[i], _el())
 	dress(body, W)
-	level = lv; stage = st; _art = W.art
+	level = lv; stage = st
+	if (W.art == "ink") != (_art == "ink"): _ink_parts(W.art == "ink")
+	_art = W.art; _lean = W.get("lean", Basis())
 	_fires = W.torches.map(func(p): return [_at(p), 1.0, TORCH]) + W.fires.map(func(f): return [_at(f[0]), f[1], FIRE])
 	_smokes = W.smokes.map(_at)
 	_gem = _at(W.gem)
@@ -233,11 +304,62 @@ func refresh() -> void:
 func set_element(hex) -> void:
 	element_col = hex
 	_paint_gem()
+	if _art == "ink": body.set_surface_override_material(0, look(level, stage, T, i, TURN[i], _el()).mats[0])
+
+const INK_GEM := [["#e6f8ff", "#66c0ff", "#1c49b8"], ["#ffe9c4", "#ff8a48", "#b81f1c"], ["#fff4cc", "#ffb62e", "#a8560c"]]   # the crystal before it takes an element, blue, red and orange
+const WARM := {"el": Vector3(1.0, 0.62, 0.14), "elH": Vector3(1.0, 0.85, 0.36)}
+const TURN := [3, 1]          # how each stands, in quarter turns clockwise: yours faces right, the enemy's left
+func _el() -> String: var e = Looks.ECOL.find_key(element_col) if element_col != null else null; return e if e != null else ""
+
+# the parts the game moves by itself, drawn with ink or as they were
+func _ink_parts(on: bool) -> void:
+	var B := ink_bits() if on else {}
+	if on and not B.has("crystal"): return
+	for q in [[crystal, "crystal"], [_shards, "shard"], [_ring, "ring"], [_studs, "stud"], [_rocks, "stone"], [_flames[0], "flame"], [_halo, "halo"]]:
+		var n: GeometryInstance3D = q[0]; var mm := n is MultiMeshInstance3D
+		if not _plain.has(q[1]): _plain[q[1]] = [n.multimesh.mesh if mm else n.mesh, n.material_override]
+		var mesh: Mesh = _plain[q[1]][0]; var mat: Material = _plain[q[1]][1]
+		if on:
+			if q[1] == "halo": mesh = QuadMesh.new(); mesh.size = Vector2(3.0, 3.0); mesh.custom_aabb = AABB(Vector3.ONE * -1.8, Vector3.ONE * 3.6); mat = ShaderMaterial.new(); mat.shader = HALO; mat.render_priority = -1
+			else: mesh = B[q[1]]; mat = _ink_mat(q[1])
+		if mm: n.multimesh.mesh = mesh
+		else: n.mesh = mesh
+		n.material_override = mat
+	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if on else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_halo.scale = Vector3.ONE if on else Vector3(1, 1 / 1.55, 1)
+	_flames[1].visible = not on       # an ink flame has its bands in itself
+	for k in 6:
+		var a: float = CORNER + (0.0 if i == 1 else PI) + 0.40 + k * 0.13
+		_studs.multimesh.set_instance_transform(k, Transform3D(Basis(Vector3.UP, -a), Vector3(sin(a) * 2.10, 0.27, cos(a) * 2.10)) if on else Transform3D(Basis(), Vector3(sin(a) * 2.13, 0.52, cos(a) * 2.13)))
+
+const HALO := preload("res://godot/battle/shaders/ink_halo.gdshader")
+const GEM := preload("res://godot/battle/shaders/ink_gem.gdshader")
+func _ink_mat(part: String) -> Material:
+	var S: Ink.Source = ink_bits().src
+	match part:
+		"ring", "stud": return _pen(Ink.material(S, 0, "Light", 2, 0, 1.0), 2.4)
+		"flame": return _pen(Ink.material(S, 0, "Fire", 2, 0, 1.0, [Ink._dark(), Vector4(0, 1, 0, 5)]), 2.0)
+	var m := ShaderMaterial.new(); m.shader = GEM; m.next_pass = ShaderMaterial.new(); m.next_pass.shader = Ink.LINE_B; _pen(m, 2.7)
+	if part == "stone": m.set_shader_parameter("own", 1.0)
+	return m
 
 func _paint_gem() -> void:
 	var c := Color(str(element_col) if element_col != null else T.glow)
 	_gem_mat.albedo_color = c.darkened(0.35) if stage == 4 else c
 	_halo_mat.albedo_color = Color(c, _halo_mat.albedo_color.a)
+	if _art != "ink": _growth.visible = false; return
+	# in ink: three flat steps, the element's own or the side's
+	var e := _el()
+	var q: Array = ([Ink.EHOT[e], Ink.ECOL[e], Ink.EDEEP[e]] if e != "" else INK_GEM[_team_of(Color(T.main))]).map(func(h): return Color(h))
+	for g in [crystal, _shards]:
+		var m: ShaderMaterial = g.material_override
+		for k in 3: m.set_shader_parameter(["hi", "md", "lo"][k], Vector3(q[k].r, q[k].g, q[k].b))
+		m.set_shader_parameter("dim", 1.0 if stage == 4 else 0.0)
+	var g: Color = Color(Ink.EHOT[e]).lerp(Color(Ink.ECOL[e]), 0.5) if e != "" else q[0].lerp(q[1], 0.5)
+	_halo.material_override.set_shader_parameter("col", Vector3(g.r, g.g, g.b))
+	var B := ink_bits(); var kit := "E_%s_%d" % [e, clampi(level, 5, 6)]
+	_growth.visible = e != "" and level >= 5 and stage < 4 and B.has(kit)
+	if _growth.visible: _growth.mesh = B[kit]; _growth.material_override = _pen(Ink.material(B.src, 0, e, 2, 1, 1.0, [Ink._dark(), Vector4(0, 1, 0, 5)], TURN[i]), 2.4)
 
 # ---------- a battle ----------
 func reset() -> void:
@@ -296,6 +418,9 @@ func _gem_moves(rdt: float, t: float, fx) -> void:
 	crystal.visible = not _empty and stage < FALLEN
 	_ring.visible = crystal.visible and level >= 4 and stage < 4
 	_shards.visible = crystal.visible and level >= 6
+	if _growth.visible:
+		_growth.visible = crystal.visible
+		_growth.transform = Transform3D((keep.basis.orthonormalized() * _lean).scaled(Vector3.ONE * S), _gem_at)
 	_gem_at = _gem_at.lerp(_gem, 1.0 - exp(-rdt * 5.0))
 	var c: float = GEM_SIZE[maxi(0, level)]
 	var q := _gem_at + Vector3(0, sin(t * 2 + i) * 0.1, 0)
@@ -306,6 +431,7 @@ func _gem_moves(rdt: float, t: float, fx) -> void:
 	var glow := 0.22 + 0.08 * sin(t * 3 + i)
 	if stage == 4: glow *= 0.5 if fx.calm else (0.25 + 0.75 * maxf(0.0, sin(t * 11.0) * sin(t * 4.3 + 1.0)))
 	_halo_mat.albedo_color.a = glow
+	if _art == "ink": _halo.material_override.set_shader_parameter("pulse", clampf(glow * 2.6, 0.0, 1.0))
 	if _ring.visible:
 		_ring.position = q
 		_ring.basis = Basis(Vector3.UP, t * 0.7) * Basis(Vector3.RIGHT, 0.42).scaled(Vector3.ONE * c)
@@ -364,7 +490,8 @@ func _stone(p: Vector3, spd: float, s: float, k: int) -> void:
 	var out := Vector3(p.x, 0, p.z).normalized().rotated(Vector3.UP, randfn(0.0, 0.4))
 	var c := Color(STONE[maxi(0, level)])
 	if k % 5 == 4: c = Color(T.main)
-	c = c.lerp(Color("#7d7480"), 0.3).darkened(0.42 + randf() * 0.2)      # they take the sun, the painted walls mostly don't
+	if _art == "ink": c = Color(Ink.TEAMS[_team_of(c)][0]) if k % 5 == 4 else Color(ink_model(level).stone[0 if k % 3 else 1])
+	else: c = c.lerp(Color("#7d7480"), 0.3).darkened(0.42 + randf() * 0.2)      # they take the sun, the painted walls mostly don't
 	_stones.append({"p": p, "v": out * spd + Vector3(0, 1.0 + randf() * 2.2, 0), "b": Basis(Vector3(randf(), randf(), randf() + 0.1).normalized(), randf() * TAU).scaled(Vector3(s, s * 0.75, s * 0.9)),
 		"ax": Vector3(randf() - 0.5, randf() - 0.5, randf() - 0.5 + 0.01).normalized(), "w": 4.0 + randf() * 7.0, "s": s, "c": c, "age": 0.0, "hit": false})
 

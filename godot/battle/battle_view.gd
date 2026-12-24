@@ -41,6 +41,7 @@ var _t := 0.0                 # real seconds (flames, crystals, smoke)
 
 func _ready() -> void:
 	var w := world(self); env = w[0]; sun = w[1]
+	Ink.tone(env)
 	field = Field.new(); field.name = "Field"; add_child(field)
 	fx = Fx.new(); fx.name = "Fx"; add_child(fx)
 	units = Units.new(); units.name = "Units"; add_child(units)
@@ -99,7 +100,6 @@ static func world(home: Node) -> Array:
 	sun.directional_shadow_max_distance = 110.0
 	home.add_child(sun)
 	sun.look_at_from_position(Vector3(-6, 14, 9), Vector3.ZERO)
-	Ink.tone(env)
 	return [env, sun]
 
 # another battlefield, and its light: a new field in the old one's place. A name nobody knows is the meadow's
@@ -118,6 +118,7 @@ func set_land(id: String) -> void:
 	if id != "":
 		field.set_calm(fx.calm)
 		field.style_world(env, sun)
+	Ink.tone(env)
 	_sun_reach = sun.directional_shadow_max_distance
 	if _base.has_area(): field.place_base(_base)
 
@@ -189,6 +190,7 @@ func draw(rdt: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	real_dt = rdt
 	_t += rdt
+	Ink.tone(env)      # (the scenes between battles, godot/ui/stage/stage.gd, have another curve)
 	var st = state
 	_animate_scenery(rdt)
 	if land != "": field.tick(rdt)

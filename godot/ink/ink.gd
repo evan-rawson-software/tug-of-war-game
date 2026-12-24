@@ -38,18 +38,32 @@ static var _src := {}
 static var _mats := {}
 static var _calm := false
 
-# the picture's tone curve and grading, which the flat colours must come out of unchanged: call it when a battle's environment changes
-static func tone(env: Environment) -> void:
-	var f := env.tonemap_mode == Environment.TONE_MAPPER_FILMIC
-	_tone = Vector4(env.tonemap_exposure, env.tonemap_white if f else 1.6, env.adjustment_saturation if env.adjustment_enabled else 1.0, env.adjustment_contrast if env.adjustment_enabled else 1.0)
-	RenderingServer.global_shader_parameter_set("ink_tone", _tone)
-# gives another picture (a portrait, a card) the same curve and grading as the battle's, so that the same colours come out of it
-static func grade(env: Environment) -> void:
+# ---------- the same colours in every picture ----------
+# The flat colours must come out of a picture's tone curve and grading as they were picked, so the shaders undo both (ink_tone.gdshaderinc). They know whose
+# picture it is by its camera: a picture made on the side (a portrait, a card, a report) is given one fixed curve by grade(), whatever ground the battle is on;
+# the minimap's photograph has one of its own; every other camera sees with the curve tone() was last given.
+const PIC := 0x40000000            # the layer in a picture's camera's cull mask that says so (nothing is ever on it)
+const PIC_TONE := Vector4(0.95, 1.6, 1.16, 1.1)   # INK_TONE_PIC: the first battlefield's
+static func tone_of(env: Environment) -> Vector4:
+	var line := env.tonemap_mode == Environment.TONE_MAPPER_LINEAR
+	if not line and env.tonemap_mode != Environment.TONE_MAPPER_FILMIC: push_warning("Ink Legend's colours can only undo the linear and the filmic tone curve")
+	var a := env.adjustment_enabled
+	return Vector4(env.tonemap_exposure, 0.0 if line else env.tonemap_white, env.adjustment_saturation if a else 1.0, env.adjustment_contrast if a else 1.0)
+# call it when the battle's (or the menu scenes') environment has its light. map: the minimap photographer's
+static func tone(env: Environment, map := false) -> void:
+	var to := tone_of(env); var i := 1 if map else 0
+	if to != _tone[i]: _tone[i] = to; RenderingServer.global_shader_parameter_set("ink_tone_map" if map else "ink_tone", to)
+static var _tone := [Vector4.ZERO, Vector4.ZERO]
+# makes a picture one that Ink Legend's colours come out of unchanged: the curve of its environment, and the mark on its camera. on: false gives it
+# back the plain filmic curve the other art sets' pictures have
+static func grade(env: Environment, cam: Camera3D, on := true) -> void:
+	if not on:
+		if cam.cull_mask & PIC: env.tonemap_exposure = 1.0; env.tonemap_white = 1.0; env.adjustment_enabled = false; cam.cull_mask &= ~PIC
+		return
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	var t := _tone
-	env.tonemap_exposure = t.x; env.tonemap_white = t.y
-	env.adjustment_enabled = true; env.adjustment_saturation = t.z; env.adjustment_contrast = t.w
-static var _tone := Vector4(0.95, 1.6, 1.16, 1.1)
+	env.tonemap_exposure = PIC_TONE.x; env.tonemap_white = PIC_TONE.y
+	env.adjustment_enabled = true; env.adjustment_saturation = PIC_TONE.z; env.adjustment_contrast = PIC_TONE.w
+	cam.cull_mask |= PIC
 
 static func has_unit(slug: String) -> bool: return ResourceLoader.exists(DIR + "units/lod/%s.glb" % slug)
 static func has_building(id: String) -> bool: return ResourceLoader.exists(DIR + "buildings/lod/%s.glb" % id)
@@ -171,10 +185,17 @@ static func trail_mat() -> ShaderMaterial:
 
 # Calm effects: nothing sways, licks or sweeps
 static func set_calm(on: bool) -> void:
+	if on == _calm: return
 	_calm = on
 	for m in _mats.values():
 		var q: ShaderMaterial = m
 		while q != null: q.set_shader_parameter("motion", 0.0 if on else 1.0); q = q.next_pass
+
+# a menu battle goes on for hours: past so many looks they are all let go (what is on screen keeps its own)
+static func trim(most := 240) -> void:
+	var n := 0
+	for s in _src.values(): n += s.meshes.size()
+	if n > most: for s in _src.values(): s.meshes.clear()
 
 # ---------- a look ----------
 static func lev_of(stage: int) -> int: return [0, 0, 1, 1, 2][clampi(stage, 0, 4)]
@@ -201,3 +222,11 @@ static func _dark() -> Texture2D:
 	return _none
 static func wear_building(mi: MeshInstance3D, S: Source, team: int, el: String, tier: int, lev: int, finish: float, turn := 0) -> void:
 	mi.mesh = mesh(S, el, tier, lev, roll_of(finish)); mi.material_override = material(S, team, el, tier, lev, finish, sun_of(S), turn)
+
+# the mesh of the groups of a model that want(name) picks (the gold mine's levels: gold_mine.gd); key names that choice
+static func mesh_of(S: Source, key: String, want: Callable) -> ArrayMesh:
+	if not S.meshes.has(key):
+		var q := Source.new()
+		for g in S.groups: if want.call(g): q.groups[g] = S.groups[g]
+		S.meshes[key] = mesh(q, "", 0, 0, 1)
+	return S.meshes[key]

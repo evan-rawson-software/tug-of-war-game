@@ -94,4 +94,4 @@ if 'Fire' in ELS:       # his own fire: the brush burns higher with every step
     for lv, q in ((0, ((.02, .10, .30, .05), (-.05, .16, .26, .045))), (1, ((.10, .05, .40, .06), (-.11, .02, .36, .055), (0, -.10, .38, .06)))):
         U.use('E_Fire_%d' % lv, 'fire')
         for x, y, L, w in q: flame(F0 + V((x, y, .04)), (x * 2, .2, 1), (0, 1, .2), L, w, XX, 'el')
-U.finish(light=2500)
+U.finish()

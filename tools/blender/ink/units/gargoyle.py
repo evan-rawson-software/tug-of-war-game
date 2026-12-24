@@ -90,4 +90,4 @@ U.kit(crest={'at': HC + V((0, .035, .075)), 'k': (1.3, 1.25, 1.25), 'rot': (.15,
       weapon=[{'M': wm(s, sd), 'bone': 'wtip' + sd, 'blade': False} for s, sd in ((-1, '_R'), (1, '_L'))], sign={'at': (0, 0, BZ - .42), 'k': .50, 'bone': 'loin_F', 'on': [lf]}, back={'at': (0, .10, BZ + .36), 'k': .92}, feet=None)
 for g_ in F.groups:       # the light copy would melt the bolts' corners
     if g_.startswith('E_Storm'): keep(F.groups[g_], 5)
-U.finish(light=3300)
+U.finish()

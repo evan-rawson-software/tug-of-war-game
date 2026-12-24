@@ -88,4 +88,4 @@ U.kit(crest=[{'at': (0, -.790, 1.120), 'k': 1.0}, {'at': W0 + V((0, -.02, -.06))
 for lv, q in ((0, ((.02, .52, .050, 1), (-.02, .38, .042, -1))), (1, ((.04, .66, .055, -1), (-.04, .56, .050, 1)))):         # her own: the tail comes apart in long black ribbons
     U.use('E_Shadow_%d' % lv, 'wisp')
     for x, L, w, k in q: b = W0 + V((x, 0, .02)); hook([b, b + V((x, L * .38, L * .30)), b + V((x * 2 + .04 * k, L * .72, L * .12 * k + .08)), b + V((x * 3, L * 1.02, L * .30 + .05 * k))], w, (1, 0, .2), 9)
-U.finish(light=2600)
+U.finish()

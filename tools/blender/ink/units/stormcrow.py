@@ -102,4 +102,4 @@ for s, sd in SD:          # his own: lightning breaks out of the flight feathers
     if QUICK or True:
         for lv, q in ((0, ((2, .30, .62),)), (1, ((0, .25, .70), (3, .20, .78)))):
             for i, r, L in q: p, d, l_ = G[s][i]; U.use('E_Storm_%d' % lv, 'wtip' + sd); bolt(p + d * l_ * r + UP * .03, d, d.cross(UP) * s, L, .040, UP, 3, .17)
-U.finish(light=2700)
+U.finish()

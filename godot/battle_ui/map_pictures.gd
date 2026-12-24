@@ -9,7 +9,8 @@ extends Node
 
 const L := preload("res://godot/battle/battle_lane.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
-const LAYER := 1 << 19           # the render layer only this camera asks for
+const Ink := preload("res://godot/ink/ink.gd")
+const LAYER := 1 << 19           # the render layer only this camera asks for (ink_tone.gdshaderinc INK_MAP)
 const GROUND := preload("res://godot/battle_ui/shaders/map_ground.gdshader")
 const TOWER_PX := Vector2i(96, 144)
 
@@ -22,7 +23,7 @@ var _sheet: ColorRect
 var _wet := 0                    # frames until the paint follows the photograph
 var tower_vp: Array = []         # a SubViewport a side
 var _cam: Camera3D
-var _body: Array = []            # each tower's model in its own little world
+var _body: Array = []            # each tower's model in its own little world: [its mesh, the camera, the light]
 var _shown: Array = ["", ""]
 var _flat := RenderingServer.get_current_rendering_method() == "gl_compatibility"   # it lights the same scene darker than Forward+
 var _off := DisplayServer.get_name() == "headless"
@@ -93,7 +94,7 @@ func _tower_world(i: int) -> void:
 	sun.look_at_from_position(Vector3(-6, 9, 9), Vector3.ZERO)
 	var cam := Camera3D.new(); cam.projection = Camera3D.PROJECTION_ORTHOGONAL; vp.add_child(cam)
 	var mi := MeshInstance3D.new(); vp.add_child(mi)
-	_body.append([mi, cam])
+	_body.append([mi, cam, env])
 	tower_vp.append(vp)
 
 # the ground again, k texels to a metre
@@ -111,6 +112,7 @@ func take_ground(k: float) -> void:
 	for p in parts: _mark(p)
 	_cam.environment = _light()
 	if view.field.has_method("map_light"): view.field.map_light(_cam.environment)
+	Ink.tone(_cam.environment, true)
 	_cam.make_current()
 	ground.render_target_update_mode = SubViewport.UPDATE_ONCE
 	_wet = 2
@@ -132,6 +134,7 @@ func take_tower(i: int, tw) -> void:
 	var mi: MeshInstance3D = _body[i][0]
 	for k in mi.get_surface_override_material_count(): mi.set_surface_override_material(k, null)
 	Tower.dress(mi, Tower.look(tw.level, tw.stage, tw.T, i))
+	Ink.grade(_body[i][2], _body[i][1], tw._art == "ink")
 	var box := mi.get_aabb()
 	var cam: Camera3D = _body[i][1]
 	var h := maxf(box.size.y * 1.08, box.size.x * 1.5)

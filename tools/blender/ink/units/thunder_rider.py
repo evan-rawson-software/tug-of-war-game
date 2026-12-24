@@ -196,4 +196,4 @@ def trail(fn):      # the pennon streams back whichever way the lance points; an
         u.key = key; fn(u); del u.key
     return g
 O['CLOTH'][:] = [c if c[0] != 'pennon' else ('pennon', (0, .5, 0), .30, .30) for c in O['CLOTH']]; O['CLOTH_FALL'][:] = [c[:4] + (.6,) for c in O['CLOTH']]
-U.finish(light=3500, actions=[(n, trail(O['act_' + n]), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])
+U.finish(actions=[(n, trail(O['act_' + n]), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])

@@ -14,6 +14,7 @@ var _queue := []
 var _busy := false
 var _vp: SubViewport
 var _cam: Camera3D
+var _env: Environment
 var _holder: Node3D
 
 func _ready() -> void:
@@ -25,7 +26,7 @@ func _ready() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_vp)
-	var env := Environment.new()
+	var env := Environment.new(); _env = env
 	env.background_mode = Environment.BG_CLEAR_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("#f6e4c4"); env.ambient_light_energy = 0.55
@@ -59,6 +60,7 @@ func _run() -> void:
 		# as the card pictures: without the unit at the door
 		var m := BM.model(def, {"lv": 1, "no_guard": true})
 		_holder.add_child(m)
+		BM.Ink.grade(_env, _cam, BM.art() == "ink")
 		# frame it: the shape and its height, seen from 34° down and 38° around
 		var el := deg_to_rad(34.0); var az := deg_to_rad(38.0)
 		var f := Shape.frame(def, m.get_meta("tops"), az, el, _cam.fov, float(_vp.size.x) / _vp.size.y)

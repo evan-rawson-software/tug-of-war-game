@@ -108,4 +108,4 @@ hw = [{'M': frame(HORN[s][8] + V((0, 0, .0)), HORN[s][12] - HORN[s][8], (s, 0, .
 U.kit(crest={'at': (0, -1.02, 1.72), 'k': 1.55}, shoulders=[{'at': TR.at(-.36, s * .80, .02), 's': s, 'k': 1.55, 'bone': 'chest'} for s in (-1, 1)] + [{'at': TR.at(.98, s * .62, .06), 's': s, 'k': 1.2, 'bone': 'body', 'first': False} for s in (-1, 1)],
       weapon=hw, sign=[{'M': side((s * 1.0, .58, 1.36), s) @ Matrix.Diagonal((1.05, 1.05, 1.05, 1)), 'bone': ('rug_R', 'rug_L')[s > 0], 'on': [CL[(s + 1) // 2]]} for s in (-1, 1)],
       back={'at': (0, .02, 2.04), 'k': 1.25, 'bone': 'chest'}, feet={'k': 1.9})
-U.finish(light=2700)
+U.finish()

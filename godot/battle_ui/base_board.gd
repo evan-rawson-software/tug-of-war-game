@@ -270,7 +270,7 @@ func sync() -> void:
 			add_child(l); _waits[b.uid] = l
 		if _waits.has(b.uid):
 			if not waits: _waits[b.uid].queue_free(); _waits.erase(b.uid)
-			else: _waits[b.uid].position = heart(b.def, b.rot, b.x, b.y, TOP + BM.top_of(b.def) + BM.Trim.height(b.level) + 0.55)
+			else: _waits[b.uid].position = heart(b.def, b.rot, b.x, b.y, TOP + BM.top_of(b.def) + float(models[b.uid].node.get_meta("trim_h", 0.0)) + 0.55)
 	for uid in models.keys():
 		if not seen.has(uid):
 			var n: Node3D = models[uid].node
@@ -474,7 +474,8 @@ func _place_ghost(def, f: Vector2i, at: Vector2i, s) -> void:
 			for mi in _ghost.find_children("*", "MeshInstance3D", true, false):
 				var m := mi as MeshInstance3D
 				m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-				for si in m.mesh.get_surface_count(): m.set_surface_override_material(si, _holo_for(m.mesh.surface_get_material(si)))
+				if _ghost.get_meta("art") == "ink": m.material_override = _holo_for(null)
+				else: for si in m.mesh.get_surface_count(): m.set_surface_override_material(si, _holo_for(m.mesh.surface_get_material(si)))
 			add_child(_ghost)
 			_ghost_h = clampf(BM.top_of(def), 0.6, 2.6)
 			if same_card:
@@ -511,7 +512,7 @@ func _ghost_target(at: Vector2i, f: Vector2i) -> Vector3:
 	return Vector3(tx(at.x) + (f.x - 1) / 2.0, TOP + 0.03, tz(at.y) + (f.y - 1) / 2.0)
 
 static func _holo_for(m: Material) -> Material:
-	if m != null and _holo.has(m): return _holo[m]
+	if _holo.has(m): return _holo[m]
 	var h := ShaderMaterial.new(); h.shader = HOLO_SHADER; h.render_priority = 11
 	if m is ShaderMaterial:
 		var t = (m as ShaderMaterial).get_shader_parameter("tex")
@@ -521,8 +522,9 @@ static func _holo_for(m: Material) -> Material:
 	elif m is BaseMaterial3D:
 		var c := (m as BaseMaterial3D).albedo_color
 		h.set_shader_parameter("tint", Vector3(c.r, c.g, c.b) * 1.3)
+	elif m == null: h.set_shader_parameter("ink", 1.0)      # an Ink Legend building: what it is made of is in its corners
 	var d := ShaderMaterial.new(); d.shader = DEPTH_SHADER; d.render_priority = 10; d.next_pass = h
-	if m != null: _holo[m] = d
+	_holo[m] = d
 	_holo_list.append(h)
 	return d
 
@@ -707,6 +709,7 @@ func burn() -> bool:
 	_ash.dark = m
 	# its lights go out first: over a sheet of light or a top roll's gems the char would be a black board
 	BM.douse(_ash.node)
+	if _ash.node.get_meta("art") == "ink": return true      # its own shaders burn it away (_burning)
 	for x in _ash.node.find_children("*", "MeshInstance3D", true, false): x.material_overlay = m
 	return true
 
@@ -726,6 +729,8 @@ func _burning(dt: float) -> void:
 	var k: float = _ash.t / BURN_TIME
 	if k >= 1.0: _ash_gone(); return
 	(_ash.dark as StandardMaterial3D).albedo_color.a = clampf(k * 1.5, 0.0, 0.92)
+	if _ash.node.get_meta("art") == "ink":
+		for x in _ash.node.find_children("*", "MeshInstance3D", true, false): x.set_instance_shader_parameter("look", Vector4(k * 0.9, 0, 0, 0))
 	if not calm: _ash.node.scale = Vector3(1, lerpf(1.0, 0.3, smoothstep(0.45, 1.0, k)), 1)
 	if int(was / 0.16) == int(_ash.t / 0.16) and was > 0.0: return
 	for c in Sim.tilesOf(_ash.b): burst(Vector3(tx(c.x), TOP + 0.15 + randf() * 0.5 * (1.0 - k), tz(c.y) + 0.15), "fire")

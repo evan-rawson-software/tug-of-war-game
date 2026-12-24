@@ -3,13 +3,13 @@ between them, and the stacks lean back like horns. Gold: broad edges, a crowned 
 import os, sys; sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 from race_automata_ink import *
 U = InkUnit('furnace_golem', {'blaze_R': (-.50, .60, 2.46), 'blaze_L': (.50, .60, 2.46), 'stack_R': (-.30, .34, 1.84), 'stack_L': (.30, .34, 1.84), 'key': (0, .60, 1.52), 'head': (0, -.32, 1.96)})
-U.palette(iron=('#62667e', '#393a50', '#17151f'))
+U.palette(iron=('#62667e', '#393a50', '#17151f'), ownD=('#62667e', '#393a50', '#17151f'))      # ownD: the great plates, without the flash of 'iron' (it turns them white)
 H = {k: V(v) for k, v in U.H.items()}
 
 # ------------------------------------------------------------------ the boiler
 U.use('base', 'chest')
 B = Hull([(.80, .26, .22, .24, 0, .02), (.90, .42, .34, .36, 0, .02), (1.12, .53, .45, .46, 0, .02), (1.45, .64, .52, .54, 0, .03), (1.72, .68, .46, .58, 0, .05), (1.90, .52, .30, .50, 0, .08), (2.0, .28, .16, .30, 0, .10)], p=2.7, n=20)
-B.body('iron', 1.5)
+B.body('ownD', 1.5)
 B.band(.93, .045, .035, .012, 'metal', .9)
 MO = [(-.47, 1.565), (-.24, 1.47), (0, 1.425), (.24, 1.47), (.47, 1.565), (.44, 1.33), (.34, 1.12), (.20, 1.015), (0, .985), (-.20, 1.015), (-.34, 1.12), (-.44, 1.33)]       # the mouth
 front = lambda x, z: min(-.50 + .30 * x * x, B.at(math.asin(clamp(x / .75, -1, 1)), z).y - .02)
@@ -80,30 +80,30 @@ for s, sd in ((-1, '_R'), (1, '_L')):
     U.use('base', 'fore' + sd); T(ball(.12, E, (1, 1.2, 1), 8, 6), 'ink', .7)
     for y in (-1, 1): cog(frame(E + V((0, y * .17, 0)), (0, y, 0), (0, 0, 1)), .155, 8, .028, 'metal', .8, .45)
     d = (W - E).normalized(); L = (W - E).length; M = frame(E, d, (s, -.25, 0)); FA = Hull([(.02, .10, .11, .10, .0), (.10, .17, .18, .16, .02), (L * .55, .225, .235, .21, .035), (L * .92, .275, .285, .25, .045), (L * 1.02, .22, .22, .20, .02)], M, 3., 14)
-    FA.body('iron', 1.3)
+    FA.body('ownD', 1.3)
     zb = lambda q: L * .88 - .02 * abs(q); zt = lambda q: .06 + .15 * abs(q) ** 1.5
     FA.plate(-1.75, 1.75, zt, zb, .025, ENAMEL, 'ink', 1.3, 8, 3, .028, .025); FA.band(L * .92, .042, .045, .018, 'metal', 1.)
     leaf([FA.at(0, .02, .05), FA.at(0, .16, .06), FA.at(0, L * .5, .055), FA.at(0, L * .84, .05)], [.0, .05, .04, .03], .7, M.to_3x3() @ V((0, -1, 0)), 0, 'metal', .9)
     q0, q1 = FA.at(0, .06, .07), FA.at(0, L * .86, .075); PADS[s, 'w'] = frame(q0, q1 - q0, (s, -.25, 0)) @ Matrix.Diagonal((2.2, 2.6, (q1 - q0).length / .92, 1)) @ Matrix.Translation((0, 0, -.05))
     # the fist: a hammer of iron with four cream teeth
     U.use('base', 'hand' + sd); M = frame(W, d, (0, -1, 0)); T(tube([W - d * .06, W + d * .1], [.17, .17], 8, 2), 'ink', .5)
-    block(M, [(.02, .20, .20, .20), (.07, .30, .30, .28), (.27, .325, .345, .30), (.36, .27, .29, .26), (.40, .16, .17, .16)], 'iron', 1.5, 4.5, 12, 30)
+    block(M, [(.02, .20, .20, .20), (.07, .30, .30, .28), (.27, .325, .345, .30), (.36, .27, .29, .26), (.40, .16, .17, .16)], 'ownD', 1.5, 4.5, 12, 30)
     for i in range(4): x = -.225 + .15 * i; leaf([M @ V((x, -.30, .10)), M @ V((x, -.385, .20)), M @ V((x * 1.03, -.40, .29)), M @ V((x * 1.05, -.30, .43))], [.045, .066, .064, 0], .85, M.to_3x3() @ V((0, -1, .25)), 0, 'plate', 1.)
     leaf([M @ V((-s * .28, -.10, .10)), M @ V((-s * .39, -.13, .20)), M @ V((-s * .33, -.24, .34))], [.055, .075, 0], .8, (-s, -.3, 0), 0, 'plate', 1.)
 
 # ------------------------------------------------------------------ hips, legs, boots
 U.use('base', 'body'); T(loft([kr((0, .0, .62), .26, .22, .22, 0, 12, 0, 2.6), kr((0, 0, .72), .42, .32, .32, .02, 12, 0, 2.6), kr((0, .01, .88), .36, .30, .32, 0, 12, 0, 2.6)]), 'ink', 1.)
 PL = Hull([(.62, .27, .23, .23, 0, 0), (.72, .43, .33, .33, 0, 0), (.88, .40, .33, .35, 0, .01)], p=2.6)
-for s in (-1, 1): PL.plate(s * .42, s * 1.7, .87, lambda q: .60 - .10 * (1 - abs(q)), .03, 'iron', 'ink', 1.1, 5, 2, .025, .05); PL.edge(s * .42, s * 1.7, lambda q: .60 - .10 * (1 - abs(q)), .085, .026, .026, 'metal', .8, 6)
+for s in (-1, 1): PL.plate(s * .42, s * 1.7, .87, lambda q: .60 - .10 * (1 - abs(q)), .03, 'ownD', 'ink', 1.1, 5, 2, .025, .05); PL.edge(s * .42, s * 1.7, lambda q: .60 - .10 * (1 - abs(q)), .085, .026, .026, 'metal', .8, 6)
 for s, sd in ((-1, '_R'), (1, '_L')):
     L_, K, FT = H['leg' + sd], H['shin' + sd], H['foot' + sd]
-    U.use('base', 'leg' + sd); limb(L_, K, [(-.1, .13), (.3, .165), (.8, .13), (1.05, .10)], 'iron', 10, 1.1, .15, (s * .3, -1, 0))
+    U.use('base', 'leg' + sd); limb(L_, K, [(-.1, .13), (.3, .165), (.8, .13), (1.05, .10)], 'ownD', 10, 1.1, .15, (s * .3, -1, 0))
     U.use('base', 'shin' + sd); T(ball(.115, K, (1, 1, 1), 8, 6), 'ink', .6)
     block(Matrix.Translation((K.x, K.y, 0)), [(FT.z - .02, .20, .20, .20, .02), (FT.z + .05, .225, .22, .22, .03), (K.z - .08, .155, .155, .15, .03), (K.z - .03, .11, .11, .11, 0)], ENAMEL, 1.2, 2.8, 12, 30); SH_ = Hull([(FT.z, .215, .215, .215, .02, K.y, K.x), (K.z, .15, .15, .15, .03, K.y, K.x)], p=2.8, n=12); SH_.band(FT.z + .03, .034, .035, .012, 'metal', .8)
     leaf([(K.x, K.y - .13, K.z + .17), (K.x, K.y - .20, K.z + .03), (K.x, K.y - .17, K.z - .15)], [.0, .095, 0], .7, (s * .15, -1, 0), 0, 'metal', 1.)
     U.use('base', 'foot' + sd); x = FT.x; yaw = s * .16; R3 = Matrix.Translation((x, FT.y, 0)) @ Matrix.Rotation(yaw, 4, 'Z')
     rs = [[R3 @ V(q) for q in ((-w, y, 0), (-w * .96, y, h * .5), (-w * .35, y, h), (w * .35, y, h), (w * .96, y, h * .5), (w, y, 0))] for y, w, h in ((.27, .13, .09), (.20, .20, .17), (-.02, .235, .20), (-.20, .245, .15), (-.30, .235, .10))]
-    T(loft(rs, smooth=25), 'iron', 1.3)
+    T(loft(rs, smooth=25), 'ownD', 1.3)
     for i in (-1, 0, 1): leaf([R3 @ V((i * .155, -.20, .10)), R3 @ V((i * .16, -.33, .075)), R3 @ V((i * .19, -.49 + .05 * abs(i), .012))], [.075, .082, 0], .75, (0, -.5, 1), 0, 'metal', 1.)
 
 # ------------------------------------------------------------------ cloth: a tabard, and a banner under the key
@@ -129,4 +129,4 @@ for s, sd in ((-1, '_R'), (1, '_L')):      # its own element: the stacks boil ov
     for lv, n, L, w in ((1, 3, .52, .08), (2, 5, .80, .12)):
         U.use('E_Fire_%d' % lv, 'blaze' + sd)
         for i in range(n): q = 2 * pi * i / n + lv; o = V((S(q), -C(q), 0)); flame(b + o * .08 - UP * .05, UP + o * (.35 + .25 * (i % 2)) + BK * .25, o + BK * .4, L * (1 - .28 * (i % 2)), w, o, spl=6)
-U.finish(light=3700)
+U.finish()

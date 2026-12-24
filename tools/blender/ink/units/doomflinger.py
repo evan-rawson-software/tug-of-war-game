@@ -189,4 +189,4 @@ for os_ in F.groups.values():
 ntri = lambda o: sum(len(q.vertices) - 2 for q in o.data.polygons)
 for o in F.groups['base']:      # what a battle can't see
     if o['bone'] in ('gob_head', 'w_chest', 'tip', 'arm') and ntri(o) < 30 and not o.get('keep') or o['bone'] == 'body' and ntri(o) == 28: detail(o)
-keep_kits(2.6, False); U.finish(light=1600)
+keep_kits(2.6, False); U.finish(actions=[(n, U.old['act_' + n] if n != 'die' else tucked(U.old['act_die'], 'load'), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])

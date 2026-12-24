@@ -10,6 +10,7 @@ const Minis := preload("res://godot/ui/core/minis.gd")
 const Pal := preload("res://godot/ui/theme/palette.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const BM := preload("res://godot/battle_ui/building_models.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 const Tower := preload("res://godot/battle/battle_tower.gd")
 const MenuBattle := preload("res://godot/ui/stage/menu_battle.gd")
 
@@ -134,6 +135,7 @@ func hide_stage() -> void:
 # the stage's own environment and sun, or room for a battle's
 func _own_light(on: bool) -> void:
 	sun.visible = on
+	if on: Ink.tone(env)
 	if on and _we.get_parent() == null: add_child(_we)
 	elif not on and _we.get_parent() == self: remove_child(_we)
 

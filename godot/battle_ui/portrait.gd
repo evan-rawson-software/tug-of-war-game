@@ -14,6 +14,7 @@ var _vp: SubViewport
 var _tex: TextureRect
 var _ring: NinePatchRect
 var _cam: Camera3D
+var _env: Environment
 var _holder: Node3D
 var _key := ""
 var _spin := 0.0
@@ -46,7 +47,7 @@ func _ready() -> void:
 		_vp.msaa_3d = Viewport.MSAA_4X
 		_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_PARENT_VISIBLE
 		add_child(_vp)
-		var env := Environment.new()
+		var env := Environment.new(); _env = env
 		env.background_mode = Environment.BG_CLEAR_COLOR
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 		env.ambient_light_color = Color("#ffe2b8"); env.ambient_light_energy = 0.6
@@ -137,6 +138,7 @@ func show_unit(u, units) -> void:
 	_frame(tgt, top * 1.2 + 0.5, deg_to_rad(8.0))
 
 func _frame(tgt: Vector3, d: float, el: float) -> void:
+	Looks.Ink.grade(_env, _cam, BM.art() == "ink")
 	var az := deg_to_rad(20.0)
 	_cam.position = tgt + Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * d
 	_cam.look_at(tgt, Vector3.UP)

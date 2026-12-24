@@ -16,6 +16,9 @@ instance uniform vec4 look = vec4(0.0); // x: burning away
 varying vec3 vP; varying vec3 vN; varying vec4 vC; varying float vPl; varying vec3 vW;
 
 #include "res://godot/ink/shaders/ink_tone.gdshaderinc"
+#define GOLD vec3(1.0, 0.761, 0.165)     // (ink.gd METAL[2])
+#define GOLD_D vec3(0.659, 0.349, 0.059)
+#define GOLD_H vec3(1.0, 0.953, 0.706)
 bool isE(float n) { return abs(eid - n) < 0.5; }
 bool isP(float p, float n) { return abs(p - n) < 0.5; }
 float ink_time(float t) { return floor(t * motion * 8.0) / 8.0; } // drawn eight times a second

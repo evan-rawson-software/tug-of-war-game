@@ -120,7 +120,6 @@ leaf([g(sl + V((.02 + .05 * i, -.16 + .07 * i + (.03 if i % 2 else -.02), .22 - 
 U.kit(crest={'at': HM @ V((0, .01, 0)), 'k': HK * .98, 'rot': (.10, 0, 0)}, shoulders=[{'at': SH[s] + V((s * .10, .13, .22)), 's': s, 'k': 1.18, 'bone': b, 'first': True} for s, b in ((-1, 'arm_R'), (1, 'arm_L'))],
       weapon={'M': CM @ Matrix.Translation((-.065, 0, .30)) @ Matrix.Diagonal((1.9, 3.2, 1.10, 1)), 'bone': 'cleaver', 'blade': False}, sign={'at': (0, -.36, .70), 'k': .50, 'bone': 'tabard', 'on': [o for o in F.groups['base'] if o['bone'] == 'tabard']},
       back={'at': (0, .30, 1.62), 'k': 1.12}, feet={'k': 1.30})
-lift_sign('tabard', (0, -.022, 0))
 U.use('E_Earth_1', 'cleaver')       # stone grows out of the back of the cleaver, then over its head
 for i, (z_, L, w) in enumerate(((.62, .13, .11), (.90, .16, .13))): W(slab((-.04, 0, z_), (-1, 0, .45), L, w, .07, (0, -1, 0), 210 + i))
 U.use('E_Earth_2', 'cleaver')

@@ -18,12 +18,15 @@ import numpy as np
 import forge
 from forge import *
 import kit as K
+LIGHT = bool(os.environ.get('INK_LIGHT'))     # only cuts the light copy anew (after a change to lighter.py, detail(), keep() or finish(light=)): the full model's file stays
 QUICK = bool(os.environ.get('INK_QUICK'))     # a fast look: the unit's own element only, no shading baked, no light copy
 OUT = os.environ.get('INK_OUT') or os.path.join(REPO, 'assets', 'ink')
 DATA = json.load(open(os.path.join(REPO, 'godot', 'data', 'game_data.json')))
+LEADERS = {(q.get('unit') or {}).get('name', '').lower().replace(' ', '_') for q in DATA['COMMANDER_BUILDINGS']} - {''}
 ELEMENTS = ['Fire', 'Frost', 'Storm', 'Earth', 'Shadow', 'Light', 'Aether']
 from strokes import *
 from kits import *
+import lighter
 
 # ------------------------------------------------------------------ units
 def old_script(slug, patch):
@@ -83,12 +86,26 @@ class InkUnit(K.Unit):
     def kit(self, **anchors):
         """The seven element kits on this body (kits.py): see INK.md for the anchors."""
         if QUICK and 'only' not in anchors: anchors['only'] = [self.element]
-        build_kits(self, **anchors)
+        # an emblem on swaying cloth: it bends with the cloth's bones, and lies as far in front of it as the cloth swings there (ink_head.gdshaderinc: 22 mm at the hem), or it would sink in
+        import kits; plain, todo = kits.sign, []; signs = kits.aslist(anchors.get('sign'))
+        def sign(e, on):
+            q = signs[len(todo) % len(signs)]; todo.append(e); cl = [o for o in q.get('on') or [] if o.get('freev') and int(o.data.uv_layers['UV'].data[0].uv[0] * NPAL) in (3, 4, 23, 24)]
+            if not cl: plain(e, on); return
+            from mathutils.kdtree import KDTree
+            M = q['M'] if 'M' in q else kits.place(q['at'], q.get('k', 1.), q.get('rot', (0, 0, 0))); I = M.inverted(); k = (M.to_3x3() @ V((0, 1, 0))).length; o = cl[0]; t = KDTree(len(o.data.vertices)); [t.insert(I @ v.co, v.index) for v in o.data.vertices]; t.balance(); n = len(F.new)
+            def f(x, z):
+                y = on(x, z); w = [(o['freev'][i], 1 / (d + 1e-4)) for _, i, d in t.find_n(V((x, y, z)), 4)]; a = sum(p * r for p, r in w) / sum(r for _, r in w); return y - min(.026 * a * a, .02) / k
+            plain(e, f)
+            if o.name in F.wts:
+                for p in F.new[n:]: F.wts[p.name] = F.wts[o.name]
+        kits.sign = sign
+        try: build_kits(self, **anchors)
+        finally: kits.sign = plain
 
     # ---------------------------------------------------------------- out
-    def finish(self, actions=None, hit=None, ability_hit=None, light=3000, occluders=None, stretch=1.0, rays=24):
+    def finish(self, actions=None, hit=None, ability_hit=None, light=None, occluders=None, stretch=1.0, rays=24):
         """actions: [(name, fn(unit), loop)] (default: the old script's act_idle, act_walk, act_attack, act_ability, act_die); hit frames default to the old meta's.
-        light: the light copy's triangles at levels 1 to 3 with its own element."""
+        light: the light copy's triangles at level 1 with its own element (default: as many as its shape needs, 3,500 to 4,500, a big one or a commander's up to 5,500)."""
         g = self.old; om = json.load(open(os.path.join(REPO, 'assets', 'units', 'v2', 'meta', self.slug + '.json'))) if os.path.exists(os.path.join(REPO, 'assets', 'units', 'v2', 'meta', self.slug + '.json')) else {}
         if actions is None: actions = [(n, g['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die') if 'act_' + n in g]
         for os_ in F.groups.values():
@@ -99,7 +116,7 @@ class InkUnit(K.Unit):
         occ = {q: ['base'] for q in F.groups if q[0] in 'EW'}; occ.update(occluders or {})
         F.noao = {q for q in F.groups if q[0] == 'E' and not q.startswith('E_Earth')}
         F.bake(1 if QUICK else rays, .001 if QUICK else .35, occ)
-        full, lite = write_groups(self, light); lite = [] if QUICK else lite
+        full, lite = write_groups(self, light or self._light); lite = [] if QUICK else lite
         ao = None
         for o in full + lite:
             if ao is None: ao = self._rig(o)
@@ -112,11 +129,12 @@ class InkUnit(K.Unit):
         ao.animation_data.action = None
         os.makedirs(os.path.join(OUT, 'units', 'lod'), exist_ok=True); os.makedirs(os.path.join(OUT, 'units', 'meta'), exist_ok=True)
         for objs, path in ((full, os.path.join(OUT, 'units', self.slug + '.glb')), (lite, os.path.join(OUT, 'units', 'lod', self.slug + '.glb'))):
-            if not objs: continue
-            export(objs + [ao], path, True); pack(path); import_file(path)
+            if not objs or LIGHT and objs is full: continue
+            export(objs + [ao], path, True); pack(path, objs is lite); import_file(path)
         fr = {a.name: int(a.frame_range[1]) for a in made}; el = self.element
         top = max(v.co.z for o in full if o.name == 'base' for v in o.data.vertices)
-        t = tri_table(full); tl = tri_table(lite or full)
+        t = tri_table(full); tl = tri_table(lite or full); mp = os.path.join(OUT, 'units', 'meta', self.slug + '.json')
+        if LIGHT: meta = json.load(open(mp)); meta['light'] = looks(tl, el, self.tier); json.dump(meta, open(mp, 'w'), indent=1); print('INK LIGHT', self.slug, meta['light']); return
         meta = {'slug': self.slug, 'hit': hit if hit is not None else om.get('hit'), 'abilityHit': ability_hit if ability_hit is not None else om.get('abilityHit'), 'actions': fr, 'tier': self.tier, 'element': el, 'groups': t,
                 'top': round(top, 3), 'mounts': self.kits.get('mounts', {}), 'tris': looks(t, el, self.tier), 'light': looks(tl, el, self.tier)}
         if self.pal: meta['palette'] = self.pal
@@ -124,6 +142,9 @@ class InkUnit(K.Unit):
         print('INK UNIT', self.slug, 'full', meta['tris'], 'light', meta['light'], 'bytes', [os.path.getsize(q) for q in (os.path.join(OUT, 'units', p, self.slug + '.glb') for p in ('', 'lod')) if os.path.exists(q)], fr)
         self._warn(meta)
 
+    def _light(self, count):
+        """How many triangles the light copy gets: what a drawing true to a hundred and fiftieth of its height takes, within the budget."""
+        top = max(v.co.z for o in F.groups['base'] for v in o.data.vertices); return max(3500, min(5500 if top > 2.8 or self.slug in LEADERS else 4500, count(top / 150)))
     def _warn(self, meta):
         """What the game would trip over."""
         p = os.path.join(REPO, 'assets', 'units', 'v2', 'lod', self.slug + '.glb')
@@ -143,10 +164,21 @@ class InkUnit(K.Unit):
         t = meta['tris']; big = 15000 if h < 2.8 else 20000
         if t[0] < 7000: w.append('only %d triangles at level 1: the sample has 9,400' % t[0])
         if t[2] > big: w.append('%d triangles at the top: %d is the most' % (t[2], big))
-        if not QUICK and meta['light'][0] > 4300: w.append('the light copy has %d triangles: mark small parts detail()' % meta['light'][0])
+        if not QUICK and meta['light'][0] > 5600: w.append('the light copy has %d triangles: 5,500 is the most' % meta['light'][0])
         for e in ELEMENTS:
             if not QUICK and not meta['groups'].get('E_%s_0' % e): w.append('no level 1 growths for ' + e)
         for q in w: print('WARN', self.slug, q)
+
+def tucked(fn, bone):
+    """A clip in which this bone's parts shrink to nothing: they do it where they belong (in the cup, the hand), not beside it, where the pen line would leave a speck."""
+    def run(u):
+        fn(u); cs = [c for c in K.fcurves_of(u.ao.animation_data.action) if '"%s"' % bone in c.data_path]; sc = [c for c in cs if c.data_path.endswith('scale')]
+        for c in cs:
+            if c.data_path.endswith('location'):
+                for k in c.keyframe_points:
+                    if sc and sc[0].evaluate(k.co.x) < .05: k.co.y = k.handle_left.y = k.handle_right.y = 0.
+                c.update()
+    return run
 
 def tri_table(objs): return {o.name.replace('__L', ''): sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs}
 def shown(n, el, tier, lev, roll, names):
@@ -176,32 +208,35 @@ def lighten(o, ratio):
         for l in p.loop_indices: uv[l].uv = ((sl[j] + .5) / NPAL, wt[j])
     sharpen(o, o.get('ang', 35)); return o
 def write_groups(U, light, rig=True):
-    """Joins each group into one object, and a lighter copy of it (name + __L): parts marked detail() are left out, big round ones are cut most."""
+    """Joins each group into one object, and a lighter copy of it (name + __L): parts marked detail() are left out. Units are cut by lighter.py: one
+    limit for all their parts, stricter for element growths, heads and what is marked keep(). Buildings: big round parts are cut most."""
     el, tier = U.element, U.tier; own = [g for g in F.groups if shown(g, el, tier, 0, 1, F.groups)]
     parts = [(g, o) for g in F.groups for o in F.groups[g]]
     def tc(o): return sum(len(p.vertices) - 2 for p in o.data.polygons)
     keep = sum(tc(o) for g, o in parts if g in own and not o.get('detail'))
-    ratio = min(1., light / max(1, keep)); full, lite = [], []
+    ratio = min(1., light / max(1, keep)) if not rig else 1.; full, lite, cuts, mine = [], [], [], []; copies = {g: [] for g in F.groups}
+    for g, o in parts:
+        ws = None
+        if rig:
+            fn = F.wts.get(o.name)
+            if fn is None: vg = o.vertex_groups.new(name=o['bone']); vg.add(list(range(len(o.data.vertices))), 1., 'REPLACE')
+            else:
+                vgs = {}; ws = []
+                for v in o.data.vertices:
+                    w = {b: x for b, x in fn(v.co.copy()).items() if x > .004}; t = sum(w.values()); ws.append({b: x / t for b, x in w.items()})
+                    for b, x in w.items():
+                        if b not in vgs: vgs[b] = o.vertex_groups.new(name=b)
+                        vgs[b].add([v.index], x / t, 'REPLACE')
+        if o.get('detail') or QUICK: continue
+        c = bpy.data.objects.new('L', o.data.copy()); bpy.context.scene.collection.objects.link(c); copies[g].append(c)
+        for vg in o.vertex_groups: c.vertex_groups.new(name=vg.name)
+        if rig:
+            cuts.append(lighter.Part(c, ws, (1.3 if g[0] == 'E' else 1.25 if 'head' in o['bone'] or 'jaw' in o['bone'] else 1.) * min(1.7, o.get('keep', 1.) ** .4))); mine.append(g in own)
+        else: n = tc(o); lighten(c, clamp(ratio * (1.25 if n < 60 else 1.) * o.get('keep', 1.), .12, 1.))
+    if cuts: print('INK LIGHT', U.slug, 'cut to %.1f mm' % (1000 * lighter.cut_all(cuts, mine, light)))
     for g in list(F.groups):
-        if not F.groups[g]: continue
-        copies = []
-        for o in F.groups[g]:
-            if rig:
-                fn = F.wts.get(o.name)
-                if fn is None: vg = o.vertex_groups.new(name=o['bone']); vg.add(list(range(len(o.data.vertices))), 1., 'REPLACE')
-                else:
-                    vgs = {}
-                    for v in o.data.vertices:
-                        w = {b: x for b, x in fn(v.co.copy()).items() if x > .004}; t = sum(w.values())
-                        for b, x in w.items():
-                            if b not in vgs: vgs[b] = o.vertex_groups.new(name=b)
-                            vgs[b].add([v.index], x / t, 'REPLACE')
-            if o.get('detail'): continue
-            c = bpy.data.objects.new('L', o.data.copy()); bpy.context.scene.collection.objects.link(c)
-            for vg in o.vertex_groups: c.vertex_groups.new(name=vg.name)
-            n = tc(o); r = ratio * (1.25 if n < 60 else 1.) * o.get('keep', 1.); copies.append(lighten(c, clamp(r, .12, 1.)))
-        for objs, out, nm in ((F.groups[g], full, g), (copies, lite, g + '__L')):
-            if not objs: continue
+        for objs, out, nm in ((F.groups[g], full, g), (copies[g], lite, g + '__L')):
+            if not objs or LIGHT and out is full and g != 'base': continue
             bpy.ops.object.select_all(action='DESELECT')
             for o in objs: o.select_set(True)
             bpy.context.view_layer.objects.active = objs[0]
@@ -226,8 +261,8 @@ def export(objs, path, anim):
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(path), export_format='GLB', use_selection=True, export_yup=True, export_normals=True, export_texcoords=True, export_vertex_color='ACTIVE',
         export_all_vertex_colors=False, export_materials='NONE', export_extras=False, export_apply=False, **kw)
 CT = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}; NC = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4, 'MAT4': 16}
-def pack(path):
-    """Writes the smoothed normal of every corner into TANGENT (the pen line grows along it; the skeleton turns it with the body), and packs the file."""
+def pack(path, cut=False):
+    """Writes the smoothed normal of every corner into TANGENT (the pen line grows along it; the skeleton turns it with the body), and packs the file. cut: a light copy; its thin edges need the normals weighed by angle."""
     d = open(path, 'rb').read(); jl = struct.unpack('<I', d[12:16])[0]; j = json.loads(d[20:20 + jl]); b = d[28 + jl:]; out = bytearray(); views = []
     def read(i):
         a = j['accessors'][i]; v = j['bufferViews'][a['bufferView']]; o = v.get('byteOffset', 0) + a.get('byteOffset', 0); n = NC[a['type']]; x = np.frombuffer(b, CT[a['componentType']], a['count'] * n, o).reshape(-1, n)
@@ -248,7 +283,12 @@ def pack(path):
         m['name'] = m.get('name', '').replace('__L', '')
         for p in m['primitives']:
             A = p['attributes']; P, N = read(A['POSITION']), read(A['NORMAL']); key = np.round(P * 2000).astype(np.int64)
-            _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); s = np.zeros((inv.max() + 1, 3)); np.add.at(s, inv, N); L = np.linalg.norm(s, axis=1, keepdims=True); s = np.where(L > 1e-6, s / np.maximum(L, 1e-6), [0, 1, 0]); t = np.ones((len(P), 4), np.float32); t[:, :3] = s[inv]
+            _, inv = np.unique(key, axis=0, return_inverse=True); inv = inv.ravel(); s = np.zeros((inv.max() + 1, 3))
+            if cut:
+                t3 = read(p['indices']).reshape(-1, 3).astype(int); E = [P[t3[:, (k + 1) % 3]] - P[t3[:, k]] for k in range(3)]; fn = np.cross(E[0], -E[2]); fn /= np.maximum(np.linalg.norm(fn, axis=1, keepdims=True), 1e-12)
+                for k in range(3): a_, b_ = E[k], -E[k - 1]; g = np.arccos(np.clip((a_ * b_).sum(1) / np.maximum(np.linalg.norm(a_, axis=1) * np.linalg.norm(b_, axis=1), 1e-12), -1, 1)); np.add.at(s, inv[t3[:, k]], fn * g[:, None])
+            else: np.add.at(s, inv, N)
+            L = np.linalg.norm(s, axis=1, keepdims=True); s = np.where(L > 1e-6, s / np.maximum(L, 1e-6), [0, 1, 0]); t = np.ones((len(P), 4), np.float32); t[:, :3] = s[inv]
             j['accessors'].append({'count': len(P), 'type': 'VEC4', 'componentType': 5120}); y = np.round(t * 127).astype(np.int8); put(len(j['accessors']) - 1, y, 5120, True, 'VEC4', 4); A['TANGENT'] = len(j['accessors']) - 1
             for k, i in list(A.items()):
                 if i in done: continue

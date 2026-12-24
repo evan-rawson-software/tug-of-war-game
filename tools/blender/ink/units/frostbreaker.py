@@ -105,4 +105,4 @@ def edge(y, z, d, k): return (P(0, y, ZH + z), V(d), k)
 U.kit(crest={'M': HM @ Matrix.Translation((0, .0, .012))}, shoulders=[{'at': H['pad' + sd] + V((s * .06, .02, .105)), 's': s, 'bone': 'pad' + sd, 'first': False} for s, sd in SDS] + [{'at': P(s * .06, .02, ZH + .14), 's': s, 'k': 1.05, 'bone': 'hammer', 'first': s < 0} for s in (-1, 1)],
       weapon={'M': KM, 'bone': 'hammer', 'blade': False}, sign=sg, rim={'bone': 'hammer', 'points': [edge(-.34, .20, (0, -.6, 1), 1.3), edge(-.34, -.20, (0, -.6, -1), 1.1), edge(.36, .07, (0, .5, 1), 1.1)]},
       back={'at': (0, .20, 1.12), 'k': .84}, feet={'k': .92})
-U.finish(actions=clips(U, 'hammer', limit={'cape': -.02, 'cape2': -.05, 'cape3': -.12}), light=3000)
+U.finish(actions=clips(U, 'hammer', limit={'cape': -.02, 'cape2': -.05, 'cape3': -.12}))

@@ -169,4 +169,4 @@ keep_kits()
 for os_ in F.groups.values():
     for o in os_:
         if o['bone'] in ('cloth_R', 'cloth_L') and o.name not in F.wts: U.soft(o, F.wts[SAD[o['bone'] == 'cloth_L'].name]); move(o, (.007 if o['bone'] == 'cloth_L' else -.007, 0, 0))
-U.finish(light=1750)
+U.finish()

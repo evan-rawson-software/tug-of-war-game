@@ -27,6 +27,7 @@ const Shape := preload("res://godot/battle_ui/building_shape.gd")
 const Trim := preload("res://godot/battle_ui/building_trim.gd")
 const BU := preload("res://godot/battle/battle_units.gd")
 const Looks := preload("res://godot/battle/unit_looks.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 const WB_DIR := "res://assets/buildings/v2/"
 const Y0 := 0.165            # the plinth's top, where a Warband model's origin goes
 const GUARD_H := 0.85        # the unit at the door: most of a tile tall
@@ -34,6 +35,7 @@ const GUARD_H := 0.85        # the unit at the door: most of a tile tall
 const EGLOW := {"Fire": "#ffa040", "Frost": "#bdf0ff", "Storm": "#e4d6ff", "Earth": "#c8f07a", "Shadow": "#c79cff", "Light": "#fff3b0", "Aether": "#8df5d0"}
 const NIGHT := 0.78           # how far an Aether building's own paint is turned to night sky; the unit at its door is all night
 static var TEAM := ["#3d6fd6", "#cc4538"]   # the plinth edge and pennants; Colourblind-safe: ["#2f7fd8", "#e39400"]
+const SAFE_FOE := "#e39400"
 const GOLD := "#e3b24f"
 const WOOD_D := "#6a4428"
 
@@ -62,17 +64,18 @@ static func _load() -> void:
 
 static func has_model(id: String) -> bool:
 	_load()
-	return _parts.has(id) or not _meta(id).is_empty()
+	return _parts.has(id) or not _meta(id).is_empty() or _inked(id)
 
-# whether a building is drawn with its Warband model: with Warband art, and always for the Beastkin and Automata, which
-# have no Classic drawing
+# whether a building is drawn with its Warband model: with Warband art, with Ink Legend's where it has no model of that yet, and
+# always for the Beastkin and Automata, which have no Classic drawing
 static func _painted(id: String) -> bool:
-	return art() == "warband" or (not _parts.has(id) and not _meta(id).is_empty())
+	return art() != "classic" or (not _parts.has(id) and not _meta(id).is_empty())
 
 # how tall a building stands (tile units, before the board's scale), for labels and badges over it
 static func top_of(def: Dictionary) -> float:
 	_load()
 	var id: String = def.get("base", def.id)
+	if _inked(id): return Y0 + _ink_top(id)
 	var p = _parts.get(id, _parts.get("h_earth"))
 	if _painted(id):
 		var W := _warband(id, false)
@@ -91,6 +94,7 @@ static func model(def: Dictionary, o: Dictionary = {}) -> Node3D:
 	var lv: int = clampi(int(o.get("lv", 1)), 0, 12)
 	var team: int = int(o.get("team", -1))
 	var path: String = str(o.get("path", "")) if o.get("path") != null else ""
+	if _inked(wid) and not o.get("classic", false): return _ink_model(wid, def, lv, team, path, o)
 	var wb := {}
 	var guard := ""
 	if _painted(wid) and not (o.get("classic", false) and _parts.has(wid)):
@@ -133,6 +137,7 @@ static func douse(root: Node3D) -> void:
 
 # moves a model's flames, orbs and halos; calm: still
 static func animate(root: Node3D, t: float, calm := false) -> void:
+	if root.get_meta("art", "") == "ink": Ink.set_calm(calm); return      # its shaders move it
 	Trim.set_calm(root, calm)
 	var g := root.get_node_or_null("Model")
 	if g == null: return
@@ -234,6 +239,112 @@ static func _stars(s: Dictionary) -> Array:
 		for b in [Vector3(0.22, 1.0, 0.22), Vector3(1.0, 0.22, 0.22), Vector3(0.22, 0.22, 1.0)]:
 			parts.append([_octa(1.0), at * Transform3D(Basis.from_scale(b * k), Vector3.ZERO), _g("#a8ffe2")])
 	return ["drift", Transform3D(Basis(), Vector3(c[0], float(c[1]) - 0.05, c[2])), parts]
+
+# ---------- Ink Legend ----------
+# docs/ink-legend.md: the model shows its element, its level and its roll itself (ink.gd wear_building()), and stands on a plinth of its own that has the
+# team's edge. Its unit stands at the door in the same look, a trim (building_trim.gd ink()) counts the levels and shows the path.
+static var _inks := {}        # building id -> whether it has an ink model
+static func _inked(id: String) -> bool:
+	if art() != "ink": return false
+	if not _inks.has(id): _inks[id] = Ink.has_building(id) and Ink.source(Ink.building_path(id, false)).groups.has("base")      # (no: drawn the Warband way)
+	return _inks[id]
+
+static func _ink_top(id: String) -> float:
+	var S := Ink.source(Ink.building_path(id, false))
+	return float(S.meta.get("top", S.box.end.y))
+
+static func _ink_model(id: String, def: Dictionary, lv: int, team: int, path: String, o: Dictionary) -> Node3D:
+	var S := Ink.source(Ink.building_path(id, bool(o.get("full", false))))
+	var sh := Shape.shape_of(def)
+	var side := Ink.team_no(team, TEAM[1] == SAFE_FOE)
+	var el := str(def.element) if Ink.ECOL.has(str(def.element)) else str(S.meta.get("element", "Light"))
+	var tier: int = Looks.TIERS.get(str(def.get("rarity")), int(S.meta.get("tier", 0))); var lev := Ink.lev_of(Looks.stage_of(lv))
+	var finish := Ink.finish_of(Looks.made_of(def.get("roll")) if o.has("roll") else 0)
+	var rot := posmod(int(o.get("rot", 0)), 4)
+	var top := Y0 + float(S.meta.get("top", S.box.end.y)); var cr: Array = S.meta.get("crest", [0, top - Y0, 0])
+	var root := Node3D.new(); root.name = "Building"
+	root.set_meta("art", "ink")
+	var g := Node3D.new(); g.name = "Model"; g.rotation.y = -rot * PI / 2; root.add_child(g)
+	var mi := MeshInstance3D.new(); mi.name = "Still"; mi.position.y = Y0; g.add_child(mi)
+	Ink.wear_building(mi, S, side, el, tier, lev, finish, rot)
+	var tops := _ink_tops(S, sh)
+	if def.get("unit") != null and not o.get("no_guard", false):
+		var gd := _ink_guard(_slug(str(def.unit.name)), side, el, tier, lev, finish)
+		if gd != null:
+			var a: Array = S.meta.get("guard", [Shape.at(sh, sh.front).x - 0.25, 0.0, Shape.at(sh, sh.front).z + 0.28, GUARD_H])
+			gd.transform = Transform3D(Basis(Vector3.UP, 0.35).scaled(Vector3.ONE * float(a[3]) / float(gd.get_meta("h"))), Vector3(a[0], Y0 + a[1], a[2]))
+			g.add_child(gd)
+			var at := Vector2i(roundi(a[0] + (sh.w - 1) / 2.0), roundi(a[2] + (sh.h - 1) / 2.0))
+			if tops.has(at): tops[at] = maxf(tops[at], Y0 + a[1] + a[3])
+	root.set_meta("top", top)
+	root.set_meta("tops", tops)
+	root.set_meta("crest", Vector3(cr[0], Y0 + cr[1], cr[2]))
+	root.set_meta("trim_h", 0.0)
+	var trim := Trim.ink(sh, rot, lv, path)
+	if trim != null:
+		var tr := MeshInstance3D.new(); tr.name = "Trim"; tr.mesh = trim; tr.material_override = mi.material_override; tr.position.y = Y0
+		g.add_child(tr)
+	return root
+
+# how high the model stands on each tile, as _tops(): of what it always shows
+static func _ink_tops(S: Ink.Source, sh: Dictionary) -> Dictionary:
+	if not S.has_meta("tops"):
+		var out := {}
+		for c in sh.cells: out[c] = 0.0
+		for v in (S.groups.base[Mesh.ARRAY_VERTEX] as PackedVector3Array):
+			var c := Vector2i(roundi(v.x + (sh.w - 1) / 2.0), roundi(v.z + (sh.h - 1) / 2.0))
+			if out.has(c) and v.y > out[c]: out[c] = v.y
+		for c in out: out[c] += Y0
+		S.set_meta("tops", out)
+	return S.get_meta("tops").duplicate()
+
+# the unit at the door: its light copy as it stands in its idle clip, one still mesh for each look
+static var _guards := {}
+static func _ink_guard(slug: String, side: int, el: String, tier: int, lev: int, finish: float) -> MeshInstance3D:
+	if not Ink.has_unit(slug): return null
+	var q := Ink.unit_scene(Ink.unit_path(slug, false)); var U: Ink.Source = q[1]
+	var key := "%s %s %d %d %d" % [slug, el, tier, lev, Ink.roll_of(finish)]
+	if not _guards.has(key): _guards[key] = _posed(q[0], Ink.mesh(U, el, tier, lev, Ink.roll_of(finish)))
+	var mi := MeshInstance3D.new(); mi.name = "Guard"; mi.mesh = _guards[key]
+	mi.material_override = Ink.material(U, side, el, tier, lev, finish)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.set_meta("h", maxf(0.5, U.box.end.y))
+	return mi
+
+# a mesh as its skeleton stands at the start of the idle clip, with no skeleton
+static func _posed(scene: PackedScene, m: ArrayMesh) -> ArrayMesh:
+	var n: Node = scene.instantiate()
+	var sk: Skeleton3D = n.find_child("Skeleton3D", true, false); var mi: MeshInstance3D = n.find_children("*", "MeshInstance3D", true, false)[0]
+	var idle := (n.find_child("AnimationPlayer", true, false) as AnimationPlayer).get_animation("idle")
+	for i in idle.get_track_count():
+		var b := sk.find_bone(idle.track_get_path(i).get_concatenated_subnames())
+		if b < 0: continue
+		match idle.track_get_type(i):
+			Animation.TYPE_POSITION_3D: sk.set_bone_pose_position(b, idle.position_track_interpolate(i, 0.0))
+			Animation.TYPE_ROTATION_3D: sk.set_bone_pose_rotation(b, idle.rotation_track_interpolate(i, 0.0))
+			Animation.TYPE_SCALE_3D: sk.set_bone_pose_scale(b, idle.scale_track_interpolate(i, 0.0))
+	var move := []
+	for i in mi.skin.get_bind_count():
+		var nm := String(mi.skin.get_bind_name(i)); var b := sk.find_bone(nm) if nm != "" else mi.skin.get_bind_bone(i)
+		move.append(sk.get_bone_global_pose(b) * mi.skin.get_bind_pose(i))
+	n.free()
+	var a := m.surface_get_arrays(0)
+	var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]; var nn: PackedVector3Array = a[Mesh.ARRAY_NORMAL]; var t: PackedFloat32Array = a[Mesh.ARRAY_TANGENT]
+	var bs: PackedInt32Array = a[Mesh.ARRAY_BONES]; var ws: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]; var per := bs.size() / v.size()
+	for i in v.size():
+		var o := i * per; var x: Transform3D = move[bs[o]]; var p := v[i]; var q := Vector3(t[i * 4], t[i * 4 + 1], t[i * 4 + 2])
+		if ws[o] > 0.99: v[i] = x * p; nn[i] = x.basis * nn[i]; q = x.basis * q
+		else:
+			var s := Vector3.ZERO; var sn := Vector3.ZERO; var sq := Vector3.ZERO
+			for j in per:
+				var w := ws[o + j]
+				if w > 0.0: x = move[bs[o + j]]; s += x * p * w; sn += x.basis * nn[i] * w; sq += x.basis * q * w
+			v[i] = s; nn[i] = sn.normalized(); q = sq
+		t[i * 4] = q.x; t[i * 4 + 1] = q.y; t[i * 4 + 2] = q.z
+	a[Mesh.ARRAY_VERTEX] = v; a[Mesh.ARRAY_NORMAL] = nn; a[Mesh.ARRAY_TANGENT] = t; a[Mesh.ARRAY_BONES] = null; a[Mesh.ARRAY_WEIGHTS] = null
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+	return out
 
 # ---------- Warband models ----------
 # a building's Warband model: its light copy (or full model), else the other one; {} with Classic's drawing to fall back on
@@ -368,6 +479,7 @@ static func _white() -> Texture2D:
 static func prefetch(defs: Array) -> void:
 	_load()
 	for d in defs:
+		if d is Dictionary and _inked(str(d.get("base", d.id))): _ink_model(str(d.get("base", d.id)), d, 1, 0, "", {"roll": 0.0}).free(); continue
 		if not d is Dictionary or not _painted(str(d.get("base", d.id))): continue
 		_warband(str(d.get("base", d.id)), false)
 		if d.get("unit") != null: _unit_model(_slug(str(d.unit.name)))

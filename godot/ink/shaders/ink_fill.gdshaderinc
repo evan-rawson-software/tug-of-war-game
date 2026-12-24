@@ -48,7 +48,9 @@ void fragment() {
 #ifdef BUILDING
 	if (isP(p, 13.0)) mid = stp(0.40, k);
 #endif
-	if (p > 15.5) { int s = int(p) - 16; hi = pal[s]; md = pal[s + 16]; lo = pal[s + 32]; shiny = isP(p, 22.0) || isP(p, 27.0); }
+	bool gold = p > 31.5; vec3 mD = gold ? GOLD_D : metD; vec3 mH = gold ? GOLD_H : metH;   // slot 32: gold whatever the rarity (building_trim.gd)
+	if (gold) { hi = GOLD; md = mix(GOLD, GOLD_D, 0.55); lo = GOLD_D * 0.45; shiny = true; }
+	else if (p > 15.5) { int s = int(p) - 16; hi = pal[s]; md = pal[s + 16]; lo = pal[s + 32]; shiny = isP(p, 22.0) || isP(p, 27.0); }
 	else if (isP(p, 0.0)) { hi = vec3(0.24, 0.22, 0.34); md = INK; lo = INK; lit = stp(0.80, k); }
 	else if (isP(p, 2.0)) { hi = met; md = mix(met, metD, 0.55); lo = metD * 0.45; shiny = true; }
 	else if (isP(p, 3.0) || isP(p, 13.0)) { hi = team; md = teamD; lo = teamK; }
@@ -57,15 +59,15 @@ void fragment() {
 	else if (isP(p, 9.0)) { hi = vec3(0.93, 0.95, 0.97); md = vec3(0.60, 0.64, 0.74); lo = vec3(0.30, 0.31, 0.42); shiny = true; }
 	else if (isP(p, 10.0)) { hi = CREAM; md = vec3(0.82, 0.77, 0.78); lo = vec3(0.45, 0.40, 0.50); }
 	else if (isP(p, 11.0)) { hi = vec3(0.42, 0.27, 0.22); md = vec3(0.24, 0.15, 0.16); lo = INK; }
-	bool metal = isP(p, 2.0);
-	vec3 hh = metal ? metH : mix(hi, vec3(1.0), 0.55);
+	bool metal = isP(p, 2.0) || gold;
+	vec3 hh = metal ? mH : mix(hi, vec3(1.0), 0.55);
 	// the hatching: a few pen strokes where light turns to shadow
 	float hc = dot(vP, vec3(38.0, 46.0, -21.0)); float hw = clamp(1.3 - fwidth(hc) * 4.0, 0.0, 1.0);
 	vec3 c = mix(lo, mix(md, hi, lit), mid);
 	if (!isP(p, 0.0) && !isP(p, 9.0)) c = mix(c, mix(lo, md, 0.15), (1.0 - stp(0.42 * (1.0 - smoothstep(0.37, 0.53, k)), abs(fract(hc) - 0.5) * 2.0)) * mid * (1.0 - lit) * hw);
 	if (shiny) {
-		float y = R.y + R.x * -0.25; vec3 ch = mix(hh, hi, 1.0 - stp(metal ? 0.86 : 0.62, y)); ch = mix(metal ? metD : md, ch, 1.0 - stp(-0.16, y) * (1.0 - stp(0.10, y))); c = mix(c, ch, mid);
-		c = mix(c, metal ? metH : vec3(1.0), stp(0.93, dot(N, normalize(L + Vd))) * mid);
+		float y = R.y + R.x * -0.25; vec3 ch = mix(hh, hi, 1.0 - stp(metal ? 0.86 : 0.62, y)); ch = mix(metal ? mD : md, ch, 1.0 - stp(-0.16, y) * (1.0 - stp(0.10, y))); c = mix(c, ch, mid);
+		c = mix(c, metal ? mH : vec3(1.0), stp(0.93, dot(N, normalize(L + Vd))) * mid);
 	}
 	if (isP(p, 8.0)) { c = mix(el, elH, stp(0.42, f)); if (isE(4.0) && f < 0.42) c = vec3(0.85, 0.35, 1.0); glowy = true; }
 #ifdef BUILDING

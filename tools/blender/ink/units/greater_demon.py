@@ -119,4 +119,4 @@ for lv, (n, L) in ((0, (4, .46)), (1, (6, .62))):
     U.use('E_Fire_%d' % lv, 'chest')
     for i in range(n): s = -1 if i % 2 else 1; t = i / (n - 1); b = V((s * mix(.10, .46, t), mix(.30, .56, t) + .06 * lv, mix(2.98, 2.62, t))); flame(b, (s * .25, .65, 1), (s * .3, .5, .5), L * (1.1 - .3 * t), .085, (s * .6, -1, 0) if t > .4 else XX)
 small_out(.26, ('jaw', 'head'))
-U.finish(actions=clips(U, die=lambda f: lifted(f, sword=(20, .14))), light=3600)
+U.finish(actions=clips(U, die=lambda f: lifted(f, sword=(20, .14))))

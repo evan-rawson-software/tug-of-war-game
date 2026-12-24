@@ -139,5 +139,5 @@ for i, (n, p, d, L, r) in enumerate(SPK):
     p, d = V(p), V(d).normalized(); o_ = V((S(i * 2.4), 0, C(i * 2.4)))
     U.use('E_Light_1', n); sd_ = XX * (1 if p.x >= 0 else -1); wedge(p + d * .02, d + sd_ * .55, L * .70, r * .75, (0, -1, .4))
     U.use('E_Light_2', n); wedge(p + d * .02, d - sd_ * .55, L * .85, r * .80, (0, -1, .4)); wedge(p + d * .05, d + sd_ * .22, L * 1.25, r * .75, (0, -1, .4))
-U.finish(light=3450)
+U.finish()
 grips(U, 'hand_R', 'axe')

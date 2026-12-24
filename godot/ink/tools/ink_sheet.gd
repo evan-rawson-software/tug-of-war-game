@@ -25,7 +25,7 @@ func _ready() -> void:
 		if a.contains("=") and not a.begins_with("--"): o[a.get_slice("=", 0)] = a.substr(a.find("=") + 1)
 	var args := OS.get_cmdline_user_args()
 	for i in args.size(): if args[i].begins_with("--") and i + 1 < args.size(): o[args[i].trim_prefix("--")] = args[i + 1]
-	var W := View.world(self); W[1].queue_free(); Ink.tone(W[0])
+	var W := View.world(self); W[1].queue_free()
 	S = _read(o.glb)
 	building = S.meta.has("shape")
 	if not o.has("yaw"): o.yaw = "-28" if building else "30"
@@ -35,8 +35,8 @@ func _ready() -> void:
 	var cell: PackedStringArray = o.size.split("x"); var C := Vector2i(int(cell[0]), int(cell[1]))
 	vp = SubViewport.new(); vp.size = C; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp)
 	var we := WorldEnvironment.new(); we.environment = Environment.new(); we.environment.background_mode = Environment.BG_COLOR
-	Ink.grade(we.environment); we.environment.background_color = BACK; vp.add_child(we)
-	cam = Camera3D.new(); cam.fov = 24; vp.add_child(cam); world = Node3D.new(); vp.add_child(world)
+	cam = Camera3D.new(); Ink.grade(we.environment, cam); we.environment.background_color = BACK; vp.add_child(we)
+	cam.fov = 24; vp.add_child(cam); world = Node3D.new(); vp.add_child(world)
 	var rows := _plan(); var img := Image.create(C.x * rows[0].size(), C.y * rows.size(), false, Image.FORMAT_RGB8)
 	for r in rows.size():
 		for c in rows[r].size():

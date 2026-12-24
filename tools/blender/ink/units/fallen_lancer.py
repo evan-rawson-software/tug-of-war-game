@@ -125,4 +125,4 @@ U.kit(crest={'at': HC + V((0, .03, .06)), 'k': (1.2, 1.2, 1.2)}, shoulders=[{'at
       rim={'bone': 'shield', 'points': [(SHM @ V((s * x, shy(x, z), z)), SHM.to_3x3() @ V((s, 0, 0)), 1.) for s, x, z in ((-1, .30, .30), (1, .30, .30), (1, .27, -.05), (-1, .27, -.05))]}, back={'at': (0, .20, 1.52), 'k': .95}, feet={})
 for g_ in F.groups:       # the light copy would melt the bolts' corners
     if g_.startswith('E_Storm'): keep(F.groups[g_], 5)
-U.finish(light=3300)
+U.finish()

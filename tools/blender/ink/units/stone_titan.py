@@ -146,4 +146,4 @@ for lv, L in ((0, ((-.32, .62, .30, 1), (.30, .70, .26, 2))), (1, ((-.72, .48, .
     U.use('E_Earth_%d' % lv, 'chest')
     for x, y, k, q in L: slab((x, y, 3.60 if lv == 0 else 3.40), (x * .8, .45, 1), k * 2.0, k * .85, k * .6, (0, 1, .2), 130 + q)
 o = U.old
-U.finish(actions=[(n, gripped(o['act_' + n], None, sink=('quake', 'wake')), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')], light=2900)
+U.finish(actions=[(n, gripped(o['act_' + n], None, sink=('quake', 'wake')), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])

@@ -61,4 +61,4 @@ U.use('W_0', 'head'); o = leaf([(-.10, -.085, 1.025), (-.02, -.108, 1.035), (.08
 # ------------------------------------------------------------------ kits
 U.kit(crest={'at': HM @ V((0, .02, .035)), 'k': .92}, shoulders=[{'at': H['arm_R'] + V((-.01, 0, .035)), 's': -1, 'k': .55, 'bone': 'arm_R'}, {'at': H['arm_L'] + V((.07, 0, .06)), 's': 1, 'k': .6, 'bone': 'arm_L', 'first': False}],
       weapon={'M': KM @ Matrix.Diagonal((.75, .75, .34, 1)), 'bone': 'dagger'}, back={'at': (0, .09, .66), 'k': .52}, feet={'k': .62})
-keep_kits(); U.finish(light=2200)
+keep_kits(); U.finish()

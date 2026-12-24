@@ -146,4 +146,4 @@ U.kit(crest={'at': HC + V((0, .10, .17)), 'k': (2.3, 2.7, 2.6)}, shoulders=[{'at
 U.use('E_Shadow_0', 'chest')
 for s in (-1, 1): hook([K0 + V((s * .12, -.10, .05)), K0 + V((s * .34, -.36, .16)), K0 + V((s * .52, -.44, -.02)), K0 + V((s * .40, -.50, -.22))], .060, (0, -1, .2), 8)
 small_out(.33, ('eyes', 'head'))
-U.finish(light=2700)
+U.finish()

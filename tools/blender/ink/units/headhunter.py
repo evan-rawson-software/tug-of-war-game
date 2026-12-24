@@ -151,6 +151,5 @@ def limbM(s):
 U.kit(crest={'at': HM @ V((0, .035, .035)), 'k': HK * 1.08, 'rot': (-.05, 0, 0)}, shoulders=[{'at': SH[s] + V((s * .085, .04, .150)), 's': s, 'k': .86, 'bone': b} for s, b in ((-1, 'arm_R'), (1, 'arm_L'))],
       weapon=[{'M': limbM(1), 'bone': 'limbU', 'blade': False}, {'M': limbM(-1), 'bone': 'limbD', 'blade': False}], sign={'at': (0, -.30, .735), 'k': .36, 'bone': 'flap', 'on': [fl]},
       back={'at': (0, .24, 1.50), 'k': .92}, feet={'k': .95})
-lift_sign('flap', (0, -.016, 0))
 U.finish()
 grips(U, 'hand_R', 'bow', ('idle', 'walk', 'attack')); grips(U, 'hand_L', 'arrow', ('attack',))

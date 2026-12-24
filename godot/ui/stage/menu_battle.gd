@@ -103,6 +103,7 @@ func _process(dt: float) -> void:
 # picks the next battle, and puts loading its buildings and units (one kind a step) in front of the other steps
 func _plan() -> void:
 	if BM._cache.size() > 250: BM._cache.clear()       # left on for hours, it would keep a mesh for every level and path
+	BM.Ink.trim()
 	_next = _pick()
 	if _ground == 0:
 		_ground = _next.enemy.seed; _land = _next.enemy.land

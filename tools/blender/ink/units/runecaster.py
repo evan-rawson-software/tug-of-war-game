@@ -129,4 +129,4 @@ def turn(fn):
     def run(u): fn(u); u.old['linear_orbit'](u)
     return run
 g = U.old; lim = {'cape': -.02, 'cape2': -.08}
-U.finish(actions=[(n, gripped(turn(g['act_' + n]), 'staff', limit=lim if n != 'die' else {'cape': -.35, 'cape2': -.2}, near=.05, far=.12), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')], light=3000)
+U.finish(actions=[(n, gripped(turn(g['act_' + n]), 'staff', limit=lim if n != 'die' else {'cape': -.35, 'cape2': -.2}, near=.05, far=.12), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])

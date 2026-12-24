@@ -207,8 +207,8 @@ def die(u):
     set_(22); m = pbs['blade'].matrix.copy(); p0, q0 = m.to_translation(), m.to_quaternion(); p1 = V((-.95, -1.05, .05)); q1 = (Matrix.Rotation(.9, 3, 'Z') @ Matrix.Rotation(pi / 2, 3, 'X') @ Matrix.Rotation(pi / 2, 3, 'Z')).to_quaternion()
     def way(f): t = clamp((f - 22) / 11); k = t * t; b = S(clamp((f - 33) / 4) * pi) if f > 33 else 0; return p0.lerp(p1, t) + V((0, 0, (p0.z - p1.z) * (t - k) + .06 * b)), tuple(q0.slerp(q1, t).to_euler('XYZ'))
     world_keys(u, 'blade', list(range(22, 49)), way)
-for g in F.groups:       # what no battle shows: small things, the emblems, the middle row of the ruff, the shortest coverts
+for g in F.groups:       # what no battle shows: small things, the middle row of the ruff, the shortest coverts
     for o in F.groups[g]:
         co = [v.co for v in o.data.vertices]; big = max(max(c[i] for c in co) - min(c[i] for c in co) for i in range(3))
-        if big < (.23 if g == 'base' else .15) or g[0] == 'E' and o['bone'][:5] == 'cloth' or o.get('small'): detail(o)
-A = U.old; U.finish(actions=[(n, die if n == 'die' else A['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')], light=3550)
+        if big < (.23 if g == 'base' else .15) or o.get('small'): detail(o)
+A = U.old; U.finish(actions=[(n, die if n == 'die' else A['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])

@@ -58,7 +58,7 @@ def wheel(b, s, r, sun_):
     if sun_:
         two(lambda n: T(loft([ring(c + V((x, 0, 0)), r - (.15 if n > 13 else .06), r - (.15 if n > 13 else .06), n, 2, (0, 1, 0), (0, 0, 1)) for x in (-.034, .034)], smooth=30), 'field', .7), *N)
         for i in range(10):
-            a = 2 * pi * i / 10; d = V((0, C(a), S(a))); L = (r - .19) * (1 if i % 2 == 0 else .66); X = V((s * .038, 0, 0)); (detail if i % 2 else keep)(leaf([c + X + d * .10, c + X * 1.2 + d * L * .45, c + X + d * L], [.06, .062, 0], .35, (s, 0, 0), 0, 'metal', .7))
+            a = 2 * pi * i / 10; d = V((0, C(a), S(a))); L = (r - .19) * (1 if i % 2 == 0 else .66); X = V((s * .038, 0, 0)); leaf([c + X + d * .10, c + X * 1.2 + d * L * .45, c + X + d * L], [.06, .062, 0], .35, (s, 0, 0), 0, 'metal', .7)
     else:
         for i in range(8): a = 2 * pi * i / 8 + .2; d = V((0, C(a), S(a))); (detail if i % 2 else keep)(leaf([c + d * .08, c + d * r * .5, c + d * (r - .11)], [.052, .036, .046], .9, (1, 0, 0), 0, 'wood', .8, 25))
     two(lambda n: T(loft([ring(c + V((s * x, 0, 0)), q * k, q * k, n, 2, (0, 1, 0), (0, 0, 1)) for x, q in (((-.11, .10), (.07, .125), (.12, .125), (.15, .085), (.18, .085), (.20, .055), (.34, .002)) if n > 8 else ((-.0, .11), (.12, .125), (.34, .002)))], smooth=28), 'metal', 1.), 10, 6)
@@ -75,7 +75,7 @@ for s, sd in SDS:
 U.use('base', 'pole'); P0 = H['pole']; ZT = 3.12
 T(tube([P0 + V((0, 0, -.12)), P0 + V((0, 0, 1.2)), V((P0.x, P0.y, ZT))], [.040, .036, .028], 7, 3), 'wood', 1.); T(move(plate([(-.09, -.10), (.09, -.10), (.09, .10), (-.09, .10)], .17, smooth=20), P0 + V((-.02, 0, .05))), 'iron', .8)
 q = V((P0.x, P0.y, ZT)); T(ball(.060, q + V((0, 0, .04)), (1, 1, 1), 7, 5), 'metal', .7)
-for i in range(7): a = -1.35 + i * .45; d = V((0, S(a), C(a))); detail(leaf([q + V((0, 0, .04)) + d * .05, q + V((0, 0, .04)) + d * (.20 if i % 2 else .26)], [.028, 0], .5, (1, 0, 0), 0, 'metal', .7))
+for i in range(7): a = -1.35 + i * .45; d = V((0, S(a), C(a))); leaf([q + V((0, 0, .04)) + d * .05, q + V((0, 0, .04)) + d * (.20 if i % 2 else .26)], [.028, 0], .5, (1, 0, 0), 0, 'metal', .7)
 U.use('base', 'banner'); FP = V((P0.x, P0.y, 2.98))
 def flag(u, v):          # u down the pole, v along the wind: two tails
     e = abs(u * 2 - 1); L = 1.02 - .30 * (1 - e) ** 1.0; y = v * L; w = .38 * (1 - .10 * v); return FP + V((.055 * S(y * 6.5 + .4) * min(1, y * 2.5), .02 + y, -.40 - .10 * y - .05 * S(y * 4) + (1 - 2 * u) * w))
@@ -152,7 +152,6 @@ U.kit(crest={'M': BM @ Matrix.Translation((0, -.32, -.02)) @ Matrix.Rotation(-pi
       sign=sgD + sgF, rim={'bone': 'barrel', 'points': rm}, back={'at': (0, .72, 1.25), 'k': 1.35, 'bone': 'body'}, feet={'k': 2.35})
 for g_, os_ in F.groups.items():
     for o in os_:
-        if g_[0] == 'E' and o['bone'].startswith('drape'): detail(o)
         if g_[0] == 'E' and o['bone'] == 'banner': F.wts[o.name] = F.wts[fl.name]
 def rolled(n):
     def run(u):
@@ -165,4 +164,4 @@ if os.environ.get('TALLY'):
     for g_, os_ in F.groups.items():
         for o in os_: c_[(g_, o['bone'][:2] if o['bone'][1] == '_' else o['bone'])] += sum(len(p.vertices) - 2 for p in o.data.polygons)
     print('line', c_.most_common(40))
-U.finish(actions=[(n, rolled(n), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')], light=1850)
+U.finish(actions=[(n, rolled(n), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])

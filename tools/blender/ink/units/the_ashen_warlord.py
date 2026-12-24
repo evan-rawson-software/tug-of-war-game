@@ -319,7 +319,7 @@ def key(f, P):
     P['pyre'] = {'s': (k ** .3, k ** .3, k ** .5)}; P['edge'] = {'s': (1, 1, max(.02, k ** .8))}; P['ring'] = {'s': (max(.02, min(1, 1.6 * g)),) * 2 + (g,), 'l': (0, 0, -.4 if g < .03 else 0)}; type(U).key(U, f, P)
 U.key = key
 top = max((v.co for o in F.groups['base'] for v in o.data.vertices), key=lambda c: c.z).copy()
-U.finish(actions=[(n, G_['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'emerge', 'die')], light=9000)
+U.finish(actions=[(n, G_['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'emerge', 'die')])
 p = os.path.join(OUT, 'units', 'meta', SLUG + '.json'); m = json.load(open(p)); old = json.load(open(os.path.join(REPO, 'assets', 'units', 'v2', 'meta', SLUG + '.json')))
 for k, v in old.items(): m.setdefault(k, v)
 m['crest'] = [round(top.x, 3), round(top.z, 3), round(-top.y, 3)]; json.dump(m, open(p, 'w'), indent=1)

@@ -101,3 +101,7 @@ ink_tone={
 "type": "vec4",
 "value": Vector4(0.95, 1.6, 1.16, 1.1)
 }
+ink_tone_map={
+"type": "vec4",
+"value": Vector4(0.92, 1.6, 1, 1)
+}

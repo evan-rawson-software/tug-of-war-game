@@ -140,7 +140,7 @@ U.kit(crest={'at': (0, -1.16, 1.16), 'k': 1.55, 'bone': 'body', 'rot': (-.15, 0,
 for lv, L in ((0, ((-.40, .40, 1.28, -.5, 0, .22, .13), (.42, .50, 1.30, .5, .1, .24, .14))), (1, ((-.46, .78, 1.24, -.8, .3, .30, .15), (.46, .82, 1.24, .8, .3, .32, .16)))):
     U.use('E_Earth_%d' % lv, 'body')
     for i, (x, y, z, dx, dy, l, w) in enumerate(L): slab((x, y, z - .08), (dx, dy, 1), l + .08, w, w * .7, (x, -1, .3), 300 + i + lv)
-small_out(.27, ('load', 'jaw'))
+small_out(.27, ('load', 'jaw', 'w_ft_R', 'w_ft_L', 'p_ft_R', 'p_ft_L'))
 for o in F.groups['base']:        # nobody sees the winch, the lever and the little chains in a battle
     if o['bone'] in ('winch', 'lever', 'chain_R', 'chain_L'): detail(o)
-U.finish(light=2700)
+U.finish(actions=[(n, U.old['act_' + n] if n != 'die' else tucked(U.old['act_die'], 'load'), n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die')])

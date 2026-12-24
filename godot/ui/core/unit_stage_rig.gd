@@ -11,6 +11,7 @@ extends Node
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Units := preload("res://godot/battle/battle_units.gd")
+const Ink := preload("res://godot/ink/ink.gd")
 const Fx := preload("res://godot/battle/battle_fx.gd")
 const Power := preload("res://godot/battle/unit_power.gd")
 const Field := preload("res://godot/battle/battle_field.gd")
@@ -92,6 +93,7 @@ func _ready() -> void:
 	power.fx = fx; fx.power = power; units.power = power
 	units.shadows = fx.shadows; units.rings = fx.rings; units.light = fx.patches
 	cam = Camera3D.new(); vp.add_child(cam); cam.current = true
+	Ink.grade(w[0], cam)
 	camera = cam
 	var cl := CanvasLayer.new(); vp.add_child(cl)
 	bars = Overlay.new(); bars.view = self; cl.add_child(bars)

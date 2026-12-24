@@ -93,4 +93,4 @@ wp = [{'M': frame((H['foot' + sd].x + s * .04, H['foot' + sd].y - .06, .135), (s
 U.kit(crest={'at': (0, -.600, .905), 'k': 1.0}, shoulders=[{'at': TR.at(-.36, s * .78, .02), 's': s, 'k': .90, 'bone': 'chest'} for s in (-1, 1)] + [{'at': TR.at(.60, s * .70, .02), 's': s, 'k': .80, 'bone': 'body', 'first': False} for s in (-1, 1)], weapon=wp,
       sign=[{'M': side((s * .9, .17, .685), s) @ Matrix.Diagonal((.56, .56, .56, 1)), 'bone': ('cloth_R', 'cloth_L')[s > 0], 'on': [CL[(s + 1) // 2]]} for s in (-1, 1)],
       back={'at': (0, .26, 1.16), 'k': .84, 'bone': 'hill'}, feet={'k': 1.45})
-A = U.old; U.finish(actions=[(n, A['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die', 'dig')], light=2700)
+A = U.old; U.finish(actions=[(n, A['act_' + n], n in ('idle', 'walk')) for n in ('idle', 'walk', 'attack', 'ability', 'die', 'dig')])
