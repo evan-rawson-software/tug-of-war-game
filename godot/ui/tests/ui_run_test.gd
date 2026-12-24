@@ -1,7 +1,7 @@
 # Drives whole runs through the run screens' own buttons and logic, headless:
 #   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant [--runs 3]           (battle stand-in)
 #   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --real [--runs 1]    (the real battle screen)
-#   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --runs 1 --echoes     (with Echoes switched on)
+#   godot --headless --path . -s godot/ui/tests/ui_run_test.gd -- --instant --runs 1 --echoes     (with Echoes switched on; with --real too, each is proved)
 # Checks: every screen opens, every step the screen offers goes through Run's rules, the run saves after each step,
 # Continue brings back the same run, a battle left half way counts as a loss on Continue, Run history adds up.
 # With --real, battles go through the real battle screen (godot/battle_ui), driven by its controller: place, upgrade,
@@ -92,6 +92,7 @@ func _go() -> void:
 		rng.seed = 1000 + r
 		await play_run(1 if echoes else r)   # run 1 wins most of its battles, so it goes far enough to meet some
 	ok(echoes or not FileAccess.file_exists("user://ui_test/echoes/own.json"), "a battle was kept as an Echo while they are off")
+	if real and echoes: prove_echoes()
 	if not real and not echoes:
 		await pad_smoke()
 		await pad_overlays()
@@ -125,6 +126,16 @@ func _go() -> void:
 		fails += catch.errors.size()
 	print("UI RUN TEST%s: %d runs, %d steps, %d battles on the battle screen, %d failures" % [" (real battles)" if real else "", runs, steps, battles, fails])
 	quit(1 if fails else 0)
+
+# the Echoes the real screens made, after a battle left, a save and a Continue on the way, are all proved from what they would share
+func prove_echoes() -> void:
+	var own: Array = main.echo_store.load_own()
+	var files := own.filter(func(e): return e.get("file") != null)
+	print("%d Echoes kept, %d of them to share" % [own.size(), files.size()])
+	ok(files.size() > 1, "the run made Echoes to share")
+	for e in files:
+		var p = load("res://godot/steam/echo_proof.gd").prove(EchoStore.unpack(EchoStore.pack(e.file)), {"strength": int(e.strength), "floor": int(e.floor)})
+		ok(p.echo != null and EchoStore.same(p.echo.rounds, e.rounds), "an Echo from floor %d isn't proved: %s" % [int(e.floor), p.why])
 
 # while Echoes are off no screen speaks of them
 func no_echo_words(where: String) -> void:

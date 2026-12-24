@@ -620,6 +620,10 @@ static func rulesAt(run: Dictionary, n: Dictionary) -> Array:
 static func resting(run: Dictionary):
 	var key = run.get("resting")
 	return key if entry(run, key) != null and run.pool.any(func(e): return e.key != key and isSpawner(e.id)) else null
+# the buildings that may sit out the battle after the one at this stop, by the rules below
+static func canTire(run: Dictionary, n: Dictionary) -> Array:
+	if tierRule(run, "weary") == null or int(n.floor) < planOf(run).find("midboss"): return []
+	return run.pool.filter(func(e): return e.key != resting(run) and BASE(e.id).kind == "spawner" and run.pool.any(func(x): return x.key != e.key and isSpawner(x.id))).map(func(e): return e.key)
 # mine: your side when the battle ended. Your last other spawner never leaves you without one
 static func _tire(run: Dictionary, n: Dictionary, mine) -> void:
 	if tierRule(run, "weary") == null: return
@@ -1036,7 +1040,7 @@ static func battleSetup(run: Dictionary, keys: Array):
 		s.opts.enemy = {"tagBonus": ec.tagBonus.duplicate(), "rules": (ec.get("rules") if ec.get("rules") != null else {}).duplicate(),
 			"towerHp": ec.tower.hp, "towerDmg": ec.tower.dmg}
 		s.opts.twists = []   # an Echo fights with the base it had, built under the usual rules
-		s.opts.echo = {"id": ec.id, "name": ec.name, "playerIds": ec.playerIds.duplicate(), "tagBonus": ec.tagBonus.duplicate(),
+		s.opts.echo = {"id": ec.id, "name": ec.name, "owner": ec.get("owner"), "playerIds": ec.playerIds.duplicate(), "tagBonus": ec.tagBonus.duplicate(),
 			"tower": ec.tower.duplicate(), "rounds": ec.rounds}
 	s.enemy.land = Lands.at(run.map.floors, n)   # the battlefield it is drawn on
 	return s

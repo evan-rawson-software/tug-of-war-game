@@ -15,9 +15,6 @@ const ME := "godot/bots/make_echoes.gd"
 const PER_FLOOR := 10      # placeholder: Echoes kept for each floor (the mid-run boss is under a twist, so his has none)
 const FIRST := 500000      # the seeds start after this one
 const PIECE := 5           # runs or checks a process does before the next one starts
-const NAMES := ["Ashen Pilgrim", "Bramble Knight", "Copper Warden", "Dusk Tinker", "Ember Widow", "Fallow King", "Gloam Rider", "Hollow Bard",
-	"Iron Abbess", "Juniper Hex", "Kestrel Duke", "Lantern Monk", "Moss Baron", "Nettle Queen", "Oakheart", "Pale Ferryman", "Quill Marshal",
-	"Rook of Embers", "Saltmarsh Witch", "Thistle Captain", "Umber Sage", "Vesper Lark", "Wicker Prince", "Yew Sentinel", "Zephyr Smith"]
 
 var jobs: Jobs
 var files := []
@@ -39,7 +36,7 @@ func _initialize() -> void:
 func _play(from: int, count: int, file: String) -> void:
 	var all := []
 	for s in range(from, from + count):
-		RunBot.play_random(Run.newRun(FIRST + s), Value.Rand.new(FIRST + s), {"training": true, "at": 0, "name": func(_run, _n): return NAMES[s % NAMES.size()],
+		RunBot.play_random(Run.newRun(FIRST + s), Value.Rand.new(FIRST + s), {"training": true, "at": 0, "name": func(_run, _n): return Echo.NAMES[s % Echo.NAMES.size()],
 			"on_echo": func(rec, _run): all.append(rec)})
 	_write(file, all)
 	quit()

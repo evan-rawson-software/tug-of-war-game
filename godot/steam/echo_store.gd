@@ -4,7 +4,9 @@
 #
 # Through Steam (no server of our own): one leaderboard per rules version and floor, named
 # "echo-v<rules>-floor<NN>". The player's entry holds the Echo's strength as its score, a few detail ints
-# (DETAIL_* below) and the Echo itself as a shared Remote Storage file attached to the entry.
+# (DETAIL_* below) and a shared Remote Storage file attached to the entry. The file is not the Echo: it is the journal of the
+# run it is from (godot/run/journal.gd), and every other player's game plays that run again to make the Echo (echo_proof.gd), so a
+# hacked file can only be refused. scout() does that ahead of time, a few milliseconds a frame, so nobody waits for it.
 # Offline the pool is the player's own past Echoes (user://echoes/) plus the training Echoes.
 #
 # Static functions need no Steam and no scene tree. The instance methods that talk to Steam are coroutines (await).
@@ -30,15 +32,22 @@ const CFG := {
 	"pickFrom": 5,      # placeholder: picks at random among this many of the newest matches
 	"keepOwn": 60,      # placeholder: your own Echoes kept on this device
 	"rarity": {"Bronze": 1, "Silver": 2, "Gold": 3},   # placeholder strength formula
+	"roll": 2,          # placeholder, the same: what a perfect roll adds, and the worst takes away
 }
-const FORMAT := 1                 # bump when the meaning of the detail ints or the file packing changes
+const FORMAT := 2                 # bump when the meaning of the detail ints or the file packing changes
 const MAX_FILE_BYTES := 64 * 1024 # a packed Echo is a few KB; anything bigger is refused
-const MAX_JSON_BYTES := 1024 * 1024
+const MAX_JSON_BYTES := 256 * 1024
 const UPLOAD_LIMIT := 10          # uploads allowed per UPLOAD_WINDOW_S (Steam rate-limits leaderboard writes)
 const UPLOAD_WINDOW_S := 600
 const AROUND_USER := 25           # entries fetched on each side of the player's own
 const GLOBAL_RANGE := 100         # entries fetched by rank when the player has no entry or nothing matched
-const TRIES_PER_STEP := 3         # Echo files downloaded and checked per matching step before moving on
+const TRIES := 4                  # Echo files downloaded and proved for one floor before giving up on it
+const SLICE := 4000               # microseconds of proving a frame
+const READY := 12                 # proved Echoes kept waiting for a stop
+# what other players' Echoes and the training ones are called (Claude's names). Never a name from a file or from Steam
+const NAMES := ["Ashen Pilgrim", "Bramble Knight", "Copper Warden", "Dusk Tinker", "Ember Widow", "Fallow King", "Gloam Rider", "Hollow Bard",
+	"Iron Abbess", "Juniper Hex", "Kestrel Duke", "Lantern Monk", "Moss Baron", "Nettle Queen", "Oakheart", "Pale Ferryman", "Quill Marshal",
+	"Rook of Embers", "Saltmarsh Witch", "Thistle Captain", "Umber Sage", "Vesper Lark", "Wicker Prince", "Yew Sentinel", "Zephyr Smith"]
 
 # detail ints stored with each leaderboard entry (at most 64)
 enum { DETAIL_FORMAT, DETAIL_FLOOR, DETAIL_STRENGTH, DETAIL_WON, DETAIL_ROUNDS, DETAIL_DAY, DETAIL_BYTES,
@@ -52,6 +61,11 @@ var own_dir := "user://echoes"
 var last_why := ""                # why the last download or upload fell back, for logs and tests
 var _times: Array = []            # upload times (unix seconds) in the current window
 var _queue: Array = []            # ids of own Echoes waiting for an upload slot
+var wait := Callable()            # () -> bool: true while proving should rest (a round is being fought)
+var _ready_ones: Array = []       # other players' Echoes, proved, for the stops ahead
+var _refused := {}                # files that failed the proof, by their handle: not downloaded again
+var _hidden = null                # Steam IDs of the players reported on this device, as texts
+var _scouting := false
 
 func _init(steam_service: Node = null) -> void:
 	service = steam_service
@@ -73,17 +87,19 @@ static func board_name(floor_n: int) -> String:
 	return "echo-v%s-floor%02d" % [rules_version().trim_prefix("r"), floor_n]
 
 # ---------- strength score (placeholder formula) ----------
-# run: {pool = [{id, head}], relics = [], tower = {bought}, lives}
+# run: {pool = [{id, head, roll}], relics = [], tower = {bought}, lives}
 static func strength(run: Dictionary) -> int:
 	GD.ensure()
 	var s := 0
+	var rolls := 0.0
 	var rarity: Dictionary = CFG.rarity
 	for e in run.get("pool", []):
 		var b = GD.DEF.get(e.get("id", ""))
 		if b != null:
 			s += int(rarity.get(b.get("rarity", ""), 1))
 		s += int(e.get("head", 0))
-	return s + run.get("relics", []).size() + int(run.get("tower", {}).get("bought", 0)) + int(run.get("lives", 0))
+		rolls += (Run.rollScore(e.get("roll")) * 2 - 1) * float(CFG.roll)
+	return s + roundi(rolls) + run.get("relics", []).size() + int(run.get("tower", {}).get("bought", 0)) + int(run.get("lives", 0))
 
 # ---------- recording ----------
 # Call before Sim.newBattle(setup.playerIds, setup.enemy, setup.opts); the sim fills acts and rounds.
@@ -130,7 +146,23 @@ static func _tags(ids: Array, list: Array, key: String) -> Array:
 				break
 	return out
 
-# ---------- the check: replay the Echo's own battle; same actions, bases and result ----------
+# may an Echo stand on this stop: the usual battles after the first floor (owner's decision: "AI first floor"), unless a dare waits there
+static func can_meet(run: Dictionary, n) -> bool:
+	return n != null and n.type == "battle" and int(n.floor) >= 1 and Run.dareAt(run, n) == null
+
+# may the battle at this stop become an Echo: a base built under a twist or a dare is none
+static func shares(run: Dictionary, n: Dictionary) -> bool:
+	return Run.twist(n) == null and Run.dareAt(run, n) == null
+
+# is this Echo near enough for this floor and strength, by the widest of the matching steps
+static func fits(e: Dictionary, floor_n: int, mine: int) -> bool:
+	return CFG.steps.any(func(s): return _fits(e, floor_n, mine, s))
+static func _fits(e: Dictionary, floor_n: int, mine: int, step: Dictionary) -> bool:
+	var me := maxf(1.0, float(mine))
+	return absi(int(e.floor) - floor_n) <= int(step.floors) and absf(float(e.strength) - me) <= float(step.gap) * me
+
+# ---------- does a recorded battle play the same again: same actions, bases and result. For the game's own recordings (the training
+# Echoes and the tests). It believes what the record says of its deck and its enemy; Echoes from Steam go through echo_proof.gd ----------
 static func check(ec) -> Dictionary:
 	GD.ensure()
 	if typeof(ec) != TYPE_DICTIONARY or ec.get("v") != rules_version():
@@ -267,7 +299,7 @@ static func fingerprint(st: Dictionary) -> String:
 # ---------- an Echo as the foe of a battle (the parts a battle stop keeps) ----------
 static func for_node(ec: Dictionary) -> Dictionary:
 	var out := {}
-	for k in ["id", "name", "training", "floor", "strength", "playerIds", "factions", "elements", "tagBonus", "rules", "tower", "rounds", "result"]:
+	for k in ["id", "name", "owner", "training", "floor", "strength", "playerIds", "factions", "elements", "tagBonus", "rules", "tower", "rounds", "result"]:
 		out[k] = _copy(ec.get(k))
 	if out.rules == null:
 		out.rules = {}
@@ -314,6 +346,7 @@ static func clear_run(run: Dictionary) -> void:
 
 func _own_path() -> String: return own_dir.path_join("own.json")
 func _queue_path() -> String: return own_dir.path_join("upload_queue.json")
+func _hidden_path() -> String: return own_dir.path_join("hidden.json")
 
 func load_own() -> Array:
 	var p := _own_path()
@@ -339,7 +372,6 @@ func pool() -> Array:
 # Matching: info = {floor, strength, run_seed, taken = [Echo ids], seed}. Never an Echo from this run
 # or one already met; steps widen the strength gap, then the floor distance; pick among the newest few.
 static func match_echo(info: Dictionary, list: Array):
-	var me := maxf(1.0, float(info.get("strength", 1)))
 	var v := rules_version()
 	var taken: Array = info.get("taken", [])
 	var run_seed := int(info.get("run_seed", -1)) & 0xFFFFFFFF
@@ -348,8 +380,7 @@ static func match_echo(info: Dictionary, list: Array):
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(info.get("seed", 1))
 	for step in CFG.steps:
-		var c := ok.filter(func(e): return absi(int(e.floor) - int(info.get("floor", 0))) <= int(step.floors) \
-			and absf(float(e.strength) - me) <= float(step.gap) * me)
+		var c := ok.filter(func(e): return _fits(e, int(info.get("floor", 0)), int(info.get("strength", 1)), step))
 		if c.is_empty():
 			continue
 		c.sort_custom(func(x, y): return float(x.at) > float(y.at) if float(x.at) != float(y.at) else str(x.id) < str(y.id))
@@ -369,6 +400,9 @@ func upload(rec: Dictionary) -> Dictionary:
 	if rec.get("result") == null or rec.get("v") != rules_version():
 		return {"ok": false, "why": "not a finished Echo of these rules"}
 	save_own(rec)
+	if rec.get("file") == null:
+		last_why = "kept on this device: its run can't be shown again"
+		return {"ok": true, "queued": false, "board": "", "why": last_why}
 	if not _online():
 		last_why = "offline: kept on this device"
 		return {"ok": true, "queued": false, "board": "", "why": last_why}
@@ -404,7 +438,7 @@ func _upload_now(rec: Dictionary) -> Dictionary:
 	var handle: int = await service.find_leaderboard(board, true)
 	if handle == 0:
 		return {"ok": false, "queued": false, "board": board, "why": "board not found"}
-	var bytes := pack(rec)
+	var bytes := pack(rec.file)
 	if bytes.size() > MAX_FILE_BYTES:
 		return {"ok": false, "queued": false, "board": board, "why": "Echo too big"}
 	# one file per floor: a newer Echo on the same floor replaces the older one
@@ -445,62 +479,99 @@ func _slot_free() -> bool:
 	_times = _times.filter(func(t): return now - int(t) < UPLOAD_WINDOW_S)
 	return _times.size() < UPLOAD_LIMIT
 
-# Finds an Echo for a normal battle node: info = {floor, strength, run_seed, taken, seed}.
-# Online: the boards of nearby floors through Steam, then the local pool. Offline: the local pool.
-# Every Echo from Steam is replayed (check) before it is returned. null means: fight the enemy AI.
+# Finds an Echo for a normal battle node: info = {floor, strength, run_seed, taken, seed}. One of another player that scout() has
+# ready, else one of the local pool. null means: fight the enemy AI. It never waits for Steam.
 func find_echo(info: Dictionary):
 	if not on: return null
-	if _online():
-		var ec = await _find_online(info)
-		if ec != null:
-			return ec
+	var theirs = match_echo(info, _ready_ones)
+	if theirs != null:
+		_ready_ones.erase(theirs)
+		last_why = "Steam"
+		return theirs
 	var local = match_echo(info, pool())
 	last_why = "local pool" if local != null else "no Echo: enemy AI"
 	return local
 
-func _find_online(info: Dictionary):
-	var me := maxf(1.0, float(info.get("strength", 1)))
-	var my_id: int = service.get_player_id()
-	var taken: Array = info.get("taken", [])
-	var run_seed := int(info.get("run_seed", -1)) & 0xFFFFFFFF
-	var rng := RandomNumberGenerator.new()
-	rng.seed = int(info.get("seed", 1))
+# Gets other players' Echoes ready for these floors, one at a time: downloads one near your strength from the floor's board and
+# proves it, a slice every frame. info as in find_echo, without the floor. Call it whenever the run moves on; it returns at once
+# while it is still busy.
+func scout(info: Dictionary, floors: Array) -> void:
+	if not on or not _online() or _scouting: return
+	_scouting = true
+	for f in floors:
+		if _ready_ones.size() >= READY: break
+		await _scout_floor(info, int(f))
+	_scouting = false
+
+func _scout_floor(info: Dictionary, floor_n: int) -> void:
+	var here := info.merged({"floor": floor_n}, true)
+	if match_echo(here, _ready_ones) != null: return
+	var tries := 0
 	var cache := {}   # floor -> entries
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash([info.get("seed", 1), floor_n])
 	for step in CFG.steps:
+		var floors := [floor_n]
+		for k in range(1, int(step.floors) + 1): floors.append_array([floor_n + k, floor_n - k])
 		var cands := []
-		var floors := [int(info.get("floor", 0))]
-		for k in range(1, int(step.floors) + 1):
-			floors.append(int(info.floor) + k)
-			floors.append(int(info.floor) - k)
 		for f in floors:
-			if f < 0:
-				continue
-			if not cache.has(f):
-				cache[f] = await _entries(board_name(f))
-			for e in cache[f]:
-				var det: Array = e.details
-				if int(e.steam_id) == my_id or int(e.ugc_handle) == 0 or det.size() < DETAIL_COUNT or int(det[DETAIL_FORMAT]) != FORMAT:
-					continue
-				if (int(det[DETAIL_RUN_SEED]) & 0xFFFFFFFF) == run_seed or id_from_details(det) in taken:
-					continue
-				if absf(float(e.score) - me) > float(step.gap) * me:
-					continue
-				cands.append(e)
+			if f < 0: continue
+			if not cache.has(f): cache[f] = await _entries(board_name(f))
+			cands.append_array(cache[f].filter(func(e): return _worth_a_look(e, here, f) \
+				and _fits({"floor": f, "strength": e.score}, floor_n, int(info.get("strength", 1)), step)))
 		cands.sort_custom(func(x, y): return int(x.details[DETAIL_DAY]) > int(y.details[DETAIL_DAY]))
 		cands = cands.slice(0, int(CFG.pickFrom))
-		var tries := 0
-		while not cands.is_empty() and tries < TRIES_PER_STEP:
-			var e = cands.pop_at(rng.randi_range(0, cands.size() - 1))
+		while not cands.is_empty():
+			if tries >= TRIES: return
 			tries += 1
-			var ec = unpack(await service.fetch_ugc(int(e.ugc_handle)))
-			if ec == null or ec.get("id") in taken:
-				continue
-			var ok := check(ec)
-			if ok.ok:
-				last_why = "Steam board " + board_name(int(ec.floor))
-				return ec
-			last_why = "refused an Echo: " + ok.why
-	return null
+			var ec = await _proved(cands.pop_at(rng.randi_range(0, cands.size() - 1)))
+			if ec != null:
+				_ready_ones.append(ec)
+				return
+
+# is this board entry one to download: another player's, not reported, not refused before, not of this run, and dated no later than tomorrow
+func _worth_a_look(e: Dictionary, info: Dictionary, floor_n: int) -> bool:
+	var det: Array = e.details
+	if int(e.steam_id) == int(service.get_player_id()) or int(e.ugc_handle) == 0 or det.size() != DETAIL_COUNT or int(det[DETAIL_FORMAT]) != FORMAT: return false
+	if int(det[DETAIL_FLOOR]) != floor_n or int(det[DETAIL_STRENGTH]) != int(e.score) or int(det[DETAIL_BYTES]) > MAX_FILE_BYTES: return false
+	if int(det[DETAIL_DAY]) > int(Time.get_unix_time_from_system() / 86400.0) + 1 or int(det[DETAIL_TRAINING]) != 0: return false
+	if (int(det[DETAIL_RUN_SEED]) & 0xFFFFFFFF) == (int(info.get("run_seed", -1)) & 0xFFFFFFFF): return false
+	var id := id_from_details(det)
+	return not is_hidden(str(int(e.steam_id))) and not _refused.has(int(e.ugc_handle)) and not id in info.get("taken", []) and not _ready_ones.any(func(r): return r.id == id)
+
+# downloads one entry's file and plays its run again. The Echo, or null
+func _proved(e: Dictionary):
+	var file = unpack(await service.fetch_ugc(int(e.ugc_handle)))
+	if file == null and not _online(): return null
+	var det: Array = e.details
+	var proof = load("res://godot/steam/echo_proof.gd").new(file, {"strength": int(e.score), "floor": int(det[DETAIL_FLOOR]),
+		"run_seed": int(det[DETAIL_RUN_SEED]) & 0xFFFFFFFF, "node_id": int(det[DETAIL_NODE])})
+	while wait.is_valid() and wait.call() or not proof.step(SLICE): await service.get_tree().process_frame
+	if proof.echo == null:
+		last_why = "refused an Echo: " + proof.why
+		_refused[int(e.ugc_handle)] = true
+		return null
+	var owner := str(int(e.steam_id))
+	if is_hidden(owner): return null   # reported meanwhile
+	proof.echo.owner = owner
+	proof.echo.name = NAMES[owner.hash() % NAMES.size()]
+	proof.echo.at = int(det[DETAIL_DAY]) * 86400000
+	return proof.echo
+
+# ---------- Report ----------
+# Hides every Echo of this player on this device, for good. Nothing is sent: Steam has no way to report a leaderboard entry from a game, and
+# we have no server (README.md)
+func hide_player(owner: String) -> void:
+	if owner == "" or is_hidden(owner): return
+	_hidden.append(owner)
+	_ready_ones = _ready_ones.filter(func(e): return e.owner != owner)
+	_write(_hidden_path(), JSON.stringify(_hidden))
+
+func is_hidden(owner: String) -> bool:
+	if _hidden == null:
+		var v = JSON.parse_string(FileAccess.get_file_as_string(_hidden_path())) if FileAccess.file_exists(_hidden_path()) else null
+		_hidden = v if typeof(v) == TYPE_ARRAY else []
+	return owner in _hidden
 
 # entries near the player's own, plus the top of the board when that finds few
 func _entries(board: String) -> Array:

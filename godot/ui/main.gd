@@ -24,6 +24,7 @@ const Chronicle := preload("res://godot/ui/core/chronicle.gd")
 const Progress := preload("res://godot/ui/core/progress.gd")
 const Guide := preload("res://godot/ui/core/guide.gd")
 const Coop := preload("res://godot/run/coop.gd")
+const Journal := preload("res://godot/run/journal.gd")
 const CoopSession := preload("res://godot/net/coop_session.gd")
 const TeamStrip := preload("res://godot/ui/core/team_strip.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
@@ -146,6 +147,7 @@ func _ready() -> void:
 	GameSettings.changed.connect(_on_settings)
 	GameSettings.input_mode_changed.connect(func(p): if p: focus_default())
 	echo_store = EchoStore.new(SteamService)
+	echo_store.wait = func(): return battle_node != null and battle_node.ctl != null and battle_node.ctl.st.get("phase") == "combat"
 	chronicle.load_store()
 	progress.load_from(SteamService, chronicle.store)
 	get_viewport().gui_focus_changed.connect(func(_c): pass)
@@ -514,6 +516,7 @@ func load_saved() -> Dictionary:
 	r = Run.fromSave(Run.dropLostRelics(r))
 	Run.upgradeSave(r)   # a save from the old starting draft opens the starting shop
 	if not EchoStore.on: EchoStore.clear_run(r)
+	if not EchoStore.on or r.get("journal") != null and r.journal.v != EchoStore.rules_version(): r.erase("journal")   # begun under other rules
 	return r
 
 func saved_summary() -> Dictionary:
@@ -533,6 +536,7 @@ func begin(leader: String, tier: int) -> void:
 func new_run(tier := 0, leader = null) -> void:
 	var seed_v := randi() % 1000000000
 	run = Run.newRun(seed_v, tier, leader)
+	if EchoStore.on: Journal.begin(run, EchoStore.rules_version())
 	_rerolls_known()
 	sel_node = null
 	BattleCtl.new_game()
@@ -551,6 +555,7 @@ func continue_run() -> void:
 	var node = Run.node(run, run.at)
 	var loadout: Array = []
 	if Run.settleReload(run):
+		Journal.battle(run, node, null, false, false)
 		chronicle.record_battle(run, node, false, "reload", loadout)
 		beaten = "You left the battle"
 		save_run()
@@ -593,7 +598,8 @@ func go() -> void:
 	if coop != null:
 		_coop_go(); return
 	if run.phase == "map":
-		await assign_echoes()
+		assign_echoes()
+	scout_echoes()
 	save_run()
 	match run.phase:
 		"map": show_screen("map")
@@ -619,15 +625,34 @@ func assign_echoes() -> void:
 			if n.get("echo") != null: taken.append(n.echo.id)
 	for id in Run.reachable(run):
 		var n = Run.node(run, id)
-		if n == null or n.type != "battle" or int(n.floor) < 1 or n.get("echoTried", false):
+		if not EchoStore.can_meet(run, n) or n.get("echoTried", false):
 			continue
 		n.echoTried = true
 		var info := {"floor": int(n.floor), "strength": EchoStore.strength(run), "run_seed": int(run.seed), "taken": taken,
 			"seed": hash([int(run.seed), int(n.id)])}
-		var ec = await echo_store.find_echo(info)
+		var ec = echo_store.find_echo(info)
 		if ec != null:
 			n.echo = EchoStore.for_node(ec)
 			taken.append(ec.id)
+	echo_store.flush_queue()
+
+# other players' Echoes for the next two floors are fetched and checked while you play
+func scout_echoes() -> void:
+	if not EchoStore.on or coop != null or run.is_empty() or run.phase == "over": return
+	var here: int = int(Run.node(run, run.at).floor) if run.at != null else -1
+	var floors := range(maxi(1, here + 1), mini(here + 3, run.map.floors.size())).filter(func(f): return run.map.floors[f].any(func(n): return n.type == "battle"))
+	echo_store.scout({"strength": EchoStore.strength(run), "run_seed": int(run.seed), "taken": run.get("echoesMet", []) if run.get("echoesMet") != null else [], "seed": int(run.seed)}, floors)
+
+# Report: this player's Echoes never come up again on this device, and the enemy that was there all along takes the stop back
+func report_echo(owner: String) -> void:
+	echo_store.hide_player(owner)
+	for row in run.map.floors:
+		for n in row:
+			if n.get("echo") != null and str(n.echo.get("owner", "")) == owner and not (run.phase == "loadout" and run.at != null and int(n.id) == int(run.at)): n.erase("echo")
+	if battle_node != null: return   # its button says so
+	toast("You won't face this player again.")
+	save_run()
+	show_screen("map")
 
 # every battle brings every copy you own, so a fight opens straight on its build phase (Evan, 2026-12-21: "No limit")
 func to_battle() -> void:
@@ -648,7 +673,7 @@ func start_battle(keys: Array) -> void:
 	var rec := EchoStore.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type,
 		"tier": s.enemy.get("tier"), "strength": EchoStore.strength(run), "training": false}, s)
 	save_run()   # inBattle is set: leaving now counts as a loss on Continue
-	_battle_info = {"node": n, "dare": Run.dareAt(run, n) != null, "loadout": s.playerIds.duplicate(), "rec": rec}
+	_battle_info = {"node": n, "shares": EchoStore.shares(run, n), "loadout": s.playerIds.duplicate(), "rec": rec}
 	var tune := "boss" if n.type == "boss" else "battle"
 	if ResourceLoader.exists(BATTLE_SCENE) and not force_standin:
 		var ps: PackedScene = load(BATTLE_SCENE)
@@ -719,9 +744,11 @@ func _on_battle_finished(won: bool, record = null) -> void:
 		rec.erase("summary")
 	if not Run.finishBattle(run, won, mine):
 		go(); return
-	var done = EchoStore.finish(rec, won)
-	if done != null and EchoStore.on and Run.twist(info.get("node", {})) == null and not info.get("dare", false):   # a base built under a battle twist or a dare is no Echo
+	var done = EchoStore.finish(rec, won) if how == "" else null
+	if done != null and EchoStore.on and info.get("shares", false):
+		done.file = Journal.file(run, info.node, done, EchoStore.rules_version())
 		echo_store.upload(done)
+	Journal.battle(run, info.get("node", {}), rec if done != null else null, won, how == "")
 	var crec = rec
 	if summary != null:
 		crec = {"rounds": rec.get("rounds", []) if typeof(rec) == TYPE_DICTIONARY else [], "summary": summary}
@@ -759,7 +786,9 @@ func travel(id) -> void:
 		ok[0] = true
 		busy = false
 		sel_node = null
-		act(Run.travel(run, id))
+		var went := Run.travel(run, id)
+		if went: Journal.note(run, ["go", int(id)])
+		act(went)
 	if screen.has_method("walk") and not (GameSettings.calm() or instant) and screen.walk(id, go2):
 		GameAudio.ui("whoosh")
 		await get_tree().create_timer(1.5).timeout

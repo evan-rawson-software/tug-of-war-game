@@ -121,8 +121,21 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		var mine: bool = c.votes[c.me] != null and int(c.votes[c.me]) == int(n.id)
 		_button(row, "Take back vote" if mine else "Vote", "" if mine else "gold", on_go).name = "Vote"
 	else:
-		_button(row, act_word(n), "gold", on_go).set_meta("tut", "travel")
+		var side: BoxContainer = row
+		if n.get("echo") != null and n.echo.get("owner") != null:   # another player's Echo can be reported, under the button
+			side = Kit.vbox(8)
+			side.alignment = BoxContainer.ALIGNMENT_CENTER
+			row.add_child(side)
+		_button(side, act_word(n), "gold", on_go).set_meta("tut", "travel")
+		if side != row: report_button(side, func(): main.report_echo(n.echo.owner))
 	return P
+
+static func report_button(v: Control, fn: Callable) -> void:
+	var b := Kit.btn("Report", "")
+	b.name = "Report"
+	b.custom_minimum_size = Vector2(150, 44)
+	Kit.two_tap(b, "Hide player?", fn)
+	v.add_child(b)
 
 static func _rule(v: Control, name: String, text: String) -> void:
 	_line(v, ("[color=#f0cf85][b]%s[/b][/color]\n%s" % [name, text.substr(0, 1).to_upper() + text.substr(1)]).strip_edges())

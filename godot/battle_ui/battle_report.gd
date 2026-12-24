@@ -15,6 +15,7 @@ const Icons := preload("res://godot/ui/core/icons.gd")
 const Kit := preload("res://godot/ui/core/kit.gd")
 
 signal left(action: String)
+signal reported(owner: String)   # another player's Echo: hide them
 
 const TYPE_COL := {"Slashing": "#c9cdd6", "Piercing": "#9fd06a", "Magic": "#b9a4e6", "Siege": "#e0a050", "Other": "#a89f95"}
 const INK := Color("#2e1d10")
@@ -107,6 +108,14 @@ func open(c, is_standalone: bool) -> void:
 		go.pressed.connect(func(): left.emit("continue"))
 		acts.add_child(go)
 		main_btn = go
+		if ctl.st.get("echo") != null and ctl.st.echo.get("owner") != null:
+			var rep := UI.button("Report", "btn", 20, Vector4(26, 12, 26, 14)); rep.name = "Report"
+			Kit.two_tap(rep, "Hide player?", func():
+				rep.disabled = true
+				rep.text = "Hidden"
+				main_btn.grab_focus()
+				reported.emit(str(ctl.st.echo.owner)))
+			acts.add_child(rep)
 	Kit.pad_badge(main_btn, "main")
 	main_btn.grab_focus.call_deferred()
 	# the columns scroll when the screen is short (the Steam Deck), rather than shrinking the text
