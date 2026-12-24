@@ -51,9 +51,24 @@ func sums() -> void:
 		ok(m.air == Sim.canHitAir(u) or Sim.truthy(d.unit.traits.get("wings")), "%s: %s" % [u.name, m])
 	ok(Match.beats(wolf, pike) == -1 and Match.beats(pike, wolf) == 1 and Match.beats(wolf, wolf) == 0 and Match.beats({}, pike) == 0, "who beats whom")
 
+# Skyhook Charm lets melee hit flyers: a card in hand says so as a placed building does (critic pass 20)
+func skyhook() -> void:
+	var crow := {"dt": "Piercing", "at": "Unarmored", "el": null, "fly": true, "air": true}
+	for on in [false, true]:
+		var setup: Dictionary = Ctl.sample_setup(7).duplicate(true)
+		setup.playerIds = ["o_earth", "e_fire"]; setup.opts.player = {"rules": {"skyhook": true} if on else {}}
+		var c = Ctl.new(); c.start(setup, {})
+		ok((Match.deals(Match.of_def(c, GD.DEF.o_earth), crow) > 0) == on, "Grunts in hand against flyers, Skyhook Charm %s" % on)
+		ok(not GD.DEF.o_earth.unit.traits.has("reach"), "the building itself is unchanged")
+		c.side().gold = 1000.0; c.pick_card("o_earth")
+		for cell in c.side().unlocked:
+			if c.place_at(cell): break
+		ok(c.side().placed.size() == 1 and (Match.deals(Match.of_def(c, GD.DEF.o_earth, c.side().placed[0]), crow) > 0) == on, "and once they are placed")
+
 func _run() -> void:
 	GD.ensure()
 	sums()
+	skyhook()
 	root.size = Vector2i(1920, 1080)
 	var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
 	var ctl = s.ctl; var hud = s.hud

@@ -36,7 +36,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Ember Range** (Fire, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 2 x Ember Archer, ranged, Piercing damage, Medium armor. Health 70, damage 7 every 1.2s, range 16, speed 6.
-- Ability: Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.
+- Ability: Mark: arrows mark targets; melee units deal 30% more damage to marked enemies.
 - Path A, Opening volley: At round start the archers fire one volley at every enemy in range (up to 3). Grows 25% of 1 per level after 4.
 - Path B, Fire arrows: Mark also burns the target for 3 seconds. Grows 25% of 3 per level after 4.
 

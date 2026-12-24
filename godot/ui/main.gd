@@ -78,7 +78,8 @@ var force_standin := false         # tests: battles go to the stand-in even thou
 var kbd_mode := false
 var bag_loose := {}                # the inventory while its pieces are still being moved about (bag_view.gd)
 var busy := false                  # a transition or travel is running: input waits
-var _refreshed_at := -9999        # when a screen was last refreshed in place (run_act)
+var _refreshed_at := -9999        # when a screen was last refreshed in place by this player's own action (run_act)
+var _acted := false               # an action went out and its refresh hasn't come yet
 var _play_acc := 0.0
 var _battle_info := {}             # what the running battle needs when it ends
 var beaten := ""                    # what beat you in the last battle, in a few words, for the end of a run
@@ -224,7 +225,8 @@ func show_screen(name: String, data := {}, now := false) -> void:
 	if inv != null and is_instance_valid(inv) and not inv.is_queued_for_deletion(): inv.refresh()
 	_show_invite.call_deferred()
 	if again:
-		_refreshed_at = Time.get_ticks_msec()
+		if _acted: _refreshed_at = Time.get_ticks_msec()   # a partner's purchase redraws a market too, and must not swallow your click
+		_acted = false
 		s.put_back(place)
 	else:
 		focus_default()
@@ -566,6 +568,7 @@ func run_act(name: String, args: Array = []) -> void:
 	_send(name, args)
 
 func _send(name: String, args: Array) -> void:
+	_acted = true
 	if coop != null:
 		if not coop.act(name, args): GameAudio.ui("deny")
 		return
@@ -798,6 +801,7 @@ func _coop_drop() -> void:
 		battle_node = null
 		_battle_layers(false)
 		overlays_close_all()
+	_coop_battle_info = {}   # left in the middle of a battle: the next room's run must not wait for it to end
 	run = {}
 	_rolled = 0
 	_rolling = 0

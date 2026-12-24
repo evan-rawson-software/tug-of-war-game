@@ -277,6 +277,7 @@ class Building:
 	# For what the player is shown (the live damage list, the battle report) and for who rests under Weary Champions. over: how much of dmgDone and
 	# supDone went past what its targets had left. taken: damage its units took, their shields' share too. healed: life its units gave back
 	var over: float = 0.0
+	var gate: float = 0.0   # what its units took off the other team's tower ("What beat you")
 	var taken: float = 0.0
 	var healed: float = 0.0
 	var was: Array = [0.0, 0.0, 0.0, 0]   # its counts() as this round began
@@ -2481,6 +2482,7 @@ static func hitTower(st: Dictionary, u: Unit, d: float) -> void:
 	as_.towerDmgTotal += d
 	as_.dealt[u.dt] += d
 	es.taken[u.dt] += d
+	countOf(as_, u).gate += d - over
 	credit(as_, u, d, over)
 
 # ---------- shots ----------

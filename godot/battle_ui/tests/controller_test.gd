@@ -110,6 +110,22 @@ func beaten_line() -> int:
 		var short: String = "Beaten by flyers that none of your units could hit" if "None of" in x[3] else "Beaten by Heavy armor that halved your Slashing damage" if "armor halved" in x[3] \
 			else "Beaten by unarmored enemies that halved your Magic damage" if "Unarmored enemies" in x[3] else "Beaten by " + c.foe().placed[0].def.name
 		if c.report().beat_short != short: print("FAIL: in few words ", x, ": ", c.report().beat_short); bad += 1
+	# flyers that went past your army and took most of your tower beat you, though another building did more on the lane (critic pass 20)
+	for x in [[5000.0, 0.0, "Gargoyle Perch sends flyers. None of your units could hit them."], [1000.0, 3000.0, "Slashing damage. Heavy armor resists it."]]:
+		var c = lost(["o_earth"], {"skyhook": false}, "h_light")
+		var S = load("res://godot/sim/sim.gd")
+		c.foe().gold = 1000.0
+		c.foe().loadout.append(load("res://godot/sim/game_data.gd").DEF.de_earth)
+		c.st.phase = "build"
+		var g = null
+		for cell in c.foe().unlocked:
+			if g == null: g = S.place(c.st, 1, "de_earth", cell.x, cell.y)
+		if g == null: print("FAIL: no place for the Gargoyles"); bad += 1; continue
+		c.st.phase = "over"
+		c.side().resisted = {}
+		c.foe().placed[0].dmgDone = 9000.0; c.foe().placed[0].over = 0.0; c.foe().placed[0].gate = x[1]
+		g.dmgDone = x[0]; g.gate = x[0]
+		if not c.report().beat.ends_with(x[2]): print("FAIL: past the army ", x, ": ", c.report().beat); bad += 1
 	# two buildings of different types: the advice fits the one that hurt most, also when all the others together did more of another
 	# type (critic pass 17: it named Coldsteel Press, which is Piercing, and gave the advice against Siege)
 	for x in [[[900.0, 800.0], "Coldsteel Press did the most damage, mostly Piercing damage. Medium armor resists it."],

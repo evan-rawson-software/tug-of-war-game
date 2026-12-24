@@ -150,10 +150,30 @@ func _together(how: String, port: int) -> int:
 			var ctl = main.battle_node.ctl
 			ctl.start_round()
 			check.call(ctl.st.phase == "combat" and ctl.st.sides[2].placed.size() > 0, "the base of the player who left is built as the round starts")
-	for x in bad: print("  ", x)
 	main.coop_leave()
 	if not host: other.leave()
 	await create_timer(1.0).timeout
+	if host and not split:   # after leaving in the middle of a battle a new room's run starts too (critic pass 20: it stayed in the lobby)
+		var again = main.coop_open()
+		var friend := CoopSession.new()
+		root.add_child(friend)
+		again.host_enet("Ash", port + 1); friend.join_enet("Bryn", "127.0.0.1:%d" % (port + 1))
+		check.call(await until.call(func(): return again.names.size() == 2), "the guest gets into the second room")
+		friend.set_lobby_ready(true)
+		check.call(await until.call(again.can_start), "and gets ready")
+		again.start_run()
+		check.call(await until.call(func(): return main.screen_name == "start_shop" and not main.busy, 8.0), "the second room's run shows its starting shop (on %s)" % main.screen_name)
+		# a partner's purchase redraws this market: the next click still counts
+		main._refreshed_at = -9999; main._acted = false
+		main.show_screen("start_shop", {}, true)
+		check.call(main._refreshed_at == -9999, "a redraw that isn't your doing blocks no click")
+		main._acted = true
+		main.show_screen("start_shop", {}, true)
+		check.call(main._refreshed_at > 0 and not main._acted, "your own does, for a moment")
+		main.coop_leave()
+		await create_timer(0.5).timeout
+		friend.queue_free()
+	for x in bad: print("  ", x)
 	other.queue_free(); main.queue_free()
 	await frames(3)
 	return bad.size()

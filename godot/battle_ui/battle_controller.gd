@@ -963,7 +963,9 @@ func as_here(def: Dictionary) -> Dictionary:
 
 # the unit a card's building would send out now, the battle's twists included
 func card_unit(def: Dictionary) -> Dictionary:
-	return Sim.twisted(side(), Sim.arrivalUnit(def.unit, 1 + head_start(def.id)))
+	var u := Sim.twisted(side(), Sim.arrivalUnit(def.unit, 1 + head_start(def.id)))
+	if side().rules.get("skyhook") and u.kind == "melee": u = u.merged({"traits": u.get("traits", {}).merged({"reach": true}, true)}, true)   # as Sim.effectiveSpec
+	return u
 
 # a number in the colour of its own roll (k 0 health, 1 damage, 2 both: an aura), plain when it rolled about average
 func _roll_num(t: String, def: Dictionary, k: int) -> String:
@@ -1274,12 +1276,14 @@ const HALVED := 0.75    # at least this share of your damage hit armor that resi
 func _what_beat(erows: Array) -> Array:
 	if st.burned: return ["Your tower burned down before you won.", "Your tower burned down"]
 	var by := {}   # copies of a building count as one
+	var gate := {}   # what each took off your tower
 	var deals := {}   # the damage type of each one's units
 	var flies := {}
 	var all := 0.0
 	for r in erows:
 		by[r.name] = float(by.get(r.name, 0.0)) + float(r.dmg)
 		all += float(r.dmg)
+		gate[r.name] = float(gate.get(r.name, 0.0)) + float(r.get("gate", 0.0))
 		var u = r.def.get("unit")
 		if u != null:
 			deals[r.name] = u.dt
@@ -1295,6 +1299,11 @@ func _what_beat(erows: Array) -> Array:
 		for t in s.resisted: res[t] = res.get(t, 0.0) + s.resisted[t]
 	var fly: Array = top.filter(func(n): return flies.has(n) and by[n] > 0)
 	var fly_dmg: float = fly.reduce(func(x, n): return x + by[n], 0.0)
+	# flyers that went past your army for the tower (a Gargoyle), and took most of it: they beat you, whoever won the lane
+	var at_gate: Array = fly.filter(func(n): return gate[n] > 0)
+	if at_gate.reduce(func(x, n): return x + gate[n], 0.0) > gate.values().reduce(func(x, y): return x + y, 0.0) / 2:
+		at_gate.sort_custom(func(a, b): return gate[a] > gate[b])
+		fly = at_gate; fly_dmg = all
 	if fly.size() and (fly[0] == top[0] or fly_dmg >= all / (2 if air else 3)) and air <= sent * FEW_AIR:
 		return ["%s %s flyers. %s of your units could hit them." % [" and ".join(fly.slice(0, 2)), "sends" if fly.size() == 1 else "send", "Few" if air else "None"],
 			"Beaten by flyers that %s of your units could hit" % ("few" if air else "none")]
@@ -1328,7 +1337,7 @@ func _credit_row(b) -> Dictionary:
 	var c: Array = b.counts()
 	var aura: bool = b.def.kind == "aura"
 	return {"name": b.def.name, "level": b.level, "path": b.path, "path_name": b.def.paths[b.path].name if b.path != null else "",
-		"dmg": 0.0 if aura else c[0], "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
+		"dmg": 0.0 if aura else c[0], "gate": b.gate, "taken": c[1], "healed": c[2], "kills": b.kills, "aura": aura, "sup": c[0] if aura else 0.0, "def": b.def,
 		"dt": b.def.unit.dt if b.def.get("unit") != null else "", "burnt": st.sides.any(func(s): return s.burnt != null and is_same(s.burnt, b))}
 
 # a team's tower: its shots, and what the other team's units took off it. Partners share one

@@ -202,8 +202,8 @@
    "cost": 50,
    "shape": ["#.", "#.", "#.", "##"],
    "unit": {"name": "Ember Archer", "n": 2, "hp": 70, "dmg": 7, "ivl": 1.2, "rng": 16, "spd": 6, "kind": "ranged", "dt": "Piercing", "at": "Medium", "traits": {"mark": true}},
-   "card": {"name": "Mark", "text": "Your melee deal +30% to enemies it hits."},
-   "text": "Mark: arrows mark targets; your melee units deal 30% more damage to marked enemies.",
+   "card": {"name": "Mark", "text": "Melee units deal +30% to enemies it hits."},
+   "text": "Mark: arrows mark targets; melee units deal 30% more damage to marked enemies.",
    "paths": {
     "A": {"name": "Opening volley", "text": "At round start the archers fire one volley at every enemy in range (up to 3).", "v": 1, "fit": {"base": 1, "melee": 1}, "grow": true},
     "B": {"name": "Fire arrows", "text": "Mark also burns the target for 3 seconds.", "v": 3, "fit": {"base": 1.2}, "grow": true}
