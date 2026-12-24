@@ -14,6 +14,7 @@ const Run := preload("res://godot/run/run.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Ally := preload("res://godot/run/ally_ai.gd")
+const Journal := preload("res://godot/run/journal.gd")
 
 const MAX := 4
 # player colours for the colour ring under each player's units (names Claude made up, listed in docs/run-layer.md)
@@ -327,9 +328,12 @@ static func _str_or_null(v) -> bool:
 static func _arg(args: Array, i: int):
 	return args[i] if i < args.size() else null
 
-# a solo run's action through the same checks (main.gd's run_act)
+# a solo run's action through the same checks (main.gd's run_act), noted in its journal
 static func run_action(r: Dictionary, name: String, args: Array) -> bool:
-	return _own(r, name, args)
+	var said := args.duplicate(true)
+	if not _own(r, name, args): return false
+	Journal.note(r, [name] + said)
+	return true
 
 # one of run.gd's own-part actions, with the arguments checked first (they may come from the network)
 static func _own(r: Dictionary, name: String, args: Array) -> bool:

@@ -7,6 +7,8 @@ extends RefCounted
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 const Run := preload("res://godot/run/run.gd")
+const Coop := preload("res://godot/run/coop.gd")
+const Journal := preload("res://godot/run/journal.gd")
 const Echo := preload("res://godot/steam/echo_store.gd")
 const Value := preload("res://godot/bots/value_bot.gd")
 const Smart := preload("res://godot/bots/smart_bot.gd")
@@ -41,12 +43,27 @@ const DEFAULTS := {
 	"lean": 0.08,       # Ilvane: what a building of her main element is worth more
 	"tier": 0,          # the difficulty tier it plays on
 	"missing": 0,       # co-op: this many players of the team are missing, and the game plays for them (coop_bot.gd)
+	"on_echo": Callable(),  # (rec, run): takes the Echo of every battle that makes one
 	"trace": false,     # both towers' life after every round
 }
 
+# as main.gd does them, so a run that keeps a journal (journal.gd) notes them
+static func act(run: Dictionary, name: String, args := []) -> bool:
+	return Coop.run_action(run, name, args)
+static func travel(run: Dictionary, id) -> void:
+	if Run.travel(run, id): Journal.note(run, ["go", int(id)])
+# the battle at n is over. The Echo to share when it makes one, with its file, else null
+static func settle(run: Dictionary, n: Dictionary, rec, won: bool, st: Dictionary, over: bool):
+	var ok: bool = over and Echo.shares(run, n)
+	Run.finishBattle(run, won, st.sides[0])
+	var done = Echo.finish(rec, won) if ok else null
+	if done != null: done.file = Journal.file(run, n, rec, Echo.rules_version())
+	Journal.battle(run, n, rec, won, over)
+	return done
+
 # ---------- the random player ----------
 # o: training, name (Callable(run, node) -> String), at (ms), on_echo (Callable(rec, run)), pool (Echoes to meet at battle stops),
-# each_step (Callable(run) -> run), which tests use to save and load the run between steps.
+# each_step (Callable(run) -> run), which tests use to save and load the run between steps, until: stops after this floor.
 # Returns {run, battles: [{type, floor, echo, training, won, rounds, over, st}]}
 static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 	var battles := []
@@ -55,48 +72,49 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 		steps += 1
 		assert(steps < 500, "run stuck in " + run.phase)
 		if o.has("each_step"): run = o.each_step.call(run)
+		if o.has("until") and run.phase == "map" and run.at != null and int(Run.node(run, run.at).floor) >= o.until: break
 		var off = run.get("offer")
 		match run.phase:
 			"reward":
-				if off.get("relics") != null and off.relics.size(): Run.pick(run, "relic", r.pick(off.relics.size()))
+				if off.get("relics") != null and off.relics.size(): act(run, "pick", ["relic", r.pick(off.relics.size())])
 				elif off.get("prize") != null: # the deck is full: leave it
-					if not (off.prize.size() and Run.pick(run, "prize", r.pick(off.prize.size()))): Run.pick(run, "prize", -1)
-				elif not (off.buildings.size() and Run.pick(run, "building", r.pick(off.buildings.size()))): Run.skip(run) # the deck is full
+					if not (off.prize.size() and act(run, "pick", ["prize", r.pick(off.prize.size())])): act(run, "pick", ["prize", -1])
+				elif not (off.buildings.size() and act(run, "pick", ["building", r.pick(off.buildings.size())])): act(run, "skip") # the deck is full
 			"map":
 				if o.has("pool"): assign(run, o.pool)
 				var to := Run.reachable(run)
-				Run.travel(run, to[r.pick(to.size())])
+				travel(run, to[r.pick(to.size())])
 			"start-shop": # buys at random until nothing more can be bought
 				var can := range(run.shop.items.size()).filter(func(i): return Run.buyBlock(run, i) == "")
-				if can.size(): Run.shopBuy(run, can[r.pick(can.size())])
-				else: Run.leave(run)
+				if can.size(): act(run, "shopBuy", [can[r.pick(can.size())]])
+				else: act(run, "leave")
 			"shop":
 				for i in run.shop.items.size():
 					var it: Dictionary = run.shop.items[i]
-					if not it.sold and it.price <= run.crowns and r.next() < 0.5: Run.shopBuy(run, i)
-				Run.leave(run)
+					if not it.sold and it.price <= run.crowns and r.next() < 0.5: act(run, "shopBuy", [i])
+				act(run, "leave")
 			"event":
 				var ev: Dictionary = run.event
 				if ev.kind == "bargain":
-					if r.next() < 0.3 or not Run.eventChoose(run, {"key": "yes", "keys": any_three(run, r)}): Run.leave(run)
+					if r.next() < 0.3 or not act(run, "eventChoose", [{"key": "yes", "keys": any_three(run, r)}]): act(run, "leave")
 					continue
 				var key = ev.keys[r.pick(ev.keys.size())]
 				if ev.kind == "retag":
 					var e: Dictionary = Run.entry(run, key)
 					var tags: Array = ev.tags.filter(func(t): return t != e.faction and t != e.element)
-					Run.eventChoose(run, {"key": key, "tag": tags[r.pick(tags.size())]})
-				else: Run.eventChoose(run, {"key": key})
+					act(run, "eventChoose", [{"key": key, "tag": tags[r.pick(tags.size())]}])
+				else: act(run, "eventChoose", [{"key": key}])
 			"camp": # a life back if one is missing, else an upgrade, else the market
 				var op := Run.campOptions(run)
-				if op.life: Run.campChoose(run, "life")
-				elif op.upgrade: Run.campChoose(run, "upgrade", Run.upgradable(run)[0])
-				else: Run.campChoose(run, "shop")
+				if op.life: act(run, "campChoose", ["life"])
+				elif op.upgrade: act(run, "campChoose", ["upgrade", Run.upgradable(run)[0]])
+				else: act(run, "campChoose", ["shop"])
 			"upgrade":
 				var ups := Run.upgradable(run)
-				if ups.size(): Run.upgradeNode(run, ups[r.pick(ups.size())])
-				else: Run.leave(run)
+				if ups.size(): act(run, "upgradeNode", [ups[r.pick(ups.size())]])
+				else: act(run, "leave")
 			"loadout":
-				var setup: Dictionary = Run.battleSetup(run, spawners_first(run))
+				var setup: Dictionary = Run.battleSetup(run, run.pool.map(func(e): return e.key))
 				var n: Dictionary = Run.node(run, run.at)
 				var rec := Echo.begin({"run_seed": int(run.seed), "node_id": int(n.id), "floor": int(n.floor), "type": n.type, "tier": setup.enemy.get("tier"),
 					"strength": Echo.strength(run), "training": o.get("training", false), "name": o.name.call(run, n) if o.has("name") else "", "at": o.get("at", 0)}, setup)
@@ -105,8 +123,8 @@ static func play_random(run: Dictionary, r: Value.Rand, o := {}) -> Dictionary:
 				var foe = n.get("echo")
 				battles.append({"type": n.type, "floor": int(n.floor), "echo": foe.id if foe != null else null, "training": foe != null and foe.training,
 					"won": won, "rounds": st.round, "over": st.phase == "over", "st": st})
-				if st.phase == "over" and Echo.finish(rec, won) != null and o.has("on_echo") and Run.twist(n) == null and Run.dareAt(run, n) == null: o.on_echo.call(rec, run)
-				Run.finishBattle(run, won, st.sides[0])
+				var done = settle(run, n, rec, won, st, st.phase == "over")
+				if done != null and o.has("on_echo"): o.on_echo.call(done, run)
 			_: assert(false, "unknown phase " + run.phase)
 	return {"run": run, "battles": battles}
 
@@ -121,10 +139,6 @@ static func any_three(run: Dictionary, r: Value.Rand) -> Array:
 		if not out.has(k): out.append(k)
 	return out
 
-static func spawners_first(run: Dictionary) -> Array:
-	var is_sp := func(e): return Run.isSpawner(e.id)
-	return (run.pool.filter(is_sp) + run.pool.filter(func(e): return not is_sp.call(e))).map(func(e): return e.key)
-
 # the battle stops you can reach next each get an Echo when one matches, once (main.gd assign_echoes without Steam)
 static func assign(run: Dictionary, list: Array) -> void:
 	var taken: Array = (run.echoesMet if run.get("echoesMet") != null else []).duplicate()
@@ -133,7 +147,7 @@ static func assign(run: Dictionary, list: Array) -> void:
 			if n.get("echo") != null: taken.append(n.echo.id)
 	for id in Run.reachable(run):
 		var n = Run.node(run, id)
-		if n == null or n.type != "battle" or int(n.floor) < 1 or n.get("echoTried", false): continue
+		if not Echo.can_meet(run, n) or n.get("echoTried", false): continue
 		n.echoTried = true
 		var ec = Echo.match_echo({"floor": int(n.floor), "strength": Echo.strength(run), "run_seed": int(run.seed), "taken": taken, "seed": hash([int(run.seed), int(n.id)])}, list)
 		if ec != null:
@@ -240,17 +254,17 @@ func reward(rec: Dictionary) -> void:
 		if not off.has("seen"): # once for each offer
 			off.seen = true
 			note_relics(rec, off.kind, off.relics)
-		Run.pick(run, "relic", best_relic(off.relics))
+		act(run, "pick", ["relic", best_relic(off.relics)])
 		return
 	if off.get("prize") != null:
 		note_cards(rec, off.prize.map(func(x): return x.id))
 		var can_take: Array = range(off.prize.size()).filter(func(k): return room_for(off.prize[k].id, off.prize[k].get("roll")) != null)
 		if can_take.is_empty():
-			Run.pick(run, "prize", -1)
+			act(run, "pick", ["prize", -1])
 			return
 		var g := best_building(can_take.map(func(k): return off.prize[k].id), can_take.map(func(k): return off.prize[k].get("roll")))
 		var j: int = can_take[g[1]]
-		take(rec, func(out): return Run.pick(run, "prize", j, out), off.prize[j].id, off.prize[j].get("roll"))
+		take(rec, func(out): return act(run, "pick", ["prize", j, out]), off.prize[j].id, off.prize[j].get("roll"))
 		return
 	if not off.has("counted"):   # once for each offer, as it first shows
 		off.counted = true
@@ -259,15 +273,15 @@ func reward(rec: Dictionary) -> void:
 	rec.aether[0] += rolls.filter(Run.isAether).size()
 	var can: Array = range(off.buildings.size()).filter(func(i): return room_for(off.buildings[i], rolls[i]) != null)
 	if can.is_empty() and off.canSkip:
-		Run.skip(run)
+		act(run, "skip")
 		rec.full += 1
 		return
 	if can.is_empty():
-		Run.pick(run, "building", 0)
+		act(run, "pick", ["building", 0])
 		return
 	var b := best_building(can.map(func(i): return off.buildings[i]), can.map(func(i): return rolls[i]))
 	var i: int = can[b[1]]
-	take(rec, func(out): return Run.pick(run, "building", i, out), off.buildings[i], rolls[i])
+	take(rec, func(out): return act(run, "pick", ["building", i, out]), off.buildings[i], rolls[i])
 
 # the best set of buildings the starting crowns buy, with at least one spawner, and a place for each
 func start_shop() -> void:
@@ -300,7 +314,7 @@ func start_shop() -> void:
 		v += carry + o.per * ix.size() + o.keep * (run.crowns - price) / 100.0
 		if v > best[0]: best = [v, ix]
 	for i in Sim.ssort(best[1], func(x, y): return int(Run.isSpawner(it[y].id)) - int(Run.isSpawner(it[x].id))):
-		var ok := Run.shopBuy(run, i)
+		var ok := act(run, "shopBuy", [i])
 		assert(ok or forced != "", "the bot could not buy " + it[i].id)
 
 # ----- relics and bargains -----
@@ -387,40 +401,40 @@ func star(rec: Dictionary) -> void:
 	rec.star = {"floor": int(Run.node(run, run.at).floor), "crowns": run.crowns, "lives": int(run.lives), "worth": snappedf(p[0], 0.01), "taken": yes, "pool": run.pool.size()}
 	rec.events.append(["star", yes])
 	if not yes:
-		Run.leave(run)
+		act(run, "leave")
 		return
-	Run.eventChoose(run, {"key": p[1]})
+	act(run, "eventChoose", [{"key": p[1]}])
 
 func bargain(rec: Dictionary) -> void:
 	var yes := dare_worth(run.event.id) > 0
 	rec.events.append([run.event.id, yes])
-	if yes: Run.eventChoose(run, {"key": "yes", "keys": best_three()})
-	else: Run.leave(run)
+	if yes: act(run, "eventChoose", [{"key": "yes", "keys": best_three()}])
+	else: act(run, "leave")
 
 func market(rec: Dictionary) -> void:
 	var it: Array = run.shop.items
 	rec.aether[0] += it.filter(func(x): return Run.isAether(x.get("roll"))).size()
 	note_relics(rec, "first market" if run.shopsSeen == 1 else "market", it.filter(func(x): return x.kind == "relic").map(func(x): return x.id))
 	var slot := _find(it, func(x): return x.kind == "slot" and not x.sold)
-	if o.slots and free_slots() < int(o.spare) and slot >= 0 and Run.shopBuy(run, slot): rec.slots += 1
+	if o.slots and free_slots() < int(o.spare) and slot >= 0 and act(run, "shopBuy", [slot]): rec.slots += 1
 	# Ilvane turns a building of another element to her main one
 	var tune := _find(it, func(x): return x.kind == "retune")
 	if tune >= 0 and Run.canRetune(run, tune):
 		var el := Sim.mostElement(run.pool.map(func(e): return Run.defFor(e)))
 		var j := _find(run.pool, func(e): return Run.canRetune(run, tune, e.key, el) and not run.pool.any(func(x): return x.id == e.id and x.element == el))
-		if j >= 0: Run.shopRetune(run, tune, run.pool[j].key, el)
+		if j >= 0: act(run, "shopRetune", [tune, run.pool[j].key, el])
 	# the best building it can pay for, when it is good enough; then a relic that completes a bonus, else more tower life
 	# (it rerolls while the best is no better than another draw would bring, and it could still pay for one)
 	while true:
 		note_cards(rec, it.filter(func(x): return x.kind == "building").map(func(x): return x.id))
 		var can := range(it.size()).filter(func(i): return it[i].kind == "building" and not it[i].sold and it[i].price <= run.crowns and room_for(it[i].id, it[i].get("roll")) != null)
 		var b := best_building(can.map(func(i): return it[i].id), can.map(func(i): return it[i].get("roll")))
-		if b[0] < o.reroll and run.crowns >= Run.shopRerollCost(run) + float(Run.CFG().price.Silver) and Run.shopReroll(run):
+		if b[0] < o.reroll and run.crowns >= Run.shopRerollCost(run) + float(Run.CFG().price.Silver) and act(run, "shopReroll"):
 			rec.rerolls += 1
 			continue
 		if can.size() and b[0] > (-0.1 if run.pool.size() < int(o.aim) else 0.03):
 			var i: int = can[b[1]]
-			take(rec, func(out): return Run.shopBuy(run, i, out), it[i].id, it[i].get("roll"))
+			take(rec, func(out): return act(run, "shopBuy", [i, out]), it[i].id, it[i].get("roll"))
 		break
 	for k in 3:
 		var tags := {}
@@ -428,8 +442,8 @@ func market(rec: Dictionary) -> void:
 			for t in [e.faction, e.element]: tags[t] = tags.get(t, 0) + 1
 		var i := _find(it, func(x): return x.kind == "relic" and not x.sold and x.price <= run.crowns and tags.get(Run.RELIC(x.id).get("tag"), 0) in [1, 3, 5])
 		if i < 0: i = _find(it, func(x): return x.kind == "tower" and x.id == "hp" and not x.sold and x.price <= run.crowns)
-		if i >= 0: Run.shopBuy(run, i)
-	Run.leave(run)
+		if i >= 0: act(run, "shopBuy", [i])
+	act(run, "leave")
 static func _find(list: Array, ok: Callable) -> int:
 	for i in list.size():
 		if ok.call(list[i]): return i
@@ -463,6 +477,7 @@ func play(seed_value: int) -> Dictionary:
 	r = Value.Rand.new(seed_value)
 	bot.path_rand = Value.Rand.new(seed_value + 77777)
 	run = Run.newRun(seed_value * 31337, int(o.tier), o.commander)
+	if o.on_echo.is_valid(): Journal.begin(run, Echo.rules_version())
 	run.relics.append_array(o.relics)
 	if o.force != "":
 		var e = Run.addToPool(run, o.force)
@@ -479,7 +494,7 @@ func play(seed_value: int) -> Dictionary:
 					run.event = Run.eventFor(run, {"kind": "star", "title": GD.RUN.STAR.name})
 					continue
 				if o.echoes: assign(run, Echo.training())
-				Run.travel(run, way())
+				travel(run, way())
 			"loadout": battle(rec)
 	return close_record(rec)
 
@@ -504,7 +519,7 @@ func at_stop(rec: Dictionary) -> bool:
 			start_shop()
 			if o.aether_first: run.pool[_find(run.pool, func(e): return Run.isSpawner(e.id))].element = GD.AETHER
 			rec.start = pool_ids()
-			Run.leave(run)
+			act(run, "leave")
 		"shop": market(rec)
 		"event":
 			var ev: Dictionary = run.event
@@ -515,21 +530,21 @@ func at_stop(rec: Dictionary) -> bool:
 				star(rec)
 				return true
 			rec.events.append([ev.kind, true])
-			if ev.kind == "upgrade": Run.eventChoose(run, {"key": upgrade_for(ev.keys)})
+			if ev.kind == "upgrade": act(run, "eventChoose", [{"key": upgrade_for(ev.keys)}])
 			else: # one more building joins the faction it has most of
 				var n := {}
 				for e in run.pool: n[e.faction] = n.get(e.faction, 0) + 1
 				var top = Sim.ssort(n.keys(), func(x, y): return n[y] - n[x])[0]
 				var i := _find(run.pool, func(e): return e.faction != top)
-				if i < 0 or not Run.eventChoose(run, {"key": run.pool[i].key, "tag": top}): Run.leave(run)
+				if i < 0 or not act(run, "eventChoose", [{"key": run.pool[i].key, "tag": top}]): act(run, "leave")
 		"camp":
 			var op := Run.campOptions(run)
-			if op.life: Run.campChoose(run, "life")
-			elif op.upgrade and not (o.camp_shop and run.crowns >= o.camp_shop): Run.campChoose(run, "upgrade", upgrade_for(Run.upgradable(run)))
-			else: Run.campChoose(run, "shop")
+			if op.life: act(run, "campChoose", ["life"])
+			elif op.upgrade and not (o.camp_shop and run.crowns >= o.camp_shop): act(run, "campChoose", ["upgrade", upgrade_for(Run.upgradable(run))])
+			else: act(run, "campChoose", ["shop"])
 		"upgrade":
 			var k = upgrade_for(Run.upgradable(run))
-			if k == null or not Run.upgradeNode(run, k): Run.leave(run)
+			if k == null or not act(run, "upgradeNode", [k]): act(run, "leave")
 		_: return false
 	return true
 
@@ -545,6 +560,8 @@ func battle(rec: Dictionary) -> void:
 	if o.dare_gift: run.dare = null
 	var setup: Dictionary = Run.battleSetup(run, run.pool.filter(func(e): return e.id != o.ban).map(func(e): return e.key))
 	run.dare = kept
+	var echo = Echo.begin({"run_seed": int(run.seed), "node_id": int(node.id), "floor": int(node.floor), "type": node.type, "tier": setup.enemy.get("tier"),
+		"strength": Echo.strength(run), "name": "", "at": 0}, setup) if o.on_echo.is_valid() else null
 	var st := Sim.newBattle(setup.playerIds, setup.enemy, setup.opts)
 	var want := ""
 	if o.force != "" and Run.isSpawner(o.force):
@@ -559,7 +576,8 @@ func battle(rec: Dictionary) -> void:
 	else: won = bot.fight(st, setup.playerIds, want)
 	rec.battles.append(sum_up(st, node, won, hp, bot.carry_def(setup.playerIds, want)))
 	rec.battles[-1].dare = dare.id if dare != null else ""
-	Run.finishBattle(run, won, st.sides[0])
+	var done = settle(run, node, echo, won, st, st.phase == "over")
+	if done != null: o.on_echo.call(done, run)
 	if not won and run.phase == "over": rec.died = {"floor": int(node.floor), "type": node.type}
 
 # what a battle's numbers come to, for sims.gd

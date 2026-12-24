@@ -327,6 +327,7 @@ func _open_report() -> void:
 	hud.set_top_visible(false)
 	report.open(ctl, standalone)
 	report.left.connect(_leave)
+	report.reported.connect(func(owner: String): if shell != null: shell.report_echo(owner))
 	_guide("report")
 
 # ---------- what the controller says ----------

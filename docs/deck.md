@@ -24,7 +24,7 @@ fitted in battle and nowhere else. All of the deck comes to every battle. It rep
 | `most` | 4 | places one run can buy |
 | `price`, `priceStep` | 60, 30 | crowns for the first place, and how much more each later one costs |
 
-The numbers sit outside `RUN_CFG`, so changing them doesn't retire recorded Echoes. To try others: `sims.gd -- 'patch={"DECK": {"size": 10}}'`.
+Changing them retires recorded Echoes, like any number of the run (`docs/numbers.md`). To try others: `sims.gd -- 'patch={"DECK": {"size": 10}}'`.
 
 Sizes tried with `godot/bots/sims.gd` on 2026-12-24, the same runs each, a fifth with no
 commander and a fifth with each of the four:

@@ -67,7 +67,7 @@ Evan played a run with a friend on two computers over Steam, joined by code (202
 | `battle_ui/` | The battle screen: board, HUD, controls, building models and the report. |
 | `battle/` | The 3D battlefield, units, effects and camera. `lands/` holds the five battlefields. |
 | `net/` | Co-op: the room, Steam and local network connections, and lockstep battles. |
-| `steam/` | Steam and Echoes through Steam. See its `README.md`. |
+| `steam/` | Steam and Echoes through Steam, with the check that keeps hacked ones out. See its `README.md`. |
 | `tests/`, `ui/tests/`, `battle_ui/tests/` | Headless tests. `tests/all.gd` runs them all; each file's header says what it checks. |
 
 ## Checks

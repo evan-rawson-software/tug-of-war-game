@@ -4,7 +4,7 @@ Every number, building, card text, relic and name is in `godot/data/game_data.js
 
 After a change to a number:
 
-1. `godot --headless --path . -s godot/bots/make_echoes.gd`: training Echoes again (about ten minutes on 4 cores). Echoes are hidden for now, but their tests still run and fail without this. A change to words alone doesn't need it.
+1. `godot --headless --path . -s godot/bots/make_echoes.gd`: training Echoes again (about ten minutes on 4 cores). Echoes are hidden for now, but their tests still run and fail without this. A change to words alone doesn't need it; a change to any number under `RUN` does, because an Echo is made by playing its whole run again.
 2. `godot --headless --path . -s godot/bots/make_roster.gd`: `docs/building-roster.md`.
 3. `godot --headless --path . -s godot/tests/all.gd`: every test. The card test fails when a card's text no longer says the rules' number.
 
@@ -138,7 +138,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `upgradeRanks` | An upgrade between battles rolls a building's health and damage again: how many colours better the new roll is at least (Evan, 2026-12-24: "reroll it's stats at a higher rarity"). |
 | `campLife` | Lives back at a rest site. |
 | `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. |
-| `RUN.STAR` | The Hollow Star, the event that turns a building to Aether: `health`, the points of its health roll the building gives up (in steps of `rollStep`; an aura loses half as much of its effect), and `weight`, how often it comes up beside `eventWeights`; 0 takes it out of the game. It sits outside `RUN_CFG`, so changing it doesn't retire recorded Echoes. |
+| `RUN.STAR` | The Hollow Star, the event that turns a building to Aether: `health`, the points of its health roll the building gives up (in steps of `rollStep`; an aura loses half as much of its effect), and `weight`, how often it comes up beside `eventWeights`; 0 takes it out of the game. |
 | `gauntletRelics`, `oathKeep`, `hourglassRounds`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the rounds your tower lasts, losing an equal share of its life after each, and the crowns. |
 | `headsmanHp`, `headsmanGrow` | The Headsman's health: at the first floor, and more for each floor after it. The rest of him is `SUMMONS.headsman` (its `hp` is not used); `CFG.headsmanRound` is the round he comes in. |
 | `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |
