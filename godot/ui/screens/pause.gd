@@ -47,7 +47,7 @@ func _menu() -> void:
 	v.add_child(Kit.logo(190))
 	v.add_child(Kit.label("Menu" if coop else "Paused", "Heading", false, HORIZONTAL_ALIGNMENT_CENTER))
 	if coop:   # nothing waits for this player
-		v.add_child(Kit.label("The team plays on.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
+		v.add_child(Kit.label("The game doesn't pause in co-op.", "Sub", true, HORIZONTAL_ALIGNMENT_CENTER))
 	_first = Kit.btn("Resume", "title_gold", close, "back")
 	var buttons := [_first, Kit.btn("Settings", "title", func(): close(); main.open_settings())]
 	if in_battle():

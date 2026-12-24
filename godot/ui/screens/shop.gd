@@ -116,7 +116,7 @@ func _ware(i: int, it: Dictionary) -> Dictionary:
 	elif it.kind == "retune":
 		w.name = "New element"
 		w.icon = Icons.elements_ring(160); w.rarity_col = Pal.BRASS
-		w.detail = func(): return Kit.vbox(12, [Kit.hbox(14, [Kit.icon(Icons.elements_ring(160), 100), Kit.label("New element", "InkHeading")])] + ([] if it.sold else [Kit.rich("Changes one building's element.", "InkRich")]))
+		w.detail = func(): return Kit.vbox(12, [Kit.hbox(14, [Kit.icon(Icons.elements_ring(160), 100), Kit.label("New element", "InkHeading")])] + ([] if it.sold else [Kit.rich("Changes 1 building's element.", "InkRich")]))
 	elif it.kind == "slot":
 		w.name = "Bigger deck"
 		w.icon = Icons.glyph("deck", Color("#5a3a0c"), 160, 1.8); w.rarity_col = Pal.BRASS
@@ -139,7 +139,7 @@ func _deal_line(it: Dictionary) -> String:
 	var C: Dictionary = Run.CFG()
 	var full: float = float(C.price[GD.DEF[it.id].rarity]) if it.kind == "building" else float(C.relicPrice)
 	if it.get("dealGone", false): return ""   # its card says Full price
-	return "[color=#8a5a14][b]Usually %d crowns.%s[/b][/color]" % [int(full), " Only one deal." if C.firstShopOneDeal else ""]
+	return "[color=#8a5a14][b]Usually %d crowns.%s[/b][/color]" % [int(full), " You can buy only 1 deal." if C.firstShopOneDeal else ""]
 
 func _relic_detail(it: Dictionary) -> Control:
 	var v := Kit.vbox(12, [main.relic_sheet(it.id, 110, {} if it.sold else TagCounts.relic_brings(main.run, it.id))])
@@ -149,7 +149,7 @@ func _relic_detail(it: Dictionary) -> Control:
 
 func _slot_detail(it: Dictionary) -> Control:
 	var top := Kit.hbox(14, [Kit.icon(Icons.glyph("deck", Color("#5a3a0c"), 160, 1.8), 100), Kit.label("Bigger deck", "InkHeading")])
-	return Kit.vbox(12, [top, Kit.rich("Your deck holds one more building.", "InkRich")] if not it.sold else [top])
+	return Kit.vbox(12, [top, Kit.rich("Your deck can hold 1 more building.", "InkRich")] if not it.sold else [top])
 
 func _tower_detail(it: Dictionary) -> Control:
 	var v := Kit.vbox(12)
@@ -160,7 +160,7 @@ func _tower_detail(it: Dictionary) -> Control:
 	tv.add_child(Kit.label("Tower " + ("walls" if hpw else "arrows"), "InkHeading"))
 	top.add_child(tv)
 	v.add_child(top)
-	v.add_child(Kit.rich("+%d starting %s in every battle this run." % [int(it.amount), "life" if hpw else "damage"], "InkRich"))
+	v.add_child(Kit.rich("Your tower: +%d %s for the rest of the run." % [int(it.amount), "max health" if hpw else "damage"], "InkRich"))
 	if main.tower_line() != "": v.add_child(Kit.label(main.tower_line(), "InkSmall", true))
 	return v
 

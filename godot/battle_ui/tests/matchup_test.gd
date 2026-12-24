@@ -65,9 +65,53 @@ func skyhook() -> void:
 			if c.place_at(cell): break
 		ok(c.side().placed.size() == 1 and (Match.deals(Match.of_def(c, GD.DEF.o_earth, c.side().placed[0]), crow) > 0) == on, "and once they are placed")
 
+# plus is always good for you and green, minus always bad and red, in both columns (Evan, 2026-12-24)
+func signs() -> void:
+	var Lists = load("res://godot/battle_ui/hud_lists.gd")
+	var list = Lists.make("scouting")
+	var wolf := {"dt": "Slashing", "at": "Light", "el": "Frost"}; var pike := {"dt": "Piercing", "at": "Heavy", "el": "Earth"}
+	list.me = wolf
+	ok(list.fares(pike) == [{"text": "−40%", "good": false}, {"text": "−60%", "good": false}], "wolves against pikemen: they hit weakly and hold up badly (%s)" % str(list.fares(pike)))
+	list.me = pike
+	ok(list.fares(wolf) == [{"text": "+60%", "good": true}, {"text": "+40%", "good": true}], "pikemen against wolves: good both ways (%s)" % str(list.fares(wolf)))
+	list.me = {"dt": "Magic", "at": "Heavy", "el": null, "fly": true}
+	ok(list.fares(wolf.merged({"air": false}))[1] == {"text": "+100%", "good": true}, "what can't be hit at all: +100%")
+	for dt in GD.TYPE_TABLE:
+		for at in GD.TYPE_TABLE[dt]:
+			for els in [["Fire", "Frost"], ["Frost", "Fire"], ["Aether", "Fire"], [null, null]]:
+				for dt2 in GD.TYPE_TABLE:
+					list.me = {"dt": dt, "at": at, "el": els[0]}
+					var foe := {"dt": dt2, "at": at, "el": els[1]}
+					var f: Array = list.fares(foe)
+					for i in 2: ok(f[i].text == "" or f[i].text.begins_with("+") == f[i].good, "%s against %s: %s" % [list.me, foe, f[i]])
+					ok(f[0].text.begins_with("+") == (Match.deals(list.me, foe) > 1.001) and f[1].text.begins_with("−") == (Match.deals(foe, list.me) > 1.001), "and it is the battle's own sum: %s against %s" % [list.me, foe])
+	for safe in [false, true]:
+		Match.UI.colorblind = safe
+		var g := Match.colour(true); var b := Match.colour(false)
+		ok((g.b > g.r and b.r > b.b) if safe else (g.g > g.r and b.r > b.g), "the colours, colourblind-safe %s" % safe)
+	Match.UI.colorblind = false
+	list.free()
+	# an enemy's element: its +20% isn't green. Yours is
+	var Tip = load("res://godot/ui/core/element_tip.gd")
+	ok("[color" in Tip.bb("Fire") and not "color" in Tip.bb("Fire", 16.0, true, null, true) and "+20%" in Tip.bb("Fire", 16.0, true, null, true), "an enemy's element in plain writing")
+	var c := Label.new(); Tip.put(c, "Fire"); var cols := []
+	for foes in [false, true]:
+		c.set_meta("foes", foes)
+		var t: Control = c._make_custom_tooltip(c.tooltip_text)
+		cols.append(t.find_children("*", "Label", true, false).filter(func(l): return l.has_theme_color_override("font_color")).size())
+		t.free()
+	ok(cols == [2, 0], "and drawn (%s)" % str(cols)); c.free()
+	# an aura's own number has a plus, so a bad roll never makes it red
+	var ctl = Ctl.new(); ctl.start(Ctl.sample_setup(7), {})
+	var M := float(GD.RUN.RUN_CFG.rollMax)
+	var bad: String = ctl._roll_num("30%", {"roll": [-M, -M]}, 2); var worse: String = ctl._roll_num("30", {"roll": [-M, -M]}, 0)
+	var hue := func(t: String) -> Color: return Color(t.get_slice("=", 1).get_slice("]", 0))
+	ok(hue.call(bad).s < 0.2 and hue.call(worse).s > 0.4, "a bad roll: grey on an aura's plus, red on a plain number (%s, %s)" % [bad, worse])
+
 func _run() -> void:
 	GD.ensure()
 	sums()
+	signs()
 	skyhook()
 	root.size = Vector2i(1920, 1080)
 	var s = load("res://godot/battle_ui/battle_screen.tscn").instantiate(); root.add_child(s)
@@ -89,7 +133,7 @@ func _run() -> void:
 	ctl.pick_card(spawner); await frames()
 	ok(list.beside() > 0 and list.me == Match.of_def(ctl, GD.DEF[spawner]), "a card picked is compared")
 	ok(list.get_global_rect() == was, "and the list stays where it was")
-	for r in list._foes(): ok(list.fares(r.get_meta("foe")).map(func(x): return x.text) == [Match.words(Match.deals(list.me, r.get_meta("foe"))), Match.words(Match.deals(r.get_meta("foe"), list.me))], "both numbers of a row")
+	for r in list._foes(): ok(list.fares(r.get_meta("foe")).map(func(x): return x.text) == [Match.words(Match.deals(list.me, r.get_meta("foe"))), Match.words(Match.holds(list.me, r.get_meta("foe")))], "both numbers of a row")
 	ok(was.position.x - list.beside() > 0 and list.beside() < was.size.x, "the numbers stay narrower than the list")
 	if aura != "":
 		ctl.pick_card(aura); await frames()
