@@ -29,7 +29,7 @@ const GROUPS := [
 		["Next unit", "{NextUnit}", "Y"],
 		["Gold mine, tower", "{GoldMine}, {TowerUpgrade}", ""],
 		["Tower's element (Ilvane)", "{TowerElement}", ""],
-		["Start round", "{StartRound}", "Menu ☰"],
+		["Fight", "{StartRound}", "Menu ☰"],
 	]],
 	["Fight", [
 		["Speed", "1 2 4, {Speed}", "RT"],
