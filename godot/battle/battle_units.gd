@@ -146,6 +146,7 @@ var shadows                       # sprite batches (battle_fx.gd)
 var rings
 var light                         # soft light on the ground (battle_fx.gd): under a champion's feet
 var selected := -1
+var pointed := -1                 # the unit under the mouse, where a click would take it
 var player_cols := false          # co-op: a ring in each player's colour
 var power                         # unit_power.gd: the rings, motes, trails and bursts of high-level units
 var look_of: Callable             # a test's own looks: (unit) -> Looks.Look
@@ -741,6 +742,7 @@ func _marks() -> void:
 			var up := clampf(r.age / 0.4, 0.0, 1.0)
 			if light: light.add(Vector3(r.x, 0.047, r.z), rr * 3.6 * up, Color(CHAMP_COL, 0.34))
 			rings.add(Vector3(r.x, 0.05, r.z), rr * 1.08 * 2 * up, Color(CHAMP_COL, 0.95)); rings.add(Vector3(r.x, 0.051, r.z), rr * 0.93 * 2 * up, Color(CHAMP_COL, 0.5))
+		if u.id == pointed and u.id != selected: rings.add(Vector3(r.x, 0.055, r.z), rr * 1.25 * 2, Color(1.0, 0.92, 0.7, 0.6))
 		if u.id == selected: rings.add(Vector3(r.x, 0.056, r.z), rr * 1.25 * 2, Color("#D9A441"))
 	if power:
 		power.end()

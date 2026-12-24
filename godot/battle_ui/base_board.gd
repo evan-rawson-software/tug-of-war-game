@@ -678,6 +678,10 @@ func stack_at(cam: Camera3D, p: Vector2) -> Array:
 	var s = view_side if view_side != null else ctl.side()
 	return Picking.stack(self, s.cells, cam, p, get_viewport().get_visible_rect().size.y / 1080.0)
 
+# how far from the camera a building is under that point, INF when only its tile, or its edge, is there
+func depth_at(cam: Camera3D, p: Vector2, uid: int) -> float:
+	return Picking.depth(models[uid].node, cam, p) if models.has(uid) else INF
+
 # the building a click there takes, or 0
 func building_at(cam: Camera3D, p: Vector2) -> int:
 	var l := stack_at(cam, p)

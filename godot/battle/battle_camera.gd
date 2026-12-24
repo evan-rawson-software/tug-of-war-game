@@ -201,6 +201,11 @@ func _looking_at() -> Vector3:
 	var d := t.basis * Vector3(0, y, -1)
 	return t.origin + d * (-t.origin.y / d.y)
 
+# where a point will show once the view has caught up, in pixels
+func goal_point(p: Vector3) -> Vector2:
+	var f := _frame()
+	return (_ndc(_place(f.az, f.d * zoom, f.tgt + pan, _el(zoom)), p, _aspect) * Vector2(0.5, -0.5) + Vector2(0.5, 0.5)) * get_viewport().get_visible_rect().size
+
 # where a point shows in the battle view, before the player moves it, in shares of the screen
 func battle_point(p: Vector3) -> Vector2:
 	return _ndc(_place(_fit_battle.az, _fit_battle.d, _fit_battle.tgt), p, _aspect) * Vector2(0.5, -0.5) + Vector2(0.5, 0.5)
