@@ -1,0 +1,79 @@
+# Word list for everything players read
+
+Evan, 2026-12-24: "Readability is important. Some of the help text, event text, etc is confusing and sometimes uses wording that is
+not commonly used in games like this. Being intuitive is important because I don't like very much text in my games."
+
+One word for one thing, on every screen. The words are the ones Slay the Spire, Teamfight Tactics, Legion TD 2 and Backpack Battles
+use. `docs/screen-rules.md` still holds; this page is about the words themselves.
+
+## How to write a line
+
+1. **Effect first, with its number.** "+35% damage, −20% health", not "Units strike harder but are frailer".
+2. **Say who gets it.** "Fire units: ..." or "All your units: ...", never just "units" when only some get it.
+3. **One short sentence, two at most.** An ability, a path, a relic, a twist or an event's side fits in about 60 characters.
+4. **No flavour in a rule.** The name carries the flavour ("The Burning Hourglass"); the line under it is only the rule.
+5. **Figures and symbols:** `3`, `×2 damage`, `+20%`, `−20%`, `6s`, `max 5`. Not "three", "double", "a twelfth", "6 seconds".
+6. **Cut what the icon, the picture, the colour or the title already says.** No "in reach", "m", "of the battle" unless it changes a choice.
+7. **Every number is the game's own.** `godot/tests/cards_test.gd` compares texts with the rules: add new texts to it.
+
+## The words
+
+| Use | For | Not |
+|---|---|---|
+| health | units' and towers' | life, HP, wounded |
+| lives | the hearts of a run, only | |
+| damage, attack speed, range, speed | stats | strength, stronger (say "+20% health and damage") |
+| spawn | a building makes units each round | send, trigger, arrive, produce, bring |
+| building | everything you place. If it matters that it makes units: "building that spawns units" | spawner |
+| adjacent | tiles that share a side | touching, next to, beside |
+| units from adjacent buildings | who an aura helps | touching spawners' units |
+| upgrade, level (`Lv 3`) | in battle | temper, strengthen, head start |
+| starts battles at Lv 2 | an upgrade that lasts the whole run | arrives a level higher |
+| unlock | tiles that open during a battle | open |
+| gold | earned and spent in a battle | |
+| crowns | earned and spent on the map | |
+| round, build phase, combat, battle, run | round = one build phase and one combat | fight (only as a button) |
+| deck, copy, reroll, relic, elite, boss, event, market | as in other games | pool, dare, shop (except the starting shop) |
+| challenge | an event with a harder battle and a prize | dare, bargain, oath |
+| bonus | what 2, 4 or 6 different buildings of a faction or element give | trait, tag |
+| teammate | the other players in co-op | partner, ally (allies are units) |
+| allies, enemies | units | friends, foes |
+| front line, back line | back line = ranged, caster and siege units | |
+
+## Keywords
+
+Use the word everybody knows, then the number. The same word on the card, the status icon and the tooltip.
+
+| Word | Means | Was |
+|---|---|---|
+| Stun | can't move or attack | hold, pin, stagger |
+| Freeze | a stun from Frost | freezes solid |
+| Slow | moves and attacks slower | |
+| Burn | damage over time | |
+| Bleed, Poison | the same, from hits | |
+| Vulnerable | takes more damage | Sunder, armour cracked |
+| Weak | deals less damage | Weakness, Terror's effect |
+| Blind | misses some attacks | |
+| Taunt | enemies must attack it | Challenge, Lure, bangs its shield |
+| Stealth | can't be targeted until it attacks | Cloak |
+| Thorns | attackers take part of their damage back | Bristle, spikes |
+| Lifesteal | heals for part of the damage it deals | Life drain |
+| Regeneration | heals over time | Regrowth |
+| Shield | absorbs damage before health | |
+| Splash | also hits enemies near the target. Every splash hits 3 enemies at most | |
+| Chain | jumps to more enemies | arc, relay, jump |
+| Pierce | also hits the enemy behind | |
+| Execute | more damage to enemies on low health | Finisher |
+| Revive | comes back after dying | rise, reassemble |
+| Knockback | pushes back | |
+| Dodge | an attack misses it | evade |
+| Aura | an effect on units from adjacent buildings | |
+
+## Bonuses at 2, 4 and 6
+
+At 2 only units (or buildings) of that faction or element get it. At 4 and 6 your whole army does. Each step says so in its first words:
+**2** "Fire units: ...", **4** "All your units: ...".
+
+## Names
+
+Names of buildings, units, relics, events, twists, difficulty tiers, factions, elements and stops stay as they are. Ask Evan before renaming one.
