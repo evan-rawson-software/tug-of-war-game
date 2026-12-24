@@ -332,12 +332,12 @@ func _on_changed() -> void:
 	_show_look()
 	board.sync()
 	hud.refresh()
-	# the tower's six elements came up: a controller's focus goes to them
-	var picking: bool = ctl.picking_element()
-	if picking and not _was_picking and hud.pad_mode: _focus_details()
+	# the tower's elements or factions came up: a controller's focus goes to them
+	var picking := "element" if ctl.picking_element() else ("faction" if ctl.picking_faction() else "")
+	if picking != "" and picking != _was_picking and hud.pad_mode: _focus_details()
 	_was_picking = picking
 
-var _was_picking := false
+var _was_picking := ""
 
 # co-op: the base on show follows ctl.look. A partner's stands in the place of yours, so the camera goes there, and comes back to
 # where it was with your own
@@ -411,7 +411,7 @@ func _on_phase(from: String, to: String) -> void:
 		board.set_cursor(Vector2i(-1, -1)); board.set_hover(Vector2i(-1, -1))
 		get_viewport().gui_release_focus()
 		var ot: float = ctl.overtime()
-		hud.show_banner("Round %d" % ctl.st.round, ("Overtime: every unit deals +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
+		hud.show_banner("Round %d" % ctl.st.round, ("Overtime: all units deal +%d%% damage" % roundi(ot * 100)) if ot > 0 else "Fight!", Color(P_GOLD()) if ot == 0 else Color("#ffb27a"), 0 if ot == 0 else 2)
 		board.hop_spawners()
 	elif to == "build":
 		_audio("ui", "page")
@@ -463,7 +463,7 @@ func _ashfall() -> void:
 	var b = ctl.side().burnt
 	hud.hide_banner()
 	_audio("play", "fire"); _audio("play", "crash")
-	ctl.hint = "%s burned. Its gold is yours again." % b.def.name
+	ctl.hint = "%s burned down. You got its gold back." % b.def.name
 	hud.refresh()
 	await get_tree().create_timer(board.BURN_TIME - 0.2).timeout
 	var at: Vector2 = board.ash_screen(view.camera)
@@ -488,9 +488,9 @@ func _exit_tree() -> void:
 	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
 
 func _on_acted(what: String, uid: int) -> void:
-	if what in ["upgrade", "path", "element"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
+	if what in ["upgrade", "path", "element", "faction"] and hud.pad_mode and not ctl.looking(): _refocus_card.call_deferred()
 	var cam: Camera3D = view.camera
-	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "refused": "deny"}.get(what, "click"))
+	_audio("ui", {"place": "place", "sell": "coin", "upgrade": "upgrade", "path": "chime", "mine": "upgrade", "tower": "upgrade", "element": "chime", "faction": "chime", "refused": "deny"}.get(what, "click"))
 	if ctl.looking(): return   # it happened at your own base
 	match what:
 		"lift":
@@ -514,6 +514,8 @@ func _on_acted(what: String, uid: int) -> void:
 			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), "Tower Lv %d" % ctl.tower_side().towerLvl, Color("#ffe08a"))
 		"element":
 			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerEl, Color(L.ECOL[ctl.tower_side().towerEl]))
+		"faction":
+			hud.float_text(hud.tower_you.get_global_rect().get_center() + Vector2(0, UI.px(50)), ctl.tower_side().towerFa, Color("#ffe08a"))
 
 # ---------- input ----------
 func _input(e: InputEvent) -> void:
@@ -746,8 +748,9 @@ func _key(k: int, build: bool) -> bool:
 		if k == KEY_B: _look_cancel()
 		return k == KEY_B
 	var n := k - KEY_1
-	if ctl.picking_element() and n >= 0 and n < 8:
-		if n < GD.ELEMENTS.size(): _press_cmd("Element" + GD.ELEMENTS[n])
+	if (ctl.picking_element() or ctl.picking_faction()) and n >= 0 and n < 8:
+		var picks: Array = hud.tower_picks()
+		if n < picks.size(): _press_cmd(picks[n].cmd)
 		return true
 	if n == 7 and ctl.pages() > 1: ctl.next_page(); return true
 	var ids: Array = ctl.page_ids()
@@ -780,7 +783,8 @@ func _press_cmd(id: String) -> bool:
 func _focus_details() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
-	for n in ["ElementFire", "PathA", "Upgrade", "Move"]:
+	var picks: Array = hud.tower_picks().map(func(x): return x.cmd) if ctl.picking_element() or ctl.picking_faction() else []
+	for n in picks + ["PathA", "Upgrade", "Move"]:
 		var b := hud.shelf.find_child(n, true, false) as Button
 		if b and not b.disabled: b.grab_focus(); return
 

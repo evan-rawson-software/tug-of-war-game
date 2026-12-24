@@ -192,7 +192,8 @@ static func readRoll(text: String):
 		return null
 	var out = []
 	for p in parts:
-		if not p.is_valid_int() or str(int(p)) != p or absi(int(p)) > int(CFG().rollMax) or int(p) % int(CFG().rollStep) != 0:
+		var least := int(CFG().rollMax) + (starCost() if out.is_empty() else 0)   # health can lie lower: the Hollow Star takes some
+		if not p.is_valid_int() or str(int(p)) != p or int(p) > int(CFG().rollMax) or int(p) < -least or int(p) % int(CFG().rollStep) != 0:
 			return null
 		out.append(int(p))
 	return out
@@ -315,13 +316,14 @@ static func EVENT(id):
 			return e
 	return null
 
+const ONE_OF := {"Humans": "Human", "Elves": "Elf", "Dwarves": "Dwarf", "Orcs": "Orc", "Demons": "Demon"}   # a faction's name before "building" or "units"
 static func describeRelic(id) -> String:
 	var r = RELIC(id)
 	if r == null:
 		return ""
 	if r.get("rule"):
 		return r.name + ": " + r.text
-	return r.name + ": counts as one more " + r.tag + " building."
+	return r.name + ": counts as 1 " + ONE_OF.get(r.tag, r.tag) + " building."
 
 static func priceOf(id) -> float:
 	return float(CFG().price[BASE(id).rarity])
@@ -866,7 +868,7 @@ static func pick(run: Dictionary, what: String, i: int, out = null) -> bool:
 			var e = addToPool(run, p.id, p.get("roll"), out)
 			if e == null: return false
 			e.faction = p.faction; e.element = p.element; e.head = int(p.head)
-			log_(run, "Won " + BASE(p.id).name + " with a dare.")
+			log_(run, "Won " + BASE(p.id).name + " from an event.")
 		o.prize = null
 		return true
 	if o.get("prize") != null:
@@ -1316,7 +1318,7 @@ static func shopBuy(run: Dictionary, i: int, out = null) -> bool:
 	elif it.kind == "tower":
 		run.tower[it.id] += it.amount
 		run.tower.bought += 1
-		log_(run, "Strengthened your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
+		log_(run, "Upgraded your tower (+" + jstr(it.amount) + (" life" if it.id == "hp" else " damage") + ").")
 	elif it.kind == "slot": # one more place in the deck; the next market asks more for its own
 		run.slots = int(run.slots) + 1
 		log_(run, "Your deck holds %d buildings now." % deckSize(run))
@@ -1425,6 +1427,21 @@ static func oathOk(run: Dictionary, keys) -> bool:
 	var got := can.filter(func(e): return keys.has(e.key))
 	return got.size() == keys.size() and got.any(func(e): return isSpawner(e.id))
 
+# the Hollow Star (Evan, 2026-12-24: "Add an event to turn a buildings element into aether"; Claude's name): one of your buildings
+# becomes Aether for the rest of the run, and loses some of its health for good (RUN.STAR). A run meets it once
+static func starCost() -> int:   # in points of its health roll; an aura, which has one effect from both rolls, loses half as much of it
+	return int(GD.RUN.STAR.health)
+# that building once it is Aether
+static func starTurned(e: Dictionary) -> Dictionary:
+	var roll: Array = e.roll if hasRoll(e.get("roll")) else [0, 0]
+	var left := [int(roll[0]) - starCost(), int(roll[1])]
+	return e.merged({"element": GD.AETHER, "roll": left if hasRoll(left) else null}, true)
+# all but those that are Aether already, and the Singing Spire, which has your tower's element
+static func starCan(run: Dictionary) -> Array:
+	return run.pool.filter(func(e): return e.element != GD.AETHER and not Sim.sings(BASE(e.id)))
+static func starOpen(run: Dictionary) -> bool:
+	return not (run.get("eventsMet") != null and run.eventsMet.has("star")) and starCan(run).size() > 0
+
 # the Headsman's Purse: Gold buildings, as the mid-run boss gives them
 static func prizeCands(run: Dictionary) -> Array:
 	return buildingCands(run, "midboss")
@@ -1448,8 +1465,10 @@ static func drawEvent(runs: Array) -> Dictionary:
 	var held: String = here.dare if here != null and here.has("dare") else ""   # the Proving Ground: a dare, the one the map shows unless a deck can't take it
 	var kept := provingDare(run) if held == "" else ""
 	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and runs.all(func(r): return eventOpen(r, id)))
+	if held == "" and float(GD.RUN.STAR.weight) > 0 and runs.all(starOpen): ids.append("star")
 	if ids.size():
-		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return w[k])
+		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return GD.RUN.STAR.weight if k == "star" else w[k])
+		if id == "star": return {"kind": "star", "title": GD.RUN.STAR.name}
 		if id != "old": return {"kind": "bargain", "id": id, "title": EVENT(id).name}
 	var N = NAMES()
 	if runs.all(func(r): return upgradable(r).size() > 0) and rnd(run) < float(CFG().eventUpgradeChance):
@@ -1464,6 +1483,11 @@ static func eventFor(run: Dictionary, drawn: Dictionary) -> Dictionary:
 			if run.get("eventsMet") == null:
 				run.eventsMet = []
 			run.eventsMet.append(ev.id)
+		"star":
+			if run.get("eventsMet") == null: run.eventsMet = []
+			run.eventsMet.append("star")
+			ev.merge({"text": "Transform a building into Aether.",
+				"keys": starCan(run).map(func(e): return e.key)})
 		"upgrade": ev.merge({"text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.",
 			"keys": upgradable(run)})
 		"retag": ev.merge({"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
@@ -1498,6 +1522,12 @@ static func eventChoose(run: Dictionary, choice) -> bool:
 			e.element = tag
 		tune(run)
 		log_(run, BASE(e.id).name + " is now " + tag + " instead of " + was + ".")
+	elif ev.kind == "star":
+		if not e in starCan(run):
+			return false
+		log_(run, BASE(e.id).name + " is now " + GD.AETHER + " instead of " + e.element + ".")
+		e.merge(starTurned(e), true)
+		tune(run)
 	elif ev.kind == "upgrade":
 		if not ev.keys.has(e.key) or not headStart(run, e):
 			return false
@@ -1528,7 +1558,7 @@ static func _strike(run: Dictionary, ev: Dictionary, choice: Dictionary) -> bool
 			n.enemy.modifier = mod
 		_spoils(run)
 	run.dare = dare
-	log_(run, "Took a dare: " + ev.title + ".")
+	log_(run, "Accepted " + ev.title + ".")
 	return true
 
 static func upgradeNode(run: Dictionary, key) -> bool:

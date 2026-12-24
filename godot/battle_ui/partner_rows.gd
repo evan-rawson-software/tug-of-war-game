@@ -78,7 +78,7 @@ func refresh(ctl, pad: bool) -> void:
 		r.name = "Partner%d" % l.p
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		(faces if small else self).add_child(r)
-		_tipped(r, _named(l) + ("\nLeft. Their base builds itself." if l.away else "")
+		_tipped(r, _named(l) + ("\nLeft the game. The AI builds for them." if l.away else "")
 			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
 		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
@@ -218,8 +218,8 @@ static func mates_row() -> HBoxContainer:
 	return h
 
 # ms: battle_controller.gd mates(). A disc in the player's colour, and the two numbers, gold where a bonus switches on; for two or three
-# partners the boxes only have room for what it comes to
-static func fill_mates(h: HBoxContainer, ms: Array, ctl) -> void:
+# partners the boxes only have room for what it comes to (tight: seven or eight boxes, narrower ones)
+static func fill_mates(h: HBoxContainer, ms: Array, ctl, tight := false) -> void:
 	var sig := str([ms, Coop.hex(0)])
 	if h.get_meta("sig", "") == sig: return
 	h.set_meta("sig", sig)
@@ -229,7 +229,7 @@ static func fill_mates(h: HBoxContainer, ms: Array, ctl) -> void:
 		one.add_theme_constant_override("separation", UI.px(2))
 		one.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		one.add_child(Mark.new("disc", 13, Coop.color(m.p)))
-		one.add_child(UI.label("%d\u00a0→\u00a0%d" % [m.from, m.to] if ms.size() < 2 else "→\u00a0%d" % m.to if ms.size() < 3 else "→%d" % m.to, 14.5, Color("#ffd76a") if m.on else Color("#b8ad99"), "bold", 2))
+		one.add_child(UI.label("%d\u00a0→\u00a0%d" % [m.from, m.to] if ms.size() < 2 else "→\u00a0%d" % m.to if ms.size() < 3 else ("%d" if tight else "→%d") % m.to, 14.5, Color("#ffd76a") if m.on else Color("#b8ad99"), "bold", 2))
 		h.add_child(one)
 
 static func _face(l: Dictionary, eye := false, size := 34.0) -> Control:

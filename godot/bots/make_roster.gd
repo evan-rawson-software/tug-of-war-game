@@ -22,6 +22,7 @@ func _initialize() -> void:
 		"- Gold mine: +%s gold a round per level, up to level %s; upgrade costs %s then +%s per level." % [n(C.mineIncome), n(C.mineMax), n(C.mineBaseCost), n(C.mineStepCost)],
 		"- Tower: %s life, %s damage every %s seconds, range %s. Upgrade: +%s life and +%s damage for the first level, each later level giving %s of the one before; costs %s%s, up to level %s." % [n(C.towerHp), n(C.towerDmg), n(C.towerIvl), n(C.towerRng), n(C.towerUpHp), n(C.towerUpDmg), pct(C.towerUpDecay), n(C.towerUpCost), " then +%s per level" % n(C.towerUpStep) if C.towerUpStep else " a level", n(C.towerMax)],
 		"- The tower's element, picked at level %s: it counts as one building of that element, and its shots carry the effect. %s" % [n(C.towerElementAt), " ".join(GD.ELEMENTS.map(func(e): return e + ": " + CT.tower_shot(e)))],
+		"- The tower's faction, picked at level %s out of those you brought: it counts as one building of that faction." % n(C.towerFactionAt),
 		"- Structure armor: Siege deals %s to towers, everything else %s." % [pct(C.structSiege), pct(C.structOther)],
 		"- Lane: %s long and %s wide. Units have body size and cannot overlap on the same layer (ground or air)." % [n(C.laneLen), n(C.laneHalf * 2)],
 		"- Grid: %s by %s. The centre %s by %s is open at the start; %s more tiles open each round in a fixed order." % [n(C.gridW), n(C.gridH), n(C.gridStart), n(C.gridStart), n(C.unlockPerRound)],
@@ -31,14 +32,14 @@ func _initialize() -> void:
 		"- Copy cost: +%s of base price for each copy already in the base. Selling refunds in full in the phase placed, %s later." % [pct(C.copyStep), pct(C.sellLater)],
 		"- You bring every building you own, each to be placed once.", "",
 		"## Count bonuses and level-6 perks"]
-	for k in GD.BONUS_INFO: o.append("- %s, %s: %s. Level 4, the whole army: %s. Level 6: %s." % ([k] + GD.BONUS_INFO[k]))
+	for k in GD.BONUS_INFO: o.append("- %s, %s. At 2: %s. At 4: %s. At 6, %s." % ([k] + GD.BONUS_INFO[k]))
 	o.append("")
 	for f in GD.FACTIONS:
 		o.append_array(["## " + f, ""])
 		for b in GD.BUILDINGS.filter(func(x): return x.faction == f):
 			o.append("**%s** (%s, %s, %s, %d tile%s, %s gold)" % [b.name, b.element, b.kind, b.rarity, b.cells.size(), "s" if b.cells.size() > 1 else "", n(b.cost)])
 			if b.has("unit"): o.append("- Unit: %s x %s" % [n(b.unit.n), unit(b.unit, ", range %s, speed %s" % [n(b.unit.rng), n(b.unit.spd)], ", ")])
-			o.append("- Ability: " + b.text)
+			o.append("- Ability: %s: %s" % CT.short(b))
 			if b.kind == "aura": o.append("- Support: every spawner it touches deals %s more damage, and %s more for each level. Supports on one spawner add up, to at most %s more (placeholders)." % [pct(C.supportDmg), pct(C.supportStep), pct(C.supportCap)])
 			for p in ["A", "B"]:
 				var x: Dictionary = b.paths[p]

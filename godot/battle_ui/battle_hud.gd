@@ -57,20 +57,20 @@ const GAP := 6.0
 const CORNER_Y := 8.0      # a command's key and level badge sit this far down, just under a card's roll pips
 # the unit statuses the console lists: field on the unit, name, colour, what it means (docs/unit-abilities.md)
 const STATUS := [
-	["tauntT", "Challenged", "#9FD8F5", "Must fight the Winterguard Knight that challenged it."],
-	["howlT", "Howl", "#6fc0ff", "Boosted by a Frost Wolf's howl."],
-	["bristleT", "Bristling", "#dfe6ee", "Spikes up: melee attackers are hurt."],
-	["consT", "Consecrated", "#ffd76a", "On consecrated ground: takes less damage."],
-	["markT", "Marked", "#ffb04a", "Marked by an Ember Archer: melee hits it harder."],
-	["vulnT", "Sundered", "#9fe4ff", "Armour cracked: takes more damage."],
-	["weakT", "Weakened", "#b07cff", "Rune of Weakness: deals less damage."],
-	["burnT", "Burning", "#ff7a2a", "Takes fire damage over time."],
+	["tauntT", "Taunted", "#9FD8F5", "Must attack the unit that taunted it."],
+	["howlT", "Howl", "#6fc0ff", "+30% damage from a Frost Wolf."],
+	["bristleT", "Thorns", "#dfe6ee", "Melee attackers take damage back."],
+	["consT", "Consecrated", "#ffd76a", "Takes less damage."],
+	["markT", "Marked", "#ffb04a", "Takes +30% damage from melee units."],
+	["vulnT", "Vulnerable", "#9fe4ff", "Takes +25% damage."],
+	["weakT", "Weakened", "#b07cff", "Deals 25% less damage."],
+	["burnT", "Burning", "#ff7a2a", "Takes damage over time."],
 	["slowT", "Slowed", "#bfe6ff", "Moves and attacks slower."],
 	["blindT", "Blinded", "#B9A4E6", "Misses some of its attacks."],
-	["frozenT", "Frozen", "#cfeeff", "Frozen solid: can't act."],
-	["stunT", "Stunned", "#fff1a0", "Stunned: can't act."],
-	["dragT", "Hooked", "#e9eef2", "On a Fallen Lancer's chain: can't act."],
-	["dugT", "Tunneling", "#c9a66b", "Underground: can't be hit."],
+	["frozenT", "Frozen", "#cfeeff", "Can't move or attack. Takes ×2 damage."],
+	["stunT", "Stunned", "#fff1a0", "Can't move or attack."],
+	["dragT", "Hooked", "#e9eef2", "Being pulled by a Fallen Lancer."],
+	["dugT", "Tunneling", "#c9a66b", "Can't be hit."],
 	["invT", "Invulnerable", "#F2E3A0", "Takes no damage."],
 ]
 
@@ -130,7 +130,7 @@ var bonuses: Control      # hud_lists.gd, top left
 var scouting: Control     # hud_lists.gd, top right
 var partners: Control     # partner_rows.gd: co-op, between the gold and the scouting
 var whose: PanelContainer  # whose base is on show while you look at a partner's: their face and name over the console
-var tower_pick: HBoxContainer   # the tower's six elements, while one is picked
+var tower_pick: HBoxContainer   # the tower's elements, or its factions, while one is picked
 var unit_card: Control
 var mid_text: Control     # the console's middle beside the portrait: the selection's page, the unit's or the tower's elements
 var damage: Control       # damage_list.gd: what each building is doing in a fight, and the last round beside a selected building
@@ -200,7 +200,7 @@ func _build() -> void:
 	overtime_label = UI.label("Overtime +10% damage", 15, Color("#fff0d0"), "bold", 3)
 	overtime_chip.add_child(overtime_label)
 	overtime_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overtime_chip.tooltip_text = "Overtime: every unit deals more damage each round"
+	overtime_chip.tooltip_text = "All units on both sides deal more damage each round"
 	root.add_child(overtime_chip)
 	twist_chips = VBoxContainer.new(); twist_chips.name = "Twists"; twist_chips.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	twist_chips.add_theme_constant_override("separation", UI.px(3)); root.add_child(twist_chips)
@@ -270,7 +270,7 @@ func _build() -> void:
 	# the tower's element
 	tower_pick = HBoxContainer.new(); tower_pick.name = "TowerElement"; tower_pick.add_theme_constant_override("separation", UI.px(8))
 	tower_pick.set_anchors_preset(Control.PRESET_FULL_RECT); tower_pick.mouse_filter = Control.MOUSE_FILTER_IGNORE; tower_pick.visible = false
-	mstack.add_child(tower_pick)
+	mstack.add_child(tower_pick); _boxes = []
 	mid_text = mstack
 	damage = DamageList.make(); mh.add_child(damage)
 	damage.tip_wanted.connect(func(row, text): _show_tip_for(row, text))
@@ -407,8 +407,9 @@ func _tower_plaque(side: int) -> Control:
 	var nh := HBoxContainer.new(); nh.add_theme_constant_override("separation", UI.px(6)); nh.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var el := TextureRect.new(); el.name = "Element"; el.visible = false; el.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; el.custom_minimum_size = Vector2.ONE * UI.px(20)
 	el.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED; el.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-	nh.add_child(name_l); nh.add_child(el)
-	if side == 1: nh.alignment = BoxContainer.ALIGNMENT_END; nh.move_child(el, 0)
+	var fa := el.duplicate() as TextureRect; fa.name = "Faction"   # and its faction beside that
+	nh.add_child(name_l); nh.add_child(el); nh.add_child(fa)
+	if side == 1: nh.alignment = BoxContainer.ALIGNMENT_END; nh.move_child(el, 0); nh.move_child(fa, 0)
 	v.add_child(nh); v.add_child(bar)
 	if side == 0:
 		h.add_child(crest); h.add_child(v); bar_you = bar; hp_you = num
@@ -561,14 +562,15 @@ func _commands() -> Array:
 	if phase == "build":
 		var sp: Dictionary = ctl.strip()
 		var b = ctl.building(ctl.sel_uid)
-		if ctl.picking_element():
-			var picks: Array = ctl.element_choices()
+		if ctl.picking_element() or ctl.picking_faction():
+			var picks: Array = tower_picks()
+			var keep: bool = ctl.picking_element() and ctl.can_retune()
 			for k in picks.size():
 				var x: Dictionary = picks[k]
-				out[k] = {"btn": _named_cmd("Element" + x.el), "key": str(k + 1), "pic": "e_" + x.el, "cap": "%d → %d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, "enabled": true,
-					"kind": "gold" if x.on else "cmd", "tip": x.tip, "act": func(): ctl.choose_element(x.el)}
-			out[7] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Keep" if ctl.can_retune() else "Later", "enabled": true,
-				"tip": "[b][color=#f0cf85]" + ("Keep it" if ctl.can_retune() else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
+				out[k] = {"btn": _named_cmd(x.cmd), "key": str(k + 1), "pic": x.pic, "cap": "%d → %d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, "enabled": true,
+					"kind": "gold" if x.on else "cmd", "tip": x.tip, "act": x.act}
+			out[7 if picks.size() < 8 else 10] = {"btn": _named_cmd("Deselect"), "key": "Esc", "glyph": "cancel", "cap": "Keep" if keep else "Later", "enabled": true,
+				"tip": "[b][color=#f0cf85]" + ("Keep it" if keep else "Pick later") + "[/color][/b]  [color=#ffe08a](Esc)[/color]", "act": func(): ctl.deselect()}
 		elif sp.mode == "building" and b != null:
 			var def: Dictionary = b.def
 			if sp.pending or sp.at_pick:
@@ -584,7 +586,7 @@ func _commands() -> Array:
 			else:
 				var up := _named_cmd("Upgrade")
 				out[0] = {"btn": up, "key": "U", "glyph": "upgrade", "cap": UI.coin(sp.cost, 12), "enabled": sp.can_upgrade,
-					"tip": "[b][color=#f0cf85]Upgrade to level %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()],
+					"tip": "[b][color=#f0cf85]Upgrade to Lv %d[/color][/b]  [color=#ffe08a](U)[/color]\n%s" % [b.level + 1, ctl.next_level()],
 					"act": func(): ctl.upgrade()}
 			out[4] = _sell_cmd(sp, def)
 			out[5] = {"btn": _named_cmd("Move"), "key": Keys.label("Move"), "glyph": "move", "cap": "Move", "enabled": true,
@@ -618,15 +620,15 @@ func _commands() -> Array:
 					var u: Dictionary = ctl.card_unit(def)
 					tipt += "\n%s %s   %s %s" % [UI.img("k_" + str(u.dt), 17), u.dt, UI.img("k_" + str(u.at), 17), CT.arm_name(u.at)]
 				var less: bool = Sim.dealOpen(s)   # Magra's first of the round
-				if less: tipt += "\n[color=#9fe0a0]%d%% less: your first this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
-				if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Wakes in round %d[/color]" % ctl.wakes(def)
+				if less: tipt += "\n[color=#9fe0a0]−%d%%: first building this round[/color]" % roundi(100 - 100 * Sim.cmdV(s, "first"))
+				if ctl.wakes(def): tipt += "\n[color=#cfe0ff]Spawns in round %d[/color]" % ctl.wakes(def)
 				if id in moving:   # picked up: it only has to be placed again
 					out[n] = {"btn": c.button, "key": key, "cap": "Place", "enabled": true, "kind": "gold", "badge": "Lv%d" % ctl.card_level(id),
 						"tip": "[b][color=#f0cf85]Place %s again[/color][/b]  [color=#ffe08a](%s)[/color]" % [def.name, key]}
 					n += 1
 					continue
 				if own: tipt += "\n[color=#d8cbb0]%d placed · each copy costs more[/color]" % own
-				if hs > 0: tipt += "\n[color=#9fe0a0]Head start: arrives at level %d[/color]" % (1 + hs)
+				if hs > 0: tipt += "\n[color=#9fe0a0]Starts at Lv %d[/color]" % (1 + hs)
 				out[n] = {"btn": c.button, "key": key, "cap": ("[color=#ff8a70]%s[/color]" if s.gold < pr else ("[color=#9fe0a0]%s[/color]" if less else "%s")) % UI.coin(pr, 12), "enabled": true,
 					"sel": ctl.sel_card == id, "poor": s.gold < pr, "badge": ("Lv%d" % (1 + hs)) if hs > 0 else "", "tip": tipt}
 				n += 1
@@ -644,31 +646,35 @@ func _commands() -> Array:
 					"tip": "[b][color=#f0cf85]Stop placing[/color][/b]  [color=#ffe08a](Esc, B or right click)[/color]", "act": func(): ctl.deselect()}
 		var mc = ctl.mine_cost()
 		out[8] = {"btn": mine_btn, "key": "G", "glyph": "mine", "cap": ("Closed" if s.twists.has("veins") else "Max") if mc == null else UI.coin(mc, 12), "badge": "" if s.twists.has("veins") else "Lv%d" % s.mine, "enabled": mc != null and s.gold >= mc,
-			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("Closed for this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
+			"tip": "[b][color=#f0cf85]Gold mine[/color][/b] Lv %d  [color=#ffe08a](G)[/color]\n" % s.mine + ("[color=#b8ad99]%s[/color]" % ("No gold mines this battle" if s.twists.has("veins") else "Max level") if mc == null else "+%d income each round. Upgrade for %s." % [roundi(Sim.C("mineIncome")), UI.coin(mc, 14)])}
 		var tc = ctl.tower_cost()
 		var tg: Dictionary = ctl.tower_gain()
 		var tl: int = ctl.tower_side().towerLvl
 		var el: String = ctl.tower_side().towerEl
 		var head := "[b][color=#f0cf85]%s[/color][/b] Lv %d  [color=#ffe08a](T)[/color]\n" % ["Team tower" if ctl.players() > 1 else "Tower", tl]
 		if el != "": head += "%s %s\n" % [UI.img("e_" + el, 16), CT.tower_shot(el)]
+		var fa: String = ctl.tower_side().towerFa
+		if fa != "": head += "%s +1 %s\n" % [UI.img("f_" + fa, 16), fa]
 		var part := 1.0
 		if s.cmd != null and ctl.players() == 1:   # what the commander's tower deals now
 			part = Sim.cmdV(s, "towerPart", 1.0)
 			head += "%s [b]%s[/b] damage a shot%s\n" % [UI.img("s_dmg", 16), ctl._r1(Sim.towerPower(st, s)), ", two at once" if Sim.cmdV(s, "towerShots") > 1 else ""]
 		out[9] = {"btn": tower_btn, "key": "T", "glyph": "tower", "cap": "Max" if tc == null else UI.coin(tc, 12), "badge": "Lv%d" % tl, "enabled": tc != null and s.gold >= tc,
-			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max life (no heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
+			"tip": head + ("[color=#b8ad99]Max level[/color]" if tc == null else "+%d max health (doesn't heal), +%s damage. Upgrade for %s." % [roundi(tg.hp), ctl._n(snappedf(tg.dmg * part, 0.1)), UI.coin(tc, 14)])}
 		if tl < int(Sim.C("towerElementAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Then pick its element." if el == "" else "Then it counts as one %s building." % el)
+		elif tl < int(Sim.C("towerFactionAt")): out[9].tip += "\n[color=#b8ad99]%s[/color]" % ("Lv %d: pick a faction, +1 to its bonus." % int(Sim.C("towerFactionAt")))
 		if ctl.can_retune() and out[10] == null:
 			out[10] = {"btn": _named_cmd("TowerElement"), "key": Keys.label("TowerElement"), "pic": "e_" + el, "cap": "Element", "short": "", "enabled": true, "sel": ctl.picking_element(),
 				"tip": "[b][color=#f0cf85]Tower's element[/color][/b]  [color=#ffe08a](%s)[/color]\nChange it before round 1 starts." % Keys.label("TowerElement"),
-				"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower()}
+				"act": func(): ctl.deselect() if ctl.picking_element() else ctl.open_tower("element")}
 		if ctl.needs_element(): out[9].merge({"cap": "Element", "short": "", "enabled": true, "kind": "gold", "sel": ctl.picking_element(), "tip": head + "Pick its element."}, true)
+		elif ctl.needs_faction(): out[9].merge({"cap": "Faction", "short": "", "enabled": true, "kind": "gold", "sel": ctl.picking_faction(), "tip": head + "Pick a faction."}, true)
 		if ctl.sel_unit >= 0 and out[7] == null:   # your cards stay up beside a unit: the ones that beat an enemy are marked
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
 		if out[10] == null and not st.units.is_empty(): out[10] = _next_unit_cmd()
-		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "short": "Fight", "enabled": true, "kind": "gold",
-			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]\nYour spawners send their units down the lane." % st.round}
+		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
+			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round}
 		if ctl.net != null: out[11] = _ready_cmd()
 		_wait_for_held(out[11])
 	elif phase == "combat" and ctl.net != null:
@@ -683,12 +689,12 @@ func _commands() -> Array:
 			var v: int = [1, 2, 4][k]
 			var sb := _named_cmd("Speed%d" % v)
 			out[k] = {"btn": sb, "key": str(v), "glyph": "speed%d" % v, "cap": "×%d" % v, "enabled": true, "sel": ctl.speed == v,
-				"tip": "[b][color=#f0cf85]Speed ×%d[/color][/b]  [color=#ffe08a](%d)[/color]\nKept between battles." % [v, v], "act": func(): ctl.set_speed(v); refresh()}
+				"tip": "[b][color=#f0cf85]Speed ×%d[/color][/b]  [color=#ffe08a](%d)[/color]" % [v, v], "act": func(): ctl.set_speed(v); refresh()}
 		out[3] = {"btn": speed_btn, "key": "T", "glyph": "speed", "cap": "×%d" % ctl.speed, "enabled": true,
-			"tip": "[b][color=#f0cf85]Fast-forward[/color][/b]  [color=#ffe08a](T)[/color]\n1, 2 or 4 times as fast (kept between battles)."}
+			"tip": "[b][color=#f0cf85]Fast-forward[/color][/b]  [color=#ffe08a](T)[/color]"}
 		var nx := _named_cmd("NextUnit")
 		out[4] = {"btn": nx, "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not st.units.is_empty(),
-			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
+			"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
 		if ctl.sel_unit >= 0:
 			var cu := _named_cmd("CloseUnit")
 			out[7] = {"btn": cu, "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
@@ -713,7 +719,7 @@ func _vote_cmds(out: Array) -> void:
 		var by := range(sp.votes.size()).filter(func(p): return sp.votes[p] == v)
 		var who := ", ".join(by.map(func(p): return "[color=%s]%s[/color]" % [Coop.hex(p), ctl.partner_name(p).replace("[", "[lb]")]))
 		out[k] = {"btn": _named_cmd("Speed%d" % v), "key": str(v), "glyph": "" if by.size() else "speed%d" % v, "cap": "×%d" % v, "enabled": true, "sel": sp.on == v, "votes": by,
-			"tip": "[b][color=#f0cf85]Vote for ×%d[/color][/b]  [color=#ffe08a](%d)[/color]\n%sMost votes win. A tie means the slower one." % [v, v, who + "\n" if by.size() else ""],
+			"tip": "[b][color=#f0cf85]Vote for ×%d[/color][/b]  [color=#ffe08a](%d)[/color]\n%sMost votes win. On a tie, the slower speed." % [v, v, who + "\n" if by.size() else ""],
 			"act": func(): ctl.set_speed(v); refresh()}
 
 # the voters' faces on a speed's button. One that has just come over from another speed pops once
@@ -750,9 +756,9 @@ func _show_votes(b: Button, by: Array) -> void:
 
 func _next_unit_cmd() -> Dictionary:
 	return {"btn": _named_cmd("NextUnit"), "key": "X", "glyph": "next", "cap": "Next unit", "short": "Next", "enabled": not ctl.st.units.is_empty(),
-		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]\nSteps through the units on the lane.", "act": func(): ctl.next_unit()}
+		"tip": "[b][color=#f0cf85]Next unit[/color][/b]  [color=#ffe08a](X)[/color]", "act": func(): ctl.next_unit()}
 
-# while you look at a partner's base there is nothing to build or sell: only the way back, and what the phase always has
+# while you look at a teammate's base there is nothing to build or sell: only the way back, and what the phase always has
 func _look_commands(out: Array) -> Array:
 	var picked: bool = ctl.sel_uid != 0 or ctl.sel_unit >= 0
 	out[7] = {"btn": _named_cmd("LookClose" if picked else "LookBack"), "key": "Esc", "glyph": "cancel", "cap": "Close" if picked else "Back", "enabled": true,
@@ -776,7 +782,7 @@ func _turn_cmd() -> Dictionary:
 
 func _sell_cmd(sp: Dictionary, def: Dictionary) -> Dictionary:
 	return {"btn": _named_cmd("Sell"), "key": Keys.label("Sell"), "glyph": "sell", "cap": "+%d" % roundi(sp.sell), "enabled": true,
-		"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund: placed this round" if sp.full_refund else ""],
+		"tip": "[b][color=#f0cf85]Sell %s[/color][/b]  [color=#ffe08a](%s)[/color]%s" % [def.name, Keys.label("Sell"), "\nFull refund this round" if sp.full_refund else ""],
 		"act": func(): ctl.sell()}
 
 # the command buttons that are off the card just now: they have no parent, so they are freed by hand
@@ -954,7 +960,7 @@ func _mid_refresh() -> void:
 	var st: Dictionary = ctl.st
 	var def = ctl.info_def() if st.phase == "build" or ctl.looking() else null
 	var u: Dictionary = ctl.unit_info() if st.phase != "over" else {}
-	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() else ("damage" if st.phase == "combat" else "none")))
+	var mode := "details" if def != null else ("unit" if not u.is_empty() else ("tower" if ctl.picking_element() or ctl.picking_faction() else ("damage" if st.phase == "combat" else "none")))
 	_shown = mode
 	mid_text.visible = mode != "damage"
 	_damage_refresh()
@@ -978,16 +984,28 @@ func _damage_refresh() -> void:
 	damage.custom_minimum_size.x = 0.0 if fight else UI.px(DamageList.LAST_W)
 	damage.refresh(ctl, shots, pad_mode, not fight)
 
-# the tower's six elements side by side, as boxes that can be pressed too; the card's buttons say what their counts come to
+# the tower's pick, of an element or a faction, as the card and its boxes show it: each choice with its name, icon, command and act
+func tower_picks() -> Array:
+	if ctl.picking_faction(): return ctl.faction_choices().map(func(x): return x.merged({"name": x.fa, "pic": "f_" + x.fa, "cmd": "Faction" + x.fa, "act": func(): ctl.choose_faction(x.fa)}))
+	return ctl.element_choices().map(func(x): return x.merged({"name": x.el, "pic": "e_" + x.el, "cmd": "Element" + x.el, "act": func(): ctl.choose_element(x.el)}))
+
+# the choices side by side, as boxes that can be pressed too; the card's buttons say what their counts come to
+var _boxes := []
 func _tower_refresh() -> void:
-	var picks: Array = ctl.element_choices()
-	if tower_pick.get_child_count() == 0:
+	var picks: Array = tower_picks()
+	var names := picks.map(func(x): return x.name)
+	if _boxes != names:
+		_boxes = names
+		for c in tower_pick.get_children(): tower_pick.remove_child(c); c.queue_free()
 		for x in picks:
-			var b := Button.new(); b.name = "Box" + x.el
+			var b := Button.new(); b.name = "Box" + x.name
 			UI.style_button(b, "chip", 14, Vector4(8, 8, 8, 8))
 			b.focus_mode = Control.FOCUS_NONE       # the keyboard and the controller use the card's buttons
 			b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-			b.pressed.connect(func(): ctl.choose_element(x.el))
+			b.pressed.connect(func(): x.act.call())
+			b.mouse_entered.connect(func():
+				for y in tower_picks(): if y.name == x.name and y.has("short") and (_box_short or not y.on): _show_tip_for(b, y.tip))
+			b.mouse_exited.connect(func(): _hide_tip_for(b))
 			var t := UI.rich(14.5, Color("#e6dcc6"), 2); t.name = "Text"
 			t.set_anchors_preset(Control.PRESET_FULL_RECT)
 			t.offset_left = UI.px(10); t.offset_right = -UI.px(10); t.offset_top = UI.px(8); t.offset_bottom = -UI.px(6)
@@ -996,12 +1014,26 @@ func _tower_refresh() -> void:
 			if x.get("mates", []).size():   # co-op: what it brings each partner to, under your own
 				var m := Partners.mates_row(); b.add_child(m)
 				t.offset_bottom = -UI.px(30)
+	_box_short = false
+	_box_texts(picks)
+	(func(): _fit_boxes.call_deferred(picks)).call_deferred()   # once the boxes have their size, still before they are drawn
+
+# many choices, or large writing in a small window: every box only names the bonus, and the rest is on hover
+var _box_short := false
+func _fit_boxes(picks: Array) -> void:
+	if _box_short or tower_pick.get_child_count() != picks.size() or not picks.all(func(x): return x.has("short")): return
+	_box_short = tower_pick.get_children().any(func(b): return (b.get_node("Text") as RichTextLabel).get_content_height() > b.size.y - UI.px(8) + (b.get_node("Text") as Control).offset_bottom)
+	if _box_short: _box_texts(picks)
+
+func _box_texts(picks: Array) -> void:
 	for i in picks.size():
 		var x: Dictionary = picks[i]
-		(tower_pick.get_child(i).get_node("Text") as RichTextLabel).text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img("e_" + x.el, 20), x.el,
-			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.text]
+		var t: RichTextLabel = tower_pick.get_child(i).get_node("Text")
+		t.offset_left = UI.px(3 if _box_short else 10); t.offset_right = -t.offset_left
+		t.text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img(x.pic, 20), x.name,
+			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.short if x.has("short") and (_box_short or not x.on) else x.text]   # a choice that unlocks nothing yet only names what it is on the way to
 		var mr := tower_pick.get_child(i).get_node_or_null("Mates")
-		if mr != null: Partners.fill_mates(mr, x.mates, ctl)
+		if mr != null: Partners.fill_mates(mr, x.mates, ctl, picks.size() > 6)
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
@@ -1120,6 +1152,12 @@ func refresh(_force := false) -> void:
 		if te.visible:
 			te.texture = UI.icon_tex("e_" + st.sides[i].towerEl)
 			ElementTip.put(te, st.sides[i].towerEl, CT.tower_shot(st.sides[i].towerEl)); te.set_meta("foes", i == 1)
+		var tf := (tower_you if i == 0 else tower_foe).find_child("Faction", true, false) as TextureRect
+		tf.visible = st.sides[i].towerFa != ""
+		if tf.visible:
+			tf.texture = UI.icon_tex("f_" + st.sides[i].towerFa); tf.mouse_filter = Control.MOUSE_FILTER_PASS
+			tf.tooltip_text = "+1 " + st.sides[i].towerFa
+			tf.accessibility_name = st.sides[i].towerFa
 	(tower_foe.find_child("Name", true, false) as Label).text = st.enemy.name if st.get("lord") != null else "Enemy"
 	_round_refresh()
 	_speed_refresh()

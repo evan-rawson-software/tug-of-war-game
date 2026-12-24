@@ -27,7 +27,7 @@ const Match := preload("res://godot/battle_ui/matchups.gd")
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
 
-const MODES := ["Damage", "Damage taken", "Healing"]
+const MODES := ["Damage dealt", "Damage taken", "Healed"]
 const STRONG := 0.15       # an arrow from this much more or less
 const ENOUGH := 25.0       # and from this much damage in the round: one hit says little
 const ROWS := 5            # lines. With that many buildings on a side the rows go two to a line, which leaves room for the tower's and the like
@@ -84,7 +84,7 @@ func _tab_tip(i: int) -> String:
 	return "[b][color=#f0cf85]%s[/color][/b]%s" % [MODES[i], "" if pad else "  [color=#ffe08a](%s)[/color]" % Keys.label("DamageList")]
 
 func title() -> String:
-	return "Damage last round" if last else MODES[mode] + " this round"
+	return "Damage last round" if last else (MODES[mode] if mode else "Damage") + " this round"
 
 # a row's picture: the unit, or the building of an aura
 func _picture(def: Dictionary, side: int) -> Texture2D:

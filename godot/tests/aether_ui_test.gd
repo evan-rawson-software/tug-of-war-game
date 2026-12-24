@@ -47,14 +47,14 @@ func words(c: Node) -> Array: return nodes(c).filter(func(n): return n is Label)
 
 # ---------- the tooltip ----------
 func _tips() -> void:
-	ok(Tip.line(A, ["Fire"]) == "Aether: strong against every element (+10% damage), counts as Fire", Tip.line(A, ["Fire"]))
+	ok(Tip.line(A, ["Fire"]) == "Aether: strong against all elements (+10% damage), counts as Fire", Tip.line(A, ["Fire"]))
 	ok(Tip.line(A, ["Fire", "Frost"]).ends_with("counts as Fire and Frost") and Tip.line(A, ["Fire", "Frost", "Light"]).ends_with("counts as Fire, Frost and Light"), "ties")
 	ok(Tip.line(A, []).ends_with("counts as your highest element") and Tip.line(A).ends_with("counts as your highest element"), "no other element, and no run")
 	# drawn: what the icon said before, then two lines, with the icons of what it counts for
-	for x in [[["Fire"], ["Aether", "Strong against every element", "+10% damage", "Counts as", "Fire"], 1],
-			[["Fire", "Frost"], ["Aether", "Strong against every element", "+10% damage", "Counts as", "Fire", "and", "Frost"], 2],
-			[GD.ELEMENTS, ["Aether", "Strong against every element", "+10% damage", "Counts as"], 6],
-			[[], ["Aether", "Strong against every element", "+10% damage", "Counts as", "your highest element"], 0]]:
+	for x in [[["Fire"], ["Aether", "Strong against all elements", "+10% damage", "Counts as", "Fire"], 1],
+			[["Fire", "Frost"], ["Aether", "Strong against all elements", "+10% damage", "Counts as", "Fire", "and", "Frost"], 2],
+			[GD.ELEMENTS, ["Aether", "Strong against all elements", "+10% damage", "Counts as"], 6],
+			[[], ["Aether", "Strong against all elements", "+10% damage", "Counts as", "your highest element"], 0]]:
 		var v: Control = Tip.view(Tip.line(A, x[0]))
 		ok(v != null and words(v) == x[1] and nodes(v).filter(func(n): return n is TextureRect).size() == x[2], "drawn for %s: %s" % [x[0], words(v)])
 		v.free()
@@ -157,6 +157,41 @@ func _screens() -> void:
 	await process_frame
 	b = s._side.find_child("Tag_Aether", true, false)
 	ok(said(b) == ["3 → 2"] and "→" in words(s._side), "and what is lost: %s" % [said(b)])
+	# the Hollow Star: a building before and after, what it will count for, the bonus that switches on, and the health it costs
+	var was: Array = r.pool
+	r.pool = [own("h_fire"), own("d_fire"), own("u_frost"), own("o_earth", null, [15, 10]), own("b_fire", A)]
+	r.eventsMet = []
+	r.event = Run.eventFor(r, {"kind": "star", "title": GD.RUN.STAR.name})
+	main.go()
+	await process_frame
+	s = main.screen
+	ok(s._shelf.items.size() == 4 and s._keys == r.pool.slice(0, 4).map(func(e): return e.key), "all but the one that is Aether already")
+	ok(not s._ok.disabled, "it can be taken")
+	s._shelf.select(3, true)
+	await process_frame
+	await process_frame
+	var box: Control = s._shelf.inspector
+	var both: Control = nodes(box).filter(func(n): return n.name == "BeforeAfter")[0]
+	var tip: Array = both.get_children().filter(func(n): return "strong against" in n.tooltip_text).map(func(n): return n.tooltip_text)
+	ok(tip.size() == 2 and "Earth" in tip[0] and "Aether" in tip[1] and "counts as Fire" in tip[1], "Earth before, Aether after: %s" % [tip])
+	ok(nodes(both).filter(func(n): return n.name == "AetherSky").size() == 1, "one of the two pictures has the sky")
+	ok(said(box) == ["Fire 3 → 4", "Earth 1 → 0"], "the counts that move: %s" % [said(box)])
+	ok(nodes(box).any(func(n): return n is RichTextLabel and n.text.contains("All your units")), "and the bonus at 4")
+	var hp: float = GD.DEF.o_earth.unit.hp
+	ok(nodes(box).any(func(n): return n is RichTextLabel and "Health %d → %d" % [roundi(hp * 1.15), roundi(hp * (115 - Run.starCost()) / 100.0)] in n.get_parsed_text()), "and the health it costs")
+	s._shelf.select(0, true)
+	await process_frame
+	await process_frame
+	ok(said(box) == ["Fire 3", "Frost 1 → 3", "Earth 1 → 3"], "one of two Fire ties it with the others, and two Aether count for each: %s" % [said(box)])
+	r.pool.append(own("e_light"))   # an aura has no health to give: half as much of its effect
+	r.event = Run.eventFor(r, {"kind": "star", "title": GD.RUN.STAR.name})
+	main.go()
+	await process_frame
+	main.screen._shelf.select(4, true)
+	await process_frame
+	await process_frame
+	ok(nodes(main.screen._shelf.inspector).any(func(n): return n is RichTextLabel and "Damage +15%% → +%s" % Kit.CT.pct1(0.15 * (1 - Run.starCost() / 200.0)) in n.get_parsed_text()), "an aura says what it loses of its effect")
+	r.pool = was
 	r.event = null
 
 func _history() -> void:

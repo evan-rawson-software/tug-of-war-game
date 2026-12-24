@@ -45,7 +45,7 @@ func enter(_d := {}) -> void:
 	var nb := Kit.btn("New run", "title" if live else "title_gold", null, "" if live else "main")
 	nb.set_meta("tut", "newRun")
 	if live:
-		Kit.two_tap(nb, "Press again: replaces the saved run", main.start_new)
+		Kit.two_tap(nb, "Press again to delete your saved run", main.start_new)
 	else:
 		nb.pressed.connect(main.start_new)
 		_first = nb

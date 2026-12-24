@@ -28,7 +28,7 @@ func run() -> bool:
 	if real >= 5 and forced >= 60:
 		for k in ["won (beat the boss)", "lost to the boss", "lost (out of lives)"]: ok(ends.has(k), "ending never reached: " + k)
 		for k in ["headBattles", "pathPicks", "enemyPaths", "dealsTaken", "startRerolls", "startBuys", "spawnerBlocks", "crownsKept", "picks", "skips",
-				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "upgradeNodes", "eliteRelics", "variantBattles",
+				"rerolls", "shopBuys", "shopSells", "relicsBought", "towerBuys", "slotBuys", "retags", "eventUps", "bargains", "stars", "upgradeNodes", "eliteRelics", "variantBattles",
 				"relicBattles", "midbossFights", "midbossPrizes", "campLife", "campHead", "campShop", "noRoom", "soldForRoom", "swaps"]:
 			ok(counts.has(k), "never exercised: " + k)
 	return _acts() and _lost_relic()
@@ -182,7 +182,7 @@ func _sound(r: Dictionary) -> void:
 	ok(r.pool.size() <= Run.deckSize(r) and int(r.slots) <= int(Run.DECK().most), "no more buildings than the deck holds")
 	ok(is_finite(r.tower.hp) and is_finite(r.tower.dmg), "tower numbers")
 	for e in r.pool:
-		if e.get("roll") != null: ok(_good_roll(e.roll) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
+		if e.get("roll") != null: ok(_good_roll(e.roll if e.element != GD.AETHER or int(e.roll[0]) >= -int(Run.CFG().rollMax) else [int(e.roll[0]) + Run.starCost(), e.roll[1]]) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
 		var d = Run.defFor(e)
 		ok(d != null and d.faction == e.faction and d.element == e.element, "a building keeps its tags in battle")
 		ok(d.get("unit") == null or is_finite(d.unit.hp + d.unit.dmg), "unit numbers")
@@ -367,6 +367,12 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 			did(ev.id)
 		return
 	var key: String = ev.keys[g.pick(ev.keys.size())]
+	if ev.kind == "star":
+		var c0: float = r.crowns
+		var was: String = Run.entry(r, key).element
+		ok(Run.eventChoose(r, {"key": key}) and Run.entry(r, key).element == GD.AETHER and was != GD.AETHER and r.crowns == c0, "a building turns to Aether")
+		did("stars")
+		return
 	if ev.kind != "retag":
 		_head_start(r, key, func(k): return Run.eventChoose(r, {"key": k}), "eventUps")
 		return

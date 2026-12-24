@@ -139,6 +139,8 @@ func run_screens() -> void:
 	main.run.event = {"kind": "retag", "title": "Banner of Many Colours", "text": "Choose one building in your pool and change either its faction or its element to a tag you choose.", "keys": main.run.pool.map(func(e): return e.key)}
 	main.run.phase = "event"; main.go(); await look("an event")
 	main.screen._set_pick({"key": main.run.pool[1].key, "axis": "element", "tag": "Storm"}); await look("an event's pick")
+	main.run.event = Run.eventFor(main.run, {"kind": "star", "title": Run.GD.RUN.STAR.name})
+	main.go(); await look("the Hollow Star")
 	main.run.phase = "upgrade"; main.go(); await look("the anvil")
 	main.run.phase = "camp"; main.go(); await look("the camp")
 	main.run.pool[0].head = 2
@@ -185,7 +187,13 @@ func battle() -> void:
 	ctl.deselect()
 	for i in 5: ctl.side().gold = 9999.0; ctl.upgrade_tower(); ctl.upgrade_mine()
 	hud.refresh(); await look("the mine and tower at level 5")
-	if ctl.has_method("open_tower"): ctl.open_tower(); await look("the tower's element"); ctl.deselect()
+	ctl.open_tower(); await look("the tower's element"); ctl.choose_element("Fire")
+	for i in 2: ctl.side().gold = 9999.0; ctl.upgrade_tower()
+	hud.refresh(); await look("the tower's faction")
+	var mine: Array = ctl.side().loadout.duplicate()   # as many as a team can bring
+	for f in GD.FACTIONS: ctl.side().loadout.append(GD.DEF.values().filter(func(d): return d.faction == f)[0])
+	hud.refresh(); await look("the tower's faction, of all eight")
+	ctl.side().loadout = mine; ctl.choose_faction(ctl.faction_choices()[0].fa); hud.refresh(); await look("the tower with both")
 	hud.pad_mode = true; hud.refresh(true); await look("the battle with a controller"); hud.pad_mode = false
 	ctl.start_round(); await frames()
 	ctl.advance(3.0); await look("combat")

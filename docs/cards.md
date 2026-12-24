@@ -78,13 +78,13 @@ a line under the badges ("Strong against, weak to") and the battle console a chi
    type are an icon with its name (Evan, 2026-12-23: "it is hard to tell what the damage and armor types of the units spawned by the
    building are"). In battle the details panel names them the same way, the build cards wear both icons in their lower corners, and a
    card's tooltip names them. What they are good and bad against shows beside the enemies met (`godot/battle_ui/matchups.gd`).
-4. Auras: the ability and what touching spawners gain, with no stage and no stats.
-5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at level 4". When both
-   grow with later levels that line says so; when one does, its box says so.
+4. Auras: the ability and what units from adjacent buildings gain, with no stage and no stats.
+5. The two **upgrade paths**, side by side in two boxes with "or" between them, under "Pick one at Lv 4". A path
+   gets stronger with every later level (a loading tip says so); only one that stops doing so says when.
 
-There is no icon for the building's kind or the unit's type. The long
-ability text (`text`) and the card's short line (`card`) are written once each, beside the building's numbers in
-`godot/data/game_data.json`. `godot/tests/cards_test.gd` checks every number on a card against the rules.
+There is no icon for the building's kind or the unit's type. The ability line (`card`) and the two paths' lines are written once, beside
+the building's numbers in `godot/data/game_data.json`, in the words of `docs/word-list.md`. `godot/tests/cards_test.gd` checks every
+number on a card against the rules, and that no old word comes back.
 
 **The footprint.** `card_text.gd` `cells_of(x, turned)` gives the tiles of a building definition or a placed building
 as `[Vector2i]` from (0, 0): the cell list it carries (`cells` or `shape`, a list of `[x, y]`), else its whole `w` by
@@ -131,7 +131,10 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
   three or more are tied, or when a small card shows a faction count too. The sheet names each: `Fire 2 → 3`, `Frost 2 → 3`.
 - **Counts it moves.** With an Aether building of your own, another building or a relic can change your highest element. The sheet names every
   count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
-- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. No event makes it.
+- **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. Only the Hollow Star makes it.
+- **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
+  is the sheet of what it becomes, with the health it gives up in red, every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
+  since it can't be taken back.
 - **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
 
 ## Refreshing in place

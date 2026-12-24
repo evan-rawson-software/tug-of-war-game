@@ -22,6 +22,7 @@ How a whole run works (`godot/run/run.gd`): its rules, the placeholder numbers, 
 - Tag relics: twelve, one per faction and element, each counting as +1 building of its tag. Relics come only from elites, shops and the mid-run boss; no limit held.
 - Rule relics: five that change a rule: Lattice Compass, Surveyor's Stakes, Mixed Ranks Pennant, Skyhook Charm and Lone Banner (`docs/design-decisions.md` says what each does).
 - Tag-change events: pick one building and change its faction or its element to a tag you choose.
+- The Hollow Star (`RUN.STAR`; Evan, 2026-12-24: "Add an event to turn a buildings element into aether"): one of your buildings becomes Aether for the rest of the run, and gives up 45 points of its health roll for good (+10% becomes −35%; an aura loses half as much of its effect). It keeps its shape, faction, levels and damage roll. Claude's name, price and rules: a run meets it at most once, and only while you own a building that isn't Aether yet (the Singing Spire can't turn: it has your tower's element). It is no dare, so it can come right before a boss or while a dare is pending, and never stands at the Proving Ground. In co-op it comes only when everyone in the room could take it, and each player chooses for their own deck. What was measured: `docs/design-decisions.md`.
 - Dares (`RUN.EVENTS`): events with a harder next battle for a bigger prize, to accept or leave. The Thrown Gauntlet came first (Evan, 2026-12-23: "I like the thrown gauntlet but not the others"), then four more like it ("Yes, draft a few", then "All four"). Names by Claude; the prizes are first guesses.
   - The Thrown Gauntlet: that battle is an elite; win and take 2 of its 3 relics.
   - The Oath of Three: you choose three of your buildings, one of them a spawner, and only they fight; win and each starts every battle a level higher (up to `headMax`). If they were all sold on the way, or no spawner is left, the oath is void.
@@ -112,8 +113,8 @@ run = {
   map: { floors: [[node]] }, at, visited: [nodeId],
   offer,                              // see below, or null
   shop,                               // { items: [{ kind: 'building'|'relic'|'tower', id?, price, sold }] } or null
-  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'bargain', id, title } (a dare) or null
-  eventsMet?,                         // ids of RUN.EVENTS: the dares this run has met; `dare?` is the one taken
+  event,                              // { kind: 'retag'|'upgrade', title, text, ... }, { kind: 'star', title, keys } (the Hollow Star), { kind: 'bargain', id, title } (a dare) or null
+  eventsMet?,                         // ids of RUN.EVENTS: the dares this run has met, and 'star' for the Hollow Star; `dare?` is the one taken
   battles: { won, lost }, result,     // result: null | 'won' | 'lost'
   log: [string]                       // short lines the screens can show ("Lost a life to ...")
 }
@@ -132,7 +133,7 @@ Functions:
 - `Run.battleSetup(run, poolKeys)` -> `{ playerIds, enemy, opts }` for `Sim.newBattle(playerIds, enemy, opts)` (up to 6 keys).
 - `Run.finishBattle(run, won)` -> sets the next phase (`reward` or `over`).
 - `Run.shopBuy(run, i)`, `Run.shopSell(run, poolKey)`, `Run.sellValue(run, poolKey)`.
-- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
+- `Run.eventChoose(run, choice)` (retag: `{ key, tag }`; upgrade: `{ key }`, a head start; the Hollow Star: `{ key }`; a dare: `{ key: 'yes' }`, the Oath with `keys` too).
 - `Run.upgradeNode(run, poolKey)` (a head start).
 - `Run.campChoose(run, 'life'|'head'|'shop', poolKey?)` at the camp (phase `camp`): `'life'` gives a life back (refused when lives are full), `'head'` a head start for `poolKey` (refused past `headMax`), both back to `map`; `'shop'` opens a market (phase `shop`, `run.shop.camp` true), and leaving it goes to `map`. `Run.campOptions(run)` -> `{ life, head, shop }`, which can be chosen now.
 - `Run.leave(run)`: leave a shop, event, upgrade node or the camp back to `map`.
@@ -165,7 +166,7 @@ Functions:
 
 All in `RUN_CFG` in `godot/data/game_data.json`; `docs/numbers.md` lists every one.
 
-Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% of whole runs. The last measurement is 45.5% of 600 runs with `godot/bots/sims.gd` (2026-12-22, with the tougher second half; first battle 68%, mid-run boss 63%, elites 59%, last boss 71%). Echoes are hidden for now (Evan, 2026-12-22: `ON` in `godot/steam/echo_store.gd`), and `sims.gd` follows that switch, so these runs meet none. `echoes=true` puts the training Echoes on the battle stops the way the game does when they are on; the same bot then won 25% of 150 runs (critic pass 14, before the tougher second half). The dials come from balance pass 3 (2026-12-19, after Evan's "Ease the ramp"), "Level 1 start" and balance pass 4 (`docs/balance-pass-4.md`, which also has every building's own strength); `docs/design-decisions.md` has each step and what it measured. The first floors are still a little harder than the middle ones for the bot, though much less than before: early enemies bring three buildings since critic pass 13, on dials that are as loose as they go.
+Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% of whole runs. The last measurement is 47% of 400 runs with `godot/bots/sims.gd` (2026-12-24, on the 13-floor map with the tougher late elites). Echoes are hidden for now (Evan, 2026-12-22: `ON` in `godot/steam/echo_store.gd`), and `sims.gd` follows that switch, so these runs meet none. `echoes=true` puts the training Echoes on the battle stops the way the game does when they are on; the same bot then won 25% of 150 runs (critic pass 14, before the tougher second half). The dials come from balance pass 3 (2026-12-19, after Evan's "Ease the ramp"), "Level 1 start" and balance pass 4 (`docs/balance-pass-4.md`, which also has every building's own strength); `docs/design-decisions.md` has each step and what it measured. The first floors are still a little harder than the middle ones for the bot, though much less than before: early enemies bring three buildings since critic pass 13, on dials that are as loose as they go.
 
 | Name | Value | What it does |
 |---|---|---|
@@ -236,6 +237,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
 | `COOP_CFG.chasmHalf` | 1.2 | Half the width of the chasm between two strips, in metres, where nobody walks |
 | The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
+| The shared tower's faction, at level 3 | Any player picks, the first pick stands, out of the factions anyone on the team brought | It counts as one more building of that faction for every player's own bonuses |
 | Starting a round | Everyone taps Ready | The host's copy starts the round when every player still in the room is ready and has no building picked up to be moved (picking one up takes your Ready back); each partner's row under the gold shows a tick |
 | The roll for the next stop | From the run's seed and the floor | The host's copy draws one of the votes, each as likely as the next, as soon as everyone has voted, and every player's view carries the draw. The same run with the same votes rolls the same |
 | A player who leaves | Plays on by itself | The enemy's own brain (`Sim.aiBuildOne`) builds their base as each round starts, with their buildings and their gold; the shared tower stays the others' to upgrade. At run steps they take the first reward, leave shops and events (in the starting shop they buy for themselves first), have no vote for the next stop, and bring every building they own |
@@ -304,7 +306,7 @@ Owner's standing rule: Claude names things and tells him.
 - Boss encounter: **The Ashen Warlord**.
 - The co-op dare with the split lane: **The Sundered Field**.
 - Starting shop: **The Quartermaster**. Shop: **Wayfarer's Market**. Upgrade node: **Tempering Anvil**.
-- Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering".
+- Events: tag change "Banner of Many Colours", "The Turncoat's Oath"; upgrade "The Wandering Smith", "Shrine of Tempering"; Aether "The Hollow Star".
 - Normal enemies (by first faction): Border Militia, Crown Levy (Humans); Deepdelve Clan, Ironbeard Hold (Dwarves); Glade Wardens, Moonshade Hunters (Elves); Bloodtusk Raiders, Skullcrag Horde (Orcs); Restless Barrow, Ashen Host (Undead); Brimstone Cult, Pit Legion (Demons); Thornhide Pack, Moonrun Herd (Beastkin); Rustwake Column, Brasswork Legion (Automata).
 - Elites: Order of the Silver Lance (Humans), Runelord's Vanguard (Dwarves), Thornqueen's Court (Elves), Warchief Gorrak's Champions (Orcs), Lich-Captain's Guard (Undead), Archfiend's Chosen (Demons), Greatmane's Hunt (Beastkin), The Overseer's Guard (Automata).
 - Co-op player colours (the colour rings): **Gold**, **Teal**, **Violet**, **Rose** for players 1 to 4. With the Colourblind-safe team colours they become **Yellow**, **Green**, **Pink** and **White** (Okabe-Ito colours, apart from the blue and orange teams), on that player's device only. The room screen is **Online Co-op**; codes are 4 letters with no I, L or O.

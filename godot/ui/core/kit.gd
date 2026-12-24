@@ -371,14 +371,14 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 		st.add_child(rolled(chip(Icons.heart(), str(roundi(u.hp)), "InkBold", 30, "Health"), Run.statRank(rl[0] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.at), u.at, "InkBold", 30, CT.arm_tip(u.at)))
 		st.add_child(chip(Icons.target(), CT.num(u.rng), "InkBold", 30, "Range"))
-		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage per attack, every %s seconds" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
+		st.add_child(rolled(chip(Icons.sword(), "%s/%ss" % [CT.num(u.dmg), CT.num(u.ivl)], "InkBold", 30, "Damage, every %ss" % CT.num(u.ivl)), Run.statRank(rl[1] if rl != null else 0)))
 		st.add_child(chip(Icons.type(u.dt), u.dt, "InkBold", 30, CT.dmg_tip(u.dt)))
 		st.add_child(chip(Icons.gust(), CT.num(u.spd), "InkBold", 30, "Speed"))
 		v.add_child(st)
 	else:
 		if def.kind == "aura":
 			var k := float(def.get("supRoll", 1.0))   # (a bad roll is grey here, never red: the number has a plus)
-			bb += "\n[color=#6b5638]Touching spawners also deal [b][color=#%s]+%s[/color][/b] damage (+%s per level).[/color]" % [
+			bb += "\n[color=#6b5638]Adjacent buildings: [b][color=#%s]+%s[/color][/b] damage. Each level adds +%s damage and health.[/color]" % [
 				RollMark.INK[clampi(Run.rollRank(def.get("roll")), 1, 5)].to_html(false), CT.pct1((Sim.supportMult(int(o.get("level", 1))) - 1) * k), CT.pct1(GD.CFG.supportStep * k)]
 		v.add_child(rich(bb, "InkRich"))
 	# never on the card itself, where it read as the price in crowns (Evan, 2026-12-23)
@@ -404,8 +404,7 @@ static func sheet(def: Dictionary, o := {}) -> VBoxContainer:
 static func paths_row(paths: Array, stage: UnitStage = null) -> Control:
 	var v := vbox(6)
 	v.name = "Paths"
-	var both: bool = paths.all(func(p): return p[3])
-	v.add_child(label("Pick one at level %d.%s" % [int(GD.CFG.pathLevel), " It grows every level after." if both else ""], "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER))
+	v.add_child(label("Pick one at Lv %d" % int(GD.CFG.pathLevel), "InkSmall", true, HORIZONTAL_ALIGNMENT_CENTER))
 	var h := hbox(8)
 	for p in paths:
 		if h.get_child_count():
@@ -416,7 +415,7 @@ static func paths_row(paths: Array, stage: UnitStage = null) -> Control:
 		var t := label(p[1], "InkBold", true, HORIZONTAL_ALIGNMENT_CENTER)
 		t.add_theme_color_override("font_color", Color("#7a4a0e"))
 		b.add_child(t)
-		var grows := "Grows until level %d." % p[4] if p[4] else ("Grows every level after." if p[3] and not both else "")
+		var grows := "Gets stronger until Lv %d." % p[4] if p[4] else ""
 		b.add_child(rich(p[2] + (" [color=#6b5638]%s[/color]" % grows if grows else ""), "InkRich"))
 		var box := PanelContainer.new()
 		box.add_theme_stylebox_override("panel", path_box())

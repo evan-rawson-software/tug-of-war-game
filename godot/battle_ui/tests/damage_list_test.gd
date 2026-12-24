@@ -176,7 +176,7 @@ func buttons() -> void:
 	mine[1].taken += 640.0; mine[2].healed += 77.0
 	await press(KEY_V); ok(List.mode == 1 and list.title() == "Damage taken this round" and list.rows[0].any(func(r): return r.vals[1] >= 640.0), "V counts the damage taken")
 	ok(not list.rows[0].any(func(r): return r.plus), "an aura takes none, so it isn't there")
-	hud.damage._tabs[2].pressed.emit(); await frames(1); ok(List.mode == 2 and list.title() == "Healing this round" and list.rows[0][0].vals[2] >= 77.0, "the heart counts the life healed, the most first")
+	hud.damage._tabs[2].pressed.emit(); await frames(1); ok(List.mode == 2 and list.title() == "Healed this round" and list.rows[0][0].vals[2] >= 77.0, "the heart counts the life healed, the most first")
 	# pointing at a row says its name and what it did in the battle
 	var h: Control = list._hits[0]
 	h.mouse_entered.emit(); ok(hud.tip.visible and hud.tip_txt.text.contains(list.rows[0][0].name) and hud.tip_txt.text.contains("Whole battle"), "pointing at a row names it")

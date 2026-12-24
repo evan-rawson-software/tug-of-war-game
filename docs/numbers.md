@@ -39,6 +39,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `shotTime` | Seconds a shot is in the air, by the kind of unit that shoots (or the tower). It does nothing until it strikes (Evan, 2026-12-23). The game draws shots with the same numbers. |
 | `towerUpCost`, `towerUpStep`, `towerUpHp`, `towerUpDmg`, `towerUpDecay`, `towerMax` | Tower upgrades: price, what each one adds to it, the first one's life and damage, how much of that the next one still gives, the top level. |
 | `towerElementAt` | The tower level that takes an element (Evan, 2026-12-23: the first; it was 5). |
+| `towerFactionAt` | The tower level that takes a faction (Evan, 2026-12-24). |
 | `towerShield`, `towerShieldCap` | An Earth tower's shot gives your unit nearest the target a shield worth this share of the shot, up to this share of the unit's health. |
 | `towerBlind`, `towerBlindTime` | A Shadow tower's shot: the target misses this share of its attacks, for how many seconds. |
 | `towerMend` | A Light tower's shot heals your most hurt unit in the tower's range by this share of the shot. Fire, Frost and Storm shots use their bonus's own numbers (`wildfirePct`, `chillSlow`, `chillTime`, `chainChance`, `chainPct`). |
@@ -67,6 +68,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `elementEdge`, `aiElements` | Elements: how much more damage a unit deals to the element it beats, and less to the one that beats it (Evan: "plus or minus 20 percent"); how much the enemy AI cares about that beside armor (1 is as much as it matters, 0 not at all). |
 | `splashCap` | A splash hits at most this many, the main target included (Evan, fourth playtest: 3). |
 | `meetGap` | The front lines count as met when they are this close. |
+| `sight` | How far up and down the lane a unit looks for an enemy to go for, unless it strikes further. It sees across the whole width. |
+| `foeTime` | How many seconds a unit remembers who shot it from range. That long it goes for the shooter, however far off, when nothing in its reach can hurt it. |
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
 | `stakesTiles`, `latticeReach`, `loneN`, `loneEvery`, `pennantStep` | The rule relics: Surveyor's Stakes' extra tiles, Lattice Compass's reach (Evan: 2), Lone Banner's extra units and how often, Mixed Ranks Pennant's damage for each kind. |
@@ -134,6 +137,7 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `headStep`, `headStack`, `headMax` | Head starts: levels each gives, whether they stack, and up to how many (Evan: "Cap at 2 levels"). |
 | `campLife` | Lives back at a rest site. |
 | `eventWeights` | How often each dare comes up at an event, beside `old` (an upgrade or a new tag, split by `eventUpgradeChance`). 0 takes that one out of the game; with every dare at 0 events are as they were. A run meets each dare once. |
+| `RUN.STAR` | The Hollow Star, the event that turns a building to Aether: `health`, the points of its health roll the building gives up (in steps of `rollStep`; an aura loses half as much of its effect), and `weight`, how often it comes up beside `eventWeights`; 0 takes it out of the game. It sits outside `RUN_CFG`, so changing it doesn't retire recorded Echoes. |
 | `gauntletRelics`, `oathKeep`, `hourglassRounds`, `hourglassCrowns` | The Thrown Gauntlet: relics you take from the elite. The Oath of Three: how many buildings fight. The Burning Hourglass: the rounds your tower lasts, losing an equal share of its life after each, and the crowns. |
 | `headsmanHp`, `headsmanGrow` | The Headsman's health: at the first floor, and more for each floor after it. The rest of him is `SUMMONS.headsman` (its `hp` is not used); `CFG.headsmanRound` is the round he comes in. |
 | `relicLean` | How many places of a relic offer lean toward what you own: `win` of the 3 after an elite or the mid-run boss, `shop` of a market's 2, and `first` 1 when the first market's cheap relic must be one your buildings can use. 0 is an open draw. |

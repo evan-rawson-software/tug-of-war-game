@@ -12,12 +12,12 @@ const Run := preload("res://godot/run/run.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 const Sim := preload("res://godot/sim/sim.gd")
 
-const ACT := {"shop": "Trade", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}
+const ACT := {"shop": "Shop", "event": "Explore", "upgrade": "Upgrade", "camp": "Rest"}
 const GIVES := {
 	"shop": "Buy or sell buildings, relics and tower upgrades.",
-	"event": "An offer to take or leave.",
-	"upgrade": "One building starts every battle a level higher.",
-	"camp": "Take back a life, upgrade a building or trade.",
+	"event": "A random event. You can always leave.",
+	"upgrade": "Upgrade 1 building for the rest of the run.",
+	"camp": "Get a life back, upgrade a building, or shop.",
 }
 
 # the kind of stop, for tooltips
@@ -61,7 +61,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 		var f := Kit.hbox(20)
 		for t in (mirror if mirror != null else n.echo if n.get("echo") != null else n.enemy).factions:
 			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
-		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower life"))
+		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower health"))
 		v.add_child(f)
 		if n.get("echo") == null:
 			for id in Run.rulesAt(main.run, n):
@@ -95,13 +95,13 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				if GD.RUN.ASHFALL.on: _rule(v, GD.RUN.ASHFALL.name, GD.RUN.ASHFALL.text)
 		if main.coop != null and main.run.get("coop") != null and n.get("extra") != null and not n.extra.is_empty():
 			var more := int(round(100 * (float(GD.COOP_CFG.foeStats[n.extra.size()]) + (float(GD.COOP_CFG.sunderFoe) if dare != null and dare.id == "sundered" else 0.0))))
-			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]%d%%[/b] stronger" % more if more else ""))
+			_line(v, "[b]%d[/b] enemy bases" % (1 + n.extra.size()) + (", units [b]+%d%%[/b] health and damage" % more if more else ""))
 	elif n.has("dare"):   # the Proving Ground says what it dares you to
 		var e: Dictionary = Run.EVENT(n.dare)
 		var h := Kit.hbox(12, [Kit.icon(Icons.dare(n.dare, 96), 44)])
 		h.name = "Dare"
 		v.add_child(h)
-		_rule(h, e.name, "%s.\n%s." % [e.gain, e.cost])   # "your next battle": the fight isn't here
+		_rule(h, e.name, "Your next battle: %s.\n%s." % [e.cost.left(1).to_lower() + e.cost.substr(1), e.gain])   # the fight isn't here
 	else:
 		_line(v, GIVES.get(n.type, ""))
 	if not reachable: return P

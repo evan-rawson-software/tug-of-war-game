@@ -203,6 +203,6 @@ func _screen() -> void:
 	ctl.upgrade_tower()
 	ok(ctl.choose_element("Fire") and ctl.tower_side().towerEl == "Fire" and not ctl.picking_element() and ctl.hint_line() == "", "picked")
 	var line: Dictionary = ctl.bonus_lines(ctl.side()).filter(func(l): return l.tag == "Fire")[0]
-	ok(line.count == 2 and "The tower counts as one" in line.tip, "the bonus list counts it")
+	ok(line.count == 2 and "Your tower counts as 1" in line.tip, "the bonus list counts it")
 	ctl.upgrade_tower()
 	ok(ctl.tower_side().towerLvl == 2, "then the button upgrades again")
