@@ -59,3 +59,4 @@ smaller, and on a command or a card its writing doesn't fit. `godot/ui/tools/sho
 - "Head start" is now "starts at level 2" on screen (the rules code keeps the old word).
 - **End of a run (2026-12-23):** one line under the title with the difficulty and, after a loss, what beat you ("Yes, one short line").
 - **A fight's console (2026-12-23):** what each building is doing, as pictures, bars and numbers with no names (rules 1, 7); rows change places at most once a second and the box keeps its size (rule 14); enemy buildings only once met (rule 12).
+- **Co-op, everyone's counts (2026-12-24):** one table instead of a list for each player: icons on top, faces at the side, numbers, no words (rules 2, 7). Every faction and element keeps its column whoever has it, so nothing moves as the team buys (rule 14).
