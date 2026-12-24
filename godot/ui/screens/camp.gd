@@ -32,9 +32,9 @@ func enter(d := {}) -> void:
 	var row := Kit.hbox(36)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	col.add_child(row)
-	_rest = _option(row, "Rest", "Rest", Icons.run_icon("heart", 192), "Get a life back", op.life, "Your lives are full",
+	_rest = _option(row, "Rest", "Rest", Icons.run_icon("heart", 192), "Get 1 life back", op.life, "Your lives are full",
 		func(): main.run_act("campChoose", ["life"]))
-	_option(row, "Temper", "Upgrade", Icons.badge("upgrade", 192), "One building starts a level higher", op.head, "Every building is fully upgraded",
+	_option(row, "Temper", "Upgrade", Icons.badge("upgrade", 192), "Upgrade 1 building for the run", op.head, "All buildings are fully upgraded",
 		func(): main.show_screen("camp", {"upgrade": true}, true))
 	_trade = _option(row, "Trade", "Market", Icons.badge("shop", 192), "Buy and sell", op.shop, "",
 		func(): main.run_act("campChoose", ["shop"]))

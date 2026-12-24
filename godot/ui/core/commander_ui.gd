@@ -181,7 +181,7 @@ class Plan extends Control:
 		cell = px / float(GD.CFG.gridW)
 		custom_minimum_size = Vector2(px, cell * float(GD.CFG.gridH))
 		name = "BasePlan"
-		tooltip_text = "Your base. Gold tiles are open from the start, the paler ones open later."
+		tooltip_text = "Your base. Gold tiles are unlocked from the start, pale ones later."
 		return self
 	func _draw() -> void:
 		var r := func(c: Vector2i, grow: float) -> Rect2: return Rect2(Vector2(c) * cell, Vector2(cell, cell)).grow(grow)

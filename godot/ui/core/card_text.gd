@@ -4,9 +4,9 @@ extends RefCounted
 
 const GD := preload("res://godot/sim/game_data.gd")
 
-const AURA_TIP := "Aura: boosts the spawners it touches"
-const ROLE_TIP := {"melee": "Melee: fights up close", "ranged": "Ranged: shoots from behind the front line", "caster": "Caster: magic from range",
-	"siege": "Siege: long range, hits hard, can't hit flyers", "flying": "Flying: only Reach, ranged and casters can hit it"}
+const AURA_TIP := "Aura: affects units from adjacent buildings"
+const ROLE_TIP := {"melee": "Melee: fights up close", "ranged": "Ranged: attacks from a distance", "caster": "Caster: magic attacks from a distance",
+	"siege": "Siege: longest range, +50% damage to towers, can't hit flyers", "flying": "Flying: most melee units can't hit it"}
 const ARM := ["Unarmored", "Light", "Medium", "Heavy"]
 const DMG := ["Slashing", "Piercing", "Magic", "Siege"]
 
@@ -87,12 +87,12 @@ static func tower_shot(el: String) -> String:
 	GD.ensure()
 	var C: Dictionary = GD.CFG
 	match el:
-		"Fire": return "Shots splash %s damage to up to %d enemies beside the target." % [pct(C.wildfirePct), int(C.splashCap) - 1]
+		"Fire": return "Shots also hit up to %d enemies beside the target for %s damage." % [int(C.splashCap) - 1, pct(C.wildfirePct)]
 		"Frost": return "Shots slow the target by %s." % pct(1 - C.chillSlow)
-		"Storm": return "Shots have a %s chance to arc to 2 more enemies." % pct(C.chainChance)
-		"Earth": return "Shots shield your unit nearest the target."
+		"Storm": return "Shots have a %s chance to hit 2 more enemies for %s damage." % [pct(C.chainChance), pct(C.chainPct)]
+		"Earth": return "Shots shield the ally nearest the target."
 		"Shadow": return "Shots make the target miss %s of its attacks." % pct(C.towerBlind)
-		"Light": return "Shots heal your most hurt unit near the tower."
+		"Light": return "Shots heal the most hurt ally near the tower."
 	return ""
 
 # ---------- lines ----------

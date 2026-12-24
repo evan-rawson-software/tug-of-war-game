@@ -78,7 +78,7 @@ func refresh(ctl, pad: bool) -> void:
 		r.name = "Partner%d" % l.p
 		r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		(faces if small else self).add_child(r)
-		_tipped(r, _named(l) + ("\nLeft. Their base builds itself." if l.away else "")
+		_tipped(r, _named(l) + ("\nLeft the game. The AI builds for them." if l.away else "")
 			+ "\n" + ("Back to your base" if on else "See their base") + ("" if pad or key == "" else "  [color=#ffe08a](%s)[/color]" % key), pad)
 		_pressed(r, l.p, on)
 		if pad and held == l.p: r.grab_focus()
