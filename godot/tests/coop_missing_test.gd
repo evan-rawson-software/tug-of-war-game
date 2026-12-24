@@ -199,7 +199,7 @@ func _battles(n: int, seed_v: int) -> void:
 		ok(bad.size() <= 1, "%d players: %s saw the same rounds: %s" % [n, k, bad.slice(0, 3)])
 	for what in ["before", "after"]: ok(seen.keys().any(func(x): return x.begins_with(what)), "%d players: back %s they agreed" % [n, what])
 
-func _where(k: String) -> String:
+func _doing(k: String) -> String:
 	var s: Session = here[k]
 	if s.battle.is_empty(): return "no battle"
 	return "%s ops, late %s, pace %s, %s" % [s.battle.ops.slice(0, 1), s.battle.late, s.battle.pace, [s.battle_at(), s.battle.ctl.st.phase, s.battle.ctl.st.round] if s.battle.ctl != null else null]
@@ -228,7 +228,7 @@ func _leaves_a_battle(h: Session, n: int, who: String, at: String, turn: int, se
 			_fight(h); return false, 30.0)
 	await _returns(who, h)
 	var paused := h.held()
-	ok(await until(func(): _fight(h); return not h.held() and not h.coop.away[p] and not here[who].view.is_empty(), 40.0), at + ": back in: %s %s %s" % [h.hold, said, _where(who)])
+	ok(await until(func(): _fight(h); return not h.held() and not h.coop.away[p] and not here[who].view.is_empty(), 40.0), at + ": back in: %s %s %s" % [h.hold, said, _doing(who)])
 	if h.battle.is_empty() or h.battle.done or h.battle.b != b:
 		seen["too late"] = seen.get("too late", 0) + 1; return
 	seen[["before", "during", "after"][how]] = seen.get(["before", "during", "after"][how], 0) + 1
