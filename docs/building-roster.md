@@ -20,13 +20,13 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Humans, Discipline. At 2: Human units take 20% less damage. At 4: All your units take 35% less damage. At 6, Veterans: your units get +6% health and damage for each round they survive.
 - Elves, Swiftness. At 2: Elf units move and attack 25% faster. At 4: All your units move and attack 45% faster. At 6, Double Strike: every 3rd attack hits twice.
 - Dwarves, Master Craft. At 2: Dwarf buildings cost 30% less to upgrade. At 4: All your buildings cost 45% less to upgrade. At 6, Masterwork: buildings you place start at Lv 2.
-- Orcs, Warband. At 2: Orc buildings spawn 1 more unit. At 4: All your buildings spawn 1 more unit, and units get +20% health and damage. At 6, War Drums: every 3rd round, your buildings spawn twice.
+- Orcs, Warband. At 2: Orc buildings spawn 1 more unit. At 4: All your buildings spawn 1 more unit. All your units get +20% health and damage. At 6, War Drums: every 3rd round, your buildings spawn twice.
 - Undead, Reanimation. At 2: Undead units have a 30% chance to revive as a Skeleton. At 4: All your units have a 55% chance to revive as a Skeleton. At 6, Bone Colossus: every 30 deaths on either side, a giant joins your army.
 - Demons, Terror. At 2: Enemies near your Demon units deal 20% less damage. At 4: Enemies near any of your units deal 35% less damage. At 6, Hellgate: every 3rd round, a Greater Demon joins your army.
 - Beastkin, Open Range. At 2: Beastkin units deal +3% damage per empty tile next to their building (max +24%). At 4: All your units deal +6% damage per empty tile next to their building (max +48%). At 6, Stampede: every 3rd round, your units move and attack twice as fast for the first 5s.
-- Automata, Assembly Line. At 2: Automata units get +8% health and damage per copy of their building. At 4: All your units get +16% health and damage per copy of their building. At 6, Overclock: once a battle, the next copy you place starts at your best copy's level.
-- Fire, Wildfire. At 2: Fire units also hit up to 2 enemies beside the target for 30% damage. At 4: All your units also hit up to 2 enemies beside the target for 55% damage. At 6, Conflagration: enemies killed that way explode.
-- Frost, Chill. At 2: Frost units slow enemies by 30%. At 4: All your units slow enemies by 50%. At 6, Shatter: every 5th slow freezes the enemy. Frozen enemies take ×2 damage.
+- Automata, Assembly Line. At 2: Automata units get +8% health and damage per copy of their building, itself included. At 4: All your units get +16% health and damage per copy of their building, itself included. At 6, Overclock: once a battle, a new copy starts at the level of its best copy.
+- Fire, Wildfire. At 2: Fire units also hit up to 2 enemies beside the target for 30% damage. At 4: All your units also hit up to 2 enemies beside the target for 55% damage. At 6, Conflagration: enemies killed by those side hits explode.
+- Frost, Chill. At 2: Frost units slow enemies by 30%. At 4: All your units slow enemies by 50%. At 6, Shatter: an enemy slowed 5 times freezes and takes ×2 damage.
 - Storm, Chain Lightning. At 2: Storm units have a 25% chance to hit 2 more enemies for 50% damage. At 4: All your units have a 45% chance to hit 2 more enemies for 50% damage. At 6, Thunderhead: every 3s, lightning hits the enemy with the most health.
 - Earth, Stoneskin. At 2: Earth units spawn with a shield worth 25% of their health. At 4: All your units spawn with a shield worth 45% of their health. At 6, Living Stone: shields refill every round.
 - Shadow, Evasion. At 2: Shadow units dodge 20% of attacks. At 4: All your units dodge 35% of attacks. At 6, Ambush: after a dodge, the next attack deals ×2 damage.
@@ -85,9 +85,9 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Unstoppable: Moves 30% faster. Can't be slowed or stunned. Grows 25% of 0.3 per level after 4.
 
 **Lightning Rod** (Storm, aura, Bronze, 1 tile, 55 gold)
-- Ability: Chain: Attacks of units from adjacent buildings also hit 1 more enemy for 25% damage.
+- Ability: Chain: Units from adjacent buildings also hit 1 more enemy for 25% damage.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Overcharge: Hits 2 more enemies instead of 1. Grows 25% of 0.25 per level after 4.
+- Path A, Overcharge: Chains to 2 enemies instead of 1. Grows 25% of 0.25 per level after 4.
 - Path B, Grounding: Units from adjacent buildings take 25% less Magic damage. Grows 25% of 0.25 per level after 4.
 
 **Stonebreaker Gate** (Earth, spawner, Gold, 7 tiles, 110 gold)
@@ -104,8 +104,8 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Dawnfire Battery** (Light, spawner, Silver, 6 tiles, 95 gold)
 - Unit: 1 x Dawn Cannon, siege, Siege damage, Heavy armor. Health 240, damage 45 every 4.5s, range 24, speed 3.5.
-- Ability: Breach shot: 60% splash damage to 2 enemies. Every 3rd shot at a tower: ×3 damage. Can't hit flyers.
-- Path A, Siege shells: Every 2nd shot at a tower deals ×3 damage. Does not grow.
+- Ability: Breach shot: 60% splash damage to 2 more enemies. Every 3rd tower shot: ×3 damage. Can't hit flyers.
+- Path A, Siege shells: Every 2nd tower shot deals ×3 damage. Does not grow.
 - Path B, Flak: Can hit flyers. Does not grow.
 
 ## Elves
@@ -131,7 +131,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Heartwood Grove** (Earth, aura, Silver, 5 tiles, 60 gold)
 - Ability: Regeneration: Units from adjacent buildings heal 2% of their health per second.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Deep roots: Heals 4% per second instead of 2%. Grows 25% of 0.04 per level after 4.
+- Path A, Deep roots: Heals 4% per second. Grows 25% of 0.04 per level after 4.
 - Path B, Barkskin: Units from adjacent buildings take 20% less Piercing and Slashing damage. Grows 25% of 0.2 per level after 4.
 
 **Nightblade Den** (Shadow, spawner, Bronze, 3 tiles, 50 gold)
@@ -150,7 +150,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Doomflinger Pit** (Fire, spawner, Gold, 7 tiles, 110 gold)
 - Unit: 1 x Doomflinger, siege, Siege damage, Unarmored armor. Health 110, damage 42 every 3s, range 22, speed 4.
-- Ability: Goblin toss: 60% splash damage to 2 enemies. Every 2nd shot spawns a goblin. Can't hit flyers.
+- Ability: Goblin toss: 60% splash damage to 2 more enemies. Every 2nd shot spawns a goblin. Can't hit flyers.
 - Path A, Big goblins: Goblins have ×2 health and damage. Grows 25% of 1 per level after 4.
 - Path B, Burning pitch: Shots leave burning ground for 3s. Grows 25% of 3 per level after 4.
 
@@ -169,7 +169,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Grunt Warrens** (Earth, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 4 x Grunt, melee, Slashing damage, Unarmored armor. Health 65, damage 9 every 1s, range 2.5, speed 6.5.
 - Ability: Bloodlust: +15% damage per kill (max +150%).
-- Path A, Blood frenzy: Bloodlust goes up to +300% instead of +150%. Grows 25% of 3 per level after 4.
+- Path A, Blood frenzy: Max +300% instead of +150%. Grows 25% of 3 per level after 4.
 - Path B, War cry: When a Grunt gets a kill, nearby Grunts heal 10% health. Grows 25% of 0.1 per level after 4.
 
 **Headhunter Camp** (Shadow, spawner, Silver, 6 tiles, 75 gold)
@@ -180,9 +180,9 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Ironhide Stockade** (Light, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 3 x Ironhide, melee, Slashing damage, Heavy armor. Health 70, damage 6 every 1.2s, range 2.5, speed 5.5.
-- Ability: Thorns: Every 5s, melee attackers take 60% of their damage back for 2s.
-- Path A, Barbed hide: Attackers take 120% back instead of 60%. Grows 25% of 1.2 per level after 4.
-- Path B, Taunt: Enemies in range must attack it first. Does not grow.
+- Ability: Thorns: For 2s of every 5s, melee attackers take 60% of their damage back.
+- Path A, Barbed hide: Attackers take 120% back. Grows 25% of 1.2 per level after 4.
+- Path B, Taunt: Enemies must always attack it first. Does not grow.
 
 ## Undead
 
@@ -201,19 +201,19 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Barrow of Wights** (Storm, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 2 x Wight, melee, Slashing damage, Light armor. Health 160, damage 19 every 1.1s, range 2.5, speed 5.5.
 - Ability: Lifesteal: Heals for 30% of the damage it deals.
-- Path A, Soul siphon: Heals for 60% instead of 30%. Grows 25% of 0.6 per level after 4.
+- Path A, Soul siphon: Heals for 60%. Grows 25% of 0.6 per level after 4.
 - Path B, Withering touch: Enemies hit can't heal for 3s. Grows 25% of 3 per level after 4.
 
 **Boneyard** (Earth, spawner, Silver, 6 tiles, 75 gold)
 - Unit: 1 x Bonehurler, siege, Siege damage, Medium armor. Health 200, damage 45 every 3.4s, range 22, speed 3.5.
-- Ability: Grave shot: 50% splash damage to 2 enemies. Its kills become your Skeletons. Can't hit flyers.
+- Ability: Grave shot: 50% splash damage to 2 more enemies. Its kills become your Skeletons. Can't hit flyers.
 - Path A, Bone shrapnel: Its Skeletons explode on death, hitting up to 3 enemies. Grows 25% of 20 per level after 4.
 - Path B, Plague shot: Shots leave a poison cloud for 3s. Grows 25% of 3 per level after 4.
 
 **Wraithspire** (Shadow, spawner, Gold, 6 tiles, 110 gold)
 - Unit: 2 x Wraith, flying, Magic damage, Unarmored armor. Health 90, damage 10 every 1.2s, range 8, speed 7.
-- Ability: Soul harvest: Each kill gives your next Wraiths +2% health and damage (max +100%).
-- Path A, Endless hunger: +4% per kill instead of +2%. Grows 25% of 0.04 per level after 4.
+- Ability: Soul harvest: Each kill gives Wraiths you spawn later +2% health and damage (max +100%).
+- Path A, Endless hunger: +4% per kill. Grows 25% of 0.04 per level after 4.
 - Path B, Phase: Dodges 30% of Piercing and Slashing attacks. Grows 25% of 0.3 per level after 4.
 
 **Pale Sanctum** (Light, spawner, Bronze, 5 tiles, 50 gold)
@@ -227,7 +227,7 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 **Brimstone Altar** (Fire, aura, Silver, 4 tiles, 60 gold)
 - Ability: Pact: Units from adjacent buildings have +35% damage and −20% health.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Hellfire: +55% damage instead of +35%. Grows 25% of 0.55 per level after 4.
+- Path A, Hellfire: +55% damage. Grows 25% of 0.55 per level after 4.
 - Path B, Bound pact: +25% damage, and no lost health. Grows 25% of 0.25 per level after 4.
 
 **Rimefiend Gallery** (Frost, spawner, Silver, 5 tiles, 75 gold)
@@ -238,9 +238,9 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Tempest Throne** (Storm, spawner, Gold, 7 tiles, 110 gold)
 - Unit: 1 x Storm Tyrant, caster, Magic damage, Unarmored armor. Health 180, damage 36 every 2.2s, range 16, speed 5.
-- Ability: Tempest: 100% splash damage to 2 enemies. +10% damage per attack, resets each round.
+- Ability: Tempest: 100% splash damage to 2 more enemies. +10% damage per attack, resets each round.
 - Path A, Eye of the storm: The bonus damage no longer resets each round. Does not grow.
-- Path B, Static shield: Each round, takes 30% less damage after 5 attacks. Grows 25% of 0.3 per level after 4.
+- Path B, Static shield: After making 5 attacks in a round, takes 30% less damage. Grows 25% of 0.3 per level after 4.
 
 **Gargoyle Perch** (Earth, spawner, Bronze, 1 tile, 50 gold)
 - Unit: 1 x Gargoyle, flying, Siege damage, Heavy armor. Health 170, damage 28 every 1.8s, range 3, speed 7.
@@ -250,14 +250,14 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Imp Warren** (Shadow, spawner, Bronze, 5 tiles, 50 gold)
 - Unit: 3 x Shade Imp, melee, Slashing damage, Unarmored armor. Health 100, damage 14 every 0.8s, range 2.5, speed 8.5.
-- Ability: Trap: Each round, lays a trap that damages and stuns a ground enemy for 1.5s.
+- Ability: Trap: Each round, each Imp lays a trap that damages and stuns a ground enemy for 1.5s.
 - Path A, Wide snares: Traps hit up to 3 enemies. Does not grow.
 - Path B, Soul feast: Heals 20% health when an enemy dies nearby. Grows 25% of 0.2 per level after 4.
 
 **Fallen Bastion** (Light, spawner, Bronze, 5 tiles, 60 gold)
 - Unit: 1 x Fallen Lancer, melee, Piercing damage, Heavy armor. Health 210, damage 24 every 1.4s, range 2.5, speed 6.5.
 - Ability: Chain hook: Once a round, pulls the strongest back-line enemy to it.
-- Path A, Second throw: Hooks every 8s instead of once a round. Grows 25% of 8 per level after 4.
+- Path A, Second throw: Hooks every 8s. Grows 25% of 8 per level after 4.
 - Path B, Hard landing: Stuns the hooked enemy for 1.5s. Grows 25% of 1.5 per level after 4.
 
 ## Beastkin
@@ -270,21 +270,21 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Rimehorn Pasture** (Frost, spawner, Gold, 8 tiles, 110 gold)
 - Unit: 1 x Rimehorn, melee, Piercing damage, Heavy armor. Health 800, damage 36 every 1.7s, range 3, speed 5.
-- Ability: Trample: Walks over enemies with less than a third of its health, slowing them for 2s.
+- Ability: Trample: Walks over enemies that have under a third of its own health, slowing them for 2s.
 - Path A, Frozen hooves: The first trample on each enemy freezes it for 1s. Grows 25% of 1 per level after 4.
-- Path B, Crushing hooves: The first trample on each enemy deals 80% damage. Grows 25% of 0.8 per level after 4.
+- Path B, Crushing hooves: The first trample on each enemy also hits for 80% damage. Grows 25% of 0.8 per level after 4.
 
 **Stormcrow Rookery** (Storm, spawner, Silver, 6 tiles, 75 gold)
 - Unit: 4 x Stormcrow, flying, Piercing damage, Unarmored armor. Health 50, damage 7 every 0.8s, range 3, speed 9.5.
 - Ability: Mob: +10% damage per other Stormcrow on the same target (max +80%).
-- Path A, Murder of crows: +18% per Stormcrow instead of +10%. Grows 25% of 0.18 per level after 4.
+- Path A, Murder of crows: +18% per Stormcrow. Grows 25% of 0.18 per level after 4.
 - Path B, Eye peck: Enemies hit miss 20% of their attacks for 3s. Grows 25% of 0.2 per level after 4.
 
 **Burrowback Sett** (Earth, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 1 x Burrowback, melee, Slashing damage, Heavy armor. Health 295, damage 20 every 1.3s, range 2.5, speed 5.5.
 - Ability: Tunnel: Once, digs under the enemy front line and comes up behind it.
 - Path A, Cave-in: Coming up stuns up to 3 enemies for 1.5s. Grows 25% of 1.5 per level after 4.
-- Path B, Packed earth: Comes up with a shield worth 40% of its health. Grows 25% of 0.4 per level after 4.
+- Path B, Packed earth: Comes up with a 40% health shield. Grows 25% of 0.4 per level after 4.
 
 **Duskpanther Thicket** (Shadow, spawner, Bronze, 4 tiles, 50 gold)
 - Unit: 1 x Duskpanther, melee, Slashing damage, Medium armor. Health 180, damage 21 every 1s, range 2.5, speed 8.5.
@@ -293,10 +293,10 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 - Path B, Savage pounce: Pounce deals ×3 damage. Grows 25% of 1 per level after 4.
 
 **Sunmane Rock** (Light, aura, Silver, 2 tiles, 60 gold)
-- Ability: Pride: Units from adjacent buildings get +4% health and damage for each different one.
+- Ability: Pride: Units from adjacent buildings: +4% health and damage per different adjacent building.
 - Support: every spawner it touches deals 15% more damage, and 10% more for each level. Supports on one spawner add up, to at most 50% more (placeholders).
-- Path A, Great pride: +7% for each instead of +4%. Grows 25% of 0.07 per level after 4.
-- Path B, Swift pride: Also +3% attack speed for each. Grows 25% of 0.03 per level after 4.
+- Path A, Great pride: +7% per building. Grows 25% of 0.07 per level after 4.
+- Path B, Swift pride: Also +3% attack speed per building. Grows 25% of 0.03 per level after 4.
 
 ## Automata
 
@@ -314,13 +314,13 @@ Do not edit by hand: run `godot --headless --path . -s godot/bots/make_roster.gd
 
 **Sparkwright Shop** (Storm, spawner, Silver, 6 tiles, 75 gold)
 - Unit: 2 x Spark Drone, flying, Magic damage, Light armor. Health 80, damage 15 every 1.2s, range 9, speed 7.
-- Ability: Relay: Hits chain to 1 more enemy per nearby drone (max 2) for 50% damage.
-- Path A, Strong relay: Chained hits deal 80% damage instead of 50%. Grows 25% of 0.8 per level after 4.
+- Ability: Relay: Hits chain to 1 enemy per nearby drone (max 2 enemies) for 50% damage.
+- Path A, Strong relay: Chained hits deal 80% damage. Grows 25% of 0.8 per level after 4.
 - Path B, Short circuit: Every 4th hit stuns for 0.8s. Grows 25% of 0.8 per level after 4.
 
 **Cobble Mill** (Earth, spawner, Bronze, 3 tiles, 50 gold)
 - Unit: 3 x Cobblekin, melee, Siege damage, Heavy armor. Health 95, damage 9 every 1.2s, range 2.5, speed 5.5.
-- Ability: Reassemble: When 2 Cobblekin die close together, 1 revives.
+- Ability: Reassemble: Each time 2 Cobblekin die close together, 1 revives.
 - Path A, Solid bond: The revived one has +60% health and damage. Grows 25% of 0.6 per level after 4.
 - Path B, Loose stones: Reviving stuns up to 3 nearby enemies for 1s. Grows 25% of 1 per level after 4.
 
