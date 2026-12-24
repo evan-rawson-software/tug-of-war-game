@@ -20,7 +20,7 @@ const Sim := preload("res://godot/sim/sim.gd")
 signal tip_wanted(row: Control, text: String)
 signal tip_over(row: Control)
 
-const MODES := ["Damage dealt", "Damage taken", "Life healed"]
+const MODES := ["Damage dealt", "Damage taken", "Healed"]
 const MODE_COL := ["", "#8fa9c4", "#e0676a"]   # taken and healed have no damage type
 const AURA_COL := "#e2c36a"
 const ROWS := 6            # lines. With that many buildings on a side the rows go two to a line, which leaves room for the tower's and the like
