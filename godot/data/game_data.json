@@ -27,6 +27,7 @@
   "towerUpDecay": 0.7,
   "towerMax": 6,
   "towerElementAt": 1,
+  "towerFactionAt": 3,
   "towerShield": 0.35,
   "towerShieldCap": 0.5,
   "towerBlind": 0.5,
