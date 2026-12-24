@@ -234,6 +234,32 @@ func _run() -> void:
 	tw.towerEl = ""; tap(KEY_T); await frames(1); tap(KEY_ESCAPE); await frames(1)
 	ok(not ctl.picking_element() and hud.dialog == null, "Escape closes the pick, not the battle")
 	tap(KEY_T); await frames(1); tap(KEY_B); ok(not ctl.picking_element(), "B closes it")
+	# its faction at level 3, the same way: the controller, a key, the box, the button and a touch
+	tw.towerEl = "Storm"; tw.towerLvl = 2; ctl.side().gold = 5000.0; hud.refresh()
+	hud.tower_btn.grab_focus(); await frames(1)
+	pad(JOY_BUTTON_A); await frames(4)
+	ok(tw.towerLvl == 3 and ctl.picking_faction() and root.gui_get_focus_owner() == hud.command("FactionHumans"), "A on the tower: level 3, the focus on the factions")
+	pad(JOY_BUTTON_B); await frames(4)
+	ok(not ctl.picking_faction() and tw.towerFa == "", "B leaves the pick for later")
+	hud.tower_btn.grab_focus(); await frames(1)
+	pad(JOY_BUTTON_A); await frames(4)
+	pad(JOY_BUTTON_DPAD_RIGHT); await frames(1)
+	ok(tw.towerLvl == 3 and root.gui_get_focus_owner() == hud.command("FactionDwarves"), "the tower button brings it back; D-pad right: the next faction")
+	pad(JOY_BUTTON_A); await frames(4)
+	ok(tw.towerFa == "Dwarves" and (root.gui_get_focus_owner() != null or scr.board.cursor.x >= 0), "A picks it")
+	for how in ["key", "box", "button", "touch"]:
+		tw.towerFa = ""; tap(KEY_T); await frames(3)
+		ok(ctl.picking_faction() and hud.tower_pick.get_child_count() == 4 and hud.command("ElementFire") == null, "T brings the pick up: the four factions brought")
+		var elves: Vector2 = (hud.tower_pick.get_node("BoxElves") if how in ["box", "touch"] else hud.command("FactionElves")).get_global_rect().get_center()
+		if how == "key": tap(KEY_5); tap(KEY_8); ok(ctl.picking_faction() and ctl.sel_card == "", "5 and 8 do nothing meanwhile"); tap(KEY_3)
+		elif how == "touch":
+			for down in [true, false]:
+				var tp := InputEventScreenTouch.new(); tp.index = 0; tp.position = elves; tp.pressed = down
+				send(tp)
+		else: click(elves)
+		await frames(2)
+		ok(tw.towerFa == "Elves" and not ctl.picking_faction(), "Elves picked by its " + how)
+	ok(hud.tower_you.find_child("Faction", true, false).visible and not hud.tower_foe.find_child("Faction", true, false).visible, "its sign stands beside your tower's name")
 	# moving a building: X lifts the one under the cursor (or the selected one), the D-pad takes it along, A puts it down, B puts it back
 	ctl.deselect()
 	b = ctl.side().placed[0]
