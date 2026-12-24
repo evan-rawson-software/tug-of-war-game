@@ -97,6 +97,7 @@ The test player on the same 200 runs each, 50 for each commander:
 
 - **What it costs:** 43.5% is a little under your 45 to 50%, though within chance of it (7 points either way). The test player walks into elites whenever it has all its lives. A person can choose.
 - **What doesn't work:** at level 2 it changes nothing for elites, and for everyone it makes the game easier. Every late enemy opening with it at level 3 was far too hard in an early try, 22% of 50 runs with Hadrum, before the deck.
+- **Your newer asks move these numbers:** a run four stops shorter, a tower that also picks a faction, and an event that gives Aether. So I'd set the final strength together with the shorter map.
 - **What it leaves alone:** ordinary fights, the mid-run boss, the last boss and everything before.
 - **How to test it:** take one elite after the mid-run boss. It should cost tower life or a changed plan, and you should think twice before the next.
 
