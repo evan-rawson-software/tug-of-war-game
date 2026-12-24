@@ -68,6 +68,8 @@ To see what a change does to win rates, without changing the file: `godot --head
 | `elementEdge`, `aiElements` | Elements: how much more damage a unit deals to the element it beats, and less to the one that beats it (Evan: "plus or minus 20 percent"); how much the enemy AI cares about that beside armor (1 is as much as it matters, 0 not at all). |
 | `splashCap` | A splash hits at most this many, the main target included (Evan, fourth playtest: 3). |
 | `meetGap` | The front lines count as met when they are this close. |
+| `sight` | How far up and down the lane a unit looks for an enemy to go for, unless it strikes further. It sees across the whole width. |
+| `foeTime` | How many seconds a unit remembers who shot it from range. That long it goes for the shooter, however far off, when nothing in its reach can hurt it. |
 | `supportDmg`, `supportStep`, `supportCap` | What an aura adds to the damage of the spawners it touches, what each level adds, and the most all auras together give (Evan, fifth playtest: supports multiply the carry). |
 | `overtimeFrom`, `overtimePush` | Overtime: from this round on, every unit deals this much more damage each round (Evan, ninth playtest: "Earlier and smaller", round 8 and 10%). |
 | `stakesTiles`, `latticeReach`, `loneN`, `loneEvery`, `pennantStep` | The rule relics: Surveyor's Stakes' extra tiles, Lattice Compass's reach (Evan: 2), Lone Banner's extra units and how often, Mixed Ranks Pennant's damage for each kind. |
