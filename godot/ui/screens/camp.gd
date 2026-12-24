@@ -1,4 +1,4 @@
-# A camp, the Vigil Fire (Evan, 2026-12-19: "Both"): three choices side by side, since only
+# The Camp (Evan, 2026-12-19: "Both"): three choices side by side, since only
 # one can be taken: Rest (a life back, greyed out with full lives), Upgrade (one free upgrade: the deck shows next) or
 # Market. It can be left without choosing. The 3D camp at dusk behind it.
 extends "res://godot/ui/core/screen.gd"

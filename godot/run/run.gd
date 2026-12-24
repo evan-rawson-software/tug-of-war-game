@@ -464,7 +464,7 @@ static func makeMap(run: Dictionary) -> Dictionary:
 	provingGround(run, floors)
 	return {"floors": floors}
 
-# the Proving Ground (Evan, 2026-12-23: "Yes, build it"): one event stop between the two bosses is a dare the map names from the
+# the Challenge (Evan, 2026-12-23: "Yes, build it"): one event stop between the two bosses is a dare the map names from the
 # start, on n.dare. There is a stop before it from which another road leaves, so it can be passed by. When a map has no such
 # event, a market or an anvil makes room for one. The picks have their own numbers, so the rest of the run stays what its seed
 # makes it. Co-op calls it again for the team, which only meets the dares about your own deck.
@@ -503,7 +503,7 @@ static func _nextFights(floors: Array, n: Dictionary) -> Array:
 		at = next
 	return out
 
-# the dare the Proving Ground holds: no other event of the run offers it
+# the dare the Challenge holds: no other event of the run offers it
 static func provingDare(run: Dictionary) -> String:
 	for row in run.map.floors:
 		for n in row:
@@ -1462,7 +1462,7 @@ static func drawEvent(runs: Array) -> Dictionary:
 	var run: Dictionary = runs[0]
 	var w: Dictionary = CFG().eventWeights
 	var here = node(run, run.at)
-	var held: String = here.dare if here != null and here.has("dare") else ""   # the Proving Ground: a dare, the one the map shows unless a deck can't take it
+	var held: String = here.dare if here != null and here.has("dare") else ""   # the Challenge: a dare, the one the map shows unless a deck can't take it
 	var kept := provingDare(run) if held == "" else ""
 	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and runs.all(func(r): return eventOpen(r, id)))
 	if held == "" and float(GD.RUN.STAR.weight) > 0 and runs.all(starOpen): ids.append("star")
