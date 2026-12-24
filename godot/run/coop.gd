@@ -4,8 +4,8 @@
 # Owner's decisions (docs/design-decisions.md, "Co-op"): the whole run together, one shared map and shared lives,
 # each player shops for their own buildings, one shared tower that any player strengthens, a team vote for
 # the next map stop (the host breaks ties), and one enemy base per player in every battle.
-# Each player's own part is an ordinary single-player run (run.gd), so shops, rewards and events work
-# exactly as in a solo run; this file links their map, lives and tower to the shared ones and moves everyone together.
+# Each player's own part is an ordinary single-player run (run.gd), so shops and rewards work exactly as in
+# a solo run, and an event too once it is dealt, the same one to everyone; this file links their map, lives and tower to the shared ones and moves everyone together.
 # Actions that arrive over the network are type-checked before they reach run.gd: a malformed one is refused, never
 # half-applied. godot/tests/coop_test.gd plays whole co-op runs.
 extends RefCounted
@@ -135,15 +135,23 @@ static func tally(coop: Dictionary):
 		lo = mini(lo, id)
 	return lo
 
+# everyone meets the same event (Evan, 2026-12-24), and each chooses for their own deck. It is one that every deck can take; a player
+# who left only leaves it, so theirs doesn't count.
+static func _dealEvent(coop: Dictionary) -> void:
+	var here := range(coop.n).filter(func(p): return p == 0 or not coop.away[p]).map(func(p): return coop.runs[p])
+	var ev := Run.drawEvent(here)
+	for r in coop.runs: r.event = Run.eventFor(r, ev)
+
 static func travel(coop: Dictionary, id) -> bool:
 	var node = Run.node(coop.runs[0], id)
 	if node == null:
 		return false
-	# each player gets their own shop or event at that stop
+	# each player gets their own shop at that stop
 	for r in coop.runs:
 		r.visited = coop.visited.duplicate()
 		r.phase = "map"
 		Run.travel(r, id)
+	if node.type == "event": _dealEvent(coop)
 	coop.at = int(id)
 	coop.visited = coop.runs[0].visited.duplicate()
 	link(coop)

@@ -885,7 +885,7 @@ static func travel(run: Dictionary, id) -> bool:
 		run.shop = makeShop(run)
 		run.phase = "shop"
 	elif n.type == "event":
-		run.event = makeEvent(run)
+		if not run.get("team", false): run.event = makeEvent(run)   # co-op deals one event to the whole team (coop.gd)
 		run.phase = "event"
 	else:
 		run.phase = "upgrade"
@@ -1401,26 +1401,38 @@ static func _endDare(run: Dictionary, at = null) -> void:
 	run.dare = null
 
 static func makeEvent(run: Dictionary) -> Dictionary:
+	return eventFor(run, drawEvent([run]))
+
+# which event a stop holds, as {kind, title, id for a dare}: one that every deck in runs can take, drawn with the first run's
+# numbers. Alone that is your own run; co-op gives the team's, so everyone meets the same one.
+static func drawEvent(runs: Array) -> Dictionary:
+	var run: Dictionary = runs[0]
 	var w: Dictionary = CFG().eventWeights
 	var here = node(run, run.at)
-	var held: String = here.dare if here != null and here.has("dare") else ""   # the Proving Ground: a dare, the one the map shows unless your deck can't take it
+	var held: String = here.dare if here != null and here.has("dare") else ""   # the Proving Ground: a dare, the one the map shows unless a deck can't take it
 	var kept := provingDare(run) if held == "" else ""
-	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and eventOpen(run, id))
+	var ids: Array = GD.RUN.EVENTS.map(func(e): return e.id).filter(func(id): return float(w.get(id, 0)) > 0 and id != kept and runs.all(func(r): return eventOpen(r, id)))
 	if ids.size():
 		var id: String = held if held in ids else pickWeighted(run, ids if held != "" else ["old"] + ids, func(k): return w[k])
-		if id != "old":
+		if id != "old": return {"kind": "bargain", "id": id, "title": EVENT(id).name}
+	var N = NAMES()
+	if runs.all(func(r): return upgradable(r).size() > 0) and rnd(run) < float(CFG().eventUpgradeChance):
+		return {"kind": "upgrade", "title": N.upgradeEvents[ri(run, N.upgradeEvents.size())]}
+	return {"kind": "retag", "title": N.retagEvents[ri(run, N.retagEvents.size())]}
+
+# that event as one player meets it, with the choices of their own deck
+static func eventFor(run: Dictionary, drawn: Dictionary) -> Dictionary:
+	var ev := drawn.duplicate()
+	match ev.kind:
+		"bargain":
 			if run.get("eventsMet") == null:
 				run.eventsMet = []
-			run.eventsMet.append(id)
-			return {"kind": "bargain", "id": id, "title": EVENT(id).name}
-	var ups = upgradable(run)
-	var N = NAMES()
-	if ups.size() and rnd(run) < float(CFG().eventUpgradeChance):
-		return {"kind": "upgrade", "title": N.upgradeEvents[ri(run, N.upgradeEvents.size())],
-			"text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.", "keys": ups}
-	return {"kind": "retag", "title": N.retagEvents[ri(run, N.retagEvents.size())],
-		"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
-		"keys": run.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS}
+			run.eventsMet.append(ev.id)
+		"upgrade": ev.merge({"text": "A travelling smith offers to temper one building for free: it arrives one level higher in every battle for the rest of the run.",
+			"keys": upgradable(run)})
+		"retag": ev.merge({"text": "Choose one building in your deck and change either its faction or its element to a tag you choose.",
+			"keys": run.pool.map(func(e): return e.key), "tags": GD.FACTIONS + GD.ELEMENTS})
+	return ev
 
 static func eventChoose(run: Dictionary, choice) -> bool:
 	var ev = run.event
