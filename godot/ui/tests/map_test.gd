@@ -3,11 +3,12 @@
 #   godot --headless --path . -s godot/ui/tests/map_test.gd
 # Checks: it opens on the stops you can go to, all of them on screen; a drag, a flick, the wheel, the bar and the right
 # stick scroll it, and none of them picks a stop or runs past its ends (a window nearly as wide as the map shows all of it); picking or moving to a stop brings it into view;
-# the pop-up is on screen and covers no stop you can go to; runs of other lengths and the Guide's boss note still fit.
+# the pop-up is on screen and covers no stop you can go to, and an elite's says what it gives; runs of other lengths and the Guide's boss note still fit.
 # Saves go to user://map_test/.
 extends SceneTree
 
 const Run := preload("res://godot/run/run.gd")
+const GD := preload("res://godot/sim/game_data.gd")
 
 var main: Node
 var s: Control
@@ -175,6 +176,7 @@ func picking() -> void:
 			ok(not s._map.card.intersects(s._map.stop_rect(id)), "the pop-up doesn't cover its stop")
 			for k in Run.reachable(main.run): ok(not s._map.card.intersects(s._map.stop_rect(int(k))), "nor a stop you can go to")
 	await proving()
+	await elites()
 	main.instant = false
 	# the controller walks from stop to stop to the far end, and the map comes along
 	await open(a_run(3, 0))
@@ -211,6 +213,43 @@ func proving() -> void:
 				if m.card.intersects(m.stop_rect(r.y if r.x == id else r.x)): covered += 1
 				for p in m._roads[r]: if m.card.has_point(m._xf * p): road += 1
 	ok(n >= 8 and covered <= 2 and road <= 16, "over %d Challenges the pop-ups hide %d stops joined to them and %d steps of road" % [n, covered, road])
+
+# an elite's pop-up says what it is and the relics a win gives (Evan, 2026-12-24: "Yes, add it"), as many as the win then offers, and
+# still fits with a relic of its own, a twist and a challenge
+func elites() -> void:
+	var all: Array = GD.RUN.RELICS.map(func(r): return r.id)
+	var n := 0
+	for sd in [root.size.x % 7]:   # another map at each window
+		for x in [["pick 1 of 3 relics", 0, "", 0], ["pick 1 of 3 relics", 1, "", 0], ["pick 1 of 3 relics", 5, "hourglass", 0], ["pick 2 of 3 relics", 0, "gauntlet", 0], ["pick 2 of 3 relics", 5, "gauntlet", 0], ["pick 2 of 3 relics", 1, "sundered", 0],
+				["pick 1 of 2 relics", 0, "", 2], ["a relic", 0, "", 1], ["2 relics", 0, "gauntlet", 2], ["", 0, "", all.size()]]:
+			var run := a_run(70 + sd, 0)
+			if x[1]: Run.setTier(run, x[1])
+			var stops: Array = []
+			for row in run.map.floors: stops += row.filter(func(m): return m.type == "elite")
+			if x[3]: run.relics = all.slice(0, all.size() - x[3]) if x[3] < all.size() else all.duplicate()
+			for stop in [stops[-(n % 2)]]:   # before and after the mid-run boss in turn
+				n += 1
+				if x[2] != "": run.dare = {"id": x[2], "stops": [stop.id]}
+				if stop.enemy.get("modifier") == null: stop.enemy.modifier = GD.RUN.TWISTS[n % GD.RUN.TWISTS.size()].id
+				await open(run)
+				s._scout(stop.id); await frames(1)
+				var at := "%s, tier %d, %s" % [x[0], x[1], x[2]]
+				var said: String = s._sheet.find_child("Elite", true, false).get_parsed_text()
+				ok(said == ("Elite  Win: %s." % x[0] if x[0] != "" else "Elite"), "%s: the pop-up says \"%s\"" % [at, said])
+				ok(s._sheet.find_child("Elite", true, false).get_line_count() == 1, at + ": in one line")
+				var words := "\n".join(s._sheet.find_children("*", "RichTextLabel", true, false).map(func(l): return l.get_parsed_text()))
+				ok(words.count("relics") == (1 if "relics" in x[0] else 0) and not "a relic for" in words, at + ": it counts the relics once: " + words)
+				ok(Rect2(Vector2(0, 96), s.size - Vector2(0, 96)).encloses(s._sheet.get_global_rect()), "%s: the pop-up is on screen (%s)" % [at, s._sheet.get_global_rect()])
+				ok(not s._map.card.intersects(s._map.stop_rect(stop.id)), at + ": and doesn't cover its stop")
+				var won: Dictionary = run.duplicate(true)
+				won.at = stop.id; won.phase = "loadout"
+				ok(Run.finishBattle(won, true), at + ": won")
+				var o = won.offer.get("relics")
+				ok([won.offer.get("relicPicks", 1) if o != null else 0, o.size() if o != null else 0] == Run.relicPrize(run, stop), "%s: a win offers %s, the pop-up went by %s" % [at, o, Run.relicPrize(run, stop)])
+	for row in main.run.map.floors:
+		if row[0].type in ["battle", "midboss", "boss"]:
+			s._scout(row[0].id); await frames(1)
+			ok(s._sheet.find_child("Elite", true, false) == null, "no such line on a " + row[0].type)
 
 func other_runs() -> void:
 	# a run saved before the camp stood in front of the mid-run boss: that floor taken out

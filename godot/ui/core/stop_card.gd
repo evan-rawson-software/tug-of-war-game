@@ -31,6 +31,13 @@ static func title(n: Dictionary) -> String:
 	var N: Dictionary = Run.NAMES()
 	return {"shop": N.shop, "event": N.proving if n.has("dare") else "Event", "upgrade": N.upgradeNode, "camp": N.camp}.get(n.type, str(n.type))
 
+# what a win gives in relics, in words
+static func relic_line(run: Dictionary, n: Dictionary) -> String:
+	var p := Run.relicPrize(run, n)
+	if p[1] == 0: return ""
+	if p[0] < p[1]: return "pick %d of %d relics" % p
+	return "a relic" if p[1] == 1 else "%d relics" % p[1]
+
 static func act_word(n: Dictionary) -> String:
 	return "Fight" if Run.isFight(n) else "Enter" if n.has("dare") else ACT.get(n.type, "Go")
 
@@ -63,6 +70,10 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 			f.add_child(Kit.chip(Icons.faction(t, 64), t, "Sub", 34))
 		f.add_child(Kit.chip(Icons.glyph("walls", Pal.GOLD_LIGHT, 48), thousands(tower_life(n)), "Sub", 30, "Enemy tower health"))
 		v.add_child(f)
+		if n.type == "elite":   # what it is and why you'd fight it (Evan, 2026-12-24: "Yes, add it")
+			var won := relic_line(main.run, n)
+			_line(v, "[color=#f0cf85][b]Elite[/b][/color]" + ("  Win: %s." % won if won != "" else ""))
+			v.get_child(-1).name = "Elite"
 		if n.get("echo") == null:
 			for id in Run.rulesAt(main.run, n):
 				var br = Run.bossRule(id)
@@ -72,7 +83,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				var h := Kit.hbox(12, [Kit.icon(Icons.relic(n.enemy.relic, 96), 44)])
 				h.name = "Carries"
 				v.add_child(h)
-				_rule(h, "Prize: " + nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
+				_rule(h, "On offer: " + nm, Run.describeRelic(n.enemy.relic).trim_prefix(nm + ": ").replace("your", "its").replace("you have", "it has"))
 			var tw = Run.twist(n)
 			if tw != null:
 				var th := Kit.hbox(12, [Kit.icon(Icons.twist(tw.id, 96), 44)])
@@ -83,7 +94,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 				var dh := Kit.hbox(12, [Kit.icon(Icons.dare(dare.id, 96), 44)])
 				dh.name = "Dare"
 				v.add_child(dh)
-				_rule(dh, dare.name, dare.text)
+				_rule(dh, dare.name, dare.text if n.type != "elite" or dare.id not in ["gauntlet", "sundered"] else dare.text.get_slice("Win: ", 0).strip_edges())   # an elite's line already counts their relics
 			if n.type == "boss":
 				var ph: Dictionary = GD.RUN.BOSS_PHASE
 				_rule(v, ph.name, ph.text)
@@ -114,7 +125,7 @@ static func build(main: Node, n: Dictionary, reachable: bool, on_go: Callable) -
 	return P
 
 static func _rule(v: Control, name: String, text: String) -> void:
-	_line(v, "[color=#f0cf85][b]%s[/b][/color]\n%s" % [name, text.substr(0, 1).to_upper() + text.substr(1)])
+	_line(v, ("[color=#f0cf85][b]%s[/b][/color]\n%s" % [name, text.substr(0, 1).to_upper() + text.substr(1)]).strip_edges())
 
 static func _line(v: Control, bb: String) -> void:
 	var r := Kit.rich(bb, "")
