@@ -53,7 +53,7 @@ With 2 or 3 Orcs the same runs won 71% of their fights, about like everyone else
 
 ## Split Lane, scored for the first time
 - **For two players it's the best fight in the game.** One took the top lane, one the bottom. Each saved the other's lane once, and a switch mattered three times.
-- **Alone it depends on how close the fight is.** In the even one I switched seven times and it decided rounds. In the other three I won in 3 to 7 rounds and never switched.
+- **Alone it depends on how close the fight is.** In the even one I switched seven times and it decided rounds. In the other three I won in 3 to 7 rounds, and the lanes hardly mattered.
 - **It reads well,** once you know that the numbers count buildings. One reader and the newcomer first took them for towers.
 - **Missing:** the counts vanish when the fight starts, and nothing says which enemy building is in which lane.
 
