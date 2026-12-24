@@ -7,6 +7,7 @@ const Shelf := preload("res://godot/ui/core/shelf.gd")
 const Theme_ := preload("res://godot/ui/theme/ui_theme.gd")
 const DeckView := preload("res://godot/ui/core/deck_view.gd")
 const TagCounts := preload("res://godot/ui/core/tag_counts.gd")
+const TeamCounts := preload("res://godot/ui/core/team_counts.gd")
 
 var _shelf: Shelf
 var _order: Array = []
@@ -70,7 +71,12 @@ func _deck_row(sell: bool, box: Container) -> Control:
 	deck.build(main, {"inspector": box, "quiet": true, "width": w, "room": 900, "sell": sell})
 	deck.sold.connect(func(k): main.run_act("shopSell", [k]))
 	h.add_child(Kit.panel("DarkCard", deck))
-	var counts := Kit.panel("DarkCard", TagCounts.new().setup(main.run))
+	var team = null
+	if TeamCounts.has(main.run):   # co-op: everyone's, yours first
+		team = TeamCounts.new().setup(main.run, 1244.0 - 18 - deck.get_combined_minimum_size().x - 92)
+		team.follow(_shelf)
+		team.follow(deck)
+	var counts := Kit.panel("DarkCard", team if team != null else TagCounts.new().setup(main.run))
 	counts.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	counts.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	h.add_child(counts)

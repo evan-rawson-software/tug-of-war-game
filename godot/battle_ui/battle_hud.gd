@@ -455,7 +455,9 @@ func _layout() -> void:
 		gold_panel.position.y = tower_foe.position.y + tower_foe.size.y + UI.px(6)
 	bonuses.reset_size()
 	bonuses.position = Vector2(m, quit_btn.position.y + quit_btn.size.y + UI.px(8))
-	partners.width = gold_panel.size.x
+	if partners.width != gold_panel.size.x:   # the gold plate has another size now
+		partners.width = gold_panel.size.x
+		partners.refresh(ctl, pad_mode)
 	partners.reset_size()
 	partners.position = Vector2(vs.x - partners.size.x - m, gold_panel.position.y + gold_panel.size.y + UI.px(5))
 	scouting.custom_minimum_size.x = UI.px(190)
@@ -991,10 +993,15 @@ func _tower_refresh() -> void:
 			t.offset_left = UI.px(10); t.offset_right = -UI.px(10); t.offset_top = UI.px(8); t.offset_bottom = -UI.px(6)
 			t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER; t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			b.add_child(t); tower_pick.add_child(b)
+			if x.get("mates", []).size():   # co-op: what it brings each partner to, under your own
+				var m := Partners.mates_row(); b.add_child(m)
+				t.offset_bottom = -UI.px(30)
 	for i in picks.size():
 		var x: Dictionary = picks[i]
 		(tower_pick.get_child(i).get_node("Text") as RichTextLabel).text = "%s [b]%s[/b]  [b][color=%s]%s[/color][/b]\n%s" % [UI.img("e_" + x.el, 20), x.el,
 			"#ffd76a" if x.on else "#b8ad99", "%d\u00a0→\u00a0%d" % [x.from, x.to] if x.has("from") else "×%d" % x.brought, x.text]
+		var mr := tower_pick.get_child(i).get_node_or_null("Mates")
+		if mr != null: Partners.fill_mates(mr, x.mates, ctl)
 
 func _details_refresh() -> void:
 	var def = ctl.info_def()
