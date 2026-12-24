@@ -138,7 +138,7 @@ func _go() -> void:
 		await shot("event-chosen")
 		run.event = null
 	if want("star") or want("star-tie"):   # the Hollow Star: a building before and after
-		run.shop = null; run.offer = null; run.phase = "event"; run.crowns = 135
+		run.shop = null; run.offer = null; run.phase = "event"
 		for own_ in [["star", [["h_fire", [15, 10]], ["o_earth", [10, 5]], ["d_fire", [10, 5]], ["u_frost"], ["e_storm", [40, 40]], ["u_shadow", [-10, 0]], ["b_fire"]], 1], ["star-tie", [["h_fire"], ["d_fire"], ["u_frost"], ["e_frost"], ["o_earth", [0, 0, 1]], ["d_storm", [30, 35]]], 4]]:
 			own(own_[1])
 			run.eventsMet = []

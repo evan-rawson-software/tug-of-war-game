@@ -61,7 +61,7 @@ static func retag_brings(run: Dictionary, key, axis: String, tag: String, to = n
 
 # what your element counts move to once the building with this key is Aether (the Hollow Star): what it will count for, and every other that moves
 static func star_brings(run: Dictionary, key) -> Dictionary:
-	var then := Sim.tagCounts(run.pool.map(func(p): return Run.defFor(p if p.key != key else p.merged({"element": GD.AETHER}, true))), Run.tagBonus(run))
+	var then := Sim.tagCounts(run.pool.map(func(p): return Run.defFor(p if p.key != key else Run.starTurned(p))), Run.tagBonus(run))
 	return _moved(_tags(run), then, Sim.topElements(then))
 
 # ---------- what a bonus does, in one line (Evan, 2026-12-23: "When choosing relics, if they affect a bonus, say what the bonus does") ----------

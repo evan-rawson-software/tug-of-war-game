@@ -264,7 +264,7 @@ func _same_event(coop: Dictionary) -> Dictionary:
 			"upgrade": ok(ev.keys.size() > 0 and ev.keys == Run.upgradable(r), "an upgrade for each one's own deck")
 			"retag": ok(ev.keys == r.pool.map(func(e): return e.key), "a new faction or element for each one's own deck")
 			"bargain": ok(r.eventsMet.count(ev.id) == 1 and (ev.id != "oath" or Run.oathCan(r).size() > int(Run.CFG().oathKeep)), "a dare each deck can take")
-			"star": ok(r.eventsMet.count("star") == 1 and ev.keys.size() > 0 and ev.keys == Run.starCan(r).map(func(e): return e.key) and r.crowns >= ev.price, "the Hollow Star for each one's own deck and crowns")
+			"star": ok(r.eventsMet.count("star") == 1 and ev.keys.size() > 0 and ev.keys == Run.starCan(r).map(func(e): return e.key), "the Hollow Star for each one's own deck")
 	return first
 
 # a team of n on its way to an event stop, everyone with a deck that can take anything
@@ -285,7 +285,7 @@ func _events() -> void:
 	var met := {}
 	for n in [2, 3, 4]:
 		for s in 336:
-			var how: String = ["", "small", "full", "dared", "left", "poor", "aether"][s % 7]
+			var how: String = ["", "small", "full", "dared", "left", "aether"][s % 6]
 			var x := _at_event(n, 100 * n + s)
 			var coop: Dictionary = x[0]
 			var odd: Dictionary = coop.runs[1 + s % (n - 1)]
@@ -293,7 +293,6 @@ func _events() -> void:
 				"small": odd.pool = odd.pool.slice(0, 2)
 				"full", "left": for e in odd.pool: e.head = int(Run.CFG().headMax)
 				"dared": odd.dare = {"id": "duel", "stops": [], "keys": []}
-				"poor": odd.crowns = Run.starPrice() - 1
 				"aether": for e in odd.pool: e.element = GD.AETHER
 			if how == "left": odd.crowns = 0   # nor do their crowns hold it back
 			if how == "left": coop.away[1 + s % (n - 1)] = true
@@ -327,7 +326,7 @@ func _events() -> void:
 	ok(not met["full"].has("oath") and not met["full"].has("upgrade") and met["full"].has("retag"), "no upgrade when one has nothing to raise")
 	ok(met["small"].has("sundered") and met["full"].has("sundered") and not met["dared"].has("sundered"), "the Sundered Field fits any deck, but not a second dare")
 	ok(not met["dared"].has("oath") and not met["dared"].has("duel") and met["dared"].has("star"), "no second dare, but the Hollow Star is none")
-	for how in ["poor", "aether"]: ok(not met[how].has("star") and met[how].size() == 5, "no Hollow Star when one can't pay or has only Aether: %s %s" % [how, met[how].keys()])
+	for how in ["aether"]: ok(not met[how].has("star") and met[how].size() == 5, "no Hollow Star when one has only Aether: %s %s" % [how, met[how].keys()])
 
 # the Hollow Star: the last one there takes it, the others leave; nothing passes between players
 func _star(coop: Dictionary, n: int) -> void:
@@ -335,7 +334,6 @@ func _star(coop: Dictionary, n: int) -> void:
 	var by: int = here[-1]
 	var r: Dictionary = coop.runs[by]
 	var key: String = r.event.keys[-1]
-	var price: float = r.event.price
 	var had := range(n).map(func(p): return [coop.runs[p].crowns, JSON.stringify(coop.runs[p].pool)])
 	for p in here:
 		if p != by: ok(not Coop.act(coop, p, "eventChoose", [{"key": "nobody's"}]) and Coop.act(coop, p, "leave"), "left")
@@ -344,7 +342,7 @@ func _star(coop: Dictionary, n: int) -> void:
 	for p in n:
 		var q: Dictionary = coop.runs[p]
 		if p != by: ok([q.crowns, JSON.stringify(q.pool)] == had[p], "player %d keeps their crowns and deck" % [p + 1])
-		else: ok(q.crowns == had[p][0] - price and Run.entry(q, key).element == GD.AETHER and q.pool.filter(func(e): return e.element == GD.AETHER).size() == 1, "one building of the one who paid")
+		else: ok(q.crowns == had[p][0] and Run.entry(q, key).element == GD.AETHER and q.pool.filter(func(e): return e.element == GD.AETHER).size() == 1, "one building of the one who took it")
 
 # the Sundered Field: all of them or nobody
 func _together(coop: Dictionary, n: int, s: int, how: String) -> void:

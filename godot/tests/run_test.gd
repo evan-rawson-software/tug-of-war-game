@@ -182,7 +182,7 @@ func _sound(r: Dictionary) -> void:
 	ok(r.pool.size() <= Run.deckSize(r) and int(r.slots) <= int(Run.DECK().most), "no more buildings than the deck holds")
 	ok(is_finite(r.tower.hp) and is_finite(r.tower.dmg), "tower numbers")
 	for e in r.pool:
-		if e.get("roll") != null: ok(_good_roll(e.roll) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
+		if e.get("roll") != null: ok(_good_roll(e.roll if e.element != GD.AETHER or int(e.roll[0]) >= -int(Run.CFG().rollMax) else [int(e.roll[0]) + Run.starCost(), e.roll[1]]) and Run.hasRoll(e.roll), "a kept roll: %s" % [e.roll])
 		var d = Run.defFor(e)
 		ok(d != null and d.faction == e.faction and d.element == e.element, "a building keeps its tags in battle")
 		ok(d.get("unit") == null or is_finite(d.unit.hp + d.unit.dmg), "unit numbers")
@@ -370,7 +370,7 @@ func _event(r: Dictionary, g: Value.Rand) -> void:
 	if ev.kind == "star":
 		var c0: float = r.crowns
 		var was: String = Run.entry(r, key).element
-		ok(Run.eventChoose(r, {"key": key}) and Run.entry(r, key).element == GD.AETHER and was != GD.AETHER and r.crowns == c0 - ev.price and r.crowns >= 0, "a building turns to Aether, for its price")
+		ok(Run.eventChoose(r, {"key": key}) and Run.entry(r, key).element == GD.AETHER and was != GD.AETHER and r.crowns == c0, "a building turns to Aether")
 		did("stars")
 		return
 	if ev.kind != "retag":

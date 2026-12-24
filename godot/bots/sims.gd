@@ -5,7 +5,7 @@
 #   jobs=4       processes at a time
 #   out=FILE     where every run's record is kept, as JSON (default: user://sims/last.json); more than one FILE,FILE with
 #   show=FILE    only sums up records made earlier
-#   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "DECK": {...}, "STAR": {"price": 40}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
+#   patch=JSON   other numbers for this test: {"CFG": {...}, "RUN": {...}, "DECK": {...}, "STAR": {"health": 30}, "h_fire": {"cost": 60, "unit": {"hp": 90}}}
 #                "COOP": {"laneWiden": 0.4} changes co-op's numbers, "TWISTS": {"fog": {"on": false}} leaves a battle twist out, and "v" changes its numbers
 #                "COMMANDERS": {"magra": {"crowns": 140, "v": {"upgrades": 1.3}}} changes a commander's
 #   twist=ID     only this battle twist, on every battle that has one; "none" for no twists

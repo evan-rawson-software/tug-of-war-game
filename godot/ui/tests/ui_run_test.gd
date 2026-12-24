@@ -318,12 +318,11 @@ func play_run(r: int) -> void:
 					else: find_button(s, "Leave").pressed.emit()
 				elif ev.kind == "star":
 					var turn: Button = s._ok
-					ok(not turn.disabled and s._keys.size() > 0, "the Hollow Star can be paid for")
+					ok(not turn.disabled and s._keys.size() > 0, "the Hollow Star can be taken")
 					s._shelf.select(rng.randi_range(0, s._keys.size() - 1), true); await frames(2)
 					var key: String = s._keys[s._shelf.sel]
-					var had := float(run.crowns)
 					turn.pressed.emit(); await frames(2)
-					ok(main.run.phase == "map" and Run.entry(main.run, key).element == GD.AETHER and float(main.run.crowns) == had - float(ev.price), "the building turns to Aether for its price")
+					ok(main.run.phase == "map" and Run.entry(main.run, key).element == GD.AETHER, "the building turns to Aether")
 				else:
 					var p = run.pool.filter(func(e): return e.id != "c_spire")[0]   # its element is the tower's
 					s._set_pick({"key": p.key, "axis": "element", "tag": null}); await frames(2)
@@ -1021,7 +1020,7 @@ func pad_picks() -> void:
 		var before: Array = main.run.pool.filter(but_spire).map(func(e): return "Frost" if e.key == k else e.element)
 		await pad(JOY_BUTTON_START); await frames(2)
 		ok(main.run.pool.filter(but_spire).map(func(e): return e.element) == before, "pad: Menu changes the one chosen, and no other")
-	# the Hollow Star: the card reached is the one it turns; a second press only goes to the button, since it costs crowns
+	# the Hollow Star: the card reached is the one it turns; a second press only goes to the button, since it is for good
 	var st := await pad_screen("star")
 	ok(focus() == st._shelf.tile(0) and not st._ok.disabled, "pad: the star starts on the first card")
 	for i in 2: await pad(JOY_BUTTON_DPAD_RIGHT)
@@ -1031,10 +1030,8 @@ func pad_picks() -> void:
 	var tk: String = st._keys[2]
 	main.show_screen("event"); await frames(3); st = main.screen   # drawn again in place, as in co-op
 	ok(st._keys[st._shelf.sel] == tk and focus() == st._ok, "drawn again in place it keeps the card (%d) and the button (%s)" % [st._shelf.sel, focus()])
-	var cr := float(main.run.crowns)
-	var pr := float(main.run.event.price)
 	await pad(JOY_BUTTON_A); await frames(2)
-	ok(main.run.phase == "map" and main.run.pool.filter(func(e): return e.element == GD.AETHER).map(func(e): return e.key) == [tk] and float(main.run.crowns) == cr - pr, "pad: and that one turns, for its price")
+	ok(main.run.phase == "map" and main.run.pool.filter(func(e): return e.element == GD.AETHER).map(func(e): return e.key) == [tk], "pad: and that one turns")
 	# a ware, then down onto the deck: the sheet is about the card under the focus again
 	var s := await pad_screen("shop")
 	s.deck.tile(1).grab_focus(); await frames(1)

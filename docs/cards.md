@@ -133,8 +133,8 @@ The rare seventh element (1% of the buildings you are offered; the rules are in 
   count that moves (`Frost 3 → 2`); a building's card shows only its own. A relic's card shows two side by side with their icons, more only on the sheet.
 - **Turncoat's Oath.** Aether stands greyed out at the end of the list as what the building is now, with what it counts for. Only the Hollow Star makes it.
 - **The Hollow Star.** The chosen building's sheet opens with it before and after: two pictures, an arrow, and the element icon beside each. Under them
-  is the sheet of what it becomes, with every count that moves and the bonus that switches on. The price is on the Transform button. With a controller A on a card goes to that button,
-  since it costs crowns and can't be taken back.
+  is the sheet of what it becomes, with the health it gives up in red, every count that moves and the bonus that switches on. With a controller A on a card goes to the Transform button,
+  since it can't be taken back.
 - **Run history** never calls a run's main element Aether, and shows the sky behind the Aether buildings in its deck list.
 
 ## Refreshing in place

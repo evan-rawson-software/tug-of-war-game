@@ -1,7 +1,7 @@
 # Events on the road: a free upgrade for one deck building (The Wandering Smith, Shrine of
 # Tempering), or a new faction or element for one (Banner of Many Colours, The Turncoat's Oath): choose the building on
-# the left, then one of the factions or elements beside each other on the right. The Hollow Star turns one to Aether for
-# crowns: the sheet shows it before and after. The dares (RUN.EVENTS) show a gain and
+# the left, then one of the factions or elements beside each other on the right. The Hollow Star turns one to Aether and
+# takes some of its health: the sheet shows it before and after. The dares (RUN.EVENTS) show a gain and
 # a cost to accept or leave. The 3D scene is a ring of standing
 # stones with the building in the middle.
 extends "res://godot/ui/core/screen.gd"
@@ -48,7 +48,7 @@ func enter(d := {}) -> void:
 		main.stage.show_scene("anvil", {"defs": _keys.map(func(k): return Run.defFor(Run.entry(run, k)))}, "evup%d@%s" % [int(run.seed), str(run.at)])
 		action_bar([leave_btn])
 		return
-	if ev.get("kind") == "star": return _star(col, ev, leave_btn)
+	if ev.get("kind") == "star": return _star(col, leave_btn)
 	# a new faction or element
 	_keys = (ev.get("keys", run.pool.map(func(p): return p.key)) as Array).filter(func(k): return Run.entry(run, k) != null)
 	if not (pick.key in _keys): pick = {"key": _keys[0] if not _keys.is_empty() else null, "axis": null, "tag": null}
@@ -67,28 +67,24 @@ func enter(d := {}) -> void:
 	_fill()
 
 # ---------- the Hollow Star: one building becomes Aether ----------
-func _star(col: VBoxContainer, ev: Dictionary, leave_btn: Button) -> void:
+func _star(col: VBoxContainer, leave_btn: Button) -> void:
 	var run: Dictionary = main.run
 	_keys = Run.starCan(run).map(func(p): return p.key)
 	var items := []
 	for k in _keys: items.append({"def": Run.defFor(Run.entry(run, k)), "detail": func(): return _turned_sheet(k)})
 	col.add_child(section("Transform a building into %s" % GD.AETHER))
-	_ok = Kit.btn("Transform  %d" % int(ev.price) if ev.price > 0 else "Transform", "gold", func(): main.run_act("eventChoose", [{"key": _keys[_shelf.sel]}]), "main", "coin" if ev.price > 0 else "")
-	_ok.name = "Transform"
-	if ev.price > 0:
-		_ok.icon = Icons.run_icon("crown", 64)
-		_ok.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ok = Kit.btn("Transform", "gold", func(): main.run_act("eventChoose", [{"key": _keys[_shelf.sel]}]), "main")
 	_ok.custom_minimum_size = Vector2(300, 76)
-	_ok.disabled = _keys.is_empty() or run.crowns < ev.price
+	_ok.disabled = _keys.is_empty()
 	_shelf = Shelf.new()
 	_shelf.shown.connect(func(i): if i >= 0: _star_scene(i))
 	_shelf.setup(items, {"inspector": make_inspector(), "sel": maxi(0, _keys.find(pick.key)), "columns": mini(7, maxi(1, items.size())), "width": 150, "gap": 18})
-	_shelf.activated.connect(func(_i): _ok.grab_focus())   # it costs crowns and is for good: a second press only goes to the button
+	_shelf.activated.connect(func(_i): _ok.grab_focus())   # it is for good: a second press only goes to the button
 	col.add_child(deck_scroll(_shelf, items.size(), 7, 150, 18))
 	action_bar([leave_btn, _ok])
 
 func _turned(k: String) -> Dictionary:
-	return Run.defFor(Run.entry(main.run, k).merged({"element": GD.AETHER}, true))
+	return Run.defFor(Run.starTurned(Run.entry(main.run, k)))
 
 func _star_scene(i: int) -> void:
 	main.stage.show_scene("event", {"def": _turned(_keys[i])}, "star%s" % _keys[i])
@@ -106,7 +102,11 @@ func _turned_sheet(k: String) -> Control:
 		if d == then: both.add_child(Kit.label("→", "InkHeading"))
 		both.add_child(Kit.deck_pic(d, main.pictures.picture(d), 150))
 		both.add_child(Kit.element(d.element, 44, "", Kit.counted(brings) if d == then else null))
-	var title: Array = [main.pool_title(p)] + brings.keys().filter(func(t): return [2, 4, 6].any(func(m): return brings[t][0] < m and brings[t][1] >= m)).map(func(t): return TagCounts.bonus_line(t, brings[t]))   # the bonuses it switches on
+	var cost := ""
+	if Run.starCost() > 0:
+		cost = "Health %d → %d" % [roundi(now.unit.hp), roundi(then.unit.hp)] if now.get("unit") != null else "%d%% effect" % (-Run.starCost() / 2)
+		cost = "[color=#b3261e][b]%s[/b][/color]" % cost.replace("-", "−")
+	var title: Array = [cost, main.pool_title(p)] + brings.keys().filter(func(t): return [2, 4, 6].any(func(m): return brings[t][0] < m and brings[t][1] >= m)).map(func(t): return TagCounts.bonus_line(t, brings[t]))   # the bonuses it switches on
 	return Kit.vbox(10, [both, Kit.sheet(then, {"title": "\n".join(title.filter(func(x): return x != "")), "level": main.starts_at(p), "brings": brings})])
 
 # ---------- a bargain (RUN.EVENTS): what you gain, what it costs, and Accept or Leave ----------

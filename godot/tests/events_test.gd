@@ -1,5 +1,5 @@
 # The dares met at events (RUN.EVENTS: a harder next battle for a bigger prize) and the relic offers that lean toward what you
-# own (run.gd drawRelics). And the Hollow Star, which turns one of your buildings to Aether for crowns.
+# own (run.gd drawRelics). And the Hollow Star, which turns one of your buildings to Aether for some of its health.
 extends "res://godot/tests/test.gd"
 
 const Icons := preload("res://godot/ui/core/icons.gd")
@@ -317,15 +317,9 @@ func at_star(r: Dictionary, f := 7) -> void:
 func _star() -> bool:
 	var S: Dictionary = GD.RUN.STAR
 	var was := S.duplicate()
-	S.price = 60
 	# who can be offered it
 	var r := star_deck(21)
-	ok(Run.starOpen(r), "open for a deck that can pay")
-	r.crowns = 60
-	ok(Run.starOpen(r), "with the crowns exactly")
-	r.crowns = 59
-	ok(not Run.starOpen(r), "not a crown short")
-	r.crowns = 500
+	ok(Run.starOpen(r), "open")
 	for e in r.pool.slice(1): e.element = GD.AETHER
 	ok(Run.starOpen(r) and Run.starCan(r) == [r.pool[0]], "one building left to turn")
 	r.pool[0].element = GD.AETHER
@@ -364,22 +358,17 @@ func _star() -> bool:
 	r.pool[1].faction = "Elves"
 	r.pool[2].element = GD.AETHER
 	at_star(r)
-	ok(r.eventsMet == ["star"] and r.event.price == 60 and r.event.keys == [0, 1, 3, 4].map(func(i): return r.pool[i].key), "what can be turned: %s" % [r.event])
+	ok(r.eventsMet == ["star"] and r.event.keys == [0, 1, 3, 4].map(func(i): return r.pool[i].key), "what can be turned: %s" % [r.event])
 	var before := JSON.stringify(r)
 	for c in [{"key": r.pool[2].key}, {"key": r.pool[5].key}, {"key": "k999"}, {"key": null}, {}, null]: ok(not Run.eventChoose(r, c), "refused: %s" % [c])
-	r.crowns = 59
-	ok(not Run.eventChoose(r, {"key": r.pool[1].key}), "not without the crowns")
-	r.crowns = 500
 	ok(JSON.stringify(r) == before, "a refusal changes nothing")
-	S.price = 90
 	var e: Dictionary = r.pool[1]
 	var rest := func(): return JSON.stringify(r.pool.filter(func(x): return not is_same(x, e) and x.id != "c_spire"))
 	var others: String = rest.call()
 	var had := e.duplicate(true)
 	ok(Run.eventChoose(r, {"key": e.key}) and r.phase == "map" and r.event == null, "taken")
-	ok(r.crowns == 440, "at the price it was met at: %s" % r.crowns)
-	S.price = 60
-	ok(is_same(Run.entry(r, had.key), e) and e == had.merged({"element": GD.AETHER}, true), "only its element is new: %s" % e)
+	ok(r.crowns == 500, "no crowns")
+	ok(is_same(Run.entry(r, had.key), e) and e == had.merged({"element": GD.AETHER, "roll": [20 - int(S.health), -10]}, true), "only its element and its health are new: %s" % e)
 	ok(rest.call() == others, "the rest of the deck stays (the Spire follows your main element)")
 	ok(not Run.starOpen(r), "and that was the star of this run")
 	# into battle, and back from its battle id
@@ -387,7 +376,7 @@ func _star() -> bool:
 	var x: Dictionary = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 	var id: String = x.playerIds.filter(func(i): return Sim.base_id(GD.DEF[i]) == had.id)[0]
 	var d: Dictionary = GD.DEF[id]
-	ok(d.element == GD.AETHER and d.faction == "Elves" and d.roll == [20, -10], "it fights as Aether: " + id)
+	ok(d.element == GD.AETHER and d.faction == "Elves" and d.roll == [20 - int(S.health), -10], "it fights as Aether: " + id)
 	GD.DEF.erase(id)
 	var again = Run.defForId(id)
 	ok(again != null and again.element == GD.AETHER and again.unit.hp == d.unit.hp and again.unit.dmg == d.unit.dmg, "its battle id reads back")
@@ -402,19 +391,28 @@ func _star() -> bool:
 	at_star(r)
 	var deck := JSON.stringify(r.pool)
 	ok(Run.leave(r) and r.phase == "map" and r.event == null and r.crowns == 500 and JSON.stringify(r.pool) == deck and not Run.starOpen(r), "left as it was")
-	# free, as a test may set it
-	S.price = 0
-	r = star_deck(27)
-	r.crowns = 0
-	at_star(r)
-	ok(r.event.price == 0 and Run.eventChoose(r, {"key": r.pool[0].key}) and r.crowns == 0, "a price of nothing")
-	S.price = 60
+	# the health it takes: the same points whatever the roll, below the worst roll too, and read back from the battle id
+	for roll in [null, [-40, -40], [40, 0], [int(S.health), 0], [40, 40]]:
+		r = star_deck(27, ["u_shadow", "e_light", "o_shadow"])
+		if roll != null: for x2 in r.pool: x2.roll = roll.duplicate()
+		var h: int = roll[0] if roll != null else 0
+		for i2 in 2:   # one that spawns units, one aura
+			at_star(r)
+			var b0: Dictionary = Run.defFor(r.pool[i2])
+			ok(Run.eventChoose(r, {"key": r.pool[i2].key}), "taken")
+			var b1: Dictionary = Run.defFor(r.pool[i2])
+			if i2 == 0: ok(is_equal_approx(b1.unit.hp, GD.DEF.u_shadow.unit.hp * (100 + h - int(S.health)) / 100.0) and b1.unit.hp > 0 and b1.unit.dmg == b0.unit.dmg, "%s: health %s to %s" % [roll, b0.unit.hp, b1.unit.hp])
+			else: ok(is_equal_approx(float(b1.get("supRoll", 1.0)), float(b0.get("supRoll", 1.0)) - int(S.health) / 200.0), "%s: an aura loses half as much" % [roll])
+			var saw: String = b1.id
+			GD.DEF.erase(saw)
+			ok(Run.defForId(saw) != null and Run.defForId(saw).get("roll") == b1.get("roll"), "read back: " + saw)
+	ok(Run.readRoll("0_-45") == null and Run.readRoll("-%d_0" % (45 + int(S.health))) == null and Run.readRoll("45_0") == null, "no other roll lies outside the range")
 	# saved while it is before you, and after
 	r = star_deck(28)
 	r.pool[3].roll = [15, 40]
 	at_star(r)
 	var back := saved(r)
-	ok(typeof(back.event.price) == TYPE_FLOAT and back.event.keys == r.event.keys, "a save in the middle")
+	ok(back.event.keys == r.event.keys, "a save in the middle")
 	ok(Run.eventChoose(back, {"key": back.pool[3].key}) and Run.eventChoose(r, {"key": r.pool[3].key}), "taken after a save")
 	ok(JSON.stringify(saved(back)) == JSON.stringify(saved(r)), "a save changes nothing")
 	ok(Run.defFor(saved(r).pool[3]).id == Run.defFor(r.pool[3]).id and not Run.starOpen(saved(r)), "Aether after a save, and once a run")
@@ -430,7 +428,7 @@ func _star() -> bool:
 			ok(Run.eventChoose(r, {"key": p.key}), "%s can be turned" % p.id)
 			r.eventsMet = []
 			var t: Dictionary = Run.defFor(p)
-			ok(t.element == GD.AETHER and t.id != b.id and t.merged({"element": b.element, "id": b.id, "base": b.get("base")}, true) == b.merged({"base": b.get("base")}, true), "%s is what it was" % p.id)
+			ok(t.element == GD.AETHER and t.id != b.id and [t.cost, t.cells if t.has("cells") else null, t.faction, t.rarity, t.name] == [b.cost, b.cells if b.has("cells") else null, b.faction, b.rarity, b.name], "%s is what it was" % p.id)
 		Run.travel(r, Run.dareStops(r)[0].id)
 		x = Run.battleSetup(r, r.pool.map(func(p): return p.key))
 		x.opts.twists = []   # a twist's own skeletons are nobody's building
