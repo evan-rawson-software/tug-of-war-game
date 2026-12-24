@@ -730,7 +730,7 @@ static func makeEnemy(run: Dictionary, node: Dictionary) -> Dictionary:
 	var rules: Array = GD.RUN.BOSS_RULES
 	return {
 		"name": name, "factions": fs, "elements": elements,
-		"pool": pool, "opening": [melee, second], "seed": seed_v, "poolSize": size, "modifier": null, "tier": st.tier,
+		"pool": pool, "opening": [melee, second], "seed": seed_v, "poolSize": size, "modifier": C.midboss.get("modifier") if node.type == "midboss" else null, "tier": st.tier,
 		"rule": rules[seed_v % rules.size()].id if node.type == "boss" else null,
 		"ai": st.ai.duplicate(),
 		"adv": adv,

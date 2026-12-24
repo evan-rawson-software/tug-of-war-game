@@ -266,6 +266,7 @@ class Building:
 	var h: int
 	var rot: int = 0   # quarter turns clockwise, 0 to turns(def) - 1
 	var held: bool = false   # picked up to be moved (lift): still one of the base's buildings, but on none of its tiles; x, y and rot say where it stood
+	var lane: int = 0   # The Riven Road: which of the two lanes its units march down (0 the High Road, 1 the Low Road)
 	var level: int = 1
 	var deal: bool = false   # Magra: bought as its round's first, for less
 	var placedRound: int = 1
@@ -998,7 +999,8 @@ static func recount(side: SideState) -> void:
 		var c: int = counts[k]
 		side.levels[k] = 6 if c >= 6 else (4 if c >= 4 else (2 if c >= 2 else 0))
 
-static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0):
+# lane: on The Riven Road, 0 or 1 (-1: the emptier one, laneFor)
+static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 0, lane := -1):
 	var side: SideState = st.sides[si]
 	var def = GD.DEF.get(defId)
 	if st.phase != "build" or def == null or not has_same(side.loadout, def) or usedUp(side, def):
@@ -1016,6 +1018,7 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	b.uid = side.nextUid; side.nextUid += 1
 	b.def = def; b.x = x; b.y = y; b.w = wh.x; b.h = wh.y; b.rot = rt
 	b.level = 1; b.placedRound = st.round; b.spent = price
+	if riven(st): b.lane = lane if lane == 0 or lane == 1 else laneFor(side)
 	for c in tiles(def, rt):
 		side.cells[Vector2i(x + c.x, y + c.y)] = b.uid
 	side.placed.append(b)
@@ -1032,10 +1035,32 @@ static func place(st: Dictionary, si: int, defId: String, x: int, y: int, rot = 
 	if truthy(side.head.get(def.id)):
 		b.level += int(side.head[def.id])
 	b.level += int(cmdV(side, "levels"))
-	logAct(st, si, ["place", defId, x, y, rt])
+	logAct(st, si, ["place", defId, x, y, rt] + ([b.lane] if riven(st) else []))
 	return b
 
 # Overclock (6 Automata): the first copy placed each battle arrives at the level of the best one already in the base
+# ---------- The Riven Road ----------
+# The mid-run boss's battle (Evan, 2026-12-24: "the lane is split in two, you pick which lane you want your units from each building
+# to spawn"). A twist of the battle like the others, but only his: RUN_CFG.midboss.modifier
+static func riven(st: Dictionary) -> bool:
+	return st.twists.has("riven")
+
+# the lane a new building takes when nobody says: the one fewer of the side's spawners send units down
+static func laneFor(side: SideState) -> int:
+	var n := [0, 0]
+	for b in side.placed:
+		if b.def.kind == "spawner": n[b.lane] += 1
+	return 1 if n[1] < n[0] else 0
+
+# sends a building's units down the other lane from the next round on. Free, as often as you like, in the build phase
+static func setLane(st: Dictionary, si: int, uid: int, lane: int) -> bool:
+	var b := byUid(st.sides[si], uid)
+	if st.phase != "build" or not riven(st) or b == null or b.def.kind != "spawner" or (lane != 0 and lane != 1) or b.lane == lane:
+		return false
+	b.lane = lane
+	logAct(st, si, ["lane", uid, lane])
+	return true
+
 static func overclock(side: SideState, b: Building) -> void:
 	if side.lv("Automata") < 6 or side.overclocked:
 		return

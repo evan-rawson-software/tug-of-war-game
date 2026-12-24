@@ -1118,7 +1118,7 @@
    ],
    "elite": {"early": {"poolSize": 6}, "tier": "elite", "poolSize": 8, "ai": {"delay": 1, "mistake": 0.05}, "extraSteps": 2, "maxElements": 4},
    "boss": {"tier": "boss", "poolSize": 8, "ai": {"delay": 1, "mistake": 0}, "extraSteps": 3, "startLevel": 1},
-   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3},
+   "midboss": {"tier": "mid-boss", "poolSize": 4, "ai": {"delay": 3, "mistake": 0.3}, "extraSteps": 0, "maxElements": 4, "crowns": 30, "goldChoices": 3, "modifier": "riven"},
    "peakEvery": 9,
    "peakFrom": 6,
    "secondHalfPeak": 1,
@@ -1229,7 +1229,8 @@
    {"id": "rust", "name": "Rust Moon", "text": "every unit counts as Unarmored.", "on": true, "v": {}},
    {"id": "restless", "name": "Restless Dead", "text": "every unit that falls rises as a skeleton for the other side.", "on": true, "v": {"hp": 110, "dmg": 11}},
    {"id": "banners", "name": "Gathered Banners", "text": "every faction and element in a base counts 1 higher.", "on": true, "v": {"n": 1}},
-   {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start with 50% of their life.", "on": false, "v": {"life": 0.5}}
+   {"id": "crumble", "name": "Crumbling Walls", "text": "both towers start with 50% of their life.", "on": false, "v": {"life": 0.5}},
+   {"id": "riven", "name": "The Riven Road", "text": "a chasm splits the lane in two. Pick a road for each building's units.", "on": false, "v": {}}
   ],
   "TIERS": [
    {"id": "spoils", "name": "Spoils of War", "text": "Elites and the mid-run boss carry a relic you can win.", "relics": ["r_lone", "r_pennant", "r_skyhook"]},
