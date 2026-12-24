@@ -12,7 +12,7 @@ const Echo := preload("res://godot/steam/echo_store.gd")
 const GD := preload("res://godot/sim/game_data.gd")
 
 const ME := "godot/bots/make_echoes.gd"
-const PER_FLOOR := 8       # placeholder: Echoes kept for each floor
+const PER_FLOOR := 10      # placeholder: Echoes kept for each floor (the mid-run boss is under a twist, so his has none)
 const FIRST := 500000      # the seeds start after this one
 const PIECE := 5           # runs or checks a process does before the next one starts
 const NAMES := ["Ashen Pilgrim", "Bramble Knight", "Copper Warden", "Dusk Tinker", "Ember Widow", "Fallow King", "Gloam Rider", "Hollow Bard",

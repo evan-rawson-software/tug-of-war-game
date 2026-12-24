@@ -25,6 +25,8 @@ const DEFAULTS := {
 	"tower_per": 1,     # at most this many levels a round
 	"tower_hurt": 1.0,  # only while the tower's life is at or below this share
 	"tower_el": "",     # the element it picks with the first level: a name, "none" to leave it unpicked, else the one that helps its bonuses most
+	"tower_fa": "",     # the faction it picks at level 3, the same way
+	"tower_fit": 0,     # goes past the first level only while picking a faction would switch on a bonus of this many buildings (2, 4 or 6) or more
 }
 const STRONG := {"carry_up": 1.0, "up": 0.45}
 
@@ -112,16 +114,25 @@ func carry_def(ids: Array, want := "") -> Variant:
 # the element whose bonus one more building takes furthest: one that switches a step on, the higher the better, else the one it has most of
 static func tower_element(side: Sim.SideState) -> String:
 	var worth := func(el: String) -> float:
-		var c: int = Sim.sideCounts(side, el)[el]
+		var c: int = Sim.sideCounts(side, el, side.towerFa)[el]
 		return c + (10.0 if c in [2, 4, 6] else 0.0)
 	return Sim.ssort(GD.ELEMENTS, func(a, b): return worth.call(b) - worth.call(a))[0]
+
+# the faction to pick, by the same rule: [its name, the step it switches on or 0]
+static func tower_faction(st: Dictionary, side: Sim.SideState) -> Array:
+	var count := func(f: String) -> int: return Sim.sideCounts(side, side.towerEl, f)[f]
+	var worth := func(f: String) -> float: return count.call(f) + (10.0 if count.call(f) in [2, 4, 6] else 0.0)
+	var f: String = Sim.ssort(Sim.towerFactions(st, side.team), func(a, b): return worth.call(b) - worth.call(a))[0]
+	return [f, count.call(f) if count.call(f) in [2, 4, 6] else 0]
 
 func tower(st: Dictionary) -> void:
 	var side: Sim.SideState = st.sides[me]
 	var t: Sim.SideState = st.sides[side.team]   # a co-op team's one tower
 	for i in int(o.tower_per):
+		if int(o.tower_fit) and t.towerLvl >= 1 and t.towerLvl < int(GD.CFG.towerFactionAt) and tower_faction(st, side)[1] < int(o.tower_fit): break
 		if t.towerLvl >= int(o.tower) or st.round < int(o.tower_from) or t.towerHp > t.towerMaxHp * float(o.tower_hurt) or not Sim.upgradeTower(st, me): break
 	if Sim.needsElement(side) and o.tower_el != "none": Sim.chooseElement(st, me, o.tower_el if o.tower_el != "" else tower_element(side))
+	if Sim.needsFaction(t) and o.tower_fa != "none": Sim.chooseFaction(st, me, o.tower_fa if o.tower_fa != "" else tower_faction(st, side)[0])
 
 # one build phase
 func build(st: Dictionary, ids: Array, want := "") -> void:

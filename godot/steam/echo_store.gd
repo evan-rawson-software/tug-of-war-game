@@ -22,7 +22,7 @@ static var on := ON
 const TRAINING_PATH := "res://godot/data/training_echoes.json"   # made by godot/bots/make_echoes.gd
 # bump when sim.gd or run.gd change how a battle plays in a way the numbers in game_data.json don't show;
 # godot/tests/echoes_test.gd fails when the training Echoes no longer replay, as a reminder
-const SIM_VERSION := 15
+const SIM_VERSION := 16
 const CFG := {
 	# matching steps (placeholders): floors apart, and the strength gap as a share of your strength
 	"steps": [{"floors": 0, "gap": 0.15}, {"floors": 0, "gap": 0.30}, {"floors": 1, "gap": 0.15}],
@@ -218,6 +218,8 @@ static func _do_act(st: Dictionary, a: Array) -> bool:
 			return Sim.upgradeTower(st, 0)
 		"element":
 			return p != null and Sim.chooseElement(st, 0, str(p))
+		"faction":
+			return p != null and Sim.chooseFaction(st, 0, str(p))
 	return false
 
 # deep equality where numbers compare by value (JSON makes every number a float)

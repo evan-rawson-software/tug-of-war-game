@@ -183,6 +183,24 @@ func _tower(n: int, at: String) -> void:
 		ok(t.get_content_height() <= t.size.y + 1.0, "%s: %s's words end above them (%d of %d)" % [at, x.el, t.get_content_height(), t.size.y])
 	Sim.chooseElement(ctl.st, 0, "Fire")
 	for p in range(1, n): ok(int(ctl.st.sides[2 * p].counts.get("Fire", 0)) == want[[p, "Fire"]], "%s: and that is what player %d gets" % [at, p + 1])
+	# its faction at level 3, the same way, with every faction somewhere in the team's decks
+	for k in 2: Sim.upgradeTower(ctl.st, 0)
+	var F: Array = load("res://godot/sim/game_data.gd").FACTIONS
+	for i in F.size(): ctl.st.sides[2 * (i % n)].loadout.append(load("res://godot/sim/game_data.gd").DEF.values().filter(func(d): return d.faction == F[i])[0])
+	ctl.open_tower(); await frames()
+	ok(ctl.picking_faction() and hud.tower_pick.get_child_count() == F.size(), at + ": the pick of a faction, any that somebody brought")
+	for x in ctl.faction_choices():
+		var box: Control = hud.tower_pick.get_node("Box" + x.fa)
+		var m: Control = box.get_node("Mates")
+		for y in x.mates:
+			ok(y.from == int(ctl.st.sides[2 * y.p].counts.get(x.fa, 0)) and (m.get_node("Mate%d" % y.p).get_child(1) as Label).text.ends_with(str(y.to)), at + ": what each faction brings a teammate to")
+			ok(x.tip.contains(ctl.coop_names[y.p]), at + ": and its tooltip names them")
+			want[[y.p, x.fa]] = y.to
+		ok(box.get_global_rect().grow(1).encloses(m.get_global_rect()), "%s: %s, they fit the box (%s, %s)" % [at, x.fa, box.get_global_rect(), m.get_global_rect()])
+		var t: RichTextLabel = box.get_node("Text")
+		ok(t.get_content_height() <= m.global_position.y - t.global_position.y + 1.0, "%s: %s's words end above them (%d of %d)" % [at, x.fa, t.get_content_height(), m.global_position.y - t.global_position.y])
+	Sim.chooseFaction(ctl.st, 0, "Undead")
+	for p in range(1, n): ok(int(ctl.st.sides[2 * p].counts.get("Undead", 0)) == want[[p, "Undead"]], "%s: and that is what player %d gets" % [at, p + 1])
 
 func _shots(args: PackedStringArray) -> void:
 	var out: String = args[args.find("--shots") + 1]
