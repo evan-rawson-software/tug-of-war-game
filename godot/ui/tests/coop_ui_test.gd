@@ -429,6 +429,7 @@ func _play() -> void:
 					await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
 					if Run.shopRerollCost(main.run) == cost:   # a tap that crossed with another answer is refused on purpose; tap again
 						rb = main.screen.find_child("Reroll", true, false)
+						crowns0 = int(main.run.crowns)   # that other answer was an earlier buy's: it is paid by now
 						if rb != null: rb.pressed.emit()
 						await _wait_for(func(): return Run.shopRerollCost(main.run) > cost)
 					# with a slow host both taps can land: then two rerolls are paid
