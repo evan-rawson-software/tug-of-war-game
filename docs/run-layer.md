@@ -200,6 +200,7 @@ Difficulty: the numbers below aim for the harness's smart bot to win 45 to 50% o
 | `CFG.stakesTiles`, `CFG.latticeReach` | 6, 2 | Rule relics: Surveyor's Stakes' extra opening tiles (placeholder), and how many tiles away Lattice Compass lets an aura reach (Evan: "Reach 2 tiles") |
 | `firstShopDeals`, `firstShopRelic` | 2, 40 | Number of cheap buildings and the cheap relic's price in the first market |
 | `firstShopOneDeal` | false | Owner's decision: all three deals can be bought. `true` would make taking one return the others to full price |
+| `elite.peakOpens` | true | Elites after the mid-run boss open with their strongest spawner, the one that arrives at level 3 (Evan, 2026-12-24, after critic pass 20: "Yes, make them tougher"). Other enemies open with a melee one and may never get to it |
 | `elite.maxElements` | 4 | Most elements an elite's buildings use (owner's decision: few elements; the number is a placeholder) |
 | `weights` | Bronze 6, Silver 3, Gold 1 | Rarity weights for the starting shop, normal wins and markets |
 | `eliteWeights` | Bronze 1, Silver 3, Gold 3 | Rarity weights for elite wins (rarer buildings) |
