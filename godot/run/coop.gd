@@ -296,8 +296,9 @@ static func _all(arr: Array, f: Callable) -> bool:
 			return false
 	return true
 
-# moves the team on once everyone is done with the current step
-static func sync(coop: Dictionary) -> Dictionary:
+# moves the team on once everyone is done with the current step. stop_done is called when the whole team is done with a stop, before
+# the votes for the next one count (coop_session.gd saves the run there)
+static func sync(coop: Dictionary, stop_done := Callable()) -> Dictionary:
 	var guard = 0
 	while guard < 50 and coop.phase != "over":
 		var moved = false
@@ -311,6 +312,7 @@ static func sync(coop: Dictionary) -> Dictionary:
 		if coop.phase == "prep" and _all(coop.runs, func(r): return r.phase == "map"):
 			coop.phase = "vote"
 			moved = true
+			if stop_done.is_valid(): stop_done.call()
 		if coop.phase == "vote" and voted(coop):
 			var r = roll(coop)
 			if r != null and travel(coop, r.to):
@@ -372,7 +374,7 @@ static func _own(r: Dictionary, name: String, args: Array) -> bool:
 	return false
 
 # one player's action; returns true when it changed something
-static func act(coop: Dictionary, p: int, name: String, args = []) -> bool:
+static func act(coop: Dictionary, p: int, name: String, args = [], stop_done := Callable()) -> bool:
 	if typeof(args) != TYPE_ARRAY:
 		args = []
 	if p < 0 or p >= coop.runs.size() or coop.phase == "over":
@@ -421,10 +423,10 @@ static func act(coop: Dictionary, p: int, name: String, args = []) -> bool:
 	else:
 		return false
 	if ok:
-		sync(coop)
+		sync(coop, stop_done)
 	return ok
 
-static func setAway(coop: Dictionary, p: int, away) -> bool:
+static func setAway(coop: Dictionary, p: int, away, stop_done := Callable()) -> bool:
 	var a = Sim.truthy(away)
 	if p < 0 or p >= coop.away.size() or coop.away[p] == a:
 		return false
@@ -432,8 +434,37 @@ static func setAway(coop: Dictionary, p: int, away) -> bool:
 	if a:
 		coop.votes[p] = null   # the ones still here choose the way
 		log_(coop, coop.names[p] + " left. Their part plays on its own.")
-	sync(coop)
+	sync(coop, stop_done)
 	return true
+
+# ---- a saved run (godot/net/coop_saves.gd) ----
+# a copy to keep: what the runs share is kept once, and nobody has voted yet
+static func toSave(coop: Dictionary) -> Dictionary:
+	var c: Dictionary = coop.duplicate()
+	c.runs = coop.runs.map(func(r): return r.merged({"map": null, "tower": null, "visited": null}, true))
+	c.votes = coop.votes.map(func(_v): return null)
+	c.ready = c.votes.duplicate()
+	return c
+
+# the run from such a copy, with everyone back in it; null when this version of the game can't play it on
+static func fromSave(c: Dictionary):
+	GD.ensure()
+	if c.get("phase") not in ["prep", "vote"] or typeof(c.get("runs")) != TYPE_ARRAY or typeof(c.get("map")) != TYPE_DICTIONARY \
+			or c.runs.size() != c.get("n") or c.n < 2 or c.n > MAX or [c.names, c.votes, c.ready, c.away].any(func(a): return a.size() != c.n):
+		return null
+	c.away = c.away.map(func(_a): return false)
+	link(c)
+	for r in c.runs:
+		Run.dropLostRelics(r)
+		Run.upgradeSave(r)
+		if r.get("commander") != null and GD.commander(r.commander) == null: return null
+		if not r.pool.all(func(e): return Run.BASE(e.id) != null): return null
+		if r.get("offer") != null and not r.offer.buildings.all(func(id): return Run.BASE(id) != null): return null
+	for row in c.map.floors:
+		for nd in row:
+			for en in [nd.get("enemy")] + (nd.extra if nd.get("extra") != null else []):
+				if en != null and not en.pool.all(func(id): return Run.BASE(id) != null): return null
+	return c
 
 static func _done(coop: Dictionary, q: int) -> bool:
 	match coop.phase:

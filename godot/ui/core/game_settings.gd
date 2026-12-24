@@ -20,7 +20,7 @@ var guide := {"v": 1, "done": false, "seen": []}
 var display := {"fullscreen": true}
 var controls := {"edge_pan": true, "camera_speed": 100}   # the battle camera: the mouse at the screen's edge moves it; percent
 var debug := {"art_set": "ink", "art_v": 2}
-var coop := {"name": "", "address": ""}   # the co-op screen: the name you play under and the last address you joined
+var coop := {"name": "", "address": "", "key": ""}   # the co-op screen: the name you play under, the last address you joined, coop_key()
 const ART_SETS := ["classic", "warband", "ink"]
 var pad_mode := false       # true while the last input came from a controller
 var loaded := false
@@ -68,6 +68,13 @@ func set_value(section: String, key: String, value) -> void:
 	d[key] = value
 	save()
 	changed.emit(section)
+
+# who this player is on a local network, where no Steam account says it: a number made up once, by which a saved co-op run knows them again
+func coop_key() -> String:
+	if str(coop.get("key", "")) == "":
+		coop.key = Crypto.new().generate_random_bytes(12).hex_encode()
+		save()
+	return str(coop.key)
 
 # ---------- what the rest of the game asks ----------
 func text_scale() -> float: return TEXT.get(access.text, 1.0)
