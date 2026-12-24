@@ -29,9 +29,11 @@ so everything below is Claude's choice and can be changed. Launch platforms are 
 | RT | R2 | `tow_speed` | Battle: the next speed (×1, ×2, ×4). Not in co-op. |
 | Menu (☰) | Options | `tow_main` | The screen's main action, the gold button: Fight, Start round, Begin the run, Continue. |
 | View (⧉) | Share / Create | `tow_settings` | Open or close Settings. |
-| Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; on 3D screens, turn or pan the camera. |
+| Right stick | same | `tow_look_x`, `tow_look_y` | Scroll the screen; in a battle, pan the camera. |
+| LT held + right stick | L2 | `tow_view` | Battle: turn the camera, left or right. |
 | R3 (press the right stick) | same | `tow_partner` | Co-op battle: the next partner's base, then your own again. LB / RB go between partners while you look, B goes back. |
-| L3, back grips | | | Unused, free for later. |
+| L3 (press the left stick) | same | `tow_view_reset` | Battle: back to the usual view. |
+| Back grips | | | Unused, free for later. |
 
 Keyboard: arrow keys move the focus, Enter or Space presses, Escape is Back, Tab works as usual. In a
 battle the arrow keys pan the camera instead: see the next section.
@@ -48,12 +50,14 @@ and the buttons show the letter printed there.
 |---|---|---|
 | W A S D, arrow keys | Pan. Hold two for a diagonal; the speed follows the zoom | Arrows: StarCraft II, Age of Empires II and IV. WASD: Evan's ask |
 | Mouse at the screen's edge | Pan (Settings: on or off, speed) | Warcraft III, Age of Empires II |
-| Middle drag; left or right drag on the field | Pan | StarCraft II middle, Age of Empires II right |
+| Middle drag; left drag on the field | Pan | StarCraft II middle |
+| Right drag | Turn the view, all the way round; let go near the usual angle and it goes there | Age of Empires IV and Company of Heroes 3 turn with a mouse drag too, with Alt held |
+| [ and ] held | Turn the view left, right | Age of Empires IV |
 | Mouse wheel | Zoom toward the pointer; in the build phase out to the whole lane | StarCraft II, Warcraft III |
 | Click or drag on the minimap | Look there | Warcraft III, Age of Empires II |
 | H | Your base | Age of Empires IV (StarCraft II and Warcraft III use Backspace, which sells here) |
 | Space | The fight; in the build phase the whole lane | "Last event" in StarCraft II, Warcraft III, Age of Empires IV |
-| Home | Reset the view | StarCraft II |
+| Home | Reset the view: pan, zoom and angle. So does the compass on the minimap, there while the view is turned | StarCraft II; Age of Empires IV and Company of Heroes 3 use Backspace, which sells here |
 | Click | Select the building you see (it lights up under the mouse); again on the same spot: the one behind it | |
 | Shift+click | Place and keep placing | Shift queues orders in StarCraft II, Warcraft III, Age of Empires IV |
 | Right-click, Esc, B | Cancel placing, put a building being moved back, deselect. Esc with nothing to cancel, or F10: the menu | StarCraft II, Warcraft III |
@@ -72,12 +76,19 @@ and the buttons show the letter printed there.
 - The camera's keys and the edge stop while a menu, a dialog, the report or a text field is up, and the edge also when the
   window isn't in front, a mouse button is held, or the last input was a touch or a controller. In full screen the mouse is
   kept on the game's monitor while edge panning is on.
-- Left out: camera bookmarks (Ctrl+F5 to F8 in StarCraft II) and rotation. There is one lane, and H, Space, Home and the minimap reach all of it.
+- Turning the view: Evan, 2026-12-23: "I want to be able to rotate the camera". It had been left out because there is one lane. The way it works is
+  Claude's choice: it turns freely, round the middle of the view, without tilting; the angle stays from round to round and every new battle
+  starts at the usual one; each round's framing fits the lane or your base to the angle you have; the last boss's gate is shown from the usual
+  angle, then yours comes back; the minimap doesn't turn. With Calm effects, Home jumps back instead of swinging. The D-pad and Shift+arrows step the way they
+  point on the screen at any angle. Nothing of it reaches a co-op partner. `godot/battle_ui/tests/turn_view_test.gd` checks all of this at twelve angles.
+- Touch: two fingers twisting turn the view, and the compass on the minimap brings the usual one back.
+- Left out: camera bookmarks (Ctrl+F5 to F8 in StarCraft II). There is one lane, and H, Space, Home and the minimap reach all of it.
 - Sources: [StarCraft II, Blizzard's guide](https://news.blizzard.com/en-us/article/6640645/game-guide-simplified-controls) and
   [its hotkeys](https://starcraft.fandom.com/wiki/Hotkey); Warcraft III, [Blizzard's special commands](https://classic.battle.net/war3/basics/specialcommands.shtml)
   and [a players' thread on moving the camera](https://us.forums.blizzard.com/en/warcraft3/t/how-do-people-typically-move-the-camera-in-rts-games/30467);
   Age of Empires II, [moving round the map](https://forums.ageofempires.com/t/how-to-navigate-the-map/66857.md); Age of Empires IV,
-  [the shortcuts](https://ageofempires.com/news/aoeiv-shortcuts-revealed) and [the full list](https://dotesports.com/age-of-empires/news/all-controls-and-hotkeys-in-age-of-empires-iv-for-pc-and-console).
+  [the shortcuts](https://ageofempires.com/news/aoeiv-shortcuts-revealed) and [the full list](https://dotesports.com/age-of-empires/news/all-controls-and-hotkeys-in-age-of-empires-iv-for-pc-and-console);
+  Company of Heroes 3, [rotating the camera](https://primagames.com/tips/how-to-rotate-the-camera-company-of-heroes-3).
 - `project.godot` binds A to `ui_accept` and B to `ui_cancel`: Godot 4.7 leaves both without a controller button.
 
 ## Per screen
@@ -91,7 +102,7 @@ and the buttons show the letter printed there.
 | Starting shop | D-pad over the wares, A shows one, then its Buy button. Y uses the free reroll while there is one. Menu begins the run, and crowns left over come along. |
 | Rewards | D-pad over the offered cards, A takes one; Skip is a button like any other, never on B. |
 | Inventory (and under the wares in both shops) | D-pad moves over the tiles, A lifts a building and puts it down, Y turns it, B puts it back. Moving past the grid's edge reaches the tray and then the rest of the screen. Keyboard: arrows, Enter, R, Escape. X, twice, sells the one under the ring. |
-| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back, its ghost on the nearest tiles where it fits); right stick turns the view; Y turns it; B cancels placing. A on a placed building selects it, then its Upgrade, Move and Sell buttons are next to it; X moves the one under the cursor straight away, A puts it down (amber: it takes the place of what stands there, which comes to hand), B puts it back. At the tower's first upgrade the focus goes to the six elements; B leaves the pick for later. The picked card, or the building under the cursor, is compared with the enemies met, beside the scouting list; a row of that list with the focus marks your cards and buildings that beat it. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
+| Battle, build phase | RB/LB pick the next or previous building card; the D-pad moves its see-through ghost over the 3D board's tiles (green-gold where it fits, red where it doesn't), A places it there and ends placing (RB/LB brings the last card back, its ghost on the nearest tiles where it fits); right stick pans the view, with LT held it turns it; Y turns the building; B cancels placing. A on a placed building selects it, then its Upgrade, Move and Sell buttons are next to it; X moves the one under the cursor straight away, A puts it down (amber: it takes the place of what stands there, which comes to hand), B puts it back. At the tower's first upgrade the focus goes to the six elements; B leaves the pick for later. The picked card, or the building under the cursor, is compared with the enemies met, beside the scouting list; a row of that list with the focus marks your cards and buildings that beat it. Menu starts the round. Keys and mouse are in the table above. Touch: a tap puts the ghost down, a second tap on the same spot or the Place button under it builds. |
 | Battle, combat | X steps through units on the lane and shows the selected unit's stats (B closes them). RT changes the speed. Y changes what the damage list counts; the D-pad goes to its rows, and each says its name and what it did in the battle. |
 | Battle report, run end | Focus starts on the main button; A or Menu continues. On the battle report the D-pad also goes up to the rows of both lists, and each says its name. |
 | Market, events, anvil, camp | D-pad over the items, A shows or picks one; in the market A on its Buy button buys the one shown and Y rerolls the buildings (Ilvane's New element opens a pick of a building, then an element); Menu leaves the market. Leaving the others, which gives the prize up, is a button without a shortcut; after Upgrade at a camp, B goes back to the three choices. |
