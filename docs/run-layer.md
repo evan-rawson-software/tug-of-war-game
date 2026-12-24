@@ -247,7 +247,7 @@ The co-op decisions are in `docs/design-decisions.md` ("Co-op"). Everything belo
 | `COOP_CFG.laneWiden` | 0.75 | Each extra player widens the lane by three quarters of its solo width: 1.75×, 2.5× and 3.25× for 2, 3 and 4 players (was 0.5) |
 | `COOP_CFG.laneLengthen` | 25%, 35%, 45% | How much longer the lane is with 2, 3 and 4 players. Picked so that co-op battles last about as long as solo ones (below) |
 | `COOP_CFG.foeTowerGrow` | 0 | The enemy's one tower has the same life as in solo |
-| `COOP_CFG.foeStats` | 2%, 4%, 4% (were 6%, 10%, 13% until the map got shorter) | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
+| `COOP_CFG.foeStats` | 3%, 4%, 4% (6%, 10%, 13% until the map got shorter; 2% for two until round 30 became the last) | More health and damage for the enemy's units with 2, 3 and 4 players, summoned ones too, but not the last boss himself (`SideState.edge`). The map's pop-up says it beside the number of enemy bases |
 | `COOP_CFG.sunderFoe` | 8% | How much stronger still the enemy's units are on a Sundered Field; the map's pop-up adds it to `foeStats` |
 | `COOP_CFG.chasmHalf` | 1.2 | Half the width of the chasm between two strips, in metres, where nobody walks |
 | The shared tower's element, with its first upgrade | Any player picks, the first pick stands | It counts as one more building of that element for every player's own bonuses |
@@ -316,6 +316,18 @@ Set again for the 13-stop map (2026-12-24, on f56040b6, with a tower's faction, 
 - With Split Lane as the mid-run boss (1e5dc2fd), 96 runs each: three players 50% (13.0 rounds) and four 51% (13.3), both within 10. Two players won 51% of 108 there, solo 48% of 400 (measured with Split Lane's merge).
 - Before round 30 became the last (Evan's "Yes", 2026-12-24), about 1 co-op battle in 70 never ended (62 of 4,182; solo 4 of 9,072): still going at round 60, where the test stopped and counted it as won. Counted as lost, teams of two won 48%, three 49% and four 44% (47% with Split Lane); left out, about the same. Why: units stay on the lane between rounds, so whoever pushes ahead meets fresh enemies by the far tower while its own help comes from the other end. Overtime's damage only leaves fewer survivors to carry a lead over. On co-op's old lane, no longer than solo's, none of about 1,500 did it.
 - Tried for four players, 72 runs each: rounds as much longer as the lane left 2 unfinished (60% won), only from round 8 on 1 (61%), 5% faster marching each overtime round 3 (58%). In the game now: a last round 30, won by the tower with the larger share of its health, which ends them all and keeps the win rates: four 49% of 96, three 56% of 72, two 55% of 96, solo 53% of 402.
+- With round 30 as the last (484d0e2b), measured again. Two players needed 3%, the rest nothing:
+
+| Players | `foeStats` | Runs won | Rounds in a battle | Battles that went to health after round 30 (won) | Runs played |
+|---|---|---|---|---|---|
+| 1 | **none** | 49% (±5) | 11.4 | 48 of 3,042 (33) | 405 |
+| 1 | 1% | 45% (±5) | 11.4 | | 405 |
+| 2 | 2% | 55% (±7) | 12.6 | | 204 |
+| 2 | **3%** | 49% (±7) | 12.7 | 81 of 1,602 (45) | 210 |
+| 3 | **4%** | 49% (±10) | 12.3 | 30 of 722 (23) | 96 |
+| 3 | 5% | 45% (±10) | 12.3 | | 96 |
+| 4 | **4%** | 49% (±10) | 12.7 | 37 of 730 (26) | 96 |
+
 - Difficulty tiers 1 to 5, solo, nobody leading, 99 runs each: 52, 45, 33, 33 and 26% (each within 10).
 - Armies built around one building from the start (`force=`), 99 runs each (within 10): Wraithspire 37%, the other six Gold spawners 27 to 40%, 35% together (Stonebreaker Gate 27%, Furnace Works 28% of 201); Stormcrow Rookery 50% of 300, the other ten Silver spawners 32 to 62%, 48% together (Mirrorworks lowest at 32%, Stormbow Lodge highest at 62%). So neither flyer needed a change.
 
