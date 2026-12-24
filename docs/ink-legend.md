@@ -44,7 +44,10 @@ A model's file holds a mesh for each group of parts. `Ink.mesh()` joins those a 
 - **Team:** blue, red, or orange for the enemy with colourblind-safe colours (`TEAMS`).
 
 A corner's `UV.x` names its palette slot (`strokes.py` `PAL`), `UV.y` the weight of its pen line; the vertex colour holds its shading. The pen line is the
-mesh drawn again, a little bigger and inside out. A building's shadows on itself come from its `sun/` picture, one channel for each quarter turn.
+mesh drawn again, a little bigger and inside out. A building's shadows on itself come from its `sun/` picture:
+turns 0 and 1 in red and green on its left half, 2 and 3 on its right. These are the only textures the ink models have, and they are compressed as two single
+channels (BC5; Evan, 2026-12-23: "make sure the textures of the new 3d models are compressed"): 512 KB each instead of 1 MB. Other kinds of compression put
+specks of shadow on the models.
 
 ## Colours and tone
 
