@@ -673,7 +673,7 @@ func _commands() -> Array:
 			out[7] = {"btn": _named_cmd("CloseUnit"), "key": "Esc", "glyph": "cancel", "cap": "Close", "enabled": true, "tip": "[b][color=#f0cf85]Deselect the unit[/color][/b]  [color=#ffe08a](Esc)[/color]",
 				"act": func(): ctl.deselect()}
 		if out[10] == null and not st.units.is_empty(): out[10] = _next_unit_cmd()
-		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Round %d" % st.round, "short": "Fight", "enabled": true, "kind": "gold",
+		out[11] = {"btn": start_btn, "key": "F", "glyph": "start", "cap": "Fight", "enabled": true, "kind": "gold",
 			"tip": "[b][color=#f0cf85]Start round %d[/color][/b]  [color=#ffe08a](F)[/color]" % st.round}
 		if ctl.net != null: out[11] = _ready_cmd()
 		_wait_for_held(out[11])
