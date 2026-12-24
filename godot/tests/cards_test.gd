@@ -247,6 +247,16 @@ func _measure() -> Dictionary:
 	# blows that do something every so often
 	S.after = first({"aftershock": 1.0}, func(b): return b.stunT > 0)
 	S.solid = first({"frozenSolid": 1.0}, func(b): return b.frozenT > 0)
+	# Frost rounds: every 5th shot in a row freezes, also once Lock on's bonus is at its most
+	field()
+	var gun := unit(0, {"lock": true, "frostRound": 1.0})
+	var aim := unit(1)
+	var froze := []
+	for n in range(1, 21):
+		aim.frozenT = 0.0
+		hit(gun, aim)
+		if aim.frozenT > 0: froze.append(n)
+	ok(froze == [5, 10, 15, 20], "Frost rounds freeze with shots %s" % [froze])
 	# what else a blow hits
 	S.pierce = pc(others({"pierce": true})[1])
 	S.pierceN = others(path_traits("e_stormA").merged({"pierce": true}))[0]

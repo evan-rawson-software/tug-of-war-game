@@ -40,7 +40,7 @@ class Unit:
 	var dmg: float
 	var ivl: float
 	var rng: float
-	var sight: float = 9.0   # how far it looks for an enemy to go for, if it doesn't strike further (see makeUnit)
+	var sight: float = 9.0   # how far up and down the lane it looks for an enemy to go for, if it doesn't strike further
 	var spd: float
 	var dt  # damage type String, or null
 	var at: String
@@ -126,6 +126,7 @@ class Unit:
 	var lureT: float = 0.0
 	var lockId: int = 0
 	var lockN: int = 0
+	var lockRow: int = 0         # shots in a row at it, which go on past the bonus's cap (Frost rounds)
 	var melt: bool = false
 	var reborn: bool = false
 	# Chain hook. The Lancer: whether he has it in hand, seconds until it is back (Second throw), and whom he is pulling. Who is
@@ -1594,7 +1595,7 @@ static func makeUnit(st: Dictionary, si: int, spec: Dictionary, pos: float, src,
 	u.ivl = float(spec.ivl)
 	u.rng = capRng(float(spec.rng))
 	if side.twists.has("fog"): u.rng = minf(u.rng, float(side.twists.fog.range))
-	u.sight = GD.CFG.sight * maxf(1.0, st.laneHalf / maxi(1, st.strips) / GD.CFG.laneHalf)   # further across co-op's wider lane, or enemies walk past each other there
+	u.sight = GD.CFG.sight
 	u.spd = float(spec.spd)
 	u.dt = spec.dt
 	u.at = "Unarmored" if side.twists.has("rust") else spec.at
@@ -2363,10 +2364,13 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 			ab(st, "mob", u, tgt, 0.25, {"n": mn})
 	if truthy(T.get("lock")):
 		# Lock on: shots in a row at one enemy
-		if u.lockId == tgt.id: u.lockN = mini(int(C("lockMax")), u.lockN + 1)
+		if u.lockId == tgt.id:
+			u.lockN = mini(int(C("lockMax")), u.lockN + 1)
+			u.lockRow += 1
 		else:
 			u.lockId = tgt.id
 			u.lockN = int(floorf(u.lockN * float(T.relock))) if truthy(T.get("relock")) else 0
+			u.lockRow = 0
 		if u.lockN:
 			m *= 1 + C("lockStep") * u.lockN
 			ab(st, "lockon", u, tgt, 0.25, {"n": u.lockN})
@@ -2382,7 +2386,7 @@ static func blow(st: Dictionary, u: Unit, tgt: Unit) -> Dictionary:
 	if u.howlT > 0: m *= 1 + u.howlP
 	m *= 1 + overtimePush(st.round)
 	m *= lastStand(st, as_)
-	return {"m": m, "first": u.first, "lock": u.lockN, "spear": spear}
+	return {"m": m, "first": u.first, "lock": u.lockRow, "spear": spear}
 
 # a blow lands on tgt; b: what it carries, or nothing for one struck and landing now
 static func hitUnit(st: Dictionary, u: Unit, tgt: Unit, b: Dictionary = {}) -> void:
@@ -2719,7 +2723,7 @@ static func pickTarget(st: Dictionary, u: Unit, met: bool):
 			continue
 		var dy: float = e.lat - ulat
 		var d: float = sqrt(dx * dx + dy * dy)
-		if d > acq:
+		if d > acq and absf(dx) > u.sight:   # it sees across the whole lane: nobody walks past an enemy
 			continue
 		if (d < sd or (d == sd and e.ix < seek.ix)) and not (picky and u.letsGo(e)):
 			sd = d; seek = e

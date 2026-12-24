@@ -2,7 +2,7 @@
 # Also untargetable units will chase units that can't attack them backwards through the lane"):
 # - a unit shot from further off than it looks goes for the shooter, unless something in its reach fights back;
 # - a flyer never turns round for an enemy that can't reach it: it strikes it in passing and pushes on;
-# - units see each other across co-op's wider lane, and a Rimehorn at the tower strikes it.
+# - nobody walks past an enemy: units see across the whole lane, co-op's wider one too, and a Rimehorn at the tower strikes it.
 # Every check runs from both ends of the lane, and with the lane full enough for the position index too.
 #   godot --headless --path . -s godot/tests/targets_test.gd
 extends "res://godot/tests/test.gd"
@@ -62,14 +62,17 @@ func said(what: String) -> String: return "%s (side %d%s)" % [what, S, ", crowde
 func _shot_from_afar() -> void:
 	battle()
 	var g := mine("o_earth", 40, 6)
-	var a := foe("e_storm", 50, -6, {"spd": 0.0})   # 15.6 m off: further than a Grunt looks
-	play(6)
-	ok(g.atk > 0 and g.tg == a, said("a Grunt shot from across the lane goes for the archer"))
+	var a := foe("e_storm", 52, -6, {"spd": 0.0})   # 17 m off: further than a Grunt looks
+	play(0.8)
+	ok(g.foeBy == a and g.tg == a, said("a Grunt shot from afar goes for the archer"))
+	play(5)
+	ok(g.atk > 0 and absf(g.pos - a.pos) < 3, said("and gets there"))
 	battle()
 	g = mine("o_earth", 40, 6)
-	a = foe("e_storm", 50, -6, {"spd": 0.0, "dmg": 0.0, "rng": 0.1})
+	var h := mine("o_earth", 38, 6)
+	a = foe("e_storm", 52, -6, {"spd": 0.0})
 	play(6)
-	ok(far(g) > 60, said("and walks on past one that doesn't shoot"))
+	ok(g.atk > 0 and h.atk > 0, said("the one beside it, that isn't shot, doesn't walk past the archer either"))
 	battle()   # nobody on foot can go for a flyer
 	g = mine("o_earth", 40)
 	var w := foe("o_storm", 49, 0, {"spd": 0.0})
@@ -142,7 +145,7 @@ func _flyer_still_does() -> void:
 func _wide_lane() -> void:
 	battle(2)
 	var g := mine("o_earth", 50, st.laneHalf - 2)
-	var h := foe("o_earth", 58, 2 - st.laneHalf + 8)
+	var h := foe("o_earth", 58, 2 - st.laneHalf)
 	play(5)
 	ok(g.atk > 0 and h.atk > 0, said("on co-op's wide lane two Grunts don't walk past each other"))
 
