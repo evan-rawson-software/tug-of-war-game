@@ -451,7 +451,7 @@ func _play() -> void:
 				var s = main.screen
 				var e: Dictionary = Run.entry(run, s._keys[0])
 				s._set_pick({"key": e.key, "axis": "element", "tag": "Fire" if e.element != "Fire" else "Frost"}); await frames(1)
-				find_button(s, "Change").pressed.emit()
+				find_button(main.screen, "Change").pressed.emit()   # a teammate's answer may have drawn the screen again meanwhile
 				await _settle()
 			"event":
 				var s = main.screen
